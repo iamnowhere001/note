@@ -1,0 +1,4 @@
+# 所有 Rust/Tauri 构建产物统一放到仓库根 target/（已在 .gitignore 忽略），
+# 避免 apps/*/target、packages/*/target 被 scripts/verify/guards.mjs 当成源码扫描。
+[build]
+target-dir = "target"

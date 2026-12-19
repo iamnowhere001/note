@@ -22,7 +22,7 @@ pub struct LocalDb {
 impl LocalDb {
     pub fn open_in_memory() -> Result<Self, LocalDbError> {
         let conn = Connection::open_in_memory()?;
-        let mut db = Self { conn, savepoint_seq: 0 };
+        let db = Self { conn, savepoint_seq: 0 };
         apply_migrations(&db.conn)?;
         Ok(db)
     }
@@ -46,7 +46,7 @@ impl LocalDb {
         conn.execute_batch(
             "PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;",
         )?;
-        let mut db = Self { conn, savepoint_seq: 0 };
+        let db = Self { conn, savepoint_seq: 0 };
         apply_migrations(&db.conn)?;
         Ok(db)
     }

@@ -183,7 +183,6 @@ pub fn is_storage_full_sqlite(err: &rusqlite::Error) -> bool {
     match err {
         rusqlite::Error::SqliteFailure(e, msg) => {
             e.code == ErrorCode::DiskFull
-                || e.code == ErrorCode::DatabaseFull
                 || msg
                     .as_deref()
                     .map(|m| m.contains("database or disk is full") || m.contains("SQLITE_FULL"))

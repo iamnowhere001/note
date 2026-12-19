@@ -1,20 +1,18 @@
 import { useMemo, useState } from 'react';
 import type { LocalNote } from '@note/sync';
-import { COPY, tagRenamePreview } from '../copy.ts';
+import { COPY, tagCountSummary, tagRenamePreview, tagSelfEmpty } from '../copy.ts';
 import { MemoList } from '../components/MemoList.tsx';
 import { planTagRename, type TagRenamePlan } from '../tagRename.ts';
 import type { NoteActions } from '../types.ts';
-import type { DayGroup, NoteView } from '../view.ts';
+import { filterByTag, groupByDay, splitPinned, tagAncestors, type TagNode } from '../view.ts';
 
 interface Props extends NoteActions {
   tagKey: string;
   tagName: string;
+  node: TagNode | null;
   allNotes: LocalNote[];
-  pinned: NoteView[];
-  timeline: NoteView[];
-  groups: DayGroup<NoteView>[];
-  shownCount: number;
   now: number;
+  onOpenTag: (key: string) => void;
   onBack: () => void;
   onApplyRename: (plan: TagRenamePlan) => void;
 }
@@ -28,12 +26,10 @@ const ERR_TEXT = {
 export function TagView({
   tagKey,
   tagName,
+  node,
   allNotes,
-  pinned,
-  timeline,
-  groups,
-  shownCount,
   now,
+  onOpenTag,
   onBack,
   onApplyRename,
   onPin,
@@ -43,6 +39,22 @@ export function TagView({
 }: Props) {
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState('');
+  const [scope, setScope] = useState<'subtree' | 'self'>('subtree');
+
+  const children = node?.children ?? [];
+  const hasChildren = children.length > 0;
+  const subtree = hasChildren && scope === 'subtree';
+
+  const shownNotes = useMemo(
+    () => filterByTag(allNotes, subtree ? `${tagKey}/*` : tagKey),
+    [allNotes, tagKey, subtree],
+  );
+  const { pinned, timeline } = useMemo(() => splitPinned(shownNotes), [shownNotes]);
+  const groups = useMemo(() => groupByDay(timeline, now), [timeline, now]);
+
+  const chain = useMemo(() => tagAncestors(tagKey), [tagKey]);
+  const nameSegs = tagName.split('/');
+  const scopeKind = hasChildren ? (subtree ? 'subtree' : 'self') : 'leaf';
 
   const result = useMemo(
     () => (target.trim().length > 0 ? planTagRename(allNotes, tagKey, target) : null),
@@ -56,11 +68,31 @@ export function TagView({
     <div className="pb-10">
       <div className="flex flex-wrap items-end justify-between gap-3 pt-8 pb-1">
         <div className="min-w-0">
+          {chain.length > 1 && (
+            <nav aria-label={COPY.tagBreadcrumb} className="tag-crumbs">
+              {chain.map((key, i) => (
+                <span key={key} className="inline-flex items-center gap-1">
+                  {i > 0 && (
+                    <span aria-hidden="true" className="opacity-50">
+                      /
+                    </span>
+                  )}
+                  {i === chain.length - 1 ? (
+                    <span aria-current="page">{nameSegs[i] ?? key}</span>
+                  ) : (
+                    <button type="button" onClick={() => onOpenTag(key)} className="tag-crumb">
+                      {nameSegs[i] ?? key}
+                    </button>
+                  )}
+                </span>
+              ))}
+            </nav>
+          )}
           <h1 className="page-title truncate">
             <span className="text-[var(--accent)]">#</span>
             {tagName}
           </h1>
-          <p className="page-sub tabular">{shownCount} 张卡片（不含子标签）</p>
+          <p className="page-sub tabular">{tagCountSummary(shownNotes.length, scopeKind)}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="btn btn-line btn-sm">
@@ -71,6 +103,47 @@ export function TagView({
           </button>
         </div>
       </div>
+
+      {hasChildren && (
+        <section aria-label={COPY.tagSubtabs} className="mt-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="side-label !px-0">{COPY.tagSubtabs}</div>
+            <div className="seg" role="group" aria-label={COPY.tagScopeLabel}>
+              <button
+                type="button"
+                className="seg-btn"
+                aria-pressed={subtree}
+                onClick={() => setScope('subtree')}
+              >
+                {COPY.tagScopeAll}
+              </button>
+              <button
+                type="button"
+                className="seg-btn"
+                aria-pressed={!subtree}
+                onClick={() => setScope('self')}
+              >
+                {COPY.tagScopeSelf}
+              </button>
+            </div>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {children.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                onClick={() => onOpenTag(c.key)}
+                title={`#${c.name}`}
+                className="tag-chip"
+              >
+                <span className="text-[var(--accent)] opacity-80">#</span>
+                {c.segment}
+                <span className="tabular text-[11px] text-[var(--ink-muted)]">{c.totalCount}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {open && (
         <section aria-label={COPY.tagRenameTitle} className="panel panel-pad mt-4 mb-3 flex flex-col gap-3">
@@ -84,6 +157,7 @@ export function TagView({
               className="field"
             />
           </label>
+          <p className="text-[12px] text-[var(--ink-muted)]">{COPY.tagRenameScopeHint}</p>
           {errorText && (
             <p className="text-[12px] text-[var(--danger)]" role="alert">
               {errorText}
@@ -132,8 +206,10 @@ export function TagView({
         </section>
       )}
 
-      {shownCount === 0 ? (
-        <p className="empty-state">这个标签下暂时没有卡片。</p>
+      {shownNotes.length === 0 ? (
+        <p className="empty-state">
+          {hasChildren && !subtree ? tagSelfEmpty(node?.totalCount ?? 0) : COPY.tagEmpty}
+        </p>
       ) : (
         <MemoList
           pinned={pinned}

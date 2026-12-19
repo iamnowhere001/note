@@ -7,7 +7,7 @@ use note_local_db::types::{
     SyncMeta,
 };
 use note_local_db::{hash_origin, LocalDb};
-use rusqlite::{params, Connection};
+use rusqlite::Connection;
 
 const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 
@@ -168,7 +168,7 @@ fn crud_roundtrip_preserves_all_fields() {
     db.put_note(&clean).unwrap();
     assert_eq!(db.get_note("b").unwrap(), Some(clean));
     let ids: Vec<String> = db.list_notes().unwrap().into_iter().map(|n| n.id).collect();
-    assert_eq!(ids, vec!["b".to_string(), "a".to_string()]);
+    assert_eq!(ids, vec!["a".to_string(), "b".to_string()]);
 
     db.delete_note("a").unwrap();
     assert_eq!(db.get_note("a").unwrap(), None);

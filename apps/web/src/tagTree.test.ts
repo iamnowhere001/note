@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { buildTagTree, filterByTag, findTagNode, tagAncestors, type NoteView } from './view.ts';
+
+const NOW = new Date(2026, 11, 19, 16, 30, 0).getTime();
+
+function note(id: string, content: string, over: Partial<NoteView> = {}): NoteView {
+  return { id, content, createdAt: NOW, pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [], ...over };
+}
+
+describe('多级标签树', () => {
+  it('由 #a/b/c 自动补齐前缀节点，段名与完整 key 正确', () => {
+    const tree = buildTagTree([note('n1', '读 #得到/课程/万维钢 和 #得到/电子书/九诗心')]);
+    expect(tree.map((n) => n.key)).toEqual(['得到']);
+    const top = tree[0]!;
+    expect(top.name).toBe('得到');
+    expect(top.segment).toBe('得到');
+    expect(top.selfCount).toBe(0);
+    expect(top.totalCount).toBe(1);
+    expect(top.children.map((n) => n.key).sort()).toEqual(['得到/电子书', '得到/课程']);
+    const course = findTagNode(tree, '得到/课程');
+    expect(course?.segment).toBe('课程');
+    expect(course?.children.map((n) => n.key)).toEqual(['得到/课程/万维钢']);
+    expect(course?.children[0]?.selfCount).toBe(1);
+    expect(course?.children[0]?.totalCount).toBe(1);
+  });
+
+  it('selfCount 只计精确标签，totalCount 按卡片去重聚合子孙', () => {
+    const notes = [
+      note('n1', '#得到 #得到/课程/万维钢'),
+      note('n2', '#得到/课程/万维钢'),
+      note('n3', '#得到/电子书/九诗心 #得到/电子书'),
+      note('n4', '#Inbox'),
+      note('n5', '#得到/课程 已删除', { deletedAt: NOW }),
+    ];
+    const tree = buildTagTree(notes);
+    const top = findTagNode(tree, '得到')!;
+    expect(top.selfCount).toBe(1);
+    expect(top.totalCount).toBe(3); // n1、n2、n3 去重
+    expect(findTagNode(tree, '得到/课程')?.totalCount).toBe(2);
+    expect(findTagNode(tree, '得到/电子书')?.selfCount).toBe(1);
+    expect(findTagNode(tree, '得到/电子书')?.totalCount).toBe(1);
+    expect(findTagNode(tree, '得到/课程/万维钢')?.totalCount).toBe(2);
+  });
+
+  it('同级按 totalCount 倒序，其次按名称；顶层同样排序', () => {
+    const tree = buildTagTree([
+      note('n1', '#得到/课程/万维钢 #得到/课程/万维钢'),
+      note('n2', '#得到/课程/万维钢'),
+      note('n3', '#得到/电子书/九诗心'),
+      note('n4', '#Inbox #Inbox'),
+      note('n5', '#Inbox'),
+      note('n6', '#Inbox'),
+      note('n7', '#Inbox'),
+    ]);
+    expect(tree.map((n) => n.key)).toEqual(['inbox', '得到']);
+    const top = findTagNode(tree, '得到')!;
+    expect(top.children.map((n) => n.key)).toEqual(['得到/课程', '得到/电子书']);
+  });
+
+  it('findTagNode 找不到返回 null；tagAncestors 返回从顶层到自身的 key 链', () => {
+    expect(findTagNode([], 'a/b')).toBeNull();
+    expect(tagAncestors('得到/课程/万维钢')).toEqual(['得到', '得到/课程', '得到/课程/万维钢']);
+    expect(tagAncestors('Inbox')).toEqual(['inbox']);
+  });
+
+  it('仅作为前缀的父级也能用 /* 筛选出子孙卡片', () => {
+    const notes = [note('a', '#得到/课程/万维钢'), note('b', '#得到'), note('c', '#得到笔记')];
+    expect(filterByTag(notes, '得到/*').map((n) => n.id)).toEqual(['a', 'b']);
+  });
+});

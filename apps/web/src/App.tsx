@@ -23,7 +23,9 @@ import type { BootPhase } from './bootstrap.ts';
 import type { WebNoteStore } from './web-store.ts';
 import type { TagRenamePlan } from './tagRename.ts';
 import { deviceIdOf, fetchMe, makeTransport, type DeviceInfo } from './api.ts';
-import { computeStats, filterByTag, groupByDay, heatmap, splitPinned, tagCounts } from './view.ts';
+import {
+  buildTagTree, computeStats, filterByTag, findTagNode, groupByDay, heatmap, splitPinned, tagCounts,
+} from './view.ts';
 
 interface Props {
   store: WebNoteStore;
@@ -92,6 +94,7 @@ export default function App({ store, bootPhase }: Props) {
     return store.listNotes();
   }, [store, version]);
   const tags = useMemo(() => tagCounts(notes), [notes]);
+  const tagTree = useMemo(() => buildTagTree(notes), [notes]);
   const stats = useMemo(() => computeStats(notes), [notes]);
   const heat = useMemo(() => heatmap(notes, now, 365), [notes, now]);
   const pending = notes.filter((n) => n.dirty).length + (store.getSetting()?.dirty ? 1 : 0);
@@ -251,7 +254,8 @@ export default function App({ store, bootPhase }: Props) {
   });
 
   // —— 视图数据 ——
-  const activeTagName = route.tagKey !== null ? (tags.find((t) => t.key === route.tagKey)?.name ?? route.tagKey) : null;
+  const activeTagNode = route.tagKey !== null ? findTagNode(tagTree, route.tagKey) : null;
+  const activeTagName = route.tagKey !== null ? (activeTagNode?.name ?? route.tagKey) : null;
   const shownNotes = useMemo(() => {
     if (route.view === 'tag' && route.tagKey !== null) return filterByTag(notes, route.tagKey);
     return notes.map((n) => ({ ...n }));
@@ -293,7 +297,7 @@ export default function App({ store, bootPhase }: Props) {
         nav={route.view}
         activeTag={route.view === 'tag' ? route.tagKey : null}
         stats={stats}
-        tags={tags}
+        tagTree={tagTree}
         heat={heat}
         open={sidebarOpen}
         onNavigate={navigate}
@@ -345,14 +349,13 @@ export default function App({ store, bootPhase }: Props) {
 
           {route.view === 'tag' && route.tagKey !== null && (
             <TagView
+              key={route.tagKey}
               tagKey={route.tagKey}
               tagName={activeTagName ?? route.tagKey}
+              node={activeTagNode}
               allNotes={notes}
-              pinned={pinned}
-              timeline={timeline}
-              groups={groups}
-              shownCount={shownNotes.length}
               now={now}
+              onOpenTag={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}
               onBack={() => navigate('#/')}
               onApplyRename={onApplyRename}
               {...actions}

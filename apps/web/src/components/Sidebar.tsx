@@ -1,5 +1,6 @@
 import { COPY } from '../copy.ts';
-import type { HeatCell, TagCount } from '../view.ts';
+import type { HeatCell, TagNode } from '../view.ts';
+import { TagTree } from './TagTree.tsx';
 import { IconBook, IconChart, IconList, IconShuffle, IconSliders, IconTrash } from './Icon.tsx';
 
 export type NavKey = 'all' | 'review' | 'random' | 'stats' | 'trash' | 'settings' | 'tag';
@@ -8,7 +9,7 @@ interface Props {
   nav: NavKey;
   activeTag: string | null;
   stats: { total: number; chars: number; days: number };
-  tags: TagCount[];
+  tagTree: TagNode[];
   heat: HeatCell[];
   open: boolean;
   onNavigate: (route: string) => void;
@@ -58,7 +59,7 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
-export function Sidebar({ nav, activeTag, stats, tags, heat, open, onNavigate, onSearch, onClose }: Props) {
+export function Sidebar({ nav, activeTag, stats, tagTree, heat, open, onNavigate, onSearch, onClose }: Props) {
   const go = (route: string) => {
     onNavigate(route);
     onClose();
@@ -119,31 +120,18 @@ export function Sidebar({ nav, activeTag, stats, tags, heat, open, onNavigate, o
 
         <div className="mt-6 px-1.5">
           <div className="side-label !px-0">标签</div>
-          {tags.length === 0 ? (
+          {tagTree.length === 0 ? (
             <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--ink-muted)] opacity-80">
-              正文里写 #标签 就会出现在这里。
+              正文里写 #标签 就会出现在这里；用 / 分层，如 #读书/认知。
             </p>
           ) : (
-            <ul className="mt-2 flex flex-col gap-0.5">
-              {tags.slice(0, 40).map((t) => {
-                const active = activeTag !== null && t.key === activeTag;
-                return (
-                  <li key={t.key}>
-                    <button
-                      type="button"
-                      onClick={() => go(`#/tags/${encodeURIComponent(t.key)}`)}
-                      className={`tag-item ${active ? 'is-active' : ''}`}
-                    >
-                      <span className="truncate">
-                        <span className="mr-0.5 text-[var(--accent)] opacity-70">#</span>
-                        {t.name}
-                      </span>
-                      <span className="tabular text-[11px] opacity-70">{t.count}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="mt-2">
+              <TagTree
+                nodes={tagTree}
+                activeTag={activeTag}
+                onSelect={(key) => go(`#/tags/${encodeURIComponent(key)}`)}
+              />
+            </div>
           )}
         </div>
 

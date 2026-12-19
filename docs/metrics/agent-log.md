@@ -9,6 +9,7 @@
 | 2026-12-19 | M0-06 + M1-01–M1-03（M1 本地核心） | 未计量 | 否（中途修测试断言与 worker 打包/OPFS 主线程限制） | 5 | 发现 sqlite-wasm OPFS VFS 必须跑在 Worker、sahpool 容量单位为文件槽位；环境无 cargo/rustc | 无（尚未合入） | ~25s | 浏览器 Chromium headless 冒烟：OPFS 持久化、localStorage 迁移、标签补全/合并、FTS 搜索、ZIP 导出导入、多标签接管全通过；Safari/Firefox/配额写满/Rust 桌面端未获取并已记录 |
 | 2026-12-19 | M1-05 视觉系统 | 未计量 | 否（typecheck 未用图标 + 两处 CSS/布局细节返工） | 3 | 环境 PATH 无 pnpm，用 `corepack pnpm` 临时垫片运行 verify | 无（尚未合入） | 3.5s | CSS gzip 5.3 → 8.0KB；首屏 JS 163.4KB；截图对比基线（浅/深/移动/搜索/统计/设置）；色板与测试阈值未动 |
 | 2026-12-19 | M4-01 flomo HTML 导入 | 未计量 | 否（App.tsx 超 400 行守卫返工一次；环境 rustup 无默认工具链导致直接运行 test:contract 失败，与本卡无关） | 1 | 本机 `~/.cargo/bin/cargo` 为 rustup shim 但无默认 toolchain；以空 HOME 让脚本按设计跳过 Rust 契约测试后其余全绿（Rust 未验证） | 无（尚未合入） | ~2s（Rust 跳过） | 8 条 flomo 单测；首屏 JS 169.2KB（flomo 解析 chunk 3.15KB 懒加载）、CSS 7.8KB；未跑真实浏览器冒烟 |
+| 2026-12-19 | M1-06 多级标签 | 未计量 | 是 | 0 | 无 | 无（尚未合入） | ~3s | 5 条标签树单测；首屏 JS 170.4KB、CSS 8.0KB；headless Chromium 冒烟验证树展开、父级聚合 3 张、仅此标签 1 张与面包屑；未提交（工作区另有 Rust/desktop 改动） |
 
 ## 月度回顾模板（15 分钟）
 

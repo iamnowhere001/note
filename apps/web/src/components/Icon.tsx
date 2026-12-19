@@ -102,3 +102,11 @@ export function IconClose({ size = 14, className }: IconProps) {
     </svg>
   );
 }
+
+export function IconChevron({ size = 12, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="m9 6 6 6-6 6" />
+    </svg>
+  );
+}

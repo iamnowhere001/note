@@ -63,6 +63,15 @@ export const COPY = {
   tagRenameInvalid: '标签名不合法：最多 4 层、32 字，不能包含空格或 #。',
   tagRenameSame: '目标标签与当前标签相同。',
   tagRenameNoChange: '没有需要改写的卡片。',
+  tagRenameScopeHint: '只改写这个标签本身，不影响子标签。',
+  tagExpand: '展开',
+  tagCollapse: '折叠',
+  tagBreadcrumb: '标签路径',
+  tagSubtabs: '子标签',
+  tagScopeLabel: '标签范围',
+  tagScopeAll: '含子标签',
+  tagScopeSelf: '仅此标签',
+  tagEmpty: '这个标签下暂时没有卡片。',
   storageFull: '本地存储空间不足，新内容可能无法保存。先导出备份，或在设置里清理图片缓存。',
   storageExport: '导出',
   storageClearCache: '清理图片缓存',
@@ -118,6 +127,16 @@ export function placeholderAt(index: number): string {
 
 export function tagRenamePreview(count: number, merge: boolean): string {
   return merge ? `将把 ${count} 张卡片上的这个标签合并到目标标签` : `将改写 ${count} 张卡片上的标签`;
+}
+
+export function tagCountSummary(count: number, scope: 'subtree' | 'self' | 'leaf'): string {
+  if (scope === 'subtree') return `${count} 张卡片（含子标签）`;
+  if (scope === 'self') return `${count} 张卡片（仅此标签）`;
+  return `${count} 张卡片`;
+}
+
+export function tagSelfEmpty(subtreeCount: number): string {
+  return subtreeCount > 0 ? `这个标签本身还没有卡片；子标签下有 ${subtreeCount} 张。` : COPY.tagEmpty;
 }
 
 export function storageClearedCache(count: number): string {

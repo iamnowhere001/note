@@ -114,6 +114,91 @@ export function tagCounts(notes: NoteView[]): TagCount[] {
   return [...map.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh-CN'));
 }
 
+export interface TagNode {
+  /** 完整 key（NFKC + 小写，含 `/`） */
+  key: string;
+  /** 完整显示名（保留首次出现写法） */
+  name: string;
+  /** 本层段名 */
+  segment: string;
+  /** 精确贴这个标签的卡片数 */
+  selfCount: number;
+  /** 自身及所有子孙标签下的去重卡片数 */
+  totalCount: number;
+  children: TagNode[];
+}
+
+interface MutableTagNode {
+  key: string;
+  name: string;
+  segment: string;
+  self: Set<string>;
+  all: Set<string>;
+  children: Map<string, MutableTagNode>;
+}
+
+/** 由正文标签构建多级树：缺失的前缀自动补齐；父节点计数按卡片去重聚合子树 */
+export function buildTagTree(notes: NoteView[]): TagNode[] {
+  const roots = new Map<string, MutableTagNode>();
+  for (const n of activeNotes(notes)) {
+    const seen = new Set<string>();
+    for (const t of parseTags(n.content)) {
+      if (seen.has(t.key)) continue;
+      seen.add(t.key);
+      const keySegs = t.key.split('/');
+      const nameSegs = t.name.split('/');
+      let level = roots;
+      let node: MutableTagNode | undefined;
+      for (let i = 0; i < keySegs.length; i += 1) {
+        const key = keySegs.slice(0, i + 1).join('/');
+        node = level.get(key);
+        if (!node) {
+          node = {
+            key,
+            name: nameSegs.slice(0, i + 1).join('/'),
+            segment: nameSegs[i] ?? keySegs[i] ?? '',
+            self: new Set(),
+            all: new Set(),
+            children: new Map(),
+          };
+          level.set(key, node);
+        }
+        node.all.add(n.id);
+        level = node.children;
+      }
+      if (node) node.self.add(n.id);
+    }
+  }
+  return toTagNodes(roots);
+}
+
+function toTagNodes(map: Map<string, MutableTagNode>): TagNode[] {
+  return [...map.values()]
+    .map((m) => ({
+      key: m.key,
+      name: m.name,
+      segment: m.segment,
+      selfCount: m.self.size,
+      totalCount: m.all.size,
+      children: toTagNodes(m.children),
+    }))
+    .sort((a, b) => b.totalCount - a.totalCount || a.name.localeCompare(b.name, 'zh-CN'));
+}
+
+export function findTagNode(nodes: TagNode[], key: string): TagNode | null {
+  for (const node of nodes) {
+    if (node.key === key) return node;
+    if (key.startsWith(`${node.key}/`)) return findTagNode(node.children, key);
+  }
+  return null;
+}
+
+/** 从顶层到自身的 key 链，如 `a/b/c` → `['a', 'a/b', 'a/b/c']` */
+export function tagAncestors(key: string): string[] {
+  const segs = tagNameKey(key).split('/');
+  return segs.map((_, i) => segs.slice(0, i + 1).join('/'));
+}
+
 /** 标签筛选：`读书/认知` 只匹配自身；末尾带 `/*` 匹配自身及所有子标签 */
 export function filterByTag<T extends NoteView>(notes: T[], tagQuery: string): T[] {
   const raw = tagNameKey(tagQuery.replace(/^#/, ''));

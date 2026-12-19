@@ -527,6 +527,85 @@
     font-weight: 600;
   }
 
+  .tag-row {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .tag-row > .tag-item {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+  }
+
+  .tag-caret {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 32px;
+    border-radius: 7px;
+    color: var(--ink-muted);
+    opacity: 0.75;
+    transition:
+      color var(--dur-fast) ease,
+      background-color var(--dur-fast) ease;
+  }
+
+  button.tag-caret:hover {
+    color: var(--ink);
+    background: var(--accent-wash);
+    opacity: 1;
+  }
+
+  .tag-crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 4px;
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .tag-crumb {
+    padding: 2px 4px;
+    border-radius: 6px;
+    color: var(--ink-muted);
+    transition:
+      color var(--dur-fast) ease,
+      background-color var(--dur-fast) ease;
+  }
+
+  .tag-crumb:hover {
+    color: var(--accent);
+    background: var(--accent-wash);
+  }
+
+  .tag-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 30px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line-hair);
+    background: var(--surface);
+    font-size: 12.5px;
+    color: var(--ink);
+    transition:
+      border-color var(--dur-fast) ease,
+      background-color var(--dur-fast) ease;
+  }
+
+  .tag-chip:hover {
+    border-color: var(--line-strong);
+    background: var(--accent-wash);
+  }
+
   /* ---------- 输入台（Composer） ---------- */
   .composer {
     position: relative;
