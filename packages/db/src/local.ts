@@ -1,0 +1,114 @@
+/**
+ * 本地（Tauri rusqlite / Web sqlite-wasm）逻辑 schema：服务端表的超集。
+ * 本地独有：同步列（server_rev / dirty / local_edit_seq）、tags / note_tags、notes_fts、
+ * local_meta、drafts、outbox、review_seen、pending_mutations（待发队列，保证 mutationId 持久化）。
+ */
+
+const localV1 = /* sql */ `
+CREATE TABLE notes (
+  id                TEXT PRIMARY KEY,
+  content           TEXT NOT NULL,
+  created_at        INTEGER NOT NULL,
+  client_created_at INTEGER NOT NULL,
+  updated_at        INTEGER NOT NULL,
+  pinned            INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
+  deleted_at        INTEGER,
+  conflict_of       TEXT,
+  attachments_json  TEXT NOT NULL DEFAULT '[]',
+  rev               INTEGER NOT NULL DEFAULT 1,
+  last_device_id    TEXT NOT NULL DEFAULT '',
+  -- 本地同步状态（§6.8）
+  server_rev        INTEGER NOT NULL DEFAULT 0,
+  dirty             INTEGER NOT NULL DEFAULT 0,
+  local_edit_seq    INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_notes_created ON notes(created_at DESC) WHERE deleted_at IS NULL;
+CREATE INDEX idx_notes_dirty   ON notes(dirty, server_rev) WHERE dirty = 1;
+
+CREATE TABLE note_revisions (
+  note_id          TEXT NOT NULL,
+  rev              INTEGER NOT NULL,
+  content          TEXT NOT NULL,
+  pinned           INTEGER NOT NULL,
+  deleted_at       INTEGER,
+  attachments_json TEXT NOT NULL DEFAULT '[]',
+  updated_at       INTEGER NOT NULL,
+  device_id        TEXT NOT NULL,
+  PRIMARY KEY (note_id, rev)
+);
+
+CREATE TABLE tags (
+  id       TEXT PRIMARY KEY,
+  name     TEXT NOT NULL,
+  name_key TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE note_tags (
+  note_id  TEXT NOT NULL,
+  tag_id   TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  PRIMARY KEY (note_id, tag_id)
+);
+CREATE INDEX idx_note_tags_tag ON note_tags(tag_id, note_id);
+
+CREATE VIRTUAL TABLE notes_fts USING fts5(search_text, tokenize = 'unicode61 remove_diacritics 2');
+
+CREATE TABLE settings (
+  id         INTEGER PRIMARY KEY CHECK (id = 1),
+  value_json TEXT NOT NULL,
+  rev        INTEGER NOT NULL DEFAULT 1,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE local_meta (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+CREATE TABLE drafts (
+  key        TEXT PRIMARY KEY,
+  content    TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE outbox (
+  attachment_id TEXT NOT NULL,
+  kind          TEXT NOT NULL CHECK (kind IN ('orig', 'thumb')),
+  state         TEXT NOT NULL DEFAULT 'pending',
+  attempts      INTEGER NOT NULL DEFAULT 0,
+  created_at    INTEGER NOT NULL,
+  PRIMARY KEY (attachment_id, kind)
+);
+
+CREATE TABLE pending_mutations (
+  mutation_id  TEXT PRIMARY KEY,
+  note_id      TEXT NOT NULL,
+  base_rev     INTEGER NOT NULL,
+  edit_seq     INTEGER NOT NULL,
+  payload_json TEXT NOT NULL,
+  created_at   INTEGER NOT NULL
+);
+
+CREATE TABLE attachments (
+  id           TEXT PRIMARY KEY,
+  note_id      TEXT,
+  mime         TEXT NOT NULL,
+  bytes        INTEGER NOT NULL,
+  sha256       TEXT NOT NULL,
+  thumb_sha256 TEXT,
+  width        INTEGER,
+  height       INTEGER,
+  local_path   TEXT,
+  created_at   INTEGER NOT NULL,
+  detached_at  INTEGER
+);
+
+CREATE TABLE review_seen (
+  note_id TEXT NOT NULL,
+  shown_on TEXT NOT NULL,
+  PRIMARY KEY (note_id, shown_on)
+);
+`;
+
+export const LOCAL_MIGRATIONS = [{ version: 1, name: 'init', sql: localV1 }];
+export const LATEST_LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS[LOCAL_MIGRATIONS.length - 1]!.version;

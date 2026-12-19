@@ -1,0 +1,123 @@
+/** 跨端共享的协议 schema（Zod 单一来源：Worker 校验、客户端类型都由它派生） */
+import { z } from 'zod';
+import { graphemeLength, HARD_LENGTH_LIMIT } from './text.ts';
+
+export const PROTOCOL_VERSION = 1;
+export const DEFAULT_PUSH_LIMIT = 3;
+export const MAX_PUSH_LIMIT = 5;
+export const DEFAULT_PULL_LIMIT = 50;
+export const MAX_PULL_LIMIT = 100;
+
+export const uuidSchema = z
+  .string()
+  .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, '需要 UUID');
+
+export const contentSchema = z
+  .string()
+  .refine((s) => graphemeLength(s) <= HARD_LENGTH_LIMIT, { message: `正文最多 ${HARD_LENGTH_LIMIT} 字` });
+
+export const notePutPayloadSchema = z.object({
+  content: contentSchema,
+  createdAt: z.number().int().nonnegative(),
+  pinned: z.boolean(),
+  deletedAt: z.number().int().nonnegative().nullable(),
+  conflictOf: uuidSchema.nullable(),
+  attachmentIds: z.array(uuidSchema).max(9),
+});
+
+export const settingPutPayloadSchema = z.object({
+  value: z.record(z.string(), z.unknown()),
+});
+
+export const mutationSchema = z.discriminatedUnion('type', [
+  z.object({
+    mutationId: uuidSchema,
+    type: z.literal('note.put'),
+    noteId: uuidSchema,
+    baseRev: z.number().int().nonnegative(),
+    editSeq: z.number().int().nonnegative().optional(),
+    payload: notePutPayloadSchema,
+    clientAt: z.number().int().nonnegative().optional(),
+  }),
+  z.object({
+    mutationId: uuidSchema,
+    type: z.literal('setting.put'),
+    noteId: z.literal('settings'),
+    baseRev: z.number().int().nonnegative(),
+    editSeq: z.number().int().nonnegative().optional(),
+    payload: settingPutPayloadSchema,
+    clientAt: z.number().int().nonnegative().optional(),
+  }),
+]);
+
+export const pushRequestSchema = z.object({
+  deviceId: z.string().min(8).max(64),
+  mutations: z.array(mutationSchema).min(1).max(MAX_PUSH_LIMIT),
+});
+
+export type NotePutPayload = z.infer<typeof notePutPayloadSchema>;
+export type SettingPutPayload = z.infer<typeof settingPutPayloadSchema>;
+export type MutationInput = z.infer<typeof mutationSchema>;
+export type PushRequest = z.infer<typeof pushRequestSchema>;
+
+/** —— 响应侧协议类型（与 Worker 实际返回对齐；客户端 / 引擎共用）—— */
+
+export interface NoteSnapshot {
+  id: string;
+  content: string;
+  createdAt: number;
+  clientCreatedAt: number;
+  updatedAt: number;
+  pinned: boolean;
+  deletedAt: number | null;
+  conflictOf: string | null;
+  attachmentIds: string[];
+  rev: number;
+}
+
+export interface SettingState {
+  value: Record<string, unknown>;
+  rev: number;
+}
+
+export type PushStatus =
+  | 'applied'
+  | 'merged'
+  | 'conflict'
+  | 'duplicate'
+  | 'gone'
+  | 'invalid'
+  | 'retry';
+
+export interface PushResult {
+  mutationId?: string;
+  status: PushStatus;
+  note?: NoteSnapshot | null;
+  conflictCopy?: NoteSnapshot;
+  setting?: SettingState | null;
+  reason?: string;
+}
+
+export interface PushResponse {
+  results: PushResult[];
+  cursor: number;
+  limits: { push: number; pull: number };
+}
+
+export interface PullChange {
+  seq: number;
+  entityType: 'note' | 'setting';
+  entityId: string;
+  op: string;
+  rev: number;
+  note?: NoteSnapshot;
+  setting?: SettingState;
+}
+
+export interface PullResponse {
+  changes: PullChange[];
+  nextCursor: number;
+  hasMore: boolean;
+  minCursor: number;
+  limits: { push: number; pull: number };
+}

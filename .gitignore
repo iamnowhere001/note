@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.turbo/
+.wrangler/
+.wrangler.selfhost/
+wrangler.selfhost.toml
+.env.selfhost
+.env
+*.local
+.DS_Store
+
+# 本地数据库 / 测试数据
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+coverage/

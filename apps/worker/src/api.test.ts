@@ -1,0 +1,286 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { sha256Hex } from './util.ts';
+import { AUTH_KEY_A, login, makeHarness, newNoteMutation, PNG_BYTES, push, setupOwner, type Harness } from './test/harness.ts';
+import { rawGet } from './test/node-d1.ts';
+
+const DAY = 24 * 60 * 60 * 1000;
+const shaPng = (): Promise<string> => sha256Hex(PNG_BYTES);
+
+describe('鉴权 / 文件 / 备份 / 维护 / 账号', () => {
+  let h: Harness;
+  let a: { token: string; deviceId: string };
+
+  beforeAll(async () => {
+    h = await makeHarness();
+  });
+
+  it('初始化：错误 SETUP_TOKEN 403；成功后可登录；重复初始化 409；错误密码 401', async () => {
+    const envForSetup = { name: 'x' };
+    expect(envForSetup.name).toBe('x');
+    const wrong = await h.request('/api/v1/auth/setup', {
+      method: 'POST',
+      body: JSON.stringify({
+        setupToken: 'nope',
+        email: 'owner@example.com',
+        salt: 'c2FsdHNhbHRzYWx0c2FsdA==',
+        kdf: '{"alg":"argon2id","m":65536,"t":3,"p":1}',
+        authKey: AUTH_KEY_A,
+        device: { id: 'dev-desktop-01', name: 'Mac', platform: 'macos' },
+      }),
+    });
+    expect(wrong.status).toBe(403);
+
+    a = await setupOwner(h);
+    expect(a.token.length).toBeGreaterThan(20);
+
+    const again = await h.request('/api/v1/auth/setup', {
+      method: 'POST',
+      body: JSON.stringify({
+        setupToken: 'setup-secret-token',
+        email: 'owner@example.com',
+        salt: 'c2FsdHNhbHRzYWx0c2FsdA==',
+        kdf: '{}',
+        authKey: AUTH_KEY_A,
+        device: { id: 'dev-desktop-02', name: 'Other', platform: 'macos' },
+      }),
+    });
+    expect(again.status).toBe(409);
+
+    const params = await h.request('/api/v1/auth/params');
+    expect(await params.json()).toMatchObject({ needsSetup: false, email: 'owner@example.com' });
+
+    const badLogin = await h.request('/api/v1/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email: 'owner@example.com', authKey: 'z'.repeat(40), device: { id: 'dev-x-0001', name: 'X', platform: 'web' } }),
+    });
+    expect(badLogin.status).toBe(401);
+
+    const me = await h.request('/api/v1/me', { token: a.token });
+    expect(me.status).toBe(200);
+    expect(await me.json()).toMatchObject({ email: 'owner@example.com', device: { id: 'dev-desktop-01' }, limits: { push: 3, pull: 50 } });
+
+    const unauth = await h.request('/api/v1/me');
+    expect(unauth.status).toBe(401);
+  });
+
+  it('Web 渠道使用 HttpOnly Cookie，响应体不返回 token；之后请求凭 Cookie 通过', async () => {
+    const res = await h.request('/api/v1/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: 'owner@example.com',
+        authKey: AUTH_KEY_A,
+        device: { id: 'dev-web-01', name: 'Safari', platform: 'web' },
+        channel: 'web',
+      }),
+    });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(body.token).toBeUndefined();
+    const cookie = res.headers.get('set-cookie') ?? '';
+    expect(cookie).toContain('note_session=');
+    expect(cookie).toContain('HttpOnly');
+    expect(cookie).toContain('SameSite=Lax');
+    const token = /note_session=([^;]+)/.exec(cookie)![1]!;
+    const me = await h.request('/api/v1/me', { headers: { cookie: `note_session=${token}` } });
+    expect(me.status).toBe(200);
+  });
+
+  it('附件上传：MIME 白名单 / 魔数 / 幂等 / 冲突 / 下载 ETag', async () => {
+    const id = crypto.randomUUID();
+    const sha = await shaPng();
+
+    const svg = await h.request(`/api/v1/files/${id}?kind=orig`, {
+      method: 'PUT',
+      token: a.token,
+      headers: { 'content-type': 'image/svg+xml', 'x-content-sha256': sha },
+      body: PNG_BYTES,
+    });
+    expect(svg.status).toBe(415);
+
+    const fakePng = await h.request(`/api/v1/files/${id}?kind=orig`, {
+      method: 'PUT',
+      token: a.token,
+      headers: { 'content-type': 'image/png', 'x-content-sha256': sha },
+      body: 'not really a png',
+    });
+    expect(fakePng.status).toBe(400);
+
+    const ok = await h.request(`/api/v1/files/${id}?kind=orig`, {
+      method: 'PUT',
+      token: a.token,
+      headers: { 'content-type': 'image/png', 'x-content-sha256': sha },
+      body: PNG_BYTES,
+    });
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toMatchObject({ ok: true, id, kind: 'orig', sha256: sha, bytes: PNG_BYTES.length });
+
+    const idem = await h.request(`/api/v1/files/${id}?kind=orig`, {
+      method: 'PUT',
+      token: a.token,
+      headers: { 'content-type': 'image/png', 'x-content-sha256': sha },
+      body: PNG_BYTES,
+    });
+    expect(idem.status).toBe(204);
+
+    const conflict = await h.request(`/api/v1/files/${id}?kind=orig`, {
+      method: 'PUT',
+      token: a.token,
+      headers: { 'content-type': 'image/png', 'x-content-sha256': 'f'.repeat(64) },
+      body: PNG_BYTES,
+    });
+    expect(conflict.status).toBe(409);
+
+    // 声明哈希与内容不符 → R2 校验失败，不落 D1 行
+    const badSha = await h.request(`/api/v1/files/${crypto.randomUUID()}?kind=orig`, {
+      method: 'PUT',
+      token: a.token,
+      headers: { 'content-type': 'image/png', 'x-content-sha256': 'e'.repeat(64) },
+      body: PNG_BYTES,
+    });
+    expect(badSha.status).toBe(500);
+
+    const thumb = await h.request(`/api/v1/files/${id}?kind=thumb`, {
+      method: 'PUT',
+      token: a.token,
+      headers: { 'content-type': 'image/png', 'x-content-sha256': sha },
+      body: PNG_BYTES,
+    });
+    expect(thumb.status).toBe(200);
+
+    const got = await h.request(`/api/v1/files/${id}?kind=orig`, { token: a.token });
+    expect(got.status).toBe(200);
+    expect(got.headers.get('etag')).toBe(`"${sha}"`);
+    expect(new Uint8Array(await got.arrayBuffer())).toEqual(PNG_BYTES);
+    const cached = await h.request(`/api/v1/files/${id}?kind=orig`, { token: a.token, headers: { 'if-none-match': `"${sha}"` } });
+    expect(cached.status).toBe(304);
+
+    // 卡片引用附件：push 成功且附件归属更新
+    const m = newNoteMutation({}, { content: '带图的卡片 #图', attachmentIds: [id] });
+    const pushed = await push(h, a.token, a.deviceId, [m]);
+    const r = (pushed.body.results as Array<Record<string, unknown>>)[0]!;
+    expect(r.status).toBe('applied');
+    expect((r.note as Record<string, unknown>).attachmentIds).toEqual([id]);
+    expect(rawGet<{ note_id: string }>(h.db, 'SELECT note_id FROM attachments WHERE id = ?', id)?.note_id).toBe(m.noteId);
+  });
+
+  it('孤儿附件：未被任何卡片引用且超过 7 天 → 维护接口清理 R2 对象与表行', async () => {
+    const id = crypto.randomUUID();
+    const sha = await shaPng();
+    const up = await h.request(`/api/v1/files/${id}?kind=orig`, {
+      method: 'PUT',
+      token: a.token,
+      headers: { 'content-type': 'image/png', 'x-content-sha256': sha },
+      body: PNG_BYTES,
+    });
+    expect(up.status).toBe(200);
+    // 刚上传不会立刻被清理
+    const early = await h.request('/api/v1/maintenance/run', { method: 'POST', token: a.token });
+    expect(((await early.json()) as { step: { attachments: number } }).step.attachments).toBe(0);
+    h.advance(8 * DAY);
+    const maint = await h.request('/api/v1/maintenance/run', { method: 'POST', token: a.token });
+    const body = (await maint.json()) as { step: { attachments: number } };
+    expect(body.step.attachments).toBe(1);
+    expect(rawGet(h.db, 'SELECT id FROM attachments WHERE id = ?', id)).toBeUndefined();
+    expect(h.r2.map.has(`a/${id}/orig`)).toBe(false);
+  });
+
+  it('逻辑备份：分片上传 → complete 校验分片 → 列出 → 只保留最近 12 份 → 删除', async () => {
+    const putPart = async (date: string, n: number, data: Uint8Array) => {
+      const sha = await sha256Hex(data);
+      return h.request(`/api/v1/backups/${date}/parts/${n}`, {
+        method: 'PUT',
+        token: a.token,
+        headers: { 'content-type': 'application/gzip', 'x-content-sha256': sha },
+        body: data,
+      });
+    };
+    const part = new TextEncoder().encode('fake-gzip-bytes');
+    const sha = await sha256Hex(part);
+    expect((await putPart('2026-12-19', 1, part)).status).toBe(200);
+
+    const mismatch = await h.request('/api/v1/backups/2026-12-19/complete', {
+      method: 'POST',
+      token: a.token,
+      body: JSON.stringify({ parts: [{ n: 1, sha256: sha, bytes: part.length }, { n: 2, sha256: sha, bytes: part.length }], counts: { notes: 1 } }),
+    });
+    expect(mismatch.status).toBe(409);
+
+    const complete = await h.request('/api/v1/backups/2026-12-19/complete', {
+      method: 'POST',
+      token: a.token,
+      body: JSON.stringify({ parts: [{ n: 1, sha256: sha, bytes: part.length }], counts: { notes: 3, attachments: 1 } }),
+    });
+    expect(complete.status).toBe(200);
+    expect(h.r2.map.has('backups/2026-12-19/manifest.json')).toBe(true);
+
+    const list1 = (await (await h.request('/api/v1/backups', { token: a.token })).json()) as { backups: Array<Record<string, unknown>> };
+    expect(list1.backups).toContainEqual({ date: '2026-12-19', parts: 1, hasManifest: true });
+
+    // 写入 12 个更晚的日期 → 共 13 份，最旧的被裁掉
+    for (let i = 1; i <= 12; i += 1) {
+      const date = new Date(Date.UTC(2026, 11, 19 + i)).toISOString().slice(0, 10);
+      await putPart(date, 1, part);
+      const c = await h.request(`/api/v1/backups/${date}/complete`, {
+        method: 'POST',
+        token: a.token,
+        body: JSON.stringify({ parts: [{ n: 1, sha256: sha, bytes: part.length }], counts: { notes: 1 } }),
+      });
+      expect(c.status).toBe(200);
+    }
+    const list2 = (await (await h.request('/api/v1/backups', { token: a.token })).json()) as { backups: Array<Record<string, unknown>> };
+    expect(list2.backups).toHaveLength(12);
+    expect(list2.backups.some((b) => b.date === '2026-12-19')).toBe(false);
+    expect([...h.r2.map.keys()].some((k) => k.startsWith('backups/2026-12-19/'))).toBe(false);
+
+    const del = await h.request('/api/v1/backups/2026-12-20', { method: 'DELETE', token: a.token });
+    expect(del.status).toBe(200);
+    expect([...h.r2.map.keys()].some((k) => k.startsWith('backups/2026-12-20/'))).toBe(false);
+  });
+
+  it('设备列表与撤销：被撤销设备的会话立即失效；修改密码撤销其它会话', async () => {
+    const c = await login(h, 'dev-web-09');
+    const devs = (await (await h.request('/api/v1/devices', { token: a.token })).json()) as { devices: Array<{ id: string }> };
+    expect(devs.devices.some((d) => d.id === 'dev-web-09')).toBe(true);
+    const revoke = await h.request('/api/v1/devices/dev-web-09', { method: 'DELETE', token: a.token });
+    expect(revoke.status).toBe(200);
+    expect((await h.request('/api/v1/me', { token: c.token })).status).toBe(401);
+
+    const d = await login(h, 'dev-web-10');
+    const newKey = 'c'.repeat(40);
+    const changed = await h.request('/api/v1/account/password', {
+      method: 'POST',
+      token: a.token,
+      body: JSON.stringify({ newSalt: 'bmV3c2FsdG5ld3NhbHQ=', newKdf: '{"alg":"argon2id","m":65536,"t":3,"p":1}', newAuthKey: newKey }),
+    });
+    expect(changed.status).toBe(200);
+    expect((await h.request('/api/v1/me', { token: a.token })).status).toBe(200);
+    expect((await h.request('/api/v1/me', { token: d.token })).status).toBe(401);
+    const oldLogin = await h.request('/api/v1/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email: 'owner@example.com', authKey: AUTH_KEY_A, device: { id: 'dev-web-11', name: 'X', platform: 'web' } }),
+    });
+    expect(oldLogin.status).toBe(401);
+    const d2 = await login(h, 'dev-web-12', newKey);
+    expect((await h.request('/api/v1/me', { token: d2.token })).status).toBe(200);
+  });
+
+  it('删除账号：二次确认与 authKey 校验；成功后清空 D1 与 R2，回到未初始化状态', async () => {
+    // 先放一个备份对象
+    await h.request('/api/v1/backups/2027-01-01/parts/1', {
+      method: 'PUT',
+      token: a.token,
+      headers: { 'content-type': 'application/gzip', 'x-content-sha256': await sha256Hex('x') },
+      body: 'x',
+    });
+    const bad = await h.request('/api/v1/account', { method: 'DELETE', token: a.token, body: JSON.stringify({ confirm: 'DELETE', authKey: 'q'.repeat(40) }) });
+    expect(bad.status).toBe(403);
+    const noConfirm = await h.request('/api/v1/account', { method: 'DELETE', token: a.token, body: JSON.stringify({ confirm: 'yes', authKey: 'c'.repeat(40) }) });
+    expect(noConfirm.status).toBe(400);
+    const ok = await h.request('/api/v1/account', { method: 'DELETE', token: a.token, body: JSON.stringify({ confirm: 'DELETE', authKey: 'c'.repeat(40) }) });
+    expect(ok.status).toBe(200);
+    expect(h.r2.map.size).toBe(0);
+    const health = (await (await h.request('/api/v1/health')).json()) as Record<string, unknown>;
+    expect(health.needsSetup).toBe(true);
+    expect((await h.request('/api/v1/me', { token: a.token })).status).toBe(401);
+  });
+});

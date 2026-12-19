@@ -1,0 +1,64 @@
+/** Worker 侧最小运行时接口：与 Cloudflare D1 / R2 结构兼容，测试用 node:sqlite / 内存实现。 */
+
+export interface D1Result<T = unknown> {
+  results: T[];
+  success: boolean;
+  meta: { changes: number; last_row_id: number; [k: string]: unknown };
+}
+
+export interface D1PreparedStatement {
+  bind(...values: unknown[]): D1PreparedStatement;
+  first<T = Record<string, unknown>>(col?: string): Promise<T | null>;
+  all<T = Record<string, unknown>>(): Promise<D1Result<T>>;
+  run(): Promise<D1Result<unknown>>;
+}
+
+export interface D1Database {
+  prepare(query: string): D1PreparedStatement;
+  batch<T = unknown>(statements: D1PreparedStatement[]): Promise<D1Result<T>[]>;
+}
+
+export interface R2ObjectBodyLike {
+  arrayBuffer(): Promise<ArrayBuffer>;
+  size?: number;
+  httpMetadata?: { contentType?: string };
+}
+
+export interface R2BucketLike {
+  put(
+    key: string,
+    value: ArrayBuffer | Uint8Array | string,
+    options?: { httpMetadata?: { contentType?: string }; sha256?: string },
+  ): Promise<unknown>;
+  get(key: string): Promise<R2ObjectBodyLike | null>;
+  delete(keys: string | string[]): Promise<void>;
+  list(options?: { prefix?: string; limit?: number; cursor?: string }): Promise<{
+    objects: Array<{ key: string; size?: number }>;
+    truncated?: boolean;
+    cursor?: string;
+  }>;
+}
+
+export interface Env {
+  DB: D1Database;
+  FILES: R2BucketLike;
+  SETUP_TOKEN?: string;
+  /** 额外允许的跨域来源（逗号分隔）；Tauri 来源默认允许 */
+  ALLOWED_ORIGINS?: string;
+  /** 测试注入时钟 */
+  now?: () => number;
+}
+
+export const PROTOCOL = 1;
+export const MIN_PROTOCOL = 1;
+export const LIMITS = { push: 3, pull: 50 } as const;
+export const MAX_PUSH = 5;
+export const SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+export const TRASH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export const ORPHAN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export const MUTATION_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+export const REVISION_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+
+export function nowOf(env: Env): number {
+  return env.now ? env.now() : Date.now();
+}

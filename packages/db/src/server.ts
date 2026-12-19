@@ -1,0 +1,113 @@
+/**
+ * 服务端（D1）最小同步状态库。v3.0 §6.1。
+ * 规则：只增不改已发布的迁移；每个迁移必须有「空库 → 最新」测试。
+ * 服务端没有 FTS、没有 search_text、没有 tags / note_tags、没有 user_id（单实例单账号）。
+ */
+
+export interface Migration {
+  version: number;
+  name: string;
+  sql: string;
+}
+
+const m0001 = /* sql */ `
+CREATE TABLE account (
+  id            INTEGER PRIMARY KEY CHECK (id = 1),
+  email         TEXT NOT NULL,
+  auth_salt     TEXT NOT NULL,
+  auth_kdf      TEXT NOT NULL,
+  auth_key_hash TEXT NOT NULL,
+  created_at    INTEGER NOT NULL
+);
+
+CREATE TABLE notes (
+  id                TEXT PRIMARY KEY,
+  content           TEXT NOT NULL,
+  created_at        INTEGER NOT NULL,
+  client_created_at INTEGER NOT NULL,
+  updated_at        INTEGER NOT NULL,
+  pinned            INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
+  deleted_at        INTEGER,
+  conflict_of       TEXT,
+  attachments_json  TEXT NOT NULL DEFAULT '[]',
+  rev               INTEGER NOT NULL DEFAULT 1,
+  last_device_id    TEXT NOT NULL
+);
+CREATE INDEX idx_notes_created ON notes(created_at DESC) WHERE deleted_at IS NULL;
+CREATE INDEX idx_notes_pinned  ON notes(pinned, created_at DESC) WHERE deleted_at IS NULL AND pinned = 1;
+CREATE INDEX idx_notes_trash   ON notes(deleted_at) WHERE deleted_at IS NOT NULL;
+
+CREATE TABLE note_revisions (
+  note_id          TEXT NOT NULL,
+  rev              INTEGER NOT NULL,
+  content          TEXT NOT NULL,
+  pinned           INTEGER NOT NULL,
+  deleted_at       INTEGER,
+  attachments_json TEXT NOT NULL DEFAULT '[]',
+  updated_at       INTEGER NOT NULL,
+  device_id        TEXT NOT NULL,
+  PRIMARY KEY (note_id, rev)
+);
+
+CREATE TABLE changes (
+  seq         INTEGER PRIMARY KEY AUTOINCREMENT,
+  entity_type TEXT NOT NULL,
+  entity_id   TEXT NOT NULL,
+  op          TEXT NOT NULL,
+  rev         INTEGER NOT NULL,
+  payload     TEXT NOT NULL,
+  created_at  INTEGER NOT NULL,
+  UNIQUE (entity_type, entity_id, rev)
+);
+CREATE INDEX idx_changes_entity ON changes(entity_type, entity_id, rev);
+
+CREATE TABLE mutation_results (
+  mutation_id   TEXT PRIMARY KEY,
+  response_json TEXT NOT NULL,
+  created_at    INTEGER NOT NULL
+);
+
+CREATE TABLE attachments (
+  id           TEXT PRIMARY KEY,
+  note_id      TEXT,
+  mime         TEXT NOT NULL,
+  bytes        INTEGER NOT NULL,
+  sha256       TEXT NOT NULL,
+  thumb_sha256 TEXT,
+  created_at   INTEGER NOT NULL,
+  detached_at  INTEGER
+);
+CREATE INDEX idx_attachments_note ON attachments(note_id);
+CREATE INDEX idx_attachments_gc   ON attachments(detached_at, created_at);
+
+CREATE TABLE settings (
+  id         INTEGER PRIMARY KEY CHECK (id = 1),
+  value_json TEXT NOT NULL,
+  rev        INTEGER NOT NULL DEFAULT 1,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE devices (
+  id           TEXT PRIMARY KEY,
+  name         TEXT NOT NULL,
+  platform     TEXT NOT NULL,
+  last_seen_at INTEGER,
+  last_cursor  INTEGER NOT NULL DEFAULT 0,
+  created_at   INTEGER NOT NULL,
+  revoked_at   INTEGER
+);
+
+CREATE TABLE sessions (
+  id           TEXT PRIMARY KEY,
+  device_id    TEXT NOT NULL,
+  token_hash   TEXT NOT NULL UNIQUE,
+  expires_at   INTEGER NOT NULL,
+  created_at   INTEGER NOT NULL,
+  last_used_at INTEGER,
+  refreshed_at INTEGER,
+  revoked_at   INTEGER
+);
+`;
+
+export const SERVER_MIGRATIONS: Migration[] = [{ version: 1, name: 'init', sql: m0001 }];
+export const LATEST_SERVER_SCHEMA_VERSION = SERVER_MIGRATIONS[SERVER_MIGRATIONS.length - 1]!.version;

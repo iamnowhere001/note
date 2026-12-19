@@ -1,0 +1,168 @@
+/** push 回执的本地应用规则（纯状态变换，v3.0 §6.8）：
+ *  - applied / merged / duplicate：服务端快照落地；若 push 期间又有本地编辑（localEditSeq > pending.editSeq），保留本地字段并保持 dirty
+ *  - conflict：原卡片干净落地到新 rev；冲突副本落地；本地更新的编辑转移到副本继续 dirty
+ *  - gone：删除本地原卡片；冲突副本正常落地（本地更新的编辑转移到副本）
+ *  - invalid：移出待发队列并屏蔽该卡片（直到再次编辑），本地内容不丢
+ *  - retry：保留 pending（同一 mutationId）等待下轮
+ */
+import type { PushResult } from '@note/core';
+import {
+  noteFromSnapshot,
+  type LocalSetting,
+  type NoteStore,
+  type PendingMutation,
+} from './store.ts';
+
+export type SyncNotice =
+  | { type: 'gone'; noteId: string; copyId: string | null }
+  | { type: 'conflict'; noteId: string; copyId: string | null }
+  | { type: 'invalid'; noteId: string; reason: string }
+  | { type: 'retry'; noteId: string | null; reason: string };
+
+export interface ApplyContext {
+  store: NoteStore;
+  now: () => number;
+  notify: (notice: SyncNotice) => void;
+  /** invalid 的卡片在再次编辑前不重新进入待发队列 */
+  block: (noteId: string) => void;
+  /** 再次编辑卡片后解除 invalid 屏蔽 */
+  unblock: (noteId: string) => void;
+}
+
+export function applyNoteResult(ctx: ApplyContext, pending: PendingMutation, r: PushResult): 'pushed' | 'conflict' | 'retry' | 'none' {
+  const note = ctx.store.getNote(pending.noteId);
+  if (!note) {
+    ctx.store.deletePending(pending.noteId);
+    return 'none';
+  }
+  const localNewer = note.localEditSeq > pending.editSeq;
+  const localEdits = {
+    content: note.content,
+    pinned: note.pinned,
+    deletedAt: note.deletedAt,
+    attachmentIds: [...note.attachmentIds],
+    updatedAt: note.updatedAt,
+    localEditSeq: note.localEditSeq,
+    dirty: true,
+  };
+
+  switch (r.status) {
+    case 'applied':
+    case 'merged':
+    case 'duplicate': {
+      const snap = r.note;
+      if (snap && snap.id === note.id) {
+        const clean = noteFromSnapshot(snap);
+        if (localNewer) {
+          ctx.store.putNote({ ...clean, ...localEdits, neverSynced: false });
+        } else {
+          ctx.store.putNote(clean);
+        }
+        ctx.store.deletePending(note.id);
+        return r.status === 'duplicate' ? 'none' : 'pushed';
+      }
+      if (r.status === 'duplicate' && !snap) {
+        // 幂等命中但服务端已无此卡片：保留 dirty，下一轮用原 baseRev 重新裁决（会走 gone）
+        ctx.store.deletePending(note.id);
+        return 'none';
+      }
+      // 理论不应出现：服务端说 applied 却没返回快照 → 保守重试
+      return 'retry';
+    }
+    case 'conflict': {
+      const snap = r.note;
+      const copySnap = r.conflictCopy;
+      let copyId: string | null = null;
+      if (snap && snap.id === note.id) {
+        ctx.store.putNote(noteFromSnapshot(snap));
+      }
+      if (copySnap) {
+        copyId = copySnap.id;
+        const cleanCopy = noteFromSnapshot(copySnap);
+        const withNewer = localNewer
+          ? { ...cleanCopy, content: localEdits.content, pinned: localEdits.pinned, deletedAt: localEdits.deletedAt, attachmentIds: localEdits.attachmentIds, updatedAt: localEdits.updatedAt, localEditSeq: localEdits.localEditSeq, dirty: true }
+          : cleanCopy;
+        ctx.store.putNote(withNewer);
+        if (localNewer) ctx.unblock(withNewer.id);
+      } else if (localNewer) {
+        // 没有副本返回（不应发生）：本地保留未同步编辑，重新标记 dirty 以便下一轮再裁决
+        ctx.store.putNote({ ...note, dirty: true });
+      }
+      if (!snap && !localNewer) {
+        // 服务端未返回原卡片快照且本地无更新编辑：保留原卡片 dirty 以便重推
+        return 'retry';
+      }
+      ctx.store.deletePending(note.id);
+      ctx.notify({ type: 'conflict', noteId: note.id, copyId });
+      return 'conflict';
+    }
+    case 'gone': {
+      const copySnap = r.conflictCopy;
+      ctx.store.deleteNote(note.id);
+      ctx.store.deletePending(note.id);
+      let copyId: string | null = null;
+      if (copySnap) {
+        copyId = copySnap.id;
+        const cleanCopy = noteFromSnapshot(copySnap);
+        if (localNewer) {
+          ctx.store.putNote({ ...cleanCopy, content: localEdits.content, pinned: localEdits.pinned, deletedAt: localEdits.deletedAt, attachmentIds: localEdits.attachmentIds, updatedAt: localEdits.updatedAt, localEditSeq: localEdits.localEditSeq, dirty: true });
+          ctx.unblock(cleanCopy.id);
+        } else {
+          ctx.store.putNote(cleanCopy);
+        }
+      }
+      ctx.notify({ type: 'gone', noteId: note.id, copyId });
+      return 'conflict';
+    }
+    case 'invalid': {
+      ctx.store.deletePending(note.id);
+      ctx.block(note.id);
+      ctx.notify({ type: 'invalid', noteId: note.id, reason: r.reason ?? '数据不合法' });
+      return 'none';
+    }
+    case 'retry':
+    default: {
+      // 保留 pending（同一 mutationId），下轮重试
+      ctx.notify({ type: 'retry', noteId: note.id, reason: r.reason ?? '服务端要求重试' });
+      return 'retry';
+    }
+  }
+}
+
+export function applySettingResult(ctx: ApplyContext, r: PushResult, mutationId: string): 'pushed' | 'retry' | 'none' {
+  const s = ctx.store.getSetting();
+  if (!s || !s.pending || s.pending.mutationId !== mutationId) return 'none';
+  const localNewer = s.localEditSeq > s.pending.editSeq;
+  const clearPending = (next: LocalSetting) => ctx.store.putSetting({ ...next, pending: null });
+  switch (r.status) {
+    case 'applied':
+    case 'duplicate': {
+      const server = r.setting;
+      if (!server) return 'retry';
+      if (localNewer) {
+        clearPending({ ...s, serverRev: server.rev, dirty: true });
+      } else {
+        clearPending({ value: server.value, serverRev: server.rev, dirty: false, localEditSeq: s.localEditSeq, pending: null });
+      }
+      return r.status === 'applied' ? 'pushed' : 'none';
+    }
+    case 'conflict': {
+      // 设置无合并语义：以服务端 rev 大者为准（服务端当前值覆盖本地），通知由 dirty 状态体现
+      const server = r.setting;
+      if (server) {
+        clearPending({ value: server.value, serverRev: server.rev, dirty: false, localEditSeq: s.localEditSeq, pending: null });
+      } else {
+        clearPending({ ...s, serverRev: 0, dirty: false, pending: null });
+      }
+      return 'none';
+    }
+    case 'invalid':
+      clearPending({ ...s, dirty: false });
+      return 'none';
+    case 'retry':
+    default:
+      ctx.notify({ type: 'retry', noteId: null, reason: r.reason ?? '设置同步重试' });
+      return 'retry';
+  }
+}
+

@@ -1,0 +1,28 @@
+# note Worker 配置模板：不含真实账号资源 ID；selfhost 脚本会生成 wrangler.selfhost.toml（已 gitignore）
+name = "note"
+main = "src/index.ts"
+compatibility_date = "2026-12-19"
+compatibility_flags = ["nodejs_compat"]
+
+# 静态资源：apps/web 构建产物；/api/* 优先进入 Worker，其余走 SPA 回退
+[assets]
+directory = "../web/dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+# 部署前替换为你的 D1 database_id（wrangler d1 create note-db）
+[[d1_databases]]
+binding = "DB"
+database_name = "note-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+# 部署前替换为你的 R2 bucket（wrangler r2 bucket create note-files）
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "note-files"
+
+[vars]
+# 额外允许的跨域来源（逗号分隔）；同源、Tauri 来源默认允许
+ALLOWED_ORIGINS = ""
+# 首次初始化令牌不要写在这里：用 `wrangler secret put SETUP_TOKEN` 注入

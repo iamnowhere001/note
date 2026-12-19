@@ -1,0 +1,25 @@
+/** 主题：system / light / dark，写 documentElement[data-theme] 并持久化到 localStorage */
+import { useEffect, useState } from 'react';
+import { readStored } from './router.ts';
+import type { ThemeMode } from './types.ts';
+
+function normalize(v: string): ThemeMode {
+  return v === 'light' || v === 'dark' || v === 'system' ? v : 'system';
+}
+
+export function useTheme(): [ThemeMode, (mode: ThemeMode) => void] {
+  const [theme, setTheme] = useState<ThemeMode>(() => normalize(readStored('note.theme', 'system')));
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'system') delete root.dataset.theme;
+    else root.dataset.theme = theme;
+    try {
+      localStorage.setItem('note.theme', theme);
+    } catch {
+      // 本地存储不可用时仅本次会话生效
+    }
+  }, [theme]);
+
+  return [theme, setTheme];
+}

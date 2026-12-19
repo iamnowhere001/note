@@ -1,0 +1,230 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { login, makeHarness, newNoteMutation, push, setupOwner, type Harness } from './test/harness.ts';
+import { rawGet } from './test/node-d1.ts';
+
+const DAY = 24 * 60 * 60 * 1000;
+
+describe('同步协议：push / pull / 冲突 / gone', () => {
+  let h: Harness;
+  let a: { token: string; deviceId: string };
+  let b: { token: string; deviceId: string };
+
+  beforeAll(async () => {
+    h = await makeHarness();
+    a = await setupOwner(h);
+    b = await login(h, 'dev-web-02');
+  });
+
+  it('协议头缺失或过旧 → 426；health 免协议头', async () => {
+    const health = await h.app.fetch(new Request('https://note.test/api/v1/health'), h.env);
+    expect(health.status).toBe(200);
+   expect((await health.json()) as Record<string, unknown>).toMatchObject({ name: 'note', protocol: 1, needsSetup: false });
+
+    const noHeader = await h.app.fetch(new Request('https://note.test/api/v1/auth/params'), h.env);
+    expect(noHeader.status).toBe(426);
+    const old = await h.app.fetch(new Request('https://note.test/api/v1/auth/params', { headers: { 'x-note-protocol': '0' } }), h.env);
+    expect(old.status).toBe(426);
+  });
+
+  it('新卡片 push → applied；同一 mutationId 重试 → duplicate 且不产生新版本', async () => {
+    const m = newNoteMutation();
+    const first = await push(h, a.token, a.deviceId, [m]);
+    expect(first.status).toBe(200);
+    const r1 = (first.body.results as Array<Record<string, unknown>>)[0]!;
+    expect(r1.status).toBe('applied');
+    const note = r1.note as Record<string, unknown>;
+    expect(note).toMatchObject({ id: m.noteId, rev: 1, content: '第一张卡片 #灵感' });
+
+    const again = await push(h, a.token, a.deviceId, [m]);
+    const r2 = (again.body.results as Array<Record<string, unknown>>)[0]!;
+    expect(r2.status).toBe('duplicate');
+    expect((r2.note as Record<string, unknown>).rev).toBe(1);
+    const revs = rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM note_revisions WHERE note_id = ?', m.noteId as string);
+    expect(revs?.n).toBe(1);
+  });
+
+  it('deviceId 与会话设备不一致 → 403', async () => {
+    const res = await push(h, a.token, 'someone-else-device', [newNoteMutation()]);
+    expect(res.status).toBe(403);
+  });
+
+  it('客户端时钟拨到未来 → createdAt 夹紧到接收时间 + 5 分钟，clientCreatedAt 保留原值', async () => {
+    const future = 1_766_100_000_000 + 10 * 60 * 60 * 1000;
+    const m = newNoteMutation({}, { createdAt: future, content: '来自 2030 年的卡片' });
+    const res = await push(h, a.token, a.deviceId, [m]);
+    const note = ((res.body.results as Array<Record<string, unknown>>)[0]!).note as Record<string, unknown>;
+    expect(note.createdAt).toBe(1_766_100_000_000 + 5 * 60 * 1000);
+    expect(note.clientCreatedAt).toBe(future);
+  });
+
+  it('双方改不同行 → diff3 自动合并（merged，rev+1）', async () => {
+    const id = newNoteMutation({}, { content: '第一行\n第二行\n第三行\n第四行\n' }).noteId as string;
+    const base = await push(h, a.token, a.deviceId, [newNoteMutation({ noteId: id }, { content: '第一行\n第二行\n第三行\n第四行\n' })]);
+    expect(((base.body.results as Array<Record<string, unknown>>)[0]!).status).toBe('applied');
+
+    // A 改第四行
+    const ra = await push(h, a.token, a.deviceId, [
+      { mutationId: crypto.randomUUID(), type: 'note.put', noteId: id, baseRev: 1, editSeq: 2, payload: { content: '第一行\n第二行\n第三行\n第四行（Web）\n', createdAt: 1_766_000_000_000, pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] } },
+    ]);
+    expect(((ra.body.results as Array<Record<string, unknown>>)[0]!).status).toBe('applied');
+
+    // B 基于 rev1 改第一行
+    const rb = await push(h, b.token, b.deviceId, [
+      { mutationId: crypto.randomUUID(), type: 'note.put', noteId: id, baseRev: 1, editSeq: 2, payload: { content: '第一行（Mac）\n第二行\n第三行\n第四行\n', createdAt: 1_766_000_000_000, pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] } },
+    ]);
+    const res = (rb.body.results as Array<Record<string, unknown>>)[0]!;
+    expect(res.status).toBe('merged');
+    expect((res.note as Record<string, unknown>)).toMatchObject({ content: '第一行（Mac）\n第二行\n第三行\n第四行（Web）\n', rev: 3 });
+  });
+
+  it('双方改同一行 → conflict：原卡片保留远端并产生新 rev，本地内容进正常冲突副本', async () => {
+    const id = crypto.randomUUID();
+    await push(h, a.token, a.deviceId, [newNoteMutation({ noteId: id }, { content: '原始内容' })]);
+    await push(h, a.token, a.deviceId, [
+      { mutationId: crypto.randomUUID(), type: 'note.put', noteId: id, baseRev: 1, editSeq: 2, payload: { content: '远端版本', createdAt: 1_766_000_000_000, pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] } },
+    ]);
+    const staleMutationId = crypto.randomUUID();
+    const rb = await push(h, b.token, b.deviceId, [
+      { mutationId: staleMutationId, type: 'note.put', noteId: id, baseRev: 1, editSeq: 2, payload: { content: '本地版本', createdAt: 1_766_000_000_000, pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] } },
+    ]);
+    const res = (rb.body.results as Array<Record<string, unknown>>)[0]!;
+    expect(res.status).toBe('conflict');
+    expect(res.note).toMatchObject({ id, content: '远端版本', rev: 3 });
+    const copy = res.conflictCopy as Record<string, unknown>;
+    expect(copy).toMatchObject({ content: '本地版本', rev: 1, conflictOf: id, pinned: false, deletedAt: null });
+    expect(copy.id).not.toBe(id);
+
+    // 同一 mutationId 重试 → duplicate，不重复生成冲突副本
+    const retry = await push(h, b.token, b.deviceId, [
+      { mutationId: staleMutationId, type: 'note.put', noteId: id, baseRev: 1, editSeq: 2, payload: { content: '本地版本', createdAt: 1_766_000_000_000, pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] } },
+    ]);
+    expect(((retry.body.results as Array<Record<string, unknown>>)[0]!).status).toBe('duplicate');
+    const copies = rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM notes WHERE conflict_of = ?', id);
+    expect(copies?.n).toBe(1);
+  });
+
+  it('远端已删除 + 本地有修改 → 原卡片保持删除，冲突副本为正常状态', async () => {
+    const id = crypto.randomUUID();
+    await push(h, a.token, a.deviceId, [newNoteMutation({ noteId: id }, { content: '会被删除' })]);
+    await push(h, a.token, a.deviceId, [
+      { mutationId: crypto.randomUUID(), type: 'note.put', noteId: id, baseRev: 1, editSeq: 2, payload: { content: '会被删除', createdAt: 1_766_000_000_000, pinned: false, deletedAt: 1_766_050_000_000, conflictOf: null, attachmentIds: [] } },
+    ]);
+    const rb = await push(h, b.token, b.deviceId, [
+      { mutationId: crypto.randomUUID(), type: 'note.put', noteId: id, baseRev: 1, editSeq: 2, payload: { content: '本地修改不应丢', createdAt: 1_766_000_000_000, pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] } },
+    ]);
+    const res = (rb.body.results as Array<Record<string, unknown>>)[0]!;
+    expect(res.status).toBe('conflict');
+    expect(res.note).toMatchObject({ id, deletedAt: 1_766_050_000_000 });
+    expect(res.conflictCopy).toMatchObject({ content: '本地修改不应丢', deletedAt: null, conflictOf: id });
+  });
+
+  it('本地删除 + 远端更新 → 回收站保留远端最新正文', async () => {
+    const id = crypto.randomUUID();
+    await push(h, a.token, a.deviceId, [newNoteMutation({ noteId: id }, { content: 'v1' })]);
+    await push(h, a.token, a.deviceId, [
+      { mutationId: crypto.randomUUID(), type: 'note.put', noteId: id, baseRev: 1, editSeq: 2, payload: { content: 'v2 远端最新', createdAt: 1_766_000_000_000, pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] } },
+    ]);
+    const rb = await push(h, b.token, b.deviceId, [
+      { mutationId: crypto.randomUUID(), type: 'note.put', noteId: id, baseRev: 1, editSeq: 2, payload: { content: 'v1', createdAt: 1_766_000_000_000, pinned: false, deletedAt: 1_766_060_000_000, conflictOf: null, attachmentIds: [] } },
+    ]);
+    const res = (rb.body.results as Array<Record<string, unknown>>)[0]!;
+    expect(res.status).toBe('merged');
+    expect(res.note).toMatchObject({ content: 'v2 远端最新', deletedAt: 1_766_060_000_000, rev: 3 });
+  });
+
+  it('请求级非原子：第 2 条 invalid 不影响第 1 条；同批重试第 1 条 duplicate', async () => {
+    const m1 = newNoteMutation({}, { content: '同批第一条' });
+    const m2 = newNoteMutation({}, { attachmentIds: [crypto.randomUUID()] });
+    const first = await push(h, a.token, a.deviceId, [m1, m2]);
+    const r = first.body.results as Array<Record<string, unknown>>;
+    expect(r[0]!.status).toBe('applied');
+    expect(r[1]!.status).toBe('invalid');
+    const again = await push(h, a.token, a.deviceId, [m1, m2]);
+    const r2 = again.body.results as Array<Record<string, unknown>>;
+    expect(r2[0]!.status).toBe('duplicate');
+    expect(r2[1]!.status).toBe('invalid');
+  });
+
+  it('超过 5 条 mutation 的批次 → 400', async () => {
+    const ms = Array.from({ length: 6 }, () => newNoteMutation());
+    const res = await push(h, a.token, a.deviceId, ms);
+    expect(res.status).toBe(400);
+  });
+
+  it('设置：rev 不一致返回 conflict 与服务端当前值；基于最新 rev 提交成功', async () => {
+    const put = (token: string, deviceId: string, baseRev: number, value: Record<string, unknown>) =>
+      push(h, token, deviceId, [
+        { mutationId: crypto.randomUUID(), type: 'setting.put', noteId: 'settings', baseRev, editSeq: 1, payload: { value } },
+      ]);
+    const a0 = (await put(a.token, a.deviceId, 0, { reviewCount: 5 })).body.results as Array<Record<string, unknown>>;
+    expect(a0[0]).toMatchObject({ status: 'applied', setting: { value: { reviewCount: 5 }, rev: 1 } });
+    const b0 = (await put(b.token, b.deviceId, 0, { reviewCount: 7 })).body.results as Array<Record<string, unknown>>;
+    expect(b0[0]).toMatchObject({ status: 'conflict', setting: { value: { reviewCount: 5 }, rev: 1 } });
+    const b1 = (await put(b.token, b.deviceId, 1, { reviewCount: 3 })).body.results as Array<Record<string, unknown>>;
+    expect(b1[0]).toMatchObject({ status: 'applied', setting: { value: { reviewCount: 3 }, rev: 2 } });
+  });
+
+  it('pull 分页、游标与 limits；changes 含 note 与 setting 快照', async () => {
+    const res = await h.request('/api/v1/sync/pull?after=0&limit=2', { token: a.token });
+    expect(res.status).toBe(200);
+    const page = (await res.json()) as { changes: Array<Record<string, unknown>>; nextCursor: number; hasMore: boolean; minCursor: number; limits: { push: number; pull: number } };
+    expect(page.changes).toHaveLength(2);
+    expect(page.hasMore).toBe(true);
+    expect(page.minCursor).toBe(0);
+    expect(page.limits).toEqual({ push: 3, pull: 50 });
+    expect(page.changes[0]).toMatchObject({ seq: 1, entityType: 'note', op: 'upsert', rev: 1 });
+    expect(page.changes[0]!.note).toMatchObject({ id: expect.any(String), content: '第一张卡片 #灵感', rev: 1 });
+
+    const rest = await h.request(`/api/v1/sync/pull?after=${page.nextCursor}&limit=100`, { token: a.token });
+    const page2 = (await rest.json()) as { changes: Array<Record<string, unknown>>; limits: { push: number; pull: number } };
+    expect(page2.changes.length).toBeGreaterThan(0);
+    expect(page2.changes.every((c) => (c.seq as number) > page.nextCursor)).toBe(true);
+    expect(page2.limits.pull).toBe(50); // 上限被夹紧到 50
+  });
+
+  it('清理 30 天后的迟到写 → gone + 冲突副本；change 日志保留墓碑，重放不会复活旧卡片', async () => {
+    const id = crypto.randomUUID();
+    await push(h, a.token, a.deviceId, [newNoteMutation({ noteId: id }, { content: '将被删除并清理' })]);
+    // B 离线时同步到 rev1
+    await push(h, a.token, a.deviceId, [
+      { mutationId: crypto.randomUUID(), type: 'note.put', noteId: id, baseRev: 1, editSeq: 2, payload: { content: '将被删除并清理', createdAt: 1_766_000_000_000, pinned: false, deletedAt: 1_766_000_100_000, conflictOf: null, attachmentIds: [] } },
+    ]);
+    const changesBefore = rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM changes WHERE entity_id = ?', id)?.n ?? 0;
+    h.advance(31 * DAY);
+    const maint = await h.request('/api/v1/maintenance/run', { method: 'POST', token: a.token });
+    expect(maint.status).toBe(200);
+    expect(((await maint.json()) as { step: { tombstones: number } }).step.tombstones).toBeGreaterThanOrEqual(1);
+    expect(rawGet(h.db, 'SELECT id FROM notes WHERE id = ?', id)).toBeUndefined();
+
+    // 离线设备迟到写（baseRev=1）
+    const late = await push(h, b.token, b.deviceId, [
+      { mutationId: crypto.randomUUID(), type: 'note.put', noteId: id, baseRev: 1, editSeq: 2, payload: { content: '离线设备上的修改', createdAt: 1_766_000_000_000, pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] } },
+    ]);
+    const res = (late.body.results as Array<Record<string, unknown>>)[0]!;
+    expect(res.status).toBe('gone');
+    expect(res.note).toBeNull();
+    expect(res.conflictCopy).toMatchObject({ content: '离线设备上的修改', conflictOf: id, deletedAt: null, rev: 1 });
+    expect(rawGet(h.db, 'SELECT id FROM notes WHERE id = ?', id)).toBeUndefined();
+
+    // changes 中墓碑仍在，物理清理没有删除 changes
+    const changesAfter = rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM changes WHERE entity_id = ?', id)?.n ?? 0;
+    expect(changesAfter).toBe(changesBefore);
+    const last = rawGet<{ payload: string }>(h.db, 'SELECT payload FROM changes WHERE entity_id = ? ORDER BY seq DESC LIMIT 1', id);
+    expect(last && JSON.parse(last.payload)).toMatchObject({ id, deletedAt: 1_766_000_100_000 });
+  });
+
+  it('CORS：Tauri 来源被允许、未知来源不返回 ACAO；OPTIONS 预检 204', async () => {
+    const pre = await h.app.fetch(
+      new Request('https://note.test/api/v1/sync/pull', { method: 'OPTIONS', headers: { origin: 'tauri://localhost' } }),
+      h.env,
+    );
+    expect(pre.status).toBe(204);
+    expect(pre.headers.get('access-control-allow-origin')).toBe('tauri://localhost');
+    expect(pre.headers.get('access-control-allow-headers')).toContain('X-Note-Protocol');
+    const evil = await h.app.fetch(
+      new Request('https://note.test/api/v1/health', { headers: { origin: 'https://evil.example' } }),
+      h.env,
+    );
+    expect(evil.headers.get('access-control-allow-origin')).toBeNull();
+  });
+});

@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { parseTags, renameTag, uniqueTags, rewriteTags } from './tags.ts';
+
+describe('标签解析', () => {
+  it('识别开头、空白与中文标点后的标签', () => {
+    const tags = parseTags('#读书 这是一段文字，#读书/认知 和（#工作）以及、#灵感');
+    expect(tags.map((t) => t.name)).toEqual(['读书', '读书/认知', '工作', '灵感']);
+  });
+
+  it('不把 URL 片段、C#、邮箱式写法当标签', () => {
+    expect(parseTags('看 https://example.com/page#section 和 C# 以及 a#b')).toEqual([]);
+    expect(parseTags('#tag#tag2').map((t) => t.name)).toEqual(['tag']);
+  });
+
+  it('最多 4 层、32 字；超限不算标签', () => {
+    expect(parseTags('#a/b/c/d').map((t) => t.name)).toEqual(['a/b/c/d']);
+    expect(parseTags('#a/b/c/d/e')).toEqual([]);
+    expect(parseTags('#12345678901234567890123456789012')).toHaveLength(1); // 32 字
+    expect(parseTags('#123456789012345678901234567890123')).toEqual([]); // 33 字
+  });
+
+  it('去掉尾部 / 与 -；全角标点结束标签', () => {
+    expect(parseTags('#读书/，后面')).toMatchObject([{ name: '读书', text: '#读书' }]);
+    expect(parseTags('#读书- 后面')).toMatchObject([{ name: '读书', text: '#读书' }]);
+  });
+
+  it('重复标签按 NFKC + 小写去重，保留首次写法', () => {
+    const content = '#Work 一段 #work #Ｗｏｒｋ';
+    const uniq = uniqueTags(content);
+    expect(uniq).toHaveLength(1);
+    expect(uniq[0]?.name).toBe('Work');
+  });
+});
+
+describe('标签重命名 / 合并', () => {
+  it('只改匹配的标签，保留 # 之外原文与其它标签', () => {
+    const out = renameTag('今天 #读书/认知 和 #读书/认知/方法 以及 #读书笔记', '读书/认知', '阅读');
+    expect(out).toBe('今天 #阅读 和 #读书/认知/方法 以及 #读书笔记');
+  });
+
+  it('合并到已存在的标签时不产生重复 #', () => {
+    const out = renameTag('#a 和 #b', 'b', 'a');
+    expect(out).toBe('#a 和 #a');
+  });
+
+  it('rewriteTags 返回 null 可删除标签', () => {
+    const out = rewriteTags('前 #临时 后', (t) => (t.key === '临时' ? null : t.name));
+    expect(out).toBe('前  后');
+  });
+
+  it('不误改 URL 里的 # 与普通文字', () => {
+    const out = renameTag('https://x.com/#a #a', 'a', 'b');
+    expect(out).toBe('https://x.com/#a #b');
+  });
+});

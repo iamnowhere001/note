@@ -1,0 +1,37 @@
+import type { LocalNote } from '@note/sync';
+
+export interface NoteActions {
+  onPin: (id: string) => void;
+  onEdit: (id: string, content: string) => void;
+  onDelete: (id: string) => void;
+  onTag: (name: string) => void;
+}
+
+export type ThemeMode = 'system' | 'light' | 'dark';
+
+export interface SyncUiState {
+  baseUrl: string;
+  email: string | null;
+  syncing: boolean;
+  lastSyncAt: number | null;
+  pending: number;
+  protocolTooOld: boolean;
+  error: string | null;
+  devices: import('./api.ts').DeviceInfo[];
+}
+
+export interface SettingsCallbacks {
+  setBaseUrl: (url: string) => void;
+  login: (email: string, password: string) => Promise<string | null>;
+  setup: (token: string, email: string, password: string) => Promise<string | null>;
+  logout: () => Promise<void>;
+  syncNow: () => void;
+  refreshDevices: () => void;
+  revokeDevice: (id: string) => Promise<void>;
+  exportData: () => void;
+  importData: (json: string) => void;
+  clearLocal: () => void;
+  setTheme: (mode: ThemeMode) => void;
+}
+
+export type NotesList = LocalNote[];

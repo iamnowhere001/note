@@ -1,0 +1,6 @@
+# 将 @owner 替换为仓库维护者的 GitHub 用户名；守卫阈值与体验守卫改动需人工批准
+# 守卫阈值与体验守卫的改动需要维护者批准（见 docs/product/invariants.md 与任务卡规则）
+/scripts/verify/ @owner
+/docs/product/invariants.md @owner
+/apps/web/src/tokens.ts @owner
+/apps/web/src/copy.ts @owner
