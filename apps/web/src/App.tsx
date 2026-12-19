@@ -32,7 +32,7 @@ import { TagDialog } from './components/TagDialog.tsx';
 import type { BootPhase } from './bootstrap.ts';
 import type { WebNoteStore } from './web-store.ts';
 import {
-  buildTagTree, computeStats, filterByTag, findTagNode, groupByDay, splitPinned, tagCounts,
+  buildTagTree, computeStats, filterByTag, findTagNode, groupByDay, splitPinned, tagAncestors, tagCounts,
 } from './view.ts';
 import { heatmap } from './heat.ts';
 
@@ -162,6 +162,11 @@ export default function App({ store, bootPhase }: Props) {
   // —— 视图数据 ——
   const activeTagNode = route.tagKey !== null ? findTagNode(tagTree, route.tagKey) : null;
   const activeTagName = route.tagKey !== null ? (activeTagNode?.name ?? route.tagKey) : null;
+  const crumbs = useMemo(() => {
+    if (route.view !== 'tag' || route.tagKey === null) return undefined;
+    const segs = (activeTagName ?? route.tagKey).split('/');
+    return tagAncestors(route.tagKey).map((key, i) => ({ key, label: segs[i] ?? key }));
+  }, [route.view, route.tagKey, activeTagName]);
   const shownNotes = useMemo(() => {
     if (route.view === 'tag' && route.tagKey !== null) return filterByTag(notes, route.tagKey);
     return notes.map((n) => ({ ...n }));
@@ -220,8 +225,10 @@ export default function App({ store, bootPhase }: Props) {
           syncError={syncError}
           showError={email !== null}
           wide={wideMain}
+          crumbs={crumbs}
           onOpenSidebar={() => setSidebarOpen(true)}
           onHome={() => navigate('#/')}
+          onCrumb={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}
           onSearch={() => setSearchOpen(true)}
         />
 

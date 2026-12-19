@@ -795,17 +795,44 @@
     font-weight: 600;
   }
 
-  .tag-crumbs {
+  /* 顶栏面包屑（标签页，参考 flomo）：主页图标 / 各级标签 */
+  .top-crumbs {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 4px;
-    margin-bottom: 4px;
-    font-size: 12px;
+    gap: 6px;
+    min-width: 0;
+    font-family: var(--font-display);
+    font-size: 12.5px;
+    letter-spacing: 0.06em;
     color: var(--ink-muted);
   }
 
-  .tag-crumb {
+  .top-crumb-home {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin-left: -4px;
+    border-radius: 8px;
+    color: var(--ink);
+    transition:
+      background-color var(--dur-fast) ease,
+      color var(--dur-fast) ease;
+  }
+
+  .top-crumb-home:hover {
+    background: var(--accent-wash);
+    color: var(--accent);
+  }
+
+  .top-crumb-sep {
+    color: var(--ink-muted);
+    opacity: 0.5;
+  }
+
+  .top-crumb {
     padding: 2px 4px;
     border-radius: 6px;
     color: var(--ink-muted);
@@ -814,9 +841,39 @@
       background-color var(--dur-fast) ease;
   }
 
-  .tag-crumb:hover {
+  button.top-crumb:hover {
     color: var(--accent);
     background: var(--accent-wash);
+  }
+
+  .top-crumb.is-current {
+    padding: 2px 0;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  /* 标签页页头收紧：面包屑已移到顶栏 */
+  .tag-head {
+    align-items: center;
+    padding: 18px 0 8px;
+  }
+
+  .tag-head .page-title {
+    font-size: 22px;
+  }
+
+  .tag-head .page-sub {
+    margin-top: 0;
+  }
+
+  @media (max-width: 767px) {
+    .tag-head {
+      padding: 12px 0 6px;
+    }
+
+    .tag-head .page-title {
+      font-size: 20px;
+    }
   }
 
   .tag-chip {
@@ -1164,20 +1221,40 @@
     transform: scale(0.97);
   }
 
+  /* 标签页输入台顶部：提交时自动附加的当前标签（参考 flomo） */
+  .composer-tag {
+    display: inline-flex;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    line-height: 1.5;
+    color: var(--accent);
+  }
+
+  /* 发送键：方形墨色箭头按钮，空态退为安静（沿用 .btn-primary 的深色反转与禁用态） */
+  .composer-send {
+    width: 36px;
+    min-height: 36px;
+    padding: 0;
+    border-radius: 10px;
+  }
+
   /* ---------- 卡片列表（独立纸卡，参考 flomo） ---------- */
   .memo-list {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
   }
 
   .memo-item {
     position: relative;
-    padding: 16px 20px 18px;
+    padding: 20px 24px 22px;
     border: 1px solid var(--line-hair);
     border-radius: 16px;
     background: var(--surface);
-    box-shadow: var(--shadow-xs);
+    box-shadow: var(--shadow-sm);
     transition:
       border-color var(--dur-base) ease,
       box-shadow var(--dur-base) ease,
@@ -1229,7 +1306,7 @@
 
   @media (max-width: 767px) {
     .memo-item {
-      padding: 13px 15px 15px;
+      padding: 16px 16px 18px;
       border-radius: 14px;
     }
   }
@@ -1239,17 +1316,29 @@
     align-items: center;
     gap: 8px;
     min-height: 24px;
-    font-size: 11px;
-    letter-spacing: 0.08em;
+    font-size: 11.5px;
+    letter-spacing: 0.04em;
     color: var(--ink-muted);
   }
 
+  /* 卡片顶部标签胶囊行：正文里的 #标签 剥离到这里（参考 flomo） */
+  .memo-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
   .memo-body {
-    margin-top: 2px;
-    font-size: 15.5px;
+    margin-top: 8px;
+    font-size: 16px;
     line-height: 1.85;
     letter-spacing: 0.015em;
     color: var(--ink);
+  }
+
+  .memo-tags + .memo-body {
+    margin-top: 10px;
   }
 
   @media (max-width: 767px) {
@@ -1412,16 +1501,18 @@
     white-space: nowrap;
   }
 
-  /* 正文内标签胶囊：可点击进入标签页 */
+  /* 卡片顶部标签胶囊：可点击进入标签页（参考 flomo） */
   .tag-inline {
-    display: inline;
-    margin: 0 1px;
-    padding: 1px 5px;
-    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 2px 8px;
+    border-radius: 6px;
     background: var(--accent-wash);
     color: var(--accent);
-    font-size: 0.92em;
-    line-height: 1.55;
+    font-size: 12px;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
     white-space: nowrap;
     transition:
       background-color var(--dur-fast) ease,
@@ -2604,6 +2695,12 @@
   -webkit-line-clamp: 12;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* 长卡片折叠时底部渐隐（参考 flomo），展开后移除 */
+.memo-clamp {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.8em), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 2.8em), transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

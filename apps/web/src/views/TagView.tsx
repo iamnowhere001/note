@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import type { LocalNote } from '@note/sync';
-import { COPY, tagComposerHint, tagCountSummary, tagSelfEmpty } from '../copy.ts';
+import { COPY, tagCountSummary, tagSelfEmpty } from '../copy.ts';
 import { Composer } from '../components/Composer.tsx';
 import { IconArrowLeft, IconEdit } from '../components/Icon.tsx';
 import { MemoList } from '../components/MemoList.tsx';
 import type { TagCandidate } from '../tagCompletion.ts';
 import type { NoteActions } from '../types.ts';
-import { appendTagIfMissing, filterByTag, groupByDay, splitPinned, tagAncestors, type TagNode } from '../view.ts';
+import { appendTagIfMissing, filterByTag, groupByDay, splitPinned, type TagNode } from '../view.ts';
 
 interface Props extends NoteActions {
   tagKey: string;
@@ -56,34 +56,12 @@ export function TagView({
   const { pinned, timeline } = useMemo(() => splitPinned(shownNotes), [shownNotes]);
   const groups = useMemo(() => groupByDay(timeline, now), [timeline, now]);
 
-  const chain = useMemo(() => tagAncestors(tagKey), [tagKey]);
-  const nameSegs = tagName.split('/');
   const scopeKind = hasChildren ? (subtree ? 'subtree' : 'self') : 'leaf';
 
   return (
     <div className="pb-10">
-      <div className="page-head">
-        <div className="page-head-main">
-          {chain.length > 1 && (
-            <nav aria-label={COPY.tagBreadcrumb} className="tag-crumbs">
-              {chain.map((key, i) => (
-                <span key={key} className="inline-flex items-center gap-1">
-                  {i > 0 && (
-                    <span aria-hidden="true" className="opacity-50">
-                      /
-                    </span>
-                  )}
-                  {i === chain.length - 1 ? (
-                    <span aria-current="page">{nameSegs[i] ?? key}</span>
-                  ) : (
-                    <button type="button" onClick={() => onOpenTag(key)} className="tag-crumb">
-                      {nameSegs[i] ?? key}
-                    </button>
-                  )}
-                </span>
-              ))}
-            </nav>
-          )}
+      <div className="page-head tag-head">
+        <div className="page-head-main flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h1 className="page-title truncate">
             {node?.icon ? (
               <span className="tag-title-icon" aria-hidden="true">
@@ -158,7 +136,8 @@ export function TagView({
           onSubmit={(content, attachmentIds) => onCreate(appendTagIfMissing(content, tagName), attachmentIds)}
           onError={onError}
           placeholderIndex={placeholderIndex}
-          hint={tagComposerHint(tagName)}
+          hint={COPY.composerHint}
+          tagName={tagName}
           focusTick={focusTick}
           draftKey={`tag:${tagKey}`}
           tags={tags}

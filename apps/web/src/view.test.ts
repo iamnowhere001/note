@@ -5,6 +5,7 @@ import {
   computeStats,
   dayLabel,
   filterByTag,
+  formatCardTime,
   formatMonthDayTime,
   groupByDay,
   monthly,
@@ -13,6 +14,7 @@ import {
   pickRandom,
   searchNotes,
   sideCharStat,
+  splitCardTags,
   splitPinned,
   tagCounts,
   type NoteView,
@@ -192,6 +194,39 @@ describe('卡片元信息与标签页输入（M1-08）', () => {
     expect(appendTagIfMissing('  ', '灵感')).toBe('#灵感');
     expect(appendTagIfMissing('前缀 #灵感笔记', '灵感')).toBe('前缀 #灵感笔记 #灵感');
     expect(appendTagIfMissing('写到一半 #', '灵感')).toBe('写到一半 #灵感');
+  });
+});
+
+describe('主页面参考 flomo（M4-06）', () => {
+  it('formatCardTime 输出完整日期时间 YYYY-MM-DD HH:mm', () => {
+    expect(formatCardTime(new Date(2026, 10, 27, 9, 16).getTime())).toBe('2026-11-27 09:16');
+    expect(formatCardTime(new Date(2025, 0, 5, 0, 3).getTime())).toBe('2025-01-05 00:03');
+  });
+
+  it('splitCardTags 把行首、句中、句末标签剥离到顶部胶囊，正文不留下空洞', () => {
+    expect(splitCardTags('#生活 周末去东湖骑车。')).toEqual({
+      body: '周末去东湖骑车。',
+      tags: [expect.objectContaining({ name: '生活', text: '#生活' })],
+    });
+    expect(splitCardTags('想法：#产品 本地优先意味着点发送就落库。').body).toBe('想法：本地优先意味着点发送就落库。');
+    expect(splitCardTags('制。#读书/认知').body).toBe('制。');
+    expect(splitCardTags('设计的原则：克制。 #设计 ').body).toBe('设计的原则：克制。');
+  });
+
+  it('splitCardTags 纯标签卡片正文为空，重复标签去重保序', () => {
+    const only = splitCardTags('#灵感');
+    expect(only.body).toBe('');
+    expect(only.tags.map((t) => t.name)).toEqual(['灵感']);
+    const dup = splitCardTags('#读书 第一句 #生活 第二句 #读书');
+    expect(dup.body).toBe('第一句 第二句');
+    expect(dup.tags.map((t) => t.name)).toEqual(['读书', '生活']);
+  });
+
+  it('splitCardTags 无标签原样返回，多行换行与独占行标签保留结构', () => {
+    expect(splitCardTags('普通正文\n第二行')).toEqual({ body: '普通正文\n第二行', tags: [] });
+    const multi = splitCardTags('#工作\n需求评审后的三个想法：\n1. 先定义问题；\n2. 再讨论方案。');
+    expect(multi.body).toBe('需求评审后的三个想法：\n1. 先定义问题；\n2. 再讨论方案。');
+    expect(multi.tags.map((t) => t.name)).toEqual(['工作']);
   });
 });
 

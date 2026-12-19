@@ -1,5 +1,10 @@
 import { COPY } from '../copy.ts';
-import { IconMenu, IconSearch } from './Icon.tsx';
+import { IconHome, IconMenu, IconSearch } from './Icon.tsx';
+
+export interface TopCrumb {
+  key: string;
+  label: string;
+}
 
 export interface TopBarProps {
   statusText: string;
@@ -7,8 +12,11 @@ export interface TopBarProps {
   showError: boolean;
   /** 设置页等宽版面：与主内容列同宽对齐 */
   wide?: boolean;
+  /** 标签页面包屑（参考 flomo）：主页图标 / 各级标签；为空时左侧显示日期 */
+  crumbs?: TopCrumb[];
   onOpenSidebar: () => void;
   onHome: () => void;
+  onCrumb?: (key: string) => void;
   onSearch: () => void;
 }
 
@@ -19,28 +27,63 @@ function todayLabel(): string {
   return `${d.getMonth() + 1} 月 ${d.getDate()} 日 · 周${WEEK[d.getDay()]}`;
 }
 
+function Crumbs({ crumbs, onHome, onCrumb, className }: { crumbs: TopCrumb[]; onHome: () => void; onCrumb?: (key: string) => void; className: string }) {
+  return (
+    <nav aria-label={COPY.tagBreadcrumb} className={`top-crumbs ${className}`}>
+      <button type="button" onClick={onHome} aria-label={COPY.navAll} className="top-crumb-home">
+        <IconHome size={15} />
+      </button>
+      {crumbs.map((c, i) => (
+        <span key={c.key} className="inline-flex min-w-0 items-center gap-1.5">
+          <span aria-hidden="true" className="top-crumb-sep">
+            /
+          </span>
+          {i === crumbs.length - 1 ? (
+            <span aria-current="page" className="top-crumb is-current truncate">
+              {c.label}
+            </span>
+          ) : (
+            <button type="button" onClick={() => onCrumb?.(c.key)} className="top-crumb truncate">
+              {c.label}
+            </button>
+          )}
+        </span>
+      ))}
+    </nav>
+  );
+}
+
 /** 顶栏：与正文列同宽对齐；移动端导航入口 + 同步状态（不打断用户，不用弹窗） */
-export function TopBar({ statusText, syncError, showError, wide = false, onOpenSidebar, onHome, onSearch }: TopBarProps) {
+export function TopBar({ statusText, syncError, showError, wide = false, crumbs, onOpenSidebar, onHome, onCrumb, onSearch }: TopBarProps) {
   const dot = syncError && showError ? 'bg-[var(--danger)]' : statusText === COPY.syncDone ? 'bg-[var(--accent)]' : 'bg-[var(--ink-muted)] opacity-60';
   const width = wide ? 'max-w-[1080px]' : 'max-w-[760px]';
+  const hasCrumbs = !!crumbs && crumbs.length > 0;
   return (
     <header
       data-tauri-drag-region
       className="sticky top-0 z-20 border-b border-[var(--line-hair)] bg-[var(--bg)]/85 backdrop-blur-md md:static md:border-0 md:bg-transparent md:backdrop-blur-none"
     >
       <div className={`mx-auto flex w-full ${width} items-center justify-between gap-3 px-4 py-2.5 md:px-8 md:pt-6 md:pb-0`}>
-        <div className="flex items-center gap-1 md:hidden">
+        <div className="flex min-w-0 items-center gap-1 md:hidden">
           <button type="button" onClick={onOpenSidebar} aria-label="打开导航" className="icon-btn -ml-2">
             <IconMenu />
           </button>
-          <button type="button" onClick={onHome} className="brand-word !text-[19px]">
-            {COPY.appName}
-            <span className="brand-dot">.</span>
-          </button>
+          {hasCrumbs ? (
+            <Crumbs crumbs={crumbs ?? []} onHome={onHome} onCrumb={onCrumb} className="md:hidden" />
+          ) : (
+            <button type="button" onClick={onHome} className="brand-word !text-[19px]">
+              {COPY.appName}
+              <span className="brand-dot">.</span>
+            </button>
+          )}
         </div>
-        <time data-tauri-drag-region className="hidden select-none font-display text-[12.5px] tracking-[0.12em] text-[var(--ink-muted)] md:block">
-          {todayLabel()}
-        </time>
+        {hasCrumbs ? (
+          <Crumbs crumbs={crumbs ?? []} onHome={onHome} onCrumb={onCrumb} className="hidden md:flex" />
+        ) : (
+          <time data-tauri-drag-region className="hidden select-none font-display text-[12.5px] tracking-[0.12em] text-[var(--ink-muted)] md:block">
+            {todayLabel()}
+          </time>
+        )}
         <div className="ml-auto flex min-h-[36px] items-center gap-2">
           <button
             type="button"

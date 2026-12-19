@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { parseTags, type TagRef } from '@note/core';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { COPY } from '../copy.ts';
 import { noteLink } from '../tauri.ts';
-import { formatFullDate, formatTime, type NoteView } from '../view.ts';
+import { formatCardTime, formatFullDate, splitCardTags, type NoteView } from '../view.ts';
 import { IconMore, IconPin } from './Icon.tsx';
 import { MemoMenu, type CopiedKind } from './MemoMenu.tsx';
 import { AttachmentGrid } from './AttachmentGrid.tsx';
@@ -37,28 +36,9 @@ function linkify(text: string, keyPrefix: string): ReactNode[] {
   return out;
 }
 
-/** 渲染正文：URL 变安全链接（仅 http/https），标签为轻量胶囊（可点击进入标签页） */
-function RichContent({ content, onTag }: { content: string; onTag: (tag: string) => void }) {
-  const tags: TagRef[] = parseTags(content);
-  const parts: ReactNode[] = [];
-  let pos = 0;
-  tags.forEach((tag, idx) => {
-    if (tag.start > pos) parts.push(...linkify(content.slice(pos, tag.start), `t${idx}`));
-    parts.push(
-      <button
-        key={`tag-${idx}-${tag.start}`}
-        type="button"
-        onClick={() => onTag(tag.name)}
-        className="tag-inline"
-        title={`查看标签 #${tag.name}`}
-      >
-        {tag.text}
-      </button>,
-    );
-    pos = tag.end;
-  });
-  if (pos < content.length) parts.push(...linkify(content.slice(pos), 'tail'));
-  return <>{parts}</>;
+/** 渲染正文：URL 变安全链接（仅 http/https）；标签已剥离到卡片顶部胶囊行 */
+function RichContent({ content }: { content: string }) {
+  return <>{linkify(content, 'c')}</>;
 }
 
 interface MemoCardProps {
@@ -127,8 +107,9 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
   };
   const cancelEdit = () => setEditing(false);
 
+  const { body, tags } = useMemo(() => splitCardTags(note.content), [note.content]);
   const tooLong = draft.length > 10000;
-  const lineCount = note.content.split('\n').length + Math.floor(note.content.length / 42);
+  const lineCount = body.split('\n').length + Math.floor(body.length / 42);
   const collapsible = !editing && lineCount > LONG_LINE_THRESHOLD;
 
   const copyText = async (text: string, kind: Exclude<CopiedKind, null>) => {
@@ -150,7 +131,7 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
       <div className="flex items-center justify-between gap-2">
         <div className="memo-meta">
           <time className="tabular" dateTime={new Date(note.createdAt).toISOString()} title={formatFullDate(note.createdAt)}>
-            {formatTime(note.createdAt)}
+            {formatCardTime(note.createdAt)}
           </time>
           {note.pinned && !trashMode && (
             <span className="chip">
@@ -270,21 +251,40 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
           </div>
         </div>
       ) : (
-        <div className="memo-content memo-body" onDoubleClick={startEdit}>
-          <div className={collapsible && !expanded ? 'clamp-12' : undefined}>
-            <RichContent content={note.content} onTag={(name) => onTag(name)} />
-          </div>
-          {collapsible && (
-            <button
-              type="button"
-              aria-expanded={expanded}
-              onClick={() => setExpanded((v) => !v)}
-              className="mt-2 inline-flex items-center text-[12.5px] text-[var(--accent)] transition-colors hover:text-[var(--accent-hover)]"
-            >
-              {expanded ? COPY.collapse : COPY.tagExpand}
-            </button>
+        <>
+          {tags.length > 0 && (
+            <div className="memo-tags">
+              {tags.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => onTag(t.name)}
+                  className="tag-inline"
+                  title={`查看标签 #${t.name}`}
+                >
+                  {t.text}
+                </button>
+              ))}
+            </div>
           )}
-        </div>
+          {body.length > 0 && (
+            <div className="memo-content memo-body" onDoubleClick={startEdit}>
+              <div className={collapsible && !expanded ? 'clamp-12 memo-clamp' : undefined}>
+                <RichContent content={body} />
+              </div>
+              {collapsible && (
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  onClick={() => setExpanded((v) => !v)}
+                  className="mt-2 inline-flex items-center text-[12.5px] text-[var(--accent)] transition-colors hover:text-[var(--accent-hover)]"
+                >
+                  {expanded ? COPY.collapse : COPY.tagExpand}
+                </button>
+              )}
+            </div>
+          )}
+        </>
       )}
       {!editing && note.attachmentIds.length > 0 && <AttachmentGrid ids={note.attachmentIds} />}
       {!editing && onLocate && (

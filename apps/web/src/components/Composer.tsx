@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { graphemeLength, HARD_LENGTH_LIMIT, SOFT_LENGTH_HINT } from '@note/core';
-import { COPY, placeholderAt } from '../copy.ts';
+import { COPY, placeholderAt, tagComposerHint } from '../copy.ts';
 import {
   applyTagCompletion,
   createTagOption,
@@ -9,13 +9,15 @@ import {
   type TagCandidate,
 } from '../tagCompletion.ts';
 import { useComposerImages } from '../useComposerImages.ts';
-import { IconImage } from './Icon.tsx';
+import { IconImage, IconSend } from './Icon.tsx';
 
 interface Props {
   onSubmit: (content: string, attachmentIds?: string[]) => void;
   onError?: (message: string) => void;
   placeholderIndex: number;
   hint?: string;
+  /** 标签页：提交时自动附加的当前标签，显示在输入区顶部（参考 flomo） */
+  tagName?: string;
   autoFocus?: boolean;
   /** 每次递增都会把焦点拉回输入框（⌘N / ⌘/） */
   focusTick?: number;
@@ -32,7 +34,7 @@ interface CompletionOption {
   meta: string;
 }
 
-export function Composer({ onSubmit, onError, placeholderIndex, hint, autoFocus, focusTick = 0, draftKey = 'main', tags = [] }: Props) {
+export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, autoFocus, focusTick = 0, draftKey = 'main', tags = [] }: Props) {
   const { images, processing, addFiles, removeImage, clearImages } = useComposerImages(onError ?? (() => undefined));
   const fileRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState<string>(() => {
@@ -144,6 +146,12 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, autoFocus,
 
   return (
     <section className="composer px-5 pt-[18px] pb-3.5" aria-label="写一张新卡片">
+      {tagName && (
+        <div className="composer-tag" title={tagComposerHint(tagName)}>
+          <span aria-hidden="true">#</span>
+          {tagName}
+        </div>
+      )}
       <div className="relative">
         <textarea
           ref={ref}
@@ -305,10 +313,10 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, autoFocus,
             onClick={send}
             disabled={!canSend}
             aria-label={COPY.send}
-            className="btn btn-primary btn-sm"
+            title={COPY.composerHint}
+            className="btn btn-primary btn-sm composer-send"
           >
-            {COPY.send}
-            <span className="text-[11px] opacity-55" aria-hidden="true">↵</span>
+            <IconSend size={16} />
           </button>
         </div>
       </div>

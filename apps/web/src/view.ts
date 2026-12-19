@@ -1,5 +1,13 @@
 /** 纯视图计算（无 DOM 依赖，全部可单测）。界面只读本地卡片，这些函数负责分组、统计、搜索与筛选。 */
-import { bruteMatches, parseSearchQuery, parseTags, tagNameKey, type SearchFilters } from '@note/core';
+import {
+  bruteMatches,
+  parseSearchQuery,
+  parseTags,
+  tagNameKey,
+  uniqueTags,
+  type SearchFilters,
+  type TagRef,
+} from '@note/core';
 import type { TagMetaMap } from './tagMeta.ts';
 
 export interface NoteView {
@@ -50,6 +58,37 @@ export function formatMonthDayTime(ts: number, now: number): string {
 export function formatFullDate(ts: number): string {
   const d = new Date(ts);
   return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${WEEKDAYS[d.getDay()]} ${formatTime(ts)}`;
+}
+
+/** 卡片时间（参考 flomo）：完整日期时间 YYYY-MM-DD HH:mm，卡片脱离分组头也能独立读出时间 */
+export function formatCardTime(ts: number): string {
+  return `${dateKey(ts)} ${formatTime(ts)}`;
+}
+
+/**
+ * 卡片展示用：把正文里的 `#标签` 剥离出来，交给卡片顶部胶囊行（标签去重保序）。
+ * 剥离时连同标签后紧跟的一个空格 / 独占行时的换行一起移除，避免正文留下空洞；多行结构保留。
+ */
+export function splitCardTags(content: string): { body: string; tags: TagRef[] } {
+  const refs = parseTags(content);
+  if (refs.length === 0) return { body: content, tags: [] };
+  let body = '';
+  let pos = 0;
+  for (const ref of refs) {
+    let end = ref.end;
+    if (content[end] === ' ') end += 1;
+    else if (content[end] === '\n' && (ref.start === 0 || content[ref.start - 1] === '\n')) end += 1;
+    body += content.slice(pos, ref.start);
+    pos = end;
+  }
+  body += content.slice(pos);
+  body = body
+    .split('\n')
+    .map((line) => line.replace(/[ \t]+$/g, ''))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return { body, tags: uniqueTags(content) };
 }
 
 export function dayLabel(ts: number, now: number): string {

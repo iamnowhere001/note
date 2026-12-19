@@ -252,3 +252,19 @@ export function IconArrowLeft({ size = 14, className }: IconProps) {
     </svg>
   );
 }
+
+export function IconHome({ size = 15, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z" />
+    </svg>
+  );
+}
+
+export function IconSend({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M20.5 3.5 10.5 13.5M20.5 3.5l-6.2 17-3.8-7-7-3.8 17-6.2Z" />
+    </svg>
+  );
+}

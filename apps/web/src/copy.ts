@@ -242,7 +242,7 @@ export function heatCellTitle(date: string, count: number): string {
 }
 
 export function tagComposerHint(tagName: string): string {
-  return `自动加上 #${tagName} · ⌘ Enter 记下`;
+  return `自动加上 #${tagName}`;
 }
 
 export function randomHeroText(total: number): string {
