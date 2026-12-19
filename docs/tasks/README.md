@@ -24,11 +24,11 @@
 | [M1-07](M1-07-tag-actions.md) | 标签操作（置顶、编辑名称/图标、移动到…、删除标签） | 已完成 |
 | [M1-08](M1-08-home-flomo-ux.md) | 主页面参考 flomo 的体验优化（卡片流 / 菜单 / 标签页输入台） | 进行中（工作区未提交） |
 | [M1-09](M1-09-sidebar-top-flomo.md) | 侧栏顶部参考 flomo：统计放大、12 周自然周热力与月份标签 | 已完成（工作区未提交） |
-| [M2-01](M2-01-auth-security.md) | 鉴权全流程与安全边界 | 待开始 |
-| [M2-02](M2-02-sync-state-and-matrix.md) | 同步状态机对齐与 §6.7 场景矩阵 | 待开始 |
-| [M2-03](M2-03-weekly-backup-restore.md) | 客户端每周逻辑备份与 backup:restore 演练 | 待开始 |
-| [M2-04](M2-04-attachment-pipeline.md) | 附件 R2 流水线（客户端） | 待开始 |
-| [M2-05](M2-05-verify-and-docs.md) | M2 收敛验证与文档收尾 | 待开始 |
+| [M2-01](M2-01-auth-security.md) | 鉴权全流程与安全边界 | 已完成 |
+| [M2-02](M2-02-sync-state-and-matrix.md) | 同步状态机对齐与 §6.7 场景矩阵 | 已完成 |
+| [M2-03](M2-03-weekly-backup-restore.md) | 客户端每周逻辑备份与 backup:restore 演练 | 已完成（R2 来源未实跑） |
+| [M2-04](M2-04-attachment-pipeline.md) | 附件 R2 流水线（客户端） | 已完成 |
+| [M2-05](M2-05-verify-and-docs.md) | M2 收敛验证与文档收尾 | 已完成（真机 GUI 双端未获取） |
 
 ## 任务卡模板
 

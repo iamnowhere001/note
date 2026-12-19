@@ -9,12 +9,12 @@
 不在 Worker 打包/解析备份；不备份 FTS、标签、图片字节；不做服务端定时任务。
 
 ## 验收标准（可测）
-- [ ] `backup.ts` 纯函数：从本地 store 生成 JSONL（notes / 当前 revision / settings / attachments 元数据 / changes 按实体去重），gzip 分片每片 ≤ 4MB，manifest 含分片 sha256/bytes 与计数（notes、words、attachments、lastSeq）。
-- [ ] 解析/恢复计划：解压校验分片哈希与 manifest，重建空实例计数与原库一致（`backup.test.ts` 往返对拍）。
-- [ ] API：`PUT /backups/:date/parts/:n` + `POST complete` 上传；`GET/DELETE /backups` 列出/删除；失败不阻断本地同步。
-- [ ] 同步成功后满足「已登录 + 在线 + 距上次 ≥ 7 天 + 主标签可见」自动备份一次并记录 `lastBackupAt`；设置页显示上次云端备份与「立即备份」。
-- [ ] `pnpm backup:restore --from dir --dir <dir> --date YYYY-MM-DD --sql-out <file>` 生成恢复 SQL 并输出核对计数；`--from r2` 通过 wrangler 拉取分片（无真实账号时如实记录未实测）。
-- [ ] `pnpm verify` 全绿。
+- [x] `backup.ts` 纯函数：从本地 store 生成 JSONL（notes / 当前 revision / settings / attachments 元数据 / changes 按实体去重），gzip 分片每片 ≤ 4MB，manifest 含分片 sha256/bytes 与计数（notes、words、attachments、lastSeq）。
+- [x] 解析/恢复计划：解压校验分片哈希与 manifest，重建空实例计数与原库一致（`backup.test.ts` 往返对拍）。
+- [x] API：`PUT /backups/:date/parts/:n` + `POST complete` 上传；`GET/DELETE /backups` 列出/删除；失败不阻断本地同步。
+- [x] 同步成功后满足「已登录 + 在线 + 距上次 ≥ 7 天 + 主标签可见」自动备份一次并记录 `lastBackupAt`；设置页显示上次云端备份与「立即备份」。
+- [x] `pnpm backup:restore --from dir --dir <dir> --date YYYY-MM-DD --sql-out <file>` 生成恢复 SQL 并输出核对计数；`--from r2` 通过 wrangler 拉取分片（无真实账号时如实记录未实测）。
+- [x] `pnpm verify` 全绿。
 
 ## 涉及文件（预期）
 `apps/web/src/{backup,api,settingsActions,types,copy,App}.tsx`、`apps/web/src/views/SettingsView.tsx`、`apps/web/src/backup.test.ts`、`scripts/backup-restore.mjs`、`scripts/backup-restore.test.mjs`（或 vitest 覆盖）、`package.json`、`docs/adr/0004-*.md`。
@@ -23,4 +23,6 @@
 ≤ 1–2 个 Agent 工作轮；风险：浏览器 `CompressionStream` 与 Node 兼容；备份格式版本化；恢复 SQL 与 D1 schema 对齐。
 
 ## 实际改动与偏差
-（完成后追加 ≤ 3 行）
+- 新增 `backup.ts`（JSONL/gzip 分片/manifest/解析/计数核对）、`backupRunner.ts`、`api.ts` 备份上传/列表/删除、`SyncMeta.lastBackupAt`、设置页备份状态与立即备份；`useSync.ts` 在同步到最新游标且满足 7 天节流时自动备份。
+- 新增 `scripts/backup-restore.mjs` 与根脚本 `backup:restore`；测试用 `dir` 来源生成 SQL 并在真实服务端迁移空库执行，核对 notes/note_revisions/settings/attachments/changes 计数与 sqlite_sequence。
+- 偏差：`--from r2` 分支通过 wrangler CLI 拉取分片但无真实 Cloudflare 账号，未实跑；附件元数据在本地登记表缺失时用占位值（mime=application/octet-stream, bytes=0, sha256=''）。

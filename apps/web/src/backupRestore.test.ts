@@ -2,9 +2,11 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { InMemoryStore } from '@note/sync';
+import { SERVER_MIGRATIONS } from '../../../packages/db/src/server.ts';
 import { buildBackupParts } from './backup.ts';
 
 const ROOT = resolve(fileURLToPath(new URL('../../../', import.meta.url)));
@@ -65,6 +67,25 @@ describe('pnpm backup:restore 演练（dir 来源）', () => {
     expect(sql).toContain("INSERT OR REPLACE INTO attachments");
     expect(sql).toContain("INSERT OR REPLACE INTO changes");
     expect(sql).toContain("INSERT INTO sqlite_sequence (name, seq) VALUES ('changes', 2)");
+
+    // 用真实服务端迁移建空库，执行恢复 SQL 后核对各表计数
+    const db = new DatabaseSync(':memory:');
+    for (const m of SERVER_MIGRATIONS) db.exec(m.sql);
+    db.exec(sql);
+    const count = (table: string) => (db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
+    expect(count('notes')).toBe(1);
+    expect(count('note_revisions')).toBe(1);
+    expect(count('settings')).toBe(1);
+    expect(count('attachments')).toBe(1);
+    expect(count('changes')).toBe(2);
+    const seq = db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'changes'").get() as { seq: number };
+    expect(seq.seq).toBe(2);
+    const note = db.prepare('SELECT content, attachments_json, rev FROM notes WHERE id = ?').get('note-1') as {
+      content: string;
+      attachments_json: string;
+      rev: number;
+    };
+    expect(note).toMatchObject({ content: '备份恢复测试 卡片', attachments_json: '["att-1"]', rev: 3 });
   });
 
   it('manifest 计数与内容不符时拒绝恢复', async () => {

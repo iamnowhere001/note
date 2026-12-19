@@ -10,12 +10,11 @@
  *   - 重试永远用同一个 mutationId（服务端据此幂等）
  *   - push 期间的并发本地编辑不被覆盖：保留本地字段，仅把 serverRev 前进到结果里的 rev，下一轮再推
  *   - 拉取时若本地 dirty，不覆盖本地，也不推进 serverRev（把旧 base 交给服务端做三方合并）
- *   - conflict / gone 的冲突副本以「干净」状态落地（serverRev=副本 rev）；本地更新的编辑转移到副本上继续 dirty
+ *   - conflict 副本保存已发出的本地版本并干净落地；等待响应期间的新编辑保留在原卡片继续 dirty（ADR-0008）
  */
 import {
   MAX_PULL_LIMIT,
   MAX_PUSH_LIMIT,
-  DEFAULT_PULL_LIMIT,
   DEFAULT_PUSH_LIMIT,
   normalizeClientCreatedAt,
   type MutationInput,
@@ -26,6 +25,7 @@ import {
   type SettingState,
 } from '@note/core';
 import { applyNoteResult, applySettingResult, type ApplyContext, type SyncNotice } from './apply.ts';
+import { halveLimit, rampUpLimit } from './limits.ts';
 import {
   ensurePending,
   noteFromSnapshot,
@@ -72,7 +72,6 @@ export interface SyncSummary {
 }
 
 const MAINTENANCE_EVERY_MS = 24 * 60 * 60 * 1000;
-const RESTORE_AFTER = 20;
 
 export class SyncEngine {
   readonly store: NoteStore;
@@ -218,7 +217,7 @@ export class SyncEngine {
       try {
         res = await this.transport.push(this.deviceId, mutations);
       } catch (err) {
-        this.halve('push');
+        halveLimit(this.store, 'push');
         this.onNotice({ type: 'retry', noteId: null, reason: err instanceof Error ? err.message : '网络异常' });
         needsRetry = true;
         break;
@@ -226,7 +225,7 @@ export class SyncEngine {
       if (res.status === 401) throw new AuthError();
       if (res.status === 426) throw new ProtocolError();
       if (res.status === 429 || res.status >= 500) {
-        this.halve('push');
+        halveLimit(this.store, 'push');
         const msg = 'message' in res.body ? res.body.message : '服务端暂时不可用';
         this.onNotice({ type: 'retry', noteId: null, reason: msg });
         needsRetry = true;
@@ -239,7 +238,7 @@ export class SyncEngine {
       }
       const body = res.body as PushResponse;
       // 服务端 limits 只作为上限参考；实际批量用本地自适应值（≤ 服务端上限）
-      this.rampUp('push', body.limits);
+      rampUpLimit(this.store, 'push', body.limits);
 
       const byId = new Map<string, PushResult>();
       for (const r of body.results) if (r.mutationId) byId.set(r.mutationId, r);
@@ -264,7 +263,7 @@ export class SyncEngine {
         } else if (outcome === 'retry') batchRetry = true;
       }
       if (batchRetry) {
-        this.halve('push');
+        halveLimit(this.store, 'push');
         needsRetry = true;
         break;
       }
@@ -279,14 +278,14 @@ export class SyncEngine {
       try {
         res = await this.transport.pull(meta.cursor, limit);
       } catch {
-        this.halve('pull');
+        halveLimit(this.store, 'pull');
         needsRetry = true;
         break;
       }
       if (res.status === 401) throw new AuthError();
       if (res.status === 426) throw new ProtocolError();
       if (res.status !== 200) {
-        if (res.status === 429 || res.status >= 500) this.halve('pull');
+        if (res.status === 429 || res.status >= 500) halveLimit(this.store, 'pull');
         needsRetry = true;
         break;
       }
@@ -298,7 +297,7 @@ export class SyncEngine {
         continue;
       }
       for (const change of body.changes) pulled += this.applyChange(change);
-      this.rampUp('pull', body.limits);
+      rampUpLimit(this.store, 'pull', body.limits);
       const nextMeta: SyncMeta = {
         ...this.store.getMeta(),
         cursor: body.nextCursor,
@@ -350,40 +349,6 @@ export class SyncEngine {
       return 1;
     }
     return 0;
-  }
-
-  private halve(kind: 'push' | 'pull'): void {
-    const meta = this.store.getMeta();
-    if (kind === 'push') {
-      this.store.putMeta({ ...meta, pushLimit: Math.max(1, Math.floor(meta.pushLimit / 2)), pushStreak: 0 });
-    } else {
-      this.store.putMeta({ ...meta, pullLimit: Math.max(10, Math.floor(meta.pullLimit / 2)), pullStreak: 0 });
-    }
-  }
-
-  private rampUp(kind: 'push' | 'pull', serverLimits?: { push: number; pull: number }): void {
-    const meta = this.store.getMeta();
-    const serverPushCap = Math.min(DEFAULT_PUSH_LIMIT, serverLimits?.push ?? DEFAULT_PUSH_LIMIT);
-    const serverPullCap = Math.min(DEFAULT_PULL_LIMIT, serverLimits?.pull ?? DEFAULT_PULL_LIMIT);
-    if (kind === 'push') {
-      let pushLimit = meta.pushLimit;
-      const streak = meta.pushStreak + 1;
-      if (streak >= RESTORE_AFTER && pushLimit < serverPushCap) {
-        pushLimit += 1;
-        this.store.putMeta({ ...meta, pushLimit, pushStreak: 0 });
-      } else {
-        this.store.putMeta({ ...meta, pushLimit: Math.min(pushLimit, serverPushCap), pushStreak: streak });
-      }
-    } else {
-      let pullLimit = meta.pullLimit;
-      const streak = meta.pullStreak + 1;
-      if (streak >= RESTORE_AFTER && pullLimit < serverPullCap) {
-        pullLimit = Math.min(serverPullCap, pullLimit + 25);
-        this.store.putMeta({ ...meta, pullLimit, pullStreak: 0 });
-      } else {
-        this.store.putMeta({ ...meta, pullLimit: Math.min(pullLimit, MAX_PULL_LIMIT), pullStreak: streak });
-      }
-    }
   }
 
   private async maybeMaintenance(): Promise<void> {

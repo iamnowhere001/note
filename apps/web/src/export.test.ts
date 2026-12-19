@@ -78,6 +78,20 @@ describe('导出 ZIP', () => {
     expect(monthKeyOf(new Date(2026, 0, 2).getTime())).toBe('2026-01');
   });
 
+  it('附件可用时打包进 attachments/ 并写入 manifest 校验和', async () => {
+    const bytes = new Uint8Array([1, 2, 3, 4]);
+    const files = await buildExportFiles(snapshotOf(notes), NOW, async (id) => (id === 'img-1' ? bytes : null));
+    expect(files.map((f) => f.path)).toContain('attachments/img-1');
+    const manifest = JSON.parse(new TextDecoder().decode(files[0]!.data)) as {
+      files: string[];
+      sha256: Record<string, string>;
+    };
+    expect(manifest.files).toContain('attachments/img-1');
+    expect(manifest.sha256['attachments/img-1']).toMatch(/^[0-9a-f]{64}$/);
+    const zip = await exportZip(snapshotOf(notes), NOW);
+    expect(readZip(zip).some((f) => f.path === 'attachments/img-1')).toBe(false);
+  });
+
   it('计数：字数只算未删除卡片且去空白', () => {
     expect(exportCounts(notes)).toEqual({ notes: 3, active: 2, deleted: 1, chars: 21, attachments: 1 });
     expect(backupFileName(NOW)).toBe('note-backup-2026-12-19.zip');

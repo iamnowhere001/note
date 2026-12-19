@@ -2,8 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { SyncEngine, InMemoryStore, type SyncNotice, type SyncTransport } from '@note/sync';
 import { uuidv7 } from '@note/core';
-import { login, makeHarness, setupOwner } from './test/harness.ts';
+import { login, makeHarness, PNG_BYTES, setupOwner } from './test/harness.ts';
 import { rawGet } from './test/node-d1.ts';
+import { sha256Hex } from './util.ts';
 import type { PullResponse, PushResponse } from '@note/core';
 import type { PushResult } from '@note/core';
 
@@ -150,6 +151,84 @@ describe('SyncEngine × Worker 端到端（两台设备）', () => {
     // A 同步后也看到冲突副本
     await engineA.syncOnce();
     expect(storeA.getNote(copy.id)).toMatchObject({ content: 'B 离线时的新内容', deletedAt: null });
+  });
+
+  it('墓碑物理清理后新设备从 seq=0 全量重放不复活旧卡片，且 changes 行数不变', async () => {
+    const h = await makeHarness();
+    const a = await setupOwner(h, 'dev-mac-0001');
+    const c = await login(h, 'dev-new-0003');
+    const storeA = new InMemoryStore();
+    let t = 1_766_100_000_000;
+    const now = () => t;
+    const engineA = new SyncEngine({ store: storeA, transport: transportFor(h, a.token), deviceId: a.deviceId, newId: () => uuidv7(), now });
+    const n = engineA.createNote({ content: '会被清理的卡片' });
+    await engineA.syncOnce();
+    engineA.editNote(n.id, { deletedAt: now() });
+    await engineA.syncOnce();
+    const changesBefore = rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM changes')?.n ?? 0;
+    const DAY = 24 * 60 * 60 * 1000;
+    t += 31 * DAY;
+    h.advance(31 * DAY);
+    storeA.putMeta({ ...storeA.getMeta(), lastMaintenanceAt: null });
+    await engineA.syncOnce();
+    expect(rawGet(h.db, 'SELECT id FROM notes WHERE id = ?', n.id)).toBeUndefined();
+    expect(rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM changes')?.n).toBe(changesBefore);
+
+    const storeC = new InMemoryStore();
+    const engineC = new SyncEngine({ store: storeC, transport: transportFor(h, c.token), deviceId: c.deviceId, newId: () => uuidv7(), now });
+    await engineC.syncOnce();
+    expect(storeC.listNotes().filter((x) => x.deletedAt === null)).toHaveLength(0);
+    expect(storeC.getNote(n.id)?.deletedAt).not.toBeNull();
+    expect(storeC.getMeta().cursor).toBe(changesBefore);
+  });
+
+  it('附件：A 上传原图/缩略图并推卡片 → B 拉取后下载校验 SHA-256；无图卡片不受阻塞', async () => {
+    const h = await makeHarness();
+    const a = await setupOwner(h, 'dev-mac-0001');
+    const b = await login(h, 'dev-web-0002');
+    const storeA = new InMemoryStore();
+    const storeB = new InMemoryStore();
+    let ready = false;
+    const engineA = new SyncEngine({
+      store: storeA,
+      transport: transportFor(h, a.token),
+      deviceId: a.deviceId,
+      newId: () => uuidv7(),
+      isAttachmentReady: () => ready,
+    });
+    const engineB = new SyncEngine({ store: storeB, transport: transportFor(h, b.token), deviceId: b.deviceId, newId: () => uuidv7() });
+    const imgId = uuidv7();
+    const pngSha = await sha256Hex(PNG_BYTES);
+    const withImg = engineA.createNote({ content: '带图卡片', attachmentIds: [imgId] });
+    const plain = engineA.createNote({ content: '纯文字卡片' });
+    await engineA.syncOnce();
+    expect(storeA.getNote(withImg.id)?.dirty).toBe(true);
+    expect(storeA.getNote(plain.id)?.dirty).toBe(false);
+    // 上传原图与缩略图（缩略图复用同一 PNG 字节，仅验证上传/下载链路）
+    const upOrig = await h.request(`/api/v1/files/${imgId}?kind=orig`, {
+      method: 'PUT',
+      token: a.token,
+      headers: { 'content-type': 'image/png', 'x-content-sha256': pngSha },
+      body: PNG_BYTES,
+    });
+    expect(upOrig.status).toBe(200);
+    const upThumb = await h.request(`/api/v1/files/${imgId}?kind=thumb`, {
+      method: 'PUT',
+      token: a.token,
+      headers: { 'content-type': 'image/png', 'x-content-sha256': pngSha },
+      body: PNG_BYTES,
+    });
+    expect(upThumb.status).toBe(200);
+    ready = true;
+    await engineA.syncOnce();
+    expect(storeA.getNote(withImg.id)).toMatchObject({ serverRev: 1, dirty: false });
+    await engineB.syncOnce();
+    expect(storeB.getNote(withImg.id)).toMatchObject({ content: '带图卡片', attachmentIds: [imgId], serverRev: 1 });
+    expect(storeB.getNote(plain.id)).toMatchObject({ content: '纯文字卡片' });
+    const dl = await h.request(`/api/v1/files/${imgId}?kind=orig`, { token: b.token });
+    expect(dl.status).toBe(200);
+    expect(dl.headers.get('x-content-sha256')).toBe(pngSha);
+    expect(new Uint8Array(await dl.arrayBuffer())).toEqual(PNG_BYTES);
   });
 
   it('设置经 push/pull 在两端一致', async () => {

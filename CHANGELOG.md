@@ -21,11 +21,20 @@
 - **M1-08 主页面 flomo 式体验优化**：时间线卡片改为独立纸卡流（`memo-list` 间距 12px、圆角 16px、发丝描边 + 轻阴影）；卡片右上角常显「…」菜单收拢置顶/编辑/复制正文/复制链接/删除，底部显示「字数统计：N」与「写于/编辑于」时间（`role="menu"`、↑↓/Esc/点击外部关闭）；正文标签改为轻量胶囊（`--accent-wash` 底，仍可点击）；顶栏新增桌面端可见搜索触发器（放大镜 + 「搜索卡片」+ ⌘K 键帽）；输入台「# 标签」改为可点击按钮在光标处插入 `#`；标签页顶部复用输入台并自动补当前标签（`appendTagIfMissing`，草稿按标签隔离）。`MemoList.tsx` 拆为 `MemoList`/`MemoCard`/`MemoMenu`。
 - **M1-04 桌面端本地模式**：新增 `packages/local-db/rust`（`note-local-db`：rusqlite bundled + FTS5、`PRAGMA user_version` 迁移、升级前 `.bak` 保留 3 份、保存点事务、标签/FTS/搜索与 TS 实现对齐，13 项契约测试通过）与 `apps/desktop`（Tauri 2.13，单写者 `DbActor` 线程，命令 `db_init`/`db_exec`/`db_search`/`save_backup`，按 `hash(origin)` 分库，本地模式固定 `local`）；Web 新增 `tauri.ts`/`mirror-store.ts`/`store-desktop.ts`，桌面启动跳过所有网络请求，设置页显示本地模式，导出 ZIP 落盘 `~/Downloads` 并提示路径；`pnpm test:contract` 同时跑 TS/WASM 与 Rust 契约（含 V1/V2 SQL parity）；根 `.cargo/config.toml` 将 Rust/Tauri 构建产物统一到仓库根 `target/`。
 - **M1-07 标签操作**：侧栏标签树每行新增「…」菜单——置顶/取消置顶、编辑名称/图标、移动到…、删除标签（可含子标签）；置顶与图标作为标签元数据存入同步 `settings.value.tagMeta`（ADR-0007），改名/移动/删除仍为本地批量改写正文并先预览受影响卡片，删除后 Toast 可撤销；置顶标签同级排前且祖先链自动展开；`App.tsx` 拆出 `useShortcuts.ts`。
+- **M2 同步与云（M2-01–M2-05）**：
+  - **鉴权与安全边界**：Worker 对 `/api/v1/*` 非 GET 请求强制 Origin 白名单（同源 / Tauri / `ALLOWED_ORIGINS`），缺失或不符 403 且不写数据；客户端登录前校验 KDF 上界（argon2id、m ≤ 128MiB、t ≤ 10、p ≤ 4、16 字节盐）；设置页新增修改密码（新盐 + 新 authKey，撤销其他会话）与删除账号（当前密码二次确认，清空本地与云端）；初始化/改密密码 ≥ 12 位。
+  - **同步状态机对齐**：ADR-0008 修正 conflict + 等待响应期间本地再编辑——冲突副本保存已发出本地版本并干净落地，原卡片保留更新后的本地编辑、`serverRev` 推进并保持 dirty 下轮裁决；`mergeAttachments` 改为并集优先（一方删图、另一方改正文不丢引用）；客户端新建卡片夹紧未来时间（`clientCreatedAt` 保留原值）；push 选批跳过附件未上传完成的卡片且不阻塞普通卡片；pull 支持 `minCursor` 清库全量重拉；批量自适应恢复阈值对齐 20 次成功。
+  - **每周逻辑备份与恢复演练**：`apps/web/src/backup.ts` 从本地库导出 JSONL 快照（notes / 当前 revision / settings / attachments 元数据 / 按实体去重的 changes），gzip 分片每片 ≤ 4MB，manifest 记录分片 SHA-256 与卡片数/字数/附件数/lastSeq；同步到最新游标且距上次 ≥ 7 天主标签自动上传 R2，设置页显示最近备份并可立即备份；新增 `pnpm backup:restore`（`scripts/backup-restore.mjs`）支持 `--from dir|r2` 校验分片与计数并生成/执行空实例恢复 SQL，测试用真实服务端迁移建库执行恢复 SQL 核对各表计数。
+  - **附件 R2 流水线**：客户端选图（最多 9 张）校验类型/大小与魔数，动态加载图片处理模块缩放长边 ≤ 2560、去 EXIF、生成 480 缩略图、SHA-256 与 UUIDv7；先上传 orig/thumb 到 R2 再推卡片，未传完卡片保持 dirty 但跳过 push；卡片缩略图网格懒加载 + 原图灯箱，下载核对 `X-Content-SHA256` 不符重试并提示，按 SHA-256 缓存（IndexedDB LRU 2GB）并支持清理；导出 ZIP 附带可得的 `attachments/` 文件与校验和。
+  - **场景矩阵与测试**：补齐同 mutation 重试 3 次、同批第 2 条失败（模拟 1102 中断）重试、并发同 baseRev、双方加图/删图、旧协议 426 不写数据、pull 分页中断续传、本地库重建全量拉回、`minCursor` 重置、墓碑清理后新设备重放不复活、双设备附件上传下载等用例。
+  - **headless Chromium 冒烟**：输入台选图/预览/发送、卡片缩略图（本地 IndexedDB Blob）与原图灯箱 Esc 关闭、设置页加载均通过（控制台仅未登录 `/auth/me` 401）。
+  - **未获取（如实记录）**：真实 Cloudflare 免费账号部署/CPU 实测与 R2 恢复实跑；macOS Tauri 桌面端远程同步与「macOS 真机 + 浏览器」GUI 双端实测（当前桌面端仍为本地模式，双设备收敛由引擎 × 真实 Worker 集成测试模拟）；远端附件上传/下载缓存的真实浏览器联调与 Playwright 端到端用例化。
 
 ### Changed
 
 - 侧栏顶部参考 flomo 重做：三格统计改为 26px 衬线大数字 + 小标签、去掉竖分隔线与区块发丝线；热力图从 10 周 6px 小点改为 12 个自然周（周一起）的自适应圆角方格，档位 0–4 用 `--line` 淡底与 `--accent` 混色区分，今天加 1.5px 金边，列下按「列内含某月 1 日」标月份（如 10月/11月/12月）；热力计算拆至 `apps/web/src/heat.ts`（新增 `heatWeeks`，`view.ts` 回到 400 行内），并补充 `sideHeatSummary`/`heatCellTitle` 文案与 `role="img"` 摘要。
 - 服务端设置同步处理拆至 `apps/worker/src/setting.ts`；同步回执应用拆至 `packages/sync/src/apply.ts`；同步引擎测试按 push/pull 拆分以满足单文件 ≤ 400 行。
+- 同步批量自适应拆至 `packages/sync/src/limits.ts`；Web `App.tsx` 同步生命周期拆至 `useSync.ts`（含每周备份与附件上传编排），首屏预算保持 184.7KB JS / 9.0KB CSS。
 - Web `App.tsx` 拆出 `router.ts`、`useTheme.ts`、`useNoteActions.ts`、`settingsActions.ts`、`components/TopBar.tsx`。
 - pnpm 12 构建脚本放行改用 `pnpm-workspace.yaml` 的 `allowBuilds`（esbuild、workerd）。
 - Web 本地库切换为 `bootstrap.ts` + `sqlite-worker.ts` + `store-sqlite.ts`；搜索改为异步 `search(query)`；设置页导出改为 ZIP，导入支持 JSON/ZIP；`TagView.tsx`、`NoticeBanners.tsx`、`Toast.tsx` 从 `App.tsx` 拆出。
@@ -36,3 +45,4 @@
 - M0-06 Safari 17 / Firefox 的 OPFS 持久化实测、真实配额写满后的 `SQLITE_FULL`/`QuotaExceededError` 复现（本机仅验证 Chromium headless）；多标签 BroadcastChannel RPC（当前为非目标，先做 Web Locks 单主标签 + 接管）。
 - M1-04 桌面端 release/dmg 打包、代码签名与公证（当前仅验证 debug `.app` 构建与真实 GUI 冒烟）。
 - Playwright 端到端、视觉快照、axe 无障碍扫描、2 万张卡片搜索基准。
+- M2 真实 Cloudflare 账号部署（Worker/D1/R2）、`pnpm backup:restore --from r2` 实跑、macOS Tauri 远程同步与真机 GUI 双端收敛实测、远端附件上传/下载缓存的真实浏览器联调与 Playwright 端到端用例化。

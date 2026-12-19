@@ -14,6 +14,7 @@
 | 2026-12-19 | M1-04 桌面端本地模式 | 未计量 | 否（Rust 1 处 ErrorCode 编译错误 + 1 处测试排序断言；rustup 安装被网络卡住后改 USTC 镜像；cargo 拉 crates.io 超时后改 USTC 稀疏索引；guard 扫描 target 后统一 target-dir 到仓库根） | 5 | 用户确认安装 Rust 工具链；本机 crates.io/static.rust-lang.org 直连极慢，配置了 `~/.cargo/config.toml` USTC 镜像 | 无（尚未合入） | ~3s（不含首次 cargo 编译） | Rust 13 项契约 + TS 16 项（含 SQL parity）；构建 `Note.app` debug 包（34MB）；真实 GUI 验证记录/搜索/导出 ZIP/重启持久化与本地模式设置页；`lsof` 无网络连接；首屏 JS 169.2KB；release/dmg 未获取 |
 | 2026-12-19 | M1-07 标签操作 | 未计量 | 否（App.tsx 超 400 行一次，拆 useShortcuts；补图标预设 1 次） | 1 | 无 | 无（尚未合入） | ~3s | 13 条新单测（tagMeta 6 + tagActions 7）+ tagTree/copy 扩展；首屏 JS 174.7KB、CSS 8.4KB；headless Chromium 冒烟验证置顶持久化、编辑名称/图标、移动、删除+撤销、含子标签删除与刷新持久化 |
 | 2026-12-19 | M1-09 侧栏顶部 flomo 化 | 未计量 | 否（view.ts 超 400 行一次，拆 heat.ts；heat.ts 漏 import 一次） | 2 | 无 | 无（尚未合入） | 见备注 | 2 条 heatWeeks 单测（Web 共 78 项）；CSS 8.7KB、JS 177.5KB；headless Chromium 核对浅/深/移动；工作区并行改动致 `pnpm verify` 的 guards（engine.ts 410 行）与 typecheck（backup.test.ts）未过，其余全绿 |
+| 2026-12-19 | M2-01–M2-05 同步与云（一次会话跨卡） | 未计量 | 否（guards engine.ts 410 行一次；typecheck 2 处；旧测试语义随 ADR-0008 更新） | 3 | 无 | 无（尚未合入） | 见备注 | Worker 33 + Sync 20 + Web 86 + Core；首屏 JS 184.7KB / CSS 9.0KB；真实 Cloudflare 账号、R2 恢复实跑、Tauri 真机 GUI 双端与远端附件浏览器联调未获取并已记录；headless Chromium 选图/缩略图/灯箱/设置页冒烟通过；桌面端仍本地模式 |
 
 ## 月度回顾模板（15 分钟）
 

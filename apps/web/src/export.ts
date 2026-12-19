@@ -4,6 +4,8 @@
  */
 import { uniqueTags } from '@note/core';
 import type { LocalNote } from '@note/sync';
+import { getCachedBlob, getLocalBlob } from './attachment-blobs.ts';
+import { getKnownAttachmentSha } from './attachment-registry.ts';
 import { parseBackupJson, type StoreSnapshot } from './snapshot.ts';
 import { readZip, writeZip, type ZipFile } from './zip.ts';
 
@@ -82,8 +84,23 @@ export function exportCounts(notes: LocalNote[]): ExportManifest['counts'] {
   };
 }
 
-/** 构建导出文件列表（纯函数，除 SHA-256 外无副作用） */
-export async function buildExportFiles(snapshot: StoreSnapshot, now = Date.now()): Promise<ZipFile[]> {
+export type AttachmentLoader = (id: string) => Promise<Uint8Array | null>;
+
+async function loadLocalAttachment(id: string): Promise<Uint8Array | null> {
+  const local = await getLocalBlob(id, 'orig').catch(() => null);
+  if (local) return new Uint8Array(await local.arrayBuffer());
+  const sha = getKnownAttachmentSha(id, 'orig');
+  if (!sha) return null;
+  const cached = await getCachedBlob(sha).catch(() => null);
+  return cached ? new Uint8Array(await cached.arrayBuffer()) : null;
+}
+
+/** 构建导出文件列表（纯函数，除 SHA-256 外无副作用；M2 起包含本地/缓存可得的 attachments/） */
+export async function buildExportFiles(
+  snapshot: StoreSnapshot,
+  now = Date.now(),
+  loadAttachment: AttachmentLoader = loadLocalAttachment,
+): Promise<ZipFile[]> {
   const exportedAt = new Date(now).toISOString();
   const notes = Object.values(snapshot.notes).sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
   const notesJsonText = JSON.stringify(
@@ -101,18 +118,30 @@ export async function buildExportFiles(snapshot: StoreSnapshot, now = Date.now()
   );
   const notesJson = enc.encode(notesJsonText);
   const mdFiles = renderMarkdownFiles(notes);
+  const attachmentIds = new Set<string>();
+  for (const n of notes) if (n.deletedAt === null) for (const id of n.attachmentIds) attachmentIds.add(id);
+  const attachmentFiles: ZipFile[] = [];
+  const sha256: Record<string, string> = { 'notes.json': await sha256Hex(notesJson) };
+  for (const id of attachmentIds) {
+    const data = await loadAttachment(id).catch(() => null);
+    if (!data) continue;
+    const path = `attachments/${id}`;
+    attachmentFiles.push({ path, data });
+    sha256[path] = await sha256Hex(data);
+  }
   const manifest: ExportManifest = {
     app: 'note',
     schemaVersion: EXPORT_SCHEMA_VERSION,
     exportedAt,
     counts: exportCounts(notes),
-    files: ['manifest.json', 'notes.json', ...mdFiles.map((f) => f.path)],
-    sha256: { 'notes.json': await sha256Hex(notesJson) },
+    files: ['manifest.json', 'notes.json', ...mdFiles.map((f) => f.path), ...attachmentFiles.map((f) => f.path)],
+    sha256,
   };
   return [
     { path: 'manifest.json', data: enc.encode(JSON.stringify(manifest, null, 2)) },
     { path: 'notes.json', data: notesJson },
     ...mdFiles,
+    ...attachmentFiles,
   ];
 }
 
