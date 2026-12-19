@@ -1,0 +1,354 @@
+//! Rust LocalDb：rusqlite 单写者实现，与 TS/WASM 版共用同一套契约。
+
+use std::path::Path;
+
+use rusqlite::{params, Connection, OptionalExtension};
+
+use crate::migrations::{apply_migrations, backup_before_migrate, latest_version, schema_version};
+use crate::rows::{row_to_note, NOTE_COLUMNS};
+use crate::search::{build_search_text, search_notes};
+use crate::state;
+use crate::tags::unique_tags;
+use crate::types::{
+    LocalDbError, LocalNote, LocalSetting, PendingMutation, SearchHit, SnapshotData, StoreOp,
+    SyncMeta, TagCount,
+};
+
+pub struct LocalDb {
+    conn: Connection,
+    savepoint_seq: u32,
+}
+
+impl LocalDb {
+    pub fn open_in_memory() -> Result<Self, LocalDbError> {
+        let conn = Connection::open_in_memory()?;
+        let mut db = Self { conn, savepoint_seq: 0 };
+        apply_migrations(&db.conn)?;
+        Ok(db)
+    }
+
+    /// 打开磁盘数据库；升级前自动备份 .bak（保留最近 3 份），WAL + foreign_keys + busy_timeout。
+    pub fn open(path: &Path) -> Result<Self, LocalDbError> {
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| LocalDbError::Other(format!("无法创建数据库目录：{e}")))?;
+        }
+        if path.exists() {
+            let probe = Connection::open(path)?;
+            let version = schema_version(&probe).unwrap_or(0);
+            drop(probe);
+            if version > 0 && version < latest_version() {
+                backup_before_migrate(path, 3)
+                    .map_err(|e| LocalDbError::Other(format!("备份数据库失败：{e}")))?;
+            }
+        }
+        let conn = Connection::open(path)?;
+        conn.execute_batch(
+            "PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;",
+        )?;
+        let mut db = Self { conn, savepoint_seq: 0 };
+        apply_migrations(&db.conn)?;
+        Ok(db)
+    }
+
+    pub fn schema_version(&self) -> Result<i64, LocalDbError> {
+        Ok(schema_version(&self.conn)?)
+    }
+
+    /// 保存点事务：可嵌套；异常回滚到保存点并继续抛出。
+    pub fn transaction<T>(
+        &mut self,
+        f: impl FnOnce(&mut Self) -> Result<T, LocalDbError>,
+    ) -> Result<T, LocalDbError> {
+        let name = format!("note_sp_{}", self.savepoint_seq);
+        self.savepoint_seq = self.savepoint_seq.wrapping_add(1);
+        self.conn.execute_batch(&format!("SAVEPOINT {name}"))?;
+        match f(self) {
+            Ok(value) => {
+                self.conn.execute_batch(&format!("RELEASE {name}"))?;
+                Ok(value)
+            }
+            Err(err) => {
+                let _ = self.conn.execute_batch(&format!("ROLLBACK TO {name}"));
+                let _ = self.conn.execute_batch(&format!("RELEASE {name}"));
+                Err(err)
+            }
+        }
+    }
+
+    pub fn get_note(&self, id: &str) -> Result<Option<LocalNote>, LocalDbError> {
+        let sql = format!("SELECT {NOTE_COLUMNS} FROM notes WHERE id = ?1");
+        let note = self
+            .conn
+            .query_row(&sql, params![id], row_to_note)
+            .optional()?;
+        Ok(note)
+    }
+
+    pub fn list_notes(&self) -> Result<Vec<LocalNote>, LocalDbError> {
+        let sql = format!("SELECT {NOTE_COLUMNS} FROM notes ORDER BY created_at DESC, id ASC");
+        let mut stmt = self.conn.prepare(&sql)?;
+        let rows = stmt.query_map([], row_to_note)?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row?);
+        }
+        Ok(out)
+    }
+
+    pub fn list_dirty_notes(&self) -> Result<Vec<LocalNote>, LocalDbError> {
+        let sql = format!(
+            "SELECT {NOTE_COLUMNS} FROM notes WHERE dirty = 1 ORDER BY local_edit_seq ASC, updated_at ASC"
+        );
+        let mut stmt = self.conn.prepare(&sql)?;
+        let rows = stmt.query_map([], row_to_note)?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row?);
+        }
+        Ok(out)
+    }
+
+    pub fn put_note(&mut self, note: &LocalNote) -> Result<(), LocalDbError> {
+        self.transaction(|db| {
+            upsert_note_row(&db.conn, note)?;
+            let rowid: Option<i64> = db
+                .conn
+                .query_row("SELECT rowid FROM notes WHERE id = ?1", params![note.id], |r| r.get(0))
+                .optional()?;
+            if let Some(rid) = rowid {
+                reindex_note(&db.conn, rid, &note.id, &note.content)?;
+            }
+            Ok(())
+        })
+    }
+
+    pub fn delete_note(&mut self, id: &str) -> Result<(), LocalDbError> {
+        self.transaction(|db| {
+            let rowid: Option<i64> = db
+                .conn
+                .query_row("SELECT rowid FROM notes WHERE id = ?1", params![id], |r| r.get(0))
+                .optional()?;
+            if let Some(rid) = rowid {
+                remove_note_index(&db.conn, rid, id)?;
+            }
+            db.conn.execute("DELETE FROM notes WHERE id = ?1", params![id])?;
+            Ok(())
+        })
+    }
+
+    pub fn get_pending(&self, note_id: &str) -> Result<Option<PendingMutation>, LocalDbError> {
+        state::get_pending(&self.conn, note_id)
+    }
+
+    pub fn list_pending(&self) -> Result<Vec<PendingMutation>, LocalDbError> {
+        state::list_pending(&self.conn)
+    }
+
+    pub fn put_pending(&mut self, p: &PendingMutation) -> Result<(), LocalDbError> {
+        self.transaction(|db| state::put_pending(&db.conn, p))
+    }
+
+    pub fn delete_pending(&mut self, note_id: &str) -> Result<(), LocalDbError> {
+        self.transaction(|db| state::delete_pending(&db.conn, note_id))
+    }
+
+    pub fn get_setting(&self) -> Result<Option<LocalSetting>, LocalDbError> {
+        state::get_setting(&self.conn)
+    }
+
+    pub fn put_setting(&mut self, s: &LocalSetting) -> Result<(), LocalDbError> {
+        self.transaction(|db| state::put_setting(&db.conn, s))
+    }
+
+    pub fn get_meta(&self) -> Result<SyncMeta, LocalDbError> {
+        state::get_meta(&self.conn)
+    }
+
+    pub fn put_meta(&mut self, meta: &SyncMeta) -> Result<(), LocalDbError> {
+        self.transaction(|db| state::put_meta(&db.conn, meta))
+    }
+
+    pub fn get_draft(&self, key: &str) -> Result<String, LocalDbError> {
+        state::get_draft(&self.conn, key)
+    }
+
+    pub fn put_draft(&mut self, key: &str, content: &str) -> Result<(), LocalDbError> {
+        self.transaction(|db| state::put_draft(&db.conn, key, content))
+    }
+
+    pub fn delete_draft(&mut self, key: &str) -> Result<(), LocalDbError> {
+        self.transaction(|db| state::delete_draft(&db.conn, key))
+    }
+
+    pub fn clear_all(&mut self) -> Result<(), LocalDbError> {
+        self.transaction(|db| state::clear_all_data(&db.conn))
+    }
+
+    pub fn clear_image_cache(&mut self) -> Result<i64, LocalDbError> {
+        self.transaction(|db| state::clear_image_cache(&db.conn))
+    }
+
+    pub fn search_notes(&self, query: &str) -> Result<Vec<SearchHit>, LocalDbError> {
+        search_notes(&self.conn, query)
+    }
+
+    pub fn list_tags(&self) -> Result<Vec<TagCount>, LocalDbError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT t.id AS key, t.name AS name, COUNT(nt.note_id) AS count
+             FROM tags t LEFT JOIN note_tags nt ON nt.tag_id = t.id
+             GROUP BY t.id, t.name
+             ORDER BY count DESC, t.name ASC",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok(TagCount { key: r.get(0)?, name: r.get(1)?, count: r.get(2)? })
+        })?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row?);
+        }
+        Ok(out)
+    }
+
+    pub fn snapshot(&self) -> Result<SnapshotData, LocalDbError> {
+        let mut notes = std::collections::HashMap::new();
+        for n in self.list_notes()? {
+            notes.insert(n.id.clone(), n);
+        }
+        let mut pending = std::collections::HashMap::new();
+        for p in self.list_pending()? {
+            pending.insert(p.note_id.clone(), p);
+        }
+        Ok(SnapshotData {
+            notes,
+            pending,
+            setting: self.get_setting()?,
+            meta: self.get_meta()?,
+        })
+    }
+
+    pub fn import_snapshot(&mut self, snapshot: &SnapshotData) -> Result<(), LocalDbError> {
+        self.transaction(|db| {
+            state::clear_all_data(&db.conn)?;
+            for note in snapshot.notes.values() {
+                db.put_note(note)?;
+            }
+            for p in snapshot.pending.values() {
+                db.put_pending(p)?;
+            }
+            if let Some(setting) = &snapshot.setting {
+                db.put_setting(setting)?;
+            }
+            db.put_meta(&snapshot.meta)?;
+            Ok(())
+        })
+    }
+
+    /// 应用一条前端操作（与 TS `StoreOp` 对应），返回 clearImageCache 的清理条数。
+    pub fn apply_op(&mut self, op: &StoreOp) -> Result<Option<i64>, LocalDbError> {
+        match op {
+            StoreOp::PutNote { note } => {
+                self.put_note(note)?;
+                Ok(None)
+            }
+            StoreOp::DeleteNote { id } => {
+                self.delete_note(id)?;
+                Ok(None)
+            }
+            StoreOp::PutPending { pending } => {
+                self.put_pending(pending)?;
+                Ok(None)
+            }
+            StoreOp::DeletePending { note_id } => {
+                self.delete_pending(note_id)?;
+                Ok(None)
+            }
+            StoreOp::PutSetting { setting } => {
+                self.put_setting(setting)?;
+                Ok(None)
+            }
+            StoreOp::PutMeta { meta } => {
+                self.put_meta(meta)?;
+                Ok(None)
+            }
+            StoreOp::ClearAll => {
+                self.clear_all()?;
+                Ok(None)
+            }
+            StoreOp::ClearImageCache => Ok(Some(self.clear_image_cache()?)),
+            StoreOp::ImportSnapshot { snapshot } => {
+                self.import_snapshot(snapshot)?;
+                Ok(None)
+            }
+        }
+    }
+}
+
+fn upsert_note_row(conn: &Connection, note: &LocalNote) -> Result<(), LocalDbError> {
+    conn.execute(
+        "INSERT INTO notes (
+           id, content, created_at, client_created_at, updated_at, pinned, deleted_at,
+           conflict_of, attachments_json, server_rev, dirty, local_edit_seq, never_synced,
+           rev, last_device_id
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, '')
+         ON CONFLICT(id) DO UPDATE SET
+           content = excluded.content,
+           created_at = excluded.created_at,
+           client_created_at = excluded.client_created_at,
+           updated_at = excluded.updated_at,
+           pinned = excluded.pinned,
+           deleted_at = excluded.deleted_at,
+           conflict_of = excluded.conflict_of,
+           attachments_json = excluded.attachments_json,
+           server_rev = excluded.server_rev,
+           dirty = excluded.dirty,
+           local_edit_seq = excluded.local_edit_seq,
+           never_synced = excluded.never_synced",
+        params![
+            note.id,
+            note.content,
+            note.created_at,
+            note.client_created_at,
+            note.updated_at,
+            if note.pinned { 1 } else { 0 },
+            note.deleted_at,
+            note.conflict_of,
+            serde_json::to_string(&note.attachment_ids)?,
+            note.server_rev,
+            if note.dirty { 1 } else { 0 },
+            note.local_edit_seq,
+            if note.never_synced { 1 } else { 0 },
+            note.server_rev
+        ],
+    )?;
+    Ok(())
+}
+
+fn reindex_note(conn: &Connection, rowid: i64, note_id: &str, content: &str) -> Result<(), LocalDbError> {
+    conn.execute("DELETE FROM notes_fts WHERE rowid = ?1", params![rowid])?;
+    conn.execute(
+        "INSERT INTO notes_fts(rowid, search_text) VALUES (?1, ?2)",
+        params![rowid, build_search_text(content)],
+    )?;
+    conn.execute("DELETE FROM note_tags WHERE note_id = ?1", params![note_id])?;
+    for (position, tag) in unique_tags(content).iter().enumerate() {
+        conn.execute(
+            "INSERT INTO tags(id, name, name_key) VALUES (?1, ?2, ?3)
+             ON CONFLICT(name_key) DO UPDATE SET name = excluded.name",
+            params![tag.key, tag.name, tag.key],
+        )?;
+        conn.execute(
+            "INSERT OR IGNORE INTO note_tags(note_id, tag_id, position) VALUES (?1, ?2, ?3)",
+            params![note_id, tag.key, position as i64],
+        )?;
+    }
+    conn.execute("DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM note_tags)", [])?;
+    Ok(())
+}
+
+fn remove_note_index(conn: &Connection, rowid: i64, note_id: &str) -> Result<(), LocalDbError> {
+    conn.execute("DELETE FROM notes_fts WHERE rowid = ?1", params![rowid])?;
+    conn.execute("DELETE FROM note_tags WHERE note_id = ?1", params![note_id])?;
+    conn.execute("DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM note_tags)", [])?;
+    Ok(())
+}

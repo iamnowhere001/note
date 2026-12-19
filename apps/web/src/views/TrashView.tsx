@@ -15,15 +15,15 @@ export function TrashView({ notes, now, onRestore, onDeleteForever, onTag }: Pro
     .filter((n) => n.deletedAt !== null)
     .sort((a, b) => (b.deletedAt ?? 0) - (a.deletedAt ?? 0));
   return (
-    <div>
-      <h1 className="pt-6 pb-1 text-[20px] font-semibold text-[var(--ink)]">{COPY.navTrash}</h1>
-      <p className="pb-4 text-[13px] text-[var(--ink-muted)]">
-        删除的卡片在回收站保留 30 天，期间可以恢复；到期后由维护任务自动清理。
-      </p>
+    <div className="pb-10">
+      <div className="pt-8">
+        <h1 className="page-title">{COPY.navTrash}</h1>
+        <p className="page-sub">删除的卡片在回收站保留 30 天，期间可以恢复；到期后由维护任务自动清理。</p>
+      </div>
       {trashed.length === 0 ? (
-        <p className="py-10 text-[15px] text-[var(--ink-muted)]">{COPY.trashEmpty}</p>
+        <p className="empty-state">{COPY.trashEmpty}</p>
       ) : (
-        <ul>
+        <ul className="mt-3 animate-in">
           {trashed.map((n) => (
             <MemoCard
               key={n.id}

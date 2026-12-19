@@ -7,7 +7,7 @@ export interface SearchResult {
   score: number;
 }
 
-export type StorageKind = 'sqlite' | 'localStorage';
+export type StorageKind = 'sqlite' | 'localStorage' | 'desktop';
 
 export interface WebNoteStore extends NoteStore {
   readonly kind: StorageKind;

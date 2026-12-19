@@ -54,16 +54,17 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
   };
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-6 pb-2">
-        <h1 className="text-[20px] font-semibold text-[var(--ink)]">
-          {COPY.randomTitle} · {scopeTag ? `#${scopeTag}` : '全部'}
+    <div className="pb-10">
+      <div className="flex flex-wrap items-end justify-between gap-4 pt-8 pb-3">
+        <h1 className="page-title">
+          {COPY.randomTitle} <span className="text-[var(--ink-muted)]">·</span>{' '}
+          <span className="text-[var(--accent)]">{scopeTag ? `#${scopeTag}` : '全部'}</span>
         </h1>
         <select
           aria-label="限定标签"
           value={scopeTag ?? ''}
           onChange={(e) => changeScope(e.target.value)}
-          className="min-h-[36px] rounded-[10px] border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[13px] text-[var(--ink)]"
+          className="field h-[36px] min-h-[36px] w-auto py-0 text-[13px]"
         >
           <option value="">全部</option>
           {tags.map((t) => (
@@ -75,38 +76,28 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
       </div>
 
       {pool.length === 0 ? (
-        <p className="py-12 text-[15px] text-[var(--ink-muted)]">{COPY.randomEmpty}</p>
+        <p className="empty-state">{COPY.randomEmpty}</p>
       ) : current === null ? (
-        <div className="py-12">
-          <p className="text-[15px] text-[var(--ink-muted)]">从 {pool.length} 张卡片里随机翻一张旧卡片。</p>
-          <button
-            type="button"
-            onClick={() => next()}
-            className="mt-4 min-h-[40px] rounded-[10px] border border-[var(--accent)] bg-[var(--accent)] px-4 text-[14px] font-medium text-[var(--bg)] hover:bg-[var(--accent-hover)]"
-          >
+        <div className="panel mt-4 flex flex-col items-center gap-5 px-6 py-14 text-center">
+          <p className="font-display text-[15px] leading-relaxed tracking-[0.02em] text-[var(--ink-muted)]">
+            从 {pool.length} 张卡片里随机翻一张旧卡片。
+          </p>
+          <button type="button" onClick={() => next()} className="btn btn-primary">
             开始漫步
           </button>
         </div>
       ) : (
-        <div key={current.id} className="animate-in py-4">
-          <div className="mx-auto max-w-[680px] rounded-[14px] border border-[var(--line)] px-5">
+        <div key={current.id} className="animate-in pt-4">
+          <div className="panel mx-auto max-w-[680px] px-6 py-1">
             <ul>
               <MemoCard note={current} now={now} {...actions} />
             </ul>
           </div>
           <div className="mt-6 flex items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => next(pool, current.id)}
-              className="min-h-[40px] rounded-[10px] border border-[var(--accent)] bg-[var(--accent)] px-5 text-[14px] font-medium text-[var(--bg)] hover:bg-[var(--accent-hover)]"
-            >
+            <button type="button" onClick={() => next(pool, current.id)} className="btn btn-primary">
               {COPY.randomNext}
             </button>
-            <button
-              type="button"
-              onClick={onBack}
-              className="min-h-[40px] rounded-[10px] border border-[var(--line-strong)] px-4 text-[14px] text-[var(--ink)] hover:bg-[var(--accent-soft)]"
-            >
+            <button type="button" onClick={onBack} className="btn btn-line">
               {COPY.randomBack}
             </button>
           </div>

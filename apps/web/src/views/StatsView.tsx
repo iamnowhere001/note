@@ -3,6 +3,7 @@ import { COPY } from '../copy.ts';
 import { computeStats, heatmap, monthly, tagCounts, type NoteView } from '../view.ts';
 
 const HEAT_ALPHA = [0, 0.22, 0.45, 0.7, 1] as const;
+const SECTION_HEAD = 'mb-5 flex items-center gap-2 font-display text-[14px] font-semibold tracking-[0.08em] text-[var(--ink)]';
 
 export function StatsView({ notes, now, onTag }: { notes: NoteView[]; now: number; onTag: (name: string) => void }) {
   const stats = useMemo(() => computeStats(notes), [notes]);
@@ -32,8 +33,11 @@ export function StatsView({ notes, now, onTag }: { notes: NoteView[]; now: numbe
   }
 
   return (
-    <div className="pb-10">
-      <h1 className="pt-6 pb-4 text-[20px] font-semibold text-[var(--ink)]">{COPY.navStats}</h1>
+    <div className="pb-12">
+      <div className="pt-8 pb-5">
+        <h1 className="page-title">{COPY.navStats}</h1>
+        <p className="page-sub">{COPY.statsSub}</p>
+      </div>
 
       <div className="grid grid-cols-3 gap-3">
         {[
@@ -41,18 +45,20 @@ export function StatsView({ notes, now, onTag }: { notes: NoteView[]; now: numbe
           { label: COPY.statsChars, value: stats.chars, unit: '字' },
           { label: COPY.statsDays, value: stats.days, unit: '天' },
         ].map((item) => (
-          <div key={item.label} className="rounded-[14px] border border-[var(--line)] bg-[var(--surface)] px-4 py-3">
-            <div className="text-[12px] text-[var(--ink-muted)]">{item.label}</div>
-            <div className="tabular mt-1 text-[24px] font-semibold leading-tight text-[var(--ink)]">
+          <div key={item.label} className="stat-card">
+            <div className="eyebrow !tracking-[0.12em]">{item.label}</div>
+            <div className="stat-value">
               {item.value.toLocaleString('zh-CN')}
-              <span className="ml-1 text-[12px] font-normal text-[var(--ink-muted)]">{item.unit}</span>
+              <span className="ml-1.5 font-sans text-[11.5px] font-normal tracking-[0.08em] text-[var(--ink-muted)]">
+                {item.unit}
+              </span>
             </div>
           </div>
         ))}
       </div>
 
-      <section className="mt-8" aria-label={COPY.statsHeatmap}>
-        <h2 className="mb-2 text-[14px] font-medium text-[var(--ink)]">{COPY.statsHeatmap}</h2>
+      <section className="panel panel-pad mt-4" aria-label={COPY.statsHeatmap}>
+        <h2 className={SECTION_HEAD}>{COPY.statsHeatmap}</h2>
         <div className="overflow-x-auto pb-1">
           <div className="flex gap-[3px]">
             {weeks.map((week, wi) => (
@@ -64,7 +70,7 @@ export function StatsView({ notes, now, onTag }: { notes: NoteView[]; now: numbe
                     <span
                       key={cell.date}
                       title={`${cell.date}：${cell.count} 张`}
-                      className="h-[11px] w-[11px] rounded-[2px]"
+                      className="h-[11px] w-[11px] rounded-[3px]"
                       style={{
                         background: cell.level === 0 ? 'var(--line)' : 'var(--accent)',
                         opacity: cell.level === 0 ? 1 : HEAT_ALPHA[cell.level],
@@ -76,7 +82,7 @@ export function StatsView({ notes, now, onTag }: { notes: NoteView[]; now: numbe
             ))}
           </div>
         </div>
-        <div className="mt-1 flex items-center gap-1 text-[11px] text-[var(--ink-muted)]">
+        <div className="mt-3 flex items-center gap-1.5 text-[11px] tracking-[0.04em] text-[var(--ink-muted)]">
           <span>少</span>
           {HEAT_ALPHA.map((a, i) => (
             <span
@@ -89,14 +95,14 @@ export function StatsView({ notes, now, onTag }: { notes: NoteView[]; now: numbe
         </div>
       </section>
 
-      <section className="mt-8" aria-label={COPY.statsMonthly}>
-        <h2 className="mb-3 text-[14px] font-medium text-[var(--ink)]">{COPY.statsMonthly}</h2>
-        <div className="flex h-[140px] items-end gap-2">
+      <section className="panel panel-pad mt-4" aria-label={COPY.statsMonthly}>
+        <h2 className={SECTION_HEAD}>{COPY.statsMonthly}</h2>
+        <div className="flex h-[150px] items-end gap-2">
           {months.map((m) => (
-            <div key={m.key} className="flex flex-1 flex-col items-center justify-end gap-1">
+            <div key={m.key} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
               <span className="tabular text-[11px] text-[var(--ink-muted)]">{m.count > 0 ? m.count : ''}</span>
               <span
-                className="w-full max-w-[36px] rounded-t-[4px] bg-[var(--accent)]"
+                className="w-full max-w-[30px] rounded-t-[4px] bg-[var(--accent)]"
                 style={{ height: `${Math.max(2, (m.count / maxMonth) * 100)}%`, opacity: m.count === 0 ? 0.15 : 0.85 }}
                 title={`${m.key}：${m.count} 张`}
               />
@@ -106,27 +112,24 @@ export function StatsView({ notes, now, onTag }: { notes: NoteView[]; now: numbe
         </div>
       </section>
 
-      <section className="mt-8" aria-label={COPY.statsTags}>
-        <h2 className="mb-3 text-[14px] font-medium text-[var(--ink)]">{COPY.statsTags}</h2>
+      <section className="panel panel-pad mt-4" aria-label={COPY.statsTags}>
+        <h2 className={SECTION_HEAD}>{COPY.statsTags}</h2>
         {topTags.length === 0 ? (
           <p className="text-[13px] text-[var(--ink-muted)]">还没有标签。在正文里写 #标签 即可。</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col gap-0.5">
             {topTags.map((t) => (
               <li key={t.key}>
                 <button
                   type="button"
                   onClick={() => onTag(t.name)}
-                  className="flex w-full items-center gap-3 rounded-[8px] px-1 py-1 text-left hover:bg-[var(--accent-soft)]/60"
+                  className="flex w-full items-center gap-3 rounded-[8px] px-2 py-2 text-left transition-colors hover:bg-[var(--accent-wash)]"
                 >
-                  <span className="w-[140px] shrink-0 truncate text-[14px] text-[var(--accent)]">#{t.name}</span>
-                  <span className="h-[8px] flex-1 overflow-hidden rounded-full bg-[var(--line)]">
-                    <span
-                      className="block h-full rounded-full bg-[var(--accent)]"
-                      style={{ width: `${Math.max(4, (t.count / tagTotal) * 100)}%` }}
-                    />
+                  <span className="w-[140px] shrink-0 truncate text-[13.5px] text-[var(--accent)]">#{t.name}</span>
+                  <span className="bar-track">
+                    <span className="bar-fill" style={{ width: `${Math.max(4, (t.count / tagTotal) * 100)}%` }} />
                   </span>
-                  <span className="tabular w-[64px] shrink-0 text-right text-[12px] text-[var(--ink-muted)]">
+                  <span className="tabular w-[84px] shrink-0 text-right text-[11.5px] text-[var(--ink-muted)]">
                     {t.count} 张 · {Math.round((t.count / tagTotal) * 100)}%
                   </span>
                 </button>

@@ -53,41 +53,35 @@ export function TagView({
   const canConfirm = plan !== null && plan.changes.length > 0;
 
   return (
-    <div>
-      <div className="flex items-baseline justify-between gap-3 pt-6 pb-1">
-        <h1 className="truncate text-[20px] font-semibold text-[var(--ink)]">
-          <span className="text-[var(--accent)]">#</span>
-          {tagName}
-        </h1>
-        <div className="flex shrink-0 items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            className="min-h-[32px] rounded-[8px] px-2 text-[13px] text-[var(--ink-muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--ink)]"
-          >
+    <div className="pb-10">
+      <div className="flex flex-wrap items-end justify-between gap-3 pt-8 pb-1">
+        <div className="min-w-0">
+          <h1 className="page-title truncate">
+            <span className="text-[var(--accent)]">#</span>
+            {tagName}
+          </h1>
+          <p className="page-sub tabular">{shownCount} 张卡片（不含子标签）</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="btn btn-line btn-sm">
             {COPY.tagRename}
           </button>
-          <button type="button" onClick={onBack} className="text-[13px] text-[var(--ink-muted)] hover:text-[var(--ink)]">
-            {COPY.back}时间线
+          <button type="button" onClick={onBack} className="btn btn-text btn-sm">
+            ← {COPY.back}时间线
           </button>
         </div>
       </div>
-      <p className="tabular pb-1 text-[13px] text-[var(--ink-muted)]">{shownCount} 张卡片（不含子标签）</p>
 
       {open && (
-        <section
-          aria-label={COPY.tagRenameTitle}
-          className="mb-4 flex flex-col gap-2 rounded-[12px] border border-[var(--line-strong)] bg-[var(--surface)] p-4"
-        >
-          <label className="flex flex-col gap-1 text-[13px] text-[var(--ink-muted)]">
+        <section aria-label={COPY.tagRenameTitle} className="panel panel-pad mt-4 mb-3 flex flex-col gap-3">
+          <label className="flex flex-col gap-1.5 text-[12.5px] text-[var(--ink-muted)]">
             {COPY.tagRenameTargetLabel}
             <input
               value={target}
               onChange={(e) => setTarget(e.target.value)}
               placeholder={COPY.tagRenameTargetPlaceholder}
               aria-label={COPY.tagRenameTargetLabel}
-              className="min-h-[40px] w-full rounded-[10px] border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)] outline-none"
+              className="field"
             />
           </label>
           {errorText && (
@@ -101,9 +95,9 @@ export function TagView({
                 {plan.changes.length === 0 ? COPY.tagRenameNoChange : tagRenamePreview(plan.changes.length, plan.mergeIntoExisting)}
               </p>
               {plan.changes.length > 0 && (
-                <ul className="flex flex-col gap-1 text-[12px] text-[var(--ink-muted)]">
+                <ul className="flex flex-col gap-1.5 text-[12px] leading-relaxed text-[var(--ink-muted)]">
                   {plan.changes.slice(0, 3).map((c) => (
-                    <li key={c.id} className="line-clamp-2 rounded-[8px] bg-[var(--bg)] px-2 py-1">
+                    <li key={c.id} className="line-clamp-2 rounded-[8px] bg-[var(--panel)] px-3 py-1.5">
                       {c.after}
                     </li>
                   ))}
@@ -120,7 +114,7 @@ export function TagView({
                 setOpen(false);
                 setTarget('');
               }}
-              className="min-h-[36px] rounded-[10px] border border-[var(--accent)] bg-[var(--accent)] px-4 text-[13px] font-medium text-[var(--bg)] hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn btn-primary btn-sm"
             >
               {COPY.tagRenameConfirm}
             </button>
@@ -130,7 +124,7 @@ export function TagView({
                 setOpen(false);
                 setTarget('');
               }}
-              className="min-h-[36px] rounded-[10px] border border-[var(--line-strong)] px-3 text-[13px] text-[var(--ink)] hover:bg-[var(--accent-soft)]"
+              className="btn btn-line btn-sm"
             >
               {COPY.cancel}
             </button>
@@ -139,7 +133,7 @@ export function TagView({
       )}
 
       {shownCount === 0 ? (
-        <p className="py-10 text-[15px] text-[var(--ink-muted)]">这个标签下暂时没有卡片。</p>
+        <p className="empty-state">这个标签下暂时没有卡片。</p>
       ) : (
         <MemoList
           pinned={pinned}

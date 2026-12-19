@@ -120,10 +120,7 @@ export function Composer({ onSubmit, placeholderIndex, hint, autoFocus, focusTic
   };
 
   return (
-    <section
-      className="rounded-[14px] border border-[var(--line-strong)] bg-[var(--surface)] px-5 pt-4 pb-3 transition-shadow focus-within:shadow-[var(--shadow-overlay)]"
-      aria-label="写一张新卡片"
-    >
+    <section className="composer px-5 pt-4 pb-3" aria-label="写一张新卡片">
       <div className="relative">
         <textarea
           ref={ref}
@@ -181,14 +178,10 @@ export function Composer({ onSubmit, placeholderIndex, hint, autoFocus, focusTic
           aria-label="卡片内容"
           aria-autocomplete="list"
           aria-expanded={optionsOpen}
-          className="memo-content w-full resize-none bg-transparent text-[17px] leading-[1.75] text-[var(--ink)] outline-none placeholder:text-[var(--ink-muted)]/70 focus-visible:outline-none"
+          className="memo-content w-full resize-none bg-transparent text-[16.5px] leading-[1.8] text-[var(--ink)] outline-none placeholder:text-[var(--ink-muted)]/65 focus-visible:outline-none"
         />
         {optionsOpen && (
-          <ul
-            role="listbox"
-            aria-label="标签补全"
-            className="absolute top-full left-0 z-20 mt-1 max-h-[240px] w-[280px] max-w-full overflow-y-auto rounded-[12px] border border-[var(--line-strong)] bg-[var(--surface)] py-1 shadow-[var(--shadow-overlay)]"
-          >
+          <ul role="listbox" aria-label="标签补全" className="popover">
             {options.map((opt, i) => (
               <li
                 key={`${opt.insert}-${i}`}
@@ -199,21 +192,22 @@ export function Composer({ onSubmit, placeholderIndex, hint, autoFocus, focusTic
                   accept(opt);
                 }}
                 onMouseEnter={() => setActiveIndex(i)}
-                className={`flex min-h-[36px] cursor-pointer items-center justify-between gap-2 px-3 text-[14px] ${
-                  i === activeIndex ? 'bg-[var(--accent-soft)] text-[var(--accent)]' : 'text-[var(--ink)]'
-                }`}
+                className={`popover-option ${i === activeIndex ? 'is-active' : ''}`}
               >
                 <span className="truncate">{opt.label}</span>
-                <span className="tabular shrink-0 text-[12px] text-[var(--ink-muted)]">{opt.meta}</span>
+                <span className="tabular shrink-0 text-[11.5px] text-[var(--ink-muted)]">{opt.meta}</span>
               </li>
             ))}
           </ul>
         )}
       </div>
-      <div className="mt-2 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 text-[13px] text-[var(--ink-muted)]">
-          <span className="select-none" title="在正文中直接输入 #标签">
-            <span className="text-[var(--accent)]">#</span> 标签
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 text-[12px] text-[var(--ink-muted)]">
+          <span
+            className="inline-flex h-[24px] select-none items-center gap-1 rounded-[7px] border border-[var(--line-hair)] px-2 tracking-[0.02em]"
+            title="在正文中直接输入 #标签"
+          >
+            <span className="font-medium text-[var(--accent)]">#</span> 标签
           </span>
           {length > 800 && (
             <span className={`tabular ${tooLong ? 'text-[var(--danger)]' : ''}`}>
@@ -227,16 +221,16 @@ export function Composer({ onSubmit, placeholderIndex, hint, autoFocus, focusTic
           )}
         </div>
         <div className="flex items-center gap-3">
-          {hint && <span className="hidden text-[12px] text-[var(--ink-muted)] sm:inline">{hint}</span>}
+          {hint && <span className="hidden text-[11.5px] tracking-[0.02em] text-[var(--ink-muted)] sm:inline">{hint}</span>}
           <button
             type="button"
             onClick={send}
             disabled={!canSend}
             aria-label={COPY.send}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-[10px] border border-[var(--accent)] bg-[var(--accent)] px-4 text-[14px] font-medium text-[var(--bg)] transition-colors hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)] active:translate-y-px disabled:cursor-not-allowed disabled:border-[var(--line-strong)] disabled:bg-transparent disabled:text-[var(--ink-muted)]"
+            className="btn btn-primary btn-sm"
           >
             {COPY.send}
-            <span aria-hidden="true">↵</span>
+            <span className="text-[11px] opacity-65" aria-hidden="true">↵</span>
           </button>
         </div>
       </div>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { highlightRanges } from '@note/core';
 import { COPY } from '../copy.ts';
 import { parseQuery, type NoteView } from '../view.ts';
+import { IconSearch } from './Icon.tsx';
 
 interface Props {
   open: boolean;
@@ -21,7 +22,7 @@ function Highlighted({ content, terms }: { content: string; terms: string[] }) {
   ranges.forEach((r, i) => {
     if (r.start > pos) out.push(content.slice(pos, r.start));
     out.push(
-      <mark key={i} className="rounded-[3px] bg-[var(--highlight)] px-[1px] text-[var(--ink)]">
+      <mark key={i} className="search-mark">
         {content.slice(r.start, r.end)}
       </mark>,
     );
@@ -92,7 +93,7 @@ export function SearchOverlay({ open, search, initialQuery, onClose, onOpenNote 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/25 px-4 pt-[12vh]"
+      className="overlay"
       role="dialog"
       aria-modal="true"
       aria-label={COPY.searchTitle}
@@ -100,45 +101,57 @@ export function SearchOverlay({ open, search, initialQuery, onClose, onOpenNote 
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[70vh] w-full max-w-[620px] flex-col overflow-hidden rounded-[16px] border border-[var(--line-strong)] bg-[var(--surface)] shadow-[var(--shadow-overlay)]">
-        <div className="border-b border-[var(--line)] px-4 pt-3 pb-2">
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={COPY.searchPlaceholder}
-            aria-label="搜索"
-            className="w-full bg-transparent py-1 text-[17px] text-[var(--ink)] outline-none placeholder:text-[var(--ink-muted)]/70 focus-visible:outline-none"
-          />
-          {tokens.length > 0 && (
-            <div className="mt-1 flex flex-wrap gap-1.5 pb-1">
-              {tokens.map((t, i) => (
-                <button
-                  key={`${t}-${i}`}
-                  type="button"
-                  onClick={() => setQuery(tokens.filter((_, j) => j !== i).join(' '))}
-                  className="rounded-[8px] bg-[var(--accent-soft)] px-2 text-[12px] text-[var(--accent)]"
-                  title="移除这个条件"
-                >
-                  {chipLabel(t)} ×
-                </button>
-              ))}
-            </div>
-          )}
+      <div className="overlay-panel pop-in">
+        <div className="flex items-start gap-3 border-b border-[var(--line-hair)] px-5 pt-4 pb-3.5">
+          <IconSearch size={18} className="mt-1.5 shrink-0 text-[var(--ink-muted)]" />
+          <div className="min-w-0 flex-1">
+            <input
+              ref={inputRef}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={COPY.searchPlaceholder}
+              aria-label="搜索"
+              className="search-input"
+            />
+            {tokens.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {tokens.map((t, i) => (
+                  <button
+                    key={`${t}-${i}`}
+                    type="button"
+                    onClick={() => setQuery(tokens.filter((_, j) => j !== i).join(' '))}
+                    className="chip cursor-pointer transition-colors hover:bg-[var(--accent-soft)]"
+                    title="移除这个条件"
+                  >
+                    {chipLabel(t)} ×
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <button type="button" onClick={onClose} className="kbd mt-0.5 cursor-pointer" aria-label={COPY.close}>
+            Esc
+          </button>
         </div>
-        <div className="overflow-y-auto px-2 py-2">
+        <div className="flex-1 overflow-y-auto px-2.5 py-2.5">
           {tokens.length === 0 ? (
-            <p className="px-3 py-6 text-[14px] text-[var(--ink-muted)]">
-              搜索只在本地进行，不会把关键词发给服务器。支持 <code>#标签</code>、<code>has:image</code>、
-              <code>is:pinned</code>、<code>after:2026-01-01</code>。
-            </p>
+            <div className="px-4 py-10 text-center text-[13px] leading-[2] text-[var(--ink-muted)]">
+              <p>搜索只在本地进行，不会把关键词发给服务器。</p>
+              <p className="mt-1">
+                支持{' '}
+                <code className="rounded-[5px] bg-[var(--accent-wash)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--accent)]">#标签</code>{' '}
+                <code className="rounded-[5px] bg-[var(--accent-wash)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--accent)]">has:image</code>{' '}
+                <code className="rounded-[5px] bg-[var(--accent-wash)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--accent)]">is:pinned</code>{' '}
+                <code className="rounded-[5px] bg-[var(--accent-wash)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--accent)]">after:2026-01-01</code>
+              </p>
+            </div>
           ) : hits.length === 0 ? (
-            <p className="px-3 py-6 text-[14px] text-[var(--ink-muted)]" role="status">
+            <p className="px-4 py-10 text-center text-[13px] leading-relaxed text-[var(--ink-muted)]" role="status">
               {COPY.searchEmpty}
             </p>
           ) : (
             <>
-              <p className="px-3 pb-1 text-[12px] text-[var(--ink-muted)]" role="status">
+              <p className="px-3.5 pb-1.5 text-[11px] tracking-[0.12em] text-[var(--ink-muted)]" role="status">
                 {hits.length} 条结果 · 本地搜索
                 {parsed.tag ? ` · 标签 ${parsed.tag}` : ''}
               </p>
@@ -151,7 +164,7 @@ export function SearchOverlay({ open, search, initialQuery, onClose, onOpenNote 
                         onClose();
                         onOpenNote(note.id);
                       }}
-                      className="memo-content w-full rounded-[10px] px-3 py-2 text-left text-[14px] leading-[1.7] text-[var(--ink)] hover:bg-[var(--accent-soft)]/60"
+                      className="result-item memo-content"
                     >
                       <span className="line-clamp-3">
                         <Highlighted content={note.content} terms={parsed.terms} />

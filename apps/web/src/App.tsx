@@ -43,6 +43,7 @@ export default function App({ store, bootPhase }: Props) {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [storageFull, setStorageFull] = useState(false);
   const toastTimer = useRef<number | null>(null);
+  const isDesktop = store.kind === 'desktop';
   useEffect(() => store.subscribeStorage(setStorageFull), [store]);
   const [theme, setThemeState] = useTheme();
   const [baseUrl, setBaseUrlState] = useState<string>(() => readStored('note.serverBase', ''));
@@ -98,7 +99,7 @@ export default function App({ store, bootPhase }: Props) {
   // —— 同步 ——
   const syncingRef = useRef(false);
   const runSync = useCallback(async () => {
-    if (syncingRef.current || !emailRef.current || !navigator.onLine) return;
+    if (isDesktop || syncingRef.current || !emailRef.current || !navigator.onLine) return;
     syncingRef.current = true;
     setSyncing(true);
     setSyncError(null);
@@ -122,7 +123,7 @@ export default function App({ store, bootPhase }: Props) {
       setSyncing(false);
       refresh();
     }
-  }, [engine, refresh]);
+  }, [engine, refresh, isDesktop]);
 
   const scheduleTimer = useRef<number | null>(null);
   const scheduleSync = useCallback(() => {
@@ -131,8 +132,9 @@ export default function App({ store, bootPhase }: Props) {
     scheduleTimer.current = window.setTimeout(() => void runSync(), 450);
   }, [runSync]);
 
-  // 启动：恢复会话（Cookie）
+  // 启动：恢复会话（Cookie）；桌面本地模式不发任何网络请求
   useEffect(() => {
+    if (isDesktop) return;
     let cancelled = false;
     fetchMe(baseUrlRef.current).then((me) => {
       if (!cancelled && me) {
@@ -143,7 +145,7 @@ export default function App({ store, bootPhase }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [store]);
+  }, [store, isDesktop]);
 
   // 登录成功后立即同步
   useEffect(() => {
@@ -334,7 +336,7 @@ export default function App({ store, bootPhase }: Props) {
         <main className="mx-auto w-full max-w-[760px] flex-1 px-4 pb-28 md:px-8">
           {route.view === 'all' && (
             <>
-              <div className="pt-2">
+              <div className="pt-4">
                 <Composer
                   onSubmit={createNote}
                   placeholderIndex={placeholderIndex}
@@ -344,7 +346,7 @@ export default function App({ store, bootPhase }: Props) {
                 />
               </div>
               {isEmpty ? (
-                <p className="py-12 text-center text-[15px] text-[var(--ink-muted)]">{COPY.emptyFirst}</p>
+                <p className="empty-state">{COPY.emptyFirst}</p>
               ) : (
                 <MemoList pinned={pinned} timeline={timeline} groups={groups} now={now} {...actions} />
               )}
@@ -378,6 +380,7 @@ export default function App({ store, bootPhase }: Props) {
           {route.view === 'settings' && (
             <SettingsView
               theme={theme}
+              desktop={isDesktop}
               sync={{ baseUrl, email, syncing, lastSyncAt, pending, protocolTooOld, error: syncError, devices }}
               cb={settingsCb}
             />

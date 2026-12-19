@@ -7,6 +7,7 @@
 |---|---|---|---|---|---|---|---|---|
 | 2026-12-19 | M0-01–M0-04（一次长会话） | 未计量（单会话跨卡，违反一卡一会话，已记录为反面教材） | 否 | 6+ | 环境无 cargo/rustc；pnpm 12 allowBuilds 变更 | 无（尚未合入） | ~20s | 首次搭建从 0 到垂直切片；后续严格一卡一会话 |
 | 2026-12-19 | M0-06 + M1-01–M1-03（M1 本地核心） | 未计量 | 否（中途修测试断言与 worker 打包/OPFS 主线程限制） | 5 | 发现 sqlite-wasm OPFS VFS 必须跑在 Worker、sahpool 容量单位为文件槽位；环境无 cargo/rustc | 无（尚未合入） | ~25s | 浏览器 Chromium headless 冒烟：OPFS 持久化、localStorage 迁移、标签补全/合并、FTS 搜索、ZIP 导出导入、多标签接管全通过；Safari/Firefox/配额写满/Rust 桌面端未获取并已记录 |
+| 2026-12-19 | M1-05 视觉系统 | 未计量 | 否（typecheck 未用图标 + 两处 CSS/布局细节返工） | 3 | 环境 PATH 无 pnpm，用 `corepack pnpm` 临时垫片运行 verify | 无（尚未合入） | 3.5s | CSS gzip 5.3 → 8.0KB；首屏 JS 163.4KB；截图对比基线（浅/深/移动/搜索/统计/设置）；色板与测试阈值未动 |
 
 ## 月度回顾模板（15 分钟）
 

@@ -60,6 +60,7 @@ export const COPY = {
   storageExport: '导出',
   storageClearCache: '清理图片缓存',
   fallbackNotice: '当前浏览器不支持离线本地库，已回退到旧版存储；建议升级到最新 Chrome、Safari 17 或 Firefox。',
+  desktopLocalOnly: '本地模式 · 数据只保存在这台电脑上；不连接服务器也能完整记录、搜索与导出。',
   accountSection: '账号',
   logout: '退出登录',
   deleteNote: '删除',
@@ -82,6 +83,9 @@ export const COPY = {
   statsHeatmap: '最近一年',
   statsMonthly: '月度趋势',
   statsTags: '标签分布',
+  statsSub: '写下的每一张卡片，都会在这里留下痕迹。',
+  sideHeatTitle: '记录节奏',
+  sideHeatRange: '近 10 周',
   composerAddTag: '# 标签',
   composerAddImage: '图片',
   composerHint: '⌘ Enter 记下 · Enter 换行',
@@ -111,4 +115,8 @@ export function tagRenamePreview(count: number, merge: boolean): string {
 
 export function storageClearedCache(count: number): string {
   return count > 0 ? `已清理 ${count} 项本地图片缓存` : '没有可清理的图片缓存';
+}
+
+export function exportedTo(path: string): string {
+  return `已导出到 ${path}`;
 }

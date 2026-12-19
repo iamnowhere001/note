@@ -7,7 +7,10 @@
  * 说明：sahpool 的 initialCapacity 是「文件槽位数」而不是字节数；字节配额由浏览器 storage quota 决定。
  */
 import { LocalStorageNoteStore } from './store.ts';
+import { DesktopNoteStore } from './store-desktop.ts';
 import { SqliteNoteStore } from './store-sqlite.ts';
+import { isTauri, tauriInvoke } from './tauri.ts';
+import type { SnapshotData } from './sqlite-protocol.ts';
 import type { WebNoteStore } from './web-store.ts';
 import { SqliteWorkerClient } from './worker-client.ts';
 
@@ -104,9 +107,29 @@ function sleep(ms: number): Promise<void> {
   return new Promise((r) => window.setTimeout(r, ms));
 }
 
+/** 桌面端（Tauri）：Rust actor 持有 rusqlite，默认 local 库；离线启动不发网络请求 */
+async function bootDesktopStore(onPhase?: (p: BootPhase) => void): Promise<BootResult> {
+  const started = Date.now();
+  const meta: BootMeta = { waited: false, attempts: 1, durationMs: 0, capacityEntries: 0, capacity: 0 };
+  onPhase?.('opening');
+  try {
+    const snapshot = await tauriInvoke<SnapshotData>('db_init', { origin: 'local' });
+    const store = new DesktopNoteStore(snapshot);
+    meta.durationMs = Date.now() - started;
+    onPhase?.('ready');
+    return { store, phase: 'ready', meta };
+  } catch (err) {
+    meta.durationMs = Date.now() - started;
+    onPhase?.('fallback');
+    const reason = err instanceof Error ? err.message : '桌面本地库初始化失败';
+    return { store: new LocalStorageNoteStore(), phase: 'fallback', reason, meta };
+  }
+}
+
 /** 启动本地库；失败时回退 localStorage（reason 用于界面提示，不静默） */
 export async function bootWebStore(onPhase?: (p: BootPhase) => void): Promise<BootResult> {
   const started = Date.now();
+  if (isTauri()) return bootDesktopStore(onPhase);
   const meta: BootMeta = { waited: false, attempts: 0, durationMs: 0, capacityEntries: 0, capacity: 0 };
   if (!supportsOpfsSahpool()) {
     meta.durationMs = Date.now() - started;

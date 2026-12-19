@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { parseTags, type TagRef } from '@note/core';
 import { COPY } from '../copy.ts';
 import { formatFullDate, formatTime, type NoteView } from '../view.ts';
+import { IconPin } from './Icon.tsx';
 
 const URL_RE = /https?:\/\/[^\s<>"'）】]+/g;
 const LONG_LINE_THRESHOLD = 12;
@@ -114,34 +115,36 @@ export function MemoCard({ note, onPin, onEdit, onDelete, onTag, onRestore, onDe
     }
   };
 
-  const btn =
-    'rounded-[8px] px-2 py-[2px] text-[12px] text-[var(--ink-muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--ink)] min-h-[28px]';
-
   return (
-    <li className="group relative border-b border-[var(--line)] py-5" data-note-id={note.id}>
-      <div className="mb-1 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-[12px] leading-[1.4] text-[var(--ink-muted)]">
+    <li className="memo-item group" data-note-id={note.id}>
+      <div className="flex items-center justify-between gap-3">
+        <div className="memo-meta">
           <time className="tabular" dateTime={new Date(note.createdAt).toISOString()} title={formatFullDate(note.createdAt)}>
             {formatTime(note.createdAt)}
           </time>
-          {note.pinned && !trashMode && <span className="text-[var(--accent)]">置顶</span>}
-          {note.conflictOf && <span className="rounded-[6px] bg-[var(--accent-soft)] px-1.5 text-[var(--accent)]">冲突副本</span>}
+          {note.pinned && !trashMode && (
+            <span className="chip">
+              <IconPin size={11} />
+              置顶
+            </span>
+          )}
+          {note.conflictOf && <span className="chip">冲突副本</span>}
           {note.deletedAt !== null && <span>已删除</span>}
         </div>
         <div
-          className={`flex items-center gap-1 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 ${
+          className={`flex items-center gap-0.5 transition-opacity duration-150 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 ${
             editing ? 'md:opacity-100' : ''
           }`}
         >
           {trashMode ? (
             <>
-              <button type="button" className={btn} onClick={() => onRestore?.(note.id)}>
+              <button type="button" className="memo-act is-accent" onClick={() => onRestore?.(note.id)}>
                 {COPY.restore}
               </button>
               {onDeleteForever && (
                 <button
                   type="button"
-                  className={`${btn} text-[var(--danger)]`}
+                  className="memo-act is-danger"
                   onClick={() => {
                     if (window.confirm(COPY.confirmDeleteForever)) onDeleteForever(note.id);
                   }}
@@ -152,25 +155,30 @@ export function MemoCard({ note, onPin, onEdit, onDelete, onTag, onRestore, onDe
             </>
           ) : editing ? (
             <>
-              <button type="button" className={`${btn} text-[var(--accent)]`} onClick={saveEdit} disabled={tooLong || draft.trim().length === 0}>
+              <button
+                type="button"
+                className="memo-act is-accent"
+                onClick={saveEdit}
+                disabled={tooLong || draft.trim().length === 0}
+              >
                 {COPY.save}
               </button>
-              <button type="button" className={btn} onClick={cancelEdit}>
+              <button type="button" className="memo-act" onClick={cancelEdit}>
                 {COPY.cancel}
               </button>
             </>
           ) : (
             <>
-              <button type="button" className={btn} onClick={() => onPin(note.id)}>
+              <button type="button" className="memo-act" onClick={() => onPin(note.id)}>
                 {note.pinned ? COPY.unpin : COPY.pin}
               </button>
-              <button type="button" className={btn} onClick={startEdit}>
+              <button type="button" className="memo-act" onClick={startEdit}>
                 {COPY.edit}
               </button>
-              <button type="button" className={btn} onClick={() => onDelete(note.id)}>
+              <button type="button" className="memo-act is-danger" onClick={() => onDelete(note.id)}>
                 {COPY.deleteNote}
               </button>
-              <button type="button" className={btn} onClick={copyLink}>
+              <button type="button" className="memo-act" onClick={copyLink}>
                 {copied ? '已复制' : COPY.copyLink}
               </button>
             </>
@@ -179,7 +187,7 @@ export function MemoCard({ note, onPin, onEdit, onDelete, onTag, onRestore, onDe
       </div>
 
       {editing ? (
-        <div>
+        <div className="mt-1.5">
           <textarea
             ref={editRef}
             value={draft}
@@ -201,15 +209,15 @@ export function MemoCard({ note, onPin, onEdit, onDelete, onTag, onRestore, onDe
             }}
             rows={Math.min(12, Math.max(2, draft.split('\n').length))}
             aria-label="编辑卡片"
-            className="memo-content w-full resize-y rounded-[10px] border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-2 text-[16px] leading-[1.8] text-[var(--ink)] outline-none"
+            className="field memo-content w-full resize-y text-[15.5px]"
           />
-          <div className="mt-1 flex justify-between text-[12px] text-[var(--ink-muted)]">
+          <div className="mt-1.5 flex justify-between text-[11.5px] tracking-[0.02em] text-[var(--ink-muted)]">
             <span>{COPY.editHint}</span>
             {tooLong && <span className="text-[var(--danger)]">正文最多 10000 字</span>}
           </div>
         </div>
       ) : (
-        <div className="memo-content max-w-[680px] text-[16px] leading-[1.8] text-[var(--ink)]" onDoubleClick={startEdit}>
+        <div className="memo-content memo-body" onDoubleClick={startEdit}>
           <div className={collapsible && !expanded ? 'clamp-12' : undefined}>
             <RichContent content={note.content} onTag={(name) => onTag(name)} />
           </div>
@@ -217,7 +225,7 @@ export function MemoCard({ note, onPin, onEdit, onDelete, onTag, onRestore, onDe
             <button
               type="button"
               onClick={() => setExpanded((v) => !v)}
-              className="mt-1 text-[13px] text-[var(--ink-muted)] hover:text-[var(--accent)]"
+              className="mt-1.5 text-[12.5px] text-[var(--ink-muted)] transition-colors hover:text-[var(--accent)]"
             >
               {expanded ? '收起' : '展开'}
             </button>
@@ -244,9 +252,12 @@ export function MemoList({ pinned, timeline, groups, now, onPin, onEdit, onDelet
   return (
     <div>
       {pinned.length > 0 && (
-        <section aria-label={COPY.pinnedTitle} className="mb-2">
-          <h2 className="pt-5 text-[13px] font-medium tracking-wide text-[var(--ink-muted)]">{COPY.pinnedTitle}</h2>
-          <ul className="mt-1">
+        <section aria-label={COPY.pinnedTitle} className="mb-1">
+          <h2 className="section-head">
+            <IconPin size={13} className="text-[var(--accent)]" />
+            {COPY.pinnedTitle}
+          </h2>
+          <ul>
             {pinned.map((n) => (
               <MemoCard key={n.id} note={n} {...shared} />
             ))}
@@ -254,13 +265,11 @@ export function MemoList({ pinned, timeline, groups, now, onPin, onEdit, onDelet
         </section>
       )}
       {timeline.length === 0 && pinned.length === 0 ? (
-        <p className="py-10 text-[15px] text-[var(--ink-muted)]" />
+        <p className="empty-state" />
       ) : (
         groups.map((g) => (
           <section key={g.key} aria-label={g.label}>
-            <h2 className="sticky top-0 z-10 bg-[var(--bg)]/95 pt-5 pb-1 text-[13px] font-medium tracking-wide text-[var(--ink-muted)] backdrop-blur-sm">
-              {g.label}
-            </h2>
+            <h2 className="day-head">{g.label}</h2>
             <ul>
               {g.notes.map((n) => (
                 <MemoCard key={n.id} note={n} {...shared} />

@@ -1,0 +1,199 @@
+//! 本地 schema 迁移：SQL 必须与 `packages/db/src/local.ts` 完全一致（由 TS 侧 parity 测试校验）。
+//! Rust 端版本记录在 `PRAGMA user_version`（v3.0 §5.5）。
+
+use std::path::{Path, PathBuf};
+
+use rusqlite::{Connection, Result as SqlResult};
+
+pub const LOCAL_V1: &str = r#"
+CREATE TABLE notes (
+  id                TEXT PRIMARY KEY,
+  content           TEXT NOT NULL,
+  created_at        INTEGER NOT NULL,
+  client_created_at INTEGER NOT NULL,
+  updated_at        INTEGER NOT NULL,
+  pinned            INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
+  deleted_at        INTEGER,
+  conflict_of       TEXT,
+  attachments_json  TEXT NOT NULL DEFAULT '[]',
+  rev               INTEGER NOT NULL DEFAULT 1,
+  last_device_id    TEXT NOT NULL DEFAULT '',
+  -- 本地同步状态（§6.8）
+  server_rev        INTEGER NOT NULL DEFAULT 0,
+  dirty             INTEGER NOT NULL DEFAULT 0,
+  local_edit_seq    INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_notes_created ON notes(created_at DESC) WHERE deleted_at IS NULL;
+CREATE INDEX idx_notes_dirty   ON notes(dirty, server_rev) WHERE dirty = 1;
+
+CREATE TABLE note_revisions (
+  note_id          TEXT NOT NULL,
+  rev              INTEGER NOT NULL,
+  content          TEXT NOT NULL,
+  pinned           INTEGER NOT NULL,
+  deleted_at       INTEGER,
+  attachments_json TEXT NOT NULL DEFAULT '[]',
+  updated_at       INTEGER NOT NULL,
+  device_id        TEXT NOT NULL,
+  PRIMARY KEY (note_id, rev)
+);
+
+CREATE TABLE tags (
+  id       TEXT PRIMARY KEY,
+  name     TEXT NOT NULL,
+  name_key TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE note_tags (
+  note_id  TEXT NOT NULL,
+  tag_id   TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  PRIMARY KEY (note_id, tag_id)
+);
+CREATE INDEX idx_note_tags_tag ON note_tags(tag_id, note_id);
+
+CREATE VIRTUAL TABLE notes_fts USING fts5(search_text, tokenize = 'unicode61 remove_diacritics 2');
+
+CREATE TABLE settings (
+  id         INTEGER PRIMARY KEY CHECK (id = 1),
+  value_json TEXT NOT NULL,
+  rev        INTEGER NOT NULL DEFAULT 1,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE local_meta (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+CREATE TABLE drafts (
+  key        TEXT PRIMARY KEY,
+  content    TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE outbox (
+  attachment_id TEXT NOT NULL,
+  kind          TEXT NOT NULL CHECK (kind IN ('orig', 'thumb')),
+  state         TEXT NOT NULL DEFAULT 'pending',
+  attempts      INTEGER NOT NULL DEFAULT 0,
+  created_at    INTEGER NOT NULL,
+  PRIMARY KEY (attachment_id, kind)
+);
+
+CREATE TABLE pending_mutations (
+  mutation_id  TEXT PRIMARY KEY,
+  note_id      TEXT NOT NULL,
+  base_rev     INTEGER NOT NULL,
+  edit_seq     INTEGER NOT NULL,
+  payload_json TEXT NOT NULL,
+  created_at   INTEGER NOT NULL
+);
+
+CREATE TABLE attachments (
+  id           TEXT PRIMARY KEY,
+  note_id      TEXT,
+  mime         TEXT NOT NULL,
+  bytes        INTEGER NOT NULL,
+  sha256       TEXT NOT NULL,
+  thumb_sha256 TEXT,
+  width        INTEGER,
+  height       INTEGER,
+  local_path   TEXT,
+  created_at   INTEGER NOT NULL,
+  detached_at  INTEGER
+);
+
+CREATE TABLE review_seen (
+  note_id TEXT NOT NULL,
+  shown_on TEXT NOT NULL,
+  PRIMARY KEY (note_id, shown_on)
+);
+"#;
+
+pub const LOCAL_V2: &str = r#"
+ALTER TABLE notes ADD COLUMN never_synced INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE settings ADD COLUMN dirty INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE settings ADD COLUMN local_edit_seq INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE settings ADD COLUMN pending_json TEXT;
+"#;
+
+pub const MIGRATIONS: &[(i64, &str)] = &[(1, LOCAL_V1), (2, LOCAL_V2)];
+
+pub fn latest_version() -> i64 {
+    MIGRATIONS.last().map(|(v, _)| *v).unwrap_or(0)
+}
+
+pub fn schema_version(conn: &Connection) -> SqlResult<i64> {
+    conn.query_row("PRAGMA user_version", [], |r| r.get(0))
+}
+
+/// 按版本号顺序执行迁移；每个迁移独立事务，失败回滚且不写版本号。
+pub fn apply_migrations(conn: &Connection) -> SqlResult<i64> {
+    apply_migrations_to(conn, MIGRATIONS)
+}
+
+pub fn apply_migrations_to(conn: &Connection, migrations: &[(i64, &str)]) -> SqlResult<i64> {
+    let mut current = schema_version(conn)?;
+    let mut ordered = migrations.to_vec();
+    ordered.sort_by_key(|(v, _)| *v);
+    for (version, sql) in ordered {
+        if version <= current {
+            continue;
+        }
+        conn.execute_batch("BEGIN IMMEDIATE")?;
+        let res = (|| -> SqlResult<()> {
+            conn.execute_batch(sql)?;
+            conn.execute_batch(&format!("PRAGMA user_version = {version}"))?;
+            Ok(())
+        })();
+        match res {
+            Ok(()) => {
+                conn.execute_batch("COMMIT")?;
+                current = version;
+            }
+            Err(err) => {
+                let _ = conn.execute_batch("ROLLBACK");
+                return Err(err);
+            }
+        }
+    }
+    Ok(current)
+}
+
+/// 升级前备份 `.bak.<毫秒时间戳>`，只保留最近 `keep` 份（v3.0 §5.5）。
+pub fn backup_before_migrate(db_path: &Path, keep: usize) -> std::io::Result<Option<PathBuf>> {
+    if !db_path.exists() {
+        return Ok(None);
+    }
+    let dir = db_path.parent().unwrap_or_else(|| Path::new("."));
+    let file_name = db_path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("note.db")
+        .to_string();
+    let ts = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let backup = dir.join(format!("{file_name}.bak.{ts}"));
+    std::fs::copy(db_path, &backup)?;
+
+    let prefix = format!("{file_name}.bak.");
+    let mut backups: Vec<PathBuf> = std::fs::read_dir(dir)?
+        .filter_map(|e| e.ok())
+        .map(|e| e.path())
+        .filter(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .map(|n| n.starts_with(&prefix))
+                .unwrap_or(false)
+        })
+        .collect();
+    backups.sort();
+    while backups.len() > keep {
+        let old = backups.remove(0);
+        let _ = std::fs::remove_file(old);
+    }
+    Ok(Some(backup))
+}

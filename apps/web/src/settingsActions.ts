@@ -8,8 +8,9 @@ import {
   setupAccount,
   type DeviceInfo,
 } from './api.ts';
-import { COPY } from './copy.ts';
+import { COPY, exportedTo } from './copy.ts';
 import { backupFileName, downloadBytes, exportZip, importBackup } from './export.ts';
+import { isTauri, tauriInvoke } from './tauri.ts';
 import type { SettingsCallbacks, ThemeMode } from './types.ts';
 import type { WebNoteStore } from './web-store.ts';
 
@@ -86,8 +87,14 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
     async exportData() {
       try {
         const bytes = await exportZip(d.store.exportSnapshot());
-        downloadBytes(bytes, backupFileName(Date.now(), 'zip'), 'application/zip');
-        d.showToast('已导出备份文件');
+        const filename = backupFileName(Date.now(), 'zip');
+        if (isTauri()) {
+          const path = await tauriInvoke<string>('save_backup', { filename, bytes: Array.from(bytes) });
+          d.showToast(exportedTo(path));
+        } else {
+          downloadBytes(bytes, filename, 'application/zip');
+          d.showToast('已导出备份文件');
+        }
       } catch (err) {
         d.showToast(err instanceof Error ? err.message : '导出失败');
       }

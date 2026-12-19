@@ -1,0 +1,193 @@
+//! Tauri 桌面壳：Rust 单写者 actor 持有 rusqlite，前端只通过命令读写。
+//! 本地模式默认 origin = "local"；数据库按 hash(origin) 分库，不混数据、不删数据。
+
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{self, Sender};
+use std::thread;
+
+use note_local_db::{hash_origin, ExecResponse, LocalDb, SearchHit, SnapshotData, StoreOp};
+use tauri::Manager;
+
+enum Job {
+    Init {
+        data_dir: PathBuf,
+        origin: String,
+        reply: Sender<Result<SnapshotData, String>>,
+    },
+    Exec {
+        op: StoreOp,
+        reply: Sender<ExecResponse>,
+    },
+    Search {
+        query: String,
+        reply: Sender<Result<Vec<SearchHit>, String>>,
+    },
+}
+
+#[derive(Clone)]
+struct DbActor {
+    tx: Sender<Job>,
+}
+
+impl DbActor {
+    fn spawn() -> Self {
+        let (tx, rx) = mpsc::channel::<Job>();
+        thread::spawn(move || {
+            let mut db: Option<LocalDb> = None;
+            while let Ok(job) = rx.recv() {
+                match job {
+                    Job::Init { data_dir, origin, reply } => {
+                        let result = open_for_origin(&data_dir, &origin).and_then(|new_db| {
+                            let snap = new_db.snapshot().map_err(|e| e.to_string())?;
+                            db = Some(new_db);
+                            Ok(snap)
+                        });
+                        let _ = reply.send(result);
+                    }
+                    Job::Exec { op, reply } => {
+                        let res = match db.as_mut() {
+                            Some(local) => match local.apply_op(&op) {
+                                Ok(cleared) => ExecResponse::ok(cleared),
+                                Err(err) => ExecResponse::err(&err),
+                            },
+                            None => ExecResponse {
+                                ok: false,
+                                storage_full: false,
+                                message: "本地库尚未初始化".to_string(),
+                                cleared: None,
+                            },
+                        };
+                        let _ = reply.send(res);
+                    }
+                    Job::Search { query, reply } => {
+                        let res = match db.as_ref() {
+                            Some(local) => local.search_notes(&query).map_err(|e| e.to_string()),
+                            None => Err("本地库尚未初始化".to_string()),
+                        };
+                        let _ = reply.send(res);
+                    }
+                }
+            }
+        });
+        Self { tx }
+    }
+
+    fn init(&self, data_dir: PathBuf, origin: String) -> Result<SnapshotData, String> {
+        let (reply_tx, reply_rx) = mpsc::channel();
+        self.tx
+            .send(Job::Init { data_dir, origin, reply: reply_tx })
+            .map_err(|e| e.to_string())?;
+        reply_rx.recv().map_err(|e| e.to_string())?
+    }
+
+    fn exec(&self, op: StoreOp) -> ExecResponse {
+        let (reply_tx, reply_rx) = mpsc::channel();
+        if self.tx.send(Job::Exec { op, reply: reply_tx }).is_err() {
+            return ExecResponse {
+                ok: false,
+                storage_full: false,
+                message: "本地库线程不可用".to_string(),
+                cleared: None,
+            };
+        }
+        reply_rx.recv().unwrap_or_else(|_| ExecResponse {
+            ok: false,
+            storage_full: false,
+            message: "本地库线程无响应".to_string(),
+            cleared: None,
+        })
+    }
+
+    fn search(&self, query: String) -> Result<Vec<SearchHit>, String> {
+        let (reply_tx, reply_rx) = mpsc::channel();
+        self.tx
+            .send(Job::Search { query, reply: reply_tx })
+            .map_err(|e| e.to_string())?;
+        reply_rx.recv().map_err(|e| e.to_string())?
+    }
+}
+
+/// 数据库位置：<app_data_dir>/db/<hash(origin)>/note.db；local 模式固定目录 local。
+fn open_for_origin(data_dir: &Path, origin: &str) -> Result<LocalDb, String> {
+    let path = data_dir.join("db").join(hash_origin(origin)).join("note.db");
+    LocalDb::open(&path).map_err(|e| e.to_string())
+}
+
+struct AppState {
+    actor: DbActor,
+}
+
+#[tauri::command]
+async fn db_init(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AppState>,
+    origin: String,
+) -> Result<SnapshotData, String> {
+    let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let actor = state.actor.clone();
+    tauri::async_runtime::spawn_blocking(move || actor.init(data_dir, origin))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn db_exec(state: tauri::State<'_, AppState>, op: StoreOp) -> Result<ExecResponse, String> {
+    let actor = state.actor.clone();
+    tauri::async_runtime::spawn_blocking(move || actor.exec(op))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn db_search(state: tauri::State<'_, AppState>, query: String) -> Result<Vec<SearchHit>, String> {
+    let actor = state.actor.clone();
+    tauri::async_runtime::spawn_blocking(move || actor.search(query))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// 导出备份：写入 ~/Downloads（不存在则用户主目录），重名自动加 -1/-2 后缀。
+#[tauri::command]
+fn save_backup(filename: String, bytes: Vec<u8>) -> Result<String, String> {
+    let home = std::env::var_os("HOME").ok_or_else(|| "找不到用户主目录".to_string())?;
+    let downloads = PathBuf::from(&home).join("Downloads");
+    let dir = if downloads.is_dir() { downloads } else { PathBuf::from(&home) };
+    let base = Path::new(&filename)
+        .file_name()
+        .and_then(|n| n.to_str())
+        .filter(|n| !n.is_empty())
+        .unwrap_or("note-backup.zip")
+        .to_string();
+    let mut target = dir.join(&base);
+    if target.exists() {
+        let stem = Path::new(&base)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("note-backup")
+            .to_string();
+        let ext = Path::new(&base)
+            .extension()
+            .and_then(|s| s.to_str())
+            .unwrap_or("zip")
+            .to_string();
+        let mut n = 1;
+        loop {
+            target = dir.join(format!("{stem}-{n}.{ext}"));
+            if !target.exists() {
+                break;
+            }
+            n += 1;
+        }
+    }
+    std::fs::write(&target, bytes).map_err(|e| e.to_string())?;
+    Ok(target.to_string_lossy().to_string())
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .manage(AppState { actor: DbActor::spawn() })
+        .invoke_handler(tauri::generate_handler![db_init, db_exec, db_search, save_backup])
+        .run(tauri::generate_context!())
+        .expect("启动 Note 失败");
+}

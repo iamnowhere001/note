@@ -27,11 +27,11 @@ export function ReviewView({ notes, now, userKey, ...actions }: Props) {
   }, [candidates, now, salt, userKey]);
 
   return (
-    <div>
-      <div className="flex flex-wrap items-end justify-between gap-3 pt-6 pb-2">
+    <div className="pb-10">
+      <div className="flex flex-wrap items-end justify-between gap-4 pt-8 pb-3">
         <div>
-          <h1 className="text-[20px] font-semibold text-[var(--ink)]">{COPY.reviewTitle}</h1>
-          <p className="tabular mt-1 text-[13px] text-[var(--ink-muted)]">{dateKey(now)} · 7 天前的卡片里挑 5 张</p>
+          <h1 className="page-title">{COPY.reviewTitle}</h1>
+          <p className="page-sub tabular">{dateKey(now)} · 7 天前的卡片里挑 5 张</p>
         </div>
         <div className="flex items-center gap-2">
           <label className="sr-only" htmlFor="review-scope">
@@ -44,7 +44,7 @@ export function ReviewView({ notes, now, userKey, ...actions }: Props) {
               setScopeTag(e.target.value || null);
               setSalt(0);
             }}
-            className="min-h-[36px] rounded-[10px] border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[13px] text-[var(--ink)]"
+            className="field h-[36px] min-h-[36px] w-auto py-0 text-[13px]"
           >
             <option value="">全部</option>
             {tags.map((t) => (
@@ -53,17 +53,13 @@ export function ReviewView({ notes, now, userKey, ...actions }: Props) {
               </option>
             ))}
           </select>
-          <button
-            type="button"
-            onClick={() => setSalt((s) => s + 1)}
-            className="min-h-[36px] rounded-[10px] border border-[var(--line-strong)] px-3 text-[13px] text-[var(--ink)] hover:bg-[var(--accent-soft)]"
-          >
+          <button type="button" onClick={() => setSalt((s) => s + 1)} className="btn btn-line btn-sm">
             {COPY.reviewShuffle}
           </button>
         </div>
       </div>
       {chosen.length === 0 ? (
-        <p className="py-12 text-[15px] text-[var(--ink-muted)]">{COPY.reviewEmpty}</p>
+        <p className="empty-state">{COPY.reviewEmpty}</p>
       ) : (
         <ul className="animate-in">
           {chosen.map((n) => (

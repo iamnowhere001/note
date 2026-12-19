@@ -1,0 +1,426 @@
+use note_local_db::migrations::{
+    apply_migrations_to, backup_before_migrate, latest_version, schema_version, LOCAL_V1, MIGRATIONS,
+};
+use note_local_db::search::brute_search;
+use note_local_db::types::{
+    LocalDbError, LocalNote, LocalSetting, PendingMutation, PendingPayload, SettingPending, StoreOp,
+    SyncMeta,
+};
+use note_local_db::{hash_origin, LocalDb};
+use rusqlite::{params, Connection};
+
+const DAY_MS: i64 = 24 * 60 * 60 * 1000;
+
+fn note(id: &str, content: &str) -> LocalNote {
+    let t = 1_700_000_000_000i64;
+    LocalNote {
+        id: id.to_string(),
+        content: content.to_string(),
+        created_at: t,
+        client_created_at: t,
+        updated_at: t,
+        pinned: false,
+        deleted_at: None,
+        conflict_of: None,
+        attachment_ids: vec![],
+        server_rev: 1,
+        dirty: false,
+        local_edit_seq: 0,
+        never_synced: false,
+    }
+}
+
+#[test]
+fn migration_empty_to_latest_creates_all_local_tables() {
+    let conn = Connection::open_in_memory().unwrap();
+    let version = apply_migrations_to(&conn, MIGRATIONS).unwrap();
+    assert_eq!(version, latest_version());
+    assert_eq!(schema_version(&conn).unwrap(), latest_version());
+    let mut stmt = conn
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .unwrap();
+    let names: Vec<String> = stmt
+        .query_map([], |r| r.get::<_, String>(0))
+        .unwrap()
+        .map(|r| r.unwrap())
+        .collect();
+    for table in [
+        "notes",
+        "note_revisions",
+        "tags",
+        "note_tags",
+        "notes_fts",
+        "settings",
+        "local_meta",
+        "drafts",
+        "outbox",
+        "pending_mutations",
+        "attachments",
+        "review_seen",
+    ] {
+        assert!(names.contains(&table.to_string()), "缺少表 {table}");
+    }
+    let db = LocalDb::open_in_memory().unwrap();
+    assert_eq!(db.schema_version().unwrap(), latest_version());
+}
+
+#[test]
+fn migration_v1_to_latest_keeps_data_and_adds_v2_columns() {
+    let conn = Connection::open_in_memory().unwrap();
+    apply_migrations_to(&conn, &[(1, LOCAL_V1)]).unwrap();
+    assert_eq!(schema_version(&conn).unwrap(), 1);
+    conn.execute(
+        "INSERT INTO notes (id, content, created_at, client_created_at, updated_at, attachments_json, server_rev, dirty, local_edit_seq)
+         VALUES ('old', '旧卡片 #历史', 1000, 1000, 1000, '[]', 3, 0, 0)",
+        [],
+    )
+    .unwrap();
+    let version = apply_migrations_to(&conn, MIGRATIONS).unwrap();
+    assert_eq!(version, latest_version());
+    assert!(version >= 2);
+    let content: String = conn
+        .query_row("SELECT content FROM notes WHERE id = 'old'", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(content, "旧卡片 #历史");
+    let server_rev: i64 = conn
+        .query_row("SELECT server_rev FROM notes WHERE id = 'old'", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(server_rev, 3);
+
+    let mut stmt = conn.prepare("PRAGMA table_info(notes)").unwrap();
+    let cols: Vec<String> = stmt
+        .query_map([], |r| r.get::<_, String>(1))
+        .unwrap()
+        .map(|r| r.unwrap())
+        .collect();
+    assert!(cols.contains(&"never_synced".to_string()));
+    let mut stmt = conn.prepare("PRAGMA table_info(settings)").unwrap();
+    let setting_cols: Vec<String> = stmt
+        .query_map([], |r| r.get::<_, String>(1))
+        .unwrap()
+        .map(|r| r.unwrap())
+        .collect();
+    for col in ["dirty", "local_edit_seq", "pending_json"] {
+        assert!(setting_cols.contains(&col.to_string()));
+    }
+}
+
+#[test]
+fn migration_failure_rolls_back_without_version_or_partial_schema() {
+    let conn = Connection::open_in_memory().unwrap();
+    apply_migrations_to(&conn, &[(1, LOCAL_V1)]).unwrap();
+    let bad = [(2i64, "CREATE TABLE ok (id TEXT); THIS IS NOT SQL;")];
+    assert!(apply_migrations_to(&conn, &bad).is_err());
+    assert_eq!(schema_version(&conn).unwrap(), 1);
+    let exists: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'ok'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(exists, 0);
+}
+
+#[test]
+fn backup_before_migrate_keeps_latest_n_files() {
+    let dir = std::env::temp_dir().join(format!(
+        "note-local-db-test-{}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&dir).unwrap();
+    let db_path = dir.join("note.db");
+    std::fs::write(&db_path, b"old").unwrap();
+    let first = backup_before_migrate(&db_path, 2).unwrap().unwrap();
+    assert!(first.exists());
+    std::thread::sleep(std::time::Duration::from_millis(2));
+    backup_before_migrate(&db_path, 2).unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(2));
+    backup_before_migrate(&db_path, 2).unwrap();
+    let baks: Vec<_> = std::fs::read_dir(&dir)
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .filter(|e| e.file_name().to_string_lossy().contains(".bak."))
+        .collect();
+    assert_eq!(baks.len(), 2);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn crud_roundtrip_preserves_all_fields() {
+    let mut db = LocalDb::open_in_memory().unwrap();
+    let mut local = note("a", "本地新建 #工作");
+    local.attachment_ids = vec!["img-1".to_string()];
+    local.conflict_of = Some("orig".to_string());
+    local.server_rev = 0;
+    local.dirty = true;
+    local.local_edit_seq = 1;
+    local.never_synced = true;
+    local.pinned = true;
+    local.deleted_at = Some(123);
+    db.put_note(&local).unwrap();
+    assert_eq!(db.get_note("a").unwrap(), Some(local));
+
+    let clean = note("b", "云端卡片");
+    db.put_note(&clean).unwrap();
+    assert_eq!(db.get_note("b").unwrap(), Some(clean));
+    let ids: Vec<String> = db.list_notes().unwrap().into_iter().map(|n| n.id).collect();
+    assert_eq!(ids, vec!["b".to_string(), "a".to_string()]);
+
+    db.delete_note("a").unwrap();
+    assert_eq!(db.get_note("a").unwrap(), None);
+    let ids: Vec<String> = db.list_notes().unwrap().into_iter().map(|n| n.id).collect();
+    assert_eq!(ids, vec!["b".to_string()]);
+}
+
+#[test]
+fn dirty_notes_sorted_by_local_edit_seq() {
+    let mut db = LocalDb::open_in_memory().unwrap();
+    let mut c = note("c", "c");
+    c.dirty = true;
+    c.local_edit_seq = 5;
+    let mut a = note("a", "a");
+    a.dirty = true;
+    a.local_edit_seq = 2;
+    a.server_rev = 0;
+    a.never_synced = true;
+    let b = note("b", "b");
+    db.put_note(&c).unwrap();
+    db.put_note(&a).unwrap();
+    db.put_note(&b).unwrap();
+    let ids: Vec<String> = db
+        .list_dirty_notes()
+        .unwrap()
+        .into_iter()
+        .map(|n| n.id)
+        .collect();
+    assert_eq!(ids, vec!["a".to_string(), "c".to_string()]);
+}
+
+#[test]
+fn transaction_rollback_rolls_back_note_fts_and_tags() {
+    let mut db = LocalDb::open_in_memory().unwrap();
+    db.put_note(&note("keep", "保留的睡眠记录")).unwrap();
+    let res: Result<(), LocalDbError> = db.transaction(|tx| {
+        tx.put_note(&note("temp", "临时的睡眠记录 #临时标签"))?;
+        assert!(tx.get_note("temp").unwrap().is_some());
+        Err(LocalDbError::Other("boom".to_string()))
+    });
+    assert!(res.is_err());
+    assert_eq!(db.get_note("temp").unwrap(), None);
+    let ids: Vec<String> = db
+        .search_notes("睡眠")
+        .unwrap()
+        .into_iter()
+        .map(|h| h.note.id)
+        .collect();
+    assert_eq!(ids, vec!["keep".to_string()]);
+    assert!(!db.list_tags().unwrap().iter().any(|t| t.key == "临时标签"));
+}
+
+#[test]
+fn update_rewrites_fts_and_tags_and_delete_cleans_orphans() {
+    let mut db = LocalDb::open_in_memory().unwrap();
+    db.put_note(&note("a", "旧词 #旧标签")).unwrap();
+    db.put_note(&note("a", "新词 #新标签")).unwrap();
+    assert!(db.search_notes("旧词").unwrap().is_empty());
+    let ids: Vec<String> = db
+        .search_notes("新词")
+        .unwrap()
+        .into_iter()
+        .map(|h| h.note.id)
+        .collect();
+    assert_eq!(ids, vec!["a".to_string()]);
+    let tags = db.list_tags().unwrap();
+    assert_eq!(tags.len(), 1);
+    assert_eq!(tags[0].key, "新标签");
+    assert_eq!(tags[0].count, 1);
+    db.delete_note("a").unwrap();
+    assert!(db.list_tags().unwrap().is_empty());
+    assert!(db.search_notes("新词").unwrap().is_empty());
+}
+
+#[test]
+fn pending_setting_meta_drafts_roundtrip_and_clear_all() {
+    let mut db = LocalDb::open_in_memory().unwrap();
+    let p = PendingMutation {
+        mutation_id: "m1".to_string(),
+        note_id: "a".to_string(),
+        base_rev: 2,
+        edit_seq: 3,
+        payload: PendingPayload {
+            content: "x".to_string(),
+            created_at: 1,
+            pinned: false,
+            deleted_at: None,
+            conflict_of: None,
+            attachment_ids: vec![],
+        },
+        created_at: 10,
+    };
+    db.put_pending(&p).unwrap();
+    assert_eq!(db.get_pending("a").unwrap(), Some(p.clone()));
+    assert_eq!(db.list_pending().unwrap(), vec![p.clone()]);
+    let p2 = PendingMutation { mutation_id: "m2".to_string(), edit_seq: 4, ..p };
+    db.put_pending(&p2).unwrap();
+    assert_eq!(db.list_pending().unwrap().len(), 1);
+    db.delete_pending("a").unwrap();
+    assert_eq!(db.get_pending("a").unwrap(), None);
+
+    let setting = LocalSetting {
+        value: serde_json::json!({ "reviewCount": 5 }),
+        server_rev: 2,
+        dirty: true,
+        local_edit_seq: 7,
+        pending: Some(SettingPending {
+            mutation_id: "s1".to_string(),
+            base_rev: 1,
+            edit_seq: 7,
+        }),
+    };
+    db.put_setting(&setting).unwrap();
+    assert_eq!(db.get_setting().unwrap(), Some(setting));
+
+    let meta = SyncMeta {
+        cursor: 42,
+        push_limit: 2,
+        pull_limit: 30,
+        push_streak: 1,
+        pull_streak: 2,
+        last_sync_at: Some(999),
+        last_maintenance_at: None,
+    };
+    db.put_meta(&meta).unwrap();
+    assert_eq!(db.get_meta().unwrap(), meta);
+
+    db.put_draft("main", "未发送的草稿").unwrap();
+    assert_eq!(db.get_draft("main").unwrap(), "未发送的草稿");
+    db.delete_draft("main").unwrap();
+    assert_eq!(db.get_draft("main").unwrap(), "");
+
+    db.put_note(&note("a", "x")).unwrap();
+    db.put_meta(&meta).unwrap();
+    db.clear_all().unwrap();
+    assert!(db.list_notes().unwrap().is_empty());
+    assert_eq!(db.get_meta().unwrap().cursor, 0);
+
+    let snapshot = db.snapshot().unwrap();
+    assert!(snapshot.notes.is_empty());
+    db.apply_op(&StoreOp::PutNote { note: note("z", "导入") }).unwrap();
+    assert_eq!(db.list_notes().unwrap().len(), 1);
+    let snap2 = db.snapshot().unwrap();
+    db.apply_op(&StoreOp::ImportSnapshot { snapshot: snap2 }).unwrap();
+    assert_eq!(db.list_notes().unwrap().len(), 1);
+}
+
+fn fixed_notes() -> Vec<LocalNote> {
+    let mut a = note("a", "今天 睡眠障碍 又犯了 #健康");
+    a.created_at = 1000;
+    let mut b = note("b", "睡眠和障碍是两件事");
+    b.created_at = 2000;
+    let mut c = note("c", "Sleep quality #健康 #健康/睡眠");
+    c.created_at = 3000;
+    c.pinned = true;
+    let mut d = note("d", "带图的睡眠卡片");
+    d.created_at = 4000;
+    d.attachment_ids = vec!["img".to_string()];
+    let mut e = note("e", "已删除的睡眠卡片");
+    e.created_at = 5000;
+    e.deleted_at = Some(6000);
+    vec![a, b, c, d, e]
+}
+
+#[test]
+fn fixed_search_matches_brute_force() {
+    let mut db = LocalDb::open_in_memory().unwrap();
+    let notes = fixed_notes();
+    for n in &notes {
+        db.put_note(n).unwrap();
+    }
+    for q in [
+        "睡眠",
+        "睡眠 障碍",
+        "sleep",
+        "睡眠 #健康",
+        "睡眠 #健康/*",
+        "has:image",
+        "is:pinned",
+        "睡",
+        "不存在的词",
+    ] {
+        let got: Vec<String> = db.search_notes(q).unwrap().into_iter().map(|h| h.note.id).collect();
+        let want: Vec<String> = brute_search(&notes, q).into_iter().map(|h| h.note.id).collect();
+        assert_eq!(got, want, "query={q}");
+    }
+}
+
+#[test]
+fn random_search_matches_brute_force() {
+    let mut db = LocalDb::open_in_memory().unwrap();
+    let alphabet = [
+        "睡", "眠", "障", "碍", "好", "的", "a", "b", "C", " ", "，", "1", "_", "好", "Ｓ",
+        "#标签", "#标签/子",
+    ];
+    let mut seed: u32 = 987_654_321;
+    let mut rnd = || {
+        seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+        seed
+    };
+    let rand_text = |rnd: &mut dyn FnMut() -> u32, max_len: usize| -> String {
+        let len = 1 + (rnd() as usize % max_len);
+        let mut s = String::new();
+        for _ in 0..len {
+            s.push_str(alphabet[rnd() as usize % alphabet.len()]);
+        }
+        s
+    };
+    let mut notes = Vec::new();
+    for i in 0..30 {
+        let mut n = note(&format!("n{i}"), &rand_text(&mut rnd, 16));
+        n.created_at = 100_000 + (rnd() as i64 % 5) * DAY_MS;
+        n.pinned = rnd() % 5 == 0;
+        n.deleted_at = if rnd() % 9 == 0 { Some(99_000) } else { None };
+        db.put_note(&n).unwrap();
+        notes.push(n);
+    }
+    for _ in 0..120 {
+        let q = rand_text(&mut rnd, 4).trim().to_string();
+        let got: Vec<String> = db.search_notes(&q).unwrap().into_iter().map(|h| h.note.id).collect();
+        let want: Vec<String> = brute_search(&notes, &q).into_iter().map(|h| h.note.id).collect();
+        assert_eq!(got, want, "query={q:?}");
+    }
+}
+
+#[test]
+fn hash_origin_is_stable_and_local_is_reserved() {
+    assert_eq!(hash_origin("local"), "local");
+    assert_eq!(hash_origin("https://note.example.com"), hash_origin("https://note.example.com"));
+    assert_ne!(hash_origin("https://a.example"), hash_origin("https://b.example"));
+    assert_eq!(hash_origin("https://a.example").len(), 16);
+}
+
+#[test]
+fn open_file_database_persists_across_reopen() {
+    let dir = std::env::temp_dir().join(format!(
+        "note-local-db-open-{}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let path = dir.join("note.db");
+    {
+        let mut db = LocalDb::open(&path).unwrap();
+        db.put_note(&note("persist", "重启仍在 #持久")).unwrap();
+    }
+    {
+        let db = LocalDb::open(&path).unwrap();
+        let got = db.get_note("persist").unwrap().unwrap();
+        assert_eq!(got.content, "重启仍在 #持久");
+        assert_eq!(db.search_notes("持久").unwrap().len(), 1);
+    }
+    std::fs::remove_dir_all(&dir).ok();
+}

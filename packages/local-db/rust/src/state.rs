@@ -1,0 +1,219 @@
+//! pending_mutations / settings / local_meta / drafts 读写（与 TS `state-repo.ts` 一致）。
+
+use chrono::Utc;
+use rusqlite::{params, Connection, OptionalExtension};
+
+use crate::types::{
+    LocalDbError, LocalSetting, PendingMutation, PendingPayload, SettingPending, SyncMeta,
+};
+
+const META_KEY: &str = "sync_meta";
+
+struct PendingRow {
+    mutation_id: String,
+    note_id: String,
+    base_rev: i64,
+    edit_seq: i64,
+    payload_json: String,
+    created_at: i64,
+}
+
+fn row_to_pending(row: PendingRow) -> Result<PendingMutation, LocalDbError> {
+    let payload: PendingPayload = serde_json::from_str(&row.payload_json)?;
+    Ok(PendingMutation {
+        mutation_id: row.mutation_id,
+        note_id: row.note_id,
+        base_rev: row.base_rev,
+        edit_seq: row.edit_seq,
+        payload,
+        created_at: row.created_at,
+    })
+}
+
+fn read_pending_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<PendingRow> {
+    Ok(PendingRow {
+        mutation_id: row.get(0)?,
+        note_id: row.get(1)?,
+        base_rev: row.get(2)?,
+        edit_seq: row.get(3)?,
+        payload_json: row.get(4)?,
+        created_at: row.get(5)?,
+    })
+}
+
+pub fn get_pending(conn: &Connection, note_id: &str) -> Result<Option<PendingMutation>, LocalDbError> {
+    let row = conn
+        .query_row(
+            "SELECT mutation_id, note_id, base_rev, edit_seq, payload_json, created_at
+             FROM pending_mutations WHERE note_id = ?1 ORDER BY created_at DESC LIMIT 1",
+            params![note_id],
+            read_pending_row,
+        )
+        .optional()?;
+    match row {
+        Some(r) => Ok(Some(row_to_pending(r)?)),
+        None => Ok(None),
+    }
+}
+
+pub fn list_pending(conn: &Connection) -> Result<Vec<PendingMutation>, LocalDbError> {
+    let mut stmt = conn.prepare(
+        "SELECT mutation_id, note_id, base_rev, edit_seq, payload_json, created_at
+         FROM pending_mutations ORDER BY created_at ASC",
+    )?;
+    let rows = stmt.query_map([], read_pending_row)?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row_to_pending(row?)?);
+    }
+    Ok(out)
+}
+
+pub fn put_pending(conn: &Connection, p: &PendingMutation) -> Result<(), LocalDbError> {
+    conn.execute("DELETE FROM pending_mutations WHERE note_id = ?1", params![p.note_id])?;
+    conn.execute(
+        "INSERT INTO pending_mutations (mutation_id, note_id, base_rev, edit_seq, payload_json, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![
+            p.mutation_id,
+            p.note_id,
+            p.base_rev,
+            p.edit_seq,
+            serde_json::to_string(&p.payload)?,
+            p.created_at
+        ],
+    )?;
+    Ok(())
+}
+
+pub fn delete_pending(conn: &Connection, note_id: &str) -> Result<(), LocalDbError> {
+    conn.execute("DELETE FROM pending_mutations WHERE note_id = ?1", params![note_id])?;
+    Ok(())
+}
+
+pub fn get_setting(conn: &Connection) -> Result<Option<LocalSetting>, LocalDbError> {
+    let row = conn
+        .query_row(
+            "SELECT value_json, rev, dirty, local_edit_seq, pending_json FROM settings WHERE id = 1",
+            [],
+            |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, i64>(1)?,
+                    r.get::<_, i64>(2)?,
+                    r.get::<_, i64>(3)?,
+                    r.get::<_, Option<String>>(4)?,
+                ))
+            },
+        )
+        .optional()?;
+    let Some((value_json, rev, dirty, local_edit_seq, pending_json)) = row else {
+        return Ok(None);
+    };
+    let value = serde_json::from_str(&value_json).unwrap_or_else(|_| serde_json::json!({}));
+    let pending: Option<SettingPending> = match pending_json {
+        Some(raw) if !raw.is_empty() => serde_json::from_str(&raw).ok(),
+        _ => None,
+    };
+    Ok(Some(LocalSetting {
+        value,
+        server_rev: rev,
+        dirty: dirty == 1,
+        local_edit_seq,
+        pending,
+    }))
+}
+
+pub fn put_setting(conn: &Connection, s: &LocalSetting) -> Result<(), LocalDbError> {
+    let now = Utc::now().timestamp_millis();
+    let pending_json = match &s.pending {
+        Some(p) => Some(serde_json::to_string(p)?),
+        None => None,
+    };
+    conn.execute(
+        "INSERT INTO settings (id, value_json, rev, updated_at, dirty, local_edit_seq, pending_json)
+         VALUES (1, ?1, ?2, ?3, ?4, ?5, ?6)
+         ON CONFLICT(id) DO UPDATE SET
+           value_json = excluded.value_json,
+           rev = excluded.rev,
+           updated_at = excluded.updated_at,
+           dirty = excluded.dirty,
+           local_edit_seq = excluded.local_edit_seq,
+           pending_json = excluded.pending_json",
+        params![
+            serde_json::to_string(&s.value)?,
+            s.server_rev,
+            now,
+            if s.dirty { 1 } else { 0 },
+            s.local_edit_seq,
+            pending_json
+        ],
+    )?;
+    Ok(())
+}
+
+pub fn get_meta(conn: &Connection) -> Result<SyncMeta, LocalDbError> {
+    let raw: Option<String> = conn
+        .query_row(
+            "SELECT value FROM local_meta WHERE key = ?1",
+            params![META_KEY],
+            |r| r.get(0),
+        )
+        .optional()?;
+    match raw {
+        Some(text) => Ok(serde_json::from_str(&text).unwrap_or_default()),
+        None => Ok(SyncMeta::default()),
+    }
+}
+
+pub fn put_meta(conn: &Connection, meta: &SyncMeta) -> Result<(), LocalDbError> {
+    conn.execute(
+        "INSERT INTO local_meta(key, value) VALUES(?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        params![META_KEY, serde_json::to_string(meta)?],
+    )?;
+    Ok(())
+}
+
+pub fn get_draft(conn: &Connection, key: &str) -> Result<String, LocalDbError> {
+    let content: Option<String> = conn
+        .query_row("SELECT content FROM drafts WHERE key = ?1", params![key], |r| r.get(0))
+        .optional()?;
+    Ok(content.unwrap_or_default())
+}
+
+pub fn put_draft(conn: &Connection, key: &str, content: &str) -> Result<(), LocalDbError> {
+    let now = Utc::now().timestamp_millis();
+    conn.execute(
+        "INSERT INTO drafts (key, content, updated_at) VALUES (?1, ?2, ?3)
+         ON CONFLICT(key) DO UPDATE SET content = excluded.content, updated_at = excluded.updated_at",
+        params![key, content, now],
+    )?;
+    Ok(())
+}
+
+pub fn delete_draft(conn: &Connection, key: &str) -> Result<(), LocalDbError> {
+    conn.execute("DELETE FROM drafts WHERE key = ?1", params![key])?;
+    Ok(())
+}
+
+pub fn clear_all_data(conn: &Connection) -> Result<(), LocalDbError> {
+    for table in [
+        "notes_fts",
+        "note_tags",
+        "tags",
+        "notes",
+        "pending_mutations",
+        "settings",
+        "drafts",
+    ] {
+        conn.execute(&format!("DELETE FROM {table}"), [])?;
+    }
+    conn.execute("DELETE FROM local_meta WHERE key = ?1", params![META_KEY])?;
+    Ok(())
+}
+
+pub fn clear_image_cache(conn: &Connection) -> Result<i64, LocalDbError> {
+    let n = conn.execute("DELETE FROM attachments WHERE local_path IS NOT NULL", [])?;
+    Ok(n as i64)
+}
