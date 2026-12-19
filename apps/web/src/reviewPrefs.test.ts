@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_REMIND_AT,
   DEFAULT_REVIEW_PREFS,
   bumpReviewSalt,
   markReviewReminded,
@@ -8,6 +9,7 @@ import {
   readReviewPrefs,
   readReviewSalt,
   reviewReminderDue,
+  setReviewReminder,
   wasReviewReminded,
   writeReviewPrefs,
   type PrefsStorage,
@@ -60,6 +62,13 @@ describe('回顾偏好与本地盐值（ADR-0009）', () => {
     expect(parseRemindAt('24:00')).toBeNull();
     expect(parseRemindAt('9:05')).toBeNull();
     expect(parseRemindAt(null)).toBeNull();
+  });
+
+  it('提醒开关：开启补默认时刻并保留已有时间，关闭清空时间且其余偏好不变', () => {
+    const base = { scopeTag: '读书', count: 7 as const, minAgeDays: 30 as const, remindAt: null };
+    expect(setReviewReminder(base, true)).toEqual({ ...base, remindAt: DEFAULT_REMIND_AT });
+    expect(setReviewReminder({ ...base, remindAt: '08:15' }, true)).toEqual({ ...base, remindAt: '08:15' });
+    expect(setReviewReminder({ ...base, remindAt: '08:15' }, false)).toEqual(base);
   });
 
   it('提醒到期：未设置/未到点不触发，到点后触发，当天去重、次日重新触发', () => {

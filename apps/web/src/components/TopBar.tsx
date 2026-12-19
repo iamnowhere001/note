@@ -5,6 +5,8 @@ export interface TopBarProps {
   statusText: string;
   syncError: string | null;
   showError: boolean;
+  /** 设置页等宽版面：与主内容列同宽对齐 */
+  wide?: boolean;
   onOpenSidebar: () => void;
   onHome: () => void;
   onSearch: () => void;
@@ -18,11 +20,12 @@ function todayLabel(): string {
 }
 
 /** 顶栏：与正文列同宽对齐；移动端导航入口 + 同步状态（不打断用户，不用弹窗） */
-export function TopBar({ statusText, syncError, showError, onOpenSidebar, onHome, onSearch }: TopBarProps) {
+export function TopBar({ statusText, syncError, showError, wide = false, onOpenSidebar, onHome, onSearch }: TopBarProps) {
   const dot = syncError && showError ? 'bg-[var(--danger)]' : statusText === COPY.syncDone ? 'bg-[var(--accent)]' : 'bg-[var(--ink-muted)] opacity-60';
+  const width = wide ? 'max-w-[1080px]' : 'max-w-[760px]';
   return (
     <header className="sticky top-0 z-20 border-b border-[var(--line-hair)] bg-[var(--bg)]/85 backdrop-blur-md md:static md:border-0 md:bg-transparent md:backdrop-blur-none">
-      <div className="mx-auto flex w-full max-w-[760px] items-center justify-between gap-3 px-4 py-2.5 md:px-8 md:pt-6 md:pb-0">
+      <div className={`mx-auto flex w-full ${width} items-center justify-between gap-3 px-4 py-2.5 md:px-8 md:pt-6 md:pb-0`}>
         <div className="flex items-center gap-1 md:hidden">
           <button type="button" onClick={onOpenSidebar} aria-label="打开导航" className="icon-btn -ml-2">
             <IconMenu />
@@ -64,7 +67,7 @@ export function TopBar({ statusText, syncError, showError, onOpenSidebar, onHome
         </div>
       </div>
       {syncError && showError && (
-        <div className="mx-auto w-full max-w-[760px] px-4 md:px-8">
+        <div className={`mx-auto w-full ${width} px-4 md:px-8`}>
           <div className="mt-2 rounded-[10px] border border-[var(--danger)]/45 bg-[var(--surface)] px-3.5 py-2 text-[12px] text-[var(--danger)] shadow-[var(--shadow-xs)]">
             {syncError}
           </div>

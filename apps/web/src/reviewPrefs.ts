@@ -16,6 +16,14 @@ export interface ReviewPrefs {
 }
 
 export const DEFAULT_REVIEW_PREFS: ReviewPrefs = { scopeTag: null, count: 5, minAgeDays: 7, remindAt: null };
+/** 打开回顾提醒开关时使用的默认时刻 */
+export const DEFAULT_REMIND_AT = '21:00';
+
+/** 开关式提醒：关闭清空时间，开启保留已有时间或补默认时刻；其余偏好不变 */
+export function setReviewReminder(prefs: ReviewPrefs, enabled: boolean, defaultAt = DEFAULT_REMIND_AT): ReviewPrefs {
+  if (!enabled) return { ...prefs, remindAt: null };
+  return { ...prefs, remindAt: prefs.remindAt ?? defaultAt };
+}
 
 export interface PrefsStorage {
   getItem(key: string): string | null;

@@ -1,0 +1,110 @@
+/** 设置页专属文案：并入 copy.ts 的 COPY（COPY 仍是界面文案唯一出口；拆文件只为守住单文件 ≤ 400 行） */
+export const SETTINGS_COPY = {
+  settingsTagline: '按你的方式使用 note',
+  settingsNavLabel: '设置分类',
+  settingsSecGeneral: '通用',
+  settingsSecGeneralSub: '主题与界面气质。',
+  settingsSecShortcuts: '快捷键',
+  settingsSecShortcutsSub: '常用操作，手不离键盘。',
+  settingsSecSync: '同步与设备',
+  settingsSecSyncSub: '连接自己的服务器，在设备之间同步卡片。',
+  settingsSecReview: '每日回顾',
+  settingsSecReviewSub: '从旧卡片里挑几张，每天重逢一次。',
+  settingsSecData: '数据',
+  settingsSecDataSub: '备份、迁移与本地存储。',
+  settingsSecAccount: '账号与安全',
+  settingsSecAccountSub: '修改密码，或删除账号与云端数据。',
+  railLocalTitle: '仅保存在本机',
+  railLocalDesc: '连接自己的服务器后可在多设备间同步。',
+  railCloudTitle: '云端同步已开启',
+  railCloudDesc: '卡片先写本机，联网后自动同步。',
+  railDesktopTitle: '桌面本地模式',
+  railDesktopDesc: '数据只保存在这台电脑上。',
+  themeLabel: '主题',
+  themeDesc: '选择界面的明暗气质；跟随系统会随设备自动切换。',
+  themeHint: '外观偏好只影响这台设备。',
+  scGroupGlobal: '全局',
+  scGroupEdit: '编辑与输入',
+  scSearch: '搜索卡片',
+  scNew: '新建卡片',
+  scSettings: '打开设置',
+  scSubmit: '记下 / 保存',
+  scCancel: '取消 / 关闭',
+  scTagComplete: '标签补全',
+  scCapture: '唤起快捷记录（桌面端）',
+  scHint: '输入法组合输入期间不会触发快捷键。',
+  syncModeGroup: '存储方式',
+  syncAccountGroup: '账号',
+  syncDevicesGroup: '设备',
+  syncBackupGroup: '云端备份',
+  syncDevicesEmpty: '加载中或暂无设备…',
+  syncDeviceRevoked: '已撤销',
+  syncServerGroup: '服务器',
+  syncLocalDesc: '数据只保存在这台设备的浏览器里。连接自己的 note 服务器后可在多设备间同步；不连接也能完整使用。',
+  syncOffline: '无法连接服务器（可能离线或地址不正确）。本地记录不受影响。',
+  syncConnecting: '正在连接服务器…',
+  syncLoginDesc: '使用已有账号登录，卡片会在设备间同步。',
+  syncLoginGroup: '登录',
+  syncSetupGroup: '初始化服务器',
+  syncSetupDesc: '这个服务器尚未初始化。填写 SETUP_TOKEN 并设置第一个账号。',
+  syncWorking: '请稍候…',
+  reviewReminderGroup: '提醒',
+  reviewReminderLabel: '每日回顾提醒',
+  reviewReminderDesc: '每天到点后，轻提示你回来看看旧卡片。',
+  reviewReminderTime: '提醒时间',
+  reviewNotifyLabel: '系统通知',
+  reviewNotifyDesc: '允许浏览器在到点时发送系统通知。',
+  reviewNotifyDenied: '系统通知已被浏览器禁用，将在页面内轻提示。',
+  reviewScopeGroup: '选卡范围',
+  reviewScopeDesc: '只从这个标签下挑选卡片。',
+  reviewCountDesc: '每次回顾挑选几张。',
+  reviewAgeDesc: '只挑选写于这么多天前的卡片。',
+  dataBackupGroup: '备份与迁移',
+  dataExportTitle: '导出全部数据',
+  dataExportDesc: '打包为 ZIP（notes.json、按月 Markdown 与校验和），离线可用。',
+  dataExportButton: '导出 ZIP',
+  dataImportTitle: '导入备份',
+  dataImportDesc: '支持 JSON / ZIP，会覆盖这台设备的本地数据；导入前建议先导出一份。',
+  dataImportButton: '选择文件',
+  dataFlomoTitle: '从 flomo 导入',
+  dataFlomoDesc: '解析 flomo 导出的 HTML / ZIP，先预览再写入，按创建时间与内容去重；图片暂不导入。',
+  dataFlomoButton: '选择导出包',
+  dataStorageGroup: '本地存储',
+  dataImageCacheTitle: '图片缓存',
+  dataClearCacheDesc: '删除这台设备上缓存的图片文件，卡片与云端不受影响。',
+  dataLocalTitle: '本地数据',
+  dataClearLocalDesc: '清空这台设备上的本地数据；云端数据不受影响，重新同步会重新拉取。',
+  accountPasswordGroup: '修改密码',
+  accountNewPasswordTitle: '新密码',
+  accountNewPasswordDesc: '至少 12 位；修改后其他设备会退出登录。',
+  accountConfirmTitle: '再次输入新密码',
+  accountDangerGroup: '危险操作',
+  confirmImport: '导入会覆盖这台设备上的本地数据（云端不受影响）。继续吗？',
+  confirmClearLocal: '清空本地缓存？云端数据不受影响；重新同步会重新拉取。',
+} as const;
+
+/** 「从未同步 / 刚刚 / N 分钟前 / N 小时前 / N 天前」 */
+export function syncAgoLabel(ts: number | null, now: number): string {
+  if (ts === null) return '从未同步';
+  const s = Math.max(0, Math.round((now - ts) / 1000));
+  if (s < 60) return '刚刚';
+  if (s < 3600) return `${Math.floor(s / 60)} 分钟前`;
+  if (s < 86400) return `${Math.floor(s / 3600)} 小时前`;
+  return `${Math.floor(s / 86400)} 天前`;
+}
+
+export function syncLastLabel(ts: number | null, now: number): string {
+  return `最近同步：${syncAgoLabel(ts, now)}`;
+}
+
+export function syncPendingLabel(count: number): string {
+  return count > 0 ? ` · ${count} 条待同步` : '';
+}
+
+export function syncHasAccount(email: string): string {
+  return `已有账号：${email}`;
+}
+
+export function syncRevokeConfirm(name: string): string {
+  return `撤销设备「${name}」的会话？`;
+}

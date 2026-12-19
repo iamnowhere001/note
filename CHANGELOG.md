@@ -44,6 +44,8 @@
 - pnpm 12 构建脚本放行改用 `pnpm-workspace.yaml` 的 `allowBuilds`（esbuild、workerd）。
 - Web 本地库切换为 `bootstrap.ts` + `sqlite-worker.ts` + `store-sqlite.ts`；搜索改为异步 `search(query)`；设置页导出改为 ZIP，导入支持 JSON/ZIP；`TagView.tsx`、`NoticeBanners.tsx`、`Toast.tsx` 从 `App.tsx` 拆出。
 
+- 设置页参考 flomo 全面改造（M4-02）：由单列长滚动改为纸页式双栏——左栏 216px 分类导航（通用 / 快捷键 / 同步与设备 / 每日回顾 / 数据 / 账号与安全，按桌面模式与登录态由 `settingsNav.ts` 收敛并自动回退）+ 底部存储状态卡，右栏眉题分组 + 白卡行（标题 14px + 说明 12px + 右侧控件，行间发丝线，内容最大 680px）；<1024px 左栏变顶部横向吸顶分类胶囊；设置路由主列放宽到 1080px 且顶栏同步对齐。主题改为三张迷你纸页预览卡（跟随系统为明暗各半，选中金边光环 + 勾选）；每日回顾提醒改为 `role="switch"` 开关（开启补默认 21:00、关闭清空时间，`setReviewReminder` 纯函数）并按通知权限展示允许按钮 / 禁用说明；新增「快捷键」只读速查（键帽 `.kbd`，桌面端显示快捷记录 ⌘⇧Space）；同步页重排为账号行（字母头像 + 同步状态 + 立即同步/退出）、设备行（撤销 / 已撤销胶囊）与云端备份行，未登录时服务器地址与登录表单改为分组行；数据页按备份迁移 / 本地存储分组，危险操作行用 `--danger`；账号安全页改为密码行 + 危险操作行。新增设置专属文案 `settingsCopy.ts` 并入 `COPY`、`--raised` / `--switch-knob` 派生令牌与 7 个线性图标；`settingsNav.test.ts`（5 项）与 `reviewPrefs.test.ts` 提醒开关用例；首屏 CSS 10.9KB（预算 15KB）、JS 192.5KB（预算 200KB）。
+
 ### Pending（不虚构为已完成）
 
 - M0-05 真实 Cloudflare 免费账号部署与 `push(3)` / `pull(50)` / 登录 / 附件 PUT 的 CPU 与查询数实测，以及据此锁定批量上限。

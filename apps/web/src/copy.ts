@@ -1,4 +1,6 @@
-/** 界面文案的唯一来源（v3.0 §3.11 / §3.3 / §3.4）。改文案只改这里。 */
+/** 界面文案的唯一来源（v3.0 §3.11 / §3.3 / §3.4）。改文案只改这里（设置页文案在 settingsCopy.ts，并入下方 COPY）。 */
+import { SETTINGS_COPY } from './settingsCopy.ts';
+
 export const PLACEHOLDERS = ['此刻在想什么？', '一句也值得记下。', '写给三个月后的自己。'] as const;
 
 export const COPY = {
@@ -202,6 +204,7 @@ export const COPY = {
   imageVerifyFailed: '图片校验失败，已重试下载。',
   imageLightboxClose: '关闭原图',
   clearImageCache: '清理图片缓存',
+  ...SETTINGS_COPY,
 } as const;
 
 export function wordCountLabel(count: number): string {
@@ -214,6 +217,10 @@ export function reviewSubtitle(days: number, count: number): string {
 
 export function reviewAgeLabel(days: number): string {
   return `${days} 天`;
+}
+
+export function reviewCountLabel(count: number): string {
+  return `${count} 张`;
 }
 
 export function sideHeatSummary(activeDays: number): string {

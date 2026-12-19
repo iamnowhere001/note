@@ -190,6 +190,7 @@ export default function App({ store, bootPhase }: Props) {
   const actions = { onPin, onEdit, onDelete, onTag };
   const syncHint = syncing ? COPY.syncSyncing : !email ? COPY.localOnly : !online ? COPY.offline : COPY.syncNow;
   const syncDisabled = isDesktop || !email || !online || syncing;
+  const wideMain = route.view === 'settings';
   return (
     <div className="flex min-h-screen">
       <Sidebar
@@ -213,6 +214,7 @@ export default function App({ store, bootPhase }: Props) {
           statusText={statusText}
           syncError={syncError}
           showError={email !== null}
+          wide={wideMain}
           onOpenSidebar={() => setSidebarOpen(true)}
           onHome={() => navigate('#/')}
           onSearch={() => setSearchOpen(true)}
@@ -232,7 +234,11 @@ export default function App({ store, bootPhase }: Props) {
           />
         )}
 
-        <main className="mx-auto w-full max-w-[760px] flex-1 px-4 pb-28 md:px-8">
+        <main
+          className={`mx-auto w-full flex-1 px-4 md:px-8 ${
+            wideMain ? 'max-w-[1080px] pb-8' : 'max-w-[760px] pb-28'
+          }`}
+        >
           {route.view === 'all' && (
             <>
               <div className="pt-4">

@@ -17,6 +17,8 @@
 | 2026-12-19 | M2-01–M2-05 同步与云（一次会话跨卡） | 未计量 | 否（guards engine.ts 410 行一次；typecheck 2 处；旧测试语义随 ADR-0008 更新） | 3 | 无 | 无（尚未合入） | 见备注 | Worker 33 + Sync 20 + Web 86 + Core；首屏 JS 184.7KB / CSS 9.0KB；真实 Cloudflare 账号、R2 恢复实跑、Tauri 真机 GUI 双端与远端附件浏览器联调未获取并已记录；headless Chromium 选图/缩略图/灯箱/设置页冒烟通过；桌面端仍本地模式 |
 | 2026-12-19 | M3-01–M3-03 回顾与快捷记录（一次会话跨卡） | 未计量 | 否（Rust 2 处 Mutex guard 生命周期错误；任务卡一次；`SettingsView` 拆组件避免超行） | 2 | 无（真机 GUI 走查受屏幕录制/辅助功能权限限制） | 无（尚未合入） | ~15s | Core 40（新增 review 5）+ Web 91（新增 reviewPrefs 5）；Rust 契约 13；桌面 debug app 38.65MiB 构建通过；headless Chromium 冒烟 17/17（小窗深链预填/草稿/标签补全/⌘Enter/600ms 收起、设置页回顾偏好、回顾页偏好/换一批盐值/内联范围设置）；首屏 JS 188.8KB / CSS 9.1KB；未获取：托盘/快捷键/失焦隐藏/深链的可视化真机走查 |
 
+| 2026-12-19 | M4-02 设置页双栏改造 | 未计量 | 是（typecheck 1 处未用 import 先修；截图走查发现移动端 sticky 被 overflow:hidden 偏移、已连接页漏拉设备/备份、移动端账号行换行，修复后复测） | 3 | 无 | 无（尚未合入） | ~15s | Web 单测 97 项（新增 settingsNav 5 + reviewPrefs 1）；首屏 CSS 10.9KB / JS 192.5KB；headless Chromium 17 张截图核对浅/深、1440/900/390、未登录/已登录（mock API）/提醒开关态 |
+
 ## 月度回顾模板（15 分钟）
 
 1. 哪条红线是本周期人工发现的？→ 补一条守卫或测试。

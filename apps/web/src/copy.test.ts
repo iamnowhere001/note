@@ -36,6 +36,16 @@ const REQUIRED_KEYS = [
   'tagEditTitle',
   'tagMoveTitle',
   'tagDeleteTitle',
+  'settingsSecGeneral',
+  'settingsSecShortcuts',
+  'settingsSecSync',
+  'settingsSecReview',
+  'settingsSecData',
+  'settingsSecAccount',
+  'themeLabel',
+  'reviewReminderLabel',
+  'dataExportTitle',
+  'accountPasswordGroup',
 ] as const;
 
 describe('文案快照（copy.ts 是界面文案唯一来源）', () => {

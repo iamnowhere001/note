@@ -1,6 +1,8 @@
+/** 设置 · 账号与安全：修改密码、删除账号与云端数据 */
 import { useState } from 'react';
 import { COPY } from '../copy.ts';
 import { MIN_PASSWORD_LENGTH } from '../authParams.ts';
+import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 
 interface Props {
   onChangePassword: (newPassword: string) => Promise<string | null>;
@@ -54,76 +56,83 @@ export function AccountSecurityPanel({ onChangePassword, onDeleteAccount }: Prop
     }
   };
 
+  const pwOk = pwMsg === COPY.passwordChanged;
+
   return (
-    <section aria-label={COPY.accountSecurity}>
-      <h2 className="eyebrow mb-3">{COPY.accountSecurity}</h2>
-      <div className="panel panel-pad flex flex-col gap-5">
-        <div className="flex flex-col gap-2">
-          <h3 className="text-[13px] font-semibold text-[var(--ink)]">{COPY.changePassword}</h3>
-          <div className="flex flex-wrap gap-2">
-            <input
-              className="field min-w-[180px] flex-1"
-              type="password"
-              value={pw1}
-              onChange={(e) => setPw1(e.target.value)}
-              placeholder={COPY.newPassword}
-              autoComplete="new-password"
-              aria-label={COPY.newPassword}
-            />
-            <input
-              className="field min-w-[180px] flex-1"
-              type="password"
-              value={pw2}
-              onChange={(e) => setPw2(e.target.value)}
-              placeholder={COPY.confirmPassword}
-              autoComplete="new-password"
-              aria-label={COPY.confirmPassword}
-            />
-            <button
-              type="button"
-              className="btn btn-line btn-sm"
-              disabled={pwBusy || pw1.length === 0 || pw2.length === 0}
-              onClick={() => void submitPassword()}
-            >
-              {COPY.changePassword}
-            </button>
-          </div>
+    <>
+      <SettingsGroup label={COPY.accountPasswordGroup}>
+        <SettingsRow stack title={COPY.accountNewPasswordTitle} desc={COPY.accountNewPasswordDesc}>
+          <input
+            className="field"
+            type="password"
+            value={pw1}
+            onChange={(e) => setPw1(e.target.value)}
+            placeholder={COPY.newPassword}
+            autoComplete="new-password"
+            aria-label={COPY.newPassword}
+          />
+        </SettingsRow>
+        <SettingsRow stack title={COPY.accountConfirmTitle}>
+          <input
+            className="field"
+            type="password"
+            value={pw2}
+            onChange={(e) => setPw2(e.target.value)}
+            placeholder={COPY.confirmPassword}
+            autoComplete="new-password"
+            aria-label={COPY.confirmPassword}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void submitPassword();
+            }}
+          />
+        </SettingsRow>
+        <div className="settings-form-foot">
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            disabled={pwBusy || pw1.length === 0 || pw2.length === 0}
+            onClick={() => void submitPassword()}
+          >
+            {COPY.changePassword}
+          </button>
           {pwMsg && (
-            <p className="text-[12px]" role={pwMsg === COPY.passwordChanged ? 'status' : 'alert'} style={{ color: pwMsg === COPY.passwordChanged ? 'var(--ink-muted)' : 'var(--danger)' }}>
+            <p className={pwOk ? 'settings-form-note' : 'settings-form-error'} role={pwOk ? 'status' : 'alert'}>
               {pwMsg}
             </p>
           )}
         </div>
+      </SettingsGroup>
 
-        <div className="border-t border-[var(--line-hair)] pt-4">
-          <h3 className="text-[13px] font-semibold text-[var(--danger)]">{COPY.deleteAccount}</h3>
-          <p className="mt-1 text-[12px] leading-relaxed text-[var(--ink-muted)]">{COPY.deleteAccountHint}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <input
-              className="field min-w-[180px] flex-1"
-              type="password"
-              value={delPw}
-              onChange={(e) => setDelPw(e.target.value)}
-              placeholder={COPY.deleteAccountConfirmLabel}
-              autoComplete="current-password"
-              aria-label={COPY.deleteAccountConfirmLabel}
-            />
-            <button
-              type="button"
-              className="btn btn-danger btn-sm"
-              disabled={delBusy || delPw.length === 0}
-              onClick={() => void submitDelete()}
-            >
-              {COPY.deleteAccountConfirm}
-            </button>
+      <SettingsGroup label={COPY.accountDangerGroup}>
+        <SettingsRow danger stack title={COPY.deleteAccount} desc={COPY.deleteAccountHint}>
+          <div className="settings-control-stack">
+            <div className="settings-inline-form">
+              <input
+                className="field min-w-0 flex-1"
+                type="password"
+                value={delPw}
+                onChange={(e) => setDelPw(e.target.value)}
+                placeholder={COPY.deleteAccountConfirmLabel}
+                autoComplete="current-password"
+                aria-label={COPY.deleteAccountConfirmLabel}
+              />
+              <button
+                type="button"
+                className="btn btn-danger btn-sm shrink-0"
+                disabled={delBusy || delPw.length === 0}
+                onClick={() => void submitDelete()}
+              >
+                {COPY.deleteAccountConfirm}
+              </button>
+            </div>
+            {delMsg && (
+              <p className="settings-form-error" role="alert">
+                {delMsg}
+              </p>
+            )}
           </div>
-          {delMsg && (
-            <p className="mt-2 text-[12px] text-[var(--danger)]" role="alert">
-              {delMsg}
-            </p>
-          )}
-        </div>
-      </div>
-    </section>
+        </SettingsRow>
+      </SettingsGroup>
+    </>
   );
 }
