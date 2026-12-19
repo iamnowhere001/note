@@ -95,6 +95,34 @@ export function IconPin({ size = 16, className }: IconProps) {
   );
 }
 
+export function IconMore({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <circle cx="5" cy="12" r="1.15" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none" />
+      <circle cx="19" cy="12" r="1.15" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+export function IconEdit({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M4.5 19.5h4L19 9a2.12 2.12 0 0 0-3-3L5.5 16.5v3Z" />
+      <path d="m14.5 7.5 2.5 2.5" />
+    </svg>
+  );
+}
+
+export function IconMove({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h4l2 2h7A1.5 1.5 0 0 1 20 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-10Z" />
+      <path d="M8.5 13.5h7M13 11l2.5 2.5L13 16" />
+    </svg>
+  );
+}
+
 export function IconClose({ size = 14, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>

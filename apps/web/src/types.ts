@@ -1,5 +1,20 @@
 import type { LocalNote } from '@note/sync';
 import type { FlomoImportPreview } from './flomo.ts';
+import type { TagRenamePlan } from './tagRename.ts';
+
+export type TagMenuAction = 'pin' | 'edit' | 'move' | 'delete';
+
+export interface TagDialogRequest {
+  kind: 'edit' | 'move' | 'delete';
+  key: string;
+}
+
+export interface TagEditPayload {
+  key: string;
+  /** 需要改名时非空；只改图标时为 null */
+  plan: TagRenamePlan | null;
+  icon: string | null;
+}
 
 export interface NoteActions {
   onPin: (id: string) => void;

@@ -1,14 +1,14 @@
 # apps/web
 
 职责：React 19 + Vite 8 + Tailwind 4 的本地优先 Web 客户端（M1 本地核心）。
-- `App.tsx`：状态装配与路由；`router.ts` / `useTheme.ts` / `useNoteActions.ts` / `settingsActions.ts` 拆出的副作用。
+- `App.tsx`：状态装配与路由；`router.ts` / `useTheme.ts` / `useNoteActions.ts` / `useTagActions.ts` / `useShortcuts.ts` / `settingsActions.ts` 拆出的副作用。
 - 本地库：`bootstrap.ts`（Web Locks 主标签 + 回退提示）→ `sqlite-worker.ts`（Worker 内 sqlite-wasm + OPFS sahpool，动态加载 `/sqlite-wasm/index.mjs`）↔ `worker-client.ts`（消息协议 `sqlite-protocol.ts`）→ `store-sqlite.ts`（主线程内存镜像 + 写后队列，保持 `NoteStore` 同步接口）；`store.ts` 为 localStorage 明确回退。
 - 桌面桥接：`tauri.ts`（`isTauri`/`tauriInvoke`，直接用 `__TAURI_INTERNALS__.invoke`，不加 `@tauri-apps/api` 依赖）；`mirror-store.ts` 为内存镜像基类（Web/桌面共用）；`store-desktop.ts` 走 `db_init`/`db_exec`/`db_search`。`bootstrap.ts` 检测 Tauri 时走桌面库（origin=`local`）；`App.tsx`/`SettingsView.tsx` 在桌面端跳过 `fetchMe`、同步与设置页网络请求并显示本地模式；桌面导出 ZIP 调 `save_backup` 写 `~/Downloads` 并 Toast 路径。
 - `snapshot.ts`（快照解析）、`zip.ts`（无依赖 ZIP store 读写 + `readZipAsync` deflate 读取）、`export.ts`（ZIP 导出 / JSON·ZIP 导入）、`flomo-html.ts` / `flomo-parse.ts` / `flomo.ts`（flomo 导出 HTML / ZIP 本地解析、去重与预览计划）。
-- `tagCompletion.ts`（`#` 补全纯逻辑）、`tagRename.ts`（重命名/合并计划）。
+- `tagCompletion.ts`（`#` 补全纯逻辑）、`tagRename.ts`（重命名/合并计划）、`tagMeta.ts`（标签置顶/图标元数据，存同步 settings `tagMeta`）、`tagActions.ts`（移动/删除批量改写计划）、`useTagActions.ts`（标签操作副作用与删除撤销）。
 - `api.ts`：Worker HTTP 通道（Cookie 会话、Argon2id 客户端派生 authKey、`makeTransport`）。
 - `view.ts`：纯视图计算（分组/统计/标签/搜索回退/热力图/随机），全部可单测。
-- `components/`：Sidebar、Composer（含标签补全）、MemoList、SearchOverlay（异步搜索）、TopBar、NoticeBanners、Toast；`views/`：Tag/Review/Random/Stats/Trash/Settings。
+- `components/`：Sidebar、TagTree/TagMenu（「…」标签操作菜单）/TagDialog（编辑/移动/删除对话框）、Composer（含标签补全）、MemoList、SearchOverlay（异步搜索）、TopBar、NoticeBanners、Toast；`views/`：Tag/Review/Random/Stats/Trash/Settings。
 - `tokens.ts`（浅/深色板）+ `styles.css`（设计 token）+ `copy.ts`（全部界面文案）。
 
 不负责：同步状态机（在 `@note/sync`）、协议类型（在 `@note/core`）、服务端逻辑。
@@ -25,6 +25,6 @@
 
 ## 测试
 
-- `pnpm --filter @note/web test`（`view.test.ts`、`tokens.test.ts`、`copy.test.ts`、`tagCompletion.test.ts`、`tagRename.test.ts`、`export.test.ts`、`flomo.test.ts`、`bootstrap.test.ts`）。
+- `pnpm --filter @note/web test`（`view.test.ts`、`tokens.test.ts`、`copy.test.ts`、`tagCompletion.test.ts`、`tagRename.test.ts`、`tagMeta.test.ts`、`tagActions.test.ts`、`tagTree.test.ts`、`export.test.ts`、`flomo.test.ts`、`bootstrap.test.ts`）。
 - `pnpm --filter @note/web build`；`pnpm verify:budget` 校验首屏 gzip（JS ≤ 200KB、CSS ≤ 15KB；sqlite-wasm 与 Worker 不静态进首屏）。
 - 坑：`vite.config.ts` 从 `vitest/config` 导入 `defineConfig` 并提供 `/sqlite-wasm/*` 开发中间件与构建复制；`src/vite-env.d.ts` 提供 CSS 副作用导入类型；单文件 ≤ 400 行。

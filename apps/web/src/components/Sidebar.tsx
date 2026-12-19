@@ -1,4 +1,5 @@
 import { COPY } from '../copy.ts';
+import type { TagMenuAction } from '../types.ts';
 import type { HeatCell, TagNode } from '../view.ts';
 import { TagTree } from './TagTree.tsx';
 import { IconBook, IconChart, IconList, IconShuffle, IconSliders, IconTrash } from './Icon.tsx';
@@ -15,6 +16,7 @@ interface Props {
   onNavigate: (route: string) => void;
   onSearch: () => void;
   onClose: () => void;
+  onTagAction: (key: string, action: TagMenuAction) => void;
 }
 
 const NAV_ITEMS: Array<{ key: NavKey; route: string; label: string; icon: typeof IconList }> = [
@@ -59,7 +61,7 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
-export function Sidebar({ nav, activeTag, stats, tagTree, heat, open, onNavigate, onSearch, onClose }: Props) {
+export function Sidebar({ nav, activeTag, stats, tagTree, heat, open, onNavigate, onSearch, onClose, onTagAction }: Props) {
   const go = (route: string) => {
     onNavigate(route);
     onClose();
@@ -130,6 +132,7 @@ export function Sidebar({ nav, activeTag, stats, tagTree, heat, open, onNavigate
                 nodes={tagTree}
                 activeTag={activeTag}
                 onSelect={(key) => go(`#/tags/${encodeURIComponent(key)}`)}
+                onTagAction={onTagAction}
               />
             </div>
           )}

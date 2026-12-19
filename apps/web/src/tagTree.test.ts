@@ -67,4 +67,32 @@ describe('多级标签树', () => {
     const notes = [note('a', '#得到/课程/万维钢'), note('b', '#得到'), note('c', '#得到笔记')];
     expect(filterByTag(notes, '得到/*').map((n) => n.id)).toEqual(['a', 'b']);
   });
+
+  it('置顶标签在同级排前，并带上图标元数据；未置顶保持原排序', () => {
+    const notes = [
+      note('n1', '#Inbox'),
+      note('n2', '#Inbox'),
+      note('n3', '#Inbox'),
+      note('n3b', '#Inbox'),
+      note('n4', '#得到/课程'),
+      note('n5', '#得到/电子书'),
+      note('n6', '#得到/电子书'),
+    ];
+    const plain = buildTagTree(notes);
+    expect(plain.map((n) => n.key)).toEqual(['inbox', '得到']);
+    expect(plain[0]?.pinned).toBe(false);
+    expect(plain[0]?.icon).toBeNull();
+
+    const tree = buildTagTree(notes, {
+      得到: { pinned: true, icon: '📚' },
+      '得到/课程': { pinned: true },
+      inbox: { icon: '📥' },
+    });
+    expect(tree.map((n) => n.key)).toEqual(['得到', 'inbox']);
+    expect(tree[0]?.pinned).toBe(true);
+    expect(tree[0]?.icon).toBe('📚');
+    expect(tree[1]?.icon).toBe('📥');
+    expect(findTagNode(tree, '得到')?.children.map((n) => n.key)).toEqual(['得到/课程', '得到/电子书']);
+    expect(findTagNode(tree, '得到/课程')?.pinned).toBe(true);
+  });
 });

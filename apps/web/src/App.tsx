@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SyncEngine, AuthError, ProtocolError, type SyncNotice, type SyncTransport } from '@note/sync';
-import { tagNameKey, uuidv7 } from '@note/core';
+import { uuidv7 } from '@note/core';
 import { COPY, storageClearedCache } from './copy.ts';
 import { Sidebar } from './components/Sidebar.tsx';
 import { TopBar } from './components/TopBar.tsx';
@@ -19,9 +19,12 @@ import { parseHash, readStored, type Route } from './router.ts';
 import { useTheme } from './useTheme.ts';
 import { buildSettingsCallbacks } from './settingsActions.ts';
 import { useNoteActions } from './useNoteActions.ts';
+import { useTagActions } from './useTagActions.ts';
+import { useShortcuts } from './useShortcuts.ts';
+import { readTagMeta } from './tagMeta.ts';
+import { TagDialog } from './components/TagDialog.tsx';
 import type { BootPhase } from './bootstrap.ts';
 import type { WebNoteStore } from './web-store.ts';
-import type { TagRenamePlan } from './tagRename.ts';
 import { deviceIdOf, fetchMe, makeTransport, type DeviceInfo } from './api.ts';
 import {
   buildTagTree, computeStats, filterByTag, findTagNode, groupByDay, heatmap, splitPinned, tagCounts,
@@ -94,7 +97,11 @@ export default function App({ store, bootPhase }: Props) {
     return store.listNotes();
   }, [store, version]);
   const tags = useMemo(() => tagCounts(notes), [notes]);
-  const tagTree = useMemo(() => buildTagTree(notes), [notes]);
+  const tagMeta = useMemo(() => {
+    void version;
+    return readTagMeta(store.getSetting()?.value);
+  }, [store, version]);
+  const tagTree = useMemo(() => buildTagTree(notes, tagMeta), [notes, tagMeta]);
   const stats = useMemo(() => computeStats(notes), [notes]);
   const heat = useMemo(() => heatmap(notes, now, 365), [notes, now]);
   const pending = notes.filter((n) => n.dirty).length + (store.getSetting()?.dirty ? 1 : 0);
@@ -224,27 +231,7 @@ export default function App({ store, bootPhase }: Props) {
     onCreated: () => setPlaceholderIndex((i) => i + 1),
   });
 
-  // 快捷键
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const mod = e.metaKey || e.ctrlKey;
-      if (!mod) return;
-      const key = e.key.toLowerCase();
-      if (key === 'k') {
-        e.preventDefault();
-        setSearchOpen(true);
-      } else if (key === '/' || key === 'n') {
-        e.preventDefault();
-        if (parseHash(location.hash).view !== 'all') navigate('#/');
-        setFocusTick((t) => t + 1);
-      } else if (e.key === ',') {
-        e.preventDefault();
-        navigate('#/settings');
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [navigate]);
+  useShortcuts({ navigate, setSearchOpen, setFocusTick });
 
   // 设置回调
   const settingsCb = buildSettingsCallbacks({
@@ -266,20 +253,16 @@ export default function App({ store, bootPhase }: Props) {
 
 
   const searchLocal = useCallback((query: string) => store.searchNotes(query), [store]);
-  // 标签重命名/合并：作为普通编辑分批落本地并后台推送（可中断续传）
-  const onApplyRename = useCallback(
-    (plan: TagRenamePlan) => {
-      try {
-        for (const change of plan.changes) engine.editNote(change.id, { content: change.after });
-      } catch {
-        // 写入失败时保留原有卡片，横幅会提示存储空间不足
-      }
-      refresh();
-      scheduleSync();
-      navigate(`#/tags/${encodeURIComponent(tagNameKey(plan.toName))}`);
-    },
-    [engine, navigate, refresh, scheduleSync],
-  );
+  // 标签操作（置顶/图标/改名/移动/删除）：正文改写与元数据副作用统一在 hook 内，可中断续传
+  const tagActions = useTagActions({
+    engine,
+    store,
+    refresh,
+    scheduleSync,
+    showToast,
+    navigate,
+    activeTagKey: route.view === 'tag' ? route.tagKey : null,
+  });
 
   const statusText = (() => {
     if (protocolTooOld) return COPY.syncOldClient;
@@ -303,6 +286,7 @@ export default function App({ store, bootPhase }: Props) {
         onNavigate={navigate}
         onSearch={() => setSearchOpen(true)}
         onClose={() => setSidebarOpen(false)}
+        onTagAction={tagActions.onOpen}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -357,7 +341,7 @@ export default function App({ store, bootPhase }: Props) {
               now={now}
               onOpenTag={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}
               onBack={() => navigate('#/')}
-              onApplyRename={onApplyRename}
+              onEditTag={() => tagActions.onOpen(route.tagKey ?? '', 'edit')}
               {...actions}
             />
           )}
@@ -380,6 +364,16 @@ export default function App({ store, bootPhase }: Props) {
           )}
         </main>
       </div>
+
+      <TagDialog
+        request={tagActions.dialog}
+        nodes={tagTree}
+        notes={notes}
+        onClose={tagActions.onClose}
+        onEditSubmit={tagActions.onEditSubmit}
+        onMoveSubmit={tagActions.onMoveSubmit}
+        onDeleteSubmit={tagActions.onDeleteSubmit}
+      />
 
       <SearchOverlay
         open={searchOpen}

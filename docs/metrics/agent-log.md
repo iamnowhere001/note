@@ -11,6 +11,7 @@
 | 2026-12-19 | M4-01 flomo HTML 导入 | 未计量 | 否（App.tsx 超 400 行守卫返工一次；环境 rustup 无默认工具链导致直接运行 test:contract 失败，与本卡无关） | 1 | 本机 `~/.cargo/bin/cargo` 为 rustup shim 但无默认 toolchain；以空 HOME 让脚本按设计跳过 Rust 契约测试后其余全绿（Rust 未验证） | 无（尚未合入） | ~2s（Rust 跳过） | 8 条 flomo 单测；首屏 JS 169.2KB（flomo 解析 chunk 3.15KB 懒加载）、CSS 7.8KB；未跑真实浏览器冒烟 |
 | 2026-12-19 | M1-06 多级标签 | 未计量 | 是 | 0 | 无 | 无（尚未合入） | ~3s | 5 条标签树单测；首屏 JS 170.4KB、CSS 8.0KB；headless Chromium 冒烟验证树展开、父级聚合 3 张、仅此标签 1 张与面包屑；未提交（工作区另有 Rust/desktop 改动） |
 | 2026-12-19 | M1-04 桌面端本地模式 | 未计量 | 否（Rust 1 处 ErrorCode 编译错误 + 1 处测试排序断言；rustup 安装被网络卡住后改 USTC 镜像；cargo 拉 crates.io 超时后改 USTC 稀疏索引；guard 扫描 target 后统一 target-dir 到仓库根） | 5 | 用户确认安装 Rust 工具链；本机 crates.io/static.rust-lang.org 直连极慢，配置了 `~/.cargo/config.toml` USTC 镜像 | 无（尚未合入） | ~3s（不含首次 cargo 编译） | Rust 13 项契约 + TS 16 项（含 SQL parity）；构建 `Note.app` debug 包（34MB）；真实 GUI 验证记录/搜索/导出 ZIP/重启持久化与本地模式设置页；`lsof` 无网络连接；首屏 JS 169.2KB；release/dmg 未获取 |
+| 2026-12-19 | M1-07 标签操作 | 未计量 | 否（App.tsx 超 400 行一次，拆 useShortcuts；补图标预设 1 次） | 1 | 无 | 无（尚未合入） | ~3s | 13 条新单测（tagMeta 6 + tagActions 7）+ tagTree/copy 扩展；首屏 JS 174.7KB、CSS 8.4KB；headless Chromium 冒烟验证置顶持久化、编辑名称/图标、移动、删除+撤销、含子标签删除与刷新持久化 |
 
 ## 月度回顾模板（15 分钟）
 

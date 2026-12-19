@@ -27,6 +27,15 @@ const REQUIRED_KEYS = [
   'editHint',
   'loginFailed',
   'trashEmpty',
+  'tagMore',
+  'tagPin',
+  'tagUnpin',
+  'tagEdit',
+  'tagMove',
+  'tagDelete',
+  'tagEditTitle',
+  'tagMoveTitle',
+  'tagDeleteTitle',
 ] as const;
 
 describe('文案快照（copy.ts 是界面文案唯一来源）', () => {

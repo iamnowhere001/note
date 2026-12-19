@@ -64,6 +64,33 @@ export const COPY = {
   tagRenameSame: '目标标签与当前标签相同。',
   tagRenameNoChange: '没有需要改写的卡片。',
   tagRenameScopeHint: '只改写这个标签本身，不影响子标签。',
+  tagMore: '标签操作',
+  tagPin: '置顶',
+  tagUnpin: '取消置顶',
+  tagEdit: '编辑名称/图标',
+  tagMove: '移动到…',
+  tagDelete: '删除标签',
+  tagEditTitle: '编辑标签',
+  tagEditButton: '编辑标签',
+  tagNameLabel: '标签名称',
+  tagIconLabel: '图标',
+  tagIconNone: '无图标',
+  tagIconCustomLabel: '自定义图标',
+  tagIconCustomPlaceholder: '输入一个表情或符号',
+  tagIconInvalid: '图标只支持 1–2 个字符，且不能包含空格或 #。',
+  tagEditConfirm: '保存修改',
+  tagMoveTitle: '移动到…',
+  tagMoveTargetLabel: '目标位置',
+  tagMoveRoot: '顶层（不归属其他标签）',
+  tagMoveConfirm: '确认移动',
+  tagMoveSame: '已经在这个位置了。',
+  tagMoveInvalid: '移动后会超出标签限制：最多 4 层、32 字。',
+  tagMoveNoChange: '没有需要改写的卡片。',
+  tagMoveMergeHint: '目标位置已有同名标签，移动后会合并。',
+  tagMovePlaceholder: '选择目标位置',
+  tagDeleteTitle: '删除标签',
+  tagDeleteConfirm: '删除标签',
+  tagDeleteNoChange: '没有可删除的卡片。',
   tagExpand: '展开',
   tagCollapse: '折叠',
   tagBreadcrumb: '标签路径',
@@ -127,6 +154,26 @@ export function placeholderAt(index: number): string {
 
 export function tagRenamePreview(count: number, merge: boolean): string {
   return merge ? `将把 ${count} 张卡片上的这个标签合并到目标标签` : `将改写 ${count} 张卡片上的标签`;
+}
+
+export function tagMovePreview(count: number, tagCount: number): string {
+  return tagCount > 1 ? `将改写 ${count} 张卡片上的 ${tagCount} 个标签` : `将改写 ${count} 张卡片上的标签`;
+}
+
+export function tagDeleteHint(name: string, count: number): string {
+  return `将把 #${name} 从 ${count} 张卡片中移除，卡片本身会保留。`;
+}
+
+export function tagDeleteIncludeChildren(count: number): string {
+  return `同时删除子标签（${count} 个）`;
+}
+
+export function tagDeleteEmptyWarning(count: number): string {
+  return `其中 ${count} 张卡片会变成空白。`;
+}
+
+export function tagDeletedToast(count: number): string {
+  return count > 0 ? `已删除标签，改写了 ${count} 张卡片` : '已删除标签';
 }
 
 export function tagCountSummary(count: number, scope: 'subtree' | 'self' | 'leaf'): string {

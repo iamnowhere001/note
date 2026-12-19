@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { LocalNote } from '@note/sync';
-import { COPY, tagCountSummary, tagRenamePreview, tagSelfEmpty } from '../copy.ts';
+import { COPY, tagCountSummary, tagSelfEmpty } from '../copy.ts';
 import { MemoList } from '../components/MemoList.tsx';
-import { planTagRename, type TagRenamePlan } from '../tagRename.ts';
 import type { NoteActions } from '../types.ts';
 import { filterByTag, groupByDay, splitPinned, tagAncestors, type TagNode } from '../view.ts';
 
@@ -14,14 +13,8 @@ interface Props extends NoteActions {
   now: number;
   onOpenTag: (key: string) => void;
   onBack: () => void;
-  onApplyRename: (plan: TagRenamePlan) => void;
+  onEditTag: () => void;
 }
-
-const ERR_TEXT = {
-  empty: COPY.tagRenameInvalid,
-  invalid: COPY.tagRenameInvalid,
-  same: COPY.tagRenameSame,
-} as const;
 
 export function TagView({
   tagKey,
@@ -31,14 +24,12 @@ export function TagView({
   now,
   onOpenTag,
   onBack,
-  onApplyRename,
+  onEditTag,
   onPin,
   onEdit,
   onDelete,
   onTag,
 }: Props) {
-  const [open, setOpen] = useState(false);
-  const [target, setTarget] = useState('');
   const [scope, setScope] = useState<'subtree' | 'self'>('subtree');
 
   const children = node?.children ?? [];
@@ -55,14 +46,6 @@ export function TagView({
   const chain = useMemo(() => tagAncestors(tagKey), [tagKey]);
   const nameSegs = tagName.split('/');
   const scopeKind = hasChildren ? (subtree ? 'subtree' : 'self') : 'leaf';
-
-  const result = useMemo(
-    () => (target.trim().length > 0 ? planTagRename(allNotes, tagKey, target) : null),
-    [allNotes, tagKey, target],
-  );
-  const plan = result?.ok ? result.plan : null;
-  const errorText = result && !result.ok ? ERR_TEXT[result.error] : null;
-  const canConfirm = plan !== null && plan.changes.length > 0;
 
   return (
     <div className="pb-10">
@@ -89,14 +72,20 @@ export function TagView({
             </nav>
           )}
           <h1 className="page-title truncate">
-            <span className="text-[var(--accent)]">#</span>
+            {node?.icon ? (
+              <span className="tag-title-icon" aria-hidden="true">
+                {node.icon}
+              </span>
+            ) : (
+              <span className="text-[var(--accent)]">#</span>
+            )}
             {tagName}
           </h1>
           <p className="page-sub tabular">{tagCountSummary(shownNotes.length, scopeKind)}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
-          <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="btn btn-line btn-sm">
-            {COPY.tagRename}
+          <button type="button" onClick={onEditTag} className="btn btn-line btn-sm">
+            {COPY.tagEditButton}
           </button>
           <button type="button" onClick={onBack} className="btn btn-text btn-sm">
             ← {COPY.back}时间线
@@ -136,72 +125,15 @@ export function TagView({
                 title={`#${c.name}`}
                 className="tag-chip"
               >
-                <span className="text-[var(--accent)] opacity-80">#</span>
+                {c.icon ? (
+                  <span aria-hidden="true">{c.icon}</span>
+                ) : (
+                  <span className="text-[var(--accent)] opacity-80">#</span>
+                )}
                 {c.segment}
                 <span className="tabular text-[11px] text-[var(--ink-muted)]">{c.totalCount}</span>
               </button>
             ))}
-          </div>
-        </section>
-      )}
-
-      {open && (
-        <section aria-label={COPY.tagRenameTitle} className="panel panel-pad mt-4 mb-3 flex flex-col gap-3">
-          <label className="flex flex-col gap-1.5 text-[12.5px] text-[var(--ink-muted)]">
-            {COPY.tagRenameTargetLabel}
-            <input
-              value={target}
-              onChange={(e) => setTarget(e.target.value)}
-              placeholder={COPY.tagRenameTargetPlaceholder}
-              aria-label={COPY.tagRenameTargetLabel}
-              className="field"
-            />
-          </label>
-          <p className="text-[12px] text-[var(--ink-muted)]">{COPY.tagRenameScopeHint}</p>
-          {errorText && (
-            <p className="text-[12px] text-[var(--danger)]" role="alert">
-              {errorText}
-            </p>
-          )}
-          {plan && (
-            <>
-              <p className="text-[13px] text-[var(--ink)]">
-                {plan.changes.length === 0 ? COPY.tagRenameNoChange : tagRenamePreview(plan.changes.length, plan.mergeIntoExisting)}
-              </p>
-              {plan.changes.length > 0 && (
-                <ul className="flex flex-col gap-1.5 text-[12px] leading-relaxed text-[var(--ink-muted)]">
-                  {plan.changes.slice(0, 3).map((c) => (
-                    <li key={c.id} className="line-clamp-2 rounded-[8px] bg-[var(--panel)] px-3 py-1.5">
-                      {c.after}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
-          )}
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={!canConfirm}
-              onClick={() => {
-                if (plan && canConfirm) onApplyRename(plan);
-                setOpen(false);
-                setTarget('');
-              }}
-              className="btn btn-primary btn-sm"
-            >
-              {COPY.tagRenameConfirm}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                setTarget('');
-              }}
-              className="btn btn-line btn-sm"
-            >
-              {COPY.cancel}
-            </button>
           </div>
         </section>
       )}

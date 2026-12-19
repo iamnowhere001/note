@@ -1,5 +1,6 @@
 /** 纯视图计算（无 DOM 依赖，全部可单测）。界面只读本地卡片，这些函数负责分组、统计、搜索与筛选。 */
 import { bruteMatches, parseSearchQuery, parseTags, tagNameKey, type SearchFilters } from '@note/core';
+import type { TagMetaMap } from './tagMeta.ts';
 
 export interface NoteView {
   id: string;
@@ -125,6 +126,10 @@ export interface TagNode {
   selfCount: number;
   /** 自身及所有子孙标签下的去重卡片数 */
   totalCount: number;
+  /** 是否置顶（来自标签元数据） */
+  pinned: boolean;
+  /** 自定义图标（emoji/符号），无则为 null（展示为 #） */
+  icon: string | null;
   children: TagNode[];
 }
 
@@ -137,8 +142,8 @@ interface MutableTagNode {
   children: Map<string, MutableTagNode>;
 }
 
-/** 由正文标签构建多级树：缺失的前缀自动补齐；父节点计数按卡片去重聚合子树 */
-export function buildTagTree(notes: NoteView[]): TagNode[] {
+/** 由正文标签构建多级树：缺失的前缀自动补齐；父节点计数按卡片去重聚合子树；置顶标签同级排前 */
+export function buildTagTree(notes: NoteView[], meta: TagMetaMap = {}): TagNode[] {
   const roots = new Map<string, MutableTagNode>();
   for (const n of activeNotes(notes)) {
     const seen = new Set<string>();
@@ -169,10 +174,10 @@ export function buildTagTree(notes: NoteView[]): TagNode[] {
       if (node) node.self.add(n.id);
     }
   }
-  return toTagNodes(roots);
+  return toTagNodes(roots, meta);
 }
 
-function toTagNodes(map: Map<string, MutableTagNode>): TagNode[] {
+function toTagNodes(map: Map<string, MutableTagNode>, meta: TagMetaMap): TagNode[] {
   return [...map.values()]
     .map((m) => ({
       key: m.key,
@@ -180,9 +185,14 @@ function toTagNodes(map: Map<string, MutableTagNode>): TagNode[] {
       segment: m.segment,
       selfCount: m.self.size,
       totalCount: m.all.size,
-      children: toTagNodes(m.children),
+      pinned: meta[m.key]?.pinned === true,
+      icon: meta[m.key]?.icon ?? null,
+      children: toTagNodes(m.children, meta),
     }))
-    .sort((a, b) => b.totalCount - a.totalCount || a.name.localeCompare(b.name, 'zh-CN'));
+    .sort((a, b) => {
+      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      return b.totalCount - a.totalCount || a.name.localeCompare(b.name, 'zh-CN');
+    });
 }
 
 export function findTagNode(nodes: TagNode[], key: string): TagNode | null {
