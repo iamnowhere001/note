@@ -163,15 +163,19 @@ pub fn clamp_to_monitor(rect: Rect, monitor: MonitorRect) -> Rect {
 
 /// 纯函数：优先保留与任意显示器重叠最多的一块并夹紧进去；完全不重叠（显示器已断开）时落到第一块显示器左上角。
 pub fn fit_to_monitors(rect: Rect, monitors: &[MonitorRect]) -> Option<Rect> {
-    let best = monitors
-        .iter()
-        .enumerate()
-        .max_by_key(|(_, m)| overlap(rect, **m))
-        .map(|(_, m)| *m)?;
-    if overlap(rect, best) == 0 {
-        return Some(clamp_to_monitor(Rect { x: best.x, y: best.y, ..rect }, best));
+    // 手写 fold 保证并列（尤其全部重叠为 0）时取第一块；max_by_key 并列会取最后一块
+    let mut best: Option<(u64, MonitorRect)> = None;
+    for m in monitors {
+        let area = overlap(rect, *m);
+        if best.is_none_or(|(best_area, _)| area > best_area) {
+            best = Some((area, *m));
+        }
     }
-    Some(clamp_to_monitor(rect, best))
+    let (best_overlap, monitor) = best?;
+    if best_overlap == 0 {
+        return Some(clamp_to_monitor(Rect { x: monitor.x, y: monitor.y, ..rect }, monitor));
+    }
+    Some(clamp_to_monitor(rect, monitor))
 }
 
 #[cfg(test)]
@@ -204,6 +208,15 @@ mod tests {
         let main = monitor(0, 0, 1440, 900);
         let rect = Rect { x: 2200, y: 120, width: 1100, height: 760 };
         let fitted = fit_to_monitors(rect, &[main]).unwrap();
+        assert_eq!(fitted, Rect { x: 0, y: 0, width: 1100, height: 760 });
+    }
+
+    #[test]
+    fn 多显示器且全部不重叠时落到第一块显示器() {
+        let main = monitor(0, 0, 1440, 900);
+        let side = monitor(1440, 0, 1920, 1080);
+        let rect = Rect { x: 5000, y: 120, width: 1100, height: 760 };
+        let fitted = fit_to_monitors(rect, &[main, side]).unwrap();
         assert_eq!(fitted, Rect { x: 0, y: 0, width: 1100, height: 760 });
     }
 

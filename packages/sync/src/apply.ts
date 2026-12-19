@@ -150,12 +150,16 @@ export function applySettingResult(ctx: ApplyContext, r: PushResult, mutationId:
       return r.status === 'applied' ? 'pushed' : 'none';
     }
     case 'conflict': {
-      // 设置无合并语义：以服务端 rev 大者为准（服务端当前值覆盖本地），通知由 dirty 状态体现
+      // 设置无合并语义：没有并发编辑时以服务端当前值为准；
+      // 若 push 等待响应期间本地又有新编辑（localNewer），保留本地新值并继续 dirty，下轮以服务端 rev 重推
       const server = r.setting;
-      if (server) {
+      if (localNewer) {
+        clearPending({ ...s, serverRev: server ? server.rev : 0, dirty: true });
+      } else if (server) {
         clearPending({ value: server.value, serverRev: server.rev, dirty: false, localEditSeq: s.localEditSeq, pending: null });
       } else {
-        clearPending({ ...s, serverRev: 0, dirty: false, pending: null });
+        // 服务端已无设置（如数据被清空）：保留本地值并以 baseRev=0 重推，不能悄悄标记为已同步
+        clearPending({ ...s, serverRev: 0, dirty: true });
       }
       return 'none';
     }

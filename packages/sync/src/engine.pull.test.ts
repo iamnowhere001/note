@@ -125,6 +125,79 @@ describe('SyncEngine：pull 与设置同步', () => {
     expect(store.getSetting()).toMatchObject({ value: { theme: 'dark', reviewCount: 9 }, serverRev: 4, dirty: false, pending: null });
   });
 
+  it('设置冲突：push 等待响应期间本地又有新编辑 → 保留新值并继续 dirty，下轮以服务端 rev 重推', async () => {
+    let engine!: SyncEngine;
+    let pushCalls = 0;
+    const h = engineWith({
+      async onPush(mutations) {
+        const m = mutations[0]!;
+        if (m.type !== 'setting.put') return { status: 200, body: { results: [], cursor: 0, limits: { push: 3, pull: 50 } } };
+        pushCalls += 1;
+        if (pushCalls === 1) {
+          // 响应返回前用户又改了一次设置
+          engine.setSetting({ theme: 'light', reviewCount: 8 });
+          return {
+            status: 200,
+            body: {
+              results: [{ mutationId: m.mutationId, status: 'conflict', setting: { value: { theme: 'server' }, rev: 4 } }],
+              cursor: 4,
+              limits: { push: 3, pull: 50 },
+            },
+          };
+        }
+        return {
+          status: 200,
+          body: {
+            results: [{ mutationId: m.mutationId, status: 'applied', setting: { value: m.payload.value, rev: m.baseRev + 1 } }],
+            cursor: 5,
+            limits: { push: 3, pull: 50 },
+          },
+        };
+      },
+    });
+    engine = h.engine;
+    engine.setSetting({ theme: 'light', reviewCount: 5 });
+    await engine.syncOnce();
+    const settingPuts = h.calls.pushBodies.map((b) => b[0]).filter((m) => m?.type === 'setting.put');
+    expect(settingPuts.map((m) => (m?.type === 'setting.put' ? m.baseRev : -1))).toEqual([0, 4]);
+    expect(h.store.getSetting()).toMatchObject({
+      value: { theme: 'light', reviewCount: 8 },
+      serverRev: 5,
+      dirty: false,
+      pending: null,
+    });
+  });
+
+  it('设置冲突：服务端返回「无设置」→ 保留本地值并重新以 baseRev=0 推送，不能悄悄标记为已同步', async () => {
+    let pushCalls = 0;
+    const h = engineWith({
+      onPush(mutations) {
+        const m = mutations[0]!;
+        if (m.type !== 'setting.put') return { status: 200, body: { results: [], cursor: 0, limits: { push: 3, pull: 50 } } };
+        pushCalls += 1;
+        if (pushCalls === 1) {
+          return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'conflict', setting: null }], cursor: 0, limits: { push: 3, pull: 50 } } };
+        }
+        return {
+          status: 200,
+          body: {
+            results: [{ mutationId: m.mutationId, status: 'applied', setting: { value: m.payload.value, rev: 1 } }],
+            cursor: 1,
+            limits: { push: 3, pull: 50 },
+          },
+        };
+      },
+    });
+    h.store.putSetting({ value: { theme: 'dark' }, serverRev: 3, dirty: true, localEditSeq: 1, pending: null });
+    await h.engine.syncOnce();
+    const baseRevs = h.calls.pushBodies
+      .map((b) => b[0])
+      .filter((m) => m?.type === 'setting.put')
+      .map((m) => (m?.type === 'setting.put' ? m.baseRev : -1));
+    expect(baseRevs).toEqual([3, 0]);
+    expect(h.store.getSetting()).toMatchObject({ value: { theme: 'dark' }, serverRev: 1, dirty: false, pending: null });
+  });
+
   it('自适应限流：pull 失败后减半，成功后逐步恢复', async () => {
     let fail = true;
     const { engine, store } = engineWith({

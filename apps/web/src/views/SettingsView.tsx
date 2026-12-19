@@ -65,11 +65,11 @@ export function SettingsView({
     };
   }, []);
 
-  // Esc 关闭 + Tab 焦点圈定在弹窗内
+  // Esc 关闭 + Tab 焦点圈定在弹窗内（搜索弹层打开时不接管键盘，否则 Tab 会把焦点从搜索框抢回设置弹窗）
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (paused) return;
       if (e.key === 'Escape') {
-        if (paused) return;
         e.preventDefault();
         onClose();
         return;

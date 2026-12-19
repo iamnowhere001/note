@@ -7,6 +7,7 @@ import {
   bumpReviewSalt,
   readReviewPrefs,
   readReviewSalt,
+  subscribeReviewPrefs,
   writeReviewPrefs,
   type ReviewPrefs,
 } from '../reviewPrefs.ts';
@@ -31,6 +32,9 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
   useEffect(() => {
     setSalt(readReviewSalt(date));
   }, [date]);
+
+  // 设置以弹窗形式打开时本页不会卸载：订阅偏好变更，关闭设置后立即按新偏好选卡
+  useEffect(() => subscribeReviewPrefs(() => setPrefs(readReviewPrefs())), []);
 
   const updatePrefs = (next: ReviewPrefs) => {
     setPrefs(next);

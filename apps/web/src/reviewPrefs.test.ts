@@ -10,6 +10,7 @@ import {
   readReviewSalt,
   reviewReminderDue,
   setReviewReminder,
+  subscribeReviewPrefs,
   wasReviewReminded,
   writeReviewPrefs,
   type PrefsStorage,
@@ -26,6 +27,19 @@ function memStorage(initial: Record<string, string> = {}): PrefsStorage & { data
 }
 
 describe('回顾偏好与本地盐值（ADR-0009）', () => {
+  it('写入偏好会通知订阅者（设置弹窗修改后，已挂载的回顾页可立即刷新）', () => {
+    const storage = memStorage();
+    let hits = 0;
+    const off = subscribeReviewPrefs(() => {
+      hits += 1;
+    });
+    writeReviewPrefs({ ...DEFAULT_REVIEW_PREFS, count: 7 }, storage);
+    expect(readReviewPrefs(storage).count).toBe(7);
+    off();
+    writeReviewPrefs({ ...DEFAULT_REVIEW_PREFS, count: 3 }, storage);
+    expect(hits).toBe(1);
+  });
+
   it('缺省与损坏数据回退默认值：数量 5、最短 7 天、无范围、无提醒', () => {
     expect(readReviewPrefs(memStorage())).toEqual(DEFAULT_REVIEW_PREFS);
     expect(readReviewPrefs(memStorage({ 'note.review.prefs': '{bad json' }))).toEqual(DEFAULT_REVIEW_PREFS);

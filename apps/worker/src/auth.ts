@@ -124,7 +124,14 @@ export function readToken(request: Request): { token: string; fromCookie: boolea
   }
   const cookie = request.headers.get('cookie') ?? '';
   const match = /(?:^|;\s*)note_session=([^;]+)/.exec(cookie);
-  if (match && match[1]) return { token: decodeURIComponent(match[1]), fromCookie: true };
+  if (match && match[1]) {
+    try {
+      return { token: decodeURIComponent(match[1]), fromCookie: true };
+    } catch {
+      // 畸形百分号编码的 Cookie 按未登录处理，不能让鉴权抛 500
+      return null;
+    }
+  }
   return null;
 }
 

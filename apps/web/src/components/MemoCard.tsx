@@ -234,6 +234,8 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
             }}
             onKeyDown={(e) => {
               if (e.key === 'Escape') {
+                // 输入法组合期间的 Esc 只用于取消候选词，不能顺手把整段编辑草稿丢掉
+                if (composingRef.current || e.nativeEvent.isComposing) return;
                 e.preventDefault();
                 cancelEdit();
               } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !composingRef.current && !e.nativeEvent.isComposing) {

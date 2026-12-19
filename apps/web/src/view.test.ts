@@ -194,6 +194,16 @@ describe('卡片元信息与标签页输入（M1-08）', () => {
     expect(appendTagIfMissing('  ', '灵感')).toBe('#灵感');
     expect(appendTagIfMissing('前缀 #灵感笔记', '灵感')).toBe('前缀 #灵感笔记 #灵感');
     expect(appendTagIfMissing('写到一半 #', '灵感')).toBe('写到一半 #灵感');
+    expect(appendTagIfMissing('写到一半#', '灵感')).toBe('写到一半# #灵感');
+    expect(appendTagIfMissing('#', '灵感')).toBe('#灵感');
+  });
+
+  it('searchNotes 的 before 上界按本地次日零点计算（含当天全部卡片、不含次日）', () => {
+    const notes = [
+      { id: 'd14', content: '睡眠', createdAt: new Date(2026, 11, 14, 23, 59).getTime(), pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] },
+      { id: 'd15', content: '睡眠', createdAt: new Date(2026, 11, 15, 0, 0).getTime(), pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] },
+    ];
+    expect(searchNotes(notes, '睡眠 before:2026-12-14').map((h) => h.note.id)).toEqual(['d14']);
   });
 });
 

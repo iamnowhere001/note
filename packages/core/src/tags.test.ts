@@ -12,6 +12,12 @@ describe('标签解析', () => {
     expect(parseTags('#tag#tag2').map((t) => t.name)).toEqual(['tag']);
   });
 
+  it('URL 紧跟中文且片段位于可作标签边界的标点后时，也不算标签', () => {
+    expect(parseTags('看https://example.com/?#frag 后面 #真标签').map((t) => t.name)).toEqual(['真标签']);
+    expect(parseTags('参考https://x.com/path。#frag')).toEqual([]);
+    expect(renameTag('看https://x.com/?#a #a', 'a', 'b')).toBe('看https://x.com/?#a #b');
+  });
+
   it('最多 4 层、32 字；超限不算标签', () => {
     expect(parseTags('#a/b/c/d').map((t) => t.name)).toEqual(['a/b/c/d']);
     expect(parseTags('#a/b/c/d/e')).toEqual([]);

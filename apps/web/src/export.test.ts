@@ -118,6 +118,33 @@ describe('导入 JSON / ZIP 与导出→导入计数一致', () => {
     expect(() => importBackup(new Uint8Array([1, 2, 3]))).toThrow();
   });
 
+  it('导入容错：带 BOM 的 JSON 可解析；缺字段的旧卡片补齐默认值而不是带病进入界面', () => {
+    const raw =
+      '\uFEFF' +
+      JSON.stringify({
+        notes: { a: { id: 'a', content: '旧卡片', createdAt: 1000, attachmentIds: ['x', 3], serverRev: -2 } },
+        pending: {},
+        setting: null,
+        meta: {},
+      });
+    const snap = parseBackupJson(raw);
+    expect(snap.notes['a']).toEqual({
+      id: 'a',
+      content: '旧卡片',
+      createdAt: 1000,
+      clientCreatedAt: 1000,
+      updatedAt: 1000,
+      pinned: false,
+      deletedAt: null,
+      conflictOf: null,
+      attachmentIds: ['x'],
+      serverRev: 0,
+      dirty: false,
+      localEditSeq: 0,
+      neverSynced: false,
+    });
+  });
+
   it('导出→导入到全新本地库后卡片计数一致', async () => {
     const notes = [note('a', { content: '一' }), note('b', { content: '二', deletedAt: NOW })];
     const zip = await exportZip(snapshotOf(notes), NOW);

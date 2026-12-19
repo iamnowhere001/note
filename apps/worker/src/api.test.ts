@@ -85,6 +85,11 @@ describe('鉴权 / 文件 / 备份 / 维护 / 账号', () => {
     expect(me.status).toBe(200);
   });
 
+  it('畸形百分号编码的会话 Cookie 按未登录处理（401），而不是让鉴权抛 500', async () => {
+    const res = await h.request('/api/v1/me', { headers: { cookie: 'note_session=%E0%A4%A' } });
+    expect(res.status).toBe(401);
+  });
+
   it('附件上传：MIME 白名单 / 魔数 / 幂等 / 冲突 / 下载 ETag', async () => {
     const id = crypto.randomUUID();
     const sha = await shaPng();

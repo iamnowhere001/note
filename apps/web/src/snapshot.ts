@@ -17,16 +17,38 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
-function isLocalNote(v: unknown): v is LocalNote {
-  if (!isRecord(v)) return false;
-  return typeof v.id === 'string' && typeof v.content === 'string' && typeof v.createdAt === 'number';
+function isNumber(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v);
+}
+
+/** 补齐缺失字段并丢弃非法值（旧版备份或缺字段的手改文件不应让界面渲染崩溃） */
+function normalizeNote(v: unknown): LocalNote | null {
+  if (!isRecord(v)) return null;
+  if (typeof v.id !== 'string' || typeof v.content !== 'string' || !isNumber(v.createdAt)) return null;
+  const createdAt = v.createdAt;
+  return {
+    id: v.id,
+    content: v.content,
+    createdAt,
+    clientCreatedAt: isNumber(v.clientCreatedAt) ? v.clientCreatedAt : createdAt,
+    updatedAt: isNumber(v.updatedAt) ? v.updatedAt : createdAt,
+    pinned: v.pinned === true,
+    deletedAt: isNumber(v.deletedAt) ? v.deletedAt : null,
+    conflictOf: typeof v.conflictOf === 'string' ? v.conflictOf : null,
+    attachmentIds: Array.isArray(v.attachmentIds) ? v.attachmentIds.filter((x): x is string => typeof x === 'string') : [],
+    serverRev: isNumber(v.serverRev) && v.serverRev >= 0 ? Math.trunc(v.serverRev) : 0,
+    dirty: v.dirty === true,
+    localEditSeq: isNumber(v.localEditSeq) && v.localEditSeq >= 0 ? Math.trunc(v.localEditSeq) : 0,
+    neverSynced: v.neverSynced === true,
+  };
 }
 
 /** 接受旧 JSON 备份、新 notes.json 与 localStorage 快照；格式不合法抛出中文错误 */
 export function parseBackupJson(json: string): StoreSnapshot {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(json);
+    // 某些编辑器/工具导出的 UTF-8 文件带 BOM，JSON.parse 不接受
+    parsed = JSON.parse(json.charCodeAt(0) === 0xfeff ? json.slice(1) : json);
   } catch {
     throw new Error('不是有效的 note 备份文件');
   }
@@ -36,14 +58,16 @@ export function parseBackupJson(json: string): StoreSnapshot {
   if (Array.isArray(rawNotes)) {
     notes = {};
     for (const item of rawNotes) {
-      if (!isLocalNote(item)) throw new Error('不是有效的 note 备份文件');
-      notes[item.id] = item;
+      const normalized = normalizeNote(item);
+      if (!normalized) throw new Error('不是有效的 note 备份文件');
+      notes[normalized.id] = normalized;
     }
   } else if (isRecord(rawNotes)) {
     notes = {};
     for (const [id, item] of Object.entries(rawNotes)) {
-      if (!isLocalNote(item)) throw new Error('不是有效的 note 备份文件');
-      notes[id] = item;
+      const normalized = normalizeNote(item);
+      if (!normalized) throw new Error('不是有效的 note 备份文件');
+      notes[id] = normalized;
     }
   } else {
     throw new Error('不是有效的 note 备份文件');

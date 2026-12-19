@@ -1,6 +1,7 @@
 /** 纯视图计算（无 DOM 依赖，全部可单测）。界面只读本地卡片，这些函数负责分组、统计、搜索与筛选。 */
 import {
   bruteMatches,
+  isTagBoundary,
   parseSearchQuery,
   parseTags,
   tagNameKey,
@@ -27,7 +28,6 @@ export interface DayGroup<T extends NoteView> {
   notes: T[];
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
 
 export function startOfLocalDay(ts: number): number {
@@ -95,7 +95,10 @@ export function dayLabel(ts: number, now: number): string {
   const today = startOfLocalDay(now);
   const target = startOfLocalDay(ts);
   if (target === today) return '今天';
-  if (target === today - DAY_MS) return '昨天';
+  // 用本地日历回退一天，避免夏令时切换日「今天 - 24h」不等于昨天零点
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (target === yesterday.getTime()) return '昨天';
   const d = new Date(ts);
   const base = `${d.getMonth() + 1}月${d.getDate()}日 ${WEEKDAYS[d.getDay()]}`;
   return d.getFullYear() === new Date(now).getFullYear() ? base : `${d.getFullYear()}年${base}`;
@@ -282,7 +285,10 @@ export function appendTagIfMissing(content: string, tagName: string): string {
   const has = parseTags(trimmed).some((t) => t.key === key || t.key.startsWith(`${key}/`));
   if (has) return trimmed;
   if (trimmed.length === 0) return `#${tagName}`;
-  if (trimmed.endsWith('#')) return `${trimmed}${tagName}`;
+  // 只有结尾的 `#` 前面是合法边界（行首/空白/标点）时才能直接拼接，否则补空格，避免 `foo#标签` 不被识别
+  if (trimmed.endsWith('#') && isTagBoundary(trimmed.length === 1 ? '' : (trimmed[trimmed.length - 2] ?? ''))) {
+    return `${trimmed}${tagName}`;
+  }
   return `${trimmed} #${tagName}`;
 }
 
@@ -319,7 +325,10 @@ export function searchNotes<T extends NoteView>(notes: T[], query: string): Sear
     pool = pool.filter((n) => startOfLocalDay(n.createdAt) >= after);
   }
   if (f.before !== null) {
-    const before = f.before + DAY_MS;
+    // f.before 是本地零点，上界取「次日零点」而不是 +24h，避免夏令时切换日边界偏移
+    const nextDay = new Date(f.before);
+    nextDay.setDate(nextDay.getDate() + 1);
+    const before = nextDay.getTime();
     pool = pool.filter((n) => startOfLocalDay(n.createdAt) < before);
   }
   const hits: SearchHit<T>[] = [];

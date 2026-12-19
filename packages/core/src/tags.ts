@@ -21,7 +21,8 @@ const MAX_LEVELS = 4;
 const MAX_CHARS = 32;
 
 const TAG_CHAR = /[\p{L}\p{N}\p{M}_\-/]/u;
-const URL_PREFIX = /^[a-z][a-z0-9+.-]*:\/\/[^\s]*$/i;
+/** 匹配 token 末尾出现的完整 URL（允许 URL 前紧跟中文等非 scheme 字符，如“看https://x.com/#a”） */
+const URL_PREFIX = /(?:^|[^a-z0-9+.-])[a-z][a-z0-9+.-]*:\/\/[^\s]*$/i;
 /** `#` 之前允许出现的字符：空白、开括号、常见中英标点（不含 `/`、`#`） */
 const ALLOWED_BEFORE = /[\s(\[（【「『《〈{，,。.；;：:、！!？?"'“‘]/;
 

@@ -7,6 +7,15 @@ export interface Route {
   focusId: string | null;
 }
 
+/** 手动改错的 hash（非法百分号编码）不能让整个应用崩溃：解码失败时退回原文 */
+function safeDecode(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
 export function parseHash(hash: string): Route {
   const h = (hash.replace(/^#/, '') || '/').split('?')[0] ?? '/';
   if (h.startsWith('/review')) return { view: 'review', tagKey: null, focusId: null };
@@ -14,8 +23,8 @@ export function parseHash(hash: string): Route {
   if (h.startsWith('/stats')) return { view: 'stats', tagKey: null, focusId: null };
   if (h.startsWith('/trash')) return { view: 'trash', tagKey: null, focusId: null };
   if (h.startsWith('/settings')) return { view: 'settings', tagKey: null, focusId: null };
-  if (h.startsWith('/tags/')) return { view: 'tag', tagKey: decodeURIComponent(h.slice(6)), focusId: null };
-  if (h.startsWith('/note/')) return { view: 'all', tagKey: null, focusId: decodeURIComponent(h.slice(6)) };
+  if (h.startsWith('/tags/')) return { view: 'tag', tagKey: safeDecode(h.slice(6)), focusId: null };
+  if (h.startsWith('/note/')) return { view: 'all', tagKey: null, focusId: safeDecode(h.slice(6)) };
   return { view: 'all', tagKey: null, focusId: null };
 }
 

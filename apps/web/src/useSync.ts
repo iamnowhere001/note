@@ -144,13 +144,16 @@ export function useSync(opts: SyncHookOptions) {
   useEffect(() => {
     if (isDesktop) return;
     let cancelled = false;
-    fetchMe(baseUrlRef.current).then((me) => {
-      if (!cancelled && me) {
-        setEmail(me.email);
-        setLastSyncAt(store.getMeta().lastSyncAt);
-        setLastBackupAt(store.getMeta().lastBackupAt);
-      }
-    });
+    fetchMe(baseUrlRef.current)
+      .then((me) => {
+        if (!cancelled && me) {
+          setEmail(me.email);
+          setLastSyncAt(store.getMeta().lastSyncAt);
+          setLastBackupAt(store.getMeta().lastBackupAt);
+        }
+      })
+      // 服务端不可达时保持未登录态即可，不能留下未处理的 Promise 拒绝
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };

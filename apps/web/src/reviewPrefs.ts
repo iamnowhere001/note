@@ -68,6 +68,16 @@ export function readReviewPrefs(storage: PrefsStorage | null = defaultStorage())
   }
 }
 
+const listeners = new Set<() => void>();
+
+/** 订阅回顾偏好变更：设置弹窗改完偏好后，底层仍未卸载的回顾页需要立即刷新 */
+export function subscribeReviewPrefs(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 export function writeReviewPrefs(prefs: ReviewPrefs, storage: PrefsStorage | null = defaultStorage()): void {
   if (!storage) return;
   try {
@@ -75,6 +85,7 @@ export function writeReviewPrefs(prefs: ReviewPrefs, storage: PrefsStorage | nul
   } catch {
     // 配额不足时忽略偏好持久化，不影响卡片数据
   }
+  for (const listener of [...listeners]) listener();
 }
 
 /** 当天本地盐值：默认 0；「换一批」+1，仅影响本机当天 */

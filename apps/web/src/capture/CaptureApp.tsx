@@ -85,18 +85,23 @@ export function CaptureApp() {
         if (text) applyPrefill(text);
       })
       .catch(() => undefined);
+    let disposed = false;
     let unlistenPrefill: (() => void) | null = null;
     let unlistenFocus: (() => void) | null = null;
     void tauriListen<string>('capture-prefill', applyPrefill).then((fn) => {
-      unlistenPrefill = fn;
+      // 监听注册是异步的：若组件已卸载（如 StrictMode 首次挂载被清理），立即反注册避免泄漏
+      if (disposed) fn();
+      else unlistenPrefill = fn;
     });
     void tauriListen('capture-focus', () => {
       focus();
       window.setTimeout(applyResize, 60);
     }).then((fn) => {
-      unlistenFocus = fn;
+      if (disposed) fn();
+      else unlistenFocus = fn;
     });
     return () => {
+      disposed = true;
       unlistenPrefill?.();
       unlistenFocus?.();
     };
