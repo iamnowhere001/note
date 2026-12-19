@@ -22,8 +22,7 @@
 | [M1-06](M1-06-multi-level-tags.md) | 多级标签（侧栏层级树、父级聚合、面包屑与子标签导航） | 已完成 |
 | [M1-08](M1-08-home-flomo-ux.md) | 主页面参考 flomo：独立卡片流、卡片「…」菜单、标签胶囊、顶栏搜索、标签页输入台 | 已完成 |
 | [M1-07](M1-07-tag-actions.md) | 标签操作（置顶、编辑名称/图标、移动到…、删除标签） | 已完成 |
-| [M1-08](M1-08-home-flomo-ux.md) | 主页面参考 flomo 的体验优化（卡片流 / 菜单 / 标签页输入台） | 进行中（工作区未提交） |
-| [M1-09](M1-09-sidebar-top-flomo.md) | 侧栏顶部参考 flomo：统计放大、12 周自然周热力与月份标签 | 已完成（工作区未提交） |
+| [M1-09](M1-09-sidebar-top-flomo.md) | 侧栏顶部参考 flomo：统计放大、12 周自然周热力与月份标签 | 已完成 |
 | [M2-01](M2-01-auth-security.md) | 鉴权全流程与安全边界 | 已完成 |
 | [M2-02](M2-02-sync-state-and-matrix.md) | 同步状态机对齐与 §6.7 场景矩阵 | 已完成 |
 | [M2-03](M2-03-weekly-backup-restore.md) | 客户端每周逻辑备份与 backup:restore 演练 | 已完成（R2 来源未实跑） |
@@ -32,9 +31,10 @@
 | [M3-01](M3-01-review-and-stats.md) | 每日回顾选卡/偏好/提醒、随机漫步与统计 | 已完成 |
 | [M3-02](M3-02-quick-capture.md) | 桌面快捷记录：托盘、全局快捷键、小窗、note:// 深链 | 已完成 |
 | [M3-03](M3-03-verify-and-docs.md) | M3 收敛验证与文档收尾 | 已完成 |
-| [M4-02](M4-02-settings-redesign.md) | 设置页参考 flomo 双栏改造（分类导航 / 分组行 / 主题预览卡 / 快捷键速查） | 已完成（工作区未提交） |
-| [M4-03](M4-03-visual-polish.md) | 视觉与交互精修（纸纹光晕、页头统一、卡片与输入台手感、细节动效） | 已完成（工作区未提交） |
-| [M4-04](M4-04-macos-desktop-polish.md) | macOS 桌面端原生体验精修（中文菜单栏、Overlay 标题栏、托盘模板图标、窗口态记忆、快捷小窗手感、深链与访达显示） | 已完成（工作区未提交） |
+| [M4-02](M4-02-settings-redesign.md) | 设置页参考 flomo 双栏改造（分类导航 / 分组行 / 主题预览卡 / 快捷键速查） | 已完成 |
+| [M4-03](M4-03-visual-polish.md) | 视觉与交互精修（纸纹光晕、页头统一、卡片与输入台手感、细节动效） | 已完成 |
+| [M4-04](M4-04-macos-desktop-polish.md) | macOS 桌面端原生体验精修（中文菜单栏、Overlay 标题栏、托盘模板图标、窗口态记忆、快捷小窗手感、深链与访达显示） | 已完成 |
+| [M4-05](M4-05-tag-tree-polish.md) | 侧栏标签树细节精修（整行高亮、计数与「…」同位互换、子级引导线） | 已完成 |
 
 ## 任务卡模板
 
@@ -66,5 +66,6 @@
 ## 提交与尾注
 
 - 提交信息：`<type>(<scope>): <一句话>`（feat | fix | perf | refactor | test | docs | chore | build）。
-- 完成后：勾选验收项 → 写「实际改动与偏差」→ 更新 `CHANGELOG.md` 的 Unreleased → 在 `docs/metrics/agent-log.md` 追加一行。
-- 发现范围扩大：在卡里追加 `## 发现` 并停下等确认，不自行扩权。
+- 完成后一条命令收尾：`pnpm close-card <卡ID> --summary "<实际改动与偏差，≤ 3 行>"`（更新本表状态、追加卡尾注、在 `CHANGELOG.md` 顶部 Unreleased 追加一行；`--dry-run` 只预览）。`docs/metrics/agent-log.md` 按需记一句返工原因，可选。
+- `CHANGELOG.md` 只读写顶部 `## [Unreleased]`，不整读。
+- 发现范围扩大：可逆、≤ 3 个文件且 ≤ 100 行的顺手改动，自行完成并写进「实际改动与偏差」；涉及红线（依赖 / 协议 / 数据模型 / 删改测试 / 不可逆操作）才追加 `## 发现` 并停下等确认。

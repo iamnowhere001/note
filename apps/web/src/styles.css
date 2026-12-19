@@ -655,45 +655,67 @@
     transition: color var(--dur-fast) ease, opacity var(--dur-fast) ease;
   }
 
-  .tag-item {
+  /* 标签树：整行圆角高亮（含展开箭头与「…」）；子级缩进 + 左侧引导线 */
+  .tag-list,
+  .tag-children {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    width: 100%;
-    min-height: 32px;
-    padding: 0 12px;
-    border-radius: 9px;
-    text-align: left;
-    font-size: 13px;
-    color: var(--ink-muted);
-    transition:
-      background-color var(--dur-fast) ease,
-      color var(--dur-fast) ease;
+    flex-direction: column;
+    gap: 2px;
   }
 
-  .tag-item:hover {
-    color: var(--ink);
-    background: var(--accent-wash);
+  .tag-children {
+    margin-top: 2px;
+    padding-left: 16px;
+    animation: tag-children-in var(--dur-base) var(--ease);
   }
 
-  .tag-item.is-active {
-    color: var(--accent);
-    background: var(--accent-wash);
-    font-weight: 600;
+  .tag-children > .tag-node {
+    position: relative;
+  }
+
+  .tag-children > .tag-node::before {
+    content: '';
+    position: absolute;
+    left: -4px;
+    top: -2px;
+    bottom: -2px;
+    width: 1px;
+    background: var(--line-soft);
+  }
+
+  .tag-children > .tag-node:first-child::before {
+    top: 0;
+  }
+
+  .tag-children > .tag-node:last-child::before {
+    bottom: auto;
+    height: 18px;
+  }
+
+  @keyframes tag-children-in {
+    from {
+      opacity: 0;
+      transform: translateY(-2px);
+    }
   }
 
   .tag-row {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 2px;
     min-width: 0;
+    min-height: 36px;
+    padding-right: 4px;
+    border-radius: 10px;
+    transition: background-color var(--dur-fast) ease;
   }
 
-  .tag-row > .tag-item {
-    flex: 1 1 auto;
-    min-width: 0;
-    width: auto;
+  .tag-row:hover {
+    background: var(--accent-wash);
+  }
+
+  .tag-row.is-active {
+    background: color-mix(in srgb, var(--accent) 11%, transparent);
   }
 
   .tag-caret {
@@ -701,20 +723,76 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 22px;
-    height: 32px;
-    border-radius: 7px;
+    width: 24px;
+    height: 36px;
+    border-radius: 8px;
     color: var(--ink-muted);
-    opacity: 0.75;
+    opacity: 0.62;
     transition:
       color var(--dur-fast) ease,
-      background-color var(--dur-fast) ease;
+      opacity var(--dur-fast) ease;
   }
 
-  button.tag-caret:hover {
+  .tag-caret svg {
+    transition: transform var(--dur-fast) var(--ease);
+  }
+
+  .tag-caret[aria-expanded='false'] svg {
+    transform: rotate(-90deg);
+  }
+
+  .tag-row:hover .tag-caret,
+  .tag-caret:focus-visible {
     color: var(--ink);
-    background: var(--accent-wash);
+    opacity: 0.9;
+  }
+
+  .tag-item {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    min-height: 36px;
+    padding: 0 8px 0 0;
+    border-radius: 8px;
+    text-align: left;
+    font-size: 13px;
+    color: var(--ink);
+    transition: color var(--dur-fast) ease;
+  }
+
+  .tag-item-label {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .tag-hash {
+    flex: none;
+    margin-right: 5px;
+    font-weight: 600;
+    color: var(--accent);
+    opacity: 0.72;
+    transition: opacity var(--dur-fast) ease;
+  }
+
+  .tag-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tag-row:hover .tag-hash,
+  .tag-row.is-active .tag-hash {
     opacity: 1;
+  }
+
+  .tag-row.is-active .tag-item {
+    color: var(--accent);
+    font-weight: 600;
   }
 
   .tag-crumbs {
@@ -773,7 +851,19 @@
     display: inline-flex;
     flex: none;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
+  }
+
+  .tag-count {
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    opacity: 0.78;
+    transition: opacity var(--dur-fast) ease;
+  }
+
+  .tag-row.is-active .tag-count {
+    color: var(--accent);
+    opacity: 0.9;
   }
 
   .tag-pin {
@@ -782,9 +872,9 @@
   }
 
   .tag-glyph {
-    display: inline-block;
+    flex: none;
     min-width: 1.1em;
-    margin-right: 3px;
+    margin-right: 4px;
     font-size: 12.5px;
     line-height: 1;
   }
@@ -796,38 +886,58 @@
     vertical-align: -2px;
   }
 
+  /* 计数与「…」同槽互换：悬停 / 键盘聚焦 / 菜单展开时计数淡出、更多按钮接管原位 */
   .tag-more {
+    position: absolute;
+    top: 50%;
+    right: 2px;
     display: inline-flex;
-    flex: none;
     align-items: center;
     justify-content: center;
     width: 28px;
-    height: 30px;
-    border-radius: 7px;
+    height: 28px;
+    margin-top: -14px;
+    border-radius: 8px;
     color: var(--ink-muted);
     opacity: 0;
+    pointer-events: none;
     transition:
       opacity var(--dur-fast) ease,
       color var(--dur-fast) ease,
       background-color var(--dur-fast) ease;
   }
 
+  .tag-row:hover .tag-count,
+  .tag-row:has(.tag-item:focus-visible) .tag-count,
+  .tag-row:has(.tag-more:focus-visible) .tag-count,
+  .tag-row:has(.tag-more[aria-expanded='true']) .tag-count {
+    opacity: 0;
+  }
+
   .tag-row:hover .tag-more,
-  .tag-row:focus-within .tag-more,
-  .tag-more[aria-expanded='true'] {
+  .tag-row:has(.tag-item:focus-visible) .tag-more,
+  .tag-row:has(.tag-more:focus-visible) .tag-more,
+  .tag-row:has(.tag-more[aria-expanded='true']) .tag-more {
     opacity: 0.9;
+    pointer-events: auto;
   }
 
   .tag-more:hover,
+  .tag-more:focus-visible,
   .tag-more[aria-expanded='true'] {
     color: var(--ink);
     background: var(--accent-wash);
     opacity: 1;
   }
 
+  /* 触屏没有悬停：更多按钮回落到行内右侧，与计数并排常显 */
   @media (hover: none) {
     .tag-more {
+      position: static;
+      flex: none;
+      margin-top: 0;
       opacity: 0.75;
+      pointer-events: auto;
     }
   }
 

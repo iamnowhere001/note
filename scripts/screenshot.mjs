@@ -1,0 +1,146 @@
+#!/usr/bin/env node
+/**
+ * headless Chromium 截图核对（pnpm screenshot [场景…] [--out 目录]）。
+ * 场景：home / menu / search / settings / stats。每个场景输出 3 张：
+ * desktop-light（1440×900）、desktop-dark、mobile-light（390×844）。
+ * 自启 Vite 开发服务器（独立端口 5391），结束自动关闭；控制台只打印汇总与失败项（≤ 10 行）。
+ */
+import { spawn } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { chromium } from '@playwright/test';
+
+const ALL = ['home', 'menu', 'search', 'settings', 'stats'];
+const args = process.argv.slice(2);
+const outIdx = args.indexOf('--out');
+const outDir = outIdx >= 0 ? args[outIdx + 1] : '.screenshots/latest';
+const picked = args.filter((a, i) => !a.startsWith('--') && i !== outIdx + 1);
+const scenarios = picked.length ? picked : ALL;
+const unknown = scenarios.filter((s) => !ALL.includes(s));
+if (unknown.length > 0) {
+  console.error(`SCREENSHOT_FAIL：未知场景 ${unknown.join(', ')}；可选：${ALL.join(' / ')}`);
+  process.exit(1);
+}
+
+const root = process.cwd();
+const port = 5391;
+const base = `http://127.0.0.1:${port}/`;
+const viteBin = join(root, 'apps/web/node_modules/vite/bin/vite.js');
+// --bypass-lock：允许与本地已开的 dev server（5173）并存，使用独立端口互不干扰
+const server = spawn(process.execPath, [viteBin, '--host', '127.0.0.1', '--port', String(port), '--strictPort', '--bypass-lock'], {
+  cwd: join(root, 'apps/web'),
+  stdio: 'ignore',
+});
+let serverExited = false;
+server.on('exit', () => { serverExited = true; });
+
+async function waitServer() {
+  for (let i = 0; i < 120; i += 1) {
+    if (serverExited) throw new Error('vite 启动失败');
+    try {
+      const res = await fetch(base);
+      if (res.ok) return;
+    } catch {
+      // 还没起来
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error('vite 启动超时（30s）');
+}
+
+// 标签放在句中：句尾的 #标签 会唤起补全浮层并吃掉 ⌘Enter（会被当成「接受补全」）
+const SEED = [
+  '#读书 今天读完了《卡片笔记写作法》：记下来只是开始，愿意回头看才算数。',
+  '#产品 想法：本地优先意味着点发送就落库，不等网络。',
+  '#生活 周末去东湖骑车，风很好，顺手记一条。',
+];
+
+const PROFILES = [
+  { name: 'desktop-light', viewport: { width: 1440, height: 900 }, theme: 'light' },
+  { name: 'desktop-dark', viewport: { width: 1440, height: 900 }, theme: 'dark' },
+  { name: 'mobile-light', viewport: { width: 390, height: 844 }, theme: 'light' },
+];
+
+const sendKey = process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter';
+
+async function runScenario(page, scenario) {
+  await page.keyboard.press('Escape');
+  if (scenario === 'home') await page.evaluate(() => { location.hash = '#/'; });
+  if (scenario === 'settings') await page.evaluate(() => { location.hash = '#/settings'; });
+  if (scenario === 'stats') await page.evaluate(() => { location.hash = '#/stats'; });
+  if (scenario === 'menu') {
+    await page.evaluate(() => { location.hash = '#/'; });
+    await page.waitForTimeout(200);
+    await page.locator('.memo-item').first().hover();
+    await page.locator('button[aria-label="卡片操作"]').first().click();
+  }
+  if (scenario === 'search') {
+    await page.evaluate(() => { location.hash = '#/'; });
+    await page.waitForTimeout(150);
+    await page.keyboard.press('Meta+K');
+  }
+  await page.waitForTimeout(350);
+}
+
+async function runProfile(browser, profile, failures) {
+  const ctx = await browser.newContext({ viewport: profile.viewport, colorScheme: profile.theme });
+  await ctx.addInitScript((theme) => {
+    try { localStorage.setItem('note.theme', theme); } catch { /* 忽略 */ }
+  }, profile.theme);
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e).slice(0, 160)));
+  try {
+    await page.goto(base, { waitUntil: 'domcontentloaded' });
+    const composer = page.locator('textarea[aria-label="卡片内容"]');
+    await composer.waitFor({ state: 'visible', timeout: 15000 });
+    for (const text of SEED) {
+      await composer.fill(text);
+      await composer.press('Escape');
+      await page.waitForTimeout(60);
+      await composer.press(sendKey);
+      await page.waitForTimeout(150);
+    }
+    await page.waitForTimeout(250);
+    for (const scenario of scenarios) {
+      try {
+        await runScenario(page, scenario);
+        await page.screenshot({ path: join(outDir, `${scenario}-${profile.name}.png`) });
+      } catch (e) {
+        failures.push(`${scenario}/${profile.name}: ${String(e).split('\n')[0].slice(0, 140)}`);
+      }
+    }
+  } catch (e) {
+    failures.push(`${profile.name}: 启动或写入失败 ${String(e).split('\n')[0].slice(0, 140)}`);
+  }
+  if (errors.length > 0) failures.push(`${profile.name}: 页面报错 ${[...new Set(errors)].slice(0, 2).join(' | ')}`);
+  await ctx.close();
+}
+
+async function main() {
+  mkdirSync(outDir, { recursive: true });
+  await waitServer();
+  const browser = await chromium.launch();
+  const failures = [];
+  try {
+    for (const profile of PROFILES) await runProfile(browser, profile, failures);
+  } finally {
+    await browser.close();
+  }
+  if (failures.length > 0) {
+    console.error(`SCREENSHOT_FAIL（${failures.length} 项）：\n${failures.slice(0, 8).join('\n')}`);
+    process.exitCode = 1;
+  } else {
+    console.log(`SCREENSHOT_OK ${scenarios.length * PROFILES.length} 张 → ${outDir}（场景：${scenarios.join('/')}）`);
+  }
+}
+
+main()
+  .catch((e) => {
+    console.error(`SCREENSHOT_FAIL：${String(e).split('\n')[0]}`);
+    process.exitCode = 1;
+  })
+  .finally(() => {
+    server.kill('SIGTERM');
+  });

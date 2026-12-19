@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { COPY } from '../copy.ts';
 import type { TagMenuAction } from '../types.ts';
 import { tagAncestors, type TagNode } from '../view.ts';
-import { IconChevron, IconPin } from './Icon.tsx';
+import { IconCaret, IconPin } from './Icon.tsx';
 import { TagMenu } from './TagMenu.tsx';
 
 interface Props {
@@ -42,15 +42,15 @@ export function TagTree({ nodes, activeTag, onSelect, onTagAction }: Props) {
     });
   };
 
-  const render = (list: TagNode[], depth: number): ReactNode => (
-    <ul className="flex flex-col gap-0.5">
+  const render = (list: TagNode[], depth: number, className: string): ReactNode => (
+    <ul className={className}>
       {list.map((node) => {
         const hasChildren = node.children.length > 0;
         const open = hasChildren && isOpen(node.key, depth);
         const active = activeTag === node.key;
         return (
-          <li key={node.key}>
-            <div className="tag-row" style={{ paddingLeft: `${depth * 12}px` }}>
+          <li key={node.key} className="tag-node">
+            <div className={`tag-row${active ? ' is-active' : ''}`}>
               {hasChildren ? (
                 <button
                   type="button"
@@ -59,7 +59,7 @@ export function TagTree({ nodes, activeTag, onSelect, onTagAction }: Props) {
                   aria-label={`${open ? COPY.tagCollapse : COPY.tagExpand} ${node.name}`}
                   onClick={() => toggle(node.key, depth)}
                 >
-                  <IconChevron className={`transition-transform duration-150 ${open ? 'rotate-90' : ''}`} />
+                  <IconCaret />
                 </button>
               ) : (
                 <span className="tag-caret" aria-hidden="true" />
@@ -68,31 +68,34 @@ export function TagTree({ nodes, activeTag, onSelect, onTagAction }: Props) {
                 type="button"
                 onClick={() => onSelect(node.key)}
                 title={`#${node.name}`}
-                className={`tag-item ${active ? 'is-active' : ''}`}
+                aria-current={active ? 'page' : undefined}
+                className="tag-item"
               >
-                <span className="truncate">
+                <span className="tag-item-label">
                   {node.icon ? (
                     <span className="tag-glyph" aria-hidden="true">
                       {node.icon}
                     </span>
                   ) : (
-                    <span className="mr-0.5 text-[var(--accent)] opacity-70">#</span>
+                    <span className="tag-hash" aria-hidden="true">
+                      #
+                    </span>
                   )}
-                  {node.segment}
+                  <span className="tag-name">{node.segment}</span>
                 </span>
                 <span className="tag-row-meta">
                   {node.pinned && <IconPin size={11} className="tag-pin" />}
-                  <span className="tabular text-[11px] opacity-70">{node.totalCount}</span>
+                  <span className="tag-count tabular">{node.totalCount}</span>
                 </span>
               </button>
               <TagMenu node={node} onAction={onTagAction} />
             </div>
-            {open && render(node.children, depth + 1)}
+            {open && render(node.children, depth + 1, 'tag-children')}
           </li>
         );
       })}
     </ul>
   );
 
-  return render(nodes, 0);
+  return render(nodes, 0, 'tag-list');
 }

@@ -8,19 +8,17 @@ function findCargo() {
   const home = homedir();
   const candidates = [join(home, '.cargo', 'bin', 'cargo'), 'cargo'];
   for (const bin of candidates) {
-    if (bin === 'cargo') {
-      const probe = spawnSync(bin, ['--version'], { stdio: 'ignore' });
-      if (probe.status === 0) return bin;
-    } else if (existsSync(bin)) {
-      return bin;
-    }
+    // rustup shim 存在但没有默认 toolchain 时会返回非 0：必须实际探测，不能只看文件存在
+    if (bin === 'cargo' && !existsSync(bin)) continue;
+    const probe = spawnSync(bin, ['--version'], { stdio: 'ignore' });
+    if (probe.status === 0) return bin;
   }
   return null;
 }
 
 const cargo = findCargo();
 if (!cargo) {
-  console.log('[test:rust] 未找到 cargo，跳过 Rust LocalDb 契约测试（环境阻塞，不计为通过）。');
+  console.log('[test:rust] 未找到可用的 cargo（不存在或无默认工具链），跳过 Rust LocalDb 契约测试（环境阻塞，不计为通过）。');
   process.exit(0);
 }
 

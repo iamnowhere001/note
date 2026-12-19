@@ -40,17 +40,19 @@ pnpm exec wrangler deploy
 
 | 命令 | 说明 |
 |---|---|
-| `pnpm check` | 全部包 typecheck + 单测 |
-| `pnpm test:sync` | 同步状态机 + Worker 集成收敛用例 |
+| `pnpm check` | 全部包 typecheck + 单测（只显失败） |
+| `pnpm test:sync` | Worker 集成同步收敛用例（状态机单测在 `check` 中） |
 | `pnpm test:worker` | Worker 鉴权/CAS/幂等/协议/附件/备份/维护 |
-| `pnpm verify:ux` | 色板对比度 + 文案快照 |
+| `pnpm verify:ux` | 色板对比度 + 文案快照（已并入 `check`，独立复跑用） |
+| `pnpm close-card <卡ID>` | 任务卡收尾：尾注 + 索引状态 + CHANGELOG Unreleased |
+| `pnpm screenshot [场景…]` | headless Chromium 截图核对（home/menu/search/settings/stats） |
 | `pnpm verify:budget` | 首屏 JS/CSS gzip 预算（先 `pnpm build`） |
 | `pnpm verify` | 提交前唯一完成标准 |
 | `pnpm dev:worker` | 本地 `wrangler dev`（D1/R2 用 `--local` 模拟） |
 
 ## 文档
 
-- 产品与技术方案：[`Note-产品与技术方案-v3.0.md`](Note-产品与技术方案-v3.0.md)
+- 产品与技术方案：[`Note-产品与技术方案-v3.0.md`](Note-产品与技术方案-v3.0.md)（查章节先看 [`docs/spec-index.md`](docs/spec-index.md)）
 - 文档索引（任务卡、ADR、体验不变量、度量）：[`docs/README.md`](docs/README.md)
 - 贡献指南：[`CONTRIBUTING.md`](CONTRIBUTING.md) · 安全策略：[`SECURITY.md`](SECURITY.md) · 变更日志：[`CHANGELOG.md`](CHANGELOG.md)
 - Agent 协作约定：[`AGENTS.md`](AGENTS.md)（写给编码 Agent，也适合人类快速理解仓库约束）

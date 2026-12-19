@@ -166,6 +166,15 @@ export function IconChevron({ size = 12, className }: IconProps) {
   );
 }
 
+/** 实心小三角：标签树展开指示（默认朝下，折叠态由样式旋转 -90° 朝右） */
+export function IconCaret({ size = 8, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 8 8" className={className} aria-hidden="true">
+      <path d="M1.5 2.5h5L4 6.2z" fill="currentColor" stroke="currentColor" strokeWidth="0.8" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function IconCheck({ size = 14, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>

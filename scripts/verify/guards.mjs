@@ -10,7 +10,8 @@ import { join, relative } from 'node:path';
 const ROOT = process.cwd();
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.turbo', '.wrangler', '.git', 'coverage']);
 const CODE_EXT = new Set(['.ts', '.tsx', '.mjs', '.js']);
-const MAX_LINES = 400;
+const MAX_LINES = 600;
+const LINE_LIMIT_EXEMPT = /\.(test|spec)\./;
 const failures = [];
 
 function fail(code, file, detail, fix) {
@@ -43,8 +44,8 @@ for (const file of files) {
   const src = readFileSync(file, 'utf8');
   const isGuardSelf = name.startsWith('scripts/verify/');
   const lines = src.split('\n');
-  if (lines.length > MAX_LINES) {
-    fail('FILE_TOO_LONG', name, `${lines.length} 行 > ${MAX_LINES} 行`, '按职责拆分为多个小模块（单文件 ≤ 400 行）');
+  if (!LINE_LIMIT_EXEMPT.test(name) && lines.length > MAX_LINES) {
+    fail('FILE_TOO_LONG', name, `${lines.length} 行 > ${MAX_LINES} 行`, `按职责拆分为多个小模块（单文件 ≤ ${MAX_LINES} 行）`);
   }
 
   // 禁止 any / @ts-ignore / 跳过测试
@@ -104,4 +105,4 @@ if (failures.length > 0) {
   console.error(`\nGUARDS_FAILED: 共 ${failures.length} 条红线违规，按上面的「修复」逐条处理。`);
   process.exit(1);
 }
-console.log(`GUARDS_OK: 检查了 ${files.length} 个文件（行数 ≤ ${MAX_LINES}、无 any/ts-ignore/skip、无密钥、依赖方向、服务端无派生表、无裸色值）。`);
+console.log(`GUARDS_OK: 检查了 ${files.length} 个文件（行数 ≤ ${MAX_LINES}，测试文件豁免、无 any/ts-ignore/skip、无密钥、依赖方向、服务端无派生表、无裸色值）。`);

@@ -11,18 +11,18 @@
 
 1. 读 [`AGENTS.md`](AGENTS.md)（红线与命令）和 [`docs/README.md`](docs/README.md)（索引）。
 2. 从 [`docs/tasks/README.md`](docs/tasks/README.md) 找任务卡或新开一张卡（目标 / 非目标 / 可测验收 / 涉及文件 / 估时风险）。
-3. 先写/改失败测试（红）→ 最小实现（绿）→ `pnpm verify` 全绿 → 勾选验收、写卡尾注、更新 `CHANGELOG.md` 的 Unreleased。
+3. 按类型写测试（`core`/`sync`/`worker`/协议先写失败测试；纯 UI/样式/文案卡可先实现后补测试或截图）→ `pnpm verify` 全绿 → `pnpm close-card <卡ID> --summary "…"` 一次写完卡尾注、索引状态与 `CHANGELOG.md` 顶部 Unreleased。
 4. 一卡一会话、一卡一提交；提交信息遵循 Conventional Commits（`feat(sync): …`、`fix(search): …`）。
 
 ## 提交前检查（Definition of Done）
 
 - [ ] 任务卡验收清单全部勾选；`pnpm verify` 全绿。
 - [ ] 没有新增 `any`、`@ts-ignore`、`skip`/`only`；没有删除/放宽测试。
-- [ ] 单文件 ≤ 400 行；依赖方向 `core ← db ← sync ← apps` 未被破坏。
+- [ ] 单文件 ≤ 600 行（测试文件豁免）；依赖方向 `core ← db ← sync ← apps` 未被破坏。
 - [ ] 涉及数据：迁移只增不改，带迁移测试；涉及协议：先 ADR，旧客户端得到 426 或兼容。
-- [ ] 涉及 UI：验证对比度（`verify:ux`）、文案只从 `copy.ts` 取、键盘/IME 可达、不弹成功类 Toast。
+- [ ] 涉及 UI：对比度/文案守卫通过（`check` 已含 `tokens.test.ts`、`copy.test.ts`，也可 `pnpm verify:ux` 独立复跑）、文案只从 `copy.ts` 取、键盘/IME 可达、不弹成功类 Toast；视觉改动跑 `pnpm screenshot` 留图核对。
 - [ ] 新增运行时依赖：在 PR 写明体积（KB）与 CPU 影响，默认拒绝。
-- [ ] `docs/tasks/` 卡尾注 + `CHANGELOG.md` Unreleased 已更新；新决策有 ADR。
+- [ ] `docs/tasks/` 卡尾注、索引状态与 `CHANGELOG.md` Unreleased 已通过 `pnpm close-card` 更新；新决策有 ADR。
 
 ## 红线
 
