@@ -1,0 +1,28 @@
+/** Web 端本地库统一接口：localStorage（回退）与 sqlite-wasm + OPFS（主路径）都实现它。 */
+import type { LocalNote, NoteStore } from '@note/sync';
+import type { StoreSnapshot } from './snapshot.ts';
+
+export interface SearchResult {
+  note: LocalNote;
+  score: number;
+}
+
+export type StorageKind = 'sqlite' | 'localStorage';
+
+export interface WebNoteStore extends NoteStore {
+  readonly kind: StorageKind;
+  /** 本地搜索（sqlite 走 Worker 内 FTS + 精确后过滤；localStorage 走纯函数暴力匹配） */
+  searchNotes(query: string): Promise<SearchResult[]>;
+  exportSnapshot(): StoreSnapshot;
+  importSnapshot(snapshot: StoreSnapshot): { notes: number };
+  exportAll(): string;
+  importAll(json: string): { notes: number };
+  clearAll(): void;
+  /** 清理本地图片缓存（配额不足时的引导动作）；返回清理条数 */
+  clearImageCache(): number;
+  /** 订阅「本地存储空间不足」状态变化；返回取消订阅函数 */
+  subscribeStorage(listener: (full: boolean) => void): () => void;
+  /** sahpool 扩容（仅 sqlite 实现）；返回新容量（文件槽位数） */
+  addCapacity?(entries: number): Promise<number>;
+  close(): void;
+}

@@ -8,6 +8,7 @@ import {
   normalizeText,
   planQuery,
   escapeLike,
+  parseSearchQuery,
 } from './search.ts';
 
 /** 用 node:sqlite 的真实 FTS5 模拟本地索引，验证「FTS 召回 + 后过滤」与暴力匹配完全一致 */
@@ -63,6 +64,26 @@ describe('确定性 CJK bigram 索引', () => {
 
   it('escapeLike 转义特殊字符', () => {
     expect(escapeLike('100%_a\\b')).toBe('100\\%\\_a\\\\b');
+  });
+
+  it('parseSearchQuery 解析筛选语法与自由词（本地 FTS 与视图共用）', () => {
+    expect(parseSearchQuery('睡眠 #健康/* has:image is:pinned after:2026-12-01 before:2026-12-31')).toEqual({
+      terms: ['睡眠'],
+      tag: '#健康/*',
+      hasImage: true,
+      pinnedOnly: true,
+      after: new Date(2026, 11, 1).getTime(),
+      before: new Date(2026, 11, 31).getTime(),
+    });
+    expect(parseSearchQuery('   ')).toEqual({
+      terms: [],
+      tag: null,
+      hasImage: false,
+      pinnedOnly: false,
+      after: null,
+      before: null,
+    });
+    expect(parseSearchQuery('after:bad').after).toBeNull();
   });
 
   it('FTS + 后过滤 与暴力子串匹配完全一致（固定样例）', () => {

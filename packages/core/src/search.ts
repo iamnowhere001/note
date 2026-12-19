@@ -131,6 +131,36 @@ export function escapeLike(term: string): string {
   return term.replace(/[\\%_]/g, (m) => `\\${m}`);
 }
 
+export interface SearchFilters {
+  terms: string[];
+  tag: string | null;
+  hasImage: boolean;
+  pinnedOnly: boolean;
+  after: number | null;
+  before: number | null;
+}
+
+function parseDateArg(s: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+  const t = new Date(`${s}T00:00:00`).getTime();
+  return Number.isNaN(t) ? null : t;
+}
+
+/** 解析搜索框筛选语法：空格分词、`#标签`、`has:image`、`is:pinned`、`after:/before:YYYY-MM-DD` */
+export function parseSearchQuery(query: string): SearchFilters {
+  const out: SearchFilters = { terms: [], tag: null, hasImage: false, pinnedOnly: false, after: null, before: null };
+  for (const tok of query.trim().split(/\s+/u)) {
+    if (!tok) continue;
+    if (tok.startsWith('#') && tok.length > 1) out.tag = tok;
+    else if (tok === 'has:image') out.hasImage = true;
+    else if (tok === 'is:pinned') out.pinnedOnly = true;
+    else if (tok.startsWith('after:')) out.after = parseDateArg(tok.slice(6));
+    else if (tok.startsWith('before:')) out.before = parseDateArg(tok.slice(7));
+    else out.terms.push(tok);
+  }
+  return out;
+}
+
 export interface Range {
   start: number;
   end: number;

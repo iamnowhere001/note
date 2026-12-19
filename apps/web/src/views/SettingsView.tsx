@@ -260,15 +260,17 @@ export function SettingsView({ theme, sync, cb }: Props) {
           <input
             ref={fileRef}
             type="file"
-            accept="application/json,.json"
+            accept="application/json,application/zip,.json,.zip"
             className="hidden"
             onChange={async (e) => {
               const file = e.target.files?.[0];
               e.target.value = '';
               if (!file) return;
-              const text = await file.text();
+              const buf = new Uint8Array(await file.arrayBuffer());
+              const isZip = buf.length >= 4 && buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04;
+              const data = isZip ? buf : new TextDecoder().decode(buf);
               if (!window.confirm('导入会覆盖这台设备上的本地数据（云端不受影响）。继续吗？')) return;
-              cb.importData(text);
+              cb.importData(data);
             }}
           />
           <button
@@ -281,7 +283,9 @@ export function SettingsView({ theme, sync, cb }: Props) {
             {COPY.clearLocal}
           </button>
         </div>
-        <p className="mt-2 text-[12px] text-[var(--ink-muted)]">导出文件包含全部本地卡片、待同步队列与设置；导入前建议先导出一份。</p>
+        <p className="mt-2 text-[12px] text-[var(--ink-muted)]">
+          导出为 ZIP（notes.json、按月份 Markdown 与 manifest 校验和），离线可用；导入支持 ZIP 或 JSON，会覆盖本地数据，导入前建议先导出一份。
+        </p>
       </section>
     </div>
   );

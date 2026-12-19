@@ -1,43 +1,37 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SyncEngine, AuthError, ProtocolError, type SyncNotice, type SyncTransport } from '@note/sync';
-import { uuidv7 } from '@note/core';
-import { COPY } from './copy.ts';
+import { tagNameKey, uuidv7 } from '@note/core';
+import { COPY, storageClearedCache } from './copy.ts';
 import { Sidebar } from './components/Sidebar.tsx';
 import { TopBar } from './components/TopBar.tsx';
 import { Composer } from './components/Composer.tsx';
 import { MemoList } from './components/MemoList.tsx';
 import { SearchOverlay } from './components/SearchOverlay.tsx';
+import { FallbackNotice, StorageFullBanner } from './components/NoticeBanners.tsx';
+import { ToastView, type ToastState } from './components/Toast.tsx';
 import { ReviewView } from './views/ReviewView.tsx';
 import { RandomView } from './views/RandomView.tsx';
 import { StatsView } from './views/StatsView.tsx';
 import { TrashView } from './views/TrashView.tsx';
+import { TagView } from './views/TagView.tsx';
 import { SettingsView } from './views/SettingsView.tsx';
 import { parseHash, readStored, type Route } from './router.ts';
 import { useTheme } from './useTheme.ts';
 import { buildSettingsCallbacks } from './settingsActions.ts';
 import { useNoteActions } from './useNoteActions.ts';
-import { LocalStorageNoteStore } from './store.ts';
+import type { BootPhase } from './bootstrap.ts';
+import type { WebNoteStore } from './web-store.ts';
+import type { TagRenamePlan } from './tagRename.ts';
 import { deviceIdOf, fetchMe, makeTransport, type DeviceInfo } from './api.ts';
-import {
-  computeStats,
-  filterByTag,
-  groupByDay,
-  heatmap,
-  splitPinned,
-  tagCounts,
-} from './view.ts';
+import { computeStats, filterByTag, groupByDay, heatmap, splitPinned, tagCounts } from './view.ts';
 
-interface Toast {
-  message: string;
-  actionLabel?: string;
-  action?: () => void;
+interface Props {
+  store: WebNoteStore;
+  bootPhase: BootPhase;
+  bootReason?: string;
 }
 
-export default function App() {
-  const storeRef = useRef<LocalStorageNoteStore | null>(null);
-  if (!storeRef.current) storeRef.current = new LocalStorageNoteStore();
-  const store = storeRef.current;
-
+export default function App({ store, bootPhase }: Props) {
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
   const [route, setRoute] = useState<Route>(() => parseHash(location.hash));
@@ -46,9 +40,10 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [focusTick, setFocusTick] = useState(0);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
-  const [toast, setToast] = useState<Toast | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [storageFull, setStorageFull] = useState(false);
   const toastTimer = useRef<number | null>(null);
-
+  useEffect(() => store.subscribeStorage(setStorageFull), [store]);
   const [theme, setThemeState] = useTheme();
   const [baseUrl, setBaseUrlState] = useState<string>(() => readStored('note.serverBase', ''));
   const [email, setEmail] = useState<string | null>(null);
@@ -273,6 +268,23 @@ export default function App() {
   const groups = useMemo(() => groupByDay(timeline, now), [timeline, now]);
   const isEmpty = notes.filter((n) => n.deletedAt === null).length === 0;
 
+
+  const searchLocal = useCallback((query: string) => store.searchNotes(query), [store]);
+  // 标签重命名/合并：作为普通编辑分批落本地并后台推送（可中断续传）
+  const onApplyRename = useCallback(
+    (plan: TagRenamePlan) => {
+      try {
+        for (const change of plan.changes) engine.editNote(change.id, { content: change.after });
+      } catch {
+        // 写入失败时保留原有卡片，横幅会提示存储空间不足
+      }
+      refresh();
+      scheduleSync();
+      navigate(`#/tags/${encodeURIComponent(tagNameKey(plan.toName))}`);
+    },
+    [engine, navigate, refresh, scheduleSync],
+  );
+
   const statusText = (() => {
     if (protocolTooOld) return COPY.syncOldClient;
     if (!email) return COPY.localOnly;
@@ -283,7 +295,6 @@ export default function App() {
   })();
 
   const actions = { onPin, onEdit, onDelete, onTag };
-
   return (
     <div className="flex min-h-screen">
       <Sidebar
@@ -308,6 +319,18 @@ export default function App() {
           onSearch={() => setSearchOpen(true)}
         />
 
+        {bootPhase === 'fallback' && <FallbackNotice />}
+        {storageFull && (
+          <StorageFullBanner
+            onExport={() => void settingsCb.exportData()}
+            onClearCache={() => {
+              const cleared = store.clearImageCache();
+              refresh();
+              showToast(storageClearedCache(cleared));
+            }}
+          />
+        )}
+
         <main className="mx-auto w-full max-w-[760px] flex-1 px-4 pb-28 md:px-8">
           {route.view === 'all' && (
             <>
@@ -317,6 +340,7 @@ export default function App() {
                   placeholderIndex={placeholderIndex}
                   hint={COPY.composerHint}
                   focusTick={focusTick}
+                  tags={tags}
                 />
               </div>
               {isEmpty ? (
@@ -327,24 +351,20 @@ export default function App() {
             </>
           )}
 
-          {route.view === 'tag' && (
-            <>
-              <div className="flex items-baseline justify-between gap-3 pt-6 pb-1">
-                <h1 className="truncate text-[20px] font-semibold text-[var(--ink)]">
-                  <span className="text-[var(--accent)]">#</span>
-                  {activeTagName}
-                </h1>
-                <button type="button" onClick={() => navigate('#/')} className="shrink-0 text-[13px] text-[var(--ink-muted)] hover:text-[var(--ink)]">
-                  {COPY.back}时间线
-                </button>
-              </div>
-              <p className="tabular pb-1 text-[13px] text-[var(--ink-muted)]">{shownNotes.length} 张卡片（不含子标签）</p>
-              {shownNotes.length === 0 ? (
-                <p className="py-10 text-[15px] text-[var(--ink-muted)]">这个标签下暂时没有卡片。</p>
-              ) : (
-                <MemoList pinned={pinned} timeline={timeline} groups={groups} now={now} {...actions} />
-              )}
-            </>
+          {route.view === 'tag' && route.tagKey !== null && (
+            <TagView
+              tagKey={route.tagKey}
+              tagName={activeTagName ?? route.tagKey}
+              allNotes={notes}
+              pinned={pinned}
+              timeline={timeline}
+              groups={groups}
+              shownCount={shownNotes.length}
+              now={now}
+              onBack={() => navigate('#/')}
+              onApplyRename={onApplyRename}
+              {...actions}
+            />
           )}
 
           {route.view === 'review' && (
@@ -367,33 +387,13 @@ export default function App() {
 
       <SearchOverlay
         open={searchOpen}
-        notes={notes}
+        search={searchLocal}
         initialQuery=""
         onClose={() => setSearchOpen(false)}
         onOpenNote={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
       />
 
-      {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="toast-in fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-[12px] border border-[var(--line-strong)] bg-[var(--surface)] px-4 py-2 text-[13px] text-[var(--ink)] shadow-[var(--shadow-overlay)]"
-        >
-          <span className="max-w-[420px]">{toast.message}</span>
-          {toast.actionLabel && toast.action && (
-            <button
-              type="button"
-              onClick={() => {
-                toast.action?.();
-                setToast(null);
-              }}
-              className="shrink-0 font-medium text-[var(--accent)] hover:underline"
-            >
-              {toast.actionLabel}
-            </button>
-          )}
-        </div>
-      )}
+      {toast && <ToastView toast={toast} onDismiss={() => setToast(null)} />}
     </div>
   );
 }

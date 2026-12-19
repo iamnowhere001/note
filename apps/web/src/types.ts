@@ -28,8 +28,8 @@ export interface SettingsCallbacks {
   syncNow: () => void;
   refreshDevices: () => void;
   revokeDevice: (id: string) => Promise<void>;
-  exportData: () => void;
-  importData: (json: string) => void;
+  exportData: () => void | Promise<void>;
+  importData: (data: string | Uint8Array) => void;
   clearLocal: () => void;
   setTheme: (mode: ThemeMode) => void;
 }

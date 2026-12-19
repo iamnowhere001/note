@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTags, renameTag, uniqueTags, rewriteTags } from './tags.ts';
+import { isTagBoundary, isValidTagName, parseTags, renameTag, uniqueTags, rewriteTags } from './tags.ts';
 
 describe('标签解析', () => {
   it('识别开头、空白与中文标点后的标签', () => {
@@ -29,6 +29,31 @@ describe('标签解析', () => {
     const uniq = uniqueTags(content);
     expect(uniq).toHaveLength(1);
     expect(uniq[0]?.name).toBe('Work');
+  });
+});
+
+describe('标签边界与合法名（补全/重命名共用）', () => {
+  it('isTagBoundary：行首、空白、开括号、中文标点可开始标签；字母与 / 不可', () => {
+    expect(isTagBoundary('')).toBe(true);
+    expect(isTagBoundary(' ')).toBe(true);
+    expect(isTagBoundary('\n')).toBe(true);
+    expect(isTagBoundary('（')).toBe(true);
+    expect(isTagBoundary('，')).toBe(true);
+    expect(isTagBoundary('a')).toBe(false);
+    expect(isTagBoundary('/')).toBe(false);
+    expect(isTagBoundary('#')).toBe(false);
+  });
+
+  it('isValidTagName：最多 4 层、32 码点、允许字符；空层与非法字符拒绝', () => {
+    expect(isValidTagName('读书/认知')).toBe(true);
+    expect(isValidTagName('a/b/c/d')).toBe(true);
+    expect(isValidTagName('a/b/c/d/e')).toBe(false);
+    expect(isValidTagName('读书//认知')).toBe(false);
+    expect(isValidTagName('带 空格')).toBe(false);
+    expect(isValidTagName('#带井号')).toBe(false);
+    expect(isValidTagName('')).toBe(false);
+    expect(isValidTagName('12345678901234567890123456789012')).toBe(true);
+    expect(isValidTagName('123456789012345678901234567890123')).toBe(false);
   });
 });
 

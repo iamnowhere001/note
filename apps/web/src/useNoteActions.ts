@@ -3,11 +3,11 @@ import { useCallback } from 'react';
 import { tagNameKey } from '@note/core';
 import type { SyncEngine } from '@note/sync';
 import { COPY } from './copy.ts';
-import type { LocalStorageNoteStore } from './store.ts';
+import type { WebNoteStore } from './web-store.ts';
 
 export interface NoteActionDeps {
   engine: SyncEngine;
-  store: LocalStorageNoteStore;
+  store: WebNoteStore;
   refresh: () => void;
   scheduleSync: () => void;
   showToast: (message: string, actionLabel?: string, action?: () => void) => void;
@@ -24,61 +24,75 @@ export function useNoteActions({
   navigate,
   onCreated,
 }: NoteActionDeps) {
+  const guarded = useCallback(
+    (fn: () => void): boolean => {
+      try {
+        fn();
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error && err.name === 'StorageFullError' ? COPY.storageFull : '本地写入失败，请稍后重试');
+        return false;
+      }
+    },
+    [showToast],
+  );
+
   const createNote = useCallback(
     (content: string) => {
-      engine.createNote({ content });
+      const ok = guarded(() => engine.createNote({ content }));
+      if (!ok) throw new Error('本地写入失败');
       onCreated();
       refresh();
       scheduleSync();
     },
-    [engine, onCreated, refresh, scheduleSync],
+    [engine, guarded, onCreated, refresh, scheduleSync],
   );
   const onPin = useCallback(
     (id: string) => {
       const n = store.getNote(id);
       if (!n) return;
-      engine.editNote(id, { pinned: !n.pinned });
+      if (!guarded(() => engine.editNote(id, { pinned: !n.pinned }))) return;
       refresh();
       scheduleSync();
     },
-    [engine, refresh, scheduleSync, store],
+    [engine, guarded, refresh, scheduleSync, store],
   );
   const onEdit = useCallback(
     (id: string, content: string) => {
-      engine.editNote(id, { content });
+      if (!guarded(() => engine.editNote(id, { content }))) return;
       refresh();
       scheduleSync();
     },
-    [engine, refresh, scheduleSync],
+    [engine, guarded, refresh, scheduleSync],
   );
   const onDelete = useCallback(
     (id: string) => {
-      engine.editNote(id, { deletedAt: Date.now() });
+      if (!guarded(() => engine.editNote(id, { deletedAt: Date.now() }))) return;
       refresh();
       scheduleSync();
       showToast(COPY.movedToTrash, COPY.undo, () => {
-        engine.editNote(id, { deletedAt: null });
+        if (!guarded(() => engine.editNote(id, { deletedAt: null }))) return;
         refresh();
         scheduleSync();
       });
     },
-    [engine, refresh, scheduleSync, showToast],
+    [engine, guarded, refresh, scheduleSync, showToast],
   );
   const onRestore = useCallback(
     (id: string) => {
-      engine.editNote(id, { deletedAt: null });
+      if (!guarded(() => engine.editNote(id, { deletedAt: null }))) return;
       refresh();
       scheduleSync();
     },
-    [engine, refresh, scheduleSync],
+    [engine, guarded, refresh, scheduleSync],
   );
   const onDeleteForever = useCallback(
     (id: string) => {
-      store.deleteNote(id);
+      if (!guarded(() => store.deleteNote(id))) return;
       store.deletePending(id);
       refresh();
     },
-    [refresh, store],
+    [guarded, refresh, store],
   );
   const onTag = useCallback((name: string) => navigate(`#/tags/${encodeURIComponent(tagNameKey(name))}`), [navigate]);
 

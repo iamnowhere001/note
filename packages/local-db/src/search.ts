@@ -1,0 +1,90 @@
+/** 本地搜索：FTS5（notes_fts）召回 + 精确后过滤；结果必须与暴力子串匹配一致。 */
+import {
+  matchesPostFilter,
+  normalizeText,
+  parseSearchQuery,
+  parseTags,
+  planQuery,
+  tagNameKey,
+  type SearchFilters,
+} from '@note/core';
+import type { LocalNote } from '@note/sync';
+import { NOTE_COLUMNS, rowToNote, type NoteRow } from './notes-repo.ts';
+import type { SqlExecutor } from './types.ts';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export interface SearchHit {
+  note: LocalNote;
+  score: number;
+}
+
+function startOfLocalDay(ts: number): number {
+  const d = new Date(ts);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+function activeNotes(exec: SqlExecutor): LocalNote[] {
+  return exec
+    .all<NoteRow>(`SELECT ${NOTE_COLUMNS} FROM notes WHERE deleted_at IS NULL ORDER BY created_at DESC, id ASC`)
+    .map(rowToNote);
+}
+
+function ftsCandidates(exec: SqlExecutor, match: string): LocalNote[] {
+  const rows = exec.all<NoteRow>(
+    `SELECT ${NOTE_COLUMNS.split(', ')
+      .map((c) => `n.${c}`)
+      .join(', ')}
+     FROM notes_fts JOIN notes n ON n.rowid = notes_fts.rowid
+     WHERE notes_fts MATCH ? AND n.deleted_at IS NULL`,
+    [match],
+  );
+  return rows.map(rowToNote);
+}
+
+function hasTag(content: string, tagQuery: string): boolean {
+  const raw = tagNameKey(tagQuery.replace(/^#/, ''));
+  const prefix = raw.endsWith('/*');
+  const key = prefix ? raw.slice(0, -2) : raw;
+  return parseTags(content).some((t) => (prefix ? t.key === key || t.key.startsWith(`${key}/`) : t.key === key));
+}
+
+function matchesFilters(note: LocalNote, f: SearchFilters): boolean {
+  if (f.tag !== null && !hasTag(note.content, f.tag)) return false;
+  if (f.hasImage && note.attachmentIds.length === 0) return false;
+  if (f.pinnedOnly && !note.pinned) return false;
+  if (f.after !== null && startOfLocalDay(note.createdAt) < f.after) return false;
+  if (f.before !== null && startOfLocalDay(note.createdAt) >= f.before + DAY_MS) return false;
+  return true;
+}
+
+function scoreOf(content: string, terms: string[]): number {
+  let score = 0;
+  for (const t of terms) {
+    const re = new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu');
+    score += content.match(re)?.length ?? 0;
+  }
+  return score;
+}
+
+/** 在本地库执行搜索（只返回未删除卡片） */
+export function searchNotesInDb(exec: SqlExecutor, query: string): SearchHit[] {
+  const f = parseSearchQuery(query);
+  if (f.terms.length === 0 && f.tag === null && !f.hasImage && !f.pinnedOnly && f.after === null && f.before === null) {
+    return [];
+  }
+  const plan = planQuery(f.terms.join(' '));
+  let pool = plan.fts !== null ? ftsCandidates(exec, plan.fts) : activeNotes(exec);
+  if (f.terms.length === 0) pool = activeNotes(exec);
+
+  const hits: SearchHit[] = [];
+  for (const note of pool) {
+    if (!matchesFilters(note, f)) continue;
+    if (f.terms.length > 0 && !matchesPostFilter(normalizeText(note.content), plan.terms)) continue;
+    hits.push({ note, score: scoreOf(note.content, f.terms) });
+  }
+  return hits.sort(
+    (a, b) => b.score - a.score || b.note.createdAt - a.note.createdAt || (a.note.id < b.note.id ? -1 : 1),
+  );
+}

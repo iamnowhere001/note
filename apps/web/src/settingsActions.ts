@@ -9,11 +9,12 @@ import {
   type DeviceInfo,
 } from './api.ts';
 import { COPY } from './copy.ts';
-import type { LocalStorageNoteStore } from './store.ts';
+import { backupFileName, downloadBytes, exportZip, importBackup } from './export.ts';
 import type { SettingsCallbacks, ThemeMode } from './types.ts';
+import type { WebNoteStore } from './web-store.ts';
 
 export interface SettingsDeps {
-  store: LocalStorageNoteStore;
+  store: WebNoteStore;
   baseUrlRef: { current: string };
   setBaseUrl: (url: string) => void;
   setEmail: (email: string | null) => void;
@@ -82,21 +83,19 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
       if (id === deviceIdOf()) d.setEmail(null);
       d.setDevices(await fetchDevices(base()).catch(() => []));
     },
-    exportData() {
-      const blob = new Blob([d.store.exportAll()], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const dt = new Date();
-      const stamp = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-      a.href = url;
-      a.download = `note-backup-${stamp}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      d.showToast('已导出备份文件');
-    },
-    importData(json) {
+    async exportData() {
       try {
-        const res = d.store.importAll(json);
+        const bytes = await exportZip(d.store.exportSnapshot());
+        downloadBytes(bytes, backupFileName(Date.now(), 'zip'), 'application/zip');
+        d.showToast('已导出备份文件');
+      } catch (err) {
+        d.showToast(err instanceof Error ? err.message : '导出失败');
+      }
+    },
+    importData(data) {
+      try {
+        const snapshot = importBackup(data);
+        const res = d.store.importSnapshot(snapshot);
         d.refresh();
         d.showToast(`已导入 ${res.notes} 张卡片`);
         d.scheduleSync();

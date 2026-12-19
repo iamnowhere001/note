@@ -11,15 +11,21 @@
 - **M0-03 Web 本地优先界面**：暖金琥珀浅/深色 token 与对比度守卫；本地优先时间线、编辑/置顶/回收站、标签筛选、本地搜索（`#标签`、`#标签/*`、`has:image`、`is:pinned`、`after:/before:`）、每日回顾、随机漫步、热力图与月度统计、设置页（主题/服务器/Argon2id 登录/设备/导入导出）；localStorage `NoteStore` 适配器；文案唯一来源与快照守卫。
 - **M0-04 Agent 基建**：根/包 `AGENTS.md`、`docs/README.md` 索引、ADR-0001–0006、体验不变量 E1–E10、M0 任务卡与模板、`pnpm verify` 聚合守卫（行数/any/skip/密钥/依赖方向/服务端派生数据/裸色值/首屏预算/UX）、质量度量日志、README/CONTRIBUTING/SECURITY/PR 与 Issue 模板。
 - **M0-05 部署配置（进行中）**：`apps/worker/wrangler.toml` 模板（D1/R2/静态资源 SPA 回退）、`migrations/0001_init.sql`、wrangler 4.176.0 与 `dev`/`deploy`/`db:migrate:local` 脚本。
+- **M0-06 本地库契约与 Web OPFS 接入**：新增 `@note/local-db`（`SqlExecutor` 端口、sqlite-wasm 执行器、只增不改迁移、`LocalDb implements NoteStore`、保存点事务、标签/FTS 派生索引、FTS 与暴力匹配 120 组对拍、快照导入与 localStorage 一次性迁移）；Web 新增 SQLite Worker（OPFS sahpool、动态加载 `/sqlite-wasm/index.mjs`）、主线程内存镜像 + 写后队列、Web Locks 主标签与等待接管、3 次重试与 localStorage 回退提示、配额不足横幅（导出/清理图片缓存）；根 `pnpm test:contract` 指向本地库契约测试。
+- **M1-01 标签工具**：`#` 标签补全（最近/常用 + 前缀匹配 + 创建新标签，键盘可达、IME 守卫）；标签页重命名/合并面板，本地预览受影响卡片，确认后作为普通编辑分批改写并后台推送。
+- **M1-02 本地搜索 FTS**：`parseSearchQuery` 下沉 `@note/core`；LocalDb 用 `notes_fts` bigram 召回 + 精确后过滤；Web 搜索经 Worker 走本地 FTS（回退仍用暴力匹配）。
+- **M1-03 导出 ZIP / 导入 JSON**：无依赖 ZIP store 读写；导出 `notes/YYYY-MM.md` + `notes.json` + `manifest.json`（计数与 SHA-256）；导入支持旧 JSON、新 `notes.json` 与导出 ZIP，导出→导入计数一致。
 
 ### Changed
 
 - 服务端设置同步处理拆至 `apps/worker/src/setting.ts`；同步回执应用拆至 `packages/sync/src/apply.ts`；同步引擎测试按 push/pull 拆分以满足单文件 ≤ 400 行。
 - Web `App.tsx` 拆出 `router.ts`、`useTheme.ts`、`useNoteActions.ts`、`settingsActions.ts`、`components/TopBar.tsx`。
 - pnpm 12 构建脚本放行改用 `pnpm-workspace.yaml` 的 `allowBuilds`（esbuild、workerd）。
+- Web 本地库切换为 `bootstrap.ts` + `sqlite-worker.ts` + `store-sqlite.ts`；搜索改为异步 `search(query)`；设置页导出改为 ZIP，导入支持 JSON/ZIP；`TagView.tsx`、`NoticeBanners.tsx`、`Toast.tsx` 从 `App.tsx` 拆出。
 
 ### Pending（不虚构为已完成）
 
 - M0-05 真实 Cloudflare 免费账号部署与 `push(3)` / `pull(50)` / 登录 / 附件 PUT 的 CPU 与查询数实测，以及据此锁定批量上限。
-- M0-06 sqlite-wasm + OPFS（sahpool）本地库、容量/扩容/配额不足/多标签接管实测、Rust LocalDb 契约骨架（当前环境无 cargo/rustc）。
+- M0-06 Safari 17 / Firefox 的 OPFS 持久化实测、真实配额写满后的 `SQLITE_FULL`/`QuotaExceededError` 复现（本机仅验证 Chromium headless）；多标签 BroadcastChannel RPC（当前为非目标，先做 Web Locks 单主标签 + 接管）。
+- M1-04 桌面端本地模式（Tauri + Rust LocalDb）：当前环境无 cargo/rustc，未创建 `apps/desktop` 工程，明确阻塞。
 - Playwright 端到端、视觉快照、axe 无障碍扫描、2 万张卡片搜索基准。

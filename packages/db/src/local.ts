@@ -110,5 +110,16 @@ CREATE TABLE review_seen (
 );
 `;
 
-export const LOCAL_MIGRATIONS = [{ version: 1, name: 'init', sql: localV1 }];
+/** v2：补齐 NoteStore 需要的客户端列（never_synced、settings 的 dirty/local_edit_seq/pending） */
+const localV2 = /* sql */ `
+ALTER TABLE notes ADD COLUMN never_synced INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE settings ADD COLUMN dirty INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE settings ADD COLUMN local_edit_seq INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE settings ADD COLUMN pending_json TEXT;
+`;
+
+export const LOCAL_MIGRATIONS = [
+  { version: 1, name: 'init', sql: localV1 },
+  { version: 2, name: 'sync_columns', sql: localV2 },
+];
 export const LATEST_LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS[LOCAL_MIGRATIONS.length - 1]!.version;

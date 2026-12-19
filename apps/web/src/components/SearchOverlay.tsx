@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { highlightRanges } from '@note/core';
 import { COPY } from '../copy.ts';
-import { parseQuery, searchNotes, type NoteView } from '../view.ts';
+import { parseQuery, type NoteView } from '../view.ts';
 
 interface Props {
   open: boolean;
-  notes: NoteView[];
+  /** 本地搜索实现：sqlite 走 Worker 内 FTS + 精确后过滤，localStorage 回退走暴力匹配 */
+  search: (query: string) => Promise<Array<{ note: NoteView; score: number }>>;
   initialQuery: string;
   onClose: () => void;
   onOpenNote: (id: string) => void;
@@ -39,7 +40,7 @@ function chipLabel(tok: string): string {
   return `含「${tok}」`;
 }
 
-export function SearchOverlay({ open, notes, initialQuery, onClose, onOpenNote }: Props) {
+export function SearchOverlay({ open, search, initialQuery, onClose, onOpenNote }: Props) {
   const [query, setQuery] = useState(initialQuery);
   const [debounced, setDebounced] = useState(initialQuery);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -70,7 +71,21 @@ export function SearchOverlay({ open, notes, initialQuery, onClose, onOpenNote }
   }, [open, onClose]);
 
   const parsed = parseQuery(debounced);
-  const hits = useMemo(() => searchNotes(notes, debounced), [notes, debounced]);
+  const [hits, setHits] = useState<Array<{ note: NoteView; score: number }>>([]);
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    search(debounced)
+      .then((res) => {
+        if (!cancelled) setHits(res);
+      })
+      .catch(() => {
+        if (!cancelled) setHits([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, debounced, search]);
   if (!open) return null;
 
   const tokens = debounced.trim().split(/\s+/u).filter((t) => t.length > 0);

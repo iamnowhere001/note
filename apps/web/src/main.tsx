@@ -1,13 +1,50 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
+import { bootWebStore, type BootPhase, type BootResult } from './bootstrap.ts';
 import './styles.css';
+
+type BootStore = BootResult['store'];
+type BootMeta = BootResult['meta'];
+
+declare global {
+  interface Window {
+    /** 测试与诊断只读入口：E2E 用它断言真实 SQLite/OPFS 路径、热启动耗时与 sahpool 扩容 */
+    __noteTest?: { store: BootStore; meta: BootMeta };
+  }
+}
+
+const BOOT_TEXT: Record<BootPhase, string> = {
+  opening: '正在打开本地数据…',
+  waiting: '另一个标签页正在使用本地数据，关闭它后这里会自动接管…',
+  migrating: '正在迁移旧版本地数据…',
+  ready: '正在打开本地数据…',
+  fallback: '正在打开本地数据…',
+};
 
 const root = document.getElementById('root');
 if (!root) throw new Error('找不到 #root 挂载点');
 
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+const bootEl = document.getElementById('boot');
+
+async function start(): Promise<void> {
+  const result = await bootWebStore((phase) => {
+    if (bootEl) bootEl.textContent = BOOT_TEXT[phase];
+  });
+  const html = document.documentElement;
+  html.dataset.noteBoot = result.phase;
+  html.dataset.noteStore = result.store.kind;
+  html.dataset.noteBootMs = String(Math.round(result.meta.durationMs));
+  html.dataset.noteWaited = String(result.meta.waited);
+  html.dataset.noteAttempts = String(result.meta.attempts);
+  html.dataset.noteCapacity = String(result.meta.capacity);
+  window.__noteTest = { store: result.store, meta: result.meta };
+  bootEl?.remove();
+  createRoot(root as HTMLElement).render(
+    <StrictMode>
+      <App store={result.store} bootPhase={result.phase} bootReason={result.reason} />
+    </StrictMode>,
+  );
+}
+
+void start();

@@ -135,3 +135,9 @@ textarea {
 .toast-in {
   animation: toast-in 160ms ease-out;
 }
+
+#boot {
+  padding: 24px;
+  color: var(--ink-muted);
+  font-size: 14px;
+}

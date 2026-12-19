@@ -45,9 +45,21 @@ export const COPY = {
   themeDark: '深色',
   syncSection: '同步与设备',
   dataSection: '数据',
-  exportData: '导出全部数据（JSON）',
-  importData: '导入备份',
+  exportData: '导出全部数据（ZIP）',
+  importData: '导入备份（JSON / ZIP）',
   clearLocal: '清空本地缓存',
+  tagRename: '重命名 / 合并',
+  tagRenameTitle: '重命名或合并标签',
+  tagRenameTargetLabel: '目标标签',
+  tagRenameTargetPlaceholder: '输入新的标签名，如 读书/认知',
+  tagRenameConfirm: '确认改写',
+  tagRenameInvalid: '标签名不合法：最多 4 层、32 字，不能包含空格或 #。',
+  tagRenameSame: '目标标签与当前标签相同。',
+  tagRenameNoChange: '没有需要改写的卡片。',
+  storageFull: '本地存储空间不足，新内容可能无法保存。先导出备份，或在设置里清理图片缓存。',
+  storageExport: '导出',
+  storageClearCache: '清理图片缓存',
+  fallbackNotice: '当前浏览器不支持离线本地库，已回退到旧版存储；建议升级到最新 Chrome、Safari 17 或 Firefox。',
   accountSection: '账号',
   logout: '退出登录',
   deleteNote: '删除',
@@ -91,4 +103,12 @@ export const COPY = {
 
 export function placeholderAt(index: number): string {
   return PLACEHOLDERS[index % PLACEHOLDERS.length]!;
+}
+
+export function tagRenamePreview(count: number, merge: boolean): string {
+  return merge ? `将把 ${count} 张卡片上的这个标签合并到目标标签` : `将改写 ${count} 张卡片上的标签`;
+}
+
+export function storageClearedCache(count: number): string {
+  return count > 0 ? `已清理 ${count} 项本地图片缓存` : '没有可清理的图片缓存';
 }

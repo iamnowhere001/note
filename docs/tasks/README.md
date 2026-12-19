@@ -12,7 +12,11 @@
 | [M0-03](M0-03-web-slice.md) | Web 本地优先界面、搜索与体验守卫 | 已完成 |
 | [M0-04](M0-04-agent-infra.md) | Agent 上下文层、守卫脚本、ADR、开源门面 | 已完成 |
 | [M0-05](M0-05-deploy-cpu.md) | wrangler 部署模板与真实免费账号 CPU 实测 | 进行中（实测待账号） |
-| [M0-06](M0-06-local-db-contract.md) | sqlite-wasm OPFS sahpool 与 Rust LocalDb 契约骨架 | 待开始（M1 前置） |
+| [M0-06](M0-06-local-db-contract.md) | sqlite-wasm OPFS sahpool 与 Rust LocalDb 契约骨架 | 已完成（WASM；Rust/跨浏览器实测未获取） |
+| [M1-01](M1-01-tag-tools.md) | 标签补全与重命名 / 合并 | 已完成 |
+| [M1-02](M1-02-local-search-fts.md) | 本地搜索接入 FTS（bigram + 精确后过滤） | 已完成 |
+| [M1-03](M1-03-export-import-zip.md) | 导出 ZIP / 导入 JSON（含 ZIP） | 已完成 |
+| [M1-04](M1-04-desktop-local-mode.md) | 桌面端本地模式（Tauri + Rust LocalDb） | 阻塞（无 cargo/rustc） |
 
 ## 任务卡模板
 

@@ -1,11 +1,13 @@
 # apps/web
 
-职责：React 19 + Vite 8 + Tailwind 4 的本地优先 Web 客户端（M0 垂直切片）。
+职责：React 19 + Vite 8 + Tailwind 4 的本地优先 Web 客户端（M1 本地核心）。
 - `App.tsx`：状态装配与路由；`router.ts` / `useTheme.ts` / `useNoteActions.ts` / `settingsActions.ts` 拆出的副作用。
-- `store.ts`：`LocalStorageNoteStore`（实现 `NoteStore`，M0 过渡；M1 换 sqlite-wasm + OPFS，接口不变）。
+- 本地库：`bootstrap.ts`（Web Locks 主标签 + 回退提示）→ `sqlite-worker.ts`（Worker 内 sqlite-wasm + OPFS sahpool，动态加载 `/sqlite-wasm/index.mjs`）↔ `worker-client.ts`（消息协议 `sqlite-protocol.ts`）→ `store-sqlite.ts`（主线程内存镜像 + 写后队列，保持 `NoteStore` 同步接口）；`store.ts` 为 localStorage 明确回退。
+- `snapshot.ts`（快照解析）、`zip.ts`（无依赖 ZIP store 读写）、`export.ts`（ZIP 导出 / JSON·ZIP 导入）。
+- `tagCompletion.ts`（`#` 补全纯逻辑）、`tagRename.ts`（重命名/合并计划）。
 - `api.ts`：Worker HTTP 通道（Cookie 会话、Argon2id 客户端派生 authKey、`makeTransport`）。
-- `view.ts`：纯视图计算（分组/统计/标签/搜索/热力图/随机），全部可单测。
-- `components/`：Sidebar、Composer、MemoList、SearchOverlay、TopBar；`views/`：Review/Random/Stats/Trash/Settings。
+- `view.ts`：纯视图计算（分组/统计/标签/搜索回退/热力图/随机），全部可单测。
+- `components/`：Sidebar、Composer（含标签补全）、MemoList、SearchOverlay（异步搜索）、TopBar、NoticeBanners、Toast；`views/`：Tag/Review/Random/Stats/Trash/Settings。
 - `tokens.ts`（浅/深色板）+ `styles.css`（设计 token）+ `copy.ts`（全部界面文案）。
 
 不负责：同步状态机（在 `@note/sync`）、协议类型（在 `@note/core`）、服务端逻辑。
@@ -13,14 +15,15 @@
 ## 不变量（体验守卫）
 
 - 发送/编辑/置顶/删除先写本地 store，同步 450ms 防抖后后台执行；失败只显示轻量状态，不阻塞输入。
-- 顶栏状态：`仅本机` / `离线 · N 条待同步` / `同步中…` / `N 条待同步` / `已同步` / 协议过旧提示。
-- 快捷键：`⌘K` 搜索、`⌘N` / `⌘/` 新卡片聚焦、`⌘,` 设置；`⌘Enter` 发送/保存；IME 组合输入期间不触发；Esc 取消/关闭。
+- 顶栏状态：`仅本机` / `离线 · N 条待同步` / `同步中…` / `N 条待同步` / `已同步` / 协议过旧提示；存储空间不足用横幅提示并可导出/清理图片缓存。
+- 快捷键：`⌘K` 搜索、`⌘N` / `⌘/` 新卡片聚焦、`⌘,` 设置；`⌘Enter` 发送/保存；IME 组合输入期间不触发；Esc 取消/关闭；标签补全 ↑↓/Enter/Tab/Esc。
 - 颜色只用 `var(--*)`；对比度守卫在 `tokens.test.ts`（正文≥7、次要/强调≥4.5、控件边界≥3）；深色令牌由 `[data-theme='dark']` 与 `prefers-color-scheme` 驱动。
 - 文案只在 `copy.ts`（`copy.test.ts` 快照 + 禁止成功类 Toast 文案 E9）；新增界面状态先补文案。
-- 搜索只在本地：`view.ts` 的 `searchNotes` 使用 `bruteMatches` 精确后过滤；支持 `#标签`、`#标签/*`、`has:image`、`is:pinned`、`after:/before:YYYY-MM-DD`。
+- 搜索只在本地：sqlite 走 Worker 的 `notes_fts` bigram 召回 + 精确后过滤（与暴力对拍）；回退走 `view.ts` 的 `bruteMatches`；筛选语法在 `@note/core` 的 `parseSearchQuery`。
+- 导出 ZIP 在客户端离线完成（`notes/YYYY-MM.md`、`notes.json`、`manifest.json` 校验和）；导入支持 JSON / ZIP。
 
 ## 测试
 
-- `pnpm --filter @note/web test`（`view.test.ts` 视图与搜索、`tokens.test.ts` 对比度、`copy.test.ts` 文案）。
-- `pnpm --filter @note/web build`；`pnpm verify:budget` 校验首屏 gzip（JS ≤ 200KB、CSS ≤ 15KB）。
-- 坑：`vite.config.ts` 从 `vitest/config` 导入 `defineConfig`；`src/vite-env.d.ts` 提供 CSS 副作用导入类型；单文件 ≤ 400 行。
+- `pnpm --filter @note/web test`（`view.test.ts`、`tokens.test.ts`、`copy.test.ts`、`tagCompletion.test.ts`、`tagRename.test.ts`、`export.test.ts`、`bootstrap.test.ts`）。
+- `pnpm --filter @note/web build`；`pnpm verify:budget` 校验首屏 gzip（JS ≤ 200KB、CSS ≤ 15KB；sqlite-wasm 与 Worker 不静态进首屏）。
+- 坑：`vite.config.ts` 从 `vitest/config` 导入 `defineConfig` 并提供 `/sqlite-wasm/*` 开发中间件与构建复制；`src/vite-env.d.ts` 提供 CSS 副作用导入类型；单文件 ≤ 400 行。

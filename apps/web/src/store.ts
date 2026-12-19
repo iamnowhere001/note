@@ -1,21 +1,11 @@
 /**
- * Web 端本地存储：localStorage 持久化的 NoteStore（M0 过渡实现；M1 换 sqlite-wasm + OPFS，
- * 接口 NoteStore 不变，UI 与同步引擎无感知）。
+ * Web 端 localStorage 适配器（M0 过渡实现 / 不支持 OPFS 时的明确回退）。
  * 数据 shape 与 @note/sync 的 NoteStore 完全一致：notes / pending / setting / meta。
  */
-import { DEFAULT_META, type LocalNote, type LocalSetting, type NoteStore, type PendingMutation, type SyncMeta } from '@note/sync';
-
-interface Snapshot {
-  v: 1;
-  notes: Record<string, LocalNote>;
-  pending: Record<string, PendingMutation>;
-  setting: LocalSetting | null;
-  meta: SyncMeta;
-}
-
-function emptySnapshot(): Snapshot {
-  return { v: 1, notes: {}, pending: {}, setting: null, meta: { ...DEFAULT_META } };
-}
+import { DEFAULT_META, type LocalNote, type LocalSetting, type PendingMutation, type SyncMeta } from '@note/sync';
+import { emptySnapshot, parseBackupJson, serializeSnapshot, type StoreSnapshot } from './snapshot.ts';
+import { searchNotes as searchNotesView } from './view.ts';
+import type { SearchResult, WebNoteStore } from './web-store.ts';
 
 function storageOrNull(): Storage | null {
   try {
@@ -26,10 +16,19 @@ function storageOrNull(): Storage | null {
   }
 }
 
-export class LocalStorageNoteStore implements NoteStore {
-  private state: Snapshot;
+function isQuotaError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { name?: unknown; message?: unknown };
+  return e.name === 'QuotaExceededError' || /quota/i.test(typeof e.message === 'string' ? e.message : '');
+}
+
+export class LocalStorageNoteStore implements WebNoteStore {
+  readonly kind = 'localStorage' as const;
+  private state: StoreSnapshot;
   private readonly key: string;
   private readonly storage: Storage | null;
+  private readonly storageListeners = new Set<(full: boolean) => void>();
+  private full = false;
 
   constructor(namespace = 'note.local.v1') {
     this.key = namespace;
@@ -37,11 +36,11 @@ export class LocalStorageNoteStore implements NoteStore {
     this.state = this.load();
   }
 
-  private load(): Snapshot {
+  private load(): StoreSnapshot {
     try {
       const raw = this.storage?.getItem(this.key);
       if (!raw) return emptySnapshot();
-      const parsed = JSON.parse(raw) as Partial<Snapshot>;
+      const parsed = JSON.parse(raw) as Partial<StoreSnapshot>;
       if (parsed.v !== 1) return emptySnapshot();
       return {
         v: 1,
@@ -58,9 +57,20 @@ export class LocalStorageNoteStore implements NoteStore {
   private save(): void {
     try {
       this.storage?.setItem(this.key, JSON.stringify(this.state));
-    } catch {
-      // 配额不足等错误由 UI 层通过 exportAll / 提示处理，不让单次写入中断交互
+    } catch (err) {
+      if (isQuotaError(err)) this.setFull(true);
     }
+  }
+
+  private setFull(full: boolean): void {
+    if (this.full === full) return;
+    this.full = full;
+    for (const cb of this.storageListeners) cb(full);
+  }
+
+  subscribeStorage(listener: (full: boolean) => void): () => void {
+    this.storageListeners.add(listener);
+    return () => this.storageListeners.delete(listener);
   }
 
   getNote(id: string): LocalNote | null {
@@ -114,31 +124,67 @@ export class LocalStorageNoteStore implements NoteStore {
     this.save();
   }
 
+  searchNotes(query: string): Promise<SearchResult[]> {
+    return Promise.resolve(searchNotesView(this.listNotes(), query));
+  }
+
   /** 清空本地缓存（不删云端）；重拉前游标归零、保留服务器地址设置 */
   clearAll(): void {
     this.state = emptySnapshot();
     this.save();
   }
 
+  clearImageCache(): number {
+    let removed = 0;
+    try {
+      const keys: string[] = [];
+      for (let i = 0; i < (this.storage?.length ?? 0); i += 1) {
+        const k = this.storage?.key(i);
+        if (k && k.startsWith('note.attachment.')) keys.push(k);
+      }
+      for (const k of keys) {
+        this.storage?.removeItem(k);
+        removed += 1;
+      }
+    } catch {
+      // ignore
+    }
+    return removed;
+  }
+
+  exportSnapshot(): StoreSnapshot {
+    return {
+      v: 1,
+      notes: structuredClone(this.state.notes),
+      pending: structuredClone(this.state.pending),
+      setting: structuredClone(this.state.setting),
+      meta: { ...this.state.meta },
+    };
+  }
+
+  importSnapshot(snapshot: StoreSnapshot): { notes: number } {
+    this.state = {
+      v: 1,
+      notes: structuredClone(snapshot.notes),
+      pending: structuredClone(snapshot.pending),
+      setting: structuredClone(snapshot.setting),
+      meta: { ...DEFAULT_META, ...snapshot.meta },
+    };
+    this.save();
+    return { notes: Object.keys(this.state.notes).length };
+  }
+
   /** 导出全部本地数据（JSON 字符串） */
   exportAll(): string {
-    return JSON.stringify({ exportedAt: new Date().toISOString(), app: 'note', version: 1, ...this.state }, null, 2);
+    return serializeSnapshot(this.state, new Date().toISOString());
   }
 
   /** 导入备份（覆盖本地当前数据） */
   importAll(json: string): { notes: number } {
-    const parsed = JSON.parse(json) as Partial<Snapshot>;
-    if (!parsed || typeof parsed !== 'object' || typeof parsed.notes !== 'object' || parsed.notes === null) {
-      throw new Error('不是有效的 note 备份文件');
-    }
-    this.state = {
-      v: 1,
-      notes: parsed.notes,
-      pending: parsed.pending ?? {},
-      setting: parsed.setting ?? null,
-      meta: { ...DEFAULT_META, ...(parsed.meta ?? {}) },
-    };
-    this.save();
-    return { notes: Object.keys(this.state.notes).length };
+    return this.importSnapshot(parseBackupJson(json));
+  }
+
+  close(): void {
+    // localStorage 无需关闭
   }
 }

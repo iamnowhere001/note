@@ -16,7 +16,7 @@
     "test:core": "pnpm --filter @note/core test",
     "test:sync": "pnpm --filter @note/sync test && pnpm --filter @note/worker exec vitest run src/engine.integration.test.ts",
     "test:worker": "pnpm --filter @note/worker test",
-    "test:contract": "pnpm --filter @note/db test",
+    "test:contract": "pnpm --filter @note/local-db test",
     "test:e2e": "node scripts/verify/pending.mjs e2e \"Playwright 关键路径尚未落地（M1 起，见 docs/tasks/M0-06）\"",
     "verify:guards": "node scripts/verify/guards.mjs",
     "verify:ux": "pnpm --filter @note/web exec vitest run src/tokens.test.ts src/copy.test.ts",
@@ -27,6 +27,8 @@
     "deploy:worker": "pnpm --filter @note/worker deploy"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
     "@types/node": "^26.0.0",
     "turbo": "2.11.17",
     "typescript": "7.1.2",

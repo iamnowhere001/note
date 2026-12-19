@@ -1,5 +1,5 @@
 /** 纯视图计算（无 DOM 依赖，全部可单测）。界面只读本地卡片，这些函数负责分组、统计、搜索与筛选。 */
-import { bruteMatches, parseTags, tagNameKey } from '@note/core';
+import { bruteMatches, parseSearchQuery, parseTags, tagNameKey, type SearchFilters } from '@note/core';
 
 export interface NoteView {
   id: string;
@@ -124,33 +124,10 @@ export function filterByTag<T extends NoteView>(notes: T[], tagQuery: string): T
   );
 }
 
-export interface ParsedFilters {
-  terms: string[];
-  tag: string | null;
-  hasImage: boolean;
-  pinnedOnly: boolean;
-  after: number | null;
-  before: number | null;
-}
-
-function parseDateArg(s: string): number | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
-  const t = new Date(`${s}T00:00:00`).getTime();
-  return Number.isNaN(t) ? null : t;
-}
+export type ParsedFilters = SearchFilters;
 
 export function parseQuery(query: string): ParsedFilters {
-  const out: ParsedFilters = { terms: [], tag: null, hasImage: false, pinnedOnly: false, after: null, before: null };
-  for (const tok of query.trim().split(/\s+/u)) {
-    if (!tok) continue;
-    if (tok.startsWith('#') && tok.length > 1) out.tag = tok;
-    else if (tok === 'has:image') out.hasImage = true;
-    else if (tok === 'is:pinned') out.pinnedOnly = true;
-    else if (tok.startsWith('after:')) out.after = parseDateArg(tok.slice(6));
-    else if (tok.startsWith('before:')) out.before = parseDateArg(tok.slice(7));
-    else out.terms.push(tok);
-  }
-  return out;
+  return parseSearchQuery(query);
 }
 
 export interface SearchHit<T extends NoteView> {
@@ -193,7 +170,9 @@ export function searchNotes<T extends NoteView>(notes: T[], query: string): Sear
     }
     hits.push({ note, score });
   }
-  return hits.sort((a, b) => b.score - a.score || b.note.createdAt - a.note.createdAt);
+  return hits.sort(
+    (a, b) => b.score - a.score || b.note.createdAt - a.note.createdAt || (a.note.id < b.note.id ? -1 : 1),
+  );
 }
 
 export interface HeatCell {

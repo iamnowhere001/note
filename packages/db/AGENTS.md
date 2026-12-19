@@ -16,5 +16,5 @@
 ## 入口与测试
 
 - 入口：`src/index.ts`。
-- 测试：`pnpm --filter @note/db test`（M0 为 `--passWithNoTests` 契约骨架；M1 起补「空库→最新 / 上一版→最新」）。
+- 测试：`pnpm --filter @note/db test` 仍为占位；本地库契约测试（迁移空库→最新 / 上一版→最新、CRUD、FTS 对拍、事务回滚）在 `packages/local-db`，由根 `pnpm test:contract` 执行。
 - 坑：`migrations/0001_init.sql` 必须与 `server.ts` 中 `m0001` 保持一致。

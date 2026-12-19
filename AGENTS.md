@@ -29,6 +29,7 @@
 |---|---|---|
 | `packages/core` | 协议类型、Zod schema、标签解析、搜索索引/查询、时间、合并、回顾选卡（纯函数） | v3.0 §3、§5.7、§6 |
 | `packages/db` | 服务端 D1 迁移 SQL + 本地 SQLite schema（无 ORM） | v3.0 §6.1 |
+| `packages/local-db` | sqlite-wasm `LocalDb implements NoteStore`、迁移、标签/FTS、契约测试 | v3.0 §4.4、§5.5–5.6 |
 | `packages/sync` | `NoteStore` 端口、`SyncEngine`（push/pull/退避/冲突应用）、`apply.ts` | v3.0 §6.3–6.8 |
 | `apps/worker` | Hono Worker：`/api/v1/*`、D1/R2、鉴权、维护、备份；`src/test/` 用 node:sqlite 模拟 D1 | v3.0 §5.7 |
 | `apps/web` | React 19 + Vite + Tailwind 4 客户端；M0 本地库为 localStorage 适配器 | v3.0 §3、§4 |
@@ -63,6 +64,6 @@
 ## 环境与工具
 
 - Node ≥ 24（当前 26.x），pnpm 12.30.1；无 cargo/rustc（Tauri 相关任务标记为阻塞，不要假装构建通过）。
-- Web 端 M0 本地库：`apps/web/src/store.ts`（localStorage，实现 `NoteStore` 接口）；M1 换 sqlite-wasm + OPFS，接口不变。
+- Web 端本地库：`apps/web/src/bootstrap.ts` 启动 SQLite Worker（OPFS sahpool）→ `store-sqlite.ts`（主线程内存镜像 + 写后队列）；`store.ts` 为不支持 OPFS 时的明确回退；接口保持 `NoteStore` 不变。
 - 测试用中文行为句命名（测试名即规格）；Worker 测试用 `apps/worker/src/test/node-d1.ts`（node:sqlite 适配 D1）。
 - `.wrangler/`、`dist/`、`node_modules/` 是生成物，不读不提交。

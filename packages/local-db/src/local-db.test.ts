@@ -1,0 +1,337 @@
+import { describe, expect, it } from 'vitest';
+import { LOCAL_MIGRATIONS, LATEST_LOCAL_SCHEMA_VERSION } from '@note/db';
+import {
+  bruteMatches,
+  normalizeText,
+  parseSearchQuery,
+  parseTags,
+  tagNameKey,
+  type SearchFilters,
+} from '@note/core';
+import { DEFAULT_META, type LocalNote, type PendingMutation } from '@note/sync';
+import { LocalDb } from './local-db.ts';
+import { applyMigrations, schemaVersion, type LocalMigration } from './migrations.ts';
+import { importLocalSnapshot, migrateFromLocalStorageRaw } from './migrate.ts';
+import { StorageFullError, isStorageFullError } from './types.ts';
+import { openSqliteWasm } from './wasm.ts';
+
+function note(id: string, over: Partial<LocalNote> = {}): LocalNote {
+  const t = 1_700_000_000_000;
+  return {
+    id,
+    content: `内容 ${id}`,
+    createdAt: t,
+    clientCreatedAt: t,
+    updatedAt: t,
+    pinned: false,
+    deletedAt: null,
+    conflictOf: null,
+    attachmentIds: [],
+    serverRev: 1,
+    dirty: false,
+    localEditSeq: 0,
+    neverSynced: false,
+    ...over,
+  };
+}
+
+async function openDb(): Promise<LocalDb> {
+  return new LocalDb(await openSqliteWasm(':memory:'));
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function startOfLocalDay(ts: number): number {
+  const d = new Date(ts);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+function bruteSearch(notes: LocalNote[], query: string): string[] {
+  const f: SearchFilters = parseSearchQuery(query);
+  if (f.terms.length === 0 && f.tag === null && !f.hasImage && !f.pinnedOnly && f.after === null && f.before === null) return [];
+  let pool = notes.filter((n) => n.deletedAt === null);
+  if (f.tag) {
+    const raw = tagNameKey(f.tag.replace(/^#/, ''));
+    const prefix = raw.endsWith('/*');
+    const key = prefix ? raw.slice(0, -2) : raw;
+    pool = pool.filter((n) =>
+      parseTags(n.content).some((t) => (prefix ? t.key === key || t.key.startsWith(`${key}/`) : t.key === key)),
+    );
+  }
+  if (f.hasImage) pool = pool.filter((n) => n.attachmentIds.length > 0);
+  if (f.pinnedOnly) pool = pool.filter((n) => n.pinned);
+  if (f.after !== null) {
+    const after = f.after;
+    pool = pool.filter((n) => startOfLocalDay(n.createdAt) >= after);
+  }
+  if (f.before !== null) {
+    const before = f.before;
+    pool = pool.filter((n) => startOfLocalDay(n.createdAt) < before + DAY_MS);
+  }
+  const hits: Array<{ id: string; score: number; createdAt: number }> = [];
+  for (const n of pool) {
+    if (!f.terms.every((t) => bruteMatches(n.content, t))) continue;
+    let score = 0;
+    for (const t of f.terms) {
+      const re = new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu');
+      score += n.content.match(re)?.length ?? 0;
+    }
+    hits.push({ id: n.id, score, createdAt: n.createdAt });
+  }
+  return hits.sort((a, b) => b.score - a.score || b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1)).map((h) => h.id);
+}
+
+describe('本地存储配额错误识别', () => {
+  it('识别 SQLITE_FULL、resultCode 13 与 QuotaExceededError，普通错误不误判', () => {
+    expect(isStorageFullError(new StorageFullError())).toBe(true);
+    expect(isStorageFullError({ resultCode: 13 })).toBe(true);
+    expect(isStorageFullError({ name: 'QuotaExceededError' })).toBe(true);
+    expect(isStorageFullError(new Error('SQLITE_FULL: database or disk is full'))).toBe(true);
+    expect(isStorageFullError(new Error('SQLITE_ERROR: no such table'))).toBe(false);
+    expect(isStorageFullError(null)).toBe(false);
+  });
+});
+
+describe('LocalDb 迁移契约', () => {
+  it('空库迁移到最新版本并建出全部本地表', async () => {
+    const db = await openDb();
+    expect(db.getSchemaVersion()).toBe(LATEST_LOCAL_SCHEMA_VERSION);
+    const tables = db.exec.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'").map((r) => r.name);
+    for (const t of ['notes', 'note_revisions', 'tags', 'note_tags', 'notes_fts', 'settings', 'local_meta', 'drafts', 'outbox', 'pending_mutations', 'attachments', 'review_seen']) {
+      expect(tables, t).toContain(t);
+    }
+  });
+
+  it('上一版（v1）→ 最新：保留旧数据并补齐 v2 列', async () => {
+    const exec = await openSqliteWasm(':memory:');
+    const v1 = LOCAL_MIGRATIONS[0] as LocalMigration;
+    applyMigrations(exec, [v1]);
+    expect(schemaVersion(exec)).toBe(1);
+    exec.run(
+      `INSERT INTO notes (id, content, created_at, client_created_at, updated_at, attachments_json, server_rev, dirty, local_edit_seq)
+       VALUES ('old', '旧卡片 #历史', 1000, 1000, 1000, '[]', 3, 0, 0)`,
+    );
+    const version = applyMigrations(exec);
+    expect(version).toBe(LATEST_LOCAL_SCHEMA_VERSION);
+    expect(version).toBeGreaterThanOrEqual(2);
+    const db = new LocalDb(exec);
+    expect(db.getNote('old')?.content).toBe('旧卡片 #历史');
+    expect(db.getNote('old')?.serverRev).toBe(3);
+    const cols = exec.all<{ name: string }>('PRAGMA table_info(notes)').map((r) => r.name);
+    expect(cols).toContain('never_synced');
+    const settingCols = exec.all<{ name: string }>('PRAGMA table_info(settings)').map((r) => r.name);
+    expect(settingCols).toEqual(expect.arrayContaining(['dirty', 'local_edit_seq', 'pending_json']));
+  });
+
+  it('迁移执行器按版本号追加新迁移（合成 v2 验证通用性）', async () => {
+    const exec = await openSqliteWasm(':memory:');
+    const v1 = LOCAL_MIGRATIONS[0] as LocalMigration;
+    applyMigrations(exec, [v1]);
+    const extra: LocalMigration = { version: 99, name: 'add-flag', sql: 'ALTER TABLE notes ADD COLUMN flag TEXT' };
+    expect(applyMigrations(exec, [v1, extra])).toBe(99);
+    const cols = exec.all<{ name: string }>('PRAGMA table_info(notes)').map((r) => r.name);
+    expect(cols).toContain('flag');
+  });
+
+  it('迁移失败时回滚，不留下半截 schema 与版本号', async () => {
+    const exec = await openSqliteWasm(':memory:');
+    const v1 = LOCAL_MIGRATIONS[0] as LocalMigration;
+    applyMigrations(exec, [v1]);
+    const bad: LocalMigration = { version: 2, name: 'bad', sql: 'CREATE TABLE ok (id TEXT); THIS IS NOT SQL;' };
+    expect(() => applyMigrations(exec, [v1, bad])).toThrow();
+    expect(schemaVersion(exec)).toBe(1);
+    const tables = exec.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'").map((r) => r.name);
+    expect(tables).not.toContain('ok');
+  });
+});
+
+describe('LocalDb 卡片 CRUD 与同步状态', () => {
+  it('put/get/list/delete 往返保留全部字段；neverSynced 由 server_rev/dirty 推导', async () => {
+    const db = await openDb();
+    const local = note('a', {
+      content: '本地新建 #工作',
+      attachmentIds: ['img-1'],
+      conflictOf: 'orig',
+      serverRev: 0,
+      dirty: true,
+      localEditSeq: 1,
+      neverSynced: true,
+      pinned: true,
+      deletedAt: 123,
+    });
+    db.putNote(local);
+    expect(db.getNote('a')).toEqual(local);
+    expect(db.getNote('a')?.neverSynced).toBe(true);
+
+    const clean = note('b', { content: '云端卡片', serverRev: 5, dirty: false, neverSynced: false });
+    db.putNote(clean);
+    expect(db.getNote('b')).toEqual(clean);
+    expect(db.listNotes().map((n) => n.id).sort()).toEqual(['a', 'b']);
+
+    db.deleteNote('a');
+    expect(db.getNote('a')).toBeNull();
+    expect(db.listNotes().map((n) => n.id)).toEqual(['b']);
+  });
+
+  it('dirty 列表按 local_edit_seq 升序，干净卡片不出现', async () => {
+    const db = await openDb();
+    db.putNote(note('c', { dirty: true, localEditSeq: 5, serverRev: 1 }));
+    db.putNote(note('a', { dirty: true, localEditSeq: 2, serverRev: 0, neverSynced: true }));
+    db.putNote(note('b', { dirty: false, localEditSeq: 0 }));
+    expect(db.listDirtyNotes().map((n) => n.id)).toEqual(['a', 'c']);
+  });
+
+  it('事务回滚：卡片、FTS 与标签索引一起回滚', async () => {
+    const db = await openDb();
+    db.putNote(note('keep', { content: '保留的睡眠记录' }));
+    expect(() =>
+      db.transaction(() => {
+        db.putNote(note('temp', { content: '临时的睡眠记录 #临时标签' }));
+        expect(db.getNote('temp')).not.toBeNull();
+        throw new Error('boom');
+      }),
+    ).toThrow('boom');
+    expect(db.getNote('temp')).toBeNull();
+    expect(db.searchNotes('睡眠').map((h) => h.note.id)).toEqual(['keep']);
+    expect(db.listTags().map((t) => t.key)).not.toContain('临时标签');
+  });
+
+  it('更新正文会重写 FTS 与标签，删除卡片清理孤儿标签', async () => {
+    const db = await openDb();
+    db.putNote(note('a', { content: '旧词 #旧标签' }));
+    db.putNote(note('a', { content: '新词 #新标签' }));
+    expect(db.searchNotes('旧词')).toEqual([]);
+    expect(db.searchNotes('新词').map((h) => h.note.id)).toEqual(['a']);
+    expect(db.listTags()).toEqual([{ key: '新标签', name: '新标签', count: 1 }]);
+    db.deleteNote('a');
+    expect(db.listTags()).toEqual([]);
+    expect(db.searchNotes('新词')).toEqual([]);
+  });
+
+  it('pending / setting / meta / drafts 往返；clearAll 清空业务数据', async () => {
+    const db = await openDb();
+    const p: PendingMutation = {
+      mutationId: 'm1',
+      noteId: 'a',
+      baseRev: 2,
+      editSeq: 3,
+      payload: { content: 'x', createdAt: 1, pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] },
+      createdAt: 10,
+    };
+    db.putPending(p);
+    expect(db.getPending('a')).toEqual(p);
+    expect(db.listPending()).toEqual([p]);
+    db.putPending({ ...p, mutationId: 'm2', editSeq: 4 });
+    expect(db.listPending()).toHaveLength(1);
+    db.deletePending('a');
+    expect(db.getPending('a')).toBeNull();
+
+    const setting = { value: { reviewCount: 5 }, serverRev: 2, dirty: true, localEditSeq: 7, pending: null };
+    db.putSetting(setting);
+    expect(db.getSetting()).toEqual(setting);
+
+    const meta = { ...DEFAULT_META, cursor: 42, pushLimit: 2 };
+    db.putMeta(meta);
+    expect(db.getMeta()).toEqual(meta);
+
+    db.putDraft('main', '未发送的草稿');
+    expect(db.getDraft('main')).toBe('未发送的草稿');
+    db.deleteDraft('main');
+    expect(db.getDraft('main')).toBe('');
+
+    db.putNote(note('a'));
+    db.putMeta(meta);
+    db.clearAll();
+    expect(db.listNotes()).toEqual([]);
+    expect(db.getMeta().cursor).toBe(0);
+  });
+});
+
+describe('LocalDb 标签与 FTS 搜索对拍', () => {
+  const fixed: LocalNote[] = [
+    note('a', { content: '今天 睡眠障碍 又犯了 #健康', createdAt: 1000 }),
+    note('b', { content: '睡眠和障碍是两件事', createdAt: 2000 }),
+    note('c', { content: 'Sleep quality #健康 #健康/睡眠', createdAt: 3000, pinned: true }),
+    note('d', { content: '带图的睡眠卡片', createdAt: 4000, attachmentIds: ['img'] }),
+    note('e', { content: '已删除的睡眠卡片', createdAt: 5000, deletedAt: 6000 }),
+  ];
+
+  it('固定样例：FTS 召回 + 精确后过滤与暴力匹配一致', async () => {
+    const db = await openDb();
+    for (const n of fixed) db.putNote(n);
+    for (const q of ['睡眠', '睡眠 障碍', 'sleep', '睡眠 #健康', '睡眠 #健康/*', 'has:image', 'is:pinned', '睡', '不存在的词']) {
+      expect(db.searchNotes(q).map((h) => h.note.id), q).toEqual(bruteSearch(fixed, q));
+    }
+  });
+
+  it('随机对拍：120 组查询结果集合与顺序完全一致', async () => {
+    const db = await openDb();
+    const alphabet = ['睡', '眠', '障', '碍', '好', '的', 'a', 'b', 'C', ' ', '，', '1', '_', '好', 'Ｓ', '#标签', '#标签/子'];
+    let seed = 987654321;
+    const rnd = () => {
+      seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
+      return seed;
+    };
+    const randText = (maxLen: number) => {
+      let s = '';
+      const len = 1 + (rnd() % maxLen);
+      for (let i = 0; i < len; i += 1) s += alphabet[rnd() % alphabet.length];
+      return s;
+    };
+    const notes: LocalNote[] = [];
+    for (let i = 0; i < 30; i += 1) {
+      const n = note(`n${i}`, {
+        content: randText(16),
+        createdAt: 100_000 + (rnd() % 5) * DAY_MS,
+        pinned: rnd() % 5 === 0,
+        deletedAt: rnd() % 9 === 0 ? 99_000 : null,
+      });
+      notes.push(n);
+      db.putNote(n);
+    }
+    for (let round = 0; round < 120; round += 1) {
+      const q = randText(4).replace(/^\s+|\s+$/g, '');
+      expect(db.searchNotes(q).map((h) => h.note.id), `query=${JSON.stringify(q)}`).toEqual(bruteSearch(notes, q));
+    }
+    expect(normalizeText('ＡＢＣ')).toBe('abc');
+  });
+});
+
+describe('localStorage 快照一次性迁移', () => {
+  const raw = JSON.stringify({
+    v: 1,
+    notes: { a: note('a', { content: '旧数据 #迁移', dirty: true, serverRev: 0, neverSynced: true, localEditSeq: 1 }) },
+    pending: {},
+    setting: { value: { theme: 'dark' }, serverRev: 1, dirty: false, localEditSeq: 0, pending: null },
+    meta: { cursor: 9 },
+  });
+
+  it('SQLite 为空时导入一次并保留原始 localStorage 文本', async () => {
+    const db = await openDb();
+    const first = migrateFromLocalStorageRaw(raw, db);
+    expect(first).toEqual({ migrated: true, notes: 1 });
+    expect(db.getNote('a')?.content).toBe('旧数据 #迁移');
+    expect(db.searchNotes('迁移').map((h) => h.note.id)).toEqual(['a']);
+    expect(db.getSetting()?.value).toEqual({ theme: 'dark' });
+    expect(db.getMeta().cursor).toBe(9);
+    expect(raw).toContain('旧数据');
+
+    const second = migrateFromLocalStorageRaw(raw, db);
+    expect(second.migrated).toBe(false);
+  });
+
+  it('无效 JSON 不抛错也不写入', async () => {
+    const db = await openDb();
+    expect(migrateFromLocalStorageRaw('{bad', db)).toEqual({ migrated: false, notes: 0 });
+    expect(db.listNotes()).toEqual([]);
+  });
+
+  it('importLocalSnapshot 覆盖现有本地数据', async () => {
+    const db = await openDb();
+    db.putNote(note('old'));
+    const res = importLocalSnapshot(db, { notes: { n1: note('n1'), n2: note('n2') } });
+    expect(res.notes).toBe(2);
+    expect(db.listNotes().map((n) => n.id).sort()).toEqual(['n1', 'n2']);
+  });
+});

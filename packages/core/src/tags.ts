@@ -29,6 +29,20 @@ export function tagNameKey(name: string): string {
   return name.normalize('NFKC').toLowerCase();
 }
 
+/** `#` 之前是否允许开始一个标签（行首、空白、开括号或常见标点） */
+export function isTagBoundary(prevChar: string): boolean {
+  return prevChar === '' || ALLOWED_BEFORE.test(prevChar);
+}
+
+/** 标签名（不含 `#`）是否合法：1–4 层、每层非空、≤ 32 码点、只含允许字符 */
+export function isValidTagName(name: string): boolean {
+  if (name.length === 0) return false;
+  const levels = name.split('/');
+  if (levels.length > MAX_LEVELS) return false;
+  if (!levels.every((l) => l.length > 0 && Array.from(l).every((ch) => TAG_CHAR.test(ch)))) return false;
+  return codePointLength(name) <= MAX_CHARS;
+}
+
 function codePointLength(s: string): number {
   return Array.from(s).length;
 }
