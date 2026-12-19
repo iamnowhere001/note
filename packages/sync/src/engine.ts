@@ -98,16 +98,17 @@ export class SyncEngine {
     };
   }
 
-  /** 本地新建卡片 */
+  /** 本地新建卡片（可指定原始 createdAt，用于导入保留 flomo 时间） */
   createNote(
-    input: Partial<Pick<LocalNote, 'content' | 'pinned' | 'attachmentIds'>> = {},
+    input: Partial<Pick<LocalNote, 'content' | 'pinned' | 'attachmentIds' | 'createdAt'>> = {},
   ): LocalNote {
     const now = this.now();
+    const createdAt = input.createdAt ?? now;
     const note: LocalNote = {
       id: this.newId(),
       content: input.content ?? '',
-      createdAt: now,
-      clientCreatedAt: now,
+      createdAt,
+      clientCreatedAt: createdAt,
       updatedAt: now,
       pinned: input.pinned ?? false,
       deletedAt: null,

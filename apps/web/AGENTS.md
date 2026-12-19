@@ -3,7 +3,7 @@
 职责：React 19 + Vite 8 + Tailwind 4 的本地优先 Web 客户端（M1 本地核心）。
 - `App.tsx`：状态装配与路由；`router.ts` / `useTheme.ts` / `useNoteActions.ts` / `settingsActions.ts` 拆出的副作用。
 - 本地库：`bootstrap.ts`（Web Locks 主标签 + 回退提示）→ `sqlite-worker.ts`（Worker 内 sqlite-wasm + OPFS sahpool，动态加载 `/sqlite-wasm/index.mjs`）↔ `worker-client.ts`（消息协议 `sqlite-protocol.ts`）→ `store-sqlite.ts`（主线程内存镜像 + 写后队列，保持 `NoteStore` 同步接口）；`store.ts` 为 localStorage 明确回退。
-- `snapshot.ts`（快照解析）、`zip.ts`（无依赖 ZIP store 读写）、`export.ts`（ZIP 导出 / JSON·ZIP 导入）。
+- `snapshot.ts`（快照解析）、`zip.ts`（无依赖 ZIP store 读写 + `readZipAsync` deflate 读取）、`export.ts`（ZIP 导出 / JSON·ZIP 导入）、`flomo-html.ts` / `flomo-parse.ts` / `flomo.ts`（flomo 导出 HTML / ZIP 本地解析、去重与预览计划）。
 - `tagCompletion.ts`（`#` 补全纯逻辑）、`tagRename.ts`（重命名/合并计划）。
 - `api.ts`：Worker HTTP 通道（Cookie 会话、Argon2id 客户端派生 authKey、`makeTransport`）。
 - `view.ts`：纯视图计算（分组/统计/标签/搜索回退/热力图/随机），全部可单测。
@@ -24,6 +24,6 @@
 
 ## 测试
 
-- `pnpm --filter @note/web test`（`view.test.ts`、`tokens.test.ts`、`copy.test.ts`、`tagCompletion.test.ts`、`tagRename.test.ts`、`export.test.ts`、`bootstrap.test.ts`）。
+- `pnpm --filter @note/web test`（`view.test.ts`、`tokens.test.ts`、`copy.test.ts`、`tagCompletion.test.ts`、`tagRename.test.ts`、`export.test.ts`、`flomo.test.ts`、`bootstrap.test.ts`）。
 - `pnpm --filter @note/web build`；`pnpm verify:budget` 校验首屏 gzip（JS ≤ 200KB、CSS ≤ 15KB；sqlite-wasm 与 Worker 不静态进首屏）。
 - 坑：`vite.config.ts` 从 `vitest/config` 导入 `defineConfig` 并提供 `/sqlite-wasm/*` 开发中间件与构建复制；`src/vite-env.d.ts` 提供 CSS 副作用导入类型；单文件 ≤ 400 行。

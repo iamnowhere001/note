@@ -9,7 +9,8 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:rust": "node scripts/rust-test.mjs"
   },
   "dependencies": {
     "@note/core": "workspace:*",

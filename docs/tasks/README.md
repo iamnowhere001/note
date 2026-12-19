@@ -18,6 +18,7 @@
 | [M1-03](M1-03-export-import-zip.md) | 导出 ZIP / 导入 JSON（含 ZIP） | 已完成 |
 | [M1-04](M1-04-desktop-local-mode.md) | 桌面端本地模式（Tauri + Rust LocalDb） | 阻塞（无 cargo/rustc） |
 | [M1-05](M1-05-visual-system.md) | 视觉系统「纸 · 墨 · 金」与全界面精致化 | 已完成 |
+| [M4-01](M4-01-flomo-import.md) | flomo HTML / ZIP 本地导入（解析、去重、预览、分批写入） | 已完成 |
 
 ## 任务卡模板
 

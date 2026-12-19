@@ -1,4 +1,5 @@
 import type { LocalNote } from '@note/sync';
+import type { FlomoImportPreview } from './flomo.ts';
 
 export interface NoteActions {
   onPin: (id: string) => void;
@@ -30,6 +31,8 @@ export interface SettingsCallbacks {
   revokeDevice: (id: string) => Promise<void>;
   exportData: () => void | Promise<void>;
   importData: (data: string | Uint8Array) => void;
+  previewFlomoImport: (data: Uint8Array) => Promise<FlomoImportPreview>;
+  importFlomo: (preview: FlomoImportPreview) => Promise<number>;
   clearLocal: () => void;
   setTheme: (mode: ThemeMode) => void;
 }

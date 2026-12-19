@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { COPY } from '../copy.ts';
 import { fetchAuthParams, type AuthParams } from '../api.ts';
+import { FlomoImportPanel } from '../components/FlomoImportPanel.tsx';
 import type { SettingsCallbacks, SyncUiState, ThemeMode } from '../types.ts';
 
 interface Props {
@@ -287,8 +288,9 @@ export function SettingsView({ theme, sync, cb, desktop = false }: Props) {
               {COPY.clearLocal}
             </button>
           </div>
+          <FlomoImportPanel onPreview={cb.previewFlomoImport} onCommit={cb.importFlomo} />
           <p className="mt-4 border-t border-[var(--line-hair)] pt-3.5 text-[12px] leading-relaxed text-[var(--ink-muted)]">
-            导出为 ZIP（notes.json、按月份 Markdown 与 manifest 校验和），离线可用；导入支持 ZIP 或 JSON，会覆盖本地数据，导入前建议先导出一份。
+            {COPY.dataHint}
           </p>
         </div>
       </section>

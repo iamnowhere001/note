@@ -245,19 +245,9 @@ export default function App({ store, bootPhase }: Props) {
 
   // 设置回调
   const settingsCb = buildSettingsCallbacks({
-    store,
-    baseUrlRef,
-    setBaseUrl: setBaseUrlState,
-    setEmail,
-    setDevices,
-    setProtocolTooOld,
-    setSyncError,
-    setLastSyncAt,
-    setTheme: setThemeState,
-    runSync,
-    refresh,
-    scheduleSync,
-    showToast,
+    store, engine, baseUrlRef, setBaseUrl: setBaseUrlState,
+    setEmail, setDevices, setProtocolTooOld, setSyncError, setLastSyncAt,
+    setTheme: setThemeState, runSync, refresh, scheduleSync, showToast,
   });
 
   // —— 视图数据 ——

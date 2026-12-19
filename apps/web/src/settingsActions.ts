@@ -8,14 +8,16 @@ import {
   setupAccount,
   type DeviceInfo,
 } from './api.ts';
-import { COPY, exportedTo } from './copy.ts';
+import { COPY, exportedTo, flomoImported } from './copy.ts';
 import { backupFileName, downloadBytes, exportZip, importBackup } from './export.ts';
 import { isTauri, tauriInvoke } from './tauri.ts';
 import type { SettingsCallbacks, ThemeMode } from './types.ts';
 import type { WebNoteStore } from './web-store.ts';
+import type { SyncEngine } from '@note/sync';
 
 export interface SettingsDeps {
   store: WebNoteStore;
+  engine: SyncEngine;
   baseUrlRef: { current: string };
   setBaseUrl: (url: string) => void;
   setEmail: (email: string | null) => void;
@@ -109,6 +111,30 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
       } catch (err) {
         d.showToast(err instanceof Error ? err.message : '导入失败');
       }
+    },
+    async previewFlomoImport(data) {
+      const { parseFlomoSource, planFlomoImport } = await import('./flomo.ts');
+      const parsed = await parseFlomoSource(data);
+      return planFlomoImport(parsed, d.store.listNotes());
+    },
+    async importFlomo(preview) {
+      let imported = 0;
+      try {
+        for (const card of preview.newCards) {
+          d.engine.createNote({ content: card.content, createdAt: card.createdAt });
+          imported += 1;
+          // 每 10 张让出主线程，避免大批量导入卡住界面；推送分批由 SyncEngine 的 pushLimit 控制
+          if (imported % 10 === 0) await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        }
+      } catch (err) {
+        d.refresh();
+        d.scheduleSync();
+        throw new Error(`已导入 ${imported} 张后中断：${err instanceof Error ? err.message : '本地写入失败'}`);
+      }
+      d.refresh();
+      d.scheduleSync();
+      d.showToast(flomoImported(imported));
+      return imported;
     },
     clearLocal() {
       d.store.clearAll();

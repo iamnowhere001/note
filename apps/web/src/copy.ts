@@ -47,6 +47,13 @@ export const COPY = {
   dataSection: '数据',
   exportData: '导出全部数据（ZIP）',
   importData: '导入备份（JSON / ZIP）',
+  importFlomo: '导入 flomo（HTML / ZIP）',
+  flomoParsing: '正在解析 flomo 文件…',
+  flomoPreviewTitle: 'flomo 导入预览',
+  flomoConfirm: '确认导入',
+  flomoEmpty: '没有可导入的新卡片。',
+  dataHint:
+    '导出为 ZIP（notes.json、按月份 Markdown 与 manifest 校验和），离线可用；导入支持 ZIP 或 JSON，会覆盖本地数据，导入前建议先导出一份。flomo 导出包（HTML / ZIP）只解析时间、正文与标签，先预览再写入、按创建时间与内容去重，图片暂不导入。',
   clearLocal: '清空本地缓存',
   tagRename: '重命名 / 合并',
   tagRenameTitle: '重命名或合并标签',
@@ -119,4 +126,35 @@ export function storageClearedCache(count: number): string {
 
 export function exportedTo(path: string): string {
   return `已导出到 ${path}`;
+}
+
+export function flomoPreviewSummary(p: {
+  parsedCount: number;
+  newCount: number;
+  duplicateCount: number;
+  skippedCount: number;
+}): string {
+  return `识别 ${p.parsedCount} 条：新增 ${p.newCount} 条，重复 ${p.duplicateCount} 条，跳过 ${p.skippedCount} 条`;
+}
+
+export function flomoImported(count: number): string {
+  return `已导入 ${count} 张卡片`;
+}
+
+export function flomoSkippedSummary(skipped: Array<{ reason: string }>): string {
+  const counts = new Map<string, number>();
+  for (const item of skipped) counts.set(item.reason, (counts.get(item.reason) ?? 0) + 1);
+  return [...counts.entries()].map(([reason, count]) => `${reason} ${count} 条`).join('、');
+}
+
+export function flomoImagesIgnored(count: number): string {
+  return `已忽略 ${count} 张图片（图片导入暂未支持）`;
+}
+
+export function flomoMore(count: number): string {
+  return `另有 ${count} 条未在预览中列出`;
+}
+
+export function flomoConfirmLabel(count: number): string {
+  return `${COPY.flomoConfirm}（${count} 条）`;
 }

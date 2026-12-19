@@ -16,7 +16,7 @@
     "test:core": "pnpm --filter @note/core test",
     "test:sync": "pnpm --filter @note/sync test && pnpm --filter @note/worker exec vitest run src/engine.integration.test.ts",
     "test:worker": "pnpm --filter @note/worker test",
-    "test:contract": "pnpm --filter @note/local-db test",
+    "test:contract": "pnpm --filter @note/local-db test && pnpm --filter @note/local-db test:rust",
     "test:e2e": "node scripts/verify/pending.mjs e2e \"Playwright 关键路径尚未落地（M1 起，见 docs/tasks/M0-06）\"",
     "verify:guards": "node scripts/verify/guards.mjs",
     "verify:ux": "pnpm --filter @note/web exec vitest run src/tokens.test.ts src/copy.test.ts",
@@ -24,6 +24,8 @@
     "verify": "pnpm verify:guards && pnpm check && pnpm test:sync && pnpm test:contract && pnpm build && pnpm verify:ux && pnpm verify:budget",
     "dev:web": "pnpm --filter @note/web dev",
     "dev:worker": "pnpm --filter @note/worker dev",
+    "desktop:dev": "pnpm --filter @note/desktop desktop:dev",
+    "desktop:build": "pnpm --filter @note/desktop desktop:build",
     "deploy:worker": "pnpm --filter @note/worker deploy"
   },
   "devDependencies": {

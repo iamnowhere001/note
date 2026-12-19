@@ -16,6 +16,7 @@
 - **M1-02 本地搜索 FTS**：`parseSearchQuery` 下沉 `@note/core`；LocalDb 用 `notes_fts` bigram 召回 + 精确后过滤；Web 搜索经 Worker 走本地 FTS（回退仍用暴力匹配）。
 - **M1-03 导出 ZIP / 导入 JSON**：无依赖 ZIP store 读写；导出 `notes/YYYY-MM.md` + `notes.json` + `manifest.json`（计数与 SHA-256）；导入支持旧 JSON、新 `notes.json` 与导出 ZIP，导出→导入计数一致。
 - **M1-05 视觉系统「纸 · 墨 · 金」**：`styles.css` 扩展派生材质/阴影/字体/动效令牌与组件类（按钮、输入、纸片输入台、导航、卡片条目、面板、弹层、分段控件、统计卡）；新增零依赖线性图标 `components/Icon.tsx`；侧栏改为衬线品牌 `note.` + 三格统计 + 吸顶 `h-screen`；顶栏与正文列对齐并显示日期/状态圆点；主按钮改为墨色、琥珀金收敛为语义点缀；搜索弹层加模糊遮罩与条件胶囊；设置页改分段主题切换与面板分组；修复设置页「保存」换行、月度趋势柱不渲染、侧栏底部被顶出首屏三个观感缺陷；规范见 `docs/design/visual-system.md`。
+- **M4-01 flomo HTML 导入（P1）**：设置页新增「导入 flomo（HTML / ZIP）」；本地解析 flomo 导出的 `div.memo` 时间/正文/标签，按「创建时间 + 内容哈希」去重并先预览（新增/重复/跳过原因/忽略图片数），确认后保留原始创建时间写入本地库并后台同步；新增无依赖 HTML 解析器与 deflate ZIP 读取（`readZipAsync`），解析器按需懒加载；图片暂不导入。
 
 ### Changed
 
