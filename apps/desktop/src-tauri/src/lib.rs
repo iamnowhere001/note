@@ -9,7 +9,9 @@ use note_local_db::{hash_origin, ExecResponse, LocalDb, SearchHit, SnapshotData,
 use tauri::Manager;
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
+mod menu;
 mod quick;
+mod window_state;
 
 enum Job {
     Init {
@@ -200,6 +202,12 @@ pub fn run() {
                 })
                 .build(),
         )
+        .menu(|handle| menu::build(handle))
+        .on_menu_event(|app, event| match event.id().as_ref() {
+            menu::MENU_MAIN => quick::show_main(app),
+            menu::MENU_CAPTURE => quick::toggle_capture(app),
+            _ => {}
+        })
         .manage(AppState { actor: DbActor::spawn() })
         .manage(quick::CaptureState::default())
         .invoke_handler(tauri::generate_handler![
@@ -210,24 +218,42 @@ pub fn run() {
             quick::capture_submit,
             quick::take_capture_texts,
             quick::take_capture_prefill,
+            quick::take_pending_note,
             quick::set_capture_tags,
             quick::get_capture_tags,
             quick::hide_capture,
+            quick::resize_capture,
             quick::show_main_window,
+            quick::reveal_in_finder,
             quick::show_notification,
         ])
         .setup(|app| {
             let handle = app.handle();
+            let state_path = handle
+                .path()
+                .app_data_dir()
+                .map(|dir| dir.join("window-state.json"))
+                .map_err(|e| e.to_string())?;
+            handle.manage(window_state::WindowState::new(state_path));
             quick::build_tray(handle)?;
             let shortcut = Shortcut::new(Some(Modifiers::SUPER | Modifiers::SHIFT), Code::Space);
             handle.global_shortcut().register(shortcut)?;
             quick::register_deep_link(handle);
+            window_state::restore(handle);
+            // 首次启动也落一份初始几何，之后退出/隐藏时 flush 才有值可写
+            window_state::record(handle);
             Ok(())
         })
         .on_window_event(|window, event| match event {
             tauri::WindowEvent::CloseRequested { api, .. } if window.label() == "main" => {
                 api.prevent_close();
                 let _ = window.hide();
+                window_state::flush(window.app_handle());
+            }
+            tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_)
+                if window.label() == "main" =>
+            {
+                window_state::record(window.app_handle());
             }
             tauri::WindowEvent::Focused(false) if window.label() == "capture" => {
                 let _ = window.hide();
@@ -239,9 +265,9 @@ pub fn run() {
     let app = builder
         .build(tauri::generate_context!())
         .expect("启动 Note 失败");
-    app.run(|app_handle, event| {
-        if let tauri::RunEvent::Reopen { .. } = event {
-            quick::show_main(app_handle);
-        }
+    app.run(|app_handle, event| match event {
+        tauri::RunEvent::Reopen { .. } => quick::show_main(app_handle),
+        tauri::RunEvent::Exit => window_state::flush(app_handle),
+        _ => {}
     });
 }

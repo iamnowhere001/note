@@ -130,7 +130,9 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
         const filename = backupFileName(Date.now(), 'zip');
         if (isTauri()) {
           const path = await tauriInvoke<string>('save_backup', { filename, bytes: Array.from(bytes) });
-          d.showToast(exportedTo(path));
+          d.showToast(exportedTo(path), COPY.revealInFinder, () => {
+            void tauriInvoke('reveal_in_finder', { path }).catch(() => d.showToast('无法在访达中显示'));
+          });
         } else {
           downloadBytes(bytes, filename, 'application/zip');
           d.showToast('已导出备份文件');

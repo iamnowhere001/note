@@ -24,7 +24,10 @@ export function TopBar({ statusText, syncError, showError, wide = false, onOpenS
   const dot = syncError && showError ? 'bg-[var(--danger)]' : statusText === COPY.syncDone ? 'bg-[var(--accent)]' : 'bg-[var(--ink-muted)] opacity-60';
   const width = wide ? 'max-w-[1080px]' : 'max-w-[760px]';
   return (
-    <header className="sticky top-0 z-20 border-b border-[var(--line-hair)] bg-[var(--bg)]/85 backdrop-blur-md md:static md:border-0 md:bg-transparent md:backdrop-blur-none">
+    <header
+      data-tauri-drag-region
+      className="sticky top-0 z-20 border-b border-[var(--line-hair)] bg-[var(--bg)]/85 backdrop-blur-md md:static md:border-0 md:bg-transparent md:backdrop-blur-none"
+    >
       <div className={`mx-auto flex w-full ${width} items-center justify-between gap-3 px-4 py-2.5 md:px-8 md:pt-6 md:pb-0`}>
         <div className="flex items-center gap-1 md:hidden">
           <button type="button" onClick={onOpenSidebar} aria-label="打开导航" className="icon-btn -ml-2">
@@ -35,7 +38,9 @@ export function TopBar({ statusText, syncError, showError, wide = false, onOpenS
             <span className="brand-dot">.</span>
           </button>
         </div>
-        <time className="hidden font-display text-[12.5px] tracking-[0.12em] text-[var(--ink-muted)] md:block">{todayLabel()}</time>
+        <time data-tauri-drag-region className="hidden select-none font-display text-[12.5px] tracking-[0.12em] text-[var(--ink-muted)] md:block">
+          {todayLabel()}
+        </time>
         <div className="ml-auto flex min-h-[36px] items-center gap-2">
           <button
             type="button"

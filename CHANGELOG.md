@@ -37,6 +37,8 @@
 
 ### Changed
 
+- **M4-04 macOS 桌面端原生体验精修**：主窗口启用 Overlay 标题栏（内容延伸到交通灯下方，侧栏 46px 顶部留白，侧栏顶部悬浮拖动条 + TopBar/日期为 `data-tauri-drag-region` 拖动区，capabilities 加 `core:window:allow-start-dragging`）；中文原生菜单栏（Note：关于 Note/服务/隐藏/隐藏其他/全部显示/退出 Note；编辑：撤销/重做/剪切/复制/粘贴/全选；显示：打开主窗口/快捷记录/全屏；窗口：最小化/缩放/关闭窗口，菜单事件接线主窗口与小窗）；托盘改用单色模板图标 `icons/tray-template.png`（`icon_templated`，随浅/深色菜单栏反色），菜单「打开主窗口 / 快捷记录 / 退出 Note」；主窗口几何记忆（`window_state.rs`，`window-state.json` 防抖落盘，启动按可见显示器工作区夹紧恢复，最大化/全屏不覆盖，越界/断屏夹紧，含 6 个 Rust 单测）；`show_main` 先收起小窗并 `app.show()` 取消 ⌘H 隐藏；快捷记录小窗改为透明圆角纸面（16px 圆角 + 原生阴影）、顶部可拖动、随内容在 260–460 间自适应高度且左上角锚点不漂移（`resize_capture` + `captureSize.ts` 镜像测量，4 个单测）、快捷键提示「⌘↵ 记下并收起 · Esc 收起」常显；`note://note/<id>` 深链打开主窗口并定位卡片（桌面端「复制链接」改为 `note://note/<id>`，`useDesktopLinks` + `take_pending_note`）；桌面端导出 ZIP 后 Toast 增加「在访达中显示」（`reveal_in_finder` 仅接受存在的绝对路径）；桌面端运行环境标记 `html[data-platform='macos']` 与生产态非输入区右键菜单、图片拖拽守卫；顺手修复 `useCaptureInbox`/`useDesktopLinks` 在 StrictMode 双调用下丢队列/丢深链的问题。
+
 - 侧栏顶部参考 flomo 重做：品牌右侧去掉重复的 ⌘K，改为「立即同步」（刷新图标，同步中转圈，未登录/离线/桌面本地模式禁用）与「设置」（当前页高亮）两个图标按钮，底部只留回收站；三格统计改为 26px 衬线大数字 + 小标签、去掉竖分隔线与区块发丝线；热力图从 10 周 6px 小点改为 12 个自然周（周一起）的自适应圆角方格，档位 0–4 用 `--line` 淡底与 `--accent` 混色区分，今天加 1.5px 金边，列下按「列内含某月 1 日」标月份（如 10月/11月/12月）；热力计算拆至 `apps/web/src/heat.ts`（新增 `heatWeeks`，`view.ts` 回到 400 行内），并补充 `sideHeatSummary`/`heatCellTitle` 文案与 `role="img"` 摘要。
 - 服务端设置同步处理拆至 `apps/worker/src/setting.ts`；同步回执应用拆至 `packages/sync/src/apply.ts`；同步引擎测试按 push/pull 拆分以满足单文件 ≤ 400 行。
 - 同步批量自适应拆至 `packages/sync/src/limits.ts`；Web `App.tsx` 同步生命周期拆至 `useSync.ts`（含每周备份与附件上传编排），首屏预算保持 184.7KB JS / 9.0KB CSS。

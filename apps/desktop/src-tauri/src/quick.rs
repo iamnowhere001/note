@@ -1,18 +1,32 @@
 //! 桌面快捷记录（ADR-0010）：菜单栏托盘、无边框小窗、跨窗口队列与 note:// 深链、系统通知。
 //! 小窗本身不持有本地库：提交文本进入 Rust 队列，由主窗口的 `useCaptureInbox` 排空并写入本地库。
 
+use std::path::Path;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
+use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
 use tauri_plugin_deep_link::DeepLinkExt;
 
 const CAPTURE_LABEL: &str = "capture";
 const MAIN_LABEL: &str = "main";
 const CAPTURE_MARGIN: f64 = 16.0;
+/// 快捷记录小窗宽度与高度范围（逻辑像素）；前端按内容溢出请求高度，Rust 侧夹紧并保持右上角锚点
+pub const CAPTURE_WIDTH: f64 = 420.0;
+pub const CAPTURE_MIN_HEIGHT: f64 = 260.0;
+pub const CAPTURE_MAX_HEIGHT: f64 = 460.0;
+
+/// 纯函数：快捷记录小窗高度夹紧到 [260, 460]；非法值（NaN）回落到最小高度。
+pub fn clamp_capture_height(height: f64) -> f64 {
+    if !height.is_finite() {
+        return CAPTURE_MIN_HEIGHT;
+    }
+    height.clamp(CAPTURE_MIN_HEIGHT, CAPTURE_MAX_HEIGHT)
+}
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct TagItem {
@@ -27,6 +41,8 @@ pub struct CaptureState {
     queue: Mutex<Vec<String>>,
     /// 深链预填文本（冷启动时先存状态，小窗挂载后取走）
     prefill: Mutex<Option<String>>,
+    /// 深链待定位卡片 ID（主窗口挂载后或收到唤醒事件时取走）
+    pending_note: Mutex<Option<String>>,
     /// 主窗口同步过来的标签候选（供小窗 `#` 补全）
     tags: Mutex<Vec<TagItem>>,
     /// 失焦自动隐藏的时刻：避免点击托盘导致「失焦隐藏 → 托盘点击又立即显示」的抖动
@@ -37,11 +53,12 @@ pub fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let open_main = MenuItem::with_id(app, "open-main", "打开主窗口", true, None::<&str>)?;
     let open_capture = MenuItem::with_id(app, "open-capture", "快捷记录", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "退出 Note", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open_main, &open_capture, &separator, &quit])?;
 
     let mut builder = TrayIconBuilder::with_id("note-tray")
         .menu(&menu)
+        .tooltip("Note")
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open-main" => show_main(app),
@@ -59,14 +76,26 @@ pub fn build_tray(app: &AppHandle) -> tauri::Result<()> {
                 toggle_capture(tray.app_handle());
             }
         });
-    if let Some(icon) = app.default_window_icon() {
-        builder = builder.icon(icon.clone());
+    // 菜单栏用单色模板图标（22pt @2x，随浅/深色菜单栏自动反色），不再复用彩色应用图标
+    match Image::from_bytes(include_bytes!("../icons/tray-template.png")) {
+        Ok(icon) => builder = builder.icon_templated(icon),
+        Err(_) => {
+            if let Some(icon) = app.default_window_icon() {
+                builder = builder.icon(icon.clone());
+            }
+        }
     }
     builder.build(app)?;
     Ok(())
 }
 
 pub fn show_main(app: &AppHandle) {
+    // 先收起悬浮小窗，避免应用被激活时系统把「上次活跃窗口」——小窗——重新带到最前抢走焦点
+    if let Some(capture) = app.get_webview_window(CAPTURE_LABEL) {
+        let _ = capture.hide();
+    }
+    // ⌘H 隐藏应用后，show() 才会取消应用级隐藏，否则窗口 show 了也仍在后台
+    let _ = app.show();
     if let Some(window) = app.get_webview_window(MAIN_LABEL) {
         let _ = window.show();
         let _ = window.unminimize();
@@ -132,33 +161,46 @@ fn position_capture(app: &AppHandle, window: &WebviewWindow) {
     let _ = window.set_position(PhysicalPosition::new(x, y));
 }
 
-/// 处理 `note://capture?text=...`：显示小窗、存预填文本并通知已打开的小窗。
+/// 处理 `note://` 深链：
+/// - `note://capture?text=...`：显示小窗、存预填文本并通知已打开的小窗；
+/// - `note://note/<id>`：显示主窗口并唤醒前端取走待定位卡片 ID；
+/// - 其他：仅显示主窗口。
 pub fn handle_deep_link(app: &AppHandle, url: &tauri::Url) {
     if url.scheme() != "note" {
         return;
     }
     let host = url.host_str().unwrap_or("");
     let path = url.path().trim_matches('/');
-    let is_capture = host == "capture" || path == "capture";
-    if !is_capture {
-        show_main(app);
+    let note_id = if host == "note" { path.to_string() } else { String::new() };
+    if host == "capture" || path == "capture" {
+        let text = url
+            .query_pairs()
+            .find(|(k, _)| k == "text")
+            .map(|(_, v)| v.to_string())
+            .unwrap_or_default();
+        {
+            let state = app.state::<CaptureState>();
+            if let Ok(mut prefill) = state.prefill.lock() {
+                *prefill = Some(text.clone());
+            };
+        }
+        if let Some(window) = app.get_webview_window(CAPTURE_LABEL) {
+            show_capture(app, &window);
+            let _ = app.emit_to(CAPTURE_LABEL, "capture-prefill", text);
+        }
         return;
     }
-    let text = url
-        .query_pairs()
-        .find(|(k, _)| k == "text")
-        .map(|(_, v)| v.to_string())
-        .unwrap_or_default();
-    {
+    if !note_id.is_empty() {
         let state = app.state::<CaptureState>();
-        if let Ok(mut prefill) = state.prefill.lock() {
-            *prefill = Some(text.clone());
+        if let Ok(mut pending) = state.pending_note.lock() {
+            *pending = Some(note_id);
         };
+        show_main(app);
+        // 仅作唤醒信号：主窗口拿到后调用 `take_pending_note` 取走并清空，冷启动时挂载后同样取一次
+        let _ = app.emit_to(MAIN_LABEL, "deep-link-note", ());
+        return;
     }
-    if let Some(window) = app.get_webview_window(CAPTURE_LABEL) {
-        show_capture(app, &window);
-        let _ = app.emit_to(CAPTURE_LABEL, "capture-prefill", text);
-    }
+    show_main(app);
 }
 
 pub fn register_deep_link(app: &AppHandle) {
@@ -202,6 +244,51 @@ pub fn take_capture_texts(state: tauri::State<'_, CaptureState>) -> Vec<String> 
 #[tauri::command]
 pub fn take_capture_prefill(state: tauri::State<'_, CaptureState>) -> Option<String> {
     state.prefill.lock().ok().and_then(|mut p| p.take())
+}
+
+/// 取走深链待定位的卡片 ID（取即清空，避免刷新后重复跳转）。
+#[tauri::command]
+pub fn take_pending_note(state: tauri::State<'_, CaptureState>) -> Option<String> {
+    state.pending_note.lock().ok().and_then(|mut p| p.take())
+}
+
+/// 快捷记录小窗按内容自适应高度（逻辑像素）：夹紧到 [260, 460] 并保持左上角不漂移。
+#[tauri::command]
+pub fn resize_capture(app: AppHandle, height: f64) {
+    let Some(window) = app.get_webview_window(CAPTURE_LABEL) else { return };
+    let clamped = clamp_capture_height(height);
+    let anchor = window.outer_position().ok();
+    let _ = window.set_size(LogicalSize::new(CAPTURE_WIDTH, clamped));
+    if let Some(pos) = anchor {
+        // macOS 改尺寸时保持左下角原点，显式写回原左上角，避免窗口向上漂移
+        let _ = window.set_position(pos);
+    }
+}
+
+/// 在访达中显示导出的文件（仅 macOS；只接受存在的绝对路径）。
+#[cfg(target_os = "macos")]
+#[tauri::command]
+pub fn reveal_in_finder(path: String) -> Result<(), String> {
+    let target = Path::new(&path);
+    if !target.is_absolute() || !target.exists() {
+        return Err("文件不存在".to_string());
+    }
+    let status = std::process::Command::new("open")
+        .arg("-R")
+        .arg(target)
+        .status()
+        .map_err(|e| e.to_string())?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err("无法在访达中显示".to_string())
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+pub fn reveal_in_finder(_path: String) -> Result<(), String> {
+    Err("当前平台不支持在访达中显示".to_string())
 }
 
 #[tauri::command]
@@ -251,4 +338,18 @@ pub fn show_notification(title: String, body: String) -> Result<(), String> {
 #[tauri::command]
 pub fn show_notification(_title: String, _body: String) -> Result<(), String> {
     Err("当前平台不支持系统通知".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // 快捷小窗高度夹紧在 [260, 460]，NaN 回落到最小高度
+    #[test]
+    fn clamp_capture_height_bounds() {
+        assert_eq!(clamp_capture_height(100.0), 260.0);
+        assert_eq!(clamp_capture_height(330.0), 330.0);
+        assert_eq!(clamp_capture_height(900.0), 460.0);
+        assert_eq!(clamp_capture_height(f64::NAN), 260.0);
+    }
 }

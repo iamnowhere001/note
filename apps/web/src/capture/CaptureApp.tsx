@@ -1,7 +1,8 @@
 /** 快捷记录小窗（v3.0 §3.9 / ADR-0010）：420×260 无边框紧凑输入，草稿保留、标签补全、⌘ Enter 发送并收起、Esc 收起 */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { tagNameKey } from '@note/core';
 import { COPY } from '../copy.ts';
+import { CAPTURE_MIN_HEIGHT, captureHeight } from './captureSize.ts';
 import { applyTagCompletion, createTagOption, detectTagToken, filterTagCandidates } from '../tagCompletion.ts';
 import { tauriInvoke, tauriListen } from '../tauri.ts';
 import { useTheme } from '../useTheme.ts';
@@ -41,10 +42,30 @@ export function CaptureApp() {
   const [justSent, setJustSent] = useState(false);
   const sendingRef = useRef(false);
   const ref = useRef<HTMLTextAreaElement>(null);
+  const mirrorRef = useRef<HTMLDivElement>(null);
+  const lastHeightRef = useRef(CAPTURE_MIN_HEIGHT);
 
   useEffect(() => {
     writeDraft(value);
   }, [value]);
+
+  // 按内容高度请求主进程调整小窗高度（输入框以外的固定高度 + 镜像文本高度，260–460 夹紧）
+  const applyResize = useCallback(() => {
+    const el = ref.current;
+    const mirror = mirrorRef.current;
+    if (!el || !mirror) return;
+    const desired = captureHeight(window.innerHeight - el.clientHeight, mirror.scrollHeight);
+    if (desired === lastHeightRef.current) return;
+    lastHeightRef.current = desired;
+    void tauriInvoke('resize_capture', { height: desired }).catch(() => undefined);
+  }, []);
+
+  // 内容变化（含删除变短）后轻微防抖再量；发送后的「已记下」停留期间不收缩，收起后再回到最小高度
+  useEffect(() => {
+    if (justSent) return;
+    const id = window.setTimeout(applyResize, 80);
+    return () => window.clearTimeout(id);
+  }, [value, justSent, applyResize]);
 
   useEffect(() => {
     const focus = () => ref.current?.focus();
@@ -69,14 +90,17 @@ export function CaptureApp() {
     void tauriListen<string>('capture-prefill', applyPrefill).then((fn) => {
       unlistenPrefill = fn;
     });
-    void tauriListen('capture-focus', focus).then((fn) => {
+    void tauriListen('capture-focus', () => {
+      focus();
+      window.setTimeout(applyResize, 60);
+    }).then((fn) => {
       unlistenFocus = fn;
     });
     return () => {
       unlistenPrefill?.();
       unlistenFocus?.();
     };
-  }, []);
+  }, [applyResize]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -163,8 +187,11 @@ export function CaptureApp() {
   const canSend = value.trim().length > 0 && !justSent;
 
   return (
-    <div className="flex h-screen flex-col bg-[var(--bg)] px-4 pt-3 pb-3 text-[var(--ink)]">
-      <div className="mb-1 flex items-center justify-between text-[11.5px] tracking-[0.04em] text-[var(--ink-muted)]">
+    <div className="capture-shell text-[var(--ink)]">
+      <div
+        data-tauri-drag-region
+        className="capture-drag mb-1 flex items-center justify-between text-[11.5px] tracking-[0.04em] text-[var(--ink-muted)]"
+      >
         <span className="font-display font-semibold text-[var(--ink)]">
           note<span className="text-[var(--accent)]">.</span>
         </span>
@@ -229,6 +256,10 @@ export function CaptureApp() {
           aria-expanded={optionsOpen}
           className="w-full flex-1 resize-none bg-transparent text-[15.5px] leading-[1.75] text-[var(--ink)] outline-none placeholder:text-[var(--ink-muted)]/65"
         />
+        <div ref={mirrorRef} aria-hidden="true" className="capture-mirror">
+          {value}
+          {'\n'}
+        </div>
         {optionsOpen && (
           <ul
             role="listbox"
@@ -274,7 +305,7 @@ export function CaptureApp() {
               {COPY.savedLocal}
             </span>
           ) : (
-            <span className="hidden text-[11px] tracking-[0.02em] sm:inline">{COPY.captureHint}</span>
+            <span className="truncate text-[11px] tracking-[0.02em]">{COPY.captureHint}</span>
           )}
         </div>
         <button type="button" onClick={send} disabled={!canSend} aria-label={COPY.captureSubmit} className="btn btn-primary btn-sm">

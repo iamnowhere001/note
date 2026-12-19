@@ -21,6 +21,12 @@ export function tauriInvoke<T>(cmd: string, args?: Record<string, unknown>): Pro
   return internals.invoke<T>(cmd, args);
 }
 
+/** 卡片链接：桌面端用 `note://note/<id>` 深链（点击唤起应用并定位卡片），Web 端保持原页面 URL。 */
+export function noteLink(id: string): string {
+  if (isTauri()) return `note://note/${encodeURIComponent(id)}`;
+  return `${location.origin}${location.pathname}#/note/${encodeURIComponent(id)}`;
+}
+
 /**
  * 监听 Tauri 事件（薄封装 `plugin:event|listen`，不引入 @tauri-apps/api）。
  * 回调收到事件 payload；非桌面端或监听失败时返回空取消函数。

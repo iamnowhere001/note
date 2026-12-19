@@ -23,7 +23,7 @@ export function useCaptureInbox({ createNote, tags }: Deps): void {
     const drain = async () => {
       try {
         const texts = await tauriInvoke<string[]>('take_capture_texts');
-        if (disposed) return;
+        // 队列取出即清空：StrictMode 双调用下第一次排空也必须写入，不能因已清理而丢弃
         for (const text of texts) {
           if (!text.trim()) continue;
           try {

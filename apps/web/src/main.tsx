@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { CaptureApp } from './capture/CaptureApp.tsx';
 import { bootWebStore, type BootPhase, type BootResult } from './bootstrap.ts';
+import { guardDesktopInput, markRuntime } from './desktop.ts';
 import './styles.css';
 
 type BootStore = BootResult['store'];
@@ -29,6 +30,8 @@ if (!root) throw new Error('找不到 #root 挂载点');
 const bootEl = document.getElementById('boot');
 
 async function start(): Promise<void> {
+  markRuntime();
+  guardDesktopInput();
   // 快捷记录小窗（Tauri 第二窗口，ADR-0010）：轻量界面，不启动本地库
   if (new URLSearchParams(location.search).get('window') === 'capture') {
     bootEl?.remove();

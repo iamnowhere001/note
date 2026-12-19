@@ -19,6 +19,7 @@
 
 | 2026-12-19 | M4-02 设置页双栏改造 | 未计量 | 是（typecheck 1 处未用 import 先修；截图走查发现移动端 sticky 被 overflow:hidden 偏移、已连接页漏拉设备/备份、移动端账号行换行，修复后复测） | 3 | 无 | 无（尚未合入） | ~15s | Web 单测 97 项（新增 settingsNav 5 + reviewPrefs 1）；首屏 CSS 10.9KB / JS 192.5KB；headless Chromium 17 张截图核对浅/深、1440/900/390、未登录/已登录（mock API）/提醒开关态 |
 | 2026-12-19 | M4-03 视觉与交互精修（纸 · 墨 · 金 v2） | 未计量 | 是（截图走查发现卡片菜单被下一卡遮挡、移动端标签补全浮层遮住「记下」、移动端热力从最旧月份开始且月度标签换行，均已修复并复测） | 4 | 无 | 无（尚未合入） | ~25s | `pnpm verify` 全绿：guards 214 文件；Web 99 项（新增 `sideCharStat` 2 项）、core 40、sync 20、worker 33、local-db 16、contract 用例全过；首屏 CSS 12.2KB / JS 192.9KB；headless Chromium 浅/深 × 桌面/移动 20 张截图核对 |
+| 2026-12-19 | M4-04 macOS 桌面端原生体验精修 | 未计量 | 是（setup 阶段 `available_monitors()` 为空致恢复失效；`show_main` 未收小窗致 `note://note` 激活时小窗抢焦点；StrictMode 双调用丢深链/丢队列；小窗快捷键提示被 `sm:inline` 隐藏） | 4 | 无（屏幕截图与 System Events 辅助功能被拒，改用 CoreGraphics 窗口列表 + `open note://` 真机核对） | 无（尚未合入） | ~35s | `pnpm verify` 全绿（守卫 221 文件，Web 103 项含 `captureSize` 4 项、core 40、sync 20、worker 33、local-db 16、contract 全过；首屏 JS 193.5KB / CSS 12.5KB）；Rust 单测 7 项（新增 `window_state` 6 + `clamp_capture_height` 1）；headless Chromium 冒烟 14/14；debug `Note.app` 38.80MiB 构建通过，真机核对窗口态落盘/越界夹紧/`note://capture` 右上角弹出/长文本 260→460 且锚点不漂移/短文本回 260/`note://note` 收起小窗；未获取：原生菜单与托盘图标外观的可视走查 |
 
 ## 月度回顾模板（15 分钟）
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { parseTags, type TagRef } from '@note/core';
 import { COPY } from '../copy.ts';
+import { noteLink } from '../tauri.ts';
 import { formatFullDate, formatTime, type NoteView } from '../view.ts';
 import { IconMore, IconPin } from './Icon.tsx';
 import { MemoMenu, type CopiedKind } from './MemoMenu.tsx';
@@ -220,7 +221,7 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
                   }}
                   onEdit={startEdit}
                   onCopyContent={() => void copyText(note.content, 'content')}
-                  onCopyLink={() => void copyText(`${location.origin}${location.pathname}#/note/${note.id}`, 'link')}
+                  onCopyLink={() => void copyText(noteLink(note.id), 'link')}
                   onDelete={() => {
                     setMenuOpen(false);
                     setCopied(null);

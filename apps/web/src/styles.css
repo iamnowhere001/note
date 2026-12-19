@@ -2582,3 +2582,69 @@
   color: var(--ink-muted);
   font-size: 14px;
 }
+/* ============ macOS 桌面壳与快捷记录小窗 ============ */
+
+/* Overlay 标题栏：侧栏顶部为红黄绿交通灯留白；主区域顶部由 TopBar 承担拖动区 */
+html[data-platform='macos'] .sidebar {
+  padding-top: 46px;
+}
+
+.macos-drag-strip {
+  position: fixed;
+  top: 0;
+  left: 76px;
+  width: 172px;
+  height: 44px;
+  z-index: 35;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* 窄窗时侧栏收起为抽屉，拖动与留白交给吸顶 TopBar */
+@media (max-width: 767px) {
+  .macos-drag-strip {
+    display: none;
+  }
+
+  html[data-platform='macos'] header.sticky {
+    padding-top: 24px;
+  }
+}
+
+/* 快捷记录小窗：透明窗口 + 16px 圆角纸面（原生阴影跟随不透明内容轮廓） */
+html[data-window='capture'],
+html[data-window='capture'] body {
+  background: transparent;
+}
+
+.capture-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 12px 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+  overflow: hidden;
+  background-color: var(--bg);
+  background-image: var(--grain), radial-gradient(520px 240px at 16% -12%, var(--glow), transparent 70%);
+}
+
+.capture-drag {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
+/* 镜像文本：与输入框同字体行高，用来量内容高度（不可见、不拦截事件） */
+.capture-mirror {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  visibility: hidden;
+  pointer-events: none;
+  font-size: 15.5px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

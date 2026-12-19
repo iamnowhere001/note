@@ -21,6 +21,8 @@ import { useTagActions } from './useTagActions.ts';
 import { useShortcuts } from './useShortcuts.ts';
 import { useReviewReminder } from './useReviewReminder.ts';
 import { useCaptureInbox } from './useCaptureInbox.ts';
+import { useDesktopLinks } from './useDesktopLinks.ts';
+import { isMacDesktop } from './desktop.ts';
 import { useSync } from './useSync.ts';
 import { flushAttachments } from './attachments.ts';
 import { clearAttachmentCache } from './attachment-blobs.ts';
@@ -104,6 +106,8 @@ export default function App({ store, bootPhase }: Props) {
     if (location.hash === hash) setRoute(parseHash(hash));
     else location.hash = hash;
   }, []);
+  useDesktopLinks(navigate);
+  const macDesktop = isMacDesktop();
 
   useReviewReminder({ navigate, showToast });
 
@@ -193,6 +197,7 @@ export default function App({ store, bootPhase }: Props) {
   const wideMain = route.view === 'settings';
   return (
     <div className="flex min-h-screen">
+      {macDesktop && <div className="macos-drag-strip" data-tauri-drag-region aria-hidden="true" />}
       <Sidebar
         nav={route.view}
         activeTag={route.view === 'tag' ? route.tagKey : null}
