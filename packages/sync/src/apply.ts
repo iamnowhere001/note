@@ -73,24 +73,27 @@ export function applyNoteResult(ctx: ApplyContext, pending: PendingMutation, r: 
       const snap = r.note;
       const copySnap = r.conflictCopy;
       let copyId: string | null = null;
-      if (snap && snap.id === note.id) {
-        ctx.store.putNote(noteFromSnapshot(snap));
+      if (!localNewer) {
+        if (snap && snap.id === note.id) ctx.store.putNote(noteFromSnapshot(snap));
+        else if (!snap) {
+          // 服务端未返回原卡片快照且本地无更新编辑：保留原卡片 dirty 以便重推
+          return 'retry';
+        }
+      } else {
+        // 等待响应期间本地又编辑过：原卡片保留更新后的本地编辑，只把 serverRev 推进到远端 rev
+        ctx.store.putNote({
+          ...note,
+          serverRev: snap && snap.id === note.id ? snap.rev : note.serverRev,
+          dirty: true,
+          neverSynced: false,
+        });
       }
       if (copySnap) {
         copyId = copySnap.id;
-        const cleanCopy = noteFromSnapshot(copySnap);
-        const withNewer = localNewer
-          ? { ...cleanCopy, content: localEdits.content, pinned: localEdits.pinned, deletedAt: localEdits.deletedAt, attachmentIds: localEdits.attachmentIds, updatedAt: localEdits.updatedAt, localEditSeq: localEdits.localEditSeq, dirty: true }
-          : cleanCopy;
-        ctx.store.putNote(withNewer);
-        if (localNewer) ctx.unblock(withNewer.id);
+        // 冲突副本是服务端按已发出的 mutation payload 生成的版本，干净落地
+        ctx.store.putNote(noteFromSnapshot(copySnap));
       } else if (localNewer) {
-        // 没有副本返回（不应发生）：本地保留未同步编辑，重新标记 dirty 以便下一轮再裁决
         ctx.store.putNote({ ...note, dirty: true });
-      }
-      if (!snap && !localNewer) {
-        // 服务端未返回原卡片快照且本地无更新编辑：保留原卡片 dirty 以便重推
-        return 'retry';
       }
       ctx.store.deletePending(note.id);
       ctx.notify({ type: 'conflict', noteId: note.id, copyId });

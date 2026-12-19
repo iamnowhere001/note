@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { heatLevel, heatmap, heatWeeks } from './heat.ts';
 import {
   appendTagIfMissing,
   computeStats,
@@ -6,8 +7,6 @@ import {
   filterByTag,
   formatMonthDayTime,
   groupByDay,
-  heatLevel,
-  heatmap,
   monthly,
   noteCharCount,
   parseQuery,
@@ -134,6 +133,29 @@ describe('热力图 / 月度 / 随机 / 回顾范围', () => {
     expect(heatLevel(3)).toBe(2);
     expect(heatLevel(5)).toBe(3);
     expect(heatLevel(8)).toBe(4);
+  });
+
+  it('侧栏热力周列：近 12 个自然周（周一起），今天在最后一列对应星期，未来格为空', () => {
+    const cells = heatmap([note('a', { createdAt: NOW })], NOW, 365);
+    const weeks = heatWeeks(cells, 12);
+    expect(weeks).toHaveLength(12);
+    for (const w of weeks) expect(w.days).toHaveLength(7);
+    // 2026-12-19 是周六：首列从周一 2026-09-28 开始，最后一列第 6 格（索引 5）是今天，周日为未来占位
+    expect(weeks[0]?.days[0]?.date).toBe('2026-09-28');
+    expect(weeks[11]?.days[5]).toMatchObject({ date: '2026-12-19', count: 1, level: 1 });
+    expect(weeks[11]?.days[6]).toBeNull();
+    // 月份标签：列内含某月 1 日就标该月（首列 9/28–10/4 含 10 月 1 日）
+    expect(weeks.map((w) => w.monthLabel).filter(Boolean)).toEqual(['10月', '11月', '12月']);
+    expect(weeks[0]?.monthLabel).toBe('10月');
+    expect(weeks[4]?.monthLabel).toBe('11月');
+    expect(weeks[9]?.monthLabel).toBe('12月');
+  });
+
+  it('侧栏热力周列：无记录补 0 档，空输入返回空数组', () => {
+    const weeks = heatWeeks(heatmap([], NOW, 365), 12);
+    expect(weeks[11]?.days[5]).toMatchObject({ date: '2026-12-19', count: 0, level: 0 });
+    expect(weeks[0]?.days[0]).toMatchObject({ date: '2026-09-28', count: 0, level: 0 });
+    expect(heatWeeks([], 12)).toEqual([]);
   });
 
   it('月度趋势最近 12 个月按日历月聚合', () => {

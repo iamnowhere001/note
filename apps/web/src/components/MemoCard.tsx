@@ -4,6 +4,7 @@ import { COPY } from '../copy.ts';
 import { formatFullDate, formatTime, type NoteView } from '../view.ts';
 import { IconMore, IconPin } from './Icon.tsx';
 import { MemoMenu, type CopiedKind } from './MemoMenu.tsx';
+import { AttachmentGrid } from './AttachmentGrid.tsx';
 
 const URL_RE = /https?:\/\/[^\s<>"'）】]+/g;
 const LONG_LINE_THRESHOLD = 12;
@@ -279,6 +280,7 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
           )}
         </div>
       )}
+      {!editing && note.attachmentIds.length > 0 && <AttachmentGrid ids={note.attachmentIds} />}
     </li>
   );
 }

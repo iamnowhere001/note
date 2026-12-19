@@ -142,8 +142,121 @@ describe('SyncEngine：pull 与设置同步', () => {
     await engine.syncOnce();
     expect(store.getMeta().pullLimit).toBe(10);
     fail = false;
-    for (let i = 0; i < 5; i += 1) await engine.syncOnce();
+    for (let i = 0; i < 20; i += 1) await engine.syncOnce();
     expect(store.getMeta().pullLimit).toBe(35);
+  });
+
+  it('pull 分页中途失败：游标停在上次提交页，下一次从该游标续传无重复无丢失', async () => {
+    let failOnce = true;
+    const { engine, store, calls } = engineWith({
+      onPush: () => ({ status: 200, body: { results: [], cursor: 0, limits: { push: 3, pull: 50 } } }),
+      onPull(after) {
+        if (after === 0) {
+          return {
+            status: 200,
+            body: {
+              changes: [{ seq: 1, entityType: 'note', entityId: 'p1', op: 'upsert', rev: 1, note: snap('p1', { content: '第一页', rev: 1 }) }],
+              nextCursor: 1,
+              hasMore: true,
+              minCursor: 0,
+              limits: { push: 3, pull: 50 },
+            },
+          };
+        }
+        if (failOnce) {
+          failOnce = false;
+          return { status: 503, body: { error: 'unavailable', message: 'busy' } };
+        }
+        return {
+          status: 200,
+          body: {
+            changes: [{ seq: 2, entityType: 'note', entityId: 'p2', op: 'upsert', rev: 1, note: snap('p2', { content: '第二页', rev: 1 }) }],
+            nextCursor: 2,
+            hasMore: false,
+            minCursor: 0,
+            limits: { push: 3, pull: 50 },
+          },
+        };
+      },
+    });
+    const s1 = await engine.syncOnce();
+    expect(s1.needsRetry).toBe(true);
+    expect(store.getMeta().cursor).toBe(1);
+    expect(store.getNote('p1')).toMatchObject({ content: '第一页' });
+    expect(store.getNote('p2')).toBeNull();
+    const s2 = await engine.syncOnce();
+    expect(s2.needsRetry).toBe(false);
+    expect(store.getMeta().cursor).toBe(2);
+    expect(store.getNote('p2')).toMatchObject({ content: '第二页' });
+    expect(calls.pullArgs.map((a) => a.after)).toEqual([0, 1, 1]);
+  });
+
+  it('本地库被删/重建后从 after=0 全量拉回', async () => {
+    const { engine, store } = engineWith({
+      onPush: () => ({ status: 200, body: { results: [], cursor: 0, limits: { push: 3, pull: 50 } } }),
+      onPull(after) {
+        if (after > 0) return { status: 200, body: { changes: [], nextCursor: after, hasMore: false, minCursor: 0, limits: { push: 3, pull: 50 } } };
+        return {
+          status: 200,
+          body: {
+            changes: [
+              { seq: 1, entityType: 'note', entityId: 'a', op: 'upsert', rev: 1, note: snap('a', { content: 'A', rev: 1 }) },
+              { seq: 2, entityType: 'note', entityId: 'b', op: 'upsert', rev: 1, note: snap('b', { content: 'B', rev: 1 }) },
+            ],
+            nextCursor: 2,
+            hasMore: false,
+            minCursor: 0,
+            limits: { push: 3, pull: 50 },
+          },
+        };
+      },
+    });
+    expect(store.listNotes()).toHaveLength(0);
+    await engine.syncOnce();
+    expect(store.listNotes().map((n) => n.content).sort()).toEqual(['A', 'B']);
+    expect(store.getMeta().cursor).toBe(2);
+  });
+
+  it('pull 响应 minCursor 高于本地游标：清空本地并从 0 全量重拉', async () => {
+    const { engine, store, calls } = engineWith({
+      onPush: () => ({ status: 200, body: { results: [], cursor: 0, limits: { push: 3, pull: 50 } } }),
+      onPull(after) {
+        if (after === 5) {
+          return { status: 200, body: { changes: [], nextCursor: 5, hasMore: false, minCursor: 10, limits: { push: 3, pull: 50 } } };
+        }
+        return {
+          status: 200,
+          body: {
+            changes: [{ seq: 11, entityType: 'note', entityId: 'fresh', op: 'upsert', rev: 1, note: snap('fresh', { content: '重建后的卡片', rev: 1 }) }],
+            nextCursor: 11,
+            hasMore: false,
+            minCursor: 10,
+            limits: { push: 3, pull: 50 },
+          },
+        };
+      },
+    });
+    store.putNote({
+      id: 'old',
+      content: '旧本地缓存',
+      createdAt: 1,
+      clientCreatedAt: 1,
+      updatedAt: 1,
+      pinned: false,
+      deletedAt: null,
+      conflictOf: null,
+      attachmentIds: [],
+      serverRev: 1,
+      dirty: false,
+      localEditSeq: 0,
+      neverSynced: false,
+    });
+    store.putMeta({ ...store.getMeta(), cursor: 5 });
+    await engine.syncOnce();
+    expect(store.getNote('old')).toBeNull();
+    expect(store.getNote('fresh')).toMatchObject({ content: '重建后的卡片', serverRev: 1, dirty: false });
+    expect(store.getMeta().cursor).toBe(11);
+    expect(calls.pullArgs.map((a) => a.after)).toEqual([5, 0]);
   });
 
   it('维护接口每天最多调用一次；失败不影响同步', async () => {

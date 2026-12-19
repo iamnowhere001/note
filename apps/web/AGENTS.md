@@ -7,7 +7,7 @@
 - `snapshot.ts`（快照解析）、`zip.ts`（无依赖 ZIP store 读写 + `readZipAsync` deflate 读取）、`export.ts`（ZIP 导出 / JSON·ZIP 导入）、`flomo-html.ts` / `flomo-parse.ts` / `flomo.ts`（flomo 导出 HTML / ZIP 本地解析、去重与预览计划）。
 - `tagCompletion.ts`（`#` 补全纯逻辑）、`tagRename.ts`（重命名/合并计划）、`tagMeta.ts`（标签置顶/图标元数据，存同步 settings `tagMeta`）、`tagActions.ts`（移动/删除批量改写计划）、`useTagActions.ts`（标签操作副作用与删除撤销）。
 - `api.ts`：Worker HTTP 通道（Cookie 会话、Argon2id 客户端派生 authKey、`makeTransport`）。
-- `view.ts`：纯视图计算（分组/统计/标签/搜索回退/热力图/随机），全部可单测。
+- `view.ts`：纯视图计算（分组/统计/标签/搜索回退/随机），全部可单测；`heat.ts`：热力格聚合（`heatmap`）、档位与侧栏 12 周自然周列（`heatWeeks`）。
 - `components/`：Sidebar、TagTree/TagMenu（「…」标签操作菜单）/TagDialog（编辑/移动/删除对话框）、Composer（含标签补全）、MemoList、SearchOverlay（异步搜索）、TopBar、NoticeBanners、Toast；`views/`：Tag/Review/Random/Stats/Trash/Settings。
 - `tokens.ts`（浅/深色板）+ `styles.css`（设计 token）+ `copy.ts`（全部界面文案）。
 

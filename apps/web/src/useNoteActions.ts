@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { tagNameKey } from '@note/core';
 import type { SyncEngine } from '@note/sync';
 import { COPY } from './copy.ts';
+import { linkAttachmentsToNote } from './attachment-registry.ts';
 import type { WebNoteStore } from './web-store.ts';
 
 export interface NoteActionDeps {
@@ -38,8 +39,11 @@ export function useNoteActions({
   );
 
   const createNote = useCallback(
-    (content: string) => {
-      const ok = guarded(() => engine.createNote({ content }));
+    (content: string, attachmentIds: string[] = []) => {
+      const ok = guarded(() => {
+        const created = engine.createNote({ content, attachmentIds });
+        linkAttachmentsToNote(attachmentIds, created.id);
+      });
       if (!ok) throw new Error('本地写入失败');
       onCreated();
       refresh();

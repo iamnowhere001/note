@@ -39,6 +39,10 @@ export async function makeHarness(): Promise<Harness> {
     async request(path, init = {}) {
       const headers = new Headers(init.headers);
       headers.set('x-note-protocol', '1');
+      const method = (init.method ?? 'GET').toUpperCase();
+      if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS' && !headers.has('origin')) {
+        headers.set('origin', 'https://note.test');
+      }
       if (init.token) headers.set('authorization', `Bearer ${init.token}`);
       if (init.body && typeof init.body === 'string' && !headers.has('content-type')) {
         headers.set('content-type', 'application/json');

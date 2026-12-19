@@ -134,7 +134,7 @@ export const COPY = {
   statsTags: '标签分布',
   statsSub: '写下的每一张卡片，都会在这里留下痕迹。',
   sideHeatTitle: '记录节奏',
-  sideHeatRange: '近 10 周',
+  sideHeatRange: '近 12 周',
   composerAddTag: '# 标签',
   composerAddImage: '图片',
   composerHint: '⌘ Enter 记下 · Enter 换行',
@@ -152,10 +152,49 @@ export const COPY = {
   serverLabel: 'Worker 地址（留空表示同源）',
   revokeDevice: '撤销',
   devices: '设备列表',
+  accountSecurity: '账号安全',
+  changePassword: '修改密码',
+  newPassword: '新密码（至少 12 位）',
+  confirmPassword: '再次输入新密码',
+  passwordTooShort: '密码至少需要 12 位。',
+  passwordMismatch: '两次输入的密码不一致。',
+  passwordChanged: '密码已修改，其他设备已退出登录。',
+  passwordFailed: '修改密码失败，请稍后再试。',
+  deleteAccount: '删除账号与云端数据',
+  deleteAccountHint: '会清空云端全部卡片、附件与备份，并清空这台设备的本地数据；不可恢复。',
+  deleteAccountConfirmLabel: '输入当前密码以确认删除',
+  deleteAccountConfirm: '确认删除',
+  deleteAccountFailed: '删除账号失败，请检查密码或稍后再试。',
+  deleteAccountDone: '账号与云端数据已删除',
+  loginInvalidParams: '服务器返回的加密参数不受支持，已拒绝登录。',
+  setupPasswordHint: '密码至少 12 位；只在本地派生密钥（Argon2id），服务器只保存派生值的哈希。',
+  cloudBackup: '云端逻辑备份',
+  cloudBackupNever: '尚无云端备份；同步到最新游标后每周自动上传一次。',
+  cloudBackupLast: '最近云端备份：',
+  backupNow: '立即备份',
+  backupUploading: '备份中…',
+  backupFailed: '云端备份失败，稍后会自动重试；不影响本地同步。',
+  composerImageLimit: '最多添加 9 张图片。',
+  imageUnsupported: '只支持 JPEG / PNG / WebP / GIF 图片。',
+  imageTooLarge: '图片过大：压缩前不能超过 20MB，压缩后不能超过 10MB。',
+  imageProcessFailed: '图片处理失败，请换一张试试。',
+  imageLoading: '图片加载中…',
+  imageLoadFailed: '图片加载失败',
+  imageVerifyFailed: '图片校验失败，已重试下载。',
+  imageLightboxClose: '关闭原图',
+  clearImageCache: '清理图片缓存',
 } as const;
 
 export function wordCountLabel(count: number): string {
   return `字数统计：${count}`;
+}
+
+export function sideHeatSummary(activeDays: number): string {
+  return `${COPY.sideHeatTitle}：${COPY.sideHeatRange}有 ${activeDays} 天记录了卡片`;
+}
+
+export function heatCellTitle(date: string, count: number): string {
+  return count > 0 ? `${date} · ${count} 张卡片` : `${date} · 没有记录`;
 }
 
 export function tagComposerHint(tagName: string): string {

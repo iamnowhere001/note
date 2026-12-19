@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { COPY } from '../copy.ts';
 import { fetchAuthParams, type AuthParams } from '../api.ts';
 import { FlomoImportPanel } from '../components/FlomoImportPanel.tsx';
+import { AccountSecurityPanel } from '../components/AccountSecurityPanel.tsx';
 import type { SettingsCallbacks, SyncUiState, ThemeMode } from '../types.ts';
 
 interface Props {
@@ -48,13 +49,20 @@ export function SettingsView({ theme, sync, cb, desktop = false }: Props) {
   }, [sync.email, loadParams, desktop]);
 
   useEffect(() => {
-    if (!desktop && sync.email) cb.refreshDevices();
+    if (!desktop && sync.email) {
+      cb.refreshDevices();
+      cb.refreshBackups();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sync.email, desktop]);
 
   const submitAuth = async () => {
-    setBusy(true);
     setMsg(null);
+    if (params?.needsSetup && password.length < 12) {
+      setMsg(COPY.passwordTooShort);
+      return;
+    }
+    setBusy(true);
     try {
       const err = params?.needsSetup
         ? await cb.setup(setupToken, email, password)
@@ -157,6 +165,29 @@ export function SettingsView({ theme, sync, cb, desktop = false }: Props) {
                 </ul>
               )}
             </div>
+
+            <div className="border-t border-[var(--line-hair)] pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="text-[12.5px] font-semibold tracking-[0.04em] text-[var(--ink)]">{COPY.cloudBackup}</h3>
+                  <p className="tabular mt-1 text-[12px] text-[var(--ink-muted)]">
+                    {sync.backups[0]
+                      ? `${COPY.cloudBackupLast}${sync.backups[0].date}`
+                      : sync.lastBackupAt
+                        ? `${COPY.cloudBackupLast}${formatAgo(sync.lastBackupAt, now)}`
+                        : COPY.cloudBackupNever}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-line btn-sm shrink-0"
+                  onClick={cb.backupNow}
+                  disabled={sync.backupRunning}
+                >
+                  {sync.backupRunning ? COPY.backupUploading : COPY.backupNow}
+                </button>
+              </div>
+            </div>
           </div>
         ) : (
           <div className="panel panel-pad flex flex-col gap-4">
@@ -237,20 +268,22 @@ export function SettingsView({ theme, sync, cb, desktop = false }: Props) {
                   <button
                     type="button"
                     className="btn btn-primary"
-                    disabled={busy || email.trim().length === 0 || password.length < 8}
+                    disabled={busy || email.trim().length === 0 || password.length < (params.needsSetup ? 12 : 1)}
                     onClick={() => void submitAuth()}
                   >
                     {busy ? '请稍候…' : params.needsSetup ? COPY.setupButton : COPY.loginButton}
                   </button>
                 </div>
-                <p className="text-[12px] leading-relaxed text-[var(--ink-muted)]">
-                  密码只在本地派生密钥（Argon2id），服务器只保存派生值的哈希。
-                </p>
+                <p className="text-[12px] leading-relaxed text-[var(--ink-muted)]">{COPY.setupPasswordHint}</p>
               </div>
             )}
           </div>
         )}
       </section>
+
+      {!desktop && sync.email && (
+        <AccountSecurityPanel onChangePassword={cb.changePassword} onDeleteAccount={cb.deleteAccount} />
+      )}
 
       <section aria-label={COPY.dataSection}>
         <h2 className={SECTION_HEAD}>{COPY.dataSection}</h2>
@@ -278,6 +311,9 @@ export function SettingsView({ theme, sync, cb, desktop = false }: Props) {
                 cb.importData(data);
               }}
             />
+            <button type="button" className="btn btn-line btn-sm" onClick={cb.clearImageCache}>
+              {COPY.storageClearCache}
+            </button>
             <button
               type="button"
               className="btn btn-danger btn-sm"

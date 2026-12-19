@@ -213,6 +213,38 @@ describe('同步协议：push / pull / 冲突 / gone', () => {
     expect(last && JSON.parse(last.payload)).toMatchObject({ id, deletedAt: 1_766_000_100_000 });
   });
 
+  it('写请求 Origin：缺失或非白名单 → 403 且不写数据；同源与 Tauri 来源放行', async () => {
+    const body = JSON.stringify({ deviceId: a.deviceId, mutations: [newNoteMutation()] });
+    const changesBefore = rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM changes')?.n ?? 0;
+    const missing = await h.app.fetch(
+      new Request('https://note.test/api/v1/sync/push', {
+        method: 'POST',
+        headers: { 'x-note-protocol': '1', authorization: `Bearer ${a.token}`, 'content-type': 'application/json' },
+        body,
+      }),
+      h.env,
+    );
+    expect(missing.status).toBe(403);
+    const evil = await h.app.fetch(
+      new Request('https://note.test/api/v1/sync/push', {
+        method: 'POST',
+        headers: { 'x-note-protocol': '1', origin: 'https://evil.example', authorization: `Bearer ${a.token}`, 'content-type': 'application/json' },
+        body,
+      }),
+      h.env,
+    );
+    expect(evil.status).toBe(403);
+    expect(rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM changes')?.n).toBe(changesBefore);
+    const tauri = await h.app.fetch(
+      new Request('https://note.test/api/v1/maintenance/run', {
+        method: 'POST',
+        headers: { 'x-note-protocol': '1', origin: 'tauri://localhost', authorization: `Bearer ${a.token}` },
+      }),
+      h.env,
+    );
+    expect(tauri.status).toBe(200);
+  });
+
   it('CORS：Tauri 来源被允许、未知来源不返回 ACAO；OPTIONS 预检 204', async () => {
     const pre = await h.app.fetch(
       new Request('https://note.test/api/v1/sync/pull', { method: 'OPTIONS', headers: { origin: 'tauri://localhost' } }),

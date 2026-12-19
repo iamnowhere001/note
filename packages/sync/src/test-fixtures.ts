@@ -10,6 +10,8 @@ export interface Script {
   onPush?: (mutations: MutationInput[], call: number) => { status: number; body: PushResponse | { error: string; message: string } } | Promise<{ status: number; body: PushResponse | { error: string; message: string } }>;
   onPull?: (after: number, limit: number, call: number) => { status: number; body: PullResponse | { error: string; message: string } };
   onMaintenance?: () => { status: number; body: unknown };
+  isAttachmentReady?: (ids: string[]) => boolean;
+  now?: () => number;
 }
 
 export function fakeTransport(script: Script) {
@@ -62,9 +64,10 @@ export function engineWith(script: Script, store = new InMemoryStore()) {
     store,
     transport,
     deviceId: 'dev-test-01',
-    now: () => now,
+    now: script.now ?? (() => now),
     newId,
     onNotice: (n) => notices.push(n),
+    ...(script.isAttachmentReady ? { isAttachmentReady: script.isAttachmentReady } : {}),
   });
   return { engine, store, calls, notices, setNow: (t: number) => (now = t) };
 }

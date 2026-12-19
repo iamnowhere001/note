@@ -236,6 +236,9 @@ describe('设置页 flomo 导入回调', () => {
       showToast: (message) => {
         toasts.push(message);
       },
+      backupNow: () => {},
+      refreshBackups: () => {},
+      clearImageCache: () => {},
     });
 
     const preview = await cb.previewFlomoImport(enc.encode(SAMPLE_HTML));

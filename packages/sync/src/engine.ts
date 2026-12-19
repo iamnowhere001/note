@@ -17,6 +17,7 @@ import {
   MAX_PUSH_LIMIT,
   DEFAULT_PULL_LIMIT,
   DEFAULT_PUSH_LIMIT,
+  normalizeClientCreatedAt,
   type MutationInput,
   type PullChange,
   type PullResponse,
@@ -58,6 +59,8 @@ export interface EngineOptions {
   now?: () => number;
   newId: () => string;
   onNotice?: (notice: SyncNotice) => void;
+  /** 附件是否已全部上传成功；未就绪的卡片保持 dirty 但跳过选批（默认全部就绪） */
+  isAttachmentReady?: (attachmentIds: string[]) => boolean;
 }
 
 export interface SyncSummary {
@@ -69,7 +72,7 @@ export interface SyncSummary {
 }
 
 const MAINTENANCE_EVERY_MS = 24 * 60 * 60 * 1000;
-const RESTORE_AFTER = 5;
+const RESTORE_AFTER = 20;
 
 export class SyncEngine {
   readonly store: NoteStore;
@@ -78,6 +81,7 @@ export class SyncEngine {
   private readonly now: () => number;
   private readonly newId: () => string;
   private readonly onNotice: (notice: SyncNotice) => void;
+  private readonly isAttachmentReady: (attachmentIds: string[]) => boolean;
   /** 本次运行中校验失败（invalid）的卡片，跳过直到内容再次变化 */
   private readonly blocked = new Set<string>();
   private readonly applyCtx: ApplyContext;
@@ -89,6 +93,7 @@ export class SyncEngine {
     this.now = opts.now ?? (() => Date.now());
     this.newId = opts.newId;
     this.onNotice = opts.onNotice ?? (() => {});
+    this.isAttachmentReady = opts.isAttachmentReady ?? (() => true);
     this.applyCtx = {
       store: this.store,
       now: this.now,
@@ -103,12 +108,13 @@ export class SyncEngine {
     input: Partial<Pick<LocalNote, 'content' | 'pinned' | 'attachmentIds' | 'createdAt'>> = {},
   ): LocalNote {
     const now = this.now();
-    const createdAt = input.createdAt ?? now;
+    const rawCreatedAt = input.createdAt ?? now;
+    const createdAt = normalizeClientCreatedAt(rawCreatedAt, now);
     const note: LocalNote = {
       id: this.newId(),
       content: input.content ?? '',
       createdAt,
-      clientCreatedAt: createdAt,
+      clientCreatedAt: rawCreatedAt,
       updatedAt: now,
       pinned: input.pinned ?? false,
       deletedAt: null,
@@ -177,7 +183,10 @@ export class SyncEngine {
     // push：最多 50 轮防止意外死循环
     for (let round = 0; round < 50; round += 1) {
       const meta = this.store.getMeta();
-      const dirty = this.store.listDirtyNotes().filter((n) => !this.blocked.has(n.id));
+      const dirty = this.store
+        .listDirtyNotes()
+        .filter((n) => !this.blocked.has(n.id))
+        .filter((n) => n.attachmentIds.length === 0 || this.isAttachmentReady(n.attachmentIds));
       const setting = this.store.getSetting();
       const settingDirty = setting !== null && setting.dirty;
       if (dirty.length === 0 && !settingDirty) break;
@@ -282,6 +291,12 @@ export class SyncEngine {
         break;
       }
       const body = res.body as PullResponse;
+      // P2 预留：服务端游标下限高于本地已应用游标 → 清空本地并从 0 全量重拉
+      if (body.minCursor > meta.cursor && meta.cursor > 0) {
+        this.store.resetLocalData?.();
+        this.store.putMeta({ ...this.store.getMeta(), cursor: 0 });
+        continue;
+      }
       for (const change of body.changes) pulled += this.applyChange(change);
       this.rampUp('pull', body.limits);
       const nextMeta: SyncMeta = {

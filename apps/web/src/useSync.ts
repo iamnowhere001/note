@@ -1,0 +1,213 @@
+/** 同步生命周期 hook：引擎、Cookie 会话恢复、轮询/聚焦触发、自动备份与附件刷新编排 */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { SyncEngine, AuthError, ProtocolError, type SyncNotice, type SyncTransport } from '@note/sync';
+import { uuidv7 } from '@note/core';
+import { COPY } from './copy.ts';
+import { readStored } from './router.ts';
+import { fetchBackups, fetchMe, makeTransport, type BackupInfo, type DeviceInfo } from './api.ts';
+import { deviceIdOf } from './api.ts';
+import { shouldRunWeeklyBackup, type AttachmentMetaResolver } from './backup.ts';
+import { runLogicalBackup } from './backupRunner.ts';
+import type { WebNoteStore } from './web-store.ts';
+
+export interface SyncHookOptions {
+  store: WebNoteStore;
+  isDesktop: boolean;
+  refresh: () => void;
+  showToast: (message: string, actionLabel?: string, action?: () => void) => void;
+  /** 同步前上传本地待传附件（M2-04 注入） */
+  flushAttachments?: (baseUrl: string) => Promise<unknown>;
+  /** 卡片附件是否都已上传完成（M2-04 注入） */
+  isAttachmentReady?: (attachmentIds: string[]) => boolean;
+  /** 备份附件元数据来源（M2-04 注入） */
+  attachmentMeta?: AttachmentMetaResolver;
+}
+
+export function useSync(opts: SyncHookOptions) {
+  const { store, isDesktop, refresh, showToast } = opts;
+  const optsRef = useRef(opts);
+  optsRef.current = opts;
+
+  const [baseUrl, setBaseUrl] = useState<string>(() => readStored('note.serverBase', ''));
+  const [email, setEmail] = useState<string | null>(null);
+  const [online, setOnline] = useState(() => navigator.onLine);
+  const [syncing, setSyncing] = useState(false);
+  const [lastSyncAt, setLastSyncAt] = useState<number | null>(() => store.getMeta().lastSyncAt);
+  const [protocolTooOld, setProtocolTooOld] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [devices, setDevices] = useState<DeviceInfo[]>([]);
+  const [lastBackupAt, setLastBackupAt] = useState<number | null>(() => store.getMeta().lastBackupAt);
+  const [backups, setBackups] = useState<BackupInfo[]>([]);
+  const [backupRunning, setBackupRunning] = useState(false);
+
+  const baseUrlRef = useRef(baseUrl);
+  baseUrlRef.current = baseUrl;
+  const emailRef = useRef<string | null>(email);
+  emailRef.current = email;
+  const backupRunningRef = useRef(false);
+
+  const noticeRef = useRef<(n: SyncNotice) => void>(() => undefined);
+  noticeRef.current = (n) => {
+    if (n.type === 'conflict') showToast(COPY.conflictHint);
+    else if (n.type === 'gone') showToast('这张卡片已在其他设备上被删除并清理；本地修改已保存为冲突副本。');
+    else if (n.type === 'invalid') showToast(`有一条修改暂时无法同步到云端：${n.reason}`);
+  };
+
+  const transportRef = useRef<SyncTransport | null>(null);
+  if (!transportRef.current) transportRef.current = makeTransport(() => baseUrlRef.current);
+  const engineRef = useRef<SyncEngine | null>(null);
+  if (!engineRef.current) {
+    engineRef.current = new SyncEngine({
+      store,
+      transport: transportRef.current,
+      deviceId: deviceIdOf(),
+      newId: () => uuidv7(),
+      onNotice: (n) => noticeRef.current(n),
+      isAttachmentReady: (ids) => optsRef.current.isAttachmentReady?.(ids) ?? true,
+    });
+  }
+  const engine = engineRef.current;
+
+  const refreshBackups = useCallback(() => {
+    if (isDesktop || !navigator.onLine) return;
+    void fetchBackups(baseUrlRef.current).then(setBackups).catch(() => setBackups([]));
+  }, [isDesktop]);
+
+  const backupNow = useCallback(
+    async (silent = false) => {
+      if (isDesktop || !emailRef.current || !navigator.onLine || backupRunningRef.current) return;
+      backupRunningRef.current = true;
+      setBackupRunning(true);
+      try {
+        const res = await runLogicalBackup(baseUrlRef.current, store, {
+          ...(optsRef.current.attachmentMeta ? { attachmentMeta: optsRef.current.attachmentMeta } : {}),
+        });
+        if (res.ok) {
+          setLastBackupAt(store.getMeta().lastBackupAt);
+          refreshBackups();
+        } else if (!silent) {
+          showToast(res.message ?? COPY.backupFailed);
+        }
+      } catch {
+        if (!silent) showToast(COPY.backupFailed);
+      } finally {
+        backupRunningRef.current = false;
+        setBackupRunning(false);
+      }
+    },
+    [isDesktop, refreshBackups, showToast, store],
+  );
+  const backupNowRef = useRef(backupNow);
+  backupNowRef.current = backupNow;
+
+  const syncingRef = useRef(false);
+  const runSync = useCallback(async () => {
+    if (isDesktop || syncingRef.current || !emailRef.current || !navigator.onLine) return;
+    syncingRef.current = true;
+    setSyncing(true);
+    setSyncError(null);
+    try {
+      const flush = optsRef.current.flushAttachments;
+      if (flush) await flush(baseUrlRef.current).catch(() => undefined);
+      const summary = await engine.syncOnce();
+      setLastSyncAt(Date.now());
+      setProtocolTooOld(false);
+      refresh();
+      const meta = store.getMeta();
+      const hasData = meta.cursor > 0 || store.listNotes().length > 0;
+      if (!summary.needsRetry && hasData && shouldRunWeeklyBackup(meta, Date.now())) void backupNowRef.current(true);
+    } catch (err) {
+      if (err instanceof AuthError) {
+        setEmail(null);
+        setSyncError('登录已失效，请重新登录');
+      } else if (err instanceof ProtocolError) {
+        setProtocolTooOld(true);
+        setSyncError(COPY.syncOldClient);
+      } else {
+        setSyncError('网络异常，稍后会自动重试');
+      }
+    } finally {
+      syncingRef.current = false;
+      setSyncing(false);
+      refresh();
+    }
+  }, [engine, isDesktop, refresh, store]);
+
+  const scheduleTimer = useRef<number | null>(null);
+  const scheduleSync = useCallback(() => {
+    if (!emailRef.current) return;
+    if (scheduleTimer.current !== null) window.clearTimeout(scheduleTimer.current);
+    scheduleTimer.current = window.setTimeout(() => void runSync(), 450);
+  }, [runSync]);
+
+  // 启动：恢复会话（Cookie）；桌面本地模式不发任何网络请求
+  useEffect(() => {
+    if (isDesktop) return;
+    let cancelled = false;
+    fetchMe(baseUrlRef.current).then((me) => {
+      if (!cancelled && me) {
+        setEmail(me.email);
+        setLastSyncAt(store.getMeta().lastSyncAt);
+        setLastBackupAt(store.getMeta().lastBackupAt);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [store, isDesktop]);
+
+  useEffect(() => {
+    if (email) void runSync();
+  }, [email, runSync]);
+
+  useEffect(() => {
+    if (!email) return;
+    const tick = () => {
+      if (document.visibilityState === 'visible') void runSync();
+    };
+    const id = window.setInterval(tick, 15_000);
+    window.addEventListener('online', tick);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('online', tick);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [email, runSync]);
+
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
+
+  return {
+    engine,
+    baseUrl,
+    setBaseUrl,
+    email,
+    setEmail,
+    online,
+    syncing,
+    lastSyncAt,
+    setLastSyncAt,
+    protocolTooOld,
+    setProtocolTooOld,
+    syncError,
+    setSyncError,
+    devices,
+    setDevices,
+    lastBackupAt,
+    backups,
+    backupRunning,
+    refreshBackups,
+    backupNow: () => void backupNow(false),
+    runSync,
+    scheduleSync,
+  };
+}

@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { SyncEngine, AuthError, ProtocolError, type SyncNotice, type SyncTransport } from '@note/sync';
-import { uuidv7 } from '@note/core';
 import { COPY, storageClearedCache } from './copy.ts';
 import { Sidebar } from './components/Sidebar.tsx';
 import { TopBar } from './components/TopBar.tsx';
@@ -15,20 +13,24 @@ import { StatsView } from './views/StatsView.tsx';
 import { TrashView } from './views/TrashView.tsx';
 import { TagView } from './views/TagView.tsx';
 import { SettingsView } from './views/SettingsView.tsx';
-import { parseHash, readStored, type Route } from './router.ts';
+import { parseHash, type Route } from './router.ts';
 import { useTheme } from './useTheme.ts';
 import { buildSettingsCallbacks } from './settingsActions.ts';
 import { useNoteActions } from './useNoteActions.ts';
 import { useTagActions } from './useTagActions.ts';
 import { useShortcuts } from './useShortcuts.ts';
+import { useSync } from './useSync.ts';
+import { flushAttachments } from './attachments.ts';
+import { clearAttachmentCache } from './attachment-blobs.ts';
+import { attachmentMetaOf, isAttachmentReady } from './attachment-registry.ts';
 import { readTagMeta } from './tagMeta.ts';
 import { TagDialog } from './components/TagDialog.tsx';
 import type { BootPhase } from './bootstrap.ts';
 import type { WebNoteStore } from './web-store.ts';
-import { deviceIdOf, fetchMe, makeTransport, type DeviceInfo } from './api.ts';
 import {
-  buildTagTree, computeStats, filterByTag, findTagNode, groupByDay, heatmap, splitPinned, tagCounts,
+  buildTagTree, computeStats, filterByTag, findTagNode, groupByDay, splitPinned, tagCounts,
 } from './view.ts';
+import { heatmap } from './heat.ts';
 
 interface Props {
   store: WebNoteStore;
@@ -51,19 +53,6 @@ export default function App({ store, bootPhase }: Props) {
   const isDesktop = store.kind === 'desktop';
   useEffect(() => store.subscribeStorage(setStorageFull), [store]);
   const [theme, setThemeState] = useTheme();
-  const [baseUrl, setBaseUrlState] = useState<string>(() => readStored('note.serverBase', ''));
-  const [email, setEmail] = useState<string | null>(null);
-  const [online, setOnline] = useState(() => navigator.onLine);
-  const [syncing, setSyncing] = useState(false);
-  const [lastSyncAt, setLastSyncAt] = useState<number | null>(() => store.getMeta().lastSyncAt);
-  const [protocolTooOld, setProtocolTooOld] = useState(false);
-  const [syncError, setSyncError] = useState<string | null>(null);
-  const [devices, setDevices] = useState<DeviceInfo[]>([]);
-
-  const baseUrlRef = useRef(baseUrl);
-  baseUrlRef.current = baseUrl;
-  const emailRef = useRef<string | null>(email);
-  emailRef.current = email;
 
   const showToast = useCallback((message: string, actionLabel?: string, action?: () => void) => {
     setToast({ message, actionLabel, action });
@@ -71,26 +60,20 @@ export default function App({ store, bootPhase }: Props) {
     toastTimer.current = window.setTimeout(() => setToast(null), actionLabel ? 6000 : 3600);
   }, []);
 
-  const noticeRef = useRef<(n: SyncNotice) => void>(() => undefined);
-  noticeRef.current = (n) => {
-    if (n.type === 'conflict') showToast(COPY.conflictHint);
-    else if (n.type === 'gone') showToast('这张卡片已在其他设备上被删除并清理；本地修改已保存为冲突副本。');
-    else if (n.type === 'invalid') showToast(`有一条修改暂时无法同步到云端：${n.reason}`);
-  };
-
-  const transportRef = useRef<SyncTransport | null>(null);
-  if (!transportRef.current) transportRef.current = makeTransport(() => baseUrlRef.current);
-  const engineRef = useRef<SyncEngine | null>(null);
-  if (!engineRef.current) {
-    engineRef.current = new SyncEngine({
-      store,
-      transport: transportRef.current,
-      deviceId: deviceIdOf(),
-      newId: () => uuidv7(),
-      onNotice: (n) => noticeRef.current(n),
-    });
-  }
-  const engine = engineRef.current;
+  const sync = useSync({
+    store,
+    isDesktop,
+    refresh,
+    showToast,
+    flushAttachments,
+    isAttachmentReady,
+    attachmentMeta: attachmentMetaOf,
+  });
+  const {
+    engine, baseUrl, setBaseUrl, email, setEmail, online, syncing, lastSyncAt, setLastSyncAt,
+    protocolTooOld, setProtocolTooOld, syncError, setSyncError, devices, setDevices,
+    lastBackupAt, backups, backupRunning, refreshBackups, backupNow, runSync, scheduleSync,
+  } = sync;
 
   const notes = useMemo(() => {
     void version;
@@ -105,89 +88,6 @@ export default function App({ store, bootPhase }: Props) {
   const stats = useMemo(() => computeStats(notes), [notes]);
   const heat = useMemo(() => heatmap(notes, now, 365), [notes, now]);
   const pending = notes.filter((n) => n.dirty).length + (store.getSetting()?.dirty ? 1 : 0);
-
-  // —— 同步 ——
-  const syncingRef = useRef(false);
-  const runSync = useCallback(async () => {
-    if (isDesktop || syncingRef.current || !emailRef.current || !navigator.onLine) return;
-    syncingRef.current = true;
-    setSyncing(true);
-    setSyncError(null);
-    try {
-      await engine.syncOnce();
-      setLastSyncAt(Date.now());
-      setProtocolTooOld(false);
-      refresh();
-    } catch (err) {
-      if (err instanceof AuthError) {
-        setEmail(null);
-        setSyncError('登录已失效，请重新登录');
-      } else if (err instanceof ProtocolError) {
-        setProtocolTooOld(true);
-        setSyncError(COPY.syncOldClient);
-      } else {
-        setSyncError('网络异常，稍后会自动重试');
-      }
-    } finally {
-      syncingRef.current = false;
-      setSyncing(false);
-      refresh();
-    }
-  }, [engine, refresh, isDesktop]);
-
-  const scheduleTimer = useRef<number | null>(null);
-  const scheduleSync = useCallback(() => {
-    if (!emailRef.current) return;
-    if (scheduleTimer.current !== null) window.clearTimeout(scheduleTimer.current);
-    scheduleTimer.current = window.setTimeout(() => void runSync(), 450);
-  }, [runSync]);
-
-  // 启动：恢复会话（Cookie）；桌面本地模式不发任何网络请求
-  useEffect(() => {
-    if (isDesktop) return;
-    let cancelled = false;
-    fetchMe(baseUrlRef.current).then((me) => {
-      if (!cancelled && me) {
-        setEmail(me.email);
-        setLastSyncAt(store.getMeta().lastSyncAt);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [store, isDesktop]);
-
-  // 登录成功后立即同步
-  useEffect(() => {
-    if (email) void runSync();
-  }, [email, runSync]);
-
-  // 每 15 秒可见时轮询同步 + 网络恢复即同步
-  useEffect(() => {
-    if (!email) return;
-    const tick = () => {
-      if (document.visibilityState === 'visible') void runSync();
-    };
-    const id = window.setInterval(tick, 15_000);
-    window.addEventListener('online', tick);
-    document.addEventListener('visibilitychange', tick);
-    return () => {
-      window.clearInterval(id);
-      window.removeEventListener('online', tick);
-      document.removeEventListener('visibilitychange', tick);
-    };
-  }, [email, runSync]);
-
-  useEffect(() => {
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener('online', on);
-    window.addEventListener('offline', off);
-    return () => {
-      window.removeEventListener('online', on);
-      window.removeEventListener('offline', off);
-    };
-  }, []);
 
   // 路由
   useEffect(() => {
@@ -234,10 +134,20 @@ export default function App({ store, bootPhase }: Props) {
   useShortcuts({ navigate, setSearchOpen, setFocusTick });
 
   // 设置回调
+  const baseUrlRef = useRef(baseUrl);
+  baseUrlRef.current = baseUrl;
   const settingsCb = buildSettingsCallbacks({
-    store, engine, baseUrlRef, setBaseUrl: setBaseUrlState,
+    store, engine, baseUrlRef, setBaseUrl,
     setEmail, setDevices, setProtocolTooOld, setSyncError, setLastSyncAt,
     setTheme: setThemeState, runSync, refresh, scheduleSync, showToast,
+    backupNow, refreshBackups,
+    clearImageCache: () => {
+      const cleared = store.clearImageCache();
+      void clearAttachmentCache().then((n) => {
+        refresh();
+        showToast(storageClearedCache(cleared + n));
+      });
+    },
   });
 
   // —— 视图数据 ——
@@ -250,7 +160,6 @@ export default function App({ store, bootPhase }: Props) {
   const { pinned, timeline } = useMemo(() => splitPinned(shownNotes), [shownNotes]);
   const groups = useMemo(() => groupByDay(timeline, now), [timeline, now]);
   const isEmpty = notes.filter((n) => n.deletedAt === null).length === 0;
-
 
   const searchLocal = useCallback((query: string) => store.searchNotes(query), [store]);
   // 标签操作（置顶/图标/改名/移动/删除）：正文改写与元数据副作用统一在 hook 内，可中断续传
@@ -305,8 +214,10 @@ export default function App({ store, bootPhase }: Props) {
             onExport={() => void settingsCb.exportData()}
             onClearCache={() => {
               const cleared = store.clearImageCache();
-              refresh();
-              showToast(storageClearedCache(cleared));
+              void clearAttachmentCache().then((n) => {
+                refresh();
+                showToast(storageClearedCache(cleared + n));
+              });
             }}
           />
         )}
@@ -317,6 +228,7 @@ export default function App({ store, bootPhase }: Props) {
               <div className="pt-4">
                 <Composer
                   onSubmit={createNote}
+                  onError={showToast}
                   placeholderIndex={placeholderIndex}
                   hint={COPY.composerHint}
                   focusTick={focusTick}
@@ -340,6 +252,7 @@ export default function App({ store, bootPhase }: Props) {
               allNotes={notes}
               now={now}
               onCreate={createNote}
+              onError={showToast}
               tags={tags}
               placeholderIndex={placeholderIndex}
               focusTick={focusTick}
@@ -362,7 +275,10 @@ export default function App({ store, bootPhase }: Props) {
             <SettingsView
               theme={theme}
               desktop={isDesktop}
-              sync={{ baseUrl, email, syncing, lastSyncAt, pending, protocolTooOld, error: syncError, devices }}
+              sync={{
+                baseUrl, email, syncing, lastSyncAt, pending, protocolTooOld, error: syncError, devices,
+                lastBackupAt, backups, backupRunning,
+              }}
               cb={settingsCb}
             />
           )}

@@ -34,6 +34,9 @@ export interface SyncUiState {
   protocolTooOld: boolean;
   error: string | null;
   devices: import('./api.ts').DeviceInfo[];
+  lastBackupAt: number | null;
+  backups: import('./api.ts').BackupInfo[];
+  backupRunning: boolean;
 }
 
 export interface SettingsCallbacks {
@@ -44,6 +47,11 @@ export interface SettingsCallbacks {
   syncNow: () => void;
   refreshDevices: () => void;
   revokeDevice: (id: string) => Promise<void>;
+  changePassword: (newPassword: string) => Promise<string | null>;
+  deleteAccount: (password: string) => Promise<string | null>;
+  backupNow: () => void;
+  refreshBackups: () => void;
+  clearImageCache: () => void;
   exportData: () => void | Promise<void>;
   importData: (data: string | Uint8Array) => void;
   previewFlomoImport: (data: Uint8Array) => Promise<FlomoImportPreview>;

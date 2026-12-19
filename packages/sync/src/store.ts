@@ -60,6 +60,8 @@ export interface SyncMeta {
   pullStreak: number;
   lastSyncAt: number | null;
   lastMaintenanceAt: number | null;
+  /** 上次成功上传每周逻辑备份的时间（v3.0 §7） */
+  lastBackupAt: number | null;
 }
 
 export interface NoteStore {
@@ -76,6 +78,8 @@ export interface NoteStore {
   putSetting(s: LocalSetting): void;
   getMeta(): SyncMeta;
   putMeta(meta: SyncMeta): void;
+  /** 清空本地卡片/待发/设置（minCursor 触发全量重拉时使用）；可选，默认无实现 */
+  resetLocalData?(): void;
 }
 
 export const DEFAULT_META: SyncMeta = {
@@ -86,6 +90,7 @@ export const DEFAULT_META: SyncMeta = {
   pullStreak: 0,
   lastSyncAt: null,
   lastMaintenanceAt: null,
+  lastBackupAt: null,
 };
 
 export class InMemoryStore implements NoteStore {
@@ -137,6 +142,11 @@ export class InMemoryStore implements NoteStore {
   }
   putMeta(meta: SyncMeta): void {
     this.meta = { ...meta };
+  }
+  resetLocalData(): void {
+    this.notes.clear();
+    this.pending.clear();
+    this.setting = null;
   }
 }
 

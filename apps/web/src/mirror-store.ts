@@ -101,6 +101,10 @@ export abstract class MirrorNoteStore implements WebNoteStore {
     this.mem.putMeta(meta);
     this.emit({ type: 'putMeta', meta });
   }
+  resetLocalData(): void {
+    this.load({ notes: {}, pending: {}, setting: null, meta: { ...DEFAULT_META } });
+    this.emit({ type: 'clearAll' });
+  }
 
   searchNotes(query: string): Promise<SearchResult[]> {
     if (!this.transport) return Promise.resolve([]);

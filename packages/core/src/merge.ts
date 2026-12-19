@@ -146,15 +146,14 @@ export const MAX_ATTACHMENTS = 9;
 export type AttachmentMergeResult = { ok: true; ids: string[] } | { ok: false; reason: 'too_many' };
 
 /**
- * 以附件 id 为单位：远端序列为骨架，本地新增（不在 base 也不在远端）按本地顺序追加；
- * 双方对「是否移除」有歧义时保留引用（并集优先）。超过 9 张返回失败，由调用方退回文本冲突路径。
+ * 以附件 id 为单位：远端顺序为骨架，并入本地仍保留/新增的 id（并集优先）；
+ * 只有双方都移除的 id 才消失（不在远端也不在本地）。超过 9 张返回失败，由调用方退回文本冲突路径。
  */
-export function mergeAttachments(baseIds: string[], remoteIds: string[], localIds: string[]): AttachmentMergeResult {
-  const base = new Set(baseIds);
+export function mergeAttachments(_baseIds: string[], remoteIds: string[], localIds: string[]): AttachmentMergeResult {
   const out = [...remoteIds];
   const seen = new Set(out);
   for (const id of localIds) {
-    if (!base.has(id) && !seen.has(id)) {
+    if (!seen.has(id)) {
       out.push(id);
       seen.add(id);
     }

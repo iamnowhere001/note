@@ -1,5 +1,7 @@
 /** 设置页回调组装：把登录/同步/导入导出等副作用从 App 组件中拆出，便于阅读与单测 */
 import {
+  changePassword as apiChangePassword,
+  deleteAccount as apiDeleteAccount,
   deviceIdOf,
   fetchDevices,
   loginAccount,
@@ -30,6 +32,9 @@ export interface SettingsDeps {
   refresh: () => void;
   scheduleSync: () => void;
   showToast: (message: string, actionLabel?: string, action?: () => void) => void;
+  backupNow: () => void;
+  refreshBackups: () => void;
+  clearImageCache: () => void;
 }
 
 const OFFLINE_HINT = '无法连接服务器，请检查地址与网络。';
@@ -85,6 +90,39 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
       await revokeDevice(base(), id);
       if (id === deviceIdOf()) d.setEmail(null);
       d.setDevices(await fetchDevices(base()).catch(() => []));
+    },
+    async changePassword(newPassword) {
+      try {
+        const r = await apiChangePassword(base(), newPassword);
+        return r.ok ? null : (r.message ?? COPY.passwordFailed);
+      } catch {
+        return OFFLINE_HINT;
+      }
+    },
+    async deleteAccount(password) {
+      try {
+        const r = await apiDeleteAccount(base(), password);
+        if (!r.ok) return r.message ?? COPY.deleteAccountFailed;
+        d.store.clearAll();
+        d.setEmail(null);
+        d.setDevices([]);
+        d.setSyncError(null);
+        d.setLastSyncAt(null);
+        d.refresh();
+        d.showToast(COPY.deleteAccountDone);
+        return null;
+      } catch {
+        return OFFLINE_HINT;
+      }
+    },
+    backupNow() {
+      d.backupNow();
+    },
+    refreshBackups() {
+      d.refreshBackups();
+    },
+    clearImageCache() {
+      d.clearImageCache();
     },
     async exportData() {
       try {

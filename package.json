@@ -26,7 +26,8 @@
     "dev:worker": "pnpm --filter @note/worker dev",
     "desktop:dev": "pnpm --filter @note/desktop desktop:dev",
     "desktop:build": "pnpm --filter @note/desktop desktop:build",
-    "deploy:worker": "pnpm --filter @note/worker deploy"
+    "deploy:worker": "pnpm --filter @note/worker deploy",
+    "backup:restore": "node scripts/backup-restore.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

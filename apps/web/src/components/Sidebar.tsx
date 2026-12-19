@@ -1,6 +1,7 @@
-import { COPY } from '../copy.ts';
+import { COPY, heatCellTitle, sideHeatSummary } from '../copy.ts';
 import type { TagMenuAction } from '../types.ts';
-import type { HeatCell, TagNode } from '../view.ts';
+import type { TagNode } from '../view.ts';
+import { heatWeeks, type HeatCell } from '../heat.ts';
 import { TagTree } from './TagTree.tsx';
 import { IconBook, IconChart, IconList, IconShuffle, IconSliders, IconTrash } from './Icon.tsx';
 
@@ -26,26 +27,41 @@ const NAV_ITEMS: Array<{ key: NavKey; route: string; label: string; icon: typeof
   { key: 'stats', route: '#/stats', label: COPY.navStats, icon: IconChart },
 ];
 
-const HEAT_ALPHA = [0.08, 0.3, 0.5, 0.75, 1] as const;
+const HEAT_WEEKS = 12;
+/** 有记录档位相对 --accent 的混色比例（0 档由 .heat-cell 默认底色承担） */
+const HEAT_MIX = [0, 30, 50, 72, 100] as const;
 
 function MiniHeatmap({ cells }: { cells: HeatCell[] }) {
-  const recent = cells.slice(-7 * 10);
+  const weeks = heatWeeks(cells, HEAT_WEEKS);
+  const today = cells[cells.length - 1]?.date ?? '';
+  const activeDays = weeks.reduce((n, w) => n + w.days.filter((c) => c && c.count > 0).length, 0);
   return (
-    <div className="px-1.5">
-      <div className="mb-2 flex items-baseline justify-between">
-        <span className="text-[10.5px] tracking-[0.16em] text-[var(--ink-muted)]">{COPY.sideHeatTitle}</span>
-        <span className="text-[10.5px] text-[var(--ink-muted)] opacity-70">{COPY.sideHeatRange}</span>
+    <div role="img" aria-label={sideHeatSummary(activeDays)}>
+      <div className="side-heat" aria-hidden="true">
+        {weeks.flatMap((w, wi) =>
+          w.days.map((c, di) =>
+            c ? (
+              <span
+                key={c.date}
+                title={heatCellTitle(c.date, c.count)}
+                className={`heat-cell${c.date === today ? ' is-today' : ''}`}
+                style={
+                  c.level > 0
+                    ? { background: `color-mix(in srgb, var(--accent) ${HEAT_MIX[c.level]}%, transparent)` }
+                    : undefined
+                }
+              />
+            ) : (
+              <span key={`${wi}-${di}`} className="heat-cell invisible" />
+            ),
+          ),
+        )}
       </div>
-      <div className="grid grid-flow-col grid-rows-7 gap-[3px]" aria-hidden="true">
-        {recent.map((c) => (
-          <span
-            key={c.date}
-            className="h-[6px] w-[6px] rounded-[2px]"
-            style={{
-              background: c.level === 0 ? 'var(--line)' : 'var(--accent)',
-              opacity: c.level === 0 ? 0.75 : HEAT_ALPHA[c.level],
-            }}
-          />
+      <div className="mt-2 grid grid-cols-12 gap-1" aria-hidden="true">
+        {weeks.map((w, i) => (
+          <span key={i} className="whitespace-nowrap text-[10.5px] leading-none text-[var(--ink-muted)]">
+            {w.monthLabel ?? ''}
+          </span>
         ))}
       </div>
     </div>
@@ -54,9 +70,9 @@ function MiniHeatmap({ cells }: { cells: HeatCell[] }) {
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <div className="flex flex-col gap-1.5 px-2 first:pl-1.5">
-      <span className="tabular font-display text-[19px] leading-none font-semibold text-[var(--ink)]">{value}</span>
-      <span className="text-[10.5px] tracking-[0.14em] text-[var(--ink-muted)]">{label}</span>
+    <div className="flex flex-col gap-1.5">
+      <span className="tabular font-display text-[26px] leading-none font-semibold tracking-[-0.01em] text-[var(--ink)]">{value}</span>
+      <span className="text-[11px] tracking-[0.08em] text-[var(--ink-muted)]">{label}</span>
     </div>
   );
 }
@@ -91,17 +107,17 @@ export function Sidebar({ nav, activeTag, stats, tagTree, heat, open, onNavigate
           </button>
         </div>
 
-        <div className="mt-6 grid grid-cols-3 divide-x divide-[var(--line-hair)] px-0.5">
+        <div className="mt-7 grid grid-cols-3 gap-3 px-1.5">
           <Stat value={String(stats.total)} label="卡片" />
           <Stat value={(stats.chars / 10000).toFixed(1)} label="万字" />
           <Stat value={String(stats.days)} label="天" />
         </div>
 
-        <div className="mt-5 border-t border-[var(--line-hair)] pt-4">
+        <div className="mt-6 px-1.5">
           <MiniHeatmap cells={heat} />
         </div>
 
-        <nav className="mt-5 flex flex-col gap-0.5 border-t border-[var(--line-hair)] pt-4" aria-label="主导航">
+        <nav className="mt-6 flex flex-col gap-0.5" aria-label="主导航">
           {NAV_ITEMS.map((item) => {
             const active = nav === item.key;
             const Icon = item.icon;

@@ -74,12 +74,12 @@ describe('SyncEngine：本地编辑与 push 状态机', () => {
     expect(calls.pushBodies[1]![0]!.mutationId).toBe(firstPending.mutationId);
 
     fail = false;
-    for (let i = 0; i < 5; i += 1) {
+    for (let i = 0; i < 20; i += 1) {
       engine.createNote({ content: `成功后第 ${i + 1} 张` });
       await engine.syncOnce();
     }
     expect(store.getNote(n.id)).toMatchObject({ dirty: false, serverRev: 1 });
-    // 5 次成功后恢复一档：1 → 2
+    // 连续 20 次成功后恢复一档：1 → 2
     expect(store.getMeta().pushLimit).toBe(2);
   });
 
@@ -112,7 +112,7 @@ describe('SyncEngine：本地编辑与 push 状态机', () => {
     expect(received[1]![0]!.mutationId).not.toBe(received[0]![0]!.mutationId);
   });
 
-  it('conflict：原卡片干净落到新 rev，冲突副本正常落地，通知 conflict；本地更新的编辑转移到副本并继续 dirty', async () => {
+  it('conflict 且等待响应期间本地又编辑：冲突副本保存已发出本地版本并干净落地，原卡片保留更新后的编辑、serverRev 推进并保持 dirty', async () => {
     let engineRef: SyncEngine | null = null;
     let noteId = '';
     let phase = 'init';
@@ -130,8 +130,8 @@ describe('SyncEngine：本地编辑与 push 状态机', () => {
           const copy = snap('copy-1', { content: '本地第二版', conflictOf: noteId, rev: 1, createdAt: 5, clientCreatedAt: 5 });
           return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'conflict', note: snap(noteId, { content: '远端版本', rev: 3 }), conflictCopy: copy }], cursor: 3, limits: { push: 3, pull: 50 } } };
         }
-        // 冲突副本携带在途编辑继续 push
-        return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'applied', note: snap(m.noteId, { content: m.payload.content, conflictOf: m.payload.conflictOf, rev: 2 }) }], cursor: 4, limits: { push: 3, pull: 50 } } };
+        // 原卡片保留在途编辑，用新的 baseRev 继续 push
+        return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'applied', note: snap(m.noteId, { content: m.payload.content, rev: 4 }) }], cursor: 4, limits: { push: 3, pull: 50 } } };
       },
     });
     engineRef = engine;
@@ -143,12 +143,52 @@ describe('SyncEngine：本地编辑与 push 状态机', () => {
     engine.editNote(n.id, { content: '本地第二版' });
     const s = await engine.syncOnce();
     expect(s.conflicts).toBe(1);
-    expect(store.getNote(n.id)).toMatchObject({ content: '远端版本', serverRev: 3, dirty: false });
-    // 在途编辑已转移到副本，并在同一轮同步里被推送到服务端
-    expect(calls.pushBodies[2]![0]).toMatchObject({ noteId: 'copy-1', baseRev: 1, editSeq: 2, payload: { content: '本地第三版（在途）', conflictOf: n.id } });
-    const copy = store.getNote('copy-1')!;
-    expect(copy).toMatchObject({ conflictOf: n.id, content: '本地第三版（在途）', serverRev: 2, dirty: false });
+    // 冲突副本保存「已发出的本地第二版」，干净落地
+    expect(store.getNote('copy-1')).toMatchObject({ conflictOf: n.id, content: '本地第二版', serverRev: 1, dirty: false });
+    // 下一轮用新 baseRev 推送原卡片上更新的本地编辑，最终收敛
+    expect(calls.pushBodies[2]![0]).toMatchObject({ noteId: n.id, baseRev: 3, editSeq: 2, payload: { content: '本地第三版（在途）' } });
+    expect(store.getNote(n.id)).toMatchObject({ content: '本地第三版（在途）', serverRev: 4, dirty: false });
     expect(notices.some((x) => x.type === 'conflict' && x.copyId === 'copy-1')).toBe(true);
+  });
+
+  it('客户端新建卡片未来时间被夹紧到 now + 5 分钟，clientCreatedAt 保留原值', () => {
+    const now = 1_766_100_000_000;
+    const future = now + 10 * 60 * 60 * 1000;
+    const { engine } = engineWith({ now: () => now });
+    const n = engine.createNote({ content: '来自未来', createdAt: future });
+    expect(n.createdAt).toBe(now + 5 * 60 * 1000);
+    expect(n.clientCreatedAt).toBe(future);
+  });
+
+  it('附件未就绪的卡片跳过选批，不阻塞普通卡片；就绪后下一轮入批', async () => {
+    let ready = false;
+    const pushedIds: string[] = [];
+    const { engine, store } = engineWith({
+      isAttachmentReady: () => ready,
+      onPush(mutations) {
+        return {
+          status: 200,
+          body: {
+            results: mutations.map((m) => {
+              if (m.type === 'note.put') pushedIds.push(m.noteId);
+              return { mutationId: m.mutationId, status: 'applied' as const, note: snap(m.type === 'note.put' ? m.noteId : 'x', { rev: 1, content: m.type === 'note.put' ? m.payload.content : '' }) };
+            }),
+            cursor: 1,
+            limits: { push: 3, pull: 50 },
+          },
+        };
+      },
+    });
+    const withImage = engine.createNote({ content: '带图卡片', attachmentIds: [crypto.randomUUID()] });
+    const plain = engine.createNote({ content: '普通卡片' });
+    const s1 = await engine.syncOnce();
+    expect(s1.pushed).toBe(1);
+    expect(pushedIds).toEqual([plain.id]);
+    expect(store.getNote(withImage.id)).toMatchObject({ dirty: true, serverRev: 0 });
+    ready = true;
+    const s2 = await engine.syncOnce();
+    expect(s2.pushed).toBe(1);
+    expect(store.getNote(withImage.id)).toMatchObject({ dirty: false, serverRev: 1 });
   });
 
   it('gone：物理清理后的迟到写 → 删除本地原卡片，冲突副本正常落地并通知 gone', async () => {

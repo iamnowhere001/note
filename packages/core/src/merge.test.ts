@@ -52,9 +52,9 @@ describe('附件集合三方合并', () => {
 
   it('双方各自移除同一张 → 移除；一方移除另一方未动 → 保留（并集优先）', () => {
     expect(mergeAttachments(['a', 'b'], ['a'], ['a'])).toEqual({ ok: true, ids: ['a'] });
-    expect(mergeAttachments(['a', 'b'], ['b'], ['a', 'b'])).toEqual({ ok: true, ids: ['b'] });
+    expect(mergeAttachments(['a', 'b'], ['b'], ['a', 'b'])).toEqual({ ok: true, ids: ['b', 'a'] });
     expect(mergeAttachments(['a', 'b'], ['a', 'b'], ['b'])).toEqual({ ok: true, ids: ['a', 'b'] });
-    expect(mergeAttachments(['a', 'b'], ['a'], ['b'])).toEqual({ ok: true, ids: ['a'] });
+    expect(mergeAttachments(['a', 'b'], ['a'], ['b'])).toEqual({ ok: true, ids: ['a', 'b'] });
   });
 
   it('远端新增与本地新增都保留且不重复', () => {

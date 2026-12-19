@@ -134,6 +134,10 @@ export class LocalDb implements NoteStore {
     this.transaction(() => clearAllData(this.exec));
   }
 
+  resetLocalData(): void {
+    this.transaction(() => clearAllData(this.exec));
+  }
+
   /** 清空本地图片缓存元数据（配额不足时的引导动作）；返回清理条数 */
   clearImageCache(): number {
     return this.transaction(() => this.exec.run('DELETE FROM attachments WHERE local_path IS NOT NULL'));

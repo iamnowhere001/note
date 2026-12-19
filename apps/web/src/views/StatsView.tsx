@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { COPY } from '../copy.ts';
-import { computeStats, heatmap, monthly, tagCounts, type NoteView } from '../view.ts';
+import { computeStats, monthly, tagCounts, type NoteView } from '../view.ts';
+import { heatmap } from '../heat.ts';
 
 const HEAT_ALPHA = [0, 0.22, 0.45, 0.7, 1] as const;
 const SECTION_HEAD = 'mb-5 flex items-center gap-2 font-display text-[14px] font-semibold tracking-[0.08em] text-[var(--ink)]';

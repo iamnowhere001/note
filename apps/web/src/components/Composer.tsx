@@ -8,9 +8,11 @@ import {
   filterTagCandidates,
   type TagCandidate,
 } from '../tagCompletion.ts';
+import { useComposerImages } from '../useComposerImages.ts';
 
 interface Props {
-  onSubmit: (content: string) => void;
+  onSubmit: (content: string, attachmentIds?: string[]) => void;
+  onError?: (message: string) => void;
   placeholderIndex: number;
   hint?: string;
   autoFocus?: boolean;
@@ -29,7 +31,9 @@ interface CompletionOption {
   meta: string;
 }
 
-export function Composer({ onSubmit, placeholderIndex, hint, autoFocus, focusTick = 0, draftKey = 'main', tags = [] }: Props) {
+export function Composer({ onSubmit, onError, placeholderIndex, hint, autoFocus, focusTick = 0, draftKey = 'main', tags = [] }: Props) {
+  const { images, processing, addFiles, removeImage, clearImages } = useComposerImages(onError ?? (() => undefined));
+  const fileRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState<string>(() => {
     try {
       return localStorage.getItem(DRAFT_PREFIX + draftKey) ?? '';
@@ -69,7 +73,7 @@ export function Composer({ onSubmit, placeholderIndex, hint, autoFocus, focusTic
 
   const length = graphemeLength(value);
   const tooLong = length > HARD_LENGTH_LIMIT;
-  const canSend = value.trim().length > 0 && !tooLong;
+  const canSend = (value.trim().length > 0 || images.length > 0) && !tooLong && processing === 0;
 
   const token = composing ? null : detectTagToken(value, caret);
   const tokenId = token ? `${token.start}:${token.prefix}` : '';
@@ -124,12 +128,13 @@ export function Composer({ onSubmit, placeholderIndex, hint, autoFocus, focusTic
   const send = () => {
     if (!canSend || composing) return;
     try {
-      onSubmit(value.trim());
+      onSubmit(value.trim(), images.map((i) => i.id));
     } catch {
       // 本地写入失败时保留输入内容，由上层提示
       return;
     }
     setValue('');
+    clearImages();
     setCaret(0);
     setJustSent(true);
     window.setTimeout(() => setJustSent(false), 600);
@@ -218,8 +223,53 @@ export function Composer({ onSubmit, placeholderIndex, hint, autoFocus, focusTic
           </ul>
         )}
       </div>
+      {(images.length > 0 || processing > 0) && (
+        <div className="mt-2 flex flex-wrap gap-2" aria-label="待发送图片">
+          {images.map((img) => (
+            <div key={img.id} className="relative h-16 w-16 overflow-hidden rounded-[var(--radius-sm)] border border-[var(--line-hair)]">
+              <img src={img.previewUrl} alt="" className="h-full w-full object-cover" />
+              <button
+                type="button"
+                onClick={() => removeImage(img.id)}
+                aria-label="移除图片"
+                className="absolute top-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--ink)]/70 text-[11px] leading-none text-[var(--bg)]"
+              >
+                ×
+              </button>
+            </div>
+          ))}
+          {processing > 0 && (
+            <div className="flex h-16 w-16 items-center justify-center rounded-[var(--radius-sm)] border border-dashed border-[var(--line-hair)] text-[11px] text-[var(--ink-muted)]">
+              处理中…
+            </div>
+          )}
+        </div>
+      )}
       <div className="mt-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 text-[12px] text-[var(--ink-muted)]">
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              const files = e.target.files;
+              if (files) void addFiles(files);
+              e.target.value = '';
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="composer-tool"
+            title={COPY.composerAddImage}
+            aria-label={COPY.composerAddImage}
+            disabled={processing > 0}
+          >
+            <span aria-hidden="true">▧</span>
+            <span aria-hidden="true">{COPY.composerAddImage}</span>
+          </button>
           <button
             type="button"
             onClick={insertTag}

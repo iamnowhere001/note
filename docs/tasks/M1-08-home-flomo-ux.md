@@ -12,16 +12,16 @@
 
 ## 验收标准（可测）
 
-- [ ] `view.test.ts`：`appendTagIfMissing`（已含当前/子标签不重复追加、空内容只留标签、自动补空格）、`noteCharCount`（去空白）、`formatMonthDayTime`（同年/跨年）。
-- [ ] `MemoList.tsx` 拆分：`MemoCard.tsx` + `MemoMenu.tsx`，所有文件 ≤ 400 行；`MemoCard` 对外 props 保持兼容（Review / Random / Trash 仅改 import）。
-- [ ] 卡片为独立纸面（圆角、hair 描边、`--shadow-xs`，hover 升 `--shadow-sm`），列表 `gap` 间距；置顶 / 日期分组保留。
-- [ ] 卡片右上角「…」按钮（`aria-haspopup="menu"`）打开 `role="menu"` 菜单；Esc / 点击外部关闭；↑↓ 在菜单项间移动；危险项用 `--danger`；底部显示「字数统计：N」与「写于/编辑于 M月D日 HH:mm」。
-- [ ] 复制正文 / 复制链接成功后菜单项短暂显示「已复制」，不弹 Toast（E9）。
-- [ ] 正文内 `#标签` 渲染为轻量胶囊（`--accent-wash` 底 + `--accent` 字），仍可点击进入标签页。
-- [ ] 桌面端顶栏有可见搜索触发器（放大镜 + 「搜索卡片」+ ⌘K 键帽），点击打开搜索弹层；移动端保留图标。
-- [ ] 输入台「# 标签」为可点击按钮，点击在光标处插入 `#` 并聚焦；标签页顶部有输入台，提交时自动补 `#当前标签`，草稿按标签隔离。
-- [ ] `copy.ts` 新增文案全部入表；`pnpm verify` 全绿（含 CSS gzip ≤ 15KB、首屏 JS ≤ 200KB）。
-- [ ] headless Chromium 截图：浅/深色主页、菜单展开、标签页、移动端；无控制台报错。
+- [x] `view.test.ts`：`appendTagIfMissing`（已含当前/子标签不重复追加、空内容只留标签、自动补空格）、`noteCharCount`（去空白）、`formatMonthDayTime`（同年/跨年）。
+- [x] `MemoList.tsx` 拆分：`MemoCard.tsx` + `MemoMenu.tsx`，所有文件 ≤ 400 行；`MemoCard` 对外 props 保持兼容（Review / Random / Trash 仅改 import）。
+- [x] 卡片为独立纸面（圆角、hair 描边、`--shadow-xs`，hover 升 `--shadow-sm`），列表 `gap` 间距；置顶 / 日期分组保留。
+- [x] 卡片右上角「…」按钮（`aria-haspopup="menu"`）打开 `role="menu"` 菜单；Esc / 点击外部关闭；↑↓ 在菜单项间移动；危险项用 `--danger`；底部显示「字数统计：N」与「写于/编辑于 M月D日 HH:mm」。
+- [x] 复制正文 / 复制链接成功后菜单项短暂显示「已复制」，不弹 Toast（E9）。
+- [x] 正文内 `#标签` 渲染为轻量胶囊（`--accent-wash` 底 + `--accent` 字），仍可点击进入标签页。
+- [x] 桌面端顶栏有可见搜索触发器（放大镜 + 「搜索卡片」+ ⌘K 键帽），点击打开搜索弹层；移动端保留图标。
+- [x] 输入台「# 标签」为可点击按钮，点击在光标处插入 `#` 并聚焦；标签页顶部有输入台，提交时自动补 `#当前标签`，草稿按标签隔离。
+- [x] `copy.ts` 新增文案全部入表；`pnpm verify` 全绿（含 CSS gzip ≤ 15KB、首屏 JS ≤ 200KB）。
+- [x] headless Chromium 截图：浅/深色主页、菜单展开、标签页、移动端；无控制台报错。
 
 ## 涉及文件（预期）
 
@@ -33,4 +33,6 @@
 
 ## 实际改动与偏差
 
-（完成后追加 ≤ 3 行）
+- `MemoList.tsx` 拆为 `MemoList`（50 行）+ `MemoCard`（284 行）+ `MemoMenu`（87 行）；新增 `IconCopy`/`IconLink`；卡片样式改为独立纸卡并同步 Random（去掉外层 panel）/Review/Trash。
+- 新增纯函数 `noteCharCount`/`formatMonthDayTime`/`appendTagIfMissing`（含末尾孤立 `#` 边界）与 3 条单测；新增 COPY 键 `copyContent/copied/cardMenu/writtenAt/editedAt/collapse` 与 `wordCountLabel`/`tagComposerHint`。
+- `App.tsx` 393 行；首屏 JS 175.7KB / CSS 8.7KB；`pnpm verify` 全绿；headless Chromium 核对浅/深/移动、菜单键盘导航、复制、点击外部关闭、长文展开、标签页自动补标签。

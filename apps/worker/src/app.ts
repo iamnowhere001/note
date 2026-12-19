@@ -81,6 +81,16 @@ export function createApp() {
     }
   });
 
+  // 写请求 Origin 校验（v3.0 §5.7）：非 GET 必须来自同源 / Tauri / ALLOWED_ORIGINS，缺失或不符 403
+  app.use('/api/v1/*', async (c, next) => {
+    if (c.req.method === 'GET' || c.req.method === 'HEAD' || c.req.method === 'OPTIONS') return next();
+    const origin = c.req.header('origin');
+    if (!origin || !isAllowedOrigin(origin, c.req.url, c.env)) {
+      return json({ error: 'forbidden_origin', message: '请求来源不受信任' }, 403);
+    }
+    await next();
+  });
+
   // 协议版本：除 health 外都要求 X-Note-Protocol: 1；过旧返回 426
   app.use('/api/v1/*', async (c, next) => {
     if (c.req.path === '/api/v1/health') return next();

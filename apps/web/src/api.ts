@@ -2,6 +2,8 @@
 import { argon2id } from 'hash-wasm';
 import { PROTOCOL_VERSION, uuidv7, type PullResponse, type PushResponse } from '@note/core';
 import type { SyncTransport } from '@note/sync';
+import { DEFAULT_KDF, validateAuthParams } from './authParams.ts';
+import type { BackupManifest, BackupPart } from './backup.ts';
 
 async function postJson<T>(url: string, body: unknown): Promise<{ status: number; body: T }> {
   const res = await fetch(url, {
@@ -50,8 +52,6 @@ export interface AuthParams {
   kdf: { alg: string; m: number; t: number; p: number } | null;
   email: string | null;
 }
-
-const DEFAULT_KDF = { alg: 'argon2id', m: 65536, t: 3, p: 1 };
 
 function randomSaltBase64(bytes = 16): string {
   const buf = new Uint8Array(bytes);
@@ -127,7 +127,9 @@ export async function loginAccount(baseUrl: string, email: string, password: str
   const params = await fetchAuthParams(baseUrl);
   if (params.needsSetup) return { ok: false, status: 200, needsSetup: true, message: '这个服务器尚未初始化，请先填写 SETUP_TOKEN 完成初始化。' };
   if (!params.salt || !params.kdf) return { ok: false, status: 500, message: '服务器返回的登录参数不完整。' };
-  const authKey = await deriveAuthKey(password, params.salt, params.kdf);
+  const checked = validateAuthParams({ salt: params.salt, kdf: params.kdf });
+  if (!checked) return { ok: false, status: 400, message: '服务器返回的加密参数不受支持，已拒绝登录。' };
+  const authKey = await deriveAuthKey(password, checked.salt, checked.kdf);
   const res = await postJson<Record<string, unknown> | null>(`${baseUrl}/api/v1/auth/login`, {
     email: email.trim().toLowerCase(),
     authKey,
@@ -143,6 +145,38 @@ export async function logoutAccount(baseUrl: string): Promise<void> {
     credentials: 'include',
     headers: { 'x-note-protocol': String(PROTOCOL_VERSION) },
   }).catch(() => undefined);
+}
+
+/** 修改密码：新随机盐 + 新 authKey；服务端只存 SHA-256(authKey)，并撤销其他会话 */
+export async function changePassword(baseUrl: string, newPassword: string): Promise<AuthResult> {
+  const salt = randomSaltBase64(16);
+  const kdfJson = JSON.stringify(DEFAULT_KDF);
+  const newAuthKey = await deriveAuthKey(newPassword, salt, DEFAULT_KDF);
+  const res = await fetch(`${baseUrl}/api/v1/account/password`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'content-type': 'application/json', 'x-note-protocol': String(PROTOCOL_VERSION) },
+    body: JSON.stringify({ newSalt: salt, newKdf: kdfJson, newAuthKey }),
+  });
+  const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  return finishAuth({ status: res.status, body });
+}
+
+/** 删除账号与全部云端数据：用当前密码派生 authKey 做二次确认 */
+export async function deleteAccount(baseUrl: string, password: string): Promise<AuthResult> {
+  const params = await fetchAuthParams(baseUrl);
+  if (params.needsSetup || !params.salt || !params.kdf) return { ok: false, status: 400, message: '当前服务器尚未初始化。' };
+  const checked = validateAuthParams({ salt: params.salt, kdf: params.kdf });
+  if (!checked) return { ok: false, status: 400, message: '服务器返回的加密参数不受支持，已拒绝操作。' };
+  const authKey = await deriveAuthKey(password, checked.salt, checked.kdf);
+  const res = await fetch(`${baseUrl}/api/v1/account`, {
+    method: 'DELETE',
+    credentials: 'include',
+    headers: { 'content-type': 'application/json', 'x-note-protocol': String(PROTOCOL_VERSION) },
+    body: JSON.stringify({ confirm: 'DELETE', authKey }),
+  });
+  const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  return finishAuth({ status: res.status, body });
 }
 
 export interface MeInfo {
@@ -187,6 +221,106 @@ export async function revokeDevice(baseUrl: string, deviceId: string): Promise<b
     headers: { 'x-note-protocol': String(PROTOCOL_VERSION) },
   });
   return res.status === 200;
+}
+
+export interface BackupInfo {
+  date: string;
+  parts: number;
+  hasManifest: boolean;
+}
+
+/** 上传每周逻辑备份：逐片 PUT（≤4MB，带 sha256），全部成功后 POST complete 写 manifest */
+export async function uploadBackup(
+  baseUrl: string,
+  date: string,
+  parts: BackupPart[],
+  manifest: BackupManifest,
+): Promise<{ ok: boolean; message?: string }> {
+  const headers = { 'x-note-protocol': String(PROTOCOL_VERSION) };
+  for (const p of parts) {
+    const res = await fetch(`${baseUrl}/api/v1/backups/${date}/parts/${p.n}`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { ...headers, 'content-type': 'application/gzip', 'x-content-sha256': p.sha256 },
+      body: p.data.buffer.slice(p.data.byteOffset, p.data.byteOffset + p.data.byteLength) as ArrayBuffer,
+    });
+    if (res.status !== 200 && res.status !== 204) {
+      const body = (await res.json().catch(() => null)) as { message?: string } | null;
+      return { ok: false, message: body?.message ?? `分片 ${p.n} 上传失败` };
+    }
+  }
+  const done = await fetch(`${baseUrl}/api/v1/backups/${date}/complete`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { ...headers, 'content-type': 'application/json' },
+    body: JSON.stringify(manifest),
+  });
+  if (done.status !== 200) {
+    const body = (await done.json().catch(() => null)) as { message?: string } | null;
+    return { ok: false, message: body?.message ?? '备份 manifest 提交失败' };
+  }
+  return { ok: true };
+}
+
+export async function fetchBackups(baseUrl: string): Promise<BackupInfo[]> {
+  const res = await fetch(`${baseUrl}/api/v1/backups`, {
+    credentials: 'include',
+    headers: { 'x-note-protocol': String(PROTOCOL_VERSION) },
+  });
+  if (res.status !== 200) return [];
+  const body = (await res.json().catch(() => null)) as { backups?: BackupInfo[] } | null;
+  return body?.backups ?? [];
+}
+
+export async function deleteBackup(baseUrl: string, date: string): Promise<boolean> {
+  const res = await fetch(`${baseUrl}/api/v1/backups/${encodeURIComponent(date)}`, {
+    method: 'DELETE',
+    credentials: 'include',
+    headers: { 'x-note-protocol': String(PROTOCOL_VERSION) },
+  });
+  return res.status === 200;
+}
+
+/** 上传附件原图/缩略图到 R2（先传文件再推卡片；同 ID 同哈希 204 视为成功） */
+export async function uploadFile(
+  baseUrl: string,
+  id: string,
+  kind: 'orig' | 'thumb',
+  bytes: Uint8Array,
+  mime: string,
+  sha256: string,
+): Promise<{ ok: boolean; message?: string }> {
+  const res = await fetch(`${baseUrl}/api/v1/files/${id}?kind=${kind}`, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: {
+      'content-type': mime,
+      'x-content-sha256': sha256,
+      'x-note-protocol': String(PROTOCOL_VERSION),
+    },
+    body: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
+  });
+  if (res.status === 200 || res.status === 204) return { ok: true };
+  const body = (await res.json().catch(() => null)) as { message?: string } | null;
+  return { ok: false, message: body?.message ?? '附件上传失败' };
+}
+
+export async function downloadFile(
+  baseUrl: string,
+  id: string,
+  kind: 'orig' | 'thumb',
+): Promise<{ bytes: Uint8Array; sha256: string; mime: string }> {
+  const res = await fetch(`${baseUrl}/api/v1/files/${id}?kind=${kind}`, {
+    credentials: 'include',
+    headers: { 'x-note-protocol': String(PROTOCOL_VERSION) },
+  });
+  if (res.status !== 200) throw new Error(`附件下载失败（${res.status}）`);
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  return {
+    bytes,
+    sha256: (res.headers.get('x-content-sha256') ?? '').toLowerCase(),
+    mime: (res.headers.get('content-type') ?? 'application/octet-stream').split(';')[0] ?? 'application/octet-stream',
+  };
 }
 
 /** 同步引擎的 HTTP 传输实现（Web 渠道凭 Cookie 鉴权） */

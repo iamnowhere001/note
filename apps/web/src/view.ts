@@ -293,39 +293,6 @@ export function searchNotes<T extends NoteView>(notes: T[], query: string): Sear
   );
 }
 
-export interface HeatCell {
-  date: string;
-  count: number;
-  level: 0 | 1 | 2 | 3 | 4;
-}
-
-export function heatLevel(count: number): 0 | 1 | 2 | 3 | 4 {
-  if (count <= 0) return 0;
-  if (count <= 2) return 1;
-  if (count <= 4) return 2;
-  if (count <= 7) return 3;
-  return 4;
-}
-
-/** 最近 N 天（含今天）按本地日期聚合；返回按日期升序 */
-export function heatmap(notes: NoteView[], now: number, days = 365): HeatCell[] {
-  const counts = new Map<string, number>();
-  for (const n of activeNotes(notes)) {
-    const k = dateKey(n.createdAt);
-    counts.set(k, (counts.get(k) ?? 0) + 1);
-  }
-  const today = startOfLocalDay(now);
-  const cells: HeatCell[] = [];
-  for (let i = days - 1; i >= 0; i -= 1) {
-    // 用本地日历逐日回退，避免夏令时造成的小时偏差
-    const d = new Date(today);
-    d.setDate(d.getDate() - i);
-    const date = dateKey(d.getTime());
-    const count = counts.get(date) ?? 0;
-    cells.push({ date, count, level: heatLevel(count) });
-  }
-  return cells;
-}
 
 export interface MonthBucket {
   key: string;
