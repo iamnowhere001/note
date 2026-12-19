@@ -239,72 +239,74 @@ export default function App({ store, bootPhase }: Props) {
             wideMain ? 'max-w-[1080px] pb-8' : 'max-w-[760px] pb-28'
           }`}
         >
-          {route.view === 'all' && (
-            <>
-              <div className="pt-4">
-                <Composer
-                  onSubmit={createNote}
-                  onError={showToast}
-                  placeholderIndex={placeholderIndex}
-                  hint={COPY.composerHint}
-                  focusTick={focusTick}
-                  tags={tags}
-                />
-              </div>
-              {isEmpty ? (
-                <p className="empty-state">{COPY.emptyFirst}</p>
-              ) : (
-                <MemoList pinned={pinned} timeline={timeline} groups={groups} now={now} {...actions} />
-              )}
-            </>
-          )}
+          <div key={route.view === 'tag' ? `tag:${route.tagKey}` : route.view} className="view-in">
+            {route.view === 'all' && (
+              <>
+                <div className="pt-4">
+                  <Composer
+                    onSubmit={createNote}
+                    onError={showToast}
+                    placeholderIndex={placeholderIndex}
+                    hint={COPY.composerHint}
+                    focusTick={focusTick}
+                    tags={tags}
+                  />
+                </div>
+                {isEmpty ? (
+                  <p className="empty-state">{COPY.emptyFirst}</p>
+                ) : (
+                  <MemoList pinned={pinned} timeline={timeline} groups={groups} now={now} {...actions} />
+                )}
+              </>
+            )}
 
-          {route.view === 'tag' && route.tagKey !== null && (
-            <TagView
-              key={route.tagKey}
-              tagKey={route.tagKey}
-              tagName={activeTagName ?? route.tagKey}
-              node={activeTagNode}
-              allNotes={notes}
-              now={now}
-              onCreate={createNote}
-              onError={showToast}
-              tags={tags}
-              placeholderIndex={placeholderIndex}
-              focusTick={focusTick}
-              onOpenTag={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}
-              onBack={() => navigate('#/')}
-              onEditTag={() => tagActions.onOpen(route.tagKey ?? '', 'edit')}
-              {...actions}
-            />
-          )}
+            {route.view === 'tag' && route.tagKey !== null && (
+              <TagView
+                key={route.tagKey}
+                tagKey={route.tagKey}
+                tagName={activeTagName ?? route.tagKey}
+                node={activeTagNode}
+                allNotes={notes}
+                now={now}
+                onCreate={createNote}
+                onError={showToast}
+                tags={tags}
+                placeholderIndex={placeholderIndex}
+                focusTick={focusTick}
+                onOpenTag={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}
+                onBack={() => navigate('#/')}
+                onEditTag={() => tagActions.onOpen(route.tagKey ?? '', 'edit')}
+                {...actions}
+              />
+            )}
 
-          {route.view === 'review' && (
-            <ReviewView
-              notes={shownNotes}
-              now={now}
-              userKey={email ?? 'local'}
-              onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
-              {...actions}
-            />
-          )}
-          {route.view === 'random' && <RandomView notes={shownNotes} now={now} onBack={() => navigate('#/')} {...actions} />}
-          {route.view === 'stats' && <StatsView notes={notes} now={now} onTag={onTag} />}
-          {route.view === 'trash' && (
-            <TrashView notes={notes} now={now} onRestore={onRestore} onDeleteForever={onDeleteForever} onTag={onTag} />
-          )}
-          {route.view === 'settings' && (
-            <SettingsView
-              theme={theme}
-              desktop={isDesktop}
-              tags={tags}
-              sync={{
-                baseUrl, email, syncing, lastSyncAt, pending, protocolTooOld, error: syncError, devices,
-                lastBackupAt, backups, backupRunning,
-              }}
-              cb={settingsCb}
-            />
-          )}
+            {route.view === 'review' && (
+              <ReviewView
+                notes={shownNotes}
+                now={now}
+                userKey={email ?? 'local'}
+                onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
+                {...actions}
+              />
+            )}
+            {route.view === 'random' && <RandomView notes={shownNotes} now={now} onBack={() => navigate('#/')} {...actions} />}
+            {route.view === 'stats' && <StatsView notes={notes} now={now} onTag={onTag} />}
+            {route.view === 'trash' && (
+              <TrashView notes={notes} now={now} onRestore={onRestore} onDeleteForever={onDeleteForever} onTag={onTag} />
+            )}
+            {route.view === 'settings' && (
+              <SettingsView
+                theme={theme}
+                desktop={isDesktop}
+                tags={tags}
+                sync={{
+                  baseUrl, email, syncing, lastSyncAt, pending, protocolTooOld, error: syncError, devices,
+                  lastBackupAt, backups, backupRunning,
+                }}
+                cb={settingsCb}
+              />
+            )}
+          </div>
         </main>
       </div>
 

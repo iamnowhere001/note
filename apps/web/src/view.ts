@@ -106,6 +106,11 @@ export function computeStats(notes: NoteView[]): { total: number; chars: number;
   return { total: active.length, chars, days: days.size };
 }
 
+/** 侧栏字数展示：不足 1 万直接显示字数，避免出现「0.0 万字」 */
+export function sideCharStat(chars: number): { value: string; unit: 'chars' | 'wan' } {
+  return chars >= 10000 ? { value: (chars / 10000).toFixed(1), unit: 'wan' } : { value: String(chars), unit: 'chars' };
+}
+
 export interface TagCount {
   key: string;
   name: string;

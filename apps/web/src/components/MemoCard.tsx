@@ -142,7 +142,10 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
   };
 
   return (
-    <li className="memo-item group" data-note-id={note.id}>
+    <li
+      className={`memo-item group${note.pinned && !trashMode ? ' is-pinned' : ''}${menuOpen ? ' is-menu-open' : ''}`}
+      data-note-id={note.id}
+    >
       <div className="flex items-center justify-between gap-2">
         <div className="memo-meta">
           <time className="tabular" dateTime={new Date(note.createdAt).toISOString()} title={formatFullDate(note.createdAt)}>

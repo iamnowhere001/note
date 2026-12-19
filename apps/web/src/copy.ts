@@ -30,6 +30,8 @@ export const COPY = {
   randomEmpty: '还没有卡片。先去时间线写一张吧。',
   randomNext: '下一条',
   randomBack: '回到时间线',
+  randomScopeLabel: '限定标签',
+  randomStart: '开始漫步',
   capturePlaceholder: '记下此刻的想法…',
   captureHint: '⌘ Enter 记下并收起 · Esc 收起',
   captureLabel: '快捷记录',
@@ -59,6 +61,8 @@ export const COPY = {
   yesterday: '昨天',
   searchTitle: '搜索卡片',
   searchPlaceholder: '搜索卡片，或输入 #标签、has:image、is:pinned…',
+  searchLocalHint: '搜索只在本地进行，不会把关键词发给服务器。',
+  searchTipPrefix: '支持',
   settingsTitle: '设置',
   appearance: '外观',
   themeSystem: '跟随系统',
@@ -144,6 +148,7 @@ export const COPY = {
   deleteForever: '永久删除',
   confirmDeleteForever: '永久删除后不可恢复，确定吗？',
   trashEmpty: '回收站是空的。',
+  trashSub: '删除的卡片在回收站保留 30 天，期间可以恢复；到期后由维护任务自动清理。',
   back: '返回',
   close: '关闭',
   send: '记下',
@@ -156,6 +161,10 @@ export const COPY = {
   statsSub: '写下的每一张卡片，都会在这里留下痕迹。',
   sideHeatTitle: '记录节奏',
   sideHeatRange: '近 12 周',
+  statCards: '卡片',
+  statChars: '字',
+  statCharsWan: '万字',
+  statDays: '天',
   composerAddTag: '# 标签',
   composerAddImage: '图片',
   composerHint: '⌘ Enter 记下 · Enter 换行',
@@ -233,6 +242,10 @@ export function heatCellTitle(date: string, count: number): string {
 
 export function tagComposerHint(tagName: string): string {
   return `自动加上 #${tagName} · ⌘ Enter 记下`;
+}
+
+export function randomHeroText(total: number): string {
+  return `从 ${total} 张卡片里随机翻一张旧卡片。`;
 }
 
 export function placeholderAt(index: number): string {

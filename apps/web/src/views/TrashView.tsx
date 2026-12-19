@@ -16,9 +16,11 @@ export function TrashView({ notes, now, onRestore, onDeleteForever, onTag }: Pro
     .sort((a, b) => (b.deletedAt ?? 0) - (a.deletedAt ?? 0));
   return (
     <div className="pb-10">
-      <div className="pt-8">
-        <h1 className="page-title">{COPY.navTrash}</h1>
-        <p className="page-sub">删除的卡片在回收站保留 30 天，期间可以恢复；到期后由维护任务自动清理。</p>
+      <div className="page-head">
+        <div className="page-head-main">
+          <h1 className="page-title">{COPY.navTrash}</h1>
+          <p className="page-sub">{COPY.trashSub}</p>
+        </div>
       </div>
       {trashed.length === 0 ? (
         <p className="empty-state">{COPY.trashEmpty}</p>

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
-import { COPY } from '../copy.ts';
+import { COPY, randomHeroText } from '../copy.ts';
 import { MemoCard } from '../components/MemoCard.tsx';
+import { IconChevron, IconShuffle } from '../components/Icon.tsx';
 import { filterReviewScope, pickRandom, tagCounts, type NoteView } from '../view.ts';
 import type { NoteActions } from '../types.ts';
 
@@ -82,35 +83,41 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
 
   return (
     <div className="pb-10">
-      <div className="flex flex-wrap items-end justify-between gap-4 pt-8 pb-3">
-        <h1 className="page-title">
-          {COPY.randomTitle} <span className="text-[var(--ink-muted)]">·</span>{' '}
-          <span className="text-[var(--accent)]">{scopeTag ? `#${scopeTag}` : COPY.randomAll}</span>
-        </h1>
-        <select
-          aria-label="限定标签"
-          value={scopeTag ?? ''}
-          onChange={(e) => changeScope(e.target.value)}
-          className="field h-[36px] min-h-[36px] w-auto py-0 text-[13px]"
-        >
-          <option value="">{COPY.randomAll}</option>
-          {tags.map((t) => (
-            <option key={t.key} value={t.key}>
-              #{t.name}
-            </option>
-          ))}
-        </select>
+      <div className="page-head">
+        <div className="page-head-main">
+          <h1 className="page-title">
+            {COPY.randomTitle} <span className="text-[var(--ink-muted)]">·</span>{' '}
+            <span className="text-[var(--accent)]">{scopeTag ? `#${scopeTag}` : COPY.randomAll}</span>
+          </h1>
+        </div>
+        <div className="select-wrap">
+          <select
+            aria-label={COPY.randomScopeLabel}
+            value={scopeTag ?? ''}
+            onChange={(e) => changeScope(e.target.value)}
+            className="field field-select !min-h-[36px] !min-w-[128px] !w-auto !text-[13px]"
+          >
+            <option value="">{COPY.randomAll}</option>
+            {tags.map((t) => (
+              <option key={t.key} value={t.key}>
+                #{t.name}
+              </option>
+            ))}
+          </select>
+          <IconChevron className="select-chevron" />
+        </div>
       </div>
 
       {pool.length === 0 ? (
         <p className="empty-state">{COPY.randomEmpty}</p>
       ) : current === null ? (
-        <div className="panel mt-4 flex flex-col items-center gap-5 px-6 py-14 text-center">
-          <p className="font-display text-[15px] leading-relaxed tracking-[0.02em] text-[var(--ink-muted)]">
-            从 {pool.length} 张卡片里随机翻一张旧卡片。
-          </p>
+        <div className="panel random-hero">
+          <span className="random-hero-mark" aria-hidden="true">
+            <IconShuffle size={22} />
+          </span>
+          <p className="random-hero-text">{randomHeroText(pool.length)}</p>
           <button type="button" onClick={() => next()} className="btn btn-primary">
-            开始漫步
+            {COPY.randomStart}
           </button>
         </div>
       ) : (

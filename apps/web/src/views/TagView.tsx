@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { LocalNote } from '@note/sync';
 import { COPY, tagComposerHint, tagCountSummary, tagSelfEmpty } from '../copy.ts';
 import { Composer } from '../components/Composer.tsx';
+import { IconArrowLeft, IconEdit } from '../components/Icon.tsx';
 import { MemoList } from '../components/MemoList.tsx';
 import type { TagCandidate } from '../tagCompletion.ts';
 import type { NoteActions } from '../types.ts';
@@ -61,8 +62,8 @@ export function TagView({
 
   return (
     <div className="pb-10">
-      <div className="flex flex-wrap items-end justify-between gap-3 pt-8 pb-1">
-        <div className="min-w-0">
+      <div className="page-head">
+        <div className="page-head-main">
           {chain.length > 1 && (
             <nav aria-label={COPY.tagBreadcrumb} className="tag-crumbs">
               {chain.map((key, i) => (
@@ -95,12 +96,14 @@ export function TagView({
           </h1>
           <p className="page-sub tabular">{tagCountSummary(shownNotes.length, scopeKind)}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button type="button" onClick={onEditTag} className="btn btn-line btn-sm">
+        <div className="page-head-actions">
+          <button type="button" onClick={onEditTag} className="btn btn-text btn-sm">
+            <IconEdit size={14} />
             {COPY.tagEditButton}
           </button>
           <button type="button" onClick={onBack} className="btn btn-text btn-sm">
-            ← {COPY.back}时间线
+            <IconArrowLeft size={14} />
+            {COPY.back}时间线
           </button>
         </div>
       </div>

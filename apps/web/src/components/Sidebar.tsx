@@ -2,6 +2,7 @@ import { COPY, heatCellTitle, sideHeatSummary } from '../copy.ts';
 import type { TagMenuAction } from '../types.ts';
 import type { TagNode } from '../view.ts';
 import { heatWeeks, type HeatCell } from '../heat.ts';
+import { sideCharStat } from '../view.ts';
 import { TagTree } from './TagTree.tsx';
 import { IconBook, IconChart, IconList, IconShuffle, IconSliders, IconSync, IconTrash } from './Icon.tsx';
 
@@ -60,9 +61,9 @@ function MiniHeatmap({ cells }: { cells: HeatCell[] }) {
           ),
         )}
       </div>
-      <div className="mt-2 grid grid-cols-12 gap-1" aria-hidden="true">
+      <div className="tabular mt-2 grid grid-cols-12 gap-[3px]" aria-hidden="true">
         {weeks.map((w, i) => (
-          <span key={i} className="whitespace-nowrap text-[10.5px] leading-none text-[var(--ink-muted)]">
+          <span key={i} className="whitespace-nowrap text-[10px] leading-none tracking-[0.02em] text-[var(--ink-muted)] opacity-85">
             {w.monthLabel ?? ''}
           </span>
         ))}
@@ -95,6 +96,7 @@ export function Sidebar({
   onClose,
   onTagAction,
 }: Props) {
+  const chars = sideCharStat(stats.chars);
   const go = (route: string) => {
     onNavigate(route);
     onClose();
@@ -137,9 +139,12 @@ export function Sidebar({
         </div>
 
         <div className="mt-7 grid grid-cols-3 gap-3 px-1.5">
-          <Stat value={String(stats.total)} label="卡片" />
-          <Stat value={(stats.chars / 10000).toFixed(1)} label="万字" />
-          <Stat value={String(stats.days)} label="天" />
+          <Stat value={String(stats.total)} label={COPY.statCards} />
+          <Stat
+            value={chars.value}
+            label={chars.unit === 'wan' ? COPY.statCharsWan : COPY.statChars}
+          />
+          <Stat value={String(stats.days)} label={COPY.statDays} />
         </div>
 
         <div className="mt-6 px-1.5">

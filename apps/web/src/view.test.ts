@@ -12,6 +12,7 @@ import {
   parseQuery,
   pickRandom,
   searchNotes,
+  sideCharStat,
   splitPinned,
   tagCounts,
   type NoteView,
@@ -191,5 +192,19 @@ describe('卡片元信息与标签页输入（M1-08）', () => {
     expect(appendTagIfMissing('  ', '灵感')).toBe('#灵感');
     expect(appendTagIfMissing('前缀 #灵感笔记', '灵感')).toBe('前缀 #灵感笔记 #灵感');
     expect(appendTagIfMissing('写到一半 #', '灵感')).toBe('写到一半 #灵感');
+  });
+});
+
+describe('侧栏统计口径（M4-03）', () => {
+  it('字数不足一万时显示原字数，不出现 0.0 万字', () => {
+    expect(sideCharStat(0)).toEqual({ value: '0', unit: 'chars' });
+    expect(sideCharStat(279)).toEqual({ value: '279', unit: 'chars' });
+    expect(sideCharStat(9999)).toEqual({ value: '9999', unit: 'chars' });
+  });
+
+  it('字数达到一万后按一位小数显示万字', () => {
+    expect(sideCharStat(10000)).toEqual({ value: '1.0', unit: 'wan' });
+    expect(sideCharStat(12345)).toEqual({ value: '1.2', unit: 'wan' });
+    expect(sideCharStat(105000)).toEqual({ value: '10.5', unit: 'wan' });
   });
 });

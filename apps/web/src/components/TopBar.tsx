@@ -35,7 +35,7 @@ export function TopBar({ statusText, syncError, showError, wide = false, onOpenS
             <span className="brand-dot">.</span>
           </button>
         </div>
-        <time className="hidden font-display text-[12px] tracking-[0.08em] text-[var(--ink-muted)] md:block">{todayLabel()}</time>
+        <time className="hidden font-display text-[12.5px] tracking-[0.12em] text-[var(--ink-muted)] md:block">{todayLabel()}</time>
         <div className="ml-auto flex min-h-[36px] items-center gap-2">
           <button
             type="button"
@@ -50,7 +50,7 @@ export function TopBar({ statusText, syncError, showError, wide = false, onOpenS
             </span>
           </button>
           <span
-            className="flex max-w-[340px] items-center gap-2 text-[12px] tracking-[0.02em] text-[var(--ink-muted)]"
+            className="flex max-w-[340px] items-center gap-2 text-[11.5px] tracking-[0.04em] text-[var(--ink-muted)]"
             role="status"
             aria-live="polite"
           >

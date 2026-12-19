@@ -9,6 +9,7 @@ import {
   type TagCandidate,
 } from '../tagCompletion.ts';
 import { useComposerImages } from '../useComposerImages.ts';
+import { IconImage } from './Icon.tsx';
 
 interface Props {
   onSubmit: (content: string, attachmentIds?: string[]) => void;
@@ -142,7 +143,7 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, autoFocus,
   };
 
   return (
-    <section className="composer px-5 pt-4 pb-3" aria-label="写一张新卡片">
+    <section className="composer px-5 pt-[18px] pb-3.5" aria-label="写一张新卡片">
       <div className="relative">
         <textarea
           ref={ref}
@@ -267,7 +268,7 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, autoFocus,
             aria-label={COPY.composerAddImage}
             disabled={processing > 0}
           >
-            <span aria-hidden="true">▧</span>
+            <IconImage size={14} />
             <span aria-hidden="true">{COPY.composerAddImage}</span>
           </button>
           <button
@@ -288,13 +289,17 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, autoFocus,
             </span>
           )}
           {justSent && (
-            <span role="status" aria-live="polite" className="toast-in text-[var(--accent)]">
+            <span role="status" aria-live="polite" className="animate-in text-[var(--accent)]">
               {COPY.savedLocal}
             </span>
           )}
         </div>
         <div className="flex items-center gap-3">
-          {hint && <span className="hidden text-[11.5px] tracking-[0.02em] text-[var(--ink-muted)] sm:inline">{hint}</span>}
+          {hint && (
+            <span className="composer-hint hidden text-[11.5px] tracking-[0.02em] text-[var(--ink-muted)] sm:inline">
+              {hint}
+            </span>
+          )}
           <button
             type="button"
             onClick={send}
@@ -303,7 +308,7 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, autoFocus,
             className="btn btn-primary btn-sm"
           >
             {COPY.send}
-            <span className="text-[11px] opacity-65" aria-hidden="true">↵</span>
+            <span className="text-[11px] opacity-55" aria-hidden="true">↵</span>
           </button>
         </div>
       </div>

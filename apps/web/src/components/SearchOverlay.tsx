@@ -135,14 +135,14 @@ export function SearchOverlay({ open, search, initialQuery, onClose, onOpenNote 
         </div>
         <div className="flex-1 overflow-y-auto px-2.5 py-2.5">
           {tokens.length === 0 ? (
-            <div className="px-4 py-10 text-center text-[13px] leading-[2] text-[var(--ink-muted)]">
-              <p>搜索只在本地进行，不会把关键词发给服务器。</p>
+            <div className="search-hint">
+              <p>{COPY.searchLocalHint}</p>
               <p className="mt-1">
-                支持{' '}
-                <code className="rounded-[5px] bg-[var(--accent-wash)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--accent)]">#标签</code>{' '}
-                <code className="rounded-[5px] bg-[var(--accent-wash)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--accent)]">has:image</code>{' '}
-                <code className="rounded-[5px] bg-[var(--accent-wash)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--accent)]">is:pinned</code>{' '}
-                <code className="rounded-[5px] bg-[var(--accent-wash)] px-1.5 py-0.5 font-mono text-[12px] text-[var(--accent)]">after:2026-01-01</code>
+                {COPY.searchTipPrefix}{' '}
+                <code className="search-hint-key">#标签</code>{' '}
+                <code className="search-hint-key">has:image</code>{' '}
+                <code className="search-hint-key">is:pinned</code>{' '}
+                <code className="search-hint-key">after:2026-01-01</code>
               </p>
             </div>
           ) : hits.length === 0 ? (

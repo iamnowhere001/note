@@ -226,3 +226,20 @@ export function IconMonitor({ size = 16, className }: IconProps) {
     </svg>
   );
 }
+export function IconImage({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
+      <circle cx="8.5" cy="9.5" r="1.25" />
+      <path d="m4.5 16.5 4.2-4.2a1.4 1.4 0 0 1 2 0l3 3 1.6-1.6a1.4 1.4 0 0 1 2 0l3.2 3.2" />
+    </svg>
+  );
+}
+
+export function IconArrowLeft({ size = 14, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M19 12H5M11 6l-6 6 6 6" />
+    </svg>
+  );
+}

@@ -56,8 +56,8 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
 
   return (
     <div className="pb-10">
-      <div className="flex flex-wrap items-end justify-between gap-4 pt-8 pb-3">
-        <div>
+      <div className="page-head">
+        <div className="page-head-main">
           <h1 className="page-title">{COPY.reviewTitle}</h1>
           <p className="page-sub tabular">
             {date} · {reviewSubtitle(prefs.minAgeDays, prefs.count)}
@@ -82,7 +82,7 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
         </ul>
       )}
 
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+      <div className="mt-7 flex flex-wrap items-center justify-center gap-3 border-t border-[var(--line-hair)] pt-7">
         <button
           type="button"
           onClick={() => setSalt(bumpReviewSalt(date))}
