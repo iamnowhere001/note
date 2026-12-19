@@ -1,9 +1,9 @@
 /** 设置页专属文案：并入 copy.ts 的 COPY（COPY 仍是界面文案唯一出口；拆文件只为守住单文件 ≤ 400 行） */
 export const SETTINGS_COPY = {
-  settingsTagline: '按你的方式使用 note',
+  settingsClose: '关闭设置',
   settingsNavLabel: '设置分类',
   settingsSecGeneral: '通用',
-  settingsSecGeneralSub: '主题与界面气质。',
+  settingsSecGeneralSub: '外观、字体与阅读体验。',
   settingsSecShortcuts: '快捷键',
   settingsSecShortcutsSub: '常用操作，手不离键盘。',
   settingsSecSync: '同步与设备',
@@ -20,9 +20,22 @@ export const SETTINGS_COPY = {
   railCloudDesc: '卡片先写本机，联网后自动同步。',
   railDesktopTitle: '桌面本地模式',
   railDesktopDesc: '数据只保存在这台电脑上。',
-  themeLabel: '主题',
+  themeLabel: '外观',
   themeDesc: '选择界面的明暗气质；跟随系统会随设备自动切换。',
   themeHint: '外观偏好只影响这台设备。',
+  prefsDisplayGroup: '显示偏好',
+  fontFamilyLabel: '字体',
+  fontFamilySans: '默认',
+  fontFamilySerif: '衬线',
+  fontFamilyKai: '楷体',
+  fontSizeLabel: '正文字体大小',
+  fontLeadingLabel: '正文字体行高',
+  fontLeadingSnug: '紧凑',
+  fontLeadingDefault: '默认',
+  fontLeadingLoose: '宽松',
+  fontPreviewLabel: '预览',
+  fontPreviewText: '记下来只是开始，愿意回头看才算数。',
+  fontHint: '字体、字号与行高只影响卡片正文，保存在这台设备。',
   scGroupGlobal: '全局',
   scGroupEdit: '编辑与输入',
   scSearch: '搜索卡片',
@@ -107,4 +120,8 @@ export function syncHasAccount(email: string): string {
 
 export function syncRevokeConfirm(name: string): string {
   return `撤销设备「${name}」的会话？`;
+}
+
+export function fontSizeOption(size: number): string {
+  return `${size}px`;
 }

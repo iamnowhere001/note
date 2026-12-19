@@ -1,9 +1,12 @@
-/** 设置页：纸页式双栏（左分类导航 · 右分组行），按环境与登录态收敛分类 */
-import { useState } from 'react';
+/** 设置弹窗：居中浮层（左分类导航 · 右分组行），按环境与登录态收敛分类；Esc / 遮罩 / 关闭按钮退出 */
+import { useEffect, useRef, useState } from 'react';
+import { COPY } from '../copy.ts';
 import { resolveSettingsSection, visibleSettingsSections, type SettingsSection } from '../settingsNav.ts';
+import type { FontPrefs } from '../fontPrefs.ts';
 import type { TagCount } from '../view.ts';
 import type { SettingsCallbacks, SyncUiState, ThemeMode } from '../types.ts';
 import { AccountSecurityPanel } from '../components/AccountSecurityPanel.tsx';
+import { IconClose } from '../components/Icon.tsx';
 import { SettingsAppearance } from '../components/SettingsAppearance.tsx';
 import { SettingsData } from '../components/SettingsData.tsx';
 import { SettingsRail, SECTION_META, type RailStatus } from '../components/SettingsRail.tsx';
@@ -13,41 +16,134 @@ import { SettingsSync } from '../components/SettingsSync.tsx';
 
 interface Props {
   theme: ThemeMode;
+  font: FontPrefs;
+  onFont: (next: FontPrefs) => void;
   sync: SyncUiState;
   cb: SettingsCallbacks;
   /** 桌面端本地模式：不显示服务器/登录，也不发网络请求 */
   desktop?: boolean;
   /** 回顾偏好里的范围标签候选 */
   tags?: TagCount[];
+  /** 关闭弹窗（回到打开设置前的视图） */
+  onClose: () => void;
+  /** 上层还有搜索弹层时暂停 Esc 关闭，避免一次 Esc 关掉两层 */
+  paused?: boolean;
 }
 
-export function SettingsView({ theme, sync, cb, desktop = false, tags = [] }: Props) {
+const FOCUSABLE =
+  'button:not(:disabled), select:not(:disabled), input:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
+
+export function SettingsView({
+  theme,
+  font,
+  onFont,
+  sync,
+  cb,
+  desktop = false,
+  tags = [],
+  onClose,
+  paused = false,
+}: Props) {
   const [section, setSection] = useState<SettingsSection>('general');
+  const dialogRef = useRef<HTMLDivElement>(null);
   const loggedIn = !desktop && sync.email !== null;
   const groups = visibleSettingsSections({ desktop, loggedIn });
   const active = resolveSettingsSection(section, groups);
   const meta = SECTION_META[active];
   const status: RailStatus = desktop ? 'desktop' : loggedIn ? 'cloud' : 'local';
 
+  // 打开时锁滚动、聚焦弹窗，关闭时把焦点还给触发按钮
+  useEffect(() => {
+    const prev = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialogRef.current?.focus();
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      if (prev && prev !== document.body && prev.isConnected) prev.focus();
+      else document.querySelector<HTMLElement>('[data-settings-trigger]')?.focus();
+    };
+  }, []);
+
+  // Esc 关闭 + Tab 焦点圈定在弹窗内
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (paused) return;
+        e.preventDefault();
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const root = dialogRef.current;
+      if (!root) return;
+      const nodes = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((n) => n.offsetParent !== null);
+      if (nodes.length === 0) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (!first || !last) return;
+      const current = document.activeElement;
+      if (!current || !root.contains(current)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && (current === first || current === root)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && current === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose, paused]);
+
   return (
-    <div className="settings-sheet">
-      <SettingsRail groups={groups} active={active} status={status} onSelect={setSection} />
-      <section className="settings-pane" aria-label={meta.label}>
-        <header className="settings-pane-head">
-          <h1 className="settings-pane-title">{meta.label}</h1>
-          <p className="settings-pane-sub">{meta.sub}</p>
-        </header>
-        <div key={active} className="settings-pane-body animate-in">
-          {active === 'general' && <SettingsAppearance theme={theme} onTheme={cb.setTheme} />}
-          {active === 'shortcuts' && <SettingsShortcuts desktop={desktop} />}
-          {active === 'sync' && <SettingsSync sync={sync} cb={cb} desktop={desktop} />}
-          {active === 'review' && <SettingsReview tags={tags} />}
-          {active === 'data' && <SettingsData cb={cb} />}
-          {active === 'account' && (
-            <AccountSecurityPanel onChangePassword={cb.changePassword} onDeleteAccount={cb.deleteAccount} />
-          )}
-        </div>
-      </section>
+    <div
+      className="settings-overlay"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        className="settings-modal pop-in"
+        role="dialog"
+        aria-modal="true"
+        aria-label={COPY.settingsTitle}
+        tabIndex={-1}
+      >
+        <SettingsRail groups={groups} active={active} status={status} onSelect={setSection} />
+        <section className="settings-pane" aria-label={meta.label}>
+          <header className="settings-pane-head">
+            <div className="min-w-0">
+              <h1 className="settings-pane-title">{meta.label}</h1>
+              <p className="settings-pane-sub">{meta.sub}</p>
+            </div>
+            <button
+              type="button"
+              className="settings-close"
+              aria-label={COPY.settingsClose}
+              title={COPY.settingsClose}
+              onClick={onClose}
+            >
+              <IconClose size={16} />
+            </button>
+          </header>
+          <div key={active} className="settings-pane-body animate-in">
+            {active === 'general' && (
+              <SettingsAppearance theme={theme} font={font} onTheme={cb.setTheme} onFont={onFont} />
+            )}
+            {active === 'shortcuts' && <SettingsShortcuts desktop={desktop} />}
+            {active === 'sync' && <SettingsSync sync={sync} cb={cb} desktop={desktop} />}
+            {active === 'review' && <SettingsReview tags={tags} />}
+            {active === 'data' && <SettingsData cb={cb} />}
+            {active === 'account' && (
+              <AccountSecurityPanel onChangePassword={cb.changePassword} onDeleteAccount={cb.deleteAccount} />
+            )}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

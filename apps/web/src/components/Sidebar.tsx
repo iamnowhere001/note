@@ -15,6 +15,8 @@ interface Props {
   tagTree: TagNode[];
   heat: HeatCell[];
   open: boolean;
+  /** 设置弹窗打开时让侧栏退出焦点与可点区域 */
+  inert?: boolean;
   syncing: boolean;
   syncDisabled: boolean;
   syncHint: string;
@@ -88,6 +90,7 @@ export function Sidebar({
   tagTree,
   heat,
   open,
+  inert = false,
   syncing,
   syncDisabled,
   syncHint,
@@ -109,6 +112,7 @@ export function Sidebar({
           open ? 'translate-x-0 shadow-[var(--shadow-overlay)]' : '-translate-x-full md:translate-x-0'
         }`}
         aria-label="侧栏"
+        inert={inert || undefined}
       >
         <div className="flex items-center justify-between gap-2 px-1.5">
           <button type="button" onClick={() => go('#/')} className="brand-word" aria-label={COPY.appName}>
@@ -130,6 +134,7 @@ export function Sidebar({
               type="button"
               onClick={() => go('#/settings')}
               aria-label={COPY.navSettings}
+              data-settings-trigger
               aria-current={nav === 'settings' ? 'page' : undefined}
               className={`icon-btn !min-h-[36px] !min-w-[36px] ${nav === 'settings' ? 'is-active' : ''}`}
             >

@@ -49,7 +49,6 @@ export function SettingsRail({ groups, active, status, onSelect }: Props) {
     <aside className="settings-rail">
       <div className="settings-rail-head">
         <div className="settings-rail-title">{COPY.settingsTitle}</div>
-        <p className="settings-rail-sub">{COPY.settingsTagline}</p>
       </div>
 
       <nav className="settings-nav" aria-label={COPY.settingsNavLabel}>

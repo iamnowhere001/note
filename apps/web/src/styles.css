@@ -45,6 +45,10 @@
   --font-sans: 'PingFang SC', 'HarmonyOS Sans SC', 'Noto Sans SC', 'Source Han Sans SC', system-ui, sans-serif;
   --font-display: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', Georgia, 'Times New Roman', serif;
   --font-mono: 'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, monospace;
+  /* 阅读字体偏好（fontPrefs.ts 写入根元素内联样式覆盖；仅作用于卡片正文与设置页预览） */
+  --reading-font: var(--font-sans);
+  --reading-size: 16px;
+  --reading-leading: 1.85;
 
   --dur-fast: 120ms;
   --dur-base: 180ms;
@@ -1331,8 +1335,9 @@
 
   .memo-body {
     margin-top: 8px;
-    font-size: 16px;
-    line-height: 1.85;
+    font-family: var(--reading-font);
+    font-size: var(--reading-size);
+    line-height: var(--reading-leading);
     letter-spacing: 0.015em;
     color: var(--ink);
   }
@@ -1341,10 +1346,10 @@
     margin-top: 10px;
   }
 
-  @media (max-width: 767px) {
-    .memo-body {
-      font-size: 15px;
-    }
+  .memo-edit {
+    font-family: var(--reading-font);
+    font-size: var(--reading-size);
+    line-height: var(--reading-leading);
   }
 
   .memo-more {
@@ -1892,46 +1897,50 @@
     color: var(--ink-muted);
   }
 
-  /* ---------- 设置页：纸页式双栏（左分类导航 · 右分组行） ---------- */
-  .settings-sheet {
+  /* ---------- 设置弹窗：居中浮层（左分类导航 · 右分组行） ---------- */
+  .settings-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: var(--scrim);
+    backdrop-filter: blur(8px);
+  }
+
+  .settings-modal {
     display: grid;
     grid-template-columns: 216px minmax(0, 1fr);
-    height: calc(100vh - 104px);
-    min-height: 560px;
-    max-height: 860px;
+    width: min(1000px, 100%);
+    height: min(760px, calc(100vh - 48px));
     overflow: hidden;
     border-radius: 22px;
     border: 1px solid var(--line-hair);
     background: var(--surface);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--shadow-overlay);
+    outline: none;
   }
 
   .settings-rail {
     display: flex;
     flex-direction: column;
-    padding: 24px 14px 16px;
+    padding: 22px 12px 14px;
     overflow-y: auto;
     border-right: 1px solid var(--line-hair);
     background: color-mix(in srgb, var(--panel) 62%, var(--surface));
   }
 
   .settings-rail-head {
-    padding: 0 10px 18px;
+    padding: 0 12px 12px;
   }
 
   .settings-rail-title {
-    font-family: var(--font-display);
-    font-size: 21px;
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.02em;
-    line-height: 1.3;
-    color: var(--ink);
-  }
-
-  .settings-rail-sub {
-    margin-top: 4px;
-    font-size: 11.5px;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.12em;
+    line-height: 1.4;
     color: var(--ink-muted);
   }
 
@@ -2019,17 +2028,41 @@
 
   .settings-pane {
     overflow-y: auto;
-    padding: 30px 36px 40px;
+    padding: 26px 32px 36px;
     background: var(--bg);
   }
 
   .settings-pane-head {
-    margin-bottom: 26px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+
+  .settings-close {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    margin: -2px -6px 0 0;
+    border-radius: 999px;
+    color: var(--ink-muted);
+    transition:
+      background-color var(--dur-fast) ease,
+      color var(--dur-fast) ease;
+  }
+
+  .settings-close:hover {
+    color: var(--ink);
+    background: var(--accent-wash);
   }
 
   .settings-pane-title {
     font-family: var(--font-display);
-    font-size: 24px;
+    font-size: 23px;
     font-weight: 600;
     letter-spacing: 0.01em;
     line-height: 1.3;
@@ -2125,191 +2158,33 @@
     min-width: 0;
   }
 
-  .settings-block {
-    padding: 16px 18px 18px;
+  .settings-card > .font-preview {
+    border-top: 1px solid var(--line-hair);
   }
 
-  .settings-block-head {
-    margin-bottom: 14px;
+  .font-preview {
+    padding: 14px 18px 16px;
+    border-radius: 0 0 16px 16px;
+    background: color-mix(in srgb, var(--panel) 34%, var(--surface));
   }
 
-  .theme-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-  }
-
-  .theme-card {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 6px;
-    border-radius: 14px;
-    border: 1px solid transparent;
-    text-align: left;
-    transition:
-      background-color var(--dur-fast) ease,
-      border-color var(--dur-fast) ease,
-      box-shadow var(--dur-base) var(--ease);
-  }
-
-  .theme-card:hover {
-    background: var(--accent-wash);
-  }
-
-  .theme-card.is-active {
-    border-color: var(--accent);
-    background: var(--accent-wash);
-    box-shadow: 0 0 0 3px var(--accent-ring);
-  }
-
-  .theme-shot {
-    display: flex;
-    aspect-ratio: 16 / 10;
-    overflow: hidden;
-    border-radius: 9px;
-    border: 1px solid var(--line-hair);
-  }
-
-  .theme-half {
-    flex: 1 1 50%;
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .theme-mini {
-    display: flex;
-    width: 100%;
-    height: 100%;
-  }
-
-  .theme-mini-light {
-    background: #faf8f3;
-  }
-
-  .theme-mini-dark {
-    background: #141210;
-  }
-
-  .theme-mini-rail {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    width: 26%;
-    padding: 9px 6px;
-  }
-
-  .theme-mini-light .theme-mini-rail {
-    background: #f1ece2;
-  }
-
-  .theme-mini-dark .theme-mini-rail {
-    background: #1b1815;
-  }
-
-  .theme-mini-rail i {
+  .font-preview-label {
     display: block;
-    height: 3px;
-    border-radius: 99px;
-  }
-
-  .theme-mini-light .theme-mini-rail i {
-    background: #ddd5c6;
-  }
-
-  .theme-mini-dark .theme-mini-rail i {
-    background: #3a332a;
-  }
-
-  .theme-mini-rail i:first-child {
-    width: 70%;
-  }
-
-  .theme-mini-rail i:nth-child(2) {
-    width: 88%;
-  }
-
-  .theme-mini-rail i:nth-child(3) {
-    width: 56%;
-  }
-
-  .theme-mini-body {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 5px;
-    padding: 9px 7px;
-  }
-
-  .theme-mini-card {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 3px;
-    padding: 5px;
-    border-radius: 4px;
-  }
-
-  .theme-mini-light .theme-mini-card {
-    background: #ffffff;
-    border: 1px solid #e8e1d5;
-  }
-
-  .theme-mini-dark .theme-mini-card {
-    background: #1d1a16;
-    border: 1px solid #2e2922;
-  }
-
-  .theme-mini-card i {
-    display: block;
-    height: 3px;
-    border-radius: 99px;
-  }
-
-  .theme-mini-light .theme-mini-card i {
-    background: #e8e1d5;
-  }
-
-  .theme-mini-dark .theme-mini-card i {
-    background: #3a332a;
-  }
-
-  .theme-mini-card i:last-child {
-    width: 62%;
-  }
-
-  .theme-card-foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    padding: 0 3px 2px;
-  }
-
-  .theme-card-label {
-    font-size: 12.5px;
+    margin-bottom: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
     color: var(--ink-muted);
   }
 
-  .theme-card.is-active .theme-card-label {
+  .font-preview-text {
+    margin: 0;
+    font-family: var(--reading-font);
+    font-size: var(--reading-size);
+    line-height: var(--reading-leading);
+    letter-spacing: 0.015em;
     color: var(--ink);
-    font-weight: 600;
-  }
-
-  .theme-card-check {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 16px;
-    height: 16px;
-    border-radius: 999px;
-    color: var(--surface);
-  }
-
-  .theme-card.is-active .theme-card-check {
-    background: var(--accent);
-    color: var(--surface);
+    overflow-wrap: anywhere;
   }
 
   .switch {
@@ -2555,30 +2430,43 @@
   }
 
   @media (max-width: 1023px) {
-    .settings-sheet {
-      display: block;
-      height: auto;
-      min-height: 0;
-      max-height: none;
-      overflow: visible;
-      border-radius: 18px;
+    .settings-overlay {
+      padding: 16px;
+    }
+
+    .settings-modal {
+      grid-template-columns: 190px minmax(0, 1fr);
+      height: min(720px, calc(100vh - 32px));
+    }
+
+    .settings-pane {
+      padding: 22px 22px 30px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .settings-overlay {
+      padding: 0;
+    }
+
+    .settings-modal {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      width: 100%;
+      height: 100dvh;
+      border: 0;
+      border-radius: 0;
     }
 
     .settings-rail {
-      position: sticky;
-      top: 0;
-      z-index: 10;
       flex-direction: row;
       align-items: center;
       gap: 6px;
-      padding: 8px 10px;
+      padding: 10px 12px;
       overflow-x: auto;
       overflow-y: hidden;
       border-right: 0;
       border-bottom: 1px solid var(--line-hair);
-      border-radius: 18px 18px 0 0;
-      background: color-mix(in srgb, var(--surface) 92%, transparent);
-      backdrop-filter: blur(10px);
     }
 
     .settings-rail-head,
@@ -2607,13 +2495,11 @@
     }
 
     .settings-pane {
-      overflow: visible;
-      padding: 20px 16px 26px;
-      border-radius: 0 0 18px 18px;
+      padding: 18px 16px 28px;
     }
 
     .settings-pane-head {
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .settings-pane-title {
@@ -2642,19 +2528,6 @@
       justify-content: flex-start;
     }
 
-    .settings-block {
-      padding: 14px 15px 15px;
-    }
-
-    .theme-grid {
-      gap: 8px;
-    }
-
-    .theme-card {
-      padding: 4px;
-      border-radius: 12px;
-    }
-
     .settings-form-foot {
       padding: 13px 15px 15px;
     }
@@ -2665,12 +2538,6 @@
 
     .settings-empty {
       padding: 14px 15px;
-    }
-  }
-
-  @media (max-width: 767px) {
-    .settings-rail {
-      top: 58px;
     }
 
     .settings-keys {

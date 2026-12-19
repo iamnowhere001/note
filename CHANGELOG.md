@@ -6,6 +6,7 @@
 
 ### Added
 
+- **M4-07 设置改为弹窗 + 字体设置（参考 flomo 设置弹层）**：`SettingsView` 改为居中模态弹窗（遮罩模糊、左分类导航 + 右分组行、关闭按钮/Esc/遮罩关闭、焦点圈定与归还、背景 `inert` 与滚动锁定，关闭回到打开前视图）；新增 `fontPrefs.ts` + `useFontPrefs.ts` 与字体/字号/行高设置（仅作用于卡片正文与实时预览，localStorage 持久化）；通用分区改为四行下拉，移除旧主题预览卡样式（首屏 CSS 12.7KB / JS 195.2KB）。
 - **M0-01 仓库骨架与共享契约**：pnpm + Turborepo monorepo（`packages/core`、`packages/db`、`packages/sync`、`apps/worker`、`apps/web`）；`@note/core` 协议 Zod schema、标签解析、文本归一化、时间、UUIDv7、三方合并、每日回顾选卡、CJK bigram 搜索索引与查询规划（300 组随机对拍）；服务端 D1 迁移 v1 与本地 SQLite 超集 schema。
 - **M0-02 同步纵向切片**：Hono Worker `/api/v1/*`（初始化/登录/退出、me、push/pull、附件 R2、设备管理、逻辑备份分片、维护、协议头 426、CORS）；`@note/sync` 客户端状态机（push/pull、批量 3/50 自适应减半与恢复、显式 CAS 冲突副本、清理后迟到写 `gone` + 冲突副本、幂等 `duplicate`、invalid 屏蔽、每日维护节流）；Worker node:sqlite D1 适配器与双设备收敛集成测试。
 - **M0-03 Web 本地优先界面**：暖金琥珀浅/深色 token 与对比度守卫；本地优先时间线、编辑/置顶/回收站、标签筛选、本地搜索（`#标签`、`#标签/*`、`has:image`、`is:pinned`、`after:/before:`）、每日回顾、随机漫步、热力图与月度统计、设置页（主题/服务器/Argon2id 登录/设备/导入导出）；localStorage `NoteStore` 适配器；文案唯一来源与快照守卫。

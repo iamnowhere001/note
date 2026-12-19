@@ -15,6 +15,7 @@ import { TagView } from './views/TagView.tsx';
 import { SettingsView } from './views/SettingsView.tsx';
 import { parseHash, type Route } from './router.ts';
 import { useTheme } from './useTheme.ts';
+import { useFontPrefs } from './useFontPrefs.ts';
 import { buildSettingsCallbacks } from './settingsActions.ts';
 import { useNoteActions } from './useNoteActions.ts';
 import { useTagActions } from './useTagActions.ts';
@@ -57,6 +58,7 @@ export default function App({ store, bootPhase }: Props) {
   const isDesktop = store.kind === 'desktop';
   useEffect(() => store.subscribeStorage(setStorageFull), [store]);
   const [theme, setThemeState] = useTheme();
+  const [font, setFont] = useFontPrefs();
 
   const showToast = useCallback((message: string, actionLabel?: string, action?: () => void) => {
     setToast({ message, actionLabel, action });
@@ -106,6 +108,17 @@ export default function App({ store, bootPhase }: Props) {
     if (location.hash === hash) setRoute(parseHash(hash));
     else location.hash = hash;
   }, []);
+  // 设置是覆盖在应用之上的弹窗：记住打开前的视图与 hash，关闭后原样回到那里
+  const settingsOpen = route.view === 'settings';
+  const lastView = useRef<{ route: Route; hash: string }>({
+    route: { view: 'all', tagKey: null, focusId: null },
+    hash: '#/',
+  });
+  useEffect(() => {
+    if (route.view !== 'settings') lastView.current = { route, hash: location.hash || '#/' };
+  }, [route]);
+  const base = settingsOpen ? lastView.current.route : route;
+  const closeSettings = useCallback(() => navigate(lastView.current.hash), [navigate]);
   useDesktopLinks(navigate);
   const macDesktop = isMacDesktop();
 
@@ -160,17 +173,17 @@ export default function App({ store, bootPhase }: Props) {
   });
 
   // —— 视图数据 ——
-  const activeTagNode = route.tagKey !== null ? findTagNode(tagTree, route.tagKey) : null;
-  const activeTagName = route.tagKey !== null ? (activeTagNode?.name ?? route.tagKey) : null;
+  const activeTagNode = base.tagKey !== null ? findTagNode(tagTree, base.tagKey) : null;
+  const activeTagName = base.tagKey !== null ? (activeTagNode?.name ?? base.tagKey) : null;
   const crumbs = useMemo(() => {
-    if (route.view !== 'tag' || route.tagKey === null) return undefined;
-    const segs = (activeTagName ?? route.tagKey).split('/');
-    return tagAncestors(route.tagKey).map((key, i) => ({ key, label: segs[i] ?? key }));
-  }, [route.view, route.tagKey, activeTagName]);
+    if (base.view !== 'tag' || base.tagKey === null) return undefined;
+    const segs = (activeTagName ?? base.tagKey).split('/');
+    return tagAncestors(base.tagKey).map((key, i) => ({ key, label: segs[i] ?? key }));
+  }, [base.view, base.tagKey, activeTagName]);
   const shownNotes = useMemo(() => {
-    if (route.view === 'tag' && route.tagKey !== null) return filterByTag(notes, route.tagKey);
+    if (base.view === 'tag' && base.tagKey !== null) return filterByTag(notes, base.tagKey);
     return notes.map((n) => ({ ...n }));
-  }, [notes, route.tagKey, route.view]);
+  }, [notes, base.tagKey, base.view]);
   const { pinned, timeline } = useMemo(() => splitPinned(shownNotes), [shownNotes]);
   const groups = useMemo(() => groupByDay(timeline, now), [timeline, now]);
   const isEmpty = notes.filter((n) => n.deletedAt === null).length === 0;
@@ -184,7 +197,7 @@ export default function App({ store, bootPhase }: Props) {
     scheduleSync,
     showToast,
     navigate,
-    activeTagKey: route.view === 'tag' ? route.tagKey : null,
+    activeTagKey: base.view === 'tag' ? base.tagKey : null,
   });
 
   const statusText = (() => {
@@ -199,13 +212,12 @@ export default function App({ store, bootPhase }: Props) {
   const actions = { onPin, onEdit, onDelete, onTag };
   const syncHint = syncing ? COPY.syncSyncing : !email ? COPY.localOnly : !online ? COPY.offline : COPY.syncNow;
   const syncDisabled = isDesktop || !email || !online || syncing;
-  const wideMain = route.view === 'settings';
   return (
     <div className="flex min-h-screen">
       {macDesktop && <div className="macos-drag-strip" data-tauri-drag-region aria-hidden="true" />}
       <Sidebar
         nav={route.view}
-        activeTag={route.view === 'tag' ? route.tagKey : null}
+        activeTag={base.view === 'tag' ? base.tagKey : null}
         stats={stats}
         tagTree={tagTree}
         heat={heat}
@@ -213,18 +225,18 @@ export default function App({ store, bootPhase }: Props) {
         syncing={syncing}
         syncDisabled={syncDisabled}
         syncHint={syncHint}
+        inert={settingsOpen}
         onNavigate={navigate}
         onSync={() => void runSync()}
         onClose={() => setSidebarOpen(false)}
         onTagAction={tagActions.onOpen}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col" inert={settingsOpen || undefined}>
         <TopBar
           statusText={statusText}
           syncError={syncError}
           showError={email !== null}
-          wide={wideMain}
           crumbs={crumbs}
           onOpenSidebar={() => setSidebarOpen(true)}
           onHome={() => navigate('#/')}
@@ -246,13 +258,9 @@ export default function App({ store, bootPhase }: Props) {
           />
         )}
 
-        <main
-          className={`mx-auto w-full flex-1 px-4 md:px-8 ${
-            wideMain ? 'max-w-[1080px] pb-8' : 'max-w-[760px] pb-28'
-          }`}
-        >
-          <div key={route.view === 'tag' ? `tag:${route.tagKey}` : route.view} className="view-in">
-            {route.view === 'all' && (
+        <main className="mx-auto w-full max-w-[760px] flex-1 px-4 pb-28 md:px-8">
+          <div key={base.view === 'tag' ? `tag:${base.tagKey}` : base.view} className="view-in">
+            {base.view === 'all' && (
               <>
                 <div className="pt-4">
                   <Composer
@@ -272,11 +280,11 @@ export default function App({ store, bootPhase }: Props) {
               </>
             )}
 
-            {route.view === 'tag' && route.tagKey !== null && (
+            {base.view === 'tag' && base.tagKey !== null && (
               <TagView
-                key={route.tagKey}
-                tagKey={route.tagKey}
-                tagName={activeTagName ?? route.tagKey}
+                key={base.tagKey}
+                tagKey={base.tagKey}
+                tagName={activeTagName ?? base.tagKey}
                 node={activeTagNode}
                 allNotes={notes}
                 now={now}
@@ -287,12 +295,12 @@ export default function App({ store, bootPhase }: Props) {
                 focusTick={focusTick}
                 onOpenTag={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}
                 onBack={() => navigate('#/')}
-                onEditTag={() => tagActions.onOpen(route.tagKey ?? '', 'edit')}
+                onEditTag={() => tagActions.onOpen(base.tagKey ?? '', 'edit')}
                 {...actions}
               />
             )}
 
-            {route.view === 'review' && (
+            {base.view === 'review' && (
               <ReviewView
                 notes={shownNotes}
                 now={now}
@@ -301,26 +309,31 @@ export default function App({ store, bootPhase }: Props) {
                 {...actions}
               />
             )}
-            {route.view === 'random' && <RandomView notes={shownNotes} now={now} onBack={() => navigate('#/')} {...actions} />}
-            {route.view === 'stats' && <StatsView notes={notes} now={now} onTag={onTag} />}
-            {route.view === 'trash' && (
+            {base.view === 'random' && <RandomView notes={shownNotes} now={now} onBack={() => navigate('#/')} {...actions} />}
+            {base.view === 'stats' && <StatsView notes={notes} now={now} onTag={onTag} />}
+            {base.view === 'trash' && (
               <TrashView notes={notes} now={now} onRestore={onRestore} onDeleteForever={onDeleteForever} onTag={onTag} />
-            )}
-            {route.view === 'settings' && (
-              <SettingsView
-                theme={theme}
-                desktop={isDesktop}
-                tags={tags}
-                sync={{
-                  baseUrl, email, syncing, lastSyncAt, pending, protocolTooOld, error: syncError, devices,
-                  lastBackupAt, backups, backupRunning,
-                }}
-                cb={settingsCb}
-              />
             )}
           </div>
         </main>
       </div>
+
+      {settingsOpen && (
+        <SettingsView
+          theme={theme}
+          font={font}
+          onFont={setFont}
+          desktop={isDesktop}
+          tags={tags}
+          paused={searchOpen}
+          onClose={closeSettings}
+          sync={{
+            baseUrl, email, syncing, lastSyncAt, pending, protocolTooOld, error: syncError, devices,
+            lastBackupAt, backups, backupRunning,
+          }}
+          cb={settingsCb}
+        />
+      )}
 
       <TagDialog
         request={tagActions.dialog}

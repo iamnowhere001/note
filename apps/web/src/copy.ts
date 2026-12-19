@@ -1,5 +1,6 @@
 /** 界面文案的唯一来源（v3.0 §3.11 / §3.3 / §3.4）。改文案只改这里（设置页文案在 settingsCopy.ts，并入下方 COPY）。 */
 import { SETTINGS_COPY } from './settingsCopy.ts';
+export { fontSizeOption } from './settingsCopy.ts';
 
 export const PLACEHOLDERS = ['此刻在想什么？', '一句也值得记下。', '写给三个月后的自己。'] as const;
 

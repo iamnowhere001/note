@@ -243,7 +243,7 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
             }}
             rows={Math.min(12, Math.max(2, draft.split('\n').length))}
             aria-label="编辑卡片"
-            className="field memo-content w-full resize-y text-[15.5px]"
+            className="field memo-content memo-edit w-full resize-y"
           />
           <div className="mt-1.5 flex justify-between text-[11.5px] tracking-[0.02em] text-[var(--ink-muted)]">
             <span>{COPY.editHint}</span>
