@@ -1,0 +1,284 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { parseTags, type TagRef } from '@note/core';
+import { COPY } from '../copy.ts';
+import { formatFullDate, formatTime, type NoteView } from '../view.ts';
+import { IconMore, IconPin } from './Icon.tsx';
+import { MemoMenu, type CopiedKind } from './MemoMenu.tsx';
+
+const URL_RE = /https?:\/\/[^\s<>"'）】]+/g;
+const LONG_LINE_THRESHOLD = 12;
+
+function linkify(text: string, keyPrefix: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  let last = 0;
+  let m: RegExpExecArray | null;
+  URL_RE.lastIndex = 0;
+  let i = 0;
+  while ((m = URL_RE.exec(text)) !== null) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    const href = m[0];
+    out.push(
+      <a
+        key={`${keyPrefix}-l${i}`}
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="break-all text-[var(--accent)] underline decoration-[var(--accent)]/40 underline-offset-2 hover:decoration-[var(--accent)]"
+      >
+        {href}
+      </a>,
+    );
+    last = m.index + href.length;
+    i += 1;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
+/** 渲染正文：URL 变安全链接（仅 http/https），标签为轻量胶囊（可点击进入标签页） */
+function RichContent({ content, onTag }: { content: string; onTag: (tag: string) => void }) {
+  const tags: TagRef[] = parseTags(content);
+  const parts: ReactNode[] = [];
+  let pos = 0;
+  tags.forEach((tag, idx) => {
+    if (tag.start > pos) parts.push(...linkify(content.slice(pos, tag.start), `t${idx}`));
+    parts.push(
+      <button
+        key={`tag-${idx}-${tag.start}`}
+        type="button"
+        onClick={() => onTag(tag.name)}
+        className="tag-inline"
+        title={`查看标签 #${tag.name}`}
+      >
+        {tag.text}
+      </button>,
+    );
+    pos = tag.end;
+  });
+  if (pos < content.length) parts.push(...linkify(content.slice(pos), 'tail'));
+  return <>{parts}</>;
+}
+
+interface MemoCardProps {
+  note: NoteView;
+  now: number;
+  onPin: (id: string) => void;
+  onEdit: (id: string, content: string) => void;
+  onDelete: (id: string) => void;
+  onTag: (name: string) => void;
+  onRestore?: (id: string) => void;
+  onDeleteForever?: (id: string) => void;
+  trashMode?: boolean;
+  showDate?: boolean;
+}
+
+export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore, onDeleteForever, trashMode }: MemoCardProps) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(note.content);
+  const [expanded, setExpanded] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [copied, setCopied] = useState<CopiedKind>(null);
+  const editRef = useRef<HTMLTextAreaElement>(null);
+  const composingRef = useRef(false);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const copyTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (editing) {
+      const el = editRef.current;
+      if (el) {
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      }
+    }
+  }, [editing]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [menuOpen]);
+
+  useEffect(
+    () => () => {
+      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+    },
+    [],
+  );
+
+  const startEdit = () => {
+    setDraft(note.content);
+    setMenuOpen(false);
+    setCopied(null);
+    setEditing(true);
+  };
+  const saveEdit = () => {
+    const next = draft.trim();
+    if (next.length > 0 && next !== note.content) onEdit(note.id, next);
+    setEditing(false);
+  };
+  const cancelEdit = () => setEditing(false);
+
+  const tooLong = draft.length > 10000;
+  const lineCount = note.content.split('\n').length + Math.floor(note.content.length / 42);
+  const collapsible = !editing && lineCount > LONG_LINE_THRESHOLD;
+
+  const copyText = async (text: string, kind: Exclude<CopiedKind, null>) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(kind);
+      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+      copyTimer.current = window.setTimeout(() => setCopied(null), 1400);
+    } catch {
+      setCopied(null);
+    }
+  };
+
+  return (
+    <li className="memo-item group" data-note-id={note.id}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="memo-meta">
+          <time className="tabular" dateTime={new Date(note.createdAt).toISOString()} title={formatFullDate(note.createdAt)}>
+            {formatTime(note.createdAt)}
+          </time>
+          {note.pinned && !trashMode && (
+            <span className="chip">
+              <IconPin size={11} />
+              置顶
+            </span>
+          )}
+          {note.conflictOf && <span className="chip">冲突副本</span>}
+          {note.deletedAt !== null && <span>已删除</span>}
+        </div>
+        <div ref={wrapRef} className="relative flex items-center gap-0.5">
+          {trashMode ? (
+            <>
+              <button type="button" className="memo-act is-accent" onClick={() => onRestore?.(note.id)}>
+                {COPY.restore}
+              </button>
+              {onDeleteForever && (
+                <button
+                  type="button"
+                  className="memo-act is-danger"
+                  onClick={() => {
+                    if (window.confirm(COPY.confirmDeleteForever)) onDeleteForever(note.id);
+                  }}
+                >
+                  {COPY.deleteForever}
+                </button>
+              )}
+            </>
+          ) : editing ? (
+            <>
+              <button
+                type="button"
+                className="memo-act is-accent"
+                onClick={saveEdit}
+                disabled={tooLong || draft.trim().length === 0}
+              >
+                {COPY.save}
+              </button>
+              <button type="button" className="memo-act" onClick={cancelEdit}>
+                {COPY.cancel}
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                ref={moreRef}
+                type="button"
+                className="memo-more"
+                aria-label={COPY.cardMenu}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                onClick={() => {
+                  setCopied(null);
+                  setMenuOpen((v) => !v);
+                }}
+              >
+                <IconMore size={17} />
+              </button>
+              {menuOpen && (
+                <MemoMenu
+                  note={note}
+                  now={now}
+                  copied={copied}
+                  onPin={() => {
+                    setMenuOpen(false);
+                    setCopied(null);
+                    onPin(note.id);
+                  }}
+                  onEdit={startEdit}
+                  onCopyContent={() => void copyText(note.content, 'content')}
+                  onCopyLink={() => void copyText(`${location.origin}${location.pathname}#/note/${note.id}`, 'link')}
+                  onDelete={() => {
+                    setMenuOpen(false);
+                    setCopied(null);
+                    onDelete(note.id);
+                  }}
+                  onClose={() => {
+                    setMenuOpen(false);
+                    setCopied(null);
+                    window.requestAnimationFrame(() => moreRef.current?.focus());
+                  }}
+                />
+              )}
+            </>
+          )}
+        </div>
+      </div>
+
+      {editing ? (
+        <div className="mt-1.5">
+          <textarea
+            ref={editRef}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onCompositionStart={() => {
+              composingRef.current = true;
+            }}
+            onCompositionEnd={() => {
+              composingRef.current = false;
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                cancelEdit();
+              } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !composingRef.current && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                saveEdit();
+              }
+            }}
+            rows={Math.min(12, Math.max(2, draft.split('\n').length))}
+            aria-label="编辑卡片"
+            className="field memo-content w-full resize-y text-[15.5px]"
+          />
+          <div className="mt-1.5 flex justify-between text-[11.5px] tracking-[0.02em] text-[var(--ink-muted)]">
+            <span>{COPY.editHint}</span>
+            {tooLong && <span className="text-[var(--danger)]">正文最多 10000 字</span>}
+          </div>
+        </div>
+      ) : (
+        <div className="memo-content memo-body" onDoubleClick={startEdit}>
+          <div className={collapsible && !expanded ? 'clamp-12' : undefined}>
+            <RichContent content={note.content} onTag={(name) => onTag(name)} />
+          </div>
+          {collapsible && (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => setExpanded((v) => !v)}
+              className="mt-2 inline-flex items-center text-[12.5px] text-[var(--accent)] transition-colors hover:text-[var(--accent-hover)]"
+            >
+              {expanded ? COPY.collapse : COPY.tagExpand}
+            </button>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}

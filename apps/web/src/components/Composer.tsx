@@ -104,6 +104,23 @@ export function Composer({ onSubmit, placeholderIndex, hint, autoFocus, focusTic
     });
   };
 
+  const insertTag = () => {
+    const el = ref.current;
+    const focused = document.activeElement === el;
+    const start = focused ? (el?.selectionStart ?? value.length) : value.length;
+    const end = focused ? (el?.selectionEnd ?? start) : start;
+    const before = value.slice(0, start);
+    const insert = `${before.length > 0 && !/\s$/.test(before) ? ' ' : ''}#`;
+    const next = before + insert + value.slice(end);
+    const caret = before.length + insert.length;
+    setValue(next);
+    setCaret(caret);
+    window.requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(caret, caret);
+    });
+  };
+
   const send = () => {
     if (!canSend || composing) return;
     try {
@@ -203,12 +220,18 @@ export function Composer({ onSubmit, placeholderIndex, hint, autoFocus, focusTic
       </div>
       <div className="mt-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 text-[12px] text-[var(--ink-muted)]">
-          <span
-            className="inline-flex h-[24px] select-none items-center gap-1 rounded-[7px] border border-[var(--line-hair)] px-2 tracking-[0.02em]"
+          <button
+            type="button"
+            onClick={insertTag}
+            className="composer-tool"
             title="在正文中直接输入 #标签"
+            aria-label={COPY.composerAddTag}
           >
-            <span className="font-medium text-[var(--accent)]">#</span> 标签
-          </span>
+            <span className="font-medium text-[var(--accent)]" aria-hidden="true">
+              #
+            </span>
+            <span aria-hidden="true">{COPY.composerAddTag.replace(/^#\s*/, '')}</span>
+          </button>
           {length > 800 && (
             <span className={`tabular ${tooLong ? 'text-[var(--danger)]' : ''}`}>
               {length} / {HARD_LENGTH_LIMIT}

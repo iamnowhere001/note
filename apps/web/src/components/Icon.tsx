@@ -123,6 +123,24 @@ export function IconMove({ size = 16, className }: IconProps) {
   );
 }
 
+export function IconCopy({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <rect x="8.5" y="8.5" width="11" height="11" rx="2.5" />
+      <path d="M15.5 8.5V6.5A2 2 0 0 0 13.5 4.5h-7A2 2 0 0 0 4.5 6.5v7a2 2 0 0 0 2 2h2" />
+    </svg>
+  );
+}
+
+export function IconLink({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M10.5 13.5a4 4 0 0 0 5.66 0l2.83-2.83a4 4 0 0 0-5.66-5.66l-1.5 1.5" />
+      <path d="M13.5 10.5a4 4 0 0 0-5.66 0l-2.83 2.83a4 4 0 0 0 5.66 5.66l1.5-1.5" />
+    </svg>
+  );
+}
+
 export function IconClose({ size = 14, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>

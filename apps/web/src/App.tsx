@@ -339,6 +339,10 @@ export default function App({ store, bootPhase }: Props) {
               node={activeTagNode}
               allNotes={notes}
               now={now}
+              onCreate={createNote}
+              tags={tags}
+              placeholderIndex={placeholderIndex}
+              focusTick={focusTick}
               onOpenTag={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}
               onBack={() => navigate('#/')}
               onEditTag={() => tagActions.onOpen(route.tagKey ?? '', 'edit')}

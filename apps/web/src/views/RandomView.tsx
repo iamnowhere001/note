@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { COPY } from '../copy.ts';
-import { MemoCard } from '../components/MemoList.tsx';
+import { MemoCard } from '../components/MemoCard.tsx';
 import { filterReviewScope, pickRandom, tagCounts, type NoteView } from '../view.ts';
 import type { NoteActions } from '../types.ts';
 
@@ -88,8 +88,8 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
         </div>
       ) : (
         <div key={current.id} className="animate-in pt-4">
-          <div className="panel mx-auto max-w-[680px] px-6 py-1">
-            <ul>
+          <div className="mx-auto max-w-[680px]">
+            <ul className="memo-list">
               <MemoCard note={current} now={now} {...actions} />
             </ul>
           </div>

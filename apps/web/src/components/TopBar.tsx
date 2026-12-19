@@ -33,13 +33,31 @@ export function TopBar({ statusText, syncError, showError, onOpenSidebar, onHome
           </button>
         </div>
         <time className="hidden font-display text-[12px] tracking-[0.08em] text-[var(--ink-muted)] md:block">{todayLabel()}</time>
-        <div className="ml-auto flex min-h-[36px] items-center gap-1.5" role="status" aria-live="polite">
-          {statusText && (
-            <span className="flex max-w-[340px] items-center gap-2 text-[12px] tracking-[0.02em] text-[var(--ink-muted)]">
-              <span className={`h-[5px] w-[5px] shrink-0 rounded-full ${dot}`} aria-hidden="true" />
-              <span className="truncate">{statusText}</span>
+        <div className="ml-auto flex min-h-[36px] items-center gap-2">
+          <button
+            type="button"
+            onClick={onSearch}
+            className="search-trigger hidden md:inline-flex"
+            aria-label="搜索（⌘K）"
+          >
+            <IconSearch size={14} />
+            <span>{COPY.searchTitle}</span>
+            <span className="kbd" aria-hidden="true">
+              ⌘K
             </span>
-          )}
+          </button>
+          <span
+            className="flex max-w-[340px] items-center gap-2 text-[12px] tracking-[0.02em] text-[var(--ink-muted)]"
+            role="status"
+            aria-live="polite"
+          >
+            {statusText && (
+              <>
+                <span className={`h-[5px] w-[5px] shrink-0 rounded-full ${dot}`} aria-hidden="true" />
+                <span className="truncate">{statusText}</span>
+              </>
+            )}
+          </span>
           <button type="button" onClick={onSearch} className="icon-btn -mr-2 md:hidden" aria-label="搜索">
             <IconSearch />
           </button>

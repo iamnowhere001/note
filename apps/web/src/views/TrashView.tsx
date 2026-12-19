@@ -1,5 +1,5 @@
 import { COPY } from '../copy.ts';
-import { MemoCard } from '../components/MemoList.tsx';
+import { MemoCard } from '../components/MemoCard.tsx';
 import type { LocalNote } from '@note/sync';
 import type { NoteActions } from '../types.ts';
 
@@ -23,7 +23,7 @@ export function TrashView({ notes, now, onRestore, onDeleteForever, onTag }: Pro
       {trashed.length === 0 ? (
         <p className="empty-state">{COPY.trashEmpty}</p>
       ) : (
-        <ul className="mt-3 animate-in">
+        <ul className="memo-list mt-3 animate-in">
           {trashed.map((n) => (
             <MemoCard
               key={n.id}

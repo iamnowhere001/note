@@ -111,6 +111,12 @@ export const COPY = {
   unpin: '取消置顶',
   edit: '编辑',
   copyLink: '复制链接',
+  copyContent: '复制正文',
+  copied: '已复制',
+  cardMenu: '卡片操作',
+  writtenAt: '写于',
+  editedAt: '编辑于',
+  collapse: '收起',
   save: '保存',
   cancel: '取消',
   restore: '恢复',
@@ -147,6 +153,14 @@ export const COPY = {
   revokeDevice: '撤销',
   devices: '设备列表',
 } as const;
+
+export function wordCountLabel(count: number): string {
+  return `字数统计：${count}`;
+}
+
+export function tagComposerHint(tagName: string): string {
+  return `自动加上 #${tagName} · ⌘ Enter 记下`;
+}
 
 export function placeholderAt(index: number): string {
   return PLACEHOLDERS[index % PLACEHOLDERS.length]!;

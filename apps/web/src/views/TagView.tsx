@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import type { LocalNote } from '@note/sync';
-import { COPY, tagCountSummary, tagSelfEmpty } from '../copy.ts';
+import { COPY, tagComposerHint, tagCountSummary, tagSelfEmpty } from '../copy.ts';
+import { Composer } from '../components/Composer.tsx';
 import { MemoList } from '../components/MemoList.tsx';
+import type { TagCandidate } from '../tagCompletion.ts';
 import type { NoteActions } from '../types.ts';
-import { filterByTag, groupByDay, splitPinned, tagAncestors, type TagNode } from '../view.ts';
+import { appendTagIfMissing, filterByTag, groupByDay, splitPinned, tagAncestors, type TagNode } from '../view.ts';
 
 interface Props extends NoteActions {
   tagKey: string;
@@ -11,6 +13,10 @@ interface Props extends NoteActions {
   node: TagNode | null;
   allNotes: LocalNote[];
   now: number;
+  onCreate: (content: string) => void;
+  tags: TagCandidate[];
+  placeholderIndex: number;
+  focusTick: number;
   onOpenTag: (key: string) => void;
   onBack: () => void;
   onEditTag: () => void;
@@ -22,6 +28,10 @@ export function TagView({
   node,
   allNotes,
   now,
+  onCreate,
+  tags,
+  placeholderIndex,
+  focusTick,
   onOpenTag,
   onBack,
   onEditTag,
@@ -137,6 +147,17 @@ export function TagView({
           </div>
         </section>
       )}
+
+      <div className="mt-5">
+        <Composer
+          onSubmit={(content) => onCreate(appendTagIfMissing(content, tagName))}
+          placeholderIndex={placeholderIndex}
+          hint={tagComposerHint(tagName)}
+          focusTick={focusTick}
+          draftKey={`tag:${tagKey}`}
+          tags={tags}
+        />
+      </div>
 
       {shownNotes.length === 0 ? (
         <p className="empty-state">

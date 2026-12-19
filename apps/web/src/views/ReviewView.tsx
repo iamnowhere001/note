@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { selectDailyReview } from '@note/core';
 import { COPY } from '../copy.ts';
-import { MemoCard } from '../components/MemoList.tsx';
+import { MemoCard } from '../components/MemoCard.tsx';
 import { dateKey, filterReviewScope, tagCounts, type NoteView } from '../view.ts';
 import type { NoteActions } from '../types.ts';
 
@@ -61,7 +61,7 @@ export function ReviewView({ notes, now, userKey, ...actions }: Props) {
       {chosen.length === 0 ? (
         <p className="empty-state">{COPY.reviewEmpty}</p>
       ) : (
-        <ul className="animate-in">
+        <ul className="memo-list animate-in">
           {chosen.map((n) => (
             <MemoCard key={n.id} note={n} now={now} {...actions} />
           ))}

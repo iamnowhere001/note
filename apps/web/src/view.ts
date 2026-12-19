@@ -40,6 +40,13 @@ export function formatTime(ts: number): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+/** 卡片菜单里的「写于 / 编辑于」短时间：同年省略年份，跨年补年份 */
+export function formatMonthDayTime(ts: number, now: number): string {
+  const d = new Date(ts);
+  const base = `${d.getMonth() + 1}月${d.getDate()}日 ${formatTime(ts)}`;
+  return d.getFullYear() === new Date(now).getFullYear() ? base : `${d.getFullYear()}年${base}`;
+}
+
 export function formatFullDate(ts: number): string {
   const d = new Date(ts);
   return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${WEEKDAYS[d.getDay()]} ${formatTime(ts)}`;
@@ -83,12 +90,17 @@ export function groupByDay<T extends NoteView>(notes: T[], now: number): DayGrou
   return groups;
 }
 
+/** 正文字数：去掉空白后的字符数（与侧栏「万字」口径一致） */
+export function noteCharCount(content: string): number {
+  return [...content.replace(/\s+/gu, '')].length;
+}
+
 export function computeStats(notes: NoteView[]): { total: number; chars: number; days: number } {
   const active = activeNotes(notes);
   let chars = 0;
   const days = new Set<string>();
   for (const n of active) {
-    chars += [...n.content.replace(/\s+/gu, '')].length;
+    chars += noteCharCount(n.content);
     days.add(dateKey(n.createdAt));
   }
   return { total: active.length, chars, days: days.size };
@@ -217,6 +229,17 @@ export function filterByTag<T extends NoteView>(notes: T[], tagQuery: string): T
   return activeNotes(notes).filter((n) =>
     parseTags(n.content).some((t) => (prefix ? t.key === key || t.key.startsWith(`${key}/`) : t.key === key)),
   );
+}
+
+/** 标签页输入台：正文没写当前标签（或其子标签）时自动补上，已有则不重复 */
+export function appendTagIfMissing(content: string, tagName: string): string {
+  const trimmed = content.trim();
+  const key = tagNameKey(tagName);
+  const has = parseTags(trimmed).some((t) => t.key === key || t.key.startsWith(`${key}/`));
+  if (has) return trimmed;
+  if (trimmed.length === 0) return `#${tagName}`;
+  if (trimmed.endsWith('#')) return `${trimmed}${tagName}`;
+  return `${trimmed} #${tagName}`;
 }
 
 export type ParsedFilters = SearchFilters;

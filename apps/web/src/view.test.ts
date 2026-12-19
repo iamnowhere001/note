@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  appendTagIfMissing,
   computeStats,
   dayLabel,
   filterByTag,
+  formatMonthDayTime,
   groupByDay,
   heatLevel,
   heatmap,
   monthly,
+  noteCharCount,
   parseQuery,
   pickRandom,
   searchNotes,
@@ -145,5 +148,26 @@ describe('热力图 / 月度 / 随机 / 回顾范围', () => {
     expect(pickRandom(items, ['a', 'b'], () => 0)?.id).toBe('c');
     expect(pickRandom(items, ['a', 'b', 'c'], () => 0.99)?.id).toBe('c');
     expect(pickRandom([], [])).toBeNull();
+  });
+});
+
+describe('卡片元信息与标签页输入（M1-08）', () => {
+  it('noteCharCount 去除空白统计字符数', () => {
+    expect(noteCharCount('你好 世界\nabcd')).toBe(8);
+    expect(noteCharCount('  \n\t ')).toBe(0);
+  });
+
+  it('formatMonthDayTime 同年省略年份，跨年补年份', () => {
+    expect(formatMonthDayTime(new Date(2026, 11, 4, 16, 45).getTime(), NOW)).toBe('12月4日 16:45');
+    expect(formatMonthDayTime(new Date(2025, 0, 9, 8, 5).getTime(), NOW)).toBe('2025年1月9日 08:05');
+  });
+
+  it('appendTagIfMissing 在标签页写卡片时自动补当前标签', () => {
+    expect(appendTagIfMissing('帕金森定律', '破局/帕金森定律')).toBe('帕金森定律 #破局/帕金森定律');
+    expect(appendTagIfMissing('已经写了 #破局/帕金森定律', '破局/帕金森定律')).toBe('已经写了 #破局/帕金森定律');
+    expect(appendTagIfMissing('写了子标签 #破局/帕金森定律/案例', '破局/帕金森定律')).toBe('写了子标签 #破局/帕金森定律/案例');
+    expect(appendTagIfMissing('  ', '灵感')).toBe('#灵感');
+    expect(appendTagIfMissing('前缀 #灵感笔记', '灵感')).toBe('前缀 #灵感笔记 #灵感');
+    expect(appendTagIfMissing('写到一半 #', '灵感')).toBe('写到一半 #灵感');
   });
 });
