@@ -17,5 +17,6 @@
 
 ## 后果
 - 本地数据库路径/命名空间由 `hash(workerOrigin)` 决定，改哈希算法等于数据丢失，需迁移期同时读新旧路径（写 ADR 后再做）。
-- M0 当前实现：Web 用 `LocalStorageNoteStore`（M0 过渡），桌面 Tauri + Rust LocalDb 因环境无 cargo 暂缓；M1 以 sqlite-wasm + OPFS（sahpool）实现同一 `NoteStore` 契约。
-- 契约测试（`pnpm test:contract`）未来同时跑 Rust LocalDb 与 WASM 实现。
+- M0 当前实现：Web 用 `LocalStorageNoteStore`（M0 过渡）；M1 以 sqlite-wasm + OPFS（sahpool）实现同一 `NoteStore` 契约。
+- M1-04 落地：Rust LocalDb 位于 `packages/local-db/rust`（`rusqlite` bundled + FTS5），桌面端 `DbActor` 单线程持有连接；库路径为 `app_data_dir()/db/<hash(origin)>/note.db`，`local` 为固定保留目录；其他 origin 用 FNV-1a 64 位 16 进制（与 Web 的 origin 字符串不同，不跨端共用哈希输入）。
+- 契约测试（`pnpm test:contract`）现同时跑 TS/WASM 与 Rust LocalDb，并用 parity 测试锁定两边的 V1/V2 SQL 逐字一致。

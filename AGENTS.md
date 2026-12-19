@@ -63,7 +63,8 @@
 
 ## 环境与工具
 
-- Node ≥ 24（当前 26.x），pnpm 12.30.1；无 cargo/rustc（Tauri 相关任务标记为阻塞，不要假装构建通过）。
-- Web 端本地库：`apps/web/src/bootstrap.ts` 启动 SQLite Worker（OPFS sahpool）→ `store-sqlite.ts`（主线程内存镜像 + 写后队列）；`store.ts` 为不支持 OPFS 时的明确回退；接口保持 `NoteStore` 不变。
+- Node ≥ 24（当前 26.x），pnpm 12.30.1；Rust stable 1.100.1（`~/.cargo/bin`）+ `@tauri-apps/cli` 2.13.0（已安装；无 cargo 的机器上 `test:rust` 会明确跳过，不要假装通过）。本机 `~/.cargo/config.toml` 配置了 USTC crates 稀疏镜像。
+- Web 端本地库：`apps/web/src/bootstrap.ts` 启动 SQLite Worker（OPFS sahpool）→ `store-sqlite.ts`（主线程内存镜像 + 写后队列）；`store.ts` 为不支持 OPFS 时的明确回退；接口保持 `NoteStore` 不变。桌面端（`apps/desktop`）复用同一前端，`bootstrap.ts` 检测 Tauri 走 `store-desktop.ts`（`db_init/db_exec/db_search`，本地模式 origin=`local`，不发网络请求）。
+- Rust/Tauri 构建产物统一在仓库根 `target/`（`.cargo/config.toml`），不要放进 `apps/*/target` 或 `packages/*/target`（会被守卫当源码扫描）。
 - 测试用中文行为句命名（测试名即规格）；Worker 测试用 `apps/worker/src/test/node-d1.ts`（node:sqlite 适配 D1）。
 - `.wrangler/`、`dist/`、`node_modules/` 是生成物，不读不提交。

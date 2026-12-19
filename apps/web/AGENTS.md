@@ -3,6 +3,7 @@
 职责：React 19 + Vite 8 + Tailwind 4 的本地优先 Web 客户端（M1 本地核心）。
 - `App.tsx`：状态装配与路由；`router.ts` / `useTheme.ts` / `useNoteActions.ts` / `settingsActions.ts` 拆出的副作用。
 - 本地库：`bootstrap.ts`（Web Locks 主标签 + 回退提示）→ `sqlite-worker.ts`（Worker 内 sqlite-wasm + OPFS sahpool，动态加载 `/sqlite-wasm/index.mjs`）↔ `worker-client.ts`（消息协议 `sqlite-protocol.ts`）→ `store-sqlite.ts`（主线程内存镜像 + 写后队列，保持 `NoteStore` 同步接口）；`store.ts` 为 localStorage 明确回退。
+- 桌面桥接：`tauri.ts`（`isTauri`/`tauriInvoke`，直接用 `__TAURI_INTERNALS__.invoke`，不加 `@tauri-apps/api` 依赖）；`mirror-store.ts` 为内存镜像基类（Web/桌面共用）；`store-desktop.ts` 走 `db_init`/`db_exec`/`db_search`。`bootstrap.ts` 检测 Tauri 时走桌面库（origin=`local`）；`App.tsx`/`SettingsView.tsx` 在桌面端跳过 `fetchMe`、同步与设置页网络请求并显示本地模式；桌面导出 ZIP 调 `save_backup` 写 `~/Downloads` 并 Toast 路径。
 - `snapshot.ts`（快照解析）、`zip.ts`（无依赖 ZIP store 读写 + `readZipAsync` deflate 读取）、`export.ts`（ZIP 导出 / JSON·ZIP 导入）、`flomo-html.ts` / `flomo-parse.ts` / `flomo.ts`（flomo 导出 HTML / ZIP 本地解析、去重与预览计划）。
 - `tagCompletion.ts`（`#` 补全纯逻辑）、`tagRename.ts`（重命名/合并计划）。
 - `api.ts`：Worker HTTP 通道（Cookie 会话、Argon2id 客户端派生 authKey、`makeTransport`）。
@@ -20,7 +21,7 @@
 - 颜色只用 `var(--*)`；对比度守卫在 `tokens.test.ts`（正文≥7、次要/强调≥4.5、控件边界≥3）；深色令牌由 `[data-theme='dark']` 与 `prefers-color-scheme` 驱动。
 - 文案只在 `copy.ts`（`copy.test.ts` 快照 + 禁止成功类 Toast 文案 E9）；新增界面状态先补文案。
 - 搜索只在本地：sqlite 走 Worker 的 `notes_fts` bigram 召回 + 精确后过滤（与暴力对拍）；回退走 `view.ts` 的 `bruteMatches`；筛选语法在 `@note/core` 的 `parseSearchQuery`。
-- 导出 ZIP 在客户端离线完成（`notes/YYYY-MM.md`、`notes.json`、`manifest.json` 校验和）；导入支持 JSON / ZIP。
+- 导出 ZIP 在客户端离线完成（`notes/YYYY-MM.md`、`notes.json`、`manifest.json` 校验和）；导入支持 JSON / ZIP。桌面端导出经 `save_backup` 落盘到 `~/Downloads`，不依赖 WKWebView 的 `<a download>`。
 
 ## 测试
 

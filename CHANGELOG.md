@@ -18,6 +18,7 @@
 - **M1-05 视觉系统「纸 · 墨 · 金」**：`styles.css` 扩展派生材质/阴影/字体/动效令牌与组件类（按钮、输入、纸片输入台、导航、卡片条目、面板、弹层、分段控件、统计卡）；新增零依赖线性图标 `components/Icon.tsx`；侧栏改为衬线品牌 `note.` + 三格统计 + 吸顶 `h-screen`；顶栏与正文列对齐并显示日期/状态圆点；主按钮改为墨色、琥珀金收敛为语义点缀；搜索弹层加模糊遮罩与条件胶囊；设置页改分段主题切换与面板分组；修复设置页「保存」换行、月度趋势柱不渲染、侧栏底部被顶出首屏三个观感缺陷；规范见 `docs/design/visual-system.md`。
 - **M4-01 flomo HTML 导入（P1）**：设置页新增「导入 flomo（HTML / ZIP）」；本地解析 flomo 导出的 `div.memo` 时间/正文/标签，按「创建时间 + 内容哈希」去重并先预览（新增/重复/跳过原因/忽略图片数），确认后保留原始创建时间写入本地库并后台同步；新增无依赖 HTML 解析器与 deflate ZIP 读取（`readZipAsync`），解析器按需懒加载；图片暂不导入。
 - **M1-06 多级标签**：侧栏标签改为可展开层级树（顶层默认展开、激活路径自动展开，父级计数按卡片去重聚合子树）；标签页新增面包屑、直接子标签胶囊与「含子标签 / 仅此标签」切换，仅作为前缀存在的父级也能浏览子孙卡片；重命名面板提示只改写标签本身、不影响子标签。
+- **M1-04 桌面端本地模式**：新增 `packages/local-db/rust`（`note-local-db`：rusqlite bundled + FTS5、`PRAGMA user_version` 迁移、升级前 `.bak` 保留 3 份、保存点事务、标签/FTS/搜索与 TS 实现对齐，13 项契约测试通过）与 `apps/desktop`（Tauri 2.13，单写者 `DbActor` 线程，命令 `db_init`/`db_exec`/`db_search`/`save_backup`，按 `hash(origin)` 分库，本地模式固定 `local`）；Web 新增 `tauri.ts`/`mirror-store.ts`/`store-desktop.ts`，桌面启动跳过所有网络请求，设置页显示本地模式，导出 ZIP 落盘 `~/Downloads` 并提示路径；`pnpm test:contract` 同时跑 TS/WASM 与 Rust 契约（含 V1/V2 SQL parity）；根 `.cargo/config.toml` 将 Rust/Tauri 构建产物统一到仓库根 `target/`。
 
 ### Changed
 
@@ -30,5 +31,5 @@
 
 - M0-05 真实 Cloudflare 免费账号部署与 `push(3)` / `pull(50)` / 登录 / 附件 PUT 的 CPU 与查询数实测，以及据此锁定批量上限。
 - M0-06 Safari 17 / Firefox 的 OPFS 持久化实测、真实配额写满后的 `SQLITE_FULL`/`QuotaExceededError` 复现（本机仅验证 Chromium headless）；多标签 BroadcastChannel RPC（当前为非目标，先做 Web Locks 单主标签 + 接管）。
-- M1-04 桌面端本地模式（Tauri + Rust LocalDb）：当前环境无 cargo/rustc，未创建 `apps/desktop` 工程，明确阻塞。
+- M1-04 桌面端 release/dmg 打包、代码签名与公证（当前仅验证 debug `.app` 构建与真实 GUI 冒烟）。
 - Playwright 端到端、视觉快照、axe 无障碍扫描、2 万张卡片搜索基准。
