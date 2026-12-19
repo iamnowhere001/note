@@ -395,6 +395,16 @@
     color: var(--ink);
   }
 
+  .icon-btn.is-active {
+    background: var(--accent-wash);
+    color: var(--accent);
+  }
+
+  .icon-btn:disabled:hover {
+    background: transparent;
+    color: var(--ink-muted);
+  }
+
   .kbd {
     display: inline-flex;
     align-items: center;

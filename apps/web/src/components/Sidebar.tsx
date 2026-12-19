@@ -3,7 +3,7 @@ import type { TagMenuAction } from '../types.ts';
 import type { TagNode } from '../view.ts';
 import { heatWeeks, type HeatCell } from '../heat.ts';
 import { TagTree } from './TagTree.tsx';
-import { IconBook, IconChart, IconList, IconShuffle, IconSliders, IconTrash } from './Icon.tsx';
+import { IconBook, IconChart, IconList, IconShuffle, IconSliders, IconSync, IconTrash } from './Icon.tsx';
 
 export type NavKey = 'all' | 'review' | 'random' | 'stats' | 'trash' | 'settings' | 'tag';
 
@@ -14,8 +14,11 @@ interface Props {
   tagTree: TagNode[];
   heat: HeatCell[];
   open: boolean;
+  syncing: boolean;
+  syncDisabled: boolean;
+  syncHint: string;
   onNavigate: (route: string) => void;
-  onSearch: () => void;
+  onSync: () => void;
   onClose: () => void;
   onTagAction: (key: string, action: TagMenuAction) => void;
 }
@@ -77,7 +80,21 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
-export function Sidebar({ nav, activeTag, stats, tagTree, heat, open, onNavigate, onSearch, onClose, onTagAction }: Props) {
+export function Sidebar({
+  nav,
+  activeTag,
+  stats,
+  tagTree,
+  heat,
+  open,
+  syncing,
+  syncDisabled,
+  syncHint,
+  onNavigate,
+  onSync,
+  onClose,
+  onTagAction,
+}: Props) {
   const go = (route: string) => {
     onNavigate(route);
     onClose();
@@ -91,20 +108,32 @@ export function Sidebar({ nav, activeTag, stats, tagTree, heat, open, onNavigate
         }`}
         aria-label="侧栏"
       >
-        <div className="flex items-center justify-between px-1.5">
+        <div className="flex items-center justify-between gap-2 px-1.5">
           <button type="button" onClick={() => go('#/')} className="brand-word" aria-label={COPY.appName}>
             {COPY.appName}
             <span className="brand-dot">.</span>
           </button>
-          <button
-            type="button"
-            onClick={onSearch}
-            className="kbd cursor-pointer gap-1 transition-colors hover:border-[var(--line-strong)] hover:text-[var(--ink)]"
-            aria-label="搜索（⌘K）"
-          >
-            <span>⌘</span>
-            <span>K</span>
-          </button>
+          <div className="flex items-center gap-0.5">
+            <button
+              type="button"
+              onClick={onSync}
+              disabled={syncDisabled}
+              title={syncHint}
+              aria-label={COPY.syncNow}
+              className="icon-btn !min-h-[36px] !min-w-[36px] disabled:cursor-default disabled:opacity-45"
+            >
+              <IconSync className={syncing ? 'animate-spin motion-reduce:animate-none' : undefined} />
+            </button>
+            <button
+              type="button"
+              onClick={() => go('#/settings')}
+              aria-label={COPY.navSettings}
+              aria-current={nav === 'settings' ? 'page' : undefined}
+              className={`icon-btn !min-h-[36px] !min-w-[36px] ${nav === 'settings' ? 'is-active' : ''}`}
+            >
+              <IconSliders />
+            </button>
+          </div>
         </div>
 
         <div className="mt-7 grid grid-cols-3 gap-3 px-1.5">
@@ -163,15 +192,6 @@ export function Sidebar({ nav, activeTag, stats, tagTree, heat, open, onNavigate
           >
             <IconTrash className="nav-icon" size={15} />
             {COPY.navTrash}
-          </button>
-          <button
-            type="button"
-            onClick={() => go('#/settings')}
-            aria-current={nav === 'settings' ? 'page' : undefined}
-            className={`nav-item text-[13px] ${nav === 'settings' ? 'is-active' : ''}`}
-          >
-            <IconSliders className="nav-icon" size={15} />
-            {COPY.navSettings}
           </button>
         </div>
       </aside>

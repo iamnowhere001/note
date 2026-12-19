@@ -4,6 +4,28 @@ import { MemoCard } from '../components/MemoCard.tsx';
 import { filterReviewScope, pickRandom, tagCounts, type NoteView } from '../view.ts';
 import type { NoteActions } from '../types.ts';
 
+const RECENT_KEY = 'note.random.recent';
+
+/** 最近展示过的 20 条 ID（跨视图保留，避免短期重复） */
+function loadRecent(): string[] {
+  try {
+    const raw = localStorage.getItem(RECENT_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((x): x is string => typeof x === 'string').slice(-20);
+  } catch {
+    return [];
+  }
+}
+
+function saveRecent(ids: string[]): void {
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(ids.slice(-20)));
+  } catch {
+    // 忽略持久化失败
+  }
+}
+
 interface Props extends NoteActions {
   notes: NoteView[];
   now: number;
@@ -13,10 +35,16 @@ interface Props extends NoteActions {
 /** 随机漫步（v3.0 §3.7）：单张旧卡片居中，记住最近 20 条避免短期重复，不做加权推荐 */
 export function RandomView({ notes, now, onBack, ...actions }: Props) {
   const [scopeTag, setScopeTag] = useState<string | null>(null);
-  const [recent, setRecent] = useState<string[]>([]);
+  const [recent, setRecent] = useState<string[]>(() => loadRecent());
   const [currentId, setCurrentId] = useState<string | null>(null);
   const tags = useMemo(() => tagCounts(notes), [notes]);
   const pool = useMemo(() => filterReviewScope(notes, scopeTag), [notes, scopeTag]);
+
+  const remember = useCallback((ids: string[]) => {
+    const next = ids.slice(-20);
+    setRecent(next);
+    saveRecent(next);
+  }, []);
 
   const next = useCallback(
     (poolOverride?: NoteView[], keepId?: string | null) => {
@@ -31,14 +59,14 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
         const alt = pickRandom(others, recent);
         if (alt) {
           setCurrentId(alt.id);
-          setRecent((r) => [...r, alt.id].slice(-20));
+          remember([...recent, alt.id]);
           return;
         }
       }
       setCurrentId(picked.id);
-      setRecent((r) => [...r, picked.id].slice(-20));
+      remember([...recent, picked.id]);
     },
-    [pool, recent],
+    [pool, recent, remember],
   );
 
   const current = pool.find((n) => n.id === currentId) ?? null;
@@ -47,10 +75,9 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
     const tag = value || null;
     setScopeTag(tag);
     const list = filterReviewScope(notes, tag);
-    setRecent([]);
     const picked = pickRandom(list, []);
     setCurrentId(picked?.id ?? null);
-    if (picked) setRecent([picked.id]);
+    remember(picked ? [picked.id] : []);
   };
 
   return (
@@ -58,7 +85,7 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
       <div className="flex flex-wrap items-end justify-between gap-4 pt-8 pb-3">
         <h1 className="page-title">
           {COPY.randomTitle} <span className="text-[var(--ink-muted)]">·</span>{' '}
-          <span className="text-[var(--accent)]">{scopeTag ? `#${scopeTag}` : '全部'}</span>
+          <span className="text-[var(--accent)]">{scopeTag ? `#${scopeTag}` : COPY.randomAll}</span>
         </h1>
         <select
           aria-label="限定标签"
@@ -66,7 +93,7 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
           onChange={(e) => changeScope(e.target.value)}
           className="field h-[36px] min-h-[36px] w-auto py-0 text-[13px]"
         >
-          <option value="">全部</option>
+          <option value="">{COPY.randomAll}</option>
           {tags.map((t) => (
             <option key={t.key} value={t.key}>
               #{t.name}

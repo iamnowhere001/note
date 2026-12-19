@@ -141,6 +141,15 @@ export function IconLink({ size = 16, className }: IconProps) {
   );
 }
 
+export function IconSync({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M20 11a8 8 0 0 0-14.3-4.3L4 8.5M4 4.5v4h4" />
+      <path d="M4 13a8 8 0 0 0 14.3 4.3L20 15.5M20 19.5v-4h-4" />
+    </svg>
+  );
+}
+
 export function IconClose({ size = 14, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>

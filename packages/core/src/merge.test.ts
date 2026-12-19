@@ -82,7 +82,7 @@ describe('时钟夹紧与其它核心规则', () => {
       id: `id-${i}`,
       createdAt: now - (i + 1) * day,
     }));
-    const opts = { now, minAgeDays: 7, count: 5, salt: 's', date: '2026-12-19' };
+    const opts = { now, minAgeDays: 7, count: 5, userId: 'local', salt: 0, date: '2026-12-19' };
     const a = selectDailyReview(candidates, opts);
     const b = selectDailyReview(candidates, opts);
     expect(a).toEqual(b);

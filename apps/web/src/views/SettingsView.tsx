@@ -3,6 +3,8 @@ import { COPY } from '../copy.ts';
 import { fetchAuthParams, type AuthParams } from '../api.ts';
 import { FlomoImportPanel } from '../components/FlomoImportPanel.tsx';
 import { AccountSecurityPanel } from '../components/AccountSecurityPanel.tsx';
+import { ReviewPrefsPanel } from '../components/ReviewPrefsPanel.tsx';
+import type { TagCount } from '../view.ts';
 import type { SettingsCallbacks, SyncUiState, ThemeMode } from '../types.ts';
 
 interface Props {
@@ -11,6 +13,8 @@ interface Props {
   cb: SettingsCallbacks;
   /** 桌面端本地模式：不显示服务器/登录，也不发网络请求 */
   desktop?: boolean;
+  /** 回顾偏好里的范围标签候选 */
+  tags?: TagCount[];
 }
 
 function formatAgo(ts: number | null, now: number): string {
@@ -24,7 +28,7 @@ function formatAgo(ts: number | null, now: number): string {
 
 const SECTION_HEAD = 'eyebrow mb-3';
 
-export function SettingsView({ theme, sync, cb, desktop = false }: Props) {
+export function SettingsView({ theme, sync, cb, desktop = false, tags = [] }: Props) {
   const [params, setParams] = useState<AuthParams | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -285,8 +289,9 @@ export function SettingsView({ theme, sync, cb, desktop = false }: Props) {
         <AccountSecurityPanel onChangePassword={cb.changePassword} onDeleteAccount={cb.deleteAccount} />
       )}
 
-      <section aria-label={COPY.dataSection}>
-        <h2 className={SECTION_HEAD}>{COPY.dataSection}</h2>
+      <ReviewPrefsPanel tags={tags} />
+
+      <section aria-label={COPY.dataSection}>        <h2 className={SECTION_HEAD}>{COPY.dataSection}</h2>
         <div className="panel panel-pad">
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn btn-line btn-sm" onClick={cb.exportData}>

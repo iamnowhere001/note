@@ -29,6 +29,9 @@
 | [M2-03](M2-03-weekly-backup-restore.md) | 客户端每周逻辑备份与 backup:restore 演练 | 已完成（R2 来源未实跑） |
 | [M2-04](M2-04-attachment-pipeline.md) | 附件 R2 流水线（客户端） | 已完成 |
 | [M2-05](M2-05-verify-and-docs.md) | M2 收敛验证与文档收尾 | 已完成（真机 GUI 双端未获取） |
+| [M3-01](M3-01-review-and-stats.md) | 每日回顾选卡/偏好/提醒、随机漫步与统计 | 已完成 |
+| [M3-02](M3-02-quick-capture.md) | 桌面快捷记录：托盘、全局快捷键、小窗、note:// 深链 | 已完成 |
+| [M3-03](M3-03-verify-and-docs.md) | M3 收敛验证与文档收尾 | 已完成 |
 
 ## 任务卡模板
 

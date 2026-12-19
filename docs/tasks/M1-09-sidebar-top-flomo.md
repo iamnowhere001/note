@@ -26,4 +26,5 @@
 
 - 热力计算独立为 `heat.ts`（79 行），`view.ts` 335 行；`App.tsx`/`StatsView.tsx`/`Sidebar.tsx`/`view.test.ts` 改从 `heat.ts` 引入。
 - 首屏 CSS 8.7KB（预算 15KB）、JS 177.5KB（预算 200KB）；Web 单测 78 项全绿。
+- 追加：移除侧栏顶部重复的 ⌘K 按钮，改为品牌右侧「立即同步」（`IconSync`，同步中转圈，未登录/离线/桌面本地模式禁用并以 `title` 说明原因）与「设置」（滑杆图标，当前页 `is-active` 高亮）；侧栏底部只保留回收站。`App.tsx` 向 `Sidebar` 传 `onSync`/`syncing`/`syncDisabled`/`syncHint`，移除 `onSearch`。
 - 完整 `pnpm verify` 被工作区并行改动阻塞：`packages/sync/src/engine.ts` 410 行（守卫）与 `apps/web/src/backup.test.ts` 未使用变量（typecheck），均不在本卡范围。

@@ -30,9 +30,14 @@
   - **headless Chromium 冒烟**：输入台选图/预览/发送、卡片缩略图（本地 IndexedDB Blob）与原图灯箱 Esc 关闭、设置页加载均通过（控制台仅未登录 `/auth/me` 401）。
   - **未获取（如实记录）**：真实 Cloudflare 免费账号部署/CPU 实测与 R2 恢复实跑；macOS Tauri 桌面端远程同步与「macOS 真机 + 浏览器」GUI 双端实测（当前桌面端仍为本地模式，双设备收敛由引擎 × 真实 Worker 集成测试模拟）；远端附件上传/下载缓存的真实浏览器联调与 Playwright 端到端用例化。
 
+- **M3 回顾与快捷记录（M3-01–M3-03）**：
+  - **每日回顾（ADR-0009）**：`selectDailyReview` 改为 64 位 FNV-1a（`hash(noteId:userId:本地日期)`，盐值 > 0 追加 `:salt`），补充 `review.test.ts` 确定性与快照用例；回顾偏好（范围标签、每日数量 3/5/7、最短卡片年龄 3/7/30 天、提醒时间）与当天盐值/已提醒标记存设备本地 localStorage（`reviewPrefs.ts` + `reviewPrefs.test.ts`）；`ReviewView` 读取偏好、底部「换一批」「范围设置」、换一批按日持久化、每张卡片可「在原时间线查看」定位 `#/note/:id`；设置页新增「回顾」区块（`ReviewPrefsPanel.tsx`）；`useReviewReminder.ts` 到点/启动补提醒，桌面端走 `show_notification`（macOS `osascript`），Web 端已授权走 `Notification`、否则轻提示带「去回顾」，当天去重；随机漫步最近 20 条 ID 跨视图持久化。
+  - **桌面快捷记录（ADR-0010）**：Tauri 菜单栏托盘（左键切换小窗，菜单 打开主窗口/快捷记录/退出）、`tauri-plugin-global-shortcut` 注册 `⌘⇧Space`、`tauri-plugin-deep-link` 处理 `note://capture?text=...`（`register_all` 仅 debug）；新增 `capture` 无边框窗口（420×260、`alwaysOnTop`、失焦自动隐藏并抑制托盘点击抖动、定位到鼠标所在屏幕右上角）；主窗口关闭改为隐藏常驻、`RunEvent::Reopen` 恢复；前端 `CaptureApp.tsx` 紧凑输入（草稿 `note.draft.capture`、标签补全、`⌘Enter` 发送 600ms「已记下」后收起、Esc 收起、深链预填）；`capture_submit` → Rust 队列 + `capture-submit` 事件 → 主窗口 `useCaptureInbox` 排空并 `createNote`；`tauriListen` 薄封装 `plugin:event|listen`，不引入 `@tauri-apps/api` 运行时依赖。
+  - **文档与守卫**：`docs/README.md` 索引扩到 ADR-0010；`docs/product/invariants.md` E5/E6 补小窗/快捷键/提醒守卫位置；`apps/desktop/AGENTS.md`、`apps/web/AGENTS.md` 同步模块与命令说明。
+
 ### Changed
 
-- 侧栏顶部参考 flomo 重做：三格统计改为 26px 衬线大数字 + 小标签、去掉竖分隔线与区块发丝线；热力图从 10 周 6px 小点改为 12 个自然周（周一起）的自适应圆角方格，档位 0–4 用 `--line` 淡底与 `--accent` 混色区分，今天加 1.5px 金边，列下按「列内含某月 1 日」标月份（如 10月/11月/12月）；热力计算拆至 `apps/web/src/heat.ts`（新增 `heatWeeks`，`view.ts` 回到 400 行内），并补充 `sideHeatSummary`/`heatCellTitle` 文案与 `role="img"` 摘要。
+- 侧栏顶部参考 flomo 重做：品牌右侧去掉重复的 ⌘K，改为「立即同步」（刷新图标，同步中转圈，未登录/离线/桌面本地模式禁用）与「设置」（当前页高亮）两个图标按钮，底部只留回收站；三格统计改为 26px 衬线大数字 + 小标签、去掉竖分隔线与区块发丝线；热力图从 10 周 6px 小点改为 12 个自然周（周一起）的自适应圆角方格，档位 0–4 用 `--line` 淡底与 `--accent` 混色区分，今天加 1.5px 金边，列下按「列内含某月 1 日」标月份（如 10月/11月/12月）；热力计算拆至 `apps/web/src/heat.ts`（新增 `heatWeeks`，`view.ts` 回到 400 行内），并补充 `sideHeatSummary`/`heatCellTitle` 文案与 `role="img"` 摘要。
 - 服务端设置同步处理拆至 `apps/worker/src/setting.ts`；同步回执应用拆至 `packages/sync/src/apply.ts`；同步引擎测试按 push/pull 拆分以满足单文件 ≤ 400 行。
 - 同步批量自适应拆至 `packages/sync/src/limits.ts`；Web `App.tsx` 同步生命周期拆至 `useSync.ts`（含每周备份与附件上传编排），首屏预算保持 184.7KB JS / 9.0KB CSS。
 - Web `App.tsx` 拆出 `router.ts`、`useTheme.ts`、`useNoteActions.ts`、`settingsActions.ts`、`components/TopBar.tsx`。
@@ -46,3 +51,4 @@
 - M1-04 桌面端 release/dmg 打包、代码签名与公证（当前仅验证 debug `.app` 构建与真实 GUI 冒烟）。
 - Playwright 端到端、视觉快照、axe 无障碍扫描、2 万张卡片搜索基准。
 - M2 真实 Cloudflare 账号部署（Worker/D1/R2）、`pnpm backup:restore --from r2` 实跑、macOS Tauri 远程同步与真机 GUI 双端收敛实测、远端附件上传/下载缓存的真实浏览器联调与 Playwright 端到端用例化。
+- M3 真机 GUI 可视化走查（托盘点击、`⌘⇧Space` 全局快捷键、失焦隐藏、`note://capture` 预填）：本会话 `screencapture` 全黑且 System Events 权限违例（-10004），仅完成 `cargo check`、debug app 构建、`open note://capture?text=...` 唤起与 headless Chromium mock IPC 冒烟；release/dmg 打包未做。

@@ -19,6 +19,8 @@ import { buildSettingsCallbacks } from './settingsActions.ts';
 import { useNoteActions } from './useNoteActions.ts';
 import { useTagActions } from './useTagActions.ts';
 import { useShortcuts } from './useShortcuts.ts';
+import { useReviewReminder } from './useReviewReminder.ts';
+import { useCaptureInbox } from './useCaptureInbox.ts';
 import { useSync } from './useSync.ts';
 import { flushAttachments } from './attachments.ts';
 import { clearAttachmentCache } from './attachment-blobs.ts';
@@ -103,6 +105,8 @@ export default function App({ store, bootPhase }: Props) {
     else location.hash = hash;
   }, []);
 
+  useReviewReminder({ navigate, showToast });
+
   // 时钟（每 60 秒刷新「今天/昨天」与相对时间）
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 60_000);
@@ -132,6 +136,7 @@ export default function App({ store, bootPhase }: Props) {
   });
 
   useShortcuts({ navigate, setSearchOpen, setFocusTick });
+  useCaptureInbox({ createNote, tags });
 
   // 设置回调
   const baseUrlRef = useRef(baseUrl);
@@ -183,6 +188,8 @@ export default function App({ store, bootPhase }: Props) {
   })();
 
   const actions = { onPin, onEdit, onDelete, onTag };
+  const syncHint = syncing ? COPY.syncSyncing : !email ? COPY.localOnly : !online ? COPY.offline : COPY.syncNow;
+  const syncDisabled = isDesktop || !email || !online || syncing;
   return (
     <div className="flex min-h-screen">
       <Sidebar
@@ -192,8 +199,11 @@ export default function App({ store, bootPhase }: Props) {
         tagTree={tagTree}
         heat={heat}
         open={sidebarOpen}
+        syncing={syncing}
+        syncDisabled={syncDisabled}
+        syncHint={syncHint}
         onNavigate={navigate}
-        onSearch={() => setSearchOpen(true)}
+        onSync={() => void runSync()}
         onClose={() => setSidebarOpen(false)}
         onTagAction={tagActions.onOpen}
       />
@@ -264,7 +274,13 @@ export default function App({ store, bootPhase }: Props) {
           )}
 
           {route.view === 'review' && (
-            <ReviewView notes={shownNotes} now={now} userKey={email ?? 'local'} {...actions} />
+            <ReviewView
+              notes={shownNotes}
+              now={now}
+              userKey={email ?? 'local'}
+              onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
+              {...actions}
+            />
           )}
           {route.view === 'random' && <RandomView notes={shownNotes} now={now} onBack={() => navigate('#/')} {...actions} />}
           {route.view === 'stats' && <StatsView notes={notes} now={now} onTag={onTag} />}
@@ -275,6 +291,7 @@ export default function App({ store, bootPhase }: Props) {
             <SettingsView
               theme={theme}
               desktop={isDesktop}
+              tags={tags}
               sync={{
                 baseUrl, email, syncing, lastSyncAt, pending, protocolTooOld, error: syncError, devices,
                 lastBackupAt, backups, backupRunning,

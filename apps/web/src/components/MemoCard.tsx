@@ -71,9 +71,11 @@ interface MemoCardProps {
   onDeleteForever?: (id: string) => void;
   trashMode?: boolean;
   showDate?: boolean;
+  /** 回顾/随机漫步等视图：提供跳回原时间线的入口 */
+  onLocate?: (id: string) => void;
 }
 
-export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore, onDeleteForever, trashMode }: MemoCardProps) {
+export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore, onDeleteForever, trashMode, onLocate }: MemoCardProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(note.content);
   const [expanded, setExpanded] = useState(false);
@@ -281,6 +283,15 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
         </div>
       )}
       {!editing && note.attachmentIds.length > 0 && <AttachmentGrid ids={note.attachmentIds} />}
+      {!editing && onLocate && (
+        <button
+          type="button"
+          onClick={() => onLocate(note.id)}
+          className="mt-2 inline-flex items-center text-[12px] tracking-[0.02em] text-[var(--ink-muted)] transition-colors hover:text-[var(--accent)]"
+        >
+          {COPY.reviewLocate}
+        </button>
+      )}
     </li>
   );
 }

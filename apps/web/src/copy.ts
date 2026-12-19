@@ -9,10 +9,29 @@ export const COPY = {
   reviewTitle: '今天的回顾',
   reviewShuffle: '换一批',
   reviewScope: '范围设置',
+  reviewScopeAll: '全部',
+  reviewLocate: '在原时间线查看',
+  reviewPrefsSection: '回顾',
+  reviewPrefsScope: '范围标签',
+  reviewPrefsCount: '每日数量',
+  reviewPrefsAge: '最短卡片年龄',
+  reviewPrefsRemindAt: '提醒时间',
+  reviewPrefsRemindOff: '关闭提醒',
+  reviewPrefsHint: '应用运行时到点提醒；Web 端仅在页面打开时提醒。',
+  reviewPrefsNotify: '允许系统通知',
+  reviewReminderTitle: '今天的回顾',
+  reviewReminderBody: '旧卡片里挑了几张，回来看看。',
+  reviewReminderToast: '今天的回顾已经准备好了。',
+  reviewGo: '去回顾',
   randomTitle: '随机漫步',
+  randomAll: '全部',
   randomEmpty: '还没有卡片。先去时间线写一张吧。',
   randomNext: '下一条',
   randomBack: '回到时间线',
+  capturePlaceholder: '记下此刻的想法…',
+  captureHint: '⌘ Enter 记下并收起 · Esc 收起',
+  captureLabel: '快捷记录',
+  captureSubmit: '记下并收起',
   offline: '离线',
   pendingSuffix: ' 条待同步',
   localOnly: '仅本机',
@@ -187,6 +206,14 @@ export const COPY = {
 
 export function wordCountLabel(count: number): string {
   return `字数统计：${count}`;
+}
+
+export function reviewSubtitle(days: number, count: number): string {
+  return `${days} 天前的卡片里挑 ${count} 张`;
+}
+
+export function reviewAgeLabel(days: number): string {
+  return `${days} 天`;
 }
 
 export function sideHeatSummary(activeDays: number): string {

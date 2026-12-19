@@ -9,8 +9,8 @@
 | E2 | 内容不被静默丢弃 | `packages/sync` 单测（并发编辑/冲突/清理后迟到写/invalid 重试复用 mutationId）+ `apps/worker` 集成收敛用例；`pnpm test:sync` | push 回执覆盖 push 期间的新编辑 | ✅ 已落地 |
 | E3 | 暖金琥珀与对比度 | `apps/web/src/tokens.ts` + `tokens.test.ts`（正文 ≥7、次要/强调/危险 ≥4.5、控件边界 ≥3，浅/深两套 + 与设计文档近似值比对）；`guards.mjs` 禁止组件裸十六进制色 | 把 `--line` 当输入框描边（1.2:1） | ✅ 已落地（`verify:ux`） |
 | E4 | 文案说人话 | `apps/web/src/copy.ts` 唯一来源；`copy.test.ts` 校验状态表必需键、非空、无技术错误码 | 新状态无中文文案或显示 `E_QUOTA` | ✅ 键快照已落地；组件硬编码文案 lint 待落地 |
-| E5 | 键盘 / IME / 触屏可达 | `Composer.tsx`（`⌘/Ctrl+Enter`、组合输入期间不触发、发送防抖）；`MemoCard` 编辑 Esc 取消/`⌘Enter` 保存；`App.tsx` 全局 `⌘K`/`⌘N`/`⌘/`/`⌘,`；最小点击高度 36–44px | 移动端无法置顶（操作依赖 hover） | 逻辑已落地；Playwright 用例待落地 |
-| E6 | 状态覆盖完整 | 视图实现空时间线、仅本机、离线、待同步、同步中、协议过旧、搜索为空、回顾/随机/回收站空态；`SettingsView` 冲突/失败提示 | 新状态裸样式或复用错误弹窗 | 状态已有文案；视觉快照待落地 |
+| E5 | 键盘 / IME / 触屏可达 | `Composer.tsx`（`⌘/Ctrl+Enter`、组合输入期间不触发、发送防抖）；`MemoCard` 编辑 Esc 取消/`⌘Enter` 保存；`App.tsx` 全局 `⌘K`/`⌘N`/`⌘/`/`⌘,`；`capture/CaptureApp.tsx`（小窗 `⌘Enter` 发送、Esc 收起、IME 守卫）；`apps/desktop/src-tauri/src/quick.rs`（`⌘⇧Space` 全局快捷键）；最小点击高度 36–44px | 移动端无法置顶（操作依赖 hover） | 逻辑已落地；Playwright 用例待落地 |
+| E6 | 状态覆盖完整 | 视图实现空时间线、仅本机、离线、待同步、同步中、协议过旧、搜索为空、回顾/随机/回收站空态；`ReviewView` 无候选文案与回顾偏好/提醒（`reviewPrefs.test.ts` 覆盖到期与当日去重，`useReviewReminder.ts` 轻提示/系统通知回退）；`SettingsView` 冲突/失败提示 | 新状态裸样式或复用错误弹窗 | 状态已有文案；视觉快照待落地 |
 | E7 | 快 | `verify:budget`（首屏 JS gzip ≤ 200KB、CSS ≤ 15KB，sqlite-wasm 走静态资源不进首屏）；本地搜索 SQLite Worker 走 `notes_fts` bigram 召回 + 精确后过滤（与暴力匹配 120 组对拍）；localStorage 回退仍用纯函数暴力匹配（2 万张基准待落地） | 新增运行时依赖导致首屏暴涨 | 预算守卫已落地；FTS 对拍已落地；2 万张基准待落地 |
 | E8 | 无障碍 | `tokens.test.ts` 对比度；弹层 `role="dialog" aria-modal`、状态区 `role="status" aria-live="polite"`、图标按钮 `aria-label`、焦点环 `styles.css` | 弹层无 aria-modal / 焦点不归还 | 基础属性已落地；axe 扫描待落地 |
 | E9 | 不打扰 | `copy.test.ts` 禁止「保存成功/同步成功/已同步到云端」类文案；同步只更新顶栏文字，不弹 Toast；Toast 仅用于可撤销删除/导入导出结果 | 每次同步弹「同步成功」 | ✅ 已落地 |

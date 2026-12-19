@@ -15,6 +15,7 @@
 | 2026-12-19 | M1-07 标签操作 | 未计量 | 否（App.tsx 超 400 行一次，拆 useShortcuts；补图标预设 1 次） | 1 | 无 | 无（尚未合入） | ~3s | 13 条新单测（tagMeta 6 + tagActions 7）+ tagTree/copy 扩展；首屏 JS 174.7KB、CSS 8.4KB；headless Chromium 冒烟验证置顶持久化、编辑名称/图标、移动、删除+撤销、含子标签删除与刷新持久化 |
 | 2026-12-19 | M1-09 侧栏顶部 flomo 化 | 未计量 | 否（view.ts 超 400 行一次，拆 heat.ts；heat.ts 漏 import 一次） | 2 | 无 | 无（尚未合入） | 见备注 | 2 条 heatWeeks 单测（Web 共 78 项）；CSS 8.7KB、JS 177.5KB；headless Chromium 核对浅/深/移动；工作区并行改动致 `pnpm verify` 的 guards（engine.ts 410 行）与 typecheck（backup.test.ts）未过，其余全绿 |
 | 2026-12-19 | M2-01–M2-05 同步与云（一次会话跨卡） | 未计量 | 否（guards engine.ts 410 行一次；typecheck 2 处；旧测试语义随 ADR-0008 更新） | 3 | 无 | 无（尚未合入） | 见备注 | Worker 33 + Sync 20 + Web 86 + Core；首屏 JS 184.7KB / CSS 9.0KB；真实 Cloudflare 账号、R2 恢复实跑、Tauri 真机 GUI 双端与远端附件浏览器联调未获取并已记录；headless Chromium 选图/缩略图/灯箱/设置页冒烟通过；桌面端仍本地模式 |
+| 2026-12-19 | M3-01–M3-03 回顾与快捷记录（一次会话跨卡） | 未计量 | 否（Rust 2 处 Mutex guard 生命周期错误；任务卡一次；`SettingsView` 拆组件避免超行） | 2 | 无（真机 GUI 走查受屏幕录制/辅助功能权限限制） | 无（尚未合入） | ~15s | Core 40（新增 review 5）+ Web 91（新增 reviewPrefs 5）；Rust 契约 13；桌面 debug app 38.65MiB 构建通过；headless Chromium 冒烟 17/17（小窗深链预填/草稿/标签补全/⌘Enter/600ms 收起、设置页回顾偏好、回顾页偏好/换一批盐值/内联范围设置）；首屏 JS 188.8KB / CSS 9.1KB；未获取：托盘/快捷键/失焦隐藏/深链的可视化真机走查 |
 
 ## 月度回顾模板（15 分钟）
 

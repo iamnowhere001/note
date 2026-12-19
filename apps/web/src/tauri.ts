@@ -2,6 +2,7 @@
 
 interface TauriInternals {
   invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T>;
+  transformCallback?(callback: (event: unknown) => void, once?: boolean): number;
 }
 
 declare global {
@@ -18,4 +19,29 @@ export function tauriInvoke<T>(cmd: string, args?: Record<string, unknown>): Pro
   const internals = window.__TAURI_INTERNALS__;
   if (!internals) return Promise.reject(new Error('当前不在桌面端'));
   return internals.invoke<T>(cmd, args);
+}
+
+/**
+ * 监听 Tauri 事件（薄封装 `plugin:event|listen`，不引入 @tauri-apps/api）。
+ * 回调收到事件 payload；非桌面端或监听失败时返回空取消函数。
+ */
+export async function tauriListen<T>(event: string, handler: (payload: T) => void): Promise<() => void> {
+  const internals = window.__TAURI_INTERNALS__;
+  if (!internals?.transformCallback) return () => undefined;
+  const handlerId = internals.transformCallback((raw: unknown) => {
+    const envelope = raw as { payload?: T } | null;
+    handler(envelope && typeof envelope === 'object' && 'payload' in envelope ? (envelope.payload as T) : (raw as T));
+  });
+  try {
+    const eventId = await internals.invoke<number>('plugin:event|listen', {
+      event,
+      target: { kind: 'Any' },
+      handler: handlerId,
+    });
+    return () => {
+      void internals.invoke('plugin:event|unlisten', { event, eventId }).catch(() => undefined);
+    };
+  } catch {
+    return () => undefined;
+  }
 }

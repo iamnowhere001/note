@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Note 主窗口默认能力（核心权限；业务命令为应用自定义命令）",
-  "windows": ["main"],
+  "description": "Note 主窗口与快捷记录小窗的默认能力（核心权限；业务命令为应用自定义命令）",
+  "windows": ["main", "capture"],
   "permissions": ["core:default"]
 }
