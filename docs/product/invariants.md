@@ -5,16 +5,16 @@
 
 | # | 体验不变量 | 自动化守卫（仓库位置） | 失败示例 | M0 状态 |
 |---|---|---|---|---|
-| E1 | 记录不被网络阻塞 | `useNoteActions.ts` 只调用 `SyncEngine` 的本地方法，`scheduleSync` 450ms 防抖异步触发；`guards.mjs` 检查依赖方向 | 发送 handler 里 `await push()` | 代码结构约束已落地；Playwright 断网用例待落地 |
+| E1 | 记录不被网络阻塞 | `useNoteActions.ts` 只调用 `SyncEngine` 的本地方法，`scheduleSync` 450ms 防抖异步触发；`guards.mjs` 检查依赖方向；`e2e/critical-path.spec.ts`（离线无 Worker 也能记录、编辑、搜索、导出） | 发送 handler 里 `await push()` | ✅ 已落地 |
 | E2 | 内容不被静默丢弃 | `packages/sync` 单测（并发编辑/冲突/清理后迟到写/invalid 重试复用 mutationId）+ `apps/worker` 集成收敛用例；`pnpm test:sync` | push 回执覆盖 push 期间的新编辑 | ✅ 已落地 |
 | E3 | 暖金琥珀与对比度 | `apps/web/src/tokens.ts` + `tokens.test.ts`（正文 ≥7、次要/强调/危险 ≥4.5、控件边界 ≥3，浅/深两套 + 与设计文档近似值比对）；`guards.mjs` 禁止组件裸十六进制色 | 把 `--line` 当输入框描边（1.2:1） | ✅ 已落地（`verify:ux`） |
 | E4 | 文案说人话 | `apps/web/src/copy.ts` 唯一来源；`copy.test.ts` 校验状态表必需键、非空、无技术错误码 | 新状态无中文文案或显示 `E_QUOTA` | ✅ 键快照已落地；组件硬编码文案 lint 待落地 |
-| E5 | 键盘 / IME / 触屏可达 | `Composer.tsx`（`⌘/Ctrl+Enter`、组合输入期间不触发、发送防抖）；`MemoCard` 编辑 Esc 取消/`⌘Enter` 保存；`App.tsx` 全局 `⌘K`/`⌘N`/`⌘/`/`⌘,`；`capture/CaptureApp.tsx`（小窗 `⌘Enter` 发送、Esc 收起、IME 守卫）；`apps/desktop/src-tauri/src/quick.rs`（`⌘⇧Space` 全局快捷键）；最小点击高度 36–44px | 移动端无法置顶（操作依赖 hover） | 逻辑已落地；Playwright 用例待落地 |
-| E6 | 状态覆盖完整 | 视图实现空时间线、仅本机、离线、待同步、同步中、协议过旧、搜索为空、回顾/随机/回收站空态；`ReviewView` 无候选文案与回顾偏好/提醒（`reviewPrefs.test.ts` 覆盖到期与当日去重，`useReviewReminder.ts` 轻提示/系统通知回退）；`SettingsView` 冲突/失败提示 | 新状态裸样式或复用错误弹窗 | 状态已有文案；视觉快照待落地 |
-| E7 | 快 | `verify:budget`（首屏 JS gzip ≤ 200KB、CSS ≤ 15KB，sqlite-wasm 走静态资源不进首屏）；本地搜索 SQLite Worker 走 `notes_fts` bigram 召回 + 精确后过滤（与暴力匹配 120 组对拍）；localStorage 回退仍用纯函数暴力匹配（2 万张基准待落地） | 新增运行时依赖导致首屏暴涨 | 预算守卫已落地；FTS 对拍已落地；2 万张基准待落地 |
-| E8 | 无障碍 | `tokens.test.ts` 对比度；弹层 `role="dialog" aria-modal`、状态区 `role="status" aria-live="polite"`、图标按钮 `aria-label`、焦点环 `styles.css` | 弹层无 aria-modal / 焦点不归还 | 基础属性已落地；axe 扫描待落地 |
+| E5 | 键盘 / IME / 触屏可达 | `Composer.tsx`（`⌘/Ctrl+Enter`、组合输入期间不触发、发送防抖）；`MemoCard` 编辑 Esc 取消/`⌘Enter` 保存；`App.tsx` 全局 `⌘K`/`⌘N`/`⌘/`/`⌘,`；`capture/CaptureApp.tsx`；`apps/desktop/src-tauri/src/quick.rs`（`⌘⇧Space`）；`e2e/critical-path.spec.ts`（键盘发送/编辑/搜索/关闭弹层）与 `e2e/a11y.spec.ts`（可访问名称与键盘可达） | 移动端无法置顶（操作依赖 hover） | ✅ 逻辑与 E2E 已落地（移动端触屏手势仍待真机） |
+| E6 | 状态覆盖完整 | 视图实现空时间线、仅本机、离线、待同步、同步中、协议过旧、搜索为空、回顾/随机/回收站空态；`ReviewView` 无候选文案与回顾偏好/提醒；`SettingsView` 冲突/失败提示；`e2e/visual.spec.ts`（首页/设置 浅色/深色/移动基线）；`e2e/cross-browser.spec.ts`（配额横幅 + 导出）；`store-sqlite.test.ts`（storageFull → true → 恢复 false） | 新状态裸样式或复用错误弹窗 | ✅ 视觉快照与状态单测已落地 |
+| E7 | 快 | `verify:budget`（首屏 JS gzip ≤ 200KB、CSS ≤ 15KB，sqlite-wasm 走静态资源不进首屏）；本地搜索 SQLite Worker 走 `notes_fts` bigram 召回 + 精确后过滤（与暴力匹配 120 组对拍）；`e2e/bench.spec.ts`（`pnpm test:bench`：2 万张搜索 P50/P95、1 万张时间线渲染与滚动帧率；数字见 `docs/reports/M5.md`） | 新增运行时依赖导致首屏暴涨 | ✅ 预算守卫、FTS 对拍与基准已落地（1 万张未上虚拟列表，结论见报告） |
+| E8 | 无障碍 | `tokens.test.ts` 对比度；弹层 `role="dialog" aria-modal`、状态区 `role="status" aria-live="polite"`、图标按钮 `aria-label`、焦点环 `styles.css`；`e2e/a11y.spec.ts`（@axe-core/playwright 扫描首页与设置，0 serious/critical） | 弹层无 aria-modal / 焦点不归还 | ✅ axe 扫描已落地 |
 | E9 | 不打扰 | `copy.test.ts` 禁止「保存成功/同步成功/已同步到云端」类文案；同步只更新顶栏文字，不弹 Toast；Toast 仅用于可撤销删除/导入导出结果 | 每次同步弹「同步成功」 | ✅ 已落地 |
-| E10 | 可恢复 | 设置页「导出全部数据（ZIP，含 notes.json + 按月 Markdown + manifest 校验和）→ 清空本地缓存 → 导入备份（JSON / ZIP）」；配额不足横幅提供导出与清理图片缓存；每周 R2 逻辑备份（Worker `backups.ts`） | 导出漏附件元数据 | 本地 ZIP 导出/导入与配额横幅已落地；恢复演练脚本待落地 |
+| E10 | 可恢复 | 设置页「导出全部数据（ZIP，含 notes.json + 按月 Markdown + manifest 校验和）→ 清空本地缓存 → 导入备份（JSON / ZIP）」；配额不足横幅提供导出与清理图片缓存；每周 R2 逻辑备份（Worker `backups.ts`）；`e2e/critical-path.spec.ts`（导出 ZIP 内含新卡片内容）；`e2e/cross-browser.spec.ts`（配额横幅下导出可用）；R2 `backup:restore --from r2` 实跑见 M5-01 待账号 | 导出漏附件元数据 | 本地导出/导入与 E2E 已落地；真实 R2 恢复演练待账号（M5-01） |
 
 ## 视觉与状态更新规则
 

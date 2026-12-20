@@ -89,7 +89,6 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
             type="button"
             onClick={onSearch}
             className="search-trigger hidden md:inline-flex"
-            aria-label="搜索（⌘K）"
           >
             <IconSearch size={14} />
             <span>{COPY.searchTitle}</span>

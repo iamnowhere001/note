@@ -41,7 +41,7 @@
 | [M5-02](M5-02-desktop-remote-sync.md) | 桌面端远程同步：按 Worker origin 分库、服务器登录/测试连接、本地↔远程切换与首同步合并 | 已完成 |
 | [M5-03](M5-03-selfhost-and-deploy.md) | 自部署体验（BYOC 自己的服务器）：`selfhost`/`upgrade`/`doctor` 脚本、设置页部署向导、README | 已完成 |
 | [M5-04](M5-04-release-and-update.md) | 发布与更新：release dmg + 校验和、自签策略、版本号与 426 联动（updater/公证待拍板） | 已完成 |
-| [M5-05](M5-05-quality-gates-2.md) | 质量护栏 2.0：Playwright E2E、axe、视觉快照、2 万张搜索与 1 万张滚动基准 | 待开始 |
+| [M5-05](M5-05-quality-gates-2.md) | 质量护栏 2.0：Playwright E2E、axe、视觉快照、2 万张搜索与 1 万张滚动基准 | 已完成 |
 | [M5-06](M5-06-cross-browser-quota.md) | 跨浏览器与配额：WebKit/Firefox OPFS 持久化、配额不足横幅与不丢已写数据 | 待开始 |
 | [M5-07](M5-07-wrap-up.md) | 收尾归位：README/ROADMAP/任务卡索引与文档登记，工作区干净 | 待开始 |
 

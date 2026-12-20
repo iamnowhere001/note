@@ -207,12 +207,11 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, a
           rows={1}
           placeholder={placeholderAt(placeholderIndex)}
           aria-label="卡片内容"
-          aria-autocomplete="list"
-          aria-expanded={optionsOpen}
+          aria-controls={optionsOpen ? 'composer-tag-listbox' : undefined}
           className="memo-content w-full resize-none bg-transparent text-[16.5px] leading-[1.8] text-[var(--ink)] outline-none placeholder:text-[var(--ink-muted)]/65 focus-visible:outline-none"
         />
         {optionsOpen && (
-          <ul role="listbox" aria-label="标签补全" className="popover">
+          <ul id="composer-tag-listbox" role="listbox" aria-label="标签补全" className="popover">
             {options.map((opt, i) => (
               <li
                 key={`${opt.insert}-${i}`}
