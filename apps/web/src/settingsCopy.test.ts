@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { connectionInfoText, desktopMerged } from './settingsCopy.ts';
+import { compareVersions, connectionInfoText, desktopMerged, isServerOutdated } from './settingsCopy.ts';
 
 describe('设置文案辅助', () => {
   it('连接信息文件只含地址、邮箱与协议，不含任何密钥/密码', () => {
@@ -13,5 +13,14 @@ describe('设置文案辅助', () => {
 
   it('首次带入卡片提示包含张数', () => {
     expect(desktopMerged(3)).toContain('3 张卡片');
+  });
+
+  it('版本号按数字段比较（0.10.0 > 0.9.0），服务端落后时提示过旧', () => {
+    expect(compareVersions('0.10.0', '0.9.0')).toBe(1);
+    expect(compareVersions('0.1.0', '0.1.0')).toBe(0);
+    expect(compareVersions('0.0.9', '0.1.0')).toBe(-1);
+    expect(isServerOutdated('0.1.0', '0.2.0')).toBe(true);
+    expect(isServerOutdated('0.2.0', '0.2.0')).toBe(false);
+    expect(isServerOutdated(undefined, '0.2.0')).toBe(false);
   });
 });

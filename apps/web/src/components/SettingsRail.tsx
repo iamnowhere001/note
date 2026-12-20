@@ -80,7 +80,7 @@ export function SettingsRail({ groups, active, status, onSelect }: Props) {
         <FootIcon size={16} className="settings-rail-foot-icon" />
         <div className="min-w-0">
           <div className="settings-rail-foot-title">{foot.title}</div>
-          <div className="settings-rail-foot-desc">{foot.desc}</div>
+          <div className="settings-rail-foot-desc">{foot.desc} · v{__NOTE_VERSION__}</div>
         </div>
       </div>
     </aside>

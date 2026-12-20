@@ -25,7 +25,7 @@ import { handleFileGet, handleFilePut } from './files.ts';
 import { handleMaintenance } from './maintenance.ts';
 import { handlePull } from './pull.ts';
 import { handlePush } from './push.ts';
-import { LIMITS, MIN_PROTOCOL, PROTOCOL, SESSION_TTL_MS, nowOf, type Env } from './types.ts';
+import { APP_VERSION, LIMITS, MIN_PROTOCOL, PROTOCOL, SESSION_TTL_MS, nowOf, type Env } from './types.ts';
 import { errorJson, json, sha256Hex, timingSafeEqualStr } from './util.ts';
 
 type AppEnv = { Bindings: Env; Variables: { auth: AuthContext } };
@@ -113,7 +113,7 @@ export function createApp() {
 
   app.get('/api/v1/health', async (c) => {
     const account = await getAccount(c.env.DB);
-    return json({ name: 'note', protocol: PROTOCOL, minProtocol: MIN_PROTOCOL, needsSetup: account === null });
+    return json({ name: 'note', protocol: PROTOCOL, minProtocol: MIN_PROTOCOL, needsSetup: account === null, version: APP_VERSION });
   });
 
   app.get('/api/v1/auth/params', async (c) => {

@@ -9,11 +9,11 @@
 - 不新增运行时依赖（Tauri updater 插件待批准后接入）。
 
 ## 验收标准（可测）
-- [ ] `pnpm desktop:release`（新脚本）构建 release `.app` + `.dmg` 到仓库根 `target/release/bundle/` 并生成 `SHA256SUMS.txt`（产物已 gitignore）。
-- [ ] `docs/release.md`：签名/公证两条路线（Apple Developer 与自签 `xattr -dr com.apple.quarantine`）、首启 Gatekeeper 说明、版本号规则、回滚、updater 接入清单。
-- [ ] Web 构建注入版本号（`__NOTE_VERSION__`/`version.json`）；Worker `/api/v1/health` 返回 `version`（只增可选字段）；设置 → 关于/同步 显示当前版本并在 426 时提供「重新加载」按钮。
-- [ ] 单测：426 展示与版本比对纯函数；Worker health 字段兼容旧客户端不受影响。
-- [ ] `pnpm verify` 全绿。
+- [x] `pnpm desktop:release`（新脚本）构建 release `.app` + `.dmg` 到仓库根 `target/release/bundle/` 并生成 `SHA256SUMS.txt`（产物已 gitignore）。
+- [x] `docs/release.md`：签名/公证两条路线（Apple Developer 与自签 `xattr -dr com.apple.quarantine`）、首启 Gatekeeper 说明、版本号规则、回滚、updater 接入清单。
+- [x] Web 构建注入版本号（`__NOTE_VERSION__`/`version.json`）；Worker `/api/v1/health` 返回 `version`（只增可选字段）；设置 → 关于/同步 显示当前版本并在 426 时提供「重新加载」按钮。
+- [x] 单测：426 展示与版本比对纯函数；Worker health 字段兼容旧客户端不受影响。
+- [x] `pnpm verify` 全绿。
 
 ## 涉及文件（预期）
 `package.json`、`scripts/release.mjs`、`docs/release.md`、`apps/web/vite.config.ts`、`apps/web/src/vite-env.d.ts`、`apps/worker/src/app.ts`、`apps/worker/src/types.ts`、`apps/web/src/copy.ts`、`settingsCopy.ts`、`SettingsSync.tsx`、`apps/desktop/src-tauri/tauri.conf.json`。
@@ -22,4 +22,5 @@
 1 个 Agent 工作轮；风险：release Rust 编译耗时较长；未签名 DMG 在新机器需手动放行（文档写清）。
 
 ## 实际改动与偏差
-（完成后追加 ≤ 3 行）
+
+新增 scripts/release.mjs 与 docs/release.md，构建 Note.app + Note_0.1.0_aarch64.dmg(5.0MB) + SHA256SUMS；Web __NOTE_VERSION__/version.json、Worker health version、设置版本与 426 重新加载、compareVersions 纯函数；ad-hoc 未公证，Apple 签名与 Tauri updater 待拍板；deploy/ 已重建；package.json 同时含 M5-05 e2e 脚本

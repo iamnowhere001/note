@@ -69,6 +69,7 @@ export const SETTINGS_COPY = {
   serverPlan: 'D1 + R2 · 免费层',
   connStatusOn: '已连接',
   connStatusOld: '版本过旧',
+  reloadApp: '重新加载',
   syncCloudGroup: '云同步',
   syncCloudTitle: '云同步（Beta）',
   syncCloudDesc: '卡片先写本机，联网后在这台设备与你的服务器之间同步。',
@@ -172,4 +173,21 @@ export function desktopMerged(count: number): string {
 
 export function fontSizeOption(size: number): string {
   return `${size}px`;
+}
+
+/** 点分版本号比较：a>b 返回 1，a<b 返回 -1，相等 0；缺失/非数字段按 0 处理（如 0.10.0 > 0.9.0） */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map((x) => Number.parseInt(x, 10) || 0);
+  const pb = b.split('.').map((x) => Number.parseInt(x, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d !== 0) return d > 0 ? 1 : -1;
+  }
+  return 0;
+}
+
+/** 服务端版本是否落后于当前 Web 客户端（缺版本号时不判断，避免误报） */
+export function isServerOutdated(serverVersion: string | undefined, clientVersion: string): boolean {
+  if (!serverVersion) return false;
+  return compareVersions(serverVersion, clientVersion) < 0;
 }

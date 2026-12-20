@@ -21914,6 +21914,7 @@ var pushRequestSchema = external_exports.object({
 
 // src/types.ts
 var PROTOCOL = 1;
+var APP_VERSION = "0.1.0";
 var MIN_PROTOCOL = 1;
 var LIMITS = { push: 3, pull: 50 };
 var MAX_PUSH = 5;
@@ -23014,7 +23015,7 @@ function createApp() {
   }, "requireAuth");
   app2.get("/api/v1/health", async (c) => {
     const account = await getAccount(c.env.DB);
-    return json2({ name: "note", protocol: PROTOCOL, minProtocol: MIN_PROTOCOL, needsSetup: account === null });
+    return json2({ name: "note", protocol: PROTOCOL, minProtocol: MIN_PROTOCOL, needsSetup: account === null, version: APP_VERSION });
   });
   app2.get("/api/v1/auth/params", async (c) => {
     const account = await getAccount(c.env.DB);

@@ -17,7 +17,7 @@
     "test:sync": "pnpm --filter @note/worker exec vitest run src/engine.integration.test.ts",
     "test:worker": "pnpm --filter @note/worker test",
     "test:contract": "pnpm --filter @note/local-db test:rust",
-    "test:e2e": "node scripts/verify/pending.mjs e2e \"Playwright 关键路径尚未落地（M1 起，见 docs/tasks/M0-06）\"",
+    "test:e2e": "playwright test --config e2e/playwright.config.ts",
     "verify:guards": "node scripts/verify/guards.mjs",
     "verify:ux": "pnpm --filter @note/web exec vitest run src/tokens.test.ts src/copy.test.ts",
     "verify:budget": "node scripts/verify/budget.mjs",
@@ -26,6 +26,7 @@
     "dev:worker": "pnpm --filter @note/worker dev",
     "desktop:dev": "pnpm --filter @note/desktop desktop:dev",
     "desktop:build": "pnpm --filter @note/desktop desktop:build",
+    "desktop:release": "node scripts/release.mjs",
     "deploy:worker": "pnpm --filter @note/worker deploy",
     "backup:restore": "node scripts/backup-restore.mjs",
     "selfhost": "node scripts/selfhost.mjs",
@@ -34,7 +35,9 @@
     "selfhost:bundle": "node scripts/selfhost-bundle.mjs",
     "close-card": "node scripts/close-card.mjs",
     "screenshot": "node scripts/screenshot.mjs",
-    "test:selfhost": "node --test scripts/selfhost-lib.test.mjs"
+    "test:selfhost": "node --test scripts/selfhost-lib.test.mjs",
+    "test:bench": "NOTE_BENCH=1 playwright test --config e2e/playwright.config.ts bench.spec.ts",
+    "test:e2e:browsers": "playwright test --config e2e/playwright.browsers.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

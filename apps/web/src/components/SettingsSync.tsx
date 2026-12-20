@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { COPY } from '../copy.ts';
 import { fetchAuthParams, fetchHealth, type AuthParams } from '../api.ts';
 import { normalizeOrigin } from '../desktopToken.ts';
-import { connectionInfoText, syncAgoLabel, syncHasAccount, syncLastLabel, syncPendingLabel, syncRevokeConfirm } from '../settingsCopy.ts';
+import { connectionInfoText, isServerOutdated, syncAgoLabel, syncHasAccount, syncLastLabel, syncPendingLabel, syncRevokeConfirm } from '../settingsCopy.ts';
 import { downloadBytes } from '../export.ts';
 import type { SettingsCallbacks, SyncUiState } from '../types.ts';
 import { IconMonitor } from './Icon.tsx';
@@ -83,6 +83,7 @@ function ConnectedSync({ sync, cb, desktop }: { sync: SyncUiState; cb: SettingsC
   };
 
   const now = Date.now();
+  const serverOutdated = isServerOutdated(health?.version, __NOTE_VERSION__);
   const email = sync.email ?? '';
   const initial = email.slice(0, 1).toUpperCase();
   const statusLine = sync.syncing ? COPY.syncSyncing : syncLastLabel(sync.lastSyncAt, now);
@@ -96,7 +97,10 @@ function ConnectedSync({ sync, cb, desktop }: { sync: SyncUiState; cb: SettingsC
     <>
       {sync.protocolTooOld && (
         <p className="settings-alert" role="alert">
-          {COPY.syncOldClient}
+          {COPY.syncOldClient}{' '}
+          <button type="button" className="settings-link" onClick={() => window.location.reload()}>
+            {COPY.reloadApp}
+          </button>
         </p>
       )}
 
@@ -131,7 +135,7 @@ function ConnectedSync({ sync, cb, desktop }: { sync: SyncUiState; cb: SettingsC
 
       <SettingsGroup label={COPY.serverStatusGroup}>
         <SettingsRow title={host} desc={`${health?.version ? `版本 ${health.version} · ` : ''}${COPY.serverPlan}`}>
-          <span className="pill">{sync.protocolTooOld ? COPY.connStatusOld : COPY.connStatusOn}</span>
+          <span className="pill">{sync.protocolTooOld || serverOutdated ? COPY.connStatusOld : COPY.connStatusOn}</span>
         </SettingsRow>
       </SettingsGroup>
 

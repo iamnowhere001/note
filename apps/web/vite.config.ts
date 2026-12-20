@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { defineConfig, type Plugin } from 'vitest/config';
@@ -52,8 +52,16 @@ function sqliteWasmAssets(): Plugin {
   };
 }
 
+const APP_VERSION: string = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), sqliteWasmAssets()],
+  define: { __NOTE_VERSION__: JSON.stringify(APP_VERSION) },
+  plugins: [react(), tailwindcss(), sqliteWasmAssets(), {
+    name: 'note-version-json',
+    closeBundle() {
+      writeFileSync(join('dist', 'version.json'), `${JSON.stringify({ version: APP_VERSION })}\n`);
+    },
+  }],
   server: {
     port: 5173,
     proxy: {

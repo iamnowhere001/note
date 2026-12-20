@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { sha256Hex } from './util.ts';
 import { AUTH_KEY_A, login, makeHarness, newNoteMutation, PNG_BYTES, push, setupOwner, type Harness } from './test/harness.ts';
@@ -83,6 +84,20 @@ describe('鉴权 / 文件 / 备份 / 维护 / 账号', () => {
     const token = /note_session=([^;]+)/.exec(cookie)![1]!;
     const me = await h.request('/api/v1/me', { headers: { cookie: `note_session=${token}` } });
     expect(me.status).toBe(200);
+  });
+
+  it('health 返回版本号且与根 package.json 一致；协议过旧的客户端得到 426', async () => {
+    const health = await h.app.fetch(new Request('https://note.test/api/v1/health'), h.env);
+    expect(health.status).toBe(200);
+    const body = (await health.json()) as { protocol: number; minProtocol: number; version?: string };
+    const pkg = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')) as { version: string };
+    expect(body.version).toBe(pkg.version);
+    const old = await h.app.fetch(
+      new Request('https://note.test/api/v1/me', { headers: { 'x-note-protocol': '0' } }),
+      h.env,
+    );
+    expect(old.status).toBe(426);
+    expect(await old.json()).toMatchObject({ error: 'protocol_unsupported', protocol: body.protocol, minProtocol: body.minProtocol });
   });
 
   it('桌面渠道返回 Bearer token；Tauri 来源预检放行 Authorization 并可写入', async () => {
