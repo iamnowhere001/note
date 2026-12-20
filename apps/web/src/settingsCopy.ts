@@ -56,6 +56,19 @@ export const SETTINGS_COPY = {
   syncServerCurrent: '当前服务器',
   syncDesktopNeedServer: '填入你自己部署的 note 服务器地址（如 https://note.example.workers.dev），测试通过后即可登录。',
   desktopDisconnect: '断开并切回本地模式',
+  connInfoGroup: '连接信息',
+  connInfoTitle: '存好这条服务器地址',
+  connInfoDesc: '别的电脑和网页版连接这台服务器都用它：打开地址 → 设置 → 同步 → 填地址，再用你的邮箱和密码登录。地址不是密钥，别把密码发给别人。',
+  connCopyUrl: '复制地址',
+  connSaveFile: '存成文件…',
+  nudgeTitle: '备一份恢复文件（可选）',
+  nudgeDesc: '现在只有这台设备和你的服务器保存着卡片。导出一份备份放好，万一它丢了也能找回云端的卡片。',
+  nudgeExport: '导出备份…',
+  nudgeDismiss: '不用了',
+  serverStatusGroup: '服务器状态',
+  serverPlan: 'D1 + R2 · 免费层',
+  connStatusOn: '已连接',
+  connStatusOld: '版本过旧',
   syncCloudGroup: '云同步',
   syncCloudTitle: '云同步（Beta）',
   syncCloudDesc: '卡片先写本机，联网后在这台设备与你的服务器之间同步。',
@@ -140,6 +153,17 @@ export function syncHasAccount(email: string): string {
 
 export function syncRevokeConfirm(name: string): string {
   return `撤销设备「${name}」的会话？`;
+}
+
+export function connectionInfoText(serverUrl: string, email: string, protocol: number, version?: string): string {
+  return [
+    'note 服务器连接信息',
+    `服务器地址：${serverUrl}`,
+    `登录邮箱：${email}`,
+    `同步协议：v${protocol}${version ? ` · 服务端版本 ${version}` : ''}`,
+    '说明：这个地址不是密钥；登录需要你的邮箱和密码（密码不会保存在这里，请用密码管理器保存）。',
+    '',
+  ].join('\n');
 }
 
 export function desktopMerged(count: number): string {

@@ -24,5 +24,10 @@
 ## 实际改动与偏差
 
 
+
+
 偏差：真实 Cloudflare 账号下的 OAuth/资源创建/Deploy 按钮流程未在本机执行，仅以 --dry-run、wrangler deploy --dry-run 与纯函数单测覆盖；`deploy/` 为提交入仓库的生成产物（改 Web/Worker/迁移后需 `pnpm selfhost:bundle` 刷新）。
 新增 selfhost/selfhost:upgrade/selfhost:doctor（含 --dry-run 与纯函数单测）、selfhost:bundle 生成 deploy/ 独立部署包支持 Deploy to Cloudflare；设置→同步改为「云同步 Beta + 用自己的服务器同步」向导（部署按钮、复制命令、已有服务器连接、health 协议校验）；docs/deploy.md 与 README 更新到现状
+
+后续（用户补充截图）：连接成功后的「存好连接信息 / 备一份恢复文件（可选）/ 服务器状态」卡片已合入本卡——ConnectedSync 展示服务器地址（复制地址、存成 note-connection.txt，只含地址/邮箱/协议不含密码）、可关闭的导出备份提醒（localStorage 记忆）、服务器状态（健康检查版本 · D1+R2 免费层）。
+补充连接后的后续流程（参考用户截图）：连接信息（复制地址/存成文件）、可选恢复文件提醒、服务器状态卡片

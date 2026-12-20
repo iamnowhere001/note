@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { COPY } from '../copy.ts';
 import { fetchAuthParams, fetchHealth, type AuthParams } from '../api.ts';
 import { normalizeOrigin } from '../desktopToken.ts';
-import { syncAgoLabel, syncHasAccount, syncLastLabel, syncPendingLabel, syncRevokeConfirm } from '../settingsCopy.ts';
+import { connectionInfoText, syncAgoLabel, syncHasAccount, syncLastLabel, syncPendingLabel, syncRevokeConfirm } from '../settingsCopy.ts';
+import { downloadBytes } from '../export.ts';
 import type { SettingsCallbacks, SyncUiState } from '../types.ts';
 import { IconMonitor } from './Icon.tsx';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
@@ -21,13 +22,65 @@ export function SettingsSync({ sync, cb, desktop }: Props) {
   return <ConnectSync sync={sync} cb={cb} desktop={desktop} />;
 }
 
+function emailPlaceholder(email: string | null): string {
+  return email ?? '';
+}
+
 function ConnectedSync({ sync, cb, desktop }: { sync: SyncUiState; cb: SettingsCallbacks; desktop: boolean }) {
+  const serverUrl = sync.baseUrl || (typeof window === 'undefined' ? '' : window.location.origin);
+  const host = serverUrl.replace(/^https?:\/\//, '') || '—';
+  const [health, setHealth] = useState<{ protocol: number; version?: string } | null>(null);
+  const [copiedUrl, setCopiedUrl] = useState(false);
+  const [nudgeHidden, setNudgeHidden] = useState(() => {
+    try {
+      return localStorage.getItem('note.backupNudgeDismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
+
   useEffect(() => {
     cb.refreshDevices();
     cb.refreshBackups();
     // 与旧设置页一致：进入已连接视图时拉取一次设备与备份列表
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchHealth(serverUrl)
+      .then((h) => {
+        if (!cancelled && h.ok && h.info) setHealth({ protocol: h.info.protocol, version: h.info.version });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [serverUrl]);
+
+  const copyUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(serverUrl);
+      setCopiedUrl(true);
+      window.setTimeout(() => setCopiedUrl(false), 1600);
+    } catch {
+      // 剪贴板不可用：下方地址仍可手动选中复制
+    }
+  };
+
+  const saveConnFile = () => {
+    const text = connectionInfoText(serverUrl, emailPlaceholder(sync.email), health?.protocol ?? 1, health?.version);
+    downloadBytes(new TextEncoder().encode(text), 'note-connection.txt', 'text/plain;charset=utf-8');
+  };
+
+  const dismissNudge = () => {
+    try {
+      localStorage.setItem('note.backupNudgeDismissed', '1');
+    } catch {
+      // ignore
+    }
+    setNudgeHidden(true);
+  };
 
   const now = Date.now();
   const email = sync.email ?? '';
@@ -47,11 +100,40 @@ function ConnectedSync({ sync, cb, desktop }: { sync: SyncUiState; cb: SettingsC
         </p>
       )}
 
-      {desktop && (
-        <SettingsGroup label={COPY.syncServerGroup}>
-          <SettingsRow title={COPY.syncServerCurrent} desc={sync.baseUrl || '—'} />
-        </SettingsGroup>
+      <SettingsGroup label={COPY.connInfoGroup}>
+        <SettingsRow title={COPY.connInfoTitle} desc={COPY.connInfoDesc}>
+          <div className="settings-deploy-actions">
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => void copyUrl()}>
+              {copiedUrl ? COPY.deployCopied : COPY.connCopyUrl}
+            </button>
+            <button type="button" className="btn btn-line btn-sm" onClick={saveConnFile}>
+              {COPY.connSaveFile}
+            </button>
+          </div>
+        </SettingsRow>
+        <SettingsRow stack title={<code className="settings-url">{serverUrl}</code>} />
+      </SettingsGroup>
+
+      {!nudgeHidden && (
+        <div className="settings-deploy">
+          <p className="settings-deploy-title settings-nudge-title">{COPY.nudgeTitle}</p>
+          <p className="settings-footnote">{COPY.nudgeDesc}</p>
+          <div className="settings-deploy-actions">
+            <button type="button" className="btn btn-line btn-sm" onClick={() => void cb.exportData()}>
+              {COPY.nudgeExport}
+            </button>
+            <button type="button" className="btn btn-line btn-sm" onClick={dismissNudge}>
+              {COPY.nudgeDismiss}
+            </button>
+          </div>
+        </div>
       )}
+
+      <SettingsGroup label={COPY.serverStatusGroup}>
+        <SettingsRow title={host} desc={`${health?.version ? `版本 ${health.version} · ` : ''}${COPY.serverPlan}`}>
+          <span className="pill">{sync.protocolTooOld ? COPY.connStatusOld : COPY.connStatusOn}</span>
+        </SettingsRow>
+      </SettingsGroup>
 
       <SettingsGroup label={COPY.syncAccountGroup}>
         <SettingsRow
