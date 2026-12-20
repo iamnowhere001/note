@@ -195,7 +195,7 @@ export function serializeEditor(root: HTMLElement): string {
           continue;
         }
         walk(Array.from(node.childNodes));
-        pushLine();
+        if (started) pushLine();
         continue;
       }
       addMultiline(inlineNodeString(node));

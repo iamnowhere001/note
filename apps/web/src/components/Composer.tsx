@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { HARD_LENGTH_LIMIT, SOFT_LENGTH_HINT } from '@note/core';
-import { composerCountLabel, COPY, placeholderAt, tagComposerHint } from '../design/copy.ts';
+import { composerCountLabel, COPY, lengthLimitOver, placeholderAt, tagComposerHint } from '../design/copy.ts';
 import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
 import type { MentionTarget } from '../domain/rich/mention.ts';
 import { escapeRichText, isRichEmpty, richVisibleLength } from '../domain/rich/richText.ts';
@@ -129,7 +129,7 @@ export function Composer({
   };
 
   return (
-    <section className="composer px-5 pt-[18px] pb-3.5" aria-label="写一张新卡片">
+    <section className="composer px-5 pt-[18px] pb-3.5" aria-label={COPY.composerRegion}>
       {tagName && (
         <div className="composer-tag" title={tagComposerHint(tagName)}>
           <span aria-hidden="true">#</span>
@@ -140,7 +140,7 @@ export function Composer({
         ref={editorRef}
         value={value}
         onChange={setValue}
-        ariaLabel="卡片内容"
+        ariaLabel={COPY.composerInput}
         placeholder={placeholderAt(placeholderIndex)}
         autoFocus={autoFocus}
         maxHeight={280}
@@ -152,15 +152,15 @@ export function Composer({
       />
       {formatOpen && <RichFormatBar className="composer-format-bar mt-1.5" state={formatState} onExec={exec} />}
       {(images.length > 0 || processing > 0) && (
-        <div className="mt-2 flex flex-wrap gap-2" aria-label="待发送图片">
+        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={COPY.composerPendingImages}>
           {images.map((img) => (
             <div key={img.id} className="relative h-16 w-16 overflow-hidden rounded-[var(--radius-sm)] border border-[var(--line-hair)]">
-              <img src={img.previewUrl} alt="" className="h-full w-full object-cover" />
+              <img src={img.previewUrl} alt={COPY.imageAlt} className="h-full w-full object-cover" />
               <button
                 type="button"
                 onClick={() => removeImage(img.id)}
-                aria-label="移除图片"
-                className="absolute top-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--ink)]/70 text-[11px] leading-none text-[var(--bg)]"
+                aria-label={COPY.composerRemoveImage}
+                className="composer-image-remove absolute top-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--ink)]/70 text-[11px] leading-none text-[var(--bg)]"
               >
                 ×
               </button>
@@ -168,13 +168,13 @@ export function Composer({
           ))}
           {processing > 0 && (
             <div className="flex h-16 w-16 items-center justify-center rounded-[var(--radius-sm)] border border-dashed border-[var(--line-hair)] text-[11px] text-[var(--ink-muted)]">
-              处理中…
+              {COPY.composerProcessing}
             </div>
           )}
         </div>
       )}
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-1 items-center gap-1.5 text-[12px] text-[var(--ink-muted)]">
+      <div className="composer-footer mt-3 flex items-center justify-between gap-3">
+        <div className="composer-tools flex items-center text-[12px] text-[var(--ink-muted)]">
           <input
             ref={fileRef}
             type="file"
@@ -247,7 +247,7 @@ export function Composer({
           >
             <IconAt size={15} />
           </button>
-          <span className="mx-0.5 h-4 w-px shrink-0 bg-[var(--line-hair)]" aria-hidden="true" />
+          <span className="composer-tool-sep mx-0.5 h-4 w-px shrink-0 bg-[var(--line-hair)]" aria-hidden="true" />
           <button
             type="button"
             aria-pressed={capsuleOn}
@@ -276,7 +276,7 @@ export function Composer({
             />
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-2.5">
+        <div className="composer-actions flex shrink-0 items-center gap-2.5">
           {(hint || justSent) && (
             <span
               className="composer-hint hidden shrink-0 whitespace-nowrap text-[11.5px] tracking-[0.02em] text-[var(--ink-muted)] sm:inline"
@@ -308,7 +308,7 @@ export function Composer({
       )}
       {tooLong && (
         <p className="mt-1 text-[12px] text-[var(--danger)]" role="alert">
-          正文最多 {HARD_LENGTH_LIMIT} 字，当前 {length} 字。
+          {lengthLimitOver(length)}
         </p>
       )}
       {capsuleOn && (

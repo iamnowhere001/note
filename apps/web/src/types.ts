@@ -21,6 +21,8 @@ export interface NoteActions {
   onEdit: (id: string, content: string) => void;
   onDelete: (id: string) => void;
   onTag: (name: string) => void;
+  /** 已配置云端账号时为 true；仅本机时卡片菜单不提供「复制链接」 */
+  canCopyLink: boolean;
 }
 
 /** 主题保存 / 重命名结果：失败时直接带用户可读文案，表单就地展示 */

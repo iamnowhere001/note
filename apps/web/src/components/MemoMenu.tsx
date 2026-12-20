@@ -10,6 +10,8 @@ interface Props {
   note: NoteView;
   now: number;
   copied: CopiedKind;
+  /** 未配置云端账号时不提供「复制链接」，避免复制出打不开的本机地址 */
+  canCopyLink?: boolean;
   onPin: () => void;
   onEdit: () => void;
   onCopyContent: () => void;
@@ -19,7 +21,7 @@ interface Props {
 }
 
 /** 卡片右上角「…」菜单：收拢卡片操作，底部展示字数与写于/编辑于时间（参考 flomo） */
-export function MemoMenu({ note, now, copied, onPin, onEdit, onCopyContent, onCopyLink, onDelete, onClose }: Props) {
+export function MemoMenu({ note, now, copied, canCopyLink = false, onPin, onEdit, onCopyContent, onCopyLink, onDelete, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -80,10 +82,12 @@ export function MemoMenu({ note, now, copied, onPin, onEdit, onCopyContent, onCo
         <IconCopy size={15} />
         {copied === 'content' ? COPY.copied : COPY.copyContent}
       </button>
-      <button type="button" role="menuitem" className="memo-menu-item" onClick={onCopyLink}>
-        <IconLink size={15} />
-        {copied === 'link' ? COPY.copied : COPY.copyLink}
-      </button>
+      {canCopyLink && (
+        <button type="button" role="menuitem" className="memo-menu-item" onClick={onCopyLink}>
+          <IconLink size={15} />
+          {copied === 'link' ? COPY.copied : COPY.copyLink}
+        </button>
+      )}
       <div className="memo-menu-sep" role="separator" />
       <button type="button" role="menuitem" className="memo-menu-item is-danger" onClick={onDelete}>
         <IconTrash size={15} />

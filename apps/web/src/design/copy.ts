@@ -1,6 +1,8 @@
 /** 界面文案的唯一来源（v3.0 §3.11 / §3.3 / §3.4）。改文案只改这里（设置页文案在 settingsCopy.ts，并入下方 COPY）。 */
+import { HARD_LENGTH_LIMIT, MAX_ATTACHMENTS } from '@note/core';
 import { SETTINGS_COPY } from './settingsCopy.ts';
 export { fontSizeOption } from './settingsCopy.ts';
+export * from './copyTemplates.ts';
 
 export const PLACEHOLDERS = ['此刻在想什么？', '一句也值得记下。', '写给三个月后的自己。'] as const;
 
@@ -96,7 +98,7 @@ export const COPY = {
   conflictMergeConfirm: '保存合并结果',
   conflictMergeCancel: '取消',
   conflictMergeEmpty: '合并后的正文不能为空。',
-  conflictMergeTooLong: '合并后的正文超过 10000 字上限。',
+  conflictMergeTooLong: `合并后的正文超过 ${HARD_LENGTH_LIMIT} 字上限。`,
   conflictBlank: '（空）',
   longHint: '这张卡片有点长了，要不要拆成两张？',
   placeholderLenHint: '还没有内容',
@@ -291,6 +293,28 @@ export const COPY = {
   statChars: '字',
   statCharsWan: '万字',
   statDays: '天',
+  composerRegion: '写一张新卡片',
+  composerInput: '卡片内容',
+  composerPendingImages: '待发送图片',
+  composerRemoveImage: '移除图片',
+  composerProcessing: '处理中…',
+  editCardInput: '编辑卡片',
+  pinnedBadge: '置顶',
+  conflictBadge: '冲突副本',
+  noteNotFound: '没有找到这张卡片，可能已被删除，或还在时间胶囊里。',
+  trashLink: '去回收站看看',
+  navOpen: '打开导航',
+  searchFieldLabel: '搜索',
+  sidebarLabel: '侧栏',
+  navMainLabel: '主导航',
+  searchRemoveCondition: '移除这个条件',
+  searchTagToken: '#标签',
+  sideTagsHint: '正文里写 #标签 就会出现在这里；用 / 分层，如 #读书/认知。',
+  heatLow: '少',
+  heatHigh: '多',
+  statsNoTags: '还没有标签。在正文里写 #标签 即可。',
+  captureInput: '快捷记录内容',
+  captureTagTip: '在正文中直接输入 #标签',
   composerAddTag: '# 标签',
   composerAddImage: '图片',
   composerHint: '⌘ Enter 记下 · Enter 换行',
@@ -342,7 +366,7 @@ export const COPY = {
   backupNow: '立即备份',
   backupUploading: '备份中…',
   backupFailed: '云端备份失败，稍后会自动重试；不影响本地同步。',
-  composerImageLimit: '最多添加 9 张图片。',
+  composerImageLimit: `最多添加 ${MAX_ATTACHMENTS} 张图片。`,
   imageUnsupported: '只支持 JPEG / PNG / WebP / GIF 图片。',
   imageTooLarge: '图片过大：压缩前不能超过 20MB，压缩后不能超过 10MB。',
   imageProcessFailed: '图片处理失败，请换一张试试。',
@@ -350,13 +374,12 @@ export const COPY = {
   imageLoadFailed: '图片加载失败',
   imageVerifyFailed: '图片校验失败，已重试下载。',
   imageLightboxClose: '关闭原图',
+  imageViewerLabel: '查看原图',
+  cardImagesLabel: '卡片图片',
+  imageAlt: '卡片图片',
   clearImageCache: '清理图片缓存',
   ...SETTINGS_COPY,
 } as const;
-
-export function wordCountLabel(count: number): string {
-  return `字数统计：${count}`;
-}
 
 export function composerCountLabel(count: number): string {
   return `已输入 ${count} 字`;
@@ -364,161 +387,22 @@ export function composerCountLabel(count: number): string {
 
 export const WEEKDAY_SHORT = ['一', '二', '三', '四', '五', '六', '日'] as const;
 
-export function weeklySubtitle(weekLabel: string): string {
-  return `${weekLabel} · 周一至周日`;
-}
-
-export function weeklyHeatSummary(activeDays: number): string {
-  return `本周有 ${activeDays} 天记录了卡片`;
-}
-
-export function conflictCreatedAt(time: string): string {
-  return `副本产生于 ${time}`;
-}
-
-export function conflictImageCount(count: number): string {
-  return `图片 ${count} 张`;
-}
-
-export function conflictGroupLabel(count: number): string {
-  return `${count} 组冲突待处理`;
-}
-
-export function weeklyPicksHint(noteCount: number): string {
-  return `从本周 ${noteCount} 张卡片里抽 ${Math.min(noteCount, 3)} 张重读`;
-}
-
-export function weeklyDayCount(count: number): string {
-  return `${count} 张卡片`;
-}
-
-export function reviewSubtitle(days: number, count: number): string {
-  return `${days} 天前的卡片里挑 ${count} 张`;
-}
-
-export function reviewAgeLabel(days: number): string {
-  return `${days} 天`;
-}
-
-export function reviewCountLabel(count: number): string {
-  return `${count} 张`;
-}
-
 export function sideHeatSummary(activeDays: number): string {
   return `${COPY.sideHeatTitle}：${COPY.sideHeatRange}有 ${activeDays} 天记录了卡片`;
-}
-
-export function heatCellTitle(date: string, count: number): string {
-  return count > 0 ? `${date} · ${count} 张卡片` : `${date} · 没有记录`;
-}
-
-export function tagComposerHint(tagName: string): string {
-  return `自动加上 #${tagName}`;
-}
-
-export function randomHeroText(total: number): string {
-  return `从 ${total} 张卡片里随机翻一张旧卡片。`;
 }
 
 export function placeholderAt(index: number): string {
   return PLACEHOLDERS[index % PLACEHOLDERS.length]!;
 }
 
-export function tagRenamePreview(count: number, merge: boolean): string {
-  return merge ? `将把 ${count} 张卡片上的这个标签合并到目标标签` : `将改写 ${count} 张卡片上的标签`;
-}
-
-export function tagMovePreview(count: number, tagCount: number): string {
-  return tagCount > 1 ? `将改写 ${count} 张卡片上的 ${tagCount} 个标签` : `将改写 ${count} 张卡片上的标签`;
-}
-
-export function tagDeleteHint(name: string, count: number): string {
-  return `将把 #${name} 从 ${count} 张卡片中移除，卡片本身会保留。`;
-}
-
-export function tagDeleteIncludeChildren(count: number): string {
-  return `同时删除子标签（${count} 个）`;
-}
-
-export function tagDeleteEmptyWarning(count: number): string {
-  return `其中 ${count} 张卡片会变成空白。`;
-}
-
-export function tagDeletedToast(count: number): string {
-  return count > 0 ? `已删除标签，改写了 ${count} 张卡片` : '已删除标签';
-}
-
-export function tagCountSummary(count: number, scope: 'subtree' | 'self' | 'leaf'): string {
-  if (scope === 'subtree') return `${count} 张卡片（含子标签）`;
-  if (scope === 'self') return `${count} 张卡片（仅此标签）`;
-  return `${count} 张卡片`;
-}
-
 export function tagSelfEmpty(subtreeCount: number): string {
   return subtreeCount > 0 ? `这个标签本身还没有卡片；子标签下有 ${subtreeCount} 张。` : COPY.tagEmpty;
-}
-
-export function storageClearedCache(count: number): string {
-  return count > 0 ? `已清理 ${count} 项本地图片缓存` : '没有可清理的图片缓存';
-}
-
-export function exportedTo(path: string): string {
-  return `已导出到 ${path}`;
-}
-
-export function flomoPreviewSummary(p: {
-  parsedCount: number;
-  newCount: number;
-  duplicateCount: number;
-  skippedCount: number;
-}): string {
-  return `识别 ${p.parsedCount} 条：新增 ${p.newCount} 条，重复 ${p.duplicateCount} 条，跳过 ${p.skippedCount} 条`;
-}
-
-export function trashDaysLeftText(days: number): string {
-  return `还有 ${days} 天到期`;
-}
-
-export function tagExported(filename: string): string {
-  return `已导出 ${filename}`;
-}
-
-export function flomoImported(count: number, images = 0, failed = 0): string {
-  const base = images > 0 ? `已导入 ${count} 张卡片（含 ${images} 张图片）` : `已导入 ${count} 张卡片`;
-  return failed > 0 ? `${base}；${failed} 张图片处理失败未导入` : base;
-}
-
-export function flomoSkippedSummary(skipped: Array<{ reason: string }>): string {
-  const counts = new Map<string, number>();
-  for (const item of skipped) counts.set(item.reason, (counts.get(item.reason) ?? 0) + 1);
-  return [...counts.entries()].map(([reason, count]) => `${reason} ${count} 条`).join('、');
-}
-
-export function flomoImagesIgnored(count: number): string {
-  return `有 ${count} 张图片未随卡片导入（来自 HTML 单文件、远程地址、重复卡片或缺文件）`;
-}
-
-export function flomoImagesReady(count: number): string {
-  return `将随卡片导入 ${count} 张图片`;
-}
-
-export function flomoMore(count: number): string {
-  return `另有 ${count} 条未在预览中列出`;
 }
 
 export function flomoConfirmLabel(count: number): string {
   return `${COPY.flomoConfirm}（${count} 条）`;
 }
 
-export function topicDeletedToast(name: string): string {
-  return `已删除主题「${name}」`;
-}
-
-export function topicSummary(count: number): string {
-  return `只读查询视图 · ${count} 张卡片`;
-}
-
-/** 顶栏同步状态文案：协议过旧 / 仅本机 / 离线待同步 / 同步中 / 待同步 / 已同步 */
 export function syncStatusText(state: {
   protocolTooOld: boolean;
   email: string | null;
@@ -536,31 +420,10 @@ export function syncStatusText(state: {
 }
 
 
-export function capsulesHint(count: number): string {
-  return `时间胶囊 · ${count} 张封存中`;
+/** 正文长度限额提示（输入台与卡片编辑共用同一套口径） */
+
+export function imageThumbLabel(index: number, total: number): string {
+  return total > 1 ? `查看第 ${index} 张原图（共 ${total} 张）` : COPY.imageViewerLabel;
 }
 
-export function onThisDayHint(count: number): string {
-  return `那年今日 · ${count} 张`;
-}
-
-export function historySavedAtLabel(ts: number): string {
-  const d = new Date(ts);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
-/** 桌面端更新横幅标题：发现新版本 vX */
-export function updateAvailableTitle(version: string): string {
-  return `发现新版本 v${version}`;
-}
-
-/** 桌面端更新横幅标题：新版本 vX 已就绪 */
-export function updateReadyTitle(version: string): string {
-  return `新版本 v${version} 已就绪`;
-}
-
-/** 桌面端更新横幅标题：正在下载新版本 vX（percent 为 null 表示总大小未知） */
-export function updateDownloadingTitle(version: string, percent: number | null): string {
-  return percent === null ? `正在下载新版本 v${version}…` : `正在下载新版本 v${version}… ${percent}%`;
-}
-
+/** 首页空态：仅回收站里还有卡片时给出真实数量 */

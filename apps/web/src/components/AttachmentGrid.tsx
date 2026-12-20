@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { COPY } from '../design/copy.ts';
+import { useEffect, useRef, useState } from 'react';
+import { COPY, imageThumbLabel } from '../design/copy.ts';
 import { loadAttachmentUrl } from '../domain/transfer/attachments.ts';
 
 function useAttachmentUrl(id: string, kind: 'orig' | 'thumb'): { url: string | null; error: string | null } {
@@ -22,7 +22,7 @@ function useAttachmentUrl(id: string, kind: 'orig' | 'thumb'): { url: string | n
   return { url, error };
 }
 
-function Thumb({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
+function Thumb({ id, index, total, onOpen }: { id: string; index: number; total: number; onOpen: (id: string) => void }) {
   const { url, error } = useAttachmentUrl(id, 'thumb');
   if (!url) {
     return (
@@ -35,42 +35,71 @@ function Thumb({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
     <button
       type="button"
       onClick={() => onOpen(id)}
-      className="h-24 w-24 overflow-hidden rounded-[var(--radius-sm)] border border-[var(--line-hair)]"
-      aria-label="查看原图"
+      className="attachment-thumb h-24 w-24 overflow-hidden rounded-[var(--radius-sm)] border border-[var(--line-hair)]"
+      aria-label={imageThumbLabel(index, total)}
     >
-      <img src={url} alt="" className="h-full w-full object-cover" loading="lazy" />
+      <img src={url} alt={COPY.imageAlt} className="h-full w-full object-cover" loading="lazy" />
     </button>
   );
 }
 
 function Lightbox({ id, onClose }: { id: string; onClose: () => void }) {
   const { url, error } = useAttachmentUrl(id, 'orig');
+  const ref = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    const origin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialog.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeRef.current(); }
+      if (e.key === 'Tab') { e.preventDefault(); dialog.focus(); }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      document.body.style.overflow = overflow;
+      if (origin?.isConnected) origin.focus();
+    };
+  }, []);
   return (
     <div
+      ref={ref}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
-      aria-label="原图"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--ink)]/75 p-6"
+      aria-label={COPY.imageViewerLabel}
+      className="lightbox fixed inset-0 z-50 flex items-center justify-center bg-[var(--ink)]/75 p-6"
+      style={{ paddingBottom: 'max(3rem, calc(1.5rem + env(safe-area-inset-bottom, 0px)))' }}
       onClick={onClose}
     >
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label={COPY.imageLightboxClose}
+        className="icon-btn lightbox-close"
+        style={{
+          position: 'fixed',
+          top: 'max(12px, env(safe-area-inset-top, 0px))',
+          right: 12,
+          zIndex: 1,
+          padding: '0 12px',
+          borderRadius: 999,
+          background: 'var(--bg)',
+          color: 'var(--ink)',
+          fontSize: 12,
+          boxShadow: 'var(--shadow-md)',
+        }}
+      >
+        {COPY.imageLightboxClose}
+      </button>
       <div className="relative max-h-full max-w-full" onClick={(e) => e.stopPropagation()}>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={COPY.imageLightboxClose}
-          className="absolute -top-9 right-0 rounded-full bg-[var(--bg)] px-2.5 py-1 text-[12px] text-[var(--ink)]"
-        >
-          {COPY.imageLightboxClose}
-        </button>
         {url ? (
-          <img src={url} alt="" className="max-h-[85vh] max-w-[90vw] rounded-[var(--radius-sm)] object-contain" />
+          <img src={url} alt={COPY.imageAlt} className="max-h-[85vh] max-w-[90vw] rounded-[var(--radius-sm)] object-contain" />
         ) : (
           <div className="rounded-[var(--radius-sm)] bg-[var(--bg)] px-6 py-10 text-[13px] text-[var(--ink-muted)]">
             {error ?? COPY.imageLoading}
@@ -86,9 +115,9 @@ export function AttachmentGrid({ ids }: { ids: string[] }) {
   if (ids.length === 0) return null;
   return (
     <>
-      <div className="mt-2.5 flex flex-wrap gap-2" aria-label="卡片图片">
-        {ids.map((id) => (
-          <Thumb key={id} id={id} onOpen={setOpenId} />
+      <div className="mt-2.5 flex flex-wrap gap-2" role="group" aria-label={COPY.cardImagesLabel}>
+        {ids.map((id, i) => (
+          <Thumb key={id} id={id} index={i + 1} total={ids.length} onOpen={setOpenId} />
         ))}
       </div>
       {openId && <Lightbox id={openId} onClose={() => setOpenId(null)} />}

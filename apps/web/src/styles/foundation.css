@@ -382,3 +382,10 @@
     line-height: 1.8;
   }
 }
+
+@media (max-width: 767px), (pointer: coarse) {
+  .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

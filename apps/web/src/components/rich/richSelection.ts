@@ -139,15 +139,90 @@ export function plainTextNodes(text: string): Node[] {
   return nodes;
 }
 
+/** 选区在「所有文本拼接后的扁平字符偏移」中的位置（与节点结构无关） */
+export interface FlatSelection {
+  start: number;
+  end: number;
+  collapsed: boolean;
+}
+
+function flatOffset(root: HTMLElement, node: Node, offset: number): number | null {
+  const range = root.ownerDocument.createRange();
+  range.selectNodeContents(root);
+  try {
+    range.setEnd(node, offset);
+  } catch {
+    return null;
+  }
+  return range.toString().length;
+}
+
+/** 记录当前选区相对编辑器文本的字符偏移；不在编辑器内或无法计算时返回 null */
+export function captureFlatSelection(root: HTMLElement): FlatSelection | null {
+  const range = selectionInside(root);
+  if (!range) return null;
+  const start = flatOffset(root, range.startContainer, range.startOffset);
+  const end = flatOffset(root, range.endContainer, range.endOffset);
+  if (start === null || end === null) return null;
+  return { start: Math.min(start, end), end: Math.max(start, end), collapsed: range.collapsed };
+}
+
+function findFlatPosition(root: HTMLElement, target: number): { node: Node; offset: number } | null {
+  const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let acc = 0;
+  let last: Text | null = null;
+  let node = walker.nextNode();
+  while (node) {
+    const text = node as Text;
+    const len = text.data.length;
+    if (target <= acc + len) {
+      const parent = text.parentElement;
+      const host = parent?.closest<HTMLElement>('[contenteditable="false"]');
+      if (host && host.parentNode) {
+        const index = Array.prototype.indexOf.call(host.parentNode.childNodes, host);
+        return { node: host.parentNode, offset: index + 1 };
+      }
+      return { node: text, offset: Math.max(0, target - acc) };
+    }
+    acc += len;
+    last = text;
+    node = walker.nextNode();
+  }
+  if (last) return { node: last, offset: last.data.length };
+  return null;
+}
+
+/** 把选区还原到扁平字符偏移处（execCommand 重建文本节点后保住光标与选区） */
+export function restoreFlatSelection(root: HTMLElement, saved: FlatSelection): void {
+  const sel = window.getSelection();
+  if (!sel) return;
+  const start = findFlatPosition(root, saved.start);
+  if (!start) return;
+  const range = root.ownerDocument.createRange();
+  if (saved.collapsed) {
+    range.setStart(start.node, start.offset);
+    range.collapse(true);
+  } else {
+    const end = findFlatPosition(root, saved.end);
+    if (!end) return;
+    range.setStart(start.node, start.offset);
+    range.setEnd(end.node, end.offset);
+  }
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+
 export function execFormat(root: HTMLElement, cmd: FormatCommand): void {
   root.focus();
   const doc = root.ownerDocument;
+  const saved = captureFlatSelection(root);
   try {
     doc.execCommand('styleWithCSS', false, 'false');
     doc.execCommand(EXEC_MAP[cmd], false);
   } catch {
     // 极老浏览器不支持 execCommand 时静默忽略
   }
+  if (saved) restoreFlatSelection(root, saved);
 }
 
 export function readFormatState(): FormatState {

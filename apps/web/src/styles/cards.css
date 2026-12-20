@@ -18,8 +18,6 @@
       box-shadow var(--dur-base) ease,
       transform var(--dur-base) var(--ease);
     animation: card-in 320ms var(--ease) backwards;
-    content-visibility: auto;
-    contain-intrinsic-size: auto 180px;
   }
 
   /* 首屏卡片轻微错峰入场 */
@@ -59,11 +57,19 @@
     box-shadow: var(--shadow-sm), inset 0 1px 0 var(--sheen);
   }
 
-  /* 刚记下的卡片：一圈暖金光环慢慢退去（墨迹未干），与入场动画同时播放 */
-  .memo-item.is-fresh {
+  /* 刚记下的卡片：一圈暖金光环慢慢退去（墨迹未干），与入场动画同时播放；
+     正在编辑或打开菜单时让位给编辑态/菜单态描边，避免动画的 box-shadow 把状态盖掉 */
+  .memo-item.is-fresh:not(.is-editing):not(.is-menu-open) {
     animation:
       card-in 320ms var(--ease) backwards,
       fresh-glow 1500ms var(--ease) both;
+  }
+
+
+  /* 深链/搜索结果定位到的卡片：短暂高亮一圈 */
+  .memo-item.is-located {
+    animation: fresh-glow 2400ms var(--ease) both;
+    z-index: 1;
   }
 
   /* 置顶卡：极淡的暖金晕染 + 左侧金色书签条，像夹了枚书签 */
@@ -239,11 +245,6 @@
     font-size: 11.5px;
     letter-spacing: 0.02em;
     color: var(--ink-muted);
-  }
-
-  .memo-edit-hint {
-    opacity: 0.6;
-    white-space: nowrap;
   }
 
   .memo-edit-actions {

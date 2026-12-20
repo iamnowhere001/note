@@ -135,7 +135,7 @@ export function Sidebar({
         className={`sidebar fixed inset-y-0 left-0 z-40 flex w-[268px] shrink-0 flex-col overflow-y-auto px-4 pt-5 pb-6 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:sticky md:top-0 md:z-auto md:h-screen md:w-[252px] md:translate-x-0 md:self-start ${
           open ? 'translate-x-0 shadow-[var(--shadow-overlay)]' : '-translate-x-full md:translate-x-0'
         }`}
-        aria-label="侧栏"
+        aria-label={COPY.sidebarLabel}
         inert={inert || undefined}
       >
         <div className="flex items-center justify-between gap-2 px-1.5">
@@ -150,7 +150,7 @@ export function Sidebar({
               disabled={syncDisabled}
               title={syncHint}
               aria-label={COPY.syncNow}
-              className="icon-btn !min-h-[36px] !min-w-[36px] disabled:cursor-default disabled:opacity-45"
+              className="icon-btn sidebar-icon disabled:cursor-default disabled:opacity-45"
             >
               <IconSync className={syncing ? 'animate-spin motion-reduce:animate-none' : undefined} />
             </button>
@@ -160,7 +160,7 @@ export function Sidebar({
               aria-label={COPY.navSettings}
               data-settings-trigger
               aria-current={nav === 'settings' ? 'page' : undefined}
-              className={`icon-btn !min-h-[36px] !min-w-[36px] ${nav === 'settings' ? 'is-active' : ''}`}
+              className={`icon-btn sidebar-icon ${nav === 'settings' ? 'is-active' : ''}`}
             >
               <IconSliders />
             </button>
@@ -180,7 +180,7 @@ export function Sidebar({
           <MiniHeatmap cells={heat} />
         </div>
 
-        <nav className="mt-6 flex flex-col gap-0.5" aria-label="主导航">
+        <nav className="mt-6 flex flex-col gap-0.5" aria-label={COPY.navMainLabel}>
           {NAV_ITEMS.map((item) => {
             const active = nav === item.key;
             const Icon = item.icon;
@@ -200,10 +200,10 @@ export function Sidebar({
         </nav>
 
         <div className="mt-6 px-1.5">
-          <div className="side-label !px-0">标签</div>
+          <div className="side-label !px-0">{COPY.tagsTitle}</div>
           {tagTree.length === 0 ? (
             <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--ink-muted)] opacity-80">
-              正文里写 #标签 就会出现在这里；用 / 分层，如 #读书/认知。
+              {COPY.sideTagsHint}
             </p>
           ) : (
             <div className="mt-2">

@@ -100,11 +100,11 @@ export function StatsView({ notes, now, onTag }: { notes: NoteView[]; now: numbe
           </div>
         </div>
         <div className="mt-3 flex items-center gap-1.5 text-[11px] tracking-[0.06em] text-[var(--ink-muted)]">
-          <span>少</span>
+          <span>{COPY.heatLow}</span>
           {HEAT_MIX.map((_, i) => (
             <span key={i} className="heat-box" style={{ background: heatTone(i) }} />
           ))}
-          <span>多</span>
+          <span>{COPY.heatHigh}</span>
         </div>
       </section>
 
@@ -127,7 +127,7 @@ export function StatsView({ notes, now, onTag }: { notes: NoteView[]; now: numbe
       <section className="panel panel-pad mt-4" aria-label={COPY.statsTags}>
         <h2 className={SECTION_HEAD}>{COPY.statsTags}</h2>
         {topTags.length === 0 ? (
-          <p className="text-[13px] text-[var(--ink-muted)]">还没有标签。在正文里写 #标签 即可。</p>
+          <p className="text-[13px] text-[var(--ink-muted)]">{COPY.statsNoTags}</p>
         ) : (
           <ul className="flex flex-col gap-0.5">
             {topTags.map((t) => (

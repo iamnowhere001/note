@@ -1,0 +1,200 @@
+/** 由 copy.ts 统一再导出的文案模板（只依赖限额常量，不反向引用 COPY）。 */
+import { HARD_LENGTH_LIMIT } from '@note/core';
+
+export function wordCountLabel(count: number): string {
+  return `字数统计：${count}`;
+}
+
+export function weeklySubtitle(weekLabel: string): string {
+  return `${weekLabel} · 周一至周日`;
+}
+
+export function weeklyHeatSummary(activeDays: number): string {
+  return `本周有 ${activeDays} 天记录了卡片`;
+}
+
+export function conflictCreatedAt(time: string): string {
+  return `副本产生于 ${time}`;
+}
+
+export function conflictImageCount(count: number): string {
+  return `图片 ${count} 张`;
+}
+
+export function conflictGroupLabel(count: number): string {
+  return `${count} 组冲突待处理`;
+}
+
+export function weeklyPicksHint(noteCount: number): string {
+  return `从本周 ${noteCount} 张卡片里抽 ${Math.min(noteCount, 3)} 张重读`;
+}
+
+export function weeklyDayCount(count: number): string {
+  return `${count} 张卡片`;
+}
+
+export function reviewSubtitle(days: number, count: number): string {
+  return `${days} 天前的卡片里挑 ${count} 张`;
+}
+
+export function reviewAgeLabel(days: number): string {
+  return `${days} 天`;
+}
+
+export function reviewCountLabel(count: number): string {
+  return `${count} 张`;
+}
+
+export function heatCellTitle(date: string, count: number): string {
+  return count > 0 ? `${date} · ${count} 张卡片` : `${date} · 没有记录`;
+}
+
+export function tagComposerHint(tagName: string): string {
+  return `自动加上 #${tagName}`;
+}
+
+export function randomHeroText(total: number): string {
+  return `从 ${total} 张卡片里随机翻一张旧卡片。`;
+}
+
+export function tagRenamePreview(count: number, merge: boolean): string {
+  return merge ? `将把 ${count} 张卡片上的这个标签合并到目标标签` : `将改写 ${count} 张卡片上的标签`;
+}
+
+export function tagMovePreview(count: number, tagCount: number): string {
+  return tagCount > 1 ? `将改写 ${count} 张卡片上的 ${tagCount} 个标签` : `将改写 ${count} 张卡片上的标签`;
+}
+
+export function tagDeleteHint(name: string, count: number): string {
+  return `将把 #${name} 从 ${count} 张卡片中移除，卡片本身会保留。`;
+}
+
+export function tagDeleteIncludeChildren(count: number): string {
+  return `同时删除子标签（${count} 个）`;
+}
+
+export function tagDeleteEmptyWarning(count: number): string {
+  return `其中 ${count} 张卡片会变成空白。`;
+}
+
+export function tagDeletedToast(count: number): string {
+  return count > 0 ? `已删除标签，改写了 ${count} 张卡片` : '已删除标签';
+}
+
+export function tagCountSummary(count: number, scope: 'subtree' | 'self' | 'leaf'): string {
+  if (scope === 'subtree') return `${count} 张卡片（含子标签）`;
+  if (scope === 'self') return `${count} 张卡片（仅此标签）`;
+  return `${count} 张卡片`;
+}
+
+export function storageClearedCache(count: number): string {
+  return count > 0 ? `已清理 ${count} 项本地图片缓存` : '没有可清理的图片缓存';
+}
+
+export function exportedTo(path: string): string {
+  return `已导出到 ${path}`;
+}
+
+export function flomoPreviewSummary(p: {
+  parsedCount: number;
+  newCount: number;
+  duplicateCount: number;
+  skippedCount: number;
+}): string {
+  return `识别 ${p.parsedCount} 条：新增 ${p.newCount} 条，重复 ${p.duplicateCount} 条，跳过 ${p.skippedCount} 条`;
+}
+
+export function trashDaysLeftText(days: number): string {
+  return `还有 ${days} 天到期`;
+}
+
+export function tagExported(filename: string): string {
+  return `已导出 ${filename}`;
+}
+
+export function flomoImported(count: number, images = 0, failed = 0): string {
+  const base = images > 0 ? `已导入 ${count} 张卡片（含 ${images} 张图片）` : `已导入 ${count} 张卡片`;
+  return failed > 0 ? `${base}；${failed} 张图片处理失败未导入` : base;
+}
+
+export function flomoSkippedSummary(skipped: Array<{ reason: string }>): string {
+  const counts = new Map<string, number>();
+  for (const item of skipped) counts.set(item.reason, (counts.get(item.reason) ?? 0) + 1);
+  return [...counts.entries()].map(([reason, count]) => `${reason} ${count} 条`).join('、');
+}
+
+export function flomoImagesIgnored(count: number): string {
+  return `有 ${count} 张图片未随卡片导入（来自 HTML 单文件、远程地址、重复卡片或缺文件）`;
+}
+
+export function flomoImagesReady(count: number): string {
+  return `将随卡片导入 ${count} 张图片`;
+}
+
+export function flomoMore(count: number): string {
+  return `另有 ${count} 条未在预览中列出`;
+}
+
+export function topicDeletedToast(name: string): string {
+  return `已删除主题「${name}」`;
+}
+
+export function topicSummary(count: number): string {
+  return `只读查询视图 · ${count} 张卡片`;
+}
+
+/** 顶栏同步状态文案：协议过旧 / 仅本机 / 离线待同步 / 同步中 / 待同步 / 已同步 */
+
+export function lengthLimitOver(current?: number): string {
+  return typeof current === 'number' ? `正文最多 ${HARD_LENGTH_LIMIT} 字，当前 ${current} 字。` : `正文最多 ${HARD_LENGTH_LIMIT} 字。`;
+}
+
+/** 卡片标签跳转按钮的 title */
+
+export function tagLinkTitle(name: string): string {
+  return `查看标签 #${name}`;
+}
+
+/** 卡片图片缩略图的无障碍名称 */
+
+export function trashOnlyHome(count: number): string {
+  return `时间线里暂时没有卡片，回收站里还有 ${count} 张。`;
+}
+
+/** 搜索结果计数行 */
+
+export function searchResultSummary(count: number, tag: string | null | undefined): string {
+  const base = `${count} 条结果 · 本地搜索`;
+  return tag ? `${base} · 标签 ${tag}` : base;
+}
+
+export function capsulesHint(count: number): string {
+  return `时间胶囊 · ${count} 张封存中`;
+}
+
+export function onThisDayHint(count: number): string {
+  return `那年今日 · ${count} 张`;
+}
+
+export function historySavedAtLabel(ts: number): string {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** 桌面端更新横幅标题：发现新版本 vX */
+
+export function updateAvailableTitle(version: string): string {
+  return `发现新版本 v${version}`;
+}
+
+/** 桌面端更新横幅标题：新版本 vX 已就绪 */
+
+export function updateReadyTitle(version: string): string {
+  return `新版本 v${version} 已就绪`;
+}
+
+/** 桌面端更新横幅标题：正在下载新版本 vX（percent 为 null 表示总大小未知） */
+
+export function updateDownloadingTitle(version: string, percent: number | null): string {
+  return percent === null ? `正在下载新版本 v${version}…` : `正在下载新版本 v${version}… ${percent}%`;
+}

@@ -13,6 +13,7 @@ interface ListProps {
   onEdit: (id: string, content: string) => void;
   onDelete: (id: string) => void;
   onTag: (name: string) => void;
+  canCopyLink?: boolean;
   readOnly?: boolean;
   /** 刚创建的卡片：短暂亮起一圈暖金「墨迹未干」光环 */
   freshId?: string | null;
@@ -32,6 +33,7 @@ function MemoListInner({
   onEdit,
   onDelete,
   onTag,
+  canCopyLink = false,
   readOnly = false,
   freshId = null,
   focusId = null,
@@ -83,7 +85,7 @@ function MemoListInner({
     return out;
   }, [groups, timelineBudget, timeline.length]);
 
-  const shared = { now, onPin, onEdit, onDelete, onTag, readOnly };
+  const shared = { now, onPin, onEdit, onDelete, onTag, canCopyLink, readOnly };
   return (
     <div className="pb-6">
       {shownPinned.length > 0 && (

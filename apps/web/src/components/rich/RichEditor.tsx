@@ -194,10 +194,13 @@ export const RichEditor = forwardRef<RichEditorHandle, Props>(function RichEdito
       setFloat(null);
       return;
     }
-    const above = rect.top - wrapRect.top > 52;
-    const top = Math.round(above ? rect.top - wrapRect.top - 46 : rect.bottom - wrapRect.top + 8);
+    const FLOAT_BAR_HEIGHT = 44;
+    const below = rect.bottom - wrapRect.top + 8;
+    const above = rect.top - wrapRect.top - 46;
+    // 优先放在选区下方；下方放不下（会盖住输入台底部工具条/发送键）时翻到选区上方
+    const top = Math.round(below + FLOAT_BAR_HEIGHT <= wrapRect.height ? below : above);
     const anchorX = rect.left - wrapRect.left + rect.width / 2;
-    const left = Math.round(Math.max(0, Math.min(anchorX - 112, Math.max(0, wrapRect.width - 224))));
+    const left = Math.round(Math.max(0, Math.min(anchorX - 116, Math.max(0, wrapRect.width - 232))));
     setFloat((prev) => (prev && prev.top === top && prev.left === left ? prev : { left, top }));
   }, [refreshToken, reportState]);
 
@@ -238,7 +241,8 @@ export const RichEditor = forwardRef<RichEditorHandle, Props>(function RichEdito
   const focusEnd = useCallback(() => {
     const root = rootRef.current;
     if (!root) return;
-    root.focus();
+    // 定位由外层负责（卡片编辑保持原位置、输入台本就在首屏），聚焦时不触发浏览器滚动
+    root.focus({ preventScroll: true });
     const range = root.ownerDocument.createRange();
     range.selectNodeContents(root);
     range.collapse(false);

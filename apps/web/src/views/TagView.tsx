@@ -23,6 +23,8 @@ interface Props extends NoteActions {
   focusTick: number;
   onOpenTag: (key: string) => void;
   onExportMarkdown: (includeChildren: boolean) => void;
+  /** 定位目标：从搜索结果等深链进入标签页时直接渲染到该卡片 */
+  focusId?: string | null;
 }
 
 export function TagView({
@@ -39,10 +41,12 @@ export function TagView({
   focusTick,
   onOpenTag,
   onExportMarkdown,
+  focusId = null,
   onPin,
   onEdit,
   onDelete,
   onTag,
+  canCopyLink,
 }: Props) {
   const [scope, setScope] = useState<'subtree' | 'self'>('subtree');
 
@@ -162,6 +166,8 @@ export function TagView({
           onEdit={onEdit}
           onDelete={onDelete}
           onTag={onTag}
+          canCopyLink={canCopyLink}
+          focusId={focusId}
         />
       )}
     </div>

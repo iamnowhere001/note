@@ -1,5 +1,6 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { COPY, trashDaysLeftText } from '../design/copy.ts';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { HARD_LENGTH_LIMIT } from '@note/core';
+import { COPY, lengthLimitOver, tagLinkTitle, trashDaysLeftText } from '../design/copy.ts';
 import { trashStatus } from '../domain/notes/trash.ts';
 import { noteLink } from '../app/tauri.ts';
 import { findRelated, getRelatedPool } from '../domain/notes/related.ts';
@@ -37,9 +38,25 @@ interface MemoCardProps {
   onLocate?: (id: string) => void;
   /** 刚创建的卡片：短暂亮起暖金光环（墨迹未干） */
   fresh?: boolean;
+  /** 已配置云端账号时才提供「复制链接」；仅本机时只复制可离线带走的纯文本 */
+  canCopyLink?: boolean;
 }
 
-function MemoCardInner({ note, now, onPin, onEdit, onDelete, onTag, onRestore, onDeleteForever, trashMode, readOnly = false, onLocate, fresh = false }: MemoCardProps) {
+function MemoCardInner({
+  note,
+  now,
+  onPin,
+  onEdit,
+  onDelete,
+  onTag,
+  onRestore,
+  onDeleteForever,
+  trashMode,
+  readOnly = false,
+  onLocate,
+  fresh = false,
+  canCopyLink = false,
+}: MemoCardProps) {
   const [editing, setEditing] = useState(false);
   const relatedOn = useRelatedEnabled();
   const [relatedState, setRelatedState] = useState<{ content: string; open: boolean; items: RelatedItem[] | null } | null>(null);
@@ -52,7 +69,43 @@ function MemoCardInner({ note, now, onPin, onEdit, onDelete, onTag, onRestore, o
   const moreRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const itemRef = useRef<HTMLLIElement>(null);
   const copyTimer = useRef<number | null>(null);
+  // 进入/退出编辑时记录卡片在视口里的位置，避免聚焦或高度变化把卡片滚出原来的位置
+  const enterAnchor = useRef<number | null>(null);
+  const exitAnchor = useRef<number | null>(null);
+  const restoreFocusOnExit = useRef(false);
+
+  const keepPosition = useCallback((top: number | null) => {
+    const li = itemRef.current;
+    if (top === null || !li) return;
+    const delta = li.getBoundingClientRect().top - top;
+    if (Math.abs(delta) > 1) window.scrollBy(0, delta);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (editing) {
+      const anchor = enterAnchor.current;
+      enterAnchor.current = null;
+      keepPosition(anchor);
+      // 编辑器自动增高/浏览器滚动锚定可能带来二次位移，下一帧再校准一次
+      if (anchor !== null) window.requestAnimationFrame(() => keepPosition(anchor));
+    } else if (restoreFocusOnExit.current) {
+      restoreFocusOnExit.current = false;
+      const anchor = exitAnchor.current;
+      exitAnchor.current = null;
+      keepPosition(anchor);
+      const focusBack = () => moreRef.current?.focus({ preventScroll: true });
+      if (anchor !== null) {
+        window.requestAnimationFrame(() => {
+          keepPosition(anchor);
+          focusBack();
+        });
+      } else {
+        focusBack();
+      }
+    }
+  }, [editing, keepPosition]);
 
   useEffect(() => {
     if (confirmDelete) confirmRef.current?.focus();
@@ -74,20 +127,30 @@ function MemoCardInner({ note, now, onPin, onEdit, onDelete, onTag, onRestore, o
     [],
   );
 
+  const focusMenuButton = useCallback(() => {
+    window.requestAnimationFrame(() => moreRef.current?.focus({ preventScroll: true }));
+  }, []);
+
   const startEdit = () => {
     if (readOnly) return;
+    enterAnchor.current = itemRef.current?.getBoundingClientRect().top ?? null;
     setDraft(note.content);
     setMenuOpen(false);
     setCopied(null);
     setEditKey((k) => k + 1);
     setEditing(true);
   };
+  const leaveEdit = () => {
+    exitAnchor.current = itemRef.current?.getBoundingClientRect().top ?? null;
+    restoreFocusOnExit.current = true;
+    setEditing(false);
+  };
   const saveEdit = () => {
     const next = draft.trim();
     if (next.length > 0 && next !== note.content) onEdit(note.id, next);
-    setEditing(false);
+    leaveEdit();
   };
-  const cancelEdit = () => setEditing(false);
+  const cancelEdit = () => leaveEdit();
 
   const { body, tags, lineCount } = useMemo(() => {
     const split = splitCardTags(note.content);
@@ -123,7 +186,8 @@ function MemoCardInner({ note, now, onPin, onEdit, onDelete, onTag, onRestore, o
     else window.location.hash = `#/note/${encodeURIComponent(id)}`;
   };
   const trash = trashMode ? trashStatus(note.deletedAt, now) : null;
-  const editingTooLong = editing && richVisibleLength(draft) > 10000;
+  const draftLength = editing ? richVisibleLength(draft) : 0;
+  const editingTooLong = editing && draftLength > HARD_LENGTH_LIMIT;
   const collapsible = !editing && lineCount > LONG_LINE_THRESHOLD;
 
   const copyText = async (text: string, kind: Exclude<CopiedKind, null>) => {
@@ -139,8 +203,10 @@ function MemoCardInner({ note, now, onPin, onEdit, onDelete, onTag, onRestore, o
 
   return (
     <li
+      ref={itemRef}
       className={`memo-item group${note.pinned && !trashMode ? ' is-pinned' : ''}${menuOpen ? ' is-menu-open' : ''}${fresh ? ' is-fresh' : ''}${editing ? ' is-editing' : ''}`}
       data-note-id={note.id}
+      data-note-state={editing ? 'editing' : menuOpen ? 'menu' : 'idle'}
     >
       {editing ? (
         <>
@@ -148,7 +214,7 @@ function MemoCardInner({ note, now, onPin, onEdit, onDelete, onTag, onRestore, o
             key={editKey}
             value={draft}
             onChange={setDraft}
-            ariaLabel="编辑卡片"
+            ariaLabel={COPY.editCardInput}
             autoFocus
             maxHeight={520}
             onSubmit={saveEdit}
@@ -157,14 +223,13 @@ function MemoCardInner({ note, now, onPin, onEdit, onDelete, onTag, onRestore, o
             className="memo-content memo-edit w-full"
           />
           <div className="memo-edit-bar">
-            <span className="memo-edit-hint">{COPY.composerHint}</span>
             {editingTooLong && (
               <span role="alert" className="text-[var(--danger)]">
-                正文最多 10000 字
+                {lengthLimitOver(draftLength)}
               </span>
             )}
             <div className="memo-edit-actions">
-              <span className="memo-edit-count tabular">{richVisibleLength(draft)}</span>
+              <span className="memo-edit-count tabular">{draftLength}</span>
               <button type="button" className="btn btn-text btn-sm" onClick={cancelEdit}>
                 {COPY.cancel}
               </button>
@@ -189,10 +254,10 @@ function MemoCardInner({ note, now, onPin, onEdit, onDelete, onTag, onRestore, o
               {note.pinned && !trashMode && (
                 <span className="chip">
                   <IconPin size={11} />
-                  置顶
+                  {COPY.pinnedBadge}
                 </span>
               )}
-              {note.conflictOf && <span className="chip">冲突副本</span>}
+              {note.conflictOf && <span className="chip">{COPY.conflictBadge}</span>}
               {note.deletedAt !== null && (
                 <span>{trash ? (trash.expired ? COPY.trashExpired : trashDaysLeftText(trash.daysLeft)) : ''}</span>
               )}
@@ -257,10 +322,12 @@ function MemoCardInner({ note, now, onPin, onEdit, onDelete, onTag, onRestore, o
                       note={note}
                       now={now}
                       copied={copied}
+                      canCopyLink={canCopyLink}
                       onPin={() => {
                         setMenuOpen(false);
                         setCopied(null);
                         onPin(note.id);
+                        focusMenuButton();
                       }}
                       onEdit={startEdit}
                       onCopyContent={() => void copyText(richToPlain(note.content), 'content')}
@@ -273,7 +340,7 @@ function MemoCardInner({ note, now, onPin, onEdit, onDelete, onTag, onRestore, o
                       onClose={() => {
                         setMenuOpen(false);
                         setCopied(null);
-                        window.requestAnimationFrame(() => moreRef.current?.focus());
+                        focusMenuButton();
                       }}
                     />
                   )}
@@ -296,7 +363,7 @@ function MemoCardInner({ note, now, onPin, onEdit, onDelete, onTag, onRestore, o
                   type="button"
                   onClick={() => onTag(t.name)}
                   className="tag-inline"
-                  title={`查看标签 #${t.name}`}
+                  title={tagLinkTitle(t.name)}
                 >
                   {t.text}
                 </button>
@@ -336,6 +403,7 @@ function MemoCardInner({ note, now, onPin, onEdit, onDelete, onTag, onRestore, o
                 type="button"
                 className="memo-related-toggle"
                 aria-expanded={related?.open ?? false}
+                aria-label={COPY.relatedButton}
                 title={COPY.relatedHint}
                 onClick={toggleRelated}
               >

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { setRelatedPool } from './domain/notes/related.ts';
-import { COPY, capsulesHint, exportedTo, onThisDayHint, storageClearedCache, syncStatusText, tagExported } from './design/copy.ts';
+import { COPY, capsulesHint, exportedTo, onThisDayHint, storageClearedCache, syncStatusText, tagExported, trashOnlyHome } from './design/copy.ts';
 import { Sidebar } from './components/Sidebar.tsx';
 import { TopBar } from './components/TopBar.tsx';
 import { Composer } from './components/Composer.tsx';
@@ -41,6 +41,7 @@ import { isTauri, tauriInvoke } from './app/tauri.ts';
 import { downloadBytes } from './domain/transfer/export.ts';
 import { renderTagMarkdown } from './domain/tags/tagExport.ts';
 import { useSync } from './hooks/useSync.ts';
+import { useFocusNote } from './hooks/useFocusNote.ts';
 import { flushAttachments } from './domain/transfer/attachments.ts';
 import { clearAttachmentCache } from './domain/transfer/attachment-blobs.ts';
 import { attachmentMetaOf, isAttachmentReady } from './domain/transfer/attachment-registry.ts';
@@ -249,16 +250,8 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     return () => window.clearInterval(id);
   }, []);
 
-  // 定位到指定卡片（#/note/:id）
-  useEffect(() => {
-    if (!route.focusId) return;
-    const el = document.querySelector<HTMLElement>(`[data-note-id="${CSS.escape(route.focusId)}"]`);
-    if (el) {
-      el.scrollIntoView({ block: 'center' });
-      el.classList.add('bg-[var(--accent-soft)]');
-      window.setTimeout(() => el.classList.remove('bg-[var(--accent-soft)]'), 1600);
-    }
-  }, [route.focusId, version]);
+  // 定位到指定卡片（#/note/:id）：找到高亮，找不到给出明确提示
+  useFocusNote({ focusId: route.focusId, version, showToast });
 
   // —— 本地写操作（永远先写本地，云端在后台追）——
   const { createNote, onPin, onEdit, onDelete, onRestore, onDeleteForever, onResolveConflict, onTag } = useNoteActions({
@@ -313,6 +306,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const { pinned, timeline } = useMemo(() => splitPinned(shownNotes), [shownNotes]);
   const groups = useMemo(() => groupByDay(timeline, dayNow, true), [timeline, dayNow]);
   const isEmpty = useMemo(() => !notes.some((n) => n.deletedAt === null), [notes]);
+  const trashedCount = useMemo(() => notes.filter((n) => n.deletedAt !== null).length, [notes]);
 
   // 版本历史弹窗（M6-07）：打开时读取本机历史，恢复也走普通编辑（会自动把当前正文存为旧版本）
   const historyNote = historyNoteId !== null ? (notes.find((n) => n.id === historyNoteId) ?? null) : null;
@@ -351,7 +345,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
 
   const statusText = syncStatusText({ protocolTooOld, email, online, syncing, pending, lastSyncAt });
 
-  const actions = { onPin, onEdit, onDelete, onTag };
+  const actions = { onPin, onEdit, onDelete, onTag, canCopyLink: email !== null };
   const syncHint = syncing ? COPY.syncSyncing : !email ? COPY.localOnly : !online ? COPY.offline : COPY.syncNow;
   const syncDisabled = !email || !online || syncing;
   const viewKey = base.view === 'tag' ? `tag:${base.tagKey}` : base.view === 'topic' ? `topic:${base.topicId}` : base.view;
@@ -442,8 +436,14 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                 )}
                 {isEmpty ? (
                   <div className="empty-state">
-                    <p>{COPY.emptyFirst}</p>
-                    <p className="empty-state-hint">{COPY.emptyFirstHint}</p>
+                    <p>{trashedCount > 0 ? trashOnlyHome(trashedCount) : COPY.emptyFirst}</p>
+                    {trashedCount > 0 ? (
+                      <button type="button" className="btn btn-line mt-3" onClick={() => navigate('#/trash')}>
+                        {COPY.trashLink}
+                      </button>
+                    ) : (
+                      <p className="empty-state-hint">{COPY.emptyFirstHint}</p>
+                    )}
                   </div>
                 ) : visibleActiveCount === 0 ? (
                   <p className="empty-state">{COPY.allSealedHome}</p>
@@ -471,6 +471,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                 onExportMarkdown={(includeChildren) =>
                   onExportTagMarkdown(activeTagName ?? base.tagKey ?? '', includeChildren)
                 }
+                focusId={route.focusId}
                 {...actions}
               />
             )}

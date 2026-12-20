@@ -1,4 +1,4 @@
-import { COPY } from '../design/copy.ts';
+import { COPY, WEEKDAY_SHORT } from '../design/copy.ts';
 import { IconHome, IconMenu, IconSearch } from './Icon.tsx';
 
 export interface TopCrumb {
@@ -20,11 +20,10 @@ export interface TopBarProps {
   onSearch: () => void;
 }
 
-const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
 
 function todayLabel(): string {
   const d = new Date();
-  return `${d.getMonth() + 1} 月 ${d.getDate()} 日 · 周${WEEK[d.getDay()]}`;
+  return `${d.getMonth() + 1} 月 ${d.getDate()} 日 · 周${WEEKDAY_SHORT[(d.getDay() + 6) % 7]}`;
 }
 
 function Crumbs({ crumbs, onHome, onCrumb, className }: { crumbs: TopCrumb[]; onHome: () => void; onCrumb?: (key: string) => void; className: string }) {
@@ -65,7 +64,7 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
     >
       <div className={`mx-auto flex w-full ${width} items-center justify-between gap-3 px-4 py-2.5 md:px-8 md:pt-6 md:pb-0`}>
         <div className="flex min-w-0 items-center gap-1 md:hidden">
-          <button type="button" onClick={onOpenSidebar} aria-label="打开导航" className="icon-btn -ml-2">
+          <button type="button" onClick={onOpenSidebar} aria-label={COPY.navOpen} className="icon-btn -ml-2">
             <IconMenu />
           </button>
           {hasCrumbs ? (
@@ -108,7 +107,7 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
               </>
             )}
           </span>
-          <button type="button" onClick={onSearch} className="icon-btn -mr-2 md:hidden" aria-label="搜索">
+          <button type="button" onClick={onSearch} className="icon-btn -mr-2 md:hidden" aria-label={COPY.searchFieldLabel}>
             <IconSearch />
           </button>
         </div>

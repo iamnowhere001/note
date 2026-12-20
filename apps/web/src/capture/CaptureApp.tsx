@@ -190,7 +190,7 @@ export function CaptureApp() {
   const createNew = token ? createTagOption(token.prefix, matches) : null;
   const options = useMemo(() => {
     const list = matches.map((c) => ({ label: `#${c.name}`, insert: c.name, meta: String(c.count) }));
-    if (createNew) list.push({ label: `创建新标签 #${createNew}`, insert: createNew, meta: '新' });
+    if (createNew) list.push({ label: `${COPY.composerCreateTag} #${createNew}`, insert: createNew, meta: COPY.composerCreateTagMeta });
     return list;
   }, [matches, createNew]);
   const optionsOpen = showCompletion && options.length > 0;
@@ -368,7 +368,7 @@ export function CaptureApp() {
           rows={4}
           placeholder={COPY.capturePlaceholder}
           title={COPY.captureImageHint}
-          aria-label="快捷记录内容"
+          aria-label={COPY.captureInput}
           aria-autocomplete="list"
           aria-expanded={optionsOpen}
           className="w-full flex-1 resize-none bg-transparent text-[15.5px] leading-[1.75] text-[var(--ink)] outline-none placeholder:text-[var(--ink-muted)]/65"
@@ -391,7 +391,7 @@ export function CaptureApp() {
         {optionsOpen && (
           <ul
             role="listbox"
-            aria-label="标签补全"
+            aria-label={COPY.composerTagCompletion}
             className="popover"
             style={{ top: 'auto', bottom: '100%', marginTop: 0, marginBottom: 6 }}
           >
@@ -420,7 +420,7 @@ export function CaptureApp() {
             type="button"
             onClick={insertTag}
             className="composer-tool"
-            title="在正文中直接输入 #标签"
+            title={COPY.captureTagTip}
             aria-label={COPY.composerAddTag}
           >
             <span className="font-medium text-[var(--accent)]" aria-hidden="true">

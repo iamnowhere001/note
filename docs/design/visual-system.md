@@ -211,9 +211,10 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `styles/rich.css` | 轻标记富文本排版（`strong`/`u`/`s`/列表）、`@memo` 胶囊、格式工具条、`#`/`@` 补全弹层 | `components/rich/*`（ADR-0018） |
 | `styles/conflicts.css` | 冲突副本处理台 | `ConflictView` |
 | `styles/cards.css` | 卡片列表、卡片菜单、标签胶囊、卡片联想 | `MemoCard` / `MemoList` |
+| `styles/touch.css` | 触屏/窄屏（≤767px 或粗指针）：可点区域 ≥44px、输入台工具行与格式条换行 | 新增触控目标时（保持首屏 CSS 预算） |
 | `styles/overlays.css` | 搜索弹层、下拉/补全、Toast | `SearchOverlay` / `TagMenu` / `Toast` |
 | `styles/views.css` | 分段控件、每周回顾、统计（热力/月度柱）、随机漫步 | `WeeklyView` / `StatsView` / `RandomView` |
-| `styles/settings.css` | 设置弹窗（左分类导航 · 右分组行）全部样式 | `SettingsView` 及设置面板 |
+| `styles/settings.css` | 设置弹窗（左分类导航 · 右分组行）全部样式；不进 `styles.css`，由 `SettingsView` 打开时以 `?inline` 注入、关闭即移除（只占设置打开后的成本，不占首屏 CSS 预算） | `SettingsView` 及设置面板 |
 | `styles/utilities.css` | 文本/滚动工具类、`prefers-reduced-motion`、`@keyframes` | 工具类与动效关键帧 |
 | `styles/desktop.css` | macOS Overlay 标题栏留白与拖动区、快捷记录小窗、镜像文本、PWA 安全区 | 桌面壳与 PWA |
 

@@ -3,12 +3,12 @@ import { useEffect, useState } from 'react';
 import { readStored } from '../app/router.ts';
 import type { ThemeMode } from '../types.ts';
 
-function normalize(v: string): ThemeMode {
-  return v === 'light' || v === 'dark' || v === 'system' ? v : 'system';
+export function normalizeTheme(v: string | null): ThemeMode {
+  return v === 'light' || v === 'dark' || v === 'system' ? v : 'light';
 }
 
 export function useTheme(): [ThemeMode, (mode: ThemeMode) => void] {
-  const [theme, setTheme] = useState<ThemeMode>(() => normalize(readStored('note.theme', 'system')));
+  const [theme, setTheme] = useState<ThemeMode>(() => normalizeTheme(readStored('note.theme', 'light')));
 
   useEffect(() => {
     const root = document.documentElement;

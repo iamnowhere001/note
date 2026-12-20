@@ -1,5 +1,5 @@
 /** 设置弹窗：居中浮层（左分类导航 · 右分组行），按环境与登录态收敛分类；Esc / 遮罩 / 关闭按钮退出 */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { COPY } from '../design/copy.ts';
 import { resolveSettingsSection, visibleSettingsSections, type SettingsSection } from '../domain/prefs/settingsNav.ts';
 import type { FontPrefs } from '../domain/prefs/fontPrefs.ts';
@@ -15,6 +15,7 @@ import { SettingsRail, SECTION_META, type RailStatus } from '../components/Setti
 import { SettingsReview } from '../components/SettingsReview.tsx';
 import { SettingsShortcuts } from '../components/SettingsShortcuts.tsx';
 import { SettingsSync } from '../components/SettingsSync.tsx';
+import settingsCss from '../styles/settings.css?inline';
 
 interface Props {
   theme: ThemeMode;
@@ -53,6 +54,15 @@ export function SettingsView({
   const active = resolveSettingsSection(section, groups);
   const meta = SECTION_META[active];
   const status: RailStatus = loggedIn ? 'cloud' : desktop ? 'desktop' : 'local';
+
+  // 设置弹窗样式只在打开时注入：16KB 的设置样式不占首屏样式预算（关闭即移除）
+  useLayoutEffect(() => {
+    const style = document.createElement('style');
+    style.dataset.settingsCss = '';
+    style.textContent = settingsCss;
+    document.head.appendChild(style);
+    return () => style.remove();
+  }, []);
 
   // 打开时锁滚动、聚焦弹窗，关闭时把焦点还给触发按钮
   useEffect(() => {

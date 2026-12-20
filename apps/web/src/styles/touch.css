@@ -1,0 +1,65 @@
+/* 触屏与窄屏：可点区域至少 44px，输入台工具行与格式条放不下时换行（不横向裁切） */
+@layer components {
+  @media (max-width: 767px), (pointer: coarse) {
+    .memo-more,
+    .memo-act,
+    .memo-menu-item,
+    .memo-edit-actions .btn,
+    .composer-tool,
+    .composer-send {
+      min-height: 44px;
+    }
+
+    .memo-more {
+      width: 44px;
+      height: 44px;
+      margin: -7px -7px -7px 0;
+    }
+
+    .memo-edit-actions .btn,
+    .composer-tool {
+      min-width: 44px;
+    }
+
+    .composer-footer {
+      flex-wrap: wrap;
+    }
+
+    .composer-tools {
+      flex: 1 0 100%;
+      flex-wrap: wrap;
+      gap: 0;
+    }
+
+    .composer-tool {
+      padding: 0;
+      justify-content: center;
+    }
+
+    .composer-tool-icon {
+      width: 44px;
+    }
+
+    .composer-tool-sep {
+      display: none;
+    }
+
+    .composer-actions {
+      margin-left: auto;
+    }
+
+    .composer-send {
+      width: 44px;
+    }
+
+    .rich-format-bar {
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
+
+    .rich-inline-format-bar {
+      display: flex;
+      width: fit-content;
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { COPY } from '../design/copy.ts';
+import { COPY, searchResultSummary } from '../design/copy.ts';
 import { parseQuery, type NoteView } from '../domain/notes/view.ts';
 import { applySearchCompletion, detectSearchCompletion, searchTokenLabel, type SearchCompletionOption } from '../domain/search/searchCompletion.ts';
 import {
@@ -210,7 +210,7 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
                   }
                 }}
                 placeholder={COPY.searchPlaceholder}
-                aria-label="搜索"
+                aria-label={COPY.searchFieldLabel}
                 aria-autocomplete="list"
                 aria-expanded={showCompletion}
                 aria-controls={showCompletion ? 'search-completion-listbox' : undefined}
@@ -254,7 +254,7 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
                       setQuery(tokens.filter((_, j) => j !== i).join(' '));
                     }}
                     className="chip cursor-pointer transition-colors hover:bg-[var(--accent-soft)]"
-                    title="移除这个条件"
+                    title={COPY.searchRemoveCondition}
                   >
                     {searchTokenLabel(t)} ×
                   </button>
@@ -325,7 +325,7 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
                 <p className="mt-1">{COPY.searchPinyinTip}</p>
                 <p className="mt-1">
                   {COPY.searchTipPrefix}{' '}
-                  <code className="search-hint-key">#标签</code>{' '}
+                  <code className="search-hint-key">{COPY.searchTagToken}</code>{' '}
                   <code className="search-hint-key">has:image</code>{' '}
                   <code className="search-hint-key">is:pinned</code>{' '}
                   <code className="search-hint-key">after:2026-01-01</code>
@@ -340,8 +340,7 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
             <>
               <div className="flex items-center justify-between gap-2 px-3.5 pb-1.5">
                 <p className="text-[11px] tracking-[0.12em] text-[var(--ink-muted)]" role="status">
-                  {hits.length} 条结果 · 本地搜索
-                  {parsed.tag ? ` · 标签 ${parsed.tag}` : ''}
+                  {searchResultSummary(hits.length, parsed.tag)}
                 </p>
                 <div className="seg shrink-0" role="group" aria-label={COPY.searchSortLabel}>
                   {sortOptions.map((o) => (

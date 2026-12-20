@@ -49,7 +49,7 @@
 | `design/` | 单源层 | 设计令牌 `tokens.ts`、界面文案 `copy.ts`（+ `settingsCopy.ts`） | 无 |
 | `hooks/` | 副作用层 | `use*` React hooks：写操作、同步生命周期、快捷键、主题、快捷记录等 | store / api / domain / app |
 | `components/` `views/` `capture/` | 界面层 | 通用组件（含 `rich/`：`RichEditor` `RichFormatBar` `RichContent` `richDom` `richSelection`）、路由视图、快捷记录小窗界面 | 向内任意 |
-| `styles/` | 样式层 | CSS 模块，由 `styles.css` 按顺序 `@import`（见 `docs/design/visual-system.md`「样式文件地图」） | 无 |
+| `styles/` | 样式层 | CSS 模块，由 `styles.css` 按顺序 `@import`；`settings.css` 由 `SettingsView` 打开时按需注入（见 `docs/design/visual-system.md`「样式文件地图」） | 无 |
 
 **`domain/` 子域**（每个模块与同目录 `*.test.ts` 成对）：
 
