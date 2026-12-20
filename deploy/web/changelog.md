@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-20
+
+### Added
+
+- **M12-03 发版流程极速化：一条命令发布与并行质量门**：完成：新增 scripts/release-lib.mjs（纯函数 + 10 例单测）与 scripts/release-flow.mjs（preflight → bump → verify → [e2e] → bundle → commit → desktop → publish → deploy，支持 --dry-run / --from 续跑 / --skip 跳阶段）；版本号五处 + Cargo.lock 自动同步、CHANGELOG 归档、README 下载段更新；release.mjs 支持 --publish 幂等上传 GitHub Release；selfhost:bundle 与 selfhost:upgrade 支持 --reuse-dist 复用 dist（校验 dist/version.json）；verify 改为并行质量门。；偏差：turbo build 输入补根 package.json（否则版本变化仍命中旧缓存，实测发现并修复）；e2e 默认不纳入发版（main 当前 experience.spec 390/320px 有 2 例既有失败），需 --e2e 显式开启；未新增 CI 自动发版（签名私钥与账号归属待定）。；验证：本地阶段实跑 pnpm release 0.2.0（bump → verify → bundle → commit + tag，随后回退）；desktop/publish/deploy 通过 --dry-run 验证（本机 gh 未登录、未配置自部署实例），pnpm verify 全绿。
+- **顶部输入台吸顶与编辑输入态精修**：顶部 Composer 装入 `ComposerDock`（桌面贴视口顶，移动端贴顶栏由 `TopBar` 实测高度写入 `--topbar-h`）；未吸顶透明与页面无缝，吸顶后 88% `--bg` + 14px 模糊盖住滚过卡片。卡片编辑态底栏对齐输入台：左侧无边框格式工具行（B/U/S/无序/有序），右侧字数、取消与方形墨色发送键（`aria-label="保存"`）；输入台工具行补分组竖线。新增 `e2e/cohesion.spec.ts` 3 例（桌面吸顶与回顶、编辑底栏、390 贴顶栏）；`pnpm verify` 全绿（JS 189.2KB / CSS 13.6KB），端到端 30 通过、2 skipped，视觉基线已刷新。
+- **M12-02 全应用体验一致性精修**：视图切换滚动复位、子页头操作统一、卡片联想收进头部星标、输入台/搜索/设置移动端与触屏目标精修；随机漫步下拉样式全局化、统计标签分布响应式。；偏差：App.tsx 为守住 600 行红线抽出 useAppChrome/useNoteHistory 两个 hook；卡片联想按钮用 .memo-spark 类名避免与 .memo-more 测试选择器冲突；设置文案同步改为「在每张卡片上」。；验证：pnpm verify 全绿（CSS 13.4KB / JS 188.8KB）；e2e 27 passed（新增 cohesion.spec.ts 4 例），视觉基线已更新。
+- **M12-01 记录与复查体验打磨**：记录与复查体验对照 flomo 补齐：富文本选区/列表切换与格式回填、卡片编辑/菜单定位保持与焦点归还、定位高亮与未找到提示、仅本机纯文本复制且不渲染复制链接、新安装默认浅色且首帧不跳变、空态真实统计与回收站入口、图片替代文本与统一限额文案、触屏 44px 与移动换行、原图查看器固定关闭键与 Esc 归还焦点；新增 e2e/experience.spec.ts（10 用例）。；偏差：移除卡片 content-visibility:auto 与编辑栏快捷键提示（按视觉规范）；copy.ts 超出 600 行，纯模板函数拆至 copyTemplates.ts 再导出；触屏规则合并至 styles/touch.css，设置样式改为打开时注入以守住 15KB CSS 预算；移动端视觉基线 home-mobile-light 已更新。；验证：pnpm verify 通过（CSS 13.2KB / JS 188.3KB）；端到端 23 通过、2 个 @bench 跳过；真实 flomo 登录态、Safari/Firefox 与真机触屏未验证。
+- **M11-01 Web 与 macOS 桌面端性能体验优化（快照复用、渐进时间线、桌面批量写入）**：完成：本地镜像只读快照复用于未改卡片；App 以按日/胶囊时钟稳定派生并去掉全量克隆与重复排序；MemoCard/MemoList 按需解析、memo 化、全局智能开关订阅与 60 张渐进追加（保留 data-note-id 与深链 focusId 首帧渲染）；桌面端合并同事件循环写入为 db_exec_batch + Rust apply_ops 单次外层提交，孤儿标签只清理本次改动候选。基准：1 万卡 reload→ready 5496→912ms、滚动 60.1fps/0 长帧，2 万卡搜索 P95 18.7ms（<100ms 门限）；首屏 JS 184.0/200KB、CSS 15.0/15.0KB，pnpm verify、E2E 15 项（2 skipped）与 cargo check 全过。
+- **macOS 应用内更新（启动检查 → 应用内下载 → 重启即更新）**：桌面壳接入 `tauri-plugin-updater`（ADR-0019），新增 `update_check` / `update_download` / `update_restart` 命令与 `note://update-progress` 进度事件；更新源为 GitHub Releases `releases/latest/download/latest.json`，更新包用 minisign 公钥校验后原地替换 `.app`（本地库不动）。前端新增 `domain/about/update.ts` 纯状态机、`hooks/useDesktopUpdate.ts`、启动横幅 `UpdateBanner` 与设置 → 关于的手动检查/下载/重试/重启；发布脚本生成 `Note.app.tar.gz(.sig)` 与 `latest.json`。测试：更新状态机与进度 5 例，`pnpm verify` 全绿；`docs/release.md` 与桌面 `AGENTS.md` 同步更新。偏差：按用户明确需求新增 Rust 依赖 `tauri-plugin-updater`；未引入前端 updater 包；Apple 签名/公证仍待拍板。
+- **M10-01 富文本轻标记与 @memo 提及（加粗/下划线/删除线/列表与卡片跳转）**：完成：新增 domain/rich（轻标记解析、纯文本换算、@memo 候选过滤）与 components/rich（contentEditable RichEditor、选区浮条与 Aa 格式面板、RichContent 渲染），输入台/卡片编辑/搜索高亮/历史版本接入，底部工具栏改为 #/图片/Aa/列表/@/时间胶囊；@ 提及插入不可编辑胶囊并在卡片内点击跳转 #/note/<id>，原有 # 标签补全、草稿、图片、快捷键与同步存储兼容；文案进 copy.ts，ADR-0018。验证：web 单测 47 文件 223 例、pnpm verify 全绿（JS 181.4KB / CSS 15.0KB），e2e rich-editor 6 条 + critical-path/a11y/visual 通过并刷新 5 张视觉快照。偏差：v3.0 原「不做富文本」范围按用户要求调整；未引入编辑器依赖；CaptureApp/冲突视图仍为纯文本。
+
 ## [0.1.0] - 2026-12-20
 
 ### Added

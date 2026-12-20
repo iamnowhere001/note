@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-20
+
 ### Added
 
 - **M12-03 发版流程极速化：一条命令发布与并行质量门**：完成：新增 scripts/release-lib.mjs（纯函数 + 10 例单测）与 scripts/release-flow.mjs（preflight → bump → verify → [e2e] → bundle → commit → desktop → publish → deploy，支持 --dry-run / --from 续跑 / --skip 跳阶段）；版本号五处 + Cargo.lock 自动同步、CHANGELOG 归档、README 下载段更新；release.mjs 支持 --publish 幂等上传 GitHub Release；selfhost:bundle 与 selfhost:upgrade 支持 --reuse-dist 复用 dist（校验 dist/version.json）；verify 改为并行质量门。；偏差：turbo build 输入补根 package.json（否则版本变化仍命中旧缓存，实测发现并修复）；e2e 默认不纳入发版（main 当前 experience.spec 390/320px 有 2 例既有失败），需 --e2e 显式开启；未新增 CI 自动发版（签名私钥与账号归属待定）。；验证：本地阶段实跑 pnpm release 0.2.0（bump → verify → bundle → commit + tag，随后回退）；desktop/publish/deploy 通过 --dry-run 验证（本机 gh 未登录、未配置自部署实例），pnpm verify 全绿。
