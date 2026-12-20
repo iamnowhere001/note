@@ -26,6 +26,12 @@
 
 路线与待办优先级见 [`docs/ROADMAP.md`](docs/ROADMAP.md)，任务卡状态见 [`docs/tasks/README.md`](docs/tasks/README.md)。
 
+## 下载安装（v0.1.0）
+
+- **macOS（Apple Silicon）**：从 [Releases · v0.1.0](https://github.com/iamnowhere001/note/releases/tag/v0.1.0) 下载 `Note_0.1.0_aarch64.dmg` 与 `SHA256SUMS.txt`，校验后把 `Note.app` 拖进「应用程序」。
+- 安装包为 ad-hoc 签名、未公证：首次打开若被 Gatekeeper 拦截，右键「打开」或在「系统设置 → 隐私与安全性」点「仍要打开」，也可执行 `xattr -dr com.apple.quarantine /Applications/Note.app`。
+- 完整变更见 [`CHANGELOG.md`](CHANGELOG.md)；Web 版请按下文部署到你自己的 Cloudflare 账号，或本地 `pnpm dev:web`。
+
 ## 快速开始（本地）
 
 要求：Node ≥ 24、pnpm 12。
