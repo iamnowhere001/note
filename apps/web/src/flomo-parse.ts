@@ -1,6 +1,13 @@
-/** flomo 导出 HTML → 卡片（时间、正文、标签）；结构不匹配的条目跳过并记录原因。 */
+/** flomo 导出 HTML → 卡片（时间、正文、标签、图片引用）；结构不匹配的条目跳过并记录原因。 */
 import { graphemeLength, HARD_LENGTH_LIMIT } from '@note/core';
 import { findAll, findFirst, hasClass, parseHtml, textOf, type HtmlElement, type HtmlNode } from './flomo-html.ts';
+
+export interface FlomoImage {
+  /** HTML 里的原始 src */
+  src: string;
+  /** ZIP 内解析到的归档路径；单文件 HTML / 远程 URL / 找不到时为空 */
+  path: string | null;
+}
 
 export interface FlomoCard {
   /** 卡片原始创建时间（毫秒时间戳，按本地时区解释 flomo 的墙上时间） */
@@ -9,6 +16,8 @@ export interface FlomoCard {
   dateText: string;
   /** 纯文本正文，保留内联 #标签 */
   content: string;
+  /** 卡片内图片（按出现顺序） */
+  images: FlomoImage[];
 }
 
 export interface FlomoSkip {
@@ -19,7 +28,8 @@ export interface FlomoSkip {
 export interface FlomoHtmlResult {
   cards: FlomoCard[];
   skipped: FlomoSkip[];
-  ignoredImages: number;
+  /** memo 内 img 标签总数（含跳过/重复卡片） */
+  imageCount: number;
   containers: number;
 }
 
@@ -124,19 +134,26 @@ export function parseFlomoDate(raw: string): number | null {
   return date.getTime();
 }
 
-/** 解析单个 flomo 导出 HTML 文档 */
-export function parseFlomoHtml(html: string): FlomoHtmlResult {
+/**
+ * 解析单个 flomo 导出 HTML 文档。
+ * `resolveImage` 可选：把卡片图片的 src 解析为归档内路径（ZIP 导入时传入）；缺省或返回 null 记为未解析。
+ */
+export function parseFlomoHtml(
+  html: string,
+  resolveImage?: (src: string) => string | null,
+): FlomoHtmlResult {
   const root = parseHtml(html);
   const memos = findAll(root, (el) => el.tag === 'div' && hasClass(el, 'memo'));
   const cards: FlomoCard[] = [];
   const skipped: FlomoSkip[] = [];
-  let ignoredImages = 0;
+  let imageCount = 0;
 
   for (const memo of memos) {
     const timeEl = findFirst(memo, (el) => hasClass(el, 'time'));
     const contentEl = findFirst(memo, (el) => hasClass(el, 'content'));
     const dateText = timeEl ? textOf(timeEl).replace(/\s+/g, ' ').trim() : '';
-    ignoredImages += findAll(memo, (el) => el.tag === 'img').length;
+    const imgEls = findAll(memo, (el) => el.tag === 'img');
+    imageCount += imgEls.length;
     if (!contentEl) {
       skipped.push({ dateText, reason: '找不到正文' });
       continue;
@@ -155,8 +172,14 @@ export function parseFlomoHtml(html: string): FlomoHtmlResult {
       skipped.push({ dateText, reason: `超过 ${HARD_LENGTH_LIMIT} 字上限` });
       continue;
     }
-    cards.push({ createdAt, dateText, content });
+    const images: FlomoImage[] = [];
+    for (const img of imgEls) {
+      const src = (img.attrs.src ?? img.attrs['data-src'] ?? '').trim();
+      if (!src) continue;
+      images.push({ src, path: resolveImage ? resolveImage(src) : null });
+    }
+    cards.push({ createdAt, dateText, content, images });
   }
 
-  return { cards, skipped, ignoredImages, containers: memos.length };
+  return { cards, skipped, imageCount, containers: memos.length };
 }

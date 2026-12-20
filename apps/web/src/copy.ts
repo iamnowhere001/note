@@ -152,7 +152,7 @@ export const COPY = {
   flomoConfirm: '确认导入',
   flomoEmpty: '没有可导入的新卡片。',
   dataHint:
-    '导出为 ZIP（notes.json、按月份 Markdown 与 manifest 校验和），离线可用；导入支持 ZIP 或 JSON，会覆盖本地数据，导入前建议先导出一份。flomo 导出包（HTML / ZIP）只解析时间、正文与标签，先预览再写入、按创建时间与内容去重，图片暂不导入。',
+    '导出为 ZIP（notes.json、按月份 Markdown 与 manifest 校验和），离线可用；导入支持 ZIP 或 JSON，会覆盖本地数据，导入前建议先导出一份。flomo 导出包（HTML / ZIP）只解析时间、正文与标签，先预览再写入、按创建时间与内容去重，ZIP 内能对应到的图片会随卡片导入。',
   clearLocal: '清空本地缓存',
   tagRename: '重命名 / 合并',
   tagRenameTitle: '重命名或合并标签',
@@ -198,6 +198,8 @@ export const COPY = {
   tagScopeAll: '含子标签',
   tagScopeSelf: '仅此标签',
   tagEmpty: '这个标签下暂时没有卡片。',
+  tagExportMarkdown: '导出 Markdown',
+  tagExportFailed: '导出 Markdown 失败，请稍后再试。',
   storageFull: '本地存储空间不足，新内容可能无法保存。先导出备份，或在设置里清理图片缓存。',
   storageExport: '导出',
   storageClearCache: '清理图片缓存',
@@ -221,6 +223,8 @@ export const COPY = {
   restore: '恢复',
   deleteForever: '永久删除',
   confirmDeleteForever: '永久删除后不可恢复，确定吗？',
+  confirmDeleteYes: '确认永久删除',
+  trashExpired: '已到期，等待清理',
   trashEmpty: '回收站是空的。',
   trashSub: '删除的卡片在回收站保留 30 天，期间可以恢复；到期后由维护任务自动清理。',
   back: '返回',
@@ -407,8 +411,17 @@ export function flomoPreviewSummary(p: {
   return `识别 ${p.parsedCount} 条：新增 ${p.newCount} 条，重复 ${p.duplicateCount} 条，跳过 ${p.skippedCount} 条`;
 }
 
-export function flomoImported(count: number): string {
-  return `已导入 ${count} 张卡片`;
+export function trashDaysLeftText(days: number): string {
+  return `还有 ${days} 天到期`;
+}
+
+export function tagExported(filename: string): string {
+  return `已导出 ${filename}`;
+}
+
+export function flomoImported(count: number, images = 0, failed = 0): string {
+  const base = images > 0 ? `已导入 ${count} 张卡片（含 ${images} 张图片）` : `已导入 ${count} 张卡片`;
+  return failed > 0 ? `${base}；${failed} 张图片处理失败未导入` : base;
 }
 
 export function flomoSkippedSummary(skipped: Array<{ reason: string }>): string {
@@ -418,7 +431,11 @@ export function flomoSkippedSummary(skipped: Array<{ reason: string }>): string 
 }
 
 export function flomoImagesIgnored(count: number): string {
-  return `已忽略 ${count} 张图片（图片导入暂未支持）`;
+  return `有 ${count} 张图片未随卡片导入（来自 HTML 单文件、远程地址、重复卡片或缺文件）`;
+}
+
+export function flomoImagesReady(count: number): string {
+  return `将随卡片导入 ${count} 张图片`;
 }
 
 export function flomoMore(count: number): string {

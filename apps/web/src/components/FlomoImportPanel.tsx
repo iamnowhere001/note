@@ -3,6 +3,7 @@ import {
   COPY,
   flomoConfirmLabel,
   flomoImagesIgnored,
+  flomoImagesReady,
   flomoMore,
   flomoPreviewSummary,
   flomoSkippedSummary,
@@ -118,6 +119,11 @@ export function FlomoImportPanel({ onPreview, onCommit }: Props) {
           {preview.skipped.length > 0 && (
             <p className="mt-2 text-[12px] leading-relaxed text-[var(--ink-muted)]">
               跳过原因：{flomoSkippedSummary(preview.skipped)}
+            </p>
+          )}
+          {preview.readyImages > 0 && (
+            <p className="mt-1 text-[12px] leading-relaxed text-[var(--ink-muted)]">
+              {flomoImagesReady(preview.readyImages)}
             </p>
           )}
           {preview.ignoredImages > 0 && (

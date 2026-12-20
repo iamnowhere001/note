@@ -263,7 +263,7 @@ export function Sidebar({
             >
               <IconCopy className="nav-icon" size={15} />
               {COPY.navConflicts}
-              <span className="nav-count tabular" aria-label={conflictGroupLabel(conflictCount)}>
+              <span className="nav-count tabular" title={conflictGroupLabel(conflictCount)}>
                 {conflictCount}
               </span>
             </button>

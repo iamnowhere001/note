@@ -15,6 +15,7 @@ import { switchDesktopStore } from './bootstrap.ts';
 import { isDesktopStore } from './store-desktop.ts';
 import { normalizeOrigin } from './desktopToken.ts';
 import { backupFileName, downloadBytes, exportZip, importBackup } from './export.ts';
+import { linkAttachmentsToNote } from './attachment-registry.ts';
 import { isTauri, tauriInvoke } from './tauri.ts';
 import { desktopMerged } from './settingsCopy.ts';
 import type { SettingsCallbacks, ThemeMode } from './types.ts';
@@ -205,9 +206,29 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
     },
     async importFlomo(preview) {
       let imported = 0;
+      let imagesImported = 0;
+      let imageFailures = 0;
+      let processImage: ((blob: Blob) => Promise<{ record: { id: string } }>) | null = null;
       try {
         for (const card of preview.newCards) {
-          d.engine.createNote({ content: card.content, createdAt: card.createdAt });
+          const attachmentIds: string[] = [];
+          if (card.assets.length > 0) {
+            if (!processImage) {
+              const mod = await import('./image-process.ts');
+              processImage = mod.processImageBlob;
+            }
+            for (const asset of card.assets) {
+              try {
+                const processed = await processImage(new Blob([asset.bytes as unknown as BlobPart]));
+                attachmentIds.push(processed.record.id);
+                imagesImported += 1;
+              } catch {
+                imageFailures += 1;
+              }
+            }
+          }
+          const created = d.engine.createNote({ content: card.content, createdAt: card.createdAt, attachmentIds });
+          linkAttachmentsToNote(attachmentIds, created.id);
           imported += 1;
           // 每 10 张让出主线程，避免大批量导入卡住界面；推送分批由 SyncEngine 的 pushLimit 控制
           if (imported % 10 === 0) await new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -219,7 +240,7 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
       }
       d.refresh();
       d.scheduleSync();
-      d.showToast(flomoImported(imported));
+      d.showToast(flomoImported(imported, imagesImported, imageFailures));
       return imported;
     },
     clearLocal() {

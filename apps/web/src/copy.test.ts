@@ -92,6 +92,10 @@ const REQUIRED_KEYS = [
   'conflictChooseRight',
   'conflictMerge',
   'conflictMergeConfirm',
+  'confirmDeleteYes',
+  'trashExpired',
+  'tagExportMarkdown',
+  'tagExportFailed',
 ] as const;
 
 describe('文案快照（copy.ts 是界面文案唯一来源）', () => {

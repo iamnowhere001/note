@@ -116,7 +116,7 @@ export const SETTINGS_COPY = {
   dataImportDesc: '支持 JSON / ZIP，会覆盖这台设备的本地数据；导入前建议先导出一份。',
   dataImportButton: '选择文件',
   dataFlomoTitle: '从 flomo 导入',
-  dataFlomoDesc: '解析 flomo 导出的 HTML / ZIP，先预览再写入，按创建时间与内容去重；图片暂不导入。',
+  dataFlomoDesc: '解析 flomo 导出的 HTML / ZIP，先预览再写入，按创建时间与内容去重；ZIP 内能对应到的图片会随卡片一起导入。',
   dataFlomoButton: '选择导出包',
   dataStorageGroup: '本地存储',
   dataImageCacheTitle: '图片缓存',

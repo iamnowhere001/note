@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { LocalNote } from '@note/sync';
 import { COPY, tagCountSummary, tagSelfEmpty } from '../copy.ts';
 import { Composer } from '../components/Composer.tsx';
-import { IconArrowLeft, IconEdit } from '../components/Icon.tsx';
+import { IconArchive, IconArrowLeft, IconEdit } from '../components/Icon.tsx';
 import { MemoList } from '../components/MemoList.tsx';
 import type { TagCandidate } from '../tagCompletion.ts';
 import type { NoteActions } from '../types.ts';
@@ -22,6 +22,7 @@ interface Props extends NoteActions {
   onOpenTag: (key: string) => void;
   onBack: () => void;
   onEditTag: () => void;
+  onExportMarkdown: (includeChildren: boolean) => void;
 }
 
 export function TagView({
@@ -38,6 +39,7 @@ export function TagView({
   onOpenTag,
   onBack,
   onEditTag,
+  onExportMarkdown,
   onPin,
   onEdit,
   onDelete,
@@ -75,6 +77,16 @@ export function TagView({
           <p className="page-sub tabular">{tagCountSummary(shownNotes.length, scopeKind)}</p>
         </div>
         <div className="page-head-actions">
+          <button
+            type="button"
+            onClick={() => onExportMarkdown(subtree)}
+            disabled={shownNotes.length === 0}
+            title={COPY.tagExportMarkdown}
+            className="btn btn-text btn-sm disabled:opacity-45"
+          >
+            <IconArchive size={14} />
+            {COPY.tagExportMarkdown}
+          </button>
           <button type="button" onClick={onEditTag} className="btn btn-text btn-sm">
             <IconEdit size={14} />
             {COPY.tagEditButton}

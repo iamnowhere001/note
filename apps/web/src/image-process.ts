@@ -105,9 +105,9 @@ async function encodeThumb(decoded: Decoded): Promise<{ blob: Blob; mime: string
   throw new Error(COPY.imageProcessFailed);
 }
 
-export async function processImageFile(file: File): Promise<ProcessedImage> {
-  if (file.size > MAX_INPUT_BYTES) throw new Error(COPY.imageTooLarge);
-  const inputBytes = new Uint8Array(await file.arrayBuffer());
+export async function processImageBlob(blob: Blob): Promise<ProcessedImage> {
+  if (blob.size > MAX_INPUT_BYTES) throw new Error(COPY.imageTooLarge);
+  const inputBytes = new Uint8Array(await blob.arrayBuffer());
   const sniffed = sniffImageMime(inputBytes);
   if (!sniffed) throw new Error(COPY.imageUnsupported);
   if (inputBytes.length === 0) throw new Error(COPY.imageUnsupported);
@@ -146,4 +146,8 @@ export async function processImageFile(file: File): Promise<ProcessedImage> {
   } finally {
     decoded.release();
   }
+}
+
+export async function processImageFile(file: File): Promise<ProcessedImage> {
+  return processImageBlob(file);
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { COPY, storageClearedCache, syncStatusText } from './copy.ts';
+import { COPY, exportedTo, storageClearedCache, syncStatusText, tagExported } from './copy.ts';
 import { Sidebar } from './components/Sidebar.tsx';
 import { TopBar } from './components/TopBar.tsx';
 import { Composer } from './components/Composer.tsx';
@@ -28,6 +28,9 @@ import { useCaptureInbox } from './useCaptureInbox.ts';
 import { useCaptureShortcutSync } from './useCaptureShortcut.ts';
 import { useDesktopLinks } from './useDesktopLinks.ts';
 import { isMacDesktop } from './desktop.ts';
+import { isTauri, tauriInvoke } from './tauri.ts';
+import { downloadBytes } from './export.ts';
+import { renderTagMarkdown } from './tagExport.ts';
 import { useSync } from './useSync.ts';
 import { flushAttachments } from './attachments.ts';
 import { clearAttachmentCache } from './attachment-blobs.ts';
@@ -86,6 +89,31 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(null), actionLabel ? 6000 : 3600);
   }, []);
+
+  const onExportTagMarkdown = useCallback(
+    (tagName: string, includeChildren: boolean) => {
+      try {
+        const result = renderTagMarkdown(store.listNotes(), tagName, { includeChildren, now: Date.now() });
+        if (result.count === 0) return;
+        const bytes = new TextEncoder().encode(result.markdown);
+        if (isTauri()) {
+          void tauriInvoke<string>('save_backup', { filename: result.filename, bytes: Array.from(bytes) })
+            .then((path) => {
+              showToast(exportedTo(path), COPY.revealInFinder, () => {
+                void tauriInvoke('reveal_in_finder', { path }).catch(() => showToast(COPY.tagExportFailed));
+              });
+            })
+            .catch(() => showToast(COPY.tagExportFailed));
+        } else {
+          downloadBytes(bytes, result.filename, 'text/markdown;charset=utf-8');
+          showToast(tagExported(result.filename));
+        }
+      } catch {
+        showToast(COPY.tagExportFailed);
+      }
+    },
+    [store, showToast],
+  );
 
   const navigate = useCallback((hash: string) => {
     if (location.hash === hash) setRoute(parseHash(hash));
@@ -323,6 +351,9 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                 onOpenTag={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}
                 onBack={() => navigate('#/')}
                 onEditTag={() => tagActions.onOpen(base.tagKey ?? '', 'edit')}
+                onExportMarkdown={(includeChildren) =>
+                  onExportTagMarkdown(activeTagName ?? base.tagKey ?? '', includeChildren)
+                }
                 {...actions}
               />
             )}

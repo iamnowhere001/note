@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { COPY } from '../copy.ts';
+import { COPY, trashDaysLeftText } from '../copy.ts';
+import { trashStatus } from '../trash.ts';
 import { noteLink } from '../tauri.ts';
 import { formatCardTime, formatFullDate, splitCardTags, type NoteView } from '../view.ts';
 import { IconMore, IconPin } from './Icon.tsx';
@@ -63,12 +64,18 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
   const [draft, setDraft] = useState(note.content);
   const [expanded, setExpanded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [copied, setCopied] = useState<CopiedKind>(null);
   const editRef = useRef<HTMLTextAreaElement>(null);
   const composingRef = useRef(false);
   const moreRef = useRef<HTMLButtonElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const copyTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (confirmDelete) confirmRef.current?.focus();
+  }, [confirmDelete]);
 
   useEffect(() => {
     if (editing) {
@@ -111,6 +118,7 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
   const cancelEdit = () => setEditing(false);
 
   const { body, tags } = useMemo(() => splitCardTags(note.content), [note.content]);
+  const trash = trashMode ? trashStatus(note.deletedAt, now) : null;
   const tooLong = draft.length > 10000;
   const lineCount = body.split('\n').length + Math.floor(body.length / 42);
   const collapsible = !editing && lineCount > LONG_LINE_THRESHOLD;
@@ -143,26 +151,49 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
             </span>
           )}
           {note.conflictOf && <span className="chip">冲突副本</span>}
-          {note.deletedAt !== null && <span>已删除</span>}
+          {note.deletedAt !== null && (
+            <span>{trash ? (trash.expired ? COPY.trashExpired : trashDaysLeftText(trash.daysLeft)) : ''}</span>
+          )}
         </div>
         <div ref={wrapRef} className="relative flex items-center gap-0.5">
           {trashMode ? (
-            <>
-              <button type="button" className="memo-act is-accent" onClick={() => onRestore?.(note.id)}>
-                {COPY.restore}
-              </button>
-              {onDeleteForever && (
+            confirmDelete && onDeleteForever ? (
+              <>
                 <button
+                  ref={confirmRef}
                   type="button"
                   className="memo-act is-danger"
+                  title={COPY.confirmDeleteForever}
                   onClick={() => {
-                    if (window.confirm(COPY.confirmDeleteForever)) onDeleteForever(note.id);
+                    setConfirmDelete(false);
+                    onDeleteForever(note.id);
                   }}
                 >
-                  {COPY.deleteForever}
+                  {COPY.confirmDeleteYes}
                 </button>
-              )}
-            </>
+                <button type="button" className="memo-act" onClick={() => setConfirmDelete(false)}>
+                  {COPY.cancel}
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="memo-act is-accent"
+                  onClick={() => {
+                    setConfirmDelete(false);
+                    onRestore?.(note.id);
+                  }}
+                >
+                  {COPY.restore}
+                </button>
+                {onDeleteForever && (
+                  <button type="button" className="memo-act is-danger" onClick={() => setConfirmDelete(true)}>
+                    {COPY.deleteForever}
+                  </button>
+                )}
+              </>
+            )
           ) : readOnly ? null : editing ? (
             <>
               <button
@@ -222,6 +253,12 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
           )}
         </div>
       </div>
+
+      {trashMode && confirmDelete && (
+        <p role="alert" className="mt-1.5 text-[11.5px] tracking-[0.02em] text-[var(--danger)]">
+          {COPY.confirmDeleteForever}
+        </p>
+      )}
 
       {editing ? (
         <div className="mt-1.5">

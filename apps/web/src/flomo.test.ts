@@ -91,22 +91,36 @@ describe('flomo 时间与正文解析', () => {
     expect(parseFlomoDate('bad')).toBeNull();
   });
 
-  it('解析卡片：段落/换行/实体/标签/链接/列表转纯文本，标签可被 parseTags 识别', () => {
+  it('解析卡片：段落/换行/实体/标签/链接/列表转纯文本，收集图片引用，标签可被 parseTags 识别', () => {
     const result = parseFlomoHtml(SAMPLE_HTML);
     expect(result.containers).toBe(2);
     expect(result.skipped).toEqual([]);
-    expect(result.ignoredImages).toBe(1);
+    expect(result.imageCount).toBe(1);
     expect(result.cards).toHaveLength(2);
     const first = result.cards[0]!;
     expect(first.createdAt).toBe(new Date(2024, 2, 5, 8, 15, 3).getTime());
     expect(first.content).toBe(
       '早上绕湖跑了 5 公里 & 看了樱花\n第二行 "引用"\n\n#跑步 #生活/晨间',
     );
+    expect(first.images).toEqual([{ src: 'file/2024-03-05/a.png', path: null }]);
     expect(parseTags(first.content).map((t) => t.name)).toEqual(['跑步', '生活/晨间']);
     const second = result.cards[1]!;
     expect(second.content).toBe(
       '读了一篇文章 (https://example.com/post)\n\n- 要点一\n- 要点二\n\n链接 https://example.com/raw',
     );
+    expect(second.images).toEqual([]);
+  });
+
+  it('传入图片解析器时把 src 映射到归档路径；远程地址与 data URL 不解析', () => {
+    const html = [
+      memo('2024-03-05 08:00:00', '<p>正文</p><div class="files"><img src="file/a.png"><img src="https://cdn.example.com/x.png"></div>'),
+    ].join('');
+    const result = parseFlomoHtml(html, (src) => (src.startsWith('file/') ? `archive/${src}` : null));
+    expect(result.imageCount).toBe(2);
+    expect(result.cards[0]!.images).toEqual([
+      { src: 'file/a.png', path: 'archive/file/a.png' },
+      { src: 'https://cdn.example.com/x.png', path: null },
+    ]);
   });
 
   it('结构不匹配或非法条目只跳过并记录原因，不中断其他条目', () => {
@@ -135,7 +149,7 @@ describe('flomo 时间与正文解析', () => {
 });
 
 describe('flomo ZIP 读取与解析', () => {
-  it('支持 deflate 压缩 ZIP 与多个 HTML 文件，忽略图片只计数', async () => {
+  it('支持 deflate 压缩 ZIP 与多个 HTML 文件，按相对 HTML 目录解析图片字节', async () => {
     const zip = makeZip([
       { path: 'flomo/2024.html', text: memo('2024-03-05 08:00:00', '<p>第一条</p><img src="file/a.png">'), deflate: true },
       { path: 'flomo/2025.html', text: memo('2025-01-01 09:00:00', '<p>第二条</p>'), deflate: true },
@@ -152,7 +166,51 @@ describe('flomo ZIP 读取与解析', () => {
     const parsed = await parseFlomoSource(zip);
     expect(parsed.htmlFiles).toBe(2);
     expect(parsed.cards.map((c) => c.content)).toEqual(['第一条', '第二条']);
-    expect(parsed.ignoredImages).toBe(1);
+    expect(parsed.imageCount).toBe(1);
+    expect(parsed.cards[0]!.images).toEqual([{ src: 'file/a.png', path: 'flomo/file/a.png' }]);
+    expect([...parsed.imageFiles.keys()]).toEqual(['flomo/file/a.png']);
+    expect([...(parsed.imageFiles.get('flomo/file/a.png') ?? [])]).toEqual([1, 2, 3, 4]);
+    const preview = planFlomoImport(parsed, []);
+    expect(preview.readyImages).toBe(1);
+    expect(preview.ignoredImages).toBe(0);
+    expect(preview.newCards[0]!.assets.map((a) => a.path)).toEqual(['flomo/file/a.png']);
+  });
+
+  it('图片路径解析：./、URL 编码、唯一同名回退；远程地址与缺失文件计入未导入', async () => {
+    const html = [
+      memo('2024-03-05 08:00:00', '<p>一</p><img src="./pics/%E5%9B%BE.png">'),
+      memo('2024-03-06 08:00:00', '<p>二</p><img src="nested/deep/b.png">'),
+      memo('2024-03-07 08:00:00', '<p>三</p><img src="https://cdn.example.com/remote.png"><img src="file/missing.png">'),
+    ].join('');
+    const zip = makeZip([
+      { path: 'export/index.html', text: html, deflate: true },
+      { path: 'export/pics/图.png', bytes: new Uint8Array([9, 8, 7]) },
+      { path: 'other/deep/b.png', bytes: new Uint8Array([6, 5]) },
+    ]);
+    const parsed = await parseFlomoSource(zip);
+    expect(parsed.imageCount).toBe(4);
+    expect(parsed.cards.map((c) => c.images.map((i) => i.path))).toEqual([
+      ['export/pics/图.png'],
+      ['other/deep/b.png'],
+      [null, null],
+    ]);
+    const preview = planFlomoImport(parsed, []);
+    expect(preview.readyImages).toBe(2);
+    expect(preview.ignoredImages).toBe(2);
+  });
+
+  it('单卡图片最多随卡片导入 9 张，超出计数到未导入', async () => {
+    const imgs = Array.from({ length: 11 }, (_, i) => `<img src="img/${i}.png">`).join('');
+    const zip = makeZip([
+      { path: 'export/index.html', text: memo('2024-03-05 08:00:00', `<p>多图</p>${imgs}`), deflate: true },
+      ...Array.from({ length: 11 }, (_, i) => ({ path: `export/img/${i}.png`, bytes: new Uint8Array([i, 1, 2]) })),
+    ]);
+    const parsed = await parseFlomoSource(zip);
+    const preview = planFlomoImport(parsed, []);
+    expect(preview.newCards).toHaveLength(1);
+    expect(preview.newCards[0]!.assets).toHaveLength(9);
+    expect(preview.readyImages).toBe(9);
+    expect(preview.ignoredImages).toBe(2);
   });
 
   it('ZIP 无 HTML 或损坏时抛出中文错误', async () => {
@@ -169,10 +227,11 @@ describe('flomo 去重与导入预览计划', () => {
     return {
       cards: cards.map(([time, content]) => {
         const createdAt = parseFlomoDate(time)!;
-        return { createdAt, dateText: time, content };
+        return { createdAt, dateText: time, content, images: [] };
       }),
       skipped: [],
-      ignoredImages: 0,
+      imageFiles: new Map(),
+      imageCount: 0,
       htmlFiles: 1,
     };
   }
@@ -245,6 +304,8 @@ describe('设置页 flomo 导入回调', () => {
     const preview = await cb.previewFlomoImport(enc.encode(SAMPLE_HTML));
     expect(preview.newCards).toHaveLength(2);
     expect(preview.duplicateCount).toBe(0);
+    expect(preview.readyImages).toBe(0);
+    expect(preview.ignoredImages).toBe(1);
     const imported = await cb.importFlomo(preview);
     expect(imported).toBe(2);
     const notes = store.listNotes().sort((a, b) => a.createdAt - b.createdAt);
