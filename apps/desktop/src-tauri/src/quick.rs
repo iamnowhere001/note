@@ -2,6 +2,7 @@
 //! 小窗本身不持有本地库：提交文本进入 Rust 队列，由主窗口的 `useCaptureInbox` 排空并写入本地库。
 
 use std::path::Path;
+use std::str::FromStr;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -9,8 +10,9 @@ use serde::{Deserialize, Serialize};
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, PhysicalSize, State, WebviewWindow};
 use tauri_plugin_deep_link::DeepLinkExt;
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
 
 const CAPTURE_LABEL: &str = "capture";
 const MAIN_LABEL: &str = "main";
@@ -35,10 +37,97 @@ pub struct TagItem {
     pub count: u32,
 }
 
+/// 队列里的一条快捷记录：纯文本或文本 + 已落盘附件 id（图片由小窗按需处理）
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct CaptureItem {
+    pub text: String,
+    #[serde(default)]
+    pub attachment_ids: Vec<String>,
+}
+
+pub const DEFAULT_CAPTURE_SHORTCUT: &str = "CommandOrControl+Shift+Space";
+
+/// 当前生效的全局快捷键（供事件分发比较与自定义切换时注销旧键）
+pub struct CaptureShortcutState {
+    current: Mutex<Option<Shortcut>>,
+}
+
+impl Default for CaptureShortcutState {
+    fn default() -> Self {
+        Self { current: Mutex::new(None) }
+    }
+}
+
+impl CaptureShortcutState {
+    pub fn is_current(&self, shortcut: &Shortcut) -> bool {
+        self.current.lock().ok().and_then(|c| c.clone()).as_ref() == Some(shortcut)
+    }
+}
+
+pub fn parse_capture_shortcut(accelerator: &str) -> Result<Shortcut, String> {
+    let shortcut = Shortcut::from_str(accelerator).map_err(|_| "快捷键格式不受支持".to_string())?;
+    if shortcut.mods.is_empty() {
+        return Err("快捷键需要包含修饰键".to_string());
+    }
+    Ok(shortcut)
+}
+
+/// 注册初始全局快捷键（setup 阶段调用）
+pub fn register_capture_shortcut(app: &AppHandle, accelerator: &str) -> Result<(), String> {
+    let shortcut = parse_capture_shortcut(accelerator)?;
+    app.global_shortcut()
+        .register(shortcut.clone())
+        .map_err(|e| e.to_string())?;
+    let state = app.state::<CaptureShortcutState>();
+    state
+        .current
+        .lock()
+        .map_err(|_| "快捷键状态不可用".to_string())?
+        .replace(shortcut);
+    Ok(())
+}
+
+/// 自定义全局快捷键：解析并即时重注册；新键失败时恢复旧键。
+#[tauri::command]
+pub fn set_capture_shortcut(
+    app: AppHandle,
+    state: State<'_, CaptureShortcutState>,
+    accelerator: String,
+) -> Result<(), String> {
+    let next = parse_capture_shortcut(&accelerator)?;
+    let prev = state
+        .current
+        .lock()
+        .map_err(|_| "快捷键状态不可用".to_string())?
+        .clone();
+    if prev.as_ref() == Some(&next) {
+        return Ok(());
+    }
+    let gs = app.global_shortcut();
+    if let Some(old) = &prev {
+        let _ = gs.unregister(old.clone());
+    }
+    match gs.register(next.clone()) {
+        Ok(()) => {
+            if let Ok(mut current) = state.current.lock() {
+                *current = Some(next);
+            }
+            Ok(())
+        }
+        Err(err) => {
+            if let Some(old) = prev {
+                let _ = gs.register(old);
+            }
+            Err(format!("无法注册快捷键：{err}"))
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct CaptureState {
-    /// 待主窗口写入的快捷记录文本（主窗口未就绪时也不丢）
-    queue: Mutex<Vec<String>>,
+    /// 待主窗口写入的快捷记录（主窗口未就绪时也不丢）
+    queue: Mutex<Vec<CaptureItem>>,
     /// 深链预填文本（冷启动时先存状态，小窗挂载后取走）
     prefill: Mutex<Option<String>>,
     /// 深链待定位卡片 ID（主窗口挂载后或收到唤醒事件时取走）
@@ -218,27 +307,60 @@ pub fn register_deep_link(app: &AppHandle) {
 }
 
 #[tauri::command]
-pub fn capture_submit(app: AppHandle, text: String) {
+pub fn capture_submit(app: AppHandle, text: String, attachment_ids: Option<Vec<String>>) {
     let trimmed = text.trim().to_string();
-    if trimmed.is_empty() {
+    let ids = attachment_ids.unwrap_or_default();
+    if trimmed.is_empty() && ids.is_empty() {
         return;
     }
     {
         let state = app.state::<CaptureState>();
         if let Ok(mut queue) = state.queue.lock() {
-            queue.push(trimmed);
+            queue.push(CaptureItem { text: trimmed, attachment_ids: ids });
         };
     }
     let _ = app.emit_to(MAIN_LABEL, "capture-submit", ());
 }
 
 #[tauri::command]
-pub fn take_capture_texts(state: tauri::State<'_, CaptureState>) -> Vec<String> {
+pub fn take_capture_items(state: State<'_, CaptureState>) -> Vec<CaptureItem> {
     state
         .queue
         .lock()
         .map(|mut q| std::mem::take(&mut *q))
         .unwrap_or_default()
+}
+
+/// 旧壳兼容：只取文本（会连同附件记录一起排空）
+#[tauri::command]
+pub fn take_capture_texts(state: State<'_, CaptureState>) -> Vec<String> {
+    state
+        .queue
+        .lock()
+        .map(|mut q| std::mem::take(&mut *q).into_iter().map(|item| item.text).collect())
+        .unwrap_or_default()
+}
+
+/// 读取剪贴板纯文本（macOS 用系统自带 pbpaste，不引入新依赖）；空或失败返回 None。
+#[cfg(target_os = "macos")]
+#[tauri::command]
+pub fn read_clipboard_text() -> Option<String> {
+    let out = std::process::Command::new("pbpaste").output().ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    Some(trimmed.chars().take(5000).collect())
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+pub fn read_clipboard_text() -> Option<String> {
+    None
 }
 
 #[tauri::command]

@@ -947,6 +947,29 @@
     vertical-align: -2px;
   }
 
+  /* 侧栏主题分组：沿用标签行的尺寸与「…」同槽互换，图标用书页符号 */
+  .topic-glyph {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    margin-right: 6px;
+    color: var(--accent);
+    opacity: 0.72;
+    transition: opacity var(--dur-fast) ease;
+  }
+
+  .tag-row:hover .topic-glyph,
+  .tag-row.is-active .topic-glyph {
+    opacity: 1;
+  }
+
+  .topic-title-icon {
+    display: inline-flex;
+    margin-right: 6px;
+    color: var(--accent);
+    vertical-align: -3px;
+  }
+
   /* 计数与「…」同槽互换：悬停 / 键盘聚焦 / 菜单展开时计数淡出、更多按钮接管原位 */
   .tag-more {
     position: absolute;
@@ -2759,6 +2782,7 @@ html[data-window='capture'] body {
 }
 
 .capture-shell {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100vh;
@@ -2768,6 +2792,26 @@ html[data-window='capture'] body {
   overflow: hidden;
   background-color: var(--bg);
   background-image: var(--grain), radial-gradient(520px 240px at 16% -12%, var(--glow), transparent 70%);
+}
+
+.capture-shell.is-dragover {
+  border-color: var(--accent);
+}
+
+.capture-drop-overlay {
+  position: absolute;
+  inset: 8px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed var(--accent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  color: var(--accent);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  pointer-events: none;
 }
 
 .capture-drag {
@@ -2788,4 +2832,26 @@ html[data-window='capture'] body {
   line-height: 1.75;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* 移动端 PWA：刘海/底部手势区安全留白（仅窄屏与安装态生效，桌面端 env 为 0） */
+@supports (padding: env(safe-area-inset-top)) {
+  @media (max-width: 767px) {
+    header.sticky {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    .sidebar {
+      padding-top: calc(1.25rem + env(safe-area-inset-top, 0px));
+      padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    .overlay {
+      padding-top: calc(12vh + env(safe-area-inset-top, 0px));
+    }
+
+    main {
+      padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+    }
+  }
 }

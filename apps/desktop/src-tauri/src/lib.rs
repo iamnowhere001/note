@@ -7,7 +7,7 @@ use std::thread;
 
 use note_local_db::{hash_origin, ExecResponse, LocalDb, SearchHit, SnapshotData, StoreOp};
 use tauri::Manager;
-use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use tauri_plugin_global_shortcut::ShortcutState;
 
 mod menu;
 mod quick;
@@ -190,13 +190,16 @@ fn save_backup(filename: String, bytes: Vec<u8>) -> Result<String, String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let handler_shortcut = Shortcut::new(Some(Modifiers::SUPER | Modifiers::SHIFT), Code::Space);
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_deep_link::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(move |app, shortcut, event| {
-                    if shortcut == &handler_shortcut && event.state() == ShortcutState::Pressed {
+                    if event.state() != ShortcutState::Pressed {
+                        return;
+                    }
+                    let state = app.state::<quick::CaptureShortcutState>();
+                    if state.is_current(shortcut) {
                         quick::toggle_capture(app);
                     }
                 })
@@ -210,12 +213,14 @@ pub fn run() {
         })
         .manage(AppState { actor: DbActor::spawn() })
         .manage(quick::CaptureState::default())
+        .manage(quick::CaptureShortcutState::default())
         .invoke_handler(tauri::generate_handler![
             db_init,
             db_exec,
             db_search,
             save_backup,
             quick::capture_submit,
+            quick::take_capture_items,
             quick::take_capture_texts,
             quick::take_capture_prefill,
             quick::take_pending_note,
@@ -226,6 +231,8 @@ pub fn run() {
             quick::show_main_window,
             quick::reveal_in_finder,
             quick::show_notification,
+            quick::set_capture_shortcut,
+            quick::read_clipboard_text,
         ])
         .setup(|app| {
             let handle = app.handle();
@@ -236,8 +243,7 @@ pub fn run() {
                 .map_err(|e| e.to_string())?;
             handle.manage(window_state::WindowState::new(state_path));
             quick::build_tray(handle)?;
-            let shortcut = Shortcut::new(Some(Modifiers::SUPER | Modifiers::SHIFT), Code::Space);
-            handle.global_shortcut().register(shortcut)?;
+            quick::register_capture_shortcut(handle, quick::DEFAULT_CAPTURE_SHORTCUT)?;
             quick::register_deep_link(handle);
             window_state::restore(handle);
             // 首次启动也落一份初始几何，之后退出/隐藏时 flush 才有值可写

@@ -37,6 +37,10 @@ export const COPY = {
   captureHint: '⌘↵ 记下并收起 · Esc 收起',
   captureLabel: '快捷记录',
   captureSubmit: '记下并收起',
+  captureDropImage: '松开以添加图片',
+  captureImageHint: '可粘贴或拖入图片',
+  captureImageProcessing: '处理中…',
+  captureRemoveImage: '移除图片',
   offline: '离线',
   pendingSuffix: ' 条待同步',
   localOnly: '仅本机',
@@ -64,8 +68,40 @@ export const COPY = {
   searchTitle: '搜索卡片',
   searchPlaceholder: '搜索卡片，或输入 #标签、has:image、is:pinned…',
   searchLocalHint: '搜索只在本地进行，不会把关键词发给服务器。',
+  searchPinyinTip: '支持拼音或首字母，如 shuijiao / sj 找「睡觉」。',
   searchTipPrefix: '支持',
+  searchRecent: '最近搜索',
+  searchClearRecent: '清除记录',
+  searchSortLabel: '结果排序',
+  searchSortRelevance: '相关度',
+  searchSortTime: '时间',
+  searchCompletionLabel: '搜索补全',
+  topicsTitle: '主题',
+  topicSave: '存为主题',
+  topicSaveTitle: '保存为主题',
+  topicSaveConfirm: '保存主题',
+  topicNameLabel: '主题名称',
+  topicNamePlaceholder: '给这组搜索起个名字',
+  topicNameEmpty: '主题名称不能为空。',
+  topicNameTooLong: '主题名称最多 24 个字。',
+  topicQueryEmpty: '先输入有效的搜索条件，再存为主题。',
+  topicQueryTooLong: '搜索条件最多 120 个字。',
+  topicDuplicate: '已有相同的主题搜索。',
+  topicLimit: '主题数量已达上限（20 个）。',
+  topicRename: '重命名',
+  topicRenameTitle: '重命名主题',
+  topicRenameConfirm: '保存改名',
+  topicDelete: '删除主题',
+  topicMore: '主题操作',
+  topicQueryLabel: '查询条件',
+  topicEmpty: '这个主题下暂时没有卡片。',
+  topicMissing: '这个主题已不存在，可能已在其他设备删除。',
   settingsTitle: '设置',
+  pwaInstallGroup: '安装到主屏',
+  pwaInstallTitle: '添加到主屏',
+  pwaInstallDesc: '把 note 安装成独立应用，离线也能打开记录。',
+  pwaInstallButton: '安装',
+  pwaInstallHint: '安装后可从主屏或桌面直接打开；数据仍保存在这台设备。',
   appearance: '外观',
   themeSystem: '跟随系统',
   themeLight: '浅色',
@@ -325,4 +361,29 @@ export function flomoMore(count: number): string {
 
 export function flomoConfirmLabel(count: number): string {
   return `${COPY.flomoConfirm}（${count} 条）`;
+}
+
+export function topicDeletedToast(name: string): string {
+  return `已删除主题「${name}」`;
+}
+
+export function topicSummary(count: number): string {
+  return `只读查询视图 · ${count} 张卡片`;
+}
+
+/** 顶栏同步状态文案：协议过旧 / 仅本机 / 离线待同步 / 同步中 / 待同步 / 已同步 */
+export function syncStatusText(state: {
+  protocolTooOld: boolean;
+  email: string | null;
+  online: boolean;
+  syncing: boolean;
+  pending: number;
+  lastSyncAt: number | null;
+}): string {
+  if (state.protocolTooOld) return COPY.syncOldClient;
+  if (!state.email) return COPY.localOnly;
+  if (!state.online) return `${COPY.offline} · ${state.pending} 条待同步`;
+  if (state.syncing) return COPY.syncSyncing;
+  if (state.pending > 0) return `${state.pending} 条待同步`;
+  return state.lastSyncAt !== null ? COPY.syncDone : '';
 }

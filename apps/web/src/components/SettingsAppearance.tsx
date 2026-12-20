@@ -1,5 +1,7 @@
 /** 设置 · 通用：外观与阅读字体（行式下拉 + 实时预览；字体偏好只影响卡片正文） */
+import { useEffect, useState } from 'react';
 import { COPY, fontSizeOption } from '../copy.ts';
+import { canInstallPwa, promptPwaInstall, subscribePwaInstall } from '../pwa.ts';
 import {
   FONT_LEADINGS,
   FONT_SIZES,
@@ -37,7 +39,11 @@ interface Props {
 }
 
 export function SettingsAppearance({ theme, onTheme, font, onFont }: Props) {
+  const [installable, setInstallable] = useState(canInstallPwa);
+  useEffect(() => subscribePwaInstall(() => setInstallable(canInstallPwa())), []);
+
   return (
+    <>
     <SettingsGroup label={COPY.prefsDisplayGroup} footnote={`${COPY.themeHint}\n${COPY.fontHint}`}>
       <SettingsRow title={COPY.themeLabel} desc={COPY.themeDesc}>
         <SelectField ariaLabel={COPY.themeLabel} value={theme} onChange={(value) => onTheme(value as ThemeMode)}>
@@ -96,5 +102,15 @@ export function SettingsAppearance({ theme, onTheme, font, onFont }: Props) {
         <p className="font-preview-text">{COPY.fontPreviewText}</p>
       </div>
     </SettingsGroup>
+    {installable && (
+      <SettingsGroup label={COPY.pwaInstallGroup} footnote={COPY.pwaInstallHint}>
+        <SettingsRow title={COPY.pwaInstallTitle} desc={COPY.pwaInstallDesc}>
+          <button type="button" className="btn btn-line btn-sm" onClick={() => void promptPwaInstall()}>
+            {COPY.pwaInstallButton}
+          </button>
+        </SettingsRow>
+      </SettingsGroup>
+    )}
+    </>
   );
 }

@@ -23,6 +23,9 @@ export interface NoteActions {
   onTag: (name: string) => void;
 }
 
+/** 主题保存 / 重命名结果：失败时直接带用户可读文案，表单就地展示 */
+export type TopicMutationResult = { ok: true; id?: string } | { ok: false; message: string };
+
 export type ThemeMode = 'system' | 'light' | 'dark';
 
 export interface SyncUiState {

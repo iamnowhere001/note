@@ -1,10 +1,13 @@
 /** 快捷记录小窗（v3.0 §3.9 / ADR-0010）：420×260 无边框紧凑输入，草稿保留、标签补全、⌘ Enter 发送并收起、Esc 收起 */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
 import { tagNameKey } from '@note/core';
 import { COPY } from '../copy.ts';
 import { CAPTURE_MIN_HEIGHT, captureHeight } from './captureSize.ts';
+import { canSubmitCapture, shouldPrefillClipboard } from './captureUtils.ts';
+import { CaptureImages } from './CaptureImages.tsx';
 import { applyTagCompletion, createTagOption, detectTagToken, filterTagCandidates } from '../tagCompletion.ts';
 import { tauriInvoke, tauriListen } from '../tauri.ts';
+import { useComposerImages } from '../useComposerImages.ts';
 import { useTheme } from '../useTheme.ts';
 import type { CaptureTag } from '../useCaptureInbox.ts';
 
@@ -40,10 +43,16 @@ export function CaptureApp() {
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [justSent, setJustSent] = useState(false);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [dragOver, setDragOver] = useState(false);
   const sendingRef = useRef(false);
   const ref = useRef<HTMLTextAreaElement>(null);
   const mirrorRef = useRef<HTMLDivElement>(null);
   const lastHeightRef = useRef(CAPTURE_MIN_HEIGHT);
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const lastClipboardRef = useRef('');
+  const { images, processing, addFiles, removeImage, clearImages } = useComposerImages((message) => setImageError(message));
 
   useEffect(() => {
     writeDraft(value);
@@ -60,29 +69,45 @@ export function CaptureApp() {
     void tauriInvoke('resize_capture', { height: desired }).catch(() => undefined);
   }, []);
 
-  // 内容变化（含删除变短）后轻微防抖再量；发送后的「已记下」停留期间不收缩，收起后再回到最小高度
+  // 内容变化（含删除变短、图片增减）后轻微防抖再量；发送后的「已记下」停留期间不收缩，收起后再回到最小高度
   useEffect(() => {
     if (justSent) return;
     const id = window.setTimeout(applyResize, 80);
     return () => window.clearTimeout(id);
-  }, [value, justSent, applyResize]);
+  }, [value, images.length, processing, justSent, applyResize]);
+
+  const applyPrefill = useCallback((text: string) => {
+    if (!text) return;
+    setValue(text);
+    setCaret(text.length);
+    window.requestAnimationFrame(() => {
+      ref.current?.focus();
+      ref.current?.setSelectionRange(text.length, text.length);
+    });
+  }, []);
+
+  // 唤起小窗且草稿为空时，把剪贴板文本预填进来（同一段剪贴板不重复预填）
+  const tryClipboardPrefill = useCallback(() => {
+    if (valueRef.current.trim().length > 0) return;
+    void tauriInvoke<string | null>('read_clipboard_text')
+      .then((text) => {
+        if (!text) return;
+        const clip = text.trim();
+        if (!shouldPrefillClipboard(valueRef.current, clip, lastClipboardRef.current)) return;
+        lastClipboardRef.current = clip;
+        applyPrefill(clip);
+      })
+      .catch(() => undefined);
+  }, [applyPrefill]);
 
   useEffect(() => {
     const focus = () => ref.current?.focus();
     focus();
     void tauriInvoke<CaptureTag[]>('get_capture_tags').then(setTags).catch(() => undefined);
-    const applyPrefill = (text: string) => {
-      if (!text) return;
-      setValue(text);
-      setCaret(text.length);
-      window.requestAnimationFrame(() => {
-        focus();
-        ref.current?.setSelectionRange(text.length, text.length);
-      });
-    };
     void tauriInvoke<string | null>('take_capture_prefill')
       .then((text) => {
         if (text) applyPrefill(text);
+        else tryClipboardPrefill();
       })
       .catch(() => undefined);
     let disposed = false;
@@ -96,6 +121,7 @@ export function CaptureApp() {
     void tauriListen('capture-focus', () => {
       focus();
       window.setTimeout(applyResize, 60);
+      tryClipboardPrefill();
     }).then((fn) => {
       if (disposed) fn();
       else unlistenFocus = fn;
@@ -105,7 +131,7 @@ export function CaptureApp() {
       unlistenPrefill?.();
       unlistenFocus?.();
     };
-  }, [applyResize]);
+  }, [applyResize, applyPrefill, tryClipboardPrefill]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -167,15 +193,54 @@ export function CaptureApp() {
     });
   };
 
+  const addImageFiles = (files: File[]) => {
+    if (files.length === 0) return;
+    setImageError(null);
+    void addFiles(files);
+  };
+
+  const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    const files: File[] = [];
+    for (const item of Array.from(e.clipboardData.items)) {
+      if (item.kind === 'file' && item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (file) files.push(file);
+      }
+    }
+    if (files.length === 0) {
+      for (const file of Array.from(e.clipboardData.files)) {
+        if (file.type.startsWith('image/')) files.push(file);
+      }
+    }
+    if (files.length === 0) return;
+    e.preventDefault();
+    addImageFiles(files);
+  };
+
+  const onDragOver = (e: DragEvent<HTMLDivElement>) => {
+    if (!Array.from(e.dataTransfer.types).includes('Files')) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    setDragOver(true);
+  };
+
+  const onDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragOver(false);
+    addImageFiles(Array.from(e.dataTransfer.files));
+  };
+
   const send = () => {
     if (sendingRef.current) return;
     const text = value.trim();
-    if (!text) return;
+    if (!canSubmitCapture(text, images.length, processing)) return;
     sendingRef.current = true;
-    void tauriInvoke('capture_submit', { text })
+    void tauriInvoke('capture_submit', { text, attachmentIds: images.map((i) => i.id) })
       .then(() => {
         setValue('');
         writeDraft('');
+        clearImages();
+        setImageError(null);
         setCaret(0);
         setJustSent(true);
         window.setTimeout(() => {
@@ -189,10 +254,20 @@ export function CaptureApp() {
       });
   };
 
-  const canSend = value.trim().length > 0 && !justSent;
+  const canSend = canSubmitCapture(value, images.length, processing) && !justSent;
 
   return (
-    <div className="capture-shell text-[var(--ink)]">
+    <div
+      className={`capture-shell text-[var(--ink)]${dragOver ? ' is-dragover' : ''}`}
+      onDragOver={onDragOver}
+      onDragLeave={() => setDragOver(false)}
+      onDrop={onDrop}
+    >
+      {dragOver && (
+        <div className="capture-drop-overlay" aria-hidden="true">
+          {COPY.captureDropImage}
+        </div>
+      )}
       <div
         data-tauri-drag-region
         className="capture-drag mb-1 flex items-center justify-between text-[11.5px] tracking-[0.04em] text-[var(--ink-muted)]"
@@ -223,6 +298,7 @@ export function CaptureApp() {
             setComposing(false);
             syncCaret(e.currentTarget);
           }}
+          onPaste={onPaste}
           onKeyDown={(e) => {
             if (composing || e.nativeEvent.isComposing) return;
             if (optionsOpen) {
@@ -256,6 +332,7 @@ export function CaptureApp() {
           }}
           rows={4}
           placeholder={COPY.capturePlaceholder}
+          title={COPY.captureImageHint}
           aria-label="快捷记录内容"
           aria-autocomplete="list"
           aria-expanded={optionsOpen}
@@ -265,6 +342,12 @@ export function CaptureApp() {
           {value}
           {'\n'}
         </div>
+        <CaptureImages images={images} processing={processing} onRemove={removeImage} />
+        {imageError && (
+          <p role="alert" className="mt-1 text-[11.5px] text-[var(--danger)]">
+            {imageError}
+          </p>
+        )}
         {optionsOpen && (
           <ul
             role="listbox"

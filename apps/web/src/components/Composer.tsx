@@ -24,6 +24,9 @@ interface Props {
   draftKey?: string;
   /** 标签补全候选（按常用/最近排序） */
   tags?: TagCandidate[];
+  /** PWA share target 预填文本：写入草稿与输入框并聚焦 */
+  prefill?: string | null;
+  onPrefillConsumed?: () => void;
 }
 
 const DRAFT_PREFIX = 'note.draft.';
@@ -34,7 +37,7 @@ interface CompletionOption {
   meta: string;
 }
 
-export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, autoFocus, focusTick = 0, draftKey = 'main', tags = [] }: Props) {
+export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, autoFocus, focusTick = 0, draftKey = 'main', tags = [], prefill = null, onPrefillConsumed }: Props) {
   const { images, processing, addFiles, removeImage, clearImages } = useComposerImages(onError ?? (() => undefined));
   const fileRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState<string>(() => {
@@ -63,6 +66,18 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, a
   useEffect(() => {
     if (autoFocus || focusTick > 0) ref.current?.focus();
   }, [autoFocus, focusTick]);
+
+  useEffect(() => {
+    if (!prefill) return;
+    setValue((prev) => (prev.trim().length > 0 ? `${prev}\n${prefill}` : prefill));
+    onPrefillConsumed?.();
+    window.requestAnimationFrame(() => {
+      const el = ref.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    });
+  }, [prefill, onPrefillConsumed]);
 
   // 自动增高 1–8 行
   useEffect(() => {

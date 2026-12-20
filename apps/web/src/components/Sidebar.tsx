@@ -1,16 +1,22 @@
+import { useState } from 'react';
 import { COPY, heatCellTitle, sideHeatSummary } from '../copy.ts';
-import type { TagMenuAction } from '../types.ts';
+import type { TagMenuAction, TopicMutationResult } from '../types.ts';
+import type { SavedSearch, TopicWithCount } from '../savedSearches.ts';
 import type { TagNode } from '../view.ts';
 import { heatWeeks, type HeatCell } from '../heat.ts';
 import { sideCharStat } from '../view.ts';
 import { TagTree } from './TagTree.tsx';
+import { TopicMenu, type TopicMenuAction } from './TopicMenu.tsx';
+import { TopicRenameDialog } from './TopicRenameDialog.tsx';
 import { IconBook, IconChart, IconList, IconShuffle, IconSliders, IconSync, IconTrash } from './Icon.tsx';
 
-export type NavKey = 'all' | 'review' | 'random' | 'stats' | 'trash' | 'settings' | 'tag';
+export type NavKey = 'all' | 'review' | 'random' | 'stats' | 'trash' | 'settings' | 'tag' | 'topic';
 
 interface Props {
   nav: NavKey;
   activeTag: string | null;
+  activeTopicId: string | null;
+  topics: TopicWithCount[];
   stats: { total: number; chars: number; days: number };
   tagTree: TagNode[];
   heat: HeatCell[];
@@ -24,6 +30,8 @@ interface Props {
   onSync: () => void;
   onClose: () => void;
   onTagAction: (key: string, action: TagMenuAction) => void;
+  onTopicRename: (id: string, name: string) => TopicMutationResult;
+  onTopicDelete: (id: string) => void;
 }
 
 const NAV_ITEMS: Array<{ key: NavKey; route: string; label: string; icon: typeof IconList }> = [
@@ -86,6 +94,8 @@ function Stat({ value, label }: { value: string; label: string }) {
 export function Sidebar({
   nav,
   activeTag,
+  activeTopicId,
+  topics,
   stats,
   tagTree,
   heat,
@@ -98,11 +108,22 @@ export function Sidebar({
   onSync,
   onClose,
   onTagAction,
+  onTopicRename,
+  onTopicDelete,
 }: Props) {
+  const [renaming, setRenaming] = useState<SavedSearch | null>(null);
   const chars = sideCharStat(stats.chars);
   const go = (route: string) => {
     onNavigate(route);
     onClose();
+  };
+  const onTopicAction = (id: string, action: TopicMenuAction) => {
+    if (action === 'delete') {
+      onTopicDelete(id);
+      return;
+    }
+    const topic = topics.find((t) => t.id === id);
+    if (topic) setRenaming(topic);
   };
   return (
     <>
@@ -193,6 +214,42 @@ export function Sidebar({
           )}
         </div>
 
+        {topics.length > 0 && (
+          <div className="mt-6 px-1.5">
+            <div className="side-label !px-0">{COPY.topicsTitle}</div>
+            <ul className="tag-list mt-2">
+              {topics.map((t) => {
+                const active = activeTopicId === t.id;
+                return (
+                  <li key={t.id} className="tag-node">
+                    <div className={`tag-row${active ? ' is-active' : ''}`}>
+                      <span className="tag-caret" aria-hidden="true" />
+                      <button
+                        type="button"
+                        onClick={() => go(`#/topic/${encodeURIComponent(t.id)}`)}
+                        title={t.query}
+                        aria-current={active ? 'page' : undefined}
+                        className="tag-item"
+                      >
+                        <span className="tag-item-label">
+                          <span className="topic-glyph" aria-hidden="true">
+                            <IconBook size={13} />
+                          </span>
+                          <span className="tag-name">{t.name}</span>
+                        </span>
+                        <span className="tag-row-meta">
+                          <span className="tag-count tabular">{t.count}</span>
+                        </span>
+                      </button>
+                      <TopicMenu topic={t} onAction={onTopicAction} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+
         <div className="mt-auto flex flex-col gap-0.5 border-t border-[var(--line-hair)] px-0.5 pt-4">
           <button
             type="button"
@@ -205,6 +262,18 @@ export function Sidebar({
           </button>
         </div>
       </aside>
+      {renaming && (
+        <TopicRenameDialog
+          key={renaming.id}
+          topic={renaming}
+          onClose={() => setRenaming(null)}
+          onSubmit={(id, name) => {
+            const res = onTopicRename(id, name);
+            if (res.ok) setRenaming(null);
+            return res;
+          }}
+        />
+      )}
     </>
   );
 }

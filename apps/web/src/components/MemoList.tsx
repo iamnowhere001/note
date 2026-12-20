@@ -12,10 +12,11 @@ interface ListProps {
   onEdit: (id: string, content: string) => void;
   onDelete: (id: string) => void;
   onTag: (name: string) => void;
+  readOnly?: boolean;
 }
 
-export function MemoList({ pinned, timeline, groups, now, onPin, onEdit, onDelete, onTag }: ListProps) {
-  const shared = { now, onPin, onEdit, onDelete, onTag };
+export function MemoList({ pinned, timeline, groups, now, onPin, onEdit, onDelete, onTag, readOnly = false }: ListProps) {
+  const shared = { now, onPin, onEdit, onDelete, onTag, readOnly };
   return (
     <div className="pb-6">
       {pinned.length > 0 && (

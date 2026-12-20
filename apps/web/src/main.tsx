@@ -4,6 +4,7 @@ import App from './App.tsx';
 import { CaptureApp } from './capture/CaptureApp.tsx';
 import { bootWebStore, type BootPhase, type BootResult } from './bootstrap.ts';
 import { guardDesktopInput, markRuntime } from './desktop.ts';
+import { initPwaInstall, parseShareText, registerServiceWorker } from './pwa.ts';
 import './styles.css';
 
 type BootStore = BootResult['store'];
@@ -42,6 +43,11 @@ async function start(): Promise<void> {
     );
     return;
   }
+  // PWA：分享目标参数先取出并从地址栏清掉，避免刷新时重复分享
+  const shareText = parseShareText(location.search);
+  if (shareText) history.replaceState(null, '', `${location.pathname}${location.hash}`);
+  initPwaInstall();
+  registerServiceWorker();
   const result = await bootWebStore((phase) => {
     if (bootEl) bootEl.textContent = BOOT_TEXT[phase];
   });
@@ -56,7 +62,7 @@ async function start(): Promise<void> {
   bootEl?.remove();
   createRoot(root as HTMLElement).render(
     <StrictMode>
-      <App store={result.store} bootPhase={result.phase} bootReason={result.reason} />
+      <App store={result.store} bootPhase={result.phase} bootReason={result.reason} shareText={shareText || undefined} />
     </StrictMode>,
   );
 }

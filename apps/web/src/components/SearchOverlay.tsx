@@ -1,55 +1,66 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { highlightRanges } from '@note/core';
 import { COPY } from '../copy.ts';
 import { parseQuery, type NoteView } from '../view.ts';
+import { applySearchCompletion, detectSearchCompletion, searchTokenLabel, type SearchCompletionOption } from '../searchCompletion.ts';
+import {
+  clearRecentSearches,
+  readSearchPrefs,
+  sortSearchHits,
+  withRecentSearch,
+  withSearchSort,
+  writeSearchPrefs,
+  type SearchPrefs,
+  type SearchSort,
+} from '../searchPrefs.ts';
+import type { TagCandidate } from '../tagCompletion.ts';
+import type { TopicMutationResult } from '../types.ts';
 import { IconSearch } from './Icon.tsx';
+import { Highlighted } from './SearchHighlighted.tsx';
+import { SearchSaveForm } from './SearchSaveForm.tsx';
 
 interface Props {
   open: boolean;
   /** 本地搜索实现：sqlite 走 Worker 内 FTS + 精确后过滤，localStorage 回退走暴力匹配 */
   search: (query: string) => Promise<Array<{ note: NoteView; score: number }>>;
   initialQuery: string;
+  /** 标签补全候选 */
+  tags?: TagCandidate[];
+  /** 把当前查询存为主题 */
+  onSaveSearch: (name: string, query: string) => TopicMutationResult;
   onClose: () => void;
   onOpenNote: (id: string) => void;
 }
 
-function Highlighted({ content, terms }: { content: string; terms: string[] }) {
-  const query = terms.join(' ');
-  const ranges = useMemo(() => highlightRanges(content, query), [content, query]);
-  if (ranges.length === 0) return <>{content}</>;
-  const out: React.ReactNode[] = [];
-  let pos = 0;
-  ranges.forEach((r, i) => {
-    if (r.start > pos) out.push(content.slice(pos, r.start));
-    out.push(
-      <mark key={i} className="search-mark">
-        {content.slice(r.start, r.end)}
-      </mark>,
-    );
-    pos = r.end;
-  });
-  if (pos < content.length) out.push(content.slice(pos));
-  return <>{out}</>;
-}
-
-function chipLabel(tok: string): string {
-  if (tok.startsWith('#')) return `标签：${tok}`;
-  if (tok === 'has:image') return '仅有图片';
-  if (tok === 'is:pinned') return '置顶';
-  if (tok.startsWith('after:')) return `晚于 ${tok.slice(6)}`;
-  if (tok.startsWith('before:')) return `早于 ${tok.slice(7)}`;
-  return `含「${tok}」`;
-}
-
-export function SearchOverlay({ open, search, initialQuery, onClose, onOpenNote }: Props) {
+export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSearch, onClose, onOpenNote }: Props) {
   const [query, setQuery] = useState(initialQuery);
   const [debounced, setDebounced] = useState(initialQuery);
+  const [prefs, setPrefs] = useState<SearchPrefs>(readSearchPrefs);
+  const [caret, setCaret] = useState(initialQuery.length);
+  const [composing, setComposing] = useState(false);
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [saveOpen, setSaveOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const updatePrefs = (next: SearchPrefs) => {
+    setPrefs(next);
+    writeSearchPrefs(next);
+  };
+
+  const remember = (q: string) => {
+    const next = withRecentSearch(prefs, q);
+    if (next !== prefs) updatePrefs(next);
+  };
 
   useEffect(() => {
     if (open) {
       setQuery(initialQuery);
       setDebounced(initialQuery);
+      setCaret(initialQuery.length);
+      setComposing(false);
+      setDismissed(null);
+      setSaveOpen(false);
+      setPrefs(readSearchPrefs());
       window.setTimeout(() => inputRef.current?.focus(), 0);
     }
   }, [open, initialQuery]);
@@ -62,6 +73,7 @@ export function SearchOverlay({ open, search, initialQuery, onClose, onOpenNote 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
@@ -75,6 +87,10 @@ export function SearchOverlay({ open, search, initialQuery, onClose, onOpenNote 
   const [hits, setHits] = useState<Array<{ note: NoteView; score: number }>>([]);
   useEffect(() => {
     if (!open) return;
+    if (!debounced.trim()) {
+      setHits([]);
+      return;
+    }
     let cancelled = false;
     search(debounced)
       .then((res) => {
@@ -87,9 +103,44 @@ export function SearchOverlay({ open, search, initialQuery, onClose, onOpenNote 
       cancelled = true;
     };
   }, [open, debounced, search]);
+
+  const completion = useMemo(
+    () => (composing ? null : detectSearchCompletion(query, caret, tags)),
+    [composing, query, caret, tags],
+  );
+  const completionId = completion
+    ? `${completion.start}:${completion.end}:${completion.options.map((o) => o.insert).join('|')}`
+    : '';
+  const showCompletion = completion !== null && dismissed !== completionId;
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [completionId]);
+
+  const syncCaret = (el: HTMLInputElement) => setCaret(el.selectionStart ?? el.value.length);
+
+  const acceptCompletion = (option: SearchCompletionOption) => {
+    if (!completion) return;
+    const res = applySearchCompletion(query, completion, option);
+    setQuery(res.value);
+    setCaret(res.caret);
+    setDismissed(null);
+    setActiveIndex(0);
+    window.requestAnimationFrame(() => {
+      const el = inputRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(res.caret, res.caret);
+    });
+  };
+
   if (!open) return null;
 
   const tokens = debounced.trim().split(/\s+/u).filter((t) => t.length > 0);
+  const sortedHits = sortSearchHits(hits, prefs.sort);
+  const sortOptions: Array<{ mode: SearchSort; label: string }> = [
+    { mode: 'relevance', label: COPY.searchSortRelevance },
+    { mode: 'time', label: COPY.searchSortTime },
+  ];
 
   return (
     <div
@@ -105,28 +156,126 @@ export function SearchOverlay({ open, search, initialQuery, onClose, onOpenNote 
         <div className="flex items-start gap-3 border-b border-[var(--line-hair)] px-5 pt-4 pb-3.5">
           <IconSearch size={18} className="mt-1.5 shrink-0 text-[var(--ink-muted)]" />
           <div className="min-w-0 flex-1">
-            <input
-              ref={inputRef}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={COPY.searchPlaceholder}
-              aria-label="搜索"
-              className="search-input"
-            />
+            <div className="relative">
+              <input
+                ref={inputRef}
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setSaveOpen(false);
+                  syncCaret(e.target);
+                }}
+                onSelect={(e) => syncCaret(e.currentTarget)}
+                onClick={(e) => syncCaret(e.currentTarget)}
+                onKeyUp={(e) => {
+                  if (!['ArrowDown', 'ArrowUp', 'Enter', 'Escape', 'Tab'].includes(e.key)) syncCaret(e.currentTarget);
+                }}
+                onBlur={() => {
+                  if (completion) setDismissed(completionId);
+                }}
+                onCompositionStart={() => setComposing(true)}
+                onCompositionEnd={(e) => {
+                  setComposing(false);
+                  syncCaret(e.currentTarget);
+                }}
+                onKeyDown={(e) => {
+                  if (composing || e.nativeEvent.isComposing) return;
+                  if (showCompletion && completion) {
+                    if (e.key === 'ArrowDown') {
+                      e.preventDefault();
+                      setActiveIndex((i) => (i + 1) % completion.options.length);
+                      return;
+                    }
+                    if (e.key === 'ArrowUp') {
+                      e.preventDefault();
+                      setActiveIndex((i) => (i - 1 + completion.options.length) % completion.options.length);
+                      return;
+                    }
+                    if (e.key === 'Enter' || e.key === 'Tab') {
+                      e.preventDefault();
+                      const opt = completion.options[activeIndex] ?? completion.options[0];
+                      if (opt) acceptCompletion(opt);
+                      return;
+                    }
+                    if (e.key === 'Escape') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setDismissed(completionId);
+                      return;
+                    }
+                  }
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (query.trim()) remember(query);
+                  }
+                }}
+                placeholder={COPY.searchPlaceholder}
+                aria-label="搜索"
+                aria-autocomplete="list"
+                aria-expanded={showCompletion}
+                aria-controls={showCompletion ? 'search-completion-listbox' : undefined}
+                className="search-input"
+              />
+              {showCompletion && completion && (
+                <ul
+                  id="search-completion-listbox"
+                  role="listbox"
+                  aria-label={COPY.searchCompletionLabel}
+                  className="popover"
+                  style={{ width: '100%', maxWidth: '100%' }}
+                >
+                  {completion.options.map((opt, i) => (
+                    <li
+                      key={`${opt.insert}-${i}`}
+                      role="option"
+                      aria-selected={i === activeIndex}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        acceptCompletion(opt);
+                      }}
+                      onMouseEnter={() => setActiveIndex(i)}
+                      className={`popover-option ${i === activeIndex ? 'is-active' : ''}`}
+                    >
+                      <span className="truncate">{opt.label}</span>
+                      <span className="shrink-0 text-[11.5px] text-[var(--ink-muted)]">{opt.meta}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
             {tokens.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 {tokens.map((t, i) => (
                   <button
                     key={`${t}-${i}`}
                     type="button"
-                    onClick={() => setQuery(tokens.filter((_, j) => j !== i).join(' '))}
+                    onClick={() => {
+                      setSaveOpen(false);
+                      setQuery(tokens.filter((_, j) => j !== i).join(' '));
+                    }}
                     className="chip cursor-pointer transition-colors hover:bg-[var(--accent-soft)]"
                     title="移除这个条件"
                   >
-                    {chipLabel(t)} ×
+                    {searchTokenLabel(t)} ×
                   </button>
                 ))}
+                {!saveOpen && (
+                  <button type="button" onClick={() => setSaveOpen(true)} className="btn btn-text btn-sm ml-auto">
+                    {COPY.topicSave}
+                  </button>
+                )}
               </div>
+            )}
+            {saveOpen && tokens.length > 0 && (
+              <SearchSaveForm
+                query={debounced.trim()}
+                onSave={(name) => {
+                  const res = onSaveSearch(name, debounced.trim());
+                  if (res.ok) onClose();
+                  return res;
+                }}
+                onCancel={() => setSaveOpen(false)}
+              />
             )}
           </div>
           <button type="button" onClick={onClose} className="kbd mt-0.5 cursor-pointer" aria-label={COPY.close}>
@@ -135,15 +284,53 @@ export function SearchOverlay({ open, search, initialQuery, onClose, onOpenNote 
         </div>
         <div className="flex-1 overflow-y-auto px-2.5 py-2.5">
           {tokens.length === 0 ? (
-            <div className="search-hint">
-              <p>{COPY.searchLocalHint}</p>
-              <p className="mt-1">
-                {COPY.searchTipPrefix}{' '}
-                <code className="search-hint-key">#标签</code>{' '}
-                <code className="search-hint-key">has:image</code>{' '}
-                <code className="search-hint-key">is:pinned</code>{' '}
-                <code className="search-hint-key">after:2026-01-01</code>
-              </p>
+            <div className="px-3.5 py-2">
+              {prefs.recent.length > 0 && (
+                <section aria-label={COPY.searchRecent} className="mb-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="side-label !px-0">{COPY.searchRecent}</p>
+                    <button
+                      type="button"
+                      onClick={() => updatePrefs(clearRecentSearches(prefs))}
+                      className="btn btn-text btn-sm"
+                    >
+                      {COPY.searchClearRecent}
+                    </button>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {prefs.recent.map((q) => (
+                      <button
+                        key={q}
+                        type="button"
+                        onClick={() => {
+                          setSaveOpen(false);
+                          setQuery(q);
+                          setCaret(q.length);
+                          remember(q);
+                          window.requestAnimationFrame(() => {
+                            inputRef.current?.focus();
+                            inputRef.current?.setSelectionRange(q.length, q.length);
+                          });
+                        }}
+                        className="chip cursor-pointer transition-colors hover:bg-[var(--accent-soft)]"
+                      >
+                        {q}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+              <div className="search-hint">
+                <p>{COPY.searchLocalHint}</p>
+                <p className="mt-1">{COPY.searchPinyinTip}</p>
+                <p className="mt-1">
+                  {COPY.searchTipPrefix}{' '}
+                  <code className="search-hint-key">#标签</code>{' '}
+                  <code className="search-hint-key">has:image</code>{' '}
+                  <code className="search-hint-key">is:pinned</code>{' '}
+                  <code className="search-hint-key">after:2026-01-01</code>
+                </p>
+              </div>
             </div>
           ) : hits.length === 0 ? (
             <p className="px-4 py-10 text-center text-[13px] leading-relaxed text-[var(--ink-muted)]" role="status">
@@ -151,16 +338,32 @@ export function SearchOverlay({ open, search, initialQuery, onClose, onOpenNote 
             </p>
           ) : (
             <>
-              <p className="px-3.5 pb-1.5 text-[11px] tracking-[0.12em] text-[var(--ink-muted)]" role="status">
-                {hits.length} 条结果 · 本地搜索
-                {parsed.tag ? ` · 标签 ${parsed.tag}` : ''}
-              </p>
+              <div className="flex items-center justify-between gap-2 px-3.5 pb-1.5">
+                <p className="text-[11px] tracking-[0.12em] text-[var(--ink-muted)]" role="status">
+                  {hits.length} 条结果 · 本地搜索
+                  {parsed.tag ? ` · 标签 ${parsed.tag}` : ''}
+                </p>
+                <div className="seg shrink-0" role="group" aria-label={COPY.searchSortLabel}>
+                  {sortOptions.map((o) => (
+                    <button
+                      key={o.mode}
+                      type="button"
+                      className="seg-btn"
+                      aria-pressed={prefs.sort === o.mode}
+                      onClick={() => updatePrefs(withSearchSort(prefs, o.mode))}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <ul>
-                {hits.slice(0, 60).map(({ note }) => (
+                {sortedHits.slice(0, 60).map(({ note }) => (
                   <li key={note.id}>
                     <button
                       type="button"
                       onClick={() => {
+                        remember(debounced);
                         onClose();
                         onOpenNote(note.id);
                       }}

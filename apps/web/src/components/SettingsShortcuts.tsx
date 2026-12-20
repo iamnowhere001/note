@@ -1,6 +1,14 @@
-/** 设置 · 快捷键：只读速查表（键帽与全局快捷键保持一致） */
+/** 设置 · 快捷键：速查表（键帽与全局快捷键保持一致）+ 桌面端全局快捷键自定义 */
+import { useState } from 'react';
 import { COPY } from '../copy.ts';
-import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
+import {
+  CAPTURE_SHORTCUT_PRESETS,
+  captureShortcutLabel,
+  readCaptureShortcut,
+  writeCaptureShortcut,
+} from '../shortcutPrefs.ts';
+import { tauriInvoke } from '../tauri.ts';
+import { SelectField, SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 
 interface ShortcutRow {
   label: string;
@@ -38,6 +46,23 @@ function Keys({ chords }: { chords: string[][] }) {
 }
 
 export function SettingsShortcuts({ desktop }: { desktop: boolean }) {
+  const [accelerator, setAccelerator] = useState(readCaptureShortcut);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const changeShortcut = (next: string) => {
+    if (busy || next === accelerator) return;
+    setBusy(true);
+    setError(null);
+    void tauriInvoke('set_capture_shortcut', { accelerator: next })
+      .then(() => {
+        writeCaptureShortcut(next);
+        setAccelerator(next);
+      })
+      .catch(() => setError(COPY.scCaptureConflict))
+      .finally(() => setBusy(false));
+  };
+
   return (
     <>
       <SettingsGroup label={COPY.scGroupGlobal} footnote={COPY.scHint}>
@@ -47,8 +72,21 @@ export function SettingsShortcuts({ desktop }: { desktop: boolean }) {
           </SettingsRow>
         ))}
         {desktop && (
-          <SettingsRow title={COPY.scCapture}>
-            <Keys chords={[['⌘', '⇧', 'Space']]} />
+          <SettingsRow title={COPY.scCapture} desc={COPY.scCaptureDesc} stack>
+            <div className="flex flex-col items-end gap-1">
+              <SelectField ariaLabel={COPY.scCapture} value={accelerator} onChange={changeShortcut}>
+                {CAPTURE_SHORTCUT_PRESETS.map((preset) => (
+                  <option key={preset.accelerator} value={preset.accelerator}>
+                    {captureShortcutLabel(preset.accelerator)}
+                  </option>
+                ))}
+              </SelectField>
+              {error && (
+                <p role="alert" className="text-[11.5px] text-[var(--danger)]">
+                  {error}
+                </p>
+              )}
+            </div>
           </SettingsRow>
         )}
       </SettingsGroup>

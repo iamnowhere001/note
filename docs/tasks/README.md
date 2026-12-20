@@ -44,6 +44,10 @@
 | [M5-05](M5-05-quality-gates-2.md) | 质量护栏 2.0：Playwright E2E、axe、视觉快照、2 万张搜索与 1 万张滚动基准 | 已完成 |
 | [M5-06](M5-06-cross-browser-quota.md) | 跨浏览器与配额：WebKit/Firefox OPFS 持久化、配额不足横幅与不丢已写数据 | 已完成 |
 | [M5-07](M5-07-wrap-up.md) | 收尾归位：README/ROADMAP/任务卡索引与文档登记，工作区干净 | 已完成 |
+| [M6-01](M6-01-quick-capture-media-shortcut.md) | 快捷小窗补图、剪贴板预填与全局快捷键自定义 | 已完成 |
+| [M6-02](M6-02-mobile-pwa.md) | 移动端 PWA：manifest/图标、离线壳、分享目标与安全区 | 已完成 |
+| [M6-03](M6-03-search-memory-pinyin.md) | 搜索记忆：最近搜索、拼音/首字母匹配、字段补全与排序切换 | 已完成 |
+| [M6-04](M6-04-topic-view.md) | 主题视图：保存搜索为侧栏入口（只读查询视图） | 已完成 |
 
 ## 任务卡模板
 

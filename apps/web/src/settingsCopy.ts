@@ -45,6 +45,8 @@ export const SETTINGS_COPY = {
   scCancel: '取消 / 关闭',
   scTagComplete: '标签补全',
   scCapture: '唤起快捷记录（桌面端）',
+  scCaptureDesc: '唤起快捷记录小窗的全局快捷键，可以换一个组合。',
+  scCaptureConflict: '这个快捷键已被其他应用占用，已保留原来的组合。',
   scHint: '输入法组合输入期间不会触发快捷键。',
   syncModeGroup: '存储方式',
   syncAccountGroup: '账号',

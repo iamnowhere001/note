@@ -1,4 +1,5 @@
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { defineConfig, type Plugin } from 'vitest/config';
@@ -54,6 +55,38 @@ function sqliteWasmAssets(): Plugin {
 
 const APP_VERSION: string = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
 
+/**
+ * PWA 离线壳构建插件：生成 dist/sw-assets.json 预缓存清单，并把构建哈希注入 dist/sw.js，
+ * 让每次发版都会触发 Service Worker 更新缓存版本；清单生成在全部构建产物落盘后执行。
+ */
+function pwaAssets(): Plugin {
+  return {
+    name: 'note-pwa-assets',
+    closeBundle() {
+      const dist = 'dist';
+      const swPath = join(dist, 'sw.js');
+      if (!existsSync(swPath)) return;
+      const skip = new Set(['sw.js', 'sw-assets.json', 'version.json', '_headers']);
+      const assets: string[] = [];
+      const walk = (dir: string, rel: string) => {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+          const childRel = rel ? `${rel}/${entry.name}` : entry.name;
+          if (entry.isDirectory()) {
+            walk(join(dir, entry.name), childRel);
+          } else if (!(rel === '' && skip.has(entry.name))) {
+            assets.push(`/${childRel}`);
+          }
+        }
+      };
+      walk(dist, '');
+      assets.sort();
+      const build = createHash('sha256').update(assets.join('\n')).digest('hex').slice(0, 12);
+      writeFileSync(join(dist, 'sw-assets.json'), `${JSON.stringify({ build, assets })}\n`);
+      writeFileSync(swPath, readFileSync(swPath, 'utf8').replace('__SW_BUILD__', build));
+    },
+  };
+}
+
 export default defineConfig({
   define: { __NOTE_VERSION__: JSON.stringify(APP_VERSION) },
   plugins: [react(), tailwindcss(), sqliteWasmAssets(), {
@@ -61,7 +94,7 @@ export default defineConfig({
     closeBundle() {
       writeFileSync(join('dist', 'version.json'), `${JSON.stringify({ version: APP_VERSION })}\n`);
     },
-  }],
+  }, pwaAssets()],
   server: {
     port: 5173,
     proxy: {

@@ -52,11 +52,13 @@ interface MemoCardProps {
   onDeleteForever?: (id: string) => void;
   trashMode?: boolean;
   showDate?: boolean;
+  /** 只读查询视图（主题）：禁止双击编辑，不显示写操作菜单，仅保留标签跳转与展开 */
+  readOnly?: boolean;
   /** 回顾/随机漫步等视图：提供跳回原时间线的入口 */
   onLocate?: (id: string) => void;
 }
 
-export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore, onDeleteForever, trashMode, onLocate }: MemoCardProps) {
+export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore, onDeleteForever, trashMode, readOnly = false, onLocate }: MemoCardProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(note.content);
   const [expanded, setExpanded] = useState(false);
@@ -95,6 +97,7 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
   );
 
   const startEdit = () => {
+    if (readOnly) return;
     setDraft(note.content);
     setMenuOpen(false);
     setCopied(null);
@@ -160,7 +163,7 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
                 </button>
               )}
             </>
-          ) : editing ? (
+          ) : readOnly ? null : editing ? (
             <>
               <button
                 type="button"
@@ -270,7 +273,7 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
             </div>
           )}
           {body.length > 0 && (
-            <div className="memo-content memo-body" onDoubleClick={startEdit}>
+            <div className="memo-content memo-body" onDoubleClick={readOnly ? undefined : startEdit}>
               <div className={collapsible && !expanded ? 'clamp-12 memo-clamp' : undefined}>
                 <RichContent content={body} />
               </div>

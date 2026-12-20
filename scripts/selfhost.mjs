@@ -20,6 +20,7 @@ import {
   mergeEnv,
   migrationsPendingCount,
   parseBookmark,
+  parseD1ListOutput,
   parseDeployUrl,
   parseEnvFile,
   parseProcedureVersion,
@@ -97,7 +98,9 @@ function ensureLoggedIn() {
     return;
   }
   const who = wrangler(['whoami']);
-  if (who.status === 0) {
+  const whoText = `${who.stdout}\n${who.stderr}`;
+  // wrangler 4 未登录时 whoami 仍可能退出码 0，只打印 not authenticated；必须看输出而不是只看状态码
+  if (who.status === 0 && !/not authenticated|not logged in|please run [`'"]?wrangler login/i.test(whoText)) {
     log('  已登录 Cloudflare。');
     return;
   }

@@ -8,8 +8,13 @@ export interface CaptureTag {
   count: number;
 }
 
+export interface CaptureItem {
+  text: string;
+  attachmentIds?: string[];
+}
+
 interface Deps {
-  createNote: (content: string) => void;
+  createNote: (content: string, attachmentIds?: string[]) => void;
   tags: CaptureTag[];
 }
 
@@ -22,12 +27,20 @@ export function useCaptureInbox({ createNote, tags }: Deps): void {
     let disposed = false;
     const drain = async () => {
       try {
-        const texts = await tauriInvoke<string[]>('take_capture_texts');
+        let items: CaptureItem[];
+        try {
+          items = await tauriInvoke<CaptureItem[]>('take_capture_items');
+        } catch {
+          // 旧壳兼容：只回传纯文本队列
+          items = (await tauriInvoke<string[]>('take_capture_texts')).map((text) => ({ text }));
+        }
         // 队列取出即清空：StrictMode 双调用下第一次排空也必须写入，不能因已清理而丢弃
-        for (const text of texts) {
-          if (!text.trim()) continue;
+        for (const item of items) {
+          const text = (item.text ?? '').trim();
+          const ids = Array.isArray(item.attachmentIds) ? item.attachmentIds : [];
+          if (!text && ids.length === 0) continue;
           try {
-            createRef.current(text);
+            createRef.current(text, ids);
           } catch {
             // 单条失败不阻塞其余文本；错误提示由 createNote 内部 Toast 承担
           }

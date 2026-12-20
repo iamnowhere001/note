@@ -6,6 +6,10 @@
 
 ### Added
 
+- **M6-04 主题视图：把一次搜索保存为侧栏入口**：完成：搜索浮层可「存为主题」（纯函数校验名称/查询/去重/上限）；主题存同步 settings.value.savedSearches（ADR-0011），侧栏仅有主题时显示分组与实时计数，支持重命名与删除撤销；#/topic/<id> 进入只读查询视图（MemoCard/MemoList readOnly，无编辑与写操作菜单）。抽离 SearchHighlighted、localSearch、syncStatusText 保持单文件 ≤400 行；服务端与 SQLite 迁移未改；pnpm verify 与 E2E 关键路径/无障碍/视觉快照通过。
+- **M6-03 搜索记忆、拼音匹配、补全与排序**：完成：本地最近搜索（去重置顶/上限 8/一键清除）、拼音与首字母本地派生索引（public/pinyin.json 懒加载 + 常见多音字补充）、#标签与 has:/is:/after:/before: 字段补全、结果相关度/时间切换并记忆。\n构建：拼音表不占首屏资产，首屏 JS 153.9KB；服务端与 SQLite 迁移均未改。\n偏差：Foundation 单字转写只给一个读音，多音字用常见补充表覆盖（如 睡觉 shuijiao）。
+- **M6-02 移动端 PWA 与分享目标**：完成：manifest/192·512 图标/Apple 元信息、手写 Service Worker 离线壳（构建注入版本与 sw-assets.json 预缓存清单）、GET share target 预填输入台、安装按钮与移动端安全区适配。\n构建：_headers 对 sw.js/sw-assets.json/manifest 设 no-cache；SW 仅生产态非 Tauri 注册。\n偏差：无新增依赖；deploy/ 静态产物将在收尾统一重生成。
+- **M6-01 快捷小窗补图、剪贴板预填与自定义快捷键**：完成：小窗支持粘贴/拖入图片（队列携带 attachmentIds）、唤起预填剪贴板文本、桌面全局快捷键预设自定义与即时重注册。\n构建：@note/core 标记 sideEffects:false，去掉 Web/Worker 误打包的 zod，首屏 JS 降至 149.8KB。\n偏差：拖入图片需 capture 窗口 dragDropEnabled=false 改走 HTML5 drop；剪贴板读取用 macOS pbpaste，不新增依赖。
 - **M5-07 收尾归位**：README 当前进度、ROADMAP M5 状态/待拍板项、docs/README 新文档登记（deploy/release/reports）一致；M5-01~07 逐卡收卡提交（M5-06 跨浏览器用例与 M5-05 合并、M5-04 含 package.json 脚本）；工作区干净，pnpm verify 全绿；真实账号实测/恢复演练/7 天网络观察与 Apple 签名/updater 列为待办
 - **M5-01 真机实测冲刺**：新增 apps/worker/src/limits.test.ts 与 scripts/measure-limits.mjs（登录 3 语句、push(3) 22 语句/3 batch、pull(50) 4 语句、附件 PUT 5 语句）及 wrangler deploy --dry-run 通过；更新 docs/reports/M0.md 待填表与执行口径，7 天国内网络表见 docs/reports/M5.md；真实 Cloudflare 账号 CPU/恢复演练与 7 天观察待账号，LIMITS 暂保持 3/50
 - **M5-06 跨浏览器与配额**：SqliteNoteStore 订阅 client.onStorageEvent→subscribeStorage 并新增 store-sqlite.test.ts；cross-browser E2E 随 M5-05 合并提交：Chromium OPFS 主路径通过、WebKit 按设计回退 localStorage 并提示、配额横幅可用；Firefox 本机 Playwright 无法启动（未勾选三浏览器全 sqlite 项），真实 Safari/Firefox 待补测，结果与限制见 docs/reports/M5.md

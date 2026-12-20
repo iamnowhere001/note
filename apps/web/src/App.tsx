@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { COPY, storageClearedCache } from './copy.ts';
+import { COPY, storageClearedCache, syncStatusText } from './copy.ts';
 import { Sidebar } from './components/Sidebar.tsx';
 import { TopBar } from './components/TopBar.tsx';
 import { Composer } from './components/Composer.tsx';
@@ -12,6 +12,7 @@ import { RandomView } from './views/RandomView.tsx';
 import { StatsView } from './views/StatsView.tsx';
 import { TrashView } from './views/TrashView.tsx';
 import { TagView } from './views/TagView.tsx';
+import { TopicView } from './views/TopicView.tsx';
 import { SettingsView } from './views/SettingsView.tsx';
 import { parseHash, type Route } from './router.ts';
 import { useTheme } from './useTheme.ts';
@@ -22,6 +23,7 @@ import { useTagActions } from './useTagActions.ts';
 import { useShortcuts } from './useShortcuts.ts';
 import { useReviewReminder } from './useReviewReminder.ts';
 import { useCaptureInbox } from './useCaptureInbox.ts';
+import { useCaptureShortcutSync } from './useCaptureShortcut.ts';
 import { useDesktopLinks } from './useDesktopLinks.ts';
 import { isMacDesktop } from './desktop.ts';
 import { useSync } from './useSync.ts';
@@ -29,6 +31,8 @@ import { flushAttachments } from './attachments.ts';
 import { clearAttachmentCache } from './attachment-blobs.ts';
 import { attachmentMetaOf, isAttachmentReady } from './attachment-registry.ts';
 import { readTagMeta } from './tagMeta.ts';
+import { searchLocalNotes } from './localSearch.ts';
+import { useTopics } from './useTopics.ts';
 import { TagDialog } from './components/TagDialog.tsx';
 import type { BootPhase } from './bootstrap.ts';
 import type { WebNoteStore } from './web-store.ts';
@@ -41,6 +45,8 @@ interface Props {
   store: WebNoteStore;
   bootPhase: BootPhase;
   bootReason?: string;
+  /** PWA share target 预填文本（首次渲染后交给输入台） */
+  shareText?: string;
 }
 
 /** 桌面端切换服务器会在运行时换一份本地库：换库时整体重新挂载内部树，让所有 hook 重新绑定新库 */
@@ -51,10 +57,10 @@ export default function App(props: Props) {
     setCurrent(next);
     setEpoch((e) => e + 1);
   }, []);
-  return <AppInner key={epoch} store={current} bootPhase={props.bootPhase} bootReason={props.bootReason} onStoreSwitch={onStoreSwitch} />;
+  return <AppInner key={epoch} store={current} bootPhase={props.bootPhase} bootReason={props.bootReason} shareText={props.shareText} onStoreSwitch={onStoreSwitch} />;
 }
 
-function AppInner({ store, bootPhase, onStoreSwitch }: Props & { onStoreSwitch: (next: WebNoteStore) => void }) {
+function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onStoreSwitch: (next: WebNoteStore) => void }) {
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
   const [route, setRoute] = useState<Route>(() => parseHash(location.hash));
@@ -63,6 +69,7 @@ function AppInner({ store, bootPhase, onStoreSwitch }: Props & { onStoreSwitch: 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [focusTick, setFocusTick] = useState(0);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
+  const [sharePrefill, setSharePrefill] = useState<string | null>(shareText ?? null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [storageFull, setStorageFull] = useState(false);
   const toastTimer = useRef<number | null>(null);
@@ -121,7 +128,7 @@ function AppInner({ store, bootPhase, onStoreSwitch }: Props & { onStoreSwitch: 
   // 设置是覆盖在应用之上的弹窗：记住打开前的视图与 hash，关闭后原样回到那里
   const settingsOpen = route.view === 'settings';
   const lastView = useRef<{ route: Route; hash: string }>({
-    route: { view: 'all', tagKey: null, focusId: null },
+    route: { view: 'all', tagKey: null, focusId: null, topicId: null },
     hash: '#/',
   });
   useEffect(() => {
@@ -164,6 +171,7 @@ function AppInner({ store, bootPhase, onStoreSwitch }: Props & { onStoreSwitch: 
 
   useShortcuts({ navigate, setSearchOpen, setFocusTick });
   useCaptureInbox({ createNote, tags });
+  useCaptureShortcutSync();
 
   // 设置回调
   const baseUrlRef = useRef(baseUrl);
@@ -199,7 +207,8 @@ function AppInner({ store, bootPhase, onStoreSwitch }: Props & { onStoreSwitch: 
   const groups = useMemo(() => groupByDay(timeline, now), [timeline, now]);
   const isEmpty = notes.filter((n) => n.deletedAt === null).length === 0;
 
-  const searchLocal = useCallback((query: string) => store.searchNotes(query), [store]);
+  const searchLocal = useCallback((query: string) => searchLocalNotes(store, notes, query), [store, notes]);
+  const topicState = useTopics({ engine, store, version, refresh, scheduleSync, showToast, navigate, activeTopicId: base.view === 'topic' ? base.topicId : null, search: searchLocal });
   // 标签操作（置顶/图标/改名/移动/删除）：正文改写与元数据副作用统一在 hook 内，可中断续传
   const tagActions = useTagActions({
     engine,
@@ -211,24 +220,20 @@ function AppInner({ store, bootPhase, onStoreSwitch }: Props & { onStoreSwitch: 
     activeTagKey: base.view === 'tag' ? base.tagKey : null,
   });
 
-  const statusText = (() => {
-    if (protocolTooOld) return COPY.syncOldClient;
-    if (!email) return COPY.localOnly;
-    if (!online) return `${COPY.offline} · ${pending} 条待同步`;
-    if (syncing) return COPY.syncSyncing;
-    if (pending > 0) return `${pending} 条待同步`;
-    return lastSyncAt !== null ? COPY.syncDone : '';
-  })();
+  const statusText = syncStatusText({ protocolTooOld, email, online, syncing, pending, lastSyncAt });
 
   const actions = { onPin, onEdit, onDelete, onTag };
   const syncHint = syncing ? COPY.syncSyncing : !email ? COPY.localOnly : !online ? COPY.offline : COPY.syncNow;
   const syncDisabled = !email || !online || syncing;
+  const viewKey = base.view === 'tag' ? `tag:${base.tagKey}` : base.view === 'topic' ? `topic:${base.topicId}` : base.view;
   return (
     <div className="flex min-h-screen">
       {macDesktop && <div className="macos-drag-strip" data-tauri-drag-region aria-hidden="true" />}
       <Sidebar
         nav={route.view}
         activeTag={base.view === 'tag' ? base.tagKey : null}
+        activeTopicId={base.view === 'topic' ? base.topicId : null}
+        topics={topicState.topics}
         stats={stats}
         tagTree={tagTree}
         heat={heat}
@@ -241,6 +246,8 @@ function AppInner({ store, bootPhase, onStoreSwitch }: Props & { onStoreSwitch: 
         onSync={() => void runSync()}
         onClose={() => setSidebarOpen(false)}
         onTagAction={tagActions.onOpen}
+        onTopicRename={topicState.renameTopic}
+        onTopicDelete={topicState.deleteTopic}
       />
 
       <div className="flex min-w-0 flex-1 flex-col" inert={settingsOpen || undefined}>
@@ -270,7 +277,7 @@ function AppInner({ store, bootPhase, onStoreSwitch }: Props & { onStoreSwitch: 
         )}
 
         <main className="mx-auto w-full max-w-[760px] flex-1 px-4 pb-28 md:px-8">
-          <div key={base.view === 'tag' ? `tag:${base.tagKey}` : base.view} className="view-in">
+          <div key={viewKey} className="view-in">
             {base.view === 'all' && (
               <>
                 <div className="pt-4">
@@ -281,6 +288,8 @@ function AppInner({ store, bootPhase, onStoreSwitch }: Props & { onStoreSwitch: 
                     hint={COPY.composerHint}
                     focusTick={focusTick}
                     tags={tags}
+                    prefill={sharePrefill}
+                    onPrefillConsumed={() => setSharePrefill(null)}
                   />
                 </div>
                 {isEmpty ? (
@@ -308,6 +317,17 @@ function AppInner({ store, bootPhase, onStoreSwitch }: Props & { onStoreSwitch: 
                 onBack={() => navigate('#/')}
                 onEditTag={() => tagActions.onOpen(base.tagKey ?? '', 'edit')}
                 {...actions}
+              />
+            )}
+
+            {base.view === 'topic' && base.topicId !== null && (
+              <TopicView
+                topicId={base.topicId}
+                topics={topicState.topics}
+                search={searchLocal}
+                now={now}
+                onTag={onTag}
+                onBack={() => navigate('#/')}
               />
             )}
 
@@ -360,6 +380,12 @@ function AppInner({ store, bootPhase, onStoreSwitch }: Props & { onStoreSwitch: 
         open={searchOpen}
         search={searchLocal}
         initialQuery=""
+        tags={tags}
+        onSaveSearch={(name, query) => {
+          const res = topicState.saveTopic(name, query);
+          if (res.ok && res.id) navigate(`#/topic/${encodeURIComponent(res.id)}`);
+          return res;
+        }}
         onClose={() => setSearchOpen(false)}
         onOpenNote={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
       />
