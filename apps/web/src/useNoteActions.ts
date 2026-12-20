@@ -90,6 +90,25 @@ export function useNoteActions({
     },
     [engine, guarded, refresh, scheduleSync],
   );
+  const onResolveConflict = useCallback(
+    (originalId: string, copyId: string, patch: { content?: string; pinned?: boolean; attachmentIds?: string[] }) => {
+      const ok = guarded(() => {
+        if (patch.content !== undefined || patch.pinned !== undefined || patch.attachmentIds !== undefined) {
+          engine.editNote(originalId, patch);
+        }
+        engine.editNote(copyId, { deletedAt: Date.now() });
+      });
+      if (!ok) return;
+      refresh();
+      scheduleSync();
+      showToast(COPY.movedToTrash, COPY.undo, () => {
+        if (!guarded(() => engine.editNote(copyId, { deletedAt: null }))) return;
+        refresh();
+        scheduleSync();
+      });
+    },
+    [engine, guarded, refresh, scheduleSync, showToast],
+  );
   const onDeleteForever = useCallback(
     (id: string) => {
       if (!guarded(() => store.deleteNote(id))) return;
@@ -100,5 +119,5 @@ export function useNoteActions({
   );
   const onTag = useCallback((name: string) => navigate(`#/tags/${encodeURIComponent(tagNameKey(name))}`), [navigate]);
 
-  return { createNote, onPin, onEdit, onDelete, onRestore, onDeleteForever, onTag };
+  return { createNote, onPin, onEdit, onDelete, onRestore, onDeleteForever, onResolveConflict, onTag };
 }

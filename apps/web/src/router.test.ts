@@ -6,6 +6,7 @@ describe('hash 路由解析', () => {
     expect(parseHash('')).toEqual({ view: 'all', tagKey: null, focusId: null, topicId: null });
     expect(parseHash('#/review')).toEqual({ view: 'review', tagKey: null, focusId: null, topicId: null });
     expect(parseHash('#/weekly')).toEqual({ view: 'weekly', tagKey: null, focusId: null, topicId: null });
+    expect(parseHash('#/conflicts')).toEqual({ view: 'conflicts', tagKey: null, focusId: null, topicId: null });
     expect(parseHash('#/settings')).toEqual({ view: 'settings', tagKey: null, focusId: null, topicId: null });
     expect(parseHash('#/tags/%E5%B7%A5%E4%BD%9C%2F%E8%AE%B0%E5%BD%95')).toEqual({
       view: 'tag',

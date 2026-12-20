@@ -85,6 +85,13 @@ const REQUIRED_KEYS = [
   'weeklyHeatTitle',
   'weeklyTagsTitle',
   'weeklyPicksTitle',
+  'navConflicts',
+  'conflictTitle',
+  'conflictEmpty',
+  'conflictChooseLeft',
+  'conflictChooseRight',
+  'conflictMerge',
+  'conflictMergeConfirm',
 ] as const;
 
 describe('文案快照（copy.ts 是界面文案唯一来源）', () => {

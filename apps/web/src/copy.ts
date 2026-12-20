@@ -64,6 +64,27 @@ export const COPY = {
   movedToTrash: '已移到回收站',
   undo: '撤销',
   conflictHint: '另一台设备也修改过这张卡片。保留了冲突副本，去查看。',
+  navConflicts: '冲突副本',
+  conflictTitle: '冲突副本',
+  conflictSub: '同一张卡片在两处被修改时会保留一份副本。并排看清差异，选一边保留，或合并成新版本；处理完的副本会移到回收站。',
+  conflictEmpty: '没有需要处理的冲突副本。',
+  conflictOpen: '去处理',
+  conflictChip: '冲突副本',
+  conflictLocate: '定位当前卡片',
+  conflictLeft: '当前卡片',
+  conflictLeftHint: '这端已保存的版本',
+  conflictRight: '冲突副本',
+  conflictRightHint: '另一端还没合并的修改',
+  conflictChooseLeft: '选左：保留当前卡片',
+  conflictChooseRight: '选右：采用冲突副本',
+  conflictMerge: '合并保存为新版本',
+  conflictMergeTitle: '合并为新版本',
+  conflictMergeHint: '可以直接修改合并后的正文；保存后写回当前卡片，并删除冲突副本。',
+  conflictMergeConfirm: '保存合并结果',
+  conflictMergeCancel: '取消',
+  conflictMergeEmpty: '合并后的正文不能为空。',
+  conflictMergeTooLong: '合并后的正文超过 10000 字上限。',
+  conflictBlank: '（空）',
   longHint: '这张卡片有点长了，要不要拆成两张？',
   placeholderLenHint: '还没有内容',
   savedLocal: '已记下',
@@ -281,6 +302,18 @@ export function weeklySubtitle(weekLabel: string): string {
 
 export function weeklyHeatSummary(activeDays: number): string {
   return `本周有 ${activeDays} 天记录了卡片`;
+}
+
+export function conflictCreatedAt(time: string): string {
+  return `副本产生于 ${time}`;
+}
+
+export function conflictImageCount(count: number): string {
+  return `图片 ${count} 张`;
+}
+
+export function conflictGroupLabel(count: number): string {
+  return `${count} 组冲突待处理`;
 }
 
 export function weeklyPicksHint(noteCount: number): string {

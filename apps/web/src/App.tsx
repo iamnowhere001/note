@@ -12,6 +12,7 @@ import { WeeklyView } from './views/WeeklyView.tsx';
 import { RandomView } from './views/RandomView.tsx';
 import { StatsView } from './views/StatsView.tsx';
 import { TrashView } from './views/TrashView.tsx';
+import { ConflictView } from './views/ConflictView.tsx';
 import { TagView } from './views/TagView.tsx';
 import { TopicView } from './views/TopicView.tsx';
 import { SettingsView } from './views/SettingsView.tsx';
@@ -34,6 +35,7 @@ import { attachmentMetaOf, isAttachmentReady } from './attachment-registry.ts';
 import { readTagMeta } from './tagMeta.ts';
 import { searchLocalNotes } from './localSearch.ts';
 import { useTopics } from './useTopics.ts';
+import { listConflicts } from './conflicts.ts';
 import { TagDialog } from './components/TagDialog.tsx';
 import type { BootPhase } from './bootstrap.ts';
 import type { WebNoteStore } from './web-store.ts';
@@ -85,6 +87,11 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     toastTimer.current = window.setTimeout(() => setToast(null), actionLabel ? 6000 : 3600);
   }, []);
 
+  const navigate = useCallback((hash: string) => {
+    if (location.hash === hash) setRoute(parseHash(hash));
+    else location.hash = hash;
+  }, []);
+
   const sync = useSync({
     store,
     refresh,
@@ -92,6 +99,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     flushAttachments,
     isAttachmentReady,
     attachmentMeta: attachmentMetaOf,
+    openConflicts: () => navigate('#/conflicts'),
   });
   const {
     engine, baseUrl, setBaseUrl, email, setEmail, online, syncing, lastSyncAt, setLastSyncAt,
@@ -110,6 +118,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   }, [store, version]);
   const tagTree = useMemo(() => buildTagTree(notes, tagMeta), [notes, tagMeta]);
   const stats = useMemo(() => computeStats(notes), [notes]);
+  const conflictCount = useMemo(() => listConflicts(notes).length, [notes]);
   const heat = useMemo(() => heatmap(notes, now, 365), [notes, now]);
   const pending = notes.filter((n) => n.dirty).length + (store.getSetting()?.dirty ? 1 : 0);
 
@@ -121,10 +130,6 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     };
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);
-  }, []);
-  const navigate = useCallback((hash: string) => {
-    if (location.hash === hash) setRoute(parseHash(hash));
-    else location.hash = hash;
   }, []);
   // 设置是覆盖在应用之上的弹窗：记住打开前的视图与 hash，关闭后原样回到那里
   const settingsOpen = route.view === 'settings';
@@ -160,7 +165,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   }, [route.focusId, version]);
 
   // —— 本地写操作（永远先写本地，云端在后台追）——
-  const { createNote, onPin, onEdit, onDelete, onRestore, onDeleteForever, onTag } = useNoteActions({
+  const { createNote, onPin, onEdit, onDelete, onRestore, onDeleteForever, onResolveConflict, onTag } = useNoteActions({
     engine,
     store,
     refresh,
@@ -235,6 +240,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
         activeTag={base.view === 'tag' ? base.tagKey : null}
         activeTopicId={base.view === 'topic' ? base.topicId : null}
         topics={topicState.topics}
+        conflictCount={conflictCount}
         stats={stats}
         tagTree={tagTree}
         heat={heat}
@@ -348,6 +354,14 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                 userKey={email ?? 'local'}
                 onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
                 {...actions}
+              />
+            )}
+            {base.view === 'conflicts' && (
+              <ConflictView
+                notes={notes}
+                onResolve={onResolveConflict}
+                onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
+                onBack={() => navigate('#/')}
               />
             )}
             {base.view === 'random' && <RandomView notes={shownNotes} now={now} onBack={() => navigate('#/')} {...actions} />}

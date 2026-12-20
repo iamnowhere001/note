@@ -20,6 +20,8 @@ export interface SyncHookOptions {
   isAttachmentReady?: (attachmentIds: string[]) => boolean;
   /** 备份附件元数据来源（M2-04 注入） */
   attachmentMeta?: AttachmentMetaResolver;
+  /** 冲突提示 Toast 的「去处理」入口（M6-06 注入） */
+  openConflicts?: () => void;
 }
 
 export function useSync(opts: SyncHookOptions) {
@@ -47,7 +49,10 @@ export function useSync(opts: SyncHookOptions) {
 
   const noticeRef = useRef<(n: SyncNotice) => void>(() => undefined);
   noticeRef.current = (n) => {
-    if (n.type === 'conflict') showToast(COPY.conflictHint);
+    if (n.type === 'conflict') {
+      const open = optsRef.current.openConflicts;
+      showToast(COPY.conflictHint, open ? COPY.conflictOpen : undefined, open);
+    }
     else if (n.type === 'gone') showToast('这张卡片已在其他设备上被删除并清理；本地修改已保存为冲突副本。');
     else if (n.type === 'invalid') showToast(`有一条修改暂时无法同步到云端：${n.reason}`);
   };

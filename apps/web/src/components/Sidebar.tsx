@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { COPY, heatCellTitle, sideHeatSummary } from '../copy.ts';
+import { COPY, conflictGroupLabel, heatCellTitle, sideHeatSummary } from '../copy.ts';
 import type { TagMenuAction, TopicMutationResult } from '../types.ts';
 import type { SavedSearch, TopicWithCount } from '../savedSearches.ts';
 import type { TagNode } from '../view.ts';
@@ -8,15 +8,16 @@ import { sideCharStat } from '../view.ts';
 import { TagTree } from './TagTree.tsx';
 import { TopicMenu, type TopicMenuAction } from './TopicMenu.tsx';
 import { TopicRenameDialog } from './TopicRenameDialog.tsx';
-import { IconBook, IconCalendar, IconChart, IconList, IconShuffle, IconSliders, IconSync, IconTrash } from './Icon.tsx';
+import { IconBook, IconCalendar, IconChart, IconCopy, IconList, IconShuffle, IconSliders, IconSync, IconTrash } from './Icon.tsx';
 
-export type NavKey = 'all' | 'review' | 'weekly' | 'random' | 'stats' | 'trash' | 'settings' | 'tag' | 'topic';
+export type NavKey = 'all' | 'review' | 'weekly' | 'conflicts' | 'random' | 'stats' | 'trash' | 'settings' | 'tag' | 'topic';
 
 interface Props {
   nav: NavKey;
   activeTag: string | null;
   activeTopicId: string | null;
   topics: TopicWithCount[];
+  conflictCount: number;
   stats: { total: number; chars: number; days: number };
   tagTree: TagNode[];
   heat: HeatCell[];
@@ -97,6 +98,7 @@ export function Sidebar({
   activeTag,
   activeTopicId,
   topics,
+  conflictCount,
   stats,
   tagTree,
   heat,
@@ -252,6 +254,20 @@ export function Sidebar({
         )}
 
         <div className="mt-auto flex flex-col gap-0.5 border-t border-[var(--line-hair)] px-0.5 pt-4">
+          {conflictCount > 0 && (
+            <button
+              type="button"
+              onClick={() => go('#/conflicts')}
+              aria-current={nav === 'conflicts' ? 'page' : undefined}
+              className={`nav-item text-[13px] ${nav === 'conflicts' ? 'is-active' : ''}`}
+            >
+              <IconCopy className="nav-icon" size={15} />
+              {COPY.navConflicts}
+              <span className="nav-count tabular" aria-label={conflictGroupLabel(conflictCount)}>
+                {conflictCount}
+              </span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => go('#/trash')}
