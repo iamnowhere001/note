@@ -8,6 +8,8 @@ wrangler.selfhost.toml
 .env
 *.local
 .DS_Store
+.workbuddy-ai
+
 
 # Rust / Tauri 构建产物
 target/
