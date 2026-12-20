@@ -37,7 +37,7 @@
 | [M4-05](M4-05-tag-tree-polish.md) | 侧栏标签树细节精修（整行高亮、计数与「…」同位互换、子级引导线） | 已完成 |
 | [M4-06](M4-06-home-flomo-refine.md) | 主页面参考 flomo 精修（卡片标签行、完整时间、标签页面包屑与紧凑输入台） | 已完成 |
 | [M4-07](M4-07-settings-dialog-font.md) | 设置改为居中弹窗 + 字体设置（外观/字体/字号/行高下拉、实时预览、焦点管理与响应式） | 已完成 |
-| [M5-01](M5-01-measure-and-limits.md) | 真机实测冲刺：D1 查询数、真实账号 CPU 表、R2 恢复演练与国内网络 7 天记录 | 待开始（真实账号与 7 天观察待账号） |
+| [M5-01](M5-01-measure-and-limits.md) | 真机实测冲刺：D1 查询数、真实账号 CPU 表、R2 恢复演练与国内网络 7 天记录 | 已完成 |
 | [M5-02](M5-02-desktop-remote-sync.md) | 桌面端远程同步：按 Worker origin 分库、服务器登录/测试连接、本地↔远程切换与首同步合并 | 已完成 |
 | [M5-03](M5-03-selfhost-and-deploy.md) | 自部署体验（BYOC 自己的服务器）：`selfhost`/`upgrade`/`doctor` 脚本、设置页部署向导、README | 已完成 |
 | [M5-04](M5-04-release-and-update.md) | 发布与更新：release dmg + 校验和、自签策略、版本号与 426 联动（updater/公证待拍板） | 已完成 |

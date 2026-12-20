@@ -6,6 +6,7 @@
 
 ### Added
 
+- **M5-01 真机实测冲刺**：新增 apps/worker/src/limits.test.ts 与 scripts/measure-limits.mjs（登录 3 语句、push(3) 22 语句/3 batch、pull(50) 4 语句、附件 PUT 5 语句）及 wrangler deploy --dry-run 通过；更新 docs/reports/M0.md 待填表与执行口径，7 天国内网络表见 docs/reports/M5.md；真实 Cloudflare 账号 CPU/恢复演练与 7 天观察待账号，LIMITS 暂保持 3/50
 - **M5-06 跨浏览器与配额**：SqliteNoteStore 订阅 client.onStorageEvent→subscribeStorage 并新增 store-sqlite.test.ts；cross-browser E2E 随 M5-05 合并提交：Chromium OPFS 主路径通过、WebKit 按设计回退 localStorage 并提示、配额横幅可用；Firefox 本机 Playwright 无法启动（未勾选三浏览器全 sqlite 项），真实 Safari/Firefox 待补测，结果与限制见 docs/reports/M5.md
 - **M5-05 质量护栏 2.0**：新增 e2e/（critical-path、a11y、visual 3 张基线、bench、cross-browser）；修复 Composer aria 误用与 TopBar 搜索按钮可访问名称；基准 2 万搜索 P50 11.8/P95 15.3ms、1 万滚动 ~61fps（未上虚拟列表，结论进报告）；invariants E1/E5/E6/E7/E8/E10 守卫更新；test-results/ 已 gitignore
 - **M5-04 发布与更新**：新增 scripts/release.mjs 与 docs/release.md，构建 Note.app + Note_0.1.0_aarch64.dmg(5.0MB) + SHA256SUMS；Web __NOTE_VERSION__/version.json、Worker health version、设置版本与 426 重新加载、compareVersions 纯函数；ad-hoc 未公证，Apple 签名与 Tauri updater 待拍板；deploy/ 已重建；package.json 同时含 M5-05 e2e 脚本
