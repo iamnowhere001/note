@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { COPY, trashDaysLeftText } from '../design/copy.ts';
 import { trashStatus } from '../domain/notes/trash.ts';
 import { noteLink } from '../app/tauri.ts';
 import { findRelated, getRelatedPool } from '../domain/notes/related.ts';
-import { readRelatedEnabled, subscribeSmartPrefs } from '../domain/prefs/smartPrefs.ts';
 import { formatCardTime, formatFullDate, splitCardTags, type NoteView } from '../domain/notes/view.ts';
 import { IconMore, IconPin, IconSpark } from './Icon.tsx';
 import { MemoMenu, type CopiedKind } from './MemoMenu.tsx';
@@ -11,8 +10,15 @@ import { AttachmentGrid } from './AttachmentGrid.tsx';
 import { RichContent } from './rich/RichContent.tsx';
 import { RichEditor } from './rich/RichEditor.tsx';
 import { richToPlain, richVisibleLength } from '../domain/rich/richText.ts';
+import { useRelatedEnabled } from './SmartPrefs.tsx';
 
 const LONG_LINE_THRESHOLD = 12;
+
+interface RelatedItem {
+  id: string;
+  content: string;
+  createdAt: number;
+}
 
 interface MemoCardProps {
   note: NoteView;
@@ -33,11 +39,10 @@ interface MemoCardProps {
   fresh?: boolean;
 }
 
-export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore, onDeleteForever, trashMode, readOnly = false, onLocate, fresh = false }: MemoCardProps) {
+function MemoCardInner({ note, now, onPin, onEdit, onDelete, onTag, onRestore, onDeleteForever, trashMode, readOnly = false, onLocate, fresh = false }: MemoCardProps) {
   const [editing, setEditing] = useState(false);
-  const [relatedOn, setRelatedOn] = useState(readRelatedEnabled);
-  const [related, setRelated] = useState<Array<{ id: string; content: string; createdAt: number }> | null>(null);
-  const [relatedOpen, setRelatedOpen] = useState(false);
+  const relatedOn = useRelatedEnabled();
+  const [relatedState, setRelatedState] = useState<{ content: string; open: boolean; items: RelatedItem[] | null } | null>(null);
   const [draft, setDraft] = useState(note.content);
   const [editKey, setEditKey] = useState(0);
   const [expanded, setExpanded] = useState(false);
@@ -48,14 +53,6 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
   const confirmRef = useRef<HTMLButtonElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const copyTimer = useRef<number | null>(null);
-
-  useEffect(() => subscribeSmartPrefs(() => setRelatedOn(readRelatedEnabled())), []);
-
-  // 正文变化后旧的联想结果作废
-  useEffect(() => {
-    setRelated(null);
-    setRelatedOpen(false);
-  }, [note.content]);
 
   useEffect(() => {
     if (confirmDelete) confirmRef.current?.focus();
@@ -92,26 +89,33 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
   };
   const cancelEdit = () => setEditing(false);
 
-  const { body, tags } = useMemo(() => splitCardTags(note.content), [note.content]);
+  const { body, tags, lineCount } = useMemo(() => {
+    const split = splitCardTags(note.content);
+    return {
+      body: split.body,
+      tags: split.tags,
+      lineCount: split.body.split('\n').length + Math.floor(split.body.length / 42),
+    };
+  }, [note.content]);
+  const related = relatedState && relatedState.content === note.content ? relatedState : null;
 
   // 「想起另一张」：点开时才在本机算一次相关卡片；再点收起
   const toggleRelated = () => {
-    if (relatedOpen) {
-      setRelatedOpen(false);
+    if (related?.open) {
+      setRelatedState({ ...related, open: false });
       return;
     }
-    if (related === null) {
+    let items = related?.items ?? null;
+    if (items === null) {
       const pool = getRelatedPool();
       const byId = new Map(pool.map((c) => [c.id, c]));
       const hits = findRelated({ id: note.id, content: note.content, createdAt: note.createdAt }, pool);
-      setRelated(
-        hits.flatMap((h) => {
-          const c = byId.get(h.id);
-          return c ? [{ id: c.id, content: c.content, createdAt: c.createdAt }] : [];
-        }),
-      );
+      items = hits.flatMap((h) => {
+        const c = byId.get(h.id);
+        return c ? [{ id: c.id, content: c.content, createdAt: c.createdAt }] : [];
+      });
     }
-    setRelatedOpen(true);
+    setRelatedState({ content: note.content, open: true, items });
   };
 
   const openRelated = (id: string) => {
@@ -119,8 +123,7 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
     else window.location.hash = `#/note/${encodeURIComponent(id)}`;
   };
   const trash = trashMode ? trashStatus(note.deletedAt, now) : null;
-  const tooLong = richVisibleLength(draft) > 10000;
-  const lineCount = body.split('\n').length + Math.floor(body.length / 42);
+  const editingTooLong = editing && richVisibleLength(draft) > 10000;
   const collapsible = !editing && lineCount > LONG_LINE_THRESHOLD;
 
   const copyText = async (text: string, kind: Exclude<CopiedKind, null>) => {
@@ -155,7 +158,7 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
           />
           <div className="memo-edit-bar">
             <span className="memo-edit-hint">{COPY.composerHint}</span>
-            {tooLong && (
+            {editingTooLong && (
               <span role="alert" className="text-[var(--danger)]">
                 正文最多 10000 字
               </span>
@@ -169,7 +172,7 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
                 type="button"
                 className="btn btn-primary btn-sm"
                 onClick={saveEdit}
-                disabled={tooLong || draft.trim().length === 0}
+                disabled={editingTooLong || draft.trim().length === 0}
               >
                 {COPY.save}
               </button>
@@ -332,19 +335,19 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
               <button
                 type="button"
                 className="memo-related-toggle"
-                aria-expanded={relatedOpen}
+                aria-expanded={related?.open ?? false}
                 title={COPY.relatedHint}
                 onClick={toggleRelated}
               >
                 <IconSpark size={12} className="shrink-0" />
-                {relatedOpen ? COPY.relatedHide : COPY.relatedButton}
+                {related?.open ? COPY.relatedHide : COPY.relatedButton}
               </button>
-              {relatedOpen && related !== null && (
-                related.length === 0 ? (
+              {related?.open && related.items !== null && (
+                related.items.length === 0 ? (
                   <p className="memo-related-empty">{COPY.relatedEmpty}</p>
                 ) : (
                   <ul className="memo-related-list" aria-label={COPY.relatedButton}>
-                    {related.map((item) => {
+                    {related.items.map((item) => {
                       const flat = richToPlain(splitCardTags(item.content).body).replace(/\s+/g, ' ').trim();
                       return (
                         <li key={item.id}>
@@ -365,3 +368,5 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
     </li>
   );
 }
+
+export const MemoCard = memo(MemoCardInner);

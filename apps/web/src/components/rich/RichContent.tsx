@@ -1,4 +1,4 @@
-import { Fragment, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, memo, type MouseEvent, type ReactNode } from 'react';
 import { parseRich, type InlineNode } from '../../domain/rich/richText.ts';
 import { COPY } from '../../design/copy.ts';
 
@@ -63,7 +63,7 @@ function renderInline(nodes: InlineNode[], prefix: string): ReactNode[] {
 }
 
 /** 卡片正文富文本渲染：加粗 / 下划线 / 删除线 / 无序与有序列表 / @提及 / 安全链接 */
-export function RichContent({ content, className }: { content: string; className?: string }) {
+function RichContentInner({ content, className }: { content: string; className?: string }) {
   const blocks = parseRich(content);
   if (blocks.length === 0) return null;
   return (
@@ -95,3 +95,5 @@ export function RichContent({ content, className }: { content: string; className
     </div>
   );
 }
+
+export const RichContent = memo(RichContentInner);

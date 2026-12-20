@@ -6,6 +6,7 @@
 
 ### Added
 
+- **M11-01 Web 与 macOS 桌面端性能体验优化（快照复用、渐进时间线、桌面批量写入）**：完成：本地镜像只读快照复用于未改卡片；App 以按日/胶囊时钟稳定派生并去掉全量克隆与重复排序；MemoCard/MemoList 按需解析、memo 化、全局智能开关订阅与 60 张渐进追加（保留 data-note-id 与深链 focusId 首帧渲染）；桌面端合并同事件循环写入为 db_exec_batch + Rust apply_ops 单次外层提交，孤儿标签只清理本次改动候选。基准：1 万卡 reload→ready 5496→912ms、滚动 60.1fps/0 长帧，2 万卡搜索 P95 18.7ms（<100ms 门限）；首屏 JS 184.0/200KB、CSS 15.0/15.0KB，pnpm verify、E2E 15 项（2 skipped）与 cargo check 全过。
 - **macOS 应用内更新（启动检查 → 应用内下载 → 重启即更新）**：桌面壳接入 `tauri-plugin-updater`（ADR-0019），新增 `update_check` / `update_download` / `update_restart` 命令与 `note://update-progress` 进度事件；更新源为 GitHub Releases `releases/latest/download/latest.json`，更新包用 minisign 公钥校验后原地替换 `.app`（本地库不动）。前端新增 `domain/about/update.ts` 纯状态机、`hooks/useDesktopUpdate.ts`、启动横幅 `UpdateBanner` 与设置 → 关于的手动检查/下载/重试/重启；发布脚本生成 `Note.app.tar.gz(.sig)` 与 `latest.json`。测试：更新状态机与进度 5 例，`pnpm verify` 全绿；`docs/release.md` 与桌面 `AGENTS.md` 同步更新。偏差：按用户明确需求新增 Rust 依赖 `tauri-plugin-updater`；未引入前端 updater 包；Apple 签名/公证仍待拍板。
 - **M10-01 富文本轻标记与 @memo 提及（加粗/下划线/删除线/列表与卡片跳转）**：完成：新增 domain/rich（轻标记解析、纯文本换算、@memo 候选过滤）与 components/rich（contentEditable RichEditor、选区浮条与 Aa 格式面板、RichContent 渲染），输入台/卡片编辑/搜索高亮/历史版本接入，底部工具栏改为 #/图片/Aa/列表/@/时间胶囊；@ 提及插入不可编辑胶囊并在卡片内点击跳转 #/note/<id>，原有 # 标签补全、草稿、图片、快捷键与同步存储兼容；文案进 copy.ts，ADR-0018。验证：web 单测 47 文件 223 例、pnpm verify 全绿（JS 181.4KB / CSS 15.0KB），e2e rich-editor 6 条 + critical-path/a11y/visual 通过并刷新 5 张视觉快照。偏差：v3.0 原「不做富文本」范围按用户要求调整；未引入编辑器依赖；CaptureApp/冲突视图仍为纯文本。
 

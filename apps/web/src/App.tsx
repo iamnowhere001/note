@@ -5,6 +5,7 @@ import { Sidebar } from './components/Sidebar.tsx';
 import { TopBar } from './components/TopBar.tsx';
 import { Composer } from './components/Composer.tsx';
 import { MemoList } from './components/MemoList.tsx';
+import { SmartPrefsProvider } from './components/SmartPrefs.tsx';
 import { SearchOverlay } from './components/SearchOverlay.tsx';
 import { IconLock } from './components/Icon.tsx';
 import { FallbackNotice, StorageFullBanner } from './components/NoticeBanners.tsx';
@@ -171,11 +172,21 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
 
   const notes = useMemo(() => {
     void version;
-    return store.listNotes();
+    return store.listNotesReadonly?.() ?? store.listNotes();
   }, [store, version]);
+  // 分钟时钟只在展示「今天/昨天」等按日信息时影响派生；无时间胶囊时每分钟不重算可见集
+  const capsuleNow = useMemo(() => (notes.some((n) => n.unlockAt != null) ? now : 0), [notes, now]);
+  const dayNow = useMemo(() => {
+    const d = new Date(now);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  }, [now]);
   // 时间胶囊（M8-02）：到期前所有读取面都只看到可见卡片；封存的单独用于管理页/提示
-  const visible = useMemo(() => visibleNotes(notes, now), [notes, now]);
-  const sealedActive = useMemo(() => sealedNotes(notes, now).filter((n) => n.deletedAt === null), [notes, now]);
+  const visible = useMemo(() => visibleNotes(notes, capsuleNow), [notes, capsuleNow]);
+  const sealedActive = useMemo(
+    () => sealedNotes(notes, capsuleNow).filter((n) => n.deletedAt === null),
+    [notes, capsuleNow],
+  );
   const visibleActiveCount = useMemo(() => visible.filter((n) => n.deletedAt === null).length, [visible]);
   // 卡片联想（M7-01）：只把当前卡片池交给本地相关计算；不预计算、不联网
   useEffect(() => {
@@ -198,10 +209,13 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const tagTree = useMemo(() => buildTagTree(visible, tagMeta), [visible, tagMeta]);
   const stats = useMemo(() => computeStats(visible), [visible]);
   const conflictCount = useMemo(() => listConflicts(visible).length, [visible]);
-  const heat = useMemo(() => heatmap(visible, now, 365), [visible, now]);
-  const onThisDay = useMemo(() => onThisDayGroups(visible, now), [visible, now]);
+  const heat = useMemo(() => heatmap(visible, dayNow, 365), [visible, dayNow]);
+  const onThisDay = useMemo(() => onThisDayGroups(visible, dayNow), [visible, dayNow]);
   const onThisDayTotal = useMemo(() => onThisDayCount(onThisDay), [onThisDay]);
-  const pending = notes.filter((n) => n.dirty).length + (store.getSetting()?.dirty ? 1 : 0);
+  const pending = useMemo(
+    () => notes.filter((n) => n.dirty).length + (store.getSetting()?.dirty ? 1 : 0),
+    [notes, store, version],
+  );
 
   // 路由
   useEffect(() => {
@@ -294,11 +308,11 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   }, [base.view, base.tagKey, activeTagName]);
   const shownNotes = useMemo(() => {
     if (base.view === 'tag' && base.tagKey !== null) return filterByTag(visible, base.tagKey);
-    return visible.map((n) => ({ ...n }));
+    return visible;
   }, [visible, base.tagKey, base.view]);
   const { pinned, timeline } = useMemo(() => splitPinned(shownNotes), [shownNotes]);
-  const groups = useMemo(() => groupByDay(timeline, now), [timeline, now]);
-  const isEmpty = notes.filter((n) => n.deletedAt === null).length === 0;
+  const groups = useMemo(() => groupByDay(timeline, dayNow, true), [timeline, dayNow]);
+  const isEmpty = useMemo(() => !notes.some((n) => n.deletedAt === null), [notes]);
 
   // 版本历史弹窗（M6-07）：打开时读取本机历史，恢复也走普通编辑（会自动把当前正文存为旧版本）
   const historyNote = historyNoteId !== null ? (notes.find((n) => n.id === historyNoteId) ?? null) : null;
@@ -342,7 +356,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const syncDisabled = !email || !online || syncing;
   const viewKey = base.view === 'tag' ? `tag:${base.tagKey}` : base.view === 'topic' ? `topic:${base.topicId}` : base.view;
   return (
-    <div className="flex min-h-screen">
+    <SmartPrefsProvider><div className="flex min-h-screen">
       {macDesktop && <div className="macos-drag-strip" data-tauri-drag-region aria-hidden="true" />}
       <Sidebar
         nav={route.view}
@@ -434,7 +448,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                 ) : visibleActiveCount === 0 ? (
                   <p className="empty-state">{COPY.allSealedHome}</p>
                 ) : (
-                  <MemoList pinned={pinned} timeline={timeline} groups={groups} now={now} freshId={freshId} {...actions} />
+                  <MemoList pinned={pinned} timeline={timeline} groups={groups} now={dayNow} freshId={freshId} focusId={route.focusId} {...actions} />
                 )}
               </>
             )}
@@ -579,6 +593,6 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
       )}
 
       {toast && <ToastView toast={toast} onDismiss={() => setToast(null)} />}
-    </div>
+    </div></SmartPrefsProvider>
   );
 }

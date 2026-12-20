@@ -24,6 +24,10 @@ enum Job {
         op: StoreOp,
         reply: Sender<ExecResponse>,
     },
+    ExecBatch {
+        ops: Vec<StoreOp>,
+        reply: Sender<Vec<ExecResponse>>,
+    },
     Search {
         query: String,
         reply: Sender<Result<Vec<SearchHit>, String>>,
@@ -66,6 +70,21 @@ impl DbActor {
                                 message: "本地库尚未初始化".to_string(),
                                 cleared: None,
                             },
+                        };
+                        let _ = reply.send(res);
+                    }
+                    Job::ExecBatch { ops, reply } => {
+                        let res = match db.as_mut() {
+                            Some(local) => local.apply_ops(&ops),
+                            None => ops
+                                .iter()
+                                .map(|_| ExecResponse {
+                                    ok: false,
+                                    storage_full: false,
+                                    message: "本地库尚未初始化".to_string(),
+                                    cleared: None,
+                                })
+                                .collect(),
                         };
                         let _ = reply.send(res);
                     }
@@ -115,6 +134,31 @@ impl DbActor {
         })
     }
 
+    fn exec_batch(&self, ops: Vec<StoreOp>) -> Vec<ExecResponse> {
+        let (reply_tx, reply_rx) = mpsc::channel();
+        let count = ops.len();
+        if self.tx.send(Job::ExecBatch { ops, reply: reply_tx }).is_err() {
+            return (0..count)
+                .map(|_| ExecResponse {
+                    ok: false,
+                    storage_full: false,
+                    message: "本地库线程不可用".to_string(),
+                    cleared: None,
+                })
+                .collect();
+        }
+        reply_rx.recv().unwrap_or_else(|_| {
+            (0..count)
+                .map(|_| ExecResponse {
+                    ok: false,
+                    storage_full: false,
+                    message: "本地库线程无响应".to_string(),
+                    cleared: None,
+                })
+                .collect()
+        })
+    }
+
     fn search(&self, query: String) -> Result<Vec<SearchHit>, String> {
         let (reply_tx, reply_rx) = mpsc::channel();
         self.tx
@@ -159,6 +203,17 @@ async fn db_init(
 async fn db_exec(state: tauri::State<'_, AppState>, op: StoreOp) -> Result<ExecResponse, String> {
     let actor = state.actor.clone();
     tauri::async_runtime::spawn_blocking(move || actor.exec(op))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn db_exec_batch(
+    state: tauri::State<'_, AppState>,
+    ops: Vec<StoreOp>,
+) -> Result<Vec<ExecResponse>, String> {
+    let actor = state.actor.clone();
+    tauri::async_runtime::spawn_blocking(move || actor.exec_batch(ops))
         .await
         .map_err(|e| e.to_string())
 }
@@ -246,6 +301,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             db_init,
             db_exec,
+            db_exec_batch,
             db_search,
             db_history,
             save_backup,

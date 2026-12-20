@@ -18,6 +18,8 @@
       box-shadow var(--dur-base) ease,
       transform var(--dur-base) var(--ease);
     animation: card-in 320ms var(--ease) backwards;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 180px;
   }
 
   /* 首屏卡片轻微错峰入场 */
@@ -223,10 +225,7 @@
     caret-color: var(--accent);
   }
 
-  .memo-edit:focus,
   .memo-edit:focus-visible {
-    border: 0;
-    box-shadow: none;
     outline: none;
   }
 

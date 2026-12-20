@@ -335,4 +335,31 @@ describe('localStorage 快照一次性迁移', () => {
     expect(res.notes).toBe(2);
     expect(db.listNotes().map((n) => n.id).sort()).toEqual(['n1', 'n2']);
   });
+
+  it('importLocalSnapshot 重建搜索与标签索引，清掉旧索引', async () => {
+    const db = await openDb();
+    db.putNote(note('old', { content: '旧卡片词 #旧标签' }));
+    const res = importLocalSnapshot(db, {
+      notes: {
+        n1: note('n1', { content: '导入卡片 睡眠 #导入/标签' }),
+        n2: note('n2', { content: '另一张 睡眠 #另一标签' }),
+      },
+    });
+    expect(res.notes).toBe(2);
+    expect(db.searchNotes('旧卡片词')).toEqual([]);
+    expect(db.searchNotes('睡眠').map((h) => h.note.id).sort()).toEqual(['n1', 'n2']);
+    expect(db.listTags().map((t) => t.key).sort()).toEqual(['另一标签', '导入/标签'].sort());
+  });
+
+  it('更新卡片只清理自己旧标签，不误删其他卡片共享的标签', async () => {
+    const db = await openDb();
+    db.putNote(note('a', { content: '甲 #共享 #旧标签' }));
+    db.putNote(note('b', { content: '乙 #共享' }));
+    db.putNote(note('a', { content: '甲 #共享 #新标签' }));
+    expect(db.listTags().map((t) => t.key).sort()).toEqual(['共享', '新标签'].sort());
+    db.deleteNote('b');
+    expect(db.listTags().map((t) => t.key).sort()).toEqual(['共享', '新标签'].sort());
+    db.deleteNote('a');
+    expect(db.listTags()).toEqual([]);
+  });
 });

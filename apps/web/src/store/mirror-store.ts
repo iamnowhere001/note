@@ -22,6 +22,8 @@ export abstract class MirrorNoteStore implements WebNoteStore {
   abstract readonly kind: WebNoteStore['kind'];
   protected readonly mem = new InMemoryStore();
   private readonly storageListeners = new Set<(full: boolean) => void>();
+  /** 只读快照缓存：未改动的卡片复用同一对象，写操作按需失效 */
+  private readonly readonlyCache = new Map<string, LocalNote>();
   private transport: MirrorTransport | null = null;
   private full = false;
   /** 刚记录、尚未从持久层读回的旧版本（负数临时 id）；打开历史面板时与查询结果合并 */
@@ -43,6 +45,7 @@ export abstract class MirrorNoteStore implements WebNoteStore {
   }
 
   private load(snapshot: SnapshotData): void {
+    this.readonlyCache.clear();
     this.mem.notes.clear();
     this.mem.pending.clear();
     for (const n of Object.values(snapshot.notes)) this.mem.notes.set(n.id, structuredClone(n));
@@ -66,12 +69,27 @@ export abstract class MirrorNoteStore implements WebNoteStore {
   listNotes(): LocalNote[] {
     return this.mem.listNotes();
   }
+  /** 只读快照：返回新数组，未改动的卡片对象复用（调用方不得修改卡片对象） */
+  listNotesReadonly(): LocalNote[] {
+    const out: LocalNote[] = [];
+    for (const n of this.mem.notes.values()) {
+      let cached = this.readonlyCache.get(n.id);
+      if (!cached) {
+        cached = structuredClone(n);
+        this.readonlyCache.set(n.id, cached);
+      }
+      out.push(cached);
+    }
+    return out;
+  }
   putNote(note: LocalNote): void {
     this.mem.putNote(note);
+    this.readonlyCache.delete(note.id);
     this.emit({ type: 'putNote', note });
   }
   deleteNote(id: string): void {
     this.mem.deleteNote(id);
+    this.readonlyCache.delete(id);
     this.emit({ type: 'deleteNote', id });
   }
   listDirtyNotes(): LocalNote[] {

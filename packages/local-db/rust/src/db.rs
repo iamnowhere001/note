@@ -10,8 +10,8 @@ use crate::search::{build_search_text, search_notes};
 use crate::state;
 use crate::tags::unique_tags;
 use crate::types::{
-    LocalDbError, LocalNote, LocalSetting, NoteHistoryEntry, PendingMutation, SearchHit,
-    SnapshotData, StoreOp, SyncMeta, TagCount,
+    ExecResponse, LocalDbError, LocalNote, LocalSetting, NoteHistoryEntry, PendingMutation,
+    SearchHit, SnapshotData, StoreOp, SyncMeta, TagCount,
 };
 
 pub struct LocalDb {
@@ -110,49 +110,16 @@ impl LocalDb {
     }
 
     pub fn put_note(&mut self, note: &LocalNote) -> Result<(), LocalDbError> {
-        self.transaction(|db| {
-            upsert_note_row(&db.conn, note)?;
-            let rowid: Option<i64> = db
-                .conn
-                .query_row("SELECT rowid FROM notes WHERE id = ?1", params![note.id], |r| r.get(0))
-                .optional()?;
-            if let Some(rid) = rowid {
-                reindex_note(&db.conn, rid, &note.id, &note.content)?;
-            }
-            Ok(())
-        })
+        self.transaction(|db| put_note_inner(&db.conn, note))
     }
 
     pub fn delete_note(&mut self, id: &str) -> Result<(), LocalDbError> {
-        self.transaction(|db| {
-            let rowid: Option<i64> = db
-                .conn
-                .query_row("SELECT rowid FROM notes WHERE id = ?1", params![id], |r| r.get(0))
-                .optional()?;
-            if let Some(rid) = rowid {
-                remove_note_index(&db.conn, rid, id)?;
-            }
-            db.conn.execute("DELETE FROM notes WHERE id = ?1", params![id])?;
-            db.conn.execute("DELETE FROM note_history WHERE note_id = ?1", params![id])?;
-            Ok(())
-        })
+        self.transaction(|db| delete_note_inner(&db.conn, id))
     }
 
     /// 记录一个旧版本（M6-07，设备本地）；每张卡片最多保留最近 30 条
     pub fn record_history(&mut self, note_id: &str, content: &str, saved_at: i64) -> Result<(), LocalDbError> {
-        self.transaction(|db| {
-            db.conn.execute(
-                "INSERT INTO note_history (note_id, content, saved_at) VALUES (?1, ?2, ?3)",
-                params![note_id, content, saved_at],
-            )?;
-            db.conn.execute(
-                "DELETE FROM note_history WHERE note_id = ?1 AND id NOT IN (
-                   SELECT id FROM note_history WHERE note_id = ?1 ORDER BY saved_at DESC, id DESC LIMIT 30
-                 )",
-                params![note_id],
-            )?;
-            Ok(())
-        })
+        self.transaction(|db| record_history_inner(&db.conn, note_id, content, saved_at))
     }
 
     pub fn list_history(&self, note_id: &str) -> Result<Vec<NoteHistoryEntry>, LocalDbError> {
@@ -267,17 +234,38 @@ impl LocalDb {
         self.transaction(|db| {
             state::clear_all_data(&db.conn)?;
             for note in snapshot.notes.values() {
-                db.put_note(note)?;
+                put_note_inner(&db.conn, note)?;
             }
             for p in snapshot.pending.values() {
-                db.put_pending(p)?;
+                state::put_pending(&db.conn, p)?;
             }
             if let Some(setting) = &snapshot.setting {
-                db.put_setting(setting)?;
+                state::put_setting(&db.conn, setting)?;
             }
-            db.put_meta(&snapshot.meta)?;
+            state::put_meta(&db.conn, &snapshot.meta)?;
             Ok(())
         })
+    }
+
+    /// 批量应用前端操作：整批共享一次外层提交，逐条失败仅影响自身（与逐条 apply_op 等价）。
+    pub fn apply_ops(&mut self, ops: &[StoreOp]) -> Vec<ExecResponse> {
+        if ops.is_empty() {
+            return Vec::new();
+        }
+        let result = self.transaction(|db| {
+            let mut out = Vec::with_capacity(ops.len());
+            for op in ops {
+                match db.apply_op(op) {
+                    Ok(cleared) => out.push(ExecResponse::ok(cleared)),
+                    Err(err) => out.push(ExecResponse::err(&err)),
+                }
+            }
+            Ok(out)
+        });
+        match result {
+            Ok(out) => out,
+            Err(err) => (0..ops.len()).map(|_| ExecResponse::err(&err)).collect(),
+        }
     }
 
     /// 应用一条前端操作（与 TS `StoreOp` 对应），返回 clearImageCache 的清理条数。
@@ -324,6 +312,71 @@ impl LocalDb {
     }
 }
 
+fn put_note_inner(conn: &Connection, note: &LocalNote) -> Result<(), LocalDbError> {
+    upsert_note_row(conn, note)?;
+    let rowid: Option<i64> = conn
+        .query_row("SELECT rowid FROM notes WHERE id = ?1", params![note.id], |r| r.get(0))
+        .optional()?;
+    if let Some(rid) = rowid {
+        reindex_note(conn, rid, &note.id, &note.content)?;
+    }
+    Ok(())
+}
+
+fn delete_note_inner(conn: &Connection, id: &str) -> Result<(), LocalDbError> {
+    let rowid: Option<i64> = conn
+        .query_row("SELECT rowid FROM notes WHERE id = ?1", params![id], |r| r.get(0))
+        .optional()?;
+    if let Some(rid) = rowid {
+        remove_note_index(conn, rid, id)?;
+    }
+    conn.execute("DELETE FROM notes WHERE id = ?1", params![id])?;
+    conn.execute("DELETE FROM note_history WHERE note_id = ?1", params![id])?;
+    Ok(())
+}
+
+fn record_history_inner(
+    conn: &Connection,
+    note_id: &str,
+    content: &str,
+    saved_at: i64,
+) -> Result<(), LocalDbError> {
+    conn.execute(
+        "INSERT INTO note_history (note_id, content, saved_at) VALUES (?1, ?2, ?3)",
+        params![note_id, content, saved_at],
+    )?;
+    conn.execute(
+        "DELETE FROM note_history WHERE note_id = ?1 AND id NOT IN (
+           SELECT id FROM note_history WHERE note_id = ?1 ORDER BY saved_at DESC, id DESC LIMIT 30
+         )",
+        params![note_id],
+    )?;
+    Ok(())
+}
+
+fn note_tag_ids(conn: &Connection, note_id: &str) -> Result<Vec<String>, LocalDbError> {
+    let mut stmt = conn.prepare("SELECT tag_id FROM note_tags WHERE note_id = ?1")?;
+    let rows = stmt.query_map(params![note_id], |r| r.get::<_, String>(0))?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row?);
+    }
+    Ok(out)
+}
+
+/// 只清理本次改动可能遗留的孤儿标签，避免每次写入扫描整张 tags 表
+fn cleanup_orphan_tags(conn: &Connection, candidates: &[String]) -> Result<(), LocalDbError> {
+    for tag_id in candidates {
+        conn.execute(
+            "DELETE FROM tags WHERE id = ?1 AND NOT EXISTS (
+               SELECT 1 FROM note_tags WHERE tag_id = ?1
+             )",
+            params![tag_id],
+        )?;
+    }
+    Ok(())
+}
+
 fn upsert_note_row(conn: &Connection, note: &LocalNote) -> Result<(), LocalDbError> {
     conn.execute(
         "INSERT INTO notes (
@@ -367,6 +420,7 @@ fn upsert_note_row(conn: &Connection, note: &LocalNote) -> Result<(), LocalDbErr
 }
 
 fn reindex_note(conn: &Connection, rowid: i64, note_id: &str, content: &str) -> Result<(), LocalDbError> {
+    let old_tag_ids = note_tag_ids(conn, note_id)?;
     conn.execute("DELETE FROM notes_fts WHERE rowid = ?1", params![rowid])?;
     conn.execute(
         "INSERT INTO notes_fts(rowid, search_text) VALUES (?1, ?2)",
@@ -384,13 +438,14 @@ fn reindex_note(conn: &Connection, rowid: i64, note_id: &str, content: &str) -> 
             params![note_id, tag.key, position as i64],
         )?;
     }
-    conn.execute("DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM note_tags)", [])?;
+    cleanup_orphan_tags(conn, &old_tag_ids)?;
     Ok(())
 }
 
 fn remove_note_index(conn: &Connection, rowid: i64, note_id: &str) -> Result<(), LocalDbError> {
+    let old_tag_ids = note_tag_ids(conn, note_id)?;
     conn.execute("DELETE FROM notes_fts WHERE rowid = ?1", params![rowid])?;
     conn.execute("DELETE FROM note_tags WHERE note_id = ?1", params![note_id])?;
-    conn.execute("DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM note_tags)", [])?;
+    cleanup_orphan_tags(conn, &old_tag_ids)?;
     Ok(())
 }

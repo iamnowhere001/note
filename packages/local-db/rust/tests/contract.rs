@@ -3,8 +3,8 @@ use note_local_db::migrations::{
 };
 use note_local_db::search::brute_search;
 use note_local_db::types::{
-    LocalDbError, LocalNote, LocalSetting, PendingMutation, PendingPayload, SettingPending, StoreOp,
-    SyncMeta,
+    ExecResponse, LocalDbError, LocalNote, LocalSetting, PendingMutation, PendingPayload,
+    SettingPending, StoreOp, SyncMeta,
 };
 use note_local_db::{hash_origin, LocalDb};
 use rusqlite::Connection;
@@ -242,6 +242,113 @@ fn update_rewrites_fts_and_tags_and_delete_cleans_orphans() {
     db.delete_note("a").unwrap();
     assert!(db.list_tags().unwrap().is_empty());
     assert!(db.search_notes("新词").unwrap().is_empty());
+}
+
+#[test]
+fn apply_ops_batch_matches_sequential_apply_op() {
+    let mut batched = LocalDb::open_in_memory().unwrap();
+    let mut sequential = LocalDb::open_in_memory().unwrap();
+    let p = PendingMutation {
+        mutation_id: "m1".to_string(),
+        note_id: "a".to_string(),
+        base_rev: 0,
+        edit_seq: 1,
+        payload: PendingPayload {
+            content: "x".to_string(),
+            created_at: 1,
+            pinned: false,
+            deleted_at: None,
+            conflict_of: None,
+            attachment_ids: vec![],
+            unlock_at: None,
+        },
+        created_at: 10,
+    };
+    let meta = SyncMeta {
+        cursor: 7,
+        ..SyncMeta::default()
+    };
+    let ops = vec![
+        StoreOp::PutNote { note: note("a", "第一版 #甲") },
+        StoreOp::PutPending { pending: p.clone() },
+        StoreOp::PutNote { note: note("a", "第二版 #乙") },
+        StoreOp::PutHistory { note_id: "a".to_string(), content: "第一版 #甲".to_string(), saved_at: 20 },
+        StoreOp::PutMeta { meta: meta.clone() },
+        StoreOp::DeleteNote { id: "b".to_string() },
+    ];
+    let results = batched.apply_ops(&ops);
+    assert_eq!(results.len(), ops.len());
+    assert!(results.iter().all(|r| r.ok), "批量结果都应成功");
+    for op in &ops {
+        let res = sequential.apply_op(op).unwrap();
+        assert_eq!(res, None);
+    }
+    assert_eq!(batched.get_note("a").unwrap(), sequential.get_note("a").unwrap());
+    assert_eq!(batched.get_pending("a").unwrap(), sequential.get_pending("a").unwrap());
+    assert_eq!(batched.list_history("a").unwrap(), sequential.list_history("a").unwrap());
+    assert_eq!(batched.get_meta().unwrap(), sequential.get_meta().unwrap());
+    let batched_hits: Vec<String> = batched.search_notes("第二版").unwrap().into_iter().map(|h| h.note.id).collect();
+    let seq_hits: Vec<String> = sequential.search_notes("第二版").unwrap().into_iter().map(|h| h.note.id).collect();
+    assert_eq!(batched_hits, seq_hits);
+    assert!(batched.apply_ops(&[]).is_empty());
+}
+
+#[test]
+fn update_and_delete_only_clean_own_orphan_tags() {
+    let mut db = LocalDb::open_in_memory().unwrap();
+    db.put_note(&note("a", "甲 #共享 #旧标签")).unwrap();
+    db.put_note(&note("b", "乙 #共享")).unwrap();
+    db.put_note(&note("a", "甲 #共享 #新标签")).unwrap();
+    let mut keys: Vec<String> = db.list_tags().unwrap().into_iter().map(|t| t.key).collect();
+    keys.sort();
+    let mut want = vec!["共享".to_string(), "新标签".to_string()];
+    want.sort();
+    assert_eq!(keys, want);
+    db.delete_note("b").unwrap();
+    let mut keys: Vec<String> = db.list_tags().unwrap().into_iter().map(|t| t.key).collect();
+    keys.sort();
+    assert_eq!(keys, want);
+    db.delete_note("a").unwrap();
+    assert!(db.list_tags().unwrap().is_empty());
+}
+
+#[test]
+fn import_snapshot_rebuilds_search_and_tags() {
+    let mut db = LocalDb::open_in_memory().unwrap();
+    db.put_note(&note("old", "旧卡片词 #旧标签")).unwrap();
+    let mut snap = std::collections::HashMap::new();
+    snap.insert("n1".to_string(), note("n1", "导入卡片 睡眠 #导入/标签"));
+    snap.insert("n2".to_string(), note("n2", "另一张 睡眠 #另一标签"));
+    db.apply_op(&StoreOp::ImportSnapshot {
+        snapshot: note_local_db::SnapshotData {
+            notes: snap,
+            pending: std::collections::HashMap::new(),
+            setting: None,
+            meta: SyncMeta::default(),
+        },
+    })
+    .unwrap();
+    assert!(db.search_notes("旧卡片词").unwrap().is_empty());
+    let mut ids: Vec<String> = db.search_notes("睡眠").unwrap().into_iter().map(|h| h.note.id).collect();
+    ids.sort();
+    assert_eq!(ids, vec!["n1".to_string(), "n2".to_string()]);
+    let mut keys: Vec<String> = db.list_tags().unwrap().into_iter().map(|t| t.key).collect();
+    keys.sort();
+    let mut want = vec!["导入/标签".to_string(), "另一标签".to_string()];
+    want.sort();
+    assert_eq!(keys, want);
+}
+
+#[test]
+fn apply_op_exec_response_reports_clear_cache_cleared_count() {
+    let mut db = LocalDb::open_in_memory().unwrap();
+    let resp: ExecResponse = db
+        .apply_ops(&[StoreOp::ClearImageCache])
+        .into_iter()
+        .next()
+        .unwrap();
+    assert!(resp.ok);
+    assert_eq!(resp.cleared, Some(0));
 }
 
 #[test]

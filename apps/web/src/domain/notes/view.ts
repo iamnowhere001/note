@@ -122,8 +122,8 @@ export function splitPinned<T extends NoteView>(notes: T[]): { pinned: T[]; time
   };
 }
 
-export function groupByDay<T extends NoteView>(notes: T[], now: number): DayGroup<T>[] {
-  const sorted = sortByCreatedDesc(notes);
+export function groupByDay<T extends NoteView>(notes: T[], now: number, presetSorted = false): DayGroup<T>[] {
+  const sorted = presetSorted ? notes : sortByCreatedDesc(notes);
   const groups: DayGroup<T>[] = [];
   for (const note of sorted) {
     const key = dateKey(note.createdAt);
