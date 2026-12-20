@@ -53,6 +53,9 @@ export const SETTINGS_COPY = {
   syncDevicesEmpty: '加载中或暂无设备…',
   syncDeviceRevoked: '已撤销',
   syncServerGroup: '服务器',
+  syncServerCurrent: '当前服务器',
+  syncDesktopNeedServer: '填入你自己部署的 note 服务器地址（如 https://note.example.workers.dev），保存后会自动检测是否可用。',
+  desktopDisconnect: '断开并切回本地模式',
   syncLocalDesc: '数据只保存在这台设备的浏览器里。连接自己的 note 服务器后可在多设备间同步；不连接也能完整使用。',
   syncOffline: '无法连接服务器（可能离线或地址不正确）。本地记录不受影响。',
   syncConnecting: '正在连接服务器…',
@@ -120,6 +123,10 @@ export function syncHasAccount(email: string): string {
 
 export function syncRevokeConfirm(name: string): string {
   return `撤销设备「${name}」的会话？`;
+}
+
+export function desktopMerged(count: number): string {
+  return `已把本机 ${count} 张卡片带入这台服务器，首次同步会把它们上传。`;
 }
 
 export function fontSizeOption(size: number): string {

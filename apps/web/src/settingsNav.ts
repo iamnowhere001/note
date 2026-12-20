@@ -11,11 +11,11 @@ export interface SettingsNavOptions {
   loggedIn: boolean;
 }
 
-export function visibleSettingsSections({ desktop, loggedIn }: SettingsNavOptions): SettingsNavGroup[] {
+export function visibleSettingsSections({ loggedIn }: SettingsNavOptions): SettingsNavGroup[] {
   const groups: SettingsNavGroup[] = [
     { key: 'prefs', items: ['general', 'shortcuts'] },
-    { key: 'cloud', items: desktop ? ['review'] : ['sync', 'review'] },
-    { key: 'data', items: loggedIn && !desktop ? ['data', 'account'] : ['data'] },
+    { key: 'cloud', items: ['sync', 'review'] },
+    { key: 'data', items: loggedIn ? ['data', 'account'] : ['data'] },
   ];
   return groups.filter((g) => g.items.length > 0);
 }

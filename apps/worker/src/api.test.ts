@@ -85,6 +85,47 @@ describe('鉴权 / 文件 / 备份 / 维护 / 账号', () => {
     expect(me.status).toBe(200);
   });
 
+  it('桌面渠道返回 Bearer token；Tauri 来源预检放行 Authorization 并可写入', async () => {
+    const loginRes = await h.request('/api/v1/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: 'owner@example.com',
+        authKey: AUTH_KEY_A,
+        device: { id: 'dev-tauri-01', name: 'Mac 桌面端', platform: 'desktop' },
+        channel: 'desktop',
+      }),
+    });
+    expect(loginRes.status).toBe(200);
+    const body = (await loginRes.json()) as { token?: string };
+    expect(body.token?.length).toBeGreaterThan(20);
+    const me = await h.request('/api/v1/me', { token: body.token });
+    expect(me.status).toBe(200);
+
+    const preflight = await h.app.fetch(
+      new Request('https://note.test/api/v1/sync/push', {
+        method: 'OPTIONS',
+        headers: {
+          origin: 'tauri://localhost',
+          'access-control-request-method': 'POST',
+          'access-control-request-headers': 'authorization,content-type,x-note-protocol',
+        },
+      }),
+      h.env,
+    );
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get('access-control-allow-origin')).toBe('tauri://localhost');
+    expect(preflight.headers.get('access-control-allow-headers')).toContain('Authorization');
+
+    const pushRes = await h.request('/api/v1/sync/push', {
+      method: 'POST',
+      token: body.token,
+      headers: { origin: 'tauri://localhost' },
+      body: JSON.stringify({ deviceId: 'dev-tauri-01', mutations: [newNoteMutation()] }),
+    });
+    expect(pushRes.status).toBe(200);
+    expect(pushRes.headers.get('access-control-allow-origin')).toBe('tauri://localhost');
+  });
+
   it('畸形百分号编码的会话 Cookie 按未登录处理（401），而不是让鉴权抛 500', async () => {
     const res = await h.request('/api/v1/me', { headers: { cookie: 'note_session=%E0%A4%A' } });
     expect(res.status).toBe(401);

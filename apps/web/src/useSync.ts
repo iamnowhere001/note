@@ -12,7 +12,6 @@ import type { WebNoteStore } from './web-store.ts';
 
 export interface SyncHookOptions {
   store: WebNoteStore;
-  isDesktop: boolean;
   refresh: () => void;
   showToast: (message: string, actionLabel?: string, action?: () => void) => void;
   /** 同步前上传本地待传附件（M2-04 注入） */
@@ -24,7 +23,7 @@ export interface SyncHookOptions {
 }
 
 export function useSync(opts: SyncHookOptions) {
-  const { store, isDesktop, refresh, showToast } = opts;
+  const { store, refresh, showToast } = opts;
   const optsRef = useRef(opts);
   optsRef.current = opts;
 
@@ -69,13 +68,13 @@ export function useSync(opts: SyncHookOptions) {
   const engine = engineRef.current;
 
   const refreshBackups = useCallback(() => {
-    if (isDesktop || !navigator.onLine) return;
+    if (!navigator.onLine || !emailRef.current) return;
     void fetchBackups(baseUrlRef.current).then(setBackups).catch(() => setBackups([]));
-  }, [isDesktop]);
+  }, []);
 
   const backupNow = useCallback(
     async (silent = false) => {
-      if (isDesktop || !emailRef.current || !navigator.onLine || backupRunningRef.current) return;
+      if (!emailRef.current || !navigator.onLine || backupRunningRef.current) return;
       backupRunningRef.current = true;
       setBackupRunning(true);
       try {
@@ -95,14 +94,14 @@ export function useSync(opts: SyncHookOptions) {
         setBackupRunning(false);
       }
     },
-    [isDesktop, refreshBackups, showToast, store],
+    [refreshBackups, showToast, store],
   );
   const backupNowRef = useRef(backupNow);
   backupNowRef.current = backupNow;
 
   const syncingRef = useRef(false);
   const runSync = useCallback(async () => {
-    if (isDesktop || syncingRef.current || !emailRef.current || !navigator.onLine) return;
+    if (syncingRef.current || !emailRef.current || !navigator.onLine) return;
     syncingRef.current = true;
     setSyncing(true);
     setSyncError(null);
@@ -131,7 +130,7 @@ export function useSync(opts: SyncHookOptions) {
       setSyncing(false);
       refresh();
     }
-  }, [engine, isDesktop, refresh, store]);
+  }, [engine, refresh, store]);
 
   const scheduleTimer = useRef<number | null>(null);
   const scheduleSync = useCallback(() => {
@@ -140,9 +139,8 @@ export function useSync(opts: SyncHookOptions) {
     scheduleTimer.current = window.setTimeout(() => void runSync(), 450);
   }, [runSync]);
 
-  // 启动：恢复会话（Cookie）；桌面本地模式不发任何网络请求
+  // 启动：恢复会话（Web 凭 Cookie；桌面端凭该服务器 origin 的 Bearer token，没有 token 时不发网络请求）
   useEffect(() => {
-    if (isDesktop) return;
     let cancelled = false;
     fetchMe(baseUrlRef.current)
       .then((me) => {
@@ -157,7 +155,7 @@ export function useSync(opts: SyncHookOptions) {
     return () => {
       cancelled = true;
     };
-  }, [store, isDesktop]);
+  }, [store]);
 
   useEffect(() => {
     if (email) void runSync();

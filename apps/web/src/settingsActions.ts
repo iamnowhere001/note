@@ -11,8 +11,12 @@ import {
   type DeviceInfo,
 } from './api.ts';
 import { COPY, exportedTo, flomoImported } from './copy.ts';
+import { switchDesktopStore } from './bootstrap.ts';
+import { isDesktopStore } from './store-desktop.ts';
+import { normalizeOrigin } from './desktopToken.ts';
 import { backupFileName, downloadBytes, exportZip, importBackup } from './export.ts';
 import { isTauri, tauriInvoke } from './tauri.ts';
+import { desktopMerged } from './settingsCopy.ts';
 import type { SettingsCallbacks, ThemeMode } from './types.ts';
 import type { WebNoteStore } from './web-store.ts';
 import type { SyncEngine } from '@note/sync';
@@ -35,21 +39,43 @@ export interface SettingsDeps {
   backupNow: () => void;
   refreshBackups: () => void;
   clearImageCache: () => void;
+  /** 桌面端切换本地库后通知 App 重新挂载（传入新的本地库实例） */
+  onStoreSwitch: (next: WebNoteStore) => void;
 }
 
 const OFFLINE_HINT = '无法连接服务器，请检查地址与网络。';
 
 export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
   const base = () => d.baseUrlRef.current;
+
+  /** 桌面端：登录/初始化成功后切到该服务器 origin 的本地库；从 local 首次带入时合并本机卡片 */
+  const activateDesktopOrigin = async (rawBase: string): Promise<string | null> => {
+    if (!isTauri()) return null;
+    const origin = normalizeOrigin(rawBase);
+    if (!origin) return '请先填写服务器地址';
+    const current = d.store;
+    if (isDesktopStore(current) && current.origin === origin) return null;
+    try {
+      const mergeFrom = isDesktopStore(current) && current.origin === 'local' ? current : null;
+      const { store: next, merged } = await switchDesktopStore(origin, mergeFrom);
+      d.onStoreSwitch(next);
+      if (merged > 0) d.showToast(desktopMerged(merged));
+      return null;
+    } catch (err) {
+      return err instanceof Error ? err.message : '切换本地库失败';
+    }
+  };
+
   return {
     setBaseUrl(url) {
+      const clean = url.trim() ? normalizeOrigin(url) : '';
       try {
-        localStorage.setItem('note.serverBase', url);
+        localStorage.setItem('note.serverBase', clean);
       } catch {
         // ignore
       }
-      d.baseUrlRef.current = url;
-      d.setBaseUrl(url);
+      d.baseUrlRef.current = clean;
+      d.setBaseUrl(clean);
       d.setDevices([]);
       d.setProtocolTooOld(false);
       d.setSyncError(null);
@@ -58,6 +84,8 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
       try {
         const r = await loginAccount(base(), em, pw);
         if (!r.ok) return r.message ?? COPY.loginFailed;
+        const switched = await activateDesktopOrigin(base());
+        if (switched) return switched;
         d.setEmail(em.trim().toLowerCase());
         return null;
       } catch {
@@ -68,6 +96,8 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
       try {
         const r = await setupAccount(base(), { setupToken: token, email: em, password: pw });
         if (!r.ok) return r.message ?? '初始化失败';
+        const switched = await activateDesktopOrigin(base());
+        if (switched) return switched;
         d.setEmail(em.trim().toLowerCase());
         return null;
       } catch {
@@ -79,6 +109,14 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
       d.setEmail(null);
       d.setDevices([]);
       d.setSyncError(null);
+      if (isTauri() && isDesktopStore(d.store) && d.store.origin !== 'local') {
+        try {
+          const { store: next } = await switchDesktopStore('local');
+          d.onStoreSwitch(next);
+        } catch {
+          d.showToast('切回本地模式失败，请重启应用后再试');
+        }
+      }
     },
     syncNow() {
       void d.runSync();
@@ -110,6 +148,14 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
         d.setLastSyncAt(null);
         d.refresh();
         d.showToast(COPY.deleteAccountDone);
+        if (isTauri() && isDesktopStore(d.store)) {
+          try {
+            const { store: next } = await switchDesktopStore('local');
+            d.onStoreSwitch(next);
+          } catch {
+            // 留在当前库；重启后会按无 token 回到本地模式
+          }
+        }
         return null;
       } catch {
         return OFFLINE_HINT;

@@ -43,7 +43,18 @@ interface Props {
   bootReason?: string;
 }
 
-export default function App({ store, bootPhase }: Props) {
+/** 桌面端切换服务器会在运行时换一份本地库：换库时整体重新挂载内部树，让所有 hook 重新绑定新库 */
+export default function App(props: Props) {
+  const [current, setCurrent] = useState(props.store);
+  const [epoch, setEpoch] = useState(0);
+  const onStoreSwitch = useCallback((next: WebNoteStore) => {
+    setCurrent(next);
+    setEpoch((e) => e + 1);
+  }, []);
+  return <AppInner key={epoch} store={current} bootPhase={props.bootPhase} bootReason={props.bootReason} onStoreSwitch={onStoreSwitch} />;
+}
+
+function AppInner({ store, bootPhase, onStoreSwitch }: Props & { onStoreSwitch: (next: WebNoteStore) => void }) {
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
   const [route, setRoute] = useState<Route>(() => parseHash(location.hash));
@@ -68,7 +79,6 @@ export default function App({ store, bootPhase }: Props) {
 
   const sync = useSync({
     store,
-    isDesktop,
     refresh,
     showToast,
     flushAttachments,
@@ -163,6 +173,7 @@ export default function App({ store, bootPhase }: Props) {
     setEmail, setDevices, setProtocolTooOld, setSyncError, setLastSyncAt,
     setTheme: setThemeState, runSync, refresh, scheduleSync, showToast,
     backupNow, refreshBackups,
+    onStoreSwitch,
     clearImageCache: () => {
       const cleared = store.clearImageCache();
       void clearAttachmentCache().then((n) => {
@@ -211,7 +222,7 @@ export default function App({ store, bootPhase }: Props) {
 
   const actions = { onPin, onEdit, onDelete, onTag };
   const syncHint = syncing ? COPY.syncSyncing : !email ? COPY.localOnly : !online ? COPY.offline : COPY.syncNow;
-  const syncDisabled = isDesktop || !email || !online || syncing;
+  const syncDisabled = !email || !online || syncing;
   return (
     <div className="flex min-h-screen">
       {macDesktop && <div className="macos-drag-strip" data-tauri-drag-region aria-hidden="true" />}

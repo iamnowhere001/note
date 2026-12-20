@@ -3,6 +3,7 @@
  * 写后队列立即 invoke('db_exec')，搜索走 invoke('db_search')；默认 origin = 'local'（离线本地模式）。
  */
 import { MirrorNoteStore } from './mirror-store.ts';
+import type { WebNoteStore } from './web-store.ts';
 import type { SearchResult } from './web-store.ts';
 import type { SnapshotData, StoreOp } from './sqlite-protocol.ts';
 import { tauriInvoke } from './tauri.ts';
@@ -14,11 +15,18 @@ interface ExecResponse {
   cleared: number | null;
 }
 
+export function isDesktopStore(store: WebNoteStore): store is DesktopNoteStore {
+  return store.kind === 'desktop';
+}
+
 export class DesktopNoteStore extends MirrorNoteStore {
   readonly kind = 'desktop' as const;
+  /** 这份库对应的 origin：`local` 或规范化后的 Worker 地址 */
+  readonly origin: string;
 
-  constructor(snapshot: SnapshotData) {
+  constructor(snapshot: SnapshotData, origin = 'local') {
     super(snapshot);
+    this.origin = origin;
     this.setTransport({
       sendOp: (op) => {
         void this.persist(op);

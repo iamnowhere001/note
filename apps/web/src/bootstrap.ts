@@ -10,6 +10,8 @@ import { LocalStorageNoteStore } from './store.ts';
 import { DesktopNoteStore } from './store-desktop.ts';
 import { SqliteNoteStore } from './store-sqlite.ts';
 import { isTauri, tauriInvoke } from './tauri.ts';
+import { normalizeOrigin, readDesktopToken, readSavedServer } from './desktopToken.ts';
+import { mergeLocalIntoRemote } from './desktopMerge.ts';
 import type { SnapshotData } from './sqlite-protocol.ts';
 import type { WebNoteStore } from './web-store.ts';
 import { SqliteWorkerClient } from './worker-client.ts';
@@ -107,14 +109,21 @@ function sleep(ms: number): Promise<void> {
   return new Promise((r) => window.setTimeout(r, ms));
 }
 
-/** 桌面端（Tauri）：Rust actor 持有 rusqlite，默认 local 库；离线启动不发网络请求 */
+/** 桌面端本次启动应打开的库：已保存服务器且持有该服务器 token → 对应 origin 库；否则 local 本地模式 */
+export function desktopBootOrigin(): string {
+  const server = readSavedServer();
+  return server && readDesktopToken(server) ? normalizeOrigin(server) : 'local';
+}
+
+/** 桌面端（Tauri）：Rust actor 持有 rusqlite，按 origin 分库；本地模式不发任何网络请求 */
 async function bootDesktopStore(onPhase?: (p: BootPhase) => void): Promise<BootResult> {
   const started = Date.now();
   const meta: BootMeta = { waited: false, attempts: 1, durationMs: 0, capacityEntries: 0, capacity: 0 };
   onPhase?.('opening');
+  const origin = desktopBootOrigin();
   try {
-    const snapshot = await tauriInvoke<SnapshotData>('db_init', { origin: 'local' });
-    const store = new DesktopNoteStore(snapshot);
+    const snapshot = await tauriInvoke<SnapshotData>('db_init', { origin });
+    const store = new DesktopNoteStore(snapshot, origin);
     meta.durationMs = Date.now() - started;
     onPhase?.('ready');
     return { store, phase: 'ready', meta };
@@ -124,6 +133,31 @@ async function bootDesktopStore(onPhase?: (p: BootPhase) => void): Promise<BootR
     const reason = err instanceof Error ? err.message : '桌面本地库初始化失败';
     return { store: new LocalStorageNoteStore(), phase: 'fallback', reason, meta };
   }
+}
+
+/**
+ * 切换桌面端本地库（连接服务器 / 断开回本地模式）。
+ * mergeFrom 仅在从 local 库首次带入卡片时传入：把源库独有卡片并入目标库后再交给调用方切换界面。
+ */
+export async function switchDesktopStore(
+  origin: string,
+  mergeFrom?: DesktopNoteStore | null,
+): Promise<{ store: DesktopNoteStore; merged: number }> {
+  const snapshot = await tauriInvoke<SnapshotData>('db_init', { origin });
+  const store = new DesktopNoteStore(snapshot, origin);
+  let merged = 0;
+  if (mergeFrom && mergeFrom.origin !== origin) {
+    const source = mergeFrom.exportSnapshot();
+    const res = mergeLocalIntoRemote(snapshot, {
+      notes: source.notes,
+      pending: source.pending,
+      setting: source.setting,
+      meta: source.meta,
+    });
+    merged = res.addedNotes;
+    if (merged > 0 || res.addedSetting) store.importSnapshot({ v: 1, ...res.snapshot });
+  }
+  return { store, merged };
 }
 
 /** 启动本地库；失败时回退 localStorage（reason 用于界面提示，不静默） */

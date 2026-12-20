@@ -14,20 +14,11 @@ interface Props {
 }
 
 export function SettingsSync({ sync, cb, desktop }: Props) {
-  if (desktop) {
-    return (
-      <SettingsGroup label={COPY.syncModeGroup}>
-        <SettingsRow title={COPY.railDesktopTitle} desc={COPY.desktopLocalOnly}>
-          <span className="pill">{COPY.localOnly}</span>
-        </SettingsRow>
-      </SettingsGroup>
-    );
-  }
-  if (sync.email) return <ConnectedSync sync={sync} cb={cb} />;
-  return <ConnectSync sync={sync} cb={cb} />;
+  if (sync.email) return <ConnectedSync sync={sync} cb={cb} desktop={desktop} />;
+  return <ConnectSync sync={sync} cb={cb} desktop={desktop} />;
 }
 
-function ConnectedSync({ sync, cb }: { sync: SyncUiState; cb: SettingsCallbacks }) {
+function ConnectedSync({ sync, cb, desktop }: { sync: SyncUiState; cb: SettingsCallbacks; desktop: boolean }) {
   useEffect(() => {
     cb.refreshDevices();
     cb.refreshBackups();
@@ -51,6 +42,12 @@ function ConnectedSync({ sync, cb }: { sync: SyncUiState; cb: SettingsCallbacks 
         <p className="settings-alert" role="alert">
           {COPY.syncOldClient}
         </p>
+      )}
+
+      {desktop && (
+        <SettingsGroup label={COPY.syncServerGroup}>
+          <SettingsRow title={COPY.syncServerCurrent} desc={sync.baseUrl || '—'} />
+        </SettingsGroup>
       )}
 
       <SettingsGroup label={COPY.syncAccountGroup}>
@@ -83,7 +80,7 @@ function ConnectedSync({ sync, cb }: { sync: SyncUiState; cb: SettingsCallbacks 
               {COPY.syncNow}
             </button>
             <button type="button" className="btn btn-line btn-sm" onClick={() => void cb.logout()}>
-              {COPY.logout}
+              {desktop ? COPY.desktopDisconnect : COPY.logout}
             </button>
           </div>
         </SettingsRow>
@@ -133,7 +130,7 @@ function ConnectedSync({ sync, cb }: { sync: SyncUiState; cb: SettingsCallbacks 
   );
 }
 
-function ConnectSync({ sync, cb }: { sync: SyncUiState; cb: SettingsCallbacks }) {
+function ConnectSync({ sync, cb, desktop }: { sync: SyncUiState; cb: SettingsCallbacks; desktop: boolean }) {
   const [params, setParams] = useState<AuthParams | null>(null);
   const [ready, setReady] = useState(false);
   const [email, setEmail] = useState('');
@@ -144,6 +141,11 @@ function ConnectSync({ sync, cb }: { sync: SyncUiState; cb: SettingsCallbacks })
   const [baseDraft, setBaseDraft] = useState(sync.baseUrl);
 
   const loadParams = useCallback(() => {
+    if (desktop && !sync.baseUrl) {
+      setParams(null);
+      setReady(true);
+      return;
+    }
     if (!navigator.onLine) {
       setParams(null);
       setReady(true);
@@ -159,7 +161,7 @@ function ConnectSync({ sync, cb }: { sync: SyncUiState; cb: SettingsCallbacks })
         setParams(null);
         setReady(true);
       });
-  }, [sync.baseUrl]);
+  }, [sync.baseUrl, desktop]);
 
   useEffect(() => {
     loadParams();
@@ -204,8 +206,12 @@ function ConnectSync({ sync, cb }: { sync: SyncUiState; cb: SettingsCallbacks })
   return (
     <>
       <SettingsGroup label={COPY.syncServerGroup}>
-        <SettingsRow title={COPY.localOnly} desc={COPY.syncLocalDesc} />
-        <SettingsRow stack title={COPY.serverLabel}>
+        {!desktop && (
+          <SettingsRow title={COPY.localOnly} desc={COPY.syncLocalDesc}>
+            {sync.baseUrl ? <span className="pill">{sync.baseUrl}</span> : undefined}
+          </SettingsRow>
+        )}
+        <SettingsRow stack title={desktop ? COPY.serverLabel : '自定义服务器地址'}>
           <div className="settings-inline-form">
             <input
               className="field min-w-0 flex-1"
@@ -225,9 +231,13 @@ function ConnectSync({ sync, cb }: { sync: SyncUiState; cb: SettingsCallbacks })
       {!ready ? (
         <p className="settings-loading">{COPY.syncConnecting}</p>
       ) : params === null ? (
-        <p className="settings-alert" role="status">
-          {COPY.syncOffline}
-        </p>
+        desktop && !sync.baseUrl ? (
+          <p className="settings-footnote">{COPY.syncDesktopNeedServer}</p>
+        ) : (
+          <p className="settings-alert" role="status">
+            {COPY.syncOffline}
+          </p>
+        )
       ) : (
         <SettingsGroup label={needsSetup ? COPY.syncSetupGroup : COPY.syncLoginGroup} footnote={footnote}>
           {needsSetup && (

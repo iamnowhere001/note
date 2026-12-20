@@ -239,6 +239,7 @@ describe('设置页 flomo 导入回调', () => {
       backupNow: () => {},
       refreshBackups: () => {},
       clearImageCache: () => {},
+      onStoreSwitch: () => {},
     });
 
     const preview = await cb.previewFlomoImport(enc.encode(SAMPLE_HTML));

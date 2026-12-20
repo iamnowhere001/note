@@ -46,11 +46,11 @@ export function SettingsView({
 }: Props) {
   const [section, setSection] = useState<SettingsSection>('general');
   const dialogRef = useRef<HTMLDivElement>(null);
-  const loggedIn = !desktop && sync.email !== null;
+  const loggedIn = sync.email !== null;
   const groups = visibleSettingsSections({ desktop, loggedIn });
   const active = resolveSettingsSection(section, groups);
   const meta = SECTION_META[active];
-  const status: RailStatus = desktop ? 'desktop' : loggedIn ? 'cloud' : 'local';
+  const status: RailStatus = loggedIn ? 'cloud' : desktop ? 'desktop' : 'local';
 
   // 打开时锁滚动、聚焦弹窗，关闭时把焦点还给触发按钮
   useEffect(() => {

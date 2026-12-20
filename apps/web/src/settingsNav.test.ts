@@ -13,9 +13,14 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     expect(groups.flatMap((g) => g.items)).toEqual(['general', 'shortcuts', 'sync', 'review', 'data', 'account']);
   });
 
-  it('桌面本地模式：不显示同步与账号与安全，只保留每日回顾与数据', () => {
+  it('桌面本地模式（未连接服务器）：同样显示同步分区，可连接自己的服务器；不显示账号与安全', () => {
     const groups = visibleSettingsSections({ desktop: true, loggedIn: false });
-    expect(groups.flatMap((g) => g.items)).toEqual(['general', 'shortcuts', 'review', 'data']);
+    expect(groups.flatMap((g) => g.items)).toEqual(['general', 'shortcuts', 'sync', 'review', 'data']);
+  });
+
+  it('桌面已连接服务器：显示账号与安全（与 Web 一致）', () => {
+    const groups = visibleSettingsSections({ desktop: true, loggedIn: true });
+    expect(groups.flatMap((g) => g.items)).toEqual(['general', 'shortcuts', 'sync', 'review', 'data', 'account']);
   });
 
   it('当前分类被隐藏（如退出登录后的账号与安全）时回退到首个可见分类', () => {

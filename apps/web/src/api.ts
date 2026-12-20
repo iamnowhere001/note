@@ -1,15 +1,35 @@
-/** Web 端与 Worker 的 HTTP 通道：同源或配置的 Worker 地址；会话用 HttpOnly Cookie，不存 token。 */
+/** Web 端与 Worker 的 HTTP 通道：同源或配置的 Worker 地址；Web 用 HttpOnly Cookie，桌面端用 Bearer token。 */
 import { argon2id } from 'hash-wasm';
 import { PROTOCOL_VERSION, uuidv7, type PullResponse, type PushResponse } from '@note/core';
 import type { SyncTransport } from '@note/sync';
 import { DEFAULT_KDF, validateAuthParams } from './authParams.ts';
 import type { BackupManifest, BackupPart } from './backup.ts';
+import { clearDesktopToken, readDesktopToken, saveDesktopToken } from './desktopToken.ts';
+import { isTauri } from './tauri.ts';
 
-async function postJson<T>(url: string, body: unknown): Promise<{ status: number; body: T }> {
-  const res = await fetch(url, {
+/** Web 同源依赖 HttpOnly Cookie；桌面端跨源用 Authorization: Bearer（不携带 Cookie） */
+function credentialsFor(): RequestCredentials {
+  return isTauri() ? 'omit' : 'include';
+}
+
+function authHeaders(baseUrl: string, extra: Record<string, string> = {}): Record<string, string> {
+  const headers: Record<string, string> = { ...extra };
+  if (isTauri()) {
+    const token = readDesktopToken(baseUrl);
+    if (token) headers.authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
+
+function hasDesktopToken(baseUrl: string): boolean {
+  return !isTauri() || readDesktopToken(baseUrl) !== null;
+}
+
+async function postJson<T>(baseUrl: string, path: string, body: unknown): Promise<{ status: number; body: T }> {
+  const res = await fetch(`${baseUrl}${path}`, {
     method: 'POST',
-    credentials: 'include',
-    headers: { 'content-type': 'application/json', 'x-note-protocol': String(PROTOCOL_VERSION) },
+    credentials: credentialsFor(),
+    headers: authHeaders(baseUrl, { 'content-type': 'application/json', 'x-note-protocol': String(PROTOCOL_VERSION) }),
     body: JSON.stringify(body),
   });
   const parsed = (await res.json().catch(() => null)) as T;
@@ -36,6 +56,11 @@ export function deviceIdOf(): string {
 export function deviceName(): string {
   try {
     const ua = navigator.userAgent;
+    if (isTauri()) {
+      if (/Macintosh|Mac OS X/.test(ua)) return 'Mac 桌面端';
+      if (/Windows/.test(ua)) return 'Windows 桌面端';
+      return '桌面端';
+    }
     if (/iPhone|iPad/.test(ua)) return 'iOS Safari';
     if (/Android/.test(ua)) return 'Android 浏览器';
     if (/Macintosh/.test(ua)) return 'Mac 浏览器';
@@ -44,6 +69,14 @@ export function deviceName(): string {
     // ignore
   }
   return 'Web 浏览器';
+}
+
+function devicePayload(): { id: string; name: string; platform: string } {
+  return { id: deviceIdOf(), name: deviceName(), platform: isTauri() ? 'desktop' : 'web' };
+}
+
+function deviceChannel(): 'web' | 'desktop' {
+  return isTauri() ? 'desktop' : 'web';
 }
 
 export interface AuthParams {
@@ -83,12 +116,49 @@ export async function deriveAuthKey(password: string, saltB64: string, kdf: { m:
 
 export async function fetchAuthParams(baseUrl: string): Promise<AuthParams & { status: number }> {
   const res = await fetch(`${baseUrl}/api/v1/auth/params`, {
-    credentials: 'include',
+    credentials: credentialsFor(),
     headers: { 'x-note-protocol': String(PROTOCOL_VERSION) },
   });
   const body = (await res.json().catch(() => null)) as AuthParams | null;
   if (!body) return { status: res.status, needsSetup: false, salt: null, kdf: null, email: null };
   return { ...body, status: res.status };
+}
+
+export interface HealthInfo {
+  name: string;
+  protocol: number;
+  minProtocol: number;
+  needsSetup: boolean;
+  version?: string;
+}
+
+export interface HealthResult {
+  ok: boolean;
+  compatible: boolean;
+  status: number;
+  info?: HealthInfo;
+  message?: string;
+}
+
+/** 测试连接：免鉴权 `GET /api/v1/health`，同时校验协议版本是否与当前客户端一致 */
+export async function fetchHealth(baseUrl: string): Promise<HealthResult> {
+  if (!baseUrl) return { ok: false, compatible: false, status: 0, message: '还没有填写服务器地址' };
+  try {
+    const res = await fetch(`${baseUrl}/api/v1/health`, {
+      credentials: credentialsFor(),
+      headers: { 'x-note-protocol': String(PROTOCOL_VERSION) },
+    });
+    const info = (await res.json().catch(() => null)) as HealthInfo | null;
+    if (!res.ok || !info || typeof info.protocol !== 'number') {
+      return { ok: false, compatible: false, status: res.status, message: `服务器返回了无法识别的结果（${res.status}）` };
+    }
+    const compatible = info.protocol === PROTOCOL_VERSION;
+    return compatible
+      ? { ok: true, compatible: true, status: res.status, info }
+      : { ok: true, compatible: false, status: res.status, info, message: '服务器与本机客户端的同步协议版本不一致，请把两边都升级到最新版。' };
+  } catch {
+    return { ok: false, compatible: false, status: 0, message: '无法连接服务器，请检查地址与网络。' };
+  }
 }
 
 export interface AuthResult {
@@ -111,16 +181,16 @@ export async function setupAccount(
   const salt = randomSaltBase64(16);
   const kdfJson = JSON.stringify(DEFAULT_KDF);
   const authKey = await deriveAuthKey(input.password, salt, DEFAULT_KDF);
-  const res = await postJson<Record<string, unknown> | null>(`${baseUrl}/api/v1/auth/setup`, {
+  const res = await postJson<Record<string, unknown> | null>(baseUrl, '/api/v1/auth/setup', {
     setupToken: input.setupToken,
     email: input.email,
     salt,
     kdf: kdfJson,
     authKey,
-    device: { id: deviceIdOf(), name: deviceName(), platform: 'web' },
-    channel: 'web',
+    device: devicePayload(),
+    channel: deviceChannel(),
   });
-  return finishAuth(res);
+  return rememberDesktopToken(baseUrl, res);
 }
 
 export async function loginAccount(baseUrl: string, email: string, password: string): Promise<AuthResult> {
@@ -130,21 +200,39 @@ export async function loginAccount(baseUrl: string, email: string, password: str
   const checked = validateAuthParams({ salt: params.salt, kdf: params.kdf });
   if (!checked) return { ok: false, status: 400, message: '服务器返回的加密参数不受支持，已拒绝登录。' };
   const authKey = await deriveAuthKey(password, checked.salt, checked.kdf);
-  const res = await postJson<Record<string, unknown> | null>(`${baseUrl}/api/v1/auth/login`, {
+  const res = await postJson<Record<string, unknown> | null>(baseUrl, '/api/v1/auth/login', {
     email: email.trim().toLowerCase(),
     authKey,
-    device: { id: deviceIdOf(), name: deviceName(), platform: 'web' },
-    channel: 'web',
+    device: devicePayload(),
+    channel: deviceChannel(),
   });
-  return finishAuth(res);
+  return rememberDesktopToken(baseUrl, res);
+}
+
+/** 桌面端登录/初始化成功后，响应体会带 token（Web 渠道走 HttpOnly Cookie，不返回 token） */
+async function rememberDesktopToken(
+  baseUrl: string,
+  res: { status: number; body: Record<string, unknown> | null },
+): Promise<AuthResult> {
+  const result = await finishAuth(res);
+  if (result.ok && isTauri()) {
+    const token = typeof res.body?.token === 'string' ? res.body.token : '';
+    if (token) saveDesktopToken(baseUrl, token);
+  }
+  return result;
 }
 
 export async function logoutAccount(baseUrl: string): Promise<void> {
-  await fetch(`${baseUrl}/api/v1/auth/logout`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'x-note-protocol': String(PROTOCOL_VERSION) },
-  }).catch(() => undefined);
+  try {
+    await fetch(`${baseUrl}/api/v1/auth/logout`, {
+      method: 'POST',
+      credentials: credentialsFor(),
+      headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
+    });
+  } catch {
+    // 离线也照常清掉本机会话
+  }
+  clearDesktopToken(baseUrl);
 }
 
 /** 修改密码：新随机盐 + 新 authKey；服务端只存 SHA-256(authKey)，并撤销其他会话 */
@@ -154,8 +242,8 @@ export async function changePassword(baseUrl: string, newPassword: string): Prom
   const newAuthKey = await deriveAuthKey(newPassword, salt, DEFAULT_KDF);
   const res = await fetch(`${baseUrl}/api/v1/account/password`, {
     method: 'POST',
-    credentials: 'include',
-    headers: { 'content-type': 'application/json', 'x-note-protocol': String(PROTOCOL_VERSION) },
+    credentials: credentialsFor(),
+    headers: authHeaders(baseUrl, { 'content-type': 'application/json', 'x-note-protocol': String(PROTOCOL_VERSION) }),
     body: JSON.stringify({ newSalt: salt, newKdf: kdfJson, newAuthKey }),
   });
   const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
@@ -171,12 +259,14 @@ export async function deleteAccount(baseUrl: string, password: string): Promise<
   const authKey = await deriveAuthKey(password, checked.salt, checked.kdf);
   const res = await fetch(`${baseUrl}/api/v1/account`, {
     method: 'DELETE',
-    credentials: 'include',
-    headers: { 'content-type': 'application/json', 'x-note-protocol': String(PROTOCOL_VERSION) },
+    credentials: credentialsFor(),
+    headers: authHeaders(baseUrl, { 'content-type': 'application/json', 'x-note-protocol': String(PROTOCOL_VERSION) }),
     body: JSON.stringify({ confirm: 'DELETE', authKey }),
   });
   const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
-  return finishAuth({ status: res.status, body });
+  const result = await finishAuth({ status: res.status, body });
+  if (result.ok) clearDesktopToken(baseUrl);
+  return result;
 }
 
 export interface MeInfo {
@@ -186,9 +276,10 @@ export interface MeInfo {
 }
 
 export async function fetchMe(baseUrl: string): Promise<MeInfo | null> {
+  if (!hasDesktopToken(baseUrl)) return null;
   const res = await fetch(`${baseUrl}/api/v1/me`, {
-    credentials: 'include',
-    headers: { 'x-note-protocol': String(PROTOCOL_VERSION) },
+    credentials: credentialsFor(),
+    headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
   });
   if (res.status !== 200) return null;
   return (await res.json().catch(() => null)) as MeInfo | null;
@@ -206,8 +297,8 @@ export interface DeviceInfo {
 
 export async function fetchDevices(baseUrl: string): Promise<DeviceInfo[]> {
   const res = await fetch(`${baseUrl}/api/v1/devices`, {
-    credentials: 'include',
-    headers: { 'x-note-protocol': String(PROTOCOL_VERSION) },
+    credentials: credentialsFor(),
+    headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
   });
   if (res.status !== 200) return [];
   const body = (await res.json().catch(() => null)) as { devices?: DeviceInfo[] } | null;
@@ -217,8 +308,8 @@ export async function fetchDevices(baseUrl: string): Promise<DeviceInfo[]> {
 export async function revokeDevice(baseUrl: string, deviceId: string): Promise<boolean> {
   const res = await fetch(`${baseUrl}/api/v1/devices/${encodeURIComponent(deviceId)}`, {
     method: 'DELETE',
-    credentials: 'include',
-    headers: { 'x-note-protocol': String(PROTOCOL_VERSION) },
+    credentials: credentialsFor(),
+    headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
   });
   return res.status === 200;
 }
@@ -236,12 +327,12 @@ export async function uploadBackup(
   parts: BackupPart[],
   manifest: BackupManifest,
 ): Promise<{ ok: boolean; message?: string }> {
-  const headers = { 'x-note-protocol': String(PROTOCOL_VERSION) };
+  const protocol = { 'x-note-protocol': String(PROTOCOL_VERSION) };
   for (const p of parts) {
     const res = await fetch(`${baseUrl}/api/v1/backups/${date}/parts/${p.n}`, {
       method: 'PUT',
-      credentials: 'include',
-      headers: { ...headers, 'content-type': 'application/gzip', 'x-content-sha256': p.sha256 },
+      credentials: credentialsFor(),
+      headers: authHeaders(baseUrl, { ...protocol, 'content-type': 'application/gzip', 'x-content-sha256': p.sha256 }),
       body: p.data.buffer.slice(p.data.byteOffset, p.data.byteOffset + p.data.byteLength) as ArrayBuffer,
     });
     if (res.status !== 200 && res.status !== 204) {
@@ -251,8 +342,8 @@ export async function uploadBackup(
   }
   const done = await fetch(`${baseUrl}/api/v1/backups/${date}/complete`, {
     method: 'POST',
-    credentials: 'include',
-    headers: { ...headers, 'content-type': 'application/json' },
+    credentials: credentialsFor(),
+    headers: authHeaders(baseUrl, { ...protocol, 'content-type': 'application/json' }),
     body: JSON.stringify(manifest),
   });
   if (done.status !== 200) {
@@ -264,8 +355,8 @@ export async function uploadBackup(
 
 export async function fetchBackups(baseUrl: string): Promise<BackupInfo[]> {
   const res = await fetch(`${baseUrl}/api/v1/backups`, {
-    credentials: 'include',
-    headers: { 'x-note-protocol': String(PROTOCOL_VERSION) },
+    credentials: credentialsFor(),
+    headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
   });
   if (res.status !== 200) return [];
   const body = (await res.json().catch(() => null)) as { backups?: BackupInfo[] } | null;
@@ -275,8 +366,8 @@ export async function fetchBackups(baseUrl: string): Promise<BackupInfo[]> {
 export async function deleteBackup(baseUrl: string, date: string): Promise<boolean> {
   const res = await fetch(`${baseUrl}/api/v1/backups/${encodeURIComponent(date)}`, {
     method: 'DELETE',
-    credentials: 'include',
-    headers: { 'x-note-protocol': String(PROTOCOL_VERSION) },
+    credentials: credentialsFor(),
+    headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
   });
   return res.status === 200;
 }
@@ -292,12 +383,12 @@ export async function uploadFile(
 ): Promise<{ ok: boolean; message?: string }> {
   const res = await fetch(`${baseUrl}/api/v1/files/${id}?kind=${kind}`, {
     method: 'PUT',
-    credentials: 'include',
-    headers: {
+    credentials: credentialsFor(),
+    headers: authHeaders(baseUrl, {
       'content-type': mime,
       'x-content-sha256': sha256,
       'x-note-protocol': String(PROTOCOL_VERSION),
-    },
+    }),
     body: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
   });
   if (res.status === 200 || res.status === 204) return { ok: true };
@@ -311,8 +402,8 @@ export async function downloadFile(
   kind: 'orig' | 'thumb',
 ): Promise<{ bytes: Uint8Array; sha256: string; mime: string }> {
   const res = await fetch(`${baseUrl}/api/v1/files/${id}?kind=${kind}`, {
-    credentials: 'include',
-    headers: { 'x-note-protocol': String(PROTOCOL_VERSION) },
+    credentials: credentialsFor(),
+    headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
   });
   if (res.status !== 200) throw new Error(`附件下载失败（${res.status}）`);
   const bytes = new Uint8Array(await res.arrayBuffer());
@@ -323,15 +414,15 @@ export async function downloadFile(
   };
 }
 
-/** 同步引擎的 HTTP 传输实现（Web 渠道凭 Cookie 鉴权） */
+/** 同步引擎的 HTTP 传输实现（Web 渠道凭 Cookie 鉴权，桌面端凭 Bearer token） */
 export function httpTransport(baseUrl: string): SyncTransport {
-  const headers = { 'x-note-protocol': String(PROTOCOL_VERSION) };
+  const protocol = { 'x-note-protocol': String(PROTOCOL_VERSION) };
   return {
     async push(deviceId, mutations) {
       const res = await fetch(`${baseUrl}/api/v1/sync/push`, {
         method: 'POST',
-        credentials: 'include',
-        headers: { ...headers, 'content-type': 'application/json' },
+        credentials: credentialsFor(),
+        headers: authHeaders(baseUrl, { ...protocol, 'content-type': 'application/json' }),
         body: JSON.stringify({ deviceId, mutations }),
       });
       const body = (await res.json().catch(() => ({ error: 'bad_response', message: '服务端返回了无法解析的内容' }))) as
@@ -341,8 +432,8 @@ export function httpTransport(baseUrl: string): SyncTransport {
     },
     async pull(after, limit) {
       const res = await fetch(`${baseUrl}/api/v1/sync/pull?after=${after}&limit=${limit}`, {
-        credentials: 'include',
-        headers,
+        credentials: credentialsFor(),
+        headers: authHeaders(baseUrl, protocol),
       });
       const body = (await res.json().catch(() => ({ error: 'bad_response', message: '服务端返回了无法解析的内容' }))) as
         | PullResponse
@@ -352,8 +443,8 @@ export function httpTransport(baseUrl: string): SyncTransport {
     async maintenance() {
       const res = await fetch(`${baseUrl}/api/v1/maintenance/run`, {
         method: 'POST',
-        credentials: 'include',
-        headers,
+        credentials: credentialsFor(),
+        headers: authHeaders(baseUrl, protocol),
       });
       return { status: res.status, body: await res.json().catch(() => null) };
     },
