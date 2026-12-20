@@ -13,9 +13,11 @@ interface ListProps {
   onDelete: (id: string) => void;
   onTag: (name: string) => void;
   readOnly?: boolean;
+  /** 刚创建的卡片：短暂亮起一圈暖金「墨迹未干」光环 */
+  freshId?: string | null;
 }
 
-export function MemoList({ pinned, timeline, groups, now, onPin, onEdit, onDelete, onTag, readOnly = false }: ListProps) {
+export function MemoList({ pinned, timeline, groups, now, onPin, onEdit, onDelete, onTag, readOnly = false, freshId = null }: ListProps) {
   const shared = { now, onPin, onEdit, onDelete, onTag, readOnly };
   return (
     <div className="pb-6">
@@ -27,7 +29,7 @@ export function MemoList({ pinned, timeline, groups, now, onPin, onEdit, onDelet
           </h2>
           <ul className="memo-list">
             {pinned.map((n) => (
-              <MemoCard key={n.id} note={n} {...shared} />
+              <MemoCard key={n.id} note={n} fresh={n.id === freshId} {...shared} />
             ))}
           </ul>
         </section>
@@ -40,7 +42,7 @@ export function MemoList({ pinned, timeline, groups, now, onPin, onEdit, onDelet
             <h2 className="day-head">{g.label}</h2>
             <ul className="memo-list">
               {g.notes.map((n) => (
-                <MemoCard key={n.id} note={n} {...shared} />
+                <MemoCard key={n.id} note={n} fresh={n.id === freshId} {...shared} />
               ))}
             </ul>
           </section>

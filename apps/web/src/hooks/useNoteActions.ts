@@ -13,7 +13,7 @@ export interface NoteActionDeps {
   scheduleSync: () => void;
   showToast: (message: string, actionLabel?: string, action?: () => void) => void;
   navigate: (hash: string) => void;
-  onCreated: () => void;
+  onCreated: (id: string) => void;
 }
 
 export function useNoteActions({
@@ -40,12 +40,14 @@ export function useNoteActions({
 
   const createNote = useCallback(
     (content: string, attachmentIds: string[] = [], unlockAt: number | null = null) => {
+      let createdId = '';
       const ok = guarded(() => {
         const created = engine.createNote({ content, attachmentIds, unlockAt });
         linkAttachmentsToNote(attachmentIds, created.id);
+        createdId = created.id;
       });
       if (!ok) throw new Error('本地写入失败');
-      onCreated();
+      onCreated(createdId);
       refresh();
       scheduleSync();
     },

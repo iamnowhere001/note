@@ -13,7 +13,7 @@ interface HeatWeekCol {
 }
 
 function heatTone(level: number): string {
-  return level === 0 ? 'var(--line)' : `color-mix(in srgb, var(--accent) ${HEAT_MIX[level] ?? 100}%, transparent)`;
+  return level === 0 ? 'color-mix(in srgb, var(--line) 62%, transparent)' : `color-mix(in srgb, var(--accent) ${HEAT_MIX[level] ?? 100}%, transparent)`;
 }
 
 export function StatsView({ notes, now, onTag }: { notes: NoteView[]; now: number; onTag: (name: string) => void }) {

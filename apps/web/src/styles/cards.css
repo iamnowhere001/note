@@ -3,21 +3,21 @@
   .memo-list {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
   }
 
   .memo-item {
     position: relative;
-    padding: 20px 24px 22px;
+    padding: 18px 22px 19px;
     border: 1px solid var(--line-hair);
-    border-radius: 16px;
+    border-radius: 18px;
     background: var(--surface);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--sheen);
     transition:
       border-color var(--dur-base) ease,
       box-shadow var(--dur-base) ease,
       transform var(--dur-base) var(--ease);
-    animation: card-in 340ms var(--ease) backwards;
+    animation: card-in 320ms var(--ease) backwards;
   }
 
   /* 首屏卡片轻微错峰入场 */
@@ -40,7 +40,7 @@
   @media (hover: hover) {
     .memo-item:hover:not(.is-menu-open) {
       border-color: var(--line);
-      box-shadow: var(--shadow-hover);
+      box-shadow: var(--shadow-hover), inset 0 1px 0 var(--sheen);
       transform: translateY(-1px);
     }
   }
@@ -49,23 +49,42 @@
   .memo-item.is-menu-open {
     z-index: 20;
     border-color: var(--line);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--sheen);
   }
 
   .memo-item:focus-within {
     border-color: var(--line);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--sheen);
   }
 
-  /* 置顶卡：极淡的暖金晕染，像夹了枚书签 */
+  /* 刚记下的卡片：一圈暖金光环慢慢退去（墨迹未干），与入场动画同时播放 */
+  .memo-item.is-fresh {
+    animation:
+      card-in 320ms var(--ease) backwards,
+      fresh-glow 1500ms var(--ease) both;
+  }
+
+  /* 置顶卡：极淡的暖金晕染 + 左侧金色书签条，像夹了枚书签 */
   .memo-item.is-pinned {
     background: linear-gradient(160deg, color-mix(in srgb, var(--accent-soft) 42%, var(--surface)), var(--surface) 52%);
   }
 
+  .memo-item.is-pinned::before {
+    content: '';
+    position: absolute;
+    top: 18px;
+    bottom: 18px;
+    left: -1px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 38%, transparent));
+    opacity: 0.85;
+  }
+
   @media (max-width: 767px) {
     .memo-item {
-      padding: 16px 16px 18px;
-      border-radius: 14px;
+      padding: 15px 16px 16px;
+      border-radius: 16px;
     }
   }
 
@@ -73,9 +92,9 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 24px;
-    font-size: 11.5px;
-    letter-spacing: 0.04em;
+    min-height: 22px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
     color: var(--ink-muted);
   }
 
@@ -84,38 +103,51 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin-top: 10px;
+    margin-top: 8px;
   }
 
   .memo-body {
-    margin-top: 8px;
+    margin-top: 7px;
     font-family: var(--reading-font);
     font-size: var(--reading-size);
     line-height: var(--reading-leading);
     letter-spacing: 0.015em;
     color: var(--ink);
+    text-wrap: pretty;
   }
 
   .memo-tags + .memo-body {
-    margin-top: 10px;
+    margin-top: 9px;
   }
 
-  /* 卡片联想（M7-01）：「想起另一张」入口与展开的相关卡片列表 */
+  /* 卡片联想（M7-01）：「想起另一张」入口与展开的相关卡片列表——安静的页脚，不画分隔线 */
   .memo-related {
-    margin-top: 10px;
-    border-top: 1px dashed var(--line);
-    padding-top: 8px;
+    margin-top: 14px;
   }
 
   .memo-related-toggle {
-    font-size: 12px;
-    letter-spacing: 0.02em;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    letter-spacing: 0.04em;
     color: var(--ink-muted);
-    transition: color 0.15s;
+    transition: color var(--dur-fast) ease;
   }
 
-  .memo-related-toggle:hover {
+  .memo-related-toggle svg {
+    opacity: 0.7;
+    transition: opacity var(--dur-fast) ease;
+  }
+
+  .memo-related-toggle:hover,
+  .memo-related-toggle[aria-expanded='true'] {
     color: var(--accent);
+  }
+
+  .memo-related-toggle:hover svg,
+  .memo-related-toggle[aria-expanded='true'] svg {
+    opacity: 1;
   }
 
   .memo-related-empty {
@@ -217,6 +249,7 @@
     border-radius: 14px;
     background: var(--surface);
     box-shadow: var(--shadow-overlay);
+    transform-origin: top right;
   }
 
   .memo-menu-item {
@@ -224,7 +257,7 @@
     align-items: center;
     gap: 10px;
     width: 100%;
-    min-height: 36px;
+    min-height: 38px;
     padding: 0 10px;
     border-radius: 9px;
     font-size: 13px;
@@ -329,22 +362,25 @@
   .tag-inline {
     display: inline-flex;
     align-items: center;
-    min-height: 24px;
-    padding: 2px 8px;
-    border-radius: 6px;
+    min-height: 23px;
+    padding: 1px 8px;
+    border-radius: 7px;
     background: var(--accent-wash);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 9%, transparent);
     color: var(--accent);
-    font-size: 12px;
+    font-size: 11.5px;
     line-height: 1.5;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.03em;
     white-space: nowrap;
     transition:
       background-color var(--dur-fast) ease,
+      box-shadow var(--dur-fast) ease,
       color var(--dur-fast) ease;
   }
 
   .tag-inline:hover {
     background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
     color: var(--accent-hover);
   }
 }

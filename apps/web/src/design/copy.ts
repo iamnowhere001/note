@@ -7,6 +7,7 @@ export const PLACEHOLDERS = ['此刻在想什么？', '一句也值得记下。'
 export const COPY = {
   appName: 'note',
   emptyFirst: '这里还很安静。写下第一张卡片，它会留在这里。',
+  emptyFirstHint: '可以是一句话、一个刚冒出的念头，或今天学到的东西。',
   searchEmpty: '没有找到。试试更短的关键词，或只搜一个标签。',
   reviewEmpty: '还没有足够旧的卡片。过几天再来看看。',
   reviewTitle: '今天的回顾',

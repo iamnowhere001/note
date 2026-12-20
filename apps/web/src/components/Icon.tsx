@@ -278,6 +278,14 @@ export function IconSend({ size = 16, className }: IconProps) {
   );
 }
 
+export function IconSpark({ size = 12, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M12 3c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8Z" />
+    </svg>
+  );
+}
+
 export function IconHistory({ size = 16, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>

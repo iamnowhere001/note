@@ -57,9 +57,10 @@
     width: 100%;
     max-width: 56px;
     height: 34px;
-    border-radius: 9px;
+    border-radius: 10px;
     border: 1px solid var(--line-hair);
-    background: var(--line);
+    background: color-mix(in srgb, var(--line) 62%, transparent);
+    transition: background-color var(--dur-base) ease;
   }
 
   .weekly-day.is-today .weekly-day-cell {
@@ -81,10 +82,10 @@
   /* ---------- 统计 ---------- */
   .stat-card {
     padding: 19px 22px 18px;
-    border-radius: 16px;
+    border-radius: 18px;
     border: 1px solid var(--line-hair);
     background: var(--surface);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--sheen);
   }
 
   .stat-value {
@@ -208,7 +209,7 @@
   }
 
   .bar.is-empty {
-    background: color-mix(in srgb, var(--line) 80%, transparent);
+    background: color-mix(in srgb, var(--line) 66%, transparent);
   }
 
   .bar-name {

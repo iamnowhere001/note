@@ -5,15 +5,16 @@
     border-radius: 20px;
     border: 1px solid var(--line);
     background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 94%, var(--panel)));
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--sheen);
     transition:
       border-color var(--dur-base) ease,
       box-shadow 260ms var(--ease);
   }
 
+  /* 聚焦：柔和的琥珀光环代替粗金双边，像纸面被一束暖光照到 */
   .composer:focus-within {
-    border-color: color-mix(in srgb, var(--accent) 52%, var(--line));
-    box-shadow: 0 0 0 4px var(--accent-ring), var(--shadow-md);
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+    box-shadow: 0 0 0 4px var(--accent-ring-soft), var(--shadow-md), inset 0 1px 0 var(--sheen);
   }
 
   .composer textarea {
@@ -33,12 +34,13 @@
     color: color-mix(in srgb, var(--ink-muted) 45%, transparent);
   }
 
-  /* 空态时主按钮退为安静文字：一屏只在可记下时亮起墨色主行动 */
+  /* 空态时主按钮退为安静纸片：一屏只在可记下时亮起墨色主行动 */
   .composer .btn-primary:disabled {
     border-color: transparent;
-    background: transparent;
+    background: color-mix(in srgb, var(--panel) 74%, transparent);
     color: var(--ink-muted);
-    opacity: 0.62;
+    opacity: 0.78;
+    box-shadow: none;
   }
 
   .composer-hint {
@@ -54,10 +56,10 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    height: 30px;
-    padding: 0 8px;
+    height: 32px;
+    padding: 0 9px;
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: 9px;
     font-size: 12px;
     letter-spacing: 0.02em;
     color: var(--ink-muted);
@@ -79,6 +81,7 @@
 
   .composer-tool[aria-pressed='true'] {
     background: var(--accent-wash);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
     color: var(--accent);
   }
 
@@ -105,11 +108,19 @@
     color: var(--accent);
   }
 
-  /* 发送键：方形墨色箭头按钮，空态退为安静（沿用 .btn-primary 的深色反转与禁用态） */
+  /* 发送键：38px 方形墨色箭头按钮，空态是安静纸片、有内容时亮起；发送瞬间轻微回弹 */
   .composer-send {
-    width: 36px;
-    min-height: 36px;
+    width: 38px;
+    min-height: 38px;
     padding: 0;
-    border-radius: 10px;
+    border-radius: 12px;
+  }
+
+  .composer-send:not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+
+  .composer-send.is-sent {
+    animation: send-pop 320ms var(--ease);
   }
 }

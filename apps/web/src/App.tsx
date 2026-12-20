@@ -85,6 +85,10 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [focusTick, setFocusTick] = useState(0);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
+  const [freshId, setFreshId] = useState<string | null>(null);
+  const freshTimer = useRef<number | null>(null);
+  // 桌面指针设备：打开首页即把光标放进输入台（触屏不自动聚焦，避免一进页面就弹键盘）
+  const [finePointer] = useState(() => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
   const [sharePrefill, setSharePrefill] = useState<string | null>(shareText ?? null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [historyNoteId, setHistoryNoteId] = useState<string | null>(null);
@@ -95,6 +99,12 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const isDesktop = store.kind === 'desktop';
   useEffect(() => store.subscribeStorage(setStorageFull), [store]);
   useEffect(() => subscribeHistoryDialog(setHistoryNoteId), []);
+  useEffect(
+    () => () => {
+      if (freshTimer.current !== null) window.clearTimeout(freshTimer.current);
+    },
+    [],
+  );
 
   // 菜单栏「今日是否已回顾」小标记（M7-05）：桌面端把本地记录同步到托盘；Web 端无托盘不做事
   useEffect(() => {
@@ -232,7 +242,12 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     scheduleSync,
     showToast,
     navigate,
-    onCreated: () => setPlaceholderIndex((i) => i + 1),
+    onCreated: (id) => {
+      setPlaceholderIndex((i) => i + 1);
+      setFreshId(id);
+      if (freshTimer.current !== null) window.clearTimeout(freshTimer.current);
+      freshTimer.current = window.setTimeout(() => setFreshId(null), 1600);
+    },
   });
 
   useShortcuts({ navigate, setSearchOpen, setFocusTick });
@@ -379,6 +394,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                     tags={tags}
                     prefill={sharePrefill}
                     onPrefillConsumed={() => setSharePrefill(null)}
+                    autoFocus={finePointer}
                   />
                 </div>
                 {!isEmpty && (sealedActive.length > 0 || onThisDayTotal > 0) && (
@@ -397,11 +413,14 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                   </div>
                 )}
                 {isEmpty ? (
-                  <p className="empty-state">{COPY.emptyFirst}</p>
+                  <div className="empty-state">
+                    <p>{COPY.emptyFirst}</p>
+                    <p className="empty-state-hint">{COPY.emptyFirstHint}</p>
+                  </div>
                 ) : visibleActiveCount === 0 ? (
                   <p className="empty-state">{COPY.allSealedHome}</p>
                 ) : (
-                  <MemoList pinned={pinned} timeline={timeline} groups={groups} now={now} {...actions} />
+                  <MemoList pinned={pinned} timeline={timeline} groups={groups} now={now} freshId={freshId} {...actions} />
                 )}
               </>
             )}

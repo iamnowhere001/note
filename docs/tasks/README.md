@@ -61,6 +61,7 @@
 | [M8-00](M8-00-deploy-refresh.md) | M8 前置补账：刷新 `deploy/` 部署包与 README/ROADMAP 文档对账 | 已完成 |
 | [M8-02](M8-02-time-capsule.md) | 时间胶囊：协议 V2、`unlock_at` 全链路、到期前全读取面不可见 | 已完成 |
 | [M9-01](M9-01-engineering-refactor.md) | 工程整理：Web 分层目录、样式模块化、文档信息架构、守卫与 CI | 已完成 |
+| [M9-02](M9-02-visual-craft.md) | 视觉与交互再打磨：纸感受光、输入台与卡片手感、安静空态与微动效 | 已完成 |
 
 ## 任务卡模板
 

@@ -19,7 +19,7 @@
     "test:contract": "pnpm --filter @note/local-db test:rust",
     "test:e2e": "playwright test --config e2e/playwright.config.ts",
     "verify:guards": "node scripts/verify/guards.mjs",
-    "verify:ux": "pnpm --filter @note/web exec vitest run src/tokens.test.ts src/copy.test.ts",
+    "verify:ux": "pnpm --filter @note/web exec vitest run src/design/tokens.test.ts src/design/copy.test.ts",
     "verify:budget": "node scripts/verify/budget.mjs",
     "verify": "pnpm verify:guards && pnpm test:selfhost && pnpm check && pnpm test:sync && pnpm test:contract && pnpm build && pnpm verify:budget",
     "dev:web": "pnpm --filter @note/web dev",

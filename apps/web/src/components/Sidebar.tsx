@@ -87,8 +87,8 @@ function MiniHeatmap({ cells }: { cells: HeatCell[] }) {
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="tabular font-display text-[26px] leading-none font-semibold tracking-[-0.01em] text-[var(--ink)]">{value}</span>
-      <span className="text-[11px] tracking-[0.08em] text-[var(--ink-muted)]">{label}</span>
+      <span className="tabular font-display text-[27px] leading-none font-semibold tracking-[-0.01em] text-[var(--ink)]">{value}</span>
+      <span className="text-[10.5px] tracking-[0.14em] text-[var(--ink-muted)]">{label}</span>
     </div>
   );
 }

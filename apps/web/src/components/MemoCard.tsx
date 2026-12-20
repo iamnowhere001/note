@@ -5,7 +5,7 @@ import { noteLink } from '../app/tauri.ts';
 import { findRelated, getRelatedPool } from '../domain/notes/related.ts';
 import { readRelatedEnabled, subscribeSmartPrefs } from '../domain/prefs/smartPrefs.ts';
 import { formatCardTime, formatFullDate, splitCardTags, type NoteView } from '../domain/notes/view.ts';
-import { IconMore, IconPin } from './Icon.tsx';
+import { IconMore, IconPin, IconSpark } from './Icon.tsx';
 import { MemoMenu, type CopiedKind } from './MemoMenu.tsx';
 import { AttachmentGrid } from './AttachmentGrid.tsx';
 
@@ -59,9 +59,11 @@ interface MemoCardProps {
   readOnly?: boolean;
   /** 回顾/随机漫步等视图：提供跳回原时间线的入口 */
   onLocate?: (id: string) => void;
+  /** 刚创建的卡片：短暂亮起暖金光环（墨迹未干） */
+  fresh?: boolean;
 }
 
-export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore, onDeleteForever, trashMode, readOnly = false, onLocate }: MemoCardProps) {
+export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore, onDeleteForever, trashMode, readOnly = false, onLocate, fresh = false }: MemoCardProps) {
   const [editing, setEditing] = useState(false);
   const [relatedOn, setRelatedOn] = useState(readRelatedEnabled);
   const [related, setRelated] = useState<Array<{ id: string; content: string; createdAt: number }> | null>(null);
@@ -174,7 +176,7 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
 
   return (
     <li
-      className={`memo-item group${note.pinned && !trashMode ? ' is-pinned' : ''}${menuOpen ? ' is-menu-open' : ''}`}
+      className={`memo-item group${note.pinned && !trashMode ? ' is-pinned' : ''}${menuOpen ? ' is-menu-open' : ''}${fresh ? ' is-fresh' : ''}`}
       data-note-id={note.id}
     >
       <div className="flex items-center justify-between gap-2">
@@ -385,6 +387,7 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
             title={COPY.relatedHint}
             onClick={toggleRelated}
           >
+            <IconSpark size={12} className="shrink-0" />
             {relatedOpen ? COPY.relatedHide : COPY.relatedButton}
           </button>
           {relatedOpen && related !== null && (

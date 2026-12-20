@@ -354,16 +354,15 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, a
               {length} / {HARD_LENGTH_LIMIT}
             </span>
           )}
-          {justSent && (
-            <span role="status" aria-live="polite" className="animate-in text-[var(--accent)]">
-              {COPY.savedLocal}
-            </span>
-          )}
-        </div>
+          </div>
         <div className="flex items-center gap-3">
-          {hint && (
-            <span className="composer-hint hidden text-[11.5px] tracking-[0.02em] text-[var(--ink-muted)] sm:inline">
-              {hint}
+          {(hint || justSent) && (
+            <span
+              className="composer-hint hidden shrink-0 whitespace-nowrap text-[11.5px] tracking-[0.02em] text-[var(--ink-muted)] sm:inline"
+              role={justSent ? 'status' : undefined}
+              aria-live={justSent ? 'polite' : undefined}
+            >
+              {justSent ? <span className="animate-in text-[var(--accent)]">{COPY.savedLocal}</span> : hint}
             </span>
           )}
           <button
@@ -372,7 +371,7 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, a
             disabled={!canSend}
             aria-label={COPY.send}
             title={COPY.composerHint}
-            className="btn btn-primary btn-sm composer-send"
+            className={`btn btn-primary btn-sm composer-send${justSent ? ' is-sent' : ''}`}
           >
             <IconSend size={16} />
           </button>

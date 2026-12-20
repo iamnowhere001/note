@@ -99,13 +99,15 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
       )}
 
       <div className="mt-7 flex flex-wrap items-center justify-center gap-3 border-t border-[var(--line-hair)] pt-7">
-        <button
-          type="button"
-          onClick={() => setSalt(bumpReviewSalt(date))}
-          className="btn btn-primary btn-sm"
-        >
-          {COPY.reviewShuffle}
-        </button>
+        {chosen.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setSalt(bumpReviewSalt(date))}
+            className="btn btn-primary btn-sm"
+          >
+            {COPY.reviewShuffle}
+          </button>
+        )}
         <button
           type="button"
           aria-expanded={panelOpen}
