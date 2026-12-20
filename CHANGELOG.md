@@ -6,6 +6,7 @@
 
 ### Added
 
+- **M5-06 跨浏览器与配额**：SqliteNoteStore 订阅 client.onStorageEvent→subscribeStorage 并新增 store-sqlite.test.ts；cross-browser E2E 随 M5-05 合并提交：Chromium OPFS 主路径通过、WebKit 按设计回退 localStorage 并提示、配额横幅可用；Firefox 本机 Playwright 无法启动（未勾选三浏览器全 sqlite 项），真实 Safari/Firefox 待补测，结果与限制见 docs/reports/M5.md
 - **M5-05 质量护栏 2.0**：新增 e2e/（critical-path、a11y、visual 3 张基线、bench、cross-browser）；修复 Composer aria 误用与 TopBar 搜索按钮可访问名称；基准 2 万搜索 P50 11.8/P95 15.3ms、1 万滚动 ~61fps（未上虚拟列表，结论进报告）；invariants E1/E5/E6/E7/E8/E10 守卫更新；test-results/ 已 gitignore
 - **M5-04 发布与更新**：新增 scripts/release.mjs 与 docs/release.md，构建 Note.app + Note_0.1.0_aarch64.dmg(5.0MB) + SHA256SUMS；Web __NOTE_VERSION__/version.json、Worker health version、设置版本与 426 重新加载、compareVersions 纯函数；ad-hoc 未公证，Apple 签名与 Tauri updater 待拍板；deploy/ 已重建；package.json 同时含 M5-05 e2e 脚本
 - **M5-03 自部署体验（BYOC · 自己的服务器）**：新增 selfhost/selfhost:upgrade/selfhost:doctor（含 --dry-run 与纯函数单测）、selfhost:bundle 生成 deploy/ 独立部署包支持 Deploy to Cloudflare；设置→同步改为「云同步 Beta + 用自己的服务器同步」向导（部署按钮、复制命令、已有服务器连接、health 协议校验）；docs/deploy.md 与 README 更新到现状

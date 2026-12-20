@@ -10,6 +10,8 @@ export class SqliteNoteStore extends MirrorNoteStore {
   constructor(client: SqliteWorkerClient, snapshot: SnapshotData) {
     super(snapshot);
     this.client = client;
+    // Worker 写后队列上报 storageFull → 界面 StorageFullBanner（E6：配额不足要显式提示，不静默丢数据）
+    client.onStorageEvent = (full) => this.setFull(full);
     this.setTransport({
       sendOp: (op) => client.sendOp(op),
       search: (query) => client.search(query),
