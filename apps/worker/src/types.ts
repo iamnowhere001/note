@@ -56,6 +56,11 @@ export const APP_VERSION = '0.1.0';
 export const MIN_PROTOCOL = 1;
 export const LIMITS = { push: 3, pull: 50 } as const;
 export const MAX_PUSH = 5;
+/** 个人 API Token（M7-03 / ADR-0012） */
+export const CAPTURE_PER_MIN = 30;
+export const MAX_API_TOKENS = 10;
+export const RECENT_DEFAULT = 10;
+export const RECENT_MAX = 30;
 export const SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 export const TRASH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const ORPHAN_TTL_MS = 7 * 24 * 60 * 60 * 1000;

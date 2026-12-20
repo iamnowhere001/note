@@ -6,6 +6,7 @@
 
 ### Added
 
+- **M7-03 个人 API Token 与开放接口（capture / 只读最近 N 条）**：完成：新增 D1 迁移 v2 api_tokens 与 apps/worker/src/tokens.ts：Token 管理（仅会话、只存 SHA-256、明文一次、上限 10、可撤销）；POST /api/v1/capture（PAT/会话均可、单 batch 写入、idempotencyKey 幂等、每 Token 30 条/分钟限流）；GET /api/v1/notes/recent（默认 10 夹紧 1–30）；Origin 校验只对 Bearer note_pat_ 放行；设置→账号与安全新增 Token 管理面板。；测试：新增 apps/worker/src/tokens.test.ts 7 例（管理/权限/幂等/限流/最近卡片/删除账号清空/迁移文件一致）；pnpm verify 全绿（首屏 JS 164.7KB / CSS 13.6KB）。；偏差：PROTOCOL 仍为 1（只增接口，见 ADR-0012）；旧实例需 selfhost:upgrade 应用迁移 v2；PAT 独立于设备撤销与改密，需单独撤销。
 - **M7-02 回顾节律（久未回顾加权 · 轻度间隔）**：完成：core 新增 selectRhythmicReview（久未回顾加权 + 轻度间隔，weight=0 时与 M6 原选卡完全一致）；Web 记录已回顾日期（设备本地，每张最多 8 个日期）并在设置→回顾加「回顾节律」开关，关闭后直接走 selectDailyReview。；测试：core review.test.ts 新增 7 例、web 新增 reviewRhythm.test.ts 6 例、reviewPrefs.test.ts 同步扩展；pnpm verify 全绿（首屏 JS 163.5KB / CSS 13.6KB）。；偏差：ReviewPrefs 新增 rhythm 字段（默认 true），既有偏好测试期望同步更新；回顾记录不跨设备同步（沿用 ADR-0009）。
 - **M6-08 数据小补：flomo 图片、回收站倒计时与按标签导出**：完成：flomo ZIP 导入解析相对路径/同名回退的图片并走现有图片处理管线随卡片写入（单卡最多 9 张，单张失败不丢卡片，预览显示将导入/未导入数量）；回收站显示 30 天到期倒计时（封顶 30 天）并把永久删除改为就地二次确认；标签页支持按当前范围「导出 Markdown」（Web 下载、桌面端 save_backup），文件名净化。\n构建：首屏 JS 162.3KB / CSS 13.6KB，pnpm verify、E2E 关键路径/无障碍/视觉快照与新视图冒烟通过；协议与 SQLite 迁移未改。
 - **M6-06 冲突副本处理台：并排对比、选边或合并**：完成：新增冲突副本处理台 #/conflicts（并排对比、按行高亮差异、选左/选右/合并保存为新版本，处理后副本移入回收站可撤销）；侧栏仅有冲突对时显示数量入口，冲突 Toast 带「去处理」直达；选边/合并均先写本地库并后台同步。\n构建：首屏 JS 160.4KB / CSS 13.6KB，pnpm verify、E2E 关键路径/无障碍/视觉快照通过；服务端裁决、协议字段与 SQLite 迁移未改。

@@ -123,6 +123,20 @@ export const SETTINGS_COPY = {
   dataClearCacheDesc: '删除这台设备上缓存的图片文件，卡片与云端不受影响。',
   dataLocalTitle: '本地数据',
   dataClearLocalDesc: '清空这台设备上的本地数据；云端数据不受影响，重新同步会重新拉取。',
+  apiTokensGroup: '个人 API Token',
+  apiTokensDesc: '给快捷指令、Raycast、脚本或 Agent 用：发送一条纯文本卡片，或只读最近卡片。',
+  apiTokenNameLabel: 'Token 名称',
+  apiTokenNamePlaceholder: '例如：Raycast 快捷指令',
+  apiTokenCreate: '生成 Token',
+  apiTokenCreatedOnce: '新 Token 只显示这一次，请立即复制保存：',
+  apiTokenCopy: '复制',
+  apiTokenCopied: '已复制',
+  apiTokenRevoke: '撤销',
+  apiTokenRevoked: '已撤销',
+  apiTokenNeverUsed: '从未使用',
+  apiTokenEmpty: '还没有生成过 Token。',
+  apiTokenHint: '调用示例：POST /api/v1/capture（{"text":"一句话"}，可选 idempotencyKey 去重）；GET /api/v1/notes/recent?limit=10。请求头带 Authorization: Bearer <Token> 与 X-Note-Protocol: 1。每个 Token 每分钟最多 30 条，可随时撤销。',
+  apiTokenFailed: '操作失败，请稍后重试。',
   accountPasswordGroup: '修改密码',
   accountNewPasswordTitle: '新密码',
   accountNewPasswordDesc: '至少 12 位；修改后其他设备会退出登录。',
@@ -192,4 +206,12 @@ export function compareVersions(a: string, b: string): number {
 export function isServerOutdated(serverVersion: string | undefined, clientVersion: string): boolean {
   if (!serverVersion) return false;
   return compareVersions(serverVersion, clientVersion) < 0;
+}
+
+export function apiTokenRevokeConfirm(name: string): string {
+  return `撤销「${name}」后，使用它的脚本或快捷指令会立即失效。`;
+}
+
+export function apiTokenLastUsed(ts: number | null, date: string): string {
+  return ts === null ? '从未使用' : `最近使用：${date}`;
 }

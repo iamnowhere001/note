@@ -109,5 +109,21 @@ CREATE TABLE sessions (
 );
 `;
 
-export const SERVER_MIGRATIONS: Migration[] = [{ version: 1, name: 'init', sql: m0001 }];
+const m0002 = /* sql */ `
+CREATE TABLE api_tokens (
+  id              TEXT PRIMARY KEY,
+  name            TEXT NOT NULL,
+  token_hash      TEXT NOT NULL UNIQUE,
+  created_at      INTEGER NOT NULL,
+  last_used_at    INTEGER,
+  revoked_at      INTEGER,
+  rl_window_start INTEGER NOT NULL DEFAULT 0,
+  rl_count        INTEGER NOT NULL DEFAULT 0
+);
+`;
+
+export const SERVER_MIGRATIONS: Migration[] = [
+  { version: 1, name: 'init', sql: m0001 },
+  { version: 2, name: 'api_tokens', sql: m0002 },
+];
 export const LATEST_SERVER_SCHEMA_VERSION = SERVER_MIGRATIONS[SERVER_MIGRATIONS.length - 1]!.version;

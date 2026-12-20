@@ -2,14 +2,16 @@
 import { useState } from 'react';
 import { COPY } from '../copy.ts';
 import { MIN_PASSWORD_LENGTH } from '../authParams.ts';
+import { ApiTokensPanel } from './ApiTokensPanel.tsx';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 
 interface Props {
+  baseUrl: string;
   onChangePassword: (newPassword: string) => Promise<string | null>;
   onDeleteAccount: (password: string) => Promise<string | null>;
 }
 
-export function AccountSecurityPanel({ onChangePassword, onDeleteAccount }: Props) {
+export function AccountSecurityPanel({ baseUrl, onChangePassword, onDeleteAccount }: Props) {
   const [pw1, setPw1] = useState('');
   const [pw2, setPw2] = useState('');
   const [pwMsg, setPwMsg] = useState<string | null>(null);
@@ -102,6 +104,8 @@ export function AccountSecurityPanel({ onChangePassword, onDeleteAccount }: Prop
           )}
         </div>
       </SettingsGroup>
+
+      <ApiTokensPanel baseUrl={baseUrl} />
 
       <SettingsGroup label={COPY.accountDangerGroup}>
         <SettingsRow danger stack title={COPY.deleteAccount} desc={COPY.deleteAccountHint}>

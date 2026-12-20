@@ -173,6 +173,7 @@ export async function deleteAllCloudData(env: Env, files: R2BucketLike, now: num
     }
   }
   const tables = [
+    'api_tokens',
     'sessions',
     'devices',
     'notes',

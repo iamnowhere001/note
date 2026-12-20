@@ -139,7 +139,7 @@ export function SettingsView({
             {active === 'review' && <SettingsReview tags={tags} />}
             {active === 'data' && <SettingsData cb={cb} />}
             {active === 'account' && (
-              <AccountSecurityPanel onChangePassword={cb.changePassword} onDeleteAccount={cb.deleteAccount} />
+              <AccountSecurityPanel baseUrl={sync.baseUrl} onChangePassword={cb.changePassword} onDeleteAccount={cb.deleteAccount} />
             )}
           </div>
         </section>

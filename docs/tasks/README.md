@@ -52,6 +52,7 @@
 | [M6-06](M6-06-conflict-console.md) | 冲突副本处理台：并排对比、选左/选右/合并保存为新版本 | 已完成 |
 | [M6-08](M6-08-data-extras.md) | 数据小补：flomo 导入图片、回收站到期倒计时与二次确认、按标签导出 Markdown | 已完成 |
 | [M7-02](M7-02-review-rhythm.md) | 回顾节律：久未回顾加权、轻度间隔与已回顾记录（仅本地） | 已完成 |
+| [M7-03](M7-03-personal-api-token.md) | 个人 API Token：capture 幂等限流与只读最近 N 条 | 已完成 |
 
 ## 任务卡模板
 

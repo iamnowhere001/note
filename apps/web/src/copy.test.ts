@@ -98,6 +98,8 @@ const REQUIRED_KEYS = [
   'tagExportFailed',
   'reviewRhythmLabel',
   'reviewRhythmDesc',
+  'apiTokensGroup',
+  'apiTokenHint',
 ] as const;
 
 describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
