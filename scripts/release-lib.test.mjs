@@ -1,0 +1,128 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  archiveChangelog,
+  bumpCargoLock,
+  bumpCargoToml,
+  bumpJsonVersion,
+  bumpWorkerTypes,
+  compareVersions,
+  extractVersionNotes,
+  nextVersion,
+  parseVersion,
+  releaseAssetPaths,
+  updateReadmeDownload,
+} from './release-lib.mjs';
+
+test('nextVersion 按 SemVer 递增并拒绝不高于当前或非法的版本', () => {
+  assert.equal(nextVersion('0.1.0', 'patch'), '0.1.1');
+  assert.equal(nextVersion('0.1.0', 'minor'), '0.2.0');
+  assert.equal(nextVersion('0.1.0', 'major'), '1.0.0');
+  assert.equal(nextVersion('0.1.0', '0.3.0'), '0.3.0');
+  assert.equal(parseVersion('1.2.3').minor, 2);
+  assert.equal(parseVersion('v1.2.3'), null);
+  assert.throws(() => nextVersion('0.2.0', '0.2.0'), /必须大于当前版本/);
+  assert.throws(() => nextVersion('0.2.0', '0.1.9'), /必须大于当前版本/);
+  assert.throws(() => nextVersion('0.2.0', 'next'), /版本参数无效/);
+  assert.throws(() => nextVersion('0.2.0', ''), /版本参数无效/);
+  assert.equal(compareVersions('0.10.0', '0.9.9'), 1);
+  assert.equal(compareVersions('1.0.0', '1.0.0'), 0);
+});
+
+test('bumpJsonVersion 只改 version 并保持两空格缩进与末尾换行', () => {
+  const src = '{\n  "name": "note",\n  "version": "0.1.0",\n  "nested": {\n    "version": "9.9.9"\n  }\n}\n';
+  const next = bumpJsonVersion(src, '0.2.0');
+  assert.match(next, /"version": "0\.2\.0"/);
+  assert.match(next, /"version": "9\.9\.9"/);
+  assert.ok(next.endsWith('}\n'));
+  assert.equal(JSON.parse(next).name, 'note');
+});
+
+test('bumpWorkerTypes 只改 APP_VERSION 不动 PROTOCOL', () => {
+  const src = "export const APP_VERSION = '0.1.0';\nexport const PROTOCOL = 2;\n";
+  const next = bumpWorkerTypes(src, '0.2.0');
+  assert.match(next, /APP_VERSION = '0\.2\.0'/);
+  assert.match(next, /PROTOCOL = 2/);
+  assert.throws(() => bumpWorkerTypes('export const PROTOCOL = 2;', '0.2.0'), /APP_VERSION/);
+});
+
+test('bumpCargoToml 只改 [package] 段的 version 不误改依赖', () => {
+  const src = '[package]\nname = "note-desktop"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]\ntauri = { version = "2", features = [] }\n';
+  const next = bumpCargoToml(src, '0.2.0');
+  assert.match(next, /\[package\][\s\S]*version = "0\.2\.0"/);
+  assert.match(next, /tauri = \{ version = "2"/);
+  assert.throws(() => bumpCargoToml('[dependencies]\nserde = "1"\n', '0.2.0'), /\[package\]/);
+});
+
+test('bumpCargoLock 只改目标 crate 的 version，找不到时原样返回', () => {
+  const src = '[[package]]\nname = "note-desktop"\nversion = "0.1.0"\n\n[[package]]\nname = "serde"\nversion = "1.0.0"\n';
+  const next = bumpCargoLock(src, 'note-desktop', '0.2.0');
+  assert.match(next, /name = "note-desktop"\nversion = "0\.2\.0"/);
+  assert.match(next, /name = "serde"\nversion = "1\.0\.0"/);
+  assert.equal(bumpCargoLock(src, 'missing-crate', '0.2.0'), src);
+});
+
+test('archiveChangelog 把 Unreleased 正文归档为新版本段并保留空 Unreleased', () => {
+  const src = [
+    '# Changelog',
+    '',
+    '## [Unreleased]',
+    '',
+    '### Added',
+    '',
+    '- 条目一',
+    '- 条目二',
+    '',
+    '## [0.1.0] - 2026-12-20',
+    '',
+    '### Added',
+    '',
+    '- 旧条目',
+    '',
+  ].join('\n');
+  const { content, notes, entries } = archiveChangelog(src, '0.2.0', '2026-12-21');
+  assert.equal(entries, 2);
+  assert.equal(notes, '### Added\n\n- 条目一\n- 条目二');
+  assert.match(content, /^# Changelog\n\n## \[Unreleased\]\n\n## \[0\.2\.0\] - 2026-12-21\n\n### Added\n\n- 条目一\n- 条目二\n\n## \[0\.1\.0\] - 2026-12-20/);
+  assert.equal(extractVersionNotes(content, '0.2.0'), '### Added\n\n- 条目一\n- 条目二');
+  assert.equal(extractVersionNotes(content, '0.1.0'), '### Added\n\n- 旧条目');
+  assert.equal(extractVersionNotes(content, '9.9.9'), null);
+});
+
+test('archiveChangelog 拒绝空 Unreleased、缺少段与已存在的版本段', () => {
+  assert.throws(() => archiveChangelog('# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-12-20\n', '0.2.0', '2026-12-21'), /为空/);
+  assert.throws(() => archiveChangelog('# Changelog\n\n## [0.1.0] - 2026-12-20\n\n- x\n', '0.2.0', '2026-12-21'), /Unreleased/);
+  assert.throws(
+    () => archiveChangelog('## [Unreleased]\n\n- x\n\n## [0.2.0] - 2026-12-20\n\n- y\n', '0.2.0', '2026-12-21'),
+    /已存在/,
+  );
+});
+
+test('updateReadmeDownload 重写下载段的版本号、链接与 dmg 文件名', () => {
+  const src = '# note\n\n## 当前状态\n\nx\n\n## 下载安装（v0.1.0）\n\n- 旧链接 v0.1.0\n\n## 快速开始\n\n正文\n';
+  const next = updateReadmeDownload(src, '0.2.0');
+  assert.match(next, /## 下载安装（v0\.2\.0）/);
+  assert.match(next, /releases\/tag\/v0\.2\.0/);
+  assert.match(next, /Note_0\.2\.0_aarch64\.dmg/);
+  assert.ok(!next.includes('v0.1.0'));
+  assert.match(next, /## 快速开始\n\n正文/);
+});
+
+test('updateReadmeDownload 缺少下载段时插入到快速开始之前', () => {
+  const src = '# note\n\n## 快速开始\n\n正文\n';
+  const next = updateReadmeDownload(src, '0.2.0');
+  assert.ok(next.indexOf('## 下载安装（v0.2.0）') < next.indexOf('## 快速开始'));
+  assert.match(next, /## 快速开始\n\n正文/);
+  assert.throws(() => updateReadmeDownload('# note\n\n正文\n', '0.2.0'), /快速开始/);
+});
+
+test('releaseAssetPaths 列出 GitHub Release 需要的五个产物', () => {
+  const assets = releaseAssetPaths('0.2.0', 'aarch64');
+  assert.deepEqual(assets, [
+    'target/release/bundle/dmg/Note_0.2.0_aarch64.dmg',
+    'target/release/bundle/SHA256SUMS.txt',
+    'target/release/bundle/macos/Note.app.tar.gz',
+    'target/release/bundle/macos/Note.app.tar.gz.sig',
+    'target/release/bundle/latest.json',
+  ]);
+});

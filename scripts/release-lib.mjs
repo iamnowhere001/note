@@ -1,0 +1,157 @@
+/**
+ * 版本发布纯函数库（被 scripts/release-flow.mjs、scripts/release.mjs 与单测共用）：
+ *   - 版本号解析与递增（SemVer）
+ *   - 五处版本号同步替换（root package.json / desktop package.json / tauri.conf.json / Cargo.toml / worker APP_VERSION）
+ *   - CHANGELOG 归档（Unreleased → [x.y.z] - 日期）与版本说明提取
+ *   - README「下载安装」段更新
+ *   - 发布产物清单
+ * 纯函数、不读写文件、不联网。
+ */
+
+export const REPO_SLUG = 'iamnowhere001/note';
+
+/** 需要保持版本号一致的仓库文件（相对仓库根） */
+export const VERSION_TARGETS = [
+  'package.json',
+  'apps/desktop/package.json',
+  'apps/desktop/src-tauri/tauri.conf.json',
+  'apps/desktop/src-tauri/Cargo.toml',
+  'apps/worker/src/types.ts',
+];
+
+export function parseVersion(raw) {
+  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(raw ?? '').trim());
+  if (!m) return null;
+  return { major: Number(m[1]), minor: Number(m[2]), patch: Number(m[3]) };
+}
+
+export function compareVersions(a, b) {
+  const pa = parseVersion(a);
+  const pb = parseVersion(b);
+  if (!pa || !pb) throw new Error(`无效版本号：${!pa ? a : b}`);
+  for (const key of ['major', 'minor', 'patch']) {
+    if (pa[key] !== pb[key]) return pa[key] > pb[key] ? 1 : -1;
+  }
+  return 0;
+}
+
+/** spec 可为 patch | minor | major 或显式 x.y.z；结果必须严格大于 current */
+export function nextVersion(current, spec) {
+  const cur = parseVersion(current);
+  if (!cur) throw new Error(`当前版本号无效：${current}`);
+  const s = String(spec ?? '').trim();
+  let next;
+  if (s === 'patch') next = `${cur.major}.${cur.minor}.${cur.patch + 1}`;
+  else if (s === 'minor') next = `${cur.major}.${cur.minor + 1}.0`;
+  else if (s === 'major') next = `${cur.major + 1}.0.0`;
+  else if (parseVersion(s)) next = s;
+  else throw new Error(`版本参数无效：${s || '（缺失）'}（可用 patch | minor | major | x.y.z）`);
+  if (compareVersions(next, current) <= 0) {
+    throw new Error(`新版本 v${next} 必须大于当前版本 v${current}`);
+  }
+  return next;
+}
+
+/** 保持 2 空格缩进与末尾换行（仓库 JSON 统一格式） */
+export function bumpJsonVersion(src, version) {
+  const obj = JSON.parse(src);
+  obj.version = version;
+  return `${JSON.stringify(obj, null, 2)}\n`;
+}
+
+/** 只替换 apps/worker/src/types.ts 的 APP_VERSION，不动 PROTOCOL 等其它常量 */
+export function bumpWorkerTypes(src, version) {
+  const re = /(APP_VERSION\s*=\s*')[^']*(')/;
+  if (!re.test(src)) throw new Error('apps/worker/src/types.ts 里找不到 APP_VERSION 常量');
+  return src.replace(re, `$1${version}$2`);
+}
+
+/** 只替换 Cargo.toml 的 [package] 段里的 version，不误改依赖版本 */
+export function bumpCargoToml(src, version) {
+  const pkgAt = src.indexOf('[package]');
+  if (pkgAt < 0) throw new Error('Cargo.toml 里找不到 [package] 段');
+  const nextSection = src.indexOf('\n[', pkgAt + 1);
+  const end = nextSection < 0 ? src.length : nextSection;
+  const head = src.slice(0, pkgAt);
+  const section = src.slice(pkgAt, end);
+  const re = /^version\s*=\s*"[^"]*"/m;
+  if (!re.test(section)) throw new Error('Cargo.toml 的 [package] 段里找不到 version');
+  return `${head}${section.replace(re, `version = "${version}"`)}${src.slice(end)}`;
+}
+
+/** 同步 Cargo.lock 中指定 crate 的 version（避免 tauri 构建后才弄脏工作区） */
+export function bumpCargoLock(src, crateName, version) {
+  const re = new RegExp(`(name = "${crateName}"\\nversion = ")[^"]*(")`);
+  if (!re.test(src)) return src;
+  return src.replace(re, `$1${version}$2`);
+}
+
+function escapeRegExp(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * 把 CHANGELOG 的 `## [Unreleased]` 正文归档为 `## [version] - date`，并保留新的空 Unreleased 段。
+ * 返回 { content, notes, entries }；Unreleased 为空、缺少该段或版本段已存在时抛错。
+ */
+export function archiveChangelog(src, version, date) {
+  const marker = '## [Unreleased]';
+  const start = src.indexOf(marker);
+  if (start < 0) throw new Error('CHANGELOG.md 缺少 ## [Unreleased] 段');
+  if (new RegExp(`^## \\[${escapeRegExp(version)}\\]`, 'm').test(src)) {
+    throw new Error(`CHANGELOG.md 已存在 [${version}] 版本段`);
+  }
+  const nextAt = src.indexOf('\n## ', start + marker.length);
+  const end = nextAt < 0 ? src.length : nextAt + 1;
+  const body = src.slice(start + marker.length, end).trim();
+  if (!body) throw new Error('CHANGELOG.md 的 Unreleased 段为空，没有可发布的变更（先用 pnpm close-card 或手动补充）');
+  const header = `## [${version}] - ${date}`;
+  const tail = src.slice(end).replace(/^\n+/, '');
+  const content = `${src.slice(0, start)}${marker}\n\n${header}\n\n${body}\n\n${tail}`;
+  const entries = body.split('\n').filter((l) => /^-\s+/.test(l)).length;
+  return { content, notes: body, entries };
+}
+
+/** 提取某个已归档版本的变更说明（不含版本标题行） */
+export function extractVersionNotes(src, version) {
+  const re = new RegExp(`^## \\[${escapeRegExp(version)}\\](?: - [^\\n]*)?\\n`, 'm');
+  const m = re.exec(src);
+  if (!m) return null;
+  const rest = src.slice(m.index + m[0].length);
+  const nextAt = rest.search(/^## /m);
+  return (nextAt < 0 ? rest : rest.slice(0, nextAt)).trim();
+}
+
+/** README「下载安装」段（固定格式，发版时整体重写版本号、Release 链接与 dmg 文件名） */
+export function renderDownloadSection(version, repoSlug = REPO_SLUG) {
+  return (
+    `## 下载安装（v${version}）\n\n` +
+    `- **macOS（Apple Silicon）**：从 [Releases · v${version}](https://github.com/${repoSlug}/releases/tag/v${version}) 下载 \`Note_${version}_aarch64.dmg\` 与 \`SHA256SUMS.txt\`，校验后把 \`Note.app\` 拖进「应用程序」。\n` +
+    '- 安装包为 ad-hoc 签名、未公证：首次打开若被 Gatekeeper 拦截，右键「打开」或在「系统设置 → 隐私与安全性」点「仍要打开」，也可执行 `xattr -dr com.apple.quarantine /Applications/Note.app`。\n' +
+    '- 完整变更见 [`CHANGELOG.md`](CHANGELOG.md)；Web 版请按下文部署到你自己的 Cloudflare 账号，或本地 `pnpm dev:web`。\n\n'
+  );
+}
+
+export function updateReadmeDownload(src, version, repoSlug = REPO_SLUG) {
+  const section = renderDownloadSection(version, repoSlug);
+  const existing = /^## 下载安装（v[^）]*）\n[\s\S]*?(?=^## )/m;
+  if (existing.test(src)) return src.replace(existing, section);
+  const quickStart = src.indexOf('## 快速开始');
+  if (quickStart < 0) throw new Error('README.md 里找不到「## 快速开始」段，无法插入「下载安装」段');
+  return `${src.slice(0, quickStart)}${section}${src.slice(quickStart)}`;
+}
+
+export function assetArch(arch = process.arch) {
+  return arch === 'arm64' ? 'aarch64' : arch === 'x64' ? 'x86_64' : arch;
+}
+
+/** 需要上传到 GitHub Release 的产物（相对仓库根） */
+export function releaseAssetPaths(version, arch = assetArch()) {
+  return [
+    `target/release/bundle/dmg/Note_${version}_${arch}.dmg`,
+    'target/release/bundle/SHA256SUMS.txt',
+    'target/release/bundle/macos/Note.app.tar.gz',
+    'target/release/bundle/macos/Note.app.tar.gz.sig',
+    'target/release/bundle/latest.json',
+  ];
+}

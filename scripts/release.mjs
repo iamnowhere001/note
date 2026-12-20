@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * 桌面端发布脚本：校验版本号一致 → `tauri build`（release，产物在仓库根 target/release/bundle/）
- * → 检查签名状态 → 生成 SHA256SUMS.txt、latest.json（应用内更新清单）与更新包签名。
- * 用法：pnpm desktop:release [--dry-run] [--skip-build]
+ * → 检查签名状态 → 生成 SHA256SUMS.txt、latest.json（应用内更新清单）与更新包签名
+ * →（可选 `--publish`）创建/更新 GitHub Release 并上传全部产物（幂等，可重复运行）。
+ * 用法：pnpm desktop:release [--dry-run] [--skip-build] [--publish] [--notes-file <md>]
  * 签名/公证策略、updater 密钥与 GitHub Release 发布步骤见 docs/release.md。
  */
 import { spawnSync } from 'node:child_process';
@@ -21,6 +22,9 @@ const DEFAULT_KEY_PATH = join(homedir(), '.tauri', 'note.key');
 const REPO_SLUG = process.env.NOTE_RELEASE_REPO ?? 'iamnowhere001/note';
 const dryRun = process.argv.includes('--dry-run');
 const skipBuild = process.argv.includes('--skip-build');
+const publish = process.argv.includes('--publish');
+const notesIdx = process.argv.indexOf('--notes-file');
+const notesFileArg = notesIdx >= 0 ? process.argv[notesIdx + 1] : null;
 
 function fail(msg) {
   process.stderr.write(`\n✗ ${msg}\n`);
@@ -61,11 +65,14 @@ function signingEnv() {
 
 if (process.platform !== 'darwin') fail('当前发布脚本只支持 macOS（dmg / .app）。');
 
-// 1) 版本号一致性：root package.json = desktop package.json = tauri.conf.json（Cargo.toml 由 tauri 构建时以 config 为准）
+// 1) 版本号一致性：root package.json = desktop package.json = tauri.conf.json = Cargo.toml（Cargo.lock 由 bump 同步）
+const cargoToml = readFileSync(join(ROOT, 'apps/desktop/src-tauri/Cargo.toml'), 'utf8');
+const cargoPkgSection = cargoToml.slice(cargoToml.indexOf('[package]')).split('\n[')[0];
 const versions = {
   'package.json': readJson(join(ROOT, 'package.json')).version,
   'apps/desktop/package.json': readJson(join(ROOT, 'apps/desktop/package.json')).version,
   'apps/desktop/src-tauri/tauri.conf.json': readJson(join(ROOT, 'apps/desktop/src-tauri/tauri.conf.json')).version,
+  'apps/desktop/src-tauri/Cargo.toml': /^version\s*=\s*"([^"]+)"/m.exec(cargoPkgSection)?.[1],
 };
 const unique = [...new Set(Object.values(versions))];
 if (unique.length !== 1) {
@@ -91,6 +98,9 @@ if (skipBuild) {
 if (dryRun) {
   console.log(`[dry-run] 将检查 ${APP_PATH.replace(ROOT + '/', '')} 签名状态，计算 ${DMG_DIR.replace(ROOT + '/', '')}/*.dmg 的 SHA-256 并写入 SHA256SUMS.txt`);
   console.log(`[dry-run] 将读取 ${MACOS_DIR.replace(ROOT + '/', '')}/Note.app.tar.gz.sig，生成 ${BUNDLE_DIR.replace(ROOT + '/', '')}/latest.json`);
+  if (publish) {
+    console.log(`[dry-run] 将用 gh 创建或更新 GitHub Release v${version}（--latest）并上传：dmg、SHA256SUMS.txt、Note.app.tar.gz(.sig)、latest.json`);
+  }
   console.log('发布说明：docs/release.md');
   process.exit(0);
 }
@@ -152,12 +162,54 @@ const manifest = {
 const manifestPath = join(BUNDLE_DIR, 'latest.json');
 writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 console.log(`⑤ 更新清单已写入：${manifestPath.replace(ROOT + '/', '')}（darwin-${arch} → ${assetUrl}）`);
+
+// 7) 可选：发布到 GitHub Release（幂等：已存在则更新说明并覆盖上传产物；应用内更新读取 releases/latest/download/latest.json）
+let releaseUrl = `https://github.com/${REPO_SLUG}/releases/tag/v${version}`;
+if (publish) {
+  const auth = run('gh', ['auth', 'status']);
+  if (auth.status !== 0) {
+    fail('未登录 GitHub CLI：请先运行 gh auth login（或设置 GH_TOKEN）后重试，或去掉 --publish 手动上传。');
+  }
+  const defaultNotes = join(BUNDLE_DIR, 'RELEASE_NOTES.md');
+  const notesPath = notesFileArg ?? (existsSync(defaultNotes) ? defaultNotes : null);
+  const assets = [
+    ...latest.map((f) => join(DMG_DIR, f)),
+    sumsPath,
+    join(MACOS_DIR, tarball),
+    sigPath,
+    manifestPath,
+  ];
+  const view = run('gh', ['release', 'view', `v${version}`, '--repo', REPO_SLUG]);
+  if (view.status === 0) {
+    console.log(`⑥ GitHub Release v${version} 已存在，更新说明并覆盖上传产物…`);
+    const editArgs = ['release', 'edit', `v${version}`, '--repo', REPO_SLUG, '--latest'];
+    if (notesPath) editArgs.push('--notes-file', notesPath);
+    const edited = run('gh', editArgs);
+    if (edited.status !== 0) fail(`更新 GitHub Release 失败：${(edited.stderr || edited.stdout).trim().slice(0, 400)}`);
+  } else {
+    console.log(`⑥ 创建 GitHub Release v${version}（Latest 正式版）…`);
+    const createArgs = ['release', 'create', `v${version}`, '--repo', REPO_SLUG, '--title', `Note v${version}`, '--latest'];
+    if (notesPath) createArgs.push('--notes-file', notesPath);
+    else createArgs.push('--notes', `Note v${version}`);
+    const created = run('gh', createArgs);
+    if (created.status !== 0) fail(`创建 GitHub Release 失败：${(created.stderr || created.stdout).trim().slice(0, 400)}`);
+  }
+  const uploaded = run('gh', ['release', 'upload', `v${version}`, ...assets, '--repo', REPO_SLUG, '--clobber']);
+  if (uploaded.status !== 0) fail(`上传 Release 产物失败：${(uploaded.stderr || uploaded.stdout).trim().slice(0, 400)}`);
+  const urlMatch = /https:\/\/github\.com\/\S+\/releases\/tag\/\S+/.exec(`${uploaded.stdout}\n${uploaded.stderr}`);
+  if (urlMatch) releaseUrl = urlMatch[0];
+  console.log(`⑦ 已发布到 GitHub Release：${releaseUrl}`);
+}
+
 console.log('\n发布完成 ✅');
 console.log('  校验：cd target/release/bundle/dmg && shasum -a 256 -c ../SHA256SUMS.txt');
 console.log('  未公证时首次打开：xattr -dr com.apple.quarantine /Applications/Note.app');
-console.log('  发布到 GitHub Release（应用内更新读取 releases/latest/download/latest.json，需设为 Latest 正式版）：');
-console.log(
-  `    gh release upload v${version} target/release/bundle/dmg/${latest[0]} target/release/bundle/SHA256SUMS.txt ` +
-    `target/release/bundle/macos/${tarball} target/release/bundle/macos/${tarball}.sig target/release/bundle/latest.json --clobber`,
-);
+if (!publish) {
+  console.log('  发布到 GitHub Release（应用内更新读取 releases/latest/download/latest.json，需设为 Latest 正式版）：');
+  console.log(`    pnpm desktop:release --skip-build --publish`);
+  console.log(
+    `    # 等价手动命令：gh release upload v${version} target/release/bundle/dmg/${latest[0]} target/release/bundle/SHA256SUMS.txt ` +
+      `target/release/bundle/macos/${tarball} target/release/bundle/macos/${tarball}.sig target/release/bundle/latest.json --clobber`,
+  );
+}
 console.log('  更多说明：docs/release.md');

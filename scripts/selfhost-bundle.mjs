@@ -6,6 +6,8 @@
  *   - deploy/migrations/（D1 迁移）
  *   - deploy/wrangler.toml、deploy/package.json、deploy/.dev.vars.example、deploy/README.md
  * 改完 Web/Worker/迁移后运行 `pnpm selfhost:bundle` 重新生成并提交 deploy/。
+ * 加 `--reuse-dist` 复用 apps/web/dist 已有构建产物（发版编排器已先构建过，避免重复 vite build）；
+ * 复用前会校验 dist/version.json 与根 package.json 版本一致，防止打进旧前端。
  */
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -29,9 +31,25 @@ function run(bin, args, cwd = ROOT) {
 
 const workerPkg = JSON.parse(readFileSync(join(WORKER_DIR, 'package.json'), 'utf8'));
 const wranglerVersion = workerPkg.devDependencies?.wrangler ?? '4.176.0';
+const rootVersion = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
+const reuseDist = process.argv.includes('--reuse-dist');
 
-console.log('① 构建 Web 静态资源…');
-run('pnpm', ['--filter', '@note/web', 'build']);
+if (reuseDist) {
+  const versionFile = join(WEB_DIST, 'version.json');
+  if (!existsSync(join(WEB_DIST, 'index.html')) || !existsSync(versionFile)) {
+    process.stderr.write('✗ --reuse-dist 需要已有的 apps/web/dist，请先运行 pnpm build（或去掉 --reuse-dist）\n');
+    process.exit(1);
+  }
+  const distVersion = JSON.parse(readFileSync(versionFile, 'utf8')).version;
+  if (distVersion !== rootVersion) {
+    process.stderr.write(`✗ apps/web/dist 版本 ${distVersion} 与 package.json ${rootVersion} 不一致，请先 pnpm build 再打包\n`);
+    process.exit(1);
+  }
+  console.log(`① 复用已构建的 Web 静态资源（v${distVersion}）…`);
+} else {
+  console.log('① 构建 Web 静态资源…');
+  run('pnpm', ['--filter', '@note/web', 'build']);
+}
 
 console.log('② 打包 Worker…');
 rmSync(TMP_BUNDLE, { recursive: true, force: true });

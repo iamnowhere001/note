@@ -7,7 +7,7 @@
 
 | 命令 | 作用 | 大约耗时 |
 |---|---|---|
-| `pnpm verify` | `verify:guards` → `test:selfhost` → `check` → `test:sync` → `test:contract` → `build` → `verify:budget`，全部通过才算完成 | 首次约 1–2 分钟，缓存命中后几秒 |
+| `pnpm verify` | 并行质量门：`verify:guards`（先跑快速失败）→ 并行 `test:selfhost` / `test:release` / `check` / `test:sync` / `test:contract` / `build` → `verify:budget`，全部通过才算完成（`NOTE_VERIFY_SERIAL=1` 可退回串行排障） | 首次约 1–2 分钟，缓存命中后 1–2 秒 |
 
 ## 质量门拆开跑
 
@@ -24,6 +24,7 @@
 | `pnpm verify:ux` | 色板对比度 + 文案快照（已并入 `check`，独立复跑用） |
 | `pnpm verify:budget` | 首屏 JS/CSS gzip 预算（需先 `pnpm build`） |
 | `pnpm test:selfhost` | 自部署脚本纯函数单测 |
+| `pnpm test:release` | 发版脚本纯函数单测（版本递增、五处版本号替换、CHANGELOG 归档、README 下载段） |
 | `pnpm test:e2e` | Playwright 关键路径 / 无障碍 / 视觉快照 |
 | `pnpm test:bench` | 2 万张搜索与 1 万张滚动基准（`NOTE_BENCH=1`） |
 | `pnpm test:e2e:browsers` | 跨浏览器用例（Chromium / WebKit / Firefox） |
@@ -38,7 +39,8 @@
 | `pnpm build` | Turbo 构建（Web `dist/` 等） |
 | `pnpm desktop:dev` | 桌面端开发（Tauri，复用 `apps/web`） |
 | `pnpm desktop:build` | 桌面端构建 |
-| `pnpm desktop:release` | macOS release `.app` + `.dmg` + `SHA256SUMS.txt`（见 `docs/release.md`） |
+| `pnpm desktop:release` | macOS release `.app` + `.dmg` + `SHA256SUMS.txt` + `latest.json`（`--publish` 同时发 GitHub Release，见 `docs/release.md`） |
+| `pnpm release <patch\|minor\|major\|x.y.z>` | 一键发版：版本号五处同步 + CHANGELOG 归档 + 并行 verify + 刷新 deploy + commit/tag + 桌面构建 + GitHub Release + 推送 note-deploy（`--dry-run` 预览、`--from` 续跑、`--skip` 跳阶段，见 `docs/release.md`） |
 
 ## 部署与运维（BYOC 自己的 Cloudflare）
 
@@ -57,6 +59,7 @@
 | 命令 | 作用 |
 |---|---|
 | `pnpm close-card <卡ID> --summary "…"` | 任务卡收尾：卡尾注 + `docs/tasks/README.md` 状态 + `CHANGELOG.md` Unreleased（`--dry-run` 预览） |
+| `pnpm release <版本>` | 一条命令发版（阶段与选项见 `docs/release.md`）；`pnpm release:dry <版本>` 等价于加 `--dry-run` |
 
 ## 子包脚本速查
 

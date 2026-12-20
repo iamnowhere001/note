@@ -18,7 +18,8 @@
 | `pnpm test:contract` | LocalDb TS/WASM + Rust 契约测试（无可用 cargo 时明确跳过） |
 | `pnpm verify:ux` | 色板对比度 + 文案快照（已并入 `check`，独立复跑用） |
 | `pnpm verify:budget` | 首屏 JS/CSS gzip 预算（需先 `pnpm build`） |
-| `pnpm verify` | 守卫 + 全部测试 + 构建 + 预算；**唯一完成标准** |
+| `pnpm verify` | 守卫 + 全部测试 + 构建 + 预算（并行质量门）；**唯一完成标准** |
+| `pnpm release <patch\|minor\|major\|x.y.z>` | 一键发版（版本号/CHANGELOG/verify/deploy/commit/tag/桌面构建/GitHub Release，`--dry-run` 预览，见 `docs/release.md`） |
 | `pnpm close-card <卡ID>` | 收尾：任务卡尾注 + 索引状态 + CHANGELOG Unreleased（`--dry-run` 预览） |
 | `pnpm screenshot [场景…]` | headless Chromium 截图到 `.screenshots/<run>/`（home/menu/search/settings/stats/tag，默认全部） |
 | `pnpm dev:web` / `pnpm dev:worker` | 本地开发（Vite 代理 `/api` → `127.0.0.1:8787`） |

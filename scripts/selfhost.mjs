@@ -5,6 +5,7 @@
  *   pnpm selfhost:upgrade   升级（记录回滚点 → 迁移 → 重新部署）
  *   pnpm selfhost:doctor    自检（登录/配置/资源/迁移/密钥/健康检查）
  * 加 --dry-run 只打印计划，不联网、不写文件。
+ * upgrade 可加 --reuse-dist 复用 apps/web/dist 已有构建产物（校验版本与 package.json 一致）。
  */
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -43,6 +44,7 @@ const WRANGLER = [
 
 const argv = process.argv.slice(2);
 const dryRun = argv.includes('--dry-run');
+const reuseDist = argv.includes('--reuse-dist');
 const command = argv.find((a) => !a.startsWith('-')) ?? 'up';
 
 function log(msg) {
@@ -262,8 +264,21 @@ async function cmdUpgrade() {
   }
 
   log('③ 构建 Web 并重新部署…');
-  const build = run('pnpm', ['--filter', '@note/web', 'build']);
-  if (build.status !== 0) fail(`Web 构建失败（尚未部署，线上不受影响）：${(build.stderr || build.stdout).trim().slice(0, 400)}`);
+  if (reuseDist) {
+    const versionFile = join(WEB_DIR, 'dist', 'version.json');
+    if (!existsSync(join(WEB_DIR, 'dist', 'index.html')) || !existsSync(versionFile)) {
+      fail('--reuse-dist 需要已有的 apps/web/dist，请先运行 pnpm build（或去掉 --reuse-dist）');
+    }
+    const rootVersion = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
+    const distVersion = JSON.parse(readFileSync(versionFile, 'utf8')).version;
+    if (distVersion !== rootVersion) {
+      fail(`apps/web/dist 版本 ${distVersion} 与 package.json ${rootVersion} 不一致，请先 pnpm build 再升级`);
+    }
+    log(`  复用已构建的 Web 静态资源（v${distVersion}）。`);
+  } else {
+    const build = run('pnpm', ['--filter', '@note/web', 'build']);
+    if (build.status !== 0) fail(`Web 构建失败（尚未部署，线上不受影响）：${(build.stderr || build.stdout).trim().slice(0, 400)}`);
+  }
   const deploy = wrangler(['deploy', '--config', CONFIG_REL], { cwd: WORKER_DIR });
   if (deploy.status !== 0) {
     log(`\n✗ 部署失败：${(deploy.stderr || deploy.stdout).trim().slice(0, 400)}`);

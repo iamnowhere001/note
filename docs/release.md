@@ -4,24 +4,62 @@
 
 ## 版本号规则
 
-同一版本号必须同时存在于四处（`pnpm desktop:release` 会校验前三处与 Worker）：
+同一版本号必须同时存在于五处（`pnpm release` 自动同步并校验，`pnpm desktop:release` 也会校验这五处与 Worker）：
 
 | 位置 | 作用 |
 |---|---|
 | `package.json` | Web 构建注入 `__NOTE_VERSION__` 与 `dist/version.json`；根包版本 |
 | `apps/desktop/package.json` | 桌面包版本 |
 | `apps/desktop/src-tauri/tauri.conf.json` | 安装包版本（dmg 文件名 `Note_<version>_<arch>.dmg`） |
+| `apps/desktop/src-tauri/Cargo.toml`（+ `Cargo.lock` 的 `note-desktop`） | Rust crate 版本；提前同步 lock，避免构建后才弄脏工作区 |
 | `apps/worker/src/types.ts` 的 `APP_VERSION` | `GET /api/v1/health` 返回的 `version`（只增可选字段，旧客户端不受影响） |
 
 规则：`0.x.y`（未到 1.0）；破坏性同步协议变更必须升 `PROTOCOL` 并让旧客户端得到 426（`docs/adr/` 先写 ADR）。
-升级步骤：四处一起改 → `pnpm verify` → 发 Web/Worker（`pnpm selfhost:upgrade` 或 `deploy/` 重新部署）→ `pnpm desktop:release`。
+升级步骤：**直接运行 `pnpm release <patch|minor|major|x.y.z>`**（见下节），不要手改版本号。
+
+## 一条命令发版（推荐）
+
+```bash
+pnpm release minor --dry-run   # 先看计划：版本变化、CHANGELOG 归档条目、将执行的阶段与写入的文件（不写盘）
+pnpm release minor             # 一条命令走完全部阶段（当前分支要求 main、工作区干净）
+pnpm release 0.2.0 --e2e       # 显式版本号，并把 Playwright e2e 纳入质量门
+```
+
+阶段（按顺序执行，每步打印耗时；失败会提示用 `--from <阶段>` 续跑，不必重跑前面）：
+
+| 阶段 | 做什么 | 对应手动命令 |
+|---|---|---|
+| `preflight` | 工作区干净、分支为 `main`、tag 不存在、updater 私钥存在、gh 已登录 | — |
+| `bump` | 五处版本号同步（含 `Cargo.lock`）+ `CHANGELOG.md` 的 Unreleased 归档为 `[x.y.z] - 日期` 并保留空 Unreleased + `README.md`「下载安装」段更新 | 手工改 8 个文件 |
+| `verify` | 并行质量门（守卫 → 并行测试/构建 → 预算） | `pnpm verify` |
+| `e2e` | 可选（`--e2e`）：Playwright 关键路径 / 无障碍 / 视觉快照 | `pnpm test:e2e` |
+| `bundle` | 复用已构建的 `apps/web/dist` 重新生成 `deploy/`（校验 `dist/version.json` 与版本一致） | `pnpm selfhost:bundle --reuse-dist` |
+| `commit` | `chore(release): v<version>` 提交（版本文件 + CHANGELOG + README + `deploy/`）+ 附注 tag `v<version>` | `git commit` + `git tag -a` |
+| `desktop` | `tauri build` → `SHA256SUMS.txt` / `latest.json` / `Note.app.tar.gz(.sig)` | `pnpm desktop:release` |
+| `publish` | `git push` 分支与 tag + `gh release create/edit --latest` + 上传 5 个产物（幂等） | `gh release create` + `gh release upload` |
+| `deploy` | 推送 `deploy/` 到 `note-deploy`；本机已配置自部署（`wrangler.selfhost.toml` + `.env.selfhost`）时顺带 `selfhost:upgrade --reuse-dist` | `pnpm selfhost:publish`（+ `pnpm selfhost:upgrade`） |
+
+常用选项：
+
+```bash
+pnpm release --from verify         # 续跑：bump 已改盘，修复后从 verify 继续（版本取 package.json 当前值）
+pnpm release --from publish        # 续跑：产物已生成，只补推送与 GitHub Release（幂等）
+pnpm release minor --skip publish,deploy   # 只做本地发布（commit + tag + 桌面产物），不推远端
+pnpm release minor --skip desktop          # 只发 Web / 部署包（不构建桌面端）
+pnpm release minor --reuse-bundle          # 复用已有 target/release/bundle 产物（--skip-build）
+pnpm release minor --notes-file notes.md   # 自定义 GitHub Release 说明（默认取 CHANGELOG 该版本段）
+```
+
+发版前唯一要人工确认的：`CHANGELOG.md` 的 Unreleased 已写好本次变更（`pnpm close-card` 会自动追加）、`gh auth status` 已登录、`~/.tauri/note.key` 存在（首次生成见下文）。`pnpm release --dry-run` 会一次性把这些检查结果显示出来。
 
 ## 桌面端发布（`pnpm desktop:release`）
 
 ```bash
-pnpm desktop:release              # 校验版本一致 → tauri build（带 updater 签名）→ 检查签名 → SHA256SUMS.txt + latest.json
-pnpm desktop:release --skip-build # 复用已有 target/release/bundle 产物重新算校验和与 latest.json
-pnpm desktop:release --dry-run    # 只打印计划
+pnpm desktop:release                    # 校验版本一致 → tauri build（带 updater 签名）→ 检查签名 → SHA256SUMS.txt + latest.json
+pnpm desktop:release --skip-build       # 复用已有 target/release/bundle 产物重新算校验和与 latest.json
+pnpm desktop:release --publish          # 同时创建/更新 GitHub Release（--latest）并上传全部产物（幂等）
+pnpm desktop:release --skip-build --publish --notes-file target/release/bundle/RELEASE_NOTES.md
+pnpm desktop:release --dry-run          # 只打印计划
 ```
 
 产物（均在仓库根 `target/`，已 gitignore）：
@@ -73,8 +111,9 @@ xattr -dr com.apple.quarantine /Applications/Note.app
 - **更新源**：`plugins.updater.endpoints` 指向 `https://github.com/iamnowhere001/note/releases/latest/download/latest.json`（GitHub Release 的 Latest 正式版）。`latest.json` 里 `platforms.darwin-aarch64`（Apple Silicon；Intel 为 `darwin-x86_64`）的 `url` 指向同一 Release 的 `Note.app.tar.gz`，`signature` 为 `.sig` 内容。
 - **签名密钥**：minisign 密钥对，私钥在发布机 `~/.tauri/note.key`（**不要提交进仓库**；CI 用 `TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secret），公钥已写在 `tauri.conf.json > plugins.updater.pubkey`。`pnpm desktop:release` 默认读取 `~/.tauri/note.key`（或外部 `TAURI_SIGNING_PRIVATE_KEY`），缺失会直接报错并给出生成命令。
 - **首次生成密钥**（只需一次；已生成则跳过）：`pnpm --filter @note/desktop exec tauri signer generate -w ~/.tauri/note.key --ci`，把 `~/.tauri/note.key.pub` 内容填进 `plugins.updater.pubkey`。丢失私钥将无法再签发可被旧版本接受的更新。
-- **发布步骤**：`pnpm desktop:release` 后按脚本输出上传到 GitHub Release（tag `v<version>`，设为 Latest 正式版）：
+- **发布步骤**：`pnpm release <版本>` 已包含 `desktop` 与 `publish` 阶段（构建 → 上传 GitHub Release 并设为 Latest）；只补发桌面端时用 `pnpm desktop:release --publish`。等价的手动命令（脚本输出也会打印）：
   ```bash
+  gh release create v<version> --title "Note v<version>" --latest --notes-file target/release/bundle/RELEASE_NOTES.md
   gh release upload v<version> \
     target/release/bundle/dmg/Note_<version>_<arch>.dmg target/release/bundle/SHA256SUMS.txt \
     target/release/bundle/macos/Note.app.tar.gz target/release/bundle/macos/Note.app.tar.gz.sig \
@@ -87,12 +126,14 @@ xattr -dr com.apple.quarantine /Applications/Note.app
 
 ## 发布前检查清单
 
-- [ ] 版本号四处一致（`pnpm desktop:release --dry-run` 先抓一致性）
-- [ ] `pnpm verify` 全绿
-- [ ] `pnpm test:e2e` 通过（关键路径 + 无障碍 + 视觉快照）
-- [ ] 若改了协议/schema：ADR + `PROTOCOL` 升版 + 旧客户端 426 提示验证
-- [ ] 若改了 Web/Worker/迁移：`pnpm selfhost:bundle` 重新生成并提交 `deploy/`
-- [ ] `pnpm selfhost:upgrade --dry-run` / 真实升级后 `pnpm selfhost:doctor` 通过
-- [ ] 桌面端：`pnpm desktop:release` 产出 dmg + `SHA256SUMS.txt` + `latest.json` + `Note.app.tar.gz(.sig)`，记录签名状态
-- [ ] 把产物上传到 GitHub Release 并设为 Latest 正式版（应用内更新才会读到）
-- [ ] 更新 `CHANGELOG.md`（`pnpm close-card` 自动写 Unreleased）与 README 进度
+以下除最后两项外都已由 `pnpm release <版本>` 自动完成（`--dry-run` 可提前核对）：
+
+- [x] 版本号五处一致（`bump` 自动同步；`desktop:release` 再校验一次）
+- [x] `pnpm verify` 全绿（`verify` 阶段：守卫 → 并行测试/构建 → 预算）
+- [ ] `pnpm test:e2e` 通过（默认不在 verify 链里；发版加 `--e2e` 或单独跑）
+- [x] 若改了 Web/Worker/迁移：`bundle` 阶段复用 dist 重新生成并提交 `deploy/`
+- [x] 桌面端：`desktop` 阶段产出 dmg + `SHA256SUMS.txt` + `latest.json` + `Note.app.tar.gz(.sig)`，记录签名状态
+- [x] 上传到 GitHub Release 并设为 Latest 正式版（`publish` 阶段，幂等）
+- [x] `CHANGELOG.md` Unreleased 归档为 `[x.y.z] - 日期`、`README.md` 下载安装段更新（`bump` 阶段）
+- [ ] 若改了协议/schema：ADR + `PROTOCOL` 升版 + 旧客户端 426 提示验证（人工确认，脚本不代劳）
+- [ ] 自部署实例升级后 `pnpm selfhost:doctor` 通过（本机已配置时 `deploy` 阶段自动 `selfhost:upgrade --reuse-dist`；首次/单独升级仍手动跑）

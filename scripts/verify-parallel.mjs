@@ -1,0 +1,105 @@
+#!/usr/bin/env node
+/**
+ * 并行质量门（pnpm verify）：等价于原串行链，但把互不依赖的步骤并发执行以缩短反馈时间。
+ *   1) verify:guards（秒级、快速失败，先串行跑完）
+ *   2) 并行：test:selfhost / test:release / check / test:sync / test:contract / build
+ *   3) verify:budget（需要 build 产物，最后跑）
+ * 输出静音：只在失败时打印该步骤末尾日志；结束时打印每步耗时表。
+ * 排障可设 NOTE_VERIFY_SERIAL=1 退回逐个串行执行。
+ */
+import { spawn } from 'node:child_process';
+
+const SERIAL = process.env.NOTE_VERIFY_SERIAL === '1';
+const FAIL_TAIL_LINES = 80;
+
+function runStep(name, args) {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const child = spawn('pnpm', args, { stdio: ['ignore', 'pipe', 'pipe'], env: process.env });
+    const chunks = [];
+    child.stdout.on('data', (d) => chunks.push(d));
+    child.stderr.on('data', (d) => chunks.push(d));
+    child.on('error', (err) => {
+      resolve({ name, ok: false, ms: Date.now() - started, output: String(err?.message ?? err) });
+    });
+    child.on('close', (code) => {
+      resolve({ name, ok: code === 0, ms: Date.now() - started, output: Buffer.concat(chunks).toString('utf8') });
+    });
+  });
+}
+
+function tail(text, lines = FAIL_TAIL_LINES) {
+  const all = text.trimEnd().split('\n');
+  return all.slice(-lines).join('\n');
+}
+
+function printFailures(results) {
+  for (const r of results.filter((x) => !x.ok)) {
+    process.stderr.write(`\n✗ ${r.name} 失败（${(r.ms / 1000).toFixed(1)}s）\n`);
+    const out = tail(r.output);
+    if (out) process.stderr.write(`${out}\n`);
+  }
+}
+
+function printTable(results) {
+  const width = Math.max(...results.map((r) => r.name.length));
+  process.stdout.write('\n步骤耗时：\n');
+  for (const r of results) {
+    process.stdout.write(`  ${r.ok ? '✓' : '✗'} ${r.name.padEnd(width)}  ${(r.ms / 1000).toFixed(1)}s\n`);
+  }
+}
+
+async function main() {
+  const started = Date.now();
+  const results = [];
+
+  const guards = await runStep('verify:guards', ['verify:guards']);
+  results.push(guards);
+  if (!guards.ok) {
+    printFailures(results);
+    printTable(results);
+    process.exit(1);
+  }
+
+  const parallel = [
+    ['test:selfhost', ['test:selfhost']],
+    ['test:release', ['test:release']],
+    ['check', ['check']],
+    ['test:sync', ['test:sync']],
+    ['test:contract', ['test:contract']],
+    ['build', ['build']],
+  ];
+
+  let batch;
+  if (SERIAL) {
+    batch = [];
+    for (const [name, args] of parallel) {
+      const r = await runStep(name, args);
+      batch.push(r);
+      results.push(r);
+      if (!r.ok) break;
+    }
+  } else {
+    batch = await Promise.all(parallel.map(([name, args]) => runStep(name, args)));
+    results.push(...batch);
+  }
+
+  if (batch.some((r) => !r.ok)) {
+    printFailures(results);
+    printTable(results);
+    process.exit(1);
+  }
+
+  const budget = await runStep('verify:budget', ['verify:budget']);
+  results.push(budget);
+  if (!budget.ok) {
+    printFailures(results);
+    printTable(results);
+    process.exit(1);
+  }
+
+  printTable(results);
+  process.stdout.write(`\nVERIFY_OK（共 ${((Date.now() - started) / 1000).toFixed(1)}s）\n`);
+}
+
+main();

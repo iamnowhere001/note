@@ -76,7 +76,8 @@ pnpm selfhost:upgrade  # 升级：先记 D1 Time Travel 回滚点 → 只跑新�
 | `pnpm verify` | 提交前唯一完成标准（守卫 + 全部测试 + 构建 + 预算） |
 | `pnpm test:sync` / `pnpm test:contract` | 同步收敛集成用例 / LocalDb TS+WASM 与 Rust 契约 |
 | `pnpm test:e2e` | Playwright 关键路径 / 无障碍 / 视觉快照 / 基准 |
-| `pnpm desktop:release` | 构建 macOS release `.app` + `.dmg` + `SHA256SUMS.txt`（见 [`docs/release.md`](docs/release.md)） |
+| `pnpm release <版本>` | 一键发版：版本号/CHANGELOG/verify/deploy/commit/tag/桌面构建/GitHub Release（`--dry-run` 预览，见 [`docs/release.md`](docs/release.md)） |
+| `pnpm desktop:release` | 构建 macOS release `.app` + `.dmg` + `SHA256SUMS.txt` + `latest.json`（`--publish` 同时发 GitHub Release） |
 | `pnpm selfhost:bundle` | 重新生成 `deploy/` 独立部署包 |
 | `pnpm close-card <卡ID>` | 任务卡收尾：尾注 + 索引状态 + CHANGELOG Unreleased |
 | `pnpm screenshot [场景…]` | headless Chromium 截图核对（home/menu/search/settings/stats/tag） |
