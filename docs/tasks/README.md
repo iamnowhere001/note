@@ -66,7 +66,7 @@
 | [M11-01](M11-01-performance.md) | Web 与 macOS 桌面端性能体验优化（快照复用、渐进时间线、桌面批量写入） | 已完成 |
 | [M12-01](M12-01-capture-experience-polish.md) | 对比参考后的记录、编辑、复查与移动体验修复 | 已完成 |
 | [M12-02](M12-02-experience-cohesion.md) | 全应用体验一致性精修（滚动复位、页头操作统一、卡片减噪、移动端设置与触屏目标） | 已完成 |
-| [M12-03](M12-03-release-flow.md) | 发版流程极速化：一条命令 `pnpm release`、并行质量门、复用 dist、幂等 GitHub Release | 进行中 |
+| [M12-03](M12-03-release-flow.md) | 发版流程极速化：一条命令 `pnpm release`、并行质量门、复用 dist、幂等 GitHub Release | 已完成 |
 
 ## 任务卡模板
 
