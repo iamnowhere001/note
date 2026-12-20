@@ -218,6 +218,16 @@ export function recordReviewed(
   }
 }
 
+const doneListeners = new Set<() => void>();
+
+/** 订阅「已回顾」标记变化（M7-05 托盘小标记用；与具体存储无关，回调里自行按日期读取） */
+export function subscribeReviewDone(listener: () => void): () => void {
+  doneListeners.add(listener);
+  return () => {
+    doneListeners.delete(listener);
+  };
+}
+
 /** 今日是否已回顾（M7-05 托盘小标记用；设备本地） */
 export function markReviewDone(date: string, storage: PrefsStorage | null = defaultStorage()): void {
   try {
@@ -225,6 +235,7 @@ export function markReviewDone(date: string, storage: PrefsStorage | null = defa
   } catch {
     // ignore
   }
+  for (const listener of doneListeners) listener();
 }
 
 export function wasReviewDone(date: string, storage: PrefsStorage | null = defaultStorage()): boolean {

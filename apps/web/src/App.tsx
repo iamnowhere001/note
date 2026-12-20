@@ -19,6 +19,7 @@ import { SettingsView } from './views/SettingsView.tsx';
 import { parseHash, type Route } from './router.ts';
 import { useTheme } from './useTheme.ts';
 import { useFontPrefs } from './useFontPrefs.ts';
+import { pushReviewStatus, watchTodayReview } from './reviewStatus.ts';
 import { buildSettingsCallbacks } from './settingsActions.ts';
 import { useNoteActions } from './useNoteActions.ts';
 import { useTagActions } from './useTagActions.ts';
@@ -81,6 +82,14 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const toastTimer = useRef<number | null>(null);
   const isDesktop = store.kind === 'desktop';
   useEffect(() => store.subscribeStorage(setStorageFull), [store]);
+
+  // 菜单栏「今日是否已回顾」小标记（M7-05）：桌面端把本地记录同步到托盘；Web 端无托盘不做事
+  useEffect(() => {
+    if (!isTauri()) return;
+    return watchTodayReview((done) => {
+      void pushReviewStatus(done);
+    });
+  }, []);
   const [theme, setThemeState] = useTheme();
   const [font, setFont] = useFontPrefs();
 

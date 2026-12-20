@@ -15,6 +15,10 @@ use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
 
 const CAPTURE_LABEL: &str = "capture";
+const TRAY_ID: &str = "note-tray";
+const TRAY_REVIEW_STATUS_ID: &str = "review-status";
+/// 无回顾小标记 / 已回顾（菜单栏标题只显示安静的 ✓，不换图标、不加红点）
+const REVIEW_TITLE_DONE: &str = "✓";
 const MAIN_LABEL: &str = "main";
 const CAPTURE_MARGIN: f64 = 16.0;
 /// 快捷记录小窗宽度与高度范围（逻辑像素）；前端按内容溢出请求高度，Rust 侧夹紧并保持右上角锚点
@@ -138,16 +142,45 @@ pub struct CaptureState {
     last_autohide: Mutex<Option<Instant>>,
 }
 
-pub fn build_tray(app: &AppHandle) -> tauri::Result<()> {
-    let open_main = MenuItem::with_id(app, "open-main", "打开主窗口", true, None::<&str>)?;
-    let open_capture = MenuItem::with_id(app, "open-capture", "快捷记录", true, None::<&str>)?;
-    let separator = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, "quit", "退出 Note", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open_main, &open_capture, &separator, &quit])?;
+/// 纯函数：托盘菜单里的「今日是否已回顾」状态文字（禁用菜单项，只读展示）
+pub fn review_status_text(reviewed: bool) -> &'static str {
+    if reviewed {
+        "今日已回顾"
+    } else {
+        "今日尚未回顾"
+    }
+}
 
-    let mut builder = TrayIconBuilder::with_id("note-tray")
+/// 纯函数：菜单栏标题小标记——已回顾显示 ✓，未回顾为空（安静，不制造提醒压力）
+pub fn review_status_title(reviewed: bool) -> Option<&'static str> {
+    if reviewed {
+        Some(REVIEW_TITLE_DONE)
+    } else {
+        None
+    }
+}
+
+/// 纯函数：托盘悬停提示
+pub fn review_status_tooltip(reviewed: bool) -> String {
+    format!("note · {}", review_status_text(reviewed))
+}
+
+/// 托盘菜单：顶部是只读的「今日是否已回顾」状态项，其余与 M4-04 相同
+fn build_tray_menu<R: tauri::Runtime, M: Manager<R>>(manager: &M, reviewed: bool) -> tauri::Result<Menu<R>> {
+    let review_status = MenuItem::with_id(manager, TRAY_REVIEW_STATUS_ID, review_status_text(reviewed), false, None::<&str>)?;
+    let open_main = MenuItem::with_id(manager, "open-main", "打开主窗口", true, None::<&str>)?;
+    let open_capture = MenuItem::with_id(manager, "open-capture", "快捷记录", true, None::<&str>)?;
+    let separator = PredefinedMenuItem::separator(manager)?;
+    let quit = MenuItem::with_id(manager, "quit", "退出 Note", true, None::<&str>)?;
+    Menu::with_items(manager, &[&review_status, &separator, &open_main, &open_capture, &quit])
+}
+
+pub fn build_tray(app: &AppHandle) -> tauri::Result<()> {
+    let menu = build_tray_menu(app, false)?;
+
+    let mut builder = TrayIconBuilder::with_id(TRAY_ID)
         .menu(&menu)
-        .tooltip("Note")
+        .tooltip(review_status_tooltip(false))
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open-main" => show_main(app),
@@ -175,6 +208,17 @@ pub fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         }
     }
     builder.build(app)?;
+    Ok(())
+}
+
+/// 菜单栏「今日是否已回顾」状态（M7-05）：主窗口按本地记录调用；只更新禁用菜单项文字、悬停提示与 macOS 菜单栏标题
+#[tauri::command]
+pub fn set_review_status(app: AppHandle, reviewed: bool) -> Result<(), String> {
+    let tray = app.tray_by_id(TRAY_ID).ok_or_else(|| "托盘尚未就绪".to_string())?;
+    let menu = build_tray_menu(&app, reviewed).map_err(|e| e.to_string())?;
+    tray.set_menu(Some(menu)).map_err(|e| e.to_string())?;
+    tray.set_tooltip(Some(review_status_tooltip(reviewed))).map_err(|e| e.to_string())?;
+    tray.set_title(review_status_title(reviewed)).map_err(|e| e.to_string())?;
     Ok(())
 }
 
@@ -473,5 +517,16 @@ mod tests {
         assert_eq!(clamp_capture_height(330.0), 330.0);
         assert_eq!(clamp_capture_height(900.0), 460.0);
         assert_eq!(clamp_capture_height(f64::NAN), 260.0);
+    }
+
+    // 菜单栏回顾状态：只有安静的小标记（✓ / 空）与状态文字，不是红点、不带数字
+    #[test]
+    fn review_status_is_quiet_mark() {
+        assert_eq!(review_status_text(true), "今日已回顾");
+        assert_eq!(review_status_text(false), "今日尚未回顾");
+        assert_eq!(review_status_title(true), Some("✓"));
+        assert_eq!(review_status_title(false), None);
+        assert_eq!(review_status_tooltip(true), "note · 今日已回顾");
+        assert_eq!(review_status_tooltip(false), "note · 今日尚未回顾");
     }
 }
