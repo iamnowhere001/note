@@ -208,6 +208,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `styles/foundation.css` | 字体与标题、统一页面头部、表面与分隔、按钮、表单控件 | 通用组件类 |
 | `styles/sidebar.css` | 侧栏、12 周热力、标签树、顶栏面包屑、主题分组、计数/更多同位互换 | 侧栏与导航 |
 | `styles/composer.css` | 输入台、空态、标签页输入台顶部、发送键 | `Composer` |
+| `styles/rich.css` | 轻标记富文本排版（`strong`/`u`/`s`/列表）、`@memo` 胶囊、格式工具条、`#`/`@` 补全弹层 | `components/rich/*`（ADR-0018） |
 | `styles/conflicts.css` | 冲突副本处理台 | `ConflictView` |
 | `styles/cards.css` | 卡片列表、卡片菜单、标签胶囊、卡片联想 | `MemoCard` / `MemoList` |
 | `styles/overlays.css` | 搜索弹层、下拉/补全、Toast | `SearchOverlay` / `TagMenu` / `Toast` |

@@ -17,23 +17,7 @@
     box-shadow: 0 0 0 4px var(--accent-ring-soft), var(--shadow-md), inset 0 1px 0 var(--sheen);
   }
 
-  .composer textarea {
-    caret-color: var(--accent);
-  }
-
-  .composer textarea:focus-visible {
-    outline: none;
-  }
-
-  .composer textarea::placeholder {
-    color: color-mix(in srgb, var(--ink-muted) 62%, transparent);
-    transition: color var(--dur-base) ease;
-  }
-
-  .composer:focus-within textarea::placeholder {
-    color: color-mix(in srgb, var(--ink-muted) 45%, transparent);
-  }
-
+  
   /* 空态时主按钮退为安静纸片：一屏只在可记下时亮起墨色主行动 */
   .composer .btn-primary:disabled {
     border-color: transparent;

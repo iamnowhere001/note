@@ -180,6 +180,15 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     setRelatedPool(visible);
   }, [visible]);
   const tags = useMemo(() => tagCounts(visible), [visible]);
+  // @memo 提及候选：当前可见且未删除的卡片，按创建时间倒序（最近优先）
+  const mentionNotes = useMemo(
+    () =>
+      visible
+        .filter((n) => n.deletedAt === null)
+        .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1))
+        .map((n) => ({ id: n.id, content: n.content })),
+    [visible],
+  );
   const tagMeta = useMemo(() => {
     void version;
     return readTagMeta(store.getSetting()?.value);
@@ -392,6 +401,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                     hint={COPY.composerHint}
                     focusTick={focusTick}
                     tags={tags}
+                    mentionNotes={mentionNotes}
                     prefill={sharePrefill}
                     onPrefillConsumed={() => setSharePrefill(null)}
                     autoFocus={finePointer}
@@ -436,11 +446,10 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                 onCreate={createNote}
                 onError={showToast}
                 tags={tags}
+                mentionNotes={mentionNotes}
                 placeholderIndex={placeholderIndex}
                 focusTick={focusTick}
                 onOpenTag={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}
-                onBack={() => navigate('#/')}
-                onEditTag={() => tagActions.onOpen(base.tagKey ?? '', 'edit')}
                 onExportMarkdown={(includeChildren) =>
                   onExportTagMarkdown(activeTagName ?? base.tagKey ?? '', includeChildren)
                 }

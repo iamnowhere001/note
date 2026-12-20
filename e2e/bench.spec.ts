@@ -55,7 +55,7 @@ test.describe('性能基准 @bench', () => {
     }, await buildSnapshot(10_000));
     const reloadStart = Date.now();
     await page.reload();
-    await page.locator('textarea[aria-label="卡片内容"]').waitFor({ state: 'visible', timeout: 60_000 });
+    await page.locator('[aria-label="卡片内容"][contenteditable]').waitFor({ state: 'visible', timeout: 60_000 });
     await page.waitForFunction(() => document.documentElement.dataset.noteStore !== undefined);
     await page.locator('.memo-item').first().waitFor({ state: 'visible', timeout: 60_000 });
     await page.waitForTimeout(500);

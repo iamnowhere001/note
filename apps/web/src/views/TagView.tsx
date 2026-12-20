@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react';
 import type { LocalNote } from '@note/sync';
 import { COPY, tagCountSummary, tagSelfEmpty } from '../design/copy.ts';
 import { Composer } from '../components/Composer.tsx';
-import { IconArchive, IconArrowLeft, IconEdit } from '../components/Icon.tsx';
+import { IconArchive } from '../components/Icon.tsx';
 import { MemoList } from '../components/MemoList.tsx';
 import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
+import type { MentionTarget } from '../domain/rich/mention.ts';
 import type { NoteActions } from '../types.ts';
 import { appendTagIfMissing, filterByTag, groupByDay, splitPinned, type TagNode } from '../domain/notes/view.ts';
 
@@ -17,11 +18,10 @@ interface Props extends NoteActions {
   onCreate: (content: string, attachmentIds?: string[], unlockAt?: number | null) => void;
   onError?: (message: string) => void;
   tags: TagCandidate[];
+  mentionNotes?: MentionTarget[];
   placeholderIndex: number;
   focusTick: number;
   onOpenTag: (key: string) => void;
-  onBack: () => void;
-  onEditTag: () => void;
   onExportMarkdown: (includeChildren: boolean) => void;
 }
 
@@ -34,11 +34,10 @@ export function TagView({
   onCreate,
   onError,
   tags,
+  mentionNotes,
   placeholderIndex,
   focusTick,
   onOpenTag,
-  onBack,
-  onEditTag,
   onExportMarkdown,
   onPin,
   onEdit,
@@ -86,14 +85,6 @@ export function TagView({
           >
             <IconArchive size={14} />
             {COPY.tagExportMarkdown}
-          </button>
-          <button type="button" onClick={onEditTag} className="btn btn-text btn-sm">
-            <IconEdit size={14} />
-            {COPY.tagEditButton}
-          </button>
-          <button type="button" onClick={onBack} className="btn btn-text btn-sm">
-            <IconArrowLeft size={14} />
-            {COPY.back}时间线
           </button>
         </div>
       </div>
@@ -153,6 +144,7 @@ export function TagView({
           focusTick={focusTick}
           draftKey={`tag:${tagKey}`}
           tags={tags}
+          mentionNotes={mentionNotes}
         />
       </div>
 

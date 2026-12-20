@@ -303,3 +303,67 @@ export function IconHistory({ size = 16, className }: IconProps) {
     </svg>
   );
 }
+
+/* ---------- 富文本编辑与 @提及 ---------- */
+
+export function IconBold({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className} strokeWidth={2.1}>
+      <path d="M8 5.5h4.5a3.2 3.2 0 0 1 0 6.4H8zM8 11.9h5.4a3.3 3.3 0 0 1 0 6.6H8z" />
+    </svg>
+  );
+}
+
+export function IconUnderline({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M7.5 5.5v6a4.5 4.5 0 0 0 9 0v-6M6 19.5h12" />
+    </svg>
+  );
+}
+
+export function IconStrike({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M16.4 8.3c-.6-1.7-2.2-2.8-4.4-2.8-2.3 0-3.9 1.2-3.9 3 0 1.1.5 1.9 1.7 2.5M7.6 15.7c.6 1.8 2.3 2.8 4.5 2.8 2.3 0 4-1.2 4-3 0-.9-.3-1.6-1-2.1M4.5 12h15" />
+    </svg>
+  );
+}
+
+export function IconBulletList({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M9 6.5h11M9 12h11M9 17.5h11" />
+      <circle cx="4.5" cy="6.5" r="1.1" fill="currentColor" stroke="none" />
+      <circle cx="4.5" cy="12" r="1.1" fill="currentColor" stroke="none" />
+      <circle cx="4.5" cy="17.5" r="1.1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+export function IconOrderedList({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M10 6.5h10M10 12h10M10 17.5h10" />
+      <path d="M4 4.8 5.1 4v3.4M3.7 7.4h2.7M3.7 11.2c.2-.5.6-.8 1.2-.8.6 0 1 .3 1 .8 0 .6-.5 1-1.4 1.9h1.6M3.7 16.2c.2-.4.6-.6 1.1-.6.6 0 1 .3 1 .8 0 .4-.3.7-.7.8.5.1.8.4.8.9 0 .6-.5 1-1.1 1-.5 0-.9-.2-1.2-.6" strokeWidth={1.35} />
+    </svg>
+  );
+}
+
+export function IconFormat({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="m4.5 18 4.2-12h1.2l4.2 12M6.2 14h6" />
+      <path d="M15.4 13.2c.4-.8 1.1-1.2 2-1.2 1.3 0 2 .8 2 2.1V18M19.4 15.6c-1.8 0-3 .5-3 1.5 0 .7.5 1.1 1.3 1.1.9 0 1.7-.6 1.7-1.6Z" />
+    </svg>
+  );
+}
+
+export function IconAt({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <circle cx="12" cy="12" r="3.2" />
+      <path d="M15.2 12v1.3a2.2 2.2 0 0 0 4.4 0V12a7.6 7.6 0 1 0-3 6.1" />
+    </svg>
+  );
+}

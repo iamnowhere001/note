@@ -3,6 +3,7 @@ import type { NoteHistoryEntry } from '@note/sync';
 import { COPY, historySavedAtLabel } from '../design/copy.ts';
 import type { NoteView } from '../domain/notes/view.ts';
 import { IconClose, IconHistory } from '../components/Icon.tsx';
+import { RichContent } from '../components/rich/RichContent.tsx';
 
 interface Props {
   note: NoteView;
@@ -55,7 +56,9 @@ export function HistoryDialog({ note, entries, loading, onRestore, onClose }: Pr
             <div className="mb-1 flex items-center justify-between text-[12px] text-[var(--ink-muted)]">
               <span className="font-medium text-[var(--ink)]">{COPY.historyCurrent}</span>
             </div>
-            <p className="whitespace-pre-wrap break-words text-[13.5px] leading-relaxed">{note.content}</p>
+            <div className="whitespace-pre-wrap break-words text-[13.5px] leading-relaxed">
+              <RichContent content={note.content} />
+            </div>
           </section>
 
           {loading ? (
@@ -79,7 +82,9 @@ export function HistoryDialog({ note, entries, loading, onRestore, onClose }: Pr
                     {COPY.historyRestore}
                   </button>
                 </div>
-                <p className="whitespace-pre-wrap break-words text-[13.5px] leading-relaxed">{entry.content}</p>
+                <div className="whitespace-pre-wrap break-words text-[13.5px] leading-relaxed">
+                  <RichContent content={entry.content} />
+                </div>
               </section>
             ))
           )}

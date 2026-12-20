@@ -17,7 +17,7 @@ test.describe('关键路径：记录 → 编辑 → 标签 → 搜索 → 回顾
 
     // 2) 编辑：双击卡片正文进入编辑，⌘Enter 保存
     await item.locator('.memo-content').dblclick();
-    const editor = page.locator('textarea[aria-label="编辑卡片"]');
+    const editor = page.locator('[aria-label="编辑卡片"][contenteditable]');
     await editor.fill('今天记下一条关于 睡眠 的卡片，补充：十一点前睡觉 #健康 ');
     await editor.press('Escape');
     await item.locator('.memo-content').dblclick();

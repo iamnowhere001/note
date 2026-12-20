@@ -1,16 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { graphemeLength, HARD_LENGTH_LIMIT, SOFT_LENGTH_HINT } from '@note/core';
-import { COPY, placeholderAt, tagComposerHint } from '../design/copy.ts';
-import {
-  applyTagCompletion,
-  createTagOption,
-  detectTagToken,
-  filterTagCandidates,
-  type TagCandidate,
-} from '../domain/tags/tagCompletion.ts';
+import { useEffect, useRef, useState } from 'react';
+import { HARD_LENGTH_LIMIT, SOFT_LENGTH_HINT } from '@note/core';
+import { composerCountLabel, COPY, placeholderAt, tagComposerHint } from '../design/copy.ts';
+import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
+import type { MentionTarget } from '../domain/rich/mention.ts';
+import { escapeRichText, isRichEmpty, richVisibleLength } from '../domain/rich/richText.ts';
 import { useComposerImages } from '../hooks/useComposerImages.ts';
 import { minCapsuleDate, resolveCapsuleUnlockAt } from '../domain/notes/capsules.ts';
-import { IconImage, IconLock, IconSend } from './Icon.tsx';
+import { RichEditor, type RichEditorHandle } from './rich/RichEditor.tsx';
+import { RichFormatBar } from './rich/RichFormatBar.tsx';
+import { INITIAL_FORMAT_STATE, type FormatCommand, type FormatState } from './rich/richSelection.ts';
+import {
+  IconAt,
+  IconBulletList,
+  IconFormat,
+  IconImage,
+  IconLock,
+  IconOrderedList,
+  IconSend,
+} from './Icon.tsx';
 
 interface Props {
   onSubmit: (content: string, attachmentIds?: string[], unlockAt?: number | null) => void;
@@ -25,6 +32,8 @@ interface Props {
   draftKey?: string;
   /** 标签补全候选（按常用/最近排序） */
   tags?: TagCandidate[];
+  /** @memo 提及候选（最近可见卡片，按时间倒序） */
+  mentionNotes?: MentionTarget[];
   /** PWA share target 预填文本：写入草稿与输入框并聚焦 */
   prefill?: string | null;
   onPrefillConsumed?: () => void;
@@ -32,15 +41,23 @@ interface Props {
 
 const DRAFT_PREFIX = 'note.draft.';
 
-interface CompletionOption {
-  label: string;
-  insert: string;
-  meta: string;
-}
-
-export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, autoFocus, focusTick = 0, draftKey = 'main', tags = [], prefill = null, onPrefillConsumed }: Props) {
+export function Composer({
+  onSubmit,
+  onError,
+  placeholderIndex,
+  hint,
+  tagName,
+  autoFocus,
+  focusTick = 0,
+  draftKey = 'main',
+  tags = [],
+  mentionNotes = [],
+  prefill = null,
+  onPrefillConsumed,
+}: Props) {
   const { images, processing, addFiles, removeImage, clearImages } = useComposerImages(onError ?? (() => undefined));
   const fileRef = useRef<HTMLInputElement>(null);
+  const editorRef = useRef<RichEditorHandle>(null);
   const [value, setValue] = useState<string>(() => {
     try {
       return localStorage.getItem(DRAFT_PREFIX + draftKey) ?? '';
@@ -48,14 +65,11 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, a
       return '';
     }
   });
-  const [composing, setComposing] = useState(false);
   const [justSent, setJustSent] = useState(false);
-  const [caret, setCaret] = useState(0);
-  const [dismissed, setDismissed] = useState<string | null>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
   const [capsuleOn, setCapsuleOn] = useState(false);
   const [capsuleDate, setCapsuleDate] = useState('');
-  const ref = useRef<HTMLTextAreaElement>(null);
+  const [formatOpen, setFormatOpen] = useState(false);
+  const [formatState, setFormatState] = useState<FormatState>(INITIAL_FORMAT_STATE);
 
   useEffect(() => {
     try {
@@ -67,89 +81,28 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, a
   }, [value, draftKey]);
 
   useEffect(() => {
-    if (autoFocus || focusTick > 0) ref.current?.focus();
-  }, [autoFocus, focusTick]);
+    if (focusTick > 0) editorRef.current?.focus();
+  }, [focusTick]);
 
   useEffect(() => {
     if (!prefill) return;
-    setValue((prev) => (prev.trim().length > 0 ? `${prev}\n${prefill}` : prefill));
+    const escaped = escapeRichText(prefill);
+    setValue((prev) => (prev.trim().length > 0 ? `${prev}\n${escaped}` : escaped));
     onPrefillConsumed?.();
-    window.requestAnimationFrame(() => {
-      const el = ref.current;
-      if (!el) return;
-      el.focus();
-      el.setSelectionRange(el.value.length, el.value.length);
-    });
+    window.requestAnimationFrame(() => editorRef.current?.focusEnd());
   }, [prefill, onPrefillConsumed]);
 
-  // 自动增高 1–8 行
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    const line = 30;
-    const max = line * 8 + 24;
-    el.style.height = `${Math.min(el.scrollHeight, max)}px`;
-  }, [value]);
-
-  const length = graphemeLength(value);
+  const length = richVisibleLength(value);
   const tooLong = length > HARD_LENGTH_LIMIT;
   const capsuleCheck = capsuleOn ? resolveCapsuleUnlockAt(capsuleDate, Date.now()) : null;
   const capsuleValid = !capsuleOn || capsuleCheck?.ok === true;
-  const canSend = (value.trim().length > 0 || images.length > 0) && !tooLong && processing === 0 && capsuleValid;
+  const emptyText = isRichEmpty(value);
+  const canSend = (!emptyText || images.length > 0) && !tooLong && processing === 0 && capsuleValid;
 
-  const token = composing ? null : detectTagToken(value, caret);
-  const tokenId = token ? `${token.start}:${token.prefix}` : '';
-  const showCompletion = token !== null && dismissed !== tokenId;
-  const candidates = useMemo(() => (token ? filterTagCandidates(tags, token.prefix) : []), [token, tags]);
-  const createNew = token ? createTagOption(token.prefix, candidates) : null;
-  const options = useMemo<CompletionOption[]>(() => {
-    const list: CompletionOption[] = candidates.map((c) => ({ label: `#${c.name}`, insert: c.name, meta: String(c.count) }));
-    if (createNew) list.push({ label: `创建新标签 #${createNew}`, insert: createNew, meta: '新' });
-    return list;
-  }, [candidates, createNew]);
-  const optionsOpen = showCompletion && options.length > 0;
-
-  useEffect(() => {
-    setActiveIndex(0);
-  }, [tokenId]);
-
-  const syncCaret = (el: HTMLTextAreaElement) => setCaret(el.selectionStart ?? el.value.length);
-
-  const accept = (option: CompletionOption) => {
-    if (!token) return;
-    const res = applyTagCompletion(value, token, option.insert);
-    setValue(res.value);
-    setCaret(res.caret);
-    setDismissed(null);
-    setActiveIndex(0);
-    window.requestAnimationFrame(() => {
-      const el = ref.current;
-      if (!el) return;
-      el.focus();
-      el.setSelectionRange(res.caret, res.caret);
-    });
-  };
-
-  const insertTag = () => {
-    const el = ref.current;
-    const focused = document.activeElement === el;
-    const start = focused ? (el?.selectionStart ?? value.length) : value.length;
-    const end = focused ? (el?.selectionEnd ?? start) : start;
-    const before = value.slice(0, start);
-    const insert = `${before.length > 0 && !/\s$/.test(before) ? ' ' : ''}#`;
-    const next = before + insert + value.slice(end);
-    const caret = before.length + insert.length;
-    setValue(next);
-    setCaret(caret);
-    window.requestAnimationFrame(() => {
-      el?.focus();
-      el?.setSelectionRange(caret, caret);
-    });
-  };
+  const exec = (cmd: FormatCommand) => editorRef.current?.exec(cmd);
 
   const send = () => {
-    if (!canSend || composing) return;
+    if (!canSend) return;
     let unlockAt: number | null = null;
     if (capsuleOn) {
       const checked = resolveCapsuleUnlockAt(capsuleDate, Date.now());
@@ -166,13 +119,13 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, a
       return;
     }
     setValue('');
+    setFormatOpen(false);
     clearImages();
     setCapsuleOn(false);
     setCapsuleDate('');
-    setCaret(0);
     setJustSent(true);
     window.setTimeout(() => setJustSent(false), 600);
-    ref.current?.focus();
+    editorRef.current?.focus();
   };
 
   return (
@@ -183,85 +136,21 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, a
           {tagName}
         </div>
       )}
-      <div className="relative">
-        <textarea
-          ref={ref}
-          value={value}
-          onChange={(e) => {
-            const next = e.target.value;
-            setValue(next);
-            syncCaret(e.target);
-          }}
-          onSelect={(e) => syncCaret(e.currentTarget)}
-          onClick={(e) => syncCaret(e.currentTarget)}
-          onKeyUp={(e) => {
-            if (!['ArrowDown', 'ArrowUp', 'Enter', 'Escape', 'Tab'].includes(e.key)) syncCaret(e.currentTarget);
-          }}
-          onBlur={() => {
-            if (token) setDismissed(tokenId);
-          }}
-          onCompositionStart={() => setComposing(true)}
-          onCompositionEnd={(e) => {
-            setComposing(false);
-            syncCaret(e.currentTarget);
-          }}
-          onKeyDown={(e) => {
-            if (composing || e.nativeEvent.isComposing) return;
-            if (optionsOpen) {
-              if (e.key === 'ArrowDown') {
-                e.preventDefault();
-                setActiveIndex((i) => (i + 1) % options.length);
-                return;
-              }
-              if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                setActiveIndex((i) => (i - 1 + options.length) % options.length);
-                return;
-              }
-              if (e.key === 'Enter' || e.key === 'Tab') {
-                e.preventDefault();
-                const opt = options[activeIndex] ?? options[0];
-                if (opt) accept(opt);
-                return;
-              }
-              if (e.key === 'Escape') {
-                e.preventDefault();
-                setDismissed(tokenId);
-                return;
-              }
-            }
-            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-              e.preventDefault();
-              send();
-            }
-          }}
-          rows={1}
-          placeholder={placeholderAt(placeholderIndex)}
-          aria-label="卡片内容"
-          aria-controls={optionsOpen ? 'composer-tag-listbox' : undefined}
-          className="memo-content w-full resize-none bg-transparent text-[16.5px] leading-[1.8] text-[var(--ink)] outline-none placeholder:text-[var(--ink-muted)]/65 focus-visible:outline-none"
-        />
-        {optionsOpen && (
-          <ul id="composer-tag-listbox" role="listbox" aria-label="标签补全" className="popover">
-            {options.map((opt, i) => (
-              <li
-                key={`${opt.insert}-${i}`}
-                role="option"
-                aria-selected={i === activeIndex}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  accept(opt);
-                }}
-                onMouseEnter={() => setActiveIndex(i)}
-                className={`popover-option ${i === activeIndex ? 'is-active' : ''}`}
-              >
-                <span className="truncate">{opt.label}</span>
-                <span className="tabular shrink-0 text-[11.5px] text-[var(--ink-muted)]">{opt.meta}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <RichEditor
+        ref={editorRef}
+        value={value}
+        onChange={setValue}
+        ariaLabel="卡片内容"
+        placeholder={placeholderAt(placeholderIndex)}
+        autoFocus={autoFocus}
+        maxHeight={280}
+        tags={tags}
+        mentionTargets={mentionNotes}
+        onSubmit={send}
+        onFormatStateChange={setFormatState}
+        className="w-full"
+      />
+      {formatOpen && <RichFormatBar className="composer-format-bar mt-1.5" state={formatState} onExec={exec} />}
       {(images.length > 0 || processing > 0) && (
         <div className="mt-2 flex flex-wrap gap-2" aria-label="待发送图片">
           {images.map((img) => (
@@ -285,7 +174,7 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, a
         </div>
       )}
       <div className="mt-3 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 text-[12px] text-[var(--ink-muted)]">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 text-[12px] text-[var(--ink-muted)]">
           <input
             ref={fileRef}
             type="file"
@@ -300,27 +189,65 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, a
           />
           <button
             type="button"
+            onClick={() => editorRef.current?.insertText('#', { spaceBefore: true })}
+            className="composer-tool composer-tool-icon"
+            title={COPY.composerAddTag}
+            aria-label={COPY.composerAddTag}
+          >
+            <span className="text-[15px] font-medium leading-none text-[var(--accent)]" aria-hidden="true">
+              #
+            </span>
+          </button>
+          <button
+            type="button"
             onClick={() => fileRef.current?.click()}
-            className="composer-tool"
+            className="composer-tool composer-tool-icon"
             title={COPY.composerAddImage}
             aria-label={COPY.composerAddImage}
             disabled={processing > 0}
           >
-            <IconImage size={14} />
-            <span aria-hidden="true">{COPY.composerAddImage}</span>
+            <IconImage size={15} />
           </button>
           <button
             type="button"
-            onClick={insertTag}
-            className="composer-tool"
-            title="在正文中直接输入 #标签"
-            aria-label={COPY.composerAddTag}
+            aria-pressed={formatOpen}
+            onClick={() => setFormatOpen((v) => !v)}
+            className="composer-tool composer-tool-icon"
+            title={COPY.composerFormat}
+            aria-label={COPY.composerFormat}
           >
-            <span className="font-medium text-[var(--accent)]" aria-hidden="true">
-              #
-            </span>
-            <span aria-hidden="true">{COPY.composerAddTag.replace(/^#\s*/, '')}</span>
+            <IconFormat size={15} />
           </button>
+          <button
+            type="button"
+            aria-pressed={formatState.bullet}
+            onClick={() => exec('bullet')}
+            className="composer-tool composer-tool-icon"
+            title={COPY.composerBulletList}
+            aria-label={COPY.composerBulletList}
+          >
+            <IconBulletList size={15} />
+          </button>
+          <button
+            type="button"
+            aria-pressed={formatState.ordered}
+            onClick={() => exec('ordered')}
+            className="composer-tool composer-tool-icon"
+            title={COPY.composerOrderedList}
+            aria-label={COPY.composerOrderedList}
+          >
+            <IconOrderedList size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={() => editorRef.current?.insertText('@', { spaceBefore: true })}
+            className="composer-tool composer-tool-icon"
+            title={COPY.composerMention}
+            aria-label={COPY.composerMention}
+          >
+            <IconAt size={15} />
+          </button>
+          <span className="mx-0.5 h-4 w-px shrink-0 bg-[var(--line-hair)]" aria-hidden="true" />
           <button
             type="button"
             aria-pressed={capsuleOn}
@@ -331,12 +258,11 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, a
                 return !on;
               });
             }}
-            className="composer-tool"
+            className="composer-tool composer-tool-icon"
             title={COPY.composerCapsuleHint}
             aria-label={COPY.composerCapsule}
           >
             <IconLock size={14} />
-            <span aria-hidden="true">{COPY.composerCapsule}</span>
           </button>
           {capsuleOn && (
             <input
@@ -349,13 +275,8 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, a
               title={COPY.composerCapsuleHint}
             />
           )}
-          {length > 800 && (
-            <span className={`tabular ${tooLong ? 'text-[var(--danger)]' : ''}`}>
-              {length} / {HARD_LENGTH_LIMIT}
-            </span>
-          )}
-          </div>
-        <div className="flex items-center gap-3">
+        </div>
+        <div className="flex shrink-0 items-center gap-2.5">
           {(hint || justSent) && (
             <span
               className="composer-hint hidden shrink-0 whitespace-nowrap text-[11.5px] tracking-[0.02em] text-[var(--ink-muted)] sm:inline"
@@ -365,6 +286,9 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, a
               {justSent ? <span className="animate-in text-[var(--accent)]">{COPY.savedLocal}</span> : hint}
             </span>
           )}
+          <span className={`tabular text-[12px] ${tooLong ? 'text-[var(--danger)]' : 'text-[var(--ink-muted)]'}`} aria-label={composerCountLabel(length)}>
+            {length > 800 ? `${length} / ${HARD_LENGTH_LIMIT}` : length}
+          </span>
           <button
             type="button"
             onClick={send}

@@ -48,7 +48,7 @@
 | `domain/` | 纯逻辑层 | 无 DOM/React/IO 的领域纯函数与类型；按子域分目录（见下表） | 同层 |
 | `design/` | 单源层 | 设计令牌 `tokens.ts`、界面文案 `copy.ts`（+ `settingsCopy.ts`） | 无 |
 | `hooks/` | 副作用层 | `use*` React hooks：写操作、同步生命周期、快捷键、主题、快捷记录等 | store / api / domain / app |
-| `components/` `views/` `capture/` | 界面层 | 通用组件、路由视图、快捷记录小窗界面 | 向内任意 |
+| `components/` `views/` `capture/` | 界面层 | 通用组件（含 `rich/`：`RichEditor` `RichFormatBar` `RichContent` `richDom` `richSelection`）、路由视图、快捷记录小窗界面 | 向内任意 |
 | `styles/` | 样式层 | CSS 模块，由 `styles.css` 按顺序 `@import`（见 `docs/design/visual-system.md`「样式文件地图」） | 无 |
 
 **`domain/` 子域**（每个模块与同目录 `*.test.ts` 成对）：
@@ -61,6 +61,7 @@
 | `review/` | `reviewPrefs.ts` `reviewRhythm.ts` `reviewStatus.ts` `weekly.ts` | 回顾偏好与本地盐值、回顾节律、托盘回顾态、每周回顾 |
 | `transfer/` | `export.ts` `zip.ts` `flomo.ts` `flomo-html.ts` `flomo-parse.ts` `backup.ts` `attachments.ts` `attachment-blobs.ts` `attachment-format.ts` `attachment-registry.ts` `image-process.ts` | 导出/导入、无依赖 ZIP、flomo 解析、每周逻辑备份、附件流水线与图片缓存 |
 | `prefs/` | `fontPrefs.ts` `smartPrefs.ts` `shortcutPrefs.ts` `settingsNav.ts` | 字体偏好、本地智能开关、全局快捷键偏好、设置分类收敛 |
+| `rich/` | `richText.ts` `mention.ts` | 轻标记富文本解析/渲染/纯文本换算、`@memo` 提及标签与候选过滤（见 ADR-0018） |
 
 **主要读写路径**（改功能前先对号入座）：
 
@@ -81,7 +82,7 @@
 | `apps/desktop/src-tauri/src/` | `lib.rs`（`DbActor` 与命令）、`quick.rs`（托盘/快捷键/深链/听写）、`menu.rs`、`window_state.rs` |
 | `apps/web/public/` | `sw.js`（离线壳）、`manifest.webmanifest`、`_headers`、`pinyin.json`、`icons/` |
 | `deploy/` | **生成物**：`pnpm selfhost:bundle` 产出的 Deploy to Cloudflare 独立部署包，不要手改 |
-| `e2e/` | Playwright：`critical-path` / `a11y` / `visual` / `bench` / `cross-browser` |
+| `e2e/` | Playwright：`critical-path` / `a11y` / `visual` / `bench` / `cross-browser` / `rich-editor` |
 | `scripts/` | 运维与流程脚本（`selfhost*`、`release`、`backup-restore`、`close-card`、`screenshot`、`measure-limits`）+ `verify/`（`guards.mjs`、`budget.mjs`、`pending.mjs`） |
 
 ## 4. 扩展指南（改哪里）
@@ -97,7 +98,7 @@
 | 新增文案 | `apps/web/src/design/copy.ts`（设置专属放 `settingsCopy.ts`） | `copy.test.ts` 键快照 |
 | 新增设计令牌 | `apps/web/src/styles/tokens.css` + `design/tokens.ts` 同步 | `tokens.test.ts` 对比度；不得改 11 个不变量色值 |
 | 新增文档 | 放到 `docs/` 对应子目录并在 `docs/README.md` 登记一行 | `pnpm verify:guards`（断链/索引行号） |
-| 新决策 | `docs/adr/0017-*.md`（下一号） + `docs/README.md` 登记 | 协议/schema/状态机语义变更必须先有 ADR |
+| 新决策 | `docs/adr/0019-*.md`（下一号） + `docs/README.md` 登记 | 协议/schema/状态机语义变更必须先有 ADR |
 
 ## 5. 质量门（一条命令：`pnpm verify`）
 
@@ -125,7 +126,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
   │   ├─ deploy.md / release.md          部署与发布
   │   ├─ product/invariants.md           体验不变量 E1–E10 与守卫位置
   │   ├─ design/visual-system.md         视觉系统「纸 · 墨 · 金」与样式文件地图
-  │   ├─ adr/0001…0017                   架构决策记录
+  │   ├─ adr/0001…0018                   架构决策记录
   │   ├─ tasks/README.md + tasks/*.md    任务卡索引与模板
   │   ├─ reports/ · metrics/ · M8-plan.md · ROADMAP.md
   │   └─ archive/                        历史归档（只读）
@@ -153,3 +154,4 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 | 0015 | 本机确定性向量卡片联想（可一键关闭） |
 | 0016 | 时间胶囊（协议 V2、`unlock_at`） |
 | 0017 | 工程整理：web 分层目录、样式模块化、文档信息架构与新增守卫 |
+| 0018 | 轻标记富文本与 @memo 提及（内容字符串内兼容扩展） |

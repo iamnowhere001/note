@@ -1,22 +1,24 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { highlightRanges } from '@note/core';
+import { richToPlain } from '../domain/rich/richText.ts';
 
-/** 搜索结果正文：按查询词在原文上标出命中区间 */
+/** 搜索结果正文：按查询词在纯文本上标出命中区间（富文本标记不显示） */
 export function Highlighted({ content, terms }: { content: string; terms: string[] }) {
+  const text = useMemo(() => richToPlain(content), [content]);
   const query = terms.join(' ');
-  const ranges = useMemo(() => highlightRanges(content, query), [content, query]);
-  if (ranges.length === 0) return <>{content}</>;
-  const out: React.ReactNode[] = [];
+  const ranges = useMemo(() => highlightRanges(text, query), [text, query]);
+  if (ranges.length === 0) return <>{text}</>;
+  const out: ReactNode[] = [];
   let pos = 0;
   ranges.forEach((r, i) => {
-    if (r.start > pos) out.push(content.slice(pos, r.start));
+    if (r.start > pos) out.push(text.slice(pos, r.start));
     out.push(
       <mark key={i} className="search-mark">
-        {content.slice(r.start, r.end)}
+        {text.slice(r.start, r.end)}
       </mark>,
     );
     pos = r.end;
   });
-  if (pos < content.length) out.push(content.slice(pos));
+  if (pos < text.length) out.push(text.slice(pos));
   return <>{out}</>;
 }

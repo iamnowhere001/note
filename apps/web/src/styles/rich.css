@@ -1,0 +1,80 @@
+@layer components {
+  .rich-content strong,
+  .rich-editor :is(strong, b) {
+    font-weight: 600;
+  }
+
+  .rich-list,
+  .rich-editor ul,
+  .rich-editor ol {
+    margin: 4px 0;
+    padding-left: 1.5em;
+  }
+
+  .rich-list,
+  .rich-editor ul {
+    list-style: disc;
+  }
+
+  ol.rich-list,
+  .rich-editor ol {
+    list-style: decimal;
+  }
+
+  /* @提及 胶囊：正文可点跳转，编辑器内不可编辑 */
+  .rich-mention {
+    padding: 1px 5px;
+    border-radius: 6px;
+    background: var(--accent-wash);
+    color: var(--accent);
+    font-size: 0.94em;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .rich-editor .rich-mention {
+    cursor: default;
+    user-select: none;
+  }
+
+  /* ---------- 富文本编辑器（contentEditable） ---------- */
+  .rich-editor {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    outline: none;
+    caret-color: var(--accent);
+  }
+
+  .rich-editor[data-empty='true']::before {
+    content: attr(data-placeholder);
+    position: absolute;
+    top: 0;
+    inset-inline-start: 0;
+    pointer-events: none;
+    white-space: pre-wrap;
+    color: var(--ink-muted);
+  }
+
+  .composer .rich-editor {
+    min-height: 2em;
+    font-size: 16.5px;
+    line-height: 1.8;
+  }
+
+  .composer-tool-icon {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  /* ---------- 格式工具条（选区浮层 / 输入台 Aa 面板 / 卡片编辑内联行） ---------- */
+  .rich-format-bar {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid var(--line-hair);
+    background: var(--surface);
+  }
+
+}

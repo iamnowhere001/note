@@ -13,13 +13,13 @@
 
 | 回路 | 已有能力 |
 |---|---|
-| 记 | 单输入框时间线、`⌘Enter` 发送、草稿、图片（最多 9 张，缩放/缩略图/SHA-256/R2 流水线）、桌面托盘 + `⌘⇧Space` 快捷小窗、`note://` 深链、语音便签（系统听写，不存音频）、时间胶囊 |
+| 记 | 单输入框时间线、`⌘Enter` 发送、草稿、图片（最多 9 张，缩放/缩略图/SHA-256/R2 流水线）、桌面托盘 + `⌘⇧Space` 快捷小窗、`note://` 深链、语音便签（系统听写，不存音频）、时间胶囊、轻标记富文本与 `@memo` 提及（ADR-0018） |
 | 找 | 本地 FTS（CJK bigram + 精确后过滤）、拼音/首字母、搜索记忆与补全、`#标签` `has:` `is:` `after:` 语法、主题视图、多级标签树、标签补全/置顶/改名/移动/删除（可撤销）、卡片联想（本机确定性向量，可关） |
 | 看 | 每日回顾（确定性选卡 + 偏好 + 提醒 + 节律）、每周回顾、随机漫步、热力图与统计、卡片版本历史（本机 30 条）、那年今日、回收站 |
 | 同步 | Worker + D1 + R2、Argon2id 登录 + Passkey、协议 V2、显式 CAS 状态机、冲突处理台、每周客户端逻辑备份、`backup:restore` 脚本、个人 API Token（capture / 只读最近 N 条） |
 | 数据 | 导出 ZIP（Markdown + JSON + manifest）、导入 JSON/ZIP、flomo HTML/ZIP 导入（含图片）、按标签导出 Markdown |
 | 端 | Web（SQLite WASM + OPFS，失败回退 localStorage）、macOS Tauri（Rust LocalDb、本地模式、远程同步、中文菜单栏、窗口态记忆）、移动端 PWA |
-| 工程 | `pnpm verify` 全链路、体验不变量 E1–E10、ADR-0001–0017、任务卡流程、CI 工作流、web 分层目录与样式模块化（`docs/architecture/overview.md`）；首屏 JS 172.2KB / CSS 14.0KB（预算 200 / 15） |
+| 工程 | `pnpm verify` 全链路、体验不变量 E1–E10、ADR-0001–0018、任务卡流程、CI 工作流、web 分层目录、样式模块化与 `domain/rich`（`docs/architecture/overview.md`）；首屏 JS 181.4KB / CSS 15.0KB（预算 200 / 15） |
 
 ## 2. 仍待真实验证（诚实缺口）
 
@@ -62,6 +62,7 @@
 | M7 | 本地智能与开放：卡片联想、回顾节律、个人 API Token、Passkey、托盘回顾态、语音便签 | ✅ | `docs/tasks/M7-*.md`、ADR-0012–0015 |
 | M8 | 时间胶囊（协议 V2）、部署包刷新；年度纸书**不做** | ✅ | `docs/tasks/M8-*.md`、`docs/M8-plan.md`、ADR-0016 |
 | M9-01 | 工程整理：web 分层目录、样式模块化、文档信息架构、守卫与 CI | ✅ | `docs/tasks/M9-01-engineering-refactor.md`、ADR-0017 |
+| M10-01 | 富文本轻标记与 @memo 提及（加粗/下划线/删除线/列表、卡片跳转） | ✅ | `docs/tasks/M10-01-rich-text-mention.md`、ADR-0018 |
 
 ## 5. 想象区（候选方向，不是排期）
 

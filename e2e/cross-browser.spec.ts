@@ -15,7 +15,7 @@ test.describe('跨浏览器 OPFS 持久化', () => {
     await expect(page.locator('.memo-item').first()).toContainText(marker);
     await page.waitForTimeout(400);
     await page.reload();
-    await page.locator('textarea[aria-label="卡片内容"]').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.locator('[aria-label="卡片内容"][contenteditable]').waitFor({ state: 'visible', timeout: 20_000 });
     await page.waitForFunction(() => document.documentElement.dataset.noteStore !== undefined, undefined, { timeout: 20_000 });
     expect(await page.evaluate(() => document.documentElement.dataset.noteStore)).toBe(kind);
     await expect(page.locator('.memo-item').first()).toContainText(marker);

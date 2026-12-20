@@ -284,6 +284,19 @@ export const COPY = {
   composerAddTag: '# 标签',
   composerAddImage: '图片',
   composerHint: '⌘ Enter 记下 · Enter 换行',
+  composerFormat: '格式',
+  composerBold: '加粗',
+  composerUnderline: '下划线',
+  composerStrike: '删除线',
+  composerBulletList: '无序列表',
+  composerOrderedList: '有序列表',
+  composerMention: '@ 提及卡片',
+  composerCreateTag: '创建新标签',
+  composerCreateTagMeta: '新',
+  composerTagCompletion: '标签补全',
+  mentionPickerLabel: '提及一张卡片',
+  mentionOpen: '查看被提及的卡片',
+  mentionUntitled: '无标题卡片',
   loginTitle: '连接你的 note 服务器',
   loginEmail: '邮箱',
   loginPassword: '密码',
@@ -333,6 +346,10 @@ export const COPY = {
 
 export function wordCountLabel(count: number): string {
   return `字数统计：${count}`;
+}
+
+export function composerCountLabel(count: number): string {
+  return `已输入 ${count} 字`;
 }
 
 export const WEEKDAY_SHORT = ['一', '二', '三', '四', '五', '六', '日'] as const;

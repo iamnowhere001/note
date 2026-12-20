@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { COPY, trashDaysLeftText } from '../design/copy.ts';
 import { trashStatus } from '../domain/notes/trash.ts';
 import { noteLink } from '../app/tauri.ts';
@@ -8,41 +8,11 @@ import { formatCardTime, formatFullDate, splitCardTags, type NoteView } from '..
 import { IconMore, IconPin, IconSpark } from './Icon.tsx';
 import { MemoMenu, type CopiedKind } from './MemoMenu.tsx';
 import { AttachmentGrid } from './AttachmentGrid.tsx';
+import { RichContent } from './rich/RichContent.tsx';
+import { RichEditor } from './rich/RichEditor.tsx';
+import { richToPlain, richVisibleLength } from '../domain/rich/richText.ts';
 
-const URL_RE = /https?:\/\/[^\s<>"'）】]+/g;
 const LONG_LINE_THRESHOLD = 12;
-
-function linkify(text: string, keyPrefix: string): ReactNode[] {
-  const out: ReactNode[] = [];
-  let last = 0;
-  let m: RegExpExecArray | null;
-  URL_RE.lastIndex = 0;
-  let i = 0;
-  while ((m = URL_RE.exec(text)) !== null) {
-    if (m.index > last) out.push(text.slice(last, m.index));
-    const href = m[0];
-    out.push(
-      <a
-        key={`${keyPrefix}-l${i}`}
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="break-all text-[var(--accent)] underline decoration-[var(--accent)]/40 underline-offset-2 hover:decoration-[var(--accent)]"
-      >
-        {href}
-      </a>,
-    );
-    last = m.index + href.length;
-    i += 1;
-  }
-  if (last < text.length) out.push(text.slice(last));
-  return out;
-}
-
-/** 渲染正文：URL 变安全链接（仅 http/https）；标签已剥离到卡片顶部胶囊行 */
-function RichContent({ content }: { content: string }) {
-  return <>{linkify(content, 'c')}</>;
-}
 
 interface MemoCardProps {
   note: NoteView;
@@ -69,12 +39,11 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
   const [related, setRelated] = useState<Array<{ id: string; content: string; createdAt: number }> | null>(null);
   const [relatedOpen, setRelatedOpen] = useState(false);
   const [draft, setDraft] = useState(note.content);
+  const [editKey, setEditKey] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [copied, setCopied] = useState<CopiedKind>(null);
-  const editRef = useRef<HTMLTextAreaElement>(null);
-  const composingRef = useRef(false);
   const moreRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -91,25 +60,6 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
   useEffect(() => {
     if (confirmDelete) confirmRef.current?.focus();
   }, [confirmDelete]);
-
-  useEffect(() => {
-    if (editing) {
-      const el = editRef.current;
-      if (el) {
-        el.focus();
-        el.setSelectionRange(el.value.length, el.value.length);
-      }
-    }
-  }, [editing]);
-
-  // 编辑区随正文自动增高（无内框），超过上限后内部滚动
-  useEffect(() => {
-    if (!editing) return;
-    const el = editRef.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 520)}px`;
-  }, [editing, draft]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -132,6 +82,7 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
     setDraft(note.content);
     setMenuOpen(false);
     setCopied(null);
+    setEditKey((k) => k + 1);
     setEditing(true);
   };
   const saveEdit = () => {
@@ -168,7 +119,7 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
     else window.location.hash = `#/note/${encodeURIComponent(id)}`;
   };
   const trash = trashMode ? trashStatus(note.deletedAt, now) : null;
-  const tooLong = draft.length > 10000;
+  const tooLong = richVisibleLength(draft) > 10000;
   const lineCount = body.split('\n').length + Math.floor(body.length / 42);
   const collapsible = !editing && lineCount > LONG_LINE_THRESHOLD;
 
@@ -190,39 +141,27 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
     >
       {editing ? (
         <>
-          <textarea
-            ref={editRef}
+          <RichEditor
+            key={editKey}
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onCompositionStart={() => {
-              composingRef.current = true;
-            }}
-            onCompositionEnd={() => {
-              composingRef.current = false;
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                // 输入法组合期间的 Esc 只用于取消候选词，不能顺手把整段编辑草稿丢掉
-                if (composingRef.current || e.nativeEvent.isComposing) return;
-                e.preventDefault();
-                cancelEdit();
-              } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !composingRef.current && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                saveEdit();
-              }
-            }}
-            rows={2}
-            aria-label="编辑卡片"
+            onChange={setDraft}
+            ariaLabel="编辑卡片"
+            autoFocus
+            maxHeight={520}
+            onSubmit={saveEdit}
+            onEscape={cancelEdit}
+            showFormatBar
             className="memo-content memo-edit w-full"
           />
           <div className="memo-edit-bar">
+            <span className="memo-edit-hint">{COPY.composerHint}</span>
             {tooLong && (
               <span role="alert" className="text-[var(--danger)]">
                 正文最多 10000 字
               </span>
             )}
             <div className="memo-edit-actions">
-              <span className="memo-edit-count tabular">{draft.length}</span>
+              <span className="memo-edit-count tabular">{richVisibleLength(draft)}</span>
               <button type="button" className="btn btn-text btn-sm" onClick={cancelEdit}>
                 {COPY.cancel}
               </button>
@@ -321,7 +260,7 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
                         onPin(note.id);
                       }}
                       onEdit={startEdit}
-                      onCopyContent={() => void copyText(note.content, 'content')}
+                      onCopyContent={() => void copyText(richToPlain(note.content), 'content')}
                       onCopyLink={() => void copyText(noteLink(note.id), 'link')}
                       onDelete={() => {
                         setMenuOpen(false);
@@ -364,7 +303,7 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
           {body.length > 0 && (
             <div className="memo-content memo-body" onDoubleClick={readOnly ? undefined : startEdit}>
               <div className={collapsible && !expanded ? 'clamp-12 memo-clamp' : undefined}>
-                <RichContent content={body} />
+                <RichContent className="memo-rich-body" content={body} />
               </div>
               {collapsible && (
                 <button
@@ -406,7 +345,7 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
                 ) : (
                   <ul className="memo-related-list" aria-label={COPY.relatedButton}>
                     {related.map((item) => {
-                      const flat = splitCardTags(item.content).body.replace(/\s+/g, ' ').trim();
+                      const flat = richToPlain(splitCardTags(item.content).body).replace(/\s+/g, ' ').trim();
                       return (
                         <li key={item.id}>
                           <button type="button" className="memo-related-item" onClick={() => openRelated(item.id)}>

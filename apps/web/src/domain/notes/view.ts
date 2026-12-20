@@ -10,6 +10,7 @@ import {
   type TagRef,
 } from '@note/core';
 import type { TagMetaMap } from '../tags/tagMeta.ts';
+import { richToPlain } from '../rich/richText.ts';
 
 export interface NoteView {
   id: string;
@@ -133,9 +134,9 @@ export function groupByDay<T extends NoteView>(notes: T[], now: number): DayGrou
   return groups;
 }
 
-/** 正文字数：去掉空白后的字符数（与侧栏「万字」口径一致） */
+/** 正文字数：按可见纯文本去掉空白后的字符数（不计富文本标记与列表前缀，与侧栏「万字」口径一致） */
 export function noteCharCount(content: string): number {
-  return [...content.replace(/\s+/gu, '')].length;
+  return [...richToPlain(content, { listMarkers: false }).replace(/\s+/gu, '')].length;
 }
 
 export function computeStats(notes: NoteView[]): { total: number; chars: number; days: number } {

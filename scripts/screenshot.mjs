@@ -94,7 +94,7 @@ async function runProfile(browser, profile, failures) {
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 160)));
   try {
     await page.goto(base, { waitUntil: 'domcontentloaded' });
-    const composer = page.locator('textarea[aria-label="卡片内容"]');
+    const composer = page.locator('[aria-label="卡片内容"][contenteditable]');
     await composer.waitFor({ state: 'visible', timeout: 15000 });
     for (const text of SEED) {
       await composer.fill(text);
