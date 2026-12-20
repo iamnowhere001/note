@@ -1,5 +1,5 @@
 /* note 离线壳 Service Worker：预缓存构建清单，导航网络优先回退壳，静态资源缓存优先 */
-const BUILD = 'e7ebad059292';
+const BUILD = '3107341a1e33';
 const CACHE = `note-shell-${BUILD}`;
 const SHELL = '/index.html';
 

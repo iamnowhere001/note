@@ -33,6 +33,7 @@
     "selfhost:upgrade": "node scripts/selfhost.mjs upgrade",
     "selfhost:doctor": "node scripts/selfhost.mjs doctor",
     "selfhost:bundle": "node scripts/selfhost-bundle.mjs",
+    "selfhost:publish": "node scripts/selfhost-publish.mjs",
     "close-card": "node scripts/close-card.mjs",
     "screenshot": "node scripts/screenshot.mjs",
     "test:selfhost": "node --test scripts/selfhost-lib.test.mjs",

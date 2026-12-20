@@ -12,12 +12,12 @@ note 只有「自己的服务器」一种同步方案：不需要注册 note 账
 
 ## 方式一：Deploy to Cloudflare（约 1 分钟）
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note/tree/main/deploy)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note-deploy)
 
-- 使用仓库里已构建好的独立部署目录 [`deploy/`](../deploy/README.md)（`worker.js` + 预构建 `web/` + 迁移 + `wrangler.toml`）。
-- 流程会提示你填写 `SETUP_TOKEN`（首次初始化管理员账号的令牌，自己生成一串随机值，例如 `openssl rand -hex 24` 的输出），并自动创建/绑定 D1（`note-db`）与 R2（`note-files`）。
+- 使用独立部署仓库 [`note-deploy`](https://github.com/iamnowhere001/note-deploy)（根目录即本仓库 `deploy/` 的内容：`worker.js` + 预构建 `web/` + 迁移 + `wrangler.toml`）。Cloudflare 控制台不再接受 monorepo 子目录 URL（会提示 `Invalid repository URL.`），所以一键部署入口指向这个根目录仓库。
+- 流程会提示你填写 `SETUP_TOKEN`（首次初始化管理员账号的令牌，自己生成一串随机值，例如 `openssl rand -hex 24` 的输出），并自动创建/绑定 D1（`note-db`）与 R2（`note-files`）。如果 Cloudflare 克隆出的仓库名冲突（例如你自己的账号下已有 `note-deploy`），在配置页把仓库名改掉即可。
 - 部署完成后打开分配的 `https://note.<子域>.workers.dev` → 设置 → 同步 → 填写服务器地址 → 测试并继续 → 输入 `SETUP_TOKEN` 创建管理员账号。
-- `deploy/` 是构建产物目录：改了 Web / Worker / 迁移后运行 `pnpm selfhost:bundle` 重新生成并提交。
+- `deploy/` 是构建产物目录：改了 Web / Worker / 迁移后运行 `pnpm selfhost:bundle` 重新生成并提交，再运行 `pnpm selfhost:publish` 同步到独立部署仓库 `note-deploy`。
 
 > 如果 Deploy 按钮在你的 Cloudflare 账号里没有自动建资源，改用方式二（`pnpm selfhost`）最稳。
 

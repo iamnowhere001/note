@@ -82,7 +82,7 @@ const pkg = {
   private: true,
   description: 'note 自部署包（由仓库根目录 pnpm selfhost:bundle 生成）',
   scripts: {
-    deploy: 'wrangler d1 migrations apply note-db --remote && wrangler deploy',
+    deploy: 'wrangler d1 migrations apply DB --remote && wrangler deploy',
   },
   devDependencies: { wrangler: wranglerVersion },
   cloudflare: {
@@ -98,10 +98,11 @@ writeFileSync(
   join(DEPLOY, '.dev.vars.example'),
   '# Deploy to Cloudflare 会提示你填写 SETUP_TOKEN；也可以在本机部署时使用这个模板\nSETUP_TOKEN=请替换为 openssl rand -hex 24 生成的随机令牌\n',
 );
+writeFileSync(join(DEPLOY, '.gitignore'), 'node_modules/\n.wrangler/\n');
 
 const deployReadme = `# note 自部署包（Deploy to Cloudflare）
 
-这个目录由仓库根目录的 \`pnpm selfhost:bundle\` 生成，供 [Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note/tree/main/deploy) 一键部署使用：
+这个目录由仓库根目录的 \`pnpm selfhost:bundle\` 生成，并同步到独立仓库 https://github.com/iamnowhere001/note-deploy ，供 [Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note-deploy) 一键部署使用：
 
 - \`worker.js\`：打包后的 Worker（Hono API + 静态资源入口）；
 - \`web/\`：构建好的 Web 客户端；
@@ -117,4 +118,4 @@ writeFileSync(join(DEPLOY, 'README.md'), deployReadme);
 
 const fileCount = readdirSync(DEPLOY, { recursive: true }).length;
 console.log(`完成：deploy/ 已生成（${fileCount} 个条目）。`);
-console.log('一键部署地址：https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note/tree/main/deploy');
+console.log('一键部署地址：https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note-deploy');

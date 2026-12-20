@@ -52,7 +52,7 @@ note 只有「自己的服务器」一种同步方案：不需要注册 note 账
 
 **方式一：Deploy to Cloudflare（约 1 分钟）**
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note/tree/main/deploy)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note-deploy)
 
 按提示填写 `SETUP_TOKEN`（自己生成一串随机值，例如 `openssl rand -hex 24`），完成后打开分配的 Workers 地址 → 设置 → 同步 → 填写服务器地址 → 测试并继续 → 用 `SETUP_TOKEN` 初始化管理员账号。
 

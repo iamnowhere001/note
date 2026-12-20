@@ -1,6 +1,6 @@
 # note 自部署包（Deploy to Cloudflare）
 
-这个目录由仓库根目录的 `pnpm selfhost:bundle` 生成，供 [Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note/tree/main/deploy) 一键部署使用：
+这个目录由仓库根目录的 `pnpm selfhost:bundle` 生成，并同步到独立仓库 https://github.com/iamnowhere001/note-deploy ，供 [Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note-deploy) 一键部署使用：
 
 - `worker.js`：打包后的 Worker（Hono API + 静态资源入口）；
 - `web/`：构建好的 Web 客户端；

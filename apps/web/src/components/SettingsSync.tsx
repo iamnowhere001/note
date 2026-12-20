@@ -10,7 +10,7 @@ import { IconMonitor } from './Icon.tsx';
 import { passkeySupported } from '../api/passkey.ts';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 
-const DEPLOY_URL = 'https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note/tree/main/deploy';
+const DEPLOY_URL = 'https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note-deploy';
 
 interface Props {
   sync: SyncUiState;
