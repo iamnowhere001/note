@@ -96,6 +96,8 @@ const REQUIRED_KEYS = [
   'trashExpired',
   'tagExportMarkdown',
   'tagExportFailed',
+  'reviewRhythmLabel',
+  'reviewRhythmDesc',
 ] as const;
 
 describe('文案快照（copy.ts 是界面文案唯一来源）', () => {

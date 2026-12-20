@@ -49,15 +49,16 @@ describe('回顾偏好与本地盐值（ADR-0009）', () => {
       count: 7,
       minAgeDays: 30,
       remindAt: '21:05',
+      rhythm: true,
     });
   });
 
   it('偏好写回后可读，非法值写回时被规范化', () => {
     const s = memStorage();
-    writeReviewPrefs({ scopeTag: '工作/产品', count: 3, minAgeDays: 3, remindAt: '09:30' }, s);
-    expect(readReviewPrefs(s)).toEqual({ scopeTag: '工作/产品', count: 3, minAgeDays: 3, remindAt: '09:30' });
-    writeReviewPrefs({ scopeTag: null, count: 9 as unknown as 5, minAgeDays: 7, remindAt: 'bad' }, s);
-    expect(readReviewPrefs(s)).toEqual({ scopeTag: null, count: 5, minAgeDays: 7, remindAt: null });
+    writeReviewPrefs({ scopeTag: '工作/产品', count: 3, minAgeDays: 3, remindAt: '09:30', rhythm: true }, s);
+    expect(readReviewPrefs(s)).toEqual({ scopeTag: '工作/产品', count: 3, minAgeDays: 3, remindAt: '09:30', rhythm: true });
+    writeReviewPrefs({ scopeTag: null, count: 9 as unknown as 5, minAgeDays: 7, remindAt: 'bad', rhythm: true }, s);
+    expect(readReviewPrefs(s)).toEqual({ scopeTag: null, count: 5, minAgeDays: 7, remindAt: null, rhythm: true });
   });
 
   it('「换一批」盐值按日期独立递增，非法存储归零', () => {
@@ -79,7 +80,7 @@ describe('回顾偏好与本地盐值（ADR-0009）', () => {
   });
 
   it('提醒开关：开启补默认时刻并保留已有时间，关闭清空时间且其余偏好不变', () => {
-    const base = { scopeTag: '读书', count: 7 as const, minAgeDays: 30 as const, remindAt: null };
+    const base = { scopeTag: '读书', count: 7 as const, minAgeDays: 30 as const, remindAt: null, rhythm: true };
     expect(setReviewReminder(base, true)).toEqual({ ...base, remindAt: DEFAULT_REMIND_AT });
     expect(setReviewReminder({ ...base, remindAt: '08:15' }, true)).toEqual({ ...base, remindAt: '08:15' });
     expect(setReviewReminder({ ...base, remindAt: '08:15' }, false)).toEqual(base);

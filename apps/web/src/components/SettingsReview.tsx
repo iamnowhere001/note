@@ -68,6 +68,16 @@ export function SettingsReview({ tags }: { tags: TagCount[] }) {
         )}
       </SettingsGroup>
 
+      <SettingsGroup label={COPY.reviewRhythmGroup} footnote={COPY.reviewRhythmHint}>
+        <SettingsRow title={COPY.reviewRhythmLabel} desc={COPY.reviewRhythmDesc}>
+          <Switch
+            checked={prefs.rhythm}
+            label={COPY.reviewRhythmLabel}
+            onChange={(next) => update({ ...prefs, rhythm: next })}
+          />
+        </SettingsRow>
+      </SettingsGroup>
+
       <SettingsGroup label={COPY.reviewScopeGroup}>
         <SettingsRow stack title={COPY.reviewPrefsScope} desc={COPY.reviewScopeDesc}>
           <SelectField

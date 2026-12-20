@@ -62,3 +62,98 @@ describe('每日回顾确定性选卡（v3.0 §3.6）', () => {
     );
   });
 });
+
+import { selectRhythmicReview, type ReviewRhythm } from './review.ts';
+
+function rhythm(over: Partial<ReviewRhythm> = {}): ReviewRhythm {
+  return { reviewedDates: {}, ...over };
+}
+
+describe('回顾节律：久未回顾加权与轻度间隔（M7-02）', () => {
+  it('同一输入多次调用一致且与候选顺序无关；换一批（salt+1）结果变化', () => {
+    const list = candidates(60);
+    const reviewedDates = { 'note-0': ['2026-12-10'], 'note-3': ['2026-12-18'], 'note-9': ['2026-11-20'] };
+    const a = selectRhythmicReview(list, opts(), rhythm({ reviewedDates }));
+    const b = selectRhythmicReview(list, opts(), rhythm({ reviewedDates }));
+    const reversed = selectRhythmicReview([...list].reverse(), opts(), rhythm({ reviewedDates }));
+    expect(a).toEqual(b);
+    expect(a).toEqual(reversed);
+    expect(a).toHaveLength(5);
+    const shuffled = selectRhythmicReview(list, opts({ salt: 1 }), rhythm({ reviewedDates }));
+    expect(shuffled).toHaveLength(5);
+    expect(shuffled).not.toEqual(a);
+  });
+
+  it('weight=0 且 spacingDays=0 时与 M6 原选卡完全一致', () => {
+    const list = candidates(80);
+    const reviewedDates = { 'note-1': ['2026-12-18'], 'note-7': ['2026-12-01'], 'note-20': ['2026-12-19'] };
+    for (const salt of [0, 1, 2]) {
+      const old = selectDailyReview(list, opts({ salt }));
+      const next = selectRhythmicReview(list, opts({ salt }), rhythm({ reviewedDates, weight: 0, spacingDays: 0 }));
+      expect(next).toEqual(old);
+    }
+  });
+
+  it('轻度间隔：间隔内刚回顾过的卡片让位，不进入首选', () => {
+    const list = candidates(40);
+    // note-10..note-14 昨天刚回顾过（间隔 3 天内）
+    const recent: Record<string, string[]> = {};
+    for (let i = 10; i < 15; i += 1) recent[`note-${i}`] = ['2026-12-18'];
+    const picked = selectRhythmicReview(list, opts(), rhythm({ reviewedDates: recent, spacingDays: 3 }));
+    expect(picked).toHaveLength(5);
+    for (const id of picked) expect(recent[id]).toBeUndefined();
+  });
+
+  it('候选不足时用间隔内的卡片补位，且距上次回顾更久的优先', () => {
+    const list = [
+      { id: 'a', createdAt: NOW - 40 * DAY },
+      { id: 'b', createdAt: NOW - 40 * DAY },
+      { id: 'c', createdAt: NOW - 40 * DAY },
+    ];
+    const reviewedDates = { a: ['2026-12-17'], b: ['2026-12-10'], c: ['2026-12-16'] };
+    const picked = selectRhythmicReview(list, opts({ count: 3 }), rhythm({ reviewedDates, spacingDays: 5 }));
+    expect(picked).toEqual(['b', 'c', 'a']);
+  });
+
+  it('久未回顾加权：weight=1 时最久未回顾（未回顾过则距创建最久）的卡片排前面', () => {
+    const list = [
+      { id: 'old-never', createdAt: NOW - 90 * DAY },
+      { id: 'recently-seen', createdAt: NOW - 90 * DAY },
+      { id: 'mid-never', createdAt: NOW - 20 * DAY },
+      { id: 'stale-seen', createdAt: NOW - 90 * DAY },
+    ];
+    const reviewedDates = { 'recently-seen': ['2026-12-18'], 'stale-seen': ['2026-11-10'] };
+    const picked = selectRhythmicReview(
+      list,
+      opts({ count: 2 }),
+      rhythm({ reviewedDates, weight: 1, spacingDays: 0, recencyDays: 30 }),
+    );
+    expect(picked).toEqual(['old-never', 'stale-seen']);
+  });
+
+  it('当天记录的回顾日期不参与当天选卡，只认严格早于今天的回顾', () => {
+    const list = candidates(30);
+    const before = selectRhythmicReview(list, opts(), rhythm({ reviewedDates: { 'note-2': ['2026-12-10'] } }));
+    const sameDay = selectRhythmicReview(
+      list,
+      opts(),
+      rhythm({ reviewedDates: { 'note-2': ['2026-12-10', '2026-12-19'] } }),
+    );
+    expect(sameDay).toEqual(before);
+    // 只有当天记录时等同于从未回顾过
+    const onlyToday = selectRhythmicReview(list, opts(), rhythm({ reviewedDates: { 'note-2': ['2026-12-19'] } }));
+    const never = selectRhythmicReview(list, opts(), rhythm());
+    expect(onlyToday).toEqual(never);
+  });
+
+  it('坏数据与空候选不崩：非法日期被忽略，空候选返回空数组', () => {
+    const list = candidates(20);
+    const sanitized = selectRhythmicReview(
+      list,
+      opts(),
+      rhythm({ reviewedDates: { 'note-1': ['not-a-date', '2026-02-30x'] } }),
+    );
+    expect(sanitized).toHaveLength(5);
+    expect(selectRhythmicReview([], opts(), rhythm())).toEqual([]);
+  });
+});

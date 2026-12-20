@@ -13,9 +13,11 @@ export interface ReviewPrefs {
   minAgeDays: ReviewAge;
   /** 提醒时间 "HH:MM"；null = 关闭 */
   remindAt: string | null;
+  /** 回顾节律（M7-02）：久未回顾加权 + 轻度间隔；关闭后与 M6 选卡完全一致 */
+  rhythm: boolean;
 }
 
-export const DEFAULT_REVIEW_PREFS: ReviewPrefs = { scopeTag: null, count: 5, minAgeDays: 7, remindAt: null };
+export const DEFAULT_REVIEW_PREFS: ReviewPrefs = { scopeTag: null, count: 5, minAgeDays: 7, remindAt: null, rhythm: true };
 /** 打开回顾提醒开关时使用的默认时刻 */
 export const DEFAULT_REMIND_AT = '21:00';
 
@@ -34,6 +36,11 @@ export interface PrefsStorage {
 const PREFS_KEY = 'note.review.prefs';
 const SALT_PREFIX = 'note.review.salt.';
 const REMINDED_PREFIX = 'note.review.reminded.';
+const DONE_PREFIX = 'note.review.done.';
+const SEEN_KEY = 'note.review.seen';
+/** 每张卡片最多保留的已回顾日期数（只用于节律加权，旧日期影响很小） */
+export const MAX_SEEN_DATES = 8;
+export const MAX_SEEN_NOTES = 5000;
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 function defaultStorage(): PrefsStorage | null {
@@ -54,7 +61,8 @@ export function normalizeReviewPrefs(raw: unknown): ReviewPrefs {
     : DEFAULT_REVIEW_PREFS.minAgeDays;
   const scopeTag = typeof obj.scopeTag === 'string' && obj.scopeTag.trim().length > 0 ? obj.scopeTag : null;
   const remindAt = typeof obj.remindAt === 'string' && TIME_RE.test(obj.remindAt) ? obj.remindAt : null;
-  return { scopeTag, count, minAgeDays: age, remindAt };
+  const rhythm = typeof obj.rhythm === 'boolean' ? obj.rhythm : DEFAULT_REVIEW_PREFS.rhythm;
+  return { scopeTag, count, minAgeDays: age, remindAt, rhythm };
 }
 
 export function readReviewPrefs(storage: PrefsStorage | null = defaultStorage()): ReviewPrefs {
@@ -149,4 +157,81 @@ export function reviewReminderDue(
   if (wasReviewReminded(date, storage)) return false;
   const d = new Date(now);
   return d.getHours() * 60 + d.getMinutes() >= at.hour * 60 + at.minute;
+}
+
+/** 本地日期 YYYY-MM-DD 合法性（只认这种格式，其余忽略） */
+function isDateKey(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return false;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return d.getFullYear() === Number(m[1]) && d.getMonth() === Number(m[2]) - 1 && d.getDate() === Number(m[3]);
+}
+
+/** 已回顾记录（M7-02）：noteId → 最近回顾过的本地日期（升序，最多 MAX_SEEN_DATES 个），只存设备本地 */
+export function readReviewedDates(storage: PrefsStorage | null = defaultStorage()): Record<string, string[]> {
+  if (!storage) return {};
+  try {
+    const raw = storage.getItem(SEEN_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const out: Record<string, string[]> = {};
+    for (const [id, dates] of Object.entries(parsed as Record<string, unknown>)) {
+      if (!Array.isArray(dates)) continue;
+      const clean = [...new Set(dates.filter(isDateKey))].sort().slice(-MAX_SEEN_DATES);
+      if (clean.length > 0) out[id] = clean;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** 记录今天在回顾页看到的卡片：按日期去重、每张保留最近若干次，并顺便清理最久未回顾的旧条目 */
+export function recordReviewed(
+  date: string,
+  noteIds: readonly string[],
+  storage: PrefsStorage | null = defaultStorage(),
+): void {
+  if (!storage || !isDateKey(date) || noteIds.length === 0) return;
+  try {
+    const map = readReviewedDates(storage);
+    for (const id of noteIds) {
+      if (typeof id !== 'string' || id.length === 0) continue;
+      const prev = map[id] ?? [];
+      if (prev[prev.length - 1] === date || prev.includes(date)) continue;
+      map[id] = [...prev, date].sort().slice(-MAX_SEEN_DATES);
+    }
+    const ids = Object.keys(map);
+    if (ids.length > MAX_SEEN_NOTES) {
+      ids.sort((a, b) => {
+        const la = map[a]![map[a]!.length - 1]!;
+        const lb = map[b]![map[b]!.length - 1]!;
+        return lb.localeCompare(la) || a.localeCompare(b);
+      });
+      for (const id of ids.slice(MAX_SEEN_NOTES)) delete map[id];
+    }
+    storage.setItem(SEEN_KEY, JSON.stringify(map));
+  } catch {
+    // 配额不足或存储不可用时忽略：已回顾记录只影响节律加权，不影响卡片数据
+  }
+}
+
+/** 今日是否已回顾（M7-05 托盘小标记用；设备本地） */
+export function markReviewDone(date: string, storage: PrefsStorage | null = defaultStorage()): void {
+  try {
+    storage?.setItem(DONE_PREFIX + date, '1');
+  } catch {
+    // ignore
+  }
+}
+
+export function wasReviewDone(date: string, storage: PrefsStorage | null = defaultStorage()): boolean {
+  if (!storage) return false;
+  try {
+    return storage.getItem(DONE_PREFIX + date) === '1';
+  } catch {
+    return false;
+  }
 }

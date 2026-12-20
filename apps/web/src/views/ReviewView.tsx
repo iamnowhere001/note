@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
-import { selectDailyReview } from '@note/core';
 import { COPY, reviewSubtitle } from '../copy.ts';
 import { MemoCard } from '../components/MemoCard.tsx';
 import { ReviewScopeControls } from '../components/ReviewPrefsPanel.tsx';
 import {
   bumpReviewSalt,
+  markReviewDone,
   readReviewPrefs,
   readReviewSalt,
+  recordReviewed,
   subscribeReviewPrefs,
   writeReviewPrefs,
   type ReviewPrefs,
 } from '../reviewPrefs.ts';
+import { pickReviewIds } from '../reviewRhythm.ts';
 import { dateKey, filterReviewScope, tagCounts, type NoteView } from '../view.ts';
 import type { NoteActions } from '../types.ts';
 
@@ -43,7 +45,7 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
 
   const candidates = useMemo(() => filterReviewScope(notes, prefs.scopeTag), [notes, prefs.scopeTag]);
   const chosen = useMemo(() => {
-    const ids = selectDailyReview(
+    const ids = pickReviewIds(
       candidates.map((n) => ({ id: n.id, createdAt: n.createdAt })),
       {
         now,
@@ -53,10 +55,20 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
         salt,
         date,
       },
+      prefs,
     );
     const byId = new Map(candidates.map((n) => [n.id, n]));
     return ids.map((id) => byId.get(id)).filter((n): n is NoteView => n !== undefined);
-  }, [candidates, now, prefs.minAgeDays, prefs.count, salt, userKey, date]);
+  }, [candidates, now, prefs.minAgeDays, prefs.count, prefs.rhythm, salt, userKey, date]);
+
+  // 看到即已回顾（M7-02 节律只认今天之前的记录，当天写入不会改变当天选卡）
+  const chosenKey = chosen.map((n) => n.id).join(',');
+  useEffect(() => {
+    if (chosenKey.length === 0) return;
+    const ids = chosenKey.split(',');
+    recordReviewed(date, ids);
+    markReviewDone(date);
+  }, [date, chosenKey]);
 
   return (
     <div className="pb-10">
