@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { COPY } from '../copy.ts';
 import { MIN_PASSWORD_LENGTH } from '../authParams.ts';
 import { ApiTokensPanel } from './ApiTokensPanel.tsx';
+import { PasskeysPanel } from './PasskeysPanel.tsx';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 
 interface Props {
@@ -104,6 +105,8 @@ export function AccountSecurityPanel({ baseUrl, onChangePassword, onDeleteAccoun
           )}
         </div>
       </SettingsGroup>
+
+      <PasskeysPanel baseUrl={baseUrl} />
 
       <ApiTokensPanel baseUrl={baseUrl} />
 

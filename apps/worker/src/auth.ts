@@ -173,6 +173,8 @@ export async function deleteAllCloudData(env: Env, files: R2BucketLike, now: num
     }
   }
   const tables = [
+    'passkeys',
+    'webauthn_challenges',
     'api_tokens',
     'sessions',
     'devices',

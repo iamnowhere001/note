@@ -45,6 +45,7 @@ export interface SyncUiState {
 export interface SettingsCallbacks {
   setBaseUrl: (url: string) => void;
   login: (email: string, password: string) => Promise<string | null>;
+  loginPasskey: () => Promise<string | null>;
   setup: (token: string, email: string, password: string) => Promise<string | null>;
   logout: () => Promise<void>;
   syncNow: () => void;

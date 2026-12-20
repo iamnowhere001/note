@@ -7,6 +7,7 @@ import { connectionInfoText, isServerOutdated, syncAgoLabel, syncHasAccount, syn
 import { downloadBytes } from '../export.ts';
 import type { SettingsCallbacks, SyncUiState } from '../types.ts';
 import { IconMonitor } from './Icon.tsx';
+import { passkeySupported } from '../passkey.ts';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 
 const DEPLOY_URL = 'https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note/tree/main/deploy';
@@ -282,6 +283,18 @@ function ConnectSync({ sync, cb, desktop }: { sync: SyncUiState; cb: SettingsCal
     }
   };
 
+  const loginWithPasskey = async () => {
+    setMsg(null);
+    setBusy(true);
+    try {
+      const err = await cb.loginPasskey();
+      if (err) setMsg(err);
+      else setPassword('');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const connect = async () => {
     const origin = normalizeOrigin(baseDraft) || (desktop ? '' : window.location.origin);
     if (!origin) {
@@ -441,6 +454,15 @@ function ConnectSync({ sync, cb, desktop }: { sync: SyncUiState; cb: SettingsCal
             )}
           </div>
         </SettingsGroup>
+          )}
+          {!needsSetup && params !== null && passkeySupported() && (
+            <SettingsGroup label={COPY.passkeyLoginGroup}>
+              <SettingsRow title={COPY.passkeyLoginTitle} desc={COPY.passkeyLoginDesc}>
+                <button type="button" className="btn btn-line btn-sm" disabled={busy} onClick={() => void loginWithPasskey()}>
+                  {COPY.passkeyLoginButton}
+                </button>
+              </SettingsRow>
+            </SettingsGroup>
           )}
         </>
       )}

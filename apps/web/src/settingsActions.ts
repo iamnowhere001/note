@@ -17,6 +17,7 @@ import { normalizeOrigin } from './desktopToken.ts';
 import { backupFileName, downloadBytes, exportZip, importBackup } from './export.ts';
 import { linkAttachmentsToNote } from './attachment-registry.ts';
 import { isTauri, tauriInvoke } from './tauri.ts';
+import { signInWithPasskey } from './passkey.ts';
 import { desktopMerged } from './settingsCopy.ts';
 import type { SettingsCallbacks, ThemeMode } from './types.ts';
 import type { WebNoteStore } from './web-store.ts';
@@ -88,6 +89,18 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
         const switched = await activateDesktopOrigin(base());
         if (switched) return switched;
         d.setEmail(em.trim().toLowerCase());
+        return null;
+      } catch {
+        return OFFLINE_HINT;
+      }
+    },
+    async loginPasskey() {
+      try {
+        const r = await signInWithPasskey(base());
+        if (!r.ok) return r.message ?? COPY.loginFailed;
+        const switched = await activateDesktopOrigin(base());
+        if (switched) return switched;
+        if (r.email) d.setEmail(r.email);
         return null;
       } catch {
         return OFFLINE_HINT;

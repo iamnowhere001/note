@@ -27,6 +27,27 @@ export function base64UrlEncode(bytes: Uint8Array): string {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
+/** base64url 解码：非法字符或长度返回 null（WebAuthn 客户端字段校验用） */
+export function base64UrlDecode(input: string): Uint8Array | null {
+  if (!/^[A-Za-z0-9_-]*$/.test(input)) return null;
+  const pad = input.length % 4 === 0 ? '' : '='.repeat(4 - (input.length % 4));
+  try {
+    const bin = atob(input.replace(/-/g, '+').replace(/_/g, '/') + pad);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+export function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
+  let diff = a.length ^ b.length;
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i += 1) diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
+  return diff === 0;
+}
+
 export function randomToken(bytes = 32): string {
   const buf = new Uint8Array(bytes);
   crypto.getRandomValues(buf);

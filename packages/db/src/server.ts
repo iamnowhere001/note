@@ -122,8 +122,28 @@ CREATE TABLE api_tokens (
 );
 `;
 
+const m0003 = /* sql */ `
+CREATE TABLE passkeys (
+  id           TEXT PRIMARY KEY,
+  name         TEXT NOT NULL,
+  public_key   TEXT NOT NULL,
+  sign_count   INTEGER NOT NULL DEFAULT 0,
+  transports   TEXT NOT NULL DEFAULT '[]',
+  created_at   INTEGER NOT NULL,
+  last_used_at INTEGER
+);
+
+CREATE TABLE webauthn_challenges (
+  challenge  TEXT PRIMARY KEY,
+  kind       TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+`;
+
 export const SERVER_MIGRATIONS: Migration[] = [
   { version: 1, name: 'init', sql: m0001 },
   { version: 2, name: 'api_tokens', sql: m0002 },
+  { version: 3, name: 'passkeys', sql: m0003 },
 ];
 export const LATEST_SERVER_SCHEMA_VERSION = SERVER_MIGRATIONS[SERVER_MIGRATIONS.length - 1]!.version;

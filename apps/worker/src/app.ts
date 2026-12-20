@@ -26,6 +26,14 @@ import { handleMaintenance } from './maintenance.ts';
 import { handlePull } from './pull.ts';
 import { handlePush } from './push.ts';
 import {
+  handleDeletePasskey,
+  handleListPasskeys,
+  handleLoginOptions,
+  handleLoginVerify,
+  handleRegisterOptions,
+  handleRegisterVerify,
+} from './passkeys.ts';
+import {
   handleCapture,
   handleCreateToken,
   handleListTokens,
@@ -186,6 +194,27 @@ export function createApp() {
       limits: { ...LIMITS },
     });
   });
+
+  // Passkey（WebAuthn，M7-04 / ADR-0013）：注册需已登录；登录选项/校验免鉴权但受 Origin 校验约束
+  app.post('/api/v1/auth/passkey/register/options', requireAuth, async (c) => {
+    return handleRegisterOptions(c.env, c.req.raw, c.get('auth'));
+  });
+
+  app.post('/api/v1/auth/passkey/register/verify', requireAuth, async (c) => {
+    const body: unknown = await c.req.json().catch(() => null);
+    return handleRegisterVerify(c.env, c.req.raw, body);
+  });
+
+  app.post('/api/v1/auth/passkey/login/options', async (c) => handleLoginOptions(c.env, c.req.raw));
+
+  app.post('/api/v1/auth/passkey/login/verify', async (c) => {
+    const body: unknown = await c.req.json().catch(() => null);
+    return handleLoginVerify(c.env, c.req.raw, body);
+  });
+
+  app.get('/api/v1/auth/passkeys', requireAuth, async (c) => handleListPasskeys(c.env));
+
+  app.delete('/api/v1/auth/passkeys/:id', requireAuth, async (c) => handleDeletePasskey(c.env, c.req.param('id') ?? ''));
 
   app.post('/api/v1/sync/push', requireAuth, async (c) => {
     const body: unknown = await c.req.json().catch(() => null);

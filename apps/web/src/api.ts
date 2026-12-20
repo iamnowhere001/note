@@ -355,6 +355,97 @@ export async function revokeApiToken(baseUrl: string, id: string): Promise<boole
   return res.status === 200;
 }
 
+export interface PasskeyCredentialDescriptor {
+  id: string;
+  type: 'public-key';
+  transports?: string[];
+}
+
+export interface PasskeyRegisterOptions {
+  challenge: string;
+  rpId: string;
+  rpName: string;
+  timeout: number;
+  user: { id: string; name: string; displayName: string };
+  excludeCredentials: PasskeyCredentialDescriptor[];
+}
+
+export interface PasskeyLoginOptions {
+  challenge: string;
+  rpId: string;
+  timeout: number;
+  userVerification: string;
+  allowCredentials: PasskeyCredentialDescriptor[];
+}
+
+export interface PasskeyInfo {
+  id: string;
+  name: string;
+  createdAt: number;
+  lastUsedAt: number | null;
+  transports?: string[];
+}
+
+export async function fetchPasskeys(baseUrl: string): Promise<PasskeyInfo[]> {
+  const res = await fetch(`${baseUrl}/api/v1/auth/passkeys`, {
+    credentials: credentialsFor(),
+    headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
+  });
+  if (res.status !== 200) return [];
+  const body = (await res.json().catch(() => null)) as { passkeys?: PasskeyInfo[] } | null;
+  return body?.passkeys ?? [];
+}
+
+export async function deletePasskey(baseUrl: string, id: string): Promise<boolean> {
+  const res = await fetch(`${baseUrl}/api/v1/auth/passkeys/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    credentials: credentialsFor(),
+    headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
+  });
+  return res.status === 200;
+}
+
+export async function passkeyRegisterOptions(baseUrl: string): Promise<PasskeyRegisterOptions | { error: string; message: string }> {
+  const res = await postJson<Record<string, unknown> | null>(baseUrl, '/api/v1/auth/passkey/register/options', {});
+  if (res.status === 200 && res.body && typeof res.body.challenge === 'string') return res.body as unknown as PasskeyRegisterOptions;
+  return { error: 'failed', message: typeof res.body?.message === 'string' ? res.body.message : '无法开始添加 Passkey' };
+}
+
+export async function passkeyRegisterVerify(
+  baseUrl: string,
+  payload: { id: string; clientDataJSON: string; attestationObject: string; name: string; transports: string[] },
+): Promise<{ ok: boolean; message?: string }> {
+  const res = await postJson<Record<string, unknown> | null>(baseUrl, '/api/v1/auth/passkey/register/verify', payload);
+  if (res.status === 201) return { ok: true };
+  return { ok: false, message: typeof res.body?.message === 'string' ? res.body.message : '添加 Passkey 失败' };
+}
+
+export async function passkeyLoginOptions(baseUrl: string): Promise<{ ok: true; options: PasskeyLoginOptions } | { ok: false; message: string }> {
+  try {
+    const res = await postJson<Record<string, unknown> | null>(baseUrl, '/api/v1/auth/passkey/login/options', {});
+    if (res.status === 200 && res.body && typeof res.body.challenge === 'string') {
+      return { ok: true, options: res.body as unknown as PasskeyLoginOptions };
+    }
+    return { ok: false, message: typeof res.body?.message === 'string' ? res.body.message : '无法使用 Passkey 登录' };
+  } catch {
+    return { ok: false, message: '连接不上服务器，请检查网络后重试。' };
+  }
+}
+
+export async function passkeyLoginVerify(
+  baseUrl: string,
+  payload: { id: string; clientDataJSON: string; authenticatorData: string; signature: string; userHandle?: string },
+): Promise<AuthResult & { email?: string }> {
+  const res = await postJson<Record<string, unknown> | null>(baseUrl, '/api/v1/auth/passkey/login/verify', {
+    ...payload,
+    device: devicePayload(),
+    channel: deviceChannel(),
+  });
+  const base = await rememberDesktopToken(baseUrl, res);
+  if (base.ok && typeof res.body?.email === 'string') return { ...base, email: res.body.email };
+  return base;
+}
+
 export interface BackupInfo {
   date: string;
   parts: number;

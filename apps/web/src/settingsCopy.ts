@@ -123,6 +123,19 @@ export const SETTINGS_COPY = {
   dataClearCacheDesc: '删除这台设备上缓存的图片文件，卡片与云端不受影响。',
   dataLocalTitle: '本地数据',
   dataClearLocalDesc: '清空这台设备上的本地数据；云端数据不受影响，重新同步会重新拉取。',
+  passkeyGroup: 'Passkey（免密登录）',
+  passkeyDesc: '用这台设备的指纹、面容或安全密钥直接登录，不用输入密码；密码登录仍然可用。',
+  passkeyNameLabel: 'Passkey 名称',
+  passkeyNamePlaceholder: '例如：MacBook Touch ID',
+  passkeyAdd: '添加 Passkey',
+  passkeyRemove: '移除',
+  passkeyEmpty: '还没有添加 Passkey。',
+  passkeyUnsupported: '当前环境不支持 Passkey（需要在支持 WebAuthn 的浏览器里通过 HTTPS 访问），仍可使用密码登录。',
+  passkeyHint: 'Passkey 只在浏览器里登记与登录；桌面端请继续使用密码登录。移除后立即失效，已登录的设备不会被踢下线。',
+  passkeyLoginGroup: 'Passkey 登录',
+  passkeyLoginTitle: '使用 Passkey 免密登录',
+  passkeyLoginDesc: '不输入密码，直接用这台设备上的指纹、面容或安全密钥验证。',
+  passkeyLoginButton: '用 Passkey 登录',
   apiTokensGroup: '个人 API Token',
   apiTokensDesc: '给快捷指令、Raycast、脚本或 Agent 用：发送一条纯文本卡片，或只读最近卡片。',
   apiTokenNameLabel: 'Token 名称',
@@ -213,5 +226,13 @@ export function apiTokenRevokeConfirm(name: string): string {
 }
 
 export function apiTokenLastUsed(ts: number | null, date: string): string {
+  return ts === null ? '从未使用' : `最近使用：${date}`;
+}
+
+export function passkeyRemoveConfirm(name: string): string {
+  return `移除「${name}」后将无法再用它登录。`;
+}
+
+export function passkeyLastUsed(ts: number | null, date: string): string {
   return ts === null ? '从未使用' : `最近使用：${date}`;
 }

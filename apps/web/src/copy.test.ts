@@ -100,6 +100,8 @@ const REQUIRED_KEYS = [
   'reviewRhythmDesc',
   'apiTokensGroup',
   'apiTokenHint',
+  'passkeyGroup',
+  'passkeyLoginButton',
 ] as const;
 
 describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
