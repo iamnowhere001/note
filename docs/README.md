@@ -9,6 +9,8 @@
 | 产品与技术主规格 | `../Note-产品与技术方案-v3.0.md` | 只按 `spec-index.md` 跳读对应章节（108KB） |
 | Agent 协作与迭代架构 | `../Note-Agent协作开发与可持续迭代架构.md` | 理解上下文层、守卫、Token 效率、DoD |
 | 历史归档（v1 / v2 / 审查意见） | `archive/` | 只在追溯 v3.0 决策依据时读；规则以 v3.0 + ADR + 测试为准 |
+| 部署到自己的 Cloudflare（BYOC） | `deploy.md` | 部署/升级/自检自己的 note 服务器、Deploy to Cloudflare 与排障 |
+| 发布与签名策略 | `release.md` | 打桌面安装包、自签/公证与版本回滚 |
 | 迭代路线图 | `ROADMAP.md` | 决定下一步做什么：现状盘点、M5–M8+ 优先级与待拍板项 |
 | 当前任务卡与模板 | `tasks/README.md` | 每次开工：找任务卡、复制验收清单 |
 | 体验不变量 E1–E10 | `product/invariants.md` | 加界面状态/文案/交互/性能相关改动时 |

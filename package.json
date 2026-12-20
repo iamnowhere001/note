@@ -21,15 +21,20 @@
     "verify:guards": "node scripts/verify/guards.mjs",
     "verify:ux": "pnpm --filter @note/web exec vitest run src/tokens.test.ts src/copy.test.ts",
     "verify:budget": "node scripts/verify/budget.mjs",
-    "verify": "pnpm verify:guards && pnpm check && pnpm test:sync && pnpm test:contract && pnpm build && pnpm verify:budget",
+    "verify": "pnpm verify:guards && pnpm test:selfhost && pnpm check && pnpm test:sync && pnpm test:contract && pnpm build && pnpm verify:budget",
     "dev:web": "pnpm --filter @note/web dev",
     "dev:worker": "pnpm --filter @note/worker dev",
     "desktop:dev": "pnpm --filter @note/desktop desktop:dev",
     "desktop:build": "pnpm --filter @note/desktop desktop:build",
     "deploy:worker": "pnpm --filter @note/worker deploy",
     "backup:restore": "node scripts/backup-restore.mjs",
+    "selfhost": "node scripts/selfhost.mjs",
+    "selfhost:upgrade": "node scripts/selfhost.mjs upgrade",
+    "selfhost:doctor": "node scripts/selfhost.mjs doctor",
+    "selfhost:bundle": "node scripts/selfhost-bundle.mjs",
     "close-card": "node scripts/close-card.mjs",
-    "screenshot": "node scripts/screenshot.mjs"
+    "screenshot": "node scripts/screenshot.mjs",
+    "test:selfhost": "node --test scripts/selfhost-lib.test.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

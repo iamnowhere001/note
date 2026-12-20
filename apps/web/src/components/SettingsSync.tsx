@@ -1,11 +1,14 @@
 /** 设置 · 同步与设备：本地模式说明、账号状态、设备会话、云端备份与服务器登录 */
 import { useCallback, useEffect, useState } from 'react';
 import { COPY } from '../copy.ts';
-import { fetchAuthParams, type AuthParams } from '../api.ts';
+import { fetchAuthParams, fetchHealth, type AuthParams } from '../api.ts';
+import { normalizeOrigin } from '../desktopToken.ts';
 import { syncAgoLabel, syncHasAccount, syncLastLabel, syncPendingLabel, syncRevokeConfirm } from '../settingsCopy.ts';
 import type { SettingsCallbacks, SyncUiState } from '../types.ts';
 import { IconMonitor } from './Icon.tsx';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
+
+const DEPLOY_URL = 'https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note/tree/main/deploy';
 
 interface Props {
   sync: SyncUiState;
@@ -139,6 +142,11 @@ function ConnectSync({ sync, cb, desktop }: { sync: SyncUiState; cb: SettingsCal
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [baseDraft, setBaseDraft] = useState(sync.baseUrl);
+  const [showConnect, setShowConnect] = useState(!desktop || !!sync.baseUrl);
+  const [testing, setTesting] = useState(false);
+  const [testMsg, setTestMsg] = useState<string | null>(null);
+  const [testFail, setTestFail] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const loadParams = useCallback(() => {
     if (desktop && !sync.baseUrl) {
@@ -188,12 +196,43 @@ function ConnectSync({ sync, cb, desktop }: { sync: SyncUiState; cb: SettingsCal
     }
   };
 
-  const saveBase = () => {
-    const clean = baseDraft.trim().replace(/\/+$/, '');
-    setMsg(null);
-    setParams(null);
-    setReady(false);
-    cb.setBaseUrl(clean);
+  const connect = async () => {
+    const origin = normalizeOrigin(baseDraft) || (desktop ? '' : window.location.origin);
+    if (!origin) {
+      setTestFail(true);
+      setTestMsg(COPY.serverAddressNeeded);
+      return;
+    }
+    setTesting(true);
+    setTestFail(false);
+    setTestMsg(COPY.syncConnecting);
+    const health = await fetchHealth(origin);
+    setTesting(false);
+    if (!health.ok || !health.compatible) {
+      setTestFail(true);
+      setTestMsg(health.message ?? COPY.syncOffline);
+      return;
+    }
+    setTestMsg(`${COPY.connectOk}${health.info?.name ?? 'note'}${health.info?.needsSetup ? COPY.connectNeedsSetup : ''}`);
+    if (origin !== sync.baseUrl) {
+      setBaseDraft(origin);
+      setMsg(null);
+      setParams(null);
+      setReady(false);
+      cb.setBaseUrl(origin);
+    } else {
+      loadParams();
+    }
+  };
+
+  const copyCommand = async () => {
+    try {
+      await navigator.clipboard.writeText('pnpm selfhost');
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // 剪贴板不可用时命令已显示在上方提示里
+    }
   };
 
   const needsSetup = params?.needsSetup ?? false;
@@ -205,40 +244,65 @@ function ConnectSync({ sync, cb, desktop }: { sync: SyncUiState; cb: SettingsCal
 
   return (
     <>
-      <SettingsGroup label={COPY.syncServerGroup}>
-        {!desktop && (
-          <SettingsRow title={COPY.localOnly} desc={COPY.syncLocalDesc}>
-            {sync.baseUrl ? <span className="pill">{sync.baseUrl}</span> : undefined}
-          </SettingsRow>
-        )}
-        <SettingsRow stack title={desktop ? COPY.serverLabel : '自定义服务器地址'}>
-          <div className="settings-inline-form">
-            <input
-              className="field min-w-0 flex-1"
-              value={baseDraft}
-              onChange={(e) => setBaseDraft(e.target.value)}
-              placeholder="https://note.example.workers.dev"
-              inputMode="url"
-              aria-label={COPY.serverLabel}
-            />
-            <button type="button" className="btn btn-line" onClick={saveBase}>
-              {COPY.save}
-            </button>
-          </div>
+      <SettingsGroup label={COPY.syncCloudGroup}>
+        <SettingsRow title={COPY.syncCloudTitle} desc={COPY.syncCloudDesc}>
+          <span className="pill">{COPY.syncBetaPill}</span>
         </SettingsRow>
       </SettingsGroup>
+      <p className="settings-footnote">{COPY.syncBetaNote}</p>
+      <div className="settings-deploy">
+        <p className="settings-deploy-title">{COPY.deployTitle}</p>
+        <p className="settings-footnote">{COPY.deployDesc}</p>
+        <div className="settings-deploy-actions">
+          <a className="btn btn-primary btn-sm" href={DEPLOY_URL} target="_blank" rel="noreferrer">
+            {COPY.deployButton}
+          </a>
+          <button type="button" className="btn btn-line btn-sm" onClick={() => void copyCommand()}>
+            {copied ? COPY.deployCopied : COPY.deployCopy}
+          </button>
+        </div>
+        <p className="settings-footnote">{COPY.deployCliHint}</p>
+        <button
+          type="button"
+          className="settings-link"
+          aria-expanded={showConnect}
+          onClick={() => setShowConnect((v) => !v)}
+        >
+          {COPY.connectExisting}
+        </button>
+      </div>
 
-      {!ready ? (
-        <p className="settings-loading">{COPY.syncConnecting}</p>
-      ) : params === null ? (
-        desktop && !sync.baseUrl ? (
-          <p className="settings-footnote">{COPY.syncDesktopNeedServer}</p>
-        ) : (
-          <p className="settings-alert" role="status">
-            {COPY.syncOffline}
-          </p>
-        )
-      ) : (
+      {showConnect && (
+        <>
+          <SettingsGroup label={COPY.syncServerGroup} footnote={COPY.syncDesktopNeedServer}>
+            <SettingsRow stack title={COPY.syncServerAddress}>
+              <div className="settings-inline-form">
+                <input
+                  className="field min-w-0 flex-1"
+                  value={baseDraft}
+                  onChange={(e) => setBaseDraft(e.target.value)}
+                  placeholder="https://note.example.workers.dev"
+                  inputMode="url"
+                  aria-label={COPY.syncServerAddress}
+                />
+                <button type="button" className="btn btn-line" onClick={() => void connect()} disabled={testing}>
+                  {testing ? COPY.syncConnecting : COPY.connectTestButton}
+                </button>
+              </div>
+            </SettingsRow>
+          </SettingsGroup>
+          {testMsg && (
+            <p className={testFail ? 'settings-alert' : 'settings-footnote'} role={testFail ? 'alert' : 'status'}>
+              {testMsg}
+            </p>
+          )}
+          {!ready ? (
+            <p className="settings-loading">{COPY.syncConnecting}</p>
+          ) : params === null ? (
+            <p className="settings-alert" role="status">
+              {COPY.syncOffline}
+            </p>
+          ) : (
         <SettingsGroup label={needsSetup ? COPY.syncSetupGroup : COPY.syncLoginGroup} footnote={footnote}>
           {needsSetup && (
             <SettingsRow stack title={COPY.setupTokenLabel}>
@@ -291,6 +355,8 @@ function ConnectSync({ sync, cb, desktop }: { sync: SyncUiState; cb: SettingsCal
             )}
           </div>
         </SettingsGroup>
+          )}
+        </>
       )}
     </>
   );

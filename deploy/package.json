@@ -1,0 +1,18 @@
+{
+  "name": "note-selfhost",
+  "private": true,
+  "description": "note 自部署包（由仓库根目录 pnpm selfhost:bundle 生成）",
+  "scripts": {
+    "deploy": "wrangler d1 migrations apply note-db --remote && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "SETUP_TOKEN": {
+        "description": "首次初始化管理员账号用的令牌，填一串随机字符（例如 openssl rand -hex 24 的输出）。"
+      }
+    }
+  }
+}

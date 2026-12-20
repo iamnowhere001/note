@@ -1,0 +1,2 @@
+# Deploy to Cloudflare 会提示你填写 SETUP_TOKEN；也可以在本机部署时使用这个模板
+SETUP_TOKEN=请替换为 openssl rand -hex 24 生成的随机令牌
