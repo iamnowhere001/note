@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { LocalNote } from '@note/sync';
 import { COPY, tagCountSummary, tagSelfEmpty } from '../design/copy.ts';
 import { Composer } from '../components/Composer.tsx';
+import { ComposerDock } from '../components/ComposerDock.tsx';
 import { IconArchive } from '../components/Icon.tsx';
 import { MemoList } from '../components/MemoList.tsx';
 import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
@@ -138,7 +139,7 @@ export function TagView({
         </section>
       )}
 
-      <div className="mt-5">
+      <ComposerDock className="composer-dock-tag">
         <Composer
           onSubmit={(content, attachmentIds, unlockAt) => onCreate(appendTagIfMissing(content, tagName), attachmentIds, unlockAt)}
           onError={onError}
@@ -150,7 +151,7 @@ export function TagView({
           tags={tags}
           mentionNotes={mentionNotes}
         />
-      </div>
+      </ComposerDock>
 
       {shownNotes.length === 0 ? (
         <p className="empty-state">

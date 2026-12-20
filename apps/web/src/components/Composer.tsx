@@ -129,7 +129,7 @@ export function Composer({
   };
 
   return (
-    <section className="composer px-5 pt-[18px] pb-3.5" aria-label={COPY.composerRegion}>
+    <section className="composer" aria-label={COPY.composerRegion}>
       {tagName && (
         <div className="composer-tag" title={tagComposerHint(tagName)}>
           <span aria-hidden="true">#</span>
@@ -208,6 +208,7 @@ export function Composer({
           >
             <IconImage size={15} />
           </button>
+          <span className="composer-tool-sep mx-0.5 h-4 w-px shrink-0 bg-[var(--line-hair)]" aria-hidden="true" />
           <button
             type="button"
             aria-pressed={formatOpen}
@@ -238,6 +239,7 @@ export function Composer({
           >
             <IconOrderedList size={15} />
           </button>
+          <span className="composer-tool-sep mx-0.5 h-4 w-px shrink-0 bg-[var(--line-hair)]" aria-hidden="true" />
           <button
             type="button"
             onClick={() => editorRef.current?.insertText('@', { spaceBefore: true })}
@@ -286,9 +288,11 @@ export function Composer({
               {justSent ? <span className="animate-in text-[var(--accent)]">{COPY.savedLocal}</span> : hint}
             </span>
           )}
-          <span className={`tabular text-[12px] ${tooLong ? 'text-[var(--danger)]' : 'text-[var(--ink-muted)]'}`} aria-label={composerCountLabel(length)}>
-            {length > 800 ? `${length} / ${HARD_LENGTH_LIMIT}` : length}
-          </span>
+          {length > 0 && (
+            <span className={`tabular text-[12px] ${tooLong ? 'text-[var(--danger)]' : 'text-[var(--ink-muted)]'}`} aria-label={composerCountLabel(length)}>
+              {length > 800 ? `${length} / ${HARD_LENGTH_LIMIT}` : length}
+            </span>
+          )}
           <button
             type="button"
             onClick={send}
@@ -298,6 +302,7 @@ export function Composer({
             className={`btn btn-primary btn-sm composer-send${justSent ? ' is-sent' : ''}`}
           >
             <IconSend size={16} />
+            <span className="composer-send-label">{COPY.send}</span>
           </button>
         </div>
       </div>

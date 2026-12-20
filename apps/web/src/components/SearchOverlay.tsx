@@ -39,8 +39,10 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
   const [composing, setComposing] = useState(false);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [resultIndex, setResultIndex] = useState(0);
   const [saveOpen, setSaveOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const resultListRef = useRef<HTMLUListElement>(null);
 
   const updatePrefs = (next: SearchPrefs) => {
     setPrefs(next);
@@ -69,6 +71,10 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
     const t = window.setTimeout(() => setDebounced(query), 120);
     return () => window.clearTimeout(t);
   }, [query]);
+
+  useEffect(() => {
+    setResultIndex(0);
+  }, [debounced, prefs.sort]);
 
   useEffect(() => {
     if (!open) return;
@@ -104,6 +110,15 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
     };
   }, [open, debounced, search]);
 
+  const sortedHits = useMemo(() => sortSearchHits(hits, prefs.sort), [hits, prefs.sort]);
+  const resultCount = Math.min(sortedHits.length, 60);
+  const activeResult = resultCount > 0 ? Math.min(resultIndex, resultCount - 1) : -1;
+
+  useEffect(() => {
+    if (!open || activeResult < 0) return;
+    resultListRef.current?.querySelector<HTMLElement>('.result-item.is-active')?.scrollIntoView({ block: 'nearest' });
+  }, [open, activeResult, debounced]);
+
   const completion = useMemo(
     () => (composing ? null : detectSearchCompletion(query, caret, tags)),
     [composing, query, caret, tags],
@@ -136,7 +151,6 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
   if (!open) return null;
 
   const tokens = debounced.trim().split(/\s+/u).filter((t) => t.length > 0);
-  const sortedHits = sortSearchHits(hits, prefs.sort);
   const sortOptions: Array<{ mode: SearchSort; label: string }> = [
     { mode: 'relevance', label: COPY.searchSortRelevance },
     { mode: 'time', label: COPY.searchSortTime },
@@ -204,8 +218,27 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
                       return;
                     }
                   }
+                  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    if (resultCount > 0) {
+                      e.preventDefault();
+                      setResultIndex((i) => {
+                        const cur = Math.min(i, resultCount - 1);
+                        return e.key === 'ArrowDown' ? (cur + 1) % resultCount : (cur - 1 + resultCount) % resultCount;
+                      });
+                      return;
+                    }
+                  }
                   if (e.key === 'Enter') {
                     e.preventDefault();
+                    if (resultCount > 0) {
+                      const hit = sortedHits[activeResult];
+                      if (hit) {
+                        remember(query);
+                        onClose();
+                        onOpenNote(hit.note.id);
+                      }
+                      return;
+                    }
                     if (query.trim()) remember(query);
                   }
                 }}
@@ -213,7 +246,7 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
                 aria-label={COPY.searchFieldLabel}
                 aria-autocomplete="list"
                 aria-expanded={showCompletion}
-                aria-controls={showCompletion ? 'search-completion-listbox' : undefined}
+                aria-controls={showCompletion ? 'search-completion-listbox' : resultCount > 0 ? 'search-result-list' : undefined}
                 className="search-input"
               />
               {showCompletion && completion && (
@@ -278,7 +311,7 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
               />
             )}
           </div>
-          <button type="button" onClick={onClose} className="kbd mt-0.5 cursor-pointer" aria-label={COPY.close}>
+          <button type="button" onClick={onClose} className="kbd search-esc mt-0.5 cursor-pointer" aria-label={COPY.close}>
             Esc
           </button>
         </div>
@@ -323,11 +356,11 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
               <div className="search-hint">
                 <p>{COPY.searchLocalHint}</p>
                 <p className="mt-1">{COPY.searchPinyinTip}</p>
-                <p className="mt-1">
-                  {COPY.searchTipPrefix}{' '}
-                  <code className="search-hint-key">{COPY.searchTagToken}</code>{' '}
-                  <code className="search-hint-key">has:image</code>{' '}
-                  <code className="search-hint-key">is:pinned</code>{' '}
+                <p className="mt-1 flex flex-wrap items-center justify-center gap-1.5">
+                  <span>{COPY.searchTipPrefix}</span>
+                  <code className="search-hint-key">{COPY.searchTagToken}</code>
+                  <code className="search-hint-key">has:image</code>
+                  <code className="search-hint-key">is:pinned</code>
                   <code className="search-hint-key">after:2026-01-01</code>
                 </p>
               </div>
@@ -356,17 +389,18 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
                   ))}
                 </div>
               </div>
-              <ul>
-                {sortedHits.slice(0, 60).map(({ note }) => (
+              <ul ref={resultListRef} id="search-result-list">
+                {sortedHits.slice(0, 60).map(({ note }, i) => (
                   <li key={note.id}>
                     <button
                       type="button"
+                      onMouseEnter={() => setResultIndex(i)}
                       onClick={() => {
                         remember(debounced);
                         onClose();
                         onOpenNote(note.id);
                       }}
-                      className="result-item memo-content"
+                      className={`result-item memo-content${i === activeResult ? ' is-active' : ''}`}
                     >
                       <span className="line-clamp-3">
                         <Highlighted content={note.content} terms={parsed.terms} />

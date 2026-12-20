@@ -75,6 +75,7 @@
     line-height: 1.9;
     letter-spacing: 0.04em;
     color: var(--ink-muted);
+    text-wrap: pretty;
   }
 
   .empty-state::before {
@@ -95,6 +96,7 @@
     font-size: 12.5px;
     letter-spacing: 0.03em;
     color: var(--ink-muted);
+    text-wrap: pretty;
   }
 
   @media (max-width: 767px) {
@@ -380,6 +382,30 @@
   textarea.field {
     padding: 10px 12px;
     line-height: 1.8;
+  }
+
+  /* 下拉选择：全局复用（设置页与随机漫步等视图共用，不依赖设置弹窗注入的样式） */
+  .select-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .field-select {
+    appearance: none;
+    min-width: 148px;
+    min-height: 38px;
+    padding: 0 34px 0 12px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .select-chevron {
+    position: absolute;
+    right: 12px;
+    color: var(--ink-muted);
+    pointer-events: none;
+    transform: rotate(90deg);
   }
 }
 

@@ -17,12 +17,14 @@ export function CapsulesView({ notes, onDelete, onBack }: Props) {
     <div className="pb-10">
       <div className="page-head">
         <div className="page-head-main">
-          <button type="button" className="btn btn-line mb-2" onClick={onBack}>
+          <h1 className="page-title">{COPY.capsulesTitle}</h1>
+          <p className="page-sub">{COPY.capsulesSub}</p>
+        </div>
+        <div className="page-head-actions">
+          <button type="button" className="btn btn-text btn-sm" onClick={onBack}>
             <IconArrowLeft size={14} />
             {COPY.capsulesBack}
           </button>
-          <h1 className="page-title">{COPY.capsulesTitle}</h1>
-          <p className="page-sub">{COPY.capsulesSub}</p>
         </div>
       </div>
       {sorted.length === 0 ? (

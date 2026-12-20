@@ -5,11 +5,13 @@ import { trashStatus } from '../domain/notes/trash.ts';
 import { noteLink } from '../app/tauri.ts';
 import { findRelated, getRelatedPool } from '../domain/notes/related.ts';
 import { formatCardTime, formatFullDate, splitCardTags, type NoteView } from '../domain/notes/view.ts';
-import { IconMore, IconPin, IconSpark } from './Icon.tsx';
+import { IconMore, IconPin, IconSend, IconSpark } from './Icon.tsx';
 import { MemoMenu, type CopiedKind } from './MemoMenu.tsx';
 import { AttachmentGrid } from './AttachmentGrid.tsx';
 import { RichContent } from './rich/RichContent.tsx';
-import { RichEditor } from './rich/RichEditor.tsx';
+import { RichEditor, type RichEditorHandle } from './rich/RichEditor.tsx';
+import { RichFormatBar } from './rich/RichFormatBar.tsx';
+import { INITIAL_FORMAT_STATE, type FormatState } from './rich/richSelection.ts';
 import { richToPlain, richVisibleLength } from '../domain/rich/richText.ts';
 import { useRelatedEnabled } from './SmartPrefs.tsx';
 
@@ -66,6 +68,8 @@ function MemoCardInner({
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [copied, setCopied] = useState<CopiedKind>(null);
+  const [formatState, setFormatState] = useState<FormatState>(INITIAL_FORMAT_STATE);
+  const editorRef = useRef<RichEditorHandle>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -135,6 +139,7 @@ function MemoCardInner({
     if (readOnly) return;
     enterAnchor.current = itemRef.current?.getBoundingClientRect().top ?? null;
     setDraft(note.content);
+    setFormatState(INITIAL_FORMAT_STATE);
     setMenuOpen(false);
     setCopied(null);
     setEditKey((k) => k + 1);
@@ -212,6 +217,7 @@ function MemoCardInner({
         <>
           <RichEditor
             key={editKey}
+            ref={editorRef}
             value={draft}
             onChange={setDraft}
             ariaLabel={COPY.editCardInput}
@@ -219,7 +225,7 @@ function MemoCardInner({
             maxHeight={520}
             onSubmit={saveEdit}
             onEscape={cancelEdit}
-            showFormatBar
+            onFormatStateChange={setFormatState}
             className="memo-content memo-edit w-full"
           />
           <div className="memo-edit-bar">
@@ -228,6 +234,11 @@ function MemoCardInner({
                 {lengthLimitOver(draftLength)}
               </span>
             )}
+            <RichFormatBar
+              className="rich-inline-format-bar memo-edit-tools"
+              state={formatState}
+              onExec={(cmd) => editorRef.current?.exec(cmd)}
+            />
             <div className="memo-edit-actions">
               <span className="memo-edit-count tabular">{draftLength}</span>
               <button type="button" className="btn btn-text btn-sm" onClick={cancelEdit}>
@@ -235,11 +246,13 @@ function MemoCardInner({
               </button>
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
+                className="btn btn-primary btn-sm composer-send memo-edit-send"
                 onClick={saveEdit}
                 disabled={editingTooLong || draft.trim().length === 0}
+                aria-label={COPY.save}
+                title={COPY.save}
               >
-                {COPY.save}
+                <IconSend size={16} />
               </button>
             </div>
           </div>
@@ -263,6 +276,18 @@ function MemoCardInner({
               )}
             </div>
             <div ref={wrapRef} className="relative flex items-center gap-0.5">
+              {relatedOn && !trashMode && !readOnly && body.trim().length > 0 && (
+                <button
+                  type="button"
+                  className="memo-spark"
+                  aria-label={COPY.relatedButton}
+                  title={COPY.relatedHint}
+                  aria-expanded={related?.open ?? false}
+                  onClick={toggleRelated}
+                >
+                  <IconSpark size={15} />
+                </button>
+              )}
               {trashMode ? (
                 confirmDelete && onDeleteForever ? (
                   <>
@@ -397,37 +422,24 @@ function MemoCardInner({
               {COPY.reviewLocate}
             </button>
           )}
-          {relatedOn && !trashMode && !readOnly && body.trim().length > 0 && (
+          {relatedOn && !trashMode && !readOnly && related?.open && related.items !== null && (
             <div className="memo-related">
-              <button
-                type="button"
-                className="memo-related-toggle"
-                aria-expanded={related?.open ?? false}
-                aria-label={COPY.relatedButton}
-                title={COPY.relatedHint}
-                onClick={toggleRelated}
-              >
-                <IconSpark size={12} className="shrink-0" />
-                {related?.open ? COPY.relatedHide : COPY.relatedButton}
-              </button>
-              {related?.open && related.items !== null && (
-                related.items.length === 0 ? (
-                  <p className="memo-related-empty">{COPY.relatedEmpty}</p>
-                ) : (
-                  <ul className="memo-related-list" aria-label={COPY.relatedButton}>
-                    {related.items.map((item) => {
-                      const flat = richToPlain(splitCardTags(item.content).body).replace(/\s+/g, ' ').trim();
-                      return (
-                        <li key={item.id}>
-                          <button type="button" className="memo-related-item" onClick={() => openRelated(item.id)}>
-                            <span className="memo-related-snippet">{flat.length > 64 ? `${flat.slice(0, 64)}…` : flat}</span>
-                            <span className="memo-related-date tabular">{formatCardTime(item.createdAt)}</span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )
+              {related.items.length === 0 ? (
+                <p className="memo-related-empty">{COPY.relatedEmpty}</p>
+              ) : (
+                <ul className="memo-related-list" aria-label={COPY.relatedButton}>
+                  {related.items.map((item) => {
+                    const flat = richToPlain(splitCardTags(item.content).body).replace(/\s+/g, ' ').trim();
+                    return (
+                      <li key={item.id}>
+                        <button type="button" className="memo-related-item" onClick={() => openRelated(item.id)}>
+                          <span className="memo-related-snippet">{flat.length > 64 ? `${flat.slice(0, 64)}…` : flat}</span>
+                          <span className="memo-related-date tabular">{formatCardTime(item.createdAt)}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
             </div>
           )}

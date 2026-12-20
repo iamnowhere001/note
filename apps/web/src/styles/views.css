@@ -126,6 +126,56 @@
     background: var(--accent);
   }
 
+  .tag-stat-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 8px;
+    border-radius: 10px;
+    text-align: left;
+    transition: background-color var(--dur-fast) ease;
+  }
+
+  .tag-stat-row:hover {
+    background: var(--accent-wash);
+  }
+
+  .tag-stat-name {
+    flex: 0 1 140px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13.5px;
+    color: var(--accent);
+  }
+
+  .tag-stat-meta {
+    flex: none;
+    width: 84px;
+    text-align: right;
+    font-size: 11.5px;
+    color: var(--ink-muted);
+  }
+
+  @media (max-width: 767px) {
+    .tag-stat-row {
+      gap: 8px;
+      padding: 8px 4px;
+    }
+
+    .tag-stat-name {
+      flex-basis: 84px;
+      font-size: 13px;
+    }
+
+    .tag-stat-meta {
+      width: 70px;
+      font-size: 11px;
+    }
+  }
+
   /* 统计页：年度热力（含月份刻度）与月度柱 */
   .heat-scroll {
     /* RTL 滚动容器让窄屏默认停在最右侧（最近一周），内容本身仍按 LTR 排 */

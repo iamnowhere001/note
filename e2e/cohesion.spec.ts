@@ -1,0 +1,153 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { COPY } from '../apps/web/src/design/copy.ts';
+import { SEND_KEY, sendNote, waitReady } from './helpers.ts';
+
+const SEARCH_KEY = process.platform === 'darwin' ? 'Meta+k' : 'Control+k';
+
+async function openMobile(browser: Browser): Promise<Page> {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await waitReady(page);
+  return page;
+}
+
+test.describe('体验一致性（M12-02）', () => {
+  test('视图切换回到顶部；设置开合保留原视图滚动位置', async ({ page }) => {
+    await waitReady(page);
+    for (let i = 0; i < 12; i++) await sendNote(page, `第 ${i + 1} 条滚动测试卡片：${'内容'.repeat(20)}`);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const homeY = await page.evaluate(() => window.scrollY);
+    expect(homeY).toBeGreaterThan(200);
+
+    // 打开并关闭设置：不改变首页滚动位置
+    await page.evaluate(() => {
+      location.hash = '#/settings';
+    });
+    const dialog = page.getByRole('dialog', { name: COPY.settingsTitle });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(homeY);
+
+    // 切到其他视图：回到顶部
+    await page.evaluate(() => {
+      location.hash = '#/stats';
+    });
+    await expect(page.locator('.page-title')).toHaveText(COPY.navStats);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+
+    // 从其他视图回到首页：同样回到顶部
+    await page.evaluate(() => {
+      location.hash = '#/';
+    });
+    await expect(page.locator('.page-title')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test('卡片头部星标展开/收起联想列表，不再有重复文字页脚', async ({ page }) => {
+    await waitReady(page);
+    await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数。');
+    const card = page.locator('.memo-item').first();
+    await expect(card.locator('.memo-related')).toHaveCount(0);
+    const spark = card.getByRole('button', { name: COPY.relatedButton });
+    await expect(spark).toHaveAttribute('aria-expanded', 'false');
+    await spark.click();
+    await expect(spark).toHaveAttribute('aria-expanded', 'true');
+    await expect(card.locator('.memo-related')).toBeVisible();
+    await spark.click();
+    await expect(spark).toHaveAttribute('aria-expanded', 'false');
+    await expect(card.locator('.memo-related')).toHaveCount(0);
+  });
+
+  test('搜索结果支持 ↑↓ 选择与 Enter 打开', async ({ page }) => {
+    await waitReady(page);
+    await sendNote(page, '苹果 香蕉 搜索键盘测试一');
+    await sendNote(page, '苹果 梨 搜索键盘测试二');
+    await page.keyboard.press(SEARCH_KEY);
+    const input = page.locator('.search-input');
+    await expect(input).toBeVisible();
+    await input.fill('苹果');
+    await expect(page.locator('.result-item')).toHaveCount(2);
+    const active = page.locator('.result-item.is-active');
+    await expect(active).toHaveCount(1);
+    const first = await active.textContent();
+    await input.press('ArrowDown');
+    await expect(active).not.toHaveText(first ?? '');
+    await input.press('Enter');
+    await expect(input).toHaveCount(0);
+    await expect(page.locator('.memo-item.is-located')).toHaveCount(1);
+  });
+
+  test('滚动时顶部输入框吸顶可见，回到顶部后恢复为普通纸片', async ({ page }) => {
+    await waitReady(page);
+    for (let i = 0; i < 12; i++) await sendNote(page, `吸顶测试第 ${i + 1} 条：${'内容'.repeat(20)}`);
+    const dock = page.locator('.composer-dock');
+    await expect(dock).not.toHaveClass(/is-stuck/);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(dock).toHaveClass(/is-stuck/);
+    const box = await page.locator('.composer').boundingBox();
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.y).toBeLessThan(80);
+    expect(box!.y + box!.height).toBeLessThan(900);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(dock).not.toHaveClass(/is-stuck/);
+  });
+
+  test('卡片编辑态底栏与输入台一致：左侧格式工具栏，右侧字数、取消与方形发送键', async ({ page }) => {
+    await waitReady(page);
+    await sendNote(page, '编辑态底栏测试卡片');
+    const card = page.locator('.memo-item').first();
+    await card.locator('.memo-body').dblclick();
+    const bar = card.locator('.memo-edit-bar');
+    await expect(bar.locator('.rich-inline-format-bar')).toBeVisible();
+    await expect(bar.locator('.rich-inline-format-bar button')).toHaveCount(5);
+    const send = bar.getByRole('button', { name: COPY.save });
+    await expect(send).toHaveClass(/memo-edit-send/);
+    await send.click();
+    await expect(card.locator('.memo-edit-bar')).toHaveCount(0);
+    await expect(card.locator('.memo-body')).toContainText('编辑态底栏测试卡片');
+  });
+
+  test('390px：滚动时输入台贴在顶栏下方，不被顶栏或卡片遮挡', async ({ browser }) => {
+    const page = await openMobile(browser);
+    for (let i = 0; i < 8; i++) await sendNote(page, `移动吸顶第 ${i + 1} 条：${'内容'.repeat(20)}`);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const dock = page.locator('.composer-dock');
+    await expect(dock).toHaveClass(/is-stuck/);
+    const header = await page.locator('header').boundingBox();
+    const box = await page.locator('.composer').boundingBox();
+    expect(box!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+    expect(box!.y).toBeLessThan(header!.y + header!.height + 40);
+    expect(box!.y + box!.height).toBeLessThan(844);
+  });
+
+  test('390px：设置滚动后标题与关闭按钮保持可见；侧栏导航 ≥44px 且可关闭', async ({ browser }) => {
+    const page = await openMobile(browser);
+    await page.evaluate(() => {
+      location.hash = '#/settings';
+    });
+    const dialog = page.getByRole('dialog', { name: COPY.settingsTitle });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: COPY.navReview }).click();
+    const navHeights = await dialog.locator('.settings-nav-item').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
+    for (const h of navHeights) expect(h).toBeGreaterThanOrEqual(44);
+    await dialog.locator('.settings-pane').evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    const close = dialog.getByRole('button', { name: COPY.settingsClose });
+    await expect(close).toBeInViewport();
+    const box = await close.boundingBox();
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+    await close.click();
+    await expect(dialog).toHaveCount(0);
+
+    await page.getByRole('button', { name: COPY.navOpen }).click();
+    const navItems = page.locator('.sidebar .nav-item');
+    await expect(navItems.first()).toBeVisible();
+    const heights = await navItems.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
+    for (const h of heights) expect(h).toBeGreaterThanOrEqual(44);
+    await page.locator('.sidebar').getByRole('button', { name: COPY.close }).click();
+    await expect(page.locator('.sidebar')).toHaveAttribute('inert', '');
+  });
+});

@@ -90,21 +90,23 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
             <span className="text-[var(--accent)]">{scopeTag ? `#${scopeTag}` : COPY.randomAll}</span>
           </h1>
         </div>
-        <div className="select-wrap">
-          <select
-            aria-label={COPY.randomScopeLabel}
-            value={scopeTag ?? ''}
-            onChange={(e) => changeScope(e.target.value)}
-            className="field field-select !min-h-[36px] !min-w-[128px] !w-auto !text-[13px]"
-          >
-            <option value="">{COPY.randomAll}</option>
-            {tags.map((t) => (
-              <option key={t.key} value={t.key}>
-                #{t.name}
-              </option>
-            ))}
-          </select>
-          <IconChevron className="select-chevron" />
+        <div className="page-head-actions">
+          <div className="select-wrap">
+            <select
+              aria-label={COPY.randomScopeLabel}
+              value={scopeTag ?? ''}
+              onChange={(e) => changeScope(e.target.value)}
+              className="field field-select !min-h-[36px] !min-w-[128px] !w-auto !text-[13px]"
+            >
+              <option value="">{COPY.randomAll}</option>
+              {tags.map((t) => (
+                <option key={t.key} value={t.key}>
+                  #{t.name}
+                </option>
+              ))}
+            </select>
+            <IconChevron className="select-chevron" />
+          </div>
         </div>
       </div>
 

@@ -18,12 +18,14 @@ export function OnThisDayView({ groups, now, onBack, ...actions }: Props) {
     <div className="pb-10">
       <div className="page-head">
         <div className="page-head-main">
-          <button type="button" className="btn btn-line mb-2" onClick={onBack}>
+          <h1 className="page-title">{COPY.onThisDayTitle}</h1>
+          <p className="page-sub">{COPY.onThisDaySub}</p>
+        </div>
+        <div className="page-head-actions">
+          <button type="button" className="btn btn-text btn-sm" onClick={onBack}>
             <IconArrowLeft size={14} />
             {COPY.onThisDayBack}
           </button>
-          <h1 className="page-title">{COPY.onThisDayTitle}</h1>
-          <p className="page-sub">{COPY.onThisDaySub}</p>
         </div>
       </div>
       {groups.length === 0 ? (

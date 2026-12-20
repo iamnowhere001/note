@@ -4,6 +4,7 @@ import { COPY, capsulesHint, exportedTo, onThisDayHint, storageClearedCache, syn
 import { Sidebar } from './components/Sidebar.tsx';
 import { TopBar } from './components/TopBar.tsx';
 import { Composer } from './components/Composer.tsx';
+import { ComposerDock } from './components/ComposerDock.tsx';
 import { MemoList } from './components/MemoList.tsx';
 import { SmartPrefsProvider } from './components/SmartPrefs.tsx';
 import { SearchOverlay } from './components/SearchOverlay.tsx';
@@ -59,7 +60,8 @@ import { heatmap } from './domain/notes/heat.ts';
 import { sealedNotes, visibleNotes } from './domain/notes/capsules.ts';
 import { onThisDayCount, onThisDayGroups } from './domain/notes/onThisDay.ts';
 import { subscribeHistoryDialog } from './domain/notes/historyOpen.ts';
-import type { NoteHistoryEntry } from '@note/sync';
+import { useSidebarDrawer, useViewScrollReset } from './hooks/useAppChrome.ts';
+import { useNoteHistory } from './hooks/useNoteHistory.ts';
 
 interface Props {
   store: WebNoteStore;
@@ -96,8 +98,6 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const [sharePrefill, setSharePrefill] = useState<string | null>(shareText ?? null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [historyNoteId, setHistoryNoteId] = useState<string | null>(null);
-  const [historyEntries, setHistoryEntries] = useState<NoteHistoryEntry[]>([]);
-  const [historyLoading, setHistoryLoading] = useState(false);
   const [storageFull, setStorageFull] = useState(false);
   const toastTimer = useRef<number | null>(null);
   const isDesktop = store.kind === 'desktop';
@@ -310,25 +310,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
 
   // 版本历史弹窗（M6-07）：打开时读取本机历史，恢复也走普通编辑（会自动把当前正文存为旧版本）
   const historyNote = historyNoteId !== null ? (notes.find((n) => n.id === historyNoteId) ?? null) : null;
-  useEffect(() => {
-    if (historyNoteId === null) return;
-    let stale = false;
-    setHistoryLoading(true);
-    setHistoryEntries([]);
-    void store
-      .listHistory(historyNoteId)
-      .then((entries) => {
-        if (stale) return;
-        setHistoryEntries(entries);
-        setHistoryLoading(false);
-      })
-      .catch(() => {
-        if (!stale) setHistoryLoading(false);
-      });
-    return () => {
-      stale = true;
-    };
-  }, [historyNoteId, store, version]);
+  const { entries: historyEntries, loading: historyLoading } = useNoteHistory(store, historyNoteId, version);
 
   const searchLocal = useCallback((query: string) => searchLocalNotes(store, visible, query), [store, visible]);
   const topicState = useTopics({ engine, store, version, refresh, scheduleSync, showToast, navigate, activeTopicId: base.view === 'topic' ? base.topicId : null, search: searchLocal });
@@ -349,6 +331,9 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const syncHint = syncing ? COPY.syncSyncing : !email ? COPY.localOnly : !online ? COPY.offline : COPY.syncNow;
   const syncDisabled = !email || !online || syncing;
   const viewKey = base.view === 'tag' ? `tag:${base.tagKey}` : base.view === 'topic' ? `topic:${base.topicId}` : base.view;
+
+  useViewScrollReset(viewKey, base.view === 'all' && base.focusId !== null);
+  useSidebarDrawer(sidebarOpen, setSidebarOpen);
   return (
     <SmartPrefsProvider><div className="flex min-h-screen">
       {macDesktop && <div className="macos-drag-strip" data-tauri-drag-region aria-hidden="true" />}
@@ -405,7 +390,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           <div key={viewKey} className="view-in">
             {base.view === 'all' && (
               <>
-                <div className="pt-4">
+                <ComposerDock>
                   <Composer
                     onSubmit={createNote}
                     onError={showToast}
@@ -418,7 +403,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                     onPrefillConsumed={() => setSharePrefill(null)}
                     autoFocus={finePointer}
                   />
-                </div>
+                </ComposerDock>
                 {!isEmpty && (sealedActive.length > 0 || onThisDayTotal > 0) && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {sealedActive.length > 0 && (

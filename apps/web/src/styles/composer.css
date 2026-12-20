@@ -1,7 +1,45 @@
 @layer components {
+  /* ---------- 输入台停靠：滚动时顶部输入框吸附视口顶部（移动端吸附在顶栏下） ---------- */
+  .composer-dock {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    margin: 0 -16px;
+    padding: 16px 16px 12px;
+  }
+
+  .composer-dock.is-stuck {
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  .composer-dock-tag {
+    padding-top: 20px;
+  }
+
+  @media (min-width: 768px) {
+    .composer-dock {
+      margin: 0 -32px;
+      padding: 16px 32px 12px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .composer-dock {
+      top: var(--topbar-h, 65px);
+      padding: 10px 16px 8px;
+    }
+
+    .composer-dock-tag {
+      padding-top: 20px;
+    }
+  }
+
   /* ---------- 输入台（Composer） ---------- */
   .composer {
     position: relative;
+    padding: 18px 20px 14px;
     border-radius: 20px;
     border: 1px solid var(--line);
     background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 94%, var(--panel)));
@@ -110,7 +148,39 @@
     transform: translateY(-1px);
   }
 
+  /* 卡片编辑态发送键：与输入台同一枚 38px 方形墨色箭头按钮 */
+  .memo-edit-send {
+    width: 38px;
+    padding: 0;
+  }
+
   .composer-send.is-sent {
     animation: send-pop 320ms var(--ease);
+  }
+
+  .composer-send-label {
+    display: none;
+  }
+
+  @media (max-width: 767px) {
+    .composer {
+      padding: 14px 16px 10px;
+    }
+
+    .composer-send {
+      width: auto;
+      gap: 6px;
+      padding: 0 14px;
+    }
+
+    .memo-edit-send {
+      width: 44px;
+      padding: 0;
+    }
+
+    .composer-send-label {
+      display: inline;
+      font-size: 13px;
+    }
   }
 }

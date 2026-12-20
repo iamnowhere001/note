@@ -1,4 +1,5 @@
 /** 设置页左栏：分类导航（纸页式分组）+ 底部状态卡 */
+import { useEffect, useRef } from 'react';
 import { COPY } from '../design/copy.ts';
 import type { SettingsNavGroup, SettingsSection } from '../domain/prefs/settingsNav.ts';
 import {
@@ -49,8 +50,21 @@ const FOOT: Record<RailStatus, { title: string; desc: string; icon: typeof IconS
 export function SettingsRail({ groups, active, status, onSelect }: Props) {
   const foot = FOOT[status];
   const FootIcon = foot.icon;
+  const railRef = useRef<HTMLElement>(null);
+  // 窄屏分类条横向滚动：切换分类时把当前项滚入视野
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail || rail.scrollWidth <= rail.clientWidth) return;
+    const el = rail.querySelector<HTMLElement>('.settings-nav-item.is-active');
+    if (!el) return;
+    const er = el.getBoundingClientRect();
+    const rr = rail.getBoundingClientRect();
+    if (er.left < rr.left + 12 || er.right > rr.right - 12) {
+      rail.scrollTo({ left: rail.scrollLeft + (er.left - rr.left) - (rr.width - er.width) / 2, behavior: 'smooth' });
+    }
+  }, [active]);
   return (
-    <aside className="settings-rail">
+    <aside className="settings-rail" ref={railRef}>
       <div className="settings-rail-head">
         <div className="settings-rail-title">{COPY.settingsTitle}</div>
       </div>

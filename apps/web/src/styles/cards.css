@@ -128,38 +128,14 @@
     margin-top: 9px;
   }
 
-  /* 卡片联想（M7-01）：「想起另一张」入口与展开的相关卡片列表——安静的页脚，不画分隔线 */
+  /* 卡片联想（M7-01）：头部星标按钮展开相关卡片列表（不再每张卡重复文字页脚） */
   .memo-related {
-    margin-top: 14px;
-  }
-
-  .memo-related-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 11.5px;
-    letter-spacing: 0.04em;
-    color: var(--ink-muted);
-    transition: color var(--dur-fast) ease;
-  }
-
-  .memo-related-toggle svg {
-    opacity: 0.7;
-    transition: opacity var(--dur-fast) ease;
-  }
-
-  .memo-related-toggle:hover,
-  .memo-related-toggle[aria-expanded='true'] {
-    color: var(--accent);
-  }
-
-  .memo-related-toggle:hover svg,
-  .memo-related-toggle[aria-expanded='true'] svg {
-    opacity: 1;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line-hair);
   }
 
   .memo-related-empty {
-    margin-top: 6px;
     font-size: 12px;
     letter-spacing: 0.02em;
     color: var(--ink-muted);
@@ -169,7 +145,6 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    margin-top: 6px;
   }
 
   .memo-related-item {
@@ -254,13 +229,23 @@
     margin-left: auto;
   }
 
+  /* 编辑态底部工具栏：与输入台底栏一致的无边框幽灵图标行 */
+  .memo-edit-bar .rich-format-bar {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    gap: 2px;
+  }
+
   .memo-edit-count {
     margin-right: 10px;
     font-size: 12px;
     opacity: 0.85;
   }
 
-  .memo-more {
+  .memo-more,
+  .memo-spark {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -276,21 +261,32 @@
   }
 
   .memo-item:hover .memo-more,
+  .memo-item:hover .memo-spark,
   .memo-item:focus-within .memo-more,
-  .memo-more[aria-expanded='true'] {
+  .memo-item:focus-within .memo-spark,
+  .memo-more[aria-expanded='true'],
+  .memo-spark[aria-expanded='true'] {
     opacity: 0.85;
   }
 
   @media (hover: none) {
-    .memo-more {
+    .memo-more,
+    .memo-spark {
       opacity: 0.65;
     }
   }
 
   .memo-more:hover,
   .memo-more:focus-visible,
-  .memo-more[aria-expanded='true'] {
+  .memo-spark:hover,
+  .memo-spark:focus-visible {
     color: var(--ink);
+    background: var(--accent-wash);
+    opacity: 1;
+  }
+
+  .memo-spark[aria-expanded='true'] {
+    color: var(--accent);
     background: var(--accent-wash);
     opacity: 1;
   }

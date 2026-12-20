@@ -319,29 +319,6 @@
     transform: translateX(18px);
   }
 
-  .select-wrap {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-  }
-
-  .field-select {
-    appearance: none;
-    min-width: 148px;
-    min-height: 38px;
-    padding: 0 34px 0 12px;
-    font-size: 13px;
-    cursor: pointer;
-  }
-
-  .select-chevron {
-    position: absolute;
-    right: 12px;
-    color: var(--ink-muted);
-    pointer-events: none;
-    transform: rotate(90deg);
-  }
-
   .field-time {
     width: 128px;
     min-height: 38px;
@@ -758,6 +735,11 @@
       overflow-y: hidden;
       border-right: 0;
       border-bottom: 1px solid var(--line-hair);
+      scrollbar-width: none;
+    }
+
+    .settings-rail::-webkit-scrollbar {
+      display: none;
     }
 
     .settings-rail-head,
@@ -778,9 +760,9 @@
 
     .settings-nav-item {
       width: auto;
-      min-height: 36px;
+      min-height: 44px;
       gap: 7px;
-      padding: 0 12px;
+      padding: 0 14px;
       border-radius: 999px;
       font-size: 13px;
     }
@@ -789,8 +771,22 @@
       padding: 18px 16px 28px;
     }
 
+    /* 移动端内容滚动时标题与关闭按钮保持可见（全屏弹层没有遮罩可点） */
     .settings-pane-head {
-      margin-bottom: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      margin: -18px -16px 16px;
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--line-hair);
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      backdrop-filter: blur(10px);
+    }
+
+    .settings-close {
+      width: 44px;
+      height: 44px;
+      margin: -8px -8px 0 0;
     }
 
     .settings-pane-title {

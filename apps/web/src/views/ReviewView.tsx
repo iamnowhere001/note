@@ -80,6 +80,25 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
             {prefs.scopeTag ? ` · #${prefs.scopeTag}` : ''}
           </p>
         </div>
+        <div className="page-head-actions">
+          <button
+            type="button"
+            aria-expanded={panelOpen}
+            onClick={() => setPanelOpen((v) => !v)}
+            className="btn btn-line btn-sm"
+          >
+            {COPY.reviewScope}
+          </button>
+          {chosen.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSalt(bumpReviewSalt(date))}
+              className="btn btn-primary btn-sm"
+            >
+              {COPY.reviewShuffle}
+            </button>
+          )}
+        </div>
       </div>
 
       {panelOpen && (
@@ -97,26 +116,6 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
           ))}
         </ul>
       )}
-
-      <div className="mt-7 flex flex-wrap items-center justify-center gap-3 border-t border-[var(--line-hair)] pt-7">
-        {chosen.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setSalt(bumpReviewSalt(date))}
-            className="btn btn-primary btn-sm"
-          >
-            {COPY.reviewShuffle}
-          </button>
-        )}
-        <button
-          type="button"
-          aria-expanded={panelOpen}
-          onClick={() => setPanelOpen((v) => !v)}
-          className="btn btn-line btn-sm"
-        >
-          {COPY.reviewScope}
-        </button>
-      </div>
     </div>
   );
 }

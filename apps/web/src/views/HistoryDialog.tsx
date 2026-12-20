@@ -47,12 +47,12 @@ export function HistoryDialog({ note, entries, loading, onRestore, onClose }: Pr
             <p className="mt-0.5 text-[12px] text-[var(--ink-muted)]">{COPY.historySub}</p>
           </div>
           <button type="button" className="icon-btn dialog-close" aria-label={COPY.historyClose} onClick={onClose}>
-            <IconClose size={14} />
+            <IconClose size={16} />
           </button>
         </div>
 
         <div className="mt-3 max-h-[60vh] space-y-3 overflow-y-auto">
-          <section aria-label={COPY.historyCurrent} className="rounded-lg border border-[var(--line-hair)] p-3">
+          <section aria-label={COPY.historyCurrent} className="rounded-[12px] border border-[var(--line-hair)] p-3">
             <div className="mb-1 flex items-center justify-between text-[12px] text-[var(--ink-muted)]">
               <span className="font-medium text-[var(--ink)]">{COPY.historyCurrent}</span>
             </div>
@@ -67,7 +67,7 @@ export function HistoryDialog({ note, entries, loading, onRestore, onClose }: Pr
             <p className="empty-state">{COPY.historyEmpty}</p>
           ) : (
             sorted.map((entry) => (
-              <section key={entry.id} aria-label={historySavedAtLabel(entry.savedAt)} className="rounded-lg border border-[var(--line-hair)] p-3">
+              <section key={entry.id} aria-label={historySavedAtLabel(entry.savedAt)} className="rounded-[12px] border border-[var(--line-hair)] p-3">
                 <div className="mb-1.5 flex items-center justify-between gap-2 text-[12px] text-[var(--ink-muted)]">
                   <span className="inline-flex items-center gap-1.5">
                     <IconHistory size={13} />
@@ -75,7 +75,7 @@ export function HistoryDialog({ note, entries, loading, onRestore, onClose }: Pr
                   </span>
                   <button
                     type="button"
-                    className="btn btn-line"
+                    className="btn btn-line btn-sm"
                     onClick={() => onRestore(entry.content)}
                     disabled={entry.content === note.content}
                   >

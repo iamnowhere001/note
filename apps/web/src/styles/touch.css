@@ -2,23 +2,42 @@
 @layer components {
   @media (max-width: 767px), (pointer: coarse) {
     .memo-more,
+    .memo-spark,
     .memo-act,
     .memo-menu-item,
     .memo-edit-actions .btn,
+    .btn-text,
     .composer-tool,
     .composer-send {
       min-height: 44px;
     }
 
-    .memo-more {
+    .memo-more,
+    .memo-spark {
       width: 44px;
       height: 44px;
-      margin: -7px -7px -7px 0;
+      margin: -7px 0;
     }
 
     .memo-edit-actions .btn,
     .composer-tool {
       min-width: 44px;
+    }
+
+    .nav-item,
+    .tag-row,
+    .tag-item {
+      min-height: 44px;
+    }
+
+    .tag-caret {
+      height: 44px;
+    }
+
+    .tag-more {
+      width: 44px;
+      height: 44px;
+      margin-top: -22px;
     }
 
     .composer-footer {
@@ -49,7 +68,9 @@
     }
 
     .composer-send {
-      width: 44px;
+      width: auto;
+      height: 44px;
+      min-width: 44px;
     }
 
     .rich-format-bar {
@@ -60,6 +81,12 @@
     .rich-inline-format-bar {
       display: flex;
       width: fit-content;
+    }
+  }
+
+  @media (hover: none) {
+    .tag-more {
+      margin-top: 0;
     }
   }
 }

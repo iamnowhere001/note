@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { COPY, conflictGroupLabel, heatCellTitle, sideHeatSummary } from '../design/copy.ts';
 import type { TagMenuAction, TopicMutationResult } from '../types.ts';
 import type { SavedSearch, TopicWithCount } from '../domain/search/savedSearches.ts';
@@ -8,7 +8,7 @@ import { sideCharStat } from '../domain/notes/view.ts';
 import { TagTree } from './TagTree.tsx';
 import { TopicMenu, type TopicMenuAction } from './TopicMenu.tsx';
 import { TopicRenameDialog } from './TopicRenameDialog.tsx';
-import { IconBook, IconCalendar, IconChart, IconCopy, IconList, IconShuffle, IconSliders, IconSync, IconTrash } from './Icon.tsx';
+import { IconBook, IconCalendar, IconChart, IconClose, IconCopy, IconList, IconShuffle, IconSliders, IconSync, IconTrash } from './Icon.tsx';
 
 export type NavKey = 'all' | 'review' | 'weekly' | 'conflicts' | 'random' | 'stats' | 'trash' | 'settings' | 'tag' | 'topic' | 'capsules' | 'onthisday';
 
@@ -45,7 +45,7 @@ const NAV_ITEMS: Array<{ key: NavKey; route: string; label: string; icon: typeof
 
 const HEAT_WEEKS = 12;
 /** 有记录档位相对 --accent 的混色比例（0 档由 .heat-cell 默认底色承担） */
-const HEAT_MIX = [0, 30, 50, 72, 100] as const;
+const HEAT_MIX = [0, 34, 54, 76, 100] as const;
 
 function MiniHeatmap({ cells }: { cells: HeatCell[] }) {
   const weeks = heatWeeks(cells, HEAT_WEEKS);
@@ -115,6 +115,14 @@ export function Sidebar({
   onTopicDelete,
 }: Props) {
   const [renaming, setRenaming] = useState<SavedSearch | null>(null);
+  // 窄屏抽屉关闭时移出焦点顺序（桌面端侧栏常驻，不能 inert）
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = () => setNarrow(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
   const chars = sideCharStat(stats.chars);
   const go = (route: string) => {
     onNavigate(route);
@@ -136,7 +144,7 @@ export function Sidebar({
           open ? 'translate-x-0 shadow-[var(--shadow-overlay)]' : '-translate-x-full md:translate-x-0'
         }`}
         aria-label={COPY.sidebarLabel}
-        inert={inert || undefined}
+        inert={inert || (narrow && !open) || undefined}
       >
         <div className="flex items-center justify-between gap-2 px-1.5">
           <button type="button" onClick={() => go('#/')} className="brand-word" aria-label={COPY.appName}>
@@ -163,6 +171,15 @@ export function Sidebar({
               className={`icon-btn sidebar-icon ${nav === 'settings' ? 'is-active' : ''}`}
             >
               <IconSliders />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={COPY.close}
+              title={COPY.close}
+              className="icon-btn sidebar-icon md:hidden"
+            >
+              <IconClose size={16} />
             </button>
           </div>
         </div>

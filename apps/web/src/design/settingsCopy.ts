@@ -152,7 +152,7 @@ export const SETTINGS_COPY = {
   apiTokenFailed: '操作失败，请稍后重试。',
   smartGroup: '本地智能',
   smartRelatedLabel: '卡片联想（想起另一张）',
-  smartRelatedDesc: '在每张卡片底部提供「想起另一张」：点开后在当前卡片的正文里找内容相近的旧卡片。',
+  smartRelatedDesc: '在每张卡片上提供「想起另一张」：点开后在当前卡片的正文里找内容相近的旧卡片。',
   smartRelatedHint: '向量在本机即时计算（固定 256 维特征哈希，不下载模型、不联网、不上传、不自动打标签或摘要）；同一段文字永远给出相同结果。关闭后卡片底部不再显示入口，其余行为与之前完全一致。',
   voiceGroup: '语音便签',
   voiceInputLabel: '语音便签（按住说话）',

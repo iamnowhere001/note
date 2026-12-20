@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { COPY, WEEKDAY_SHORT } from '../design/copy.ts';
 import { IconHome, IconMenu, IconSearch } from './Icon.tsx';
 
@@ -54,11 +55,29 @@ function Crumbs({ crumbs, onHome, onCrumb, className }: { crumbs: TopCrumb[]; on
 
 /** 顶栏：与正文列同宽对齐；移动端导航入口 + 同步状态（不打断用户，不用弹窗） */
 export function TopBar({ statusText, syncError, showError, wide = false, crumbs, onOpenSidebar, onHome, onCrumb, onSearch }: TopBarProps) {
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const sync = () => {
+      document.documentElement.style.setProperty('--topbar-h', `${Math.round(el.getBoundingClientRect().height)}px`);
+    };
+    sync();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(sync);
+    ro?.observe(el);
+    window.addEventListener('resize', sync);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', sync);
+      document.documentElement.style.removeProperty('--topbar-h');
+    };
+  }, []);
   const dot = syncError && showError ? 'bg-[var(--danger)]' : statusText === COPY.syncDone ? 'bg-[var(--accent)]' : 'bg-[var(--ink-muted)] opacity-60';
   const width = wide ? 'max-w-[1080px]' : 'max-w-[760px]';
   const hasCrumbs = !!crumbs && crumbs.length > 0;
   return (
     <header
+      ref={headerRef}
       data-tauri-drag-region
       className="sticky top-0 z-20 border-b border-[var(--line-hair)] bg-[var(--bg)]/85 backdrop-blur-md md:static md:border-0 md:bg-transparent md:backdrop-blur-none"
     >

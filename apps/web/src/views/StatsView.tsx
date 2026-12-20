@@ -132,16 +132,12 @@ export function StatsView({ notes, now, onTag }: { notes: NoteView[]; now: numbe
           <ul className="flex flex-col gap-0.5">
             {topTags.map((t) => (
               <li key={t.key}>
-                <button
-                  type="button"
-                  onClick={() => onTag(t.name)}
-                  className="flex w-full items-center gap-3 rounded-[10px] px-2 py-2 text-left transition-colors hover:bg-[var(--accent-wash)]"
-                >
-                  <span className="w-[140px] shrink-0 truncate text-[13.5px] text-[var(--accent)]">#{t.name}</span>
+                <button type="button" onClick={() => onTag(t.name)} className="tag-stat-row">
+                  <span className="tag-stat-name">#{t.name}</span>
                   <span className="bar-track">
                     <span className="bar-fill" style={{ width: `${Math.max(4, (t.count / tagTotal) * 100)}%` }} />
                   </span>
-                  <span className="tabular w-[84px] shrink-0 text-right text-[11.5px] text-[var(--ink-muted)]">
+                  <span className="tag-stat-meta tabular">
                     {t.count} 张 · {Math.round((t.count / tagTotal) * 100)}%
                   </span>
                 </button>
