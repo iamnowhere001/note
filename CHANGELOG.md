@@ -6,6 +6,7 @@
 
 ### Added
 
+- **M5-07 收尾归位**：README 当前进度、ROADMAP M5 状态/待拍板项、docs/README 新文档登记（deploy/release/reports）一致；M5-01~07 逐卡收卡提交（M5-06 跨浏览器用例与 M5-05 合并、M5-04 含 package.json 脚本）；工作区干净，pnpm verify 全绿；真实账号实测/恢复演练/7 天网络观察与 Apple 签名/updater 列为待办
 - **M5-01 真机实测冲刺**：新增 apps/worker/src/limits.test.ts 与 scripts/measure-limits.mjs（登录 3 语句、push(3) 22 语句/3 batch、pull(50) 4 语句、附件 PUT 5 语句）及 wrangler deploy --dry-run 通过；更新 docs/reports/M0.md 待填表与执行口径，7 天国内网络表见 docs/reports/M5.md；真实 Cloudflare 账号 CPU/恢复演练与 7 天观察待账号，LIMITS 暂保持 3/50
 - **M5-06 跨浏览器与配额**：SqliteNoteStore 订阅 client.onStorageEvent→subscribeStorage 并新增 store-sqlite.test.ts；cross-browser E2E 随 M5-05 合并提交：Chromium OPFS 主路径通过、WebKit 按设计回退 localStorage 并提示、配额横幅可用；Firefox 本机 Playwright 无法启动（未勾选三浏览器全 sqlite 项），真实 Safari/Firefox 待补测，结果与限制见 docs/reports/M5.md
 - **M5-05 质量护栏 2.0**：新增 e2e/（critical-path、a11y、visual 3 张基线、bench、cross-browser）；修复 Composer aria 误用与 TopBar 搜索按钮可访问名称；基准 2 万搜索 P50 11.8/P95 15.3ms、1 万滚动 ~61fps（未上虚拟列表，结论进报告）；invariants E1/E5/E6/E7/E8/E10 守卫更新；test-results/ 已 gitignore

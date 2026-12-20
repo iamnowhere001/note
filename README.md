@@ -7,7 +7,7 @@
 - 多设备同步：显式 CAS + 冲突副本，任何编辑都不会被静默覆盖；Web 用 sqlite-wasm OPFS，桌面端（Tauri）用本机 SQLite，按服务器地址分库、可切换本地模式。
 - 导出 / 导入 JSON 与备份还原，数据永远属于你。
 
-> 当前进度：**M5 · 收口与发布**（M0–M4 已完成：核心纯函数、D1/R2 Worker、同步引擎、Web 客户端、sqlite-wasm OPFS、附件/备份/每日回顾、Tauri 桌面端、设置弹窗。M5 正在补：桌面端远程同步、BYOC 自部署体验、发布与质量护栏；真实 Cloudflare 账号实测与 7 天网络观察仍待账号）。任务卡与状态见 [`docs/tasks/README.md`](docs/tasks/README.md) 与 [`docs/ROADMAP.md`](docs/ROADMAP.md)。
+> 当前进度：**M5 · 收口与发布（本地部分已完成，待真实账号实测）**。M0–M5 已完成：核心与同步引擎、D1/R2 Worker、Web + 桌面端远程同步、BYOC 自部署脚本与向导（`docs/deploy.md`）、macOS release dmg 与版本贯通（`docs/release.md`）、Playwright E2E / axe / 视觉快照 / 基准、跨浏览器与配额提示。仍待你的 Cloudflare 账号与 7 天真实使用：真实免费层 CPU/D1 实测、R2 恢复演练与国内网络观察表（见 [`docs/reports/M5.md`](docs/reports/M5.md) 与 [`docs/reports/M0.md`](docs/reports/M0.md)）。任务卡与状态见 [`docs/tasks/README.md`](docs/tasks/README.md) 与 [`docs/ROADMAP.md`](docs/ROADMAP.md)。
 
 ## 快速开始（本地）
 

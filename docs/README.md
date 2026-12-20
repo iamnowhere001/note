@@ -11,6 +11,8 @@
 | 历史归档（v1 / v2 / 审查意见） | `archive/` | 只在追溯 v3.0 决策依据时读；规则以 v3.0 + ADR + 测试为准 |
 | 部署到自己的 Cloudflare（BYOC） | `deploy.md` | 部署/升级/自检自己的 note 服务器、Deploy to Cloudflare 与排障 |
 | 发布与签名策略 | `release.md` | 打桌面安装包、自签/公证与版本回滚 |
+| M5 报告（E2E/基准/跨浏览器/发布/7 天网络表） | `reports/M5.md` | 核对 M5 实测数字与待账号清单 |
+| M0 报告（CPU/D1 用量测量与待填表） | `reports/M0.md` | 核对本地 D1 用量、部署校验与真实账号待办 |
 | 迭代路线图 | `ROADMAP.md` | 决定下一步做什么：现状盘点、M5–M8+ 优先级与待拍板项 |
 | 当前任务卡与模板 | `tasks/README.md` | 每次开工：找任务卡、复制验收清单 |
 | 体验不变量 E1–E10 | `product/invariants.md` | 加界面状态/文案/交互/性能相关改动时 |
