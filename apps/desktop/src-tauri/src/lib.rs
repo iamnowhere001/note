@@ -234,6 +234,7 @@ pub fn run() {
             quick::set_capture_shortcut,
             quick::read_clipboard_text,
             quick::set_review_status,
+            quick::dictation_control,
         ])
         .setup(|app| {
             let handle = app.handle();

@@ -4,6 +4,7 @@ import { tagNameKey } from '@note/core';
 import { COPY } from '../copy.ts';
 import { CAPTURE_MIN_HEIGHT, captureHeight } from './captureSize.ts';
 import { canSubmitCapture, shouldPrefillClipboard } from './captureUtils.ts';
+import { dictationAvailable, readVoiceEnabled, startSystemDictation, stopSystemDictation } from './dictation.ts';
 import { CaptureImages } from './CaptureImages.tsx';
 import { applyTagCompletion, createTagOption, detectTagToken, filterTagCandidates } from '../tagCompletion.ts';
 import { tauriInvoke, tauriListen } from '../tauri.ts';
@@ -45,6 +46,10 @@ export function CaptureApp() {
   const [justSent, setJustSent] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(() => readVoiceEnabled() && dictationAvailable());
+  const [dictating, setDictating] = useState(false);
+  const [voiceHint, setVoiceHint] = useState<string | null>(null);
+  const holdingRef = useRef(false);
   const sendingRef = useRef(false);
   const ref = useRef<HTMLTextAreaElement>(null);
   const mirrorRef = useRef<HTMLDivElement>(null);
@@ -57,6 +62,36 @@ export function CaptureApp() {
   useEffect(() => {
     writeDraft(value);
   }, [value]);
+
+  // 设置里切换「语音便签」后，小窗再次被唤起（获得焦点）时按最新偏好显示按钮
+  useEffect(() => {
+    const onFocus = () => setVoiceEnabled(readVoiceEnabled() && dictationAvailable());
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, []);
+
+  // 语音便签（M7-06）：按住 → 尝试启动系统听写；松开 → 结束。不录音、不存音频，识别文字由系统直接敲进输入框
+  const beginDictation = () => {
+    if (holdingRef.current) return;
+    holdingRef.current = true;
+    setVoiceHint(null);
+    setDictating(true);
+    ref.current?.focus();
+    void startSystemDictation().then((res) => {
+      if (holdingRef.current && (!res.ok || !res.started)) {
+        holdingRef.current = false;
+        setDictating(false);
+        setVoiceHint(COPY.captureVoiceFallback);
+      }
+    });
+  };
+
+  const endDictation = () => {
+    if (!holdingRef.current) return;
+    holdingRef.current = false;
+    setDictating(false);
+    void stopSystemDictation();
+  };
 
   // 按内容高度请求主进程调整小窗高度（输入框以外的固定高度 + 镜像文本高度，260–460 夹紧）
   const applyResize = useCallback(() => {
@@ -348,6 +383,11 @@ export function CaptureApp() {
             {imageError}
           </p>
         )}
+        {voiceHint && (
+          <p role="status" className="mt-1 text-[11.5px] leading-snug text-[var(--ink-muted)]">
+            {voiceHint}
+          </p>
+        )}
         {optionsOpen && (
           <ul
             role="listbox"
@@ -388,6 +428,26 @@ export function CaptureApp() {
             </span>
             <span aria-hidden="true">{COPY.composerAddTag.replace(/^#\s*/, '')}</span>
           </button>
+          {voiceEnabled && (
+            <button
+              type="button"
+              className={`composer-tool capture-voice${dictating ? ' is-active' : ''}`}
+              title={COPY.captureVoiceHint}
+              aria-label={COPY.captureVoiceButton}
+              aria-pressed={dictating}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                e.currentTarget.setPointerCapture?.(e.pointerId);
+                beginDictation();
+              }}
+              onPointerUp={endDictation}
+              onPointerCancel={endDictation}
+              onLostPointerCapture={endDictation}
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              <span aria-hidden="true">{dictating ? COPY.captureVoiceListening : COPY.captureVoiceButton}</span>
+            </button>
+          )}
           {justSent ? (
             <span role="status" aria-live="polite" className="toast-in text-[var(--accent)]">
               {COPY.savedLocal}

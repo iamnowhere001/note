@@ -2978,6 +2978,16 @@ html[data-window='capture'] body {
   background-image: var(--grain), radial-gradient(520px 240px at 16% -12%, var(--glow), transparent 70%);
 }
 
+.capture-voice {
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+
+.capture-voice.is-active {
+  color: var(--accent);
+}
+
 .capture-shell.is-dragover {
   border-color: var(--accent);
 }

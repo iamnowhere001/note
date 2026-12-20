@@ -8,7 +8,8 @@ import {
   writeCaptureShortcut,
 } from '../shortcutPrefs.ts';
 import { tauriInvoke } from '../tauri.ts';
-import { SelectField, SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
+import { dictationAvailable, readVoiceEnabled, writeVoiceEnabled } from '../capture/dictation.ts';
+import { SelectField, SettingsGroup, SettingsRow, Switch } from './SettingsPrimitives.tsx';
 
 interface ShortcutRow {
   label: string;
@@ -49,6 +50,7 @@ export function SettingsShortcuts({ desktop }: { desktop: boolean }) {
   const [accelerator, setAccelerator] = useState(readCaptureShortcut);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(() => readVoiceEnabled());
 
   const changeShortcut = (next: string) => {
     if (busy || next === accelerator) return;
@@ -90,6 +92,20 @@ export function SettingsShortcuts({ desktop }: { desktop: boolean }) {
           </SettingsRow>
         )}
       </SettingsGroup>
+      {desktop && dictationAvailable() && (
+        <SettingsGroup label={COPY.voiceGroup} footnote={COPY.voiceInputHint}>
+          <SettingsRow title={COPY.voiceInputLabel} desc={COPY.voiceInputDesc}>
+            <Switch
+              checked={voiceEnabled}
+              label={COPY.voiceInputLabel}
+              onChange={(next) => {
+                writeVoiceEnabled(next);
+                setVoiceEnabled(next);
+              }}
+            />
+          </SettingsRow>
+        </SettingsGroup>
+      )}
       <SettingsGroup label={COPY.scGroupEdit}>
         {EDIT_ROWS.map((row) => (
           <SettingsRow key={row.label} title={row.label}>
