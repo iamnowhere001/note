@@ -21,7 +21,7 @@
 仍待真实环境验证（不影响本地使用）：
 
 - 真实 Cloudflare 免费层 CPU / D1 实测、R2 恢复演练、7 天国内网络观察（表见 [`docs/reports/M5.md`](docs/reports/M5.md)、[`docs/reports/M0.md`](docs/reports/M0.md)）；
-- Apple 签名 / 公证与 Tauri 自动更新（待拍板，见 [`docs/release.md`](docs/release.md)）；
+- Apple 签名 / 公证（待拍板，见 [`docs/release.md`](docs/release.md)）；macOS 应用内更新已接入（启动自动检查 → 应用内下载校验 → 重启即更新，见 [ADR-0019](docs/adr/0019-macos-in-app-update.md)）；
 - Firefox / 真实 Safari 17 的 OPFS 与移动端触屏真机复核。
 
 路线与待办优先级见 [`docs/ROADMAP.md`](docs/ROADMAP.md)，任务卡状态见 [`docs/tasks/README.md`](docs/tasks/README.md)。

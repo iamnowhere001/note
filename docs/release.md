@@ -19,16 +19,18 @@
 ## 桌面端发布（`pnpm desktop:release`）
 
 ```bash
-pnpm desktop:release              # 校验版本一致 → tauri build → 检查签名 → 生成 SHA256SUMS.txt
-pnpm desktop:release --skip-build # 复用已有 target/release/bundle 产物重新算校验和
+pnpm desktop:release              # 校验版本一致 → tauri build（带 updater 签名）→ 检查签名 → SHA256SUMS.txt + latest.json
+pnpm desktop:release --skip-build # 复用已有 target/release/bundle 产物重新算校验和与 latest.json
 pnpm desktop:release --dry-run    # 只打印计划
 ```
 
 产物（均在仓库根 `target/`，已 gitignore）：
 
 - `target/release/bundle/macos/Note.app`
+- `target/release/bundle/macos/Note.app.tar.gz` 与 `Note.app.tar.gz.sig`（应用内更新包与 minisign 签名）
 - `target/release/bundle/dmg/Note_<version>_<arch>.dmg`
 - `target/release/bundle/SHA256SUMS.txt`
+- `target/release/bundle/latest.json`（应用内更新清单，字段 `version` / `pub_date` / `platforms.darwin-<arch>.{signature,url}`）
 
 校验与安装：
 
@@ -46,7 +48,7 @@ xattr -dr com.apple.quarantine /Applications/Note.app
 |---|---|---|
 | 现状 | 可直接发布，文档写明放行步骤 | 需要在 `tauri.conf.json` 的 `bundle.macOS` 配置 `signingIdentity` 与公证凭据 |
 | 用户体验 | 首次打开需手动放行一次 | 双击即开，无警告 |
-| 自动更新 | 只能做「提示有新版本 → 手动下载安装」 | 可配合 Tauri updater 校验签名静默升级 |
+| 自动更新 | 已支持应用内更新（独立 minisign 公钥校验更新包；应用本身仍是 ad-hoc） | 应用已签名时建议在发布前确认 `spctl` 通过 |
 | 适用 | 个人/小圈子/BYOC 自用 | 面向普通用户分发 |
 
 选路线 B 时要做的事（现在不做，等拍板）：
@@ -64,16 +66,24 @@ xattr -dr com.apple.quarantine /Applications/Note.app
 - `GET /api/v1/health` 现在返回 `version`，设置 → 同步 → 服务器状态会显示服务端版本，便于核对两端是否一致。
 - Web 回滚：`pnpm selfhost:upgrade` 走迁移前占位时会打印 D1 Time Travel 回滚命令；Worker 版本回滚可在 Cloudflare 控制台 Deployments 里回退到上一版本（数据库迁移只增不删，回退代码通常安全；若迁移不向后兼容，先按 `selfhost:upgrade` 的输出恢复 D1）。
 
-## 自动更新（Tauri updater）接入清单（**待拍板 / 需批准**）
+## 应用内更新（macOS，Tauri updater）
 
-引入 `tauri-plugin-updater` 属于**新增运行时依赖**，按仓库红线需先说明体积/CPU 影响并获批准；同时静态升级包需要签名密钥。因此本卡只留接入清单，不擅自加依赖：
+已接入 `tauri-plugin-updater`（ADR-0019）：**启动应用自动检查更新 → 应用内下载并校验签名、原地替换 `.app` → 提示「立即重启」重启即更新**；设置 → 关于里也可以手动「检查更新 / 下载并更新 / 重启以更新」。前端不引入 `@tauri-apps/plugin-updater`，只通过 Rust 命令 `update_check` / `update_download` / `update_restart` 与进度事件 `note://update-progress` 交互。
 
-1. 生成 updater 密钥对：`pnpm --filter @note/desktop exec tauri signer generate -w ~/.tauri/note.key`（私钥只放在发布机/CI secret，公钥填进 `tauri.conf.json` 的 `plugins.updater.pubkey`）；
-2. 添加 Rust 依赖 `tauri-plugin-updater` 与前端 `@tauri-apps/plugin-updater`，在 `lib.rs` 注册插件，配置 `plugins.updater.endpoints`（指向 GitHub Releases 或自己的静态 `latest.json`）；
-3. `tauri build` 时设置 `TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` 生成 `.sig`；
-4. 发布流程上传 `Note_<version>_<arch>.dmg` + `.sig` + `latest.json`（字段：`version`、`pub_date`、`platforms.darwin-<arch>.{signature,url}`）；
-5. 应用启动时检查更新，提示「重启以更新」；未签名/自签路线（路线 A）无法保证更新包真实性，不接入自动安装，只做「有新版本」外链提示；
-6. 验收：旧版本启动能发现新版本并校验签名；失败时不影响现有数据（本地库迁移向后兼容或随包升级）。
+- **更新源**：`plugins.updater.endpoints` 指向 `https://github.com/iamnowhere001/note/releases/latest/download/latest.json`（GitHub Release 的 Latest 正式版）。`latest.json` 里 `platforms.darwin-aarch64`（Apple Silicon；Intel 为 `darwin-x86_64`）的 `url` 指向同一 Release 的 `Note.app.tar.gz`，`signature` 为 `.sig` 内容。
+- **签名密钥**：minisign 密钥对，私钥在发布机 `~/.tauri/note.key`（**不要提交进仓库**；CI 用 `TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secret），公钥已写在 `tauri.conf.json > plugins.updater.pubkey`。`pnpm desktop:release` 默认读取 `~/.tauri/note.key`（或外部 `TAURI_SIGNING_PRIVATE_KEY`），缺失会直接报错并给出生成命令。
+- **首次生成密钥**（只需一次；已生成则跳过）：`pnpm --filter @note/desktop exec tauri signer generate -w ~/.tauri/note.key --ci`，把 `~/.tauri/note.key.pub` 内容填进 `plugins.updater.pubkey`。丢失私钥将无法再签发可被旧版本接受的更新。
+- **发布步骤**：`pnpm desktop:release` 后按脚本输出上传到 GitHub Release（tag `v<version>`，设为 Latest 正式版）：
+  ```bash
+  gh release upload v<version> \
+    target/release/bundle/dmg/Note_<version>_<arch>.dmg target/release/bundle/SHA256SUMS.txt \
+    target/release/bundle/macos/Note.app.tar.gz target/release/bundle/macos/Note.app.tar.gz.sig \
+    target/release/bundle/latest.json --clobber
+  ```
+- **安全**：更新包必须通过内置公钥的 minisign 签名校验才会安装；`requireSignedVersion=true` 要求签名注释里的版本与 `latest.json` 声明的版本一致（防降级重放）；`latest.json` 经 HTTPS 获取，只决定版本号与下载地址，伪造的更新包过不了签名校验。
+- **权限与数据**：应用在 `/Applications` 且当前用户无写权限时，macOS 会弹出系统授权框请求管理员密码来替换 `.app`；更新只替换应用包，`~/Library/Application Support/com.note.desktop` 下的本地库与窗口状态不受影响（数据库迁移随新版本向后兼容，旧库不会回退）。
+- **失败处理**：离线、网络失败或校验失败时横幅转为「更新没有完成 · 重试下载」，不影响继续记录与同步；启动时检查失败静默，不打扰（设置 → 关于里显示「暂时无法检查更新」）。
+- **验收**：用旧版本启动（或临时把 `NOTE_VERSION` 调低）能发现新版本、显示进度、完成后提示重启；重启后版本号变为新版本；失败路径不影响现有数据。
 
 ## 发布前检查清单
 
@@ -83,5 +93,6 @@ xattr -dr com.apple.quarantine /Applications/Note.app
 - [ ] 若改了协议/schema：ADR + `PROTOCOL` 升版 + 旧客户端 426 提示验证
 - [ ] 若改了 Web/Worker/迁移：`pnpm selfhost:bundle` 重新生成并提交 `deploy/`
 - [ ] `pnpm selfhost:upgrade --dry-run` / 真实升级后 `pnpm selfhost:doctor` 通过
-- [ ] 桌面端：`pnpm desktop:release` 产出 dmg + `SHA256SUMS.txt`，记录签名状态
+- [ ] 桌面端：`pnpm desktop:release` 产出 dmg + `SHA256SUMS.txt` + `latest.json` + `Note.app.tar.gz(.sig)`，记录签名状态
+- [ ] 把产物上传到 GitHub Release 并设为 Latest 正式版（应用内更新才会读到）
 - [ ] 更新 `CHANGELOG.md`（`pnpm close-card` 自动写 Unreleased）与 README 进度

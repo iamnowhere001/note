@@ -1,19 +1,24 @@
 #!/usr/bin/env node
 /**
- * 桌面端发布脚本：校验版本号一致 → `tauri build`（release，产物在仓库根 target/release/bundle/）→ 检查签名状态 → 生成 SHA256SUMS.txt。
+ * 桌面端发布脚本：校验版本号一致 → `tauri build`（release，产物在仓库根 target/release/bundle/）
+ * → 检查签名状态 → 生成 SHA256SUMS.txt、latest.json（应用内更新清单）与更新包签名。
  * 用法：pnpm desktop:release [--dry-run] [--skip-build]
- * 签名/公证策略与 updater 接入清单见 docs/release.md。
+ * 签名/公证策略、updater 密钥与 GitHub Release 发布步骤见 docs/release.md。
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BUNDLE_DIR = join(ROOT, 'target/release/bundle');
 const DMG_DIR = join(BUNDLE_DIR, 'dmg');
-const APP_PATH = join(BUNDLE_DIR, 'macos/Note.app');
+const MACOS_DIR = join(BUNDLE_DIR, 'macos');
+const APP_PATH = join(MACOS_DIR, 'Note.app');
+const DEFAULT_KEY_PATH = join(homedir(), '.tauri', 'note.key');
+const REPO_SLUG = process.env.NOTE_RELEASE_REPO ?? 'iamnowhere001/note';
 const dryRun = process.argv.includes('--dry-run');
 const skipBuild = process.argv.includes('--skip-build');
 
@@ -31,9 +36,27 @@ function run(bin, args, opts = {}) {
     process.stdout.write(`[dry-run] $ ${bin} ${args.join(' ')}\n`);
     return { status: 0, stdout: '', stderr: '' };
   }
-  const res = spawnSync(bin, args, { cwd: opts.cwd ?? ROOT, encoding: 'utf8', stdio: opts.inherit ? 'inherit' : ['ignore', 'pipe', 'pipe'] });
+  const res = spawnSync(bin, args, {
+    cwd: opts.cwd ?? ROOT,
+    encoding: 'utf8',
+    stdio: opts.inherit ? 'inherit' : ['ignore', 'pipe', 'pipe'],
+    env: opts.env ?? process.env,
+  });
   if (res.error) return { status: 1, stdout: '', stderr: String(res.error.message ?? res.error) };
   return { status: res.status ?? 1, stdout: res.stdout ?? '', stderr: res.stderr ?? '' };
+}
+
+/** updater 签名环境：优先用外部传入的 TAURI_SIGNING_PRIVATE_KEY，否则用本机 ~/.tauri/note.key（不提交进仓库） */
+function signingEnv() {
+  if (process.env.TAURI_SIGNING_PRIVATE_KEY) return process.env;
+  if (!existsSync(DEFAULT_KEY_PATH)) {
+    fail(
+      `找不到 updater 签名私钥：${DEFAULT_KEY_PATH}\n` +
+        '先生成密钥对：pnpm --filter @note/desktop exec tauri signer generate -w ~/.tauri/note.key --ci\n' +
+        '并把 ~/.tauri/note.key.pub 的内容填进 tauri.conf.json 的 plugins.updater.pubkey（私钥只放本机/CI secret）。',
+    );
+  }
+  return { ...process.env, TAURI_SIGNING_PRIVATE_KEY: DEFAULT_KEY_PATH };
 }
 
 if (process.platform !== 'darwin') fail('当前发布脚本只支持 macOS（dmg / .app）。');
@@ -55,17 +78,19 @@ if (workerVersion !== version) {
 }
 console.log(`note 桌面端发布 v${version}${dryRun ? '（dry-run）' : ''}`);
 
-// 2) 构建
+// 2) 构建（带 updater 签名密钥：createUpdaterArtifacts 会产出 Note.app.tar.gz + .sig）
+const buildEnv = dryRun ? process.env : signingEnv();
 if (skipBuild) {
   console.log('② 跳过构建（--skip-build）');
 } else {
-  console.log('② 构建 release 安装包（tauri build）…');
-  const build = run('pnpm', ['--filter', '@note/desktop', 'desktop:build'], { inherit: !dryRun });
+  console.log('② 构建 release 安装包（tauri build，含 updater 更新包签名）…');
+  const build = run('pnpm', ['--filter', '@note/desktop', 'desktop:build'], { inherit: !dryRun, env: buildEnv });
   if (build.status !== 0) fail('tauri build 失败；修复后重试（未生成发布产物）。');
 }
 
 if (dryRun) {
   console.log(`[dry-run] 将检查 ${APP_PATH.replace(ROOT + '/', '')} 签名状态，计算 ${DMG_DIR.replace(ROOT + '/', '')}/*.dmg 的 SHA-256 并写入 SHA256SUMS.txt`);
+  console.log(`[dry-run] 将读取 ${MACOS_DIR.replace(ROOT + '/', '')}/Note.app.tar.gz.sig，生成 ${BUNDLE_DIR.replace(ROOT + '/', '')}/latest.json`);
   console.log('发布说明：docs/release.md');
   process.exit(0);
 }
@@ -103,7 +128,36 @@ for (const file of latest) {
 const sumsPath = join(BUNDLE_DIR, 'SHA256SUMS.txt');
 writeFileSync(sumsPath, `${lines.join('\n')}\n`);
 console.log(`④ 校验和已写入：${sumsPath.replace(ROOT + '/', '')}`);
+
+// 6) 应用内更新清单 latest.json（Tauri updater）：需要 macOS 更新包 Note.app.tar.gz 与同名 .sig
+const tarballs = existsSync(MACOS_DIR) ? readdirSync(MACOS_DIR).filter((f) => f.endsWith('.app.tar.gz')).sort() : [];
+if (!tarballs.length) {
+  fail(`没有找到更新包 ${MACOS_DIR.replace(ROOT + '/', '')}/*.app.tar.gz；请确认 tauri.conf.json 的 bundle.createUpdaterArtifacts=true 且构建时带了签名密钥。`);
+}
+const tarball = tarballs.includes('Note.app.tar.gz') ? 'Note.app.tar.gz' : tarballs[tarballs.length - 1];
+const sigPath = join(MACOS_DIR, `${tarball}.sig`);
+if (!existsSync(sigPath)) fail(`没有找到更新包签名：${sigPath.replace(ROOT + '/', '')}；构建时未带 TAURI_SIGNING_PRIVATE_KEY 或签名失败。`);
+const signature = readFileSync(sigPath, 'utf8').trim();
+if (!signature) fail(`更新包签名为空：${sigPath.replace(ROOT + '/', '')}`);
+const arch = process.arch === 'arm64' ? 'aarch64' : process.arch === 'x64' ? 'x86_64' : process.arch;
+const assetUrl = `https://github.com/${REPO_SLUG}/releases/download/v${version}/${tarball}`;
+const manifest = {
+  version,
+  notes: `Note v${version}`,
+  pub_date: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+  platforms: {
+    [`darwin-${arch}`]: { signature, url: assetUrl },
+  },
+};
+const manifestPath = join(BUNDLE_DIR, 'latest.json');
+writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+console.log(`⑤ 更新清单已写入：${manifestPath.replace(ROOT + '/', '')}（darwin-${arch} → ${assetUrl}）`);
 console.log('\n发布完成 ✅');
 console.log('  校验：cd target/release/bundle/dmg && shasum -a 256 -c ../SHA256SUMS.txt');
 console.log('  未公证时首次打开：xattr -dr com.apple.quarantine /Applications/Note.app');
+console.log('  发布到 GitHub Release（应用内更新读取 releases/latest/download/latest.json，需设为 Latest 正式版）：');
+console.log(
+  `    gh release upload v${version} target/release/bundle/dmg/${latest[0]} target/release/bundle/SHA256SUMS.txt ` +
+    `target/release/bundle/macos/${tarball} target/release/bundle/macos/${tarball}.sig target/release/bundle/latest.json --clobber`,
+);
 console.log('  更多说明：docs/release.md');

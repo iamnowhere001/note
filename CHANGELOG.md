@@ -6,6 +6,7 @@
 
 ### Added
 
+- **macOS 应用内更新（启动检查 → 应用内下载 → 重启即更新）**：桌面壳接入 `tauri-plugin-updater`（ADR-0019），新增 `update_check` / `update_download` / `update_restart` 命令与 `note://update-progress` 进度事件；更新源为 GitHub Releases `releases/latest/download/latest.json`，更新包用 minisign 公钥校验后原地替换 `.app`（本地库不动）。前端新增 `domain/about/update.ts` 纯状态机、`hooks/useDesktopUpdate.ts`、启动横幅 `UpdateBanner` 与设置 → 关于的手动检查/下载/重试/重启；发布脚本生成 `Note.app.tar.gz(.sig)` 与 `latest.json`。测试：更新状态机与进度 5 例，`pnpm verify` 全绿；`docs/release.md` 与桌面 `AGENTS.md` 同步更新。偏差：按用户明确需求新增 Rust 依赖 `tauri-plugin-updater`；未引入前端 updater 包；Apple 签名/公证仍待拍板。
 - **M10-01 富文本轻标记与 @memo 提及（加粗/下划线/删除线/列表与卡片跳转）**：完成：新增 domain/rich（轻标记解析、纯文本换算、@memo 候选过滤）与 components/rich（contentEditable RichEditor、选区浮条与 Aa 格式面板、RichContent 渲染），输入台/卡片编辑/搜索高亮/历史版本接入，底部工具栏改为 #/图片/Aa/列表/@/时间胶囊；@ 提及插入不可编辑胶囊并在卡片内点击跳转 #/note/<id>，原有 # 标签补全、草稿、图片、快捷键与同步存储兼容；文案进 copy.ts，ADR-0018。验证：web 单测 47 文件 223 例、pnpm verify 全绿（JS 181.4KB / CSS 15.0KB），e2e rich-editor 6 条 + critical-path/a11y/visual 通过并刷新 5 张视觉快照。偏差：v3.0 原「不做富文本」范围按用户要求调整；未引入编辑器依赖；CaptureApp/冲突视图仍为纯文本。
 
 ## [0.1.0] - 2026-12-20

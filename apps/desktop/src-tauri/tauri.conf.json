@@ -48,6 +48,13 @@
           "note"
         ]
       }
+    },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDYyMzQxNzdGNzNDNERDOEUKUldTTzNNUnpmeGMwWXI3WHFPZVNVcVd2TmNvb0o1aHZ2enBkNHRMV2FYNTFDcUZHRUZvOUIvOVcK",
+      "endpoints": [
+        "https://github.com/iamnowhere001/note/releases/latest/download/latest.json"
+      ],
+      "requireSignedVersion": true
     }
   },
   "bundle": {
@@ -63,6 +70,7 @@
       "icons/icon.icns"
     ],
     "category": "Productivity",
-    "shortDescription": "本地优先卡片笔记"
+    "shortDescription": "本地优先卡片笔记",
+    "createUpdaterArtifacts": true
   }
 }

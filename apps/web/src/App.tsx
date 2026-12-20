@@ -8,6 +8,7 @@ import { MemoList } from './components/MemoList.tsx';
 import { SearchOverlay } from './components/SearchOverlay.tsx';
 import { IconLock } from './components/Icon.tsx';
 import { FallbackNotice, StorageFullBanner } from './components/NoticeBanners.tsx';
+import { UpdateBanner } from './components/UpdateBanner.tsx';
 import { ToastView, type ToastState } from './components/Toast.tsx';
 import { ReviewView } from './views/ReviewView.tsx';
 import { WeeklyView } from './views/WeeklyView.tsx';
@@ -33,6 +34,7 @@ import { useReviewReminder } from './hooks/useReviewReminder.ts';
 import { useCaptureInbox } from './hooks/useCaptureInbox.ts';
 import { useCaptureShortcutSync } from './hooks/useCaptureShortcut.ts';
 import { useDesktopLinks } from './hooks/useDesktopLinks.ts';
+import { useDesktopUpdateStartup } from './hooks/useDesktopUpdate.ts';
 import { isMacDesktop } from './app/desktop.ts';
 import { isTauri, tauriInvoke } from './app/tauri.ts';
 import { downloadBytes } from './domain/transfer/export.ts';
@@ -222,6 +224,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const base = settingsOpen ? lastView.current.route : route;
   const closeSettings = useCallback(() => navigate(lastView.current.hash), [navigate]);
   useDesktopLinks(navigate);
+  useDesktopUpdateStartup();
   const macDesktop = isMacDesktop();
 
   useReviewReminder({ navigate, showToast });
@@ -375,6 +378,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           onSearch={() => setSearchOpen(true)}
         />
 
+        {isDesktop && <UpdateBanner />}
         {bootPhase === 'fallback' && <FallbackNotice />}
         {storageFull && (
           <StorageFullBanner

@@ -21,7 +21,7 @@
 | 当前任务卡与模板 | [`tasks/README.md`](tasks/README.md) | 每次开工：找任务卡、复制验收清单 |
 | 体验不变量 E1–E10 | [`product/invariants.md`](product/invariants.md) | 加界面状态/文案/交互/性能相关改动时 |
 | 视觉系统「纸 · 墨 · 金」 | [`design/visual-system.md`](design/visual-system.md) | 改 `styles/tokens.css` 令牌、组件观感、样式模块或新增视图前 |
-| 架构决策记录 | `adr/0001-*.md` … `adr/0018-*.md`（18 篇，单篇按编号直达） | 动协议/schema/状态机/搜索/备份/桌面/工程结构前必读 |
+| 架构决策记录 | `adr/0001-*.md` … `adr/0019-*.md`（19 篇，单篇按编号直达） | 动协议/schema/状态机/搜索/备份/桌面/工程结构前必读 |
 | Agent 质量度量 | [`metrics/agent-log.md`](metrics/agent-log.md) | 每张卡完成后按需记一句返工原因（可选）；月度回顾 |
 
 ## 关键约定速查

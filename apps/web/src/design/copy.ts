@@ -242,6 +242,16 @@ export const COPY = {
   storageExport: '导出',
   storageClearCache: '清理图片缓存',
   fallbackNotice: '当前浏览器不支持离线本地库，已回退到旧版存储；建议升级到最新 Chrome、Safari 17 或 Firefox。',
+  updateAvailableDesc: '下载并校验签名后安装，重启即更新。',
+  updateDownload: '下载更新',
+  updateLater: '稍后',
+  updateDownloadingDesc: '下载完成后会自动安装，期间可以继续使用。',
+  updateReadyDesc: '新版本已安装完成，重启 Note 即可使用。',
+  updateRestart: '立即重启',
+  updateFailedTitle: '更新没有完成',
+  updateFailedDesc: '可能是网络中断或磁盘空间不足，稍后再试。',
+  updateRetry: '重试下载',
+  updateProgressUnknown: '正在下载…',
   desktopLocalOnly: '本地模式 · 数据只保存在这台电脑上；不连接服务器也能完整记录、搜索与导出。',
   accountSection: '账号',
   logout: '退出登录',
@@ -537,5 +547,20 @@ export function onThisDayHint(count: number): string {
 export function historySavedAtLabel(ts: number): string {
   const d = new Date(ts);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** 桌面端更新横幅标题：发现新版本 vX */
+export function updateAvailableTitle(version: string): string {
+  return `发现新版本 v${version}`;
+}
+
+/** 桌面端更新横幅标题：新版本 vX 已就绪 */
+export function updateReadyTitle(version: string): string {
+  return `新版本 v${version} 已就绪`;
+}
+
+/** 桌面端更新横幅标题：正在下载新版本 vX（percent 为 null 表示总大小未知） */
+export function updateDownloadingTitle(version: string, percent: number | null): string {
+  return percent === null ? `正在下载新版本 v${version}…` : `正在下载新版本 v${version}… ${percent}%`;
 }
 

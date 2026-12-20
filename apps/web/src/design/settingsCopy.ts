@@ -173,16 +173,20 @@ export const SETTINGS_COPY = {
   aboutCheckChecking: '正在检查更新…',
   aboutCheckLatest: '已是最新版本',
   aboutCheckLatestDescMobile: '已和服务器上的版本核对过。',
-  aboutCheckLatestDescDesktop: '已和服务器上的版本核对过；有新版本时会提示到项目主页下载。',
+  aboutCheckLatestDescDesktop: '已和更新源核对过，当前就是最新版本。',
   aboutCheckAvailable: '发现新版本',
   aboutCheckUnknown: '暂时无法检查更新',
-  aboutCheckUnknownDesc: '可能离线或服务器没有返回版本号，稍后再试。',
-  aboutCheckNoServer: '还没有连接服务器',
-  aboutCheckNoServerDesc: '桌面端通过已连接的服务器核对新版本：请先在「同步」里连接服务器，或到项目主页查看。',
+  aboutCheckUnknownDesc: '可能离线或连不上更新源，稍后再试。',
   aboutCheckButton: '检查更新',
   aboutCheckCheckingButton: '检查中…',
+  aboutUpdateDownload: '下载并更新',
+  aboutUpdateRestart: '重启以更新',
+  aboutUpdateDownloading: '正在下载更新…',
+  aboutUpdateReady: '更新已就绪',
+  aboutUpdateFailed: '更新下载失败',
+  aboutUpdateFailedDesc: '可能是网络中断或磁盘空间不足，稍后再试。',
+  aboutUpdateRetry: '重试下载',
   aboutRefreshNow: '刷新页面',
-  aboutGoHomepage: '前往项目主页',
   aboutWebNote: '网页版刷新页面即使用最新版本，无需检查更新。',
   aboutLinksGroup: '更多',
   aboutChangelogTitle: '更新日志',
@@ -289,7 +293,17 @@ export function aboutAvailableMobileDesc(version: string): string {
   return `服务器上已有 v${version}，刷新页面即可使用新版本。`;
 }
 
-/** 桌面端发现新版本：未接入自动更新，按发布策略前往项目主页下载新安装包 */
+/** 桌面端发现新版本：应用内下载并校验签名，安装后重启即更新 */
 export function aboutAvailableDesktopDesc(version: string): string {
-  return `已有 v${version}，请到项目主页下载新的安装包。`;
+  return `新版本 v${version} 会在应用内下载并校验签名，安装完成后重启即可使用。`;
+}
+
+/** 桌面端下载中：总大小未知时只显示「正在下载更新…」 */
+export function aboutUpdateDownloadingDesc(percent: number | null): string {
+  return percent === null ? '正在下载更新，下载完成后会自动安装…' : `正在下载更新… ${percent}%`;
+}
+
+/** 桌面端更新已安装完成：等待重启 */
+export function aboutUpdateReadyDesc(version: string): string {
+  return `新版本 v${version} 已安装完成，重启 Note 后生效。`;
 }

@@ -11,6 +11,7 @@ use tauri_plugin_global_shortcut::ShortcutState;
 
 mod menu;
 mod quick;
+mod update;
 mod window_state;
 
 enum Job {
@@ -219,6 +220,7 @@ fn save_backup(filename: String, bytes: Vec<u8>) -> Result<String, String> {
 pub fn run() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_deep_link::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(move |app, shortcut, event| {
@@ -263,6 +265,9 @@ pub fn run() {
             quick::read_clipboard_text,
             quick::set_review_status,
             quick::dictation_control,
+            update::update_check,
+            update::update_download,
+            update::update_restart,
         ])
         .setup(|app| {
             let handle = app.handle();

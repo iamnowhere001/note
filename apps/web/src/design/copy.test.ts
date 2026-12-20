@@ -124,6 +124,10 @@ const REQUIRED_KEYS = [
   'aboutCheckButton',
   'aboutWebNote',
   'aboutHomepageTitle',
+  'updateDownload',
+  'updateLater',
+  'updateRestart',
+  'updateRetry',
   'changelogGroup',
   'changelogCurrent',
 ] as const;

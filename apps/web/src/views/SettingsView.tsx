@@ -145,7 +145,7 @@ export function SettingsView({
             )}
             {active === 'changelog' && <SettingsChangelog />}
             {active === 'about' && (
-              <SettingsAbout desktop={desktop} sync={sync} onOpenChangelog={() => setSection('changelog')} />
+              <SettingsAbout desktop={desktop} onOpenChangelog={() => setSection('changelog')} />
             )}
           </div>
         </section>

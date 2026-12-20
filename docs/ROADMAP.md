@@ -31,7 +31,7 @@
 | R2 备份恢复实跑 | 仅本地 / 测试库演练 | `docs/reports/M5.md`、`docs/deploy.md` |
 | 7 天国内网络观察 | 表未填 | `docs/reports/M5.md` §5 |
 | Apple 签名 / 公证 | 当前 ad-hoc 未公证；需 Apple Developer 账号 | `docs/release.md` |
-| Tauri 自动更新 | 未接入（新增运行时依赖 + 签名密钥，待拍板） | `docs/release.md` |
+| macOS 应用内更新 | 已接入（Tauri updater + GitHub Releases `latest.json`；需发布机私钥 `~/.tauri/note.key` 并上传 Release 资产） | `docs/release.md`、ADR-0019 |
 | Firefox / 真实 Safari 17 OPFS | 本机 Playwright Firefox 环境阻塞；真实 Safari 未测 | `docs/reports/M5.md` |
 | 移动端触屏真机、桌面端远程同步真机复核 | 仅有 headless 与模拟验证 | `docs/reports/M5.md`、任务卡 M5-02 |
 | 1 万张时间线虚拟列表 | 基准 ~61fps 达标，未上虚拟列表（结论见报告） | `docs/reports/M5.md` |
@@ -42,7 +42,7 @@
 |---|---|---|---|
 | P0 | M5-01 真实账号实测（部署 / 登录 / push / pull / 附件 CPU 与 D1 查询；锁定 `LIMITS`） | 结果可能改同步参数，越晚越贵 | 实测表填满并写进 `docs/reports/M0.md`，`LIMITS` 有结论 |
 | P0 | R2 恢复演练 + 7 天国内网络观察 | 「不会丢」的最后一块拼图 | 恢复到空实例计数一致；观察表填满并给结论 |
-| P1 | 发布体验：签名 / 公证或明确长期自签策略；评估 Tauri updater（先写 ADR + 依赖审批） | 没有安装包与更新链路就不算日用品 | 新包可覆盖安装并保留本地库；旧版本收到明确升级提示 |
+| P1 | 发布体验：签名 / 公证或明确长期自签策略（应用内更新已接入，ADR-0019） | 没有签名/公证首启仍有 Gatekeeper 提示 | 新包可覆盖安装并保留本地库；旧版本自动发现并重启更新 |
 | P1 | 真机复核：Firefox / Safari OPFS、移动端触屏、桌面端远程同步 | 把「模拟通过」变成「真机通过」 | 每项在 `docs/reports/M5.md` 记一行结果 |
 | P2 | 新方向立项（见 §5 观察区） | 需满足触发条件并过产品宪章 | 先写 ADR 与任务卡，再写代码 |
 
@@ -98,5 +98,5 @@
 
 1. **M5-01 真机部署**：需要你登录自己的 Cloudflare 账号执行部署与实测（免费额度内）；同步方案已确定为仅「自己的服务器（BYOC Cloudflare 免费层）」。
 2. **桌面发布策略**：签名 + 公证需要 Apple Developer 账号（年费）；不办则接受「仅本机自签、自己 `xattr` 放行」（当前为 ad-hoc 未公证）。
-3. **Tauri 自动更新**：接入 updater 需新增运行时依赖与签名密钥，待批准；当前仅文档化接入清单（`docs/release.md`）。
+3. **发布更新资产**：应用内更新已接入（ADR-0019），发布时需把 `Note.app.tar.gz`、`.sig`、`latest.json` 传到 GitHub Release 并设为 Latest；签名私钥默认在发布机 `~/.tauri/note.key`，请妥善保管（见 `docs/release.md`）。
 4. **新方向立项**：见 §5，触发条件满足后再评估；云端 AI 摘要 / 语义搜索仍不做。
