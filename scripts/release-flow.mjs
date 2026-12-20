@@ -238,6 +238,13 @@ function e2e() {
 
 // ── bundle ──
 function bundle() {
+  const distVersionFile = join(ROOT, 'apps/web/dist/version.json');
+  const distVersion = existsSync(distVersionFile) ? JSON.parse(readFileSync(distVersionFile, 'utf8')).version : null;
+  if (distVersion !== version) {
+    log(`  dist 版本 ${distVersion ?? '缺失'} 与目标 v${version} 不一致，先构建 Web…`);
+    const b = run('pnpm', ['--filter', '@note/web', 'build'], { inherit: true });
+    if (b.status !== 0) fail('Web 构建失败；修复后运行 `pnpm release --from bundle` 续跑。');
+  }
   const r = run('node', ['scripts/selfhost-bundle.mjs', '--reuse-dist'], { inherit: true });
   if (r.status !== 0) fail('deploy/ 生成失败；修复后运行 `pnpm release --from bundle` 续跑。');
 }
