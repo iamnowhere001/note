@@ -1507,6 +1507,71 @@
     margin-top: 10px;
   }
 
+  /* 卡片联想（M7-01）：「想起另一张」入口与展开的相关卡片列表 */
+  .memo-related {
+    margin-top: 10px;
+    border-top: 1px dashed var(--line);
+    padding-top: 8px;
+  }
+
+  .memo-related-toggle {
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted);
+    transition: color 0.15s;
+  }
+
+  .memo-related-toggle:hover {
+    color: var(--accent);
+  }
+
+  .memo-related-empty {
+    margin-top: 6px;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted);
+  }
+
+  .memo-related-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 6px;
+  }
+
+  .memo-related-item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 5px 8px;
+    border-radius: 8px;
+    text-align: left;
+    transition: background-color 0.15s;
+  }
+
+  .memo-related-item:hover {
+    background: var(--accent-soft);
+  }
+
+  .memo-related-snippet {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--ink);
+  }
+
+  .memo-related-date {
+    flex-shrink: 0;
+    font-size: 11.5px;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted);
+  }
+
   .memo-edit {
     font-family: var(--reading-font);
     font-size: var(--reading-size);

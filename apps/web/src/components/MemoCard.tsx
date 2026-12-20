@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { COPY, trashDaysLeftText } from '../copy.ts';
 import { trashStatus } from '../trash.ts';
 import { noteLink } from '../tauri.ts';
+import { findRelated, getRelatedPool } from '../related.ts';
+import { readRelatedEnabled, subscribeSmartPrefs } from '../smartPrefs.ts';
 import { formatCardTime, formatFullDate, splitCardTags, type NoteView } from '../view.ts';
 import { IconMore, IconPin } from './Icon.tsx';
 import { MemoMenu, type CopiedKind } from './MemoMenu.tsx';
@@ -61,6 +63,9 @@ interface MemoCardProps {
 
 export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore, onDeleteForever, trashMode, readOnly = false, onLocate }: MemoCardProps) {
   const [editing, setEditing] = useState(false);
+  const [relatedOn, setRelatedOn] = useState(readRelatedEnabled);
+  const [related, setRelated] = useState<Array<{ id: string; content: string; createdAt: number }> | null>(null);
+  const [relatedOpen, setRelatedOpen] = useState(false);
   const [draft, setDraft] = useState(note.content);
   const [expanded, setExpanded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -72,6 +77,14 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
   const confirmRef = useRef<HTMLButtonElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const copyTimer = useRef<number | null>(null);
+
+  useEffect(() => subscribeSmartPrefs(() => setRelatedOn(readRelatedEnabled())), []);
+
+  // 正文变化后旧的联想结果作废
+  useEffect(() => {
+    setRelated(null);
+    setRelatedOpen(false);
+  }, [note.content]);
 
   useEffect(() => {
     if (confirmDelete) confirmRef.current?.focus();
@@ -118,6 +131,31 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
   const cancelEdit = () => setEditing(false);
 
   const { body, tags } = useMemo(() => splitCardTags(note.content), [note.content]);
+
+  // 「想起另一张」：点开时才在本机算一次相关卡片；再点收起
+  const toggleRelated = () => {
+    if (relatedOpen) {
+      setRelatedOpen(false);
+      return;
+    }
+    if (related === null) {
+      const pool = getRelatedPool();
+      const byId = new Map(pool.map((c) => [c.id, c]));
+      const hits = findRelated({ id: note.id, content: note.content, createdAt: note.createdAt }, pool);
+      setRelated(
+        hits.flatMap((h) => {
+          const c = byId.get(h.id);
+          return c ? [{ id: c.id, content: c.content, createdAt: c.createdAt }] : [];
+        }),
+      );
+    }
+    setRelatedOpen(true);
+  };
+
+  const openRelated = (id: string) => {
+    if (onLocate) onLocate(id);
+    else window.location.hash = `#/note/${encodeURIComponent(id)}`;
+  };
   const trash = trashMode ? trashStatus(note.deletedAt, now) : null;
   const tooLong = draft.length > 10000;
   const lineCount = body.split('\n').length + Math.floor(body.length / 42);
@@ -337,6 +375,38 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
         >
           {COPY.reviewLocate}
         </button>
+      )}
+      {!editing && relatedOn && !trashMode && !readOnly && body.trim().length > 0 && (
+        <div className="memo-related">
+          <button
+            type="button"
+            className="memo-related-toggle"
+            aria-expanded={relatedOpen}
+            title={COPY.relatedHint}
+            onClick={toggleRelated}
+          >
+            {relatedOpen ? COPY.relatedHide : COPY.relatedButton}
+          </button>
+          {relatedOpen && related !== null && (
+            related.length === 0 ? (
+              <p className="memo-related-empty">{COPY.relatedEmpty}</p>
+            ) : (
+              <ul className="memo-related-list" aria-label={COPY.relatedButton}>
+                {related.map((item) => {
+                  const flat = splitCardTags(item.content).body.replace(/\s+/g, ' ').trim();
+                  return (
+                    <li key={item.id}>
+                      <button type="button" className="memo-related-item" onClick={() => openRelated(item.id)}>
+                        <span className="memo-related-snippet">{flat.length > 64 ? `${flat.slice(0, 64)}…` : flat}</span>
+                        <span className="memo-related-date tabular">{formatCardTime(item.createdAt)}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )
+          )}
+        </div>
       )}
     </li>
   );

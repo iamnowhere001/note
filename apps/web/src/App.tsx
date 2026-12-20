@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { setRelatedPool } from './related.ts';
 import { COPY, exportedTo, storageClearedCache, syncStatusText, tagExported } from './copy.ts';
 import { Sidebar } from './components/Sidebar.tsx';
 import { TopBar } from './components/TopBar.tsx';
@@ -148,6 +149,10 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     void version;
     return store.listNotes();
   }, [store, version]);
+  // 卡片联想（M7-01）：只把当前卡片池交给本地相关计算；不预计算、不联网
+  useEffect(() => {
+    setRelatedPool(notes);
+  }, [notes]);
   const tags = useMemo(() => tagCounts(notes), [notes]);
   const tagMeta = useMemo(() => {
     void version;
