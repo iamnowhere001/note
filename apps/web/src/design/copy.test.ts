@@ -24,7 +24,6 @@ const REQUIRED_KEYS = [
   'navSettings',
   'settingsTitle',
   'composerHint',
-  'editHint',
   'loginFailed',
   'trashEmpty',
   'tagMore',
@@ -106,6 +105,14 @@ const REQUIRED_KEYS = [
   'captureVoiceFallback',
   'relatedButton',
   'relatedEmpty',
+  'settingsSecChangelog',
+  'settingsSecAbout',
+  'aboutTagline',
+  'aboutCheckButton',
+  'aboutWebNote',
+  'aboutHomepageTitle',
+  'changelogGroup',
+  'changelogCurrent',
 ] as const;
 
 describe('文案快照（copy.ts 是界面文案唯一来源）', () => {

@@ -5,6 +5,8 @@ import {
   IconArchive,
   IconBook,
   IconCloud,
+  IconHistory,
+  IconInfo,
   IconKeyboard,
   IconLock,
   IconMonitor,
@@ -25,6 +27,8 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   review: { label: COPY.settingsSecReview, sub: COPY.settingsSecReviewSub, icon: IconBook },
   data: { label: COPY.settingsSecData, sub: COPY.settingsSecDataSub, icon: IconArchive },
   account: { label: COPY.settingsSecAccount, sub: COPY.settingsSecAccountSub, icon: IconShield },
+  changelog: { label: COPY.settingsSecChangelog, sub: COPY.settingsSecChangelogSub, icon: IconHistory },
+  about: { label: COPY.settingsSecAbout, sub: COPY.settingsSecAboutSub, icon: IconInfo },
 };
 
 export type RailStatus = 'local' | 'cloud' | 'desktop';

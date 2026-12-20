@@ -284,7 +284,6 @@ export const COPY = {
   composerAddTag: '# 标签',
   composerAddImage: '图片',
   composerHint: '⌘ Enter 记下 · Enter 换行',
-  editHint: '⌘ Enter 保存 · Esc 取消',
   loginTitle: '连接你的 note 服务器',
   loginEmail: '邮箱',
   loginPassword: '密码',

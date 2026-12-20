@@ -286,6 +286,15 @@ export function IconSpark({ size = 12, className }: IconProps) {
   );
 }
 
+export function IconInfo({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 11v5M12 8v.2" />
+    </svg>
+  );
+}
+
 export function IconHistory({ size = 16, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>

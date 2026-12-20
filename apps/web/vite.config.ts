@@ -55,6 +55,27 @@ function sqliteWasmAssets(): Plugin {
 
 const APP_VERSION: string = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
 
+/** 更新日志静态资源：开发时提供 /changelog.md，构建时把仓库根 CHANGELOG.md 复制到 dist/（设置页按需读取，不占 JS 预算） */
+function changelogAsset(): Plugin {
+  let outDir = 'dist';
+  const src = new URL('../../CHANGELOG.md', import.meta.url);
+  return {
+    name: 'note-changelog-asset',
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    configureServer(server) {
+      server.middlewares.use('/changelog.md', (_req, res) => {
+        res.setHeader('content-type', 'text/markdown; charset=utf-8');
+        res.end(readFileSync(src));
+      });
+    },
+    closeBundle() {
+      copyFileSync(src, join(outDir, 'changelog.md'));
+    },
+  };
+}
+
 /**
  * PWA 离线壳构建插件：生成 dist/sw-assets.json 预缓存清单，并把构建哈希注入 dist/sw.js，
  * 让每次发版都会触发 Service Worker 更新缓存版本；清单生成在全部构建产物落盘后执行。
@@ -89,7 +110,7 @@ function pwaAssets(): Plugin {
 
 export default defineConfig({
   define: { __NOTE_VERSION__: JSON.stringify(APP_VERSION) },
-  plugins: [react(), tailwindcss(), sqliteWasmAssets(), {
+  plugins: [react(), tailwindcss(), sqliteWasmAssets(), changelogAsset(), {
     name: 'note-version-json',
     closeBundle() {
       writeFileSync(join('dist', 'version.json'), `${JSON.stringify({ version: APP_VERSION })}\n`);

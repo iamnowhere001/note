@@ -7,7 +7,9 @@ import type { TagCount } from '../domain/notes/view.ts';
 import type { SettingsCallbacks, SyncUiState, ThemeMode } from '../types.ts';
 import { AccountSecurityPanel } from '../components/AccountSecurityPanel.tsx';
 import { IconClose } from '../components/Icon.tsx';
+import { SettingsAbout } from '../components/SettingsAbout.tsx';
 import { SettingsAppearance } from '../components/SettingsAppearance.tsx';
+import { SettingsChangelog } from '../components/SettingsChangelog.tsx';
 import { SettingsData } from '../components/SettingsData.tsx';
 import { SettingsRail, SECTION_META, type RailStatus } from '../components/SettingsRail.tsx';
 import { SettingsReview } from '../components/SettingsReview.tsx';
@@ -140,6 +142,10 @@ export function SettingsView({
             {active === 'data' && <SettingsData cb={cb} />}
             {active === 'account' && (
               <AccountSecurityPanel baseUrl={sync.baseUrl} onChangePassword={cb.changePassword} onDeleteAccount={cb.deleteAccount} />
+            )}
+            {active === 'changelog' && <SettingsChangelog />}
+            {active === 'about' && (
+              <SettingsAbout desktop={desktop} sync={sync} onOpenChangelog={() => setSection('changelog')} />
             )}
           </div>
         </section>

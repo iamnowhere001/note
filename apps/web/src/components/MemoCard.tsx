@@ -102,6 +102,15 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
     }
   }, [editing]);
 
+  // 编辑区随正文自动增高（无内框），超过上限后内部滚动
+  useEffect(() => {
+    if (!editing) return;
+    const el = editRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 520)}px`;
+  }, [editing, draft]);
+
   useEffect(() => {
     if (!menuOpen) return;
     const onDown = (e: PointerEvent) => {
@@ -176,132 +185,11 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
 
   return (
     <li
-      className={`memo-item group${note.pinned && !trashMode ? ' is-pinned' : ''}${menuOpen ? ' is-menu-open' : ''}${fresh ? ' is-fresh' : ''}`}
+      className={`memo-item group${note.pinned && !trashMode ? ' is-pinned' : ''}${menuOpen ? ' is-menu-open' : ''}${fresh ? ' is-fresh' : ''}${editing ? ' is-editing' : ''}`}
       data-note-id={note.id}
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="memo-meta">
-          <time className="tabular" dateTime={new Date(note.createdAt).toISOString()} title={formatFullDate(note.createdAt)}>
-            {formatCardTime(note.createdAt)}
-          </time>
-          {note.pinned && !trashMode && (
-            <span className="chip">
-              <IconPin size={11} />
-              置顶
-            </span>
-          )}
-          {note.conflictOf && <span className="chip">冲突副本</span>}
-          {note.deletedAt !== null && (
-            <span>{trash ? (trash.expired ? COPY.trashExpired : trashDaysLeftText(trash.daysLeft)) : ''}</span>
-          )}
-        </div>
-        <div ref={wrapRef} className="relative flex items-center gap-0.5">
-          {trashMode ? (
-            confirmDelete && onDeleteForever ? (
-              <>
-                <button
-                  ref={confirmRef}
-                  type="button"
-                  className="memo-act is-danger"
-                  title={COPY.confirmDeleteForever}
-                  onClick={() => {
-                    setConfirmDelete(false);
-                    onDeleteForever(note.id);
-                  }}
-                >
-                  {COPY.confirmDeleteYes}
-                </button>
-                <button type="button" className="memo-act" onClick={() => setConfirmDelete(false)}>
-                  {COPY.cancel}
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="memo-act is-accent"
-                  onClick={() => {
-                    setConfirmDelete(false);
-                    onRestore?.(note.id);
-                  }}
-                >
-                  {COPY.restore}
-                </button>
-                {onDeleteForever && (
-                  <button type="button" className="memo-act is-danger" onClick={() => setConfirmDelete(true)}>
-                    {COPY.deleteForever}
-                  </button>
-                )}
-              </>
-            )
-          ) : readOnly ? null : editing ? (
-            <>
-              <button
-                type="button"
-                className="memo-act is-accent"
-                onClick={saveEdit}
-                disabled={tooLong || draft.trim().length === 0}
-              >
-                {COPY.save}
-              </button>
-              <button type="button" className="memo-act" onClick={cancelEdit}>
-                {COPY.cancel}
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                ref={moreRef}
-                type="button"
-                className="memo-more"
-                aria-label={COPY.cardMenu}
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                onClick={() => {
-                  setCopied(null);
-                  setMenuOpen((v) => !v);
-                }}
-              >
-                <IconMore size={17} />
-              </button>
-              {menuOpen && (
-                <MemoMenu
-                  note={note}
-                  now={now}
-                  copied={copied}
-                  onPin={() => {
-                    setMenuOpen(false);
-                    setCopied(null);
-                    onPin(note.id);
-                  }}
-                  onEdit={startEdit}
-                  onCopyContent={() => void copyText(note.content, 'content')}
-                  onCopyLink={() => void copyText(noteLink(note.id), 'link')}
-                  onDelete={() => {
-                    setMenuOpen(false);
-                    setCopied(null);
-                    onDelete(note.id);
-                  }}
-                  onClose={() => {
-                    setMenuOpen(false);
-                    setCopied(null);
-                    window.requestAnimationFrame(() => moreRef.current?.focus());
-                  }}
-                />
-              )}
-            </>
-          )}
-        </div>
-      </div>
-
-      {trashMode && confirmDelete && (
-        <p role="alert" className="mt-1.5 text-[11.5px] tracking-[0.02em] text-[var(--danger)]">
-          {COPY.confirmDeleteForever}
-        </p>
-      )}
-
       {editing ? (
-        <div className="mt-1.5">
+        <>
           <textarea
             ref={editRef}
             value={draft}
@@ -323,17 +211,141 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
                 saveEdit();
               }
             }}
-            rows={Math.min(12, Math.max(2, draft.split('\n').length))}
+            rows={2}
             aria-label="编辑卡片"
-            className="field memo-content memo-edit w-full resize-y"
+            className="memo-content memo-edit w-full"
           />
-          <div className="mt-1.5 flex justify-between text-[11.5px] tracking-[0.02em] text-[var(--ink-muted)]">
-            <span>{COPY.editHint}</span>
-            {tooLong && <span className="text-[var(--danger)]">正文最多 10000 字</span>}
+          <div className="memo-edit-bar">
+            {tooLong && (
+              <span role="alert" className="text-[var(--danger)]">
+                正文最多 10000 字
+              </span>
+            )}
+            <div className="memo-edit-actions">
+              <span className="memo-edit-count tabular">{draft.length}</span>
+              <button type="button" className="btn btn-text btn-sm" onClick={cancelEdit}>
+                {COPY.cancel}
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={saveEdit}
+                disabled={tooLong || draft.trim().length === 0}
+              >
+                {COPY.save}
+              </button>
+            </div>
           </div>
-        </div>
+        </>
       ) : (
         <>
+          <div className="flex items-center justify-between gap-2">
+            <div className="memo-meta">
+              <time className="tabular" dateTime={new Date(note.createdAt).toISOString()} title={formatFullDate(note.createdAt)}>
+                {formatCardTime(note.createdAt)}
+              </time>
+              {note.pinned && !trashMode && (
+                <span className="chip">
+                  <IconPin size={11} />
+                  置顶
+                </span>
+              )}
+              {note.conflictOf && <span className="chip">冲突副本</span>}
+              {note.deletedAt !== null && (
+                <span>{trash ? (trash.expired ? COPY.trashExpired : trashDaysLeftText(trash.daysLeft)) : ''}</span>
+              )}
+            </div>
+            <div ref={wrapRef} className="relative flex items-center gap-0.5">
+              {trashMode ? (
+                confirmDelete && onDeleteForever ? (
+                  <>
+                    <button
+                      ref={confirmRef}
+                      type="button"
+                      className="memo-act is-danger"
+                      title={COPY.confirmDeleteForever}
+                      onClick={() => {
+                        setConfirmDelete(false);
+                        onDeleteForever(note.id);
+                      }}
+                    >
+                      {COPY.confirmDeleteYes}
+                    </button>
+                    <button type="button" className="memo-act" onClick={() => setConfirmDelete(false)}>
+                      {COPY.cancel}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="memo-act is-accent"
+                      onClick={() => {
+                        setConfirmDelete(false);
+                        onRestore?.(note.id);
+                      }}
+                    >
+                      {COPY.restore}
+                    </button>
+                    {onDeleteForever && (
+                      <button type="button" className="memo-act is-danger" onClick={() => setConfirmDelete(true)}>
+                        {COPY.deleteForever}
+                      </button>
+                    )}
+                  </>
+                )
+              ) : readOnly ? null : (
+                <>
+                  <button
+                    ref={moreRef}
+                    type="button"
+                    className="memo-more"
+                    aria-label={COPY.cardMenu}
+                    aria-haspopup="menu"
+                    aria-expanded={menuOpen}
+                    onClick={() => {
+                      setCopied(null);
+                      setMenuOpen((v) => !v);
+                    }}
+                  >
+                    <IconMore size={17} />
+                  </button>
+                  {menuOpen && (
+                    <MemoMenu
+                      note={note}
+                      now={now}
+                      copied={copied}
+                      onPin={() => {
+                        setMenuOpen(false);
+                        setCopied(null);
+                        onPin(note.id);
+                      }}
+                      onEdit={startEdit}
+                      onCopyContent={() => void copyText(note.content, 'content')}
+                      onCopyLink={() => void copyText(noteLink(note.id), 'link')}
+                      onDelete={() => {
+                        setMenuOpen(false);
+                        setCopied(null);
+                        onDelete(note.id);
+                      }}
+                      onClose={() => {
+                        setMenuOpen(false);
+                        setCopied(null);
+                        window.requestAnimationFrame(() => moreRef.current?.focus());
+                      }}
+                    />
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+
+          {trashMode && confirmDelete && (
+            <p role="alert" className="mt-1.5 text-[11.5px] tracking-[0.02em] text-[var(--danger)]">
+              {COPY.confirmDeleteForever}
+            </p>
+          )}
+
           {tags.length > 0 && (
             <div className="memo-tags">
               {tags.map((t) => (
@@ -366,50 +378,50 @@ export function MemoCard({ note, now, onPin, onEdit, onDelete, onTag, onRestore,
               )}
             </div>
           )}
-        </>
-      )}
-      {!editing && note.attachmentIds.length > 0 && <AttachmentGrid ids={note.attachmentIds} />}
-      {!editing && onLocate && (
-        <button
-          type="button"
-          onClick={() => onLocate(note.id)}
-          className="mt-2 inline-flex items-center text-[12px] tracking-[0.02em] text-[var(--ink-muted)] transition-colors hover:text-[var(--accent)]"
-        >
-          {COPY.reviewLocate}
-        </button>
-      )}
-      {!editing && relatedOn && !trashMode && !readOnly && body.trim().length > 0 && (
-        <div className="memo-related">
-          <button
-            type="button"
-            className="memo-related-toggle"
-            aria-expanded={relatedOpen}
-            title={COPY.relatedHint}
-            onClick={toggleRelated}
-          >
-            <IconSpark size={12} className="shrink-0" />
-            {relatedOpen ? COPY.relatedHide : COPY.relatedButton}
-          </button>
-          {relatedOpen && related !== null && (
-            related.length === 0 ? (
-              <p className="memo-related-empty">{COPY.relatedEmpty}</p>
-            ) : (
-              <ul className="memo-related-list" aria-label={COPY.relatedButton}>
-                {related.map((item) => {
-                  const flat = splitCardTags(item.content).body.replace(/\s+/g, ' ').trim();
-                  return (
-                    <li key={item.id}>
-                      <button type="button" className="memo-related-item" onClick={() => openRelated(item.id)}>
-                        <span className="memo-related-snippet">{flat.length > 64 ? `${flat.slice(0, 64)}…` : flat}</span>
-                        <span className="memo-related-date tabular">{formatCardTime(item.createdAt)}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )
+          {note.attachmentIds.length > 0 && <AttachmentGrid ids={note.attachmentIds} />}
+          {onLocate && (
+            <button
+              type="button"
+              onClick={() => onLocate(note.id)}
+              className="mt-2 inline-flex items-center text-[12px] tracking-[0.02em] text-[var(--ink-muted)] transition-colors hover:text-[var(--accent)]"
+            >
+              {COPY.reviewLocate}
+            </button>
           )}
-        </div>
+          {relatedOn && !trashMode && !readOnly && body.trim().length > 0 && (
+            <div className="memo-related">
+              <button
+                type="button"
+                className="memo-related-toggle"
+                aria-expanded={relatedOpen}
+                title={COPY.relatedHint}
+                onClick={toggleRelated}
+              >
+                <IconSpark size={12} className="shrink-0" />
+                {relatedOpen ? COPY.relatedHide : COPY.relatedButton}
+              </button>
+              {relatedOpen && related !== null && (
+                related.length === 0 ? (
+                  <p className="memo-related-empty">{COPY.relatedEmpty}</p>
+                ) : (
+                  <ul className="memo-related-list" aria-label={COPY.relatedButton}>
+                    {related.map((item) => {
+                      const flat = splitCardTags(item.content).body.replace(/\s+/g, ' ').trim();
+                      return (
+                        <li key={item.id}>
+                          <button type="button" className="memo-related-item" onClick={() => openRelated(item.id)}>
+                            <span className="memo-related-snippet">{flat.length > 64 ? `${flat.slice(0, 64)}…` : flat}</span>
+                            <span className="memo-related-date tabular">{formatCardTime(item.createdAt)}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )
+              )}
+            </div>
+          )}
+        </>
       )}
     </li>
   );

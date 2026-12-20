@@ -15,6 +15,7 @@
 | `domain/review/` | `reviewPrefs`、`reviewRhythm`、`reviewStatus`、`weekly` |
 | `domain/transfer/` | `export`、`zip`（无依赖 store/deflate 读取）、`flomo*`、`backup`、`attachments`、`attachment-*`、`image-process`（动态加载） |
 | `domain/prefs/` | `fontPrefs`、`smartPrefs`、`shortcutPrefs`、`settingsNav` |
+| `domain/about/` | `changelog`（解析 CHANGELOG.md）、`update`（检查更新的版本比较与移动端判定） |
 | `design/` | `tokens`（色板 TS 副本，测试校验对比度）、`copy`（界面文案唯一出口）、`settingsCopy`（并入 `COPY`） |
 | `hooks/` | `useNoteActions` `useTagActions` `useSync` `useTheme` `useFontPrefs` `useShortcuts` `useReviewReminder` `useCaptureInbox` `useCaptureShortcut` `useComposerImages` `useDesktopLinks` `useTopics` |
 | `components/` `views/` `capture/` | 通用组件、路由视图、快捷记录小窗（`?window=capture`） |

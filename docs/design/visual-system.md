@@ -119,7 +119,8 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `.composer-tool` | 输入台工具按钮（如「# 标签」）：32px 高、点击在光标处插入 `#`，悬停水洗，`aria-pressed` 带内描边 |
 | `.nav-item` / `.tag-item` | 侧栏导航：默认仅图标+灰字；激活 = 白色药丸 + 微阴影 + 图标变金；悬停 = 7.5% 琥珀水洗 |
 | `.memo-list` / `.memo-item` | 独立纸卡流（参考 flomo）：`gap: 14px`；每张卡片白底 + 18px 圆角 + 发丝描边 + `--shadow-sm` + 顶部受光边，内边距 18/22/19，悬停上浮 1px 升 `--shadow-hover`；置顶卡左侧 3px 金色书签条；移动端 16px 圆角、内边距 15/16 |
-| `.memo-meta` / `.memo-tags` / `.memo-body` / `.memo-act` | 卡片时间（完整 `YYYY-MM-DD HH:mm`，11px 疏排 `.08em`）与状态 chip、顶部标签胶囊行、正文 16px/1.85（`text-wrap: pretty`）、编辑态文字按钮；置顶/冲突使用 `.chip` 胶囊 |
+| `.memo-meta` / `.memo-tags` / `.memo-body` / `.memo-act` | 卡片时间（完整 `YYYY-MM-DD HH:mm`，11px 疏排 `.08em`）与状态 chip、顶部标签胶囊行、正文 16px/1.85（`text-wrap: pretty`）、回收站文字按钮；置顶/冲突使用 `.chip` 胶囊 |
+| `.memo-item.is-editing` / `.memo-edit` / `.memo-edit-bar` | 编辑态卡片：外框 58% 琥珀描边 + 4px 柔光环（`--accent-ring-soft`），隐藏时间与右上角操作；`.memo-edit` 正文区无内框、无 resize 手柄、随内容自动增高（上限 520px）；底部 `.memo-edit-bar` 右侧依次为字数、取消（`.btn-text`）、保存（墨色主按钮），不显示快捷键提示（Esc / ⌘Enter 仍有效） |
 | `.memo-more` / `.memo-menu` / `.memo-menu-item` / `.memo-menu-meta` | 卡片右上角「…」按钮（常显）与下拉菜单：置顶/编辑/复制正文/复制链接/删除 + 底部分隔的字数与写于/编辑于时间；`role="menu"`、↑↓ 移动、Esc 与点击外部关闭 |
 | `.tag-inline` | 卡片顶部标签胶囊（正文里的 `#标签` 剥离至此）：`--accent-wash` 底 + 9% accent 内描边 + `--accent` 字，11.5px，可点击进入标签页 |
 | `.panel` / `.panel-pad` | 18px 圆角白纸面板，用于统计、设置、重命名、随机卡片 |
@@ -144,7 +145,8 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 
 - **弹窗骨架**：设置是覆盖在应用之上的居中模态（`.settings-overlay` 遮罩 `--scrim` + `blur(8px)`；`.settings-modal` 宽 `min(1000px, 100%)`、高 `min(760px, 100vh - 48px)`、圆角 22、`--shadow-overlay`）。左栏 216px 暖色衬底 + 右栏 `--bg` 画布衬底托出白卡；路由仍为 `#/settings`，`App.tsx` 记住打开前的视图与 hash，关闭后原样返回。
 - **弹窗行为**：`role="dialog" aria-modal="true"`；右上角关闭按钮（`IconClose`）、Esc、点遮罩都可关闭；打开时背景侧栏与主列 `inert`、`body` 锁滚动、Tab 焦点圈定在弹窗内；关闭后焦点归还侧栏设置按钮；上层搜索弹层打开时暂停 Esc 关闭。桌面 ≥768px 双栏，<768px 全屏弹层 + 顶部横向分类胶囊。
-- **左栏**：小号「设置」眉题；分类分三组（通用/快捷键 · 同步与设备/每日回顾 · 数据/账号与安全），组间发丝线，激活项 = `--raised` 药丸 + 发丝内描边 + 金色图标；底部状态卡说明当前存储形态（仅本机 / 云端同步已开启 / 桌面本地模式）。分类按环境与登录态由 `settingsNav.ts` 纯函数收敛，隐藏分类自动回退。
+- **左栏**：小号「设置」眉题；分类分四组（通用/快捷键 · 同步与设备/每日回顾 · 数据/账号与安全 · 更新日志/关于），组间发丝线，激活项 = `--raised` 药丸 + 发丝内描边 + 金色图标；底部状态卡说明当前存储形态（仅本机 / 云端同步已开启 / 桌面本地模式）。分类按环境与登录态由 `settingsNav.ts` 纯函数收敛，隐藏分类自动回退。
+- **关于与更新日志**：关于页为居中品牌区（72px 应用图标 + 衬线 `note.` + 版本 + 一句定位）+ 「更多」行（更新日志 / 使用说明 / 项目主页）；「检查更新」只在桌面端与移动端显示（桌面端对比已连接服务器版本、移动端对比 `/version.json`），网页版以一行脚注说明刷新即最新。更新日志卡片按版本折叠（`.changelog-item` / `.changelog-head` / `.changelog-body`，`aria-expanded` 控制），内容来自构建时复制的 `/changelog.md` 并按 `parseChangelog` 解析，标题去掉任务编号，小节名 Added/Changed → 新增/变更，Pending 待办不展示。
 - **右栏**：衬线分区标题 + 一句副标题 + 关闭按钮；分组 = 眉题（11.5px 疏排）+ 白卡（圆角 16、发丝描边、`--shadow-xs`），行最小高 58px、行间只留发丝线；行内左「标题 14px + 说明 12px muted」，右控件右对齐；宽控件行（`.is-stack`）折到标签下方。
 - **通用 · 显示偏好**：外观 / 字体 / 正文字体大小 / 正文字体行高四行原生下拉 + 实时预览块（`.font-preview`）。字体偏好（`fontPrefs.ts` + `useFontPrefs.ts`，localStorage `note.font.prefs`）由 `applyFontPrefs` 写入根元素 `--reading-font` / `--reading-size` / `--reading-leading`，仅作用于卡片正文（`.memo-body` / `.memo-edit`）与预览；默认系统无衬线 / 16px / 1.85。
 - **控件**：`.switch`（44×26，`role="switch"`，关 `--line-strong` / 开 `--accent`，滑块 `--switch-knob`）；`.field-select`（原生 select + 自绘箭头）；`.seg` 选中态用 `--raised` 保证深色可辨；危险操作行标题与按钮用 `--danger`。

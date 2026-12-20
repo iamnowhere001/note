@@ -165,6 +165,41 @@ export const SETTINGS_COPY = {
   accountDangerGroup: '危险操作',
   confirmImport: '导入会覆盖这台设备上的本地数据（云端不受影响）。继续吗？',
   confirmClearLocal: '清空本地缓存？云端数据不受影响；重新同步会重新拉取。',
+  settingsSecChangelog: '更新日志',
+  settingsSecChangelogSub: '看看每个版本带来了什么。',
+  settingsSecAbout: '关于',
+  settingsSecAboutSub: '版本信息、检查更新与项目链接。',
+  aboutTagline: '本地优先的笔记应用：无需注册，卡片先保存在你自己的设备上。',
+  aboutCheckChecking: '正在检查更新…',
+  aboutCheckLatest: '已是最新版本',
+  aboutCheckLatestDescMobile: '已和服务器上的版本核对过。',
+  aboutCheckLatestDescDesktop: '已和服务器上的版本核对过；有新版本时会提示到项目主页下载。',
+  aboutCheckAvailable: '发现新版本',
+  aboutCheckUnknown: '暂时无法检查更新',
+  aboutCheckUnknownDesc: '可能离线或服务器没有返回版本号，稍后再试。',
+  aboutCheckNoServer: '还没有连接服务器',
+  aboutCheckNoServerDesc: '桌面端通过已连接的服务器核对新版本：请先在「同步」里连接服务器，或到项目主页查看。',
+  aboutCheckButton: '检查更新',
+  aboutCheckCheckingButton: '检查中…',
+  aboutRefreshNow: '刷新页面',
+  aboutGoHomepage: '前往项目主页',
+  aboutWebNote: '网页版刷新页面即使用最新版本，无需检查更新。',
+  aboutLinksGroup: '更多',
+  aboutChangelogTitle: '更新日志',
+  aboutChangelogDesc: '看看每个版本带来了什么。',
+  aboutChangelogOpen: '查看',
+  aboutGuideTitle: '使用说明',
+  aboutGuideDesc: '功能概览、同步部署与常见命令。',
+  aboutHomepageTitle: '项目主页',
+  aboutHomepageDesc: 'github.com/iamnowhere001/note',
+  aboutOpen: '打开',
+  changelogGroup: '所有版本',
+  changelogLoading: '正在读取更新日志…',
+  changelogEmpty: '还没有版本记录。',
+  changelogCurrent: '当前版本',
+  changelogUnreleased: '未发布',
+  changelogDevBadge: '开发中',
+  changelogFootnote: '更新日志来自仓库里的 CHANGELOG.md，只展示记录在案的变更。',
 } as const;
 
 /** 「从未同步 / 刚刚 / N 分钟前 / N 小时前 / N 天前」 */
@@ -243,4 +278,18 @@ export function passkeyRemoveConfirm(name: string): string {
 
 export function passkeyLastUsed(ts: number | null, date: string): string {
   return ts === null ? '从未使用' : `最近使用：${date}`;
+}
+
+export function aboutVersionLabel(version: string): string {
+  return `版本 ${version}`;
+}
+
+/** 移动端（PWA）发现新版本：刷新页面即可拿到新部署的资源 */
+export function aboutAvailableMobileDesc(version: string): string {
+  return `服务器上已有 v${version}，刷新页面即可使用新版本。`;
+}
+
+/** 桌面端发现新版本：未接入自动更新，按发布策略前往项目主页下载新安装包 */
+export function aboutAvailableDesktopDesc(version: string): string {
+  return `已有 v${version}，请到项目主页下载新的安装包。`;
 }
