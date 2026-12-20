@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
-import { COPY, randomHeroText } from '../copy.ts';
+import { COPY, randomHeroText } from '../design/copy.ts';
 import { MemoCard } from '../components/MemoCard.tsx';
 import { IconChevron, IconShuffle } from '../components/Icon.tsx';
-import { filterReviewScope, pickRandom, tagCounts, type NoteView } from '../view.ts';
+import { filterReviewScope, pickRandom, tagCounts, type NoteView } from '../domain/notes/view.ts';
 import type { NoteActions } from '../types.ts';
 
 const RECENT_KEY = 'note.random.recent';

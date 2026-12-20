@@ -17,7 +17,7 @@
 - [ ] `pnpm verify` 全绿；`cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` 全绿
 
 ## 涉及文件（预期）
-`apps/desktop/src-tauri/src/quick.rs`、`lib.rs`、`apps/web/src/reviewPrefs.ts`、`reviewStatus.ts`(+test)、`App.tsx`、`apps/desktop/AGENTS.md`
+`apps/desktop/src-tauri/src/quick.rs`、`lib.rs`、`apps/web/src/domain/review/reviewPrefs.ts`、`reviewStatus.ts`(+test)、`App.tsx`、`apps/desktop/AGENTS.md`
 
 ## 估时 / 风险
 ≤ 0.5 个 Agent 工作轮；风险：Tauri `TrayIcon` 不能在命令里取回菜单项——状态变化时重建托盘菜单（`set_menu`）解决；Windows 不支持 `set_title` 但本产品桌面端仅 macOS。

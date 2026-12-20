@@ -1,7 +1,7 @@
 /** 设置 · 账号与安全：修改密码、删除账号与云端数据 */
 import { useState } from 'react';
-import { COPY } from '../copy.ts';
-import { MIN_PASSWORD_LENGTH } from '../authParams.ts';
+import { COPY } from '../design/copy.ts';
+import { MIN_PASSWORD_LENGTH } from '../api/authParams.ts';
 import { ApiTokensPanel } from './ApiTokensPanel.tsx';
 import { PasskeysPanel } from './PasskeysPanel.tsx';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';

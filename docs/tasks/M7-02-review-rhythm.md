@@ -20,8 +20,8 @@
 - [ ] `pnpm verify` 全绿
 
 ## 涉及文件（预期）
-`packages/core/src/review.ts`(+test)、`apps/web/src/reviewPrefs.ts`(+test)、`apps/web/src/reviewRhythm.ts`(+test)、
-`apps/web/src/views/ReviewView.tsx`、`apps/web/src/components/SettingsReview.tsx`、`apps/web/src/copy.ts`
+`packages/core/src/review.ts`(+test)、`apps/web/src/domain/review/reviewPrefs.ts`(+test)、`apps/web/src/domain/review/reviewRhythm.ts`(+test)、
+`apps/web/src/views/ReviewView.tsx`、`apps/web/src/components/SettingsReview.tsx`、`apps/web/src/design/copy.ts`
 
 ## 估时 / 风险
 ≤ 1 个 Agent 工作轮；风险：选卡算法改动影响既有快照测试——保留 `selectDailyReview` 原函数不动，节律作为叠加层。

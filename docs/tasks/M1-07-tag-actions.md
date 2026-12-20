@@ -25,7 +25,7 @@
 
 ## 涉及文件（预期）
 
-`apps/web/src/tagMeta.ts`（新）、`tagActions.ts`（新）、`useTagActions.ts`（新）、`components/TagMenu.tsx`（新）、`components/TagDialog.tsx`（新）、`components/TagTree.tsx`、`components/Sidebar.tsx`、`components/Icon.tsx`、`views/TagView.tsx`、`view.ts`、`App.tsx`、`copy.ts`、`styles.css`、`types.ts`、`docs/adr/0007-tag-metadata-in-settings.md`（新）、`docs/tasks/README.md`、`CHANGELOG.md`、`docs/metrics/agent-log.md`。
+`apps/web/src/domain/tags/tagMeta.ts`（新）、`tagActions.ts`（新）、`useTagActions.ts`（新）、`components/TagMenu.tsx`（新）、`components/TagDialog.tsx`（新）、`components/TagTree.tsx`、`components/Sidebar.tsx`、`components/Icon.tsx`、`views/TagView.tsx`、`view.ts`、`App.tsx`、`copy.ts`、`styles.css`、`types.ts`、`docs/adr/0007-tag-metadata-in-settings.md`（新）、`docs/tasks/README.md`、`CHANGELOG.md`、`docs/metrics/agent-log.md`。
 
 ## 估时 / 风险
 

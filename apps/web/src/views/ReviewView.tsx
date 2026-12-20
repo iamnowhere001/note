@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { COPY, reviewSubtitle } from '../copy.ts';
+import { COPY, reviewSubtitle } from '../design/copy.ts';
 import { MemoCard } from '../components/MemoCard.tsx';
 import { ReviewScopeControls } from '../components/ReviewPrefsPanel.tsx';
 import {
@@ -11,9 +11,9 @@ import {
   subscribeReviewPrefs,
   writeReviewPrefs,
   type ReviewPrefs,
-} from '../reviewPrefs.ts';
-import { pickReviewIds } from '../reviewRhythm.ts';
-import { dateKey, filterReviewScope, tagCounts, type NoteView } from '../view.ts';
+} from '../domain/review/reviewPrefs.ts';
+import { pickReviewIds } from '../domain/review/reviewRhythm.ts';
+import { dateKey, filterReviewScope, tagCounts, type NoteView } from '../domain/notes/view.ts';
 import type { NoteActions } from '../types.ts';
 
 interface Props extends NoteActions {

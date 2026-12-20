@@ -21,4 +21,4 @@
 ## 后果
 - `settings` 无合并语义（ADR-0006）：多设备并发改标签元数据时以服务端 rev 为准，可能丢失一次置顶/图标变更；属偏好级数据，可接受，若未来需要字段级合并再升协议。
 - 标签元数据只在标签仍出现在卡片中时有展示意义；删除标签会清理对应条目，不保留孤儿元数据。
-- 语义锁定在 `apps/web/src/tagMeta.test.ts`、`tagActions.test.ts` 与 `tagTree.test.ts` 的中文用例名。
+- 语义锁定在 `apps/web/src/domain/tags/tagMeta.test.ts`、`tagActions.test.ts` 与 `tagTree.test.ts` 的中文用例名。

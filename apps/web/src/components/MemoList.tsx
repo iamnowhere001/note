@@ -1,5 +1,5 @@
-import { COPY } from '../copy.ts';
-import type { NoteView } from '../view.ts';
+import { COPY } from '../design/copy.ts';
+import type { NoteView } from '../domain/notes/view.ts';
 import { MemoCard } from './MemoCard.tsx';
 import { IconPin } from './Icon.tsx';
 

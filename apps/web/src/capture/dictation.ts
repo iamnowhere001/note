@@ -1,5 +1,5 @@
 /** 语音便签（M7-06 / ADR-0014）：快捷小窗按住说话 → 系统听写（本机识别）→ 纯文本卡片；note 不录、不存音频 */
-import { isTauri, tauriInvoke } from '../tauri.ts';
+import { isTauri, tauriInvoke } from '../app/tauri.ts';
 
 const VOICE_PREF_KEY = 'note.capture.voice';
 

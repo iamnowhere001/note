@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { COPY, conflictGroupLabel, heatCellTitle, sideHeatSummary } from '../copy.ts';
+import { COPY, conflictGroupLabel, heatCellTitle, sideHeatSummary } from '../design/copy.ts';
 import type { TagMenuAction, TopicMutationResult } from '../types.ts';
-import type { SavedSearch, TopicWithCount } from '../savedSearches.ts';
-import type { TagNode } from '../view.ts';
-import { heatWeeks, type HeatCell } from '../heat.ts';
-import { sideCharStat } from '../view.ts';
+import type { SavedSearch, TopicWithCount } from '../domain/search/savedSearches.ts';
+import type { TagNode } from '../domain/notes/view.ts';
+import { heatWeeks, type HeatCell } from '../domain/notes/heat.ts';
+import { sideCharStat } from '../domain/notes/view.ts';
 import { TagTree } from './TagTree.tsx';
 import { TopicMenu, type TopicMenuAction } from './TopicMenu.tsx';
 import { TopicRenameDialog } from './TopicRenameDialog.tsx';

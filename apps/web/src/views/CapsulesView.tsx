@@ -1,7 +1,7 @@
-import { COPY } from '../copy.ts';
-import { formatUnlockDate } from '../capsules.ts';
+import { COPY } from '../design/copy.ts';
+import { formatUnlockDate } from '../domain/notes/capsules.ts';
 import { IconArrowLeft, IconLock, IconTrash } from '../components/Icon.tsx';
-import type { NoteView } from '../view.ts';
+import type { NoteView } from '../domain/notes/view.ts';
 
 interface Props {
   notes: NoteView[];

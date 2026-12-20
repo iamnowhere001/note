@@ -1,9 +1,9 @@
 /** 设置 · 账号与安全：个人 API Token 管理（M7-03）：生成（明文只显示一次）、列表、撤销 */
 import { useCallback, useEffect, useState } from 'react';
-import { createApiToken, fetchApiTokens, revokeApiToken, type ApiTokenInfo } from '../api.ts';
-import { COPY } from '../copy.ts';
-import { apiTokenLastUsed, apiTokenRevokeConfirm } from '../settingsCopy.ts';
-import { dateKey } from '../view.ts';
+import { createApiToken, fetchApiTokens, revokeApiToken, type ApiTokenInfo } from '../api/api.ts';
+import { COPY } from '../design/copy.ts';
+import { apiTokenLastUsed, apiTokenRevokeConfirm } from '../design/settingsCopy.ts';
+import { dateKey } from '../domain/notes/view.ts';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 
 export function ApiTokensPanel({ baseUrl }: { baseUrl: string }) {

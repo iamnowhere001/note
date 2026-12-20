@@ -16,7 +16,7 @@
 - [ ] `pnpm verify` 全绿
 
 ## 涉及文件（预期）
-`apps/web/src/weekly.ts`（+测试）、`apps/web/src/views/WeeklyView.tsx`、`apps/web/src/router.ts`（+测试）、`apps/web/src/components/Sidebar.tsx`、`apps/web/src/components/Icon.tsx`、`apps/web/src/App.tsx`、`apps/web/src/copy.ts`、`apps/web/src/styles.css`
+`apps/web/src/domain/review/weekly.ts`（+测试）、`apps/web/src/views/WeeklyView.tsx`、`apps/web/src/app/router.ts`（+测试）、`apps/web/src/components/Sidebar.tsx`、`apps/web/src/components/Icon.tsx`、`apps/web/src/App.tsx`、`apps/web/src/design/copy.ts`、`apps/web/src/styles.css`
 
 ## 估时 / 风险
 ≤ 1 个 Agent 工作轮；风险：侧栏新增主导航会改变首页视觉快照，需重跑 E2E 基线；周范围要按本地日历回退避免夏令时偏差。

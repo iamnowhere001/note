@@ -1,9 +1,9 @@
 /** 设置弹窗：居中浮层（左分类导航 · 右分组行），按环境与登录态收敛分类；Esc / 遮罩 / 关闭按钮退出 */
 import { useEffect, useRef, useState } from 'react';
-import { COPY } from '../copy.ts';
-import { resolveSettingsSection, visibleSettingsSections, type SettingsSection } from '../settingsNav.ts';
-import type { FontPrefs } from '../fontPrefs.ts';
-import type { TagCount } from '../view.ts';
+import { COPY } from '../design/copy.ts';
+import { resolveSettingsSection, visibleSettingsSections, type SettingsSection } from '../domain/prefs/settingsNav.ts';
+import type { FontPrefs } from '../domain/prefs/fontPrefs.ts';
+import type { TagCount } from '../domain/notes/view.ts';
 import type { SettingsCallbacks, SyncUiState, ThemeMode } from '../types.ts';
 import { AccountSecurityPanel } from '../components/AccountSecurityPanel.tsx';
 import { IconClose } from '../components/Icon.tsx';

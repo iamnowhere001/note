@@ -1,7 +1,7 @@
 /** 设置 · 通用：外观与阅读字体（行式下拉 + 实时预览；字体偏好只影响卡片正文） */
 import { useEffect, useState } from 'react';
-import { COPY, fontSizeOption } from '../copy.ts';
-import { canInstallPwa, promptPwaInstall, subscribePwaInstall } from '../pwa.ts';
+import { COPY, fontSizeOption } from '../design/copy.ts';
+import { canInstallPwa, promptPwaInstall, subscribePwaInstall } from '../app/pwa.ts';
 import {
   FONT_LEADINGS,
   FONT_SIZES,
@@ -9,9 +9,9 @@ import {
   type FontLeading,
   type FontPrefs,
   type FontSize,
-} from '../fontPrefs.ts';
+} from '../domain/prefs/fontPrefs.ts';
 import type { ThemeMode } from '../types.ts';
-import { readRelatedEnabled, subscribeSmartPrefs, writeRelatedEnabled } from '../smartPrefs.ts';
+import { readRelatedEnabled, subscribeSmartPrefs, writeRelatedEnabled } from '../domain/prefs/smartPrefs.ts';
 import { SelectField, SettingsGroup, SettingsRow, Switch } from './SettingsPrimitives.tsx';
 
 const THEMES: Array<{ mode: ThemeMode; label: string }> = [

@@ -15,7 +15,7 @@
 - [ ] `pnpm verify` 全绿
 
 ## 涉及文件（预期）
-`apps/web/public/manifest.webmanifest`、`apps/web/public/sw.js`、`apps/web/public/icons/*`、`apps/web/public/_headers`、`apps/web/index.html`、`apps/web/vite.config.ts`、`apps/web/src/pwa.ts`、`apps/web/src/main.tsx`、`apps/web/src/App.tsx`、`apps/web/src/components/Composer.tsx`、`apps/web/src/components/SettingsAppearance.tsx`、`apps/web/src/styles.css`、`apps/web/src/copy.ts`
+`apps/web/public/manifest.webmanifest`、`apps/web/public/sw.js`、`apps/web/public/icons/*`、`apps/web/public/_headers`、`apps/web/index.html`、`apps/web/vite.config.ts`、`apps/web/src/app/pwa.ts`、`apps/web/src/main.tsx`、`apps/web/src/App.tsx`、`apps/web/src/components/Composer.tsx`、`apps/web/src/components/SettingsAppearance.tsx`、`apps/web/src/styles.css`、`apps/web/src/design/copy.ts`
 
 ## 估时 / 风险
 ≤ 1 个 Agent 工作轮；风险：离线壳缓存清单需覆盖 `sqlite-wasm` 与动态块；SW 构建版本注入需确保每次发版更新缓存。

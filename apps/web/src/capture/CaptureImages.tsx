@@ -1,6 +1,6 @@
 /** 快捷小窗待发送图片条：缩略图 + 移除 + 处理中占位（复用输入台视觉） */
-import { COPY } from '../copy.ts';
-import type { PendingImage } from '../useComposerImages.ts';
+import { COPY } from '../design/copy.ts';
+import type { PendingImage } from '../hooks/useComposerImages.ts';
 
 interface Props {
   images: PendingImage[];

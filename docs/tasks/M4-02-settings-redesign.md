@@ -23,7 +23,7 @@
 
 ## 涉及文件（预期）
 
-`apps/web/src/views/SettingsView.tsx`、`apps/web/src/settingsNav.ts`（+测试）、`apps/web/src/settingsCopy.ts`、`apps/web/src/copy.ts`、`apps/web/src/reviewPrefs.ts`（+测试）、`apps/web/src/components/Settings{Rail,Primitives,Appearance,Shortcuts,Sync,Review,Data}.tsx`、`AccountSecurityPanel.tsx`、`FlomoImportPanel.tsx`、`ReviewPrefsPanel.tsx`、`Icon.tsx`、`TopBar.tsx`、`App.tsx`、`styles.css`、`docs/design/visual-system.md`、`apps/web/AGENTS.md`、`CHANGELOG.md`、`docs/metrics/agent-log.md`。
+`apps/web/src/views/SettingsView.tsx`、`apps/web/src/domain/prefs/settingsNav.ts`（+测试）、`apps/web/src/design/settingsCopy.ts`、`apps/web/src/design/copy.ts`、`apps/web/src/domain/review/reviewPrefs.ts`（+测试）、`apps/web/src/components/Settings{Rail,Primitives,Appearance,Shortcuts,Sync,Review,Data}.tsx`、`AccountSecurityPanel.tsx`、`FlomoImportPanel.tsx`、`ReviewPrefsPanel.tsx`、`Icon.tsx`、`TopBar.tsx`、`App.tsx`、`styles.css`、`docs/design/visual-system.md`、`apps/web/AGENTS.md`、`CHANGELOG.md`、`docs/metrics/agent-log.md`。
 
 ## 实际改动与偏差
 

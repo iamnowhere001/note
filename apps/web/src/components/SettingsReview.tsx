@@ -1,6 +1,6 @@
 /** 设置 · 每日回顾：提醒开关、通知权限与选卡范围（偏好存设备本地，ADR-0009） */
 import { useState } from 'react';
-import { COPY, reviewAgeLabel, reviewCountLabel } from '../copy.ts';
+import { COPY, reviewAgeLabel, reviewCountLabel } from '../design/copy.ts';
 import {
   REVIEW_AGES,
   REVIEW_COUNTS,
@@ -10,8 +10,8 @@ import {
   type ReviewAge,
   type ReviewCount,
   type ReviewPrefs,
-} from '../reviewPrefs.ts';
-import type { TagCount } from '../view.ts';
+} from '../domain/review/reviewPrefs.ts';
+import type { TagCount } from '../domain/notes/view.ts';
 import { Segmented, SelectField, SettingsGroup, SettingsRow, Switch } from './SettingsPrimitives.tsx';
 
 function notificationPermission(): string {

@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { COPY, WEEKDAY_SHORT, weeklyDayCount, weeklyHeatSummary, weeklyPicksHint, weeklySubtitle } from '../copy.ts';
+import { COPY, WEEKDAY_SHORT, weeklyDayCount, weeklyHeatSummary, weeklyPicksHint, weeklySubtitle } from '../design/copy.ts';
 import { MemoCard } from '../components/MemoCard.tsx';
-import { buildWeeklyReview, formatWeekLabel } from '../weekly.ts';
-import { dateKey, type NoteView } from '../view.ts';
+import { buildWeeklyReview, formatWeekLabel } from '../domain/review/weekly.ts';
+import { dateKey, type NoteView } from '../domain/notes/view.ts';
 import type { NoteActions } from '../types.ts';
 
 interface Props extends NoteActions {

@@ -25,7 +25,7 @@
 
 ## 涉及文件（预期）
 
-`apps/web/src/view.ts`、`view.test.ts`、`components/{MemoCard,Composer,TopBar,Icon}.tsx`、`views/TagView.tsx`、`App.tsx`、`copy.ts`、`styles.css`、`docs/design/visual-system.md`、`docs/tasks/README.md`、`CHANGELOG.md`、本卡。
+`apps/web/src/domain/notes/view.ts`、`view.test.ts`、`components/{MemoCard,Composer,TopBar,Icon}.tsx`、`views/TagView.tsx`、`App.tsx`、`copy.ts`、`styles.css`、`docs/design/visual-system.md`、`docs/tasks/README.md`、`CHANGELOG.md`、本卡。
 
 ## 估时 / 风险
 

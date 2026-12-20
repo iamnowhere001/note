@@ -15,7 +15,7 @@
 - [ ] `pnpm verify` 全绿
 
 ## 涉及文件（预期）
-`apps/web/public/pinyin.json`、`apps/web/src/pinyin.ts`、`apps/web/src/searchPrefs.ts`、`apps/web/src/searchCompletion.ts`、`apps/web/src/components/SearchOverlay.tsx`、`apps/web/src/App.tsx`、`apps/web/src/copy.ts`
+`apps/web/public/pinyin.json`、`apps/web/src/domain/search/pinyin.ts`、`apps/web/src/domain/search/searchPrefs.ts`、`apps/web/src/domain/search/searchCompletion.ts`、`apps/web/src/components/SearchOverlay.tsx`、`apps/web/src/App.tsx`、`apps/web/src/design/copy.ts`
 
 ## 估时 / 风险
 ≤ 1 个 Agent 工作轮；风险：拼音表需按需加载不占首屏预算；2 万张卡片派生索引的内存与首次构建耗时。

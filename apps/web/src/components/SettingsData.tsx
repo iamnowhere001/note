@@ -1,6 +1,6 @@
 /** 设置 · 数据：导出 / 导入 / flomo 迁移与本地存储清理 */
 import { useRef } from 'react';
-import { COPY } from '../copy.ts';
+import { COPY } from '../design/copy.ts';
 import type { SettingsCallbacks } from '../types.ts';
 import { FlomoImportPanel } from './FlomoImportPanel.tsx';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';

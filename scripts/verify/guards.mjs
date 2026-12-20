@@ -4,8 +4,8 @@
  * 每条失败都给出「现象 + 依据 + 下一步怎么做」，便于 Agent 自我纠错。
  * 规则见根 AGENTS.md 与 docs/product/invariants.md。
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 
 const ROOT = process.cwd();
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.turbo', '.wrangler', '.git', 'coverage']);
@@ -36,6 +36,19 @@ function stripComments(src) {
 const roots = ['packages', 'apps', 'scripts'].map((d) => join(ROOT, d));
 const files = roots.flatMap((r) => walk(r));
 const rel = (f) => relative(ROOT, f);
+
+// 源码控制字符红线：NUL 等控制字符会让 Git 把源码当二进制（diff/评审/搜索全部失效）
+const TEXT_EXT = new Set([...CODE_EXT, '.css', '.md', '.json', '.sql', '.toml', '.yaml', '.yml', '.html']);
+const CONTROL_CHAR = /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/;
+for (const file of files) {
+  const ext = file.slice(file.lastIndexOf('.'));
+  if (!TEXT_EXT.has(ext)) continue;
+  if (file.includes('/fixtures/') || file.includes('/public/sqlite-wasm/')) continue;
+  const src = readFileSync(file, 'utf8');
+  if (CONTROL_CHAR.test(src)) {
+    fail('BINARY_SOURCE', rel(file), '文本源码中出现控制字符（如 NUL）', '改用转义写法（如 \\u0000）或删除误粘贴的字节；否则 Git 会把该文件当二进制');
+  }
+}
 
 for (const file of files) {
   const ext = file.slice(file.lastIndexOf('.'));
@@ -96,7 +109,53 @@ for (const file of files) {
   const src = readFileSync(file, 'utf8');
   const hex = src.match(/#[0-9a-fA-F]{3,8}\b/g);
   if (hex) {
-    fail('RAW_COLOR', name, `出现裸色值 ${[...new Set(hex)].slice(0, 3).join(', ')}`, '改用 var(--accent) / var(--ink) 等 tokens 变量（见 apps/web/src/tokens.ts）');
+    fail('RAW_COLOR', name, `出现裸色值 ${[...new Set(hex)].slice(0, 3).join(', ')}`, '改用 var(--accent) / var(--ink) 等 tokens 变量（见 apps/web/src/design/tokens.ts）');
+  }
+}
+
+// 文档守卫 1：相对链接必须可达（断链 = 过时文档）。扫描 docs/**/*.md 与根/应用级约定文档。
+const DOC_FILES = [
+  'README.md',
+  'AGENTS.md',
+  'CONTRIBUTING.md',
+  'SECURITY.md',
+  'CHANGELOG.md',
+  ...walk(join(ROOT, 'docs')).filter((f) => f.endsWith('.md')),
+  ...['web', 'worker', 'desktop'].map((a) => `apps/${a}/AGENTS.md`),
+  ...['core', 'db', 'local-db', 'sync'].map((p) => `packages/${p}/AGENTS.md`),
+].map((p) => resolve(ROOT, p));
+let docCount = 0;
+for (const abs of DOC_FILES) {
+  if (!existsSync(abs)) continue;
+  const docRel = rel(abs);
+  docCount += 1;
+  const raw = readFileSync(abs, 'utf8').replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '');
+  for (const m of raw.matchAll(/\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
+    const target = m[1];
+    if (/^(https?:|mailto:|#)/.test(target)) continue;
+    const clean = decodeURIComponent(target.split('#')[0]);
+    if (!clean) continue;
+    if (!existsSync(resolve(dirname(abs), clean))) {
+      fail('DOC_LINK', docRel, `相对链接失效 → ${target}`, '改成新路径或删除过时链接；新文档记得在 docs/README.md 登记');
+    }
+  }
+}
+
+// 文档守卫 2：规格索引行号必须指向对应章节标题（spec-index.md 与 v3.0 同步漂移即报错）
+const specIndexPath = join(ROOT, 'docs/spec-index.md');
+const specPath = join(ROOT, 'docs/spec/Note-产品与技术方案-v3.0.md');
+if (existsSync(specIndexPath) && existsSync(specPath)) {
+  const specLines = readFileSync(specPath, 'utf8').split('\n');
+  for (const m of readFileSync(specIndexPath, 'utf8').matchAll(/§(\d+(?:\.\d+)?)(?:–(\d+(?:\.\d+)?))?[^（\n]*（(\d+)(?:–(\d+))?）/g)) {
+    const [full, sec, , n1, n2] = m;
+    const heading = new RegExp(`^#{2,3}\\s+${sec.replace('.', '\\.')}(?:[.\\s、]|$)`);
+    const line1 = specLines[Number(n1) - 1] ?? '';
+    if (!heading.test(line1)) {
+      fail('SPEC_INDEX_STALE', 'docs/spec-index.md', `「${full}」的行号 ${n1} 不是 §${sec} 标题（实际：${line1.slice(0, 30) || '越界'}）`, '按 v3.0 当前标题行号更新 docs/spec-index.md');
+    }
+    if (n2 && !/^#{2,3}\s+/.test(specLines[Number(n2)] ?? '')) {
+      fail('SPEC_INDEX_STALE', 'docs/spec-index.md', `「${full}」的区间结束行 ${n2} 之后不是新章节标题`, '把区间结束行号改为下一章节标题行的前一行');
+    }
   }
 }
 
@@ -105,4 +164,4 @@ if (failures.length > 0) {
   console.error(`\nGUARDS_FAILED: 共 ${failures.length} 条红线违规，按上面的「修复」逐条处理。`);
   process.exit(1);
 }
-console.log(`GUARDS_OK: 检查了 ${files.length} 个文件（行数 ≤ ${MAX_LINES}，测试文件豁免、无 any/ts-ignore/skip、无密钥、依赖方向、服务端无派生表、无裸色值）。`);
+console.log(`GUARDS_OK: 检查了 ${files.length} 个文件与 ${docCount} 份文档（行数 ≤ ${MAX_LINES}，测试文件豁免、无 any/ts-ignore/skip、无密钥、依赖方向、服务端无派生表、无裸色值、源码无控制字符、文档无断链、规格索引行号一致）。`);

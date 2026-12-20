@@ -16,7 +16,7 @@
 - [ ] `pnpm verify` 全绿
 
 ## 涉及文件（预期）
-`apps/web/src/flomo-parse.ts`、`apps/web/src/flomo.ts`、`apps/web/src/flomo.test.ts`、`apps/web/src/image-process.ts`、`apps/web/src/settingsActions.ts`、`apps/web/src/components/FlomoImportPanel.tsx`、`apps/web/src/trash.ts`（+测试）、`apps/web/src/components/MemoCard.tsx`、`apps/web/src/views/TrashView.tsx`、`apps/web/src/tagExport.ts`（+测试）、`apps/web/src/views/TagView.tsx`、`apps/web/src/App.tsx`、`apps/web/src/copy.ts`、`apps/web/src/settingsCopy.ts`、`apps/web/src/copy.test.ts`
+`apps/web/src/domain/transfer/flomo-parse.ts`、`apps/web/src/domain/transfer/flomo.ts`、`apps/web/src/domain/transfer/flomo.test.ts`、`apps/web/src/domain/transfer/image-process.ts`、`apps/web/src/app/settingsActions.ts`、`apps/web/src/components/FlomoImportPanel.tsx`、`apps/web/src/domain/notes/trash.ts`（+测试）、`apps/web/src/components/MemoCard.tsx`、`apps/web/src/views/TrashView.tsx`、`apps/web/src/domain/tags/tagExport.ts`（+测试）、`apps/web/src/views/TagView.tsx`、`apps/web/src/App.tsx`、`apps/web/src/design/copy.ts`、`apps/web/src/design/settingsCopy.ts`、`apps/web/src/design/copy.test.ts`
 
 ## 估时 / 风险
 ≤ 1 个 Agent 工作轮；风险：flomo ZIP 内图片路径与 HTML 相对路径需兼容（相对 HTML 所在目录、`..`/`./`、URL 编码与大小写）；图片处理在提交阶段动态加载，单张失败不丢卡片。

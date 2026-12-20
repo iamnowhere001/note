@@ -1,13 +1,13 @@
 /** 设置 · 快捷键：速查表（键帽与全局快捷键保持一致）+ 桌面端全局快捷键自定义 */
 import { useState } from 'react';
-import { COPY } from '../copy.ts';
+import { COPY } from '../design/copy.ts';
 import {
   CAPTURE_SHORTCUT_PRESETS,
   captureShortcutLabel,
   readCaptureShortcut,
   writeCaptureShortcut,
-} from '../shortcutPrefs.ts';
-import { tauriInvoke } from '../tauri.ts';
+} from '../domain/prefs/shortcutPrefs.ts';
+import { tauriInvoke } from '../app/tauri.ts';
 import { dictationAvailable, readVoiceEnabled, writeVoiceEnabled } from '../capture/dictation.ts';
 import { SelectField, SettingsGroup, SettingsRow, Switch } from './SettingsPrimitives.tsx';
 

@@ -19,4 +19,4 @@
 ## 后果
 - 备份产物是客户端定义格式；改格式须带版本号并保证旧备份可读。
 - 备份传输走 R2 绑定；R2 免费额度（10GB 存储）足以容纳 12 份个人数据。
-- 相关实现：`apps/worker/src/backups.ts`、`apps/worker/src/api.test.ts`、`apps/web/src/backup.ts`、`apps/web/src/backupRunner.ts`、`scripts/backup-restore.mjs` 及对应测试。
+- 相关实现：`apps/worker/src/backups.ts`、`apps/worker/src/api.test.ts`、`apps/web/src/domain/transfer/backup.ts`、`apps/web/src/store/backupRunner.ts`、`scripts/backup-restore.mjs` 及对应测试。

@@ -2,9 +2,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { CaptureApp } from './capture/CaptureApp.tsx';
-import { bootWebStore, type BootPhase, type BootResult } from './bootstrap.ts';
-import { guardDesktopInput, markRuntime } from './desktop.ts';
-import { initPwaInstall, parseShareText, registerServiceWorker } from './pwa.ts';
+import { bootWebStore, type BootPhase, type BootResult } from './app/bootstrap.ts';
+import { guardDesktopInput, markRuntime } from './app/desktop.ts';
+import { initPwaInstall, parseShareText, registerServiceWorker } from './app/pwa.ts';
 import './styles.css';
 
 type BootStore = BootResult['store'];

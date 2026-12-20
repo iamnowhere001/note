@@ -1,4 +1,4 @@
-import { COPY } from '../copy.ts';
+import { COPY } from '../design/copy.ts';
 
 /** 本地存储空间不足横幅（E6 状态覆盖 + E10 可恢复：导出 / 清理图片缓存） */
 export function StorageFullBanner({ onExport, onClearCache }: { onExport: () => void; onClearCache: () => void }) {

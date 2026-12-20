@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import type { LocalNote } from '@note/sync';
-import { COPY, tagCountSummary, tagSelfEmpty } from '../copy.ts';
+import { COPY, tagCountSummary, tagSelfEmpty } from '../design/copy.ts';
 import { Composer } from '../components/Composer.tsx';
 import { IconArchive, IconArrowLeft, IconEdit } from '../components/Icon.tsx';
 import { MemoList } from '../components/MemoList.tsx';
-import type { TagCandidate } from '../tagCompletion.ts';
+import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
 import type { NoteActions } from '../types.ts';
-import { appendTagIfMissing, filterByTag, groupByDay, splitPinned, type TagNode } from '../view.ts';
+import { appendTagIfMissing, filterByTag, groupByDay, splitPinned, type TagNode } from '../domain/notes/view.ts';
 
 interface Props extends NoteActions {
   tagKey: string;

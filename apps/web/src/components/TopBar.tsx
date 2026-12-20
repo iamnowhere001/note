@@ -1,4 +1,4 @@
-import { COPY } from '../copy.ts';
+import { COPY } from '../design/copy.ts';
 import { IconHome, IconMenu, IconSearch } from './Icon.tsx';
 
 export interface TopCrumb {

@@ -22,7 +22,7 @@
 
 ## 涉及文件（预期）
 
-`apps/web/src/fontPrefs.ts`（+测试）、`useFontPrefs.ts`、`views/SettingsView.tsx`、`components/Settings{Rail,Appearance}.tsx`、`Sidebar.tsx`、`App.tsx`、`MemoCard.tsx`、`settingsCopy.ts`、`copy.test.ts`、`styles.css`、`docs/design/visual-system.md`、`apps/web/AGENTS.md`、`docs/tasks/README.md`、`CHANGELOG.md`、本卡。
+`apps/web/src/domain/prefs/fontPrefs.ts`（+测试）、`useFontPrefs.ts`、`views/SettingsView.tsx`、`components/Settings{Rail,Appearance}.tsx`、`Sidebar.tsx`、`App.tsx`、`MemoCard.tsx`、`settingsCopy.ts`、`copy.test.ts`、`styles.css`、`docs/design/visual-system.md`、`apps/web/AGENTS.md`、`docs/tasks/README.md`、`CHANGELOG.md`、本卡。
 
 ## 估时 / 风险
 

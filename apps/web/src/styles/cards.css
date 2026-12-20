@@ -1,0 +1,350 @@
+@layer components {
+  /* ---------- 卡片列表（独立纸卡，参考 flomo） ---------- */
+  .memo-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .memo-item {
+    position: relative;
+    padding: 20px 24px 22px;
+    border: 1px solid var(--line-hair);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    transition:
+      border-color var(--dur-base) ease,
+      box-shadow var(--dur-base) ease,
+      transform var(--dur-base) var(--ease);
+    animation: card-in 340ms var(--ease) backwards;
+  }
+
+  /* 首屏卡片轻微错峰入场 */
+  .memo-list > .memo-item:nth-child(2) {
+    animation-delay: 35ms;
+  }
+  .memo-list > .memo-item:nth-child(3) {
+    animation-delay: 70ms;
+  }
+  .memo-list > .memo-item:nth-child(4) {
+    animation-delay: 105ms;
+  }
+  .memo-list > .memo-item:nth-child(5) {
+    animation-delay: 140ms;
+  }
+  .memo-list > .memo-item:nth-child(6) {
+    animation-delay: 175ms;
+  }
+
+  @media (hover: hover) {
+    .memo-item:hover:not(.is-menu-open) {
+      border-color: var(--line);
+      box-shadow: var(--shadow-hover);
+      transform: translateY(-1px);
+    }
+  }
+
+  /* 菜单展开时抬升整卡层级，避免被下一张卡片的纸面盖住 */
+  .memo-item.is-menu-open {
+    z-index: 20;
+    border-color: var(--line);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .memo-item:focus-within {
+    border-color: var(--line);
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* 置顶卡：极淡的暖金晕染，像夹了枚书签 */
+  .memo-item.is-pinned {
+    background: linear-gradient(160deg, color-mix(in srgb, var(--accent-soft) 42%, var(--surface)), var(--surface) 52%);
+  }
+
+  @media (max-width: 767px) {
+    .memo-item {
+      padding: 16px 16px 18px;
+      border-radius: 14px;
+    }
+  }
+
+  .memo-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 24px;
+    font-size: 11.5px;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+  }
+
+  /* 卡片顶部标签胶囊行：正文里的 #标签 剥离到这里（参考 flomo） */
+  .memo-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .memo-body {
+    margin-top: 8px;
+    font-family: var(--reading-font);
+    font-size: var(--reading-size);
+    line-height: var(--reading-leading);
+    letter-spacing: 0.015em;
+    color: var(--ink);
+  }
+
+  .memo-tags + .memo-body {
+    margin-top: 10px;
+  }
+
+  /* 卡片联想（M7-01）：「想起另一张」入口与展开的相关卡片列表 */
+  .memo-related {
+    margin-top: 10px;
+    border-top: 1px dashed var(--line);
+    padding-top: 8px;
+  }
+
+  .memo-related-toggle {
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted);
+    transition: color 0.15s;
+  }
+
+  .memo-related-toggle:hover {
+    color: var(--accent);
+  }
+
+  .memo-related-empty {
+    margin-top: 6px;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted);
+  }
+
+  .memo-related-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 6px;
+  }
+
+  .memo-related-item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 5px 8px;
+    border-radius: 8px;
+    text-align: left;
+    transition: background-color 0.15s;
+  }
+
+  .memo-related-item:hover {
+    background: var(--accent-soft);
+  }
+
+  .memo-related-snippet {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--ink);
+  }
+
+  .memo-related-date {
+    flex-shrink: 0;
+    font-size: 11.5px;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted);
+  }
+
+  .memo-edit {
+    font-family: var(--reading-font);
+    font-size: var(--reading-size);
+    line-height: var(--reading-leading);
+  }
+
+  .memo-more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    color: var(--ink-muted);
+    opacity: 0;
+    transition:
+      opacity var(--dur-fast) ease,
+      color var(--dur-fast) ease,
+      background-color var(--dur-fast) ease;
+  }
+
+  .memo-item:hover .memo-more,
+  .memo-item:focus-within .memo-more,
+  .memo-more[aria-expanded='true'] {
+    opacity: 0.85;
+  }
+
+  @media (hover: none) {
+    .memo-more {
+      opacity: 0.65;
+    }
+  }
+
+  .memo-more:hover,
+  .memo-more:focus-visible,
+  .memo-more[aria-expanded='true'] {
+    color: var(--ink);
+    background: var(--accent-wash);
+    opacity: 1;
+  }
+
+  .memo-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    z-index: 30;
+    width: 212px;
+    padding: 6px;
+    border: 1px solid var(--line-hair);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: var(--shadow-overlay);
+  }
+
+  .memo-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 9px;
+    font-size: 13px;
+    text-align: left;
+    color: var(--ink);
+    transition:
+      background-color var(--dur-fast) ease,
+      color var(--dur-fast) ease;
+  }
+
+  .memo-menu-item svg {
+    flex-shrink: 0;
+    color: var(--ink-muted);
+  }
+
+  .memo-menu-item:hover,
+  .memo-menu-item:focus-visible {
+    background: var(--accent-wash);
+  }
+
+  .memo-menu-item:hover svg,
+  .memo-menu-item:focus-visible svg {
+    color: var(--accent);
+  }
+
+  .memo-menu-item.is-danger,
+  .memo-menu-item.is-danger svg {
+    color: var(--danger);
+  }
+
+  .memo-menu-item.is-danger:hover,
+  .memo-menu-item.is-danger:focus-visible {
+    background: color-mix(in srgb, var(--danger) 10%, transparent);
+  }
+
+  .memo-menu-sep {
+    height: 1px;
+    margin: 5px 4px;
+    background: var(--line-hair);
+  }
+
+  .memo-menu-meta {
+    margin-top: 5px;
+    padding: 9px 10px 3px;
+    border-top: 1px solid var(--line-hair);
+    font-size: 11.5px;
+    line-height: 1.7;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .memo-act {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 28px;
+    padding: 0 8px;
+    border-radius: 7px;
+    white-space: nowrap;
+    font-size: 12px;
+    color: var(--ink-muted);
+    transition:
+      color var(--dur-fast) ease,
+      background-color var(--dur-fast) ease;
+  }
+
+  .memo-act:hover:not(:disabled) {
+    color: var(--ink);
+    background: var(--accent-wash);
+  }
+
+  .memo-act.is-accent {
+    color: var(--accent);
+  }
+
+  .memo-act.is-danger:hover:not(:disabled) {
+    color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 10%, transparent);
+  }
+
+  .memo-act:disabled {
+    opacity: 0.45;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--accent-wash);
+    color: var(--accent);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  /* 卡片顶部标签胶囊：可点击进入标签页（参考 flomo） */
+  .tag-inline {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--accent-wash);
+    color: var(--accent);
+    font-size: 12px;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    transition:
+      background-color var(--dur-fast) ease,
+      color var(--dur-fast) ease;
+  }
+
+  .tag-inline:hover {
+    background: var(--accent-soft);
+    color: var(--accent-hover);
+  }
+}

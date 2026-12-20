@@ -1,6 +1,6 @@
 /** 设置页左栏：分类导航（纸页式分组）+ 底部状态卡 */
-import { COPY } from '../copy.ts';
-import type { SettingsNavGroup, SettingsSection } from '../settingsNav.ts';
+import { COPY } from '../design/copy.ts';
+import type { SettingsNavGroup, SettingsSection } from '../domain/prefs/settingsNav.ts';
 import {
   IconArchive,
   IconBook,

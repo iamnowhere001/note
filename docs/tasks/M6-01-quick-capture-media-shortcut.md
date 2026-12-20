@@ -15,7 +15,7 @@
 - [ ] `pnpm verify` 全绿
 
 ## 涉及文件（预期）
-`apps/web/src/shortcutPrefs.ts`、`apps/web/src/capture/*`、`apps/web/src/useCaptureInbox.ts`、`apps/web/src/components/SettingsShortcuts.tsx`、`apps/web/src/copy.ts`、`apps/desktop/src-tauri/src/quick.rs`、`apps/desktop/src-tauri/src/lib.rs`、`apps/desktop/src-tauri/tauri.conf.json`
+`apps/web/src/domain/prefs/shortcutPrefs.ts`、`apps/web/src/capture/*`、`apps/web/src/hooks/useCaptureInbox.ts`、`apps/web/src/components/SettingsShortcuts.tsx`、`apps/web/src/design/copy.ts`、`apps/desktop/src-tauri/src/quick.rs`、`apps/desktop/src-tauri/src/lib.rs`、`apps/desktop/src-tauri/tauri.conf.json`
 
 ## 估时 / 风险
 ≤ 1 个 Agent 工作轮；风险：Tauri 拖入需关闭 `dragDropEnabled` 改走 HTML5 drop；跨窗口附件共享依赖同源 IndexedDB/localStorage。

@@ -1,6 +1,6 @@
 import type { LocalNote } from '@note/sync';
-import type { FlomoImportPreview } from './flomo.ts';
-import type { TagRenamePlan } from './tagRename.ts';
+import type { FlomoImportPreview } from './domain/transfer/flomo.ts';
+import type { TagRenamePlan } from './domain/tags/tagRename.ts';
 
 export type TagMenuAction = 'pin' | 'edit' | 'move' | 'delete';
 
@@ -36,9 +36,9 @@ export interface SyncUiState {
   pending: number;
   protocolTooOld: boolean;
   error: string | null;
-  devices: import('./api.ts').DeviceInfo[];
+  devices: import('./api/api.ts').DeviceInfo[];
   lastBackupAt: number | null;
-  backups: import('./api.ts').BackupInfo[];
+  backups: import('./api/api.ts').BackupInfo[];
   backupRunning: boolean;
 }
 

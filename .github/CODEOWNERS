@@ -1,6 +1,9 @@
-# 将 @owner 替换为仓库维护者的 GitHub 用户名；守卫阈值与体验守卫改动需人工批准
-# 守卫阈值与体验守卫的改动需要维护者批准（见 docs/product/invariants.md 与任务卡规则）
-/scripts/verify/ @owner
-/docs/product/invariants.md @owner
-/apps/web/src/tokens.ts @owner
-/apps/web/src/copy.ts @owner
+# 仓库维护者：@iamnowhere001（取自 git remote github.com/iamnowhere001/note；如需变更请同步这里）
+# 守卫阈值、体验守卫与配色/文案唯一真源的改动需要维护者批准（见 docs/product/invariants.md 与任务卡规则）
+/scripts/verify/ @iamnowhere001
+/docs/product/invariants.md @iamnowhere001
+/apps/web/src/design/tokens.ts @iamnowhere001
+/apps/web/src/design/copy.ts @iamnowhere001
+/apps/web/src/styles/tokens.css @iamnowhere001
+/docs/architecture/overview.md @iamnowhere001
+/docs/README.md @iamnowhere001

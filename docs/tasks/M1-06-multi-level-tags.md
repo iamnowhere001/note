@@ -24,7 +24,7 @@
 
 ## 涉及文件（预期）
 
-`apps/web/src/view.ts`、`view.test.ts`、`components/TagTree.tsx`（新）、`components/Sidebar.tsx`、`components/Icon.tsx`、`views/TagView.tsx`、`App.tsx`、`copy.ts`、`styles.css`、`docs/tasks/README.md`、`CHANGELOG.md`、`docs/metrics/agent-log.md`。
+`apps/web/src/domain/notes/view.ts`、`view.test.ts`、`components/TagTree.tsx`（新）、`components/Sidebar.tsx`、`components/Icon.tsx`、`views/TagView.tsx`、`App.tsx`、`copy.ts`、`styles.css`、`docs/tasks/README.md`、`CHANGELOG.md`、`docs/metrics/agent-log.md`。
 
 ## 估时 / 风险
 

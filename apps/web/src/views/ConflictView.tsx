@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { COPY, conflictCreatedAt, conflictImageCount } from '../copy.ts';
+import { COPY, conflictCreatedAt, conflictImageCount } from '../design/copy.ts';
 import { IconArrowLeft, IconCopy } from '../components/Icon.tsx';
 import {
   compareConflictLines,
@@ -10,8 +10,8 @@ import {
   type ConflictPair,
   type ConflictPatch,
   type DiffLine,
-} from '../conflicts.ts';
-import { formatCardTime, type NoteView } from '../view.ts';
+} from '../domain/notes/conflicts.ts';
+import { formatCardTime, type NoteView } from '../domain/notes/view.ts';
 
 interface Props {
   notes: NoteView[];

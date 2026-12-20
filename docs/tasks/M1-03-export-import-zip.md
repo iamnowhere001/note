@@ -16,7 +16,7 @@
 - [x] `pnpm verify` 全绿（首屏预算未超）。
 
 ## 涉及文件（预期）
-`apps/web/src/zip.ts`、`apps/web/src/export.ts`、`apps/web/src/snapshot.ts`、`apps/web/src/settingsActions.ts`、`apps/web/src/views/SettingsView.tsx`、`apps/web/src/copy.ts`。
+`apps/web/src/domain/transfer/zip.ts`、`apps/web/src/domain/transfer/export.ts`、`apps/web/src/store/snapshot.ts`、`apps/web/src/app/settingsActions.ts`、`apps/web/src/views/SettingsView.tsx`、`apps/web/src/design/copy.ts`。
 
 ## 实际改动与偏差
 - 新增 `zip.ts`（CRC32 + store 读写，无依赖）；`manifest.json` 记录 `notes.json` 的 SHA-256。

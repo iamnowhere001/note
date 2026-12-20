@@ -19,7 +19,7 @@
 - [x] `pnpm verify` 全绿。
 
 ## 涉及文件（预期）
-`packages/db/src/local.ts`、`packages/local-db/`（新包，契约 + WASM 适配器）、`packages/sync/src/store.ts`（如需新增端口方法）、`apps/web/src/store.ts`、`tests/contract/*`、`apps/desktop/src-tauri/*`（Rust actor，环境允许时）。
+`packages/db/src/local.ts`、`packages/local-db/`（新包，契约 + WASM 适配器）、`packages/sync/src/store.ts`（如需新增端口方法）、`apps/web/src/store/store.ts`、`tests/contract/*`、`apps/desktop/src-tauri/*`（Rust actor，环境允许时）。
 
 ## 估时 / 风险
 2–3 个 Agent 工作轮；风险：Safari OPFS 限制、sqlite-wasm 与 Vite 打包、当前环境无 cargo/rustc（Tauri 部分需另机验证）。

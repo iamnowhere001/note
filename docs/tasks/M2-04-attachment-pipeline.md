@@ -18,7 +18,7 @@
 - [x] `pnpm verify` 全绿（首屏 JS/CSS 预算不超）。
 
 ## 涉及文件（预期）
-`apps/web/src/{attachment-format,attachments,image-process}.ts`、`apps/web/src/{api,App,useNoteActions,copy,types}.ts`、`apps/web/src/components/{Composer,MemoCard,AttachmentGrid,ImageLightbox}.tsx`、`apps/web/src/views/SettingsView.tsx`、`apps/web/src/attachment-format.test.ts`、`apps/worker/src/*.test.ts`。
+`apps/web/src/{attachment-format,attachments,image-process}.ts`、`apps/web/src/{api,App,useNoteActions,copy,types}.ts`、`apps/web/src/components/{Composer,MemoCard,AttachmentGrid,ImageLightbox}.tsx`、`apps/web/src/views/SettingsView.tsx`、`apps/web/src/domain/transfer/attachment-format.test.ts`、`apps/worker/src/*.test.ts`。
 
 ## 估时 / 风险
 ≤ 2–3 个 Agent 工作轮；风险：浏览器 Canvas/WebP 编码差异、IndexedDB 在 Tauri WKWebView 的可用性、首屏体积；图片处理逻辑按需动态加载。

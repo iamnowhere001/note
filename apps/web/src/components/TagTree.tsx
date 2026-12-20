@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { COPY } from '../copy.ts';
+import { COPY } from '../design/copy.ts';
 import type { TagMenuAction } from '../types.ts';
-import { tagAncestors, type TagNode } from '../view.ts';
+import { tagAncestors, type TagNode } from '../domain/notes/view.ts';
 import { IconCaret, IconPin } from './Icon.tsx';
 import { TagMenu } from './TagMenu.tsx';
 

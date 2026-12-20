@@ -1,10 +1,10 @@
 /** 设置 · 账号与安全：Passkey 管理（M7-04）：添加（浏览器 WebAuthn）、列表、移除；不支持的环境只显示说明 */
 import { useCallback, useEffect, useState } from 'react';
-import { deletePasskey, fetchPasskeys, type PasskeyInfo } from '../api.ts';
-import { COPY } from '../copy.ts';
-import { addPasskey, passkeySupported } from '../passkey.ts';
-import { passkeyLastUsed, passkeyRemoveConfirm } from '../settingsCopy.ts';
-import { dateKey } from '../view.ts';
+import { deletePasskey, fetchPasskeys, type PasskeyInfo } from '../api/api.ts';
+import { COPY } from '../design/copy.ts';
+import { addPasskey, passkeySupported } from '../api/passkey.ts';
+import { passkeyLastUsed, passkeyRemoveConfirm } from '../design/settingsCopy.ts';
+import { dateKey } from '../domain/notes/view.ts';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 
 export function PasskeysPanel({ baseUrl }: { baseUrl: string }) {

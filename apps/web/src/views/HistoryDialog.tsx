@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import type { NoteHistoryEntry } from '@note/sync';
-import { COPY, historySavedAtLabel } from '../copy.ts';
-import type { NoteView } from '../view.ts';
+import { COPY, historySavedAtLabel } from '../design/copy.ts';
+import type { NoteView } from '../domain/notes/view.ts';
 import { IconClose, IconHistory } from '../components/Icon.tsx';
 
 interface Props {

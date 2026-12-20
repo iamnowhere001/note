@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { COPY } from '../copy.ts';
+import { COPY } from '../design/copy.ts';
 import type { TopicMutationResult } from '../types.ts';
 
 interface Props {

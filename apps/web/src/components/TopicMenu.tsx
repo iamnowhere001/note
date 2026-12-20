@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { COPY } from '../copy.ts';
-import type { SavedSearch } from '../savedSearches.ts';
+import { COPY } from '../design/copy.ts';
+import type { SavedSearch } from '../domain/search/savedSearches.ts';
 import { IconEdit, IconMore, IconTrash } from './Icon.tsx';
 
 export type TopicMenuAction = 'rename' | 'delete';

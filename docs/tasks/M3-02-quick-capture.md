@@ -18,7 +18,7 @@ macOS 桌面端提供菜单栏托盘、`⌘ ⇧ Space` 全局快捷键、约 420
 - [x] 真机走查（托盘、快捷键、失焦隐藏、深链）：可自动化部分执行并如实记录未获取项。
 
 ## 涉及文件（预期）
-`apps/desktop/src-tauri/Cargo.toml`、`apps/desktop/src-tauri/src/lib.rs`、`apps/desktop/src-tauri/src/quick.rs`（新）、`apps/desktop/src-tauri/tauri.conf.json`、`apps/desktop/src-tauri/capabilities/default.json`、`apps/web/src/main.tsx`、`apps/web/src/capture/CaptureApp.tsx`（新）、`apps/web/src/useCaptureInbox.ts`（新）、`apps/web/src/tauri.ts`、`apps/web/src/App.tsx`、`apps/web/src/copy.ts`、`docs/adr/0010-desktop-quick-capture.md`。
+`apps/desktop/src-tauri/Cargo.toml`、`apps/desktop/src-tauri/src/lib.rs`、`apps/desktop/src-tauri/src/quick.rs`（新）、`apps/desktop/src-tauri/tauri.conf.json`、`apps/desktop/src-tauri/capabilities/default.json`、`apps/web/src/main.tsx`、`apps/web/src/capture/CaptureApp.tsx`（新）、`apps/web/src/hooks/useCaptureInbox.ts`（新）、`apps/web/src/app/tauri.ts`、`apps/web/src/App.tsx`、`apps/web/src/design/copy.ts`、`docs/adr/0010-desktop-quick-capture.md`。
 
 ## 估时 / 风险
 ≤ 1 个 Agent 工作轮；风险：新增两个 Tauri 官方插件需拉取 crates（本机走 USTC 镜像）；GUI 走查需要真实桌面会话，无法自动化时如实记录。

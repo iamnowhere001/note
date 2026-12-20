@@ -1,0 +1,69 @@
+# 命令总表
+
+> 何时读我：忘了某个脚本做什么、或需要跑一次完整质量门时。日常开工只需记住 `pnpm check` 与 `pnpm verify`。
+> 所有命令都在仓库根目录执行（Node ≥ 24、pnpm 12.30.1）。子包命令用 `pnpm --filter <包名> <script>`。
+
+## 提交前唯一完成标准
+
+| 命令 | 作用 | 大约耗时 |
+|---|---|---|
+| `pnpm verify` | `verify:guards` → `test:selfhost` → `check` → `test:sync` → `test:contract` → `build` → `verify:budget`，全部通过才算完成 | 首次约 1–2 分钟，缓存命中后几秒 |
+
+## 质量门拆开跑
+
+| 命令 | 作用 |
+|---|---|
+| `pnpm check` | Turbo：全部包 `typecheck` + 单测（输出静音只显失败；含 `tokens.test.ts`、`copy.test.ts` 体验守卫） |
+| `pnpm typecheck` | 仅类型检查 |
+| `pnpm test` | 仅单测 |
+| `pnpm test:core` | `@note/core` 纯函数单测（含 FTS 与暴力匹配对拍） |
+| `pnpm test:sync` | Worker × 同步引擎集成收敛用例（`src/engine.integration.test.ts`） |
+| `pnpm test:worker` | 仅 Worker 测试（排障用；`check` 已含） |
+| `pnpm test:contract` | LocalDb 契约：TS/WASM + Rust（`packages/local-db`）；无 cargo 时 Rust 部分明确跳过，不计为通过 |
+| `pnpm verify:guards` | 红线守卫：文件行数 / `any` / `skip` / 密钥 / 依赖方向 / 服务端派生表 / 裸色值 / 源码控制字符 / 文档断链 / 规格索引行号 |
+| `pnpm verify:ux` | 色板对比度 + 文案快照（已并入 `check`，独立复跑用） |
+| `pnpm verify:budget` | 首屏 JS/CSS gzip 预算（需先 `pnpm build`） |
+| `pnpm test:selfhost` | 自部署脚本纯函数单测 |
+| `pnpm test:e2e` | Playwright 关键路径 / 无障碍 / 视觉快照 |
+| `pnpm test:bench` | 2 万张搜索与 1 万张滚动基准（`NOTE_BENCH=1`） |
+| `pnpm test:e2e:browsers` | 跨浏览器用例（Chromium / WebKit / Firefox） |
+| `pnpm screenshot [场景…]` | headless Chromium 截图到 `.screenshots/<run>/`（home/menu/search/settings/stats/tag，默认全部） |
+
+## 开发与构建
+
+| 命令 | 作用 |
+|---|---|
+| `pnpm dev:web` | Web 客户端（Vite，`/api` 代理到 `127.0.0.1:8787`） |
+| `pnpm dev:worker` | 本地 Worker（wrangler dev，本地模拟 D1/R2；首次先 `pnpm --filter @note/worker exec wrangler d1 migrations apply note-db --local`） |
+| `pnpm build` | Turbo 构建（Web `dist/` 等） |
+| `pnpm desktop:dev` | 桌面端开发（Tauri，复用 `apps/web`） |
+| `pnpm desktop:build` | 桌面端构建 |
+| `pnpm desktop:release` | macOS release `.app` + `.dmg` + `SHA256SUMS.txt`（见 `docs/release.md`） |
+
+## 部署与运维（BYOC 自己的 Cloudflare）
+
+| 命令 | 作用 |
+|---|---|
+| `pnpm selfhost` | 一条命令部署到自己账号（幂等；`--dry-run` 只打印计划） |
+| `pnpm selfhost:doctor` | 自检：登录/配置/资源/迁移/密钥/健康检查 |
+| `pnpm selfhost:upgrade` | 升级：记 D1 回滚点 → 只跑新增迁移 → 重新部署 |
+| `pnpm selfhost:bundle` | 重新生成仓库里的 `deploy/` 独立部署包（Deploy to Cloudflare 按钮用） |
+| `pnpm deploy:worker` | 直接 `wrangler deploy`（自部署流程之外的手动用） |
+| `pnpm backup:restore -- --from dir\|r2` | 校验分片并生成/执行空实例恢复 SQL（见 `docs/deploy.md`） |
+| `node scripts/measure-limits.mjs` | 对着真实部署测 D1 语句数与 CPU（M5-01 报告用） |
+
+## 流程
+
+| 命令 | 作用 |
+|---|---|
+| `pnpm close-card <卡ID> --summary "…"` | 任务卡收尾：卡尾注 + `docs/tasks/README.md` 状态 + `CHANGELOG.md` Unreleased（`--dry-run` 预览） |
+
+## 子包脚本速查
+
+| 包 | 脚本 |
+|---|---|
+| `@note/core` / `@note/sync` / `@note/local-db` / `@note/worker` / `@note/web` | `typecheck`、`test` |
+| `@note/local-db` | `test:rust`（`cargo test`，经 `scripts/rust-test.mjs`） |
+| `@note/web` | `dev`、`build`、`preview` |
+| `@note/worker` | `dev`、`deploy`、`db:migrate:local` |
+| `@note/desktop` | `desktop:dev`、`desktop:build`、`tauri` |

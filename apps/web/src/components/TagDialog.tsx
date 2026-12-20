@@ -8,12 +8,12 @@ import {
   tagDeleteIncludeChildren,
   tagMovePreview,
   tagRenamePreview,
-} from '../copy.ts';
-import { planTagDelete, planTagMove, type TagDeletePlan, type TagMovePlan } from '../tagActions.ts';
-import { normalizeTagIcon, TAG_ICON_PRESETS } from '../tagMeta.ts';
-import { normalizeTagTarget, planTagRename } from '../tagRename.ts';
+} from '../design/copy.ts';
+import { planTagDelete, planTagMove, type TagDeletePlan, type TagMovePlan } from '../domain/tags/tagActions.ts';
+import { normalizeTagIcon, TAG_ICON_PRESETS } from '../domain/tags/tagMeta.ts';
+import { normalizeTagTarget, planTagRename } from '../domain/tags/tagRename.ts';
 import type { TagDialogRequest, TagEditPayload } from '../types.ts';
-import { findTagNode, type TagNode } from '../view.ts';
+import { findTagNode, type TagNode } from '../domain/notes/view.ts';
 import { IconClose } from './Icon.tsx';
 
 interface Props {

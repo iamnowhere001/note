@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { COPY, trashDaysLeftText } from '../copy.ts';
-import { trashStatus } from '../trash.ts';
-import { noteLink } from '../tauri.ts';
-import { findRelated, getRelatedPool } from '../related.ts';
-import { readRelatedEnabled, subscribeSmartPrefs } from '../smartPrefs.ts';
-import { formatCardTime, formatFullDate, splitCardTags, type NoteView } from '../view.ts';
+import { COPY, trashDaysLeftText } from '../design/copy.ts';
+import { trashStatus } from '../domain/notes/trash.ts';
+import { noteLink } from '../app/tauri.ts';
+import { findRelated, getRelatedPool } from '../domain/notes/related.ts';
+import { readRelatedEnabled, subscribeSmartPrefs } from '../domain/prefs/smartPrefs.ts';
+import { formatCardTime, formatFullDate, splitCardTags, type NoteView } from '../domain/notes/view.ts';
 import { IconMore, IconPin } from './Icon.tsx';
 import { MemoMenu, type CopiedKind } from './MemoMenu.tsx';
 import { AttachmentGrid } from './AttachmentGrid.tsx';

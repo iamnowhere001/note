@@ -1,30 +1,34 @@
 # docs 索引
 
 > 何时读我：开工前 10 秒；按「主题 → 文件 → 何时读」进入，不要整读 docs。
-> 孤儿文档禁止：新增文档必须在这里登记一行。
+> 孤儿文档禁止：新增文档必须在这里登记一行；新增文档首行写「> 何时读我：…」。
+> 每份文档都有唯一职责，**同一个事实只写一处**：规则看规格/ADR，现状看 `architecture/overview.md` 与 `ROADMAP.md`，命令看 `commands.md`。
 
 | 主题 | 文件 | 何时读 |
 |---|---|---|
-| 规格速查索引（先读这个） | `spec-index.md` | 查 v3.0 任意章节前：按表跳到章节/行号，**不要整读 v3.0** |
-| 产品与技术主规格 | `../Note-产品与技术方案-v3.0.md` | 只按 `spec-index.md` 跳读对应章节（108KB） |
-| Agent 协作与迭代架构 | `../Note-Agent协作开发与可持续迭代架构.md` | 理解上下文层、守卫、Token 效率、DoD |
-| 历史归档（v1 / v2 / 审查意见） | `archive/` | 只在追溯 v3.0 决策依据时读；规则以 v3.0 + ADR + 测试为准 |
-| 部署到自己的 Cloudflare（BYOC） | `deploy.md` | 部署/升级/自检自己的 note 服务器、Deploy to Cloudflare 与排障 |
-| 发布与签名策略 | `release.md` | 打桌面安装包、自签/公证与版本回滚 |
-| M5 报告（E2E/基准/跨浏览器/发布/7 天网络表） | `reports/M5.md` | 核对 M5 实测数字与待账号清单 |
-| M0 报告（CPU/D1 用量测量与待填表） | `reports/M0.md` | 核对本地 D1 用量、部署校验与真实账号待办 |
-| 迭代路线图 | `ROADMAP.md` | 决定下一步做什么：现状盘点、M5–M8+ 优先级与待拍板项 |
-| M8 开发规划（审慎评估） | `M8-plan.md` | 决定 M8 做不做、先做哪一项、需要拍板什么时 |
-| 当前任务卡与模板 | `tasks/README.md` | 每次开工：找任务卡、复制验收清单 |
-| 体验不变量 E1–E10 | `product/invariants.md` | 加界面状态/文案/交互/性能相关改动时 |
-| 视觉系统「纸 · 墨 · 金」 | `design/visual-system.md` | 改 `styles.css` 令牌、组件观感或新增视图前 |
-| 架构决策记录 | `adr/0001-*.md` … `adr/0016-*.md` | 动协议/schema/状态机/搜索/备份/桌面前必读 |
-| Agent 质量度量 | `metrics/agent-log.md` | 每张卡完成后按需记一句返工原因（可选）；月度回顾 |
+| 架构总览与代码地图（新人入口） | [`architecture/overview.md`](architecture/overview.md) | 第一次读仓库、找某个模块在哪、加功能/改目录前 |
+| 命令总表 | [`commands.md`](commands.md) | 忘了某个脚本做什么、或要跑完整质量门时 |
+| 规格速查索引（先读这个） | [`spec-index.md`](spec-index.md) | 查 v3.0 任意章节前：按表跳到章节/行号，**不要整读 v3.0** |
+| 产品与技术主规格（980 行） | [`spec/Note-产品与技术方案-v3.0.md`](spec/Note-产品与技术方案-v3.0.md) | 只按 `spec-index.md` 跳读对应章节 |
+| Agent 协作与迭代架构（设计理念） | [`architecture/agent-iteration.md`](architecture/agent-iteration.md) | 理解上下文层、守卫、Token 效率、DoD 的由来；现状以 `architecture/overview.md` 为准 |
+| 历史归档（v1 / v2 / 审查意见） | [`archive/`](archive/) | 只在追溯 v3.0 决策依据时读；规则以 v3.0 + ADR + 测试为准 |
+| 部署到自己的 Cloudflare（BYOC） | [`deploy.md`](deploy.md) | 部署/升级/自检自己的 note 服务器、Deploy to Cloudflare 与排障 |
+| 发布与签名策略 | [`release.md`](release.md) | 打桌面安装包、自签/公证与版本回滚 |
+| 迭代路线图（现状 · 待办 · 里程碑） | [`ROADMAP.md`](ROADMAP.md) | 决定下一步做什么、核对哪些还待真实验证 |
+| M8 开发规划（审慎评估） | [`M8-plan.md`](M8-plan.md) | 追溯 M8 立项与否决依据 |
+| M5 报告（E2E/基准/跨浏览器/发布/7 天网络表） | [`reports/M5.md`](reports/M5.md) | 核对 M5 实测数字与待账号清单 |
+| M0 报告（CPU/D1 用量测量与待填表） | [`reports/M0.md`](reports/M0.md) | 核对本地 D1 用量、部署校验与真实账号待办 |
+| 当前任务卡与模板 | [`tasks/README.md`](tasks/README.md) | 每次开工：找任务卡、复制验收清单 |
+| 体验不变量 E1–E10 | [`product/invariants.md`](product/invariants.md) | 加界面状态/文案/交互/性能相关改动时 |
+| 视觉系统「纸 · 墨 · 金」 | [`design/visual-system.md`](design/visual-system.md) | 改 `styles/tokens.css` 令牌、组件观感、样式模块或新增视图前 |
+| 架构决策记录 | `adr/0001-*.md` … `adr/0017-*.md`（17 篇，单篇按编号直达） | 动协议/schema/状态机/搜索/备份/桌面/工程结构前必读 |
+| Agent 质量度量 | [`metrics/agent-log.md`](metrics/agent-log.md) | 每张卡完成后按需记一句返工原因（可选）；月度回顾 |
 
 ## 关键约定速查
 
-- 权威规则：`v3.0` 主文档 > ADR > 本索引；文档与代码不一致时以代码+测试为准并在任务卡记一条偏差（只有涉及不可逆决策时才停下来问人）。
+- 权威顺序：`v3.0` 主规格 > ADR > 本索引；文档与代码不一致时以代码+测试为准并在任务卡记一条偏差（只有涉及不可逆决策时才停下来问人）。
 - 测试是行为规格：先找 `*.test.ts` 的中文用例名，再读实现。
 - 唯一完成标准：`pnpm verify` 全绿 + 跑一次 `pnpm close-card <卡ID>`（任务卡尾注、索引状态、CHANGELOG 顶部 Unreleased 一次写完）。
 - `CHANGELOG.md` 只读/只改顶部 `## [Unreleased]` 段，不整读。
-- 目录职责见根 `AGENTS.md` 与各包/应用 `AGENTS.md`（≤ 60 行，就近加载）。
+- 目录职责见根 `AGENTS.md`、`docs/architecture/overview.md` 与各包/应用 `AGENTS.md`（≤ 60 行，就近加载）。
+- 文档守卫：`pnpm verify:guards` 会检查文档相对链接是否有效、`spec-index.md` 的行号是否仍指向对应章节标题。

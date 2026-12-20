@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { COPY } from '../copy.ts';
-import { computeStats, monthly, tagCounts, type NoteView } from '../view.ts';
-import { heatmap, type HeatCell } from '../heat.ts';
+import { COPY } from '../design/copy.ts';
+import { computeStats, monthly, tagCounts, type NoteView } from '../domain/notes/view.ts';
+import { heatmap, type HeatCell } from '../domain/notes/heat.ts';
 
 /** 档位相对 --accent 的混色比例（0 档为淡纸底线） */
 const HEAT_MIX = [0, 24, 44, 68, 100] as const;

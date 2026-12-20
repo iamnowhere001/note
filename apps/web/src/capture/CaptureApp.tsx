@@ -1,16 +1,16 @@
 /** 快捷记录小窗（v3.0 §3.9 / ADR-0010）：420×260 无边框紧凑输入，草稿保留、标签补全、⌘ Enter 发送并收起、Esc 收起 */
 import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
 import { tagNameKey } from '@note/core';
-import { COPY } from '../copy.ts';
+import { COPY } from '../design/copy.ts';
 import { CAPTURE_MIN_HEIGHT, captureHeight } from './captureSize.ts';
 import { canSubmitCapture, shouldPrefillClipboard } from './captureUtils.ts';
 import { dictationAvailable, readVoiceEnabled, startSystemDictation, stopSystemDictation } from './dictation.ts';
 import { CaptureImages } from './CaptureImages.tsx';
-import { applyTagCompletion, createTagOption, detectTagToken, filterTagCandidates } from '../tagCompletion.ts';
-import { tauriInvoke, tauriListen } from '../tauri.ts';
-import { useComposerImages } from '../useComposerImages.ts';
-import { useTheme } from '../useTheme.ts';
-import type { CaptureTag } from '../useCaptureInbox.ts';
+import { applyTagCompletion, createTagOption, detectTagToken, filterTagCandidates } from '../domain/tags/tagCompletion.ts';
+import { tauriInvoke, tauriListen } from '../app/tauri.ts';
+import { useComposerImages } from '../hooks/useComposerImages.ts';
+import { useTheme } from '../hooks/useTheme.ts';
+import type { CaptureTag } from '../hooks/useCaptureInbox.ts';
 
 const DRAFT_KEY = 'note.draft.capture';
 

@@ -1,0 +1,261 @@
+@layer components {
+  /* ---------- 分段控件（设置页主题切换） ---------- */
+  .seg {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+  }
+
+  .seg-btn {
+    min-height: 34px;
+    padding: 0 16px;
+    border-radius: 9px;
+    font-size: 13px;
+    color: var(--ink-muted);
+    transition:
+      background-color var(--dur-fast) ease,
+      color var(--dur-fast) ease,
+      box-shadow var(--dur-fast) ease;
+  }
+
+  .seg-btn:hover {
+    color: var(--ink);
+  }
+
+  .seg-btn[aria-pressed='true'] {
+    background: var(--raised);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: var(--shadow-xs), inset 0 0 0 1px var(--line-soft);
+  }
+
+  /* ---------- 每周回顾（M6-05） ---------- */
+  .weekly-heat {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .weekly-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .weekly-day-name {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+  }
+
+  .weekly-day-cell {
+    width: 100%;
+    max-width: 56px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid var(--line-hair);
+    background: var(--line);
+  }
+
+  .weekly-day.is-today .weekly-day-cell {
+    box-shadow: 0 0 0 1.5px var(--accent);
+  }
+
+  .weekly-day.is-today .weekly-day-name {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .weekly-day-count {
+    min-height: 15px;
+    font-size: 11px;
+    line-height: 15px;
+    color: var(--ink-muted);
+  }
+
+  /* ---------- 统计 ---------- */
+  .stat-card {
+    padding: 19px 22px 18px;
+    border-radius: 16px;
+    border: 1px solid var(--line-hair);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .stat-value {
+    margin-top: 10px;
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 767px) {
+    .stat-card {
+      padding: 15px 15px 14px;
+      border-radius: 14px;
+    }
+
+    .stat-value {
+      margin-top: 8px;
+      font-size: 26px;
+    }
+  }
+
+  .bar-track {
+    height: 6px;
+    flex: 1;
+    overflow: hidden;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--line) 55%, transparent);
+  }
+
+  .bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+  }
+
+  /* 统计页：年度热力（含月份刻度）与月度柱 */
+  .heat-scroll {
+    /* RTL 滚动容器让窄屏默认停在最右侧（最近一周），内容本身仍按 LTR 排 */
+    direction: rtl;
+    scrollbar-width: none;
+  }
+
+  .heat-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .heat-map {
+    display: flex;
+    gap: 2px;
+    width: max-content;
+    padding: 0 18px 2px 0;
+    direction: ltr;
+  }
+
+  .heat-week {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .heat-month {
+    height: 14px;
+    font-size: 10px;
+    line-height: 14px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    color: var(--ink-muted);
+  }
+
+  .heat-box {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+  }
+
+  .heat-box.is-today {
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+  }
+
+  .bar-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    height: 156px;
+    padding-top: 4px;
+  }
+
+  .bar-col {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    height: 100%;
+  }
+
+  .bar-count {
+    font-size: 11px;
+    line-height: 1;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bar {
+    width: 100%;
+    max-width: 28px;
+    border-radius: 5px 5px 3px 3px;
+    background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 76%, transparent));
+    transition: filter var(--dur-fast) ease;
+  }
+
+  .bar-col:hover .bar {
+    filter: brightness(1.08);
+  }
+
+  .bar.is-empty {
+    background: color-mix(in srgb, var(--line) 80%, transparent);
+  }
+
+  .bar-name {
+    font-size: 11px;
+    line-height: 1;
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 767px) {
+    .bar-chart {
+      gap: 3px;
+    }
+
+    .bar-name {
+      font-size: 10px;
+      letter-spacing: -0.02em;
+    }
+  }
+
+  /* 随机漫步：起步卡 */
+  .random-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 60px 24px 54px;
+    text-align: center;
+  }
+
+  .random-hero-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 999px;
+    background: var(--accent-wash);
+    color: var(--accent);
+  }
+
+  .random-hero-text {
+    font-family: var(--font-display);
+    font-size: 15px;
+    line-height: 1.8;
+    letter-spacing: 0.03em;
+    color: var(--ink-muted);
+  }
+}

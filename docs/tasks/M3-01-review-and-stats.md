@@ -10,7 +10,7 @@
 
 ## 验收标准（可测）
 - [x] `packages/core/src/review.test.ts`：同日同数据确定、与顺序无关、排除未满 `minAgeDays`、不足 N 返回全部、`salt` 变化重选、`userId` 不同结果不同、固定输入哈希快照。
-- [x] `apps/web/src/reviewPrefs.test.ts`：偏好读取容错/写回、盐按日读写与 +1、到期判断与当日去重。
+- [x] `apps/web/src/domain/review/reviewPrefs.test.ts`：偏好读取容错/写回、盐按日读写与 +1、到期判断与当日去重。
 - [x] ReviewView 使用偏好（范围/数量/年龄）、换一批按日持久化、底部「换一批」「范围设置」、每张卡片可跳 `#/note/:id`。
 - [x] SettingsView 新增「回顾」区块（范围标签、每日数量 3/5/7、最短年龄 3/7/30 天、提醒时间与关闭）。
 - [x] 提醒：运行时到点/启动后已过点且当日未提醒 → 桌面走 `show_notification`，Web 已授权走 `Notification`，否则轻提示带「去回顾」；当天只提醒一次。
@@ -18,7 +18,7 @@
 - [x] `pnpm verify` 全绿。
 
 ## 涉及文件（预期）
-`packages/core/src/review.ts`、`packages/core/src/review.test.ts`、`apps/web/src/reviewPrefs.ts`、`apps/web/src/reviewPrefs.test.ts`、`apps/web/src/views/ReviewView.tsx`、`apps/web/src/views/RandomView.tsx`、`apps/web/src/components/ReviewPrefsPanel.tsx`、`apps/web/src/views/SettingsView.tsx`、`apps/web/src/useReviewReminder.ts`、`apps/web/src/copy.ts`、`apps/web/src/App.tsx`、`docs/adr/0009-review-selection-and-local-prefs.md`。
+`packages/core/src/review.ts`、`packages/core/src/review.test.ts`、`apps/web/src/domain/review/reviewPrefs.ts`、`apps/web/src/domain/review/reviewPrefs.test.ts`、`apps/web/src/views/ReviewView.tsx`、`apps/web/src/views/RandomView.tsx`、`apps/web/src/components/ReviewPrefsPanel.tsx`、`apps/web/src/views/SettingsView.tsx`、`apps/web/src/hooks/useReviewReminder.ts`、`apps/web/src/design/copy.ts`、`apps/web/src/App.tsx`、`docs/adr/0009-review-selection-and-local-prefs.md`。
 
 ## 估时 / 风险
 ≤ 1 个 Agent 工作轮；风险：`SettingsView.tsx` 已 334 行，新增区块必须拆组件避免超 400 行；提醒测试需注入时钟与存储避免依赖真实时间。

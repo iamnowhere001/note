@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { COPY } from '../copy.ts';
-import type { SavedSearch } from '../savedSearches.ts';
+import { COPY } from '../design/copy.ts';
+import type { SavedSearch } from '../domain/search/savedSearches.ts';
 import type { TopicMutationResult } from '../types.ts';
 import { IconClose } from './Icon.tsx';
 

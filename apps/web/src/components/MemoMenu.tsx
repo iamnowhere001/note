@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { COPY, wordCountLabel } from '../copy.ts';
-import { formatMonthDayTime, noteCharCount, type NoteView } from '../view.ts';
-import { openHistoryDialog } from '../historyOpen.ts';
+import { COPY, wordCountLabel } from '../design/copy.ts';
+import { formatMonthDayTime, noteCharCount, type NoteView } from '../domain/notes/view.ts';
+import { openHistoryDialog } from '../domain/notes/historyOpen.ts';
 import { IconCopy, IconEdit, IconHistory, IconLink, IconPin, IconTrash } from './Icon.tsx';
 
 export type CopiedKind = 'content' | 'link' | null;

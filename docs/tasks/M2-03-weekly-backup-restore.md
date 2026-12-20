@@ -17,7 +17,7 @@
 - [x] `pnpm verify` 全绿。
 
 ## 涉及文件（预期）
-`apps/web/src/{backup,api,settingsActions,types,copy,App}.tsx`、`apps/web/src/views/SettingsView.tsx`、`apps/web/src/backup.test.ts`、`scripts/backup-restore.mjs`、`scripts/backup-restore.test.mjs`（或 vitest 覆盖）、`package.json`、`docs/adr/0004-*.md`。
+`apps/web/src/{backup,api,settingsActions,types,copy,App}.tsx`、`apps/web/src/views/SettingsView.tsx`、`apps/web/src/domain/transfer/backup.test.ts`、`scripts/backup-restore.mjs`、`scripts/backup-restore.test.mjs`（或 vitest 覆盖）、`package.json`、`docs/adr/0004-*.md`。
 
 ## 估时 / 风险
 ≤ 1–2 个 Agent 工作轮；风险：浏览器 `CompressionStream` 与 Node 兼容；备份格式版本化；恢复 SQL 与 D1 schema 对齐。

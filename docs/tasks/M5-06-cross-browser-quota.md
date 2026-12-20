@@ -16,7 +16,7 @@
 - [x] `pnpm verify` 全绿。
 
 ## 涉及文件（预期）
-`apps/web/src/store-sqlite.ts`、`sqlite-worker.ts`、`worker-client.ts`、`store-sqlite.test.ts`（新）、`e2e/cross-browser.spec.ts`（新）、`docs/reports/M5.md`。
+`apps/web/src/store/store-sqlite.ts`、`sqlite-worker.ts`、`worker-client.ts`、`store-sqlite.test.ts`（新）、`e2e/cross-browser.spec.ts`（新）、`docs/reports/M5.md`。
 
 ## 估时 / 风险
 1 个 Agent 工作轮；风险：无头 WebKit 的 OPFS/sahpool 行为可能与真实 Safari 有差异，报告里如实标注。

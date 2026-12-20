@@ -17,7 +17,7 @@
 - [ ] `pnpm verify` 全绿
 
 ## 涉及文件（预期）
-`docs/adr/0011-saved-searches-in-settings.md`、`apps/web/src/savedSearches.ts`（+测试）、`apps/web/src/router.ts`（+测试）、`apps/web/src/localSearch.ts`、`apps/web/src/useTopics.ts`、`apps/web/src/searchCompletion.ts`、`apps/web/src/components/SearchOverlay.tsx`、`SearchSaveForm.tsx`、`TopicMenu.tsx`、`TopicRenameDialog.tsx`、`Sidebar.tsx`、`MemoList.tsx`、`MemoCard.tsx`、`views/TopicView.tsx`、`App.tsx`、`copy.ts`、`copy.test.ts`、`styles.css`
+`docs/adr/0011-saved-searches-in-settings.md`、`apps/web/src/domain/search/savedSearches.ts`（+测试）、`apps/web/src/app/router.ts`（+测试）、`apps/web/src/store/localSearch.ts`、`apps/web/src/hooks/useTopics.ts`、`apps/web/src/domain/search/searchCompletion.ts`、`apps/web/src/components/SearchOverlay.tsx`、`SearchSaveForm.tsx`、`TopicMenu.tsx`、`TopicRenameDialog.tsx`、`Sidebar.tsx`、`MemoList.tsx`、`MemoCard.tsx`、`views/TopicView.tsx`、`App.tsx`、`copy.ts`、`copy.test.ts`、`styles.css`
 
 ## 估时 / 风险
 ≤ 1 个 Agent 工作轮；风险：主题写入同步 settings 需沿用 ADR-0007 的无合并语义；侧栏在无主题时保持原样，避免影响现有视觉快照。

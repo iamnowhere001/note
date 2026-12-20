@@ -1,0 +1,124 @@
+/* ==========================================================================
+   视觉系统 · 「纸 · 墨 · 金」Editorial Paper
+   - 11 个色板色值与 apps/web/src/tokens.ts 一一对应（tokens.test.ts 对比度守卫）
+   - 其余为派生材质令牌：只做层次、阴影、描边，不承担正文对比度
+   - 规范见 docs/design/visual-system.md
+   ========================================================================== */
+
+:root {
+  --bg: #faf8f3;
+  --surface: #ffffff;
+  --ink: #241f19;
+  --ink-muted: #756d61;
+  --line: #e8e1d5;
+  --line-strong: #8e8372;
+  --accent: #9c5e12;
+  --accent-hover: #7e4a0c;
+  --accent-soft: #f4e6d0;
+  --highlight: #f3d9ae;
+  --danger: #b24a35;
+
+  /* 派生材质层：纸 / 衬底 / 发丝线 / 晕染 */
+  --paper: #fdfcf9;
+  --panel: #f4f0e8;
+  --line-hair: rgba(36, 31, 25, 0.06);
+  --line-soft: rgba(36, 31, 25, 0.1);
+  --scrim: rgba(28, 22, 14, 0.36);
+  --accent-wash: rgba(156, 94, 18, 0.075);
+  --accent-ring: rgba(156, 94, 18, 0.2);
+  --glow: rgba(243, 217, 174, 0.38);
+  --glow-2: rgba(243, 217, 174, 0.2);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
+  --switch-knob: #ffffff;
+  --raised: #ffffff;
+  --surface-2: #f6f2ea;
+  --radius-sm: 10px;
+
+  --shadow-xs: 0 1px 2px rgba(52, 38, 16, 0.06);
+  --shadow-sm: 0 1px 2px rgba(52, 38, 16, 0.04), 0 6px 18px -10px rgba(52, 38, 16, 0.14);
+  --shadow-md: 0 2px 4px rgba(52, 38, 16, 0.05), 0 18px 40px -20px rgba(52, 38, 16, 0.22);
+  --shadow-hover: 0 1px 2px rgba(52, 38, 16, 0.04), 0 14px 32px -18px rgba(52, 38, 16, 0.22);
+  --shadow-overlay: 0 32px 80px -28px rgba(40, 28, 10, 0.34), 0 4px 12px -4px rgba(40, 28, 10, 0.08);
+
+  --font-sans: 'PingFang SC', 'HarmonyOS Sans SC', 'Noto Sans SC', 'Source Han Sans SC', system-ui, sans-serif;
+  --font-display: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', Georgia, 'Times New Roman', serif;
+  --font-mono: 'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, monospace;
+  /* 阅读字体偏好（fontPrefs.ts 写入根元素内联样式覆盖；仅作用于卡片正文与设置页预览） */
+  --reading-font: var(--font-sans);
+  --reading-size: 16px;
+  --reading-leading: 1.85;
+
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #141210;
+    --surface: #1d1a16;
+    --ink: #eee9df;
+    --ink-muted: #a59b8b;
+    --line: #2e2922;
+    --line-strong: #786d5e;
+    --accent: #e6b566;
+    --accent-hover: #f0c680;
+    --accent-soft: #33271a;
+    --highlight: #5a431f;
+    --danger: #e28b78;
+
+    --paper: #221e19;
+    --panel: #191613;
+    --line-hair: rgba(238, 233, 223, 0.065);
+    --line-soft: rgba(238, 233, 223, 0.11);
+    --scrim: rgba(5, 4, 3, 0.6);
+    --accent-wash: rgba(230, 181, 102, 0.1);
+    --accent-ring: rgba(230, 181, 102, 0.24);
+    --glow: rgba(230, 181, 102, 0.07);
+    --glow-2: rgba(230, 181, 102, 0.04);
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");
+    --switch-knob: #fbf8f2;
+    --raised: #2a2520;
+    --surface-2: #25211c;
+
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28), 0 6px 18px -10px rgba(0, 0, 0, 0.5);
+    --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.3), 0 18px 40px -20px rgba(0, 0, 0, 0.6);
+    --shadow-hover: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 34px -18px rgba(0, 0, 0, 0.66), 0 0 0 1px rgba(238, 233, 223, 0.07);
+    --shadow-overlay: 0 32px 80px -28px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(238, 233, 223, 0.06);
+  }
+}
+
+:root[data-theme='dark'] {
+  --bg: #141210;
+  --surface: #1d1a16;
+  --ink: #eee9df;
+  --ink-muted: #a59b8b;
+  --line: #2e2922;
+  --line-strong: #786d5e;
+  --accent: #e6b566;
+  --accent-hover: #f0c680;
+  --accent-soft: #33271a;
+  --highlight: #5a431f;
+  --danger: #e28b78;
+
+  --paper: #221e19;
+  --panel: #191613;
+  --line-hair: rgba(238, 233, 223, 0.065);
+  --line-soft: rgba(238, 233, 223, 0.11);
+  --scrim: rgba(5, 4, 3, 0.6);
+  --accent-wash: rgba(230, 181, 102, 0.1);
+  --accent-ring: rgba(230, 181, 102, 0.24);
+  --glow: rgba(230, 181, 102, 0.07);
+  --glow-2: rgba(230, 181, 102, 0.04);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");
+  --switch-knob: #fbf8f2;
+  --raised: #2a2520;
+  --surface-2: #25211c;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28), 0 6px 18px -10px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.3), 0 18px 40px -20px rgba(0, 0, 0, 0.6);
+  --shadow-hover: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 34px -18px rgba(0, 0, 0, 0.66), 0 0 0 1px rgba(238, 233, 223, 0.07);
+  --shadow-overlay: 0 32px 80px -28px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(238, 233, 223, 0.06);
+}

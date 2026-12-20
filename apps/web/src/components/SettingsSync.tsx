@@ -1,13 +1,13 @@
 /** 设置 · 同步与设备：本地模式说明、账号状态、设备会话、云端备份与服务器登录 */
 import { useCallback, useEffect, useState } from 'react';
-import { COPY } from '../copy.ts';
-import { fetchAuthParams, fetchHealth, type AuthParams } from '../api.ts';
-import { normalizeOrigin } from '../desktopToken.ts';
-import { connectionInfoText, isServerOutdated, syncAgoLabel, syncHasAccount, syncLastLabel, syncPendingLabel, syncRevokeConfirm } from '../settingsCopy.ts';
-import { downloadBytes } from '../export.ts';
+import { COPY } from '../design/copy.ts';
+import { fetchAuthParams, fetchHealth, type AuthParams } from '../api/api.ts';
+import { normalizeOrigin } from '../api/desktopToken.ts';
+import { connectionInfoText, isServerOutdated, syncAgoLabel, syncHasAccount, syncLastLabel, syncPendingLabel, syncRevokeConfirm } from '../design/settingsCopy.ts';
+import { downloadBytes } from '../domain/transfer/export.ts';
 import type { SettingsCallbacks, SyncUiState } from '../types.ts';
 import { IconMonitor } from './Icon.tsx';
-import { passkeySupported } from '../passkey.ts';
+import { passkeySupported } from '../api/passkey.ts';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 
 const DEPLOY_URL = 'https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note/tree/main/deploy';

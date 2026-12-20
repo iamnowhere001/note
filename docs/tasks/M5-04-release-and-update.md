@@ -16,7 +16,7 @@
 - [x] `pnpm verify` 全绿。
 
 ## 涉及文件（预期）
-`package.json`、`scripts/release.mjs`、`docs/release.md`、`apps/web/vite.config.ts`、`apps/web/src/vite-env.d.ts`、`apps/worker/src/app.ts`、`apps/worker/src/types.ts`、`apps/web/src/copy.ts`、`settingsCopy.ts`、`SettingsSync.tsx`、`apps/desktop/src-tauri/tauri.conf.json`。
+`package.json`、`scripts/release.mjs`、`docs/release.md`、`apps/web/vite.config.ts`、`apps/web/src/vite-env.d.ts`、`apps/worker/src/app.ts`、`apps/worker/src/types.ts`、`apps/web/src/design/copy.ts`、`settingsCopy.ts`、`SettingsSync.tsx`、`apps/desktop/src-tauri/tauri.conf.json`。
 
 ## 估时 / 风险
 1 个 Agent 工作轮；风险：release Rust 编译耗时较长；未签名 DMG 在新机器需手动放行（文档写清）。

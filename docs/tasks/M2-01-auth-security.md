@@ -17,7 +17,7 @@
 - [x] `pnpm verify` 全绿。
 
 ## 涉及文件（预期）
-`apps/worker/src/app.ts`、`apps/worker/src/test/harness.ts`、`apps/worker/src/api.test.ts`、`apps/web/src/{api,authParams,settingsActions,types,copy}.ts`、`apps/web/src/views/SettingsView.tsx`、`apps/web/src/authParams.test.ts`、`CHANGELOG.md`。
+`apps/worker/src/app.ts`、`apps/worker/src/test/harness.ts`、`apps/worker/src/api.test.ts`、`apps/web/src/{api,authParams,settingsActions,types,copy}.ts`、`apps/web/src/views/SettingsView.tsx`、`apps/web/src/api/authParams.test.ts`、`CHANGELOG.md`。
 
 ## 估时 / 风险
 ≤ 1 个 Agent 工作轮；风险：Origin 强制后现有测试请求需补同源 Origin；改密/删号 UI 需保持设置页 ≤ 400 行（可拆面板）。

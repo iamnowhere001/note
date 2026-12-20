@@ -8,7 +8,7 @@
 ## 决策
 - 服务端不存 `search_text`，不建 FTS5、`tags`、`note_tags`、`user_id`；`notes` 只存原始内容与同步字段。
 - 客户端（`packages/core/src/search.ts`）：`buildSearchText` 对 CJK 连续串生成重叠 bigram（单字保留），非 CJK 词 ≤3 字符保留整词、>3 生成重叠 trigram；`planQuery` 只用 FTS 召回长度足够的词（CJK ≥2、非 CJK ≥3），短词回退全表扫描；**`bruteMatches` / `matchesPostFilter` 为权威结果**。
-- 搜索语法（`apps/web/src/view.ts`）：空格分词 AND、`#标签`、`#标签/*`、`has:image`、`is:pinned`、`after:/before:YYYY-MM-DD`；结果按命中次数 + 时间排序。
+- 搜索语法（`apps/web/src/domain/notes/view.ts`）：空格分词 AND、`#标签`、`#标签/*`、`has:image`、`is:pinned`、`after:/before:YYYY-MM-DD`；结果按命中次数 + 时间排序。
 - 属性测试用 300 组随机样本对拍「FTS 候选 + 后过滤 === 暴力匹配」。
 
 ## 备选与否决理由

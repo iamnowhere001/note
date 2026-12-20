@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { COPY } from '../copy.ts';
-import { parseQuery, type NoteView } from '../view.ts';
-import { applySearchCompletion, detectSearchCompletion, searchTokenLabel, type SearchCompletionOption } from '../searchCompletion.ts';
+import { COPY } from '../design/copy.ts';
+import { parseQuery, type NoteView } from '../domain/notes/view.ts';
+import { applySearchCompletion, detectSearchCompletion, searchTokenLabel, type SearchCompletionOption } from '../domain/search/searchCompletion.ts';
 import {
   clearRecentSearches,
   readSearchPrefs,
@@ -11,8 +11,8 @@ import {
   writeSearchPrefs,
   type SearchPrefs,
   type SearchSort,
-} from '../searchPrefs.ts';
-import type { TagCandidate } from '../tagCompletion.ts';
+} from '../domain/search/searchPrefs.ts';
+import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
 import type { TopicMutationResult } from '../types.ts';
 import { IconSearch } from './Icon.tsx';
 import { Highlighted } from './SearchHighlighted.tsx';

@@ -1,7 +1,7 @@
 /** 回顾范围控件（回顾页「范围设置」面板内联使用；设置页的「每日回顾」已改用分组行布局） */
-import { COPY, reviewAgeLabel } from '../copy.ts';
-import { REVIEW_AGES, REVIEW_COUNTS, type ReviewAge, type ReviewCount, type ReviewPrefs } from '../reviewPrefs.ts';
-import type { TagCount } from '../view.ts';
+import { COPY, reviewAgeLabel } from '../design/copy.ts';
+import { REVIEW_AGES, REVIEW_COUNTS, type ReviewAge, type ReviewCount, type ReviewPrefs } from '../domain/review/reviewPrefs.ts';
+import type { TagCount } from '../domain/notes/view.ts';
 
 interface ScopeProps {
   prefs: ReviewPrefs;

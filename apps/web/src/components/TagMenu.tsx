@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { COPY } from '../copy.ts';
+import { COPY } from '../design/copy.ts';
 import type { TagMenuAction } from '../types.ts';
-import type { TagNode } from '../view.ts';
+import type { TagNode } from '../domain/notes/view.ts';
 import { IconEdit, IconMore, IconMove, IconPin, IconTrash } from './Icon.tsx';
 
 interface Props {

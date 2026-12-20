@@ -17,7 +17,7 @@
 - [x] `pnpm verify` 全绿。
 
 ## 涉及文件（预期）
-`packages/core/src/tags.ts`、`apps/web/src/tagCompletion.ts`、`apps/web/src/tagRename.ts`、`apps/web/src/components/Composer.tsx`、`apps/web/src/views/TagView.tsx`、`apps/web/src/copy.ts`。
+`packages/core/src/tags.ts`、`apps/web/src/domain/tags/tagCompletion.ts`、`apps/web/src/domain/tags/tagRename.ts`、`apps/web/src/components/Composer.tsx`、`apps/web/src/views/TagView.tsx`、`apps/web/src/design/copy.ts`。
 
 ## 实际改动与偏差
 - `core` 新增 `isTagBoundary` / `isValidTagName` 供补全与重命名共用；新增 `TagView.tsx` 从 `App.tsx` 拆出，保证单文件 ≤ 400 行。

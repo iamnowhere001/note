@@ -1,0 +1,388 @@
+/** 纯视图计算（无 DOM 依赖，全部可单测）。界面只读本地卡片，这些函数负责分组、统计、搜索与筛选。 */
+import {
+  bruteMatches,
+  isTagBoundary,
+  parseSearchQuery,
+  parseTags,
+  tagNameKey,
+  uniqueTags,
+  type SearchFilters,
+  type TagRef,
+} from '@note/core';
+import type { TagMetaMap } from '../tags/tagMeta.ts';
+
+export interface NoteView {
+  id: string;
+  content: string;
+  createdAt: number;
+  updatedAt?: number;
+  pinned: boolean;
+  deletedAt: number | null;
+  conflictOf: string | null;
+  attachmentIds: string[];
+  unlockAt?: number | null;
+}
+
+export interface DayGroup<T extends NoteView> {
+  key: string;
+  label: string;
+  notes: T[];
+}
+
+const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
+
+export function startOfLocalDay(ts: number): number {
+  const d = new Date(ts);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+export function dateKey(ts: number): string {
+  const d = new Date(ts);
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+export function formatTime(ts: number): string {
+  const d = new Date(ts);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** 卡片菜单里的「写于 / 编辑于」短时间：同年省略年份，跨年补年份 */
+export function formatMonthDayTime(ts: number, now: number): string {
+  const d = new Date(ts);
+  const base = `${d.getMonth() + 1}月${d.getDate()}日 ${formatTime(ts)}`;
+  return d.getFullYear() === new Date(now).getFullYear() ? base : `${d.getFullYear()}年${base}`;
+}
+
+export function formatFullDate(ts: number): string {
+  const d = new Date(ts);
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${WEEKDAYS[d.getDay()]} ${formatTime(ts)}`;
+}
+
+/** 卡片时间（参考 flomo）：完整日期时间 YYYY-MM-DD HH:mm，卡片脱离分组头也能独立读出时间 */
+export function formatCardTime(ts: number): string {
+  return `${dateKey(ts)} ${formatTime(ts)}`;
+}
+
+/**
+ * 卡片展示用：把正文里的 `#标签` 剥离出来，交给卡片顶部胶囊行（标签去重保序）。
+ * 剥离时连同标签后紧跟的一个空格 / 独占行时的换行一起移除，避免正文留下空洞；多行结构保留。
+ */
+export function splitCardTags(content: string): { body: string; tags: TagRef[] } {
+  const refs = parseTags(content);
+  if (refs.length === 0) return { body: content, tags: [] };
+  let body = '';
+  let pos = 0;
+  for (const ref of refs) {
+    let end = ref.end;
+    if (content[end] === ' ') end += 1;
+    else if (content[end] === '\n' && (ref.start === 0 || content[ref.start - 1] === '\n')) end += 1;
+    body += content.slice(pos, ref.start);
+    pos = end;
+  }
+  body += content.slice(pos);
+  body = body
+    .split('\n')
+    .map((line) => line.replace(/[ \t]+$/g, ''))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return { body, tags: uniqueTags(content) };
+}
+
+export function dayLabel(ts: number, now: number): string {
+  const today = startOfLocalDay(now);
+  const target = startOfLocalDay(ts);
+  if (target === today) return '今天';
+  // 用本地日历回退一天，避免夏令时切换日「今天 - 24h」不等于昨天零点
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (target === yesterday.getTime()) return '昨天';
+  const d = new Date(ts);
+  const base = `${d.getMonth() + 1}月${d.getDate()}日 ${WEEKDAYS[d.getDay()]}`;
+  return d.getFullYear() === new Date(now).getFullYear() ? base : `${d.getFullYear()}年${base}`;
+}
+
+export function activeNotes<T extends NoteView>(notes: T[]): T[] {
+  return notes.filter((n) => n.deletedAt === null);
+}
+
+export function sortByCreatedDesc<T extends NoteView>(notes: T[]): T[] {
+  return [...notes].sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1));
+}
+
+export function splitPinned<T extends NoteView>(notes: T[]): { pinned: T[]; timeline: T[] } {
+  const active = activeNotes(notes);
+  return {
+    pinned: sortByCreatedDesc(active.filter((n) => n.pinned)),
+    timeline: sortByCreatedDesc(active.filter((n) => !n.pinned)),
+  };
+}
+
+export function groupByDay<T extends NoteView>(notes: T[], now: number): DayGroup<T>[] {
+  const sorted = sortByCreatedDesc(notes);
+  const groups: DayGroup<T>[] = [];
+  for (const note of sorted) {
+    const key = dateKey(note.createdAt);
+    const last = groups[groups.length - 1];
+    if (last && last.key === key) last.notes.push(note);
+    else groups.push({ key, label: dayLabel(note.createdAt, now), notes: [note] });
+  }
+  return groups;
+}
+
+/** 正文字数：去掉空白后的字符数（与侧栏「万字」口径一致） */
+export function noteCharCount(content: string): number {
+  return [...content.replace(/\s+/gu, '')].length;
+}
+
+export function computeStats(notes: NoteView[]): { total: number; chars: number; days: number } {
+  const active = activeNotes(notes);
+  let chars = 0;
+  const days = new Set<string>();
+  for (const n of active) {
+    chars += noteCharCount(n.content);
+    days.add(dateKey(n.createdAt));
+  }
+  return { total: active.length, chars, days: days.size };
+}
+
+/** 侧栏字数展示：不足 1 万直接显示字数，避免出现「0.0 万字」 */
+export function sideCharStat(chars: number): { value: string; unit: 'chars' | 'wan' } {
+  return chars >= 10000 ? { value: (chars / 10000).toFixed(1), unit: 'wan' } : { value: String(chars), unit: 'chars' };
+}
+
+export interface TagCount {
+  key: string;
+  name: string;
+  count: number;
+}
+
+export function tagCounts(notes: NoteView[]): TagCount[] {
+  const map = new Map<string, TagCount>();
+  for (const n of activeNotes(notes)) {
+    const seen = new Set<string>();
+    for (const t of parseTags(n.content)) {
+      if (seen.has(t.key)) continue;
+      seen.add(t.key);
+      const cur = map.get(t.key);
+      if (cur) cur.count += 1;
+      else map.set(t.key, { key: t.key, name: t.name, count: 1 });
+    }
+  }
+  return [...map.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh-CN'));
+}
+
+export interface TagNode {
+  /** 完整 key（NFKC + 小写，含 `/`） */
+  key: string;
+  /** 完整显示名（保留首次出现写法） */
+  name: string;
+  /** 本层段名 */
+  segment: string;
+  /** 精确贴这个标签的卡片数 */
+  selfCount: number;
+  /** 自身及所有子孙标签下的去重卡片数 */
+  totalCount: number;
+  /** 是否置顶（来自标签元数据） */
+  pinned: boolean;
+  /** 自定义图标（emoji/符号），无则为 null（展示为 #） */
+  icon: string | null;
+  children: TagNode[];
+}
+
+interface MutableTagNode {
+  key: string;
+  name: string;
+  segment: string;
+  self: Set<string>;
+  all: Set<string>;
+  children: Map<string, MutableTagNode>;
+}
+
+/** 由正文标签构建多级树：缺失的前缀自动补齐；父节点计数按卡片去重聚合子树；置顶标签同级排前 */
+export function buildTagTree(notes: NoteView[], meta: TagMetaMap = {}): TagNode[] {
+  const roots = new Map<string, MutableTagNode>();
+  for (const n of activeNotes(notes)) {
+    const seen = new Set<string>();
+    for (const t of parseTags(n.content)) {
+      if (seen.has(t.key)) continue;
+      seen.add(t.key);
+      const keySegs = t.key.split('/');
+      const nameSegs = t.name.split('/');
+      let level = roots;
+      let node: MutableTagNode | undefined;
+      for (let i = 0; i < keySegs.length; i += 1) {
+        const key = keySegs.slice(0, i + 1).join('/');
+        node = level.get(key);
+        if (!node) {
+          node = {
+            key,
+            name: nameSegs.slice(0, i + 1).join('/'),
+            segment: nameSegs[i] ?? keySegs[i] ?? '',
+            self: new Set(),
+            all: new Set(),
+            children: new Map(),
+          };
+          level.set(key, node);
+        }
+        node.all.add(n.id);
+        level = node.children;
+      }
+      if (node) node.self.add(n.id);
+    }
+  }
+  return toTagNodes(roots, meta);
+}
+
+function toTagNodes(map: Map<string, MutableTagNode>, meta: TagMetaMap): TagNode[] {
+  return [...map.values()]
+    .map((m) => ({
+      key: m.key,
+      name: m.name,
+      segment: m.segment,
+      selfCount: m.self.size,
+      totalCount: m.all.size,
+      pinned: meta[m.key]?.pinned === true,
+      icon: meta[m.key]?.icon ?? null,
+      children: toTagNodes(m.children, meta),
+    }))
+    .sort((a, b) => {
+      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      return b.totalCount - a.totalCount || a.name.localeCompare(b.name, 'zh-CN');
+    });
+}
+
+export function findTagNode(nodes: TagNode[], key: string): TagNode | null {
+  for (const node of nodes) {
+    if (node.key === key) return node;
+    if (key.startsWith(`${node.key}/`)) return findTagNode(node.children, key);
+  }
+  return null;
+}
+
+/** 从顶层到自身的 key 链，如 `a/b/c` → `['a', 'a/b', 'a/b/c']` */
+export function tagAncestors(key: string): string[] {
+  const segs = tagNameKey(key).split('/');
+  return segs.map((_, i) => segs.slice(0, i + 1).join('/'));
+}
+
+/** 标签筛选：`读书/认知` 只匹配自身；末尾带 `/*` 匹配自身及所有子标签 */
+export function filterByTag<T extends NoteView>(notes: T[], tagQuery: string): T[] {
+  const raw = tagNameKey(tagQuery.replace(/^#/, ''));
+  const prefix = raw.endsWith('/*');
+  const key = prefix ? raw.slice(0, -2) : raw;
+  return activeNotes(notes).filter((n) =>
+    parseTags(n.content).some((t) => (prefix ? t.key === key || t.key.startsWith(`${key}/`) : t.key === key)),
+  );
+}
+
+/** 标签页输入台：正文没写当前标签（或其子标签）时自动补上，已有则不重复 */
+export function appendTagIfMissing(content: string, tagName: string): string {
+  const trimmed = content.trim();
+  const key = tagNameKey(tagName);
+  const has = parseTags(trimmed).some((t) => t.key === key || t.key.startsWith(`${key}/`));
+  if (has) return trimmed;
+  if (trimmed.length === 0) return `#${tagName}`;
+  // 只有结尾的 `#` 前面是合法边界（行首/空白/标点）时才能直接拼接，否则补空格，避免 `foo#标签` 不被识别
+  if (trimmed.endsWith('#') && isTagBoundary(trimmed.length === 1 ? '' : (trimmed[trimmed.length - 2] ?? ''))) {
+    return `${trimmed}${tagName}`;
+  }
+  return `${trimmed} #${tagName}`;
+}
+
+export type ParsedFilters = SearchFilters;
+
+export function parseQuery(query: string): ParsedFilters {
+  return parseSearchQuery(query);
+}
+
+export interface SearchHit<T extends NoteView> {
+  note: T;
+  /** 相关度：命中词次数（越高越靠前），仅用于同一天内的稳定排序 */
+  score: number;
+}
+
+export function searchNotes<T extends NoteView>(notes: T[], query: string): SearchHit<T>[] {
+  const f = parseQuery(query);
+  if (
+    f.terms.length === 0 &&
+    f.tag === null &&
+    !f.hasImage &&
+    !f.pinnedOnly &&
+    f.after === null &&
+    f.before === null
+  ) {
+    return [];
+  }
+  let pool = activeNotes(notes);
+  if (f.tag) pool = filterByTag(pool, f.tag);
+  if (f.hasImage) pool = pool.filter((n) => n.attachmentIds.length > 0);
+  if (f.pinnedOnly) pool = pool.filter((n) => n.pinned);
+  if (f.after !== null) {
+    const after = f.after;
+    pool = pool.filter((n) => startOfLocalDay(n.createdAt) >= after);
+  }
+  if (f.before !== null) {
+    // f.before 是本地零点，上界取「次日零点」而不是 +24h，避免夏令时切换日边界偏移
+    const nextDay = new Date(f.before);
+    nextDay.setDate(nextDay.getDate() + 1);
+    const before = nextDay.getTime();
+    pool = pool.filter((n) => startOfLocalDay(n.createdAt) < before);
+  }
+  const hits: SearchHit<T>[] = [];
+  for (const note of pool) {
+    if (!f.terms.every((t) => bruteMatches(note.content, t))) continue;
+    let score = 0;
+    for (const t of f.terms) {
+      const re = new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu');
+      score += note.content.match(re)?.length ?? 0;
+    }
+    hits.push({ note, score });
+  }
+  return hits.sort(
+    (a, b) => b.score - a.score || b.note.createdAt - a.note.createdAt || (a.note.id < b.note.id ? -1 : 1),
+  );
+}
+
+
+export interface MonthBucket {
+  key: string;
+  label: string;
+  count: number;
+}
+
+export function monthly(notes: NoteView[], now: number, months = 12): MonthBucket[] {
+  const counts = new Map<string, number>();
+  for (const n of activeNotes(notes)) {
+    const d = new Date(n.createdAt);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const out: MonthBucket[] = [];
+  const base = new Date(now);
+  base.setDate(1);
+  for (let i = months - 1; i >= 0; i -= 1) {
+    const d = new Date(base.getFullYear(), base.getMonth() - i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    out.push({ key, label: `${d.getMonth() + 1}月`, count: counts.get(key) ?? 0 });
+  }
+  return out;
+}
+
+/** 每日回顾范围过滤（标签） */
+export function filterReviewScope<T extends NoteView>(notes: T[], scopeTag: string | null): T[] {
+  const active = activeNotes(notes);
+  return scopeTag ? filterByTag(active, scopeTag) : active;
+}
+
+/** 从候选里随机取一条，尽量避开最近展示过的 20 条 */
+export function pickRandom<T extends { id: string }>(items: T[], recent: string[], rnd: () => number = Math.random): T | null {
+  if (items.length === 0) return null;
+  const recentSet = new Set(recent.slice(-20));
+  const fresh = items.filter((x) => !recentSet.has(x.id));
+  const pool = fresh.length > 0 ? fresh : items;
+  return pool[Math.floor(rnd() * pool.length)] ?? pool[0] ?? null;
+}

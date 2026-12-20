@@ -20,7 +20,7 @@
 
 ## 涉及文件（预期）
 `packages/db/src/server.ts`、`apps/worker/migrations/0002_api_tokens.sql`、`apps/worker/src/tokens.ts`(+test)、`apps/worker/src/app.ts`、`apps/worker/src/auth.ts`、
-`apps/web/src/api.ts`、`apps/web/src/components/ApiTokensPanel.tsx`、`AccountSecurityPanel.tsx`、`settingsCopy.ts`、`docs/adr/0012-*.md`
+`apps/web/src/api/api.ts`、`apps/web/src/components/ApiTokensPanel.tsx`、`AccountSecurityPanel.tsx`、`settingsCopy.ts`、`docs/adr/0012-*.md`
 
 ## 估时 / 风险
 ≤ 1 个 Agent 工作轮；风险：Origin 例外只放宽 PAT（`note_pat_` 前缀），不放宽 Cookie/桌面会话；新增迁移需旧实例升级。

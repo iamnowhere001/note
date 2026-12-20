@@ -16,7 +16,7 @@
 - [ ] `pnpm verify` 全绿
 
 ## 涉及文件（预期）
-`apps/web/src/conflicts.ts`（+测试）、`apps/web/src/views/ConflictView.tsx`、`apps/web/src/router.ts`（+测试）、`apps/web/src/components/Sidebar.tsx`、`apps/web/src/App.tsx`、`apps/web/src/useNoteActions.ts`、`apps/web/src/useSync.ts`、`apps/web/src/copy.ts`、`apps/web/src/copy.test.ts`、`apps/web/src/styles.css`
+`apps/web/src/domain/notes/conflicts.ts`（+测试）、`apps/web/src/views/ConflictView.tsx`、`apps/web/src/app/router.ts`（+测试）、`apps/web/src/components/Sidebar.tsx`、`apps/web/src/App.tsx`、`apps/web/src/hooks/useNoteActions.ts`、`apps/web/src/hooks/useSync.ts`、`apps/web/src/design/copy.ts`、`apps/web/src/design/copy.test.ts`、`apps/web/src/styles.css`
 
 ## 估时 / 风险
 ≤ 1 个 Agent 工作轮；风险：冲突副本由服务端生成时 `pinned=false`，选右只覆盖正文与附件；合并后写回原卡片会进入正常同步（无协议变更）。

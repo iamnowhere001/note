@@ -21,4 +21,4 @@
 ## 后果
 - `settings` 无合并语义（ADR-0006）：多设备并发改主题列表时以服务端 rev 为准，可能丢失一次主题改名/新增；属偏好级数据，可接受。
 - 主题不复制卡片：卡片被删除或正文修改后，主题结果随查询实时变化；主题被删除或失效时显示空态/缺失态，不产生孤儿数据。
-- 语义锁定在 `apps/web/src/savedSearches.test.ts` 与 `router.test.ts` 的中文用例名。
+- 语义锁定在 `apps/web/src/domain/search/savedSearches.test.ts` 与 `router.test.ts` 的中文用例名。

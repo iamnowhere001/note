@@ -17,7 +17,7 @@
 - [x] `pnpm verify` 全绿。
 
 ## 涉及文件（预期）
-`apps/web/src/api.ts`、`desktopToken.ts`、`bootstrap.ts`、`store-desktop.ts`、`desktopMerge.ts`（新）、`useSync.ts`、`settingsActions.ts`、`App.tsx`、`SettingsSync.tsx`、`SettingsView.tsx`、`settingsNav.ts`、`apps/desktop/src-tauri/tauri.conf.json`、相关测试。
+`apps/web/src/api/api.ts`、`desktopToken.ts`、`bootstrap.ts`、`store-desktop.ts`、`desktopMerge.ts`（新）、`useSync.ts`、`settingsActions.ts`、`App.tsx`、`SettingsSync.tsx`、`SettingsView.tsx`、`settingsNav.ts`、`apps/desktop/src-tauri/tauri.conf.json`、相关测试。
 
 ## 估时 / 风险
 1 个 Agent 工作轮；风险：WKWebView 跨源 fetch 的 Origin/CSP 行为需在打包后的 Tauri 应用内验证（如受限记录偏差并给出后续方案）。

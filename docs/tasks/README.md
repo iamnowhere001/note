@@ -3,7 +3,7 @@
 > 何时读我：每次开工前，先在这里找当前任务卡；新卡复制本模板，≤ 80 行 / ≤ 1.5k tokens。
 > 规则：一卡 = 一会话 = 一 commit/PR；完成后在卡尾追加「实际改动与偏差」三行并更新本表状态。
 
-## 当前任务卡
+## 任务卡索引（按卡号排序；全部为已完成卡，保留作回归依据与决策追溯）
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
@@ -18,10 +18,9 @@
 | [M1-03](M1-03-export-import-zip.md) | 导出 ZIP / 导入 JSON（含 ZIP） | 已完成 |
 | [M1-04](M1-04-desktop-local-mode.md) | 桌面端本地模式（Tauri + Rust LocalDb） | 已完成（debug app 实测；release/dmg 未获取） |
 | [M1-05](M1-05-visual-system.md) | 视觉系统「纸 · 墨 · 金」与全界面精致化 | 已完成 |
-| [M4-01](M4-01-flomo-import.md) | flomo HTML / ZIP 本地导入（解析、去重、预览、分批写入） | 已完成 |
 | [M1-06](M1-06-multi-level-tags.md) | 多级标签（侧栏层级树、父级聚合、面包屑与子标签导航） | 已完成 |
-| [M1-08](M1-08-home-flomo-ux.md) | 主页面参考 flomo：独立卡片流、卡片「…」菜单、标签胶囊、顶栏搜索、标签页输入台 | 已完成 |
 | [M1-07](M1-07-tag-actions.md) | 标签操作（置顶、编辑名称/图标、移动到…、删除标签） | 已完成 |
+| [M1-08](M1-08-home-flomo-ux.md) | 主页面参考 flomo：独立卡片流、卡片「…」菜单、标签胶囊、顶栏搜索、标签页输入台 | 已完成 |
 | [M1-09](M1-09-sidebar-top-flomo.md) | 侧栏顶部参考 flomo：统计放大、12 周自然周热力与月份标签 | 已完成 |
 | [M2-01](M2-01-auth-security.md) | 鉴权全流程与安全边界 | 已完成 |
 | [M2-02](M2-02-sync-state-and-matrix.md) | 同步状态机对齐与 §6.7 场景矩阵 | 已完成 |
@@ -31,6 +30,7 @@
 | [M3-01](M3-01-review-and-stats.md) | 每日回顾选卡/偏好/提醒、随机漫步与统计 | 已完成 |
 | [M3-02](M3-02-quick-capture.md) | 桌面快捷记录：托盘、全局快捷键、小窗、note:// 深链 | 已完成 |
 | [M3-03](M3-03-verify-and-docs.md) | M3 收敛验证与文档收尾 | 已完成 |
+| [M4-01](M4-01-flomo-import.md) | flomo HTML / ZIP 本地导入（解析、去重、预览、分批写入） | 已完成 |
 | [M4-02](M4-02-settings-redesign.md) | 设置页参考 flomo 双栏改造（分类导航 / 分组行 / 主题预览卡 / 快捷键速查） | 已完成 |
 | [M4-03](M4-03-visual-polish.md) | 视觉与交互精修（纸纹光晕、页头统一、卡片与输入台手感、细节动效） | 已完成 |
 | [M4-04](M4-04-macos-desktop-polish.md) | macOS 桌面端原生体验精修（中文菜单栏、Overlay 标题栏、托盘模板图标、窗口态记忆、快捷小窗手感、深链与访达显示） | 已完成 |
@@ -50,16 +50,17 @@
 | [M6-04](M6-04-topic-view.md) | 主题视图：保存搜索为侧栏入口（只读查询视图） | 已完成 |
 | [M6-05](M6-05-weekly-review.md) | 每周回顾：确定性周报页（本周卡片、活跃标签、热力片段与重读三张） | 已完成 |
 | [M6-06](M6-06-conflict-console.md) | 冲突副本处理台：并排对比、选左/选右/合并保存为新版本 | 已完成 |
+| [M6-07](M6-07-version-history-on-this-day.md) | 卡片版本历史界面（本机 30 条）+「那年今日」时间线轻提示与 `#/onthisday` | 已完成 |
 | [M6-08](M6-08-data-extras.md) | 数据小补：flomo 导入图片、回收站到期倒计时与二次确认、按标签导出 Markdown | 已完成 |
+| [M7-01](M7-01-related-notes.md) | 卡片联想：「想起另一张」（本机确定性向量，可一键关闭） | 已完成 |
 | [M7-02](M7-02-review-rhythm.md) | 回顾节律：久未回顾加权、轻度间隔与已回顾记录（仅本地） | 已完成 |
 | [M7-03](M7-03-personal-api-token.md) | 个人 API Token：capture 幂等限流与只读最近 N 条 | 已完成 |
 | [M7-04](M7-04-passkey.md) | 登录升级：Passkey（WebAuthn）免密登录（零新增依赖） | 已完成 |
 | [M7-05](M7-05-tray-review-status.md) | 菜单栏「今日是否已回顾」安静小标记（托盘） | 已完成 |
 | [M7-06](M7-06-voice-note.md) | 语音便签：按住说话 → 系统听写（本机）→ 纯文本卡片 | 已完成 |
-| [M7-01](M7-01-related-notes.md) | 卡片联想：「想起另一张」（本机确定性向量，可一键关闭） | 已完成 |
-| [M6-07](M6-07-version-history-on-this-day.md) | 卡片版本历史界面（本机 30 条）+「那年今日」时间线轻提示与 `#/onthisday` | 已完成 |
 | [M8-00](M8-00-deploy-refresh.md) | M8 前置补账：刷新 `deploy/` 部署包与 README/ROADMAP 文档对账 | 已完成 |
 | [M8-02](M8-02-time-capsule.md) | 时间胶囊：协议 V2、`unlock_at` 全链路、到期前全读取面不可见 | 已完成 |
+| [M9-01](M9-01-engineering-refactor.md) | 工程整理：Web 分层目录、样式模块化、文档信息架构、守卫与 CI | 已完成 |
 
 ## 任务卡模板
 

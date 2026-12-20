@@ -1,6 +1,6 @@
 import { isSealed } from '@note/core';
-import { COPY } from '../copy.ts';
-import { formatUnlockDate } from '../capsules.ts';
+import { COPY } from '../design/copy.ts';
+import { formatUnlockDate } from '../domain/notes/capsules.ts';
 import { MemoCard } from '../components/MemoCard.tsx';
 import { IconLock } from '../components/Icon.tsx';
 import type { LocalNote } from '@note/sync';

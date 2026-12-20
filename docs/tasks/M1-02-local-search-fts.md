@@ -15,7 +15,7 @@
 - [x] `pnpm test:contract` 全绿；`pnpm verify` 全绿。
 
 ## 涉及文件（预期）
-`packages/core/src/search.ts`、`packages/local-db/src/search.ts`、`packages/local-db/src/tags-index.ts`、`apps/web/src/view.ts`、`apps/web/src/components/SearchOverlay.tsx`、`apps/web/src/sqlite-worker.ts`。
+`packages/core/src/search.ts`、`packages/local-db/src/search.ts`、`packages/local-db/src/tags-index.ts`、`apps/web/src/domain/notes/view.ts`、`apps/web/src/components/SearchOverlay.tsx`、`apps/web/src/store/sqlite-worker.ts`。
 
 ## 实际改动与偏差
 - `notes_fts` rowid 与 `notes.rowid` 一一对应；`putNote`/`deleteNote` 在事务内同步重写 FTS 与 `tags/note_tags`（孤儿标签自动清理）。

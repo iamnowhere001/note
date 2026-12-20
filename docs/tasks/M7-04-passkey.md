@@ -20,7 +20,7 @@
 
 ## 涉及文件（预期）
 `packages/db/src/server.ts`、`apps/worker/migrations/0003_passkeys.sql`、`apps/worker/src/cbor.ts`、`webauthn.ts`、`passkeys.ts`(+test)、`app.ts`、`auth.ts`、
-`apps/web/src/api.ts`、`passkey.ts`、`components/PasskeysPanel.tsx`、`SettingsSync.tsx`、`AccountSecurityPanel.tsx`、`settingsActions.ts`、`types.ts`、`settingsCopy.ts`
+`apps/web/src/api/api.ts`、`passkey.ts`、`components/PasskeysPanel.tsx`、`SettingsSync.tsx`、`AccountSecurityPanel.tsx`、`settingsActions.ts`、`types.ts`、`settingsCopy.ts`
 
 ## 估时 / 风险
 ≤ 1.5 个 Agent 工作轮；风险：自实现 WebAuthn 校验安全敏感——用合成认证器的真实 ES256 签名做端到端测试；桌面端明确不支持而非半残支持。

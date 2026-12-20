@@ -1,0 +1,155 @@
+# note 工程架构总览（当前实现）
+
+> 何时读我：第一次接触仓库、调整目录与依赖边界、新增一个功能或评审结构改动时。
+> 本文件描述**仓库现状**（2026-12-20 工程整理后）。规则以 `docs/spec/Note-产品与技术方案-v3.0.md` 为准，历史设计理念见 `docs/architecture/agent-iteration.md`，开工流程见根 `AGENTS.md`。
+
+## 1. 一图看懂
+
+```text
+┌──────────────────────────── apps/web（React 19 + Vite 8 + Tailwind 4）────────────────────────────┐
+│  App.tsx / views / components / capture            纯逻辑 domain/*（可单测）   design/*（tokens · copy）│
+│        │                                                                                        │
+│  hooks/use*（副作用编排）──► store/*（NoteStore 实现，同步接口 + 写后队列）──► packages/sync（状态机）│
+│                                   │                                   │                        │
+│                     sqlite-wasm + OPFS（Worker）         localStorage（回退）     api/*（HTTP 通道）│
+└───────────────────────────────────┼───────────────────────────────────┼────────────────────────┘
+                                    │ Tauri IPC（db_init / db_exec / db_search）
+                         apps/desktop（Tauri 2 · Rust LocalDb）
+                                    │
+                                 （可选）HTTPS /api/v1/*
+                                    ▼
+                apps/worker（Hono 5 on Cloudflare Workers）──► D1（notes / revisions / changes / settings …）
+                                                             └─► R2（附件原图/缩略图、每周逻辑备份）
+```
+
+共享包依赖方向固定为 **`packages/core ← packages/db ← packages/sync ← apps/*`**（另有 `packages/local-db` 实现 `NoteStore` 端口，被 `apps/web` 与桌面契约测试使用）：
+
+| 包 | 职责 | 允许依赖 |
+|---|---|---|
+| `packages/core` | 协议 Zod schema、标签解析、搜索规划（CJK bigram）、时间、合并、回顾选卡、联想向量 | 零运行时依赖（仅 zod） |
+| `packages/db` | 两套 SQL schema 唯一来源：服务端 D1 迁移、本地 SQLite 超集 schema | — |
+| `packages/sync` | `NoteStore` 端口、`SyncEngine`（push/pull/退避/冲突应用） | `@note/core` |
+| `packages/local-db` | sqlite-wasm `LocalDb implements NoteStore` + Rust 版 `note-local-db`（共享同一份迁移 SQL） | core / db / sync |
+| `apps/worker` | Hono Worker：`/api/v1/*`、鉴权、push/pull 裁决、附件转存、备份分片、维护 | core / db（dev: sync） |
+| `apps/web` | React 客户端（分层见 §2） | core / local-db / sync |
+| `apps/desktop` | Tauri 2 壳 + Rust LocalDb + 托盘/快捷键/小窗，复用 `apps/web/dist` | — |
+
+**不变量**：搜索、标签解析、备份打包、清理编排只在客户端；Worker 不存任何派生数据（无 FTS、无标签表、无 `user_id`）。
+
+## 2. apps/web 分层（`apps/web/src`）
+
+根目录只放 5 个文件：`main.tsx`（入口）、`App.tsx`（应用壳与路由装配）、`types.ts`（跨层共享类型）、`styles.css`（样式入口）、`vite-env.d.ts`。其余按层入目录：
+
+| 目录 | 层 | 职责 | 依赖允许 |
+|---|---|---|---|
+| `app/` | 装配层 | 启动引导、路由、平台适配（桌面桥/深链/PWA/设置回调编排） | 任意内层 |
+| `api/` | 通道层 | Worker HTTP 通道、登录参数校验、Passkey 浏览器流程、桌面端 Token | core |
+| `store/` | 持久层 | `NoteStore` 的 Web/桌面适配、SQLite Worker 协议、内存镜像、快照、本地搜索入口、每周备份执行器 | core / local-db / sync / api |
+| `domain/` | 纯逻辑层 | 无 DOM/React/IO 的领域纯函数与类型；按子域分目录（见下表） | 同层 |
+| `design/` | 单源层 | 设计令牌 `tokens.ts`、界面文案 `copy.ts`（+ `settingsCopy.ts`） | 无 |
+| `hooks/` | 副作用层 | `use*` React hooks：写操作、同步生命周期、快捷键、主题、快捷记录等 | store / api / domain / app |
+| `components/` `views/` `capture/` | 界面层 | 通用组件、路由视图、快捷记录小窗界面 | 向内任意 |
+| `styles/` | 样式层 | CSS 模块，由 `styles.css` 按顺序 `@import`（见 `docs/design/visual-system.md`「样式文件地图」） | 无 |
+
+**`domain/` 子域**（每个模块与同目录 `*.test.ts` 成对）：
+
+| 子域 | 模块 | 说明 |
+|---|---|---|
+| `notes/` | `view.ts` `heat.ts` `related.ts` `conflicts.ts` `capsules.ts` `onThisDay.ts` `historyOpen.ts` `trash.ts` | 时间线分组/统计/标签树、热力、卡片联想、冲突配对与差异、时间胶囊、那年今日、版本历史弹窗总线、回收站到期 |
+| `search/` | `pinyin.ts` `searchCompletion.ts` `searchPrefs.ts` `savedSearches.ts` | 拼音/首字母派生索引、搜索框补全、最近搜索与排序偏好、主题（保存的搜索） |
+| `tags/` | `tagActions.ts` `tagCompletion.ts` `tagExport.ts` `tagMeta.ts` `tagRename.ts` | 标签移动/删除计划、`#` 补全、按标签导出 Markdown、标签元数据（置顶/图标）、重命名/合并计划 |
+| `review/` | `reviewPrefs.ts` `reviewRhythm.ts` `reviewStatus.ts` `weekly.ts` | 回顾偏好与本地盐值、回顾节律、托盘回顾态、每周回顾 |
+| `transfer/` | `export.ts` `zip.ts` `flomo.ts` `flomo-html.ts` `flomo-parse.ts` `backup.ts` `attachments.ts` `attachment-blobs.ts` `attachment-format.ts` `attachment-registry.ts` `image-process.ts` | 导出/导入、无依赖 ZIP、flomo 解析、每周逻辑备份、附件流水线与图片缓存 |
+| `prefs/` | `fontPrefs.ts` `smartPrefs.ts` `shortcutPrefs.ts` `settingsNav.ts` | 字体偏好、本地智能开关、全局快捷键偏好、设置分类收敛 |
+
+**主要读写路径**（改功能前先对号入座）：
+
+- **写卡片**：`hooks/useNoteActions` → `store/*` 落本地库（同步接口立即返回）→ `packages/sync` 的 `SyncEngine` 450ms 防抖后台 push；桌面端由 `store/store-desktop` 经 Tauri IPC 写 Rust LocalDb。
+- **搜索**：`store/localSearch`（统一入口）→ Web：SQLite Worker `notes_fts` bigram 召回 + 精确后过滤（`packages/local-db/src/search.ts`）；桌面：`db_search`（Rust）；回退：`domain/notes/view.ts` 的暴力匹配。
+- **附件**：`hooks/useComposerImages` 选图 → `domain/transfer/image-process`（动态加载）缩放/缩略图/SHA-256 → `domain/transfer/attachments` 先传 R2 再推卡片 → 本地 Blob 缓存（IndexedDB）。
+- **导出/备份**：`domain/transfer/export`（ZIP）与 `domain/transfer/backup` + `store/backupRunner`（每周 R2 逻辑备份）。
+- **桌面壳**：`app/bootstrap` 检测 Tauri → `store/store-desktop`；`app/tauri` 与 `app/desktop` 只做薄桥接，不引入 `@tauri-apps/api` 运行时依赖。
+
+## 3. 其余目录地图
+
+| 路径 | 内容 |
+|---|---|
+| `apps/worker/src/` | `app.ts`（Hono 路由装配）、`auth.ts` / `passkeys.ts` / `webauthn.ts` / `cbor.ts`（鉴权与 WebAuthn）、`push.ts` / `pull.ts` / `adjudicate.ts` / `notes.ts` / `setting.ts`（同步裁决）、`files.ts`（R2 附件）、`backups.ts`、`maintenance.ts`、`tokens.ts`（个人 API Token 与 capture）、`types.ts`/`util.ts`；`test/` 用 `node:sqlite` 模拟 D1 |
+| `apps/worker/migrations/` | D1 迁移 `0001`–`0004`（只增不改）；`packages/db/src/server.ts` 同步维护 |
+| `packages/local-db/src/` | TS 实现：`local-db.ts`（保存点事务）、`notes-repo.ts` / `tags-index.ts` / `state-repo.ts` / `search.ts` / `history-repo.ts`、`migrations.ts`、`wasm*.ts`、`migrate.ts` |
+| `packages/local-db/rust/` | Rust 实现 `note-local-db`（rusqlite bundled + FTS5），与 TS 共用迁移 SQL（`migrations-parity.test.ts` 锁定） |
+| `apps/desktop/src-tauri/src/` | `lib.rs`（`DbActor` 与命令）、`quick.rs`（托盘/快捷键/深链/听写）、`menu.rs`、`window_state.rs` |
+| `apps/web/public/` | `sw.js`（离线壳）、`manifest.webmanifest`、`_headers`、`pinyin.json`、`icons/` |
+| `deploy/` | **生成物**：`pnpm selfhost:bundle` 产出的 Deploy to Cloudflare 独立部署包，不要手改 |
+| `e2e/` | Playwright：`critical-path` / `a11y` / `visual` / `bench` / `cross-browser` |
+| `scripts/` | 运维与流程脚本（`selfhost*`、`release`、`backup-restore`、`close-card`、`screenshot`、`measure-limits`）+ `verify/`（`guards.mjs`、`budget.mjs`、`pending.mjs`） |
+
+## 4. 扩展指南（改哪里）
+
+| 要做的事 | 落点 | 必做检查 |
+|---|---|---|
+| 新增纯逻辑 | `apps/web/src/domain/<子域>/xxx.ts` + 同目录 `xxx.test.ts`（中文行为句） | 不 import DOM/React/store；`pnpm check` |
+| 新增界面视图 | `views/XxxView.tsx` + `components/` + `design/copy.ts` 文案 + 对应 `styles/<区域>.css` | 对比度（`tokens.test.ts`）、文案（`copy.test.ts`）、键盘可达、`pnpm screenshot` |
+| 新增副作用编排 | `hooks/useXxx.ts` | 写操作先写本地库；UI 不等网络 |
+| 新增/修改 Worker 接口 | `apps/worker/src/app.ts` 装配 + 领域模块；先改测试 | 先写 ADR（协议/语义变更）、`pnpm test:worker` + `pnpm test:sync` |
+| 新增 D1 迁移 | `apps/worker/migrations/NNNN_*.sql` + `packages/db/src/server.ts` | 迁移只增不改；测试用迁移文件建库；`pnpm selfhost:bundle` 刷新 `deploy/` |
+| 改本地表结构 | `packages/db/src/local.ts` + `packages/local-db/src/migrations.ts` + `rust/src/migrations.rs` | parity 测试 + `pnpm test:contract`（TS/WASM 与 Rust） |
+| 新增文案 | `apps/web/src/design/copy.ts`（设置专属放 `settingsCopy.ts`） | `copy.test.ts` 键快照 |
+| 新增设计令牌 | `apps/web/src/styles/tokens.css` + `design/tokens.ts` 同步 | `tokens.test.ts` 对比度；不得改 11 个不变量色值 |
+| 新增文档 | 放到 `docs/` 对应子目录并在 `docs/README.md` 登记一行 | `pnpm verify:guards`（断链/索引行号） |
+| 新决策 | `docs/adr/0017-*.md`（下一号） + `docs/README.md` 登记 | 协议/schema/状态机语义变更必须先有 ADR |
+
+## 5. 质量门（一条命令：`pnpm verify`）
+
+完整命令表见 `docs/commands.md`。`verify` 依次执行：
+
+1. `verify:guards` — 源码红线：单文件 ≤ 600 行（测试豁免）、无 `any` / `@ts-ignore` / `skip`、无密钥、依赖方向、服务端无派生表、组件/视图无裸色值、**源码无控制字符（防二进制污染）**、**文档相对链接有效**、**`spec-index.md` 行号与规格标题一致**。
+2. `test:selfhost` — 自部署脚本纯函数单测。
+3. `check` — Turbo：7 个包 `typecheck` + 单测（含 `tokens` / `copy` 体验守卫）。
+4. `test:sync` — Worker × 同步引擎集成收敛用例。
+5. `test:contract` — LocalDb TS/WASM 与 Rust 契约测试（无 cargo 时 Rust 部分明确跳过）。
+6. `build` — Web / Worker 构建。
+7. `verify:budget` — 首屏 JS gzip ≤ 200KB、CSS ≤ 15KB。
+
+独立命令：`pnpm test:e2e`（Playwright）、`pnpm test:bench`、`pnpm screenshot`、`pnpm desktop:release`、`pnpm selfhost*`。
+
+## 6. 文档地图
+
+```text
+AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
+  ├─ docs/README.md ── 文档唯一索引（孤儿文档禁止）
+  │   ├─ architecture/overview.md        本文件：架构总览与代码地图
+  │   ├─ architecture/agent-iteration.md Agent 协作与可持续迭代（设计理念）
+  │   ├─ spec-index.md ──► spec/Note-产品与技术方案-v3.0.md（主规格，按章节跳读）
+  │   ├─ commands.md                     命令总表
+  │   ├─ deploy.md / release.md          部署与发布
+  │   ├─ product/invariants.md           体验不变量 E1–E10 与守卫位置
+  │   ├─ design/visual-system.md         视觉系统「纸 · 墨 · 金」与样式文件地图
+  │   ├─ adr/0001…0017                   架构决策记录
+  │   ├─ tasks/README.md + tasks/*.md    任务卡索引与模板
+  │   ├─ reports/ · metrics/ · M8-plan.md · ROADMAP.md
+  │   └─ archive/                        历史归档（只读）
+  └─ apps/*/AGENTS.md · packages/*/AGENTS.md   各子项目就近规则（≤ 60 行）
+```
+
+## 7. 架构决策索引
+
+| ADR | 决策 |
+|---|---|
+| 0001 | Worker + D1 + R2 only（无 DO / KV，免费层） |
+| 0002 | `changes` 追加式永不裁剪，旧 revision 按 TTL 清理 |
+| 0003 | 本地搜索 CJK bigram FTS + 精确后过滤（服务端无搜索） |
+| 0004 | 客户端每周逻辑备份分片上传 R2 |
+| 0005 | 桌面端本地模式按 origin 分库 |
+| 0006 | 显式 CAS 的客户端同步状态机与冲突副本 |
+| 0007 | 标签元数据（置顶/图标）存同步 settings |
+| 0008 | 同步冲突与附件对齐 |
+| 0009 | 每日回顾选卡与设备本地偏好 |
+| 0010 | 桌面快捷记录（托盘 / 全局快捷键 / 小窗 / 深链） |
+| 0011 | 保存的搜索（主题）存同步 settings |
+| 0012 | 个人 API Token 与 capture / 只读最近 N 条 |
+| 0013 | Passkey（WebAuthn）免密登录 |
+| 0014 | 语音便签：系统听写优先、不存音频 |
+| 0015 | 本机确定性向量卡片联想（可一键关闭） |
+| 0016 | 时间胶囊（协议 V2、`unlock_at`） |
+| 0017 | 工程整理：web 分层目录、样式模块化、文档信息架构与新增守卫 |

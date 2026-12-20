@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { graphemeLength, HARD_LENGTH_LIMIT, SOFT_LENGTH_HINT } from '@note/core';
-import { COPY, placeholderAt, tagComposerHint } from '../copy.ts';
+import { COPY, placeholderAt, tagComposerHint } from '../design/copy.ts';
 import {
   applyTagCompletion,
   createTagOption,
   detectTagToken,
   filterTagCandidates,
   type TagCandidate,
-} from '../tagCompletion.ts';
-import { useComposerImages } from '../useComposerImages.ts';
-import { minCapsuleDate, resolveCapsuleUnlockAt } from '../capsules.ts';
+} from '../domain/tags/tagCompletion.ts';
+import { useComposerImages } from '../hooks/useComposerImages.ts';
+import { minCapsuleDate, resolveCapsuleUnlockAt } from '../domain/notes/capsules.ts';
 import { IconImage, IconLock, IconSend } from './Icon.tsx';
 
 interface Props {

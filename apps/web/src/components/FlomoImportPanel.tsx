@@ -7,8 +7,8 @@ import {
   flomoMore,
   flomoPreviewSummary,
   flomoSkippedSummary,
-} from '../copy.ts';
-import type { FlomoImportPreview } from '../flomo.ts';
+} from '../design/copy.ts';
+import type { FlomoImportPreview } from '../domain/transfer/flomo.ts';
 import { SettingsRow } from './SettingsPrimitives.tsx';
 
 interface Props {

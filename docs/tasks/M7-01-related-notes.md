@@ -17,7 +17,7 @@
 - [ ] `pnpm verify` 全绿；首屏预算不超；实测数字写入 ADR
 
 ## 涉及文件（预期）
-`packages/core/src/related.ts`(+test)、`apps/web/src/related.ts`(+test)、`smartPrefs.ts`(+test)、`MemoCard.tsx`、`SettingsAppearance.tsx`、`App.tsx`、`styles.css`、`copy.ts`、`settingsCopy.ts`、`docs/adr/0015-*.md`、`Note-产品与技术方案-v3.0.md` §1.1
+`packages/core/src/related.ts`(+test)、`apps/web/src/domain/notes/related.ts`(+test)、`smartPrefs.ts`(+test)、`MemoCard.tsx`、`SettingsAppearance.tsx`、`App.tsx`、`styles.css`、`copy.ts`、`settingsCopy.ts`、`docs/adr/0015-*.md`、`Note-产品与技术方案-v3.0.md` §1.1
 
 ## 估时 / 风险
 ≤ 1 个 Agent 工作轮；风险：词面相似不是真语义，同义改写召回弱——已在 ADR 写明边界，后续可替换 `embedText`。

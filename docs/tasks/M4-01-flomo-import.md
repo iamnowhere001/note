@@ -16,7 +16,7 @@
 - [x] `pnpm verify` 全绿（首屏 JS 169.2KB / 200KB，flomo 解析器懒加载 3.15KB gzip；本机 rustup 无默认工具链，Rust 契约测试按脚本设计跳过、未验证）。
 
 ## 涉及文件（预期）
-`apps/web/src/flomo-html.ts`、`flomo-parse.ts`、`flomo.ts`、`flomo.test.ts`、`components/FlomoImportPanel.tsx`、`settingsActions.ts`、`views/SettingsView.tsx`、`copy.ts`、`types.ts`、`zip.ts`、`App.tsx`、`packages/sync/src/engine.ts`。
+`apps/web/src/domain/transfer/flomo-html.ts`、`flomo-parse.ts`、`flomo.ts`、`flomo.test.ts`、`components/FlomoImportPanel.tsx`、`settingsActions.ts`、`views/SettingsView.tsx`、`copy.ts`、`types.ts`、`zip.ts`、`App.tsx`、`packages/sync/src/engine.ts`。
 
 ## 实际改动与偏差
 - 新增无依赖 HTML 解析与 flomo 解析/去重模块；`zip.ts` 新增 `readZipAsync`（`DecompressionStream` 解 deflate，保留原 `readZip` 给 store 模式导出）。

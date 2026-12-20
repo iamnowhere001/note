@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { COPY, topicSummary } from '../copy.ts';
+import { COPY, topicSummary } from '../design/copy.ts';
 import { IconArrowLeft, IconBook } from '../components/Icon.tsx';
 import { MemoList } from '../components/MemoList.tsx';
-import type { SavedSearch } from '../savedSearches.ts';
-import { searchTokenLabel } from '../searchCompletion.ts';
-import { groupByDay, splitPinned, type NoteView } from '../view.ts';
+import type { SavedSearch } from '../domain/search/savedSearches.ts';
+import { searchTokenLabel } from '../domain/search/searchCompletion.ts';
+import { groupByDay, splitPinned, type NoteView } from '../domain/notes/view.ts';
 
 interface Props {
   topicId: string | null;

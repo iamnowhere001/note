@@ -20,4 +20,4 @@ v3.0 §3.6 要求每日回顾「同一天、同一批数据下各设备得到一
 ## 后果
 - 旧实现下当天已生成的回顾组在升级后会变化（算法升级），属一次性可接受差异。
 - 偏好存 localStorage：清除站点数据/本地缓存会重置偏好与当天盐值；不影响卡片数据。
-- 语义锁定在 `packages/core/src/review.test.ts` 与 `apps/web/src/reviewPrefs.test.ts` 的中文用例名。
+- 语义锁定在 `packages/core/src/review.test.ts` 与 `apps/web/src/domain/review/reviewPrefs.test.ts` 的中文用例名。

@@ -9,7 +9,7 @@
 
 ## 工作流（任务卡驱动）
 
-1. 读 [`AGENTS.md`](AGENTS.md)（红线与命令）和 [`docs/README.md`](docs/README.md)（索引）。
+1. 读 [`AGENTS.md`](AGENTS.md)（红线与命令）、[`docs/README.md`](docs/README.md)（索引）；第一次接触仓库先看 [`docs/architecture/overview.md`](docs/architecture/overview.md)（架构总览与代码地图），命令记不住查 [`docs/commands.md`](docs/commands.md)。
 2. 从 [`docs/tasks/README.md`](docs/tasks/README.md) 找任务卡或新开一张卡（目标 / 非目标 / 可测验收 / 涉及文件 / 估时风险）。
 3. 按类型写测试（`core`/`sync`/`worker`/协议先写失败测试；纯 UI/样式/文案卡可先实现后补测试或截图）→ `pnpm verify` 全绿 → `pnpm close-card <卡ID> --summary "…"` 一次写完卡尾注、索引状态与 `CHANGELOG.md` 顶部 Unreleased。
 4. 一卡一会话、一卡一提交；提交信息遵循 Conventional Commits（`feat(sync): …`、`fix(search): …`）。
@@ -18,6 +18,7 @@
 
 - [ ] 任务卡验收清单全部勾选；`pnpm verify` 全绿。
 - [ ] 没有新增 `any`、`@ts-ignore`、`skip`/`only`；没有删除/放宽测试。
+- [ ] 新增/移动的文档已在 [`docs/README.md`](docs/README.md) 登记；`pnpm verify:guards` 通过（含文档断链与规格索引行号检查）。
 - [ ] 单文件 ≤ 600 行（测试文件豁免）；依赖方向 `core ← db ← sync ← apps` 未被破坏。
 - [ ] 涉及数据：迁移只增不改，带迁移测试；涉及协议：先 ADR，旧客户端得到 426 或兼容。
 - [ ] 涉及 UI：对比度/文案守卫通过（`check` 已含 `tokens.test.ts`、`copy.test.ts`，也可 `pnpm verify:ux` 独立复跑）、文案只从 `copy.ts` 取、键盘/IME 可达、不弹成功类 Toast；视觉改动跑 `pnpm screenshot` 留图核对。
@@ -26,7 +27,7 @@
 
 ## 红线
 
-完整清单见根 [`AGENTS.md`](AGENTS.md)，CI 会拦截其中大部分。要点：不把计算搬进 Worker（无服务端 FTS/标签表/多租户字段）、不改历史迁移、不改 `scripts/verify/*` 阈值（需维护者批准，见 `.github/CODEOWNERS`）。
+完整清单见根 [`AGENTS.md`](AGENTS.md)，CI（`.github/workflows/ci.yml`）会运行 `pnpm verify` 拦截其中大部分。要点：不把计算搬进 Worker（无服务端 FTS/标签表/多租户字段）、不改历史迁移、不改 `scripts/verify/*` 阈值（需维护者批准，见 `.github/CODEOWNERS`）。
 
 ## 外部 PR
 

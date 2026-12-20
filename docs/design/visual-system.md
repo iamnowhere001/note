@@ -1,6 +1,6 @@
 # note 视觉系统 · 「纸 · 墨 · 金」Editorial Paper
 
-> 何时读我：改 `apps/web/src/styles.css` 令牌、组件观感或新增视图前。
+> 何时读我：改 `apps/web/src/styles/tokens.css` 令牌、`apps/web/src/styles/*.css` 组件观感或新增视图前。
 > 上游：v3.0 §4.1（暖金琥珀色板）、体验不变量 E3/E5/E8/E9；落地卡：[M1-05](../tasks/M1-05-visual-system.md)。
 
 ## 1. 设计主张
@@ -26,7 +26,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 5. **动效缺失**：状态切换生硬，浮层直接出现；缺少统一的缓动与时长。
 6. **氛围为零**：纯色背景 + 默认阴影，没有“值得截图”的瞬间。
 
-## 3. 令牌体系（`apps/web/src/styles.css`）
+## 3. 令牌体系（`apps/web/src/styles/tokens.css`）
 
 ### 3.1 色板：11 个不变量色值保持原样
 
@@ -103,7 +103,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 
 4 的倍数为主：控件内边距 12–16px；卡片纵向 20/22px；区块之间 16–20px；页面顶部 32px、底部 48px；面板内边距 22/24px。
 
-## 5. 组件规范（全部在 `styles.css` 的 `components` 层）
+## 5. 组件规范（全部在 `apps/web/src/styles/*.css` 的 `@layer components` 中）
 
 | 组件类 | 说明 |
 |---|---|
@@ -146,7 +146,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 - **通用 · 显示偏好**：外观 / 字体 / 正文字体大小 / 正文字体行高四行原生下拉 + 实时预览块（`.font-preview`）。字体偏好（`fontPrefs.ts` + `useFontPrefs.ts`，localStorage `note.font.prefs`）由 `applyFontPrefs` 写入根元素 `--reading-font` / `--reading-size` / `--reading-leading`，仅作用于卡片正文（`.memo-body` / `.memo-edit`）与预览；默认系统无衬线 / 16px / 1.85。
 - **控件**：`.switch`（44×26，`role="switch"`，关 `--line-strong` / 开 `--accent`，滑块 `--switch-knob`）；`.field-select`（原生 select + 自绘箭头）；`.seg` 选中态用 `--raised` 保证深色可辨；危险操作行标题与按钮用 `--danger`。
 - **信息行**：账号行 = 字母头像（`--accent-soft` 底）+ 邮箱 + 同步状态；设备行带显示器图标与撤销/已撤销胶囊；快捷键行用 `.kbd` 键帽，多组等价按键以 `/` 分隔。
-- **设置页文案**：专属文案在 `apps/web/src/settingsCopy.ts` 并入 `COPY`（控制 `copy.ts` 体积），测试仍通过 `COPY` 统一校验 E4/E9。
+- **设置页文案**：专属文案在 `apps/web/src/design/settingsCopy.ts` 并入 `COPY`（控制 `copy.ts` 体积），测试仍通过 `COPY` 统一校验 E4/E9。
 
 ### 5.3 视觉与交互精修（M4-03）
 
@@ -176,14 +176,33 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 
 ## 7. 约束与红线（改样式前必读）
 
-- **颜色**：组件/视图 `.tsx` 里禁止裸十六进制（`guards.mjs` 的 `RAW_COLOR`）；只用 `var(--*)` 或 Tailwind 的 `[var(--x)]/透明度`。新增色值只写进 `styles.css` 的派生材质层；11 个不变量色值不改。
+- **颜色**：组件/视图 `.tsx` 里禁止裸十六进制（`guards.mjs` 的 `RAW_COLOR`）；只用 `var(--*)` 或 Tailwind 的 `[var(--x)]/透明度`。新增色值只写进 `styles/tokens.css` 的派生材质层；11 个不变量色值不改。
 - **文案**：新增界面文字写进 `copy.ts`（本卡新增 `statsSub`、`sideHeatTitle`、`sideHeatRange`）。
 - **可达性**：正文对比度 ≥7、次要/强调/危险 ≥4.5、控件边界 ≥3；焦点环统一 `2px solid var(--accent)`；点击高度 ≥36px（图标按钮 38px）；`prefers-reduced-motion` 生效。
-- **体积**：首屏 CSS gzip ≤ 15KB。当前 12.7KB（M4-07 后；JS 195.2KB / 200KB），余量仍有余但新增组件类前先复用已有类。
-- **行数**：单文件 ≤ 600 行（测试文件豁免）；拆模块按职责，不为了行数硬拆。
+- **体积**：首屏 CSS gzip ≤ 15KB。当前 14.0KB / JS 172.2KB（2026-12-20 实测，预算 200KB），新增组件类前先复用已有类。
+- **行数**：TS/TSX 单文件 ≤ 600 行（测试文件豁免）；样式按界面区域分模块（`styles/*.css`），新样式写进对应区域文件，不往 `styles.css` 入口里堆规则。
 - **不打扰（E9）**：不使用成功类 Toast；视觉再精致也不加多余动效或弹窗。
 
-## 8. 验收清单
+## 8. 样式文件地图（2026-12-20 拆分，ADR-0017）
+
+`apps/web/src/styles.css` 只是入口：先 `@import 'tailwindcss'`，再按「令牌 → 基础 → 组件（按界面区域）→ 工具类 → 桌面壳」顺序 `@import './styles/*.css'`。每个组件模块各自持有 `@layer components { … }` 块；同一层内按文件导入顺序层叠，**与拆分前的单文件逐字节等价**（拆分后构建产物 CSS 哈希不变）。
+
+| 文件 | 内容 | 何时改 |
+|---|---|---|
+| `styles/tokens.css` | 色板（11 个不变量 + 派生材质 `--panel/--line-hair/…`）、字体、圆角、动效、阴影、深色覆盖 | 改令牌时（同步 `design/tokens.ts`） |
+| `styles/base.css` | `@layer base`：reset、`html/body` 纸面与光晕、滚动条、选区、焦点 | 全局基础样式 |
+| `styles/foundation.css` | 字体与标题、统一页面头部、表面与分隔、按钮、表单控件 | 通用组件类 |
+| `styles/sidebar.css` | 侧栏、12 周热力、标签树、顶栏面包屑、主题分组、计数/更多同位互换 | 侧栏与导航 |
+| `styles/composer.css` | 输入台、空态、标签页输入台顶部、发送键 | `Composer` |
+| `styles/conflicts.css` | 冲突副本处理台 | `ConflictView` |
+| `styles/cards.css` | 卡片列表、卡片菜单、标签胶囊、卡片联想 | `MemoCard` / `MemoList` |
+| `styles/overlays.css` | 搜索弹层、下拉/补全、Toast | `SearchOverlay` / `TagMenu` / `Toast` |
+| `styles/views.css` | 分段控件、每周回顾、统计（热力/月度柱）、随机漫步 | `WeeklyView` / `StatsView` / `RandomView` |
+| `styles/settings.css` | 设置弹窗（左分类导航 · 右分组行）全部样式 | `SettingsView` 及设置面板 |
+| `styles/utilities.css` | 文本/滚动工具类、`prefers-reduced-motion`、`@keyframes` | 工具类与动效关键帧 |
+| `styles/desktop.css` | macOS Overlay 标题栏留白与拖动区、快捷记录小窗、镜像文本、PWA 安全区 | 桌面壳与 PWA |
+
+## 9. 验收清单
 
 - [x] 浅/深主题 `tokens.test.ts`、文案 `copy.test.ts` 全绿；`guards.mjs` 无裸色值/超行数。
 - [x] `pnpm verify` 全绿；首屏 CSS gzip ≤ 15KB。
