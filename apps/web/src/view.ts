@@ -20,6 +20,7 @@ export interface NoteView {
   deletedAt: number | null;
   conflictOf: string | null;
   attachmentIds: string[];
+  unlockAt?: number | null;
 }
 
 export interface DayGroup<T extends NoteView> {

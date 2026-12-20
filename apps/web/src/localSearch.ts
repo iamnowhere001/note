@@ -8,7 +8,9 @@ export async function searchLocalNotes(
   notes: NoteView[],
   query: string,
 ): Promise<Array<{ note: NoteView; score: number }>> {
-  const direct = await store.searchNotes(query);
+  // 只允许可见卡片：封存胶囊不能经由搜索泄露
+  const visible = new Set(notes.filter((n) => n.deletedAt === null).map((n) => n.id));
+  const direct = (await store.searchNotes(query)).filter((r) => visible.has(r.note.id));
   if (!hasPinyinQuery(query)) return direct;
   const table = await loadPinyinTable();
   if (!table) return direct;

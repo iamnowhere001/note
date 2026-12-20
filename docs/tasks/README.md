@@ -57,6 +57,9 @@
 | [M7-05](M7-05-tray-review-status.md) | 菜单栏「今日是否已回顾」安静小标记（托盘） | 已完成 |
 | [M7-06](M7-06-voice-note.md) | 语音便签：按住说话 → 系统听写（本机）→ 纯文本卡片 | 已完成 |
 | [M7-01](M7-01-related-notes.md) | 卡片联想：「想起另一张」（本机确定性向量，可一键关闭） | 已完成 |
+| [M6-07](M6-07-version-history-on-this-day.md) | 卡片版本历史界面（本机 30 条）+「那年今日」时间线轻提示与 `#/onthisday` | 已完成 |
+| [M8-00](M8-00-deploy-refresh.md) | M8 前置补账：刷新 `deploy/` 部署包与 README/ROADMAP 文档对账 | 已完成 |
+| [M8-02](M8-02-time-capsule.md) | 时间胶囊：协议 V2、`unlock_at` 全链路、到期前全读取面不可见 | 已完成 |
 
 ## 任务卡模板
 

@@ -10,8 +10,8 @@ use crate::search::{build_search_text, search_notes};
 use crate::state;
 use crate::tags::unique_tags;
 use crate::types::{
-    LocalDbError, LocalNote, LocalSetting, PendingMutation, SearchHit, SnapshotData, StoreOp,
-    SyncMeta, TagCount,
+    LocalDbError, LocalNote, LocalSetting, NoteHistoryEntry, PendingMutation, SearchHit,
+    SnapshotData, StoreOp, SyncMeta, TagCount,
 };
 
 pub struct LocalDb {
@@ -133,8 +133,44 @@ impl LocalDb {
                 remove_note_index(&db.conn, rid, id)?;
             }
             db.conn.execute("DELETE FROM notes WHERE id = ?1", params![id])?;
+            db.conn.execute("DELETE FROM note_history WHERE note_id = ?1", params![id])?;
             Ok(())
         })
+    }
+
+    /// 记录一个旧版本（M6-07，设备本地）；每张卡片最多保留最近 30 条
+    pub fn record_history(&mut self, note_id: &str, content: &str, saved_at: i64) -> Result<(), LocalDbError> {
+        self.transaction(|db| {
+            db.conn.execute(
+                "INSERT INTO note_history (note_id, content, saved_at) VALUES (?1, ?2, ?3)",
+                params![note_id, content, saved_at],
+            )?;
+            db.conn.execute(
+                "DELETE FROM note_history WHERE note_id = ?1 AND id NOT IN (
+                   SELECT id FROM note_history WHERE note_id = ?1 ORDER BY saved_at DESC, id DESC LIMIT 30
+                 )",
+                params![note_id],
+            )?;
+            Ok(())
+        })
+    }
+
+    pub fn list_history(&self, note_id: &str) -> Result<Vec<NoteHistoryEntry>, LocalDbError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, content, saved_at FROM note_history WHERE note_id = ?1 ORDER BY saved_at DESC, id DESC LIMIT 30",
+        )?;
+        let rows = stmt.query_map(params![note_id], |r| {
+            Ok(NoteHistoryEntry {
+                id: r.get(0)?,
+                content: r.get(1)?,
+                saved_at: r.get(2)?,
+            })
+        })?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row?);
+        }
+        Ok(out)
     }
 
     pub fn get_pending(&self, note_id: &str) -> Result<Option<PendingMutation>, LocalDbError> {
@@ -280,6 +316,10 @@ impl LocalDb {
                 self.import_snapshot(snapshot)?;
                 Ok(None)
             }
+            StoreOp::PutHistory { note_id, content, saved_at } => {
+                self.record_history(note_id, content, *saved_at)?;
+                Ok(None)
+            }
         }
     }
 }
@@ -289,8 +329,8 @@ fn upsert_note_row(conn: &Connection, note: &LocalNote) -> Result<(), LocalDbErr
         "INSERT INTO notes (
            id, content, created_at, client_created_at, updated_at, pinned, deleted_at,
            conflict_of, attachments_json, server_rev, dirty, local_edit_seq, never_synced,
-           rev, last_device_id
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, '')
+           unlock_at, rev, last_device_id
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, '')
          ON CONFLICT(id) DO UPDATE SET
            content = excluded.content,
            created_at = excluded.created_at,
@@ -303,7 +343,8 @@ fn upsert_note_row(conn: &Connection, note: &LocalNote) -> Result<(), LocalDbErr
            server_rev = excluded.server_rev,
            dirty = excluded.dirty,
            local_edit_seq = excluded.local_edit_seq,
-           never_synced = excluded.never_synced",
+           never_synced = excluded.never_synced,
+           unlock_at = excluded.unlock_at",
         params![
             note.id,
             note.content,
@@ -318,6 +359,7 @@ fn upsert_note_row(conn: &Connection, note: &LocalNote) -> Result<(), LocalDbErr
             if note.dirty { 1 } else { 0 },
             note.local_edit_seq,
             if note.never_synced { 1 } else { 0 },
+            note.unlock_at,
             note.server_rev
         ],
     )?;

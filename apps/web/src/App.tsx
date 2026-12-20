@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { setRelatedPool } from './related.ts';
-import { COPY, exportedTo, storageClearedCache, syncStatusText, tagExported } from './copy.ts';
+import { COPY, capsulesHint, exportedTo, onThisDayHint, storageClearedCache, syncStatusText, tagExported } from './copy.ts';
 import { Sidebar } from './components/Sidebar.tsx';
 import { TopBar } from './components/TopBar.tsx';
 import { Composer } from './components/Composer.tsx';
 import { MemoList } from './components/MemoList.tsx';
 import { SearchOverlay } from './components/SearchOverlay.tsx';
+import { IconLock } from './components/Icon.tsx';
 import { FallbackNotice, StorageFullBanner } from './components/NoticeBanners.tsx';
 import { ToastView, type ToastState } from './components/Toast.tsx';
 import { ReviewView } from './views/ReviewView.tsx';
@@ -17,6 +18,9 @@ import { ConflictView } from './views/ConflictView.tsx';
 import { TagView } from './views/TagView.tsx';
 import { TopicView } from './views/TopicView.tsx';
 import { SettingsView } from './views/SettingsView.tsx';
+import { CapsulesView } from './views/CapsulesView.tsx';
+import { OnThisDayView } from './views/OnThisDayView.tsx';
+import { HistoryDialog } from './views/HistoryDialog.tsx';
 import { parseHash, type Route } from './router.ts';
 import { useTheme } from './useTheme.ts';
 import { useFontPrefs } from './useFontPrefs.ts';
@@ -48,6 +52,10 @@ import {
   buildTagTree, computeStats, filterByTag, findTagNode, groupByDay, splitPinned, tagAncestors, tagCounts,
 } from './view.ts';
 import { heatmap } from './heat.ts';
+import { sealedNotes, visibleNotes } from './capsules.ts';
+import { onThisDayCount, onThisDayGroups } from './onThisDay.ts';
+import { subscribeHistoryDialog } from './historyOpen.ts';
+import type { NoteHistoryEntry } from '@note/sync';
 
 interface Props {
   store: WebNoteStore;
@@ -79,10 +87,14 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const [sharePrefill, setSharePrefill] = useState<string | null>(shareText ?? null);
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [historyNoteId, setHistoryNoteId] = useState<string | null>(null);
+  const [historyEntries, setHistoryEntries] = useState<NoteHistoryEntry[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
   const [storageFull, setStorageFull] = useState(false);
   const toastTimer = useRef<number | null>(null);
   const isDesktop = store.kind === 'desktop';
   useEffect(() => store.subscribeStorage(setStorageFull), [store]);
+  useEffect(() => subscribeHistoryDialog(setHistoryNoteId), []);
 
   // 菜单栏「今日是否已回顾」小标记（M7-05）：桌面端把本地记录同步到托盘；Web 端无托盘不做事
   useEffect(() => {
@@ -103,7 +115,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const onExportTagMarkdown = useCallback(
     (tagName: string, includeChildren: boolean) => {
       try {
-        const result = renderTagMarkdown(store.listNotes(), tagName, { includeChildren, now: Date.now() });
+        const result = renderTagMarkdown(visibleNotes(store.listNotes(), Date.now()), tagName, { includeChildren, now: Date.now() });
         if (result.count === 0) return;
         const bytes = new TextEncoder().encode(result.markdown);
         if (isTauri()) {
@@ -149,19 +161,25 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     void version;
     return store.listNotes();
   }, [store, version]);
+  // 时间胶囊（M8-02）：到期前所有读取面都只看到可见卡片；封存的单独用于管理页/提示
+  const visible = useMemo(() => visibleNotes(notes, now), [notes, now]);
+  const sealedActive = useMemo(() => sealedNotes(notes, now).filter((n) => n.deletedAt === null), [notes, now]);
+  const visibleActiveCount = useMemo(() => visible.filter((n) => n.deletedAt === null).length, [visible]);
   // 卡片联想（M7-01）：只把当前卡片池交给本地相关计算；不预计算、不联网
   useEffect(() => {
-    setRelatedPool(notes);
-  }, [notes]);
-  const tags = useMemo(() => tagCounts(notes), [notes]);
+    setRelatedPool(visible);
+  }, [visible]);
+  const tags = useMemo(() => tagCounts(visible), [visible]);
   const tagMeta = useMemo(() => {
     void version;
     return readTagMeta(store.getSetting()?.value);
   }, [store, version]);
-  const tagTree = useMemo(() => buildTagTree(notes, tagMeta), [notes, tagMeta]);
-  const stats = useMemo(() => computeStats(notes), [notes]);
-  const conflictCount = useMemo(() => listConflicts(notes).length, [notes]);
-  const heat = useMemo(() => heatmap(notes, now, 365), [notes, now]);
+  const tagTree = useMemo(() => buildTagTree(visible, tagMeta), [visible, tagMeta]);
+  const stats = useMemo(() => computeStats(visible), [visible]);
+  const conflictCount = useMemo(() => listConflicts(visible).length, [visible]);
+  const heat = useMemo(() => heatmap(visible, now, 365), [visible, now]);
+  const onThisDay = useMemo(() => onThisDayGroups(visible, now), [visible, now]);
+  const onThisDayTotal = useMemo(() => onThisDayCount(onThisDay), [onThisDay]);
   const pending = notes.filter((n) => n.dirty).length + (store.getSetting()?.dirty ? 1 : 0);
 
   // 路由
@@ -248,14 +266,36 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     return tagAncestors(base.tagKey).map((key, i) => ({ key, label: segs[i] ?? key }));
   }, [base.view, base.tagKey, activeTagName]);
   const shownNotes = useMemo(() => {
-    if (base.view === 'tag' && base.tagKey !== null) return filterByTag(notes, base.tagKey);
-    return notes.map((n) => ({ ...n }));
-  }, [notes, base.tagKey, base.view]);
+    if (base.view === 'tag' && base.tagKey !== null) return filterByTag(visible, base.tagKey);
+    return visible.map((n) => ({ ...n }));
+  }, [visible, base.tagKey, base.view]);
   const { pinned, timeline } = useMemo(() => splitPinned(shownNotes), [shownNotes]);
   const groups = useMemo(() => groupByDay(timeline, now), [timeline, now]);
   const isEmpty = notes.filter((n) => n.deletedAt === null).length === 0;
 
-  const searchLocal = useCallback((query: string) => searchLocalNotes(store, notes, query), [store, notes]);
+  // 版本历史弹窗（M6-07）：打开时读取本机历史，恢复也走普通编辑（会自动把当前正文存为旧版本）
+  const historyNote = historyNoteId !== null ? (notes.find((n) => n.id === historyNoteId) ?? null) : null;
+  useEffect(() => {
+    if (historyNoteId === null) return;
+    let stale = false;
+    setHistoryLoading(true);
+    setHistoryEntries([]);
+    void store
+      .listHistory(historyNoteId)
+      .then((entries) => {
+        if (stale) return;
+        setHistoryEntries(entries);
+        setHistoryLoading(false);
+      })
+      .catch(() => {
+        if (!stale) setHistoryLoading(false);
+      });
+    return () => {
+      stale = true;
+    };
+  }, [historyNoteId, store, version]);
+
+  const searchLocal = useCallback((query: string) => searchLocalNotes(store, visible, query), [store, visible]);
   const topicState = useTopics({ engine, store, version, refresh, scheduleSync, showToast, navigate, activeTopicId: base.view === 'topic' ? base.topicId : null, search: searchLocal });
   // 标签操作（置顶/图标/改名/移动/删除）：正文改写与元数据副作用统一在 hook 内，可中断续传
   const tagActions = useTagActions({
@@ -341,8 +381,25 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                     onPrefillConsumed={() => setSharePrefill(null)}
                   />
                 </div>
+                {!isEmpty && (sealedActive.length > 0 || onThisDayTotal > 0) && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {sealedActive.length > 0 && (
+                      <button type="button" className="btn btn-line" onClick={() => navigate('#/capsules')}>
+                        <IconLock size={14} />
+                        {capsulesHint(sealedActive.length)}
+                      </button>
+                    )}
+                    {onThisDayTotal > 0 && (
+                      <button type="button" className="btn btn-line" onClick={() => navigate('#/onthisday')}>
+                        {onThisDayHint(onThisDayTotal)}
+                      </button>
+                    )}
+                  </div>
+                )}
                 {isEmpty ? (
                   <p className="empty-state">{COPY.emptyFirst}</p>
+                ) : visibleActiveCount === 0 ? (
+                  <p className="empty-state">{COPY.allSealedHome}</p>
                 ) : (
                   <MemoList pinned={pinned} timeline={timeline} groups={groups} now={now} {...actions} />
                 )}
@@ -355,7 +412,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                 tagKey={base.tagKey}
                 tagName={activeTagName ?? base.tagKey}
                 node={activeTagNode}
-                allNotes={notes}
+                allNotes={visible}
                 now={now}
                 onCreate={createNote}
                 onError={showToast}
@@ -394,7 +451,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
             )}
             {base.view === 'weekly' && (
               <WeeklyView
-                notes={notes}
+                notes={visible}
                 now={now}
                 userKey={email ?? 'local'}
                 onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
@@ -403,14 +460,30 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
             )}
             {base.view === 'conflicts' && (
               <ConflictView
-                notes={notes}
+                notes={visible}
                 onResolve={onResolveConflict}
                 onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
                 onBack={() => navigate('#/')}
               />
             )}
             {base.view === 'random' && <RandomView notes={shownNotes} now={now} onBack={() => navigate('#/')} {...actions} />}
-            {base.view === 'stats' && <StatsView notes={notes} now={now} onTag={onTag} />}
+            {base.view === 'stats' && <StatsView notes={visible} now={now} onTag={onTag} />}
+            {base.view === 'capsules' && (
+              <CapsulesView
+                notes={sealedActive}
+                now={now}
+                onDelete={onDelete}
+                onBack={() => navigate('#/')}
+              />
+            )}
+            {base.view === 'onthisday' && (
+              <OnThisDayView
+                groups={onThisDay}
+                now={now}
+                onBack={() => navigate('#/')}
+                {...actions}
+              />
+            )}
             {base.view === 'trash' && (
               <TrashView notes={notes} now={now} onRestore={onRestore} onDeleteForever={onDeleteForever} onTag={onTag} />
             )}
@@ -438,7 +511,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
       <TagDialog
         request={tagActions.dialog}
         nodes={tagTree}
-        notes={notes}
+        notes={visible}
         onClose={tagActions.onClose}
         onEditSubmit={tagActions.onEditSubmit}
         onMoveSubmit={tagActions.onMoveSubmit}
@@ -458,6 +531,20 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
         onClose={() => setSearchOpen(false)}
         onOpenNote={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
       />
+
+      {historyNote && (
+        <HistoryDialog
+          note={historyNote}
+          entries={historyEntries}
+          loading={historyLoading}
+          onRestore={(content) => {
+            onEdit(historyNote.id, content);
+            setHistoryNoteId(null);
+            showToast(COPY.historyRestored);
+          }}
+          onClose={() => setHistoryNoteId(null)}
+        />
+      )}
 
       {toast && <ToastView toast={toast} onDismiss={() => setToast(null)} />}
     </div>

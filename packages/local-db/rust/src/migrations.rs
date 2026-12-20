@@ -118,7 +118,23 @@ ALTER TABLE settings ADD COLUMN local_edit_seq INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE settings ADD COLUMN pending_json TEXT;
 "#;
 
-pub const MIGRATIONS: &[(i64, &str)] = &[(1, LOCAL_V1), (2, LOCAL_V2)];
+/// v3（M6-07）：本机版本历史（设备本地，不参与同步）
+pub const LOCAL_V3: &str = r#"
+CREATE TABLE note_history (
+  id       INTEGER PRIMARY KEY AUTOINCREMENT,
+  note_id  TEXT NOT NULL,
+  content  TEXT NOT NULL,
+  saved_at INTEGER NOT NULL
+);
+CREATE INDEX idx_note_history_note ON note_history(note_id, saved_at DESC, id DESC);
+"#;
+
+/// v4（M8-02 / ADR-0016）：时间胶囊解锁时间（NULL = 普通卡片）
+pub const LOCAL_V4: &str = r#"
+ALTER TABLE notes ADD COLUMN unlock_at INTEGER;
+"#;
+
+pub const MIGRATIONS: &[(i64, &str)] = &[(1, LOCAL_V1), (2, LOCAL_V2), (3, LOCAL_V3), (4, LOCAL_V4)];
 
 pub fn latest_version() -> i64 {
     MIGRATIONS.last().map(|(v, _)| *v).unwrap_or(0)

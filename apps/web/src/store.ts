@@ -2,7 +2,7 @@
  * Web 端 localStorage 适配器（M0 过渡实现 / 不支持 OPFS 时的明确回退）。
  * 数据 shape 与 @note/sync 的 NoteStore 完全一致：notes / pending / setting / meta。
  */
-import { DEFAULT_META, type LocalNote, type LocalSetting, type PendingMutation, type SyncMeta } from '@note/sync';
+import { DEFAULT_META, type LocalNote, type LocalSetting, type NoteHistoryEntry, type PendingMutation, type SyncMeta } from '@note/sync';
 import { emptySnapshot, parseBackupJson, serializeSnapshot, type StoreSnapshot } from './snapshot.ts';
 import { searchNotes as searchNotesView } from './view.ts';
 import type { SearchResult, WebNoteStore } from './web-store.ts';
@@ -25,6 +25,9 @@ function isQuotaError(err: unknown): boolean {
 export class LocalStorageNoteStore implements WebNoteStore {
   readonly kind = 'localStorage' as const;
   private state: StoreSnapshot;
+  private history: Record<string, NoteHistoryEntry[]> = {};
+  private historySeq = 1;
+  private readonly historyKey: string;
   private readonly key: string;
   private readonly storage: Storage | null;
   private readonly storageListeners = new Set<(full: boolean) => void>();
@@ -32,8 +35,50 @@ export class LocalStorageNoteStore implements WebNoteStore {
 
   constructor(namespace = 'note.local.v1') {
     this.key = namespace;
+    this.historyKey = `${namespace}.history`;
     this.storage = storageOrNull();
     this.state = this.load();
+    this.history = this.loadHistory();
+  }
+
+  private loadHistory(): Record<string, NoteHistoryEntry[]> {
+    try {
+      const raw = this.storage?.getItem(this.historyKey);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw) as Record<string, NoteHistoryEntry[]>;
+      if (!parsed || typeof parsed !== 'object') return {};
+      let maxId = 0;
+      for (const list of Object.values(parsed)) {
+        if (!Array.isArray(list)) continue;
+        for (const e of list) if (typeof e.id === 'number' && e.id > maxId) maxId = e.id;
+      }
+      this.historySeq = maxId + 1;
+      return parsed;
+    } catch {
+      return {};
+    }
+  }
+
+  private saveHistory(): void {
+    try {
+      this.storage?.setItem(this.historyKey, JSON.stringify(this.history));
+    } catch {
+      // 历史是辅助数据，配额不足时不阻塞正文保存
+    }
+  }
+
+  recordHistory(noteId: string, content: string, savedAt: number): void {
+    const list = this.history[noteId] ?? [];
+    list.unshift({ id: this.historySeq, content, savedAt });
+    this.historySeq += 1;
+    if (list.length > 30) list.length = 30;
+    this.history[noteId] = list;
+    this.saveHistory();
+  }
+
+  listHistory(noteId: string): Promise<NoteHistoryEntry[]> {
+    const list = this.history[noteId] ?? [];
+    return Promise.resolve([...list].sort((a, b) => b.savedAt - a.savedAt || b.id - a.id).slice(0, 30).map((e) => ({ ...e })));
   }
 
   private load(): StoreSnapshot {
@@ -132,6 +177,8 @@ export class LocalStorageNoteStore implements WebNoteStore {
   clearAll(): void {
     this.state = emptySnapshot();
     this.save();
+    this.history = {};
+    this.saveHistory();
   }
 
   clearImageCache(): number {

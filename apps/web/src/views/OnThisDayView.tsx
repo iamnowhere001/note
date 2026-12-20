@@ -1,0 +1,36 @@
+import { COPY } from '../copy.ts';
+import { IconArrowLeft } from '../components/Icon.tsx';
+import { MemoList } from '../components/MemoList.tsx';
+import type { OnThisDayGroup } from '../onThisDay.ts';
+import type { NoteActions } from '../types.ts';
+
+interface Props extends NoteActions {
+  groups: OnThisDayGroup[];
+  now: number;
+  onBack: () => void;
+}
+
+/** 那年今日（M6-07）：往年同月同日写下的卡片，按年份分组 */
+export function OnThisDayView({ groups, now, onBack, ...actions }: Props) {
+  const timeline = groups.flatMap((g) => g.notes);
+  const dayGroups = groups.map((g) => ({ key: String(g.year), label: g.label, notes: g.notes }));
+  return (
+    <div className="pb-10">
+      <div className="page-head">
+        <div className="page-head-main">
+          <button type="button" className="btn btn-line mb-2" onClick={onBack}>
+            <IconArrowLeft size={14} />
+            {COPY.onThisDayBack}
+          </button>
+          <h1 className="page-title">{COPY.onThisDayTitle}</h1>
+          <p className="page-sub">{COPY.onThisDaySub}</p>
+        </div>
+      </div>
+      {groups.length === 0 ? (
+        <p className="empty-state">{COPY.onThisDayEmpty}</p>
+      ) : (
+        <MemoList pinned={[]} timeline={timeline} groups={dayGroups} now={now} {...actions} />
+      )}
+    </div>
+  );
+}

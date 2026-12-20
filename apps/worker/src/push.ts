@@ -56,6 +56,7 @@ function stmtsForNoteApply(
   const { existing, noteId, deviceId, now, target, localCreatedAt } = args;
   const attJson = JSON.stringify(target.attachmentIds);
   const pinnedInt = target.pinned ? 1 : 0;
+  const unlockAt = target.unlockAt ?? null;
   const row: NoteRow = existing
     ? {
         ...existing,
@@ -66,6 +67,7 @@ function stmtsForNoteApply(
         attachments_json: attJson,
         rev: target.rev,
         last_device_id: deviceId,
+        unlock_at: unlockAt,
       }
     : {
         id: noteId,
@@ -79,16 +81,17 @@ function stmtsForNoteApply(
         attachments_json: attJson,
         rev: target.rev,
         last_device_id: deviceId,
+        unlock_at: unlockAt,
       };
 
   // 1) CAS：插入期望 rev 的快照；主键冲突会抛错回滚整批
   st.push(
     db
       .prepare(
-        `INSERT INTO note_revisions (note_id, rev, content, pinned, deleted_at, attachments_json, updated_at, device_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO note_revisions (note_id, rev, content, pinned, deleted_at, attachments_json, updated_at, device_id, unlock_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .bind(noteId, target.rev, target.content, pinnedInt, target.deletedAt, attJson, now, deviceId),
+      .bind(noteId, target.rev, target.content, pinnedInt, target.deletedAt, attJson, now, deviceId, unlockAt),
   );
 
   // 2) notes 主表
@@ -98,17 +101,17 @@ function stmtsForNoteApply(
     st.push(
       db
         .prepare(
-          `UPDATE notes SET content = ?, updated_at = ?, pinned = ?, deleted_at = ?, attachments_json = ?, rev = ?, last_device_id = ?
+          `UPDATE notes SET content = ?, updated_at = ?, pinned = ?, deleted_at = ?, attachments_json = ?, rev = ?, last_device_id = ?, unlock_at = ?
            WHERE id = ? AND rev = ?`,
         )
-        .bind(target.content, now, pinnedInt, target.deletedAt, attJson, target.rev, deviceId, noteId, existing.rev),
+        .bind(target.content, now, pinnedInt, target.deletedAt, attJson, target.rev, deviceId, unlockAt, noteId, existing.rev),
     );
   } else {
     st.push(
       db
         .prepare(
-          `INSERT INTO notes (id, content, created_at, client_created_at, updated_at, pinned, deleted_at, conflict_of, attachments_json, rev, last_device_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO notes (id, content, created_at, client_created_at, updated_at, pinned, deleted_at, conflict_of, attachments_json, rev, last_device_id, unlock_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
           noteId,
@@ -122,6 +125,7 @@ function stmtsForNoteApply(
           attJson,
           target.rev,
           deviceId,
+          unlockAt,
         ),
     );
   }
@@ -155,21 +159,22 @@ function stmtsForNoteApply(
 function stmtsForConflictCopy(st: D1PreparedStatement[], env: Env, copy: NoteSnapshot, deviceId: string, now: number): void {
   const db = env.DB;
   const attJson = JSON.stringify(copy.attachmentIds);
+  const unlockAt = copy.unlockAt ?? null;
   st.push(
     db
       .prepare(
-        `INSERT INTO note_revisions (note_id, rev, content, pinned, deleted_at, attachments_json, updated_at, device_id)
-         VALUES (?, 1, ?, 0, NULL, ?, ?, ?)`,
+        `INSERT INTO note_revisions (note_id, rev, content, pinned, deleted_at, attachments_json, updated_at, device_id, unlock_at)
+         VALUES (?, 1, ?, 0, NULL, ?, ?, ?, ?)`,
       )
-      .bind(copy.id, copy.content, attJson, now, deviceId),
+      .bind(copy.id, copy.content, attJson, now, deviceId, unlockAt),
   );
   st.push(
     db
       .prepare(
-        `INSERT INTO notes (id, content, created_at, client_created_at, updated_at, pinned, deleted_at, conflict_of, attachments_json, rev, last_device_id)
-         VALUES (?, ?, ?, ?, ?, 0, NULL, ?, ?, 1, ?)`,
+        `INSERT INTO notes (id, content, created_at, client_created_at, updated_at, pinned, deleted_at, conflict_of, attachments_json, rev, last_device_id, unlock_at)
+         VALUES (?, ?, ?, ?, ?, 0, NULL, ?, ?, 1, ?, ?)`,
       )
-      .bind(copy.id, copy.content, copy.createdAt, copy.clientCreatedAt, now, copy.conflictOf, attJson, deviceId),
+      .bind(copy.id, copy.content, copy.createdAt, copy.clientCreatedAt, now, copy.conflictOf, attJson, deviceId, unlockAt),
   );
   st.push(
     db
@@ -232,6 +237,7 @@ async function handleNotePut(env: Env, deviceId: string, m: Extract<z.infer<type
             pinned: baseRow.pinned === 1,
             deletedAt: baseRow.deleted_at,
             attachmentIds: idsOf(baseRow.attachments_json),
+            unlockAt: baseRow.unlock_at ?? null,
             rev: baseRow.rev,
           }
         : null;
@@ -241,6 +247,7 @@ async function handleNotePut(env: Env, deviceId: string, m: Extract<z.infer<type
       pinned: payload.pinned,
       deletedAt: payload.deletedAt,
       attachmentIds: payload.attachmentIds,
+      unlockAt: payload.unlockAt ?? null,
     };
     const copyId = uuidv7(now);
     const outcome = adjudicate({ remote, base, baseRev, local, now, copyId, originalId: noteId });

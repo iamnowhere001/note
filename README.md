@@ -7,7 +7,7 @@
 - 多设备同步：显式 CAS + 冲突副本，任何编辑都不会被静默覆盖；Web 用 sqlite-wasm OPFS，桌面端（Tauri）用本机 SQLite，按服务器地址分库、可切换本地模式。
 - 导出 / 导入 JSON 与备份还原，数据永远属于你。
 
-> 当前进度：**M5 · 收口与发布（本地部分已完成，待真实账号实测）**。M0–M5 已完成：核心与同步引擎、D1/R2 Worker、Web + 桌面端远程同步、BYOC 自部署脚本与向导（`docs/deploy.md`）、macOS release dmg 与版本贯通（`docs/release.md`）、Playwright E2E / axe / 视觉快照 / 基准、跨浏览器与配额提示。仍待你的 Cloudflare 账号与 7 天真实使用：真实免费层 CPU/D1 实测、R2 恢复演练与国内网络观察表（见 [`docs/reports/M5.md`](docs/reports/M5.md) 与 [`docs/reports/M0.md`](docs/reports/M0.md)）。任务卡与状态见 [`docs/tasks/README.md`](docs/tasks/README.md) 与 [`docs/ROADMAP.md`](docs/ROADMAP.md)。
+> 当前进度：**M6 / M7 已完成，M8 按拍板执行中（年度纸书不做；补齐 M6-07 版本历史与那年今日；已落地 M8-00 部署包刷新与 M8-02 时间胶囊 / 协议 V2）**。M0–M7 已完成：核心与同步引擎、D1/R2 Worker、Web + 桌面端远程同步、BYOC 自部署脚本与向导（`docs/deploy.md`）、macOS release dmg 与版本贯通（`docs/release.md`）、Playwright E2E / axe / 视觉快照 / 基准、跨浏览器与配额提示、flomo 导入、搜索记忆与拼音、主题视图、每周回顾、冲突处理台、卡片联想、回顾节律、个人 API Token、Passkey、菜单栏回顾态、语音便签，以及 2026-12-20 补齐的版本历史界面与「那年今日」。时间胶囊按本地日期封存、协议升至 V2（旧客户端 426）；一键自部署包已刷新到 0001–0004 迁移。仍待你的 Cloudflare 账号与 7 天真实使用：真实免费层 CPU/D1 实测、R2 恢复演练与国内网络观察表（见 [`docs/reports/M5.md`](docs/reports/M5.md) 与 [`docs/reports/M0.md`](docs/reports/M0.md)）。M8 审慎评估见 [`docs/M8-plan.md`](docs/M8-plan.md)，任务卡与状态见 [`docs/tasks/README.md`](docs/tasks/README.md) 与 [`docs/ROADMAP.md`](docs/ROADMAP.md)。
 
 ## 快速开始（本地）
 

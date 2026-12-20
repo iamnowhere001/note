@@ -6,6 +6,12 @@
  */
 import type { MutationInput, NoteSnapshot, SettingState } from '@note/core';
 
+export interface NoteHistoryEntry {
+  id: number;
+  content: string;
+  savedAt: number;
+}
+
 export interface LocalNote {
   id: string;
   content: string;
@@ -17,6 +23,8 @@ export interface LocalNote {
   deletedAt: number | null;
   conflictOf: string | null;
   attachmentIds: string[];
+  /** 时间胶囊解锁时间（毫秒时间戳）；null/缺省 = 普通卡片（M8-02） */
+  unlockAt?: number | null;
   /** 本地已知的最新服务端版本；本地新建未上传为 0 */
   serverRev: number;
   dirty: boolean;
@@ -37,6 +45,7 @@ export interface PendingMutation {
     deletedAt: number | null;
     conflictOf: string | null;
     attachmentIds: string[];
+    unlockAt?: number | null;
   };
   createdAt: number;
 }
@@ -80,6 +89,8 @@ export interface NoteStore {
   putMeta(meta: SyncMeta): void;
   /** 清空本地卡片/待发/设置（minCursor 触发全量重拉时使用）；可选，默认无实现 */
   resetLocalData?(): void;
+  /** 内容改写前把旧版本记入本机历史（M6-07，设备本地，不参与同步）；可选 */
+  recordHistory?(noteId: string, content: string, savedAt: number): void;
 }
 
 export const DEFAULT_META: SyncMeta = {
@@ -98,6 +109,19 @@ export class InMemoryStore implements NoteStore {
   pending = new Map<string, PendingMutation>();
   setting: LocalSetting | null = null;
   meta: SyncMeta = { ...DEFAULT_META };
+  history = new Map<string, NoteHistoryEntry[]>();
+  private nextHistoryId = 1;
+
+  recordHistory(noteId: string, content: string, savedAt: number): void {
+    const list = this.history.get(noteId) ?? [];
+    list.unshift({ id: this.nextHistoryId++, content, savedAt });
+    if (list.length > 30) list.length = 30;
+    this.history.set(noteId, list);
+  }
+
+  listHistoryEntries(noteId: string): NoteHistoryEntry[] {
+    return (this.history.get(noteId) ?? []).map((e) => ({ ...e }));
+  }
 
   getNote(id: string): LocalNote | null {
     const n = this.notes.get(id);
@@ -162,6 +186,7 @@ export function noteFromSnapshot(snapshot: NoteSnapshot): LocalNote {
     deletedAt: snapshot.deletedAt,
     conflictOf: snapshot.conflictOf ?? null,
     attachmentIds: [...(snapshot.attachmentIds ?? [])],
+    unlockAt: snapshot.unlockAt ?? null,
     serverRev: snapshot.rev,
     dirty: false,
     localEditSeq: 0,
@@ -187,6 +212,7 @@ export function applyLocalEdit(
       deletedAt: patch.deletedAt ?? null,
       conflictOf: null,
       attachmentIds: patch.attachmentIds ?? [],
+      unlockAt: null,
       serverRev: 0,
       dirty: true,
       localEditSeq: 1,
@@ -216,6 +242,7 @@ export function payloadOf(note: LocalNote) {
     deletedAt: note.deletedAt,
     conflictOf: note.conflictOf,
     attachmentIds: [...note.attachmentIds],
+    unlockAt: note.unlockAt ?? null,
   };
 }
 

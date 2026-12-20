@@ -104,7 +104,7 @@ export class SyncEngine {
 
   /** 本地新建卡片（可指定原始 createdAt，用于导入保留 flomo 时间） */
   createNote(
-    input: Partial<Pick<LocalNote, 'content' | 'pinned' | 'attachmentIds' | 'createdAt'>> = {},
+    input: Partial<Pick<LocalNote, 'content' | 'pinned' | 'attachmentIds' | 'createdAt' | 'unlockAt'>> = {},
   ): LocalNote {
     const now = this.now();
     const rawCreatedAt = input.createdAt ?? now;
@@ -119,6 +119,7 @@ export class SyncEngine {
       deletedAt: null,
       conflictOf: null,
       attachmentIds: input.attachmentIds ? [...input.attachmentIds] : [],
+      unlockAt: input.unlockAt ?? null,
       serverRev: 0,
       dirty: true,
       localEditSeq: 1,
@@ -132,7 +133,7 @@ export class SyncEngine {
   /** 本地编辑（正文 / 置顶 / 回收站 / 附件）。无实际变化返回原卡片。 */
   editNote(
     id: string,
-    patch: Partial<Pick<LocalNote, 'content' | 'pinned' | 'deletedAt' | 'attachmentIds'>>,
+    patch: Partial<Pick<LocalNote, 'content' | 'pinned' | 'deletedAt' | 'attachmentIds' | 'unlockAt'>>,
   ): LocalNote {
     const note = this.store.getNote(id);
     if (!note) throw new Error(`卡片不存在：${id}`);
@@ -142,14 +143,18 @@ export class SyncEngine {
       (patch.pinned !== undefined && patch.pinned !== note.pinned) ||
       (patch.deletedAt !== undefined && patch.deletedAt !== note.deletedAt) ||
       (patch.attachmentIds !== undefined &&
-        JSON.stringify(patch.attachmentIds) !== JSON.stringify(note.attachmentIds));
+        JSON.stringify(patch.attachmentIds) !== JSON.stringify(note.attachmentIds)) ||
+      (patch.unlockAt !== undefined && (patch.unlockAt ?? null) !== (note.unlockAt ?? null));
     if (!changed) return note;
+    const contentChanged = patch.content !== undefined && patch.content !== note.content;
+    if (contentChanged) this.store.recordHistory?.(id, note.content, now);
     const next: LocalNote = {
       ...note,
       ...(patch.content !== undefined ? { content: patch.content } : {}),
       ...(patch.pinned !== undefined ? { pinned: patch.pinned } : {}),
       ...(patch.deletedAt !== undefined ? { deletedAt: patch.deletedAt } : {}),
       ...(patch.attachmentIds !== undefined ? { attachmentIds: [...patch.attachmentIds] } : {}),
+      ...(patch.unlockAt !== undefined ? { unlockAt: patch.unlockAt } : {}),
       updatedAt: now,
       dirty: true,
       localEditSeq: note.localEditSeq + 1,

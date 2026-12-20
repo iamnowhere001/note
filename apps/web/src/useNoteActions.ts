@@ -39,9 +39,9 @@ export function useNoteActions({
   );
 
   const createNote = useCallback(
-    (content: string, attachmentIds: string[] = []) => {
+    (content: string, attachmentIds: string[] = [], unlockAt: number | null = null) => {
       const ok = guarded(() => {
-        const created = engine.createNote({ content, attachmentIds });
+        const created = engine.createNote({ content, attachmentIds, unlockAt });
         linkAttachmentsToNote(attachmentIds, created.id);
       });
       if (!ok) throw new Error('本地写入失败');

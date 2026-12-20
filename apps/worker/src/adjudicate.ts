@@ -2,13 +2,14 @@
  * 冲突裁决（纯函数，v3.0 §6.4）。所有分支都以「不静默丢内容」为先：
  * 合不干净就保留远端并另建正常状态的冲突副本；物理清理后的迟到写返回 gone + 冲突副本。
  */
-import { clampCreatedAt, mergeAttachments, threeWayMerge } from '@note/core';
+import { clampCreatedAt, mergeAttachments, mergeUnlockAt, threeWayMerge } from '@note/core';
 
 export interface NoteState {
   content: string;
   pinned: boolean;
   deletedAt: number | null;
   attachmentIds: string[];
+  unlockAt: number | null;
 }
 
 export interface ExistingNote extends NoteState {
@@ -26,6 +27,7 @@ export interface LocalNote {
   pinned: boolean;
   deletedAt: number | null;
   attachmentIds: string[];
+  unlockAt: number | null;
 }
 
 export interface AdjudicateInput {
@@ -67,6 +69,7 @@ export function stateOf(note: ExistingNote): NoteState {
     pinned: note.pinned,
     deletedAt: note.deletedAt,
     attachmentIds: note.attachmentIds,
+    unlockAt: note.unlockAt,
   };
 }
 
@@ -75,7 +78,13 @@ function sameIds(a: string[], b: string[]): boolean {
 }
 
 function sameState(a: NoteState, b: NoteState): boolean {
-  return a.content === b.content && a.pinned === b.pinned && a.deletedAt === b.deletedAt && sameIds(a.attachmentIds, b.attachmentIds);
+  return (
+    a.content === b.content &&
+    a.pinned === b.pinned &&
+    a.deletedAt === b.deletedAt &&
+    (a.unlockAt ?? null) === (b.unlockAt ?? null) &&
+    sameIds(a.attachmentIds, b.attachmentIds)
+  );
 }
 
 function makeCopy(local: LocalNote, copyId: string, originalId: string, now: number): CopyState {
@@ -86,6 +95,7 @@ function makeCopy(local: LocalNote, copyId: string, originalId: string, now: num
     pinned: false,
     deletedAt: null,
     attachmentIds: local.attachmentIds,
+    unlockAt: local.unlockAt,
     createdAt: clampCreatedAt(local.createdAt, now),
     clientCreatedAt: local.createdAt,
     conflictOf: originalId,
@@ -99,6 +109,7 @@ export function adjudicate(input: AdjudicateInput): Outcome {
     pinned: local.pinned,
     deletedAt: local.deletedAt,
     attachmentIds: local.attachmentIds,
+    unlockAt: local.unlockAt,
   };
   const conflict = (target: (NoteState & { rev: number }) | null, status: 'conflict' | 'gone'): Outcome => ({
     kind: 'conflict',
@@ -117,6 +128,7 @@ export function adjudicate(input: AdjudicateInput): Outcome {
       remote.pinned === local.pinned &&
       remote.deletedAt === null &&
       local.deletedAt === null &&
+      (remote.unlockAt ?? null) === (local.unlockAt ?? null) &&
       sameIds(remote.attachmentIds, local.attachmentIds);
     if (same) return { kind: 'duplicate' };
     return conflict(null, 'conflict');
@@ -172,6 +184,7 @@ export function adjudicate(input: AdjudicateInput): Outcome {
         attachmentIds: att.ok ? att.ids : remote.attachmentIds,
         pinned: remote.pinned,
         deletedAt: local.deletedAt,
+        unlockAt: remote.unlockAt,
         rev: remote.rev + 1,
       },
     };
@@ -188,11 +201,12 @@ export function adjudicate(input: AdjudicateInput): Outcome {
   // 双方都有改动
   const att = mergeAttachments(base.attachmentIds, remote.attachmentIds, local.attachmentIds);
   const pinned = local.pinned !== base.pinned ? local.pinned : remote.pinned;
+  const unlockAt = mergeUnlockAt(base.unlockAt ?? null, remote.unlockAt ?? null, local.unlockAt ?? null);
 
   if (local.content === remote.content || base.content === remote.content) {
     const content = local.content === remote.content ? remote.content : local.content;
     if (!att.ok) return conflict({ ...remoteState, rev: remote.rev + 1 }, 'conflict');
-    return { kind: 'apply', status: 'merged', target: { content, pinned, deletedAt: null, attachmentIds: att.ids, rev: remote.rev + 1 } };
+    return { kind: 'apply', status: 'merged', target: { content, pinned, deletedAt: null, attachmentIds: att.ids, unlockAt, rev: remote.rev + 1 } };
   }
 
   const merged = threeWayMerge(base.content, remote.content, local.content);
@@ -203,6 +217,6 @@ export function adjudicate(input: AdjudicateInput): Outcome {
   return {
     kind: 'apply',
     status: 'merged',
-    target: { content: merged.text, pinned, deletedAt: null, attachmentIds: att.ids, rev: remote.rev + 1 },
+    target: { content: merged.text, pinned, deletedAt: null, attachmentIds: att.ids, unlockAt, rev: remote.rev + 1 },
   };
 }

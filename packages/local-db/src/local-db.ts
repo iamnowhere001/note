@@ -1,5 +1,6 @@
 /** LocalDb：SQLite 本地库实现 NoteStore（WASM / 未来 Rust 共用同一契约）。 */
-import type { LocalNote, LocalSetting, NoteStore, PendingMutation, SyncMeta } from '@note/sync';
+import type { LocalNote, LocalSetting, NoteHistoryEntry, NoteStore, PendingMutation, SyncMeta } from '@note/sync';
+import { addHistory, deleteHistory, listHistory } from './history-repo.ts';
 import { applyMigrations, schemaVersion } from './migrations.ts';
 import {
   deleteNoteRow,
@@ -71,7 +72,16 @@ export class LocalDb implements NoteStore {
       const rowid = noteRowId(this.exec, id);
       if (rowid !== null) removeNoteIndex(this.exec, rowid, id);
       deleteNoteRow(this.exec, id);
+      deleteHistory(this.exec, id);
     });
+  }
+
+  recordHistory(noteId: string, content: string, savedAt: number): void {
+    this.transaction(() => addHistory(this.exec, noteId, content, savedAt));
+  }
+
+  listHistoryEntries(noteId: string, limit = 30): NoteHistoryEntry[] {
+    return listHistory(this.exec, noteId, limit);
   }
 
   listDirtyNotes(): LocalNote[] {

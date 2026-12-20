@@ -27,6 +27,7 @@ fn note(id: &str, content: &str) -> LocalNote {
         dirty: false,
         local_edit_seq: 0,
         never_synced: false,
+        unlock_at: None,
     }
 }
 
@@ -258,6 +259,7 @@ fn pending_setting_meta_drafts_roundtrip_and_clear_all() {
             deleted_at: None,
             conflict_of: None,
             attachment_ids: vec![],
+            unlock_at: None,
         },
         created_at: 10,
     };
@@ -423,4 +425,24 @@ fn open_file_database_persists_across_reopen() {
         assert_eq!(db.search_notes("持久").unwrap().len(), 1);
     }
     std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn time_capsule_unlock_at_and_history_roundtrip() {
+    let mut db = LocalDb::open_in_memory().unwrap();
+    let mut with_capsule = note("capsule", "给未来");
+    with_capsule.unlock_at = Some(1_900_000_000_000);
+    db.put_note(&with_capsule).unwrap();
+    assert_eq!(db.get_note("capsule").unwrap().unwrap().unlock_at, Some(1_900_000_000_000));
+
+    for i in 0..35 {
+        db.record_history("capsule", &format!("v{i}"), i).unwrap();
+    }
+    let history = db.list_history("capsule").unwrap();
+    assert_eq!(history.len(), 30);
+    assert_eq!(history[0].content, "v34");
+    assert_eq!(history[29].content, "v5");
+
+    db.delete_note("capsule").unwrap();
+    assert!(db.list_history("capsule").unwrap().is_empty());
 }

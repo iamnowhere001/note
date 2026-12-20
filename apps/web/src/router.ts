@@ -24,6 +24,8 @@ export function parseHash(hash: string): Route {
   if (h.startsWith('/conflicts')) return { view: 'conflicts', tagKey: null, focusId: null, topicId: null };
   if (h.startsWith('/random')) return { view: 'random', tagKey: null, focusId: null, topicId: null };
   if (h.startsWith('/stats')) return { view: 'stats', tagKey: null, focusId: null, topicId: null };
+  if (h.startsWith('/capsules')) return { view: 'capsules', tagKey: null, focusId: null, topicId: null };
+  if (h.startsWith('/onthisday')) return { view: 'onthisday', tagKey: null, focusId: null, topicId: null };
   if (h.startsWith('/trash')) return { view: 'trash', tagKey: null, focusId: null, topicId: null };
   if (h.startsWith('/settings')) return { view: 'settings', tagKey: null, focusId: null, topicId: null };
   if (h.startsWith('/topic/')) {

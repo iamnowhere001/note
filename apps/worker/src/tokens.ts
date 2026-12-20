@@ -180,6 +180,7 @@ export async function handleCapture(env: Env, request: Request, identity: ApiIde
     deletedAt: null,
     conflictOf: null,
     attachmentIds: [],
+    unlockAt: null,
     rev: 1,
   };
   const deviceId = identity.kind === 'token' ? `api:${identity.token.id}` : `dev:${identity.auth.device.id}`;
@@ -187,14 +188,14 @@ export async function handleCapture(env: Env, request: Request, identity: ApiIde
   const st: D1PreparedStatement[] = [
     db
       .prepare(
-        `INSERT INTO note_revisions (note_id, rev, content, pinned, deleted_at, attachments_json, updated_at, device_id)
-         VALUES (?, 1, ?, 0, NULL, '[]', ?, ?)`,
+        `INSERT INTO note_revisions (note_id, rev, content, pinned, deleted_at, attachments_json, updated_at, device_id, unlock_at)
+         VALUES (?, 1, ?, 0, NULL, '[]', ?, ?, NULL)`,
       )
       .bind(noteId, text, now, deviceId),
     db
       .prepare(
-        `INSERT INTO notes (id, content, created_at, client_created_at, updated_at, pinned, deleted_at, conflict_of, attachments_json, rev, last_device_id)
-         VALUES (?, ?, ?, ?, ?, 0, NULL, NULL, '[]', 1, ?)`,
+        `INSERT INTO notes (id, content, created_at, client_created_at, updated_at, pinned, deleted_at, conflict_of, attachments_json, rev, last_device_id, unlock_at)
+         VALUES (?, ?, ?, ?, ?, 0, NULL, NULL, '[]', 1, ?, NULL)`,
       )
       .bind(noteId, text, effectiveCreatedAt, effectiveCreatedAt, now, deviceId),
     db
@@ -247,11 +248,14 @@ interface RecentRow {
 export async function handleRecentNotes(env: Env, limitRaw: string | undefined): Promise<Response> {
   const requested = Number(limitRaw ?? String(RECENT_DEFAULT));
   const limit = Math.max(1, Math.min(RECENT_MAX, Number.isFinite(requested) ? Math.floor(requested) : RECENT_DEFAULT));
+  // 封存中的时间胶囊不通过只读接口泄露（M8-02 / ADR-0016）
+  const now = nowOf(env);
   const rows = await env.DB.prepare(
     `SELECT id, content, created_at, updated_at, pinned, attachments_json, rev
-     FROM notes WHERE deleted_at IS NULL ORDER BY created_at DESC, id DESC LIMIT ?`,
+     FROM notes WHERE deleted_at IS NULL AND (unlock_at IS NULL OR unlock_at <= ?)
+     ORDER BY created_at DESC, id DESC LIMIT ?`,
   )
-    .bind(limit)
+    .bind(now, limit)
     .all<RecentRow>();
   return json({
     notes: rows.results.map((r) => ({

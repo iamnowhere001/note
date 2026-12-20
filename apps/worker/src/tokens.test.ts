@@ -16,7 +16,7 @@ describe('个人 API Token 与开放接口（M7-03 / ADR-0012）', () => {
   /** 模拟 Shortcuts / curl：不带 Origin、只带 X-Note-Protocol 与 Bearer Token */
   function rawPat(path: string, init: RequestInit & { pat: string }): Promise<Response> {
     const headers = new Headers(init.headers);
-    headers.set('x-note-protocol', '1');
+    headers.set('x-note-protocol', '2');
     headers.set('authorization', `Bearer ${init.pat}`);
     if (init.body && typeof init.body === 'string') headers.set('content-type', 'application/json');
     return Promise.resolve(h.app.fetch(new Request(`https://note.test${path}`, { ...init, headers }), h.env));
@@ -114,7 +114,7 @@ describe('个人 API Token 与开放接口（M7-03 / ADR-0012）', () => {
     const noAuth = await h.app.fetch(
       new Request('https://note.test/api/v1/capture', {
         method: 'POST',
-        headers: { 'x-note-protocol': '1', origin: 'https://note.test', 'content-type': 'application/json' },
+        headers: { 'x-note-protocol': '2', origin: 'https://note.test', 'content-type': 'application/json' },
         body: JSON.stringify({ text: '匿名' }),
       }),
       h.env,
@@ -124,7 +124,7 @@ describe('个人 API Token 与开放接口（M7-03 / ADR-0012）', () => {
     const noOrigin = await h.app.fetch(
       new Request('https://note.test/api/v1/capture', {
         method: 'POST',
-        headers: { 'x-note-protocol': '1', 'content-type': 'application/json' },
+        headers: { 'x-note-protocol': '2', 'content-type': 'application/json' },
         body: JSON.stringify({ text: '匿名' }),
       }),
       h.env,
@@ -203,7 +203,7 @@ describe('个人 API Token 与开放接口（M7-03 / ADR-0012）', () => {
     const raw = await h.app.fetch(
       new Request('https://note.test/api/v1/capture', {
         method: 'POST',
-        headers: { 'x-note-protocol': '1', 'content-type': 'application/json', authorization: `Bearer ${a.token}` },
+        headers: { 'x-note-protocol': '2', 'content-type': 'application/json', authorization: `Bearer ${a.token}` },
         body: JSON.stringify({ text: '缺 Origin 的会话写请求' }),
       }),
       h.env,

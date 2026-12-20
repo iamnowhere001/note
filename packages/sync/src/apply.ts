@@ -41,6 +41,7 @@ export function applyNoteResult(ctx: ApplyContext, pending: PendingMutation, r: 
     pinned: note.pinned,
     deletedAt: note.deletedAt,
     attachmentIds: [...note.attachmentIds],
+    unlockAt: note.unlockAt ?? null,
     updatedAt: note.updatedAt,
     localEditSeq: note.localEditSeq,
     dirty: true,
@@ -108,7 +109,7 @@ export function applyNoteResult(ctx: ApplyContext, pending: PendingMutation, r: 
         copyId = copySnap.id;
         const cleanCopy = noteFromSnapshot(copySnap);
         if (localNewer) {
-          ctx.store.putNote({ ...cleanCopy, content: localEdits.content, pinned: localEdits.pinned, deletedAt: localEdits.deletedAt, attachmentIds: localEdits.attachmentIds, updatedAt: localEdits.updatedAt, localEditSeq: localEdits.localEditSeq, dirty: true });
+          ctx.store.putNote({ ...cleanCopy, content: localEdits.content, pinned: localEdits.pinned, deletedAt: localEdits.deletedAt, attachmentIds: localEdits.attachmentIds, unlockAt: localEdits.unlockAt, updatedAt: localEdits.updatedAt, localEditSeq: localEdits.localEditSeq, dirty: true });
           ctx.unblock(cleanCopy.id);
         } else {
           ctx.store.putNote(cleanCopy);

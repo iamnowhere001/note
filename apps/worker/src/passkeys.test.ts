@@ -173,7 +173,7 @@ describe('Passkey 注册与免密登录（M7-04 / ADR-0013）', () => {
 
     // 免鉴权接口缺少 Origin → 403（写请求 Origin 校验仍生效）
     const noOrigin = await h.app.fetch(
-      new Request('https://note.test/api/v1/auth/passkey/login/options', { method: 'POST', headers: { 'x-note-protocol': '1' } }),
+      new Request('https://note.test/api/v1/auth/passkey/login/options', { method: 'POST', headers: { 'x-note-protocol': '2' } }),
       h.env,
     );
     expect(noOrigin.status).toBe(403);
@@ -241,7 +241,7 @@ describe('Passkey 注册与免密登录（M7-04 / ADR-0013）', () => {
     expect(body.email).toBe('owner@example.com');
     expect(body.token).toBeUndefined();
     const me = await h.app.fetch(
-      new Request('https://note.test/api/v1/me', { headers: { 'x-note-protocol': '1', cookie: cookie.split(';')[0]! } }),
+      new Request('https://note.test/api/v1/me', { headers: { 'x-note-protocol': '2', cookie: cookie.split(';')[0]! } }),
       h.env,
     );
     expect(me.status).toBe(200);

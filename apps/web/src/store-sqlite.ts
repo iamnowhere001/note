@@ -15,6 +15,7 @@ export class SqliteNoteStore extends MirrorNoteStore {
     this.setTransport({
       sendOp: (op) => client.sendOp(op),
       search: (query) => client.search(query),
+      listHistory: (noteId) => client.listHistory(noteId),
     });
   }
 

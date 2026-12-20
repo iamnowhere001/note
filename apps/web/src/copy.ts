@@ -100,6 +100,31 @@ export const COPY = {
   longHint: '这张卡片有点长了，要不要拆成两张？',
   placeholderLenHint: '还没有内容',
   savedLocal: '已记下',
+  composerCapsule: '时间胶囊',
+  composerCapsuleHint: '到期后才出现在时间线；不提醒、不加密',
+  composerCapsuleDate: '解锁日期',
+  capsuleDateMissing: '请选择解锁日期。',
+  capsuleDatePast: '请选择今天之后的日期。',
+  capsulesTitle: '时间胶囊',
+  capsulesSub: '封存中的卡片，到日子才会回到时间线。',
+  capsulesEmpty: '没有封存中的时间胶囊。',
+  capsulesUnlockAt: '解锁于',
+  capsulesBack: '回到时间线',
+  capsulesManageHint: '到期前内容不可见，也不能编辑。',
+  trashCapsuleLocked: '封存中的时间胶囊',
+  onThisDayTitle: '那年今日',
+  onThisDaySub: '往年今天写下的卡片',
+  onThisDayBack: '回到时间线',
+  onThisDayEmpty: '往年今天没有写下卡片。',
+  allSealedHome: '卡片都封存着，到解锁日会自动出现。',
+  historyTitle: '历史版本',
+  historyCurrent: '当前版本',
+  historyRestore: '恢复此版本',
+  historyEmpty: '还没有历史版本。改过一次之后，旧版本会留在这里。',
+  historyLoading: '正在读取…',
+  historyRestored: '已恢复到这个版本',
+  historySub: '仅保存在这台设备',
+  historyClose: '关闭',
   revealInFinder: '在访达中显示',
   more: '更多',
   navAll: '全部卡片',
@@ -482,3 +507,18 @@ export function syncStatusText(state: {
   if (state.pending > 0) return `${state.pending} 条待同步`;
   return state.lastSyncAt !== null ? COPY.syncDone : '';
 }
+
+
+export function capsulesHint(count: number): string {
+  return `时间胶囊 · ${count} 张封存中`;
+}
+
+export function onThisDayHint(count: number): string {
+  return `那年今日 · ${count} 张`;
+}
+
+export function historySavedAtLabel(ts: number): string {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+

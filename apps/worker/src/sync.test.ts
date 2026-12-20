@@ -18,7 +18,7 @@ describe('同步协议：push / pull / 冲突 / gone', () => {
   it('协议头缺失或过旧 → 426；health 免协议头', async () => {
     const health = await h.app.fetch(new Request('https://note.test/api/v1/health'), h.env);
     expect(health.status).toBe(200);
-   expect((await health.json()) as Record<string, unknown>).toMatchObject({ name: 'note', protocol: 1, needsSetup: false });
+   expect((await health.json()) as Record<string, unknown>).toMatchObject({ name: 'note', protocol: 2, needsSetup: false });
 
     const noHeader = await h.app.fetch(new Request('https://note.test/api/v1/auth/params'), h.env);
     expect(noHeader.status).toBe(426);
@@ -219,7 +219,7 @@ describe('同步协议：push / pull / 冲突 / gone', () => {
     const missing = await h.app.fetch(
       new Request('https://note.test/api/v1/sync/push', {
         method: 'POST',
-        headers: { 'x-note-protocol': '1', authorization: `Bearer ${a.token}`, 'content-type': 'application/json' },
+        headers: { 'x-note-protocol': '2', authorization: `Bearer ${a.token}`, 'content-type': 'application/json' },
         body,
       }),
       h.env,
@@ -228,7 +228,7 @@ describe('同步协议：push / pull / 冲突 / gone', () => {
     const evil = await h.app.fetch(
       new Request('https://note.test/api/v1/sync/push', {
         method: 'POST',
-        headers: { 'x-note-protocol': '1', origin: 'https://evil.example', authorization: `Bearer ${a.token}`, 'content-type': 'application/json' },
+        headers: { 'x-note-protocol': '2', origin: 'https://evil.example', authorization: `Bearer ${a.token}`, 'content-type': 'application/json' },
         body,
       }),
       h.env,
@@ -238,7 +238,7 @@ describe('同步协议：push / pull / 冲突 / gone', () => {
     const tauri = await h.app.fetch(
       new Request('https://note.test/api/v1/maintenance/run', {
         method: 'POST',
-        headers: { 'x-note-protocol': '1', origin: 'tauri://localhost', authorization: `Bearer ${a.token}` },
+        headers: { 'x-note-protocol': '2', origin: 'tauri://localhost', authorization: `Bearer ${a.token}` },
       }),
       h.env,
     );

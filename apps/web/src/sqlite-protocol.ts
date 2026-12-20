@@ -1,5 +1,5 @@
 /** 主线程 ↔ SQLite Worker 的消息协议（worker 持有 OPFS sahpool 数据库）。 */
-import type { LocalNote, LocalSetting, PendingMutation, SyncMeta } from '@note/sync';
+import type { LocalNote, LocalSetting, NoteHistoryEntry, PendingMutation, SyncMeta } from '@note/sync';
 
 export interface SnapshotData {
   notes: Record<string, LocalNote>;
@@ -17,7 +17,8 @@ export type StoreOp =
   | { type: 'putMeta'; meta: SyncMeta }
   | { type: 'clearAll' }
   | { type: 'clearImageCache' }
-  | { type: 'importSnapshot'; snapshot: SnapshotData };
+  | { type: 'importSnapshot'; snapshot: SnapshotData }
+  | { type: 'putHistory'; noteId: string; content: string; savedAt: number };
 
 export interface SearchHitData {
   note: LocalNote;
@@ -28,6 +29,7 @@ export type WorkerRequest =
   | { id: number; type: 'init'; capacityEntries: number; legacyRaw: string | null }
   | { id: number; type: 'op'; op: StoreOp }
   | { id: number; type: 'search'; query: string }
+  | { id: number; type: 'history'; noteId: string }
   | { id: number; type: 'addCapacity'; entries: number }
   | { id: number; type: 'close' };
 
@@ -42,6 +44,7 @@ export type WorkerResponse =
       snapshot?: SnapshotData;
       migrated?: boolean;
       hits?: SearchHitData[];
+      history?: NoteHistoryEntry[];
       capacity?: number;
       cleared?: number;
     }

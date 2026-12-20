@@ -9,10 +9,11 @@ import {
   type TagCandidate,
 } from '../tagCompletion.ts';
 import { useComposerImages } from '../useComposerImages.ts';
-import { IconImage, IconSend } from './Icon.tsx';
+import { minCapsuleDate, resolveCapsuleUnlockAt } from '../capsules.ts';
+import { IconImage, IconLock, IconSend } from './Icon.tsx';
 
 interface Props {
-  onSubmit: (content: string, attachmentIds?: string[]) => void;
+  onSubmit: (content: string, attachmentIds?: string[], unlockAt?: number | null) => void;
   onError?: (message: string) => void;
   placeholderIndex: number;
   hint?: string;
@@ -52,6 +53,8 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, a
   const [caret, setCaret] = useState(0);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [capsuleOn, setCapsuleOn] = useState(false);
+  const [capsuleDate, setCapsuleDate] = useState('');
   const ref = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -91,7 +94,9 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, a
 
   const length = graphemeLength(value);
   const tooLong = length > HARD_LENGTH_LIMIT;
-  const canSend = (value.trim().length > 0 || images.length > 0) && !tooLong && processing === 0;
+  const capsuleCheck = capsuleOn ? resolveCapsuleUnlockAt(capsuleDate, Date.now()) : null;
+  const capsuleValid = !capsuleOn || capsuleCheck?.ok === true;
+  const canSend = (value.trim().length > 0 || images.length > 0) && !tooLong && processing === 0 && capsuleValid;
 
   const token = composing ? null : detectTagToken(value, caret);
   const tokenId = token ? `${token.start}:${token.prefix}` : '';
@@ -145,14 +150,25 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, a
 
   const send = () => {
     if (!canSend || composing) return;
+    let unlockAt: number | null = null;
+    if (capsuleOn) {
+      const checked = resolveCapsuleUnlockAt(capsuleDate, Date.now());
+      if (!checked.ok) {
+        onError?.(checked.reason === 'past' ? COPY.capsuleDatePast : COPY.capsuleDateMissing);
+        return;
+      }
+      unlockAt = checked.unlockAt;
+    }
     try {
-      onSubmit(value.trim(), images.map((i) => i.id));
+      onSubmit(value.trim(), images.map((i) => i.id), unlockAt);
     } catch {
       // 本地写入失败时保留输入内容，由上层提示
       return;
     }
     setValue('');
     clearImages();
+    setCapsuleOn(false);
+    setCapsuleDate('');
     setCaret(0);
     setJustSent(true);
     window.setTimeout(() => setJustSent(false), 600);
@@ -305,6 +321,34 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, a
             </span>
             <span aria-hidden="true">{COPY.composerAddTag.replace(/^#\s*/, '')}</span>
           </button>
+          <button
+            type="button"
+            aria-pressed={capsuleOn}
+            onClick={() => {
+              setCapsuleOn((on) => {
+                if (!on) setCapsuleDate(minCapsuleDate(Date.now()));
+                else setCapsuleDate('');
+                return !on;
+              });
+            }}
+            className="composer-tool"
+            title={COPY.composerCapsuleHint}
+            aria-label={COPY.composerCapsule}
+          >
+            <IconLock size={14} />
+            <span aria-hidden="true">{COPY.composerCapsule}</span>
+          </button>
+          {capsuleOn && (
+            <input
+              type="date"
+              className="capsule-date"
+              value={capsuleDate}
+              min={minCapsuleDate(Date.now())}
+              onChange={(e) => setCapsuleDate(e.target.value)}
+              aria-label={COPY.composerCapsuleDate}
+              title={COPY.composerCapsuleHint}
+            />
+          )}
           {length > 800 && (
             <span className={`tabular ${tooLong ? 'text-[var(--danger)]' : ''}`}>
               {length} / {HARD_LENGTH_LIMIT}
@@ -342,6 +386,11 @@ export function Composer({ onSubmit, onError, placeholderIndex, hint, tagName, a
       {tooLong && (
         <p className="mt-1 text-[12px] text-[var(--danger)]" role="alert">
           正文最多 {HARD_LENGTH_LIMIT} 字，当前 {length} 字。
+        </p>
+      )}
+      {capsuleOn && (
+        <p className="mt-1 text-[12px] text-[var(--ink-muted)]" role="status">
+          {COPY.composerCapsuleHint}
         </p>
       )}
     </section>

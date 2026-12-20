@@ -1,5 +1,5 @@
 /** Web 端本地库统一接口：localStorage（回退）与 sqlite-wasm + OPFS（主路径）都实现它。 */
-import type { LocalNote, NoteStore } from '@note/sync';
+import type { LocalNote, NoteHistoryEntry, NoteStore } from '@note/sync';
 import type { StoreSnapshot } from './snapshot.ts';
 
 export interface SearchResult {
@@ -13,6 +13,10 @@ export interface WebNoteStore extends NoteStore {
   readonly kind: StorageKind;
   /** 本地搜索（sqlite 走 Worker 内 FTS + 精确后过滤；localStorage 走纯函数暴力匹配） */
   searchNotes(query: string): Promise<SearchResult[]>;
+  /** 本机版本历史（M6-07）：最近在前，最多 30 条 */
+  listHistory(noteId: string): Promise<NoteHistoryEntry[]>;
+  /** 内容改写前记录旧版本（设备本地；由引擎调用） */
+  recordHistory(noteId: string, content: string, savedAt: number): void;
   exportSnapshot(): StoreSnapshot;
   importSnapshot(snapshot: StoreSnapshot): { notes: number };
   exportAll(): string;

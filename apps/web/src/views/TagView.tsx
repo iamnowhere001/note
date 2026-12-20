@@ -14,7 +14,7 @@ interface Props extends NoteActions {
   node: TagNode | null;
   allNotes: LocalNote[];
   now: number;
-  onCreate: (content: string, attachmentIds?: string[]) => void;
+  onCreate: (content: string, attachmentIds?: string[], unlockAt?: number | null) => void;
   onError?: (message: string) => void;
   tags: TagCandidate[];
   placeholderIndex: number;
@@ -145,7 +145,7 @@ export function TagView({
 
       <div className="mt-5">
         <Composer
-          onSubmit={(content, attachmentIds) => onCreate(appendTagIfMissing(content, tagName), attachmentIds)}
+          onSubmit={(content, attachmentIds, unlockAt) => onCreate(appendTagIfMissing(content, tagName), attachmentIds, unlockAt)}
           onError={onError}
           placeholderIndex={placeholderIndex}
           hint={COPY.composerHint}

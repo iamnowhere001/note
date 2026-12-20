@@ -19,8 +19,10 @@ function extractRaw(name: string): string {
 const norm = (sql: string): string => sql.replace(/\s+/gu, ' ').trim();
 
 describe('Rust 与 TS 本地 schema SQL 一致（同一份 LOCAL_MIGRATIONS）', () => {
-  it('LOCAL_V1 / LOCAL_V2 与 @note/db 的迁移逐条对应', () => {
+  it('LOCAL_V1 / V2 / V3 / V4 与 @note/db 的迁移逐条对应', () => {
     expect(norm(extractRaw('LOCAL_V1'))).toBe(norm(LOCAL_MIGRATIONS[0]!.sql));
     expect(norm(extractRaw('LOCAL_V2'))).toBe(norm(LOCAL_MIGRATIONS[1]!.sql));
+    expect(norm(extractRaw('LOCAL_V3'))).toBe(norm(LOCAL_MIGRATIONS[2]!.sql));
+    expect(norm(extractRaw('LOCAL_V4'))).toBe(norm(LOCAL_MIGRATIONS[3]!.sql));
   });
 });

@@ -68,6 +68,9 @@ function applyOp(local: LocalDb, op: StoreOp): number | undefined {
     case 'importSnapshot':
       importLocalSnapshot(local, op.snapshot);
       return undefined;
+    case 'putHistory':
+      local.recordHistory(op.noteId, op.content, op.savedAt);
+      return undefined;
   }
 }
 
@@ -104,6 +107,8 @@ ctx.onmessage = (ev) => {
       ctx.postMessage({ id: req.id, ok: true, cleared });
     } else if (req.type === 'search') {
       ctx.postMessage({ id: req.id, ok: true, hits: local.searchNotes(req.query) });
+    } else if (req.type === 'history') {
+      ctx.postMessage({ id: req.id, ok: true, history: db?.listHistoryEntries(req.noteId) ?? [] });
     } else if (req.type === 'addCapacity') {
       void (async () => {
         try {

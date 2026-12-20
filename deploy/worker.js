@@ -21882,7 +21882,9 @@ var notePutPayloadSchema = external_exports.object({
   pinned: external_exports.boolean(),
   deletedAt: external_exports.number().int().nonnegative().nullable(),
   conflictOf: uuidSchema.nullable(),
-  attachmentIds: external_exports.array(uuidSchema).max(9)
+  attachmentIds: external_exports.array(uuidSchema).max(9),
+  /** 时间胶囊解锁时间（毫秒时间戳）；null/缺省 = 普通卡片 */
+  unlockAt: external_exports.number().int().nonnegative().nullable().optional()
 });
 var settingPutPayloadSchema = external_exports.object({
   value: external_exports.record(external_exports.string(), external_exports.unknown())
@@ -21912,12 +21914,29 @@ var pushRequestSchema = external_exports.object({
   mutations: external_exports.array(mutationSchema).min(1).max(MAX_PUSH_LIMIT)
 });
 
+// ../../packages/core/src/visibility.ts
+function mergeUnlockAt(base, remote, local) {
+  if (local === base) return remote;
+  if (remote === base) return local;
+  if (local === remote) return local;
+  if (local === null) return remote;
+  if (remote === null) return local;
+  return Math.max(local, remote);
+}
+__name(mergeUnlockAt, "mergeUnlockAt");
+
 // src/types.ts
-var PROTOCOL = 1;
+var PROTOCOL = 2;
 var APP_VERSION = "0.1.0";
-var MIN_PROTOCOL = 1;
+var MIN_PROTOCOL = 2;
 var LIMITS = { push: 3, pull: 50 };
 var MAX_PUSH = 5;
+var CAPTURE_PER_MIN = 30;
+var MAX_API_TOKENS = 10;
+var RECENT_DEFAULT = 10;
+var RECENT_MAX = 30;
+var MAX_PASSKEYS = 10;
+var CHALLENGE_TTL_MS = 5 * 60 * 1e3;
 var SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1e3;
 var TRASH_TTL_MS = 30 * 24 * 60 * 60 * 1e3;
 var ORPHAN_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
@@ -21948,6 +21967,13 @@ function base64UrlEncode(bytes) {
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 __name(base64UrlEncode, "base64UrlEncode");
+function bytesEqual(a, b) {
+  let diff = a.length ^ b.length;
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i += 1) diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
+  return diff === 0;
+}
+__name(bytesEqual, "bytesEqual");
 function randomToken(bytes = 32) {
   const buf = new Uint8Array(bytes);
   crypto.getRandomValues(buf);
@@ -22090,6 +22116,9 @@ async function deleteAllCloudData(env, files, now) {
     }
   }
   const tables = [
+    "passkeys",
+    "webauthn_challenges",
+    "api_tokens",
     "sessions",
     "devices",
     "notes",
@@ -22330,6 +22359,7 @@ function snapshotOf(row) {
     deletedAt: row.deleted_at,
     conflictOf: row.conflict_of,
     attachmentIds: idsOf(row.attachments_json),
+    unlockAt: row.unlock_at ?? null,
     rev: row.rev
   };
 }
@@ -22345,6 +22375,7 @@ function changePayload(snapshot) {
     deletedAt: snapshot.deletedAt,
     conflictOf: snapshot.conflictOf,
     attachmentIds: snapshot.attachmentIds,
+    unlockAt: snapshot.unlockAt ?? null,
     rev: snapshot.rev
   });
 }
@@ -22360,7 +22391,8 @@ function toExisting(row) {
     createdAt: row.created_at,
     clientCreatedAt: row.client_created_at,
     updatedAt: row.updated_at,
-    conflictOf: row.conflict_of
+    conflictOf: row.conflict_of,
+    unlockAt: row.unlock_at ?? null
   };
 }
 __name(toExisting, "toExisting");
@@ -22510,7 +22542,8 @@ function stateOf(note) {
     content: note.content,
     pinned: note.pinned,
     deletedAt: note.deletedAt,
-    attachmentIds: note.attachmentIds
+    attachmentIds: note.attachmentIds,
+    unlockAt: note.unlockAt
   };
 }
 __name(stateOf, "stateOf");
@@ -22519,7 +22552,7 @@ function sameIds(a, b) {
 }
 __name(sameIds, "sameIds");
 function sameState(a, b) {
-  return a.content === b.content && a.pinned === b.pinned && a.deletedAt === b.deletedAt && sameIds(a.attachmentIds, b.attachmentIds);
+  return a.content === b.content && a.pinned === b.pinned && a.deletedAt === b.deletedAt && (a.unlockAt ?? null) === (b.unlockAt ?? null) && sameIds(a.attachmentIds, b.attachmentIds);
 }
 __name(sameState, "sameState");
 function makeCopy(local, copyId, originalId, now) {
@@ -22530,6 +22563,7 @@ function makeCopy(local, copyId, originalId, now) {
     pinned: false,
     deletedAt: null,
     attachmentIds: local.attachmentIds,
+    unlockAt: local.unlockAt,
     createdAt: clampCreatedAt(local.createdAt, now),
     clientCreatedAt: local.createdAt,
     conflictOf: originalId
@@ -22542,7 +22576,8 @@ function adjudicate(input2) {
     content: local.content,
     pinned: local.pinned,
     deletedAt: local.deletedAt,
-    attachmentIds: local.attachmentIds
+    attachmentIds: local.attachmentIds,
+    unlockAt: local.unlockAt
   };
   const conflict = /* @__PURE__ */ __name((target, status) => ({
     kind: "conflict",
@@ -22554,7 +22589,7 @@ function adjudicate(input2) {
     if (remote === null) {
       return { kind: "apply", status: "applied", target: { ...localState, pinned: local.pinned, rev: 1 } };
     }
-    const same = remote.content === local.content && remote.pinned === local.pinned && remote.deletedAt === null && local.deletedAt === null && sameIds(remote.attachmentIds, local.attachmentIds);
+    const same = remote.content === local.content && remote.pinned === local.pinned && remote.deletedAt === null && local.deletedAt === null && (remote.unlockAt ?? null) === (local.unlockAt ?? null) && sameIds(remote.attachmentIds, local.attachmentIds);
     if (same) return { kind: "duplicate" };
     return conflict(null, "conflict");
   }
@@ -22595,6 +22630,7 @@ function adjudicate(input2) {
         attachmentIds: att2.ok ? att2.ids : remote.attachmentIds,
         pinned: remote.pinned,
         deletedAt: local.deletedAt,
+        unlockAt: remote.unlockAt,
         rev: remote.rev + 1
       }
     };
@@ -22607,10 +22643,11 @@ function adjudicate(input2) {
   }
   const att = mergeAttachments(base.attachmentIds, remote.attachmentIds, local.attachmentIds);
   const pinned = local.pinned !== base.pinned ? local.pinned : remote.pinned;
+  const unlockAt = mergeUnlockAt(base.unlockAt ?? null, remote.unlockAt ?? null, local.unlockAt ?? null);
   if (local.content === remote.content || base.content === remote.content) {
     const content = local.content === remote.content ? remote.content : local.content;
     if (!att.ok) return conflict({ ...remoteState, rev: remote.rev + 1 }, "conflict");
-    return { kind: "apply", status: "merged", target: { content, pinned, deletedAt: null, attachmentIds: att.ids, rev: remote.rev + 1 } };
+    return { kind: "apply", status: "merged", target: { content, pinned, deletedAt: null, attachmentIds: att.ids, unlockAt, rev: remote.rev + 1 } };
   }
   const merged = threeWayMerge(base.content, remote.content, local.content);
   if (!merged.ok || !att.ok) {
@@ -22619,7 +22656,7 @@ function adjudicate(input2) {
   return {
     kind: "apply",
     status: "merged",
-    target: { content: merged.text, pinned, deletedAt: null, attachmentIds: att.ids, rev: remote.rev + 1 }
+    target: { content: merged.text, pinned, deletedAt: null, attachmentIds: att.ids, unlockAt, rev: remote.rev + 1 }
   };
 }
 __name(adjudicate, "adjudicate");
@@ -22700,6 +22737,7 @@ function stmtsForNoteApply(st, env, args) {
   const { existing, noteId, deviceId, now, target, localCreatedAt } = args;
   const attJson = JSON.stringify(target.attachmentIds);
   const pinnedInt = target.pinned ? 1 : 0;
+  const unlockAt = target.unlockAt ?? null;
   const row = existing ? {
     ...existing,
     content: target.content,
@@ -22708,7 +22746,8 @@ function stmtsForNoteApply(st, env, args) {
     deleted_at: target.deletedAt,
     attachments_json: attJson,
     rev: target.rev,
-    last_device_id: deviceId
+    last_device_id: deviceId,
+    unlock_at: unlockAt
   } : {
     id: noteId,
     content: target.content,
@@ -22720,28 +22759,29 @@ function stmtsForNoteApply(st, env, args) {
     conflict_of: args.conflictOf,
     attachments_json: attJson,
     rev: target.rev,
-    last_device_id: deviceId
+    last_device_id: deviceId,
+    unlock_at: unlockAt
   };
   st.push(
     db.prepare(
-      `INSERT INTO note_revisions (note_id, rev, content, pinned, deleted_at, attachments_json, updated_at, device_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-    ).bind(noteId, target.rev, target.content, pinnedInt, target.deletedAt, attJson, now, deviceId)
+      `INSERT INTO note_revisions (note_id, rev, content, pinned, deleted_at, attachments_json, updated_at, device_id, unlock_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(noteId, target.rev, target.content, pinnedInt, target.deletedAt, attJson, now, deviceId, unlockAt)
   );
   let updateIndex = null;
   if (existing) {
     updateIndex = st.length;
     st.push(
       db.prepare(
-        `UPDATE notes SET content = ?, updated_at = ?, pinned = ?, deleted_at = ?, attachments_json = ?, rev = ?, last_device_id = ?
+        `UPDATE notes SET content = ?, updated_at = ?, pinned = ?, deleted_at = ?, attachments_json = ?, rev = ?, last_device_id = ?, unlock_at = ?
            WHERE id = ? AND rev = ?`
-      ).bind(target.content, now, pinnedInt, target.deletedAt, attJson, target.rev, deviceId, noteId, existing.rev)
+      ).bind(target.content, now, pinnedInt, target.deletedAt, attJson, target.rev, deviceId, unlockAt, noteId, existing.rev)
     );
   } else {
     st.push(
       db.prepare(
-        `INSERT INTO notes (id, content, created_at, client_created_at, updated_at, pinned, deleted_at, conflict_of, attachments_json, rev, last_device_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO notes (id, content, created_at, client_created_at, updated_at, pinned, deleted_at, conflict_of, attachments_json, rev, last_device_id, unlock_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(
         noteId,
         target.content,
@@ -22753,7 +22793,8 @@ function stmtsForNoteApply(st, env, args) {
         args.conflictOf,
         attJson,
         target.rev,
-        deviceId
+        deviceId,
+        unlockAt
       )
     );
   }
@@ -22779,17 +22820,18 @@ __name(stmtsForNoteApply, "stmtsForNoteApply");
 function stmtsForConflictCopy(st, env, copy, deviceId, now) {
   const db = env.DB;
   const attJson = JSON.stringify(copy.attachmentIds);
+  const unlockAt = copy.unlockAt ?? null;
   st.push(
     db.prepare(
-      `INSERT INTO note_revisions (note_id, rev, content, pinned, deleted_at, attachments_json, updated_at, device_id)
-         VALUES (?, 1, ?, 0, NULL, ?, ?, ?)`
-    ).bind(copy.id, copy.content, attJson, now, deviceId)
+      `INSERT INTO note_revisions (note_id, rev, content, pinned, deleted_at, attachments_json, updated_at, device_id, unlock_at)
+         VALUES (?, 1, ?, 0, NULL, ?, ?, ?, ?)`
+    ).bind(copy.id, copy.content, attJson, now, deviceId, unlockAt)
   );
   st.push(
     db.prepare(
-      `INSERT INTO notes (id, content, created_at, client_created_at, updated_at, pinned, deleted_at, conflict_of, attachments_json, rev, last_device_id)
-         VALUES (?, ?, ?, ?, ?, 0, NULL, ?, ?, 1, ?)`
-    ).bind(copy.id, copy.content, copy.createdAt, copy.clientCreatedAt, now, copy.conflictOf, attJson, deviceId)
+      `INSERT INTO notes (id, content, created_at, client_created_at, updated_at, pinned, deleted_at, conflict_of, attachments_json, rev, last_device_id, unlock_at)
+         VALUES (?, ?, ?, ?, ?, 0, NULL, ?, ?, 1, ?, ?)`
+    ).bind(copy.id, copy.content, copy.createdAt, copy.clientCreatedAt, now, copy.conflictOf, attJson, deviceId, unlockAt)
   );
   st.push(
     db.prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, payload, created_at) VALUES ('note', ?, 'upsert', 1, ?, ?)`).bind(copy.id, changePayload(copy), now)
@@ -22844,6 +22886,7 @@ async function handleNotePut(env, deviceId, m) {
       pinned: baseRow.pinned === 1,
       deletedAt: baseRow.deleted_at,
       attachmentIds: idsOf(baseRow.attachments_json),
+      unlockAt: baseRow.unlock_at ?? null,
       rev: baseRow.rev
     } : null;
     const local = {
@@ -22851,7 +22894,8 @@ async function handleNotePut(env, deviceId, m) {
       createdAt: payload.createdAt,
       pinned: payload.pinned,
       deletedAt: payload.deletedAt,
-      attachmentIds: payload.attachmentIds
+      attachmentIds: payload.attachmentIds,
+      unlockAt: payload.unlockAt ?? null
     };
     const copyId = uuidv72(now);
     const outcome = adjudicate({ remote, base, baseRev, local, now, copyId, originalId: noteId });
@@ -22947,6 +22991,631 @@ async function handlePush(env, body, sessionDeviceId) {
 }
 __name(handlePush, "handlePush");
 
+// src/cbor.ts
+function readLength(bytes, offset, info) {
+  if (info < 24) return { len: info, next: offset };
+  const want = info === 24 ? 1 : info === 25 ? 2 : info === 26 ? 4 : info === 27 ? 8 : -1;
+  if (want < 0 || offset + want > bytes.length) return null;
+  let len = 0;
+  for (let i = 0; i < want; i += 1) len = len * 256 + bytes[offset + i];
+  return { len, next: offset + want };
+}
+__name(readLength, "readLength");
+var utf8 = new TextDecoder("utf-8", { fatal: true });
+function decodeCbor(bytes, offset = 0, depth = 0) {
+  if (depth > 16 || offset >= bytes.length) return null;
+  const initial = bytes[offset];
+  const major = initial >> 5;
+  const info = initial & 31;
+  if (major === 7) {
+    if (info === 20) return { value: false, next: offset + 1 };
+    if (info === 21) return { value: true, next: offset + 1 };
+    if (info === 22 || info === 23) return { value: null, next: offset + 1 };
+    return null;
+  }
+  const head = readLength(bytes, offset + 1, info);
+  if (!head) return null;
+  const { len, next } = head;
+  if (major === 0) return { value: len, next };
+  if (major === 1) return { value: -1 - len, next };
+  if (major === 2) {
+    if (next + len > bytes.length) return null;
+    return { value: bytes.slice(next, next + len), next: next + len };
+  }
+  if (major === 3) {
+    if (next + len > bytes.length) return null;
+    try {
+      return { value: utf8.decode(bytes.slice(next, next + len)), next: next + len };
+    } catch {
+      return null;
+    }
+  }
+  if (major === 4) {
+    const arr = [];
+    let pos = next;
+    for (let i = 0; i < len; i += 1) {
+      const item = decodeCbor(bytes, pos, depth + 1);
+      if (!item) return null;
+      arr.push(item.value);
+      pos = item.next;
+    }
+    return { value: arr, next: pos };
+  }
+  if (major === 5) {
+    const map2 = /* @__PURE__ */ new Map();
+    let pos = next;
+    for (let i = 0; i < len; i += 1) {
+      const key = decodeCbor(bytes, pos, depth + 1);
+      if (!key || typeof key.value !== "string" && typeof key.value !== "number") return null;
+      const val = decodeCbor(bytes, key.next, depth + 1);
+      if (!val) return null;
+      map2.set(key.value, val.value);
+      pos = val.next;
+    }
+    return { value: map2, next: pos };
+  }
+  if (major === 6) {
+    return decodeCbor(bytes, next, depth + 1);
+  }
+  return null;
+}
+__name(decodeCbor, "decodeCbor");
+
+// src/webauthn.ts
+var FLAG_UP = 1;
+var FLAG_AT = 64;
+var utf82 = new TextDecoder("utf-8", { fatal: true });
+function readU32(bytes, offset) {
+  return (bytes[offset] << 24 | bytes[offset + 1] << 16 | bytes[offset + 2] << 8 | bytes[offset + 3]) >>> 0;
+}
+__name(readU32, "readU32");
+function parseCoseKey(bytes) {
+  const decoded = decodeCbor(bytes);
+  if (!decoded || !(decoded.value instanceof Map)) return null;
+  const map2 = decoded.value;
+  const kty = map2.get(1);
+  const alg = map2.get(3);
+  const crv = map2.get(-1);
+  const x = map2.get(-2);
+  const y = map2.get(-3);
+  if (kty !== 2 || alg !== -7 || crv !== 1) return null;
+  if (!(x instanceof Uint8Array) || x.length !== 32 || !(y instanceof Uint8Array) || y.length !== 32) return null;
+  return { x: base64UrlEncode(x), y: base64UrlEncode(y) };
+}
+__name(parseCoseKey, "parseCoseKey");
+function parseAuthData(bytes) {
+  if (bytes.length < 37) return null;
+  const rpIdHash = bytes.slice(0, 32);
+  const flags = bytes[32];
+  const signCount = readU32(bytes, 33);
+  if ((flags & FLAG_AT) === 0) return { rpIdHash, flags, signCount, credId: null, publicKey: null };
+  if (bytes.length < 55) return null;
+  const credIdLen = bytes[53] << 8 | bytes[54];
+  const credStart = 55;
+  const credEnd = credStart + credIdLen;
+  if (credIdLen < 16 || credIdLen > 1023 || credEnd >= bytes.length) return null;
+  const credId = bytes.slice(credStart, credEnd);
+  const publicKey = parseCoseKey(bytes.slice(credEnd));
+  if (!publicKey) return null;
+  return { rpIdHash, flags, signCount, credId, publicKey };
+}
+__name(parseAuthData, "parseAuthData");
+function parseAttestationObject(bytes) {
+  const decoded = decodeCbor(bytes);
+  if (!decoded || !(decoded.value instanceof Map)) return null;
+  const fmt = decoded.value.get("fmt");
+  const authData = decoded.value.get("authData");
+  if (typeof fmt !== "string" || !(authData instanceof Uint8Array)) return null;
+  return { fmt, authData };
+}
+__name(parseAttestationObject, "parseAttestationObject");
+function readClientData(bytes) {
+  return parseClientData(bytes);
+}
+__name(readClientData, "readClientData");
+function parseClientData(bytes) {
+  try {
+    const raw2 = JSON.parse(utf82.decode(bytes));
+    if (!raw2 || typeof raw2 !== "object") return null;
+    const obj = raw2;
+    if (typeof obj.type !== "string" || typeof obj.challenge !== "string" || typeof obj.origin !== "string") return null;
+    return { type: obj.type, challenge: obj.challenge, origin: obj.origin };
+  } catch {
+    return null;
+  }
+}
+__name(parseClientData, "parseClientData");
+function derEcdsaToRaw(der) {
+  if (der.length < 8 || der[0] !== 48) return null;
+  let pos = 1;
+  let seqLen = der[pos++];
+  if (seqLen & 128) {
+    const n = seqLen & 127;
+    if (n !== 1 || pos >= der.length) return null;
+    seqLen = der[pos++];
+  }
+  if (pos + seqLen !== der.length) return null;
+  const readInt = /* @__PURE__ */ __name(() => {
+    if (der[pos++] !== 2) return null;
+    const len = der[pos++];
+    if (len === 0 || len > 33 || pos + len > der.length) return null;
+    let v = der.slice(pos, pos + len);
+    pos += len;
+    while (v.length > 1 && v[0] === 0) v = v.slice(1);
+    if (v.length > 32) return null;
+    const out = new Uint8Array(32);
+    out.set(v, 32 - v.length);
+    return out;
+  }, "readInt");
+  const r = readInt();
+  if (!r) return null;
+  const s = readInt();
+  if (!s || pos !== der.length) return null;
+  const raw2 = new Uint8Array(64);
+  raw2.set(r, 0);
+  raw2.set(s, 32);
+  return raw2;
+}
+__name(derEcdsaToRaw, "derEcdsaToRaw");
+async function verifyRegistration(input2) {
+  const client = parseClientData(input2.clientDataJSON);
+  if (!client) return { ok: false, reason: "\u5BA2\u6237\u7AEF\u6570\u636E\u65E0\u6CD5\u89E3\u6790" };
+  if (client.type !== "webauthn.create") return { ok: false, reason: "\u5BA2\u6237\u7AEF\u6570\u636E\u7C7B\u578B\u4E0D\u7B26" };
+  if (client.challenge !== input2.challenge) return { ok: false, reason: "\u6311\u6218\u4E0D\u5339\u914D" };
+  if (!input2.origins.includes(client.origin)) return { ok: false, reason: "\u6765\u6E90\u4E0D\u5339\u914D" };
+  const att = parseAttestationObject(input2.attestationObject);
+  if (!att) return { ok: false, reason: "\u8BA4\u8BC1\u5668\u6570\u636E\u65E0\u6CD5\u89E3\u6790" };
+  if (att.fmt !== "none") return { ok: false, reason: "\u4E0D\u652F\u6301\u5E26\u8BC1\u660E\u94FE\u7684\u8BA4\u8BC1\u5668" };
+  const auth = parseAuthData(att.authData);
+  if (!auth) return { ok: false, reason: "\u8BA4\u8BC1\u5668\u6570\u636E\u7ED3\u6784\u4E0D\u5408\u6CD5" };
+  const expectedRp = await sha256Hex(input2.rpId);
+  let expected;
+  try {
+    expected = Uint8Array.from(expectedRp.match(/.{2}/g).map((h) => parseInt(h, 16)));
+  } catch {
+    return { ok: false, reason: "\u4F9D\u8D56 RP ID \u8BA1\u7B97\u5931\u8D25" };
+  }
+  if (!bytesEqual(auth.rpIdHash, expected)) return { ok: false, reason: "RP ID \u4E0D\u5339\u914D" };
+  if ((auth.flags & FLAG_UP) === 0) return { ok: false, reason: "\u7528\u6237\u672A\u5B8C\u6210\u9A8C\u8BC1" };
+  if ((auth.flags & FLAG_AT) === 0 || !auth.credId || !auth.publicKey) return { ok: false, reason: "\u7F3A\u5C11\u51ED\u8BC1\u516C\u94A5" };
+  return {
+    ok: true,
+    credentialId: base64UrlEncode(auth.credId),
+    publicKey: auth.publicKey,
+    signCount: auth.signCount
+  };
+}
+__name(verifyRegistration, "verifyRegistration");
+async function verifyAssertion(input2) {
+  const client = parseClientData(input2.clientDataJSON);
+  if (!client) return { ok: false, reason: "\u5BA2\u6237\u7AEF\u6570\u636E\u65E0\u6CD5\u89E3\u6790" };
+  if (client.type !== "webauthn.get") return { ok: false, reason: "\u5BA2\u6237\u7AEF\u6570\u636E\u7C7B\u578B\u4E0D\u7B26" };
+  if (client.challenge !== input2.challenge) return { ok: false, reason: "\u6311\u6218\u4E0D\u5339\u914D" };
+  if (!input2.origins.includes(client.origin)) return { ok: false, reason: "\u6765\u6E90\u4E0D\u5339\u914D" };
+  const auth = parseAuthData(input2.authenticatorData);
+  if (!auth) return { ok: false, reason: "\u8BA4\u8BC1\u5668\u6570\u636E\u7ED3\u6784\u4E0D\u5408\u6CD5" };
+  const expectedHex = await sha256Hex(input2.rpId);
+  const expected = new Uint8Array(expectedHex.match(/.{2}/g).map((h) => parseInt(h, 16)));
+  if (!bytesEqual(auth.rpIdHash, expected)) return { ok: false, reason: "RP ID \u4E0D\u5339\u914D" };
+  if ((auth.flags & FLAG_UP) === 0) return { ok: false, reason: "\u7528\u6237\u672A\u5B8C\u6210\u9A8C\u8BC1" };
+  if (input2.storedSignCount > 0 && auth.signCount <= input2.storedSignCount) {
+    return { ok: false, reason: "\u7B7E\u540D\u8BA1\u6570\u5668\u672A\u9012\u589E" };
+  }
+  const rawSig = derEcdsaToRaw(input2.signature);
+  if (!rawSig) return { ok: false, reason: "\u7B7E\u540D\u683C\u5F0F\u4E0D\u5408\u6CD5" };
+  let key;
+  try {
+    key = await crypto.subtle.importKey(
+      "jwk",
+      { kty: "EC", crv: "P-256", x: input2.publicKey.x, y: input2.publicKey.y, ext: true },
+      { name: "ECDSA", namedCurve: "P-256" },
+      false,
+      ["verify"]
+    );
+  } catch {
+    return { ok: false, reason: "\u516C\u94A5\u65E0\u6CD5\u5BFC\u5165" };
+  }
+  const clientHash = new Uint8Array(await crypto.subtle.digest("SHA-256", input2.clientDataJSON));
+  const signed = new Uint8Array(input2.authenticatorData.length + clientHash.length);
+  signed.set(input2.authenticatorData, 0);
+  signed.set(clientHash, input2.authenticatorData.length);
+  const valid = await crypto.subtle.verify(
+    { name: "ECDSA", hash: "SHA-256" },
+    key,
+    rawSig,
+    signed
+  );
+  if (!valid) return { ok: false, reason: "\u7B7E\u540D\u6821\u9A8C\u5931\u8D25" };
+  return { ok: true, newSignCount: auth.signCount };
+}
+__name(verifyAssertion, "verifyAssertion");
+
+// src/passkeys.ts
+function verifyContext(env, request) {
+  const url2 = new URL(request.url);
+  const extras = (env.ALLOWED_ORIGINS ?? "").split(",").map((s) => s.trim()).filter((s) => s.length > 0);
+  return { rpId: url2.hostname, origins: [url2.origin, ...extras] };
+}
+__name(verifyContext, "verifyContext");
+function parseTransports(raw2) {
+  try {
+    const v = JSON.parse(raw2);
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+__name(parseTransports, "parseTransports");
+async function consumeChallenge(env, challenge, kind) {
+  const now = nowOf(env);
+  const row = await env.DB.prepare("SELECT challenge, kind, expires_at FROM webauthn_challenges WHERE challenge = ?").bind(challenge).first();
+  if (!row) return false;
+  await env.DB.prepare("DELETE FROM webauthn_challenges WHERE challenge = ?").bind(challenge).run();
+  return row.kind === kind && row.expires_at > now;
+}
+__name(consumeChallenge, "consumeChallenge");
+async function issueChallenge(env, kind) {
+  const now = nowOf(env);
+  const challenge = randomToken(32);
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM webauthn_challenges WHERE expires_at <= ?").bind(now),
+    env.DB.prepare("INSERT INTO webauthn_challenges (challenge, kind, expires_at, created_at) VALUES (?, ?, ?, ?)").bind(
+      challenge,
+      kind,
+      now + CHALLENGE_TTL_MS,
+      now
+    )
+  ]);
+  return challenge;
+}
+__name(issueChallenge, "issueChallenge");
+async function handleRegisterOptions(env, request, auth) {
+  const { rpId } = verifyContext(env, request);
+  const challenge = await issueChallenge(env, "register");
+  const rows = await env.DB.prepare("SELECT id, transports FROM passkeys ORDER BY created_at ASC").all();
+  const userHandle = base64UrlEncode(new TextEncoder().encode("note-owner"));
+  return json2({
+    challenge,
+    rpId,
+    rpName: "note",
+    timeout: 6e4,
+    user: { id: userHandle, name: auth.account.email, displayName: auth.account.email },
+    excludeCredentials: rows.results.map((r) => ({ id: r.id, type: "public-key", transports: parseTransports(r.transports) }))
+  });
+}
+__name(handleRegisterOptions, "handleRegisterOptions");
+var registerSchema = external_exports.object({
+  id: external_exports.string().min(1).max(512),
+  clientDataJSON: external_exports.string().min(1).max(8192),
+  attestationObject: external_exports.string().min(1).max(32768),
+  name: external_exports.string().trim().min(1).max(40).optional(),
+  transports: external_exports.array(external_exports.string().min(1).max(20)).max(5).optional()
+});
+async function handleRegisterVerify(env, request, body) {
+  const parsed = registerSchema.safeParse(body);
+  if (!parsed.success) return errorJson(400, "bad_request", "Passkey \u6CE8\u518C\u4FE1\u606F\u4E0D\u5B8C\u6574");
+  const clientBytes = decodeField(parsed.data.clientDataJSON);
+  const attBytes = decodeField(parsed.data.attestationObject);
+  if (!clientBytes || !attBytes) return errorJson(400, "bad_request", "Passkey \u6CE8\u518C\u6570\u636E\u65E0\u6CD5\u89E3\u7801");
+  const client = readClientData(clientBytes);
+  if (!client) return errorJson(400, "bad_request", "Passkey \u6CE8\u518C\u6570\u636E\u65E0\u6CD5\u89E3\u6790");
+  if (!await consumeChallenge(env, client.challenge, "register")) {
+    return errorJson(400, "challenge_invalid", "Passkey \u6CE8\u518C\u8BF7\u6C42\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u91CD\u65B0\u6DFB\u52A0");
+  }
+  const { rpId, origins } = verifyContext(env, request);
+  const result = await verifyRegistration({ clientDataJSON: clientBytes, attestationObject: attBytes, challenge: client.challenge, rpId, origins });
+  if (!result.ok) return errorJson(400, "passkey_invalid", `Passkey \u6821\u9A8C\u5931\u8D25\uFF1A${result.reason}`);
+  if (result.credentialId !== parsed.data.id) return errorJson(400, "passkey_invalid", "Passkey \u51ED\u8BC1 ID \u4E0D\u4E00\u81F4");
+  const existing = await env.DB.prepare("SELECT id FROM passkeys WHERE id = ?").bind(result.credentialId).first();
+  if (existing) return errorJson(409, "passkey_exists", "\u8FD9\u4E2A Passkey \u5DF2\u7ECF\u6DFB\u52A0\u8FC7\u4E86");
+  const count2 = await env.DB.prepare("SELECT COUNT(*) AS n FROM passkeys").first();
+  if ((count2?.n ?? 0) >= MAX_PASSKEYS) {
+    return errorJson(409, "too_many_passkeys", `\u6700\u591A\u540C\u65F6\u4FDD\u7559 ${MAX_PASSKEYS} \u4E2A Passkey\uFF0C\u8BF7\u5148\u79FB\u9664\u4E0D\u7528\u7684\u3002`);
+  }
+  const now = nowOf(env);
+  const name = parsed.data.name ?? "\u6211\u7684 Passkey";
+  const transports = parsed.data.transports ?? [];
+  await env.DB.prepare(
+    "INSERT INTO passkeys (id, name, public_key, sign_count, transports, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?, NULL)"
+  ).bind(result.credentialId, name, JSON.stringify(result.publicKey), result.signCount, JSON.stringify(transports), now).run();
+  return json2({ ok: true, passkey: { id: result.credentialId, name, createdAt: now, lastUsedAt: null, transports } }, 201);
+}
+__name(handleRegisterVerify, "handleRegisterVerify");
+function decodeField(value) {
+  if (!/^[A-Za-z0-9_-]+$/.test(value)) return null;
+  const pad = value.length % 4 === 0 ? "" : "=".repeat(4 - value.length % 4);
+  try {
+    const bin = atob(value.replace(/-/g, "+").replace(/_/g, "/") + pad);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch {
+    return null;
+  }
+}
+__name(decodeField, "decodeField");
+async function handleLoginOptions(env, request) {
+  const rows = await env.DB.prepare("SELECT id, transports FROM passkeys ORDER BY created_at ASC").all();
+  if (rows.results.length === 0) {
+    return errorJson(404, "passkey_none", "\u8FD9\u53F0\u670D\u52A1\u5668\u8FD8\u6CA1\u6709\u6DFB\u52A0 Passkey\uFF0C\u8BF7\u5148\u7528\u5BC6\u7801\u767B\u5F55\u540E\u5230\u8BBE\u7F6E\u91CC\u6DFB\u52A0\u3002");
+  }
+  const { rpId } = verifyContext(env, request);
+  const challenge = await issueChallenge(env, "login");
+  return json2({
+    challenge,
+    rpId,
+    timeout: 6e4,
+    userVerification: "preferred",
+    allowCredentials: rows.results.map((r) => ({ id: r.id, type: "public-key", transports: parseTransports(r.transports) }))
+  });
+}
+__name(handleLoginOptions, "handleLoginOptions");
+var loginSchema2 = external_exports.object({
+  id: external_exports.string().min(1).max(512),
+  clientDataJSON: external_exports.string().min(1).max(8192),
+  authenticatorData: external_exports.string().min(1).max(8192),
+  signature: external_exports.string().min(1).max(2048),
+  device: deviceSchema,
+  channel: external_exports.enum(["web", "desktop"]).default("web")
+});
+async function handleLoginVerify(env, request, body) {
+  const parsed = loginSchema2.safeParse(body);
+  if (!parsed.success) return errorJson(400, "bad_request", "Passkey \u767B\u5F55\u4FE1\u606F\u4E0D\u5B8C\u6574");
+  const clientBytes = decodeField(parsed.data.clientDataJSON);
+  const authBytes = decodeField(parsed.data.authenticatorData);
+  const sigBytes = decodeField(parsed.data.signature);
+  if (!clientBytes || !authBytes || !sigBytes) return errorJson(400, "bad_request", "Passkey \u767B\u5F55\u6570\u636E\u65E0\u6CD5\u89E3\u7801");
+  const client = readClientData(clientBytes);
+  if (!client) return errorJson(400, "bad_request", "Passkey \u767B\u5F55\u6570\u636E\u65E0\u6CD5\u89E3\u6790");
+  if (!await consumeChallenge(env, client.challenge, "login")) {
+    return errorJson(400, "challenge_invalid", "Passkey \u767B\u5F55\u8BF7\u6C42\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u91CD\u8BD5");
+  }
+  const row = await env.DB.prepare("SELECT * FROM passkeys WHERE id = ?").bind(parsed.data.id).first();
+  if (!row) return errorJson(401, "passkey_failed", "Passkey \u6821\u9A8C\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u6216\u6539\u7528\u5BC6\u7801\u767B\u5F55");
+  let publicKey;
+  try {
+    publicKey = JSON.parse(row.public_key);
+  } catch {
+    return errorJson(401, "passkey_failed", "Passkey \u6821\u9A8C\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u6216\u6539\u7528\u5BC6\u7801\u767B\u5F55");
+  }
+  const { rpId, origins } = verifyContext(env, request);
+  const result = await verifyAssertion({
+    clientDataJSON: clientBytes,
+    authenticatorData: authBytes,
+    signature: sigBytes,
+    publicKey,
+    storedSignCount: row.sign_count,
+    challenge: client.challenge,
+    rpId,
+    origins
+  });
+  if (!result.ok) return errorJson(401, "passkey_failed", "Passkey \u6821\u9A8C\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u6216\u6539\u7528\u5BC6\u7801\u767B\u5F55");
+  const account = await getAccount(env.DB);
+  if (!account) return errorJson(401, "passkey_failed", "\u8FD9\u53F0\u670D\u52A1\u5668\u8FD8\u6CA1\u6709\u8D26\u53F7");
+  const now = nowOf(env);
+  await env.DB.prepare("UPDATE passkeys SET sign_count = ?, last_used_at = ? WHERE id = ?").bind(result.newSignCount, now, row.id).run();
+  await upsertDevice(env.DB, parsed.data.device, now);
+  const session = await createSession(env.DB, parsed.data.device.id, now);
+  const extra = { ok: true, deviceId: parsed.data.device.id, expiresAt: session.expiresAt, email: account.email };
+  if (parsed.data.channel === "web") {
+    return json2(extra, 200, { "set-cookie": setSessionCookie(session.token, Math.floor(SESSION_TTL_MS / 1e3)) });
+  }
+  return json2({ ...extra, token: session.token });
+}
+__name(handleLoginVerify, "handleLoginVerify");
+async function handleListPasskeys(env) {
+  const rows = await env.DB.prepare("SELECT id, name, created_at, last_used_at, transports FROM passkeys ORDER BY created_at ASC").all();
+  return json2({
+    passkeys: rows.results.map((r) => ({
+      id: r.id,
+      name: r.name,
+      createdAt: r.created_at,
+      lastUsedAt: r.last_used_at,
+      transports: parseTransports(r.transports)
+    }))
+  });
+}
+__name(handleListPasskeys, "handleListPasskeys");
+async function handleDeletePasskey(env, id) {
+  const res = await env.DB.prepare("DELETE FROM passkeys WHERE id = ?").bind(id).run();
+  if (res.meta.changes === 0) return errorJson(404, "not_found", "\u6CA1\u6709\u8FD9\u4E2A Passkey");
+  return json2({ ok: true });
+}
+__name(handleDeletePasskey, "handleDeletePasskey");
+
+// src/tokens.ts
+var PAT_PREFIX = "note_pat_";
+var RATE_WINDOW_MS = 6e4;
+var MAX_CONTENT_CHARS = 1e4;
+function bearerOf(request) {
+  const header = request.headers.get("authorization");
+  if (!header || !/^Bearer\s+/i.test(header)) return null;
+  const value = header.replace(/^Bearer\s+/i, "").trim();
+  return value.length > 0 ? value : null;
+}
+__name(bearerOf, "bearerOf");
+function isPatRequest(request) {
+  const bearer = bearerOf(request);
+  return bearer !== null && bearer.startsWith(PAT_PREFIX);
+}
+__name(isPatRequest, "isPatRequest");
+async function authenticatePat(env, token) {
+  const hash2 = await sha256Hex(token);
+  const row = await env.DB.prepare("SELECT * FROM api_tokens WHERE token_hash = ?").bind(hash2).first();
+  if (!row || row.revoked_at !== null) return null;
+  return row;
+}
+__name(authenticatePat, "authenticatePat");
+async function identifyApi(env, request) {
+  const bearer = bearerOf(request);
+  if (bearer && bearer.startsWith(PAT_PREFIX)) {
+    const token = await authenticatePat(env, bearer);
+    return token ? { kind: "token", token } : null;
+  }
+  const auth = await authenticate(env, request);
+  return auth ? { kind: "session", auth } : null;
+}
+__name(identifyApi, "identifyApi");
+function infoOf(row) {
+  return { id: row.id, name: row.name, createdAt: row.created_at, lastUsedAt: row.last_used_at, revokedAt: row.revoked_at };
+}
+__name(infoOf, "infoOf");
+async function handleListTokens(env) {
+  const rows = await env.DB.prepare(
+    "SELECT id, name, created_at, last_used_at, revoked_at FROM api_tokens ORDER BY created_at DESC"
+  ).all();
+  return json2({ tokens: rows.results.map(infoOf) });
+}
+__name(handleListTokens, "handleListTokens");
+var tokenNameSchema = external_exports.object({ name: external_exports.string().trim().min(1).max(40) });
+async function handleCreateToken(env, body) {
+  const parsed = tokenNameSchema.safeParse(body);
+  if (!parsed.success) return errorJson(400, "bad_request", "\u8BF7\u586B\u5199 Token \u540D\u79F0\uFF08\u4E0D\u8D85\u8FC7 40 \u4E2A\u5B57\uFF09");
+  const active = await env.DB.prepare("SELECT COUNT(*) AS n FROM api_tokens WHERE revoked_at IS NULL").first();
+  if ((active?.n ?? 0) >= MAX_API_TOKENS) {
+    return errorJson(409, "too_many_tokens", `\u6700\u591A\u540C\u65F6\u4FDD\u7559 ${MAX_API_TOKENS} \u4E2A\u53EF\u7528 Token\uFF0C\u8BF7\u5148\u64A4\u9500\u4E0D\u7528\u7684\u3002`);
+  }
+  const now = nowOf(env);
+  const id = uuidv72(now);
+  const token = `${PAT_PREFIX}${randomToken(32)}`;
+  const hash2 = await sha256Hex(token);
+  await env.DB.prepare("INSERT INTO api_tokens (id, name, token_hash, created_at) VALUES (?, ?, ?, ?)").bind(id, parsed.data.name, hash2, now).run();
+  return json2({ ok: true, token, info: { id, name: parsed.data.name, createdAt: now, lastUsedAt: null, revokedAt: null } }, 201);
+}
+__name(handleCreateToken, "handleCreateToken");
+async function handleRevokeToken(env, id) {
+  const now = nowOf(env);
+  const res = await env.DB.prepare("UPDATE api_tokens SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL").bind(now, id).run();
+  if (res.meta.changes === 0) {
+    const exists = await env.DB.prepare("SELECT id FROM api_tokens WHERE id = ?").bind(id).first();
+    if (!exists) return errorJson(404, "not_found", "\u6CA1\u6709\u8FD9\u4E2A Token");
+  }
+  return json2({ ok: true });
+}
+__name(handleRevokeToken, "handleRevokeToken");
+var captureSchema = external_exports.object({
+  text: external_exports.string().trim().min(1).max(MAX_CONTENT_CHARS),
+  idempotencyKey: external_exports.string().min(1).max(128).optional(),
+  createdAt: external_exports.number().int().positive().optional()
+});
+async function readCaptureReceipt(env, mutationKey) {
+  const prev = await env.DB.prepare("SELECT response_json FROM mutation_results WHERE mutation_id = ?").bind(mutationKey).first();
+  if (!prev) return null;
+  const saved = JSON.parse(prev.response_json);
+  return json2({ ok: true, duplicate: true, note: saved.note }, 200);
+}
+__name(readCaptureReceipt, "readCaptureReceipt");
+async function handleCapture(env, request, identity) {
+  const raw2 = await request.json().catch(() => null);
+  const parsed = captureSchema.safeParse(raw2);
+  if (!parsed.success) {
+    return errorJson(400, "bad_request", `\u5185\u5BB9\u4E0D\u5B8C\u6574\uFF1A${parsed.error.issues[0]?.message ?? ""}`);
+  }
+  const { text, idempotencyKey, createdAt } = parsed.data;
+  const now = nowOf(env);
+  const db = env.DB;
+  const token = identity.kind === "token" ? identity.token : null;
+  let nextWindowStart = 0;
+  let nextCount = 0;
+  if (token) {
+    let windowStart = token.rl_window_start;
+    let count2 = token.rl_count;
+    if (windowStart > now || now - windowStart >= RATE_WINDOW_MS) {
+      windowStart = now;
+      count2 = 0;
+    }
+    if (count2 >= CAPTURE_PER_MIN) {
+      const retryAfter = Math.max(1, Math.ceil((windowStart + RATE_WINDOW_MS - now) / 1e3));
+      return json2({ error: "rate_limited", message: "\u53D1\u9001\u592A\u5FEB\u4E86\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\u3002", retryAfter }, 429, {
+        "retry-after": String(retryAfter)
+      });
+    }
+    nextWindowStart = windowStart;
+    nextCount = count2 + 1;
+  }
+  const mutationKey = idempotencyKey ? `capture:${idempotencyKey}` : null;
+  if (mutationKey) {
+    const receipt = await readCaptureReceipt(env, mutationKey);
+    if (receipt) return receipt;
+  }
+  const noteId = uuidv72(now);
+  const effectiveCreatedAt = createdAt !== void 0 ? clampCreatedAt(createdAt, now) : now;
+  const snapshot = {
+    id: noteId,
+    content: text,
+    createdAt: effectiveCreatedAt,
+    clientCreatedAt: effectiveCreatedAt,
+    updatedAt: now,
+    pinned: false,
+    deletedAt: null,
+    conflictOf: null,
+    attachmentIds: [],
+    unlockAt: null,
+    rev: 1
+  };
+  const deviceId = identity.kind === "token" ? `api:${identity.token.id}` : `dev:${identity.auth.device.id}`;
+  const st = [
+    db.prepare(
+      `INSERT INTO note_revisions (note_id, rev, content, pinned, deleted_at, attachments_json, updated_at, device_id, unlock_at)
+         VALUES (?, 1, ?, 0, NULL, '[]', ?, ?, NULL)`
+    ).bind(noteId, text, now, deviceId),
+    db.prepare(
+      `INSERT INTO notes (id, content, created_at, client_created_at, updated_at, pinned, deleted_at, conflict_of, attachments_json, rev, last_device_id, unlock_at)
+         VALUES (?, ?, ?, ?, ?, 0, NULL, NULL, '[]', 1, ?, NULL)`
+    ).bind(noteId, text, effectiveCreatedAt, effectiveCreatedAt, now, deviceId),
+    db.prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, payload, created_at) VALUES ('note', ?, 'upsert', 1, ?, ?)`).bind(noteId, changePayload(snapshot), now)
+  ];
+  let tokenUpdateIndex = null;
+  if (token) {
+    tokenUpdateIndex = st.length;
+    st.push(
+      db.prepare("UPDATE api_tokens SET last_used_at = ?, rl_window_start = ?, rl_count = ? WHERE id = ? AND revoked_at IS NULL").bind(now, nextWindowStart, nextCount, token.id)
+    );
+  }
+  if (mutationKey) {
+    st.push(
+      db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(mutationKey, JSON.stringify({ note: snapshot }), now)
+    );
+  }
+  try {
+    const res = await db.batch(st);
+    if (tokenUpdateIndex !== null && res[tokenUpdateIndex]?.meta.changes !== 1) {
+      return errorJson(401, "unauthorized", "Token \u5DF2\u5931\u6548\uFF0C\u8BF7\u91CD\u65B0\u751F\u6210");
+    }
+  } catch (err) {
+    if (mutationKey) {
+      const receipt = await readCaptureReceipt(env, mutationKey);
+      if (receipt) return receipt;
+    }
+    throw err;
+  }
+  return json2({ ok: true, note: snapshot }, 201);
+}
+__name(handleCapture, "handleCapture");
+async function handleRecentNotes(env, limitRaw) {
+  const requested = Number(limitRaw ?? String(RECENT_DEFAULT));
+  const limit = Math.max(1, Math.min(RECENT_MAX, Number.isFinite(requested) ? Math.floor(requested) : RECENT_DEFAULT));
+  const now = nowOf(env);
+  const rows = await env.DB.prepare(
+    `SELECT id, content, created_at, updated_at, pinned, attachments_json, rev
+     FROM notes WHERE deleted_at IS NULL AND (unlock_at IS NULL OR unlock_at <= ?)
+     ORDER BY created_at DESC, id DESC LIMIT ?`
+  ).bind(now, limit).all();
+  return json2({
+    notes: rows.results.map((r) => ({
+      id: r.id,
+      content: r.content,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+      pinned: r.pinned === 1,
+      attachmentIds: idsOf(r.attachments_json),
+      rev: r.rev
+    })),
+    limit
+  });
+}
+__name(handleRecentNotes, "handleRecentNotes");
+
 // src/app.ts
 var TAURI_ORIGINS = /* @__PURE__ */ new Set(["tauri://localhost", "http://tauri.localhost", "https://tauri.localhost"]);
 var CORS_HEADERS = "Authorization, Content-Type, X-Content-SHA256, X-Note-Protocol, X-Note-Client";
@@ -22990,6 +23659,7 @@ function createApp() {
   });
   app2.use("/api/v1/*", async (c, next) => {
     if (c.req.method === "GET" || c.req.method === "HEAD" || c.req.method === "OPTIONS") return next();
+    if (isPatRequest(c.req.raw)) return next();
     const origin = c.req.header("origin");
     if (!origin || !isAllowedOrigin(origin, c.req.url, c.env)) {
       return json2({ error: "forbidden_origin", message: "\u8BF7\u6C42\u6765\u6E90\u4E0D\u53D7\u4FE1\u4EFB" }, 403);
@@ -23070,6 +23740,20 @@ function createApp() {
       limits: { ...LIMITS }
     });
   });
+  app2.post("/api/v1/auth/passkey/register/options", requireAuth, async (c) => {
+    return handleRegisterOptions(c.env, c.req.raw, c.get("auth"));
+  });
+  app2.post("/api/v1/auth/passkey/register/verify", requireAuth, async (c) => {
+    const body = await c.req.json().catch(() => null);
+    return handleRegisterVerify(c.env, c.req.raw, body);
+  });
+  app2.post("/api/v1/auth/passkey/login/options", async (c) => handleLoginOptions(c.env, c.req.raw));
+  app2.post("/api/v1/auth/passkey/login/verify", async (c) => {
+    const body = await c.req.json().catch(() => null);
+    return handleLoginVerify(c.env, c.req.raw, body);
+  });
+  app2.get("/api/v1/auth/passkeys", requireAuth, async (c) => handleListPasskeys(c.env));
+  app2.delete("/api/v1/auth/passkeys/:id", requireAuth, async (c) => handleDeletePasskey(c.env, c.req.param("id") ?? ""));
   app2.post("/api/v1/sync/push", requireAuth, async (c) => {
     const body = await c.req.json().catch(() => null);
     const res = await handlePush(c.env, body, c.get("auth").device.id);
@@ -23132,6 +23816,22 @@ function createApp() {
     }
     await deleteAllCloudData(c.env, c.env.FILES, nowOf(c.env));
     return json2({ ok: true }, 200, { "set-cookie": clearSessionCookie() });
+  });
+  app2.get("/api/v1/tokens", requireAuth, async (c) => handleListTokens(c.env));
+  app2.post("/api/v1/tokens", requireAuth, async (c) => {
+    const body = await c.req.json().catch(() => null);
+    return handleCreateToken(c.env, body);
+  });
+  app2.delete("/api/v1/tokens/:id", requireAuth, async (c) => handleRevokeToken(c.env, c.req.param("id") ?? ""));
+  app2.post("/api/v1/capture", async (c) => {
+    const identity = await identifyApi(c.env, c.req.raw);
+    if (!identity) return errorJson(401, "unauthorized", "Token \u65E0\u6548\u6216\u5DF2\u64A4\u9500\uFF0C\u8BF7\u91CD\u65B0\u751F\u6210");
+    return handleCapture(c.env, c.req.raw, identity);
+  });
+  app2.get("/api/v1/notes/recent", async (c) => {
+    const identity = await identifyApi(c.env, c.req.raw);
+    if (!identity) return errorJson(401, "unauthorized", "Token \u65E0\u6548\u6216\u5DF2\u64A4\u9500\uFF0C\u8BF7\u91CD\u65B0\u751F\u6210");
+    return handleRecentNotes(c.env, c.req.query("limit"));
   });
   app2.post("/api/v1/maintenance/run", requireAuth, async (c) => {
     return json2(await handleMaintenance(c.env));

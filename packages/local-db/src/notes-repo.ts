@@ -3,7 +3,7 @@ import type { LocalNote } from '@note/sync';
 import type { SqlExecutor, SqlValue } from './types.ts';
 
 export const NOTE_COLUMNS =
-  'id, content, created_at, client_created_at, updated_at, pinned, deleted_at, conflict_of, attachments_json, server_rev, dirty, local_edit_seq, never_synced';
+  'id, content, created_at, client_created_at, updated_at, pinned, deleted_at, conflict_of, attachments_json, server_rev, dirty, local_edit_seq, never_synced, unlock_at';
 
 export interface NoteRow {
   id: string;
@@ -19,6 +19,7 @@ export interface NoteRow {
   dirty: number;
   local_edit_seq: number;
   never_synced: number;
+  unlock_at: number | null;
 }
 
 export function parseAttachments(json: string): string[] {
@@ -42,6 +43,7 @@ export function rowToNote(row: NoteRow): LocalNote {
     deletedAt: row.deleted_at,
     conflictOf: row.conflict_of,
     attachmentIds: parseAttachments(row.attachments_json),
+    unlockAt: row.unlock_at ?? null,
     serverRev: row.server_rev,
     dirty: row.dirty === 1,
     localEditSeq: row.local_edit_seq,
@@ -64,6 +66,7 @@ export function noteToParams(note: LocalNote): SqlValue[] {
     note.dirty ? 1 : 0,
     note.localEditSeq,
     note.neverSynced ? 1 : 0,
+    note.unlockAt ?? null,
   ];
 }
 
@@ -88,7 +91,7 @@ export function listDirtyNotes(exec: SqlExecutor): LocalNote[] {
 export function upsertNoteRow(exec: SqlExecutor, note: LocalNote): void {
   exec.run(
     `INSERT INTO notes (${NOTE_COLUMNS}, rev, last_device_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '')
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '')
      ON CONFLICT(id) DO UPDATE SET
        content = excluded.content,
        created_at = excluded.created_at,
@@ -101,7 +104,8 @@ export function upsertNoteRow(exec: SqlExecutor, note: LocalNote): void {
        server_rev = excluded.server_rev,
        dirty = excluded.dirty,
        local_edit_seq = excluded.local_edit_seq,
-       never_synced = excluded.never_synced`,
+       never_synced = excluded.never_synced,
+       unlock_at = excluded.unlock_at`,
     [...noteToParams(note), note.serverRev],
   );
 }

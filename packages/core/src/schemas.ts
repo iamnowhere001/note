@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { graphemeLength, HARD_LENGTH_LIMIT } from './text.ts';
 
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 export const DEFAULT_PUSH_LIMIT = 3;
 export const MAX_PUSH_LIMIT = 5;
 export const DEFAULT_PULL_LIMIT = 50;
@@ -23,6 +23,8 @@ export const notePutPayloadSchema = z.object({
   deletedAt: z.number().int().nonnegative().nullable(),
   conflictOf: uuidSchema.nullable(),
   attachmentIds: z.array(uuidSchema).max(9),
+  /** 时间胶囊解锁时间（毫秒时间戳）；null/缺省 = 普通卡片 */
+  unlockAt: z.number().int().nonnegative().nullable().optional(),
 });
 
 export const settingPutPayloadSchema = z.object({
@@ -72,6 +74,8 @@ export interface NoteSnapshot {
   deletedAt: number | null;
   conflictOf: string | null;
   attachmentIds: string[];
+  /** 时间胶囊解锁时间；null = 普通卡片 */
+  unlockAt?: number | null;
   rev: number;
 }
 

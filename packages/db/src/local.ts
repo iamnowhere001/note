@@ -118,8 +118,26 @@ ALTER TABLE settings ADD COLUMN local_edit_seq INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE settings ADD COLUMN pending_json TEXT;
 `;
 
+/** v3（M6-07）：本机版本历史（设备本地，不参与同步） */
+const localV3 = /* sql */ `
+CREATE TABLE note_history (
+  id       INTEGER PRIMARY KEY AUTOINCREMENT,
+  note_id  TEXT NOT NULL,
+  content  TEXT NOT NULL,
+  saved_at INTEGER NOT NULL
+);
+CREATE INDEX idx_note_history_note ON note_history(note_id, saved_at DESC, id DESC);
+`;
+
+/** v4（M8-02 / ADR-0016）：时间胶囊解锁时间（NULL = 普通卡片） */
+const localV4 = /* sql */ `
+ALTER TABLE notes ADD COLUMN unlock_at INTEGER;
+`;
+
 export const LOCAL_MIGRATIONS = [
   { version: 1, name: 'init', sql: localV1 },
   { version: 2, name: 'sync_columns', sql: localV2 },
+  { version: 3, name: 'note_history', sql: localV3 },
+  { version: 4, name: 'time_capsule', sql: localV4 },
 ];
 export const LATEST_LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS[LOCAL_MIGRATIONS.length - 1]!.version;

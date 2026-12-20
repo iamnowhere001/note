@@ -1,5 +1,8 @@
+import { isSealed } from '@note/core';
 import { COPY } from '../copy.ts';
+import { formatUnlockDate } from '../capsules.ts';
 import { MemoCard } from '../components/MemoCard.tsx';
+import { IconLock } from '../components/Icon.tsx';
 import type { LocalNote } from '@note/sync';
 import type { NoteActions } from '../types.ts';
 
@@ -26,20 +29,42 @@ export function TrashView({ notes, now, onRestore, onDeleteForever, onTag }: Pro
         <p className="empty-state">{COPY.trashEmpty}</p>
       ) : (
         <ul className="memo-list mt-3 animate-in">
-          {trashed.map((n) => (
-            <MemoCard
-              key={n.id}
-              note={n}
-              now={now}
-              trashMode
-              onPin={() => undefined}
-              onEdit={() => undefined}
-              onDelete={() => undefined}
-              onTag={onTag}
-              onRestore={onRestore}
-              onDeleteForever={n.neverSynced ? onDeleteForever : undefined}
-            />
-          ))}
+          {trashed.map((n) =>
+            isSealed(n, now) ? (
+              <li key={n.id} className="memo-item">
+                <div className="flex items-center gap-2 text-[13.5px] text-[var(--ink)]">
+                  <IconLock size={15} />
+                  {COPY.trashCapsuleLocked}
+                </div>
+                <p className="mt-1.5 text-[12px] text-[var(--ink-muted)]">
+                  {COPY.capsulesUnlockAt} {formatUnlockDate(n.unlockAt ?? 0)}
+                </p>
+                <div className="mt-2 flex gap-2">
+                  <button type="button" className="btn btn-line" onClick={() => onRestore(n.id)}>
+                    {COPY.restore}
+                  </button>
+                  {n.neverSynced && (
+                    <button type="button" className="btn btn-line" onClick={() => onDeleteForever(n.id)}>
+                      {COPY.deleteForever}
+                    </button>
+                  )}
+                </div>
+              </li>
+            ) : (
+              <MemoCard
+                key={n.id}
+                note={n}
+                now={now}
+                trashMode
+                onPin={() => undefined}
+                onEdit={() => undefined}
+                onDelete={() => undefined}
+                onTag={onTag}
+                onRestore={onRestore}
+                onDeleteForever={n.neverSynced ? onDeleteForever : undefined}
+              />
+            ),
+          )}
         </ul>
       )}
     </div>

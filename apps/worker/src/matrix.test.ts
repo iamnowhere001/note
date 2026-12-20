@@ -174,7 +174,7 @@ describe('§6.7 同步边界矩阵补全', () => {
       h.env,
     );
     expect(res.status).toBe(426);
-    expect((await res.json()) as Record<string, unknown>).toMatchObject({ error: 'protocol_unsupported', minProtocol: 1 });
+    expect((await res.json()) as Record<string, unknown>).toMatchObject({ error: 'protocol_unsupported', minProtocol: 2 });
     expect(rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM changes')?.n).toBe(before);
   });
 });

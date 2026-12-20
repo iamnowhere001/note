@@ -203,6 +203,7 @@ pub fn clear_all_data(conn: &Connection) -> Result<(), LocalDbError> {
         "note_tags",
         "tags",
         "notes",
+        "note_history",
         "pending_mutations",
         "settings",
         "drafts",

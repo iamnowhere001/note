@@ -10,7 +10,7 @@ import { TopicMenu, type TopicMenuAction } from './TopicMenu.tsx';
 import { TopicRenameDialog } from './TopicRenameDialog.tsx';
 import { IconBook, IconCalendar, IconChart, IconCopy, IconList, IconShuffle, IconSliders, IconSync, IconTrash } from './Icon.tsx';
 
-export type NavKey = 'all' | 'review' | 'weekly' | 'conflicts' | 'random' | 'stats' | 'trash' | 'settings' | 'tag' | 'topic';
+export type NavKey = 'all' | 'review' | 'weekly' | 'conflicts' | 'random' | 'stats' | 'trash' | 'settings' | 'tag' | 'topic' | 'capsules' | 'onthisday';
 
 interface Props {
   nav: NavKey;

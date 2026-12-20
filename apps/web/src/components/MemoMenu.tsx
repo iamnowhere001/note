@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { COPY, wordCountLabel } from '../copy.ts';
 import { formatMonthDayTime, noteCharCount, type NoteView } from '../view.ts';
-import { IconCopy, IconEdit, IconLink, IconPin, IconTrash } from './Icon.tsx';
+import { openHistoryDialog } from '../historyOpen.ts';
+import { IconCopy, IconEdit, IconHistory, IconLink, IconPin, IconTrash } from './Icon.tsx';
 
 export type CopiedKind = 'content' | 'link' | null;
 
@@ -62,6 +63,18 @@ export function MemoMenu({ note, now, copied, onPin, onEdit, onCopyContent, onCo
       <button type="button" role="menuitem" className="memo-menu-item" onClick={onEdit}>
         <IconEdit size={15} />
         {COPY.edit}
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        className="memo-menu-item"
+        onClick={() => {
+          onClose();
+          openHistoryDialog(note.id);
+        }}
+      >
+        <IconHistory size={15} />
+        {COPY.historyTitle}
       </button>
       <button type="button" role="menuitem" className="memo-menu-item" onClick={onCopyContent}>
         <IconCopy size={15} />

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Sender};
 use std::thread;
 
-use note_local_db::{hash_origin, ExecResponse, LocalDb, SearchHit, SnapshotData, StoreOp};
+use note_local_db::{hash_origin, ExecResponse, LocalDb, NoteHistoryEntry, SearchHit, SnapshotData, StoreOp};
 use tauri::Manager;
 use tauri_plugin_global_shortcut::ShortcutState;
 
@@ -26,6 +26,10 @@ enum Job {
     Search {
         query: String,
         reply: Sender<Result<Vec<SearchHit>, String>>,
+    },
+    History {
+        note_id: String,
+        reply: Sender<Result<Vec<NoteHistoryEntry>, String>>,
     },
 }
 
@@ -71,6 +75,13 @@ impl DbActor {
                         };
                         let _ = reply.send(res);
                     }
+                    Job::History { note_id, reply } => {
+                        let res = match db.as_ref() {
+                            Some(local) => local.list_history(&note_id).map_err(|e| e.to_string()),
+                            None => Err("本地库尚未初始化".to_string()),
+                        };
+                        let _ = reply.send(res);
+                    }
                 }
             }
         });
@@ -107,6 +118,14 @@ impl DbActor {
         let (reply_tx, reply_rx) = mpsc::channel();
         self.tx
             .send(Job::Search { query, reply: reply_tx })
+            .map_err(|e| e.to_string())?;
+        reply_rx.recv().map_err(|e| e.to_string())?
+    }
+
+    fn history(&self, note_id: String) -> Result<Vec<NoteHistoryEntry>, String> {
+        let (reply_tx, reply_rx) = mpsc::channel();
+        self.tx
+            .send(Job::History { note_id, reply: reply_tx })
             .map_err(|e| e.to_string())?;
         reply_rx.recv().map_err(|e| e.to_string())?
     }
@@ -147,6 +166,14 @@ async fn db_exec(state: tauri::State<'_, AppState>, op: StoreOp) -> Result<ExecR
 async fn db_search(state: tauri::State<'_, AppState>, query: String) -> Result<Vec<SearchHit>, String> {
     let actor = state.actor.clone();
     tauri::async_runtime::spawn_blocking(move || actor.search(query))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn db_history(state: tauri::State<'_, AppState>, note_id: String) -> Result<Vec<NoteHistoryEntry>, String> {
+    let actor = state.actor.clone();
+    tauri::async_runtime::spawn_blocking(move || actor.history(note_id))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -218,6 +245,7 @@ pub fn run() {
             db_init,
             db_exec,
             db_search,
+            db_history,
             save_backup,
             quick::capture_submit,
             quick::take_capture_items,

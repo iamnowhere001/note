@@ -13,6 +13,7 @@ export interface NoteRow {
   attachments_json: string;
   rev: number;
   last_device_id: string;
+  unlock_at: number | null;
 }
 
 export interface RevisionRow {
@@ -24,6 +25,7 @@ export interface RevisionRow {
   attachments_json: string;
   updated_at: number;
   device_id: string;
+  unlock_at: number | null;
 }
 
 export interface SettingRow {
@@ -43,6 +45,8 @@ export interface NoteSnapshot {
   deletedAt: number | null;
   conflictOf: string | null;
   attachmentIds: string[];
+  /** 时间胶囊解锁时间；null = 普通卡片 */
+  unlockAt: number | null;
   rev: number;
 }
 
@@ -67,6 +71,7 @@ export function snapshotOf(row: NoteRow): NoteSnapshot {
     deletedAt: row.deleted_at,
     conflictOf: row.conflict_of,
     attachmentIds: idsOf(row.attachments_json),
+    unlockAt: row.unlock_at ?? null,
     rev: row.rev,
   };
 }
@@ -85,6 +90,7 @@ export function snapshotOfState(
     deletedAt: state.deletedAt,
     conflictOf: state.conflictOf,
     attachmentIds: state.attachmentIds,
+    unlockAt: state.unlockAt,
     rev: state.rev,
   };
 }
@@ -101,6 +107,7 @@ export function changePayload(snapshot: NoteSnapshot): string {
     deletedAt: snapshot.deletedAt,
     conflictOf: snapshot.conflictOf,
     attachmentIds: snapshot.attachmentIds,
+    unlockAt: snapshot.unlockAt ?? null,
     rev: snapshot.rev,
   });
 }
@@ -117,6 +124,7 @@ export function toExisting(row: NoteRow): ExistingNote {
     clientCreatedAt: row.client_created_at,
     updatedAt: row.updated_at,
     conflictOf: row.conflict_of,
+    unlockAt: row.unlock_at ?? null,
   };
 }
 

@@ -31,6 +31,7 @@ function note(id: string, over: Partial<LocalNote> = {}): LocalNote {
     dirty: false,
     localEditSeq: 0,
     neverSynced: false,
+    unlockAt: null,
     ...over,
   };
 }

@@ -146,7 +146,7 @@ export function deleteDraft(exec: SqlExecutor, key: string): void {
 }
 
 export function clearAllData(exec: SqlExecutor): void {
-  for (const table of ['notes_fts', 'note_tags', 'tags', 'notes', 'pending_mutations', 'settings', 'drafts']) {
+  for (const table of ['notes_fts', 'note_tags', 'tags', 'notes', 'note_history', 'pending_mutations', 'settings', 'drafts']) {
     exec.exec(`DELETE FROM ${table}`);
   }
   exec.run('DELETE FROM local_meta WHERE key = ?', [META_KEY]);

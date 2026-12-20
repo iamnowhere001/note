@@ -4,7 +4,7 @@ use rusqlite::Row;
 
 use crate::types::LocalNote;
 
-pub const NOTE_COLUMNS: &str = "id, content, created_at, client_created_at, updated_at, pinned, deleted_at, conflict_of, attachments_json, server_rev, dirty, local_edit_seq, never_synced";
+pub const NOTE_COLUMNS: &str = "id, content, created_at, client_created_at, updated_at, pinned, deleted_at, conflict_of, attachments_json, server_rev, dirty, local_edit_seq, never_synced, unlock_at";
 
 pub fn prefixed_columns(prefix: &str) -> String {
     NOTE_COLUMNS
@@ -34,5 +34,6 @@ pub fn row_to_note(row: &Row<'_>) -> rusqlite::Result<LocalNote> {
         dirty: row.get::<_, i64>(10)? == 1,
         local_edit_seq: row.get(11)?,
         never_synced: row.get::<_, i64>(12)? == 1,
+        unlock_at: row.get(13)?,
     })
 }

@@ -141,9 +141,15 @@ CREATE TABLE webauthn_challenges (
 );
 `;
 
+const m0004 = /* sql */ `
+ALTER TABLE notes ADD COLUMN unlock_at INTEGER;
+ALTER TABLE note_revisions ADD COLUMN unlock_at INTEGER;
+`;
+
 export const SERVER_MIGRATIONS: Migration[] = [
   { version: 1, name: 'init', sql: m0001 },
   { version: 2, name: 'api_tokens', sql: m0002 },
   { version: 3, name: 'passkeys', sql: m0003 },
+  { version: 4, name: 'time_capsule', sql: m0004 },
 ];
 export const LATEST_SERVER_SCHEMA_VERSION = SERVER_MIGRATIONS[SERVER_MIGRATIONS.length - 1]!.version;

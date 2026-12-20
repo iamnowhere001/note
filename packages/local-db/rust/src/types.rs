@@ -23,6 +23,8 @@ pub struct LocalNote {
     pub dirty: bool,
     pub local_edit_seq: i64,
     pub never_synced: bool,
+    #[serde(default)]
+    pub unlock_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -34,6 +36,16 @@ pub struct PendingPayload {
     pub deleted_at: Option<i64>,
     pub conflict_of: Option<String>,
     pub attachment_ids: Vec<String>,
+    #[serde(default)]
+    pub unlock_at: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct NoteHistoryEntry {
+    pub id: i64,
+    pub content: String,
+    pub saved_at: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -117,6 +129,7 @@ pub enum StoreOp {
     ClearAll,
     ClearImageCache,
     ImportSnapshot { snapshot: SnapshotData },
+    PutHistory { note_id: String, content: String, saved_at: i64 },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
