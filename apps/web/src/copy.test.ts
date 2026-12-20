@@ -77,6 +77,14 @@ const REQUIRED_KEYS = [
   'topicMore',
   'topicEmpty',
   'topicMissing',
+  'navWeekly',
+  'weeklyTitle',
+  'weeklyEmpty',
+  'weeklyStatNotes',
+  'weeklyStatDays',
+  'weeklyHeatTitle',
+  'weeklyTagsTitle',
+  'weeklyPicksTitle',
 ] as const;
 
 describe('文案快照（copy.ts 是界面文案唯一来源）', () => {

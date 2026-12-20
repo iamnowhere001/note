@@ -20,6 +20,7 @@ function safeDecode(text: string): string {
 export function parseHash(hash: string): Route {
   const h = (hash.replace(/^#/, '') || '/').split('?')[0] ?? '/';
   if (h.startsWith('/review')) return { view: 'review', tagKey: null, focusId: null, topicId: null };
+  if (h.startsWith('/weekly')) return { view: 'weekly', tagKey: null, focusId: null, topicId: null };
   if (h.startsWith('/random')) return { view: 'random', tagKey: null, focusId: null, topicId: null };
   if (h.startsWith('/stats')) return { view: 'stats', tagKey: null, focusId: null, topicId: null };
   if (h.startsWith('/trash')) return { view: 'trash', tagKey: null, focusId: null, topicId: null };

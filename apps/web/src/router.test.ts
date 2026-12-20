@@ -5,6 +5,7 @@ describe('hash 路由解析', () => {
   it('识别各视图与带编码的标签 / 主题 / 定位卡片', () => {
     expect(parseHash('')).toEqual({ view: 'all', tagKey: null, focusId: null, topicId: null });
     expect(parseHash('#/review')).toEqual({ view: 'review', tagKey: null, focusId: null, topicId: null });
+    expect(parseHash('#/weekly')).toEqual({ view: 'weekly', tagKey: null, focusId: null, topicId: null });
     expect(parseHash('#/settings')).toEqual({ view: 'settings', tagKey: null, focusId: null, topicId: null });
     expect(parseHash('#/tags/%E5%B7%A5%E4%BD%9C%2F%E8%AE%B0%E5%BD%95')).toEqual({
       view: 'tag',

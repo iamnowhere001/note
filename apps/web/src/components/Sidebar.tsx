@@ -8,9 +8,9 @@ import { sideCharStat } from '../view.ts';
 import { TagTree } from './TagTree.tsx';
 import { TopicMenu, type TopicMenuAction } from './TopicMenu.tsx';
 import { TopicRenameDialog } from './TopicRenameDialog.tsx';
-import { IconBook, IconChart, IconList, IconShuffle, IconSliders, IconSync, IconTrash } from './Icon.tsx';
+import { IconBook, IconCalendar, IconChart, IconList, IconShuffle, IconSliders, IconSync, IconTrash } from './Icon.tsx';
 
-export type NavKey = 'all' | 'review' | 'random' | 'stats' | 'trash' | 'settings' | 'tag' | 'topic';
+export type NavKey = 'all' | 'review' | 'weekly' | 'random' | 'stats' | 'trash' | 'settings' | 'tag' | 'topic';
 
 interface Props {
   nav: NavKey;
@@ -37,6 +37,7 @@ interface Props {
 const NAV_ITEMS: Array<{ key: NavKey; route: string; label: string; icon: typeof IconList }> = [
   { key: 'all', route: '#/', label: COPY.navAll, icon: IconList },
   { key: 'review', route: '#/review', label: COPY.navReview, icon: IconBook },
+  { key: 'weekly', route: '#/weekly', label: COPY.navWeekly, icon: IconCalendar },
   { key: 'random', route: '#/random', label: COPY.navRandom, icon: IconShuffle },
   { key: 'stats', route: '#/stats', label: COPY.navStats, icon: IconChart },
 ];

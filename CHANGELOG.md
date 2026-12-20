@@ -6,6 +6,7 @@
 
 ### Added
 
+- **M6-05 每周回顾：确定性周报页**：完成：新增每周回顾页 #/weekly（侧栏独立入口）：按本地自然周（周一起）确定性聚合本周卡片数、活跃天数、7 天热力片段与活跃标签，并确定性抽 3 张本周卡片重读；空周显示空态，无连续天数惩罚。\n构建：首屏 JS 158.5KB / CSS 13.2KB，pnpm verify、E2E 视觉快照与无障碍/关键路径通过；服务端与 SQLite 迁移未改。
 - **M6-04 主题视图：把一次搜索保存为侧栏入口**：完成：搜索浮层可「存为主题」（纯函数校验名称/查询/去重/上限）；主题存同步 settings.value.savedSearches（ADR-0011），侧栏仅有主题时显示分组与实时计数，支持重命名与删除撤销；#/topic/<id> 进入只读查询视图（MemoCard/MemoList readOnly，无编辑与写操作菜单）。抽离 SearchHighlighted、localSearch、syncStatusText 保持单文件 ≤400 行；服务端与 SQLite 迁移未改；pnpm verify 与 E2E 关键路径/无障碍/视觉快照通过。
 - **M6-03 搜索记忆、拼音匹配、补全与排序**：完成：本地最近搜索（去重置顶/上限 8/一键清除）、拼音与首字母本地派生索引（public/pinyin.json 懒加载 + 常见多音字补充）、#标签与 has:/is:/after:/before: 字段补全、结果相关度/时间切换并记忆。\n构建：拼音表不占首屏资产，首屏 JS 153.9KB；服务端与 SQLite 迁移均未改。\n偏差：Foundation 单字转写只给一个读音，多音字用常见补充表覆盖（如 睡觉 shuijiao）。
 - **M6-02 移动端 PWA 与分享目标**：完成：manifest/192·512 图标/Apple 元信息、手写 Service Worker 离线壳（构建注入版本与 sw-assets.json 预缓存清单）、GET share target 预填输入台、安装按钮与移动端安全区适配。\n构建：_headers 对 sw.js/sw-assets.json/manifest 设 no-cache；SW 仅生产态非 Tauri 注册。\n偏差：无新增依赖；deploy/ 静态产物将在收尾统一重生成。

@@ -8,6 +8,7 @@ import { SearchOverlay } from './components/SearchOverlay.tsx';
 import { FallbackNotice, StorageFullBanner } from './components/NoticeBanners.tsx';
 import { ToastView, type ToastState } from './components/Toast.tsx';
 import { ReviewView } from './views/ReviewView.tsx';
+import { WeeklyView } from './views/WeeklyView.tsx';
 import { RandomView } from './views/RandomView.tsx';
 import { StatsView } from './views/StatsView.tsx';
 import { TrashView } from './views/TrashView.tsx';
@@ -334,6 +335,15 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
             {base.view === 'review' && (
               <ReviewView
                 notes={shownNotes}
+                now={now}
+                userKey={email ?? 'local'}
+                onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
+                {...actions}
+              />
+            )}
+            {base.view === 'weekly' && (
+              <WeeklyView
+                notes={notes}
                 now={now}
                 userKey={email ?? 'local'}
                 onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}

@@ -26,6 +26,20 @@ export const COPY = {
   reviewReminderBody: '旧卡片里挑了几张，回来看看。',
   reviewReminderToast: '今天的回顾已经准备好了。',
   reviewGo: '去回顾',
+  weeklyTitle: '每周回顾',
+  weeklyEmpty: '这一周还没有写下卡片。什么时候想记，都可以回来。',
+  weeklyStatNotes: '本周卡片',
+  weeklyStatDays: '活跃天数',
+  weeklyStatTags: '活跃标签',
+  weeklyHeatTitle: '这一周的热力',
+  weeklyTagsTitle: '活跃标签',
+  weeklyTagsEmpty: '这一周还没有标签。',
+  weeklyPicksTitle: '重读三张',
+  weeklyDayNone: '没有记录',
+  weeklyDayShort: '张',
+  unitNotes: '张',
+  unitDays: '天',
+  unitTags: '个',
   randomTitle: '随机漫步',
   randomAll: '全部',
   randomEmpty: '还没有卡片。先去时间线写一张吧。',
@@ -57,6 +71,7 @@ export const COPY = {
   more: '更多',
   navAll: '全部卡片',
   navReview: '每日回顾',
+  navWeekly: '每周回顾',
   navRandom: '随机漫步',
   navStats: '统计',
   navTrash: '回收站',
@@ -256,6 +271,24 @@ export const COPY = {
 
 export function wordCountLabel(count: number): string {
   return `字数统计：${count}`;
+}
+
+export const WEEKDAY_SHORT = ['一', '二', '三', '四', '五', '六', '日'] as const;
+
+export function weeklySubtitle(weekLabel: string): string {
+  return `${weekLabel} · 周一至周日`;
+}
+
+export function weeklyHeatSummary(activeDays: number): string {
+  return `本周有 ${activeDays} 天记录了卡片`;
+}
+
+export function weeklyPicksHint(noteCount: number): string {
+  return `从本周 ${noteCount} 张卡片里抽 ${Math.min(noteCount, 3)} 张重读`;
+}
+
+export function weeklyDayCount(count: number): string {
+  return `${count} 张卡片`;
 }
 
 export function reviewSubtitle(days: number, count: number): string {

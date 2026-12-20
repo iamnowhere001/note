@@ -1739,6 +1739,52 @@
     box-shadow: var(--shadow-xs), inset 0 0 0 1px var(--line-soft);
   }
 
+  /* ---------- 每周回顾（M6-05） ---------- */
+  .weekly-heat {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .weekly-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .weekly-day-name {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+  }
+
+  .weekly-day-cell {
+    width: 100%;
+    max-width: 56px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid var(--line-hair);
+    background: var(--line);
+  }
+
+  .weekly-day.is-today .weekly-day-cell {
+    box-shadow: 0 0 0 1.5px var(--accent);
+  }
+
+  .weekly-day.is-today .weekly-day-name {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .weekly-day-count {
+    min-height: 15px;
+    font-size: 11px;
+    line-height: 15px;
+    color: var(--ink-muted);
+  }
+
   /* ---------- 统计 ---------- */
   .stat-card {
     padding: 19px 22px 18px;
