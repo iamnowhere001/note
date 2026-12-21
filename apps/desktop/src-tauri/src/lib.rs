@@ -9,6 +9,7 @@ use note_local_db::{hash_origin, ExecResponse, LocalDb, NoteHistoryEntry, Search
 use tauri::Manager;
 use tauri_plugin_global_shortcut::ShortcutState;
 
+mod deploy;
 mod menu;
 mod quick;
 mod update;
@@ -324,6 +325,7 @@ pub fn run() {
             update::update_check,
             update::update_download,
             update::update_restart,
+            deploy::cf_deploy,
         ])
         .setup(|app| {
             let handle = app.handle();

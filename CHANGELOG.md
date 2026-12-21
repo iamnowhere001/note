@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- **部署路线 A/B：不绑信用卡、零必填机密的一键部署**：完成：Worker 新增 D1 分块对象存储（无 R2 绑定也能存图片/备份）、首次请求自动迁移、`/setup` 页面 60 分钟窗口内一键生成连接链接（`/#setup=<token>` 自动填入设置）；`deploy/` 重新生成，`wrangler.toml` 只声明 D1（无 database_id、无 R2）、`package.json` 无必填机密表单；桌面端设置新增「用 Cloudflare 令牌一键部署」（仅建 D1 + Worker，不建 R2，自动开通 workers.dev 并回填连接信息），构建时内嵌 `deploy/` 产物；`docs/deploy.md`、README、自部署脚本同步更新。；偏差：Cloudflare API 不允许浏览器跨源，路线 B 仅桌面端可用；复用 lock 中已有 reqwest/rustls/ring 与 sha2，未引入新的 crate 包；真实 Cloudflare 账号下的按钮部署与令牌部署尚未端到端实测（仅 wrangler dry-run、单测与桌面端 Rust 单测覆盖）。；验证：`pnpm verify` 全绿；桌面端 `cargo test --lib` 17 例全过（含 deploy 7 例）；`pnpm selfhost:bundle` 重新生成 deploy/ 40 个条目。
+
 ## [0.1.1] - 2026-12-20
 
 ### Added

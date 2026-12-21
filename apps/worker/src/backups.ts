@@ -1,6 +1,7 @@
 /** 客户端生成的每周逻辑备份（v3.0 §7）：Worker 只做鉴权 + 转存 R2，几乎不耗 CPU */
 import { z } from 'zod';
 import { nowOf, type Env, type R2BucketLike } from './types.ts';
+import { storeOf } from './storage.ts';
 import { isSha256Hex, json } from './util.ts';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -60,7 +61,7 @@ export async function putBackupPart(env: Env, date: string, nRaw: string, reques
   if (buf.length === 0) return json({ error: 'bad_request', message: '空分片' }, 400);
   if (buf.length > MAX_PART_BYTES) return json({ error: 'payload_too_large', message: '单片备份不能超过 4MB' }, 413);
   const key = `backups/${date}/parts/${n}.gz`;
-  await env.FILES.put(key, buf, { httpMetadata: { contentType: 'application/gzip' }, sha256: sha });
+  await storeOf(env).put(key, buf, { httpMetadata: { contentType: 'application/gzip' }, sha256: sha });
   return json({ ok: true, date, part: n, bytes: buf.length, sha256: sha });
 }
 
@@ -71,28 +72,29 @@ export async function completeBackup(env: Env, date: string, body: unknown): Pro
     return json({ error: 'bad_request', message: `manifest 不合法：${parsed.error.issues[0]?.message ?? ''}` }, 400);
   }
   const { parts, counts } = parsed.data;
-  const keys = new Set(await listAllKeys(env.FILES, `backups/${date}/parts/`));
+  const files = storeOf(env);
+  const keys = new Set(await listAllKeys(files, `backups/${date}/parts/`));
   // 只允许一份完整、恰好匹配分片清单的备份：多余的旧分片会让恢复歧义
   const expected = new Set(parts.map((p) => `backups/${date}/parts/${p.n}.gz`));
   if (keys.size !== expected.size || [...expected].some((k) => !keys.has(k))) {
     return json({ error: 'incomplete', message: '分片与 manifest 不一致；请重新上传或换个日期' }, 409);
   }
   const manifest = { version: 1, date, parts, counts, completedAt: nowOf(env) };
-  await env.FILES.put(`backups/${date}/manifest.json`, JSON.stringify(manifest), {
+  await files.put(`backups/${date}/manifest.json`, JSON.stringify(manifest), {
     httpMetadata: { contentType: 'application/json' },
   });
   // 只保留最近 12 份（按日期倒序）
-  const allDates = datesOf(await listAllKeys(env.FILES, 'backups/'));
+  const allDates = datesOf(await listAllKeys(files, 'backups/'));
   const toDelete = allDates.slice(KEEP_BACKUPS);
   for (const d of toDelete) {
-    const old = await listAllKeys(env.FILES, `backups/${d}/`);
-    if (old.length > 0) await env.FILES.delete(old);
+    const old = await listAllKeys(files, `backups/${d}/`);
+    if (old.length > 0) await files.delete(old);
   }
   return json({ ok: true, date, parts: parts.length, kept: allDates.slice(0, KEEP_BACKUPS), deleted: toDelete });
 }
 
 export async function listBackups(env: Env): Promise<Response> {
-  const keys = await listAllKeys(env.FILES, 'backups/');
+  const keys = await listAllKeys(storeOf(env), 'backups/');
   const backups = datesOf(keys).map((date) => ({
     date,
     parts: keys.filter((k) => k.startsWith(`backups/${date}/parts/`)).length,
@@ -103,7 +105,8 @@ export async function listBackups(env: Env): Promise<Response> {
 
 export async function deleteBackup(env: Env, date: string): Promise<Response> {
   if (!isValidDate(date)) return json({ error: 'bad_request', message: '日期必须是 YYYY-MM-DD' }, 400);
-  const keys = await listAllKeys(env.FILES, `backups/${date}/`);
-  if (keys.length > 0) await env.FILES.delete(keys);
+  const files = storeOf(env);
+  const keys = await listAllKeys(files, `backups/${date}/`);
+  if (keys.length > 0) await files.delete(keys);
   return json({ ok: true, date, deleted: keys.length });
 }

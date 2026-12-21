@@ -9,6 +9,7 @@ import {
   type Env,
   type R2BucketLike,
 } from './types.ts';
+import { storeOf } from './storage.ts';
 import { isSha256Hex, randomToken, sha256Hex, timingSafeEqualStr } from './util.ts';
 
 export interface AccountRow {
@@ -160,8 +161,8 @@ export async function authenticate(env: Env, request: Request): Promise<AuthCont
   return { account, device, session: row };
 }
 
-export async function deleteAllCloudData(env: Env, files: R2BucketLike, now: number): Promise<void> {
-  // 先删 R2 对象（分页），再清 D1
+export async function deleteAllCloudData(env: Env, files: R2BucketLike = storeOf(env), now = nowOf(env)): Promise<void> {
+  // 先删对象（R2 或 D1 分块），再清 D1
   for (const prefix of ['a/', 'backups/']) {
     let cursor: string | undefined;
     for (let guard = 0; guard < 1000; guard += 1) {
@@ -183,6 +184,8 @@ export async function deleteAllCloudData(env: Env, files: R2BucketLike, now: num
     'changes',
     'mutation_results',
     'attachments',
+    'blobs',
+    'setup_state',
     'settings',
     'account',
   ];

@@ -1,6 +1,6 @@
 # note
 
-本地优先、单账号、BYOC 的卡片笔记：数据先写在本机，离线也能完整记录、搜索与回顾；需要多设备时，部署到**你自己的 Cloudflare 免费账号**（Worker + D1 + R2，不需要 Workers Paid）。
+本地优先、单账号、BYOC 的卡片笔记：数据先写在本机，离线也能完整记录、搜索与回顾；需要多设备时，部署到**你自己的 Cloudflare 免费账号**（Worker + D1，附件与备份分块存 D1；不需要 R2、Workers Paid 或绑定信用卡）。
 
 - 暖金琥珀配色的极简时间线：写下 → `⌘Enter` 记下，其余交给时间。
 - 搜索、标签、每日回顾、随机漫步、热力图统计、卡片联想全部在本地完成；服务端不保存任何派生数据。
@@ -40,7 +40,7 @@
 pnpm install
 pnpm verify          # 守卫 + 自部署脚本单测 + 类型检查/单测 + 同步集成 + 本地库契约 + 构建 + 预算
 pnpm dev:web         # Web 客户端（Vite 代理 /api → 127.0.0.1:8787）
-pnpm dev:worker      # 本地 Worker（wrangler dev，D1/R2 本地模拟）
+pnpm dev:worker      # 本地 Worker（wrangler dev，D1 本地模拟）
 pnpm desktop:dev     # 桌面端（Tauri）
 ```
 
@@ -54,17 +54,17 @@ note 只有「自己的服务器」一种同步方案：不需要注册 note 账
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note-deploy)
 
-按提示填写 `SETUP_TOKEN`（自己生成一串随机值，例如 `openssl rand -hex 24`），完成后打开分配的 Workers 地址 → 设置 → 同步 → 填写服务器地址 → 测试并继续 → 用 `SETUP_TOKEN` 初始化管理员账号。
+部署页不需要填写任何机密，也不绑定 R2/信用卡。完成后打开分配的 Workers 地址（未初始化会进入 `/setup`）→ 点「设置这台服务器」生成一次性连接链接（部署后 60 分钟内有效）→ 打开链接预填密钥 → 设置邮箱和密码。桌面端还支持用 Cloudflare API 令牌在应用内一键部署（设置 → 同步）。
 
 **方式二：一条命令**
 
 ```bash
-pnpm selfhost          # 登录 Cloudflare → 建 D1/R2 → 迁移 → 写密钥 → 构建 → 部署（幂等，可重复运行）
+pnpm selfhost          # 登录 Cloudflare → 建 D1 → 迁移 → 写密钥 → 构建 → 部署（幂等，无需 R2/信用卡）
 pnpm selfhost:doctor   # 自检：登录/配置/资源/迁移/密钥/健康检查
 pnpm selfhost:upgrade  # 升级：先记 D1 Time Travel 回滚点 → 只跑新增迁移 → 重新部署
 ```
 
-`SETUP_TOKEN` 与 `wrangler.selfhost.toml` 只写在本机且已 gitignore。部署后打开 Worker 域名（或桌面端「设置 → 同步」），填入服务器地址、`SETUP_TOKEN` 完成初始化；密码只在本机用 Argon2id 派生密钥，服务器只保存派生值的哈希。多台设备登录同一账号即可同步（默认 push ≤3 / pull ≤50 条，失败自动减半退避）。
+`SETUP_TOKEN` 与 `wrangler.selfhost.toml` 只写在本机且已 gitignore。部署后打开 Worker 域名（或桌面端「设置 → 同步」），按 `/setup` 引导完成初始化；密码只在本机用 Argon2id 派生密钥，服务器只保存派生值的哈希。多台设备登录同一账号即可同步（默认 push ≤3 / pull ≤50 条，失败自动减半退避）。
 
 **桌面端远程同步**：桌面端默认本地模式；设置 → 同步 → 填写自己的服务器地址 → 测试并继续 → 登录/初始化后切到该服务器的本地库，首次连接会把本机模式里已有的卡片并入并上传；「断开并切回本地模式」不会删除任何数据。
 

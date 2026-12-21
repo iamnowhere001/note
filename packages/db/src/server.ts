@@ -146,10 +146,34 @@ ALTER TABLE notes ADD COLUMN unlock_at INTEGER;
 ALTER TABLE note_revisions ADD COLUMN unlock_at INTEGER;
 `;
 
+const m0005 = /* sql */ `
+CREATE TABLE blobs (
+  key   TEXT NOT NULL,
+  chunk INTEGER NOT NULL,
+  data  BLOB NOT NULL,
+  PRIMARY KEY (key, chunk)
+);
+
+CREATE TABLE setup_state (
+  k TEXT PRIMARY KEY,
+  v TEXT NOT NULL
+);
+`;
+
 export const SERVER_MIGRATIONS: Migration[] = [
   { version: 1, name: 'init', sql: m0001 },
   { version: 2, name: 'api_tokens', sql: m0002 },
   { version: 3, name: 'passkeys', sql: m0003 },
   { version: 4, name: 'time_capsule', sql: m0004 },
+  { version: 5, name: 'd1_storage_and_setup', sql: m0005 },
 ];
+
+/** 与 apps/worker/migrations 下文件名一一对应；Worker 自迁移写入 d1_migrations 的 name 与此一致 */
+export const SERVER_MIGRATION_FILES = [
+  '0001_init.sql',
+  '0002_api_tokens.sql',
+  '0003_passkeys.sql',
+  '0004_time_capsule.sql',
+  '0005_d1_storage_and_setup.sql',
+] as const;
 export const LATEST_SERVER_SCHEMA_VERSION = SERVER_MIGRATIONS[SERVER_MIGRATIONS.length - 1]!.version;

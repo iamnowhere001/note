@@ -26,8 +26,9 @@ test('renderSelfhostConfig 生成的配置可被解析回同一组值，且不�
   assert.equal(parsed.workerName, 'note');
   assert.equal(parsed.databaseId, '11111111-2222-3333-4444-555555555555');
   assert.equal(parsed.databaseName, 'note-db');
-  assert.equal(parsed.bucketName, 'note-files');
-  assert.match(text, /run_worker_first = \["\/api\/\*"\]/);
+  assert.match(text, /run_worker_first = \["\/", "\/api\/\*", "\/setup"\]/);
+  assert.match(text, /\[version_metadata\]/);
+  assert.ok(!text.includes('r2_buckets'));
   assert.match(text, /migrations_dir = "migrations"/);
   assert.ok(!text.includes('REPLACE_WITH'));
 });

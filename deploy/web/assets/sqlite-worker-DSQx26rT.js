@@ -126,6 +126,18 @@ CREATE TABLE webauthn_challenges (
 `},{version:4,name:`time_capsule`,sql:`
 ALTER TABLE notes ADD COLUMN unlock_at INTEGER;
 ALTER TABLE note_revisions ADD COLUMN unlock_at INTEGER;
+`},{version:5,name:`d1_storage_and_setup`,sql:`
+CREATE TABLE blobs (
+  key   TEXT NOT NULL,
+  chunk INTEGER NOT NULL,
+  data  BLOB NOT NULL,
+  PRIMARY KEY (key, chunk)
+);
+
+CREATE TABLE setup_state (
+  k TEXT PRIMARY KEY,
+  v TEXT NOT NULL
+);
 `}];i[i.length-1].version;let a=[{version:1,name:`init`,sql:`
 CREATE TABLE notes (
   id                TEXT PRIMARY KEY,

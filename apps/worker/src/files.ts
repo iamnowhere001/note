@@ -1,6 +1,7 @@
 /** 附件上传 / 下载（v3.0 §5.9）：Worker 不重算大文件哈希，交由 R2 PUT 的 sha256 校验；魔数 + 大小 + MIME 白名单 */
 import { isUuid } from '@note/core';
 import { nowOf, type Env } from './types.ts';
+import { storeOf } from './storage.ts';
 import { isSha256Hex, json } from './util.ts';
 
 export const MAX_ORIG_BYTES = 10 * 1024 * 1024;
@@ -75,7 +76,7 @@ export async function handleFilePut(env: Env, attachmentId: string, kind: string
       return json({ error: 'conflict', message: '同一附件 ID 已存在不同内容' }, 409);
     }
     // 先转存 R2（sha256 校验失败会抛错，不落 D1 行）
-    await env.FILES.put(r2Key(attachmentId, 'orig'), buf, { httpMetadata: { contentType: mime }, sha256: declaredSha });
+    await storeOf(env).put(r2Key(attachmentId, 'orig'), buf, { httpMetadata: { contentType: mime }, sha256: declaredSha });
     try {
       await db
         .prepare('INSERT INTO attachments (id, note_id, mime, bytes, sha256, created_at) VALUES (?, NULL, ?, ?, ?, ?)')
@@ -94,7 +95,7 @@ export async function handleFilePut(env: Env, attachmentId: string, kind: string
   if (!existing) return json({ error: 'not_found', message: '请先上传原图（kind=orig）' }, 404);
   if (existing.thumb_sha256 === declaredSha) return new Response(null, { status: 204 });
   if (existing.thumb_sha256 !== null) return json({ error: 'conflict', message: '该附件的缩略图已存在不同内容' }, 409);
-  await env.FILES.put(r2Key(attachmentId, 'thumb'), buf, { httpMetadata: { contentType: mime }, sha256: declaredSha });
+  await storeOf(env).put(r2Key(attachmentId, 'thumb'), buf, { httpMetadata: { contentType: mime }, sha256: declaredSha });
   await db
     .prepare('UPDATE attachments SET thumb_sha256 = ? WHERE id = ? AND thumb_sha256 IS NULL')
     .bind(declaredSha, attachmentId)
@@ -111,7 +112,7 @@ export async function handleFileGet(env: Env, attachmentId: string, kind: string
   if (!sha) return json({ error: 'not_found', message: '缩略图尚未生成' }, 404);
   const etag = `"${sha}"`;
   if (request.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers: { ETag: etag } });
-  const obj = await env.FILES.get(r2Key(attachmentId, kind));
+  const obj = await storeOf(env).get(r2Key(attachmentId, kind));
   if (!obj) return json({ error: 'not_found', message: '对象存储中不存在该文件' }, 404);
   const body = await obj.arrayBuffer();
   const type = kind === 'orig' ? row.mime : (obj.httpMetadata?.contentType ?? 'image/webp');

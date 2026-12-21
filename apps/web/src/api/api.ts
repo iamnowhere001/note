@@ -8,11 +8,11 @@ import { clearDesktopToken, readDesktopToken, saveDesktopToken } from './desktop
 import { isTauri } from '../app/tauri.ts';
 
 /** Web 同源依赖 HttpOnly Cookie；桌面端跨源用 Authorization: Bearer（不携带 Cookie） */
-function credentialsFor(): RequestCredentials {
+export function credentialsFor(): RequestCredentials {
   return isTauri() ? 'omit' : 'include';
 }
 
-function authHeaders(baseUrl: string, extra: Record<string, string> = {}): Record<string, string> {
+export function authHeaders(baseUrl: string, extra: Record<string, string> = {}): Record<string, string> {
   const headers: Record<string, string> = { ...extra };
   if (isTauri()) {
     const token = readDesktopToken(baseUrl);

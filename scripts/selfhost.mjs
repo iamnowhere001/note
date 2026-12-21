@@ -138,34 +138,16 @@ function ensureD1(existingConfig) {
   return id;
 }
 
-function ensureR2(bucketName) {
-  log('③ 准备 R2 存储桶（附件与备份）…');
-  if (dryRun) {
-    log(`  [dry-run] $ wrangler r2 bucket create ${bucketName}（已存在视为成功）`);
-    return;
-  }
-  const res = wrangler(['r2', 'bucket', 'create', bucketName]);
-  if (res.status === 0) {
-    log(`  R2 就绪：${bucketName}`);
-    return;
-  }
-  if (isAlreadyExistsError(`${res.stdout}\n${res.stderr}`)) {
-    log(`  R2 已存在：${bucketName}，跳过。`);
-    return;
-  }
-  fail(`创建 R2 存储桶失败：${(res.stderr || res.stdout).trim().slice(0, 400)}`);
-}
-
 function ensureConfig(databaseId) {
   const existing = existsSync(CONFIG_PATH) ? readFileSync(CONFIG_PATH, 'utf8') : '';
   const parsed = existing ? parseSelfhostConfig(existing) : null;
   if (parsed && isRealDatabaseId(parsed.databaseId) && parsed.databaseId === databaseId) {
-    log(`④ 部署配置已存在：apps/worker/${CONFIG_REL}（保持不变）`);
+    log(`③ 部署配置已存在：apps/worker/${CONFIG_REL}（保持不变）`);
     return parsed;
   }
-  const next = { workerName: parsed?.workerName ?? DEFAULTS.workerName, databaseName: parsed?.databaseName ?? DEFAULTS.databaseName, bucketName: parsed?.bucketName ?? DEFAULTS.bucketName, databaseId };
+  const next = { workerName: parsed?.workerName ?? DEFAULTS.workerName, databaseName: parsed?.databaseName ?? DEFAULTS.databaseName, databaseId };
   if (!dryRun) writeFileSync(CONFIG_PATH, renderSelfhostConfig(next));
-  log(`④ 写入部署配置：apps/worker/${CONFIG_REL}`);
+  log(`③ 写入部署配置：apps/worker/${CONFIG_REL}`);
   return next;
 }
 
@@ -196,30 +178,29 @@ async function cmdUp() {
   log(`note 自部署计划${dryRun ? '（dry-run：只打印，不联网、不写文件）' : ''}`);
   ensureLoggedIn();
   const databaseId = ensureD1(existingConfig);
-  ensureR2(existingConfig?.bucketName ?? DEFAULTS.bucketName);
   const cfg = ensureConfig(databaseId);
 
-  log('⑤ 准备首次初始化令牌 SETUP_TOKEN…');
+  log('④ 准备首次初始化令牌 SETUP_TOKEN…');
   const token = existingEnv.SETUP_TOKEN || generateSetupToken();
   if (existingEnv.SETUP_TOKEN) log('  沿用 .env.selfhost 里已有的 SETUP_TOKEN（不覆盖）。');
   else log(dryRun ? '  将生成新的随机 SETUP_TOKEN（dry-run 不写入；正式运行只写入本机 .env.selfhost，权限 600）。' : '  已生成新的随机 SETUP_TOKEN（只写入本机 .env.selfhost，权限 600）。');
   writeEnv({ SETUP_TOKEN: token, D1_DATABASE_ID: databaseId });
 
-  log('⑥ 写入 Worker 密钥 SETUP_TOKEN…');
+  log('⑤ 写入 Worker 密钥 SETUP_TOKEN…');
   const secret = wrangler(['secret', 'put', 'SETUP_TOKEN', '--config', CONFIG_REL], { cwd: WORKER_DIR, input: `${token}\n` });
   if (secret.status !== 0) {
     log(`  ⚠ 写入密钥失败（可在 Cloudflare 控制台手动添加 SETUP_TOKEN）：${(secret.stderr || secret.stdout).trim().slice(0, 300)}`);
   }
 
-  log('⑦ 应用 D1 迁移…');
+  log('⑥ 应用 D1 迁移…');
   const mig = wrangler(['d1', 'migrations', 'apply', cfg.databaseName, '--remote', '--config', CONFIG_REL], { cwd: WORKER_DIR });
   if (mig.status !== 0) fail(`D1 迁移失败：${(mig.stderr || mig.stdout).trim().slice(0, 500)}`);
 
-  log('⑧ 构建 Web 静态资源…');
+  log('⑦ 构建 Web 静态资源…');
   const build = run('pnpm', ['--filter', '@note/web', 'build']);
   if (build.status !== 0) fail(`Web 构建失败：${(build.stderr || build.stdout).trim().slice(0, 500)}`);
 
-  log('⑨ 部署 Worker（含静态资源）…');
+  log('⑧ 部署 Worker（含静态资源）…');
   const deploy = wrangler(['deploy', '--config', CONFIG_REL], { cwd: WORKER_DIR });
   if (deploy.status !== 0) fail(`部署失败：${(deploy.stderr || deploy.stdout).trim().slice(0, 500)}`);
   const url = parseDeployUrl(`${deploy.stdout}\n${deploy.stderr}`) ?? existingEnv.WORKER_URL ?? '';
@@ -228,7 +209,7 @@ async function cmdUp() {
   log('\n完成 ✅');
   log(`  服务器地址：${url || '（未解析到 workers.dev 地址，请到 Cloudflare 控制台查看）'}`);
   log(`  初始化令牌：保存在 .env.selfhost（SETUP_TOKEN）`);
-  log('  下一步：打开上面的地址 → 设置 → 同步 → 用自己的服务器同步 → 填 SETUP_TOKEN 初始化管理员账号。');
+  log('  下一步：打开上面的地址（未初始化会进入 /setup）→ 点「设置这台服务器」→ 输入 .env.selfhost 里的 SETUP_TOKEN → 打开连接链接预填密钥 → 设置邮箱和密码。');
   log('  随时运行 `pnpm selfhost:doctor` 自检。');
 }
 
@@ -319,7 +300,7 @@ async function cmdDoctor() {
   const cfg = cfgOk ? parseSelfhostConfig(readFileSync(CONFIG_PATH, 'utf8')) : null;
   if (!cfgOk) push('部署配置', 'fail', '缺少 apps/worker/wrangler.selfhost.toml，请先运行 pnpm selfhost');
   else if (!isRealDatabaseId(cfg.databaseId)) push('部署配置', 'fail', 'database_id 仍是占位值，请先运行 pnpm selfhost');
-  else push('部署配置', 'pass', `${cfg.workerName} · D1 ${cfg.databaseName} · R2 ${cfg.bucketName}`);
+  else push('部署配置', 'pass', `${cfg.workerName} · D1 ${cfg.databaseName}（附件与备份分块存 D1，无需 R2 / 信用卡）`);
 
   const env = readEnv();
   if (!env.SETUP_TOKEN) push('本机环境文件', 'fail', '缺少 .env.selfhost 里的 SETUP_TOKEN，请重新运行 pnpm selfhost 或手动补上');
@@ -343,10 +324,6 @@ async function cmdDoctor() {
     const list = wrangler(['d1', 'list', '--json']);
     const found = list.status === 0 && findD1IdByName(list.stdout, cfg.databaseName) === cfg.databaseId;
     push('D1 数据库', found ? 'pass' : 'fail', found ? `${cfg.databaseName} 与配置一致` : 'Cloudflare 上找不到配置里的 D1（或 id 不一致）');
-
-    const buckets = wrangler(['r2', 'bucket', 'list']);
-    const r2Ok = buckets.status === 0 && new RegExp(`\\b${cfg.bucketName}\\b`).test(buckets.stdout);
-    push('R2 存储桶', r2Ok ? 'pass' : 'fail', r2Ok ? `${cfg.bucketName} 存在` : '找不到 R2 存储桶或查询失败');
 
     const migList = wrangler(['d1', 'migrations', 'list', cfg.databaseName, '--remote', '--config', CONFIG_REL], { cwd: WORKER_DIR });
     if (migList.status !== 0) push('D1 迁移', 'warn', '无法读取远程迁移列表（可先跑 pnpm selfhost:upgrade）');

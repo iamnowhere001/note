@@ -19659,8 +19659,8 @@ function currencyCode2(_params) {
 }
 __name(currencyCode2, "currencyCode");
 function hash(alg, params) {
-  const enc2 = params?.enc ?? "hex";
-  const format = `${alg}_${enc2}`;
+  const enc3 = params?.enc ?? "hex";
+  const format = `${alg}_${enc3}`;
   const regex = regexes_exports[format];
   if (!regex)
     throw new Error(`Unrecognized hash format: ${format}`);
@@ -21462,21 +21462,21 @@ function visit(schema, fnOrHandlers) {
     const h = fnOrHandlers[node2._zod.def.type];
     return h ? h(node2, rewritten) : node2;
   };
-  const cache = /* @__PURE__ */ new Map();
+  const cache2 = /* @__PURE__ */ new Map();
   function run(s) {
-    const cached2 = cache.get(s);
+    const cached2 = cache2.get(s);
     if (cached2 === RESOLVING) {
       return new $ZodLazy({
         type: "lazy",
-        getter: /* @__PURE__ */ __name(() => cache.get(s), "getter")
+        getter: /* @__PURE__ */ __name(() => cache2.get(s), "getter")
       });
     }
     if (cached2 !== void 0)
       return cached2;
-    cache.set(s, RESOLVING);
+    cache2.set(s, RESOLVING);
     const inner = mapInner(s);
     const mapped = fn(inner, inner !== s);
-    cache.set(s, mapped);
+    cache2.set(s, mapped);
     return mapped;
   }
   __name(run, "run");
@@ -22008,6 +22008,102 @@ function json2(data, status = 200, headers = {}) {
 }
 __name(json2, "json");
 
+// src/blobs.ts
+var BLOB_CHUNK_BYTES = 9e5;
+var enc2 = new TextEncoder();
+function toBytes(value) {
+  if (typeof value === "string") return enc2.encode(value);
+  return value instanceof Uint8Array ? value : new Uint8Array(value);
+}
+__name(toBytes, "toBytes");
+function exactBuffer(bytes) {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
+__name(exactBuffer, "exactBuffer");
+function escapeLike(prefix) {
+  return prefix.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
+}
+__name(escapeLike, "escapeLike");
+var D1BlobStore = class {
+  constructor(db) {
+    this.db = db;
+  }
+  db;
+  static {
+    __name(this, "D1BlobStore");
+  }
+  async put(key, value, options) {
+    const bytes = toBytes(value);
+    if (options?.sha256) {
+      const actual = await sha256Hex(bytes);
+      if (actual !== options.sha256.toLowerCase()) throw new Error("D1 blob put sha256 mismatch");
+    }
+    const stmts = [this.db.prepare("DELETE FROM blobs WHERE key = ?").bind(key)];
+    const count2 = Math.max(1, Math.ceil(bytes.byteLength / BLOB_CHUNK_BYTES));
+    for (let i = 0; i < count2; i += 1) {
+      const part = bytes.slice(i * BLOB_CHUNK_BYTES, Math.min(bytes.byteLength, (i + 1) * BLOB_CHUNK_BYTES));
+      stmts.push(this.db.prepare("INSERT INTO blobs (key, chunk, data) VALUES (?, ?, ?)").bind(key, i, exactBuffer(part)));
+    }
+    await this.db.batch(stmts);
+    return { key, size: bytes.byteLength };
+  }
+  async get(key) {
+    const rows = await this.db.prepare("SELECT data FROM blobs WHERE key = ? ORDER BY chunk ASC").bind(key).all();
+    if (rows.results.length === 0) return null;
+    const parts = rows.results.map((r) => {
+      const d = r.data;
+      if (typeof d === "string") return enc2.encode(d);
+      return d instanceof Uint8Array ? d : new Uint8Array(d);
+    });
+    const total = parts.reduce((n, p) => n + p.byteLength, 0);
+    const out = new Uint8Array(total);
+    let offset = 0;
+    for (const p of parts) {
+      out.set(p, offset);
+      offset += p.byteLength;
+    }
+    return { arrayBuffer: /* @__PURE__ */ __name(async () => exactBuffer(out), "arrayBuffer"), size: total };
+  }
+  async delete(keys) {
+    const list = Array.isArray(keys) ? keys : [keys];
+    for (const k of list) {
+      await this.db.prepare("DELETE FROM blobs WHERE key = ?").bind(k).run();
+    }
+  }
+  async list(options) {
+    const prefix = options?.prefix ?? "";
+    const pattern = `${escapeLike(prefix)}%`;
+    const rows = await this.db.prepare(
+      "SELECT key, SUM(LENGTH(data)) AS size FROM blobs WHERE key LIKE ? ESCAPE '\\' GROUP BY key ORDER BY key ASC"
+    ).bind(pattern).all();
+    const all = rows.results;
+    const start = options?.cursor ? Number(options.cursor) : 0;
+    const limit = options?.limit ?? 1e3;
+    const page = all.slice(start, start + limit);
+    const truncated = start + limit < all.length;
+    return {
+      objects: page.map((r) => ({ key: r.key, size: Number(r.size) })),
+      truncated,
+      ...truncated ? { cursor: String(start + limit) } : {}
+    };
+  }
+};
+
+// src/storage.ts
+var d1Stores = /* @__PURE__ */ new WeakMap();
+function storeOf(env) {
+  if (env.FILES) return env.FILES;
+  let store = d1Stores.get(env.DB);
+  if (!store) {
+    store = new D1BlobStore(env.DB);
+    d1Stores.set(env.DB, store);
+  }
+  return store;
+}
+__name(storeOf, "storeOf");
+
 // src/auth.ts
 var deviceSchema = external_exports.object({
   id: external_exports.string().min(8).max(64),
@@ -22104,7 +22200,7 @@ async function authenticate(env, request) {
   return { account, device, session: row };
 }
 __name(authenticate, "authenticate");
-async function deleteAllCloudData(env, files, now) {
+async function deleteAllCloudData(env, files = storeOf(env), now = nowOf(env)) {
   for (const prefix of ["a/", "backups/"]) {
     let cursor;
     for (let guard = 0; guard < 1e3; guard += 1) {
@@ -22126,6 +22222,8 @@ async function deleteAllCloudData(env, files, now) {
     "changes",
     "mutation_results",
     "attachments",
+    "blobs",
+    "setup_state",
     "settings",
     "account"
   ];
@@ -22189,7 +22287,7 @@ async function putBackupPart(env, date5, nRaw, request) {
   if (buf.length === 0) return json2({ error: "bad_request", message: "\u7A7A\u5206\u7247" }, 400);
   if (buf.length > MAX_PART_BYTES) return json2({ error: "payload_too_large", message: "\u5355\u7247\u5907\u4EFD\u4E0D\u80FD\u8D85\u8FC7 4MB" }, 413);
   const key = `backups/${date5}/parts/${n}.gz`;
-  await env.FILES.put(key, buf, { httpMetadata: { contentType: "application/gzip" }, sha256: sha });
+  await storeOf(env).put(key, buf, { httpMetadata: { contentType: "application/gzip" }, sha256: sha });
   return json2({ ok: true, date: date5, part: n, bytes: buf.length, sha256: sha });
 }
 __name(putBackupPart, "putBackupPart");
@@ -22200,26 +22298,27 @@ async function completeBackup(env, date5, body) {
     return json2({ error: "bad_request", message: `manifest \u4E0D\u5408\u6CD5\uFF1A${parsed.error.issues[0]?.message ?? ""}` }, 400);
   }
   const { parts, counts } = parsed.data;
-  const keys = new Set(await listAllKeys(env.FILES, `backups/${date5}/parts/`));
+  const files = storeOf(env);
+  const keys = new Set(await listAllKeys(files, `backups/${date5}/parts/`));
   const expected = new Set(parts.map((p) => `backups/${date5}/parts/${p.n}.gz`));
   if (keys.size !== expected.size || [...expected].some((k) => !keys.has(k))) {
     return json2({ error: "incomplete", message: "\u5206\u7247\u4E0E manifest \u4E0D\u4E00\u81F4\uFF1B\u8BF7\u91CD\u65B0\u4E0A\u4F20\u6216\u6362\u4E2A\u65E5\u671F" }, 409);
   }
   const manifest = { version: 1, date: date5, parts, counts, completedAt: nowOf(env) };
-  await env.FILES.put(`backups/${date5}/manifest.json`, JSON.stringify(manifest), {
+  await files.put(`backups/${date5}/manifest.json`, JSON.stringify(manifest), {
     httpMetadata: { contentType: "application/json" }
   });
-  const allDates = datesOf(await listAllKeys(env.FILES, "backups/"));
+  const allDates = datesOf(await listAllKeys(files, "backups/"));
   const toDelete = allDates.slice(KEEP_BACKUPS);
   for (const d of toDelete) {
-    const old = await listAllKeys(env.FILES, `backups/${d}/`);
-    if (old.length > 0) await env.FILES.delete(old);
+    const old = await listAllKeys(files, `backups/${d}/`);
+    if (old.length > 0) await files.delete(old);
   }
   return json2({ ok: true, date: date5, parts: parts.length, kept: allDates.slice(0, KEEP_BACKUPS), deleted: toDelete });
 }
 __name(completeBackup, "completeBackup");
 async function listBackups(env) {
-  const keys = await listAllKeys(env.FILES, "backups/");
+  const keys = await listAllKeys(storeOf(env), "backups/");
   const backups = datesOf(keys).map((date5) => ({
     date: date5,
     parts: keys.filter((k) => k.startsWith(`backups/${date5}/parts/`)).length,
@@ -22230,8 +22329,9 @@ async function listBackups(env) {
 __name(listBackups, "listBackups");
 async function deleteBackup(env, date5) {
   if (!isValidDate(date5)) return json2({ error: "bad_request", message: "\u65E5\u671F\u5FC5\u987B\u662F YYYY-MM-DD" }, 400);
-  const keys = await listAllKeys(env.FILES, `backups/${date5}/`);
-  if (keys.length > 0) await env.FILES.delete(keys);
+  const files = storeOf(env);
+  const keys = await listAllKeys(files, `backups/${date5}/`);
+  if (keys.length > 0) await files.delete(keys);
   return json2({ ok: true, date: date5, deleted: keys.length });
 }
 __name(deleteBackup, "deleteBackup");
@@ -22293,7 +22393,7 @@ async function handleFilePut(env, attachmentId, kind, request) {
       if (existing.sha256 === declaredSha) return new Response(null, { status: 204 });
       return json2({ error: "conflict", message: "\u540C\u4E00\u9644\u4EF6 ID \u5DF2\u5B58\u5728\u4E0D\u540C\u5185\u5BB9" }, 409);
     }
-    await env.FILES.put(r2Key(attachmentId, "orig"), buf, { httpMetadata: { contentType: mime }, sha256: declaredSha });
+    await storeOf(env).put(r2Key(attachmentId, "orig"), buf, { httpMetadata: { contentType: mime }, sha256: declaredSha });
     try {
       await db.prepare("INSERT INTO attachments (id, note_id, mime, bytes, sha256, created_at) VALUES (?, NULL, ?, ?, ?, ?)").bind(attachmentId, mime, buf.length, declaredSha, now).run();
     } catch (err) {
@@ -22306,7 +22406,7 @@ async function handleFilePut(env, attachmentId, kind, request) {
   if (!existing) return json2({ error: "not_found", message: "\u8BF7\u5148\u4E0A\u4F20\u539F\u56FE\uFF08kind=orig\uFF09" }, 404);
   if (existing.thumb_sha256 === declaredSha) return new Response(null, { status: 204 });
   if (existing.thumb_sha256 !== null) return json2({ error: "conflict", message: "\u8BE5\u9644\u4EF6\u7684\u7F29\u7565\u56FE\u5DF2\u5B58\u5728\u4E0D\u540C\u5185\u5BB9" }, 409);
-  await env.FILES.put(r2Key(attachmentId, "thumb"), buf, { httpMetadata: { contentType: mime }, sha256: declaredSha });
+  await storeOf(env).put(r2Key(attachmentId, "thumb"), buf, { httpMetadata: { contentType: mime }, sha256: declaredSha });
   await db.prepare("UPDATE attachments SET thumb_sha256 = ? WHERE id = ? AND thumb_sha256 IS NULL").bind(declaredSha, attachmentId).run();
   return json2({ ok: true, id: attachmentId, kind: "thumb", sha256: declaredSha, bytes: buf.length });
 }
@@ -22320,7 +22420,7 @@ async function handleFileGet(env, attachmentId, kind, request) {
   if (!sha) return json2({ error: "not_found", message: "\u7F29\u7565\u56FE\u5C1A\u672A\u751F\u6210" }, 404);
   const etag = `"${sha}"`;
   if (request.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers: { ETag: etag } });
-  const obj = await env.FILES.get(r2Key(attachmentId, kind));
+  const obj = await storeOf(env).get(r2Key(attachmentId, kind));
   if (!obj) return json2({ error: "not_found", message: "\u5BF9\u8C61\u5B58\u50A8\u4E2D\u4E0D\u5B58\u5728\u8BE5\u6587\u4EF6" }, 404);
   const body = await obj.arrayBuffer();
   const type = kind === "orig" ? row.mime : obj.httpMetadata?.contentType ?? "image/webp";
@@ -22477,7 +22577,7 @@ async function handleMaintenance(env) {
     toDeleteIds.push(c.id);
     toDeleteKeys.push(r2Key(c.id, "orig"), r2Key(c.id, "thumb"));
   }
-  if (toDeleteKeys.length > 0) await env.FILES.delete(toDeleteKeys);
+  if (toDeleteKeys.length > 0) await storeOf(env).delete(toDeleteKeys);
   if (toDeleteIds.length > 0) {
     const ph = toDeleteIds.map(() => "?").join(",");
     await db.prepare(`DELETE FROM attachments WHERE id IN (${ph}) AND note_id IS NULL`).bind(...toDeleteIds).run();
@@ -22510,6 +22610,565 @@ async function handleMaintenance(env) {
   };
 }
 __name(handleMaintenance, "handleMaintenance");
+
+// ../../packages/db/src/server.ts
+var m0001 = (
+  /* sql */
+  `
+CREATE TABLE account (
+  id            INTEGER PRIMARY KEY CHECK (id = 1),
+  email         TEXT NOT NULL,
+  auth_salt     TEXT NOT NULL,
+  auth_kdf      TEXT NOT NULL,
+  auth_key_hash TEXT NOT NULL,
+  created_at    INTEGER NOT NULL
+);
+
+CREATE TABLE notes (
+  id                TEXT PRIMARY KEY,
+  content           TEXT NOT NULL,
+  created_at        INTEGER NOT NULL,
+  client_created_at INTEGER NOT NULL,
+  updated_at        INTEGER NOT NULL,
+  pinned            INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
+  deleted_at        INTEGER,
+  conflict_of       TEXT,
+  attachments_json  TEXT NOT NULL DEFAULT '[]',
+  rev               INTEGER NOT NULL DEFAULT 1,
+  last_device_id    TEXT NOT NULL
+);
+CREATE INDEX idx_notes_created ON notes(created_at DESC) WHERE deleted_at IS NULL;
+CREATE INDEX idx_notes_pinned  ON notes(pinned, created_at DESC) WHERE deleted_at IS NULL AND pinned = 1;
+CREATE INDEX idx_notes_trash   ON notes(deleted_at) WHERE deleted_at IS NOT NULL;
+
+CREATE TABLE note_revisions (
+  note_id          TEXT NOT NULL,
+  rev              INTEGER NOT NULL,
+  content          TEXT NOT NULL,
+  pinned           INTEGER NOT NULL,
+  deleted_at       INTEGER,
+  attachments_json TEXT NOT NULL DEFAULT '[]',
+  updated_at       INTEGER NOT NULL,
+  device_id        TEXT NOT NULL,
+  PRIMARY KEY (note_id, rev)
+);
+
+CREATE TABLE changes (
+  seq         INTEGER PRIMARY KEY AUTOINCREMENT,
+  entity_type TEXT NOT NULL,
+  entity_id   TEXT NOT NULL,
+  op          TEXT NOT NULL,
+  rev         INTEGER NOT NULL,
+  payload     TEXT NOT NULL,
+  created_at  INTEGER NOT NULL,
+  UNIQUE (entity_type, entity_id, rev)
+);
+CREATE INDEX idx_changes_entity ON changes(entity_type, entity_id, rev);
+
+CREATE TABLE mutation_results (
+  mutation_id   TEXT PRIMARY KEY,
+  response_json TEXT NOT NULL,
+  created_at    INTEGER NOT NULL
+);
+
+CREATE TABLE attachments (
+  id           TEXT PRIMARY KEY,
+  note_id      TEXT,
+  mime         TEXT NOT NULL,
+  bytes        INTEGER NOT NULL,
+  sha256       TEXT NOT NULL,
+  thumb_sha256 TEXT,
+  created_at   INTEGER NOT NULL,
+  detached_at  INTEGER
+);
+CREATE INDEX idx_attachments_note ON attachments(note_id);
+CREATE INDEX idx_attachments_gc   ON attachments(detached_at, created_at);
+
+CREATE TABLE settings (
+  id         INTEGER PRIMARY KEY CHECK (id = 1),
+  value_json TEXT NOT NULL,
+  rev        INTEGER NOT NULL DEFAULT 1,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE devices (
+  id           TEXT PRIMARY KEY,
+  name         TEXT NOT NULL,
+  platform     TEXT NOT NULL,
+  last_seen_at INTEGER,
+  last_cursor  INTEGER NOT NULL DEFAULT 0,
+  created_at   INTEGER NOT NULL,
+  revoked_at   INTEGER
+);
+
+CREATE TABLE sessions (
+  id           TEXT PRIMARY KEY,
+  device_id    TEXT NOT NULL,
+  token_hash   TEXT NOT NULL UNIQUE,
+  expires_at   INTEGER NOT NULL,
+  created_at   INTEGER NOT NULL,
+  last_used_at INTEGER,
+  refreshed_at INTEGER,
+  revoked_at   INTEGER
+);
+`
+);
+var m0002 = (
+  /* sql */
+  `
+CREATE TABLE api_tokens (
+  id              TEXT PRIMARY KEY,
+  name            TEXT NOT NULL,
+  token_hash      TEXT NOT NULL UNIQUE,
+  created_at      INTEGER NOT NULL,
+  last_used_at    INTEGER,
+  revoked_at      INTEGER,
+  rl_window_start INTEGER NOT NULL DEFAULT 0,
+  rl_count        INTEGER NOT NULL DEFAULT 0
+);
+`
+);
+var m0003 = (
+  /* sql */
+  `
+CREATE TABLE passkeys (
+  id           TEXT PRIMARY KEY,
+  name         TEXT NOT NULL,
+  public_key   TEXT NOT NULL,
+  sign_count   INTEGER NOT NULL DEFAULT 0,
+  transports   TEXT NOT NULL DEFAULT '[]',
+  created_at   INTEGER NOT NULL,
+  last_used_at INTEGER
+);
+
+CREATE TABLE webauthn_challenges (
+  challenge  TEXT PRIMARY KEY,
+  kind       TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+`
+);
+var m0004 = (
+  /* sql */
+  `
+ALTER TABLE notes ADD COLUMN unlock_at INTEGER;
+ALTER TABLE note_revisions ADD COLUMN unlock_at INTEGER;
+`
+);
+var m0005 = (
+  /* sql */
+  `
+CREATE TABLE blobs (
+  key   TEXT NOT NULL,
+  chunk INTEGER NOT NULL,
+  data  BLOB NOT NULL,
+  PRIMARY KEY (key, chunk)
+);
+
+CREATE TABLE setup_state (
+  k TEXT PRIMARY KEY,
+  v TEXT NOT NULL
+);
+`
+);
+var SERVER_MIGRATIONS = [
+  { version: 1, name: "init", sql: m0001 },
+  { version: 2, name: "api_tokens", sql: m0002 },
+  { version: 3, name: "passkeys", sql: m0003 },
+  { version: 4, name: "time_capsule", sql: m0004 },
+  { version: 5, name: "d1_storage_and_setup", sql: m0005 }
+];
+var SERVER_MIGRATION_FILES = [
+  "0001_init.sql",
+  "0002_api_tokens.sql",
+  "0003_passkeys.sql",
+  "0004_time_capsule.sql",
+  "0005_d1_storage_and_setup.sql"
+];
+var LATEST_SERVER_SCHEMA_VERSION = SERVER_MIGRATIONS[SERVER_MIGRATIONS.length - 1].version;
+
+// ../../packages/db/src/local.ts
+var localV1 = (
+  /* sql */
+  `
+CREATE TABLE notes (
+  id                TEXT PRIMARY KEY,
+  content           TEXT NOT NULL,
+  created_at        INTEGER NOT NULL,
+  client_created_at INTEGER NOT NULL,
+  updated_at        INTEGER NOT NULL,
+  pinned            INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
+  deleted_at        INTEGER,
+  conflict_of       TEXT,
+  attachments_json  TEXT NOT NULL DEFAULT '[]',
+  rev               INTEGER NOT NULL DEFAULT 1,
+  last_device_id    TEXT NOT NULL DEFAULT '',
+  -- \u672C\u5730\u540C\u6B65\u72B6\u6001\uFF08\xA76.8\uFF09
+  server_rev        INTEGER NOT NULL DEFAULT 0,
+  dirty             INTEGER NOT NULL DEFAULT 0,
+  local_edit_seq    INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_notes_created ON notes(created_at DESC) WHERE deleted_at IS NULL;
+CREATE INDEX idx_notes_dirty   ON notes(dirty, server_rev) WHERE dirty = 1;
+
+CREATE TABLE note_revisions (
+  note_id          TEXT NOT NULL,
+  rev              INTEGER NOT NULL,
+  content          TEXT NOT NULL,
+  pinned           INTEGER NOT NULL,
+  deleted_at       INTEGER,
+  attachments_json TEXT NOT NULL DEFAULT '[]',
+  updated_at       INTEGER NOT NULL,
+  device_id        TEXT NOT NULL,
+  PRIMARY KEY (note_id, rev)
+);
+
+CREATE TABLE tags (
+  id       TEXT PRIMARY KEY,
+  name     TEXT NOT NULL,
+  name_key TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE note_tags (
+  note_id  TEXT NOT NULL,
+  tag_id   TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  PRIMARY KEY (note_id, tag_id)
+);
+CREATE INDEX idx_note_tags_tag ON note_tags(tag_id, note_id);
+
+CREATE VIRTUAL TABLE notes_fts USING fts5(search_text, tokenize = 'unicode61 remove_diacritics 2');
+
+CREATE TABLE settings (
+  id         INTEGER PRIMARY KEY CHECK (id = 1),
+  value_json TEXT NOT NULL,
+  rev        INTEGER NOT NULL DEFAULT 1,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE local_meta (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+CREATE TABLE drafts (
+  key        TEXT PRIMARY KEY,
+  content    TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE outbox (
+  attachment_id TEXT NOT NULL,
+  kind          TEXT NOT NULL CHECK (kind IN ('orig', 'thumb')),
+  state         TEXT NOT NULL DEFAULT 'pending',
+  attempts      INTEGER NOT NULL DEFAULT 0,
+  created_at    INTEGER NOT NULL,
+  PRIMARY KEY (attachment_id, kind)
+);
+
+CREATE TABLE pending_mutations (
+  mutation_id  TEXT PRIMARY KEY,
+  note_id      TEXT NOT NULL,
+  base_rev     INTEGER NOT NULL,
+  edit_seq     INTEGER NOT NULL,
+  payload_json TEXT NOT NULL,
+  created_at   INTEGER NOT NULL
+);
+
+CREATE TABLE attachments (
+  id           TEXT PRIMARY KEY,
+  note_id      TEXT,
+  mime         TEXT NOT NULL,
+  bytes        INTEGER NOT NULL,
+  sha256       TEXT NOT NULL,
+  thumb_sha256 TEXT,
+  width        INTEGER,
+  height       INTEGER,
+  local_path   TEXT,
+  created_at   INTEGER NOT NULL,
+  detached_at  INTEGER
+);
+
+CREATE TABLE review_seen (
+  note_id TEXT NOT NULL,
+  shown_on TEXT NOT NULL,
+  PRIMARY KEY (note_id, shown_on)
+);
+`
+);
+var localV2 = (
+  /* sql */
+  `
+ALTER TABLE notes ADD COLUMN never_synced INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE settings ADD COLUMN dirty INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE settings ADD COLUMN local_edit_seq INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE settings ADD COLUMN pending_json TEXT;
+`
+);
+var localV3 = (
+  /* sql */
+  `
+CREATE TABLE note_history (
+  id       INTEGER PRIMARY KEY AUTOINCREMENT,
+  note_id  TEXT NOT NULL,
+  content  TEXT NOT NULL,
+  saved_at INTEGER NOT NULL
+);
+CREATE INDEX idx_note_history_note ON note_history(note_id, saved_at DESC, id DESC);
+`
+);
+var localV4 = (
+  /* sql */
+  `
+ALTER TABLE notes ADD COLUMN unlock_at INTEGER;
+`
+);
+var LOCAL_MIGRATIONS = [
+  { version: 1, name: "init", sql: localV1 },
+  { version: 2, name: "sync_columns", sql: localV2 },
+  { version: 3, name: "note_history", sql: localV3 },
+  { version: 4, name: "time_capsule", sql: localV4 }
+];
+var LATEST_LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS[LOCAL_MIGRATIONS.length - 1].version;
+
+// src/migrate.ts
+var cache = /* @__PURE__ */ new WeakMap();
+function splitSqlStatements(sql) {
+  const withoutComments = sql.split("\n").map((line) => line.replace(/--.*$/, "")).join("\n");
+  return withoutComments.split(";").map((s) => s.trim()).filter((s) => s.length > 0);
+}
+__name(splitSqlStatements, "splitSqlStatements");
+async function appliedNames(db) {
+  const rows = await db.prepare("SELECT name FROM d1_migrations").all();
+  return new Set(rows.results.map((r) => r.name));
+}
+__name(appliedNames, "appliedNames");
+async function migrate(db) {
+  await db.prepare(
+    "CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL)"
+  ).run();
+  let applied = await appliedNames(db);
+  for (const m of SERVER_MIGRATIONS) {
+    const name = SERVER_MIGRATION_FILES[m.version - 1];
+    if (!name) throw new Error(`\u7F3A\u5C11\u8FC1\u79FB ${m.version} \u7684\u6587\u4EF6\u540D`);
+    if (applied.has(name)) continue;
+    const stmts = splitSqlStatements(m.sql).map((s) => db.prepare(s));
+    stmts.push(db.prepare("INSERT INTO d1_migrations (name) VALUES (?)").bind(name));
+    try {
+      await db.batch(stmts);
+    } catch (err) {
+      applied = await appliedNames(db);
+      if (!applied.has(name)) throw err;
+    }
+  }
+}
+__name(migrate, "migrate");
+function ensureSchema(db) {
+  let p = cache.get(db);
+  if (!p) {
+    p = migrate(db).catch((err) => {
+      cache.delete(db);
+      throw err;
+    });
+    cache.set(db, p);
+  }
+  return p;
+}
+__name(ensureSchema, "ensureSchema");
+
+// src/setup.ts
+var SETUP_WINDOW_MS = 60 * 60 * 1e3;
+var KEY_TOKEN_HASH = "setup_token_hash";
+var KEY_CLAIMED_AT = "setup_claimed_at";
+function deployedAtOf(env) {
+  if (typeof env.deployedAt === "number" && Number.isFinite(env.deployedAt)) return env.deployedAt;
+  const ts = env.CF_VERSION_METADATA?.timestamp;
+  if (!ts) return null;
+  const ms = Date.parse(ts);
+  return Number.isFinite(ms) ? ms : null;
+}
+__name(deployedAtOf, "deployedAtOf");
+async function claimedTokenHash(env) {
+  const row = await env.DB.prepare("SELECT v FROM setup_state WHERE k = ?").bind(KEY_TOKEN_HASH).first();
+  return row?.v ?? null;
+}
+__name(claimedTokenHash, "claimedTokenHash");
+async function getSetupStatus(env, now = nowOf(env)) {
+  const account = await getAccount(env.DB);
+  if (account) return { needsSetup: false, canClaim: false, mode: "ready" };
+  if (env.SETUP_TOKEN) return { needsSetup: true, canClaim: false, mode: "secret" };
+  if (await claimedTokenHash(env)) return { needsSetup: true, canClaim: false, mode: "claimed" };
+  const deployedAt = deployedAtOf(env);
+  if (deployedAt !== null && now <= deployedAt + SETUP_WINDOW_MS) return { needsSetup: true, canClaim: true, mode: "claim" };
+  return { needsSetup: true, canClaim: false, mode: "expired" };
+}
+__name(getSetupStatus, "getSetupStatus");
+async function handleSetupStatus(env) {
+  return json2(await getSetupStatus(env));
+}
+__name(handleSetupStatus, "handleSetupStatus");
+async function handleSetupClaim(env, origin) {
+  const now = nowOf(env);
+  const account = await getAccount(env.DB);
+  if (account) return json2({ error: "already_setup", message: "\u8FD9\u53F0\u670D\u52A1\u5668\u5DF2\u7ECF\u521D\u59CB\u5316\u8FC7\u4E86\u3002" }, 409);
+  if (env.SETUP_TOKEN) {
+    return json2({ error: "secret_required", message: "\u8FD9\u53F0\u670D\u52A1\u5668\u914D\u7F6E\u4E86 SETUP_TOKEN\uFF0C\u8BF7\u76F4\u63A5\u8F93\u5165\u5B83\u5B8C\u6210\u521D\u59CB\u5316\u3002" }, 409);
+  }
+  const status = await getSetupStatus(env, now);
+  if (status.mode === "claimed") {
+    return json2({ error: "already_claimed", message: "\u8FDE\u63A5\u94FE\u63A5\u5DF2\u7ECF\u751F\u6210\u8FC7\u4E86\uFF1B\u5982\u679C\u4E22\u5931\uFF0C\u53EF\u5728 Cloudflare \u63A7\u5236\u53F0\u91CD\u7F6E\u540E\u91CD\u8BD5\u3002" }, 409);
+  }
+  if (status.mode !== "claim") {
+    return json2(
+      {
+        error: "window_expired",
+        message: "\u90E8\u7F72\u5DF2\u8D85\u8FC7 60 \u5206\u949F\uFF1A\u8BF7\u5728 Cloudflare \u63A7\u5236\u53F0\u7ED9 Worker \u6DFB\u52A0\u673A\u5BC6 SETUP_TOKEN\uFF0C\u518D\u56DE\u5230\u672C\u9875\u8F93\u5165\u5B83\u3002"
+      },
+      409
+    );
+  }
+  const token = `note_setup_${randomToken(32)}`;
+  const hash2 = await sha256Hex(token);
+  const res = await env.DB.prepare("INSERT OR IGNORE INTO setup_state (k, v) VALUES (?, ?)").bind(KEY_TOKEN_HASH, hash2).run();
+  if (Number(res.meta.changes ?? 0) === 0) {
+    return json2({ error: "already_claimed", message: "\u8FDE\u63A5\u94FE\u63A5\u5DF2\u7ECF\u88AB\u5176\u4ED6\u4EBA\u751F\u6210\u8FC7\u4E00\u6B21\u4E86\u3002" }, 409);
+  }
+  await env.DB.prepare("INSERT OR REPLACE INTO setup_state (k, v) VALUES (?, ?)").bind(KEY_CLAIMED_AT, String(now)).run();
+  const link = `${origin.replace(/\/+$/, "")}/#setup=${encodeURIComponent(token)}`;
+  return json2({ ok: true, token, link });
+}
+__name(handleSetupClaim, "handleSetupClaim");
+async function verifySetupToken(env, input2) {
+  if (env.SETUP_TOKEN) return timingSafeEqualStr(input2, env.SETUP_TOKEN);
+  const stored = await claimedTokenHash(env);
+  if (!stored) return false;
+  return timingSafeEqualStr(await sha256Hex(input2), stored);
+}
+__name(verifySetupToken, "verifySetupToken");
+
+// src/setup-page.ts
+function esc2(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+__name(esc2, "esc");
+function pageHtml(nonce, body, script) {
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>\u8BBE\u7F6E\u8FD9\u53F0\u670D\u52A1\u5668 \xB7 note</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+         background: #f6f3ec; color: #2b2620; display: flex; min-height: 100vh; align-items: center; justify-content: center; }
+  main { max-width: 560px; width: calc(100% - 40px); background: #fffdf8; border: 1px solid #e8e0d2; border-radius: 14px;
+         padding: 28px 28px 24px; box-shadow: 0 8px 30px rgba(60, 45, 20, .08); }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  p { margin: 8px 0; color: #5b5247; }
+  button, .btn { display: inline-block; border: 0; border-radius: 9px; padding: 10px 16px; font: inherit; cursor: pointer;
+         background: #2b2620; color: #fffdf8; text-decoration: none; }
+  button:disabled { opacity: .5; cursor: default; }
+  input { width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid #d6ccbc; border-radius: 9px; font: inherit; margin: 8px 0; }
+  code, .link { display: block; word-break: break-all; background: #f3efe6; border-radius: 8px; padding: 10px; font-size: 13px; margin: 10px 0; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .muted { font-size: 13px; color: #7a6f62; }
+  .err { color: #a33a2a; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #1c1915; color: #efe8dc; } main { background: #26221c; border-color: #3a332a; }
+    p { color: #b9ae9f; } button, .btn { background: #efe8dc; color: #1c1915; } input { background: #1c1915; color: #efe8dc; border-color: #4a4034; }
+    code, .link { background: #1c1915; }
+  }
+</style>
+</head>
+<body>
+<main>
+${body}
+</main>
+<script nonce="${nonce}">
+${script}
+<\/script>
+</body>
+</html>`;
+}
+__name(pageHtml, "pageHtml");
+async function renderSetupPage(env, requestUrl) {
+  const origin = new URL(requestUrl).origin;
+  const status = await getSetupStatus(env);
+  const nonce = randomToken(16);
+  let body = "";
+  let script = "";
+  if (status.mode === "ready") {
+    body = `<h1>\u8FD9\u53F0\u670D\u52A1\u5668\u5DF2\u7ECF\u8BBE\u7F6E\u597D\u4E86</h1>
+<p>\u53EF\u4EE5\u76F4\u63A5\u6253\u5F00 note \u5E94\u7528\u8FDE\u63A5\u5B83\u3002</p>
+<div class="row"><a class="btn" href="/">\u6253\u5F00 note</a></div>`;
+  } else if (status.mode === "claim") {
+    body = `<h1>\u8BBE\u7F6E\u8FD9\u53F0\u670D\u52A1\u5668</h1>
+<p>\u70B9\u4E0B\u9762\u7684\u6309\u94AE\uFF0C\u670D\u52A1\u5668\u4F1A\u751F\u6210\u4E00\u628A\u968F\u673A\u5BC6\u94A5\u5E76\u663E\u793A\u4E00\u6B21\u6027\u8FDE\u63A5\u94FE\u63A5\u3002\u90E8\u7F72\u540E 60 \u5206\u949F\u5185\u53EF\u8BBE\u7F6E\uFF0C\u4E4B\u540E\u5165\u53E3\u81EA\u52A8\u5173\u95ED\u3002</p>
+<p class="muted">\u90E8\u7F72\u5730\u5740\uFF1A<code>${esc2(origin)}</code></p>
+<div class="row"><button id="claim">\u8BBE\u7F6E\u8FD9\u53F0\u670D\u52A1\u5668</button></div>
+<p id="msg" class="err" role="alert"></p>
+<div id="result" hidden>
+  <p>\u8FDE\u63A5\u94FE\u63A5\uFF08\u542B\u5BC6\u94A5\uFF0C\u53EA\u663E\u793A\u8FD9\u4E00\u6B21\uFF0C\u8BF7\u7ACB\u5373\u4F7F\u7528\u6216\u59A5\u5584\u4FDD\u5B58\uFF09\uFF1A</p>
+  <code class="link" id="link"></code>
+  <div class="row">
+    <a class="btn" id="open" href="#">\u6253\u5F00 note \u5E76\u9884\u586B\u5BC6\u94A5</a>
+    <button id="copy" type="button">\u590D\u5236\u94FE\u63A5</button>
+  </div>
+  <p class="muted">\u4E5F\u53EF\u4EE5\u53EA\u590D\u5236\u94FE\u63A5\u91CC\u7684\u5BC6\u94A5\uFF08#setup= \u4E4B\u540E\u7684\u90E8\u5206\uFF09\uFF0C\u5728 note \u7684\u300C\u8BBE\u7F6E \u2192 \u540C\u6B65\u300D\u91CC\u7C98\u8D34\u5230 SETUP_TOKEN\u3002</p>
+</div>`;
+    script = `
+const $ = (id) => document.getElementById(id);
+$('claim').addEventListener('click', async () => {
+  const btn = $('claim'); btn.disabled = true; $('msg').textContent = '';
+  try {
+    const res = await fetch('/api/v1/setup/claim', { method: 'POST', headers: { 'x-note-protocol': '2' } });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { $('msg').textContent = data.message || '\u8BBE\u7F6E\u5931\u8D25\uFF0C\u8BF7\u5237\u65B0\u91CD\u8BD5\u3002'; btn.disabled = false; return; }
+    $('link').textContent = data.link;
+    $('open').href = data.link;
+    $('result').hidden = false;
+    $('copy').onclick = async () => {
+      try { await navigator.clipboard.writeText(data.link); $('copy').textContent = '\u5DF2\u590D\u5236'; }
+      catch { $('copy').textContent = '\u8BF7\u624B\u52A8\u590D\u5236'; }
+    };
+  } catch (e) { $('msg').textContent = '\u7F51\u7EDC\u9519\u8BEF\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\u3002'; btn.disabled = false; }
+});`;
+  } else if (status.mode === "secret" || status.mode === "claimed") {
+    body = `<h1>\u8BBE\u7F6E\u8FD9\u53F0\u670D\u52A1\u5668</h1>
+<p>${status.mode === "secret" ? "\u8FD9\u53F0\u670D\u52A1\u5668\u914D\u7F6E\u4E86 SETUP_TOKEN\u3002\u8F93\u5165\u5B83\u5373\u53EF\u751F\u6210\u8FDE\u63A5\u94FE\u63A5\u3002" : "\u8FD9\u53F0\u670D\u52A1\u5668\u5DF2\u7ECF\u751F\u6210\u8FC7\u4E00\u6B21\u8FDE\u63A5\u94FE\u63A5\u3002\u8F93\u5165 SETUP_TOKEN\uFF0C\u6216\u5728 Cloudflare \u63A7\u5236\u53F0\u91CD\u7F6E\u540E\u91CD\u8BD5\u3002"}</p>
+<input id="token" type="password" placeholder="SETUP_TOKEN" autocomplete="off">
+<div class="row"><button id="go" type="button">\u6253\u5F00 note \u5E76\u9884\u586B\u5BC6\u94A5</button></div>
+<p class="muted">\u4E5F\u53EF\u4EE5\u6253\u5F00 note \u2192 \u8BBE\u7F6E \u2192 \u540C\u6B65\uFF0C\u628A\u670D\u52A1\u5668\u5730\u5740 <code>${esc2(origin)}</code> \u548C\u8FD9\u4E2A\u4EE4\u724C\u4E00\u8D77\u586B\u5165\u3002</p>`;
+    script = `
+const $ = (id) => document.getElementById(id);
+$('go').addEventListener('click', () => {
+  const token = $('token').value.trim();
+  if (!token) return;
+  location.href = '/#setup=' + encodeURIComponent(token);
+});`;
+  } else {
+    body = `<h1>\u9700\u8981\u624B\u52A8\u5B8C\u6210\u8BBE\u7F6E</h1>
+<p>\u90E8\u7F72\u5DF2\u8D85\u8FC7 60 \u5206\u949F\uFF0C\u81EA\u52A8\u8BBE\u7F6E\u5165\u53E3\u5DF2\u5173\u95ED\u3002</p>
+<p>\u8BF7\u5728 Cloudflare \u63A7\u5236\u53F0\u6253\u5F00\u8FD9\u4E2A Worker \u2192 \u8BBE\u7F6E \u2192 \u53D8\u91CF\u548C\u673A\u5BC6 \u2192 \u6DFB\u52A0\u673A\u5BC6 <code>SETUP_TOKEN</code>\uFF08\u81EA\u5DF1\u751F\u6210\u4E00\u4E32\u968F\u673A\u5B57\u7B26\uFF0C\u81F3\u5C11 16 \u4F4D\uFF09\uFF0C\u4FDD\u5B58\u540E\u5237\u65B0\u672C\u9875\u8F93\u5165\u5B83\u3002</p>
+<p class="muted">\u90E8\u7F72\u5730\u5740\uFF1A<code>${esc2(origin)}</code></p>
+<div class="row"><button type="button" id="reload">\u6211\u5DF2\u6DFB\u52A0\uFF0C\u5237\u65B0\u672C\u9875</button></div>`;
+    script = `document.getElementById('reload').addEventListener('click', () => location.reload());`;
+  }
+  return new Response(pageHtml(nonce, body, script), {
+    status: 200,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+      "x-content-type-options": "nosniff",
+      "content-security-policy": `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; connect-src 'self'; form-action 'none'; base-uri 'none'`
+    }
+  });
+}
+__name(renderSetupPage, "renderSetupPage");
 
 // src/pull.ts
 async function handlePull(env, after, requestedLimit) {
@@ -23640,6 +24299,22 @@ __name(sessionResponse, "sessionResponse");
 function createApp() {
   const app2 = new Hono3();
   app2.use("/api/v1/*", async (c, next) => {
+    await ensureSchema(c.env.DB);
+    await next();
+  });
+  app2.get("/", async (c) => {
+    await ensureSchema(c.env.DB);
+    const account = await getAccount(c.env.DB);
+    return new Response(null, {
+      status: 302,
+      headers: { location: account ? "/index.html" : "/setup", "cache-control": "no-store" }
+    });
+  });
+  app2.get("/setup", async (c) => {
+    await ensureSchema(c.env.DB);
+    return renderSetupPage(c.env, c.req.url);
+  });
+  app2.use("/api/v1/*", async (c, next) => {
     const origin = c.req.header("origin");
     const allowed = origin !== void 0 && origin !== "" && isAllowedOrigin(origin, c.req.url, c.env);
     const cors = /* @__PURE__ */ __name(() => ({
@@ -23683,6 +24358,8 @@ function createApp() {
     c.set("auth", auth);
     await next();
   }, "requireAuth");
+  app2.get("/api/v1/setup/status", async (c) => handleSetupStatus(c.env));
+  app2.post("/api/v1/setup/claim", async (c) => handleSetupClaim(c.env, new URL(c.req.url).origin));
   app2.get("/api/v1/health", async (c) => {
     const account = await getAccount(c.env.DB);
     return json2({ name: "note", protocol: PROTOCOL, minProtocol: MIN_PROTOCOL, needsSetup: account === null, version: APP_VERSION });
@@ -23699,9 +24376,9 @@ function createApp() {
     const input2 = parsed.data;
     const existing = await getAccount(c.env.DB);
     if (existing) return errorJson(409, "already_setup", "\u8FD9\u4E2A\u5B9E\u4F8B\u5DF2\u7ECF\u521D\u59CB\u5316\u8FC7\u4E86\u3002\u5FD8\u8BB0\u5BC6\u7801\u8BF7\u8FD0\u884C recovery:owner\u3002");
-    const expected = c.env.SETUP_TOKEN;
-    if (!expected) return errorJson(500, "setup_token_missing", "\u670D\u52A1\u7AEF\u672A\u914D\u7F6E SETUP_TOKEN\uFF0C\u8BF7\u91CD\u65B0\u8FD0\u884C\u90E8\u7F72\u811A\u672C");
-    if (!timingSafeEqualStr(input2.setupToken, expected)) return errorJson(403, "bad_setup_token", "SETUP_TOKEN \u4E0D\u6B63\u786E");
+    if (!await verifySetupToken(c.env, input2.setupToken)) {
+      return errorJson(403, "bad_setup_token", "SETUP_TOKEN \u4E0D\u6B63\u786E\uFF08\u6216\u90E8\u7F72\u5DF2\u8D85\u8FC7 60 \u5206\u949F\uFF0C\u81EA\u52A8\u8BBE\u7F6E\u5165\u53E3\u5DF2\u5173\u95ED\uFF09");
+    }
     const now = nowOf(c.env);
     const hash2 = await sha256Hex(input2.authKey);
     await c.env.DB.prepare(
@@ -23814,7 +24491,7 @@ function createApp() {
     if (!timingSafeEqualStr(auth.account.auth_key_hash.toLowerCase(), hash2)) {
       return errorJson(403, "invalid_credentials", "\u5BC6\u7801\u4E0D\u6B63\u786E\uFF0C\u672A\u5220\u9664\u4EFB\u4F55\u6570\u636E");
     }
-    await deleteAllCloudData(c.env, c.env.FILES, nowOf(c.env));
+    await deleteAllCloudData(c.env);
     return json2({ ok: true }, 200, { "set-cookie": clearSessionCookie() });
   });
   app2.get("/api/v1/tokens", requireAuth, async (c) => handleListTokens(c.env));

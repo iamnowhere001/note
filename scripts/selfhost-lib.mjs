@@ -7,7 +7,6 @@ import { randomBytes } from 'node:crypto';
 export const DEFAULTS = {
   workerName: 'note',
   databaseName: 'note-db',
-  bucketName: 'note-files',
   compatibilityDate: '2026-12-19',
   secretName: 'SETUP_TOKEN',
 };
@@ -31,7 +30,7 @@ compatibility_flags = ["nodejs_compat"]
 [assets]
 directory = "../web/dist"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/", "/api/*", "/setup"]
 
 [[d1_databases]]
 binding = "DB"
@@ -39,9 +38,8 @@ database_name = "${o.databaseName}"
 database_id = "${databaseId}"
 migrations_dir = "migrations"
 
-[[r2_buckets]]
-binding = "FILES"
-bucket_name = "${o.bucketName}"
+[version_metadata]
+binding = "CF_VERSION_METADATA"
 
 [vars]
 ALLOWED_ORIGINS = ""
@@ -70,7 +68,6 @@ export function parseSelfhostConfig(text) {
     workerName: tomlSectionValue(text, null, 'name') ?? DEFAULTS.workerName,
     databaseId: tomlSectionValue(text, 'd1_databases', 'database_id'),
     databaseName: tomlSectionValue(text, 'd1_databases', 'database_name') ?? DEFAULTS.databaseName,
-    bucketName: tomlSectionValue(text, 'r2_buckets', 'bucket_name') ?? DEFAULTS.bucketName,
   };
 }
 

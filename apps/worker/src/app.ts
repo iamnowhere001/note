@@ -23,6 +23,9 @@ import {
 } from './backups.ts';
 import { handleFileGet, handleFilePut } from './files.ts';
 import { handleMaintenance } from './maintenance.ts';
+import { ensureSchema } from './migrate.ts';
+import { handleSetupClaim, handleSetupStatus, verifySetupToken } from './setup.ts';
+import { renderSetupPage } from './setup-page.ts';
 import { handlePull } from './pull.ts';
 import { handlePush } from './push.ts';
 import {
@@ -78,6 +81,28 @@ function sessionResponse(
 export function createApp() {
   const app = new Hono<AppEnv>();
 
+  // 首次请求自动建表/迁移（Deploy to Cloudflare 一键部署不依赖外部迁移命令）
+  app.use('/api/v1/*', async (c, next) => {
+    await ensureSchema(c.env.DB);
+    await next();
+  });
+
+  // 根路径：未初始化时引导到 /setup；已初始化后交回静态应用
+  app.get('/', async (c) => {
+    await ensureSchema(c.env.DB);
+    const account = await getAccount(c.env.DB);
+    return new Response(null, {
+      status: 302,
+      headers: { location: account ? '/index.html' : '/setup', 'cache-control': 'no-store' },
+    });
+  });
+
+  app.get('/setup', async (c) => {
+    await ensureSchema(c.env.DB);
+    return renderSetupPage(c.env, c.req.url);
+  });
+
+
   // CORS + 预检（Tauri webview 与 Worker 不同源；Web 端同源）
   app.use('/api/v1/*', async (c, next) => {
     const origin = c.req.header('origin');
@@ -130,6 +155,11 @@ export function createApp() {
     await next();
   };
 
+  // 一键部署后的自设置（部署后 60 分钟内一次；已配置 SETUP_TOKEN 时只接受机密）
+  app.get('/api/v1/setup/status', async (c) => handleSetupStatus(c.env));
+
+  app.post('/api/v1/setup/claim', async (c) => handleSetupClaim(c.env, new URL(c.req.url).origin));
+
   app.get('/api/v1/health', async (c) => {
     const account = await getAccount(c.env.DB);
     return json({ name: 'note', protocol: PROTOCOL, minProtocol: MIN_PROTOCOL, needsSetup: account === null, version: APP_VERSION });
@@ -148,9 +178,9 @@ export function createApp() {
     const input = parsed.data;
     const existing = await getAccount(c.env.DB);
     if (existing) return errorJson(409, 'already_setup', '这个实例已经初始化过了。忘记密码请运行 recovery:owner。');
-    const expected = c.env.SETUP_TOKEN;
-    if (!expected) return errorJson(500, 'setup_token_missing', '服务端未配置 SETUP_TOKEN，请重新运行部署脚本');
-    if (!timingSafeEqualStr(input.setupToken, expected)) return errorJson(403, 'bad_setup_token', 'SETUP_TOKEN 不正确');
+    if (!(await verifySetupToken(c.env, input.setupToken))) {
+      return errorJson(403, 'bad_setup_token', 'SETUP_TOKEN 不正确（或部署已超过 60 分钟，自动设置入口已关闭）');
+    }
     const now = nowOf(c.env);
     const hash = await sha256Hex(input.authKey);
     await c.env.DB.prepare(
@@ -283,7 +313,7 @@ export function createApp() {
     if (!timingSafeEqualStr(auth.account.auth_key_hash.toLowerCase(), hash)) {
       return errorJson(403, 'invalid_credentials', '密码不正确，未删除任何数据');
     }
-    await deleteAllCloudData(c.env, c.env.FILES, nowOf(c.env));
+    await deleteAllCloudData(c.env);
     return json({ ok: true }, 200, { 'set-cookie': clearSessionCookie() });
   });
 

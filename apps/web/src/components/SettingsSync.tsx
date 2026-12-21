@@ -2,7 +2,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { COPY } from '../design/copy.ts';
 import { fetchAuthParams, fetchHealth, type AuthParams } from '../api/api.ts';
+import { claimSetup, fetchSetupStatus, type SetupStatus } from '../api/setupApi.ts';
+import { CloudflareDeploy } from './CloudflareDeploy.tsx';
 import { normalizeOrigin } from '../api/desktopToken.ts';
+import { clearSetupToken, readSetupToken, rememberSetupToken } from '../app/setupLink.ts';
 import { connectionInfoText, isServerOutdated, syncAgoLabel, syncHasAccount, syncLastLabel, syncPendingLabel, syncRevokeConfirm } from '../design/settingsCopy.ts';
 import { downloadBytes } from '../domain/transfer/export.ts';
 import type { SettingsCallbacks, SyncUiState } from '../types.ts';
@@ -225,7 +228,11 @@ function ConnectSync({ sync, cb, desktop }: { sync: SyncUiState; cb: SettingsCal
   const [ready, setReady] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [setupToken, setSetupToken] = useState('');
+  const [setupToken, setSetupToken] = useState(() => readSetupToken() ?? '');
+  const [setupStatus, setSetupStatus] = useState<SetupStatus | null>(null);
+  const [claiming, setClaiming] = useState(false);
+  const [claimLink, setClaimLink] = useState<string | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [baseDraft, setBaseDraft] = useState(sync.baseUrl);
@@ -262,6 +269,53 @@ function ConnectSync({ sync, cb, desktop }: { sync: SyncUiState; cb: SettingsCal
     loadParams();
   }, [loadParams]);
 
+  useEffect(() => {
+    if (!params?.needsSetup) {
+      setSetupStatus(null);
+      return;
+    }
+    let cancelled = false;
+    fetchSetupStatus(sync.baseUrl)
+      .then((s) => {
+        if (!cancelled) setSetupStatus(s);
+      })
+      .catch(() => {
+        if (!cancelled) setSetupStatus(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [params?.needsSetup, sync.baseUrl]);
+
+  const claim = async () => {
+    setMsg(null);
+    setClaiming(true);
+    try {
+      const res = await claimSetup(sync.baseUrl);
+      if (!res.ok) {
+        setMsg(res.message);
+        return;
+      }
+      setSetupToken(res.token);
+      setClaimLink(res.link);
+      rememberSetupToken(res.token);
+      setSetupStatus({ needsSetup: true, canClaim: false, mode: 'claimed' });
+    } finally {
+      setClaiming(false);
+    }
+  };
+
+  const copyClaimLink = async () => {
+    if (!claimLink) return;
+    try {
+      await navigator.clipboard.writeText(claimLink);
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 1600);
+    } catch {
+      // 链接仍显示在下方，可手动复制
+    }
+  };
+
   const submitAuth = async () => {
     setMsg(null);
     if (params?.needsSetup && password.length < 12) {
@@ -277,6 +331,8 @@ function ConnectSync({ sync, cb, desktop }: { sync: SyncUiState; cb: SettingsCal
       else {
         setPassword('');
         setSetupToken('');
+        setClaimLink(null);
+        clearSetupToken();
       }
     } finally {
       setBusy(false);
@@ -295,8 +351,8 @@ function ConnectSync({ sync, cb, desktop }: { sync: SyncUiState; cb: SettingsCal
     }
   };
 
-  const connect = async () => {
-    const origin = normalizeOrigin(baseDraft) || (desktop ? '' : window.location.origin);
+  const connect = async (urlOverride?: string) => {
+    const origin = normalizeOrigin(urlOverride ?? baseDraft) || (desktop ? '' : window.location.origin);
     if (!origin) {
       setTestFail(true);
       setTestMsg(COPY.serverAddressNeeded);
@@ -360,7 +416,19 @@ function ConnectSync({ sync, cb, desktop }: { sync: SyncUiState; cb: SettingsCal
             {copied ? COPY.deployCopied : COPY.deployCopy}
           </button>
         </div>
+        <p className="settings-footnote">{COPY.deployAfterHint}</p>
         <p className="settings-footnote">{COPY.deployCliHint}</p>
+        {desktop && (
+          <CloudflareDeploy
+            onDeployed={async (res) => {
+              setBaseDraft(res.url);
+              setSetupToken(res.setupToken);
+              rememberSetupToken(res.setupToken);
+              setShowConnect(true);
+              await connect(res.url);
+            }}
+          />
+        )}
         <button
           type="button"
           className="settings-link"
@@ -394,6 +462,38 @@ function ConnectSync({ sync, cb, desktop }: { sync: SyncUiState; cb: SettingsCal
             <p className={testFail ? 'settings-alert' : 'settings-footnote'} role={testFail ? 'alert' : 'status'}>
               {testMsg}
             </p>
+          )}
+          {ready && params?.needsSetup && (setupStatus !== null || claimLink !== null) && (
+            <div className="settings-deploy">
+              {setupStatus?.canClaim && (
+                <>
+                  <p className="settings-footnote">{COPY.setupClaimHint}</p>
+                  <div className="settings-deploy-actions">
+                    <button type="button" className="btn btn-primary btn-sm" disabled={claiming} onClick={() => void claim()}>
+                      {claiming ? COPY.setupClaiming : COPY.setupClaimButton}
+                    </button>
+                  </div>
+                </>
+              )}
+              {setupStatus?.mode === 'expired' && (
+                <p className="settings-alert" role="status">
+                  {COPY.setupExpiredHint}
+                </p>
+              )}
+              {setupStatus?.mode === 'claimed' && !claimLink && <p className="settings-footnote">{COPY.setupClaimedHint}</p>}
+              {claimLink && (
+                <>
+                  <p className="settings-footnote">{COPY.setupClaimedHint}</p>
+                  <p className="settings-footnote">{COPY.setupLinkLabel}</p>
+                  <code className="settings-url">{claimLink}</code>
+                  <div className="settings-deploy-actions">
+                    <button type="button" className="btn btn-line btn-sm" onClick={() => void copyClaimLink()}>
+                      {linkCopied ? COPY.setupLinkCopied : COPY.setupLinkCopy}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           )}
           {!ready ? (
             <p className="settings-loading">{COPY.syncConnecting}</p>

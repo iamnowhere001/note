@@ -6,6 +6,7 @@
 import { ORPHAN_TTL_MS, MUTATION_TTL_MS, REVISION_TTL_MS, TRASH_TTL_MS, nowOf, type D1PreparedStatement, type Env } from './types.ts';
 import { idsOf, type NoteRow } from './notes.ts';
 import { r2Key } from './files.ts';
+import { storeOf } from './storage.ts';
 
 const STEP_TOMBSTONES = 20;
 const STEP_REVISIONS = 50;
@@ -99,7 +100,7 @@ export async function handleMaintenance(env: Env): Promise<MaintenanceResult> {
     toDeleteIds.push(c.id);
     toDeleteKeys.push(r2Key(c.id, 'orig'), r2Key(c.id, 'thumb'));
   }
-  if (toDeleteKeys.length > 0) await env.FILES.delete(toDeleteKeys);
+  if (toDeleteKeys.length > 0) await storeOf(env).delete(toDeleteKeys);
   if (toDeleteIds.length > 0) {
     const ph = toDeleteIds.map(() => '?').join(',');
     await db.prepare(`DELETE FROM attachments WHERE id IN (${ph}) AND note_id IS NULL`).bind(...toDeleteIds).run();

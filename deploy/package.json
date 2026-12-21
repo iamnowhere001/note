@@ -3,15 +3,23 @@
   "private": true,
   "description": "note 自部署包（由仓库根目录 pnpm selfhost:bundle 生成）",
   "scripts": {
-    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy"
+    "deploy": "wrangler deploy"
   },
   "devDependencies": {
     "wrangler": "4.176.0"
   },
   "cloudflare": {
+    "label": "note 同步服务器",
+    "products": [
+      "Workers",
+      "D1"
+    ],
+    "categories": [
+      "storage"
+    ],
     "bindings": {
-      "SETUP_TOKEN": {
-        "description": "首次初始化管理员账号用的令牌，填一串随机字符（例如 openssl rand -hex 24 的输出）。"
+      "DB": {
+        "description": "存放卡片、设备与附件的 D1 数据库；部署时自动创建，不需要填写任何参数或机密。"
       }
     }
   }

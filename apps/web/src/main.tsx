@@ -5,6 +5,7 @@ import { CaptureApp } from './capture/CaptureApp.tsx';
 import { bootWebStore, type BootPhase, type BootResult } from './app/bootstrap.ts';
 import { guardDesktopInput, markRuntime } from './app/desktop.ts';
 import { initPwaInstall, parseShareText, registerServiceWorker } from './app/pwa.ts';
+import { parseSetupHash, rememberSetupToken } from './app/setupLink.ts';
 import './styles.css';
 
 type BootStore = BootResult['store'];
@@ -42,6 +43,12 @@ async function start(): Promise<void> {
       </StrictMode>,
     );
     return;
+  }
+  // 一键部署的连接链接（#setup=令牌）：存进本次会话并把地址栏换成设置页，避免密钥留在 URL 里
+  const setupToken = parseSetupHash(location.hash);
+  if (setupToken) {
+    rememberSetupToken(setupToken);
+    history.replaceState(null, '', `${location.pathname}${location.search}#/settings`);
   }
   // PWA：分享目标参数先取出并从地址栏清掉，避免刷新时重复分享
   const shareText = parseShareText(location.search);

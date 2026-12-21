@@ -41,8 +41,13 @@ export interface R2BucketLike {
 
 export interface Env {
   DB: D1Database;
-  FILES: R2BucketLike;
+  /** 可选：绑定了 R2 时用 R2；未绑定（免费层不绑卡的一键部署）时用 D1 分块存储（blobs.ts） */
+  FILES?: R2BucketLike;
   SETUP_TOKEN?: string;
+  /** 部署时间（wrangler version_metadata 绑定）：用于部署后 60 分钟内的一键自设置窗口 */
+  CF_VERSION_METADATA?: { id?: string; timestamp?: string };
+  /** 测试注入：模拟部署时间 */
+  deployedAt?: number;
   /** 额外允许的跨域来源（逗号分隔）；Tauri 来源默认允许 */
   ALLOWED_ORIGINS?: string;
   /** 测试注入时钟 */

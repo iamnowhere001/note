@@ -14,13 +14,13 @@ export interface Harness {
   request(path: string, init?: RequestInit & { token?: string; raw?: boolean }): Promise<Response>;
 }
 
-export async function makeHarness(): Promise<Harness> {
+export async function makeHarness(options: { files?: boolean } = {}): Promise<Harness> {
   const db = freshDb();
   const r2 = new FakeR2();
   let now = 1_766_100_000_000;
   const env: Env = {
     DB: db,
-    FILES: r2,
+    ...(options.files === false ? {} : { FILES: r2 }),
     SETUP_TOKEN: 'setup-secret-token',
     now: () => now,
   };
