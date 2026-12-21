@@ -49,7 +49,6 @@ interface Props {
   tags?: TagCandidate[];
   onSubmit?: () => void;
   onEscape?: () => void;
-  showFormatBar?: boolean;
   onFormatStateChange?: (state: FormatState) => void;
 }
 
@@ -86,7 +85,6 @@ export const RichEditor = forwardRef<RichEditorHandle, Props>(function RichEdito
     tags,
     onSubmit,
     onEscape,
-    showFormatBar = false,
     onFormatStateChange,
   },
   ref,
@@ -588,7 +586,6 @@ export const RichEditor = forwardRef<RichEditorHandle, Props>(function RichEdito
           style={{ left: float.left, top: float.top }}
         />
       )}
-      {showFormatBar && <RichFormatBar className="rich-inline-format-bar mt-1.5" state={formatState} onExec={runFormat} onDivider={runDivider} />}
     </div>
   );
 });

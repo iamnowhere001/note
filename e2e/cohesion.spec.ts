@@ -99,8 +99,13 @@ test.describe('体验一致性（M12-02）', () => {
     const card = page.locator('.memo-item').first();
     await card.locator('.memo-body').dblclick();
     const bar = card.locator('.memo-edit-bar');
-    await expect(bar.locator('.rich-inline-format-bar')).toBeVisible();
-    await expect(bar.locator('.rich-inline-format-bar button')).toHaveCount(5);
+    const tools = bar.locator('.composer-tools .composer-tool');
+    await expect(tools).toHaveCount(6);
+    for (const name of [COPY.composerAddTag, COPY.composerAddImage, COPY.composerFormat, COPY.composerBulletList, COPY.composerOrderedList, COPY.composerMention]) {
+      await expect(bar.getByRole('button', { name })).toBeVisible();
+    }
+    await bar.getByRole('button', { name: COPY.composerFormat }).click();
+    await expect(card.locator('.rich-format-bar')).toBeVisible();
     const send = bar.getByRole('button', { name: COPY.save });
     await expect(send).toHaveClass(/memo-edit-send/);
     await send.click();

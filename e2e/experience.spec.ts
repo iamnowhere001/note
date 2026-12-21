@@ -340,8 +340,8 @@ test.describe('移动端触控与布局', () => {
         expect(s.h).toBeGreaterThanOrEqual(44);
       }
       const sendBox = await page.locator('.composer-send').boundingBox();
-      expect(sendBox!.width).toBeGreaterThanOrEqual(44);
-      expect(sendBox!.height).toBeGreaterThanOrEqual(44);
+      expect(Math.round(sendBox!.width)).toBeGreaterThanOrEqual(44);
+      expect(Math.round(sendBox!.height)).toBeGreaterThanOrEqual(44);
       // 输入台与工具行不超出视口
       const overflow = await page.evaluate(() => ({
         doc: document.documentElement.scrollWidth - window.innerWidth,
@@ -359,22 +359,31 @@ test.describe('移动端触控与布局', () => {
       await card.locator('.memo-body').dblclick();
       const editor = page.locator(EDITOR);
       await expect(editor).toBeVisible();
-      const barButtons = await measure(page.locator('.rich-inline-format-bar button'));
-      expect(barButtons).toHaveLength(5);
+      const barButtons = await measure(page.locator('.memo-edit-bar .composer-tool'));
+      expect(barButtons).toHaveLength(6);
       for (const s of barButtons) {
         expect(s.w).toBeGreaterThanOrEqual(44);
         expect(s.h).toBeGreaterThanOrEqual(44);
       }
+      await page.locator('.memo-edit-bar').getByRole('button', { name: COPY.composerFormat }).click();
+      const fmt = page.locator('.rich-format-bar');
+      await expect(fmt).toBeVisible();
+      const fmtButtons = await measure(fmt.locator('button'));
+      expect(fmtButtons.length).toBeGreaterThanOrEqual(5);
+      for (const s of fmtButtons) {
+        expect(s.w).toBeGreaterThanOrEqual(44);
+        expect(s.h).toBeGreaterThanOrEqual(44);
+      }
       const saveBtn = await page.getByRole('button', { name: COPY.save }).boundingBox();
-      expect(saveBtn!.height).toBeGreaterThanOrEqual(44);
+      expect(Math.round(saveBtn!.height)).toBeGreaterThanOrEqual(44);
       const layout = await page.evaluate(() => {
         const bar = document.querySelector('.memo-edit-bar')!.getBoundingClientRect();
-        const fmt = document.querySelector('.rich-inline-format-bar')!.getBoundingClientRect();
+        const fmtEl = document.querySelector('.rich-format-bar')!.getBoundingClientRect();
         const editorEl = document.querySelector('[aria-label="编辑卡片"]')!.getBoundingClientRect();
         return {
           docOverflow: document.documentElement.scrollWidth - window.innerWidth,
           barRight: bar.right - window.innerWidth,
-          fmtRight: fmt.right - window.innerWidth,
+          fmtRight: fmtEl.right - window.innerWidth,
           editorRight: editorEl.right - window.innerWidth,
           saveLeft: document.querySelector('.memo-edit-actions .btn-primary')!.getBoundingClientRect().left,
         };

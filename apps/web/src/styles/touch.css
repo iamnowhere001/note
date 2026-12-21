@@ -92,10 +92,6 @@
       max-width: 100%;
     }
 
-    .rich-inline-format-bar {
-      display: flex;
-      width: fit-content;
-    }
   }
 
   @media (hover: none) {
