@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { setRelatedPool } from './domain/notes/related.ts';
 import { COPY, capsulesHint, onThisDayHint, storageClearedCache, syncStatusText, trashOnlyHome } from './design/copy.ts';
 import { Sidebar } from './components/Sidebar.tsx';
+import { DateFilterBar } from './components/DateFilterBar.tsx';
 import { TopBar } from './components/TopBar.tsx';
 import { Composer } from './components/Composer.tsx';
 import { ComposerDock } from './components/ComposerDock.tsx';
@@ -24,7 +25,7 @@ import { SettingsView } from './views/SettingsView.tsx';
 import { CapsulesView } from './views/CapsulesView.tsx';
 import { OnThisDayView } from './views/OnThisDayView.tsx';
 import { HistoryDialog } from './views/HistoryDialog.tsx';
-import { parseHash, type Route } from './app/router.ts';
+import { dateHash, parseHash, type Route } from './app/router.ts';
 import { useTheme } from './hooks/useTheme.ts';
 import { useFontPrefs } from './hooks/useFontPrefs.ts';
 import { pushReviewStatus, watchTodayReview } from './domain/review/reviewStatus.ts';
@@ -53,7 +54,7 @@ import type { BootPhase } from './app/bootstrap.ts';
 import type { WebNoteStore } from './store/web-store.ts';
 import { useStableTagTree } from './hooks/useStableTagTree.ts';
 import {
-  computeStats, filterByTag, findTagNode, groupByDay, splitPinned, tagAncestors, tagCounts,
+  computeStats, dateKey, filterByTag, findTagNode, groupByDay, notesOnDate, sortByCreatedDesc, splitPinned, tagAncestors, tagCounts,
 } from './domain/notes/view.ts';
 import { heatmap } from './domain/notes/heat.ts';
 import { sealedNotes, visibleNotes } from './domain/notes/capsules.ts';
@@ -204,7 +205,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   // 设置是覆盖在应用之上的弹窗：记住打开前的视图与 hash，关闭后原样回到那里
   const settingsOpen = route.view === 'settings';
   const lastView = useRef<{ route: Route; hash: string }>({
-    route: { view: 'all', tagKey: null, focusId: null, topicId: null },
+    route: { view: 'all', tagKey: null, focusId: null, topicId: null, dateKey: null },
     hash: '#/',
   });
   useEffect(() => {
@@ -248,6 +249,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   });
   const onPrefillConsumed = useCallback(() => setSharePrefill(null), []);
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
+  const onSelectDate = useCallback((date: string | null) => navigate(date === null ? '#/' : dateHash(date)), [navigate]);
 
   useShortcuts({ navigate, setSearchOpen, setFocusTick });
   useCaptureInbox({ createNote, tags });
@@ -272,18 +274,25 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   });
 
   // —— 视图数据 ——
+  const activeDate = base.view === 'all' ? base.dateKey : null;
+  const todayKey = dateKey(dayNow);
   const activeTagNode = base.tagKey !== null ? findTagNode(tagTree, base.tagKey) : null;
   const activeTagName = base.tagKey !== null ? (activeTagNode?.name ?? base.tagKey) : null;
   const crumbs = useMemo(() => {
+    if (activeDate !== null) return [{ key: activeDate, label: activeDate }];
     if (base.view !== 'tag' || base.tagKey === null) return undefined;
     const segs = (activeTagName ?? base.tagKey).split('/');
     return tagAncestors(base.tagKey).map((key, i) => ({ key, label: segs[i] ?? key }));
-  }, [base.view, base.tagKey, activeTagName]);
+  }, [base.view, base.tagKey, activeTagName, activeDate]);
   const shownNotes = useMemo(() => {
     if (base.view === 'tag' && base.tagKey !== null) return filterByTag(visible, base.tagKey);
+    if (activeDate !== null) return notesOnDate(visible, activeDate);
     return visible;
-  }, [visible, base.tagKey, base.view]);
-  const { pinned, timeline } = useMemo(() => splitPinned(shownNotes), [shownNotes]);
+  }, [visible, base.tagKey, base.view, activeDate]);
+  const { pinned, timeline } = useMemo(
+    () => (activeDate !== null ? { pinned: [], timeline: sortByCreatedDesc(shownNotes) } : splitPinned(shownNotes)),
+    [shownNotes, activeDate],
+  );
   const groups = useMemo(() => groupByDay(timeline, dayNow, true), [timeline, dayNow]);
   const isEmpty = useMemo(() => !notes.some((n) => n.deletedAt === null), [notes]);
   const trashedCount = useMemo(() => notes.filter((n) => n.deletedAt !== null).length, [notes]);
@@ -310,7 +319,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const actions = { onPin, onEdit, onDelete, onTag, canCopyLink: email !== null };
   const syncHint = syncing ? COPY.syncSyncing : !email ? COPY.localOnly : !online ? COPY.offline : COPY.syncNow;
   const syncDisabled = !email || !online || syncing;
-  const viewKey = base.view === 'tag' ? `tag:${base.tagKey}` : base.view === 'topic' ? `topic:${base.topicId}` : base.view;
+  const viewKey = activeDate !== null ? `date:${activeDate}` : base.view === 'tag' ? `tag:${base.tagKey}` : base.view === 'topic' ? `topic:${base.topicId}` : base.view;
 
   useViewScrollReset(viewKey, base.view === 'all' && base.focusId !== null);
   useSidebarDrawer(sidebarOpen, setSidebarOpen);
@@ -326,6 +335,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
         stats={stats}
         tagTree={tagTree}
         heat={heat}
+        activeDate={activeDate}
         open={sidebarOpen}
         syncing={syncing}
         syncDisabled={syncDisabled}
@@ -334,6 +344,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
         onNavigate={navigate}
         onSync={() => void runSync()}
         onClose={closeSidebar}
+        onSelectDate={onSelectDate}
         onTagAction={tagActions.onOpen}
         onSortSave={tagActions.onSortSave}
         onTopicRename={topicState.renameTopic}
@@ -371,20 +382,25 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           <div key={viewKey} className="view-in">
             {base.view === 'all' && (
               <>
-                <ComposerDock>
-                  <Composer
-                    onSubmit={createNote}
-                    onError={showToast}
-                    placeholderIndex={placeholderIndex}
-                    focusTick={focusTick}
-                    tags={tags}
-                    mentionNotes={mentionNotes}
-                    prefill={sharePrefill}
-                    onPrefillConsumed={onPrefillConsumed}
-                    autoFocus={finePointer}
-                  />
-                </ComposerDock>
-                {!isEmpty && (sealedActive.length > 0 || onThisDayTotal > 0) && (
+                {activeDate !== null && (
+                  <DateFilterBar date={activeDate} count={shownNotes.length} onClear={() => navigate('#/')} />
+                )}
+                {(activeDate === null || activeDate === todayKey) && (
+                  <ComposerDock>
+                    <Composer
+                      onSubmit={createNote}
+                      onError={showToast}
+                      placeholderIndex={placeholderIndex}
+                      focusTick={focusTick}
+                      tags={tags}
+                      mentionNotes={mentionNotes}
+                      prefill={sharePrefill}
+                      onPrefillConsumed={onPrefillConsumed}
+                      autoFocus={finePointer}
+                    />
+                  </ComposerDock>
+                )}
+                {activeDate === null && !isEmpty && (sealedActive.length > 0 || onThisDayTotal > 0) && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {sealedActive.length > 0 && (
                       <button type="button" className="btn btn-line" onClick={() => navigate('#/capsules')}>
@@ -399,7 +415,15 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                     )}
                   </div>
                 )}
-                {isEmpty ? (
+                {activeDate !== null && shownNotes.length === 0 ? (
+                  <div className="empty-state">
+                    <p>{COPY.dateFilterEmpty}</p>
+                    <p className="empty-state-hint">{COPY.dateFilterEmptyHint}</p>
+                    <button type="button" className="btn btn-line mt-3" onClick={() => navigate('#/')}>
+                      {COPY.dateFilterBack}
+                    </button>
+                  </div>
+                ) : isEmpty ? (
                   <div className="empty-state">
                     <p>{trashedCount > 0 ? trashOnlyHome(trashedCount) : COPY.emptyFirst}</p>
                     {trashedCount > 0 ? (

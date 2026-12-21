@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { heatLevel, heatmap, heatWeeks } from './heat.ts';
+import { heatLevel, heatmap, heatWeeks, isDateKey } from './heat.ts';
 import {
   appendTagIfMissing,
   computeStats,
+  dateKey,
   dayLabel,
   filterByTag,
   formatCardTime,
@@ -10,6 +11,7 @@ import {
   groupByDay,
   monthly,
   noteCharCount,
+  notesOnDate,
   parseQuery,
   pickRandom,
   searchNotes,
@@ -152,6 +154,22 @@ describe('热力图 / 月度 / 随机 / 回顾范围', () => {
     expect(weeks[0]?.monthLabel).toBe('10月');
     expect(weeks[4]?.monthLabel).toBe('11月');
     expect(weeks[9]?.monthLabel).toBe('12月');
+  });
+
+  it('按本地创建日期筛选未删除卡片；日期键必须是真实日历日', () => {
+    const ns = [
+      note('a', { createdAt: NOW }),
+      note('b', { createdAt: NOW + 1000 }),
+      note('c', { createdAt: NOW - DAY }),
+      note('d', { createdAt: NOW, deletedAt: NOW }),
+    ];
+    expect(notesOnDate(ns, dateKey(NOW)).map((n) => n.id)).toEqual(['a', 'b']);
+    expect(notesOnDate(ns, dateKey(NOW - DAY)).map((n) => n.id)).toEqual(['c']);
+    expect(notesOnDate(ns, '2026-12-20')).toEqual([]);
+    expect(isDateKey('2026-12-19')).toBe(true);
+    expect(isDateKey('2026-02-30')).toBe(false);
+    expect(isDateKey('2026-2-3')).toBe(false);
+    expect(isDateKey('today')).toBe(false);
   });
 
   it('侧栏热力周列：无记录补 0 档，空输入返回空数组', () => {

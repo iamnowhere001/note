@@ -316,6 +316,11 @@ export function filterByTag<T extends NoteView>(notes: T[], tagQuery: string): T
   );
 }
 
+/** 按本地创建日期筛选未删除卡片（日期键格式见 dateKey，如 2026-12-21） */
+export function notesOnDate<T extends NoteView>(notes: T[], date: string): T[] {
+  return activeNotes(notes).filter((n) => dateKey(n.createdAt) === date);
+}
+
 /** 标签页输入台：正文没写当前标签（或其子标签）时自动补上，已有则不重复 */
 export function appendTagIfMissing(content: string, tagName: string): string {
   const trimmed = content.trim();

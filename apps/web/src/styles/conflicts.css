@@ -1,21 +1,5 @@
 @layer components {
-  /* ---------- 冲突副本处理台（M6-06） ---------- */
-  .nav-count {
-    margin-left: auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--danger) 14%, transparent);
-    color: var(--danger);
-    font-size: 10.5px;
-    font-weight: 600;
-    line-height: 1;
-  }
-
+  /* ---------- 冲突副本处理台（M6-06）：不进首屏 CSS，由 ConflictView 打开时以 ?inline 注入 ---------- */
   .conflict-list {
     display: flex;
     flex-direction: column;

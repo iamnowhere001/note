@@ -311,6 +311,12 @@ export const COPY = {
   statsSub: '写下的每一张卡片，都会在这里留下痕迹。',
   sideHeatTitle: '记录节奏',
   sideHeatRange: '近 12 周',
+  sideHeatHint: '点按日期筛选',
+  dateFilterLabel: '按日期筛选',
+  dateFilterClear: '清除筛选',
+  dateFilterEmpty: '这一天没有写下卡片。',
+  dateFilterEmptyHint: '换一天看看，或回到全部卡片。',
+  dateFilterBack: '回到全部卡片',
   statCards: '卡片',
   statChars: '字',
   statCharsWan: '万字',
@@ -412,7 +418,7 @@ export function composerCountLabel(count: number): string {
 export const WEEKDAY_SHORT = ['一', '二', '三', '四', '五', '六', '日'] as const;
 
 export function sideHeatSummary(activeDays: number): string {
-  return `${COPY.sideHeatTitle}：${COPY.sideHeatRange}有 ${activeDays} 天记录了卡片`;
+  return `${COPY.sideHeatTitle}：${COPY.sideHeatRange}有 ${activeDays} 天记录了卡片，${COPY.sideHeatHint}`;
 }
 
 export function placeholderAt(index: number): string {

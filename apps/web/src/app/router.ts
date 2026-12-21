@@ -1,11 +1,14 @@
 /** Hash 路由与本地偏好读取（纯函数，无 React 依赖） */
 import type { NavKey } from '../components/Sidebar.tsx';
+import { isDateKey } from '../domain/notes/heat.ts';
 
 export interface Route {
   view: NavKey;
   tagKey: string | null;
   focusId: string | null;
   topicId: string | null;
+  /** 热力日期筛选：`#/date/YYYY-MM-DD`（仅 `view: 'all'` 时生效） */
+  dateKey: string | null;
 }
 
 /** 手动改错的 hash（非法百分号编码）不能让整个应用崩溃：解码失败时退回原文 */
@@ -17,24 +20,34 @@ function safeDecode(text: string): string {
   }
 }
 
+const empty = (view: NavKey = 'all'): Route => ({ view, tagKey: null, focusId: null, topicId: null, dateKey: null });
+
+export function dateHash(date: string): string {
+  return `#/date/${date}`;
+}
+
 export function parseHash(hash: string): Route {
   const h = (hash.replace(/^#/, '') || '/').split('?')[0] ?? '/';
-  if (h.startsWith('/review')) return { view: 'review', tagKey: null, focusId: null, topicId: null };
-  if (h.startsWith('/weekly')) return { view: 'weekly', tagKey: null, focusId: null, topicId: null };
-  if (h.startsWith('/conflicts')) return { view: 'conflicts', tagKey: null, focusId: null, topicId: null };
-  if (h.startsWith('/random')) return { view: 'random', tagKey: null, focusId: null, topicId: null };
-  if (h.startsWith('/stats')) return { view: 'stats', tagKey: null, focusId: null, topicId: null };
-  if (h.startsWith('/capsules')) return { view: 'capsules', tagKey: null, focusId: null, topicId: null };
-  if (h.startsWith('/onthisday')) return { view: 'onthisday', tagKey: null, focusId: null, topicId: null };
-  if (h.startsWith('/trash')) return { view: 'trash', tagKey: null, focusId: null, topicId: null };
-  if (h.startsWith('/settings')) return { view: 'settings', tagKey: null, focusId: null, topicId: null };
+  if (h.startsWith('/review')) return empty('review');
+  if (h.startsWith('/weekly')) return empty('weekly');
+  if (h.startsWith('/conflicts')) return empty('conflicts');
+  if (h.startsWith('/random')) return empty('random');
+  if (h.startsWith('/stats')) return empty('stats');
+  if (h.startsWith('/capsules')) return empty('capsules');
+  if (h.startsWith('/onthisday')) return empty('onthisday');
+  if (h.startsWith('/trash')) return empty('trash');
+  if (h.startsWith('/settings')) return empty('settings');
   if (h.startsWith('/topic/')) {
     const id = safeDecode(h.slice(7));
-    if (id.length > 0) return { view: 'topic', tagKey: null, focusId: null, topicId: id };
+    if (id.length > 0) return { ...empty('topic'), topicId: id };
   }
-  if (h.startsWith('/tags/')) return { view: 'tag', tagKey: safeDecode(h.slice(6)), focusId: null, topicId: null };
-  if (h.startsWith('/note/')) return { view: 'all', tagKey: null, focusId: safeDecode(h.slice(6)), topicId: null };
-  return { view: 'all', tagKey: null, focusId: null, topicId: null };
+  if (h.startsWith('/tags/')) return { ...empty('tag'), tagKey: safeDecode(h.slice(6)) };
+  if (h.startsWith('/date/')) {
+    const date = safeDecode(h.slice(6));
+    if (isDateKey(date)) return { ...empty('all'), dateKey: date };
+  }
+  if (h.startsWith('/note/')) return { ...empty('all'), focusId: safeDecode(h.slice(6)) };
+  return empty();
 }
 
 export function readStored(key: string, fallback: string): string {

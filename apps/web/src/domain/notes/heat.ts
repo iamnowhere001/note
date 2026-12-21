@@ -15,6 +15,14 @@ export function heatLevel(count: number): 0 | 1 | 2 | 3 | 4 {
   return 4;
 }
 
+/** 校验本地日期键：必须是 `YYYY-MM-DD` 且对应真实日历日（如 2026-02-30 无效） */
+export function isDateKey(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  const dt = new Date(y ?? 0, (m ?? 1) - 1, d ?? 1);
+  return dt.getFullYear() === y && dt.getMonth() === (m ?? 1) - 1 && dt.getDate() === d;
+}
+
 /** 最近 N 天（含今天）按本地日期聚合；返回按日期升序 */
 export function heatmap(notes: NoteView[], now: number, days = 365): HeatCell[] {
   const counts = new Map<string, number>();

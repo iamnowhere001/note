@@ -1,6 +1,6 @@
 /** 体验守卫 E4 / E9：文案键快照 + 不打扰（禁止成功类 Toast 文案） */
 import { describe, expect, it } from 'vitest';
-import { COPY, PLACEHOLDERS, placeholderAt } from './copy.ts';
+import { COPY, PLACEHOLDERS, dateFilterSummary, dateWeekday, heatCellAria, heatCellTip, heatCellTitle, placeholderAt } from './copy.ts';
 
 const REQUIRED_KEYS = [
   'appName',
@@ -152,6 +152,12 @@ const REQUIRED_KEYS = [
   'updateRetry',
   'changelogGroup',
   'changelogCurrent',
+  'sideHeatHint',
+  'dateFilterLabel',
+  'dateFilterClear',
+  'dateFilterEmpty',
+  'dateFilterEmptyHint',
+  'dateFilterBack',
 ] as const;
 
 describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
@@ -180,5 +186,18 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     for (const text of Object.values(COPY)) {
       expect(/\b(ERR_[A-Z_]+|E_[A-Z_]{2,}|[45]\d\d)\b/.test(text), `technical wording in copy: ${text}`).toBe(false);
     }
+  });
+
+  it('热力日期文案：星期按本地日历计算，悬浮提示与 aria 区分有无记录与已筛选', () => {
+    expect(dateWeekday('2026-12-21')).toBe('周一');
+    expect(dateWeekday('2026-12-20')).toBe('周日');
+    expect(heatCellTitle('2026-12-21', 2)).toBe('2026-12-21 · 2 张卡片');
+    expect(heatCellTitle('2026-12-21', 0)).toBe('2026-12-21 · 没有记录');
+    expect(heatCellTip('2026-12-21', 2, false)).toBe('2026-12-21 · 2 张卡片');
+    expect(heatCellTip('2026-12-21', 2, true)).toBe('2026-12-21 · 2 张卡片 · 已筛选');
+    expect(heatCellAria('2026-12-21', 0, false)).toContain('没有记录');
+    expect(heatCellAria('2026-12-21', 2, true)).toContain('再按一下取消');
+    expect(dateFilterSummary('2026-12-21', 2)).toBe('2026-12-21 周一 · 2 张卡片');
+    expect(dateFilterSummary('2026-12-21', 0)).toBe('2026-12-21 周一 · 没有卡片');
   });
 });

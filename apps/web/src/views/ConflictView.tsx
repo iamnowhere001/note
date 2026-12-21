@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import { COPY, conflictCreatedAt, conflictImageCount } from '../design/copy.ts';
 import { IconArrowLeft, IconCopy } from '../components/Icon.tsx';
+import conflictsCss from '../styles/conflicts.css?inline';
 import {
   compareConflictLines,
   listConflicts,
@@ -172,6 +173,14 @@ function ConflictCard({ pair, onResolve, onLocate }: CardProps) {
 /** 冲突副本处理台（M6-06）：并排对比、选左 / 选右 / 合并保存为新版本，处理完删除副本 */
 export function ConflictView({ notes, onResolve, onLocate, onBack }: Props) {
   const pairs = useMemo(() => listConflicts(notes), [notes]);
+  // 冲突处理台样式只在打开时注入：不占首屏 CSS 预算（与 settings.css 同一做法）
+  useLayoutEffect(() => {
+    const style = document.createElement('style');
+    style.dataset.conflictsCss = '';
+    style.textContent = conflictsCss;
+    document.head.appendChild(style);
+    return () => style.remove();
+  }, []);
   return (
     <div className="pb-12">
       <div className="page-head">

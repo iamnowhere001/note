@@ -69,6 +69,32 @@ export function heatCellTitle(date: string, count: number): string {
   return count > 0 ? `${date} · ${count} 张卡片` : `${date} · 没有记录`;
 }
 
+const WEEKDAY_NAMES = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
+
+/** 由本地日期键得到星期名（按本地日历构造，避免 UTC 换算跨日） */
+export function dateWeekday(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return WEEKDAY_NAMES[new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1).getDay()]!;
+}
+
+export function dateFilterCount(count: number): string {
+  return count > 0 ? `${count} 张卡片` : '没有卡片';
+}
+
+export function dateFilterSummary(date: string, count: number): string {
+  return `${date} ${dateWeekday(date)} · ${dateFilterCount(count)}`;
+}
+
+export function heatCellAria(date: string, count: number, selected: boolean): string {
+  const head = count > 0 ? `${date} ${dateWeekday(date)}，${count} 张卡片` : `${date} ${dateWeekday(date)}，没有记录`;
+  return selected ? `${head}，已筛选；再按一下取消` : `${head}；按一下筛选这一天`;
+}
+
+export function heatCellTip(date: string, count: number, selected: boolean): string {
+  const base = heatCellTitle(date, count);
+  return selected ? `${base} · 已筛选` : base;
+}
+
 export function tagComposerHint(tagName: string): string {
   return `自动加上 #${tagName} · 点击修改`;
 }

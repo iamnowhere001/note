@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { COPY, conflictGroupLabel, heatCellTitle, sideHeatSummary, tagCountLabel, tagSearchCount } from '../design/copy.ts';
+import { createPortal } from 'react-dom';
+import { COPY, conflictGroupLabel, heatCellAria, heatCellTip, sideHeatSummary, tagCountLabel, tagSearchCount } from '../design/copy.ts';
 import type { TagMenuAction, TopicMutationResult } from '../types.ts';
 import type { SavedSearch, TopicWithCount } from '../domain/search/savedSearches.ts';
 import type { TagNode } from '../domain/notes/view.ts';
@@ -23,6 +24,8 @@ interface Props {
   stats: { total: number; chars: number; days: number };
   tagTree: TagNode[];
   heat: HeatCell[];
+  /** 当前按日筛选的日期（YYYY-MM-DD）；null 表示未筛选 */
+  activeDate: string | null;
   open: boolean;
   /** 设置弹窗打开时让侧栏退出焦点与可点区域 */
   inert?: boolean;
@@ -32,6 +35,7 @@ interface Props {
   onNavigate: (route: string) => void;
   onSync: () => void;
   onClose: () => void;
+  onSelectDate: (date: string | null) => void;
   onTagAction: (key: string, action: TagMenuAction) => void;
   /** 保存标签自定义排序；null 表示恢复默认（清除自定义顺序） */
   onSortSave: (order: Record<string, number> | null) => void;
@@ -51,28 +55,100 @@ const HEAT_WEEKS = 12;
 /** 有记录档位相对 --accent 的混色比例（0 档由 .heat-cell 默认底色承担） */
 const HEAT_MIX = [0, 34, 54, 76, 100] as const;
 
-function MiniHeatmap({ cells }: { cells: HeatCell[] }) {
-  const weeks = heatWeeks(cells, HEAT_WEEKS);
+function MiniHeatmap({
+  cells,
+  activeDate,
+  onSelect,
+}: {
+  cells: HeatCell[];
+  activeDate: string | null;
+  onSelect: (date: string) => void;
+}) {
+  const weeks = useMemo(() => heatWeeks(cells, HEAT_WEEKS), [cells]);
   const today = cells[cells.length - 1]?.date ?? '';
   const activeDays = weeks.reduce((n, w) => n + w.days.filter((c) => c && c.count > 0).length, 0);
+  const dates = useMemo(
+    () => weeks.flatMap((w) => w.days.filter((c): c is HeatCell => c !== null).map((c) => c.date)),
+    [weeks],
+  );
+  const selected = activeDate !== null && dates.includes(activeDate) ? activeDate : null;
+  const [roving, setRoving] = useState(today);
+  const [tip, setTip] = useState<{ text: string; x: number; y: number; below: boolean } | null>(null);
+  const cellRefs = useRef(new Map<string, HTMLButtonElement>());
+  useEffect(() => {
+    if (selected !== null) setRoving(selected);
+  }, [selected]);
+  useEffect(() => {
+    if (tip === null) return;
+    const hide = () => setTip(null);
+    window.addEventListener('scroll', hide, true);
+    window.addEventListener('resize', hide);
+    return () => {
+      window.removeEventListener('scroll', hide, true);
+      window.removeEventListener('resize', hide);
+    };
+  }, [tip !== null]);
+  const tabStop = dates.includes(roving) ? roving : (selected ?? (dates.includes(today) ? today : (dates[dates.length - 1] ?? '')));
+  const showTip = (el: HTMLElement, text: string, row: number) => {
+    const r = el.getBoundingClientRect();
+    const half = 84;
+    const x = Math.min(Math.max(r.left + r.width / 2, half + 8), window.innerWidth - half - 8);
+    // 顶部两行放在格子下方，避免盖住「记录节奏」小标题
+    const below = row <= 1;
+    setTip({ text, x, y: below ? r.bottom + 8 : r.top - 8, below });
+  };
+  const onCellKey = (e: ReactKeyboardEvent<HTMLButtonElement>, date: string) => {
+    const delta = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' ? -7 : e.key === 'ArrowRight' ? 7 : 0;
+    if (delta === 0) return;
+    const next = dates[dates.indexOf(date) + delta];
+    if (!next) return;
+    e.preventDefault();
+    setRoving(next);
+    setTip(null);
+    cellRefs.current.get(next)?.focus();
+  };
   return (
-    <div role="img" aria-label={sideHeatSummary(activeDays)}>
-      <div className="side-heat" aria-hidden="true">
+    <div role="group" aria-label={sideHeatSummary(activeDays)}>
+      <div className="side-heat-head" aria-hidden="true">
+        <span>{COPY.sideHeatTitle}</span>
+        <span className="side-heat-hint">{COPY.sideHeatHint}</span>
+      </div>
+      <div className={`side-heat${selected !== null ? ' has-selected' : ''}`}>
         {weeks.flatMap((w, wi) =>
           w.days.map((c, di) =>
             c ? (
-              <span
+              <button
                 key={c.date}
-                title={heatCellTitle(c.date, c.count)}
-                className={`heat-cell${c.date === today ? ' is-today' : ''}`}
+                ref={(el) => {
+                  if (el) cellRefs.current.set(c.date, el);
+                  else cellRefs.current.delete(c.date);
+                }}
+                type="button"
+                aria-label={heatCellAria(c.date, c.count, c.date === selected)}
+                aria-pressed={c.date === selected}
+                tabIndex={c.date === tabStop ? 0 : -1}
+                className={`heat-cell${c.date === today ? ' is-today' : ''}${c.date === selected ? ' is-selected' : ''}`}
                 style={
                   c.level > 0
                     ? { background: `color-mix(in srgb, var(--accent) ${HEAT_MIX[c.level]}%, transparent)` }
                     : undefined
                 }
+                onClick={() => {
+                  setTip(null);
+                  onSelect(c.date);
+                }}
+                onKeyDown={(e) => onCellKey(e, c.date)}
+                onMouseEnter={(e) => showTip(e.currentTarget, heatCellTip(c.date, c.count, c.date === selected), di)}
+                onMouseLeave={() => setTip(null)}
+                onFocus={(e) => {
+                  if (e.currentTarget.matches(':focus-visible')) {
+                    showTip(e.currentTarget, heatCellTip(c.date, c.count, c.date === selected), di);
+                  }
+                }}
+                onBlur={() => setTip(null)}
               />
             ) : (
-              <span key={`${wi}-${di}`} className="heat-cell invisible" />
+              <span key={`${wi}-${di}`} className="heat-cell invisible" aria-hidden="true" />
             ),
           ),
         )}
@@ -84,6 +160,18 @@ function MiniHeatmap({ cells }: { cells: HeatCell[] }) {
           </span>
         ))}
       </div>
+      {tip &&
+        createPortal(
+          <div
+            className="heat-tip"
+            role="tooltip"
+            aria-hidden="true"
+            style={{ left: tip.x, top: tip.y, transform: tip.below ? 'translate(-50%, 0)' : undefined }}
+          >
+            {tip.text}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
@@ -106,6 +194,7 @@ export function Sidebar({
   stats,
   tagTree,
   heat,
+  activeDate,
   open,
   inert = false,
   syncing,
@@ -114,6 +203,7 @@ export function Sidebar({
   onNavigate,
   onSync,
   onClose,
+  onSelectDate,
   onTagAction,
   onSortSave,
   onTopicRename,
@@ -235,7 +325,14 @@ export function Sidebar({
         </div>
 
         <div className="mt-6 px-1.5">
-          <MiniHeatmap cells={heat} />
+          <MiniHeatmap
+            cells={heat}
+            activeDate={activeDate}
+            onSelect={(date) => {
+              onSelectDate(date === activeDate ? null : date);
+              onClose();
+            }}
+          />
         </div>
 
         <nav className="mt-6 flex flex-col gap-0.5" aria-label={COPY.navMainLabel}>
