@@ -1,8 +1,18 @@
-import { memo, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { COPY } from '../design/copy.ts';
 import type { TagMenuAction } from '../types.ts';
-import { tagAncestors, type TagNode } from '../domain/notes/view.ts';
+import type { TagNode } from '../domain/notes/view.ts';
+import {
+  autoOpenKeys,
+  expandActiveChain,
+  isTagOpen,
+  loadTagOverrides,
+  pinnedAncestorKeys,
+  saveTagOverrides,
+  setTagOpen,
+  type TagOverrides,
+} from '../domain/tags/tagTreeState.ts';
 import { IconCaret, IconPin } from './Icon.tsx';
 import { TagMenu } from './TagMenu.tsx';
 
@@ -17,11 +27,9 @@ interface Props {
   matched?: ReadonlySet<string>;
 }
 
-function collectPinnedAncestors(nodes: TagNode[], out: Set<string>): void {
-  for (const node of nodes) {
-    if (node.pinned) for (const a of tagAncestors(node.key)) out.add(a);
-    collectPinnedAncestors(node.children, out);
-  }
+interface TreeState {
+  overrides: TagOverrides;
+  activeTag: string | null;
 }
 
 function highlightNeedleOf(query: string | undefined): string {
@@ -44,17 +52,31 @@ function Highlight({ text, needle }: { text: string; needle: string }) {
   );
 }
 
-/** 侧栏多级标签树：顶层默认展开、更深层默认折叠；激活/置顶祖先链自动展开；支持搜索高亮与方向键导航 */
+/** 侧栏多级标签树：顶层默认展开、更深层默认折叠；激活/置顶祖先链自动展开且可手动收起；支持搜索高亮与方向键导航 */
 function TagTreeInner({ nodes, activeTag, onSelect, onTagAction, query, matched }: Props) {
-  const [overrides, setOverrides] = useState<ReadonlyMap<string, boolean>>(() => new Map());
+  const [treeState, setTreeState] = useState<TreeState>(() => ({
+    overrides: expandActiveChain(loadTagOverrides(), activeTag),
+    activeTag,
+  }));
   const [tip, setTip] = useState<{ text: string; left: number; top: number } | null>(null);
   const rootRef = useRef<HTMLUListElement>(null);
   const itemRefs = useRef(new Map<string, HTMLButtonElement>());
   const filtering = !!query && query.trim().length > 0;
   const needle = filtering ? highlightNeedleOf(query) : '';
 
-  const ancestors = new Set(activeTag ? tagAncestors(activeTag) : []);
-  collectPinnedAncestors(nodes, ancestors);
+  // 激活标签变化时同步展开它的祖先链（渲染期更新，避免先折叠一帧再展开导致滚动定位失效）
+  let overrides = treeState.overrides;
+  if (treeState.activeTag !== activeTag) {
+    overrides = expandActiveChain(treeState.overrides, activeTag);
+    setTreeState({ overrides, activeTag });
+  }
+
+  const pinnedAncestors = useMemo(() => pinnedAncestorKeys(nodes), [nodes]);
+  const autoOpen = useMemo(() => autoOpenKeys(activeTag, pinnedAncestors), [activeTag, pinnedAncestors]);
+
+  useEffect(() => {
+    saveTagOverrides(overrides);
+  }, [overrides]);
 
   useEffect(() => {
     if (!activeTag) return;
@@ -72,21 +94,13 @@ function TagTreeInner({ nodes, activeTag, onSelect, onTagAction, query, matched 
     };
   }, [tip]);
 
-  const isOpen = (key: string, depth: number): boolean => {
-    if (filtering) return true;
-    if (ancestors.has(key)) return true;
-    const manual = overrides.get(key);
-    if (manual !== undefined) return manual;
-    return depth === 0;
-  };
+  const isOpen = (key: string, depth: number): boolean =>
+    isTagOpen(key, depth, { filtering, overrides, autoOpen });
 
   const toggle = (key: string, depth: number) => {
-    setOverrides((prev) => {
-      const manual = prev.get(key);
-      const open = ancestors.has(key) ? true : manual !== undefined ? manual : depth === 0;
-      const next = new Map(prev);
-      next.set(key, !open);
-      return next;
+    setTreeState((prev) => {
+      const open = isTagOpen(key, depth, { filtering, overrides: prev.overrides, autoOpen });
+      return { overrides: setTagOpen(prev.overrides, key, !open), activeTag: prev.activeTag };
     });
   };
 
@@ -147,25 +161,26 @@ function TagTreeInner({ nodes, activeTag, onSelect, onTagAction, query, matched 
     <ul ref={depth === 0 ? rootRef : undefined} className={className}>
       {list.map((node) => {
         const hasChildren = node.children.length > 0;
+        const caret = hasChildren && !filtering;
         const open = hasChildren && isOpen(node.key, depth);
         const active = activeTag === node.key;
         return (
           <li key={node.key} className="tag-node">
-            <div className={`tag-row${active ? ' is-active' : ''}`}>
-              {hasChildren && !filtering ? (
+            <div className={`tag-row${active ? ' is-active' : ''}${caret ? ' has-kids' : ''}`}>
+              {caret && (
                 <button
                   type="button"
                   className="tag-caret"
                   aria-expanded={open}
                   aria-label={`${open ? COPY.tagCollapse : COPY.tagExpand} ${node.name}`}
-                  onClick={() => toggle(node.key, depth)}
+                  onClick={(e) => {
+                    // 鼠标点完即释放焦点，移开后恢复 # 与计数；键盘操作保留焦点环
+                    if (e.detail > 0) e.currentTarget.blur();
+                    toggle(node.key, depth);
+                  }}
                 >
-                  <IconCaret />
+                  <IconCaret size={10} />
                 </button>
-              ) : (
-                <span className={`tag-caret${filtering && hasChildren ? ' is-static' : ''}`} aria-hidden="true">
-                  {filtering && hasChildren ? <IconCaret /> : null}
-                </span>
               )}
               <button
                 ref={(el) => {
@@ -183,15 +198,17 @@ function TagTreeInner({ nodes, activeTag, onSelect, onTagAction, query, matched 
                 className="tag-item"
               >
                 <span className="tag-item-label">
-                  {node.icon ? (
-                    <span className="tag-glyph" aria-hidden="true">
-                      {node.icon}
-                    </span>
-                  ) : (
-                    <span className="tag-hash" aria-hidden="true">
-                      #
-                    </span>
-                  )}
+                  <span className="tag-lead">
+                    {node.icon ? (
+                      <span className="tag-glyph" aria-hidden="true">
+                        {node.icon}
+                      </span>
+                    ) : (
+                      <span className="tag-hash" aria-hidden="true">
+                        #
+                      </span>
+                    )}
+                  </span>
                   <span className="tag-name">
                     <Highlight text={node.segment} needle={matched?.has(node.key) ? needle : ''} />
                   </span>

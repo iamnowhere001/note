@@ -309,4 +309,304 @@
     letter-spacing: 0.03em;
     color: var(--ink-muted);
   }
+
+  /* ---------- 每日回顾（M14-01）：一次一张的回顾舞台 ---------- */
+  .review-stage {
+    padding-top: 12px;
+  }
+
+  .review-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+    padding: 0 4px;
+  }
+
+  .review-progress {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+  }
+
+  .review-progress-sep {
+    margin: 0 5px;
+    font-weight: 400;
+    color: var(--line-strong);
+  }
+
+  .review-dots {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .review-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 30px;
+    padding: 0;
+    border-radius: 999px;
+  }
+
+  .review-dot::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--line);
+    transition:
+      width var(--dur-base) var(--ease),
+      background-color var(--dur-base) ease;
+  }
+
+  .review-dot.is-seen::before {
+    background: color-mix(in srgb, var(--accent) 45%, var(--line));
+  }
+
+  .review-dot.is-current::before {
+    width: 20px;
+    background: var(--accent);
+  }
+
+  .review-dot:hover::before {
+    background: var(--accent);
+  }
+
+  .review-dot:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 0;
+  }
+
+  .review-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 320px;
+    padding: 30px 36px 22px;
+    border: 1px solid var(--line-hair);
+    border-radius: 22px;
+    background: linear-gradient(155deg, color-mix(in srgb, var(--accent-soft) 22%, var(--surface)), var(--surface) 42%);
+    box-shadow: var(--shadow-md), inset 0 1px 0 var(--sheen);
+  }
+
+  .review-card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+  }
+
+  .review-age {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+
+  .review-age-main {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+  }
+
+  .review-age-date,
+  .review-chars {
+    font-size: 11.5px;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+  }
+
+  .review-tags {
+    margin-top: 14px;
+  }
+
+  .review-body {
+    flex: 1;
+    margin-top: 16px;
+    font-family: var(--reading-font);
+    font-size: calc(var(--reading-size) + 1px);
+    line-height: 1.95;
+    letter-spacing: 0.015em;
+    color: var(--ink);
+    text-wrap: pretty;
+  }
+
+  .review-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 26px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line-hair);
+  }
+
+  .review-locate {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 32px;
+    font-size: 12.5px;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted);
+    transition: color var(--dur-fast) ease;
+  }
+
+  .review-locate:hover {
+    color: var(--accent);
+  }
+
+  .review-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .review-controls .btn {
+    min-width: 116px;
+    min-height: 40px;
+  }
+
+  .review-keys {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    margin-top: 12px;
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+  }
+
+  .review-keys span {
+    margin-left: 3px;
+  }
+
+  /* 看完后的完成页 */
+  .review-done {
+    margin-top: 12px;
+    padding: 50px 32px 36px;
+    border: 1px solid var(--line-hair);
+    border-radius: 22px;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--accent-soft) 28%, var(--surface)), var(--surface) 45%);
+    box-shadow: var(--shadow-md), inset 0 1px 0 var(--sheen);
+    text-align: center;
+    animation: note-in 280ms var(--ease);
+  }
+
+  .review-done-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    margin-bottom: 18px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent-ring);
+  }
+
+  .review-done-title {
+    font-family: var(--font-display);
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+  }
+
+  .review-done-summary {
+    margin-top: 10px;
+    font-size: 13px;
+    line-height: 1.8;
+    letter-spacing: 0.03em;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+  }
+
+  .review-done-tags {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 16px;
+  }
+
+  .review-done-tag-count {
+    margin-left: 5px;
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  .review-done-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 26px;
+  }
+
+  .review-done-next {
+    margin-top: 18px;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+  }
+
+  @media (max-width: 767px) {
+    .review-card {
+      min-height: 250px;
+      padding: 22px 20px 16px;
+      border-radius: 18px;
+    }
+
+    .review-body {
+      margin-top: 12px;
+      font-size: var(--reading-size);
+      line-height: 1.88;
+    }
+
+    .review-card-foot {
+      margin-top: 18px;
+    }
+
+    .review-controls .btn {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+    }
+
+    .review-keys {
+      display: none;
+    }
+
+    .review-done {
+      padding: 38px 20px 28px;
+      border-radius: 18px;
+    }
+
+    .review-done-title {
+      font-size: 19px;
+    }
+  }
+
+  @media (max-width: 767px), (pointer: coarse) {
+    .review-locate {
+      min-height: 44px;
+    }
+
+    .review-dot {
+      width: 28px;
+      height: 40px;
+    }
+  }
 }

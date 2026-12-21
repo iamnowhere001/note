@@ -37,6 +37,26 @@ export function reviewSubtitle(days: number, count: number): string {
   return `${days} 天前的卡片里挑 ${count} 张`;
 }
 
+export function reviewProgressLabel(index: number, total: number): string {
+  return `第 ${index + 1} 张，共 ${total} 张`;
+}
+
+export function reviewAgeText(days: number): string {
+  return `写于 ${days} 天前`;
+}
+
+export function reviewCharsLabel(chars: number): string {
+  return `${chars} 字`;
+}
+
+export function reviewEmptyWait(days: number): string {
+  return `再等 ${days} 天，最早的一张就会出现在这里。`;
+}
+
+export function reviewDoneSummary(count: number, chars: number, oldestDays: number): string {
+  return `看了 ${count} 张，共 ${chars} 字 · 最早的一张写于 ${oldestDays} 天前`;
+}
+
 export function reviewAgeLabel(days: number): string {
   return `${days} 天`;
 }

@@ -262,6 +262,14 @@ export function IconArrowLeft({ size = 14, className }: IconProps) {
   );
 }
 
+export function IconArrowRight({ size = 14, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  );
+}
+
 export function IconHome({ size = 15, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>

@@ -357,7 +357,6 @@ export function Sidebar({
                 return (
                   <li key={t.id} className="tag-node">
                     <div className={`tag-row${active ? ' is-active' : ''}`}>
-                      <span className="tag-caret" aria-hidden="true" />
                       <button
                         type="button"
                         onClick={() => go(`#/topic/${encodeURIComponent(t.id)}`)}
@@ -366,8 +365,10 @@ export function Sidebar({
                         className="tag-item"
                       >
                         <span className="tag-item-label">
-                          <span className="topic-glyph" aria-hidden="true">
-                            <IconBook size={13} />
+                          <span className="tag-lead">
+                            <span className="topic-glyph" aria-hidden="true">
+                              <IconBook size={13} />
+                            </span>
                           </span>
                           <span className="tag-name">{t.name}</span>
                         </span>

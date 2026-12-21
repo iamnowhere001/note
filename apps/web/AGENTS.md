@@ -11,7 +11,7 @@
 | `store/` | `store`（localStorage 回退）、`store-sqlite`、`store-desktop`（`db_init/db_exec/db_search`）、`mirror-store`（内存镜像基类）、`sqlite-worker`（Worker 内 sqlite-wasm + OPFS sahpool）、`sqlite-protocol`、`worker-client`、`web-store`（本地库统一接口）、`snapshot`、`localSearch`（搜索统一入口）、`backupRunner` |
 | `domain/notes/` | `view`（分组/统计/标签树/搜索回退）、`heat`、`related`（联想缓存）、`conflicts`、`capsules`、`onThisDay`、`historyOpen`、`trash` |
 | `domain/search/` | `pinyin`（拼音表懒加载不占首屏）、`searchCompletion`、`searchPrefs`、`savedSearches` |
-| `domain/tags/` | `tagActions`、`tagCompletion`、`tagExport`、`tagMeta`、`tagRename` |
+| `domain/tags/` | `tagActions`、`tagCompletion`、`tagExport`、`tagFilter`、`tagMeta`、`tagRename`、`tagSort`、`tagTreeState` |
 | `domain/review/` | `reviewPrefs`、`reviewRhythm`、`reviewStatus`、`weekly` |
 | `domain/transfer/` | `export`、`zip`（无依赖 store/deflate 读取）、`flomo*`、`backup`、`attachments`、`attachment-*`、`image-process`（动态加载） |
 | `domain/prefs/` | `fontPrefs`、`smartPrefs`、`shortcutPrefs`、`settingsNav` |

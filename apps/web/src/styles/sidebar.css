@@ -169,14 +169,6 @@
     color: var(--ink);
   }
 
-  .tag-caret.is-static {
-    opacity: 0.42;
-  }
-
-  .tag-caret.is-static svg {
-    transform: none;
-  }
-
   .tag-tip {
     position: fixed;
     z-index: 80;
@@ -254,7 +246,7 @@
       transform var(--dur-fast) var(--ease);
   }
 
-  /* 标签树：整行圆角高亮（含展开箭头与「…」）；子级缩进 + 左侧引导线 */
+  /* 标签树：整行圆角高亮；悬停/聚焦时展开箭头顶替 #、计数换成「…」；子级缩进 + 连续引导线 */
   .tag-list,
   .tag-children {
     display: flex;
@@ -263,32 +255,20 @@
   }
 
   .tag-children {
+    position: relative;
     margin-top: 2px;
-    padding-left: 16px;
+    padding-left: 24px;
     animation: tag-children-in var(--dur-base) var(--ease);
   }
 
-  .tag-children > .tag-node {
-    position: relative;
-  }
-
-  .tag-children > .tag-node::before {
+  .tag-children::before {
     content: '';
     position: absolute;
-    left: -4px;
-    top: -2px;
-    bottom: -2px;
+    left: 13px;
+    top: 0;
+    bottom: 18px;
     width: 1px;
     background: var(--line-soft);
-  }
-
-  .tag-children > .tag-node:first-child::before {
-    top: 0;
-  }
-
-  .tag-children > .tag-node:last-child::before {
-    bottom: auto;
-    height: 18px;
   }
 
   @keyframes tag-children-in {
@@ -318,15 +298,19 @@
   }
 
   .tag-caret {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
     display: inline-flex;
-    flex: none;
     align-items: center;
     justify-content: center;
-    width: 24px;
+    width: 28px;
     height: 36px;
     border-radius: 8px;
     color: var(--ink-muted);
-    opacity: 0.62;
+    opacity: 0;
+    pointer-events: none;
     transition:
       color var(--dur-fast) ease,
       opacity var(--dur-fast) ease;
@@ -341,9 +325,17 @@
   }
 
   .tag-row:hover .tag-caret,
-  .tag-caret:focus-visible {
+  .tag-row:has(:focus-visible) .tag-caret,
+  .tag-row:has(.tag-more[aria-expanded='true']) .tag-caret {
     color: var(--ink);
-    opacity: 0.9;
+    opacity: 0.88;
+    pointer-events: auto;
+  }
+
+  .tag-row.has-kids:hover .tag-lead,
+  .tag-row.has-kids:has(:focus-visible) .tag-lead,
+  .tag-row.has-kids:has(.tag-more[aria-expanded='true']) .tag-lead {
+    opacity: 0;
   }
 
   .tag-item {
@@ -369,9 +361,16 @@
     min-width: 0;
   }
 
-  .tag-hash {
+  .tag-lead {
+    display: inline-flex;
     flex: none;
-    margin-right: 5px;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    transition: opacity var(--dur-fast) ease;
+  }
+
+  .tag-hash {
     font-weight: 600;
     color: var(--accent);
     opacity: 0.72;
@@ -505,8 +504,6 @@
 
   .tag-glyph {
     flex: none;
-    min-width: 1.1em;
-    margin-right: 4px;
     font-size: 12.5px;
     line-height: 1;
   }
@@ -516,7 +513,6 @@
     display: inline-flex;
     flex: none;
     align-items: center;
-    margin-right: 6px;
     color: var(--accent);
     opacity: 0.72;
     transition: opacity var(--dur-fast) ease;
@@ -556,15 +552,13 @@
   }
 
   .tag-row:hover .tag-count,
-  .tag-row:has(.tag-item:focus-visible) .tag-count,
-  .tag-row:has(.tag-more:focus-visible) .tag-count,
+  .tag-row:has(:focus-visible) .tag-count,
   .tag-row:has(.tag-more[aria-expanded='true']) .tag-count {
     opacity: 0;
   }
 
   .tag-row:hover .tag-more,
-  .tag-row:has(.tag-item:focus-visible) .tag-more,
-  .tag-row:has(.tag-more:focus-visible) .tag-more,
+  .tag-row:has(:focus-visible) .tag-more,
   .tag-row:has(.tag-more[aria-expanded='true']) .tag-more {
     opacity: 0.9;
     pointer-events: auto;
@@ -578,8 +572,17 @@
     opacity: 1;
   }
 
-  /* 触屏没有悬停：更多按钮回落到行内右侧，与计数并排常显 */
+  /* 触屏没有悬停：展开箭头常显顶替 #，更多按钮回落到行内右侧与计数并排 */
   @media (hover: none) {
+    .tag-caret {
+      opacity: 0.75;
+      pointer-events: auto;
+    }
+
+    .tag-row.has-kids .tag-lead {
+      opacity: 0;
+    }
+
     .tag-more {
       position: static;
       flex: none;
