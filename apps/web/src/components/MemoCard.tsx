@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { COPY, tagLinkTitle, trashDaysLeftText } from '../design/copy.ts';
 import { trashStatus } from '../domain/notes/trash.ts';
 import { noteLink } from '../app/tauri.ts';
@@ -155,6 +155,14 @@ function MemoCardInner({
   };
   const cancelEdit = () => leaveEdit();
 
+  // 双击整张卡片任意非交互区域进入编辑（按钮/标签/菜单/输入控件除外）
+  const handleDoubleClick = (e: ReactMouseEvent<HTMLLIElement>) => {
+    if (editing || readOnly || selecting) return;
+    const target = e.target instanceof Element ? e.target : null;
+    if (target?.closest('button, a, input, textarea, select, [contenteditable="true"], [role="menu"], [role="option"]')) return;
+    startEdit();
+  };
+
   const { body, tags, lineCount } = useMemo(() => {
     const split = splitCardTags(note.content);
     return {
@@ -209,6 +217,7 @@ function MemoCardInner({
       data-note-id={note.id}
       data-note-state={editing ? 'editing' : menuOpen ? 'menu' : 'idle'}
       onClick={selecting ? () => onToggleSelect?.(note.id) : undefined}
+      onDoubleClick={handleDoubleClick}
     >
       {editing ? (
         <MemoEditFields
@@ -376,7 +385,7 @@ function MemoCardInner({
             </div>
           )}
           {body.length > 0 && (
-            <div className={`memo-content memo-body${selecting ? ' is-selectable' : ''}`} onDoubleClick={readOnly || selecting ? undefined : startEdit}>
+            <div className={`memo-content memo-body${selecting ? ' is-selectable' : ''}`}>
               <div className={collapsible && !expanded ? 'clamp-12 memo-clamp' : undefined}>
                 <RichContent className="memo-rich-body" content={body} />
               </div>

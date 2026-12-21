@@ -162,7 +162,7 @@ test.describe('交互细节回归（M12-01）', () => {
     await page.evaluate(() => {
       location.hash = `#/tags/${encodeURIComponent('回顾素材')}`;
     });
-    await expect(page.locator('.composer-tag')).toContainText('回顾素材');
+    await expect(page.locator(COMPOSER)).toContainText('#回顾素材');
     // 等标签页视图的入场动效结束再测量位置
     await page.waitForTimeout(400);
     const tagCard = page.locator(`.memo-item[data-note-id="${target!.id}"]`);
@@ -474,5 +474,64 @@ test.describe('移动端触控与布局', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(thumb).toBeFocused();
+  });
+
+  test('双击卡片任意非按钮区域都能进入编辑，按钮/标签仍保持原动作', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await sendNote(page, '双击整卡进入编辑 #回顾素材');
+    const card = page.locator('.memo-item').first();
+    const editor = page.locator(EDITOR);
+
+    // 双击顶部时间区域
+    await card.locator('.memo-meta time').dispatchEvent('dblclick');
+    await expect(editor).toBeVisible();
+    await page.getByRole('button', { name: COPY.cancel }).click();
+    await expect(editor).toHaveCount(0);
+
+    // 双击卡片自身（空白内边距）
+    await card.dispatchEvent('dblclick');
+    await expect(editor).toBeVisible();
+    await page.getByRole('button', { name: COPY.cancel }).click();
+    await expect(editor).toHaveCount(0);
+
+    // 双击菜单按钮不触发编辑
+    await card.locator('.memo-more').dispatchEvent('dblclick');
+    await expect(editor).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+  });
+
+  test('标签页输入台把当前标签像笔记一样写在正文里：#标签 着色、可直接编辑、仅标签不可发送', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await sendNote(page, '标签页输入台测试 #回顾素材');
+    await page.evaluate(() => {
+      location.hash = `#/tags/${encodeURIComponent('回顾素材')}`;
+    });
+    const composer = page.locator(COMPOSER);
+    await expect(composer).toContainText('#回顾素材');
+    await expect(page.locator('.composer-send')).toBeDisabled();
+
+    // 光标移到正文末尾继续写，发出的卡片带标签
+    await composer.evaluate((el) => {
+      (el as HTMLElement).focus();
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      range.collapse(false);
+      const sel = window.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+    });
+    await page.keyboard.type('标签页正文');
+    await expect(page.locator('.composer-send')).toBeEnabled();
+    await page.locator('.composer-send').click();
+    await page.waitForTimeout(120);
+    const notes = await storedNotes(page);
+    expect(notes.some((n) => n.content.includes('#回顾素材') && n.content.includes('标签页正文'))).toBe(true);
+    // 发送后输入台恢复为当前标签，仍不可空发
+    await expect(page.locator(COMPOSER)).toContainText('#回顾素材');
+    await expect(page.locator('.composer-send')).toBeDisabled();
+    expect(errors).toEqual([]);
   });
 });

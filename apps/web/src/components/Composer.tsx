@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { HARD_LENGTH_LIMIT, SOFT_LENGTH_HINT } from '@note/core';
-import { composerCountLabel, COPY, lengthLimitOver, placeholderAt, tagComposerHint } from '../design/copy.ts';
+import { composerCountLabel, COPY, lengthLimitOver, placeholderAt } from '../design/copy.ts';
 import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
-import { parseComposerTagInput } from '../domain/tags/tagRename.ts';
 import type { MentionTarget } from '../domain/rich/mention.ts';
 import { escapeRichText, isRichEmpty, richVisibleLength } from '../domain/rich/richText.ts';
 import { useComposerImages } from '../hooks/useComposerImages.ts';
@@ -11,16 +10,14 @@ import { RichEditor, type RichEditorHandle } from './rich/RichEditor.tsx';
 import { RichFormatBar } from './rich/RichFormatBar.tsx';
 import { RichTools } from './rich/RichTools.tsx';
 import { INITIAL_FORMAT_STATE, type FormatCommand, type FormatState } from './rich/richSelection.ts';
-import { IconEdit, IconLock, IconSend } from './Icon.tsx';
+import { IconLock, IconSend } from './Icon.tsx';
 
 interface Props {
   onSubmit: (content: string, attachmentIds?: string[], unlockAt?: number | null) => void;
   onError?: (message: string) => void;
   placeholderIndex: number;
-  /** 标签页：提交时自动附加的当前标签，显示在输入区顶部（参考 flomo）；点击可修改 */
-  tagName?: string;
-  /** 标签页：修改输入台顶部将自动附加的标签（空字符串表示本次不附加标签） */
-  onTagChange?: (tagName: string) => void;
+  /** 标签页：空草稿时把 `#当前标签` 写进正文开头，与笔记里的 #标签 同一套解析 / 着色 / 补全逻辑，可直接在正文里修改或删除 */
+  defaultTag?: string;
   autoFocus?: boolean;
   /** 每次递增都会把焦点拉回输入框（⌘N / ⌘/） */
   focusTick?: number;
@@ -40,8 +37,7 @@ export function Composer({
   onSubmit,
   onError,
   placeholderIndex,
-  tagName,
-  onTagChange,
+  defaultTag,
   autoFocus,
   focusTick = 0,
   draftKey = 'main',
@@ -53,66 +49,28 @@ export function Composer({
   const { images, processing, addFiles, removeImage, clearImages } = useComposerImages(onError ?? (() => undefined));
   const fileRef = useRef<HTMLInputElement>(null);
   const editorRef = useRef<RichEditorHandle>(null);
+  const seedValue = defaultTag ? `${escapeRichText(`#${defaultTag}`)}\n` : '';
   const [value, setValue] = useState<string>(() => {
     try {
-      return localStorage.getItem(DRAFT_PREFIX + draftKey) ?? '';
+      const saved = localStorage.getItem(DRAFT_PREFIX + draftKey);
+      if (saved) return saved;
     } catch {
-      return '';
+      // 忽略草稿读取失败
     }
+    return seedValue;
   });
   const [justSent, setJustSent] = useState(false);
   const [capsuleOn, setCapsuleOn] = useState(false);
   const [capsuleDate, setCapsuleDate] = useState('');
   const [formatOpen, setFormatOpen] = useState(false);
   const [formatState, setFormatState] = useState<FormatState>(INITIAL_FORMAT_STATE);
-  const [tagEditing, setTagEditing] = useState(false);
-  const [tagInput, setTagInput] = useState(tagName ?? '');
-  const [tagError, setTagError] = useState<string | null>(null);
-  const tagInputRef = useRef<HTMLInputElement>(null);
+  const seedOnly = seedValue.length > 0 && value.trim() === seedValue.trim();
 
+  // 草稿落盘防抖：每次按键同步写 localStorage 会在 WKWebView 主线程触发磁盘写；停顿后再写，清空/仅剩默认标签草稿立即生效
+  const draftRef = useRef({ key: draftKey, value, seed: seedValue });
+  draftRef.current = { key: draftKey, value, seed: seedValue };
   useEffect(() => {
-    if (!tagEditing) setTagInput(tagName ?? '');
-  }, [tagName, tagEditing]);
-
-  useEffect(() => {
-    if (!tagEditing) return;
-    tagInputRef.current?.focus();
-    tagInputRef.current?.select();
-  }, [tagEditing]);
-
-  const startTagEdit = () => {
-    setTagInput(tagName ?? '');
-    setTagError(null);
-    setTagEditing(true);
-  };
-
-  const commitTag = (strict: boolean) => {
-    const parsed = parseComposerTagInput(tagInput);
-    if (!parsed.ok) {
-      if (parsed.error === 'empty') {
-        onTagChange?.('');
-        setTagEditing(false);
-        setTagError(null);
-        return;
-      }
-      if (strict) {
-        setTagError(COPY.tagRenameInvalid);
-        return;
-      }
-      setTagEditing(false);
-      setTagError(null);
-      return;
-    }
-    onTagChange?.(parsed.name);
-    setTagEditing(false);
-    setTagError(null);
-  };
-
-  // 草稿落盘防抖：每次按键同步写 localStorage 会在 WKWebView 主线程触发磁盘写；停顿后再写，清空草稿立即生效
-  const draftRef = useRef({ key: draftKey, value });
-  draftRef.current = { key: draftKey, value };
-  useEffect(() => {
-    if (!value) {
+    if (!value || seedOnly) {
       try {
         localStorage.removeItem(DRAFT_PREFIX + draftKey);
       } catch {
@@ -128,12 +86,12 @@ export function Composer({
       }
     }, 320);
     return () => window.clearTimeout(id);
-  }, [value, draftKey]);
+  }, [value, draftKey, seedOnly]);
   // 离开输入台（切换视图/关闭）时把还没落盘的草稿补写一次，避免丢最后几个字
   useEffect(
     () => () => {
-      const { key, value: pending } = draftRef.current;
-      if (!pending) return;
+      const { key, value: pending, seed } = draftRef.current;
+      if (!pending || (seed.length > 0 && pending.trim() === seed.trim())) return;
       try {
         localStorage.setItem(DRAFT_PREFIX + key, pending);
       } catch {
@@ -144,7 +102,7 @@ export function Composer({
   );
 
   useEffect(() => {
-    if (focusTick > 0) editorRef.current?.focus();
+    if (focusTick > 0) editorRef.current?.focusEnd();
   }, [focusTick]);
 
   useEffect(() => {
@@ -155,11 +113,11 @@ export function Composer({
     window.requestAnimationFrame(() => editorRef.current?.focusEnd());
   }, [prefill, onPrefillConsumed]);
 
-  const length = richVisibleLength(value);
+  const length = seedOnly ? 0 : richVisibleLength(value);
   const tooLong = length > HARD_LENGTH_LIMIT;
   const capsuleCheck = capsuleOn ? resolveCapsuleUnlockAt(capsuleDate, Date.now()) : null;
   const capsuleValid = !capsuleOn || capsuleCheck?.ok === true;
-  const emptyText = isRichEmpty(value);
+  const emptyText = isRichEmpty(value) || seedOnly;
   const canSend = (!emptyText || images.length > 0) && !tooLong && processing === 0 && capsuleValid;
 
   const exec = (cmd: FormatCommand) => editorRef.current?.exec(cmd);
@@ -181,7 +139,7 @@ export function Composer({
       // 本地写入失败时保留输入内容，由上层提示
       return;
     }
-    setValue('');
+    setValue(seedValue);
     setFormatOpen(false);
     clearImages();
     setCapsuleOn(false);
@@ -189,71 +147,11 @@ export function Composer({
     setJustSent(true);
     window.setTimeout(() => setJustSent(false), 600);
     editorRef.current?.focus();
+    window.requestAnimationFrame(() => editorRef.current?.focusEnd());
   };
 
   return (
     <section className="composer" aria-label={COPY.composerRegion}>
-      {tagName !== undefined && (tagName.length > 0 || onTagChange) && (
-        <div className="composer-tag-row">
-          {tagEditing ? (
-            <div className="composer-tag is-editing">
-              <span aria-hidden="true">#</span>
-              <input
-                ref={tagInputRef}
-                value={tagInput}
-                onChange={(e) => {
-                  setTagInput(e.target.value);
-                  if (tagError) setTagError(null);
-                }}
-                onKeyDown={(e) => {
-                  if (e.nativeEvent.isComposing) return;
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    commitTag(true);
-                  } else if (e.key === 'Escape') {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setTagEditing(false);
-                    setTagError(null);
-                  }
-                }}
-                onBlur={() => {
-                  if (tagEditing) commitTag(false);
-                }}
-                className="composer-tag-input"
-                aria-label={COPY.composerTagEdit}
-                aria-invalid={tagError ? true : undefined}
-                maxLength={40}
-                spellCheck={false}
-                autoComplete="off"
-              />
-            </div>
-          ) : tagName.length > 0 ? (
-            onTagChange ? (
-              <button type="button" className="composer-tag" title={tagComposerHint(tagName)} onClick={startTagEdit}>
-                <span aria-hidden="true">#</span>
-                {tagName}
-                <IconEdit size={11} className="composer-tag-edit" />
-              </button>
-            ) : (
-              <div className="composer-tag" title={tagComposerHint(tagName)}>
-                <span aria-hidden="true">#</span>
-                {tagName}
-              </div>
-            )
-          ) : (
-            <button type="button" className="composer-tag is-empty" onClick={startTagEdit}>
-              <span aria-hidden="true">#</span>
-              {COPY.composerTagAdd}
-            </button>
-          )}
-          {tagError && (
-            <p className="composer-tag-error" role="alert">
-              {tagError}
-            </p>
-          )}
-        </div>
-      )}
       <RichEditor
         ref={editorRef}
         value={value}

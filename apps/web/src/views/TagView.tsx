@@ -16,7 +16,7 @@ import {
 import { richToPlain } from '../domain/rich/richText.ts';
 import type { MentionTarget } from '../domain/rich/mention.ts';
 import type { NoteActions } from '../types.ts';
-import { appendTagIfMissing, type TagNode } from '../domain/notes/view.ts';
+import type { TagNode } from '../domain/notes/view.ts';
 
 interface Props extends NoteActions {
   tagKey: string;
@@ -65,15 +65,10 @@ export function TagView({
   onTag,
   canCopyLink,
 }: Props) {
-  const [composerTag, setComposerTag] = useState(tagName);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [tagDialogOpen, setTagDialogOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<number | null>(null);
-
-  useEffect(() => {
-    setComposerTag(tagName);
-  }, [tagName]);
 
   useEffect(() => {
     if (!multiSelect) {
@@ -202,15 +197,10 @@ export function TagView({
 
           <ComposerDock className="composer-dock-tag">
             <Composer
-              onSubmit={(content, attachmentIds, unlockAt) => {
-                const next = composerTag.trim();
-                onCreate(next.length > 0 ? appendTagIfMissing(content, next) : content.trim(), attachmentIds, unlockAt);
-                setComposerTag(tagName);
-              }}
+              onSubmit={onCreate}
               onError={onError}
               placeholderIndex={placeholderIndex}
-              tagName={composerTag}
-              onTagChange={setComposerTag}
+              defaultTag={tagName}
               focusTick={focusTick}
               draftKey={`tag:${tagKey}`}
               tags={tags}
