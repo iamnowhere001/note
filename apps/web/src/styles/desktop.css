@@ -16,6 +16,13 @@ html[data-platform='macos'] .sidebar {
   user-select: none;
 }
 
+/* 桌面端拖动区：拖动窗口时不让文字被选中（输入框不在拖动区内） */
+html[data-platform='macos'] [data-tauri-drag-region] {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
 /* 窄窗时侧栏收起为抽屉，拖动与留白交给吸顶 TopBar */
 @media (max-width: 767px) {
   .macos-drag-strip {

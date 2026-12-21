@@ -43,6 +43,8 @@ function pageHtml(nonce: string, body: string, script: string): string {
 ${body}
 </main>
 <script nonce="${nonce}">
+// 根路径 302 到 /setup 时浏览器会继承 #setup= 片段：转交 SPA 入口处理（片段不会发给服务器）
+if (location.hash.startsWith('#setup=')) location.replace('/app' + location.hash);
 ${script}
 </script>
 </body>
@@ -84,7 +86,7 @@ $('claim').addEventListener('click', async () => {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) { $('msg').textContent = data.message || '设置失败，请刷新重试。'; btn.disabled = false; return; }
     $('link').textContent = data.link;
-    $('open').href = data.link;
+    $('open').href = '/app#setup=' + encodeURIComponent(data.token);
     $('result').hidden = false;
     $('copy').onclick = async () => {
       try { await navigator.clipboard.writeText(data.link); $('copy').textContent = '已复制'; }
@@ -103,7 +105,8 @@ const $ = (id) => document.getElementById(id);
 $('go').addEventListener('click', () => {
   const token = $('token').value.trim();
   if (!token) return;
-  location.href = '/#setup=' + encodeURIComponent(token);
+  // 直接进入 SPA 入口 /app：根路径 / 会被重定向到 /setup，地址栏片段不会让它加载应用
+  location.href = '/app#setup=' + encodeURIComponent(token);
 });`;
   } else {
     body = `<h1>需要手动完成设置</h1>

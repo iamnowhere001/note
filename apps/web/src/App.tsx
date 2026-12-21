@@ -51,8 +51,9 @@ import { listConflicts } from './domain/notes/conflicts.ts';
 import { TagDialog } from './components/TagDialog.tsx';
 import type { BootPhase } from './app/bootstrap.ts';
 import type { WebNoteStore } from './store/web-store.ts';
+import { useStableTagTree } from './hooks/useStableTagTree.ts';
 import {
-  buildTagTree, computeStats, filterByTag, findTagNode, groupByDay, splitPinned, tagAncestors, tagCounts,
+  computeStats, filterByTag, findTagNode, groupByDay, splitPinned, tagAncestors, tagCounts,
 } from './domain/notes/view.ts';
 import { heatmap } from './domain/notes/heat.ts';
 import { sealedNotes, visibleNotes } from './domain/notes/capsules.ts';
@@ -180,7 +181,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     void version;
     return readTagMeta(store.getSetting()?.value);
   }, [store, version]);
-  const tagTree = useMemo(() => buildTagTree(visible, tagMeta), [visible, tagMeta]);
+  const tagTree = useStableTagTree(visible, tags, tagMeta);
   const stats = useMemo(() => computeStats(visible), [visible]);
   const conflictCount = useMemo(() => listConflicts(visible).length, [visible]);
   const heat = useMemo(() => heatmap(visible, dayNow, 365), [visible, dayNow]);
@@ -227,6 +228,15 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   useFocusNote({ focusId: route.focusId, version, showToast });
 
   // —— 本地写操作（永远先写本地，云端在后台追）——
+  const onNoteCreated = useCallback(
+    (id: string) => {
+      setPlaceholderIndex((i) => i + 1);
+      setFreshId(id);
+      if (freshTimer.current !== null) window.clearTimeout(freshTimer.current);
+      freshTimer.current = window.setTimeout(() => setFreshId(null), 1600);
+    },
+    [],
+  );
   const { createNote, onPin, onEdit, onDelete, onRestore, onDeleteForever, onResolveConflict, onTag } = useNoteActions({
     engine,
     store,
@@ -234,13 +244,10 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     scheduleSync,
     showToast,
     navigate,
-    onCreated: (id) => {
-      setPlaceholderIndex((i) => i + 1);
-      setFreshId(id);
-      if (freshTimer.current !== null) window.clearTimeout(freshTimer.current);
-      freshTimer.current = window.setTimeout(() => setFreshId(null), 1600);
-    },
+    onCreated: onNoteCreated,
   });
+  const onPrefillConsumed = useCallback(() => setSharePrefill(null), []);
+  const closeSidebar = useCallback(() => setSidebarOpen(false), []);
 
   useShortcuts({ navigate, setSearchOpen, setFocusTick });
   useCaptureInbox({ createNote, tags });
@@ -326,7 +333,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
         inert={settingsOpen}
         onNavigate={navigate}
         onSync={() => void runSync()}
-        onClose={() => setSidebarOpen(false)}
+        onClose={closeSidebar}
         onTagAction={tagActions.onOpen}
         onSortSave={tagActions.onSortSave}
         onTopicRename={topicState.renameTopic}
@@ -369,12 +376,11 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                     onSubmit={createNote}
                     onError={showToast}
                     placeholderIndex={placeholderIndex}
-                    hint={COPY.composerHint}
                     focusTick={focusTick}
                     tags={tags}
                     mentionNotes={mentionNotes}
                     prefill={sharePrefill}
-                    onPrefillConsumed={() => setSharePrefill(null)}
+                    onPrefillConsumed={onPrefillConsumed}
                     autoFocus={finePointer}
                   />
                 </ComposerDock>

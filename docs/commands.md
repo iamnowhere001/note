@@ -37,7 +37,7 @@
 | `pnpm dev:web` | Web 客户端（Vite，`/api` 代理到 `127.0.0.1:8787`） |
 | `pnpm dev:worker` | 本地 Worker（wrangler dev，本地模拟 D1/R2；首次先 `pnpm --filter @note/worker exec wrangler d1 migrations apply note-db --local`） |
 | `pnpm build` | Turbo 构建（Web `dist/` 等） |
-| `pnpm desktop:dev` | 桌面端开发（Tauri，复用 `apps/web`） |
+| `pnpm desktop:dev` | 桌面端开发（Tauri，复用 `apps/web`；5173 已有本项目 Vite dev server 时直接复用） |
 | `pnpm desktop:build` | 桌面端构建 |
 | `pnpm desktop:release` | macOS release `.app` + `.dmg` + `SHA256SUMS.txt` + `latest.json`（`--publish` 同时发 GitHub Release，见 `docs/release.md`） |
 | `pnpm release <patch\|minor\|major\|x.y.z>` | 一键发版：版本号五处同步 + CHANGELOG 归档 + 并行 verify + 刷新 deploy + commit/tag + 桌面构建 + GitHub Release + 推送 note-deploy（`--dry-run` 预览、`--from` 续跑、`--skip` 跳阶段，见 `docs/release.md`） |

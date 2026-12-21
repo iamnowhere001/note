@@ -120,7 +120,6 @@ export function TagView({
           }}
           onError={onError}
           placeholderIndex={placeholderIndex}
-          hint={COPY.composerHint}
           tagName={composerTag}
           onTagChange={setComposerTag}
           focusTick={focusTick}

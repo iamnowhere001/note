@@ -5,6 +5,7 @@
   "description": "Note 桌面端（Tauri 2 壳，复用 apps/web 界面，默认本地模式）",
   "scripts": {
     "desktop:dev": "tauri dev",
+    "dev:web": "node ../../scripts/desktop-dev-web.mjs",
     "desktop:build": "tauri build",
     "tauri": "tauri"
   },

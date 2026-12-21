@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { memo, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { COPY } from '../design/copy.ts';
 import type { TagMenuAction } from '../types.ts';
@@ -45,7 +45,7 @@ function Highlight({ text, needle }: { text: string; needle: string }) {
 }
 
 /** 侧栏多级标签树：顶层默认展开、更深层默认折叠；激活/置顶祖先链自动展开；支持搜索高亮与方向键导航 */
-export function TagTree({ nodes, activeTag, onSelect, onTagAction, query, matched }: Props) {
+function TagTreeInner({ nodes, activeTag, onSelect, onTagAction, query, matched }: Props) {
   const [overrides, setOverrides] = useState<ReadonlyMap<string, boolean>>(() => new Map());
   const [tip, setTip] = useState<{ text: string; left: number; top: number } | null>(null);
   const rootRef = useRef<HTMLUListElement>(null);
@@ -223,3 +223,5 @@ export function TagTree({ nodes, activeTag, onSelect, onTagAction, query, matche
     </>
   );
 }
+
+export const TagTree = memo(TagTreeInner);

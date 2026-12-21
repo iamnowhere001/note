@@ -120,6 +120,8 @@ describe('部署后 60 分钟内「设置这台服务器」', () => {
     const claim = await h.request('/api/v1/setup/claim', { method: 'POST' });
     expect(claim.status).toBe(409);
     expect(await claim.json()).toMatchObject({ error: 'secret_required' });
+    const page = await h.app.fetch(new Request('https://note.test/setup'), h.env);
+    expect(await page.text()).toContain("location.href = '/app#setup='");
     await setupOwner(h);
   });
 
@@ -132,6 +134,8 @@ describe('部署后 60 分钟内「设置这台服务器」', () => {
     const html = await page.text();
     expect(html).toContain('设置这台服务器');
     expect(html).not.toContain('http://');
+    // 根路径 302 后浏览器继承的 #setup= 片段会转交 SPA 入口 /app（/setup 自身不加载应用）
+    expect(html).toContain("location.replace('/app' + location.hash)");
     const root = await h.app.fetch(new Request('https://note.test/'), h.env);
     expect(root.status).toBe(302);
     expect(root.headers.get('location')).toBe('/setup');
@@ -151,6 +155,7 @@ describe('部署后 60 分钟内「设置这台服务器」', () => {
     const done = await h.app.fetch(new Request('https://note.test/setup'), h.env);
     expect(await done.text()).toContain('已经设置好了');
     const root2 = await h.app.fetch(new Request('https://note.test/'), h.env);
-    expect(root2.headers.get('location')).toBe('/index.html');
+    // 跳 SPA 回退入口 /app（/index.html 会被静态资源 307 回 / 形成循环）
+    expect(root2.headers.get('location')).toBe('/app');
   });
 });

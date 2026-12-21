@@ -5,12 +5,23 @@
     height: 100%;
   }
 
-  body {
-    margin: 0;
+  /* 纸面底纹放在独立的固定层：不用 background-attachment: fixed（WebKit 滚动时会逐帧重绘整页背景）。
+     固定层只在主题切换时重绘，滚动时完全交给合成器。 */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
     background-color: var(--bg);
     background-image: var(--grain), radial-gradient(1100px 520px at 18% -8%, var(--glow), transparent 66%),
       radial-gradient(900px 460px at 92% -4%, var(--glow-2), transparent 72%);
-    background-attachment: fixed;
+    transition: background-color var(--dur-base) ease;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg);
     color: var(--ink);
     font-family: var(--font-sans);
     font-size: 14px;

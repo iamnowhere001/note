@@ -25,7 +25,6 @@ interface Props {
   onSubmit: (content: string, attachmentIds?: string[], unlockAt?: number | null) => void;
   onError?: (message: string) => void;
   placeholderIndex: number;
-  hint?: string;
   /** 标签页：提交时自动附加的当前标签，显示在输入区顶部（参考 flomo）；点击可修改 */
   tagName?: string;
   /** 标签页：修改输入台顶部将自动附加的标签（空字符串表示本次不附加标签） */
@@ -49,7 +48,6 @@ export function Composer({
   onSubmit,
   onError,
   placeholderIndex,
-  hint,
   tagName,
   onTagChange,
   autoFocus,
@@ -118,14 +116,40 @@ export function Composer({
     setTagError(null);
   };
 
+  // 草稿落盘防抖：每次按键同步写 localStorage 会在 WKWebView 主线程触发磁盘写；停顿后再写，清空草稿立即生效
+  const draftRef = useRef({ key: draftKey, value });
+  draftRef.current = { key: draftKey, value };
   useEffect(() => {
-    try {
-      if (value) localStorage.setItem(DRAFT_PREFIX + draftKey, value);
-      else localStorage.removeItem(DRAFT_PREFIX + draftKey);
-    } catch {
-      // 配额不足时忽略草稿持久化
+    if (!value) {
+      try {
+        localStorage.removeItem(DRAFT_PREFIX + draftKey);
+      } catch {
+        // 配额不足时忽略草稿持久化
+      }
+      return;
     }
+    const id = window.setTimeout(() => {
+      try {
+        localStorage.setItem(DRAFT_PREFIX + draftKey, value);
+      } catch {
+        // 配额不足时忽略草稿持久化
+      }
+    }, 320);
+    return () => window.clearTimeout(id);
   }, [value, draftKey]);
+  // 离开输入台（切换视图/关闭）时把还没落盘的草稿补写一次，避免丢最后几个字
+  useEffect(
+    () => () => {
+      const { key, value: pending } = draftRef.current;
+      if (!pending) return;
+      try {
+        localStorage.setItem(DRAFT_PREFIX + key, pending);
+      } catch {
+        // 忽略
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     if (focusTick > 0) editorRef.current?.focus();
@@ -381,15 +405,6 @@ export function Composer({
           )}
         </div>
         <div className="composer-actions flex shrink-0 items-center gap-2.5">
-          {(hint || justSent) && (
-            <span
-              className="composer-hint hidden shrink-0 whitespace-nowrap text-[11.5px] tracking-[0.02em] text-[var(--ink-muted)] sm:inline"
-              role={justSent ? 'status' : undefined}
-              aria-live={justSent ? 'polite' : undefined}
-            >
-              {justSent ? <span className="animate-in text-[var(--accent)]">{COPY.savedLocal}</span> : hint}
-            </span>
-          )}
           {length > 0 && (
             <span className={`tabular text-[12px] ${tooLong ? 'text-[var(--danger)]' : 'text-[var(--ink-muted)]'}`} aria-label={composerCountLabel(length)}>
               {length > 800 ? `${length} / ${HARD_LENGTH_LIMIT}` : length}

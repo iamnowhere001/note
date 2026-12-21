@@ -59,9 +59,25 @@ export function CaptureApp() {
   const lastClipboardRef = useRef('');
   const { images, processing, addFiles, removeImage, clearImages } = useComposerImages((message) => setImageError(message));
 
+  // 草稿落盘防抖：小窗里逐字同步写 localStorage 会阻塞主线程；停顿后再写，清空草稿立即生效
+  const draftRef = useRef(value);
+  draftRef.current = value;
   useEffect(() => {
-    writeDraft(value);
+    if (!value) {
+      writeDraft('');
+      return;
+    }
+    const id = window.setTimeout(() => writeDraft(value), 220);
+    return () => window.clearTimeout(id);
   }, [value]);
+  useEffect(() => {
+    const flush = () => writeDraft(draftRef.current);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, []);
 
   // 设置里切换「语音便签」后，小窗再次被唤起（获得焦点）时按最新偏好显示按钮
   useEffect(() => {

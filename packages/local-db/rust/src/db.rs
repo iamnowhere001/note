@@ -43,8 +43,10 @@ impl LocalDb {
             }
         }
         let conn = Connection::open(path)?;
+        // WAL 下 synchronous=NORMAL 已足够安全（崩溃不丢已提交事务，仅断电可能回滚最后一个事务），
+        // 避免每次提交都 fsync；临时表/索引放内存，页缓存 8MB 覆盖个人卡片库常用工作集。
         conn.execute_batch(
-            "PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;",
+            "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA temp_store = MEMORY; PRAGMA cache_size = -8000;",
         )?;
         let db = Self { conn, savepoint_seq: 0 };
         apply_migrations(&db.conn)?;

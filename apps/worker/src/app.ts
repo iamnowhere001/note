@@ -87,13 +87,13 @@ export function createApp() {
     await next();
   });
 
-  // 根路径：未初始化时引导到 /setup；已初始化后交回静态应用
+  // 根路径：未初始化时引导到 /setup；已初始化后交回静态应用（/app 走 SPA 回退；/index.html 会被静态资源 307 回 / 造成循环）
   app.get('/', async (c) => {
     await ensureSchema(c.env.DB);
     const account = await getAccount(c.env.DB);
     return new Response(null, {
       status: 302,
-      headers: { location: account ? '/index.html' : '/setup', 'cache-control': 'no-store' },
+      headers: { location: account ? '/app' : '/setup', 'cache-control': 'no-store' },
     });
   });
 

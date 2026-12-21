@@ -63,8 +63,13 @@ export function useCaptureInbox({ createNote, tags }: Deps): void {
     };
   }, []);
 
+  // 标签列表每次写入都会重算成新数组：只有内容真的变了才跨 IPC 同步给快捷小窗，避免每次保存都序列化整份标签
+  const lastTagsRef = useRef<string>('');
   useEffect(() => {
     if (!isTauri()) return;
+    const signature = JSON.stringify(tags);
+    if (signature === lastTagsRef.current) return;
+    lastTagsRef.current = signature;
     void tauriInvoke('set_capture_tags', { tags }).catch(() => undefined);
   }, [tags]);
 }

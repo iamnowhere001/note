@@ -8,10 +8,9 @@
     padding: 16px 16px 12px;
   }
 
+  /* 贴顶时用近乎不透明的纸底色代替磨砂模糊：滚动中每帧重采样整块视口的 backdrop-filter 是主要掉帧源 */
   .composer-dock.is-stuck {
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
   }
 
   .composer-dock-tag {
@@ -63,15 +62,6 @@
     color: var(--ink-muted);
     opacity: 0.78;
     box-shadow: none;
-  }
-
-  .composer-hint {
-    opacity: 0.6;
-    transition: opacity var(--dur-base) ease;
-  }
-
-  .composer:focus-within .composer-hint {
-    opacity: 0.95;
   }
 
   .composer-tools {

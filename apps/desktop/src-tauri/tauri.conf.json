@@ -4,7 +4,7 @@
   "version": "0.1.1",
   "identifier": "com.note.desktop",
   "build": {
-    "beforeDevCommand": "pnpm --filter @note/web dev",
+    "beforeDevCommand": "pnpm --filter @note/desktop dev:web",
     "devUrl": "http://localhost:5173",
     "beforeBuildCommand": "pnpm --filter @note/web build",
     "frontendDist": "../../web/dist"
@@ -19,7 +19,8 @@
         "minWidth": 720,
         "minHeight": 520,
         "titleBarStyle": "Overlay",
-        "hiddenTitle": true
+        "hiddenTitle": true,
+        "acceptFirstMouse": true
       },
       {
         "label": "capture",

@@ -79,9 +79,9 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
     <header
       ref={headerRef}
       data-tauri-drag-region
-      className="sticky top-0 z-20 border-b border-[var(--line-hair)] bg-[var(--bg)]/85 backdrop-blur-md md:static md:border-0 md:bg-transparent md:backdrop-blur-none"
+      className="sticky top-0 z-20 border-b border-[var(--line-hair)] bg-[var(--bg)] md:static md:border-0 md:bg-transparent"
     >
-      <div className={`mx-auto flex w-full ${width} items-center justify-between gap-3 px-4 py-2.5 md:px-8 md:pt-6 md:pb-0`}>
+      <div data-tauri-drag-region className={`mx-auto flex w-full ${width} items-center justify-between gap-3 px-4 py-2.5 md:px-8 md:pt-6 md:pb-0`}>
         <div className="flex min-w-0 items-center gap-1 md:hidden">
           <button type="button" onClick={onOpenSidebar} aria-label={COPY.navOpen} className="icon-btn -ml-2">
             <IconMenu />

@@ -90,25 +90,33 @@ fn push_unique(out: &mut Vec<MonitorRect>, rect: MonitorRect) {
     }
 }
 
-/// 窗口移动或缩放后调用：记录最新矩形并防抖落盘（不阻塞事件线程）。
-pub fn record(app: &AppHandle) {
-    let Some(window) = app.get_webview_window(MAIN_LABEL) else { return };
+/// 读取主窗口当前几何；全屏/最大化/已销毁时返回 None（不覆盖记录）。
+fn capture_rect(app: &AppHandle) -> Option<Rect> {
+    let window = app.get_webview_window(MAIN_LABEL)?;
     if window.is_fullscreen().unwrap_or(false) || window.is_maximized().unwrap_or(false) {
-        return;
+        return None;
     }
-    let (Ok(pos), Ok(size)) = (window.outer_position(), window.outer_size()) else { return };
-    let rect = Rect { x: pos.x, y: pos.y, width: size.width, height: size.height };
+    let (Ok(pos), Ok(size)) = (window.outer_position(), window.outer_size()) else { return None };
+    Some(Rect { x: pos.x, y: pos.y, width: size.width, height: size.height })
+}
+
+/// 窗口移动或缩放后调用：主线程只做一次原子标记，几何读取与落盘都挪到防抖线程（拖动/缩放时不卡主线程）。
+pub fn record(app: &AppHandle) {
     let state = app.state::<WindowState>();
-    if let Ok(mut latest) = state.latest.lock() {
-        *latest = Some(rect);
-    }
     if state.scheduled.swap(true, Ordering::SeqCst) {
         return;
     }
     let handle = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(SAVE_DEBOUNCE_MS));
-        flush(&handle);
+        let state = handle.state::<WindowState>();
+        state.scheduled.store(false, Ordering::SeqCst);
+        if let Some(rect) = capture_rect(&handle) {
+            if let Ok(mut latest) = state.latest.lock() {
+                *latest = Some(rect);
+            }
+            write_rect(&state.path, &rect);
+        }
     });
 }
 
@@ -116,8 +124,17 @@ pub fn record(app: &AppHandle) {
 pub fn flush(app: &AppHandle) {
     let state = app.state::<WindowState>();
     state.scheduled.store(false, Ordering::SeqCst);
-    let snapshot = state.latest.lock().ok().and_then(|mut guard| guard.take());
+    let mut snapshot = state.latest.lock().ok().and_then(|guard| *guard);
+    if let Some(rect) = capture_rect(app) {
+        snapshot = Some(rect);
+        if let Ok(mut latest) = state.latest.lock() {
+            *latest = Some(rect);
+        }
+    }
     if let Some(rect) = snapshot {
+        if let Ok(mut latest) = state.latest.lock() {
+            *latest = Some(rect);
+        }
         write_rect(&state.path, &rect);
     }
 }

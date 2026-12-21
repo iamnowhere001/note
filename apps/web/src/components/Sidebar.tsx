@@ -145,11 +145,18 @@ export function Sidebar({
     setQuery('');
   }, []);
   const closeSort = useCallback(() => setSortOpen(false), []);
-  const go = (route: string) => {
-    onNavigate(route);
-    onClose();
-    closeSearch();
-  };
+  const go = useCallback(
+    (route: string) => {
+      onNavigate(route);
+      onClose();
+      closeSearch();
+    },
+    [onNavigate, onClose, closeSearch],
+  );
+  const onSelectTag = useCallback(
+    (key: string) => go(`#/tags/${encodeURIComponent(key)}`),
+    [go],
+  );
   const onSearchKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -334,7 +341,7 @@ export function Sidebar({
                 activeTag={activeTag}
                 query={filter ? query : undefined}
                 matched={filter?.matched}
-                onSelect={(key) => go(`#/tags/${encodeURIComponent(key)}`)}
+                onSelect={onSelectTag}
                 onTagAction={onTagAction}
               />
             </div>

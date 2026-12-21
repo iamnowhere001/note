@@ -182,6 +182,12 @@ describe('卡片元信息与标签页输入（M1-08）', () => {
     expect(noteCharCount('  \n\t ')).toBe(0);
   });
 
+  it('noteCharCount 按码点计数（emoji 算一个字），同一正文重复命中后内容变化仍重算', () => {
+    expect(noteCharCount('今天😀好')).toBe(4);
+    expect(noteCharCount('今天😀好')).toBe(4);
+    expect(noteCharCount('今天😀好呀')).toBe(5);
+  });
+
   it('formatMonthDayTime 同年省略年份，跨年补年份', () => {
     expect(formatMonthDayTime(new Date(2026, 11, 4, 16, 45).getTime(), NOW)).toBe('12月4日 16:45');
     expect(formatMonthDayTime(new Date(2025, 0, 9, 8, 5).getTime(), NOW)).toBe('2025年1月9日 08:05');
@@ -237,6 +243,12 @@ describe('主页面参考 flomo（M4-06）', () => {
     const multi = splitCardTags('#工作\n需求评审后的三个想法：\n1. 先定义问题；\n2. 再讨论方案。');
     expect(multi.body).toBe('需求评审后的三个想法：\n1. 先定义问题；\n2. 再讨论方案。');
     expect(multi.tags.map((t) => t.name)).toEqual(['工作']);
+  });
+
+  it('标签解析按正文缓存：正文变化后标签随之更新', () => {
+    expect(splitCardTags('#甲 第一条').tags.map((t) => t.name)).toEqual(['甲']);
+    expect(splitCardTags('#甲 第一条').tags.map((t) => t.name)).toEqual(['甲']);
+    expect(splitCardTags('#乙 第一条').tags.map((t) => t.name)).toEqual(['乙']);
   });
 });
 

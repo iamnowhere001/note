@@ -11,6 +11,7 @@
 
 ### Changed
 
+- **macOS 桌面端细节打磨与卡顿优化**：派生计算按正文缓存（`noteCharCount`/`parseTags`，`computeStats`/`tagCounts`/`buildTagTree`/`filterByTag` 共享），3040 张卡片下统计从 ~40ms 降到 <1ms；标签树在标签计数/元数据未变时复用引用（`useStableTagTree` + `TagTree` memo + 稳定回调），编辑正文不再重建侧栏标签树；草稿写 localStorage 防抖（输入台 320ms / 快捷小窗 220ms，离开时补写）；去除滚动路径上的磨砂模糊与 `background-attachment: fixed`（固定纸面底纹层、日期条/吸顶输入台/侧栏/移动端顶栏改近乎不透明底色），卡片入场动画收敛到首组前 6 张；快捷小窗标签跨 IPC 同步按内容去重；Rust 本地库 WAL 下 `synchronous=NORMAL` + 内存临时表/8MB 页缓存；桌面壳 `acceptFirstMouse`、窗口几何读取移出主线程、release 单 codegen unit + thin LTO + strip。验证：`pnpm verify` 全绿，`pnpm test:contract` 18 例、桌面壳 `cargo test` 17 例通过；Playwright Chromium/WebKit 滚动基准 60fps、0 长帧。
 - **输入台细节精修**：标签页输入台顶部标签可就地编辑（点击进入输入，Enter 提交 / Esc 取消，清空后本次不附加标签并可重新添加，非法标签名给出提示）；输入框与占位文字 14px、底栏工具按钮 36px 且图标 17px、组间距收紧至 4px、发送键 40px；全局系统默认字号 14px（卡片正文仍由阅读字号偏好控制）。验证：web 单测、`pnpm verify` 全绿与标签页浅/深/移动截图核对。
 
 ## [0.1.1] - 2026-12-20

@@ -32,6 +32,11 @@ export interface DayGroup<T extends NoteView> {
 
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
 
+/** 派生结果按正文缓存的上限（3040 张卡片量级下留足余量，超限整体清空防止长会话内存增长） */
+const DERIVED_CACHE_LIMIT = 6000;
+const charCountCache = new Map<string, number>();
+const tagsCache = new Map<string, TagRef[]>();
+
 export function startOfLocalDay(ts: number): number {
   const d = new Date(ts);
   d.setHours(0, 0, 0, 0);
@@ -72,7 +77,7 @@ export function formatCardTime(ts: number): string {
  * 剥离时连同标签后紧跟的一个空格 / 独占行时的换行一起移除，避免正文留下空洞；多行结构保留。
  */
 export function splitCardTags(content: string): { body: string; tags: TagRef[] } {
-  const refs = parseTags(content);
+  const refs = cachedParseTags(content);
   if (refs.length === 0) return { body: content, tags: [] };
   let body = '';
   let pos = 0;
@@ -136,7 +141,30 @@ export function groupByDay<T extends NoteView>(notes: T[], now: number, presetSo
 
 /** 正文字数：按可见纯文本去掉空白后的字符数（不计富文本标记与列表前缀，与侧栏「万字」口径一致） */
 export function noteCharCount(content: string): number {
-  return [...richToPlain(content, { listMarkers: false }).replace(/\s+/gu, '')].length;
+  const hit = charCountCache.get(content);
+  if (hit !== undefined) return hit;
+  const plain = richToPlain(content, { listMarkers: false }).replace(/\s+/gu, '');
+  // 按码点数（与 [...plain].length 同口径）计数，不为整段正文分配数组
+  let count = 0;
+  for (let i = 0; i < plain.length; i += 1) {
+    const code = plain.charCodeAt(i);
+    const next = plain.charCodeAt(i + 1);
+    if (code >= 0xd800 && code <= 0xdbff && next >= 0xdc00 && next <= 0xdfff) i += 1;
+    count += 1;
+  }
+  if (charCountCache.size >= DERIVED_CACHE_LIMIT) charCountCache.clear();
+  charCountCache.set(content, count);
+  return count;
+}
+
+/** 标签解析按正文缓存：同一张卡片的标签只在内容变化时重算（多张卡片共享同一正文也命中） */
+export function cachedParseTags(content: string): TagRef[] {
+  const hit = tagsCache.get(content);
+  if (hit) return hit;
+  const parsed = parseTags(content);
+  if (tagsCache.size >= DERIVED_CACHE_LIMIT) tagsCache.clear();
+  tagsCache.set(content, parsed);
+  return parsed;
 }
 
 export function computeStats(notes: NoteView[]): { total: number; chars: number; days: number } {
@@ -165,7 +193,7 @@ export function tagCounts(notes: NoteView[]): TagCount[] {
   const map = new Map<string, TagCount>();
   for (const n of activeNotes(notes)) {
     const seen = new Set<string>();
-    for (const t of parseTags(n.content)) {
+    for (const t of cachedParseTags(n.content)) {
       if (seen.has(t.key)) continue;
       seen.add(t.key);
       const cur = map.get(t.key);
@@ -210,7 +238,7 @@ export function buildTagTree(notes: NoteView[], meta: TagMetaMap = {}): TagNode[
   const roots = new Map<string, MutableTagNode>();
   for (const n of activeNotes(notes)) {
     const seen = new Set<string>();
-    for (const t of parseTags(n.content)) {
+    for (const t of cachedParseTags(n.content)) {
       if (seen.has(t.key)) continue;
       seen.add(t.key);
       const keySegs = t.key.split('/');
@@ -284,7 +312,7 @@ export function filterByTag<T extends NoteView>(notes: T[], tagQuery: string): T
   const prefix = raw.endsWith('/*');
   const key = prefix ? raw.slice(0, -2) : raw;
   return activeNotes(notes).filter((n) =>
-    parseTags(n.content).some((t) => (prefix ? t.key === key || t.key.startsWith(`${key}/`) : t.key === key)),
+    cachedParseTags(n.content).some((t) => (prefix ? t.key === key || t.key.startsWith(`${key}/`) : t.key === key)),
   );
 }
 

@@ -17,23 +17,26 @@
       border-color var(--dur-base) ease,
       box-shadow var(--dur-base) ease,
       transform var(--dur-base) var(--ease);
-    animation: card-in 320ms var(--ease) backwards;
   }
 
-  /* 首屏卡片轻微错峰入场 */
-  .memo-list > .memo-item:nth-child(2) {
+  /* 首屏第一组卡片轻微错峰入场：只给前 6 张起动画层，滚动分页追加的卡片直接呈现，避免一次挂载几十个动画层；
+     新建/定位卡片各有自己的光环动画，用 :not 让位 */
+  section:first-of-type > .memo-list > .memo-item:nth-child(-n + 6):not(.is-fresh):not(.is-located) {
+    animation: card-in 320ms var(--ease) backwards;
+  }
+  section:first-of-type > .memo-list > .memo-item:nth-child(2):not(.is-fresh):not(.is-located) {
     animation-delay: 35ms;
   }
-  .memo-list > .memo-item:nth-child(3) {
+  section:first-of-type > .memo-list > .memo-item:nth-child(3):not(.is-fresh):not(.is-located) {
     animation-delay: 70ms;
   }
-  .memo-list > .memo-item:nth-child(4) {
+  section:first-of-type > .memo-list > .memo-item:nth-child(4):not(.is-fresh):not(.is-located) {
     animation-delay: 105ms;
   }
-  .memo-list > .memo-item:nth-child(5) {
+  section:first-of-type > .memo-list > .memo-item:nth-child(5):not(.is-fresh):not(.is-located) {
     animation-delay: 140ms;
   }
-  .memo-list > .memo-item:nth-child(6) {
+  section:first-of-type > .memo-list > .memo-item:nth-child(6):not(.is-fresh):not(.is-located) {
     animation-delay: 175ms;
   }
 

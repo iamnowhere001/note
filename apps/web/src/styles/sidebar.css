@@ -1,9 +1,9 @@
 @layer components {
   /* ---------- 侧栏 ---------- */
+  /* 侧栏背后是固定的纸面底纹（没有会变化的内容可采样），去掉常驻 backdrop-filter 省掉一整层离屏合成 */
   .sidebar {
-    background: color-mix(in srgb, var(--panel) 82%, transparent);
+    background: color-mix(in srgb, var(--panel) 96%, transparent);
     border-right: 1px solid var(--line-hair);
-    backdrop-filter: blur(14px);
   }
 
   /* 侧栏记录节奏：12 列自然周，列内 7 天；格子随侧栏宽度自适应为正方形 */

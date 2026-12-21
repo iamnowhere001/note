@@ -121,6 +121,7 @@
     padding: 24px 26px;
   }
 
+  /* 吸顶日期条：不叠 backdrop-filter（滚动时多个磨砂层会让 WKWebView 逐帧重采样），改用近乎不透明的纸底色 */
   .day-head {
     position: sticky;
     top: 58px;
@@ -129,8 +130,7 @@
     align-items: center;
     gap: 10px;
     padding: 26px 0 10px;
-    background: color-mix(in srgb, var(--bg) 86%, transparent);
-    backdrop-filter: blur(12px);
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
     font-family: var(--font-display);
     font-size: 12.5px;
     font-weight: 600;
