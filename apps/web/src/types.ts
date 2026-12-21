@@ -44,6 +44,20 @@ export interface SyncUiState {
   backupRunning: boolean;
 }
 
+/** 设置 · 导入导出与缓存页共用的本机数据概况 */
+export interface DataSummary {
+  /** 未删除的卡片数 */
+  notes: number;
+  /** 回收站里的卡片数 */
+  trashed: number;
+  /** 全部卡片引用的图片数 */
+  attachments: number;
+}
+
+export type ExportResult = { ok: true; filename: string } | { ok: false; message: string };
+
+export type ImportResult = { ok: true; notes: number } | { ok: false; message: string };
+
 export interface SettingsCallbacks {
   setBaseUrl: (url: string) => void;
   login: (email: string, password: string) => Promise<string | null>;
@@ -57,12 +71,12 @@ export interface SettingsCallbacks {
   deleteAccount: (password: string) => Promise<string | null>;
   backupNow: () => void;
   refreshBackups: () => void;
-  clearImageCache: () => void;
-  exportData: () => void | Promise<void>;
-  importData: (data: string | Uint8Array) => void;
+  clearImageCache: () => Promise<number>;
+  exportData: () => Promise<ExportResult>;
+  importData: (data: string | Uint8Array) => ImportResult;
   previewFlomoImport: (data: Uint8Array) => Promise<FlomoImportPreview>;
   importFlomo: (preview: FlomoImportPreview) => Promise<number>;
-  clearLocal: () => void;
+  clearLocal: () => number;
   setTheme: (mode: ThemeMode) => void;
 }
 

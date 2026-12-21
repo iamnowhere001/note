@@ -369,8 +369,91 @@ export function updateReadyTitle(version: string): string {
   return `新版本 v${version} 已就绪`;
 }
 
-/** 桌面端更新横幅标题：正在下载新版本 vX（percent 为 null 表示总大小未知） */
+/** 桌面端更新横幅标题：正在下载新版本 vX（百分比放在进度摘要里，避免读屏反复播报） */
 
-export function updateDownloadingTitle(version: string, percent: number | null): string {
-  return percent === null ? `正在下载新版本 v${version}…` : `正在下载新版本 v${version}… ${percent}%`;
+export function updateDownloadingTitle(version: string): string {
+  return `正在下载新版本 v${version}`;
+}
+
+/** 桌面端更新横幅标题：正在安装新版本 vX */
+
+export function updateInstallingTitle(version: string): string {
+  return `正在安装新版本 v${version}`;
+}
+
+/** 重启后的确认标题：已更新到 vX */
+
+export function updateInstalledTitle(version: string): string {
+  return `已更新到 v${version}`;
+}
+
+/** 重启后的确认说明：带来源版本时说明从哪一版更新而来 */
+
+export function updateInstalledFromDesc(from: string, version: string): string {
+  return `已从 v${from} 更新到 v${version}，可以继续记录了。`;
+}
+
+/** 更新包字节数：B / KB / MB / GB（MB 以上保留 1 位小数） */
+
+export function updateBytesLabel(bytes: number): string {
+  const value = Math.max(0, Number.isFinite(bytes) ? bytes : 0);
+  if (value >= 1024 ** 3) return `${(value / 1024 ** 3).toFixed(1)} GB`;
+  if (value >= 1024 ** 2) return `${(value / 1024 ** 2).toFixed(1)} MB`;
+  if (value >= 1024) return `${Math.round(value / 1024)} KB`;
+  return `${Math.round(value)} B`;
+}
+
+/** 下载进度大小：已知总大小时「12.4 MB / 26.8 MB」，未知时「已下载 12.4 MB」 */
+
+export function updateSizeLabel(downloaded: number, total: number | null): string {
+  const done = updateBytesLabel(downloaded);
+  if (total === null || total <= 0) return `已下载 ${done}`;
+  return `${done} / ${updateBytesLabel(total)}`;
+}
+
+/** 下载速度：字节/秒 →「2.1 MB/s」；未知或非正数返回空串（不占位） */
+
+export function updateSpeedLabel(speedBps: number | null): string {
+  if (speedBps === null || !Number.isFinite(speedBps) || speedBps <= 0) return '';
+  return `${updateBytesLabel(speedBps)}/s`;
+}
+
+/** 预计剩余时间：0 为「即将完成」，未知或超过 1 小时返回空串（不预估） */
+
+export function updateEtaLabel(seconds: number | null): string {
+  if (seconds === null || !Number.isFinite(seconds) || seconds < 0) return '';
+  if (seconds === 0) return '即将完成';
+  if (seconds < 60) return `还剩 ${Math.ceil(seconds)} 秒`;
+  const minutes = Math.floor(seconds / 60);
+  const rest = Math.round(seconds % 60);
+  return rest === 0 ? `还剩 ${minutes} 分钟` : `还剩 ${minutes} 分 ${rest} 秒`;
+}
+
+/** 更新进度摘要：「45% · 12.4 MB / 26.8 MB · 2.1 MB/s · 还剩 8 秒」（未知项自动省略） */
+
+export function updateProgressSummary(
+  percent: number | null,
+  downloaded: number,
+  total: number | null,
+  speedBps: number | null,
+  etaSeconds: number | null,
+): string {
+  const parts: string[] = [];
+  if (percent !== null) parts.push(`${percent}%`);
+  parts.push(updateSizeLabel(downloaded, total));
+  const speed = updateSpeedLabel(speedBps);
+  if (speed) parts.push(speed);
+  const eta = updateEtaLabel(etaSeconds);
+  if (eta) parts.push(eta);
+  return parts.join(' · ');
+}
+
+/** 进度条的无障碍说明：「45%，已下载 12.4 MB，共 26.8 MB」 */
+
+export function updateProgressAria(percent: number | null, downloaded: number, total: number | null): string {
+  const head =
+    percent === null
+      ? `已下载 ${updateBytesLabel(downloaded)}`
+      : `${percent}%，已下载 ${updateBytesLabel(downloaded)}`;
+  return total !== null && total > 0 ? `${head}，共 ${updateBytesLabel(total)}` : head;
 }

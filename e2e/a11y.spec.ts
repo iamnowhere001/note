@@ -27,6 +27,15 @@ test.describe('无障碍（axe）', () => {
     const settings = await seriousViolations(page);
     if (settings.length) console.log('SETTINGS_VIOLATIONS', JSON.stringify(settings.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => ({ target: n.target, html: n.html.slice(0, 180), sum: n.failureSummary?.slice(0, 200) })) })), null, 1));
     expect(settings.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+
+    const dialog = page.getByRole('dialog', { name: '设置' });
+    for (const name of ['导入导出', '缓存']) {
+      await dialog.getByRole('button', { name }).click();
+      await page.waitForTimeout(300);
+      const pane = await seriousViolations(page);
+      if (pane.length) console.log('SETTINGS_PANE_VIOLATIONS', name, JSON.stringify(pane.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => ({ target: n.target, html: n.html.slice(0, 180), sum: n.failureSummary?.slice(0, 200) })) })), null, 1));
+      expect(pane.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    }
     expect(errors).toEqual([]);
   });
 

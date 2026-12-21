@@ -45,12 +45,12 @@ test.describe('关键路径：记录 → 编辑 → 标签 → 搜索 → 回顾
     });
     await expect(page.getByRole('heading', { name: '今天的回顾' })).toBeVisible();
 
-    // 5) 导出 ZIP：设置 → 数据 → 导出 ZIP，下载内容包含新卡片
+    // 5) 导出 ZIP：设置 → 导入导出 → 导出 ZIP，下载内容包含新卡片
     await page.evaluate(() => {
       location.hash = '#/settings';
     });
-    await page.getByRole('button', { name: '数据' }).waitFor();
-    await page.getByRole('button', { name: '数据' }).click();
+    await page.getByRole('button', { name: '导入导出' }).waitFor();
+    await page.getByRole('button', { name: '导入导出' }).click();
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       page.getByRole('button', { name: '导出 ZIP' }).click(),

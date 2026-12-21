@@ -8,6 +8,7 @@ import {
   bumpWorkerTypes,
   compareVersions,
   extractVersionNotes,
+  manifestNotes,
   nextVersion,
   parseVersion,
   releaseAssetPaths,
@@ -87,6 +88,9 @@ test('archiveChangelog 把 Unreleased 正文归档为新版本段并保留空 Un
   assert.equal(extractVersionNotes(content, '0.2.0'), '### Added\n\n- 条目一\n- 条目二');
   assert.equal(extractVersionNotes(content, '0.1.0'), '### Added\n\n- 旧条目');
   assert.equal(extractVersionNotes(content, '9.9.9'), null);
+  assert.equal(manifestNotes(content, '0.2.0'), '### Added\n\n- 条目一\n- 条目二');
+  assert.equal(manifestNotes(content, '9.9.9'), 'Note v9.9.9');
+  assert.equal(manifestNotes('# Changelog\n\n## [0.3.0] - 2026-12-22\n', '0.3.0'), 'Note v0.3.0');
 });
 
 test('archiveChangelog 拒绝空 Unreleased、缺少段与已存在的版本段', () => {

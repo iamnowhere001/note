@@ -297,7 +297,7 @@ describe('设置页 flomo 导入回调', () => {
       },
       backupNow: () => {},
       refreshBackups: () => {},
-      clearImageCache: () => {},
+      clearImageCache: async () => 0,
       onStoreSwitch: () => {},
     });
 

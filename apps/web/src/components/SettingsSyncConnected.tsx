@@ -44,6 +44,16 @@ export function ConnectedSync({ sync, cb, desktop }: Props) {
       return false;
     }
   });
+  const [nudgeError, setNudgeError] = useState<string | null>(null);
+  const exportNudgeBackup = async () => {
+    setNudgeError(null);
+    try {
+      const res = await cbRef.current.exportData();
+      if (!res.ok) setNudgeError(res.message);
+    } catch {
+      setNudgeError(COPY.dataExportFailed);
+    }
+  };
   const copyTimer = useRef<number | null>(null);
   const cbRef = useRef(cb);
   cbRef.current = cb;
@@ -170,13 +180,18 @@ export function ConnectedSync({ sync, cb, desktop }: Props) {
             <p className="settings-deploy-title">{COPY.nudgeTitle}</p>
             <p className="settings-footnote">{COPY.nudgeDesc}</p>
             <div className="settings-deploy-actions">
-              <button type="button" className="btn btn-line btn-sm" onClick={() => void cb.exportData()}>
+              <button type="button" className="btn btn-line btn-sm" onClick={() => void exportNudgeBackup()}>
                 {COPY.nudgeExport}
               </button>
               <button type="button" className="btn btn-text btn-sm" onClick={dismissNudge}>
                 {COPY.nudgeDismiss}
               </button>
             </div>
+            {nudgeError && (
+              <p className="settings-form-error" role="alert">
+                {nudgeError}
+              </p>
+            )}
           </div>
         </div>
       )}

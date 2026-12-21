@@ -15,6 +15,7 @@ import { switchDesktopStore } from './bootstrap.ts';
 import { isDesktopStore } from '../store/store-desktop.ts';
 import { normalizeOrigin } from '../api/desktopToken.ts';
 import { backupFileName, downloadBytes, exportZip, importBackup } from '../domain/transfer/export.ts';
+import { markExported } from '../domain/transfer/exportStamp.ts';
 import { linkAttachmentsToNote } from '../domain/transfer/attachment-registry.ts';
 import { isTauri, tauriInvoke } from './tauri.ts';
 import { signInWithPasskey } from '../api/passkey.ts';
@@ -40,7 +41,7 @@ export interface SettingsDeps {
   showToast: (message: string, actionLabel?: string, action?: () => void) => void;
   backupNow: () => void;
   refreshBackups: () => void;
-  clearImageCache: () => void;
+  clearImageCache: () => Promise<number>;
   /** 桌面端切换本地库后通知 App 重新挂载（传入新的本地库实例） */
   onStoreSwitch: (next: WebNoteStore) => void;
 }
@@ -185,12 +186,13 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
       d.refreshBackups();
     },
     clearImageCache() {
-      d.clearImageCache();
+      return d.clearImageCache();
     },
     async exportData() {
       try {
-        const bytes = await exportZip(d.store.exportSnapshot());
-        const filename = backupFileName(Date.now(), 'zip');
+        const now = Date.now();
+        const bytes = await exportZip(d.store.exportSnapshot(), now);
+        const filename = backupFileName(now, 'zip');
         if (isTauri()) {
           const path = await tauriInvoke<string>('save_backup', { filename, bytes: Array.from(bytes) });
           d.showToast(exportedTo(path), COPY.revealInFinder, () => {
@@ -198,10 +200,11 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
           });
         } else {
           downloadBytes(bytes, filename, 'application/zip');
-          d.showToast('已导出备份文件');
         }
+        markExported(now);
+        return { ok: true, filename };
       } catch (err) {
-        d.showToast(err instanceof Error ? err.message : '导出失败');
+        return { ok: false, message: err instanceof Error ? err.message : COPY.dataExportFailed };
       }
     },
     importData(data) {
@@ -209,10 +212,10 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
         const snapshot = importBackup(data);
         const res = d.store.importSnapshot(snapshot);
         d.refresh();
-        d.showToast(`已导入 ${res.notes} 张卡片`);
         d.scheduleSync();
+        return { ok: true, notes: res.notes };
       } catch (err) {
-        d.showToast(err instanceof Error ? err.message : '导入失败');
+        return { ok: false, message: err instanceof Error ? err.message : COPY.dataImportFailed };
       }
     },
     async previewFlomoImport(data) {
@@ -260,11 +263,12 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
       return imported;
     },
     clearLocal() {
+      const cleared = d.store.listNotes().length;
       d.store.clearAll();
       d.setLastSyncAt(null);
       d.refresh();
-      d.showToast('本地缓存已清空');
       d.scheduleSync();
+      return cleared;
     },
     setTheme(mode) {
       d.setTheme(mode);

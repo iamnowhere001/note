@@ -1,0 +1,98 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+import { sendNote, trackErrors, waitReady } from './helpers.ts';
+
+test.describe('设置：导入导出与缓存两个页签', () => {
+  test('导入导出：打包概况、导出结果、选中备份后行内确认导入', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await sendNote(page, '导入导出测试卡片一');
+    await sendNote(page, '导入导出测试卡片二');
+    await page.evaluate(() => {
+      location.hash = '#/settings';
+    });
+    const dialog = page.getByRole('dialog', { name: '设置' });
+    await dialog.getByRole('button', { name: '导入导出' }).click();
+    await expect(dialog.getByRole('heading', { name: '导入导出' })).toBeVisible();
+    await expect(dialog).toContainText('将打包 2 张卡片、0 张图片');
+    await expect(dialog).toContainText('尚未在这台设备导出过备份');
+
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      dialog.getByRole('button', { name: '导出 ZIP' }).click(),
+    ]);
+    const zipPath = await download.path();
+    expect(zipPath).toBeTruthy();
+    const zipBytes = readFileSync(zipPath!);
+    await expect(dialog.getByRole('status').filter({ hasText: '已导出 note-backup-' })).toBeVisible();
+    await expect(dialog).toContainText('上次导出：刚刚');
+
+    // 选中刚导出的 ZIP：先出现行内确认与文件信息，焦点落在「确认导入」
+    await dialog.locator('input[type=file][accept*="json"]').setInputFiles({
+      name: 'note-backup.zip',
+      mimeType: 'application/zip',
+      buffer: zipBytes,
+    });
+    const stage = dialog.getByRole('region', { name: '已选择的备份文件' });
+    await expect(stage).toBeVisible();
+    await expect(stage).toContainText('note-backup.zip');
+    await expect(stage).toContainText('ZIP 备份');
+    await expect(stage).toContainText('导入会覆盖这台设备上的本地数据');
+    await expect(stage.getByRole('button', { name: '确认导入' })).toBeFocused();
+
+    await stage.getByRole('button', { name: '确认导入' }).click();
+    await expect(stage).toHaveCount(0);
+    await expect(dialog.getByRole('status').filter({ hasText: '已导入 2 张卡片。' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('导入确认 Esc 只取消确认；缓存页展示占用并完成清理与清空确认', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await sendNote(page, '缓存页测试卡片');
+    await page.evaluate(() => {
+      location.hash = '#/settings';
+    });
+    const dialog = page.getByRole('dialog', { name: '设置' });
+
+    // 导入确认按 Esc 只收起确认区，不关闭设置弹窗
+    await dialog.getByRole('button', { name: '导入导出' }).click();
+    await dialog.locator('input[type=file][accept*="json"]').setInputFiles({
+      name: '待确认.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from('{"v":1}'),
+    });
+    const stage = dialog.getByRole('region', { name: '已选择的备份文件' });
+    await expect(stage).toBeVisible();
+    await expect(stage.getByRole('button', { name: '确认导入' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(stage).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+
+    // 切到缓存页：占用进度、卡片数与图片缓存
+    await dialog.getByRole('button', { name: '缓存' }).click();
+    await expect(dialog.getByRole('heading', { name: '缓存' })).toBeVisible();
+    await expect(dialog.getByRole('progressbar', { name: '本机存储占用比例' })).toBeVisible();
+    await expect(dialog).toContainText('卡片 1 张');
+    await expect(dialog).toContainText('图片缓存');
+
+    // 清理图片缓存：行内给出结果
+    await dialog.getByRole('button', { name: '清理图片缓存' }).click();
+    await expect(dialog.getByRole('status').filter({ hasText: '没有可清理的图片缓存。' })).toBeVisible();
+
+    // 清空本地数据：行内二次确认，本机模式提供「先导出备份」，Esc 可取消
+    await dialog.getByRole('button', { name: '清空本地数据' }).click();
+    await expect(dialog.getByText('确认清空全部卡片与附件？')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: '先导出备份' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog.getByRole('button', { name: '清空本地数据' })).toBeVisible();
+    await expect(dialog).toBeVisible();
+
+    // 确认清空后给出结果并刷新卡片数
+    await dialog.getByRole('button', { name: '清空本地数据' }).click();
+    await dialog.getByRole('button', { name: '确认清空' }).click();
+    await expect(dialog.getByRole('status').filter({ hasText: '已清空 1 张卡片与本地数据。' })).toBeVisible();
+    await expect(dialog).toContainText('卡片 0 张');
+    expect(errors).toEqual([]);
+  });
+});

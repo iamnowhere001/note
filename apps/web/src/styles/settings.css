@@ -229,7 +229,15 @@
   .settings-card > .settings-row + .settings-preview,
   .settings-card > .settings-empty + .settings-form-foot,
   .settings-card > .settings-empty + .settings-row,
-  .settings-card > .settings-skeleton + .settings-row {
+  .settings-card > .settings-skeleton + .settings-row,
+  .settings-card > .settings-row + .settings-data-pack,
+  .settings-card > .settings-data-pack + .settings-row,
+  .settings-card > .settings-data-pack + .settings-form-foot,
+  .settings-card > .settings-row + .settings-import-stage,
+  .settings-card > .settings-import-stage + .settings-row,
+  .settings-card > .settings-import-stage + .settings-form-foot,
+  .settings-card > .settings-form-foot + .settings-row,
+  .settings-card > .settings-storage-overview + .settings-row {
     border-top: 1px solid var(--line-hair);
   }
 
@@ -439,6 +447,158 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+  }
+
+  /* ---------- 导入导出 ---------- */
+  .settings-data-pack {
+    display: grid;
+    gap: 8px;
+    padding: 14px 18px 16px;
+    background: color-mix(in srgb, var(--panel) 34%, var(--surface));
+  }
+
+  .settings-data-pack-title {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+
+  .settings-pack-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .settings-pack-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 7px;
+    background: var(--surface-2);
+    font-size: 11.5px;
+    color: var(--ink-muted-strong);
+    white-space: nowrap;
+  }
+
+  .settings-pack-time {
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--ink-muted);
+  }
+
+  .settings-import-stage {
+    display: grid;
+    gap: 10px;
+    padding: 14px 18px 16px;
+    background: color-mix(in srgb, var(--danger) 4%, var(--surface));
+  }
+
+  .settings-import-file {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .settings-import-badge {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .settings-import-name {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+
+  .settings-import-meta {
+    margin: 2px 0 0;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--ink-muted);
+  }
+
+  .settings-import-warn {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--ink-muted-strong);
+  }
+
+  /* ---------- 缓存与本地存储 ---------- */
+  .settings-storage-overview {
+    display: grid;
+    gap: 10px;
+    padding: 16px 18px;
+  }
+
+  .settings-storage-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .settings-storage-title {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+
+  .settings-storage-used {
+    margin-top: 2px;
+    font-family: var(--font-display);
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+
+  .settings-storage-sub {
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ink-muted);
+  }
+
+  .settings-storage-meter {
+    height: 7px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--surface-2);
+  }
+
+  .settings-storage-meter-fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+    transition: width var(--dur-base) var(--ease);
+  }
+
+  .settings-storage-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .settings-storage-tip {
+    margin: 0;
   }
 
   /* ---------- 同步与设备（已连接） ---------- */
@@ -1115,6 +1275,12 @@
 
     .settings-preview {
       padding: 13px 15px 16px;
+    }
+
+    .settings-data-pack,
+    .settings-import-stage,
+    .settings-storage-overview {
+      padding: 13px 15px 15px;
     }
 
     .settings-empty {

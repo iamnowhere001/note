@@ -1,16 +1,33 @@
 /** 设置 · 关于：版本、检查更新（桌面端应用内更新 / 移动端刷新）与项目链接 */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { fetchLatestVersion } from '../api/version.ts';
 import {
   aboutAvailableDesktopDesc,
   aboutAvailableMobileDesc,
+  aboutLastChecked,
+  aboutPublishedAt,
   aboutUpdateDownloadingDesc,
+  aboutUpdateDownloadingTitle,
+  aboutUpdateInstallingTitle,
   aboutUpdateReadyDesc,
   aboutVersionLabel,
 } from '../design/settingsCopy.ts';
-import { COPY } from '../design/copy.ts';
-import { isMobileClient, judgeUpdate, updateProgressPercent } from '../domain/about/update.ts';
 import {
+  COPY,
+  updateErrorDesc,
+  updateNotesMore,
+  updateProgressAria,
+  updateProgressSummary,
+} from '../design/copy.ts';
+import { parseReleaseNotes } from '../domain/about/releaseNotes.ts';
+import {
+  isMobileClient,
+  judgeUpdate,
+  updateEtaSeconds,
+  updateProgressPercent,
+} from '../domain/about/update.ts';
+import {
+  cancelDesktopUpdate,
   checkDesktopUpdate,
   downloadDesktopUpdate,
   restartDesktopUpdate,
@@ -20,6 +37,40 @@ import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 
 const REPO_URL = 'https://github.com/iamnowhere001/note';
 const README_URL = `${REPO_URL}/blob/main/README.md`;
+/** 更新说明默认折叠展示的条数 */
+const NOTES_PREVIEW_COUNT = 3;
+
+const trackStyle: CSSProperties = {
+  height: 4,
+  marginTop: 8,
+  borderRadius: 999,
+  background: 'var(--line-soft)',
+  overflow: 'hidden',
+};
+
+const notesBoxStyle: CSSProperties = {
+  padding: '12px 18px 14px',
+};
+
+const notesListStyle: CSSProperties = {
+  margin: 0,
+  paddingLeft: 18,
+  fontSize: 12.5,
+  lineHeight: 1.7,
+  color: 'var(--ink-muted)',
+};
+
+function progressBarStyle(percent: number | null, indeterminate = false): CSSProperties {
+  return {
+    display: 'block',
+    height: '100%',
+    borderRadius: 999,
+    background: 'var(--accent)',
+    width: `${percent ?? 100}%`,
+    opacity: percent === null || indeterminate ? 0.35 : 1,
+    transition: 'width 160ms var(--ease)',
+  };
+}
 
 type MobileCheckState = 'idle' | 'checking' | 'latest' | 'available' | 'unknown';
 
@@ -30,62 +81,142 @@ interface Props {
 
 function DesktopUpdateRow() {
   const update = useDesktopUpdate();
-  const version = update.version;
+  const [showAllNotes, setShowAllNotes] = useState(false);
+  const { phase, version } = update;
+  const checking = phase === 'idle' || phase === 'checking';
+  const downloading = phase === 'downloading';
+  const installing = phase === 'installing';
+  const ready = phase === 'ready';
+  const failedDownload = phase === 'error' && update.error?.stage === 'download';
+  const failedCheck = phase === 'error' && update.error?.stage === 'check';
+  const errorCode = update.error?.code ?? 'unknown';
   const percent = updateProgressPercent(update.downloaded, update.total);
-  const checking = update.phase === 'idle' || update.phase === 'checking';
-  const downloading = update.phase === 'downloading';
-  const ready = update.phase === 'ready';
-  const failedDownload = update.phase === 'error' && update.error === 'download';
+  const etaSeconds = updateEtaSeconds(update.downloaded, update.total, update.speedBps);
+  const progressText = updateProgressSummary(percent, update.downloaded, update.total, update.speedBps, etaSeconds);
+  const hasProgress = update.downloaded > 0 || update.total !== null;
+  const notes = parseReleaseNotes(update.notes);
+  const showNotes =
+    version !== null &&
+    notes.length > 0 &&
+    (phase === 'available' || downloading || installing || ready || failedDownload);
 
   let title: string = COPY.aboutCheckChecking;
   let desc: string | undefined;
   if (checking) {
     title = COPY.aboutCheckChecking;
-  } else if (update.phase === 'latest') {
+  } else if (phase === 'latest') {
     title = COPY.aboutCheckLatest;
-    desc = COPY.aboutCheckLatestDescDesktop;
-  } else if (update.phase === 'available' && version) {
+    const lastChecked = update.checkedAt !== null ? aboutLastChecked(update.checkedAt, Date.now()) : '';
+    desc = lastChecked ? `${COPY.aboutCheckLatestDescDesktop} ${lastChecked}` : COPY.aboutCheckLatestDescDesktop;
+  } else if (phase === 'available' && version) {
     title = `${COPY.aboutCheckAvailable} v${version}`;
-    desc = aboutAvailableDesktopDesc(version);
+    const published = update.publishedAt !== null ? aboutPublishedAt(update.publishedAt) : '';
+    desc = published ? `${aboutAvailableDesktopDesc(version)} ${published}` : aboutAvailableDesktopDesc(version);
   } else if (downloading && version) {
-    title = `${COPY.aboutUpdateDownloading} v${version}`;
-    desc = aboutUpdateDownloadingDesc(percent);
+    title = aboutUpdateDownloadingTitle(version);
+    desc = update.cancelling ? COPY.updateCancelling : hasProgress ? progressText : aboutUpdateDownloadingDesc(null);
+  } else if (installing && version) {
+    title = aboutUpdateInstallingTitle(version);
+    desc = COPY.updateInstallingDesc;
   } else if (ready && version) {
     title = COPY.aboutUpdateReady;
     desc = aboutUpdateReadyDesc(version);
   } else if (failedDownload) {
     title = COPY.aboutUpdateFailed;
-    desc = COPY.aboutUpdateFailedDesc;
-  } else if (update.phase === 'error') {
+    desc = updateErrorDesc('download', errorCode);
+  } else if (failedCheck) {
     title = COPY.aboutCheckUnknown;
-    desc = COPY.aboutCheckUnknownDesc;
+    desc = updateErrorDesc('check', errorCode);
   }
 
+  const rowDesc =
+    (downloading || installing) && desc !== undefined ? (
+      <>
+        <span>{desc}</span>
+        <div
+          role={installing ? undefined : 'progressbar'}
+          aria-hidden={installing ? true : undefined}
+          aria-label={installing ? undefined : title}
+          aria-valuemin={installing ? undefined : 0}
+          aria-valuemax={installing ? undefined : 100}
+          aria-valuenow={installing ? undefined : percent ?? undefined}
+          aria-valuetext={
+            installing ? undefined : updateProgressAria(percent, update.downloaded, update.total)
+          }
+          style={trackStyle}
+        >
+          <span style={progressBarStyle(percent, installing)} />
+        </div>
+      </>
+    ) : (
+      desc
+    );
+
   return (
-    <SettingsGroup>
-      <SettingsRow title={title} desc={desc}>
-        {(update.phase === 'available' || failedDownload) && (
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => void downloadDesktopUpdate()}>
-            {failedDownload ? COPY.aboutUpdateRetry : COPY.aboutUpdateDownload}
-          </button>
-        )}
-        {ready && (
-          <button type="button" className="btn btn-primary btn-sm" onClick={restartDesktopUpdate}>
-            {COPY.aboutUpdateRestart}
-          </button>
-        )}
-        {!downloading && !ready && (
-          <button
-            type="button"
-            className="btn btn-line btn-sm"
-            disabled={checking}
-            onClick={() => void checkDesktopUpdate(true)}
-          >
-            {checking ? COPY.aboutCheckCheckingButton : COPY.aboutCheckButton}
-          </button>
-        )}
-      </SettingsRow>
-    </SettingsGroup>
+    <>
+      <SettingsGroup>
+        <SettingsRow title={title} desc={rowDesc}>
+          {phase === 'available' && (
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => void downloadDesktopUpdate()}>
+              {COPY.aboutUpdateDownload}
+            </button>
+          )}
+          {failedDownload && (
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => void downloadDesktopUpdate()}>
+              {COPY.aboutUpdateRetry}
+            </button>
+          )}
+          {downloading && (
+            <button
+              type="button"
+              className="btn btn-line btn-sm"
+              disabled={update.cancelling}
+              onClick={cancelDesktopUpdate}
+            >
+              {update.cancelling ? COPY.updateCancelling : COPY.updateCancel}
+            </button>
+          )}
+          {ready && (
+            <button type="button" className="btn btn-primary btn-sm" onClick={restartDesktopUpdate}>
+              {COPY.aboutUpdateRestart}
+            </button>
+          )}
+          {(checking || phase === 'latest' || phase === 'available' || failedDownload || failedCheck) && (
+            <button
+              type="button"
+              className="btn btn-line btn-sm"
+              disabled={checking}
+              onClick={() => void checkDesktopUpdate(true)}
+            >
+              {checking ? COPY.aboutCheckCheckingButton : COPY.aboutCheckButton}
+            </button>
+          )}
+        </SettingsRow>
+      </SettingsGroup>
+
+      {showNotes && (
+        <SettingsGroup label={COPY.updateNotesTitle}>
+          <div style={notesBoxStyle}>
+            <ul style={notesListStyle}>
+              {(showAllNotes ? notes : notes.slice(0, NOTES_PREVIEW_COUNT)).map((item, index) => (
+                <li key={index}>{item}</li>
+              ))}
+            </ul>
+            {notes.length > NOTES_PREVIEW_COUNT && (
+              <button
+                type="button"
+                className="settings-link"
+                aria-expanded={showAllNotes}
+                style={{ marginTop: 6 }}
+                onClick={() => setShowAllNotes((value) => !value)}
+              >
+                {showAllNotes ? COPY.updateNotesCollapse : updateNotesMore(notes.length - NOTES_PREVIEW_COUNT)}
+              </button>
+            )}
+          </div>
+        </SettingsGroup>
+      )}
+    </>
   );
 }
 
@@ -120,8 +251,9 @@ export function SettingsAbout({ desktop, onOpenChangelog }: Props) {
     if (canCheckMobile) void checkMobile();
   }, [canCheckMobile, checkMobile]);
 
+  // 打开设置页只在尚未检查过（idle）时补一次检查；已有结果时保留现状，由按钮手动复查，避免每次打开都请求更新源
   useEffect(() => {
-    if (desktop) void checkDesktopUpdate(true);
+    if (desktop) void checkDesktopUpdate();
   }, [desktop]);
 
   const mobileStatus =

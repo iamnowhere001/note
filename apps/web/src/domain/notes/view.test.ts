@@ -3,6 +3,7 @@ import { heatLevel, heatmap, heatWeeks, isDateKey } from './heat.ts';
 import {
   appendTagIfMissing,
   computeStats,
+  dataSummaryOf,
   dateKey,
   dayLabel,
   filterByTag,
@@ -284,5 +285,17 @@ describe('侧栏统计口径（M4-03）', () => {
     expect(sideCharStat(10000)).toEqual({ value: '1.0', unit: 'wan' });
     expect(sideCharStat(12345)).toEqual({ value: '1.2', unit: 'wan' });
     expect(sideCharStat(105000)).toEqual({ value: '10.5', unit: 'wan' });
+  });
+});
+
+describe('设置 · 本机数据概况', () => {
+  it('未删除卡片、回收站卡片与引用图片数分别统计', () => {
+    const notes = [
+      note('a', { attachmentIds: ['x', 'y'] }),
+      note('b'),
+      note('c', { deletedAt: NOW - 1000, attachmentIds: ['z'] }),
+    ];
+    expect(dataSummaryOf(notes)).toEqual({ notes: 2, trashed: 1, attachments: 3 });
+    expect(dataSummaryOf([])).toEqual({ notes: 0, trashed: 0, attachments: 0 });
   });
 });

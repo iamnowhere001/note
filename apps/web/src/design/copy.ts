@@ -282,16 +282,38 @@ export const COPY = {
   storageExport: '导出',
   storageClearCache: '清理图片缓存',
   fallbackNotice: '当前浏览器不支持离线本地库，已回退到旧版存储；建议升级到最新 Chrome、Safari 17 或 Firefox。',
+  updateRegionLabel: '应用更新',
   updateAvailableDesc: '下载并校验签名后安装，重启即更新。',
   updateDownload: '下载更新',
   updateLater: '稍后',
+  updateBackground: '后台下载',
+  updateNextLaunch: '下次启动生效',
   updateDownloadingDesc: '下载完成后会自动安装，期间可以继续使用。',
-  updateReadyDesc: '新版本已安装完成，重启 Note 即可使用。',
+  updateProgressUnknown: '正在下载…',
+  updateInstallingDesc: '正在校验并替换应用；如果系统弹出授权提示，请输入管理员密码。',
+  updateReadyDesc: '新版本已安装完成，重启 Note 即可使用；下次启动也会自动生效。',
   updateRestart: '立即重启',
   updateFailedTitle: '更新没有完成',
   updateFailedDesc: '可能是网络中断或磁盘空间不足，稍后再试。',
   updateRetry: '重试下载',
-  updateProgressUnknown: '正在下载…',
+  updateCancel: '取消下载',
+  updateCancelling: '正在取消…',
+  updateNotesPrefix: '更新内容：',
+  updateNotesTitle: '更新内容',
+  updateNotesShow: '查看更新内容',
+  updateNotesHide: '收起更新内容',
+  updateNotesCollapse: '收起',
+  updateInstalledDesc: '新版本已就绪，可以继续记录了。',
+  updateInstalledDismiss: '知道了',
+  updateErrNetwork: '网络中断，下载没有完成。检查网络后重试。',
+  updateErrSignature: '更新包没有通过签名校验，已放弃安装，当前版本不受影响。',
+  updateErrPermission:
+    '没有权限替换应用。如果系统弹出授权提示，请输入管理员密码；也可以把 Note 移到「应用程序」文件夹后再试。',
+  updateErrDisk: '磁盘空间不足，无法下载或安装更新。清理空间后重试。',
+  updateErrBusy: '更新正在下载中，请稍候。',
+  updateErrUnsupported: '当前设备架构暂时没有可用的安装包。',
+  updateErrInstall: '安装更新时出错，当前版本不受影响，请稍后重试。',
+  updateErrUnknown: '更新没有完成，请稍后再试。',
   desktopLocalOnly: '本地模式 · 数据只保存在这台电脑上；不连接服务器也能完整记录、搜索与导出。',
   accountSection: '账号',
   logout: '退出登录',
@@ -515,3 +537,33 @@ export function imageThumbLabel(index: number, total: number): string {
 }
 
 /** 首页空态：仅回收站里还有卡片时给出真实数量 */
+export function updateErrorDesc(stage: 'check' | 'download', code: string): string {
+  if (stage === 'check') {
+    if (code === 'unsupported') return COPY.updateErrUnsupported;
+    if (code === 'network') return COPY.aboutCheckUnknownDesc;
+    return COPY.updateErrUnknown;
+  }
+  switch (code) {
+    case 'network':
+      return COPY.updateErrNetwork;
+    case 'signature':
+      return COPY.updateErrSignature;
+    case 'permission':
+      return COPY.updateErrPermission;
+    case 'disk':
+      return COPY.updateErrDisk;
+    case 'busy':
+      return COPY.updateErrBusy;
+    case 'unsupported':
+      return COPY.updateErrUnsupported;
+    case 'install':
+      return COPY.updateErrInstall;
+    default:
+      return COPY.updateErrUnknown;
+  }
+}
+
+/** 更新说明条目过多时的展开按钮文案 */
+export function updateNotesMore(hidden: number): string {
+  return `展开其余 ${hidden} 条`;
+}

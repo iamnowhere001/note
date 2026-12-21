@@ -254,6 +254,16 @@ export function IconImage({ size = 16, className }: IconProps) {
   );
 }
 
+export function IconDatabase({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <ellipse cx="12" cy="5.5" rx="7" ry="2.8" />
+      <path d="M5 5.5v6.2c0 1.55 3.13 2.8 7 2.8s7-1.25 7-2.8V5.5" />
+      <path d="M5 11.7v6.2c0 1.55 3.13 2.8 7 2.8s7-1.25 7-2.8v-6.2" />
+    </svg>
+  );
+}
+
 export function IconArrowLeft({ size = 14, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>

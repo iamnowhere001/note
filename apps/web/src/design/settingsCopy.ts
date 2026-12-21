@@ -10,8 +10,10 @@ export const SETTINGS_COPY = {
   settingsSecSyncSub: '连接自己的服务器，在设备之间同步卡片。',
   settingsSecReview: '每日回顾',
   settingsSecReviewSub: '从旧卡片里挑几张，每天重逢一次。',
-  settingsSecData: '数据',
-  settingsSecDataSub: '备份、迁移与本地存储。',
+  settingsSecTransfer: '导入导出',
+  settingsSecTransferSub: '导出备份、从备份恢复，或迁移 flomo 卡片。',
+  settingsSecStorage: '缓存',
+  settingsSecStorageSub: '本机存储占用、图片缓存与本地数据。',
   settingsSecAccount: '账号与安全',
   settingsSecAccountSub: '修改密码，或删除账号与云端数据。',
   railLocalTitle: '仅保存在本机',
@@ -142,20 +144,57 @@ export const SETTINGS_COPY = {
   reviewAgeDesc: '只挑选写于这么多天前的卡片。',
   dataBackupGroup: '备份与迁移',
   dataExportTitle: '导出全部数据',
-  dataExportDesc: '打包为 ZIP（notes.json、按月 Markdown 与校验和），离线可用。',
+  dataExportDesc: '打包为 ZIP（notes.json、按月 Markdown、附件与校验和），在本机离线完成。',
   dataExportButton: '导出 ZIP',
+  dataExporting: '正在打包…',
+  dataExportFailed: '导出失败，请稍后重试。',
+  dataPackLabel: '导出包包含',
+  dataPackJson: 'notes.json',
+  dataPackMarkdown: '按月 Markdown',
+  dataPackManifest: 'manifest.json 校验和',
+  dataBackupFootnote: '备份文件只包含你的卡片与附件，不包含账号密码；请保存在自己信任的位置。',
   dataImportTitle: '导入备份',
-  dataImportDesc: '支持 JSON / ZIP，会覆盖这台设备的本地数据；导入前建议先导出一份。',
+  dataImportDesc: '支持 JSON / ZIP。选择文件后先确认，再覆盖这台设备的本地数据。',
   dataImportButton: '选择文件',
+  dataImportReading: '正在读取…',
+  dataImportFileLabel: '已选择的备份文件',
+  dataImportFormatZip: 'ZIP 备份',
+  dataImportFormatJson: 'JSON 备份',
+  dataImportConfirm: '确认导入',
+  dataImporting: '正在导入…',
+  dataImportReadFailed: '读取文件失败，请重新选择。',
+  dataImportFailed: '导入失败：文件可能已损坏或格式不受支持。',
   dataFlomoTitle: '从 flomo 导入',
   dataFlomoDesc: '解析 flomo 导出的 HTML / ZIP，先预览再写入，按创建时间与内容去重；ZIP 内能对应到的图片会随卡片一起导入。',
   dataFlomoButton: '选择导出包',
-  dataStorageGroup: '本地存储',
+  flomoImporting: '正在写入…',
+  dataStorageGroup: '本机存储',
+  storageUsageLabel: '存储占用',
+  storageUsageHint: '占用由浏览器按整个站点估算，包含卡片数据、图片缓存与离线资源。',
+  storageUsageUnknown: '当前环境无法读取存储占用估算。',
+  storageMeterLabel: '本机存储占用比例',
+  storagePersistTitle: '持久存储保护',
+  storagePersistDescOn: '已开启：设备空间紧张时，浏览器不会自动清理 note 的本地数据。',
+  storagePersistDescOff: '未开启：设备空间紧张时，浏览器可能会清理本地缓存与数据。',
+  storagePersistAction: '申请保护',
+  storagePersistRequesting: '正在申请…',
+  storagePersistGranted: '已开启持久存储保护。',
+  storagePersistDenied: '浏览器暂时没有授予保护，可以继续使用一段时间后再试。',
+  storagePersistBadgeOn: '已开启',
   dataImageCacheTitle: '图片缓存',
-  dataClearCacheDesc: '删除这台设备上缓存的图片文件，卡片与云端不受影响。',
+  storageCacheLoading: '正在统计本机图片缓存…',
+  storageCacheClearing: '正在清理…',
+  storageCacheFailed: '清理图片缓存失败，请稍后重试。',
   dataLocalTitle: '本地数据',
   dataClearLocalDesc: '清空这台设备上的本地数据；云端数据不受影响，重新同步会重新拉取。',
-  dataClearLocalDescLocal: '清空全部卡片与附件；未连接云端，清空后无法恢复，建议先导出备份。',
+  dataClearLocalDescLocal: '清空全部卡片与附件；这台设备是唯一副本，清空后无法恢复，建议先导出备份。',
+  dataClearConfirmCloud: '确认清空这台设备上的本地数据？云端数据不受影响，重新同步会重新拉取。',
+  dataClearConfirmLocal: '确认清空全部卡片与附件？这台设备没有云端副本，清空后无法恢复。',
+  dataClearBackupFirst: '先导出备份',
+  dataClearConfirmButton: '确认清空',
+  dataClearing: '正在清空…',
+  dataDangerGroup: '危险操作',
+  dataDangerFootnoteCloud: '清空只影响这台设备，服务器上的云端数据不受影响。',
   clearLocalOnly: '清空本地数据',
   passkeyGroup: 'Passkey（免密登录）',
   passkeyDesc: '用这台设备的指纹、面容或安全密钥直接登录，不用输入密码；密码登录仍然可用。',
@@ -200,9 +239,7 @@ export const SETTINGS_COPY = {
   accountNewPasswordDesc: '至少 12 位；修改后其他设备会退出登录。',
   accountConfirmTitle: '再次输入新密码',
   accountDangerGroup: '危险操作',
-  confirmImport: '导入会覆盖这台设备上的本地数据，且无法撤销；建议先导出一份。继续吗？',
-  confirmClearLocal: '清空本地缓存？云端数据不受影响；重新同步会重新拉取。',
-  confirmClearLocalOnly: '清空会删除这台设备的全部卡片且无法恢复，建议先导出备份。确定吗？',
+  confirmImport: '导入会覆盖这台设备上的本地数据，且无法撤销。建议先导出一份备份。',
   flomoParseFailed: '解析 flomo 文件失败。',
   flomoImportFailed: '导入失败。',
   flomoSkippedPrefix: '跳过原因：',
@@ -259,6 +296,82 @@ export function syncAgoLabel(ts: number | null, now: number): string {
 
 export function syncLastLabel(ts: number | null, now: number): string {
   return `最近同步：${syncAgoLabel(ts, now)}`;
+}
+
+/** 存储字节数：1024 进制，保留一位小数并去掉多余的 .0（0 B / 512 B / 1.5 KB / 12.4 MB / 2.1 GB） */
+export function formatStorageBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  if (bytes < 1024) return `${Math.round(bytes)} B`;
+  const units = ['KB', 'MB', 'GB', 'TB'] as const;
+  let value = bytes / 1024;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  const text = value >= 100 ? String(Math.round(value)) : value.toFixed(1).replace(/\.0$/, '');
+  return `${text} ${units[unit] ?? 'TB'}`;
+}
+
+/** 已用配额百分比（0–100 的整数）；数据缺失或非法时返回 0 */
+export function storageUsedPercent(usage: number | null, quota: number | null): number {
+  if (usage === null || quota === null || !Number.isFinite(usage) || !Number.isFinite(quota) || quota <= 0) return 0;
+  return Math.min(100, Math.max(0, Math.round((usage / quota) * 100)));
+}
+
+export function storageUsedLabel(used: string): string {
+  return `已用约 ${used}`;
+}
+
+export function storageQuotaLabel(quota: string): string {
+  return `浏览器配额约 ${quota}`;
+}
+
+export function storagePercentLabel(percent: number, usage = 0): string {
+  return usage > 0 && percent <= 0 ? '已用不足 1%' : `已用 ${percent}%`;
+}
+
+export function storageCardChip(count: number): string {
+  return `卡片 ${count} 张`;
+}
+
+export function storageTrashChip(count: number): string {
+  return `回收站 ${count} 张`;
+}
+
+export function storageImageChip(count: number | null, size: string): string {
+  if (count === null) return '图片缓存统计中…';
+  return count > 0 ? `图片缓存 ${count} 张 · ${size}` : '图片缓存 0 张';
+}
+
+export function dataPackCounts(notes: number, images: number): string {
+  return `将打包 ${notes} 张卡片、${images} 张图片`;
+}
+
+export function dataLastExportLabel(ts: number | null, now: number): string {
+  return ts === null ? '尚未在这台设备导出过备份' : `上次导出：${syncAgoLabel(ts, now)}`;
+}
+
+export function dataExportedFile(filename: string): string {
+  return `已导出 ${filename}`;
+}
+
+export function dataImportedLabel(count: number): string {
+  return `已导入 ${count} 张卡片。`;
+}
+
+export function imageCacheDesc(count: number, size: string): string {
+  return count > 0
+    ? `本机缓存了 ${count} 张图片，约 ${size}。清理后再次查看需重新加载，卡片与云端不受影响。`
+    : '暂无图片缓存。清理只删除本机图片缓存文件，卡片与云端数据不受影响。';
+}
+
+export function imageCacheClearedLabel(count: number): string {
+  return count > 0 ? `已清理 ${count} 项图片缓存。` : '没有可清理的图片缓存。';
+}
+
+export function dataClearedLabel(cards: number): string {
+  return cards > 0 ? `已清空 ${cards} 张卡片与本地数据。` : '本地数据已清空。';
 }
 
 export function syncPendingLabel(count: number): string {
@@ -371,12 +484,40 @@ export function aboutAvailableDesktopDesc(version: string): string {
   return `新版本 v${version} 会在应用内下载并校验签名，安装完成后重启即可使用。`;
 }
 
+/** 桌面端下载中标题：正在下载更新 vX… */
+export function aboutUpdateDownloadingTitle(version: string): string {
+  return `正在下载更新 v${version}…`;
+}
+
+/** 桌面端安装中标题：正在安装更新 vX… */
+export function aboutUpdateInstallingTitle(version: string): string {
+  return `正在安装更新 v${version}…`;
+}
+
+/** 桌面端更新已安装完成：等待重启（下次启动也会自动生效） */
+export function aboutUpdateReadyDesc(version: string): string {
+  return `新版本 v${version} 已安装完成，重启 Note 后生效，下次启动也会自动使用新版本。`;
+}
+
+/** 关于页「上次检查」相对时间：刚刚 / N 分钟前 / N 小时前 / 具体日期 */
+export function aboutLastChecked(checkedAt: number, now: number): string {
+  const diff = Math.max(0, now - checkedAt);
+  const minutes = Math.floor(diff / 60000);
+  if (minutes < 1) return '上次检查：刚刚';
+  if (minutes < 60) return `上次检查：${minutes} 分钟前`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `上次检查：${hours} 小时前`;
+  const d = new Date(checkedAt);
+  return `上次检查：${d.getMonth() + 1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** 新版本发布时间（Unix 秒）→「发布于 2026年12月21日」 */
+export function aboutPublishedAt(tsSec: number): string {
+  const d = new Date(tsSec * 1000);
+  return `发布于 ${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+}
+
 /** 桌面端下载中：总大小未知时只显示「正在下载更新…」 */
 export function aboutUpdateDownloadingDesc(percent: number | null): string {
   return percent === null ? '正在下载更新，下载完成后会自动安装…' : `正在下载更新… ${percent}%`;
-}
-
-/** 桌面端更新已安装完成：等待重启 */
-export function aboutUpdateReadyDesc(version: string): string {
-  return `新版本 v${version} 已安装完成，重启 Note 后生效。`;
 }

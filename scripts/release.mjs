@@ -12,6 +12,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { manifestNotes } from './release-lib.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BUNDLE_DIR = join(ROOT, 'target/release/bundle');
@@ -151,9 +152,11 @@ const signature = readFileSync(sigPath, 'utf8').trim();
 if (!signature) fail(`更新包签名为空：${sigPath.replace(ROOT + '/', '')}`);
 const arch = process.arch === 'arm64' ? 'aarch64' : process.arch === 'x64' ? 'x86_64' : process.arch;
 const assetUrl = `https://github.com/${REPO_SLUG}/releases/download/v${version}/${tarball}`;
+// notes 写入该版本 CHANGELOG 段：应用内「更新内容」直接读取展示（缺失时回退一行版本说明）
+const changelogSrc = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8');
 const manifest = {
   version,
-  notes: `Note v${version}`,
+  notes: manifestNotes(changelogSrc, version),
   pub_date: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
   platforms: {
     [`darwin-${arch}`]: { signature, url: assetUrl },

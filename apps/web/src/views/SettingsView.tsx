@@ -4,18 +4,21 @@ import { COPY } from '../design/copy.ts';
 import { resolveSettingsSection, visibleSettingsSections, type SettingsSection } from '../domain/prefs/settingsNav.ts';
 import type { FontPrefs } from '../domain/prefs/fontPrefs.ts';
 import type { TagCount } from '../domain/notes/view.ts';
-import type { SettingsCallbacks, SyncUiState, ThemeMode } from '../types.ts';
+import type { DataSummary, SettingsCallbacks, SyncUiState, ThemeMode } from '../types.ts';
 import { AccountSecurityPanel } from '../components/AccountSecurityPanel.tsx';
 import { IconClose } from '../components/Icon.tsx';
 import { SettingsAbout } from '../components/SettingsAbout.tsx';
 import { SettingsAppearance } from '../components/SettingsAppearance.tsx';
 import { SettingsChangelog } from '../components/SettingsChangelog.tsx';
-import { SettingsData } from '../components/SettingsData.tsx';
 import { SettingsRail, SECTION_META, type RailStatus } from '../components/SettingsRail.tsx';
 import { SettingsReview } from '../components/SettingsReview.tsx';
 import { SettingsShortcuts } from '../components/SettingsShortcuts.tsx';
+import { SettingsStorage } from '../components/SettingsStorage.tsx';
 import { SettingsSync } from '../components/SettingsSync.tsx';
+import { SettingsTransfer } from '../components/SettingsTransfer.tsx';
 import settingsCss from '../styles/settings.css?inline';
+
+const EMPTY_SUMMARY: DataSummary = { notes: 0, trashed: 0, attachments: 0 };
 
 interface Props {
   theme: ThemeMode;
@@ -27,6 +30,8 @@ interface Props {
   desktop?: boolean;
   /** 回顾偏好里的范围标签候选 */
   tags?: TagCount[];
+  /** 导入导出 / 缓存页共用的本机卡片与附件数量 */
+  summary?: DataSummary;
   /** 关闭弹窗（回到打开设置前的视图） */
   onClose: () => void;
   /** 上层还有搜索弹层时暂停 Esc 关闭，避免一次 Esc 关掉两层 */
@@ -44,6 +49,7 @@ export function SettingsView({
   cb,
   desktop = false,
   tags = [],
+  summary = EMPTY_SUMMARY,
   onClose,
   paused = false,
 }: Props) {
@@ -159,7 +165,8 @@ export function SettingsView({
             {active === 'shortcuts' && <SettingsShortcuts desktop={desktop} />}
             {active === 'sync' && <SettingsSync sync={sync} cb={cb} desktop={desktop} />}
             {active === 'review' && <SettingsReview tags={tags} />}
-            {active === 'data' && <SettingsData cb={cb} cloud={loggedIn} />}
+            {active === 'transfer' && <SettingsTransfer cb={cb} summary={summary} />}
+            {active === 'storage' && <SettingsStorage cb={cb} summary={summary} cloud={loggedIn} />}
             {active === 'account' && (
               <AccountSecurityPanel baseUrl={accountBaseUrl} onChangePassword={cb.changePassword} onDeleteAccount={cb.deleteAccount} />
             )}

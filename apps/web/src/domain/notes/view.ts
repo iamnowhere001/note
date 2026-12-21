@@ -442,3 +442,22 @@ export function pickRandom<T extends { id: string }>(items: T[], recent: string[
   const pool = fresh.length > 0 ? fresh : items;
   return pool[Math.floor(rnd() * pool.length)] ?? pool[0] ?? null;
 }
+
+export interface DataSummaryCounts {
+  notes: number;
+  trashed: number;
+  attachments: number;
+}
+
+/** 设置 · 导入导出 / 缓存页的本机数据概况：未删除卡片、回收站卡片与引用的图片数 */
+export function dataSummaryOf(notes: NoteView[]): DataSummaryCounts {
+  let active = 0;
+  let trashed = 0;
+  let attachments = 0;
+  for (const n of notes) {
+    if (n.deletedAt === null) active += 1;
+    else trashed += 1;
+    attachments += n.attachmentIds.length;
+  }
+  return { notes: active, trashed, attachments };
+}

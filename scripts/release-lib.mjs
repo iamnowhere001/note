@@ -122,6 +122,15 @@ export function extractVersionNotes(src, version) {
   return (nextAt < 0 ? rest : rest.slice(0, nextAt)).trim();
 }
 
+/**
+ * 应用内更新清单 latest.json 的 notes 字段：取 CHANGELOG 对应版本段（应用内会解析成「更新内容」条目），
+ * 找不到版本段时回退为一行版本说明。空字符串或纯空白也走回退。
+ */
+export function manifestNotes(changelogSrc, version) {
+  const section = extractVersionNotes(changelogSrc, version);
+  return section && section.length > 0 ? section : `Note v${version}`;
+}
+
 /** README「下载安装」段（固定格式，发版时整体重写版本号、Release 链接与 dmg 文件名） */
 export function renderDownloadSection(version, repoSlug = REPO_SLUG) {
   return (

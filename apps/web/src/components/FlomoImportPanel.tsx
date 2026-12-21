@@ -9,6 +9,7 @@ import {
   flomoSkippedSummary,
 } from '../design/copy.ts';
 import type { FlomoImportPreview } from '../domain/transfer/flomo.ts';
+import { IconSync } from './Icon.tsx';
 import { SettingsRow } from './SettingsPrimitives.tsx';
 
 interface Props {
@@ -32,15 +33,15 @@ function excerpt(text: string, max = 120): string {
   return chars.length > max ? `${chars.slice(0, max).join('')}…` : text.trim();
 }
 
-/** 设置页 flomo 导入：本地解析 → 预览报告 → 确认后写入本地库（作为「数据」分组里的一行） */
+/** 设置页 flomo 导入：本地解析 → 预览报告 → 确认后写入本地库（作为「导入导出」分组里的一行） */
 export function FlomoImportPanel({ onPreview, onCommit }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'parse' | 'commit' | null>(null);
   const [preview, setPreview] = useState<FlomoImportPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleFile = async (file: File) => {
-    setBusy(true);
+    setBusy('parse');
     setError(null);
     setPreview(null);
     try {
@@ -49,13 +50,13 @@ export function FlomoImportPanel({ onPreview, onCommit }: Props) {
     } catch (err) {
       setError(err instanceof Error ? err.message : COPY.flomoParseFailed);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
   const confirm = async () => {
     if (!preview || preview.newCards.length === 0 || busy) return;
-    setBusy(true);
+    setBusy('commit');
     setError(null);
     try {
       await onCommit(preview);
@@ -64,7 +65,7 @@ export function FlomoImportPanel({ onPreview, onCommit }: Props) {
       setPreview(null);
       setError(err instanceof Error ? err.message : COPY.flomoImportFailed);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
@@ -76,10 +77,11 @@ export function FlomoImportPanel({ onPreview, onCommit }: Props) {
         <button
           type="button"
           className="btn btn-line btn-sm"
-          disabled={busy}
+          disabled={busy !== null}
           onClick={() => fileRef.current?.click()}
         >
-          {busy ? COPY.flomoParsing : COPY.dataFlomoButton}
+          {busy === 'parse' && <IconSync size={14} className="sync-spin" />}
+          {busy === 'parse' ? COPY.flomoParsing : COPY.dataFlomoButton}
         </button>
         <input
           ref={fileRef}
@@ -159,15 +161,16 @@ export function FlomoImportPanel({ onPreview, onCommit }: Props) {
             <button
               type="button"
               className="btn btn-primary btn-sm"
-              disabled={busy || preview.newCards.length === 0}
+              disabled={busy !== null || preview.newCards.length === 0}
               onClick={() => void confirm()}
             >
-              {flomoConfirmLabel(preview.newCards.length)}
+              {busy === 'commit' && <IconSync size={14} className="sync-spin" />}
+              {busy === 'commit' ? COPY.flomoImporting : flomoConfirmLabel(preview.newCards.length)}
             </button>
             <button
               type="button"
               className="btn btn-line btn-sm"
-              disabled={busy}
+              disabled={busy !== null}
               onClick={() => {
                 setPreview(null);
                 setError(null);

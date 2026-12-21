@@ -1,6 +1,24 @@
 /** 体验守卫 E4 / E9：文案键快照 + 不打扰（禁止成功类 Toast 文案） */
 import { describe, expect, it } from 'vitest';
-import { COPY, PLACEHOLDERS, dateFilterSummary, dateWeekday, heatCellAria, heatCellTip, heatCellTitle, placeholderAt } from './copy.ts';
+import {
+  COPY,
+  PLACEHOLDERS,
+  dateFilterSummary,
+  dateWeekday,
+  heatCellAria,
+  heatCellTip,
+  heatCellTitle,
+  placeholderAt,
+  updateBytesLabel,
+  updateDownloadingTitle,
+  updateErrorDesc,
+  updateEtaLabel,
+  updateNotesMore,
+  updateProgressAria,
+  updateProgressSummary,
+  updateSizeLabel,
+  updateSpeedLabel,
+} from './copy.ts';
 import {
   statsAvgHint,
   statsBarTip,
@@ -98,7 +116,8 @@ const REQUIRED_KEYS = [
   'settingsSecShortcuts',
   'settingsSecSync',
   'settingsSecReview',
-  'settingsSecData',
+  'settingsSecTransfer',
+  'settingsSecStorage',
   'settingsSecAccount',
   'settingsClose',
   'prefsDisplayGroup',
@@ -198,6 +217,25 @@ const REQUIRED_KEYS = [
   'updateLater',
   'updateRestart',
   'updateRetry',
+  'updateBackground',
+  'updateNextLaunch',
+  'updateCancel',
+  'updateCancelling',
+  'updateInstallingDesc',
+  'updateNotesTitle',
+  'updateNotesShow',
+  'updateNotesHide',
+  'updateNotesCollapse',
+  'updateInstalledDesc',
+  'updateInstalledDismiss',
+  'updateErrNetwork',
+  'updateErrSignature',
+  'updateErrPermission',
+  'updateErrDisk',
+  'updateErrBusy',
+  'updateErrUnsupported',
+  'updateErrInstall',
+  'updateErrUnknown',
   'changelogGroup',
   'changelogCurrent',
   'sideHeatHint',
@@ -331,5 +369,39 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     expect(weeklyDayLabel('2026-12-21', '周一', 0)).toBe('2026-12-21 周一 · 没有记录');
     expect(weeklyDayFutureLabel('2026-12-26', '周六')).toBe('2026-12-26 周六 · 还没到');
     expect(weeklyDayAction('2026-12-21', '周一')).toBe('2026-12-21 周一，点按查看当天卡片');
+  });
+
+  it('桌面端更新文案：进度摘要自动省略未知项、错误按分类给建议、展开按钮带条数', () => {
+    expect(updateBytesLabel(0)).toBe('0 B');
+    expect(updateBytesLabel(1536)).toBe('2 KB');
+    expect(updateBytesLabel(12 * 1024 * 1024)).toBe('12.0 MB');
+    expect(updateBytesLabel(1.5 * 1024 ** 3)).toBe('1.5 GB');
+    expect(updateSizeLabel(5 * 1024 * 1024, null)).toBe('已下载 5.0 MB');
+    expect(updateSizeLabel(5 * 1024 * 1024, 20 * 1024 * 1024)).toBe('5.0 MB / 20.0 MB');
+    expect(updateSpeedLabel(null)).toBe('');
+    expect(updateSpeedLabel(0)).toBe('');
+    expect(updateSpeedLabel(2.5 * 1024 * 1024)).toBe('2.5 MB/s');
+    expect(updateEtaLabel(null)).toBe('');
+    expect(updateEtaLabel(0)).toBe('即将完成');
+    expect(updateEtaLabel(8.2)).toBe('还剩 9 秒');
+    expect(updateEtaLabel(60)).toBe('还剩 1 分钟');
+    expect(updateEtaLabel(80)).toBe('还剩 1 分 20 秒');
+    expect(updateProgressSummary(45, 12.4 * 1024 ** 2, 26.8 * 1024 ** 2, 2.1 * 1024 ** 2, 8)).toBe(
+      '45% · 12.4 MB / 26.8 MB · 2.1 MB/s · 还剩 8 秒',
+    );
+    expect(updateProgressSummary(null, 1024, null, null, null)).toBe('已下载 1 KB');
+    expect(updateProgressAria(45, 12.4 * 1024 ** 2, 26.8 * 1024 ** 2)).toBe('45%，已下载 12.4 MB，共 26.8 MB');
+    expect(updateProgressAria(null, 1024, null)).toBe('已下载 1 KB');
+    expect(updateDownloadingTitle('0.2.0')).toBe('正在下载新版本 v0.2.0');
+    expect(updateErrorDesc('check', 'network')).toBe(COPY.aboutCheckUnknownDesc);
+    expect(updateErrorDesc('check', 'unsupported')).toBe(COPY.updateErrUnsupported);
+    expect(updateErrorDesc('download', 'permission')).toBe(COPY.updateErrPermission);
+    expect(updateErrorDesc('download', 'signature')).toBe(COPY.updateErrSignature);
+    expect(updateErrorDesc('download', 'disk')).toBe(COPY.updateErrDisk);
+    expect(updateErrorDesc('download', 'network')).toBe(COPY.updateErrNetwork);
+    expect(updateErrorDesc('download', 'install')).toBe(COPY.updateErrInstall);
+    expect(updateErrorDesc('download', 'busy')).toBe(COPY.updateErrBusy);
+    expect(updateErrorDesc('download', 'mystery')).toBe(COPY.updateErrUnknown);
+    expect(updateNotesMore(4)).toBe('展开其余 4 条');
   });
 });

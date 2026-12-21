@@ -50,7 +50,7 @@ import type { BootPhase } from './app/bootstrap.ts';
 import type { WebNoteStore } from './store/web-store.ts';
 import { useStableTagTree } from './hooks/useStableTagTree.ts';
 import {
-  computeStats, dateKey, filterByTag, findTagNode, groupByDay, notesOnDate, sortByCreatedDesc, splitPinned, tagAncestors, tagCounts,
+  computeStats, dataSummaryOf, dateKey, filterByTag, findTagNode, groupByDay, notesOnDate, sortByCreatedDesc, splitPinned, tagAncestors, tagCounts,
 } from './domain/notes/view.ts';
 import { heatmap } from './domain/notes/heat.ts';
 import { sealedNotes, visibleNotes } from './domain/notes/capsules.ts';
@@ -165,6 +165,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     setRelatedPool(visible);
   }, [visible]);
   const tags = useMemo(() => tagCounts(visible), [visible]);
+  const dataSummary = useMemo(() => dataSummaryOf(notes), [notes]);
   // @memo 提及候选：当前可见且未删除的卡片，按创建时间倒序（最近优先）
   const mentionNotes = useMemo(
     () =>
@@ -262,10 +263,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     onStoreSwitch,
     clearImageCache: () => {
       const cleared = store.clearImageCache();
-      void clearAttachmentCache().then((n) => {
-        refresh();
-        showToast(storageClearedCache(cleared + n));
-      });
+      return clearAttachmentCache().then((n) => { refresh(); return cleared + n; });
     },
   });
 
@@ -540,6 +538,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           onFont={setFont}
           desktop={isDesktop}
           tags={tags}
+          summary={dataSummary}
           paused={searchOpen}
           onClose={closeSettings}
           sync={{

@@ -120,3 +120,18 @@ export async function attachmentCacheCount(): Promise<number> {
   await txDone(tx);
   return count;
 }
+
+export interface AttachmentCacheStats {
+  count: number;
+  bytes: number;
+}
+
+/** 图片缓存条目数与总字节数（设置 · 缓存页展示占用用） */
+export async function attachmentCacheStats(): Promise<AttachmentCacheStats> {
+  const db = await openDb();
+  if (!db) return { count: 0, bytes: 0 };
+  const tx = db.transaction(CACHE_STORE, 'readonly');
+  const rows = (await reqToPromise(tx.objectStore(CACHE_STORE).getAll())) as CacheRow[];
+  await txDone(tx);
+  return { count: rows.length, bytes: rows.reduce((sum, row) => sum + (row.bytes || 0), 0) };
+}

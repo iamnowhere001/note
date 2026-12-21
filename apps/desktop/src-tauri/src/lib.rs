@@ -299,6 +299,7 @@ pub fn run() {
         .manage(AppState { actor: DbActor::spawn() })
         .manage(quick::CaptureState::default())
         .manage(quick::CaptureShortcutState::default())
+        .manage(update::UpdateState::default())
         .invoke_handler(tauri::generate_handler![
             db_init,
             db_exec,
@@ -324,6 +325,7 @@ pub fn run() {
             quick::dictation_control,
             update::update_check,
             update::update_download,
+            update::update_cancel,
             update::update_restart,
             deploy::cf_deploy,
         ])
