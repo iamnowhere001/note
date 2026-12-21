@@ -483,3 +483,8 @@ export function tagSelectTagHint(count: number): string {
 export function categoryFilterSummary(label: string, count: number): string {
   return `${label} · ${count} 条笔记`;
 }
+
+/** 原图查看器张数提示：1 / 3 */
+export function imageCounterLabel(index: number, total: number): string {
+  return `${index} / ${total}`;
+}

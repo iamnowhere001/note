@@ -38,6 +38,12 @@
   /* 纸面受光边与输入台柔光环（只做材质，不承担对比度） */
   --sheen: rgba(255, 255, 255, 0.72);
   --accent-ring-soft: rgba(156, 94, 18, 0.13);
+  /* 原图查看器：固定暗色画布与浮层，深浅主题一致（不随 --ink 反转） */
+  --viewer-scrim: rgba(30, 28, 26, 0.94);
+  --viewer-surface: rgba(255, 255, 255, 0.16);
+  --viewer-surface-hover: rgba(255, 255, 255, 0.28);
+  --viewer-ink: #f6f2ea;
+  --viewer-ink-soft: rgba(246, 242, 234, 0.74);
 
   --shadow-xs: 0 1px 2px rgba(52, 38, 16, 0.06);
   --shadow-sm: 0 1px 2px rgba(52, 38, 16, 0.04), 0 6px 18px -10px rgba(52, 38, 16, 0.14);

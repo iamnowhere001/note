@@ -315,6 +315,51 @@ test.describe('交互细节回归（M12-01）', () => {
     await expect(page.locator('.memo-edit-bar [role="alert"]')).toHaveText('正文最多 10000 字，当前 10001 字。');
     expect(errors).toEqual([]);
   });
+
+  test('原图查看器铺满视口并参考微信样式：多图切换 / 缩放 / 旋转 / 还原', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    const composer = page.locator(COMPOSER);
+    await composer.click();
+    await page.keyboard.type('两张图片的卡片');
+    const fileInput = page.locator('input[type="file"]');
+    await fileInput.setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: PNG_1PX });
+    await fileInput.setInputFiles({ name: 'b.png', mimeType: 'image/png', buffer: PNG_1PX });
+    await page.locator('.composer-send').click();
+    const thumb = page.locator('.attachment-thumb').first();
+    await thumb.hover();
+    await thumb.click();
+    const dialog = page.getByRole('dialog', { name: COPY.imageViewerLabel });
+    await expect(dialog).toBeVisible();
+    // 弹层挂在 body 上并覆盖整个视口：不会被卡片 hover 的 transform 困在卡片盒子里
+    expect(await dialog.evaluate((el) => el.parentElement === document.body)).toBe(true);
+    const box = await dialog.boundingBox();
+    expect(box).toEqual({ x: 0, y: 0, width: 1440, height: 900 });
+    expect(await dialog.locator('.lightbox-count').textContent()).toBe('1 / 2');
+
+    // 多图切换：按钮与键盘方向键
+    await dialog.getByRole('button', { name: COPY.imageViewerNext }).click();
+    expect(await dialog.locator('.lightbox-count').textContent()).toBe('2 / 2');
+    await page.keyboard.press('ArrowLeft');
+    expect(await dialog.locator('.lightbox-count').textContent()).toBe('1 / 2');
+
+    // 底部工具条：缩放 / 旋转 / 还原
+    const zoomLabel = dialog.locator('.lightbox-zoom');
+    await expect(zoomLabel).toHaveText('100%');
+    await dialog.getByRole('button', { name: COPY.imageViewerZoomIn }).click();
+    await expect(zoomLabel).toHaveText('150%');
+    await dialog.getByRole('button', { name: COPY.imageViewerRotate }).click();
+    await expect(dialog.locator('.lightbox-img')).toHaveAttribute('style', /rotate\(90deg\)/);
+    await dialog.getByRole('button', { name: COPY.imageViewerReset }).click();
+    await expect(zoomLabel).toHaveText('100%');
+    await expect(dialog.locator('.lightbox-img')).toHaveAttribute('style', /rotate\(0deg\)/);
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(thumb).toBeFocused();
+    expect(errors).toEqual([]);
+  });
+
 });
 
 test.describe('移动端触控与布局', () => {

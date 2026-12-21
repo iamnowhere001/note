@@ -5,6 +5,7 @@ import {
   PLACEHOLDERS,
   categoryFilterSummary,
   categoryLabel,
+  imageCounterLabel,
   dateFilterSummary,
   dateWeekday,
   dayFolioCount,
@@ -418,5 +419,20 @@ describe('全部笔记分类筛选文案', () => {
     expect(categoryLabel('has-link')).toBe('有链接');
     expect(categoryFilterSummary('无标签', 3)).toBe('无标签 · 3 条笔记');
     expect(COPY.dateFilterBack).toBe('回到全部笔记');
+  });
+});
+
+describe('原图查看器文案', () => {
+  it('多图切换、缩放、旋转与还原文案齐备', () => {
+    expect(COPY.imageViewerLabel).toBe('查看原图');
+    expect(COPY.imageLightboxClose).toBe('关闭原图');
+    expect(COPY.imageViewerPrev).toBe('上一张');
+    expect(COPY.imageViewerNext).toBe('下一张');
+    expect(COPY.imageViewerZoomIn).toBe('放大');
+    expect(COPY.imageViewerZoomOut).toBe('缩小');
+    expect(COPY.imageViewerRotate).toBe('旋转');
+    expect(COPY.imageViewerReset).toBe('还原');
+    expect(COPY.imageViewerToolbar).toBe('图片操作');
+    expect(imageCounterLabel(1, 3)).toBe('1 / 3');
   });
 });

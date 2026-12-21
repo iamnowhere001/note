@@ -2,6 +2,7 @@
 import { HARD_LENGTH_LIMIT, MAX_ATTACHMENTS } from '@note/core';
 import { SETTINGS_COPY } from './settingsCopy.ts';
 import { CATEGORY_COPY } from './categoryCopy.ts';
+import { VIEWER_COPY } from './viewerCopy.ts';
 export { fontSizeOption } from './settingsCopy.ts';
 export * from './copyTemplates.ts';
 export { categoryLabel } from './categoryCopy.ts';
@@ -501,6 +502,7 @@ export const COPY = {
   clearImageCache: '清理图片缓存',
   ...SETTINGS_COPY,
   ...CATEGORY_COPY,
+  ...VIEWER_COPY,
 } as const;
 
 export function composerCountLabel(count: number): string {
@@ -556,7 +558,6 @@ export function syncStatusText(state: {
   if (state.pending > 0) return `${state.pending} 条待同步`;
   return state.lastSyncAt !== null ? COPY.syncDone : '';
 }
-
 
 /** 正文长度限额提示（输入台与卡片编辑共用同一套口径） */
 

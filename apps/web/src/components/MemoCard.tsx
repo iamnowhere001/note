@@ -392,7 +392,7 @@ function MemoCardInner({
               )}
             </div>
           )}
-          {note.attachmentIds.length > 0 && <AttachmentGrid ids={note.attachmentIds} />}
+          {note.attachmentIds.length > 0 && <AttachmentGrid ids={note.attachmentIds} selectable={selecting} />}
           {onLocate && (
             <button
               type="button"
