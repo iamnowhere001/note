@@ -8,6 +8,7 @@ import { getCachedBlob, getLocalBlob } from './attachment-blobs.ts';
 import { getKnownAttachmentSha } from './attachment-registry.ts';
 import { parseBackupJson, type StoreSnapshot } from './snapshot.ts';
 import { readZip, writeZip, type ZipFile } from './zip.ts';
+import { sha256Hex } from './hash.ts';
 
 export const EXPORT_SCHEMA_VERSION = 1;
 
@@ -51,11 +52,6 @@ export function renderMarkdownFiles(notes: LocalNote[]): ZipFile[] {
     out.push({ path: `notes/${month}.md`, data: enc.encode(blocks.join('\n')) });
   }
   return out;
-}
-
-async function sha256Hex(data: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', data as unknown as BufferSource);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 export interface ExportManifest {

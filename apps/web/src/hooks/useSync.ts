@@ -116,9 +116,10 @@ export function useSync(opts: SyncHookOptions) {
       const summary = await engine.syncOnce();
       setLastSyncAt(Date.now());
       setProtocolTooOld(false);
-      refresh();
+      // 空闲轮询常见零变更：只有确实推上去 / 拉下来 / 产生冲突才触发整页派生重算
+      if (summary.pushed > 0 || summary.pulled > 0 || summary.conflicts > 0 || summary.reset) refresh();
       const meta = store.getMeta();
-      const hasData = meta.cursor > 0 || store.listNotes().length > 0;
+      const hasData = meta.cursor > 0 || (store.hasNotes?.() ?? store.listNotes().length > 0);
       if (!summary.needsRetry && hasData && shouldRunWeeklyBackup(meta, Date.now())) void backupNowRef.current(true);
     } catch (err) {
       if (err instanceof AuthError) {
@@ -130,10 +131,10 @@ export function useSync(opts: SyncHookOptions) {
       } else {
         setSyncError('网络异常，稍后会自动重试');
       }
+      refresh();
     } finally {
       syncingRef.current = false;
       setSyncing(false);
-      refresh();
     }
   }, [engine, refresh, store]);
 

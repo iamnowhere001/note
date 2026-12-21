@@ -43,11 +43,23 @@ function ftsCandidates(exec: SqlExecutor, match: string): LocalNote[] {
   return rows.map(rowToNote);
 }
 
+const TAG_CACHE_LIMIT = 6000;
+const tagCache = new Map<string, ReturnType<typeof parseTags>>();
+
+function cachedTags(content: string): ReturnType<typeof parseTags> {
+  const hit = tagCache.get(content);
+  if (hit) return hit;
+  const parsed = parseTags(content);
+  if (tagCache.size >= TAG_CACHE_LIMIT) tagCache.clear();
+  tagCache.set(content, parsed);
+  return parsed;
+}
+
 function hasTag(content: string, tagQuery: string): boolean {
   const raw = tagNameKey(tagQuery.replace(/^#/, ''));
   const prefix = raw.endsWith('/*');
   const key = prefix ? raw.slice(0, -2) : raw;
-  return parseTags(content).some((t) => (prefix ? t.key === key || t.key.startsWith(`${key}/`) : t.key === key));
+  return cachedTags(content).some((t) => (prefix ? t.key === key || t.key.startsWith(`${key}/`) : t.key === key));
 }
 
 function matchesFilters(note: LocalNote, f: SearchFilters): boolean {
@@ -59,12 +71,11 @@ function matchesFilters(note: LocalNote, f: SearchFilters): boolean {
   return true;
 }
 
-function scoreOf(content: string, terms: string[]): number {
+const ESCAPE_RE = /[.*+?^${}()|[\]\\]/g;
+
+function scoreOf(content: string, regexes: RegExp[]): number {
   let score = 0;
-  for (const t of terms) {
-    const re = new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu');
-    score += content.match(re)?.length ?? 0;
-  }
+  for (const re of regexes) score += content.match(re)?.length ?? 0;
   return score;
 }
 
@@ -75,14 +86,15 @@ export function searchNotesInDb(exec: SqlExecutor, query: string): SearchHit[] {
     return [];
   }
   const plan = planQuery(f.terms.join(' '));
-  let pool = plan.fts !== null ? ftsCandidates(exec, plan.fts) : activeNotes(exec);
-  if (f.terms.length === 0) pool = activeNotes(exec);
+  // f.terms 为空时 plan.fts 必为 null，直接走一次全表未删除卡片，不再重复查询
+  const pool = plan.fts !== null ? ftsCandidates(exec, plan.fts) : activeNotes(exec);
+  const regexes = f.terms.map((t) => new RegExp(t.replace(ESCAPE_RE, '\\$&'), 'giu'));
 
   const hits: SearchHit[] = [];
   for (const note of pool) {
     if (!matchesFilters(note, f)) continue;
     if (f.terms.length > 0 && !matchesPostFilter(normalizeText(note.content), plan.terms)) continue;
-    hits.push({ note, score: scoreOf(note.content, f.terms) });
+    hits.push({ note, score: scoreOf(note.content, regexes) });
   }
   return hits.sort(
     (a, b) => b.score - a.score || b.note.createdAt - a.note.createdAt || (a.note.id < b.note.id ? -1 : 1),

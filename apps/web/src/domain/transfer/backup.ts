@@ -3,6 +3,7 @@
  * 备份格式只含当前快照（不重放 changes 历史）；恢复方向由 scripts/backup-restore.mjs 读取同一格式。
  */
 import type { NoteStore, SyncMeta } from '@note/sync';
+import { sha256Hex } from './hash.ts';
 
 export const BACKUP_VERSION = 1;
 export const MAX_PART_BYTES = 4 * 1024 * 1024;
@@ -110,11 +111,6 @@ export interface ParsedBackup {
 }
 
 export type AttachmentMetaResolver = (id: string) => Omit<BackupAttachmentMeta, 'id' | 'noteId'> | null;
-
-export async function sha256Hex(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', bytes as unknown as BufferSource);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
 
 async function gzipBytes(bytes: Uint8Array): Promise<Uint8Array> {
   const stream = new Blob([bytes as unknown as BlobPart]).stream().pipeThrough(new CompressionStream('gzip'));

@@ -93,7 +93,7 @@ function renderNode(node: HtmlNode, inPre: boolean): string {
 }
 
 /** HTML 片段 → 纯文本（段落保留换行，标签补空格，图片与脚本忽略） */
-export function htmlContentToText(root: HtmlElement): string {
+function htmlContentToText(root: HtmlElement): string {
   const raw = renderChildren(root, false);
   return raw
     .replace(/\r\n?/g, '\n')

@@ -2,7 +2,7 @@
  * 内存镜像本地库：主线程同步 NoteStore（供 UI/同步引擎无等待读写）+ 异步持久化传输。
  * Web 用 SQLite Worker（store-sqlite.ts），桌面端用 Tauri 命令（store-desktop.ts）。
  */
-import { DEFAULT_META, InMemoryStore } from '@note/sync';
+import { cloneNote, clonePending, DEFAULT_META, InMemoryStore } from '@note/sync';
 import type { LocalNote, LocalSetting, NoteHistoryEntry, PendingMutation, SyncMeta } from '@note/sync';
 import type { SnapshotData, StoreOp } from './sqlite-protocol.ts';
 import { parseBackupJson, serializeSnapshot, type StoreSnapshot } from '../domain/transfer/snapshot.ts';
@@ -48,8 +48,8 @@ export abstract class MirrorNoteStore implements WebNoteStore {
     this.readonlyCache.clear();
     this.mem.notes.clear();
     this.mem.pending.clear();
-    for (const n of Object.values(snapshot.notes)) this.mem.notes.set(n.id, structuredClone(n));
-    for (const p of Object.values(snapshot.pending)) this.mem.pending.set(p.noteId, structuredClone(p));
+    for (const n of Object.values(snapshot.notes)) this.mem.notes.set(n.id, cloneNote(n));
+    for (const p of Object.values(snapshot.pending)) this.mem.pending.set(p.noteId, clonePending(p));
     this.mem.setting = snapshot.setting ? structuredClone(snapshot.setting) : null;
     this.mem.meta = { ...DEFAULT_META, ...snapshot.meta };
   }
@@ -69,13 +69,16 @@ export abstract class MirrorNoteStore implements WebNoteStore {
   listNotes(): LocalNote[] {
     return this.mem.listNotes();
   }
+  hasNotes(): boolean {
+    return this.mem.notes.size > 0;
+  }
   /** 只读快照：返回新数组，未改动的卡片对象复用（调用方不得修改卡片对象） */
   listNotesReadonly(): LocalNote[] {
     const out: LocalNote[] = [];
     for (const n of this.mem.notes.values()) {
       let cached = this.readonlyCache.get(n.id);
       if (!cached) {
-        cached = structuredClone(n);
+        cached = cloneNote(n);
         this.readonlyCache.set(n.id, cached);
       }
       out.push(cached);

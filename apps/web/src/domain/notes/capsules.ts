@@ -1,11 +1,6 @@
 /** 时间胶囊的日期换算与展示（M8-02 / ADR-0016）。日期一律按本地自然日零点。 */
 import { isSealed, isUnlocked, type CapsuleLike } from '@note/core';
-
-export function startOfLocalDay(ts: number): number {
-  const d = new Date(ts);
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
-}
+import { startOfLocalDay } from './view.ts';
 
 /** 本地日期字符串 YYYY-MM-DD → 当天零点毫秒；非法返回 null */
 export function parseLocalDate(date: string): number | null {
@@ -19,7 +14,7 @@ export function parseLocalDate(date: string): number | null {
   return dt.getTime();
 }
 
-export function toDateInputValue(ts: number): string {
+function toDateInputValue(ts: number): string {
   const d = new Date(ts);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }

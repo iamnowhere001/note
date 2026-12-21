@@ -136,29 +136,101 @@ export function readToken(request: Request): { token: string; fromCookie: boolea
   return null;
 }
 
+interface AuthJoinRow {
+  s_id: string;
+  s_device_id: string;
+  s_token_hash: string;
+  s_expires_at: number;
+  s_created_at: number;
+  s_last_used_at: number | null;
+  s_refreshed_at: number | null;
+  s_revoked_at: number | null;
+  d_id: string | null;
+  d_name: string | null;
+  d_platform: string | null;
+  d_last_seen_at: number | null;
+  d_last_cursor: number | null;
+  d_created_at: number | null;
+  d_revoked_at: number | null;
+  a_id: number | null;
+  a_email: string | null;
+  a_auth_salt: string | null;
+  a_auth_kdf: string | null;
+  a_auth_key_hash: string | null;
+  a_created_at: number | null;
+}
+
+const AUTH_JOIN_SQL = `SELECT
+  s.id AS s_id, s.device_id AS s_device_id, s.token_hash AS s_token_hash, s.expires_at AS s_expires_at,
+  s.created_at AS s_created_at, s.last_used_at AS s_last_used_at, s.refreshed_at AS s_refreshed_at, s.revoked_at AS s_revoked_at,
+  d.id AS d_id, d.name AS d_name, d.platform AS d_platform, d.last_seen_at AS d_last_seen_at,
+  d.last_cursor AS d_last_cursor, d.created_at AS d_created_at, d.revoked_at AS d_revoked_at,
+  a.id AS a_id, a.email AS a_email, a.auth_salt AS a_auth_salt, a.auth_kdf AS a_auth_kdf,
+  a.auth_key_hash AS a_auth_key_hash, a.created_at AS a_created_at
+FROM sessions s
+JOIN devices d ON d.id = s.device_id
+JOIN account a ON a.id = 1
+WHERE s.token_hash = ?`;
+
 export async function authenticate(env: Env, request: Request): Promise<AuthContext | null> {
   const t = readToken(request);
   if (!t) return null;
   const tokenHash = await sha256Hex(t.token);
-  const row = await env.DB.prepare('SELECT * FROM sessions WHERE token_hash = ?').bind(tokenHash).first<SessionRow>();
-  if (!row || row.revoked_at !== null) return null;
+  // 一次 JOIN 取齐会话/设备/账号，避免每个已鉴权请求串行 3 次 D1 往返
+  const row = await env.DB.prepare(AUTH_JOIN_SQL).bind(tokenHash).first<AuthJoinRow>();
+  if (!row || row.s_revoked_at !== null) return null;
   const now = nowOf(env);
-  if (row.expires_at <= now) return null;
-  const device = await env.DB.prepare('SELECT * FROM devices WHERE id = ?').bind(row.device_id).first<DeviceRow>();
-  if (!device || device.revoked_at !== null) return null;
-  const account = await getAccount(env.DB);
-  if (!account) return null;
+  if (row.s_expires_at <= now) return null;
+  if (
+    row.d_id === null || row.d_name === null || row.d_platform === null || row.d_last_cursor === null ||
+    row.d_created_at === null || row.d_revoked_at !== null
+  ) {
+    return null;
+  }
+  if (
+    row.a_id === null || row.a_email === null || row.a_auth_salt === null || row.a_auth_kdf === null ||
+    row.a_auth_key_hash === null || row.a_created_at === null
+  ) {
+    return null;
+  }
+  const session: SessionRow = {
+    id: row.s_id,
+    device_id: row.s_device_id,
+    token_hash: row.s_token_hash,
+    expires_at: row.s_expires_at,
+    created_at: row.s_created_at,
+    last_used_at: row.s_last_used_at,
+    refreshed_at: row.s_refreshed_at,
+    revoked_at: row.s_revoked_at,
+  };
+  const device: DeviceRow = {
+    id: row.d_id,
+    name: row.d_name,
+    platform: row.d_platform,
+    last_seen_at: row.d_last_seen_at,
+    last_cursor: row.d_last_cursor,
+    created_at: row.d_created_at,
+    revoked_at: row.d_revoked_at,
+  };
+  const account: AccountRow = {
+    id: row.a_id,
+    email: row.a_email,
+    auth_salt: row.a_auth_salt,
+    auth_kdf: row.a_auth_kdf,
+    auth_key_hash: row.a_auth_key_hash,
+    created_at: row.a_created_at,
+  };
   // 滑动过期：每天最多写一次 D1
-  if (row.refreshed_at === null || now - row.refreshed_at > 24 * 60 * 60 * 1000) {
+  if (session.refreshed_at === null || now - session.refreshed_at > 24 * 60 * 60 * 1000) {
     const expiresAt = now + SESSION_TTL_MS;
     await env.DB.prepare('UPDATE sessions SET refreshed_at = ?, last_used_at = ?, expires_at = ? WHERE id = ?')
-      .bind(now, now, expiresAt, row.id)
+      .bind(now, now, expiresAt, session.id)
       .run();
-    row.refreshed_at = now;
-    row.last_used_at = now;
-    row.expires_at = expiresAt;
+    session.refreshed_at = now;
+    session.last_used_at = now;
+    session.expires_at = expiresAt;
   }
-  return { account, device, session: row };
+  return { account, device, session };
 }
 
 export async function deleteAllCloudData(env: Env, files: R2BucketLike = storeOf(env), now = nowOf(env)): Promise<void> {

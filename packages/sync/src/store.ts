@@ -4,7 +4,7 @@
  * - 状态机三字段：serverRev（最近确认的服务端版本）、dirty（是否有未同步本地改动）、localEditSeq（本地编辑序号，单调递增）。
  * - 待发队列 pending mutation 持久化 mutationId：重试必须用同一个 mutationId，服务端才能幂等。
  */
-import type { MutationInput, NoteSnapshot, SettingState } from '@note/core';
+import type { MutationInput, NoteSnapshot } from '@note/core';
 
 export interface NoteHistoryEntry {
   id: number;
@@ -31,6 +31,16 @@ export interface LocalNote {
   localEditSeq: number;
   /** 本地创建 / 编辑后从未上传过 */
   neverSynced: boolean;
+}
+
+/** 浅拷贝卡片：字段均为原始值，只有 attachmentIds 是数组，克隆开销远低于 structuredClone */
+export function cloneNote(n: LocalNote): LocalNote {
+  return { ...n, attachmentIds: [...n.attachmentIds] };
+}
+
+/** 浅拷贝待发 mutation（同样只需复制 payload.attachmentIds） */
+export function clonePending(p: PendingMutation): PendingMutation {
+  return { ...p, payload: { ...p.payload, attachmentIds: [...p.payload.attachmentIds] } };
 }
 
 export interface PendingMutation {
@@ -125,13 +135,13 @@ export class InMemoryStore implements NoteStore {
 
   getNote(id: string): LocalNote | null {
     const n = this.notes.get(id);
-    return n ? structuredClone(n) : null;
+    return n ? cloneNote(n) : null;
   }
   listNotes(): LocalNote[] {
-    return [...this.notes.values()].map((n) => structuredClone(n));
+    return [...this.notes.values()].map(cloneNote);
   }
   putNote(note: LocalNote): void {
-    this.notes.set(note.id, structuredClone(note));
+    this.notes.set(note.id, cloneNote(note));
   }
   deleteNote(id: string): void {
     this.notes.delete(id);
@@ -140,20 +150,20 @@ export class InMemoryStore implements NoteStore {
     return [...this.notes.values()]
       .filter((n) => n.dirty)
       .sort((a, b) => a.localEditSeq - b.localEditSeq || (a.updatedAt - b.updatedAt))
-      .map((n) => structuredClone(n));
+      .map(cloneNote);
   }
   getPending(noteId: string): PendingMutation | null {
     const p = this.pending.get(noteId);
-    return p ? structuredClone(p) : null;
+    return p ? clonePending(p) : null;
   }
   putPending(p: PendingMutation): void {
-    this.pending.set(p.noteId, structuredClone(p));
+    this.pending.set(p.noteId, clonePending(p));
   }
   deletePending(noteId: string): void {
     this.pending.delete(noteId);
   }
   listPending(): PendingMutation[] {
-    return [...this.pending.values()].map((p) => structuredClone(p));
+    return [...this.pending.values()].map(clonePending);
   }
   getSetting(): LocalSetting | null {
     return this.setting ? structuredClone(this.setting) : null;
@@ -194,47 +204,7 @@ export function noteFromSnapshot(snapshot: NoteSnapshot): LocalNote {
   };
 }
 
-/** 本地新建 / 编辑（不改变 serverRev；dirty 与 localEditSeq 前进） */
-export function applyLocalEdit(
-  note: LocalNote | null,
-  patch: Partial<Pick<LocalNote, 'content' | 'pinned' | 'deletedAt' | 'attachmentIds'>>,
-  now: number,
-  newId: () => string,
-): LocalNote {
-  if (note === null) {
-    return {
-      id: newId(),
-      content: patch.content ?? '',
-      createdAt: now,
-      clientCreatedAt: now,
-      updatedAt: now,
-      pinned: patch.pinned ?? false,
-      deletedAt: patch.deletedAt ?? null,
-      conflictOf: null,
-      attachmentIds: patch.attachmentIds ?? [],
-      unlockAt: null,
-      serverRev: 0,
-      dirty: true,
-      localEditSeq: 1,
-      neverSynced: true,
-    };
-  }
-  const changed =
-    (patch.content !== undefined && patch.content !== note.content) ||
-    (patch.pinned !== undefined && patch.pinned !== note.pinned) ||
-    (patch.deletedAt !== undefined && patch.deletedAt !== note.deletedAt) ||
-    (patch.attachmentIds !== undefined && JSON.stringify(patch.attachmentIds) !== JSON.stringify(note.attachmentIds));
-  if (!changed) return note;
-  return {
-    ...note,
-    ...patch,
-    updatedAt: now,
-    dirty: true,
-    localEditSeq: note.localEditSeq + 1,
-  };
-}
-
-export function payloadOf(note: LocalNote) {
+function payloadOf(note: LocalNote) {
   return {
     content: note.content,
     createdAt: note.clientCreatedAt,
@@ -272,8 +242,3 @@ export function toNoteMutation(p: PendingMutation): MutationInput {
     payload: p.payload,
   };
 }
-
-export function settingSnapshotOf(s: LocalSetting): SettingState {
-  return { value: s.value, rev: s.serverRev };
-}
-

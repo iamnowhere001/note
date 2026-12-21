@@ -1,11 +1,11 @@
 /** 纯视图计算（无 DOM 依赖，全部可单测）。界面只读本地卡片，这些函数负责分组、统计、搜索与筛选。 */
 import {
-  bruteMatches,
   isTagBoundary,
+  matchesPostFilter,
+  normalizeText,
   parseSearchQuery,
   parseTags,
   tagNameKey,
-  uniqueTags,
   type SearchFilters,
   type TagRef,
 } from '@note/core';
@@ -36,6 +36,7 @@ const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '�
 const DERIVED_CACHE_LIMIT = 6000;
 const charCountCache = new Map<string, number>();
 const tagsCache = new Map<string, TagRef[]>();
+const splitCache = new Map<string, { body: string; tags: TagRef[] }>();
 
 export function startOfLocalDay(ts: number): number {
   const d = new Date(ts);
@@ -77,25 +78,42 @@ export function formatCardTime(ts: number): string {
  * 剥离时连同标签后紧跟的一个空格 / 独占行时的换行一起移除，避免正文留下空洞；多行结构保留。
  */
 export function splitCardTags(content: string): { body: string; tags: TagRef[] } {
+  const hit = splitCache.get(content);
+  if (hit) return hit;
   const refs = cachedParseTags(content);
-  if (refs.length === 0) return { body: content, tags: [] };
-  let body = '';
-  let pos = 0;
-  for (const ref of refs) {
-    let end = ref.end;
-    if (content[end] === ' ') end += 1;
-    else if (content[end] === '\n' && (ref.start === 0 || content[ref.start - 1] === '\n')) end += 1;
-    body += content.slice(pos, ref.start);
-    pos = end;
+  let result: { body: string; tags: TagRef[] };
+  if (refs.length === 0) {
+    result = { body: content, tags: [] };
+  } else {
+    let body = '';
+    let pos = 0;
+    for (const ref of refs) {
+      let end = ref.end;
+      if (content[end] === ' ') end += 1;
+      else if (content[end] === '\n' && (ref.start === 0 || content[ref.start - 1] === '\n')) end += 1;
+      body += content.slice(pos, ref.start);
+      pos = end;
+    }
+    body += content.slice(pos);
+    body = body
+      .split('\n')
+      .map((line) => line.replace(/[ \t]+$/g, ''))
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    // 直接对已解析的 refs 去重保序，避免再完整解析一遍标签
+    const tags: TagRef[] = [];
+    const seen = new Set<string>();
+    for (const ref of refs) {
+      if (seen.has(ref.key)) continue;
+      seen.add(ref.key);
+      tags.push(ref);
+    }
+    result = { body, tags };
   }
-  body += content.slice(pos);
-  body = body
-    .split('\n')
-    .map((line) => line.replace(/[ \t]+$/g, ''))
-    .join('\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-  return { body, tags: uniqueTags(content) };
+  if (splitCache.size >= DERIVED_CACHE_LIMIT) splitCache.clear();
+  splitCache.set(content, result);
+  return result;
 }
 
 export function dayLabel(ts: number, now: number): string {
@@ -158,7 +176,7 @@ export function noteCharCount(content: string): number {
 }
 
 /** 标签解析按正文缓存：同一张卡片的标签只在内容变化时重算（多张卡片共享同一正文也命中） */
-export function cachedParseTags(content: string): TagRef[] {
+function cachedParseTags(content: string): TagRef[] {
   const hit = tagsCache.get(content);
   if (hit) return hit;
   const parsed = parseTags(content);
@@ -335,9 +353,7 @@ export function appendTagIfMissing(content: string, tagName: string): string {
   return `${trimmed} #${tagName}`;
 }
 
-export type ParsedFilters = SearchFilters;
-
-export function parseQuery(query: string): ParsedFilters {
+export function parseQuery(query: string): SearchFilters {
   return parseSearchQuery(query);
 }
 
@@ -374,14 +390,13 @@ export function searchNotes<T extends NoteView>(notes: T[], query: string): Sear
     const before = nextDay.getTime();
     pool = pool.filter((n) => startOfLocalDay(n.createdAt) < before);
   }
+  const normalizedTerms = f.terms.map(normalizeText);
+  const regexes = f.terms.map((t) => new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu'));
   const hits: SearchHit<T>[] = [];
   for (const note of pool) {
-    if (!f.terms.every((t) => bruteMatches(note.content, t))) continue;
+    if (!matchesPostFilter(normalizeText(note.content), normalizedTerms)) continue;
     let score = 0;
-    for (const t of f.terms) {
-      const re = new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu');
-      score += note.content.match(re)?.length ?? 0;
-    }
+    for (const re of regexes) score += note.content.match(re)?.length ?? 0;
     hits.push({ note, score });
   }
   return hits.sort(
@@ -416,8 +431,7 @@ export function monthly(notes: NoteView[], now: number, months = 12): MonthBucke
 
 /** 每日回顾范围过滤（标签） */
 export function filterReviewScope<T extends NoteView>(notes: T[], scopeTag: string | null): T[] {
-  const active = activeNotes(notes);
-  return scopeTag ? filterByTag(active, scopeTag) : active;
+  return scopeTag ? filterByTag(notes, scopeTag) : activeNotes(notes);
 }
 
 /** 从候选里随机取一条，尽量避开最近展示过的 20 条 */

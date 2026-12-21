@@ -71,6 +71,19 @@ describe('拼音与首字母本地搜索', () => {
     expect(merged.map((h) => h.note.id)).toContain('b');
   });
 
+  it('大小写查询与同对象正文变化：派生索引缓存可命中且可失效', () => {
+    const a = note('a', '今晚早点睡觉', 100);
+    const b = note('b', '读书笔记', 200);
+    const first = [a, b];
+    expect(searchWithPinyin(first, [], 'ShuiJiao', table).map((h) => h.note.id)).toEqual(['a']);
+    expect(searchWithPinyin(first, [], 'shuijiao', table).map((h) => h.note.id)).toEqual(['a']);
+    const a2 = note('a', '读书笔记', 100);
+    const second = [a2, b];
+    expect(searchWithPinyin(second, [], 'shuijiao', table)).toEqual([]);
+    (a2 as { content: string }).content = '睡觉';
+    expect(searchWithPinyin([a2, b], [], 'shuijiao', table).map((h) => h.note.id)).toEqual(['a']);
+  });
+
   it('拼音表加载失败时返回 null 而不抛错', async () => {
     const originalFetch = globalThis.fetch;
     globalThis.fetch = (() => Promise.reject(new Error('offline'))) as typeof fetch;

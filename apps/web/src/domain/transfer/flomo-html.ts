@@ -80,7 +80,7 @@ const NAMED_ENTITIES: Record<string, string> = {
   shy: '',
 };
 
-export function decodeEntities(input: string): string {
+function decodeEntities(input: string): string {
   if (!input.includes('&')) return input;
   return input.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z][a-zA-Z0-9]+);/g, (full, body: string) => {
     if (body.startsWith('#')) {

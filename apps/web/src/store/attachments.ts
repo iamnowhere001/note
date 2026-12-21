@@ -1,7 +1,7 @@
 /** 附件上传队列与懒加载缓存（先传文件再推卡片；落盘前按 SHA-256 校验） */
 import { downloadFile, uploadFile } from '../api/api.ts';
 import { COPY } from '../design/copy.ts';
-import { sha256Hex } from '../domain/transfer/attachment-format.ts';
+import { sha256Hex } from '../domain/transfer/hash.ts';
 import { getCachedBlob, getLocalBlob, putCachedBlob } from '../domain/transfer/attachment-blobs.ts';
 import {
   getKnownAttachmentSha,
@@ -55,15 +55,6 @@ export async function flushAttachments(baseUrlOverride?: string): Promise<number
 }
 
 const urlCache = new Map<string, string>();
-
-export function revokeAttachmentUrl(id: string, kind: 'orig' | 'thumb'): void {
-  const key = `${id}:${kind}`;
-  const url = urlCache.get(key);
-  if (url) {
-    URL.revokeObjectURL(url);
-    urlCache.delete(key);
-  }
-}
 
 /** 取缩略图/原图的可显示 URL：本地 Blob → SHA 缓存 → 下载并校验（不符重下一次） */
 export async function loadAttachmentUrl(id: string, kind: 'orig' | 'thumb'): Promise<string> {

@@ -8,11 +8,11 @@ import {
   MAX_THUMB_BYTES,
   THUMB_SIDE,
   fitDimensions,
-  sha256Hex,
   sniffImageMime,
   validateImageBytes,
   type AllowedImageMime,
 } from './attachment-format.ts';
+import { sha256Hex } from './hash.ts';
 import { putLocalBlob } from './attachment-blobs.ts';
 import { saveAttachmentRecord, type AttachmentRecord } from './attachment-registry.ts';
 

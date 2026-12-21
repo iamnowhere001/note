@@ -2,7 +2,7 @@
  * Web 端 localStorage 适配器（M0 过渡实现 / 不支持 OPFS 时的明确回退）。
  * 数据 shape 与 @note/sync 的 NoteStore 完全一致：notes / pending / setting / meta。
  */
-import { DEFAULT_META, type LocalNote, type LocalSetting, type NoteHistoryEntry, type PendingMutation, type SyncMeta } from '@note/sync';
+import { cloneNote, clonePending, DEFAULT_META, type LocalNote, type LocalSetting, type NoteHistoryEntry, type PendingMutation, type SyncMeta } from '@note/sync';
 import { emptySnapshot, parseBackupJson, serializeSnapshot, type StoreSnapshot } from '../domain/transfer/snapshot.ts';
 import { searchNotes as searchNotesView } from '../domain/notes/view.ts';
 import type { SearchResult, WebNoteStore } from './web-store.ts';
@@ -120,13 +120,16 @@ export class LocalStorageNoteStore implements WebNoteStore {
 
   getNote(id: string): LocalNote | null {
     const n = this.state.notes[id];
-    return n ? structuredClone(n) : null;
+    return n ? cloneNote(n) : null;
   }
   listNotes(): LocalNote[] {
-    return Object.values(this.state.notes).map((n) => structuredClone(n));
+    return Object.values(this.state.notes).map(cloneNote);
+  }
+  hasNotes(): boolean {
+    return Object.keys(this.state.notes).length > 0;
   }
   putNote(note: LocalNote): void {
-    this.state.notes[note.id] = structuredClone(note);
+    this.state.notes[note.id] = cloneNote(note);
     this.save();
   }
   deleteNote(id: string): void {
@@ -137,14 +140,14 @@ export class LocalStorageNoteStore implements WebNoteStore {
     return Object.values(this.state.notes)
       .filter((n) => n.dirty)
       .sort((a, b) => a.localEditSeq - b.localEditSeq || a.updatedAt - b.updatedAt)
-      .map((n) => structuredClone(n));
+      .map(cloneNote);
   }
   getPending(noteId: string): PendingMutation | null {
     const p = this.state.pending[noteId];
-    return p ? structuredClone(p) : null;
+    return p ? clonePending(p) : null;
   }
   putPending(p: PendingMutation): void {
-    this.state.pending[p.noteId] = structuredClone(p);
+    this.state.pending[p.noteId] = clonePending(p);
     this.save();
   }
   deletePending(noteId: string): void {
@@ -152,7 +155,7 @@ export class LocalStorageNoteStore implements WebNoteStore {
     this.save();
   }
   listPending(): PendingMutation[] {
-    return Object.values(this.state.pending).map((p) => structuredClone(p));
+    return Object.values(this.state.pending).map(clonePending);
   }
   getSetting(): LocalSetting | null {
     return this.state.setting ? structuredClone(this.state.setting) : null;

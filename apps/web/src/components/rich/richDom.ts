@@ -34,7 +34,7 @@ function appendInline(parent: Node, nodes: InlineNode[], doc: Document): void {
   }
 }
 
-export function buildRichFragment(blocks: RichBlock[], owner: Document): DocumentFragment {
+function buildRichFragment(blocks: RichBlock[], owner: Document): DocumentFragment {
   const frag = owner.createDocumentFragment();
   for (const block of blocks) {
     if (block.kind === 'flow') {

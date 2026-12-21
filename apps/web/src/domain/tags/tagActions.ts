@@ -33,7 +33,7 @@ function normalizeKey(input: string): string {
 }
 
 /** 从卡片正文里找某标签首次出现的显示写法：精确或作为子孙前缀均可 */
-export function displayTagName(notes: ReadonlyArray<NoteLike>, key: string): string | null {
+function displayTagName(notes: ReadonlyArray<NoteLike>, key: string): string | null {
   const depth = key.split('/').length;
   for (const note of notes) {
     for (const t of parseTags(note.content)) {

@@ -69,6 +69,8 @@ export interface SyncSummary {
   conflicts: number;
   remainingDirty: number;
   needsRetry: boolean;
+  /** 本次同步是否触发过本地数据重置（minCursor 推进后的全量重拉） */
+  reset: boolean;
 }
 
 const MAINTENANCE_EVERY_MS = 24 * 60 * 60 * 1000;
@@ -183,6 +185,7 @@ export class SyncEngine {
     let pushed = 0;
     let conflicts = 0;
     let needsRetry = false;
+    let reset = false;
 
     // push：最多 50 轮防止意外死循环
     for (let round = 0; round < 50; round += 1) {
@@ -299,6 +302,7 @@ export class SyncEngine {
       if (body.minCursor > meta.cursor && meta.cursor > 0) {
         this.store.resetLocalData?.();
         this.store.putMeta({ ...this.store.getMeta(), cursor: 0 });
+        reset = true;
         continue;
       }
       for (const change of body.changes) pulled += this.applyChange(change);
@@ -324,6 +328,7 @@ export class SyncEngine {
       conflicts,
       remainingDirty: this.store.listDirtyNotes().length + (this.store.getSetting()?.dirty ? 1 : 0),
       needsRetry,
+      reset,
     };
   }
 

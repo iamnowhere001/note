@@ -1,5 +1,5 @@
 /** 拼音/首字母搜索（纯本地派生索引）：拼音表从 public/pinyin.json 按需加载，不进入首屏包。 */
-import { matchesPostFilter, normalizeText, parseSearchQuery, parseTags, tagNameKey } from '@note/core';
+import { normalizeText, parseSearchQuery, parseTags, tagNameKey } from '@note/core';
 import type { SearchHit, NoteView } from '../notes/view.ts';
 
 /** 每个字对应一组读音（含常见多音字补充） */
@@ -169,7 +169,9 @@ export function derivePinyinEntry<T extends NoteView>(note: T, table: PinyinTabl
       initials += readings[0]![0]!;
       continue;
     }
-    if (/[a-z0-9]/i.test(ch)) {
+    // 快速路径：ASCII 字母/数字直接累积（避免每个字符都走正则）
+    const code = ch.charCodeAt(0);
+    if (ch.length === 1 && ((code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122))) {
       ascii += ch;
       continue;
     }
@@ -216,13 +218,24 @@ export function pinyinMatchesEntry(entry: Pick<PinyinEntry, 'full' | 'initials' 
 }
 
 const indexCache = new WeakMap<object, { table: PinyinTable; entries: PinyinEntry[] }>();
+/** 单卡派生缓存：卡片对象未换且正文未变时复用（只读快照未修改的卡片会复用同一对象） */
+const noteEntryCache = new WeakMap<object, { table: PinyinTable; content: string; entry: PinyinEntry }>();
+
+function entryOf(note: NoteView, table: PinyinTable): PinyinEntry {
+  const hit = noteEntryCache.get(note);
+  if (hit && hit.table === table && hit.content === note.content) return hit.entry;
+  const entry = derivePinyinEntry(note, table);
+  noteEntryCache.set(note, { table, content: note.content, entry });
+  return entry;
+}
 
 function entriesFor(notes: NoteView[], table: PinyinTable): PinyinEntry[] {
   const hit = indexCache.get(notes);
   if (hit && hit.table === table) return hit.entries;
-  const entries = notes
-    .filter((note) => note.deletedAt === null)
-    .map((note) => derivePinyinEntry(note, table));
+  const entries: PinyinEntry[] = [];
+  for (const note of notes) {
+    if (note.deletedAt === null) entries.push(entryOf(note, table));
+  }
   indexCache.set(notes, { table, entries });
   return entries;
 }
@@ -242,12 +255,18 @@ function dayStart(ts: number): number {
   return d.getTime();
 }
 
-function directScore(content: string, terms: string[]): number {
+const ESCAPE_RE = /[.*+?^${}()|[\]\\]/g;
+
+function compileTermRegexes(terms: string[]): RegExp[] {
+  return terms.map((t) => new RegExp(t.replace(ESCAPE_RE, '\\$&'), 'giu'));
+}
+
+function directScore(normalized: string, content: string, normalizedTerms: string[], regexes: RegExp[]): number {
   let score = 0;
-  for (const t of terms) {
-    if (!matchesPostFilter(normalizeText(content), [t])) continue;
-    const re = new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu');
-    score += content.match(re)?.length ?? 0;
+  for (let i = 0; i < normalizedTerms.length; i += 1) {
+    const t = normalizedTerms[i]!;
+    if (!normalized.includes(t)) continue;
+    score += content.match(regexes[i]!)?.length ?? 0;
   }
   return score;
 }
@@ -261,6 +280,8 @@ export function searchWithPinyin<T extends NoteView>(
 ): Array<SearchHit<T>> {
   const f = parseSearchQuery(query);
   if (!f.terms.some(isPinyinTerm)) return direct;
+  const normalizedTerms = f.terms.map(normalizeText);
+  const regexes = compileTermRegexes(f.terms);
   const beforeLimit = f.before !== null ? (() => {
     const next = new Date(f.before);
     next.setDate(next.getDate() + 1);
@@ -276,11 +297,12 @@ export function searchWithPinyin<T extends NoteView>(
     if (f.pinnedOnly && !note.pinned) continue;
     if (f.after !== null && dayStart(note.createdAt) < f.after) continue;
     if (beforeLimit !== null && dayStart(note.createdAt) >= beforeLimit) continue;
+    const normalized = normalizeText(note.content);
     let ok = true;
     let pinyinHit = 0;
-    for (const term of f.terms) {
-      if (matchesPostFilter(normalizeText(note.content), [term])) continue;
-      if (pinyinMatchesEntry(entry, term)) {
+    for (let i = 0; i < normalizedTerms.length; i += 1) {
+      if (normalized.includes(normalizedTerms[i]!)) continue;
+      if (pinyinMatchesEntry(entry, f.terms[i]!)) {
         pinyinHit += 1;
         continue;
       }
@@ -289,7 +311,7 @@ export function searchWithPinyin<T extends NoteView>(
     }
     if (!ok) continue;
     seen.add(note.id);
-    merged.push({ note: note as T, score: Math.max(1, directScore(note.content, f.terms) + pinyinHit) });
+    merged.push({ note: note as T, score: Math.max(1, directScore(normalized, note.content, normalizedTerms, regexes) + pinyinHit) });
   }
   return merged.sort(
     (a, b) => b.score - a.score || b.note.createdAt - a.note.createdAt || (a.note.id < b.note.id ? -1 : 1),

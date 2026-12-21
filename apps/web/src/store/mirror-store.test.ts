@@ -66,7 +66,9 @@ describe('本地镜像只读快照复用（性能）', () => {
 
     const view = store.listNotesReadonly().find((n) => n.id === 'a')!;
     view.content = '外部误改';
+    view.attachmentIds.push('外部误加');
     expect(store.getNote('a')?.content).toBe('内容 a');
+    expect(store.getNote('a')?.attachmentIds).toEqual([]);
   });
 
   it('原有 listNotes() 仍返回彼此隔离的克隆，不共享只读快照对象', () => {

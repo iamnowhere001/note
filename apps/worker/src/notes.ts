@@ -76,25 +76,6 @@ export function snapshotOf(row: NoteRow): NoteSnapshot {
   };
 }
 
-export function snapshotOfState(
-  id: string,
-  state: ExistingNote,
-): NoteSnapshot {
-  return {
-    id,
-    content: state.content,
-    createdAt: state.createdAt,
-    clientCreatedAt: state.clientCreatedAt,
-    updatedAt: state.updatedAt,
-    pinned: state.pinned,
-    deletedAt: state.deletedAt,
-    conflictOf: state.conflictOf,
-    attachmentIds: state.attachmentIds,
-    unlockAt: state.unlockAt,
-    rev: state.rev,
-  };
-}
-
 /** 写入 changes.payload 的快照（客户端 pull 直接应用，不再二次查询） */
 export function changePayload(snapshot: NoteSnapshot): string {
   return JSON.stringify({
