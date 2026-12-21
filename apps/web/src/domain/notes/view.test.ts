@@ -5,6 +5,7 @@ import {
   computeStats,
   dataSummaryOf,
   dateKey,
+  dayFolioOf,
   dayLabel,
   filterByTag,
   formatCardTime,
@@ -36,6 +37,26 @@ describe('时间线分组与置顶', () => {
     expect(dayLabel(NOW - DAY, NOW)).toBe('昨天');
     expect(dayLabel(new Date(2026, 11, 17, 10, 0).getTime(), NOW)).toBe('12月17日 周四');
     expect(dayLabel(new Date(2025, 11, 17, 10, 0).getTime(), NOW)).toBe('2025年12月17日 周三');
+  });
+
+  it('日签字段：今天 / 昨天 / 周几 + 月日，跨年补年份', () => {
+    expect(dayFolioOf(NOW, NOW)).toEqual({ month: '12月', day: '19', title: '今天', year: null });
+    expect(dayFolioOf(NOW - DAY, NOW)).toEqual({ month: '12月', day: '18', title: '昨天', year: null });
+    expect(dayFolioOf(new Date(2026, 11, 17, 10, 0).getTime(), NOW)).toEqual({
+      month: '12月',
+      day: '17',
+      title: '周四',
+      year: null,
+    });
+    expect(dayFolioOf(new Date(2025, 11, 17, 10, 0).getTime(), NOW)).toEqual({
+      month: '12月',
+      day: '17',
+      title: '周三',
+      year: '2025',
+    });
+    const groups = groupByDay([note('a', { createdAt: NOW }), note('b', { createdAt: NOW - 60_000 })], NOW);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]!.folio?.title).toBe('今天');
   });
 
   it('置顶卡片只出现在置顶区；已删除卡片不出现在时间线', () => {

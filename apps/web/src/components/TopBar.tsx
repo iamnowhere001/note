@@ -22,9 +22,9 @@ export interface TopBarProps {
 }
 
 
-function todayLabel(): string {
+function todayLabel(): { date: string; weekday: string } {
   const d = new Date();
-  return `${d.getMonth() + 1} 月 ${d.getDate()} 日 · 周${WEEKDAY_SHORT[(d.getDay() + 6) % 7]}`;
+  return { date: `${d.getMonth() + 1}月${d.getDate()}日`, weekday: `周${WEEKDAY_SHORT[(d.getDay() + 6) % 7]}` };
 }
 
 function Crumbs({ crumbs, onHome, onCrumb, className }: { crumbs: TopCrumb[]; onHome: () => void; onCrumb?: (key: string) => void; className: string }) {
@@ -98,8 +98,10 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
         {hasCrumbs ? (
           <Crumbs crumbs={crumbs ?? []} onHome={onHome} onCrumb={onCrumb} className="hidden md:flex" />
         ) : (
-          <time data-tauri-drag-region className="hidden select-none font-display text-[12.5px] tracking-[0.12em] text-[var(--ink-muted)] md:block">
-            {todayLabel()}
+          <time data-tauri-drag-region className="masthead hidden select-none md:flex">
+            <span className="masthead-date">{todayLabel().date}</span>
+            <span className="masthead-rule" aria-hidden="true" />
+            <span className="masthead-week">{todayLabel().weekday}</span>
           </time>
         )}
         <div className="ml-auto flex min-h-[36px] items-center gap-2">

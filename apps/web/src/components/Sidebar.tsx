@@ -179,8 +179,8 @@ function MiniHeatmap({
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="tabular font-display text-[27px] leading-none font-semibold tracking-[-0.01em] text-[var(--ink)]">{value}</span>
-      <span className="text-[10.5px] tracking-[0.14em] text-[var(--ink-muted-strong)]">{label}</span>
+      <span className="tabular font-display text-[30px] leading-none font-semibold tracking-[-0.01em] text-[var(--ink)]">{value}</span>
+      <span className="text-[10px] tracking-[0.16em] text-[var(--ink-muted-strong)]">{label}</span>
     </div>
   );
 }
@@ -315,7 +315,9 @@ export function Sidebar({
           </div>
         </div>
 
-        <div className="mt-7 grid grid-cols-3 gap-3 px-1.5">
+        <div className="side-rule" aria-hidden="true" />
+
+        <div className="mt-5 grid grid-cols-3 gap-3 px-1.5">
           <Stat value={String(stats.total)} label={COPY.statCards} />
           <Stat
             value={chars.value}

@@ -6,9 +6,9 @@
 
   .brand-word {
     font-family: var(--font-display);
-    font-size: 23px;
+    font-size: 25px;
     font-weight: 600;
-    letter-spacing: 0.015em;
+    letter-spacing: 0.01em;
     line-height: 1;
     color: var(--ink);
     transition: opacity var(--dur-fast) ease;
@@ -24,12 +24,26 @@
 
   /* 统一页面头部：标题 + 副标题在左，操作在右；标签/统计/回顾/随机/回收站共用 */
   .page-head {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
     gap: 12px 16px;
     padding: 34px 0 14px;
+  }
+
+  /* 页头眉标：一截 24px 金色短线，像书页的章节刻痕 */
+  .page-head::before {
+    content: '';
+    position: absolute;
+    top: 24px;
+    left: 0;
+    width: 24px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+    opacity: 0.8;
   }
 
   .page-head-main {
@@ -45,7 +59,7 @@
 
   .page-title {
     font-family: var(--font-display);
-    font-size: 26px;
+    font-size: 28px;
     font-weight: 600;
     letter-spacing: 0.015em;
     line-height: 1.25;
@@ -102,6 +116,10 @@
   @media (max-width: 767px) {
     .page-head {
       padding: 26px 0 10px;
+    }
+
+    .page-head::before {
+      top: 17px;
     }
 
     .page-title {
@@ -179,25 +197,76 @@
     z-index: 10;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 26px 0 10px;
+    gap: 12px;
+    padding: 22px 0 12px;
     background: color-mix(in srgb, var(--bg) 94%, transparent);
+    line-height: 1.25;
+    color: var(--ink-muted);
+  }
+
+  /* 日签（M26-01，签名元素）：日历撕页——月栏 + 衬线大号日数字 + 今天/昨天/周几 + 则数 + 渐变发丝线 */
+  .day-cal {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: 38px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface);
+    box-shadow: var(--shadow-xs), inset 0 1px 0 var(--sheen);
+    text-align: center;
+  }
+
+  .day-cal-month {
+    padding: 2px 0;
+    border-bottom: 1px solid var(--line-hair);
+    background: var(--accent-wash);
+    font-family: var(--font-sans);
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+  }
+
+  .day-cal-day {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0;
+    color: var(--ink);
+  }
+
+  .day-head-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .day-head-title {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+  }
+
+  .day-head-sub {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+  }
+
+  /* 无日签字段的分组（如「那年今日」按年）：回退为原文字标题 */
+  .day-head-plain {
     font-family: var(--font-display);
     font-size: 12.5px;
     font-weight: 600;
     letter-spacing: 0.16em;
-    line-height: 1.4;
     color: var(--ink-muted);
-  }
-
-  .day-head::before {
-    content: '';
-    flex: none;
-    width: 4px;
-    height: 4px;
-    border-radius: 999px;
-    background: var(--accent);
-    opacity: 0.75;
   }
 
   .day-head::after,
@@ -211,6 +280,30 @@
   @media (min-width: 768px) {
     .day-head {
       top: 0;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .day-head {
+      gap: 10px;
+      padding: 20px 0 10px;
+    }
+
+    .day-cal {
+      width: 34px;
+      border-radius: 8px;
+    }
+
+    .day-cal-day {
+      font-size: 16px;
+    }
+
+    .day-head-title {
+      font-size: 15px;
+    }
+
+    .day-head-sub {
+      font-size: 10.5px;
     }
   }
 

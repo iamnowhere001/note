@@ -1,13 +1,13 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { COPY } from '../design/copy.ts';
-import type { NoteView } from '../domain/notes/view.ts';
+import { COPY, dayFolioCount } from '../design/copy.ts';
+import type { DayGroup, NoteView } from '../domain/notes/view.ts';
 import { MemoCard } from './MemoCard.tsx';
 import { IconPin } from './Icon.tsx';
 
 interface ListProps {
   pinned: NoteView[];
   timeline: NoteView[];
-  groups: Array<{ key: string; label: string; notes: NoteView[] }>;
+  groups: Array<DayGroup<NoteView>>;
   now: number;
   onPin: (id: string) => void;
   onEdit: (id: string, content: string, attachmentIds?: string[]) => void;
@@ -70,7 +70,7 @@ function MemoListInner({
   const timelineBudget = Math.max(0, effectiveLimit - shownPinned.length);
   const shownGroups = useMemo(() => {
     if (timelineBudget >= timeline.length) return groups;
-    const out: Array<{ key: string; label: string; notes: NoteView[] }> = [];
+    const out: Array<DayGroup<NoteView>> = [];
     let left = timelineBudget;
     for (const g of groups) {
       if (left <= 0) break;
@@ -106,7 +106,26 @@ function MemoListInner({
       ) : (
         shownGroups.map((g) => (
           <section key={g.key} aria-label={g.label}>
-            <h2 className="day-head">{g.label}</h2>
+            <h2 className="day-head">
+              {g.folio ? (
+                <>
+                  <span className="day-cal" aria-hidden="true">
+                    <span className="day-cal-month">{g.folio.month}</span>
+                    <span className="day-cal-day tabular">{g.folio.day}</span>
+                  </span>
+                  <span className="day-head-text" aria-hidden="true">
+                    <span className="day-head-title">{g.folio.title}</span>
+                    <span className="day-head-sub tabular">
+                      {g.folio.year ? `${g.folio.year} 年 · ` : ''}
+                      {dayFolioCount(g.notes.length)}
+                    </span>
+                  </span>
+                  <span className="sr-only">{g.label}</span>
+                </>
+              ) : (
+                <span className="day-head-plain">{g.label}</span>
+              )}
+            </h2>
             <ul className="memo-list">
               {g.notes.map((n) => (
                 <MemoCard key={n.id} note={n} fresh={n.id === freshId} {...shared} />

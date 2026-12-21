@@ -24,9 +24,19 @@ export interface NoteView {
   unlockAt?: number | null;
 }
 
+/** 日签（日历撕页）：月栏 / 大号日数字 / 标题（今天 · 昨天 · 周几）/ 跨年时补年份 */
+export interface DayFolio {
+  month: string;
+  day: string;
+  title: string;
+  year: string | null;
+}
+
 export interface DayGroup<T extends NoteView> {
   key: string;
   label: string;
+  /** 日签字段（按日分组时提供；按年等其他分组可省略，回退为文字标题） */
+  folio?: DayFolio;
   notes: T[];
 }
 
@@ -129,6 +139,18 @@ export function dayLabel(ts: number, now: number): string {
   return d.getFullYear() === new Date(now).getFullYear() ? base : `${d.getFullYear()}年${base}`;
 }
 
+/** 日签结构化字段：与 dayLabel 同源（今天 / 昨天 / 周几），供日分组头排版使用 */
+export function dayFolioOf(ts: number, now: number): DayFolio {
+  const d = new Date(ts);
+  const label = dayLabel(ts, now);
+  return {
+    month: `${d.getMonth() + 1}月`,
+    day: String(d.getDate()),
+    title: label === '今天' || label === '昨天' ? label : (WEEKDAYS[d.getDay()] ?? ''),
+    year: d.getFullYear() === new Date(now).getFullYear() ? null : String(d.getFullYear()),
+  };
+}
+
 export function activeNotes<T extends NoteView>(notes: T[]): T[] {
   return notes.filter((n) => n.deletedAt === null);
 }
@@ -152,7 +174,7 @@ export function groupByDay<T extends NoteView>(notes: T[], now: number, presetSo
     const key = dateKey(note.createdAt);
     const last = groups[groups.length - 1];
     if (last && last.key === key) last.notes.push(note);
-    else groups.push({ key, label: dayLabel(note.createdAt, now), notes: [note] });
+    else groups.push({ key, label: dayLabel(note.createdAt, now), folio: dayFolioOf(note.createdAt, now), notes: [note] });
   }
   return groups;
 }

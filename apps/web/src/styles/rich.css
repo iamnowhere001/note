@@ -73,6 +73,13 @@
     line-height: 1.8;
   }
 
+  /* 空态占位：衬线体的邀请句，像一张写着「请执笔」的笺纸；开始输入后回到无衬线正文 */
+  .composer .rich-editor[data-empty='true']::before {
+    font-family: var(--font-display);
+    font-size: 15.5px;
+    letter-spacing: 0.04em;
+  }
+
   .composer-tool-icon {
     width: 36px;
     padding: 0;

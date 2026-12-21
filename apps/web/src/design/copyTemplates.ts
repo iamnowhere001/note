@@ -142,6 +142,11 @@ export function dateFilterSummary(date: string, count: number): string {
   return `${date} ${dateWeekday(date)} · ${dateFilterCount(count)}`;
 }
 
+/** 日签头计数：这一天写下的卡片则数（如 `3 则`） */
+export function dayFolioCount(count: number): string {
+  return `${count} 则`;
+}
+
 export function heatCellAria(date: string, count: number, selected: boolean): string {
   const head = count > 0 ? `${date} ${dateWeekday(date)}，${count} 张卡片` : `${date} ${dateWeekday(date)}，没有记录`;
   return selected ? `${head}，已筛选；再按一下取消` : `${head}；按一下筛选这一天`;

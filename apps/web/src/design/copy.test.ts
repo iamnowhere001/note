@@ -5,6 +5,7 @@ import {
   PLACEHOLDERS,
   dateFilterSummary,
   dateWeekday,
+  dayFolioCount,
   heatCellAria,
   heatCellTip,
   heatCellTitle,
@@ -314,6 +315,7 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     expect(heatCellAria('2026-12-21', 2, true)).toContain('再按一下取消');
     expect(dateFilterSummary('2026-12-21', 2)).toBe('2026-12-21 周一 · 2 张卡片');
     expect(dateFilterSummary('2026-12-21', 0)).toBe('2026-12-21 周一 · 没有卡片');
+    expect(dayFolioCount(3)).toBe('3 则');
   });
 
   it('统计文案模板：日期跨年补年份、峰值与汇总说人话', () => {

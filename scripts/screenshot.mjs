@@ -87,7 +87,8 @@ async function runScenario(page, scenario) {
     await page.waitForTimeout(150);
     await page.keyboard.press('Meta+K');
   }
-  await page.waitForTimeout(350);
+  // 懒加载视图（统计/每周/设置）挂载后还有 view-in 入场（260ms），等它走完再定格，避免截到半透明中间帧
+  await page.waitForTimeout(650);
 }
 
 async function runProfile(browser, profile, failures) {
