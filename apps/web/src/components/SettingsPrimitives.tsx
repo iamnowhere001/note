@@ -1,17 +1,24 @@
 /** 设置页通用基元：分组卡、标签行、开关、下拉与分段控件（观感见 styles.css「设置页」） */
-import type { ReactNode } from 'react';
+import type { KeyboardEventHandler, ReactNode } from 'react';
 import { IconChevron } from './Icon.tsx';
 
 interface GroupProps {
   label?: string;
+  /** 分组标题右侧的轻量操作（如刷新设备列表） */
+  action?: ReactNode;
   footnote?: ReactNode;
   children: ReactNode;
 }
 
-export function SettingsGroup({ label, footnote, children }: GroupProps) {
+export function SettingsGroup({ label, action, footnote, children }: GroupProps) {
   return (
     <section className="settings-group">
-      {label && <h2 className="settings-group-label">{label}</h2>}
+      {(label || action) && (
+        <div className="settings-group-head">
+          {label ? <h2 className="settings-group-label">{label}</h2> : <span />}
+          {action}
+        </div>
+      )}
       <div className="settings-card">{children}</div>
       {footnote && <p className="settings-footnote">{footnote}</p>}
     </section>
@@ -24,13 +31,17 @@ interface RowProps {
   /** 宽控件（输入框、分段控件）：窄屏下折到标签下方 */
   stack?: boolean;
   danger?: boolean;
+  /** 行内交互（如行内确认的 Esc 取消）需要拦截冒泡时使用 */
+  onKeyDown?: KeyboardEventHandler<HTMLDivElement>;
+  /** 追加语义类（如窄屏才折行的 is-mobile-stack） */
+  className?: string;
   children?: ReactNode;
 }
 
-export function SettingsRow({ title, desc, stack = false, danger = false, children }: RowProps) {
-  const cls = `settings-row${stack ? ' is-stack' : ''}${danger ? ' is-danger' : ''}`;
+export function SettingsRow({ title, desc, stack = false, danger = false, onKeyDown, className, children }: RowProps) {
+  const cls = `settings-row${stack ? ' is-stack' : ''}${danger ? ' is-danger' : ''}${className ? ` ${className}` : ''}`;
   return (
-    <div className={cls}>
+    <div className={cls} onKeyDown={onKeyDown}>
       <div className="settings-row-main">
         <div className="settings-row-title">{title}</div>
         {desc !== undefined && desc !== null && <div className="settings-row-desc">{desc}</div>}

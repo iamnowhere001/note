@@ -141,6 +141,7 @@ export interface HealthResult {
   message?: string;
 }
 
+const QUICK_TIMEOUT_MS = 8_000; // 健康检测/设备/备份轻请求超时，避免无响应时一直转圈
 /** 测试连接：免鉴权 `GET /api/v1/health`，同时校验协议版本是否与当前客户端一致 */
 export async function fetchHealth(baseUrl: string): Promise<HealthResult> {
   if (!baseUrl) return { ok: false, compatible: false, status: 0, message: '还没有填写服务器地址' };
@@ -148,6 +149,7 @@ export async function fetchHealth(baseUrl: string): Promise<HealthResult> {
     const res = await fetch(`${baseUrl}/api/v1/health`, {
       credentials: credentialsFor(),
       headers: { 'x-note-protocol': String(PROTOCOL_VERSION) },
+      signal: AbortSignal.timeout(QUICK_TIMEOUT_MS),
     });
     const info = (await res.json().catch(() => null)) as HealthInfo | null;
     if (!res.ok || !info || typeof info.protocol !== 'number') {
@@ -296,14 +298,16 @@ export interface DeviceInfo {
   revoked_at: number | null;
 }
 
+/** 读取已登录设备列表；网络或服务端异常时抛出，由设置页展示重试（不静默吞成空列表） */
 export async function fetchDevices(baseUrl: string): Promise<DeviceInfo[]> {
   const res = await fetch(`${baseUrl}/api/v1/devices`, {
     credentials: credentialsFor(),
     headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
+    signal: AbortSignal.timeout(QUICK_TIMEOUT_MS),
   });
-  if (res.status !== 200) return [];
   const body = (await res.json().catch(() => null)) as { devices?: DeviceInfo[] } | null;
-  return body?.devices ?? [];
+  if (res.status !== 200 || !body || !Array.isArray(body.devices)) throw new Error(`设备列表读取失败（${res.status}）`);
+  return body.devices;
 }
 
 export async function revokeDevice(baseUrl: string, deviceId: string): Promise<boolean> {
@@ -490,6 +494,7 @@ export async function fetchBackups(baseUrl: string): Promise<BackupInfo[]> {
   const res = await fetch(`${baseUrl}/api/v1/backups`, {
     credentials: credentialsFor(),
     headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
+    signal: AbortSignal.timeout(QUICK_TIMEOUT_MS),
   });
   if (res.status !== 200) return [];
   const body = (await res.json().catch(() => null)) as { backups?: BackupInfo[] } | null;

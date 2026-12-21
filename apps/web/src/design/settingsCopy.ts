@@ -56,6 +56,13 @@ export const SETTINGS_COPY = {
   syncDevicesEmpty: '暂无已登录设备。',
   syncDeviceCurrent: '当前设备',
   syncDeviceRevoked: '已撤销',
+  devicesRefresh: '刷新设备列表',
+  devicePlatformDesktop: '桌面端',
+  devicePlatformWeb: '网页端',
+  deviceSeenNever: '尚未活跃',
+  deviceSeenPrefix: '最近活跃：',
+  deviceRevokeConfirm: '确认撤销',
+  deviceRevoking: '撤销中…',
   syncServerGroup: '服务器',
   syncServerCurrent: '当前服务器',
   syncDesktopNeedServer: '填入你自己部署的 note 服务器地址（如 https://note.example.workers.dev），测试通过后即可登录。',
@@ -64,6 +71,7 @@ export const SETTINGS_COPY = {
   connInfoTitle: '存好这条服务器地址',
   connInfoDesc: '别的电脑和网页版连接这台服务器都用它：打开地址 → 设置 → 同步 → 填地址，再用你的邮箱和密码登录。地址不是密钥，别把密码发给别人。',
   connCopyUrl: '复制地址',
+  connOpen: '打开',
   connSaveFile: '存成文件…',
   nudgeTitle: '备一份恢复文件（可选）',
   nudgeDesc: '现在只有这台设备和你的服务器保存着卡片。导出一份备份放好，万一它丢了也能找回云端的卡片。',
@@ -73,6 +81,9 @@ export const SETTINGS_COPY = {
   serverPlan: 'D1 · 免费层（无需绑卡）',
   connStatusOn: '已连接',
   connStatusOld: '版本过旧',
+  connStatusChecking: '检测中',
+  connStatusFail: '暂时无法检测',
+  serverRecheck: '重新检测',
   reloadApp: '重新加载',
   syncCloudGroup: '云同步',
   syncCloudTitle: '云同步（Beta）',
@@ -252,6 +263,30 @@ export function syncLastLabel(ts: number | null, now: number): string {
 
 export function syncPendingLabel(count: number): string {
   return count > 0 ? ` · ${count} 条待同步` : '';
+}
+
+/** 设备最近活跃：null 表示从未上报过心跳 */
+export function deviceSeenLabel(ts: number | null, now: number): string {
+  if (ts === null) return SETTINGS_COPY.deviceSeenNever;
+  return `${SETTINGS_COPY.deviceSeenPrefix}${syncAgoLabel(ts, now)}`;
+}
+
+/** 设备平台中文名（未知平台按原值展示，不吞信息） */
+export function devicePlatformLabel(platform: string): string {
+  if (platform === 'desktop') return SETTINGS_COPY.devicePlatformDesktop;
+  if (platform === 'web') return SETTINGS_COPY.devicePlatformWeb;
+  return platform;
+}
+
+/** 云端备份总数后缀（只有 1 份时不展示，避免冗余） */
+export function cloudBackupCountLabel(count: number): string {
+  return count > 1 ? ` · 共 ${count} 份` : '';
+}
+
+/** 服务器健康检测耗时：小于 1s 用毫秒，否则保留一位小数的秒 */
+export function formatLatencyMs(ms: number): string {
+  if (!Number.isFinite(ms) || ms < 0) return '';
+  return ms < 1000 ? `${Math.max(1, Math.round(ms))} ms` : `${(ms / 1000).toFixed(1)} s`;
 }
 
 export function syncHasAccount(email: string): string {
