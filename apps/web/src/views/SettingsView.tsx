@@ -13,6 +13,7 @@ import { SettingsChangelog } from '../components/SettingsChangelog.tsx';
 import { SettingsRail, SECTION_META, type RailStatus } from '../components/SettingsRail.tsx';
 import { SettingsReview } from '../components/SettingsReview.tsx';
 import { SettingsShortcuts } from '../components/SettingsShortcuts.tsx';
+import { SettingsSmart } from '../components/SettingsSmart.tsx';
 import { SettingsStorage } from '../components/SettingsStorage.tsx';
 import { SettingsSync } from '../components/SettingsSync.tsx';
 import { SettingsTransfer } from '../components/SettingsTransfer.tsx';
@@ -162,6 +163,7 @@ export function SettingsView({
             {active === 'general' && (
               <SettingsAppearance theme={theme} font={font} onTheme={cb.setTheme} onFont={onFont} />
             )}
+            {active === 'smart' && <SettingsSmart />}
             {active === 'shortcuts' && <SettingsShortcuts desktop={desktop} />}
             {active === 'sync' && <SettingsSync sync={sync} cb={cb} desktop={desktop} />}
             {active === 'review' && <SettingsReview tags={tags} />}

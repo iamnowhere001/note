@@ -12,8 +12,7 @@ import {
   type FontSize,
 } from '../domain/prefs/fontPrefs.ts';
 import type { ThemeMode } from '../types.ts';
-import { readRelatedEnabled, subscribeSmartPrefs, writeRelatedEnabled } from '../domain/prefs/smartPrefs.ts';
-import { SelectField, SettingsGroup, SettingsRow, Switch } from './SettingsPrimitives.tsx';
+import { SelectField, SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 
 const THEMES: Array<{ mode: ThemeMode; label: string }> = [
   { mode: 'system', label: COPY.themeSystem },
@@ -52,8 +51,6 @@ interface Props {
 export function SettingsAppearance({ theme, onTheme, font, onFont }: Props) {
   const [installable, setInstallable] = useState(canInstallPwa);
   useEffect(() => subscribePwaInstall(() => setInstallable(canInstallPwa())), []);
-  const [related, setRelated] = useState(readRelatedEnabled);
-  useEffect(() => subscribeSmartPrefs(() => setRelated(readRelatedEnabled())), []);
 
   return (
     <>
@@ -114,11 +111,6 @@ export function SettingsAppearance({ theme, onTheme, font, onFont }: Props) {
         <span className="font-preview-label">{COPY.fontPreviewLabel}</span>
         <p className="font-preview-text">{COPY.fontPreviewText}</p>
       </div>
-    </SettingsGroup>
-    <SettingsGroup label={COPY.smartGroup} footnote={COPY.smartRelatedHint}>
-      <SettingsRow title={COPY.smartRelatedLabel} desc={COPY.smartRelatedDesc}>
-        <Switch checked={related} label={COPY.smartRelatedLabel} onChange={(next) => writeRelatedEnabled(next)} />
-      </SettingsRow>
     </SettingsGroup>
     {installable && (
       <SettingsGroup label={COPY.pwaInstallGroup} footnote={COPY.pwaInstallHint}>

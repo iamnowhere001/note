@@ -6,6 +6,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     const groups = visibleSettingsSections({ desktop: false, loggedIn: false });
     expect(groups.flatMap((g) => g.items)).toEqual([
       'general',
+      'smart',
       'shortcuts',
       'sync',
       'review',
@@ -22,6 +23,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     const groups = visibleSettingsSections({ desktop: false, loggedIn: true });
     expect(groups.flatMap((g) => g.items)).toEqual([
       'general',
+      'smart',
       'shortcuts',
       'sync',
       'review',
@@ -37,6 +39,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     const groups = visibleSettingsSections({ desktop: true, loggedIn: false });
     expect(groups.flatMap((g) => g.items)).toEqual([
       'general',
+      'smart',
       'shortcuts',
       'sync',
       'review',
@@ -51,6 +54,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     const groups = visibleSettingsSections({ desktop: true, loggedIn: true });
     expect(groups.flatMap((g) => g.items)).toEqual([
       'general',
+      'smart',
       'shortcuts',
       'sync',
       'review',
@@ -94,6 +98,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     const groups = visibleSettingsSections({ desktop: false, loggedIn: false });
     expect(settingsSectionOrder(groups)).toEqual([
       'general',
+      'smart',
       'shortcuts',
       'sync',
       'review',
@@ -102,9 +107,11 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
       'changelog',
       'about',
     ]);
-    expect(stepSettingsSection('general', groups, 1)).toBe('shortcuts');
+    expect(stepSettingsSection('general', groups, 1)).toBe('smart');
+    expect(stepSettingsSection('smart', groups, 1)).toBe('shortcuts');
     expect(stepSettingsSection('about', groups, 1)).toBe('general');
     expect(stepSettingsSection('general', groups, -1)).toBe('about');
+    expect(stepSettingsSection('shortcuts', groups, 1)).toBe('sync');
     expect(stepSettingsSection('transfer', groups, 1)).toBe('storage');
     expect(stepSettingsSection('storage', groups, 1)).toBe('changelog');
     expect(stepSettingsSection('account', groups, 1)).toBe('general');

@@ -350,6 +350,15 @@ export function IconSpark({ size = 12, className }: IconProps) {
   );
 }
 
+export function IconSparkles({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M11 3c.5 4 2.5 6 6.5 6.5-4 .5-6 2.5-6.5 6.5-.5-4-2.5-6-6.5-6.5C8.5 9 10.5 7 11 3Z" />
+      <path d="M18.5 15.5c.25 1.7 1.05 2.5 2.75 2.75-1.7.25-2.5 1.05-2.75 2.75-.25-1.7-1.05-2.5-2.75-2.75 1.7-.25 2.5-1.05 2.75-2.75Z" />
+    </svg>
+  );
+}
+
 export function IconInfo({ size = 16, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>

@@ -19,6 +19,7 @@ import {
   IconMonitor,
   IconShield,
   IconSliders,
+  IconSparkles,
 } from './Icon.tsx';
 
 export interface SectionMeta {
@@ -29,6 +30,7 @@ export interface SectionMeta {
 
 export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   general: { label: COPY.settingsSecGeneral, sub: COPY.settingsSecGeneralSub, icon: IconSliders },
+  smart: { label: COPY.settingsSecSmart, sub: COPY.settingsSecSmartSub, icon: IconSparkles },
   shortcuts: { label: COPY.settingsSecShortcuts, sub: COPY.settingsSecShortcutsSub, icon: IconKeyboard },
   sync: { label: COPY.settingsSecSync, sub: COPY.settingsSecSyncSub, icon: IconCloud },
   review: { label: COPY.settingsSecReview, sub: COPY.settingsSecReviewSub, icon: IconBook },

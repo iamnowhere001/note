@@ -231,10 +231,33 @@ export const SETTINGS_COPY = {
   settingsRetry: '重试',
   apiTokenHint: '调用示例：POST /api/v1/capture（{"text":"一句话"}，可选 idempotencyKey 去重）；GET /api/v1/notes/recent?limit=10。请求头带 Authorization: Bearer <Token> 与 X-Note-Protocol: 1。每个 Token 每分钟最多 30 条，可随时撤销。',
   settingsActionFailed: '操作失败，请稍后重试。',
-  smartGroup: '本地智能',
+  settingsSecSmart: '本地智能',
+  settingsSecSmartSub: '在本机理解卡片，不联网、不上传。',
+  smartHeroTitle: '把智能留在本机',
+  smartHeroDesc: 'note 在本机即时理解卡片之间的联系——不下载模型、不联网、不上传；同一段文字，永远得到相同结果。',
+  smartFactLocal: '本机即时计算',
+  smartFactPrivate: '不联网 · 不上传',
+  smartFactStable: '确定性结果',
+  smartCapGroup: '智能能力',
   smartRelatedLabel: '卡片联想（想起另一张）',
   smartRelatedDesc: '在每张卡片上提供「想起另一张」：点开后在当前卡片的正文里找内容相近的旧卡片。',
-  smartRelatedHint: '向量在本机即时计算（固定 256 维特征哈希，不下载模型、不联网、不上传、不自动打标签或摘要）；同一段文字永远给出相同结果。关闭后卡片底部不再显示入口，其余行为与之前完全一致。',
+  smartStateOn: '已开启',
+  smartStateOff: '已关闭',
+  smartDemoTitle: '试一试',
+  smartDemoHint: '选一句话，看看它在本机会想起哪些示例卡片。示例只用于演示，不会写入你的卡片。',
+  smartDemoPickerLabel: '示例句子',
+  smartDemoTargetLabel: '当作一张新卡片',
+  smartDemoResultLabel: '会想起',
+  smartDemoEmpty: '示例里没有足够相近的卡片。',
+  smartDemoOff: '卡片联想已关闭：卡片底部不再出现「想起另一张」入口，也不会做任何计算。',
+  smartHowGroup: '它是怎么工作的',
+  smartHowLocalTitle: '只在这台设备上运行',
+  smartHowLocalDesc: '不下载模型、不联网、不上传，卡片文字不会离开这台设备。',
+  smartHowHashTitle: '256 维特征哈希',
+  smartHowHashDesc: '把文字拆成词与字的特征做成向量，再用余弦相似度找相近卡片；不使用随机数，结果稳定可复现。',
+  smartHowScopeTitle: '只做联想，不改动卡片',
+  smartHowScopeDesc: '不自动打标签、不写摘要、不修改正文。关闭后卡片底部不再显示入口，其余行为与没有这项功能时完全一致。',
+  smartNextNote: '后续会调研接入大语言模型 API，让摘要、标签建议与语义联想更聪明；若加入，也会是可选项，由你决定是否开启。',
   voiceGroup: '语音便签',
   voiceInputLabel: '语音便签（按住说话）',
   voiceInputDesc: '在快捷记录小窗显示「按住说话」按钮：调用系统听写（本机识别），文字直接进卡片，note 不录也不存音频。',
@@ -288,6 +311,40 @@ export const SETTINGS_COPY = {
   changelogDevBadge: '开发中',
   changelogFootnote: '更新日志来自仓库里的 CHANGELOG.md，只展示记录在案的变更。',
 } as const;
+
+/** 本地智能示例：只用于设置页「试一试」的只读演示，走与真实卡片相同的本机向量与排序 */
+export const SMART_DEMO_CARDS = [
+  { id: 'demo-reading', content: '读《卡片笔记写作法》：记下来只是开始，愿意回头看才算数。', when: '3 天前', createdAt: 5 },
+  { id: 'demo-product', content: '想法：本地优先意味着点发送就落库，不等网络。', when: '5 天前', createdAt: 4 },
+  { id: 'demo-life-east', content: '东湖绿道骑了一圈，傍晚的风比早上更舒服。', when: '上周', createdAt: 3 },
+  { id: 'demo-life-weekend', content: '周末去东湖骑车，风很好，顺手记了一条。', when: '上月', createdAt: 2 },
+  { id: 'demo-thought', content: '重读旧卡片时，才发现很多想法早就写过。', when: '上月', createdAt: 1 },
+] as const;
+
+export const SMART_DEMO_SAMPLES = [
+  { id: 'reading', label: '读书', text: '愿意回头重读旧卡片，才算真正读懂一本书。' },
+  { id: 'product', label: '产品', text: '本地优先意味着点发送就先落库，不等网络。' },
+  { id: 'life', label: '生活', text: '周末去东湖绿道骑车，傍晚的风很舒服。' },
+] as const;
+
+export type SmartDemoSampleId = (typeof SMART_DEMO_SAMPLES)[number]['id'];
+
+/** 把余弦相似度收敛成 0–100 的整数百分比（非法值按 0） */
+function smartScorePercent(score: number): number {
+  if (!Number.isFinite(score)) return 0;
+  return Math.round(Math.min(1, Math.max(0, score)) * 100);
+}
+
+/** 相似度展示：把 0–1 的余弦相似度写成「相似 42%」 */
+export function smartSimilarityLabel(score: number): string {
+  return `相似 ${smartScorePercent(score)}%`;
+}
+
+/** 相似度进度条宽度（0–100），极小值保留一点可见宽度 */
+export function smartSimilarityWidth(score: number): number {
+  const pct = smartScorePercent(score);
+  return pct > 0 ? Math.max(6, pct) : 0;
+}
 
 /** 「从未同步 / 刚刚 / N 分钟前 / N 小时前 / N 天前」 */
 export function syncAgoLabel(ts: number | null, now: number): string {

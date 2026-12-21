@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * headless Chromium 截图核对（pnpm screenshot [场景…] [--out 目录]）。
- * 场景：home / tag / menu / search / settings / transfer / storage / stats / weekly。每个场景输出 3 张：
+ * 场景：home / tag / menu / search / settings / smart / transfer / storage / stats / weekly。每个场景输出 3 张：
  * desktop-light（1440×900）、desktop-dark、mobile-light（390×844）。
  * 自启 Vite 开发服务器（独立端口 5391），结束自动关闭；控制台只打印汇总与失败项（≤ 10 行）。
  */
@@ -10,7 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 
-const ALL = ['home', 'tag', 'menu', 'search', 'settings', 'transfer', 'storage', 'stats', 'weekly'];
+const ALL = ['home', 'tag', 'menu', 'search', 'settings', 'smart', 'transfer', 'storage', 'stats', 'weekly'];
 const args = process.argv.slice(2);
 const outIdx = args.indexOf('--out');
 const outDir = outIdx >= 0 ? args[outIdx + 1] : '.screenshots/latest';
@@ -68,6 +68,11 @@ async function runScenario(page, scenario) {
   if (scenario === 'home') await page.evaluate(() => { location.hash = '#/'; });
   if (scenario === 'tag') await page.evaluate(() => { location.hash = `#/tags/${encodeURIComponent('生活')}`; });
   if (scenario === 'settings') await page.evaluate(() => { location.hash = '#/settings'; });
+  if (scenario === 'smart') {
+    await page.evaluate(() => { location.hash = '#/settings'; });
+    await page.waitForTimeout(200);
+    await page.getByRole('dialog', { name: '设置' }).getByRole('button', { name: '本地智能' }).click();
+  }
   if (scenario === 'transfer' || scenario === 'storage') {
     await page.evaluate(() => { location.hash = '#/settings'; });
     await page.waitForTimeout(200);

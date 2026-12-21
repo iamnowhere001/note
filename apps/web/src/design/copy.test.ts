@@ -117,6 +117,7 @@ const REQUIRED_KEYS = [
   'tagSortReset',
   'tagSortSave',
   'settingsSecGeneral',
+  'settingsSecSmart',
   'settingsSecShortcuts',
   'settingsSecSync',
   'settingsSecReview',
