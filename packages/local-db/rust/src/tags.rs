@@ -1,6 +1,5 @@
 //! 标签解析：与 `@note/core` 的 `parseTags` / `uniqueTags` 规则一致（v3.0 §3.3）。
 
-use unicode_general_category::{get_general_category, GeneralCategory};
 use unicode_normalization::UnicodeNormalization;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,20 +16,21 @@ pub fn tag_name_key(name: &str) -> String {
 }
 
 fn is_tag_char(c: char) -> bool {
-    matches!(
-        get_general_category(c),
-        GeneralCategory::UppercaseLetter
-            | GeneralCategory::LowercaseLetter
-            | GeneralCategory::TitlecaseLetter
-            | GeneralCategory::ModifierLetter
-            | GeneralCategory::OtherLetter
-            | GeneralCategory::DecimalNumber
-            | GeneralCategory::LetterNumber
-            | GeneralCategory::OtherNumber
-            | GeneralCategory::NonspacingMark
-            | GeneralCategory::SpacingMark
-            | GeneralCategory::EnclosingMark
-    ) || matches!(c, '_' | '-' | '/')
+    // 空白、控制字符、#、括号、引号与句读标点结束标签；其余字符（字母数字、% · ： 等符号）留在标签内
+    if c.is_whitespace() || c.is_control() {
+        return false;
+    }
+    !matches!(
+        c,
+        '#' | '(' | ')' | '[' | ']' | '{' | '}' | '<' | '>'
+            | '（' | '）' | '【' | '】' | '｛' | '｝' | '「' | '」' | '『' | '』' | '《' | '》' | '〈' | '〉'
+            | '"' | '\'' | '“' | '”' | '‘' | '’' | '＂' | '＇'
+            | ',' | '，' | '。' | '；' | ';' | '！' | '!' | '？' | '?' | '、' | '…' | '—'
+    )
+}
+
+fn trim_tag_tail(raw: &str) -> &str {
+    raw.trim_end_matches(['/', '-', '.', ':', '：', '·', '・'])
 }
 
 fn is_allowed_before(c: char) -> bool {
@@ -86,7 +86,7 @@ pub fn parse_tags(content: &str) -> Vec<TagRef> {
             j += 1;
         }
         let raw: String = chars[i + 1..j].iter().collect();
-        let raw = raw.trim_end_matches(['/', '-']).to_string();
+        let raw = trim_tag_tail(&raw).to_string();
         if raw.is_empty() {
             i += 1;
             continue;
@@ -133,4 +133,25 @@ pub fn unique_tags(content: &str) -> Vec<TagRef> {
         out.push(tag);
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn names(content: &str) -> Vec<String> {
+        parse_tags(content).into_iter().map(|t| t.name).collect()
+    }
+
+    #[test]
+    fn keeps_symbols_in_tag_body() {
+        assert_eq!(names("#5%的改变"), vec!["5%的改变"]);
+        assert_eq!(names("#读书·笔记 和 #项目：复盘"), vec!["读书·笔记", "项目：复盘"]);
+    }
+
+    #[test]
+    fn stops_at_sentence_punctuation_and_trims_tail() {
+        assert_eq!(names("先 #读书，再 #工作（忙）"), vec!["读书", "工作"]);
+        assert_eq!(names("#标签： 后面"), vec!["标签"]);
+    }
 }

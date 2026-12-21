@@ -1,6 +1,7 @@
 /** Hash 路由与本地偏好读取（纯函数，无 React 依赖） */
 import type { NavKey } from '../components/Sidebar.tsx';
 import { isDateKey } from '../domain/notes/heat.ts';
+import { weekKeyFromDate } from '../domain/review/weekly.ts';
 
 export interface Route {
   view: NavKey;
@@ -9,6 +10,8 @@ export interface Route {
   topicId: string | null;
   /** 热力日期筛选：`#/date/YYYY-MM-DD`（仅 `view: 'all'` 时生效） */
   dateKey: string | null;
+  /** 每周回顾选中的周（周一键 YYYY-MM-DD）：`#/weekly/<日期>`；null 表示本周 */
+  weekKey: string | null;
 }
 
 /** 手动改错的 hash（非法百分号编码）不能让整个应用崩溃：解码失败时退回原文 */
@@ -20,16 +23,29 @@ function safeDecode(text: string): string {
   }
 }
 
-const empty = (view: NavKey = 'all'): Route => ({ view, tagKey: null, focusId: null, topicId: null, dateKey: null });
+const empty = (view: NavKey = 'all'): Route => ({ view, tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null });
 
 export function dateHash(date: string): string {
   return `#/date/${date}`;
 }
 
+/** 每周回顾链接：key 为周一键或任意该周日期；null 表示本周（`#/weekly`） */
+export function weeklyHash(weekKey: string | null): string {
+  const normalized = weekKey === null ? null : weekKeyFromDate(weekKey);
+  return normalized === null ? '#/weekly' : `#/weekly/${normalized}`;
+}
+
 export function parseHash(hash: string): Route {
   const h = (hash.replace(/^#/, '') || '/').split('?')[0] ?? '/';
   if (h.startsWith('/review')) return empty('review');
-  if (h.startsWith('/weekly')) return empty('weekly');
+  if (h.startsWith('/weekly')) {
+    const rest = h.slice('/weekly'.length);
+    if (rest.startsWith('/')) {
+      const key = weekKeyFromDate(safeDecode(rest.slice(1)));
+      if (key !== null) return { ...empty('weekly'), weekKey: key };
+    }
+    return empty('weekly');
+  }
   if (h.startsWith('/conflicts')) return empty('conflicts');
   if (h.startsWith('/random')) return empty('random');
   if (h.startsWith('/stats')) return empty('stats');

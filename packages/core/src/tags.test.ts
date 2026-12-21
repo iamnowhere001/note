@@ -30,6 +30,18 @@ describe('标签解析', () => {
     expect(parseTags('#读书- 后面')).toMatchObject([{ name: '读书', text: '#读书' }]);
   });
 
+  it('标签主体保留 % · ： 等符号，不被截断', () => {
+    expect(parseTags('#5%的改变').map((t) => t.name)).toEqual(['5%的改变']);
+    expect(parseTags('#读书·笔记 和 #项目：复盘').map((t) => t.name)).toEqual(['读书·笔记', '项目：复盘']);
+    expect(parseTags('#v1.0').map((t) => t.name)).toEqual(['v1.0']);
+  });
+
+  it('尾部装饰标点去掉；句读与括号仍结束标签', () => {
+    expect(parseTags('#标签： 后面')).toMatchObject([{ name: '标签', text: '#标签' }]);
+    expect(parseTags('#tag. 后面')).toMatchObject([{ name: 'tag', text: '#tag' }]);
+    expect(parseTags('先 #读书，再 #工作（忙）').map((t) => t.name)).toEqual(['读书', '工作']);
+  });
+
   it('重复标签按 NFKC + 小写去重，保留首次写法', () => {
     const content = '#Work 一段 #work #Ｗｏｒｋ';
     const uniq = uniqueTags(content);
@@ -55,6 +67,9 @@ describe('标签边界与合法名（补全/重命名共用）', () => {
     expect(isValidTagName('a/b/c/d')).toBe(true);
     expect(isValidTagName('a/b/c/d/e')).toBe(false);
     expect(isValidTagName('读书//认知')).toBe(false);
+    expect(isValidTagName('5%的改变')).toBe(true);
+    expect(isValidTagName('读书：笔记')).toBe(true);
+    expect(isValidTagName('标签：')).toBe(false);
     expect(isValidTagName('带 空格')).toBe(false);
     expect(isValidTagName('#带井号')).toBe(false);
     expect(isValidTagName('')).toBe(false);

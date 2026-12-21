@@ -1,7 +1,8 @@
 /**
  * 标签解析：纯函数，无 IO。
- * 规则（v3.0 §3.3）：`#` 位于开头或空白/开括号/标点之后；主体为 Unicode 字母、数字、汉字、`_`、`-`、`/`；
- * 最多 4 层、32 字（按码点）；URL 片段不算标签；重复标签按 nameKey 去重（NFKC + 小写）。
+ * 规则（v3.0 §3.3）：`#` 位于开头或空白/开括号/标点之后；主体为字母、数字、组合标记、符号与不用于断句的标点
+ * （如 `%`、`·`、`：`、`.`）；遇到空白、括号、引号或句读标点结束；最多 4 层、32 字（按码点）；
+ * URL 片段不算标签；重复标签按 nameKey 去重（NFKC + 小写）。
  */
 
 export interface TagRef {
@@ -20,11 +21,19 @@ export interface TagRef {
 const MAX_LEVELS = 4;
 const MAX_CHARS = 32;
 
-const TAG_CHAR = /[\p{L}\p{N}\p{M}_\-/]/u;
+/** 标签主体中不允许出现的字符：空白、控制字符、`#`、括号、引号与句读标点（其余符号如 `%` `·` `：` 均可留在标签内） */
+const TAG_STOP = /[\s\p{Cc}#()[\]{}<>（）【】｛｝「」『』《》〈〉"'“”‘’＂＇,，。；;！!？?、…—]/u;
+/** 标签末尾会被去掉的分隔符（不构成层/装饰） */
+const TRIM_TAIL = /[/\-.:：·・]+$/u;
 /** 匹配 token 末尾出现的完整 URL（允许 URL 前紧跟中文等非 scheme 字符，如“看https://x.com/#a”） */
 const URL_PREFIX = /(?:^|[^a-z0-9+.-])[a-z][a-z0-9+.-]*:\/\/[^\s]*$/i;
 /** `#` 之前允许出现的字符：空白、开括号、常见中英标点（不含 `/`、`#`） */
 const ALLOWED_BEFORE = /[\s(\[（【「『《〈{，,。.；;：:、！!？?"'“‘]/;
+
+/** 字符是否可留在标签主体中（传入单个码点） */
+export function isTagChar(ch: string): boolean {
+  return ch.length > 0 && !TAG_STOP.test(ch);
+}
 
 export function tagNameKey(name: string): string {
   return name.normalize('NFKC').toLowerCase();
@@ -37,10 +46,10 @@ export function isTagBoundary(prevChar: string): boolean {
 
 /** 标签名（不含 `#`）是否合法：1–4 层、每层非空、≤ 32 码点、只含允许字符 */
 export function isValidTagName(name: string): boolean {
-  if (name.length === 0) return false;
+  if (name.length === 0 || TRIM_TAIL.test(name)) return false;
   const levels = name.split('/');
   if (levels.length > MAX_LEVELS) return false;
-  if (!levels.every((l) => l.length > 0 && Array.from(l).every((ch) => TAG_CHAR.test(ch)))) return false;
+  if (!levels.every((l) => l.length > 0 && Array.from(l).every((ch) => isTagChar(ch)))) return false;
   return codePointLength(name) <= MAX_CHARS;
 }
 
@@ -64,12 +73,14 @@ export function parseTags(content: string): TagRef[] {
     }
     // 收集候选字符
     let j = i + 1;
-    while (j < content.length && TAG_CHAR.test(descent(content, j))) {
-      j += 1;
+    while (j < content.length) {
+      const ch = descent(content, j);
+      if (!isTagChar(ch)) break;
+      j += ch.length;
     }
     let raw = content.slice(i + 1, j);
-    // 去掉尾部 `/` `-`（不构成层）
-    raw = raw.replace(/[/-]+$/u, '');
+    // 去掉尾部 `/` `-` 与装饰性标点（不构成层）
+    raw = raw.replace(TRIM_TAIL, '');
     if (raw.length === 0) {
       i += 1;
       continue;

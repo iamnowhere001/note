@@ -29,4 +29,30 @@ test.describe('无障碍（axe）', () => {
     expect(settings.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
     expect(errors).toEqual([]);
   });
+
+  test('每周回顾（含选周面板与全部卡片切换）没有 serious / critical 违规', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await sendNote(page, '#读书 无障碍扫描：每周回顾第一条。');
+    await sendNote(page, '#产品 无障碍扫描：每周回顾第二条。');
+    await sendNote(page, '#生活 无障碍扫描：每周回顾第三条。');
+    await sendNote(page, '#工作 无障碍扫描：每周回顾第四条。');
+    await page.waitForTimeout(200);
+    await page.evaluate(() => {
+      location.hash = '#/weekly';
+    });
+    await expect(page.locator('.page-title')).toHaveText('每周回顾');
+    await page.waitForTimeout(400);
+    const weekly = await seriousViolations(page);
+    if (weekly.length) console.log('WEEKLY_VIOLATIONS', JSON.stringify(weekly.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => ({ target: n.target, html: n.html.slice(0, 180), sum: n.failureSummary?.slice(0, 200) })) })), null, 1));
+    expect(weekly.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    await page.getByRole('button', { name: '全部 4 张' }).click();
+    await page.getByRole('button', { name: /选择周/ }).click();
+    await expect(page.getByRole('menu', { name: '选择周' })).toBeVisible();
+    await page.waitForTimeout(300);
+    const picker = await seriousViolations(page);
+    if (picker.length) console.log('WEEKLY_PICKER_VIOLATIONS', JSON.stringify(picker.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => ({ target: n.target, html: n.html.slice(0, 180), sum: n.failureSummary?.slice(0, 200) })) })), null, 1));
+    expect(picker.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
 });

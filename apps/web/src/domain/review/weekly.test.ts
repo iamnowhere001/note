@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { NoteView } from '../notes/view.ts';
 import {
+  adjacentActiveWeek,
   buildWeeklyReview,
   formatWeekLabel,
   selectWeeklyPicks,
+  shiftWeekKey,
+  weekKeyFromDate,
   weekRange,
+  weekRangeByKey,
   weeklyPickHash,
+  weeklyWeekOptions,
+  weeksAgoFromCurrent,
 } from './weekly.ts';
 
 // 本地时间 2026-12-17 周四 10:00（所在周为 12-14 周一至 12-20 周日）
@@ -104,5 +110,90 @@ describe('每周回顾聚合', () => {
     expect(weeklyPickHash('n0', 'me', '2026-12-14')).toMatch(/^[0-9a-f]{16}$/);
     expect(selectWeeklyPicks(weekNotes, 'other', '2026-12-14').map((n) => n.id)).not.toEqual(a.map((n) => n.id));
     expect(selectWeeklyPicks(weekNotes, 'me', '2026-12-21').map((n) => n.id)).not.toEqual(a.map((n) => n.id));
+  });
+});
+
+describe('跨周回看与选周（M22-01）', () => {
+  it('日期键归一化到所在自然周的周一；非法日期返回 null', () => {
+    expect(weekKeyFromDate('2026-12-17')).toBe('2026-12-14');
+    expect(weekKeyFromDate('2026-12-14')).toBe('2026-12-14');
+    expect(weekKeyFromDate('2026-12-20')).toBe('2026-12-14');
+    expect(weekKeyFromDate('2026-02-30')).toBeNull();
+    expect(weekKeyFromDate('2026-2-3')).toBeNull();
+    expect(weekKeyFromDate('today')).toBeNull();
+    expect(weekRangeByKey('2026-12-17')).toEqual(weekRange(NOW));
+    expect(weekRangeByKey('bad')).toBeNull();
+  });
+
+  it('周偏移与前后移动：跨年与跨月仍按本地自然周推进', () => {
+    expect(weeksAgoFromCurrent('2026-12-14', NOW)).toBe(0);
+    expect(weeksAgoFromCurrent('2026-12-07', NOW)).toBe(1);
+    expect(weeksAgoFromCurrent('2026-11-30', NOW)).toBe(2);
+    expect(weeksAgoFromCurrent('2026-12-21', NOW)).toBe(-1);
+    expect(shiftWeekKey('2026-12-14', -1)).toBe('2026-12-07');
+    expect(shiftWeekKey('2026-12-28', 1)).toBe('2027-01-04');
+    expect(shiftWeekKey('2026-01-05', -1)).toBe('2025-12-29');
+    expect(shiftWeekKey('bad', 1)).toBe('bad');
+  });
+
+  it('指定过去周聚合：只统计该周；未来周与非法周回落本周', () => {
+    const notes = [
+      note('prev1', new Date(2026, 11, 10, 9, 0).getTime(), { content: '上周一 #读书 读了一会儿' }),
+      note('prev2', new Date(2026, 11, 11, 9, 0).getTime(), { content: '上周二 #工作 复盘' }),
+      note('cur1', new Date(2026, 11, 17, 9, 0).getTime(), { content: '本周 #生活' }),
+    ];
+    const prev = buildWeeklyReview(notes, NOW, 'me', '2026-12-07');
+    expect(prev.range.key).toBe('2026-12-07');
+    expect(prev.noteCount).toBe(2);
+    expect(prev.activeDays).toBe(2);
+    expect(prev.tags.map((t) => t.name)).toEqual(['读书', '工作']);
+    expect(prev.previousNoteCount).toBe(0);
+    expect(prev.peakDay).toEqual({ date: '2026-12-10', count: 1 });
+    expect(prev.picks).toHaveLength(2);
+    // 指定周四日期也归一化到同一周
+    expect(buildWeeklyReview(notes, NOW, 'me', '2026-12-10').range.key).toBe('2026-12-07');
+    // 本周看到上周对照
+    const cur = buildWeeklyReview(notes, NOW, 'me');
+    expect(cur.previousNoteCount).toBe(2);
+    // 未来周与非法周回落本周
+    expect(buildWeeklyReview(notes, NOW, 'me', '2026-12-28').range.key).toBe('2026-12-14');
+    expect(buildWeeklyReview(notes, NOW, 'me', 'bad').range.key).toBe('2026-12-14');
+  });
+
+  it('统计补充：字数和、平均每条、峰值日、去重后的标签总数', () => {
+    const notes = [
+      note('a', new Date(2026, 11, 14, 9, 0).getTime(), { content: '#读书 #读书/认知 #a #b #c #d #e 一二三四' }),
+      note('b', new Date(2026, 11, 15, 9, 0).getTime(), { content: '#读书 #读书/认知 五六七八' }),
+      note('c', new Date(2026, 11, 15, 10, 0).getTime(), { content: '#生活 九十' }),
+    ];
+    const review = buildWeeklyReview(notes, NOW, 'me');
+    expect(review.totalChars).toBeGreaterThan(0);
+    expect(review.avgChars).toBe(Math.round(review.totalChars / 3));
+    expect(review.peakDay).toEqual({ date: '2026-12-15', count: 2 });
+    // 展示只留 5 个，但 tagTotal 是去重总数 8
+    expect(review.tags).toHaveLength(5);
+    expect(review.tagTotal).toBe(8);
+  });
+
+  it('选周列表倒序列出有记录的周与本周（含 0 张的本周），不含未来周与已删卡片', () => {
+    const notes = [
+      note('old', new Date(2026, 10, 3, 9, 0).getTime()), // 11-02 周
+      note('prev', new Date(2026, 11, 8, 9, 0).getTime()), // 12-07 周
+      note('prev2', new Date(2026, 11, 10, 9, 0).getTime()),
+      note('deleted', new Date(2026, 10, 4, 9, 0).getTime(), { deletedAt: NOW }),
+      note('future', new Date(2026, 11, 28, 9, 0).getTime()), // 未来周，不列入
+    ];
+    const options = weeklyWeekOptions(notes, NOW);
+    expect(options.map((o) => `${o.key}:${o.noteCount}`)).toEqual([
+      '2026-12-14:0',
+      '2026-12-07:2',
+      '2026-11-02:1',
+    ]);
+    expect(options[0]?.range).toEqual(weekRange(NOW));
+    expect(adjacentActiveWeek(options, '2026-12-14', -1)).toBe('2026-12-07');
+    expect(adjacentActiveWeek(options, '2026-12-14', 1)).toBeNull();
+    expect(adjacentActiveWeek(options, '2026-12-07', -1)).toBe('2026-11-02');
+    expect(adjacentActiveWeek(options, '2026-12-07', 1)).toBeNull();
+    expect(adjacentActiveWeek(options, '2026-11-02', -1)).toBeNull();
   });
 });

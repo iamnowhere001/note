@@ -1,7 +1,7 @@
-/** 每周回顾（M6-05）：确定性周报纯函数（本地自然周，周一起）。无 AI、无连续天数惩罚。 */
+/** 每周回顾（M6-05 / M22-01）：确定性周报纯函数（本地自然周，周一起）。无 AI、无连续天数惩罚；支持回看任意过往周。 */
 import { parseTags } from '@note/core';
 import { heatLevel, type HeatCell } from '../notes/heat.ts';
-import { activeNotes, dateKey, startOfLocalDay, type NoteView } from '../notes/view.ts';
+import { activeNotes, dateKey, noteCharCount, startOfLocalDay, type NoteView } from '../notes/view.ts';
 
 export const WEEKLY_PICK_COUNT = 3;
 export const WEEKLY_TAG_LIMIT = 5;
@@ -21,6 +21,12 @@ export interface WeeklyTagCount {
   count: number;
 }
 
+export interface WeeklyPeakDay {
+  /** 本地日期 YYYY-MM-DD */
+  date: string;
+  count: number;
+}
+
 export interface WeeklyReview<T extends NoteView> {
   range: WeekRange;
   /** 周一至周日 7 天热力片段（未来日期为 0 档） */
@@ -28,16 +34,34 @@ export interface WeeklyReview<T extends NoteView> {
   /** 本周写下的未删除卡片（按创建时间倒序） */
   notes: T[];
   noteCount: number;
+  /** 这一周写下卡片的正文字数合计（与侧栏字数口径一致） */
+  totalChars: number;
+  /** 平均每条字数（四舍五入）；无卡片为 0 */
+  avgChars: number;
   activeDays: number;
+  /** 写下卡片最多的一天（并列取最早）；无卡片为 null */
+  peakDay: WeeklyPeakDay | null;
+  /** 紧邻的上一自然周卡片数，用于温和对照 */
+  previousNoteCount: number;
   /** 本周活跃标签（按出现次数倒序，最多 5 个） */
   tags: WeeklyTagCount[];
+  /** 本周出现过的不同标签总数（不受 5 个展示上限影响） */
+  tagTotal: number;
   /** 确定性抽取的 3 张重读卡片（不足 3 张时取全部） */
   picks: T[];
+}
+
+export interface WeekOption {
+  /** 周一键 YYYY-MM-DD */
+  key: string;
+  range: WeekRange;
+  noteCount: number;
 }
 
 const FNV_OFFSET_64 = 0xcbf29ce484222325n;
 const FNV_PRIME_64 = 0x100000001b3n;
 const U64_MASK = 0xffffffffffffffffn;
+const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function fnv1a64(input: string): bigint {
   let hash = FNV_OFFSET_64;
@@ -58,6 +82,16 @@ function addLocalDays(ts: number, days: number): number {
   return d.getTime();
 }
 
+/** 合法本地日期键（YYYY-MM-DD，真实存在的日期）的零点；非法返回 null */
+function parseLocalDateKey(date: string): number | null {
+  if (!DATE_KEY_RE.test(date)) return null;
+  const [y, m, d] = date.split('-').map(Number);
+  if (y === undefined || m === undefined || d === undefined) return null;
+  const dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+  return dt.getTime();
+}
+
 /** 本地自然周的周一零点（周一 = 0 … 周日 = 6） */
 export function weekStart(ts: number): number {
   const midnight = startOfLocalDay(ts);
@@ -68,6 +102,35 @@ export function weekStart(ts: number): number {
 export function weekRange(ts: number): WeekRange {
   const start = weekStart(ts);
   return { key: dateKey(start), start, end: addLocalDays(start, 7) };
+}
+
+/** 任意本地日期键 → 所在自然周的周一键；非法日期返回 null */
+export function weekKeyFromDate(date: string): string | null {
+  const ts = parseLocalDateKey(date);
+  return ts === null ? null : dateKey(weekStart(ts));
+}
+
+/** 周一键 → 周范围；任意日期键都会归一化到该周周一，非法返回 null */
+export function weekRangeByKey(key: string): WeekRange | null {
+  const normalized = weekKeyFromDate(key);
+  if (normalized === null) return null;
+  const start = parseLocalDateKey(normalized);
+  if (start === null) return null;
+  return { key: normalized, start, end: addLocalDays(start, 7) };
+}
+
+/** 周键距今几周：0 = 本周，1 = 上周，2 = 两周前；未来的周为负数 */
+export function weeksAgoFromCurrent(weekKey: string, now: number): number {
+  const range = weekRangeByKey(weekKey);
+  if (!range) return 0;
+  return Math.round((weekRange(now).start - range.start) / (7 * 86_400_000));
+}
+
+/** 在周键上前后移动 N 周（按本地日历相加，避免夏令时偏差） */
+export function shiftWeekKey(weekKey: string, deltaWeeks: number): string {
+  const range = weekRangeByKey(weekKey);
+  if (!range) return weekKey;
+  return dateKey(addLocalDays(range.start, deltaWeeks * 7));
 }
 
 /** 周标签：同年 M月D日 – M月D日；跨年补年份 */
@@ -102,20 +165,39 @@ export function selectWeeklyPicks<T extends NoteView>(
   return picked.sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1));
 }
 
-export function buildWeeklyReview<T extends NoteView>(notes: T[], now: number, userId: string): WeeklyReview<T> {
-  const range = weekRange(now);
-  const inWeek = activeNotes(notes).filter((n) => n.createdAt >= range.start && n.createdAt < range.end);
+/**
+ * 聚合某一周的回顾数据。
+ * weekKey 为空看本周；指定过去周时按该周聚合；非法或晚于本周的周键回落到本周。
+ */
+export function buildWeeklyReview<T extends NoteView>(
+  notes: T[],
+  now: number,
+  userId: string,
+  weekKey?: string | null,
+): WeeklyReview<T> {
+  const current = weekRange(now);
+  const requested = weekKey ? weekRangeByKey(weekKey) : null;
+  const range = requested && requested.key <= current.key ? requested : current;
+
+  const active = activeNotes(notes);
+  const inWeek = active.filter((n) => n.createdAt >= range.start && n.createdAt < range.end);
+  const prevStart = addLocalDays(range.start, -7);
+  const previousNoteCount = active.filter((n) => n.createdAt >= prevStart && n.createdAt < range.start).length;
 
   const dayCounts = new Map<string, number>();
+  let totalChars = 0;
   for (const n of inWeek) {
     const key = dateKey(n.createdAt);
     dayCounts.set(key, (dayCounts.get(key) ?? 0) + 1);
+    totalChars += noteCharCount(n.content);
   }
   const days: HeatCell[] = [];
+  let peakDay: WeeklyPeakDay | null = null;
   for (let i = 0; i < 7; i += 1) {
     const date = dateKey(addLocalDays(range.start, i));
     const count = dayCounts.get(date) ?? 0;
     days.push({ date, count, level: heatLevel(count) });
+    if (count > 0 && (!peakDay || count > peakDay.count)) peakDay = { date, count };
   }
 
   const tagMap = new Map<string, WeeklyTagCount>();
@@ -135,14 +217,43 @@ export function buildWeeklyReview<T extends NoteView>(notes: T[], now: number, u
 
   const sorted = [...inWeek].sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1));
   const picks = selectWeeklyPicks(inWeek, userId, range.key);
+  const noteCount = inWeek.length;
 
   return {
     range,
     days,
     notes: sorted,
-    noteCount: inWeek.length,
+    noteCount,
+    totalChars,
+    avgChars: noteCount > 0 ? Math.round(totalChars / noteCount) : 0,
     activeDays: days.filter((c) => c.count > 0).length,
+    peakDay,
+    previousNoteCount,
     tags,
+    tagTotal: tagMap.size,
     picks,
   };
+}
+
+/** 可回看的周（按周倒序）：所有写过卡片的周 + 当前周（即使 0 张）；未来周不列入 */
+export function weeklyWeekOptions<T extends NoteView>(notes: T[], now: number): WeekOption[] {
+  const counts = new Map<string, number>();
+  for (const n of activeNotes(notes)) {
+    const key = dateKey(weekStart(n.createdAt));
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const currentKey = weekRange(now).key;
+  if (!counts.has(currentKey)) counts.set(currentKey, 0);
+  return [...counts.keys()]
+    .filter((key) => key <= currentKey)
+    .sort((a, b) => (a < b ? 1 : a > b ? -1 : 0))
+    .map((key) => ({ key, range: weekRangeByKey(key)!, noteCount: counts.get(key) ?? 0 }));
+}
+
+/** 从某周出发，找更早（dir=-1）或更晚（dir=1）最近一个有记录的周；没有返回 null */
+export function adjacentActiveWeek(options: WeekOption[], fromKey: string, dir: -1 | 1): string | null {
+  const active = options.filter((o) => o.noteCount > 0 && (dir < 0 ? o.key < fromKey : o.key > fromKey));
+  if (active.length === 0) return null;
+  // options 按周倒序：更早的周里第一条最接近；更晚的周里最后一条最接近
+  return dir < 0 ? active[0]!.key : active[active.length - 1]!.key;
 }

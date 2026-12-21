@@ -15,7 +15,7 @@ import { FallbackNotice, StorageFullBanner } from './components/NoticeBanners.ts
 import { UpdateBanner } from './components/UpdateBanner.tsx';
 import { ToastView, type ToastState } from './components/Toast.tsx';
 import { TagView } from './views/TagView.tsx';
-import { dateHash, parseHash, type Route } from './app/router.ts';
+import { dateHash, parseHash, weeklyHash, type Route } from './app/router.ts';
 import {
   LazyCapsulesView as CapsulesView, LazyConflictView as ConflictView, LazyHistoryDialog as HistoryDialog, LazyOnThisDayView as OnThisDayView,
   LazyRandomView as RandomView, LazyReviewView as ReviewView, LazySettingsView as SettingsView, LazyStatsView as StatsView,
@@ -201,7 +201,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   // 设置是覆盖在应用之上的弹窗：记住打开前的视图与 hash，关闭后原样回到那里
   const settingsOpen = route.view === 'settings';
   const lastView = useRef<{ route: Route; hash: string }>({
-    route: { view: 'all', tagKey: null, focusId: null, topicId: null, dateKey: null },
+    route: { view: 'all', tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null },
     hash: '#/',
   });
   useEffect(() => {
@@ -315,7 +315,16 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const actions = { onPin, onEdit, onDelete, onTag, canCopyLink: email !== null };
   const syncHint = syncing ? COPY.syncSyncing : !email ? COPY.localOnly : !online ? COPY.offline : COPY.syncNow;
   const syncDisabled = !email || !online || syncing;
-  const viewKey = activeDate !== null ? `date:${activeDate}` : base.view === 'tag' ? `tag:${base.tagKey}` : base.view === 'topic' ? `topic:${base.topicId}` : base.view;
+  const viewKey =
+    activeDate !== null
+      ? `date:${activeDate}`
+      : base.view === 'tag'
+        ? `tag:${base.tagKey}`
+        : base.view === 'topic'
+          ? `topic:${base.topicId}`
+          : base.view === 'weekly'
+            ? `weekly:${base.weekKey ?? 'current'}`
+            : base.view;
 
   useViewScrollReset(viewKey, base.view === 'all' && base.focusId !== null);
   useSidebarDrawer(sidebarOpen, setSidebarOpen);
@@ -483,6 +492,9 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                 notes={visible}
                 now={now}
                 userKey={email ?? 'local'}
+                weekKey={base.weekKey}
+                onWeek={(key) => navigate(weeklyHash(key))}
+                onDate={(date) => onSelectDate(date)}
                 onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
                 {...actions}
               />

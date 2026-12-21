@@ -245,6 +245,9 @@ describe('主页面参考 flomo（M4-06）', () => {
     expect(splitCardTags('想法：#产品 本地优先意味着点发送就落库。').body).toBe('想法：本地优先意味着点发送就落库。');
     expect(splitCardTags('制。#读书/认知').body).toBe('制。');
     expect(splitCardTags('设计的原则：克制。 #设计 ').body).toBe('设计的原则：克制。');
+    const sum = splitCardTags('#5%的改变\n沉没成本，不是成本！');
+    expect(sum.tags.map((t) => t.name)).toEqual(['5%的改变']);
+    expect(sum.body).toBe('沉没成本，不是成本！');
   });
 
   it('splitCardTags 纯标签卡片正文为空，重复标签去重保序', () => {

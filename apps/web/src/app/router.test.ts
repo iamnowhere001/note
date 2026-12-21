@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { NavKey } from '../components/Sidebar.tsx';
-import { dateHash, parseHash } from './router.ts';
+import { dateHash, parseHash, weeklyHash } from './router.ts';
 
-const plain = (view: NavKey) => ({ view, tagKey: null, focusId: null, topicId: null, dateKey: null });
+const plain = (view: NavKey) => ({ view, tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null });
 
 describe('hash 路由解析', () => {
   it('识别各视图与带编码的标签 / 主题 / 定位卡片', () => {
@@ -45,5 +45,16 @@ describe('hash 路由解析', () => {
 
   it('空主题 id 回落到时间线', () => {
     expect(parseHash('#/topic/')).toEqual(plain('all'));
+  });
+
+  it('每周回顾周路由：任意该周日期归一化到周一，非法或未来格式回落本周', () => {
+    expect(parseHash('#/weekly/2026-12-17')).toEqual({ ...plain('weekly'), weekKey: '2026-12-14' });
+    expect(parseHash('#/weekly/2026-12-14')).toEqual({ ...plain('weekly'), weekKey: '2026-12-14' });
+    expect(parseHash('#/weekly/2026-02-30')).toEqual(plain('weekly'));
+    expect(parseHash('#/weekly/abc')).toEqual(plain('weekly'));
+    expect(parseHash('#/weekly/')).toEqual(plain('weekly'));
+    expect(weeklyHash('2026-12-17')).toBe('#/weekly/2026-12-14');
+    expect(weeklyHash(null)).toBe('#/weekly');
+    expect(weeklyHash('bad')).toBe('#/weekly');
   });
 });

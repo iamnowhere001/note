@@ -5,12 +5,19 @@ export function wordCountLabel(count: number): string {
   return `字数统计：${count}`;
 }
 
-export function weeklySubtitle(weekLabel: string): string {
-  return `${weekLabel} · 周一至周日`;
+export function weeklySubtitle(weekLabel: string, relative?: string): string {
+  return `${weekLabel} · 周一至周日${relative ? ` · ${relative}` : ''}`;
+}
+
+/** 周相对标签：本周 / 上周 / N 周前 */
+export function weeklyRelativeLabel(weeksAgo: number): string {
+  if (weeksAgo <= 0) return '本周';
+  if (weeksAgo === 1) return '上周';
+  return `${weeksAgo} 周前`;
 }
 
 export function weeklyHeatSummary(activeDays: number): string {
-  return `本周有 ${activeDays} 天记录了卡片`;
+  return `这一周有 ${activeDays} 天记录了卡片`;
 }
 
 export function conflictCreatedAt(time: string): string {
@@ -26,11 +33,61 @@ export function conflictGroupLabel(count: number): string {
 }
 
 export function weeklyPicksHint(noteCount: number): string {
-  return `从本周 ${noteCount} 张卡片里抽 ${Math.min(noteCount, 3)} 张重读`;
+  if (noteCount <= 3) return `这一周的 ${noteCount} 张卡片`;
+  return `从这一周 ${noteCount} 张卡片里抽 3 张重读`;
+}
+
+export function weeklyAllTab(noteCount: number): string {
+  return `全部 ${noteCount} 张`;
+}
+
+export function weeklyAllHint(noteCount: number): string {
+  return `这一周写下的 ${noteCount} 张卡片，按时间倒序`;
 }
 
 export function weeklyDayCount(count: number): string {
   return `${count} 张卡片`;
+}
+
+export function weeklyNotesHint(previousCount: number, isCurrent = true): string {
+  const scope = isCurrent ? '上周' : '前一周';
+  return previousCount > 0 ? `${scope} ${previousCount} 张` : `${scope}没有记录`;
+}
+
+export function weeklyCharsHint(avgChars: number): string {
+  return `平均每条 ${avgChars.toLocaleString('zh-CN')} 字`;
+}
+
+export function weeklyPeakDayHint(weekday: string, count: number): string {
+  return `最多 ${weekday} · ${count} 张`;
+}
+
+export function weeklyTopTagHint(name: string): string {
+  return `最常用 #${name}`;
+}
+
+export function weeklyTagsMeta(total: number, shown: number): string {
+  return total > shown ? `共 ${total} 个标签，显示前 ${shown} 个` : `共 ${total} 个标签`;
+}
+
+export function weeklyPickerLabel(relative: string): string {
+  return `选择周：${relative}`;
+}
+
+export function weeklyPickerMeta(relative: string, count: number): string {
+  return `${relative} · ${count > 0 ? `${count} 张` : '没有卡片'}`;
+}
+
+export function weeklyDayLabel(date: string, weekday: string, count: number): string {
+  return `${date} ${weekday} · ${count > 0 ? weeklyDayCount(count) : '没有记录'}`;
+}
+
+export function weeklyDayFutureLabel(date: string, weekday: string): string {
+  return `${date} ${weekday} · 还没到`;
+}
+
+export function weeklyDayAction(date: string, weekday: string): string {
+  return `${date} ${weekday}，点按查看当天卡片`;
 }
 
 export function reviewSubtitle(days: number, count: number): string {

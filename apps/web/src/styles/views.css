@@ -1,5 +1,168 @@
 @layer components {
-  /* ---------- 每周回顾（M6-05） ---------- */
+  /* ---------- 每周回顾（M6-05 / M22-01） ---------- */
+  .weekly-nav {
+    gap: 2px;
+  }
+
+  .weekly-nav-btn {
+    min-width: 34px;
+    min-height: 34px;
+    padding: 0;
+    font-size: 17px;
+    line-height: 1;
+  }
+
+  .weekly-nav-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .weekly-week-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    transition:
+      background-color var(--dur-fast) ease,
+      border-color var(--dur-fast) ease,
+      box-shadow var(--dur-fast) ease;
+  }
+
+  .weekly-week-btn:hover {
+    background: var(--accent-wash);
+  }
+
+  .weekly-week-btn[aria-expanded='true'] {
+    background: var(--raised);
+    box-shadow: var(--shadow-xs), inset 0 0 0 1px var(--line-soft);
+  }
+
+  .weekly-week-caret {
+    font-size: 10px;
+    line-height: 1;
+    color: var(--ink-muted);
+  }
+
+  .weekly-back-current {
+    margin-left: 4px;
+  }
+
+  .weekly-picker {
+    margin-bottom: 16px;
+  }
+
+  .weekly-picker-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 300px;
+    margin: 0 -6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .weekly-picker-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 38px;
+    padding: 0 10px;
+    border-radius: 9px;
+    font-size: 13px;
+    text-align: left;
+    color: var(--ink);
+    transition: background-color var(--dur-fast) ease;
+  }
+
+  .weekly-picker-item:hover,
+  .weekly-picker-item:focus-visible {
+    background: var(--accent-wash);
+  }
+
+  .weekly-picker-item.is-active {
+    background: var(--accent-wash);
+    box-shadow: inset 0 0 0 1px var(--line-soft);
+  }
+
+  .weekly-picker-item.is-active .weekly-picker-range {
+    font-weight: 600;
+  }
+
+  .weekly-picker-item.is-active .weekly-picker-range::before {
+    content: '';
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    margin-right: 7px;
+    border-radius: 999px;
+    background: var(--accent);
+    vertical-align: middle;
+  }
+
+  .weekly-picker-range {
+    font-family: var(--font-display);
+    letter-spacing: 0.01em;
+  }
+
+  .weekly-picker-meta {
+    flex-shrink: 0;
+    font-size: 11.5px;
+    letter-spacing: 0.03em;
+    color: var(--ink-muted);
+  }
+
+  .weekly-empty .empty-state {
+    padding-bottom: 28px;
+  }
+
+  .weekly-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    padding-bottom: 40px;
+  }
+
+  .weekly-stat-card {
+    padding: 18px 18px 16px;
+  }
+
+  .weekly-card-hint {
+    margin-top: 9px;
+    min-height: 14px;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 14px;
+    letter-spacing: 0.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink-muted);
+  }
+
+  .weekly-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 14px;
+    margin-bottom: 18px;
+  }
+
+  .weekly-panel-meta {
+    font-size: 11.5px;
+    letter-spacing: 0.03em;
+    color: var(--ink-muted);
+  }
+
   .weekly-heat {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -12,6 +175,22 @@
     align-items: center;
     gap: 6px;
     min-width: 0;
+    padding: 2px 0 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .weekly-day:disabled {
+    cursor: default;
+  }
+
+  .weekly-day:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   .weekly-day-name {
@@ -27,10 +206,23 @@
     border-radius: 10px;
     border: 1px solid var(--line-hair);
     background: color-mix(in srgb, var(--line) 62%, transparent);
-    transition: background-color var(--dur-base) ease;
+    transition:
+      background-color var(--dur-base) ease,
+      box-shadow var(--dur-fast) ease,
+      transform var(--dur-fast) ease;
   }
 
-  .weekly-day.is-today .weekly-day-cell {
+  .weekly-day:not(:disabled):hover .weekly-day-cell {
+    box-shadow: 0 0 0 1.5px var(--accent-ring);
+    transform: translateY(-1px);
+  }
+
+  .weekly-day:not(:disabled):active .weekly-day-cell {
+    transform: scale(0.96);
+  }
+
+  .weekly-day.is-today .weekly-day-cell,
+  .weekly-day.is-today:not(:disabled):hover .weekly-day-cell {
     box-shadow: 0 0 0 1.5px var(--accent);
   }
 
@@ -39,11 +231,71 @@
     font-weight: 600;
   }
 
+  .weekly-day.is-future .weekly-day-cell {
+    border-style: dashed;
+    background: color-mix(in srgb, var(--line) 28%, transparent);
+  }
+
+  .weekly-day.is-future .weekly-day-name,
+  .weekly-day.is-future .weekly-day-count {
+    opacity: 0.55;
+  }
+
   .weekly-day-count {
     min-height: 15px;
     font-size: 11px;
     line-height: 15px;
     color: var(--ink-muted);
+  }
+
+  .weekly-review-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    margin-bottom: 16px;
+  }
+
+  .weekly-review-lead {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .weekly-review-title {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--ink);
+  }
+
+  .weekly-review-hint {
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted);
+  }
+
+  .weekly-tabs .seg-btn {
+    min-height: 32px;
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+
+  @media (max-width: 767px), (pointer: coarse) {
+    .weekly-nav-btn,
+    .weekly-week-btn {
+      min-height: 44px;
+    }
+
+    .weekly-nav-btn {
+      min-width: 44px;
+    }
+
+    .weekly-picker-item,
+    .weekly-tabs .seg-btn {
+      min-height: 44px;
+    }
   }
 
   /* ---------- 统计 ---------- */

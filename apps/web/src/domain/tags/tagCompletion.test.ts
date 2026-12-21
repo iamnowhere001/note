@@ -7,6 +7,8 @@ describe('标签补全：识别当前片段', () => {
     expect(detectTagToken('今天 #读书/认', 8)).toEqual({ start: 3, end: 8, prefix: '读书/认' });
     expect(detectTagToken('（#工作）', 4)).toEqual({ start: 1, end: 4, prefix: '工作' });
     expect(detectTagToken('写 #', 3)).toEqual({ start: 2, end: 3, prefix: '' });
+    expect(detectTagToken('写 #5%的', 6)).toEqual({ start: 2, end: 6, prefix: '5%的' });
+    expect(detectTagToken('写 #读书·笔记 后面', 7)).toEqual({ start: 2, end: 8, prefix: '读书·笔' });
   });
 
   it('URL 片段、单词中间的 #、普通文字不触发', () => {
