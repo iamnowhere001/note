@@ -311,10 +311,6 @@
   }
 
   /* ---------- 每日回顾（M14-01）：一次一张的回顾舞台 ---------- */
-  .review-stage {
-    padding-top: 12px;
-  }
-
   .review-bar {
     display: flex;
     align-items: center;
@@ -330,18 +326,6 @@
     font-weight: 600;
     letter-spacing: 0.08em;
     color: var(--ink);
-  }
-
-  .review-progress-sep {
-    margin: 0 5px;
-    font-weight: 400;
-    color: var(--line-strong);
-  }
-
-  .review-dots {
-    display: flex;
-    align-items: center;
-    gap: 2px;
   }
 
   .review-dot {
@@ -360,21 +344,16 @@
     height: 6px;
     border-radius: 999px;
     background: var(--line);
-    transition:
-      width var(--dur-base) var(--ease),
-      background-color var(--dur-base) ease;
+    transition: width var(--dur-base) var(--ease);
   }
 
   .review-dot.is-seen::before {
-    background: color-mix(in srgb, var(--accent) 45%, var(--line));
+    background: var(--accent);
+    opacity: 0.38;
   }
 
   .review-dot.is-current::before {
     width: 20px;
-    background: var(--accent);
-  }
-
-  .review-dot:hover::before {
     background: var(--accent);
   }
 
@@ -390,7 +369,7 @@
     padding: 30px 36px 22px;
     border: 1px solid var(--line-hair);
     border-radius: 22px;
-    background: linear-gradient(155deg, color-mix(in srgb, var(--accent-soft) 22%, var(--surface)), var(--surface) 42%);
+    background: var(--surface);
     box-shadow: var(--shadow-md), inset 0 1px 0 var(--sheen);
   }
 
@@ -424,10 +403,6 @@
     color: var(--ink-muted);
   }
 
-  .review-tags {
-    margin-top: 14px;
-  }
-
   .review-body {
     flex: 1;
     margin-top: 16px;
@@ -448,21 +423,6 @@
     border-top: 1px solid var(--line-hair);
   }
 
-  .review-locate {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    min-height: 32px;
-    font-size: 12.5px;
-    letter-spacing: 0.02em;
-    color: var(--ink-muted);
-    transition: color var(--dur-fast) ease;
-  }
-
-  .review-locate:hover {
-    color: var(--accent);
-  }
-
   .review-controls {
     display: flex;
     align-items: center;
@@ -476,29 +436,10 @@
     min-height: 40px;
   }
 
-  .review-keys {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    margin-top: 12px;
-    font-size: 11.5px;
-    letter-spacing: 0.08em;
-    color: var(--ink-muted);
-  }
-
-  .review-keys span {
-    margin-left: 3px;
-  }
-
   /* 看完后的完成页 */
   .review-done {
-    margin-top: 12px;
-    padding: 50px 32px 36px;
-    border: 1px solid var(--line-hair);
-    border-radius: 22px;
-    background: linear-gradient(160deg, color-mix(in srgb, var(--accent-soft) 28%, var(--surface)), var(--surface) 45%);
-    box-shadow: var(--shadow-md), inset 0 1px 0 var(--sheen);
+    margin-top: 10px;
+    padding: 46px 32px 34px;
     text-align: center;
     animation: note-in 280ms var(--ease);
   }
@@ -513,7 +454,6 @@
     border-radius: 999px;
     background: var(--accent-soft);
     color: var(--accent);
-    box-shadow: inset 0 0 0 1px var(--accent-ring);
   }
 
   .review-done-title {
@@ -530,7 +470,6 @@
     line-height: 1.8;
     letter-spacing: 0.03em;
     color: var(--ink-muted);
-    text-wrap: pretty;
   }
 
   .review-done-tags {
@@ -539,12 +478,6 @@
     justify-content: center;
     gap: 6px;
     margin-top: 16px;
-  }
-
-  .review-done-tag-count {
-    margin-left: 5px;
-    font-size: 11px;
-    color: var(--ink-muted);
   }
 
   .review-done-actions {
@@ -590,8 +523,7 @@
     }
 
     .review-done {
-      padding: 38px 20px 28px;
-      border-radius: 18px;
+      padding: 36px 20px 26px;
     }
 
     .review-done-title {
@@ -600,10 +532,6 @@
   }
 
   @media (max-width: 767px), (pointer: coarse) {
-    .review-locate {
-      min-height: 44px;
-    }
-
     .review-dot {
       width: 28px;
       height: 40px;

@@ -34,6 +34,7 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
   const [index, setIndex] = useState(0);
   const [finished, setFinished] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
+  const doneRef = useRef<HTMLElement>(null);
   const tags = useMemo(() => tagCounts(notes), [notes]);
 
   useEffect(() => {
@@ -88,6 +89,11 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
     if (currentId === null) return;
     recordReviewed(date, [currentId]);
   }, [date, currentId]);
+
+  // 看完最后一张后焦点落在完成页，键盘/读屏用户不会丢失位置
+  useEffect(() => {
+    if (finished) doneRef.current?.focus({ preventScroll: true });
+  }, [finished]);
 
   const scrollToStage = useCallback(() => {
     window.requestAnimationFrame(() => {
@@ -203,7 +209,7 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
             {emptyHint && <p className="empty-state-hint">{emptyHint}</p>}
           </div>
         ) : finished ? (
-          <section className="review-done" aria-label={COPY.reviewDoneTitle}>
+          <section ref={doneRef} tabIndex={-1} className="panel review-done outline-none" aria-label={COPY.reviewDoneTitle}>
             <span className="review-done-mark" aria-hidden="true">
               <IconBook size={20} />
             </span>
@@ -221,8 +227,8 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
                     title={tagLinkTitle(t.name)}
                     onClick={() => actions.onTag(t.name)}
                   >
-                    #{t.name}
-                    <span className="review-done-tag-count tabular">{t.count}</span>
+                    #{t.name}{' '}
+                    <span className="tabular text-[11px] text-[var(--ink-muted)]">{t.count}</span>
                   </button>
                 ))}
               </div>

@@ -50,12 +50,10 @@ export function ReviewStage({ note, now, index, total, onPrev, onNext, onJump, o
       <div className="review-bar">
         <span className="review-progress tabular" role="status" aria-live="polite" aria-label={reviewProgressLabel(index, total)}>
           {index + 1}
-          <span className="review-progress-sep" aria-hidden="true">
-            /
-          </span>
+          <span aria-hidden="true"> / </span>
           {total}
         </span>
-        <div className="review-dots">
+        <div className="flex items-center gap-0.5">
           {Array.from({ length: total }, (_, i) => (
             <button
               key={i}
@@ -81,7 +79,7 @@ export function ReviewStage({ note, now, index, total, onPrev, onNext, onJump, o
         </header>
 
         {tags.length > 0 && (
-          <div className="memo-tags review-tags">
+          <div className="memo-tags">
             {tags.map((t) => (
               <button key={t.key} type="button" className="tag-inline" title={tagLinkTitle(t.name)} onClick={() => onTag(t.name)}>
                 {t.text}
@@ -98,7 +96,7 @@ export function ReviewStage({ note, now, index, total, onPrev, onNext, onJump, o
         {note.attachmentIds.length > 0 && <AttachmentGrid ids={note.attachmentIds} />}
 
         <footer className="review-card-foot">
-          <button type="button" className="review-locate" onClick={() => onLocate(note.id)}>
+          <button type="button" className="btn btn-text btn-sm -ml-2" onClick={() => onLocate(note.id)}>
             {COPY.reviewLocate}
             <IconArrowRight size={13} />
           </button>
@@ -114,10 +112,11 @@ export function ReviewStage({ note, now, index, total, onPrev, onNext, onJump, o
         </button>
       </div>
 
-      <p className="review-keys" aria-hidden="true">
-        <kbd className="kbd">←</kbd>
-        <kbd className="kbd">→</kbd>
-        <span>{COPY.reviewKeysHint}</span>
+      <p
+        className="review-keys mt-3 text-center text-[11.5px] tracking-[0.08em] text-[var(--ink-muted)]"
+        aria-hidden="true"
+      >
+        <kbd className="kbd">←</kbd> <kbd className="kbd">→</kbd> {COPY.reviewKeysHint}
       </p>
     </section>
   );
