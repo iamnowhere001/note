@@ -8,13 +8,15 @@ import { IconEdit, IconMore, IconMove, IconPin, IconTrash } from './Icon.tsx';
 interface Props {
   node: TagNode;
   onAction: (key: string, action: TagMenuAction) => void;
+  /** row：侧栏行尾（悬停/聚焦时与计数同槽互换）；inline：标签页页头常显按钮 */
+  variant?: 'row' | 'inline';
 }
 
 const MENU_WIDTH = 208;
 const MENU_HEIGHT = 210;
 
 /** 标签行尾的「…」菜单：置顶 / 编辑名称图标 / 移动 / 删除；Esc 关闭并归还焦点 */
-export function TagMenu({ node, onAction }: Props) {
+export function TagMenu({ node, onAction, variant = 'row' }: Props) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -108,17 +110,18 @@ export function TagMenu({ node, onAction }: Props) {
       <button
         ref={btnRef}
         type="button"
-        className="tag-more"
+        className={variant === 'inline' ? 'icon-btn tag-head-more' : 'tag-more'}
         aria-label={`${COPY.tagMore}：${node.name}`}
         aria-haspopup="menu"
         aria-expanded={open}
+        title={variant === 'inline' ? COPY.tagMore : undefined}
         onClick={(e) => {
           e.stopPropagation();
           if (open) close(false);
           else setOpen(true);
         }}
       >
-        <IconMore size={15} />
+        <IconMore size={variant === 'inline' ? 17 : 15} />
       </button>
       {open &&
         pos &&

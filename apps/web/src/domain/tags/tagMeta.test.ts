@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  clearTagOrder,
   migrateTagMeta,
   normalizeTagIcon,
   readTagMeta,
   removeTagMeta,
   setTagIcon,
+  setTagOrders,
   setTagPinned,
   TAG_META_SETTING_KEY,
   writeTagMeta,
@@ -76,5 +78,36 @@ describe('标签元数据（置顶 / 图标）', () => {
     });
     expect(removeTagMeta(meta, 'a', false)).toEqual({ 'a/b': { icon: '📚' }, ab: { icon: 'x' } });
     expect(removeTagMeta(meta, 'a', true)).toEqual({ ab: { icon: 'x' } });
+  });
+
+  it('自定义顺序 order 只接受非负整数，读写保留其它元数据，空条目剔除', () => {
+    const meta = readTagMeta({
+      tagMeta: {
+        Inbox: { order: 2, icon: '📥' },
+        bad1: { order: -1 },
+        bad2: { order: 1.5 },
+        bad3: { order: '1' },
+        zero: { order: 0 },
+      },
+    });
+    expect(meta).toEqual({ inbox: { order: 2, icon: '📥' }, zero: { order: 0 } });
+    expect(writeTagMeta({ other: 1 }, meta)).toEqual({
+      other: 1,
+      tagMeta: { inbox: { order: 2, icon: '📥' }, zero: { order: 0 } },
+    });
+  });
+
+  it('setTagOrders 按同级序号重写并清除未列出的 order；clearTagOrder 只保留置顶与图标', () => {
+    const base = { a: { pinned: true, icon: '⭐', order: 5 }, b: { order: 1 }, c: { icon: '💡' } };
+    expect(setTagOrders(base, { b: 0, c: 1, bad: -2 })).toEqual({
+      a: { pinned: true, icon: '⭐' },
+      b: { order: 0 },
+      c: { icon: '💡', order: 1 },
+    });
+    expect(clearTagOrder(base)).toEqual({ a: { pinned: true, icon: '⭐' }, c: { icon: '💡' } });
+    expect(setTagPinned({ a: { order: 3 } }, 'a', false)).toEqual({ a: { order: 3 } });
+    expect(setTagIcon({ a: { order: 3 } }, 'a', null)).toEqual({ a: { order: 3 } });
+    expect(migrateTagMeta({ a: { order: 1 } }, 'a', 'x', false)).toEqual({ x: { order: 1 } });
+    expect(removeTagMeta({ a: { order: 1 } }, 'a', false)).toEqual({});
   });
 });

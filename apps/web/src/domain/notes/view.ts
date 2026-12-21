@@ -191,6 +191,8 @@ export interface TagNode {
   pinned: boolean;
   /** 自定义图标（emoji/符号），无则为 null（展示为 #） */
   icon: string | null;
+  /** 同级自定义排序序号，无则为 null（按默认：卡片数倒序、名称） */
+  order: number | null;
   children: TagNode[];
 }
 
@@ -248,10 +250,16 @@ function toTagNodes(map: Map<string, MutableTagNode>, meta: TagMetaMap): TagNode
       totalCount: m.all.size,
       pinned: meta[m.key]?.pinned === true,
       icon: meta[m.key]?.icon ?? null,
+      order: meta[m.key]?.order ?? null,
       children: toTagNodes(m.children, meta),
     }))
     .sort((a, b) => {
       if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      if (a.order !== null || b.order !== null) {
+        if (a.order === null) return 1;
+        if (b.order === null) return -1;
+        if (a.order !== b.order) return a.order - b.order;
+      }
       return b.totalCount - a.totalCount || a.name.localeCompare(b.name, 'zh-CN');
     });
 }

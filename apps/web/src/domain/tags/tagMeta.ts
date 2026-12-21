@@ -1,9 +1,11 @@
-/** 标签元数据（置顶 / 图标）：存于同步 settings.value.tagMeta，见 ADR-0007。纯函数，无 IO。 */
+/** 标签元数据（置顶 / 图标 / 同级自定义顺序）：存于同步 settings.value.tagMeta，见 ADR-0007、ADR-0020。纯函数，无 IO。 */
 import { graphemeLength, tagNameKey } from '@note/core';
 
 export interface TagMeta {
   pinned?: boolean;
   icon?: string;
+  /** 同级自定义排序序号（非负整数，越小越靠前）；缺失时按默认排序排在同级末尾 */
+  order?: number;
 }
 
 export type TagMetaMap = Record<string, TagMeta>;
@@ -33,7 +35,8 @@ function cleanEntry(raw: unknown): TagMeta | null {
     const icon = normalizeTagIcon(rec.icon);
     if (icon) meta.icon = icon;
   }
-  return meta.pinned || meta.icon ? meta : null;
+  if (typeof rec.order === 'number' && Number.isInteger(rec.order) && rec.order >= 0) meta.order = rec.order;
+  return meta.pinned || meta.icon || meta.order !== undefined ? meta : null;
 }
 
 /** 从 settings.value 读取标签元数据：键规范化为 tag key，损坏条目静默忽略 */
@@ -73,7 +76,7 @@ export function setTagPinned(meta: TagMetaMap, key: string, pinned: boolean): Ta
   const cur = { ...(out[k] ?? {}) };
   if (pinned) cur.pinned = true;
   else delete cur.pinned;
-  if (cur.pinned || cur.icon) out[k] = cur;
+  if (cur.pinned || cur.icon || cur.order !== undefined) out[k] = cur;
   else delete out[k];
   return out;
 }
@@ -87,8 +90,40 @@ export function setTagIcon(meta: TagMetaMap, key: string, icon: string | null): 
   const cur = { ...(out[k] ?? {}) };
   if (normalized) cur.icon = normalized;
   else delete cur.icon;
-  if (cur.pinned || cur.icon) out[k] = cur;
+  if (cur.pinned || cur.icon || cur.order !== undefined) out[k] = cur;
   else delete out[k];
+  return out;
+}
+
+function withoutOrder(v: TagMeta): TagMeta {
+  const next: TagMeta = {};
+  if (v.pinned) next.pinned = true;
+  if (v.icon) next.icon = v.icon;
+  return next;
+}
+
+/** 按「同级分组内序号」重写全部 order：未出现在 order 里的标签清除自定义顺序 */
+export function setTagOrders(meta: TagMetaMap, order: Record<string, number>): TagMetaMap {
+  const out: TagMetaMap = {};
+  for (const [k, v] of Object.entries(meta)) {
+    const rest = withoutOrder(v);
+    if (rest.pinned || rest.icon) out[tagNameKey(k)] = rest;
+  }
+  for (const [k, n] of Object.entries(order)) {
+    if (!Number.isInteger(n) || n < 0) continue;
+    const key = tagNameKey(k);
+    out[key] = { ...(out[key] ?? {}), order: n };
+  }
+  return out;
+}
+
+/** 恢复默认排序：清除所有 order，保留置顶/图标，空条目剔除 */
+export function clearTagOrder(meta: TagMetaMap): TagMetaMap {
+  const out: TagMetaMap = {};
+  for (const [k, v] of Object.entries(meta)) {
+    const rest = withoutOrder(v);
+    if (rest.pinned || rest.icon) out[tagNameKey(k)] = rest;
+  }
   return out;
 }
 

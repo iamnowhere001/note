@@ -40,6 +40,20 @@
       margin-top: -22px;
     }
 
+    .side-tool {
+      min-width: 36px;
+      height: 36px;
+    }
+
+    .tag-search-input {
+      height: 40px;
+    }
+
+    .tag-search-clear {
+      width: 34px;
+      height: 34px;
+    }
+
     .composer-footer {
       flex-wrap: wrap;
     }

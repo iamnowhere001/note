@@ -5,10 +5,12 @@ import type { SyncEngine } from '@note/sync';
 import { COPY, tagDeletedToast } from '../design/copy.ts';
 import type { TagChange, TagDeletePlan, TagMovePlan } from '../domain/tags/tagActions.ts';
 import {
+  clearTagOrder,
   migrateTagMeta,
   readTagMeta,
   removeTagMeta,
   setTagIcon,
+  setTagOrders,
   setTagPinned,
   writeTagMeta,
   type TagMetaMap,
@@ -139,5 +141,14 @@ export function useTagActions({
     [activeTagKey, applyChanges, engine, metaOf, navigate, saveMeta, showToast, store],
   );
 
-  return { dialog, onOpen, onClose, onEditSubmit, onMoveSubmit, onDeleteSubmit };
+  const onSortSave = useCallback(
+    (order: Record<string, number> | null) => {
+      const before = metaOf();
+      const next = order === null ? clearTagOrder(before) : setTagOrders(before, order);
+      saveMeta(next);
+    },
+    [metaOf, saveMeta],
+  );
+
+  return { dialog, onOpen, onClose, onEditSubmit, onMoveSubmit, onDeleteSubmit, onSortSave };
 }

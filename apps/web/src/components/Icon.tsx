@@ -367,3 +367,19 @@ export function IconAt({ size = 16, className }: IconProps) {
     </svg>
   );
 }
+
+/** 六点拖动把手（标签排序弹窗） */
+export function IconGrip({ size = 14, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 14 14" className={className} aria-hidden="true">
+      <g fill="currentColor">
+        <circle cx="5" cy="3.5" r="1.15" />
+        <circle cx="9" cy="3.5" r="1.15" />
+        <circle cx="5" cy="7" r="1.15" />
+        <circle cx="9" cy="7" r="1.15" />
+        <circle cx="5" cy="10.5" r="1.15" />
+        <circle cx="9" cy="10.5" r="1.15" />
+      </g>
+    </svg>
+  );
+}

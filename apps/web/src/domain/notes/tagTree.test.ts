@@ -95,4 +95,41 @@ describe('多级标签树', () => {
     expect(findTagNode(tree, '得到')?.children.map((n) => n.key)).toEqual(['得到/课程', '得到/电子书']);
     expect(findTagNode(tree, '得到/课程')?.pinned).toBe(true);
   });
+
+  it('同级自定义 order 优先于默认计数排序，置顶仍在最前；无 order 的排在已排序之后', () => {
+    const notes = [
+      note('n1', '#a'),
+      note('n2', '#a'),
+      note('n3', '#a'),
+      note('n4', '#b'),
+      note('n5', '#c'),
+      note('n6', '#c'),
+      note('n7', '#p'),
+      note('n8', '#p'),
+      note('n9', '#p'),
+      note('n10', '#p'),
+      note('n11', '#a/子1'),
+      note('n12', '#a/子2'),
+      note('n13', '#a/子2'),
+    ];
+    const plain = buildTagTree(notes);
+    expect(plain.map((n) => n.key)).toEqual(['a', 'p', 'c', 'b']);
+    expect(plain[0]?.order).toBeNull();
+
+    const tree = buildTagTree(notes, {
+      b: { order: 0 },
+      c: { order: 1 },
+      p: { pinned: true, order: 5 },
+      a: { order: 2 },
+      'a/子1': { order: 1 },
+      'a/子2': { order: 0 },
+    });
+    expect(tree.map((n) => n.key)).toEqual(['p', 'b', 'c', 'a']);
+    expect(findTagNode(tree, 'a')?.order).toBe(2);
+    expect(findTagNode(tree, 'a')?.children.map((n) => n.key)).toEqual(['a/子2', 'a/子1']);
+
+    // 仅部分标签有 order：有 order 的在前，未排序的按默认计数倒序接在后面
+    const partial = buildTagTree(notes, { p: { pinned: true }, b: { order: 0 } });
+    expect(partial.map((n) => n.key)).toEqual(['p', 'b', 'a', 'c']);
+  });
 });

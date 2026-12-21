@@ -231,6 +231,18 @@ export const COPY = {
   tagDeleteNoChange: '没有可删除的卡片。',
   tagExpand: '展开',
   tagCollapse: '折叠',
+  tagSearch: '搜索标签',
+  tagSearchPlaceholder: '搜索标签…',
+  tagSearchClear: '清空搜索',
+  tagSearchEmpty: '没有找到匹配的标签。',
+  tagSort: '排序',
+  tagSortTitle: '标签排序',
+  tagSortHint: '拖动或使用上下按钮调整同级顺序；置顶标签始终在最前。',
+  tagSortDrag: '拖动排序',
+  tagSortUp: '上移',
+  tagSortDown: '下移',
+  tagSortReset: '恢复默认',
+  tagSortSave: '保存',
   tagBreadcrumb: '标签路径',
   tagSubtabs: '子标签',
   tagScopeLabel: '标签范围',
@@ -396,6 +408,18 @@ export function placeholderAt(index: number): string {
 
 export function tagSelfEmpty(subtreeCount: number): string {
   return subtreeCount > 0 ? `这个标签本身还没有卡片；子标签下有 ${subtreeCount} 张。` : COPY.tagEmpty;
+}
+
+export function tagSearchCount(count: number): string {
+  return `找到 ${count} 个标签`;
+}
+
+export function tagCountLabel(count: number): string {
+  return `共 ${count} 个标签`;
+}
+
+export function tagSortMoved(name: string, index: number): string {
+  return `已将 ${name} 移到第 ${index} 位`;
 }
 
 export function flomoConfirmLabel(count: number): string {

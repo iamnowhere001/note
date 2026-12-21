@@ -34,6 +34,174 @@
     color: var(--ink-muted);
   }
 
+  /* 标签区头部（计数 + 搜索/排序）与内部滚动：长标签列表不把回收站挤到屏幕外 */
+  .side-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 26px;
+  }
+
+  .side-label-tags {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .side-count {
+    font-size: 10.5px;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted);
+    opacity: 0.72;
+  }
+
+  .side-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .side-tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 5px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    transition:
+      background-color var(--dur-fast) ease,
+      color var(--dur-fast) ease;
+  }
+
+  .side-tool:hover:not(:disabled),
+  .side-tool.is-active {
+    background: var(--accent-wash);
+    color: var(--ink);
+  }
+
+  .side-tool:disabled {
+    opacity: 0.38;
+    cursor: default;
+  }
+
+  .side-tool-text {
+    padding: 0 6px;
+  }
+
+  /* 侧栏中部可滚动、底部回收站常驻可见 */
+  .side-scroll {
+    margin-right: -6px;
+    padding-right: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .tag-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-top: 6px;
+  }
+
+  .tag-search-icon {
+    position: absolute;
+    left: 9px;
+    color: var(--ink-muted);
+    pointer-events: none;
+  }
+
+  .tag-search-input {
+    width: 100%;
+    height: 32px;
+    padding: 0 28px 0 27px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface);
+    font-size: 12.5px;
+    color: var(--ink);
+    outline: none;
+    transition:
+      border-color var(--dur-fast) ease,
+      box-shadow var(--dur-fast) ease;
+  }
+
+  .tag-search-input::placeholder {
+    color: var(--ink-muted);
+    opacity: 0.72;
+  }
+
+  .tag-search-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+
+  .tag-search-clear {
+    position: absolute;
+    right: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    color: var(--ink-muted);
+  }
+
+  .tag-search-clear:hover {
+    color: var(--ink);
+    background: var(--accent-wash);
+  }
+
+  .tag-search-meta {
+    margin: 6px 2px 0;
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+
+  .tag-mark {
+    padding: 0 1px;
+    border-radius: 3px;
+    background: var(--highlight);
+    color: var(--ink);
+  }
+
+  .tag-caret.is-static {
+    opacity: 0.42;
+  }
+
+  .tag-caret.is-static svg {
+    transform: none;
+  }
+
+  .tag-tip {
+    position: fixed;
+    z-index: 80;
+    max-width: 260px;
+    overflow: hidden;
+    padding: 5px 8px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 11.5px;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: var(--shadow-md);
+    animation: tag-tip-in var(--dur-fast) ease;
+  }
+
+  @keyframes tag-tip-in {
+    from {
+      opacity: 0;
+      transform: translateY(-2px);
+    }
+  }
+
   .nav-item {
     position: relative;
     display: flex;
@@ -510,6 +678,204 @@
     background: var(--line-hair);
   }
 
+  /* 标签排序弹窗：同级拖拽/上下移动，展开子级单独排序 */
+  .tag-sort-panel {
+    display: flex;
+    flex-direction: column;
+    max-width: 420px;
+    max-height: 82vh;
+  }
+
+  .sort-hint {
+    margin: -4px 0 10px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--ink-muted);
+  }
+
+  .sort-list,
+  .sort-children {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .sort-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0 -6px;
+    padding: 0 6px 4px;
+    overflow-y: auto;
+  }
+
+  .sort-children {
+    margin-top: 2px;
+  }
+
+  .sort-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 40px;
+    padding-right: 6px;
+    border-radius: 10px;
+    transition:
+      background-color var(--dur-fast) ease,
+      opacity var(--dur-fast) ease;
+  }
+
+  .sort-item:hover {
+    background: var(--accent-wash);
+  }
+
+  .sort-item.is-dragging {
+    opacity: 0.45;
+  }
+
+  .sort-item.is-drop-before::before,
+  .sort-item.is-drop-after::after {
+    content: '';
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+
+  .sort-item.is-drop-before::before {
+    top: -2px;
+  }
+
+  .sort-item.is-drop-after::after {
+    bottom: -2px;
+  }
+
+  .sort-handle,
+  .sort-caret,
+  .sort-move {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 7px;
+    color: var(--ink-muted);
+    transition:
+      color var(--dur-fast) ease,
+      background-color var(--dur-fast) ease,
+      opacity var(--dur-fast) ease;
+  }
+
+  .sort-handle {
+    width: 26px;
+    height: 32px;
+    opacity: 0.55;
+    cursor: grab;
+  }
+
+  .sort-handle:hover,
+  .sort-handle:focus-visible {
+    opacity: 1;
+    color: var(--ink);
+    background: var(--accent-wash);
+  }
+
+  .sort-caret {
+    width: 22px;
+    height: 32px;
+    opacity: 0.7;
+  }
+
+  .sort-caret svg {
+    transition: transform var(--dur-fast) var(--ease);
+  }
+
+  .sort-caret[aria-expanded='false'] svg {
+    transform: rotate(-90deg);
+  }
+
+  .sort-caret:hover {
+    opacity: 1;
+    color: var(--ink);
+  }
+
+  .sort-label {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--ink);
+  }
+
+  .sort-moves {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 1px;
+    opacity: 0;
+    transition: opacity var(--dur-fast) ease;
+  }
+
+  .sort-item:hover .sort-moves,
+  .sort-item:focus-within .sort-moves {
+    opacity: 1;
+  }
+
+  .sort-move {
+    width: 26px;
+    height: 28px;
+  }
+
+  .sort-move:hover:not(:disabled) {
+    color: var(--ink);
+    background: var(--accent-wash);
+  }
+
+  .sort-move:disabled {
+    opacity: 0.28;
+    cursor: default;
+  }
+
+  .sort-up {
+    transform: rotate(-90deg);
+  }
+
+  .sort-down {
+    transform: rotate(90deg);
+  }
+
+  .sort-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line-hair);
+  }
+
+  .sort-foot-actions {
+    display: inline-flex;
+    gap: 8px;
+  }
+
+  @media (hover: none) {
+    .sort-moves {
+      opacity: 0.85;
+    }
+
+    .sort-handle,
+    .sort-move {
+      width: 36px;
+      height: 40px;
+    }
+  }
+
   .dialog-panel {
     width: 100%;
     max-width: 460px;
@@ -518,6 +884,10 @@
     border: 1px solid var(--line-hair);
     background: var(--surface);
     box-shadow: var(--shadow-overlay);
+  }
+
+  .dialog-panel:focus {
+    outline: none;
   }
 
   .dialog-head {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import type { LocalNote } from '@note/sync';
 import { tagNameKey } from '@note/core';
 import {
@@ -14,7 +14,7 @@ import { normalizeTagIcon, TAG_ICON_PRESETS } from '../domain/tags/tagMeta.ts';
 import { normalizeTagTarget, planTagRename } from '../domain/tags/tagRename.ts';
 import type { TagDialogRequest, TagEditPayload } from '../types.ts';
 import { findTagNode, type TagNode } from '../domain/notes/view.ts';
-import { IconClose } from './Icon.tsx';
+import { DialogShell } from './DialogShell.tsx';
 
 interface Props {
   request: TagDialogRequest | null;
@@ -24,47 +24,6 @@ interface Props {
   onEditSubmit: (payload: TagEditPayload) => void;
   onMoveSubmit: (plan: TagMovePlan) => void;
   onDeleteSubmit: (plan: TagDeletePlan) => void;
-}
-
-function DialogShell({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      e.stopPropagation();
-      onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      prev?.focus?.();
-    };
-  }, [onClose]);
-
-  return (
-    <div
-      className="overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="tag-dialog-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="dialog-panel pop-in">
-        <div className="dialog-head">
-          <h2 id="tag-dialog-title" className="dialog-title">
-            {title}
-          </h2>
-          <button type="button" className="icon-btn dialog-close" aria-label={COPY.close} onClick={onClose}>
-            <IconClose />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
 }
 
 function DialogActions({

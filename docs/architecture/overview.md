@@ -57,7 +57,7 @@
 |---|---|---|
 | `notes/` | `view.ts` `heat.ts` `related.ts` `conflicts.ts` `capsules.ts` `onThisDay.ts` `historyOpen.ts` `trash.ts` | 时间线分组/统计/标签树、热力、卡片联想、冲突配对与差异、时间胶囊、那年今日、版本历史弹窗总线、回收站到期 |
 | `search/` | `pinyin.ts` `searchCompletion.ts` `searchPrefs.ts` `savedSearches.ts` | 拼音/首字母派生索引、搜索框补全、最近搜索与排序偏好、主题（保存的搜索） |
-| `tags/` | `tagActions.ts` `tagCompletion.ts` `tagExport.ts` `tagMeta.ts` `tagRename.ts` | 标签移动/删除计划、`#` 补全、按标签导出 Markdown、标签元数据（置顶/图标）、重命名/合并计划 |
+| `tags/` | `tagActions.ts` `tagCompletion.ts` `tagExport.ts` `tagFilter.ts` `tagMeta.ts` `tagRename.ts` `tagSort.ts` | 标签移动/删除计划、`#` 补全、按标签导出 Markdown、侧栏标签搜索过滤、标签元数据（置顶/图标/同级顺序）、重命名/合并计划、排序纯逻辑 |
 | `review/` | `reviewPrefs.ts` `reviewRhythm.ts` `reviewStatus.ts` `weekly.ts` | 回顾偏好与本地盐值、回顾节律、托盘回顾态、每周回顾 |
 | `transfer/` | `export.ts` `zip.ts` `flomo.ts` `flomo-html.ts` `flomo-parse.ts` `backup.ts` `attachments.ts` `attachment-blobs.ts` `attachment-format.ts` `attachment-registry.ts` `image-process.ts` | 导出/导入、无依赖 ZIP、flomo 解析、每周逻辑备份、附件流水线与图片缓存 |
 | `prefs/` | `fontPrefs.ts` `smartPrefs.ts` `shortcutPrefs.ts` `settingsNav.ts` | 字体偏好、本地智能开关、全局快捷键偏好、设置分类收敛 |
@@ -98,7 +98,7 @@
 | 新增文案 | `apps/web/src/design/copy.ts`（设置专属放 `settingsCopy.ts`） | `copy.test.ts` 键快照 |
 | 新增设计令牌 | `apps/web/src/styles/tokens.css` + `design/tokens.ts` 同步 | `tokens.test.ts` 对比度；不得改 11 个不变量色值 |
 | 新增文档 | 放到 `docs/` 对应子目录并在 `docs/README.md` 登记一行 | `pnpm verify:guards`（断链/索引行号） |
-| 新决策 | `docs/adr/0019-*.md`（下一号） + `docs/README.md` 登记 | 协议/schema/状态机语义变更必须先有 ADR |
+| 新决策 | `docs/adr/0021-*.md`（下一号） + `docs/README.md` 登记 | 协议/schema/状态机语义变更必须先有 ADR |
 
 ## 5. 质量门（一条命令：`pnpm verify`）
 

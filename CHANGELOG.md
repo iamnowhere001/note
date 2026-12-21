@@ -6,6 +6,7 @@
 
 ### Added
 
+- **M13-01 标签栏体验升级（搜索、自定义排序、键盘导航与标签页操作菜单）**：侧栏标签栏升级：标签搜索（按段名/路径过滤、保留祖先链、命中高亮、回车直达、空态）、自定义排序弹窗（同级拖拽/上下移动/展开子级/恢复默认，写入 tagMeta.order 并跨刷新持久化，ADR-0020）、标签树方向键导航与仅截断时显示的自定义完整路径提示、侧栏中部滚动且回收站常驻底部、标签页页头「…」操作菜单。；偏差：不做跨父级拖拽（移动仍走「移动到…」）与拼音标签搜索；保存排序会为现有全部标签写入同级 order（新标签默认排在已排序兄弟之后）；未改协议与服务端。；验证：web 单测 52 文件 251 例全过（新增 tagSort/tagFilter 及 tagMeta/tagTree/copy 用例），pnpm verify 全绿（JS 194.5KB / CSS 14.6KB），e2e a11y/cohesion/critical-path/visual 12 例通过，headless 实测浅/深色与 390px 的搜索、排序、拖拽、键盘、置顶边界与刷新持久化。
 - **部署路线 A/B：不绑信用卡、零必填机密的一键部署**：完成：Worker 新增 D1 分块对象存储（无 R2 绑定也能存图片/备份）、首次请求自动迁移、`/setup` 页面 60 分钟窗口内一键生成连接链接（`/#setup=<token>` 自动填入设置）；`deploy/` 重新生成，`wrangler.toml` 只声明 D1（无 database_id、无 R2）、`package.json` 无必填机密表单；桌面端设置新增「用 Cloudflare 令牌一键部署」（仅建 D1 + Worker，不建 R2，自动开通 workers.dev 并回填连接信息），构建时内嵌 `deploy/` 产物；`docs/deploy.md`、README、自部署脚本同步更新。；偏差：Cloudflare API 不允许浏览器跨源，路线 B 仅桌面端可用；复用 lock 中已有 reqwest/rustls/ring 与 sha2，未引入新的 crate 包；真实 Cloudflare 账号下的按钮部署与令牌部署尚未端到端实测（仅 wrangler dry-run、单测与桌面端 Rust 单测覆盖）。；验证：`pnpm verify` 全绿；桌面端 `cargo test --lib` 17 例全过（含 deploy 7 例）；`pnpm selfhost:bundle` 重新生成 deploy/ 40 个条目。
 
 ## [0.1.1] - 2026-12-20

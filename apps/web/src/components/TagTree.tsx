@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { COPY } from '../design/copy.ts';
 import type { TagMenuAction } from '../types.ts';
 import { tagAncestors, type TagNode } from '../domain/notes/view.ts';
@@ -10,6 +11,10 @@ interface Props {
   activeTag: string | null;
   onSelect: (key: string) => void;
   onTagAction: (key: string, action: TagMenuAction) => void;
+  /** 搜索过滤中的查询串：非空时全部展开、显示命中高亮并禁用折叠 */
+  query?: string;
+  /** 命中标签 key（用于高亮命中段名） */
+  matched?: ReadonlySet<string>;
 }
 
 function collectPinnedAncestors(nodes: TagNode[], out: Set<string>): void {
@@ -19,13 +24,56 @@ function collectPinnedAncestors(nodes: TagNode[], out: Set<string>): void {
   }
 }
 
-/** 侧栏多级标签树：顶层默认展开、更深层默认折叠；激活标签与置顶标签的祖先链自动展开 */
-export function TagTree({ nodes, activeTag, onSelect, onTagAction }: Props) {
+function highlightNeedleOf(query: string | undefined): string {
+  if (!query) return '';
+  const norm = query.normalize('NFKC').trim().toLowerCase().replace(/^#+/u, '');
+  if (!norm) return '';
+  return norm.includes('/') ? (norm.split('/').pop() ?? '') : norm;
+}
+
+function Highlight({ text, needle }: { text: string; needle: string }) {
+  if (!needle) return <>{text}</>;
+  const idx = text.toLowerCase().indexOf(needle);
+  if (idx < 0) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <mark className="tag-mark">{text.slice(idx, idx + needle.length)}</mark>
+      {text.slice(idx + needle.length)}
+    </>
+  );
+}
+
+/** 侧栏多级标签树：顶层默认展开、更深层默认折叠；激活/置顶祖先链自动展开；支持搜索高亮与方向键导航 */
+export function TagTree({ nodes, activeTag, onSelect, onTagAction, query, matched }: Props) {
   const [overrides, setOverrides] = useState<ReadonlyMap<string, boolean>>(() => new Map());
+  const [tip, setTip] = useState<{ text: string; left: number; top: number } | null>(null);
+  const rootRef = useRef<HTMLUListElement>(null);
+  const itemRefs = useRef(new Map<string, HTMLButtonElement>());
+  const filtering = !!query && query.trim().length > 0;
+  const needle = filtering ? highlightNeedleOf(query) : '';
+
   const ancestors = new Set(activeTag ? tagAncestors(activeTag) : []);
   collectPinnedAncestors(nodes, ancestors);
 
+  useEffect(() => {
+    if (!activeTag) return;
+    itemRefs.current.get(activeTag)?.scrollIntoView({ block: 'nearest' });
+  }, [activeTag]);
+
+  useEffect(() => {
+    if (!tip) return;
+    const hide = () => setTip(null);
+    window.addEventListener('scroll', hide, true);
+    window.addEventListener('resize', hide);
+    return () => {
+      window.removeEventListener('scroll', hide, true);
+      window.removeEventListener('resize', hide);
+    };
+  }, [tip]);
+
   const isOpen = (key: string, depth: number): boolean => {
+    if (filtering) return true;
     if (ancestors.has(key)) return true;
     const manual = overrides.get(key);
     if (manual !== undefined) return manual;
@@ -42,8 +90,61 @@ export function TagTree({ nodes, activeTag, onSelect, onTagAction }: Props) {
     });
   };
 
+  const focusKey = (key: string) => itemRefs.current.get(key)?.focus();
+  const visibleItems = () =>
+    [...(rootRef.current?.querySelectorAll<HTMLButtonElement>('.tag-item') ?? [])];
+
+  const onItemKeyDown = (
+    e: ReactKeyboardEvent<HTMLButtonElement>,
+    node: TagNode,
+    depth: number,
+    open: boolean,
+  ) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const hasChildren = node.children.length > 0;
+    const parentKey = node.key.includes('/') ? node.key.slice(0, node.key.lastIndexOf('/')) : null;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const items = visibleItems();
+      const idx = items.indexOf(e.currentTarget);
+      items[idx + (e.key === 'ArrowDown' ? 1 : -1)]?.focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      visibleItems()[0]?.focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      const items = visibleItems();
+      items[items.length - 1]?.focus();
+    } else if (e.key === 'ArrowRight') {
+      if (!hasChildren) return;
+      e.preventDefault();
+      if (!open && !filtering) toggle(node.key, depth);
+      else focusKey(node.children[0]!.key);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (open && hasChildren && !filtering) toggle(node.key, depth);
+      else if (parentKey) focusKey(parentKey);
+    }
+  };
+
+  const showTip = (name: string, el: HTMLButtonElement) => {
+    const label = el.querySelector<HTMLElement>('.tag-name');
+    if (!label || label.scrollWidth <= label.clientWidth + 1) {
+      setTip(null);
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    const maxW = 260;
+    const top = rect.bottom + 6 + 30 > window.innerHeight ? Math.max(8, rect.top - 32) : rect.bottom + 6;
+    setTip({
+      text: `#${name}`,
+      left: Math.max(8, Math.min(rect.left + 4, window.innerWidth - maxW - 8)),
+      top,
+    });
+  };
+
   const render = (list: TagNode[], depth: number, className: string): ReactNode => (
-    <ul className={className}>
+    <ul ref={depth === 0 ? rootRef : undefined} className={className}>
       {list.map((node) => {
         const hasChildren = node.children.length > 0;
         const open = hasChildren && isOpen(node.key, depth);
@@ -51,7 +152,7 @@ export function TagTree({ nodes, activeTag, onSelect, onTagAction }: Props) {
         return (
           <li key={node.key} className="tag-node">
             <div className={`tag-row${active ? ' is-active' : ''}`}>
-              {hasChildren ? (
+              {hasChildren && !filtering ? (
                 <button
                   type="button"
                   className="tag-caret"
@@ -62,12 +163,22 @@ export function TagTree({ nodes, activeTag, onSelect, onTagAction }: Props) {
                   <IconCaret />
                 </button>
               ) : (
-                <span className="tag-caret" aria-hidden="true" />
+                <span className={`tag-caret${filtering && hasChildren ? ' is-static' : ''}`} aria-hidden="true">
+                  {filtering && hasChildren ? <IconCaret /> : null}
+                </span>
               )}
               <button
+                ref={(el) => {
+                  if (el) itemRefs.current.set(node.key, el);
+                  else itemRefs.current.delete(node.key);
+                }}
                 type="button"
                 onClick={() => onSelect(node.key)}
-                title={`#${node.name}`}
+                onKeyDown={(e) => onItemKeyDown(e, node, depth, open)}
+                onMouseEnter={(e) => showTip(node.name, e.currentTarget)}
+                onMouseLeave={() => setTip(null)}
+                onFocus={(e) => showTip(node.name, e.currentTarget)}
+                onBlur={() => setTip(null)}
                 aria-current={active ? 'page' : undefined}
                 className="tag-item"
               >
@@ -81,7 +192,9 @@ export function TagTree({ nodes, activeTag, onSelect, onTagAction }: Props) {
                       #
                     </span>
                   )}
-                  <span className="tag-name">{node.segment}</span>
+                  <span className="tag-name">
+                    <Highlight text={node.segment} needle={matched?.has(node.key) ? needle : ''} />
+                  </span>
                 </span>
                 <span className="tag-row-meta">
                   {node.pinned && <IconPin size={11} className="tag-pin" />}
@@ -97,5 +210,16 @@ export function TagTree({ nodes, activeTag, onSelect, onTagAction }: Props) {
     </ul>
   );
 
-  return render(nodes, 0, 'tag-list');
+  return (
+    <>
+      {render(nodes, 0, 'tag-list')}
+      {tip &&
+        createPortal(
+          <div className="tag-tip" role="tooltip" style={{ left: tip.left, top: tip.top }}>
+            {tip.text}
+          </div>,
+          document.body,
+        )}
+    </>
+  );
 }

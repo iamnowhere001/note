@@ -355,6 +355,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
         onSync={() => void runSync()}
         onClose={() => setSidebarOpen(false)}
         onTagAction={tagActions.onOpen}
+        onSortSave={tagActions.onSortSave}
         onTopicRename={topicState.renameTopic}
         onTopicDelete={topicState.deleteTopic}
       />
@@ -453,6 +454,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                 placeholderIndex={placeholderIndex}
                 focusTick={focusTick}
                 onOpenTag={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}
+                onTagAction={tagActions.onOpen}
                 onExportMarkdown={(includeChildren) =>
                   onExportTagMarkdown(activeTagName ?? base.tagKey ?? '', includeChildren)
                 }

@@ -1,14 +1,16 @@
-import { useEffect, useState } from 'react';
-import { COPY, conflictGroupLabel, heatCellTitle, sideHeatSummary } from '../design/copy.ts';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { COPY, conflictGroupLabel, heatCellTitle, sideHeatSummary, tagCountLabel, tagSearchCount } from '../design/copy.ts';
 import type { TagMenuAction, TopicMutationResult } from '../types.ts';
 import type { SavedSearch, TopicWithCount } from '../domain/search/savedSearches.ts';
 import type { TagNode } from '../domain/notes/view.ts';
+import { countTagTree, filterTagTree, firstMatchedTag } from '../domain/tags/tagFilter.ts';
 import { heatWeeks, type HeatCell } from '../domain/notes/heat.ts';
 import { sideCharStat } from '../domain/notes/view.ts';
+import { TagSortDialog } from './TagSortDialog.tsx';
 import { TagTree } from './TagTree.tsx';
 import { TopicMenu, type TopicMenuAction } from './TopicMenu.tsx';
 import { TopicRenameDialog } from './TopicRenameDialog.tsx';
-import { IconBook, IconCalendar, IconChart, IconClose, IconCopy, IconList, IconShuffle, IconSliders, IconSync, IconTrash } from './Icon.tsx';
+import { IconBook, IconCalendar, IconChart, IconClose, IconCopy, IconList, IconSearch, IconShuffle, IconSliders, IconSync, IconTrash } from './Icon.tsx';
 
 export type NavKey = 'all' | 'review' | 'weekly' | 'conflicts' | 'random' | 'stats' | 'trash' | 'settings' | 'tag' | 'topic' | 'capsules' | 'onthisday';
 
@@ -31,6 +33,8 @@ interface Props {
   onSync: () => void;
   onClose: () => void;
   onTagAction: (key: string, action: TagMenuAction) => void;
+  /** 保存标签自定义排序；null 表示恢复默认（清除自定义顺序） */
+  onSortSave: (order: Record<string, number> | null) => void;
   onTopicRename: (id: string, name: string) => TopicMutationResult;
   onTopicDelete: (id: string) => void;
 }
@@ -111,10 +115,15 @@ export function Sidebar({
   onSync,
   onClose,
   onTagAction,
+  onSortSave,
   onTopicRename,
   onTopicDelete,
 }: Props) {
   const [renaming, setRenaming] = useState<SavedSearch | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [sortOpen, setSortOpen] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
   // 窄屏抽屉关闭时移出焦点顺序（桌面端侧栏常驻，不能 inert）
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
   useEffect(() => {
@@ -123,10 +132,34 @@ export function Sidebar({
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
+  useEffect(() => {
+    if (!searchOpen) return;
+    searchRef.current?.scrollIntoView({ block: 'center' });
+    searchRef.current?.focus({ preventScroll: true });
+  }, [searchOpen]);
   const chars = sideCharStat(stats.chars);
+  const tagTotal = useMemo(() => countTagTree(tagTree), [tagTree]);
+  const filter = useMemo(() => filterTagTree(tagTree, query), [tagTree, query]);
+  const closeSearch = useCallback(() => {
+    setSearchOpen(false);
+    setQuery('');
+  }, []);
+  const closeSort = useCallback(() => setSortOpen(false), []);
   const go = (route: string) => {
     onNavigate(route);
     onClose();
+    closeSearch();
+  };
+  const onSearchKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (query) setQuery('');
+      else closeSearch();
+    } else if (e.key === 'Enter' && filter && filter.count > 0) {
+      const first = firstMatchedTag(filter);
+      if (first) go(`#/tags/${encodeURIComponent(first)}`);
+    }
   };
   const onTopicAction = (id: string, action: TopicMenuAction) => {
     if (action === 'delete') {
@@ -140,12 +173,13 @@ export function Sidebar({
     <>
       {open && <div className="fixed inset-0 z-30 bg-[var(--scrim)] md:hidden" onClick={onClose} aria-hidden="true" />}
       <aside
-        className={`sidebar fixed inset-y-0 left-0 z-40 flex w-[268px] shrink-0 flex-col overflow-y-auto px-4 pt-5 pb-6 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:sticky md:top-0 md:z-auto md:h-screen md:w-[252px] md:translate-x-0 md:self-start ${
+        className={`sidebar fixed inset-y-0 left-0 z-40 flex w-[268px] shrink-0 flex-col overflow-hidden px-4 pt-5 pb-6 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:sticky md:top-0 md:z-auto md:h-screen md:w-[252px] md:translate-x-0 md:self-start ${
           open ? 'translate-x-0 shadow-[var(--shadow-overlay)]' : '-translate-x-full md:translate-x-0'
         }`}
         aria-label={COPY.sidebarLabel}
         inert={inert || (narrow && !open) || undefined}
       >
+        <div className="side-scroll flex min-h-0 flex-1 flex-col">
         <div className="flex items-center justify-between gap-2 px-1.5">
           <button type="button" onClick={() => go('#/')} className="brand-word" aria-label={COPY.appName}>
             {COPY.appName}
@@ -217,16 +251,89 @@ export function Sidebar({
         </nav>
 
         <div className="mt-6 px-1.5">
-          <div className="side-label !px-0">{COPY.tagsTitle}</div>
+          <div className="side-head">
+            <div className="side-label side-label-tags !px-0">
+              {COPY.tagsTitle}
+              {tagTotal > 0 && (
+                <span className="side-count tabular" title={tagCountLabel(tagTotal)}>
+                  {tagTotal}
+                </span>
+              )}
+            </div>
+            {tagTotal > 0 && (
+              <div className="side-tools">
+                <button
+                  type="button"
+                  className={`side-tool${searchOpen ? ' is-active' : ''}`}
+                  aria-label={COPY.tagSearch}
+                  aria-expanded={searchOpen}
+                  title={COPY.tagSearch}
+                  onClick={() => {
+                    if (searchOpen) closeSearch();
+                    else setSearchOpen(true);
+                  }}
+                >
+                  <IconSearch size={13} />
+                </button>
+                <button
+                  type="button"
+                  className="side-tool side-tool-text"
+                  aria-label={COPY.tagSortTitle}
+                  title={COPY.tagSortTitle}
+                  disabled={tagTotal < 2}
+                  onClick={() => setSortOpen(true)}
+                >
+                  {COPY.tagSort}
+                </button>
+              </div>
+            )}
+          </div>
+          {searchOpen && tagTree.length > 0 && (
+            <>
+              <div className="tag-search">
+                <IconSearch size={13} className="tag-search-icon" />
+                <input
+                  ref={searchRef}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={onSearchKey}
+                  placeholder={COPY.tagSearchPlaceholder}
+                  aria-label={COPY.tagSearch}
+                  enterKeyHint="search"
+                  className="tag-search-input"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    className="tag-search-clear"
+                    aria-label={COPY.tagSearchClear}
+                    onClick={() => {
+                      setQuery('');
+                      searchRef.current?.focus();
+                    }}
+                  >
+                    <IconClose size={11} />
+                  </button>
+                )}
+              </div>
+              {filter && (
+                <p className="tag-search-meta" role="status">
+                  {filter.count > 0 ? tagSearchCount(filter.count) : COPY.tagSearchEmpty}
+                </p>
+              )}
+            </>
+          )}
           {tagTree.length === 0 ? (
             <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--ink-muted)] opacity-80">
               {COPY.sideTagsHint}
             </p>
-          ) : (
+          ) : filter && filter.count === 0 ? null : (
             <div className="mt-2">
               <TagTree
-                nodes={tagTree}
+                nodes={filter ? filter.nodes : tagTree}
                 activeTag={activeTag}
+                query={filter ? query : undefined}
+                matched={filter?.matched}
                 onSelect={(key) => go(`#/tags/${encodeURIComponent(key)}`)}
                 onTagAction={onTagAction}
               />
@@ -269,8 +376,9 @@ export function Sidebar({
             </ul>
           </div>
         )}
+        </div>
 
-        <div className="mt-auto flex flex-col gap-0.5 border-t border-[var(--line-hair)] px-0.5 pt-4">
+        <div className="mt-4 flex flex-col gap-0.5 border-t border-[var(--line-hair)] px-0.5 pt-4">
           {conflictCount > 0 && (
             <button
               type="button"
@@ -296,6 +404,7 @@ export function Sidebar({
           </button>
         </div>
       </aside>
+      {sortOpen && <TagSortDialog nodes={tagTree} onClose={closeSort} onSave={onSortSave} />}
       {renaming && (
         <TopicRenameDialog
           key={renaming.id}

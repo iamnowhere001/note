@@ -5,9 +5,10 @@ import { Composer } from '../components/Composer.tsx';
 import { ComposerDock } from '../components/ComposerDock.tsx';
 import { IconArchive } from '../components/Icon.tsx';
 import { MemoList } from '../components/MemoList.tsx';
+import { TagMenu } from '../components/TagMenu.tsx';
 import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
 import type { MentionTarget } from '../domain/rich/mention.ts';
-import type { NoteActions } from '../types.ts';
+import type { NoteActions, TagMenuAction } from '../types.ts';
 import { appendTagIfMissing, filterByTag, groupByDay, splitPinned, type TagNode } from '../domain/notes/view.ts';
 
 interface Props extends NoteActions {
@@ -23,6 +24,7 @@ interface Props extends NoteActions {
   placeholderIndex: number;
   focusTick: number;
   onOpenTag: (key: string) => void;
+  onTagAction: (key: string, action: TagMenuAction) => void;
   onExportMarkdown: (includeChildren: boolean) => void;
   /** 定位目标：从搜索结果等深链进入标签页时直接渲染到该卡片 */
   focusId?: string | null;
@@ -41,6 +43,7 @@ export function TagView({
   placeholderIndex,
   focusTick,
   onOpenTag,
+  onTagAction,
   onExportMarkdown,
   focusId = null,
   onPin,
@@ -91,6 +94,7 @@ export function TagView({
             <IconArchive size={14} />
             {COPY.tagExportMarkdown}
           </button>
+          {node && <TagMenu node={node} onAction={onTagAction} variant="inline" />}
         </div>
       </div>
 
