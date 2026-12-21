@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   COPY,
   PLACEHOLDERS,
-  categoryFilterSummary,
   categoryLabel,
   imageCounterLabel,
   dateFilterSummary,
@@ -418,7 +417,6 @@ describe('全部笔记分类筛选文案', () => {
     expect(categoryLabel('untagged')).toBe('无标签');
     expect(categoryLabel('has-image')).toBe('有图片');
     expect(categoryLabel('has-link')).toBe('有链接');
-    expect(categoryFilterSummary('无标签', 3)).toBe('无标签 · 3 条笔记');
     expect(COPY.dateFilterBack).toBe('回到全部笔记');
   });
 });

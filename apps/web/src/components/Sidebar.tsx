@@ -13,8 +13,7 @@ import { TagSortDialog } from './TagSortDialog.tsx';
 import { TagTree } from './TagTree.tsx';
 import { TopicMenu, type TopicMenuAction } from './TopicMenu.tsx';
 import { TopicRenameDialog } from './TopicRenameDialog.tsx';
-import { categoryIcon } from './CategoryFilterBar.tsx';
-import { IconBook, IconCalendar, IconChart, IconChevron, IconClose, IconCopy, IconList, IconSearch, IconShuffle, IconSliders, IconSync, IconTrash } from './Icon.tsx';
+import { IconBook, IconCalendar, IconChart, IconChevron, IconClose, IconCopy, IconImage, IconLink, IconList, IconSearch, IconShuffle, IconSliders, IconSync, IconTag, IconTrash } from './Icon.tsx';
 
 export type NavKey = 'all' | 'review' | 'weekly' | 'conflicts' | 'random' | 'stats' | 'trash' | 'settings' | 'tag' | 'topic' | 'capsules' | 'onthisday';
 
@@ -56,6 +55,12 @@ const NAV_ITEMS: Array<{ key: NavKey; route: string; label: string; icon: typeof
 ];
 
 const CATEGORY_KEYS: readonly NoteCategory[] = ['untagged', 'has-image', 'has-link'];
+
+function categoryIcon(category: NoteCategory): typeof IconTag {
+  if (category === 'has-image') return IconImage;
+  if (category === 'has-link') return IconLink;
+  return IconTag;
+}
 
 const HEAT_WEEKS = 12;
 /** 有记录档位相对 --accent 的混色比例（0 档由 .heat-cell 默认底色承担） */

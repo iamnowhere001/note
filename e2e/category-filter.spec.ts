@@ -18,13 +18,11 @@ test('全部笔记：侧栏分类筛选（无标签 / 有图片 / 有链接）�
 
   await list.getByRole('button', { name: '无标签' }).click();
   await expect(page).toHaveURL(/#\/category\/untagged$/);
-  await expect(page.locator('.date-filter')).toContainText('无标签 · 2 条笔记');
   await expect(page.locator('.memo-item')).toHaveCount(2);
   await expect(page.locator('.memo-list')).not.toContainText('#健康');
   await expect(page.getByRole('navigation', { name: '标签路径' })).toContainText('无标签');
 
   await list.getByRole('button', { name: '有链接' }).click();
-  await expect(page.locator('.date-filter')).toContainText('有链接 · 1 条笔记');
   await expect(page.locator('.memo-item')).toHaveCount(1);
   await expect(page.locator('.memo-item')).toContainText('example.com');
 

@@ -5,8 +5,6 @@ export const CATEGORY_COPY = {
   categoryLink: '有链接',
   categoryExpand: '展开分类',
   categoryCollapse: '收起分类',
-  categoryFilterLabel: '分类筛选',
-  categoryFilterClear: '清除筛选',
   categoryEmpty: '这个分类下还没有笔记。',
   categoryEmptyHint: '换个分类看看，或回到全部笔记。',
   categoryBack: '回到全部笔记',

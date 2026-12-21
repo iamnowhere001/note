@@ -479,11 +479,6 @@ export function tagSelectTagHint(count: number): string {
   return `将为选中的 ${count} 条笔记添加同一个标签`;
 }
 
-/** 分类筛选条摘要：分类名 + 当前命中条数 */
-export function categoryFilterSummary(label: string, count: number): string {
-  return `${label} · ${count} 条笔记`;
-}
-
 /** 原图查看器张数提示：1 / 3 */
 export function imageCounterLabel(index: number, total: number): string {
   return `${index} / ${total}`;

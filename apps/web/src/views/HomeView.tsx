@@ -3,7 +3,6 @@ import { COPY, capsulesHint, onThisDayHint, trashOnlyHome } from '../design/copy
 import type { DayGroup, NoteView } from '../domain/notes/view.ts';
 import type { NoteCategory } from '../domain/notes/categoryFilter.ts';
 import { DateFilterBar } from '../components/DateFilterBar.tsx';
-import { CategoryFilterBar } from '../components/CategoryFilterBar.tsx';
 import { MemoList } from '../components/MemoList.tsx';
 import { IconLock } from '../components/Icon.tsx';
 
@@ -62,7 +61,6 @@ export function HomeView({
   return (
     <>
       {activeDate !== null && <DateFilterBar date={activeDate} count={shownCount} onClear={() => onNavigate('#/')} />}
-      {activeCategory !== null && <CategoryFilterBar category={activeCategory} count={shownCount} onClear={() => onNavigate('#/')} />}
       {(activeDate === null || activeDate === todayKey) && composer}
       {activeDate === null && activeCategory === null && !isEmpty && (sealedCount > 0 || onThisDayTotal > 0) && (
         <div className="mt-3 flex flex-wrap gap-2">
