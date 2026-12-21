@@ -64,8 +64,9 @@ export function useNoteActions({
     [engine, guarded, refresh, scheduleSync, store],
   );
   const onEdit = useCallback(
-    (id: string, content: string) => {
-      if (!guarded(() => engine.editNote(id, { content }))) return;
+    (id: string, content: string, attachmentIds?: string[]) => {
+      if (!guarded(() => engine.editNote(id, attachmentIds ? { content, attachmentIds } : { content }))) return;
+      if (attachmentIds && attachmentIds.length > 0) linkAttachmentsToNote(attachmentIds, id);
       refresh();
       scheduleSync();
     },

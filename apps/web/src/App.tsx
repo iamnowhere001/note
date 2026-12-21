@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { setRelatedPool } from './domain/notes/related.ts';
 import { COPY, capsulesHint, onThisDayHint, storageClearedCache, syncStatusText, trashOnlyHome } from './design/copy.ts';
 import { Sidebar } from './components/Sidebar.tsx';
@@ -8,27 +8,23 @@ import { Composer } from './components/Composer.tsx';
 import { ComposerDock } from './components/ComposerDock.tsx';
 import { MemoList } from './components/MemoList.tsx';
 import { SmartPrefsProvider } from './components/SmartPrefs.tsx';
+import { RichCandidatesProvider } from './components/rich/RichCandidates.tsx';
 import { SearchOverlay } from './components/SearchOverlay.tsx';
 import { IconLock } from './components/Icon.tsx';
 import { FallbackNotice, StorageFullBanner } from './components/NoticeBanners.tsx';
 import { UpdateBanner } from './components/UpdateBanner.tsx';
 import { ToastView, type ToastState } from './components/Toast.tsx';
-import { ReviewView } from './views/ReviewView.tsx';
-import { WeeklyView } from './views/WeeklyView.tsx';
-import { RandomView } from './views/RandomView.tsx';
-import { StatsView } from './views/StatsView.tsx';
-import { TrashView } from './views/TrashView.tsx';
-import { ConflictView } from './views/ConflictView.tsx';
 import { TagView } from './views/TagView.tsx';
-import { TopicView } from './views/TopicView.tsx';
-import { SettingsView } from './views/SettingsView.tsx';
-import { CapsulesView } from './views/CapsulesView.tsx';
-import { OnThisDayView } from './views/OnThisDayView.tsx';
-import { HistoryDialog } from './views/HistoryDialog.tsx';
 import { dateHash, parseHash, type Route } from './app/router.ts';
+import {
+  LazyCapsulesView as CapsulesView, LazyConflictView as ConflictView, LazyHistoryDialog as HistoryDialog, LazyOnThisDayView as OnThisDayView,
+  LazyRandomView as RandomView, LazyReviewView as ReviewView, LazySettingsView as SettingsView, LazyStatsView as StatsView,
+  LazyTopicView as TopicView, LazyTrashView as TrashView, LazyWeeklyView as WeeklyView,
+} from './app/lazyViews.ts';
 import { useTheme } from './hooks/useTheme.ts';
 import { useFontPrefs } from './hooks/useFontPrefs.ts';
-import { pushReviewStatus, watchTodayReview } from './domain/review/reviewStatus.ts';
+import { watchTodayReview } from './domain/review/reviewStatus.ts';
+import { pushReviewStatus } from './app/reviewStatusBridge.ts';
 import { buildSettingsCallbacks } from './app/settingsActions.ts';
 import { useNoteActions } from './hooks/useNoteActions.ts';
 import { useTagActions } from './hooks/useTagActions.ts';
@@ -42,7 +38,7 @@ import { isMacDesktop } from './app/desktop.ts';
 import { isTauri } from './app/tauri.ts';
 import { useSync } from './hooks/useSync.ts';
 import { useFocusNote } from './hooks/useFocusNote.ts';
-import { flushAttachments } from './domain/transfer/attachments.ts';
+import { flushAttachments } from './store/attachments.ts';
 import { clearAttachmentCache } from './domain/transfer/attachment-blobs.ts';
 import { attachmentMetaOf, isAttachmentReady } from './domain/transfer/attachment-registry.ts';
 import { readTagMeta } from './domain/tags/tagMeta.ts';
@@ -324,7 +320,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   useViewScrollReset(viewKey, base.view === 'all' && base.focusId !== null);
   useSidebarDrawer(sidebarOpen, setSidebarOpen);
   return (
-    <SmartPrefsProvider><div className="flex min-h-screen">
+    <SmartPrefsProvider><RichCandidatesProvider tags={tags} mentionNotes={mentionNotes}><div className="flex min-h-screen">
       {macDesktop && <div className="macos-drag-strip" data-tauri-drag-region aria-hidden="true" />}
       <Sidebar
         nav={route.view}
@@ -379,7 +375,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
         )}
 
         <main className="mx-auto w-full max-w-[760px] flex-1 px-4 pb-28 md:px-8">
-          <div key={viewKey} className="view-in">
+          <Suspense fallback={<p className="empty-state" role="status">{COPY.pageLoading}</p>}><div key={viewKey} className="view-in">
             {base.view === 'all' && (
               <>
                 {activeDate !== null && (
@@ -520,11 +516,12 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
             {base.view === 'trash' && (
               <TrashView notes={notes} now={now} onRestore={onRestore} onDeleteForever={onDeleteForever} onTag={onTag} />
             )}
-          </div>
+          </div></Suspense>
         </main>
       </div>
 
       {settingsOpen && (
+        <Suspense fallback={null}>
         <SettingsView
           theme={theme}
           font={font}
@@ -539,6 +536,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           }}
           cb={settingsCb}
         />
+        </Suspense>
       )}
 
       <TagDialog
@@ -566,6 +564,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
       />
 
       {historyNote && (
+        <Suspense fallback={null}>
         <HistoryDialog
           note={historyNote}
           entries={historyEntries}
@@ -577,9 +576,10 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           }}
           onClose={() => setHistoryNoteId(null)}
         />
+        </Suspense>
       )}
 
       {toast && <ToastView toast={toast} onDismiss={() => setToast(null)} />}
-    </div></SmartPrefsProvider>
+    </div></RichCandidatesProvider></SmartPrefsProvider>
   );
 }

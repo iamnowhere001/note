@@ -9,17 +9,9 @@ import { useComposerImages } from '../hooks/useComposerImages.ts';
 import { minCapsuleDate, resolveCapsuleUnlockAt } from '../domain/notes/capsules.ts';
 import { RichEditor, type RichEditorHandle } from './rich/RichEditor.tsx';
 import { RichFormatBar } from './rich/RichFormatBar.tsx';
+import { RichTools } from './rich/RichTools.tsx';
 import { INITIAL_FORMAT_STATE, type FormatCommand, type FormatState } from './rich/richSelection.ts';
-import {
-  IconAt,
-  IconBulletList,
-  IconEdit,
-  IconFormat,
-  IconImage,
-  IconLock,
-  IconOrderedList,
-  IconSend,
-} from './Icon.tsx';
+import { IconEdit, IconLock, IconSend } from './Icon.tsx';
 
 interface Props {
   onSubmit: (content: string, attachmentIds?: string[], unlockAt?: number | null) => void;
@@ -276,7 +268,14 @@ export function Composer({
         onFormatStateChange={setFormatState}
         className="w-full"
       />
-      {formatOpen && <RichFormatBar className="composer-format-bar mt-1.5" state={formatState} onExec={exec} />}
+      {formatOpen && (
+        <RichFormatBar
+          className="composer-format-bar mt-1.5"
+          state={formatState}
+          onExec={exec}
+          onDivider={() => editorRef.current?.insertDivider()}
+        />
+      )}
       {(images.length > 0 || processing > 0) && (
         <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={COPY.composerPendingImages}>
           {images.map((img) => (
@@ -300,81 +299,28 @@ export function Composer({
         </div>
       )}
       <div className="composer-footer mt-3 flex items-center justify-between gap-3">
-        <div className="composer-tools flex items-center text-[12px] text-[var(--ink-muted)]">
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif"
-            multiple
-            className="hidden"
-            onChange={(e) => {
-              const files = e.target.files;
-              if (files) void addFiles(files);
-              e.target.value = '';
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => editorRef.current?.insertText('#', { spaceBefore: true })}
-            className="composer-tool composer-tool-icon"
-            title={COPY.composerAddTag}
-            aria-label={COPY.composerAddTag}
-          >
-            <span className="text-[17px] font-medium leading-none text-[var(--accent)]" aria-hidden="true">
-              #
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className="composer-tool composer-tool-icon"
-            title={COPY.composerAddImage}
-            aria-label={COPY.composerAddImage}
-            disabled={processing > 0}
-          >
-            <IconImage size={17} />
-          </button>
-          <span className="composer-tool-sep mx-0.5 h-4 w-px shrink-0 bg-[var(--line-hair)]" aria-hidden="true" />
-          <button
-            type="button"
-            aria-pressed={formatOpen}
-            onClick={() => setFormatOpen((v) => !v)}
-            className="composer-tool composer-tool-icon"
-            title={COPY.composerFormat}
-            aria-label={COPY.composerFormat}
-          >
-            <IconFormat size={17} />
-          </button>
-          <button
-            type="button"
-            aria-pressed={formatState.bullet}
-            onClick={() => exec('bullet')}
-            className="composer-tool composer-tool-icon"
-            title={COPY.composerBulletList}
-            aria-label={COPY.composerBulletList}
-          >
-            <IconBulletList size={17} />
-          </button>
-          <button
-            type="button"
-            aria-pressed={formatState.ordered}
-            onClick={() => exec('ordered')}
-            className="composer-tool composer-tool-icon"
-            title={COPY.composerOrderedList}
-            aria-label={COPY.composerOrderedList}
-          >
-            <IconOrderedList size={17} />
-          </button>
-          <span className="composer-tool-sep mx-0.5 h-4 w-px shrink-0 bg-[var(--line-hair)]" aria-hidden="true" />
-          <button
-            type="button"
-            onClick={() => editorRef.current?.insertText('@', { spaceBefore: true })}
-            className="composer-tool composer-tool-icon"
-            title={COPY.composerMention}
-            aria-label={COPY.composerMention}
-          >
-            <IconAt size={17} />
-          </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            const files = e.target.files;
+            if (files) void addFiles(files);
+            e.target.value = '';
+          }}
+        />
+        <RichTools
+          state={formatState}
+          formatOpen={formatOpen}
+          onToggleFormat={() => setFormatOpen((v) => !v)}
+          onExec={exec}
+          onInsertTag={() => editorRef.current?.insertText('#', { spaceBefore: true })}
+          onInsertMention={() => editorRef.current?.insertText('@', { spaceBefore: true })}
+          onPickImage={() => fileRef.current?.click()}
+          imageDisabled={processing > 0}
+        >
           <span className="composer-tool-sep mx-0.5 h-4 w-px shrink-0 bg-[var(--line-hair)]" aria-hidden="true" />
           <button
             type="button"
@@ -403,7 +349,7 @@ export function Composer({
               title={COPY.composerCapsuleHint}
             />
           )}
-        </div>
+        </RichTools>
         <div className="composer-actions flex shrink-0 items-center gap-2.5">
           {length > 0 && (
             <span className={`tabular text-[12px] ${tooLong ? 'text-[var(--danger)]' : 'text-[var(--ink-muted)]'}`} aria-label={composerCountLabel(length)}>

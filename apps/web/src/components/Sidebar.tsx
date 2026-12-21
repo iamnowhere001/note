@@ -155,7 +155,7 @@ function MiniHeatmap({
       </div>
       <div className="tabular mt-2 grid grid-cols-12 gap-[3px]" aria-hidden="true">
         {weeks.map((w, i) => (
-          <span key={i} className="whitespace-nowrap text-[10px] leading-none tracking-[0.02em] text-[var(--ink-muted)] opacity-85">
+          <span key={i} className="whitespace-nowrap text-[10px] leading-none tracking-[0.02em] text-[var(--ink-muted-strong)]">
             {w.monthLabel ?? ''}
           </span>
         ))}
@@ -180,7 +180,7 @@ function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div className="flex flex-col gap-1.5">
       <span className="tabular font-display text-[27px] leading-none font-semibold tracking-[-0.01em] text-[var(--ink)]">{value}</span>
-      <span className="text-[10.5px] tracking-[0.14em] text-[var(--ink-muted)]">{label}</span>
+      <span className="text-[10.5px] tracking-[0.14em] text-[var(--ink-muted-strong)]">{label}</span>
     </div>
   );
 }
@@ -428,7 +428,7 @@ export function Sidebar({
             </>
           )}
           {tagTree.length === 0 ? (
-            <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--ink-muted)] opacity-80">
+            <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--ink-muted-strong)]">
               {COPY.sideTagsHint}
             </p>
           ) : filter && filter.count === 0 ? null : (

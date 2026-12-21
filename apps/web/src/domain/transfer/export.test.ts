@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_META, type LocalNote } from '@note/sync';
 import { backupFileName, buildExportFiles, exportCounts, exportZip, importBackup, monthKeyOf, renderMarkdownFiles } from './export.ts';
-import { parseBackupJson, type StoreSnapshot } from '../../store/snapshot.ts';
+import { parseBackupJson, type StoreSnapshot } from './snapshot.ts';
 import { LocalStorageNoteStore } from '../../store/store.ts';
 import { readZip } from './zip.ts';
 

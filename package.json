@@ -40,6 +40,7 @@
     "close-card": "node scripts/close-card.mjs",
     "screenshot": "node scripts/screenshot.mjs",
     "test:selfhost": "node --test scripts/selfhost-lib.test.mjs",
+    "test:verify": "node --test scripts/verify/budget-lib.test.mjs",
     "test:bench": "NOTE_BENCH=1 playwright test --config e2e/playwright.config.ts bench.spec.ts",
     "test:e2e:browsers": "playwright test --config e2e/playwright.browsers.config.ts"
   },

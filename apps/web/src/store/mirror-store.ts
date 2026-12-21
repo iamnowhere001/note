@@ -5,7 +5,7 @@
 import { DEFAULT_META, InMemoryStore } from '@note/sync';
 import type { LocalNote, LocalSetting, NoteHistoryEntry, PendingMutation, SyncMeta } from '@note/sync';
 import type { SnapshotData, StoreOp } from './sqlite-protocol.ts';
-import { parseBackupJson, serializeSnapshot, type StoreSnapshot } from './snapshot.ts';
+import { parseBackupJson, serializeSnapshot, type StoreSnapshot } from '../domain/transfer/snapshot.ts';
 import type { SearchResult, WebNoteStore } from './web-store.ts';
 
 export interface MirrorTransport {

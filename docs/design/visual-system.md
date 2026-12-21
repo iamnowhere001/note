@@ -2,6 +2,7 @@
 
 > 何时读我：改 `apps/web/src/styles/tokens.css` 令牌、`apps/web/src/styles/*.css` 组件观感或新增视图前。
 > 上游：v3.0 §4.1（暖金琥珀色板）、体验不变量 E3/E5/E8/E9；落地卡：[M1-05](../tasks/M1-05-visual-system.md)。
+> 品牌图标与标志规范见 [`logo/README.md`](logo/README.md)。
 
 ## 1. 设计主张
 
@@ -44,6 +45,8 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `--sheen` | 白 72% | ink 5% | 纸面顶部 1px 受光边：卡片/输入台/面板/统计卡（M9-02） |
 | `--glow` | 高光 38% | accent 7% | 画布左上角极淡径向光晕 |
 | `--scrim` | 暖黑 36% | 暖黑 60% | 弹层/抽屉遮罩（配合 `backdrop-filter: blur`） |
+
+**派生文字色**（承担对比度，`tokens.test.ts` 守卫）：`--ink-muted-strong`（浅 `#655d53` / 深 `#b4ab9c`）用于侧栏等 `--panel` 衬底上的次要文字——`--ink-muted` 在 `--panel` 上仅 4.49:1，混 20% 墨色后浅色 ≥5.7:1、深色 ≥7.9:1；使用时不再叠加 `opacity`。
 
 ### 3.3 阴影四级（暖色投影，避免纯黑显脏）
 
@@ -223,7 +226,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 - **颜色**：组件/视图 `.tsx` 里禁止裸十六进制（`guards.mjs` 的 `RAW_COLOR`）；只用 `var(--*)` 或 Tailwind 的 `[var(--x)]/透明度`。新增色值只写进 `styles/tokens.css` 的派生材质层；11 个不变量色值不改。
 - **文案**：新增界面文字写进 `copy.ts`（本卡新增 `statsSub`、`sideHeatTitle`、`sideHeatRange`）。
 - **可达性**：正文对比度 ≥7、次要/强调/危险 ≥4.5、控件边界 ≥3；焦点环统一 `2px solid var(--accent)`；点击高度 ≥36px（图标按钮 38px）；`prefers-reduced-motion` 生效。
-- **体积**：首屏 CSS gzip ≤ 15KB。当前 13.4KB / JS 188.8KB（2026-12-20 实测，预算 200KB），新增组件类前先复用已有类。
+- **体积**：首屏 CSS gzip ≤ 15KB。当前 CSS 13.8KB / JS 161.3KB（2026-12-21 实测，预算 200KB / 15KB；按 `dist/manifest.json` 入口静态闭包统计，懒加载视图分块单列参考，见 ADR-0022），新增组件类前先复用已有类。
 - **行数**：TS/TSX 单文件 ≤ 600 行（测试文件豁免）；样式按界面区域分模块（`styles/*.css`），新样式写进对应区域文件，不往 `styles.css` 入口里堆规则。
 - **不打扰（E9）**：不使用成功类 Toast；视觉再精致也不加多余动效或弹窗。
 
@@ -242,8 +245,8 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `styles/conflicts.css` | 冲突副本处理台；不进 `styles.css`，由 `ConflictView` 打开时以 `?inline` 注入、离开即移除（不占首屏 CSS 预算） | `ConflictView` |
 | `styles/cards.css` | 卡片列表、卡片菜单、标签胶囊、卡片联想 | `MemoCard` / `MemoList` |
 | `styles/touch.css` | 触屏/窄屏（≤767px 或粗指针）：可点区域 ≥44px、输入台工具行与格式条换行 | 新增触控目标时（保持首屏 CSS 预算） |
-| `styles/overlays.css` | 搜索弹层、下拉/补全、Toast | `SearchOverlay` / `TagMenu` / `Toast` |
-| `styles/views.css` | 分段控件、每周回顾、统计（热力/月度柱）、随机漫步、每日回顾舞台（M14-01） | `WeeklyView` / `StatsView` / `RandomView` / `ReviewView` |
+| `styles/overlays.css` | 搜索弹层、下拉/补全、Toast、分段控件 `.seg/.seg-btn`（首屏共用） | `SearchOverlay` / `TagMenu` / `Toast` / 设置与标签范围切换 |
+| `styles/views.css` | 每周回顾、统计（热力/月度柱）、随机漫步、每日回顾舞台（M14-01）；不进 `styles.css`，由四个懒加载视图各自 `import`，随视图分块按需加载（不占首屏 CSS 预算） | `WeeklyView` / `StatsView` / `RandomView` / `ReviewView` |
 | `styles/settings.css` | 设置弹窗（左分类导航 · 右分组行）全部样式；不进 `styles.css`，由 `SettingsView` 打开时以 `?inline` 注入、关闭即移除（只占设置打开后的成本，不占首屏 CSS 预算） | `SettingsView` 及设置面板 |
 | `styles/utilities.css` | 文本/滚动工具类、`prefers-reduced-motion`、`@keyframes` | 工具类与动效关键帧 |
 | `styles/desktop.css` | macOS Overlay 标题栏留白与拖动区、快捷记录小窗、镜像文本、PWA 安全区 | 桌面壳与 PWA |

@@ -1,5 +1,4 @@
 /** Web 端与 Worker 的 HTTP 通道：同源或配置的 Worker 地址；Web 用 HttpOnly Cookie，桌面端用 Bearer token。 */
-import { argon2id } from 'hash-wasm';
 import { PROTOCOL_VERSION, uuidv7, type PullResponse, type PushResponse } from '@note/core';
 import type { SyncTransport } from '@note/sync';
 import { DEFAULT_KDF, validateAuthParams } from './authParams.ts';
@@ -103,6 +102,8 @@ function base64ToBytes(b64: string): Uint8Array {
 
 /** 客户端派生 authKey = Argon2id(密码, salt, kdf)；服务端只见其 SHA-256 */
 export async function deriveAuthKey(password: string, saltB64: string, kdf: { m: number; t: number; p: number }): Promise<string> {
+  // 登录 KDF 体积较大且只在登录 / 改密时需要：按需加载，不占首屏解析
+  const { argon2id } = await import('hash-wasm');
   return argon2id({
     password,
     salt: base64ToBytes(saltB64),

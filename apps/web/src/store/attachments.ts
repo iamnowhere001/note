@@ -1,14 +1,14 @@
 /** 附件上传队列与懒加载缓存（先传文件再推卡片；落盘前按 SHA-256 校验） */
-import { downloadFile, uploadFile } from '../../api/api.ts';
-import { COPY } from '../../design/copy.ts';
-import { sha256Hex } from './attachment-format.ts';
-import { getCachedBlob, getLocalBlob, putCachedBlob } from './attachment-blobs.ts';
+import { downloadFile, uploadFile } from '../api/api.ts';
+import { COPY } from '../design/copy.ts';
+import { sha256Hex } from '../domain/transfer/attachment-format.ts';
+import { getCachedBlob, getLocalBlob, putCachedBlob } from '../domain/transfer/attachment-blobs.ts';
 import {
   getKnownAttachmentSha,
   listPendingAttachments,
   markAttachmentUploaded,
   rememberAttachmentSha,
-} from './attachment-registry.ts';
+} from '../domain/transfer/attachment-registry.ts';
 
 function baseUrl(): string {
   try {

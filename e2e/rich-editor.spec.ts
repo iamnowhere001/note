@@ -1,7 +1,21 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { SEND_KEY, sendNote, trackErrors, waitReady } from './helpers.ts';
 
 const COMPOSER = '[aria-label="卡片内容"][contenteditable]';
+const EDITOR = '[aria-label="编辑卡片"][contenteditable]';
+const PNG_1PX = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lV3oWQAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+/** 读取 CSS Custom Highlight API 里编辑器 #标签 当前着色的文本片段 */
+async function tagHighlights(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const api = CSS as unknown as { highlights?: Map<string, Iterable<Range>> };
+    const h = api.highlights?.get('rich-tag');
+    return h ? [...h].map((r) => r.toString()) : [];
+  });
+}
 
 test.describe('富文本编辑与 @memo 提及', () => {
   test('选中文字浮出工具条：加粗、下划线、删除线随卡片落库并在刷新后保留', async ({ page }) => {
@@ -172,6 +186,123 @@ test.describe('富文本编辑与 @memo 提及', () => {
     await expect(item.locator('.memo-body')).toContainText('第一行');
     await expect(item.locator('.memo-body')).toContainText('第二行重点');
     await expect(item.locator('.memo-body br')).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('编辑器内 #标签 实时着色：输入台与卡片编辑态都走 CSS Highlight，发送清空后释放', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    const composer = page.locator(COMPOSER);
+    await composer.fill('读书 #读书/认知 与 #生活 ');
+    await expect.poll(() => tagHighlights(page)).toEqual(['#读书/认知', '#生活']);
+    await composer.press('Escape');
+    await composer.press(SEND_KEY);
+    await expect(page.locator('.memo-item').first().locator('.memo-tags')).toContainText('#读书/认知');
+    await expect.poll(() => tagHighlights(page)).toEqual([]);
+
+    const item = page.locator('.memo-item').first();
+    await item.locator('.memo-body').dblclick();
+    await expect(page.locator(EDITOR)).toBeVisible();
+    await expect.poll(() => tagHighlights(page)).toEqual(['#读书/认知', '#生活']);
+    await page.locator(EDITOR).press('Escape');
+    await expect.poll(() => tagHighlights(page)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test('--- 分割线：Aa 面板插入 → 正文渲染分隔线 → 编辑态字面往返', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    const composer = page.locator(COMPOSER);
+    await composer.click();
+    await page.keyboard.type('第一段');
+    await page.getByRole('button', { name: '格式', exact: true }).click();
+    await expect(page.locator('.composer-format-bar')).toBeVisible();
+    await page.locator('.composer-format-bar').getByRole('button', { name: '分割线' }).click();
+    await page.keyboard.type('第二段');
+    await composer.press(SEND_KEY);
+
+    const item = page.locator('.memo-item').first();
+    await expect(item.locator('.memo-body .rich-divider')).toHaveCount(1);
+    await expect(item.locator('.memo-body')).not.toContainText('---');
+    await expect(item.locator('.memo-body')).toContainText('第一段');
+    await expect(item.locator('.memo-body')).toContainText('第二段');
+
+    await item.locator('.memo-body').dblclick();
+    const editor = page.locator(EDITOR);
+    await expect(editor.locator('[data-divider]')).toHaveText('---');
+    await editor.press('End');
+    await page.keyboard.type('补一句');
+    await editor.press(SEND_KEY);
+    await expect(item.locator('.memo-body .rich-divider')).toHaveCount(1);
+    await expect(item.locator('.memo-body')).toContainText('第二段补一句');
+    expect(errors).toEqual([]);
+  });
+
+  test('卡片编辑态统一工具栏：Aa 格式栏、#标签 补全、@提及 补全且排除当前卡片', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await sendNote(page, '另一张被引用的卡片 关于 睡眠');
+    await sendNote(page, '正在编辑的卡片 #读书 ');
+    const item = page.locator('.memo-item').first();
+    await expect(item.locator('.memo-body')).toContainText('正在编辑的卡片');
+    await item.locator('.memo-body').dblclick();
+    const editor = page.locator(EDITOR);
+    const bar = item.locator('.memo-edit-bar');
+    for (const name of ['# 标签', '图片', '格式', '无序列表', '有序列表', '@ 提及卡片']) {
+      await expect(bar.getByRole('button', { name, exact: true })).toBeVisible();
+    }
+    await bar.getByRole('button', { name: '格式', exact: true }).click();
+    await expect(item.locator('.rich-format-bar')).toBeVisible();
+    await expect(item.locator('.rich-format-bar').getByRole('button', { name: '分割线' })).toBeVisible();
+
+    await editor.click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' #读');
+    const tagList = page.getByRole('listbox', { name: '标签补全' });
+    await expect(tagList).toBeVisible();
+    await tagList.getByRole('option', { name: /#读书/ }).click();
+    await expect(editor).toContainText('#读书');
+
+    await page.keyboard.type(' @');
+    const mentionList = page.getByRole('listbox', { name: '提及一张卡片' });
+    await expect(mentionList).toBeVisible();
+    await expect(mentionList).toContainText('另一张被引用的卡片');
+    await expect(mentionList).not.toContainText('正在编辑的卡片');
+    await mentionList.getByRole('option').first().click();
+    await expect(editor.locator('.rich-mention')).toContainText('另一张被引用的卡片');
+    await editor.press(SEND_KEY);
+    await expect(item.locator('.memo-body .rich-mention')).toContainText('另一张被引用的卡片');
+    expect(errors).toEqual([]);
+  });
+
+  test('卡片编辑态图片：已有缩略图可移除、可新增，保存写回附件，取消不改库', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    const composer = page.locator(COMPOSER);
+    await composer.click();
+    await page.keyboard.type('带图的卡片');
+    await page.locator('.composer input[type="file"]').setInputFiles({ name: 'dot.png', mimeType: 'image/png', buffer: PNG_1PX });
+    await expect(page.locator('.composer img')).toBeVisible();
+    await page.locator('.composer-send').click();
+    const item = page.locator('.memo-item').first();
+    await expect(item.locator('.attachment-thumb')).toHaveCount(1);
+
+    await item.locator('.memo-body').dblclick();
+    const attachments = item.locator('[aria-label="待发送图片"]');
+    await expect(attachments.locator('img')).toHaveCount(1);
+    await item.locator('input[type="file"]').setInputFiles({ name: 'dot2.png', mimeType: 'image/png', buffer: PNG_1PX });
+    await expect(attachments.locator('img')).toHaveCount(2);
+    await attachments.getByRole('button', { name: '移除图片' }).first().click();
+    await expect(attachments.locator('img')).toHaveCount(1);
+    await item.locator('.memo-edit-bar').getByRole('button', { name: '取消' }).click();
+    await expect(item.locator('.attachment-thumb')).toHaveCount(1);
+
+    await item.locator('.memo-body').dblclick();
+    await expect(item.locator('[aria-label="待发送图片"] img')).toHaveCount(1);
+    await item.locator('input[type="file"]').setInputFiles({ name: 'dot3.png', mimeType: 'image/png', buffer: PNG_1PX });
+    await expect(item.locator('[aria-label="待发送图片"] img')).toHaveCount(2);
+    await page.locator(EDITOR).press(SEND_KEY);
+    await expect(item.locator('.attachment-thumb')).toHaveCount(2);
     expect(errors).toEqual([]);
   });
 });

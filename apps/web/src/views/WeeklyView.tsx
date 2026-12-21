@@ -4,6 +4,7 @@ import { MemoCard } from '../components/MemoCard.tsx';
 import { buildWeeklyReview, formatWeekLabel } from '../domain/review/weekly.ts';
 import { dateKey, type NoteView } from '../domain/notes/view.ts';
 import type { NoteActions } from '../types.ts';
+import '../styles/views.css';
 
 interface Props extends NoteActions {
   notes: NoteView[];

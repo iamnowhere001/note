@@ -10,7 +10,7 @@ interface ListProps {
   groups: Array<{ key: string; label: string; notes: NoteView[] }>;
   now: number;
   onPin: (id: string) => void;
-  onEdit: (id: string, content: string) => void;
+  onEdit: (id: string, content: string, attachmentIds?: string[]) => void;
   onDelete: (id: string) => void;
   onTag: (name: string) => void;
   canCopyLink?: boolean;

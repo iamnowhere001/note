@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { COPY, imageThumbLabel } from '../design/copy.ts';
-import { loadAttachmentUrl } from '../domain/transfer/attachments.ts';
+import { loadAttachmentUrl } from '../store/attachments.ts';
 
 function useAttachmentUrl(id: string, kind: 'orig' | 'thumb'): { url: string | null; error: string | null } {
   const [url, setUrl] = useState<string | null>(null);

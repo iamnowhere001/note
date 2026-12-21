@@ -1,6 +1,6 @@
 /** Web 端本地库统一接口：localStorage（回退）与 sqlite-wasm + OPFS（主路径）都实现它。 */
 import type { LocalNote, NoteHistoryEntry, NoteStore } from '@note/sync';
-import type { StoreSnapshot } from './snapshot.ts';
+import type { StoreSnapshot } from '../domain/transfer/snapshot.ts';
 
 export interface SearchResult {
   note: LocalNote;

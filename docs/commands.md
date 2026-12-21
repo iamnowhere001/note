@@ -7,7 +7,7 @@
 
 | 命令 | 作用 | 大约耗时 |
 |---|---|---|
-| `pnpm verify` | 并行质量门：`verify:guards`（先跑快速失败）→ 并行 `test:selfhost` / `test:release` / `check` / `test:sync` / `test:contract` / `build` → `verify:budget`，全部通过才算完成（`NOTE_VERIFY_SERIAL=1` 可退回串行排障） | 首次约 1–2 分钟，缓存命中后 1–2 秒 |
+| `pnpm verify` | 并行质量门：`verify:guards`（先跑快速失败）→ 并行 `test:selfhost` / `test:release` / `test:verify` / `check` / `test:sync` / `test:contract` / `build` → `verify:budget`，全部通过才算完成（`NOTE_VERIFY_SERIAL=1` 可退回串行排障） | 首次约 1–2 分钟，缓存命中后 1–2 秒 |
 
 ## 质量门拆开跑
 
@@ -20,11 +20,12 @@
 | `pnpm test:sync` | Worker × 同步引擎集成收敛用例（`src/engine.integration.test.ts`） |
 | `pnpm test:worker` | 仅 Worker 测试（排障用；`check` 已含） |
 | `pnpm test:contract` | LocalDb 契约：TS/WASM + Rust（`packages/local-db`）；无 cargo 时 Rust 部分明确跳过，不计为通过 |
-| `pnpm verify:guards` | 红线守卫：文件行数 / `any` / `skip` / 密钥 / 依赖方向 / 服务端派生表 / 裸色值 / 源码控制字符 / 文档断链 / 规格索引行号 |
+| `pnpm verify:guards` | 红线守卫：文件行数 / `any` / `skip` / 密钥 / 依赖方向与 Web 分层 / 调试残留 / 服务端派生表 / 裸色值 / 源码控制字符 / 文档断链与孤儿文档 / 规格索引行号 |
 | `pnpm verify:ux` | 色板对比度 + 文案快照（已并入 `check`，独立复跑用） |
-| `pnpm verify:budget` | 首屏 JS/CSS gzip 预算（需先 `pnpm build`） |
+| `pnpm verify:budget` | 首屏 JS/CSS gzip 预算（需先 `pnpm build`；按 `dist/manifest.json` 入口静态闭包统计，懒加载分块单列参考） |
 | `pnpm test:selfhost` | 自部署脚本纯函数单测 |
 | `pnpm test:release` | 发版脚本纯函数单测（版本递增、五处版本号替换、CHANGELOG 归档、README 下载段） |
+| `pnpm test:verify` | 首屏预算纯函数单测（入口静态闭包/懒加载分块/缺产物报错） |
 | `pnpm test:e2e` | Playwright 关键路径 / 无障碍 / 视觉快照 |
 | `pnpm test:bench` | 2 万张搜索与 1 万张滚动基准（`NOTE_BENCH=1`） |
 | `pnpm test:e2e:browsers` | 跨浏览器用例（Chromium / WebKit / Firefox） |

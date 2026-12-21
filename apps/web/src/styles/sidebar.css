@@ -15,13 +15,12 @@
     margin-bottom: 7px;
     font-size: 10.5px;
     letter-spacing: 0.12em;
-    color: var(--ink-muted);
+    color: var(--ink-muted-strong);
   }
 
   .side-heat-hint {
     font-size: 10px;
     letter-spacing: 0.04em;
-    opacity: 0.78;
   }
 
   .side-heat {
@@ -100,7 +99,7 @@
     font-size: 11px;
     font-weight: 500;
     letter-spacing: 0.18em;
-    color: var(--ink-muted);
+    color: var(--ink-muted-strong);
   }
 
   /* 侧栏底部「冲突副本」计数（样式从冲突页 CSS 移入，首屏常驻侧栏） */
@@ -138,8 +137,7 @@
   .side-count {
     font-size: 10.5px;
     letter-spacing: 0.02em;
-    color: var(--ink-muted);
-    opacity: 0.72;
+    color: var(--ink-muted-strong);
   }
 
   .side-tools {
@@ -157,7 +155,7 @@
     padding: 0 5px;
     border-radius: 7px;
     font-size: 11.5px;
-    color: var(--ink-muted);
+    color: var(--ink-muted-strong);
     transition:
       background-color var(--dur-fast) ease,
       color var(--dur-fast) ease;
@@ -216,8 +214,7 @@
   }
 
   .tag-search-input::placeholder {
-    color: var(--ink-muted);
-    opacity: 0.72;
+    color: var(--ink-muted-strong);
   }
 
   .tag-search-input:focus {
@@ -245,7 +242,7 @@
   .tag-search-meta {
     margin: 6px 2px 0;
     font-size: 11px;
-    color: var(--ink-muted);
+    color: var(--ink-muted-strong);
   }
 
   .tag-mark {
@@ -292,7 +289,7 @@
     text-align: left;
     font-size: 13.5px;
     letter-spacing: 0.01em;
-    color: var(--ink-muted);
+    color: var(--ink-muted-strong);
     transition:
       background-color var(--dur-fast) ease,
       color var(--dur-fast) ease,
@@ -324,7 +321,7 @@
 
   .nav-icon {
     flex: none;
-    color: var(--ink-muted);
+    color: var(--ink-muted-strong);
     opacity: 0.85;
     transition:
       color var(--dur-fast) ease,
@@ -459,19 +456,12 @@
   .tag-hash {
     font-weight: 600;
     color: var(--accent);
-    opacity: 0.72;
-    transition: opacity var(--dur-fast) ease;
   }
 
   .tag-name {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .tag-row:hover .tag-hash,
-  .tag-row.is-active .tag-hash {
-    opacity: 1;
   }
 
   .tag-row.is-active .tag-item {
@@ -512,8 +502,7 @@
   }
 
   .top-crumb-sep {
-    color: var(--ink-muted);
-    opacity: 0.5;
+    color: var(--ink-muted-strong);
   }
 
   .top-crumb {
@@ -573,14 +562,12 @@
 
   .tag-count {
     font-size: 11.5px;
-    color: var(--ink-muted);
-    opacity: 0.78;
+    color: var(--ink-muted-strong);
     transition: opacity var(--dur-fast) ease;
   }
 
   .tag-row.is-active .tag-count {
     color: var(--accent);
-    opacity: 0.9;
   }
 
   .tag-pin {

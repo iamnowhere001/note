@@ -30,6 +30,7 @@ const REQUIRED_KEYS = [
   'composerStrike',
   'composerBulletList',
   'composerOrderedList',
+  'composerDivider',
   'composerMention',
   'composerCreateTag',
   'composerCreateTagMeta',

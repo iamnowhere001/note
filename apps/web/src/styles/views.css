@@ -1,37 +1,4 @@
 @layer components {
-  /* ---------- 分段控件（设置页主题切换） ---------- */
-  .seg {
-    display: inline-flex;
-    gap: 2px;
-    padding: 3px;
-    border-radius: 12px;
-    border: 1px solid var(--line);
-    background: var(--panel);
-  }
-
-  .seg-btn {
-    min-height: 34px;
-    padding: 0 16px;
-    border-radius: 9px;
-    font-size: 13px;
-    color: var(--ink-muted);
-    transition:
-      background-color var(--dur-fast) ease,
-      color var(--dur-fast) ease,
-      box-shadow var(--dur-fast) ease;
-  }
-
-  .seg-btn:hover {
-    color: var(--ink);
-  }
-
-  .seg-btn[aria-pressed='true'] {
-    background: var(--raised);
-    color: var(--ink);
-    font-weight: 600;
-    box-shadow: var(--shadow-xs), inset 0 0 0 1px var(--line-soft);
-  }
-
   /* ---------- 每周回顾（M6-05） ---------- */
   .weekly-heat {
     display: grid;

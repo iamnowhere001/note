@@ -17,6 +17,7 @@ import { pickReviewIds } from '../domain/review/reviewRhythm.ts';
 import { reviewEmptyInfo, summarizeReview } from '../domain/review/reviewSession.ts';
 import { dateKey, filterReviewScope, tagCounts, type NoteView } from '../domain/notes/view.ts';
 import type { NoteActions } from '../types.ts';
+import '../styles/views.css';
 
 interface Props extends NoteActions {
   notes: NoteView[];

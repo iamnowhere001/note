@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   escapeRichText,
+  isRichEmpty,
   mentionMarkup,
   parseInline,
   parseRich,
@@ -55,6 +56,20 @@ describe('轻标记富文本解析', () => {
       kind: 'flow',
       lines: [[], [{ kind: 'text', text: '结尾' }]],
     });
+  });
+
+  it('独占一行的 --- 解析为分割线，宽容首尾空白与更多连字符', () => {
+    const blocks = parseRich('上\n---\n下');
+    expect(blocks.map((b) => b.kind)).toEqual(['flow', 'divider', 'flow']);
+    expect(parseRich('  -----  ')).toEqual([{ kind: 'divider' }]);
+    expect(parseRich('-- 不足三个')).toMatchObject([{ kind: 'flow' }]);
+    expect(parseRich('---不是独占行')).toMatchObject([{ kind: 'flow' }]);
+  });
+
+  it('分割线在纯文本里保留 --- 行，字数与输入一致', () => {
+    expect(richToPlain('上\n---\n下')).toBe('上\n---\n下');
+    expect(richVisibleLength('---')).toBe(3);
+    expect(isRichEmpty('---')).toBe(false);
   });
 
   it('有序列表保留起始序号', () => {

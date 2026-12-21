@@ -56,6 +56,7 @@ for (const file of files) {
   const name = rel(file);
   const src = readFileSync(file, 'utf8');
   const isGuardSelf = name.startsWith('scripts/verify/');
+  const isTestFile = /\.(test|spec)\./.test(name) || name.includes('/test/');
   const lines = src.split('\n');
   if (!LINE_LIMIT_EXEMPT.test(name) && lines.length > MAX_LINES) {
     fail('FILE_TOO_LONG', name, `${lines.length} 行 > ${MAX_LINES} 行`, `按职责拆分为多个小模块（单文件 ≤ ${MAX_LINES} 行）`);
@@ -72,6 +73,15 @@ for (const file of files) {
   if (/\b(describe|it|test)\.(skip|only)\s*\(/.test(src)) {
     fail('NO_SKIPPED_TEST', name, '出现 skip/only', '删除跳过；未完成用例写 fixme 并附 issue 号');
   }
+  // 调试残留：应用/包生产代码不得留下 console.log/debug/trace 或 debugger（Worker 的 console.error 诊断保留）
+  if (!isGuardSelf && !isTestFile && !name.includes('/scripts/') && (name.startsWith('apps/') || name.startsWith('packages/'))) {
+    if (/\bconsole\.(log|debug|trace)\s*\(/.test(code)) {
+      fail('NO_CONSOLE', name, '生产代码出现 console.log/debug/trace', '删除调试输出；面向用户的反馈走 copy.ts 文案，服务端异常走 console.error');
+    }
+    if (/\bdebugger\b/.test(code)) {
+      fail('NO_DEBUGGER', name, '出现 debugger 语句', '删除调试断点');
+    }
+  }
 
   // 密钥材质不得入库
   if (/sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(src)) {
@@ -87,6 +97,51 @@ for (const file of files) {
         fail('DEP_DIRECTION', name, 'core/sync 引入了 DOM、框架、云 SDK、node: 或下游包', '依赖方向固定为 core ← db ← sync ← apps，纯 TS 用注入的接口');
       }
     }
+  }
+}
+
+// Web 分层守卫：外层可依赖内层，内层不得反向依赖外层（规则见 docs/architecture/overview.md §2）
+const WEB_SRC = join(ROOT, 'apps/web/src');
+const WEB_LAYER_RULES = {
+  design: { relative: new Set(['design']), packages: new Set(['@note/core']) },
+  domain: { relative: new Set(['domain', 'design']), packages: new Set(['@note/core', '@note/sync']) },
+  api: { relative: new Set(['api', 'domain', 'design']), packages: new Set(['@note/core', '@note/sync', 'hash-wasm']) },
+  store: { relative: new Set(['store', 'api', 'domain', 'design']), packages: new Set(['@note/core', '@note/sync', '@note/local-db']) },
+  hooks: { relative: new Set(['hooks', 'store', 'api', 'domain', 'design', 'app']), packages: new Set(['@note/core', '@note/sync', 'react']) },
+};
+const TAURI_BRIDGE = 'app/tauri.ts';
+const PLATFORM_BRIDGE_LAYERS = new Set(['api', 'store']);
+for (const file of files) {
+  if (!file.startsWith(`${WEB_SRC}/`)) continue;
+  const relToSrc = relative(WEB_SRC, file).split('\\').join('/');
+  if (!/\.(ts|tsx)$/.test(relToSrc) || /\.(test|spec)\./.test(relToSrc)) continue;
+  const layer = relToSrc.includes('/') ? relToSrc.split('/')[0] : 'root';
+  const rule = WEB_LAYER_RULES[layer];
+  if (!rule) continue;
+  const src = readFileSync(file, 'utf8');
+  for (const m of src.matchAll(/(?:from|import\()\s*['"](\.[^'"]+)['"]/g)) {
+    const target = relative(WEB_SRC, resolve(dirname(file), m[1])).split('\\').join('/');
+    if (target.startsWith('..')) continue;
+    if (target === 'types.ts') continue;
+    if (target === TAURI_BRIDGE && PLATFORM_BRIDGE_LAYERS.has(layer)) continue;
+    const targetLayer = target.includes('/') ? target.split('/')[0] : 'root';
+    if (!rule.relative.has(targetLayer)) {
+      fail(
+        'WEB_LAYER',
+        rel(file),
+        `${layer} 层反向依赖 ${target}`,
+        `${layer} 只允许同层或 ${[...rule.relative].join(' / ')}（平台桥 ${TAURI_BRIDGE} 仅 api/store 可用）；把副作用移到外层或下沉纯函数`,
+      );
+    }
+  }
+  for (const m of src.matchAll(/(?:from|import\()\s*['"]([^.'"][^'"]*)['"]/g)) {
+    if (rule.packages.has(m[1])) continue;
+    fail(
+      'WEB_LAYER',
+      rel(file),
+      `${layer} 层不应引入 ${m[1]}`,
+      `允许的包：${[...rule.packages].join(', ')}；UI/网络/存储依赖应放在外层`,
+    );
   }
 }
 
@@ -159,9 +214,36 @@ if (existsSync(specIndexPath) && existsSync(specPath)) {
   }
 }
 
+// 文档守卫 3：孤儿文档禁止（docs/ 下每篇活文档必须能从 docs/README.md 通过相对链接到达；archive 只读归档豁免）
+const DOCS_ROOT = resolve(ROOT, 'docs');
+const DOC_ENTRY = resolve(DOCS_ROOT, 'README.md');
+const docMarkdown = (abs) =>
+  readFileSync(abs, 'utf8').replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '');
+const reachableDocs = new Set();
+const visitDoc = (abs) => {
+  if (reachableDocs.has(abs)) return;
+  reachableDocs.add(abs);
+  for (const m of docMarkdown(abs).matchAll(/\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
+    const target = m[1];
+    if (/^(https?:|mailto:|#)/.test(target)) continue;
+    const clean = decodeURIComponent(target.split('#')[0]);
+    if (!clean) continue;
+    const next = resolve(dirname(abs), clean);
+    if (next.endsWith('.md') && existsSync(next)) visitDoc(next);
+  }
+};
+if (existsSync(DOC_ENTRY)) {
+  visitDoc(DOC_ENTRY);
+  for (const abs of walk(DOCS_ROOT).filter((f) => f.endsWith('.md') && !f.includes('/archive/'))) {
+    if (!reachableDocs.has(abs)) {
+      fail('ORPHAN_DOC', rel(abs), '从 docs/README.md 无法通过相对链接到达', '在 docs/README.md 或上级索引文档补链接（孤儿文档禁止）');
+    }
+  }
+}
+
 if (failures.length > 0) {
   console.error(failures.join('\n'));
   console.error(`\nGUARDS_FAILED: 共 ${failures.length} 条红线违规，按上面的「修复」逐条处理。`);
   process.exit(1);
 }
-console.log(`GUARDS_OK: 检查了 ${files.length} 个文件与 ${docCount} 份文档（行数 ≤ ${MAX_LINES}，测试文件豁免、无 any/ts-ignore/skip、无密钥、依赖方向、服务端无派生表、无裸色值、源码无控制字符、文档无断链、规格索引行号一致）。`);
+console.log(`GUARDS_OK: 检查了 ${files.length} 个文件与 ${docCount} 份文档（行数 ≤ ${MAX_LINES}，测试文件豁免、无 any/ts-ignore/skip、无密钥、依赖方向与 Web 分层、服务端无派生表、无裸色值、无调试残留、源码无控制字符、文档无断链/孤儿、规格索引行号一致）。`);

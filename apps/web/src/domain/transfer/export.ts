@@ -6,7 +6,7 @@ import { uniqueTags } from '@note/core';
 import type { LocalNote } from '@note/sync';
 import { getCachedBlob, getLocalBlob } from './attachment-blobs.ts';
 import { getKnownAttachmentSha } from './attachment-registry.ts';
-import { parseBackupJson, type StoreSnapshot } from '../../store/snapshot.ts';
+import { parseBackupJson, type StoreSnapshot } from './snapshot.ts';
 import { readZip, writeZip, type ZipFile } from './zip.ts';
 
 export const EXPORT_SCHEMA_VERSION = 1;

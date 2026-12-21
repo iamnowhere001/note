@@ -4,6 +4,7 @@ import { MemoCard } from '../components/MemoCard.tsx';
 import { IconChevron, IconShuffle } from '../components/Icon.tsx';
 import { filterReviewScope, pickRandom, tagCounts, type NoteView } from '../domain/notes/view.ts';
 import type { NoteActions } from '../types.ts';
+import '../styles/views.css';
 
 const RECENT_KEY = 'note.random.recent';
 

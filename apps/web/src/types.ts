@@ -18,7 +18,7 @@ export interface TagEditPayload {
 
 export interface NoteActions {
   onPin: (id: string) => void;
-  onEdit: (id: string, content: string) => void;
+  onEdit: (id: string, content: string, attachmentIds?: string[]) => void;
   onDelete: (id: string) => void;
   onTag: (name: string) => void;
   /** 已配置云端账号时为 true；仅本机时卡片菜单不提供「复制链接」 */

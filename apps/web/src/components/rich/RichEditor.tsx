@@ -4,7 +4,14 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import { COPY } from '../../design/copy.ts';
 import { createTagOption, detectTagToken, filterTagCandidates, type TagCandidate } from '../../domain/tags/tagCompletion.ts';
 import { detectMentionToken, filterMentionOptions, type MentionTarget } from '../../domain/rich/mention.ts';
-import { createMentionNode, fillEditor, serializeEditor } from './richDom.ts';
+import {
+  createMentionNode,
+  fillEditor,
+  refreshTagHighlights,
+  registerTagHighlights,
+  serializeEditor,
+  unregisterTagHighlights,
+} from './richDom.ts';
 import {
   INITIAL_FORMAT_STATE,
   execFormat,
@@ -26,6 +33,7 @@ export interface RichEditorHandle {
   focusEnd: () => void;
   exec: (cmd: FormatCommand) => void;
   insertText: (text: string, opts?: { spaceBefore?: boolean }) => void;
+  insertDivider: () => void;
 }
 
 interface Props {
@@ -126,6 +134,7 @@ export const RichEditor = forwardRef<RichEditorHandle, Props>(function RichEdito
       lastValueRef.current = next;
       onChangeRef.current(next);
     }
+    refreshTagHighlights();
     autoGrow();
   }, [autoGrow]);
 
@@ -204,6 +213,14 @@ export const RichEditor = forwardRef<RichEditorHandle, Props>(function RichEdito
     setFloat((prev) => (prev && prev.top === top && prev.left === left ? prev : { left, top }));
   }, [refreshToken, reportState]);
 
+  // 注册编辑器到 #标签 高亮（CSS Custom Highlight API），卸载时清理
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    registerTagHighlights(root);
+    return () => unregisterTagHighlights(root);
+  }, []);
+
   // 挂载/外部改值时回填 DOM
   useEffect(() => {
     const root = rootRef.current;
@@ -211,6 +228,7 @@ export const RichEditor = forwardRef<RichEditorHandle, Props>(function RichEdito
     if (value === lastValueRef.current) return;
     lastValueRef.current = value;
     fillEditor(root, value);
+    refreshTagHighlights();
     autoGrow();
   }, [value, autoGrow]);
 
@@ -270,6 +288,75 @@ export const RichEditor = forwardRef<RichEditorHandle, Props>(function RichEdito
     [emit, syncSelection],
   );
   execRef.current = runFormat;
+
+  const runDivider = useCallback(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const doc = root.ownerDocument;
+    root.focus();
+    const sel = window.getSelection();
+    if (!sel) return;
+    let range: Range | null = null;
+    if (sel.rangeCount > 0) {
+      const r = sel.getRangeAt(0);
+      if (root.contains(r.commonAncestorContainer)) range = r;
+    }
+    if (!range) {
+      range = doc.createRange();
+      range.selectNodeContents(root);
+      range.collapse(false);
+    }
+    if (!range.collapsed) {
+      range.deleteContents();
+      range.collapse(true);
+    }
+    const startEl = range.startContainer.nodeType === 1 ? (range.startContainer as Element) : range.startContainer.parentElement;
+    if (startEl?.closest('[data-divider="true"]')) return;
+
+    // 光标所在的最外层块（root 的直接子节点）；null 表示光标直接在 root 层
+    let top: ChildNode | null = null;
+    let cur: Node | null = startEl && startEl !== root ? startEl : null;
+    while (cur && cur.parentNode !== root) cur = cur.parentNode;
+    if (cur && cur.parentNode === root) top = cur as ChildNode;
+
+    const divider = doc.createElement('div');
+    divider.dataset.divider = 'true';
+    divider.textContent = '---';
+    // 分割线后补一个空行承接输入（contenteditable 的 br 尾行占位行为不稳定）
+    const nextLine = doc.createElement('div');
+    nextLine.appendChild(doc.createElement('br'));
+
+    if (top) {
+      top.after(divider);
+      divider.after(nextLine);
+    } else {
+      let ref: Node | null = null;
+      const sc = range.startContainer;
+      if (sc === root) {
+        ref = root.childNodes[range.startOffset] ?? null;
+      } else if (sc.nodeType === 3 && range.startOffset < (sc as Text).data.length) {
+        ref = (sc as Text).splitText(range.startOffset);
+      } else {
+        ref = sc.nextSibling;
+      }
+      if (ref && ref.parentNode === root) {
+        root.insertBefore(divider, ref);
+        divider.after(nextLine);
+      } else {
+        root.appendChild(divider);
+        root.appendChild(nextLine);
+      }
+    }
+
+    const caretRange = doc.createRange();
+    caretRange.setStart(nextLine, 0);
+    caretRange.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(caretRange);
+    emit();
+    refreshToken();
+    syncSelection();
+  }, [emit, refreshToken, syncSelection]);
 
   const tagOptions = useMemo<PopoverOption[]>(() => {
     if (!token || token.kind !== 'tag' || !tags) return [];
@@ -355,8 +442,9 @@ export const RichEditor = forwardRef<RichEditorHandle, Props>(function RichEdito
         refreshToken();
         syncSelection();
       },
+      insertDivider: runDivider,
     }),
-    [focusEnd, emit, refreshToken, syncSelection],
+    [focusEnd, emit, refreshToken, syncSelection, runDivider],
   );
 
   const onInput = () => {
@@ -496,10 +584,11 @@ export const RichEditor = forwardRef<RichEditorHandle, Props>(function RichEdito
           className="rich-float-toolbar absolute z-30"
           state={formatState}
           onExec={runFormat}
+          onDivider={runDivider}
           style={{ left: float.left, top: float.top }}
         />
       )}
-      {showFormatBar && <RichFormatBar className="rich-inline-format-bar mt-1.5" state={formatState} onExec={runFormat} />}
+      {showFormatBar && <RichFormatBar className="rich-inline-format-bar mt-1.5" state={formatState} onExec={runFormat} onDivider={runDivider} />}
     </div>
   );
 });

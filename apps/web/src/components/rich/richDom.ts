@@ -1,4 +1,5 @@
-/** 轻标记富文本与 contentEditable DOM 的双向转换（只用 DOM API 构建节点，不拼 HTML 字符串）。 */
+/** 轻标记富文本与 contentEditable DOM 的双向转换（只用 DOM API 构建节点，不拼 HTML 字符串），以及编辑器内 #标签 的 CSS Highlight 注册。 */
+import { parseTags } from '@note/core';
 import { escapeRichText, mentionMarkup, parseRich, type InlineNode, type RichBlock, type RichMark } from '../../domain/rich/richText.ts';
 
 const BLOCK_TAGS = new Set(['DIV', 'P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'PRE', 'SECTION', 'ARTICLE']);
@@ -41,6 +42,12 @@ export function buildRichFragment(blocks: RichBlock[], owner: Document): Documen
         if (idx > 0) frag.appendChild(owner.createElement('br'));
         appendInline(frag, line, owner);
       });
+    } else if (block.kind === 'divider') {
+      // 编辑态显示字面 `---`（与参考设计一致），块级元素保证序列化时独占一行
+      const divider = owner.createElement('div');
+      divider.dataset.divider = 'true';
+      divider.textContent = '---';
+      frag.appendChild(divider);
     } else {
       const list = owner.createElement(block.ordered ? 'ol' : 'ul');
       if (block.ordered && block.start !== 1) list.setAttribute('start', String(block.start));
@@ -183,6 +190,11 @@ export function serializeEditor(root: HTMLElement): string {
       }
       if (!isElement(node)) continue;
       const tag = node.tagName;
+      if (tag === 'HR') {
+        if (started) pushLine();
+        lines.push('---');
+        continue;
+      }
       if (LIST_TAGS.has(tag)) {
         if (started) pushLine();
         walkList(node);
@@ -205,4 +217,84 @@ export function serializeEditor(root: HTMLElement): string {
   walk(Array.from(root.childNodes));
   if (started) pushLine();
   return lines.join('\n');
+}
+/* ---------- 编辑器内 #标签 实时着色（CSS Custom Highlight API；不改 DOM，避免打断光标、IME 与撤销栈） ---------- */
+
+const HIGHLIGHT_NAME = 'rich-tag';
+const editorRoots = new Set<HTMLElement>();
+
+interface HighlightRegistryLike {
+  set: (name: string, value: unknown) => void;
+  delete: (name: string) => void;
+}
+
+interface HighlightApi {
+  HighlightCtor?: new (...ranges: Range[]) => unknown;
+  highlights?: HighlightRegistryLike;
+}
+
+function highlightApi(): HighlightApi {
+  const g = globalThis as unknown as {
+    Highlight?: new (...ranges: Range[]) => unknown;
+    CSS?: { highlights?: HighlightRegistryLike };
+  };
+  return { HighlightCtor: g.Highlight, highlights: g.CSS?.highlights };
+}
+
+interface TextSeg {
+  node: Text;
+  start: number;
+  end: number;
+}
+
+/** 收集一个编辑器根内所有合法 #标签 对应的文本区间（跳过 @提及 胶囊） */
+function tagRanges(root: HTMLElement): Range[] {
+  const doc = root.ownerDocument;
+  const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const segs: TextSeg[] = [];
+  let flat = '';
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node as Text;
+    const host = text.parentElement?.closest('[contenteditable="false"]');
+    if (host && root.contains(host)) continue;
+    segs.push({ node: text, start: flat.length, end: flat.length + text.data.length });
+    flat += text.data;
+  }
+  if (flat.length === 0) return [];
+  const ranges: Range[] = [];
+  for (const tag of parseTags(flat)) {
+    for (const seg of segs) {
+      const start = Math.max(tag.start, seg.start);
+      const end = Math.min(tag.end, seg.end);
+      if (start >= end) continue;
+      const range = doc.createRange();
+      range.setStart(seg.node, start - seg.start);
+      range.setEnd(seg.node, end - seg.start);
+      ranges.push(range);
+    }
+  }
+  return ranges;
+}
+
+/** 汇总全部已注册编辑器的标签区间写入 CSS.highlights；环境不支持 Highlight API 时静默跳过 */
+export function refreshTagHighlights(): void {
+  const { HighlightCtor, highlights } = highlightApi();
+  if (!HighlightCtor || !highlights) return;
+  const ranges: Range[] = [];
+  for (const root of editorRoots) {
+    if (!root.isConnected) continue;
+    ranges.push(...tagRanges(root));
+  }
+  if (ranges.length === 0) highlights.delete(HIGHLIGHT_NAME);
+  else highlights.set(HIGHLIGHT_NAME, new HighlightCtor(...ranges));
+}
+
+export function registerTagHighlights(root: HTMLElement): void {
+  editorRoots.add(root);
+  refreshTagHighlights();
+}
+
+export function unregisterTagHighlights(root: HTMLElement): void {
+  editorRoots.delete(root);
+  refreshTagHighlights();
 }

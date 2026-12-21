@@ -1,18 +1,15 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { HARD_LENGTH_LIMIT } from '@note/core';
-import { COPY, lengthLimitOver, tagLinkTitle, trashDaysLeftText } from '../design/copy.ts';
+import { COPY, tagLinkTitle, trashDaysLeftText } from '../design/copy.ts';
 import { trashStatus } from '../domain/notes/trash.ts';
 import { noteLink } from '../app/tauri.ts';
 import { findRelated, getRelatedPool } from '../domain/notes/related.ts';
 import { formatCardTime, formatFullDate, splitCardTags, type NoteView } from '../domain/notes/view.ts';
-import { IconMore, IconPin, IconSend, IconSpark } from './Icon.tsx';
+import { IconMore, IconPin, IconSpark } from './Icon.tsx';
 import { MemoMenu, type CopiedKind } from './MemoMenu.tsx';
 import { AttachmentGrid } from './AttachmentGrid.tsx';
 import { RichContent } from './rich/RichContent.tsx';
-import { RichEditor, type RichEditorHandle } from './rich/RichEditor.tsx';
-import { RichFormatBar } from './rich/RichFormatBar.tsx';
-import { INITIAL_FORMAT_STATE, type FormatState } from './rich/richSelection.ts';
-import { richToPlain, richVisibleLength } from '../domain/rich/richText.ts';
+import { MemoEditFields } from './MemoEditFields.tsx';
+import { richToPlain } from '../domain/rich/richText.ts';
 import { useRelatedEnabled } from './SmartPrefs.tsx';
 
 const LONG_LINE_THRESHOLD = 12;
@@ -27,7 +24,7 @@ interface MemoCardProps {
   note: NoteView;
   now: number;
   onPin: (id: string) => void;
-  onEdit: (id: string, content: string) => void;
+  onEdit: (id: string, content: string, attachmentIds?: string[]) => void;
   onDelete: (id: string) => void;
   onTag: (name: string) => void;
   onRestore?: (id: string) => void;
@@ -62,14 +59,10 @@ function MemoCardInner({
   const [editing, setEditing] = useState(false);
   const relatedOn = useRelatedEnabled();
   const [relatedState, setRelatedState] = useState<{ content: string; open: boolean; items: RelatedItem[] | null } | null>(null);
-  const [draft, setDraft] = useState(note.content);
-  const [editKey, setEditKey] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [copied, setCopied] = useState<CopiedKind>(null);
-  const [formatState, setFormatState] = useState<FormatState>(INITIAL_FORMAT_STATE);
-  const editorRef = useRef<RichEditorHandle>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -138,11 +131,8 @@ function MemoCardInner({
   const startEdit = () => {
     if (readOnly) return;
     enterAnchor.current = itemRef.current?.getBoundingClientRect().top ?? null;
-    setDraft(note.content);
-    setFormatState(INITIAL_FORMAT_STATE);
     setMenuOpen(false);
     setCopied(null);
-    setEditKey((k) => k + 1);
     setEditing(true);
   };
   const leaveEdit = () => {
@@ -150,9 +140,10 @@ function MemoCardInner({
     restoreFocusOnExit.current = true;
     setEditing(false);
   };
-  const saveEdit = () => {
-    const next = draft.trim();
-    if (next.length > 0 && next !== note.content) onEdit(note.id, next);
+  const saveEdit = (content: string, attachmentIds: string[]) => {
+    const idsChanged =
+      attachmentIds.length !== note.attachmentIds.length || attachmentIds.some((id, i) => id !== note.attachmentIds[i]);
+    if (content.length > 0 && (content !== note.content || idsChanged)) onEdit(note.id, content, attachmentIds);
     leaveEdit();
   };
   const cancelEdit = () => leaveEdit();
@@ -191,8 +182,6 @@ function MemoCardInner({
     else window.location.hash = `#/note/${encodeURIComponent(id)}`;
   };
   const trash = trashMode ? trashStatus(note.deletedAt, now) : null;
-  const draftLength = editing ? richVisibleLength(draft) : 0;
-  const editingTooLong = editing && draftLength > HARD_LENGTH_LIMIT;
   const collapsible = !editing && lineCount > LONG_LINE_THRESHOLD;
 
   const copyText = async (text: string, kind: Exclude<CopiedKind, null>) => {
@@ -214,49 +203,13 @@ function MemoCardInner({
       data-note-state={editing ? 'editing' : menuOpen ? 'menu' : 'idle'}
     >
       {editing ? (
-        <>
-          <RichEditor
-            key={editKey}
-            ref={editorRef}
-            value={draft}
-            onChange={setDraft}
-            ariaLabel={COPY.editCardInput}
-            autoFocus
-            maxHeight={520}
-            onSubmit={saveEdit}
-            onEscape={cancelEdit}
-            onFormatStateChange={setFormatState}
-            className="memo-content memo-edit w-full"
-          />
-          <div className="memo-edit-bar">
-            {editingTooLong && (
-              <span role="alert" className="text-[var(--danger)]">
-                {lengthLimitOver(draftLength)}
-              </span>
-            )}
-            <RichFormatBar
-              className="rich-inline-format-bar memo-edit-tools"
-              state={formatState}
-              onExec={(cmd) => editorRef.current?.exec(cmd)}
-            />
-            <div className="memo-edit-actions">
-              <span className="memo-edit-count tabular">{draftLength}</span>
-              <button type="button" className="btn btn-text btn-sm" onClick={cancelEdit}>
-                {COPY.cancel}
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm composer-send memo-edit-send"
-                onClick={saveEdit}
-                disabled={editingTooLong || draft.trim().length === 0}
-                aria-label={COPY.save}
-                title={COPY.save}
-              >
-                <IconSend size={16} />
-              </button>
-            </div>
-          </div>
-        </>
+        <MemoEditFields
+          noteId={note.id}
+          initialContent={note.content}
+          initialAttachmentIds={note.attachmentIds}
+          onSave={saveEdit}
+          onCancel={cancelEdit}
+        />
       ) : (
         <>
           <div className="flex items-center justify-between gap-2">

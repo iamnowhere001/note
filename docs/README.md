@@ -21,7 +21,7 @@
 | 当前任务卡与模板 | [`tasks/README.md`](tasks/README.md) | 每次开工：找任务卡、复制验收清单 |
 | 体验不变量 E1–E10 | [`product/invariants.md`](product/invariants.md) | 加界面状态/文案/交互/性能相关改动时 |
 | 视觉系统「纸 · 墨 · 金」 | [`design/visual-system.md`](design/visual-system.md) | 改 `styles/tokens.css` 令牌、组件观感、样式模块或新增视图前 |
-| 架构决策记录 | `adr/0001-*.md` … `adr/0020-*.md`（20 篇，单篇按编号直达） | 动协议/schema/状态机/搜索/备份/桌面/工程结构前必读 |
+| 架构决策记录 | `adr/0001-*.md` … `adr/0022-*.md`（22 篇，逐篇索引见 [`architecture/overview.md`](architecture/overview.md) §7） | 动协议/schema/状态机/搜索/备份/桌面/工程结构前必读 |
 | Agent 质量度量 | [`metrics/agent-log.md`](metrics/agent-log.md) | 每张卡完成后按需记一句返工原因（可选）；月度回顾 |
 
 ## 关键约定速查
@@ -31,4 +31,4 @@
 - 唯一完成标准：`pnpm verify` 全绿 + 跑一次 `pnpm close-card <卡ID>`（任务卡尾注、索引状态、CHANGELOG 顶部 Unreleased 一次写完）。
 - `CHANGELOG.md` 只读/只改顶部 `## [Unreleased]` 段，不整读。
 - 目录职责见根 `AGENTS.md`、`docs/architecture/overview.md` 与各包/应用 `AGENTS.md`（≤ 60 行，就近加载）。
-- 文档守卫：`pnpm verify:guards` 会检查文档相对链接是否有效、`spec-index.md` 的行号是否仍指向对应章节标题。
+- 文档守卫：`pnpm verify:guards` 会检查文档相对链接是否有效、活文档是否都能从本索引到达（孤儿文档禁止）、`spec-index.md` 的行号是否仍指向对应章节标题。

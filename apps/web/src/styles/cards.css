@@ -232,15 +232,6 @@
     margin-left: auto;
   }
 
-  /* 编辑态底部工具栏：与输入台底栏一致的无边框幽灵图标行 */
-  .memo-edit-bar .rich-format-bar {
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    gap: 2px;
-  }
-
   .memo-edit-count {
     margin-right: 10px;
     font-size: 12px;

@@ -3,7 +3,7 @@
  * 数据 shape 与 @note/sync 的 NoteStore 完全一致：notes / pending / setting / meta。
  */
 import { DEFAULT_META, type LocalNote, type LocalSetting, type NoteHistoryEntry, type PendingMutation, type SyncMeta } from '@note/sync';
-import { emptySnapshot, parseBackupJson, serializeSnapshot, type StoreSnapshot } from './snapshot.ts';
+import { emptySnapshot, parseBackupJson, serializeSnapshot, type StoreSnapshot } from '../domain/transfer/snapshot.ts';
 import { searchNotes as searchNotesView } from '../domain/notes/view.ts';
 import type { SearchResult, WebNoteStore } from './web-store.ts';
 

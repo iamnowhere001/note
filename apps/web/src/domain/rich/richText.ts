@@ -1,4 +1,4 @@
-/** 卡片正文的轻标记富文本：加粗 `**`、下划线 `__`、删除线 `~~`、列表行与 `@[摘要](note:id)` 提及。
+/** 卡片正文的轻标记富文本：加粗 `**`、下划线 `__`、删除线 `~~`、列表行、`---` 分割线与 `@[摘要](note:id)` 提及。
  *  解析、转义、纯文本提取与可见字数全部是纯函数；DOM 读写在外层 components/rich/richDom.ts。 */
 import { graphemeLength } from '@note/core';
 
@@ -11,7 +11,8 @@ export type InlineNode =
 
 export type RichBlock =
   | { kind: 'flow'; lines: InlineNode[][] }
-  | { kind: 'list'; ordered: boolean; start: number; items: InlineNode[][] };
+  | { kind: 'list'; ordered: boolean; start: number; items: InlineNode[][] }
+  | { kind: 'divider' };
 
 const DELIMS: ReadonlyArray<readonly [string, RichMark]> = [
   ['**', 'bold'],
@@ -22,6 +23,7 @@ const DELIMS: ReadonlyArray<readonly [string, RichMark]> = [
 const MENTION_RE = /^@\[([^\]\\]*)\]\(note:([A-Za-z0-9_-]+)\)/;
 const UL_LINE_RE = /^[-•]\s+(.*)$/;
 const OL_LINE_RE = /^(\d{1,4})\.\s+(.*)$/;
+const DIVIDER_LINE_RE = /^\s*-{3,}\s*$/;
 const MAX_DEPTH = 6;
 
 /** 从 from 开始找成对分隔符（跳过反斜杠转义）；找不到返回 -1 */
@@ -103,7 +105,7 @@ export function parseInline(text: string, depth = 0): InlineNode[] {
   return mergeAdjacentText(out);
 }
 
-/** 全文解析为块：连续普通行合成 flow，连续 `- ` / `1. ` 行合成列表 */
+/** 全文解析为块：连续普通行合成 flow，连续 `- ` / `1. ` 行合成列表，独占一行的 `---`（≥3 个 `-`）为分割线 */
 export function parseRich(input: string): RichBlock[] {
   if (input.length === 0) return [];
   const lines = input.replace(/\r\n?/g, '\n').split('\n');
@@ -123,6 +125,12 @@ export function parseRich(input: string): RichBlock[] {
     }
   };
   for (const line of lines) {
+    if (DIVIDER_LINE_RE.test(line)) {
+      endFlow();
+      endList();
+      blocks.push({ kind: 'divider' });
+      continue;
+    }
     const ol = OL_LINE_RE.exec(line);
     if (ol) {
       endFlow();
@@ -172,6 +180,8 @@ export function richToPlain(input: string, opts: { listMarkers?: boolean } = {})
   for (const block of blocks) {
     if (block.kind === 'flow') {
       for (const line of block.lines) out.push(inlineToPlain(line));
+    } else if (block.kind === 'divider') {
+      out.push('---');
     } else {
       block.items.forEach((item, idx) => {
         const prefix = markers ? (block.ordered ? `${block.start + idx}. ` : '- ') : '';

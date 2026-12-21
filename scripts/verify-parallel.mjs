@@ -2,7 +2,7 @@
 /**
  * 并行质量门（pnpm verify）：等价于原串行链，但把互不依赖的步骤并发执行以缩短反馈时间。
  *   1) verify:guards（秒级、快速失败，先串行跑完）
- *   2) 并行：test:selfhost / test:release / check / test:sync / test:contract / build
+ *   2) 并行：test:selfhost / test:release / test:verify / check / test:sync / test:contract / build
  *   3) verify:budget（需要 build 产物，最后跑）
  * 输出静音：只在失败时打印该步骤末尾日志；结束时打印每步耗时表。
  * 排障可设 NOTE_VERIFY_SERIAL=1 退回逐个串行执行。
@@ -64,6 +64,7 @@ async function main() {
   const parallel = [
     ['test:selfhost', ['test:selfhost']],
     ['test:release', ['test:release']],
+    ['test:verify', ['test:verify']],
     ['check', ['check']],
     ['test:sync', ['test:sync']],
     ['test:contract', ['test:contract']],

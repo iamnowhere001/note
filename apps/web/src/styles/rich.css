@@ -21,6 +21,18 @@
     list-style: decimal;
   }
 
+  /* 独占一行的 `---` 分割线（正文渲染） */
+  .rich-divider {
+    margin: 10px 0;
+    border: 0;
+    border-top: 1px solid var(--line-hair);
+  }
+
+  /* 编辑器内 #标签 实时着色：CSS Custom Highlight API 写入的区间 */
+  ::highlight(rich-tag) {
+    color: var(--accent);
+  }
+
   /* @提及 胶囊：正文可点跳转，编辑器内不可编辑 */
   .rich-mention {
     padding: 1px 5px;

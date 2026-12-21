@@ -7,8 +7,8 @@ export interface PendingImage {
   previewUrl: string;
 }
 
-/** 输入台图片选择：动态加载图片处理模块，逐张压缩/缩略图/落盘，发送时只带附件 id */
-export function useComposerImages(onError: (message: string) => void) {
+/** 输入台/卡片编辑态图片选择：动态加载图片处理模块，逐张压缩/缩略图/落盘，发送时只带附件 id；reserved 为已占用的附件名额（编辑态已有图片数） */
+export function useComposerImages(onError: (message: string) => void, reserved = 0) {
   const [images, setImages] = useState<PendingImage[]>([]);
   const [processing, setProcessing] = useState(0);
   const imagesRef = useRef<PendingImage[]>([]);
@@ -22,7 +22,7 @@ export function useComposerImages(onError: (message: string) => void) {
     async (fileList: FileList | File[]) => {
       const incoming = [...fileList];
       if (incoming.length === 0) return;
-      const room = MAX_ATTACHMENTS - slotsRef.current;
+      const room = MAX_ATTACHMENTS - reserved - slotsRef.current;
       if (room <= 0) {
         onError(COPY.composerImageLimit);
         return;
@@ -48,7 +48,7 @@ export function useComposerImages(onError: (message: string) => void) {
         }
       }
     },
-    [onError],
+    [onError, reserved],
   );
 
   const removeImage = useCallback((id: string) => {

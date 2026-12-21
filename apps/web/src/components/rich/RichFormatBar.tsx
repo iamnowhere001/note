@@ -1,12 +1,14 @@
-/** 富文本命令工具栏：B / U / S / 无序列表 / 有序列表，供输入台与卡片编辑共用 */
+/** 富文本命令工具栏：B / U / S / 无序列表 / 有序列表 / 分割线，供输入台、卡片编辑与选区浮条共用 */
 import type { CSSProperties, ReactNode } from 'react';
 import { COPY } from '../../design/copy.ts';
-import { IconBold, IconBulletList, IconOrderedList, IconStrike, IconUnderline } from '../Icon.tsx';
+import { IconBold, IconBulletList, IconDivider, IconOrderedList, IconStrike, IconUnderline } from '../Icon.tsx';
 import type { FormatCommand, FormatState } from './richSelection.ts';
 
 interface Props {
   state: FormatState;
   onExec: (cmd: FormatCommand) => void;
+  /** 插入一条 `---` 分割线（光标处新建一行） */
+  onDivider?: () => void;
   className?: string;
   style?: CSSProperties;
 }
@@ -25,7 +27,7 @@ const BUTTONS: ButtonSpec[] = [
   { cmd: 'ordered', label: COPY.composerOrderedList, icon: <IconOrderedList size={16} /> },
 ];
 
-export function RichFormatBar({ state, onExec, className, style }: Props) {
+export function RichFormatBar({ state, onExec, onDivider, className, style }: Props) {
   return (
     <div
       className={className ? `rich-format-bar ${className}` : 'rich-format-bar'}
@@ -47,6 +49,18 @@ export function RichFormatBar({ state, onExec, className, style }: Props) {
           {b.icon}
         </button>
       ))}
+      {onDivider && (
+        <button
+          type="button"
+          className="composer-tool composer-tool-icon"
+          aria-label={COPY.composerDivider}
+          title={COPY.composerDivider}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={onDivider}
+        >
+          <IconDivider size={16} />
+        </button>
+      )}
     </div>
   );
 }

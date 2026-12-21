@@ -358,6 +358,15 @@ export function IconOrderedList({ size = 16, className }: IconProps) {
   );
 }
 
+/** 分割线（独占一行的 `---`） */
+export function IconDivider({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M4 12h16M7.5 7.5h9M7.5 16.5h9" />
+    </svg>
+  );
+}
+
 export function IconFormat({ size = 16, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>

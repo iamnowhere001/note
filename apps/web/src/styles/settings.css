@@ -70,7 +70,7 @@
     text-align: left;
     white-space: nowrap;
     font-size: 13.5px;
-    color: var(--ink-muted);
+    color: var(--ink-muted-strong);
     transition:
       background-color var(--dur-fast) ease,
       color var(--dur-fast) ease,

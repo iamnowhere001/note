@@ -42,12 +42,12 @@
 
 | 目录 | 层 | 职责 | 依赖允许 |
 |---|---|---|---|
-| `app/` | 装配层 | 启动引导、路由、平台适配（桌面桥/深链/PWA/设置回调编排） | 任意内层 |
-| `api/` | 通道层 | Worker HTTP 通道、登录参数校验、Passkey 浏览器流程、桌面端 Token | core |
-| `store/` | 持久层 | `NoteStore` 的 Web/桌面适配、SQLite Worker 协议、内存镜像、快照、本地搜索入口、每周备份执行器 | core / local-db / sync / api |
-| `domain/` | 纯逻辑层 | 无 DOM/React/IO 的领域纯函数与类型；按子域分目录（见下表） | 同层 |
-| `design/` | 单源层 | 设计令牌 `tokens.ts`、界面文案 `copy.ts`（+ `settingsCopy.ts`） | 无 |
-| `hooks/` | 副作用层 | `use*` React hooks：写操作、同步生命周期、快捷键、主题、快捷记录等 | store / api / domain / app |
+| `app/` | 装配层 | 启动引导、路由、`lazyViews` 按需视图、平台适配（桌面桥/深链/PWA/设置回调与托盘桥编排） | 任意内层 |
+| `api/` | 通道层 | Worker HTTP 通道、登录参数校验、Passkey 浏览器流程、桌面端 Token | core / sync / domain（类型）/ app/tauri（平台桥） |
+| `store/` | 持久层 | `NoteStore` 的 Web/桌面适配、SQLite Worker 协议、内存镜像、本地搜索入口、附件上传下载队列、每周备份执行器 | core / local-db / sync / api / domain / design / app/tauri（平台桥） |
+| `domain/` | 纯逻辑层 | 无 React/网络/持久层依赖的领域逻辑与类型；浏览器标准 API（Blob/Storage/编解码）集中在 `transfer/` 与 `prefs/`；按子域分目录（见下表） | 同层 / design / core / sync |
+| `design/` | 单源层 | 设计令牌 `tokens.ts`、界面文案 `copy.ts`（+ `settingsCopy.ts`） | core（仅品牌/比较纯函数） |
+| `hooks/` | 副作用层 | `use*` React hooks：写操作、同步生命周期、快捷键、主题、快捷记录等 | store / api / domain / design / app |
 | `components/` `views/` `capture/` | 界面层 | 通用组件（含 `rich/`：`RichEditor` `RichFormatBar` `RichContent` `richDom` `richSelection`）、路由视图、快捷记录小窗界面 | 向内任意 |
 | `styles/` | 样式层 | CSS 模块，由 `styles.css` 按顺序 `@import`；`settings.css` 由 `SettingsView` 打开时按需注入（见 `docs/design/visual-system.md`「样式文件地图」） | 无 |
 
@@ -59,7 +59,7 @@
 | `search/` | `pinyin.ts` `searchCompletion.ts` `searchPrefs.ts` `savedSearches.ts` | 拼音/首字母派生索引、搜索框补全、最近搜索与排序偏好、主题（保存的搜索） |
 | `tags/` | `tagActions.ts` `tagCompletion.ts` `tagExport.ts` `tagFilter.ts` `tagMeta.ts` `tagRename.ts` `tagSort.ts` `tagTreeState.ts` | 标签移动/删除计划、`#` 补全、按标签导出 Markdown、侧栏标签搜索过滤、标签元数据（置顶/图标/同级顺序）、重命名/合并计划、排序纯逻辑、标签树展开状态与本地记忆 |
 | `review/` | `reviewPrefs.ts` `reviewRhythm.ts` `reviewStatus.ts` `weekly.ts` | 回顾偏好与本地盐值、回顾节律、托盘回顾态、每周回顾 |
-| `transfer/` | `export.ts` `zip.ts` `flomo.ts` `flomo-html.ts` `flomo-parse.ts` `backup.ts` `attachments.ts` `attachment-blobs.ts` `attachment-format.ts` `attachment-registry.ts` `image-process.ts` | 导出/导入、无依赖 ZIP、flomo 解析、每周逻辑备份、附件流水线与图片缓存 |
+| `transfer/` | `export.ts` `zip.ts` `flomo.ts` `flomo-html.ts` `flomo-parse.ts` `backup.ts` `snapshot.ts` `attachment-blobs.ts` `attachment-format.ts` `attachment-registry.ts` `image-process.ts` | 导出/导入、无依赖 ZIP、flomo 解析、每周逻辑备份、快照格式、附件流水线与图片缓存 |
 | `prefs/` | `fontPrefs.ts` `smartPrefs.ts` `shortcutPrefs.ts` `settingsNav.ts` | 字体偏好、本地智能开关、全局快捷键偏好、设置分类收敛 |
 | `rich/` | `richText.ts` `mention.ts` | 轻标记富文本解析/渲染/纯文本换算、`@memo` 提及标签与候选过滤（见 ADR-0018） |
 
@@ -83,7 +83,7 @@
 | `apps/web/public/` | `sw.js`（离线壳）、`manifest.webmanifest`、`_headers`、`pinyin.json`、`icons/` |
 | `deploy/` | **生成物**：`pnpm selfhost:bundle` 产出的 Deploy to Cloudflare 独立部署包，不要手改 |
 | `e2e/` | Playwright：`critical-path` / `a11y` / `visual` / `bench` / `cross-browser` / `rich-editor` |
-| `scripts/` | 运维与流程脚本（`selfhost*`、`release`、`backup-restore`、`close-card`、`screenshot`、`measure-limits`）+ `verify/`（`guards.mjs`、`budget.mjs`、`pending.mjs`） |
+| `scripts/` | 运维与流程脚本（`selfhost*`、`release`、`backup-restore`、`close-card`、`screenshot`、`measure-limits`）+ `verify/`（`guards.mjs`、`budget.mjs` + `budget-lib.mjs`、`pending.mjs`） |
 
 ## 4. 扩展指南（改哪里）
 
@@ -104,13 +104,9 @@
 
 完整命令表见 `docs/commands.md`。`verify` 依次执行：
 
-1. `verify:guards` — 源码红线：单文件 ≤ 600 行（测试豁免）、无 `any` / `@ts-ignore` / `skip`、无密钥、依赖方向、服务端无派生表、组件/视图无裸色值、**源码无控制字符（防二进制污染）**、**文档相对链接有效**、**`spec-index.md` 行号与规格标题一致**。
-2. `test:selfhost` — 自部署脚本纯函数单测。
-3. `check` — Turbo：7 个包 `typecheck` + 单测（含 `tokens` / `copy` 体验守卫）。
-4. `test:sync` — Worker × 同步引擎集成收敛用例。
-5. `test:contract` — LocalDb TS/WASM 与 Rust 契约测试（无 cargo 时 Rust 部分明确跳过）。
-6. `build` — Web / Worker 构建。
-7. `verify:budget` — 首屏 JS gzip ≤ 200KB、CSS ≤ 15KB。
+1. `verify:guards` — 源码红线：单文件 ≤ 600 行（测试豁免）、无 `any` / `@ts-ignore` / `skip`、无密钥、依赖方向与 **Web 分层（`WEB_LAYER`）**、**无调试残留（`NO_CONSOLE` / `NO_DEBUGGER`）**、服务端无派生表、组件/视图无裸色值、**源码无控制字符（防二进制污染）**、**文档相对链接有效且无孤儿文档（`ORPHAN_DOC`）**、**`spec-index.md` 行号与规格标题一致**。
+2. 并行：`test:selfhost`（自部署脚本单测）、`test:release`（发版脚本单测）、`test:verify`（首屏预算纯函数单测）、`check`（Turbo：7 个包 `typecheck` + 单测，含 `tokens` / `copy` 体验守卫）、`test:sync`（Worker × 同步引擎集成收敛）、`test:contract`（LocalDb TS/WASM 与 Rust 契约，无 cargo 时 Rust 部分明确跳过）、`build`（Web / Worker 构建）。
+3. `verify:budget` — 按 `dist/manifest.json` 的入口静态闭包统计首屏 JS gzip ≤ 200KB、CSS ≤ 15KB（懒加载分块单列参考；阈值未变，见 ADR-0022）。
 
 独立命令：`pnpm test:e2e`（Playwright）、`pnpm test:bench`、`pnpm screenshot`、`pnpm desktop:release`、`pnpm selfhost*`。
 
@@ -126,7 +122,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
   │   ├─ deploy.md / release.md          部署与发布
   │   ├─ product/invariants.md           体验不变量 E1–E10 与守卫位置
   │   ├─ design/visual-system.md         视觉系统「纸 · 墨 · 金」与样式文件地图
-  │   ├─ adr/0001…0018                   架构决策记录
+  │   ├─ adr/0001…0022                   架构决策记录
   │   ├─ tasks/README.md + tasks/*.md    任务卡索引与模板
   │   ├─ reports/ · metrics/ · M8-plan.md · ROADMAP.md
   │   └─ archive/                        历史归档（只读）
@@ -137,21 +133,25 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 
 | ADR | 决策 |
 |---|---|
-| 0001 | Worker + D1 + R2 only（无 DO / KV，免费层） |
-| 0002 | `changes` 追加式永不裁剪，旧 revision 按 TTL 清理 |
-| 0003 | 本地搜索 CJK bigram FTS + 精确后过滤（服务端无搜索） |
-| 0004 | 客户端每周逻辑备份分片上传 R2 |
-| 0005 | 桌面端本地模式按 origin 分库 |
-| 0006 | 显式 CAS 的客户端同步状态机与冲突副本 |
-| 0007 | 标签元数据（置顶/图标）存同步 settings |
-| 0008 | 同步冲突与附件对齐 |
-| 0009 | 每日回顾选卡与设备本地偏好 |
-| 0010 | 桌面快捷记录（托盘 / 全局快捷键 / 小窗 / 深链） |
-| 0011 | 保存的搜索（主题）存同步 settings |
-| 0012 | 个人 API Token 与 capture / 只读最近 N 条 |
-| 0013 | Passkey（WebAuthn）免密登录 |
-| 0014 | 语音便签：系统听写优先、不存音频 |
-| 0015 | 本机确定性向量卡片联想（可一键关闭） |
-| 0016 | 时间胶囊（协议 V2、`unlock_at`） |
-| 0017 | 工程整理：web 分层目录、样式模块化、文档信息架构与新增守卫 |
-| 0018 | 轻标记富文本与 @memo 提及（内容字符串内兼容扩展） |
+| [0001](../adr/0001-worker-d1-r2-only.md) | Worker + D1 + R2 only（无 DO / KV，免费层） |
+| [0002](../adr/0002-changes-append-only.md) | `changes` 追加式永不裁剪，旧 revision 按 TTL 清理 |
+| [0003](../adr/0003-local-search-cjk-bigram.md) | 本地搜索 CJK bigram FTS + 精确后过滤（服务端无搜索） |
+| [0004](../adr/0004-client-weekly-r2-backup.md) | 客户端每周逻辑备份分片上传 R2 |
+| [0005](../adr/0005-desktop-local-mode-per-origin-db.md) | 桌面端本地模式按 origin 分库 |
+| [0006](../adr/0006-explicit-cas-client-state-machine.md) | 显式 CAS 的客户端同步状态机与冲突副本 |
+| [0007](../adr/0007-tag-metadata-in-settings.md) | 标签元数据（置顶/图标）存同步 settings |
+| [0008](../adr/0008-sync-conflict-attachment-alignment.md) | 同步冲突与附件对齐 |
+| [0009](../adr/0009-review-selection-and-local-prefs.md) | 每日回顾选卡与设备本地偏好 |
+| [0010](../adr/0010-desktop-quick-capture.md) | 桌面快捷记录（托盘 / 全局快捷键 / 小窗 / 深链） |
+| [0011](../adr/0011-saved-searches-in-settings.md) | 保存的搜索（主题）存同步 settings |
+| [0012](../adr/0012-personal-api-token-and-capture.md) | 个人 API Token 与 capture / 只读最近 N 条 |
+| [0013](../adr/0013-passkey-webauthn.md) | Passkey（WebAuthn）免密登录 |
+| [0014](../adr/0014-voice-note-system-dictation.md) | 语音便签：系统听写优先、不存音频 |
+| [0015](../adr/0015-local-related-notes.md) | 本机确定性向量卡片联想（可一键关闭） |
+| [0016](../adr/0016-time-capsule.md) | 时间胶囊（协议 V2、`unlock_at`） |
+| [0017](../adr/0017-engineering-organization.md) | 工程整理：web 分层目录、样式模块化、文档信息架构与新增守卫 |
+| [0018](../adr/0018-rich-text-and-mentions.md) | 轻标记富文本与 @memo 提及（内容字符串内兼容扩展） |
+| [0019](../adr/0019-macos-in-app-update.md) | macOS 应用内更新（Tauri updater + GitHub Releases） |
+| [0020](../adr/0020-tag-order-in-tagmeta.md) | 标签同级自定义顺序写入 `tagMeta.order` |
+| [0021](../adr/0021-editor-highlight-divider-edit-tools.md) | 编辑器增强：标签实时着色、`---` 分割线与卡片编辑态完整工具 |
+| [0022](../adr/0022-first-screen-budget-and-web-layers.md) | 首屏预算按 manifest 入口静态闭包计算；Web 分层守卫与按需加载 |

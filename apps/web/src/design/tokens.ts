@@ -41,6 +41,10 @@ export const DARK: Palette = {
   danger: '#E28B78',
 };
 
+/** 派生令牌（与 styles/tokens.css 对应）：校验 --panel 等衬底上的文字对比度 */
+export const DERIVED_LIGHT = { panel: '#F4F0E8', inkMutedStrong: '#655D53' };
+export const DERIVED_DARK = { panel: '#191613', inkMutedStrong: '#B4AB9C' };
+
 function channel(v: number): number {
   const s = v / 255;
   return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;

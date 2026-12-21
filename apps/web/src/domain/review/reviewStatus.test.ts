@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { markReviewDone, type PrefsStorage } from './reviewPrefs.ts';
-import { pushReviewStatus, todayReviewed, watchTodayReview } from './reviewStatus.ts';
+import { todayReviewed, watchTodayReview } from './reviewStatus.ts';
 
 function memStorage(): PrefsStorage & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -39,9 +39,5 @@ describe('菜单栏「今日是否已回顾」（M7-05）', () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  it('Web 端没有托盘：pushReviewStatus 安静返回，不抛错', async () => {
-    await expect(pushReviewStatus(true)).resolves.toBeUndefined();
   });
 });

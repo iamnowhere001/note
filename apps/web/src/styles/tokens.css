@@ -17,6 +17,8 @@
   --accent-soft: #f4e6d0;
   --highlight: #f3d9ae;
   --danger: #b24a35;
+  /* 派生文字色：--panel / 侧栏衬底上的次要文字（--ink-muted 在 --panel 上仅 4.49，混 20% 墨色后 ≥ 5.7） */
+  --ink-muted-strong: #655d53;
 
   /* 派生材质层：纸 / 衬底 / 发丝线 / 晕染 */
   --paper: #fdfcf9;
@@ -69,6 +71,7 @@
     --accent-soft: #33271a;
     --highlight: #5a431f;
     --danger: #e28b78;
+    --ink-muted-strong: #b4ab9c;
 
     --paper: #221e19;
     --panel: #191613;
@@ -106,6 +109,7 @@
   --accent-soft: #33271a;
   --highlight: #5a431f;
   --danger: #e28b78;
+  --ink-muted-strong: #b4ab9c;
 
   --paper: #221e19;
   --panel: #191613;

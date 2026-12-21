@@ -87,7 +87,7 @@ function pwaAssets(): Plugin {
       const dist = 'dist';
       const swPath = join(dist, 'sw.js');
       if (!existsSync(swPath)) return;
-      const skip = new Set(['sw.js', 'sw-assets.json', 'version.json', '_headers']);
+      const skip = new Set(['sw.js', 'sw-assets.json', 'version.json', '_headers', 'manifest.json']);
       const assets: string[] = [];
       const walk = (dir: string, rel: string) => {
         for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -110,6 +110,15 @@ function pwaAssets(): Plugin {
 
 export default defineConfig({
   define: { __NOTE_VERSION__: JSON.stringify(APP_VERSION) },
+  build: {
+    manifest: 'manifest.json',
+    rollupOptions: {
+      output: {
+        // 按需加载的分块输出到 dist/chunks（与 sqlite-wasm/、changelog.md 一样不属于首屏资产）
+        chunkFileNames: 'chunks/[name]-[hash].js',
+      },
+    },
+  },
   plugins: [react(), tailwindcss(), sqliteWasmAssets(), changelogAsset(), {
     name: 'note-version-json',
     closeBundle() {
