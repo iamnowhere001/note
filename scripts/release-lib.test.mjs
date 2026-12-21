@@ -116,6 +116,43 @@ test('updateReadmeDownload 缺少下载段时插入到快速开始之前', () =>
   assert.throws(() => updateReadmeDownload('# note\n\n正文\n', '0.2.0'), /快速开始/);
 });
 
+test('updateReadmeDownload 支持当前紧凑版 README（首屏下载链接 + 开始使用下的三级标题）', () => {
+  const src = [
+    '# note',
+    '',
+    '<p align="center">',
+    '  <a href="https://github.com/iamnowhere001/note/releases/tag/v0.1.1"><strong>下载 macOS 版 v0.1.1</strong></a>',
+    '</p>',
+    '',
+    '## 开始使用',
+    '',
+    '### 在线体验（Web 版）',
+    '',
+    '**入口**',
+    '',
+    '### 下载安装（macOS · v0.1.1）',
+    '',
+    '适用于 Apple Silicon：',
+    '',
+    '1. 从 [Releases · v0.1.1](https://github.com/iamnowhere001/note/releases/tag/v0.1.1) 下载 `Note_0.1.1_aarch64.dmg` 和 `SHA256SUMS.txt`，校验后把 `Note.app` 拖进「应用程序」。',
+    '2. 安装包为 ad-hoc 签名、未公证。首次打开若被 Gatekeeper 拦截：右键「打开」，或在「系统设置 → 隐私与安全性」点「仍要打开」；也可以执行 `xattr -dr com.apple.quarantine /Applications/Note.app`。',
+    '',
+    '完整变更见 [`CHANGELOG.md`](CHANGELOG.md)。',
+    '',
+    '## 自部署与多设备同步（BYOC）',
+    '',
+  ].join('\n');
+  const next = updateReadmeDownload(src, '0.2.0');
+  assert.match(next, /### 下载安装（macOS · v0\.2\.0）/);
+  assert.match(next, /releases\/tag\/v0\.2\.0\) 下载/);
+  assert.match(next, /`Note_0\.2\.0_aarch64\.dmg`/);
+  assert.match(next, /<a href="https:\/\/github\.com\/iamnowhere001\/note\/releases\/tag\/v0\.2\.0"><strong>下载 macOS 版 v0\.2\.0<\/strong><\/a>/);
+  assert.ok(!next.includes('v0.1.1'));
+  assert.match(next, /完整变更见 \[`CHANGELOG\.md`\]\(CHANGELOG\.md\)。/);
+  assert.match(next, /## 自部署与多设备同步（BYOC）/);
+  assert.match(next, /### 在线体验（Web 版）/);
+});
+
 test('releaseAssetPaths 列出 GitHub Release 需要的五个产物', () => {
   const assets = releaseAssetPaths('0.2.0', 'aarch64');
   assert.deepEqual(assets, [

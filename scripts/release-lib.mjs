@@ -132,10 +132,28 @@ export function renderDownloadSection(version, repoSlug = REPO_SLUG) {
   );
 }
 
+/** README「下载安装（macOS · v…）」紧凑段（当前 README 结构：位于「## 开始使用」之下） */
+export function renderDownloadSectionCompact(version, repoSlug = REPO_SLUG) {
+  return (
+    `### 下载安装（macOS · v${version}）\n\n` +
+    '适用于 Apple Silicon：\n\n' +
+    `1. 从 [Releases · v${version}](https://github.com/${repoSlug}/releases/tag/v${version}) 下载 \`Note_${version}_aarch64.dmg\` 和 \`SHA256SUMS.txt\`，校验后把 \`Note.app\` 拖进「应用程序」。\n` +
+    '2. 安装包为 ad-hoc 签名、未公证。首次打开若被 Gatekeeper 拦截：右键「打开」，或在「系统设置 → 隐私与安全性」点「仍要打开」；也可以执行 `xattr -dr com.apple.quarantine /Applications/Note.app`。\n'
+  );
+}
+
 export function updateReadmeDownload(src, version, repoSlug = REPO_SLUG) {
   const section = renderDownloadSection(version, repoSlug);
   const existing = /^## 下载安装（v[^）]*）\n[\s\S]*?(?=^## )/m;
   if (existing.test(src)) return src.replace(existing, section);
+  const compact = /^### 下载安装（macOS · v[^）]*）\n\n适用于 Apple Silicon：\n\n[\s\S]*?(?=\n\n)/m;
+  if (compact.test(src)) {
+    const next = src.replace(compact, renderDownloadSectionCompact(version, repoSlug).trimEnd());
+    return next.replace(
+      /(<a href="https:\/\/github\.com\/[^"]+\/releases\/tag\/)v\d+\.\d+\.\d+("><strong>下载 macOS 版 )v\d+\.\d+\.\d+(<\/strong><\/a>)/,
+      `$1v${version}$2v${version}$3`,
+    );
+  }
   const quickStart = src.indexOf('## 快速开始');
   if (quickStart < 0) throw new Error('README.md 里找不到「## 快速开始」段，无法插入「下载安装」段');
   return `${src.slice(0, quickStart)}${section}${src.slice(quickStart)}`;
