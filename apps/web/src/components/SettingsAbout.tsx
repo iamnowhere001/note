@@ -55,6 +55,7 @@ const notesBoxStyle: CSSProperties = {
 const notesListStyle: CSSProperties = {
   margin: 0,
   paddingLeft: 18,
+  listStyleType: 'disc',
   fontSize: 12.5,
   lineHeight: 1.7,
   color: 'var(--ink-muted)',

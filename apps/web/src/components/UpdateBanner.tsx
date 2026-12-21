@@ -72,6 +72,7 @@ const trackStyle: CSSProperties = {
 const notesListStyle: CSSProperties = {
   margin: '6px 0 0',
   paddingLeft: 18,
+  listStyleType: 'disc',
   fontSize: 12,
   lineHeight: 1.65,
   color: 'var(--ink-muted)',

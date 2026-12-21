@@ -68,7 +68,7 @@ pnpm desktop:release --dry-run          # 只打印计划
 - `target/release/bundle/macos/Note.app.tar.gz` 与 `Note.app.tar.gz.sig`（应用内更新包与 minisign 签名）
 - `target/release/bundle/dmg/Note_<version>_<arch>.dmg`
 - `target/release/bundle/SHA256SUMS.txt`
-- `target/release/bundle/latest.json`（应用内更新清单，字段 `version` / `pub_date` / `platforms.darwin-<arch>.{signature,url}`）
+- `target/release/bundle/latest.json`（应用内更新清单，字段 `version` / `pub_date` / `notes` / `platforms.darwin-<arch>.{signature,url}`；`notes` 自动取 `CHANGELOG.md` 对应版本段，缺失时回退 `Note vX`，应用内按小标题分组展示更新内容）
 
 校验与安装：
 
@@ -106,9 +106,10 @@ xattr -dr com.apple.quarantine /Applications/Note.app
 
 ## 应用内更新（macOS，Tauri updater）
 
-已接入 `tauri-plugin-updater`（ADR-0019）：**启动应用自动检查更新 → 应用内下载并校验签名、原地替换 `.app` → 提示「立即重启」重启即更新**；设置 → 关于里也可以手动「检查更新 / 下载并更新 / 重启以更新」。前端不引入 `@tauri-apps/plugin-updater`，只通过 Rust 命令 `update_check` / `update_download` / `update_restart` 与进度事件 `note://update-progress` 交互。
+已接入 `tauri-plugin-updater`（ADR-0019，M24-01 增补）：**启动应用自动检查更新 → 应用内下载并校验签名、原地替换 `.app` → 提示「立即重启」重启即更新**；设置 → 关于里也可以手动「检查更新 / 下载并更新 / 重启以更新」。前端不引入 `@tauri-apps/plugin-updater`，只通过 Rust 命令 `update_check` / `update_download` / `update_cancel` / `update_restart`、进度事件 `note://update-progress`（`{downloaded, total, stage: "downloading" | "installing"}`）与错误结构 `{code, detail}` 交互。
 
 - **更新源**：`plugins.updater.endpoints` 指向 `https://github.com/iamnowhere001/note/releases/latest/download/latest.json`（GitHub Release 的 Latest 正式版）。`latest.json` 里 `platforms.darwin-aarch64`（Apple Silicon；Intel 为 `darwin-x86_64`）的 `url` 指向同一 Release 的 `Note.app.tar.gz`，`signature` 为 `.sig` 内容。
+- **更新说明**：`scripts/release.mjs` 生成 `latest.json` 时用 `manifestNotes()` 取 `CHANGELOG.md` 中 `## [x.y.z]` 版本段作为 `notes`（缺失或空白回退 `Note vX`）；应用内更新横幅与设置 › 关于会按 `### Added/Changed/Fixed` 等小标题分组展示，默认示 3 条、可展开。
 - **签名密钥**：minisign 密钥对，私钥在发布机 `~/.tauri/note.key`（**不要提交进仓库**；CI 用 `TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secret），公钥已写在 `tauri.conf.json > plugins.updater.pubkey`。`pnpm desktop:release` 默认读取 `~/.tauri/note.key`（或外部 `TAURI_SIGNING_PRIVATE_KEY`），缺失会直接报错并给出生成命令。
 - **首次生成密钥**（只需一次；已生成则跳过）：`pnpm --filter @note/desktop exec tauri signer generate -w ~/.tauri/note.key --ci`，把 `~/.tauri/note.key.pub` 内容填进 `plugins.updater.pubkey`。丢失私钥将无法再签发可被旧版本接受的更新。
 - **发布步骤**：`pnpm release <版本>` 已包含 `desktop` 与 `publish` 阶段（构建 → 上传 GitHub Release 并设为 Latest）；只补发桌面端时用 `pnpm desktop:release --publish`。等价的手动命令（脚本输出也会打印）：
@@ -121,7 +122,9 @@ xattr -dr com.apple.quarantine /Applications/Note.app
   ```
 - **安全**：更新包必须通过内置公钥的 minisign 签名校验才会安装；`requireSignedVersion=true` 要求签名注释里的版本与 `latest.json` 声明的版本一致（防降级重放）；`latest.json` 经 HTTPS 获取，只决定版本号与下载地址，伪造的更新包过不了签名校验。
 - **权限与数据**：应用在 `/Applications` 且当前用户无写权限时，macOS 会弹出系统授权框请求管理员密码来替换 `.app`；更新只替换应用包，`~/Library/Application Support/com.note.desktop` 下的本地库与窗口状态不受影响（数据库迁移随新版本向后兼容，旧库不会回退）。
-- **失败处理**：离线、网络失败或校验失败时横幅转为「更新没有完成 · 重试下载」，不影响继续记录与同步；启动时检查失败静默，不打扰（设置 → 关于里显示「暂时无法检查更新」）。
+- **下载与节奏**：`update_check` 把查到的更新会话缓存，`update_download` 复用该结果（无缓存才补查；已是最新返回 `upToDate` 不会假装成功）；同一时间只允许一个下载任务（并发返回 `busy`）。检查超时 15s（连接 15s / 读 30s），下载不设总超时。下载阶段可「取消下载」或「后台下载」；进度事件已知总长每 1% 推送一次、未知总长每 256KB 一次。下载完成进入安装阶段（不可取消，可能弹管理员授权框）。
+- **节奏与确认**：启动 1.2s 后静默检查一次，回前台或每 4h 按上次检查时间节流复查；重启更新前先落盘窗口几何。安装成功后记录 `note.update.pending`，下次启动看到新版本号时弹一次「已更新到 vX…」确认，可展开本次更新内容。
+- **失败处理**：错误按 `code` 分类（`network` / `unsupported` / `signature` / `permission` / `disk` / `busy` / `install` / `unknown`）给出中文处理建议，横幅与关于页都可重试，不影响继续记录与同步；启动时检查失败静默，不打扰（设置 → 关于里显示「暂时无法检查更新」与重试）。
 - **验收**：用旧版本启动（或临时把 `NOTE_VERSION` 调低）能发现新版本、显示进度、完成后提示重启；重启后版本号变为新版本；失败路径不影响现有数据。
 
 ## 发布前检查清单

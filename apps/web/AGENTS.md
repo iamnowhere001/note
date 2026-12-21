@@ -15,9 +15,9 @@
 | `domain/review/` | `reviewPrefs`、`reviewRhythm`、`reviewStatus`、`weekly` |
 | `domain/transfer/` | `export`、`zip`（无依赖 store/deflate 读取）、`flomo*`、`backup`、`snapshot`（快照格式）、`attachment-*`、`image-process`（动态加载） |
 | `domain/prefs/` | `fontPrefs`、`smartPrefs`、`shortcutPrefs`、`settingsNav` |
-| `domain/about/` | `changelog`（解析 CHANGELOG.md）、`update`（检查更新的版本比较与移动端判定） |
+| `domain/about/` | `changelog`（解析 CHANGELOG.md）、`releaseNotes`（把更新说明按小标题分组）、`update`（桌面端更新纯状态机：phases/进度/速度/错误码/ETA 与移动端版本比较） |
 | `design/` | `tokens`（色板 TS 副本，测试校验对比度）、`copy`（界面文案唯一出口）、`settingsCopy`（并入 `COPY`） |
-| `hooks/` | `useNoteActions` `useTagActions` `useSync` `useTheme` `useFontPrefs` `useShortcuts` `useReviewReminder` `useCaptureInbox` `useCaptureShortcut` `useComposerImages` `useDesktopLinks` `useTopics` |
+| `hooks/` | `useNoteActions` `useTagActions` `useSync` `useTheme` `useFontPrefs` `useShortcuts` `useReviewReminder` `useCaptureInbox` `useCaptureShortcut` `useComposerImages` `useDesktopLinks` `useDesktopUpdate` `useTopics` |
 | `components/` `views/` `capture/` | 通用组件、路由视图、快捷记录小窗（`?window=capture`） |
 | `styles/` | 12 个 CSS 模块，由 `styles.css` 按序 `@import`（地图见 `docs/design/visual-system.md`） |
 

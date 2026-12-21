@@ -21,3 +21,14 @@ M5-04 把 Tauri updater 列为待拍板项（需新增运行时依赖 + 签名�
 - 发布流程多一步：`pnpm desktop:release` 后把 `Note.app.tar.gz`、`.sig`、`latest.json`、dmg、`SHA256SUMS.txt` 上传到 GitHub Release 并设为 Latest 正式版。
 - 私钥丢失将导致后续版本无法被已安装用户自动更新（需手动发新安装包），因此私钥只放本机/CI secret 并在 `docs/release.md` 写明。
 - GitHub 在部分网络环境可能不可达：检查失败静默、下载失败可重试，不影响本地记录与同步。
+## 增补（M24-01，2026-12-21）：更新链路逻辑与体验优化
+
+决策 1、4 的实现细节按下述收紧，其余不变：
+
+1. **会话缓存与互斥**：`UpdateState` 持有 `pending: Option<Update>` 与 `cancel: Option<Sender<()>>`。`update_check` 把查到的 `Update` 存入 `pending`；`update_download` 复用缓存，无缓存才补查，已是最新返回 `{status:"upToDate"}`（不再静默成功）；已有下载任务返回 `Busy`。下载结束（`installed`/`upToDate`/错误）清空 `pending`，被取消时保留以便「重试」直接续用同版本，手动重新检查会覆盖缓存。
+2. **可取消与超时**：下载在 `update.download()` 与取消信号之间用 `tauri::async_runtime::channel` + `poll_fn` 赛跑（不新增 tokio 依赖），取消后返回 `{status:"cancelled"}`；新增命令 `update_cancel`。`UpdaterBuilder::configure_client` 设连接 15s / 读 30s 超时，检查另加 15s 总超时；下载不设总超时（大包不被截断）。
+3. **阶段拆分与进度节流**：先 `update.download()` 再发 `stage:"installing"` 事件再 `update.install(bytes)`；`note://update-progress` 载荷为 `{downloaded, total, stage: "downloading" | "installing"}`。节流规则：已知总长每 1% 发一次；未知总长首个分块即发、之后每 256KB。安装阶段不可取消（macOS 可能在主线程弹管理员授权框，取消只对下载阶段生效）。
+4. **错误分类**：新增 `UpdateErrorCode`：`network` / `unsupported` / `signature` / `permission` / `disk` / `busy` / `install` / `unknown`，由 `classify_error()` 把 `tauri_plugin_updater::Error` 映射为 `{code, detail}`；前端 `toUpdateErrorCode()` 兜底并按 code 给出中文处理建议。
+5. **重启前落盘**：`update_restart` 先 `crate::window_state::flush(&app)` 再 `app.restart()`，避免同步命令在主线程直接重启跳过 `RunEvent::Exit` 而丢失窗口几何。
+6. **前端状态机与节奏**：phases 增加 `installing` / `cancelling`，错误改为 `{stage, code}`，新增 `publishedAt` / `speedBps`(EMA) / `progressAt` / `checkedAt` / `installed`；进度事件单调不回退。启动延迟 1200ms 首次检查（失败静默），回前台与每 4h 按 `note.update.lastCheckAt` 节流复查；安装成功写 `note.update.pending`，下次启动比对 `__NOTE_VERSION__` 弹一次「已更新到 vX」确认。设置 › 关于打开时不再强制检查（非 force 且仅 idle 时检查）。
+7. **更新说明入清单**：`scripts/release-lib.mjs` 的 `manifestNotes(changelogSrc, version)` 从 `CHANGELOG.md` 对应 `## [x.y.z]` 段生成 `latest.json.notes`（缺失或空白回退 `Note vX`），前端 `domain/about/releaseNotes.ts` 按小标题分组渲染。
