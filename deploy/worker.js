@@ -21927,7 +21927,7 @@ __name(mergeUnlockAt, "mergeUnlockAt");
 
 // src/types.ts
 var PROTOCOL = 2;
-var APP_VERSION = "0.1.2";
+var APP_VERSION = "0.1.3";
 var MIN_PROTOCOL = 2;
 var LIMITS = { push: 3, pull: 50 };
 var MAX_PUSH = 5;
@@ -22178,26 +22178,66 @@ function readToken(request) {
   return null;
 }
 __name(readToken, "readToken");
+var AUTH_JOIN_SQL = `SELECT
+  s.id AS s_id, s.device_id AS s_device_id, s.token_hash AS s_token_hash, s.expires_at AS s_expires_at,
+  s.created_at AS s_created_at, s.last_used_at AS s_last_used_at, s.refreshed_at AS s_refreshed_at, s.revoked_at AS s_revoked_at,
+  d.id AS d_id, d.name AS d_name, d.platform AS d_platform, d.last_seen_at AS d_last_seen_at,
+  d.last_cursor AS d_last_cursor, d.created_at AS d_created_at, d.revoked_at AS d_revoked_at,
+  a.id AS a_id, a.email AS a_email, a.auth_salt AS a_auth_salt, a.auth_kdf AS a_auth_kdf,
+  a.auth_key_hash AS a_auth_key_hash, a.created_at AS a_created_at
+FROM sessions s
+JOIN devices d ON d.id = s.device_id
+JOIN account a ON a.id = 1
+WHERE s.token_hash = ?`;
 async function authenticate(env, request) {
   const t = readToken(request);
   if (!t) return null;
   const tokenHash = await sha256Hex(t.token);
-  const row = await env.DB.prepare("SELECT * FROM sessions WHERE token_hash = ?").bind(tokenHash).first();
-  if (!row || row.revoked_at !== null) return null;
+  const row = await env.DB.prepare(AUTH_JOIN_SQL).bind(tokenHash).first();
+  if (!row || row.s_revoked_at !== null) return null;
   const now = nowOf(env);
-  if (row.expires_at <= now) return null;
-  const device = await env.DB.prepare("SELECT * FROM devices WHERE id = ?").bind(row.device_id).first();
-  if (!device || device.revoked_at !== null) return null;
-  const account = await getAccount(env.DB);
-  if (!account) return null;
-  if (row.refreshed_at === null || now - row.refreshed_at > 24 * 60 * 60 * 1e3) {
-    const expiresAt = now + SESSION_TTL_MS;
-    await env.DB.prepare("UPDATE sessions SET refreshed_at = ?, last_used_at = ?, expires_at = ? WHERE id = ?").bind(now, now, expiresAt, row.id).run();
-    row.refreshed_at = now;
-    row.last_used_at = now;
-    row.expires_at = expiresAt;
+  if (row.s_expires_at <= now) return null;
+  if (row.d_id === null || row.d_name === null || row.d_platform === null || row.d_last_cursor === null || row.d_created_at === null || row.d_revoked_at !== null) {
+    return null;
   }
-  return { account, device, session: row };
+  if (row.a_id === null || row.a_email === null || row.a_auth_salt === null || row.a_auth_kdf === null || row.a_auth_key_hash === null || row.a_created_at === null) {
+    return null;
+  }
+  const session = {
+    id: row.s_id,
+    device_id: row.s_device_id,
+    token_hash: row.s_token_hash,
+    expires_at: row.s_expires_at,
+    created_at: row.s_created_at,
+    last_used_at: row.s_last_used_at,
+    refreshed_at: row.s_refreshed_at,
+    revoked_at: row.s_revoked_at
+  };
+  const device = {
+    id: row.d_id,
+    name: row.d_name,
+    platform: row.d_platform,
+    last_seen_at: row.d_last_seen_at,
+    last_cursor: row.d_last_cursor,
+    created_at: row.d_created_at,
+    revoked_at: row.d_revoked_at
+  };
+  const account = {
+    id: row.a_id,
+    email: row.a_email,
+    auth_salt: row.a_auth_salt,
+    auth_kdf: row.a_auth_kdf,
+    auth_key_hash: row.a_auth_key_hash,
+    created_at: row.a_created_at
+  };
+  if (session.refreshed_at === null || now - session.refreshed_at > 24 * 60 * 60 * 1e3) {
+    const expiresAt = now + SESSION_TTL_MS;
+    await env.DB.prepare("UPDATE sessions SET refreshed_at = ?, last_used_at = ?, expires_at = ? WHERE id = ?").bind(now, now, expiresAt, session.id).run();
+    session.refreshed_at = now;
+    session.last_used_at = now;
+    session.expires_at = expiresAt;
+  }
+  return { account, device, session };
 }
 __name(authenticate, "authenticate");
 async function deleteAllCloudData(env, files = storeOf(env), now = nowOf(env)) {

@@ -5,12 +5,12 @@
     "src": "../../node_modules/.pnpm/hash-wasm@4.13.0/node_modules/hash-wasm/dist/index.esm.js",
     "isDynamicEntry": true
   },
-  "_views-BkJvlFFT.css": {
-    "file": "assets/views-BkJvlFFT.css",
-    "src": "_views-BkJvlFFT.css"
+  "_views-BvmEuzQf.css": {
+    "file": "assets/views-BvmEuzQf.css",
+    "src": "_views-BvmEuzQf.css"
   },
   "index.html": {
-    "file": "assets/index-CE5B4z_o.js",
+    "file": "assets/index-CN91f_SW.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
@@ -31,14 +31,14 @@
       "src/domain/transfer/flomo.ts"
     ],
     "css": [
-      "assets/index-BWs6Jewr.css"
+      "assets/index-DOIaGdLg.css"
     ],
     "assets": [
-      "assets/sqlite-worker-DSQx26rT.js"
+      "assets/sqlite-worker-uPPrNm42.js"
     ]
   },
   "src/domain/transfer/flomo.ts": {
-    "file": "chunks/flomo-B0NZjZ7W.js",
+    "file": "chunks/flomo-Dep-Wopr.js",
     "name": "flomo",
     "src": "src/domain/transfer/flomo.ts",
     "isDynamicEntry": true,
@@ -47,7 +47,7 @@
     ]
   },
   "src/domain/transfer/image-process.ts": {
-    "file": "chunks/image-process-D-eyoMFd.js",
+    "file": "chunks/image-process-DJdIOGbw.js",
     "name": "image-process",
     "src": "src/domain/transfer/image-process.ts",
     "isDynamicEntry": true,
@@ -56,7 +56,7 @@
     ]
   },
   "src/views/CapsulesView.tsx": {
-    "file": "chunks/CapsulesView-B72p3H_T.js",
+    "file": "chunks/CapsulesView-CRFSV-Y3.js",
     "name": "CapsulesView",
     "src": "src/views/CapsulesView.tsx",
     "isDynamicEntry": true,
@@ -65,7 +65,7 @@
     ]
   },
   "src/views/ConflictView.tsx": {
-    "file": "chunks/ConflictView-D1pmjyq0.js",
+    "file": "chunks/ConflictView-5lFq5a0P.js",
     "name": "ConflictView",
     "src": "src/views/ConflictView.tsx",
     "isDynamicEntry": true,
@@ -74,7 +74,7 @@
     ]
   },
   "src/views/HistoryDialog.tsx": {
-    "file": "chunks/HistoryDialog-Bhn65F5V.js",
+    "file": "chunks/HistoryDialog-Lu8Wedmn.js",
     "name": "HistoryDialog",
     "src": "src/views/HistoryDialog.tsx",
     "isDynamicEntry": true,
@@ -83,7 +83,7 @@
     ]
   },
   "src/views/OnThisDayView.tsx": {
-    "file": "chunks/OnThisDayView-DgNtRVdB.js",
+    "file": "chunks/OnThisDayView-n0CHf9TO.js",
     "name": "OnThisDayView",
     "src": "src/views/OnThisDayView.tsx",
     "isDynamicEntry": true,
@@ -92,7 +92,7 @@
     ]
   },
   "src/views/RandomView.tsx": {
-    "file": "chunks/RandomView-B1SRxWlf.js",
+    "file": "chunks/RandomView-Dv4LV16s.js",
     "name": "RandomView",
     "src": "src/views/RandomView.tsx",
     "isDynamicEntry": true,
@@ -100,11 +100,11 @@
       "index.html"
     ],
     "css": [
-      "assets/views-BkJvlFFT.css"
+      "assets/views-BvmEuzQf.css"
     ]
   },
   "src/views/ReviewView.tsx": {
-    "file": "chunks/ReviewView-Cnht3swh.js",
+    "file": "chunks/ReviewView-pHtq3m_K.js",
     "name": "ReviewView",
     "src": "src/views/ReviewView.tsx",
     "isDynamicEntry": true,
@@ -112,11 +112,11 @@
       "index.html"
     ],
     "css": [
-      "assets/views-BkJvlFFT.css"
+      "assets/views-BvmEuzQf.css"
     ]
   },
   "src/views/SettingsView.tsx": {
-    "file": "chunks/SettingsView-nl9-snEG.js",
+    "file": "chunks/SettingsView-DFnh2fX8.js",
     "name": "SettingsView",
     "src": "src/views/SettingsView.tsx",
     "isDynamicEntry": true,
@@ -125,7 +125,7 @@
     ]
   },
   "src/views/StatsView.tsx": {
-    "file": "chunks/StatsView-C1GRLioT.js",
+    "file": "chunks/StatsView-BXXUSxfG.js",
     "name": "StatsView",
     "src": "src/views/StatsView.tsx",
     "isDynamicEntry": true,
@@ -133,11 +133,12 @@
       "index.html"
     ],
     "css": [
-      "assets/views-BkJvlFFT.css"
+      "assets/StatsView-CP9cLd2a.css",
+      "assets/views-BvmEuzQf.css"
     ]
   },
   "src/views/TopicView.tsx": {
-    "file": "chunks/TopicView-DbWMabNt.js",
+    "file": "chunks/TopicView-OzKoKmtu.js",
     "name": "TopicView",
     "src": "src/views/TopicView.tsx",
     "isDynamicEntry": true,
@@ -146,7 +147,7 @@
     ]
   },
   "src/views/TrashView.tsx": {
-    "file": "chunks/TrashView-CVhexAVL.js",
+    "file": "chunks/TrashView-TPFmDqCS.js",
     "name": "TrashView",
     "src": "src/views/TrashView.tsx",
     "isDynamicEntry": true,
@@ -155,7 +156,7 @@
     ]
   },
   "src/views/WeeklyView.tsx": {
-    "file": "chunks/WeeklyView-CJNw0T8E.js",
+    "file": "chunks/WeeklyView-B0ouN1mX.js",
     "name": "WeeklyView",
     "src": "src/views/WeeklyView.tsx",
     "isDynamicEntry": true,
@@ -163,12 +164,12 @@
       "index.html"
     ],
     "css": [
-      "assets/views-BkJvlFFT.css"
+      "assets/views-BvmEuzQf.css"
     ]
   },
-  "_worker_assets/sqlite-worker-DSQx26rT.js": {
+  "_worker_assets/sqlite-worker-uPPrNm42.js": {
     "src": "src/store/sqlite-worker.ts",
-    "file": "assets/sqlite-worker-DSQx26rT.js",
+    "file": "assets/sqlite-worker-uPPrNm42.js",
     "isWorkerEntry": true,
     "name": "sqlite-worker",
     "isDynamicEntry": false,
