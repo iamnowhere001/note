@@ -1,0 +1,177 @@
+{
+  "../../node_modules/.pnpm/hash-wasm@4.13.0/node_modules/hash-wasm/dist/index.esm.js": {
+    "file": "chunks/index.esm-Cp4SdiAu.js",
+    "name": "index.esm",
+    "src": "../../node_modules/.pnpm/hash-wasm@4.13.0/node_modules/hash-wasm/dist/index.esm.js",
+    "isDynamicEntry": true
+  },
+  "_views-BkJvlFFT.css": {
+    "file": "assets/views-BkJvlFFT.css",
+    "src": "_views-BkJvlFFT.css"
+  },
+  "index.html": {
+    "file": "assets/index-CE5B4z_o.js",
+    "name": "index",
+    "src": "index.html",
+    "isEntry": true,
+    "dynamicImports": [
+      "src/domain/transfer/image-process.ts",
+      "../../node_modules/.pnpm/hash-wasm@4.13.0/node_modules/hash-wasm/dist/index.esm.js",
+      "src/views/StatsView.tsx",
+      "src/views/ReviewView.tsx",
+      "src/views/WeeklyView.tsx",
+      "src/views/RandomView.tsx",
+      "src/views/TrashView.tsx",
+      "src/views/TopicView.tsx",
+      "src/views/CapsulesView.tsx",
+      "src/views/OnThisDayView.tsx",
+      "src/views/ConflictView.tsx",
+      "src/views/HistoryDialog.tsx",
+      "src/views/SettingsView.tsx",
+      "src/domain/transfer/flomo.ts"
+    ],
+    "css": [
+      "assets/index-BWs6Jewr.css"
+    ],
+    "assets": [
+      "assets/sqlite-worker-DSQx26rT.js"
+    ]
+  },
+  "src/domain/transfer/flomo.ts": {
+    "file": "chunks/flomo-B0NZjZ7W.js",
+    "name": "flomo",
+    "src": "src/domain/transfer/flomo.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html"
+    ]
+  },
+  "src/domain/transfer/image-process.ts": {
+    "file": "chunks/image-process-D-eyoMFd.js",
+    "name": "image-process",
+    "src": "src/domain/transfer/image-process.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html"
+    ]
+  },
+  "src/views/CapsulesView.tsx": {
+    "file": "chunks/CapsulesView-B72p3H_T.js",
+    "name": "CapsulesView",
+    "src": "src/views/CapsulesView.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html"
+    ]
+  },
+  "src/views/ConflictView.tsx": {
+    "file": "chunks/ConflictView-D1pmjyq0.js",
+    "name": "ConflictView",
+    "src": "src/views/ConflictView.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html"
+    ]
+  },
+  "src/views/HistoryDialog.tsx": {
+    "file": "chunks/HistoryDialog-Bhn65F5V.js",
+    "name": "HistoryDialog",
+    "src": "src/views/HistoryDialog.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html"
+    ]
+  },
+  "src/views/OnThisDayView.tsx": {
+    "file": "chunks/OnThisDayView-DgNtRVdB.js",
+    "name": "OnThisDayView",
+    "src": "src/views/OnThisDayView.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html"
+    ]
+  },
+  "src/views/RandomView.tsx": {
+    "file": "chunks/RandomView-B1SRxWlf.js",
+    "name": "RandomView",
+    "src": "src/views/RandomView.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html"
+    ],
+    "css": [
+      "assets/views-BkJvlFFT.css"
+    ]
+  },
+  "src/views/ReviewView.tsx": {
+    "file": "chunks/ReviewView-Cnht3swh.js",
+    "name": "ReviewView",
+    "src": "src/views/ReviewView.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html"
+    ],
+    "css": [
+      "assets/views-BkJvlFFT.css"
+    ]
+  },
+  "src/views/SettingsView.tsx": {
+    "file": "chunks/SettingsView-nl9-snEG.js",
+    "name": "SettingsView",
+    "src": "src/views/SettingsView.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html"
+    ]
+  },
+  "src/views/StatsView.tsx": {
+    "file": "chunks/StatsView-C1GRLioT.js",
+    "name": "StatsView",
+    "src": "src/views/StatsView.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html"
+    ],
+    "css": [
+      "assets/views-BkJvlFFT.css"
+    ]
+  },
+  "src/views/TopicView.tsx": {
+    "file": "chunks/TopicView-DbWMabNt.js",
+    "name": "TopicView",
+    "src": "src/views/TopicView.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html"
+    ]
+  },
+  "src/views/TrashView.tsx": {
+    "file": "chunks/TrashView-CVhexAVL.js",
+    "name": "TrashView",
+    "src": "src/views/TrashView.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html"
+    ]
+  },
+  "src/views/WeeklyView.tsx": {
+    "file": "chunks/WeeklyView-CJNw0T8E.js",
+    "name": "WeeklyView",
+    "src": "src/views/WeeklyView.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html"
+    ],
+    "css": [
+      "assets/views-BkJvlFFT.css"
+    ]
+  },
+  "_worker_assets/sqlite-worker-DSQx26rT.js": {
+    "src": "src/store/sqlite-worker.ts",
+    "file": "assets/sqlite-worker-DSQx26rT.js",
+    "isWorkerEntry": true,
+    "name": "sqlite-worker",
+    "isDynamicEntry": false,
+    "isWorker": true
+  }
+}

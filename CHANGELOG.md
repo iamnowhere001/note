@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-21
+
 ### Added
 
 - **M17-01 编辑器体验完善（标签实时着色、`---` 分割线、卡片编辑态统一工具与图片）**：完成：对照 flomo 参考图补齐编辑器体验——编辑器（输入台与卡片编辑态）内 #标签 用 CSS Custom Highlight 实时着色；--- 独占行解析为 divider 并在正文渲染分隔线（编辑态保留字面与空行往返）；卡片编辑态底部工具栏与输入台同构（# 标签 / 图片 / Aa 格式 / 无序列表 / 有序列表 / @ 提及，Aa 展开含分割线的格式栏），支持标签补全、@ 提及补全（排除当前卡片）与已有/新增图片增删（合计 ≤ 9、保存写回 attachmentIds、取消不改库）；非首屏视图 React.lazy + Suspense 按需加载腾出首屏预算。；偏差：TagView 保持同步导入；删除已废弃的 RichEditor.showFormatBar 与 .rich-inline-format-bar 样式；同步更新 cohesion/experience 旧断言并修正 44px 亚像素取整断言；与并发 M18-01 共享的 App.tsx/lazyViews/vite 配置已合流。；验证：pnpm verify 全绿（首屏 JS 161.5/200KB、CSS 13.7/15KB）；web 单测 56 文件 276 例全过；pnpm test:e2e 34 通过 2 跳过（rich-editor 10 例含新增 4 例）；390/1440px 编辑态截图核对无横向溢出。

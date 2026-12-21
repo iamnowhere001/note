@@ -21927,7 +21927,7 @@ __name(mergeUnlockAt, "mergeUnlockAt");
 
 // src/types.ts
 var PROTOCOL = 2;
-var APP_VERSION = "0.1.1";
+var APP_VERSION = "0.1.2";
 var MIN_PROTOCOL = 2;
 var LIMITS = { push: 3, pull: 50 };
 var MAX_PUSH = 5;
@@ -23088,6 +23088,8 @@ function pageHtml(nonce, body, script) {
 ${body}
 </main>
 <script nonce="${nonce}">
+// \u6839\u8DEF\u5F84 302 \u5230 /setup \u65F6\u6D4F\u89C8\u5668\u4F1A\u7EE7\u627F #setup= \u7247\u6BB5\uFF1A\u8F6C\u4EA4 SPA \u5165\u53E3\u5904\u7406\uFF08\u7247\u6BB5\u4E0D\u4F1A\u53D1\u7ED9\u670D\u52A1\u5668\uFF09
+if (location.hash.startsWith('#setup=')) location.replace('/app' + location.hash);
 ${script}
 <\/script>
 </body>
@@ -23128,7 +23130,7 @@ $('claim').addEventListener('click', async () => {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) { $('msg').textContent = data.message || '\u8BBE\u7F6E\u5931\u8D25\uFF0C\u8BF7\u5237\u65B0\u91CD\u8BD5\u3002'; btn.disabled = false; return; }
     $('link').textContent = data.link;
-    $('open').href = data.link;
+    $('open').href = '/app#setup=' + encodeURIComponent(data.token);
     $('result').hidden = false;
     $('copy').onclick = async () => {
       try { await navigator.clipboard.writeText(data.link); $('copy').textContent = '\u5DF2\u590D\u5236'; }
@@ -23147,7 +23149,8 @@ const $ = (id) => document.getElementById(id);
 $('go').addEventListener('click', () => {
   const token = $('token').value.trim();
   if (!token) return;
-  location.href = '/#setup=' + encodeURIComponent(token);
+  // \u76F4\u63A5\u8FDB\u5165 SPA \u5165\u53E3 /app\uFF1A\u6839\u8DEF\u5F84 / \u4F1A\u88AB\u91CD\u5B9A\u5411\u5230 /setup\uFF0C\u5730\u5740\u680F\u7247\u6BB5\u4E0D\u4F1A\u8BA9\u5B83\u52A0\u8F7D\u5E94\u7528
+  location.href = '/app#setup=' + encodeURIComponent(token);
 });`;
   } else {
     body = `<h1>\u9700\u8981\u624B\u52A8\u5B8C\u6210\u8BBE\u7F6E</h1>
@@ -24307,7 +24310,7 @@ function createApp() {
     const account = await getAccount(c.env.DB);
     return new Response(null, {
       status: 302,
-      headers: { location: account ? "/index.html" : "/setup", "cache-control": "no-store" }
+      headers: { location: account ? "/app" : "/setup", "cache-control": "no-store" }
     });
   });
   app2.get("/setup", async (c) => {
