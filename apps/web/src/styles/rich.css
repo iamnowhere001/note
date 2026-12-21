@@ -57,12 +57,12 @@
 
   .composer .rich-editor {
     min-height: 2em;
-    font-size: 16.5px;
+    font-size: 14px;
     line-height: 1.8;
   }
 
   .composer-tool-icon {
-    width: 32px;
+    width: 36px;
     padding: 0;
     justify-content: center;
   }

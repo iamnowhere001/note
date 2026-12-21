@@ -58,6 +58,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 - `--font-sans`：PingFang SC → HarmonyOS Sans SC → Noto Sans SC → 系统无衬线
 - `--font-display`：Noto Serif SC → Source Han Serif SC → Songti SC → Georgia（衬线）
 - `--font-mono`：SF Mono → JetBrains Mono → Menlo（快捷键键帽）
+- 系统默认基础字号 14px（`body`）；卡片正文由 `--reading-size` 单独控制（默认 16px）
 - 圆角阶梯：`8px`（键帽、小标签）→ `10px`（按钮、输入框、导航项）→ `14px`（下拉）→ `18px`（面板、Composer、搜索框）→ `999px`（胶囊、Toast）
 
 ### 3.5 动效
@@ -117,7 +118,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `.search-trigger` | 顶栏搜索触发器：200×36 胶囊描边 + 放大镜 + 「搜索卡片」+ ⌘K 键帽；桌面端可见，移动端用图标按钮 |
 | `.field` | 输入框：40px 高、`--line-strong` 边界、聚焦 3px 琥珀光环；textarea 变体 1.8 行高 |
 | `.composer` | 纸片输入台：白底 + 20px 圆角 + `--shadow-sm` + 顶部受光边；`:focus-within` 时 42% 琥珀描边 + 4px 柔光环（`--accent-ring-soft`）+ `--shadow-md`，并去掉 textarea 默认方框；底栏工具按「标签/图片 · 格式/列表 · 提及 · 胶囊」以发丝竖线分组 |
-| `.composer-tool` | 输入台工具按钮（如「# 标签」）：32px 高、点击在光标处插入 `#`，悬停水洗，`aria-pressed` 带内描边 |
+| `.composer-tool` | 输入台工具按钮（如「# 标签」）：36px 高（图标按钮 36px 宽）、图标 17px、组内间距 4px，点击在光标处插入 `#`，悬停水洗，`aria-pressed` 带内描边 |
 | `.nav-item` / `.tag-item` | 侧栏导航：默认仅图标+灰字；激活 = 白色药丸 + 微阴影 + 图标变金；悬停 = 7.5% 琥珀水洗 |
 | `.memo-list` / `.memo-item` | 独立纸卡流（参考 flomo）：`gap: 14px`；每张卡片白底 + 18px 圆角 + 发丝描边 + `--shadow-sm` + 顶部受光边，内边距 18/22/19，悬停上浮 1px 升 `--shadow-hover`；置顶卡左侧 3px 金色书签条；移动端 16px 圆角、内边距 15/16 |
 | `.memo-meta` / `.memo-tags` / `.memo-body` / `.memo-act` | 卡片时间（完整 `YYYY-MM-DD HH:mm`，11px 疏排 `.08em`）与状态 chip、顶部标签胶囊行、正文 16px/1.85（`text-wrap: pretty`）、回收站文字按钮；置顶/冲突使用 `.chip` 胶囊 |
@@ -171,7 +172,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 - **卡片**：正文里的 `#标签` 不再内联，而是由 `splitCardTags` 剥离到卡片顶部 `.memo-tags` 胶囊行（可点击进入标签页；纯标签卡片正文为空时只显示胶囊）；时间改为完整 `YYYY-MM-DD HH:mm`（`formatCardTime`），脱离日期分组头也能独立读出时间；内边距 20/24、列表 `gap: 16`、默认 `--shadow-sm` 让纸卡更松弛；超长卡片折叠时 `.memo-clamp` 底部渐隐 + 「展开」。
 - **顶栏面包屑**：标签页左侧为 `.top-crumbs`（`IconHome` 主页图标 + 各级标签，前级可点、当前级加粗 `aria-current="page"`），首页与其他视图仍显示日期；移动端有面包屑时以面包屑替代品牌词并截断。
 - **标签页页头**：面包屑移到顶栏后，页头去掉重复面包屑并收紧（`.tag-head`，标题 22px / 移动 20px，计数与标题同行），保留「编辑标签 / 返回时间线」与子标签区。
-- **输入台**：标签页在输入区顶部显示 `.composer-tag`（将自动附加的 `#当前标签`，accent 色，`title` 提示「自动加上 #标签」）；发送键改为 `.composer-send` 36px 方形墨色箭头按钮（`IconSend`，沿用 `.btn-primary` 的深色反转与禁用安静态，`aria-label="记下"`）。
+- **输入台**：标签页在输入区顶部显示 `.composer-tag`（将自动附加的 `#当前标签`，accent 色，`title` 提示「自动加上 #标签 · 点击修改」）；标签可点击就地编辑（Enter 提交、Esc 取消、清空则本次不附加标签，非法名用 `tagRenameInvalid` 提示），输入框与占位文字 14px；发送键改为 `.composer-send` 40px 方形墨色箭头按钮（`IconSend` 18px，沿用 `.btn-primary` 的深色反转与禁用安静态，`aria-label="记下"`）。
 
 ### 5.5 视觉与交互再打磨（M9-02）
 

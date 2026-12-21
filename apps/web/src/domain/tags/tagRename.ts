@@ -23,6 +23,16 @@ export function normalizeTagTarget(input: string): string {
   return input.trim().replace(/^#+/u, '').trim();
 }
 
+/** 输入台顶部可编辑标签：规范化后校验标签名（空输入单独报错，便于界面区分「清空」与「非法」） */
+export function parseComposerTagInput(
+  input: string,
+): { ok: true; name: string } | { ok: false; error: 'empty' | 'invalid' } {
+  const name = normalizeTagTarget(input);
+  if (name.length === 0) return { ok: false, error: 'empty' };
+  if (!isValidTagName(name)) return { ok: false, error: 'invalid' };
+  return { ok: true, name };
+}
+
 export function planTagRename(
   notes: ReadonlyArray<{ id: string; content: string }>,
   fromKey: string,

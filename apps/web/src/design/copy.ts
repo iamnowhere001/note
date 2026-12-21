@@ -327,6 +327,8 @@ export const COPY = {
   captureInput: '快捷记录内容',
   captureTagTip: '在正文中直接输入 #标签',
   composerAddTag: '# 标签',
+  composerTagEdit: '修改将自动加上的标签',
+  composerTagAdd: '添加标签',
   composerAddImage: '图片',
   composerHint: '⌘ Enter 记下 · Enter 换行',
   composerFormat: '格式',

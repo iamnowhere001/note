@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { LocalNote } from '@note/sync';
 import { COPY, tagCountSummary, tagSelfEmpty } from '../design/copy.ts';
 import { Composer } from '../components/Composer.tsx';
@@ -53,6 +53,11 @@ export function TagView({
   canCopyLink,
 }: Props) {
   const [scope, setScope] = useState<'subtree' | 'self'>('subtree');
+  const [composerTag, setComposerTag] = useState(tagName);
+
+  useEffect(() => {
+    setComposerTag(tagName);
+  }, [tagName]);
 
   const children = node?.children ?? [];
   const hasChildren = children.length > 0;
@@ -145,11 +150,16 @@ export function TagView({
 
       <ComposerDock className="composer-dock-tag">
         <Composer
-          onSubmit={(content, attachmentIds, unlockAt) => onCreate(appendTagIfMissing(content, tagName), attachmentIds, unlockAt)}
+          onSubmit={(content, attachmentIds, unlockAt) => {
+            const next = composerTag.trim();
+            onCreate(next.length > 0 ? appendTagIfMissing(content, next) : content.trim(), attachmentIds, unlockAt);
+            setComposerTag(tagName);
+          }}
           onError={onError}
           placeholderIndex={placeholderIndex}
           hint={COPY.composerHint}
-          tagName={tagName}
+          tagName={composerTag}
+          onTagChange={setComposerTag}
           focusTick={focusTick}
           draftKey={`tag:${tagKey}`}
           tags={tags}

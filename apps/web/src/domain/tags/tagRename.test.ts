@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeTagTarget, planTagRename } from './tagRename.ts';
+import { normalizeTagTarget, parseComposerTagInput, planTagRename } from './tagRename.ts';
 
 const notes = [
   { id: 'a', content: '第一条 #读书/认知 和 #灵感' },
@@ -39,5 +39,18 @@ describe('标签重命名 / 合并计划', () => {
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     expect(res.plan.changes).toEqual([]);
+  });
+});
+
+describe('输入台可编辑标签输入', () => {
+  it('去掉前导 # 与空白后返回合法标签名', () => {
+    expect(parseComposerTagInput('  #得到/电子书/跨越不可能 ')).toEqual({ ok: true, name: '得到/电子书/跨越不可能' });
+  });
+
+  it('空输入与非法标签名分别报错', () => {
+    expect(parseComposerTagInput('   ')).toEqual({ ok: false, error: 'empty' });
+    expect(parseComposerTagInput('#')).toEqual({ ok: false, error: 'empty' });
+    expect(parseComposerTagInput('带 空格')).toEqual({ ok: false, error: 'invalid' });
+    expect(parseComposerTagInput('a/b/c/d/e')).toEqual({ ok: false, error: 'invalid' });
   });
 });

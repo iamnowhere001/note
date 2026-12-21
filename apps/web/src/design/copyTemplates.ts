@@ -50,7 +50,7 @@ export function heatCellTitle(date: string, count: number): string {
 }
 
 export function tagComposerHint(tagName: string): string {
-  return `自动加上 #${tagName}`;
+  return `自动加上 #${tagName} · 点击修改`;
 }
 
 export function randomHeroText(total: number): string {

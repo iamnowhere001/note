@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { HARD_LENGTH_LIMIT, SOFT_LENGTH_HINT } from '@note/core';
 import { composerCountLabel, COPY, lengthLimitOver, placeholderAt, tagComposerHint } from '../design/copy.ts';
 import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
+import { parseComposerTagInput } from '../domain/tags/tagRename.ts';
 import type { MentionTarget } from '../domain/rich/mention.ts';
 import { escapeRichText, isRichEmpty, richVisibleLength } from '../domain/rich/richText.ts';
 import { useComposerImages } from '../hooks/useComposerImages.ts';
@@ -12,6 +13,7 @@ import { INITIAL_FORMAT_STATE, type FormatCommand, type FormatState } from './ri
 import {
   IconAt,
   IconBulletList,
+  IconEdit,
   IconFormat,
   IconImage,
   IconLock,
@@ -24,8 +26,10 @@ interface Props {
   onError?: (message: string) => void;
   placeholderIndex: number;
   hint?: string;
-  /** 标签页：提交时自动附加的当前标签，显示在输入区顶部（参考 flomo） */
+  /** 标签页：提交时自动附加的当前标签，显示在输入区顶部（参考 flomo）；点击可修改 */
   tagName?: string;
+  /** 标签页：修改输入台顶部将自动附加的标签（空字符串表示本次不附加标签） */
+  onTagChange?: (tagName: string) => void;
   autoFocus?: boolean;
   /** 每次递增都会把焦点拉回输入框（⌘N / ⌘/） */
   focusTick?: number;
@@ -47,6 +51,7 @@ export function Composer({
   placeholderIndex,
   hint,
   tagName,
+  onTagChange,
   autoFocus,
   focusTick = 0,
   draftKey = 'main',
@@ -70,6 +75,48 @@ export function Composer({
   const [capsuleDate, setCapsuleDate] = useState('');
   const [formatOpen, setFormatOpen] = useState(false);
   const [formatState, setFormatState] = useState<FormatState>(INITIAL_FORMAT_STATE);
+  const [tagEditing, setTagEditing] = useState(false);
+  const [tagInput, setTagInput] = useState(tagName ?? '');
+  const [tagError, setTagError] = useState<string | null>(null);
+  const tagInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!tagEditing) setTagInput(tagName ?? '');
+  }, [tagName, tagEditing]);
+
+  useEffect(() => {
+    if (!tagEditing) return;
+    tagInputRef.current?.focus();
+    tagInputRef.current?.select();
+  }, [tagEditing]);
+
+  const startTagEdit = () => {
+    setTagInput(tagName ?? '');
+    setTagError(null);
+    setTagEditing(true);
+  };
+
+  const commitTag = (strict: boolean) => {
+    const parsed = parseComposerTagInput(tagInput);
+    if (!parsed.ok) {
+      if (parsed.error === 'empty') {
+        onTagChange?.('');
+        setTagEditing(false);
+        setTagError(null);
+        return;
+      }
+      if (strict) {
+        setTagError(COPY.tagRenameInvalid);
+        return;
+      }
+      setTagEditing(false);
+      setTagError(null);
+      return;
+    }
+    onTagChange?.(parsed.name);
+    setTagEditing(false);
+    setTagError(null);
+  };
 
   useEffect(() => {
     try {
@@ -130,10 +177,65 @@ export function Composer({
 
   return (
     <section className="composer" aria-label={COPY.composerRegion}>
-      {tagName && (
-        <div className="composer-tag" title={tagComposerHint(tagName)}>
-          <span aria-hidden="true">#</span>
-          {tagName}
+      {tagName !== undefined && (tagName.length > 0 || onTagChange) && (
+        <div className="composer-tag-row">
+          {tagEditing ? (
+            <div className="composer-tag is-editing">
+              <span aria-hidden="true">#</span>
+              <input
+                ref={tagInputRef}
+                value={tagInput}
+                onChange={(e) => {
+                  setTagInput(e.target.value);
+                  if (tagError) setTagError(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing) return;
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    commitTag(true);
+                  } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setTagEditing(false);
+                    setTagError(null);
+                  }
+                }}
+                onBlur={() => {
+                  if (tagEditing) commitTag(false);
+                }}
+                className="composer-tag-input"
+                aria-label={COPY.composerTagEdit}
+                aria-invalid={tagError ? true : undefined}
+                maxLength={40}
+                spellCheck={false}
+                autoComplete="off"
+              />
+            </div>
+          ) : tagName.length > 0 ? (
+            onTagChange ? (
+              <button type="button" className="composer-tag" title={tagComposerHint(tagName)} onClick={startTagEdit}>
+                <span aria-hidden="true">#</span>
+                {tagName}
+                <IconEdit size={11} className="composer-tag-edit" />
+              </button>
+            ) : (
+              <div className="composer-tag" title={tagComposerHint(tagName)}>
+                <span aria-hidden="true">#</span>
+                {tagName}
+              </div>
+            )
+          ) : (
+            <button type="button" className="composer-tag is-empty" onClick={startTagEdit}>
+              <span aria-hidden="true">#</span>
+              {COPY.composerTagAdd}
+            </button>
+          )}
+          {tagError && (
+            <p className="composer-tag-error" role="alert">
+              {tagError}
+            </p>
+          )}
         </div>
       )}
       <RichEditor
@@ -194,7 +296,7 @@ export function Composer({
             title={COPY.composerAddTag}
             aria-label={COPY.composerAddTag}
           >
-            <span className="text-[15px] font-medium leading-none text-[var(--accent)]" aria-hidden="true">
+            <span className="text-[17px] font-medium leading-none text-[var(--accent)]" aria-hidden="true">
               #
             </span>
           </button>
@@ -206,7 +308,7 @@ export function Composer({
             aria-label={COPY.composerAddImage}
             disabled={processing > 0}
           >
-            <IconImage size={15} />
+            <IconImage size={17} />
           </button>
           <span className="composer-tool-sep mx-0.5 h-4 w-px shrink-0 bg-[var(--line-hair)]" aria-hidden="true" />
           <button
@@ -217,7 +319,7 @@ export function Composer({
             title={COPY.composerFormat}
             aria-label={COPY.composerFormat}
           >
-            <IconFormat size={15} />
+            <IconFormat size={17} />
           </button>
           <button
             type="button"
@@ -227,7 +329,7 @@ export function Composer({
             title={COPY.composerBulletList}
             aria-label={COPY.composerBulletList}
           >
-            <IconBulletList size={15} />
+            <IconBulletList size={17} />
           </button>
           <button
             type="button"
@@ -237,7 +339,7 @@ export function Composer({
             title={COPY.composerOrderedList}
             aria-label={COPY.composerOrderedList}
           >
-            <IconOrderedList size={15} />
+            <IconOrderedList size={17} />
           </button>
           <span className="composer-tool-sep mx-0.5 h-4 w-px shrink-0 bg-[var(--line-hair)]" aria-hidden="true" />
           <button
@@ -247,7 +349,7 @@ export function Composer({
             title={COPY.composerMention}
             aria-label={COPY.composerMention}
           >
-            <IconAt size={15} />
+            <IconAt size={17} />
           </button>
           <span className="composer-tool-sep mx-0.5 h-4 w-px shrink-0 bg-[var(--line-hair)]" aria-hidden="true" />
           <button
@@ -264,7 +366,7 @@ export function Composer({
             title={COPY.composerCapsuleHint}
             aria-label={COPY.composerCapsule}
           >
-            <IconLock size={14} />
+            <IconLock size={16} />
           </button>
           {capsuleOn && (
             <input
@@ -301,7 +403,7 @@ export function Composer({
             title={COPY.composerHint}
             className={`btn btn-primary btn-sm composer-send${justSent ? ' is-sent' : ''}`}
           >
-            <IconSend size={16} />
+            <IconSend size={18} />
             <span className="composer-send-label">{COPY.send}</span>
           </button>
         </div>
