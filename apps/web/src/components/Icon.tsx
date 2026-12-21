@@ -104,6 +104,43 @@ export function IconPin({ size = 16, className }: IconProps) {
   );
 }
 
+/** 排序：一上一下两支箭头（标签页「排序方式」菜单） */
+export function IconSort({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M8 5v14M5 8l3-3 3 3M16 19V5M13 16l3 3 3-3" />
+    </svg>
+  );
+}
+
+/** 漏斗：笔记来源筛选 */
+export function IconFilter({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M4.5 5.5h15l-5.6 6.7v5.3l-3.8 1.5v-6.8L4.5 5.5Z" />
+    </svg>
+  );
+}
+
+/** 圆圈勾选：多选笔记 */
+export function IconCheckCircle({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <circle cx="12" cy="12" r="8.2" />
+      <path d="m8.4 12.2 2.5 2.5 4.7-5" />
+    </svg>
+  );
+}
+
+/** 向下箭头落入托盘：导出 */
+export function IconDownload({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M12 4v10M8 10.5l4 4 4-4M5 19.5h14" />
+    </svg>
+  );
+}
+
 export function IconMore({ size = 16, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>
@@ -128,6 +165,15 @@ export function IconMove({ size = 16, className }: IconProps) {
     <svg {...base(size)} className={className}>
       <path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h4l2 2h7A1.5 1.5 0 0 1 20 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-10Z" />
       <path d="M8.5 13.5h7M13 11l2.5 2.5L13 16" />
+    </svg>
+  );
+}
+
+/** 标签：多选批量添加标签 */
+export function IconTag({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M4 5.5v6.2l7.8 7.8 7.2-7.2L11.2 4.5H5.5A1.5 1.5 0 0 0 4 6v-.5ZM8.2 8.8h.01" />
     </svg>
   );
 }

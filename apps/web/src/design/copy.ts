@@ -1,8 +1,10 @@
 /** 界面文案的唯一来源（v3.0 §3.11 / §3.3 / §3.4）。改文案只改这里（设置页文案在 settingsCopy.ts，并入下方 COPY）。 */
 import { HARD_LENGTH_LIMIT, MAX_ATTACHMENTS } from '@note/core';
 import { SETTINGS_COPY } from './settingsCopy.ts';
+import { CATEGORY_COPY } from './categoryCopy.ts';
 export { fontSizeOption } from './settingsCopy.ts';
 export * from './copyTemplates.ts';
+export { categoryLabel } from './categoryCopy.ts';
 
 export const PLACEHOLDERS = ['此刻在想什么？', '一句也值得记下。', '写给三个月后的自己。'] as const;
 
@@ -156,7 +158,7 @@ export const COPY = {
   historyClose: '关闭',
   revealInFinder: '在访达中显示',
   more: '更多',
-  navAll: '全部卡片',
+  navAll: '全部笔记',
   navReview: '每日回顾',
   navWeekly: '每周回顾',
   navRandom: '随机漫步',
@@ -272,12 +274,33 @@ export const COPY = {
   tagSortSave: '保存',
   tagBreadcrumb: '标签路径',
   tagSubtabs: '子标签',
-  tagScopeLabel: '标签范围',
-  tagScopeAll: '含子标签',
-  tagScopeSelf: '仅此标签',
   tagEmpty: '这个标签下暂时没有卡片。',
   tagExportMarkdown: '导出 Markdown',
   tagExportFailed: '导出 Markdown 失败，请稍后再试。',
+  tagPageMenu: '标签页菜单',
+  tagPageEdit: '编辑标签/图标',
+  tagPageSort: '排序方式',
+  tagSortCreatedDesc: '创建时间，从新到旧',
+  tagSortCreatedAsc: '创建时间，从旧到新',
+  tagSortUpdatedDesc: '编辑时间，从新到旧',
+  tagSortUpdatedAsc: '编辑时间，从旧到新',
+  tagPageSource: '笔记来源',
+  tagSourceAll: '全部',
+  tagSourceSelf: '仅本标签',
+  tagSourceChildren: '子标签',
+  tagPageMultiSelect: '多选笔记',
+  tagPageExport: '导出',
+  tagPageDelete: '删除',
+  tagSelectAll: '全选',
+  tagSelectNone: '取消全选',
+  tagSelectDelete: '删除',
+  tagSelectCopy: '复制',
+  tagSelectCopyFailed: '复制失败，请检查剪贴板权限。',
+  tagSelectTagPlaceholder: '输入或选择标签',
+  tagSelectTagConfirm: '添加',
+  tagSelectTagExisting: '已有标签',
+  tagSelectDone: '完成',
+  tagSelectItem: '选择这张卡片',
   storageFull: '本地存储空间不足，新内容可能无法保存。先导出备份，或在设置里清理图片缓存。',
   storageExport: '导出',
   storageClearCache: '清理图片缓存',
@@ -382,8 +405,8 @@ export const COPY = {
   dateFilterLabel: '按日期筛选',
   dateFilterClear: '清除筛选',
   dateFilterEmpty: '这一天没有写下卡片。',
-  dateFilterEmptyHint: '换一天看看，或回到全部卡片。',
-  dateFilterBack: '回到全部卡片',
+  dateFilterEmptyHint: '换一天看看，或回到全部笔记。',
+  dateFilterBack: '回到全部笔记',
   statCards: '卡片',
   statChars: '字',
   statCharsWan: '万字',
@@ -477,6 +500,7 @@ export const COPY = {
   imageAlt: '卡片图片',
   clearImageCache: '清理图片缓存',
   ...SETTINGS_COPY,
+  ...CATEGORY_COPY,
 } as const;
 
 export function composerCountLabel(count: number): string {
@@ -507,6 +531,10 @@ export function tagCountLabel(count: number): string {
 
 export function tagSortMoved(name: string, index: number): string {
   return `已将 ${name} 移到第 ${index} 位`;
+}
+
+export function notesMovedToTrash(count: number): string {
+  return `已移入回收站 ${count} 张卡片`;
 }
 
 export function flomoConfirmLabel(count: number): string {
@@ -567,3 +595,4 @@ export function updateErrorDesc(stage: 'check' | 'download', code: string): stri
 export function updateNotesMore(hidden: number): string {
   return `展开其余 ${hidden} 条`;
 }
+

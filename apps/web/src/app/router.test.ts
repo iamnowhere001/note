@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { NavKey } from '../components/Sidebar.tsx';
-import { dateHash, parseHash, weeklyHash } from './router.ts';
+import { categoryHash, dateHash, parseHash, weeklyHash } from './router.ts';
 
-const plain = (view: NavKey) => ({ view, tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null });
+const plain = (view: NavKey) => ({ view, tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null, categoryKey: null });
 
 describe('hash 路由解析', () => {
   it('识别各视图与带编码的标签 / 主题 / 定位卡片', () => {
@@ -25,7 +25,16 @@ describe('hash 路由解析', () => {
     });
   });
 
-  it('热力日期路由：合法日期进入全部卡片并按日筛选，非法日期回落全部', () => {
+  it('分类筛选路由：无标签 / 有图片 / 有链接进入全部笔记并筛选，非法键回落全部', () => {
+    expect(parseHash(categoryHash('untagged'))).toEqual({ ...plain('all'), categoryKey: 'untagged' });
+    expect(parseHash('#/category/has-image')).toEqual({ ...plain('all'), categoryKey: 'has-image' });
+    expect(parseHash('#/category/has-link')).toEqual({ ...plain('all'), categoryKey: 'has-link' });
+    expect(parseHash('#/category/has-video')).toEqual(plain('all'));
+    expect(parseHash('#/category/')).toEqual(plain('all'));
+    expect(categoryHash('has-link')).toBe('#/category/has-link');
+  });
+
+  it('热力日期路由：合法日期进入全部笔记并按日筛选，非法日期回落全部', () => {
     expect(parseHash(dateHash('2026-12-21'))).toEqual({ ...plain('all'), dateKey: '2026-12-21' });
     expect(parseHash('#/date/2026-02-30')).toEqual(plain('all'));
     expect(parseHash('#/date/2026-2-3')).toEqual(plain('all'));

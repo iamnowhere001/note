@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   COPY,
   PLACEHOLDERS,
+  categoryFilterSummary,
+  categoryLabel,
   dateFilterSummary,
   dateWeekday,
   dayFolioCount,
@@ -405,5 +407,16 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     expect(updateErrorDesc('download', 'busy')).toBe(COPY.updateErrBusy);
     expect(updateErrorDesc('download', 'mystery')).toBe(COPY.updateErrUnknown);
     expect(updateNotesMore(4)).toBe('展开其余 4 条');
+  });
+});
+
+describe('全部笔记分类筛选文案', () => {
+  it('全部笔记入口、分类标签与筛选条摘要', () => {
+    expect(COPY.navAll).toBe('全部笔记');
+    expect(categoryLabel('untagged')).toBe('无标签');
+    expect(categoryLabel('has-image')).toBe('有图片');
+    expect(categoryLabel('has-link')).toBe('有链接');
+    expect(categoryFilterSummary('无标签', 3)).toBe('无标签 · 3 条笔记');
+    expect(COPY.dateFilterBack).toBe('回到全部笔记');
   });
 });

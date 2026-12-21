@@ -1,26 +1,21 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { setRelatedPool } from './domain/notes/related.ts';
-import { COPY, capsulesHint, onThisDayHint, storageClearedCache, syncStatusText, trashOnlyHome } from './design/copy.ts';
+import { COPY, categoryLabel, storageClearedCache, syncStatusText } from './design/copy.ts';
 import { Sidebar } from './components/Sidebar.tsx';
-import { DateFilterBar } from './components/DateFilterBar.tsx';
 import { TopBar } from './components/TopBar.tsx';
+import { TagCrumbMenu } from './components/TagCrumbMenu.tsx';
 import { Composer } from './components/Composer.tsx';
 import { ComposerDock } from './components/ComposerDock.tsx';
-import { MemoList } from './components/MemoList.tsx';
 import { SmartPrefsProvider } from './components/SmartPrefs.tsx';
 import { RichCandidatesProvider } from './components/rich/RichCandidates.tsx';
 import { SearchOverlay } from './components/SearchOverlay.tsx';
-import { IconLock } from './components/Icon.tsx';
 import { FallbackNotice, StorageFullBanner } from './components/NoticeBanners.tsx';
 import { UpdateBanner } from './components/UpdateBanner.tsx';
 import { ToastView, type ToastState } from './components/Toast.tsx';
 import { TagView } from './views/TagView.tsx';
+import { HomeView } from './views/HomeView.tsx';
 import { dateHash, parseHash, weeklyHash, type Route } from './app/router.ts';
-import {
-  LazyCapsulesView as CapsulesView, LazyConflictView as ConflictView, LazyHistoryDialog as HistoryDialog, LazyOnThisDayView as OnThisDayView,
-  LazyRandomView as RandomView, LazyReviewView as ReviewView, LazySettingsView as SettingsView, LazyStatsView as StatsView,
-  LazyTopicView as TopicView, LazyTrashView as TrashView, LazyWeeklyView as WeeklyView,
-} from './app/lazyViews.ts';
+import { LazyCapsulesView as CapsulesView, LazyConflictView as ConflictView, LazyHistoryDialog as HistoryDialog, LazyOnThisDayView as OnThisDayView, LazyRandomView as RandomView, LazyReviewView as ReviewView, LazySettingsView as SettingsView, LazyStatsView as StatsView, LazyTopicView as TopicView, LazyTrashView as TrashView, LazyWeeklyView as WeeklyView } from './app/lazyViews.ts';
 import { useTheme } from './hooks/useTheme.ts';
 import { useFontPrefs } from './hooks/useFontPrefs.ts';
 import { watchTodayReview } from './domain/review/reviewStatus.ts';
@@ -36,6 +31,7 @@ import { useDesktopLinks } from './hooks/useDesktopLinks.ts';
 import { useDesktopUpdateStartup } from './hooks/useDesktopUpdate.ts';
 import { isMacDesktop } from './app/desktop.ts';
 import { isTauri } from './app/tauri.ts';
+import { useTagPage } from './hooks/useTagPage.ts';
 import { useSync } from './hooks/useSync.ts';
 import { useFocusNote } from './hooks/useFocusNote.ts';
 import { flushAttachments } from './store/attachments.ts';
@@ -49,11 +45,10 @@ import { TagDialog } from './components/TagDialog.tsx';
 import type { BootPhase } from './app/bootstrap.ts';
 import type { WebNoteStore } from './store/web-store.ts';
 import { useStableTagTree } from './hooks/useStableTagTree.ts';
-import {
-  computeStats, dataSummaryOf, dateKey, filterByTag, findTagNode, groupByDay, notesOnDate, sortByCreatedDesc, splitPinned, tagAncestors, tagCounts,
-} from './domain/notes/view.ts';
+import { computeStats, dataSummaryOf, dateKey, findTagNode, groupByDay, notesOnDate, sortByCreatedDesc, splitPinned, tagAncestors, tagCounts } from './domain/notes/view.ts';
 import { heatmap } from './domain/notes/heat.ts';
 import { sealedNotes, visibleNotes } from './domain/notes/capsules.ts';
+import { filterByCategory } from './domain/notes/categoryFilter.ts';
 import { onThisDayCount, onThisDayGroups } from './domain/notes/onThisDay.ts';
 import { subscribeHistoryDialog } from './domain/notes/historyOpen.ts';
 import { useSidebarDrawer, useViewScrollReset } from './hooks/useAppChrome.ts';
@@ -202,7 +197,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   // 设置是覆盖在应用之上的弹窗：记住打开前的视图与 hash，关闭后原样回到那里
   const settingsOpen = route.view === 'settings';
   const lastView = useRef<{ route: Route; hash: string }>({
-    route: { view: 'all', tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null },
+    route: { view: 'all', tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null, categoryKey: null },
     hash: '#/',
   });
   useEffect(() => {
@@ -210,6 +205,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   }, [route]);
   const base = settingsOpen ? lastView.current.route : route;
   const closeSettings = useCallback(() => navigate(lastView.current.hash), [navigate]);
+  const activeTagKey = base.view === 'tag' ? base.tagKey : null;
   useDesktopLinks(navigate);
   useDesktopUpdateStartup();
   const macDesktop = isMacDesktop();
@@ -235,7 +231,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     },
     [],
   );
-  const { createNote, onPin, onEdit, onDelete, onRestore, onDeleteForever, onResolveConflict, onTag } = useNoteActions({
+  const { createNote, onPin, onEdit, onDelete, onDeleteMany, onAddTagMany, onRestore, onDeleteForever, onResolveConflict, onTag } = useNoteActions({
     engine,
     store,
     refresh,
@@ -269,20 +265,22 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
 
   // —— 视图数据 ——
   const activeDate = base.view === 'all' ? base.dateKey : null;
+  const activeCategory = base.view === 'all' ? base.categoryKey : null;
   const todayKey = dateKey(dayNow);
   const activeTagNode = base.tagKey !== null ? findTagNode(tagTree, base.tagKey) : null;
   const activeTagName = base.tagKey !== null ? (activeTagNode?.name ?? base.tagKey) : null;
   const crumbs = useMemo(() => {
     if (activeDate !== null) return [{ key: activeDate, label: activeDate }];
+    if (activeCategory !== null) return [{ key: activeCategory, label: categoryLabel(activeCategory) }];
     if (base.view !== 'tag' || base.tagKey === null) return undefined;
     const segs = (activeTagName ?? base.tagKey).split('/');
     return tagAncestors(base.tagKey).map((key, i) => ({ key, label: segs[i] ?? key }));
-  }, [base.view, base.tagKey, activeTagName, activeDate]);
+  }, [base.view, base.tagKey, activeTagName, activeDate, activeCategory]);
   const shownNotes = useMemo(() => {
-    if (base.view === 'tag' && base.tagKey !== null) return filterByTag(visible, base.tagKey);
     if (activeDate !== null) return notesOnDate(visible, activeDate);
+    if (activeCategory !== null) return filterByCategory(visible, activeCategory);
     return visible;
-  }, [visible, base.tagKey, base.view, activeDate]);
+  }, [visible, activeDate, activeCategory]);
   const { pinned, timeline } = useMemo(
     () => (activeDate !== null ? { pinned: [], timeline: sortByCreatedDesc(shownNotes) } : splitPinned(shownNotes)),
     [shownNotes, activeDate],
@@ -308,6 +306,8 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     activeTagKey: base.view === 'tag' ? base.tagKey : null,
   });
 
+  const tagPage = useTagPage({ tagKey: activeTagKey, tagName: activeTagName, node: activeTagNode, visible, onDeleteMany, showToast });
+
   const statusText = syncStatusText({ protocolTooOld, email, online, syncing, pending, lastSyncAt });
 
   const actions = { onPin, onEdit, onDelete, onTag, canCopyLink: email !== null };
@@ -316,7 +316,9 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const viewKey =
     activeDate !== null
       ? `date:${activeDate}`
-      : base.view === 'tag'
+      : activeCategory !== null
+        ? `category:${activeCategory}`
+        : base.view === 'tag'
         ? `tag:${base.tagKey}`
         : base.view === 'topic'
           ? `topic:${base.topicId}`
@@ -339,6 +341,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
         tagTree={tagTree}
         heat={heat}
         activeDate={activeDate}
+        activeCategory={activeCategory}
         open={sidebarOpen}
         syncing={syncing}
         syncDisabled={syncDisabled}
@@ -360,6 +363,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           syncError={syncError}
           showError={email !== null}
           crumbs={crumbs}
+          crumbMenu={base.view === 'tag' ? <TagCrumbMenu node={activeTagNode} prefs={tagPage.tagPrefs} menu={tagPage.menu} onAction={tagActions.onOpen} /> : null}
           onOpenSidebar={() => setSidebarOpen(true)}
           onHome={() => navigate('#/')}
           onCrumb={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}
@@ -384,65 +388,42 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
         <main className="mx-auto w-full max-w-[760px] flex-1 px-4 pb-28 md:px-8">
           <Suspense fallback={<p className="empty-state" role="status">{COPY.pageLoading}</p>}><div key={viewKey} className="view-in">
             {base.view === 'all' && (
-              <>
-                {activeDate !== null && (
-                  <DateFilterBar date={activeDate} count={shownNotes.length} onClear={() => navigate('#/')} />
-                )}
-                {(activeDate === null || activeDate === todayKey) && (
-                  <ComposerDock>
-                    <Composer
-                      onSubmit={createNote}
-                      onError={showToast}
-                      placeholderIndex={placeholderIndex}
-                      focusTick={focusTick}
-                      tags={tags}
-                      mentionNotes={mentionNotes}
-                      prefill={sharePrefill}
-                      onPrefillConsumed={onPrefillConsumed}
-                      autoFocus={finePointer}
-                    />
-                  </ComposerDock>
-                )}
-                {activeDate === null && !isEmpty && (sealedActive.length > 0 || onThisDayTotal > 0) && (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {sealedActive.length > 0 && (
-                      <button type="button" className="btn btn-line" onClick={() => navigate('#/capsules')}>
-                        <IconLock size={14} />
-                        {capsulesHint(sealedActive.length)}
-                      </button>
-                    )}
-                    {onThisDayTotal > 0 && (
-                      <button type="button" className="btn btn-line" onClick={() => navigate('#/onthisday')}>
-                        {onThisDayHint(onThisDayTotal)}
-                      </button>
-                    )}
-                  </div>
-                )}
-                {activeDate !== null && shownNotes.length === 0 ? (
-                  <div className="empty-state">
-                    <p>{COPY.dateFilterEmpty}</p>
-                    <p className="empty-state-hint">{COPY.dateFilterEmptyHint}</p>
-                    <button type="button" className="btn btn-line mt-3" onClick={() => navigate('#/')}>
-                      {COPY.dateFilterBack}
-                    </button>
-                  </div>
-                ) : isEmpty ? (
-                  <div className="empty-state">
-                    <p>{trashedCount > 0 ? trashOnlyHome(trashedCount) : COPY.emptyFirst}</p>
-                    {trashedCount > 0 ? (
-                      <button type="button" className="btn btn-line mt-3" onClick={() => navigate('#/trash')}>
-                        {COPY.trashLink}
-                      </button>
-                    ) : (
-                      <p className="empty-state-hint">{COPY.emptyFirstHint}</p>
-                    )}
-                  </div>
-                ) : visibleActiveCount === 0 ? (
-                  <p className="empty-state">{COPY.allSealedHome}</p>
-                ) : (
-                  <MemoList pinned={pinned} timeline={timeline} groups={groups} now={dayNow} freshId={freshId} focusId={route.focusId} {...actions} />
-                )}
-              </>
+              <HomeView
+                activeDate={activeDate}
+                activeCategory={activeCategory}
+                todayKey={todayKey}
+                shownCount={shownNotes.length}
+                pinned={pinned}
+                timeline={timeline}
+                groups={groups}
+                dayNow={dayNow}
+                freshId={freshId}
+                focusId={route.focusId}
+                isEmpty={isEmpty}
+                trashedCount={trashedCount}
+                visibleActiveCount={visibleActiveCount}
+                sealedCount={sealedActive.length}
+                onThisDayTotal={onThisDayTotal}
+                actions={actions}
+                onNavigate={navigate}
+                composer={
+                  (activeDate === null || activeDate === todayKey) && (
+                    <ComposerDock>
+                      <Composer
+                        onSubmit={createNote}
+                        onError={showToast}
+                        placeholderIndex={placeholderIndex}
+                        focusTick={focusTick}
+                        tags={tags}
+                        mentionNotes={mentionNotes}
+                        prefill={sharePrefill}
+                        onPrefillConsumed={onPrefillConsumed}
+                        autoFocus={finePointer}
+                      />
+                    </ComposerDock>
+                  )
+                }
+              />
             )}
 
             {base.view === 'tag' && base.tagKey !== null && (
@@ -453,6 +434,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                 node={activeTagNode}
                 allNotes={visible}
                 now={now}
+                {...tagPage.view}
                 onCreate={createNote}
                 onError={showToast}
                 tags={tags}
@@ -461,6 +443,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                 focusTick={focusTick}
                 onOpenTag={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}
                 focusId={route.focusId}
+                onAddTagMany={onAddTagMany}
                 {...actions}
               />
             )}

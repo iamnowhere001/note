@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { COPY, conflictGroupLabel, heatCellAria, heatCellTip, sideHeatSummary, tagCountLabel, tagSearchCount } from '../design/copy.ts';
+import { COPY, categoryLabel, conflictGroupLabel, heatCellAria, heatCellTip, sideHeatSummary, tagCountLabel, tagSearchCount } from '../design/copy.ts';
 import type { TagMenuAction, TopicMutationResult } from '../types.ts';
 import type { SavedSearch, TopicWithCount } from '../domain/search/savedSearches.ts';
 import type { TagNode } from '../domain/notes/view.ts';
+import type { NoteCategory } from '../domain/notes/categoryFilter.ts';
+import { categoryHash } from '../app/router.ts';
 import { countTagTree, filterTagTree, firstMatchedTag } from '../domain/tags/tagFilter.ts';
 import { heatWeeks, type HeatCell } from '../domain/notes/heat.ts';
 import { sideCharStat } from '../domain/notes/view.ts';
@@ -11,7 +13,8 @@ import { TagSortDialog } from './TagSortDialog.tsx';
 import { TagTree } from './TagTree.tsx';
 import { TopicMenu, type TopicMenuAction } from './TopicMenu.tsx';
 import { TopicRenameDialog } from './TopicRenameDialog.tsx';
-import { IconBook, IconCalendar, IconChart, IconClose, IconCopy, IconList, IconSearch, IconShuffle, IconSliders, IconSync, IconTrash } from './Icon.tsx';
+import { categoryIcon } from './CategoryFilterBar.tsx';
+import { IconBook, IconCalendar, IconChart, IconChevron, IconClose, IconCopy, IconList, IconSearch, IconShuffle, IconSliders, IconSync, IconTrash } from './Icon.tsx';
 
 export type NavKey = 'all' | 'review' | 'weekly' | 'conflicts' | 'random' | 'stats' | 'trash' | 'settings' | 'tag' | 'topic' | 'capsules' | 'onthisday';
 
@@ -26,6 +29,8 @@ interface Props {
   heat: HeatCell[];
   /** 当前按日筛选的日期（YYYY-MM-DD）；null 表示未筛选 */
   activeDate: string | null;
+  /** 当前分类筛选（全部笔记下）；null 表示未筛选 */
+  activeCategory: NoteCategory | null;
   open: boolean;
   /** 设置弹窗打开时让侧栏退出焦点与可点区域 */
   inert?: boolean;
@@ -44,12 +49,13 @@ interface Props {
 }
 
 const NAV_ITEMS: Array<{ key: NavKey; route: string; label: string; icon: typeof IconList }> = [
-  { key: 'all', route: '#/', label: COPY.navAll, icon: IconList },
   { key: 'review', route: '#/review', label: COPY.navReview, icon: IconBook },
   { key: 'weekly', route: '#/weekly', label: COPY.navWeekly, icon: IconCalendar },
   { key: 'random', route: '#/random', label: COPY.navRandom, icon: IconShuffle },
   { key: 'stats', route: '#/stats', label: COPY.navStats, icon: IconChart },
 ];
+
+const CATEGORY_KEYS: readonly NoteCategory[] = ['untagged', 'has-image', 'has-link'];
 
 const HEAT_WEEKS = 12;
 /** 有记录档位相对 --accent 的混色比例（0 档由 .heat-cell 默认底色承担） */
@@ -195,6 +201,7 @@ export function Sidebar({
   tagTree,
   heat,
   activeDate,
+  activeCategory,
   open,
   inert = false,
   syncing,
@@ -213,6 +220,7 @@ export function Sidebar({
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [sortOpen, setSortOpen] = useState(false);
+  const [catOpen, setCatOpen] = useState(true);
   const searchRef = useRef<HTMLInputElement>(null);
   // 窄屏抽屉关闭时移出焦点顺序（桌面端侧栏常驻，不能 inert）
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
@@ -222,6 +230,9 @@ export function Sidebar({
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
+  useEffect(() => {
+    if (activeCategory !== null) setCatOpen(true);
+  }, [activeCategory]);
   useEffect(() => {
     if (!searchOpen) return;
     searchRef.current?.scrollIntoView({ block: 'center' });
@@ -338,6 +349,55 @@ export function Sidebar({
         </div>
 
         <nav className="mt-6 flex flex-col gap-0.5" aria-label={COPY.navMainLabel}>
+          <div className="flex items-center gap-0.5">
+            <button
+              type="button"
+              onClick={() => go('#/')}
+              aria-current={nav === 'all' ? 'page' : undefined}
+              className={`nav-item min-w-0 flex-1 ${nav === 'all' ? 'is-active' : ''}`}
+            >
+              <IconList className="nav-icon" />
+              {COPY.navAll}
+            </button>
+            <button
+              type="button"
+              className="icon-btn sidebar-icon"
+              aria-expanded={catOpen}
+              aria-controls="nav-category-list"
+              aria-label={catOpen ? COPY.categoryCollapse : COPY.categoryExpand}
+              title={catOpen ? COPY.categoryCollapse : COPY.categoryExpand}
+              onClick={() => setCatOpen((v) => !v)}
+            >
+              <IconChevron size={13} className={`transition-transform duration-200 ${catOpen ? 'rotate-90' : ''}`} />
+            </button>
+          </div>
+          {catOpen && (
+            <ul id="nav-category-list" className="tag-list mb-0.5">
+              {CATEGORY_KEYS.map((key) => {
+                const active = activeCategory === key;
+                const Icon = categoryIcon(key);
+                return (
+                  <li key={key} className="tag-node">
+                    <div className={`tag-row${active ? ' is-active' : ''}`}>
+                      <button
+                        type="button"
+                        onClick={() => go(categoryHash(key))}
+                        aria-current={active ? 'page' : undefined}
+                        className="tag-item"
+                      >
+                        <span className="tag-item-label">
+                          <span className="tag-lead">
+                            <Icon size={13} />
+                          </span>
+                          <span className="tag-name">{categoryLabel(key)}</span>
+                        </span>
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
           {NAV_ITEMS.map((item) => {
             const active = nav === item.key;
             const Icon = item.icon;

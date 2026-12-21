@@ -1,8 +1,10 @@
 /** 本地写操作：永远先写本地（同步引擎只改本地库），云端由 scheduleSync 在后台追 */
 import { useCallback } from 'react';
 import { tagNameKey } from '@note/core';
-import type { SyncEngine } from '@note/sync';
-import { COPY } from '../design/copy.ts';
+import type { LocalNote, SyncEngine } from '@note/sync';
+import { COPY, notesMovedToTrash, tagAddedMany, tagAddNone } from '../design/copy.ts';
+import { planAddTag, type TagAddChange } from '../domain/tags/tagView.ts';
+import { parseComposerTagInput } from '../domain/tags/tagRename.ts';
 import { linkAttachmentsToNote } from '../domain/transfer/attachment-registry.ts';
 import type { WebNoteStore } from '../store/web-store.ts';
 
@@ -85,6 +87,78 @@ export function useNoteActions({
     },
     [engine, guarded, refresh, scheduleSync, showToast],
   );
+  /** 多选批量移入回收站：一次写入、一次提示，撤销恢复整批 */
+  const onDeleteMany = useCallback(
+    (ids: string[]) => {
+      if (ids.length === 0) return;
+      const deletedAt = Date.now();
+      const applied: string[] = [];
+      for (const id of ids) {
+        try {
+          engine.editNote(id, { deletedAt });
+          applied.push(id);
+        } catch (err) {
+          showToast(err instanceof Error && err.name === 'StorageFullError' ? COPY.storageFull : '本地写入失败，请稍后重试');
+          break;
+        }
+      }
+      if (applied.length === 0) return;
+      refresh();
+      scheduleSync();
+      showToast(notesMovedToTrash(applied.length), COPY.undo, () => {
+        for (const id of applied) {
+          try {
+            engine.editNote(id, { deletedAt: null });
+          } catch {
+            // 撤销中断时保留已恢复部分
+          }
+        }
+        refresh();
+        scheduleSync();
+      });
+    },
+    [engine, refresh, scheduleSync, showToast],
+  );
+  /** 多选批量添加标签：内容改写走普通编辑，一次提示并支持整批撤销 */
+  const onAddTagMany = useCallback(
+    (ids: string[], tagName: string) => {
+      const parsed = parseComposerTagInput(tagName);
+      if (!parsed.ok || ids.length === 0) return;
+      const picked = ids
+        .map((id) => store.getNote(id))
+        .filter((n): n is LocalNote => n != null && n.deletedAt === null);
+      const plan = planAddTag(picked, parsed.name);
+      if (plan.length === 0) {
+        showToast(tagAddNone(parsed.name));
+        return;
+      }
+      const applied: TagAddChange[] = [];
+      for (const change of plan) {
+        try {
+          engine.editNote(change.id, { content: change.after });
+          applied.push(change);
+        } catch (err) {
+          showToast(err instanceof Error && err.name === 'StorageFullError' ? COPY.storageFull : '本地写入失败，请稍后重试');
+          break;
+        }
+      }
+      if (applied.length === 0) return;
+      refresh();
+      scheduleSync();
+      showToast(tagAddedMany(applied.length, parsed.name), COPY.undo, () => {
+        for (const change of applied) {
+          try {
+            engine.editNote(change.id, { content: change.before });
+          } catch {
+            // 撤销中断时保留已恢复部分
+          }
+        }
+        refresh();
+        scheduleSync();
+      });
+    },
+    [engine, store, refresh, scheduleSync, showToast],
+  );
   const onRestore = useCallback(
     (id: string) => {
       if (!guarded(() => engine.editNote(id, { deletedAt: null }))) return;
@@ -122,5 +196,5 @@ export function useNoteActions({
   );
   const onTag = useCallback((name: string) => navigate(`#/tags/${encodeURIComponent(tagNameKey(name))}`), [navigate]);
 
-  return { createNote, onPin, onEdit, onDelete, onRestore, onDeleteForever, onResolveConflict, onTag };
+  return { createNote, onPin, onEdit, onDelete, onDeleteMany, onAddTagMany, onRestore, onDeleteForever, onResolveConflict, onTag };
 }

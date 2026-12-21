@@ -19,10 +19,15 @@ interface ListProps {
   freshId?: string | null;
   /** 定位目标：首帧就渲染到它，保证深链定位与无障碍语义 */
   focusId?: string | null;
+  /** 多选笔记模式：卡片显示勾选状态 */
+  selecting?: boolean;
+  selectedIds?: ReadonlySet<string>;
+  onToggleSelect?: (id: string) => void;
 }
 
 const INITIAL_CARDS = 60;
 const RENDER_CHUNK = 60;
+const EMPTY_SELECTION: ReadonlySet<string> = new Set();
 
 function MemoListInner({
   pinned,
@@ -37,6 +42,9 @@ function MemoListInner({
   readOnly = false,
   freshId = null,
   focusId = null,
+  selecting = false,
+  selectedIds,
+  onToggleSelect,
 }: ListProps) {
   const total = pinned.length + timeline.length;
   const [limit, setLimit] = useState(INITIAL_CARDS);
@@ -85,7 +93,8 @@ function MemoListInner({
     return out;
   }, [groups, timelineBudget, timeline.length]);
 
-  const shared = { now, onPin, onEdit, onDelete, onTag, canCopyLink, readOnly };
+  const shared = { now, onPin, onEdit, onDelete, onTag, canCopyLink, readOnly, selecting, onToggleSelect };
+  const selected = selectedIds ?? EMPTY_SELECTION;
   return (
     <div className="pb-6">
       {shownPinned.length > 0 && (
@@ -96,7 +105,7 @@ function MemoListInner({
           </h2>
           <ul className="memo-list">
             {shownPinned.map((n) => (
-              <MemoCard key={n.id} note={n} fresh={n.id === freshId} {...shared} />
+              <MemoCard key={n.id} note={n} fresh={n.id === freshId} selected={selected.has(n.id)} {...shared} />
             ))}
           </ul>
         </section>
@@ -128,7 +137,7 @@ function MemoListInner({
             </h2>
             <ul className="memo-list">
               {g.notes.map((n) => (
-                <MemoCard key={n.id} note={n} fresh={n.id === freshId} {...shared} />
+                <MemoCard key={n.id} note={n} fresh={n.id === freshId} selected={selected.has(n.id)} {...shared} />
               ))}
             </ul>
           </section>

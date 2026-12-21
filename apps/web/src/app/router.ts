@@ -2,6 +2,7 @@
 import type { NavKey } from '../components/Sidebar.tsx';
 import { isDateKey } from '../domain/notes/heat.ts';
 import { weekKeyFromDate } from '../domain/review/weekly.ts';
+import { isNoteCategory, type NoteCategory } from '../domain/notes/categoryFilter.ts';
 
 export interface Route {
   view: NavKey;
@@ -12,6 +13,8 @@ export interface Route {
   dateKey: string | null;
   /** 每周回顾选中的周（周一键 YYYY-MM-DD）：`#/weekly/<日期>`；null 表示本周 */
   weekKey: string | null;
+  /** 全部笔记的分类筛选：`#/category/<key>`（仅 `view: 'all'` 时生效） */
+  categoryKey: NoteCategory | null;
 }
 
 /** 手动改错的 hash（非法百分号编码）不能让整个应用崩溃：解码失败时退回原文 */
@@ -23,10 +26,15 @@ function safeDecode(text: string): string {
   }
 }
 
-const empty = (view: NavKey = 'all'): Route => ({ view, tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null });
+const empty = (view: NavKey = 'all'): Route => ({ view, tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null, categoryKey: null });
 
 export function dateHash(date: string): string {
   return `#/date/${date}`;
+}
+
+/** 分类筛选链接：`#/category/untagged | has-image | has-link` */
+export function categoryHash(category: NoteCategory): string {
+  return `#/category/${category}`;
 }
 
 /** 每周回顾链接：key 为周一键或任意该周日期；null 表示本周（`#/weekly`） */
@@ -58,6 +66,11 @@ export function parseHash(hash: string): Route {
     if (id.length > 0) return { ...empty('topic'), topicId: id };
   }
   if (h.startsWith('/tags/')) return { ...empty('tag'), tagKey: safeDecode(h.slice(6)) };
+  if (h.startsWith('/category/')) {
+    const key = safeDecode(h.slice('/category/'.length));
+    if (isNoteCategory(key)) return { ...empty('all'), categoryKey: key };
+    return empty('all');
+  }
   if (h.startsWith('/date/')) {
     const date = safeDecode(h.slice(6));
     if (isDateKey(date)) return { ...empty('all'), dateKey: date };

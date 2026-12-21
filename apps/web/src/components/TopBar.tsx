@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { COPY, WEEKDAY_SHORT } from '../design/copy.ts';
 import { IconHome, IconMenu, IconSearch } from './Icon.tsx';
 
@@ -15,6 +15,8 @@ export interface TopBarProps {
   wide?: boolean;
   /** 标签页面包屑（参考 flomo）：主页图标 / 各级标签；为空时左侧显示日期 */
   crumbs?: TopCrumb[];
+  /** 当前标签页面包屑尾部的「∨」菜单入口（置顶/排序/来源/多选/导出/删除） */
+  crumbMenu?: ReactNode;
   onOpenSidebar: () => void;
   onHome: () => void;
   onCrumb?: (key: string) => void;
@@ -27,7 +29,7 @@ function todayLabel(): { date: string; weekday: string } {
   return { date: `${d.getMonth() + 1}月${d.getDate()}日`, weekday: `周${WEEKDAY_SHORT[(d.getDay() + 6) % 7]}` };
 }
 
-function Crumbs({ crumbs, onHome, onCrumb, className }: { crumbs: TopCrumb[]; onHome: () => void; onCrumb?: (key: string) => void; className: string }) {
+function Crumbs({ crumbs, onHome, onCrumb, crumbMenu, className }: { crumbs: TopCrumb[]; onHome: () => void; onCrumb?: (key: string) => void; crumbMenu?: ReactNode; className: string }) {
   return (
     <nav aria-label={COPY.tagBreadcrumb} className={`top-crumbs ${className}`}>
       <button type="button" onClick={onHome} aria-label={COPY.navAll} className="top-crumb-home">
@@ -39,9 +41,12 @@ function Crumbs({ crumbs, onHome, onCrumb, className }: { crumbs: TopCrumb[]; on
             /
           </span>
           {i === crumbs.length - 1 ? (
-            <span aria-current="page" className="top-crumb is-current truncate">
-              {c.label}
-            </span>
+            <>
+              <span aria-current="page" className="top-crumb is-current truncate">
+                {c.label}
+              </span>
+              {crumbMenu}
+            </>
           ) : (
             <button type="button" onClick={() => onCrumb?.(c.key)} className="top-crumb truncate">
               {c.label}
@@ -54,7 +59,7 @@ function Crumbs({ crumbs, onHome, onCrumb, className }: { crumbs: TopCrumb[]; on
 }
 
 /** 顶栏：与正文列同宽对齐；移动端导航入口 + 同步状态（不打断用户，不用弹窗） */
-export function TopBar({ statusText, syncError, showError, wide = false, crumbs, onOpenSidebar, onHome, onCrumb, onSearch }: TopBarProps) {
+export function TopBar({ statusText, syncError, showError, wide = false, crumbs, crumbMenu, onOpenSidebar, onHome, onCrumb, onSearch }: TopBarProps) {
   const headerRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = headerRef.current;
@@ -87,7 +92,7 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
             <IconMenu />
           </button>
           {hasCrumbs ? (
-            <Crumbs crumbs={crumbs ?? []} onHome={onHome} onCrumb={onCrumb} className="md:hidden" />
+            <Crumbs crumbs={crumbs ?? []} onHome={onHome} onCrumb={onCrumb} crumbMenu={crumbMenu} className="md:hidden" />
           ) : (
             <button type="button" onClick={onHome} className="brand-word !text-[19px]">
               {COPY.appName}
@@ -96,7 +101,7 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
           )}
         </div>
         {hasCrumbs ? (
-          <Crumbs crumbs={crumbs ?? []} onHome={onHome} onCrumb={onCrumb} className="hidden md:flex" />
+          <Crumbs crumbs={crumbs ?? []} onHome={onHome} onCrumb={onCrumb} crumbMenu={crumbMenu} className="hidden md:flex" />
         ) : (
           <time data-tauri-drag-region className="masthead hidden select-none md:flex">
             <span className="masthead-date">{todayLabel().date}</span>

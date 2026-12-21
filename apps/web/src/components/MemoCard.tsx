@@ -4,7 +4,7 @@ import { trashStatus } from '../domain/notes/trash.ts';
 import { noteLink } from '../app/tauri.ts';
 import { findRelated, getRelatedPool } from '../domain/notes/related.ts';
 import { formatCardTime, formatFullDate, splitCardTags, type NoteView } from '../domain/notes/view.ts';
-import { IconMore, IconPin, IconSpark } from './Icon.tsx';
+import { IconCheck, IconMore, IconPin, IconSpark } from './Icon.tsx';
 import { MemoMenu, type CopiedKind } from './MemoMenu.tsx';
 import { AttachmentGrid } from './AttachmentGrid.tsx';
 import { RichContent } from './rich/RichContent.tsx';
@@ -39,6 +39,10 @@ interface MemoCardProps {
   fresh?: boolean;
   /** 已配置云端账号时才提供「复制链接」；仅本机时只复制可离线带走的纯文本 */
   canCopyLink?: boolean;
+  /** 多选笔记模式 */
+  selecting?: boolean;
+  selected?: boolean;
+  onToggleSelect?: (id: string) => void;
 }
 
 function MemoCardInner({
@@ -55,6 +59,9 @@ function MemoCardInner({
   onLocate,
   fresh = false,
   canCopyLink = false,
+  selecting = false,
+  selected = false,
+  onToggleSelect,
 }: MemoCardProps) {
   const [editing, setEditing] = useState(false);
   const relatedOn = useRelatedEnabled();
@@ -198,9 +205,10 @@ function MemoCardInner({
   return (
     <li
       ref={itemRef}
-      className={`memo-item group${note.pinned && !trashMode ? ' is-pinned' : ''}${menuOpen ? ' is-menu-open' : ''}${fresh ? ' is-fresh' : ''}${editing ? ' is-editing' : ''}`}
+      className={`memo-item group${note.pinned && !trashMode ? ' is-pinned' : ''}${menuOpen ? ' is-menu-open' : ''}${fresh ? ' is-fresh' : ''}${editing ? ' is-editing' : ''}${selecting ? ' is-selecting' : ''}${selected ? ' is-selected' : ''}`}
       data-note-id={note.id}
       data-note-state={editing ? 'editing' : menuOpen ? 'menu' : 'idle'}
+      onClick={selecting ? () => onToggleSelect?.(note.id) : undefined}
     >
       {editing ? (
         <MemoEditFields
@@ -214,6 +222,21 @@ function MemoCardInner({
         <>
           <div className="flex items-center justify-between gap-2">
             <div className="memo-meta">
+              {selecting && (
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={selected}
+                  aria-label={COPY.tagSelectItem}
+                  className={`memo-check${selected ? ' is-checked' : ''}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleSelect?.(note.id);
+                  }}
+                >
+                  {selected && <IconCheck size={12} />}
+                </button>
+              )}
               <time className="tabular" dateTime={new Date(note.createdAt).toISOString()} title={formatFullDate(note.createdAt)}>
                 {formatCardTime(note.createdAt)}
               </time>
@@ -229,6 +252,8 @@ function MemoCardInner({
               )}
             </div>
             <div ref={wrapRef} className="relative flex items-center gap-0.5">
+              {!selecting && (
+                <>
               {relatedOn && !trashMode && !readOnly && body.trim().length > 0 && (
                 <button
                   type="button"
@@ -324,6 +349,8 @@ function MemoCardInner({
                   )}
                 </>
               )}
+                </>
+              )}
             </div>
           </div>
 
@@ -349,7 +376,7 @@ function MemoCardInner({
             </div>
           )}
           {body.length > 0 && (
-            <div className="memo-content memo-body" onDoubleClick={readOnly ? undefined : startEdit}>
+            <div className={`memo-content memo-body${selecting ? ' is-selectable' : ''}`} onDoubleClick={readOnly || selecting ? undefined : startEdit}>
               <div className={collapsible && !expanded ? 'clamp-12 memo-clamp' : undefined}>
                 <RichContent className="memo-rich-body" content={body} />
               </div>
@@ -375,7 +402,7 @@ function MemoCardInner({
               {COPY.reviewLocate}
             </button>
           )}
-          {relatedOn && !trashMode && !readOnly && related?.open && related.items !== null && (
+          {relatedOn && !selecting && !trashMode && !readOnly && related?.open && related.items !== null && (
             <div className="memo-related">
               {related.items.length === 0 ? (
                 <p className="memo-related-empty">{COPY.relatedEmpty}</p>
