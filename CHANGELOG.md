@@ -6,6 +6,7 @@
 
 ### Added
 
+- **M21-01 统计模块体验完善（新增记录统计维度）**：新增 domain/notes/stats.ts 统计维度（概览/连续记录/单日峰值/月详情/年度与近12月序列/时段/星期/字数分桶）及单测；重构 StatsView（6 概览卡、按年+条数/字数趋势、月度记录 5 指标+日柱、可点选热力与汇总、记录节律、字数分布、标签占比修正）与 StatsHeatmap，样式落懒加载 stats.css，文案与模板补齐并接入日期筛选。；偏差：热力改本地 53 列固定 9px 宽并把月份刻度绝对定位（修复早期月份被列宽/滚动截断）；新增 e2e/stats.spec.ts 2 条用例；同步更新架构总览与视觉系统文档。
 - **M20-01 代码深度优化（性能热路径 / 冗余清理）**：完成：useSync 空闲轮询不再克隆全量卡片、零变更不刷新且成功路径只刷新一次（引擎摘要补 reset 标记）；InMemory/Mirror/localStorage 改用 cloneNote/clonePending 浅拷贝并把 hasNotes 降为 O(1)；splitCardTags 去重不再二次解析并缓存，兜底/拼音/local-db 搜索预编译正则且正文只归一化一次，拼音按卡片对象缓存并可失效。；清理：Worker authenticate 3 次串行 D1 查询合并为单条 JOIN；合并 3 处 sha256Hex 与 2 处 startOfLocalDay；删除无引用的 revokeAttachmentUrl / snapshotOfState / applyLocalEdit / settingSnapshotOf，收紧 5 个仅文件内使用的辅助函数导出。；验证：pnpm verify 全绿（guards/check/test:sync/test:contract/build/budget）；新增镜像附件数组隔离与拼音缓存失效回归断言；微基准 1 万卡片克隆 14.1ms→0.4ms（Node）。
 - **M19-01 同步与设备深度优化（操作体验 / UI 效果 / 性能体验）**：完成：连接信息图标复制反馈+打开链接、服务器状态点/协议/延迟与 60s 缓存复核、账号局部时钟与待同步徽标、设备当前置顶/最近活跃/行内二次确认撤销/Esc 取消/骨架与失败重试、备份历史日期与总数、备份提醒卡重做、轻请求 8s 超时与设备列表失败不再静默吞空；新增 deviceOrder 纯函数与 settingsCopy 文案辅助单测。；偏差：服务器健康检测在 60s 缓存有效期内直接用缓存不再重复请求；api.ts 守住 600 行改用 AbortSignal.timeout 单行超时；设置样式为懒加载内联不占首屏 CSS 预算，首屏 JS 161.9/200KB。；验证：pnpm verify 全绿；headless mock 截图核对浅/深/移动端、确认态、Esc 保留设置、加载骨架与设备/健康失败态通过。
 

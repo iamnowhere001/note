@@ -496,7 +496,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
               />
             )}
             {base.view === 'random' && <RandomView notes={shownNotes} now={now} onBack={() => navigate('#/')} {...actions} />}
-            {base.view === 'stats' && <StatsView notes={visible} now={now} onTag={onTag} />}
+            {base.view === 'stats' && <StatsView notes={visible} now={now} onTag={onTag} onDate={onSelectDate} />}
             {base.view === 'capsules' && (
               <CapsulesView
                 notes={sealedActive}

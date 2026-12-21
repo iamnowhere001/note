@@ -95,6 +95,79 @@ export function heatCellTip(date: string, count: number, selected: boolean): str
   return selected ? `${base} · 已筛选` : base;
 }
 
+/** 统计页日期短标签：同年省略年份（如 `12月18日`），跨年补年份 */
+export function statsDateLabel(date: string, now: number): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const base = `${m}月${d}日`;
+  return y === new Date(now).getFullYear() ? base : `${y}年${base}`;
+}
+
+export function statsStreakHint(longest: number): string {
+  return longest > 0 ? `最长 ${longest} 天` : '从今天开始';
+}
+
+export function statsDaysHint(firstDate: string | null, now: number): string {
+  return firstDate ? `始于 ${statsDateLabel(firstDate, now)}` : '还没有记录';
+}
+
+export function statsMaxDayHint(date: string | null, now: number): string {
+  return date ? `发生在 ${statsDateLabel(date, now)}` : '还没有记录';
+}
+
+export function statsAvgHint(maxDayChars: number): string {
+  return maxDayChars > 0 ? `单日最多 ${maxDayChars.toLocaleString('zh-CN')} 字` : '按卡片正文去空白计';
+}
+
+export function statsHeatSummary(count: number, activeDays: number): string {
+  return `共 ${count.toLocaleString('zh-CN')} 张 · 活跃 ${activeDays} 天`;
+}
+
+export function statsYearTotal(count: number, chars: number): string {
+  return `共 ${count.toLocaleString('zh-CN')} 张 · ${chars.toLocaleString('zh-CN')} 字`;
+}
+
+export function statsMonthLabel(year: number, month: number): string {
+  return `${year}年${month}月`;
+}
+
+export function statsDayAria(month: number, day: number, count: number): string {
+  return count > 0 ? `${month}月${day}日，${count} 张卡片` : `${month}月${day}日，没有记录`;
+}
+
+export function statsDayTip(month: number, day: number, count: number, chars: number): string {
+  return count > 0
+    ? `${month}月${day}日 · ${count} 张 · ${chars.toLocaleString('zh-CN')} 字`
+    : `${month}月${day}日 · 没有记录`;
+}
+
+export function statsBarTip(label: string, count: number, chars: number): string {
+  return count > 0 ? `${label} · ${count} 张 · ${chars.toLocaleString('zh-CN')} 字` : `${label} · 没有记录`;
+}
+
+export function statsHourPeak(hour: number, count: number): string {
+  return count > 0 ? `最常在 ${hour} 点记录 · ${count.toLocaleString('zh-CN')} 张` : `最常在 ${hour} 点记录`;
+}
+
+export function statsWeekdayPeak(label: string, count: number): string {
+  return count > 0 ? `最常在${label}记录 · ${count.toLocaleString('zh-CN')} 张` : `最常在${label}记录`;
+}
+
+export function statsLengthMeta(count: number, total: number): string {
+  return total > 0 ? `${count} 张 · ${Math.round((count / total) * 100)}%` : '0 张';
+}
+
+export function statsMonthDaysLabel(year: number, month: number): string {
+  return `${year}年${month}月每日记录`;
+}
+
+export function statsHourTip(hour: number, count: number): string {
+  return `${hour} 点 · ${count.toLocaleString('zh-CN')} 张`;
+}
+
+export function statsWeekdayTip(label: string, count: number): string {
+  return `${label} · ${count.toLocaleString('zh-CN')} 张`;
+}
+
 export function tagComposerHint(tagName: string): string {
   return `自动加上 #${tagName} · 点击修改`;
 }

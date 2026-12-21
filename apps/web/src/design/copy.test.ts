@@ -1,6 +1,24 @@
 /** 体验守卫 E4 / E9：文案键快照 + 不打扰（禁止成功类 Toast 文案） */
 import { describe, expect, it } from 'vitest';
 import { COPY, PLACEHOLDERS, dateFilterSummary, dateWeekday, heatCellAria, heatCellTip, heatCellTitle, placeholderAt } from './copy.ts';
+import {
+  statsAvgHint,
+  statsBarTip,
+  statsDateLabel,
+  statsDayAria,
+  statsDayTip,
+  statsHeatSummary,
+  statsHourPeak,
+  statsHourTip,
+  statsLengthMeta,
+  statsMaxDayHint,
+  statsMonthDaysLabel,
+  statsMonthLabel,
+  statsStreakHint,
+  statsWeekdayPeak,
+  statsWeekdayTip,
+  statsYearTotal,
+} from './copyTemplates.ts';
 
 const REQUIRED_KEYS = [
   'appName',
@@ -159,6 +177,35 @@ const REQUIRED_KEYS = [
   'dateFilterEmpty',
   'dateFilterEmptyHint',
   'dateFilterBack',
+  'statsStreak',
+  'statsNotesHint',
+  'statsCharsHint',
+  'statsMaxDay',
+  'statsAvg',
+  'statsMetricCount',
+  'statsMetricChars',
+  'statsYearPrev',
+  'statsYearNext',
+  'statsBackCurrent',
+  'statsMonthTitle',
+  'statsMaxDayCount',
+  'statsMaxDayChars',
+  'statsMonthActive',
+  'statsMonthEmpty',
+  'statsRhythm',
+  'statsHourTitle',
+  'statsWeekdayTitle',
+  'statsLength',
+  'statsLenLe50',
+  'statsLenLe150',
+  'statsLenLe300',
+  'statsLenLe600',
+  'statsLenGt600',
+  'statsPeakEmpty',
+  'statsEmpty',
+  'statsPrevMonth',
+  'statsNextMonth',
+  'statsTrendLabel',
 ] as const;
 
 describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
@@ -200,5 +247,31 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     expect(heatCellAria('2026-12-21', 2, true)).toContain('再按一下取消');
     expect(dateFilterSummary('2026-12-21', 2)).toBe('2026-12-21 周一 · 2 张卡片');
     expect(dateFilterSummary('2026-12-21', 0)).toBe('2026-12-21 周一 · 没有卡片');
+  });
+
+  it('统计文案模板：日期跨年补年份、峰值与汇总说人话', () => {
+    expect(statsDateLabel('2026-12-18', new Date(2026, 11, 21).getTime())).toBe('12月18日');
+    expect(statsDateLabel('2025-03-02', new Date(2026, 11, 21).getTime())).toBe('2025年3月2日');
+    expect(statsStreakHint(0)).toBe('从今天开始');
+    expect(statsStreakHint(12)).toBe('最长 12 天');
+    expect(statsMaxDayHint('2026-12-18', new Date(2026, 11, 21).getTime())).toBe('发生在 12月18日');
+    expect(statsMaxDayHint(null, 0)).toBe('还没有记录');
+    expect(statsAvgHint(6179)).toBe('单日最多 6,179 字');
+    expect(statsHeatSummary(1013, 198)).toBe('共 1,013 张 · 活跃 198 天');
+    expect(statsYearTotal(100, 31639)).toBe('共 100 张 · 31,639 字');
+    expect(statsMonthLabel(2026, 12)).toBe('2026年12月');
+    expect(statsDayAria(12, 18, 5)).toContain('5 张卡片');
+    expect(statsDayAria(12, 18, 0)).toContain('没有记录');
+    expect(statsDayTip(12, 18, 5, 1200)).toBe('12月18日 · 5 张 · 1,200 字');
+    expect(statsDayTip(12, 18, 0, 0)).toBe('12月18日 · 没有记录');
+    expect(statsBarTip('11月', 2, 4)).toBe('11月 · 2 张 · 4 字');
+    expect(statsBarTip('11月', 0, 0)).toBe('11月 · 没有记录');
+    expect(statsHourPeak(21, 30)).toBe('最常在 21 点记录 · 30 张');
+    expect(statsWeekdayPeak('周二', 12)).toBe('最常在周二记录 · 12 张');
+    expect(statsLengthMeta(3, 4)).toBe('3 张 · 75%');
+    expect(statsLengthMeta(0, 0)).toBe('0 张');
+    expect(statsMonthDaysLabel(2026, 12)).toBe('2026年12月每日记录');
+    expect(statsHourTip(21, 30)).toBe('21 点 · 30 张');
+    expect(statsWeekdayTip('周二', 12)).toBe('周二 · 12 张');
   });
 });

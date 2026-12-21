@@ -1,0 +1,436 @@
+@layer components {
+  /* ---------- 统计页（M21-01）：概览补充提示、趋势/月度/节律/字数分布 ---------- */
+  .stats-card-hint {
+    margin-top: 9px;
+    min-height: 14px;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 14px;
+    letter-spacing: 0.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink-muted);
+  }
+
+  .stats-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    margin-bottom: 10px;
+  }
+
+  .stats-panel-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stats-panel-meta {
+    margin-bottom: 14px;
+    font-size: 11.5px;
+    letter-spacing: 0.03em;
+    color: var(--ink-muted);
+  }
+
+  .stats-seg-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 56px;
+    padding: 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .stats-nav-btn {
+    min-width: 34px;
+    padding: 0 9px;
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .stats-nav-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .stats-bar-col {
+    appearance: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    border-radius: 8px;
+  }
+
+  .stats-bar-col:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .stats-bar-col:not(.is-active) .bar:not(.is-empty) {
+    background: color-mix(in srgb, var(--accent) 52%, transparent);
+  }
+
+  .stats-bar-col:not(.is-active):hover .bar:not(.is-empty) {
+    background: var(--accent);
+  }
+
+  .stats-bar-col.is-active .bar-name {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .stats-bar-col.is-active .bar-count {
+    color: var(--ink);
+  }
+
+  /* 月度记录 */
+  .stats-month-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .stats-month-btn {
+    min-width: 34px;
+    min-height: 34px;
+    padding: 0;
+    font-size: 17px;
+    line-height: 1;
+  }
+
+  .stats-month-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .stats-month-label {
+    min-width: 92px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+  }
+
+  .stats-month-metrics {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px 14px;
+    margin: 2px 0 20px;
+    padding: 12px 0 14px;
+    border-top: 1px solid var(--line-hair);
+    border-bottom: 1px solid var(--line-hair);
+  }
+
+  .stats-metric {
+    min-width: 0;
+  }
+
+  .stats-metric-label {
+    overflow: hidden;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink-muted);
+  }
+
+  .stats-metric-value {
+    margin-top: 6px;
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .stats-metric-unit {
+    margin-left: 2px;
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    font-weight: 400;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+  }
+
+  .stats-month-empty {
+    padding: 8px 0 4px;
+    font-size: 13px;
+    color: var(--ink-muted);
+  }
+
+  .stats-days {
+    display: grid;
+    grid-template-columns: repeat(var(--stats-days, 31), minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .stats-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .stats-day-area {
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    height: 92px;
+    border-radius: 3px;
+  }
+
+  .stats-day-bar {
+    display: block;
+    width: 100%;
+    max-width: 14px;
+    margin: 0 auto;
+    border-radius: 3px 3px 2px 2px;
+    background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 76%, transparent));
+    transition: filter var(--dur-fast) ease;
+  }
+
+  .stats-day-bar.is-empty {
+    background: color-mix(in srgb, var(--line) 68%, transparent);
+  }
+
+  .stats-day:hover .stats-day-bar:not(.is-empty) {
+    filter: brightness(1.08);
+  }
+
+  .stats-day-num {
+    height: 12px;
+    font-size: 9.5px;
+    line-height: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-muted);
+  }
+
+  .stats-day.is-today .stats-day-num {
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  /* 最近一年热力：月份刻度绝对定位，列宽固定为格子宽，避免标签把 53 列撑出横向滚动 */
+  .heat-map .heat-week {
+    position: relative;
+    width: 9px;
+    padding-top: 14px;
+  }
+
+  .heat-map .heat-month {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  /* 最近一年热力：按钮化格子 */
+  .stats-heat-btn {
+    appearance: none;
+    padding: 0;
+    border: 0;
+    cursor: pointer;
+    transition: transform var(--dur-fast) ease;
+  }
+
+  .stats-heat-btn:hover {
+    transform: scale(1.25);
+  }
+
+  .stats-heat-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  /* 记录节律：时段 + 星期 */
+  .stats-rhythm-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 30px;
+  }
+
+  .stats-subhead {
+    font-family: var(--font-display);
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+  }
+
+  .stats-rhythm-meta {
+    margin-top: 5px;
+    font-size: 11.5px;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted);
+  }
+
+  .stats-hour-chart {
+    display: grid;
+    grid-template-columns: repeat(24, minmax(0, 1fr));
+    align-items: end;
+    gap: 2px;
+    height: 88px;
+    margin-top: 12px;
+  }
+
+  .stats-hour-col {
+    display: flex;
+    align-items: flex-end;
+    height: 100%;
+  }
+
+  .stats-hour-bar {
+    display: block;
+    width: 100%;
+    border-radius: 2px 2px 1px 1px;
+    background: color-mix(in srgb, var(--accent) 66%, transparent);
+  }
+
+  .stats-hour-bar.is-peak {
+    background: var(--accent);
+  }
+
+  .stats-hour-bar.is-empty {
+    background: color-mix(in srgb, var(--line) 68%, transparent);
+  }
+
+  .stats-hour-axis {
+    display: grid;
+    grid-template-columns: repeat(24, minmax(0, 1fr));
+    gap: 2px;
+    margin-top: 5px;
+    font-size: 10px;
+    line-height: 12px;
+    color: var(--ink-muted);
+  }
+
+  .stats-hour-axis span {
+    white-space: nowrap;
+  }
+
+  .stats-hour-axis span:last-child {
+    justify-self: end;
+  }
+
+  .stats-week-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .stats-week-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .stats-week-track {
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    height: 72px;
+  }
+
+  .stats-week-bar {
+    display: block;
+    width: 100%;
+    max-width: 28px;
+    margin: 0 auto;
+    border-radius: 4px 4px 2px 2px;
+    background: color-mix(in srgb, var(--accent) 58%, transparent);
+  }
+
+  .stats-week-col.is-peak .stats-week-bar {
+    background: var(--accent);
+  }
+
+  .stats-week-bar.is-empty {
+    background: color-mix(in srgb, var(--line) 68%, transparent);
+  }
+
+  .stats-week-name {
+    margin-top: 6px;
+    font-size: 10.5px;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  .stats-week-col.is-peak .stats-week-name {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  /* 字数分布 */
+  .stats-length-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 4px;
+  }
+
+  .stats-length-name {
+    flex: 0 0 96px;
+    font-size: 13px;
+    color: var(--ink);
+  }
+
+  .stats-length-row .bar-fill {
+    background: color-mix(in srgb, var(--accent) 78%, transparent);
+  }
+
+  @media (max-width: 767px) {
+    .stats-panel-controls {
+      width: 100%;
+    }
+
+    .stats-month-metrics {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px 10px;
+      margin-bottom: 16px;
+    }
+
+    .stats-metric-label {
+      font-size: 10.5px;
+      letter-spacing: 0.02em;
+    }
+
+    .stats-metric-value {
+      font-size: 17px;
+    }
+
+    .stats-days {
+      gap: 2px;
+    }
+
+    .stats-day-area {
+      height: 76px;
+    }
+
+    .stats-day-num {
+      font-size: 8.5px;
+    }
+
+    .stats-rhythm-grid {
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    .stats-length-name {
+      flex-basis: 80px;
+      font-size: 12.5px;
+    }
+  }
+}
