@@ -32,3 +32,10 @@ M5-04 把 Tauri updater 列为待拍板项（需新增运行时依赖 + 签名�
 5. **重启前落盘**：`update_restart` 先 `crate::window_state::flush(&app)` 再 `app.restart()`，避免同步命令在主线程直接重启跳过 `RunEvent::Exit` 而丢失窗口几何。
 6. **前端状态机与节奏**：phases 增加 `installing` / `cancelling`，错误改为 `{stage, code}`，新增 `publishedAt` / `speedBps`(EMA) / `progressAt` / `checkedAt` / `installed`；进度事件单调不回退。启动延迟 1200ms 首次检查（失败静默），回前台与每 4h 按 `note.update.lastCheckAt` 节流复查；安装成功写 `note.update.pending`，下次启动比对 `__NOTE_VERSION__` 弹一次「已更新到 vX」确认。设置 › 关于打开时不再强制检查（非 force 且仅 idle 时检查）。
 7. **更新说明入清单**：`scripts/release-lib.mjs` 的 `manifestNotes(changelogSrc, version)` 从 `CHANGELOG.md` 对应 `## [x.y.z]` 段生成 `latest.json.notes`（缺失或空白回退 `Note vX`），前端 `domain/about/releaseNotes.ts` 按小标题分组渲染。
+
+## 增补（M33-01，2026-12-21）：更新提示改为顶栏按钮 + 弹层
+
+更新提示不再占用正文上方的整条横幅（长条打断内容且在小窗/窄窗里挤压布局），改为顶栏右侧的紧凑按钮，点击展开锚定弹层：
+1. **按钮即状态**：`有新版本`（金色圆点）→ `下载中 42%`（底边进度线，关闭弹层后保留）→ `正在安装…` → `重启更新`（墨色主按钮）→ `更新失败`（危险色，点击重试）；重启后一次性确认显示 `已更新到 vX`，在弹层里「知道了」清除。状态机、IPC 与设置 › 关于不变。
+2. **弹层内容与操作**：标题/说明/更新内容（可滚动）、进度条（`role=progressbar` + `aria-valuetext`）、大小/速度/剩余；主操作在右（下载更新 / 立即重启 / 重试下载），次操作在左（稍后 / 下次启动生效 / 取消下载）。关闭弹层（×/Esc/点外部）不打断下载，可在设置 › 关于继续查看或取消；「稍后 / 下次启动生效」才收起顶栏按钮。
+3. **可访问性**：按钮 `aria-haspopup="dialog"` + `aria-expanded` 关联弹层，Esc 关闭并归还焦点，外部点击/失焦关闭；读屏只播报阶段标题（不随百分比反复打断），进度细节由进度条 `aria-valuetext` 提供。

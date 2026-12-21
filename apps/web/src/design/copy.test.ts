@@ -13,6 +13,7 @@ import {
   heatCellTitle,
   placeholderAt,
   updateBytesLabel,
+  updateDownloadingBadge,
   updateDownloadingTitle,
   updateErrorDesc,
   updateEtaLabel,
@@ -217,18 +218,20 @@ const REQUIRED_KEYS = [
   'aboutCheckButton',
   'aboutWebNote',
   'aboutHomepageTitle',
+  'updateIndicatorAvailable',
+  'updateIndicatorInstalling',
+  'updateIndicatorReady',
+  'updateIndicatorFailed',
+  'updateBackgroundHint',
   'updateDownload',
   'updateLater',
   'updateRestart',
   'updateRetry',
-  'updateBackground',
   'updateNextLaunch',
   'updateCancel',
   'updateCancelling',
   'updateInstallingDesc',
   'updateNotesTitle',
-  'updateNotesShow',
-  'updateNotesHide',
   'updateNotesCollapse',
   'updateInstalledDesc',
   'updateInstalledDismiss',
@@ -397,6 +400,9 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     expect(updateProgressSummary(null, 1024, null, null, null)).toBe('已下载 1 KB');
     expect(updateProgressAria(45, 12.4 * 1024 ** 2, 26.8 * 1024 ** 2)).toBe('45%，已下载 12.4 MB，共 26.8 MB');
     expect(updateProgressAria(null, 1024, null)).toBe('已下载 1 KB');
+    expect(updateDownloadingBadge(null)).toBe('下载中…');
+    expect(updateDownloadingBadge(42)).toBe('下载中 42%');
+    expect(updateDownloadingBadge(0)).toBe('下载中 0%');
     expect(updateDownloadingTitle('0.2.0')).toBe('正在下载新版本 v0.2.0');
     expect(updateErrorDesc('check', 'network')).toBe(COPY.aboutCheckUnknownDesc);
     expect(updateErrorDesc('check', 'unsupported')).toBe(COPY.updateErrUnsupported);

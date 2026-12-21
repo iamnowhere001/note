@@ -453,6 +453,12 @@ export function updateProgressSummary(
   return parts.join(' · ');
 }
 
+/** 顶栏更新按钮的下载中文案：「下载中 42%」/「下载中…」 */
+
+export function updateDownloadingBadge(percent: number | null): string {
+  return percent === null ? '下载中…' : `下载中 ${percent}%`;
+}
+
 /** 进度条的无障碍说明：「45%，已下载 12.4 MB，共 26.8 MB」 */
 
 export function updateProgressAria(percent: number | null, downloaded: number, total: number | null): string {

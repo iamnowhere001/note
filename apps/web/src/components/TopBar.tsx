@@ -17,6 +17,8 @@ export interface TopBarProps {
   crumbs?: TopCrumb[];
   /** 当前标签页面包屑尾部的「∨」菜单入口（置顶/排序/来源/多选/导出/删除） */
   crumbMenu?: ReactNode;
+  /** 桌面端更新入口（顶栏右侧紧凑按钮，点开弹层） */
+  updateEntry?: ReactNode;
   onOpenSidebar: () => void;
   onHome: () => void;
   onCrumb?: (key: string) => void;
@@ -59,7 +61,7 @@ function Crumbs({ crumbs, onHome, onCrumb, crumbMenu, className }: { crumbs: Top
 }
 
 /** 顶栏：与正文列同宽对齐；移动端导航入口 + 同步状态（不打断用户，不用弹窗） */
-export function TopBar({ statusText, syncError, showError, wide = false, crumbs, crumbMenu, onOpenSidebar, onHome, onCrumb, onSearch }: TopBarProps) {
+export function TopBar({ statusText, syncError, showError, wide = false, crumbs, crumbMenu, updateEntry, onOpenSidebar, onHome, onCrumb, onSearch }: TopBarProps) {
   const headerRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = headerRef.current;
@@ -133,6 +135,7 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
               </>
             )}
           </span>
+          {updateEntry}
           <button type="button" onClick={onSearch} className="icon-btn -mr-2 md:hidden" aria-label={COPY.searchFieldLabel}>
             <IconSearch />
           </button>

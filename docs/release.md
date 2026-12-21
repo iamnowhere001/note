@@ -106,10 +106,10 @@ xattr -dr com.apple.quarantine /Applications/Note.app
 
 ## 应用内更新（macOS，Tauri updater）
 
-已接入 `tauri-plugin-updater`（ADR-0019，M25-01 增补）：**启动应用自动检查更新 → 应用内下载并校验签名、原地替换 `.app` → 提示「立即重启」重启即更新**；设置 → 关于里也可以手动「检查更新 / 下载并更新 / 重启以更新」。前端不引入 `@tauri-apps/plugin-updater`，只通过 Rust 命令 `update_check` / `update_download` / `update_cancel` / `update_restart`、进度事件 `note://update-progress`（`{downloaded, total, stage: "downloading" | "installing"}`）与错误结构 `{code, detail}` 交互。
+已接入 `tauri-plugin-updater`（ADR-0019，M25-01 / M33-01 增补）：**启动应用自动检查更新 → 顶栏右侧出现「有新版本」按钮，点击展开面板下载并校验签名、原地替换 `.app` → 按钮变为「重启更新」，立即重启即更新**（关闭面板后下载在后台继续，按钮显示百分比）；设置 → 关于里也可以手动「检查更新 / 下载并更新 / 重启以更新」。前端不引入 `@tauri-apps/plugin-updater`，只通过 Rust 命令 `update_check` / `update_download` / `update_cancel` / `update_restart`、进度事件 `note://update-progress`（`{downloaded, total, stage: "downloading" | "installing"}`）与错误结构 `{code, detail}` 交互。
 
 - **更新源**：`plugins.updater.endpoints` 指向 `https://github.com/iamnowhere001/note/releases/latest/download/latest.json`（GitHub Release 的 Latest 正式版）。`latest.json` 里 `platforms.darwin-aarch64`（Apple Silicon；Intel 为 `darwin-x86_64`）的 `url` 指向同一 Release 的 `Note.app.tar.gz`，`signature` 为 `.sig` 内容。
-- **更新说明**：`scripts/release.mjs` 生成 `latest.json` 时用 `manifestNotes()` 取 `CHANGELOG.md` 中 `## [x.y.z]` 版本段作为 `notes`（缺失或空白回退 `Note vX`）；应用内更新横幅与设置 › 关于会按 `### Added/Changed/Fixed` 等小标题分组展示，默认示 3 条、可展开。
+- **更新说明**：`scripts/release.mjs` 生成 `latest.json` 时用 `manifestNotes()` 取 `CHANGELOG.md` 中 `## [x.y.z]` 版本段作为 `notes`（缺失或空白回退 `Note vX`）；顶栏更新按钮弹出的更新面板与设置 › 关于会按 `### Added/Changed/Fixed` 等小标题分组展示（面板内可滚动；关于页默认示 3 条、可展开）。
 - **签名密钥**：minisign 密钥对，私钥在发布机 `~/.tauri/note.key`（**不要提交进仓库**；CI 用 `TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secret），公钥已写在 `tauri.conf.json > plugins.updater.pubkey`。`pnpm desktop:release` 默认读取 `~/.tauri/note.key`（或外部 `TAURI_SIGNING_PRIVATE_KEY`），缺失会直接报错并给出生成命令。
 - **首次生成密钥**（只需一次；已生成则跳过）：`pnpm --filter @note/desktop exec tauri signer generate -w ~/.tauri/note.key --ci`，把 `~/.tauri/note.key.pub` 内容填进 `plugins.updater.pubkey`。丢失私钥将无法再签发可被旧版本接受的更新。
 - **发布步骤**：`pnpm release <版本>` 已包含 `desktop` 与 `publish` 阶段（构建 → 上传 GitHub Release 并设为 Latest）；只补发桌面端时用 `pnpm desktop:release --publish`。等价的手动命令（脚本输出也会打印）：

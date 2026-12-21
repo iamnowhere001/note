@@ -10,7 +10,7 @@ import { SmartPrefsProvider } from './components/SmartPrefs.tsx';
 import { RichCandidatesProvider } from './components/rich/RichCandidates.tsx';
 import { SearchOverlay } from './components/SearchOverlay.tsx';
 import { FallbackNotice, StorageFullBanner } from './components/NoticeBanners.tsx';
-import { UpdateBanner } from './components/UpdateBanner.tsx';
+import { UpdateIndicator } from './components/UpdateIndicator.tsx';
 import { ToastView, type ToastState } from './components/Toast.tsx';
 import { TagView } from './views/TagView.tsx';
 import { HomeView } from './views/HomeView.tsx';
@@ -364,13 +364,13 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           showError={email !== null}
           crumbs={crumbs}
           crumbMenu={base.view === 'tag' ? <TagCrumbMenu node={activeTagNode} prefs={tagPage.tagPrefs} menu={tagPage.menu} onAction={tagActions.onOpen} /> : null}
+          updateEntry={isDesktop ? <UpdateIndicator /> : null}
           onOpenSidebar={() => setSidebarOpen(true)}
           onHome={() => navigate('#/')}
           onCrumb={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}
           onSearch={() => setSearchOpen(true)}
         />
 
-        {isDesktop && <UpdateBanner />}
         {bootPhase === 'fallback' && <FallbackNotice />}
         {storageFull && (
           <StorageFullBanner

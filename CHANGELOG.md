@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- **M33-01 桌面端更新提示改为顶栏按钮 + 弹层**：完成：桌面端更新提示由正文长条改为顶栏右侧状态按钮（有新版本 / 下载中 xx% / 正在安装… / 重启更新 / 更新失败 / 已更新到 vX），点击展开锚定弹层：更新内容滚动列表、进度条与大小/速度/剩余、分类错误与主次操作；关闭弹层不打断下载（按钮保留百分比与底边进度线），仅稍后/下次启动生效收起按钮，已更新确认在弹层点知道了清除。；偏差：弹层与按钮样式全部内联并复用 .btn/.pop-in，首屏 CSS 未增长（14.6/15KB）；移除被替换的 updateBackground/updateNotesPrefix/updateNotesShow/updateNotesHide/updateFailedDesc 文案键，顶部更新按钮挂在 TopBar.updateEntry 槽位；不改状态机/IPC/设置关于页。；验证：e2e/desktop-update.spec.ts 7 例通过（含后台下载、取消/重试、失败分类、已更新确认），浅色截图目检通过；pnpm verify 全绿（JS 179.2/200KB、CSS 14.6/15KB）。
+
 ## [0.1.3] - 2026-12-21
 
 ### Added
