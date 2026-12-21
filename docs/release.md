@@ -106,7 +106,7 @@ xattr -dr com.apple.quarantine /Applications/Note.app
 
 ## 应用内更新（macOS，Tauri updater）
 
-已接入 `tauri-plugin-updater`（ADR-0019，M24-01 增补）：**启动应用自动检查更新 → 应用内下载并校验签名、原地替换 `.app` → 提示「立即重启」重启即更新**；设置 → 关于里也可以手动「检查更新 / 下载并更新 / 重启以更新」。前端不引入 `@tauri-apps/plugin-updater`，只通过 Rust 命令 `update_check` / `update_download` / `update_cancel` / `update_restart`、进度事件 `note://update-progress`（`{downloaded, total, stage: "downloading" | "installing"}`）与错误结构 `{code, detail}` 交互。
+已接入 `tauri-plugin-updater`（ADR-0019，M25-01 增补）：**启动应用自动检查更新 → 应用内下载并校验签名、原地替换 `.app` → 提示「立即重启」重启即更新**；设置 → 关于里也可以手动「检查更新 / 下载并更新 / 重启以更新」。前端不引入 `@tauri-apps/plugin-updater`，只通过 Rust 命令 `update_check` / `update_download` / `update_cancel` / `update_restart`、进度事件 `note://update-progress`（`{downloaded, total, stage: "downloading" | "installing"}`）与错误结构 `{code, detail}` 交互。
 
 - **更新源**：`plugins.updater.endpoints` 指向 `https://github.com/iamnowhere001/note/releases/latest/download/latest.json`（GitHub Release 的 Latest 正式版）。`latest.json` 里 `platforms.darwin-aarch64`（Apple Silicon；Intel 为 `darwin-x86_64`）的 `url` 指向同一 Release 的 `Note.app.tar.gz`，`signature` 为 `.sig` 内容。
 - **更新说明**：`scripts/release.mjs` 生成 `latest.json` 时用 `manifestNotes()` 取 `CHANGELOG.md` 中 `## [x.y.z]` 版本段作为 `notes`（缺失或空白回退 `Note vX`）；应用内更新横幅与设置 › 关于会按 `### Added/Changed/Fixed` 等小标题分组展示，默认示 3 条、可展开。

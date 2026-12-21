@@ -21,7 +21,7 @@ M5-04 把 Tauri updater 列为待拍板项（需新增运行时依赖 + 签名�
 - 发布流程多一步：`pnpm desktop:release` 后把 `Note.app.tar.gz`、`.sig`、`latest.json`、dmg、`SHA256SUMS.txt` 上传到 GitHub Release 并设为 Latest 正式版。
 - 私钥丢失将导致后续版本无法被已安装用户自动更新（需手动发新安装包），因此私钥只放本机/CI secret 并在 `docs/release.md` 写明。
 - GitHub 在部分网络环境可能不可达：检查失败静默、下载失败可重试，不影响本地记录与同步。
-## 增补（M24-01，2026-12-21）：更新链路逻辑与体验优化
+## 增补（M25-01，2026-12-21）：更新链路逻辑与体验优化
 
 决策 1、4 的实现细节按下述收紧，其余不变：
 

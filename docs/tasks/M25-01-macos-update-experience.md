@@ -1,6 +1,6 @@
-# M24-01 · macOS 应用内更新逻辑与产品体验极致优化
+# M25-01 · macOS 应用内更新逻辑与产品体验极致优化
 
-何时读我：改桌面端更新检查/下载/安装/重启链路、`note://update-progress` 事件、更新横幅与设置 › 关于的更新区、`latest.json` 的 `notes` 生成时。上游：ADR-0019（`docs/adr/0019-macos-in-app-update.md`，含 M24-01 增补）、`docs/release.md`、`apps/desktop/AGENTS.md`、`apps/web/AGENTS.md`。
+何时读我：改桌面端更新检查/下载/安装/重启链路、`note://update-progress` 事件、更新横幅与设置 › 关于的更新区、`latest.json` 的 `notes` 生成时。上游：ADR-0019（`docs/adr/0019-macos-in-app-update.md`，含 M25-01 增补）、`docs/release.md`、`apps/desktop/AGENTS.md`、`apps/web/AGENTS.md`。
 
 ## 目标
 把 macOS 应用内更新从「能跑通」打磨成可预期、可中止、可解释、不打扰的完整体验：后端下载复用检查结果、互斥、可取消、有超时、区分下载/安装阶段、错误分类；前端状态机与 hook 支持回退/节流/回前台重查/重启后确认；横幅与设置 › 关于展示进度、速度、剩余时间、更新内容分组、分类错误建议；发布清单的 `notes` 来自 CHANGELOG 对应版本段。
