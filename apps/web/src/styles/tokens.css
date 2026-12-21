@@ -56,7 +56,7 @@
   --font-mono: 'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, monospace;
   /* 阅读字体偏好（fontPrefs.ts 写入根元素内联样式覆盖；仅作用于卡片正文与设置页预览） */
   --reading-font: var(--font-sans);
-  --reading-size: 16px;
+  --reading-size: 14px;
   --reading-leading: 1.85;
 
   --dur-fast: 120ms;

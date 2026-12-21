@@ -1,8 +1,8 @@
 /** 阅读字体偏好（设备本地，localStorage）：字体族 / 正文字号 / 正文行高，映射为根元素 CSS 变量 */
-export const FONT_FAMILIES = ['sans', 'serif', 'kai'] as const;
+export const FONT_FAMILIES = ['sans', 'serif', 'kai', 'fangsong', 'round', 'hei', 'wenkai'] as const;
 export type FontFamily = (typeof FONT_FAMILIES)[number];
 
-export const FONT_SIZES = [14, 15, 16, 17, 18] as const;
+export const FONT_SIZES = [13, 14, 15, 16, 17, 18] as const;
 export type FontSize = (typeof FONT_SIZES)[number];
 
 export const FONT_LEADINGS = ['snug', 'default', 'loose'] as const;
@@ -14,12 +14,16 @@ export interface FontPrefs {
   leading: FontLeading;
 }
 
-export const DEFAULT_FONT_PREFS: FontPrefs = { family: 'sans', size: 16, leading: 'default' };
+export const DEFAULT_FONT_PREFS: FontPrefs = { family: 'sans', size: 14, leading: 'default' };
 
 export const FONT_STACKS: Record<FontFamily, string> = {
   sans: 'var(--font-sans)',
   serif: 'var(--font-display)',
-  kai: "'Kaiti SC', 'STKaiti', 'KaiTi', '楷体', var(--font-display)",
+  kai: "'Kaiti SC', 'STKaiti', 'KaiTi', '楷体', 'LXGW WenKai', '霞鹜文楷', var(--font-display)",
+  fangsong: "'FangSong', 'STFangsong', 'FangSong_GB2312', '仿宋', '仿宋_GB2312', var(--font-display)",
+  round: "'Yuanti SC', 'YouYuan', '幼圆', 'PingFang SC', var(--font-sans)",
+  hei: "'Heiti SC', 'SimHei', '黑体', 'Microsoft YaHei', '微软雅黑', var(--font-sans)",
+  wenkai: "'LXGW WenKai', '霞鹜文楷', 'LXGW WenKai Screen', '霞鹜文楷 Screen', 'Kaiti SC', 'STKaiti', 'KaiTi', '楷体', var(--font-display)",
 };
 
 export const FONT_LEADING_VALUES: Record<FontLeading, string> = {

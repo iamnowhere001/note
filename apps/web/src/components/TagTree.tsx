@@ -173,9 +173,9 @@ function TagTreeInner({ nodes, activeTag, onSelect, onTagAction, query, matched 
                 }}
                 type="button"
                 onClick={() => {
-                  // 带子级的父标签整行即展开/收起开关；叶子标签与搜索过滤中仍整行进入标签页
+                  // 带子级的父标签：整行既是展开/收起开关，也选中该标签进入标签页；叶子与搜索过滤中只进入标签页
                   if (caret) toggle(node.key, depth);
-                  else onSelect(node.key);
+                  onSelect(node.key);
                 }}
                 onKeyDown={(e) => onItemKeyDown(e, node, depth, open)}
                 onMouseEnter={(e) => showTip(node.name, e.currentTarget)}

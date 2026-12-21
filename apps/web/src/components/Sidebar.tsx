@@ -370,31 +370,34 @@ export function Sidebar({
             />
           </button>
           {catOpen && (
-            <ul id="nav-category-list" className="tag-list mb-0.5">
-              {CATEGORY_KEYS.map((key) => {
-                const active = activeCategory === key;
-                const Icon = categoryIcon(key);
-                return (
-                  <li key={key} className="tag-node">
-                    <div className={`tag-row${active ? ' is-active' : ''}`}>
-                      <button
-                        type="button"
-                        onClick={() => go(categoryHash(key))}
-                        aria-current={active ? 'page' : undefined}
-                        className="tag-item"
-                      >
-                        <span className="tag-item-label">
-                          <span className="tag-lead">
-                            <Icon size={13} />
+            <>
+              <ul id="nav-category-list" className="nav-children">
+                {CATEGORY_KEYS.map((key) => {
+                  const active = activeCategory === key;
+                  const Icon = categoryIcon(key);
+                  return (
+                    <li key={key} className="tag-node">
+                      <div className={`tag-row${active ? ' is-active' : ''}`}>
+                        <button
+                          type="button"
+                          onClick={() => go(categoryHash(key))}
+                          aria-current={active ? 'page' : undefined}
+                          className="tag-item"
+                        >
+                          <span className="tag-item-label">
+                            <span className="tag-lead">
+                              <Icon size={13} />
+                            </span>
+                            <span className="tag-name">{categoryLabel(key)}</span>
                           </span>
-                          <span className="tag-name">{categoryLabel(key)}</span>
-                        </span>
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="side-rule my-2" aria-hidden="true" />
+            </>
           )}
           {NAV_ITEMS.map((item) => {
             const active = nav === item.key;

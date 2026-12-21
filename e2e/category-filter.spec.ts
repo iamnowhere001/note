@@ -58,10 +58,13 @@ test('侧栏标签树：点父标签整行文字展开 / 收起子标签，叶�
   await expect(parent).toHaveAttribute('aria-expanded', 'true');
   await expect(children).toBeVisible();
 
+  // 点父标签整行文字：既展开 / 收起子标签，也选中该标签进入它的标签页
   await parent.click();
   await expect(parent).toHaveAttribute('aria-expanded', 'false');
+  await expect(parent).toHaveAttribute('aria-current', 'page');
+  await expect(parentRow).toHaveClass(/is-active/);
   await expect(children).toHaveCount(0);
-  await expect(page).not.toHaveURL(/#\/tags\//);
+  await expect(page).toHaveURL(/#\/tags\/.+/);
 
   await parent.click();
   await expect(parent).toHaveAttribute('aria-expanded', 'true');
@@ -69,6 +72,7 @@ test('侧栏标签树：点父标签整行文字展开 / 收起子标签，叶�
 
   const leaf = side.locator('.tag-row', { hasText: '认知' }).getByRole('button');
   await leaf.first().click();
+  await expect(leaf.first()).toHaveAttribute('aria-current', 'page');
   await expect(page).toHaveURL(/#\/tags\/.+/);
   expect(errors).toEqual([]);
 });

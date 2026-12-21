@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { COPY, fontSizeOption } from '../design/copy.ts';
 import { canInstallPwa, promptPwaInstall, subscribePwaInstall } from '../app/pwa.ts';
 import {
+  FONT_FAMILIES,
   FONT_LEADINGS,
   FONT_SIZES,
   type FontFamily,
@@ -20,11 +21,20 @@ const THEMES: Array<{ mode: ThemeMode; label: string }> = [
   { mode: 'dark', label: COPY.themeDark },
 ];
 
-const FAMILIES: Array<{ family: FontFamily; label: string }> = [
-  { family: 'sans', label: COPY.fontFamilySans },
-  { family: 'serif', label: COPY.fontFamilySerif },
-  { family: 'kai', label: COPY.fontFamilyKai },
-];
+const FAMILY_LABELS: Record<FontFamily, string> = {
+  sans: COPY.fontFamilySans,
+  serif: COPY.fontFamilySerif,
+  kai: COPY.fontFamilyKai,
+  fangsong: COPY.fontFamilyFangsong,
+  round: COPY.fontFamilyRound,
+  hei: COPY.fontFamilyHei,
+  wenkai: COPY.fontFamilyWenkai,
+};
+
+const FAMILIES: Array<{ family: FontFamily; label: string }> = FONT_FAMILIES.map((family) => ({
+  family,
+  label: FAMILY_LABELS[family],
+}));
 
 const LEADING_LABELS: Record<FontLeading, string> = {
   snug: COPY.fontLeadingSnug,
@@ -58,7 +68,7 @@ export function SettingsAppearance({ theme, onTheme, font, onFont }: Props) {
         </SelectField>
       </SettingsRow>
 
-      <SettingsRow title={COPY.fontFamilyLabel}>
+      <SettingsRow title={COPY.fontFamilyLabel} desc={COPY.fontFamilyDesc}>
         <SelectField
           ariaLabel={COPY.fontFamilyLabel}
           value={font.family}

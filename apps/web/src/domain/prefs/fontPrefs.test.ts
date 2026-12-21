@@ -21,8 +21,8 @@ function memoryStorage(initial: Record<string, string> = {}): FontStorage {
 }
 
 describe('阅读字体偏好（设备本地）', () => {
-  it('默认偏好：系统无衬线 / 16px / 默认行高', () => {
-    expect(DEFAULT_FONT_PREFS).toEqual({ family: 'sans', size: 16, leading: 'default' });
+  it('默认偏好：系统无衬线 / 14px / 默认行高', () => {
+    expect(DEFAULT_FONT_PREFS).toEqual({ family: 'sans', size: 14, leading: 'default' });
     expect(readFontPrefs(memoryStorage())).toEqual(DEFAULT_FONT_PREFS);
     expect(readFontPrefs(null)).toEqual(DEFAULT_FONT_PREFS);
   });
@@ -38,8 +38,18 @@ describe('阅读字体偏好（设备本地）', () => {
     });
     expect(normalizeFontPrefs({ family: 'kai', size: '17', leading: 'snug' })).toEqual({
       family: 'kai',
-      size: 16,
+      size: 14,
       leading: 'snug',
+    });
+    expect(normalizeFontPrefs({ family: 'fangsong', size: 13, leading: 'default' })).toEqual({
+      family: 'fangsong',
+      size: 13,
+      leading: 'default',
+    });
+    expect(normalizeFontPrefs({ family: 'wenkai', size: 12, leading: 'default' })).toEqual({
+      family: 'wenkai',
+      size: 14,
+      leading: 'default',
     });
   });
 
@@ -80,7 +90,7 @@ describe('阅读字体偏好（设备本地）', () => {
 
     applyFontPrefs({ family: 'comic', size: 0, leading: 'x' } as never, root);
     expect(vars.get('--reading-font')).toBe(FONT_STACKS.sans);
-    expect(vars.get('--reading-size')).toBe('16px');
+    expect(vars.get('--reading-size')).toBe('14px');
     expect(vars.get('--reading-leading')).toBe(FONT_LEADING_VALUES.default);
   });
 });

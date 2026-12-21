@@ -12,8 +12,11 @@ export type TagMetaMap = Record<string, TagMeta>;
 
 export const TAG_META_SETTING_KEY = 'tagMeta';
 
-/** 图标预设：与标签语义常见的书签/分类符号，避免引入图标依赖 */
-export const TAG_ICON_PRESETS = ['📌', '⭐', '📚', '💡', '✍️', '🧠', '📥', '🎯', '🌱', '🔥', '🗂️', '❤️', '🧭'] as const;
+/** 图标预设：与标签语义常见的书签/分类符号，避免引入图标依赖；数量补齐 7 列网格（含「无图标」共 21 格） */
+export const TAG_ICON_PRESETS = [
+  '📌', '⭐', '📚', '💡', '✍️', '🧠', '📥', '🎯', '🌱', '🔥', '🗂️', '❤️', '🧭',
+  '✅', '💼', '💰', '📅', '🏠', '✈️', '🎓',
+] as const;
 
 const ICON_MAX_GRAPHEMES = 2;
 

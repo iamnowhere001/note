@@ -8,6 +8,7 @@ import {
   setTagIcon,
   setTagOrders,
   setTagPinned,
+  TAG_ICON_PRESETS,
   TAG_META_SETTING_KEY,
   writeTagMeta,
 } from './tagMeta.ts';
@@ -27,6 +28,11 @@ describe('标签元数据（置顶 / 图标）', () => {
     expect(readTagMeta(undefined)).toEqual({});
     expect(readTagMeta({ tagMeta: 'oops' })).toEqual({});
     expect(readTagMeta({ tagMeta: [1, 2] })).toEqual({});
+  });
+
+  it('图标预设全部是合法图标且互不重复', () => {
+    expect(new Set(TAG_ICON_PRESETS).size).toBe(TAG_ICON_PRESETS.length);
+    for (const preset of TAG_ICON_PRESETS) expect(normalizeTagIcon(preset)).toBe(preset);
   });
 
   it('图标只接受 1–2 个字素，且不含空白与 #', () => {

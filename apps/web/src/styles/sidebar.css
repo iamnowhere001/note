@@ -309,14 +309,43 @@
   .nav-item.is-active {
     color: var(--ink);
     font-weight: 600;
-    background: var(--surface);
-    box-shadow: var(--shadow-xs), inset 0 0 0 1px var(--line-hair);
+    background: color-mix(in srgb, var(--accent) 11%, transparent);
   }
 
   .nav-item.is-active .nav-icon {
     color: var(--accent);
     opacity: 1;
     transform: scale(1.06);
+  }
+
+  /* 全部笔记下的分类筛选子项：缩进 + 引导线 + 更小更淡的字，与下方主导航区分 */
+  .nav-children {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 2px;
+    padding-left: 30px;
+    animation: tag-children-in var(--dur-base) var(--ease);
+  }
+
+  .nav-children::before {
+    content: '';
+    position: absolute;
+    left: 19px;
+    top: 0;
+    bottom: 18px;
+    width: 1px;
+    background: var(--line-soft);
+  }
+
+  .nav-children .tag-name {
+    font-size: 12.5px;
+    color: var(--ink-muted-strong);
+  }
+
+  .nav-children .tag-row.is-active .tag-name {
+    color: var(--accent);
   }
 
   .nav-icon {

@@ -63,7 +63,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 - `--font-sans`：PingFang SC → HarmonyOS Sans SC → Noto Sans SC → 系统无衬线
 - `--font-display`：Noto Serif SC → Source Han Serif SC → Songti SC → Georgia（衬线）
 - `--font-mono`：SF Mono → JetBrains Mono → Menlo（快捷键键帽）
-- 系统默认基础字号 14px（`body`）；卡片正文由 `--reading-size` 单独控制（默认 16px）
+- 系统默认基础字号 14px（`body`）；卡片正文由 `--reading-size` 单独控制（默认 14px，可选 13–18px）
 - 圆角阶梯：`8px`（键帽、小标签、日签芯片）→ `10px`（按钮、输入框、导航项）→ `14px`（卡片、下拉、菜单）→ `18px`（面板、Composer、搜索框）→ `22px`（设置弹窗、回顾舞台）→ `999px`（胶囊、Toast）
 
 ### 3.5 动效
@@ -159,7 +159,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 - **左栏**：小号「设置」眉题；分类分四组（通用/快捷键 · 同步与设备/每日回顾 · 数据/账号与安全 · 更新日志/关于），组间发丝线，激活项 = `--raised` 药丸 + 发丝内描边 + 金色图标；底部状态卡说明当前存储形态（仅本机 / 云端同步已开启 / 桌面本地模式）。分类按环境与登录态由 `settingsNav.ts` 纯函数收敛，隐藏分类自动回退。
 - **关于与更新日志**：关于页为居中品牌区（72px 应用图标 + 衬线 `note.` + 版本 + 一句定位）+ 「更多」行（更新日志 / 使用说明 / 项目主页）；「检查更新」只在桌面端与移动端显示（桌面端对比已连接服务器版本、移动端对比 `/version.json`），网页版以一行脚注说明刷新即最新。更新日志卡片按版本折叠（`.changelog-item` / `.changelog-head` / `.changelog-body`，`aria-expanded` 控制），内容来自构建时复制的 `/changelog.md` 并按 `parseChangelog` 解析，标题去掉任务编号，小节名 Added/Changed → 新增/变更，Pending 待办不展示。
 - **右栏**：衬线分区标题 + 一句副标题 + 关闭按钮；分组 = 眉题（11.5px 疏排）+ 白卡（圆角 16、发丝描边、`--shadow-xs`），行最小高 58px、行间只留发丝线；行内左「标题 14px + 说明 12px muted」，右控件右对齐；宽控件行（`.is-stack`）折到标签下方。
-- **通用 · 显示偏好**：外观 / 字体 / 正文字体大小 / 正文字体行高四行原生下拉 + 实时预览块（`.font-preview`）。字体偏好（`fontPrefs.ts` + `useFontPrefs.ts`，localStorage `note.font.prefs`）由 `applyFontPrefs` 写入根元素 `--reading-font` / `--reading-size` / `--reading-leading`，仅作用于卡片正文（`.memo-body` / `.memo-edit`）与预览；默认系统无衬线 / 16px / 1.85。
+- **通用 · 显示偏好**：外观 / 字体 / 正文字体大小 / 正文字体行高四行原生下拉 + 实时预览块（`.font-preview`）。字体偏好（`fontPrefs.ts` + `useFontPrefs.ts`，localStorage `note.font.prefs`）由 `applyFontPrefs` 写入根元素 `--reading-font` / `--reading-size` / `--reading-leading`，仅作用于卡片正文（`.memo-body` / `.memo-edit`）与预览；字体可选默认（系统无衬线）/ 衬线 / 楷体 / 仿宋 / 圆体 / 黑体 / 文楷（使用系统字体或本机已安装的免费字体，缺少时自动回退）；默认系统无衬线 / 14px / 1.85，字号 13–18px。
 - **控件**：`.switch`（44×26，`role="switch"`，关 `--line-strong` / 开 `--accent`，滑块 `--switch-knob`）；`.field-select`（原生 select + 自绘箭头）；`.seg` 选中态用 `--raised` 保证深色可辨；危险操作行标题与按钮用 `--danger`。
 - **信息行**：账号行 = 字母头像（`--accent-soft` 底）+ 邮箱 + 同步状态；设备行带显示器图标与撤销/已撤销胶囊；快捷键行用 `.kbd` 键帽，多组等价按键以 `/` 分隔。
 - **设置页文案**：专属文案在 `apps/web/src/design/settingsCopy.ts` 并入 `COPY`（控制 `copy.ts` 体积），测试仍通过 `COPY` 统一校验 E4/E9。
