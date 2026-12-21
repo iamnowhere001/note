@@ -1,6 +1,7 @@
 /** 轻标记富文本与 contentEditable DOM 的双向转换（只用 DOM API 构建节点，不拼 HTML 字符串），以及编辑器内 #标签 的 CSS Highlight 注册。 */
 import { parseTags } from '@note/core';
 import { escapeRichText, mentionMarkup, parseRich, type InlineNode, type RichBlock, type RichMark } from '../../domain/rich/richText.ts';
+import { flattenEditorText, type EditorTextToken } from '../../domain/rich/editorTagSpans.ts';
 
 const BLOCK_TAGS = new Set(['DIV', 'P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'PRE', 'SECTION', 'ARTICLE']);
 const LIST_TAGS = new Set(['UL', 'OL']);
@@ -241,25 +242,36 @@ function highlightApi(): HighlightApi {
   return { HighlightCtor: g.Highlight, highlights: g.CSS?.highlights };
 }
 
-interface TextSeg {
-  node: Text;
-  start: number;
-  end: number;
-}
-
-/** 收集一个编辑器根内所有合法 #标签 对应的文本区间（跳过 @提及 胶囊） */
+/** 收集一个编辑器根内所有合法 #标签 对应的文本区间（跳过 @提及 胶囊；块边界与 <br> 记为换行，避免跨行粘连） */
 function tagRanges(root: HTMLElement): Range[] {
   const doc = root.ownerDocument;
-  const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  const segs: TextSeg[] = [];
-  let flat = '';
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const text = node as Text;
-    const host = text.parentElement?.closest('[contenteditable="false"]');
-    if (host && root.contains(host)) continue;
-    segs.push({ node: text, start: flat.length, end: flat.length + text.data.length });
-    flat += text.data;
-  }
+  const tokens: EditorTextToken<Text>[] = [];
+  const breakToken = (): void => {
+    tokens.push({ kind: 'break' });
+  };
+  const walk = (node: Node): void => {
+    if (node.nodeType === 3) {
+      const text = node as Text;
+      if (text.data.length > 0) tokens.push({ kind: 'text', node: text, text: text.data });
+      return;
+    }
+    if (!isElement(node)) return;
+    // @提及 胶囊等不可编辑子树整体跳过，但视为一行内容的分隔
+    if (node !== root && node.getAttribute('contenteditable') === 'false') {
+      breakToken();
+      return;
+    }
+    if (node.tagName === 'BR') {
+      breakToken();
+      return;
+    }
+    const block = node !== root && (BLOCK_TAGS.has(node.tagName) || LIST_TAGS.has(node.tagName) || node.tagName === 'LI');
+    if (block) breakToken();
+    for (const child of Array.from(node.childNodes)) walk(child);
+    if (block) breakToken();
+  };
+  for (const child of Array.from(root.childNodes)) walk(child);
+  const { flat, segs } = flattenEditorText(tokens);
   if (flat.length === 0) return [];
   const ranges: Range[] = [];
   for (const tag of parseTags(flat)) {

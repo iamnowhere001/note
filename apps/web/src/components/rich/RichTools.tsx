@@ -37,7 +37,7 @@ export function RichTools({
         title={COPY.composerAddTag}
         aria-label={COPY.composerAddTag}
       >
-        <span className="text-[17px] font-medium leading-none text-[var(--accent)]" aria-hidden="true">
+        <span className="text-[20px] font-medium leading-none text-[var(--accent)]" aria-hidden="true">
           #
         </span>
       </button>
@@ -50,10 +50,10 @@ export function RichTools({
           aria-label={COPY.composerAddImage}
           disabled={imageDisabled}
         >
-          <IconImage size={17} />
+          <IconImage size={20} />
         </button>
       )}
-      <span className="composer-tool-sep mx-0.5 h-4 w-px shrink-0 bg-[var(--line-hair)]" aria-hidden="true" />
+      <span className="composer-tool-sep mx-0 h-4 w-px shrink-0 bg-[var(--line-hair)]" aria-hidden="true" />
       <button
         type="button"
         aria-pressed={formatOpen}
@@ -62,7 +62,7 @@ export function RichTools({
         title={COPY.composerFormat}
         aria-label={COPY.composerFormat}
       >
-        <IconFormat size={17} />
+        <IconFormat size={20} />
       </button>
       <button
         type="button"
@@ -72,7 +72,7 @@ export function RichTools({
         title={COPY.composerBulletList}
         aria-label={COPY.composerBulletList}
       >
-        <IconBulletList size={17} />
+        <IconBulletList size={20} />
       </button>
       <button
         type="button"
@@ -82,9 +82,9 @@ export function RichTools({
         title={COPY.composerOrderedList}
         aria-label={COPY.composerOrderedList}
       >
-        <IconOrderedList size={17} />
+        <IconOrderedList size={20} />
       </button>
-      <span className="composer-tool-sep mx-0.5 h-4 w-px shrink-0 bg-[var(--line-hair)]" aria-hidden="true" />
+      <span className="composer-tool-sep mx-0 h-4 w-px shrink-0 bg-[var(--line-hair)]" aria-hidden="true" />
       <button
         type="button"
         onClick={onInsertMention}
@@ -92,7 +92,7 @@ export function RichTools({
         title={COPY.composerMention}
         aria-label={COPY.composerMention}
       >
-        <IconAt size={17} />
+        <IconAt size={20} />
       </button>
       {children}
     </div>

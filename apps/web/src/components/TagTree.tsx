@@ -1,6 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { COPY } from '../design/copy.ts';
 import type { TagMenuAction } from '../types.ts';
 import type { TagNode } from '../domain/notes/view.ts';
 import {
@@ -167,34 +166,24 @@ function TagTreeInner({ nodes, activeTag, onSelect, onTagAction, query, matched 
         return (
           <li key={node.key} className="tag-node">
             <div className={`tag-row${active ? ' is-active' : ''}${caret ? ' has-kids' : ''}`}>
-              {caret && (
-                <button
-                  type="button"
-                  className="tag-caret"
-                  aria-expanded={open}
-                  aria-label={`${open ? COPY.tagCollapse : COPY.tagExpand} ${node.name}`}
-                  onClick={(e) => {
-                    // 鼠标点完即释放焦点，移开后恢复 # 与计数；键盘操作保留焦点环
-                    if (e.detail > 0) e.currentTarget.blur();
-                    toggle(node.key, depth);
-                  }}
-                >
-                  <IconCaret size={10} />
-                </button>
-              )}
               <button
                 ref={(el) => {
                   if (el) itemRefs.current.set(node.key, el);
                   else itemRefs.current.delete(node.key);
                 }}
                 type="button"
-                onClick={() => onSelect(node.key)}
+                onClick={() => {
+                  // 带子级的父标签整行即展开/收起开关；叶子标签与搜索过滤中仍整行进入标签页
+                  if (caret) toggle(node.key, depth);
+                  else onSelect(node.key);
+                }}
                 onKeyDown={(e) => onItemKeyDown(e, node, depth, open)}
                 onMouseEnter={(e) => showTip(node.name, e.currentTarget)}
                 onMouseLeave={() => setTip(null)}
                 onFocus={(e) => showTip(node.name, e.currentTarget)}
                 onBlur={() => setTip(null)}
                 aria-current={active ? 'page' : undefined}
+                aria-expanded={caret ? open : undefined}
                 className="tag-item"
               >
                 <span className="tag-item-label">
@@ -209,6 +198,11 @@ function TagTreeInner({ nodes, activeTag, onSelect, onTagAction, query, matched 
                       </span>
                     )}
                   </span>
+                  {caret && (
+                    <span className="tag-caret" aria-hidden="true">
+                      <IconCaret size={10} />
+                    </span>
+                  )}
                   <span className="tag-name">
                     <Highlight text={node.segment} needle={matched?.has(node.key) ? needle : ''} />
                   </span>

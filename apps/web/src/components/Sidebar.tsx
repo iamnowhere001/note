@@ -349,28 +349,26 @@ export function Sidebar({
         </div>
 
         <nav className="mt-6 flex flex-col gap-0.5" aria-label={COPY.navMainLabel}>
-          <div className="flex items-center gap-0.5">
-            <button
-              type="button"
-              onClick={() => go('#/')}
-              aria-current={nav === 'all' ? 'page' : undefined}
-              className={`nav-item min-w-0 flex-1 ${nav === 'all' ? 'is-active' : ''}`}
-            >
-              <IconList className="nav-icon" />
-              {COPY.navAll}
-            </button>
-            <button
-              type="button"
-              className="icon-btn sidebar-icon"
-              aria-expanded={catOpen}
-              aria-controls="nav-category-list"
-              aria-label={catOpen ? COPY.categoryCollapse : COPY.categoryExpand}
-              title={catOpen ? COPY.categoryCollapse : COPY.categoryExpand}
-              onClick={() => setCatOpen((v) => !v)}
-            >
-              <IconChevron size={13} className={`transition-transform duration-200 ${catOpen ? 'rotate-90' : ''}`} />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              // 整行可点：切换分类子项的展开/收起，同时回到全部笔记
+              setCatOpen((v) => !v);
+              go('#/');
+            }}
+            aria-current={nav === 'all' ? 'page' : undefined}
+            aria-expanded={catOpen}
+            aria-controls="nav-category-list"
+            title={catOpen ? COPY.categoryCollapse : COPY.categoryExpand}
+            className={`nav-item min-w-0 flex-1 ${nav === 'all' ? 'is-active' : ''}`}
+          >
+            <IconList className="nav-icon" />
+            <span className="min-w-0 flex-1 truncate text-left">{COPY.navAll}</span>
+            <IconChevron
+              size={13}
+              className={`nav-icon transition-transform duration-200 ${catOpen ? 'rotate-90' : ''}`}
+            />
+          </button>
           {catOpen && (
             <ul id="nav-category-list" className="tag-list mb-0.5">
               {CATEGORY_KEYS.map((key) => {

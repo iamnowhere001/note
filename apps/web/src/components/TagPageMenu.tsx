@@ -278,7 +278,7 @@ export function TagPageMenu({ node, prefs, onAction, onSort, onSource, onMultiSe
           else setOpen(true);
         }}
       >
-        <IconChevron size={12} className="top-crumb-chevron" />
+        <IconChevron size={14} className="top-crumb-chevron" />
       </button>
       {open &&
         pos &&

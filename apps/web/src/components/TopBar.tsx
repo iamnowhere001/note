@@ -33,10 +33,10 @@ function Crumbs({ crumbs, onHome, onCrumb, crumbMenu, className }: { crumbs: Top
   return (
     <nav aria-label={COPY.tagBreadcrumb} className={`top-crumbs ${className}`}>
       <button type="button" onClick={onHome} aria-label={COPY.navAll} className="top-crumb-home">
-        <IconHome size={15} />
+        <IconHome size={18} />
       </button>
       {crumbs.map((c, i) => (
-        <span key={c.key} className="inline-flex min-w-0 items-center gap-1.5">
+        <span key={c.key} className="inline-flex min-w-0 items-center gap-0.5">
           <span aria-hidden="true" className="top-crumb-sep">
             /
           </span>

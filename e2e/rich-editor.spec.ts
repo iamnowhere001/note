@@ -209,6 +209,29 @@ test.describe('富文本编辑与 @memo 提及', () => {
     expect(errors).toEqual([]);
   });
 
+  test('多行编辑器：换行后行首的 #666 与上一行标签分别着色（编辑态回填同样成立）', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    const composer = page.locator(COMPOSER);
+    await composer.click();
+    await page.keyboard.type('#清晰思考/概率');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('#666 正文');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => tagHighlights(page)).toEqual(['#清晰思考/概率', '#666']);
+    await composer.press(SEND_KEY);
+    const item = page.locator('.memo-item').first();
+    await expect(item.locator('.memo-tags')).toContainText('#666');
+    await item.locator('.memo-body').dblclick();
+    const editor = page.locator(EDITOR);
+    await expect(editor).toBeVisible();
+    await expect.poll(() => tagHighlights(page)).toEqual(['#清晰思考/概率', '#666']);
+    await editor.press('Escape');
+    await expect.poll(() => tagHighlights(page)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
   test('--- 分割线：Aa 面板插入 → 正文渲染分隔线 → 编辑态字面往返', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);

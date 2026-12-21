@@ -9,7 +9,8 @@ test('全部笔记：侧栏分类筛选（无标签 / 有图片 / 有链接）�
   await sendNote(page, '看到一篇文章 https://example.com/post 很值得读');
 
   const nav = page.getByRole('navigation', { name: '主导航' });
-  await expect(nav.getByRole('button', { name: '全部笔记' })).toBeVisible();
+  const allNotes = nav.getByRole('button', { name: '全部笔记' });
+  await expect(allNotes).toBeVisible();
   const list = page.locator('#nav-category-list');
   await expect(list.getByRole('button', { name: '无标签' })).toBeVisible();
   await expect(list.getByRole('button', { name: '有图片' })).toBeVisible();
@@ -32,9 +33,42 @@ test('全部笔记：侧栏分类筛选（无标签 / 有图片 / 有链接）�
   await page.getByRole('button', { name: '回到全部笔记' }).click();
   await expect(page.locator('.memo-item')).toHaveCount(3);
 
-  await nav.getByRole('button', { name: '收起分类' }).click();
+  // 点「全部笔记」整行文字即可收起 / 再点展开，不必只点小箭头
+  await expect(allNotes).toHaveAttribute('aria-expanded', 'true');
+  await allNotes.click();
   await expect(list).toHaveCount(0);
-  await nav.getByRole('button', { name: '展开分类' }).click();
+  await expect(allNotes).toHaveAttribute('aria-expanded', 'false');
+  await allNotes.click();
   await expect(list).toBeVisible();
+  await expect(allNotes).toHaveAttribute('aria-expanded', 'true');
+  expect(errors).toEqual([]);
+});
+
+test('侧栏标签树：点父标签整行文字展开 / 收起子标签，叶子仍进入标签页', async ({ page }) => {
+  const errors = trackErrors(page);
+  await waitReady(page);
+  await sendNote(page, '因果推断的笔记 #清晰思考/认知 ');
+  await sendNote(page, '赔率与概率 #清晰思考/概率 ');
+
+  const side = page.locator('.sidebar');
+  const parentRow = side.locator('.tag-row', { hasText: '清晰思考' });
+  const parent = parentRow.locator('.tag-item');
+  const children = side.locator('.tag-children');
+  await expect(parent).toBeVisible();
+  await expect(parent).toHaveAttribute('aria-expanded', 'true');
+  await expect(children).toBeVisible();
+
+  await parent.click();
+  await expect(parent).toHaveAttribute('aria-expanded', 'false');
+  await expect(children).toHaveCount(0);
+  await expect(page).not.toHaveURL(/#\/tags\//);
+
+  await parent.click();
+  await expect(parent).toHaveAttribute('aria-expanded', 'true');
+  await expect(children).toBeVisible();
+
+  const leaf = side.locator('.tag-row', { hasText: '认知' }).getByRole('button');
+  await leaf.first().click();
+  await expect(page).toHaveURL(/#\/tags\/.+/);
   expect(errors).toEqual([]);
 });

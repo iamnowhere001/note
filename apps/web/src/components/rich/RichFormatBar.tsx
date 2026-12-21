@@ -20,11 +20,11 @@ interface ButtonSpec {
 }
 
 const BUTTONS: ButtonSpec[] = [
-  { cmd: 'bold', label: COPY.composerBold, icon: <IconBold size={16} /> },
-  { cmd: 'underline', label: COPY.composerUnderline, icon: <IconUnderline size={16} /> },
-  { cmd: 'strike', label: COPY.composerStrike, icon: <IconStrike size={16} /> },
-  { cmd: 'bullet', label: COPY.composerBulletList, icon: <IconBulletList size={16} /> },
-  { cmd: 'ordered', label: COPY.composerOrderedList, icon: <IconOrderedList size={16} /> },
+  { cmd: 'bold', label: COPY.composerBold, icon: <IconBold size={19} /> },
+  { cmd: 'underline', label: COPY.composerUnderline, icon: <IconUnderline size={19} /> },
+  { cmd: 'strike', label: COPY.composerStrike, icon: <IconStrike size={19} /> },
+  { cmd: 'bullet', label: COPY.composerBulletList, icon: <IconBulletList size={19} /> },
+  { cmd: 'ordered', label: COPY.composerOrderedList, icon: <IconOrderedList size={19} /> },
 ];
 
 export function RichFormatBar({ state, onExec, onDivider, className, style }: Props) {
@@ -58,7 +58,7 @@ export function RichFormatBar({ state, onExec, onDivider, className, style }: Pr
           onMouseDown={(e) => e.preventDefault()}
           onClick={onDivider}
         >
-          <IconDivider size={16} />
+          <IconDivider size={19} />
         </button>
       )}
     </div>

@@ -321,7 +321,7 @@ export function Composer({
           onPickImage={() => fileRef.current?.click()}
           imageDisabled={processing > 0}
         >
-          <span className="composer-tool-sep mx-0.5 h-4 w-px shrink-0 bg-[var(--line-hair)]" aria-hidden="true" />
+          <span className="composer-tool-sep mx-0 h-4 w-px shrink-0 bg-[var(--line-hair)]" aria-hidden="true" />
           <button
             type="button"
             aria-pressed={capsuleOn}
@@ -336,7 +336,7 @@ export function Composer({
             title={COPY.composerCapsuleHint}
             aria-label={COPY.composerCapsule}
           >
-            <IconLock size={16} />
+            <IconLock size={19} />
           </button>
           {capsuleOn && (
             <input
