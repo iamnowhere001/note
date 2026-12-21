@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { COPY, reviewDoneSummary, reviewEmptyWait, reviewSubtitle, tagLinkTitle } from '../design/copy.ts';
 import { IconBook, IconShuffle } from '../components/Icon.tsx';
-import { ReviewScopeControls } from '../components/ReviewPrefsPanel.tsx';
-import { ReviewStage } from '../components/ReviewStage.tsx';
+import { ReviewStage, type ReviewDirection } from '../components/ReviewStage.tsx';
 import {
   bumpReviewSalt,
   markReviewDone,
@@ -10,12 +9,11 @@ import {
   readReviewSalt,
   recordReviewed,
   subscribeReviewPrefs,
-  writeReviewPrefs,
   type ReviewPrefs,
 } from '../domain/review/reviewPrefs.ts';
 import { pickReviewIds } from '../domain/review/reviewRhythm.ts';
 import { reviewEmptyInfo, summarizeReview } from '../domain/review/reviewSession.ts';
-import { dateKey, filterReviewScope, tagCounts, type NoteView } from '../domain/notes/view.ts';
+import { dateKey, filterReviewScope, type NoteView } from '../domain/notes/view.ts';
 import type { NoteActions } from '../types.ts';
 import '../styles/views.css';
 
@@ -31,12 +29,11 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
   const date = dateKey(now);
   const [prefs, setPrefs] = useState<ReviewPrefs>(() => readReviewPrefs());
   const [salt, setSalt] = useState(() => readReviewSalt(date));
-  const [panelOpen, setPanelOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const [finished, setFinished] = useState(false);
+  const [direction, setDirection] = useState<ReviewDirection>('none');
   const stageRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef<HTMLElement>(null);
-  const tags = useMemo(() => tagCounts(notes), [notes]);
 
   useEffect(() => {
     setSalt(readReviewSalt(date));
@@ -44,11 +41,6 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
 
   // 设置以弹窗形式打开时本页不会卸载：订阅偏好变更，关闭设置后立即按新偏好选卡
   useEffect(() => subscribeReviewPrefs(() => setPrefs(readReviewPrefs())), []);
-
-  const updatePrefs = (next: ReviewPrefs) => {
-    setPrefs(next);
-    writeReviewPrefs(next);
-  };
 
   const candidates = useMemo(() => filterReviewScope(notes, prefs.scopeTag), [notes, prefs.scopeTag]);
   const chosen = useMemo(() => {
@@ -75,6 +67,7 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
   useLayoutEffect(() => {
     setIndex(0);
     setFinished(false);
+    setDirection('none');
   }, [chosenKey]);
 
   const current = chosen.length === 0 ? null : (chosen[Math.min(index, chosen.length - 1)] ?? null);
@@ -109,6 +102,7 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
 
   const goPrev = useCallback(() => {
     if (index <= 0) return;
+    setDirection('prev');
     setIndex(index - 1);
     scrollToStage();
   }, [index, scrollToStage]);
@@ -116,13 +110,17 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
   const goNext = useCallback(() => {
     if (chosen.length === 0) return;
     if (index >= chosen.length - 1) setFinished(true);
-    else setIndex(index + 1);
+    else {
+      setDirection('next');
+      setIndex(index + 1);
+    }
     scrollToStage();
   }, [chosen.length, index, scrollToStage]);
 
   const jump = useCallback(
     (target: number) => {
       if (target < 0 || target >= chosen.length || target === index) return;
+      setDirection(target > index ? 'next' : 'prev');
       setIndex(target);
       scrollToStage();
     },
@@ -132,6 +130,7 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
   const shuffle = useCallback(() => {
     setIndex(0);
     setFinished(false);
+    setDirection('none');
     setSalt(bumpReviewSalt(date));
     scrollToStage();
   }, [date, scrollToStage]);
@@ -139,6 +138,7 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
   const replay = useCallback(() => {
     setIndex(0);
     setFinished(false);
+    setDirection('none');
     scrollToStage();
   }, [scrollToStage]);
 
@@ -179,29 +179,7 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
             {prefs.scopeTag ? ` · #${prefs.scopeTag}` : ''}
           </p>
         </div>
-        <div className="page-head-actions">
-          <button
-            type="button"
-            aria-expanded={panelOpen}
-            onClick={() => setPanelOpen((v) => !v)}
-            className="btn btn-line btn-sm"
-          >
-            {COPY.reviewScope}
-          </button>
-          {canShuffle && (
-            <button type="button" onClick={shuffle} className="btn btn-line btn-sm">
-              <IconShuffle size={14} />
-              {COPY.reviewShuffle}
-            </button>
-          )}
-        </div>
       </div>
-
-      {panelOpen && (
-        <div className="panel panel-pad mb-4 animate-in">
-          <ReviewScopeControls prefs={prefs} tags={tags} onChange={updatePrefs} idPrefix="review-inline" />
-        </div>
-      )}
 
       <div ref={stageRef} className="review-stage-wrap">
         {chosen.length === 0 ? (
@@ -253,6 +231,7 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
             now={now}
             index={index}
             total={chosen.length}
+            direction={direction}
             onPrev={goPrev}
             onNext={goNext}
             onJump={jump}

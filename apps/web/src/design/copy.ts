@@ -19,7 +19,6 @@ export const COPY = {
   reviewEmptyScope: '这个标签下还没有卡片。换个范围，或者先去记一张。',
   reviewTitle: '今天的回顾',
   reviewShuffle: '换一批',
-  reviewScope: '范围设置',
   reviewScopeAll: '全部',
   reviewLocate: '在原时间线查看',
   reviewStageLabel: '回顾卡片',

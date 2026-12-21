@@ -530,6 +530,40 @@
   }
 
   /* ---------- 每日回顾（M14-01）：一次一张的回顾舞台 ---------- */
+  .review-stage {
+    touch-action: pan-y;
+  }
+
+  .review-card.is-next {
+    animation: review-in-next 240ms var(--ease);
+  }
+
+  .review-card.is-prev {
+    animation: review-in-prev 240ms var(--ease);
+  }
+
+  @keyframes review-in-next {
+    from {
+      opacity: 0;
+      transform: translateX(28px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes review-in-prev {
+    from {
+      opacity: 0;
+      transform: translateX(-28px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
   .review-bar {
     display: flex;
     align-items: center;
@@ -754,6 +788,12 @@
     .review-dot {
       width: 28px;
       height: 40px;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .review-keys {
+      display: none;
     }
   }
 }

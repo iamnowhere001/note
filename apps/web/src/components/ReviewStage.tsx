@@ -7,11 +7,14 @@ import { AttachmentGrid } from './AttachmentGrid.tsx';
 import { IconArrowRight } from './Icon.tsx';
 import { RichContent } from './rich/RichContent.tsx';
 
+export type ReviewDirection = 'next' | 'prev' | 'none';
+
 interface Props {
   note: NoteView;
   now: number;
   index: number;
   total: number;
+  direction: ReviewDirection;
   onPrev: () => void;
   onNext: () => void;
   onJump: (index: number) => void;
@@ -20,33 +23,116 @@ interface Props {
 }
 
 const SWIPE_MIN = 56;
+const SWIPE_LOCK = 10;
 
-/** 每日回顾舞台（M14-01）：一次只读一张旧卡片 —— 年龄、全文、进度点、翻页与触屏滑动 */
-export function ReviewStage({ note, now, index, total, onPrev, onNext, onJump, onLocate, onTag }: Props) {
-  const touch = useRef<{ x: number; y: number } | null>(null);
+interface SwipeStart {
+  x: number;
+  y: number;
+  axis: 'h' | 'v' | null;
+}
+
+/** 每日回顾舞台（M14-01）：一次只读一张旧卡片 —— 年龄、全文、进度点、翻页与跟手滑动 */
+export function ReviewStage({ note, now, index, total, direction, onPrev, onNext, onJump, onLocate, onTag }: Props) {
+  const touch = useRef<SwipeStart | null>(null);
+  const cardRef = useRef<HTMLElement>(null);
   const { body, tags } = splitCardTags(note.content);
   const ageDays = reviewAgeDays(note.createdAt, now);
 
+  const setCardShift = (dx: number) => {
+    const el = cardRef.current;
+    if (!el) return;
+    el.style.transition = 'none';
+    el.style.transform = `translateX(${dx}px)`;
+  };
+
+  const snapBack = () => {
+    const el = cardRef.current;
+    if (!el) return;
+    el.style.transition = 'transform 200ms var(--ease)';
+    el.style.transform = '';
+    el.addEventListener(
+      'transitionend',
+      () => {
+        el.style.transition = '';
+      },
+      { once: true },
+    );
+  };
+
+  const releaseCard = () => {
+    const el = cardRef.current;
+    if (!el) return;
+    el.style.transition = '';
+    el.style.transform = '';
+  };
+
   const onTouchStart = (e: TouchEvent) => {
     const t = e.touches[0];
-    touch.current = t ? { x: t.clientX, y: t.clientY } : null;
+    if (!t || e.touches.length > 1 || window.getSelection()?.toString()) {
+      touch.current = null;
+      return;
+    }
+    touch.current = { x: t.clientX, y: t.clientY, axis: null };
+    releaseCard();
   };
+
+  const onTouchMove = (e: TouchEvent) => {
+    const start = touch.current;
+    const t = e.touches[0];
+    if (!start || !t) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (start.axis === null) {
+      if (Math.abs(dx) < SWIPE_LOCK && Math.abs(dy) < SWIPE_LOCK) return;
+      start.axis = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+    }
+    if (start.axis !== 'h') return;
+    // 第一张继续向右拉时加阻尼，给出「到头了」的手感
+    const shift = dx > 0 && index === 0 ? dx * 0.25 : dx;
+    setCardShift(shift);
+  };
+
   const onTouchEnd = (e: TouchEvent) => {
     const start = touch.current;
     touch.current = null;
     const t = e.changedTouches[0];
-    if (!start || !t) return;
+    if (!start || !t || start.axis !== 'h') return;
     const dx = t.clientX - start.x;
-    const dy = t.clientY - start.y;
-    if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < Math.abs(dy) * 1.5) return;
     // 正在划选文字时不翻页
-    if (window.getSelection()?.toString()) return;
-    if (dx < 0) onNext();
-    else onPrev();
+    if (window.getSelection()?.toString()) {
+      snapBack();
+      return;
+    }
+    if (Math.abs(dx) < SWIPE_MIN) {
+      snapBack();
+      return;
+    }
+    if (dx < 0) {
+      releaseCard();
+      onNext();
+    } else if (index > 0) {
+      releaseCard();
+      onPrev();
+    } else {
+      snapBack();
+    }
+  };
+
+  const onTouchCancel = () => {
+    if (!touch.current) return;
+    touch.current = null;
+    snapBack();
   };
 
   return (
-    <section className="review-stage" aria-label={COPY.reviewStageLabel} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+    <section
+      className="review-stage"
+      aria-label={COPY.reviewStageLabel}
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+      onTouchCancel={onTouchCancel}
+    >
       <div className="review-bar">
         <span className="review-progress tabular" role="status" aria-live="polite" aria-label={reviewProgressLabel(index, total)}>
           {index + 1}
@@ -67,7 +153,11 @@ export function ReviewStage({ note, now, index, total, onPrev, onNext, onJump, o
         </div>
       </div>
 
-      <article key={note.id} className="review-card animate-in">
+      <article
+        key={note.id}
+        ref={cardRef}
+        className={`review-card${direction === 'none' ? ' animate-in' : ` is-${direction}`}`}
+      >
         <header className="review-card-head">
           <div className="review-age">
             <span className="review-age-main">{reviewAgeText(ageDays)}</span>
