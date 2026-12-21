@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { COPY } from '../design/copy.ts';
 import { parseChangelog, type ChangelogRelease } from '../domain/about/changelog.ts';
 import { IconChevron } from './Icon.tsx';
-import { SettingsGroup } from './SettingsPrimitives.tsx';
+import { SettingsGroup, SettingsLoadError } from './SettingsPrimitives.tsx';
 
 function releaseKey(release: ChangelogRelease): string {
   return release.unreleased ? 'unreleased' : release.version;
@@ -11,28 +11,44 @@ function releaseKey(release: ChangelogRelease): string {
 
 export function SettingsChangelog() {
   const [releases, setReleases] = useState<ChangelogRelease[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
+    setFailed(false);
+    setReleases(null);
     void fetch('/changelog.md', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.text() : ''))
-      .catch(() => '')
+      .then((res) => {
+        if (!res.ok) throw new Error('changelog fetch failed');
+        return res.text();
+      })
       .then((text) => {
         if (!alive) return;
         const parsed = parseChangelog(text);
         setReleases(parsed);
         const first = parsed[0];
         if (first) setOpen({ [releaseKey(first)]: true });
+      })
+      .catch(() => {
+        if (!alive) return;
+        setFailed(true);
       });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
 
   return (
     <SettingsGroup label={COPY.changelogGroup} footnote={COPY.changelogFootnote}>
-      {releases === null ? (
+      {failed ? (
+        <SettingsLoadError
+          message={COPY.settingsLoadFailed}
+          retryLabel={COPY.settingsRetry}
+          onRetry={() => setAttempt((n) => n + 1)}
+        />
+      ) : releases === null ? (
         <div className="settings-empty">{COPY.changelogLoading}</div>
       ) : releases.length === 0 ? (
         <div className="settings-empty">{COPY.changelogEmpty}</div>

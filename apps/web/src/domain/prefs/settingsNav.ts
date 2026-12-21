@@ -22,6 +22,25 @@ export function visibleSettingsSections({ loggedIn }: SettingsNavOptions): Setti
 }
 
 export function resolveSettingsSection(current: SettingsSection, groups: SettingsNavGroup[]): SettingsSection {
-  const all = groups.flatMap((g) => g.items);
+  const all = settingsSectionOrder(groups);
   return all.includes(current) ? current : (all[0] ?? 'general');
+}
+
+/** 当前可见分类的线性顺序（左栏方向键导航与测试共用） */
+export function settingsSectionOrder(groups: SettingsNavGroup[]): SettingsSection[] {
+  return groups.flatMap((g) => g.items);
+}
+
+/** 在当前可见分类里按步长移动（循环）；当前分类不可见时回退到首个可见分类 */
+export function stepSettingsSection(
+  current: SettingsSection,
+  groups: SettingsNavGroup[],
+  delta: number,
+): SettingsSection {
+  const all = settingsSectionOrder(groups);
+  if (all.length === 0) return current;
+  const index = all.indexOf(current);
+  if (index < 0) return all[0]!;
+  const next = (index + delta + all.length) % all.length;
+  return all[next]!;
 }

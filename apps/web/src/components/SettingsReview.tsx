@@ -1,6 +1,7 @@
 /** 设置 · 每日回顾：提醒开关、通知权限与选卡范围（偏好存设备本地，ADR-0009） */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { COPY, reviewAgeLabel, reviewCountLabel } from '../design/copy.ts';
+import { reviewScopeMissingTag } from '../design/settingsCopy.ts';
 import {
   REVIEW_AGES,
   REVIEW_COUNTS,
@@ -22,12 +23,20 @@ export function SettingsReview({ tags }: { tags: TagCount[] }) {
   const [prefs, setPrefs] = useState<ReviewPrefs>(() => readReviewPrefs());
   const [permission, setPermission] = useState<string>(notificationPermission);
 
+  // 用户可能在浏览器地址栏改过通知权限：回到窗口时重新同步
+  useEffect(() => {
+    const sync = () => setPermission(notificationPermission());
+    window.addEventListener('focus', sync);
+    return () => window.removeEventListener('focus', sync);
+  }, []);
+
   const update = (next: ReviewPrefs) => {
     setPrefs(next);
     writeReviewPrefs(next);
   };
 
   const remindOn = prefs.remindAt !== null;
+  const scopeMissing = prefs.scopeTag !== null && !tags.some((t) => t.key === prefs.scopeTag);
 
   return (
     <>
@@ -46,7 +55,10 @@ export function SettingsReview({ tags }: { tags: TagCount[] }) {
               className="field field-time"
               aria-label={COPY.reviewReminderTime}
               value={prefs.remindAt ?? ''}
-              onChange={(e) => update({ ...prefs, remindAt: e.target.value || null })}
+              onChange={(e) => {
+                // 清空时间不等于关闭提醒：开关是唯一的关闭入口；空值触发一次重渲染恢复原时间
+                update(e.target.value ? { ...prefs, remindAt: e.target.value } : { ...prefs });
+              }}
             />
           </SettingsRow>
         )}
@@ -62,6 +74,9 @@ export function SettingsReview({ tags }: { tags: TagCount[] }) {
               {COPY.reviewPrefsNotify}
             </button>
           </SettingsRow>
+        )}
+        {remindOn && permission === 'granted' && (
+          <SettingsRow title={COPY.reviewNotifyLabel} desc={COPY.reviewNotifyDesc} />
         )}
         {remindOn && permission === 'denied' && (
           <SettingsRow title={COPY.reviewNotifyLabel} desc={COPY.reviewNotifyDenied} />
@@ -86,6 +101,9 @@ export function SettingsReview({ tags }: { tags: TagCount[] }) {
             onChange={(value) => update({ ...prefs, scopeTag: value || null })}
           >
             <option value="">{COPY.reviewScopeAll}</option>
+            {scopeMissing && prefs.scopeTag && (
+              <option value={prefs.scopeTag}>{reviewScopeMissingTag(prefs.scopeTag)}</option>
+            )}
             {tags.map((t) => (
               <option key={t.key} value={t.key}>
                 #{t.name}

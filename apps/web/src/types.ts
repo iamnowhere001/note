@@ -51,8 +51,8 @@ export interface SettingsCallbacks {
   setup: (token: string, email: string, password: string) => Promise<string | null>;
   logout: () => Promise<void>;
   syncNow: () => void;
-  refreshDevices: () => void;
-  revokeDevice: (id: string) => Promise<void>;
+  refreshDevices: () => Promise<void>;
+  revokeDevice: (id: string) => Promise<boolean>;
   changePassword: (newPassword: string) => Promise<string | null>;
   deleteAccount: (password: string) => Promise<string | null>;
   backupNow: () => void;

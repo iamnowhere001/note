@@ -61,3 +61,8 @@ export function captureShortcutChords(accelerator: string): string[] {
 export function captureShortcutLabel(accelerator: string): string {
   return captureShortcutChords(accelerator).join(' ');
 }
+
+/** 主修饰键显示：macOS / iOS 用 ⌘，其余平台用 Ctrl（与全局快捷键监听一致） */
+export function modifierKeyLabel(platform: string): string {
+  return /Mac|iPhone|iPad|iPod/i.test(platform) ? '⌘' : 'Ctrl';
+}

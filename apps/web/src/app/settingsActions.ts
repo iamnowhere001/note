@@ -135,13 +135,16 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
     syncNow() {
       void d.runSync();
     },
-    refreshDevices() {
-      void fetchDevices(base()).then(d.setDevices).catch(() => d.setDevices([]));
+    async refreshDevices() {
+      const list = await fetchDevices(base()).catch(() => []);
+      d.setDevices(list);
     },
     async revokeDevice(id) {
-      await revokeDevice(base(), id);
+      const ok = await revokeDevice(base(), id).catch(() => false);
+      if (!ok) return false;
       if (id === deviceIdOf()) d.setEmail(null);
       d.setDevices(await fetchDevices(base()).catch(() => []));
+      return true;
     },
     async changePassword(newPassword) {
       try {

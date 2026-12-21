@@ -11,7 +11,7 @@ interface GroupProps {
 export function SettingsGroup({ label, footnote, children }: GroupProps) {
   return (
     <section className="settings-group">
-      {label && <h3 className="settings-group-label">{label}</h3>}
+      {label && <h2 className="settings-group-label">{label}</h2>}
       <div className="settings-card">{children}</div>
       {footnote && <p className="settings-footnote">{footnote}</p>}
     </section>
@@ -36,6 +36,27 @@ export function SettingsRow({ title, desc, stack = false, danger = false, childr
         {desc !== undefined && desc !== null && <div className="settings-row-desc">{desc}</div>}
       </div>
       {children !== undefined && children !== null && <div className="settings-row-control">{children}</div>}
+    </div>
+  );
+}
+
+export function SettingsLoadError({
+  message,
+  retryLabel,
+  onRetry,
+}: {
+  message: string;
+  retryLabel?: string;
+  onRetry?: () => void;
+}) {
+  return (
+    <div className="settings-empty flex flex-wrap items-center justify-between gap-2" role="alert">
+      <span className="settings-inline-error">{message}</span>
+      {onRetry && retryLabel && (
+        <button type="button" className="settings-link" onClick={onRetry}>
+          {retryLabel}
+        </button>
+      )}
     </div>
   );
 }

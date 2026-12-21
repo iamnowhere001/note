@@ -1,29 +1,19 @@
 /** 设置 · 账号与安全：个人 API Token 管理（M7-03）：生成（明文只显示一次）、列表、撤销 */
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createApiToken, fetchApiTokens, revokeApiToken, type ApiTokenInfo } from '../api/api.ts';
 import { COPY } from '../design/copy.ts';
 import { apiTokenLastUsed, apiTokenRevokeConfirm } from '../design/settingsCopy.ts';
 import { dateKey } from '../domain/notes/view.ts';
-import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
+import { useSettingsList } from '../hooks/useSettingsList.ts';
+import { SettingsGroup, SettingsLoadError, SettingsRow } from './SettingsPrimitives.tsx';
 
 export function ApiTokensPanel({ baseUrl }: { baseUrl: string }) {
-  const [tokens, setTokens] = useState<ApiTokenInfo[]>([]);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-
-  const refresh = useCallback(() => {
-    if (!baseUrl) return;
-    void fetchApiTokens(baseUrl)
-      .then(setTokens)
-      .catch(() => setTokens([]));
-  }, [baseUrl]);
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
+  const { items: tokens, status, reload } = useSettingsList<ApiTokenInfo>(baseUrl, fetchApiTokens);
 
   const create = async () => {
     const clean = name.trim();
@@ -34,28 +24,32 @@ export function ApiTokensPanel({ baseUrl }: { baseUrl: string }) {
     try {
       const res = await createApiToken(baseUrl, clean);
       if (!res.ok || !res.token) {
-        setError(res.message ?? COPY.apiTokenFailed);
+        setError(res.message ?? COPY.settingsActionFailed);
         return;
       }
       setFresh(res.token);
       setName('');
-      refresh();
+      reload();
     } catch {
-      setError(COPY.apiTokenFailed);
+      setError(COPY.settingsActionFailed);
     } finally {
       setBusy(false);
     }
   };
 
   const revoke = async (token: ApiTokenInfo) => {
+    if (busy) return;
     if (!window.confirm(apiTokenRevokeConfirm(token.name))) return;
     setError(null);
+    setBusy(true);
     try {
       const ok = await revokeApiToken(baseUrl, token.id);
-      if (!ok) setError(COPY.apiTokenFailed);
-      refresh();
+      if (!ok) setError(COPY.settingsActionFailed);
+      reload();
     } catch {
-      setError(COPY.apiTokenFailed);
+      setError(COPY.settingsActionFailed);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -64,8 +58,9 @@ export function ApiTokensPanel({ baseUrl }: { baseUrl: string }) {
     try {
       await navigator.clipboard.writeText(fresh);
       setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
     } catch {
-      setError(COPY.apiTokenFailed);
+      setError(COPY.settingsActionFailed);
     }
   };
 
@@ -99,13 +94,14 @@ export function ApiTokensPanel({ baseUrl }: { baseUrl: string }) {
           </div>
         </SettingsRow>
       )}
-      {error && (
-        <div className="settings-empty" role="alert">
-          {error}
-        </div>
+      {error && <SettingsLoadError message={error} />}
+      {status === 'failed' && (
+        <SettingsLoadError message={COPY.settingsLoadFailed} retryLabel={COPY.settingsRetry} onRetry={reload} />
       )}
-      {tokens.length === 0 ? (
-        <div className="settings-empty">{COPY.apiTokenEmpty}</div>
+      {status === 'loading' && tokens.length === 0 ? (
+        <div className="settings-empty">{COPY.syncWorking}</div>
+      ) : tokens.length === 0 ? (
+        status === 'failed' ? null : <div className="settings-empty">{COPY.apiTokenEmpty}</div>
       ) : (
         tokens.map((t) => (
           <SettingsRow
@@ -116,7 +112,12 @@ export function ApiTokensPanel({ baseUrl }: { baseUrl: string }) {
             {t.revokedAt ? (
               <span className="pill is-muted">{COPY.apiTokenRevoked}</span>
             ) : (
-              <button type="button" className="btn btn-line btn-sm" onClick={() => void revoke(t)}>
+              <button
+                type="button"
+                className="btn btn-line btn-sm"
+                disabled={busy}
+                onClick={() => void revoke(t)}
+              >
                 {COPY.apiTokenRevoke}
               </button>
             )}

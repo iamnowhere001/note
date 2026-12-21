@@ -52,7 +52,9 @@ export const SETTINGS_COPY = {
   syncAccountGroup: '账号',
   syncDevicesGroup: '设备',
   syncBackupGroup: '云端备份',
-  syncDevicesEmpty: '加载中或暂无设备…',
+  syncDevicesLoading: '正在读取设备…',
+  syncDevicesEmpty: '暂无已登录设备。',
+  syncDeviceCurrent: '当前设备',
   syncDeviceRevoked: '已撤销',
   syncServerGroup: '服务器',
   syncServerCurrent: '当前服务器',
@@ -142,12 +144,15 @@ export const SETTINGS_COPY = {
   dataClearCacheDesc: '删除这台设备上缓存的图片文件，卡片与云端不受影响。',
   dataLocalTitle: '本地数据',
   dataClearLocalDesc: '清空这台设备上的本地数据；云端数据不受影响，重新同步会重新拉取。',
+  dataClearLocalDescLocal: '清空全部卡片与附件；未连接云端，清空后无法恢复，建议先导出备份。',
+  clearLocalOnly: '清空本地数据',
   passkeyGroup: 'Passkey（免密登录）',
   passkeyDesc: '用这台设备的指纹、面容或安全密钥直接登录，不用输入密码；密码登录仍然可用。',
   passkeyNameLabel: 'Passkey 名称',
   passkeyNamePlaceholder: '例如：MacBook Touch ID',
   passkeyAdd: '添加 Passkey',
   passkeyRemove: '移除',
+  passkeyDefaultName: '我的 Passkey',
   passkeyEmpty: '还没有添加 Passkey。',
   passkeyUnsupported: '当前环境不支持 Passkey（需要在支持 WebAuthn 的浏览器里通过 HTTPS 访问），仍可使用密码登录。',
   passkeyHint: 'Passkey 只在浏览器里登记与登录；桌面端请继续使用密码登录。移除后立即失效，已登录的设备不会被踢下线。',
@@ -167,8 +172,10 @@ export const SETTINGS_COPY = {
   apiTokenRevoked: '已撤销',
   apiTokenNeverUsed: '从未使用',
   apiTokenEmpty: '还没有生成过 Token。',
+  settingsLoadFailed: '读取失败，稍后重试。',
+  settingsRetry: '重试',
   apiTokenHint: '调用示例：POST /api/v1/capture（{"text":"一句话"}，可选 idempotencyKey 去重）；GET /api/v1/notes/recent?limit=10。请求头带 Authorization: Bearer <Token> 与 X-Note-Protocol: 1。每个 Token 每分钟最多 30 条，可随时撤销。',
-  apiTokenFailed: '操作失败，请稍后重试。',
+  settingsActionFailed: '操作失败，请稍后重试。',
   smartGroup: '本地智能',
   smartRelatedLabel: '卡片联想（想起另一张）',
   smartRelatedDesc: '在每张卡片上提供「想起另一张」：点开后在当前卡片的正文里找内容相近的旧卡片。',
@@ -182,8 +189,12 @@ export const SETTINGS_COPY = {
   accountNewPasswordDesc: '至少 12 位；修改后其他设备会退出登录。',
   accountConfirmTitle: '再次输入新密码',
   accountDangerGroup: '危险操作',
-  confirmImport: '导入会覆盖这台设备上的本地数据（云端不受影响）。继续吗？',
+  confirmImport: '导入会覆盖这台设备上的本地数据，且无法撤销；建议先导出一份。继续吗？',
   confirmClearLocal: '清空本地缓存？云端数据不受影响；重新同步会重新拉取。',
+  confirmClearLocalOnly: '清空会删除这台设备的全部卡片且无法恢复，建议先导出备份。确定吗？',
+  flomoParseFailed: '解析 flomo 文件失败。',
+  flomoImportFailed: '导入失败。',
+  flomoSkippedPrefix: '跳过原因：',
   settingsSecChangelog: '更新日志',
   settingsSecChangelogSub: '看看每个版本带来了什么。',
   settingsSecAbout: '关于',
@@ -249,6 +260,14 @@ export function syncHasAccount(email: string): string {
 
 export function syncRevokeConfirm(name: string): string {
   return `撤销设备「${name}」的会话？`;
+}
+
+export function syncRevokeCurrentConfirm(name: string): string {
+  return `撤销当前设备「${name}」会立即退出登录，之后需要重新登录。确定撤销吗？`;
+}
+
+export function reviewScopeMissingTag(key: string): string {
+  return `#${key}（标签已不存在）`;
 }
 
 export function connectionInfoText(serverUrl: string, email: string, protocol: number, version?: string): string {

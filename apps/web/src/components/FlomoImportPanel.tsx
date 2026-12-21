@@ -47,7 +47,7 @@ export function FlomoImportPanel({ onPreview, onCommit }: Props) {
       const data = new Uint8Array(await file.arrayBuffer());
       setPreview(await onPreview(data));
     } catch (err) {
-      setError(err instanceof Error ? err.message : '解析 flomo 文件失败');
+      setError(err instanceof Error ? err.message : COPY.flomoParseFailed);
     } finally {
       setBusy(false);
     }
@@ -62,7 +62,7 @@ export function FlomoImportPanel({ onPreview, onCommit }: Props) {
       setPreview(null);
     } catch (err) {
       setPreview(null);
-      setError(err instanceof Error ? err.message : '导入失败');
+      setError(err instanceof Error ? err.message : COPY.flomoImportFailed);
     } finally {
       setBusy(false);
     }
@@ -118,7 +118,8 @@ export function FlomoImportPanel({ onPreview, onCommit }: Props) {
 
           {preview.skipped.length > 0 && (
             <p className="mt-2 text-[12px] leading-relaxed text-[var(--ink-muted)]">
-              跳过原因：{flomoSkippedSummary(preview.skipped)}
+              {COPY.flomoSkippedPrefix}
+              {flomoSkippedSummary(preview.skipped)}
             </p>
           )}
           {preview.readyImages > 0 && (

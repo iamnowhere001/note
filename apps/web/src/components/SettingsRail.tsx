@@ -1,7 +1,12 @@
 /** 设置页左栏：分类导航（纸页式分组）+ 底部状态卡 */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { COPY } from '../design/copy.ts';
-import type { SettingsNavGroup, SettingsSection } from '../domain/prefs/settingsNav.ts';
+import {
+  settingsSectionOrder,
+  stepSettingsSection,
+  type SettingsNavGroup,
+  type SettingsSection,
+} from '../domain/prefs/settingsNav.ts';
 import {
   IconArchive,
   IconBook,
@@ -39,6 +44,8 @@ interface Props {
   active: SettingsSection;
   status: RailStatus;
   onSelect: (section: SettingsSection) => void;
+  /** 右栏内容区 id：分类按钮 aria-controls 指向它 */
+  paneId?: string;
 }
 
 const FOOT: Record<RailStatus, { title: string; desc: string; icon: typeof IconSliders }> = {
@@ -47,10 +54,35 @@ const FOOT: Record<RailStatus, { title: string; desc: string; icon: typeof IconS
   desktop: { title: COPY.railDesktopTitle, desc: COPY.railDesktopDesc, icon: IconMonitor },
 };
 
-export function SettingsRail({ groups, active, status, onSelect }: Props) {
+export function SettingsRail({ groups, active, status, onSelect, paneId }: Props) {
   const foot = FOOT[status];
   const FootIcon = foot.icon;
   const railRef = useRef<HTMLElement>(null);
+  const itemRefs = useRef(new Map<SettingsSection, HTMLButtonElement>());
+  const order = settingsSectionOrder(groups);
+
+  const moveTo = (key: SettingsSection) => {
+    onSelect(key);
+    itemRefs.current.get(key)?.focus();
+  };
+
+  const onNavKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key === 'Home') {
+      e.preventDefault();
+      if (order[0]) moveTo(order[0]);
+      return;
+    }
+    if (e.key === 'End') {
+      e.preventDefault();
+      const last = order[order.length - 1];
+      if (last) moveTo(last);
+      return;
+    }
+    const delta = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
+    if (delta === 0) return;
+    e.preventDefault();
+    moveTo(stepSettingsSection(active, groups, delta));
+  };
   // 窄屏分类条横向滚动：切换分类时把当前项滚入视野
   useEffect(() => {
     const rail = railRef.current;
@@ -69,7 +101,7 @@ export function SettingsRail({ groups, active, status, onSelect }: Props) {
         <div className="settings-rail-title">{COPY.settingsTitle}</div>
       </div>
 
-      <nav className="settings-nav" aria-label={COPY.settingsNavLabel}>
+      <nav className="settings-nav" aria-label={COPY.settingsNavLabel} onKeyDown={onNavKeyDown}>
         {groups.map((group, gi) => (
           <div key={group.key} className="settings-nav-group">
             {gi > 0 && <span className="settings-nav-sep" aria-hidden="true" />}
@@ -80,8 +112,13 @@ export function SettingsRail({ groups, active, status, onSelect }: Props) {
               return (
                 <button
                   key={key}
+                  ref={(el) => {
+                    if (el) itemRefs.current.set(key, el);
+                    else itemRefs.current.delete(key);
+                  }}
                   type="button"
                   aria-current={isActive ? 'page' : undefined}
+                  aria-controls={paneId}
                   className={`settings-nav-item${isActive ? ' is-active' : ''}`}
                   onClick={() => onSelect(key)}
                 >

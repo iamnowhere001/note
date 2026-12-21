@@ -49,11 +49,19 @@ export function SettingsView({
 }: Props) {
   const [section, setSection] = useState<SettingsSection>('general');
   const dialogRef = useRef<HTMLDivElement>(null);
+  const paneRef = useRef<HTMLElement>(null);
   const loggedIn = sync.email !== null;
   const groups = visibleSettingsSections({ desktop, loggedIn });
   const active = resolveSettingsSection(section, groups);
   const meta = SECTION_META[active];
   const status: RailStatus = loggedIn ? 'cloud' : desktop ? 'desktop' : 'local';
+  // 同源 Web 未手填服务器地址时，账号面板仍应请求当前源；桌面端未连接时为空
+  const accountBaseUrl = sync.baseUrl || (desktop || typeof window === 'undefined' ? '' : window.location.origin);
+
+  // 切换分类后让右栏回到顶部，避免在新分类里停在上一分类的滚动位置
+  useEffect(() => {
+    if (paneRef.current) paneRef.current.scrollTop = 0;
+  }, [active]);
 
   // 设置弹窗样式只在打开时注入：16KB 的设置样式不占首屏样式预算（关闭即移除）
   useLayoutEffect(() => {
@@ -81,6 +89,8 @@ export function SettingsView({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (paused) return;
+      // 输入法组合期间的 Esc/Tab 交给输入法，不关闭设置弹窗
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
@@ -125,11 +135,11 @@ export function SettingsView({
         aria-label={COPY.settingsTitle}
         tabIndex={-1}
       >
-        <SettingsRail groups={groups} active={active} status={status} onSelect={setSection} />
-        <section className="settings-pane" aria-label={meta.label}>
+        <SettingsRail groups={groups} active={active} status={status} onSelect={setSection} paneId="settings-pane" />
+        <section ref={paneRef} id="settings-pane" className="settings-pane" aria-labelledby="settings-pane-title">
           <header className="settings-pane-head">
             <div className="min-w-0">
-              <h1 className="settings-pane-title">{meta.label}</h1>
+              <h1 id="settings-pane-title" className="settings-pane-title">{meta.label}</h1>
               <p className="settings-pane-sub">{meta.sub}</p>
             </div>
             <button
@@ -149,9 +159,9 @@ export function SettingsView({
             {active === 'shortcuts' && <SettingsShortcuts desktop={desktop} />}
             {active === 'sync' && <SettingsSync sync={sync} cb={cb} desktop={desktop} />}
             {active === 'review' && <SettingsReview tags={tags} />}
-            {active === 'data' && <SettingsData cb={cb} />}
+            {active === 'data' && <SettingsData cb={cb} cloud={loggedIn} />}
             {active === 'account' && (
-              <AccountSecurityPanel baseUrl={sync.baseUrl} onChangePassword={cb.changePassword} onDeleteAccount={cb.deleteAccount} />
+              <AccountSecurityPanel baseUrl={accountBaseUrl} onChangePassword={cb.changePassword} onDeleteAccount={cb.deleteAccount} />
             )}
             {active === 'changelog' && <SettingsChangelog />}
             {active === 'about' && (

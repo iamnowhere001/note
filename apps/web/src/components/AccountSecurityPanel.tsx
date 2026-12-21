@@ -1,5 +1,5 @@
 /** 设置 · 账号与安全：修改密码、删除账号与云端数据 */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { COPY } from '../design/copy.ts';
 import { MIN_PASSWORD_LENGTH } from '../api/authParams.ts';
 import { ApiTokensPanel } from './ApiTokensPanel.tsx';
@@ -20,6 +20,7 @@ export function AccountSecurityPanel({ baseUrl, onChangePassword, onDeleteAccoun
   const [delPw, setDelPw] = useState('');
   const [delMsg, setDelMsg] = useState<string | null>(null);
   const [delBusy, setDelBusy] = useState(false);
+  const pw2Ref = useRef<HTMLInputElement>(null);
 
   const submitPassword = async () => {
     setPwMsg(null);
@@ -69,18 +70,28 @@ export function AccountSecurityPanel({ baseUrl, onChangePassword, onDeleteAccoun
             className="field"
             type="password"
             value={pw1}
-            onChange={(e) => setPw1(e.target.value)}
+            onChange={(e) => {
+              setPw1(e.target.value);
+              setPwMsg(null);
+            }}
             placeholder={COPY.newPassword}
             autoComplete="new-password"
             aria-label={COPY.newPassword}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') pw2Ref.current?.focus();
+            }}
           />
         </SettingsRow>
         <SettingsRow stack title={COPY.accountConfirmTitle}>
           <input
+            ref={pw2Ref}
             className="field"
             type="password"
             value={pw2}
-            onChange={(e) => setPw2(e.target.value)}
+            onChange={(e) => {
+              setPw2(e.target.value);
+              setPwMsg(null);
+            }}
             placeholder={COPY.confirmPassword}
             autoComplete="new-password"
             aria-label={COPY.confirmPassword}
@@ -118,7 +129,10 @@ export function AccountSecurityPanel({ baseUrl, onChangePassword, onDeleteAccoun
                 className="field min-w-0 flex-1"
                 type="password"
                 value={delPw}
-                onChange={(e) => setDelPw(e.target.value)}
+                onChange={(e) => {
+                  setDelPw(e.target.value);
+                  setDelMsg(null);
+                }}
                 placeholder={COPY.deleteAccountConfirmLabel}
                 autoComplete="current-password"
                 aria-label={COPY.deleteAccountConfirmLabel}

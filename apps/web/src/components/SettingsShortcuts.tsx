@@ -4,6 +4,7 @@ import { COPY } from '../design/copy.ts';
 import {
   CAPTURE_SHORTCUT_PRESETS,
   captureShortcutLabel,
+  modifierKeyLabel,
   readCaptureShortcut,
   writeCaptureShortcut,
 } from '../domain/prefs/shortcutPrefs.ts';
@@ -17,17 +18,25 @@ interface ShortcutRow {
   chords: string[][];
 }
 
-const GLOBAL_ROWS: ShortcutRow[] = [
-  { label: COPY.scSearch, chords: [['⌘', 'K']] },
-  { label: COPY.scNew, chords: [['⌘', 'N'], ['⌘', '/']] },
-  { label: COPY.scSettings, chords: [['⌘', ',']] },
-];
+function currentModifier(): string {
+  const platform = typeof navigator === 'undefined' ? '' : navigator.platform || navigator.userAgent || '';
+  return modifierKeyLabel(platform);
+}
 
-const EDIT_ROWS: ShortcutRow[] = [
-  { label: COPY.scSubmit, chords: [['⌘', 'Enter']] },
-  { label: COPY.scCancel, chords: [['Esc']] },
-  { label: COPY.scTagComplete, chords: [['↑', '↓'], ['Enter', 'Tab'], ['Esc']] },
-];
+function shortcutRows(mod: string): { global: ShortcutRow[]; edit: ShortcutRow[] } {
+  return {
+    global: [
+      { label: COPY.scSearch, chords: [[mod, 'K']] },
+      { label: COPY.scNew, chords: [[mod, 'N'], [mod, '/']] },
+      { label: COPY.scSettings, chords: [[mod, ',']] },
+    ],
+    edit: [
+      { label: COPY.scSubmit, chords: [[mod, 'Enter']] },
+      { label: COPY.scCancel, chords: [['Esc']] },
+      { label: COPY.scTagComplete, chords: [['↑', '↓'], ['Enter', 'Tab'], ['Esc']] },
+    ],
+  };
+}
 
 function Keys({ chords }: { chords: string[][] }) {
   return (
@@ -51,6 +60,7 @@ export function SettingsShortcuts({ desktop }: { desktop: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(() => readVoiceEnabled());
+  const rows = shortcutRows(currentModifier());
 
   const changeShortcut = (next: string) => {
     if (busy || next === accelerator) return;
@@ -68,7 +78,7 @@ export function SettingsShortcuts({ desktop }: { desktop: boolean }) {
   return (
     <>
       <SettingsGroup label={COPY.scGroupGlobal} footnote={COPY.scHint}>
-        {GLOBAL_ROWS.map((row) => (
+        {rows.global.map((row) => (
           <SettingsRow key={row.label} title={row.label}>
             <Keys chords={row.chords} />
           </SettingsRow>
@@ -107,7 +117,7 @@ export function SettingsShortcuts({ desktop }: { desktop: boolean }) {
         </SettingsGroup>
       )}
       <SettingsGroup label={COPY.scGroupEdit}>
-        {EDIT_ROWS.map((row) => (
+        {rows.edit.map((row) => (
           <SettingsRow key={row.label} title={row.label}>
             <Keys chords={row.chords} />
           </SettingsRow>

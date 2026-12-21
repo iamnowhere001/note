@@ -4,6 +4,7 @@ import {
   CAPTURE_SHORTCUT_PRESETS,
   DEFAULT_CAPTURE_SHORTCUT,
   captureShortcutLabel,
+  modifierKeyLabel,
   normalizeCaptureShortcut,
   readCaptureShortcut,
   writeCaptureShortcut,
@@ -40,5 +41,14 @@ describe('桌面全局快捷键偏好', () => {
     expect(captureShortcutLabel(DEFAULT_CAPTURE_SHORTCUT)).toBe('⌘ ⇧ Space');
     expect(captureShortcutLabel(CAPTURE_SHORTCUT_PRESETS[2]!.accelerator)).toBe('⌃ ⇧ Space');
     expect(captureShortcutLabel('unknown')).toBe('⌘ ⇧ Space');
+  });
+
+  it('主修饰键按平台显示：macOS / iOS 用 ⌘，Windows / Linux 用 Ctrl', () => {
+    expect(modifierKeyLabel('MacIntel')).toBe('⌘');
+    expect(modifierKeyLabel('iPhone')).toBe('⌘');
+    expect(modifierKeyLabel('iPad')).toBe('⌘');
+    expect(modifierKeyLabel('Win32')).toBe('Ctrl');
+    expect(modifierKeyLabel('Linux x86_64')).toBe('Ctrl');
+    expect(modifierKeyLabel('')).toBe('Ctrl');
   });
 });

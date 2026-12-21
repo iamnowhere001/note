@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveSettingsSection, visibleSettingsSections } from './settingsNav.ts';
+import { resolveSettingsSection, settingsSectionOrder, stepSettingsSection, visibleSettingsSections } from './settingsNav.ts';
 
 describe('设置页分类导航（按环境与登录态收敛）', () => {
   it('Web 未登录：显示通用/快捷键/同步/每日回顾/数据/更新日志/关于，不显示账号与安全', () => {
@@ -48,5 +48,16 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     ]) {
       for (const group of visibleSettingsSections(opts)) expect(group.items.length).toBeGreaterThan(0);
     }
+  });
+
+  it('方向键在可见分类间循环移动，隐藏分类不参与；当前分类隐藏时落到首个可见项', () => {
+    const groups = visibleSettingsSections({ desktop: false, loggedIn: false });
+    expect(settingsSectionOrder(groups)).toEqual(['general', 'shortcuts', 'sync', 'review', 'data', 'changelog', 'about']);
+    expect(stepSettingsSection('general', groups, 1)).toBe('shortcuts');
+    expect(stepSettingsSection('about', groups, 1)).toBe('general');
+    expect(stepSettingsSection('general', groups, -1)).toBe('about');
+    expect(stepSettingsSection('data', groups, 1)).toBe('changelog');
+    expect(stepSettingsSection('account', groups, 1)).toBe('general');
+    expect(stepSettingsSection('general', [], 1)).toBe('general');
   });
 });
