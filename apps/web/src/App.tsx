@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { setRelatedPool } from './domain/notes/related.ts';
-import { COPY, capsulesHint, exportedTo, onThisDayHint, storageClearedCache, syncStatusText, tagExported, trashOnlyHome } from './design/copy.ts';
+import { COPY, capsulesHint, onThisDayHint, storageClearedCache, syncStatusText, trashOnlyHome } from './design/copy.ts';
 import { Sidebar } from './components/Sidebar.tsx';
 import { TopBar } from './components/TopBar.tsx';
 import { Composer } from './components/Composer.tsx';
@@ -38,9 +38,7 @@ import { useCaptureShortcutSync } from './hooks/useCaptureShortcut.ts';
 import { useDesktopLinks } from './hooks/useDesktopLinks.ts';
 import { useDesktopUpdateStartup } from './hooks/useDesktopUpdate.ts';
 import { isMacDesktop } from './app/desktop.ts';
-import { isTauri, tauriInvoke } from './app/tauri.ts';
-import { downloadBytes } from './domain/transfer/export.ts';
-import { renderTagMarkdown } from './domain/tags/tagExport.ts';
+import { isTauri } from './app/tauri.ts';
 import { useSync } from './hooks/useSync.ts';
 import { useFocusNote } from './hooks/useFocusNote.ts';
 import { flushAttachments } from './domain/transfer/attachments.ts';
@@ -125,31 +123,6 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(null), actionLabel ? 6000 : 3600);
   }, []);
-
-  const onExportTagMarkdown = useCallback(
-    (tagName: string, includeChildren: boolean) => {
-      try {
-        const result = renderTagMarkdown(visibleNotes(store.listNotes(), Date.now()), tagName, { includeChildren, now: Date.now() });
-        if (result.count === 0) return;
-        const bytes = new TextEncoder().encode(result.markdown);
-        if (isTauri()) {
-          void tauriInvoke<string>('save_backup', { filename: result.filename, bytes: Array.from(bytes) })
-            .then((path) => {
-              showToast(exportedTo(path), COPY.revealInFinder, () => {
-                void tauriInvoke('reveal_in_finder', { path }).catch(() => showToast(COPY.tagExportFailed));
-              });
-            })
-            .catch(() => showToast(COPY.tagExportFailed));
-        } else {
-          downloadBytes(bytes, result.filename, 'text/markdown;charset=utf-8');
-          showToast(tagExported(result.filename));
-        }
-      } catch {
-        showToast(COPY.tagExportFailed);
-      }
-    },
-    [store, showToast],
-  );
 
   const navigate = useCallback((hash: string) => {
     if (location.hash === hash) setRoute(parseHash(hash));
@@ -454,10 +427,6 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                 placeholderIndex={placeholderIndex}
                 focusTick={focusTick}
                 onOpenTag={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}
-                onTagAction={tagActions.onOpen}
-                onExportMarkdown={(includeChildren) =>
-                  onExportTagMarkdown(activeTagName ?? base.tagKey ?? '', includeChildren)
-                }
                 focusId={route.focusId}
                 {...actions}
               />

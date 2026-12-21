@@ -451,30 +451,6 @@
     color: var(--ink);
   }
 
-  /* 标签页页头收紧：面包屑已移到顶栏 */
-  .tag-head {
-    align-items: center;
-    padding: 18px 0 8px;
-  }
-
-  .tag-head .page-title {
-    font-size: 22px;
-  }
-
-  .tag-head .page-sub {
-    margin-top: 0;
-  }
-
-  @media (max-width: 767px) {
-    .tag-head {
-      padding: 12px 0 6px;
-    }
-
-    .tag-head .page-title {
-      font-size: 20px;
-    }
-  }
-
   .tag-chip {
     display: inline-flex;
     align-items: center;
@@ -533,13 +509,6 @@
     margin-right: 4px;
     font-size: 12.5px;
     line-height: 1;
-  }
-
-  .tag-title-icon {
-    margin-right: 6px;
-    font-size: 22px;
-    line-height: 1;
-    vertical-align: -2px;
   }
 
   /* 侧栏主题分组：沿用标签行的尺寸与「…」同槽互换，图标用书页符号 */

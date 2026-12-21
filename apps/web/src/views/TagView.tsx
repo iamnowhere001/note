@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { LocalNote } from '@note/sync';
-import { COPY, tagCountSummary, tagSelfEmpty } from '../design/copy.ts';
+import { COPY, tagSelfEmpty } from '../design/copy.ts';
 import { Composer } from '../components/Composer.tsx';
 import { ComposerDock } from '../components/ComposerDock.tsx';
-import { IconArchive } from '../components/Icon.tsx';
 import { MemoList } from '../components/MemoList.tsx';
-import { TagMenu } from '../components/TagMenu.tsx';
 import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
 import type { MentionTarget } from '../domain/rich/mention.ts';
-import type { NoteActions, TagMenuAction } from '../types.ts';
+import type { NoteActions } from '../types.ts';
 import { appendTagIfMissing, filterByTag, groupByDay, splitPinned, type TagNode } from '../domain/notes/view.ts';
 
 interface Props extends NoteActions {
@@ -24,8 +22,6 @@ interface Props extends NoteActions {
   placeholderIndex: number;
   focusTick: number;
   onOpenTag: (key: string) => void;
-  onTagAction: (key: string, action: TagMenuAction) => void;
-  onExportMarkdown: (includeChildren: boolean) => void;
   /** 定位目标：从搜索结果等深链进入标签页时直接渲染到该卡片 */
   focusId?: string | null;
 }
@@ -43,8 +39,6 @@ export function TagView({
   placeholderIndex,
   focusTick,
   onOpenTag,
-  onTagAction,
-  onExportMarkdown,
   focusId = null,
   onPin,
   onEdit,
@@ -70,39 +64,8 @@ export function TagView({
   const { pinned, timeline } = useMemo(() => splitPinned(shownNotes), [shownNotes]);
   const groups = useMemo(() => groupByDay(timeline, now), [timeline, now]);
 
-  const scopeKind = hasChildren ? (subtree ? 'subtree' : 'self') : 'leaf';
-
   return (
     <div className="pb-10">
-      <div className="page-head tag-head">
-        <div className="page-head-main flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 className="page-title truncate">
-            {node?.icon ? (
-              <span className="tag-title-icon" aria-hidden="true">
-                {node.icon}
-              </span>
-            ) : (
-              <span className="text-[var(--accent)]">#</span>
-            )}
-            {tagName}
-          </h1>
-          <p className="page-sub tabular">{tagCountSummary(shownNotes.length, scopeKind)}</p>
-        </div>
-        <div className="page-head-actions">
-          <button
-            type="button"
-            onClick={() => onExportMarkdown(subtree)}
-            disabled={shownNotes.length === 0}
-            title={COPY.tagExportMarkdown}
-            className="btn btn-text btn-sm disabled:opacity-45"
-          >
-            <IconArchive size={14} />
-            {COPY.tagExportMarkdown}
-          </button>
-          {node && <TagMenu node={node} onAction={onTagAction} variant="inline" />}
-        </div>
-      </div>
-
       {hasChildren && (
         <section aria-label={COPY.tagSubtabs} className="mt-4">
           <div className="flex items-center justify-between gap-2">
