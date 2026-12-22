@@ -8,7 +8,7 @@ import {
   listDirtyNotes,
   listNotes,
   noteRowId,
-  upsertNoteRow,
+  upsertNoteRowWithRowId,
 } from './notes-repo.ts';
 import { searchNotesInDb, type SearchHit } from './search.ts';
 import {
@@ -61,8 +61,7 @@ export class LocalDb implements NoteStore {
 
   putNote(note: LocalNote): void {
     this.transaction(() => {
-      upsertNoteRow(this.exec, note);
-      const rowid = noteRowId(this.exec, note.id);
+      const rowid = upsertNoteRowWithRowId(this.exec, note);
       if (rowid !== null) reindexNote(this.exec, rowid, note.id, note.content);
     });
   }

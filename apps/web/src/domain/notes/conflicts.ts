@@ -38,12 +38,17 @@ function normalizeNewlines(text: string): string {
 
 /** 列出待处理的冲突对：原卡片与副本都未删除；按副本最近改动/创建时间倒序 */
 export function listConflicts<T extends NoteView>(notes: T[]): Array<ConflictPair<T>> {
-  const active = notes.filter((n) => n.deletedAt === null);
-  const byId = new Map(active.map((n) => [n.id, n]));
+  // 常见情况没有任何冲突副本：先单次扫描收集候选，避免为每张卡片建 Map
+  const copies: T[] = [];
+  for (const n of notes) {
+    if (n.deletedAt === null && n.conflictOf !== null) copies.push(n);
+  }
+  if (copies.length === 0) return [];
+  const byId = new Map<string, T>();
+  for (const n of notes) if (n.deletedAt === null) byId.set(n.id, n);
   const pairs: Array<ConflictPair<T>> = [];
-  for (const copy of active) {
-    if (copy.conflictOf === null) continue;
-    const original = byId.get(copy.conflictOf);
+  for (const copy of copies) {
+    const original = byId.get(copy.conflictOf as string);
     if (!original || original.id === copy.id) continue;
     pairs.push({ original, copy });
   }

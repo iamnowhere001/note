@@ -356,6 +356,19 @@ describe('localStorage 快照一次性迁移', () => {
     expect(db.listTags().map((t) => t.key).sort()).toEqual(['另一标签', '导入/标签'].sort());
   });
 
+  it('importLocalSnapshot 批量去重写入标签时保留最后一次出现的拼写', async () => {
+    const db = await openDb();
+    importLocalSnapshot(db, {
+      notes: {
+        n1: note('n1', { content: '甲 #Work' }),
+        n2: note('n2', { content: '乙 #work' }),
+        n3: note('n3', { content: '丙 #home' }),
+      },
+    });
+    expect(db.listTags().find((t) => t.key === 'work')?.name).toBe('work');
+    expect(db.listTags().find((t) => t.key === 'home')?.count).toBe(1);
+  });
+
   it('更新卡片只清理自己旧标签，不误删其他卡片共享的标签', async () => {
     const db = await openDb();
     db.putNote(note('a', { content: '甲 #共享 #旧标签' }));

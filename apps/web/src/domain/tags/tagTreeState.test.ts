@@ -4,9 +4,11 @@ import {
   expandActiveChain,
   isTagOpen,
   loadAllGroupOpen,
+  loadPinnedGroupOpen,
   loadTagOverrides,
   parseTagOverrides,
   saveAllGroupOpen,
+  savePinnedGroupOpen,
   saveTagOverrides,
   serializeTagOverrides,
   setTagOpen,
@@ -59,6 +61,35 @@ describe('标签树展开状态', () => {
     };
     expect(loadAllGroupOpen(broken)).toBe(true);
     expect(() => saveAllGroupOpen(false, broken)).not.toThrow();
+  });
+
+  it('「置顶标签」分组折叠状态与「全部标签」各自独立记忆，默认展开、存储异常不抛出', () => {
+    const store = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+    };
+    expect(loadPinnedGroupOpen(null)).toBe(true);
+    expect(loadPinnedGroupOpen(storage)).toBe(true);
+    savePinnedGroupOpen(false, storage);
+    expect(loadPinnedGroupOpen(storage)).toBe(false);
+    expect(loadAllGroupOpen(storage)).toBe(true);
+    saveAllGroupOpen(false, storage);
+    savePinnedGroupOpen(true, storage);
+    expect(loadPinnedGroupOpen(storage)).toBe(true);
+    expect(loadAllGroupOpen(storage)).toBe(false);
+    const broken = {
+      getItem: () => {
+        throw new Error('denied');
+      },
+      setItem: () => {
+        throw new Error('quota');
+      },
+    };
+    expect(loadPinnedGroupOpen(broken)).toBe(true);
+    expect(() => savePinnedGroupOpen(false, broken)).not.toThrow();
   });
 
   it('激活链变化时重新展开祖先链（不含激活节点自身），已展开时复用原引用', () => {

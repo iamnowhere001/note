@@ -26,6 +26,7 @@ export abstract class MirrorNoteStore implements WebNoteStore {
   private readonly readonlyCache = new Map<string, LocalNote>();
   private transport: MirrorTransport | null = null;
   private full = false;
+  private noteRev = 0;
   /** 刚记录、尚未从持久层读回的旧版本（负数临时 id）；打开历史面板时与查询结果合并 */
   private readonly recentHistory = new Map<string, NoteHistoryEntry[]>();
   private historySeq = 1;
@@ -45,6 +46,7 @@ export abstract class MirrorNoteStore implements WebNoteStore {
   }
 
   private load(snapshot: SnapshotData): void {
+    this.noteRev += 1;
     this.readonlyCache.clear();
     this.mem.notes.clear();
     this.mem.pending.clear();
@@ -85,12 +87,17 @@ export abstract class MirrorNoteStore implements WebNoteStore {
     }
     return out;
   }
+  noteRevision(): number {
+    return this.noteRev;
+  }
   putNote(note: LocalNote): void {
+    this.noteRev += 1;
     this.mem.putNote(note);
     this.readonlyCache.delete(note.id);
     this.emit({ type: 'putNote', note });
   }
   deleteNote(id: string): void {
+    this.noteRev += 1;
     this.mem.deleteNote(id);
     this.readonlyCache.delete(id);
     this.emit({ type: 'deleteNote', id });

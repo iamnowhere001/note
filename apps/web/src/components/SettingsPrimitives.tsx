@@ -1,6 +1,7 @@
 /** 设置页通用基元：分组卡、标签行、开关、下拉与分段控件（观感见 styles.css「设置页」） */
 import type { KeyboardEventHandler, ReactNode } from 'react';
-import { IconChevron } from './Icon.tsx';
+import { COPY } from '../design/copy.ts';
+import { IconChevron, IconSync } from './Icon.tsx';
 
 interface GroupProps {
   label?: string;
@@ -68,6 +69,81 @@ export function SettingsLoadError({
           {retryLabel}
         </button>
       )}
+    </div>
+  );
+}
+
+/** 远程列表加载骨架：两行柔光占位，读屏由 label 说明正在读取什么 */
+export function SettingsSkeleton({ label, rows = 2 }: { label: string; rows?: number }) {
+  return (
+    <div className="settings-skeleton" role="status">
+      <span className="sr-only">{label}</span>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="settings-skeleton-row" aria-hidden="true">
+          <span className="settings-skeleton-line is-title" />
+          <span className="settings-skeleton-line is-desc" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+interface InlineConfirmProps {
+  text: string;
+  confirmLabel: string;
+  busyLabel: string;
+  busy?: boolean;
+  /** 危险操作（删除账号）：确认块带淡红底，默认焦点落在「取消」 */
+  danger?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+/** 行内二次确认：Esc 取消且不关闭外层设置弹窗；取消后由调用方把焦点还给触发按钮 */
+export function SettingsInlineConfirm({
+  text,
+  confirmLabel,
+  busyLabel,
+  busy = false,
+  danger = false,
+  onConfirm,
+  onCancel,
+}: InlineConfirmProps) {
+  const cancelFirst = danger;
+  return (
+    <div
+      className={`settings-revoke${danger ? ' is-danger' : ''}`}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return;
+        e.stopPropagation();
+        if (!busy) onCancel();
+      }}
+    >
+      <span className="settings-revoke-text" role="status">
+        {text}
+      </span>
+      <div className="settings-deploy-actions">
+        {cancelFirst && (
+          <button type="button" className="btn btn-text btn-sm" disabled={busy} onClick={onCancel} autoFocus>
+            {COPY.cancel}
+          </button>
+        )}
+        <button
+          type="button"
+          className="btn btn-danger btn-sm"
+          disabled={busy}
+          onClick={onConfirm}
+          autoFocus={!cancelFirst}
+        >
+          {busy && <IconSync size={14} className="sync-spin" />}
+          {busy ? busyLabel : confirmLabel}
+        </button>
+        {!cancelFirst && (
+          <button type="button" className="btn btn-text btn-sm" disabled={busy} onClick={onCancel}>
+            {COPY.cancel}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

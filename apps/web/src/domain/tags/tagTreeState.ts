@@ -5,6 +5,7 @@ export type TagOverrides = ReadonlyMap<string, boolean>;
 
 const STORAGE_KEY = 'note.tagTree.open.v1';
 const ALL_OPEN_KEY = 'note.tagTree.allOpen.v1';
+const PINNED_OPEN_KEY = 'note.tagTree.pinnedOpen.v1';
 const MAX_ENTRIES = 500;
 
 interface StorageLike {
@@ -73,6 +74,25 @@ export function saveAllGroupOpen(open: boolean, storage: StorageLike | null = de
   if (!storage) return;
   try {
     storage.setItem(ALL_OPEN_KEY, open ? '1' : '0');
+  } catch {
+    // 存储不可用时只影响记忆，不影响折叠
+  }
+}
+
+/** 侧栏「置顶标签」分组默认展开；折叠状态持久化到 localStorage */
+export function loadPinnedGroupOpen(storage: StorageLike | null = defaultStorage()): boolean {
+  if (!storage) return true;
+  try {
+    return storage.getItem(PINNED_OPEN_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+export function savePinnedGroupOpen(open: boolean, storage: StorageLike | null = defaultStorage()): void {
+  if (!storage) return;
+  try {
+    storage.setItem(PINNED_OPEN_KEY, open ? '1' : '0');
   } catch {
     // 存储不可用时只影响记忆，不影响折叠
   }

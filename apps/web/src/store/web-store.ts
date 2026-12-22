@@ -13,6 +13,8 @@ export interface WebNoteStore extends NoteStore {
   readonly kind: StorageKind;
   /** 不兼容 OPFS 时回退 localStorage；主路径的本地镜像支持复用只读快照 */
   listNotesReadonly?(): LocalNote[];
+  /** 卡片集合版本号：只有卡片增删改才递增（设置/元数据刷新时保持列表与派生结果复用） */
+  noteRevision?(): number;
   /** O(1) 判断本地是否已有卡片（空库判定无需克隆全量卡片） */
   hasNotes?(): boolean;
   /** 本地搜索（sqlite 走 Worker 内 FTS + 精确后过滤；localStorage 走纯函数暴力匹配） */

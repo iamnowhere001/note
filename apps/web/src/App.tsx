@@ -53,6 +53,7 @@ import { onThisDayCount, onThisDayGroups } from './domain/notes/onThisDay.ts';
 import { subscribeHistoryDialog } from './domain/notes/historyOpen.ts';
 import { useSidebarDrawer, useViewScrollReset } from './hooks/useAppChrome.ts';
 import { useNoteHistory } from './hooks/useNoteHistory.ts';
+import { useNotesSnapshot } from './hooks/useNotesSnapshot.ts';
 
 interface Props {
   store: WebNoteStore;
@@ -138,10 +139,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     lastBackupAt, backups, backupRunning, refreshBackups, backupNow, runSync, scheduleSync,
   } = sync;
 
-  const notes = useMemo(() => {
-    void version;
-    return store.listNotesReadonly?.() ?? store.listNotes();
-  }, [store, version]);
+  const notes = useNotesSnapshot(store, version);
   // 分钟时钟只在展示「今天/昨天」等按日信息时影响派生；无时间胶囊时每分钟不重算可见集
   const capsuleNow = useMemo(() => (notes.some((n) => n.unlockAt != null) ? now : 0), [notes, now]);
   const dayNow = useMemo(() => {

@@ -9,7 +9,7 @@ import {
   type SearchFilters,
 } from '@note/core';
 import type { LocalNote } from '@note/sync';
-import { NOTE_COLUMNS, rowToNote, type NoteRow } from './notes-repo.ts';
+import { NOTE_COLUMNS, notesFromRows } from './notes-repo.ts';
 import type { SqlExecutor } from './types.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -26,13 +26,12 @@ function startOfLocalDay(ts: number): number {
 }
 
 function activeNotes(exec: SqlExecutor): LocalNote[] {
-  return exec
-    .all<NoteRow>(`SELECT ${NOTE_COLUMNS} FROM notes WHERE deleted_at IS NULL ORDER BY created_at DESC, id ASC`)
-    .map(rowToNote);
+  return notesFromRows(exec, `SELECT ${NOTE_COLUMNS} FROM notes WHERE deleted_at IS NULL ORDER BY created_at DESC, id ASC`);
 }
 
 function ftsCandidates(exec: SqlExecutor, match: string): LocalNote[] {
-  const rows = exec.all<NoteRow>(
+  return notesFromRows(
+    exec,
     `SELECT ${NOTE_COLUMNS.split(', ')
       .map((c) => `n.${c}`)
       .join(', ')}
@@ -40,19 +39,32 @@ function ftsCandidates(exec: SqlExecutor, match: string): LocalNote[] {
      WHERE notes_fts MATCH ? AND n.deleted_at IS NULL`,
     [match],
   );
-  return rows.map(rowToNote);
 }
 
-const TAG_CACHE_LIMIT = 6000;
+// 按正文缓存解析/规整结果：搜索反复对同一批候选做标签与 normalizeText，上万张卡片时避免每轮重算与整表清空抖动
+const SEARCH_CACHE_LIMIT = 50_000;
 const tagCache = new Map<string, ReturnType<typeof parseTags>>();
+const normalizedCache = new Map<string, string>();
+
+function memoPut<V>(map: Map<string, V>, key: string, value: V): V {
+  if (map.size >= SEARCH_CACHE_LIMIT) {
+    const oldest = map.keys().next().value;
+    if (oldest !== undefined) map.delete(oldest);
+  }
+  map.set(key, value);
+  return value;
+}
 
 function cachedTags(content: string): ReturnType<typeof parseTags> {
   const hit = tagCache.get(content);
   if (hit) return hit;
-  const parsed = parseTags(content);
-  if (tagCache.size >= TAG_CACHE_LIMIT) tagCache.clear();
-  tagCache.set(content, parsed);
-  return parsed;
+  return memoPut(tagCache, content, parseTags(content));
+}
+
+function cachedNormalized(content: string): string {
+  const hit = normalizedCache.get(content);
+  if (hit !== undefined) return hit;
+  return memoPut(normalizedCache, content, normalizeText(content));
 }
 
 function hasTag(content: string, tagQuery: string): boolean {
@@ -93,7 +105,7 @@ export function searchNotesInDb(exec: SqlExecutor, query: string): SearchHit[] {
   const hits: SearchHit[] = [];
   for (const note of pool) {
     if (!matchesFilters(note, f)) continue;
-    if (f.terms.length > 0 && !matchesPostFilter(normalizeText(note.content), plan.terms)) continue;
+    if (f.terms.length > 0 && !matchesPostFilter(cachedNormalized(note.content), plan.terms)) continue;
     hits.push({ note, score: scoreOf(note.content, regexes) });
   }
   return hits.sort(

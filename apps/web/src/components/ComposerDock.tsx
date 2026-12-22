@@ -5,7 +5,7 @@ interface Props {
   className?: string;
 }
 
-/** 顶部输入台停靠容器：滚动到贴顶时呈现磨砂纸面底，未贴顶时透明，静止时与页面无缝 */
+/** 顶部输入台停靠容器：滚动贴顶时仅切换 is-stuck 状态类，不铺设背景底色，输入台直接浮在纸面上 */
 export function ComposerDock({ children, className }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);

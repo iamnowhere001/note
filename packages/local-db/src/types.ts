@@ -5,6 +5,8 @@ export type SqlValue = string | number | null;
 export interface SqlExecutor {
   exec(sql: string): void;
   all<T>(sql: string, params?: SqlValue[]): T[];
+  /** 可选：按列数组返回结果行（sqlite-wasm 数组模式比对象模式少建键名，批量读取更快；缺省回退 all） */
+  allArrays?<T extends SqlValue[] = SqlValue[]>(sql: string, params?: SqlValue[]): T[];
   run(sql: string, params?: SqlValue[]): number;
   close?(): void;
 }

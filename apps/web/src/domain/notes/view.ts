@@ -42,11 +42,21 @@ export interface DayGroup<T extends NoteView> {
 
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
 
-/** 派生结果按正文缓存的上限（3040 张卡片量级下留足余量，超限整体清空防止长会话内存增长） */
-const DERIVED_CACHE_LIMIT = 6000;
+/** 派生结果按正文缓存：上限留足个人卡片规模（上万张），超出时按 FIFO 淘汰最旧条目而非整表清空（避免大库反复抖动） */
+const DERIVED_CACHE_LIMIT = 50_000;
 const charCountCache = new Map<string, number>();
 const tagsCache = new Map<string, TagRef[]>();
+const uniqueTagsCache = new Map<string, TagRef[]>();
 const splitCache = new Map<string, { body: string; tags: TagRef[] }>();
+
+function memoPut<V>(map: Map<string, V>, key: string, value: V): V {
+  if (map.size >= DERIVED_CACHE_LIMIT) {
+    const oldest = map.keys().next().value;
+    if (oldest !== undefined) map.delete(oldest);
+  }
+  map.set(key, value);
+  return value;
+}
 
 export function startOfLocalDay(ts: number): number {
   const d = new Date(ts);
@@ -54,11 +64,23 @@ export function startOfLocalDay(ts: number): number {
   return d.getTime();
 }
 
+// 单日区间缓存：时间线、统计、热力图按时间有序遍历，绝大多数相邻时间戳落在同一天，命中时无需再构造 Date
+let dayKeyStart = Number.NaN;
+let dayKeyEnd = Number.NaN;
+let dayKeyValue = '';
+
 export function dateKey(ts: number): string {
+  if (ts >= dayKeyStart && ts < dayKeyEnd) return dayKeyValue;
   const d = new Date(ts);
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${m}-${day}`;
+  const value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  if (!Number.isFinite(ts)) return value;
+  d.setHours(0, 0, 0, 0);
+  const next = new Date(d);
+  next.setDate(next.getDate() + 1);
+  dayKeyStart = d.getTime();
+  dayKeyEnd = next.getTime();
+  dayKeyValue = value;
+  return value;
 }
 
 export function formatTime(ts: number): string {
@@ -126,9 +148,7 @@ export function splitCardTags(content: string): { body: string; tags: TagRef[] }
     }
     result = { body, tags };
   }
-  if (splitCache.size >= DERIVED_CACHE_LIMIT) splitCache.clear();
-  splitCache.set(content, result);
-  return result;
+  return memoPut(splitCache, content, result);
 }
 
 export function dayLabel(ts: number, now: number): string {
@@ -197,19 +217,30 @@ export function noteCharCount(content: string): number {
     if (code >= 0xd800 && code <= 0xdbff && next >= 0xdc00 && next <= 0xdfff) i += 1;
     count += 1;
   }
-  if (charCountCache.size >= DERIVED_CACHE_LIMIT) charCountCache.clear();
-  charCountCache.set(content, count);
-  return count;
+  return memoPut(charCountCache, content, count);
 }
 
 /** 标签解析按正文缓存：同一张卡片的标签只在内容变化时重算（多张卡片共享同一正文也命中） */
-function cachedParseTags(content: string): TagRef[] {
+export function cachedParseTags(content: string): TagRef[] {
   const hit = tagsCache.get(content);
   if (hit) return hit;
-  const parsed = parseTags(content);
-  if (tagsCache.size >= DERIVED_CACHE_LIMIT) tagsCache.clear();
-  tagsCache.set(content, parsed);
-  return parsed;
+  return memoPut(tagsCache, content, parseTags(content));
+}
+
+/** 去重后的标签（按首次出现顺序，key 去重）；供计数、标签树、筛选等派生复用，避免每次新建 Set 去重 */
+export function cachedUniqueTags(content: string): TagRef[] {
+  const hit = uniqueTagsCache.get(content);
+  if (hit) return hit;
+  const raw = cachedParseTags(content);
+  if (raw.length <= 1) return memoPut(uniqueTagsCache, content, raw);
+  const seen = new Set<string>();
+  const out: TagRef[] = [];
+  for (const ref of raw) {
+    if (seen.has(ref.key)) continue;
+    seen.add(ref.key);
+    out.push(ref);
+  }
+  return memoPut(uniqueTagsCache, content, out);
 }
 
 export function computeStats(notes: NoteView[]): { total: number; chars: number; days: number } {
@@ -237,10 +268,7 @@ export interface TagCount {
 export function tagCounts(notes: NoteView[]): TagCount[] {
   const map = new Map<string, TagCount>();
   for (const n of activeNotes(notes)) {
-    const seen = new Set<string>();
-    for (const t of cachedParseTags(n.content)) {
-      if (seen.has(t.key)) continue;
-      seen.add(t.key);
+    for (const t of cachedUniqueTags(n.content)) {
       const cur = map.get(t.key);
       if (cur) cur.count += 1;
       else map.set(t.key, { key: t.key, name: t.name, count: 1 });
@@ -273,8 +301,10 @@ interface MutableTagNode {
   key: string;
   name: string;
   segment: string;
-  self: Set<string>;
-  all: Set<string>;
+  selfCount: number;
+  totalCount: number;
+  /** 最近一次计入 totalCount 的卡片 id：同一张卡片命中父子多个标签时只计一次，无需为每个节点保留全量 Set */
+  lastNoteId: string;
   children: Map<string, MutableTagNode>;
 }
 
@@ -282,32 +312,30 @@ interface MutableTagNode {
 export function buildTagTree(notes: NoteView[], meta: TagMetaMap = {}): TagNode[] {
   const roots = new Map<string, MutableTagNode>();
   for (const n of activeNotes(notes)) {
-    const seen = new Set<string>();
-    for (const t of cachedParseTags(n.content)) {
-      if (seen.has(t.key)) continue;
-      seen.add(t.key);
+    for (const t of cachedUniqueTags(n.content)) {
       const keySegs = t.key.split('/');
       const nameSegs = t.name.split('/');
       let level = roots;
       let node: MutableTagNode | undefined;
+      let key = '';
+      let name = '';
       for (let i = 0; i < keySegs.length; i += 1) {
-        const key = keySegs.slice(0, i + 1).join('/');
+        const seg = keySegs[i] ?? '';
+        key = i === 0 ? seg : `${key}/${seg}`;
+        const nameSeg = nameSegs[i] ?? seg;
+        name = i === 0 ? nameSeg : `${name}/${nameSeg}`;
         node = level.get(key);
         if (!node) {
-          node = {
-            key,
-            name: nameSegs.slice(0, i + 1).join('/'),
-            segment: nameSegs[i] ?? keySegs[i] ?? '',
-            self: new Set(),
-            all: new Set(),
-            children: new Map(),
-          };
+          node = { key, name, segment: nameSeg, selfCount: 0, totalCount: 0, lastNoteId: '', children: new Map() };
           level.set(key, node);
         }
-        node.all.add(n.id);
+        if (node.lastNoteId !== n.id) {
+          node.lastNoteId = n.id;
+          node.totalCount += 1;
+        }
         level = node.children;
       }
-      if (node) node.self.add(n.id);
+      if (node) node.selfCount += 1;
     }
   }
   return toTagNodes(roots, meta);
@@ -319,8 +347,8 @@ function toTagNodes(map: Map<string, MutableTagNode>, meta: TagMetaMap): TagNode
       key: m.key,
       name: m.name,
       segment: m.segment,
-      selfCount: m.self.size,
-      totalCount: m.all.size,
+      selfCount: m.selfCount,
+      totalCount: m.totalCount,
       pinned: meta[m.key]?.pinned === true,
       icon: meta[m.key]?.icon ?? null,
       order: meta[m.key]?.order ?? null,
@@ -369,7 +397,7 @@ export function filterByTag<T extends NoteView>(notes: T[], tagQuery: string): T
   const prefix = raw.endsWith('/*');
   const key = prefix ? raw.slice(0, -2) : raw;
   return activeNotes(notes).filter((n) =>
-    cachedParseTags(n.content).some((t) => (prefix ? t.key === key || t.key.startsWith(`${key}/`) : t.key === key)),
+    cachedUniqueTags(n.content).some((t) => (prefix ? t.key === key || t.key.startsWith(`${key}/`) : t.key === key)),
   );
 }
 

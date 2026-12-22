@@ -663,6 +663,105 @@
     width: 100%;
   }
 
+  /* ---------- 账号与安全：密码可见切换、校验反馈、新 Token 提示块 ---------- */
+  .settings-pw-wrap {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .settings-pw-wrap .field {
+    padding-right: 42px;
+  }
+
+  .settings-pw-toggle {
+    position: absolute;
+    top: 50%;
+    right: 3px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transform: translateY(-50%);
+    transition:
+      color var(--dur-fast) ease,
+      background-color var(--dur-fast) ease;
+  }
+
+  .settings-pw-toggle:hover:not(:disabled) {
+    background: var(--accent-wash);
+    color: var(--ink);
+  }
+
+  .settings-pw-toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .settings-pw-toggle:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+
+  .settings-feedback {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 11px 18px 12px;
+    border-top: 1px solid var(--line-hair);
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--ink-muted-strong);
+  }
+
+  .settings-feedback svg {
+    flex: none;
+    margin-top: 2px;
+    color: var(--accent);
+  }
+
+  .settings-card > .settings-feedback + .settings-row,
+  .settings-card > .settings-feedback + .settings-empty,
+  .settings-card > .settings-feedback + .settings-skeleton {
+    border-top: 1px solid var(--line-hair);
+  }
+
+  .settings-fresh {
+    display: grid;
+    gap: 10px;
+    padding: 14px 18px 16px;
+    background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+  }
+
+  .settings-card > .settings-row + .settings-fresh,
+  .settings-card > .settings-fresh + .settings-row,
+  .settings-card > .settings-fresh + .settings-empty {
+    border-top: 1px solid var(--line-hair);
+  }
+
+  .settings-fresh-title {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.6;
+    color: var(--ink);
+  }
+
+  .settings-fresh .field {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    letter-spacing: 0.01em;
+    min-height: 38px;
+  }
+
   .settings-form-foot {
     display: flex;
     flex-wrap: wrap;
@@ -683,6 +782,19 @@
     font-size: 12.5px;
     line-height: 1.6;
     color: var(--ink-muted);
+  }
+
+  /* 修改密码 / 账号状态行：校验提示与图标对齐，图标用金色呼应强调色 */
+  .settings-form-note.settings-form-status,
+  .settings-form-error.settings-form-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .settings-form-status svg {
+    flex: none;
+    color: var(--accent);
   }
 
   .settings-inline-error {
@@ -1271,6 +1383,10 @@
     text-decoration: line-through;
   }
 
+  .settings-device.is-revoked .settings-device-badge {
+    opacity: 0.55;
+  }
+
   .settings-device.is-revoked .settings-device-platform {
     opacity: 0.75;
   }
@@ -1281,10 +1397,22 @@
     width: 100%;
   }
 
+  /* 不可逆操作（删除账号）的确认块：淡红底 + 细描边，提醒这是最后一步 */
+  .settings-revoke.is-danger {
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--danger) 5%, var(--surface));
+  }
+
   .settings-revoke-text {
     font-size: 12.5px;
     line-height: 1.6;
     color: var(--ink);
+  }
+
+  .settings-revoke.is-danger .settings-revoke-text {
+    color: var(--ink-muted-strong);
   }
 
   .settings-keys,
@@ -1821,6 +1949,20 @@
 
     .settings-empty {
       padding: 14px 15px;
+    }
+
+    .settings-pw-toggle {
+      right: 2px;
+      width: 40px;
+      height: 40px;
+    }
+
+    .settings-feedback {
+      padding: 10px 15px 11px;
+    }
+
+    .settings-fresh {
+      padding: 13px 15px 15px;
     }
 
     .settings-keys {

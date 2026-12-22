@@ -8,10 +8,7 @@
     padding: 16px 16px 12px;
   }
 
-  /* 贴顶时用近乎不透明的纸底色代替磨砂模糊：滚动中每帧重采样整块视口的 backdrop-filter 是主要掉帧源 */
-  .composer-dock.is-stuck {
-    background: color-mix(in srgb, var(--bg) 94%, transparent);
-  }
+  /* 吸顶状态（is-stuck）不铺设底色：只留输入台纸片本身，避免滚动时出现一圈矩形背景框 */
 
   .composer-dock-tag {
     padding-top: 20px;

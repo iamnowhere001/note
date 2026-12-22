@@ -36,5 +36,5 @@ export function useSettingsList<T>(
     };
   }, [baseUrl, enabled, fetcher, tick]);
 
-  return { items, status, reload };
+  return { items, setItems, status, reload };
 }

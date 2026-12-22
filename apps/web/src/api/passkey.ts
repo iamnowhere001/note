@@ -47,14 +47,21 @@ function descriptors(list: PasskeyCredentialDescriptor[]): PublicKeyCredentialDe
   }));
 }
 
-function webauthnError(err: unknown): string {
+function webauthnError(err: unknown): { message: string; cancelled?: boolean } {
   const name = err instanceof DOMException ? err.name : '';
-  if (name === 'NotAllowedError' || name === 'AbortError') return '已取消或超时，请重试。';
-  if (name === 'InvalidStateError') return '这个设备上已经登记过该 Passkey。';
-  return 'Passkey 操作没有完成，请重试或改用密码登录。';
+  if (name === 'NotAllowedError' || name === 'AbortError') return { cancelled: true, message: '已取消或超时，请重试。' };
+  if (name === 'InvalidStateError') return { message: '这个设备上已经登记过该 Passkey。' };
+  return { message: 'Passkey 操作没有完成，请重试或改用密码登录。' };
 }
 
-export async function addPasskey(baseUrl: string, name: string): Promise<{ ok: boolean; message?: string }> {
+export interface PasskeyAddResult {
+  ok: boolean;
+  message?: string;
+  /** 用户取消或系统验证超时：不是错误，面板按普通提示展示 */
+  cancelled?: boolean;
+}
+
+export async function addPasskey(baseUrl: string, name: string): Promise<PasskeyAddResult> {
   if (!passkeySupported()) return { ok: false, message: '当前环境不支持 Passkey，请用密码登录。' };
   try {
     const opts = await passkeyRegisterOptions(baseUrl);
@@ -71,7 +78,7 @@ export async function addPasskey(baseUrl: string, name: string): Promise<{ ok: b
         timeout: opts.timeout,
       },
     })) as PublicKeyCredential | null;
-    if (!cred) return { ok: false, message: '已取消或超时，请重试。' };
+    if (!cred) return { ok: false, cancelled: true, message: '已取消或超时，请重试。' };
     const response = cred.response as AuthenticatorAttestationResponse;
     const transports = typeof response.getTransports === 'function' ? response.getTransports() : [];
     return await passkeyRegisterVerify(baseUrl, {
@@ -82,7 +89,7 @@ export async function addPasskey(baseUrl: string, name: string): Promise<{ ok: b
       transports,
     });
   } catch (err) {
-    return { ok: false, message: webauthnError(err) };
+    return { ok: false, ...webauthnError(err) };
   }
 }
 
@@ -111,6 +118,6 @@ export async function signInWithPasskey(baseUrl: string): Promise<AuthResult & {
       ...(response.userHandle ? { userHandle: bytesToB64url(response.userHandle) } : {}),
     });
   } catch (err) {
-    return { ok: false, status: 0, message: webauthnError(err) };
+    return { ok: false, status: 0, message: webauthnError(err).message };
   }
 }

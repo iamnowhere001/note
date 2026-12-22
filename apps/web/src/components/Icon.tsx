@@ -334,6 +334,38 @@ export function IconMonitor({ size = 16, className }: IconProps) {
     </svg>
   );
 }
+
+/** 眼睛：显示密码 */
+export function IconEye({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M2.8 12c2-3.6 5.2-5.5 9.2-5.5s7.2 1.9 9.2 5.5c-2 3.6-5.2 5.5-9.2 5.5s-7.2-1.9-9.2-5.5Z" />
+      <circle cx="12" cy="12" r="2.6" />
+    </svg>
+  );
+}
+
+/** 划掉的眼睛：隐藏密码 */
+export function IconEyeOff({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M4 4.5 20 19.5" />
+      <path d="M9.9 6.7c.7-.1 1.4-.2 2.1-.2 4 0 7.2 1.9 9.2 5.5-1 1.8-2.5 3.2-4.3 4.1" />
+      <path d="M6.7 8.3C4.9 9.3 3.6 10.6 2.8 12c2 3.6 5.2 5.5 9.2 5.5 1.2 0 2.3-.2 3.4-.5" />
+      <path d="M10.2 10.2a2.6 2.6 0 0 0 3.6 3.6" />
+    </svg>
+  );
+}
+
+/** 钥匙：个人 API Token */
+export function IconKey({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <circle cx="8" cy="15.5" r="3.5" />
+      <path d="m10.6 13 8.4-8.4M16 7.6l2.6 2.6M13.2 10.4l2 2" />
+    </svg>
+  );
+}
 export function IconImage({ size = 16, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>

@@ -32,6 +32,7 @@ import {
   storageUsedPercent,
   syncRevokeCurrentConfirm,
 } from './settingsCopy.ts';
+import { accountLastUsed, passkeyAdded, passwordNeedMore } from './accountSecurityCopy.ts';
 
 describe('设置文案辅助', () => {
   it('连接信息文件只含地址、邮箱与协议，不含任何密钥/密码', () => {
@@ -157,5 +158,16 @@ describe('设置文案辅助', () => {
     expect(aboutUpdateInstallingTitle('0.2.0')).toBe('正在安装更新 v0.2.0…');
     expect(aboutUpdateReadyDesc('0.2.0')).toContain('重启 Note 后生效');
     expect(aboutUpdateReadyDesc('0.2.0')).toContain('下次启动');
+  });
+
+  it('账号与安全：密码还差位数、Passkey 添加提示与相对使用时间', () => {
+    expect(passwordNeedMore(4)).toBe('还差 4 位（至少 12 位）');
+    expect(passkeyAdded('MacBook Touch ID')).toBe('已添加「MacBook Touch ID」，下次可直接用它免密登录。');
+    const now = 10_000_000;
+    expect(accountLastUsed(null, now)).toBe('从未使用');
+    expect(accountLastUsed(now - 20_000, now)).toBe('最近使用：刚刚');
+    expect(accountLastUsed(now - 5 * 60_000, now)).toBe('最近使用：5 分钟前');
+    expect(accountLastUsed(now - 3 * 3_600_000, now)).toBe('最近使用：3 小时前');
+    expect(accountLastUsed(now - 2 * 86_400_000, now)).toBe('最近使用：2 天前');
   });
 });

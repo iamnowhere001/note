@@ -81,6 +81,24 @@ describe('本地镜像只读快照复用（性能）', () => {
     expect(store.listNotesReadonly()[0]).toBe(store.listNotesReadonly()[0]);
   });
 
+  it('卡片版本号只在卡片增删改/整库替换时递增，待同步队列与设置变更保持稳定', () => {
+    const store = new TestMirrorStore(snapshot([note('a')]));
+    const rev0 = store.noteRevision();
+    store.putPending({ mutationId: 'm1', noteId: 'a', baseRev: 0, editSeq: 1, payload: note('a'), createdAt: 1 });
+    store.putSetting({ value: { theme: 'dark' }, serverRev: 0, dirty: false, localEditSeq: 0, pending: null });
+    store.putMeta({ ...DEFAULT_META, lastSyncAt: 123 });
+    expect(store.noteRevision()).toBe(rev0);
+
+    store.putNote({ ...note('a'), content: '改' });
+    expect(store.noteRevision()).toBeGreaterThan(rev0);
+    const rev1 = store.noteRevision();
+    store.deleteNote('a');
+    expect(store.noteRevision()).toBeGreaterThan(rev1);
+    const rev2 = store.noteRevision();
+    store.importSnapshot({ v: 1, ...snapshot([note('b')]) });
+    expect(store.noteRevision()).toBeGreaterThan(rev2);
+  });
+
   it('导入快照、重置与清空后旧只读快照全部失效', () => {
     const store = new TestMirrorStore(snapshot([note('a')]));
     const before = store.listNotesReadonly().find((n) => n.id === 'a')!;

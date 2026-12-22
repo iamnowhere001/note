@@ -68,7 +68,7 @@ export async function fetchApiTokens(baseUrl: string): Promise<ApiTokenInfo[]> {
     credentials: credentialsFor(),
     headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
   });
-  if (res.status !== 200) return [];
+  if (res.status !== 200) throw new Error(`Token 列表读取失败（${res.status}）`);
   const body = (await res.json().catch(() => null)) as { tokens?: ApiTokenInfo[] } | null;
   return body?.tokens ?? [];
 }
@@ -131,7 +131,7 @@ export async function fetchPasskeys(baseUrl: string): Promise<PasskeyInfo[]> {
     credentials: credentialsFor(),
     headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
   });
-  if (res.status !== 200) return [];
+  if (res.status !== 200) throw new Error(`Passkey 列表读取失败（${res.status}）`);
   const body = (await res.json().catch(() => null)) as { passkeys?: PasskeyInfo[] } | null;
   return body?.passkeys ?? [];
 }

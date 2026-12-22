@@ -1,6 +1,5 @@
 /** 「全部笔记」侧栏分类筛选：无标签 / 有图片 / 有链接（纯函数，可单测） */
-import { parseTags } from '@note/core';
-import { activeNotes, type NoteView } from './view.ts';
+import { activeNotes, cachedUniqueTags, type NoteView } from './view.ts';
 
 /** 分类键：路由 `#/category/<key>` 与侧栏子项共用 */
 export type NoteCategory = 'untagged' | 'has-image' | 'has-link';
@@ -21,7 +20,7 @@ export function hasLink(content: string): boolean {
 export function noteMatchesCategory(note: NoteView, category: NoteCategory): boolean {
   switch (category) {
     case 'untagged':
-      return parseTags(note.content).length === 0;
+      return cachedUniqueTags(note.content).length === 0;
     case 'has-image':
       return note.attachmentIds.length > 0;
     case 'has-link':
@@ -35,13 +34,13 @@ export function filterByCategory<T extends NoteView>(notes: T[], category: NoteC
   return activeNotes(notes).filter((n) => noteMatchesCategory(n, category));
 }
 
-/** 各分类下的笔记数（只数未删除的笔记，侧栏分类子项展示用） */
+/** 各分类下的笔记数（只数未删除的笔记，侧栏分类子项展示用）；单次遍历统计，避免每张卡片重复解析三次 */
 export function countByCategory(notes: NoteView[]): Record<NoteCategory, number> {
   const counts: Record<NoteCategory, number> = { untagged: 0, 'has-image': 0, 'has-link': 0 };
   for (const note of activeNotes(notes)) {
-    for (const key of NOTE_CATEGORIES) {
-      if (noteMatchesCategory(note, key)) counts[key] += 1;
-    }
+    if (cachedUniqueTags(note.content).length === 0) counts.untagged += 1;
+    if (note.attachmentIds.length > 0) counts['has-image'] += 1;
+    if (hasLink(note.content)) counts['has-link'] += 1;
   }
   return counts;
 }

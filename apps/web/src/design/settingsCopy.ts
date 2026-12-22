@@ -16,7 +16,7 @@ export const SETTINGS_COPY = {
   settingsSecStorage: '缓存',
   settingsSecStorageSub: '本机存储占用、图片缓存与本地数据。',
   settingsSecAccount: '账号与安全',
-  settingsSecAccountSub: '修改密码，或删除账号与云端数据。',
+  settingsSecAccountSub: '修改密码、管理 Passkey 与 API Token，或删除账号与云端数据。',
   railLocalTitle: '仅保存在本机',
   railLocalDesc: '连接自己的服务器后可在多设备间同步。',
   railCloudTitle: '云端同步已开启',
@@ -233,7 +233,7 @@ export const SETTINGS_COPY = {
   passkeyGroup: 'Passkey（免密登录）',
   passkeyDesc: '用这台设备的指纹、面容或安全密钥直接登录，不用输入密码；密码登录仍然可用。',
   passkeyNameLabel: 'Passkey 名称',
-  passkeyNamePlaceholder: '例如：MacBook Touch ID',
+  passkeyNamePlaceholder: '例如：MacBook',
   passkeyAdd: '添加 Passkey',
   passkeyRemove: '移除',
   passkeyDefaultName: '我的 Passkey',
@@ -247,7 +247,7 @@ export const SETTINGS_COPY = {
   apiTokensGroup: '个人 API Token',
   apiTokensDesc: '给快捷指令、Raycast、脚本或 Agent 用：发送一条纯文本卡片，或只读最近卡片。',
   apiTokenNameLabel: 'Token 名称',
-  apiTokenNamePlaceholder: '例如：Raycast 快捷指令',
+  apiTokenNamePlaceholder: '例如：Raycast',
   apiTokenCreate: '生成 Token',
   apiTokenCreatedOnce: '新 Token 只显示这一次，请立即复制保存：',
   apiTokenCopy: '复制',
@@ -534,16 +534,8 @@ export function apiTokenRevokeConfirm(name: string): string {
   return `撤销「${name}」后，使用它的脚本或快捷指令会立即失效。`;
 }
 
-export function apiTokenLastUsed(ts: number | null, date: string): string {
-  return ts === null ? '从未使用' : `最近使用：${date}`;
-}
-
 export function passkeyRemoveConfirm(name: string): string {
   return `移除「${name}」后将无法再用它登录。`;
-}
-
-export function passkeyLastUsed(ts: number | null, date: string): string {
-  return ts === null ? '从未使用' : `最近使用：${date}`;
 }
 
 export function aboutVersionLabel(version: string): string {
