@@ -1,276 +1,11 @@
 /** Web 端与 Worker 的 HTTP 通道：同源或配置的 Worker 地址；Web 用 HttpOnly Cookie，桌面端用 Bearer token。 */
-import { PROTOCOL_VERSION, uuidv7, type PullResponse, type PushResponse } from '@note/core';
+import { PROTOCOL_VERSION, type PullResponse, type PushResponse, type SnapshotResponse } from '@note/core';
 import type { SyncTransport } from '@note/sync';
-import { DEFAULT_KDF, validateAuthParams } from './authParams.ts';
 import type { BackupManifest, BackupPart } from '../domain/transfer/backup.ts';
-import { clearDesktopToken, readDesktopToken, saveDesktopToken } from './desktopToken.ts';
-import { isTauri } from '../app/tauri.ts';
-
-/** Web 同源依赖 HttpOnly Cookie；桌面端跨源用 Authorization: Bearer（不携带 Cookie） */
-export function credentialsFor(): RequestCredentials {
-  return isTauri() ? 'omit' : 'include';
-}
-
-export function authHeaders(baseUrl: string, extra: Record<string, string> = {}): Record<string, string> {
-  const headers: Record<string, string> = { ...extra };
-  if (isTauri()) {
-    const token = readDesktopToken(baseUrl);
-    if (token) headers.authorization = `Bearer ${token}`;
-  }
-  return headers;
-}
-
-function hasDesktopToken(baseUrl: string): boolean {
-  return !isTauri() || readDesktopToken(baseUrl) !== null;
-}
-
-async function postJson<T>(baseUrl: string, path: string, body: unknown): Promise<{ status: number; body: T }> {
-  const res = await fetch(`${baseUrl}${path}`, {
-    method: 'POST',
-    credentials: credentialsFor(),
-    headers: authHeaders(baseUrl, { 'content-type': 'application/json', 'x-note-protocol': String(PROTOCOL_VERSION) }),
-    body: JSON.stringify(body),
-  });
-  const parsed = (await res.json().catch(() => null)) as T;
-  return { status: res.status, body: parsed };
-}
-
-export function deviceIdOf(): string {
-  const KEY = 'note.deviceId';
-  try {
-    const existing = localStorage.getItem(KEY);
-    if (existing) return existing;
-  } catch {
-    // ignore
-  }
-  const id = uuidv7();
-  try {
-    localStorage.setItem(KEY, id);
-  } catch {
-    // ignore
-  }
-  return id;
-}
-
-export function deviceName(): string {
-  try {
-    const ua = navigator.userAgent;
-    if (isTauri()) {
-      if (/Macintosh|Mac OS X/.test(ua)) return 'Mac 桌面端';
-      if (/Windows/.test(ua)) return 'Windows 桌面端';
-      return '桌面端';
-    }
-    if (/iPhone|iPad/.test(ua)) return 'iOS Safari';
-    if (/Android/.test(ua)) return 'Android 浏览器';
-    if (/Macintosh/.test(ua)) return 'Mac 浏览器';
-    if (/Windows/.test(ua)) return 'Windows 浏览器';
-  } catch {
-    // ignore
-  }
-  return 'Web 浏览器';
-}
-
-function devicePayload(): { id: string; name: string; platform: string } {
-  return { id: deviceIdOf(), name: deviceName(), platform: isTauri() ? 'desktop' : 'web' };
-}
-
-function deviceChannel(): 'web' | 'desktop' {
-  return isTauri() ? 'desktop' : 'web';
-}
-
-export interface AuthParams {
-  needsSetup: boolean;
-  salt: string | null;
-  kdf: { alg: string; m: number; t: number; p: number } | null;
-  email: string | null;
-}
-
-function randomSaltBase64(bytes = 16): string {
-  const buf = new Uint8Array(bytes);
-  crypto.getRandomValues(buf);
-  let bin = '';
-  for (const b of buf) bin += String.fromCharCode(b);
-  return btoa(bin);
-}
-
-function base64ToBytes(b64: string): Uint8Array {
-  const bin = atob(b64);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
-  return out;
-}
-
-/** 客户端派生 authKey = Argon2id(密码, salt, kdf)；服务端只见其 SHA-256 */
-export async function deriveAuthKey(password: string, saltB64: string, kdf: { m: number; t: number; p: number }): Promise<string> {
-  // 登录 KDF 体积较大且只在登录 / 改密时需要：按需加载，不占首屏解析
-  const { argon2id } = await import('hash-wasm');
-  return argon2id({
-    password,
-    salt: base64ToBytes(saltB64),
-    parallelism: kdf.p,
-    iterations: kdf.t,
-    memorySize: kdf.m,
-    hashLength: 32,
-    outputType: 'hex',
-  });
-}
-
-export async function fetchAuthParams(baseUrl: string): Promise<AuthParams & { status: number }> {
-  const res = await fetch(`${baseUrl}/api/v1/auth/params`, {
-    credentials: credentialsFor(),
-    headers: { 'x-note-protocol': String(PROTOCOL_VERSION) },
-  });
-  const body = (await res.json().catch(() => null)) as AuthParams | null;
-  if (!body) return { status: res.status, needsSetup: false, salt: null, kdf: null, email: null };
-  return { ...body, status: res.status };
-}
-
-export interface HealthInfo {
-  name: string;
-  protocol: number;
-  minProtocol: number;
-  needsSetup: boolean;
-  version?: string;
-}
-
-export interface HealthResult {
-  ok: boolean;
-  compatible: boolean;
-  status: number;
-  info?: HealthInfo;
-  message?: string;
-}
-
-const QUICK_TIMEOUT_MS = 8_000; // 健康检测/设备/备份轻请求超时，避免无响应时一直转圈
-/** 测试连接：免鉴权 `GET /api/v1/health`，同时校验协议版本是否与当前客户端一致 */
-export async function fetchHealth(baseUrl: string): Promise<HealthResult> {
-  if (!baseUrl) return { ok: false, compatible: false, status: 0, message: '还没有填写服务器地址' };
-  try {
-    const res = await fetch(`${baseUrl}/api/v1/health`, {
-      credentials: credentialsFor(),
-      headers: { 'x-note-protocol': String(PROTOCOL_VERSION) },
-      signal: AbortSignal.timeout(QUICK_TIMEOUT_MS),
-    });
-    const info = (await res.json().catch(() => null)) as HealthInfo | null;
-    if (!res.ok || !info || typeof info.protocol !== 'number') {
-      return { ok: false, compatible: false, status: res.status, message: `服务器返回了无法识别的结果（${res.status}）` };
-    }
-    const compatible = info.protocol === PROTOCOL_VERSION;
-    return compatible
-      ? { ok: true, compatible: true, status: res.status, info }
-      : { ok: true, compatible: false, status: res.status, info, message: '服务器与本机客户端的同步协议版本不一致，请把两边都升级到最新版。' };
-  } catch {
-    return { ok: false, compatible: false, status: 0, message: '无法连接服务器，请检查地址与网络。' };
-  }
-}
-
-export interface AuthResult {
-  ok: boolean;
-  status: number;
-  message?: string;
-  needsSetup?: boolean;
-}
-
-async function finishAuth(res: { status: number; body: Record<string, unknown> | null }): Promise<AuthResult> {
-  if (res.status === 200) return { ok: true, status: 200 };
-  const msg = typeof res.body?.message === 'string' ? res.body.message : `请求失败（${res.status}）`;
-  return { ok: false, status: res.status, message: msg };
-}
-
-export async function setupAccount(
-  baseUrl: string,
-  input: { setupToken: string; email: string; password: string },
-): Promise<AuthResult> {
-  const salt = randomSaltBase64(16);
-  const kdfJson = JSON.stringify(DEFAULT_KDF);
-  const authKey = await deriveAuthKey(input.password, salt, DEFAULT_KDF);
-  const res = await postJson<Record<string, unknown> | null>(baseUrl, '/api/v1/auth/setup', {
-    setupToken: input.setupToken,
-    email: input.email,
-    salt,
-    kdf: kdfJson,
-    authKey,
-    device: devicePayload(),
-    channel: deviceChannel(),
-  });
-  return rememberDesktopToken(baseUrl, res);
-}
-
-export async function loginAccount(baseUrl: string, email: string, password: string): Promise<AuthResult> {
-  const params = await fetchAuthParams(baseUrl);
-  if (params.needsSetup) return { ok: false, status: 200, needsSetup: true, message: '这个服务器尚未初始化，请先填写 SETUP_TOKEN 完成初始化。' };
-  if (!params.salt || !params.kdf) return { ok: false, status: 500, message: '服务器返回的登录参数不完整。' };
-  const checked = validateAuthParams({ salt: params.salt, kdf: params.kdf });
-  if (!checked) return { ok: false, status: 400, message: '服务器返回的加密参数不受支持，已拒绝登录。' };
-  const authKey = await deriveAuthKey(password, checked.salt, checked.kdf);
-  const res = await postJson<Record<string, unknown> | null>(baseUrl, '/api/v1/auth/login', {
-    email: email.trim().toLowerCase(),
-    authKey,
-    device: devicePayload(),
-    channel: deviceChannel(),
-  });
-  return rememberDesktopToken(baseUrl, res);
-}
-
-/** 桌面端登录/初始化成功后，响应体会带 token（Web 渠道走 HttpOnly Cookie，不返回 token） */
-async function rememberDesktopToken(
-  baseUrl: string,
-  res: { status: number; body: Record<string, unknown> | null },
-): Promise<AuthResult> {
-  const result = await finishAuth(res);
-  if (result.ok && isTauri()) {
-    const token = typeof res.body?.token === 'string' ? res.body.token : '';
-    if (token) saveDesktopToken(baseUrl, token);
-  }
-  return result;
-}
-
-export async function logoutAccount(baseUrl: string): Promise<void> {
-  try {
-    await fetch(`${baseUrl}/api/v1/auth/logout`, {
-      method: 'POST',
-      credentials: credentialsFor(),
-      headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
-    });
-  } catch {
-    // 离线也照常清掉本机会话
-  }
-  clearDesktopToken(baseUrl);
-}
-
-/** 修改密码：新随机盐 + 新 authKey；服务端只存 SHA-256(authKey)，并撤销其他会话 */
-export async function changePassword(baseUrl: string, newPassword: string): Promise<AuthResult> {
-  const salt = randomSaltBase64(16);
-  const kdfJson = JSON.stringify(DEFAULT_KDF);
-  const newAuthKey = await deriveAuthKey(newPassword, salt, DEFAULT_KDF);
-  const res = await fetch(`${baseUrl}/api/v1/account/password`, {
-    method: 'POST',
-    credentials: credentialsFor(),
-    headers: authHeaders(baseUrl, { 'content-type': 'application/json', 'x-note-protocol': String(PROTOCOL_VERSION) }),
-    body: JSON.stringify({ newSalt: salt, newKdf: kdfJson, newAuthKey }),
-  });
-  const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
-  return finishAuth({ status: res.status, body });
-}
-
-/** 删除账号与全部云端数据：用当前密码派生 authKey 做二次确认 */
-export async function deleteAccount(baseUrl: string, password: string): Promise<AuthResult> {
-  const params = await fetchAuthParams(baseUrl);
-  if (params.needsSetup || !params.salt || !params.kdf) return { ok: false, status: 400, message: '当前服务器尚未初始化。' };
-  const checked = validateAuthParams({ salt: params.salt, kdf: params.kdf });
-  if (!checked) return { ok: false, status: 400, message: '服务器返回的加密参数不受支持，已拒绝操作。' };
-  const authKey = await deriveAuthKey(password, checked.salt, checked.kdf);
-  const res = await fetch(`${baseUrl}/api/v1/account`, {
-    method: 'DELETE',
-    credentials: credentialsFor(),
-    headers: authHeaders(baseUrl, { 'content-type': 'application/json', 'x-note-protocol': String(PROTOCOL_VERSION) }),
-    body: JSON.stringify({ confirm: 'DELETE', authKey }),
-  });
-  const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
-  const result = await finishAuth({ status: res.status, body });
-  if (result.ok) clearDesktopToken(baseUrl);
-  return result;
-}
+import { QUICK_TIMEOUT_MS, authHeaders, credentialsFor, devicePayload, deviceChannel, hasDesktopToken, postJson } from './http.ts';
+import { rememberDesktopToken, type AuthResult } from './accountApi.ts';
+export * from './http.ts';
+export * from './accountApi.ts';
 
 export interface MeInfo {
   email: string;
@@ -578,13 +313,17 @@ export function httpTransport(baseUrl: string): SyncTransport {
         | { error: string; message: string };
       return { status: res.status, body };
     },
-    async maintenance() {
-      const res = await fetch(`${baseUrl}/api/v1/maintenance/run`, {
-        method: 'POST',
+    async snapshot(after, limit) {
+      const q = new URLSearchParams({ limit: String(limit) });
+      if (after !== null) q.set('after', after);
+      const res = await fetch(`${baseUrl}/api/v1/sync/snapshot?${q.toString()}`, {
         credentials: credentialsFor(),
         headers: authHeaders(baseUrl, protocol),
       });
-      return { status: res.status, body: await res.json().catch(() => null) };
+      const body = (await res.json().catch(() => ({ error: 'bad_response', message: '服务端返回了无法解析的内容' }))) as
+        | SnapshotResponse
+        | { error: string; message: string };
+      return { status: res.status, body };
     },
   };
 }
@@ -594,6 +333,6 @@ export function makeTransport(getBase: () => string): SyncTransport {
   return {
     push: (deviceId, mutations) => httpTransport(getBase()).push(deviceId, mutations),
     pull: (after, limit) => httpTransport(getBase()).pull(after, limit),
-    maintenance: () => httpTransport(getBase()).maintenance!(),
+    snapshot: (after, limit) => httpTransport(getBase()).snapshot(after, limit),
   };
 }

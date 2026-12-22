@@ -209,7 +209,7 @@ async function cmdUp() {
   log('\n完成 ✅');
   log(`  服务器地址：${url || '（未解析到 workers.dev 地址，请到 Cloudflare 控制台查看）'}`);
   log(`  初始化令牌：保存在 .env.selfhost（SETUP_TOKEN）`);
-  log('  下一步：打开上面的地址（未初始化会进入 /setup）→ 点「设置这台服务器」→ 输入 .env.selfhost 里的 SETUP_TOKEN → 打开连接链接预填密钥 → 设置邮箱和密码。');
+  log('  下一步：打开上面的地址（未初始化会进入 /setup）→ 填邮箱和密码创建第一个账号（若已写入 SETUP_TOKEN 机要，需在可选初始化口令里填入 .env.selfhost 里的 SETUP_TOKEN）。');
   log('  随时运行 `pnpm selfhost:doctor` 自检。');
 }
 

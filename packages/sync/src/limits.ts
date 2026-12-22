@@ -1,5 +1,5 @@
 /** 批量自适应：失败减半，连续成功 RESTORE_AFTER 次恢复一档（v3.0 §6.3） */
-import { DEFAULT_PULL_LIMIT, DEFAULT_PUSH_LIMIT, MAX_PULL_LIMIT } from '@note/core';
+import { DEFAULT_PULL_LIMIT, DEFAULT_PUSH_LIMIT, MAX_PULL_LIMIT, MAX_PUSH_LIMIT } from '@note/core';
 import type { NoteStore } from './store.ts';
 
 export const RESTORE_AFTER = 20;
@@ -15,7 +15,7 @@ export function halveLimit(store: NoteStore, kind: 'push' | 'pull'): void {
 
 export function rampUpLimit(store: NoteStore, kind: 'push' | 'pull', serverLimits?: { push: number; pull: number }): void {
   const meta = store.getMeta();
-  const serverPushCap = Math.min(DEFAULT_PUSH_LIMIT, serverLimits?.push ?? DEFAULT_PUSH_LIMIT);
+  const serverPushCap = Math.min(MAX_PUSH_LIMIT, serverLimits?.push ?? DEFAULT_PUSH_LIMIT);
   const serverPullCap = Math.min(DEFAULT_PULL_LIMIT, serverLimits?.pull ?? DEFAULT_PULL_LIMIT);
   if (kind === 'push') {
     let pushLimit = meta.pushLimit;

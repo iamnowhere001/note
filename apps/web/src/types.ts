@@ -32,6 +32,8 @@ export type ThemeMode = 'system' | 'light' | 'dark';
 
 export interface SyncUiState {
   baseUrl: string;
+  syncEnabled: boolean;
+  sessionChecked: boolean;
   email: string | null;
   syncing: boolean;
   lastSyncAt: number | null;
@@ -60,9 +62,12 @@ export type ImportResult = { ok: true; notes: number } | { ok: false; message: s
 
 export interface SettingsCallbacks {
   setBaseUrl: (url: string) => void;
+  setSyncEnabled: (enabled: boolean) => void;
+  refreshSession: () => Promise<string | null>;
   login: (email: string, password: string) => Promise<string | null>;
   loginPasskey: () => Promise<string | null>;
   setup: (token: string, email: string, password: string) => Promise<string | null>;
+  pairClaim: (linkOrToken: string) => Promise<string | null>;
   logout: () => Promise<void>;
   syncNow: () => void;
   refreshDevices: () => Promise<void>;

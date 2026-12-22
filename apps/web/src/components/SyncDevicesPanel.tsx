@@ -15,6 +15,7 @@ import { IconMonitor, IconSync } from './Icon.tsx';
 import { SettingsGroup, SettingsLoadError, SettingsRow } from './SettingsPrimitives.tsx';
 
 interface Props {
+  label?: string;
   devices: DeviceInfo[];
   loading: boolean;
   error: boolean;
@@ -36,7 +37,7 @@ function DeviceSkeleton() {
   );
 }
 
-export function SyncDevicesPanel({ devices, loading, error, onRefresh, onRevoke }: Props) {
+export function SyncDevicesPanel({ label, devices, loading, error, onRefresh, onRevoke }: Props) {
   const currentDeviceId = deviceIdOf();
   const now = useNow();
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -60,7 +61,7 @@ export function SyncDevicesPanel({ devices, loading, error, onRefresh, onRevoke 
 
   return (
     <SettingsGroup
-      label={COPY.syncDevicesGroup}
+      label={label ?? COPY.syncDevicesGroup}
       action={
         <button
           type="button"

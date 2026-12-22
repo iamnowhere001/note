@@ -269,6 +269,10 @@ describe('设置页 flomo 导入回调', () => {
         status: 200,
         body: { changes: [], nextCursor: 0, hasMore: false, minCursor: 0, limits: { push: 3, pull: 50 } },
       }),
+      snapshot: async () => ({
+        status: 200,
+        body: { notes: [], setting: null, nextAfter: null, snapshotCursor: 0, hasMore: false, limits: { push: 3, pull: 50 } },
+      }),
     };
     const engine = new SyncEngine({ store, transport, deviceId: 'device-1', newId: () => uuidv7() });
     let refreshed = 0;
@@ -279,6 +283,8 @@ describe('设置页 flomo 导入回调', () => {
       engine,
       baseUrlRef: { current: '' },
       setBaseUrl: () => {},
+      setSyncEnabled: () => {},
+      refreshSession: async () => null,
       setEmail: () => {},
       setDevices: () => {},
       setProtocolTooOld: () => {},

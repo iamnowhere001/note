@@ -15,7 +15,6 @@ function emptySnapshot(): SnapshotData {
       pushStreak: 0,
       pullStreak: 0,
       lastSyncAt: null,
-      lastMaintenanceAt: null,
       lastBackupAt: null,
     },
   };

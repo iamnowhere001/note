@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { D1BlobStore, BLOB_CHUNK_BYTES } from './blobs.ts';
 import { freshDb } from './test/node-d1.ts';
 import { sha256Hex } from './util.ts';
-import { AUTH_KEY_A, PNG_BYTES, makeHarness, setupOwner } from './test/harness.ts';
+import { OWNER_PASSWORD, PNG_BYTES, makeHarness, setupOwner } from './test/harness.ts';
 
 describe('D1 分块对象存储（无 R2、不绑卡）', () => {
   it('跨多个 900KB 分块的写入与读出一致；sha256 不符拒绝写入', async () => {
@@ -81,7 +81,7 @@ describe('未绑定 R2 的 Worker：附件与备份落 D1', () => {
     const del = await h.request('/api/v1/account', {
       method: 'DELETE',
       token: a.token,
-      body: JSON.stringify({ confirm: 'DELETE', authKey: AUTH_KEY_A }),
+      body: JSON.stringify({ confirm: 'DELETE', password: OWNER_PASSWORD }),
     });
     expect(del.status).toBe(200);
     const rows = h.db.db.prepare('SELECT COUNT(*) AS n FROM blobs').get() as { n: number };

@@ -2,9 +2,9 @@
 import { z } from 'zod';
 import { graphemeLength, HARD_LENGTH_LIMIT } from './text.ts';
 
-export const PROTOCOL_VERSION = 2;
-export const DEFAULT_PUSH_LIMIT = 3;
-export const MAX_PUSH_LIMIT = 5;
+export const PROTOCOL_VERSION = 3;
+export const DEFAULT_PUSH_LIMIT = 20;
+export const MAX_PUSH_LIMIT = 50;
 export const DEFAULT_PULL_LIMIT = 50;
 export const MAX_PULL_LIMIT = 100;
 
@@ -123,5 +123,18 @@ export interface PullResponse {
   nextCursor: number;
   hasMore: boolean;
   minCursor: number;
+  /** after 低于服务端保留下限：客户端应清空本地并改走快照（协议 v3） */
+  reset?: boolean;
+  limits: { push: number; pull: number };
+}
+
+/** 协议 v3 快照分页响应（新设备 / cursor=0 / 重置后使用；按 id 游标翻页） */
+export interface SnapshotResponse {
+  notes: NoteSnapshot[];
+  setting: SettingState | null;
+  nextAfter: string | null;
+  hasMore: boolean;
+  /** 快照开始时的当前最大 seq：快照应用完毕后从这里继续增量拉取 */
+  snapshotCursor: number;
   limits: { push: number; pull: number };
 }

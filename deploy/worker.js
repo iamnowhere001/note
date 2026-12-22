@@ -1313,6 +1313,187 @@ var Hono3 = class extends Hono {
   }
 };
 
+// ../../packages/core/src/time.ts
+var MAX_CLOCK_SKEW_MS = 5 * 60 * 1e3;
+function clampCreatedAt(clientAt, now, maxSkewMs = MAX_CLOCK_SKEW_MS) {
+  if (!Number.isFinite(clientAt) || clientAt <= 0) return now;
+  const t = Math.trunc(clientAt);
+  return Math.min(t, now + maxSkewMs);
+}
+__name(clampCreatedAt, "clampCreatedAt");
+
+// ../../packages/core/src/uuid.ts
+function defaultRandom(n) {
+  const bytes = new Uint8Array(n);
+  globalThis.crypto.getRandomValues(bytes);
+  return bytes;
+}
+__name(defaultRandom, "defaultRandom");
+function uuidv7(now = Date.now(), random = defaultRandom) {
+  const bytes = new Uint8Array(16);
+  let ts = Math.max(0, Math.trunc(now));
+  for (let i = 5; i >= 0; i -= 1) {
+    bytes[i] = ts % 256;
+    ts = Math.floor(ts / 256);
+  }
+  const rnd = random(10);
+  for (let i = 0; i < 10; i += 1) bytes[6 + i] = rnd[i];
+  bytes[6] = bytes[6] & 15 | 112;
+  bytes[8] = bytes[8] & 63 | 128;
+  const hex3 = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex3.slice(0, 8)}-${hex3.slice(8, 12)}-${hex3.slice(12, 16)}-${hex3.slice(16, 20)}-${hex3.slice(20)}`;
+}
+__name(uuidv7, "uuidv7");
+var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function isUuid(s) {
+  return UUID_RE.test(s);
+}
+__name(isUuid, "isUuid");
+
+// ../../packages/core/src/merge.ts
+function splitLines(text) {
+  if (text.length === 0) return [];
+  return text.match(/[^\n]*\n|[^\n]+$/g) ?? [];
+}
+__name(splitLines, "splitLines");
+function hunksBetween(base, side) {
+  const n = base.length;
+  const m = side.length;
+  const dp = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+  for (let i2 = n - 1; i2 >= 0; i2 -= 1) {
+    const row = dp[i2];
+    const next = dp[i2 + 1];
+    for (let j2 = m - 1; j2 >= 0; j2 -= 1) {
+      row[j2] = base[i2] === side[j2] ? next[j2 + 1] + 1 : Math.max(next[j2], row[j2 + 1]);
+    }
+  }
+  const pairs = [];
+  let i = 0;
+  let j = 0;
+  while (i < n && j < m) {
+    if (base[i] === side[j]) {
+      pairs.push([i, j]);
+      i += 1;
+      j += 1;
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      i += 1;
+    } else {
+      j += 1;
+    }
+  }
+  const hunks = [];
+  let bc = 0;
+  let sc = 0;
+  for (const [bi, si] of pairs) {
+    if (bi > bc || si > sc) {
+      hunks.push({ baseStart: bc, baseEnd: bi, lines: side.slice(sc, si) });
+    }
+    bc = bi + 1;
+    sc = si + 1;
+  }
+  if (bc < n || sc < m) {
+    hunks.push({ baseStart: bc, baseEnd: n, lines: side.slice(sc, m) });
+  }
+  return hunks;
+}
+__name(hunksBetween, "hunksBetween");
+function overlaps(a, b) {
+  const aInsert = a.baseStart === a.baseEnd;
+  const bInsert = b.baseStart === b.baseEnd;
+  if (aInsert && bInsert) return a.baseStart === b.baseStart;
+  if (aInsert) return b.baseStart < a.baseStart && a.baseStart < b.baseEnd;
+  if (bInsert) return a.baseStart < b.baseStart && b.baseStart < a.baseEnd;
+  return a.baseStart < b.baseEnd && b.baseStart < a.baseEnd;
+}
+__name(overlaps, "overlaps");
+function renderRegion(base, hunks, cs, ce) {
+  const out = [];
+  let cur = cs;
+  for (const h of hunks) {
+    out.push(...base.slice(cur, h.baseStart));
+    out.push(...h.lines);
+    cur = h.baseEnd;
+  }
+  out.push(...base.slice(cur, ce));
+  return out;
+}
+__name(renderRegion, "renderRegion");
+function threeWayMerge(baseText, remoteText, localText) {
+  if (remoteText === localText) return { ok: true, text: remoteText };
+  if (remoteText === baseText) return { ok: true, text: localText };
+  if (localText === baseText) return { ok: true, text: remoteText };
+  const base = splitLines(baseText);
+  const remote = splitLines(remoteText);
+  const local = splitLines(localText);
+  const rh = hunksBetween(base, remote);
+  const lh = hunksBetween(base, local);
+  const all = [
+    ...rh.map((hunk) => ({ side: "r", hunk })),
+    ...lh.map((hunk) => ({ side: "l", hunk }))
+  ].sort((a, b) => a.hunk.baseStart - b.hunk.baseStart || a.hunk.baseEnd - b.hunk.baseEnd);
+  const out = [];
+  let baseCursor = 0;
+  let k = 0;
+  while (k < all.length) {
+    const first = all[k];
+    const cluster = [first];
+    let cs = first.hunk.baseStart;
+    let ce = first.hunk.baseEnd;
+    k += 1;
+    while (k < all.length) {
+      const next = all[k];
+      const covers2 = overlaps({ baseStart: cs, baseEnd: ce, lines: [] }, next.hunk) || // 插入点落在已扩展的编辑区内部
+      next.hunk.baseStart === next.hunk.baseEnd && cs < next.hunk.baseStart && next.hunk.baseStart < ce;
+      if (!covers2) break;
+      cluster.push(next);
+      cs = Math.min(cs, next.hunk.baseStart);
+      ce = Math.max(ce, next.hunk.baseEnd);
+      k += 1;
+    }
+    const clusterRemote = cluster.filter((t) => t.side === "r").map((t) => t.hunk);
+    const clusterLocal = cluster.filter((t) => t.side === "l").map((t) => t.hunk);
+    out.push(...base.slice(baseCursor, cs));
+    if (clusterRemote.length > 0 && clusterLocal.length > 0) {
+      const r = renderRegion(base, clusterRemote, cs, ce);
+      const l = renderRegion(base, clusterLocal, cs, ce);
+      if (r.join("") !== l.join("")) return { ok: false };
+      out.push(...r);
+    } else if (clusterRemote.length > 0) {
+      out.push(...renderRegion(base, clusterRemote, cs, ce));
+    } else {
+      out.push(...renderRegion(base, clusterLocal, cs, ce));
+    }
+    baseCursor = ce;
+  }
+  out.push(...base.slice(baseCursor));
+  return { ok: true, text: out.join("") };
+}
+__name(threeWayMerge, "threeWayMerge");
+var MAX_ATTACHMENTS = 9;
+function mergeAttachments(_baseIds, remoteIds, localIds) {
+  const out = [...remoteIds];
+  const seen = new Set(out);
+  for (const id of localIds) {
+    if (!seen.has(id)) {
+      out.push(id);
+      seen.add(id);
+    }
+  }
+  if (out.length > MAX_ATTACHMENTS) return { ok: false, reason: "too_many" };
+  return { ok: true, ids: out };
+}
+__name(mergeAttachments, "mergeAttachments");
+
+// ../../packages/core/src/text.ts
+var segmenter = new Intl.Segmenter("zh", { granularity: "grapheme" });
+function graphemeLength(text) {
+  let n = 0;
+  for (const _ of segmenter.segment(text)) n += 1;
+  return n;
+}
+__name(graphemeLength, "graphemeLength");
+var HARD_LENGTH_LIMIT = 1e4;
+
 // ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/external.js
 var external_exports = {};
 __export(external_exports, {
@@ -1567,7 +1748,7 @@ __export(external_exports, {
   uuid: () => uuid2,
   uuidv4: () => uuidv4,
   uuidv6: () => uuidv6,
-  uuidv7: () => uuidv7,
+  uuidv7: () => uuidv72,
   validate: () => validate,
   validateAsync: () => validateAsync,
   void: () => _void2,
@@ -18988,7 +19169,7 @@ __export(schemas_exports2, {
   uuid: () => uuid2,
   uuidv4: () => uuidv4,
   uuidv6: () => uuidv6,
-  uuidv7: () => uuidv7,
+  uuidv7: () => uuidv72,
   void: () => _void2,
   xid: () => xid2,
   xor: () => xor
@@ -19474,10 +19655,10 @@ function uuidv6(params) {
   return _uuidv6(ZodUUID, params);
 }
 __name(uuidv6, "uuidv6");
-function uuidv7(params) {
+function uuidv72(params) {
   return _uuidv7(ZodUUID, params);
 }
-__name(uuidv7, "uuidv7");
+__name(uuidv72, "uuidv7");
 var ZodURL = /* @__PURE__ */ $constructor("ZodURL", (inst, def) => {
   $ZodURL.init(inst, def);
   ZodStringFormat.init(inst, def);
@@ -21691,189 +21872,8 @@ function date4(params) {
 }
 __name(date4, "date");
 
-// ../../packages/core/src/time.ts
-var MAX_CLOCK_SKEW_MS = 5 * 60 * 1e3;
-function clampCreatedAt(clientAt, now, maxSkewMs = MAX_CLOCK_SKEW_MS) {
-  if (!Number.isFinite(clientAt) || clientAt <= 0) return now;
-  const t = Math.trunc(clientAt);
-  return Math.min(t, now + maxSkewMs);
-}
-__name(clampCreatedAt, "clampCreatedAt");
-
-// ../../packages/core/src/uuid.ts
-function defaultRandom(n) {
-  const bytes = new Uint8Array(n);
-  globalThis.crypto.getRandomValues(bytes);
-  return bytes;
-}
-__name(defaultRandom, "defaultRandom");
-function uuidv72(now = Date.now(), random = defaultRandom) {
-  const bytes = new Uint8Array(16);
-  let ts = Math.max(0, Math.trunc(now));
-  for (let i = 5; i >= 0; i -= 1) {
-    bytes[i] = ts % 256;
-    ts = Math.floor(ts / 256);
-  }
-  const rnd = random(10);
-  for (let i = 0; i < 10; i += 1) bytes[6 + i] = rnd[i];
-  bytes[6] = bytes[6] & 15 | 112;
-  bytes[8] = bytes[8] & 63 | 128;
-  const hex3 = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-  return `${hex3.slice(0, 8)}-${hex3.slice(8, 12)}-${hex3.slice(12, 16)}-${hex3.slice(16, 20)}-${hex3.slice(20)}`;
-}
-__name(uuidv72, "uuidv7");
-var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-function isUuid(s) {
-  return UUID_RE.test(s);
-}
-__name(isUuid, "isUuid");
-
-// ../../packages/core/src/merge.ts
-function splitLines(text) {
-  if (text.length === 0) return [];
-  return text.match(/[^\n]*\n|[^\n]+$/g) ?? [];
-}
-__name(splitLines, "splitLines");
-function hunksBetween(base, side) {
-  const n = base.length;
-  const m = side.length;
-  const dp = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
-  for (let i2 = n - 1; i2 >= 0; i2 -= 1) {
-    const row = dp[i2];
-    const next = dp[i2 + 1];
-    for (let j2 = m - 1; j2 >= 0; j2 -= 1) {
-      row[j2] = base[i2] === side[j2] ? next[j2 + 1] + 1 : Math.max(next[j2], row[j2 + 1]);
-    }
-  }
-  const pairs = [];
-  let i = 0;
-  let j = 0;
-  while (i < n && j < m) {
-    if (base[i] === side[j]) {
-      pairs.push([i, j]);
-      i += 1;
-      j += 1;
-    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
-      i += 1;
-    } else {
-      j += 1;
-    }
-  }
-  const hunks = [];
-  let bc = 0;
-  let sc = 0;
-  for (const [bi, si] of pairs) {
-    if (bi > bc || si > sc) {
-      hunks.push({ baseStart: bc, baseEnd: bi, lines: side.slice(sc, si) });
-    }
-    bc = bi + 1;
-    sc = si + 1;
-  }
-  if (bc < n || sc < m) {
-    hunks.push({ baseStart: bc, baseEnd: n, lines: side.slice(sc, m) });
-  }
-  return hunks;
-}
-__name(hunksBetween, "hunksBetween");
-function overlaps(a, b) {
-  const aInsert = a.baseStart === a.baseEnd;
-  const bInsert = b.baseStart === b.baseEnd;
-  if (aInsert && bInsert) return a.baseStart === b.baseStart;
-  if (aInsert) return b.baseStart < a.baseStart && a.baseStart < b.baseEnd;
-  if (bInsert) return a.baseStart < b.baseStart && b.baseStart < a.baseEnd;
-  return a.baseStart < b.baseEnd && b.baseStart < a.baseEnd;
-}
-__name(overlaps, "overlaps");
-function renderRegion(base, hunks, cs, ce) {
-  const out = [];
-  let cur = cs;
-  for (const h of hunks) {
-    out.push(...base.slice(cur, h.baseStart));
-    out.push(...h.lines);
-    cur = h.baseEnd;
-  }
-  out.push(...base.slice(cur, ce));
-  return out;
-}
-__name(renderRegion, "renderRegion");
-function threeWayMerge(baseText, remoteText, localText) {
-  if (remoteText === localText) return { ok: true, text: remoteText };
-  if (remoteText === baseText) return { ok: true, text: localText };
-  if (localText === baseText) return { ok: true, text: remoteText };
-  const base = splitLines(baseText);
-  const remote = splitLines(remoteText);
-  const local = splitLines(localText);
-  const rh = hunksBetween(base, remote);
-  const lh = hunksBetween(base, local);
-  const all = [
-    ...rh.map((hunk) => ({ side: "r", hunk })),
-    ...lh.map((hunk) => ({ side: "l", hunk }))
-  ].sort((a, b) => a.hunk.baseStart - b.hunk.baseStart || a.hunk.baseEnd - b.hunk.baseEnd);
-  const out = [];
-  let baseCursor = 0;
-  let k = 0;
-  while (k < all.length) {
-    const first = all[k];
-    const cluster = [first];
-    let cs = first.hunk.baseStart;
-    let ce = first.hunk.baseEnd;
-    k += 1;
-    while (k < all.length) {
-      const next = all[k];
-      const covers2 = overlaps({ baseStart: cs, baseEnd: ce, lines: [] }, next.hunk) || // 插入点落在已扩展的编辑区内部
-      next.hunk.baseStart === next.hunk.baseEnd && cs < next.hunk.baseStart && next.hunk.baseStart < ce;
-      if (!covers2) break;
-      cluster.push(next);
-      cs = Math.min(cs, next.hunk.baseStart);
-      ce = Math.max(ce, next.hunk.baseEnd);
-      k += 1;
-    }
-    const clusterRemote = cluster.filter((t) => t.side === "r").map((t) => t.hunk);
-    const clusterLocal = cluster.filter((t) => t.side === "l").map((t) => t.hunk);
-    out.push(...base.slice(baseCursor, cs));
-    if (clusterRemote.length > 0 && clusterLocal.length > 0) {
-      const r = renderRegion(base, clusterRemote, cs, ce);
-      const l = renderRegion(base, clusterLocal, cs, ce);
-      if (r.join("") !== l.join("")) return { ok: false };
-      out.push(...r);
-    } else if (clusterRemote.length > 0) {
-      out.push(...renderRegion(base, clusterRemote, cs, ce));
-    } else {
-      out.push(...renderRegion(base, clusterLocal, cs, ce));
-    }
-    baseCursor = ce;
-  }
-  out.push(...base.slice(baseCursor));
-  return { ok: true, text: out.join("") };
-}
-__name(threeWayMerge, "threeWayMerge");
-var MAX_ATTACHMENTS = 9;
-function mergeAttachments(_baseIds, remoteIds, localIds) {
-  const out = [...remoteIds];
-  const seen = new Set(out);
-  for (const id of localIds) {
-    if (!seen.has(id)) {
-      out.push(id);
-      seen.add(id);
-    }
-  }
-  if (out.length > MAX_ATTACHMENTS) return { ok: false, reason: "too_many" };
-  return { ok: true, ids: out };
-}
-__name(mergeAttachments, "mergeAttachments");
-
-// ../../packages/core/src/text.ts
-var segmenter = new Intl.Segmenter("zh", { granularity: "grapheme" });
-function graphemeLength(text) {
-  let n = 0;
-  for (const _ of segmenter.segment(text)) n += 1;
-  return n;
-}
-__name(graphemeLength, "graphemeLength");
-var HARD_LENGTH_LIMIT = 1e4;
-
 // ../../packages/core/src/schemas.ts
-var MAX_PUSH_LIMIT = 5;
+var MAX_PUSH_LIMIT = 50;
 var uuidSchema = external_exports.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "\u9700\u8981 UUID");
 var contentSchema = external_exports.string().refine((s) => graphemeLength(s) <= HARD_LENGTH_LIMIT, { message: `\u6B63\u6587\u6700\u591A ${HARD_LENGTH_LIMIT} \u5B57` });
 var notePutPayloadSchema = external_exports.object({
@@ -21926,11 +21926,11 @@ function mergeUnlockAt(base, remote, local) {
 __name(mergeUnlockAt, "mergeUnlockAt");
 
 // src/types.ts
-var PROTOCOL = 2;
+var PROTOCOL = 3;
 var APP_VERSION = "0.1.3";
-var MIN_PROTOCOL = 2;
-var LIMITS = { push: 3, pull: 50 };
-var MAX_PUSH = 5;
+var MIN_PROTOCOL = 3;
+var LIMITS = { push: 20, pull: 50 };
+var MAX_PUSH = 50;
 var CAPTURE_PER_MIN = 30;
 var MAX_API_TOKENS = 10;
 var RECENT_DEFAULT = 10;
@@ -21942,6 +21942,12 @@ var TRASH_TTL_MS = 30 * 24 * 60 * 60 * 1e3;
 var ORPHAN_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
 var MUTATION_TTL_MS = 90 * 24 * 60 * 60 * 1e3;
 var REVISION_TTL_MS = 90 * 24 * 60 * 60 * 1e3;
+var CHANGES_TTL_MS = 30 * 24 * 60 * 60 * 1e3;
+var CHANGES_KEEP_MIN = 2e3;
+var PAIR_TTL_DEFAULT_MS = 10 * 60 * 1e3;
+var PAIR_TTL_MIN_MS = 5 * 60 * 1e3;
+var PAIR_TTL_MAX_MS = 60 * 60 * 1e3;
+var PAIR_CLAIM_PER_MIN = 20;
 function nowOf(env) {
   return env.now ? env.now() : Date.now();
 }
@@ -21967,6 +21973,19 @@ function base64UrlEncode(bytes) {
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 __name(base64UrlEncode, "base64UrlEncode");
+function base64UrlDecode(input2) {
+  if (!/^[A-Za-z0-9_-]*$/.test(input2)) return null;
+  const pad = input2.length % 4 === 0 ? "" : "=".repeat(4 - input2.length % 4);
+  try {
+    const bin = atob(input2.replace(/-/g, "+").replace(/_/g, "/") + pad);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch {
+    return null;
+  }
+}
+__name(base64UrlDecode, "base64UrlDecode");
 function bytesEqual(a, b) {
   let diff = a.length ^ b.length;
   const len = Math.max(a.length, b.length);
@@ -22110,26 +22129,38 @@ var deviceSchema = external_exports.object({
   name: external_exports.string().min(1).max(64),
   platform: external_exports.string().min(1).max(32)
 });
+var passwordString = external_exports.string().min(12, "\u5BC6\u7801\u81F3\u5C11 12 \u4F4D").max(256);
 var setupSchema = external_exports.object({
-  setupToken: external_exports.string().min(1),
+  setupToken: external_exports.string().min(1).max(256).optional(),
   email: external_exports.email(),
-  salt: external_exports.string().min(8).max(128),
-  kdf: external_exports.string().min(2).max(512),
-  authKey: external_exports.string().min(32).max(256),
+  password: passwordString,
   device: deviceSchema,
   channel: external_exports.enum(["web", "desktop"]).default("desktop")
 });
 var loginSchema = external_exports.object({
   email: external_exports.email(),
-  authKey: external_exports.string().min(32).max(256),
+  password: external_exports.string().min(1).max(256),
   device: deviceSchema,
   channel: external_exports.enum(["web", "desktop"]).default("desktop")
 });
-var passwordSchema = external_exports.object({
-  newSalt: external_exports.string().min(8).max(128),
-  newKdf: external_exports.string().min(2).max(512),
-  newAuthKey: external_exports.string().min(32).max(256)
+var changePasswordSchema = external_exports.object({
+  newPassword: passwordString
 });
+var deleteAccountSchema = external_exports.object({
+  confirm: external_exports.literal("DELETE"),
+  password: external_exports.string().min(1).max(256)
+});
+function sessionResponse(channel, token, extra) {
+  if (channel === "web") {
+    return json2(extra, 200, { "set-cookie": setSessionCookie(token, Math.floor(SESSION_TTL_MS / 1e3)) });
+  }
+  return json2({ ...extra, token });
+}
+__name(sessionResponse, "sessionResponse");
+function accountNeedsSetup(account) {
+  return account === null || account.auth_key_hash === "";
+}
+__name(accountNeedsSetup, "accountNeedsSetup");
 async function getAccount(db) {
   return db.prepare("SELECT * FROM account WHERE id = 1").first();
 }
@@ -22143,7 +22174,7 @@ function clearSessionCookie() {
 }
 __name(clearSessionCookie, "clearSessionCookie");
 async function createSession(db, deviceId, now) {
-  const sessionId = uuidv72(now);
+  const sessionId = uuidv7(now);
   const token = randomToken(32);
   const tokenHash = await sha256Hex(token);
   const expiresAt = now + SESSION_TTL_MS;
@@ -22253,6 +22284,7 @@ async function deleteAllCloudData(env, files = storeOf(env), now = nowOf(env)) {
   }
   const tables = [
     "passkeys",
+    "pair_tokens",
     "webauthn_challenges",
     "api_tokens",
     "sessions",
@@ -22504,22 +22536,6 @@ function snapshotOf(row) {
   };
 }
 __name(snapshotOf, "snapshotOf");
-function changePayload(snapshot) {
-  return JSON.stringify({
-    id: snapshot.id,
-    content: snapshot.content,
-    createdAt: snapshot.createdAt,
-    clientCreatedAt: snapshot.clientCreatedAt,
-    updatedAt: snapshot.updatedAt,
-    pinned: snapshot.pinned,
-    deletedAt: snapshot.deletedAt,
-    conflictOf: snapshot.conflictOf,
-    attachmentIds: snapshot.attachmentIds,
-    unlockAt: snapshot.unlockAt ?? null,
-    rev: snapshot.rev
-  });
-}
-__name(changePayload, "changePayload");
 function toExisting(row) {
   return {
     id: row.id,
@@ -22536,21 +22552,6 @@ function toExisting(row) {
   };
 }
 __name(toExisting, "toExisting");
-async function getNote(db, id) {
-  return db.prepare("SELECT * FROM notes WHERE id = ?").bind(id).first();
-}
-__name(getNote, "getNote");
-async function getRevision(db, noteId, rev) {
-  return db.prepare("SELECT * FROM note_revisions WHERE note_id = ? AND rev = ?").bind(noteId, rev).first();
-}
-__name(getRevision, "getRevision");
-async function existingAttachmentIds(db, ids) {
-  if (ids.length === 0) return /* @__PURE__ */ new Set();
-  const placeholders = ids.map(() => "?").join(",");
-  const res = await db.prepare(`SELECT id FROM attachments WHERE id IN (${placeholders})`).bind(...ids).all();
-  return new Set(res.results.map((r) => r.id));
-}
-__name(existingAttachmentIds, "existingAttachmentIds");
 async function currentCursor(db) {
   const row = await db.prepare("SELECT COALESCE(MAX(seq), 0) AS seq FROM changes").first();
   return row?.seq ?? 0;
@@ -22562,6 +22563,8 @@ var STEP_TOMBSTONES = 20;
 var STEP_REVISIONS = 50;
 var STEP_ATTACHMENTS = 20;
 var STEP_MUTATIONS = 50;
+var STEP_CHANGES = 500;
+var PAIR_TOKEN_TTL_MS = 24 * 60 * 60 * 1e3;
 async function count(db, sql, ...params) {
   const row = await db.prepare(sql).bind(...params).first();
   return row?.n ?? 0;
@@ -22596,10 +22599,17 @@ async function handleMaintenance(env) {
   ).bind(oldRevCutoff, STEP_REVISIONS);
   const mutCutoff = now - MUTATION_TTL_MS;
   const pruneMutations = db.prepare("DELETE FROM mutation_results WHERE mutation_id IN (SELECT mutation_id FROM mutation_results WHERE created_at < ? LIMIT ?)").bind(mutCutoff, STEP_MUTATIONS);
-  const batch = [...revDelete, pruneRevisions, pruneMutations];
+  const changesCutoff = now - CHANGES_TTL_MS;
+  const maxSeqRow = await db.prepare("SELECT COALESCE(MAX(seq), 0) AS seq FROM changes").first();
+  const keepFloor = Math.max(0, (maxSeqRow?.seq ?? 0) - CHANGES_KEEP_MIN);
+  const pruneChanges = db.prepare("DELETE FROM changes WHERE seq IN (SELECT seq FROM changes WHERE created_at < ? AND seq <= ? ORDER BY seq ASC LIMIT ?)").bind(changesCutoff, keepFloor, STEP_CHANGES);
+  const prunePairTokens = db.prepare("DELETE FROM pair_tokens WHERE id IN (SELECT id FROM pair_tokens WHERE expires_at < ? LIMIT ?)").bind(now - PAIR_TOKEN_TTL_MS, STEP_MUTATIONS);
+  const batch = [...revDelete, pruneRevisions, pruneMutations, pruneChanges, prunePairTokens];
   const batchRes = await db.batch(batch);
   const revisionsPruned = batchRes[revDelete.length]?.meta.changes ?? 0;
   const mutationsPruned = batchRes[revDelete.length + 1]?.meta.changes ?? 0;
+  const changesPruned = batchRes[revDelete.length + 2]?.meta.changes ?? 0;
+  const pairTokensPruned = batchRes[revDelete.length + 3]?.meta.changes ?? 0;
   const orphanCutoff = now - ORPHAN_TTL_MS;
   const candidates = await db.prepare(
     `SELECT id FROM attachments WHERE note_id IS NULL AND COALESCE(detached_at, created_at) < ? ORDER BY COALESCE(detached_at, created_at) ASC LIMIT ?`
@@ -22631,7 +22641,9 @@ async function handleMaintenance(env) {
       tombstones: expiredNotes.length,
       revisions: revisionsPruned,
       attachments: toDeleteIds.length,
-      mutations: mutationsPruned
+      mutations: mutationsPruned,
+      changes: changesPruned,
+      pairTokens: pairTokensPruned
     },
     remaining: {
       tombstones: await count(db, "SELECT COUNT(*) AS n FROM notes WHERE deleted_at IS NOT NULL AND deleted_at < ?", trashCutoff),
@@ -22645,7 +22657,8 @@ async function handleMaintenance(env) {
         "SELECT COUNT(*) AS n FROM attachments WHERE note_id IS NULL AND COALESCE(detached_at, created_at) < ?",
         orphanCutoff
       ),
-      mutations: await count(db, "SELECT COUNT(*) AS n FROM mutation_results WHERE created_at < ?", mutCutoff)
+      mutations: await count(db, "SELECT COUNT(*) AS n FROM mutation_results WHERE created_at < ?", mutCutoff),
+      changes: await count(db, "SELECT COUNT(*) AS n FROM changes WHERE created_at < ? AND seq <= ?", changesCutoff, keepFloor)
     }
   };
 }
@@ -22812,19 +22825,53 @@ CREATE TABLE setup_state (
 );
 `
 );
+var m0006 = (
+  /* sql */
+  `
+-- changes \u53EA\u5B58\u7D22\u5F15\uFF08\u5FEB\u7167\u5728 pull \u65F6 JOIN \u4E3B\u8868\uFF09\uFF0C\u5E76\u65B0\u589E\u4E00\u6B21\u6027\u914D\u5BF9\u94FE\u63A5\u8868
+CREATE TABLE changes_v3 (
+  seq         INTEGER PRIMARY KEY AUTOINCREMENT,
+  entity_type TEXT NOT NULL,
+  entity_id   TEXT NOT NULL,
+  op          TEXT NOT NULL,
+  rev         INTEGER NOT NULL,
+  created_at  INTEGER NOT NULL,
+  UNIQUE (entity_type, entity_id, rev)
+);
+INSERT INTO changes_v3 (seq, entity_type, entity_id, op, rev, created_at)
+  SELECT seq, entity_type, entity_id, op, rev, created_at FROM changes;
+DROP TABLE changes;
+ALTER TABLE changes_v3 RENAME TO changes;
+CREATE INDEX idx_changes_entity ON changes(entity_type, entity_id, rev);
+CREATE INDEX idx_changes_created ON changes(created_at);
+
+CREATE TABLE pair_tokens (
+  id                   TEXT PRIMARY KEY,
+  token_hash           TEXT NOT NULL UNIQUE,
+  created_by_device_id TEXT NOT NULL,
+  created_at           INTEGER NOT NULL,
+  expires_at           INTEGER NOT NULL,
+  used_at              INTEGER,
+  used_by_device_id    TEXT
+);
+CREATE INDEX idx_pair_tokens_expires ON pair_tokens(expires_at);
+`
+);
 var SERVER_MIGRATIONS = [
   { version: 1, name: "init", sql: m0001 },
   { version: 2, name: "api_tokens", sql: m0002 },
   { version: 3, name: "passkeys", sql: m0003 },
   { version: 4, name: "time_capsule", sql: m0004 },
-  { version: 5, name: "d1_storage_and_setup", sql: m0005 }
+  { version: 5, name: "d1_storage_and_setup", sql: m0005 },
+  { version: 6, name: "sync_v3_and_pairing", sql: m0006 }
 ];
 var SERVER_MIGRATION_FILES = [
   "0001_init.sql",
   "0002_api_tokens.sql",
   "0003_passkeys.sql",
   "0004_time_capsule.sql",
-  "0005_d1_storage_and_setup.sql"
+  "0005_d1_storage_and_setup.sql",
+  "0006_sync_v3_and_pairing.sql"
 ];
 var LATEST_SERVER_SCHEMA_VERSION = SERVER_MIGRATIONS[SERVER_MIGRATIONS.length - 1].version;
 
@@ -23018,108 +23065,52 @@ function ensureSchema(db) {
 __name(ensureSchema, "ensureSchema");
 
 // src/setup.ts
-var SETUP_WINDOW_MS = 60 * 60 * 1e3;
-var KEY_TOKEN_HASH = "setup_token_hash";
-var KEY_CLAIMED_AT = "setup_claimed_at";
-function deployedAtOf(env) {
-  if (typeof env.deployedAt === "number" && Number.isFinite(env.deployedAt)) return env.deployedAt;
-  const ts = env.CF_VERSION_METADATA?.timestamp;
-  if (!ts) return null;
-  const ms = Date.parse(ts);
-  return Number.isFinite(ms) ? ms : null;
-}
-__name(deployedAtOf, "deployedAtOf");
-async function claimedTokenHash(env) {
-  const row = await env.DB.prepare("SELECT v FROM setup_state WHERE k = ?").bind(KEY_TOKEN_HASH).first();
-  return row?.v ?? null;
-}
-__name(claimedTokenHash, "claimedTokenHash");
-async function getSetupStatus(env, now = nowOf(env)) {
+async function getSetupStatus(env) {
   const account = await getAccount(env.DB);
-  if (account) return { needsSetup: false, canClaim: false, mode: "ready" };
-  if (env.SETUP_TOKEN) return { needsSetup: true, canClaim: false, mode: "secret" };
-  if (await claimedTokenHash(env)) return { needsSetup: true, canClaim: false, mode: "claimed" };
-  const deployedAt = deployedAtOf(env);
-  if (deployedAt !== null && now <= deployedAt + SETUP_WINDOW_MS) return { needsSetup: true, canClaim: true, mode: "claim" };
-  return { needsSetup: true, canClaim: false, mode: "expired" };
+  if (!accountNeedsSetup(account)) return { needsSetup: false, mode: "ready" };
+  return { needsSetup: true, mode: env.SETUP_TOKEN ? "secret" : "open" };
 }
 __name(getSetupStatus, "getSetupStatus");
-async function handleSetupStatus(env) {
-  return json2(await getSetupStatus(env));
-}
-__name(handleSetupStatus, "handleSetupStatus");
-async function handleSetupClaim(env, origin) {
-  const now = nowOf(env);
-  const account = await getAccount(env.DB);
-  if (account) return json2({ error: "already_setup", message: "\u8FD9\u53F0\u670D\u52A1\u5668\u5DF2\u7ECF\u521D\u59CB\u5316\u8FC7\u4E86\u3002" }, 409);
-  if (env.SETUP_TOKEN) {
-    return json2({ error: "secret_required", message: "\u8FD9\u53F0\u670D\u52A1\u5668\u914D\u7F6E\u4E86 SETUP_TOKEN\uFF0C\u8BF7\u76F4\u63A5\u8F93\u5165\u5B83\u5B8C\u6210\u521D\u59CB\u5316\u3002" }, 409);
-  }
-  const status = await getSetupStatus(env, now);
-  if (status.mode === "claimed") {
-    return json2({ error: "already_claimed", message: "\u8FDE\u63A5\u94FE\u63A5\u5DF2\u7ECF\u751F\u6210\u8FC7\u4E86\uFF1B\u5982\u679C\u4E22\u5931\uFF0C\u53EF\u5728 Cloudflare \u63A7\u5236\u53F0\u91CD\u7F6E\u540E\u91CD\u8BD5\u3002" }, 409);
-  }
-  if (status.mode !== "claim") {
-    return json2(
-      {
-        error: "window_expired",
-        message: "\u90E8\u7F72\u5DF2\u8D85\u8FC7 60 \u5206\u949F\uFF1A\u8BF7\u5728 Cloudflare \u63A7\u5236\u53F0\u7ED9 Worker \u6DFB\u52A0\u673A\u5BC6 SETUP_TOKEN\uFF0C\u518D\u56DE\u5230\u672C\u9875\u8F93\u5165\u5B83\u3002"
-      },
-      409
-    );
-  }
-  const token = `note_setup_${randomToken(32)}`;
-  const hash2 = await sha256Hex(token);
-  const res = await env.DB.prepare("INSERT OR IGNORE INTO setup_state (k, v) VALUES (?, ?)").bind(KEY_TOKEN_HASH, hash2).run();
-  if (Number(res.meta.changes ?? 0) === 0) {
-    return json2({ error: "already_claimed", message: "\u8FDE\u63A5\u94FE\u63A5\u5DF2\u7ECF\u88AB\u5176\u4ED6\u4EBA\u751F\u6210\u8FC7\u4E00\u6B21\u4E86\u3002" }, 409);
-  }
-  await env.DB.prepare("INSERT OR REPLACE INTO setup_state (k, v) VALUES (?, ?)").bind(KEY_CLAIMED_AT, String(now)).run();
-  const link = `${origin.replace(/\/+$/, "")}/#setup=${encodeURIComponent(token)}`;
-  return json2({ ok: true, token, link });
-}
-__name(handleSetupClaim, "handleSetupClaim");
-async function verifySetupToken(env, input2) {
-  if (env.SETUP_TOKEN) return timingSafeEqualStr(input2, env.SETUP_TOKEN);
-  const stored = await claimedTokenHash(env);
-  if (!stored) return false;
-  return timingSafeEqualStr(await sha256Hex(input2), stored);
+function verifySetupToken(env, input2) {
+  if (!env.SETUP_TOKEN) return true;
+  return typeof input2 === "string" && input2.length > 0 && timingSafeEqualStr(input2, env.SETUP_TOKEN);
 }
 __name(verifySetupToken, "verifySetupToken");
 
-// src/setup-page.ts
+// src/pages.ts
 function esc2(s) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 __name(esc2, "esc");
-function pageHtml(nonce, body, script) {
-  return `<!doctype html>
+function pageHtml(title, body, script) {
+  const nonce = randomToken(16);
+  const html = `<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>\u8BBE\u7F6E\u8FD9\u53F0\u670D\u52A1\u5668 \xB7 note</title>
+<title>${esc2(title)} \xB7 note</title>
 <style>
   :root { color-scheme: light dark; }
   body { margin: 0; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
          background: #f6f3ec; color: #2b2620; display: flex; min-height: 100vh; align-items: center; justify-content: center; }
-  main { max-width: 560px; width: calc(100% - 40px); background: #fffdf8; border: 1px solid #e8e0d2; border-radius: 14px;
+  main { max-width: 520px; width: calc(100% - 40px); background: #fffdf8; border: 1px solid #e8e0d2; border-radius: 14px;
          padding: 28px 28px 24px; box-shadow: 0 8px 30px rgba(60, 45, 20, .08); }
   h1 { font-size: 22px; margin: 0 0 8px; }
   p { margin: 8px 0; color: #5b5247; }
+  label { display: block; font-size: 14px; color: #5b5247; margin-top: 12px; }
   button, .btn { display: inline-block; border: 0; border-radius: 9px; padding: 10px 16px; font: inherit; cursor: pointer;
-         background: #2b2620; color: #fffdf8; text-decoration: none; }
+         background: #2b2620; color: #fffdf8; text-decoration: none; margin-top: 14px; }
   button:disabled { opacity: .5; cursor: default; }
-  input { width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid #d6ccbc; border-radius: 9px; font: inherit; margin: 8px 0; }
-  code, .link { display: block; word-break: break-all; background: #f3efe6; border-radius: 8px; padding: 10px; font-size: 13px; margin: 10px 0; }
-  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  input { width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid #d6ccbc; border-radius: 9px; font: inherit; margin-top: 6px; background: #fff; }
+  code { display: block; word-break: break-all; background: #f3efe6; border-radius: 8px; padding: 10px; font-size: 13px; margin: 10px 0; }
   .muted { font-size: 13px; color: #7a6f62; }
   .err { color: #a33a2a; }
   @media (prefers-color-scheme: dark) {
     body { background: #1c1915; color: #efe8dc; } main { background: #26221c; border-color: #3a332a; }
-    p { color: #b9ae9f; } button, .btn { background: #efe8dc; color: #1c1915; } input { background: #1c1915; color: #efe8dc; border-color: #4a4034; }
-    code, .link { background: #1c1915; }
+    p, label { color: #b9ae9f; } button, .btn { background: #efe8dc; color: #1c1915; }
+    input { background: #1c1915; color: #efe8dc; border-color: #4a4034; } code { background: #1c1915; }
   }
 </style>
 </head>
@@ -23128,80 +23119,13 @@ function pageHtml(nonce, body, script) {
 ${body}
 </main>
 <script nonce="${nonce}">
-// \u6839\u8DEF\u5F84 302 \u5230 /setup \u65F6\u6D4F\u89C8\u5668\u4F1A\u7EE7\u627F #setup= \u7247\u6BB5\uFF1A\u8F6C\u4EA4 SPA \u5165\u53E3\u5904\u7406\uFF08\u7247\u6BB5\u4E0D\u4F1A\u53D1\u7ED9\u670D\u52A1\u5668\uFF09
-if (location.hash.startsWith('#setup=')) location.replace('/app' + location.hash);
 ${script}
 <\/script>
 </body>
 </html>`;
-}
-__name(pageHtml, "pageHtml");
-async function renderSetupPage(env, requestUrl) {
-  const origin = new URL(requestUrl).origin;
-  const status = await getSetupStatus(env);
-  const nonce = randomToken(16);
-  let body = "";
-  let script = "";
-  if (status.mode === "ready") {
-    body = `<h1>\u8FD9\u53F0\u670D\u52A1\u5668\u5DF2\u7ECF\u8BBE\u7F6E\u597D\u4E86</h1>
-<p>\u53EF\u4EE5\u76F4\u63A5\u6253\u5F00 note \u5E94\u7528\u8FDE\u63A5\u5B83\u3002</p>
-<div class="row"><a class="btn" href="/">\u6253\u5F00 note</a></div>`;
-  } else if (status.mode === "claim") {
-    body = `<h1>\u8BBE\u7F6E\u8FD9\u53F0\u670D\u52A1\u5668</h1>
-<p>\u70B9\u4E0B\u9762\u7684\u6309\u94AE\uFF0C\u670D\u52A1\u5668\u4F1A\u751F\u6210\u4E00\u628A\u968F\u673A\u5BC6\u94A5\u5E76\u663E\u793A\u4E00\u6B21\u6027\u8FDE\u63A5\u94FE\u63A5\u3002\u90E8\u7F72\u540E 60 \u5206\u949F\u5185\u53EF\u8BBE\u7F6E\uFF0C\u4E4B\u540E\u5165\u53E3\u81EA\u52A8\u5173\u95ED\u3002</p>
-<p class="muted">\u90E8\u7F72\u5730\u5740\uFF1A<code>${esc2(origin)}</code></p>
-<div class="row"><button id="claim">\u8BBE\u7F6E\u8FD9\u53F0\u670D\u52A1\u5668</button></div>
-<p id="msg" class="err" role="alert"></p>
-<div id="result" hidden>
-  <p>\u8FDE\u63A5\u94FE\u63A5\uFF08\u542B\u5BC6\u94A5\uFF0C\u53EA\u663E\u793A\u8FD9\u4E00\u6B21\uFF0C\u8BF7\u7ACB\u5373\u4F7F\u7528\u6216\u59A5\u5584\u4FDD\u5B58\uFF09\uFF1A</p>
-  <code class="link" id="link"></code>
-  <div class="row">
-    <a class="btn" id="open" href="#">\u6253\u5F00 note \u5E76\u9884\u586B\u5BC6\u94A5</a>
-    <button id="copy" type="button">\u590D\u5236\u94FE\u63A5</button>
-  </div>
-  <p class="muted">\u4E5F\u53EF\u4EE5\u53EA\u590D\u5236\u94FE\u63A5\u91CC\u7684\u5BC6\u94A5\uFF08#setup= \u4E4B\u540E\u7684\u90E8\u5206\uFF09\uFF0C\u5728 note \u7684\u300C\u8BBE\u7F6E \u2192 \u540C\u6B65\u300D\u91CC\u7C98\u8D34\u5230 SETUP_TOKEN\u3002</p>
-</div>`;
-    script = `
-const $ = (id) => document.getElementById(id);
-$('claim').addEventListener('click', async () => {
-  const btn = $('claim'); btn.disabled = true; $('msg').textContent = '';
-  try {
-    const res = await fetch('/api/v1/setup/claim', { method: 'POST', headers: { 'x-note-protocol': '2' } });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) { $('msg').textContent = data.message || '\u8BBE\u7F6E\u5931\u8D25\uFF0C\u8BF7\u5237\u65B0\u91CD\u8BD5\u3002'; btn.disabled = false; return; }
-    $('link').textContent = data.link;
-    $('open').href = '/app#setup=' + encodeURIComponent(data.token);
-    $('result').hidden = false;
-    $('copy').onclick = async () => {
-      try { await navigator.clipboard.writeText(data.link); $('copy').textContent = '\u5DF2\u590D\u5236'; }
-      catch { $('copy').textContent = '\u8BF7\u624B\u52A8\u590D\u5236'; }
-    };
-  } catch (e) { $('msg').textContent = '\u7F51\u7EDC\u9519\u8BEF\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\u3002'; btn.disabled = false; }
-});`;
-  } else if (status.mode === "secret" || status.mode === "claimed") {
-    body = `<h1>\u8BBE\u7F6E\u8FD9\u53F0\u670D\u52A1\u5668</h1>
-<p>${status.mode === "secret" ? "\u8FD9\u53F0\u670D\u52A1\u5668\u914D\u7F6E\u4E86 SETUP_TOKEN\u3002\u8F93\u5165\u5B83\u5373\u53EF\u751F\u6210\u8FDE\u63A5\u94FE\u63A5\u3002" : "\u8FD9\u53F0\u670D\u52A1\u5668\u5DF2\u7ECF\u751F\u6210\u8FC7\u4E00\u6B21\u8FDE\u63A5\u94FE\u63A5\u3002\u8F93\u5165 SETUP_TOKEN\uFF0C\u6216\u5728 Cloudflare \u63A7\u5236\u53F0\u91CD\u7F6E\u540E\u91CD\u8BD5\u3002"}</p>
-<input id="token" type="password" placeholder="SETUP_TOKEN" autocomplete="off">
-<div class="row"><button id="go" type="button">\u6253\u5F00 note \u5E76\u9884\u586B\u5BC6\u94A5</button></div>
-<p class="muted">\u4E5F\u53EF\u4EE5\u6253\u5F00 note \u2192 \u8BBE\u7F6E \u2192 \u540C\u6B65\uFF0C\u628A\u670D\u52A1\u5668\u5730\u5740 <code>${esc2(origin)}</code> \u548C\u8FD9\u4E2A\u4EE4\u724C\u4E00\u8D77\u586B\u5165\u3002</p>`;
-    script = `
-const $ = (id) => document.getElementById(id);
-$('go').addEventListener('click', () => {
-  const token = $('token').value.trim();
-  if (!token) return;
-  // \u76F4\u63A5\u8FDB\u5165 SPA \u5165\u53E3 /app\uFF1A\u6839\u8DEF\u5F84 / \u4F1A\u88AB\u91CD\u5B9A\u5411\u5230 /setup\uFF0C\u5730\u5740\u680F\u7247\u6BB5\u4E0D\u4F1A\u8BA9\u5B83\u52A0\u8F7D\u5E94\u7528
-  location.href = '/app#setup=' + encodeURIComponent(token);
-});`;
-  } else {
-    body = `<h1>\u9700\u8981\u624B\u52A8\u5B8C\u6210\u8BBE\u7F6E</h1>
-<p>\u90E8\u7F72\u5DF2\u8D85\u8FC7 60 \u5206\u949F\uFF0C\u81EA\u52A8\u8BBE\u7F6E\u5165\u53E3\u5DF2\u5173\u95ED\u3002</p>
-<p>\u8BF7\u5728 Cloudflare \u63A7\u5236\u53F0\u6253\u5F00\u8FD9\u4E2A Worker \u2192 \u8BBE\u7F6E \u2192 \u53D8\u91CF\u548C\u673A\u5BC6 \u2192 \u6DFB\u52A0\u673A\u5BC6 <code>SETUP_TOKEN</code>\uFF08\u81EA\u5DF1\u751F\u6210\u4E00\u4E32\u968F\u673A\u5B57\u7B26\uFF0C\u81F3\u5C11 16 \u4F4D\uFF09\uFF0C\u4FDD\u5B58\u540E\u5237\u65B0\u672C\u9875\u8F93\u5165\u5B83\u3002</p>
-<p class="muted">\u90E8\u7F72\u5730\u5740\uFF1A<code>${esc2(origin)}</code></p>
-<div class="row"><button type="button" id="reload">\u6211\u5DF2\u6DFB\u52A0\uFF0C\u5237\u65B0\u672C\u9875</button></div>`;
-    script = `document.getElementById('reload').addEventListener('click', () => location.reload());`;
-  }
-  return new Response(pageHtml(nonce, body, script), {
-    status: 200,
+  return {
+    html,
+    nonce,
     headers: {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "no-store",
@@ -23209,30 +23133,385 @@ $('go').addEventListener('click', () => {
       "x-content-type-options": "nosniff",
       "content-security-policy": `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; connect-src 'self'; form-action 'none'; base-uri 'none'`
     }
-  });
+  };
+}
+__name(pageHtml, "pageHtml");
+var DEVICE_SCRIPT = `
+function noteDevice() {
+  let id = '';
+  try {
+    id = localStorage.getItem('note.deviceId') || '';
+    if (!id) { id = crypto.randomUUID(); localStorage.setItem('note.deviceId', id); }
+  } catch (e) { id = crypto.randomUUID(); }
+  const ua = navigator.userAgent;
+  let name = 'Web \u6D4F\u89C8\u5668';
+  if (/iPhone|iPad/.test(ua)) name = 'iOS Safari';
+  else if (/Android/.test(ua)) name = 'Android \u6D4F\u89C8\u5668';
+  else if (/Macintosh/.test(ua)) name = 'Mac \u6D4F\u89C8\u5668';
+  else if (/Windows/.test(ua)) name = 'Windows \u6D4F\u89C8\u5668';
+  return { id: id, name: name, platform: 'web' };
+}`;
+
+// src/setup-page.ts
+async function renderSetupPage(env, _requestUrl) {
+  const status = await getSetupStatus(env);
+  if (status.mode === "ready") {
+    const page2 = pageHtml(
+      "\u8BBE\u7F6E\u8FD9\u53F0\u670D\u52A1\u5668",
+      `<h1>\u8FD9\u53F0\u670D\u52A1\u5668\u5DF2\u7ECF\u8BBE\u7F6E\u597D\u4E86</h1>
+<p>\u53EF\u4EE5\u76F4\u63A5\u6253\u5F00 note \u5E94\u7528\u3002</p>
+<div class="row"><a class="btn" href="/app">\u6253\u5F00 note</a></div>`,
+      `if (location.hash.startsWith('#setup=')) location.replace('/app' + location.hash);`
+    );
+    return new Response(page2.html, { status: 200, headers: page2.headers });
+  }
+  const secretField = status.mode === "secret" ? `<label>\u521D\u59CB\u5316\u53E3\u4EE4\uFF08\u90E8\u7F72\u65F6\u8BBE\u7F6E\u7684 SETUP_TOKEN\uFF09<input id="token" type="password" autocomplete="off" required></label>` : "";
+  const body = `<h1>\u8BBE\u7F6E\u8FD9\u53F0\u670D\u52A1\u5668</h1>
+<p>\u7B2C\u4E00\u6B21\u4F7F\u7528\uFF0C\u5148\u4E3A\u8FD9\u53F0\u670D\u52A1\u5668\u521B\u5EFA\u4E00\u4E2A\u8D26\u53F7\u3002\u5361\u7247\u53EA\u4FDD\u5B58\u5728\u4F60\u81EA\u5DF1\u7684 Cloudflare \u8D26\u53F7\u91CC\u3002</p>
+<form id="form" autocomplete="on">
+  <label>\u90AE\u7BB1<input id="email" type="email" required autocomplete="username"></label>
+  <label>\u5BC6\u7801\uFF08\u81F3\u5C11 12 \u4F4D\uFF09<input id="password" type="password" required minlength="12" autocomplete="new-password"></label>
+  ${secretField}
+  <button type="submit" id="go">\u5B8C\u6210\u8BBE\u7F6E\u5E76\u6253\u5F00 note</button>
+</form>
+<p id="msg" class="err" role="alert"></p>`;
+  const script = `${DEVICE_SCRIPT}
+const $ = (id) => document.getElementById(id);
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = $('go'); btn.disabled = true; $('msg').textContent = '';
+  const body = { email: $('email').value.trim(), password: $('password').value, device: noteDevice(), channel: 'web' };
+  if ($('token')) body.setupToken = $('token').value.trim();
+  try {
+    const res = await fetch('/api/v1/auth/setup', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'content-type': 'application/json', 'x-note-protocol': '${"3"}' },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { $('msg').textContent = data.message || '\u8BBE\u7F6E\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002'; btn.disabled = false; return; }
+    location.replace('/app');
+  } catch (err) { $('msg').textContent = '\u7F51\u7EDC\u9519\u8BEF\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\u3002'; btn.disabled = false; }
+});`;
+  const page = pageHtml("\u8BBE\u7F6E\u8FD9\u53F0\u670D\u52A1\u5668", body, script);
+  return new Response(page.html, { status: 200, headers: page.headers });
 }
 __name(renderSetupPage, "renderSetupPage");
 
+// src/pair-page.ts
+function renderPairPage() {
+  const body = `<h1>\u8FDE\u63A5\u8FD9\u53F0\u8BBE\u5907</h1>
+<p id="lead">\u6B63\u5728\u7528\u914D\u5BF9\u94FE\u63A5\u8FDE\u63A5\u2026</p>
+<p id="msg" class="err" role="alert"></p>
+<div id="fallback" hidden><a class="btn" href="/app">\u6253\u5F00 note</a></div>`;
+  const script = `${DEVICE_SCRIPT}
+const $ = (id) => document.getElementById(id);
+const token = location.hash ? decodeURIComponent(location.hash.slice(1)) : '';
+function fail(text) {
+  $('lead').textContent = '\u6CA1\u80FD\u5B8C\u6210\u8FDE\u63A5';
+  $('msg').textContent = text;
+  $('fallback').hidden = false;
+}
+if (!token) {
+  fail('\u8FD9\u4E2A\u94FE\u63A5\u4E0D\u5B8C\u6574\uFF0C\u8BF7\u8BA9\u539F\u8BBE\u5907\u91CD\u65B0\u751F\u6210\u914D\u5BF9\u94FE\u63A5\u3002');
+} else {
+  (async () => {
+    try {
+      const res = await fetch('/api/v1/pair/claim', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'content-type': 'application/json', 'x-note-protocol': '${PROTOCOL}' },
+        body: JSON.stringify({ token: token, device: noteDevice(), channel: 'web' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { fail(data.message || '\u8FD9\u4E2A\u8FDE\u63A5\u94FE\u63A5\u5DF2\u5931\u6548\u6216\u5DF2\u88AB\u4F7F\u7528\uFF0C\u8BF7\u5728\u539F\u8BBE\u5907\u4E0A\u91CD\u65B0\u751F\u6210\u3002'); return; }
+      location.replace('/app');
+    } catch (err) { fail('\u7F51\u7EDC\u9519\u8BEF\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\u3002'); }
+  })();
+}`;
+  const page = pageHtml("\u8FDE\u63A5\u8FD9\u53F0\u8BBE\u5907", body, script);
+  return new Response(page.html, { status: 200, headers: page.headers });
+}
+__name(renderPairPage, "renderPairPage");
+
+// src/pair.ts
+var PAIR_PREFIX = "note_pair_";
+var RATE_WINDOW_MS = 6e4;
+function pairTtlMs(env) {
+  const raw2 = Number(env.PAIR_TTL_SECONDS);
+  if (!Number.isFinite(raw2) || raw2 <= 0) return PAIR_TTL_DEFAULT_MS;
+  return Math.min(PAIR_TTL_MAX_MS, Math.max(PAIR_TTL_MIN_MS, Math.floor(raw2 * 1e3)));
+}
+__name(pairTtlMs, "pairTtlMs");
+async function handlePairStart(env, request, auth) {
+  const now = nowOf(env);
+  const latest = await env.DB.prepare(
+    "SELECT created_at FROM pair_tokens WHERE created_by_device_id = ? ORDER BY created_at DESC LIMIT 1"
+  ).bind(auth.device.id).first();
+  if (latest && now - latest.created_at < RATE_WINDOW_MS) {
+    const retryAfter = Math.max(1, Math.ceil((latest.created_at + RATE_WINDOW_MS - now) / 1e3));
+    return json2(
+      { error: "rate_limited", message: `\u751F\u6210\u592A\u9891\u7E41\uFF0C\u8BF7 ${retryAfter} \u79D2\u540E\u518D\u8BD5\u3002`, retryAfter },
+      429,
+      { "retry-after": String(retryAfter) }
+    );
+  }
+  const ttl = pairTtlMs(env);
+  const token = `${PAIR_PREFIX}${randomToken(32)}`;
+  const hash2 = await sha256Hex(token);
+  const id = uuidv7(now);
+  const expiresAt = now + ttl;
+  await env.DB.batch([
+    env.DB.prepare(
+      "UPDATE pair_tokens SET expires_at = ? WHERE created_by_device_id = ? AND used_at IS NULL AND expires_at > ?"
+    ).bind(now, auth.device.id, now),
+    env.DB.prepare(
+      "INSERT INTO pair_tokens (id, token_hash, created_by_device_id, created_at, expires_at) VALUES (?, ?, ?, ?, ?)"
+    ).bind(id, hash2, auth.device.id, now, expiresAt)
+  ]);
+  const origin = new URL(request.url).origin;
+  return json2({ ok: true, token, link: `${origin}/pair#${encodeURIComponent(token)}`, expiresAt });
+}
+__name(handlePairStart, "handlePairStart");
+var claimSchema = external_exports.object({
+  token: external_exports.string().min(16).max(256),
+  device: deviceSchema,
+  channel: external_exports.enum(["web", "desktop"]).default("web")
+});
+var INVALID_MESSAGE = "\u8FD9\u4E2A\u8FDE\u63A5\u94FE\u63A5\u5DF2\u5931\u6548\u6216\u5DF2\u88AB\u4F7F\u7528\uFF0C\u8BF7\u5728\u539F\u8BBE\u5907\u4E0A\u91CD\u65B0\u751F\u6210\u3002";
+async function allowClaim(env, request, now) {
+  const ip = request.headers.get("cf-connecting-ip") ?? "local";
+  const key = `pair_rl:${ip}`;
+  const row = await env.DB.prepare("SELECT v FROM setup_state WHERE k = ?").bind(key).first();
+  let windowStart = 0;
+  let count2 = 0;
+  if (row) {
+    const [ws, c] = row.v.split(":").map(Number);
+    windowStart = Number.isFinite(ws) ? ws : 0;
+    count2 = Number.isFinite(c) ? c : 0;
+  }
+  if (windowStart > now || now - windowStart >= RATE_WINDOW_MS) {
+    windowStart = now;
+    count2 = 0;
+  }
+  if (count2 >= PAIR_CLAIM_PER_MIN) {
+    return { ok: false, retryAfter: Math.max(1, Math.ceil((windowStart + RATE_WINDOW_MS - now) / 1e3)) };
+  }
+  await env.DB.prepare("INSERT OR REPLACE INTO setup_state (k, v) VALUES (?, ?)").bind(key, `${windowStart}:${count2 + 1}`).run();
+  return { ok: true };
+}
+__name(allowClaim, "allowClaim");
+async function handlePairClaim(env, request, body) {
+  const now = nowOf(env);
+  const parsed = claimSchema.safeParse(body);
+  if (!parsed.success) return errorJson(400, "bad_request", "\u914D\u5BF9\u4FE1\u606F\u4E0D\u5B8C\u6574");
+  const gate = await allowClaim(env, request, now);
+  if (!gate.ok) {
+    return json2(
+      { error: "rate_limited", message: "\u5C1D\u8BD5\u6B21\u6570\u8FC7\u591A\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\u3002", retryAfter: gate.retryAfter },
+      429,
+      { "retry-after": String(gate.retryAfter) }
+    );
+  }
+  const { token: pairToken, device, channel } = parsed.data;
+  const tokenHash = await sha256Hex(pairToken);
+  const row = await env.DB.prepare("SELECT id, expires_at, used_at FROM pair_tokens WHERE token_hash = ?").bind(tokenHash).first();
+  if (!row || row.used_at !== null || row.expires_at <= now) {
+    return errorJson(400, "pair_invalid", INVALID_MESSAGE);
+  }
+  const sessionId = uuidv7(now);
+  const sessionToken = randomToken(32);
+  const sessionTokenHash = await sha256Hex(sessionToken);
+  const expiresAt = now + 90 * 24 * 60 * 60 * 1e3;
+  const st = [
+    env.DB.prepare("UPDATE pair_tokens SET used_at = ?, used_by_device_id = ? WHERE id = ? AND used_at IS NULL AND expires_at > ?").bind(now, device.id, row.id, now),
+    env.DB.prepare(
+      `INSERT INTO devices (id, name, platform, last_seen_at, last_cursor, created_at)
+       VALUES (?, ?, ?, ?, 0, ?)
+       ON CONFLICT(id) DO UPDATE SET name = excluded.name, platform = excluded.platform, last_seen_at = excluded.last_seen_at, revoked_at = NULL`
+    ).bind(device.id, device.name, device.platform, now, now),
+    env.DB.prepare(
+      "INSERT INTO sessions (id, device_id, token_hash, expires_at, created_at, last_used_at, refreshed_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+    ).bind(sessionId, device.id, sessionTokenHash, expiresAt, now, now, now)
+  ];
+  let res;
+  try {
+    res = await env.DB.batch(st);
+  } catch {
+    return errorJson(400, "pair_invalid", INVALID_MESSAGE);
+  }
+  if (res[0]?.meta.changes !== 1) return errorJson(400, "pair_invalid", INVALID_MESSAGE);
+  return sessionResponse(channel, sessionToken, { ok: true, deviceId: device.id, expiresAt });
+}
+__name(handlePairClaim, "handlePairClaim");
+
+// src/password.ts
+var PBKDF2_ALG = "pbkdf2-sha256";
+var PBKDF2_ITERATIONS = 1e5;
+var KEY_LENGTH_BITS = 256;
+function normalizePassword(password) {
+  return new TextEncoder().encode(password.normalize("NFKC"));
+}
+__name(normalizePassword, "normalizePassword");
+async function derive(password, salt, iterations) {
+  const key = await crypto.subtle.importKey("raw", normalizePassword(password), "PBKDF2", false, ["deriveBits"]);
+  const saltBuf = salt.buffer.slice(salt.byteOffset, salt.byteOffset + salt.byteLength);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: saltBuf, iterations, hash: "SHA-256" },
+    key,
+    KEY_LENGTH_BITS
+  );
+  return new Uint8Array(bits);
+}
+__name(derive, "derive");
+async function hashPassword(password) {
+  const salt = new Uint8Array(16);
+  crypto.getRandomValues(salt);
+  const hash2 = await derive(password, salt, PBKDF2_ITERATIONS);
+  const saltB64 = base64UrlEncode(salt);
+  const hashB64 = base64UrlEncode(hash2);
+  return {
+    hash: `${PBKDF2_ALG}$${PBKDF2_ITERATIONS}$${saltB64}$${hashB64}`,
+    salt: saltB64,
+    kdf: JSON.stringify({ alg: PBKDF2_ALG, iterations: PBKDF2_ITERATIONS })
+  };
+}
+__name(hashPassword, "hashPassword");
+function isPasswordHash(stored) {
+  return /^pbkdf2-sha256\$[0-9]+\$[A-Za-z0-9_-]+\$[A-Za-z0-9_-]+$/.test(stored);
+}
+__name(isPasswordHash, "isPasswordHash");
+async function verifyPassword(password, stored) {
+  if (!isPasswordHash(stored)) return false;
+  const [, iterStr, saltB64, hashB64] = stored.split("$");
+  const iterations = Number(iterStr);
+  if (!Number.isInteger(iterations) || iterations < 1e3 || iterations > 1e6) return false;
+  const salt = base64UrlDecode(saltB64 ?? "");
+  const expected = base64UrlDecode(hashB64 ?? "");
+  if (!salt || !expected) return false;
+  const actual = await derive(password, salt, iterations);
+  return bytesEqual(actual, expected);
+}
+__name(verifyPassword, "verifyPassword");
+
+// src/snapshot.ts
+var MAX_SNAPSHOT_PAGE = 100;
+async function handleSnapshot(env, after, requestedLimit) {
+  const limit = Math.max(1, Math.min(MAX_SNAPSHOT_PAGE, Number.isFinite(requestedLimit) ? Math.floor(requestedLimit) : MAX_SNAPSHOT_PAGE));
+  const from = after ?? "";
+  const rows = await env.DB.prepare("SELECT * FROM notes WHERE id > ? ORDER BY id ASC LIMIT ?").bind(from, limit + 1).all();
+  const hasMore = rows.results.length > limit;
+  const page = rows.results.slice(0, limit);
+  const last = page[page.length - 1];
+  const cursorRow = await env.DB.prepare("SELECT COALESCE(MAX(seq), 0) AS seq FROM changes").first();
+  const settingRow = await env.DB.prepare("SELECT * FROM settings WHERE id = 1").first();
+  return {
+    notes: page.map((r) => snapshotOf(r)),
+    setting: settingRow ? { value: JSON.parse(settingRow.value_json), rev: settingRow.rev } : null,
+    nextAfter: hasMore && last ? last.id : null,
+    hasMore,
+    snapshotCursor: cursorRow?.seq ?? 0,
+    limits: { ...LIMITS }
+  };
+}
+__name(handleSnapshot, "handleSnapshot");
+
+// src/usage.ts
+var FREE_TIER_DB_BYTES = 5 * 1024 * 1024 * 1024;
+async function handleUsage(env) {
+  const db = env.DB;
+  const notesRow = await db.prepare(
+    `SELECT COUNT(*) AS n,
+              COALESCE(SUM(CASE WHEN deleted_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS deleted,
+              COALESCE(SUM(LENGTH(CAST(content AS BLOB)) + LENGTH(attachments_json) + 96), 0) AS bytes
+       FROM notes`
+  ).first();
+  const revRow = await db.prepare(
+    `SELECT COALESCE(SUM(LENGTH(CAST(content AS BLOB)) + LENGTH(attachments_json) + 80), 0) AS bytes,
+              COUNT(*) AS n
+       FROM note_revisions`
+  ).first();
+  const attRow = await db.prepare("SELECT COUNT(*) AS n, COALESCE(SUM(bytes), 0) AS bytes FROM attachments").first();
+  const auxRow = await db.prepare(
+    `SELECT (SELECT LENGTH(value_json) FROM settings WHERE id = 1) AS settings_bytes,
+              (SELECT COUNT(*) FROM changes) AS changes,
+              (SELECT COUNT(*) FROM mutation_results) AS mutations`
+  ).first();
+  const approxDbBytes = (notesRow?.bytes ?? 0) + (revRow?.bytes ?? 0) + (attRow?.bytes ?? 0) + (auxRow?.settings_bytes ?? 0) + (auxRow?.changes ?? 0) * 64 + (auxRow?.mutations ?? 0) * 128;
+  const info = {
+    notes: notesRow?.n ?? 0,
+    deletedNotes: notesRow?.deleted ?? 0,
+    attachments: attRow?.n ?? 0,
+    attachmentBytes: attRow?.bytes ?? 0,
+    approxDbBytes,
+    limitBytes: FREE_TIER_DB_BYTES,
+    freeTierNote: "\u6309 Cloudflare D1 \u514D\u8D39\u5C42\u7EA6 5 GB \u4F30\u7B97\uFF0C\u5B9E\u9645\u7528\u91CF\u4EE5 Cloudflare \u63A7\u5236\u53F0\u4E3A\u51C6\u3002"
+  };
+  return new Response(JSON.stringify(info), { status: 200, headers: { "content-type": "application/json; charset=utf-8" } });
+}
+__name(handleUsage, "handleUsage");
+
 // src/pull.ts
+async function minCursorOf(db) {
+  const row = await db.prepare("SELECT MIN(seq) AS seq FROM changes").first();
+  return row?.seq ? row.seq - 1 : 0;
+}
+__name(minCursorOf, "minCursorOf");
 async function handlePull(env, after, requestedLimit) {
   const limit = Math.max(1, Math.min(LIMITS.pull, Number.isFinite(requestedLimit) ? Math.floor(requestedLimit) : LIMITS.pull));
   const from = Math.max(0, Math.floor(after));
-  const rows = await env.DB.prepare("SELECT seq, entity_type, entity_id, op, rev, payload, created_at FROM changes WHERE seq > ? ORDER BY seq ASC LIMIT ?").bind(from, limit + 1).all();
+  const minCursor = await minCursorOf(env.DB);
+  if (from < minCursor) {
+    return { changes: [], nextCursor: from, hasMore: false, minCursor, reset: true, limits: { ...LIMITS } };
+  }
+  const rows = await env.DB.prepare(
+    "SELECT seq, entity_type, entity_id, op, rev, created_at FROM changes WHERE seq > ? ORDER BY seq ASC LIMIT ?"
+  ).bind(from, limit + 1).all();
   const hasMore = rows.results.length > limit;
   const page = rows.results.slice(0, limit);
-  const changes = page.map((r) => {
-    const payload = JSON.parse(r.payload);
-    if (r.entity_type === "setting") {
-      return { seq: r.seq, entityType: "setting", entityId: r.entity_id, op: r.op, rev: r.rev, setting: payload };
-    }
-    return { seq: r.seq, entityType: "note", entityId: r.entity_id, op: r.op, rev: r.rev, note: payload };
-  });
   const last = page[page.length - 1];
+  const dedup = /* @__PURE__ */ new Map();
+  for (const r of page) dedup.set(`${r.entity_type}\0${r.entity_id}`, r);
+  const ordered = [...dedup.values()].sort((a, b) => a.seq - b.seq);
+  const noteIds = ordered.filter((r) => r.entity_type === "note").map((r) => r.entity_id);
+  const notes = /* @__PURE__ */ new Map();
+  if (noteIds.length > 0) {
+    const ph = noteIds.map(() => "?").join(",");
+    const res = await env.DB.prepare(`SELECT * FROM notes WHERE id IN (${ph})`).bind(...noteIds).all();
+    for (const n of res.results) notes.set(n.id, n);
+  }
+  const hasSetting = ordered.some((r) => r.entity_type === "setting");
+  const settingRow = hasSetting ? await env.DB.prepare("SELECT * FROM settings WHERE id = 1").first() : null;
+  const changes = [];
+  for (const r of ordered) {
+    if (r.entity_type === "setting") {
+      if (!settingRow) continue;
+      changes.push({
+        seq: r.seq,
+        entityType: "setting",
+        entityId: r.entity_id,
+        op: r.op,
+        rev: settingRow.rev,
+        setting: { value: JSON.parse(settingRow.value_json), rev: settingRow.rev }
+      });
+      continue;
+    }
+    const row = notes.get(r.entity_id);
+    if (!row) continue;
+    const snap = snapshotOf(row);
+    changes.push({
+      seq: r.seq,
+      entityType: "note",
+      entityId: r.entity_id,
+      op: r.op,
+      rev: snap.rev,
+      note: snap
+    });
+  }
   return {
     changes,
     nextCursor: last ? last.seq : from,
     hasMore,
-    minCursor: 0,
+    minCursor,
     limits: { ...LIMITS }
   };
 }
@@ -23363,79 +23642,17 @@ function adjudicate(input2) {
 }
 __name(adjudicate, "adjudicate");
 
-// src/setting.ts
+// src/push-plan.ts
+function settingValue(row) {
+  if (!row) return null;
+  return { value: JSON.parse(row.value_json), rev: row.rev };
+}
+__name(settingValue, "settingValue");
 function summaryJson(r) {
   return JSON.stringify(r);
 }
 __name(summaryJson, "summaryJson");
-async function alreadyApplied(env, mutationId) {
-  const row = await env.DB.prepare("SELECT mutation_id FROM mutation_results WHERE mutation_id = ?").bind(mutationId).first();
-  return row !== null;
-}
-__name(alreadyApplied, "alreadyApplied");
-async function handleSettingPut(env, m) {
-  const db = env.DB;
-  const { mutationId, baseRev, payload } = m;
-  const now = nowOf(env);
-  const existing = await db.prepare("SELECT * FROM settings WHERE id = 1").first();
-  if (await alreadyApplied(env, mutationId)) {
-    const row = await db.prepare("SELECT * FROM settings WHERE id = 1").first();
-    return {
-      mutationId,
-      status: "duplicate",
-      setting: row ? { value: JSON.parse(row.value_json), rev: row.rev } : null
-    };
-  }
-  const valueJson = JSON.stringify(payload.value);
-  const current = existing ? { value: JSON.parse(existing.value_json), rev: existing.rev } : null;
-  if (existing && existing.rev !== baseRev) {
-    await db.prepare("INSERT OR REPLACE INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(mutationId, summaryJson({ status: "conflict", rev: existing.rev }), now).run();
-    return { mutationId, status: "conflict", setting: current };
-  }
-  if (!existing && baseRev !== 0) {
-    return { mutationId, status: "conflict", setting: null };
-  }
-  const newRev = baseRev + 1;
-  try {
-    const st = existing ? [
-      db.prepare("UPDATE settings SET value_json = ?, rev = ?, updated_at = ? WHERE id = 1 AND rev = ?").bind(valueJson, newRev, now, baseRev),
-      db.prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, payload, created_at) VALUES ('setting', 'settings', 'upsert', ?, ?, ?)`).bind(newRev, JSON.stringify({ value: payload.value, rev: newRev }), now),
-      db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(mutationId, summaryJson({ status: "applied", rev: newRev }), now)
-    ] : [
-      db.prepare("INSERT INTO settings (id, value_json, rev, updated_at) VALUES (1, ?, 1, ?)").bind(valueJson, now),
-      db.prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, payload, created_at) VALUES ('setting', 'settings', 'upsert', 1, ?, ?)`).bind(JSON.stringify({ value: payload.value, rev: 1 }), now),
-      db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(mutationId, summaryJson({ status: "applied", rev: 1 }), now)
-    ];
-    const res = await db.batch(st);
-    if (existing && res[0]?.meta.changes !== 1) throw new Error("UNIQUE constraint: settings CAS");
-    return { mutationId, status: "applied", setting: { value: payload.value, rev: newRev } };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    if (/UNIQUE|PRIMARY KEY|constraint/i.test(message)) {
-      const row = await db.prepare("SELECT * FROM settings WHERE id = 1").first();
-      return {
-        mutationId,
-        status: "conflict",
-        setting: row ? { value: JSON.parse(row.value_json), rev: row.rev } : null
-      };
-    }
-    return { mutationId, status: "retry", reason: message };
-  }
-}
-__name(handleSettingPut, "handleSettingPut");
-
-// src/push.ts
-var envelopeSchema = external_exports.object({
-  deviceId: external_exports.string().min(8).max(64),
-  mutations: external_exports.array(external_exports.unknown()).min(1).max(MAX_PUSH)
-});
-var CasConflict = class extends Error {
-  static {
-    __name(this, "CasConflict");
-  }
-};
-function stmtsForNoteApply(st, env, args) {
-  const db = env.DB;
+function noteStatements(st, db, args) {
   const { existing, noteId, deviceId, now, target, localCreatedAt } = args;
   const attJson = JSON.stringify(target.attachmentIds);
   const pinnedInt = target.pinned ? 1 : 0;
@@ -23470,9 +23687,7 @@ function stmtsForNoteApply(st, env, args) {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(noteId, target.rev, target.content, pinnedInt, target.deletedAt, attJson, now, deviceId, unlockAt)
   );
-  let updateIndex = null;
   if (existing) {
-    updateIndex = st.length;
     st.push(
       db.prepare(
         `UPDATE notes SET content = ?, updated_at = ?, pinned = ?, deleted_at = ?, attachments_json = ?, rev = ?, last_device_id = ?, unlock_at = ?
@@ -23501,7 +23716,7 @@ function stmtsForNoteApply(st, env, args) {
     );
   }
   st.push(
-    db.prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, payload, created_at) VALUES ('note', ?, 'upsert', ?, ?, ?)`).bind(noteId, target.rev, changePayload(snapshotOf(row)), now)
+    db.prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, created_at) VALUES ('note', ?, 'upsert', ?, ?)`).bind(noteId, target.rev, now)
   );
   const oldIds = existing ? idsOf(existing.attachments_json) : [];
   for (const id of oldIds) {
@@ -23516,11 +23731,10 @@ function stmtsForNoteApply(st, env, args) {
       st.push(db.prepare("UPDATE attachments SET note_id = ?, detached_at = NULL WHERE id = ?").bind(noteId, id));
     }
   }
-  return { row, updateIndex };
+  return row;
 }
-__name(stmtsForNoteApply, "stmtsForNoteApply");
-function stmtsForConflictCopy(st, env, copy, deviceId, now) {
-  const db = env.DB;
+__name(noteStatements, "noteStatements");
+function conflictCopyStatements(st, db, copy, deviceId, now) {
   const attJson = JSON.stringify(copy.attachmentIds);
   const unlockAt = copy.unlockAt ?? null;
   st.push(
@@ -23536,54 +23750,117 @@ function stmtsForConflictCopy(st, env, copy, deviceId, now) {
     ).bind(copy.id, copy.content, copy.createdAt, copy.clientCreatedAt, now, copy.conflictOf, attJson, deviceId, unlockAt)
   );
   st.push(
-    db.prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, payload, created_at) VALUES ('note', ?, 'upsert', 1, ?, ?)`).bind(copy.id, changePayload(copy), now)
+    db.prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, created_at) VALUES ('note', ?, 'upsert', 1, ?)`).bind(copy.id, now)
   );
   for (const id of copy.attachmentIds) {
     st.push(db.prepare("UPDATE attachments SET note_id = ?, detached_at = NULL WHERE id = ?").bind(copy.id, id));
   }
 }
-__name(stmtsForConflictCopy, "stmtsForConflictCopy");
-function summaryJson2(r) {
-  return JSON.stringify(r);
+__name(conflictCopyStatements, "conflictCopyStatements");
+function revisionKey(noteId, rev) {
+  return `${noteId}:${rev}`;
 }
-__name(summaryJson2, "summaryJson");
-function reasonOf(err) {
-  const first = err.issues[0];
-  if (!first) return "\u6821\u9A8C\u5931\u8D25";
-  return `${first.path.join(".") || "mutation"}: ${first.message}`;
+__name(revisionKey, "revisionKey");
+function rowToRevision(row) {
+  return {
+    note_id: row.id,
+    rev: row.rev,
+    content: row.content,
+    pinned: row.pinned,
+    deleted_at: row.deleted_at,
+    attachments_json: row.attachments_json,
+    updated_at: row.updated_at,
+    device_id: row.last_device_id,
+    unlock_at: row.unlock_at
+  };
 }
-__name(reasonOf, "reasonOf");
-function rawMutationId(raw2) {
-  if (raw2 && typeof raw2 === "object" && "mutationId" in raw2) {
-    const id = raw2.mutationId;
-    if (typeof id === "string") return id;
-  }
-  return void 0;
+__name(rowToRevision, "rowToRevision");
+function copyToRevision(copy, deviceId, now) {
+  return {
+    note_id: copy.id,
+    rev: 1,
+    content: copy.content,
+    pinned: 0,
+    deleted_at: null,
+    attachments_json: JSON.stringify(copy.attachmentIds),
+    updated_at: now,
+    device_id: deviceId,
+    unlock_at: copy.unlockAt ?? null
+  };
 }
-__name(rawMutationId, "rawMutationId");
-async function alreadyApplied2(env, mutationId) {
-  const row = await env.DB.prepare("SELECT mutation_id FROM mutation_results WHERE mutation_id = ?").bind(mutationId).first();
-  return row !== null;
-}
-__name(alreadyApplied2, "alreadyApplied");
-async function handleNotePut(env, deviceId, m) {
-  const db = env.DB;
-  const { mutationId, noteId, baseRev, payload } = m;
-  if (await alreadyApplied2(env, mutationId)) {
-    const row = await getNote(db, noteId);
-    return { mutationId, status: "duplicate", note: row ? snapshotOf(row) : null };
-  }
-  const known = await existingAttachmentIds(db, payload.attachmentIds);
-  const missing = payload.attachmentIds.filter((id) => !known.has(id));
-  if (missing.length > 0) {
-    return { mutationId, status: "invalid", reason: `\u9644\u4EF6\u5C1A\u672A\u4E0A\u4F20\uFF1A${missing.join(", ")}` };
-  }
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const now = nowOf(env);
-    const remoteRow = await getNote(db, noteId);
+__name(copyToRevision, "copyToRevision");
+function planBatch(mutations, ctx) {
+  const { db, deviceId, now, revisions, attachments, newCopyId } = ctx;
+  const st = [];
+  const results = [];
+  const noteStates = /* @__PURE__ */ new Map();
+  let settingState = ctx.setting;
+  const processed = /* @__PURE__ */ new Map();
+  const getNoteState = /* @__PURE__ */ __name((id) => {
+    if (noteStates.has(id)) return noteStates.get(id) ?? null;
+    return ctx.notes.get(id) ?? null;
+  }, "getNoteState");
+  const getSettingState = /* @__PURE__ */ __name(() => settingState, "getSettingState");
+  const recordResult = /* @__PURE__ */ __name((mutationId, r) => {
+    processed.set(mutationId, r);
+    results.push(r);
+  }, "recordResult");
+  for (const m of mutations) {
+    const inBatch = processed.get(m.mutationId);
+    if (inBatch) {
+      const dup = m.type === "setting.put" ? { mutationId: m.mutationId, status: "duplicate", setting: settingValue(getSettingState()) } : { mutationId: m.mutationId, status: "duplicate", note: snapshotOrNull(getNoteState(m.noteId)) };
+      void inBatch;
+      results.push(dup);
+      continue;
+    }
+    if (ctx.mutationResults.has(m.mutationId)) {
+      const dup = m.type === "setting.put" ? { mutationId: m.mutationId, status: "duplicate", setting: settingValue(getSettingState()) } : { mutationId: m.mutationId, status: "duplicate", note: snapshotOrNull(getNoteState(m.noteId)) };
+      recordResult(m.mutationId, dup);
+      continue;
+    }
+    if (m.type === "setting.put") {
+      const existing = getSettingState();
+      const current = settingValue(existing);
+      if (existing && existing.rev !== m.baseRev) {
+        st.push(
+          db.prepare("INSERT OR REPLACE INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(m.mutationId, summaryJson({ status: "conflict", rev: existing.rev }), now)
+        );
+        recordResult(m.mutationId, { mutationId: m.mutationId, status: "conflict", setting: current });
+        continue;
+      }
+      if (!existing && m.baseRev !== 0) {
+        recordResult(m.mutationId, { mutationId: m.mutationId, status: "conflict", setting: null });
+        continue;
+      }
+      const valueJson = JSON.stringify(m.payload.value);
+      const newRev = m.baseRev + 1;
+      if (existing) {
+        st.push(
+          db.prepare("UPDATE settings SET value_json = ?, rev = ?, updated_at = ? WHERE id = 1 AND rev = ?").bind(valueJson, newRev, now, m.baseRev)
+        );
+      } else {
+        st.push(db.prepare("INSERT INTO settings (id, value_json, rev, updated_at) VALUES (1, ?, 1, ?)").bind(valueJson, now));
+      }
+      st.push(
+        db.prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, created_at) VALUES ('setting', 'settings', 'upsert', ?, ?)`).bind(newRev, now)
+      );
+      st.push(
+        db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(m.mutationId, summaryJson({ status: "applied", rev: newRev }), now)
+      );
+      settingState = { id: 1, value_json: valueJson, rev: newRev, updated_at: now };
+      recordResult(m.mutationId, { mutationId: m.mutationId, status: "applied", setting: { value: m.payload.value, rev: newRev } });
+      continue;
+    }
+    const { mutationId, noteId, baseRev, payload } = m;
+    const missing = payload.attachmentIds.filter((id) => !attachments.has(id));
+    if (missing.length > 0) {
+      results.push({ mutationId, status: "invalid", reason: `\u9644\u4EF6\u5C1A\u672A\u4E0A\u4F20\uFF1A${missing.join(", ")}` });
+      continue;
+    }
+    const remoteRow = getNoteState(noteId);
     const remote = remoteRow ? toExisting(remoteRow) : null;
-    const baseRow = baseRev > 0 ? await getRevision(db, noteId, baseRev) : null;
-    const base = baseRow !== null ? {
+    const baseRow = baseRev > 0 ? revisions.get(revisionKey(noteId, baseRev)) ?? null : null;
+    const base = baseRow !== void 0 && baseRow !== null ? {
       content: baseRow.content,
       pinned: baseRow.pinned === 1,
       deletedAt: baseRow.deleted_at,
@@ -23599,77 +23876,149 @@ async function handleNotePut(env, deviceId, m) {
       attachmentIds: payload.attachmentIds,
       unlockAt: payload.unlockAt ?? null
     };
-    const copyId = uuidv72(now);
+    const copyId = newCopyId(now);
     const outcome = adjudicate({ remote, base, baseRev, local, now, copyId, originalId: noteId });
     if (outcome.kind === "duplicate") {
-      return { mutationId, status: "duplicate", note: remoteRow ? snapshotOf(remoteRow) : null };
+      recordResult(mutationId, { mutationId, status: "duplicate", note: snapshotOrNull(remoteRow) });
+      continue;
     }
-    const st = [];
-    try {
-      if (outcome.kind === "apply") {
-        const applied = stmtsForNoteApply(st, env, {
-          existing: remoteRow,
-          noteId,
-          deviceId,
-          now,
-          target: outcome.target,
-          localCreatedAt: payload.createdAt,
-          conflictOf: remote?.conflictOf ?? null
-        });
-        st.push(
-          db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(mutationId, summaryJson2({ status: outcome.status, noteId, rev: outcome.target.rev }), now)
-        );
-        const res2 = await db.batch(st);
-        if (applied.updateIndex !== null && res2[applied.updateIndex]?.meta.changes !== 1) throw new CasConflict("update 0 rows");
-        return { mutationId, status: outcome.status, note: snapshotOf(applied.row) };
-      }
-      let noteRow = remoteRow;
-      if (outcome.target !== null && remoteRow !== null) {
-        const applied = stmtsForNoteApply(st, env, {
-          existing: remoteRow,
-          noteId,
-          deviceId,
-          now,
-          target: outcome.target,
-          localCreatedAt: payload.createdAt,
-          conflictOf: remote?.conflictOf ?? null
-        });
-        noteRow = applied.row;
-      }
-      const copy = {
-        ...outcome.copy,
-        updatedAt: now,
-        attachmentIds: [...outcome.copy.attachmentIds]
-      };
-      stmtsForConflictCopy(st, env, copy, deviceId, now);
+    if (outcome.kind === "apply") {
+      const row = noteStatements(st, db, {
+        existing: remoteRow,
+        noteId,
+        deviceId,
+        now,
+        target: outcome.target,
+        localCreatedAt: payload.createdAt,
+        conflictOf: remote?.conflictOf ?? null
+      });
       st.push(
-        db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(
-          mutationId,
-          summaryJson2({ status: outcome.status, noteId, rev: noteRow?.rev ?? null, conflictCopyId: copy.id }),
-          now
-        )
+        db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(mutationId, summaryJson({ status: outcome.status, noteId, rev: outcome.target.rev }), now)
       );
-      const res = await db.batch(st);
-      if (outcome.target !== null && remoteRow !== null) {
-        const changedRows = res[1]?.meta.changes;
-        if (changedRows !== 1) throw new CasConflict("update 0 rows");
-      }
-      return {
+      noteStates.set(noteId, row);
+      revisions.set(revisionKey(noteId, row.rev), rowToRevision(row));
+      recordResult(mutationId, { mutationId, status: outcome.status, note: snapshotOf(row) });
+      continue;
+    }
+    let noteRow = remoteRow;
+    if (outcome.target !== null && remoteRow !== null) {
+      noteRow = noteStatements(st, db, {
+        existing: remoteRow,
+        noteId,
+        deviceId,
+        now,
+        target: outcome.target,
+        localCreatedAt: payload.createdAt,
+        conflictOf: remote?.conflictOf ?? null
+      });
+      revisions.set(revisionKey(noteId, noteRow.rev), rowToRevision(noteRow));
+      noteStates.set(noteId, noteRow);
+    }
+    const copy = {
+      ...outcome.copy,
+      updatedAt: now,
+      attachmentIds: [...outcome.copy.attachmentIds],
+      unlockAt: outcome.copy.unlockAt ?? null
+    };
+    conflictCopyStatements(st, db, copy, deviceId, now);
+    revisions.set(revisionKey(copy.id, 1), copyToRevision(copy, deviceId, now));
+    noteStates.set(copy.id, {
+      id: copy.id,
+      content: copy.content,
+      created_at: copy.createdAt,
+      client_created_at: copy.clientCreatedAt,
+      updated_at: now,
+      pinned: 0,
+      deleted_at: null,
+      conflict_of: copy.conflictOf,
+      attachments_json: JSON.stringify(copy.attachmentIds),
+      rev: 1,
+      last_device_id: deviceId,
+      unlock_at: copy.unlockAt ?? null
+    });
+    st.push(
+      db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(
         mutationId,
-        status: outcome.status,
-        note: noteRow ? snapshotOf(noteRow) : null,
-        conflictCopy: copy
-      };
-    } catch (err) {
-      if (err instanceof CasConflict) continue;
-      const message = err instanceof Error ? err.message : String(err);
-      if (/UNIQUE|PRIMARY KEY|constraint/i.test(message)) continue;
-      return { mutationId, status: "retry", reason: `\u670D\u52A1\u7AEF\u6682\u65F6\u65E0\u6CD5\u63D0\u4EA4\uFF1A${message}` };
+        summaryJson({ status: outcome.status, noteId, rev: noteRow?.rev ?? null, conflictCopyId: copy.id }),
+        now
+      )
+    );
+    recordResult(mutationId, {
+      mutationId,
+      status: outcome.status,
+      note: noteRow ? snapshotOf(noteRow) : null,
+      conflictCopy: copy
+    });
+  }
+  return { results, statements: st };
+}
+__name(planBatch, "planBatch");
+function snapshotOrNull(row) {
+  return row ? snapshotOf(row) : null;
+}
+__name(snapshotOrNull, "snapshotOrNull");
+
+// src/push.ts
+var envelopeSchema = external_exports.object({
+  deviceId: external_exports.string().min(8).max(64),
+  mutations: external_exports.array(external_exports.unknown()).min(1).max(MAX_PUSH)
+});
+function reasonOf(err) {
+  const first = err.issues[0];
+  if (!first) return "\u6821\u9A8C\u5931\u8D25";
+  return `${first.path.join(".") || "mutation"}: ${first.message}`;
+}
+__name(reasonOf, "reasonOf");
+function rawMutationId(raw2) {
+  if (raw2 && typeof raw2 === "object" && "mutationId" in raw2) {
+    const id = raw2.mutationId;
+    if (typeof id === "string") return id;
+  }
+  return void 0;
+}
+__name(rawMutationId, "rawMutationId");
+function unique(list) {
+  return [...new Set(list)];
+}
+__name(unique, "unique");
+async function prefetchBatch(db, mutations) {
+  const mutationIds = unique(mutations.map((m) => m.mutationId));
+  const noteIds = unique(mutations.filter((m) => m.type === "note.put").map((m) => m.noteId));
+  const baseRevs = unique(
+    mutations.filter((m) => m.type === "note.put" && m.baseRev > 0).map((m) => m.type === "note.put" ? m.baseRev : 0)
+  );
+  const attachmentIds = unique(
+    mutations.flatMap((m) => m.type === "note.put" ? m.payload.attachmentIds : [])
+  );
+  const hasSetting = mutations.some((m) => m.type === "setting.put");
+  const mutationResults = /* @__PURE__ */ new Map();
+  if (mutationIds.length > 0) {
+    const ph = mutationIds.map(() => "?").join(",");
+    const res = await db.prepare(`SELECT mutation_id, response_json FROM mutation_results WHERE mutation_id IN (${ph})`).bind(...mutationIds).all();
+    for (const r of res.results) mutationResults.set(r.mutation_id, r.response_json);
+  }
+  const notes = /* @__PURE__ */ new Map();
+  const revisions = /* @__PURE__ */ new Map();
+  if (noteIds.length > 0) {
+    const ph = noteIds.map(() => "?").join(",");
+    const res = await db.prepare(`SELECT * FROM notes WHERE id IN (${ph})`).bind(...noteIds).all();
+    for (const n of res.results) notes.set(n.id, n);
+    if (baseRevs.length > 0) {
+      const phRev = baseRevs.map(() => "?").join(",");
+      const revRes = await db.prepare(`SELECT * FROM note_revisions WHERE note_id IN (${ph}) AND rev IN (${phRev})`).bind(...noteIds, ...baseRevs).all();
+      for (const r of revRes.results) revisions.set(`${r.note_id}:${r.rev}`, r);
     }
   }
-  return { mutationId, status: "retry", reason: "\u5E76\u53D1\u51B2\u7A81\uFF0C\u8BF7\u7528\u540C\u4E00 mutationId \u91CD\u8BD5" };
+  const attachments = /* @__PURE__ */ new Set();
+  if (attachmentIds.length > 0) {
+    const ph = attachmentIds.map(() => "?").join(",");
+    const res = await db.prepare(`SELECT id FROM attachments WHERE id IN (${ph})`).bind(...attachmentIds).all();
+    for (const r of res.results) attachments.add(r.id);
+  }
+  const setting = hasSetting ? await db.prepare("SELECT * FROM settings WHERE id = 1").first() : null;
+  return { mutationResults, notes, revisions, attachments, setting };
 }
-__name(handleNotePut, "handleNotePut");
+__name(prefetchBatch, "prefetchBatch");
 async function handlePush(env, body, sessionDeviceId) {
   const envParsed = envelopeSchema.safeParse(body);
   if (!envParsed.success) {
@@ -23678,18 +24027,60 @@ async function handlePush(env, body, sessionDeviceId) {
   if (envParsed.data.deviceId !== sessionDeviceId) {
     return { status: 403, body: { error: "device_mismatch", message: "deviceId \u4E0E\u5F53\u524D\u4F1A\u8BDD\u8BBE\u5907\u4E0D\u4E00\u81F4" } };
   }
-  const results = [];
-  for (const raw2 of envParsed.data.mutations) {
-    const parsed = mutationSchema.safeParse(raw2);
-    if (!parsed.success) {
-      results.push({ mutationId: rawMutationId(raw2), status: "invalid", reason: reasonOf(parsed.error) });
-      continue;
+  const raws = envParsed.data.mutations;
+  const results = new Array(raws.length);
+  const valid = [];
+  const validIndexes = [];
+  for (let i = 0; i < raws.length; i += 1) {
+    const parsed = mutationSchema.safeParse(raws[i]);
+    if (parsed.success) {
+      valid.push(parsed.data);
+      validIndexes.push(i);
+    } else {
+      results[i] = { mutationId: rawMutationId(raws[i]), status: "invalid", reason: reasonOf(parsed.error) };
     }
-    const m = parsed.data;
-    if (m.type === "note.put") results.push(await handleNotePut(env, envParsed.data.deviceId, m));
-    else results.push(await handleSettingPut(env, m));
   }
-  return { status: 200, body: { results, cursor: await currentCursor(env.DB), limits: { ...LIMITS } } };
+  const respond = /* @__PURE__ */ __name(async () => ({
+    status: 200,
+    body: { results, cursor: await currentCursor(env.DB), limits: { ...LIMITS } }
+  }), "respond");
+  const markRetry = /* @__PURE__ */ __name((reason) => {
+    for (let i = 0; i < valid.length; i += 1) {
+      results[validIndexes[i]] = { mutationId: valid[i].mutationId, status: "retry", reason };
+    }
+  }, "markRetry");
+  if (valid.length === 0) return respond();
+  let lastError = "";
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const now = nowOf(env);
+    const prefetched = await prefetchBatch(env.DB, valid);
+    const outcome = planBatch(valid, {
+      ...prefetched,
+      db: env.DB,
+      deviceId: envParsed.data.deviceId,
+      now,
+      newCopyId: /* @__PURE__ */ __name((t) => uuidv7(t), "newCopyId")
+    });
+    for (let i = 0; i < valid.length; i += 1) {
+      results[validIndexes[i]] = outcome.results[i];
+    }
+    if (outcome.statements.length === 0) return respond();
+    try {
+      await env.DB.batch(outcome.statements);
+      return respond();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (/UNIQUE|PRIMARY KEY|constraint/i.test(message)) {
+        lastError = message;
+        continue;
+      }
+      markRetry(`\u670D\u52A1\u7AEF\u6682\u65F6\u65E0\u6CD5\u63D0\u4EA4\uFF1A${message}`);
+      return respond();
+    }
+  }
+  void lastError;
+  markRetry("\u5E76\u53D1\u51B2\u7A81\uFF0C\u8BF7\u7528\u540C\u4E00 mutationId \u91CD\u8BD5");
+  return respond();
 }
 __name(handlePush, "handlePush");
 
@@ -24127,7 +24518,7 @@ __name(handleDeletePasskey, "handleDeletePasskey");
 
 // src/tokens.ts
 var PAT_PREFIX = "note_pat_";
-var RATE_WINDOW_MS = 6e4;
+var RATE_WINDOW_MS2 = 6e4;
 var MAX_CONTENT_CHARS = 1e4;
 function bearerOf(request) {
   const header = request.headers.get("authorization");
@@ -24178,7 +24569,7 @@ async function handleCreateToken(env, body) {
     return errorJson(409, "too_many_tokens", `\u6700\u591A\u540C\u65F6\u4FDD\u7559 ${MAX_API_TOKENS} \u4E2A\u53EF\u7528 Token\uFF0C\u8BF7\u5148\u64A4\u9500\u4E0D\u7528\u7684\u3002`);
   }
   const now = nowOf(env);
-  const id = uuidv72(now);
+  const id = uuidv7(now);
   const token = `${PAT_PREFIX}${randomToken(32)}`;
   const hash2 = await sha256Hex(token);
   await env.DB.prepare("INSERT INTO api_tokens (id, name, token_hash, created_at) VALUES (?, ?, ?, ?)").bind(id, parsed.data.name, hash2, now).run();
@@ -24222,12 +24613,12 @@ async function handleCapture(env, request, identity) {
   if (token) {
     let windowStart = token.rl_window_start;
     let count2 = token.rl_count;
-    if (windowStart > now || now - windowStart >= RATE_WINDOW_MS) {
+    if (windowStart > now || now - windowStart >= RATE_WINDOW_MS2) {
       windowStart = now;
       count2 = 0;
     }
     if (count2 >= CAPTURE_PER_MIN) {
-      const retryAfter = Math.max(1, Math.ceil((windowStart + RATE_WINDOW_MS - now) / 1e3));
+      const retryAfter = Math.max(1, Math.ceil((windowStart + RATE_WINDOW_MS2 - now) / 1e3));
       return json2({ error: "rate_limited", message: "\u53D1\u9001\u592A\u5FEB\u4E86\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\u3002", retryAfter }, 429, {
         "retry-after": String(retryAfter)
       });
@@ -24240,7 +24631,7 @@ async function handleCapture(env, request, identity) {
     const receipt = await readCaptureReceipt(env, mutationKey);
     if (receipt) return receipt;
   }
-  const noteId = uuidv72(now);
+  const noteId = uuidv7(now);
   const effectiveCreatedAt = createdAt !== void 0 ? clampCreatedAt(createdAt, now) : now;
   const snapshot = {
     id: noteId,
@@ -24265,7 +24656,7 @@ async function handleCapture(env, request, identity) {
       `INSERT INTO notes (id, content, created_at, client_created_at, updated_at, pinned, deleted_at, conflict_of, attachments_json, rev, last_device_id, unlock_at)
          VALUES (?, ?, ?, ?, ?, 0, NULL, NULL, '[]', 1, ?, NULL)`
     ).bind(noteId, text, effectiveCreatedAt, effectiveCreatedAt, now, deviceId),
-    db.prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, payload, created_at) VALUES ('note', ?, 'upsert', 1, ?, ?)`).bind(noteId, changePayload(snapshot), now)
+    db.prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, created_at) VALUES ('note', ?, 'upsert', 1, ?)`).bind(noteId, now)
   ];
   let tokenUpdateIndex = null;
   if (token) {
@@ -24332,13 +24723,13 @@ function isAllowedOrigin(origin, requestUrl, env) {
   return extra.includes(origin);
 }
 __name(isAllowedOrigin, "isAllowedOrigin");
-function sessionResponse(channel, token, extra) {
-  if (channel === "web") {
-    return json2(extra, 200, { "set-cookie": setSessionCookie(token, Math.floor(SESSION_TTL_MS / 1e3)) });
-  }
-  return json2({ ...extra, token });
+function regionOf(request) {
+  const cf = request.cf;
+  const colo = cf?.colo?.toUpperCase() ?? "";
+  if (!colo) return "\u672A\u77E5";
+  return /^(HKG|TPE|KMA|NRT|KIX|ICN|SIN|KUL|BKK|MNL|CGK|HAN|SGN|SYD|MEL|AKL|DEL|BOM|BLR)$/.test(colo) ? "\u4E9A\u592A" : colo;
 }
-__name(sessionResponse, "sessionResponse");
+__name(regionOf, "regionOf");
 function createApp() {
   const app2 = new Hono3();
   app2.use("/api/v1/*", async (c, next) => {
@@ -24347,16 +24738,17 @@ function createApp() {
   });
   app2.get("/", async (c) => {
     await ensureSchema(c.env.DB);
-    const account = await getAccount(c.env.DB);
+    const status = await getSetupStatus(c.env);
     return new Response(null, {
       status: 302,
-      headers: { location: account ? "/app" : "/setup", "cache-control": "no-store" }
+      headers: { location: status.mode === "ready" ? "/app" : "/setup", "cache-control": "no-store" }
     });
   });
   app2.get("/setup", async (c) => {
     await ensureSchema(c.env.DB);
     return renderSetupPage(c.env, c.req.url);
   });
+  app2.get("/pair", () => renderPairPage());
   app2.use("/api/v1/*", async (c, next) => {
     const origin = c.req.header("origin");
     const allowed = origin !== void 0 && origin !== "" && isAllowedOrigin(origin, c.req.url, c.env);
@@ -24401,16 +24793,22 @@ function createApp() {
     c.set("auth", auth);
     await next();
   }, "requireAuth");
-  app2.get("/api/v1/setup/status", async (c) => handleSetupStatus(c.env));
-  app2.post("/api/v1/setup/claim", async (c) => handleSetupClaim(c.env, new URL(c.req.url).origin));
   app2.get("/api/v1/health", async (c) => {
     const account = await getAccount(c.env.DB);
-    return json2({ name: "note", protocol: PROTOCOL, minProtocol: MIN_PROTOCOL, needsSetup: account === null, version: APP_VERSION });
+    return json2({
+      name: "note",
+      protocol: PROTOCOL,
+      minProtocol: MIN_PROTOCOL,
+      needsSetup: accountNeedsSetup(account),
+      version: APP_VERSION,
+      runtime: "worker+d1",
+      region: regionOf(c.req.raw)
+    });
   });
   app2.get("/api/v1/auth/params", async (c) => {
     const account = await getAccount(c.env.DB);
-    if (!account) return json2({ needsSetup: true, salt: null, kdf: null, email: null });
-    return json2({ needsSetup: false, salt: account.auth_salt, kdf: JSON.parse(account.auth_kdf), email: account.email });
+    const needsSetup = accountNeedsSetup(account);
+    return json2({ needsSetup, email: needsSetup ? null : account?.email ?? null });
   });
   app2.post("/api/v1/auth/setup", async (c) => {
     const body = await c.req.json().catch(() => null);
@@ -24418,15 +24816,30 @@ function createApp() {
     if (!parsed.success) return errorJson(400, "bad_request", `\u521D\u59CB\u5316\u4FE1\u606F\u4E0D\u5B8C\u6574\uFF1A${parsed.error.issues[0]?.message ?? ""}`);
     const input2 = parsed.data;
     const existing = await getAccount(c.env.DB);
-    if (existing) return errorJson(409, "already_setup", "\u8FD9\u4E2A\u5B9E\u4F8B\u5DF2\u7ECF\u521D\u59CB\u5316\u8FC7\u4E86\u3002\u5FD8\u8BB0\u5BC6\u7801\u8BF7\u8FD0\u884C recovery:owner\u3002");
-    if (!await verifySetupToken(c.env, input2.setupToken)) {
-      return errorJson(403, "bad_setup_token", "SETUP_TOKEN \u4E0D\u6B63\u786E\uFF08\u6216\u90E8\u7F72\u5DF2\u8D85\u8FC7 60 \u5206\u949F\uFF0C\u81EA\u52A8\u8BBE\u7F6E\u5165\u53E3\u5DF2\u5173\u95ED\uFF09");
+    if (existing && existing.auth_key_hash !== "") {
+      return errorJson(409, "already_setup", "\u8FD9\u4E2A\u5B9E\u4F8B\u5DF2\u7ECF\u521D\u59CB\u5316\u8FC7\u4E86\u3002\u5FD8\u8BB0\u5BC6\u7801\u8BF7\u5728\u670D\u52A1\u5668\u4E0A\u8FD0\u884C pnpm recovery:owner \u540E\u91CD\u8BBE\u3002");
+    }
+    if (!verifySetupToken(c.env, input2.setupToken)) {
+      return errorJson(403, "bad_setup_token", "SETUP_TOKEN \u4E0D\u6B63\u786E\u3002");
     }
     const now = nowOf(c.env);
-    const hash2 = await sha256Hex(input2.authKey);
-    await c.env.DB.prepare(
-      "INSERT INTO account (id, email, auth_salt, auth_kdf, auth_key_hash, created_at) VALUES (1, ?, ?, ?, ?, ?)"
-    ).bind(input2.email.toLowerCase(), input2.salt, input2.kdf, hash2, now).run();
+    const hashed = await hashPassword(input2.password);
+    const email3 = input2.email.toLowerCase();
+    if (existing) {
+      const res = await c.env.DB.prepare(
+        "UPDATE account SET email = ?, auth_salt = ?, auth_kdf = ?, auth_key_hash = ?, created_at = ? WHERE id = 1 AND auth_key_hash = ''"
+      ).bind(email3, hashed.salt, hashed.kdf, hashed.hash, now).run();
+      if (res.meta.changes !== 1) return errorJson(409, "already_setup", "\u8FD9\u4E2A\u5B9E\u4F8B\u5DF2\u7ECF\u521D\u59CB\u5316\u8FC7\u4E86\u3002");
+      await c.env.DB.prepare("UPDATE sessions SET revoked_at = ? WHERE revoked_at IS NULL").bind(now).run();
+    } else {
+      try {
+        await c.env.DB.prepare(
+          "INSERT INTO account (id, email, auth_salt, auth_kdf, auth_key_hash, created_at) VALUES (1, ?, ?, ?, ?, ?)"
+        ).bind(email3, hashed.salt, hashed.kdf, hashed.hash, now).run();
+      } catch {
+        return errorJson(409, "already_setup", "\u8FD9\u4E2A\u5B9E\u4F8B\u5DF2\u7ECF\u521D\u59CB\u5316\u8FC7\u4E86\u3002");
+      }
+    }
     await upsertDevice(c.env.DB, input2.device, now);
     const session = await createSession(c.env.DB, input2.device.id, now);
     return sessionResponse(input2.channel, session.token, { ok: true, deviceId: input2.device.id, expiresAt: session.expiresAt });
@@ -24437,10 +24850,9 @@ function createApp() {
     if (!parsed.success) return errorJson(400, "bad_request", "\u767B\u5F55\u4FE1\u606F\u4E0D\u5B8C\u6574");
     const input2 = parsed.data;
     const account = await getAccount(c.env.DB);
-    const hash2 = await sha256Hex(input2.authKey);
     const emailOk = account !== null && account.email === input2.email.toLowerCase();
-    const keyOk = account !== null && timingSafeEqualStr(account.auth_key_hash.toLowerCase(), hash2);
-    if (!account || !emailOk || !keyOk) return errorJson(401, "invalid_credentials", "\u90AE\u7BB1\u6216\u5BC6\u7801\u4E0D\u6B63\u786E");
+    const passwordOk = emailOk && account !== null && await verifyPassword(input2.password, account.auth_key_hash);
+    if (!account || !emailOk || !passwordOk) return errorJson(401, "invalid_credentials", "\u90AE\u7BB1\u6216\u5BC6\u7801\u4E0D\u6B63\u786E");
     const now = nowOf(c.env);
     await upsertDevice(c.env.DB, input2.device, now);
     const session = await createSession(c.env.DB, input2.device.id, now);
@@ -24479,6 +24891,11 @@ function createApp() {
     const res = await handlePush(c.env, body, c.get("auth").device.id);
     return json2(res.body, res.status);
   });
+  app2.get("/api/v1/sync/snapshot", requireAuth, async (c) => {
+    const after = c.req.query("after") ?? "";
+    const limit = Number(c.req.query("limit") ?? "100");
+    return json2(await handleSnapshot(c.env, after === "" ? null : after, limit));
+  });
   app2.get("/api/v1/sync/pull", requireAuth, async (c) => {
     const after = Number(c.req.query("after") ?? "0");
     const limit = Number(c.req.query("limit") ?? String(LIMITS.pull));
@@ -24511,15 +24928,15 @@ function createApp() {
   app2.post("/api/v1/account/password", requireAuth, async (c) => {
     const auth = c.get("auth");
     const body = await c.req.json().catch(() => null);
-    const parsed = passwordSchema.safeParse(body);
-    if (!parsed.success) return errorJson(400, "bad_request", "\u5BC6\u7801\u53C2\u6570\u4E0D\u5B8C\u6574");
-    const hash2 = await sha256Hex(parsed.data.newAuthKey);
+    const parsed = changePasswordSchema.safeParse(body);
+    if (!parsed.success) return errorJson(400, "bad_request", "\u65B0\u5BC6\u7801\u81F3\u5C11 12 \u4F4D");
+    const hashed = await hashPassword(parsed.data.newPassword);
     const now = nowOf(c.env);
     await c.env.DB.batch([
       c.env.DB.prepare("UPDATE account SET auth_salt = ?, auth_kdf = ?, auth_key_hash = ? WHERE id = 1").bind(
-        parsed.data.newSalt,
-        parsed.data.newKdf,
-        hash2
+        hashed.salt,
+        hashed.kdf,
+        hashed.hash
       ),
       c.env.DB.prepare("UPDATE sessions SET revoked_at = ? WHERE id != ? AND revoked_at IS NULL").bind(now, auth.session.id)
     ]);
@@ -24528,15 +24945,19 @@ function createApp() {
   app2.delete("/api/v1/account", requireAuth, async (c) => {
     const auth = c.get("auth");
     const body = await c.req.json().catch(() => null);
-    const parsed = external_exports.object({ confirm: external_exports.literal("DELETE"), authKey: external_exports.string().min(32).max(256) }).safeParse(body);
-    if (!parsed.success) return errorJson(400, "bad_request", '\u9700\u8981 {"confirm":"DELETE","authKey":"..."}');
-    const hash2 = await sha256Hex(parsed.data.authKey);
-    if (!timingSafeEqualStr(auth.account.auth_key_hash.toLowerCase(), hash2)) {
-      return errorJson(403, "invalid_credentials", "\u5BC6\u7801\u4E0D\u6B63\u786E\uFF0C\u672A\u5220\u9664\u4EFB\u4F55\u6570\u636E");
-    }
+    const parsed = deleteAccountSchema.safeParse(body);
+    if (!parsed.success) return errorJson(400, "bad_request", '\u9700\u8981 {"confirm":"DELETE","password":"..."}');
+    const ok = await verifyPassword(parsed.data.password, auth.account.auth_key_hash);
+    if (!ok) return errorJson(403, "invalid_credentials", "\u5BC6\u7801\u4E0D\u6B63\u786E\uFF0C\u672A\u5220\u9664\u4EFB\u4F55\u6570\u636E");
     await deleteAllCloudData(c.env);
     return json2({ ok: true }, 200, { "set-cookie": clearSessionCookie() });
   });
+  app2.post("/api/v1/pair/start", requireAuth, async (c) => handlePairStart(c.env, c.req.raw, c.get("auth")));
+  app2.post("/api/v1/pair/claim", async (c) => {
+    const body = await c.req.json().catch(() => null);
+    return handlePairClaim(c.env, c.req.raw, body);
+  });
+  app2.get("/api/v1/usage", requireAuth, async (c) => handleUsage(c.env));
   app2.get("/api/v1/tokens", requireAuth, async (c) => handleListTokens(c.env));
   app2.post("/api/v1/tokens", requireAuth, async (c) => {
     const body = await c.req.json().catch(() => null);
@@ -24576,13 +24997,26 @@ __name(createApp, "createApp");
 var app = createApp();
 
 // src/index.ts
+async function runScheduled(env) {
+  await ensureSchema(env.DB);
+  await handleMaintenance(env);
+}
+__name(runScheduled, "runScheduled");
 var index_default = {
   fetch(request, env) {
     return app.fetch(request, env);
+  },
+  scheduled(_controller, env, ctx) {
+    ctx.waitUntil(
+      runScheduled(env).catch((err) => {
+        console.error("scheduled_maintenance_error", err);
+      })
+    );
   }
 };
 export {
   app,
-  index_default as default
+  index_default as default,
+  runScheduled
 };
 //# sourceMappingURL=index.js.map

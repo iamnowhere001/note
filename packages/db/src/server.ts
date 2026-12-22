@@ -160,12 +160,43 @@ CREATE TABLE setup_state (
 );
 `;
 
+const m0006 = /* sql */ `
+-- changes 只存索引（快照在 pull 时 JOIN 主表），并新增一次性配对链接表
+CREATE TABLE changes_v3 (
+  seq         INTEGER PRIMARY KEY AUTOINCREMENT,
+  entity_type TEXT NOT NULL,
+  entity_id   TEXT NOT NULL,
+  op          TEXT NOT NULL,
+  rev         INTEGER NOT NULL,
+  created_at  INTEGER NOT NULL,
+  UNIQUE (entity_type, entity_id, rev)
+);
+INSERT INTO changes_v3 (seq, entity_type, entity_id, op, rev, created_at)
+  SELECT seq, entity_type, entity_id, op, rev, created_at FROM changes;
+DROP TABLE changes;
+ALTER TABLE changes_v3 RENAME TO changes;
+CREATE INDEX idx_changes_entity ON changes(entity_type, entity_id, rev);
+CREATE INDEX idx_changes_created ON changes(created_at);
+
+CREATE TABLE pair_tokens (
+  id                   TEXT PRIMARY KEY,
+  token_hash           TEXT NOT NULL UNIQUE,
+  created_by_device_id TEXT NOT NULL,
+  created_at           INTEGER NOT NULL,
+  expires_at           INTEGER NOT NULL,
+  used_at              INTEGER,
+  used_by_device_id    TEXT
+);
+CREATE INDEX idx_pair_tokens_expires ON pair_tokens(expires_at);
+`;
+
 export const SERVER_MIGRATIONS: Migration[] = [
   { version: 1, name: 'init', sql: m0001 },
   { version: 2, name: 'api_tokens', sql: m0002 },
   { version: 3, name: 'passkeys', sql: m0003 },
   { version: 4, name: 'time_capsule', sql: m0004 },
   { version: 5, name: 'd1_storage_and_setup', sql: m0005 },
+  { version: 6, name: 'sync_v3_and_pairing', sql: m0006 },
 ];
 
 /** 与 apps/worker/migrations 下文件名一一对应；Worker 自迁移写入 d1_migrations 的 name 与此一致 */
@@ -175,5 +206,6 @@ export const SERVER_MIGRATION_FILES = [
   '0003_passkeys.sql',
   '0004_time_capsule.sql',
   '0005_d1_storage_and_setup.sql',
+  '0006_sync_v3_and_pairing.sql',
 ] as const;
 export const LATEST_SERVER_SCHEMA_VERSION = SERVER_MIGRATIONS[SERVER_MIGRATIONS.length - 1]!.version;

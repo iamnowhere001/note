@@ -8,7 +8,7 @@
 import { clampCreatedAt, uuidv7 } from '@note/core';
 import { z } from 'zod';
 import { authenticate, type AuthContext } from './auth.ts';
-import { changePayload, idsOf, type NoteSnapshot } from './notes.ts';
+import { idsOf, type NoteSnapshot } from './notes.ts';
 import {
   CAPTURE_PER_MIN,
   MAX_API_TOKENS,
@@ -198,9 +198,7 @@ export async function handleCapture(env: Env, request: Request, identity: ApiIde
          VALUES (?, ?, ?, ?, ?, 0, NULL, NULL, '[]', 1, ?, NULL)`,
       )
       .bind(noteId, text, effectiveCreatedAt, effectiveCreatedAt, now, deviceId),
-    db
-      .prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, payload, created_at) VALUES ('note', ?, 'upsert', 1, ?, ?)`)
-      .bind(noteId, changePayload(snapshot), now),
+    db.prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, created_at) VALUES ('note', ?, 'upsert', 1, ?)`).bind(noteId, now),
   ];
   let tokenUpdateIndex: number | null = null;
   if (token) {

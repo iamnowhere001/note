@@ -44,23 +44,23 @@ export interface Env {
   /** 可选：绑定了 R2 时用 R2；未绑定（免费层不绑卡的一键部署）时用 D1 分块存储（blobs.ts） */
   FILES?: R2BucketLike;
   SETUP_TOKEN?: string;
-  /** 部署时间（wrangler version_metadata 绑定）：用于部署后 60 分钟内的一键自设置窗口 */
+  /** 部署版本元数据（wrangler version_metadata 绑定）；不再用于 60 分钟设置窗口 */
   CF_VERSION_METADATA?: { id?: string; timestamp?: string };
-  /** 测试注入：模拟部署时间 */
-  deployedAt?: number;
+  /** 配对链接有效期（秒），默认 600（10 分钟），夹紧 300–3600 */
+  PAIR_TTL_SECONDS?: string;
   /** 额外允许的跨域来源（逗号分隔）；Tauri 来源默认允许 */
   ALLOWED_ORIGINS?: string;
   /** 测试注入时钟 */
   now?: () => number;
 }
 
-export const PROTOCOL = 2;
+export const PROTOCOL = 3;
 
 /** 服务端版本号：与根 package.json / Tauri 配置保持一致（api.test.ts 有断言） */
 export const APP_VERSION = '0.1.3';
-export const MIN_PROTOCOL = 2;
-export const LIMITS = { push: 3, pull: 50 } as const;
-export const MAX_PUSH = 5;
+export const MIN_PROTOCOL = 3;
+export const LIMITS = { push: 20, pull: 50 } as const;
+export const MAX_PUSH = 50;
 /** 个人 API Token（M7-03 / ADR-0012） */
 export const CAPTURE_PER_MIN = 30;
 export const MAX_API_TOKENS = 10;
@@ -74,6 +74,16 @@ export const TRASH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const ORPHAN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const MUTATION_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 export const REVISION_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+/** changes 索引保留窗与最少保留条数（裁剪时取大） */
+export const CHANGES_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export const CHANGES_KEEP_MIN = 2000;
+/** 一次性配对链接（M35-01）：默认 10 分钟有效期，每设备每分钟最多生成 1 个 */
+export const PAIR_TTL_DEFAULT_MS = 10 * 60 * 1000;
+export const PAIR_TTL_MIN_MS = 5 * 60 * 1000;
+export const PAIR_TTL_MAX_MS = 60 * 60 * 1000;
+export const PAIR_START_PER_MIN = 1;
+/** 免鉴权 claim 限流：每 IP 每分钟最多尝试次数 */
+export const PAIR_CLAIM_PER_MIN = 20;
 
 export function nowOf(env: Env): number {
   return env.now ? env.now() : Date.now();

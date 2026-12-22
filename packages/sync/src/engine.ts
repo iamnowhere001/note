@@ -18,11 +18,13 @@ import {
   DEFAULT_PUSH_LIMIT,
   normalizeClientCreatedAt,
   type MutationInput,
+  type NoteSnapshot,
   type PullChange,
   type PullResponse,
   type PushResponse,
   type PushResult,
   type SettingState,
+  type SnapshotResponse,
 } from '@note/core';
 import { applyNoteResult, applySettingResult, type ApplyContext, type SyncNotice } from './apply.ts';
 import { halveLimit, rampUpLimit } from './limits.ts';
@@ -47,7 +49,8 @@ export interface HttpResult<T> {
 export interface SyncTransport {
   push(deviceId: string, mutations: MutationInput[]): Promise<HttpResult<PushResponse | { error: string; message: string }>>;
   pull(after: number, limit: number): Promise<HttpResult<PullResponse | { error: string; message: string }>>;
-  maintenance?(): Promise<HttpResult<unknown>>;
+  /** 协议 v3 快照分页：新设备（cursor=0）或重置后按 id 游标翻页拉取全量快照 */
+  snapshot(after: string | null, limit: number): Promise<HttpResult<SnapshotResponse | { error: string; message: string }>>;
 }
 
 export type { SyncNotice } from './apply.ts';
@@ -72,8 +75,6 @@ export interface SyncSummary {
   /** 本次同步是否触发过本地数据重置（minCursor 推进后的全量重拉） */
   reset: boolean;
 }
-
-const MAINTENANCE_EVERY_MS = 24 * 60 * 60 * 1000;
 
 export class SyncEngine {
   readonly store: NoteStore;
@@ -277,9 +278,20 @@ export class SyncEngine {
       }
     }
 
-    // pull
+    // pull：cursor=0（新设备 / 本地库重建）先走快照；随后增量拉取
     let pulled = 0;
-    for (let round = 0; round < 200; round += 1) {
+    let needSnapshot = this.store.getMeta().cursor === 0;
+    for (let round = 0; round < 400; round += 1) {
+      if (needSnapshot) {
+        const snapOutcome = await this.runSnapshot();
+        if (snapOutcome === 'retry') {
+          needsRetry = true;
+          break;
+        }
+        pulled += snapOutcome.pulled;
+        needSnapshot = false;
+        continue;
+      }
       const meta = this.store.getMeta();
       const limit = Math.max(1, Math.min(MAX_PULL_LIMIT, meta.pullLimit));
       let res: HttpResult<PullResponse | { error: string; message: string }>;
@@ -298,11 +310,12 @@ export class SyncEngine {
         break;
       }
       const body = res.body as PullResponse;
-      // P2 预留：服务端游标下限高于本地已应用游标 → 清空本地并从 0 全量重拉
-      if (body.minCursor > meta.cursor && meta.cursor > 0) {
+      // 服务端已裁掉游标之前的历史 / 明确要求重置 → 清空本地，改走快照重建
+      if (body.reset === true || (body.minCursor > meta.cursor && meta.cursor > 0)) {
         this.store.resetLocalData?.();
         this.store.putMeta({ ...this.store.getMeta(), cursor: 0 });
         reset = true;
+        needSnapshot = true;
         continue;
       }
       for (const change of body.changes) pulled += this.applyChange(change);
@@ -319,9 +332,6 @@ export class SyncEngine {
     const finalMeta = this.store.getMeta();
     this.store.putMeta({ ...finalMeta, lastSyncAt: this.now() });
 
-    // 维护：每天最多一次，失败不阻塞同步
-    await this.maybeMaintenance();
-
     return {
       pushed,
       pulled,
@@ -332,48 +342,65 @@ export class SyncEngine {
     };
   }
 
-  private applyChange(change: PullChange): number {
-    if (change.entityType === 'note' && change.note) {
-      const snap = change.note;
-      const local = this.store.getNote(snap.id);
-      // 本地有未同步改动：保留本地内容，不推进 serverRev（让服务端按 baseRev 做三方合并）
-      if (local && local.dirty) return 0;
-      // 已经应用过更新的版本：跳过（游标照常前进）
-      if (local && local.serverRev >= snap.rev) return 0;
-      this.store.putNote(noteFromSnapshot(snap));
-      return 1;
+  /** 快照重建：按 id 游标翻页应用全量快照；完成后游标设为服务端 snapshotCursor，后续继续增量拉取 */
+  private async runSnapshot(): Promise<{ pulled: number } | 'retry'> {
+    let after: string | null = null;
+    let pulled = 0;
+    let cursorSet = false;
+    for (let round = 0; round < 500; round += 1) {
+      let res: HttpResult<SnapshotResponse | { error: string; message: string }>;
+      try {
+        res = await this.transport.snapshot(after, MAX_PULL_LIMIT);
+      } catch {
+        halveLimit(this.store, 'pull');
+        return 'retry';
+      }
+      if (res.status === 401) throw new AuthError();
+      if (res.status === 426) throw new ProtocolError();
+      if (res.status !== 200) {
+        if (res.status === 429 || res.status >= 500) halveLimit(this.store, 'pull');
+        return 'retry';
+      }
+      const body = res.body as SnapshotResponse;
+      for (const snap of body.notes) pulled += this.applyNoteSnapshot(snap);
+      if (body.setting) pulled += this.applySettingSnapshot(body.setting);
+      if (!cursorSet) {
+        this.store.putMeta({ ...this.store.getMeta(), cursor: body.snapshotCursor, lastSyncAt: this.now() });
+        cursorSet = true;
+      }
+      if (!body.hasMore || !body.nextAfter) break;
+      after = body.nextAfter;
     }
-    if (change.entityType === 'setting' && change.setting) {
-      const server = change.setting;
-      const local = this.store.getSetting();
-      if (local && local.dirty) return 0;
-      if (local && local.serverRev >= server.rev) return 0;
-      const next: LocalSetting = {
-        value: server.value,
-        serverRev: server.rev,
-        dirty: false,
-        localEditSeq: local?.localEditSeq ?? 0,
-        pending: null,
-      };
-      this.store.putSetting(next);
-      return 1;
-    }
-    return 0;
+    return { pulled };
   }
 
-  private async maybeMaintenance(): Promise<void> {
-    if (!this.transport.maintenance) return;
-    const meta = this.store.getMeta();
-    const now = this.now();
-    if (meta.lastMaintenanceAt !== null && now - meta.lastMaintenanceAt < MAINTENANCE_EVERY_MS) return;
-    try {
-      const res = await this.transport.maintenance();
-      if (res.status === 401) throw new AuthError();
-      if (res.status === 200) this.store.putMeta({ ...this.store.getMeta(), lastMaintenanceAt: now });
-    } catch (err) {
-      if (err instanceof AuthError) throw err;
-      // 维护失败不影响同步
-    }
+  private applyNoteSnapshot(snap: NoteSnapshot): number {
+    const local = this.store.getNote(snap.id);
+    // 本地有未同步改动：保留本地内容，不推进 serverRev（让服务端按 baseRev 做三方合并）
+    if (local && local.dirty) return 0;
+    if (local && local.serverRev >= snap.rev) return 0;
+    this.store.putNote(noteFromSnapshot(snap));
+    return 1;
+  }
+
+  private applySettingSnapshot(server: SettingState): number {
+    const local = this.store.getSetting();
+    if (local && local.dirty) return 0;
+    if (local && local.serverRev >= server.rev) return 0;
+    this.store.putSetting({
+      value: server.value,
+      serverRev: server.rev,
+      dirty: false,
+      localEditSeq: local?.localEditSeq ?? 0,
+      pending: null,
+    });
+    return 1;
+  }
+
+  private applyChange(change: PullChange): number {
+    if (change.entityType === 'note' && change.note) return this.applyNoteSnapshot(change.note);
+    if (change.entityType === 'setting' && change.setting) return this.applySettingSnapshot(change.setting);
+    return 0;
   }
 }
 

@@ -3,8 +3,10 @@ import { HARD_LENGTH_LIMIT, MAX_ATTACHMENTS } from '@note/core';
 import { SETTINGS_COPY } from './settingsCopy.ts';
 import { CATEGORY_COPY } from './categoryCopy.ts';
 import { VIEWER_COPY } from './viewerCopy.ts';
+import { LEARN_COPY } from './learnCopy.ts';
 export { fontSizeOption } from './settingsCopy.ts';
 export * from './copyTemplates.ts';
+export * from './learnCopy.ts';
 export { categoryLabel } from './categoryCopy.ts';
 
 export const PLACEHOLDERS = ['此刻在想什么？', '一句也值得记下。', '写给三个月后的自己。'] as const;
@@ -456,7 +458,7 @@ export const COPY = {
   loginPassword: '密码',
   loginButton: '登录',
   setupButton: '初始化并登录',
-  setupTokenLabel: 'SETUP_TOKEN',
+  setupTokenLabel: '初始化口令（可选）',
   loginFailed: '登录失败，请检查邮箱或密码。',
   syncNow: '立即同步',
   notLoggedIn: '未连接云端',
@@ -478,8 +480,6 @@ export const COPY = {
   deleteAccountConfirm: '确认删除',
   deleteAccountFailed: '删除账号失败，请检查密码或稍后再试。',
   deleteAccountDone: '账号与云端数据已删除',
-  loginInvalidParams: '服务器返回的加密参数不受支持，已拒绝登录。',
-  setupPasswordHint: '密码至少 12 位；只在本地派生密钥（Argon2id），服务器只保存派生值的哈希。',
   cloudBackup: '云端逻辑备份',
   cloudBackupNever: '尚无云端备份；同步到最新游标后每周自动上传一次。',
   cloudBackupLast: '最近云端备份：',
@@ -501,6 +501,7 @@ export const COPY = {
   ...SETTINGS_COPY,
   ...CATEGORY_COPY,
   ...VIEWER_COPY,
+  ...LEARN_COPY,
 } as const;
 
 export function composerCountLabel(count: number): string {

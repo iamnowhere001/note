@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { rawGet } from './test/node-d1.ts';
-import { login, makeHarness, push, newNoteMutation, setupOwner, type Harness } from './test/harness.ts';
+import { OWNER_PASSWORD, login, makeHarness, push, newNoteMutation, setupOwner, type Harness } from './test/harness.ts';
 
 describe('个人 API Token 与开放接口（M7-03 / ADR-0012）', () => {
   let h: Harness;
@@ -16,7 +16,7 @@ describe('个人 API Token 与开放接口（M7-03 / ADR-0012）', () => {
   /** 模拟 Shortcuts / curl：不带 Origin、只带 X-Note-Protocol 与 Bearer Token */
   function rawPat(path: string, init: RequestInit & { pat: string }): Promise<Response> {
     const headers = new Headers(init.headers);
-    headers.set('x-note-protocol', '2');
+    headers.set('x-note-protocol', '3');
     headers.set('authorization', `Bearer ${init.pat}`);
     if (init.body && typeof init.body === 'string') headers.set('content-type', 'application/json');
     return Promise.resolve(h.app.fetch(new Request(`https://note.test${path}`, { ...init, headers }), h.env));
@@ -114,7 +114,7 @@ describe('个人 API Token 与开放接口（M7-03 / ADR-0012）', () => {
     const noAuth = await h.app.fetch(
       new Request('https://note.test/api/v1/capture', {
         method: 'POST',
-        headers: { 'x-note-protocol': '2', origin: 'https://note.test', 'content-type': 'application/json' },
+        headers: { 'x-note-protocol': '3', origin: 'https://note.test', 'content-type': 'application/json' },
         body: JSON.stringify({ text: '匿名' }),
       }),
       h.env,
@@ -124,7 +124,7 @@ describe('个人 API Token 与开放接口（M7-03 / ADR-0012）', () => {
     const noOrigin = await h.app.fetch(
       new Request('https://note.test/api/v1/capture', {
         method: 'POST',
-        headers: { 'x-note-protocol': '2', 'content-type': 'application/json' },
+        headers: { 'x-note-protocol': '3', 'content-type': 'application/json' },
         body: JSON.stringify({ text: '匿名' }),
       }),
       h.env,
@@ -203,7 +203,7 @@ describe('个人 API Token 与开放接口（M7-03 / ADR-0012）', () => {
     const raw = await h.app.fetch(
       new Request('https://note.test/api/v1/capture', {
         method: 'POST',
-        headers: { 'x-note-protocol': '2', 'content-type': 'application/json', authorization: `Bearer ${a.token}` },
+        headers: { 'x-note-protocol': '3', 'content-type': 'application/json', authorization: `Bearer ${a.token}` },
         body: JSON.stringify({ text: '缺 Origin 的会话写请求' }),
       }),
       h.env,
@@ -225,7 +225,7 @@ describe('个人 API Token 与开放接口（M7-03 / ADR-0012）', () => {
     const del = await h.request('/api/v1/account', {
       method: 'DELETE',
       token: d.token,
-      body: JSON.stringify({ confirm: 'DELETE', authKey: 'a'.repeat(40) }),
+      body: JSON.stringify({ confirm: 'DELETE', password: OWNER_PASSWORD }),
     });
     expect(del.status).toBe(200);
     expect(rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM api_tokens')?.n).toBe(0);

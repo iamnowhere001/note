@@ -47,7 +47,7 @@ describe('§6.7 同步边界矩阵补全', () => {
     expect(copies?.n).toBe(0);
   });
 
-  it('请求处理到第 2 条时失败（模拟 1102 中断）：第 1 条已提交，同批 ID 重试后 duplicate + 正常裁决', async () => {
+  it('整批原子：push 写批次中途失败（模拟 1102 中断）→ 整批回滚无半套数据；同批 ID 重试全部成功', async () => {
     const h = await makeHarness();
     const a = await setupOwner(h);
     const m1 = newNoteMutation({}, { content: '同批第一条' });
@@ -57,27 +57,42 @@ describe('§6.7 同步边界矩阵补全', () => {
     let calls = 0;
     db.batch = async (stmts) => {
       calls += 1;
-      if (calls === 2) throw new Error('1102 worker killed');
+      if (calls === 1) throw new Error('1102 worker killed');
       return origBatch(stmts);
     };
     const partial = await push(h, a.token, a.deviceId, [m1, m2]);
-    // 客户端拿不到第 2 条结果（这里以 retry 表示），丢弃响应后用同一批 ID 重试
     const partialResults = partial.body.results as Array<Record<string, unknown>>;
-    expect(partialResults[0]!.status).toBe('applied');
-    expect(partialResults[1]!.status).toBe('retry');
+    expect(partialResults.map((r) => r.status)).toEqual(['retry', 'retry']);
     db.batch = origBatch;
-    expect(rawGet(h.db, 'SELECT id FROM notes WHERE id = ?', m1.noteId as string)).toBeDefined();
+    expect(rawGet(h.db, 'SELECT id FROM notes WHERE id = ?', m1.noteId as string)).toBeUndefined();
     expect(rawGet(h.db, 'SELECT id FROM notes WHERE id = ?', m2.noteId as string)).toBeUndefined();
+    expect(rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM changes')?.n).toBe(0);
 
     const retry = await push(h, a.token, a.deviceId, [m1, m2]);
     const results = retry.body.results as Array<Record<string, unknown>>;
-    expect(results[0]!.status).toBe('duplicate');
-    expect(results[1]!.status).toBe('applied');
+    expect(results.map((r) => r.status)).toEqual(['applied', 'applied']);
     for (const id of [m1.noteId as string, m2.noteId as string]) {
       const n = rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM note_revisions WHERE note_id = ?', id)?.n;
       expect(n).toBe(1);
     }
     expect(rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM notes WHERE conflict_of IS NOT NULL')?.n).toBe(0);
+  });
+
+  it('批量内混合多条：1 条冲突 + 1 条正常沿用同一事务原子提交，结果顺序与入参一致', async () => {
+    const h = await makeHarness();
+    const a = await setupOwner(h);
+    const b = await login(h, 'dev-web-0002');
+    const conflictId = crypto.randomUUID();
+    await push(h, a.token, a.deviceId, [newNoteMutation({ noteId: conflictId }, { content: '原始' })]);
+    await push(h, a.token, a.deviceId, [putNote(a.token, a.deviceId, conflictId, 1, basePayload('远端更新')).mutation]);
+    const fresh = newNoteMutation({}, { content: '新卡片' });
+    const stale = putNote(b.token, b.deviceId, conflictId, 1, basePayload('本地冲突')).mutation;
+    const res = (await push(h, b.token, b.deviceId, [fresh, stale])).body.results as Array<Record<string, unknown>>;
+    expect(res).toHaveLength(2);
+    expect(res[0]).toMatchObject({ mutationId: fresh.mutationId, status: 'applied' });
+    expect(res[1]).toMatchObject({ mutationId: stale.mutationId, status: 'conflict' });
+    expect(rawGet(h.db, 'SELECT id FROM notes WHERE id = ?', fresh.noteId as string)).toBeDefined();
+    expect(rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM notes WHERE conflict_of = ?', conflictId)?.n).toBe(1);
   });
 
   it('两个请求并发基于同一 baseRev：一个成功、另一个 CAS 失败重读裁决，无半套数据', async () => {
@@ -174,7 +189,7 @@ describe('§6.7 同步边界矩阵补全', () => {
       h.env,
     );
     expect(res.status).toBe(426);
-    expect((await res.json()) as Record<string, unknown>).toMatchObject({ error: 'protocol_unsupported', minProtocol: 2 });
+    expect((await res.json()) as Record<string, unknown>).toMatchObject({ error: 'protocol_unsupported', minProtocol: 3 });
     expect(rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM changes')?.n).toBe(before);
   });
 });

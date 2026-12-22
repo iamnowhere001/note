@@ -35,6 +35,17 @@ export function IconBook({ size = 16, className }: IconProps) {
   );
 }
 
+/** 灯：学习（一盏灯，照亮问题） */
+export function IconLearn({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M8.5 4.5h7l2.5 7h-12l2.5-7Z" />
+      <path d="M12 11.5V17M9 17h6M10 20h4" />
+      <path d="M4.2 9.2 2.6 8.4M19.8 9.2 21.4 8.4" />
+    </svg>
+  );
+}
+
 export function IconCalendar({ size = 16, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>

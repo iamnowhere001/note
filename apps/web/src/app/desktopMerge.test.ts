@@ -30,7 +30,7 @@ function snapshot(notes: LocalNote[], patch: Partial<SnapshotData> = {}): Snapsh
     notes: map,
     pending: {},
     setting: null,
-    meta: { cursor: 0, pushLimit: 3, pullLimit: 50, pushStreak: 0, pullStreak: 0, lastSyncAt: null, lastMaintenanceAt: null, lastBackupAt: null },
+    meta: { cursor: 0, pushLimit: 3, pullLimit: 50, pushStreak: 0, pullStreak: 0, lastSyncAt: null, lastBackupAt: null },
     ...patch,
   };
 }

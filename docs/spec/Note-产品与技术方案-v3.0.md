@@ -465,30 +465,34 @@ note/
 | 资源 | 绑定/名称 | 用途 | 免费额度与关键限制 |
 |---|---|---|---|
 | Worker | `note-api` | API + 静态 Web（P1 可选 WebSocket 入口） | 100,000 请求/天、**10ms CPU/请求**、128MB 内存、50 子请求/请求；静态资源请求免费且不限量（Free：每版本 20,000 文件、单文件 25MiB）[11][13] |
-| D1 | `note-db` | 最小同步状态库：account、sessions、devices、notes、note_revisions、changes、mutation_results、attachments、settings | 单库 500MB、每日 500 万行读 / 10 万行写、账号 5GB、7 天 Time Travel；每次调用 50 个查询（**`batch()` 整体算 1 个**）、每条查询 100 个绑定参数、单 SQL 100KB、单行 2MB、单次结果 50MB、每次调用最多 6 个并发 D1 连接；**查询执行与结果序列化计入 Worker CPU**[4][9] |
+| D1 | `note-db` | 最小同步状态库：account、sessions、devices、notes、note_revisions、changes（只存索引）、mutation_results、attachments、settings、blobs、setup_state、pair_tokens | 单库 500MB、每日 500 万行读 / 10 万行写、账号 5GB、7 天 Time Travel；每次调用 50 个查询（**`batch()` 整体算 1 个**）、每条查询 100 个绑定参数、单 SQL 100KB、单行 2MB、单次结果 50MB、每次调用最多 6 个并发 D1 连接；**查询执行与结果序列化计入 Worker CPU**[4][9] |
 | R2 | `note-files` | `u/<hash>/a/<id>/orig`、`.../thumb.webp`、`backups/` | 10GB·月存储、100 万次 A 类、1000 万次 B 类、出站免费[10]；PUT 时交由其校验 `sha256` |
 | Static Assets | 随 Worker | 同源托管 Web 构建产物 | 同上；`/api/*` 走 Worker，其余走 SPA fallback |
 | Durable Objects（**P1 可选**） | `UserCoordinator` | 实时游标广播，不参与正确性 | 免费计划可用，必须 SQLite 后端（`new_sqlite_classes`）[12]；10 万请求/天、13,000 GB-s/天、存储 5GB 总量；与 Worker 同一套按调用 CPU 限制[20] |
-| Cron Trigger | **P0 不使用** | — | Free 5 个/账号[11]；P0 没有需要定时唤醒的服务端任务 |
+| Cron Trigger | `*/10 * * * *`（`scheduled`） | 每 10 分钟执行一小步维护：物理清理回收站、裁剪 revision / changes、清理过期回执与配对链接、孤儿附件（ADR-0026） | Free 5 个/账号[11]；`/api/v1/maintenance/run` 仅保留作手动/本地测试 |
 
-**API 一览**（全部挂在 `/api/v1/`；客户端每个请求带 `X-Note-Protocol: 1`，协议过旧返回 `426 Upgrade Required`）
+**API 一览**（全部挂在 `/api/v1/`；客户端每个请求带 `X-Note-Protocol: 3`，协议 < 3 返回 `426 Upgrade Required`，ADR-0023）
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| `GET` | `/api/v1/health` | 免鉴权。返回 `{ name, protocol, minProtocol, needsSetup }`，供桌面端「测试连接」 |
-| `GET` | `/api/v1/auth/params` | 返回 `{ needsSetup, salt, kdf }`；未初始化时 `needsSetup=true`、无盐 |
-| `POST` | `/api/v1/auth/setup` | 校验 `SETUP_TOKEN`（常量时间），提交邮箱、盐、KDF 参数与 `authKey`，创建唯一账号。账号存在且 `auth_key_hash` 非空时永久返回 409；仅 `recovery:owner` 清空凭据后才可再次调用 |
-| `POST` | `/api/v1/auth/login` | 邮箱 + 客户端派生的 `authKey` + `device{id,name,platform}`；Web 由 Worker 写 `HttpOnly; Secure; SameSite=Lax` Cookie（不在响应体返回 Token）；桌面返回 Token 存 Keychain；同时登记/更新 device 与 session |
+| `GET` | `/api/v1/health` | 免鉴权。返回 `{ name, protocol, minProtocol, needsSetup, version, runtime: 'worker+d1', region }`，供「测试连接」与设置页服务器卡片 |
+| `GET` | `/api/v1/auth/params` | 返回 `{ needsSetup, email }`（不再下发盐/KDF，ADR-0025） |
+| `POST` | `/api/v1/auth/setup` | 请求体 `{ setupToken?, email, password, device, channel }`。配置了 `SETUP_TOKEN` 时校验（常量时间）；未配置时开放给第一个访问者。服务端 PBKDF2 哈希后创建唯一账号；已有密码哈希时返回 409，`recovery:owner` 清空凭据后可重设 |
+| `POST` | `/api/v1/auth/login` | 邮箱 + 密码 + `device{id,name,platform}`；服务端用 PBKDF2 校验。Web 写 `HttpOnly; Secure; SameSite=Lax` Cookie（不在响应体返回 Token）；桌面返回 Bearer Token；同时登记/更新 device 与 session |
 | `POST` | `/api/v1/auth/logout` | 撤销当前会话 |
 | `GET` | `/api/v1/me` | 当前账号与设备信息 |
-| `POST` | `/api/v1/sync/push` | 提交本地变更；批量上限由服务端决定（默认 **≤ 3 条 mutation**，可由响应 `limits.push` 下调） |
-| `GET` | `/api/v1/sync/pull?after=<seq>&limit=<n>` | 拉取 `seq > after` 的变更；`limit` 默认/上限 **50**；响应 `{ changes, nextCursor, hasMore, minCursor, limits:{push,pull} }` |
+| `POST` | `/api/v1/sync/push` | 提交本地变更；默认 **≤ 20 条 mutation**（上限 50，可由响应 `limits.push` 下调）；整批一个 `db.batch()` 原子提交，CAS 冲突整批回滚重读重裁 ≤ 2 次 |
+| `GET` | `/api/v1/sync/pull?after=<seq>&limit=<n>` | 拉取 `seq > after` 的变更；`limit` 默认/上限 **50**；只存索引，页内按实体去重并 JOIN 当前 `notes`/`settings` 快照；响应 `{ changes, nextCursor, hasMore, minCursor, reset?, limits }`；`after < minCursor` 时返回 `reset: true` |
+| `GET` | `/api/v1/sync/snapshot?after=<id>&limit=<n>` | 首次同步（cursor=0）或重置后的当前状态快照：按 id keyset 分页返回最新卡片（含墓碑）与 setting、`nextAfter`、`snapshotCursor` |
 | `PUT` | `/api/v1/files/:attachmentId?kind=orig\|thumb` | 上传原图/缩略图到 R2；带 `X-Content-SHA256`，由 R2 校验；同 ID 同哈希 204，不同哈希 409；同时登记 `attachments` 行（`note_id` 为空，待 push 引用） |
 | `GET` | `/api/v1/files/:attachmentId?kind=orig\|thumb` | 鉴权下载；`ETag` + `Cache-Control: private` |
 | `GET` / `DELETE` | `/api/v1/devices`、`/api/v1/devices/:id` | 设备列表；撤销设备（连带撤销其会话） |
-| `POST` | `/api/v1/account/password` | 提交新盐与新 `authKey`，更新后撤销其他会话 |
-| `DELETE` | `/api/v1/account` | 删除账号与全部云端数据：请求体 `{ "confirm": "DELETE", "authKey": "..." }`，二次校验 `authKey`；清空 D1 全部表并列出/删除对应 R2 前缀 |
-| `POST` | `/api/v1/maintenance/run` | 鉴权后执行**一小步**维护（每次最多：物理清理 20 个过期墓碑、裁剪 50 条旧 revision、清理 20 个候选孤儿附件、清理 50 条过期 `mutation_results`），返回剩余计数；由客户端同步后按需循环调用 |
+| `POST` | `/api/v1/pair/start` | 已登录；每设备每分钟 1 次；作废旧链接并生成一次性配对链接（默认 10 分钟、只存 SHA-256），返回 `{ ok, token, link, expiresAt }` |
+| `POST` | `/api/v1/pair/claim` | 免登录；`{ token, device, channel }` 原子消费链接并创建会话；每 IP 20 次/分钟；失效统一提示「这个连接链接已失效或已被使用，请在原设备上重新生成。」 |
+| `GET` | `/api/v1/usage` | 已登录；返回 `{ notes, deletedNotes, attachments, attachmentBytes, approxDbBytes, limitBytes, freeTierNote }` 供设置页「空间」展示 |
+| `POST` | `/api/v1/account/password` | 请求体 `{ newPassword }`，服务端重新哈希并撤销其他会话 |
+| `DELETE` | `/api/v1/account` | 请求体 `{ "confirm": "DELETE", "password": "..." }`，二次校验当前密码；清空 D1 全部表（含 `pair_tokens`）并列出/删除对应 R2 前缀 |
+| `POST` | `/api/v1/maintenance/run` | 与 Cron 同一套 `handleMaintenance` 的一小步（物理清理墓碑、裁剪 revision/changes、清理过期回执与配对链接、孤儿附件）；仅作手动/本地测试 |
 | `PUT` | `/api/v1/backups/:date/parts/:n` | 客户端生成的逻辑备份分片（`application/gzip`，≤ 4MB/片）写入 R2 `backups/`；只允许 `^[0-9]{4}-[0-9]{2}-[0-9]{2}$` 与数字分片号 |
 | `POST` | `/api/v1/backups/:date/complete` | 提交 manifest（分片数、每片校验和、卡片/字数/附件计数）；服务端写 `manifest.json` 并把更早的备份裁到最近 12 份 |
 | `GET` / `DELETE` | `/api/v1/backups`、`/api/v1/backups/:date` | 列出 / 删除逻辑备份 |
@@ -496,14 +500,14 @@ note/
 
 **鉴权（单账号、无邮件依赖、适配免费版 CPU）**
 
-- 首次初始化：`pnpm selfhost` 随机生成 `SETUP_TOKEN` 并写入 Worker secret（只打印一次），打开 `/setup` 输入 Token、邮箱与密码（≥ 12 位）。客户端生成 16 字节随机盐并用 Argon2id 派生 `authKey`，只把盐、KDF 参数与 `authKey` 发给 Worker。
-- **口令派生放在客户端**：免费版 Worker 每次请求只有 10ms CPU，跑不动 Argon2id/PBKDF2 高迭代[11]；客户端（浏览器/桌面）做重计算，Worker 只计算 `SHA-256(authKey)` 并做常量时间比较。D1 只存 `auth_salt`、`auth_kdf` 与 `auth_key_hash`，不存明文口令。
-- **客户端校验 KDF 参数上界**：`/auth/params` 返回的 `kdf` 由客户端先检查（如 `alg=argon2id`、m ≤ 128MiB、t ≤ 10、p ≤ 4、salt 为 16 字节）再使用，防止被篡改的参数把浏览器拖死。
-- **安全边界要说清**：这是「客户端口令加固 + TLS 传输」，不是 PAKE/OPAQUE。若 D1 被拖库，攻击者拿到 `auth_key_hash` 不能还原口令，但可以重放 `authKey` 登录；不过那时笔记内容本身也已泄露。对个人自托管可接受；若要抗 pass-the-hash，P1 再评估 Passkey/WebAuthn 或 OPAQUE。
+- 首次初始化：`/setup` 单页表单（邮箱 + 密码 ≥ 12 位 + 可选初始化口令 `SETUP_TOKEN`）。`pnpm selfhost` / 应用内一键部署会写入随机 `SETUP_TOKEN`；Deploy to Cloudflare 未设置机密时开放给第一个访问者（`UPDATE/INSERT` 条件防并发）。ADR-0024。
+- **服务端 PBKDF2（ADR-0025）**：`password.ts` 用 WebCrypto `PBKDF2-SHA256` 100,000 次迭代、16 字节随机盐，存储格式 `pbkdf2-sha256$100000$<saltB64u>$<hashB64u>`。客户端只提交邮箱与密码，不再做 Argon2id 派生，已移除 `hash-wasm`。
+- **CPU 实测记录**：本地 `wrangler dev`（workerd）20 次测量中位 6ms（5–7ms）；真实 Cloudflare 账号 `wrangler tail` 因本机出网受限未采集，升级部署时需复核（见 ADR-0025）。
+- **安全边界要说清**：这是「服务端口令哈希 + TLS 传输」，不是 PAKE/OPAQUE。D1 泄露后攻击者只能离线爆破密码；强密码 + 限流降低风险。Passkey/WebAuthn 仍作为可选登录。
 - 会话 Token 为 256 位随机数，D1 只存 SHA-256 哈希；90 天滚动过期。为避免每次请求都写 D1，`last_used_at` / 过期时间**每天最多顺延一次**。读写请求都校验设备与会话未被撤销、未过期。
 - Web Cookie 为 `HttpOnly; Secure; SameSite=Lax; Path=/`；所有非 GET 请求以及票据端点校验 `Origin` 与本站同源（缺失或不符直接 403）。
-- 忘记密码：不依赖邮件。运行 `pnpm recovery:owner`（用 Wrangler 调 D1）清空 `auth_key_hash` 并撤销全部会话，建议同时轮换 `SETUP_TOKEN`；用户在 `/setup?recover=1` 用新 Token 重新设置密码与新的盐。
-- 登录限流：Cloudflare Rate Limiting 规则作用于 `/api/v1/auth/*`（如每 IP 10 次/分钟）＋ Worker 内失败退避；失败响应统一为「邮箱或密码不正确」；`SETUP_TOKEN` 比较用常量时间。
+- 忘记密码：不依赖邮件。运行 `pnpm recovery:owner`（用 Wrangler 调 D1）清空 `auth_key_hash/auth_salt/auth_kdf` 并撤销全部会话、配对链接与通行密钥，之后打开 `/setup` 重新设置邮箱与密码（配置了 `SETUP_TOKEN` 时需一并填写）。
+- 登录限流：`/api/v1/auth/*` 按 IP 限流 + Worker 内失败退避；失败响应统一为「邮箱或密码不正确」；`SETUP_TOKEN` 比较用常量时间；旧版（协议 2 / 客户端派生 authKey）账号需 `recovery:owner` 后经 `/setup` 重设。
 - 不引入 Cloudflare Access：个人自用无需额外身份层，也避免 Tauri 端登录流程复杂化。
 
 ### 5.8 全文搜索（只在本地；CJK bigram 索引）
@@ -566,9 +570,9 @@ note/
 CREATE TABLE account (
   id            INTEGER PRIMARY KEY CHECK (id = 1),
   email         TEXT NOT NULL,
-  auth_salt     TEXT NOT NULL,             -- Base64，16 字节随机盐
-  auth_kdf      TEXT NOT NULL,             -- JSON：{"alg":"argon2id","m":65536,"t":3,"p":1}
-  auth_key_hash TEXT NOT NULL,             -- SHA-256(authKey) 十六进制；authKey 由客户端 Argon2id 派生
+  auth_salt     TEXT NOT NULL,             -- PBKDF2 盐（Base64url，16 字节）
+  auth_kdf      TEXT NOT NULL,             -- 'pbkdf2-sha256$100000'
+  auth_key_hash TEXT NOT NULL,             -- pbkdf2-sha256$100000$<salt>$<hash>；空字符串表示已被 recovery:owner 清空待重设
   created_at    INTEGER NOT NULL
 );
 
@@ -603,18 +607,29 @@ CREATE TABLE note_revisions (
   PRIMARY KEY (note_id, rev)               -- 这个主键就是 CAS：插入期望 rev 冲突 = 并发失败
 );
 
--- 追加式、永不裁剪的变更日志：客户端游标的唯一来源；新设备从 seq=0 重放得到全量
+-- 只存索引的变更日志（ADR-0023）：pull 时 JOIN notes/settings 当前行；按 30 天且保留最近 2000 条裁剪
 CREATE TABLE changes (
   seq         INTEGER PRIMARY KEY AUTOINCREMENT,
   entity_type TEXT NOT NULL,               -- 'note' | 'setting'
   entity_id   TEXT NOT NULL,
   op          TEXT NOT NULL,               -- 'upsert' | 'delete'
   rev         INTEGER NOT NULL,
-  payload     TEXT NOT NULL,               -- JSON 快照（卡片字段 + 附件 id 列表），不是二进制
   created_at  INTEGER NOT NULL,
   UNIQUE (entity_type, entity_id, rev)
 );
 CREATE INDEX idx_changes_entity ON changes(entity_type, entity_id, rev);
+CREATE INDEX idx_changes_created ON changes(created_at);
+
+-- 一次性配对链接（M35-01）：只存 SHA-256 哈希，默认 10 分钟过期、一次消费
+CREATE TABLE pair_tokens (
+  id                   TEXT PRIMARY KEY,
+  token_hash           TEXT NOT NULL UNIQUE,
+  created_by_device_id TEXT NOT NULL,
+  created_at           INTEGER NOT NULL,
+  expires_at           INTEGER NOT NULL,
+  used_at              INTEGER,
+  used_by_device_id    TEXT
+);
 
 -- 幂等：同一 mutationId 在 90 天窗口内重试直接返回上次结果
 CREATE TABLE mutation_results (
@@ -684,7 +699,7 @@ CREATE TABLE sessions (
 
 ### 6.3 推送（push）
 
-客户端把本地 `dirty=1` 的卡片按 `noteId` 聚合成一条 mutation（同一卡片只发最新状态），按 `server_rev` 升序取批；**默认每批 ≤ 3 条**（服务端可在响应 `limits.push` 中下调，客户端配置只能调小不能调大）。每条携带 `mutationId`（UUIDv7，重试必须复用同一个）、`noteId`、`type: "note.put" | "setting.put"`、`baseRev`（= 本地 `server_rev`，新卡片为 0）、payload、`editSeq`（发起时的本地 `local_edit_seq`，仅客户端回执判定用，服务端忽略）与 `clientAt`。有附件尚未上传成功的卡片先跳过，不阻塞其它卡片。
+客户端把本地 `dirty=1` 的卡片按 `noteId` 聚合成一条 mutation（同一卡片只发最新状态），按 `server_rev` 升序取批；**默认每批 ≤ 20 条**（`MAX_PUSH_LIMIT = 50`，服务端可在响应 `limits.push` 中下调，客户端配置只能调小不能调大）。每条携带 `mutationId`（UUIDv7，重试必须复用同一个）、`noteId`、`type: "note.put" | "setting.put"`、`baseRev`（= 本地 `server_rev`，新卡片为 0）、payload、`editSeq`（发起时的本地 `local_edit_seq`，仅客户端回执判定用，服务端忽略）与 `clientAt`。有附件尚未上传成功的卡片先跳过，不阻塞其它卡片。
 
 ```json
 {
@@ -708,18 +723,18 @@ CREATE TABLE sessions (
 }
 ```
 
-**每条 mutation 是一个原子单元（一个 `db.batch()`，batch 整体只算 1 个 D1 查询）：**
+**整批原子提交（ADR-0023）：一次 push 一次往返。**
 
-1. **幂等前置**：先查 `mutation_results`，命中则直接返回上次的结果摘要（`duplicate`），不重复执行。
-2. **显式 CAS**：按 §6.4 裁决出目标状态后，batch 的第一条写是 `INSERT INTO note_revisions(note_id, rev, ...)`（期望 `rev`）。**主键冲突 → 整批回滚**；Worker 捕获后重新读取远端状态按 §6.4 重新裁决，最多重试 2 次，仍失败返回 `retry`。不要依赖「`UPDATE ... WHERE rev=?` 影响 0 行会报错」——它不会报错。
-3. **通过 CAS 后**：条件更新 `notes`（`WHERE id=? AND rev=baseRev`，并断言结果恰为 1 行，0 行视为异常回滚）→ `INSERT INTO changes ... RETURNING seq` → 写 `mutation_results` 摘要 → 按 `attachmentIds` 更新 `attachments` 引用（新引用的置 `note_id`，被移除的置 `note_id=NULL, detached_at=now`；出现未知 id 直接 400 回滚整条）。
-4. 提交成功后，若 P1 实时通知已启用，Worker 用 `ctx.waitUntil()` 尽力通知 `UserCoordinator`；通知失败不影响结果。
+1. **预取**：≤ 5 条读 SQL 一次取脚本批涉及的 `mutation_results` / `notes` / `note_revisions`；Zod 校验失败的 mutation 在组装语句前剔除，单独返回 `invalid`，不拖累同批其它 mutation。
+2. **纯函数批量裁决**：`push-plan.ts` 逐条按 §6.4 裁决并模拟批内状态，所有 mutation 的写合并为 **1 个 `db.batch()`**（D1 整体只算 1 个查询）；幂等命中返回 `duplicate`。
+3. **显式 CAS**：batch 内写入 `note_revisions(note_id, rev)`（主键即 CAS）与 `changes` 的 UNIQUE(entity_type, entity_id, rev)。约束冲突 → **整批回滚** → 重读远端并重新裁决，最多 2 次；仍冲突或非约束错误时整批 mutation 全部返回 `retry`，客户端用同一批 ID 重试。
+4. 引用新附件时在批内更新 `attachments.note_id`，移除引用置 `note_id=NULL, detached_at=now`；未知附件 id 由 invalid 剔除。提交成功后 P1 实时通知走 `ctx.waitUntil()`，失败不影响结果。
 
-**请求级不是原子的。** 一个 push 请求里有 ≤ 3 条 mutation，各自一个 batch：若 Worker 处理到第 2 条时因 CPU 超限被终止（1102），第 1 条已提交且不会回滚。正确性完全靠 `mutationId` 幂等——客户端拿不到响应就**用同一批 mutation（同一批 ID）重试**，已提交的返回 `duplicate`，未提交的继续裁决。
+**请求级原子。** 整批同成同败，不会出现「前几条已提交、后面失败」的半批状态；客户端拿不到响应时用同一批 mutation（同一批 ID）重试，已提交的返回 `duplicate`。
 
 **响应**：按 mutation 返回 `status`（`applied` / `merged` / `conflict` / `duplicate` / `gone` / `invalid` / `retry`）、结果摘要（`noteId`、`rev`、`conflictCopyId`、生效的 `createdAt`、`seq`）以及需要客户端落库的快照（`note` / `conflictCopy`）；顶层带 `cursor` 与 `limits: { push, pull }`。默认把快照内联在响应里，省一次 pull 往返。
 
-**批量自适应**：客户端维护 `pushLimit`（初值取服务端 `limits.push`，默认 3）。收到 1102、429、5xx 或 25 秒超时 → `pushLimit = max(1, floor(pushLimit / 2))`，指数退避（0.5s 起，带 10–30% 抖动，上限 60s）；连续 20 次成功且服务端 `limits.push` 大于当前值 → `+1`。不要设计成「成功响应里带一个更小的 limit 让客户端立刻降批」——CPU 超限的请求根本没有响应可带。
+**批量自适应**：客户端维护 `pushLimit`（初值取服务端 `limits.push`，v3 默认 20，上限 50）。收到 1102、429、5xx 或 25 秒超时 → `pushLimit = max(1, floor(pushLimit / 2))`，指数退避（0.5s 起，带 10–30% 抖动，上限 60s）；连续 20 次成功且服务端 `limits.push` 大于当前值 → `+1`。不要设计成「成功响应里带一个更小的 limit 让客户端立刻降批」——CPU 超限的请求根本没有响应可带。
 
 **校验**：Zod 校验 payload（正文 ≤ 10000 字素、附件 id ≤ 9、字段类型、未知字段忽略、缺字段给出可读原因）。校验失败按 mutation 返回 `invalid`，不拖累同批其它 mutation。
 
@@ -764,7 +779,7 @@ CREATE TABLE sessions (
 
 1. 触发同步的时机：客户端启动、网络恢复、窗口重新聚焦、本地写入防抖 800ms 后、页面可见时每 15 秒；P1 启用实时通知后，收到 `{type:"cursor"}` 立即触发。同一时刻只允许一个同步循环（互斥锁，Web 端由主标签页持有）。
 2. 每轮循环先 push 本地 dirty 变更，再 pull；若 pull 之后仍有 dirty 卡片被远端更新跳过，再进入下一轮 push，直到收敛或触发退避。
-3. pull 按 `seq > last_cursor` 分页取 `changes`（`limit` 取服务端下发的 `limits.pull`，默认 50）。每页响应带 `nextCursor`、`hasMore`、`minCursor`、`limits`。若 `last_cursor < minCursor`（P2 引入快照后才可能非 0）→ 清空本地数据与派生表，从 `after=0` 全量重拉。
+3. pull 按 `seq > last_cursor` 分页取 `changes`（`limit` 取服务端下发的 `limits.pull`，默认 50）。`changes` 只存索引：服务端页内按实体去重取最新 rev 并 JOIN `notes`/`settings` 当前快照（缺失实体跳过），响应带 `nextCursor`、`hasMore`、`minCursor`、`reset?`、`limits`。若 `last_cursor < minCursor` 或响应 `reset: true` → 清空本地数据与派生表（`resetLocalData`），改为走 §6.6 快照同步。
 4. 对每条 `note` 快照（`incoming.rev` 为服务端 rev）：
    - 本地无此卡片 → 插入，`server_rev = incoming.rev`、`dirty = 0`；
    - 本地有且 `dirty = 0` → 若 `incoming.rev >= server_rev` 则覆盖并更新 `server_rev = incoming.rev`；
@@ -775,8 +790,9 @@ CREATE TABLE sessions (
 
 ### 6.6 首次同步与实时
 
-- 新设备：`last_cursor=0` 开始分页拉取全部 `changes`（每页 `limits.pull`，默认 50 条）。`changes` 是**追加式、永不裁剪**的快照日志，同一卡片的多条历史会按 seq 依次 upsert，最终得到最新状态；已软删除并物理清理的卡片由日志末尾的墓碑 change 收起。界面按页渐进显示，可边同步边浏览。
-- `changes` 占用估算：1 万张卡片、平均 1.5 个版本、单个快照约 0.5–1KB → 约 10–15MB，离 D1 500MB 很远。**不做压缩写、不删旧行。** P2 若真的逼近配额，再引入「快照 + `minCursor`」：把 `seq ≤ floor` 的历史折叠成每个实体一行最新快照，服务端开始返回 `minCursor = floor`，游标低于它的客户端清库全量重拉。`minCursor` 字段与客户端处理逻辑 v1 预留（恒为 0）。
+- 新设备（`last_cursor=0`）或重置后：先 `GET /api/v1/sync/snapshot?after=<id>&limit=<n>` 按 id keyset 分页拉取**当前状态快照**（每张卡片最新快照含墓碑 + 当前 setting），`nextAfter` 翻页直到 `hasMore=false`；本地应用完毕后把游标设为 `snapshotCursor`，再进入 §6.5 的增量 pull。快照不随历史版本膨胀，可分页渐进显示。
+- `changes` 采用「索引 + 当前行」模型（ADR-0023）：`(seq, entity_type, entity_id, op, rev, created_at)`，不存 payload。Cron 每 10 分钟按「`created_at < 30 天` 且 `seq <= maxSeq - 2000`」裁剪，保留最近 2000 条与 30 天内变更；`minCursor` = 最老保留 seq（无残留时为 0）。游标落后于 `minCursor` 的客户端收到 `reset: true`，清空本地后回到快照同步。
+- `ops` 顺序：pull 是快照补全后的增量；`seq` 仍是 `changes.seq` 全局自增，单实例单账号无需按用户过滤；D1 单库单写、串行提交，客户端看到的 seq 顺序与提交顺序一致[4]。
 - **实时通知（P1 可选，默认关闭）**：`UserCoordinator` 每个实例只保存 WebSocket 连接与最近一次游标提示，不存业务数据；客户端拿 60 秒票据连接，收到 `{type:"cursor", cursor}` 后调用 pull。它只把「最差 15 秒」压到「通常 < 1.5 秒」；DO 重启、休眠、通知丢失都不影响最终一致。P0 的兜底是页面可见时每 15 秒的轮询。
 - 游标 `seq` 是 `changes.seq` 全局自增；单实例单账号，无需按用户过滤；D1 单库单写、串行提交，客户端看到的 seq 顺序与提交顺序一致[4]。
 

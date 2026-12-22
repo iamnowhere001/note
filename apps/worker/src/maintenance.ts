@@ -1,9 +1,20 @@
 /**
- * 维护接口（v3.0 §5.7）：每次调用只做一小步，由客户端同步后按需调用。
- * 每类最多处理固定条数；用 batch 把多条删除合为 1 个 D1 查询。
- * 注意：物理清理 notes 行时**不删除 changes 中的墓碑**（changes 永不裁剪）。
+ * 维护（v3.0 §5.7 / M38-01）：由 Cloudflare Cron 定时触发（scheduled handler）或手动 POST /maintenance/run。
+ * 每次调用每类只做一小步（固定条数上限），用 batch 把多条删除合为 1 个 D1 查询。
+ * 包含：回收站物理清理、旧 revision 裁剪、changes 索引裁剪（30 天或最近 N 条取大）、过期 mutation_results、
+ * 过期配对链接、孤儿附件。
  */
-import { ORPHAN_TTL_MS, MUTATION_TTL_MS, REVISION_TTL_MS, TRASH_TTL_MS, nowOf, type D1PreparedStatement, type Env } from './types.ts';
+import {
+  CHANGES_KEEP_MIN,
+  CHANGES_TTL_MS,
+  ORPHAN_TTL_MS,
+  MUTATION_TTL_MS,
+  REVISION_TTL_MS,
+  TRASH_TTL_MS,
+  nowOf,
+  type D1PreparedStatement,
+  type Env,
+} from './types.ts';
 import { idsOf, type NoteRow } from './notes.ts';
 import { r2Key } from './files.ts';
 import { storeOf } from './storage.ts';
@@ -12,10 +23,12 @@ const STEP_TOMBSTONES = 20;
 const STEP_REVISIONS = 50;
 const STEP_ATTACHMENTS = 20;
 const STEP_MUTATIONS = 50;
+const STEP_CHANGES = 500;
+const PAIR_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 
 export interface MaintenanceResult {
-  step: { tombstones: number; revisions: number; attachments: number; mutations: number };
-  remaining: { tombstones: number; revisions: number; attachments: number; mutations: number };
+  step: { tombstones: number; revisions: number; attachments: number; mutations: number; changes: number; pairTokens: number };
+  remaining: { tombstones: number; revisions: number; attachments: number; mutations: number; changes: number };
 }
 
 async function count(db: Env['DB'], sql: string, ...params: unknown[]): Promise<number> {
@@ -69,10 +82,25 @@ export async function handleMaintenance(env: Env): Promise<MaintenanceResult> {
     .prepare('DELETE FROM mutation_results WHERE mutation_id IN (SELECT mutation_id FROM mutation_results WHERE created_at < ? LIMIT ?)')
     .bind(mutCutoff, STEP_MUTATIONS);
 
-  const batch: D1PreparedStatement[] = [...revDelete, pruneRevisions, pruneMutations];
+  // 3.5) changes 索引裁剪：超过 30 天且落在「最近 CHANGES_KEEP_MIN 条」之前的旧行（seq 单调递增 → 保留连续后缀）
+  const changesCutoff = now - CHANGES_TTL_MS;
+  const maxSeqRow = await db.prepare('SELECT COALESCE(MAX(seq), 0) AS seq FROM changes').first<{ seq: number }>();
+  const keepFloor = Math.max(0, (maxSeqRow?.seq ?? 0) - CHANGES_KEEP_MIN);
+  const pruneChanges = db
+    .prepare('DELETE FROM changes WHERE seq IN (SELECT seq FROM changes WHERE created_at < ? AND seq <= ? ORDER BY seq ASC LIMIT ?)')
+    .bind(changesCutoff, keepFloor, STEP_CHANGES);
+
+  // 3.6) 过期配对链接清理（过期超过 24 小时且未使用）
+  const prunePairTokens = db
+    .prepare('DELETE FROM pair_tokens WHERE id IN (SELECT id FROM pair_tokens WHERE expires_at < ? LIMIT ?)')
+    .bind(now - PAIR_TOKEN_TTL_MS, STEP_MUTATIONS);
+
+  const batch: D1PreparedStatement[] = [...revDelete, pruneRevisions, pruneMutations, pruneChanges, prunePairTokens];
   const batchRes = await db.batch(batch);
   const revisionsPruned = batchRes[revDelete.length]?.meta.changes ?? 0;
   const mutationsPruned = batchRes[revDelete.length + 1]?.meta.changes ?? 0;
+  const changesPruned = batchRes[revDelete.length + 2]?.meta.changes ?? 0;
+  const pairTokensPruned = batchRes[revDelete.length + 3]?.meta.changes ?? 0;
 
   // 4) 孤儿附件：未被任何未清理卡片引用，且 detached/created 超过 7 天
   const orphanCutoff = now - ORPHAN_TTL_MS;
@@ -116,6 +144,8 @@ export async function handleMaintenance(env: Env): Promise<MaintenanceResult> {
       revisions: revisionsPruned,
       attachments: toDeleteIds.length,
       mutations: mutationsPruned,
+      changes: changesPruned,
+      pairTokens: pairTokensPruned,
     },
     remaining: {
       tombstones: await count(db, 'SELECT COUNT(*) AS n FROM notes WHERE deleted_at IS NOT NULL AND deleted_at < ?', trashCutoff),
@@ -130,6 +160,7 @@ export async function handleMaintenance(env: Env): Promise<MaintenanceResult> {
         orphanCutoff,
       ),
       mutations: await count(db, 'SELECT COUNT(*) AS n FROM mutation_results WHERE created_at < ?', mutCutoff),
+      changes: await count(db, 'SELECT COUNT(*) AS n FROM changes WHERE created_at < ? AND seq <= ?', changesCutoff, keepFloor),
     },
   };
 }

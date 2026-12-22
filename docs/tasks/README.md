@@ -89,6 +89,12 @@
 | [M31-01](M31-01-inline-composer-tag-card-dblclick.md) | 标签页输入台当前标签内联进正文（同笔记 #标签 逻辑）+ 笔记卡片整卡双击进入编辑 | 已完成 |
 | [M32-01](M32-01-settings-local-smart.md) | 设置「本地智能」独立分类与体验优化（本机概览、可交互示例、开关即时生效、后续大模型增强落点） | 已完成 |
 | [M33-01](M33-01-update-topbar-indicator.md) | 桌面端更新提示改为顶栏按钮 + 弹层（长条收敛为状态按钮，点击查看进度与操作） | 已完成 |
+| [M34-01](M34-01-sync-settings-product.md) | 同步设置页产品化（云同步开关默认关、BYOC-only 布局、服务器卡片/空间/配对入口） | 已完成 |
+| [M35-01](M35-01-pair-link.md) | 一次性配对链接（`/pair` 落地页 + 设置页粘贴/生成，10 分钟一次有效） | 已完成 |
+| [M36-01](M36-01-single-page-setup.md) | 服务端单页 `/setup` 初始化 + 部署/升级/Agent 文档 + `recovery:owner` | 已完成 |
+| [M37-01](M37-01-sync-v3.md) | 同步协议 v3（快照首同步、changes 索引化与裁剪、批量原子裁决） | 已完成 |
+| [M38-01](M38-01-maintenance-cron.md) | 维护 Cron 化（`*/10` 定时清理 changes / 配对链接 / 回收站等） | 已完成 |
+| [M39-01](M39-01-auth-pbkdf2.md) | 认证简化：服务端 PBKDF2（CPU spike 后移除客户端 Argon2id） | 已完成 |
 
 ## 任务卡模板
 

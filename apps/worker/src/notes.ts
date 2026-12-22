@@ -76,23 +76,6 @@ export function snapshotOf(row: NoteRow): NoteSnapshot {
   };
 }
 
-/** 写入 changes.payload 的快照（客户端 pull 直接应用，不再二次查询） */
-export function changePayload(snapshot: NoteSnapshot): string {
-  return JSON.stringify({
-    id: snapshot.id,
-    content: snapshot.content,
-    createdAt: snapshot.createdAt,
-    clientCreatedAt: snapshot.clientCreatedAt,
-    updatedAt: snapshot.updatedAt,
-    pinned: snapshot.pinned,
-    deletedAt: snapshot.deletedAt,
-    conflictOf: snapshot.conflictOf,
-    attachmentIds: snapshot.attachmentIds,
-    unlockAt: snapshot.unlockAt ?? null,
-    rev: snapshot.rev,
-  });
-}
-
 export function toExisting(row: NoteRow): ExistingNote {
   return {
     id: row.id,

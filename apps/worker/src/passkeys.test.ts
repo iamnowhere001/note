@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { rawGet } from './test/node-d1.ts';
-import { makeHarness, setupOwner, type Harness } from './test/harness.ts';
+import { OWNER_PASSWORD, makeHarness, setupOwner, type Harness } from './test/harness.ts';
 import { base64UrlDecode, base64UrlEncode } from './util.ts';
 
 const ORIGIN = 'https://note.test';
@@ -173,7 +173,7 @@ describe('Passkey 注册与免密登录（M7-04 / ADR-0013）', () => {
 
     // 免鉴权接口缺少 Origin → 403（写请求 Origin 校验仍生效）
     const noOrigin = await h.app.fetch(
-      new Request('https://note.test/api/v1/auth/passkey/login/options', { method: 'POST', headers: { 'x-note-protocol': '2' } }),
+      new Request('https://note.test/api/v1/auth/passkey/login/options', { method: 'POST', headers: { 'x-note-protocol': '3' } }),
       h.env,
     );
     expect(noOrigin.status).toBe(403);
@@ -241,7 +241,7 @@ describe('Passkey 注册与免密登录（M7-04 / ADR-0013）', () => {
     expect(body.email).toBe('owner@example.com');
     expect(body.token).toBeUndefined();
     const me = await h.app.fetch(
-      new Request('https://note.test/api/v1/me', { headers: { 'x-note-protocol': '2', cookie: cookie.split(';')[0]! } }),
+      new Request('https://note.test/api/v1/me', { headers: { 'x-note-protocol': '3', cookie: cookie.split(';')[0]! } }),
       h.env,
     );
     expect(me.status).toBe(200);
@@ -309,7 +309,7 @@ describe('Passkey 注册与免密登录（M7-04 / ADR-0013）', () => {
     }
     expect((await h.request('/api/v1/auth/passkey/login/options', { method: 'POST' })).status).toBe(404);
 
-    // 删除账号：需先修改密码为测试用 authKey，再清空
+    // 删除账号：用初始化时的密码确认后清空
     const a = await newAuthenticator();
     expect((await register(a, '删除前登记')).status).toBe(201);
     const ch = ((await (await h.request('/api/v1/auth/passkey/login/options', { method: 'POST' })).json()) as { challenge: string }).challenge;
@@ -318,7 +318,7 @@ describe('Passkey 注册与免密登录（M7-04 / ADR-0013）', () => {
     const del = await h.request('/api/v1/account', {
       method: 'DELETE',
       token: owner.token,
-      body: JSON.stringify({ confirm: 'DELETE', authKey: 'a'.repeat(40) }),
+      body: JSON.stringify({ confirm: 'DELETE', password: OWNER_PASSWORD }),
     });
     expect(del.status).toBe(200);
     expect(rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM passkeys')?.n).toBe(0);

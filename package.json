@@ -35,6 +35,7 @@
     "selfhost": "node scripts/selfhost.mjs",
     "selfhost:upgrade": "node scripts/selfhost.mjs upgrade",
     "selfhost:doctor": "node scripts/selfhost.mjs doctor",
+    "recovery:owner": "node scripts/recovery-owner.mjs",
     "selfhost:bundle": "node scripts/selfhost-bundle.mjs",
     "selfhost:publish": "node scripts/selfhost-publish.mjs",
     "close-card": "node scripts/close-card.mjs",

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PullChange, PullResponse } from '@note/core';
 import { SyncEngine } from './engine.ts';
-import { InMemoryStore } from './store.ts';
-import { engineWith, fakeTransport, newId, snap } from './test-fixtures.ts';
+import { engineWith, snap } from './test-fixtures.ts';
 
 describe('SyncEngine：pull 与设置同步', () => {
   it('pull：分页拉取、按 seq 应用、游标持久化；本地 dirty 卡片被跳过且 serverRev 不前移', async () => {
@@ -10,16 +9,16 @@ describe('SyncEngine：pull 与设置同步', () => {
     const localDirtyId = 'local-dirty';
     const remoteForDirty = snap(localDirtyId, { content: '别人的修改', rev: 5 });
     const pages: Record<number, PullResponse> = {
-      0: { changes: [{ seq: 1, entityType: 'note', entityId: 'remote-1', op: 'upsert', rev: 1, note: remoteNew }], nextCursor: 1, hasMore: true, minCursor: 0, limits: { push: 3, pull: 50 } },
-      1: { changes: [{ seq: 2, entityType: 'note', entityId: localDirtyId, op: 'upsert', rev: 5, note: remoteForDirty }], nextCursor: 2, hasMore: false, minCursor: 0, limits: { push: 3, pull: 50 } },
+      0: { changes: [{ seq: 1, entityType: 'note', entityId: 'remote-1', op: 'upsert', rev: 1, note: remoteNew }], nextCursor: 1, hasMore: true, minCursor: 0, limits: { push: 20, pull: 50 } },
+      1: { changes: [{ seq: 2, entityType: 'note', entityId: localDirtyId, op: 'upsert', rev: 5, note: remoteForDirty }], nextCursor: 2, hasMore: false, minCursor: 0, limits: { push: 20, pull: 50 } },
     };
     const { engine, store, calls } = engineWith({
       onPush() {
         // push 阶段全部返回 retry，避免干扰 pull 测试；但需要确保测试结束时 dirty 仍在
-        return { status: 200, body: { results: [], cursor: 0, limits: { push: 3, pull: 50 } } };
+        return { status: 200, body: { results: [], cursor: 0, limits: { push: 20, pull: 50 } } };
       },
       onPull(after) {
-        return { status: 200, body: pages[after] ?? { changes: [], nextCursor: after, hasMore: false, minCursor: 0, limits: { push: 3, pull: 50 } } };
+        return { status: 200, body: pages[after] ?? { changes: [], nextCursor: after, hasMore: false, minCursor: 0, limits: { push: 20, pull: 50 } } };
       },
     });
     // 直接构造本地 dirty 卡片（模拟有未同步改动）
@@ -51,7 +50,7 @@ describe('SyncEngine：pull 与设置同步', () => {
   it('pull：旧 revision 不会回退已应用的新版本；本地新建未同步卡片不被远端同 ID 覆盖', async () => {
     const id = 'n-1';
     const { engine, store } = engineWith({
-      onPush: () => ({ status: 200, body: { results: [], cursor: 0, limits: { push: 3, pull: 50 } } }),
+      onPush: () => ({ status: 200, body: { results: [], cursor: 0, limits: { push: 20, pull: 50 } } }),
       onPull() {
         return {
           status: 200,
@@ -60,7 +59,7 @@ describe('SyncEngine：pull 与设置同步', () => {
             nextCursor: 1,
             hasMore: false,
             minCursor: 0,
-            limits: { push: 3, pull: 50 },
+            limits: { push: 20, pull: 50 },
           },
         };
       },
@@ -89,14 +88,14 @@ describe('SyncEngine：pull 与设置同步', () => {
     const { engine, store } = engineWith({
       onPush(mutations) {
         const m = mutations[0]!;
-        if (m.type !== 'setting.put') return { status: 200, body: { results: [], cursor: 0, limits: { push: 3, pull: 50 } } };
+        if (m.type !== 'setting.put') return { status: 200, body: { results: [], cursor: 0, limits: { push: 20, pull: 50 } } };
         if (mode === 'conflict') {
-          return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'conflict', setting: { value: { theme: 'dark', reviewCount: 9 }, rev: 4 } }], cursor: 4, limits: { push: 3, pull: 50 } } };
+          return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'conflict', setting: { value: { theme: 'dark', reviewCount: 9 }, rev: 4 } }], cursor: 4, limits: { push: 20, pull: 50 } } };
         }
-        return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'applied', setting: { value: m.payload.value, rev: 1 } }], cursor: 1, limits: { push: 3, pull: 50 } } };
+        return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'applied', setting: { value: m.payload.value, rev: 1 } }], cursor: 1, limits: { push: 20, pull: 50 } } };
       },
       onPull(after) {
-        if (after !== 0) return { status: 200, body: { changes: [], nextCursor: after, hasMore: false, minCursor: 0, limits: { push: 3, pull: 50 } } };
+        if (after !== 0) return { status: 200, body: { changes: [], nextCursor: after, hasMore: false, minCursor: 0, limits: { push: 20, pull: 50 } } };
         return {
           status: 200,
           body: {
@@ -104,7 +103,7 @@ describe('SyncEngine：pull 与设置同步', () => {
             nextCursor: 1,
             hasMore: false,
             minCursor: 0,
-            limits: { push: 3, pull: 50 },
+            limits: { push: 20, pull: 50 },
           },
         };
       },
@@ -131,7 +130,7 @@ describe('SyncEngine：pull 与设置同步', () => {
     const h = engineWith({
       async onPush(mutations) {
         const m = mutations[0]!;
-        if (m.type !== 'setting.put') return { status: 200, body: { results: [], cursor: 0, limits: { push: 3, pull: 50 } } };
+        if (m.type !== 'setting.put') return { status: 200, body: { results: [], cursor: 0, limits: { push: 20, pull: 50 } } };
         pushCalls += 1;
         if (pushCalls === 1) {
           // 响应返回前用户又改了一次设置
@@ -141,7 +140,7 @@ describe('SyncEngine：pull 与设置同步', () => {
             body: {
               results: [{ mutationId: m.mutationId, status: 'conflict', setting: { value: { theme: 'server' }, rev: 4 } }],
               cursor: 4,
-              limits: { push: 3, pull: 50 },
+              limits: { push: 20, pull: 50 },
             },
           };
         }
@@ -150,7 +149,7 @@ describe('SyncEngine：pull 与设置同步', () => {
           body: {
             results: [{ mutationId: m.mutationId, status: 'applied', setting: { value: m.payload.value, rev: m.baseRev + 1 } }],
             cursor: 5,
-            limits: { push: 3, pull: 50 },
+            limits: { push: 20, pull: 50 },
           },
         };
       },
@@ -173,17 +172,17 @@ describe('SyncEngine：pull 与设置同步', () => {
     const h = engineWith({
       onPush(mutations) {
         const m = mutations[0]!;
-        if (m.type !== 'setting.put') return { status: 200, body: { results: [], cursor: 0, limits: { push: 3, pull: 50 } } };
+        if (m.type !== 'setting.put') return { status: 200, body: { results: [], cursor: 0, limits: { push: 20, pull: 50 } } };
         pushCalls += 1;
         if (pushCalls === 1) {
-          return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'conflict', setting: null }], cursor: 0, limits: { push: 3, pull: 50 } } };
+          return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'conflict', setting: null }], cursor: 0, limits: { push: 20, pull: 50 } } };
         }
         return {
           status: 200,
           body: {
             results: [{ mutationId: m.mutationId, status: 'applied', setting: { value: m.payload.value, rev: 1 } }],
             cursor: 1,
-            limits: { push: 3, pull: 50 },
+            limits: { push: 20, pull: 50 },
           },
         };
       },
@@ -201,10 +200,10 @@ describe('SyncEngine：pull 与设置同步', () => {
   it('自适应限流：pull 失败后减半，成功后逐步恢复', async () => {
     let fail = true;
     const { engine, store } = engineWith({
-      onPush: () => ({ status: 200, body: { results: [], cursor: 0, limits: { push: 3, pull: 50 } } }),
+      onPush: () => ({ status: 200, body: { results: [], cursor: 0, limits: { push: 20, pull: 50 } } }),
       onPull() {
         if (fail) return { status: 503, body: { error: 'unavailable', message: 'busy' } };
-        return { status: 200, body: { changes: [], nextCursor: 0, hasMore: false, minCursor: 0, limits: { push: 3, pull: 50 } } };
+        return { status: 200, body: { changes: [], nextCursor: 0, hasMore: false, minCursor: 0, limits: { push: 20, pull: 50 } } };
       },
     });
     await engine.syncOnce();
@@ -222,7 +221,7 @@ describe('SyncEngine：pull 与设置同步', () => {
   it('pull 分页中途失败：游标停在上次提交页，下一次从该游标续传无重复无丢失', async () => {
     let failOnce = true;
     const { engine, store, calls } = engineWith({
-      onPush: () => ({ status: 200, body: { results: [], cursor: 0, limits: { push: 3, pull: 50 } } }),
+      onPush: () => ({ status: 200, body: { results: [], cursor: 0, limits: { push: 20, pull: 50 } } }),
       onPull(after) {
         if (after === 0) {
           return {
@@ -232,7 +231,7 @@ describe('SyncEngine：pull 与设置同步', () => {
               nextCursor: 1,
               hasMore: true,
               minCursor: 0,
-              limits: { push: 3, pull: 50 },
+              limits: { push: 20, pull: 50 },
             },
           };
         }
@@ -247,7 +246,7 @@ describe('SyncEngine：pull 与设置同步', () => {
             nextCursor: 2,
             hasMore: false,
             minCursor: 0,
-            limits: { push: 3, pull: 50 },
+            limits: { push: 20, pull: 50 },
           },
         };
       },
@@ -266,9 +265,9 @@ describe('SyncEngine：pull 与设置同步', () => {
 
   it('本地库被删/重建后从 after=0 全量拉回', async () => {
     const { engine, store } = engineWith({
-      onPush: () => ({ status: 200, body: { results: [], cursor: 0, limits: { push: 3, pull: 50 } } }),
+      onPush: () => ({ status: 200, body: { results: [], cursor: 0, limits: { push: 20, pull: 50 } } }),
       onPull(after) {
-        if (after > 0) return { status: 200, body: { changes: [], nextCursor: after, hasMore: false, minCursor: 0, limits: { push: 3, pull: 50 } } };
+        if (after > 0) return { status: 200, body: { changes: [], nextCursor: after, hasMore: false, minCursor: 0, limits: { push: 20, pull: 50 } } };
         return {
           status: 200,
           body: {
@@ -279,7 +278,7 @@ describe('SyncEngine：pull 与设置同步', () => {
             nextCursor: 2,
             hasMore: false,
             minCursor: 0,
-            limits: { push: 3, pull: 50 },
+            limits: { push: 20, pull: 50 },
           },
         };
       },
@@ -292,10 +291,10 @@ describe('SyncEngine：pull 与设置同步', () => {
 
   it('pull 响应 minCursor 高于本地游标：清空本地并从 0 全量重拉', async () => {
     const { engine, store, calls } = engineWith({
-      onPush: () => ({ status: 200, body: { results: [], cursor: 0, limits: { push: 3, pull: 50 } } }),
+      onPush: () => ({ status: 200, body: { results: [], cursor: 0, limits: { push: 20, pull: 50 } } }),
       onPull(after) {
         if (after === 5) {
-          return { status: 200, body: { changes: [], nextCursor: 5, hasMore: false, minCursor: 10, limits: { push: 3, pull: 50 } } };
+          return { status: 200, body: { changes: [], nextCursor: 5, hasMore: false, minCursor: 10, limits: { push: 20, pull: 50 } } };
         }
         return {
           status: 200,
@@ -304,7 +303,7 @@ describe('SyncEngine：pull 与设置同步', () => {
             nextCursor: 11,
             hasMore: false,
             minCursor: 10,
-            limits: { push: 3, pull: 50 },
+            limits: { push: 20, pull: 50 },
           },
         };
       },
@@ -332,29 +331,93 @@ describe('SyncEngine：pull 与设置同步', () => {
     expect(calls.pullArgs.map((a) => a.after)).toEqual([5, 0]);
   });
 
-  it('维护接口每天最多调用一次；失败不影响同步', async () => {
-    let now = 1_766_100_000_000;
-    let maintFail = false;
-    const store = new InMemoryStore();
-    const { transport, calls } = fakeTransport({
-      onMaintenance() {
-        return maintFail ? { status: 500, body: { error: 'internal_error', message: 'down' } } : { status: 200, body: { ok: true } };
+  it('新设备（cursor=0）先按 id 游标翻页应用全量快照，再设为 snapshotCursor 继续增量拉取；不发维护请求', async () => {
+    const { engine, store, calls } = engineWith({
+      onPush: () => ({ status: 200, body: { results: [], cursor: 0, limits: { push: 20, pull: 50 } } }),
+      onSnapshot(after) {
+        if (after === null) {
+          return {
+            status: 200,
+            body: {
+              notes: [snap('s1', { content: '快照一', rev: 1 })],
+              setting: { value: { theme: 'warm' }, rev: 1 },
+              nextAfter: 's1',
+              hasMore: true,
+              snapshotCursor: 7,
+              limits: { push: 20, pull: 50 },
+            },
+          };
+        }
+        return {
+          status: 200,
+          body: {
+            notes: [snap('s2', { content: '快照二', rev: 2 })],
+            setting: null,
+            nextAfter: 's2',
+            hasMore: false,
+            snapshotCursor: 7,
+            limits: { push: 20, pull: 50 },
+          },
+        };
+      },
+      onPull(after) {
+        return { status: 200, body: { changes: [], nextCursor: after, hasMore: false, minCursor: 0, limits: { push: 20, pull: 50 } } };
       },
     });
-    const engine = new SyncEngine({ store, transport, deviceId: 'dev-01', now: () => now, newId });
     await engine.syncOnce();
-    expect(calls.maintenance).toBe(1);
-    now += 60 * 60 * 1000;
-    await engine.syncOnce();
-    expect(calls.maintenance).toBe(1);
-    now += 24 * 60 * 60 * 1000;
-    maintFail = true;
+    expect(calls.snapshotArgs).toEqual([{ after: null, limit: 100 }, { after: 's1', limit: 100 }]);
+    expect(store.getNote('s1')).toMatchObject({ content: '快照一', serverRev: 1, dirty: false });
+    expect(store.getNote('s2')).toMatchObject({ content: '快照二', serverRev: 2, dirty: false });
+    expect(store.getSetting()).toMatchObject({ value: { theme: 'warm' }, serverRev: 1, dirty: false });
+    expect(store.getMeta().cursor).toBe(7);
+    expect(calls.pullArgs.map((a) => a.after)).toEqual([7]);
+  });
+
+  it('服务端返回 reset=true：清空本地 → 快照重建 → 从新游标续拉', async () => {
+    const { engine, store, calls } = engineWith({
+      onPush: () => ({ status: 200, body: { results: [], cursor: 0, limits: { push: 20, pull: 50 } } }),
+      onSnapshot() {
+        return {
+          status: 200,
+          body: {
+            notes: [snap('fresh', { content: '快照卡片', rev: 1 })],
+            setting: null,
+            nextAfter: 'fresh',
+            hasMore: false,
+            snapshotCursor: 10,
+            limits: { push: 20, pull: 50 },
+          },
+        };
+      },
+      onPull(after) {
+        if (after === 5) {
+          return { status: 200, body: { changes: [], nextCursor: 5, hasMore: false, minCursor: 10, reset: true, limits: { push: 20, pull: 50 } } };
+        }
+        return { status: 200, body: { changes: [], nextCursor: after, hasMore: false, minCursor: 10, limits: { push: 20, pull: 50 } } };
+      },
+    });
+    store.putNote({
+      id: 'old',
+      content: '旧本地缓存',
+      createdAt: 1,
+      clientCreatedAt: 1,
+      updatedAt: 1,
+      pinned: false,
+      deletedAt: null,
+      conflictOf: null,
+      attachmentIds: [],
+      serverRev: 1,
+      dirty: false,
+      localEditSeq: 0,
+      neverSynced: false,
+    });
+    store.putMeta({ ...store.getMeta(), cursor: 5 });
     const s = await engine.syncOnce();
-    expect(s.needsRetry).toBe(false); // 维护失败不算同步失败
-    expect(calls.maintenance).toBe(2);
-    // 失败不记录 lastMaintenanceAt，下次还会再试
-    await engine.syncOnce();
-    expect(calls.maintenance).toBe(3);
+    expect(s.reset).toBe(true);
+    expect(store.getNote('old')).toBeNull();
+    expect(store.getNote('fresh')).toMatchObject({ content: '快照卡片', serverRev: 1, dirty: false });
+    expect(store.getMeta().cursor).toBe(10);
+    expect(calls.pullArgs.map((a) => a.after)).toEqual([5, 10]);
   });
 });
 

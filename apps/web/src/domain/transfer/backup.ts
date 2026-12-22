@@ -70,7 +70,8 @@ export interface BackupChangeLine {
   entityId: string;
   op: 'upsert' | 'delete';
   rev: number;
-  payload: unknown;
+  /** 旧版备份里可能带 payload；协议 v3 的 changes 只存索引，不再写入 */
+  payload?: unknown;
   createdAt: number;
 }
 
@@ -213,18 +214,6 @@ export function buildBackupLines(
       entityId: n.id,
       op: n.deletedAt !== null ? 'delete' : 'upsert',
       rev,
-      payload: {
-        id: n.id,
-        content: n.content,
-        createdAt: n.createdAt,
-        clientCreatedAt: n.clientCreatedAt,
-        updatedAt: n.updatedAt,
-        pinned: n.pinned,
-        deletedAt: n.deletedAt,
-        conflictOf: n.conflictOf,
-        attachmentIds: [...n.attachmentIds],
-        rev,
-      },
       createdAt: n.updatedAt,
     });
   }
@@ -238,7 +227,6 @@ export function buildBackupLines(
       entityId: 'settings',
       op: 'upsert',
       rev,
-      payload: { value: setting.value, rev },
       createdAt: Date.now(),
     });
   }

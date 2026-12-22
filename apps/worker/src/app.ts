@@ -1,15 +1,16 @@
 /** Hono 应用：/api/v1/*（v3.0 §5.7）。所有业务处理都在同目录的纯函数模块里，这里只做装配。 */
 import { Hono, type Context, type Next } from 'hono';
-import { z } from 'zod';
 import {
+  accountNeedsSetup,
   authenticate,
+  changePasswordSchema,
   clearSessionCookie,
   createSession,
+  deleteAccountSchema,
   deleteAllCloudData,
   getAccount,
   loginSchema,
-  passwordSchema,
-  setSessionCookie,
+  sessionResponse,
   setupSchema,
   upsertDevice,
   type AuthContext,
@@ -24,8 +25,13 @@ import {
 import { handleFileGet, handleFilePut } from './files.ts';
 import { handleMaintenance } from './maintenance.ts';
 import { ensureSchema } from './migrate.ts';
-import { handleSetupClaim, handleSetupStatus, verifySetupToken } from './setup.ts';
+import { getSetupStatus, verifySetupToken } from './setup.ts';
 import { renderSetupPage } from './setup-page.ts';
+import { renderPairPage } from './pair-page.ts';
+import { handlePairClaim, handlePairStart } from './pair.ts';
+import { hashPassword, verifyPassword } from './password.ts';
+import { handleSnapshot } from './snapshot.ts';
+import { handleUsage } from './usage.ts';
 import { handlePull } from './pull.ts';
 import { handlePush } from './push.ts';
 import {
@@ -45,8 +51,8 @@ import {
   identifyApi,
   isPatRequest,
 } from './tokens.ts';
-import { APP_VERSION, LIMITS, MIN_PROTOCOL, PROTOCOL, SESSION_TTL_MS, nowOf, type Env } from './types.ts';
-import { errorJson, json, sha256Hex, timingSafeEqualStr } from './util.ts';
+import { APP_VERSION, LIMITS, MIN_PROTOCOL, PROTOCOL, nowOf, type Env } from './types.ts';
+import { errorJson, json } from './util.ts';
 
 type AppEnv = { Bindings: Env; Variables: { auth: AuthContext } };
 
@@ -67,15 +73,11 @@ function isAllowedOrigin(origin: string, requestUrl: string, env: Env): boolean 
   return extra.includes(origin);
 }
 
-function sessionResponse(
-  channel: 'web' | 'desktop',
-  token: string,
-  extra: Record<string, unknown>,
-): Response {
-  if (channel === 'web') {
-    return json(extra, 200, { 'set-cookie': setSessionCookie(token, Math.floor(SESSION_TTL_MS / 1000)) });
-  }
-  return json({ ...extra, token });
+function regionOf(request: Request): string {
+  const cf = (request as Request & { cf?: { colo?: string } }).cf;
+  const colo = cf?.colo?.toUpperCase() ?? '';
+  if (!colo) return '未知';
+  return /^(HKG|TPE|KMA|NRT|KIX|ICN|SIN|KUL|BKK|MNL|CGK|HAN|SGN|SYD|MEL|AKL|DEL|BOM|BLR)$/.test(colo) ? '亚太' : colo;
 }
 
 export function createApp() {
@@ -90,10 +92,10 @@ export function createApp() {
   // 根路径：未初始化时引导到 /setup；已初始化后交回静态应用（/app 走 SPA 回退；/index.html 会被静态资源 307 回 / 造成循环）
   app.get('/', async (c) => {
     await ensureSchema(c.env.DB);
-    const account = await getAccount(c.env.DB);
+    const status = await getSetupStatus(c.env);
     return new Response(null, {
       status: 302,
-      headers: { location: account ? '/app' : '/setup', 'cache-control': 'no-store' },
+      headers: { location: status.mode === 'ready' ? '/app' : '/setup', 'cache-control': 'no-store' },
     });
   });
 
@@ -101,6 +103,9 @@ export function createApp() {
     await ensureSchema(c.env.DB);
     return renderSetupPage(c.env, c.req.url);
   });
+
+  // 一次性配对链接落地页（/pair#<token>）：页面内 JS 调 /api/v1/pair/claim 换会话 Cookie 后进入 /app
+  app.get('/pair', () => renderPairPage());
 
 
   // CORS + 预检（Tauri webview 与 Worker 不同源；Web 端同源）
@@ -155,20 +160,23 @@ export function createApp() {
     await next();
   };
 
-  // 一键部署后的自设置（部署后 60 分钟内一次；已配置 SETUP_TOKEN 时只接受机密）
-  app.get('/api/v1/setup/status', async (c) => handleSetupStatus(c.env));
-
-  app.post('/api/v1/setup/claim', async (c) => handleSetupClaim(c.env, new URL(c.req.url).origin));
-
   app.get('/api/v1/health', async (c) => {
     const account = await getAccount(c.env.DB);
-    return json({ name: 'note', protocol: PROTOCOL, minProtocol: MIN_PROTOCOL, needsSetup: account === null, version: APP_VERSION });
+    return json({
+      name: 'note',
+      protocol: PROTOCOL,
+      minProtocol: MIN_PROTOCOL,
+      needsSetup: accountNeedsSetup(account),
+      version: APP_VERSION,
+      runtime: 'worker+d1',
+      region: regionOf(c.req.raw),
+    });
   });
 
   app.get('/api/v1/auth/params', async (c) => {
     const account = await getAccount(c.env.DB);
-    if (!account) return json({ needsSetup: true, salt: null, kdf: null, email: null });
-    return json({ needsSetup: false, salt: account.auth_salt, kdf: JSON.parse(account.auth_kdf) as unknown, email: account.email });
+    const needsSetup = accountNeedsSetup(account);
+    return json({ needsSetup, email: needsSetup ? null : account?.email ?? null });
   });
 
   app.post('/api/v1/auth/setup', async (c) => {
@@ -177,17 +185,35 @@ export function createApp() {
     if (!parsed.success) return errorJson(400, 'bad_request', `初始化信息不完整：${parsed.error.issues[0]?.message ?? ''}`);
     const input = parsed.data;
     const existing = await getAccount(c.env.DB);
-    if (existing) return errorJson(409, 'already_setup', '这个实例已经初始化过了。忘记密码请运行 recovery:owner。');
-    if (!(await verifySetupToken(c.env, input.setupToken))) {
-      return errorJson(403, 'bad_setup_token', 'SETUP_TOKEN 不正确（或部署已超过 60 分钟，自动设置入口已关闭）');
+    if (existing && existing.auth_key_hash !== '') {
+      return errorJson(409, 'already_setup', '这个实例已经初始化过了。忘记密码请在服务器上运行 pnpm recovery:owner 后重设。');
+    }
+    if (!verifySetupToken(c.env, input.setupToken)) {
+      return errorJson(403, 'bad_setup_token', 'SETUP_TOKEN 不正确。');
     }
     const now = nowOf(c.env);
-    const hash = await sha256Hex(input.authKey);
-    await c.env.DB.prepare(
-      'INSERT INTO account (id, email, auth_salt, auth_kdf, auth_key_hash, created_at) VALUES (1, ?, ?, ?, ?, ?)',
-    )
-      .bind(input.email.toLowerCase(), input.salt, input.kdf, hash, now)
-      .run();
+    const hashed = await hashPassword(input.password);
+    const email = input.email.toLowerCase();
+    if (existing) {
+      // recovery:owner 清空凭据后重设：仅当仍未初始化时生效（防并发重复初始化）
+      const res = await c.env.DB.prepare(
+        "UPDATE account SET email = ?, auth_salt = ?, auth_kdf = ?, auth_key_hash = ?, created_at = ? WHERE id = 1 AND auth_key_hash = ''",
+      )
+        .bind(email, hashed.salt, hashed.kdf, hashed.hash, now)
+        .run();
+      if (res.meta.changes !== 1) return errorJson(409, 'already_setup', '这个实例已经初始化过了。');
+      await c.env.DB.prepare('UPDATE sessions SET revoked_at = ? WHERE revoked_at IS NULL').bind(now).run();
+    } else {
+      try {
+        await c.env.DB.prepare(
+          'INSERT INTO account (id, email, auth_salt, auth_kdf, auth_key_hash, created_at) VALUES (1, ?, ?, ?, ?, ?)',
+        )
+          .bind(email, hashed.salt, hashed.kdf, hashed.hash, now)
+          .run();
+      } catch {
+        return errorJson(409, 'already_setup', '这个实例已经初始化过了。');
+      }
+    }
     await upsertDevice(c.env.DB, input.device, now);
     const session = await createSession(c.env.DB, input.device.id, now);
     return sessionResponse(input.channel, session.token, { ok: true, deviceId: input.device.id, expiresAt: session.expiresAt });
@@ -199,10 +225,9 @@ export function createApp() {
     if (!parsed.success) return errorJson(400, 'bad_request', '登录信息不完整');
     const input = parsed.data;
     const account = await getAccount(c.env.DB);
-    const hash = await sha256Hex(input.authKey);
     const emailOk = account !== null && account.email === input.email.toLowerCase();
-    const keyOk = account !== null && timingSafeEqualStr(account.auth_key_hash.toLowerCase(), hash);
-    if (!account || !emailOk || !keyOk) return errorJson(401, 'invalid_credentials', '邮箱或密码不正确');
+    const passwordOk = emailOk && account !== null && (await verifyPassword(input.password, account.auth_key_hash));
+    if (!account || !emailOk || !passwordOk) return errorJson(401, 'invalid_credentials', '邮箱或密码不正确');
     const now = nowOf(c.env);
     await upsertDevice(c.env.DB, input.device, now);
     const session = await createSession(c.env.DB, input.device.id, now);
@@ -252,6 +277,12 @@ export function createApp() {
     return json(res.body, res.status as 200 | 400 | 403);
   });
 
+  app.get('/api/v1/sync/snapshot', requireAuth, async (c) => {
+    const after = c.req.query('after') ?? '';
+    const limit = Number(c.req.query('limit') ?? '100');
+    return json(await handleSnapshot(c.env, after === '' ? null : after, limit));
+  });
+
   app.get('/api/v1/sync/pull', requireAuth, async (c) => {
     const after = Number(c.req.query('after') ?? '0');
     const limit = Number(c.req.query('limit') ?? String(LIMITS.pull));
@@ -289,15 +320,15 @@ export function createApp() {
   app.post('/api/v1/account/password', requireAuth, async (c) => {
     const auth = c.get('auth');
     const body: unknown = await c.req.json().catch(() => null);
-    const parsed = passwordSchema.safeParse(body);
-    if (!parsed.success) return errorJson(400, 'bad_request', '密码参数不完整');
-    const hash = await sha256Hex(parsed.data.newAuthKey);
+    const parsed = changePasswordSchema.safeParse(body);
+    if (!parsed.success) return errorJson(400, 'bad_request', '新密码至少 12 位');
+    const hashed = await hashPassword(parsed.data.newPassword);
     const now = nowOf(c.env);
     await c.env.DB.batch([
       c.env.DB.prepare('UPDATE account SET auth_salt = ?, auth_kdf = ?, auth_key_hash = ? WHERE id = 1').bind(
-        parsed.data.newSalt,
-        parsed.data.newKdf,
-        hash,
+        hashed.salt,
+        hashed.kdf,
+        hashed.hash,
       ),
       c.env.DB.prepare('UPDATE sessions SET revoked_at = ? WHERE id != ? AND revoked_at IS NULL').bind(now, auth.session.id),
     ]);
@@ -307,15 +338,24 @@ export function createApp() {
   app.delete('/api/v1/account', requireAuth, async (c) => {
     const auth = c.get('auth');
     const body: unknown = await c.req.json().catch(() => null);
-    const parsed = z.object({ confirm: z.literal('DELETE'), authKey: z.string().min(32).max(256) }).safeParse(body);
-    if (!parsed.success) return errorJson(400, 'bad_request', '需要 {"confirm":"DELETE","authKey":"..."}');
-    const hash = await sha256Hex(parsed.data.authKey);
-    if (!timingSafeEqualStr(auth.account.auth_key_hash.toLowerCase(), hash)) {
-      return errorJson(403, 'invalid_credentials', '密码不正确，未删除任何数据');
-    }
+    const parsed = deleteAccountSchema.safeParse(body);
+    if (!parsed.success) return errorJson(400, 'bad_request', '需要 {"confirm":"DELETE","password":"..."}');
+    const ok = await verifyPassword(parsed.data.password, auth.account.auth_key_hash);
+    if (!ok) return errorJson(403, 'invalid_credentials', '密码不正确，未删除任何数据');
     await deleteAllCloudData(c.env);
     return json({ ok: true }, 200, { 'set-cookie': clearSessionCookie() });
   });
+
+  // 一次性配对链接（M35-01 / ADR-0024）
+  app.post('/api/v1/pair/start', requireAuth, async (c) => handlePairStart(c.env, c.req.raw, c.get('auth')));
+
+  app.post('/api/v1/pair/claim', async (c) => {
+    const body: unknown = await c.req.json().catch(() => null);
+    return handlePairClaim(c.env, c.req.raw, body);
+  });
+
+  // 空间用量（设置页「空间」行，M34-01）
+  app.get('/api/v1/usage', requireAuth, async (c) => handleUsage(c.env));
 
   // 个人 API Token 管理（仅会话鉴权，PAT 不能用于生成/撤销 Token）
   app.get('/api/v1/tokens', requireAuth, async (c) => handleListTokens(c.env));

@@ -1,4 +1,5 @@
 /** 设置页专属文案：并入 copy.ts 的 COPY（COPY 仍是界面文案唯一出口；拆文件只为守住单文件 ≤ 400 行） */
+export { formatStorageBytes } from './formatBytes.ts';
 export const SETTINGS_COPY = {
   settingsClose: '关闭设置',
   settingsNavLabel: '设置分类',
@@ -97,10 +98,39 @@ export const SETTINGS_COPY = {
   syncCloudDesc: '卡片先写本机，联网后在这台设备与你的服务器之间同步。',
   syncBetaPill: 'Beta',
   syncBetaNote: '同步目前是 Beta 版，还在快速迭代，可能偶尔不稳定。重要内容建议另外备份。',
+  syncSwitchLabel: '打开云同步',
+  syncOffTitle: '数据只保存在这台设备',
+  syncOffDesc: '打开后，卡片会在这台设备与你的服务器之间自动同步；不打开也能完整使用。',
+  syncCheckingSession: '正在检测连接状态…',
+  syncServerSection: '自己的服务器',
+  syncPairLinkLabel: '配对链接',
+  syncPairLinkPlaceholder: '粘贴 https://…/pair#note_pair_…',
+  syncPairLinkButton: '用链接连接',
+  syncPairLinkWorking: '正在连接…',
+  syncPairLinkInvalid: '链接格式不对，请粘贴从另一台设备复制的完整配对链接。',
+  syncSetupDesc: '这个服务器还没有初始化。设置第一个账号的邮箱和密码即可开始使用。',
+  setupTokenOptionalLabel: '初始化口令（可选）',
+  setupTokenOptionalHint: '只有部署时设置过 SETUP_TOKEN 才需要填写；一键部署未设置可留空。',
+  syncSameOriginPlaceholder: '留空表示当前网页的服务器',
+  syncAddDevice: '添加设备',
+  syncAddDeviceWorking: '正在生成…',
+  syncPairTitle: '在这台新设备上连接',
+  syncPairDesc: '在新设备上打开这个链接；或在它的 设置 → 同步与设备 里粘贴：',
+  syncPairCopy: '复制链接',
+  syncPairCopied: '已复制',
+  syncPairFail: '生成配对链接失败，请稍后再试。',
+  syncPairRateLimited: '生成太频繁了，请一分钟后再试。',
+  syncSpaceLabel: '空间',
+  syncSpaceLoading: '正在统计…',
+  syncSpaceUnavailable: '暂时无法读取空间用量',
+  syncContentTitle: '同步内容',
+  syncContentDesc: '全部笔记、图片附件、设置与标签元数据',
+  syncExportData: '导出数据',
+  syncChangePassword: '修改密码',
   deployTitle: '用你自己的服务器同步',
   deployDesc: '一键部署到你自己的 Cloudflare 账号，大约一分钟。免费套餐就够用、不需要绑定信用卡，不需要注册 note 账号，文件只经过你的账号。',
   deployButton: '部署到 Cloudflare',
-  deployAfterHint: '部署完成后打开分配给你的网址（会进入「设置这台服务器」页），点一下按钮生成密钥，再点「打开 note 并预填密钥」即可。',
+  deployAfterHint: '部署完成后打开分配给你的网址，会进入「设置这台服务器」页，填邮箱和密码创建第一个账号即可。',
   deployCopy: '复制部署命令',
   deployCopied: '已复制',
   deployCliHint: '也可以在本机终端运行 pnpm selfhost：脚本会登录 Cloudflare、创建 D1、迁移并部署。',
@@ -126,7 +156,7 @@ export const SETTINGS_COPY = {
   syncServerAddress: '自己的服务器地址',
   connectTestButton: '测试并继续',
   connectOk: '连接成功：',
-  connectNeedsSetup: '（尚未初始化，填写下方 SETUP_TOKEN 创建管理员）',
+  connectNeedsSetup: '（尚未初始化，填写下方邮箱和密码创建第一个账号）',
   serverAddressNeeded: '请先填写服务器地址。',
   syncLocalDesc: '数据只保存在这台设备的浏览器里。连接自己的 note 服务器后可在多设备间同步；不连接也能完整使用。',
   syncOffline: '无法连接服务器（可能离线或地址不正确）。本地记录不受影响。',
@@ -134,7 +164,6 @@ export const SETTINGS_COPY = {
   syncLoginDesc: '使用已有账号登录，卡片会在设备间同步。',
   syncLoginGroup: '登录',
   syncSetupGroup: '初始化服务器',
-  syncSetupDesc: '这个服务器尚未初始化。填写 SETUP_TOKEN 并设置第一个账号。',
   syncWorking: '请稍候…',
   reviewReminderGroup: '提醒',
   reviewReminderLabel: '每日回顾提醒',
@@ -358,21 +387,6 @@ export function syncAgoLabel(ts: number | null, now: number): string {
 
 export function syncLastLabel(ts: number | null, now: number): string {
   return `最近同步：${syncAgoLabel(ts, now)}`;
-}
-
-/** 存储字节数：1024 进制，保留一位小数并去掉多余的 .0（0 B / 512 B / 1.5 KB / 12.4 MB / 2.1 GB） */
-export function formatStorageBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
-  if (bytes < 1024) return `${Math.round(bytes)} B`;
-  const units = ['KB', 'MB', 'GB', 'TB'] as const;
-  let value = bytes / 1024;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  const text = value >= 100 ? String(Math.round(value)) : value.toFixed(1).replace(/\.0$/, '');
-  return `${text} ${units[unit] ?? 'TB'}`;
 }
 
 /** 已用配额百分比（0–100 的整数）；数据缺失或非法时返回 0 */

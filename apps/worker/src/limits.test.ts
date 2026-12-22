@@ -1,7 +1,7 @@
 /** 本地测量：登录 / push(3) / pull(50) / 附件 PUT 的 D1 语句数与 batch 次数（非真实账号 CPU；真实 CPU 见 docs/reports/M0.md 待填表） */
 import { describe, expect, it } from 'vitest';
 import { sha256Hex } from './util.ts';
-import { AUTH_KEY_A, makeHarness, newNoteMutation, PNG_BYTES, push, setupOwner } from './test/harness.ts';
+import { OWNER_PASSWORD, makeHarness, newNoteMutation, PNG_BYTES, push, setupOwner } from './test/harness.ts';
 import type { D1Database, D1PreparedStatement } from './types.ts';
 
 interface Counters {
@@ -75,7 +75,7 @@ describe('本地 D1 用量测量（可重复，非真实账号 CPU）', () => {
         method: 'POST',
         body: JSON.stringify({
           email: 'owner@example.com',
-          authKey: AUTH_KEY_A,
+          password: OWNER_PASSWORD,
           device: { id: 'dev-measure-01', name: 'Measure', platform: 'web' },
           channel: 'web',
         }),

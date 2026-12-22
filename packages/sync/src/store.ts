@@ -4,7 +4,7 @@
  * - 状态机三字段：serverRev（最近确认的服务端版本）、dirty（是否有未同步本地改动）、localEditSeq（本地编辑序号，单调递增）。
  * - 待发队列 pending mutation 持久化 mutationId：重试必须用同一个 mutationId，服务端才能幂等。
  */
-import type { MutationInput, NoteSnapshot } from '@note/core';
+import { DEFAULT_PUSH_LIMIT, type MutationInput, type NoteSnapshot } from '@note/core';
 
 export interface NoteHistoryEntry {
   id: number;
@@ -78,7 +78,6 @@ export interface SyncMeta {
   pushStreak: number;
   pullStreak: number;
   lastSyncAt: number | null;
-  lastMaintenanceAt: number | null;
   /** 上次成功上传每周逻辑备份的时间（v3.0 §7） */
   lastBackupAt: number | null;
 }
@@ -105,12 +104,11 @@ export interface NoteStore {
 
 export const DEFAULT_META: SyncMeta = {
   cursor: 0,
-  pushLimit: 3,
+  pushLimit: DEFAULT_PUSH_LIMIT,
   pullLimit: 50,
   pushStreak: 0,
   pullStreak: 0,
   lastSyncAt: null,
-  lastMaintenanceAt: null,
   lastBackupAt: null,
 };
 

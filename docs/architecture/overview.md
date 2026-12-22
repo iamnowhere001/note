@@ -155,3 +155,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 | [0020](../adr/0020-tag-order-in-tagmeta.md) | 标签同级自定义顺序写入 `tagMeta.order` |
 | [0021](../adr/0021-editor-highlight-divider-edit-tools.md) | 编辑器增强：标签实时着色、`---` 分割线与卡片编辑态完整工具 |
 | [0022](../adr/0022-first-screen-budget-and-web-layers.md) | 首屏预算按 manifest 入口静态闭包计算；Web 分层守卫与按需加载 |
+| [0023](../adr/0023-sync-protocol-v3.md) | 协议 v3：快照首同步、changes 索引化与裁剪、批量整批原子裁决 |
+| [0024](../adr/0024-one-time-pair-link-and-single-page-setup.md) | 一次性配对链接与单页 `/setup` 初始化 |
+| [0025](../adr/0025-server-side-pbkdf2.md) | 认证简化为服务端 PBKDF2（移除客户端 Argon2id），CPU spike 记录 |
+| [0026](../adr/0026-maintenance-cron.md) | 维护任务交给 Cloudflare Cron `*/10 * * * *` |

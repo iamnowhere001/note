@@ -9,6 +9,7 @@ export interface Harness {
   db: NodeD1;
   r2: FakeR2;
   app: ReturnType<typeof createApp>;
+  readonly now: number;
   setNow(t: number): void;
   advance(ms: number): void;
   request(path: string, init?: RequestInit & { token?: string; raw?: boolean }): Promise<Response>;
@@ -30,6 +31,9 @@ export async function makeHarness(options: { files?: boolean } = {}): Promise<Ha
     db,
     r2,
     app,
+    get now() {
+      return now;
+    },
     setNow(t) {
       now = t;
     },
@@ -38,7 +42,7 @@ export async function makeHarness(options: { files?: boolean } = {}): Promise<Ha
     },
     async request(path, init = {}) {
       const headers = new Headers(init.headers);
-      headers.set('x-note-protocol', '2');
+      headers.set('x-note-protocol', '3');
       const method = (init.method ?? 'GET').toUpperCase();
       if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS' && !headers.has('origin')) {
         headers.set('origin', 'https://note.test');
@@ -54,18 +58,16 @@ export async function makeHarness(options: { files?: boolean } = {}): Promise<Ha
   return h;
 }
 
-export const AUTH_KEY_A = 'a'.repeat(40);
-export const AUTH_KEY_B = 'b'.repeat(40);
+export const OWNER_PASSWORD = 'correct horse battery staple';
+export const OWNER_PASSWORD_2 = 'another long passphrase 42';
 
-export async function setupOwner(h: Harness, deviceId = 'dev-desktop-01'): Promise<{ token: string; deviceId: string }> {
+export async function setupOwner(h: Harness, deviceId = 'dev-desktop-01', password = OWNER_PASSWORD): Promise<{ token: string; deviceId: string }> {
   const res = await h.request('/api/v1/auth/setup', {
     method: 'POST',
     body: JSON.stringify({
       setupToken: 'setup-secret-token',
       email: 'Owner@Example.com',
-      salt: 'c2FsdHNhbHRzYWx0c2FsdA==',
-      kdf: JSON.stringify({ alg: 'argon2id', m: 65536, t: 3, p: 1 }),
-      authKey: AUTH_KEY_A,
+      password,
       device: { id: deviceId, name: 'Mac', platform: 'macos' },
       channel: 'desktop',
     }),
@@ -74,12 +76,12 @@ export async function setupOwner(h: Harness, deviceId = 'dev-desktop-01'): Promi
   return body;
 }
 
-export async function login(h: Harness, deviceId: string, authKey = AUTH_KEY_A): Promise<{ token: string; deviceId: string }> {
+export async function login(h: Harness, deviceId: string, password = OWNER_PASSWORD): Promise<{ token: string; deviceId: string }> {
   const res = await h.request('/api/v1/auth/login', {
     method: 'POST',
     body: JSON.stringify({
       email: 'owner@example.com',
-      authKey,
+      password,
       device: { id: deviceId, name: `Device ${deviceId}`, platform: 'web' },
       channel: 'desktop',
     }),

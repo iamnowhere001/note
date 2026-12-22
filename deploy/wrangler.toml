@@ -1,6 +1,6 @@
 # 由 pnpm selfhost:bundle 生成；供 Deploy to Cloudflare 使用
 # 只绑定 D1（数据库由部署流程自动创建）；附件与备份分块存 D1，不绑定 R2，不需要信用卡。
-# 不要求填写任何机密：部署后 60 分钟内打开站点，在 /setup 点一下即可生成 SETUP_TOKEN。
+# 不要求填写任何机密：部署后打开站点，/setup 单页填邮箱与密码创建第一个账号（未设置 SETUP_TOKEN 时首个访问者可初始化）。
 name = "note"
 main = "worker.js"
 compatibility_date = "2026-12-19"
@@ -12,7 +12,7 @@ placement = { mode = "smart" }
 [assets]
 directory = "./web"
 not_found_handling = "single-page-application"
-run_worker_first = ["/", "/api/*", "/setup"]
+run_worker_first = ["/", "/api/*", "/setup", "/pair"]
 
 [[d1_databases]]
 binding = "DB"
@@ -21,6 +21,10 @@ migrations_dir = "migrations"
 
 [version_metadata]
 binding = "CF_VERSION_METADATA"
+
+# 每 10 分钟触发一次维护（回收站清理、revision / changes 裁剪、过期回执与配对链接、孤儿附件）
+[triggers]
+crons = ["*/10 * * * *"]
 
 [vars]
 ALLOWED_ORIGINS = ""

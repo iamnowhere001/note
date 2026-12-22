@@ -14,7 +14,7 @@ describe('SyncEngine：本地编辑与 push 状态机', () => {
           server.push(s);
           return { mutationId: m.mutationId, status: 'applied', note: s };
         });
-        return { status: 200, body: { results, cursor: 1, limits: { push: 3, pull: 50 } } };
+        return { status: 200, body: { results, cursor: 1, limits: { push: 20, pull: 50 } } };
       },
     });
 
@@ -46,7 +46,7 @@ describe('SyncEngine：本地编辑与 push 状态机', () => {
     expect(store.getNote(note.id)!.localEditSeq).toBe(before.localEditSeq);
   });
 
-  it('retry/500：pushLimit 减半（3→1），保留同一 mutationId 重试，成功后逐步恢复', async () => {
+  it('retry/500：pushLimit 连续失败减半（20→10→5），保留同一 mutationId 重试，成功后逐步恢复', async () => {
     let fail = true;
     let serverRev = 0;
     const { engine, store, calls, notices } = engineWith({
@@ -57,20 +57,20 @@ describe('SyncEngine：本地编辑与 push 状态机', () => {
           const note = m.type === 'note.put' ? snap(m.noteId, { rev: serverRev, content: m.payload.content }) : snap('x');
           return { mutationId: m.mutationId, status: 'applied' as const, note };
         });
-        return { status: 200, body: { results, cursor: serverRev, limits: { push: 3, pull: 50 } } };
+        return { status: 200, body: { results, cursor: serverRev, limits: { push: 20, pull: 50 } } };
       },
     });
     const n = engine.createNote({ content: '会重试' });
     const s1 = await engine.syncOnce();
     expect(s1.needsRetry).toBe(true);
-    expect(store.getMeta().pushLimit).toBe(1);
+    expect(store.getMeta().pushLimit).toBe(10);
     expect(store.getNote(n.id)!.dirty).toBe(true);
     const firstPending = store.getPending(n.id)!;
     expect(notices.some((x) => x.type === 'retry')).toBe(true);
 
-    // 再来一次：仍是失败，但由于限流已是 1，不继续减半；mutationId 不变
+    // 再来一次：仍是失败，限流继续减半（10→5）；mutationId 不变
     await engine.syncOnce();
-    expect(store.getMeta().pushLimit).toBe(1);
+    expect(store.getMeta().pushLimit).toBe(5);
     expect(calls.pushBodies[1]![0]!.mutationId).toBe(firstPending.mutationId);
 
     fail = false;
@@ -79,8 +79,8 @@ describe('SyncEngine：本地编辑与 push 状态机', () => {
       await engine.syncOnce();
     }
     expect(store.getNote(n.id)).toMatchObject({ dirty: false, serverRev: 1 });
-    // 连续 20 次成功后恢复一档：1 → 2
-    expect(store.getMeta().pushLimit).toBe(2);
+    // 连续 20 次成功后恢复一档：5 → 6
+    expect(store.getMeta().pushLimit).toBe(6);
   });
 
   it('push 期间并发本地编辑：不覆盖新编辑，serverRev 前进到结果 rev，并在下一轮用新 baseRev 推送', async () => {
@@ -95,9 +95,9 @@ describe('SyncEngine：本地编辑与 push 状态机', () => {
         if (received.length === 1) {
           // 第一次 push 在途时，用户又改了一版
           engineRef!.editNote(noteId, { content: '第二版（在途编辑）' });
-          return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'applied', note: snap(m.noteId, { content: '第一版', rev: 1 }) }], cursor: 1, limits: { push: 3, pull: 50 } } };
+          return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'applied', note: snap(m.noteId, { content: '第一版', rev: 1 }) }], cursor: 1, limits: { push: 20, pull: 50 } } };
         }
-        return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'applied', note: snap(m.noteId, { content: m.payload.content, rev: 2 }) }], cursor: 2, limits: { push: 3, pull: 50 } } };
+        return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'applied', note: snap(m.noteId, { content: m.payload.content, rev: 2 }) }], cursor: 2, limits: { push: 20, pull: 50 } } };
       },
     });
     engineRef = engine;
@@ -122,16 +122,16 @@ describe('SyncEngine：本地编辑与 push 状态机', () => {
         const m = mutations[0]!;
         if (m.type !== 'note.put') throw new Error('unexpected');
         if (phase === 'init') {
-          return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'applied', note: snap(m.noteId, { content: '原始', rev: 1 }) }], cursor: 1, limits: { push: 3, pull: 50 } } };
+          return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'applied', note: snap(m.noteId, { content: '原始', rev: 1 }) }], cursor: 1, limits: { push: 20, pull: 50 } } };
         }
         if (phase === 'conflict' && conflictCalls === 0) {
           conflictCalls += 1;
           engineRef!.editNote(noteId, { content: '本地第三版（在途）' });
           const copy = snap('copy-1', { content: '本地第二版', conflictOf: noteId, rev: 1, createdAt: 5, clientCreatedAt: 5 });
-          return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'conflict', note: snap(noteId, { content: '远端版本', rev: 3 }), conflictCopy: copy }], cursor: 3, limits: { push: 3, pull: 50 } } };
+          return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'conflict', note: snap(noteId, { content: '远端版本', rev: 3 }), conflictCopy: copy }], cursor: 3, limits: { push: 20, pull: 50 } } };
         }
         // 原卡片保留在途编辑，用新的 baseRev 继续 push
-        return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'applied', note: snap(m.noteId, { content: m.payload.content, rev: 4 }) }], cursor: 4, limits: { push: 3, pull: 50 } } };
+        return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'applied', note: snap(m.noteId, { content: m.payload.content, rev: 4 }) }], cursor: 4, limits: { push: 20, pull: 50 } } };
       },
     });
     engineRef = engine;
@@ -174,7 +174,7 @@ describe('SyncEngine：本地编辑与 push 状态机', () => {
               return { mutationId: m.mutationId, status: 'applied' as const, note: snap(m.type === 'note.put' ? m.noteId : 'x', { rev: 1, content: m.type === 'note.put' ? m.payload.content : '' }) };
             }),
             cursor: 1,
-            limits: { push: 3, pull: 50 },
+            limits: { push: 20, pull: 50 },
           },
         };
       },
@@ -198,9 +198,9 @@ describe('SyncEngine：本地编辑与 push 状态机', () => {
         const m = mutations[0]!;
         if (m.type !== 'note.put') throw new Error('unexpected');
         if (phase === 'init') {
-          return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'applied', note: snap(m.noteId, { content: '原始', rev: 1 }) }], cursor: 1, limits: { push: 3, pull: 50 } } };
+          return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'applied', note: snap(m.noteId, { content: '原始', rev: 1 }) }], cursor: 1, limits: { push: 20, pull: 50 } } };
         }
-        return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'gone', note: null, conflictCopy: snap('copy-gone', { content: '迟到修改', conflictOf: m.noteId, rev: 1 }) }], cursor: 2, limits: { push: 3, pull: 50 } } };
+        return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'gone', note: null, conflictCopy: snap('copy-gone', { content: '迟到修改', conflictOf: m.noteId, rev: 1 }) }], cursor: 2, limits: { push: 20, pull: 50 } } };
       },
     });
     const n = engine.createNote({ content: '原始' });
@@ -219,8 +219,8 @@ describe('SyncEngine：本地编辑与 push 状态机', () => {
     const { engine, store, calls, notices } = engineWith({
       onPush(mutations) {
         const m = mutations[0]!;
-        if (invalid) return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'invalid', reason: 'payload.content: 正文最多 10000 字' }], cursor: 0, limits: { push: 3, pull: 50 } } };
-        return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'applied', note: snap(m.noteId, { rev: 1, content: 'ok' }) }], cursor: 1, limits: { push: 3, pull: 50 } } };
+        if (invalid) return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'invalid', reason: 'payload.content: 正文最多 10000 字' }], cursor: 0, limits: { push: 20, pull: 50 } } };
+        return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'applied', note: snap(m.noteId, { rev: 1, content: 'ok' }) }], cursor: 1, limits: { push: 20, pull: 50 } } };
       },
     });
     const n = engine.createNote({ content: 'x'.repeat(10) });
@@ -248,18 +248,19 @@ describe('SyncEngine：本地编辑与 push 状态机', () => {
   });
 
   it('批量 push：limit=3 时 5 张 dirty 分 2 批（3+2）发送', async () => {
-    const { engine, calls } = engineWith({
+    const { engine, store, calls } = engineWith({
       onPush(mutations) {
         return {
           status: 200,
           body: {
             results: mutations.map((m) => ({ mutationId: m.mutationId, status: 'applied' as const, note: snap(m.type === 'note.put' ? m.noteId : 'x', { rev: 1 }) })),
             cursor: 1,
-            limits: { push: 3, pull: 50 },
+            limits: { push: 20, pull: 50 },
           },
         };
       },
     });
+    store.putMeta({ ...store.getMeta(), pushLimit: 3 });
     for (let i = 0; i < 5; i += 1) engine.createNote({ content: `n${i}` });
     const s = await engine.syncOnce();
     expect(s.pushed).toBe(5);

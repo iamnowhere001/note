@@ -24,12 +24,25 @@ export interface SyncHookOptions {
   openConflicts?: () => void;
 }
 
+const SYNC_ENABLED_KEY = 'note.syncEnabled';
+
+function readSyncEnabled(): boolean {
+  try {
+    return localStorage.getItem(SYNC_ENABLED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function useSync(opts: SyncHookOptions) {
   const { store, refresh, showToast } = opts;
   const optsRef = useRef(opts);
   optsRef.current = opts;
 
   const [baseUrl, setBaseUrl] = useState<string>(() => readStored('note.serverBase', ''));
+  // M34-01：云同步默认关闭；关闭时连会话探测都不发，保证「数据只保存在这台设备」
+  const [syncEnabled, setSyncEnabledState] = useState<boolean>(readSyncEnabled);
+  const [sessionChecked, setSessionChecked] = useState(false);
   const [email, setEmail] = useState<string | null>(null);
   const [online, setOnline] = useState(() => navigator.onLine);
   const [syncing, setSyncing] = useState(false);
@@ -45,7 +58,25 @@ export function useSync(opts: SyncHookOptions) {
   baseUrlRef.current = baseUrl;
   const emailRef = useRef<string | null>(email);
   emailRef.current = email;
+  const syncEnabledRef = useRef(syncEnabled);
+  syncEnabledRef.current = syncEnabled;
   const backupRunningRef = useRef(false);
+
+  const setSyncEnabled = useCallback((enabled: boolean) => {
+    try {
+      if (enabled) localStorage.setItem(SYNC_ENABLED_KEY, '1');
+      else localStorage.removeItem(SYNC_ENABLED_KEY);
+    } catch {
+      // ignore
+    }
+    setSyncEnabledState(enabled);
+    if (!enabled) {
+      setEmail(null);
+      setDevices([]);
+      setSyncError(null);
+      setProtocolTooOld(false);
+    }
+  }, []);
 
   const noticeRef = useRef<(n: SyncNotice) => void>(() => undefined);
   noticeRef.current = (n) => {
@@ -73,13 +104,13 @@ export function useSync(opts: SyncHookOptions) {
   const engine = engineRef.current;
 
   const refreshBackups = useCallback(() => {
-    if (!navigator.onLine || !emailRef.current) return;
+    if (!syncEnabledRef.current || !navigator.onLine || !emailRef.current) return;
     void fetchBackups(baseUrlRef.current).then(setBackups).catch(() => setBackups([]));
   }, []);
 
   const backupNow = useCallback(
     async (silent = false) => {
-      if (!emailRef.current || !navigator.onLine || backupRunningRef.current) return;
+      if (!syncEnabledRef.current || !emailRef.current || !navigator.onLine || backupRunningRef.current) return;
       backupRunningRef.current = true;
       setBackupRunning(true);
       try {
@@ -106,7 +137,7 @@ export function useSync(opts: SyncHookOptions) {
 
   const syncingRef = useRef(false);
   const runSync = useCallback(async () => {
-    if (syncingRef.current || !emailRef.current || !navigator.onLine) return;
+    if (!syncEnabledRef.current || syncingRef.current || !emailRef.current || !navigator.onLine) return;
     syncingRef.current = true;
     setSyncing(true);
     setSyncError(null);
@@ -140,27 +171,53 @@ export function useSync(opts: SyncHookOptions) {
 
   const scheduleTimer = useRef<number | null>(null);
   const scheduleSync = useCallback(() => {
-    if (!emailRef.current) return;
+    if (!syncEnabledRef.current || !emailRef.current) return;
     if (scheduleTimer.current !== null) window.clearTimeout(scheduleTimer.current);
     scheduleTimer.current = window.setTimeout(() => void runSync(), 450);
   }, [runSync]);
 
-  // 启动：恢复会话（Web 凭 Cookie；桌面端凭该服务器 origin 的 Bearer token，没有 token 时不发网络请求）
+  // 启动/开启同步：恢复会话（Web 凭 Cookie；桌面端凭该服务器 origin 的 Bearer token，没有 token 时不发网络请求）
   useEffect(() => {
+    if (!syncEnabled) {
+      setEmail(null);
+      setSessionChecked(true);
+      return;
+    }
     let cancelled = false;
+    setSessionChecked(false);
     fetchMe(baseUrlRef.current)
       .then((me) => {
-        if (!cancelled && me) {
+        if (cancelled) return;
+        if (me) {
           setEmail(me.email);
           setLastSyncAt(store.getMeta().lastSyncAt);
           setLastBackupAt(store.getMeta().lastBackupAt);
+        } else {
+          setEmail(null);
         }
+        setSessionChecked(true);
       })
       // 服务端不可达时保持未登录态即可，不能留下未处理的 Promise 拒绝
-      .catch(() => undefined);
+      .catch(() => {
+        if (!cancelled) setSessionChecked(true);
+      });
     return () => {
       cancelled = true;
     };
+  }, [syncEnabled, store]);
+
+  /** 手动重新检测会话（设置页「重新检测」/配对后刷新登录态） */
+  const refreshSession = useCallback(async (): Promise<string | null> => {
+    if (!syncEnabledRef.current) return null;
+    const me = await fetchMe(baseUrlRef.current).catch(() => null);
+    if (me) {
+      setEmail(me.email);
+      setLastSyncAt(store.getMeta().lastSyncAt);
+      setLastBackupAt(store.getMeta().lastBackupAt);
+      return me.email;
+    }
+    setEmail(null);
+    return null;
   }, [store]);
 
   useEffect(() => {
@@ -197,6 +254,10 @@ export function useSync(opts: SyncHookOptions) {
     engine,
     baseUrl,
     setBaseUrl,
+    syncEnabled,
+    setSyncEnabled,
+    sessionChecked,
+    refreshSession,
     email,
     setEmail,
     online,

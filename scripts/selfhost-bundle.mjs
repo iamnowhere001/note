@@ -71,7 +71,7 @@ rmSync(TMP_BUNDLE, { recursive: true, force: true });
 
 const wranglerToml = `# 由 pnpm selfhost:bundle 生成；供 Deploy to Cloudflare 使用
 # 只绑定 D1（数据库由部署流程自动创建）；附件与备份分块存 D1，不绑定 R2，不需要信用卡。
-# 不要求填写任何机密：部署后 60 分钟内打开站点，在 /setup 点一下即可生成 SETUP_TOKEN。
+# 不要求填写任何机密：部署后打开站点，/setup 单页填邮箱与密码创建第一个账号（未设置 SETUP_TOKEN 时首个访问者可初始化）。
 name = "note"
 main = "worker.js"
 compatibility_date = "2026-12-19"
@@ -83,7 +83,7 @@ placement = { mode = "smart" }
 [assets]
 directory = "./web"
 not_found_handling = "single-page-application"
-run_worker_first = ["/", "/api/*", "/setup"]
+run_worker_first = ["/", "/api/*", "/setup", "/pair"]
 
 [[d1_databases]]
 binding = "DB"
@@ -92,6 +92,10 @@ migrations_dir = "migrations"
 
 [version_metadata]
 binding = "CF_VERSION_METADATA"
+
+# 每 10 分钟触发一次维护（回收站清理、revision / changes 裁剪、过期回执与配对链接、孤儿附件）
+[triggers]
+crons = ["*/10 * * * *"]
 
 [vars]
 ALLOWED_ORIGINS = ""
@@ -126,18 +130,17 @@ const deployReadme = `# note 自部署包（Deploy to Cloudflare）
 
 - \`worker.js\`：打包后的 Worker（Hono API + 静态资源入口 + 首次请求自动建表/迁移 + \`/setup\` 设置页）；
 - \`web/\`：构建好的 Web 客户端；
-- \`migrations/\`：D1 迁移（0001–0005，含 D1 分块存储与设置状态）；
-- \`wrangler.toml\`：只绑定 D1（\`note-db\`，资源 ID 由 Cloudflare 部署流程自动创建并替换）与部署时间绑定；不绑定 R2，**不需要绑定信用卡**，也不需要在部署页填写任何机密；
+- \`migrations/\`：D1 迁移（0001–0006，含 D1 分块存储、同步协议 v3 与配对链接表）；
+- \`wrangler.toml\`：只绑定 D1（\`note-db\`，资源 ID 由 Cloudflare 部署流程自动创建并替换）与每 10 分钟一次的维护 Cron；不绑定 R2，**不需要绑定信用卡**，也不需要在部署页填写任何机密；
 - \`package.json\`：声明 Workers + D1，部署页不会要求填参数。
 
 ## 部署步骤
 
 1. 点 [Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note-deploy)，登录 Cloudflare，连接 GitHub 并点 **Deploy**（其余不用改）。
 2. 部署完成（约 40 秒）后打开分配的地址 \`https://note.<你的子域>.workers.dev\`：未初始化会自动进入 \`/setup\`。
-3. 点 **设置这台服务器**：服务器生成随机密钥并显示连接链接（只显示这一次，**部署后 60 分钟内有效**）。
-4. 点 **打开 note 并预填密钥** → 设置邮箱和密码 → 完成初始化，这台设备开始同步。
-5. 其他设备：打开同一个地址，或把连接链接粘贴到另一台设备的 note「设置 → 同步」里。
-6. 超过 60 分钟才来设置：按页面提示在 Cloudflare 控制台给 Worker 添加机密 \`SETUP_TOKEN\`，再回签名。
+3. 在 \`/setup\` 单页填邮箱和密码（至少 12 位）创建第一个账号，完成后自动进入 note 并开启同步。
+4. 其他设备：打开同一个地址，用邮箱和密码登录；或在已连接的设备上 设置 → 同步与设备 → 添加设备，生成一次性配对链接（10 分钟内有效、只能用一次）在新设备上粘贴或直接打开。
+5. 若部署时设置过 \`SETUP_TOKEN\` 机密，在第 3 步的「初始化口令」里填它；忘了密码时在仓库根目录运行 \`pnpm recovery:owner\` 清空旧凭据后，回到 \`/setup\` 重新设置。
 
 不想用 Deploy 按钮？在仓库根目录运行 \`pnpm selfhost\` 即可（登录、建 D1、迁移、部署一步到位，同样不需要 R2/信用卡）。
 `;

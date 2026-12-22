@@ -1,13 +1,24 @@
-/** 设置 · 同步与设备（已连接）：连接信息、服务器状态、账号、设备会话与云端备份 */
+/** 设置 · 同步与设备（已连接）：服务器卡片、空间、添加设备（一次性配对链接）、同步内容、设备会话与云端备份 */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { DeviceInfo } from '../api/api.ts';
+import { fetchUsage, startPairLink, type DeviceInfo, type UsageInfo } from '../api/api.ts';
 import { COPY } from '../design/copy.ts';
-import { connectionInfoText, formatLatencyMs, isServerOutdated, syncLastLabel } from '../design/settingsCopy.ts';
+import {
+  connectionInfoText,
+  formatLatencyMs,
+  isServerOutdated,
+  syncLastLabel,
+} from '../design/settingsCopy.ts';
+import {
+  pairRemainingLabel,
+  serverStackLabel,
+  spaceUsedLabel,
+  syncDevicesGroupLabel,
+} from '../design/settingsSyncCopy.ts';
 import { downloadBytes } from '../domain/transfer/export.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { useServerHealth } from '../hooks/useServerHealth.ts';
 import type { SettingsCallbacks, SyncUiState } from '../types.ts';
-import { IconCheck, IconCopy, IconLink, IconShield, IconSync } from './Icon.tsx';
+import { IconCheck, IconCopy, IconShield, IconSync } from './Icon.tsx';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 import { SyncBackupPanel } from './SyncBackupPanel.tsx';
 import { SyncDevicesPanel } from './SyncDevicesPanel.tsx';
@@ -16,6 +27,12 @@ interface Props {
   sync: SyncUiState;
   cb: SettingsCallbacks;
   desktop: boolean;
+  onOpenAccount?: () => void;
+}
+
+interface PairLinkState {
+  link: string;
+  expiresAt: number;
 }
 
 /** 账号状态行：独立时钟只重渲染这一行 */
@@ -30,13 +47,63 @@ function AccountStatus({ syncing, lastSyncAt, pending }: { syncing: boolean; las
   );
 }
 
-export function ConnectedSync({ sync, cb, desktop }: Props) {
+/** 空间用量行：进入页面拉一次 /api/v1/usage，失败静默降级 */
+function SpaceRow({ serverUrl }: { serverUrl: string }) {
+  const [usage, setUsage] = useState<UsageInfo | null>(null);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    void fetchUsage(serverUrl)
+      .then((u) => {
+        if (!cancelled) setUsage(u);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [serverUrl]);
+  const desc = loading
+    ? COPY.syncSpaceLoading
+    : usage
+      ? spaceUsedLabel(usage.approxDbBytes, usage.limitBytes)
+      : COPY.syncSpaceUnavailable;
+  const pct = usage && usage.limitBytes > 0 ? Math.min(100, Math.max(0, (usage.approxDbBytes / usage.limitBytes) * 100)) : 0;
+  return (
+    <SettingsRow stack title={COPY.syncSpaceLabel} desc={desc}>
+      {usage && (
+        <>
+          <div
+            className="settings-storage-meter"
+            role="progressbar"
+            aria-label={COPY.syncSpaceLabel}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(pct)}
+          >
+            <span className="settings-storage-meter-fill" style={{ width: `${pct.toFixed(1)}%` }} />
+          </div>
+          {usage.freeTierNote && <p className="settings-footnote">{usage.freeTierNote}</p>}
+        </>
+      )}
+    </SettingsRow>
+  );
+}
+
+export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
   const serverUrl = sync.baseUrl || (typeof window === 'undefined' ? '' : window.location.origin);
   const host = serverUrl.replace(/^https?:\/\//, '') || '—';
   const { health, checking, recheck } = useServerHealth(serverUrl);
+  const now = useNow();
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [devicesLoading, setDevicesLoading] = useState(sync.devices.length === 0);
   const [deviceError, setDeviceError] = useState(false);
+  const [pair, setPair] = useState<PairLinkState | null>(null);
+  const [pairBusy, setPairBusy] = useState(false);
+  const [pairErr, setPairErr] = useState<string | null>(null);
+  const [pairCopied, setPairCopied] = useState(false);
   const [nudgeHidden, setNudgeHidden] = useState(() => {
     try {
       return localStorage.getItem('note.backupNudgeDismissed') === '1';
@@ -45,6 +112,10 @@ export function ConnectedSync({ sync, cb, desktop }: Props) {
     }
   });
   const [nudgeError, setNudgeError] = useState<string | null>(null);
+  const copyTimer = useRef<number | null>(null);
+  const cbRef = useRef(cb);
+  cbRef.current = cb;
+
   const exportNudgeBackup = async () => {
     setNudgeError(null);
     try {
@@ -54,9 +125,6 @@ export function ConnectedSync({ sync, cb, desktop }: Props) {
       setNudgeError(COPY.dataExportFailed);
     }
   };
-  const copyTimer = useRef<number | null>(null);
-  const cbRef = useRef(cb);
-  cbRef.current = cb;
 
   const refreshDevices = useCallback(() => {
     setDeviceError(false);
@@ -94,13 +162,42 @@ export function ConnectedSync({ sync, cb, desktop }: Props) {
       if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
       copyTimer.current = window.setTimeout(() => setCopiedUrl(false), 1600);
     } catch {
-      // 剪贴板不可用：下方地址仍可手动选中复制
+      // 剪贴板不可用：地址仍显示在卡片标题中，可手动选中复制
     }
   };
 
   const saveConnFile = () => {
-    const text = connectionInfoText(serverUrl, sync.email ?? '', health.protocol ?? 1, health.version);
+    const text = connectionInfoText(serverUrl, sync.email ?? '', health.protocol ?? 3, health.version);
     downloadBytes(new TextEncoder().encode(text), 'note-connection.txt', 'text/plain;charset=utf-8');
+  };
+
+  const createPair = async () => {
+    setPairErr(null);
+    setPairBusy(true);
+    try {
+      const res = await startPairLink(serverUrl);
+      if (!res.ok || !res.link || res.expiresAt === undefined) {
+        setPairErr(res.retryAfter !== undefined ? COPY.syncPairRateLimited : (res.message ?? COPY.syncPairFail));
+        return;
+      }
+      setPair({ link: res.link, expiresAt: res.expiresAt });
+      setPairCopied(false);
+    } catch {
+      setPairErr(COPY.syncPairFail);
+    } finally {
+      setPairBusy(false);
+    }
+  };
+
+  const copyPair = async () => {
+    if (!pair) return;
+    try {
+      await navigator.clipboard.writeText(pair.link);
+      setPairCopied(true);
+      window.setTimeout(() => setPairCopied(false), 1600);
+    } catch {
+      // 链接仍显示在下方，可手动复制
+    }
   };
 
   const dismissNudge = () => {
@@ -115,21 +212,29 @@ export function ConnectedSync({ sync, cb, desktop }: Props) {
   const serverOutdated = isServerOutdated(health.version, __NOTE_VERSION__);
   const healthOk = health.status === 'ok';
   const outdated = serverOutdated || sync.protocolTooOld;
-  const statusPill = healthOk ? (outdated ? COPY.connStatusOld : COPY.connStatusOn) : health.status === 'checking' ? COPY.connStatusChecking : COPY.connStatusFail;
+  const statusPill = healthOk
+    ? outdated
+      ? COPY.connStatusOld
+      : COPY.connStatusOn
+    : health.status === 'checking'
+      ? COPY.connStatusChecking
+      : COPY.connStatusFail;
   const dotClass = healthOk ? (outdated ? ' is-warn' : ' is-ok') : health.status === 'fail' ? ' is-fail' : ' is-checking';
   const detailParts: string[] = [];
-  if (healthOk && health.version) detailParts.push(`版本 ${health.version}`);
-  if (healthOk && health.protocol !== undefined) detailParts.push(`协议 v${health.protocol}`);
-  if (healthOk && health.latencyMs !== undefined) {
-    const latency = formatLatencyMs(health.latencyMs);
-    if (latency) detailParts.push(latency);
+  if (healthOk) {
+    detailParts.push(serverStackLabel(health.runtime, health.region));
+    if (health.version) detailParts.push(`版本 ${health.version}`);
+    if (health.latencyMs !== undefined) {
+      const latency = formatLatencyMs(health.latencyMs);
+      if (latency) detailParts.push(latency);
+    }
   }
-  if (healthOk) detailParts.push(COPY.serverPlan);
   const serverDesc = healthOk
     ? detailParts.join(' · ')
-    : health.message ?? (health.status === 'checking' ? COPY.syncConnecting : COPY.syncOffline);
+    : (health.message ?? (health.status === 'checking' ? COPY.syncConnecting : COPY.syncOffline));
   const email = sync.email ?? '';
   const initial = email.slice(0, 1).toUpperCase();
+  const pairExpired = pair !== null && pair.expiresAt <= now;
 
   return (
     <>
@@ -142,10 +247,35 @@ export function ConnectedSync({ sync, cb, desktop }: Props) {
         </p>
       )}
 
-      <SettingsGroup label={COPY.connInfoGroup}>
-        <SettingsRow className="is-mobile-stack" title={COPY.connInfoTitle} desc={COPY.connInfoDesc}>
+      <SettingsGroup label={COPY.serverStatusGroup}>
+        <SettingsRow
+          className="is-mobile-stack"
+          title={
+            <span className="settings-server-title">
+              <span className={`sync-dot${dotClass}`} aria-hidden="true" />
+              <span className="settings-server-host">{host}</span>
+            </span>
+          }
+          desc={serverDesc}
+        >
+          <span className={`pill${healthOk ? (outdated ? ' is-warn' : '') : ' is-muted'}`} aria-live="polite">
+            {statusPill}
+          </span>
+          <button type="button" className="settings-link" onClick={() => void recheck()} disabled={checking}>
+            {checking ? COPY.connStatusChecking : COPY.serverRecheck}
+          </button>
+        </SettingsRow>
+        <SpaceRow serverUrl={serverUrl} />
+        <SettingsRow
+          stack
+          title={COPY.syncPairTitle}
+          desc={pair ? undefined : COPY.syncPairDesc}
+        >
           <div className="settings-deploy-actions">
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => void copyUrl()}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => void createPair()} disabled={pairBusy}>
+              {pairBusy ? COPY.syncAddDeviceWorking : COPY.syncAddDevice}
+            </button>
+            <button type="button" className="btn btn-line btn-sm" onClick={() => void copyUrl()}>
               {copiedUrl ? <IconCheck size={14} /> : <IconCopy size={14} />}
               {copiedUrl ? COPY.deployCopied : COPY.connCopyUrl}
             </button>
@@ -153,22 +283,27 @@ export function ConnectedSync({ sync, cb, desktop }: Props) {
               {COPY.connSaveFile}
             </button>
           </div>
-          <span className="sr-only" aria-live="polite">
-            {copiedUrl ? COPY.deployCopied : ''}
-          </span>
+          {pairErr && (
+            <p className="settings-form-error" role="alert">
+              {pairErr}
+            </p>
+          )}
+          {pair && (
+            <>
+              <code className="settings-url">{pair.link}</code>
+              <p className="settings-footnote">
+                {pairRemainingLabel(pair.expiresAt, now)}
+                {pairExpired ? '' : ' · 重新生成会让旧链接失效。'}
+              </p>
+              <div className="settings-deploy-actions">
+                <button type="button" className="btn btn-line btn-sm" onClick={() => void copyPair()}>
+                  {pairCopied ? <IconCheck size={14} /> : <IconCopy size={14} />}
+                  {pairCopied ? COPY.syncPairCopied : COPY.syncPairCopy}
+                </button>
+              </div>
+            </>
+          )}
         </SettingsRow>
-        <SettingsRow
-          stack
-          title={
-            <span className="settings-url-wrap">
-              <code className="settings-url">{serverUrl}</code>
-              <a className="settings-url-open" href={serverUrl} target="_blank" rel="noreferrer">
-                <IconLink size={13} />
-                {COPY.connOpen}
-              </a>
-            </span>
-          }
-        />
       </SettingsGroup>
 
       {!nudgeHidden && (
@@ -195,26 +330,6 @@ export function ConnectedSync({ sync, cb, desktop }: Props) {
           </div>
         </div>
       )}
-
-      <SettingsGroup label={COPY.serverStatusGroup}>
-        <SettingsRow
-          className="is-mobile-stack"
-          title={
-            <span className="settings-server-title">
-              <span className={`sync-dot${dotClass}`} aria-hidden="true" />
-              <span className="settings-server-host">{host}</span>
-            </span>
-          }
-          desc={serverDesc}
-        >
-          <span className={`pill${healthOk ? (outdated ? ' is-warn' : '') : ' is-muted'}`} aria-live="polite">
-            {statusPill}
-          </span>
-          <button type="button" className="settings-link" onClick={() => void recheck()} disabled={checking}>
-            {checking ? COPY.connStatusChecking : COPY.serverRecheck}
-          </button>
-        </SettingsRow>
-      </SettingsGroup>
 
       <SettingsGroup label={COPY.syncAccountGroup}>
         <SettingsRow
@@ -243,6 +358,14 @@ export function ConnectedSync({ sync, cb, desktop }: Props) {
               {sync.syncing && <IconSync size={14} className="sync-spin" />}
               {sync.syncing ? COPY.syncSyncing : COPY.syncNow}
             </button>
+            {onOpenAccount && (
+              <button type="button" className="btn btn-line btn-sm" onClick={onOpenAccount}>
+                {COPY.syncChangePassword}
+              </button>
+            )}
+            <button type="button" className="btn btn-line btn-sm" onClick={() => void cb.exportData()}>
+              {COPY.syncExportData}
+            </button>
             <button type="button" className="btn btn-line btn-sm" onClick={() => void cb.logout()}>
               {desktop ? COPY.desktopDisconnect : COPY.logout}
             </button>
@@ -250,7 +373,12 @@ export function ConnectedSync({ sync, cb, desktop }: Props) {
         </SettingsRow>
       </SettingsGroup>
 
+      <SettingsGroup label={COPY.syncContentTitle}>
+        <SettingsRow title={COPY.syncContentTitle} desc={COPY.syncContentDesc} />
+      </SettingsGroup>
+
       <SyncDevicesPanel
+        label={syncDevicesGroupLabel(sync.devices.length)}
         devices={sync.devices}
         loading={devicesLoading}
         error={deviceError}

@@ -5,7 +5,7 @@ import { uuidv7 } from '@note/core';
 import { login, makeHarness, PNG_BYTES, setupOwner } from './test/harness.ts';
 import { rawGet } from './test/node-d1.ts';
 import { sha256Hex } from './util.ts';
-import type { PullResponse, PushResponse } from '@note/core';
+import type { PullResponse, PushResponse, SnapshotResponse } from '@note/core';
 import type { PushResult } from '@note/core';
 
 function transportFor(h: Awaited<ReturnType<typeof makeHarness>>, token: string): SyncTransport {
@@ -32,8 +32,13 @@ function transportFor(h: Awaited<ReturnType<typeof makeHarness>>, token: string)
         body: PullResponse | { error: string; message: string };
       };
     },
-    async maintenance() {
-      return (await req('/api/v1/maintenance/run', { method: 'POST' })) as { status: number; body: unknown };
+    async snapshot(after, limit) {
+      const q = new URLSearchParams({ limit: String(limit) });
+      if (after !== null) q.set('after', after);
+      return (await req(`/api/v1/sync/snapshot?${q.toString()}`)) as {
+        status: number;
+        body: SnapshotResponse | { error: string; message: string };
+      };
     },
   };
 }
@@ -122,11 +127,12 @@ describe('SyncEngine × Worker 端到端（两台设备）', () => {
     // B 离线在回收站卡片上又改了一笔
     engineB.editNote(n.id, { content: 'B 离线时的新内容', deletedAt: null });
 
-    // 31 天后：A 同步触发维护，物理清理回收站（服务端与客户端时钟同时前进）
+    // 31 天后：Cron 触发维护（这里手动调用同一入口），物理清理回收站（服务端与客户端时钟同时前进）
     const DAY = 24 * 60 * 60 * 1000;
     t += 31 * DAY;
     h.advance(31 * DAY);
-    storeA.putMeta({ ...storeA.getMeta(), lastMaintenanceAt: null });
+    const maint = await h.request('/api/v1/maintenance/run', { method: 'POST', token: a.token });
+    expect(maint.status).toBe(200);
     await engineA.syncOnce();
     // 服务端已物理清理；本地保留墓碑直到本机清理（不影响后续迟到写走 gone）
     expect(rawGet(h.db, 'SELECT id FROM notes WHERE id = ?', n.id)).toBeUndefined();
@@ -153,7 +159,7 @@ describe('SyncEngine × Worker 端到端（两台设备）', () => {
     expect(storeA.getNote(copy.id)).toMatchObject({ content: 'B 离线时的新内容', deletedAt: null });
   });
 
-  it('墓碑物理清理后新设备从 seq=0 全量重放不复活旧卡片，且 changes 行数不变', async () => {
+  it('墓碑物理清理后新设备走快照重建（协议 v3）：不会复活旧卡片，快照游标等于当前最大 seq', async () => {
     const h = await makeHarness();
     const a = await setupOwner(h, 'dev-mac-0001');
     const c = await login(h, 'dev-new-0003');
@@ -169,16 +175,15 @@ describe('SyncEngine × Worker 端到端（两台设备）', () => {
     const DAY = 24 * 60 * 60 * 1000;
     t += 31 * DAY;
     h.advance(31 * DAY);
-    storeA.putMeta({ ...storeA.getMeta(), lastMaintenanceAt: null });
-    await engineA.syncOnce();
+    const maint = await h.request('/api/v1/maintenance/run', { method: 'POST', token: a.token });
+    expect(maint.status).toBe(200);
     expect(rawGet(h.db, 'SELECT id FROM notes WHERE id = ?', n.id)).toBeUndefined();
     expect(rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM changes')?.n).toBe(changesBefore);
 
     const storeC = new InMemoryStore();
     const engineC = new SyncEngine({ store: storeC, transport: transportFor(h, c.token), deviceId: c.deviceId, newId: () => uuidv7(), now });
     await engineC.syncOnce();
-    expect(storeC.listNotes().filter((x) => x.deletedAt === null)).toHaveLength(0);
-    expect(storeC.getNote(n.id)?.deletedAt).not.toBeNull();
+    expect(storeC.listNotes()).toHaveLength(0);
     expect(storeC.getMeta().cursor).toBe(changesBefore);
   });
 

@@ -30,7 +30,7 @@ compatibility_flags = ["nodejs_compat"]
 [assets]
 directory = "../web/dist"
 not_found_handling = "single-page-application"
-run_worker_first = ["/", "/api/*", "/setup"]
+run_worker_first = ["/", "/api/*", "/setup", "/pair"]
 
 [[d1_databases]]
 binding = "DB"
@@ -40,6 +40,10 @@ migrations_dir = "migrations"
 
 [version_metadata]
 binding = "CF_VERSION_METADATA"
+
+# 每 10 分钟触发一次维护（回收站清理、revision / changes 裁剪、过期回执与配对链接、孤儿附件）
+[triggers]
+crons = ["*/10 * * * *"]
 
 [vars]
 ALLOWED_ORIGINS = ""

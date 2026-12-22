@@ -1,6 +1,7 @@
 /** 设置页回调组装：把登录/同步/导入导出等副作用从 App 组件中拆出，便于阅读与单测 */
 import {
   changePassword as apiChangePassword,
+  claimPairLink,
   deleteAccount as apiDeleteAccount,
   deviceIdOf,
   fetchDevices,
@@ -10,6 +11,7 @@ import {
   setupAccount,
   type DeviceInfo,
 } from '../api/api.ts';
+import { parsePairLink } from './pairLink.ts';
 import { COPY, exportedTo, flomoImported } from '../design/copy.ts';
 import { switchDesktopStore } from './bootstrap.ts';
 import { isDesktopStore } from '../store/store-desktop.ts';
@@ -29,6 +31,8 @@ export interface SettingsDeps {
   engine: SyncEngine;
   baseUrlRef: { current: string };
   setBaseUrl: (url: string) => void;
+  setSyncEnabled: (enabled: boolean) => void;
+  refreshSession: () => Promise<string | null>;
   setEmail: (email: string | null) => void;
   setDevices: (devices: DeviceInfo[]) => void;
   setProtocolTooOld: (v: boolean) => void;
@@ -69,19 +73,27 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
     }
   };
 
+  const applyBaseUrl = (url: string) => {
+    const clean = url.trim() ? normalizeOrigin(url) : '';
+    try {
+      localStorage.setItem('note.serverBase', clean);
+    } catch {
+      // ignore
+    }
+    d.baseUrlRef.current = clean;
+    d.setBaseUrl(clean);
+    d.setDevices([]);
+    d.setProtocolTooOld(false);
+    d.setSyncError(null);
+  };
+
   return {
-    setBaseUrl(url) {
-      const clean = url.trim() ? normalizeOrigin(url) : '';
-      try {
-        localStorage.setItem('note.serverBase', clean);
-      } catch {
-        // ignore
-      }
-      d.baseUrlRef.current = clean;
-      d.setBaseUrl(clean);
-      d.setDevices([]);
-      d.setProtocolTooOld(false);
-      d.setSyncError(null);
+    setBaseUrl: applyBaseUrl,
+    setSyncEnabled(enabled) {
+      d.setSyncEnabled(enabled);
+    },
+    refreshSession() {
+      return d.refreshSession();
     },
     async login(em, pw) {
       try {
@@ -107,9 +119,30 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
         return OFFLINE_HINT;
       }
     },
+    async pairClaim(linkOrToken) {
+      const parsed = parsePairLink(linkOrToken);
+      if (!parsed) return '链接格式不对，请粘贴从另一台设备复制的完整配对链接。';
+      if (parsed.baseUrl && parsed.baseUrl !== base()) applyBaseUrl(parsed.baseUrl);
+      const target = parsed.baseUrl || base();
+      try {
+        const r = await claimPairLink(target, parsed.token);
+        if (!r.ok) return r.message ?? '这个连接链接已失效或已被使用，请在原设备上重新生成。';
+        const switched = await activateDesktopOrigin(target);
+        if (switched) return switched;
+        const sessionEmail = await d.refreshSession();
+        if (sessionEmail) d.setEmail(sessionEmail);
+        return null;
+      } catch {
+        return OFFLINE_HINT;
+      }
+    },
     async setup(token, em, pw) {
       try {
-        const r = await setupAccount(base(), { setupToken: token, email: em, password: pw });
+        const r = await setupAccount(base(), {
+          ...(token.trim() ? { setupToken: token.trim() } : {}),
+          email: em,
+          password: pw,
+        });
         if (!r.ok) return r.message ?? '初始化失败';
         const switched = await activateDesktopOrigin(base());
         if (switched) return switched;
@@ -124,6 +157,7 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
       d.setEmail(null);
       d.setDevices([]);
       d.setSyncError(null);
+      d.setSyncEnabled(false);
       if (isTauri() && isDesktopStore(d.store) && d.store.origin !== 'local') {
         try {
           const { store: next } = await switchDesktopStore('local');
@@ -142,7 +176,10 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
     async revokeDevice(id) {
       const ok = await revokeDevice(base(), id).catch(() => false);
       if (!ok) return false;
-      if (id === deviceIdOf()) d.setEmail(null);
+      if (id === deviceIdOf()) {
+        d.setEmail(null);
+        d.setSyncEnabled(false);
+      }
       const list = await fetchDevices(base()).catch(() => null);
       if (list) d.setDevices(list);
       return true;
@@ -163,6 +200,7 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
         d.setEmail(null);
         d.setDevices([]);
         d.setSyncError(null);
+        d.setSyncEnabled(false);
         d.setLastSyncAt(null);
         d.refresh();
         d.showToast(COPY.deleteAccountDone);

@@ -6,6 +6,8 @@ export interface ServerHealth {
   status: 'checking' | 'ok' | 'fail';
   protocol?: number;
   version?: string;
+  runtime?: string;
+  region?: string;
   latencyMs?: number;
   message?: string;
 }
@@ -24,6 +26,8 @@ function readCache(baseUrl: string): ServerHealth | null {
     status: hit.status,
     ...(hit.protocol !== undefined ? { protocol: hit.protocol } : {}),
     ...(hit.version !== undefined ? { version: hit.version } : {}),
+    ...(hit.runtime !== undefined ? { runtime: hit.runtime } : {}),
+    ...(hit.region !== undefined ? { region: hit.region } : {}),
     ...(hit.latencyMs !== undefined ? { latencyMs: hit.latencyMs } : {}),
     ...(hit.message !== undefined ? { message: hit.message } : {}),
   };
@@ -49,6 +53,8 @@ export function useServerHealth(baseUrl: string) {
         protocol: res.info.protocol,
         latencyMs,
         ...(res.info.version ? { version: res.info.version } : {}),
+        ...(res.info.runtime ? { runtime: res.info.runtime } : {}),
+        ...(res.info.region ? { region: res.info.region } : {}),
       };
     } else if (res.ok && res.info) {
       // 服务器可达但协议版本不一致：保留服务端版本，状态按异常提示

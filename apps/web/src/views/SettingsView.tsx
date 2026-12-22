@@ -165,7 +165,9 @@ export function SettingsView({
             )}
             {active === 'smart' && <SettingsSmart />}
             {active === 'shortcuts' && <SettingsShortcuts desktop={desktop} />}
-            {active === 'sync' && <SettingsSync sync={sync} cb={cb} desktop={desktop} />}
+            {active === 'sync' && (
+              <SettingsSync sync={sync} cb={cb} desktop={desktop} onOpenAccount={() => setSection('account')} />
+            )}
             {active === 'review' && <SettingsReview tags={tags} />}
             {active === 'transfer' && <SettingsTransfer cb={cb} summary={summary} />}
             {active === 'storage' && <SettingsStorage cb={cb} summary={summary} cloud={loggedIn} />}

@@ -189,13 +189,12 @@ function buildRestoreSql(parsed) {
   }
   for (const c of parsed.changes) {
     lines.push(
-      `INSERT OR REPLACE INTO changes (seq, entity_type, entity_id, op, rev, payload, created_at) VALUES (${[
+      `INSERT OR REPLACE INTO changes (seq, entity_type, entity_id, op, rev, created_at) VALUES (${[
         sqlValue(c.seq),
         sqlValue(c.entityType),
         sqlValue(c.entityId),
         sqlValue(c.op),
         sqlValue(c.rev),
-        sqlValue(JSON.stringify(c.payload)),
         sqlValue(c.createdAt),
       ].join(', ')});`,
     );

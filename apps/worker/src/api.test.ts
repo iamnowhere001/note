@@ -1,7 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { sha256Hex } from './util.ts';
-import { AUTH_KEY_A, login, makeHarness, newNoteMutation, PNG_BYTES, push, setupOwner, type Harness } from './test/harness.ts';
+import {
+  OWNER_PASSWORD,
+  OWNER_PASSWORD_2,
+  login,
+  makeHarness,
+  newNoteMutation,
+  PNG_BYTES,
+  push,
+  setupOwner,
+  type Harness,
+} from './test/harness.ts';
 import { rawGet } from './test/node-d1.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -16,16 +26,12 @@ describe('鉴权 / 文件 / 备份 / 维护 / 账号', () => {
   });
 
   it('初始化：错误 SETUP_TOKEN 403；成功后可登录；重复初始化 409；错误密码 401', async () => {
-    const envForSetup = { name: 'x' };
-    expect(envForSetup.name).toBe('x');
     const wrong = await h.request('/api/v1/auth/setup', {
       method: 'POST',
       body: JSON.stringify({
         setupToken: 'nope',
         email: 'owner@example.com',
-        salt: 'c2FsdHNhbHRzYWx0c2FsdA==',
-        kdf: '{"alg":"argon2id","m":65536,"t":3,"p":1}',
-        authKey: AUTH_KEY_A,
+        password: OWNER_PASSWORD,
         device: { id: 'dev-desktop-01', name: 'Mac', platform: 'macos' },
       }),
     });
@@ -39,26 +45,24 @@ describe('鉴权 / 文件 / 备份 / 维护 / 账号', () => {
       body: JSON.stringify({
         setupToken: 'setup-secret-token',
         email: 'owner@example.com',
-        salt: 'c2FsdHNhbHRzYWx0c2FsdA==',
-        kdf: '{}',
-        authKey: AUTH_KEY_A,
+        password: OWNER_PASSWORD,
         device: { id: 'dev-desktop-02', name: 'Other', platform: 'macos' },
       }),
     });
     expect(again.status).toBe(409);
 
     const params = await h.request('/api/v1/auth/params');
-    expect(await params.json()).toMatchObject({ needsSetup: false, email: 'owner@example.com' });
+    expect(await params.json()).toEqual({ needsSetup: false, email: 'owner@example.com' });
 
     const badLogin = await h.request('/api/v1/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email: 'owner@example.com', authKey: 'z'.repeat(40), device: { id: 'dev-x-0001', name: 'X', platform: 'web' } }),
+      body: JSON.stringify({ email: 'owner@example.com', password: 'wrong password 123', device: { id: 'dev-x-0001', name: 'X', platform: 'web' } }),
     });
     expect(badLogin.status).toBe(401);
 
     const me = await h.request('/api/v1/me', { token: a.token });
     expect(me.status).toBe(200);
-    expect(await me.json()).toMatchObject({ email: 'owner@example.com', device: { id: 'dev-desktop-01' }, limits: { push: 3, pull: 50 } });
+    expect(await me.json()).toMatchObject({ email: 'owner@example.com', device: { id: 'dev-desktop-01' }, limits: { push: 20, pull: 50 } });
 
     const unauth = await h.request('/api/v1/me');
     expect(unauth.status).toBe(401);
@@ -69,7 +73,7 @@ describe('鉴权 / 文件 / 备份 / 维护 / 账号', () => {
       method: 'POST',
       body: JSON.stringify({
         email: 'owner@example.com',
-        authKey: AUTH_KEY_A,
+        password: OWNER_PASSWORD,
         device: { id: 'dev-web-01', name: 'Safari', platform: 'web' },
         channel: 'web',
       }),
@@ -105,7 +109,7 @@ describe('鉴权 / 文件 / 备份 / 维护 / 账号', () => {
       method: 'POST',
       body: JSON.stringify({
         email: 'owner@example.com',
-        authKey: AUTH_KEY_A,
+        password: OWNER_PASSWORD,
         device: { id: 'dev-tauri-01', name: 'Mac 桌面端', platform: 'desktop' },
         channel: 'desktop',
       }),
@@ -307,25 +311,24 @@ describe('鉴权 / 文件 / 备份 / 维护 / 账号', () => {
     expect((await h.request('/api/v1/me', { token: c.token })).status).toBe(401);
 
     const d = await login(h, 'dev-web-10');
-    const newKey = 'c'.repeat(40);
     const changed = await h.request('/api/v1/account/password', {
       method: 'POST',
       token: a.token,
-      body: JSON.stringify({ newSalt: 'bmV3c2FsdG5ld3NhbHQ=', newKdf: '{"alg":"argon2id","m":65536,"t":3,"p":1}', newAuthKey: newKey }),
+      body: JSON.stringify({ newPassword: OWNER_PASSWORD_2 }),
     });
     expect(changed.status).toBe(200);
     expect((await h.request('/api/v1/me', { token: a.token })).status).toBe(200);
     expect((await h.request('/api/v1/me', { token: d.token })).status).toBe(401);
     const oldLogin = await h.request('/api/v1/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email: 'owner@example.com', authKey: AUTH_KEY_A, device: { id: 'dev-web-11', name: 'X', platform: 'web' } }),
+      body: JSON.stringify({ email: 'owner@example.com', password: OWNER_PASSWORD, device: { id: 'dev-web-11', name: 'X', platform: 'web' } }),
     });
     expect(oldLogin.status).toBe(401);
-    const d2 = await login(h, 'dev-web-12', newKey);
+    const d2 = await login(h, 'dev-web-12', OWNER_PASSWORD_2);
     expect((await h.request('/api/v1/me', { token: d2.token })).status).toBe(200);
   });
 
-  it('删除账号：二次确认与 authKey 校验；成功后清空 D1 与 R2，回到未初始化状态', async () => {
+  it('删除账号：二次确认与密码校验；成功后清空 D1 与 R2，回到未初始化状态', async () => {
     // 先放一个备份对象
     await h.request('/api/v1/backups/2027-01-01/parts/1', {
       method: 'PUT',
@@ -333,11 +336,11 @@ describe('鉴权 / 文件 / 备份 / 维护 / 账号', () => {
       headers: { 'content-type': 'application/gzip', 'x-content-sha256': await sha256Hex('x') },
       body: 'x',
     });
-    const bad = await h.request('/api/v1/account', { method: 'DELETE', token: a.token, body: JSON.stringify({ confirm: 'DELETE', authKey: 'q'.repeat(40) }) });
+    const bad = await h.request('/api/v1/account', { method: 'DELETE', token: a.token, body: JSON.stringify({ confirm: 'DELETE', password: 'wrong wrong wrong' }) });
     expect(bad.status).toBe(403);
-    const noConfirm = await h.request('/api/v1/account', { method: 'DELETE', token: a.token, body: JSON.stringify({ confirm: 'yes', authKey: 'c'.repeat(40) }) });
+    const noConfirm = await h.request('/api/v1/account', { method: 'DELETE', token: a.token, body: JSON.stringify({ confirm: 'yes', password: OWNER_PASSWORD_2 }) });
     expect(noConfirm.status).toBe(400);
-    const ok = await h.request('/api/v1/account', { method: 'DELETE', token: a.token, body: JSON.stringify({ confirm: 'DELETE', authKey: 'c'.repeat(40) }) });
+    const ok = await h.request('/api/v1/account', { method: 'DELETE', token: a.token, body: JSON.stringify({ confirm: 'DELETE', password: OWNER_PASSWORD_2 }) });
     expect(ok.status).toBe(200);
     expect(h.r2.map.size).toBe(0);
     const health = (await (await h.request('/api/v1/health')).json()) as Record<string, unknown>;

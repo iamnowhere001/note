@@ -1,4 +1,4 @@
-/** 账号 / 会话 / 设备（v3.0 §5.7）：客户端派生 authKey，服务端只存 SHA-256(authKey) 与 SHA-256(token) */
+/** 账号 / 会话 / 设备（v3.0 §5.7 / ADR-0025）：服务端用 PBKDF2-SHA256 哈希密码，只存会话 token 的 SHA-256 */
 import { uuidv7 } from '@note/core';
 import { z } from 'zod';
 import {
@@ -10,7 +10,7 @@ import {
   type R2BucketLike,
 } from './types.ts';
 import { storeOf } from './storage.ts';
-import { isSha256Hex, randomToken, sha256Hex, timingSafeEqualStr } from './util.ts';
+import { isSha256Hex, json, randomToken, sha256Hex, timingSafeEqualStr } from './util.ts';
 
 export interface AccountRow {
   id: number;
@@ -54,28 +54,48 @@ export const deviceSchema = z.object({
   platform: z.string().min(1).max(32),
 });
 
+export const passwordString = z.string().min(12, '密码至少 12 位').max(256);
+
 export const setupSchema = z.object({
-  setupToken: z.string().min(1),
+  setupToken: z.string().min(1).max(256).optional(),
   email: z.email(),
-  salt: z.string().min(8).max(128),
-  kdf: z.string().min(2).max(512),
-  authKey: z.string().min(32).max(256),
+  password: passwordString,
   device: deviceSchema,
   channel: z.enum(['web', 'desktop']).default('desktop'),
 });
 
 export const loginSchema = z.object({
   email: z.email(),
-  authKey: z.string().min(32).max(256),
+  password: z.string().min(1).max(256),
   device: deviceSchema,
   channel: z.enum(['web', 'desktop']).default('desktop'),
 });
 
-export const passwordSchema = z.object({
-  newSalt: z.string().min(8).max(128),
-  newKdf: z.string().min(2).max(512),
-  newAuthKey: z.string().min(32).max(256),
+export const changePasswordSchema = z.object({
+  newPassword: passwordString,
 });
+
+export const deleteAccountSchema = z.object({
+  confirm: z.literal('DELETE'),
+  password: z.string().min(1).max(256),
+});
+
+/** Web 渠道写 HttpOnly Cookie、响应体不返回 token；桌面端返回 Bearer token */
+export function sessionResponse(
+  channel: 'web' | 'desktop',
+  token: string,
+  extra: Record<string, unknown>,
+): Response {
+  if (channel === 'web') {
+    return json(extra, 200, { 'set-cookie': setSessionCookie(token, Math.floor(SESSION_TTL_MS / 1000)) });
+  }
+  return json({ ...extra, token });
+}
+
+/** 账号可用于初始化/登录：不存在，或凭据已被 recovery:owner 清空 */
+export function accountNeedsSetup(account: AccountRow | null): boolean {
+  return account === null || account.auth_key_hash === '';
+}
 
 export async function getAccount(db: D1Database): Promise<AccountRow | null> {
   return db.prepare('SELECT * FROM account WHERE id = 1').first<AccountRow>();
@@ -247,6 +267,7 @@ export async function deleteAllCloudData(env: Env, files: R2BucketLike = storeOf
   }
   const tables = [
     'passkeys',
+    'pair_tokens',
     'webauthn_challenges',
     'api_tokens',
     'sessions',

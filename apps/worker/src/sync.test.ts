@@ -18,7 +18,7 @@ describe('同步协议：push / pull / 冲突 / gone', () => {
   it('协议头缺失或过旧 → 426；health 免协议头', async () => {
     const health = await h.app.fetch(new Request('https://note.test/api/v1/health'), h.env);
     expect(health.status).toBe(200);
-   expect((await health.json()) as Record<string, unknown>).toMatchObject({ name: 'note', protocol: 2, needsSetup: false });
+   expect((await health.json()) as Record<string, unknown>).toMatchObject({ name: 'note', protocol: 3, needsSetup: false });
 
     const noHeader = await h.app.fetch(new Request('https://note.test/api/v1/auth/params'), h.env);
     expect(noHeader.status).toBe(426);
@@ -145,10 +145,13 @@ describe('同步协议：push / pull / 冲突 / gone', () => {
     expect(r2[1]!.status).toBe('invalid');
   });
 
-  it('超过 5 条 mutation 的批次 → 400', async () => {
-    const ms = Array.from({ length: 6 }, () => newNoteMutation());
+  it('批量 push：单请求 20 条在一个事务里一次往返完成；超过 50 条 → 400', async () => {
+    const ms = Array.from({ length: 20 }, () => newNoteMutation());
     const res = await push(h, a.token, a.deviceId, ms);
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(200);
+    expect((res.body.results as Array<{ status: string }>).every((r) => r.status === 'applied')).toBe(true);
+    const tooMany = Array.from({ length: 51 }, () => newNoteMutation());
+    expect((await push(h, a.token, a.deviceId, tooMany)).status).toBe(400);
   });
 
   it('设置：rev 不一致返回 conflict 与服务端当前值；基于最新 rev 提交成功', async () => {
@@ -171,7 +174,7 @@ describe('同步协议：push / pull / 冲突 / gone', () => {
     expect(page.changes).toHaveLength(2);
     expect(page.hasMore).toBe(true);
     expect(page.minCursor).toBe(0);
-    expect(page.limits).toEqual({ push: 3, pull: 50 });
+    expect(page.limits).toEqual({ push: 20, pull: 50 });
     expect(page.changes[0]).toMatchObject({ seq: 1, entityType: 'note', op: 'upsert', rev: 1 });
     expect(page.changes[0]!.note).toMatchObject({ id: expect.any(String), content: '第一张卡片 #灵感', rev: 1 });
 
@@ -206,11 +209,69 @@ describe('同步协议：push / pull / 冲突 / gone', () => {
     expect(res.conflictCopy).toMatchObject({ content: '离线设备上的修改', conflictOf: id, deletedAt: null, rev: 1 });
     expect(rawGet(h.db, 'SELECT id FROM notes WHERE id = ?', id)).toBeUndefined();
 
-    // changes 中墓碑仍在，物理清理没有删除 changes
+    // changes 只存索引、不存 payload；最近的变更保留仍有保底条数（2000），所以墓碑行还在
     const changesAfter = rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM changes WHERE entity_id = ?', id)?.n ?? 0;
     expect(changesAfter).toBe(changesBefore);
-    const last = rawGet<{ payload: string }>(h.db, 'SELECT payload FROM changes WHERE entity_id = ? ORDER BY seq DESC LIMIT 1', id);
-    expect(last && JSON.parse(last.payload)).toMatchObject({ id, deletedAt: 1_766_000_100_000 });
+    const cols = h.db.db.prepare('PRAGMA table_info(changes)').all() as Array<{ name: string }>;
+    expect(cols.map((c) => c.name)).toEqual(['seq', 'entity_type', 'entity_id', 'op', 'rev', 'created_at']);
+    // 墓碑对应的 notes 行已被物理删除：pull 重放到该条时跳过，不会复活
+    const pull = await h.request('/api/v1/sync/pull?after=0&limit=100', { token: b.token });
+    const body = (await pull.json()) as { changes: Array<{ entityId: string }> };
+    expect(body.changes.some((c) => c.entityId === id)).toBe(false);
+  });
+
+  it('pull 同一页同一卡片去重只给最新快照；快照接口按 id 游标翻页并给出 snapshotCursor', async () => {
+    const id = newNoteMutation({}, { content: 'v1 去重测试' }).noteId as string;
+    await push(h, a.token, a.deviceId, [newNoteMutation({ noteId: id }, { content: 'v1 去重测试' })]);
+    await push(h, a.token, a.deviceId, [
+      { mutationId: crypto.randomUUID(), type: 'note.put', noteId: id, baseRev: 1, editSeq: 2, payload: { content: 'v2 去重测试', createdAt: 1_766_000_000_000, pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] } },
+      { mutationId: crypto.randomUUID(), type: 'note.put', noteId: id, baseRev: 2, editSeq: 3, payload: { content: 'v3 去重测试', createdAt: 1_766_000_000_000, pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] } },
+    ]);
+    const page = (await (await h.request('/api/v1/sync/pull?after=0&limit=100', { token: a.token })).json()) as {
+      changes: Array<{ entityId: string; rev: number; note?: Record<string, unknown> }>;
+    };
+    const mine = page.changes.filter((c) => c.entityId === id);
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ rev: 3, note: { content: 'v3 去重测试', rev: 3 } });
+
+    const snap1 = (await (await h.request('/api/v1/sync/snapshot?limit=1', { token: a.token })).json()) as {
+      notes: Array<Record<string, unknown>>;
+      nextAfter: string | null;
+      hasMore: boolean;
+      snapshotCursor: number;
+    };
+    expect(snap1.notes).toHaveLength(1);
+    expect(snap1.hasMore).toBe(true);
+    expect(snap1.nextAfter).toBe(snap1.notes[0]!.id);
+    expect(snap1.snapshotCursor).toBeGreaterThan(0);
+    let after = snap1.nextAfter;
+    let seen = 1;
+    while (after) {
+      const res = (await (await h.request(`/api/v1/sync/snapshot?limit=1&after=${encodeURIComponent(after)}`, { token: a.token })).json()) as typeof snap1;
+      seen += res.notes.length;
+      after = res.hasMore ? res.nextAfter : null;
+    }
+    const total = rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM notes')?.n ?? 0;
+    expect(seen).toBe(total);
+  });
+
+  it('changes 裁剪：保留最近 2000 条（取大）；旧游标 pull 返回 reset:true', async () => {
+    const baseNow = h.now;
+    const old = baseNow - 40 * DAY;
+    const insert = h.db.db.prepare("INSERT INTO changes (entity_type, entity_id, op, rev, created_at) VALUES ('note', ?, 'upsert', 1, ?)");
+    for (let i = 0; i < 2105; i += 1) insert.run(`prune-${i}`, old);
+    const res = await h.request('/api/v1/maintenance/run', { method: 'POST', token: a.token });
+    const body = (await res.json()) as { step: { changes: number } };
+    expect(body.step.changes).toBeGreaterThanOrEqual(105);
+    // 超出 30 天的旧行只裁掉落在「最近 2000 条」之前的部分（2105 → 2000）
+    expect(rawGet<{ n: number }>(h.db, "SELECT COUNT(*) AS n FROM changes WHERE entity_id LIKE 'prune-%'")?.n).toBe(2000);
+    const min = (await (await h.request('/api/v1/sync/pull?after=0&limit=5', { token: a.token })).json()) as { minCursor: number; reset?: boolean };
+    expect(min.minCursor).toBeGreaterThan(0);
+    expect(min.reset).toBe(true);
+    const stale = (await (await h.request(`/api/v1/sync/pull?after=${min.minCursor - 1}&limit=5`, { token: a.token })).json()) as { reset?: boolean };
+    expect(stale.reset).toBe(true);
+    const okCursor = (await (await h.request(`/api/v1/sync/pull?after=${min.minCursor}&limit=5`, { token: a.token })).json()) as { reset?: boolean };
+    expect(okCursor.reset).toBeUndefined();
   });
 
   it('写请求 Origin：缺失或非白名单 → 403 且不写数据；同源与 Tauri 来源放行', async () => {
@@ -219,7 +280,7 @@ describe('同步协议：push / pull / 冲突 / gone', () => {
     const missing = await h.app.fetch(
       new Request('https://note.test/api/v1/sync/push', {
         method: 'POST',
-        headers: { 'x-note-protocol': '2', authorization: `Bearer ${a.token}`, 'content-type': 'application/json' },
+        headers: { 'x-note-protocol': '3', authorization: `Bearer ${a.token}`, 'content-type': 'application/json' },
         body,
       }),
       h.env,
@@ -228,7 +289,7 @@ describe('同步协议：push / pull / 冲突 / gone', () => {
     const evil = await h.app.fetch(
       new Request('https://note.test/api/v1/sync/push', {
         method: 'POST',
-        headers: { 'x-note-protocol': '2', origin: 'https://evil.example', authorization: `Bearer ${a.token}`, 'content-type': 'application/json' },
+        headers: { 'x-note-protocol': '3', origin: 'https://evil.example', authorization: `Bearer ${a.token}`, 'content-type': 'application/json' },
         body,
       }),
       h.env,
@@ -238,7 +299,7 @@ describe('同步协议：push / pull / 冲突 / gone', () => {
     const tauri = await h.app.fetch(
       new Request('https://note.test/api/v1/maintenance/run', {
         method: 'POST',
-        headers: { 'x-note-protocol': '2', origin: 'tauri://localhost', authorization: `Bearer ${a.token}` },
+        headers: { 'x-note-protocol': '3', origin: 'tauri://localhost', authorization: `Bearer ${a.token}` },
       }),
       h.env,
     );
