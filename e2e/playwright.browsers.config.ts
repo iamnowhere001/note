@@ -14,7 +14,7 @@ export default defineConfig({
   reporter: [['list']],
   use: { baseURL: BASE, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   webServer: {
-    command: `cd ../apps/web && node node_modules/vite/bin/vite.js --host 127.0.0.1 --port ${PORT} --strictPort --bypass-lock`,
+    command: `cd ../apps/web && NOTE_VITE_CACHE_DIR=node_modules/.vite-e2e-browsers node node_modules/vite/bin/vite.js --host 127.0.0.1 --port ${PORT} --strictPort --bypass-lock`,
     url: BASE,
     reuseExistingServer: false,
     timeout: 60_000,

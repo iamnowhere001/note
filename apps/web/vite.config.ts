@@ -110,6 +110,8 @@ function pwaAssets(): Plugin {
 
 export default defineConfig({
   define: { __NOTE_VERSION__: JSON.stringify(APP_VERSION) },
+  // 截图 / e2e 等并行的第二个 Vite 实例可用环境变量换独立缓存目录，避免与 5173 的 dev server 争用 node_modules/.vite
+  cacheDir: process.env.NOTE_VITE_CACHE_DIR ?? 'node_modules/.vite',
   build: {
     manifest: 'manifest.json',
     rollupOptions: {
@@ -126,7 +128,11 @@ export default defineConfig({
     },
   }, pwaAssets()],
   server: {
+    // macOS 下默认 localhost 只绑定 ::1，127.0.0.1 会连不上；监听全部地址，本机（localhost/127.0.0.1）与局域网真机都可访问
+    host: true,
     port: 5173,
+    // 端口被占（比如上一次残留的 Vite 进程）时直接报错，不静默换到 5174 导致浏览器还连着旧服务
+    strictPort: true,
     proxy: {
       '/api': { target: 'http://127.0.0.1:8787', changeOrigin: false },
     },

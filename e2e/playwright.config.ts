@@ -18,7 +18,7 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
   },
   webServer: {
-    command: `cd ../apps/web && node node_modules/vite/bin/vite.js --host 127.0.0.1 --port ${PORT} --strictPort --bypass-lock`,
+    command: `cd ../apps/web && NOTE_VITE_CACHE_DIR=node_modules/.vite-e2e node node_modules/vite/bin/vite.js --host 127.0.0.1 --port ${PORT} --strictPort --bypass-lock`,
     url: BASE,
     reuseExistingServer: false,
     timeout: 60_000,

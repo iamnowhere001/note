@@ -35,7 +35,8 @@
 
 | 命令 | 作用 |
 |---|---|
-| `pnpm dev:web` | Web 客户端（Vite，`/api` 代理到 `127.0.0.1:8787`） |
+| `pnpm dev` | Turbo 同时启动 Web 与 Worker（等价 `dev:web` + `dev:worker`）；写代码开 `http://localhost:5173`（源码即时热更新），`http://localhost:8787` 托管的是 `apps/web/dist` 构建产物 |
+| `pnpm dev:web` | Web 客户端（Vite，`http://localhost:5173`，`/api` 代理到 `127.0.0.1:8787`） |
 | `pnpm dev:worker` | 本地 Worker（wrangler dev，本地模拟 D1/R2；首次先 `pnpm --filter @note/worker exec wrangler d1 migrations apply note-db --local`） |
 | `pnpm build` | Turbo 构建（Web `dist/` 等） |
 | `pnpm desktop:dev` | 桌面端开发（Tauri，复用 `apps/web`；5173 已有本项目 Vite dev server 时直接复用） |

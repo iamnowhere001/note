@@ -22,7 +22,7 @@
 | `pnpm release <patch\|minor\|major\|x.y.z>` | 一键发版（版本号/CHANGELOG/verify/deploy/commit/tag/桌面构建/GitHub Release，`--dry-run` 预览，见 `docs/release.md`） |
 | `pnpm close-card <卡ID>` | 收尾：任务卡尾注 + 索引状态 + CHANGELOG Unreleased（`--dry-run` 预览） |
 | `pnpm screenshot [场景…]` | headless Chromium 截图到 `.screenshots/<run>/`（home/menu/search/settings/stats/tag，默认全部） |
-| `pnpm dev:web` / `pnpm dev:worker` | 本地开发（Vite 代理 `/api` → `127.0.0.1:8787`） |
+| `pnpm dev` / `pnpm dev:web` / `pnpm dev:worker` | 本地开发（写代码开 Vite `http://localhost:5173`，代理 `/api` → `127.0.0.1:8787`；8787 托管的是 `apps/web/dist` 构建产物） |
 
 ## 目录导航
 

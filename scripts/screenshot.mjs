@@ -26,9 +26,10 @@ const root = process.cwd();
 const port = 5391;
 const base = `http://127.0.0.1:${port}/`;
 const viteBin = join(root, 'apps/web/node_modules/vite/bin/vite.js');
-// --bypass-lock：允许与本地已开的 dev server（5173）并存，使用独立端口互不干扰
+// --bypass-lock：允许与本地已开的 dev server（5173）并存，使用独立端口与独立依赖缓存（NOTE_VITE_CACHE_DIR）互不干扰
 const server = spawn(process.execPath, [viteBin, '--host', '127.0.0.1', '--port', String(port), '--strictPort', '--bypass-lock'], {
   cwd: join(root, 'apps/web'),
+  env: { ...process.env, NOTE_VITE_CACHE_DIR: 'node_modules/.vite-screenshot' },
   stdio: 'ignore',
 });
 let serverExited = false;

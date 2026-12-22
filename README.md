@@ -76,11 +76,14 @@ pnpm recovery:owner     # 忘记密码：清空凭据并撤销全部会话，再
 
 ```bash
 pnpm install
-pnpm dev:web         # Web 客户端（Vite 代理 /api → 127.0.0.1:8787）
-pnpm dev:worker      # 本地 Worker（wrangler dev，D1 本地模拟）
+pnpm dev             # 一条命令同时起 Web（Vite :5173）与本地 Worker（wrangler :8787）
+pnpm dev:web         # 只起 Web 客户端（Vite :5173，代理 /api → 127.0.0.1:8787）
+pnpm dev:worker      # 只起本地 Worker（wrangler dev，D1 本地模拟）
 pnpm desktop:dev     # 桌面端（Tauri）
 pnpm verify          # 提交前质量门：守卫 + 自部署脚本单测 + 类型检查/单测 + 同步集成 + 本地库契约 + 构建 + 预算
 ```
+
+开发时请打开 **http://localhost:5173**（源码改动经 Vite 热更新/自动刷新；同一浏览器只保留一个 5173 标签页，多开时非主标签页会停在「另一个标签页正在使用本地数据…」）。**http://localhost:8787** 由 wrangler 托管上一次 `pnpm build` 产出的 `apps/web/dist`，只用于联调 API / 自部署流程，源码改动要重新构建后才会出现在那里。
 
 不连接服务器也能使用：Web 端用 sqlite-wasm + OPFS 持久化（不支持 OPFS 时回退 localStorage 并明确提示），桌面端用本机 SQLite；顶栏显示「仅本机」。
 
