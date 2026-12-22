@@ -43,6 +43,13 @@ describe('桌面端服务器地址规范化与 token 存取', () => {
     expect(normalizeOrigin('not a url/')).toBe('not a url');
   });
 
+  it('粘贴时漏掉协议：域名补 https，本机地址补 http', () => {
+    expect(normalizeOrigin('note.example.workers.dev')).toBe('https://note.example.workers.dev');
+    expect(normalizeOrigin('note.example.workers.dev/')).toBe('https://note.example.workers.dev');
+    expect(normalizeOrigin('localhost:8787')).toBe('http://localhost:8787');
+    expect(normalizeOrigin('127.0.0.1:8787/')).toBe('http://127.0.0.1:8787');
+  });
+
   it('token 按服务器地址隔离，清除只影响该地址', () => {
     const mem = new Map<string, string>();
     const fake = {

@@ -5,8 +5,13 @@
  */
 
 export function normalizeOrigin(input: string): string {
-  const trimmed = input.trim().replace(/\/+$/, '');
+  let trimmed = input.trim().replace(/\/+$/, '');
   if (!trimmed) return '';
+  // 用户常直接粘贴不带协议的地址（如 note.example.workers.dev）：补全协议再解析；本机地址默认 http
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) && !/\s/.test(trimmed)) {
+    const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(trimmed);
+    trimmed = `${local ? 'http' : 'https'}://${trimmed}`;
+  }
   try {
     const url = new URL(trimmed);
     return `${url.protocol}//${url.host}`;

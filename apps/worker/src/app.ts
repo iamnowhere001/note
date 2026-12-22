@@ -56,7 +56,15 @@ import { errorJson, json } from './util.ts';
 
 type AppEnv = { Bindings: Env; Variables: { auth: AuthContext } };
 
-const TAURI_ORIGINS = new Set(['tauri://localhost', 'http://tauri.localhost', 'https://tauri.localhost']);
+const TAURI_ORIGINS = new Set([
+  // 打包后的桌面端 WebView
+  'tauri://localhost',
+  'http://tauri.localhost',
+  'https://tauri.localhost',
+  // `tauri dev`：WebView 直接加载 Vite dev server（tauri.conf.json 的 devUrl），Origin 是 localhost:5173
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+]);
 const CORS_HEADERS = 'Authorization, Content-Type, X-Content-SHA256, X-Note-Protocol, X-Note-Client';
 
 function isAllowedOrigin(origin: string, requestUrl: string, env: Env): boolean {

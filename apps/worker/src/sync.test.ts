@@ -363,4 +363,23 @@ describe('同步协议：push / pull / 冲突 / gone', () => {
     );
     expect(evil.headers.get('access-control-allow-origin')).toBeNull();
   });
+
+  it('CORS：tauri dev 的 Vite 来源（localhost:5173）同样放行，其它本地端口不放行', async () => {
+    for (const origin of ['http://localhost:5173', 'http://127.0.0.1:5173']) {
+      const pre = await h.app.fetch(
+        new Request('https://note.test/api/v1/health', { method: 'OPTIONS', headers: { origin } }),
+        h.env,
+      );
+      expect(pre.status).toBe(204);
+      expect(pre.headers.get('access-control-allow-origin')).toBe(origin);
+      const res = await h.app.fetch(new Request('https://note.test/api/v1/health', { headers: { origin } }), h.env);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('access-control-allow-origin')).toBe(origin);
+    }
+    const other = await h.app.fetch(
+      new Request('https://note.test/api/v1/health', { method: 'OPTIONS', headers: { origin: 'http://localhost:9999' } }),
+      h.env,
+    );
+    expect(other.headers.get('access-control-allow-origin')).toBeNull();
+  });
 });

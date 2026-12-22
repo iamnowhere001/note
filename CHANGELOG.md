@@ -26,6 +26,10 @@
 - **M34-01 同步设置页产品化（云同步开关默认关、BYOC-only 布局）**：完成：同步设置页 BYOC-only 产品化：云同步开关（Beta、localStorage 默认关，关闭时零网络请求）、关闭态「数据只保存在这台设备」；未连接页 Deploy 主推/配对链接/地址测试+登录或初始化；已连接页服务器卡片（Worker · D1 · 区域、状态 pill、重新检测、复制地址/存文件）、空间用量条、添加设备一次性链接、同步内容、登录设备数、导出/修改密码/断开。偏差：api.ts 拆出 http.ts/accountApi.ts、settingsCopy 拆出 settingsSyncCopy.ts/formatBytes.ts 守 600 行；移除 hash-wasm/authParams/setupApi/setupLink 旧流程与 60 分钟 setup 文案键；首屏 JS 179.6/200KB、CSS 14.6/15KB。验证：web 单测 348 例 + typecheck 通过；pnpm verify 全绿；真机截图目检待补。
 - **M33-01 桌面端更新提示改为顶栏按钮 + 弹层**：完成：桌面端更新提示由正文长条改为顶栏右侧状态按钮（有新版本 / 下载中 xx% / 正在安装… / 重启更新 / 更新失败 / 已更新到 vX），点击展开锚定弹层：更新内容滚动列表、进度条与大小/速度/剩余、分类错误与主次操作；关闭弹层不打断下载（按钮保留百分比与底边进度线），仅稍后/下次启动生效收起按钮，已更新确认在弹层点知道了清除。；偏差：弹层与按钮样式全部内联并复用 .btn/.pop-in，首屏 CSS 未增长（14.6/15KB）；移除被替换的 updateBackground/updateNotesPrefix/updateNotesShow/updateNotesHide/updateFailedDesc 文案键，顶部更新按钮挂在 TopBar.updateEntry 槽位；不改状态机/IPC/设置关于页。；验证：e2e/desktop-update.spec.ts 7 例通过（含后台下载、取消/重试、失败分类、已更新确认），浅色截图目检通过；pnpm verify 全绿（JS 179.2/200KB、CSS 14.6/15KB）。
 
+### Fixed
+
+- **macOS 桌面端（`tauri dev`）连不上同步服务器**：`pnpm desktop:dev` 时 WebView 加载 Vite dev server（Origin 为 `http://localhost:5173` / `http://127.0.0.1:5173`），Worker 允许来源原先只放行打包后的 `tauri://localhost`，预检返回 204 无 ACAO，WebView 拦截请求后界面误报「无法连接服务器，请检查地址与网络」。Worker 允许来源补上两个 dev 来源并加测试；`normalizeOrigin` 对漏写协议的地址自动补全（本机地址补 `http://`，域名补 `https://`）。
+
 ## [0.1.3] - 2026-12-21
 
 ### Added
