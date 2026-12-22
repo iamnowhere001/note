@@ -3,17 +3,21 @@ import {
   COPY,
   WEEKDAY_SHORT,
   statsAvgHint,
-  statsBarTip,
-  statsDaysHint,
+  statsDayAction,
   statsDayAria,
   statsDayTip,
+  statsDaysHint,
+  statsHeatInsight,
   statsHeatSummary,
   statsHourPeak,
   statsHourTip,
   statsLengthMeta,
+  statsLengthSummaryText,
   statsMaxDayHint,
   statsMonthDaysLabel,
+  statsMonthInsight,
   statsMonthLabel,
+  statsRhythmHeadline,
   statsStreakHint,
   statsWeekdayPeak,
   statsWeekdayTip,
@@ -29,11 +33,17 @@ import {
   monthDetail,
   peakIndex,
   shiftMonthKey,
+  weekHourMatrix,
   weekdaySeries,
   yearSeries,
   type LengthBucketKey,
 } from '../domain/notes/stats.ts';
+import { monthPulse, rhythmProfile, todayCount, topTagShare } from '../domain/notes/statsInsights.ts';
 import { heatTone, StatsHeatmap } from '../components/StatsHeatmap.tsx';
+import { StatsHero } from '../components/stats/StatsHero.tsx';
+import { StatsInsights } from '../components/stats/StatsInsights.tsx';
+import { StatsRhythmHeat } from '../components/stats/StatsRhythmHeat.tsx';
+import { StatsTrendChart } from '../components/stats/StatsTrendChart.tsx';
 import '../styles/views.css';
 import '../styles/stats.css';
 
@@ -50,23 +60,18 @@ function monthKey(year: number, month: number): string {
   return `${year}-${String(month).padStart(2, '0')}`;
 }
 
-/** 柱顶数字紧凑显示：过千缩写，避免窄柱被长数字撑破 */
-function compactNumber(value: number): string {
-  if (value >= 10000) return `${(value / 10000).toFixed(value >= 100000 ? 0 : 1)}万`;
-  if (value >= 1000) return `${(value / 1000).toFixed(1)}千`;
-  return value.toLocaleString('zh-CN');
-}
-
 export function StatsView({
   notes,
   now,
   onTag,
   onDate,
+  onWrite,
 }: {
   notes: NoteView[];
   now: number;
   onTag: (name: string) => void;
   onDate?: (date: string) => void;
+  onWrite?: () => void;
 }) {
   const currentYear = new Date(now).getFullYear();
   const currentMonth = new Date(now).getMonth() + 1;
@@ -83,6 +88,11 @@ export function StatsView({
   const weekdays = useMemo(() => weekdaySeries(notes), [notes]);
   const lengths = useMemo(() => lengthSeries(notes), [notes]);
   const tags = useMemo(() => tagCounts(notes), [notes]);
+  const matrix = useMemo(() => weekHourMatrix(notes), [notes]);
+  const pulse = useMemo(() => monthPulse(notes, now), [notes, now]);
+  const rhythm = useMemo(() => rhythmProfile(hours, weekdays), [hours, weekdays]);
+  const todayNotes = useMemo(() => todayCount(notes, now), [notes, now]);
+  const topTag = useMemo(() => topTagShare(tags), [tags]);
 
   const recentTotal = cells.reduce((sum, c) => sum + c.count, 0);
   const recentDays = cells.filter((c) => c.count > 0).length;
@@ -99,9 +109,6 @@ export function StatsView({
 
   const yearCount = buckets.reduce((sum, b) => sum + b.count, 0);
   const yearChars = buckets.reduce((sum, b) => sum + b.chars, 0);
-  const metricVals = buckets.map((b) => (metric === 'count' ? b.count : b.chars));
-  const maxMetric = Math.max(1, ...metricVals);
-  const detailMax = Math.max(1, detail.maxDayCount);
   const peakHour = peakIndex(hours);
   const peakWeekday = peakIndex(weekdays);
   const maxHour = Math.max(1, ...hours);
@@ -110,6 +117,9 @@ export function StatsView({
   const topTags = tags.slice(0, 8);
   const maxTagCount = Math.max(1, ...topTags.map((t) => t.count));
   const today = dateKey(now);
+  const detailMax = Math.max(1, detail.maxDayCount);
+  const maxDay = detail.days.find((d) => d.count === detail.maxDayCount && d.count > 0)?.day ?? 0;
+  const topLength = lengths.reduce((best, b) => (b.count > best.count ? b : best), lengths[0] ?? { key: 'le50' as LengthBucketKey, count: 0 });
 
   const cards = [
     { label: COPY.statsNotes, value: overview.total, unit: '张', hint: COPY.statsNotesHint },
@@ -121,7 +131,7 @@ export function StatsView({
   ];
 
   return (
-    <div className="pb-12">
+    <div className="pb-12 stats-page">
       <div className="page-head">
         <div className="page-head-main">
           <h1 className="page-title">{COPY.navStats}</h1>
@@ -129,7 +139,16 @@ export function StatsView({
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-2">
+      <StatsHero
+        days={overview.days}
+        streak={overview.currentStreak}
+        firstDate={overview.firstDate}
+        todayNotes={todayNotes}
+        now={now}
+        onWrite={onWrite}
+      />
+
+      <div className="stats-overview mt-4 grid grid-cols-3 gap-3 max-sm:grid-cols-2">
         {cards.map((item) => (
           <div key={item.label} className="stat-card">
             <div className="eyebrow !tracking-[0.14em]">{item.label}</div>
@@ -150,6 +169,8 @@ export function StatsView({
         </section>
       ) : (
         <>
+          <StatsInsights overview={overview} pulse={pulse} rhythm={rhythm} topTag={topTag} onTag={onTag} />
+
           <section className="panel panel-pad mt-4" aria-label={COPY.statsMonthly}>
             <div className="stats-panel-head">
               <h2 className={`${SECTION_HEAD} !mb-0`}>{COPY.statsMonthly}</h2>
@@ -196,31 +217,8 @@ export function StatsView({
               </div>
             </div>
             <p className="stats-panel-meta tabular">{statsYearTotal(yearCount, yearChars)}</p>
-            <div className="bar-chart">
-              {buckets.map((b, i) => {
-                const value = metricVals[i] ?? 0;
-                const active = b.key === ym;
-                const label = `${Number(b.key.slice(5, 7))}月`;
-                return (
-                  <button
-                    key={b.key}
-                    type="button"
-                    className={`bar-col stats-bar-col${active ? ' is-active' : ''}`}
-                    aria-pressed={active}
-                    aria-label={`${statsMonthLabel(Number(b.key.slice(0, 4)), Number(b.key.slice(5, 7)))}，${b.count} 张，${b.chars} 字`}
-                    title={statsBarTip(label, b.count, b.chars)}
-                    onClick={() => setYm(b.key)}
-                  >
-                    <span className="bar-count">{value > 0 ? compactNumber(value) : ''}</span>
-                    <span
-                      className={`bar${value === 0 ? ' is-empty' : ''}`}
-                      style={{ height: value === 0 ? '3px' : `${Math.max(6, (value / maxMetric) * 100)}%` }}
-                    />
-                    <span className="bar-name">{b.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <StatsTrendChart year={year} buckets={buckets} metric={metric} selectedKey={ym} onSelect={setYm} />
+            <p className="stats-chart-hint">{COPY.statsTrendHint}</p>
           </section>
 
           <section className="panel panel-pad mt-4" aria-label={COPY.statsMonthTitle}>
@@ -270,44 +268,71 @@ export function StatsView({
             {detail.total === 0 ? (
               <p className="stats-month-empty">{COPY.statsMonthEmpty}</p>
             ) : (
-              <div
-                className="stats-days"
-                role="group"
-                aria-label={statsMonthDaysLabel(detail.year, detail.month)}
-                style={{ gridTemplateColumns: `repeat(${detail.days.length}, minmax(0, 1fr))` }}
-              >
-                {detail.days.map((d) => {
-                  const len = detail.days.length;
-                  // 每 5 天一个刻度；月末最后一天与上一个刻度挨太近时省略，避免数字重叠
-                  const showNum = d.day === 1 || d.day % 5 === 0 || (d.day === len && len % 5 >= 3);
-                  return (
-                    <span
-                      key={d.date}
-                      className={`stats-day${d.date === today ? ' is-today' : ''}`}
-                      title={statsDayTip(detail.month, d.day, d.count, d.chars)}
-                      role="img"
-                      aria-label={statsDayAria(detail.month, d.day, d.count)}
-                    >
-                      <span className="stats-day-area">
-                        <span
-                          className={`stats-day-bar${d.count === 0 ? ' is-empty' : ''}`}
-                          style={{ height: d.count === 0 ? '3px' : `${Math.max(8, (d.count / detailMax) * 100)}%` }}
-                        />
+              <>
+                <p className="stats-month-insight">
+                  {statsMonthInsight(detail.month, detail.activeDays, detail.days.length, maxDay, detail.maxDayCount)}
+                </p>
+                <div
+                  className="stats-days"
+                  role="group"
+                  aria-label={statsMonthDaysLabel(detail.year, detail.month)}
+                  style={{ gridTemplateColumns: `repeat(${detail.days.length}, minmax(0, 1fr))` }}
+                >
+                  {detail.days.map((d) => {
+                    const len = detail.days.length;
+                    // 每 5 天一个刻度；月末最后一天与上一个刻度挨太近时省略，避免数字重叠
+                    const showNum = d.day === 1 || d.day % 5 === 0 || (d.day === len && len % 5 >= 3);
+                    const inner = (
+                      <>
+                        <span className="stats-day-area">
+                          <span
+                            className={`stats-day-bar${d.count === 0 ? ' is-empty' : ''}`}
+                            style={{ height: d.count === 0 ? '3px' : `${Math.max(8, (d.count / detailMax) * 100)}%` }}
+                          />
+                        </span>
+                        <span className="stats-day-num" aria-hidden="true">
+                          {showNum ? d.day : ''}
+                        </span>
+                      </>
+                    );
+                    if (d.count > 0 && onDate) {
+                      return (
+                        <button
+                          key={d.date}
+                          type="button"
+                          className={`stats-day stats-day-btn${d.date === today ? ' is-today' : ''}`}
+                          title={statsDayTip(detail.month, d.day, d.count, d.chars)}
+                          aria-label={statsDayAction(detail.month, d.day, d.count)}
+                          onClick={() => onDate(d.date)}
+                        >
+                          {inner}
+                        </button>
+                      );
+                    }
+                    return (
+                      <span
+                        key={d.date}
+                        className={`stats-day${d.date === today ? ' is-today' : ''}`}
+                        title={statsDayTip(detail.month, d.day, d.count, d.chars)}
+                        role="img"
+                        aria-label={statsDayAria(detail.month, d.day, d.count)}
+                      >
+                        {inner}
                       </span>
-                      <span className="stats-day-num" aria-hidden="true">
-                        {showNum ? d.day : ''}
-                      </span>
-                    </span>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+                {onDate && <p className="stats-chart-hint">{COPY.statsDayFilterHint}</p>}
+              </>
             )}
           </section>
 
           <section className="panel panel-pad mt-4" aria-label={COPY.statsHeatmap}>
             <div className="stats-panel-head">
               <h2 className={`${SECTION_HEAD} !mb-0`}>{COPY.statsHeatmap}</h2>
-              <p className="stats-panel-meta !mb-0 tabular">{statsHeatSummary(recentTotal, recentDays)}</p>
+              <p className="stats-panel-meta !mb-0 tabular">
+                {statsHeatSummary(recentTotal, recentDays)} · {statsHeatInsight(recentDays, cells.length)}
+              </p>
             </div>
             <div className="mt-4">
               <StatsHeatmap cells={cells} onDate={onDate} />
@@ -322,10 +347,20 @@ export function StatsView({
           </section>
 
           <section className="panel panel-pad mt-4" aria-label={COPY.statsRhythm}>
-            <h2 className={SECTION_HEAD}>{COPY.statsRhythm}</h2>
+            <div className="stats-panel-head">
+              <h2 className={`${SECTION_HEAD} !mb-0`}>{COPY.statsRhythm}</h2>
+              <p className="stats-panel-meta !mb-0 tabular">
+                {statsRhythmHeadline(rhythm.peakHour, rhythm.peakHourCount)}
+              </p>
+            </div>
+            <div className="stats-rhythm-heat-head">
+              <h3 className="stats-subhead">{COPY.statsRhythmHeatTitle}</h3>
+              <p className="stats-rhythm-meta">{COPY.statsRhythmHeatHint}</p>
+            </div>
+            <StatsRhythmHeat matrix={matrix} />
             <div className="stats-rhythm-grid">
               <div>
-                <h3 className="stats-subhead">{COPY.statsHourTitle}</h3>
+                <h3 className="stats-subhead">{COPY.statsHourSummary}</h3>
                 <p className="stats-rhythm-meta tabular">
                   {peakHour >= 0 ? statsHourPeak(peakHour, hours[peakHour] ?? 0) : COPY.statsPeakEmpty}
                 </p>
@@ -350,7 +385,7 @@ export function StatsView({
                 </div>
               </div>
               <div>
-                <h3 className="stats-subhead">{COPY.statsWeekdayTitle}</h3>
+                <h3 className="stats-subhead">{COPY.statsWeekdaySummary}</h3>
                 <p className="stats-rhythm-meta tabular">
                   {peakWeekday >= 0 ? statsWeekdayPeak(`周${WEEKDAY_SHORT[peakWeekday]}`, weekdays[peakWeekday] ?? 0) : COPY.statsPeakEmpty}
                 </p>
@@ -382,7 +417,28 @@ export function StatsView({
           </section>
 
           <section className="panel panel-pad mt-4" aria-label={COPY.statsLength}>
-            <h2 className={SECTION_HEAD}>{COPY.statsLength}</h2>
+            <div className="stats-panel-head">
+              <h2 className={`${SECTION_HEAD} !mb-0`}>{COPY.statsLength}</h2>
+              <p className="stats-panel-meta !mb-0 tabular">
+                {statsLengthSummaryText(
+                  LEN_LABEL[topLength.key],
+                  topLength.count,
+                  overview.total > 0 ? Math.round((topLength.count / overview.total) * 100) : 0,
+                )}
+              </p>
+            </div>
+            <div className="stats-spectrum" aria-hidden="true">
+              {lengths.map((b) =>
+                b.count > 0 ? (
+                  <span
+                    key={b.key}
+                    className={`stats-spectrum-seg seg-${b.key}`}
+                    style={{ flexGrow: b.count }}
+                    title={LEN_LABEL[b.key]}
+                  />
+                ) : null,
+              )}
+            </div>
             <ul className="flex flex-col gap-0.5">
               {lengths.map((b) => (
                 <li key={b.key} className="stats-length-row">
@@ -421,6 +477,8 @@ export function StatsView({
               </ul>
             )}
           </section>
+
+          <p className="stats-footnote">{COPY.statsLocalNote}</p>
         </>
       )}
     </div>

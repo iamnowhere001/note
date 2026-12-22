@@ -259,6 +259,19 @@ export function lengthSeries(notes: NoteView[]): Array<{ key: LengthBucketKey; c
   return LENGTH_BUCKETS.map((b, i) => ({ key: b.key, count: counts[i] ?? 0 }));
 }
 
+/** 一周 × 24 小时矩阵：行 = 周一起始的星期，列 = 本地小时 */
+export function weekHourMatrix(notes: NoteView[]): number[][] {
+  const grid = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => 0));
+  for (const n of activeNotes(notes)) {
+    const d = new Date(n.createdAt);
+    const row = (d.getDay() + 6) % 7;
+    const hour = d.getHours();
+    const line = grid[row]!;
+    line[hour] = (line[hour] ?? 0) + 1;
+  }
+  return grid;
+}
+
 /** 序列峰值下标；全为 0 返回 -1 */
 export function peakIndex(values: number[]): number {
   let best = 0;

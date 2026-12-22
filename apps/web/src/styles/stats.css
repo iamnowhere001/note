@@ -1,5 +1,378 @@
 @layer components {
-  /* ---------- 统计页（M21-01）：概览补充提示、趋势/月度/节律/字数分布 ---------- */
+  /* ---------- 记录统计 · 工作台（M21-01 续） ---------- */
+  .stats-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: 30px;
+    overflow: hidden;
+    padding: 26px 26px 24px;
+    background: linear-gradient(140deg, var(--surface), color-mix(in srgb, var(--accent) 6%, var(--surface)) 68%, var(--surface));
+  }
+
+  .stats-hero::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 26px;
+    width: 44px;
+    height: 2px;
+    border-radius: 0 0 2px 2px;
+    background: var(--accent);
+    opacity: 0.82;
+  }
+
+  .stats-hero-copy {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .stats-hero-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+  }
+
+  .stats-hero-kicker {
+    letter-spacing: 0.14em;
+  }
+
+  .stats-hero-meta {
+    font-size: 11px;
+    letter-spacing: 0.03em;
+    color: var(--ink-muted);
+  }
+
+  .stats-hero-title {
+    margin-top: 14px;
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: 0.015em;
+    color: var(--ink);
+  }
+
+  .stats-hero-body {
+    margin-top: 8px;
+    max-width: 34em;
+    font-size: 12.5px;
+    line-height: 1.7;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+  }
+
+  .stats-question {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 18px;
+    padding: 11px 14px 12px;
+    border-left: 2px solid var(--accent);
+    border-radius: 0 12px 12px 0;
+    background: var(--accent-wash);
+  }
+
+  .stats-question-kicker {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    color: var(--accent);
+  }
+
+  .stats-question-text {
+    font-family: var(--font-display);
+    font-size: 14px;
+    line-height: 1.65;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+    text-wrap: pretty;
+  }
+
+  .stats-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .stats-growth {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding-left: 28px;
+    border-left: 1px solid var(--line-hair);
+  }
+
+  .stats-growth-head {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .stats-growth-title {
+    font-family: var(--font-display);
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--ink);
+  }
+
+  .stats-growth-summary {
+    font-size: 11.5px;
+    line-height: 1.6;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+  }
+
+  .stats-ladder {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    margin-top: auto;
+    padding: 18px 2px 2px;
+    list-style: none;
+  }
+
+  .stats-ladder-step {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .stats-ladder-bar {
+    position: relative;
+    display: block;
+    width: 100%;
+    max-width: 34px;
+    height: var(--ladder-height, 30px);
+    overflow: hidden;
+    border: 1px dashed color-mix(in srgb, var(--line-strong) 34%, transparent);
+    border-radius: 6px 6px 3px 3px;
+    background: color-mix(in srgb, var(--line) 42%, transparent);
+    transform-origin: bottom;
+    animation: stats-ladder-rise 520ms var(--ease) both;
+    animation-delay: calc(var(--ladder-index, 0) * 45ms);
+  }
+
+  .stats-ladder-step.is-done .stats-ladder-bar {
+    border: 1px solid transparent;
+    background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 70%, var(--highlight)));
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface) 34%, transparent);
+  }
+
+  .stats-ladder-step.is-current .stats-ladder-bar {
+    box-shadow:
+      0 0 0 2px var(--accent-wash),
+      inset 0 1px 0 color-mix(in srgb, var(--surface) 34%, transparent);
+  }
+
+  .stats-ladder-step.is-next .stats-ladder-bar {
+    border: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
+    background: color-mix(in srgb, var(--panel) 68%, transparent);
+  }
+
+  .stats-ladder-fill {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: block;
+    border-radius: 5px 5px 2px 2px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, transparent), color-mix(in srgb, var(--accent) 56%, transparent));
+    opacity: 0.9;
+    transition: height 420ms var(--ease);
+  }
+
+  .stats-ladder-days {
+    margin-top: 8px;
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--ink-muted);
+  }
+
+  .stats-ladder-step.is-current .stats-ladder-days,
+  .stats-ladder-step.is-next .stats-ladder-days {
+    color: var(--ink);
+  }
+
+  .stats-ladder-step.is-current .stats-ladder-days {
+    color: var(--accent);
+  }
+
+  .stats-ladder-label {
+    margin-top: 2px;
+    font-size: 10px;
+    line-height: 1.3;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  .stats-ladder-step.is-next .stats-ladder-label {
+    color: var(--ink-muted-strong);
+  }
+
+  @keyframes stats-ladder-rise {
+    from {
+      opacity: 0.4;
+      transform: scaleY(0.12);
+    }
+    to {
+      opacity: 1;
+      transform: scaleY(1);
+    }
+  }
+
+  @keyframes stats-fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* ---------- 本期观察 ---------- */
+  .stats-insights-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+    margin-bottom: 16px;
+  }
+
+  .stats-section-title {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--ink);
+  }
+
+  .stats-insights-sub {
+    font-size: 11.5px;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted);
+  }
+
+  .stats-insight-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .stats-insight {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+    min-width: 0;
+    padding: 15px 16px;
+    border: 1px solid var(--line-hair);
+    border-radius: 14px;
+    background: linear-gradient(180deg, var(--paper), color-mix(in srgb, var(--panel) 46%, var(--surface)));
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    animation: stats-fade-up 320ms var(--ease) both;
+  }
+
+  .stats-insight:nth-child(2) {
+    animation-delay: 40ms;
+  }
+
+  .stats-insight:nth-child(3) {
+    animation-delay: 80ms;
+  }
+
+  .stats-insight:nth-child(4) {
+    animation-delay: 120ms;
+  }
+
+  button.stats-insight-action {
+    appearance: none;
+    cursor: pointer;
+    transition:
+      border-color var(--dur-fast) ease,
+      background-color var(--dur-fast) ease,
+      transform var(--dur-fast) ease;
+  }
+
+  button.stats-insight-action:hover {
+    border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+    background: color-mix(in srgb, var(--accent-wash) 70%, var(--surface));
+    transform: translateY(-1px);
+  }
+
+  button.stats-insight-action:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .stats-insight-kicker {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--ink-muted);
+  }
+
+  .stats-insight-headline {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .stats-insight-tag {
+    color: var(--accent);
+  }
+
+  .stats-insight-body {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.65;
+    letter-spacing: 0.015em;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+  }
+
+  /* ---------- 图表与提示 ---------- */
+  .stats-chart {
+    width: 100%;
+  }
+
+  .stats-chart-trend {
+    height: 246px;
+  }
+
+  .stats-chart-rhythm {
+    height: 208px;
+  }
+
+  .stats-chart-hint {
+    margin-top: 10px;
+    font-size: 11px;
+    line-height: 1.5;
+    letter-spacing: 0.03em;
+    color: var(--ink-muted);
+  }
+
   .stats-card-hint {
     margin-top: 9px;
     min-height: 14px;
@@ -58,39 +431,6 @@
     cursor: default;
   }
 
-  .stats-bar-col {
-    appearance: none;
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    color: inherit;
-    cursor: pointer;
-    border-radius: 8px;
-  }
-
-  .stats-bar-col:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-
-  .stats-bar-col:not(.is-active) .bar:not(.is-empty) {
-    background: color-mix(in srgb, var(--accent) 52%, transparent);
-  }
-
-  .stats-bar-col:not(.is-active):hover .bar:not(.is-empty) {
-    background: var(--accent);
-  }
-
-  .stats-bar-col.is-active .bar-name {
-    color: var(--ink);
-    font-weight: 600;
-  }
-
-  .stats-bar-col.is-active .bar-count {
-    color: var(--ink);
-  }
-
   /* 月度记录 */
   .stats-month-nav {
     display: inline-flex;
@@ -124,7 +464,7 @@
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 10px 14px;
-    margin: 2px 0 20px;
+    margin: 2px 0 14px;
     padding: 12px 0 14px;
     border-top: 1px solid var(--line-hair);
     border-bottom: 1px solid var(--line-hair);
@@ -162,6 +502,15 @@
     color: var(--ink-muted);
   }
 
+  .stats-month-insight {
+    margin: 0 0 16px;
+    font-size: 12px;
+    line-height: 1.65;
+    letter-spacing: 0.015em;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+  }
+
   .stats-month-empty {
     padding: 8px 0 4px;
     font-size: 13px;
@@ -180,6 +529,27 @@
     align-items: center;
     gap: 5px;
     min-width: 0;
+  }
+
+  .stats-day-btn {
+    appearance: none;
+    padding: 4px 0 2px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    transition: background-color var(--dur-fast) ease;
+  }
+
+  .stats-day-btn:hover {
+    background: var(--accent-wash);
+  }
+
+  .stats-day-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
   }
 
   .stats-day-area {
@@ -252,11 +622,24 @@
     outline-offset: 1px;
   }
 
-  /* 记录节律：时段 + 星期 */
+  /* 记录节律：一周 × 24 小时热力 + 时段/星期汇总 */
+  .stats-rhythm-heat-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    margin-bottom: 8px;
+  }
+
+  .stats-rhythm-heat-head .stats-rhythm-meta {
+    margin-top: 0;
+  }
+
   .stats-rhythm-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px 30px;
+    margin-top: 20px;
   }
 
   .stats-subhead {
@@ -374,6 +757,43 @@
   }
 
   /* 字数分布 */
+  .stats-spectrum {
+    display: flex;
+    gap: 2px;
+    height: 10px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--line) 30%, transparent);
+  }
+
+  .stats-spectrum-seg {
+    display: block;
+    min-width: 4px;
+    border-radius: 999px;
+    transition: flex-grow 320ms var(--ease);
+  }
+
+  .stats-spectrum-seg.seg-le50 {
+    background: color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+
+  .stats-spectrum-seg.seg-le150 {
+    background: color-mix(in srgb, var(--accent) 48%, transparent);
+  }
+
+  .stats-spectrum-seg.seg-le300 {
+    background: var(--accent);
+  }
+
+  .stats-spectrum-seg.seg-le600 {
+    background: color-mix(in srgb, var(--accent) 66%, transparent);
+  }
+
+  .stats-spectrum-seg.seg-gt600 {
+    background: color-mix(in srgb, var(--accent) 42%, transparent);
+  }
+
   .stats-length-row {
     display: flex;
     align-items: center;
@@ -391,7 +811,50 @@
     background: color-mix(in srgb, var(--accent) 78%, transparent);
   }
 
+  .stats-footnote {
+    margin-top: 22px;
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.6;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+  }
+
   @media (max-width: 767px) {
+    .stats-hero {
+      grid-template-columns: 1fr;
+      gap: 18px;
+      padding: 20px 18px 18px;
+      border-radius: 18px;
+    }
+
+    .stats-hero::before {
+      left: 18px;
+    }
+
+    .stats-hero-title {
+      font-size: 22px;
+    }
+
+    .stats-growth {
+      padding-top: 16px;
+      padding-left: 0;
+      border-top: 1px solid var(--line-hair);
+      border-left: 0;
+    }
+
+    .stats-insight-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .stats-chart-trend {
+      height: 208px;
+    }
+
+    .stats-chart-rhythm {
+      height: 186px;
+    }
+
     .stats-panel-controls {
       width: 100%;
     }
@@ -399,7 +862,7 @@
     .stats-month-metrics {
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 10px 10px;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
     }
 
     .stats-metric-label {
@@ -431,6 +894,19 @@
     .stats-length-name {
       flex-basis: 80px;
       font-size: 12.5px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stats-ladder-bar,
+    .stats-insight {
+      animation: none;
+    }
+
+    .stats-ladder-fill,
+    .stats-spectrum-seg,
+    button.stats-insight-action {
+      transition: none;
     }
   }
 }

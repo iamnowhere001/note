@@ -5,9 +5,9 @@ import { CATEGORY_COPY } from './categoryCopy.ts';
 import { VIEWER_COPY } from './viewerCopy.ts'; import { LEARN_COPY } from './learnCopy.ts';
 import { WALK_COPY } from './walkCopy.ts';
 import { MAP_COPY } from './mapCopy.ts';
-import { TRASH_COPY } from './trashCopy.ts';
+import { TRASH_COPY } from './trashCopy.ts'; import { STATS_COPY } from './statsCopy.ts';
 export { fontSizeOption } from './settingsCopy.ts';
-export * from './copyTemplates.ts';
+export * from './copyTemplates.ts'; export * from './statsCopy.ts';
 export * from './learnCopy.ts';
 export { categoryLabel } from './categoryCopy.ts';
 
@@ -170,7 +170,7 @@ export const COPY = {
   navReview: '每日回顾',
   navWeekly: '每周回顾',
   navRandom: '随机漫步',
-  navStats: '统计',
+  navStats: '记录统计',
   navTrash: '回收站',
   navSettings: '设置',
   tagsTitle: '标签',
@@ -379,7 +379,7 @@ export const COPY = {
   statsHeatmap: '最近一年',
   statsMonthly: '月度趋势',
   statsTags: '标签分布',
-  statsSub: '写下的每一张卡片，都会在这里留下痕迹。',
+  statsSub: '持续记录，意义自然浮现。这里是你记录的工作台，也是成长的台阶。',
   statsMetricCount: '条数',
   statsMetricChars: '字数',
   statsYearPrev: '上一年',
@@ -505,7 +505,7 @@ export const COPY = {
   ...SETTINGS_COPY,
   ...CATEGORY_COPY,
   ...VIEWER_COPY, ...LEARN_COPY, ...WALK_COPY, ...MAP_COPY,
-...TRASH_COPY,
+...TRASH_COPY, ...STATS_COPY,
 } as const;
 
 export function composerCountLabel(count: number): string {

@@ -10,6 +10,7 @@ import {
   peakIndex,
   shiftDateKey,
   shiftMonthKey,
+  weekHourMatrix,
   weekdaySeries,
   yearSeries,
 } from './stats.ts';
@@ -172,6 +173,21 @@ describe('记录节律与字数分布（M21-01）', () => {
 
     const weekdays = weekdaySeries(notes);
     expect(weekdays).toEqual([2, 1, 0, 0, 0, 0, 1]);
+  });
+
+  it('一周 × 24 小时矩阵：行以周一为第 0 行，列按本地小时，排除已删除', () => {
+    const notes = [
+      note('a', at(2026, 12, 21, 9)), // 周一 9 点
+      note('b', at(2026, 12, 27, 23)), // 周日 23 点
+      note('c', at(2026, 12, 21, 9)), // 周一 9 点
+      note('x', at(2026, 12, 21, 9), '删', { deletedAt: NOW }),
+    ];
+    const grid = weekHourMatrix(notes);
+    expect(grid).toHaveLength(7);
+    expect(grid.every((row) => row.length === 24)).toBe(true);
+    expect(grid[0]?.[9]).toBe(2);
+    expect(grid[6]?.[23]).toBe(1);
+    expect(grid.flat().reduce((sum, n) => sum + n, 0)).toBe(3);
   });
 
   it('峰值下标取首个最大值；全 0 返回 -1', () => {
