@@ -3,6 +3,7 @@ import { IconArrowLeft } from '../components/Icon.tsx';
 import { MemoList } from '../components/MemoList.tsx';
 import type { OnThisDayGroup } from '../domain/notes/onThisDay.ts';
 import type { NoteActions } from '../types.ts';
+import '../styles/page.css';
 
 interface Props extends NoteActions {
   groups: OnThisDayGroup[];

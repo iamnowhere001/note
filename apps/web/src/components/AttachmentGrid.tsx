@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type TouchEvent as ReactTouchEvent } from 'react';
+import { useDialogA11y } from './ui/useDialogA11y.ts';
 import { createPortal } from 'react-dom';
 import { COPY, imageCounterLabel, imageThumbLabel } from '../design/copy.ts';
 import { loadAttachmentUrl } from '../store/attachments.ts';
@@ -91,39 +92,13 @@ function Lightbox({ ids, index, onNavigate, onClose }: LightboxProps) {
     return () => style.remove();
   }, []);
 
+  // 灯箱：Esc 关闭、Tab 圈定、锁背景滚动、关闭时归还焦点（捕获阶段先于图片手势处理）
+  useDialogA11y(ref, { onEscape: () => closeRef.current(), capture: true });
+
+  // 左右方向键切图（输入法组合期间不响应）
   useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    const origin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    dialog.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        closeRef.current();
-        return;
-      }
-      if (e.key === 'Tab') {
-        const items = [...dialog.querySelectorAll<HTMLElement>('button:not(:disabled)')];
-        if (items.length === 0) {
-          e.preventDefault();
-          dialog.focus();
-          return;
-        }
-        const first = items[0]!;
-        const last = items[items.length - 1]!;
-        const active = document.activeElement;
-        if (e.shiftKey && (active === first || active === dialog)) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && (active === last || active === dialog)) {
-          e.preventDefault();
-          first.focus();
-        }
-        return;
-      }
+      if (e.isComposing || e.keyCode === 229) return;
       const cur = navRef.current;
       if (cur.total > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
         e.preventDefault();
@@ -132,11 +107,7 @@ function Lightbox({ ids, index, onNavigate, onClose }: LightboxProps) {
       }
     };
     window.addEventListener('keydown', onKey, true);
-    return () => {
-      window.removeEventListener('keydown', onKey, true);
-      document.body.style.overflow = overflow;
-      if (origin?.isConnected) origin.focus({ preventScroll: true });
-    };
+    return () => window.removeEventListener('keydown', onKey, true);
   }, []);
 
   // 切到另一张时复位缩放 / 旋转 / 拖动

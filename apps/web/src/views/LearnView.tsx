@@ -13,6 +13,7 @@ import {
 } from '../domain/learn/progress.ts';
 import type { NoteView } from '../domain/notes/view.ts';
 import '../styles/learn.css';
+import '../styles/page.css';
 
 interface Props {
   /** `#/learn` → null（地图）；`#/learn/check` → 'check'；`#/learn/<讲次>` → 讲次 id */

@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { COPY } from '../design/copy.ts';
 import type { SavedSearch } from '../domain/search/savedSearches.ts';
 import type { TopicMutationResult } from '../types.ts';
-import { IconClose } from './Icon.tsx';
+import { DialogShell } from './DialogShell.tsx';
 
 interface Props {
   topic: SavedSearch;
@@ -10,26 +10,11 @@ interface Props {
   onSubmit: (id: string, name: string) => TopicMutationResult;
 }
 
-/** 重命名主题弹窗：沿用标签弹窗的遮罩 / Esc / 焦点归还；校验失败就地提示 */
+/** 重命名主题弹窗：复用 DialogShell（遮罩 / Esc / 焦点圈定与归还）；校验失败就地提示 */
 export function TopicRenameDialog({ topic, onClose, onSubmit }: Props) {
   const [name, setName] = useState(topic.name);
   const [error, setError] = useState<string | null>(null);
   const composingRef = useRef(false);
-
-  useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.isComposing) return;
-      e.preventDefault();
-      e.stopPropagation();
-      onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      prev?.focus?.();
-    };
-  }, [onClose]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -38,24 +23,7 @@ export function TopicRenameDialog({ topic, onClose, onSubmit }: Props) {
   };
 
   return (
-    <div
-      className="overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="topic-dialog-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="dialog-panel pop-in">
-        <div className="dialog-head">
-          <h2 id="topic-dialog-title" className="dialog-title">
-            {COPY.topicRenameTitle}
-          </h2>
-          <button type="button" className="icon-btn dialog-close" aria-label={COPY.close} onClick={onClose}>
-            <IconClose />
-          </button>
-        </div>
+    <DialogShell title={COPY.topicRenameTitle} onClose={onClose}>
         <form onSubmit={submit} className="flex flex-col gap-3.5">
           <label className="flex flex-col gap-1.5 text-[12.5px] text-[var(--ink-muted)]">
             {COPY.topicNameLabel}
@@ -93,7 +61,6 @@ export function TopicRenameDialog({ topic, onClose, onSubmit }: Props) {
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </DialogShell>
   );
 }

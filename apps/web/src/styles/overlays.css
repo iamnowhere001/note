@@ -36,7 +36,7 @@
   .overlay {
     position: fixed;
     inset: 0;
-    z-index: 50;
+    z-index: var(--z-overlay);
     display: flex;
     align-items: flex-start;
     justify-content: center;
@@ -62,7 +62,7 @@
     position: absolute;
     top: 100%;
     left: 0;
-    z-index: 20;
+    z-index: var(--z-popover);
     margin-top: 6px;
     max-height: 240px;
     width: 288px;
@@ -184,7 +184,7 @@
     position: fixed;
     bottom: 28px;
     left: 50%;
-    z-index: 50;
+    z-index: var(--z-overlay);
     display: flex;
     align-items: center;
     gap: 12px;

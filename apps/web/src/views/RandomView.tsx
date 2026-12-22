@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { COPY } from '../design/copy.ts';
 import { walkStepLabel } from '../design/walkCopy.ts';
-import { IconChevron } from '../components/Icon.tsx';
+import { SelectField } from '../components/ui/SelectField.tsx';
 import { WalkCover } from '../components/walk/WalkCover.tsx';
 import { WalkStage, type WalkDirection } from '../components/walk/WalkStage.tsx';
 import { WalkSummary } from '../components/walk/WalkSummary.tsx';
@@ -45,6 +45,7 @@ import {
 } from '../domain/walk/walkSession.ts';
 import type { NoteActions } from '../types.ts';
 import '../styles/walk.css';
+import '../styles/page.css';
 
 interface Props extends NoteActions {
   notes: NoteView[];
@@ -309,22 +310,14 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
           ) : null}
         </div>
         <div className="page-head-actions">
-          <div className="select-wrap">
-            <select
-              aria-label={COPY.randomScopeLabel}
-              value={scopeTag ?? ''}
-              onChange={(e) => changeScope(e.target.value)}
-              className="field field-select !min-h-[36px] !min-w-[128px] !w-auto !text-[13px]"
-            >
-              <option value="">{COPY.randomAll}</option>
-              {tags.map((tag) => (
-                <option key={tag.key} value={tag.key}>
-                  #{tag.name}
-                </option>
-              ))}
-            </select>
-            <IconChevron className="select-chevron" />
-          </div>
+          <SelectField ariaLabel={COPY.randomScopeLabel} value={scopeTag ?? ''} onChange={changeScope} size="sm">
+            <option value="">{COPY.randomAll}</option>
+            {tags.map((tag) => (
+              <option key={tag.key} value={tag.key}>
+                #{tag.name}
+              </option>
+            ))}
+          </SelectField>
         </div>
       </div>
 

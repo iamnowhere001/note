@@ -794,13 +794,6 @@
     opacity: 1;
   }
 
-  .topic-title-icon {
-    display: inline-flex;
-    margin-right: 6px;
-    color: var(--accent);
-    vertical-align: -3px;
-  }
-
   /* 计数与「…」同槽互换：悬停 / 键盘聚焦 / 菜单展开时计数淡出、更多按钮接管原位 */
   .tag-more {
     position: absolute;
@@ -925,196 +918,6 @@
     background: var(--line-hair);
   }
 
-  /* 标签排序弹窗：沿用标签树的行高、悬停、子级缩进引导线与计数语言，行内补拖拽把手与上下移动 */
-  .tag-sort-panel {
-    display: flex;
-    flex-direction: column;
-    max-width: 420px;
-    max-height: 82vh;
-  }
-
-  .sort-bar {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    margin: -4px 0 10px;
-  }
-
-  .sort-hint {
-    flex: 1 1 auto;
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.6;
-    color: var(--ink-muted);
-  }
-
-  .sort-all {
-    flex: none;
-    padding: 2px 6px;
-    border-radius: 6px;
-    font-size: 12px;
-    color: var(--accent);
-    white-space: nowrap;
-  }
-
-  .sort-all:hover {
-    background: var(--accent-wash);
-  }
-
-  .sort-list {
-    flex: 1 1 auto;
-    min-height: 0;
-    margin: 0 -6px;
-    padding: 0 6px 4px;
-    overflow-y: auto;
-  }
-
-  .sort-item {
-    padding-left: 4px;
-  }
-
-  .sort-item.is-dragging {
-    opacity: 0.45;
-  }
-
-  .sort-item.is-drop-before::before,
-  .sort-item.is-drop-after::after {
-    content: '';
-    position: absolute;
-    left: 8px;
-    right: 8px;
-    height: 2px;
-    border-radius: 2px;
-    background: var(--accent);
-  }
-
-  .sort-item.is-drop-before::before {
-    top: -2px;
-  }
-
-  .sort-item.is-drop-after::after {
-    bottom: -2px;
-  }
-
-  .sort-handle,
-  .sort-caret,
-  .sort-move {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    border-radius: 7px;
-    color: var(--ink-muted);
-    transition:
-      color var(--dur-fast) ease,
-      background-color var(--dur-fast) ease,
-      opacity var(--dur-fast) ease;
-  }
-
-  .sort-handle {
-    width: 26px;
-    height: 32px;
-    opacity: 0.72;
-    cursor: grab;
-  }
-
-  .sort-handle:hover,
-  .sort-handle:focus-visible,
-  .sort-caret:hover,
-  .sort-move:hover:not(:disabled) {
-    color: var(--ink);
-    background: var(--accent-wash);
-  }
-
-  .sort-handle:hover,
-  .sort-handle:focus-visible,
-  .sort-caret:hover {
-    opacity: 1;
-  }
-
-  .sort-caret {
-    width: 28px;
-    height: 32px;
-    opacity: 0.8;
-  }
-
-  .sort-caret svg {
-    transition: transform var(--dur-fast) var(--ease);
-  }
-
-  .sort-caret[aria-expanded='false'] svg {
-    transform: rotate(-90deg);
-  }
-
-  .sort-moves {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    margin-left: 4px;
-    opacity: 0.72;
-    transition: opacity var(--dur-fast) ease;
-  }
-
-  .sort-item:hover .sort-moves,
-  .sort-item:focus-within .sort-moves {
-    opacity: 1;
-  }
-
-  .sort-move {
-    width: 26px;
-    height: 28px;
-  }
-
-  .sort-move:disabled {
-    opacity: 0.28;
-    cursor: default;
-  }
-
-  .sort-up {
-    transform: rotate(-90deg);
-  }
-
-  .sort-down {
-    transform: rotate(90deg);
-  }
-
-  .sort-sep {
-    height: 1px;
-    margin: 4px 8px;
-    background: var(--line-hair);
-  }
-
-  .sort-foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-top: 12px;
-    padding-top: 10px;
-    border-top: 1px solid var(--line-hair);
-  }
-
-  .sort-foot-actions {
-    display: inline-flex;
-    gap: 8px;
-  }
-
-  /* 触屏没有拖放：去掉把手，把空间留给标签名与更大的上下移动按钮 */
-  @media (hover: none) {
-    .sort-handle {
-      display: none;
-    }
-
-    .sort-caret,
-    .sort-move {
-      height: 44px;
-    }
-
-    .sort-move {
-      width: 44px;
-    }
-  }
-
   .dialog-panel {
     width: 100%;
     max-width: 460px;
@@ -1127,6 +930,16 @@
 
   .dialog-panel:focus {
     outline: none;
+  }
+
+  .dialog-panel-wide {
+    max-width: 560px;
+  }
+
+  .dialog-sub {
+    margin-top: 2px;
+    font-size: var(--text-caption);
+    color: var(--ink-muted);
   }
 
   .dialog-head {

@@ -260,6 +260,8 @@ export function Sidebar({
   const tagTotal = useMemo(() => countTagTree(tagTree), [tagTree]);
   const pinnedList = useMemo(() => pinnedTagList(tagTree), [tagTree]);
   const filter = useMemo(() => filterTagTree(tagTree, query), [tagTree, query]);
+  // 标签列表实际渲染条件（供 aria-controls 与列表渲染共用，避免指向不存在的节点）
+  const tagListShown = tagTree.length > 0 && (allOpen || !!filter) && !(filter && filter.count === 0);
   const closeSearch = useCallback(() => {
     setSearchOpen(false);
     setQuery('');
@@ -436,6 +438,7 @@ export function Sidebar({
             searchOpen={searchOpen}
             onToggleSearch={toggleSearch}
             onOpenSort={() => setSortOpen(true)}
+            controls={tagListShown ? 'tag-all-list' : undefined}
           />
           {searchOpen && tagTree.length > 0 && (
             <>
@@ -476,7 +479,7 @@ export function Sidebar({
             <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--ink-muted-strong)]">
               {COPY.sideTagsHint}
             </p>
-          ) : (allOpen || filter) && !(filter && filter.count === 0) ? (
+          ) : tagListShown ? (
             <div id="tag-all-list" className="mt-2">
               <TagTree
                 nodes={filter ? filter.nodes : tagTree}

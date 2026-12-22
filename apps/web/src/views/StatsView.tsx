@@ -46,6 +46,7 @@ import { StatsRhythmHeat } from '../components/stats/StatsRhythmHeat.tsx';
 import { StatsTrendChart } from '../components/stats/StatsTrendChart.tsx';
 import '../styles/views.css';
 import '../styles/stats.css';
+import '../styles/page.css';
 
 const SECTION_HEAD = 'mb-5 flex items-center gap-2 font-display text-[14px] font-semibold tracking-[0.1em] text-[var(--ink)]';
 const LEN_LABEL: Record<LengthBucketKey, string> = {

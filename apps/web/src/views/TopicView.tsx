@@ -5,6 +5,7 @@ import { MemoList } from '../components/MemoList.tsx';
 import type { SavedSearch } from '../domain/search/savedSearches.ts';
 import { searchTokenLabel } from '../domain/search/searchCompletion.ts';
 import { groupByDay, splitPinned, type NoteView } from '../domain/notes/view.ts';
+import '../styles/page.css';
 
 interface Props {
   topicId: string | null;

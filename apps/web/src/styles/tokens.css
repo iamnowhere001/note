@@ -79,6 +79,58 @@
   --dur-fast: 120ms;
   --dur-base: 180ms;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* ---------- 尺度令牌（规范见 docs/design/design-system.md） ---------- */
+  /* 间距：4px 基准阶梯 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* 圆角阶梯（--radius-sm: 10px 为历史别名，等同 --radius-control） */
+  --radius-tiny: 6px;
+  --radius-chip: 8px;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-panel: 18px;
+  --radius-modal: 22px;
+  --radius-pill: 999px;
+
+  /* 字号阶梯与行高 */
+  --text-xs: 11px;
+  --text-caption: 12px;
+  --text-sm: 13px;
+  --text-body: 14px;
+  --text-lg: 16px;
+  --text-title: 22px;
+  --text-h1: 28px;
+  --leading-tight: 1.25;
+
+  /* 控件高度 */
+  --control-sm: 36px;
+  --control-md: 38px;
+  --control-field: 40px;
+  --control-icon: 38px;
+  --control-touch: 44px;
+
+  /* 状态：焦点环与禁用透明度 */
+  --focus-ring: 2px solid var(--accent);
+  --focus-offset: 2px;
+  --opacity-disabled: 0.55;
+
+  /* 层级 */
+  --z-sticky: 10;
+  --z-popover: 20;
+  --z-raised: 30;
+  --z-overlay: 50;
+  --z-chrome: 60;
+  --z-drawer: 70;
+  --z-top: 80;
 }
 
 @media (prefers-color-scheme: dark) {

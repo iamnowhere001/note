@@ -15,6 +15,7 @@ import {
 import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
 import type { TopicMutationResult } from '../types.ts';
 import { IconSearch } from './Icon.tsx';
+import { useDialogA11y } from './ui/useDialogA11y.ts';
 import { Highlighted } from './SearchHighlighted.tsx';
 import { SearchSaveForm } from './SearchSaveForm.tsx';
 
@@ -43,6 +44,7 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
   const [saveOpen, setSaveOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const resultListRef = useRef<HTMLUListElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
 
   const updatePrefs = (next: SearchPrefs) => {
     setPrefs(next);
@@ -76,18 +78,8 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
     setResultIndex(0);
   }, [debounced, prefs.sort]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  // Esc 关闭、Tab 圈定在弹层内、锁背景滚动、关闭时归还焦点（输入框聚焦由上面的 effect 负责）
+  useDialogA11y(overlayRef, { active: open, onEscape: onClose, initialFocus: 'none' });
 
   const parsed = parseQuery(debounced);
   const [hits, setHits] = useState<Array<{ note: NoteView; score: number }>>([]);
@@ -158,6 +150,7 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
 
   return (
     <div
+      ref={overlayRef}
       className="overlay"
       role="dialog"
       aria-modal="true"

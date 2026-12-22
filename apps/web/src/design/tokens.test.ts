@@ -1,4 +1,5 @@
 /** 体验守卫 E-guard：暖金琥珀色板在浅色/深色下的对比度（WCAG AA / 非文本 3:1） */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DARK, DERIVED_DARK, DERIVED_LIGHT, LIGHT, contrastRatio, type Palette } from './tokens.ts';
 
@@ -37,5 +38,32 @@ describe('色板对比度守卫', () => {
     expect(Math.abs(contrastRatio(LIGHT.lineStrong, LIGHT.surface) - 3.7)).toBeLessThan(0.15);
     expect(Math.abs(contrastRatio(DARK.lineStrong, DARK.bg) - 3.7)).toBeLessThan(0.15);
     expect(Math.abs(contrastRatio(DARK.lineStrong, DARK.surface) - 3.4)).toBeLessThan(0.15);
+  });
+});
+
+describe('尺度令牌与 styles/tokens.css 同步', () => {
+  const css = readFileSync(new URL('../styles/tokens.css', import.meta.url), 'utf8');
+
+  it('间距 / 圆角 / 字号 / 控件高度 / 焦点 / 层级令牌均已定义', () => {
+    const required = [
+      '--space-1',
+      '--space-4',
+      '--space-12',
+      '--radius-tiny',
+      '--radius-control',
+      '--radius-card',
+      '--radius-panel',
+      '--radius-pill',
+      '--text-xs',
+      '--text-body',
+      '--text-h1',
+      '--control-sm',
+      '--control-md',
+      '--control-touch',
+      '--focus-ring',
+      '--opacity-disabled',
+      '--z-overlay',
+    ];
+    for (const name of required) expect(css, name).toContain(`${name}:`);
   });
 });

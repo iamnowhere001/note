@@ -10,17 +10,19 @@ interface Props {
   searchOpen: boolean;
   onToggleSearch: () => void;
   onOpenSort: () => void;
+  /** 受控列表元素 id；列表未渲染时传 undefined，避免 aria-controls 指向不存在的节点 */
+  controls?: string;
 }
 
 /** 侧栏「全部标签」栏：整行可点切换展开/收起，右侧放搜索与排序入口 */
-export function TagAllBar({ total, open, onToggle, searchOpen, onToggleSearch, onOpenSort }: Props) {
+export function TagAllBar({ total, open, onToggle, searchOpen, onToggleSearch, onOpenSort, controls }: Props) {
   return (
     <div className="side-head tag-all-head">
       <button
         type="button"
         className="tag-all-toggle"
         aria-expanded={open}
-        aria-controls="tag-all-list"
+        aria-controls={controls}
         title={open ? COPY.tagCollapse : COPY.tagExpand}
         onClick={onToggle}
       >

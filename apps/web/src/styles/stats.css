@@ -1,4 +1,8 @@
 @layer components {
+  .panel-pad {
+    padding: 24px 26px;
+  }
+
   /* ---------- 记录统计 · 工作台（M21-01 续） ---------- */
   .stats-hero {
     position: relative;

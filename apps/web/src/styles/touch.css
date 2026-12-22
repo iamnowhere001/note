@@ -20,8 +20,13 @@
     }
 
     .top-crumb-more {
-      width: 36px;
-      height: 36px;
+      width: var(--control-touch);
+      height: var(--control-touch);
+    }
+
+    .field-select,
+    .field-sm {
+      min-height: var(--control-touch);
     }
 
     .memo-edit-actions .btn,
@@ -46,8 +51,8 @@
     }
 
     .side-tool {
-      min-width: 36px;
-      height: 36px;
+      min-width: var(--control-touch);
+      height: var(--control-touch);
     }
 
     .tag-search-input {

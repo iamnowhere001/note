@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   COPY,
   WEEKDAY_SHORT,
@@ -42,6 +42,8 @@ import {
 import { dateKey, type NoteView } from '../domain/notes/view.ts';
 import type { NoteActions } from '../types.ts';
 import '../styles/views.css';
+import { useMenuPopover } from '../components/ui/useMenuPopover.ts';
+import '../styles/page.css';
 
 interface Props extends NoteActions {
   notes: NoteView[];
@@ -116,39 +118,22 @@ export function WeeklyView({ notes, now, userKey, weekKey = null, onWeek, onDate
     return () => document.removeEventListener('pointerdown', onOutside);
   }, [pickerOpen]);
 
-  // 打开面板时把焦点放到当前选中的周
-  useEffect(() => {
-    if (!pickerOpen) return;
-    const menu = pickerMenu.current;
-    const target =
-      menu?.querySelector<HTMLButtonElement>('[aria-checked="true"]') ??
-      menu?.querySelector<HTMLButtonElement>('[role="menuitemradio"]');
-    target?.focus();
-  }, [pickerOpen]);
-
   const closePicker = (restoreFocus: boolean) => {
     setPickerOpen(false);
     if (restoreFocus) pickerBtn.current?.focus();
   };
 
-  const onPickerKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      closePicker(true);
-      return;
-    }
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return;
-    const items = [...(pickerMenu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]') ?? [])];
-    if (items.length === 0) return;
-    e.preventDefault();
-    const idx = items.indexOf(document.activeElement as HTMLButtonElement);
-    let next = 0;
-    if (e.key === 'ArrowDown') next = idx < 0 ? 0 : (idx + 1) % items.length;
-    else if (e.key === 'ArrowUp') next = idx < 0 ? items.length - 1 : (idx - 1 + items.length) % items.length;
-    else if (e.key === 'End') next = items.length - 1;
-    items[next]?.focus();
-  };
+  // 打开时聚焦当前选中周；方向键循环、Esc 关闭并归还焦点、Tab 收起（统一菜单原语）
+  const { onKeyDown: onPickerKeyDown } = useMenuPopover({
+    open: pickerOpen,
+    onClose: closePicker,
+    menuRef: pickerMenu,
+    dismiss: false,
+    closeOnTab: false,
+    getInitialItem: (menu) =>
+      menu.querySelector<HTMLButtonElement>('[aria-checked="true"]') ??
+      menu.querySelector<HTMLButtonElement>('[role="menuitemradio"]'),
+  });
 
   const hasTabs = review.noteCount > WEEKLY_PICK_COUNT;
   const showAll = hasTabs && tab === 'all';

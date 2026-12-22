@@ -20,6 +20,7 @@ import {
 import type { NoteView } from '../domain/notes/view.ts';
 import { startWalkFromNote } from '../domain/walk/walkSession.ts';
 import '../styles/map.css';
+import '../styles/page.css';
 
 interface Props {
   notes: NoteView[];

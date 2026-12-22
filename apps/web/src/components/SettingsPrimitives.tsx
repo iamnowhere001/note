@@ -1,7 +1,9 @@
 /** 设置页通用基元：分组卡、标签行、开关、下拉与分段控件（观感见 styles.css「设置页」） */
 import type { KeyboardEventHandler, ReactNode } from 'react';
 import { COPY } from '../design/copy.ts';
-import { IconChevron, IconSync } from './Icon.tsx';
+import { IconSync } from './Icon.tsx';
+
+export { SelectField } from './ui/SelectField.tsx';
 
 interface GroupProps {
   label?: string;
@@ -166,24 +168,6 @@ export function Switch({ checked, onChange, label }: SwitchProps) {
     >
       <span className="switch-knob" aria-hidden="true" />
     </button>
-  );
-}
-
-interface SelectProps {
-  value: string;
-  onChange: (value: string) => void;
-  ariaLabel: string;
-  children: ReactNode;
-}
-
-export function SelectField({ value, onChange, ariaLabel, children }: SelectProps) {
-  return (
-    <span className="select-wrap">
-      <select aria-label={ariaLabel} className="field field-select" value={value} onChange={(e) => onChange(e.target.value)}>
-        {children}
-      </select>
-      <IconChevron size={13} className="select-chevron" />
-    </span>
   );
 }
 

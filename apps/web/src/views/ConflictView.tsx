@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useState } from 'react';
 import { COPY, conflictCreatedAt, conflictImageCount } from '../design/copy.ts';
 import { IconArrowLeft, IconCopy } from '../components/Icon.tsx';
 import conflictsCss from '../styles/conflicts.css?inline';
+import '../styles/page.css';
 import {
   compareConflictLines,
   listConflicts,

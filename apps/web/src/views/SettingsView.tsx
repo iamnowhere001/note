@@ -19,6 +19,8 @@ import { SettingsStorage } from '../components/SettingsStorage.tsx';
 import { SettingsSync } from '../components/SettingsSync.tsx';
 import { SettingsTransfer } from '../components/SettingsTransfer.tsx';
 import settingsCss from '../styles/settings.css?inline';
+import '../styles/page.css';
+import { useDialogA11y } from '../components/ui/useDialogA11y.ts';
 
 const EMPTY_SUMMARY: DataSummary = { notes: 0, trashed: 0, attachments: 0 };
 
@@ -39,9 +41,6 @@ interface Props {
   /** 上层还有搜索弹层时暂停 Esc 关闭，避免一次 Esc 关掉两层 */
   paused?: boolean;
 }
-
-const FOCUSABLE =
-  'button:not(:disabled), select:not(:disabled), input:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])';
 
 export function SettingsView({
   theme,
@@ -80,53 +79,12 @@ export function SettingsView({
     return () => style.remove();
   }, []);
 
-  // 打开时锁滚动、聚焦弹窗，关闭时把焦点还给触发按钮
-  useEffect(() => {
-    const prev = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    dialogRef.current?.focus();
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      if (prev && prev !== document.body && prev.isConnected) prev.focus();
-      else document.querySelector<HTMLElement>('[data-settings-trigger]')?.focus();
-    };
-  }, []);
-
-  // Esc 关闭 + Tab 焦点圈定在弹窗内（搜索弹层打开时不接管键盘，否则 Tab 会把焦点从搜索框抢回设置弹窗）
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (paused) return;
-      // 输入法组合期间的 Esc/Tab 交给输入法，不关闭设置弹窗
-      if (e.isComposing || e.keyCode === 229) return;
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-        return;
-      }
-      if (e.key !== 'Tab') return;
-      const root = dialogRef.current;
-      if (!root) return;
-      const nodes = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((n) => n.offsetParent !== null);
-      if (nodes.length === 0) return;
-      const first = nodes[0];
-      const last = nodes[nodes.length - 1];
-      if (!first || !last) return;
-      const current = document.activeElement;
-      if (!current || !root.contains(current)) {
-        e.preventDefault();
-        (e.shiftKey ? last : first).focus();
-      } else if (e.shiftKey && (current === first || current === root)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && current === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, paused]);
+  // 锁滚动、聚焦弹窗、Tab 圈定、Esc 关闭；关闭时把焦点还给触发按钮（输入法组合期间不接管键盘）
+  useDialogA11y(dialogRef, {
+    onEscape: onClose,
+    paused,
+    fallbackFocusSelector: '[data-settings-trigger]',
+  });
 
   return (
     <div

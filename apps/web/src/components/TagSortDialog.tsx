@@ -32,6 +32,11 @@ type DropPos = 'before' | 'after';
  * 行内补拖拽把手与上下移动；同级拖拽/上下移动、展开子级单独排序、恢复默认；保存才写入元数据。
  */
 export function TagSortDialog({ nodes, onClose, onSave }: Props) {
+  // 排序弹窗专属样式按需加载（不进首屏 CSS 预算）
+  useEffect(() => {
+    void import('../styles/tagsort.css');
+  }, []);
+
   const initial = useMemo(() => toSortTree(nodes), [nodes]);
   const fallback = useMemo(() => defaultSortTree(nodes), [nodes]);
   const expandable = useMemo(() => parentKeys(initial), [initial]);

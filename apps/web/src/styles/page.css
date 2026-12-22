@@ -1,0 +1,153 @@
+/* 懒加载视图共用：页面头部（标题/副标题/眉题）、页面级下拉控件与入场动效（不进首屏 CSS 预算） */
+@layer components {
+  /* 统一页面头部：标题 + 副标题在左，操作在右；标签/统计/回顾/随机/回收站共用 */
+  .page-head {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 16px;
+    padding: 34px 0 14px;
+  }
+
+  .page-head-main {
+    min-width: 0;
+  }
+
+  .page-head-actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .page-title {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: 0.015em;
+    line-height: 1.25;
+    color: var(--ink);
+  }
+
+  .page-sub {
+    margin-top: 8px;
+    font-size: 12.5px;
+    letter-spacing: 0.03em;
+    color: var(--ink-muted);
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    line-height: 1.4;
+    color: var(--ink-muted);
+  }
+
+  .topic-title-icon {
+    display: inline-flex;
+    margin-right: 6px;
+    color: var(--accent);
+    vertical-align: -3px;
+  }
+
+  /* 下拉选择：全局复用（设置页与随机漫步等视图共用，不依赖设置弹窗注入的样式） */
+  /* 版本历史弹窗（HistoryDialog） */
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    max-height: 60vh;
+    margin-top: var(--space-3);
+    overflow-y: auto;
+  }
+
+  .history-card {
+    padding: var(--space-3);
+    border: 1px solid var(--line-hair);
+    border-radius: var(--radius-card);
+  }
+
+  .history-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: 6px;
+    font-size: var(--text-caption);
+    color: var(--ink-muted);
+  }
+
+  .history-card-label {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .history-card-time {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .history-body {
+    font-size: 13.5px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .select-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .field-select {
+    appearance: none;
+    min-width: 148px;
+    min-height: var(--control-md);
+    padding: 0 34px 0 12px;
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+
+  .field-select.field-sm {
+    min-width: 128px;
+    min-height: var(--control-sm);
+  }
+
+  .select-chevron {
+    position: absolute;
+    right: 12px;
+    color: var(--ink-muted);
+    pointer-events: none;
+    transform: rotate(90deg);
+  }
+}
+
+.animate-in {
+  animation: note-in 260ms var(--ease);
+}
+
+@keyframes note-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .page-head {
+    padding: 26px 0 10px;
+  }
+
+  .page-title {
+    font-size: 23px;
+  }
+}

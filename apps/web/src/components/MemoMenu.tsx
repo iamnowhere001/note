@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { COPY, wordCountLabel } from '../design/copy.ts';
 import { formatMonthDayTime, noteCharCount, type NoteView } from '../domain/notes/view.ts';
 import { openHistoryDialog } from '../domain/notes/historyOpen.ts';
 import { IconCopy, IconEdit, IconHistory, IconLink, IconPin, IconTrash } from './Icon.tsx';
+import { useMenuPopover } from './ui/useMenuPopover.ts';
 
 export type CopiedKind = 'content' | 'link' | null;
 
@@ -23,17 +24,14 @@ interface Props {
 /** 卡片右上角「…」菜单：收拢卡片操作，底部展示字数与写于/编辑于时间（参考 flomo） */
 export function MemoMenu({ note, now, copied, canCopyLink = false, onPin, onEdit, onCopyContent, onCopyLink, onDelete, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    ref.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
-  }, []);
-
-  const move = (delta: number) => {
-    const items = [...(ref.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])];
-    if (items.length === 0) return;
-    const idx = items.indexOf(document.activeElement as HTMLButtonElement);
-    items[(idx + delta + items.length) % items.length]?.focus();
-  };
+  // 内嵌在卡片右上角：定位与外部点击由 MemoCard 托管，这里只管焦点与键盘
+  const { onKeyDown } = useMenuPopover({
+    open: true,
+    onClose: () => onClose(),
+    menuRef: ref,
+    dismiss: false,
+    closeOnTab: false,
+  });
 
   const edited = (note.updatedAt ?? 0) - note.createdAt > 60_000;
   const ts = edited ? (note.updatedAt ?? note.createdAt) : note.createdAt;
@@ -44,19 +42,7 @@ export function MemoMenu({ note, now, copied, canCopyLink = false, onPin, onEdit
       role="menu"
       aria-label={COPY.cardMenu}
       className="memo-menu pop-in"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          e.stopPropagation();
-          onClose();
-        } else if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          move(1);
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          move(-1);
-        }
-      }}
+      onKeyDown={onKeyDown}
     >
       <button type="button" role="menuitem" className="memo-menu-item" onClick={onPin}>
         <IconPin size={15} />

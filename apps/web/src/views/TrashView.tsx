@@ -10,6 +10,7 @@ import { IconInfo, IconLock, IconMore, IconTrash } from '../components/Icon.tsx'
 import type { LocalNote } from '@note/sync';
 import type { NoteActions } from '../types.ts';
 import '../styles/views.css';
+import '../styles/page.css';
 
 interface Props extends Pick<NoteActions, 'onTag'> {
   notes: LocalNote[];

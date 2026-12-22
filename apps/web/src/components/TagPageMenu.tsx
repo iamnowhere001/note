@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { COPY } from '../design/copy.ts';
 import type { TagNode } from '../domain/notes/view.ts';
@@ -15,6 +15,7 @@ import {
   IconSort,
   IconTrash,
 } from './Icon.tsx';
+import { useMenuPopover } from './ui/useMenuPopover.ts';
 
 interface Props {
   node: TagNode;
@@ -83,28 +84,8 @@ export function TagPageMenu({ node, prefs, onAction, onSort, onSource, onMultiSe
     setPos({ left, top });
   }, [open]);
 
-  useEffect(() => {
-    if (!open || !pos) return;
-    wrapRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
-  }, [open, pos]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: PointerEvent) => {
-      const target = e.target as Node | null;
-      if (target && (wrapRef.current?.contains(target) || btnRef.current?.contains(target))) return;
-      close(false);
-    };
-    const onDismiss = () => close(false);
-    document.addEventListener('pointerdown', onPointer);
-    window.addEventListener('resize', onDismiss);
-    window.addEventListener('scroll', onDismiss, true);
-    return () => {
-      document.removeEventListener('pointerdown', onPointer);
-      window.removeEventListener('resize', onDismiss);
-      window.removeEventListener('scroll', onDismiss, true);
-    };
-  }, [open, close]);
+  // 定位坐标含多级子菜单（下方自算），这里复用统一的外部点击收起与首项聚焦
+  useMenuPopover({ open, onClose: close, triggerRef: btnRef, menuRef: wrapRef, dismiss: true, keyboard: false });
 
   const menuItems = () => [...(wrapRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"], [role="menuitemradio"]') ?? [])];
 

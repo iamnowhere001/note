@@ -15,6 +15,7 @@ import { normalizeTagTarget, planTagRename } from '../domain/tags/tagRename.ts';
 import type { TagDialogRequest, TagEditPayload } from '../types.ts';
 import { findTagNode, type TagNode } from '../domain/notes/view.ts';
 import { DialogShell } from './DialogShell.tsx';
+import { SelectField } from './ui/SelectField.tsx';
 
 interface Props {
   request: TagDialogRequest | null;
@@ -199,7 +200,7 @@ function MoveBody({
     <form onSubmit={submit} className="flex flex-col gap-3.5">
       <label className="flex flex-col gap-1.5 text-[12.5px] text-[var(--ink-muted)]">
         {COPY.tagMoveTargetLabel}
-        <select value={dest} onChange={(e) => setDest(e.target.value)} aria-label={COPY.tagMoveTargetLabel} className="field" autoFocus>
+        <SelectField value={dest} onChange={setDest} ariaLabel={COPY.tagMoveTargetLabel} autoFocus>
           <option value="" disabled>
             {COPY.tagMovePlaceholder}
           </option>
@@ -210,7 +211,7 @@ function MoveBody({
               {n.name}
             </option>
           ))}
-        </select>
+        </SelectField>
       </label>
       {error && (
         <p className="text-[12px] text-[var(--danger)]" role="alert">

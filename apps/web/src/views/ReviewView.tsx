@@ -16,6 +16,7 @@ import { reviewEmptyInfo, summarizeReview } from '../domain/review/reviewSession
 import { dateKey, filterReviewScope, type NoteView } from '../domain/notes/view.ts';
 import type { NoteActions } from '../types.ts';
 import '../styles/views.css';
+import '../styles/page.css';
 
 interface Props extends NoteActions {
   notes: NoteView[];
