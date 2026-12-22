@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTagTree, filterByTag, findTagNode, tagAncestors, type NoteView } from './view.ts';
+import { buildTagTree, filterByTag, findTagNode, pinnedTagList, tagAncestors, type NoteView } from './view.ts';
 
 const NOW = new Date(2026, 11, 19, 16, 30, 0).getTime();
 
@@ -68,7 +68,7 @@ describe('多级标签树', () => {
     expect(filterByTag(notes, '得到/*').map((n) => n.id)).toEqual(['a', 'b']);
   });
 
-  it('置顶标签在同级排前，并带上图标元数据；未置顶保持原排序', () => {
+  it('置顶不改变树内排序，只带上置顶与图标元数据；未置顶保持原排序', () => {
     const notes = [
       note('n1', '#Inbox'),
       note('n2', '#Inbox'),
@@ -88,15 +88,38 @@ describe('多级标签树', () => {
       '得到/课程': { pinned: true },
       inbox: { icon: '📥' },
     });
-    expect(tree.map((n) => n.key)).toEqual(['得到', 'inbox']);
-    expect(tree[0]?.pinned).toBe(true);
-    expect(tree[0]?.icon).toBe('📚');
-    expect(tree[1]?.icon).toBe('📥');
-    expect(findTagNode(tree, '得到')?.children.map((n) => n.key)).toEqual(['得到/课程', '得到/电子书']);
+    expect(tree.map((n) => n.key)).toEqual(['inbox', '得到']);
+    expect(findTagNode(tree, '得到')?.pinned).toBe(true);
+    expect(findTagNode(tree, '得到')?.icon).toBe('📚');
+    expect(findTagNode(tree, 'inbox')?.icon).toBe('📥');
+    expect(findTagNode(tree, '得到')?.children.map((n) => n.key)).toEqual(['得到/电子书', '得到/课程']);
     expect(findTagNode(tree, '得到/课程')?.pinned).toBe(true);
   });
 
-  it('同级自定义 order 优先于默认计数排序，置顶仍在最前；无 order 的排在已排序之后', () => {
+  it('pinnedTagList 按树内先序收集置顶标签：显示完整路径、不带子级、保留计数与图标', () => {
+    const notes = [
+      note('n1', '#Inbox'),
+      note('n2', '#得到/课程/万维钢'),
+      note('n3', '#得到/电子书'),
+      note('n4', '#得到/电子书'),
+      note('n5', '#其他'),
+    ];
+    const tree = buildTagTree(notes, {
+      得到: { pinned: true, icon: '📚' },
+      '得到/课程': { pinned: true },
+      '得到/课程/万维钢': { pinned: true },
+    });
+    const pinned = pinnedTagList(tree);
+    expect(pinned.map((n) => n.key)).toEqual(['得到', '得到/课程', '得到/课程/万维钢']);
+    expect(pinned.map((n) => n.segment)).toEqual(['得到', '得到/课程', '得到/课程/万维钢']);
+    expect(pinned.every((n) => n.children.length === 0)).toBe(true);
+    expect(pinned[0]?.icon).toBe('📚');
+    expect(pinned[0]?.totalCount).toBe(3);
+    expect(pinned[2]?.totalCount).toBe(1);
+    expect(pinnedTagList(tree.filter((n) => n.key === '其他'))).toEqual([]);
+  });
+
+  it('同级自定义 order 优先于默认计数排序，无 order 的排在已排序之后', () => {
     const notes = [
       note('n1', '#a'),
       note('n2', '#a'),
@@ -124,12 +147,12 @@ describe('多级标签树', () => {
       'a/子1': { order: 1 },
       'a/子2': { order: 0 },
     });
-    expect(tree.map((n) => n.key)).toEqual(['p', 'b', 'c', 'a']);
+    expect(tree.map((n) => n.key)).toEqual(['b', 'c', 'a', 'p']);
     expect(findTagNode(tree, 'a')?.order).toBe(2);
     expect(findTagNode(tree, 'a')?.children.map((n) => n.key)).toEqual(['a/子2', 'a/子1']);
 
-    // 仅部分标签有 order：有 order 的在前，未排序的按默认计数倒序接在后面
+    // 仅部分标签有 order：有 order 的在前，未排序的按默认计数倒序接在后面（置顶不影响顺序）
     const partial = buildTagTree(notes, { p: { pinned: true }, b: { order: 0 } });
-    expect(partial.map((n) => n.key)).toEqual(['p', 'b', 'a', 'c']);
+    expect(partial.map((n) => n.key)).toEqual(['b', 'a', 'p', 'c']);
   });
 });

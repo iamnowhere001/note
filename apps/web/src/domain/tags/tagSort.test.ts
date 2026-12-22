@@ -31,7 +31,7 @@ function node(key: string, totalCount: number, extra: Partial<TagNode> = {}): Ta
 }
 
 describe('标签排序纯逻辑', () => {
-  it('默认排序：置顶在前，其余按卡片数倒序、名称升序，忽略已有自定义顺序', () => {
+  it('默认排序：按卡片数倒序、名称升序，忽略已有自定义顺序（置顶不影响顺序）', () => {
     const tree = [
       node('a', 1, { order: 0 }),
       node('b', 5, { order: 2 }),
@@ -39,11 +39,11 @@ describe('标签排序纯逻辑', () => {
       node('p', 1, { pinned: true, order: 9 }),
     ];
     const sorted = defaultSortTree(tree);
-    expect(sorted.map((n) => n.key)).toEqual(['p', 'b', 'c', 'a']);
+    expect(sorted.map((n) => n.key)).toEqual(['b', 'c', 'a', 'p']);
     expect(sorted.every((n) => n.children.length === 0)).toBe(true);
   });
 
-  it('同级上下移动一格，不修改原树；越界或跨置顶边界时原样返回', () => {
+  it('同级上下移动一格，不修改原树；越界时原样返回', () => {
     const tree = [
       node('a', 3, { pinned: true }),
       node('b', 2, { pinned: true }),
@@ -52,13 +52,15 @@ describe('标签排序纯逻辑', () => {
     const moved = moveTagBy(tree, 'b', -1);
     expect(moved.map((n) => n.key)).toEqual(['b', 'a', 'c']);
     expect(tree.map((n) => n.key)).toEqual(['a', 'b', 'c']);
-    expect(moveTagBy(tree, 'b', 1)).toBe(tree);
+    expect(moveTagBy(tree, 'b', 1).map((n) => n.key)).toEqual(['a', 'c', 'b']);
+    expect(moveTagBy(tree, 'c', -1).map((n) => n.key)).toEqual(['a', 'c', 'b']);
     expect(moveTagBy(tree, 'a', -1)).toBe(tree);
-    expect(moveTagBy(tree, 'c', -1)).toBe(tree);
+    expect(moveTagBy(tree, 'c', 1)).toBe(tree);
     expect(canMoveTag(tree, 'b', -1)).toBe(true);
-    expect(canMoveTag(tree, 'c', -1)).toBe(false);
+    expect(canMoveTag(tree, 'c', -1)).toBe(true);
     expect(canMoveTag(tree, 'a', 1)).toBe(true);
-    expect(canMoveTag(tree, 'b', 1)).toBe(false);
+    expect(canMoveTag(tree, 'c', 1)).toBe(false);
+    expect(canMoveTag(tree, 'a', -1)).toBe(false);
     expect(moveTagBy(tree, 'missing', 1)).toBe(tree);
   });
 
@@ -74,7 +76,7 @@ describe('标签排序纯逻辑', () => {
     expect(siblingIndexOf(moved, 'nope')).toBe(-1);
   });
 
-  it('拖放只允许同级同组：before/after 生效，跨父级、跨置顶、自身返回原树', () => {
+  it('拖放只允许同级：before/after 生效，跨父级、自身返回原树', () => {
     const tree = [
       node('a', 1, { children: [node('a/x', 1)] }),
       node('b', 1),
@@ -82,13 +84,13 @@ describe('标签排序纯逻辑', () => {
       node('p', 1, { pinned: true }),
     ];
     expect(canDropTag(tree, 'c', 'a')).toBe(true);
+    expect(canDropTag(tree, 'a', 'p')).toBe(true);
     expect(canDropTag(tree, 'a/x', 'b')).toBe(false);
     expect(canDropTag(tree, 'a', 'a')).toBe(false);
-    expect(canDropTag(tree, 'a', 'p')).toBe(false);
     expect(moveTagTo(tree, 'c', 'a', 'before').map((n) => n.key)).toEqual(['c', 'a', 'b', 'p']);
     expect(moveTagTo(tree, 'a', 'c', 'after').map((n) => n.key)).toEqual(['b', 'c', 'a', 'p']);
+    expect(moveTagTo(tree, 'p', 'a', 'before').map((n) => n.key)).toEqual(['p', 'a', 'b', 'c']);
     expect(moveTagTo(tree, 'a/x', 'b', 'after')).toBe(tree);
-    expect(moveTagTo(tree, 'c', 'p', 'before')).toBe(tree);
   });
 
   it('导出每级连续序号；sameSortTree 比较结构顺序而非名称', () => {

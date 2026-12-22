@@ -1,30 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import type { TagNode } from '../notes/view.ts';
 import {
   autoOpenKeys,
   expandActiveChain,
   isTagOpen,
+  loadPinnedGroupOpen,
   loadTagOverrides,
   parseTagOverrides,
-  pinnedAncestorKeys,
+  savePinnedGroupOpen,
   saveTagOverrides,
   serializeTagOverrides,
   setTagOpen,
 } from './tagTreeState.ts';
-
-function node(key: string, children: TagNode[] = [], pinned = false): TagNode {
-  return {
-    key,
-    name: key,
-    segment: key.split('/').at(-1) ?? key,
-    selfCount: 1,
-    totalCount: 1,
-    pinned,
-    icon: null,
-    order: null,
-    children,
-  };
-}
 
 const NONE = new Set<string>();
 
@@ -34,13 +20,12 @@ describe('标签树展开状态', () => {
     expect(isTagOpen('a', 0, opts)).toBe(true);
     expect(isTagOpen('a/b', 1, opts)).toBe(false);
     expect(isTagOpen('a/b', 1, { ...opts, filtering: true })).toBe(true);
-    const active = { ...opts, autoOpen: autoOpenKeys('a', NONE) };
+    const active = { ...opts, autoOpen: autoOpenKeys('a') };
     expect(isTagOpen('a/b', 1, active)).toBe(false);
   });
 
-  it('手动折叠优先于激活/置顶的自动展开：激活父标签与置顶祖先都能收起', () => {
-    const pinned = pinnedAncestorKeys([node('p', [node('p/q', [node('p/q/r', [], true)])])]);
-    const autoOpen = autoOpenKeys('a/b', pinned);
+  it('手动折叠优先于激活的自动展开：激活祖先可收起，其他节点保持默认', () => {
+    const autoOpen = autoOpenKeys('a/b');
     const collapsed = setTagOpen(new Map(), 'a', false);
     const opts = { filtering: false, overrides: collapsed, autoOpen };
     expect(isTagOpen('a', 0, opts)).toBe(false);
@@ -48,16 +33,32 @@ describe('标签树展开状态', () => {
     expect(isTagOpen('a/b', 1, { ...opts, overrides: opened })).toBe(true);
     const collapsedActive = setTagOpen(opened, 'a/b', false);
     expect(isTagOpen('a/b', 1, { ...opts, overrides: collapsedActive })).toBe(false);
-    expect(isTagOpen('p', 0, opts)).toBe(true);
-    const collapsedPinned = setTagOpen(collapsed, 'p/q', false);
-    expect(isTagOpen('p/q', 1, { ...opts, overrides: collapsedPinned })).toBe(false);
   });
 
-  it('置顶只自动展开祖先链，不强行展开置顶节点自身', () => {
-    const pinned = pinnedAncestorKeys([node('p', [node('p/q', [node('p/q/r', [], true)])])]);
-    expect([...pinned].sort()).toEqual(['p', 'p/q']);
-    const autoOpen = autoOpenKeys(null, pinned);
-    expect(isTagOpen('p/q/r', 2, { filtering: false, overrides: new Map(), autoOpen })).toBe(false);
+  it('置顶分组折叠状态默认展开，可持久化开/关；存储异常不抛出', () => {
+    expect(loadPinnedGroupOpen(null)).toBe(true);
+    const store = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+    };
+    expect(loadPinnedGroupOpen(storage)).toBe(true);
+    savePinnedGroupOpen(false, storage);
+    expect(loadPinnedGroupOpen(storage)).toBe(false);
+    savePinnedGroupOpen(true, storage);
+    expect(loadPinnedGroupOpen(storage)).toBe(true);
+    const broken = {
+      getItem: () => {
+        throw new Error('denied');
+      },
+      setItem: () => {
+        throw new Error('quota');
+      },
+    };
+    expect(loadPinnedGroupOpen(broken)).toBe(true);
+    expect(() => savePinnedGroupOpen(false, broken)).not.toThrow();
   });
 
   it('激活链变化时重新展开祖先链（不含激活节点自身），已展开时复用原引用', () => {

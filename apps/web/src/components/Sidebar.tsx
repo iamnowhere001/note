@@ -7,9 +7,10 @@ import type { TagNode } from '../domain/notes/view.ts';
 import type { NoteCategory } from '../domain/notes/categoryFilter.ts';
 import { countTagTree, filterTagTree, firstMatchedTag } from '../domain/tags/tagFilter.ts';
 import { heatWeeks, type HeatCell } from '../domain/notes/heat.ts';
-import { sideCharStat } from '../domain/notes/view.ts';
+import { sideCharStat, pinnedTagList } from '../domain/notes/view.ts';
 import { CategoryNav } from './CategoryNav.tsx';
 import { SideNav } from './SideNav.tsx';
+import { TagPinned } from './TagPinned.tsx';
 import { TagSortDialog } from './TagSortDialog.tsx';
 import { TagTree } from './TagTree.tsx';
 import { TopicMenu, type TopicMenuAction } from './TopicMenu.tsx';
@@ -252,6 +253,7 @@ export function Sidebar({
   }, [searchOpen]);
   const chars = sideCharStat(stats.chars);
   const tagTotal = useMemo(() => countTagTree(tagTree), [tagTree]);
+  const pinnedList = useMemo(() => pinnedTagList(tagTree), [tagTree]);
   const filter = useMemo(() => filterTagTree(tagTree, query), [tagTree, query]);
   const closeSearch = useCallback(() => {
     setSearchOpen(false);
@@ -469,6 +471,18 @@ export function Sidebar({
             </p>
           ) : filter && filter.count === 0 ? null : (
             <div className="mt-2">
+              {/* 置顶标签单独一块：没有置顶或正在搜索时不显示；有置顶时在全量标签前加小标题 */}
+              {!filter && pinnedList.length > 0 && (
+                <>
+                  <TagPinned
+                    nodes={pinnedList}
+                    activeTag={activeTag}
+                    onSelect={onSelectTag}
+                    onTagAction={onTagAction}
+                  />
+                  <div className="side-label tag-all-label !px-0">{COPY.allTagsTitle}</div>
+                </>
+              )}
               <TagTree
                 nodes={filter ? filter.nodes : tagTree}
                 activeTag={activeTag}

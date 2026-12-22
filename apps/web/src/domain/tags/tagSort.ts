@@ -25,13 +25,10 @@ export function toSortTree(nodes: TagNode[]): SortNode[] {
   }));
 }
 
-/** 默认排序：置顶在前，其余按卡片数倒序、名称升序；忽略已有自定义顺序 */
+/** 默认排序：按卡片数倒序、名称升序；忽略已有自定义顺序（置顶不影响顺序） */
 export function defaultSortTree(nodes: TagNode[]): SortNode[] {
   return [...nodes]
-    .sort((a, b) => {
-      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-      return b.totalCount - a.totalCount || a.name.localeCompare(b.name, 'zh-CN');
-    })
+    .sort((a, b) => b.totalCount - a.totalCount || a.name.localeCompare(b.name, 'zh-CN'))
     .map((n) => ({
       key: n.key,
       name: n.name,
@@ -72,13 +69,12 @@ function replaceSiblings(
   );
 }
 
-/** 同级内上移/下移一格；越界或跨置顶边界时原样返回 */
+/** 同级内上移/下移一格；越界时原样返回 */
 export function moveTagBy(tree: SortNode[], key: string, delta: -1 | 1): SortNode[] {
   const ref = findSiblings(tree, key);
   if (!ref) return tree;
   const target = ref.index + delta;
   if (target < 0 || target >= ref.list.length) return tree;
-  if (ref.list[target]!.pinned !== ref.list[ref.index]!.pinned) return tree;
   const next = [...ref.list];
   [next[ref.index], next[target]] = [next[target]!, next[ref.index]!];
   return replaceSiblings(tree, ref.parentKey, () => next);
@@ -89,20 +85,19 @@ export function canMoveTag(tree: SortNode[], key: string, delta: -1 | 1): boolea
   const ref = findSiblings(tree, key);
   if (!ref) return false;
   const target = ref.index + delta;
-  if (target < 0 || target >= ref.list.length) return false;
-  return ref.list[target]!.pinned === ref.list[ref.index]!.pinned;
+  return target >= 0 && target < ref.list.length;
 }
 
-/** 是否可把 dragKey 拖到 targetKey 前/后：必须同一父级、同一置顶分组且不是自身 */
+/** 是否可把 dragKey 拖到 targetKey 前/后：必须同一父级且不是自身 */
 export function canDropTag(tree: SortNode[], dragKey: string, targetKey: string): boolean {
   if (dragKey === targetKey) return false;
   const from = findSiblings(tree, dragKey);
   const to = findSiblings(tree, targetKey);
   if (!from || !to || from.parentKey !== to.parentKey) return false;
-  return from.list[from.index]!.pinned === to.list[to.index]!.pinned;
+  return true;
 }
 
-/** 把 dragKey 移到 targetKey 的前/后（仅同级同组） */
+/** 把 dragKey 移到 targetKey 的前/后（仅同级） */
 export function moveTagTo(
   tree: SortNode[],
   dragKey: string,

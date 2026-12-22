@@ -7,7 +7,6 @@ import {
   expandActiveChain,
   isTagOpen,
   loadTagOverrides,
-  pinnedAncestorKeys,
   saveTagOverrides,
   setTagOpen,
   type TagOverrides,
@@ -24,6 +23,8 @@ interface Props {
   query?: string;
   /** 命中标签 key（用于高亮命中段名） */
   matched?: ReadonlySet<string>;
+  /** 置顶分组已单独成块：行内不再重复显示图钉 */
+  hidePin?: boolean;
 }
 
 interface TreeState {
@@ -51,8 +52,8 @@ function Highlight({ text, needle }: { text: string; needle: string }) {
   );
 }
 
-/** 侧栏多级标签树：顶层默认展开、更深层默认折叠；激活/置顶祖先链自动展开且可手动收起；支持搜索高亮与方向键导航 */
-function TagTreeInner({ nodes, activeTag, onSelect, onTagAction, query, matched }: Props) {
+/** 侧栏多级标签树：顶层默认展开、更深层默认折叠；激活祖先链自动展开且可手动收起；支持搜索高亮与方向键导航 */
+function TagTreeInner({ nodes, activeTag, onSelect, onTagAction, query, matched, hidePin }: Props) {
   const [treeState, setTreeState] = useState<TreeState>(() => ({
     overrides: expandActiveChain(loadTagOverrides(), activeTag),
     activeTag,
@@ -70,8 +71,7 @@ function TagTreeInner({ nodes, activeTag, onSelect, onTagAction, query, matched 
     setTreeState({ overrides, activeTag });
   }
 
-  const pinnedAncestors = useMemo(() => pinnedAncestorKeys(nodes), [nodes]);
-  const autoOpen = useMemo(() => autoOpenKeys(activeTag, pinnedAncestors), [activeTag, pinnedAncestors]);
+  const autoOpen = useMemo(() => autoOpenKeys(activeTag), [activeTag]);
 
   useEffect(() => {
     saveTagOverrides(overrides);
@@ -208,7 +208,7 @@ function TagTreeInner({ nodes, activeTag, onSelect, onTagAction, query, matched 
                   </span>
                 </span>
                 <span className="tag-row-meta">
-                  {node.pinned && <IconPin size={11} className="tag-pin" />}
+                  {node.pinned && !hidePin && <IconPin size={11} className="tag-pin" />}
                   <span className="tag-count tabular">{node.totalCount}</span>
                 </span>
               </button>

@@ -278,7 +278,7 @@ interface MutableTagNode {
   children: Map<string, MutableTagNode>;
 }
 
-/** 由正文标签构建多级树：缺失的前缀自动补齐；父节点计数按卡片去重聚合子树；置顶标签同级排前 */
+/** 由正文标签构建多级树：缺失的前缀自动补齐；父节点计数按卡片去重聚合子树；置顶不改变树内排序 */
 export function buildTagTree(notes: NoteView[], meta: TagMetaMap = {}): TagNode[] {
   const roots = new Map<string, MutableTagNode>();
   for (const n of activeNotes(notes)) {
@@ -327,7 +327,6 @@ function toTagNodes(map: Map<string, MutableTagNode>, meta: TagMetaMap): TagNode
       children: toTagNodes(m.children, meta),
     }))
     .sort((a, b) => {
-      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
       if (a.order !== null || b.order !== null) {
         if (a.order === null) return 1;
         if (b.order === null) return -1;
@@ -343,6 +342,19 @@ export function findTagNode(nodes: TagNode[], key: string): TagNode | null {
     if (key.startsWith(`${node.key}/`)) return findTagNode(node.children, key);
   }
   return null;
+}
+
+/** 置顶标签单独一块的扁平列表：按树内先序收集，显示完整路径且不带子级 */
+export function pinnedTagList(nodes: readonly TagNode[]): TagNode[] {
+  const out: TagNode[] = [];
+  const walk = (list: readonly TagNode[]) => {
+    for (const node of list) {
+      if (node.pinned) out.push({ ...node, segment: node.name, children: [] });
+      walk(node.children);
+    }
+  };
+  walk(nodes);
+  return out;
 }
 
 /** 从顶层到自身的 key 链，如 `a/b/c` → `['a', 'a/b', 'a/b/c']` */

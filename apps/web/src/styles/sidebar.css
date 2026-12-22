@@ -363,6 +363,41 @@
       transform var(--dur-fast) var(--ease);
   }
 
+  /* 置顶标签独立分组：小标题可折叠并记住状态；没有置顶标签时整块不渲染 */
+  .tag-pinned {
+    margin-bottom: 10px;
+  }
+
+  .tag-pinned-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 2px;
+    padding: 4px 0;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    color: var(--ink-muted-strong);
+    transition: color var(--dur-fast) ease;
+  }
+
+  .tag-pinned-toggle:hover,
+  .tag-pinned-toggle:focus-visible {
+    color: var(--ink);
+  }
+
+  .tag-pinned-caret {
+    transition: transform var(--dur-fast) var(--ease);
+  }
+
+  .tag-pinned-toggle[aria-expanded='false'] .tag-pinned-caret {
+    transform: rotate(-90deg);
+  }
+
+  .tag-all-label {
+    margin-bottom: 2px;
+  }
+
   /* 标签树：整行圆角高亮；悬停/聚焦时展开箭头顶替 #、计数换成「…」；子级缩进 + 连续引导线 */
   .tag-list,
   .tag-children {

@@ -1,9 +1,10 @@
 /** 侧栏标签树展开状态：手动覆盖优先于自动展开；激活链变化时重新展开；覆盖集合持久化到 localStorage。 */
-import { tagAncestors, type TagNode } from '../notes/view.ts';
+import { tagAncestors } from '../notes/view.ts';
 
 export type TagOverrides = ReadonlyMap<string, boolean>;
 
 const STORAGE_KEY = 'note.tagTree.open.v1';
+const PINNED_OPEN_KEY = 'note.tagTree.pinnedOpen.v1';
 const MAX_ENTRIES = 500;
 
 interface StorageLike {
@@ -58,25 +59,28 @@ export function saveTagOverrides(overrides: TagOverrides, storage: StorageLike |
   }
 }
 
-/** 置顶标签的祖先链（不含置顶节点自身）：让置顶项可见，但不强行展开它自己的子级 */
-export function pinnedAncestorKeys(nodes: readonly TagNode[]): Set<string> {
-  const out = new Set<string>();
-  const walk = (list: readonly TagNode[]) => {
-    for (const node of list) {
-      if (node.pinned) {
-        const chain = tagAncestors(node.key);
-        for (let i = 0; i < chain.length - 1; i += 1) out.add(chain[i]!);
-      }
-      walk(node.children);
-    }
-  };
-  walk(nodes);
-  return out;
+/** 侧栏「置顶标签」分组默认展开；折叠状态持久化到 localStorage */
+export function loadPinnedGroupOpen(storage: StorageLike | null = defaultStorage()): boolean {
+  if (!storage) return true;
+  try {
+    return storage.getItem(PINNED_OPEN_KEY) !== '0';
+  } catch {
+    return true;
+  }
 }
 
-/** 自动展开集合：激活标签与置顶标签的祖先链（都不含节点自身） */
-export function autoOpenKeys(activeTag: string | null, pinnedAncestors: ReadonlySet<string>): Set<string> {
-  const out = new Set<string>(pinnedAncestors);
+export function savePinnedGroupOpen(open: boolean, storage: StorageLike | null = defaultStorage()): void {
+  if (!storage) return;
+  try {
+    storage.setItem(PINNED_OPEN_KEY, open ? '1' : '0');
+  } catch {
+    // 存储不可用时只影响记忆，不影响折叠
+  }
+}
+
+/** 自动展开集合：激活标签的祖先链（不含节点自身） */
+export function autoOpenKeys(activeTag: string | null): Set<string> {
+  const out = new Set<string>();
   if (activeTag) {
     const chain = tagAncestors(activeTag);
     for (let i = 0; i < chain.length - 1; i += 1) out.add(chain[i]!);

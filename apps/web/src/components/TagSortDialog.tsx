@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type DragEvent as ReactDragEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type DragEvent as ReactDragEvent, type ReactNode } from 'react';
 import { COPY, tagSortMoved } from '../design/copy.ts';
 import type { TagNode } from '../domain/notes/view.ts';
 import {
@@ -126,102 +126,96 @@ export function TagSortDialog({ nodes, onClose, onSave }: Props) {
     setDrop(null);
   };
 
-  const renderRows = (list: SortNode[]): ReactNode => {
-    // 第一个置顶标签之后、首个普通标签之前画一条发丝线，提示拖拽/上下移动不会跨过置顶分组
-    const pinnedEnd = list.findIndex((n, i) => i > 0 && !n.pinned && list[i - 1]!.pinned);
-    return list.map((node, index) => {
+  const renderRows = (list: SortNode[]): ReactNode =>
+    list.map((node) => {
       const hasChildren = node.children.length > 0;
       const open = hasChildren && expanded.has(node.key);
       const dropCls = drop?.key === node.key ? ` is-drop-${drop.pos}` : '';
       return (
-        <Fragment key={node.key}>
-          {index === pinnedEnd && <li className="sort-sep" aria-hidden="true" />}
-          <li className="sort-node">
-            <div
-              className={`tag-row sort-item${dragKey === node.key ? ' is-dragging' : ''}${dropCls}`}
-              draggable
-              onDragStart={(e) => onDragStart(e, node.key)}
-              onDragOver={(e) => onDragOver(e, node.key)}
-              onDrop={(e) => onDrop(e, node.key)}
-              onDragEnd={endDrag}
+        <li key={node.key} className="sort-node">
+          <div
+            className={`tag-row sort-item${dragKey === node.key ? ' is-dragging' : ''}${dropCls}`}
+            draggable
+            onDragStart={(e) => onDragStart(e, node.key)}
+            onDragOver={(e) => onDragOver(e, node.key)}
+            onDrop={(e) => onDrop(e, node.key)}
+            onDragEnd={endDrag}
+          >
+            <button
+              type="button"
+              ref={(el) => {
+                if (el) handles.current.set(node.key, el);
+                else handles.current.delete(node.key);
+              }}
+              className="sort-handle"
+              aria-label={`${COPY.tagSortDrag}：${node.name}`}
+              aria-describedby={hintId}
+              title={COPY.tagSortDrag}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  moveBy(node.key, node.name, -1);
+                } else if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  moveBy(node.key, node.name, 1);
+                }
+              }}
             >
+              <IconGrip />
+            </button>
+            {hasChildren ? (
               <button
                 type="button"
-                ref={(el) => {
-                  if (el) handles.current.set(node.key, el);
-                  else handles.current.delete(node.key);
-                }}
-                className="sort-handle"
-                aria-label={`${COPY.tagSortDrag}：${node.name}`}
-                aria-describedby={hintId}
-                title={COPY.tagSortDrag}
-                onKeyDown={(e) => {
-                  if (e.key === 'ArrowUp') {
-                    e.preventDefault();
-                    moveBy(node.key, node.name, -1);
-                  } else if (e.key === 'ArrowDown') {
-                    e.preventDefault();
-                    moveBy(node.key, node.name, 1);
-                  }
-                }}
+                className="sort-caret"
+                aria-expanded={open}
+                aria-label={`${open ? COPY.tagCollapse : COPY.tagExpand} ${node.name}`}
+                onClick={() => toggle(node.key)}
               >
-                <IconGrip />
+                <IconCaret size={10} />
               </button>
-              {hasChildren ? (
-                <button
-                  type="button"
-                  className="sort-caret"
-                  aria-expanded={open}
-                  aria-label={`${open ? COPY.tagCollapse : COPY.tagExpand} ${node.name}`}
-                  onClick={() => toggle(node.key)}
-                >
-                  <IconCaret size={10} />
-                </button>
-              ) : (
-                <span className="tag-lead" aria-hidden="true">
-                  {node.icon ? (
-                    <span className="tag-glyph">{node.icon}</span>
-                  ) : (
-                    <span className="tag-hash">#</span>
-                  )}
-                </span>
-              )}
-              <span className="tag-item-label">
-                <span className="tag-name">{node.segment}</span>
+            ) : (
+              <span className="tag-lead" aria-hidden="true">
+                {node.icon ? (
+                  <span className="tag-glyph">{node.icon}</span>
+                ) : (
+                  <span className="tag-hash">#</span>
+                )}
               </span>
-              <span className="tag-row-meta">
-                {node.pinned && <IconPin size={11} className="tag-pin" />}
-                <span className="tag-count tabular">{node.totalCount}</span>
-              </span>
-              <span className="sort-moves">
-                <button
-                  type="button"
-                  className="sort-move"
-                  aria-label={`${COPY.tagSortUp}：${node.name}`}
-                  title={COPY.tagSortUp}
-                  disabled={!canMoveTag(tree, node.key, -1)}
-                  onClick={() => moveBy(node.key, node.name, -1)}
-                >
-                  <IconChevron size={12} className="sort-up" />
-                </button>
-                <button
-                  type="button"
-                  className="sort-move"
-                  aria-label={`${COPY.tagSortDown}：${node.name}`}
-                  title={COPY.tagSortDown}
-                  disabled={!canMoveTag(tree, node.key, 1)}
-                  onClick={() => moveBy(node.key, node.name, 1)}
-                >
-                  <IconChevron size={12} className="sort-down" />
-                </button>
-              </span>
-            </div>
-            {open && <ul className="tag-children">{renderRows(node.children)}</ul>}
-          </li>
-        </Fragment>
+            )}
+            <span className="tag-item-label">
+              <span className="tag-name">{node.segment}</span>
+            </span>
+            <span className="tag-row-meta">
+              {node.pinned && <IconPin size={11} className="tag-pin" />}
+              <span className="tag-count tabular">{node.totalCount}</span>
+            </span>
+            <span className="sort-moves">
+              <button
+                type="button"
+                className="sort-move"
+                aria-label={`${COPY.tagSortUp}：${node.name}`}
+                title={COPY.tagSortUp}
+                disabled={!canMoveTag(tree, node.key, -1)}
+                onClick={() => moveBy(node.key, node.name, -1)}
+              >
+                <IconChevron size={12} className="sort-up" />
+              </button>
+              <button
+                type="button"
+                className="sort-move"
+                aria-label={`${COPY.tagSortDown}：${node.name}`}
+                title={COPY.tagSortDown}
+                disabled={!canMoveTag(tree, node.key, 1)}
+                onClick={() => moveBy(node.key, node.name, 1)}
+              >
+                <IconChevron size={12} className="sort-down" />
+              </button>
+            </span>
+          </div>
+          {open && <ul className="tag-children">{renderRows(node.children)}</ul>}
+        </li>
       );
-    });
-  };
+  });
 
   return (
     <DialogShell title={COPY.tagSortTitle} onClose={onClose} panelClassName="tag-sort-panel">
