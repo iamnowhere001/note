@@ -95,7 +95,7 @@ export function SettingsSmart() {
             title={
               <span className="smart-cap-title">
                 {COPY.walkGuideSettingTitle}
-                <span className={`smart-state${walkGuide ? ' is-on' : ''}`}>
+                <span className={`walk-guide-state${walkGuide ? ' is-on' : ''}`}>
                   {walkGuide ? COPY.smartStateOn : COPY.smartStateOff}
                 </span>
               </span>

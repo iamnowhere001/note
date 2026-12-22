@@ -94,7 +94,10 @@ export function walkTrailLink(via: 'start' | 'drift' | 'trace', score: number | 
 
 /** 足迹节点读屏文案 */
 export function walkTrailNodeLabel(step: number, date: string, current: boolean): string {
-  return current ? `第 ${step} 步 · ${date} · 当前` : `第 ${step} 步 · ${date} · 回到这一步`;
+  const index = String(step).padStart(2, '0');
+  // 以可见文本（序号 + 日期）开头，读屏名称包含可见文字（WCAG 2.5.3 label-content-name-mismatch）
+  const head = `${index} ${date} · 第 ${step} 步`;
+  return current ? `${head} · 当前` : `${head} · 回到这一步`;
 }
 
 /* ---------- 沿途一问（本机提示模板，后续可由大模型批注替换） ---------- */

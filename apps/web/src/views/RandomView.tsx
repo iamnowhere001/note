@@ -79,6 +79,7 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
   const lastStep: WalkStep | null = trail.length > 0 ? trail[trail.length - 1]! : null;
   const current = lastStep ? poolById.get(lastStep.noteId) ?? null : null;
   const visitedIds = useMemo(() => trail.map((step) => step.noteId), [trail]);
+  const visitedSet = useMemo(() => new Set(visitedIds), [visitedIds]);
   const candidates = useMemo(() => {
     if (mode !== 'trace' || current === null) return [];
     return rankWalkCandidates(current, pool, {
@@ -144,14 +145,25 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
   );
 
   const driftNext = useCallback(() => {
+    // 足迹是一条不重复的简单路径：随缘先翻还没走过的卡；整池都走过一圈时重新洗牌开一程
+    const fresh = pool.filter((note) => !visitedSet.has(note.id));
+    if (fresh.length > 0) {
+      const picked = driftPick(fresh, null, recent);
+      if (!picked) return;
+      setSummaryOpen(false);
+      setDirection(trail.length === 0 ? 'none' : 'next');
+      setTrailRaw([...trail, trail.length === 0 ? startStep(picked.id) : driftStep(picked.id)]);
+      remember(picked.id);
+      return;
+    }
     const picked = driftPick(pool, current?.id ?? null, recent);
     if (!picked) return;
-    const step = trail.length === 0 ? startStep(picked.id) : driftStep(picked.id);
     setSummaryOpen(false);
-    setDirection(trail.length === 0 ? 'none' : 'next');
-    setTrailRaw([...trail, step]);
+    setDirection('none');
+    setTrailRaw([startStep(picked.id)]);
+    setUsedEdges([]);
     remember(picked.id);
-  }, [pool, current, recent, trail, remember]);
+  }, [pool, current, recent, trail, visitedSet, remember]);
 
   const advance = useCallback(() => {
     if (mode === 'trace') {

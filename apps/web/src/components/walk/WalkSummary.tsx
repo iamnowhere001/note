@@ -77,7 +77,6 @@ export function WalkSummary({ trail, poolById, summary, onResume, onAgain, onBac
               className="walk-summary-item"
               onClick={() => onResume(index)}
               title={COPY.walkSummaryResume}
-              aria-label={`${COPY.walkSummaryResume}：${walkSnippet(note.content, 24) || COPY.walkImageOnly}`}
             >
               <span className="walk-summary-item-index tabular" aria-hidden="true">
                 {String(index + 1).padStart(2, '0')}
@@ -86,6 +85,7 @@ export function WalkSummary({ trail, poolById, summary, onResume, onAgain, onBac
               <span className="walk-summary-item-date tabular" aria-hidden="true">
                 {formatCardTime(note.createdAt)}
               </span>
+              <span className="sr-only">{COPY.walkSummaryResume}</span>
             </button>
           </li>
         ))}

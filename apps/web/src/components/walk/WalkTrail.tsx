@@ -37,7 +37,7 @@ export function WalkTrail({ trail, poolById, now, onJump, variant }: Props) {
                 <span className="walk-trail-dot" aria-hidden="true" />
                 <span className="walk-trail-index tabular" aria-hidden="true">
                   {String(i + 1).padStart(2, '0')}
-                </span>
+                </span>{' '}
                 <span className="walk-trail-date tabular" aria-hidden="true">
                   {date}
                 </span>
