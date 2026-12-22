@@ -315,6 +315,10 @@ export function trashDaysLeftText(days: number): string {
   return `还有 ${days} 天到期`;
 }
 
+export function trashClearConfirmText(count: number): string {
+  return `确定清空回收站中的 ${count} 张笔记吗？清空后不可恢复。`;
+}
+
 export function tagExported(filename: string): string {
   return `已导出 ${filename}`;
 }

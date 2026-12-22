@@ -9,6 +9,7 @@ import {
   dayLabel,
   filterByTag,
   formatCardTime,
+  formatDateTimeSec,
   formatMonthDayTime,
   groupByDay,
   monthly,
@@ -257,6 +258,11 @@ describe('主页面参考 flomo（M4-06）', () => {
   it('formatCardTime 输出完整日期时间 YYYY-MM-DD HH:mm', () => {
     expect(formatCardTime(new Date(2026, 10, 27, 9, 16).getTime())).toBe('2026-11-27 09:16');
     expect(formatCardTime(new Date(2025, 0, 5, 0, 3).getTime())).toBe('2025-01-05 00:03');
+  });
+
+  it('formatDateTimeSec 用于回收站「删除于」：精确到秒并补零', () => {
+    expect(formatDateTimeSec(new Date(2026, 11, 21, 14, 10, 15).getTime())).toBe('2026-12-21 14:10:15');
+    expect(formatDateTimeSec(new Date(2025, 0, 5, 0, 3, 4).getTime())).toBe('2025-01-05 00:03:04');
   });
 
   it('splitCardTags 把行首、句中、句末标签剥离到顶部胶囊，正文不留下空洞', () => {

@@ -56,6 +56,13 @@ describe('hash 路由解析', () => {
     expect(parseHash('#/topic/')).toEqual(plain('all'));
   });
 
+  it('认知地图是一级视图：#/map 与旧深链 #/random/map 都进入地图，随机漫步仍独立', () => {
+    expect(parseHash('#/map')).toEqual(plain('map'));
+    expect(parseHash('#/map/')).toEqual(plain('map'));
+    expect(parseHash('#/random/map')).toEqual(plain('map'));
+    expect(parseHash('#/random')).toEqual(plain('random'));
+  });
+
   it('学习路由：地图、体检与讲次深链，非法编码不抛异常', () => {
     expect(parseHash('#/learn')).toEqual(plain('learn'));
     expect(parseHash('#/learn/')).toEqual(plain('learn'));

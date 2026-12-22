@@ -48,6 +48,8 @@ export interface PendingMutation {
   noteId: string;
   baseRev: number;
   editSeq: number;
+  /** put（缺省）= 普通写入；delete = 回收站彻底删除（ADR-0029） */
+  kind?: 'put' | 'delete';
   payload: {
     content: string;
     createdAt: number;
@@ -202,7 +204,7 @@ export function noteFromSnapshot(snapshot: NoteSnapshot): LocalNote {
   };
 }
 
-function payloadOf(note: LocalNote) {
+export function payloadOf(note: LocalNote): PendingMutation['payload'] {
   return {
     content: note.content,
     createdAt: note.clientCreatedAt,
@@ -231,6 +233,15 @@ export function ensurePending(store: NoteStore, note: LocalNote, now: number, ne
 }
 
 export function toNoteMutation(p: PendingMutation): MutationInput {
+  if (p.kind === 'delete') {
+    return {
+      mutationId: p.mutationId,
+      type: 'note.delete',
+      noteId: p.noteId,
+      baseRev: p.baseRev,
+      editSeq: p.editSeq,
+    };
+  }
   return {
     mutationId: p.mutationId,
     type: 'note.put',

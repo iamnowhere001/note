@@ -45,7 +45,9 @@ function unique<T>(list: T[]): T[] {
 /** 常数次读查询预取整批所需状态（≤ 5 次单条 SQL，不随 mutation 数量线性增长） */
 async function prefetchBatch(db: Env['DB'], mutations: Array<z.infer<typeof mutationSchema>>): Promise<Prefetched> {
   const mutationIds = unique(mutations.map((m) => m.mutationId));
-  const noteIds = unique(mutations.filter((m) => m.type === 'note.put').map((m) => m.noteId));
+  const noteIds = unique(
+    mutations.filter((m) => m.type === 'note.put' || m.type === 'note.delete').map((m) => m.noteId),
+  );
   const baseRevs = unique(
     mutations.filter((m) => m.type === 'note.put' && m.baseRev > 0).map((m) => m.type === 'note.put' ? m.baseRev : 0),
   );

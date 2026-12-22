@@ -220,6 +220,49 @@ describe('同步协议：push / pull / 冲突 / gone', () => {
     expect(body.changes.some((c) => c.entityId === id)).toBe(false);
   });
 
+  it('彻底删除（note.delete）：物理删除主表与版本、下发 op=delete 变更、重试幂等；远端已恢复时返回 conflict', async () => {
+    const id = crypto.randomUUID();
+    await push(h, a.token, a.deviceId, [newNoteMutation({ noteId: id }, { content: '将被彻底删除' })]);
+    // 先移入回收站 rev2
+    await push(h, a.token, a.deviceId, [
+      { mutationId: crypto.randomUUID(), type: 'note.put', noteId: id, baseRev: 1, editSeq: 2, payload: { content: '将被彻底删除', createdAt: 1_766_000_000_000, pinned: false, deletedAt: 1_766_000_100_000, conflictOf: null, attachmentIds: [] } },
+    ]);
+    const delMut = { mutationId: crypto.randomUUID(), type: 'note.delete', noteId: id, baseRev: 2, editSeq: 3 };
+    const res = await push(h, a.token, a.deviceId, [delMut]);
+    const r = (res.body.results as Array<Record<string, unknown>>)[0]!;
+    expect(r.status).toBe('applied');
+    expect(r.note).toBeNull();
+    expect(rawGet(h.db, 'SELECT id FROM notes WHERE id = ?', id)).toBeUndefined();
+    expect(rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM note_revisions WHERE note_id = ?', id)?.n).toBe(0);
+
+    // 同一 mutationId 重试 → duplicate；换新 mutationId 再删 → applied（幂等）
+    const retry = await push(h, a.token, a.deviceId, [delMut]);
+    expect((retry.body.results as Array<Record<string, unknown>>)[0]).toMatchObject({ status: 'duplicate', note: null });
+    const again = await push(h, a.token, a.deviceId, [{ ...delMut, mutationId: crypto.randomUUID() }]);
+    expect((again.body.results as Array<Record<string, unknown>>)[0]).toMatchObject({ status: 'applied', note: null });
+
+    // B 拉取到 op=delete 变更且无 note 快照
+    const pull = (await (await h.request('/api/v1/sync/pull?after=0&limit=100', { token: b.token })).json()) as { changes: Array<Record<string, unknown>> };
+    const del = pull.changes.find((c) => c.entityId === id && c.op === 'delete');
+    expect(del).toMatchObject({ entityType: 'note', entityId: id, op: 'delete', rev: 3 });
+    expect(del!.note).toBeUndefined();
+    const snapRes = (await (await h.request('/api/v1/sync/snapshot?limit=100', { token: b.token })).json()) as { notes: Array<{ id: string }> };
+    expect(snapRes.notes.some((n) => n.id === id)).toBe(false);
+  });
+
+  it('彻底删除遇到其他设备已更新（仍在使用）→ conflict 回传远端快照，不删除', async () => {
+    const id = crypto.randomUUID();
+    await push(h, a.token, a.deviceId, [newNoteMutation({ noteId: id }, { content: 'A 删除前' })]);
+    await push(h, b.token, b.deviceId, [
+      { mutationId: crypto.randomUUID(), type: 'note.put', noteId: id, baseRev: 1, editSeq: 2, payload: { content: 'B 设备刚编辑过', createdAt: 1_766_000_000_000, pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] } },
+    ]);
+    const res = await push(h, a.token, a.deviceId, [{ mutationId: crypto.randomUUID(), type: 'note.delete', noteId: id, baseRev: 1 }]);
+    const r = (res.body.results as Array<Record<string, unknown>>)[0]!;
+    expect(r.status).toBe('conflict');
+    expect(r.note).toMatchObject({ id, content: 'B 设备刚编辑过', rev: 2 });
+    expect(rawGet(h.db, 'SELECT id FROM notes WHERE id = ?', id)).toBeTruthy();
+  });
+
   it('pull 同一页同一卡片去重只给最新快照；快照接口按 id 游标翻页并给出 snapshotCursor', async () => {
     const id = newNoteMutation({}, { content: 'v1 去重测试' }).noteId as string;
     await push(h, a.token, a.deviceId, [newNoteMutation({ noteId: id }, { content: 'v1 去重测试' })]);

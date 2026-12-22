@@ -134,10 +134,16 @@ const localV4 = /* sql */ `
 ALTER TABLE notes ADD COLUMN unlock_at INTEGER;
 `;
 
+/** v5（M44-01 / ADR-0029）：待发 mutation 类型（put 写入 / delete 彻底删除） */
+const localV5 = /* sql */ `
+ALTER TABLE pending_mutations ADD COLUMN kind TEXT NOT NULL DEFAULT 'put';
+`;
+
 export const LOCAL_MIGRATIONS = [
   { version: 1, name: 'init', sql: localV1 },
   { version: 2, name: 'sync_columns', sql: localV2 },
   { version: 3, name: 'note_history', sql: localV3 },
   { version: 4, name: 'time_capsule', sql: localV4 },
+  { version: 5, name: 'pending_kind', sql: localV5 },
 ];
 export const LATEST_LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS[LOCAL_MIGRATIONS.length - 1]!.version;

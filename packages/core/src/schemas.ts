@@ -50,6 +50,15 @@ export const mutationSchema = z.discriminatedUnion('type', [
     payload: settingPutPayloadSchema,
     clientAt: z.number().int().nonnegative().optional(),
   }),
+  // 回收站彻底删除（ADR-0029）：物理删除服务端卡片并由 changes 下发 op=delete
+  z.object({
+    mutationId: uuidSchema,
+    type: z.literal('note.delete'),
+    noteId: uuidSchema,
+    baseRev: z.number().int().nonnegative(),
+    editSeq: z.number().int().nonnegative().optional(),
+    clientAt: z.number().int().nonnegative().optional(),
+  }),
 ]);
 
 export const pushRequestSchema = z.object({

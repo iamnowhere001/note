@@ -227,6 +227,11 @@ describe('LocalDb 卡片 CRUD 与同步状态', () => {
     expect(db.listPending()).toHaveLength(1);
     db.deletePending('a');
     expect(db.getPending('a')).toBeNull();
+    // 彻底删除待发（kind=delete）往返保留类型（ADR-0029）
+    const del: PendingMutation = { ...p, mutationId: 'm3', kind: 'delete' };
+    db.putPending(del);
+    expect(db.getPending('a')).toEqual(del);
+    db.deletePending('a');
 
     const setting = { value: { reviewCount: 5 }, serverRev: 2, dirty: true, localEditSeq: 7, pending: null };
     db.putSetting(setting);

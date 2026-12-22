@@ -1274,4 +1274,136 @@
       display: none;
     }
   }
+
+  /* ---------- 回收站（M44-01 / ADR-0029） ---------- */
+  .trash-clear-trigger {
+    color: var(--danger);
+  }
+
+  .trash-clear-trigger:hover:not(:disabled) {
+    color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 10%, transparent);
+  }
+
+  .trash-clear-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 2px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--danger) 30%, var(--line-hair));
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--danger) 6%, var(--surface));
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--ink);
+  }
+
+  .trash-clear-bar > svg {
+    flex-shrink: 0;
+    color: var(--danger);
+  }
+
+  .trash-clear-bar-text {
+    flex: 1;
+    min-width: 0;
+    letter-spacing: 0.02em;
+    text-wrap: pretty;
+  }
+
+  .trash-clear-bar-actions {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .trash-empty {
+    padding: 84px 16px;
+    text-align: center;
+  }
+
+  .trash-empty .empty-state {
+    padding: 0;
+  }
+
+  .trash-empty .empty-state-hint {
+    margin-top: 8px;
+  }
+
+  /* 回收站里「…」是唯一入口：桌面端也常显，不再等悬停才出现 */
+  .trash-view .memo-more {
+    opacity: 0.85;
+  }
+
+  .trash-view .memo-more:hover,
+  .trash-view .memo-more:focus-visible {
+    opacity: 1;
+  }
+
+  .trash-deleted-at {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+  }
+
+  .trash-expiry {
+    white-space: nowrap;
+  }
+
+  .trash-expiry.is-soon {
+    font-weight: 500;
+    color: var(--danger);
+  }
+
+  .trash-menu {
+    width: 168px;
+  }
+
+  .trash-confirm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    margin-top: 8px;
+    padding: 8px 10px 8px 12px;
+    border: 1px solid color-mix(in srgb, var(--danger) 24%, transparent);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--danger) 7%, transparent);
+  }
+
+  .trash-confirm-text {
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    color: var(--danger);
+  }
+
+  .trash-confirm-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+  }
+
+  .memo-act.trash-confirm-danger {
+    font-weight: 600;
+    color: var(--danger);
+  }
+
+  .memo-act.trash-confirm-danger:hover:not(:disabled),
+  .memo-act.trash-confirm-danger:focus-visible {
+    color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 12%, transparent);
+  }
+
+  @media (max-width: 767px) {
+    .trash-clear-bar {
+      flex-wrap: wrap;
+    }
+
+    .trash-clear-bar-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
 }

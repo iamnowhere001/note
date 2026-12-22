@@ -89,7 +89,13 @@ export async function handlePull(env: Env, after: number, requestedLimit: number
       continue;
     }
     const row = notes.get(r.entity_id);
-    if (!row) continue;
+    if (!row) {
+      // 彻底删除（ADR-0029）：主表已无行，仅下发 op=delete 让各设备删除本地副本
+      if (r.op === 'delete') {
+        changes.push({ seq: r.seq, entityType: 'note', entityId: r.entity_id, op: 'delete', rev: r.rev });
+      }
+      continue;
+    }
     const snap = snapshotOf(row);
     changes.push({
       seq: r.seq,

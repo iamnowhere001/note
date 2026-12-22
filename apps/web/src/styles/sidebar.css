@@ -353,14 +353,6 @@
     font-weight: 600;
   }
 
-  /* 主导航子项（随机漫步 › 认知地图）：借用 .nav-item 配色，缩进后略收紧一档 */
-  .nav-children .nav-item-sub {
-    gap: 7px;
-    min-height: 32px;
-    padding: 0 8px;
-    font-size: 12.5px;
-  }
-
   .nav-icon {
     flex: none;
     color: var(--ink-muted-strong);

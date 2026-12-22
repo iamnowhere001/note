@@ -104,7 +104,6 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
       <div className="page-head map-head">
         <div className="page-head-main">
           <h1 className="page-title">
-            {COPY.navRandom} <span className="text-[var(--ink-muted)]">·</span>{' '}
             <span className="text-[var(--accent)]">{COPY.navCognitiveMap}</span>
           </h1>
           <p className="page-sub map-sub">{mapSubtitle(map.total, map.regions.length)}</p>

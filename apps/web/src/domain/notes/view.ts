@@ -83,6 +83,11 @@ export function formatCardTime(ts: number): string {
   return `${dateKey(ts)} ${formatTime(ts)}`;
 }
 
+/** 回收站「删除于」：精确到秒 YYYY-MM-DD HH:mm:ss（同一分钟内反复删除也能分辨先后） */
+export function formatDateTimeSec(ts: number): string {
+  return `${dateKey(ts)} ${formatTime(ts)}:${String(new Date(ts).getSeconds()).padStart(2, '0')}`;
+}
+
 /**
  * 卡片展示用：把正文里的 `#标签` 剥离出来，交给卡片顶部胶囊行（标签去重保序）。
  * 剥离时连同标签后紧跟的一个空格 / 独占行时的换行一起移除，避免正文留下空洞；多行结构保留。

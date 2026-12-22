@@ -3,9 +3,10 @@ import { COPY, tagLinkTitle, trashDaysLeftText } from '../design/copy.ts';
 import { trashStatus } from '../domain/notes/trash.ts';
 import { noteLink } from '../app/tauri.ts';
 import { findRelated, getRelatedPool } from '../domain/notes/related.ts';
-import { formatCardTime, formatFullDate, splitCardTags, type NoteView } from '../domain/notes/view.ts';
+import { formatCardTime, formatDateTimeSec, formatFullDate, splitCardTags, type NoteView } from '../domain/notes/view.ts';
 import { IconCheck, IconMore, IconPin, IconSpark } from './Icon.tsx';
 import { MemoMenu, type CopiedKind } from './MemoMenu.tsx';
+import { TrashMenu } from './TrashMenu.tsx';
 import { AttachmentGrid } from './AttachmentGrid.tsx';
 import { RichContent } from './rich/RichContent.tsx';
 import { MemoEditFields } from './MemoEditFields.tsx';
@@ -71,7 +72,7 @@ function MemoCardInner({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [copied, setCopied] = useState<CopiedKind>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
-  const confirmRef = useRef<HTMLButtonElement>(null);
+  const confirmCancelRef = useRef<HTMLButtonElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const itemRef = useRef<HTMLLIElement>(null);
   const copyTimer = useRef<number | null>(null);
@@ -112,7 +113,8 @@ function MemoCardInner({
   }, [editing, keepPosition]);
 
   useEffect(() => {
-    if (confirmDelete) confirmRef.current?.focus();
+    // 破坏性确认默认把焦点放在「取消」，避免连按回车误删
+    if (confirmDelete) confirmCancelRef.current?.focus({ preventScroll: true });
   }, [confirmDelete]);
 
   useEffect(() => {
@@ -246,9 +248,19 @@ function MemoCardInner({
                   {selected && <IconCheck size={12} />}
                 </button>
               )}
-              <time className="tabular" dateTime={new Date(note.createdAt).toISOString()} title={formatFullDate(note.createdAt)}>
-                {formatCardTime(note.createdAt)}
-              </time>
+              {trashMode && note.deletedAt !== null ? (
+                <time
+                  className="tabular trash-deleted-at"
+                  dateTime={new Date(note.deletedAt).toISOString()}
+                  title={formatFullDate(note.deletedAt)}
+                >
+                  {COPY.trashDeletedPrefix} {formatDateTimeSec(note.deletedAt)}
+                </time>
+              ) : (
+                <time className="tabular" dateTime={new Date(note.createdAt).toISOString()} title={formatFullDate(note.createdAt)}>
+                  {formatCardTime(note.createdAt)}
+                </time>
+              )}
               {note.pinned && !trashMode && (
                 <span className="chip">
                   <IconPin size={11} />
@@ -256,8 +268,10 @@ function MemoCardInner({
                 </span>
               )}
               {note.conflictOf && <span className="chip">{COPY.conflictBadge}</span>}
-              {note.deletedAt !== null && (
-                <span>{trash ? (trash.expired ? COPY.trashExpired : trashDaysLeftText(trash.daysLeft)) : ''}</span>
+              {trash && (
+                <span className={`trash-expiry${!trash.expired && trash.daysLeft <= 1 ? ' is-soon' : ''}`}>
+                  {trash.expired ? COPY.trashExpired : trashDaysLeftText(trash.daysLeft)}
+                </span>
               )}
             </div>
             <div ref={wrapRef} className="relative flex items-center gap-0.5">
@@ -276,40 +290,39 @@ function MemoCardInner({
                 </button>
               )}
               {trashMode ? (
-                confirmDelete && onDeleteForever ? (
+                !confirmDelete && (
                   <>
                     <button
-                      ref={confirmRef}
+                      ref={moreRef}
                       type="button"
-                      className="memo-act is-danger"
-                      title={COPY.confirmDeleteForever}
-                      onClick={() => {
-                        setConfirmDelete(false);
-                        onDeleteForever(note.id);
-                      }}
+                      className="memo-more"
+                      aria-label={COPY.trashMenuLabel}
+                      aria-haspopup="menu"
+                      aria-expanded={menuOpen}
+                      onClick={() => setMenuOpen((v) => !v)}
                     >
-                      {COPY.confirmDeleteYes}
+                      <IconMore size={17} />
                     </button>
-                    <button type="button" className="memo-act" onClick={() => setConfirmDelete(false)}>
-                      {COPY.cancel}
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      className="memo-act is-accent"
-                      onClick={() => {
-                        setConfirmDelete(false);
-                        onRestore?.(note.id);
-                      }}
-                    >
-                      {COPY.restore}
-                    </button>
-                    {onDeleteForever && (
-                      <button type="button" className="memo-act is-danger" onClick={() => setConfirmDelete(true)}>
-                        {COPY.deleteForever}
-                      </button>
+                    {menuOpen && (
+                      <TrashMenu
+                        onRestore={() => {
+                          setMenuOpen(false);
+                          setConfirmDelete(false);
+                          onRestore?.(note.id);
+                        }}
+                        onDeleteForever={
+                          onDeleteForever
+                            ? () => {
+                                setMenuOpen(false);
+                                setConfirmDelete(true);
+                              }
+                            : undefined
+                        }
+                        onClose={() => {
+                          setMenuOpen(false);
+                          focusMenuButton();
+                        }}
+                      />
                     )}
                   </>
                 )
@@ -363,10 +376,42 @@ function MemoCardInner({
             </div>
           </div>
 
-          {trashMode && confirmDelete && (
-            <p role="alert" className="mt-1.5 text-[11.5px] tracking-[0.02em] text-[var(--danger)]">
-              {COPY.confirmDeleteForever}
-            </p>
+          {trashMode && confirmDelete && onDeleteForever && (
+            <div
+              className="trash-confirm"
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setConfirmDelete(false);
+                  focusMenuButton();
+                }
+              }}
+            >
+              <span role="alert" className="trash-confirm-text">{COPY.confirmDeleteForever}</span>
+              <span className="trash-confirm-actions">
+                <button
+                  ref={confirmCancelRef}
+                  type="button"
+                  className="memo-act"
+                  onClick={() => {
+                    setConfirmDelete(false);
+                    focusMenuButton();
+                  }}
+                >
+                  {COPY.cancel}
+                </button>
+                <button
+                  type="button"
+                  className="memo-act is-danger trash-confirm-danger"
+                  onClick={() => {
+                    setConfirmDelete(false);
+                    onDeleteForever(note.id);
+                  }}
+                >
+                  {COPY.confirmDeleteYes}
+                </button>
+              </span>
+            </div>
           )}
 
           {tags.length > 0 && (

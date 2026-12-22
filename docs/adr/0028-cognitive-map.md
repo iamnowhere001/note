@@ -8,7 +8,7 @@
 
 ## 决策
 
-1. **入口与装配**：路由 `#/random/map` → 懒加载视图 `views/CognitiveMapView.tsx`（`styles/map.css` 随之按需加载，不进首屏预算）。侧栏主导航抽成 `components/SideNav.tsx`，在「随机漫步」下挂「认知地图」子项；随机漫步页头也给出「认知地图」入口。地图视图把 `<main>` 放宽到 1180px（其余视图仍 760px），桌面并排「地形舞台 + 右侧面板」，窄屏上下堆叠。
+1. **入口与装配**：路由 `#/map` → 懒加载视图 `views/CognitiveMapView.tsx`（`styles/map.css` 随之按需加载，不进首屏预算）；旧深链 `#/random/map` 仍解析到地图视图，避免书签失效。侧栏主导航抽成 `components/SideNav.tsx`，`NAV_ITEMS` 单一数据驱动：**认知地图与每日回顾 / 每周回顾 / 随机漫步 / 学习 / 统计平级**（M43-02 从原「随机漫步」子项提升）；随机漫步页头也保留「认知地图」入口，指向 `#/map`。地图视图把 `<main>` 放宽到 1180px（其余视图仍 760px），桌面并排「地形舞台 + 右侧面板」，窄屏上下堆叠。
 2. **建图（`domain/map/cognitiveMap.ts`，纯函数）**：顶层标签成「标签高地」（至多 7 片）；未打标卡片先按与标签中心余弦 ≥0.14 归片，若都不够近则以 leader 聚类（余弦 ≥0.12，至多 4 片「内容高地」，单张以正文首句截 8 字命名，多张以「线索词 · 线索词」命名）；剩余收进 residual 高地「零星随记」；总高地 ≤ 9。每片记录张数/占比/最早与最新时间/近 30 天张数/线索词（`mapTerms.ts` 文档频次比 + 去重叠二元链）/代表卡片（至多 3 张，按与区域中心相似度）与循迹起点 `pivotId`。向量复用 core `embedText`（256 维 L2 归一特征哈希），5000 张合成卡片建图约 65ms。
 3. **地形与牵引（`mapLayout.ts` / `contours.ts`）**：确定性力导向布局（260 次迭代、FNV 哈希抖动、安全边距）；牵引边 `buildEdges` 权重 = 0.65·cos + 0.25·min(1, 共现/3) + 0.1·共享线索，每区至多 2 条、总数 ≤ 区域数 + 1。等高线由 86×54 网格高斯高度场 + 两层 value noise 生成 8 档（隔档加粗）与 ≤240 颗星点，纯 SVG 路径，坐标随区域半径/高度缩放。
 4. **解读与大模型接缝（`mapInsight.ts`，本版本零网络请求）**：本机模板 `localMapReading(map, nameOf?)` / `localRegionReading(region, map, now, nameOf?)` 依据最大高地、最强牵引、近 30 天隆起与同岛/相连关系写 2–3 句人话。预留：`readLlmMap(map, storage)` 读取 `note.map.ai.<mapCacheKey>` 并校验 `{names: 仅合法区域 id、去空白、≤12 字, reading ≤600, model}`；`buildMapPrompt(map, snippets)` 约定模型只输出 `{names, reading}`；`regionDisplayName` 在命名存在时替换展示名；`mapReadingFor` 按缓存返回 `source: 'llm' | 'local'`。后续接入只需：设置里显式配置并打开 → 调模型 → 写回缓存，视图与地图数据不用改；UI 徽标据 `source` 显示「本机推演 / 大模型解读」（`model` 作 title）。
@@ -17,6 +17,7 @@
 
 ## 后果
 
+- 认知地图是独立模式而非随机漫步的筛选条件：两者互相可达（地图「从这里开始漫步」→ `#/random`，漫步页头 → `#/map`），但导航层级平级；旧 `#/random/map` 深链只做兼容，不再作为规范路由。
 - 建图与线索仍是**词面特征哈希**，不是语义模型：同义改写未必归到同一片高地；文案诚实标注「本机推演」，不冒充大模型。
 - 地图只在卡片集合变化时重建（`now` 的 30 秒 tick 不触发重排）；缩放平移是纯 CSS transform，不重算 SVG。
 - 后续接入大模型时的隐私边界不变：只有用户显式配置并开启后才会把 `buildMapPrompt` 限定的高地名称/线索词/代表卡片摘录发给所选服务；本机缓存带正文哈希键，卡片改动后旧解读自然失效。

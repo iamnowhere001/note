@@ -309,6 +309,47 @@ export function planBatch(mutations: MutationInput[], ctx: PlanContext): PlanOut
       continue;
     }
 
+    if (m.type === 'note.delete') {
+      const existing = getNoteState(m.noteId);
+      // 远端在其他设备被恢复且已有新版本：不删，回传远端状态（客户端以远端为准放回时间线）
+      if (existing && existing.rev !== m.baseRev && existing.deleted_at === null) {
+        recordResult(m.mutationId, { mutationId: m.mutationId, status: 'conflict', note: snapshotOf(existing) });
+        continue;
+      }
+      if (existing) {
+        const rev = existing.rev + 1;
+        st.push(db.prepare('DELETE FROM note_revisions WHERE note_id = ?').bind(m.noteId));
+        for (const id of idsOf(existing.attachments_json)) {
+          st.push(
+            db
+              .prepare('UPDATE attachments SET note_id = NULL, detached_at = COALESCE(detached_at, ?) WHERE id = ? AND note_id = ?')
+              .bind(now, id, m.noteId),
+          );
+        }
+        st.push(db.prepare('DELETE FROM notes WHERE id = ?').bind(m.noteId));
+        st.push(
+          db
+            .prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, created_at) VALUES ('note', ?, 'delete', ?, ?)`)
+            .bind(m.noteId, rev, now),
+        );
+        st.push(
+          db
+            .prepare('INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)')
+            .bind(m.mutationId, summaryJson({ status: 'applied', noteId: m.noteId, rev }), now),
+        );
+        noteStates.set(m.noteId, null);
+        recordResult(m.mutationId, { mutationId: m.mutationId, status: 'applied', note: null });
+      } else {
+        st.push(
+          db
+            .prepare('INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)')
+            .bind(m.mutationId, summaryJson({ status: 'applied', noteId: m.noteId, rev: m.baseRev }), now),
+        );
+        recordResult(m.mutationId, { mutationId: m.mutationId, status: 'applied', note: null });
+      }
+      continue;
+    }
+
     // note.put
     const { mutationId, noteId, baseRev, payload } = m;
     const missing = payload.attachmentIds.filter((id) => !attachments.has(id));

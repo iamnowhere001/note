@@ -76,6 +76,7 @@ import {
   weeklySubtitle,
   weeklyTagsMeta,
   weeklyTopTagHint,
+  trashClearConfirmText,
 } from './copyTemplates.ts';
 import {
   walkClueLead,
@@ -349,6 +350,10 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     expect(placeholderAt(0)).toBe(PLACEHOLDERS[0]);
     expect(placeholderAt(PLACEHOLDERS.length)).toBe(PLACEHOLDERS[0]);
     for (const p of PLACEHOLDERS) expect([...p].length).toBeLessThanOrEqual(24);
+  });
+
+  it('回收站清空确认文案带数量且说明不可恢复', () => {
+    expect(trashClearConfirmText(3)).toBe('确定清空回收站中的 3 张笔记吗？清空后不可恢复。');
   });
 
   it('E9 不打扰：不存在「保存成功 / 同步成功」类成功提示文案', () => {

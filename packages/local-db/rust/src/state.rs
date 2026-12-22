@@ -16,6 +16,7 @@ struct PendingRow {
     edit_seq: i64,
     payload_json: String,
     created_at: i64,
+    kind: String,
 }
 
 fn row_to_pending(row: PendingRow) -> Result<PendingMutation, LocalDbError> {
@@ -25,6 +26,7 @@ fn row_to_pending(row: PendingRow) -> Result<PendingMutation, LocalDbError> {
         note_id: row.note_id,
         base_rev: row.base_rev,
         edit_seq: row.edit_seq,
+        kind: if row.kind == "delete" { Some(row.kind) } else { None },
         payload,
         created_at: row.created_at,
     })
@@ -38,13 +40,14 @@ fn read_pending_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<PendingRow> {
         edit_seq: row.get(3)?,
         payload_json: row.get(4)?,
         created_at: row.get(5)?,
+        kind: row.get(6)?,
     })
 }
 
 pub fn get_pending(conn: &Connection, note_id: &str) -> Result<Option<PendingMutation>, LocalDbError> {
     let row = conn
         .query_row(
-            "SELECT mutation_id, note_id, base_rev, edit_seq, payload_json, created_at
+            "SELECT mutation_id, note_id, base_rev, edit_seq, payload_json, created_at, kind
              FROM pending_mutations WHERE note_id = ?1 ORDER BY created_at DESC LIMIT 1",
             params![note_id],
             read_pending_row,
@@ -58,7 +61,7 @@ pub fn get_pending(conn: &Connection, note_id: &str) -> Result<Option<PendingMut
 
 pub fn list_pending(conn: &Connection) -> Result<Vec<PendingMutation>, LocalDbError> {
     let mut stmt = conn.prepare(
-        "SELECT mutation_id, note_id, base_rev, edit_seq, payload_json, created_at
+        "SELECT mutation_id, note_id, base_rev, edit_seq, payload_json, created_at, kind
          FROM pending_mutations ORDER BY created_at ASC",
     )?;
     let rows = stmt.query_map([], read_pending_row)?;
@@ -72,15 +75,16 @@ pub fn list_pending(conn: &Connection) -> Result<Vec<PendingMutation>, LocalDbEr
 pub fn put_pending(conn: &Connection, p: &PendingMutation) -> Result<(), LocalDbError> {
     conn.execute("DELETE FROM pending_mutations WHERE note_id = ?1", params![p.note_id])?;
     conn.execute(
-        "INSERT INTO pending_mutations (mutation_id, note_id, base_rev, edit_seq, payload_json, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        "INSERT INTO pending_mutations (mutation_id, note_id, base_rev, edit_seq, payload_json, created_at, kind)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
         params![
             p.mutation_id,
             p.note_id,
             p.base_rev,
             p.edit_seq,
             serde_json::to_string(&p.payload)?,
-            p.created_at
+            p.created_at,
+            p.kind.as_deref().unwrap_or("put")
         ],
     )?;
     Ok(())

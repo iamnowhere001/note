@@ -85,6 +85,8 @@ export function useSync(opts: SyncHookOptions) {
       showToast(COPY.conflictHint, open ? COPY.conflictOpen : undefined, open);
     }
     else if (n.type === 'gone') showToast('这张卡片已在其他设备上被删除并清理；本地修改已保存为冲突副本。');
+    else if (n.type === 'restored') showToast(COPY.trashRestoredRemote);
+    else if (n.type === 'purgeUnsupported') showToast(COPY.trashPurgeUnsupported);
     else if (n.type === 'invalid') showToast(`有一条修改暂时无法同步到云端：${n.reason}`);
   };
 

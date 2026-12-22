@@ -9,6 +9,7 @@ interface PendingRow {
   edit_seq: number;
   payload_json: string;
   created_at: number;
+  kind: string;
 }
 
 function rowToPending(row: PendingRow): PendingMutation {
@@ -17,6 +18,7 @@ function rowToPending(row: PendingRow): PendingMutation {
     noteId: row.note_id,
     baseRev: row.base_rev,
     editSeq: row.edit_seq,
+    ...(row.kind === 'delete' ? { kind: 'delete' as const } : {}),
     payload: JSON.parse(row.payload_json) as PendingMutation['payload'],
     createdAt: row.created_at,
   };
@@ -37,9 +39,9 @@ export function listPending(exec: SqlExecutor): PendingMutation[] {
 export function putPending(exec: SqlExecutor, p: PendingMutation): void {
   exec.run('DELETE FROM pending_mutations WHERE note_id = ?', [p.noteId]);
   exec.run(
-    `INSERT INTO pending_mutations (mutation_id, note_id, base_rev, edit_seq, payload_json, created_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    [p.mutationId, p.noteId, p.baseRev, p.editSeq, JSON.stringify(p.payload), p.createdAt],
+    `INSERT INTO pending_mutations (mutation_id, note_id, base_rev, edit_seq, payload_json, created_at, kind)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [p.mutationId, p.noteId, p.baseRev, p.editSeq, JSON.stringify(p.payload), p.createdAt, p.kind ?? 'put'],
   );
 }
 

@@ -164,3 +164,4 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 | [0026](../adr/0026-maintenance-cron.md) | 维护任务交给 Cloudflare Cron `*/10 * * * *` |
 | [0027](../adr/0027-walk-serendipity-and-guide-seam.md) | 随机漫步升级：循迹 / 随缘双步法、可解释线索与大模型向导接缝 |
 | [0028](../adr/0028-cognitive-map.md) | 认知地图：等高线地形、金色高地与本机解读，预留大模型命名/解读接缝 |
+| [0029](../adr/0029-trash-purge.md) | 回收站彻底删除：`note.delete` 协议操作与服务端物理删除 |

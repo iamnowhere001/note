@@ -17,6 +17,10 @@ export type SyncNotice =
   | { type: 'gone'; noteId: string; copyId: string | null }
   | { type: 'conflict'; noteId: string; copyId: string | null }
   | { type: 'invalid'; noteId: string; reason: string }
+  /** 彻底删除时发现远端已被其他设备恢复并更新：以远端为准放回时间线（ADR-0029） */
+  | { type: 'restored'; noteId: string }
+  /** 旧版服务器不认识 note.delete：卡片放回回收站，等 30 天到期清理 */
+  | { type: 'purgeUnsupported'; noteId: string }
   | { type: 'retry'; noteId: string | null; reason: string };
 
 export interface ApplyContext {
@@ -30,9 +34,12 @@ export interface ApplyContext {
 }
 
 export function applyNoteResult(ctx: ApplyContext, pending: PendingMutation, r: PushResult): 'pushed' | 'conflict' | 'retry' | 'none' {
+  if (pending.kind === 'delete') return applyDeleteResult(ctx, pending, r);
   const note = ctx.store.getNote(pending.noteId);
   if (!note) {
-    ctx.store.deletePending(pending.noteId);
+    // 本地已彻底删除：只清仍属于这条回执的待发，避免误删之后新建的 delete 待发
+    const cur = ctx.store.getPending(pending.noteId);
+    if (cur?.mutationId === pending.mutationId) ctx.store.deletePending(pending.noteId);
     return 'none';
   }
   const localNewer = note.localEditSeq > pending.editSeq;
@@ -128,6 +135,56 @@ export function applyNoteResult(ctx: ApplyContext, pending: PendingMutation, r: 
     default: {
       // 保留 pending（同一 mutationId），下轮重试
       ctx.notify({ type: 'retry', noteId: note.id, reason: r.reason ?? '服务端要求重试' });
+      return 'retry';
+    }
+  }
+}
+
+/** note.delete 回执：成功/幂等 → 清掉待发；远端已恢复 → 以远端快照为准；旧服务器 → 放回回收站 */
+export function applyDeleteResult(ctx: ApplyContext, pending: PendingMutation, r: PushResult): 'pushed' | 'conflict' | 'retry' | 'none' {
+  switch (r.status) {
+    case 'applied':
+    case 'duplicate':
+    case 'gone': {
+      ctx.store.deleteNote(pending.noteId);
+      ctx.store.deletePending(pending.noteId);
+      return r.status === 'applied' ? 'pushed' : 'none';
+    }
+    case 'conflict': {
+      const snap = r.note;
+      if (snap && snap.id === pending.noteId) {
+        ctx.store.putNote(noteFromSnapshot(snap));
+        ctx.store.deletePending(pending.noteId);
+        ctx.notify({ type: 'restored', noteId: pending.noteId });
+        return 'conflict';
+      }
+      return 'retry';
+    }
+    case 'invalid': {
+      const p = pending.payload;
+      ctx.store.putNote({
+        id: pending.noteId,
+        content: p.content,
+        createdAt: p.createdAt,
+        clientCreatedAt: p.createdAt,
+        updatedAt: ctx.now(),
+        pinned: p.pinned,
+        deletedAt: p.deletedAt,
+        conflictOf: p.conflictOf,
+        attachmentIds: [...p.attachmentIds],
+        unlockAt: p.unlockAt ?? null,
+        serverRev: pending.baseRev,
+        dirty: false,
+        localEditSeq: 0,
+        neverSynced: pending.baseRev === 0,
+      });
+      ctx.store.deletePending(pending.noteId);
+      ctx.notify({ type: 'purgeUnsupported', noteId: pending.noteId });
+      return 'none';
+    }
+    case 'retry':
+    default: {
+      ctx.notify({ type: 'retry', noteId: pending.noteId, reason: r.reason ?? '服务端要求重试' });
       return 'retry';
     }
   }

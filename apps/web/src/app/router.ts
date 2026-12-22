@@ -57,6 +57,8 @@ export function parseHash(hash: string): Route {
     return empty('weekly');
   }
   if (h.startsWith('/conflicts')) return empty('conflicts');
+  // 认知地图已提升为一级导航；旧深链 #/random/map 仍进入地图视图，避免书签失效
+  if (h.startsWith('/map')) return empty('map');
   if (h.startsWith('/random/map')) return empty('map');
   if (h.startsWith('/random')) return empty('random');
   if (h.startsWith('/learn')) {

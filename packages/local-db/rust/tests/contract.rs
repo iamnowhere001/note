@@ -253,6 +253,7 @@ fn apply_ops_batch_matches_sequential_apply_op() {
         note_id: "a".to_string(),
         base_rev: 0,
         edit_seq: 1,
+        kind: None,
         payload: PendingPayload {
             content: "x".to_string(),
             created_at: 1,
@@ -359,6 +360,7 @@ fn pending_setting_meta_drafts_roundtrip_and_clear_all() {
         note_id: "a".to_string(),
         base_rev: 2,
         edit_seq: 3,
+        kind: None,
         payload: PendingPayload {
             content: "x".to_string(),
             created_at: 1,

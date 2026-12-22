@@ -412,6 +412,15 @@ export function IconInfo({ size = 16, className }: IconProps) {
   );
 }
 
+export function IconRestore({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M4 12a8 8 0 1 0 2.3-5.6L4 8.5" />
+      <path d="M4 4.5v4h4" />
+    </svg>
+  );
+}
+
 export function IconHistory({ size = 16, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>

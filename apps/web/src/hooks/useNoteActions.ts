@@ -188,13 +188,33 @@ export function useNoteActions({
   );
   const onDeleteForever = useCallback(
     (id: string) => {
-      if (!guarded(() => store.deleteNote(id))) return;
-      store.deletePending(id);
+      if (!guarded(() => engine.purgeNote(id))) return;
       refresh();
+      scheduleSync();
     },
-    [guarded, refresh, store],
+    [engine, guarded, refresh, scheduleSync],
+  );
+  /** 清空回收站：逐张彻底删除（已同步的登记 note.delete 待发，未同步的直接删本地） */
+  const onEmptyTrash = useCallback(
+    (ids: string[]) => {
+      if (ids.length === 0) return;
+      let applied = 0;
+      for (const id of ids) {
+        try {
+          engine.purgeNote(id);
+          applied += 1;
+        } catch (err) {
+          showToast(err instanceof Error && err.name === 'StorageFullError' ? COPY.storageFull : '本地写入失败，请稍后重试');
+          break;
+        }
+      }
+      if (applied === 0) return;
+      refresh();
+      scheduleSync();
+    },
+    [engine, refresh, scheduleSync, showToast],
   );
   const onTag = useCallback((name: string) => navigate(`#/tags/${encodeURIComponent(tagNameKey(name))}`), [navigate]);
 
-  return { createNote, onPin, onEdit, onDelete, onDeleteMany, onAddTagMany, onRestore, onDeleteForever, onResolveConflict, onTag };
+  return { createNote, onPin, onEdit, onDelete, onDeleteMany, onAddTagMany, onRestore, onDeleteForever, onEmptyTrash, onResolveConflict, onTag };
 }

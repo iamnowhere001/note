@@ -31,6 +31,7 @@ import { halveLimit, rampUpLimit } from './limits.ts';
 import {
   ensurePending,
   noteFromSnapshot,
+  payloadOf,
   toNoteMutation,
   type LocalNote,
   type LocalSetting,
@@ -181,6 +182,33 @@ export class SyncEngine {
     return next;
   }
 
+  /**
+   * 回收站彻底删除（ADR-0029）：立刻从本地移除。
+   * - 从未上传过的卡片：只删本地，不需要网络；
+   * - 已同步过的卡片：登记一条 note.delete 待发，由 push 让服务端物理删除并通知其他设备。
+   */
+  purgeNote(id: string): void {
+    const note = this.store.getNote(id);
+    if (!note) return;
+    this.blocked.delete(id);
+    if (note.neverSynced || note.serverRev === 0) {
+      this.store.deleteNote(id);
+      this.store.deletePending(id);
+      return;
+    }
+    this.store.deleteNote(id);
+    const pending: PendingMutation = {
+      mutationId: this.newId(),
+      noteId: id,
+      baseRev: note.serverRev,
+      editSeq: note.localEditSeq,
+      kind: 'delete',
+      payload: payloadOf(note),
+      createdAt: this.now(),
+    };
+    this.store.putPending(pending);
+  }
+
   /** 一次完整同步：先 push 所有 dirty（每批 ≤ pushLimit，直到清空或需要重试），再 pull 到最新，最后按需维护。 */
   async syncOnce(): Promise<SyncSummary> {
     let pushed = 0;
@@ -191,19 +219,25 @@ export class SyncEngine {
     // push：最多 50 轮防止意外死循环
     for (let round = 0; round < 50; round += 1) {
       const meta = this.store.getMeta();
+      const deletePendings = this.store.listPending().filter((p) => p.kind === 'delete' && !this.blocked.has(p.noteId));
       const dirty = this.store
         .listDirtyNotes()
         .filter((n) => !this.blocked.has(n.id))
         .filter((n) => n.attachmentIds.length === 0 || this.isAttachmentReady(n.attachmentIds));
       const setting = this.store.getSetting();
       const settingDirty = setting !== null && setting.dirty;
-      if (dirty.length === 0 && !settingDirty) break;
+      if (deletePendings.length === 0 && dirty.length === 0 && !settingDirty) break;
       const limit = Math.max(1, Math.min(MAX_PUSH_LIMIT, meta.pushLimit, DEFAULT_PUSH_LIMIT));
-      const batchNotes = dirty.slice(0, settingDirty ? Math.max(0, limit - 1) : limit);
-      const includeSetting = settingDirty && (settingDirty && batchNotes.length < limit);
-      if (batchNotes.length === 0 && !includeSetting) break;
+      const takeDeletes = deletePendings.slice(0, limit);
+      const remainingSlots = Math.max(0, limit - takeDeletes.length - (settingDirty ? 1 : 0));
+      const batchNotes = dirty.slice(0, remainingSlots);
+      const includeSetting = settingDirty && takeDeletes.length + batchNotes.length < limit;
+      if (takeDeletes.length === 0 && batchNotes.length === 0 && !includeSetting) break;
 
-      const pendingList: PendingMutation[] = batchNotes.map((n) => ensurePending(this.store, n, this.now(), this.newId));
+      const pendingList: PendingMutation[] = [
+        ...takeDeletes,
+        ...batchNotes.map((n) => ensurePending(this.store, n, this.now(), this.newId)),
+      ];
       const mutations: MutationInput[] = pendingList.map(toNoteMutation);
       let pendingSetting: { mutationId: string; baseRev: number; editSeq: number } | null = null;
       if (includeSetting) {
@@ -336,7 +370,10 @@ export class SyncEngine {
       pushed,
       pulled,
       conflicts,
-      remainingDirty: this.store.listDirtyNotes().length + (this.store.getSetting()?.dirty ? 1 : 0),
+      remainingDirty:
+        this.store.listDirtyNotes().length +
+        this.store.listPending().filter((p) => p.kind === 'delete').length +
+        (this.store.getSetting()?.dirty ? 1 : 0),
       needsRetry,
       reset,
     };
@@ -376,6 +413,8 @@ export class SyncEngine {
 
   private applyNoteSnapshot(snap: NoteSnapshot): number {
     const local = this.store.getNote(snap.id);
+    // 本地待发的彻底删除尚未送达：不因旧快照把卡片复活
+    if (this.store.getPending(snap.id)?.kind === 'delete') return 0;
     // 本地有未同步改动：保留本地内容，不推进 serverRev（让服务端按 baseRev 做三方合并）
     if (local && local.dirty) return 0;
     if (local && local.serverRev >= snap.rev) return 0;
@@ -398,9 +437,27 @@ export class SyncEngine {
   }
 
   private applyChange(change: PullChange): number {
+    if (change.entityType === 'note' && change.op === 'delete' && !change.note) return this.applyNoteDeleted(change.entityId);
     if (change.entityType === 'note' && change.note) return this.applyNoteSnapshot(change.note);
     if (change.entityType === 'setting' && change.setting) return this.applySettingSnapshot(change.setting);
     return 0;
+  }
+
+  /** 其他设备彻底删除（op=delete）：本地干净副本直接删；本地有未同步改动则保留，推送时按 gone 生成冲突副本 */
+  private applyNoteDeleted(id: string): number {
+    const local = this.store.getNote(id);
+    const pending = this.store.getPending(id);
+    if (!local) {
+      if (pending?.kind === 'delete') {
+        this.store.deletePending(id);
+        return 1;
+      }
+      return 0;
+    }
+    if (local.dirty) return 0;
+    this.store.deleteNote(id);
+    if (pending?.kind === 'delete') this.store.deletePending(id);
+    return 1;
   }
 }
 

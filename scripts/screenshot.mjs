@@ -10,7 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 
-const ALL = ['home', 'tag', 'menu', 'search', 'settings', 'smart', 'transfer', 'storage', 'stats', 'weekly', 'learn', 'learn-lesson', 'random', 'walk', 'walk-summary', 'walk-drift', 'map', 'map-detail'];
+const ALL = ['home', 'tag', 'menu', 'search', 'settings', 'smart', 'transfer', 'storage', 'stats', 'weekly', 'learn', 'learn-lesson', 'random', 'walk', 'walk-summary', 'walk-drift', 'map', 'map-detail', 'trash', 'trash-menu', 'trash-clear'];
 const args = process.argv.slice(2);
 const outIdx = args.indexOf('--out');
 const outDir = outIdx >= 0 ? args[outIdx + 1] : '.screenshots/latest';
@@ -162,7 +162,7 @@ async function runScenario(page, scenario) {
   }
   if (scenario === 'map' || scenario === 'map-detail') {
     await seedMapNotes(page);
-    await page.evaluate(() => { location.hash = '#/random/map'; });
+    await page.evaluate(() => { location.hash = '#/map'; });
     await page.waitForTimeout(420);
     if (scenario === 'map-detail') {
       await page.locator('.map-node').first().click();
@@ -174,6 +174,23 @@ async function runScenario(page, scenario) {
     await page.waitForTimeout(200);
     await page.locator('.memo-item').first().hover();
     await page.locator('button[aria-label="卡片操作"]').first().click();
+  }
+  if (scenario === 'trash' || scenario === 'trash-menu' || scenario === 'trash-clear') {
+    await page.evaluate(() => { location.hash = '#/'; });
+    await page.waitForTimeout(220);
+    // 把前两张种子卡片移到回收站（同一 profile 内只做一次，三个回收站场景共用）
+    if (!(await page.evaluate(() => sessionStorage.getItem('shot.trash.seeded') === '1'))) {
+      for (let i = 0; i < 2; i += 1) {
+        await page.locator('.memo-item button[aria-label="卡片操作"]').first().click();
+        await page.getByRole('menu').getByRole('menuitem', { name: '删除' }).click();
+        await page.waitForTimeout(200);
+      }
+      await page.evaluate(() => sessionStorage.setItem('shot.trash.seeded', '1'));
+    }
+    await page.evaluate(() => { location.hash = '#/trash'; });
+    await page.waitForTimeout(360);
+    if (scenario === 'trash-menu') await page.locator('.trash-view .memo-item .memo-more').first().click();
+    if (scenario === 'trash-clear') await page.locator('.trash-clear-trigger').click();
   }
   if (scenario === 'search') {
     await page.evaluate(() => { location.hash = '#/'; });

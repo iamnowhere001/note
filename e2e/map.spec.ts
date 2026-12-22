@@ -12,9 +12,9 @@ async function seriousViolations(page: Page) {
 
 async function openMap(page: Page): Promise<void> {
   await page.evaluate(() => {
-    location.hash = '#/random/map';
+    location.hash = '#/map';
   });
-  await expect(page).toHaveURL(/#\/random\/map$/);
+  await expect(page).toHaveURL(/#\/map$/);
   await expect(page.locator('.map-layout')).toBeVisible();
 }
 
@@ -23,7 +23,7 @@ test.describe('认知地图：把卡片汇成一片等高线地形（M43-01）',
     const errors = trackErrors(page);
     await waitReady(page);
     await page.evaluate(() => {
-      location.hash = '#/random/map';
+      location.hash = '#/map';
     });
     await expect(page.locator('.map-empty-title')).toHaveText(COPY.mapEmptyTitle);
     await expect(page.locator('.map-empty-desc')).toHaveText(COPY.mapEmptyDesc);
@@ -47,7 +47,7 @@ test.describe('认知地图：把卡片汇成一片等高线地形（M43-01）',
     await page.getByRole('button', { name: COPY.navRandom, exact: true }).click();
     await expect(page).toHaveURL(/#\/random$/);
     await page.locator('.walk-map-entry').click();
-    await expect(page).toHaveURL(/#\/random\/map$/);
+    await expect(page).toHaveURL(/#\/map$/);
     await expect(page.locator('.map-node')).toHaveCount(2);
     await expect(page.locator('.map-stage-name')).toContainText(COPY.mapStageKicker);
     await expect(page.locator('.map-badge')).toHaveText(COPY.mapBadgeLocal);
@@ -87,9 +87,12 @@ test.describe('认知地图：把卡片汇成一片等高线地形（M43-01）',
     await expect(page).toHaveURL(/#\/note\//);
     await expect(page.locator('.memo-item', { hasText: sampleText.slice(0, 8) }).first()).toBeVisible();
 
-    // 侧栏子项也能回到认知地图，并可从标签高地跳到标签页
-    await page.locator('.nav-children').getByRole('button', { name: COPY.navCognitiveMap }).click();
-    await expect(page).toHaveURL(/#\/random\/map$/);
+    // 侧栏一级入口也能回到认知地图，并可从标签高地跳到标签页
+    await page
+      .getByRole('navigation', { name: COPY.navMainLabel })
+      .getByRole('button', { name: COPY.navCognitiveMap, exact: true })
+      .click();
+    await expect(page).toHaveURL(/#\/map$/);
     await page.locator('.map-node').first().click();
     await page.getByRole('button', { name: COPY.mapOpenTag }).click();
     await expect(page).toHaveURL(/#\/tags\//);

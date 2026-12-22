@@ -5,6 +5,7 @@ import { CATEGORY_COPY } from './categoryCopy.ts';
 import { VIEWER_COPY } from './viewerCopy.ts'; import { LEARN_COPY } from './learnCopy.ts';
 import { WALK_COPY } from './walkCopy.ts';
 import { MAP_COPY } from './mapCopy.ts';
+import { TRASH_COPY } from './trashCopy.ts';
 export { fontSizeOption } from './settingsCopy.ts';
 export * from './copyTemplates.ts';
 export * from './learnCopy.ts';
@@ -359,13 +360,6 @@ export const COPY = {
   collapse: '收起',
   save: '保存',
   cancel: '取消',
-  restore: '恢复',
-  deleteForever: '永久删除',
-  confirmDeleteForever: '永久删除后不可恢复，确定吗？',
-  confirmDeleteYes: '确认永久删除',
-  trashExpired: '已到期，等待清理',
-  trashEmpty: '回收站是空的。',
-  trashSub: '删除的卡片在回收站保留 30 天，期间可以恢复；到期后由维护任务自动清理。',
   back: '返回',
   close: '关闭',
   send: '记下',
@@ -506,6 +500,7 @@ export const COPY = {
   ...SETTINGS_COPY,
   ...CATEGORY_COPY,
   ...VIEWER_COPY, ...LEARN_COPY, ...WALK_COPY, ...MAP_COPY,
+...TRASH_COPY,
 } as const;
 
 export function composerCountLabel(count: number): string {

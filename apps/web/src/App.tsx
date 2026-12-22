@@ -182,7 +182,10 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const onThisDay = useMemo(() => onThisDayGroups(visible, dayNow), [visible, dayNow]);
   const onThisDayTotal = useMemo(() => onThisDayCount(onThisDay), [onThisDay]);
   const pending = useMemo(
-    () => notes.filter((n) => n.dirty).length + (store.getSetting()?.dirty ? 1 : 0),
+    () =>
+      notes.filter((n) => n.dirty).length +
+      store.listPending().filter((p) => p.kind === 'delete').length +
+      (store.getSetting()?.dirty ? 1 : 0),
     [notes, store, version],
   );
 
@@ -232,7 +235,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     },
     [],
   );
-  const { createNote, onPin, onEdit, onDelete, onDeleteMany, onAddTagMany, onRestore, onDeleteForever, onResolveConflict, onTag } = useNoteActions({
+  const { createNote, onPin, onEdit, onDelete, onDeleteMany, onAddTagMany, onRestore, onDeleteForever, onEmptyTrash, onResolveConflict, onTag } = useNoteActions({
     engine,
     store,
     refresh,
@@ -492,7 +495,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                 onBack={() => navigate('#/')}
               />
             )}
-            {base.view === 'random' && <RandomView notes={shownNotes} now={now} onBack={() => navigate('#/')} onMap={() => navigate('#/random/map')} {...actions} />}
+            {base.view === 'random' && <RandomView notes={shownNotes} now={now} onBack={() => navigate('#/')} onMap={() => navigate('#/map')} {...actions} />}
             {base.view === 'map' && <CognitiveMapView notes={visible} now={now} onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)} onWalk={() => navigate('#/random')} onBack={() => navigate('#/')} onTag={onTag} />}
             {base.view === 'learn' && (
               <LearnView
@@ -522,7 +525,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
               />
             )}
             {base.view === 'trash' && (
-              <TrashView notes={notes} now={now} onRestore={onRestore} onDeleteForever={onDeleteForever} onTag={onTag} />
+              <TrashView notes={notes} now={now} onRestore={onRestore} onDeleteForever={onDeleteForever} onEmptyTrash={onEmptyTrash} onTag={onTag} />
             )}
           </div></Suspense>
         </main>

@@ -134,7 +134,12 @@ pub const LOCAL_V4: &str = r#"
 ALTER TABLE notes ADD COLUMN unlock_at INTEGER;
 "#;
 
-pub const MIGRATIONS: &[(i64, &str)] = &[(1, LOCAL_V1), (2, LOCAL_V2), (3, LOCAL_V3), (4, LOCAL_V4)];
+/// v5（M44-01 / ADR-0029）：待发 mutation 类型（put 写入 / delete 彻底删除）
+pub const LOCAL_V5: &str = r#"
+ALTER TABLE pending_mutations ADD COLUMN kind TEXT NOT NULL DEFAULT 'put';
+"#;
+
+pub const MIGRATIONS: &[(i64, &str)] = &[(1, LOCAL_V1), (2, LOCAL_V2), (3, LOCAL_V3), (4, LOCAL_V4), (5, LOCAL_V5)];
 
 pub fn latest_version() -> i64 {
     MIGRATIONS.last().map(|(v, _)| *v).unwrap_or(0)

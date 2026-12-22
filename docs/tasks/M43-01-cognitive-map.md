@@ -1,6 +1,6 @@
 # M43-01 · 认知地图：等高线地形、金色高地、本机解读与大模型命名/解读接缝
 
-何时读我：改认知地图（`#/random/map`）、`domain/map/*`、`styles/map.css` 或侧栏「随机漫步」子导航时。上游：ADR-0028、`docs/design/visual-system.md` §5.15、体验不变量 E3/E4/E5/E8/E9；依赖：M41-01。
+何时读我：改认知地图（规范路由 `#/map`，旧 `#/random/map` 兼容）、`domain/map/*`、`styles/map.css` 或侧栏导航时（层级后续调整见 M43-02）。上游：ADR-0028、`docs/design/visual-system.md` §5.15、体验不变量 E3/E4/E5/E8/E9；依赖：M41-01。
 
 ## 目标
 
@@ -34,3 +34,4 @@
 ## 实际改动与偏差
 
 在「随机漫步」下新增认知地图（#/random/map）：domain/map 建图/布局/牵引边/等高线/本机解读与大模型命名解读缓存接缝、mapCopy 文案、SideNav 侧栏子项与随机漫步页头入口、墨色等高线 SVG 舞台 + HTML 节点（缩放/平移/复位/Esc）、总览与高地详情面板（线索词/相连高地/代表卡片/看标签/从这里开始漫步）、懒加载 map.css 与 --map-* 固定暗色令牌。偏差：仅 map 视图放宽 <main> 到 1180px；本版本零网络请求。验证：map 单测 18 例 + e2e 3 例（axe 0 serious/critical）+ 浅/深/移动截图目检；pnpm verify 全绿（JS 185.2/200KB、CSS 14.9/15KB）。
+后续调整（M43-02）：认知地图已提升为侧栏一级入口，规范路由改为 `#/map`（原 `#/random/map` 保留为兼容深链）；SideNav 改为数据驱动单一列表，页头去掉「随机漫步 ·」前缀。

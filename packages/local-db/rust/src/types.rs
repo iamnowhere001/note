@@ -55,6 +55,9 @@ pub struct PendingMutation {
     pub note_id: String,
     pub base_rev: i64,
     pub edit_seq: i64,
+    /// put（缺省）= 普通写入；delete = 回收站彻底删除（ADR-0029）
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     pub payload: PendingPayload,
     pub created_at: i64,
 }
