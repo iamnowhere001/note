@@ -1,0 +1,186 @@
+/**
+ * 认知地图的「解读」接缝（M43-01 / ADR-0028）。
+ * 本版本只做本机确定性推演（不联网、不上传）；大模型的命名与解读缓存键、读取校验与请求模板已经就位，
+ * 后续接入时把模型返回写进 `note.map.ai.<键>`，视图会按 source 自动显示「大模型解读」并采用新名字。
+ */
+import type { CognitiveMap, MapRegion } from './cognitiveMap.ts';
+import { regionPeers } from './cognitiveMap.ts';
+import {
+  MAP_AI_PROMPT,
+  mapReadingEdge,
+  mapReadingLead,
+  mapReadingRecent,
+  mapReadingSingle,
+  mapReadingSolo,
+  mapRegionClusterIntro,
+  mapRegionPeerSentence,
+  mapRegionResidualIntro,
+  mapRegionSoloSentence,
+  mapRegionTagIntro,
+} from '../../design/mapCopy.ts';
+
+export type MapReadingSource = 'local' | 'llm';
+
+export interface MapReading {
+  text: string;
+  source: MapReadingSource;
+  model?: string;
+}
+
+export interface MapAiCache {
+  reading?: string;
+  names: Record<string, string>;
+  model?: string;
+}
+
+export interface MapStorage {
+  getItem(key: string): string | null;
+}
+
+const AI_CACHE_PREFIX = 'note.map.ai.';
+const READING_MAX = 600;
+const NAME_MAX = 12;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function defaultStorage(): MapStorage | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function hashText(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
+}
+
+/** 高地年龄（整天向下取整；异常时钟按 0） */
+export function mapAgeDays(createdAt: number, now: number): number {
+  return Math.max(0, Math.floor((now - createdAt) / DAY_MS));
+}
+
+/** 本机地形解读：同输入同输出；一片高地时换一句说法 */
+export function localMapReading(map: CognitiveMap, nameOf?: (region: MapRegion) => string): string {
+  if (map.regions.length === 0) return '';
+  const label = (r: MapRegion) => nameOf?.(r) ?? r.name;
+  const largest = map.regions.find((r) => r.id === map.highlights.largestId) ?? map.regions[0]!;
+  const recent = map.regions.find((r) => r.id === map.highlights.recentId) ?? null;
+  if (map.regions.length === 1) return mapReadingSingle(label(largest), largest.count, largest.recentCount);
+  const parts = [
+    mapReadingLead(map.total, map.regions.length, label(largest), largest.count, Math.round(largest.share * 100)),
+  ];
+  const strongest = map.highlights.strongestEdge;
+  if (strongest) {
+    const peerId = strongest.a === largest.id ? strongest.b : strongest.b === largest.id ? strongest.a : null;
+    const peer = peerId ? map.regions.find((r) => r.id === peerId) : null;
+    if (peer) parts.push(mapReadingEdge(label(peer), strongest.percent));
+    else parts.push(mapReadingSolo());
+  } else {
+    parts.push(mapReadingSolo());
+  }
+  if (recent && recent.id !== largest.id && recent.recentCount > 0) {
+    parts.push(mapReadingRecent(label(recent), recent.recentCount));
+  } else if (largest.recentCount > 0) {
+    parts.push(mapReadingRecent(label(largest), largest.recentCount));
+  }
+  return parts.join('');
+}
+
+/** 单片的看：按区域类型说清楚它怎么来的、最近怎样、和谁相连 */
+export function localRegionReading(
+  region: MapRegion,
+  map: CognitiveMap,
+  now: number,
+  nameOf?: (region: MapRegion) => string,
+): string {
+  const ageDays = mapAgeDays(region.oldestAt, now);
+  let intro: string;
+  if (region.kind === 'tag') intro = mapRegionTagIntro(region.tagName ?? region.name, region.count, ageDays, region.recentCount);
+  else if (region.kind === 'cluster') intro = mapRegionClusterIntro(region.count, ageDays, region.recentCount);
+  else intro = mapRegionResidualIntro(region.count);
+  const top = regionPeers(map, region.id)[0];
+  const link = top ? mapRegionPeerSentence(nameOf?.(top.region) ?? top.region.name, top.edge.percent) : mapRegionSoloSentence();
+  return `${intro}${link}`;
+}
+
+/** 缓存键：卡片总量、高地与牵引不变，解读缓存就命中 */
+export function mapCacheKey(map: CognitiveMap): string {
+  const parts: string[] = [`t${map.total}`];
+  for (const r of map.regions) parts.push(`${r.id}:${r.count}:${r.oldestAt}:${r.newestAt}`);
+  for (const e of map.edges) parts.push(`${e.a}>${e.b}:${e.percent}`);
+  return hashText(parts.join('|')).toString(36);
+}
+
+export function mapAiCacheKey(map: CognitiveMap): string {
+  return `${AI_CACHE_PREFIX}${mapCacheKey(map)}`;
+}
+
+/** 读取大模型写回的命名/解读；结构不合法或存储异常一律返回 null（回落本机推演） */
+export function readLlmMap(map: CognitiveMap, storage: MapStorage | null = defaultStorage()): MapAiCache | null {
+  try {
+    const raw = storage?.getItem(mapAiCacheKey(map)) ?? null;
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
+    const obj = parsed as Record<string, unknown>;
+    const names: Record<string, string> = {};
+    const validIds = new Set(map.regions.map((r) => r.id));
+    if (typeof obj.names === 'object' && obj.names !== null && !Array.isArray(obj.names)) {
+      for (const [id, value] of Object.entries(obj.names as Record<string, unknown>)) {
+        if (!validIds.has(id) || typeof value !== 'string') continue;
+        const name = value.trim();
+        if (name.length === 0 || name.length > NAME_MAX) continue;
+        names[id] = name;
+      }
+    }
+    const readingText = typeof obj.reading === 'string' ? obj.reading.trim() : '';
+    const reading = readingText.length > 0 && readingText.length <= READING_MAX ? readingText : undefined;
+    const model = typeof obj.model === 'string' && obj.model.trim().length > 0 ? obj.model.trim() : undefined;
+    if (!reading && Object.keys(names).length === 0) return null;
+    return model ? { reading, names, model } : { reading, names };
+  } catch {
+    return null;
+  }
+}
+
+/** 视图展示名：大模型给了合法名字就用它，否则用本机命名 */
+export function regionDisplayName(region: MapRegion, ai: MapAiCache | null): string {
+  return ai?.names[region.id] ?? region.name;
+}
+
+/** 地形解读：优先大模型缓存，否则本机推演 */
+export function mapReadingFor(map: CognitiveMap, ai: MapAiCache | null): MapReading {
+  if (ai?.reading) return ai.model ? { text: ai.reading, source: 'llm', model: ai.model } : { text: ai.reading, source: 'llm' };
+  const renamed = ai && Object.keys(ai.names).length > 0;
+  return { text: localMapReading(map, renamed ? (r) => regionDisplayName(r, ai) : undefined), source: 'local' };
+}
+
+export interface MapPrompt {
+  system: string;
+  user: string;
+}
+
+/** 接入大模型时的请求模板（纯函数、可单测；本版本不发送任何请求）；snippets 只放少量代表卡片摘录 */
+export function buildMapPrompt(map: CognitiveMap, snippets: ReadonlyMap<string, string>): MapPrompt {
+  const lines: string[] = [`${MAP_AI_PROMPT.regionsLabel}（共 ${map.total} ${MAP_AI_PROMPT.countSuffix}）：`];
+  for (const r of map.regions) {
+    const clues = r.clues.length > 0 ? `，${MAP_AI_PROMPT.clueLabel}：${r.clues.join('、')}` : '';
+    lines.push(`- [${r.id}] ${r.name}（${r.count} ${MAP_AI_PROMPT.countSuffix}${clues}）`);
+    const sampleId = r.sampleIds[0];
+    const snippet = sampleId ? snippets.get(sampleId) : undefined;
+    if (snippet) {
+      const cut = snippet.trim().slice(0, MAP_AI_PROMPT.snippetMax);
+      if (cut.length > 0) lines.push(`  ${MAP_AI_PROMPT.samplesLabel}：${cut}`);
+    }
+  }
+  if (map.edges.length > 0) {
+    lines.push('', `${MAP_AI_PROMPT.edgesLabel}：`);
+    for (const e of map.edges) lines.push(`- ${e.a} ↔ ${e.b}（${e.percent}%${e.clues.length > 0 ? `，${e.clues.join('、')}` : ''}）`);
+  }
+  return { system: MAP_AI_PROMPT.system, user: lines.join('\n') };
+}

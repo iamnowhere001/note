@@ -2,7 +2,7 @@
  * 随机漫步的本机会话与偏好（M41-01 / ADR-0027）。
  * 足迹存 sessionStorage（本窗口内刷新/切页返回可续走）；步法偏好与最近 20 条存 localStorage；全部可安全回落。
  */
-import type { WalkMode, WalkStep, WalkVia } from './walk.ts';
+import { startStep, type WalkMode, type WalkStep, type WalkVia } from './walk.ts';
 
 export const WALK_SESSION_KEY = 'note.walk.session';
 export const WALK_MODE_KEY = 'note.walk.mode';
@@ -161,4 +161,8 @@ export function saveRecentWalk(ids: readonly string[], storage: WalkStorage | nu
 
 export function pushRecentId(ids: readonly string[], id: string): string[] {
   return [...ids.filter((x) => x !== id), id].slice(-WALK_RECENT_LIMIT);
+}
+/** 从指定卡片开始一程循迹漫步（认知地图「从这里开始漫步」入口）：只写本窗口会话，不丢其它偏好 */
+export function startWalkFromNote(noteId: string, storage: WalkStorage | null = defaultStorage('session')): void {
+  writeWalkSession({ mode: 'trace', scopeTag: null, trail: [startStep(noteId)], usedEdges: [] }, storage);
 }

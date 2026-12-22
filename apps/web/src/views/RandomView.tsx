@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { COPY } from '../design/copy.ts';
 import { walkStepLabel } from '../design/walkCopy.ts';
-import { IconChevron } from '../components/Icon.tsx';
+import { IconChevron, IconMap } from '../components/Icon.tsx';
 import { WalkCover } from '../components/walk/WalkCover.tsx';
 import { WalkStage, type WalkDirection } from '../components/walk/WalkStage.tsx';
 import { WalkSummary } from '../components/walk/WalkSummary.tsx';
@@ -50,13 +50,14 @@ interface Props extends NoteActions {
   notes: NoteView[];
   now: number;
   onBack: () => void;
+  onMap: () => void;
 }
 
 function modeLabel(mode: WalkMode): string {
   return mode === 'trace' ? COPY.walkModeTrace : COPY.walkModeDrift;
 }
 
-export function RandomView({ notes, now, onBack, ...actions }: Props) {
+export function RandomView({ notes, now, onBack, onMap, ...actions }: Props) {
   const [initial] = useState(() => readWalkSession());
   const [mode, setMode] = useState<WalkMode>(() => initial?.mode ?? readWalkMode());
   const [scopeTag, setScopeTag] = useState<string | null>(() => initial?.scopeTag ?? null);
@@ -309,6 +310,10 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
           ) : null}
         </div>
         <div className="page-head-actions">
+          <button type="button" className="btn btn-line walk-map-entry" onClick={onMap}>
+            <IconMap size={14} />
+            {COPY.navCognitiveMap}
+          </button>
           <div className="select-wrap">
             <select
               aria-label={COPY.randomScopeLabel}

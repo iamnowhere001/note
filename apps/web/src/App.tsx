@@ -15,7 +15,7 @@ import { ToastView, type ToastState } from './components/Toast.tsx';
 import { TagView } from './views/TagView.tsx';
 import { HomeView } from './views/HomeView.tsx';
 import { dateHash, parseHash, weeklyHash, type Route } from './app/router.ts';
-import { LazyCapsulesView as CapsulesView, LazyConflictView as ConflictView, LazyHistoryDialog as HistoryDialog, LazyLearnView as LearnView, LazyOnThisDayView as OnThisDayView, LazyRandomView as RandomView, LazyReviewView as ReviewView, LazySettingsView as SettingsView, LazyStatsView as StatsView, LazyTopicView as TopicView, LazyTrashView as TrashView, LazyWeeklyView as WeeklyView } from './app/lazyViews.ts';
+import { LazyCognitiveMapView as CognitiveMapView, LazyCapsulesView as CapsulesView, LazyConflictView as ConflictView, LazyHistoryDialog as HistoryDialog, LazyLearnView as LearnView, LazyOnThisDayView as OnThisDayView, LazyRandomView as RandomView, LazyReviewView as ReviewView, LazySettingsView as SettingsView, LazyStatsView as StatsView, LazyTopicView as TopicView, LazyTrashView as TrashView, LazyWeeklyView as WeeklyView } from './app/lazyViews.ts';
 import { useTheme } from './hooks/useTheme.ts';
 import { useFontPrefs } from './hooks/useFontPrefs.ts';
 import { watchTodayReview } from './domain/review/reviewStatus.ts';
@@ -389,7 +389,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           />
         )}
 
-        <main className="mx-auto w-full max-w-[760px] flex-1 px-4 pb-28 md:px-8">
+        <main className={`mx-auto w-full ${base.view === 'map' ? 'max-w-[1180px]' : 'max-w-[760px]'} flex-1 px-4 pb-28 md:px-8`}>
           <Suspense fallback={<p className="empty-state" role="status">{COPY.pageLoading}</p>}><div key={viewKey} className="view-in">
             {base.view === 'all' && (
               <HomeView
@@ -492,7 +492,8 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                 onBack={() => navigate('#/')}
               />
             )}
-            {base.view === 'random' && <RandomView notes={shownNotes} now={now} onBack={() => navigate('#/')} {...actions} />}
+            {base.view === 'random' && <RandomView notes={shownNotes} now={now} onBack={() => navigate('#/')} onMap={() => navigate('#/random/map')} {...actions} />}
+            {base.view === 'map' && <CognitiveMapView notes={visible} now={now} onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)} onWalk={() => navigate('#/random')} onBack={() => navigate('#/')} onTag={onTag} />}
             {base.view === 'learn' && (
               <LearnView
                 learnId={base.learnId}

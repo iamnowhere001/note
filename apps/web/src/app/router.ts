@@ -57,6 +57,7 @@ export function parseHash(hash: string): Route {
     return empty('weekly');
   }
   if (h.startsWith('/conflicts')) return empty('conflicts');
+  if (h.startsWith('/random/map')) return empty('map');
   if (h.startsWith('/random')) return empty('random');
   if (h.startsWith('/learn')) {
     const rest = h.slice('/learn'.length);

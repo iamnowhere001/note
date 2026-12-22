@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * headless Chromium 截图核对（pnpm screenshot [场景…] [--out 目录]）。
- * 场景：home / tag / menu / search / settings / smart / transfer / storage / stats / weekly / learn / random / walk / walk-summary / walk-drift。每个场景输出 3 张：
+ * 场景：home / tag / menu / search / settings / smart / transfer / storage / stats / weekly / learn / random / walk / walk-summary / walk-drift / map / map-detail。每个场景输出 3 张：
  * desktop-light（1440×900）、desktop-dark、mobile-light（390×844）。
  * 自启 Vite 开发服务器（独立端口 5391），结束自动关闭；控制台只打印汇总与失败项（≤ 10 行）。
  */
@@ -10,7 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 
-const ALL = ['home', 'tag', 'menu', 'search', 'settings', 'smart', 'transfer', 'storage', 'stats', 'weekly', 'learn', 'learn-lesson', 'random', 'walk', 'walk-summary', 'walk-drift'];
+const ALL = ['home', 'tag', 'menu', 'search', 'settings', 'smart', 'transfer', 'storage', 'stats', 'weekly', 'learn', 'learn-lesson', 'random', 'walk', 'walk-summary', 'walk-drift', 'map', 'map-detail'];
 const args = process.argv.slice(2);
 const outIdx = args.indexOf('--out');
 const outDir = outIdx >= 0 ? args[outIdx + 1] : '.screenshots/latest';
@@ -81,6 +81,35 @@ async function seedWalkNotes(page) {
   }
 }
 
+// 认知地图需要多片标签高地与内容高地：在基础种子上补几条不同主题的卡片
+async function seedMapNotes(page) {
+  const already = await page.evaluate(() => sessionStorage.getItem('shot.map.seeded') === '1');
+  if (already) return;
+  await page.evaluate(() => { location.hash = '#/'; });
+  await page.waitForTimeout(220);
+  const composer = page.locator('[aria-label="卡片内容"][contenteditable]');
+  const extra = [
+    '#产品 认知地图要把卡片聚成一片片高地，标签是天然的骨架。',
+    '#产品 本地推演地形，不联网也能看见自己的思考轮廓。',
+    '#读书 《卡片笔记写作法》强调链接比收藏更重要，写下来还要连起来。',
+    '#读书 读《思考，快与慢》：系统一快而直觉，系统二慢而费力。',
+    '#生活 晚饭后沿着江滩走一走，脑子里的事慢慢松开。',
+    '#投资 定投指数基金十年，最重要的不是择时而是拿得住。',
+    '睡眠质量差的时候，白天注意力会明显下降，晚上更该少看屏幕。',
+    '睡眠不足会让情绪变得急躁，先把作息稳住再谈效率。',
+    '#产品 #读书 把产品设计写成可以复查的笔记，读书时也顺手记下能用的方法。',
+    '#生活 #投资 周末散步时算一算长期定投的账，走得慢也要拿得住。',
+  ];
+  for (const text of extra) {
+    await composer.click();
+    await composer.fill(text);
+    await composer.press('Escape');
+    await composer.press(sendKey);
+    await page.waitForTimeout(160);
+  }
+  await page.evaluate(() => sessionStorage.setItem('shot.map.seeded', '1'));
+}
+
 async function openWalkCover(page) {
   await page.evaluate(() => { sessionStorage.removeItem('note.walk.session'); });
   await page.evaluate(() => { location.hash = '#/'; });
@@ -129,6 +158,15 @@ async function runScenario(page, scenario) {
     if (scenario === 'walk-summary') {
       await page.getByRole('button', { name: '收步' }).click();
       await page.waitForTimeout(360);
+    }
+  }
+  if (scenario === 'map' || scenario === 'map-detail') {
+    await seedMapNotes(page);
+    await page.evaluate(() => { location.hash = '#/random/map'; });
+    await page.waitForTimeout(420);
+    if (scenario === 'map-detail') {
+      await page.locator('.map-node').first().click();
+      await page.waitForTimeout(260);
     }
   }
   if (scenario === 'menu') {

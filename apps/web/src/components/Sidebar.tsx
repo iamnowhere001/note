@@ -9,13 +9,14 @@ import { categoryHash } from '../app/router.ts';
 import { countTagTree, filterTagTree, firstMatchedTag } from '../domain/tags/tagFilter.ts';
 import { heatWeeks, type HeatCell } from '../domain/notes/heat.ts';
 import { sideCharStat } from '../domain/notes/view.ts';
+import { SideNav } from './SideNav.tsx';
 import { TagSortDialog } from './TagSortDialog.tsx';
 import { TagTree } from './TagTree.tsx';
 import { TopicMenu, type TopicMenuAction } from './TopicMenu.tsx';
 import { TopicRenameDialog } from './TopicRenameDialog.tsx';
-import { IconBook, IconCalendar, IconChart, IconChevron, IconClose, IconCopy, IconImage, IconLearn, IconLink, IconList, IconSearch, IconShuffle, IconSliders, IconSync, IconTag, IconTrash } from './Icon.tsx';
+import { IconBook, IconChevron, IconClose, IconCopy, IconImage, IconLink, IconList, IconSearch, IconSliders, IconSync, IconTag, IconTrash } from './Icon.tsx';
 
-export type NavKey = 'all' | 'review' | 'weekly' | 'conflicts' | 'random' | 'learn' | 'stats' | 'trash' | 'settings' | 'tag' | 'topic' | 'capsules' | 'onthisday';
+export type NavKey = 'all' | 'review' | 'weekly' | 'conflicts' | 'random' | 'map' | 'learn' | 'stats' | 'trash' | 'settings' | 'tag' | 'topic' | 'capsules' | 'onthisday';
 
 interface Props {
   nav: NavKey;
@@ -46,14 +47,6 @@ interface Props {
   onTopicRename: (id: string, name: string) => TopicMutationResult;
   onTopicDelete: (id: string) => void;
 }
-
-const NAV_ITEMS: Array<{ key: NavKey; route: string; label: string; icon: typeof IconList }> = [
-  { key: 'review', route: '#/review', label: COPY.navReview, icon: IconBook },
-  { key: 'weekly', route: '#/weekly', label: COPY.navWeekly, icon: IconCalendar },
-  { key: 'random', route: '#/random', label: COPY.navRandom, icon: IconShuffle },
-  { key: 'learn', route: '#/learn', label: COPY.navLearn, icon: IconLearn },
-  { key: 'stats', route: '#/stats', label: COPY.navStats, icon: IconChart },
-];
 
 const CATEGORY_KEYS: readonly NoteCategory[] = ['untagged', 'has-image', 'has-link'];
 
@@ -405,22 +398,7 @@ export function Sidebar({
               <div className="side-rule my-2" aria-hidden="true" />
             </>
           )}
-          {NAV_ITEMS.map((item) => {
-            const active = nav === item.key;
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => go(item.route)}
-                aria-current={active ? 'page' : undefined}
-                className={`nav-item ${active ? 'is-active' : ''}`}
-              >
-                <Icon className="nav-icon" />
-                {item.label}
-              </button>
-            );
-          })}
+          <SideNav nav={nav} onGo={go} />
         </nav>
 
         <div className="mt-6 px-1.5">

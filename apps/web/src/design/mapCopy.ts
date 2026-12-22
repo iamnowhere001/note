@@ -1,0 +1,172 @@
+/** 认知地图专属文案与模板（M43-01 / ADR-0028；并入 COPY，避免 copy.ts 触达 600 行红线）。 */
+export const MAP_COPY = {
+  navCognitiveMap: '认知地图',
+  mapStageKicker: '你的认知地形',
+  mapStageLabel: '认知地形图',
+  mapBadgeLocal: '本机推演',
+  mapBadgeAi: '大模型解读',
+  mapLegendNode: '金点 · 一片高地',
+  mapLegendLine: '细线 · 高地牵引',
+  mapLegendContour: '等高线 · 卡片密度',
+  mapCanvasHint: '拖动平移 · 滚轮缩放 · 点金点看这一片',
+  mapZoomIn: '放大',
+  mapZoomOut: '缩小',
+  mapZoomReset: '看清全图',
+  mapZoomControls: '地图缩放',
+  mapEmptyTitle: '地形还没有隆起',
+  mapEmptyDesc: '写下第一张卡片，这里会慢慢长出一片高地。',
+  mapEmptyAction: '去写一张',
+  mapEmptyScope: '还没有可汇入地图的卡片。',
+  mapPanelReadingTitle: '地形解读',
+  mapPanelOverview: '地形总览',
+  mapStatNotes: '已汇入',
+  mapStatNotesUnit: '张卡片',
+  mapStatRegions: '认知高地',
+  mapStatRegionsUnit: '片',
+  mapStatEdges: '高地牵引',
+  mapStatEdgesUnit: '条',
+  mapStatOldest: '最早落笔',
+  mapStatOldestUnit: '天前',
+  mapStatOldestToday: '今天',
+  mapHighlightsTitle: '地形之最',
+  mapHighlightLargest: '最大高地',
+  mapHighlightOldest: '最早落笔',
+  mapHighlightRecent: '最近隆起',
+  mapRegionListTitle: '高地一览',
+  mapRegionListLabel: '认知高地列表',
+  mapBackOverview: '全部高地',
+  mapRegionTagKicker: '标签高地',
+  mapRegionClusterKicker: '内容高地',
+  mapRegionResidualKicker: '零星随记',
+  mapRegionCluesTitle: '线索词',
+  mapRegionPeersTitle: '相连的高地',
+  mapRegionSamplesTitle: '代表卡片',
+  mapRegionSamplesNote: '按与这片高地中心的相近程度挑出三张。',
+  mapWalkFromRegion: '从这里开始漫步',
+  mapOpenTag: '看这个标签',
+  mapNoteOpen: '在时间线查看这张卡片',
+  mapFootnote: '地形在图打开时于本机即时推演，不联网、不上传；接入大模型后，可由它命名高地并写下更懂你的地形解读。',
+  mapEdgePrefix: '牵引',
+  mapNoPeer: '暂时独立成岛',
+  mapDetailLabel: '高地详情',
+  mapModeSwitchLabel: '随机漫步视图',
+  mapWalkEntry: '去漫步',
+  mapRefresh: '重新推演',
+  mapShare: '分享地形',
+  mapOpenWalk: '在随机漫步里从这里出发',
+} as const;
+
+/** 页面副题：N 张卡片，正在长成 K 片认知高地 */
+export function mapSubtitle(total: number, regionCount: number): string {
+  if (total <= 0) return '每一条笔记，都在塑造你的认知地形';
+  return `${total} 张卡片，正在长成 ${regionCount} 片认知高地 · 每一条笔记，都在塑造你的认知地形`;
+}
+
+/** 地图节点读屏名 */
+export function mapNodeAria(name: string, count: number, selected: boolean): string {
+  return `${name}，${count} 张卡片${selected ? '，已选中' : ''}`;
+}
+
+/** 高地行：N 张 · 占 X% */
+export function mapRegionLine(count: number, sharePercent: number): string {
+  return `${count} 张 · 占 ${sharePercent}%`;
+}
+
+/** 高地事实胶囊：张数 / 占比 / 最早 / 近 30 天 */
+export function mapRegionFacts(count: number, sharePercent: number, ageDays: number, recent: number): string {
+  const oldest = ageDays <= 0 ? '最早一张是今天写的' : `最早一张写于 ${ageDays} 天前`;
+  const tail = recent > 0 ? ` · 近 30 天 +${recent}` : '';
+  return `${count} 张卡片 · 占 ${sharePercent}% · ${oldest}${tail}`;
+}
+
+/** 节点选中时的张数小签 */
+export function mapNodeCount(count: number): string {
+  return `${count} 张`;
+}
+
+/** 牵引强度：与设置页「相似 N%」同一把 0–100 的尺，不叫概率 */
+export function mapEdgeLabel(percent: number): string {
+  return `牵引 ${percent}%`;
+}
+
+/** 代表卡片日期简写：同年只写月日 */
+export function mapNoteDate(ts: number, now: number): string {
+  const d = new Date(ts);
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return d.getFullYear() === new Date(now).getFullYear() ? `${mm}-${dd}` : `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+/* ---------- 本机推演的地形解读（后续可由大模型写回缓存替换） ---------- */
+
+export function mapReadingSingle(name: string, count: number, recent: number): string {
+  const tail = recent > 0 ? `其中 ${recent} 张写在最近 30 天，还在往上长。` : '继续写，它会慢慢连出新的起伏。';
+  return `你的 ${count} 张卡片目前聚成一片高地「${name}」。${tail}`;
+}
+
+export function mapReadingLead(total: number, regionCount: number, name: string, count: number, sharePercent: number): string {
+  return `你的 ${total} 张卡片汇成了 ${regionCount} 片高地，最大的一片是「${name}」，有 ${count} 张，占 ${sharePercent}%。`;
+}
+
+export function mapReadingEdge(peerName: string, percent: number): string {
+  return `高地之间牵引最明显的是它和「${peerName}」（${percent}%）。`;
+}
+
+export function mapReadingSolo(): string {
+  return '各片高地之间还没有明显的牵引，继续写，它们会慢慢连起来。';
+}
+
+export function mapReadingRecent(name: string, recent: number): string {
+  return `最近 30 天，「${name}」又新添了 ${recent} 张，正在隆起。`;
+}
+
+export function mapRegionTagIntro(tagName: string, count: number, ageDays: number, recent: number): string {
+  const t = ageDays <= 0 ? '今天刚起了第一笔' : `最早一张写于 ${ageDays} 天前`;
+  const r = recent > 0 ? `，最近 30 天又添了 ${recent} 张` : '';
+  return `以 #${tagName} 为线索，这里聚起了 ${count} 张卡片，${t}${r}。`;
+}
+
+export function mapRegionClusterIntro(count: number, ageDays: number, recent: number): string {
+  const t = ageDays <= 0 ? '今天刚写下第一张' : `最早一张写于 ${ageDays} 天前`;
+  const r = recent > 0 ? `，最近 30 天又添了 ${recent} 张` : '';
+  return `这些没有打标签的卡片，因为写着相近的事聚成一片，共 ${count} 张，${t}${r}。`;
+}
+
+export function mapRegionResidualIntro(count: number): string {
+  return `这里收着 ${count} 张还看不出明确主题的卡片，写着写着，也许会连成新的高地。`;
+}
+
+export function mapRegionPeerSentence(peerName: string, percent: number): string {
+  return `它和「${peerName}」之间的牵引最明显（${percent}%）。`;
+}
+
+export function mapRegionSoloSentence(): string {
+  return '它暂时独立成岛，和其他高地之间还没有明显的牵引。';
+}
+
+export function mapPeerClueText(sharedTags: readonly string[], clues: readonly string[]): string {
+  const parts: string[] = [];
+  if (sharedTags.length > 0) parts.push(`共写 #${sharedTags.join(' #')}`);
+  if (clues.length > 0) parts.push(`都写到「${clues.join('」「')}」`);
+  return parts.join(' · ') || '内容相近';
+}
+
+export function mapPeerAria(peerName: string, percent: number, clue: string): string {
+  return `切换到「${peerName}」，${mapEdgeLabel(percent)}，${clue}`;
+}
+
+export function mapWalkFromRegionAria(regionName: string): string {
+  return `从「${regionName}」这片高地开始循迹漫步`;
+}
+
+/** 大模型请求模板（仅供 mapInsight.ts 的 buildMapPrompt 使用；本版本不发送任何请求） */
+export const MAP_AI_PROMPT = {
+  system:
+    '你是一位克制、敏锐的认知教练。根据用户的卡片认知地图（高地 id、现有名称、卡片数、线索词、相连关系与少量代表卡片摘录），为每片高地拟一个不超过 8 个字、更贴近用户自己的名字，并写一段 80 字以内的中文地形解读。只依据给出的信息，不编造事实，不评判，不说“作为 AI”。只输出 JSON：{"names":{"高地 id":"名字"},"reading":"解读"}。',
+  regionsLabel: '高地',
+  edgesLabel: '牵引',
+  samplesLabel: '代表卡片',
+  countSuffix: '张',
+  clueLabel: '线索',
+  snippetMax: 80,
+} as const;

@@ -59,6 +59,8 @@
 | `search/` | `pinyin.ts` `searchCompletion.ts` `searchPrefs.ts` `savedSearches.ts` | 拼音/首字母派生索引、搜索框补全、最近搜索与排序偏好、主题（保存的搜索） |
 | `tags/` | `tagActions.ts` `tagCompletion.ts` `tagExport.ts` `tagFilter.ts` `tagMeta.ts` `tagRename.ts` `tagSort.ts` `tagTreeState.ts` | 标签移动/删除计划、`#` 补全、按标签导出 Markdown、侧栏标签搜索过滤、标签元数据（置顶/图标/同级顺序）、重命名/合并计划、排序纯逻辑、标签树展开状态与本地记忆 |
 | `review/` | `reviewPrefs.ts` `reviewRhythm.ts` `reviewStatus.ts` `weekly.ts` | 回顾偏好与本地盐值、回顾节律、托盘回顾态、每周回顾（含跨周回看/选周纯函数） |
+| `walk/` | `walk.ts` `walkSession.ts` `guide.ts` | 循迹候选与相关度、共享线索、足迹会话持久化、本机沿途一问与可选大模型批注接缝（ADR-0027） |
+| `map/` | `mapTypes.ts` `mapTerms.ts` `mapLayout.ts` `cognitiveMap.ts` `contours.ts` `mapInsight.ts` | 认知地图建图（标签高地/内容高地/零星随记）、确定性布局与牵引边、等高线高度场、本机地形解读与可选大模型命名/解读缓存（ADR-0028） |
 | `learn/` | `types.ts` `lessons.ts` `lessons-what.ts` `lessons-choose.ts` `lessons-how.ts` `check.ts` `progress.ts` `bridge.ts` | 学习 · 九讲内容（三卷）、学习体检题库与评分、本地已读/已练进度、讲义关键词与用户卡片桥接匹配 |
 | `transfer/` | `export.ts` `zip.ts` `flomo.ts` `flomo-html.ts` `flomo-parse.ts` `backup.ts` `snapshot.ts` `attachment-blobs.ts` `attachment-format.ts` `attachment-registry.ts` `image-process.ts` | 导出/导入、无依赖 ZIP、flomo 解析、每周逻辑备份、快照格式、附件流水线与图片缓存 |
 | `prefs/` | `fontPrefs.ts` `smartPrefs.ts` `shortcutPrefs.ts` `settingsNav.ts` | 字体偏好、本地智能开关、全局快捷键偏好、设置分类收敛 |
@@ -161,3 +163,4 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 | [0025](../adr/0025-server-side-pbkdf2.md) | 认证简化为服务端 PBKDF2（移除客户端 Argon2id），CPU spike 记录 |
 | [0026](../adr/0026-maintenance-cron.md) | 维护任务交给 Cloudflare Cron `*/10 * * * *` |
 | [0027](../adr/0027-walk-serendipity-and-guide-seam.md) | 随机漫步升级：循迹 / 随缘双步法、可解释线索与大模型向导接缝 |
+| [0028](../adr/0028-cognitive-map.md) | 认知地图：等高线地形、金色高地与本机解读，预留大模型命名/解读接缝 |

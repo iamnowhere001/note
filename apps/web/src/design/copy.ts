@@ -2,9 +2,9 @@
 import { HARD_LENGTH_LIMIT, MAX_ATTACHMENTS } from '@note/core';
 import { SETTINGS_COPY } from './settingsCopy.ts';
 import { CATEGORY_COPY } from './categoryCopy.ts';
-import { VIEWER_COPY } from './viewerCopy.ts';
-import { LEARN_COPY } from './learnCopy.ts';
+import { VIEWER_COPY } from './viewerCopy.ts'; import { LEARN_COPY } from './learnCopy.ts';
 import { WALK_COPY } from './walkCopy.ts';
+import { MAP_COPY } from './mapCopy.ts';
 export { fontSizeOption } from './settingsCopy.ts';
 export * from './copyTemplates.ts';
 export * from './learnCopy.ts';
@@ -505,7 +505,7 @@ export const COPY = {
   clearImageCache: '清理图片缓存',
   ...SETTINGS_COPY,
   ...CATEGORY_COPY,
-  ...VIEWER_COPY, ...LEARN_COPY, ...WALK_COPY,
+  ...VIEWER_COPY, ...LEARN_COPY, ...WALK_COPY, ...MAP_COPY,
 } as const;
 
 export function composerCountLabel(count: number): string {

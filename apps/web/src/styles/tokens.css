@@ -44,6 +44,23 @@
   --viewer-surface-hover: rgba(255, 255, 255, 0.28);
   --viewer-ink: #f6f2ea;
   --viewer-ink-soft: rgba(246, 242, 234, 0.74);
+  /* 认知地图：固定暗色「墨色地形图」画布与金色高地，深浅主题一致（M43-01 / ADR-0028） */
+  --map-bg: #171512;
+  --map-bg-deep: #0b0a08;
+  --map-line: rgba(236, 224, 200, 0.085);
+  --map-line-strong: rgba(236, 224, 200, 0.17);
+  --map-node: #b98633;
+  --map-node-core: #f4cf86;
+  --map-node-ring: rgba(244, 207, 134, 0.45);
+  --map-edge: rgba(236, 224, 200, 0.3);
+  --map-star: #f1e2c0;
+  --map-ink: #f4efe4;
+  --map-ink-soft: rgba(244, 239, 228, 0.68);
+  --map-hair: rgba(244, 239, 228, 0.1);
+  --map-focus: #f4cf86;
+  --map-chip: rgba(23, 21, 18, 0.62);
+  --map-chip-strong: rgba(20, 18, 15, 0.82);
+  --map-chip-hover: rgba(244, 207, 134, 0.2);
 
   --shadow-xs: 0 1px 2px rgba(52, 38, 16, 0.06);
   --shadow-sm: 0 1px 2px rgba(52, 38, 16, 0.04), 0 6px 18px -10px rgba(52, 38, 16, 0.14);

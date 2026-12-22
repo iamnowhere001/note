@@ -74,6 +74,18 @@ export function IconCompass({ size = 16, className }: IconProps) {
   );
 }
 
+
+/** 折叠地图：认知地图（几片高地折成一页地形） */
+export function IconMap({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2z" />
+      <path d="M9 4.5v13M15 6.5v13" />
+      <circle cx="12" cy="10.6" r="1.35" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 /** 轨迹：循迹步法（两枚节点，由一条弯线相连） */
 export function IconRoute({ size = 16, className }: IconProps) {
   return (

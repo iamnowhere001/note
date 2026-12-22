@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import { buildCognitiveMap, type MapNoteInput } from './cognitiveMap.ts';
+import {
+  buildMapPrompt,
+  localMapReading,
+  localRegionReading,
+  mapAiCacheKey,
+  mapCacheKey,
+  mapReadingFor,
+  readLlmMap,
+  regionDisplayName,
+  type MapStorage,
+} from './mapInsight.ts';
+
+const DAY = 24 * 60 * 60 * 1000;
+const NOW = Date.UTC(2026, 11, 22, 4, 0, 0);
+
+function mk(id: string, content: string, daysAgo: number): MapNoteInput {
+  return { id, content, createdAt: NOW - daysAgo * DAY, deletedAt: null };
+}
+
+const NOTES: MapNoteInput[] = [
+  mk('a1', '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数。', 200),
+  mk('a2', '#读书 重读卡片笔记写作法：旧卡片愿意回头看才算数。', 120),
+  mk('a3', '#读书 #产品 把产品想法写进卡片笔记：先落库，回头看再整理。', 4),
+  mk('b1', '#产品 本地优先意味着点发送就落库，不等网络。', 90),
+  mk('b2', '#产品 输入框先落库再同步，网络失败不打断输入。', 10),
+  mk('c1', '#生活 周末去东湖骑车，风很好。', 30),
+];
+
+function memStorage(initial: Record<string, string> = {}): MapStorage & { data: Record<string, string> } {
+  const data = { ...initial };
+  return { data, getItem: (key) => data[key] ?? null };
+}
+
+describe('认知地图：本机推演与 AI 解读接缝（M43-01）', () => {
+  const map = buildCognitiveMap(NOTES, NOW);
+
+  it('本机地形解读确定性，覆盖最大高地、牵引与最近隆起；单片高地有专属说法', () => {
+    const reading = localMapReading(map);
+    expect(localMapReading(map)).toBe(reading);
+    const largest = map.regions.find((r) => r.id === map.highlights.largestId)!;
+    expect(reading).toContain(largest.name);
+    expect(reading).toContain(`${map.total} 张卡片`);
+    expect(reading).toContain('高地');
+    const single = buildCognitiveMap([mk('only', '#读书 只有一张卡片。', 3)], NOW);
+    expect(localMapReading(single)).toContain('一片高地');
+    expect(localMapReading(buildCognitiveMap([], NOW))).toBe('');
+  });
+
+  it('单片高地的解读按类型说清来历、时间与相连高地', () => {
+    const tagRegion = map.regions.find((r) => r.id === 'tag:读书')!;
+    const text = localRegionReading(tagRegion, map, NOW);
+    expect(text).toContain('#读书');
+    expect(text).toContain(`${tagRegion.count} 张`);
+    expect(text).toContain('天前');
+    const solo = buildCognitiveMap([mk('only', '#孤岛 只有一张卡片。', 3)], NOW).regions[0]!;
+    expect(localRegionReading(solo, buildCognitiveMap([mk('only', '#孤岛 只有一张卡片。', 3)], NOW), NOW)).toContain('独立成岛');
+  });
+
+  it('缓存键随高地数量或牵引变化，空缓存/坏结构安全回落', () => {
+    const key = mapCacheKey(map);
+    expect(key).toBe(mapCacheKey(buildCognitiveMap(NOTES, NOW)));
+    expect(mapAiCacheKey(map)).toBe(`note.map.ai.${key}`);
+    const changed = buildCognitiveMap([...NOTES, mk('d1', '#决策 事前验尸。', 1)], NOW);
+    expect(mapCacheKey(changed)).not.toBe(key);
+    expect(readLlmMap(map, memStorage())).toBeNull();
+    expect(readLlmMap(map, memStorage({ [mapAiCacheKey(map)]: '{oops' }))).toBeNull();
+    expect(readLlmMap(map, memStorage({ [mapAiCacheKey(map)]: JSON.stringify({ names: {}, reading: '' }) }))).toBeNull();
+  });
+
+  it('读取大模型命名与解读：只认合法条目，未知高地和超长名字被丢弃', () => {
+    const id = map.regions[0]!.id;
+    const storage = memStorage({
+      [mapAiCacheKey(map)]: JSON.stringify({
+        reading: '这是一段更懂你的地形解读。',
+        names: { [id]: '读写之间', 'unknown:id': '不存在', [map.regions[1]!.id]: '   ', [map.regions[2]!.id]: '一个超过十二个字的超长高地名字啊啊' },
+        model: 'test-model',
+      }),
+    });
+    const ai = readLlmMap(map, storage)!;
+    expect(ai.reading).toBe('这是一段更懂你的地形解读。');
+    expect(ai.model).toBe('test-model');
+    expect(ai.names[id]).toBe('读写之间');
+    expect(Object.keys(ai.names)).toEqual([id]);
+    expect(regionDisplayName(map.regions[0]!, ai)).toBe('读写之间');
+    expect(regionDisplayName(map.regions[1]!, ai)).toBe(map.regions[1]!.name);
+    const chosen = mapReadingFor(map, ai);
+    expect(chosen).toEqual({ text: '这是一段更懂你的地形解读。', source: 'llm', model: 'test-model' });
+    expect(mapReadingFor(map, null)).toEqual({ text: localMapReading(map), source: 'local' });
+  });
+
+  it('请求模板包含高地、线索、牵引与截断后的代表卡片摘录', () => {
+    const snippets = new Map([[map.regions[0]!.sampleIds[0]!, '重读旧卡片时才发现很多想法早就写过。'.repeat(10)]]);
+    const prompt = buildMapPrompt(map, snippets);
+    expect(prompt.system).toContain('只输出 JSON');
+    expect(prompt.user).toContain(`[${map.regions[0]!.id}]`);
+    expect(prompt.user).toContain('张）');
+    expect(prompt.user).toContain('代表卡片：');
+    expect(prompt.user.split('\n').some((line) => line.includes('代表卡片：') && line.trim().length <= 100)).toBe(true);
+    if (map.edges.length > 0) expect(prompt.user).toContain('↔');
+    expect(buildMapPrompt(map, snippets).user).toBe(prompt.user);
+  });
+});
