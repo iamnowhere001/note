@@ -25,6 +25,7 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  REPO_SLUG,
   VERSION_TARGETS,
   archiveChangelog,
   bumpCargoLock,
@@ -32,10 +33,14 @@ import {
   bumpJsonVersion,
   bumpWorkerTypes,
   extractVersionNotes,
+  localDateStamp,
+  missingReleaseAssets,
   nextVersion,
   parseVersion,
+  releaseAssetPaths,
   updateReadmeDownload,
 } from './release-lib.mjs';
+import { ensureGhAuth, ghAuthHint } from './gh-auth.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -79,6 +84,7 @@ function run(bin, args, opts = {}) {
     stdio: opts.inherit ? 'inherit' : ['ignore', 'pipe', 'pipe'],
     encoding: 'utf8',
     env: opts.env ?? process.env,
+    ...(opts.timeout ? { timeout: opts.timeout } : {}),
   });
   if (res.error) return { status: 1, stdout: '', stderr: String(res.error.message ?? res.error) };
   return { status: res.status ?? 1, stdout: res.stdout ?? '', stderr: res.stderr ?? '' };
@@ -145,7 +151,7 @@ function computeBump() {
   }
   for (const [rel, content] of Object.entries(files)) set(rel, content);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateStamp();
   const changelogPath = join(ROOT, 'CHANGELOG.md');
   const changelogSrc = readFileSync(changelogPath, 'utf8');
   let archived;
@@ -170,6 +176,18 @@ function computeBump() {
 
 const planned = bumpActive ? computeBump() : null;
 
+// ── 共享：本机自部署配置与 wrangler ──
+function hasSelfhostConfig() {
+  return existsSync(join(ROOT, 'apps/worker/wrangler.selfhost.toml')) && existsSync(join(ROOT, '.env.selfhost'));
+}
+
+function wranglerBin() {
+  return (
+    [join(ROOT, 'apps/worker/node_modules/.bin/wrangler'), join(ROOT, 'node_modules/.bin/wrangler')].find((p) => existsSync(p)) ??
+    'wrangler'
+  );
+}
+
 // ── preflight ──
 function preflight() {
   const dirty = git(['status', '--porcelain']).stdout.trim();
@@ -187,6 +205,21 @@ function preflight() {
     if (dryRun) warnings.push(`tag ${tag} 已存在，正式发版会拒绝`);
     else fail(`tag ${tag} 已存在；如需重发请换版本号或先删除本地/远端 tag。`);
   }
+  // 本地不得落后/分叉于 origin（否则 push 阶段才失败）；用 ls-remote 只读检查，不改 .git；网络卡住 15s 超时不阻塞发版
+  if (git(['remote', 'get-url', 'origin']).status === 0) {
+    const ls = run('git', ['ls-remote', 'origin', `refs/heads/${branch}`], { timeout: 15000 });
+    const remoteSha = ls.status === 0 ? ls.stdout.trim().split(/\s+/)[0] : '';
+    if (!remoteSha) {
+      if (!dryRun) warnings.push(`无法读取 origin/${branch} 的远端状态（网络或凭据问题），push 阶段可能失败`);
+    } else if (git(['merge-base', '--is-ancestor', remoteSha, 'HEAD']).status !== 0) {
+      const msg = `本地 ${branch} 与 origin/${branch} 不同步（远端有新提交或已分叉），请先 git pull --rebase 再发版`;
+      if (dryRun) warnings.push(msg);
+      else fail(msg);
+    } else {
+      const ahead = git(['rev-list', '--count', `${remoteSha}..HEAD`]).stdout.trim();
+      if (ahead && ahead !== '0') log(`  远端同步：将推送 ${ahead} 个本地提交到 origin/${branch}`);
+    }
+  }
   if (activeSet.has('desktop')) {
     const keyPath = join(homedir(), '.tauri', 'note.key');
     if (!process.env.TAURI_SIGNING_PRIVATE_KEY && !existsSync(keyPath)) {
@@ -194,10 +227,26 @@ function preflight() {
     }
   }
   if (activeSet.has('publish')) {
-    const gh = run('gh', ['auth', 'status']);
-    if (gh.status !== 0) {
-      if (dryRun) warnings.push('gh 未登录：正式发版前需 gh auth login（或设置 GH_TOKEN）');
-      else fail('未登录 GitHub CLI：请先运行 gh auth login（或设置 GH_TOKEN），或用 --skip publish 跳过 GitHub Release。');
+    const auth = ensureGhAuth();
+    if (!auth.ok) {
+      if (dryRun) warnings.push('gh 未登录且钥匙串中无 GitHub 凭据：正式发版前需 gh auth login / 设置 GH_TOKEN');
+      else fail(`${ghAuthHint()}\n或用 --skip publish 跳过 GitHub Release。`);
+    } else if (auth.source === 'keychain') {
+      log(`  gh 凭据：使用 macOS 钥匙串「${auth.service}」`);
+    } else if (auth.source === 'gh') {
+      log('  gh 凭据：使用 gh 已登录配置');
+    }
+  }
+  if (activeSet.has('deploy') && hasSelfhostConfig()) {
+    const who = run(wranglerBin(), ['whoami'], { timeout: 30000 });
+    const text = `${who.stdout}\n${who.stderr}`;
+    const loggedIn = who.status === 0 && !/not authenticated|not logged in|please run .*wrangler login/i.test(text);
+    if (!loggedIn) {
+      const msg = 'Cloudflare 未登录（deploy 阶段需要）：请先运行 `pnpm --filter @note/worker exec wrangler login`';
+      if (dryRun) warnings.push(msg);
+      else fail(`${msg}\n或 --skip deploy 跳过自部署升级。`);
+    } else {
+      log('  Cloudflare：wrangler 已登录（deploy 阶段将执行 selfhost:upgrade + doctor）');
     }
   }
   if (activeSet.has('bundle') && !existsSync(join(ROOT, 'apps/worker/package.json'))) {
@@ -308,20 +357,38 @@ function publish() {
   const args = ['scripts/release.mjs', '--skip-build', '--publish', '--notes-file', notesPath];
   const r = run('node', args, { inherit: true });
   if (r.status !== 0) fail('GitHub Release 发布失败；修复后运行 `pnpm release --from publish` 续跑（幂等）。');
+
+  const repo = process.env.NOTE_RELEASE_REPO ?? REPO_SLUG;
+  const view = run('gh', ['release', 'view', tag, '--repo', repo, '--json', 'assets']);
+  if (view.status !== 0) fail(`核对 GitHub Release 失败：${(view.stderr || view.stdout).trim().slice(0, 300)}`);
+  let actualNames = [];
+  try {
+    actualNames = (JSON.parse(view.stdout || '{}').assets ?? []).map((a) => a.name);
+  } catch {
+    fail('核对 GitHub Release 失败：无法解析 gh 输出');
+  }
+  const missing = missingReleaseAssets(releaseAssetPaths(version), actualNames);
+  if (missing.length) fail(`GitHub Release ${tag} 缺少产物：${missing.join('、')}（可运行 \`pnpm release --from publish\` 补传）`);
+  const latest = run('gh', ['api', `repos/${repo}/releases/latest`, '--jq', '.tag_name']);
+  if (latest.status !== 0 || latest.stdout.trim() !== tag) {
+    fail(`GitHub Release ${tag} 未设为 Latest（当前：${latest.stdout.trim() || '未知'}）`);
+  }
+  log(`  已校验 GitHub Release：${actualNames.length} 个产物齐全，${tag} 为 Latest`);
 }
 
 // ── deploy（note-deploy 仓库 + 已配置的自部署实例） ──
 function deploy() {
   const pub = run('node', ['scripts/selfhost-publish.mjs'], { inherit: true });
   if (pub.status !== 0) fail('推送 note-deploy 失败；其余已发布，可单独重跑 `pnpm selfhost:publish`。');
-  const hasSelfhost =
-    existsSync(join(ROOT, 'apps/worker/wrangler.selfhost.toml')) && existsSync(join(ROOT, '.env.selfhost'));
-  if (hasSelfhost) {
-    const up = run('node', ['scripts/selfhost.mjs', 'upgrade', '--reuse-dist'], { inherit: true });
-    if (up.status !== 0) fail('自部署实例升级失败；可单独重跑 `pnpm selfhost:upgrade --reuse-dist`。');
-  } else {
+  if (!hasSelfhostConfig()) {
     log('  本机未配置自部署实例（缺 apps/worker/wrangler.selfhost.toml 或 .env.selfhost），跳过 selfhost:upgrade；需要时运行 `pnpm selfhost:upgrade`。');
+    return;
   }
+  const up = run('node', ['scripts/selfhost.mjs', 'upgrade', '--reuse-dist'], { inherit: true });
+  if (up.status !== 0) fail('自部署实例升级失败；可单独重跑 `pnpm selfhost:upgrade --reuse-dist`。');
+  const doc = run('node', ['scripts/selfhost.mjs', 'doctor'], { inherit: true });
+  if (doc.status !== 0) fail('自部署实例升级后自检未通过；修复后运行 `pnpm selfhost:doctor` 复核。');
+  log('  自部署自检通过（selfhost:doctor）');
 }
 
 if (dryRun) {

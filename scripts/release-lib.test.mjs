@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  GH_KEYCHAIN_SERVICES,
   archiveChangelog,
   bumpCargoLock,
   bumpCargoToml,
@@ -8,10 +9,14 @@ import {
   bumpWorkerTypes,
   compareVersions,
   extractVersionNotes,
+  localDateStamp,
   manifestNotes,
+  missingReleaseAssets,
   nextVersion,
+  normalizeGhToken,
   parseVersion,
   releaseAssetPaths,
+  resolveGhAuth,
   updateReadmeDownload,
 } from './release-lib.mjs';
 
@@ -166,4 +171,38 @@ test('releaseAssetPaths 列出 GitHub Release 需要的五个产物', () => {
     'target/release/bundle/macos/Note.app.tar.gz.sig',
     'target/release/bundle/latest.json',
   ]);
+});
+
+test('localDateStamp 按本地日期输出，不随 UTC 跨日', () => {
+  assert.equal(localDateStamp(new Date(2026, 0, 2, 0, 30)), '2026-01-02');
+  assert.equal(localDateStamp(new Date(2026, 11, 22, 23, 59)), '2026-12-22');
+});
+
+test('resolveGhAuth 依次使用环境变量、gh 登录与 macOS 钥匙串', () => {
+  const token = `gho_${'a'.repeat(36)}`;
+  assert.equal(resolveGhAuth({ env: { GH_TOKEN: token }, ghStatusOk: () => false }).source, 'env');
+  assert.equal(resolveGhAuth({ env: {}, ghStatusOk: () => true }).source, 'gh');
+  const keychain = resolveGhAuth({
+    env: {},
+    platform: 'darwin',
+    ghStatusOk: () => false,
+    keychainLookup: (s) => (s === GH_KEYCHAIN_SERVICES[0] ? token : null),
+  });
+  assert.equal(keychain.ok, true);
+  assert.equal(keychain.source, 'keychain');
+  assert.equal(keychain.service, GH_KEYCHAIN_SERVICES[0]);
+  assert.equal(keychain.env.GH_TOKEN, token);
+  assert.equal(resolveGhAuth({ env: {}, platform: 'darwin', keychainLookup: () => '  not a token  ' }).ok, false);
+  assert.equal(resolveGhAuth({ env: {}, platform: 'linux', keychainLookup: () => token }).ok, false);
+  assert.equal(normalizeGhToken(`line1\n${token}`), null);
+});
+
+test('missingReleaseAssets 找出未上传到 Release 的产物名', () => {
+  const expected = releaseAssetPaths('0.2.0', 'aarch64');
+  const names = expected.map((p) => p.split('/').pop());
+  assert.deepEqual(missingReleaseAssets(expected, names), []);
+  assert.deepEqual(
+    missingReleaseAssets(expected, names.filter((n) => n !== 'latest.json')),
+    ['latest.json'],
+  );
 });

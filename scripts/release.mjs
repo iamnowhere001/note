@@ -13,6 +13,7 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { manifestNotes } from './release-lib.mjs';
+import { ensureGhAuth, ghAuthHint } from './gh-auth.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BUNDLE_DIR = join(ROOT, 'target/release/bundle');
@@ -169,10 +170,11 @@ console.log(`⑤ 更新清单已写入：${manifestPath.replace(ROOT + '/', '')}
 // 7) 可选：发布到 GitHub Release（幂等：已存在则更新说明并覆盖上传产物；应用内更新读取 releases/latest/download/latest.json）
 let releaseUrl = `https://github.com/${REPO_SLUG}/releases/tag/v${version}`;
 if (publish) {
-  const auth = run('gh', ['auth', 'status']);
-  if (auth.status !== 0) {
-    fail('未登录 GitHub CLI：请先运行 gh auth login（或设置 GH_TOKEN）后重试，或去掉 --publish 手动上传。');
+  const auth = ensureGhAuth();
+  if (!auth.ok) {
+    fail(`${ghAuthHint()}\n或去掉 --publish 手动上传。`);
   }
+  if (auth.source === 'keychain') console.log(`   gh 凭据：使用 macOS 钥匙串「${auth.service}」`);
   const defaultNotes = join(BUNDLE_DIR, 'RELEASE_NOTES.md');
   const notesPath = notesFileArg ?? (existsSync(defaultNotes) ? defaultNotes : null);
   const assets = [

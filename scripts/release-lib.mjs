@@ -10,6 +10,9 @@
 
 export const REPO_SLUG = 'iamnowhere001/note';
 
+/** macOS 钥匙串里可能保存 GitHub token 的 service 名（GitHub 桌面端/VS Code 等写入的服务名在前） */
+export const GH_KEYCHAIN_SERVICES = ['GitHub - https://api.github.com', 'gh:github.com'];
+
 /** 需要保持版本号一致的仓库文件（相对仓库根） */
 export const VERSION_TARGETS = [
   'package.json',
@@ -166,6 +169,41 @@ export function updateReadmeDownload(src, version, repoSlug = REPO_SLUG) {
   const quickStart = src.indexOf('## 快速开始');
   if (quickStart < 0) throw new Error('README.md 里找不到「## 快速开始」段，无法插入「下载安装」段');
   return `${src.slice(0, quickStart)}${section}${src.slice(quickStart)}`;
+}
+
+/** 本地日期 YYYY-MM-DD（CHANGELOG 归档日期用本地时区，避免 UTC 跨日） */
+export function localDateStamp(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** 只接受单行可打印 ASCII 的 token，防止钥匙串里的多行说明/空值被误当凭据 */
+export function normalizeGhToken(raw) {
+  const token = String(raw ?? '').trim();
+  return /^[\x21-\x7e]{20,}$/.test(token) ? token : null;
+}
+
+/**
+ * 解析 gh 凭据：环境变量 GH_TOKEN/GITHUB_TOKEN → 已登录的 gh → macOS 钥匙串。
+ * 返回 { ok, source: 'env' | 'gh' | 'keychain' | 'none', env, service? }；纯函数，便于单测。
+ */
+export function resolveGhAuth({ env = {}, platform = process.platform, ghStatusOk = () => false, keychainLookup = () => null } = {}) {
+  const existing = (env.GH_TOKEN ?? '').trim() || (env.GITHUB_TOKEN ?? '').trim();
+  if (existing) return { ok: true, source: 'env', env };
+  if (ghStatusOk()) return { ok: true, source: 'gh', env };
+  if (platform === 'darwin') {
+    for (const service of GH_KEYCHAIN_SERVICES) {
+      const token = normalizeGhToken(keychainLookup(service));
+      if (token) return { ok: true, source: 'keychain', service, env: { ...env, GH_TOKEN: token } };
+    }
+  }
+  return { ok: false, source: 'none', env };
+}
+
+/** 发布后核对：expectedPaths 是 releaseAssetPaths() 的结果，actualNames 是 Release 资产文件名列表 */
+export function missingReleaseAssets(expectedPaths, actualNames) {
+  const have = new Set(actualNames.map((n) => String(n ?? '').trim()).filter(Boolean));
+  return expectedPaths.map((p) => p.split('/').pop()).filter((name) => !have.has(name));
 }
 
 export function assetArch(arch = process.arch) {

@@ -29,15 +29,15 @@ pnpm release 0.2.0 --e2e       # 显式版本号，并把 Playwright e2e 纳入�
 
 | 阶段 | 做什么 | 对应手动命令 |
 |---|---|---|
-| `preflight` | 工作区干净、分支为 `main`、tag 不存在、updater 私钥存在、gh 已登录 | — |
+| `preflight` | 工作区干净、分支为 `main`、tag 不存在、本地不落后/分叉于 `origin/main`、updater 私钥存在、gh 凭据可用（环境变量 / `gh auth status` / macOS 钥匙串）、本机配置了自部署时 wrangler 已登录 | — |
 | `bump` | 五处版本号同步（含 `Cargo.lock`）+ `CHANGELOG.md` 的 Unreleased 归档为 `[x.y.z] - 日期` 并保留空 Unreleased + `README.md`「下载安装」段更新 | 手工改 8 个文件 |
 | `verify` | 并行质量门（守卫 → 并行测试/构建 → 预算） | `pnpm verify` |
 | `e2e` | 可选（`--e2e`）：Playwright 关键路径 / 无障碍 / 视觉快照 | `pnpm test:e2e` |
 | `bundle` | 复用已构建的 `apps/web/dist` 重新生成 `deploy/`（校验 `dist/version.json` 与版本一致） | `pnpm selfhost:bundle --reuse-dist` |
 | `commit` | `chore(release): v<version>` 提交（版本文件 + CHANGELOG + README + `deploy/`）+ 附注 tag `v<version>` | `git commit` + `git tag -a` |
 | `desktop` | `tauri build` → `SHA256SUMS.txt` / `latest.json` / `Note.app.tar.gz(.sig)` | `pnpm desktop:release` |
-| `publish` | `git push` 分支与 tag + `gh release create/edit --latest` + 上传 5 个产物（幂等） | `gh release create` + `gh release upload` |
-| `deploy` | 推送 `deploy/` 到 `note-deploy`；本机已配置自部署（`wrangler.selfhost.toml` + `.env.selfhost`）时顺带 `selfhost:upgrade --reuse-dist` | `pnpm selfhost:publish`（+ `pnpm selfhost:upgrade`） |
+| `publish` | `git push` 分支与 tag + `gh release create/edit --latest` + 上传 5 个产物（幂等）+ 回查产物齐全且为 Latest | `gh release create` + `gh release upload` |
+| `deploy` | 推送 `deploy/` 到 `note-deploy`；本机已配置自部署（`wrangler.selfhost.toml` + `.env.selfhost`）时顺带 `selfhost:upgrade --reuse-dist`，随后跑 `selfhost:doctor` 自检 | `pnpm selfhost:publish`（+ `pnpm selfhost:upgrade` + `pnpm selfhost:doctor`） |
 
 常用选项：
 
@@ -50,7 +50,13 @@ pnpm release minor --reuse-bundle          # 复用已有 target/release/bundle 
 pnpm release minor --notes-file notes.md   # 自定义 GitHub Release 说明（默认取 CHANGELOG 该版本段）
 ```
 
-发版前唯一要人工确认的：`CHANGELOG.md` 的 Unreleased 已写好本次变更（`pnpm close-card` 会自动追加）、`gh auth status` 已登录、`~/.tauri/note.key` 存在（首次生成见下文）。`pnpm release --dry-run` 会一次性把这些检查结果显示出来。
+发版前唯一要人工确认的：`CHANGELOG.md` 的 Unreleased 已写好本次变更（`pnpm close-card` 会自动追加）、`gh` 凭据可用、`~/.tauri/note.key` 存在（首次生成见下文）。`pnpm release --dry-run` 会一次性把这些检查结果显示出来。
+
+**GitHub 凭据来源（按顺序）**：环境变量 `GH_TOKEN` / `GITHUB_TOKEN` → `gh auth status` 已登录 → macOS 钥匙串。钥匙串读取由 `scripts/gh-auth.mjs` 完成，依次尝试 service `GitHub - https://api.github.com` 与 `gh:github.com`（`security find-generic-password -s <service> -w`），命中后仅注入当前发布进程的 `GH_TOKEN`，不会写入仓库或打印 token。可用下面的命令存入钥匙串：
+
+```bash
+security add-generic-password -s "GitHub - https://api.github.com" -a <GitHub 账号> -w "<token>"
+```
 
 ## 桌面端发布（`pnpm desktop:release`）
 
@@ -136,7 +142,7 @@ xattr -dr com.apple.quarantine /Applications/Note.app
 - [ ] `pnpm test:e2e` 通过（默认不在 verify 链里；发版加 `--e2e` 或单独跑）
 - [x] 若改了 Web/Worker/迁移：`bundle` 阶段复用 dist 重新生成并提交 `deploy/`
 - [x] 桌面端：`desktop` 阶段产出 dmg + `SHA256SUMS.txt` + `latest.json` + `Note.app.tar.gz(.sig)`，记录签名状态
-- [x] 上传到 GitHub Release 并设为 Latest 正式版（`publish` 阶段，幂等）
-- [x] `CHANGELOG.md` Unreleased 归档为 `[x.y.z] - 日期`、`README.md` 下载安装段更新（`bump` 阶段）
+- [x] 上传到 GitHub Release 并设为 Latest 正式版（`publish` 阶段，幂等；上传后回查 5 个产物齐全且为 Latest）
+- [x] `CHANGELOG.md` Unreleased 归档为 `[x.y.z] - 日期`（本地日期）、`README.md` 下载安装段更新（`bump` 阶段）
 - [ ] 若改了协议/schema：ADR + `PROTOCOL` 升版 + 旧客户端 426 提示验证（人工确认，脚本不代劳）
-- [ ] 自部署实例升级后 `pnpm selfhost:doctor` 通过（本机已配置时 `deploy` 阶段自动 `selfhost:upgrade --reuse-dist`；首次/单独升级仍手动跑）
+- [x] 自部署实例升级后 `pnpm selfhost:doctor` 通过（本机已配置时 `deploy` 阶段自动 `selfhost:upgrade --reuse-dist` 并接着跑 `selfhost:doctor`；首次/单独升级仍手动跑）
