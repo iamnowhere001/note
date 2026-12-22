@@ -68,6 +68,8 @@ const active = STEPS.filter((s, i) => i >= fromIdx && !skipList.includes(s));
 const activeSet = new Set(active);
 const timings = [];
 const warnings = [];
+// publish 阶段（含 --from publish 续跑）依赖 gh：尽早解析凭据并注入 GH_TOKEN，供 preflight / 回查 / 子进程共用
+const ghAuth = activeSet.has('publish') ? ensureGhAuth() : null;
 
 function fail(msg) {
   process.stderr.write(`\n✗ ${msg}\n`);
@@ -227,7 +229,7 @@ function preflight() {
     }
   }
   if (activeSet.has('publish')) {
-    const auth = ensureGhAuth();
+    const auth = ghAuth ?? ensureGhAuth();
     if (!auth.ok) {
       if (dryRun) warnings.push('gh 未登录且钥匙串中无 GitHub 凭据：正式发版前需 gh auth login / 设置 GH_TOKEN');
       else fail(`${ghAuthHint()}\n或用 --skip publish 跳过 GitHub Release。`);
