@@ -10,6 +10,7 @@ import { IconClose } from '../components/Icon.tsx';
 import { SettingsAbout } from '../components/SettingsAbout.tsx';
 import { SettingsAppearance } from '../components/SettingsAppearance.tsx';
 import { SettingsChangelog } from '../components/SettingsChangelog.tsx';
+import { SettingsDedupe } from '../components/SettingsDedupe.tsx';
 import { SettingsRail, SECTION_META, type RailStatus } from '../components/SettingsRail.tsx';
 import { SettingsReview } from '../components/SettingsReview.tsx';
 import { SettingsShortcuts } from '../components/SettingsShortcuts.tsx';
@@ -170,6 +171,7 @@ export function SettingsView({
             )}
             {active === 'review' && <SettingsReview tags={tags} />}
             {active === 'transfer' && <SettingsTransfer cb={cb} summary={summary} />}
+            {active === 'dedupe' && <SettingsDedupe cb={cb} summary={summary} />}
             {active === 'storage' && <SettingsStorage cb={cb} summary={summary} cloud={loggedIn} />}
             {active === 'account' && (
               <AccountSecurityPanel baseUrl={accountBaseUrl} onChangePassword={cb.changePassword} onDeleteAccount={cb.deleteAccount} />

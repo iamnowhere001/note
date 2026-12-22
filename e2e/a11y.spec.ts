@@ -29,7 +29,7 @@ test.describe('无障碍（axe）', () => {
     expect(settings.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 
     const dialog = page.getByRole('dialog', { name: '设置' });
-    for (const name of ['本地智能', '导入导出', '缓存']) {
+    for (const name of ['本地智能', '导入导出', '笔记去重', '缓存']) {
       await dialog.getByRole('button', { name }).click();
       await page.waitForTimeout(300);
       const pane = await seriousViolations(page);

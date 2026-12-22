@@ -1,6 +1,7 @@
 /** 设置页左栏：分类导航（纸页式分组）+ 底部状态卡 */
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { COPY } from '../design/copy.ts';
+import { DEDUPE_COPY } from '../design/dedupeCopy.ts';
 import {
   settingsSectionOrder,
   stepSettingsSection,
@@ -11,6 +12,7 @@ import {
   IconArchive,
   IconBook,
   IconCloud,
+  IconCopy,
   IconDatabase,
   IconHistory,
   IconInfo,
@@ -35,6 +37,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   sync: { label: COPY.settingsSecSync, sub: COPY.settingsSecSyncSub, icon: IconCloud },
   review: { label: COPY.settingsSecReview, sub: COPY.settingsSecReviewSub, icon: IconBook },
   transfer: { label: COPY.settingsSecTransfer, sub: COPY.settingsSecTransferSub, icon: IconArchive },
+  dedupe: { label: DEDUPE_COPY.settingsSecDedupe, sub: DEDUPE_COPY.settingsSecDedupeSub, icon: IconCopy },
   storage: { label: COPY.settingsSecStorage, sub: COPY.settingsSecStorageSub, icon: IconDatabase },
   account: { label: COPY.settingsSecAccount, sub: COPY.settingsSecAccountSub, icon: IconShield },
   changelog: { label: COPY.settingsSecChangelog, sub: COPY.settingsSecChangelogSub, icon: IconHistory },

@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- **M47-01 设置「笔记去重」：清理重复导入留下的重复卡片**：完成：设置 › 数据新增「笔记去重」分类，按「创建时间 + 归整正文（忽略换行风格与首尾空白）」扫描普通卡片并预览最多 5 组；确认后每组保留一张（优先已同步/置顶/附件多/最近更新），合并置顶与附件（≤9），其余移入回收站并支持行内撤销；无重复按钮禁用，文案独立在 dedupeCopy.ts。实现：domain/notes/dedupe.ts 与 app/dedupeActions.ts 承载纯逻辑、扫描/清理/撤销写操作，SettingsCallbacks 增加 scan/dedupe/undo 并在清理/撤销后刷新与后台同步；设置导航数据分组插入 dedupe，E2E 与截图脚本同步。验证：web 单测（dedupe 6 例 + dedupeActions 3 例 + dedupeCopy 2 例）、settings-dedupe/a11y/settings-smart/settings-data E2E、pnpm verify 全绿与浅/深/移动截图目检；偏差：补齐基线缺失的 0.1.4 更新日志摘要以使 verify 全绿。
+
 ### Fixed
 
 - **自部署健康检查支持代理**：`scripts/selfhost.mjs` 的 `fetchHealth` 在设置 `HTTPS_PROXY` / `HTTP_PROXY` 时改用 curl 走代理（Node fetch 不读取代理环境变量），修复国内网络直连 `*.workers.dev` 超时导致 `selfhost:upgrade` 健康检查与 `selfhost:doctor` 误报失败。

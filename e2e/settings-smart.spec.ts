@@ -19,7 +19,7 @@ test.describe('设置：本地智能独立分类', () => {
 
     // 左栏独立分类：本地智能在通用与快捷键之间
     const rail = dialog.locator('.settings-rail');
-    await expect(rail.getByRole('button')).toHaveText(['通用', '本地智能', '快捷键', '同步与设备', '每日回顾', '导入导出', '缓存', '更新日志', '关于']);
+    await expect(rail.getByRole('button')).toHaveText(['通用', '本地智能', '快捷键', '同步与设备', '每日回顾', '导入导出', '笔记去重', '缓存', '更新日志', '关于']);
     await rail.getByRole('button', { name: '本地智能' }).click();
     await expect(dialog.getByRole('heading', { name: '本地智能', level: 1 })).toBeVisible();
     await expect(dialog.getByRole('heading', { name: '把智能留在本机' })).toBeVisible();

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * headless Chromium 截图核对（pnpm screenshot [场景…] [--out 目录]）。
- * 场景：home / tag / menu / search / settings / smart / transfer / storage / changelog / stats / weekly / learn / random / walk / walk-summary / walk-drift / map / map-detail / trash / trash-menu / trash-clear / tagsort。每个场景输出 3 张：
+ * 场景：home / tag / menu / search / settings / smart / transfer / storage / changelog / stats / weekly / learn / random / walk / walk-summary / walk-drift / map / map-detail / trash / trash-menu / trash-clear / tagsort / dedupe。每个场景输出 3 张：
  * desktop-light（1440×900）、desktop-dark、mobile-light（390×844）。
  * 自启 Vite 开发服务器（独立端口 5391），结束自动关闭；控制台只打印汇总与失败项（≤ 10 行）。
  */
@@ -10,7 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 
-const ALL = ['home', 'tag', 'menu', 'search', 'settings', 'smart', 'transfer', 'storage', 'changelog', 'stats', 'weekly', 'learn', 'learn-lesson', 'random', 'walk', 'walk-summary', 'walk-drift', 'map', 'map-detail', 'trash', 'trash-menu', 'trash-clear', 'tagsort'];
+const ALL = ['home', 'tag', 'menu', 'search', 'settings', 'smart', 'transfer', 'storage', 'changelog', 'stats', 'weekly', 'learn', 'learn-lesson', 'random', 'walk', 'walk-summary', 'walk-drift', 'map', 'map-detail', 'trash', 'trash-menu', 'trash-clear', 'tagsort', 'dedupe'];
 const args = process.argv.slice(2);
 const outIdx = args.indexOf('--out');
 const outDir = outIdx >= 0 ? args[outIdx + 1] : '.screenshots/latest';
@@ -118,6 +118,56 @@ async function openWalkCover(page) {
   await page.waitForTimeout(320);
 }
 
+// 笔记去重场景：通过设置页导入一份含重复卡片的 JSON 备份（会覆盖当前本地数据，故放在所有场景最后）
+async function seedDuplicates(page) {
+  if (await page.evaluate(() => sessionStorage.getItem('shot.dedupe.seeded') === '1')) return;
+  const base = new Date(2024, 5, 24, 21, 11, 0).getTime();
+  const makeNote = (id, content, createdAt, extra = {}) => ({
+    id,
+    content,
+    createdAt,
+    clientCreatedAt: createdAt,
+    updatedAt: createdAt,
+    pinned: false,
+    deletedAt: null,
+    conflictOf: null,
+    attachmentIds: [],
+    serverRev: 0,
+    dirty: false,
+    localEditSeq: 1,
+    neverSynced: false,
+    ...extra,
+  });
+  const backup = {
+    app: 'note',
+    version: 1,
+    notes: [
+      makeNote('dup-a1', '#清晰思考/表演 我说所有的数据都让我看明白了你所有做的事情，但是我感受不到你背后传递的情感是什么。', base),
+      makeNote('dup-a2', '#清晰思考/表演 我说所有的数据都让我看明白了你所有做的事情，但是我感受不到你背后传递的情感是什么。', base, { pinned: true }),
+      makeNote('dup-a3', '#清晰思考/表演 我说所有的数据都让我看明白了你所有做的事情，但是我感受不到你背后传递的情感是什么。', base),
+      makeNote('dup-b1', '先记下来，等过些天再回头看这张卡片。\n\n#产品 #读书', base + 86_400_000),
+      makeNote('dup-b2', '先记下来，等过些天再回头看这张卡片。\n\n#产品 #读书', base + 86_400_000),
+      makeNote('unique', '只出现一次的普通卡片。', base + 2 * 86_400_000),
+    ],
+    pending: {},
+    setting: null,
+  };
+  await page.evaluate(() => {
+    location.hash = '#/settings';
+  });
+  await page.waitForTimeout(200);
+  const dialog = page.getByRole('dialog', { name: '设置' });
+  await dialog.getByRole('button', { name: '导入导出' }).click();
+  await dialog.locator('input[type=file][accept*="json"]').setInputFiles({
+    name: 'duplicates.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup)),
+  });
+  await dialog.getByRole('button', { name: '确认导入' }).click();
+  await page.waitForTimeout(350);
+  await page.evaluate(() => sessionStorage.setItem('shot.dedupe.seeded', '1'));
+}
+
 async function runScenario(page, scenario) {
   await page.keyboard.press('Escape');
   if (scenario === 'home') await page.evaluate(() => { location.hash = '#/'; });
@@ -158,6 +208,12 @@ async function runScenario(page, scenario) {
     await page.waitForTimeout(200);
     const label = scenario === 'transfer' ? '导入导出' : '缓存';
     await page.getByRole('dialog', { name: '设置' }).getByRole('button', { name: label }).click();
+  }
+  if (scenario === 'dedupe') {
+    await seedDuplicates(page);
+    await page.evaluate(() => { location.hash = '#/settings'; });
+    await page.waitForTimeout(200);
+    await page.getByRole('dialog', { name: '设置' }).getByRole('button', { name: '笔记去重' }).click();
   }
   if (scenario === 'stats') await page.evaluate(() => { location.hash = '#/stats'; });
   if (scenario === 'weekly') await page.evaluate(() => { location.hash = '#/weekly'; });

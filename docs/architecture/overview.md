@@ -55,7 +55,7 @@
 
 | 子域 | 模块 | 说明 |
 |---|---|---|
-| `notes/` | `view.ts` `heat.ts` `stats.ts` `related.ts` `conflicts.ts` `capsules.ts` `onThisDay.ts` `historyOpen.ts` `trash.ts` | 时间线分组/统计/标签树、热力、统计维度（概览/连续记录/月度/节律/字数分布）、卡片联想、冲突配对与差异、时间胶囊、那年今日、版本历史弹窗总线、回收站到期 |
+| `notes/` | `view.ts` `heat.ts` `stats.ts` `related.ts` `conflicts.ts` `capsules.ts` `onThisDay.ts` `historyOpen.ts` `trash.ts` `dedupe.ts` | 时间线分组/统计/标签树、热力、统计维度（概览/连续记录/月度/节律/字数分布）、卡片联想、冲突配对与差异、时间胶囊、那年今日、版本历史弹窗总线、回收站到期、笔记去重计划 |
 | `search/` | `pinyin.ts` `searchCompletion.ts` `searchPrefs.ts` `savedSearches.ts` | 拼音/首字母派生索引、搜索框补全、最近搜索与排序偏好、主题（保存的搜索） |
 | `tags/` | `tagActions.ts` `tagCompletion.ts` `tagExport.ts` `tagFilter.ts` `tagMeta.ts` `tagRename.ts` `tagSort.ts` `tagTreeState.ts` | 标签移动/删除计划、`#` 补全、按标签导出 Markdown、侧栏标签搜索过滤、标签元数据（置顶/图标/同级顺序）、重命名/合并计划、排序纯逻辑、标签树展开状态与本地记忆 |
 | `review/` | `reviewPrefs.ts` `reviewRhythm.ts` `reviewStatus.ts` `weekly.ts` | 回顾偏好与本地盐值、回顾节律、托盘回顾态、每周回顾（含跨周回看/选周纯函数） |

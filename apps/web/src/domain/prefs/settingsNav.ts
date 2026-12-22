@@ -6,6 +6,7 @@ export type SettingsSection =
   | 'sync'
   | 'review'
   | 'transfer'
+  | 'dedupe'
   | 'storage'
   | 'account'
   | 'changelog'
@@ -25,7 +26,7 @@ export function visibleSettingsSections({ loggedIn }: SettingsNavOptions): Setti
   const groups: SettingsNavGroup[] = [
     { key: 'prefs', items: ['general', 'smart', 'shortcuts'] },
     { key: 'cloud', items: ['sync', 'review'] },
-    { key: 'data', items: loggedIn ? ['transfer', 'storage', 'account'] : ['transfer', 'storage'] },
+    { key: 'data', items: loggedIn ? ['transfer', 'dedupe', 'storage', 'account'] : ['transfer', 'dedupe', 'storage'] },
     { key: 'info', items: ['changelog', 'about'] },
   ];
   return groups.filter((g) => g.items.length > 0);

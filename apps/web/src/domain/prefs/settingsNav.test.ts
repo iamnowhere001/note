@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { resolveSettingsSection, settingsSectionOrder, stepSettingsSection, visibleSettingsSections } from './settingsNav.ts';
 
 describe('设置页分类导航（按环境与登录态收敛）', () => {
-  it('Web 未登录：数据分组拆成导入导出与缓存两项，不显示账号与安全', () => {
+  it('Web 未登录：数据分组拆成导入导出、笔记去重与缓存三项，不显示账号与安全', () => {
     const groups = visibleSettingsSections({ desktop: false, loggedIn: false });
     expect(groups.flatMap((g) => g.items)).toEqual([
       'general',
@@ -11,12 +11,13 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
       'sync',
       'review',
       'transfer',
+      'dedupe',
       'storage',
       'changelog',
       'about',
     ]);
     expect(groups.map((g) => g.key)).toEqual(['prefs', 'cloud', 'data', 'info']);
-    expect(groups.find((g) => g.key === 'data')?.items).toEqual(['transfer', 'storage']);
+    expect(groups.find((g) => g.key === 'data')?.items).toEqual(['transfer', 'dedupe', 'storage']);
   });
 
   it('Web 已登录：数据分组末尾追加账号与安全，信息分组保留在最后', () => {
@@ -28,6 +29,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
       'sync',
       'review',
       'transfer',
+      'dedupe',
       'storage',
       'account',
       'changelog',
@@ -44,6 +46,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
       'sync',
       'review',
       'transfer',
+      'dedupe',
       'storage',
       'changelog',
       'about',
@@ -59,6 +62,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
       'sync',
       'review',
       'transfer',
+      'dedupe',
       'storage',
       'account',
       'changelog',
@@ -70,6 +74,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     const groups = visibleSettingsSections({ desktop: false, loggedIn: false });
     expect(resolveSettingsSection('account', groups)).toBe('general');
     expect(resolveSettingsSection('transfer', groups)).toBe('transfer');
+    expect(resolveSettingsSection('dedupe', groups)).toBe('dedupe');
     expect(resolveSettingsSection('storage', groups)).toBe('storage');
     expect(resolveSettingsSection('general', [])).toBe('general');
   });
@@ -103,6 +108,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
       'sync',
       'review',
       'transfer',
+      'dedupe',
       'storage',
       'changelog',
       'about',
@@ -112,7 +118,8 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     expect(stepSettingsSection('about', groups, 1)).toBe('general');
     expect(stepSettingsSection('general', groups, -1)).toBe('about');
     expect(stepSettingsSection('shortcuts', groups, 1)).toBe('sync');
-    expect(stepSettingsSection('transfer', groups, 1)).toBe('storage');
+    expect(stepSettingsSection('transfer', groups, 1)).toBe('dedupe');
+    expect(stepSettingsSection('dedupe', groups, 1)).toBe('storage');
     expect(stepSettingsSection('storage', groups, 1)).toBe('changelog');
     expect(stepSettingsSection('account', groups, 1)).toBe('general');
     expect(stepSettingsSection('general', [], 1)).toBe('general');

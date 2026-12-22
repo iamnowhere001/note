@@ -1,4 +1,10 @@
 import type { LocalNote } from '@note/sync';
+import type {
+  DedupeUndo,
+  DuplicateCleanupResult,
+  DuplicateScanResult,
+  DuplicateUndoResult,
+} from './domain/notes/dedupe.ts';
 import type { FlomoImportPreview } from './domain/transfer/flomo.ts';
 import type { TagRenamePlan } from './domain/tags/tagRename.ts';
 
@@ -81,6 +87,9 @@ export interface SettingsCallbacks {
   importData: (data: string | Uint8Array) => ImportResult;
   previewFlomoImport: (data: Uint8Array) => Promise<FlomoImportPreview>;
   importFlomo: (preview: FlomoImportPreview) => Promise<number>;
+  scanDuplicates: () => DuplicateScanResult;
+  dedupeNotes: () => DuplicateCleanupResult;
+  undoDedupe: (undo: DedupeUndo) => DuplicateUndoResult;
   clearLocal: () => number;
   setTheme: (mode: ThemeMode) => void;
 }

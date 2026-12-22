@@ -19,6 +19,7 @@ import { normalizeOrigin } from '../api/desktopToken.ts';
 import { backupFileName, downloadBytes, exportZip, importBackup } from '../domain/transfer/export.ts';
 import { markExported } from '../domain/transfer/exportStamp.ts';
 import { linkAttachmentsToNote } from '../domain/transfer/attachment-registry.ts';
+import { cleanupDuplicateNotes, scanDuplicateNotes, undoDuplicateNotes } from './dedupeActions.ts';
 import { isTauri, tauriInvoke } from './tauri.ts';
 import { signInWithPasskey } from '../api/passkey.ts';
 import { desktopMerged } from '../design/settingsCopy.ts';
@@ -299,6 +300,25 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
       d.scheduleSync();
       d.showToast(flomoImported(imported, imagesImported, imageFailures));
       return imported;
+    },
+    scanDuplicates() {
+      return scanDuplicateNotes(d.store);
+    },
+    dedupeNotes() {
+      const result = cleanupDuplicateNotes(d.store, d.engine);
+      if (result.removed > 0 || (result.undo?.keeperPatches.length ?? 0) > 0) {
+        d.refresh();
+        d.scheduleSync();
+      }
+      return result;
+    },
+    undoDedupe(undo) {
+      const result = undoDuplicateNotes(d.store, d.engine, undo);
+      if (result.restored > 0 || undo.keeperPatches.length > 0) {
+        d.refresh();
+        d.scheduleSync();
+      }
+      return result;
     },
     clearLocal() {
       const cleared = d.store.listNotes().length;
