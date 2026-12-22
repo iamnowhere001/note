@@ -3,10 +3,10 @@ import {
   autoOpenKeys,
   expandActiveChain,
   isTagOpen,
-  loadPinnedGroupOpen,
+  loadAllGroupOpen,
   loadTagOverrides,
   parseTagOverrides,
-  savePinnedGroupOpen,
+  saveAllGroupOpen,
   saveTagOverrides,
   serializeTagOverrides,
   setTagOpen,
@@ -35,8 +35,8 @@ describe('标签树展开状态', () => {
     expect(isTagOpen('a/b', 1, { ...opts, overrides: collapsedActive })).toBe(false);
   });
 
-  it('置顶分组折叠状态默认展开，可持久化开/关；存储异常不抛出', () => {
-    expect(loadPinnedGroupOpen(null)).toBe(true);
+  it('「全部标签」分组折叠状态默认展开，可持久化开/关；存储异常不抛出', () => {
+    expect(loadAllGroupOpen(null)).toBe(true);
     const store = new Map<string, string>();
     const storage = {
       getItem: (k: string) => store.get(k) ?? null,
@@ -44,11 +44,11 @@ describe('标签树展开状态', () => {
         store.set(k, v);
       },
     };
-    expect(loadPinnedGroupOpen(storage)).toBe(true);
-    savePinnedGroupOpen(false, storage);
-    expect(loadPinnedGroupOpen(storage)).toBe(false);
-    savePinnedGroupOpen(true, storage);
-    expect(loadPinnedGroupOpen(storage)).toBe(true);
+    expect(loadAllGroupOpen(storage)).toBe(true);
+    saveAllGroupOpen(false, storage);
+    expect(loadAllGroupOpen(storage)).toBe(false);
+    saveAllGroupOpen(true, storage);
+    expect(loadAllGroupOpen(storage)).toBe(true);
     const broken = {
       getItem: () => {
         throw new Error('denied');
@@ -57,8 +57,8 @@ describe('标签树展开状态', () => {
         throw new Error('quota');
       },
     };
-    expect(loadPinnedGroupOpen(broken)).toBe(true);
-    expect(() => savePinnedGroupOpen(false, broken)).not.toThrow();
+    expect(loadAllGroupOpen(broken)).toBe(true);
+    expect(() => saveAllGroupOpen(false, broken)).not.toThrow();
   });
 
   it('激活链变化时重新展开祖先链（不含激活节点自身），已展开时复用原引用', () => {

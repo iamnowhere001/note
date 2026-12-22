@@ -132,18 +132,6 @@
     min-height: 26px;
   }
 
-  .side-label-tags {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .side-count {
-    font-size: 10.5px;
-    letter-spacing: 0.02em;
-    color: var(--ink-muted-strong);
-  }
-
   .side-tools {
     display: inline-flex;
     align-items: center;
@@ -363,39 +351,44 @@
       transform var(--dur-fast) var(--ease);
   }
 
-  /* 置顶标签独立分组：小标题可折叠并记住状态；没有置顶标签时整块不渲染 */
+  /* 置顶标签独立分组（静态小标题，无置顶时整块不渲染）+ 全部标签折叠栏 */
   .tag-pinned {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
 
-  .tag-pinned-toggle {
+  .tag-pinned-label {
+    margin-bottom: 2px;
+  }
+
+  .tag-all-head {
+    min-height: 32px;
+  }
+
+  .tag-all-toggle {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    margin-bottom: 2px;
-    padding: 4px 0;
-    font-size: 11px;
+    min-height: 32px;
+    padding: 0 4px 0 0;
+    border-radius: 8px;
+    font-size: 13px;
     font-weight: 500;
-    letter-spacing: 0.18em;
-    color: var(--ink-muted-strong);
+    color: var(--ink);
     transition: color var(--dur-fast) ease;
   }
 
-  .tag-pinned-toggle:hover,
-  .tag-pinned-toggle:focus-visible {
-    color: var(--ink);
+  .tag-all-toggle:hover {
+    color: var(--accent-hover);
   }
 
-  .tag-pinned-caret {
-    transition: transform var(--dur-fast) var(--ease);
+  .tag-all-caret {
+    flex: none;
+    color: var(--ink-muted-strong);
+    transition: transform var(--dur-base) var(--ease);
   }
 
-  .tag-pinned-toggle[aria-expanded='false'] .tag-pinned-caret {
-    transform: rotate(-90deg);
-  }
-
-  .tag-all-label {
-    margin-bottom: 2px;
+  .tag-all-caret.is-open {
+    transform: rotate(90deg);
   }
 
   /* 标签树：整行圆角高亮；悬停/聚焦时展开箭头顶替 #、计数换成「…」；子级缩进 + 连续引导线 */
@@ -840,6 +833,10 @@
 
   /* 触屏没有悬停：展开箭头常显顶替 #，更多按钮回落到行内右侧与计数并排 */
   @media (hover: none) {
+    .tag-all-toggle {
+      min-height: 44px;
+    }
+
     .tag-caret {
       opacity: 0.75;
     }

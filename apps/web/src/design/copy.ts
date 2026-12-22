@@ -412,7 +412,7 @@ export const COPY = {
   dateFilterEmpty: '这一天没有写下卡片。',
   dateFilterEmptyHint: '换一天看看，或回到全部笔记。',
   dateFilterBack: '回到全部笔记',
-  statCards: '卡片',
+  statCards: '笔记',
   statChars: '字',
   statCharsWan: '万字',
   statDays: '天',

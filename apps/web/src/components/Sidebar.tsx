@@ -6,10 +6,12 @@ import type { SavedSearch, TopicWithCount } from '../domain/search/savedSearches
 import type { TagNode } from '../domain/notes/view.ts';
 import type { NoteCategory } from '../domain/notes/categoryFilter.ts';
 import { countTagTree, filterTagTree, firstMatchedTag } from '../domain/tags/tagFilter.ts';
+import { loadAllGroupOpen, saveAllGroupOpen } from '../domain/tags/tagTreeState.ts';
 import { heatWeeks, type HeatCell } from '../domain/notes/heat.ts';
 import { sideCharStat, pinnedTagList } from '../domain/notes/view.ts';
 import { CategoryNav } from './CategoryNav.tsx';
 import { SideNav } from './SideNav.tsx';
+import { TagAllBar } from './TagAllBar.tsx';
 import { TagPinned } from './TagPinned.tsx';
 import { TagSortDialog } from './TagSortDialog.tsx';
 import { TagTree } from './TagTree.tsx';
@@ -194,10 +196,12 @@ function MiniHeatmap({
   );
 }
 
-function Stat({ value, label }: { value: string; label: string }) {
+function Stat({ value, label, title }: { value: string; label: string; title?: string }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="tabular font-display text-[30px] leading-none font-semibold tracking-[-0.01em] text-[var(--ink)]">{value}</span>
+    <div className="flex min-w-0 flex-col gap-1.5" title={title}>
+      <span className="tabular truncate font-display text-[27px] leading-none font-semibold tracking-[-0.01em] text-[var(--ink)]">
+        {value}
+      </span>
       <span className="text-[10px] tracking-[0.16em] text-[var(--ink-muted-strong)]">{label}</span>
     </div>
   );
@@ -234,6 +238,7 @@ export function Sidebar({
   const [query, setQuery] = useState('');
   const [sortOpen, setSortOpen] = useState(false);
   const [catOpen, setCatOpen] = useState(true);
+  const [allOpen, setAllOpen] = useState(() => loadAllGroupOpen());
   const searchRef = useRef<HTMLInputElement>(null);
   // 窄屏抽屉关闭时移出焦点顺序（桌面端侧栏常驻，不能 inert）
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
@@ -260,6 +265,27 @@ export function Sidebar({
     setQuery('');
   }, []);
   const closeSort = useCallback(() => setSortOpen(false), []);
+  const toggleAll = useCallback(() => {
+    const next = !allOpen;
+    saveAllGroupOpen(next);
+    setAllOpen(next);
+    // 折叠时一并收起搜索，避免过滤结果让标签树看起来“收不起来”
+    if (!next) closeSearch();
+  }, [allOpen, closeSearch]);
+  const toggleSearch = useCallback(() => {
+    if (searchOpen) {
+      setSearchOpen(false);
+      setQuery('');
+      return;
+    }
+    // 打开搜索时确保标签树展开，避免输入了关键词却看不到结果
+    setAllOpen((prev) => {
+      if (prev) return prev;
+      saveAllGroupOpen(true);
+      return true;
+    });
+    setSearchOpen(true);
+  }, [searchOpen]);
   const go = useCallback(
     (route: string) => {
       onNavigate(route);
@@ -342,13 +368,14 @@ export function Sidebar({
 
         <div className="side-rule" aria-hidden="true" />
 
-        <div className="mt-5 grid grid-cols-3 gap-3 px-1.5">
+        <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3.5 px-1.5">
           <Stat value={String(stats.total)} label={COPY.statCards} />
           <Stat
             value={chars.value}
             label={chars.unit === 'wan' ? COPY.statCharsWan : COPY.statChars}
           />
           <Stat value={String(stats.days)} label={COPY.statDays} />
+          <Stat value={String(tagTotal)} label={COPY.tagsTitle} title={tagCountLabel(tagTotal)} />
         </div>
 
         <div className="mt-6 px-1.5">
@@ -393,43 +420,23 @@ export function Sidebar({
         </nav>
 
         <div className="mt-6 px-1.5">
-          <div className="side-head">
-            <div className="side-label side-label-tags !px-0">
-              {COPY.tagsTitle}
-              {tagTotal > 0 && (
-                <span className="side-count tabular" title={tagCountLabel(tagTotal)}>
-                  {tagTotal}
-                </span>
-              )}
-            </div>
-            {tagTotal > 0 && (
-              <div className="side-tools">
-                <button
-                  type="button"
-                  className={`side-tool${searchOpen ? ' is-active' : ''}`}
-                  aria-label={COPY.tagSearch}
-                  aria-expanded={searchOpen}
-                  title={COPY.tagSearch}
-                  onClick={() => {
-                    if (searchOpen) closeSearch();
-                    else setSearchOpen(true);
-                  }}
-                >
-                  <IconSearch size={13} />
-                </button>
-                <button
-                  type="button"
-                  className="side-tool side-tool-text"
-                  aria-label={COPY.tagSortTitle}
-                  title={COPY.tagSortTitle}
-                  disabled={tagTotal < 2}
-                  onClick={() => setSortOpen(true)}
-                >
-                  {COPY.tagSort}
-                </button>
-              </div>
-            )}
-          </div>
+          {/* 置顶标签单独一块：没有置顶或正在搜索时不显示 */}
+          {!filter && (
+            <TagPinned
+              nodes={pinnedList}
+              activeTag={activeTag}
+              onSelect={onSelectTag}
+              onTagAction={onTagAction}
+            />
+          )}
+          <TagAllBar
+            total={tagTotal}
+            open={allOpen || !!filter}
+            onToggle={toggleAll}
+            searchOpen={searchOpen}
+            onToggleSearch={toggleSearch}
+            onOpenSort={() => setSortOpen(true)}
+          />
           {searchOpen && tagTree.length > 0 && (
             <>
               <div className="tag-search">
@@ -469,20 +476,8 @@ export function Sidebar({
             <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--ink-muted-strong)]">
               {COPY.sideTagsHint}
             </p>
-          ) : filter && filter.count === 0 ? null : (
-            <div className="mt-2">
-              {/* 置顶标签单独一块：没有置顶或正在搜索时不显示；有置顶时在全量标签前加小标题 */}
-              {!filter && pinnedList.length > 0 && (
-                <>
-                  <TagPinned
-                    nodes={pinnedList}
-                    activeTag={activeTag}
-                    onSelect={onSelectTag}
-                    onTagAction={onTagAction}
-                  />
-                  <div className="side-label tag-all-label !px-0">{COPY.allTagsTitle}</div>
-                </>
-              )}
+          ) : (allOpen || filter) && !(filter && filter.count === 0) ? (
+            <div id="tag-all-list" className="mt-2">
               <TagTree
                 nodes={filter ? filter.nodes : tagTree}
                 activeTag={activeTag}
@@ -492,7 +487,7 @@ export function Sidebar({
                 onTagAction={onTagAction}
               />
             </div>
-          )}
+          ) : null}
         </div>
 
         {topics.length > 0 && (
