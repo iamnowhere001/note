@@ -351,32 +351,30 @@
       transform var(--dur-fast) var(--ease);
   }
 
-  /* 置顶标签独立分组（静态小标题，无置顶时整块不渲染）+ 全部标签折叠栏 */
+  /* 置顶标签（无置顶时整块不渲染）与全部标签共用小标题字体与折叠箭头 */
   .tag-pinned {
     margin-bottom: 8px;
   }
 
-  .tag-pinned-toggle {
+  .tag-pinned-toggle,
+  .tag-all-toggle {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    margin-bottom: 2px;
-    padding: 4px 0;
     font-size: 11px;
     letter-spacing: 0.18em;
     color: var(--ink-muted-strong);
+    transition: color var(--dur-fast) ease;
   }
 
-  .tag-pinned-toggle:hover {
+  .tag-pinned-toggle {
+    margin-bottom: 2px;
+    padding: 4px 0;
+  }
+
+  .tag-pinned-toggle:hover,
+  .tag-all-toggle:hover {
     color: var(--ink);
-  }
-
-  .tag-pinned-caret {
-    transition: transform var(--dur-fast) var(--ease);
-  }
-
-  .tag-pinned-toggle[aria-expanded='false'] .tag-pinned-caret {
-    transform: rotate(-90deg);
   }
 
   .tag-all-head {
@@ -384,20 +382,9 @@
   }
 
   .tag-all-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
     min-height: 32px;
     padding: 0 4px 0 0;
     border-radius: 8px;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--ink);
-    transition: color var(--dur-fast) ease;
-  }
-
-  .tag-all-toggle:hover {
-    color: var(--accent-hover);
   }
 
   .tag-all-caret {

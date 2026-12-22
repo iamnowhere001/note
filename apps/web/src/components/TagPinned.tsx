@@ -3,7 +3,7 @@ import { COPY } from '../design/copy.ts';
 import type { TagNode } from '../domain/notes/view.ts';
 import { loadPinnedGroupOpen, savePinnedGroupOpen } from '../domain/tags/tagTreeState.ts';
 import type { TagMenuAction } from '../types.ts';
-import { IconCaret } from './Icon.tsx';
+import { IconChevron } from './Icon.tsx';
 import { TagTree } from './TagTree.tsx';
 
 interface Props {
@@ -36,7 +36,7 @@ export function TagPinned({ nodes, activeTag, onSelect, onTagAction }: Props) {
         onClick={toggle}
       >
         <span>{COPY.pinnedTagsTitle}</span>
-        <IconCaret size={10} className="tag-pinned-caret" />
+        <IconChevron size={13} className={`tag-all-caret${open ? ' is-open' : ''}`} />
       </button>
       {open && (
         <div id="tag-pinned-list" className="tag-pinned-list">

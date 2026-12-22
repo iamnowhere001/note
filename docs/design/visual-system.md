@@ -303,8 +303,8 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 
 ### 5.18 侧栏「置顶标签」独立分组与「全部标签」折叠栏
 
-- **置顶独立一块**：置顶标签从全量标签树中抽出，在标签区顶部以「置顶标签」分组单独展示（`.tag-pinned`，扁平列表、完整路径如 `Project/tips`、行内不再重复图钉）；小标题 `.tag-pinned-toggle` 可点击折叠/展开（`aria-expanded`，`IconCaret` 旋转，`aria-controls="tag-pinned-list"`），状态存 `localStorage`（`note.tagTree.pinnedOpen.v1`，默认展开，与「全部标签」各自独立记忆）；没有置顶标签时整块不渲染（`pinnedTagList` 为空）。
-- **「全部标签」折叠栏**：置顶块下方一行 `全部标签`（`.tag-all-toggle`，13px 墨色 + `IconChevron`，展开时旋转 90°）整行可点切换标签树展开/收起（`aria-expanded` / `aria-controls="tag-all-list"`），状态存 `localStorage`（`note.tagTree.allOpen.v1`，默认展开）；触屏行高 44px。
+- **置顶独立一块**：置顶标签从全量标签树中抽出，在标签区顶部以「置顶标签」分组单独展示（`.tag-pinned`，扁平列表、完整路径如 `Project/tips`、行内不再重复图钉）；小标题 `.tag-pinned-toggle` 可点击折叠/展开（`aria-expanded`，`IconChevron` 旋转，`aria-controls="tag-pinned-list"`），状态存 `localStorage`（`note.tagTree.pinnedOpen.v1`，默认展开，与「全部标签」各自独立记忆）；没有置顶标签时整块不渲染（`pinnedTagList` 为空）。
+- **「全部标签」折叠栏**：置顶块下方一行 `全部标签`（`.tag-all-toggle`）整行可点切换标签树展开/收起（`aria-expanded` / `aria-controls="tag-all-list"`），状态存 `localStorage`（`note.tagTree.allOpen.v1`，默认展开）；触屏行高 44px。两个分组小标题共用同一套字体与箭头：11px 灰墨色、字距 0.18em、`IconChevron` 13px（收起指右，展开旋转 90° 指下），仅右侧有无搜索/排序入口的区别。
 - **搜索与排序移到这一行**：标签搜索（放大镜）与「排序」入口从原「标签 N」标题栏移到 `全部标签` 行右侧（`.side-tools`）；折叠状态下点搜索会自动展开标签树并聚焦输入框；搜索过滤时隐藏置顶分组，只显示过滤结果。
 - **总数上移**：原「标签 N」标题移除，标签总数移到侧栏顶部统计第四格（见 §4.1 统计四格）；原 `statCards` 标签由「卡片」改为「笔记」。
 - **文案与样式**：`pinnedTagsTitle` / `allTagsTitle`；样式走既有侧栏小标题与标签行令牌，不新增颜色。
