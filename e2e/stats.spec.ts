@@ -51,4 +51,29 @@ test.describe('统计模块（M21-01）', () => {
     await expect.poll(() => page.url()).toContain('#/date/');
     await expect(page.locator('.memo-item')).toHaveCount(2);
   });
+
+  test('热力图没有记录的日期不可选中，有记录的日期可筛选', async ({ page }) => {
+    await waitReady(page);
+    await sendNote(page, '热力筛选测试卡片');
+
+    // 侧栏近 12 周热力：只有今天有记录，其余日期不是按钮、不能点选
+    const sideEmpty = page.locator('.side-heat .heat-cell.is-empty');
+    expect(await sideEmpty.count()).toBeGreaterThan(0);
+    await expect(sideEmpty.first()).toHaveAttribute('title', /没有记录$/);
+    await expect(sideEmpty.first()).toHaveAttribute('aria-label', /没有记录，不可筛选/);
+    await expect(page.locator('.side-heat button.heat-cell')).toHaveCount(1);
+    await page.locator('.side-heat button.heat-cell').click();
+    await expect.poll(() => page.url()).toContain('#/date/');
+    await expect(page.locator('.memo-item')).toHaveCount(1);
+
+    // 统计页年度热力：同样只有有记录的日期可点
+    await page.evaluate(() => {
+      location.hash = '#/stats';
+    });
+    await expect(page.locator('.stats-heat-btn')).toHaveCount(1);
+    expect(await page.locator('.heat-map [role="img"]').count()).toBeGreaterThan(0);
+    await page.locator('.stats-heat-btn').click();
+    await expect.poll(() => page.url()).toContain('#/date/');
+    await expect(page.locator('.memo-item')).toHaveCount(1);
+  });
 });

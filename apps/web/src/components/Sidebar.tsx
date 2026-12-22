@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { COPY, categoryLabel, conflictGroupLabel, heatCellAria, heatCellTip, sideHeatSummary, tagCountLabel, tagSearchCount } from '../design/copy.ts';
+import { COPY, categoryLabel, conflictGroupLabel, heatCellAria, heatCellTip, heatCellTitle, sideHeatSummary, tagCountLabel, tagSearchCount } from '../design/copy.ts';
 import type { TagMenuAction, TopicMutationResult } from '../types.ts';
 import type { SavedSearch, TopicWithCount } from '../domain/search/savedSearches.ts';
 import type { TagNode } from '../domain/notes/view.ts';
@@ -76,7 +76,12 @@ function MiniHeatmap({
     () => weeks.flatMap((w) => w.days.filter((c): c is HeatCell => c !== null).map((c) => c.date)),
     [weeks],
   );
-  const selected = activeDate !== null && dates.includes(activeDate) ? activeDate : null;
+  const selectableDates = useMemo(
+    () => weeks.flatMap((w) => w.days.filter((c): c is HeatCell => c !== null && c.count > 0).map((c) => c.date)),
+    [weeks],
+  );
+  const selectable = useMemo(() => new Set(selectableDates), [selectableDates]);
+  const selected = activeDate !== null && selectable.has(activeDate) ? activeDate : null;
   const [roving, setRoving] = useState(today);
   const [tip, setTip] = useState<{ text: string; x: number; y: number; below: boolean } | null>(null);
   const cellRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -93,7 +98,7 @@ function MiniHeatmap({
       window.removeEventListener('resize', hide);
     };
   }, [tip !== null]);
-  const tabStop = dates.includes(roving) ? roving : (selected ?? (dates.includes(today) ? today : (dates[dates.length - 1] ?? '')));
+  const tabStop = selectable.has(roving) ? roving : (selected ?? (selectableDates.at(-1) ?? ''));
   const showTip = (el: HTMLElement, text: string, row: number) => {
     const r = el.getBoundingClientRect();
     const half = 84;
@@ -103,9 +108,12 @@ function MiniHeatmap({
     setTip({ text, x, y: below ? r.bottom + 8 : r.top - 8, below });
   };
   const onCellKey = (e: ReactKeyboardEvent<HTMLButtonElement>, date: string) => {
-    const delta = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' ? -7 : e.key === 'ArrowRight' ? 7 : 0;
-    if (delta === 0) return;
-    const next = dates[dates.indexOf(date) + delta];
+    const step = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' ? -7 : e.key === 'ArrowRight' ? 7 : 0;
+    if (step === 0) return;
+    // 无记录的格子不可聚焦，沿同方向跳过直到下一个有记录的日期
+    let i = dates.indexOf(date) + step;
+    while (i >= 0 && i < dates.length && !selectable.has(dates[i]!)) i += step;
+    const next = dates[i];
     if (!next) return;
     e.preventDefault();
     setRoving(next);
@@ -120,8 +128,20 @@ function MiniHeatmap({
       </div>
       <div className={`side-heat${selected !== null ? ' has-selected' : ''}`}>
         {weeks.flatMap((w, wi) =>
-          w.days.map((c, di) =>
-            c ? (
+          w.days.map((c, di) => {
+            if (!c) return <span key={`${wi}-${di}`} className="heat-cell invisible" aria-hidden="true" />;
+            if (c.count === 0) {
+              return (
+                <span
+                  key={c.date}
+                  className={`heat-cell is-empty${c.date === today ? ' is-today' : ''}`}
+                  title={heatCellTitle(c.date, c.count)}
+                  aria-label={heatCellAria(c.date, c.count, false, false)}
+                  role="img"
+                />
+              );
+            }
+            return (
               <button
                 key={c.date}
                 ref={(el) => {
@@ -152,10 +172,8 @@ function MiniHeatmap({
                 }}
                 onBlur={() => setTip(null)}
               />
-            ) : (
-              <span key={`${wi}-${di}`} className="heat-cell invisible" aria-hidden="true" />
-            ),
-          ),
+            );
+          }),
         )}
       </div>
       <div className="tabular mt-2 grid grid-cols-12 gap-[3px]" aria-hidden="true">

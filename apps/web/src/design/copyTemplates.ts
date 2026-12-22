@@ -172,8 +172,9 @@ export function dayFolioCount(count: number): string {
   return `${count} 则`;
 }
 
-export function heatCellAria(date: string, count: number, selected: boolean): string {
+export function heatCellAria(date: string, count: number, selected: boolean, selectable = count > 0): string {
   const head = count > 0 ? `${date} ${dateWeekday(date)}，${count} 张卡片` : `${date} ${dateWeekday(date)}，没有记录`;
+  if (!selectable) return `${head}，不可筛选`;
   return selected ? `${head}，已筛选；再按一下取消` : `${head}；按一下筛选这一天`;
 }
 

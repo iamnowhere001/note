@@ -371,7 +371,7 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     expect(heatCellTitle('2026-12-21', 0)).toBe('2026-12-21 · 没有记录');
     expect(heatCellTip('2026-12-21', 2, false)).toBe('2026-12-21 · 2 张卡片');
     expect(heatCellTip('2026-12-21', 2, true)).toBe('2026-12-21 · 2 张卡片 · 已筛选');
-    expect(heatCellAria('2026-12-21', 0, false)).toContain('没有记录');
+    expect(heatCellAria('2026-12-21', 0, false)).toBe('2026-12-21 周一，没有记录，不可筛选');
     expect(heatCellAria('2026-12-21', 2, true)).toContain('再按一下取消');
     expect(dateFilterSummary('2026-12-21', 2)).toBe('2026-12-21 周一 · 2 张卡片');
     expect(dateFilterSummary('2026-12-21', 0)).toBe('2026-12-21 周一 · 没有卡片');

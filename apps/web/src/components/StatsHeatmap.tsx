@@ -47,16 +47,25 @@ export function StatsHeatmap({ cells, onDate }: { cells: HeatCell[]; onDate?: (d
     () => weeks.flatMap((w) => w.days.filter((c): c is HeatCell => c !== null).map((c) => c.date)),
     [weeks],
   );
+  const selectableDates = useMemo(
+    () => weeks.flatMap((w) => w.days.filter((c): c is HeatCell => c !== null && c.count > 0).map((c) => c.date)),
+    [weeks],
+  );
+  const selectable = useMemo(() => new Set(selectableDates), [selectableDates]);
+  const fallback = selectableDates.at(-1) ?? '';
   const [roving, setRoving] = useState(today);
   const refs = useRef(new Map<string, HTMLButtonElement>());
   useEffect(() => {
-    if (!dates.includes(roving)) setRoving(today);
-  }, [dates, roving, today]);
-  const tabStop = dates.includes(roving) ? roving : today;
+    if (!selectable.has(roving)) setRoving(fallback);
+  }, [selectable, roving, fallback]);
+  const tabStop = selectable.has(roving) ? roving : fallback;
   const onKey = (e: KeyboardEvent<HTMLButtonElement>, date: string) => {
-    const delta = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' ? -7 : e.key === 'ArrowRight' ? 7 : 0;
-    if (delta === 0) return;
-    const next = dates[dates.indexOf(date) + delta];
+    const step = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' ? -7 : e.key === 'ArrowRight' ? 7 : 0;
+    if (step === 0) return;
+    // 无记录的格子不可聚焦，沿同方向跳过直到下一个有记录的日期
+    let i = dates.indexOf(date) + step;
+    while (i >= 0 && i < dates.length && !selectable.has(dates[i]!)) i += step;
+    const next = dates[i];
     if (!next) return;
     e.preventDefault();
     setRoving(next);
@@ -71,6 +80,15 @@ export function StatsHeatmap({ cells, onDate }: { cells: HeatCell[]; onDate?: (d
             {week.days.map((cell, di) =>
               cell === null ? (
                 <span key={di} className="heat-box" style={{ background: 'transparent' }} aria-hidden="true" />
+              ) : cell.count === 0 ? (
+                <span
+                  key={cell.date}
+                  className="heat-box"
+                  style={{ background: heatTone(cell.level) }}
+                  title={heatCellTitle(cell.date, cell.count)}
+                  aria-label={heatCellAria(cell.date, cell.count, false, false)}
+                  role="img"
+                />
               ) : (
                 <button
                   key={cell.date}
