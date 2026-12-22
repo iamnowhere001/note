@@ -781,8 +781,9 @@
       background-color var(--dur-fast) ease;
   }
 
-  .tag-row:hover .tag-count,
-  .tag-row:has(:focus-visible) .tag-count,
+  /* 只有带「…」菜单的行才在悬停 / 聚焦时用更多按钮换下计数；分类子项无菜单，计数常显 */
+  .tag-row:has(.tag-more):hover .tag-count,
+  .tag-row:has(.tag-more):has(:focus-visible) .tag-count,
   .tag-row:has(.tag-more[aria-expanded='true']) .tag-count {
     opacity: 0;
   }

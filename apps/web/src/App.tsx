@@ -48,7 +48,7 @@ import { useStableTagTree } from './hooks/useStableTagTree.ts';
 import { computeStats, dataSummaryOf, dateKey, findTagNode, groupByDay, notesOnDate, sortByCreatedDesc, splitPinned, tagAncestors, tagCounts } from './domain/notes/view.ts';
 import { heatmap } from './domain/notes/heat.ts';
 import { sealedNotes, visibleNotes } from './domain/notes/capsules.ts';
-import { filterByCategory } from './domain/notes/categoryFilter.ts';
+import { filterByCategory, countByCategory } from './domain/notes/categoryFilter.ts';
 import { onThisDayCount, onThisDayGroups } from './domain/notes/onThisDay.ts';
 import { subscribeHistoryDialog } from './domain/notes/historyOpen.ts';
 import { useSidebarDrawer, useViewScrollReset } from './hooks/useAppChrome.ts';
@@ -177,6 +177,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   }, [store, version]);
   const tagTree = useStableTagTree(visible, tags, tagMeta);
   const stats = useMemo(() => computeStats(visible), [visible]);
+  const categoryCounts = useMemo(() => countByCategory(visible), [visible]);
   const conflictCount = useMemo(() => listConflicts(visible).length, [visible]);
   const heat = useMemo(() => heatmap(visible, dayNow, 365), [visible, dayNow]);
   const onThisDay = useMemo(() => onThisDayGroups(visible, dayNow), [visible, dayNow]);
@@ -349,6 +350,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
         heat={heat}
         activeDate={activeDate}
         activeCategory={activeCategory}
+        categoryCounts={categoryCounts}
         open={sidebarOpen}
         syncing={syncing}
         syncDisabled={syncDisabled}

@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { COPY, categoryLabel, conflictGroupLabel, heatCellAria, heatCellTip, heatCellTitle, sideHeatSummary, tagCountLabel, tagSearchCount } from '../design/copy.ts';
+import { COPY, conflictGroupLabel, heatCellAria, heatCellTip, heatCellTitle, sideHeatSummary, tagCountLabel, tagSearchCount } from '../design/copy.ts';
 import type { TagMenuAction, TopicMutationResult } from '../types.ts';
 import type { SavedSearch, TopicWithCount } from '../domain/search/savedSearches.ts';
 import type { TagNode } from '../domain/notes/view.ts';
 import type { NoteCategory } from '../domain/notes/categoryFilter.ts';
-import { categoryHash } from '../app/router.ts';
 import { countTagTree, filterTagTree, firstMatchedTag } from '../domain/tags/tagFilter.ts';
 import { heatWeeks, type HeatCell } from '../domain/notes/heat.ts';
 import { sideCharStat } from '../domain/notes/view.ts';
+import { CategoryNav } from './CategoryNav.tsx';
 import { SideNav } from './SideNav.tsx';
 import { TagSortDialog } from './TagSortDialog.tsx';
 import { TagTree } from './TagTree.tsx';
 import { TopicMenu, type TopicMenuAction } from './TopicMenu.tsx';
 import { TopicRenameDialog } from './TopicRenameDialog.tsx';
-import { IconBook, IconChevron, IconClose, IconCopy, IconImage, IconLink, IconList, IconSearch, IconSliders, IconSync, IconTag, IconTrash } from './Icon.tsx';
+import { IconBook, IconChevron, IconClose, IconCopy, IconList, IconSearch, IconSliders, IconSync, IconTrash } from './Icon.tsx';
 
 export type NavKey = 'all' | 'review' | 'weekly' | 'conflicts' | 'random' | 'map' | 'learn' | 'stats' | 'trash' | 'settings' | 'tag' | 'topic' | 'capsules' | 'onthisday';
 
@@ -31,6 +31,8 @@ interface Props {
   activeDate: string | null;
   /** 当前分类筛选（全部笔记下）；null 表示未筛选 */
   activeCategory: NoteCategory | null;
+  /** 各分类下的笔记数（侧栏分类子项展示） */
+  categoryCounts: Record<NoteCategory, number>;
   open: boolean;
   /** 设置弹窗打开时让侧栏退出焦点与可点区域 */
   inert?: boolean;
@@ -46,14 +48,6 @@ interface Props {
   onSortSave: (order: Record<string, number> | null) => void;
   onTopicRename: (id: string, name: string) => TopicMutationResult;
   onTopicDelete: (id: string) => void;
-}
-
-const CATEGORY_KEYS: readonly NoteCategory[] = ['untagged', 'has-image', 'has-link'];
-
-function categoryIcon(category: NoteCategory): typeof IconTag {
-  if (category === 'has-image') return IconImage;
-  if (category === 'has-link') return IconLink;
-  return IconTag;
 }
 
 const HEAT_WEEKS = 12;
@@ -219,6 +213,7 @@ export function Sidebar({
   heat,
   activeDate,
   activeCategory,
+  categoryCounts,
   open,
   inert = false,
   syncing,
@@ -388,31 +383,7 @@ export function Sidebar({
           </button>
           {catOpen && (
             <>
-              <ul id="nav-category-list" className="nav-children">
-                {CATEGORY_KEYS.map((key) => {
-                  const active = activeCategory === key;
-                  const Icon = categoryIcon(key);
-                  return (
-                    <li key={key} className="tag-node">
-                      <div className={`tag-row${active ? ' is-active' : ''}`}>
-                        <button
-                          type="button"
-                          onClick={() => go(categoryHash(key))}
-                          aria-current={active ? 'page' : undefined}
-                          className="tag-item"
-                        >
-                          <span className="tag-item-label">
-                            <span className="tag-lead">
-                              <Icon size={13} />
-                            </span>
-                            <span className="tag-name">{categoryLabel(key)}</span>
-                          </span>
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+              <CategoryNav counts={categoryCounts} activeCategory={activeCategory} onSelect={go} />
               <div className="side-rule my-2" aria-hidden="true" />
             </>
           )}

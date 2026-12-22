@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterByCategory, hasLink, isNoteCategory, noteMatchesCategory, type NoteCategory } from './categoryFilter.ts';
+import { countByCategory, filterByCategory, hasLink, isNoteCategory, noteMatchesCategory, type NoteCategory } from './categoryFilter.ts';
 
 function note(partial: Partial<{ id: string; content: string; attachmentIds: string[]; deletedAt: number | null; createdAt: number }>) {
   return {
@@ -51,5 +51,17 @@ describe('全部笔记分类筛选', () => {
     for (const key of categories) expect(isNoteCategory(key)).toBe(true);
     expect(isNoteCategory('has-video')).toBe(false);
     expect(noteMatchesCategory(note({ content: '#tag' }), 'untagged')).toBe(false);
+  });
+
+  it('分类计数只数未删除笔记，一条笔记可同时计入多个分类', () => {
+    const notes = [
+      note({ id: 'plain', content: '纯文字' }),
+      note({ id: 'tagged', content: '读书 #读书' }),
+      note({ id: 'img', content: '照片', attachmentIds: ['a1'] }),
+      note({ id: 'both', content: '带图带链接 https://example.com', attachmentIds: ['a2'] }),
+      note({ id: 'trash', content: '已删', attachmentIds: ['a3'], deletedAt: 9 }),
+    ];
+    expect(countByCategory(notes)).toEqual({ untagged: 3, 'has-image': 2, 'has-link': 1 });
+    expect(countByCategory([])).toEqual({ untagged: 0, 'has-image': 0, 'has-link': 0 });
   });
 });

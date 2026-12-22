@@ -292,6 +292,15 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 - **清空回收站**：页头右侧 `.trash-clear-trigger`（`.btn-text`，`--danger`）；点击在页头下方展开 `.trash-clear-bar` 确认条（信息图标 + 数量与不可恢复说明 + 先不清理 / 确认清空，移动端按钮换行右对齐），焦点在「先不清理」，Esc 取消，列表清空后自动收起；空态 `.trash-empty` 在 `.empty-state` 下补 `.empty-state-hint` 一句去向说明。
 - 样式全在懒加载 `styles/views.css`（不进首屏 CSS 预算）；破坏性结果由列表与空态即时反馈，不弹成功类 Toast。
 
+### 5.17 标签排序弹窗（参考标签树设计）
+
+- **同宗同源的行语言**：弹窗列表直接复用标签树的行与子级结构（`.tag-row` / `.tag-item-label` / `.tag-row-meta` / `.tag-count` / `.tag-pin` / `.tag-lead` / `.tag-hash` / `.tag-children` / `.tag-list`）：36px 行高（触屏 44px）、悬停琥珀水洗、10px 圆角、子级缩进 24px + 连续发丝引导线（展开动画同标签树）、13px 名称与 11.5px tabular 计数、置顶图钉；计数沿用标签树 `totalCount` 口径（父标签为含子级的去重卡片数）。
+- **箭头与 # 同槽**：带子级的父标签用展开箭头（`aria-expanded`）顶替 `#`/图标位，叶子仍显示金色 `#` 或自定义图标，与标签树「悬停/触屏时箭头顶替 #」一致，名称列在所有行对齐。
+- **排序专属控件**：行首 26px 拖拽把手（`IconGrip`，键盘 ↑↓ 移动、`aria-describedby` 指向提示），行尾「上移/下移」箭头按钮常显但安静（默认 72% 透明度，悬停/聚焦满显）；置顶与普通标签之间加一条发丝分隔线，说明移动不会跨过置顶分组。
+- **展开全部 / 收起全部**：提示行右侧提供 `.sort-all` 文字按钮（存在带子级标签时出现），一次展开整棵标签树后逐个调整子级；`恢复默认` 悬停提示默认顺序（置顶在前，其余按卡片数从多到少）。
+- **触屏与可达性**：`@media (hover: none)` 隐藏触屏无法工作的拖拽把手，行高与箭头按钮 44px；按钮移动与拖放都通过 `aria-live` 播报「已将 x 移到第 n 位」；新增文案 `tagSortExpandAll` / `tagSortCollapseAll` / `tagSortResetTitle`；`SortNode` 新增 `totalCount` 与 `findSortNode` / `parentKeys` 纯函数及单测。
+- **边界**：样式仍写在首屏 `styles/sidebar.css`（净增约 45B gzip，首屏 CSS 14.9/15KB）；颜色全部走令牌，无新依赖；截图脚本新增 `tagsort` 场景，`e2e/tag-sort.spec.ts` 覆盖展开、上下移动保存与恢复默认。
+
 ## 6. 深色模式
 
 - 画布 `#141210`、面板 `#191613`、卡片 `#1d1a16`：靠“暖黑的三档明度”而非描边分层。

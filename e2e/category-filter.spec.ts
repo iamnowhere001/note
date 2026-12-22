@@ -15,6 +15,10 @@ test('全部笔记：侧栏分类筛选（无标签 / 有图片 / 有链接）�
   await expect(list.getByRole('button', { name: '无标签' })).toBeVisible();
   await expect(list.getByRole('button', { name: '有图片' })).toBeVisible();
   await expect(list.getByRole('button', { name: '有链接' })).toBeVisible();
+  // 分类子项右侧展示笔记数（无标签 2、有图片 0、有链接 1）
+  await expect(list.getByRole('button', { name: '无标签' })).toContainText('2');
+  await expect(list.getByRole('button', { name: '有图片' })).toContainText('0');
+  await expect(list.getByRole('button', { name: '有链接' })).toContainText('1');
 
   await list.getByRole('button', { name: '无标签' }).click();
   await expect(page).toHaveURL(/#\/category\/untagged$/);

@@ -6,6 +6,7 @@
 
 ### Added
 
+- **标签排序弹窗：参考标签树设计并优化排序体验**：排序弹窗直接复用标签树的行高、悬停、子级缩进与引导线、`#`/箭头同位、置顶图钉与卡片计数（父标签为含子级去重数）；新增「展开全部 / 收起全部」、置顶与普通标签分隔线、常显的上移/下移按钮（触屏隐藏拖拽把手、44px 目标）、「恢复默认」默认顺序提示与移动后的读屏播报；`SortNode` 补 `totalCount` 与 `findSortNode` / `parentKeys`。验证：web 单测（tagSort 新增 1 例）、`e2e/tag-sort.spec.ts` 通过、`pnpm verify` 全绿（首屏 JS 186.6/200KB、CSS 14.9/15KB），浅/深/移动与置顶/展开全部/焦点/拖放截图目检。
 - **M44-01 回收站：清空、单卡彻底删除与删除时间**：完成：回收站卡片与时间胶囊显示「删除于 YYYY-MM-DD HH:mm:ss」+到期倒计时（≤1 天标红），右上角收敛为常显「…」菜单（恢复/彻底删除），单卡彻底删除走内联确认（焦点默认取消、Esc 取消并回焦），页头「清空回收站」展开带数量的不可恢复确认条（Esc 取消、变空自动收起），空态补去向说明；文案拆至 trashCopy.ts 守 600 行红线。；协议与同步：新增 note.delete（加法，不升协议版本）：Worker 物理删除 notes/note_revisions、解绑附件并写 changes op=delete，远端已恢复且更新时返回 conflict；pull 下发无快照删除变更；旧服务端 invalid 时卡片放回回收站并提示。本地库迁移 v5（pending_mutations.kind）TS/Rust 同步，engine.purgeNote + 拉取删除应用 + 待发不复活。；验证：core/sync/worker/local-db（含 Rust 契约）/web 单测与 pnpm verify 全绿（首屏 JS 186.4/200KB、CSS 14.9/15KB）；e2e/trash.spec.ts 3 例（含 axe）通过，浅/深/移动截图目检。偏差：无。
 - **M43-02 认知地图导航层级：与每日回顾平级的一级入口**：认知地图从「随机漫步」子项提升为侧栏一级入口（与每日回顾等平级），SideNav 收敛为 NAV_ITEMS 单一数据驱动并移除特判与子项样式；规范路由 #/map，旧 #/random/map 保留兼容；页头去掉「随机漫步 ·」前缀，router/e2e/截图脚本与 ADR/visual-system 同步。
 - **M43-01 认知地图：等高线地形、金色高地、本机解读与大模型命名/解读接缝**：在「随机漫步」下新增认知地图（#/random/map）：domain/map 建图/布局/牵引边/等高线/本机解读与大模型命名解读缓存接缝、mapCopy 文案、SideNav 侧栏子项与随机漫步页头入口、墨色等高线 SVG 舞台 + HTML 节点（缩放/平移/复位/Esc）、总览与高地详情面板（线索词/相连高地/代表卡片/看标签/从这里开始漫步）、懒加载 map.css 与 --map-* 固定暗色令牌。偏差：仅 map 视图放宽 <main> 到 1180px；本版本零网络请求。验证：map 单测 18 例 + e2e 3 例（axe 0 serious/critical）+ 浅/深/移动截图目检；pnpm verify 全绿（JS 185.2/200KB、CSS 14.9/15KB）。

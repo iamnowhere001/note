@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * headless Chromium 截图核对（pnpm screenshot [场景…] [--out 目录]）。
- * 场景：home / tag / menu / search / settings / smart / transfer / storage / changelog / stats / weekly / learn / random / walk / walk-summary / walk-drift / map / map-detail / trash / trash-menu / trash-clear。每个场景输出 3 张：
+ * 场景：home / tag / menu / search / settings / smart / transfer / storage / changelog / stats / weekly / learn / random / walk / walk-summary / walk-drift / map / map-detail / trash / trash-menu / trash-clear / tagsort。每个场景输出 3 张：
  * desktop-light（1440×900）、desktop-dark、mobile-light（390×844）。
  * 自启 Vite 开发服务器（独立端口 5391），结束自动关闭；控制台只打印汇总与失败项（≤ 10 行）。
  */
@@ -10,7 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 
-const ALL = ['home', 'tag', 'menu', 'search', 'settings', 'smart', 'transfer', 'storage', 'changelog', 'stats', 'weekly', 'learn', 'learn-lesson', 'random', 'walk', 'walk-summary', 'walk-drift', 'map', 'map-detail', 'trash', 'trash-menu', 'trash-clear'];
+const ALL = ['home', 'tag', 'menu', 'search', 'settings', 'smart', 'transfer', 'storage', 'changelog', 'stats', 'weekly', 'learn', 'learn-lesson', 'random', 'walk', 'walk-summary', 'walk-drift', 'map', 'map-detail', 'trash', 'trash-menu', 'trash-clear', 'tagsort'];
 const args = process.argv.slice(2);
 const outIdx = args.indexOf('--out');
 const outDir = outIdx >= 0 ? args[outIdx + 1] : '.screenshots/latest';
@@ -122,6 +122,26 @@ async function runScenario(page, scenario) {
   await page.keyboard.press('Escape');
   if (scenario === 'home') await page.evaluate(() => { location.hash = '#/'; });
   if (scenario === 'tag') await page.evaluate(() => { location.hash = `#/tags/${encodeURIComponent('生活')}`; });
+  if (scenario === 'tagsort') {
+    await page.evaluate(() => { location.hash = '#/'; });
+    await page.waitForTimeout(160);
+    const composer = page.locator('[aria-label="卡片内容"][contenteditable]');
+    for (const text of ['#产品/设计 嵌套子标签用于看排序弹窗的层级。', '#产品/定价 另一枚子标签。']) {
+      await composer.click();
+      await composer.fill(text);
+      await composer.press('Escape');
+      await composer.press(sendKey);
+      await page.waitForTimeout(140);
+    }
+    if ((page.viewportSize()?.width ?? 1440) < 768) {
+      await page.getByRole('button', { name: '打开导航' }).first().click();
+      await page.waitForTimeout(260);
+    }
+    await page.locator('button[aria-label="标签排序"]').click();
+    await page.waitForTimeout(220);
+    const caret = page.locator('.sort-caret[aria-expanded="false"]').first();
+    if ((await caret.count()) > 0) await caret.click();
+  }
   if (scenario === 'settings') await page.evaluate(() => { location.hash = '#/settings'; });
   if (scenario === 'smart') {
     await page.evaluate(() => { location.hash = '#/settings'; });
