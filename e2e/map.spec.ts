@@ -33,7 +33,7 @@ test.describe('认知地图：把卡片汇成一片等高线地形（M43-01）',
     expect(errors).toEqual([]);
   });
 
-  test('从随机漫步或侧栏进入：标签成高地、本机推演解读、选中高地看牵引与代表卡片、Esc 与返回总览', async ({ page }) => {
+  test('从侧栏进入：标签成高地、本机推演解读、选中高地看牵引与代表卡片、Esc 与返回总览', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
     await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧卡片时才发现很多想法早就写过。');
@@ -43,10 +43,11 @@ test.describe('认知地图：把卡片汇成一片等高线地形（M43-01）',
     await sendNote(page, '#产品 随机漫步应该沿着内容线索走，每一步都说明两张卡片为什么相近。');
     await sendNote(page, '#产品 #读书 把产品设计写成可以复查的笔记，读书时也顺手记下能用的方法。');
 
-    // 主入口：随机漫步页头的「认知地图」
-    await page.getByRole('button', { name: COPY.navRandom, exact: true }).click();
-    await expect(page).toHaveURL(/#\/random$/);
-    await page.locator('.walk-map-entry').click();
+    // 主入口：侧栏一级导航「认知地图」
+    await page
+      .getByRole('navigation', { name: COPY.navMainLabel })
+      .getByRole('button', { name: COPY.navCognitiveMap, exact: true })
+      .click();
     await expect(page).toHaveURL(/#\/map$/);
     await expect(page.locator('.map-node')).toHaveCount(2);
     await expect(page.locator('.map-stage-name')).toContainText(COPY.mapStageKicker);
