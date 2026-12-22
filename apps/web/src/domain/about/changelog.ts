@@ -2,6 +2,8 @@
 export interface ChangelogItem {
   title: string;
   detail: string;
+  /** 面向用户的精简摘要：去掉「完成：」前缀、验证 / 偏差等开发备注与纯工程细节 */
+  summary: string;
 }
 
 export interface ChangelogGroup {
@@ -32,6 +34,12 @@ const BULLET = /^-\s+(.*)$/;
 const NESTED_BULLET = /^\s+[-*]\s+(.*)$/;
 const LEAD_BOLD = /^\*\*(.+?)\*\*\s*[：:]?\s*(.*)$/;
 const TASK_CODE = /^M\d+(?:-\d+)?\s+/;
+const SUMMARY_MAX = 140;
+const DEV_SECTION = /(?:偏差|验证|测试与实测|测试|构建|清理|宪章|规范|自测|附注|备注)\s*[：:]/;
+const DEV_JARGON =
+  /pnpm|verify|e2e|单测|测试|快照|截图|首屏|\bKB\b|红线|守卫|axe|cargo|playwright|vitest|typecheck|契约|\bADR\b|迁移|文档|lockfile|package\.json|\.(?:tsx?|css|mjs|json)\b|localstorage|aria-|src\/|scripts\/|apps\/|packages\/|\bCI\b/i;
+const CLAUSE_OPEN = '（(「『《【[';
+const CLAUSE_CLOSE = '）)」』》】]';
 
 /** 去掉行内 Markdown 记号（反引号、加粗、链接只留文字），折叠空白 */
 export function cleanInline(text: string): string {
@@ -48,6 +56,45 @@ function groupTitle(raw: string): string | null {
   const base = (raw.split(/[（(]/)[0] ?? raw).trim();
   if (base === 'Pending') return null;
   return GROUP_NAMES[base] ?? base;
+}
+
+/** 按顶层分句：括号内的分号不切，保留完整说明 */
+function splitClauses(text: string): string[] {
+  const out: string[] = [];
+  let cur = '';
+  let depth = 0;
+  for (const ch of text) {
+    if (CLAUSE_OPEN.includes(ch)) depth += 1;
+    else if (CLAUSE_CLOSE.includes(ch)) depth = Math.max(0, depth - 1);
+    if (depth === 0 && (ch === '；' || ch === ';' || ch === '。' || ch === '\n')) {
+      if (cur.trim()) out.push(cur.trim());
+      cur = '';
+      continue;
+    }
+    cur += ch;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+function truncate(text: string, max: number): string {
+  const chars = [...text];
+  return chars.length > max ? `${chars.slice(0, max).join('')}…` : text;
+}
+
+/** 把一条 CHANGELOG 说明压成面向用户的短句：去掉开发备注、验证与纯工程细节，最多 140 字 */
+export function summarizeDetail(detail: string): string {
+  const raw = detail.trim();
+  if (!raw) return '';
+  let text = raw.replace(/^(?:完成|实现)[：:]\s*/, '');
+  const cut = DEV_SECTION.exec(text);
+  if (cut) text = text.slice(0, cut.index);
+  text = text.replace(/[。；;]+$/g, '').replace(/。；/g, '。').replace(/；；/g, '；');
+  const clauses = splitClauses(text)
+    .map((clause) => clause.replace(/^[、，,\s]+|[、，,\s]+$/g, '').trim())
+    .filter((clause) => clause.length > 0 && !DEV_JARGON.test(clause));
+  const fallback = splitClauses(raw)[0] ?? raw;
+  return truncate(clauses.length > 0 ? clauses.join('；') : fallback, SUMMARY_MAX);
 }
 
 export function parseChangelog(markdown: string): ChangelogRelease[] {
@@ -95,7 +142,7 @@ export function parseChangelog(markdown: string): ChangelogRelease[] {
       const lead = LEAD_BOLD.exec(rest);
       const rawTitle = lead ? (lead[1] ?? '') : rest;
       const title = cleanInline(rawTitle).replace(TASK_CODE, '');
-      item = { title, detail: lead ? cleanInline(lead[2] ?? '') : '' };
+      item = { title, detail: lead ? cleanInline(lead[2] ?? '') : '', summary: '' };
       if (title) group.items.push(item);
       continue;
     }
@@ -108,6 +155,11 @@ export function parseChangelog(markdown: string): ChangelogRelease[] {
   }
 
   return releases
-    .map((r) => ({ ...r, groups: r.groups.filter((g) => g.items.length > 0) }))
+    .map((r) => ({
+      ...r,
+      groups: r.groups
+        .filter((g) => g.items.length > 0)
+        .map((g) => ({ ...g, items: g.items.map((it) => ({ ...it, summary: summarizeDetail(it.detail) })) })),
+    }))
     .filter((r) => r.groups.length > 0);
 }

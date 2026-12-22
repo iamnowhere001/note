@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cleanInline, parseChangelog } from './changelog.ts';
+import { cleanInline, parseChangelog, summarizeDetail } from './changelog.ts';
 
 const SAMPLE = `# Changelog
 
@@ -61,6 +61,14 @@ describe('更新日志解析（CHANGELOG.md → 界面版本列表）', () => {
     expect(releases[0]?.groups.some((g) => g.title === '待办')).toBe(false);
     expect(JSON.stringify(releases)).not.toContain('待办');
     expect(JSON.stringify(releases)).not.toContain('简介段落');
+  });
+
+  it('summary 去掉「完成：」前缀、验证 / 偏差备注与纯工程分句，只留面向用户的短句', () => {
+    expect(summarizeDetail('完成：新增 --sheen 令牌；验证：pnpm verify 全绿。')).toBe('新增 --sheen 令牌');
+    expect(summarizeDetail('完成：支持按标签导出；新增 e2e 用例与单测；偏差：无。')).toBe('支持按标签导出');
+    const [unreleased] = parseChangelog(SAMPLE);
+    expect(unreleased?.groups[0]?.items[0]?.summary).toBe('新增 --sheen 令牌');
+    expect(unreleased?.groups[0]?.items[1]?.summary).toBe('');
   });
 
   it('行内 Markdown 清理：链接只留文字、反引号去掉、多余空白折叠', () => {

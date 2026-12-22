@@ -7,10 +7,12 @@ export interface SortNode {
   segment: string;
   icon: string | null;
   pinned: boolean;
+  /** 自身及子标签下的去重卡片数（沿用标签树的计数口径，供排序时对照） */
+  totalCount: number;
   children: SortNode[];
 }
 
-/** 当前树顺序 → 可编辑排序树（保留元数据，丢弃计数） */
+/** 当前树顺序 → 可编辑排序树（保留元数据与计数） */
 export function toSortTree(nodes: TagNode[]): SortNode[] {
   return nodes.map((n) => ({
     key: n.key,
@@ -18,6 +20,7 @@ export function toSortTree(nodes: TagNode[]): SortNode[] {
     segment: n.segment,
     icon: n.icon,
     pinned: n.pinned,
+    totalCount: n.totalCount,
     children: toSortTree(n.children),
   }));
 }
@@ -35,6 +38,7 @@ export function defaultSortTree(nodes: TagNode[]): SortNode[] {
       segment: n.segment,
       icon: n.icon,
       pinned: n.pinned,
+      totalCount: n.totalCount,
       children: defaultSortTree(n.children),
     }));
 }
@@ -113,6 +117,32 @@ export function moveTagTo(
   if (ti < 0) return tree;
   next.splice(position === 'before' ? ti : ti + 1, 0, drag);
   return replaceSiblings(tree, from.parentKey, () => next);
+}
+
+/** 按 key 取节点（含子级）；找不到返回 null */
+export function findSortNode(tree: SortNode[], key: string): SortNode | null {
+  const stack = [...tree];
+  while (stack.length > 0) {
+    const node = stack.pop()!;
+    if (node.key === key) return node;
+    stack.push(...node.children);
+  }
+  return null;
+}
+
+/** 所有带子级的节点 key（供「展开全部 / 收起全部」） */
+export function parentKeys(tree: SortNode[]): string[] {
+  const out: string[] = [];
+  const walk = (list: SortNode[]) => {
+    for (const n of list) {
+      if (n.children.length > 0) {
+        out.push(n.key);
+        walk(n.children);
+      }
+    }
+  };
+  walk(tree);
+  return out;
 }
 
 /** 同级序号（0 起）；找不到返回 -1 */

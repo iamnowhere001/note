@@ -338,7 +338,7 @@ export const SETTINGS_COPY = {
   changelogCurrent: '当前版本',
   changelogUnreleased: '未发布',
   changelogDevBadge: '开发中',
-  changelogFootnote: '更新日志来自仓库里的 CHANGELOG.md，只展示记录在案的变更。',
+  changelogFootnote: '更新日志提炼自仓库里的 CHANGELOG.md，可展开查看每个版本的完整条目。',
 } as const;
 
 /** 本地智能示例：只用于设置页「试一试」的只读演示，走与真实卡片相同的本机向量与排序 */
