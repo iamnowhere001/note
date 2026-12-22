@@ -123,7 +123,7 @@
     line-height: 1;
   }
 
-  /* 标签区头部（计数 + 搜索/排序）与内部滚动：长标签列表不把回收站挤到屏幕外 */
+  /* 标签区头部（计数 + 搜索/排序）：头部常驻，标签树随内容滚动 */
   .side-head {
     display: flex;
     align-items: center;
@@ -168,7 +168,7 @@
     padding: 0 6px;
   }
 
-  /* 侧栏中部可滚动、底部回收站常驻可见 */
+  /* 侧栏中部可滚动；回收站随内容流动，不再固定在底部 */
   .side-scroll {
     margin-right: -6px;
     padding-right: 6px;
@@ -521,6 +521,17 @@
 
   .tag-hash {
     font-weight: 600;
+    color: var(--accent);
+  }
+
+  /* 回收站行：跟随标签树流动排列，图标与 # 同列、用墨色，激活走金色 */
+  .tag-trash-icon {
+    flex: none;
+    color: var(--ink);
+    transition: color var(--dur-fast) ease;
+  }
+
+  .tag-row.is-active .tag-trash-icon {
     color: var(--accent);
   }
 

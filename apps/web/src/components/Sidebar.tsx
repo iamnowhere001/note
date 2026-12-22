@@ -526,10 +526,32 @@ export function Sidebar({
             </ul>
           </div>
         )}
+        {/* 回收站跟随标签树流动排列（参考图：无分隔线、对齐顶层标签），不再固定在侧栏底部 */}
+        <div className="mt-1 px-1.5">
+          <ul className="tag-list" aria-label={COPY.navTrash}>
+            <li className="tag-node">
+              <div className={`tag-row${nav === 'trash' ? ' is-active' : ''}`}>
+                <button
+                  type="button"
+                  onClick={() => go('#/trash')}
+                  aria-current={nav === 'trash' ? 'page' : undefined}
+                  className="tag-item"
+                >
+                  <span className="tag-item-label">
+                    <span className="tag-lead">
+                      <IconTrash size={14} className="tag-trash-icon" />
+                    </span>
+                    <span className="tag-name">{COPY.navTrash}</span>
+                  </span>
+                </button>
+              </div>
+            </li>
+          </ul>
+        </div>
         </div>
 
-        <div className="mt-4 flex flex-col gap-0.5 border-t border-[var(--line-hair)] px-0.5 pt-4">
-          {conflictCount > 0 && (
+        {conflictCount > 0 && (
+          <div className="mt-4 flex flex-col gap-0.5 border-t border-[var(--line-hair)] px-0.5 pt-4">
             <button
               type="button"
               onClick={() => go('#/conflicts')}
@@ -542,17 +564,8 @@ export function Sidebar({
                 {conflictCount}
               </span>
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => go('#/trash')}
-            aria-current={nav === 'trash' ? 'page' : undefined}
-            className={`nav-item text-[13px] ${nav === 'trash' ? 'is-active' : ''}`}
-          >
-            <IconTrash className="nav-icon" size={15} />
-            {COPY.navTrash}
-          </button>
-        </div>
+          </div>
+        )}
       </aside>
       {sortOpen && <TagSortDialog nodes={tagTree} onClose={closeSort} onSave={onSortSave} />}
       {renaming && (
