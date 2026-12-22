@@ -555,3 +555,46 @@ fn time_capsule_unlock_at_and_history_roundtrip() {
     db.delete_note("capsule").unwrap();
     assert!(db.list_history("capsule").unwrap().is_empty());
 }
+
+#[test]
+fn migration_v6_rebuilds_indexes_and_pending_note_unique() {
+    let conn = Connection::open_in_memory().unwrap();
+    apply_migrations_to(&conn, &MIGRATIONS[..5]).unwrap();
+    conn.execute(
+        "INSERT INTO pending_mutations (mutation_id, note_id, base_rev, edit_seq, payload_json, created_at, kind)
+         VALUES ('pm-old', 'n1', 1, 1, '{}', 1000, 'put')",
+        [],
+    )
+    .unwrap();
+    assert_eq!(apply_migrations_to(&conn, MIGRATIONS).unwrap(), latest_version());
+    let mut stmt = conn
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'index'")
+        .unwrap();
+    let names: Vec<String> = stmt
+        .query_map([], |r| r.get::<_, String>(0))
+        .unwrap()
+        .map(|r| r.unwrap())
+        .collect();
+    assert!(names.contains(&"idx_notes_timeline".to_string()));
+    assert!(names.contains(&"idx_pending_mutations_note".to_string()));
+    assert!(!names.contains(&"idx_notes_created".to_string()));
+    let dup = conn.execute(
+        "INSERT INTO pending_mutations (mutation_id, note_id, base_rev, edit_seq, payload_json, created_at, kind)
+         VALUES ('pm-dup', 'n1', 1, 2, '{}', 2000, 'put')",
+        [],
+    );
+    assert!(dup.is_err());
+}
+
+#[test]
+fn put_note_pin_only_update_keeps_search_and_tags() {
+    let mut db = LocalDb::open_in_memory().unwrap();
+    let mut a = note("pin", "睡眠 记录 #标签");
+    db.put_note(&a).unwrap();
+    a.pinned = true;
+    a.server_rev = 2;
+    db.put_note(&a).unwrap();
+    assert!(db.get_note("pin").unwrap().unwrap().pinned);
+    assert_eq!(db.search_notes("睡眠").unwrap().len(), 1);
+    assert_eq!(db.list_tags().unwrap().len(), 1);
+}

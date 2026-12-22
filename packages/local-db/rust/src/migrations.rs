@@ -139,7 +139,23 @@ pub const LOCAL_V5: &str = r#"
 ALTER TABLE pending_mutations ADD COLUMN kind TEXT NOT NULL DEFAULT 'put';
 "#;
 
-pub const MIGRATIONS: &[(i64, &str)] = &[(1, LOCAL_V1), (2, LOCAL_V2), (3, LOCAL_V3), (4, LOCAL_V4), (5, LOCAL_V5)];
+/// v6（M48-01 / ADR-0031）：按真实查询计划重建本地索引，待发队列按 note_id 唯一并建索引
+pub const LOCAL_V6: &str = r#"
+DROP INDEX idx_notes_created;
+CREATE INDEX idx_notes_timeline ON notes(created_at DESC, id ASC);
+DROP INDEX idx_notes_dirty;
+CREATE INDEX idx_notes_dirty ON notes(local_edit_seq, updated_at) WHERE dirty = 1;
+CREATE UNIQUE INDEX idx_pending_mutations_note ON pending_mutations(note_id);
+"#;
+
+pub const MIGRATIONS: &[(i64, &str)] = &[
+    (1, LOCAL_V1),
+    (2, LOCAL_V2),
+    (3, LOCAL_V3),
+    (4, LOCAL_V4),
+    (5, LOCAL_V5),
+    (6, LOCAL_V6),
+];
 
 pub fn latest_version() -> i64 {
     MIGRATIONS.last().map(|(v, _)| *v).unwrap_or(0)

@@ -6,6 +6,7 @@
 
 ### Added
 
+- **M48-01 数据库设计深度优化（索引 / GC / 写入热路径）**：服务端迁移 0007：移除冗余/未命中索引（changes_entity/changes_created/notes_pinned），重建 notes 时间线(created_at,id) 与附件 GC 复合表达式索引，补齐 revision/mutation/session/pair/challenge 维护索引；维护任务孤儿引用改为单次 json_each 扫描并新增过期/撤销会话清理（MaintenanceResult 增加 sessions）。；本地迁移 v6（TS/Rust 同步）：idx_notes_timeline、匹配排序的 idx_notes_dirty、pending_mutations(note_id) 唯一索引；TS/Rust putNote 在正文未变时跳过 FTS 与标签重建。；验证：pnpm verify 全绿（新增 Worker 迁移/维护/会话与 local-db 迁移/写入 spy/Rust 契约测试），deploy/ 已重新生成。
 - **M47-01 设置「笔记去重」：清理重复导入留下的重复卡片**：完成：设置 › 数据新增「笔记去重」分类，按「创建时间 + 归整正文（忽略换行风格与首尾空白）」扫描普通卡片并预览最多 5 组；确认后每组保留一张（优先已同步/置顶/附件多/最近更新），合并置顶与附件（≤9），其余移入回收站并支持行内撤销；无重复按钮禁用，文案独立在 dedupeCopy.ts。实现：domain/notes/dedupe.ts 与 app/dedupeActions.ts 承载纯逻辑、扫描/清理/撤销写操作，SettingsCallbacks 增加 scan/dedupe/undo 并在清理/撤销后刷新与后台同步；设置导航数据分组插入 dedupe，E2E 与截图脚本同步。验证：web 单测（dedupe 6 例 + dedupeActions 3 例 + dedupeCopy 2 例）、settings-dedupe/a11y/settings-smart/settings-data E2E、pnpm verify 全绿与浅/深/移动截图目检；偏差：补齐基线缺失的 0.1.4 更新日志摘要以使 verify 全绿。
 
 ### Fixed

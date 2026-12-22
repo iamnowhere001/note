@@ -4,7 +4,7 @@
 
 ## 背景
 
-- 维护（物理清理回收站、裁剪旧 revision / changes、清理过期 `mutation_results`、过期 `pair_tokens`、孤儿附件）原先由客户端同步后循环调用 `/api/v1/maintenance/run`，把服务端内部事务暴露给客户端并占用同步请求额度。
+- 维护（物理清理回收站、裁剪旧 revision / changes、清理过期 `mutation_results`、过期 `pair_tokens`、过期/已撤销 `sessions`、孤儿附件）原先由客户端同步后循环调用 `/api/v1/maintenance/run`，把服务端内部事务暴露给客户端并占用同步请求额度。
 - Cloudflare Workers 免费层支持 Cron Triggers（账号最多 5 个），yaf 已在免费层验证 `*/15` 可用。
 
 ## 决策

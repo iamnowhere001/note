@@ -12,7 +12,7 @@ import { DEFAULT_META, type LocalNote, type PendingMutation } from '@note/sync';
 import { LocalDb } from './local-db.ts';
 import { applyMigrations, schemaVersion, type LocalMigration } from './migrations.ts';
 import { importLocalSnapshot, migrateFromLocalStorageRaw } from './migrate.ts';
-import { StorageFullError, isStorageFullError } from './types.ts';
+import { StorageFullError, isStorageFullError, type SqlExecutor } from './types.ts';
 import { openSqliteWasm } from './wasm.ts';
 
 function note(id: string, over: Partial<LocalNote> = {}): LocalNote {
@@ -379,5 +379,80 @@ describe('localStorage 快照一次性迁移', () => {
     expect(db.listTags().map((t) => t.key).sort()).toEqual(['共享', '新标签'].sort());
     db.deleteNote('a');
     expect(db.listTags()).toEqual([]);
+  });
+});
+
+describe('数据库索引与写入热路径（M48-01 / ADR-0031）', () => {
+  function spyExec(inner: SqlExecutor, calls: string[]): SqlExecutor {
+    const out: SqlExecutor = {
+      exec: (sql) => {
+        calls.push(sql);
+        inner.exec(sql);
+      },
+      all: (sql, params) => {
+        calls.push(sql);
+        return inner.all(sql, params);
+      },
+      run: (sql, params) => {
+        calls.push(sql);
+        return inner.run(sql, params);
+      },
+    };
+    if (inner.allArrays) {
+      const allArrays = inner.allArrays.bind(inner);
+      out.allArrays = (sql, params) => {
+        calls.push(sql);
+        return allArrays(sql, params);
+      };
+    }
+    if (inner.close) out.close = () => inner.close?.();
+    return out;
+  }
+
+  it('v5 升级到 v6 保留数据并重建时间线 / 脏队列 / 待发唯一索引', async () => {
+    const inner = await openSqliteWasm(':memory:');
+    applyMigrations(inner, LOCAL_MIGRATIONS.slice(0, 5));
+    expect(schemaVersion(inner)).toBe(5);
+    inner.run(
+      `INSERT INTO notes (id, content, created_at, client_created_at, updated_at, pinned, attachments_json, rev, last_device_id, server_rev, dirty, local_edit_seq)
+       VALUES ('old', '旧卡片 #迁移', 1000, 1000, 1000, 0, '[]', 1, '', 1, 0, 0)`,
+    );
+    inner.run(
+      `INSERT INTO pending_mutations (mutation_id, note_id, base_rev, edit_seq, payload_json, created_at, kind)
+       VALUES ('pm-old', 'old', 1, 1, '{}', 1000, 'put')`,
+    );
+    const db = new LocalDb(inner);
+    expect(db.getSchemaVersion()).toBe(6);
+    expect(db.getNote('old')?.content).toBe('旧卡片 #迁移');
+    expect(db.listPending().map((p) => p.mutationId)).toEqual(['pm-old']);
+    const names = new Set(db.exec.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'index'").map((r) => r.name));
+    expect(names.has('idx_notes_timeline')).toBe(true);
+    expect(names.has('idx_pending_mutations_note')).toBe(true);
+    expect(names.has('idx_notes_created')).toBe(false);
+    // 同一卡片第二条待发违反唯一索引（upsert 会先删后插，直接插入才应失败）
+    expect(() =>
+      db.exec.run(
+        `INSERT INTO pending_mutations (mutation_id, note_id, base_rev, edit_seq, payload_json, created_at, kind)
+         VALUES ('pm-dup', 'old', 1, 2, '{}', 2000, 'put')`,
+      ),
+    ).toThrow();
+  });
+
+  it('仅改置顶 / 同步元数据时不重建 FTS 与标签索引，正文变化才重建', async () => {
+    const calls: string[] = [];
+    const db = new LocalDb(spyExec(await openSqliteWasm(':memory:'), calls));
+    db.putNote(note('a', { content: '原文 睡眠 #标签' }));
+    calls.length = 0;
+    db.putNote(note('a', { content: '原文 睡眠 #标签', pinned: true, serverRev: 2 }));
+    expect(db.getNote('a')?.pinned).toBe(true);
+    expect(calls.some((sql) => /INSERT INTO notes_fts|DELETE FROM notes_fts|notes_fts\(|INTO note_tags|INTO tags/.test(sql))).toBe(false);
+    expect(db.searchNotes('睡眠').map((h) => h.note.id)).toEqual(['a']);
+    expect(db.listTags().map((t) => t.key)).toEqual(['标签']);
+
+    calls.length = 0;
+    db.putNote(note('a', { content: '改后 睡眠 #新标签', pinned: true, serverRev: 2 }));
+    expect(calls.some((sql) => sql.includes('notes_fts'))).toBe(true);
+    expect(db.searchNotes('改后').map((h) => h.note.id)).toEqual(['a']);
+    expect(db.listTags().map((t) => t.key)).toEqual(['新标签']);
   });
 });

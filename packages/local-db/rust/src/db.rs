@@ -315,12 +315,22 @@ impl LocalDb {
 }
 
 fn put_note_inner(conn: &Connection, note: &LocalNote) -> Result<(), LocalDbError> {
-    upsert_note_row(conn, note)?;
-    let rowid: Option<i64> = conn
-        .query_row("SELECT rowid FROM notes WHERE id = ?1", params![note.id], |r| r.get(0))
+    let previous: Option<String> = conn
+        .query_row(
+            "SELECT content FROM notes WHERE id = ?1",
+            params![note.id],
+            |r| r.get(0),
+        )
         .optional()?;
-    if let Some(rid) = rowid {
-        reindex_note(conn, rid, &note.id, &note.content)?;
+    upsert_note_row(conn, note)?;
+    // 只有正文变化才重建 FTS 与标签索引；置顶/回收站/同步元数据更新跳过派生写入
+    if previous.as_deref() != Some(note.content.as_str()) {
+        let rowid: Option<i64> = conn
+            .query_row("SELECT rowid FROM notes WHERE id = ?1", params![note.id], |r| r.get(0))
+            .optional()?;
+        if let Some(rid) = rowid {
+            reindex_note(conn, rid, &note.id, &note.content)?;
+        }
     }
     Ok(())
 }

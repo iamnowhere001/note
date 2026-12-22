@@ -101,7 +101,7 @@
 | 新增文案 | `apps/web/src/design/copy.ts`（设置专属放 `settingsCopy.ts`） | `copy.test.ts` 键快照 |
 | 新增设计令牌 | `apps/web/src/styles/tokens.css` + `design/tokens.ts` 同步 | `tokens.test.ts` 对比度；不得改 11 个不变量色值 |
 | 新增文档 | 放到 `docs/` 对应子目录并在 `docs/README.md` 登记一行 | `pnpm verify:guards`（断链/索引行号） |
-| 新决策 | `docs/adr/0031-*.md`（下一号） + `docs/README.md` 登记 | 协议/schema/状态机语义或产品边界变更必须先有 ADR，并同步回写 v3.0 |
+| 新决策 | `docs/adr/0032-*.md`（下一号） + `docs/README.md` 登记 | 协议/schema/状态机语义或产品边界变更必须先有 ADR，并同步回写 v3.0 |
 
 ## 5. 质量门（一条命令：`pnpm verify`）
 
@@ -125,7 +125,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
   │   ├─ deploy.md / release.md          部署与发布
   │   ├─ product/invariants.md           体验不变量 E1–E10 与守卫位置
   │   ├─ design/visual-system.md         视觉系统「纸 · 墨 · 金」与样式文件地图
-  │   ├─ adr/0001…0030                   架构决策记录
+  │   ├─ adr/0001…0031                   架构决策记录
   │   ├─ tasks/README.md + tasks/*.md    任务卡索引与模板
   │   ├─ reports/ · metrics/ · M8-plan.md · ROADMAP.md
   │   └─ archive/                        历史归档（只读）
@@ -166,3 +166,4 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 | [0028](../adr/0028-cognitive-map.md) | 认知地图：等高线地形、金色高地与本机解读，预留大模型命名/解读接缝 |
 | [0029](../adr/0029-trash-purge.md) | 回收站彻底删除：`note.delete` 协议操作与服务端物理删除 |
 | [0030](../adr/0030-learn-nine-lessons.md) | 学习 · 九讲：内置静态学习模块、学习体检与卡片桥接（进度仅本机） |
+| [0031](../adr/0031-database-index-and-gc-optimization.md) | 数据库设计深度优化：按查询计划重建索引、GC 查询与写入热路径 |

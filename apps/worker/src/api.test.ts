@@ -12,7 +12,7 @@ import {
   setupOwner,
   type Harness,
 } from './test/harness.ts';
-import { rawGet } from './test/node-d1.ts';
+import { rawGet, rawSql } from './test/node-d1.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 const shaPng = (): Promise<string> => sha256Hex(PNG_BYTES);
@@ -247,6 +247,70 @@ describe('鉴权 / 文件 / 备份 / 维护 / 账号', () => {
     expect(body.step.attachments).toBe(1);
     expect(rawGet(h.db, 'SELECT id FROM attachments WHERE id = ?', id)).toBeUndefined();
     expect(h.r2.map.has(`a/${id}/orig`)).toBe(false);
+  });
+
+  it('孤儿附件二次确认：attachments_json 仍引用时只刷新 detached_at，不删对象', async () => {
+    const id = crypto.randomUUID();
+    const sha = await shaPng();
+    const up = await h.request(`/api/v1/files/${id}?kind=orig`, {
+      method: 'PUT',
+      token: a.token,
+      headers: { 'content-type': 'image/png', 'x-content-sha256': sha },
+      body: PNG_BYTES,
+    });
+    expect(up.status).toBe(200);
+    const now = h.now;
+    const old = now - 8 * DAY;
+    rawSql(h.db, 'UPDATE attachments SET note_id = NULL, detached_at = ? WHERE id = ?', old, id);
+    rawSql(
+      h.db,
+      `INSERT INTO notes (id, content, created_at, client_created_at, updated_at, pinned, attachments_json, rev, last_device_id)
+       VALUES (?, '引用卡片', ?, ?, ?, 0, ?, 1, 'test')`,
+      `note-ref-${id}`,
+      old,
+      old,
+      old,
+      JSON.stringify([id]),
+    );
+    const res = await h.request('/api/v1/maintenance/run', { method: 'POST', token: a.token });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { step: { attachments: number } };
+    expect(body.step.attachments).toBe(0);
+    const row = rawGet<{ detached_at: number }>(h.db, 'SELECT detached_at FROM attachments WHERE id = ?', id);
+    expect(row?.detached_at).toBe(now);
+    expect(h.r2.map.has(`a/${id}/orig`)).toBe(true);
+  });
+
+  it('会话维护：过期会话与撤销超过 7 天的会话被裁剪，活跃会话保留', async () => {
+    const now = h.now;
+    rawSql(
+      h.db,
+      `INSERT INTO sessions (id, device_id, token_hash, expires_at, created_at, last_used_at, refreshed_at, revoked_at)
+       VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL)`,
+      'sess-expired',
+      a.deviceId,
+      'hash-expired-1',
+      now - 1000,
+      now - DAY,
+    );
+    rawSql(
+      h.db,
+      `INSERT INTO sessions (id, device_id, token_hash, expires_at, created_at, last_used_at, refreshed_at, revoked_at)
+       VALUES (?, ?, ?, ?, ?, NULL, NULL, ?)`,
+      'sess-revoked',
+      a.deviceId,
+      'hash-revoked-1',
+      now + DAY,
+      now - 9 * DAY,
+      now - 8 * DAY,
+    );
+    const res = await h.request('/api/v1/maintenance/run', { method: 'POST', token: a.token });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { step: { sessions: number } };
+    expect(body.step.sessions).toBeGreaterThanOrEqual(2);
+    expect(rawGet(h.db, 'SELECT id FROM sessions WHERE id = ?', 'sess-expired')).toBeUndefined();
+    expect(rawGet(h.db, 'SELECT id FROM sessions WHERE id = ?', 'sess-revoked')).toBeUndefined();
+    expect(rawGet(h.db, 'SELECT id FROM sessions WHERE id != ? AND expires_at > ?', a.deviceId, now)).toBeDefined();
   });
 
   it('逻辑备份：分片上传 → complete 校验分片 → 列出 → 只保留最近 12 份 → 删除', async () => {

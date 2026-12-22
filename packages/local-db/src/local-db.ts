@@ -61,8 +61,12 @@ export class LocalDb implements NoteStore {
 
   putNote(note: LocalNote): void {
     this.transaction(() => {
+      // 只有正文变化才需要重建 FTS 与标签索引；置顶/回收站/同步元数据更新跳过昂贵分词与派生写入
+      const previous = this.exec.all<{ content: string }>('SELECT content FROM notes WHERE id = ?', [note.id])[0];
       const rowid = upsertNoteRowWithRowId(this.exec, note);
-      if (rowid !== null) reindexNote(this.exec, rowid, note.id, note.content);
+      if (rowid !== null && (previous === undefined || previous.content !== note.content)) {
+        reindexNote(this.exec, rowid, note.id, note.content);
+      }
     });
   }
 

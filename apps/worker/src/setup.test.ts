@@ -27,6 +27,7 @@ describe('Worker 自迁移（一键部署不需要外部迁移命令）', () => 
       '0004_time_capsule.sql',
       '0005_d1_storage_and_setup.sql',
       '0006_sync_v3_and_pairing.sql',
+      '0007_db_index_optimization.sql',
     ]);
     // 再请求一次不重复执行（幂等）
     expect((await h.request('/api/v1/health')).status).toBe(200);
@@ -41,11 +42,46 @@ describe('Worker 自迁移（一键部署不需要外部迁移命令）', () => 
       '0004_time_capsule.sql',
       '0005_d1_storage_and_setup.sql',
       '0006_sync_v3_and_pairing.sql',
+      '0007_db_index_optimization.sql',
     ];
     for (const [i, file] of files.entries()) {
       const sql = readFileSync(new URL(`../migrations/${file}`, import.meta.url), 'utf8').trim();
       expect(SERVER_MIGRATIONS[i]?.sql.trim()).toBe(sql);
     }
+  });
+
+  it('0007 索引优化：查询计划所需索引存在，冗余索引已移除', () => {
+    const db = new NodeD1();
+    db.migrate();
+    const names = new Set(
+      (db.db.prepare("SELECT name FROM sqlite_master WHERE type = 'index'").all() as Array<{ name: string }>).map((r) => r.name),
+    );
+    for (const name of [
+      'idx_notes_created',
+      'idx_attachments_gc',
+      'idx_note_revisions_updated',
+      'idx_mutation_results_created',
+      'idx_sessions_device',
+      'idx_sessions_expires',
+      'idx_sessions_revoked',
+      'idx_pair_tokens_creator',
+      'idx_webauthn_challenges_expires',
+    ]) {
+      expect(names.has(name), `缺少索引 ${name}`).toBe(true);
+    }
+    for (const name of ['idx_changes_entity', 'idx_changes_created', 'idx_notes_pinned']) {
+      expect(names.has(name), `冗余索引仍在 ${name}`).toBe(false);
+    }
+    const planOf = (sql: string): string =>
+      (db.db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all() as Array<{ detail: string }>).map((r) => r.detail).join('\n');
+    const recent = planOf('SELECT id FROM notes WHERE deleted_at IS NULL ORDER BY created_at DESC, id DESC LIMIT 20');
+    expect(recent).toContain('idx_notes_created');
+    expect(recent).not.toContain('TEMP B-TREE');
+    const orphan = planOf(
+      'SELECT id FROM attachments WHERE note_id IS NULL AND COALESCE(detached_at, created_at) < 100 ORDER BY COALESCE(detached_at, created_at) ASC LIMIT 20',
+    );
+    expect(orphan).toContain('idx_attachments_gc');
+    expect(orphan).not.toContain('TEMP B-TREE');
   });
 });
 

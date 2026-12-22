@@ -22573,7 +22573,9 @@ var STEP_REVISIONS = 50;
 var STEP_ATTACHMENTS = 20;
 var STEP_MUTATIONS = 50;
 var STEP_CHANGES = 500;
+var STEP_SESSIONS = 50;
 var PAIR_TOKEN_TTL_MS = 24 * 60 * 60 * 1e3;
+var REVOKED_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
 async function count(db, sql, ...params) {
   const row = await db.prepare(sql).bind(...params).first();
   return row?.n ?? 0;
@@ -22612,24 +22614,46 @@ async function handleMaintenance(env) {
   const maxSeqRow = await db.prepare("SELECT COALESCE(MAX(seq), 0) AS seq FROM changes").first();
   const keepFloor = Math.max(0, (maxSeqRow?.seq ?? 0) - CHANGES_KEEP_MIN);
   const pruneChanges = db.prepare("DELETE FROM changes WHERE seq IN (SELECT seq FROM changes WHERE created_at < ? AND seq <= ? ORDER BY seq ASC LIMIT ?)").bind(changesCutoff, keepFloor, STEP_CHANGES);
-  const prunePairTokens = db.prepare("DELETE FROM pair_tokens WHERE id IN (SELECT id FROM pair_tokens WHERE expires_at < ? LIMIT ?)").bind(now - PAIR_TOKEN_TTL_MS, STEP_MUTATIONS);
-  const batch = [...revDelete, pruneRevisions, pruneMutations, pruneChanges, prunePairTokens];
+  const prunePairTokens = db.prepare("DELETE FROM pair_tokens WHERE id IN (SELECT id FROM pair_tokens WHERE expires_at < ? ORDER BY expires_at ASC LIMIT ?)").bind(now - PAIR_TOKEN_TTL_MS, STEP_MUTATIONS);
+  const pruneExpiredSessions = db.prepare("DELETE FROM sessions WHERE id IN (SELECT id FROM sessions WHERE expires_at <= ? ORDER BY expires_at ASC LIMIT ?)").bind(now, STEP_SESSIONS);
+  const pruneRevokedSessions = db.prepare("DELETE FROM sessions WHERE id IN (SELECT id FROM sessions WHERE revoked_at IS NOT NULL AND revoked_at < ? ORDER BY revoked_at ASC LIMIT ?)").bind(now - REVOKED_SESSION_TTL_MS, STEP_SESSIONS);
+  const batch = [
+    ...revDelete,
+    pruneRevisions,
+    pruneMutations,
+    pruneChanges,
+    prunePairTokens,
+    pruneExpiredSessions,
+    pruneRevokedSessions
+  ];
   const batchRes = await db.batch(batch);
   const revisionsPruned = batchRes[revDelete.length]?.meta.changes ?? 0;
   const mutationsPruned = batchRes[revDelete.length + 1]?.meta.changes ?? 0;
   const changesPruned = batchRes[revDelete.length + 2]?.meta.changes ?? 0;
   const pairTokensPruned = batchRes[revDelete.length + 3]?.meta.changes ?? 0;
+  const sessionsPruned = (batchRes[revDelete.length + 4]?.meta.changes ?? 0) + (batchRes[revDelete.length + 5]?.meta.changes ?? 0);
   const orphanCutoff = now - ORPHAN_TTL_MS;
   const candidates = await db.prepare(
     `SELECT id FROM attachments WHERE note_id IS NULL AND COALESCE(detached_at, created_at) < ? ORDER BY COALESCE(detached_at, created_at) ASC LIMIT ?`
   ).bind(orphanCutoff, STEP_ATTACHMENTS * 2).all();
+  const candidateIds = candidates.results.map((c) => c.id);
+  const referenced = /* @__PURE__ */ new Set();
+  if (candidateIds.length > 0) {
+    const ph = candidateIds.map(() => "?").join(",");
+    const refs = await db.prepare(
+      `SELECT DISTINCT j.value AS id
+         FROM notes n
+         JOIN json_each(CASE WHEN json_valid(n.attachments_json) THEN n.attachments_json ELSE '[]' END) AS j
+         WHERE j.type = 'text' AND j.value IN (${ph})`
+    ).bind(...candidateIds).all();
+    for (const r of refs.results) referenced.add(r.id);
+  }
   const toDeleteKeys = [];
   const toDeleteIds = [];
   const toDefer = [];
   for (const c of candidates.results) {
     if (toDeleteIds.length >= STEP_ATTACHMENTS) break;
-    const ref = await db.prepare("SELECT id FROM notes WHERE attachments_json LIKE ? LIMIT 1").bind(`%"${c.id}"%`).first();
-    if (ref) {
+    if (referenced.has(c.id)) {
       toDefer.push(c.id);
       continue;
     }
@@ -22652,7 +22676,8 @@ async function handleMaintenance(env) {
       attachments: toDeleteIds.length,
       mutations: mutationsPruned,
       changes: changesPruned,
-      pairTokens: pairTokensPruned
+      pairTokens: pairTokensPruned,
+      sessions: sessionsPruned
     },
     remaining: {
       tombstones: await count(db, "SELECT COUNT(*) AS n FROM notes WHERE deleted_at IS NOT NULL AND deleted_at < ?", trashCutoff),
@@ -22667,7 +22692,13 @@ async function handleMaintenance(env) {
         orphanCutoff
       ),
       mutations: await count(db, "SELECT COUNT(*) AS n FROM mutation_results WHERE created_at < ?", mutCutoff),
-      changes: await count(db, "SELECT COUNT(*) AS n FROM changes WHERE created_at < ? AND seq <= ?", changesCutoff, keepFloor)
+      changes: await count(db, "SELECT COUNT(*) AS n FROM changes WHERE created_at < ? AND seq <= ?", changesCutoff, keepFloor),
+      sessions: await count(
+        db,
+        "SELECT COUNT(*) AS n FROM sessions WHERE expires_at <= ? OR (revoked_at IS NOT NULL AND revoked_at < ?)",
+        now,
+        now - REVOKED_SESSION_TTL_MS
+      )
     }
   };
 }
@@ -22866,13 +22897,37 @@ CREATE TABLE pair_tokens (
 CREATE INDEX idx_pair_tokens_expires ON pair_tokens(expires_at);
 `
 );
+var m0007 = (
+  /* sql */
+  `
+-- M48-01 / ADR-0031\uFF1A\u6309\u771F\u5B9E\u67E5\u8BE2\u8BA1\u5212\u91CD\u5EFA\u7D22\u5F15\uFF0C\u79FB\u9664\u4ECE\u672A\u547D\u4E2D\u7684\u5197\u4F59\u7D22\u5F15
+DROP INDEX idx_changes_entity;      -- \u4E0E UNIQUE(entity_type, entity_id, rev) \u81EA\u52A8\u7D22\u5F15\u540C\u5217
+DROP INDEX idx_changes_created;     -- changes \u88C1\u526A\u6309\u4E3B\u952E seq \u8303\u56F4\u626B\u63CF\uFF0C\u65E0\u67E5\u8BE2\u6309 created_at \u8FC7\u6EE4
+DROP INDEX idx_notes_pinned;        -- \u6CA1\u6709\u6309 pinned \u8FC7\u6EE4/\u6392\u5E8F\u7684\u67E5\u8BE2
+
+DROP INDEX idx_notes_created;
+CREATE INDEX idx_notes_created ON notes(created_at DESC, id DESC) WHERE deleted_at IS NULL;
+
+DROP INDEX idx_attachments_gc;
+CREATE INDEX idx_attachments_gc ON attachments(note_id, COALESCE(detached_at, created_at));
+
+CREATE INDEX idx_note_revisions_updated ON note_revisions(updated_at);
+CREATE INDEX idx_mutation_results_created ON mutation_results(created_at);
+CREATE INDEX idx_sessions_device ON sessions(device_id);
+CREATE INDEX idx_sessions_expires ON sessions(expires_at);
+CREATE INDEX idx_sessions_revoked ON sessions(revoked_at) WHERE revoked_at IS NOT NULL;
+CREATE INDEX idx_pair_tokens_creator ON pair_tokens(created_by_device_id, created_at DESC);
+CREATE INDEX idx_webauthn_challenges_expires ON webauthn_challenges(expires_at);
+`
+);
 var SERVER_MIGRATIONS = [
   { version: 1, name: "init", sql: m0001 },
   { version: 2, name: "api_tokens", sql: m0002 },
   { version: 3, name: "passkeys", sql: m0003 },
   { version: 4, name: "time_capsule", sql: m0004 },
   { version: 5, name: "d1_storage_and_setup", sql: m0005 },
-  { version: 6, name: "sync_v3_and_pairing", sql: m0006 }
+  { version: 6, name: "sync_v3_and_pairing", sql: m0006 },
+  { version: 7, name: "db_index_optimization", sql: m0007 }
 ];
 var SERVER_MIGRATION_FILES = [
   "0001_init.sql",
@@ -22880,7 +22935,8 @@ var SERVER_MIGRATION_FILES = [
   "0003_passkeys.sql",
   "0004_time_capsule.sql",
   "0005_d1_storage_and_setup.sql",
-  "0006_sync_v3_and_pairing.sql"
+  "0006_sync_v3_and_pairing.sql",
+  "0007_db_index_optimization.sql"
 ];
 var LATEST_SERVER_SCHEMA_VERSION = SERVER_MIGRATIONS[SERVER_MIGRATIONS.length - 1].version;
 
@@ -23026,12 +23082,23 @@ var localV5 = (
 ALTER TABLE pending_mutations ADD COLUMN kind TEXT NOT NULL DEFAULT 'put';
 `
 );
+var localV6 = (
+  /* sql */
+  `
+DROP INDEX idx_notes_created;
+CREATE INDEX idx_notes_timeline ON notes(created_at DESC, id ASC);
+DROP INDEX idx_notes_dirty;
+CREATE INDEX idx_notes_dirty ON notes(local_edit_seq, updated_at) WHERE dirty = 1;
+CREATE UNIQUE INDEX idx_pending_mutations_note ON pending_mutations(note_id);
+`
+);
 var LOCAL_MIGRATIONS = [
   { version: 1, name: "init", sql: localV1 },
   { version: 2, name: "sync_columns", sql: localV2 },
   { version: 3, name: "note_history", sql: localV3 },
   { version: 4, name: "time_capsule", sql: localV4 },
-  { version: 5, name: "pending_kind", sql: localV5 }
+  { version: 5, name: "pending_kind", sql: localV5 },
+  { version: 6, name: "db_index_optimization", sql: localV6 }
 ];
 var LATEST_LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS[LOCAL_MIGRATIONS.length - 1].version;
 

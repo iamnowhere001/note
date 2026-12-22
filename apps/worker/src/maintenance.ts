@@ -24,11 +24,28 @@ const STEP_REVISIONS = 50;
 const STEP_ATTACHMENTS = 20;
 const STEP_MUTATIONS = 50;
 const STEP_CHANGES = 500;
+const STEP_SESSIONS = 50;
 const PAIR_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+const REVOKED_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface MaintenanceResult {
-  step: { tombstones: number; revisions: number; attachments: number; mutations: number; changes: number; pairTokens: number };
-  remaining: { tombstones: number; revisions: number; attachments: number; mutations: number; changes: number };
+  step: {
+    tombstones: number;
+    revisions: number;
+    attachments: number;
+    mutations: number;
+    changes: number;
+    pairTokens: number;
+    sessions: number;
+  };
+  remaining: {
+    tombstones: number;
+    revisions: number;
+    attachments: number;
+    mutations: number;
+    changes: number;
+    sessions: number;
+  };
 }
 
 async function count(db: Env['DB'], sql: string, ...params: unknown[]): Promise<number> {
@@ -92,15 +109,33 @@ export async function handleMaintenance(env: Env): Promise<MaintenanceResult> {
 
   // 3.6) 过期配对链接清理（过期超过 24 小时且未使用）
   const prunePairTokens = db
-    .prepare('DELETE FROM pair_tokens WHERE id IN (SELECT id FROM pair_tokens WHERE expires_at < ? LIMIT ?)')
+    .prepare('DELETE FROM pair_tokens WHERE id IN (SELECT id FROM pair_tokens WHERE expires_at < ? ORDER BY expires_at ASC LIMIT ?)')
     .bind(now - PAIR_TOKEN_TTL_MS, STEP_MUTATIONS);
 
-  const batch: D1PreparedStatement[] = [...revDelete, pruneRevisions, pruneMutations, pruneChanges, prunePairTokens];
+  // 3.7) 会话清理：已过期会话 + 撤销超过 7 天的会话（分别走 expires_at / revoked_at 索引）
+  const pruneExpiredSessions = db
+    .prepare('DELETE FROM sessions WHERE id IN (SELECT id FROM sessions WHERE expires_at <= ? ORDER BY expires_at ASC LIMIT ?)')
+    .bind(now, STEP_SESSIONS);
+  const pruneRevokedSessions = db
+    .prepare('DELETE FROM sessions WHERE id IN (SELECT id FROM sessions WHERE revoked_at IS NOT NULL AND revoked_at < ? ORDER BY revoked_at ASC LIMIT ?)')
+    .bind(now - REVOKED_SESSION_TTL_MS, STEP_SESSIONS);
+
+  const batch: D1PreparedStatement[] = [
+    ...revDelete,
+    pruneRevisions,
+    pruneMutations,
+    pruneChanges,
+    prunePairTokens,
+    pruneExpiredSessions,
+    pruneRevokedSessions,
+  ];
   const batchRes = await db.batch(batch);
   const revisionsPruned = batchRes[revDelete.length]?.meta.changes ?? 0;
   const mutationsPruned = batchRes[revDelete.length + 1]?.meta.changes ?? 0;
   const changesPruned = batchRes[revDelete.length + 2]?.meta.changes ?? 0;
   const pairTokensPruned = batchRes[revDelete.length + 3]?.meta.changes ?? 0;
+  const sessionsPruned =
+    (batchRes[revDelete.length + 4]?.meta.changes ?? 0) + (batchRes[revDelete.length + 5]?.meta.changes ?? 0);
 
   // 4) 孤儿附件：未被任何未清理卡片引用，且 detached/created 超过 7 天
   const orphanCutoff = now - ORPHAN_TTL_MS;
@@ -111,17 +146,30 @@ export async function handleMaintenance(env: Env): Promise<MaintenanceResult> {
     .bind(orphanCutoff, STEP_ATTACHMENTS * 2)
     .all<{ id: string }>();
 
+  // 一次 json_each 扫描核对全部候选引用（替代按候选逐条 LIKE 全表扫描）
+  const candidateIds = candidates.results.map((c) => c.id);
+  const referenced = new Set<string>();
+  if (candidateIds.length > 0) {
+    const ph = candidateIds.map(() => '?').join(',');
+    const refs = await db
+      .prepare(
+        `SELECT DISTINCT j.value AS id
+         FROM notes n
+         JOIN json_each(CASE WHEN json_valid(n.attachments_json) THEN n.attachments_json ELSE '[]' END) AS j
+         WHERE j.type = 'text' AND j.value IN (${ph})`,
+      )
+      .bind(...candidateIds)
+      .all<{ id: string }>();
+    for (const r of refs.results) referenced.add(r.id);
+  }
+
   const toDeleteKeys: string[] = [];
   const toDeleteIds: string[] = [];
   const toDefer: string[] = [];
   for (const c of candidates.results) {
     if (toDeleteIds.length >= STEP_ATTACHMENTS) break;
     // 二次确认：仍被某张卡片（含回收站中未清理的）引用 → 只刷新 detached_at，不删对象
-    const ref = await db
-      .prepare('SELECT id FROM notes WHERE attachments_json LIKE ? LIMIT 1')
-      .bind(`%"${c.id}"%`)
-      .first<{ id: string }>();
-    if (ref) {
+    if (referenced.has(c.id)) {
       toDefer.push(c.id);
       continue;
     }
@@ -146,6 +194,7 @@ export async function handleMaintenance(env: Env): Promise<MaintenanceResult> {
       mutations: mutationsPruned,
       changes: changesPruned,
       pairTokens: pairTokensPruned,
+      sessions: sessionsPruned,
     },
     remaining: {
       tombstones: await count(db, 'SELECT COUNT(*) AS n FROM notes WHERE deleted_at IS NOT NULL AND deleted_at < ?', trashCutoff),
@@ -161,6 +210,12 @@ export async function handleMaintenance(env: Env): Promise<MaintenanceResult> {
       ),
       mutations: await count(db, 'SELECT COUNT(*) AS n FROM mutation_results WHERE created_at < ?', mutCutoff),
       changes: await count(db, 'SELECT COUNT(*) AS n FROM changes WHERE created_at < ? AND seq <= ?', changesCutoff, keepFloor),
+      sessions: await count(
+        db,
+        'SELECT COUNT(*) AS n FROM sessions WHERE expires_at <= ? OR (revoked_at IS NOT NULL AND revoked_at < ?)',
+        now,
+        now - REVOKED_SESSION_TTL_MS,
+      ),
     },
   };
 }

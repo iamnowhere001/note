@@ -667,8 +667,8 @@ CREATE TABLE notes (
   rev               INTEGER NOT NULL DEFAULT 1,
   last_device_id    TEXT NOT NULL
 );
-CREATE INDEX idx_notes_created ON notes(created_at DESC) WHERE deleted_at IS NULL;
-CREATE INDEX idx_notes_pinned  ON notes(pinned, created_at DESC) WHERE deleted_at IS NULL AND pinned = 1;
+CREATE INDEX idx_notes_created ON notes(created_at DESC, id DESC) WHERE deleted_at IS NULL;
+-- M48-01 / ADR-0031：0007 移除 idx_notes_pinned（无查询使用）
 CREATE INDEX idx_notes_trash   ON notes(deleted_at) WHERE deleted_at IS NOT NULL; -- 物理清理扫描用
 
 -- 每次被服务端接受的变更留一份完整快照：三方合并的 base、误删找回、附件集合合并都靠它
@@ -694,8 +694,8 @@ CREATE TABLE changes (
   created_at  INTEGER NOT NULL,
   UNIQUE (entity_type, entity_id, rev)
 );
-CREATE INDEX idx_changes_entity ON changes(entity_type, entity_id, rev);
-CREATE INDEX idx_changes_created ON changes(created_at);
+-- M48-01 / ADR-0031：0007 移除 idx_changes_entity / idx_changes_created（与 UNIQUE 自动索引重复或无命中）
+-- 0007 另增 note_revisions/mutation_results/sessions/pair_tokens/challenges 索引（ADR-0031）
 
 -- 一次性配对链接（M35-01）：只存 SHA-256 哈希，默认 10 分钟过期、一次消费
 CREATE TABLE pair_tokens (
@@ -727,7 +727,7 @@ CREATE TABLE attachments (
   detached_at  INTEGER
 );
 CREATE INDEX idx_attachments_note ON attachments(note_id);
-CREATE INDEX idx_attachments_gc   ON attachments(detached_at, created_at);
+CREATE INDEX idx_attachments_gc   ON attachments(note_id, COALESCE(detached_at, created_at));
 
 CREATE TABLE settings (
   id         INTEGER PRIMARY KEY CHECK (id = 1),
@@ -766,7 +766,7 @@ CREATE TABLE sessions (
 - `local_meta(key, value)`：`last_cursor`、`device_id`、`server_origin`、`schema_version`、`review_salt_<date>`、`last_backup_at`。
 - `drafts(key, content, updated_at)`：主输入框、快捷小窗、编辑中的草稿。
 - `outbox(attachment_id, kind, state, attempts, created_at)`：附件上传队列（§5.9）。
-- `review_seen(note_id, shown_on)`（可选，仅用于本地回顾去重，不参与同步）。
+- `review_seen(note_id, shown_on)`（可选，仅用于本地回顾去重，不参与同步）；本地迁移 v6 按查询计划重建时间线 / 脏队列 / 待发唯一索引（ADR-0031）。
 
 ### 6.2 为什么不用 CRDT
 

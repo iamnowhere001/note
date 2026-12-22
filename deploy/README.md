@@ -4,7 +4,7 @@
 
 - `worker.js`：打包后的 Worker（Hono API + 静态资源入口 + 首次请求自动建表/迁移 + `/setup` 设置页）；
 - `web/`：构建好的 Web 客户端；
-- `migrations/`：D1 迁移（0001–0006，含 D1 分块存储、同步协议 v3 与配对链接表）；
+- `migrations/`：D1 迁移（0001–0007，含 D1 分块存储、同步协议 v3、配对链接表与索引优化）；
 - `wrangler.toml`：只绑定 D1（`note-db`，资源 ID 由 Cloudflare 部署流程自动创建并替换）与每 10 分钟一次的维护 Cron；不绑定 R2，**不需要绑定信用卡**，也不需要在部署页填写任何机密；
 - `package.json`：声明 Workers + D1，部署页不会要求填参数。
 

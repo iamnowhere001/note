@@ -3,15 +3,15 @@
     "file": "assets/views-CH2DJBhO.css",
     "src": "_views-CH2DJBhO.css"
   },
-  "_walkSession-Daw70ylR.js": {
-    "file": "chunks/walkSession-Daw70ylR.js",
+  "_walkSession-BE0sycnS.js": {
+    "file": "chunks/walkSession-BE0sycnS.js",
     "name": "walkSession",
     "imports": [
       "index.html"
     ]
   },
   "index.html": {
-    "file": "assets/index-D4wsFPPo.js",
+    "file": "assets/index-L-6QGAfn.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
@@ -36,11 +36,11 @@
       "assets/index-DmJ-GLNV.css"
     ],
     "assets": [
-      "assets/sqlite-worker-DvL6_Fa1.js"
+      "assets/sqlite-worker-DVI_SgZb.js"
     ]
   },
   "src/domain/transfer/flomo.ts": {
-    "file": "chunks/flomo-BcudGKOM.js",
+    "file": "chunks/flomo-DLmG-wzJ.js",
     "name": "flomo",
     "src": "src/domain/transfer/flomo.ts",
     "isDynamicEntry": true,
@@ -49,7 +49,7 @@
     ]
   },
   "src/domain/transfer/image-process.ts": {
-    "file": "chunks/image-process-BmhcEWCW.js",
+    "file": "chunks/image-process-CGu899Mh.js",
     "name": "image-process",
     "src": "src/domain/transfer/image-process.ts",
     "isDynamicEntry": true,
@@ -58,7 +58,7 @@
     ]
   },
   "src/views/CapsulesView.tsx": {
-    "file": "chunks/CapsulesView-MLjvjwWL.js",
+    "file": "chunks/CapsulesView-6I4RlQ-Z.js",
     "name": "CapsulesView",
     "src": "src/views/CapsulesView.tsx",
     "isDynamicEntry": true,
@@ -67,20 +67,20 @@
     ]
   },
   "src/views/CognitiveMapView.tsx": {
-    "file": "chunks/CognitiveMapView-C5qLDq00.js",
+    "file": "chunks/CognitiveMapView-DgEGiCSQ.js",
     "name": "CognitiveMapView",
     "src": "src/views/CognitiveMapView.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_walkSession-Daw70ylR.js"
+      "_walkSession-BE0sycnS.js"
     ],
     "css": [
       "assets/CognitiveMapView-IbWJkHGi.css"
     ]
   },
   "src/views/ConflictView.tsx": {
-    "file": "chunks/ConflictView-kM_P9_9E.js",
+    "file": "chunks/ConflictView-HciDrp0S.js",
     "name": "ConflictView",
     "src": "src/views/ConflictView.tsx",
     "isDynamicEntry": true,
@@ -89,7 +89,7 @@
     ]
   },
   "src/views/HistoryDialog.tsx": {
-    "file": "chunks/HistoryDialog-bMRmXDGY.js",
+    "file": "chunks/HistoryDialog-Cw9vX7-k.js",
     "name": "HistoryDialog",
     "src": "src/views/HistoryDialog.tsx",
     "isDynamicEntry": true,
@@ -98,7 +98,7 @@
     ]
   },
   "src/views/LearnView.tsx": {
-    "file": "chunks/LearnView-BrscjVqV.js",
+    "file": "chunks/LearnView-kuG6NtYI.js",
     "name": "LearnView",
     "src": "src/views/LearnView.tsx",
     "isDynamicEntry": true,
@@ -110,7 +110,7 @@
     ]
   },
   "src/views/OnThisDayView.tsx": {
-    "file": "chunks/OnThisDayView-C6UfZsjX.js",
+    "file": "chunks/OnThisDayView-DxIIVg1G.js",
     "name": "OnThisDayView",
     "src": "src/views/OnThisDayView.tsx",
     "isDynamicEntry": true,
@@ -119,20 +119,20 @@
     ]
   },
   "src/views/RandomView.tsx": {
-    "file": "chunks/RandomView-mAB4Nk1P.js",
+    "file": "chunks/RandomView-yGnRBzyJ.js",
     "name": "RandomView",
     "src": "src/views/RandomView.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_walkSession-Daw70ylR.js"
+      "_walkSession-BE0sycnS.js"
     ],
     "css": [
       "assets/RandomView-DhSpNcBa.css"
     ]
   },
   "src/views/ReviewView.tsx": {
-    "file": "chunks/ReviewView-DVqvJr7M.js",
+    "file": "chunks/ReviewView-DPnLvlb4.js",
     "name": "ReviewView",
     "src": "src/views/ReviewView.tsx",
     "isDynamicEntry": true,
@@ -144,7 +144,7 @@
     ]
   },
   "src/views/SettingsView.tsx": {
-    "file": "chunks/SettingsView-CC7JqZXa.js",
+    "file": "chunks/SettingsView-jeO9kPdo.js",
     "name": "SettingsView",
     "src": "src/views/SettingsView.tsx",
     "isDynamicEntry": true,
@@ -153,7 +153,7 @@
     ]
   },
   "src/views/StatsView.tsx": {
-    "file": "chunks/StatsView-C6nCPVhW.js",
+    "file": "chunks/StatsView-ODmWGAKM.js",
     "name": "StatsView",
     "src": "src/views/StatsView.tsx",
     "isDynamicEntry": true,
@@ -161,12 +161,12 @@
       "index.html"
     ],
     "css": [
-      "assets/StatsView-CP9cLd2a.css",
+      "assets/StatsView-C-PBKZ4L.css",
       "assets/views-CH2DJBhO.css"
     ]
   },
   "src/views/TopicView.tsx": {
-    "file": "chunks/TopicView-D42kYQn4.js",
+    "file": "chunks/TopicView-BnYAMclf.js",
     "name": "TopicView",
     "src": "src/views/TopicView.tsx",
     "isDynamicEntry": true,
@@ -175,7 +175,7 @@
     ]
   },
   "src/views/TrashView.tsx": {
-    "file": "chunks/TrashView-BY4zVsdF.js",
+    "file": "chunks/TrashView-Ds0HMpZ5.js",
     "name": "TrashView",
     "src": "src/views/TrashView.tsx",
     "isDynamicEntry": true,
@@ -187,7 +187,7 @@
     ]
   },
   "src/views/WeeklyView.tsx": {
-    "file": "chunks/WeeklyView-BAdO4Vg8.js",
+    "file": "chunks/WeeklyView-B5H-K8iL.js",
     "name": "WeeklyView",
     "src": "src/views/WeeklyView.tsx",
     "isDynamicEntry": true,
@@ -198,9 +198,9 @@
       "assets/views-CH2DJBhO.css"
     ]
   },
-  "_worker_assets/sqlite-worker-DvL6_Fa1.js": {
+  "_worker_assets/sqlite-worker-DVI_SgZb.js": {
     "src": "src/store/sqlite-worker.ts",
-    "file": "assets/sqlite-worker-DvL6_Fa1.js",
+    "file": "assets/sqlite-worker-DVI_SgZb.js",
     "isWorkerEntry": true,
     "name": "sqlite-worker",
     "isDynamicEntry": false,

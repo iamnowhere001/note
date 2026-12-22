@@ -139,11 +139,21 @@ const localV5 = /* sql */ `
 ALTER TABLE pending_mutations ADD COLUMN kind TEXT NOT NULL DEFAULT 'put';
 `;
 
+/** v6（M48-01 / ADR-0031）：按真实查询计划重建本地索引，待发队列按 note_id 唯一并建索引 */
+const localV6 = /* sql */ `
+DROP INDEX idx_notes_created;
+CREATE INDEX idx_notes_timeline ON notes(created_at DESC, id ASC);
+DROP INDEX idx_notes_dirty;
+CREATE INDEX idx_notes_dirty ON notes(local_edit_seq, updated_at) WHERE dirty = 1;
+CREATE UNIQUE INDEX idx_pending_mutations_note ON pending_mutations(note_id);
+`;
+
 export const LOCAL_MIGRATIONS = [
   { version: 1, name: 'init', sql: localV1 },
   { version: 2, name: 'sync_columns', sql: localV2 },
   { version: 3, name: 'note_history', sql: localV3 },
   { version: 4, name: 'time_capsule', sql: localV4 },
   { version: 5, name: 'pending_kind', sql: localV5 },
+  { version: 6, name: 'db_index_optimization', sql: localV6 },
 ];
 export const LATEST_LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS[LOCAL_MIGRATIONS.length - 1]!.version;
