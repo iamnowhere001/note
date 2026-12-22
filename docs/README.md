@@ -9,7 +9,7 @@
 | 架构总览与代码地图（新人入口） | [`architecture/overview.md`](architecture/overview.md) | 第一次读仓库、找某个模块在哪、加功能/改目录前 |
 | 命令总表 | [`commands.md`](commands.md) | 忘了某个脚本做什么、或要跑完整质量门时 |
 | 规格速查索引（先读这个） | [`spec-index.md`](spec-index.md) | 查 v3.0 任意章节前：按表跳到章节/行号，**不要整读 v3.0** |
-| 产品与技术主规格（995 行） | [`spec/Note-产品与技术方案-v3.0.md`](spec/Note-产品与技术方案-v3.0.md) | 只按 `spec-index.md` 跳读对应章节 |
+| 产品与技术主规格（1088 行） | [`spec/Note-产品与技术方案-v3.0.md`](spec/Note-产品与技术方案-v3.0.md) | 只按 `spec-index.md` 跳读对应章节 |
 | Agent 协作与迭代架构（设计理念） | [`architecture/agent-iteration.md`](architecture/agent-iteration.md) | 理解上下文层、守卫、Token 效率、DoD 的由来；现状以 `architecture/overview.md` 为准 |
 | 历史归档（v1 / v2 / 审查意见） | [`archive/`](archive/) | 只在追溯 v3.0 决策依据时读；规则以 v3.0 + ADR + 测试为准 |
 | 部署到自己的 Cloudflare（BYOC） | [`deploy.md`](deploy.md) | 部署/升级/自检自己的 note 服务器、Deploy to Cloudflare 与排障 |
@@ -24,12 +24,12 @@
 | 体验不变量 E1–E10 | [`product/invariants.md`](product/invariants.md) | 加界面状态/文案/交互/性能相关改动时 |
 | 视觉系统「纸 · 墨 · 金」 | [`design/visual-system.md`](design/visual-system.md) | 改 `styles/tokens.css` 令牌、组件观感、样式模块或新增视图前 |
 | 多端同步简化与同步设置页方案（对标 yaf） | [`design/sync-friendliness-plan.md`](design/sync-friendliness-plan.md) | 评审同步设置页产品化、配对链接、协议 v3 简化与部署/初始化体验前 |
-| 架构决策记录 | `adr/0001-*.md` … `adr/0029-*.md`（29 篇，逐篇索引见 [`architecture/overview.md`](architecture/overview.md) §7） | 动协议/schema/状态机/搜索/备份/桌面/工程结构前必读 |
+| 架构决策记录 | `adr/0001-*.md` … `adr/0030-*.md`（30 篇，逐篇索引见 [`architecture/overview.md`](architecture/overview.md) §7） | 动协议/schema/状态机/搜索/备份/桌面/工程结构/产品边界前必读 |
 | Agent 质量度量 | [`metrics/agent-log.md`](metrics/agent-log.md) | 每张卡完成后按需记一句返工原因（可选）；月度回顾 |
 
 ## 关键约定速查
 
-- 权威顺序：`v3.0` 主规格 > ADR > 本索引；文档与代码不一致时以代码+测试为准并在任务卡记一条偏差（只有涉及不可逆决策时才停下来问人）。
+- 权威顺序：`v3.0` 主规格（产品边界与架构原则）与 ADR（已拍板的范围与实现决策）同级互证 > 本索引；两者必须同步更新，只写 ADR 不回写规格视为文档缺陷。文档与代码不一致时以代码+测试为准并回写规格/ADR（只有涉及不可逆决策时才停下来问人）。
 - 测试是行为规格：先找 `*.test.ts` 的中文用例名，再读实现。
 - 唯一完成标准：`pnpm verify` 全绿 + 跑一次 `pnpm close-card <卡ID>`（任务卡尾注、索引状态、CHANGELOG 顶部 Unreleased 一次写完）。
 - `CHANGELOG.md` 只读/只改顶部 `## [Unreleased]` 段，不整读。
