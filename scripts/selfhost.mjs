@@ -155,10 +155,34 @@ function healthUrl(workerUrl) {
   return `${workerUrl.replace(/\/+$/, '')}/api/v1/health`;
 }
 
+function healthProxy() {
+  return process.env.HTTPS_PROXY || process.env.https_proxy || process.env.HTTP_PROXY || process.env.http_proxy || '';
+}
+
 async function fetchHealth(workerUrl) {
   const protocol = existsSync(join(ROOT, 'apps/worker/src/types.ts'))
     ? parseProcedureVersion(readFileSync(join(ROOT, 'apps/worker/src/types.ts'), 'utf8')) ?? 1
     : 1;
+  // Node fetch 不读取 HTTPS_PROXY；国内网络直连 *.workers.dev 常超时，设了代理就改用 curl
+  const proxy = healthProxy();
+  if (proxy) {
+    const res = spawnSync(
+      'curl',
+      ['-sS', '-m', '15', '--proxy', proxy, '-H', `x-note-protocol: ${protocol}`, '-w', '\n%{http_code}', healthUrl(workerUrl)],
+      { encoding: 'utf8' },
+    );
+    const out = res.stdout ?? '';
+    const idx = out.lastIndexOf('\n');
+    const code = idx >= 0 ? Number(out.slice(idx + 1).trim()) : 0;
+    try {
+      const info = idx >= 0 && out.slice(0, idx) ? JSON.parse(out.slice(0, idx)) : null;
+      if (code >= 200 && code < 300 && info) return { ok: true, info, protocol };
+    } catch {
+      // 落到下面的错误分支
+    }
+    const detail = (res.stderr ?? '').trim().slice(0, 160) || `HTTP ${code || '失败'}`;
+    return { ok: false, error: `代理 ${proxy}：${detail}`, protocol };
+  }
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 6000);
   try {

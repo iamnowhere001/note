@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **自部署健康检查支持代理**：`scripts/selfhost.mjs` 的 `fetchHealth` 在设置 `HTTPS_PROXY` / `HTTP_PROXY` 时改用 curl 走代理（Node fetch 不读取代理环境变量），修复国内网络直连 `*.workers.dev` 超时导致 `selfhost:upgrade` 健康检查与 `selfhost:doctor` 误报失败。
+
 ## [0.1.4] - 2026-12-22
 
 ### Added
