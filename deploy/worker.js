@@ -21907,6 +21907,15 @@ var mutationSchema = external_exports.discriminatedUnion("type", [
     editSeq: external_exports.number().int().nonnegative().optional(),
     payload: settingPutPayloadSchema,
     clientAt: external_exports.number().int().nonnegative().optional()
+  }),
+  // 回收站彻底删除（ADR-0029）：物理删除服务端卡片并由 changes 下发 op=delete
+  external_exports.object({
+    mutationId: uuidSchema,
+    type: external_exports.literal("note.delete"),
+    noteId: uuidSchema,
+    baseRev: external_exports.number().int().nonnegative(),
+    editSeq: external_exports.number().int().nonnegative().optional(),
+    clientAt: external_exports.number().int().nonnegative().optional()
   })
 ]);
 var pushRequestSchema = external_exports.object({
@@ -21927,7 +21936,7 @@ __name(mergeUnlockAt, "mergeUnlockAt");
 
 // src/types.ts
 var PROTOCOL = 3;
-var APP_VERSION = "0.1.3";
+var APP_VERSION = "0.1.4";
 var MIN_PROTOCOL = 3;
 var LIMITS = { push: 20, pull: 50 };
 var MAX_PUSH = 50;
@@ -23011,11 +23020,18 @@ var localV4 = (
 ALTER TABLE notes ADD COLUMN unlock_at INTEGER;
 `
 );
+var localV5 = (
+  /* sql */
+  `
+ALTER TABLE pending_mutations ADD COLUMN kind TEXT NOT NULL DEFAULT 'put';
+`
+);
 var LOCAL_MIGRATIONS = [
   { version: 1, name: "init", sql: localV1 },
   { version: 2, name: "sync_columns", sql: localV2 },
   { version: 3, name: "note_history", sql: localV3 },
-  { version: 4, name: "time_capsule", sql: localV4 }
+  { version: 4, name: "time_capsule", sql: localV4 },
+  { version: 5, name: "pending_kind", sql: localV5 }
 ];
 var LATEST_LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS[LOCAL_MIGRATIONS.length - 1].version;
 
@@ -23496,7 +23512,12 @@ async function handlePull(env, after, requestedLimit) {
       continue;
     }
     const row = notes.get(r.entity_id);
-    if (!row) continue;
+    if (!row) {
+      if (r.op === "delete") {
+        changes.push({ seq: r.seq, entityType: "note", entityId: r.entity_id, op: "delete", rev: r.rev });
+      }
+      continue;
+    }
     const snap = snapshotOf(row);
     changes.push({
       seq: r.seq,
@@ -23851,6 +23872,37 @@ function planBatch(mutations, ctx) {
       recordResult(m.mutationId, { mutationId: m.mutationId, status: "applied", setting: { value: m.payload.value, rev: newRev } });
       continue;
     }
+    if (m.type === "note.delete") {
+      const existing = getNoteState(m.noteId);
+      if (existing && existing.rev !== m.baseRev && existing.deleted_at === null) {
+        recordResult(m.mutationId, { mutationId: m.mutationId, status: "conflict", note: snapshotOf(existing) });
+        continue;
+      }
+      if (existing) {
+        const rev = existing.rev + 1;
+        st.push(db.prepare("DELETE FROM note_revisions WHERE note_id = ?").bind(m.noteId));
+        for (const id of idsOf(existing.attachments_json)) {
+          st.push(
+            db.prepare("UPDATE attachments SET note_id = NULL, detached_at = COALESCE(detached_at, ?) WHERE id = ? AND note_id = ?").bind(now, id, m.noteId)
+          );
+        }
+        st.push(db.prepare("DELETE FROM notes WHERE id = ?").bind(m.noteId));
+        st.push(
+          db.prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, created_at) VALUES ('note', ?, 'delete', ?, ?)`).bind(m.noteId, rev, now)
+        );
+        st.push(
+          db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(m.mutationId, summaryJson({ status: "applied", noteId: m.noteId, rev }), now)
+        );
+        noteStates.set(m.noteId, null);
+        recordResult(m.mutationId, { mutationId: m.mutationId, status: "applied", note: null });
+      } else {
+        st.push(
+          db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(m.mutationId, summaryJson({ status: "applied", noteId: m.noteId, rev: m.baseRev }), now)
+        );
+        recordResult(m.mutationId, { mutationId: m.mutationId, status: "applied", note: null });
+      }
+      continue;
+    }
     const { mutationId, noteId, baseRev, payload } = m;
     const missing = payload.attachmentIds.filter((id) => !attachments.has(id));
     if (missing.length > 0) {
@@ -23983,7 +24035,9 @@ function unique(list) {
 __name(unique, "unique");
 async function prefetchBatch(db, mutations) {
   const mutationIds = unique(mutations.map((m) => m.mutationId));
-  const noteIds = unique(mutations.filter((m) => m.type === "note.put").map((m) => m.noteId));
+  const noteIds = unique(
+    mutations.filter((m) => m.type === "note.put" || m.type === "note.delete").map((m) => m.noteId)
+  );
   const baseRevs = unique(
     mutations.filter((m) => m.type === "note.put" && m.baseRev > 0).map((m) => m.type === "note.put" ? m.baseRev : 0)
   );
@@ -24710,7 +24764,15 @@ async function handleRecentNotes(env, limitRaw) {
 __name(handleRecentNotes, "handleRecentNotes");
 
 // src/app.ts
-var TAURI_ORIGINS = /* @__PURE__ */ new Set(["tauri://localhost", "http://tauri.localhost", "https://tauri.localhost"]);
+var TAURI_ORIGINS = /* @__PURE__ */ new Set([
+  // 打包后的桌面端 WebView
+  "tauri://localhost",
+  "http://tauri.localhost",
+  "https://tauri.localhost",
+  // `tauri dev`：WebView 直接加载 Vite dev server（tauri.conf.json 的 devUrl），Origin 是 localhost:5173
+  "http://localhost:5173",
+  "http://127.0.0.1:5173"
+]);
 var CORS_HEADERS = "Authorization, Content-Type, X-Content-SHA256, X-Note-Protocol, X-Note-Client";
 function isAllowedOrigin(origin, requestUrl, env) {
   if (TAURI_ORIGINS.has(origin)) return true;

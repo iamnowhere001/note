@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://note.quiet-b42a0e04.workers.dev"><strong>在线体验（免安装）</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/iamnowhere001/note/releases/tag/v0.1.3"><strong>下载 macOS 版 v0.1.3</strong></a>
+  <a href="https://github.com/iamnowhere001/note/releases/tag/v0.1.4"><strong>下载 macOS 版 v0.1.4</strong></a>
   &nbsp;·&nbsp;
   <a href="docs/deploy.md"><strong>部署到自己的服务器</strong></a>
 </p>
@@ -34,11 +34,11 @@
 - 实例是部署者的个人单账号服务器：访客可以打开页面、本地记录，但只有部署者初始化的账号能登录同步。note 不提供注册与托管服务；想要自己的服务器，见下文「自部署与多设备同步」。
 - 国内网络访问 `*.workers.dev` 可能不稳定，可以绑定自己的域名（步骤与提醒见 [`docs/deploy.md`](docs/deploy.md)）。
 
-### 下载安装（macOS · v0.1.3）
+### 下载安装（macOS · v0.1.4）
 
 适用于 Apple Silicon：
 
-1. 从 [Releases · v0.1.3](https://github.com/iamnowhere001/note/releases/tag/v0.1.3) 下载 `Note_0.1.3_aarch64.dmg` 和 `SHA256SUMS.txt`，校验后把 `Note.app` 拖进「应用程序」。
+1. 从 [Releases · v0.1.4](https://github.com/iamnowhere001/note/releases/tag/v0.1.4) 下载 `Note_0.1.4_aarch64.dmg` 和 `SHA256SUMS.txt`，校验后把 `Note.app` 拖进「应用程序」。
 2. 安装包为 ad-hoc 签名、未公证。首次打开若被 Gatekeeper 拦截：右键「打开」，或在「系统设置 → 隐私与安全性」点「仍要打开」；也可以执行 `xattr -dr com.apple.quarantine /Applications/Note.app`。
 
 完整变更见 [`CHANGELOG.md`](CHANGELOG.md)。暂时不想安装的话，可以直接打开[在线入口](https://note.quiet-b42a0e04.workers.dev)，或按下文自部署到你自己的 Cloudflare 账号，或[本地运行](#本地开发)。
