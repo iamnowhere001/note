@@ -13,9 +13,9 @@ import { TagSortDialog } from './TagSortDialog.tsx';
 import { TagTree } from './TagTree.tsx';
 import { TopicMenu, type TopicMenuAction } from './TopicMenu.tsx';
 import { TopicRenameDialog } from './TopicRenameDialog.tsx';
-import { IconBook, IconCalendar, IconChart, IconChevron, IconClose, IconCopy, IconImage, IconLink, IconList, IconSearch, IconShuffle, IconSliders, IconSync, IconTag, IconTrash } from './Icon.tsx';
+import { IconBook, IconCalendar, IconChart, IconChevron, IconClose, IconCopy, IconImage, IconLearn, IconLink, IconList, IconSearch, IconShuffle, IconSliders, IconSync, IconTag, IconTrash } from './Icon.tsx';
 
-export type NavKey = 'all' | 'review' | 'weekly' | 'conflicts' | 'random' | 'stats' | 'trash' | 'settings' | 'tag' | 'topic' | 'capsules' | 'onthisday';
+export type NavKey = 'all' | 'review' | 'weekly' | 'conflicts' | 'random' | 'learn' | 'stats' | 'trash' | 'settings' | 'tag' | 'topic' | 'capsules' | 'onthisday';
 
 interface Props {
   nav: NavKey;
@@ -51,6 +51,7 @@ const NAV_ITEMS: Array<{ key: NavKey; route: string; label: string; icon: typeof
   { key: 'review', route: '#/review', label: COPY.navReview, icon: IconBook },
   { key: 'weekly', route: '#/weekly', label: COPY.navWeekly, icon: IconCalendar },
   { key: 'random', route: '#/random', label: COPY.navRandom, icon: IconShuffle },
+  { key: 'learn', route: '#/learn', label: COPY.navLearn, icon: IconLearn },
   { key: 'stats', route: '#/stats', label: COPY.navStats, icon: IconChart },
 ];
 

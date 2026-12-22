@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   normalizeLearnProgress,
   readLearnProgress,
+  readLessonDraft,
   saveLearnProgress,
+  saveLessonDraft,
   setLearnFlag,
   toggleLearnFlag,
   type LearnProgressStorage,
@@ -15,6 +17,9 @@ function memoryStorage(initial: Record<string, string> = {}): LearnProgressStora
     getItem: (key) => data.get(key) ?? null,
     setItem: (key, value) => {
       data.set(key, value);
+    },
+    removeItem: (key) => {
+      data.delete(key);
     },
   };
 }
@@ -56,5 +61,20 @@ describe('学习进度（已读 / 已练）', () => {
     expect(readLearnProgress(storage)).toEqual(progress);
     expect(readLearnProgress(memoryStorage({ 'note.learn.progress': '{oops' }))).toEqual({ read: [], practiced: [] });
     expect(readLearnProgress(null)).toEqual({ read: [], practiced: [] });
+  });
+
+  it('讲义写卡片草稿：按讲次隔离暂存，清空即删除，存储缺失时返回空串', () => {
+    const storage = memoryStorage();
+    expect(readLessonDraft('icap', storage)).toBe('');
+    saveLessonDraft('icap', '用自己的话讲一遍', storage);
+    saveLessonDraft('load', '少折腾工具', storage);
+    expect(readLessonDraft('icap', storage)).toBe('用自己的话讲一遍');
+    expect(readLessonDraft('load', storage)).toBe('少折腾工具');
+    expect(readLessonDraft('schema', storage)).toBe('');
+    saveLessonDraft('icap', '', storage);
+    expect(readLessonDraft('icap', storage)).toBe('');
+    expect(storage.data.has('note.learn.draft.icap')).toBe(false);
+    expect(readLessonDraft('load', storage)).toBe('少折腾工具');
+    expect(readLessonDraft('icap', null)).toBe('');
   });
 });

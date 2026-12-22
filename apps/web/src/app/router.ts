@@ -15,6 +15,8 @@ export interface Route {
   weekKey: string | null;
   /** 全部笔记的分类筛选：`#/category/<key>`（仅 `view: 'all'` 时生效） */
   categoryKey: NoteCategory | null;
+  /** 学习：`#/learn` → null（地图）；`#/learn/check` → 'check'；`#/learn/<讲次>` → 讲次 id */
+  learnId: string | null;
 }
 
 /** 手动改错的 hash（非法百分号编码）不能让整个应用崩溃：解码失败时退回原文 */
@@ -26,7 +28,7 @@ function safeDecode(text: string): string {
   }
 }
 
-const empty = (view: NavKey = 'all'): Route => ({ view, tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null, categoryKey: null });
+const empty = (view: NavKey = 'all'): Route => ({ view, tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null, categoryKey: null, learnId: null });
 
 export function dateHash(date: string): string {
   return `#/date/${date}`;
@@ -56,6 +58,14 @@ export function parseHash(hash: string): Route {
   }
   if (h.startsWith('/conflicts')) return empty('conflicts');
   if (h.startsWith('/random')) return empty('random');
+  if (h.startsWith('/learn')) {
+    const rest = h.slice('/learn'.length);
+    if (rest.startsWith('/')) {
+      const id = safeDecode(rest.slice(1));
+      if (id.length > 0) return { ...empty('learn'), learnId: id };
+    }
+    return empty('learn');
+  }
   if (h.startsWith('/stats')) return empty('stats');
   if (h.startsWith('/capsules')) return empty('capsules');
   if (h.startsWith('/onthisday')) return empty('onthisday');

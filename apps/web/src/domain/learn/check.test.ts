@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
   CHECK_DIMENSIONS,
   CHECK_QUESTIONS,
+  checkHighlights,
   checkLevel,
   clearCheckAnswers,
   normalizeCheckAnswers,
+  normalizeCheckRecord,
   readCheckAnswers,
+  readCheckRecord,
   saveCheckAnswers,
+  saveCheckRecord,
   scoreCheck,
   type CheckStorage,
 } from './check.ts';
@@ -72,6 +76,21 @@ describe('学习体检评分', () => {
     expect(checkLevel(9)).toBe('已成形');
     expect(CHECK_DIMENSIONS.map((d) => d.id)).toEqual(['what', 'choose', 'how']);
   });
+
+  it('三问亮点与短板：取最高与最低维度，全平则 even，同分按维度顺序', () => {
+    const mixed = scoreCheck([3, 2, 1, 0, 0, 0, 2, 2, 2]);
+    const highlights = checkHighlights(mixed.dimensions);
+    expect([highlights.best.id, highlights.weakest.id, highlights.even]).toEqual(['what', 'choose', false]);
+
+    const even = scoreCheck(Array(9).fill(2));
+    const flat = checkHighlights(even.dimensions);
+    expect(flat.even).toBe(true);
+    expect(flat.best.id).toBe('what');
+
+    const top = checkHighlights(scoreCheck(Array(9).fill(3)).dimensions);
+    expect(top.best.id).toBe('what');
+    expect(top.weakest.percent).toBe(100);
+  });
 });
 
 describe('学习体检本地保存', () => {
@@ -100,5 +119,24 @@ describe('学习体检本地保存', () => {
     const storage = memoryStorage();
     saveCheckAnswers([1, 2], storage);
     expect(storage.data.size).toBe(0);
+    saveCheckRecord([0, 1, 2, 3, 0, 1, 2, 3, 9], 1000, storage);
+    expect(storage.data.size).toBe(0);
+  });
+
+  it('记录带完成时间；旧版纯答案数组仍可读（at 为 0）', () => {
+    const answers = [3, 2, 1, 0, 1, 2, 3, 2, 1];
+    const storage = memoryStorage();
+    saveCheckRecord(answers, 1_766_000_000_000, storage);
+    expect(readCheckRecord(storage)).toEqual({ answers, at: 1_766_000_000_000 });
+    expect(readCheckAnswers(storage)).toEqual(answers);
+
+    // 旧格式：直接存的数组
+    const legacy = memoryStorage({ 'note.learn.check': JSON.stringify(answers) });
+    expect(readCheckRecord(legacy)).toEqual({ answers, at: 0 });
+
+    expect(normalizeCheckRecord({ answers, at: -5 })).toEqual({ answers, at: 0 });
+    expect(normalizeCheckRecord({ answers, at: 'yesterday' })).toEqual({ answers, at: 0 });
+    expect(normalizeCheckRecord({ answers: [1, 2], at: 1 })).toBeNull();
+    expect(normalizeCheckRecord('bad')).toBeNull();
   });
 });

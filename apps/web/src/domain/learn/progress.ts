@@ -10,9 +10,11 @@ export interface LearnProgress {
 export interface LearnProgressStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem(key: string): void;
 }
 
 const PROGRESS_KEY = 'note.learn.progress';
+const DRAFT_PREFIX = 'note.learn.draft.';
 
 function defaultStorage(): LearnProgressStorage | null {
   try {
@@ -71,4 +73,24 @@ export function setLearnFlag(progress: LearnProgress, kind: LearnFlagKind, lesso
 
 export function toggleLearnFlag(progress: LearnProgress, kind: LearnFlagKind, lessonId: string): LearnProgress {
   return setLearnFlag(progress, kind, lessonId, !progress[kind].includes(lessonId));
+}
+
+/** 讲义页「写一张卡片」草稿：按讲次暂存本机，离开或刷新后回来还在；记下后清空 */
+export function readLessonDraft(lessonId: string, storage: LearnProgressStorage | null = defaultStorage()): string {
+  if (!storage) return '';
+  try {
+    return storage.getItem(DRAFT_PREFIX + lessonId) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveLessonDraft(lessonId: string, text: string, storage: LearnProgressStorage | null = defaultStorage()): void {
+  if (!storage) return;
+  try {
+    if (text.length === 0) storage.removeItem(DRAFT_PREFIX + lessonId);
+    else storage.setItem(DRAFT_PREFIX + lessonId, text);
+  } catch {
+    // 忽略持久化失败：当前会话仍可编辑
+  }
 }

@@ -9,6 +9,9 @@ import {
   weekKeyFromDate,
   weekRange,
   weekRangeByKey,
+  weekSlip,
+  weeklyDayBar,
+  weeklyElapsedDays,
   weeklyPickHash,
   weeklyWeekOptions,
   weeksAgoFromCurrent,
@@ -195,5 +198,32 @@ describe('跨周回看与选周（M22-01）', () => {
     expect(adjacentActiveWeek(options, '2026-12-07', -1)).toBe('2026-11-02');
     expect(adjacentActiveWeek(options, '2026-12-07', 1)).toBeNull();
     expect(adjacentActiveWeek(options, '2026-11-02', -1)).toBeNull();
+  });
+});
+
+describe('周记扉页的派生展示量', () => {
+  it('周签：同月只给起始月与两日，跨月/跨年周标记 crossMonth', () => {
+    expect(weekSlip(weekRange(NOW))).toEqual({ month: 12, startDay: 14, endMonth: 12, endDay: 20, crossMonth: false });
+    const crossMonth = weekRange(new Date(2026, 11, 31, 9, 0).getTime());
+    expect(weekSlip(crossMonth)).toEqual({ month: 12, startDay: 28, endMonth: 1, endDay: 3, crossMonth: true });
+    const crossYearOnly = weekRange(new Date(2025, 11, 31, 9, 0).getTime());
+    expect(weekSlip(crossYearOnly).crossMonth).toBe(true);
+  });
+
+  it('节律柱高：以最大值为 100%，非零至少 12%，0 张为 0', () => {
+    expect(weeklyDayBar(0, 17)).toBe(0);
+    expect(weeklyDayBar(17, 17)).toBe(100);
+    expect(weeklyDayBar(8, 17)).toBe(47);
+    expect(weeklyDayBar(1, 17)).toBe(12);
+    expect(weeklyDayBar(5, 0)).toBe(0);
+  });
+
+  it('已过去的自然日数：本周截止到今天，过去周恒为 7', () => {
+    const range = weekRange(NOW);
+    expect(weeklyElapsedDays(range, NOW)).toBe(4); // 周一至周四
+    expect(weeklyElapsedDays(range, new Date(2026, 11, 14, 0, 0).getTime())).toBe(1);
+    expect(weeklyElapsedDays(range, new Date(2026, 11, 20, 23, 0).getTime())).toBe(7);
+    const past = weekRangeByKey('2026-12-07')!;
+    expect(weeklyElapsedDays(past, NOW)).toBe(7);
   });
 });

@@ -126,6 +126,45 @@ export function weeksAgoFromCurrent(weekKey: string, now: number): number {
   return Math.round((weekRange(now).start - range.start) / (7 * 86_400_000));
 }
 
+/** 周签（日历撕页）：起始月/日与周日；跨月或跨年时尾注补月份 */
+export interface WeekSlip {
+  month: number;
+  startDay: number;
+  endMonth: number;
+  endDay: number;
+  crossMonth: boolean;
+}
+
+export function weekSlip(range: WeekRange): WeekSlip {
+  const s = new Date(range.start);
+  const e = new Date(addLocalDays(range.start, 6));
+  const month = s.getMonth() + 1;
+  const endMonth = e.getMonth() + 1;
+  return {
+    month,
+    startDay: s.getDate(),
+    endMonth,
+    endDay: e.getDate(),
+    crossMonth: month !== endMonth || s.getFullYear() !== e.getFullYear(),
+  };
+}
+
+/** 周内节律柱高百分比：以周内单日最大张数为 100%，非零至少 12% 保证看得见；0 张为 0 */
+export function weeklyDayBar(count: number, maxCount: number): number {
+  if (count <= 0 || maxCount <= 0) return 0;
+  return Math.max(12, Math.min(100, Math.round((count / maxCount) * 100)));
+}
+
+/** 这一周已经过去的自然日数（周一至今天，含今天）；过去周恒为 7 */
+export function weeklyElapsedDays(range: WeekRange, now: number): number {
+  const today = startOfLocalDay(now);
+  let elapsed = 0;
+  for (let i = 0; i < 7; i += 1) {
+    if (addLocalDays(range.start, i) <= today) elapsed += 1;
+  }
+  return elapsed;
+}
+
 /** 在周键上前后移动 N 周（按本地日历相加，避免夏令时偏差） */
 export function shiftWeekKey(weekKey: string, deltaWeeks: number): string {
   const range = weekRangeByKey(weekKey);

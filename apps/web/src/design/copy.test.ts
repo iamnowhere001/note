@@ -11,6 +11,23 @@ import {
   heatCellAria,
   heatCellTip,
   heatCellTitle,
+  learnBridgeCount,
+  learnBridgeMore,
+  learnCheckInsight,
+  learnCheckLastSummary,
+  learnCheckPercent,
+  learnCheckProgress,
+  learnCheckQuestionMeta,
+  learnCheckReadFirst,
+  learnCheckTakenAt,
+  learnDotsAria,
+  learnKicker,
+  learnLessonMeta,
+  learnMinutes,
+  learnPracticeMeta,
+  learnPracticeTime,
+  learnProgressSummary,
+  learnReadMeta,
   placeholderAt,
   updateBytesLabel,
   updateDownloadingBadge,
@@ -52,10 +69,32 @@ import {
   weeklyPickerMeta,
   weeklyPicksHint,
   weeklyRelativeLabel,
+  weeklyRestNote,
+  weeklySlipEnd,
+  weeklySlipMonth,
+  weeklyStory,
   weeklySubtitle,
   weeklyTagsMeta,
   weeklyTopTagHint,
 } from './copyTemplates.ts';
+import {
+  walkClueLead,
+  walkCoverFacts,
+  walkMuseDefaults,
+  walkMuseNumber,
+  walkMuseOldNote,
+  walkMusePair,
+  walkMuseQuestion,
+  walkMuseSharedClue,
+  walkMuseSharedTag,
+  walkMuseShort,
+  walkPercentLabel,
+  walkStepLabel,
+  walkSummaryLine,
+  walkTrailDate,
+  walkTrailLink,
+  walkTrailNodeLabel,
+} from './walkCopy.ts';
 
 const REQUIRED_KEYS = [
   'appName',
@@ -74,6 +113,7 @@ const REQUIRED_KEYS = [
   'navAll',
   'navReview',
   'navRandom',
+  'navLearn',
   'navStats',
   'navTrash',
   'navSettings',
@@ -161,6 +201,10 @@ const REQUIRED_KEYS = [
   'topicMissing',
   'navWeekly',
   'weeklyTitle',
+  'weeklyFolioLabel',
+  'weeklyStoryKicker',
+  'weeklySealLabel',
+  'weeklyPicksStable',
   'weeklyEmpty',
   'weeklyWeekEmpty',
   'weeklyStatNotes',
@@ -280,6 +324,16 @@ const REQUIRED_KEYS = [
   'statsPrevMonth',
   'statsNextMonth',
   'statsTrendLabel',
+  'walkCoverTitle',
+  'walkModeTrace',
+  'walkModeDrift',
+  'walkFinish',
+  'walkAgain',
+  'walkMuseLocal',
+  'walkMuseAi',
+  'walkDeadEnd',
+  'walkEmptyScope',
+  'walkGuideSettingTitle',
 ] as const;
 
 describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
@@ -379,6 +433,50 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     expect(weeklyDayAction('2026-12-21', '周一')).toBe('2026-12-21 周一，点按查看当天卡片');
   });
 
+  it('随机漫步文案模板：封面事实、线索条、相关度、足迹日期与连线、小结与沿途一问', () => {
+    expect(walkCoverFacts(128, 312)).toBe('可漫步 128 张 · 最早的一张写于 312 天前');
+    expect(walkCoverFacts(2, 0)).toBe('可漫步 2 张 · 都是今天写下的');
+    expect(walkStepLabel(3)).toBe('第 3 步');
+    expect(walkPercentLabel(42)).toBe('相关度 42%');
+    expect(walkClueLead('start', 128)).toBe('起点 · 从 128 张卡片里随机翻开了这一张');
+    expect(walkClueLead('drift', 5)).toContain('随缘');
+    expect(walkClueLead('trace', 5)).toBe('循迹 · 从上一张走到这里');
+    const now = new Date(2026, 11, 22, 12).getTime();
+    expect(walkTrailDate(new Date(2026, 1, 20, 10).getTime(), now)).toBe('02-20');
+    expect(walkTrailDate(new Date(2025, 3, 9, 10).getTime(), now)).toBe('2025-04-09');
+    expect(walkTrailLink('trace', 0.827)).toBe('83%');
+    expect(walkTrailLink('drift', null)).toBe('随缘');
+    expect(walkTrailLink('start', null)).toBe('');
+    expect(walkTrailNodeLabel(2, '02-20', false)).toContain('回到这一步');
+    expect(walkTrailNodeLabel(2, '02-20', true)).toContain('当前');
+    expect(walkSummaryLine(6, 312)).toBe('走过 6 步，最远回到 312 天前。');
+    expect(walkSummaryLine(2, 0)).toContain('都是今天');
+    expect(walkMuseSharedClue('上下文')).toContain('「上下文」');
+    expect(walkMuseSharedTag('产品')).toContain('#产品');
+    expect(walkMuseQuestion(45)).toContain('45 天');
+    expect(walkMuseQuestion(2)).toContain('有答案了吗');
+    expect(walkMuseOldNote(200)).toContain('200 天');
+    expect(walkMuseShort()).toContain('展开三句');
+    expect(walkMuseNumber()).toContain('数字');
+    expect(walkMusePair()).toContain('前后两张');
+    expect(walkMuseDefaults().length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('每周回顾周记模板：人话首句覆盖满勤/单日/多日，留白提示温和，周签支持跨月', () => {
+    expect(weeklyStory(0, null)).toBe('这一周还没有动笔。');
+    expect(weeklyStory(7, '周一')).toBe('这一周，你每天都动笔，周一写得最多。');
+    expect(weeklyStory(7, null)).toBe('这一周，你每天都动笔。');
+    expect(weeklyStory(1, '周二')).toBe('这一周，你在周二动了笔。');
+    expect(weeklyStory(1, null)).toBe('这一周，你动了一次笔。');
+    expect(weeklyStory(4, '周四')).toBe('这一周，你在 4 天里动笔，周四写得最多。');
+    expect(weeklyStory(4, null)).toBe('这一周，你在 4 天里动笔。');
+    expect(weeklyRestNote(1)).toBe('另一天留白，也没关系。');
+    expect(weeklyRestNote(3)).toBe('另外 3 天留白，也没关系。');
+    expect(weeklySlipMonth(12)).toBe('12月');
+    expect(weeklySlipEnd(false, 12, 20)).toBe('—20');
+    expect(weeklySlipEnd(true, 1, 3)).toBe('—1.3');
+  });
+
   it('桌面端更新文案：进度摘要自动省略未知项、错误按分类给建议、展开按钮带条数', () => {
     expect(updateBytesLabel(0)).toBe('0 B');
     expect(updateBytesLabel(1536)).toBe('2 KB');
@@ -439,5 +537,46 @@ describe('原图查看器文案', () => {
     expect(COPY.imageViewerReset).toBe('还原');
     expect(COPY.imageViewerToolbar).toBe('图片操作');
     expect(imageCounterLabel(1, 3)).toBe('1 / 3');
+  });
+});
+
+describe('学习模块文案模板', () => {
+  it('进度、讲次、练习时长与体检文案说人话', () => {
+    expect(COPY.navLearn).toBe('学习');
+    expect(COPY.learnQuote).toBe('我们塑造了工具，工具也塑造了我们。');
+    expect(learnReadMeta(2, 9)).toBe('已读 2 / 9');
+    expect(learnPracticeMeta(1, 9)).toBe('练过 1 / 9');
+    expect(learnProgressSummary(2, 1, 9)).toBe('已读 2 / 9 · 练过 1 / 9');
+    expect(learnLessonMeta(7, 9, 6)).toBe('第 7 / 9 讲 · 约 6 分钟');
+    expect(learnKicker('卷三', '如何高效学习', 8)).toBe('卷三 · 如何高效学习 · 第 8 讲');
+    expect(learnMinutes(7)).toBe('约 7 分钟');
+    expect(learnPracticeTime(10)).toBe('10 分钟');
+    expect(learnBridgeCount(3)).toBe('相关 3 张');
+    expect(learnBridgeMore(7, 3)).toBe('共 7 张相关，先看最相关的 3 张');
+    expect(learnCheckProgress(3, 9)).toBe('第 3 / 9 题');
+    expect(learnCheckPercent(67)).toBe('67%');
+    expect(learnDotsAria(8, 9, 3)).toBe('第 8 讲，共 9 讲，已读 3 讲');
+    expect(learnCheckTakenAt('12月22日 11:30')).toBe('测于 12月22日 11:30');
+    expect(learnCheckQuestionMeta(3, '复习时，你更常怎么做？')).toBe('第 3 题 · 复习时，你更常怎么做？');
+    expect(learnCheckReadFirst('自主支持')).toBe('先读 · 自主支持');
+    expect(
+      learnCheckLastSummary([
+        { label: '看透机制', percent: 33 },
+        { label: '选对内容', percent: 44 },
+        { label: '用对方法', percent: 56 },
+      ]),
+    ).toBe('上次画像：看透机制 33% · 选对内容 44% · 用对方法 56%');
+  });
+
+  it('学习体检画像一句话：全成形优先、全平说一样稳、否则点出底子与短板', () => {
+    expect(learnCheckInsight({ label: '用对方法', score: 9 }, { label: '看透机制', score: 7 })).toBe(
+      '三问都已经成形，挑最想再往前走一步的一讲读。',
+    );
+    expect(learnCheckInsight({ label: '用对方法', score: 6 }, { label: '看透机制', score: 6 })).toBe(
+      '三问走得一样稳，从推荐的第一讲开始读就好。',
+    );
+    expect(learnCheckInsight({ label: '用对方法', score: 6 }, { label: '看透机制', score: 1 })).toBe(
+      '你已经有底子的是「用对方法」，最值得先补的是「看透机制」。',
+    );
   });
 });

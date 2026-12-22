@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NoteView } from '../notes/view.ts';
-import { pickBridgeNotes, plainSnippet, scoreBridge, splitHighlights } from './bridge.ts';
+import { bridgeSnippet, countBridgeMatches, pickBridgeNotes, plainSnippet, scoreBridge, splitHighlights } from './bridge.ts';
 
 function note(id: string, content: string, createdAt = 1, deletedAt: number | null = null): NoteView {
   return { id, content, createdAt, pinned: false, deletedAt, conflictOf: null, attachmentIds: [] };
@@ -25,11 +25,25 @@ describe('回到你的卡片：关键词桥接', () => {
       note('e', '完全无关', 400),
       note('f', '只提到一次练习', 150),
     ];
-    const hits = pickBridgeNotes(notes, ['刻意练习', '反馈', '目标', '舒适区', '复盘', '练习'], 3);
+    const keywords = ['刻意练习', '反馈', '目标', '舒适区', '复盘', '练习'];
+    const hits = pickBridgeNotes(notes, keywords, 3);
     expect(hits.map((h) => h.note.id)).toEqual(['b', 'c', 'a']);
     expect(hits[0]?.matched).toEqual(['刻意练习', '反馈', '目标', '舒适区', '练习']);
     expect(pickBridgeNotes(notes, [], 3)).toEqual([]);
     expect(pickBridgeNotes(notes, ['反馈'], 0)).toEqual([]);
+  });
+
+  it('统计全部相关卡片数（含被 top 3 截掉的与已删除的区分）', () => {
+    const notes = [
+      note('a', '练习需要反馈'),
+      note('b', '反馈'),
+      note('c', '反馈和复盘'),
+      note('d', '关于反馈的旧卡片', 1, 123),
+      note('e', '无关'),
+    ];
+    expect(countBridgeMatches(notes, ['反馈', '复盘'])).toBe(3);
+    expect(countBridgeMatches(notes, [])).toBe(0);
+    expect(countBridgeMatches(notes, ['不存在'])).toBe(0);
   });
 
   it('纯文本片段：去掉标签与富文本标记、压缩空白、超长截断', () => {
@@ -39,6 +53,27 @@ describe('回到你的卡片：关键词桥接', () => {
     const long = plainSnippet('一二三四五六七八九十'.repeat(10), 12);
     expect([...long]).toHaveLength(12);
     expect(long.endsWith('…')).toBe(true);
+  });
+
+  it('桥接片段：关键词在长卡片后段时把命中词留在窗口里', () => {
+    const content = `${'前'.repeat(80)}刻意练习${'后'.repeat(80)}`;
+    const snippet = bridgeSnippet(content, ['刻意练习'], 40);
+    expect(snippet).toContain('刻意练习');
+    expect(snippet.startsWith('…')).toBe(true);
+    expect(snippet.endsWith('…')).toBe(true);
+    expect([...snippet].length).toBeLessThanOrEqual(40);
+
+    // 关键词靠前或没有命中：退回从开头截断
+    expect(bridgeSnippet(`刻意练习${'后'.repeat(120)}`, ['刻意练习'], 30)).toBe(`刻意练习${'后'.repeat(25)}…`);
+    expect(bridgeSnippet(`开头${'后'.repeat(120)}`, ['迁移'], 20)).toBe(`开头${'后'.repeat(17)}…`);
+    // 短卡片原样返回
+    expect(bridgeSnippet('#学习 用 ICAP 复盘', ['ICAP'], 40)).toBe('用 ICAP 复盘');
+    // 关键词靠近尾部时窗口贴齐结尾，不出现多余省略号
+    const tail = `${'前'.repeat(80)}反馈`;
+    const tailSnippet = bridgeSnippet(tail, ['反馈'], 20);
+    expect(tailSnippet.startsWith('…')).toBe(true);
+    expect(tailSnippet.endsWith('反馈')).toBe(true);
+    expect([...tailSnippet].length).toBeLessThanOrEqual(20);
   });
 
   it('高亮片段：长词优先、大小写不敏感、无命中时原样返回', () => {

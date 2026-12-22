@@ -5,6 +5,7 @@ export const StatsView = lazy(() => import('../views/StatsView.tsx').then((m) =>
 export const ReviewView = lazy(() => import('../views/ReviewView.tsx').then((m) => ({ default: m.ReviewView })));
 export const WeeklyView = lazy(() => import('../views/WeeklyView.tsx').then((m) => ({ default: m.WeeklyView })));
 export const RandomView = lazy(() => import('../views/RandomView.tsx').then((m) => ({ default: m.RandomView })));
+export const LearnView = lazy(() => import('../views/LearnView.tsx').then((m) => ({ default: m.LearnView })));
 export const TrashView = lazy(() => import('../views/TrashView.tsx').then((m) => ({ default: m.TrashView })));
 export const TopicView = lazy(() => import('../views/TopicView.tsx').then((m) => ({ default: m.TopicView })));
 export const CapsulesView = lazy(() => import('../views/CapsulesView.tsx').then((m) => ({ default: m.CapsulesView })));
@@ -18,6 +19,7 @@ export const LazyStatsView = StatsView;
 export const LazyReviewView = ReviewView;
 export const LazyWeeklyView = WeeklyView;
 export const LazyRandomView = RandomView;
+export const LazyLearnView = LearnView;
 export const LazyTrashView = TrashView;
 export const LazyTopicView = TopicView;
 export const LazyCapsulesView = CapsulesView;

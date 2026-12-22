@@ -28,12 +28,8 @@ export function scoreBridge(content: string, keywords: readonly string[]): { sco
   return { score: matched.length, matched };
 }
 
-export function pickBridgeNotes(
-  notes: readonly NoteView[],
-  keywords: readonly string[],
-  limit = 3,
-): BridgeHit[] {
-  if (limit <= 0 || keywords.length === 0) return [];
+function matchedNotes(notes: readonly NoteView[], keywords: readonly string[]): BridgeHit[] {
+  if (keywords.length === 0) return [];
   const hits: BridgeHit[] = [];
   for (const note of notes) {
     if (note.deletedAt !== null) continue;
@@ -46,15 +42,64 @@ export function pickBridgeNotes(
       b.note.createdAt - a.note.createdAt ||
       (a.note.id < b.note.id ? -1 : a.note.id > b.note.id ? 1 : 0),
   );
-  return hits.slice(0, limit);
+  return hits;
+}
+
+export function pickBridgeNotes(notes: readonly NoteView[], keywords: readonly string[], limit = 3): BridgeHit[] {
+  if (limit <= 0) return [];
+  return matchedNotes(notes, keywords).slice(0, limit);
+}
+
+/** 与这一讲相关的全部卡片数（用于「相关 N 张」与「先看最相关的 3 张」提示） */
+export function countBridgeMatches(notes: readonly NoteView[], keywords: readonly string[]): number {
+  return matchedNotes(notes, keywords).length;
+}
+
+function plainOf(content: string): string {
+  const body = splitCardTags(content).body;
+  return richToPlain(body).replace(/\s+/g, ' ').trim();
 }
 
 /** 卡片正文 → 适合在桥接列表里展示的纯文本片段（去标签、去富文本标记、压缩空白、截断） */
 export function plainSnippet(content: string, max = 112): string {
-  const body = splitCardTags(content).body;
-  const plain = richToPlain(body).replace(/\s+/g, ' ').trim();
+  const plain = plainOf(content);
   if (plain.length <= max) return plain;
   return `${plain.slice(0, Math.max(1, max - 1)).trimEnd()}…`;
+}
+
+/**
+ * 桥接片段：长卡片不再只截开头，而是把第一个命中关键词留在可见窗口里（两侧补省略号）。
+ * 关键词靠前或没有命中时退回普通截断。
+ */
+export function bridgeSnippet(content: string, keywords: readonly string[], max = 112): string {
+  const plain = plainOf(content);
+  if (plain.length <= max) return plain;
+  const lower = plain.toLowerCase();
+  let first = -1;
+  let firstLength = 0;
+  for (const raw of keywords) {
+    const keyword = raw.trim().toLowerCase();
+    if (keyword.length === 0) continue;
+    const index = lower.indexOf(keyword);
+    if (index >= 0 && (first < 0 || index < first)) {
+      first = index;
+      firstLength = keyword.length;
+    }
+  }
+  if (first < 0 || first <= Math.floor(max * 0.4)) {
+    return `${plain.slice(0, Math.max(1, max - 1)).trimEnd()}…`;
+  }
+  const budget = Math.max(4, max - 2);
+  let start = Math.max(0, first - Math.floor(budget * 0.3));
+  let end = Math.min(plain.length, Math.max(start + budget, first + firstLength));
+  if (end - start > budget) end = start + budget;
+  if (end >= plain.length) {
+    end = plain.length;
+    start = Math.max(0, end - budget);
+  }
+  const prefix = start > 0 ? '…' : '';
+  const suffix = end < plain.length ? '…' : '';
+  return `${prefix}${plain.slice(start, end).trim()}${suffix}`;
 }
 
 function escapeRegExp(text: string): string {

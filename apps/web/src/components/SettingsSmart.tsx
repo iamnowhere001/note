@@ -10,7 +10,13 @@ import {
   type SmartDemoSampleId,
 } from '../design/settingsCopy.ts';
 import { findRelated } from '../domain/notes/related.ts';
-import { readRelatedEnabled, subscribeSmartPrefs, writeRelatedEnabled } from '../domain/prefs/smartPrefs.ts';
+import {
+  readRelatedEnabled,
+  readWalkGuideEnabled,
+  subscribeSmartPrefs,
+  writeRelatedEnabled,
+  writeWalkGuideEnabled,
+} from '../domain/prefs/smartPrefs.ts';
 import { IconSparkles } from './Icon.tsx';
 import { Segmented, SettingsGroup, SettingsRow, Switch } from './SettingsPrimitives.tsx';
 
@@ -25,7 +31,15 @@ const DEMO_SAMPLE_OPTIONS = SMART_DEMO_SAMPLES.map((sample) => ({ value: sample.
 
 export function SettingsSmart() {
   const [related, setRelated] = useState(readRelatedEnabled);
-  useEffect(() => subscribeSmartPrefs(() => setRelated(readRelatedEnabled())), []);
+  const [walkGuide, setWalkGuide] = useState(readWalkGuideEnabled);
+  useEffect(
+    () =>
+      subscribeSmartPrefs(() => {
+        setRelated(readRelatedEnabled());
+        setWalkGuide(readWalkGuideEnabled());
+      }),
+    [],
+  );
   const [sampleId, setSampleId] = useState<SmartDemoSampleId>(SMART_DEMO_SAMPLES[0].id);
   const sample = SMART_DEMO_SAMPLES.find((item) => item.id === sampleId) ?? SMART_DEMO_SAMPLES[0];
   // 关闭时不做任何向量计算与结果渲染，与卡片上的行为保持一致
@@ -75,6 +89,20 @@ export function SettingsSmart() {
             desc={COPY.smartRelatedDesc}
           >
             <Switch checked={related} label={COPY.smartRelatedLabel} onChange={(next) => writeRelatedEnabled(next)} />
+          </SettingsRow>
+
+          <SettingsRow
+            title={
+              <span className="smart-cap-title">
+                {COPY.walkGuideSettingTitle}
+                <span className={`smart-state${walkGuide ? ' is-on' : ''}`}>
+                  {walkGuide ? COPY.smartStateOn : COPY.smartStateOff}
+                </span>
+              </span>
+            }
+            desc={COPY.walkGuideSettingDesc}
+          >
+            <Switch checked={walkGuide} label={COPY.walkGuideSettingTitle} onChange={(next) => writeWalkGuideEnabled(next)} />
           </SettingsRow>
 
           <div className={`smart-demo${related ? '' : ' is-off'}`} role="group" aria-label={COPY.smartDemoTitle}>

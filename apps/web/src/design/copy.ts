@@ -4,6 +4,7 @@ import { SETTINGS_COPY } from './settingsCopy.ts';
 import { CATEGORY_COPY } from './categoryCopy.ts';
 import { VIEWER_COPY } from './viewerCopy.ts';
 import { LEARN_COPY } from './learnCopy.ts';
+import { WALK_COPY } from './walkCopy.ts';
 export { fontSizeOption } from './settingsCopy.ts';
 export * from './copyTemplates.ts';
 export * from './learnCopy.ts';
@@ -49,6 +50,10 @@ export const COPY = {
   reviewRhythmDesc: '久未回顾的卡片权重更高；刚看过的卡片隔几天再出现，仍按日稳定、可换一批。',
   reviewRhythmHint: '关闭后与原来的选卡方式完全一致；已回顾记录只保存在这台设备上。',
   weeklyTitle: '每周回顾',
+  weeklyFolioLabel: '这一周概览',
+  weeklyStoryKicker: '周记',
+  weeklySealLabel: '常写',
+  weeklyPicksStable: '同一周每次来，都是这三张。',
   weeklyEmpty: '这一周还没有写下卡片。什么时候想记，都可以回来。',
   weeklyWeekEmpty: '这一周没有写下卡片。',
   weeklyStatNotes: '本周卡片',
@@ -500,8 +505,7 @@ export const COPY = {
   clearImageCache: '清理图片缓存',
   ...SETTINGS_COPY,
   ...CATEGORY_COPY,
-  ...VIEWER_COPY,
-  ...LEARN_COPY,
+  ...VIEWER_COPY, ...LEARN_COPY, ...WALK_COPY,
 } as const;
 
 export function composerCountLabel(count: number): string {
@@ -558,13 +562,10 @@ export function syncStatusText(state: {
   return state.lastSyncAt !== null ? COPY.syncDone : '';
 }
 
-/** 正文长度限额提示（输入台与卡片编辑共用同一套口径） */
-
 export function imageThumbLabel(index: number, total: number): string {
   return total > 1 ? `查看第 ${index} 张原图（共 ${total} 张）` : COPY.imageViewerLabel;
 }
 
-/** 首页空态：仅回收站里还有卡片时给出真实数量 */
 export function updateErrorDesc(stage: 'check' | 'download', code: string): string {
   if (stage === 'check') {
     if (code === 'unsupported') return COPY.updateErrUnsupported;

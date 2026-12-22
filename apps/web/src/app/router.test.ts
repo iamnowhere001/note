@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { NavKey } from '../components/Sidebar.tsx';
 import { categoryHash, dateHash, parseHash, weeklyHash } from './router.ts';
 
-const plain = (view: NavKey) => ({ view, tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null, categoryKey: null });
+const plain = (view: NavKey) => ({ view, tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null, categoryKey: null, learnId: null });
 
 describe('hash 路由解析', () => {
   it('识别各视图与带编码的标签 / 主题 / 定位卡片', () => {
@@ -54,6 +54,15 @@ describe('hash 路由解析', () => {
 
   it('空主题 id 回落到时间线', () => {
     expect(parseHash('#/topic/')).toEqual(plain('all'));
+  });
+
+  it('学习路由：地图、体检与讲次深链，非法编码不抛异常', () => {
+    expect(parseHash('#/learn')).toEqual(plain('learn'));
+    expect(parseHash('#/learn/')).toEqual(plain('learn'));
+    expect(parseHash('#/learn/check')).toEqual({ ...plain('learn'), learnId: 'check' });
+    expect(parseHash('#/learn/icap')).toEqual({ ...plain('learn'), learnId: 'icap' });
+    expect(parseHash('#/learn/%zz')).toEqual({ ...plain('learn'), learnId: '%zz' });
+    expect(() => parseHash('#/learn/%E0%A4%A')).not.toThrow();
   });
 
   it('每周回顾周路由：任意该周日期归一化到周一，非法或未来格式回落本周', () => {

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * headless Chromium 截图核对（pnpm screenshot [场景…] [--out 目录]）。
- * 场景：home / tag / menu / search / settings / smart / transfer / storage / stats / weekly。每个场景输出 3 张：
+ * 场景：home / tag / menu / search / settings / smart / transfer / storage / stats / weekly / learn / random / walk / walk-summary / walk-drift。每个场景输出 3 张：
  * desktop-light（1440×900）、desktop-dark、mobile-light（390×844）。
  * 自启 Vite 开发服务器（独立端口 5391），结束自动关闭；控制台只打印汇总与失败项（≤ 10 行）。
  */
@@ -10,7 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 
-const ALL = ['home', 'tag', 'menu', 'search', 'settings', 'smart', 'transfer', 'storage', 'stats', 'weekly'];
+const ALL = ['home', 'tag', 'menu', 'search', 'settings', 'smart', 'transfer', 'storage', 'stats', 'weekly', 'learn', 'learn-lesson', 'random', 'walk', 'walk-summary', 'walk-drift'];
 const args = process.argv.slice(2);
 const outIdx = args.indexOf('--out');
 const outDir = outIdx >= 0 ? args[outIdx + 1] : '.screenshots/latest';
@@ -63,6 +63,32 @@ const PROFILES = [
 
 const sendKey = process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter';
 
+// 随机漫步需要内容相关的卡片才会出现「循迹」候选：在基础种子上补两张与 #产品 卡相关的旧卡片
+async function seedWalkNotes(page) {
+  await page.evaluate(() => { location.hash = '#/'; });
+  await page.waitForTimeout(220);
+  const composer = page.locator('[aria-label="卡片内容"][contenteditable]');
+  const extra = [
+    '#产品 随机漫步应该沿着内容线索走，每一步都说明两张卡片为什么相近，以及相关度是多少。',
+    '#产品 随机漫步的线索来自共享标签与共同短语；循迹时按相关度走向下一张，随缘时纯随机。',
+  ];
+  for (const text of extra) {
+    await composer.click();
+    await composer.fill(text);
+    await composer.press('Escape');
+    await composer.press(sendKey);
+    await page.waitForTimeout(160);
+  }
+}
+
+async function openWalkCover(page) {
+  await page.evaluate(() => { sessionStorage.removeItem('note.walk.session'); });
+  await page.evaluate(() => { location.hash = '#/'; });
+  await page.waitForTimeout(200);
+  await page.evaluate(() => { location.hash = '#/random'; });
+  await page.waitForTimeout(320);
+}
+
 async function runScenario(page, scenario) {
   await page.keyboard.press('Escape');
   if (scenario === 'home') await page.evaluate(() => { location.hash = '#/'; });
@@ -81,6 +107,30 @@ async function runScenario(page, scenario) {
   }
   if (scenario === 'stats') await page.evaluate(() => { location.hash = '#/stats'; });
   if (scenario === 'weekly') await page.evaluate(() => { location.hash = '#/weekly'; });
+  if (scenario === 'learn') await page.evaluate(() => { location.hash = '#/learn'; });
+  if (scenario === 'learn-lesson') await page.evaluate(() => { location.hash = '#/learn/icap'; });
+  if (scenario === 'random') {
+    await seedWalkNotes(page);
+    await openWalkCover(page);
+  }
+  if (scenario === 'walk' || scenario === 'walk-summary' || scenario === 'walk-drift') {
+    await seedWalkNotes(page);
+    await openWalkCover(page);
+    if (scenario === 'walk-drift') {
+      await page.getByRole('button', { name: '随缘' }).first().click();
+    }
+    await page.getByRole('button', { name: '开始漫步' }).click();
+    await page.waitForTimeout(380);
+    const nextBtn = page.getByRole('button', { name: '下一条' });
+    if ((await nextBtn.count()) > 0 && (await nextBtn.first().isEnabled())) {
+      await nextBtn.first().click();
+      await page.waitForTimeout(420);
+    }
+    if (scenario === 'walk-summary') {
+      await page.getByRole('button', { name: '收步' }).click();
+      await page.waitForTimeout(360);
+    }
+  }
   if (scenario === 'menu') {
     await page.evaluate(() => { location.hash = '#/'; });
     await page.waitForTimeout(200);
@@ -120,7 +170,7 @@ async function runProfile(browser, profile, failures) {
     for (const scenario of scenarios) {
       try {
         await runScenario(page, scenario);
-        await page.screenshot({ path: join(outDir, `${scenario}-${profile.name}.png`) });
+        await page.screenshot({ path: join(outDir, `${scenario}-${profile.name}.png`), fullPage: scenario === 'learn-lesson' });
       } catch (e) {
         failures.push(`${scenario}/${profile.name}: ${String(e).split('\n')[0].slice(0, 140)}`);
       }

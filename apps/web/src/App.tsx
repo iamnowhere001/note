@@ -15,7 +15,7 @@ import { ToastView, type ToastState } from './components/Toast.tsx';
 import { TagView } from './views/TagView.tsx';
 import { HomeView } from './views/HomeView.tsx';
 import { dateHash, parseHash, weeklyHash, type Route } from './app/router.ts';
-import { LazyCapsulesView as CapsulesView, LazyConflictView as ConflictView, LazyHistoryDialog as HistoryDialog, LazyOnThisDayView as OnThisDayView, LazyRandomView as RandomView, LazyReviewView as ReviewView, LazySettingsView as SettingsView, LazyStatsView as StatsView, LazyTopicView as TopicView, LazyTrashView as TrashView, LazyWeeklyView as WeeklyView } from './app/lazyViews.ts';
+import { LazyCapsulesView as CapsulesView, LazyConflictView as ConflictView, LazyHistoryDialog as HistoryDialog, LazyLearnView as LearnView, LazyOnThisDayView as OnThisDayView, LazyRandomView as RandomView, LazyReviewView as ReviewView, LazySettingsView as SettingsView, LazyStatsView as StatsView, LazyTopicView as TopicView, LazyTrashView as TrashView, LazyWeeklyView as WeeklyView } from './app/lazyViews.ts';
 import { useTheme } from './hooks/useTheme.ts';
 import { useFontPrefs } from './hooks/useFontPrefs.ts';
 import { watchTodayReview } from './domain/review/reviewStatus.ts';
@@ -198,7 +198,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   // 设置是覆盖在应用之上的弹窗：记住打开前的视图与 hash，关闭后原样回到那里
   const settingsOpen = route.view === 'settings';
   const lastView = useRef<{ route: Route; hash: string }>({
-    route: { view: 'all', tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null, categoryKey: null },
+    route: { view: 'all', tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null, categoryKey: null, learnId: null },
     hash: '#/',
   });
   useEffect(() => {
@@ -326,7 +326,9 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           ? `topic:${base.topicId}`
           : base.view === 'weekly'
             ? `weekly:${base.weekKey ?? 'current'}`
-            : base.view;
+            : base.view === 'learn'
+              ? `learn:${base.learnId ?? 'map'}`
+              : base.view;
 
   useViewScrollReset(viewKey, base.view === 'all' && base.focusId !== null);
   useSidebarDrawer(sidebarOpen, setSidebarOpen);
@@ -491,6 +493,16 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
               />
             )}
             {base.view === 'random' && <RandomView notes={shownNotes} now={now} onBack={() => navigate('#/')} {...actions} />}
+            {base.view === 'learn' && (
+              <LearnView
+                learnId={base.learnId}
+                notes={visible}
+                now={now}
+                onCreate={createNote}
+                onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
+                onNavigate={navigate}
+              />
+            )}
             {base.view === 'stats' && <StatsView notes={visible} now={now} onTag={onTag} onDate={onSelectDate} />}
             {base.view === 'capsules' && (
               <CapsulesView

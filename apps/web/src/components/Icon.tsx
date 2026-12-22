@@ -64,6 +64,27 @@ export function IconShuffle({ size = 16, className }: IconProps) {
   );
 }
 
+/** 罗盘：随机漫步的封面与小结（一枚指针，不设终点） */
+export function IconCompass({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M15.6 8.4 13.4 13.4 8.4 15.6 10.6 10.6Z" />
+    </svg>
+  );
+}
+
+/** 轨迹：循迹步法（两枚节点，由一条弯线相连） */
+export function IconRoute({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <circle cx="6" cy="18" r="2.2" />
+      <circle cx="18" cy="6" r="2.2" />
+      <path d="M8.2 17.2c4.6-.6 1.6-6.2 4-8.4 1-1 2.2-1.4 3.6-1.4" />
+    </svg>
+  );
+}
+
 export function IconChart({ size = 16, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>

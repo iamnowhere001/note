@@ -209,10 +209,32 @@ export function scoreCheck(rawAnswers: readonly number[]): CheckResult {
   return { answers, dimensions, recommended };
 }
 
+/** 三问画像的亮点与短板：最高/最低维度（同分按维度顺序），全平时 even 为 true */
+export function checkHighlights(dimensions: readonly CheckDimensionScore[]): {
+  best: CheckDimensionScore;
+  weakest: CheckDimensionScore;
+  even: boolean;
+} {
+  if (dimensions.length === 0) throw new Error('checkHighlights 需要至少一个维度');
+  let best = dimensions[0]!;
+  let weakest = dimensions[0]!;
+  for (const dim of dimensions) {
+    if (dim.percent > best.percent) best = dim;
+    if (dim.percent < weakest.percent) weakest = dim;
+  }
+  return { best, weakest, even: best.percent === weakest.percent };
+}
+
 export interface CheckStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
+}
+
+/** 一次体检记录：九题答案 + 完成时间（0 表示旧版本仅存答案数组、无时间） */
+export interface CheckRecord {
+  answers: number[];
+  at: number;
 }
 
 const CHECK_KEY = 'note.learn.check';
@@ -237,25 +259,52 @@ export function normalizeCheckAnswers(raw: unknown): number[] | null {
   return out;
 }
 
-export function readCheckAnswers(storage: CheckStorage | null = defaultStorage()): number[] | null {
+/** 兼容旧格式（纯答案数组）与新格式（{ answers, at }） */
+export function normalizeCheckRecord(raw: unknown): CheckRecord | null {
+  if (Array.isArray(raw)) {
+    const answers = normalizeCheckAnswers(raw);
+    return answers ? { answers, at: 0 } : null;
+  }
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  const answers = normalizeCheckAnswers(obj.answers);
+  if (!answers) return null;
+  const at = typeof obj.at === 'number' && Number.isFinite(obj.at) && obj.at > 0 ? obj.at : 0;
+  return { answers, at };
+}
+
+export function readCheckRecord(storage: CheckStorage | null = defaultStorage()): CheckRecord | null {
   if (!storage) return null;
   try {
     const raw = storage.getItem(CHECK_KEY);
     if (!raw) return null;
-    return normalizeCheckAnswers(JSON.parse(raw) as unknown);
+    return normalizeCheckRecord(JSON.parse(raw) as unknown);
   } catch {
     return null;
   }
 }
 
-export function saveCheckAnswers(answers: readonly number[], storage: CheckStorage | null = defaultStorage()): void {
+export function saveCheckRecord(
+  answers: readonly number[],
+  at: number = Date.now(),
+  storage: CheckStorage | null = defaultStorage(),
+): void {
   const valid = normalizeCheckAnswers([...answers]);
   if (!storage || !valid) return;
+  const safeAt = Number.isFinite(at) && at > 0 ? Math.round(at) : 0;
   try {
-    storage.setItem(CHECK_KEY, JSON.stringify(valid));
+    storage.setItem(CHECK_KEY, JSON.stringify({ answers: valid, at: safeAt }));
   } catch {
     // 本地存储不可用时静默降级：结果仍留在当前会话
   }
+}
+
+export function readCheckAnswers(storage: CheckStorage | null = defaultStorage()): number[] | null {
+  return readCheckRecord(storage)?.answers ?? null;
+}
+
+export function saveCheckAnswers(answers: readonly number[], storage: CheckStorage | null = defaultStorage()): void {
+  saveCheckRecord(answers, Date.now(), storage);
 }
 
 export function clearCheckAnswers(storage: CheckStorage | null = defaultStorage()): void {

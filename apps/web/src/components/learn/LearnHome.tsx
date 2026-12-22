@@ -1,4 +1,5 @@
-import { COPY, learnMinutes, learnProgressSummary } from '../../design/copy.ts';
+import { COPY, learnCheckLastSummary, learnMinutes, learnProgressSummary } from '../../design/copy.ts';
+import type { CheckResult } from '../../domain/learn/check.ts';
 import { CHAPTERS, LESSONS, lessonOrder, lessonsByChapter, suggestLesson } from '../../domain/learn/lessons.ts';
 import type { LearnProgress } from '../../domain/learn/progress.ts';
 import { IconShuffle, IconSparkles } from '../Icon.tsx';
@@ -6,18 +7,28 @@ import { LearnTriad } from './LearnTriad.tsx';
 
 interface Props {
   progress: LearnProgress;
-  hasCheck: boolean;
+  lastCheck: CheckResult | null;
   onOpenLesson: (id: string) => void;
   onRandom: () => void;
   onCheck: () => void;
 }
 
 /** 学习 · 卷首与九讲地图：三问罗盘 + 三卷九讲卡片 + 学习体检入口 */
-export function LearnHome({ progress, hasCheck, onOpenLesson, onRandom, onCheck }: Props) {
+export function LearnHome({ progress, lastCheck, onOpenLesson, onRandom, onCheck }: Props) {
   const readCount = LESSONS.filter((lesson) => progress.read.includes(lesson.id)).length;
   const practicedCount = LESSONS.filter((lesson) => progress.practiced.includes(lesson.id)).length;
   const next = suggestLesson(progress.read, progress.practiced);
   const started = readCount > 0 || practicedCount > 0;
+  const allRead = readCount === LESSONS.length;
+  const allPracticed = practicedCount === LESSONS.length;
+  const ctaLabel = !started
+    ? COPY.learnStart
+    : allRead && allPracticed
+      ? `${COPY.learnRestart} · ${next.title}`
+      : allRead
+        ? `${COPY.learnPracticeNext} · ${next.title}`
+        : `${COPY.learnContinue} · ${next.title}`;
+  const checkSummary = lastCheck ? learnCheckLastSummary(lastCheck.dimensions) : COPY.learnCheckEntrySub;
 
   return (
     <div className="learn-page learn-home">
@@ -34,7 +45,7 @@ export function LearnHome({ progress, hasCheck, onOpenLesson, onRandom, onCheck 
           <p className="learn-cover-sub">{COPY.learnCoverSub}</p>
           <div className="learn-cover-actions">
             <button type="button" className="btn btn-primary" onClick={() => onOpenLesson(next.id)}>
-              {started ? `${COPY.learnContinue} · ${next.title}` : COPY.learnStart}
+              {ctaLabel}
             </button>
             <button type="button" className="btn btn-line" onClick={onRandom}>
               <IconShuffle size={14} />
@@ -99,10 +110,10 @@ export function LearnHome({ progress, hasCheck, onOpenLesson, onRandom, onCheck 
         </span>
         <div className="learn-check-banner-copy">
           <h2 className="learn-check-banner-title">{COPY.learnCheckTitle}</h2>
-          <p className="learn-check-banner-text">{COPY.learnCheckEntrySub}</p>
+          <p className="learn-check-banner-text">{checkSummary}</p>
         </div>
         <button type="button" className="btn btn-line" onClick={onCheck}>
-          {hasCheck ? COPY.learnCheckEntryHas : COPY.learnCheckEntryAction}
+          {lastCheck ? COPY.learnCheckEntryHas : COPY.learnCheckEntryAction}
         </button>
       </section>
     </div>

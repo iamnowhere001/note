@@ -66,6 +66,31 @@ export function weeklyTopTagHint(name: string): string {
   return `最常用 #${name}`;
 }
 
+/** 周记首句：把活跃天数与写得最多的一天写成一句人话（不出现连续/坚持类施压词） */
+export function weeklyStory(activeDays: number, peakWeekday: string | null): string {
+  if (activeDays <= 0) return '这一周还没有动笔。';
+  if (activeDays >= 7) {
+    return peakWeekday ? `这一周，你每天都动笔，${peakWeekday}写得最多。` : '这一周，你每天都动笔。';
+  }
+  if (activeDays === 1) return peakWeekday ? `这一周，你在${peakWeekday}动了笔。` : '这一周，你动了一次笔。';
+  return peakWeekday ? `这一周，你在 ${activeDays} 天里动笔，${peakWeekday}写得最多。` : `这一周，你在 ${activeDays} 天里动笔。`;
+}
+
+/** 留白日的温和提示（只在确实有过去的日子没写时出现） */
+export function weeklyRestNote(restDays: number): string {
+  return restDays === 1 ? '另一天留白，也没关系。' : `另外 ${restDays} 天留白，也没关系。`;
+}
+
+/** 周签（日历撕页）月栏：12月 */
+export function weeklySlipMonth(month: number): string {
+  return `${month}月`;
+}
+
+/** 周签尾注：同月只写日（—20），跨月带月份（—1.3） */
+export function weeklySlipEnd(crossMonth: boolean, month: number, day: number): string {
+  return crossMonth ? `—${month}.${day}` : `—${day}`;
+}
+
 export function weeklyTagsMeta(total: number, shown: number): string {
   return total > shown ? `共 ${total} 个标签，显示前 ${shown} 个` : `共 ${total} 个标签`;
 }
