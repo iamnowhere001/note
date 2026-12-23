@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import type { AnnotationInput } from '../domain/ai/annotation.ts';
 import type { LlmConfig } from '../domain/ai/llmConfig.ts';
 import { buildCognitiveMap, type MapNoteInput } from '../domain/map/cognitiveMap.ts';
 import type { GuideInput } from '../domain/walk/guide.ts';
 import {
   chatCompletion,
+  requestAnnotation,
   requestGuideAnnotation,
   requestMapInsight,
   testLlmConnection,
@@ -32,6 +34,18 @@ function mockFetch(handler: (url: string, init: RequestInit) => Response | Promi
 }
 
 function guideInput(extra: Partial<GuideInput> = {}): GuideInput {
+  return {
+    noteId: 'n1',
+    content: '今天的卡片正文',
+    ageDays: 3,
+    sharedClues: ['上下文'],
+    sharedTags: ['产品'],
+    prevContent: null,
+    ...extra,
+  };
+}
+
+function annotationInput(extra: Partial<AnnotationInput> = {}): AnnotationInput {
   return {
     noteId: 'n1',
     content: '今天的卡片正文',
@@ -188,6 +202,57 @@ describe('大模型 API 客户端：直连用户端点、脱敏错误与按需�
       ok: false,
       code: 'empty_reply',
     });
+  });
+
+  it('大模型批注：用 buildAnnotationPrompt 的最少片段发请求，按输出契约归一提问并返回结果', async () => {
+    const { calls, fetchImpl } = mockFetch(() =>
+      jsonResponse({ model: 'ann-model', choices: [{ message: { content: '「这句话反过来也成立吗？」\n解释：……' } }] }),
+    );
+    const res = await requestAnnotation(CONFIG, annotationInput(), { fetchImpl } as ChatOptions);
+    expect(res).toEqual({
+      status: 'ok',
+      annotation: { text: '这句话反过来也成立吗？', model: 'ann-model', at: expect.any(Number) },
+    });
+    const body = JSON.parse(String(calls[0]!.init.body)) as { messages: Array<{ content: string }>; max_tokens?: number; temperature?: number };
+    expect(body.messages[1]!.content).toContain('今天的卡片正文');
+    expect(body.messages[1]!.content).toContain('「上下文」');
+    expect(body.max_tokens).toBeUndefined();
+    expect(body.temperature).toBeUndefined();
+    // 一句话批注关闭思考模式，返回更快
+    expect((body as { thinking?: unknown }).thinking).toEqual({ type: 'disabled' });
+  });
+
+  it('大模型批注：空白与只有思考块判为空正文；沉默哨兵与陈述句分别返回 silence / invalid_output', async () => {
+    const blank = mockFetch(() => jsonResponse({ choices: [{ message: { content: '   ' } }] }));
+    expect(await requestAnnotation(CONFIG, annotationInput(), { fetchImpl: blank.fetchImpl })).toEqual({
+      status: 'error',
+      code: 'empty_reply',
+    });
+    const thinkingOnly = mockFetch(() => jsonResponse({ choices: [{ message: { content: '<think>只想不答</think>' } }] }));
+    expect(await requestAnnotation(CONFIG, annotationInput(), { fetchImpl: thinkingOnly.fetchImpl })).toEqual({
+      status: 'error',
+      code: 'empty_reply',
+    });
+    const silence = mockFetch(() => jsonResponse({ choices: [{ message: { content: '无' } }] }));
+    expect(await requestAnnotation(CONFIG, annotationInput(), { fetchImpl: silence.fetchImpl })).toEqual({ status: 'silence' });
+    const statement = mockFetch(() => jsonResponse({ choices: [{ message: { content: '这段写得很有洞察力。' } }] }));
+    expect(await requestAnnotation(CONFIG, annotationInput(), { fetchImpl: statement.fetchImpl })).toEqual({
+      status: 'error',
+      code: 'invalid_output',
+    });
+  });
+
+  it('大模型批注：请求体只携带截断后的最少片段，不整张外发', async () => {
+    const { calls, fetchImpl } = mockFetch(() => jsonResponse({ choices: [{ message: { content: '这句反过来也成立吗？' } }] }));
+    await requestAnnotation(CONFIG, annotationInput({ content: `${'甲'.repeat(900)}${'乙'.repeat(900)}`, prevContent: '上'.repeat(400) }), {
+      fetchImpl,
+    });
+    const body = JSON.parse(String(calls[0]!.init.body)) as { messages: Array<{ content: string }> };
+    const user = body.messages[1]!.content;
+    expect(user.length).toBeLessThan(1700);
+    expect(user).toContain('中略');
+    expect(user).not.toContain('乙'.repeat(450));
+    expect(user).not.toContain('上'.repeat(300));
   });
 
   it('认知地图解读：提取 JSON、校验高地命名并按地图结构回传', async () => {

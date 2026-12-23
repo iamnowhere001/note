@@ -13,24 +13,28 @@ function memStorage(initial: Record<string, string>): LlmCacheStorage & { data: 
   };
 }
 
-describe('大模型本机缓存清理：只清批注与解读，不碰卡片和其它偏好（ADR-0032）', () => {
-  it('识别两类大模型缓存键', () => {
+describe('大模型本机缓存清理：只清批注与解读，不碰卡片和其它偏好（ADR-0032 / ADR-0033）', () => {
+  it('识别批注 v2、旧版漫步批注与地图解读三类大模型缓存键；不碰 API Key 与偏好', () => {
+    expect(isLlmCacheKey('note.annot.v2.n1.abc')).toBe(true);
     expect(isLlmCacheKey('note.walk.guide.n1.abc')).toBe(true);
     expect(isLlmCacheKey('note.map.ai.xyz')).toBe(true);
+    expect(isLlmCacheKey('note.llm.notice.v1')).toBe(false);
     expect(isLlmCacheKey('note.smart.related')).toBe(false);
     expect(isLlmCacheKey('note.llm.apiKey')).toBe(false);
   });
 
-  it('只移除大模型缓存并返回条数；其它键保留', () => {
+  it('只移除大模型缓存并返回条数；其它键保留（含旧版缓存）', () => {
     const s = memStorage({
+      'note.annot.v2.n1.a': '0',
       'note.walk.guide.n1.a': '1',
       'note.walk.guide.n2.b': '2',
       'note.map.ai.k': '3',
+      'note.llm.notice.v1': '1',
       'note.smart.related': 'off',
       'note.llm.apiKey': 'secret',
     });
-    expect(clearLlmCaches(s)).toBe(3);
-    expect([...s.data.keys()].sort()).toEqual(['note.llm.apiKey', 'note.smart.related']);
+    expect(clearLlmCaches(s)).toBe(4);
+    expect([...s.data.keys()].sort()).toEqual(['note.llm.apiKey', 'note.llm.notice.v1', 'note.smart.related']);
     expect(clearLlmCaches(s)).toBe(0);
     expect(clearLlmCaches(null)).toBe(0);
   });

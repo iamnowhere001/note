@@ -10,6 +10,7 @@ import { TRASH_COPY } from './trashCopy.ts'; import { STATS_COPY } from './stats
 import { RELATED_COPY } from './relatedCopy.ts';
 import { HOME_COPY } from './homeCopy.ts';
 import { LLM_COPY } from './llmCopy.ts';
+import { ANNOTATION_COPY } from './annotationCopy.ts';
 export { fontSizeOption } from './settingsCopy.ts';
 export * from './copyTemplates.ts'; export * from './statsCopy.ts';
 export * from './relatedCopy.ts';
@@ -493,7 +494,7 @@ export const COPY = {
   ...CATEGORY_COPY,
   ...COMPOSER_COPY,
   ...VIEWER_COPY, ...LEARN_COPY, ...WALK_COPY, ...MAP_COPY,
-...TRASH_COPY, ...STATS_COPY, ...RELATED_COPY, ...HOME_COPY, ...LLM_COPY,
+...TRASH_COPY, ...STATS_COPY, ...RELATED_COPY, ...HOME_COPY, ...LLM_COPY, ...ANNOTATION_COPY,
 } as const;
 
 export function composerCountLabel(count: number): string {

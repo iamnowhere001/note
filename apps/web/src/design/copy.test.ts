@@ -42,6 +42,7 @@ import {
   updateSizeLabel,
   updateSpeedLabel,
 } from './copy.ts';
+import { annotAboutMeta, annotPreviewBody, annotPreviewTitle, annotTimeLabel } from './annotationCopy.ts';
 import {
   statsAvgHint,
   statsBarTip,
@@ -337,9 +338,37 @@ const REQUIRED_KEYS = [
   'walkDeadEnd',
   'walkEmptyScope',
   'walkGuideSettingTitle',
+  'annotAsk',
+  'annotAgain',
+  'annotBadge',
+  'annotShowLocal',
+  'annotBackAi',
+  'annotSilence',
+  'annotAboutTitle',
+  'annotAbout1',
+  'annotAbout2',
+  'annotAbout3',
+  'annotClearOne',
+  'annotPreviewSend',
+  'annotPreviewCancel',
+  'annotRetry',
+  'annotSettingsNote',
 ] as const;
 
 describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
+  it('批注文案模板：预览说清发送对象与片段，关于批注给出模型与相对时间', () => {
+    expect(annotPreviewTitle('DeepSeek', 'deepseek-flash')).toBe('会发送给 DeepSeek（deepseek-flash）：');
+    expect(annotPreviewBody({ chars: 320, hasPrev: true, clues: 2 })).toBe('这张卡片（约 320 字）、上一张片段、共享线索 2 条');
+    expect(annotPreviewBody({ chars: 18, hasPrev: false, clues: 0 })).toBe('这张卡片（约 18 字）');
+    const now = 1_000_000_000;
+    expect(annotTimeLabel(now - 10_000, now)).toBe('刚刚');
+    expect(annotTimeLabel(now - 3 * 60_000, now)).toBe('3 分钟前');
+    expect(annotTimeLabel(now - 2 * 3_600_000, now)).toBe('2 小时前');
+    expect(annotTimeLabel(now - 3 * 86_400_000, now)).toBe('3 天前');
+    expect(annotAboutMeta('deepseek-flash', now - 10_000, now)).toBe('本次：deepseek-flash · 刚刚');
+    expect(annotAboutMeta(null, now, now)).toBe('本次：未知模型 · 刚刚');
+  });
+
   it('状态表要求的键全部存在且非空', () => {
     for (const key of REQUIRED_KEYS) {
       expect(typeof COPY[key], `missing copy key: ${key}`).toBe('string');

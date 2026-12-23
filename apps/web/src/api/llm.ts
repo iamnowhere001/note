@@ -13,6 +13,13 @@ import {
   type MapAiCache,
 } from '../domain/map/mapInsight.ts';
 import {
+  buildAnnotationPrompt,
+  parseAnnotationReply,
+  writeAnnotation,
+  type AnnotationInput,
+  type AnnotationResult,
+} from '../domain/ai/annotation.ts';
+import {
   buildGuidePrompt,
   writeLlmGuide,
   type GuideInput,
@@ -129,6 +136,30 @@ export async function requestGuideAnnotation(
   if (!text) return { ok: false, code: 'invalid_output' };
   const line = writeLlmGuide(input.noteId, input.content, { text, model: res.model ?? undefined });
   return line ? { ok: true, value: line } : { ok: false, code: 'invalid_output' };
+}
+
+/** 大模型批注（ADR-0033）：用 buildAnnotationPrompt 的最少片段请求 → 输出契约校验 → 写本机缓存 v2
+ *  - 沉默哨兵不写缓存、不算错误；写入失败仍返回本次结果；错误只回分类码 */
+export async function requestAnnotation(
+  config: LlmConfig,
+  input: AnnotationInput,
+  options: ChatOptions = {},
+): Promise<AnnotationResult> {
+  const prompt = buildAnnotationPrompt(input);
+  const res = await chatCompletion(
+    config,
+    [
+      { role: 'system', content: prompt.system },
+      { role: 'user', content: prompt.user },
+    ],
+    { timeoutMs: 60_000, ...withFastThinking(config, options) },
+  );
+  if (!res.ok) return { status: 'error', code: res.code };
+  const reply = parseAnnotationReply(res.text, res.model);
+  if (reply.status !== 'ok') return reply;
+  const saved = writeAnnotation(input.noteId, input.content, { text: reply.text, model: reply.model ?? undefined });
+  const annotation = saved ?? { text: reply.text, at: Date.now(), ...(reply.model ? { model: reply.model } : {}) };
+  return { status: 'ok', annotation };
 }
 
 /** 认知地图「用大模型解读」：用 buildMapPrompt 限定的高地信息与代表卡片摘录请求 → 校验 JSON → 写本机缓存 */

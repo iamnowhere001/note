@@ -1,0 +1,265 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ANNOTATION_CACHE_MAX,
+  ANNOTATION_CACHE_PREFIX,
+  ANNOTATION_CONTENT_MAX,
+  ANNOTATION_NOTICE_KEY,
+  ANNOTATION_PREV_MAX,
+  ANNOTATION_TEXT_MAX,
+  annotationCacheKey,
+  annotationNoticeSeen,
+  annotationSendSummary,
+  buildAnnotationPrompt,
+  clampAnnotationText,
+  clipAnnotationContent,
+  hashText,
+  isAnnotationEligible,
+  looksLikeQuestion,
+  markAnnotationNoticeSeen,
+  parseAnnotationReply,
+  readAnnotation,
+  removeAnnotation,
+  removeAnnotationsForNote,
+  writeAnnotation,
+  type AnnotationInput,
+  type AnnotationStorage,
+} from './annotation.ts';
+
+// 测试辅助：仅在本地列出所有注解缓存键，不参与生产逻辑
+function annotateCacheKeys(storage: AnnotationStorage): string[] {
+  const keys: string[] = [];
+  if (typeof storage.key !== 'function' || typeof storage.length !== 'number') return keys;
+  for (let i = 0; i < storage.length; i += 1) {
+    const key = storage.key(i);
+    if (key === null) continue;
+    if (key.startsWith(ANNOTATION_CACHE_PREFIX)) keys.push(key);
+  }
+  return keys;
+}
+
+function memStorage(initial: Record<string, string> = {}): AnnotationStorage & { data: Map<string, string> } {
+  const data = new Map(Object.entries(initial));
+  return {
+    data,
+    get length() {
+      return data.size;
+    },
+    key: (index) => [...data.keys()][index] ?? null,
+    getItem: (k) => data.get(k) ?? null,
+    setItem: (k, v) => void data.set(k, v),
+    removeItem: (k) => void data.delete(k),
+  };
+}
+
+function input(extra: Partial<AnnotationInput> = {}): AnnotationInput {
+  return {
+    noteId: 'n1',
+    content: '今天的卡片正文，写下一个判断。',
+    ageDays: 3,
+    sharedClues: [],
+    sharedTags: [],
+    prevContent: null,
+    ...extra,
+  };
+}
+
+describe('大模型批注内核：输出契约、沉默与问句校验（ADR-0033）', () => {
+  it('只接受一句问句：去思考块、首行、列表符号、引号与「批注：」前缀；陈述/夸奖/建议判为 invalid_output', () => {
+    expect(parseAnnotationReply('<think>先想想</think>\n- 「这句反过来也成立吗？」\n第二行解释', 'demo-model')).toEqual({
+      status: 'ok',
+      text: '这句反过来也成立吗？',
+      model: 'demo-model',
+    });
+    expect(parseAnnotationReply('批注：这里的「应该」是谁定的？')).toEqual({
+      status: 'ok',
+      text: '这里的「应该」是谁定的？',
+      model: null,
+    });
+    expect(parseAnnotationReply('你的意思是说「应该」两个字需要具体化吗')).toMatchObject({ status: 'ok' });
+    expect(parseAnnotationReply('这段写得很有洞察力。')).toEqual({ status: 'error', code: 'invalid_output' });
+    expect(parseAnnotationReply('建议你补充一个例子并总结为三点。')).toEqual({ status: 'error', code: 'invalid_output' });
+    expect(parseAnnotationReply('   \n  ')).toEqual({ status: 'error', code: 'invalid_output' });
+    expect(looksLikeQuestion('这句话是否站得住？')).toBe(true);
+    expect(looksLikeQuestion('为什么是这样')).toBe(true);
+    expect(looksLikeQuestion('你在说教育的意义。')).toBe(false);
+  });
+
+  it('沉默哨兵：整行只有「无 / 没有 / NONE」；沉默不是错误，也不写缓存', () => {
+    expect(parseAnnotationReply('无')).toEqual({ status: 'silence' });
+    expect(parseAnnotationReply('无。')).toEqual({ status: 'silence' });
+    expect(parseAnnotationReply('NONE')).toEqual({ status: 'silence' });
+    expect(parseAnnotationReply('<think>想想</think>\n没有')).toEqual({ status: 'silence' });
+    expect(parseAnnotationReply('没有办法回答这个问题？')).toMatchObject({ status: 'ok' });
+  });
+
+  it('限长：超过 60 字优先截到最后一个问号/句号，找不到才硬截', () => {
+    const long = `${'这是一句很长很长的铺陈'.repeat(4)}，到底算不算数？${'后面还有解释'.repeat(10)}`;
+    const clipped = clampAnnotationText(long);
+    expect(clipped.length).toBeLessThanOrEqual(ANNOTATION_TEXT_MAX);
+    expect(clipped.endsWith('？')).toBe(true);
+    expect(clampAnnotationText('长'.repeat(100))).toHaveLength(ANNOTATION_TEXT_MAX);
+    expect(clampAnnotationText('  简短问句？  ')).toBe('简短问句？');
+  });
+});
+
+describe('大模型批注内核：最小片段与请求模板 v2', () => {
+  it('当前卡片 ≤ 1200 字原样；超过时取前 800 + 中略 + 后 400，总长不超过 1200', () => {
+    const short = '短卡片正文';
+    expect(clipAnnotationContent(`  ${short}  `)).toBe(short);
+    const long = `${'甲'.repeat(900)}${'乙'.repeat(900)}`;
+    const clipped = clipAnnotationContent(long);
+    expect(clipped.length).toBe(ANNOTATION_CONTENT_MAX);
+    expect(clipped.startsWith('甲'.repeat(800))).toBe(true);
+    expect(clipped).toContain('中略');
+    expect(clipped.endsWith('乙'.repeat(100))).toBe(true);
+  });
+
+  it('请求模板只含限定片段：卡片 + 可选的上一张（≤240）、线索（≤3+3）与上一句批注（≤60）', () => {
+    const prompt = buildAnnotationPrompt(
+      input({
+        content: '卡片正文',
+        ageDays: 37,
+        prevContent: `${'上'.repeat(300)}尾`,
+        sharedClues: ['上下文', '第二', '第三', '第四'],
+        sharedTags: ['产品', '读书', '设计', '多余'],
+        previousAnnotation: '上一句问法？',
+      }),
+    );
+    expect(prompt.system).toContain('只做一件事：提问');
+    expect(prompt.system).toContain('只输出一个字：无');
+    expect(prompt.user).toContain('卡片（写于 37 天前）：');
+    expect(prompt.user).toContain('卡片正文');
+    expect(prompt.user).toContain('上一张卡片');
+    expect(prompt.user).toContain('上'.repeat(ANNOTATION_PREV_MAX));
+    expect(prompt.user).not.toContain('尾');
+    expect(prompt.user).toContain('「上下文」、「第二」、「第三」');
+    expect(prompt.user).not.toContain('「第四」');
+    expect(prompt.user).toContain('#产品、#读书、#设计');
+    expect(prompt.user).not.toContain('#多余');
+    expect(prompt.user).toContain('上一句批注');
+    expect(prompt.user).toContain('「上一句问法？」');
+    const bare = buildAnnotationPrompt(input({ ageDays: 0 }));
+    expect(bare.user).toContain('卡片（今天写下）：');
+    expect(bare.user).not.toContain('上一张');
+    expect(bare.user).not.toContain('共享线索');
+    expect(bare.user).not.toContain('上一句批注');
+    const long = buildAnnotationPrompt(input({ content: `${'长'.repeat(2000)}` }));
+    expect(long.user).not.toContain('长'.repeat(ANNOTATION_CONTENT_MAX + 1));
+  });
+
+  it('发送预览概要统计截断后的字数、上一张与线索数；去空白不足 8 字不显示入口', () => {
+    expect(annotationSendSummary(input({ content: ' 短正文，七个字以内。 ', sharedClues: ['a'], sharedTags: ['b', 'c'] }))).toEqual({
+      chars: 10,
+      hasPrev: false,
+      clues: 3,
+    });
+    expect(annotationSendSummary(input({ content: 'x'.repeat(1500), prevContent: '上一张' }))).toEqual({
+      chars: ANNOTATION_CONTENT_MAX,
+      hasPrev: true,
+      clues: 0,
+    });
+    expect(isAnnotationEligible('短句')).toBe(false);
+    expect(isAnnotationEligible('   \n  短句  ')).toBe(false);
+    expect(isAnnotationEligible('这张卡片足够长到值得批注了。')).toBe(true);
+  });
+});
+
+describe('大模型批注内核：缓存 v2（提示词版本、同卡清理、100 条淘汰与单条清除）', () => {
+  it('缓存键含正文哈希与提示词版本前缀；正文变化读不到旧批注', () => {
+    expect(ANNOTATION_CACHE_PREFIX).toBe('note.annot.v2.');
+    expect(annotationCacheKey('n1', '正文一')).toBe(`${ANNOTATION_CACHE_PREFIX}n1.${hashText('正文一').toString(36)}`);
+    expect(annotationCacheKey('n1', '正文一')).not.toBe(annotationCacheKey('n1', '正文二'));
+    const s = memStorage();
+    writeAnnotation('n1', '正文一', { text: '这句能不能反过来写？', model: ' demo-llm ', at: 7 }, s);
+    expect(readAnnotation('n1', '正文一', s)).toEqual({ text: '这句能不能反过来写？', model: 'demo-llm', at: 7 });
+    expect(readAnnotation('n1', '正文二', s)).toBeNull();
+  });
+
+  it('读取校验：空白、超长、非问句、坏 JSON 与存储异常一律返回 null', () => {
+    const key = annotationCacheKey('n1', '正文一');
+    expect(readAnnotation('n1', '正文一', memStorage({ [key]: '{"text":"   "}' }))).toBeNull();
+    expect(readAnnotation('n1', '正文一', memStorage({ [key]: 'not-json' }))).toBeNull();
+    expect(readAnnotation('n1', '正文一', memStorage({ [key]: JSON.stringify({ text: 3 }) }))).toBeNull();
+    expect(readAnnotation('n1', '正文一', memStorage({ [key]: JSON.stringify({ text: '长'.repeat(61) }) }))).toBeNull();
+    expect(readAnnotation('n1', '正文一', memStorage({ [key]: JSON.stringify({ text: '这是一句陈述。' }) }))).toBeNull();
+    const broken: AnnotationStorage = {
+      getItem: () => {
+        throw new Error('denied');
+      },
+    };
+    expect(readAnnotation('n1', '正文一', broken)).toBeNull();
+  });
+
+  it('写入校验：空/超长/非问句拒绝写入；存储异常仍返回本次批注；同一张卡只保留最新正文的批注', () => {
+    const s = memStorage();
+    expect(writeAnnotation('n1', '正文一', { text: '   ' }, s)).toBeNull();
+    expect(writeAnnotation('n1', '正文一', { text: '长'.repeat(61) }, s)).toBeNull();
+    expect(writeAnnotation('n1', '正文一', { text: '这是建议。' }, s)).toBeNull();
+    const first = writeAnnotation('n1', '正文一', { text: ' 这句换个角度呢？ ', model: ' demo-llm ', at: 7 }, s);
+    expect(first).toEqual({ text: '这句换个角度呢？', model: 'demo-llm', at: 7 });
+    expect(JSON.parse(s.data.get(annotationCacheKey('n1', '正文一')) ?? '{}')).toEqual({
+      text: '这句换个角度呢？',
+      at: 7,
+      model: 'demo-llm',
+    });
+    writeAnnotation('n1', '正文二', { text: '换了正文以后的新问题？', at: 8 }, s);
+    expect(readAnnotation('n1', '正文一', s)).toBeNull();
+    expect(readAnnotation('n1', '正文二', s)).toMatchObject({ text: '换了正文以后的新问题？', at: 8 });
+    expect(annotateCacheKeys(s)).toHaveLength(1);
+    const broken: AnnotationStorage = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('denied');
+      },
+    };
+    expect(writeAnnotation('n1', '正文一', { text: '仍可展示吗？' }, broken)).toEqual({ text: '仍可展示吗？', at: expect.any(Number) });
+  });
+
+  it('全局最多 100 条：超出时按 at 淘汰最旧；单条清除与按卡片清除只动对应键', () => {
+    const s = memStorage();
+    for (let i = 0; i < ANNOTATION_CACHE_MAX; i += 1) {
+      writeAnnotation(`note-${i}`, '同样的正文', { text: `第 ${i} 个问题成立吗？`, at: i + 1 }, s);
+    }
+    expect(annotateCacheKeys(s)).toHaveLength(ANNOTATION_CACHE_MAX);
+    writeAnnotation('note-new', '同样的正文', { text: '最新的一条问题成立吗？', at: 9999 }, s);
+    expect(annotateCacheKeys(s)).toHaveLength(ANNOTATION_CACHE_MAX);
+    expect(readAnnotation('note-0', '同样的正文', s)).toBeNull();
+    expect(readAnnotation('note-1', '同样的正文', s)).not.toBeNull();
+    expect(readAnnotation('note-new', '同样的正文', s)).toMatchObject({ text: '最新的一条问题成立吗？' });
+
+    writeAnnotation('keep', '正文甲', { text: '保留的问题甲？', at: 1 }, s);
+    writeAnnotation('keep', '正文乙', { text: '保留的问题乙？', at: 2 }, s);
+    expect(readAnnotation('keep', '正文甲', s)).toBeNull();
+    expect(readAnnotation('keep', '正文乙', s)).not.toBeNull();
+    expect(removeAnnotation('keep', '正文乙', s)).toBe(true);
+    expect(readAnnotation('keep', '正文乙', s)).toBeNull();
+    expect(removeAnnotation('keep', '正文乙', s)).toBe(false);
+
+    writeAnnotation('gone', '正文一', { text: '要被清掉的问题一？', at: 1 }, s);
+    writeAnnotation('gone', '正文二', { text: '要被清掉的问题二？', at: 2 }, s);
+    // 同卡换正文时旧哈希已在写入时清掉，因此只剩最新一条
+    expect(removeAnnotationsForNote('gone', s)).toBe(1);
+    expect(readAnnotation('gone', '正文一', s)).toBeNull();
+    expect(readAnnotation('gone', '正文二', s)).toBeNull();
+    // 其它卡片不受按卡清除影响
+    expect(readAnnotation('note-2', '同样的正文', s)).not.toBeNull();
+  });
+
+  it('首次发送预览每台设备只拦一次：未确认时未记录，记录后为真；存储异常安全回落', () => {
+    const s = memStorage();
+    expect(annotationNoticeSeen(s)).toBe(false);
+    markAnnotationNoticeSeen(s);
+    expect(s.data.get(ANNOTATION_NOTICE_KEY)).toBe('1');
+    expect(annotationNoticeSeen(s)).toBe(true);
+    const broken: AnnotationStorage = {
+      getItem: () => {
+        throw new Error('denied');
+      },
+      setItem: () => {
+        throw new Error('denied');
+      },
+    };
+    expect(annotationNoticeSeen(broken)).toBe(false);
+    expect(() => markAnnotationNoticeSeen(broken)).not.toThrow();
+  });
+});

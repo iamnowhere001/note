@@ -6,6 +6,7 @@
 
 ### Added
 
+- **M54-01 「大模型批注」内核：提示词 v2、沉默与缓存 v2**：批注内核：新增 domain/ai/annotation.ts（prompt v2 四类问法、沉默哨兵、问句契约与 60 字限长、1200/240/线索 3+3 截断、缓存 v2 100 条淘汰/同卡旧哈希清理/清单条清卡、首次预览标记）与 design/annotationCopy.ts；api/llm requestAnnotation 取代 requestGuideAnnotation；walk/guide 只留本机提示；llmCache 前缀加 note.annot. 并保留旧前缀可清；单测 51 例覆盖。
 - **M53-01 接入大语言模型 API：入口与基础能力（ADR-0032）**：新增设置 › 智能 › 大模型增强（可选）入口与 OpenAI 兼容客户端：配置校验/请求响应纯函数/错误分类/本机缓存清理 + 单测；漫步批注与地图解读按需触发并可清缓存；adr-0032 + e2e/settings-llm.spec.ts，verify 全绿。
 - **M53-01 后续 · 设置「智能」与大模型增强体验优化**：左栏分类「本地智能」更名「智能」，概览与副标题改为「本机打底、大模型按需增强」；服务商预设按 2026-12 官方文档更新（DeepSeek 地址 `https://api.deepseek.com`、主推 `deepseek-flash` / `deepseek-v4-pro`，并更新 GLM / Kimi / 方舟 / OpenAI 预填模型）；模型提供常用模型一键切换；API 地址下方实时显示实际请求端点；字段级即时校验（未触碰不报红）与开关禁用原因说明；DeepSeek 官方密钥获取入口；切换服务商自动清空旧密钥避免误发；测试连接显示耗时；DeepSeek 探针与一句话批注显式关闭思考模式以更快返回（其它服务商不发送该参数）；卡片改为三段式表单布局（头部状态 / 双列表单 / 底部连接检查），窄屏单列，测试通过未开启时就地「立即启用」，回车可触发测试。
 - **M52-01 设置板块视觉细节优化（对齐主页面设计语言）**：弹窗/左栏/右栏对齐主页面设计语言：弹窗复用纸纹 + 暖光底与受光边，左栏衬线标题 + 金色句点、激活项改为淡金水洗 + 金色图标，右栏标题上方加小金签、标题区与 680px 内容列同宽居中，分组头改为衬线小标题 + 渐隐发丝线，分组卡/更新日志卡改为纸面渐变 + shadow-sm + sheen，关闭按钮改 10px 圆角。；面板内 .field/.field-select 改柔发丝描边 + 纸面渐变 + 暖金柔光焦点环；SettingsPrimitives 分组头去掉空占位节点，不影响行为。；验证：verify:guards、web typecheck、copy/tokens 单测、settings-* / cohesion / a11y 16 例通过；视觉快照仅更新 settings-desktop-light 与 sync-settings-desktop-dark，首页快照不变。
