@@ -27,7 +27,7 @@ export function base64UrlEncode(bytes: Uint8Array): string {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
-/** base64url 解码：非法字符或长度返回 null（WebAuthn 客户端字段校验用） */
+/** base64url 解码：非法字符或长度返回 null（PBKDF2 口令哈希字段校验用） */
 export function base64UrlDecode(input: string): Uint8Array | null {
   if (!/^[A-Za-z0-9_-]*$/.test(input)) return null;
   const pad = input.length % 4 === 0 ? '' : '='.repeat(4 - (input.length % 4));

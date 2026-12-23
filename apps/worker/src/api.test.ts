@@ -412,3 +412,22 @@ describe('鉴权 / 文件 / 备份 / 维护 / 账号', () => {
     expect((await h.request('/api/v1/me', { token: a.token })).status).toBe(401);
   });
 });
+
+describe('通行密钥下线（ADR-0038）', () => {
+  it('所有 Passkey 注册、登录与管理接口均返回 404', async () => {
+    const h = await makeHarness();
+    const owner = await setupOwner(h);
+    const paths: Array<[string, string]> = [
+      ['POST', '/api/v1/auth/passkey/register/options'],
+      ['POST', '/api/v1/auth/passkey/register/verify'],
+      ['POST', '/api/v1/auth/passkey/login/options'],
+      ['POST', '/api/v1/auth/passkey/login/verify'],
+      ['GET', '/api/v1/auth/passkeys'],
+      ['DELETE', '/api/v1/auth/passkeys/some-credential'],
+    ];
+    for (const [method, path] of paths) {
+      const res = await h.request(path, { method, token: owner.token, ...(method === 'POST' ? { body: '{}' } : {}) });
+      expect(res.status, `${method} ${path}`).toBe(404);
+    }
+  });
+});

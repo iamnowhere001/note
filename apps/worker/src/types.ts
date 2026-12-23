@@ -66,9 +66,6 @@ export const CAPTURE_PER_MIN = 30;
 export const MAX_API_TOKENS = 10;
 export const RECENT_DEFAULT = 10;
 export const RECENT_MAX = 30;
-/** Passkey / WebAuthn（M7-04 / ADR-0013） */
-export const MAX_PASSKEYS = 10;
-export const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 export const SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 export const TRASH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const ORPHAN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
