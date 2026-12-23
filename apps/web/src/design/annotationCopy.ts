@@ -21,6 +21,10 @@ export const ANNOTATION_COPY = {
   annotSettingsNote: '大模型批注只在你点它的时候出现：它提一句问题，不替你写；你看不见它的时候，它不会出现。',
   annotLabel: '大模型批注',
   annotPair: '对读批注',
+  annotWeekly: '周记批注',
+  annotWeeklyNote: '只看这一周，指出一处拉扯，再问一句；不替你写周记。',
+  annotWeeklyAgain: '换一条',
+  annotWeeklySilence: '这一周没有批注。',
 } as const;
 
 /** 首次发送前预览：发送对象（服务商 + 模型） */
@@ -45,6 +49,22 @@ export function annotPreviewBody(parts: {
   const items = [`这张卡片（约 ${parts.chars} 字）`];
   if (parts.hasPrev) items.push('上一张片段');
   if (parts.clues > 0) items.push(`共享线索 ${parts.clues} 条`);
+  return items.join('、');
+}
+
+/** 周记批注首次发送预览：这一周实际发送的片段范围（ADR-0034） */
+export function annotWeeklyPreviewBody(parts: {
+  total: number;
+  cards: number;
+  tags: number;
+  cardMax: number;
+}): string {
+  const scope =
+    parts.total > parts.cards
+      ? `这一周 ${parts.total} 张卡片中按时间取 ${parts.cards} 张片段（每张不超过 ${parts.cardMax} 字）`
+      : `这一周的 ${parts.cards} 张卡片片段（每张不超过 ${parts.cardMax} 字）`;
+  const items = [scope];
+  if (parts.tags > 0) items.push(`常写标签 ${parts.tags} 个`);
   return items.join('、');
 }
 

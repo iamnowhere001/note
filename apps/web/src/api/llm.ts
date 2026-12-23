@@ -20,6 +20,13 @@ import {
   type AnnotationResult,
 } from '../domain/ai/annotation.ts';
 import {
+  buildWeeklyAnnotationPrompt,
+  parseWeeklyAnnotationReply,
+  writeWeeklyAnnotation,
+  type WeeklyAnnotationInput,
+  type WeeklyAnnotationResult,
+} from '../domain/ai/weeklyAnnotation.ts';
+import {
   buildChatBody,
   llmHttpError,
   parseChatPayload,
@@ -129,6 +136,30 @@ export async function requestAnnotation(
   const reply = parseAnnotationReply(res.text, res.model);
   if (reply.status !== 'ok') return reply;
   const saved = writeAnnotationForInput(input, { text: reply.text, model: reply.model ?? undefined });
+  const annotation = saved ?? { text: reply.text, at: Date.now(), ...(reply.model ? { model: reply.model } : {}) };
+  return { status: 'ok', annotation };
+}
+
+/** 周记批注（L2，ADR-0034）：用一周的有限片段与确定性摘要请求 → 独立两句契约校验 → 写周快照缓存
+ *  - 沉默哨兵不写缓存、不算错误；写入失败仍返回本次结果；错误只回分类码 */
+export async function requestWeeklyAnnotation(
+  config: LlmConfig,
+  input: WeeklyAnnotationInput,
+  options: ChatOptions = {},
+): Promise<WeeklyAnnotationResult> {
+  const prompt = buildWeeklyAnnotationPrompt(input);
+  const res = await chatCompletion(
+    config,
+    [
+      { role: 'system', content: prompt.system },
+      { role: 'user', content: prompt.user },
+    ],
+    { timeoutMs: 60_000, ...withFastThinking(config, options) },
+  );
+  if (!res.ok) return { status: 'error', code: res.code };
+  const reply = parseWeeklyAnnotationReply(res.text, res.model);
+  if (reply.status !== 'ok') return reply;
+  const saved = writeWeeklyAnnotation(input, { text: reply.text, model: reply.model ?? undefined });
   const annotation = saved ?? { text: reply.text, at: Date.now(), ...(reply.model ? { model: reply.model } : {}) };
   return { status: 'ok', annotation };
 }

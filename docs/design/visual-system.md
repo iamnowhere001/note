@@ -329,6 +329,14 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 - **相关笔记对读（P2，M56-01）**：右栏每张相关卡工具栏放一枚 `related-pair-annot` 小字入口（11.5px / `--ink-muted`，悬停 `--accent` + `--accent-wash`，不靠悬停显现）；左栏本笔记下方 `.related-annot`（上间距 14px）+ 11.5px 引子「与『相关卡开头』对读」+ 复用同一套 `.annot` 页边朱批；首次发送预览沿用两行小字体例，改说「这张卡片 / 另一张卡片 / 共同标签 N 个 / 相关度 R%」；窄屏点入口切回本笔记页签并滚入可视区。样式只在 `related.css`（弹窗打开时内联注入），不占首屏 CSS/JS。
 - **截图核对**：1440×900 浅/深（本机提示 / 发送预览 / 批注 / 关于浮层）与 390×844（预览 / 批注）已目检；`e2e/llm-annotation.spec.ts` 覆盖预览只拦一次、再问替换、Esc 归还焦点、关开关即消失、沉默不写缓存；对读批注的 1440×900 浅/深（预览 / 批注）与 390×844 批注已目检，`e2e/llm-annotation-pair.spec.ts` 覆盖开关、选卡、缓存复用、编辑复位与窄屏页签。
 
+### 5.20 周记批注（L2，M56-02，ADR-0034）
+
+- **入口与位置**：每周回顾「一页周记」`weekly-folio` 内、周签/首句与四格数字之间新增一行 `.weekly-annot-row`，收起只露 `btn btn-text btn-sm` 小字「周记批注」（12px / `--ink-muted-strong`，悬停 `--accent`）；只在 `useLlmReady()` 且本周至少 2 张可批注卡片时出现，关闭总开关不留空行。
+- **展开形态**：复用同一套 `.annot` 页边朱批（`components/WeeklyAnnotation.tsx` 引入 `styles/annotation.css`）：左金线 + 衬线正文 + 静态「✦ 大模型批注」署名（`--accent`）+ 模型名小字（触屏可读），动作「换一条 / 清除这条批注 / 收起」为 12px 文字按钮；在 `views.css` 只补 `.weekly-annot-row`、`weekly-annot-entry`、`weekly-annot-sign`、`weekly-annot-note` 少量周页间距与 11.5px 哲学小字，视图懒加载不进首屏。
+- **预览与哲学**：首次发送预览沿用两行小字体例，改说「这一周的 N 张卡片片段（每张不超过 160 字）{、常写标签 T 个}」；预览与结果下方都摆一行静态小字「只看这一周，指出一处拉扯，再问一句；不替你写周记。」；沉默为中性小字「这一周没有批注。」（`is-silence` 竖线退为 `--line`）；错误仍 `--danger` 行内 + 再试一次，无 Toast。
+- **窄屏**：390×844 下入口与展开态随一页周记单列自然换行，不横向溢出；周印章落在首句下方，页边旁注与四格数字之间留白不挤。
+- **截图核对**：1440×900 浅/深（收起入口 / 预览 / 批注）与 390×844（预览 / 批注）已目检；`e2e/llm-annotation-weekly.spec.ts` 覆盖关开关无入口、首次预览、缓存复用、换一条替换、清除单条、编辑后收起不自动重发、沉默不写缓存与 390px 不溢出。
+
 ## 6. 深色模式
 
 - 画布 `#141210`、面板 `#191613`、卡片 `#1d1a16`：靠“暖黑的三档明度”而非描边分层。
@@ -361,9 +369,9 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `styles/cards.css` | 卡片列表、卡片菜单、标签胶囊、卡片联想 | `MemoCard` / `MemoList` |
 | `styles/touch.css` | 触屏/窄屏（≤767px 或粗指针）：可点区域 ≥44px、输入台「正文 + 发送同排 / 工具行独立」网格（M50-01）、格式条换行 | 新增触控目标时（保持首屏 CSS 预算） |
 | `styles/overlays.css` | 搜索弹层、下拉/补全、Toast、分段控件 `.seg/.seg-btn`（首屏共用） | `SearchOverlay` / `TagMenu` / `Toast` / 设置与标签范围切换 |
-| `styles/views.css` | 每周回顾、统计基础件（`.stat-card` / 月度柱 / 热力格）、每日回顾舞台（M14-01）；不进 `styles.css`，由懒加载视图各自 `import`，随视图分块按需加载（不占首屏 CSS 预算） | `WeeklyView` / `StatsView` / `ReviewView` |
+| `styles/views.css` | 每周回顾（含周记批注入口与哲学小字）、统计基础件（`.stat-card` / 月度柱 / 热力格）、每日回顾舞台（M14-01）；不进 `styles.css`，由懒加载视图各自 `import`，随视图分块按需加载（不占首屏 CSS 预算） | `WeeklyView` / `StatsView` / `ReviewView` |
 | `styles/walk.css` | 随机漫步专属（M41-01）：封面步法卡、线索条、舞台与方向动画、沿途一问、候选/死路、足迹竖轨与横条、收步小结；不进 `styles.css`，仅 `RandomView` import | `views/RandomView` / `components/walk/*` |
-| `styles/annotation.css` | 「大模型批注」页边朱批专属（M54-02 / ADR-0033）：`.annot` 竖线、衬线正文、署名签、预览/错误、关于批注浮层；不进 `styles.css`，由 `AnnotationNote` 引入，当前随漫步懒加载分块；未来进首屏前须过 `verify:budget` | `components/AnnotationNote.tsx` |
+| `styles/annotation.css` | 「大模型批注」页边朱批专属（M54-02 / ADR-0033）：`.annot` 竖线、衬线正文、署名签、预览/错误、关于批注浮层；不进 `styles.css`，由 `AnnotationNote` / `WeeklyAnnotation` 懒加载引入；未来进首屏前须过 `verify:budget` | `components/AnnotationNote.tsx` / `components/WeeklyAnnotation.tsx` |
 | `styles/map.css` | 认知地图专属（M43-01）：墨色地形舞台、等高线/节点/图例/缩放控件的叠层、右侧总览与高地详情面板、空态与窄屏重排；不进 `styles.css`，仅 `CognitiveMapView` import | `views/CognitiveMapView` / `components/map/*` |
 | `styles/stats.css` | 统计页专属（M21-01）：概览提示、趋势/月度导航、月度指标与日柱、热力按钮与固定列宽、记录节律、字数分布；不进 `styles.css`，仅 `StatsView` import | `StatsView` / `StatsHeatmap` |
 | `styles/learn.css` | 学习 · 九讲专属（M40-01）：卷首罗盘、九讲地图、讲义阅读与图示、练习/桥接/写卡片、学习体检；不进 `styles.css`，仅 `LearnView` import | `views/LearnView` / `components/learn/*` |
@@ -394,3 +402,4 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 - [x] 体验一致性精修（M12-02）：视图切换滚动复位、子页面页头操作统一、卡片联想收进头部星标、输入台移动端「记下」胶囊与空态隐藏字数、搜索占位与键盘选结果、设置移动端吸顶标题/分类条滚动、随机漫步下拉样式全局化、统计标签分布响应式、触屏侧栏 44px；`pnpm verify` 全绿（CSS 13.4KB / JS 188.8KB），浅/深/移动截图核对。
 - [x] 大模型批注「页边朱批」（M54-02）：左竖线 + 衬线正文 + 署名签、关于批注浮层（三行信条/模型名/清除单条/深链设置）、首次发送预览、再问一句替换、沉默中性态、关开关即不读不显示；`e2e/llm-annotation.spec.ts` 与 `e2e/settings-llm.spec.ts` 通过，1440×900 浅/深与 390×844 截图核对，`pnpm verify` 全绿。
 - [x] 相关笔记对读批注（M56-01）：右栏每张相关卡工具栏「对读批注」入口、左栏本笔记下方页边朱批与「与『…』对读」引子、对读预览（双卡字数/共同标签/相关度）、窄屏自动切回本笔记页签；1440×900 浅/深与 390×844 截图核对。
+- [x] 周记批注（L2，M56-02）：每周回顾「首句」与「四格数字」之间「周记批注」入口、展开页边朱批（署名/模型/换一条/清除/收起）、预览范围与哲学小字、沉默中性态、窄屏不溢出；1440×900 浅/深与 390×844 截图核对，`e2e/llm-annotation-weekly.spec.ts` 通过。

@@ -42,7 +42,7 @@ import {
   updateSizeLabel,
   updateSpeedLabel,
 } from './copy.ts';
-import { annotAboutMeta, annotPreviewBody, annotPreviewTitle, annotTimeLabel } from './annotationCopy.ts';
+import { annotAboutMeta, annotPreviewBody, annotPreviewTitle, annotTimeLabel, annotWeeklyPreviewBody } from './annotationCopy.ts';
 import {
   statsAvgHint,
   statsBarTip,
@@ -346,6 +346,10 @@ const REQUIRED_KEYS = [
   'annotBackAi',
   'annotSilence',
   'annotPair',
+  'annotWeekly',
+  'annotWeeklyNote',
+  'annotWeeklyAgain',
+  'annotWeeklySilence',
   'annotAboutTitle',
   'annotAbout1',
   'annotAbout2',
@@ -372,6 +376,12 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     expect(annotTimeLabel(now - 3 * 86_400_000, now)).toBe('3 天前');
     expect(annotAboutMeta('deepseek-flash', now - 10_000, now)).toBe('本次：deepseek-flash · 刚刚');
     expect(annotAboutMeta(null, now, now)).toBe('本次：未知模型 · 刚刚');
+    expect(annotWeeklyPreviewBody({ total: 12, cards: 8, tags: 3, cardMax: 160 })).toBe(
+      '这一周 12 张卡片中按时间取 8 张片段（每张不超过 160 字）、常写标签 3 个',
+    );
+    expect(annotWeeklyPreviewBody({ total: 4, cards: 4, tags: 0, cardMax: 160 })).toBe(
+      '这一周的 4 张卡片片段（每张不超过 160 字）',
+    );
   });
 
   it('状态表要求的键全部存在且非空', () => {

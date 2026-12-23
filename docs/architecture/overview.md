@@ -43,7 +43,7 @@
 | 目录 | 层 | 职责 | 依赖允许 |
 |---|---|---|---|
 | `app/` | 装配层 | 启动引导、路由、`lazyViews` 按需视图、平台适配（桌面桥/深链/PWA/设置回调与托盘桥编排） | 任意内层 |
-| `api/` | 通道层 | Worker HTTP 通道、登录参数校验、Passkey 浏览器流程、桌面端 Token、可选大模型客户端 `llm.ts`（OpenAI 兼容；`requestAnnotation` / `requestMapInsight`，ADR-0032/ADR-0033） | core / sync / domain / design |
+| `api/` | 通道层 | Worker HTTP 通道、登录参数校验、Passkey 浏览器流程、桌面端 Token、可选大模型客户端 `llm.ts`（OpenAI 兼容；`requestAnnotation` / `requestWeeklyAnnotation` / `requestMapInsight`，ADR-0032/ADR-0033/ADR-0034） | core / sync / domain / design |
 | `store/` | 持久层 | `NoteStore` 的 Web/桌面适配、SQLite Worker 协议、内存镜像、本地搜索入口、附件上传下载队列、每周备份执行器 | core / local-db / sync / api / domain / design / app/tauri（平台桥） |
 | `domain/` | 纯逻辑层 | 无 React/网络/持久层依赖的领域逻辑与类型；浏览器标准 API（Blob/Storage/编解码）集中在 `transfer/` 与 `prefs/`；按子域分目录（见下表） | 同层 / design / core / sync |
 | `design/` | 单源层 | 设计令牌 `tokens.ts`、界面文案 `copy.ts`（+ `settingsCopy.ts`） | core（仅品牌/比较纯函数） |
@@ -59,7 +59,7 @@
 | `search/` | `pinyin.ts` `searchCompletion.ts` `searchPrefs.ts` `savedSearches.ts` | 拼音/首字母派生索引、搜索框补全、最近搜索与排序偏好、主题（保存的搜索） |
 | `tags/` | `tagActions.ts` `tagCompletion.ts` `tagExport.ts` `tagFilter.ts` `tagMeta.ts` `tagRename.ts` `tagSort.ts` `tagTreeState.ts` | 标签移动/删除计划、`#` 补全、按标签导出 Markdown、侧栏标签搜索过滤、标签元数据（置顶/图标/同级顺序）、重命名/合并计划、排序纯逻辑、标签树展开状态与本地记忆 |
 | `review/` | `reviewPrefs.ts` `reviewRhythm.ts` `reviewStatus.ts` `weekly.ts` | 回顾偏好与本地盐值、回顾节律、托盘回顾态、每周回顾（含跨周回看/选周纯函数） |
-| `ai/` | `llmConfig.ts` `llm.ts` `annotation.ts` `llmCache.ts` | 可选大模型 API 配置校验、请求/响应纯函数与错误分类、容错 JSON 提取、批注内核（提示词 v2 + 仅对读变体/沉默哨兵/输出契约/最小片段/缓存 v2 与对读命名空间）、本机缓存清理（ADR-0032、ADR-0033） |
+| `ai/` | `llmConfig.ts` `llm.ts` `annotation.ts` `weeklyAnnotation.ts` `llmCache.ts` | 可选大模型 API 配置校验、请求/响应纯函数与错误分类、容错 JSON 提取、批注内核（提示词 v2 + 仅对读变体/沉默哨兵/输出契约/最小片段/缓存 v2 与对读命名空间）、周记批注 L2 内核（独立两句「看见 + 一问」契约/选片段/周快照缓存 `note.annot.week.v1.*`）、本机缓存清理（ADR-0032、ADR-0033、ADR-0034） |
 | `walk/` | `walk.ts` `walkSession.ts` `guide.ts` | 循迹候选与相关度、共享线索、足迹会话持久化、本机沿途一问确定性提示（大模型批注已迁 `domain/ai/annotation.ts`）（ADR-0027、ADR-0033） |
 | `map/` | `mapTypes.ts` `mapTerms.ts` `mapLayout.ts` `cognitiveMap.ts` `contours.ts` `mapInsight.ts` | 认知地图建图（标签高地/内容高地/零星随记）、确定性布局与牵引边、等高线高度场、本机地形解读与可选大模型命名/解读缓存读写（ADR-0028、ADR-0032） |
 | `learn/` | `types.ts` `lessons.ts` `lessons-what.ts` `lessons-choose.ts` `lessons-how.ts` `check.ts` `progress.ts` `bridge.ts` | 学习 · 九讲内容（三卷）、学习体检题库与评分、本地已读/已练进度、讲义关键词与用户卡片桥接匹配 |
@@ -171,6 +171,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 | [0031](../adr/0031-database-index-and-gc-optimization.md) | 数据库设计深度优化：按查询计划重建索引、GC 查询与写入热路径 |
 | [0032](../adr/0032-llm-api-foundation.md) | 可选大语言模型 API 接入：设置入口、OpenAI 兼容客户端基础能力与漫步/地图按需入口 |
 | [0033](../adr/0033-llm-annotation.md) | 「大模型批注」：批注内核（提示词 v2、沉默、最小片段、缓存 v2）与页边朱批、入口边界 |
+| [0034](../adr/0034-weekly-annotation.md) | 周记批注（L2）：跨卡「看见 + 一问」、独立提示词与周快照缓存 |
 
 ## 8. 工程配置与依赖治理
 

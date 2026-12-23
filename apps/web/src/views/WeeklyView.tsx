@@ -26,6 +26,7 @@ import {
   weeklyTopTagHint,
 } from '../design/copy.ts';
 import { MemoCard } from '../components/MemoCard.tsx';
+import { WeeklyAnnotation } from '../components/WeeklyAnnotation.tsx';
 import {
   WEEKLY_PICK_COUNT,
   adjacentActiveWeek,
@@ -75,6 +76,17 @@ export function WeeklyView({ notes, now, userKey, weekKey = null, onWeek, onDate
   const currentKey = useMemo(() => weekRange(now).key, [now]);
   const options = useMemo(() => weeklyWeekOptions(notes, now), [notes, now]);
   const activeKey = review.range.key;
+  const weeklyAnnotInput = useMemo(
+    () => ({
+      weekKey: activeKey,
+      rangeLabel: formatWeekLabel(review.range.start),
+      weekNoteCount: review.noteCount,
+      activeDays: review.activeDays,
+      tags: review.tags.map((t) => t.name),
+      cards: review.notes.map((n) => ({ id: n.id, content: n.content, createdAt: n.createdAt })),
+    }),
+    [activeKey, review],
+  );
   const isCurrent = activeKey === currentKey;
   // 通过箭头翻到空周时，把当前周补进选择面板，保证选中项始终可见
   const pickerOptions = useMemo(() => {
@@ -318,6 +330,8 @@ export function WeeklyView({ notes, now, userKey, weekKey = null, onWeek, onDate
                 </button>
               )}
             </div>
+
+            <WeeklyAnnotation input={weeklyAnnotInput} />
 
             <div className="weekly-figures">
               {stats.map((item) => (
