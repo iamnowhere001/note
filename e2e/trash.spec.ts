@@ -108,7 +108,7 @@ test('回收站菜单、单卡确认条与清空确认条无 serious / critical 
   await expect(page.getByRole('menu', { name: COPY.trashMenuLabel })).toBeVisible();
   const withMenu = await new AxeBuilder({ page }).analyze();
   const menuBad = withMenu.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  if (menuBad.length) console.log('TRASH_MENU_VIOLATIONS', JSON.stringify(menuBad.map((v) => ({ id: v.id, help: v.help }))));
+  if (menuBad.length) console.log('TRASH_MENU_VIOLATIONS', JSON.stringify(menuBad.map((v) => ({ id: v.id, help: v.help, nodes: v.nodes.slice(0, 2).map((n) => ({ html: n.html, target: n.target, data: n.any.map((x) => x.data) })) }))));
   expect(menuBad.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   await page.keyboard.press('Escape');
 

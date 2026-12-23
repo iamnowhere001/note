@@ -254,7 +254,7 @@ test.describe('交互细节回归（M12-01）', () => {
     const sidebar = page.locator('.sidebar');
     const statsText = (await sidebar.innerText()).replace(/\s+/g, ' ');
     expect(statsText).toContain(`0 ${COPY.statCards}`);
-    expect(statsText).toContain(`0 ${COPY.statChars}`);
+    expect(statsText).toContain(`0 ${COPY.tagsTitle}`);
     expect(statsText).toContain(`0 ${COPY.statDays}`);
     // 唯一一张卡片删进回收站后，空态给出真实数量并可跳到回收站
     await sendNote(page, '待删除的卡片');

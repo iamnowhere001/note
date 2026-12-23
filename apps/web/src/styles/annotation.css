@@ -248,13 +248,12 @@
     color: var(--danger);
   }
 
+  /* 只上移不淡入：正文在动画中段透明度不足会触发对比度违规 */
   @keyframes annot-rise {
     from {
-      opacity: 0;
       transform: translateY(2px);
     }
     to {
-      opacity: 1;
       transform: none;
     }
   }

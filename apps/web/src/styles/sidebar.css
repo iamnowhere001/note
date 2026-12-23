@@ -528,7 +528,7 @@
   }
 
   .tag-row.is-active .tag-trash-icon {
-    color: var(--accent);
+    color: var(--accent-hover);
   }
 
   .tag-name {
@@ -537,8 +537,9 @@
     white-space: nowrap;
   }
 
+  /* 激活态底色是 accent 11% 的洗色，文字用 accent-hover 才够 4.5:1（accent 本身只有 4.0） */
   .tag-row.is-active .tag-item {
-    color: var(--accent);
+    color: var(--accent-hover);
     font-weight: 600;
   }
 
@@ -550,8 +551,10 @@
   }
 
   /* 顶栏：所有断点吸顶，本身不铺底色；滚动后用纸底色渐变遮罩盖住压到页题/面包屑与搜索框下的卡片（下缘羽化，不出现硬边） */
-  /* 层级写在样式表里：Tailwind 扫描不到模板字符串里与 `${` 粘连的 z-20，会把顶栏留在 auto 被输入台（z-15）盖住 */
+  /* 层级与 top 写在样式表里：Tailwind 扫描不到模板字符串里与 `${` 粘连的 z-20 / top-0，
+     会把顶栏留在 auto 且没有 top 偏移（吸顶失效）——见 TopBar.tsx 的 className */
   .topbar {
+    top: 0;
     z-index: 20;
   }
 

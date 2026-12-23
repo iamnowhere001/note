@@ -58,13 +58,12 @@
   }
 }
 
+/* 只做位移与缩放、不做透明度淡入：文字在动画中段被 axe 判为对比度不足（且首帧会闪淡） */
 @keyframes pop-in {
   from {
-    opacity: 0;
     transform: translateY(8px) scale(0.985);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }
