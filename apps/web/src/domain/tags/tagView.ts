@@ -1,19 +1,15 @@
-/** 标签页视图偏好与纯逻辑：排序方式、笔记来源筛选与设备本地记忆。无 DOM 依赖，存储可注入。 */
+/** 标签页视图偏好与纯逻辑：排序方式与设备本地记忆。无 DOM 依赖，存储可注入。 */
 import { isValidTagName, parseTags, tagNameKey } from '@note/core';
 import { appendTagIfMissing, dateKey, dayFolioOf, dayLabel, type DayGroup, type NoteView } from '../notes/view.ts';
 
 export type TagSort = 'created-desc' | 'created-asc' | 'updated-desc' | 'updated-asc';
-/** 笔记来源：全部（本标签与子标签）、仅本标签、仅子标签 */
-export type TagSource = 'all' | 'self' | 'children';
 
 export interface TagViewPrefs {
   sort: TagSort;
-  source: TagSource;
 }
 
 export const TAG_SORTS: readonly TagSort[] = ['created-desc', 'created-asc', 'updated-desc', 'updated-asc'];
-export const TAG_SOURCES: readonly TagSource[] = ['all', 'self', 'children'];
-export const DEFAULT_TAG_VIEW_PREFS: TagViewPrefs = { sort: 'created-desc', source: 'all' };
+export const DEFAULT_TAG_VIEW_PREFS: TagViewPrefs = { sort: 'created-desc' };
 export const TAG_VIEW_PREFS_KEY = 'note.tagView.prefs';
 
 interface PrefsStorage {
@@ -33,18 +29,11 @@ function isSort(v: unknown): v is TagSort {
   return typeof v === 'string' && (TAG_SORTS as readonly string[]).includes(v);
 }
 
-function isSource(v: unknown): v is TagSource {
-  return typeof v === 'string' && (TAG_SOURCES as readonly string[]).includes(v);
-}
-
-/** 单条标签页偏好规范化：未知值回退默认（创建时间从新到旧 / 全部） */
+/** 单条标签页偏好规范化：未知值回退默认（创建时间从新到旧） */
 export function normalizeTagViewPrefs(raw: unknown): TagViewPrefs {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...DEFAULT_TAG_VIEW_PREFS };
   const rec = raw as Record<string, unknown>;
-  return {
-    sort: isSort(rec.sort) ? rec.sort : DEFAULT_TAG_VIEW_PREFS.sort,
-    source: isSource(rec.source) ? rec.source : DEFAULT_TAG_VIEW_PREFS.source,
-  };
+  return { sort: isSort(rec.sort) ? rec.sort : DEFAULT_TAG_VIEW_PREFS.sort };
 }
 
 function readMap(storage: PrefsStorage | null): Record<string, unknown> {
@@ -122,17 +111,14 @@ export function groupNotesBySort<T extends NoteView>(sorted: T[], now: number, s
   return groups;
 }
 
-/** 笔记来源筛选：all 含自身与子标签；self 仅精确贴标签；children 仅子标签 */
-export function filterNotesBySource<T extends NoteView>(notes: T[], tagKey: string, source: TagSource): T[] {
+/** 标签页卡片：精确贴本标签或子标签的有效卡片，排除回收站 */
+export function filterTagNotes<T extends NoteView>(notes: T[], tagKey: string): T[] {
   const key = tagNameKey(tagKey);
-  return notes.filter((n) => {
-    if (n.deletedAt !== null) return false;
-    return parseTags(n.content).some((t) => {
-      if (source === 'self') return t.key === key;
-      if (source === 'children') return t.key.startsWith(`${key}/`);
-      return t.key === key || t.key.startsWith(`${key}/`);
-    });
-  });
+  return notes.filter(
+    (n) =>
+      n.deletedAt === null &&
+      parseTags(n.content).some((t) => t.key === key || t.key.startsWith(`${key}/`)),
+  );
 }
 export interface TagAddChange {
   id: string;

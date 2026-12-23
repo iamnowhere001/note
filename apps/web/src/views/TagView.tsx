@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LocalNote } from '@note/sync';
-import { COPY, tagSelectHeader, tagSelfEmpty } from '../design/copy.ts';
+import { COPY, tagSelectHeader } from '../design/copy.ts';
 import { BatchTagDialog } from '../components/BatchTagDialog.tsx';
 import { Composer } from '../components/Composer.tsx';
 import { ComposerDock } from '../components/ComposerDock.tsx';
@@ -8,7 +8,7 @@ import { MemoList } from '../components/MemoList.tsx';
 import { IconCheck, IconCopy, IconTag, IconTrash } from '../components/Icon.tsx';
 import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
 import {
-  filterNotesBySource,
+  filterTagNotes,
   groupNotesBySort,
   splitPinnedBySort,
   type TagViewPrefs,
@@ -101,9 +101,8 @@ export function TagView({
 
   const children = node?.children ?? [];
   const hasChildren = children.length > 0;
-  const source = hasChildren ? prefs.source : 'all';
 
-  const shownNotes = useMemo(() => filterNotesBySource(allNotes, tagKey, source), [allNotes, tagKey, source]);
+  const shownNotes = useMemo(() => filterTagNotes(allNotes, tagKey), [allNotes, tagKey]);
   const { pinned, timeline } = useMemo(() => splitPinnedBySort(shownNotes, prefs.sort), [shownNotes, prefs.sort]);
   const groups = useMemo(() => groupNotesBySort(timeline, now, prefs.sort), [timeline, now, prefs.sort]);
 
@@ -150,11 +149,6 @@ export function TagView({
     onMultiSelectChange(false);
   };
 
-  const emptyText =
-    hasChildren && source === 'self' && shownNotes.length === 0 && (node?.selfCount ?? 0) === 0
-      ? tagSelfEmpty(Math.max(0, (node?.totalCount ?? 0) - (node?.selfCount ?? 0)))
-      : COPY.tagEmpty;
-
   const hasSelection = selectedIds.length > 0;
 
   return (
@@ -177,12 +171,7 @@ export function TagView({
         <>
           {hasChildren && (
             <section aria-label={COPY.tagSubtabs} className="mt-4">
-              <div className="flex items-center justify-between gap-2">
-                <div className="side-label !px-0">{COPY.tagSubtabs}</div>
-                <span className="text-[11.5px] text-[var(--ink-muted)]">
-                  {source === 'self' ? COPY.tagSourceSelf : source === 'children' ? COPY.tagSourceChildren : COPY.tagSourceAll}
-                </span>
-              </div>
+              <div className="side-label !px-0">{COPY.tagSubtabs}</div>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {children.map((c) => (
                   <button key={c.key} type="button" onClick={() => onOpenTag(c.key)} title={`#${c.name}`} className="tag-chip">
@@ -211,7 +200,7 @@ export function TagView({
       )}
 
       {shownNotes.length === 0 ? (
-        <p className="empty-state">{emptyText}</p>
+        <p className="empty-state">{COPY.tagEmpty}</p>
       ) : (
         <MemoList
           pinned={pinned}

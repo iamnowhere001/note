@@ -3,7 +3,7 @@ import type { LocalNote } from '@note/sync';
 import {
   DEFAULT_TAG_VIEW_PREFS,
   TAG_SORTS,
-  filterNotesBySource,
+  filterTagNotes,
   groupNotesBySort,
   normalizeTagViewPrefs,
   planAddTag,
@@ -53,7 +53,7 @@ const NOTES: LocalNote[] = [
   note('p', '置顶 #项目', day(3), { pinned: true, updatedAt: day(15, 9) }),
 ];
 
-describe('标签页排序与来源', () => {
+describe('标签页排序与卡片', () => {
   it('四种排序：创建时间与编辑时间各支持从新到旧/从旧到新', () => {
     const active = NOTES.filter((n) => n.deletedAt === null && !n.pinned);
     expect(TAG_SORTS).toHaveLength(4);
@@ -84,28 +84,23 @@ describe('标签页排序与来源', () => {
     expect(groups[0]?.folio).toBeDefined();
   });
 
-  it('笔记来源：全部含子标签，仅本标签只看自身，仅子标签排除自身', () => {
-    expect(filterNotesBySource(NOTES, '项目', 'all').map((n) => n.id).sort()).toEqual(['a', 'b', 'c', 'p']);
-    expect(filterNotesBySource(NOTES, '项目', 'self').map((n) => n.id).sort()).toEqual(['b', 'p']);
-    expect(filterNotesBySource(NOTES, '项目', 'children').map((n) => n.id).sort()).toEqual(['a', 'c']);
-    expect(filterNotesBySource(NOTES, '项目/笔记', 'all').map((n) => n.id).sort()).toEqual(['a', 'c']);
+  it('标签卡片：含本标签与子标签，排除回收站与其他标签', () => {
+    expect(filterTagNotes(NOTES, '项目').map((n) => n.id).sort()).toEqual(['a', 'b', 'c', 'p']);
+    expect(filterTagNotes(NOTES, '项目/笔记').map((n) => n.id).sort()).toEqual(['a', 'c']);
   });
 
-  it('偏好规范化：非法值回退默认，按标签键独立持久化', () => {
+  it('偏好规范化：非法值回退默认，按标签键独立持久化，忽略旧版来源字段', () => {
     expect(normalizeTagViewPrefs(null)).toEqual(DEFAULT_TAG_VIEW_PREFS);
     expect(normalizeTagViewPrefs({ sort: 'bogus', source: 'bogus' })).toEqual(DEFAULT_TAG_VIEW_PREFS);
-    expect(normalizeTagViewPrefs({ sort: 'updated-asc', source: 'children' })).toEqual({
-      sort: 'updated-asc',
-      source: 'children',
-    });
+    expect(normalizeTagViewPrefs({ sort: 'updated-asc', source: 'children' })).toEqual({ sort: 'updated-asc' });
 
     const storage = memStorage();
     expect(readTagViewPrefs('Project/Note', storage)).toEqual(DEFAULT_TAG_VIEW_PREFS);
-    const next: TagViewPrefs = { sort: 'updated-desc', source: 'self' };
+    const next: TagViewPrefs = { sort: 'updated-desc' };
     writeTagViewPrefs('Project/Note', next, storage);
-    writeTagViewPrefs('生活', { sort: 'created-asc', source: 'all' }, storage);
+    writeTagViewPrefs('生活', { sort: 'created-asc' }, storage);
     expect(readTagViewPrefs('project/note', storage)).toEqual(next);
-    expect(readTagViewPrefs('生活', storage)).toEqual({ sort: 'created-asc', source: 'all' });
+    expect(readTagViewPrefs('生活', storage)).toEqual({ sort: 'created-asc' });
   });
 
   it('存储损坏或不可用时安全回退默认偏好', () => {
@@ -114,7 +109,7 @@ describe('标签页排序与来源', () => {
       setItem: () => undefined,
     };
     expect(readTagViewPrefs('项目', broken)).toEqual(DEFAULT_TAG_VIEW_PREFS);
-    expect(() => writeTagViewPrefs('项目', { sort: 'created-asc', source: 'all' }, broken)).not.toThrow();
+    expect(() => writeTagViewPrefs('项目', { sort: 'created-asc' }, broken)).not.toThrow();
     expect(readTagViewPrefs('项目', null)).toEqual(DEFAULT_TAG_VIEW_PREFS);
   });
 
