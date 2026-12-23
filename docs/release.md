@@ -22,7 +22,7 @@
 ```bash
 pnpm release minor --dry-run   # 先看计划：版本变化、CHANGELOG 归档条目、将执行的阶段与写入的文件（不写盘）
 pnpm release minor             # 一条命令走完全部阶段（当前分支要求 main、工作区干净）
-pnpm release 0.2.0 --e2e       # 显式版本号，并把 Playwright e2e 纳入质量门
+pnpm release 0.2.0 --no-e2e    # 显式版本号，并跳过默认的 Playwright e2e 阶段（默认包含 e2e）
 ```
 
 阶段（按顺序执行，每步打印耗时；失败会提示用 `--from <阶段>` 续跑，不必重跑前面）：
@@ -32,7 +32,7 @@ pnpm release 0.2.0 --e2e       # 显式版本号，并把 Playwright e2e 纳入�
 | `preflight` | 工作区干净、分支为 `main`、tag 不存在、本地不落后/分叉于 `origin/main`、updater 私钥存在、gh 凭据可用（环境变量 / `gh auth status` / macOS 钥匙串）、本机配置了自部署时 wrangler 已登录 | — |
 | `bump` | 五处版本号同步（含 `Cargo.lock`）+ `CHANGELOG.md` 的 Unreleased 归档为 `[x.y.z] - 日期` 并保留空 Unreleased + `README.md`「下载安装」段更新 | 手工改 8 个文件 |
 | `verify` | 并行质量门（守卫 → 并行测试/构建 → 预算） | `pnpm verify` |
-| `e2e` | 可选（`--e2e`）：Playwright 关键路径 / 无障碍 / 视觉快照 | `pnpm test:e2e` |
+| `e2e` | 默认包含（`--no-e2e` 跳过）：Playwright 关键路径 / 无障碍 / 视觉快照 | `pnpm test:e2e` |
 | `bundle` | 复用已构建的 `apps/web/dist` 重新生成 `deploy/`（校验 `dist/version.json` 与版本一致） | `pnpm selfhost:bundle --reuse-dist` |
 | `commit` | `chore(release): v<version>` 提交（版本文件 + CHANGELOG + README + `deploy/`）+ 附注 tag `v<version>` | `git commit` + `git tag -a` |
 | `desktop` | `tauri build` → `SHA256SUMS.txt` / `latest.json` / `Note.app.tar.gz(.sig)` | `pnpm desktop:release` |
@@ -139,7 +139,7 @@ xattr -dr com.apple.quarantine /Applications/Note.app
 
 - [x] 版本号五处一致（`bump` 自动同步；`desktop:release` 再校验一次）
 - [x] `pnpm verify` 全绿（`verify` 阶段：守卫 → 并行测试/构建 → 预算）
-- [ ] `pnpm test:e2e` 通过（默认不在 verify 链里；发版加 `--e2e` 或单独跑）
+- [ ] `pnpm test:e2e` 通过（默认包含在 `pnpm release` 的 e2e 阶段；也可 `pnpm verify:full` 单独跑）
 - [x] 若改了 Web/Worker/迁移：`bundle` 阶段复用 dist 重新生成并提交 `deploy/`
 - [x] 桌面端：`desktop` 阶段产出 dmg + `SHA256SUMS.txt` + `latest.json` + `Note.app.tar.gz(.sig)`，记录签名状态
 - [x] 上传到 GitHub Release 并设为 Latest 正式版（`publish` 阶段，幂等；上传后回查 5 个产物齐全且为 Latest）

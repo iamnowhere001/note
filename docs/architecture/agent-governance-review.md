@@ -192,7 +192,7 @@
 3. **是否接受 Prettier / oxlint / coverage 作为 devDependency**：不违反「不新增运行时依赖」，但会改锁文件并增加 CI 时间。
 
 
-## 9. T0 执行记录（2026-12-23）
+## 8. T0 执行记录（2026-12-23）
 
 | # | 状态 | 落点 | 实际做法与偏差 |
 |---|---|---|---|
@@ -204,12 +204,26 @@
 
 **T0 后仍未做**（属 T1）：`verify:full` + CI 跑 E2E、ADR 时序守卫、`docs-facts` 守卫、任务卡归档、600→400 行与函数长度守卫、覆盖率、Prettier 全量门。
 
+## 9. T1 执行记录（2026-12-23）
+
+| # | 状态 | 落点 | 实际做法与偏差 |
+|---|---|---|---|
+| T1-1 | 完成 | `scripts/verify-full.mjs`、`.github/workflows/ci.yml`（新增 `e2e` job）、`scripts/release-flow.mjs`、`package.json` | `pnpm verify:full` = `verify` + `test:e2e`（含 axe / 视觉）；CI 增加独立 e2e job（装 Chromium 跑 `pnpm test:e2e`）；发版默认跑 e2e，`--no-e2e` 跳过。**偏差：基准不并入 `verify:full`**（约 2–4 分钟且依赖机器性能），单独 `pnpm test:bench` 或 `verify:full --bench`。**启用 E2E 门时发现基线本来就是红的**：全量跑出 8 个真实失败（其余 68–70 条是 WorkBuddy 沙箱 safe-delete 拦 Playwright 清产物的环境错误，CI 无此问题），修了 4 类根因：`.topbar` 的 `top-0` 粘在模板串 `${` 前被 Tailwind 漏提取（4 例吸顶失效，改由 CSS 给 `top: 0`）、`statChars` 陈旧断言（1 例，改查 `tagsTitle`）、文字容器透明度入场动画触发 axe 对比度（2 例，`pop-in` 与 `annot-rise` 去掉 opacity 只留位移）、侧栏激活项 `--accent` 在洗色底上仅 4.0:1（1 例，改 `--accent-hover`）。修后全量：**0 个真实失败**（54 passed / 2 skipped / 70 为沙箱 shim） |
+| T1-2 | 完成 | `scripts/git-hooks-lib.mjs`、`scripts/git-hooks/commit-msg`、`docs/tasks/README.md` | 守卫新增：新 ADR 必须独立 `docs(adr):` 提交（与代码同 commit 拒绝）；提交信息引用 `ADR-N` 时该 ADR 必须已在 HEAD；`feat` 改协议 / schema / 状态机（`packages/db/src/{server,local}.ts`、`packages/core/src/schemas.ts`、`apps/worker/migrations/`、`packages/sync/src/{engine,apply,outbox}.ts`）必须引用已提交 ADR。任务卡模板区新增「决策卡（ADR / 宪章变更，先于实现提交）」与 ADR 骨架 |
+| T1-3 | 已完成（T0 落地） | `scripts/git-hooks-lib.mjs` | 单 commit ≤ 15 文件 / ≤ 800 行、单卡、快照与文档豁免已在 T0-4 的 commit-msg 守卫里；T1 未重复加 CI 检查 |
+| T1-4 | 完成 | `scripts/verify/docs-facts.mjs` + `-lib` + 5 例单测；`scripts/verify-parallel.mjs` | 守卫检查：ADR 编号连续 / overview §7 全收录 / README 范围 / ROADMAP 范围；任务卡索引与文件一一对应 + 活区 ≤ 3；文档写死的首屏体积与 dist 实测一致（ROADMAP 的 181.4KB 已删，改指 `verify:budget`）；活文档体量上限（design 520 / architecture 450 / spec 1100 / 顶层 200 行）。**偏差：体量上限按当前基线设棘轮而非 300 行**——`visual-system.md` 405 行、`llm-annotation.md` 517 行要先拆才能收紧，留 T2 |
+| T1-5 | 完成 | `docs/tasks/archive/`（113 张）、`docs/tasks/README.md`、`scripts/close-card*.mjs`、`scripts/metrics.mjs` | 已完成卡全部归档，活区只剩 M0-05（阻塞）、M24-01（搁置）；索引按 M0–M9…M50–M60 折叠；`close-card` 收尾后自动移动卡、把卡内 `../` 链接改 `../../`、索引链接改 `archive/`；`metrics` 同时读活区与归档；设计文档里指向任务卡的链接同步更新 |
+| T1-6 | 部分完成 | `scripts/verify/guards.mjs`、`scripts/verify/line-budget-allow.json` | `apps/web` 新文件 ≤ 400 行；存量 21 个 >400 行文件进基线清单，**只许减不许增**（棘轮）。**偏差：函数 ≤ 60 行暂不设门**——实测 >60 行 175 个、>150 行 57 个，直接设门需要一轮专门重构（T2）；**copy 模块按 feature 重组推迟**（38 个文件 3382 行，先靠棘轮止增） |
+| T1-7 | 部分完成 | `package.json`（`test:coverage`）、`scripts/verify-parallel.mjs` | v8 覆盖率进 `verify`（约 +4s）：`@note/core` 阈值 lines 92 / branches 82 / functions 92（实测 95.8 / 86.5 / 96.4）；`apps/web/src/domain/**` 阈值 90 / 78 / 90（实测 92.5 / 81.0 / 92.1）。**偏差：类型感知 lint 不启用**——实测 `oxlint --type-aware` + `no-floating-promises` 报 50 处，抽样多为误报（`[...str]` 字符串展开、已写 `void open()` 仍被判），已卸载 `oxlint-tsgolint`，待上游修复后重评 |
+
+**T1 后仍未做**：函数长度门、copy 模块重组、文档拆分（design 两篇）、E2E 跨浏览器全量（`test:e2e:browsers`）、真实环境欠账（ROADMAP §2）。
+
 ## 10. 开工前 10 秒检查清单（贴进 `AGENTS.md` 或任务卡模板）
 
-- 这张卡的 ADR / 决策卡是否**已经**独立提交？（`git log -- docs/adr` 早于本次 feat）
+- 这张卡的 ADR / 决策卡是否**已经**独立提交？（`git log -- docs/adr` 早于本次 feat；commit-msg 守卫会拦）
 - 本次 diff 是否 ≤ 15 文件 / ≤ 800 行、只含本卡？工作树里有没有别的会话的文件？
 - 验收清单是否逐条可测、能勾选？勾不了的项是不是该写成「已知缺口」？
 - 改了协议 / schema / 状态机？ADR 先于代码，迁移只增不改，旧客户端 426 或兼容。
 - 动了首屏？预算 199.5 / 200KB，新东西一律懒加载。
-- 跑过 `verify:full`（含 E2E）了吗，还是只跑了 `verify`？
+- 跑过 `verify:full`（含 E2E）了吗，还是只跑了 `verify`？（发版默认包含 E2E）
 - 这次改动如果失败，单卡回滚是否干净？

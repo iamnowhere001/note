@@ -111,11 +111,11 @@
 完整命令表见 `docs/commands.md`。`verify` 依次执行：
 
 1. `verify:guards` — 源码红线：单文件 ≤ 600 行（测试豁免）、**`apps/web` 新文件 ≤ 400 行且存量 400+ 文件只许减不许增（棘轮，基线 `scripts/verify/line-budget-allow.json`）**、无 `any` / `@ts-ignore` / `skip`、无密钥、依赖方向与 **Web 分层（`WEB_LAYER`）**、**无调试残留（`NO_CONSOLE` / `NO_DEBUGGER`）**、服务端无派生表、组件/视图无裸色值、**源码无控制字符（防二进制污染）**、**文档相对链接有效且无孤儿文档（`ORPHAN_DOC`）**、**`spec-index.md` 行号与规格标题一致**。
-2. 并行：`test:selfhost` / `test:release` / `test:verify` / `test:close-card` / `test:hooks` / `test:metrics` / `test:docs-facts`（各脚本纯函数单测）、`check`（Turbo：7 个包 `typecheck` + 单测 + oxlint，含 `tokens` / `copy` / `copyBoundary` 体验守卫）、`test:sync`（Worker × 同步引擎集成收敛）、`test:contract`（LocalDb TS/WASM 与 Rust 契约，无 cargo 时 Rust 部分明确跳过）、`build`（Web / Worker 构建）。
+2. 并行：`test:selfhost` / `test:release` / `test:verify` / `test:close-card` / `test:hooks` / `test:metrics` / `test:docs-facts`（各脚本纯函数单测）、`test:coverage`（v8 覆盖率阈值：core 与 web domain）、`check`（Turbo：7 个包 `typecheck` + 单测 + oxlint，含 `tokens` / `copy` / `copyBoundary` 体验守卫）、`test:sync`（Worker × 同步引擎集成收敛）、`test:contract`（LocalDb TS/WASM 与 Rust 契约，无 cargo 时 Rust 部分明确跳过）、`build`（Web / Worker 构建）。
 3. `verify:budget` — 按 `dist/manifest.json` 的入口静态闭包统计首屏 JS gzip ≤ 200KB、CSS ≤ 15KB（懒加载分块单列参考；阈值未变，见 ADR-0022）。
 4. `verify:docs-facts` — 文档事实：ADR 编号/索引/范围一致、任务卡索引与文件一一对应（活区 ≤ 3）、文档写死的首屏体积与实测一致、活文档体量上限。
 
-全量门 `pnpm verify:full` = `verify` + `test:e2e`（含 axe / 视觉快照）+ `test:bench`，合入 main / 发版前必跑；CI 有独立 e2e job。
+全量门 `pnpm verify:full` = `verify` + `test:e2e`（含 axe / 视觉快照；`--bench` 可加基准），合入 main / 发版前必跑；CI 有独立 e2e job，发版默认包含 e2e 阶段。
 
 独立命令：`pnpm test:e2e`（Playwright）、`pnpm test:bench`、`pnpm screenshot`、`pnpm desktop:release`、`pnpm selfhost*`。
 
