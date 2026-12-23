@@ -56,6 +56,7 @@ test('buildCardRows 关联主提交、单卡标记与 7 天内 fix 引用', () =
 
   const summary = summarize(commits, rows);
   assert.equal(summary.commits, 4);
+  assert.equal(summary.otherCommits, 0);
   assert.equal(summary.multiCard, 1);
   assert.equal(summary.escaped, 1);
   assert.equal(summary.cards, 4);

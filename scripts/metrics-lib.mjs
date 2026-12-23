@@ -97,11 +97,12 @@ export function buildCardRows({ cards, commits, addedCards }) {
 export function summarize(commits, rows) {
   const perCommit = commits.map((c) => ({ ...c, ...effectiveChanges(c.files), cardIds: extractCardIds(c.subject) }));
   const sized = perCommit.filter((c) => c.files > 0);
-  const multiCard = perCommit.filter((c) => c.cardIds.length > 1).length;
+  const multiCard = sized.filter((c) => c.cardIds.length > 1).length;
   const overLimit = perCommit.filter((c) => c.files > 15 || c.lines > 800).length;
   const release = perCommit.filter((c) => /^chore\(release\)/.test(c.subject)).length;
   return {
-    commits: commits.length,
+    commits: sized.length,
+    otherCommits: perCommit.length - sized.length,
     medianFiles: median(sized.map((c) => c.files)),
     medianLines: median(sized.map((c) => c.lines)),
     multiCard,
@@ -133,7 +134,7 @@ export function renderMarkdown({ rows, summary, latestDate }) {
   lines.push('');
   lines.push('| 指标 | 值 |');
   lines.push('|---|---|');
-  lines.push(`| 提交总数 | ${summary.commits} |`);
+  lines.push(`| 开发提交（有效改动 > 0） | ${summary.commits}（另有纯文档 / 发版提交 ${summary.otherCommits}，不计入中位） |`);
   lines.push(`| 任务卡 | ${summary.cards} |`);
   lines.push(`| 有效改动中位（文件 / 行） | ${summary.medianFiles} / ${summary.medianLines} |`);
   lines.push(`| 单卡提交的卡（主提交只引用本卡） | ${summary.singleCardRate}/${summary.cards}（未标卡号 ${summary.unmarked}） |`);
