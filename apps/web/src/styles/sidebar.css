@@ -284,6 +284,11 @@
       box-shadow var(--dur-fast) ease;
   }
 
+  /* 激活态已有淡金水洗底，去掉聚焦后的外圈高亮框 */
+  .nav-item:focus-visible {
+    outline: none;
+  }
+
   .nav-item:hover {
     color: var(--ink);
     background: var(--accent-wash);

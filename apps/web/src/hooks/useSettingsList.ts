@@ -1,4 +1,4 @@
-/** 设置页远程列表通用加载：登录态面板的加载 / 失败 / 重试与刷新，避免 Passkey 与 API Token 各写一份 */
+/** 设置页远程列表通用加载：登录态面板的加载 / 失败 / 重试与刷新，避免列表面板各写一份 */
 import { useCallback, useEffect, useState } from 'react';
 
 export type SettingsListStatus = 'loading' | 'ready' | 'failed';

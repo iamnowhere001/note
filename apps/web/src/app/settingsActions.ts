@@ -25,7 +25,6 @@ import { markExported } from '../domain/transfer/exportStamp.ts';
 import { linkAttachmentsToNote } from '../domain/transfer/attachment-registry.ts';
 import { cleanupDuplicateNotes, scanDuplicateNotes, undoDuplicateNotes } from './dedupeActions.ts';
 import { isTauri, tauriInvoke } from './tauri.ts';
-import { signInWithPasskey } from '../api/passkey.ts';
 import { desktopMerged } from '../design/settingsCopy.ts';
 import type { SettingsCallbacks, ThemeMode } from '../types.ts';
 import type { WebNoteStore } from '../store/web-store.ts';
@@ -107,18 +106,6 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
         const switched = await activateDesktopOrigin(base());
         if (switched) return switched;
         d.setEmail(em.trim().toLowerCase());
-        return null;
-      } catch {
-        return OFFLINE_HINT;
-      }
-    },
-    async loginPasskey() {
-      try {
-        const r = await signInWithPasskey(base());
-        if (!r.ok) return r.message ?? COPY.loginFailed;
-        const switched = await activateDesktopOrigin(base());
-        if (switched) return switched;
-        if (r.email) d.setEmail(r.email);
         return null;
       } catch {
         return OFFLINE_HINT;

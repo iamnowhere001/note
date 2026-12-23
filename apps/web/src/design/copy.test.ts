@@ -253,8 +253,6 @@ const REQUIRED_KEYS = [
   'reviewEmptyScope',
   'apiTokensGroup',
   'apiTokenHint',
-  'passkeyGroup',
-  'passkeyLoginButton',
   'captureVoiceButton',
   'captureVoiceFallback',
   'relatedButton',

@@ -4,7 +4,6 @@ import { COPY } from '../design/copy.ts';
 import { fetchHealth, MIN_PASSWORD_LENGTH, type HealthInfo } from '../api/api.ts';
 import { CloudflareDeploy } from './CloudflareDeploy.tsx';
 import { normalizeOrigin } from '../api/desktopToken.ts';
-import { passkeySupported } from '../api/passkey.ts';
 import type { SettingsCallbacks, SyncUiState } from '../types.ts';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 
@@ -96,18 +95,6 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
         setPassword('');
         setSetupToken('');
       }
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const loginWithPasskey = async () => {
-    setAuthMsg(null);
-    setBusy(true);
-    try {
-      const err = await cb.loginPasskey();
-      if (err) setAuthMsg(err);
-      else setPassword('');
     } finally {
       setBusy(false);
     }
@@ -342,16 +329,6 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
         )}
       </SettingsGroup>
       <p className="settings-footnote">{needsSetup ? COPY.syncSetupDesc : COPY.syncLoginDesc}</p>
-
-      {!needsSetup && passkeySupported() && (
-        <SettingsGroup label={COPY.passkeyLoginGroup}>
-          <SettingsRow title={COPY.passkeyLoginTitle} desc={COPY.passkeyLoginDesc}>
-            <button type="button" className="btn btn-line btn-sm" disabled={busy} onClick={() => void loginWithPasskey()}>
-              {COPY.passkeyLoginButton}
-            </button>
-          </SettingsRow>
-        </SettingsGroup>
-      )}
 
       <details className="settings-advanced">
         <summary>{COPY.syncLoginAdvancedSummary}</summary>

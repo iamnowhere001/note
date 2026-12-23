@@ -4,14 +4,8 @@ import { trackErrors, waitReady } from './helpers.ts';
 
 /**
  * 同步 · 账号与安全区（云端模式）：账号与安全已并入「同步」分类，用路由拦截模拟已登录与云端数据，
- * 验证修改密码、Passkey、API Token、删除账号的关键操作体验（实时校验、明文切换、行内二次确认、焦点归还、新 Token 聚焦全选与复制）。
+ * 验证修改密码、API Token、删除账号的关键操作体验（实时校验、明文切换、行内二次确认、焦点归还、新 Token 聚焦全选与复制）。
  */
-interface PasskeyRow {
-  id: string;
-  name: string;
-  createdAt: number;
-  lastUsedAt: number | null;
-}
 interface TokenRow {
   id: string;
   name: string;
@@ -25,10 +19,6 @@ const DELETE_PASSWORD = 'my-password-123';
 
 async function openAccount(page: Page) {
   const now = Date.now();
-  let passkeys: PasskeyRow[] = [
-    { id: 'pk1', name: 'MacBook Touch ID', createdAt: now - 12 * 86_400_000, lastUsedAt: now - 3 * 3_600_000 },
-    { id: 'pk2', name: 'iPhone 15', createdAt: now - 30 * 86_400_000, lastUsedAt: null },
-  ];
   let tokens: TokenRow[] = [
     { id: 'tk1', name: 'Raycast 快捷指令', createdAt: now - 5 * 86_400_000, lastUsedAt: now - 12 * 60_000, revokedAt: null },
     { id: 'tk2', name: '旧脚本', createdAt: now - 20 * 86_400_000, lastUsedAt: null, revokedAt: now - 86_400_000 },
@@ -42,28 +32,6 @@ async function openAccount(page: Page) {
     const path = new URL(req.url()).pathname;
     const method = req.method();
     if (path === '/api/v1/me') return json(route, { email: 'owner@example.com' });
-    if (path === '/api/v1/auth/passkeys' && method === 'GET') return json(route, { passkeys });
-    if (path === '/api/v1/auth/passkey/register/options' && method === 'POST') {
-      return json(route, {
-        challenge: 'MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY',
-        rpId: 'localhost',
-        rpName: 'Note',
-        user: { id: 'dXNlci0x', name: 'owner@example.com', displayName: 'owner' },
-        excludeCredentials: [],
-        timeout: 60_000,
-      });
-    }
-    if (path === '/api/v1/auth/passkey/register/verify' && method === 'POST') {
-      const body = req.postDataJSON() as { id?: string; name?: string };
-      const row: PasskeyRow = { id: body.id ?? 'pk-new', name: body.name ?? '', createdAt: now, lastUsedAt: null };
-      passkeys = [row, ...passkeys];
-      return json(route, { ok: true }, 201);
-    }
-    if (path.startsWith('/api/v1/auth/passkeys/') && method === 'DELETE') {
-      const id = decodeURIComponent(path.slice('/api/v1/auth/passkeys/'.length));
-      passkeys = passkeys.filter((p) => p.id !== id);
-      return json(route, { ok: true });
-    }
     if (path === '/api/v1/tokens' && method === 'GET') return json(route, { tokens });
     if (path === '/api/v1/tokens' && method === 'POST') {
       const body = req.postDataJSON() as { name?: string };
@@ -167,53 +135,6 @@ test.describe('同步 · 账号与安全', () => {
     expect(errors).toEqual([]);
   });
 
-  test('通行密钥：添加按钮等待验证态、取消不算错误、成功后自动命名并提示', async ({ page }) => {
-    await page.addInitScript(() => {
-      const holder = window as unknown as { __webauthn?: { resolve: (v: unknown) => void; reject: (e: unknown) => void } };
-      Object.defineProperty(navigator, 'credentials', {
-        configurable: true,
-        value: {
-          get: async () => null,
-          create: () => new Promise((resolve, reject) => void (holder.__webauthn = { resolve, reject })),
-        },
-      });
-    });
-    const errors = trackErrors(page);
-    const { account } = await openAccount(page);
-    const add = account.getByRole('button', { name: '添加通行密钥' });
-
-    await add.click();
-    await expect(account.getByRole('button', { name: '等待验证…' })).toBeDisabled();
-    await page.waitForFunction(() => Boolean((window as unknown as { __webauthn?: unknown }).__webauthn));
-    await page.evaluate(() => {
-      (window as unknown as { __webauthn: { reject: (e: unknown) => void } }).__webauthn.reject(
-        new DOMException('cancelled', 'NotAllowedError'),
-      );
-    });
-    await expect(account.locator('.settings-feedback')).toHaveText('已取消添加通行密钥，没有做任何更改。');
-    await expect(account.locator('.settings-inline-error')).toHaveCount(0);
-    await expect(add).toBeEnabled();
-
-    await page.evaluate(() => {
-      delete (window as unknown as { __webauthn?: unknown }).__webauthn;
-    });
-    await add.click();
-    await page.waitForFunction(() => Boolean((window as unknown as { __webauthn?: unknown }).__webauthn));
-    await page.evaluate(() => {
-      (window as unknown as { __webauthn: { resolve: (v: unknown) => void } }).__webauthn.resolve({
-        id: 'cred-new',
-        response: {
-          clientDataJSON: new ArrayBuffer(8),
-          attestationObject: new ArrayBuffer(8),
-          getTransports: () => ['internal'],
-        },
-      });
-    });
-    await expect(account.locator('.settings-feedback')).toHaveText('已添加「这台设备 3」，下次可直接用它免密登录。');
-    await expect(account.getByText('这台设备 3')).toHaveCount(2);
-    expect(errors).toEqual([]);
-  });
-
   test('账号与安全各态没有 serious / critical 无障碍违规', async ({ page }) => {
     const errors = trackErrors(page);
     const { account } = await openAccount(page);
@@ -226,36 +147,16 @@ test.describe('同步 · 账号与安全', () => {
     expect(await scan()).toEqual([]);
     await account.getByRole('button', { name: '修改密码' }).click();
     await account.getByLabel('新密码（至少 12 位）').fill('abc');
-    await account.getByRole('button', { name: '移除' }).first().click();
     await account.locator('summary', { hasText: '连接令牌' }).click();
     await account.getByLabel('令牌名称').fill('Raycast');
     await account.getByRole('button', { name: '生成令牌' }).click();
+    await account.locator('.settings-row', { hasText: 'Raycast 快捷指令' }).getByRole('button', { name: '撤销' }).click();
     await account.getByRole('button', { name: '删除账号…' }).click();
     await account.getByLabel('输入当前密码以确认删除').fill('x');
     await account.getByRole('button', { name: '删除账号…' }).click();
     await expect(account.locator('.settings-revoke.is-danger')).toBeVisible();
     await page.waitForTimeout(150);
     expect(await scan()).toEqual([]);
-    expect(errors).toEqual([]);
-  });
-
-  test('通行密钥：移除改走行内确认，Esc 只退出确认并回焦，确认后立即从列表消失并聚焦添加按钮', async ({ page }) => {
-    const errors = trackErrors(page);
-    const { dialog, account } = await openAccount(page);
-    await expect(account.getByText('MacBook Touch ID')).toBeVisible();
-
-    await account.getByRole('button', { name: '移除' }).first().click();
-    await expect(account.getByText('移除「MacBook Touch ID」后将无法再用它登录。')).toBeVisible();
-    await expect(account.getByRole('button', { name: '确认移除' })).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeVisible();
-    await expect(account.getByRole('button', { name: '移除' }).first()).toBeFocused();
-
-    await account.getByRole('button', { name: '移除' }).first().click();
-    await account.getByRole('button', { name: '确认移除' }).click();
-    await expect(account.getByText('MacBook Touch ID')).toHaveCount(0);
-    await expect(account.getByText('iPhone 15')).toBeVisible();
-    await expect(account.getByRole('button', { name: '添加通行密钥' })).toBeFocused();
     expect(errors).toEqual([]);
   });
 

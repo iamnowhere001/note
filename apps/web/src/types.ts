@@ -81,7 +81,6 @@ export interface SettingsCallbacks {
   setSyncEnabled: (enabled: boolean) => void;
   refreshSession: () => Promise<string | null>;
   login: (email: string, password: string) => Promise<string | null>;
-  loginPasskey: () => Promise<string | null>;
   setup: (token: string, email: string, password: string) => Promise<string | null>;
   pairClaim: (linkOrToken: string) => Promise<string | null>;
   logout: () => Promise<void>;

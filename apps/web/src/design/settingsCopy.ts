@@ -156,20 +156,6 @@ export const SETTINGS_COPY = {
   dataDangerGroup: '危险操作',
   dataDangerFootnoteCloud: '清空只影响这台设备，服务器上的云端数据不受影响。',
   clearLocalOnly: '清空本地数据',
-  passkeyGroup: '通行密钥（免密登录）',
-  passkeyDesc: '用这台设备的指纹或面容快速登录，不用记密码；密码登录仍然可用。',
-  passkeyNameLabel: 'Passkey 名称',
-  passkeyNamePlaceholder: '例如：MacBook',
-  passkeyAdd: '添加通行密钥',
-  passkeyRemove: '移除',
-  passkeyDefaultName: '这台设备',
-  passkeyEmpty: '还没有添加通行密钥。',
-  passkeyUnsupported: '当前环境不支持通行密钥（需要 HTTPS 浏览器），可以继续用密码登录。',
-  passkeyHint: '移除后立即失效，已登录的设备不受影响。',
-  passkeyLoginGroup: '免密登录',
-  passkeyLoginTitle: '使用通行密钥登录',
-  passkeyLoginDesc: '不输入密码，直接用这台设备的指纹、面容或安全密钥。',
-  passkeyLoginButton: '用通行密钥登录',
   apiTokensGroup: '连接令牌',
   apiTokensDesc: '生成一个令牌，让快捷指令、Raycast、脚本或 Agent 替你写入卡片或读取最近卡片。',
   apiTokenNameLabel: '令牌名称',
@@ -458,10 +444,6 @@ export function isServerOutdated(serverVersion: string | undefined, clientVersio
 
 export function apiTokenRevokeConfirm(name: string): string {
   return `撤销「${name}」后，使用它的脚本或快捷指令会立即失效。`;
-}
-
-export function passkeyRemoveConfirm(name: string): string {
-  return `移除「${name}」后将无法再用它登录。`;
 }
 
 export function aboutVersionLabel(version: string): string {

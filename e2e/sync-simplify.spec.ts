@@ -3,7 +3,7 @@ import { trackErrors, waitReady } from './helpers.ts';
 
 /**
  * 同步设置页简化（普通用户视角）：登录 note 账号是主路径；Worker / D1 / Cloudflare 等技术细节收进折叠的「连接信息与用量」；
- * 账号与安全默认只露出入口（修改密码 / 添加通行密钥 / 删除账号…），按需展开。
+ * 账号与安全默认只露出入口（修改密码 / 删除账号…），按需展开。
  */
 const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
@@ -92,7 +92,6 @@ test.describe('同步 · 简化账号与设置', () => {
           freeTierNote: '按 Cloudflare D1 免费层约 5 GB 估算',
         });
       }
-      if (path === '/api/v1/auth/passkeys') return json(route, { passkeys: [] });
       if (path === '/api/v1/tokens') return json(route, { tokens: [] });
       if (path === '/api/v1/sync/pull') {
         return json(route, { changes: [], nextCursor: 0, hasMore: false, minCursor: 0, limits: { push: 50, pull: 50 } });
@@ -119,7 +118,6 @@ test.describe('同步 · 简化账号与设置', () => {
     await expect(account.getByLabel('令牌名称')).toHaveCount(0);
     await expect(account.getByLabel('输入当前密码以确认删除')).toHaveCount(0);
     await expect(account.getByRole('button', { name: '修改密码' })).toBeVisible();
-    await expect(account.getByRole('button', { name: '添加通行密钥' })).toBeVisible();
     await expect(account.getByRole('button', { name: '删除账号…' })).toBeVisible();
 
     // 技术细节与用量藏在「连接信息与用量」里

@@ -1,4 +1,4 @@
-/** 设置 · 账号与安全（精简版）：改密码与通行密钥合并在一张卡里、按需展开；连接令牌与删除账号各自收起 */
+/** 设置 · 账号与安全（精简版）：改密码按需展开；连接令牌与删除账号各自收起 */
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { COPY } from '../design/copy.ts';
 import { MIN_PASSWORD_LENGTH } from '../api/api.ts';
@@ -7,7 +7,6 @@ import { passwordCheck, passwordRemaining } from '../domain/prefs/accountSecurit
 import { useInlineConfirm } from '../hooks/useInlineConfirm.ts';
 import { ApiTokensPanel } from './ApiTokensPanel.tsx';
 import { IconCheckCircle, IconEye, IconEyeOff, IconSync } from './Icon.tsx';
-import { PasskeysPanel } from './PasskeysPanel.tsx';
 import { SettingsGroup, SettingsInlineConfirm, SettingsRow } from './SettingsPrimitives.tsx';
 
 interface Props {
@@ -261,8 +260,6 @@ export function AccountSecurityPanel({ baseUrl, onChangePassword, onDeleteAccoun
             </button>
           )}
         </SettingsRow>
-
-        <PasskeysPanel baseUrl={baseUrl} />
       </SettingsGroup>
 
       <details
