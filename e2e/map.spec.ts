@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { COPY } from '../apps/web/src/design/copy.ts';
 import { sendNote, trackErrors, waitReady } from './helpers.ts';
@@ -125,6 +126,61 @@ test.describe('认知地图：把卡片汇成一片等高线地形（M43-01）',
     const session = await page.evaluate(() => sessionStorage.getItem('note.walk.session') ?? '');
     expect(session).toContain('"mode":"trace"');
     expect(session).toContain('"noteId"');
+    expect(errors).toEqual([]);
+  });
+
+  test('面板切换归还焦点、保存地形图导出 SVG、放大后可拖动平移并双击复位', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧卡片时才发现很多想法早就写过。');
+    await sendNote(page, '#读书 重读《卡片笔记写作法》：旧卡片愿意回头看才算数，记下来只是开始。');
+    await sendNote(page, '#产品 本地优先意味着点发送就落库，不等网络。');
+    await sendNote(page, '#产品 #读书 把产品设计写成可以复查的笔记，读书时也顺手记下能用的方法，愿意回头看。');
+
+    await openMap(page);
+    await expect(page.locator('.map-node')).toHaveCount(2);
+    const row = page.locator('.map-region-row').first();
+    await expect(row.locator('.map-region-rise')).toHaveText(/^\+\d+$/);
+    await expect(row).toHaveAccessibleName(/近 30 天 \+\d+/);
+    await expect(page.locator('.map-highlights')).toContainText(COPY.mapHighlightStrongest);
+
+    // 从总览点进详情：焦点落到「全部高地」；返回后焦点回到原触发项
+    await row.click();
+    await expect(page.locator('.map-back')).toBeFocused();
+    await page.locator('.map-back').click();
+    await expect(row).toBeFocused();
+
+    // 保存地形图：下载独立 SVG，包含标题、高地名与等高线路径
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: COPY.mapExport }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^note-map-\d{8}\.svg$/);
+    const filePath = await download.path();
+    expect(filePath).toBeTruthy();
+    const svg = readFileSync(filePath, 'utf8');
+    expect(svg).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
+    expect(svg).toContain(COPY.mapExportTitle);
+    expect(svg).toContain('读书');
+    expect(svg).toContain('产品');
+    expect(svg).toMatch(/<path d="M/);
+    expect(svg).not.toContain('NaN');
+
+    // 放大后鼠标拖动平移；双击空白回到 1 倍
+    const scene = page.locator('.map-scene');
+    const canvas = page.locator('.map-canvas');
+    await page.getByRole('button', { name: COPY.mapZoomIn }).click();
+    await expect(scene).toHaveAttribute('style', /scale\(1\.35\)/);
+    const box = await canvas.boundingBox();
+    expect(box).not.toBeNull();
+    const before = await scene.getAttribute('style');
+    await page.mouse.move(box!.x + 24, box!.y + 24);
+    await page.mouse.down();
+    await page.mouse.move(box!.x + 84, box!.y + 54, { steps: 4 });
+    await page.mouse.up();
+    await expect(scene).not.toHaveAttribute('style', before ?? '');
+    await page.mouse.dblclick(box!.x + 24, box!.y + 24);
+    await expect(scene).toHaveAttribute('style', /scale\(1\)/);
     expect(errors).toEqual([]);
   });
 });

@@ -9,6 +9,7 @@ import { regionPeers } from './cognitiveMap.ts';
 import {
   MAP_AI_PROMPT,
   mapReadingEdge,
+  mapReadingEdgePair,
   mapReadingLead,
   mapReadingRecent,
   mapReadingSingle,
@@ -78,10 +79,15 @@ export function localMapReading(map: CognitiveMap, nameOf?: (region: MapRegion) 
   ];
   const strongest = map.highlights.strongestEdge;
   if (strongest) {
-    const peerId = strongest.a === largest.id ? strongest.b : strongest.b === largest.id ? strongest.a : null;
-    const peer = peerId ? map.regions.find((r) => r.id === peerId) : null;
-    if (peer) parts.push(mapReadingEdge(label(peer), strongest.percent));
-    else parts.push(mapReadingSolo());
+    const a = map.regions.find((r) => r.id === strongest.a);
+    const b = map.regions.find((r) => r.id === strongest.b);
+    if (a && b) {
+      if (a.id === largest.id) parts.push(mapReadingEdge(label(b), strongest.percent));
+      else if (b.id === largest.id) parts.push(mapReadingEdge(label(a), strongest.percent));
+      else parts.push(mapReadingEdgePair(label(a), label(b), strongest.percent));
+    } else {
+      parts.push(mapReadingSolo());
+    }
   } else {
     parts.push(mapReadingSolo());
   }

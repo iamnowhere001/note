@@ -9,10 +9,14 @@ export const MAP_COPY = {
   mapLegendLine: '细线 · 高地牵引',
   mapLegendContour: '等高线 · 卡片密度',
   mapCanvasHint: '拖动平移 · 滚轮缩放 · 点金点看这一片',
+  mapCanvasHintCoarse: '单指拖动 · 双指缩放 · 点金点看这一片',
   mapZoomIn: '放大',
   mapZoomOut: '缩小',
   mapZoomReset: '看清全图',
   mapZoomControls: '地图缩放',
+  mapExport: '保存地形图',
+  mapExportTitle: '我的认知地图',
+  mapExportFooter: '由 note 在本机生成 · 不联网、不上传',
   mapEmptyTitle: '地形还没有隆起',
   mapEmptyDesc: '写下第一张卡片，这里会慢慢长出一片高地。',
   mapEmptyAction: '去写一张',
@@ -32,8 +36,11 @@ export const MAP_COPY = {
   mapHighlightLargest: '最大高地',
   mapHighlightOldest: '最早落笔',
   mapHighlightRecent: '最近隆起',
+  mapHighlightStrongest: '牵引最紧',
   mapRegionListTitle: '高地一览',
   mapRegionListLabel: '认知高地列表',
+  mapRegionOpenDetail: '查看高地详情',
+  mapPeerSwitch: '切换查看',
   mapBackOverview: '全部高地',
   mapRegionTagKicker: '标签高地',
   mapRegionClusterKicker: '内容高地',
@@ -62,9 +69,47 @@ export function mapSubtitle(total: number, regionCount: number): string {
   return `${total} 张卡片，正在长成 ${regionCount} 片认知高地 · 每一条笔记，都在塑造你的认知地形`;
 }
 
+/** 节点标签最多展示的字素上限（超出加省略号；完整名称留给 aria-label 与详情标题） */
+export function shortMapName(name: string, max = 10): string {
+  const chars = [...name];
+  if (chars.length <= max) return name;
+  return `${chars.slice(0, Math.max(1, max - 1)).join('')}…`;
+}
+
 /** 地图节点读屏名 */
 export function mapNodeAria(name: string, count: number, selected: boolean): string {
   return `${name}，${count} 张卡片${selected ? '，已选中' : ''}`;
+}
+
+/** 地形解读里最强牵引不涉及最大高地时的说法 */
+export function mapReadingEdgePair(a: string, b: string, percent: number): string {
+  return `牵引最明显的是「${a}」和「${b}」（${percent}%）。`;
+}
+
+/** 总览「地形之最」：牵引最紧的一对高地 */
+export function mapEdgePairName(a: string, b: string): string {
+  return `${a} ↔ ${b}`;
+}
+
+export function mapEdgePairMeta(percent: number): string {
+  return `牵引 ${percent}%`;
+}
+
+/** 高地一览行：近 30 天新增小签 */
+export function mapRegionRiseLabel(recent: number): string {
+  return `近 30 天 +${recent}`;
+}
+
+/** 地形导出副题与日期行 */
+export function mapExportSubtitle(total: number, regionCount: number): string {
+  return `${total} 张卡片 · ${regionCount} 片认知高地`;
+}
+
+export function mapExportDate(now: number): string {
+  const d = new Date(now);
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `生成于 ${d.getFullYear()}-${mm}-${dd}`;
 }
 
 /** 高地行：N 张 · 占 X% */

@@ -1,45 +1,34 @@
-/** 认知地图画布（M43-01）：SVG 等高线地形 + 可点高地节点；支持滚轮/按钮缩放、鼠标拖动平移与键盘可达 */
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+/** 认知地图画布（M43-01 / M59-01）：SVG 等高线地形 + 可点高地节点；滚轮/双指缩放、拖拽平移、键盘可达 */
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { COPY } from '../../design/copy.ts';
-import { mapEdgeLabel, mapNodeAria, mapNodeCount } from '../../design/mapCopy.ts';
+import { mapEdgeLabel, mapNodeAria, mapNodeCount, shortMapName } from '../../design/mapCopy.ts';
 import { buildContourField } from '../../domain/map/contours.ts';
-import { MAP_HEIGHT, MAP_WIDTH, type MapEdge, type MapRegion } from '../../domain/map/cognitiveMap.ts';
-import { IconMap } from '../Icon.tsx';
+import { edgeGeometry } from '../../domain/map/mapLayout.ts';
+import {
+  MAP_MAX_SCALE,
+  MAP_MIN_SCALE,
+  identityMapView,
+  panMapBy,
+  pinchMapAt,
+  revealMapPoint,
+  zoomMapAt,
+  type ViewPoint,
+  type ViewTransform,
+} from '../../domain/map/mapView.ts';
+import { MAP_HEIGHT, MAP_WIDTH, type MapEdge, type MapRegion } from '../../domain/map/mapTypes.ts';
+import { IconFit, IconZoomIn, IconZoomOut } from '../Icon.tsx';
 
-const MIN_SCALE = 1;
-const MAX_SCALE = 2.4;
-
-interface ViewTransform {
-  scale: number;
-  tx: number;
-  ty: number;
-}
-
-const IDENTITY: ViewTransform = { scale: 1, tx: 0, ty: 0 };
-
-function clampTransform(next: ViewTransform, width: number, height: number): ViewTransform {
-  const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, next.scale));
-  const minTx = width - width * scale;
-  const minTy = height - height * scale;
-  return {
-    scale,
-    tx: Math.min(0, Math.max(minTx, next.tx)),
-    ty: Math.min(0, Math.max(minTy, next.ty)),
-  };
-}
-
-function edgeGeometry(a: MapRegion, b: MapRegion): { d: string; lx: number; ly: number } {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const len = Math.hypot(dx, dy) || 1;
-  const sign = (a.id.length + b.id.length) % 2 === 0 ? 1 : -1;
-  const bend = sign * Math.min(24, 8 + len * 0.055);
-  const cx = (a.x + b.x) / 2 + (-dy / len) * bend;
-  const cy = (a.y + b.y) / 2 + (dx / len) * bend;
-  const lx = 0.25 * a.x + 0.5 * cx + 0.25 * b.x;
-  const ly = 0.25 * a.y + 0.5 * cy + 0.25 * b.y;
-  return { d: `M${a.x} ${a.y}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x} ${b.y}`, lx, ly };
-}
+type Gesture =
+  | { kind: 'single'; pointerId: number; start: ViewPoint; startView: ViewTransform; moved: boolean }
+  | { kind: 'pinch'; ids: [number, number]; startDist: number; startMid: ViewPoint; startView: ViewTransform };
 
 interface Props {
   regions: readonly MapRegion[];
@@ -50,11 +39,19 @@ interface Props {
   onClear: () => void;
 }
 
+function localPoint(el: HTMLElement, clientX: number, clientY: number): ViewPoint {
+  const rect = el.getBoundingClientRect();
+  return { x: clientX - rect.left, y: clientY - rect.top };
+}
+
 export function MapCanvas({ regions, edges, names, selectedId, onSelect, onClear }: Props) {
   const canvasRef = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState<ViewTransform>(IDENTITY);
+  const [view, setView] = useState<ViewTransform>(identityMapView);
+  const viewRef = useRef(view);
+  viewRef.current = view;
   const [dragging, setDragging] = useState(false);
-  const dragRef = useRef<{ px: number; py: number; tx: number; ty: number; moved: boolean; pointerId: number } | null>(null);
+  const pointersRef = useRef(new Map<number, ViewPoint>());
+  const gestureRef = useRef<Gesture | null>(null);
 
   const field = useMemo(
     () => buildContourField(regions.map((r) => ({ id: r.id, x: r.x, y: r.y, radius: r.radius, height: r.height }))),
@@ -80,19 +77,11 @@ export function MapCanvas({ regions, edges, names, selectedId, onSelect, onClear
     return set;
   }, [edges, selectedId]);
 
-  const zoomAt = useCallback((clientX: number, clientY: number, factor: number) => {
+  const zoomAtLocal = useCallback((px: number, py: number, factor: number) => {
     const el = canvasRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const px = clientX - rect.left;
-    const py = clientY - rect.top;
-    setView((prev) => {
-      const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, prev.scale * factor));
-      if (Math.abs(scale - prev.scale) < 0.001) return prev;
-      const sx = (px - prev.tx) / prev.scale;
-      const sy = (py - prev.ty) / prev.scale;
-      return clampTransform({ scale, tx: px - sx * scale, ty: py - sy * scale }, rect.width, rect.height);
-    });
+    setView((prev) => zoomMapAt(prev, px, py, factor, rect.width, rect.height));
   }, []);
 
   useEffect(() => {
@@ -100,59 +89,146 @@ export function MapCanvas({ regions, edges, names, selectedId, onSelect, onClear
     if (!el) return;
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
-      zoomAt(event.clientX, event.clientY, Math.exp(-event.deltaY * 0.0016));
+      const rect = el.getBoundingClientRect();
+      zoomAtLocal(event.clientX - rect.left, event.clientY - rect.top, Math.exp(-event.deltaY * 0.0016));
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [zoomAt]);
+  }, [zoomAtLocal]);
+
+  // 从面板（总览 / 相连高地）选中一片不在放大可视区里的高地时，平移把它带回视野
+  useEffect(() => {
+    if (!selectedId) return;
+    const region = byId.get(selectedId);
+    const el = canvasRef.current;
+    if (!region || !el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const point = { x: (region.x / MAP_WIDTH) * rect.width, y: (region.y / MAP_HEIGHT) * rect.height };
+    setView((prev) => revealMapPoint(prev, point, rect.width, rect.height));
+  }, [selectedId, byId]);
 
   const zoomByButton = (factor: number) => {
     const el = canvasRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, factor);
+    zoomAtLocal(rect.width / 2, rect.height / 2, factor);
   };
 
-  const reset = () => setView(IDENTITY);
+  const reset = () => setView(identityMapView());
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === 'touch' || event.button !== 0) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
     if ((event.target as HTMLElement).closest('button')) return;
-    dragRef.current = {
-      px: event.clientX,
-      py: event.clientY,
-      tx: view.tx,
-      ty: view.ty,
-      moved: false,
-      pointerId: event.pointerId,
-    };
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setDragging(true);
+    const el = canvasRef.current;
+    if (!el) return;
+    const point = localPoint(el, event.clientX, event.clientY);
+    pointersRef.current.set(event.pointerId, point);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // 浏览器拒绝捕获时手势仍可继续，只是移出画布会丢失指针
+    }
+    const count = pointersRef.current.size;
+    if (count === 1) {
+      gestureRef.current = {
+        kind: 'single',
+        pointerId: event.pointerId,
+        start: point,
+        startView: viewRef.current,
+        moved: false,
+      };
+      return;
+    }
+    if (count === 2) {
+      const entries = [...pointersRef.current.entries()];
+      const [ia, pa] = entries[0]!;
+      const [ib, pb] = entries[1]!;
+      const startMid = { x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 };
+      const startDist = Math.hypot(pa.x - pb.x, pa.y - pb.y) || 1;
+      gestureRef.current = {
+        kind: 'pinch',
+        ids: [ia, ib],
+        startDist,
+        startMid,
+        startView: viewRef.current,
+      };
+      setDragging(true);
+    }
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    const dx = event.clientX - drag.px;
-    const dy = event.clientY - drag.py;
-    if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
-    if (!drag.moved || view.scale <= 1) return;
+    if (!pointersRef.current.has(event.pointerId)) return;
     const el = canvasRef.current;
     if (!el) return;
+    const point = localPoint(el, event.clientX, event.clientY);
+    pointersRef.current.set(event.pointerId, point);
+    const gesture = gestureRef.current;
+    if (!gesture) return;
     const rect = el.getBoundingClientRect();
-    setView(clampTransform({ scale: view.scale, tx: drag.tx + dx, ty: drag.ty + dy }, rect.width, rect.height));
+
+    if (gesture.kind === 'pinch') {
+      if (!gesture.ids.includes(event.pointerId)) return;
+      const pa = pointersRef.current.get(gesture.ids[0]);
+      const pb = pointersRef.current.get(gesture.ids[1]);
+      if (!pa || !pb) return;
+      const dist = Math.hypot(pa.x - pb.x, pa.y - pb.y) || 1;
+      const mid = { x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 };
+      setView(pinchMapAt(gesture.startView, gesture.startMid, mid, dist / gesture.startDist, rect.width, rect.height));
+      return;
+    }
+
+    if (gesture.pointerId !== event.pointerId) return;
+    const dx = point.x - gesture.start.x;
+    const dy = point.y - gesture.start.y;
+    if (!gesture.moved && Math.hypot(dx, dy) > 4) {
+      gesture.moved = true;
+      setDragging(true);
+    }
+    if (!gesture.moved || gesture.startView.scale <= MAP_MIN_SCALE + 0.0001) return;
+    setView(panMapBy(gesture.startView, dx, dy, rect.width, rect.height));
   };
 
-  const finishPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    if (!drag.moved) onClear();
-    dragRef.current = null;
+  const finishPointer = (event: ReactPointerEvent<HTMLDivElement>, cancelled: boolean) => {
+    if (!pointersRef.current.has(event.pointerId)) return;
+    pointersRef.current.delete(event.pointerId);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    const gesture = gestureRef.current;
+    if (!gesture) return;
+
+    if (gesture.kind === 'pinch') {
+      if (!gesture.ids.includes(event.pointerId)) return;
+      const [remainingId, remaining] = [...pointersRef.current.entries()][0] ?? [];
+      if (!cancelled && remainingId !== undefined && remaining) {
+        gestureRef.current = {
+          kind: 'single',
+          pointerId: remainingId,
+          start: remaining,
+          startView: viewRef.current,
+          moved: true,
+        };
+        setDragging(true);
+      } else {
+        gestureRef.current = null;
+        setDragging(false);
+      }
+      return;
+    }
+
+    if (gesture.pointerId !== event.pointerId) return;
+    if (!cancelled && !gesture.moved) onClear();
+    gestureRef.current = null;
     setDragging(false);
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   };
 
   const canReset = view.scale > 1.001 || view.tx !== 0 || view.ty !== 0;
+  const inv = 1 / view.scale;
+  const sceneStyle: CSSProperties & Record<'--map-inv', string> = {
+    transform: `translate(${view.tx}px, ${view.ty}px) scale(${view.scale})`,
+    '--map-inv': String(inv),
+  };
 
   return (
     <div
@@ -162,16 +238,13 @@ export function MapCanvas({ regions, edges, names, selectedId, onSelect, onClear
       aria-label={COPY.mapStageLabel}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={finishPointer}
-      onPointerCancel={finishPointer}
+      onPointerUp={(event) => finishPointer(event, false)}
+      onPointerCancel={(event) => finishPointer(event, true)}
       onDoubleClick={(event) => {
         if (!(event.target as HTMLElement).closest('button')) reset();
       }}
     >
-      <div
-        className="map-scene"
-        style={{ transform: `translate(${view.tx}px, ${view.ty}px) scale(${view.scale})` }}
-      >
+      <div className="map-scene" style={sceneStyle}>
         <svg
           className="map-svg"
           viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
@@ -232,13 +305,14 @@ export function MapCanvas({ regions, edges, names, selectedId, onSelect, onClear
                 />
                 {hot ? (
                   <>
-                    <circle cx={lx} cy={ly} r="2.2" fill="var(--map-node)" />
+                    <circle cx={lx} cy={ly} r={2.2 * inv} fill="var(--map-node)" />
                     <text
                       x={lx}
-                      y={ly - 7}
+                      y={ly - 7 * inv}
                       textAnchor="middle"
-                      fontSize="11"
+                      fontSize={11 * inv}
                       fill="var(--map-ink)"
+                      strokeWidth={3 * inv}
                       className="map-edge-label"
                     >
                       {mapEdgeLabel(edge.percent)}
@@ -268,14 +342,16 @@ export function MapCanvas({ regions, edges, names, selectedId, onSelect, onClear
             const name = names.get(region.id) ?? region.name;
             const selected = selectedId === region.id;
             const dim = selectedId !== null && !selected && !peerIds.has(region.id);
+            const labelAbove = region.y > MAP_HEIGHT * 0.74;
             return (
               <button
                 key={region.id}
                 type="button"
-                className={`map-node${selected ? ' is-selected' : ''}${dim ? ' is-dim' : ''}`}
+                className={`map-node${selected ? ' is-selected' : ''}${dim ? ' is-dim' : ''}${labelAbove ? ' is-label-top' : ''}`}
                 style={{ left: `${(region.x / MAP_WIDTH) * 100}%`, top: `${(region.y / MAP_HEIGHT) * 100}%` }}
                 aria-pressed={selected}
                 aria-label={mapNodeAria(name, region.count, selected)}
+                title={name}
                 onClick={(event) => {
                   event.stopPropagation();
                   onSelect(region.id);
@@ -283,7 +359,7 @@ export function MapCanvas({ regions, edges, names, selectedId, onSelect, onClear
                 onPointerDown={(event) => event.stopPropagation()}
               >
                 <span className="map-node-label" aria-hidden="true">
-                  {name}
+                  {shortMapName(name)}
                 </span>
                 {selected ? (
                   <span className="map-node-count tabular" aria-hidden="true">
@@ -303,9 +379,9 @@ export function MapCanvas({ regions, edges, names, selectedId, onSelect, onClear
           onClick={() => zoomByButton(1.35)}
           aria-label={COPY.mapZoomIn}
           title={COPY.mapZoomIn}
-          disabled={view.scale >= MAX_SCALE - 0.001}
+          disabled={view.scale >= MAP_MAX_SCALE - 0.001}
         >
-          +
+          <IconZoomIn size={16} />
         </button>
         <button
           type="button"
@@ -313,9 +389,9 @@ export function MapCanvas({ regions, edges, names, selectedId, onSelect, onClear
           onClick={() => zoomByButton(1 / 1.35)}
           aria-label={COPY.mapZoomOut}
           title={COPY.mapZoomOut}
-          disabled={view.scale <= MIN_SCALE + 0.001}
+          disabled={view.scale <= MAP_MIN_SCALE + 0.001}
         >
-          −
+          <IconZoomOut size={16} />
         </button>
         <button
           type="button"
@@ -325,7 +401,7 @@ export function MapCanvas({ regions, edges, names, selectedId, onSelect, onClear
           title={COPY.mapZoomReset}
           disabled={!canReset}
         >
-          <IconMap size={14} />
+          <IconFit size={15} />
         </button>
       </div>
     </div>

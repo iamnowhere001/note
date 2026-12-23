@@ -113,6 +113,30 @@ describe('认知地图：本机推演与 AI 解读接缝（M43-01）', () => {
     expect(parseLlmMapResponse('不是 JSON', map)).toBeNull();
   });
 
+  it('最强牵引不涉及最大高地时，地形解读如实说两片高地而不是误报「没有牵引」', () => {
+    const notes: MapNoteInput[] = [
+      mk('a1', '#睡眠 深度睡眠不足会直接影响白天注意力，先把作息固定下来。', 20),
+      mk('a2', '#睡眠 睡眠时长够了，白天注意力才稳定，晚上少看屏幕。', 12),
+      mk('a3', '#睡眠 固定起床时间比强迫早睡更容易坚持，白天精神更稳。', 5),
+      mk('b1', '#读书 重读卡片笔记写作法，愿意回头看才算数，写作时反复整理旧卡片。', 30),
+      mk('b2', '#读书 卡片笔记写作法：记下来只是开始，愿意回头看并整理才算数。', 10),
+      mk('c1', '#产品 卡片笔记写作法也能用在产品复盘，愿意回头看并整理产品想法。', 25),
+      mk('c2', '#产品 把产品想法写成卡片笔记，愿意回头看再整理，先落库再同步。', 6),
+    ];
+    const built = buildCognitiveMap(notes, NOW);
+    const largest = built.regions.find((r) => r.id === built.highlights.largestId)!;
+    const strongest = built.highlights.strongestEdge;
+    expect(largest.name).toBe('睡眠');
+    expect(strongest).not.toBeNull();
+    expect([strongest!.a, strongest!.b]).not.toContain(largest.id);
+    const reading = localMapReading(built);
+    expect(reading).toContain('牵引最明显的是');
+    expect(reading).toContain('读书');
+    expect(reading).toContain('产品');
+    expect(reading).toContain(`${strongest!.percent}%`);
+    expect(reading).not.toContain('还没有明显的牵引');
+  });
+
   it('请求模板包含高地、线索、牵引与截断后的代表卡片摘录', () => {
     const snippets = new Map([[map.regions[0]!.sampleIds[0]!, '重读旧卡片时才发现很多想法早就写过。'.repeat(10)]]);
     const prompt = buildMapPrompt(map, snippets);

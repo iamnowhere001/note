@@ -175,4 +175,70 @@ describe('认知地图：区域构建与统计（M43-01）', () => {
     expect(shared).toContain('卡片');
     expect(new Set(shared).size).toBe(shared.length);
   });
+
+  it('正文是原始 ID / 链接 / 纯符号时不会成为高地名，同图名称互不重名且不超长', () => {
+    const token = 'sxro1nml3j76kwk8zvzb2nqppdxbejlk4ay8rpqv2g';
+    const notes = [
+      mk('x1', token, 5),
+      mk('x2', '5xro1nml3j76kwk8zvzb2nqppdxbejlk4ay8rpqv2g', 4),
+      mk('x3', 'https://example.com/share/abcdef123456789', 3),
+      mk('x4', '1234567890 !!!', 2),
+      mk('x5', '另一个完全不同的主题：给阳台的绿萝换了一个大一点的花盆。', 1),
+    ];
+    const map = buildCognitiveMap(notes, NOW);
+    const nonTag = map.regions.filter((r) => r.kind !== 'tag');
+    expect(nonTag.length).toBeGreaterThanOrEqual(1);
+    for (const region of nonTag) {
+      expect(region.name).not.toContain(token.slice(0, 12));
+      expect(region.name).not.toContain('example.com');
+      expect(region.name).not.toMatch(/^[0-9a-z]{12,}$/i);
+      expect([...region.name].length).toBeLessThanOrEqual(12);
+      expect(region.name.trim().length).toBeGreaterThan(0);
+    }
+    const names = map.regions.map((r) => r.name);
+    expect(new Set(names).size).toBe(names.length);
+    expect(map.regions.flatMap((r) => r.noteIds).sort()).toEqual(notes.map((n) => n.id).sort());
+  });
+
+  it('默认最多 12 片高地；自定义上限更小时裁剪最小内容簇并入零星随记且不丢卡片', () => {
+    const tagNames = ['读书', '产品', '生活', '投资', '睡眠', '写作', '学习', '工作', '旅行', '摄影'];
+    const notes: MapNoteInput[] = [];
+    let seq = 0;
+    for (const tag of tagNames) {
+      for (let i = 0; i < 2; i += 1) {
+        notes.push(mk(`t${seq}`, `#${tag} ${tag}主题第${i}张，${tag}相关的记录与想法。`, seq + 1));
+        seq += 1;
+      }
+    }
+    const topics = [
+      '淡水火种小刀',
+      '阳台绿萝换盆',
+      '电影院爆米花',
+      '交通卡充值',
+      '椅子腿松动',
+      '暴雨前的云',
+      '旧照片背面',
+      '咖啡豆烘焙',
+      '自行车链条',
+      '窗台上的猫',
+      '夜市糖葫芦',
+      '邮票收藏册',
+    ];
+    topics.forEach((text, i) => notes.push(mk(`u${i}`, text, i + 1)));
+
+    const map = buildCognitiveMap(notes, NOW);
+    expect(map.total).toBe(notes.length);
+    expect(map.regions.length).toBeLessThanOrEqual(12);
+    expect(map.regions.filter((r) => r.kind === 'tag').length).toBeLessThanOrEqual(7);
+    const ids = map.regions.flatMap((r) => r.noteIds);
+    expect(ids.length).toBe(notes.length);
+    expect(new Set(ids).size).toBe(notes.length);
+
+    const tight = buildCognitiveMap(notes, NOW, { maxRegions: 4, maxTagRegions: 7, maxClusters: 4 });
+    expect(tight.regions.length).toBeLessThanOrEqual(4);
+    expect(tight.regions.length).toBeGreaterThanOrEqual(1);
+    const tightIds = tight.regions.flatMap((r) => r.noteIds);
+    expect(tightIds.length).toBe(notes.length);
+    expect(new Set(tightIds).size).toBe(notes.length);
+  });
 });

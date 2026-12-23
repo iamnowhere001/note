@@ -61,7 +61,7 @@
 | `review/` | `reviewPrefs.ts` `reviewRhythm.ts` `reviewStatus.ts` `weekly.ts` | 回顾偏好与本地盐值、回顾节律、托盘回顾态、每周回顾（含跨周回看/选周纯函数） |
 | `ai/` | `llmConfig.ts` `llm.ts` `annotation.ts` `weeklyAnnotation.ts` `llmCache.ts` | 可选大模型 API 配置校验、请求/响应纯函数与错误分类、容错 JSON 提取、批注内核（提示词 v2 + 仅对读变体/沉默哨兵/输出契约/最小片段/缓存 v2 与对读命名空间）、周记批注 L2 内核（独立两句「看见 + 一问」契约/选片段/周快照缓存 `note.annot.week.v1.*`）、本机缓存清理（ADR-0032、ADR-0033、ADR-0034） |
 | `walk/` | `walk.ts` `walkSession.ts` `guide.ts` | 循迹候选与相关度、共享线索、足迹会话持久化、本机沿途一问确定性提示（大模型批注已迁 `domain/ai/annotation.ts`）（ADR-0027、ADR-0033） |
-| `map/` | `mapTypes.ts` `mapTerms.ts` `mapLayout.ts` `cognitiveMap.ts` `contours.ts` `mapInsight.ts` | 认知地图建图（标签高地/内容高地/零星随记）、确定性布局与牵引边、等高线高度场、本机地形解读与可选大模型命名/解读缓存读写（ADR-0028、ADR-0032） |
+| `map/` | `mapTypes.ts` `mapTerms.ts` `mapNames.ts` `mapLayout.ts` `mapView.ts` `mapExport.ts` `cognitiveMap.ts` `contours.ts` `mapInsight.ts` | 认知地图建图（标签高地/内容高地/零星随记、命名清洗去重与 12 硬上限）、确定性布局与牵引边、等高线高度场、本机地形解读与可选大模型命名/解读缓存读写、画布视口数学、独立 SVG 地形导出（ADR-0028、ADR-0032、M59-01） |
 | `learn/` | `types.ts` `lessons.ts` `lessons-what.ts` `lessons-choose.ts` `lessons-how.ts` `check.ts` `progress.ts` `bridge.ts` | 学习 · 九讲内容（三卷）、学习体检题库与评分、本地已读/已练进度、讲义关键词与用户卡片桥接匹配 |
 | `transfer/` | `export.ts` `backupImport.ts` `download.ts` `zip.ts` `flomo.ts` `flomo-html.ts` `flomo-parse.ts` `backup.ts` `snapshot.ts` `attachment-blobs.ts` `attachment-format.ts` `attachment-registry.ts` `image-process.ts` | 导出/导入（预览校验、覆盖/合并、图片恢复）、无依赖 ZIP、flomo 解析、每周逻辑备份、快照格式、附件流水线与图片缓存 |
 | `prefs/` | `fontPrefs.ts` `smartPrefs.ts` `llmPrefs.ts` `shortcutPrefs.ts` `settingsNav.ts` | 字体偏好、本地智能开关、大模型配置（只存本机、默认关闭）、全局快捷键偏好、设置分类收敛 |

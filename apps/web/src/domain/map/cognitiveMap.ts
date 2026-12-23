@@ -7,6 +7,7 @@ import { embedText, parseTags } from '@note/core';
 import { splitCardTags } from '../notes/view.ts';
 import { richToPlain } from '../rich/richText.ts';
 import { addTermCounts, extractTerms, pickClues } from './mapTerms.ts';
+import { clusterRegionName, uniqueRegionName } from './mapNames.ts';
 import { buildEdges, dotVec, layoutRegions, normalizeVec, sumVec, type EdgeRegionInput } from './mapLayout.ts';
 import {
   MAP_DEFAULTS,
@@ -105,7 +106,8 @@ function selectTagRegions(profiles: readonly Profile[], opts: Required<BuildMapO
   const ranked = [...counts.values()].sort(
     (a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh-CN') || a.key.localeCompare(b.key),
   );
-  const cap = Math.min(opts.maxTagRegions, opts.maxRegions);
+  // 预留一个名额给「零星随记」，避免标签占满后剩余卡片无处安放
+  const cap = Math.min(opts.maxTagRegions, Math.max(1, opts.maxRegions - 1));
   const selected = ranked.filter((t) => t.count >= 2).slice(0, cap);
   // 小数据集里很多标签只写过一次：仍让它们各自成丘，地形才有起伏可看
   if (selected.length < 3) {
@@ -201,7 +203,7 @@ function clusterLate(late: readonly Profile[], opts: Required<BuildMapOptions>):
   clusters.sort(
     (a, b) => b.members.length - a.members.length || a.members[0]!.note.createdAt - b.members[0]!.note.createdAt,
   );
-  const cap = Math.max(0, Math.min(opts.maxClusters, opts.maxRegions - 1));
+  const cap = Math.max(0, opts.maxClusters);
   return clusters.slice(0, cap).map((c) => c.members);
 }
 
@@ -210,12 +212,24 @@ function createDrafts(
   tagRegions: readonly TagInfo[],
   drafts: Draft[],
   clusters: Profile[][],
+  opts: Required<BuildMapOptions>,
 ): Draft[] {
-  const assigned = new Set<string>();
-  for (const draft of drafts) for (const p of draft.profiles) assigned.add(p.note.id);
-  for (const members of clusters) for (const p of members) assigned.add(p.note.id);
+  const tagAssigned = new Set<string>();
+  for (const draft of drafts) for (const p of draft.profiles) tagAssigned.add(p.note.id);
+  // 总高地硬上限：优先保留张数更多的内容簇，超出名额的最小簇并入「零星随记」（卡片一张不丢）
+  let keptClusters = clusters.slice();
+  while (keptClusters.length > 0) {
+    const clusterIds = new Set<string>();
+    for (const members of keptClusters) for (const p of members) clusterIds.add(p.note.id);
+    const hasResidual = profiles.some((p) => !tagAssigned.has(p.note.id) && !clusterIds.has(p.note.id));
+    const total = drafts.length + keptClusters.length + (hasResidual ? 1 : 0);
+    if (total <= opts.maxRegions) break;
+    keptClusters.pop();
+  }
+  const assigned = new Set(tagAssigned);
+  for (const members of keptClusters) for (const p of members) assigned.add(p.note.id);
   const all = [...drafts];
-  for (const members of clusters) {
+  for (const members of keptClusters) {
     all.push({
       id: `cluster:${members[0]!.note.id}`,
       kind: 'cluster',
@@ -228,15 +242,19 @@ function createDrafts(
   }
   const residual = profiles.filter((p) => !assigned.has(p.note.id));
   if (residual.length > 0) {
-    all.push({
-      id: 'residual',
-      kind: 'residual',
-      name: '零星随记',
-      tagKey: null,
-      tagName: null,
-      profiles: residual,
-      excludedTerms: tagExclusions(tagRegions.map((t) => t.name)),
-    });
+    if (all.length < opts.maxRegions || drafts.length === 0) {
+      all.push({
+        id: 'residual',
+        kind: 'residual',
+        name: '零星随记',
+        tagKey: null,
+        tagName: null,
+        profiles: residual,
+        excludedTerms: tagExclusions(tagRegions.map((t) => t.name)),
+      });
+    } else {
+      drafts[drafts.length - 1]!.profiles.push(...residual);
+    }
   }
   return all;
 }
@@ -253,6 +271,7 @@ function regionFromDraft(
   globalTerms: ReadonlyMap<string, number>,
   total: number,
   recentCutoff: number,
+  usedNames: Set<string>,
 ): BuiltRegion {
   const regionTerms = new Map<string, number>();
   for (const p of draft.profiles) addTermCounts(regionTerms, termsByNote.get(p.note.id) ?? []);
@@ -260,11 +279,14 @@ function regionFromDraft(
   const sorted = [...draft.profiles].sort(
     (a, b) => b.note.createdAt - a.note.createdAt || a.note.id.localeCompare(b.note.id),
   );
-  let name = draft.name;
+  let name: string;
   if (draft.kind === 'cluster') {
-    const firstClause = sorted[0]?.plain.split(/[，。；：！？,.;:!?\s]/)[0]?.trim() ?? '';
-    if (draft.profiles.length === 1 && firstClause.length > 0) name = firstClause.slice(0, 8);
-    else name = clues.length >= 2 ? `${clues[0]} · ${clues[1]}` : clues[0] ?? (firstClause.slice(0, 8) || '随记');
+    name = uniqueRegionName(clusterRegionName(sorted[0]?.plain ?? '', clues, draft.profiles.length), usedNames);
+  } else if (draft.kind === 'residual') {
+    name = uniqueRegionName(draft.name, usedNames);
+  } else {
+    name = draft.name;
+    usedNames.add(name);
   }
   const centroid = normalizeVec(sumVec(sorted.map((p) => p.vec)));
   const ranked = sorted
@@ -357,7 +379,7 @@ export function buildCognitiveMap(
   const tagRegions = selectTagRegions(profiles, opts);
   const { drafts, late, coCounts } = assignTagRegions(profiles, tagRegions, opts);
   const clusters = clusterLate(late, opts);
-  const draftList = createDrafts(profiles, tagRegions, drafts, clusters);
+  const draftList = createDrafts(profiles, tagRegions, drafts, clusters, opts);
 
   // 线索词：每张卡片只贡献一次文档频次（区域频次与全局频次）
   const globalTerms = new Map<string, number>();
@@ -371,9 +393,10 @@ export function buildCognitiveMap(
   const recentCutoff = now - opts.recentDays * DAY_MS;
   const total = profiles.length;
   const built: BuiltRegion[] = [];
+  const usedNames = new Set<string>();
   for (const draft of draftList) {
     if (draft.profiles.length === 0) continue;
-    built.push(regionFromDraft(draft, termsByNote, globalTerms, total, recentCutoff));
+    built.push(regionFromDraft(draft, termsByNote, globalTerms, total, recentCutoff, usedNames));
   }
   built.sort(
     (a, b) =>

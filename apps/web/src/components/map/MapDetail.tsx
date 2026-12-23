@@ -1,7 +1,16 @@
-/** 认知地图右侧面板（M43-01）：总览态（地形解读 / 数据 / 之最 / 高地一览）与选中态（高地详情 / 线索词 / 相连高地 / 代表卡片 / 出发） */
-import type { RefObject } from 'react';
+/** 认知地图右侧面板（M43-01 / M59-01）：总览态（解读 / 数据 / 之最 / 一览）与选中态（详情 / 牵引 / 代表卡片 / 出发） */
+import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react';
 import { COPY } from '../../design/copy.ts';
-import { mapNoteDate, mapPeerClueText, mapRegionFacts, mapRegionLine } from '../../design/mapCopy.ts';
+import {
+  mapEdgePairMeta,
+  mapEdgePairName,
+  mapNoteDate,
+  mapPeerClueText,
+  mapRegionFacts,
+  mapRegionLine,
+  mapRegionRiseLabel,
+  mapWalkFromRegionAria,
+} from '../../design/mapCopy.ts';
 import { mapAgeDays, localRegionReading, type MapAiCache, type MapReading } from '../../domain/map/mapInsight.ts';
 import {
   regionPeers,
@@ -74,30 +83,79 @@ function ReadingBlock({ reading, canAsk, busy, error, onAsk }: ReadingBlockProps
   );
 }
 
+type OverviewProps = Pick<Props, 'map' | 'names' | 'reading' | 'now' | 'llmReady' | 'aiBusy' | 'aiError' | 'onAskLlm'> & {
+  onPick: (id: string, triggerKey: string) => void;
+};
+
 function OverviewPanel({
   map,
   names,
   reading,
   now,
-  onSelect,
   llmReady,
   aiBusy,
   aiError,
   onAskLlm,
-}: Pick<Props, 'map' | 'names' | 'reading' | 'now' | 'llmReady' | 'aiBusy' | 'aiError' | 'onAskLlm'> & {
-  onSelect: (id: string | null) => void;
-}) {
+  onPick,
+}: OverviewProps) {
   const nameOf = (region: MapRegion) => names.get(region.id) ?? region.name;
   const byId = new Map(map.regions.map((r) => [r.id, r]));
   const largest = map.highlights.largestId ? byId.get(map.highlights.largestId) : undefined;
   const oldest = map.highlights.oldestId ? byId.get(map.highlights.oldestId) : undefined;
   const recent = map.highlights.recentId ? byId.get(map.highlights.recentId) : undefined;
+  const strongest = map.highlights.strongestEdge;
   const earliestAt = map.regions.reduce((min, r) => Math.min(min, r.oldestAt), Number.POSITIVE_INFINITY);
   const ageDays = Number.isFinite(earliestAt) ? mapAgeDays(earliestAt, now) : 0;
-  const highlights: Array<{ key: string; label: string; region: MapRegion }> = [];
-  if (largest) highlights.push({ key: 'largest', label: COPY.mapHighlightLargest, region: largest });
-  if (oldest) highlights.push({ key: 'oldest', label: COPY.mapHighlightOldest, region: oldest });
-  if (recent) highlights.push({ key: 'recent', label: COPY.mapHighlightRecent, region: recent });
+
+  const highlights: Array<{
+    key: string;
+    label: string;
+    region: MapRegion;
+    name: string;
+    meta: string;
+  }> = [];
+  if (largest) {
+    highlights.push({
+      key: 'largest',
+      label: COPY.mapHighlightLargest,
+      region: largest,
+      name: nameOf(largest),
+      meta: mapRegionLine(largest.count, Math.round(largest.share * 100)),
+    });
+  }
+  if (oldest) {
+    highlights.push({
+      key: 'oldest',
+      label: COPY.mapHighlightOldest,
+      region: oldest,
+      name: nameOf(oldest),
+      meta: mapRegionLine(oldest.count, Math.round(oldest.share * 100)),
+    });
+  }
+  if (recent) {
+    highlights.push({
+      key: 'recent',
+      label: COPY.mapHighlightRecent,
+      region: recent,
+      name: nameOf(recent),
+      meta: mapRegionLine(recent.count, Math.round(recent.share * 100)),
+    });
+  }
+  if (strongest) {
+    const a = byId.get(strongest.a);
+    const b = byId.get(strongest.b);
+    if (a && b) {
+      const aName = nameOf(a);
+      const bName = nameOf(b);
+      highlights.push({
+        key: 'strongest',
+        label: COPY.mapHighlightStrongest,
+        region: a,
+        name: mapEdgePairName(aName, bName),
+        meta: mapEdgePairMeta(strongest.percent),
+      });
+    }
+  }
 
   return (
     <div className="map-panel-body">
@@ -150,13 +208,12 @@ function OverviewPanel({
                 key={item.key}
                 type="button"
                 className="map-highlight"
-                onClick={() => onSelect(item.region.id)}
+                data-map-trigger={`hl:${item.key}`}
+                onClick={() => onPick(item.region.id, `hl:${item.key}`)}
               >
                 <span className="map-highlight-label">{item.label}</span>
-                <span className="map-highlight-name">{nameOf(item.region)}</span>
-                <span className="map-highlight-meta tabular">
-                  {mapRegionLine(item.region.count, Math.round(item.region.share * 100))}
-                </span>
+                <span className="map-highlight-name">{item.name}</span>
+                <span className="map-highlight-meta tabular">{item.meta}</span>
               </button>
             ))}
           </div>
@@ -168,18 +225,39 @@ function OverviewPanel({
         <ul className="map-region-list">
           {map.regions.map((region) => {
             const pct = Math.max(4, Math.round(region.share * 100));
+            const sharePct = Math.round(region.share * 100);
             return (
               <li key={region.id}>
-                <button type="button" className="map-region-row" onClick={() => onSelect(region.id)}>
+                <button
+                  type="button"
+                  className="map-region-row"
+                  data-map-trigger={`row:${region.id}`}
+                  onClick={() => onPick(region.id, `row:${region.id}`)}
+                >
                   <span className="map-region-row-main">
-                    <span className="map-region-row-name">{nameOf(region)}</span>
+                    <span className="map-region-row-lead">
+                      <span className="map-region-row-name">{nameOf(region)}</span>
+                      {region.recentCount > 0 ? (
+                        <>
+                          <span
+                            className="map-region-rise tabular"
+                            title={mapRegionRiseLabel(region.recentCount)}
+                            aria-hidden="true"
+                          >
+                            +{region.recentCount}
+                          </span>
+                          <span className="sr-only">{mapRegionRiseLabel(region.recentCount)}</span>
+                        </>
+                      ) : null}
+                    </span>
                     <span className="map-region-row-meta tabular">
-                      {mapRegionLine(region.count, Math.round(region.share * 100))}
+                      {mapRegionLine(region.count, sharePct)}
                     </span>
                   </span>
                   <span className="map-region-bar" aria-hidden="true">
                     <span className="map-region-bar-fill" style={{ width: `${pct}%` }} />
                   </span>
+                  <span className="sr-only">{COPY.mapRegionOpenDetail}</span>
                 </button>
               </li>
             );
@@ -190,21 +268,29 @@ function OverviewPanel({
   );
 }
 
+type RegionPanelProps = Props & {
+  selected: MapRegion;
+  onPeerSelect: (id: string) => void;
+  onBack: () => void;
+};
+
 function RegionPanel({
   map,
   names,
   selected,
   now,
   notesById,
-  onSelect,
   onLocate,
   onWalk,
   onTag,
-}: Props & { selected: MapRegion }) {
+  onPeerSelect,
+  onBack,
+}: RegionPanelProps) {
   const sharePercent = Math.round(selected.share * 100);
   const ageDays = mapAgeDays(selected.oldestAt, now);
   const reading = localRegionReading(selected, map, now, (r) => names.get(r.id) ?? r.name);
   const peers = regionPeers(map, selected.id);
+  const displayName = names.get(selected.id) ?? selected.name;
   const samples = selected.sampleIds.flatMap((id) => {
     const note = notesById.get(id);
     if (!note) return [];
@@ -213,13 +299,13 @@ function RegionPanel({
 
   return (
     <div className="map-panel-body map-detail" aria-label={COPY.mapDetailLabel}>
-      <button type="button" className="map-back" onClick={() => onSelect(null)}>
+      <button type="button" className="map-back" onClick={onBack}>
         <IconChevron size={11} className="map-back-icon" />
         {COPY.mapBackOverview}
       </button>
 
       <p className="map-panel-kicker">{KICKER[selected.kind]}</p>
-      <h2 className="map-detail-title">{names.get(selected.id) ?? selected.name}</h2>
+      <h2 className="map-detail-title">{displayName}</h2>
       <p className="map-detail-facts tabular">
         {mapRegionFacts(selected.count, sharePercent, ageDays, selected.recentCount)}
       </p>
@@ -246,7 +332,11 @@ function RegionPanel({
               const clue = mapPeerClueText(edge.sharedTags, edge.clues);
               return (
                 <li key={region.id}>
-                  <button type="button" className="map-peer" onClick={() => onSelect(region.id)}>
+                  <button
+                    type="button"
+                    className="map-peer"
+                    onClick={() => onPeerSelect(region.id)}
+                  >
                     <span className="map-peer-top">
                       <span className="map-peer-name">{peerName}</span>
                       <span className="map-peer-pct tabular">{edge.percent}%</span>
@@ -255,6 +345,7 @@ function RegionPanel({
                     <span className="map-peer-bar" aria-hidden="true">
                       <span className="map-peer-bar-fill" style={{ width: `${edge.percent}%` }} />
                     </span>
+                    <span className="sr-only">{COPY.mapPeerSwitch}</span>
                   </button>
                 </li>
               );
@@ -269,9 +360,15 @@ function RegionPanel({
           <ul className="map-samples">
             {samples.map((sample) => (
               <li key={sample.id}>
-                <button type="button" className="map-sample" onClick={() => onLocate(sample.id)}>
+                <button
+                  type="button"
+                  className="map-sample"
+                  title={COPY.mapNoteOpen}
+                  onClick={() => onLocate(sample.id)}
+                >
                   <span className="map-sample-text">{sample.text}</span>
                   <span className="map-sample-date tabular">{sample.date}</span>
+                  <span className="sr-only">（{COPY.mapNoteOpen}）</span>
                 </button>
               </li>
             ))}
@@ -281,8 +378,13 @@ function RegionPanel({
       ) : null}
 
       <div className="map-detail-actions">
-        <button type="button" className="btn btn-primary map-walk-btn" onClick={() => onWalk(selected.pivotId)}>
+        <button
+          type="button"
+          className="btn btn-primary map-walk-btn"
+          onClick={() => onWalk(selected.pivotId)}
+        >
           {COPY.mapWalkFromRegion}
+          <span className="sr-only">：{mapWalkFromRegionAria(displayName)}</span>
         </button>
         {selected.kind === 'tag' && selected.tagKey ? (
           <button
@@ -302,9 +404,91 @@ function RegionPanel({
 
 export function MapDetail(props: Props) {
   const selected = props.selectedId ? props.map.regions.find((r) => r.id === props.selectedId) : undefined;
+  const internalRef = useRef<HTMLElement | null>(null);
+  const prevSelected = useRef<string | null>(null);
+  const overviewScroll = useRef(0);
+  const triggerKey = useRef<string | null>(null);
+  const pickedFromPanel = useRef(false);
+  const { panelRef, selectedId, onSelect } = props;
+
+  const setAside = useCallback(
+    (el: HTMLElement | null) => {
+      internalRef.current = el;
+      if (panelRef) panelRef.current = el;
+    },
+    [panelRef],
+  );
+
+  const choose = useCallback(
+    (id: string, key: string) => {
+      pickedFromPanel.current = true;
+      triggerKey.current = key;
+      onSelect(id);
+    },
+    [onSelect],
+  );
+
+  const back = useCallback(() => onSelect(null), [onSelect]);
+
+  // 总览 ↔ 详情切换：重置/恢复面板滚动位置，并把焦点交还给返回按钮或原触发项
+  useLayoutEffect(() => {
+    const panel = panelRef?.current ?? internalRef.current;
+    const prev = prevSelected.current;
+    const next = selectedId;
+    if (prev === null && next !== null) {
+      if (panel) {
+        overviewScroll.current = panel.scrollTop;
+        panel.scrollTop = 0;
+      }
+      if (pickedFromPanel.current) {
+        panel?.querySelector<HTMLButtonElement>('.map-back')?.focus({ preventScroll: true });
+      }
+    } else if (prev !== null && next !== null && prev !== next) {
+      if (panel) panel.scrollTop = 0;
+      if (pickedFromPanel.current) {
+        panel?.querySelector<HTMLButtonElement>('.map-back')?.focus({ preventScroll: true });
+      }
+    } else if (prev !== null && next === null) {
+      if (panel) panel.scrollTop = overviewScroll.current;
+      const key = triggerKey.current;
+      if (key && panel) {
+        const target = Array.from(panel.querySelectorAll<HTMLElement>('[data-map-trigger]')).find(
+          (el) => el.dataset.mapTrigger === key,
+        );
+        target?.focus({ preventScroll: true });
+      }
+      triggerKey.current = null;
+    }
+    pickedFromPanel.current = false;
+    prevSelected.current = next;
+  }, [panelRef, selectedId]);
+
   return (
-    <aside ref={props.panelRef} className="map-panel" aria-label={COPY.mapDetailLabel}>
-      {selected ? <RegionPanel {...props} selected={selected} /> : <OverviewPanel {...props} />}
+    <aside
+      ref={setAside}
+      className="map-panel"
+      aria-label={selected ? COPY.mapDetailLabel : COPY.mapPanelOverview}
+    >
+      {selected ? (
+        <RegionPanel
+          {...props}
+          selected={selected}
+          onPeerSelect={(id) => choose(id, `row:${id}`)}
+          onBack={back}
+        />
+      ) : (
+        <OverviewPanel
+          map={props.map}
+          names={props.names}
+          reading={props.reading}
+          now={props.now}
+          llmReady={props.llmReady}
+          aiBusy={props.aiBusy}
+          aiError={props.aiError}
+          onAskLlm={props.onAskLlm}
+          onPick={choose}
+        />
+      )}
     </aside>
   );
 }

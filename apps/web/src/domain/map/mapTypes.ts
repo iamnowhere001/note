@@ -71,7 +71,7 @@ export interface BuildMapOptions {
 export const MAP_WIDTH = 1000;
 export const MAP_HEIGHT = 620;
 export const MAP_DEFAULTS = {
-  maxRegions: 9,
+  maxRegions: 12,
   maxTagRegions: 7,
   maxClusters: 4,
   assignMin: 0.14,

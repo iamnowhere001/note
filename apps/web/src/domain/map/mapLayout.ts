@@ -10,6 +10,26 @@ export interface EdgeRegionInput {
   topTerms: string[];
 }
 
+export interface EdgeAnchor {
+  id: string;
+  x: number;
+  y: number;
+}
+
+/** 牵引边的二次贝塞尔路径、中点（放百分比标签）与弯曲量；画布与导出共用 */
+export function edgeGeometry(a: EdgeAnchor, b: EdgeAnchor): { d: string; lx: number; ly: number } {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const sign = (a.id.length + b.id.length) % 2 === 0 ? 1 : -1;
+  const bend = sign * Math.min(24, 8 + len * 0.055);
+  const cx = (a.x + b.x) / 2 + (-dy / len) * bend;
+  const cy = (a.y + b.y) / 2 + (dx / len) * bend;
+  const lx = 0.25 * a.x + 0.5 * cx + 0.25 * b.x;
+  const ly = 0.25 * a.y + 0.5 * cy + 0.25 * b.y;
+  return { d: `M${a.x} ${a.y}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x} ${b.y}`, lx, ly };
+}
+
 export function clamp(value: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, value));
 }

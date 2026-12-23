@@ -8,6 +8,7 @@
     margin-top: 4px;
   }
 
+  .map-export-btn,
   .map-walk-entry {
     gap: 6px;
     min-height: 36px;
@@ -76,6 +77,10 @@
     text-overflow: ellipsis;
   }
 
+  .map-hint-coarse {
+    display: none;
+  }
+
   .map-frame {
     position: relative;
   }
@@ -84,7 +89,7 @@
     position: relative;
     aspect-ratio: 1000 / 620;
     overflow: hidden;
-    cursor: grab;
+    cursor: default;
     touch-action: pan-y;
     user-select: none;
     -webkit-user-select: none;
@@ -93,10 +98,12 @@
 
   .map-canvas.is-zoomed {
     cursor: grab;
+    touch-action: none;
   }
 
   .map-canvas.is-dragging {
     cursor: grabbing;
+    touch-action: none;
   }
 
   .map-scene {
@@ -124,7 +131,6 @@
     letter-spacing: 0.04em;
     paint-order: stroke;
     stroke: var(--map-bg);
-    stroke-width: 3px;
     stroke-linejoin: round;
   }
 
@@ -147,7 +153,7 @@
     height: 44px;
     margin: 0;
     padding: 0;
-    transform: translate(-50%, -50%);
+    transform: scale(var(--map-inv, 1)) translate(-50%, -50%);
     border: 0;
     border-radius: 999px;
     background: transparent;
@@ -168,6 +174,8 @@
     position: absolute;
     top: calc(50% + 13px);
     left: 50%;
+    max-width: min(10em, 18vw);
+    overflow: hidden;
     transform: translateX(-50%);
     padding: 2px 8px;
     border: 1px solid transparent;
@@ -177,12 +185,23 @@
     font-size: 12.5px;
     line-height: 1.45;
     letter-spacing: 0.02em;
+    text-overflow: ellipsis;
     white-space: nowrap;
     pointer-events: none;
     transition:
       color var(--dur-fast) var(--ease),
       background var(--dur-fast) var(--ease),
       border-color var(--dur-fast) var(--ease);
+  }
+
+  .map-node.is-label-top .map-node-label {
+    top: auto;
+    bottom: calc(50% + 13px);
+  }
+
+  .map-node.is-label-top .map-node-count {
+    top: auto;
+    bottom: calc(50% + 36px);
   }
 
   .map-node:hover .map-node-label,
@@ -583,12 +602,30 @@
     gap: 8px;
   }
 
+  .map-region-row-lead {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+  }
+
   .map-region-row-name {
+    min-width: 0;
     overflow: hidden;
     color: var(--ink);
     font-size: 13.5px;
     font-weight: 500;
     text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .map-region-rise {
+    flex: none;
+    color: var(--accent);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
     white-space: nowrap;
   }
 
@@ -900,7 +937,7 @@
     }
 
     .map-stage-hint {
-      display: none;
+      font-size: 10.5px;
     }
 
     .map-legend {
@@ -924,6 +961,14 @@
   }
 
   @media (pointer: coarse) {
+    .map-hint-fine {
+      display: none;
+    }
+
+    .map-hint-coarse {
+      display: inline;
+    }
+
     .map-zoom-btn {
       width: 40px;
       height: 40px;

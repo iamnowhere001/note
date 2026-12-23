@@ -23,9 +23,18 @@ const STOP_TERMS = new Set<string>([
 
 const FRAGMENT_START = /^[的了着吗呢吧啊呀嘛哦嗯把被就也都很不没会要能可这那哪谁我你他她它们个些种样么已在才只最更太将一上下至得又还再]/u;
 const FRAGMENT_END = /[的了着吗呢吧啊呀嘛哦嗯把被就也都很不没会要能可这那哪谁我你他她它们个些种样么已在才只最更太将得又还再去]$/u;
+const ASCII_TOKEN = /^[a-z0-9]{10,}$/;
+
+/** 长随机串 / 原始 ID / 链接 slug 不应成为线索词（正常英文单词保留） */
+function isOpaqueToken(term: string): boolean {
+  if (!ASCII_TOKEN.test(term)) return false;
+  if (/\d/.test(term)) return true;
+  if (term.length >= 16) return true;
+  return term.length >= 10 && /^[0-9a-f]+$/.test(term);
+}
 
 export function isStopTerm(term: string): boolean {
-  return term.length < 2 || /^\d+$/.test(term) || STOP_TERMS.has(term);
+  return term.length < 2 || /^\d+$/.test(term) || STOP_TERMS.has(term) || isOpaqueToken(term);
 }
 
 function isFragment(term: string): boolean {
@@ -64,24 +73,30 @@ export function pickClues(
   excluded: ReadonlySet<string>,
   limit: number,
 ): string[] {
-  const minCount = regionCount >= 5 ? 2 : 1;
-  const ranked = [...regionTerms.entries()]
-    .filter(([term, count]) => count >= minCount && !excluded.has(term) && !isStopTerm(term) && !isFragment(term))
-    .map(([term, count]) => {
-      const global = globalTerms.get(term) ?? count;
-      const repeat = regionCount >= 2 && count === 1 ? 0.6 : 1;
-      const score =
-        (count / Math.max(1, regionCount)) * Math.log(2 + totalNotes / (global + 1)) * (0.6 + Math.min(1, count / 3) * 0.4) * repeat;
-      return { term, score };
-    })
-    .sort((a, b) => b.score - a.score || b.term.length - a.term.length || a.term.localeCompare(b.term, 'zh-CN'));
-  const kept: string[] = [];
-  for (const { term } of ranked) {
-    if (kept.length >= limit) break;
-    if (kept.some((k) => k.includes(term) || term.includes(k) || k[k.length - 1] === term[0] || term[term.length - 1] === k[0])) continue;
-    kept.push(term);
-  }
-  return kept;
+  const collect = (minCount: number): string[] => {
+    const ranked = [...regionTerms.entries()]
+      .filter(([term, count]) => count >= minCount && !excluded.has(term) && !isStopTerm(term) && !isFragment(term))
+      .map(([term, count]) => {
+        const global = globalTerms.get(term) ?? count;
+        const repeat = regionCount >= 2 && count === 1 ? 0.6 : 1;
+        const score =
+          (count / Math.max(1, regionCount)) * Math.log(2 + totalNotes / (global + 1)) * (0.6 + Math.min(1, count / 3) * 0.4) * repeat;
+        return { term, score };
+      })
+      .sort((a, b) => b.score - a.score || b.term.length - a.term.length || a.term.localeCompare(b.term, 'zh-CN'));
+    const kept: string[] = [];
+    for (const { term } of ranked) {
+      if (kept.length >= limit) break;
+      if (kept.some((k) => k.includes(term) || term.includes(k) || k[k.length - 1] === term[0] || term[term.length - 1] === k[0])) continue;
+      kept.push(term);
+    }
+    return kept;
+  };
+  // 有 3 张以上卡片时只用反复出现的词，避免一次性跨词边界的碎片盖过主题；
+  // 一个复现词都没有（短记录/长尾高地）再回落到全部低频词，不让线索栏空掉
+  if (regionCount < 3) return collect(1);
+  const repeated = collect(2);
+  return repeated.length >= 1 ? repeated : collect(1);
 }
 
 /** 两张卡片正文的共享线索词（测试与小提示用，复用同一套抽取规则） */

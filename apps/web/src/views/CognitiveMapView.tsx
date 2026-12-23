@@ -7,11 +7,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { requestMapInsight } from '../api/llm.ts';
 import { COPY } from '../design/copy.ts';
 import { llmErrorText } from '../design/llmCopy.ts';
-import { mapRegionFacts, mapSubtitle } from '../design/mapCopy.ts';
-import { IconMap, IconShuffle, IconSparkles } from '../components/Icon.tsx';
+import { mapExportDate, mapExportSubtitle, mapRegionFacts, mapSubtitle } from '../design/mapCopy.ts';
+import { IconDownload, IconMap, IconShuffle, IconSparkles } from '../components/Icon.tsx';
 import { MapCanvas } from '../components/map/MapCanvas.tsx';
 import { MapDetail } from '../components/map/MapDetail.tsx';
 import { buildCognitiveMap, type MapNoteInput } from '../domain/map/cognitiveMap.ts';
+import { buildMapPosterSvg, mapPosterFilename, readMapPosterPalette } from '../domain/map/mapExport.ts';
 import {
   mapAgeDays,
   mapReadingFor,
@@ -22,6 +23,7 @@ import {
 import type { NoteView } from '../domain/notes/view.ts';
 import { readActiveLlmConfig } from '../domain/prefs/llmPrefs.ts';
 import { richToPlain } from '../domain/rich/richText.ts';
+import { downloadBytes } from '../domain/transfer/download.ts';
 import { startWalkFromNote } from '../domain/walk/walkSession.ts';
 import { useLlmReady } from '../hooks/useLlm.ts';
 import '../styles/map.css';
@@ -93,6 +95,19 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
     [onWalk],
   );
 
+  // 保存地形图：按当前令牌生成独立 SVG（本机生成，不联网；颜色只从 --map-* 读取）
+  const savePoster = useCallback(() => {
+    if (typeof document === 'undefined') return;
+    const palette = readMapPosterPalette(getComputedStyle(document.documentElement));
+    const svg = buildMapPosterSvg(map, names, palette, {
+      title: COPY.mapExportTitle,
+      subtitle: mapExportSubtitle(map.total, map.regions.length),
+      footer: COPY.mapExportFooter,
+      date: mapExportDate(now),
+    });
+    downloadBytes(new TextEncoder().encode(svg), mapPosterFilename(now), 'image/svg+xml;charset=utf-8');
+  }, [map, names, now]);
+
   // 按需请求大模型解读：只发提示模板限定的高地信息与代表卡片摘录，结果写回本机缓存
   const askLlm = useCallback(async () => {
     const config = readActiveLlmConfig();
@@ -144,6 +159,12 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
           <p className="page-sub map-sub">{mapSubtitle(map.total, map.regions.length)}</p>
         </div>
         <div className="page-head-actions">
+          {map.regions.length > 0 ? (
+            <button type="button" className="btn btn-line map-export-btn" onClick={savePoster}>
+              <IconDownload size={14} />
+              {COPY.mapExport}
+            </button>
+          ) : null}
           <button type="button" className="btn btn-line map-walk-entry" onClick={onWalk}>
             <IconShuffle size={14} />
             {COPY.mapWalkEntry}
@@ -171,7 +192,10 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
                   <IconMap size={13} />
                   {COPY.mapStageKicker}
                 </span>
-                <span className="map-stage-hint">{COPY.mapCanvasHint}</span>
+                <span className="map-stage-hint">
+                  <span className="map-hint-fine">{COPY.mapCanvasHint}</span>
+                  <span className="map-hint-coarse">{COPY.mapCanvasHintCoarse}</span>
+                </span>
               </div>
               <div className="map-frame">
                 <MapCanvas
