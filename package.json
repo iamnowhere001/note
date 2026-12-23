@@ -24,6 +24,8 @@
     "verify:guards": "node scripts/verify/guards.mjs",
     "verify:ux": "pnpm --filter @note/web exec vitest run src/design/tokens.test.ts src/design/copy.test.ts",
     "verify:budget": "node scripts/verify/budget.mjs",
+    "verify:docs-facts": "node scripts/verify/docs-facts.mjs",
+    "verify:full": "node scripts/verify-full.mjs",
     "verify": "node scripts/verify-parallel.mjs",
     "release": "node scripts/release-flow.mjs",
     "release:dry": "node scripts/release-flow.mjs --dry-run",
@@ -45,6 +47,7 @@
     "screenshot": "node scripts/screenshot.mjs",
     "test:selfhost": "node --test scripts/selfhost-lib.test.mjs",
     "test:verify": "node --test scripts/verify/budget-lib.test.mjs",
+    "test:docs-facts": "node --test scripts/verify/docs-facts-lib.test.mjs",
     "test:bench": "NOTE_BENCH=1 playwright test --config e2e/playwright.config.ts bench.spec.ts",
     "test:close-card": "node --test scripts/close-card-lib.test.mjs",
     "test:hooks": "node --test scripts/git-hooks-lib.test.mjs",
@@ -58,6 +61,7 @@
     "@playwright/test": "1.66.1",
     "@types/node": "catalog:",
     "oxlint": "1.99.0",
+    "oxlint-tsgolint": "7.1.2000",
     "prettier": "3.10.3",
     "turbo": "2.11.17"
   }

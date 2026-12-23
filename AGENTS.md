@@ -6,7 +6,7 @@
 ## 开工前（3 步）
 
 1. 读本文件 → 当前任务卡 `docs/tasks/<ID>-<slug>.md` → 对应包/应用的 `AGENTS.md`；找模块位置看 `docs/architecture/overview.md`（代码地图）；查规格先看 `docs/spec-index.md` 按章节跳读。
-2. 把任务卡的验收清单复制进你的计划；一次只做一张卡，不顺手改无关模块。
+2. 把任务卡的验收清单复制进你的计划；一次只做一张卡，不顺手改无关模块。卡完成后 `pnpm close-card` 自动移入 `docs/tasks/archive/`（活区 ≤ 3 张）。
 3. 测试分级：`core` / `sync` / `worker` / 协议与状态机改动先写失败测试（红）→ 最小实现（绿）；纯 UI 样式、文案、视觉、桌面布局卡允许先实现后补测试/截图。迭代中跑单文件测试（`pnpm --filter @note/web exec vitest run <路径>`），提交前跑 `pnpm verify`，收尾跑 `pnpm close-card <卡ID> --summary "…"`。
 
 ## 命令（提交前必须全绿；完整总表见 `docs/commands.md`）
@@ -18,7 +18,8 @@
 | `pnpm test:contract` | LocalDb TS/WASM + Rust 契约测试（无可用 cargo 时明确跳过） |
 | `pnpm verify:ux` | 色板对比度 + 文案快照（已并入 `check`，独立复跑用） |
 | `pnpm verify:budget` | 首屏 JS/CSS gzip 预算（需先 `pnpm build`） |
-| `pnpm verify` | 守卫 + 全部测试 + 构建 + 预算（并行质量门）；**唯一完成标准** |
+| `pnpm verify` | 守卫 + 全部测试 + 构建 + 预算 + 文档事实（并行质量门）；**提交前完成标准** |
+| `pnpm verify:full` | `verify` + E2E（含 axe / 视觉）+ 基准；**合入 main / 发版前必跑**（CI 有独立 e2e job） |
 | `pnpm release <patch\|minor\|major\|x.y.z>` | 一键发版（版本号/CHANGELOG/verify/deploy/commit/tag/桌面构建/GitHub Release，`--dry-run` 预览，见 `docs/release.md`） |
 | `pnpm close-card <卡ID>` | 收尾：任务卡尾注 + 索引状态 + CHANGELOG 用户语言条目（未勾验收会拒绝，`--force` 记偏差；`--dry-run` 预览） |
 | `pnpm metrics` / `pnpm hooks:install` | 自动生成度量日志 / 启用 commit-msg 钩子 |
@@ -53,7 +54,7 @@
 - **文案只从 `apps/web/src/design/copy.ts` 取**（设置专属在 `settingsCopy.ts`），不用技术错误码；不弹「保存成功/同步成功」类 Toast（E9）。
 - **颜色只从 `apps/web/src/design/tokens.ts` 同步生成的 `styles/tokens.css` CSS 变量取**；组件/视图里禁止裸十六进制色；样式按界面区域写在 `apps/web/src/styles/*.css`。
 - **文本源文件不得出现控制字符 / NUL 字节**（`verify:guards` 拦截，避免 Git 把源码当二进制）；文档相对链接必须有效、`spec-index.md` 行号必须指向对应章节。
-- **协议、schema、状态机语义改动**：先写 ADR + 先改测试，再改实现。
+- **协议、schema、状态机语义改动**：先写 ADR + 先改测试，再改实现（commit-msg 守卫校验：新 ADR 必须独立 `docs(adr):` 提交并先于引用它的实现提交）。
 
 ## 体验不变量（E1–E10）
 

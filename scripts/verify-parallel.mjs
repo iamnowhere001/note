@@ -68,6 +68,7 @@ async function main() {
     ['test:close-card', ['test:close-card']],
     ['test:hooks', ['test:hooks']],
     ['test:metrics', ['test:metrics']],
+    ['test:docs-facts', ['test:docs-facts']],
     ['check', ['check']],
     ['test:sync', ['test:sync']],
     ['test:contract', ['test:contract']],
@@ -94,12 +95,14 @@ async function main() {
     process.exit(1);
   }
 
-  const budget = await runStep('verify:budget', ['verify:budget']);
-  results.push(budget);
-  if (!budget.ok) {
-    printFailures(results);
-    printTable(results);
-    process.exit(1);
+  for (const step of ['verify:budget', 'verify:docs-facts']) {
+    const r = await runStep(step, [step]);
+    results.push(r);
+    if (!r.ok) {
+      printFailures(results);
+      printTable(results);
+      process.exit(1);
+    }
   }
 
   printTable(results);

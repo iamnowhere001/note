@@ -87,8 +87,8 @@
 | `apps/desktop/src-tauri/src/` | `lib.rs`（`DbActor` 与命令）、`quick.rs`（托盘/快捷键/深链/听写）、`menu.rs`、`window_state.rs` |
 | `apps/web/public/` | `sw.js`（离线壳）、`manifest.webmanifest`、`_headers`、`pinyin.json`、`icons/` |
 | `deploy/` | **生成物**：`pnpm selfhost:bundle` 产出的 Deploy to Cloudflare 独立部署包，不要手改 |
-| `e2e/` | Playwright：`critical-path` / `a11y` / `visual` / `bench` / `cross-browser` / `rich-editor` |
-| `scripts/` | 运维与流程脚本（`selfhost*`、`release`、`backup-restore`、`close-card`、`screenshot`、`measure-limits`）+ `verify/`（`guards.mjs`、`budget.mjs` + `budget-lib.mjs`、`pending.mjs`） |
+| `e2e/` | Playwright：`critical-path` / `a11y` / `visual` / `bench` / `cross-browser` / `rich-editor` 等 31 个 spec；**不在 `verify` 快链**，由 `pnpm verify:full` 与 CI 的 e2e job 跑 |
+| `scripts/` | 运维与流程脚本（`selfhost*`、`release`、`backup-restore`、`close-card` + `close-card-lib`、`metrics` + `metrics-lib`、`git-hooks*`、`verify-full`、`screenshot`、`measure-limits`）+ `verify/`（`guards.mjs`、`budget.mjs`、`docs-facts.mjs` 及各自 `-lib`/测试） |
 
 ## 4. 扩展指南（改哪里）
 
@@ -104,15 +104,18 @@
 | 新增文案 | `apps/web/src/design/copy.ts`（设置/账号/同步/启动/统计等按职责拆 `design/*Copy.ts`，统一并入/再导出 `COPY`） | `copy.test.ts` 键快照、`copyBoundary.test.ts` 界面层不硬编码中文 |
 | 新增设计令牌 | `apps/web/src/styles/tokens.css` + `design/tokens.ts` 同步 | `tokens.test.ts` 对比度；不得改 11 个不变量色值 |
 | 新增文档 | 放到 `docs/` 对应子目录并在 `docs/README.md` 登记一行 | `pnpm verify:guards`（断链/索引行号） |
-| 新决策 | `docs/adr/0038-*.md`（下一号） + `docs/README.md` 登记 | 协议/schema/状态机语义或产品边界变更必须先有 ADR，并同步回写 v3.0 |
+| 新决策 | `docs/adr/0038-*.md`（下一号） + `docs/README.md` 登记 | 协议/schema/状态机语义或产品边界变更必须先有 ADR，并同步回写 v3.0；新 ADR 必须独立 `docs(adr):` 提交并先于引用它的实现（commit-msg 守卫校验） |
 
 ## 5. 质量门（一条命令：`pnpm verify`）
 
 完整命令表见 `docs/commands.md`。`verify` 依次执行：
 
-1. `verify:guards` — 源码红线：单文件 ≤ 600 行（测试豁免）、无 `any` / `@ts-ignore` / `skip`、无密钥、依赖方向与 **Web 分层（`WEB_LAYER`）**、**无调试残留（`NO_CONSOLE` / `NO_DEBUGGER`）**、服务端无派生表、组件/视图无裸色值、**源码无控制字符（防二进制污染）**、**文档相对链接有效且无孤儿文档（`ORPHAN_DOC`）**、**`spec-index.md` 行号与规格标题一致**。
-2. 并行：`test:selfhost`（自部署脚本单测）、`test:release`（发版脚本单测）、`test:verify`（首屏预算纯函数单测）、`check`（Turbo：7 个包 `typecheck` + 单测，含 `tokens` / `copy` / `copyBoundary` 体验守卫）、`test:sync`（Worker × 同步引擎集成收敛）、`test:contract`（LocalDb TS/WASM 与 Rust 契约，无 cargo 时 Rust 部分明确跳过）、`build`（Web / Worker 构建）。
+1. `verify:guards` — 源码红线：单文件 ≤ 600 行（测试豁免）、**`apps/web` 新文件 ≤ 400 行且存量 400+ 文件只许减不许增（棘轮，基线 `scripts/verify/line-budget-allow.json`）**、无 `any` / `@ts-ignore` / `skip`、无密钥、依赖方向与 **Web 分层（`WEB_LAYER`）**、**无调试残留（`NO_CONSOLE` / `NO_DEBUGGER`）**、服务端无派生表、组件/视图无裸色值、**源码无控制字符（防二进制污染）**、**文档相对链接有效且无孤儿文档（`ORPHAN_DOC`）**、**`spec-index.md` 行号与规格标题一致**。
+2. 并行：`test:selfhost` / `test:release` / `test:verify` / `test:close-card` / `test:hooks` / `test:metrics` / `test:docs-facts`（各脚本纯函数单测）、`check`（Turbo：7 个包 `typecheck` + 单测 + oxlint，含 `tokens` / `copy` / `copyBoundary` 体验守卫）、`test:sync`（Worker × 同步引擎集成收敛）、`test:contract`（LocalDb TS/WASM 与 Rust 契约，无 cargo 时 Rust 部分明确跳过）、`build`（Web / Worker 构建）。
 3. `verify:budget` — 按 `dist/manifest.json` 的入口静态闭包统计首屏 JS gzip ≤ 200KB、CSS ≤ 15KB（懒加载分块单列参考；阈值未变，见 ADR-0022）。
+4. `verify:docs-facts` — 文档事实：ADR 编号/索引/范围一致、任务卡索引与文件一一对应（活区 ≤ 3）、文档写死的首屏体积与实测一致、活文档体量上限。
+
+全量门 `pnpm verify:full` = `verify` + `test:e2e`（含 axe / 视觉快照）+ `test:bench`，合入 main / 发版前必跑；CI 有独立 e2e job。
 
 独立命令：`pnpm test:e2e`（Playwright）、`pnpm test:bench`、`pnpm screenshot`、`pnpm desktop:release`、`pnpm selfhost*`。
 
@@ -129,7 +132,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
   │   ├─ product/invariants.md           体验不变量 E1–E10 与守卫位置
   │   ├─ design/visual-system.md         视觉系统「纸 · 墨 · 金」与样式文件地图
   │   ├─ adr/0001…0037                   架构决策记录
-  │   ├─ tasks/README.md + tasks/*.md    任务卡索引与模板
+  │   ├─ tasks/README.md + tasks/*.md    任务卡索引（活区 ≤ 3 张）、模板与 `tasks/archive/*.md` 归档
   │   ├─ reports/ · metrics/ · M8-plan.md · ROADMAP.md
   │   └─ archive/                        历史归档（只读）
   └─ apps/*/AGENTS.md · packages/*/AGENTS.md   各子项目就近规则（≤ 60 行）

@@ -7,7 +7,8 @@
 
 | 命令 | 作用 | 大约耗时 |
 |---|---|---|
-| `pnpm verify` | 并行质量门：`verify:guards`（先跑快速失败）→ 并行 `test:selfhost` / `test:release` / `test:verify` / `test:close-card` / `test:hooks` / `test:metrics` / `check` / `test:sync` / `test:contract` / `build` → `verify:budget`，全部通过才算完成（`NOTE_VERIFY_SERIAL=1` 可退回串行排障） | 首次约 1–2 分钟，缓存命中后 1–2 秒 |
+| `pnpm verify` | 并行质量门：`verify:guards`（先跑快速失败）→ 并行 `test:selfhost` / `test:release` / `test:verify` / `test:close-card` / `test:hooks` / `test:metrics` / `test:docs-facts` / `check` / `test:sync` / `test:contract` / `build` → `verify:budget` → `verify:docs-facts`，全部通过才算完成（`NOTE_VERIFY_SERIAL=1` 可退回串行排障） | 首次约 1–2 分钟，缓存命中后 1–2 秒 |
+| `pnpm verify:full` | 全量门：`verify` + `test:e2e`（含 axe / 视觉快照）+ `test:bench`；合入 main / 发版前必跑（CI 有独立 e2e job） | 约 3–8 分钟 |
 
 ## 质量门拆开跑
 
@@ -23,6 +24,7 @@
 | `pnpm verify:guards` | 红线守卫：文件行数 / `any` / `skip` / 密钥 / 依赖方向与 Web 分层 / 调试残留 / 服务端派生表 / 裸色值 / 源码控制字符 / 文档断链与孤儿文档 / 规格索引行号 |
 | `pnpm verify:ux` | 色板对比度 + 文案快照（已并入 `check`，独立复跑用） |
 | `pnpm verify:budget` | 首屏 JS/CSS gzip 预算（需先 `pnpm build`；按 `dist/manifest.json` 入口静态闭包统计，懒加载分块单列参考） |
+| `pnpm verify:docs-facts` | 文档事实守卫：ADR 编号/索引/范围一致、任务卡索引与文件一一对应（活区 ≤ 3）、文档写死的首屏体积与实测一致、活文档体量上限 |
 | `pnpm test:selfhost` | 自部署脚本纯函数单测 |
 | `pnpm test:release` | 发版脚本纯函数单测（版本递增、五处版本号替换、CHANGELOG 归档、README 下载段） |
 | `pnpm test:verify` | 首屏预算纯函数单测（入口静态闭包/懒加载分块/缺产物报错） |
@@ -60,7 +62,7 @@
 
 | 命令 | 作用 |
 |---|---|
-| `pnpm close-card <卡ID> --summary "…" --changelog "…"` | 任务卡收尾：卡尾注 + `docs/tasks/README.md` 状态 + `CHANGELOG.md` Unreleased 用户语言条目；验收清单有未勾项会拒绝（`--force` 记偏差），不写 CHANGELOG 用 `--no-changelog`；`--dry-run` 预览 |
+| `pnpm close-card <卡ID> --summary "…" --changelog "…"` | 任务卡收尾：卡尾注 + `docs/tasks/README.md` 状态 + `CHANGELOG.md` Unreleased 用户语言条目；完成后自动移入 `docs/tasks/archive/` 并改写索引链接；验收清单有未勾项会拒绝（`--force` 记偏差），不写 CHANGELOG 用 `--no-changelog`；`--dry-run` 预览 |
 | `pnpm metrics` | 从 git 与任务卡自动生成 `docs/metrics/agent-log.md`（改动规模 / 单卡提交 / 验收勾选 / 7 天内 fix 引用）；不要手改该文件 |
 | `pnpm hooks:install` | 启用仓库自带 git 钩子（`core.hooksPath=scripts/git-hooks`）：commit-msg 校验单卡、禁入库路径、deploy 仅发版、≤ 15 文件 / 800 行 |
 | `pnpm lint` / `pnpm format` | oxlint（correctness，已并入 `check`）/ Prettier 格式化（配置见 `.prettierrc.json`，全量格式化待 T1） |
