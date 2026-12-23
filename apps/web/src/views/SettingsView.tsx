@@ -74,6 +74,7 @@ export function SettingsView({
   // 同源 Web 未手填服务器地址时，账号面板仍应请求当前源；桌面端未连接时为空
   const accountBaseUrl = sync.baseUrl || (desktop || typeof window === 'undefined' ? '' : window.location.origin);
   const [syncJump, setSyncJump] = useState<SyncJumpKey>('top');
+  const [openPasswordTick, setOpenPasswordTick] = useState(0);
 
   // 同步页内快速跳转：顶部胶囊条 + 吸顶，随滚动位置高亮当前分区
   const jumpTo = (key: SyncJumpKey) => {
@@ -98,10 +99,10 @@ export function SettingsView({
     }
     setSyncJump((prev) => (prev === next ? prev : next));
   };
-  // 账号与安全并入「同步」分类：已连接页的「修改密码」滚到页内账号区并聚焦新密码输入框
+  // 账号与安全并入「同步」分类：账号卡的「账号与安全」滚到页内账号区并展开修改密码
   const openAccount = () => {
     jumpTo('account');
-    document.getElementById('account-password-input')?.focus({ preventScroll: true });
+    setOpenPasswordTick((n) => n + 1);
   };
 
   // 切换分类后让右栏回到顶部，避免在新分类里停在上一分类的滚动位置
@@ -206,6 +207,7 @@ export function SettingsView({
                         baseUrl={accountBaseUrl}
                         onChangePassword={cb.changePassword}
                         onDeleteAccount={cb.deleteAccount}
+                        openPasswordTick={openPasswordTick}
                       />
                     </div>
                   </section>

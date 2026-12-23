@@ -1,4 +1,4 @@
-/** 设置 · 账号与安全：Passkey 管理（M7-04）：添加（浏览器 WebAuthn）、列表、移除；不支持的环境只显示说明 */
+/** 设置 · 账号与安全：通行密钥（免密登录）管理：一键添加（自动命名）、列表与行内确认移除 */
 import { useRef, useState } from 'react';
 import { deletePasskey, fetchPasskeys, type PasskeyInfo } from '../api/api.ts';
 import { COPY } from '../design/copy.ts';
@@ -9,19 +9,18 @@ import { useInlineConfirm } from '../hooks/useInlineConfirm.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { useSettingsList } from '../hooks/useSettingsList.ts';
 import { IconCheckCircle, IconShield, IconSync } from './Icon.tsx';
-import { SettingsGroup, SettingsInlineConfirm, SettingsLoadError, SettingsRow, SettingsSkeleton } from './SettingsPrimitives.tsx';
+import { SettingsInlineConfirm, SettingsLoadError, SettingsRow, SettingsSkeleton } from './SettingsPrimitives.tsx';
 
 type Feedback = { tone: 'ok' | 'note'; text: string };
 
 export function PasskeysPanel({ baseUrl }: { baseUrl: string }) {
   const supported = passkeySupported();
-  const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const { confirmId, request, cancel, close, bindTrigger } = useInlineConfirm();
-  const nameRef = useRef<HTMLInputElement>(null);
+  const addRef = useRef<HTMLButtonElement>(null);
   const now = useNow();
   const { items: passkeys, setItems, status, reload } = useSettingsList<PasskeyInfo>(baseUrl, fetchPasskeys, supported);
 
@@ -30,7 +29,7 @@ export function PasskeysPanel({ baseUrl }: { baseUrl: string }) {
     setBusy(true);
     setError(null);
     setFeedback(null);
-    const label = name.trim() || COPY.passkeyDefaultName;
+    const label = passkeys.length === 0 ? COPY.passkeyDefaultName : `${COPY.passkeyDefaultName} ${passkeys.length + 1}`;
     try {
       const res = await addPasskey(baseUrl, label);
       if (!res.ok) {
@@ -38,7 +37,6 @@ export function PasskeysPanel({ baseUrl }: { baseUrl: string }) {
         else setError(res.message ?? COPY.settingsActionFailed);
         return;
       }
-      setName('');
       setFeedback({ tone: 'ok', text: passkeyAdded(label) });
       reload();
     } catch {
@@ -62,7 +60,7 @@ export function PasskeysPanel({ baseUrl }: { baseUrl: string }) {
       }
       setItems((list) => list.filter((it) => it.id !== p.id));
       close();
-      nameRef.current?.focus();
+      addRef.current?.focus();
       reload();
     } catch {
       setError(COPY.settingsActionFailed);
@@ -74,55 +72,40 @@ export function PasskeysPanel({ baseUrl }: { baseUrl: string }) {
 
   if (!supported) {
     return (
-      <SettingsGroup label={COPY.passkeyGroup} footnote={COPY.passkeyHint}>
-        <div className="settings-empty">{COPY.passkeyUnsupported}</div>
-      </SettingsGroup>
+      <SettingsRow title={COPY.passkeyGroup} desc={COPY.passkeyUnsupported} />
     );
   }
 
   return (
-    <SettingsGroup label={COPY.passkeyGroup} footnote={COPY.passkeyHint}>
-      <SettingsRow stack title={COPY.passkeyDesc}>
-        <div className="settings-inline-form">
-          <input
-            ref={nameRef}
-            className="field min-w-0 flex-1"
-            value={name}
-            disabled={busy}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={COPY.passkeyNamePlaceholder}
-            aria-label={COPY.passkeyNameLabel}
-            maxLength={40}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') void add();
-            }}
-          />
-          <button
-            type="button"
-            className="btn btn-primary btn-sm shrink-0"
-            disabled={busy}
-            aria-busy={busy}
-            onClick={() => void add()}
-          >
-            {busy && <IconSync size={14} className="sync-spin" />}
-            {busy ? ACCOUNT_COPY.passkeyAdding : COPY.passkeyAdd}
-          </button>
+    <>
+      <SettingsRow stack title={COPY.passkeyGroup} desc={COPY.passkeyDesc}>
+        <div className="settings-control-stack">
+          <div className="settings-deploy-actions">
+            <button
+              ref={addRef}
+              type="button"
+              className="btn btn-line btn-sm"
+              disabled={busy}
+              aria-busy={busy}
+              onClick={() => void add()}
+            >
+              {busy && <IconSync size={14} className="sync-spin" />}
+              {busy ? ACCOUNT_COPY.passkeyAdding : COPY.passkeyAdd}
+            </button>
+          </div>
+          {feedback && (
+            <div className={`settings-feedback${feedback.tone === 'ok' ? ' is-ok' : ''}`} role="status">
+              {feedback.tone === 'ok' && <IconCheckCircle size={14} />}
+              <span>{feedback.text}</span>
+            </div>
+          )}
+          {error && <SettingsLoadError message={error} />}
         </div>
       </SettingsRow>
-      {feedback && (
-        <div className={`settings-feedback${feedback.tone === 'ok' ? ' is-ok' : ''}`} role="status">
-          {feedback.tone === 'ok' && <IconCheckCircle size={14} />}
-          <span>{feedback.text}</span>
-        </div>
-      )}
-      {error && <SettingsLoadError message={error} />}
-      {status === 'failed' && (
+      {status === 'failed' ? (
         <SettingsLoadError message={COPY.settingsLoadFailed} retryLabel={COPY.settingsRetry} onRetry={reload} />
-      )}
-      {status === 'loading' && passkeys.length === 0 ? (
+      ) : status === 'loading' && passkeys.length === 0 ? (
         <SettingsSkeleton label={ACCOUNT_COPY.passkeyLoading} />
-      ) : passkeys.length === 0 ? (
-        status === 'failed' ? null : <div className="settings-empty">{COPY.passkeyEmpty}</div>
       ) : (
         passkeys.map((p) => {
           const confirming = confirmId === p.id;
@@ -171,6 +154,6 @@ export function PasskeysPanel({ baseUrl }: { baseUrl: string }) {
           );
         })
       )}
-    </SettingsGroup>
+    </>
   );
 }

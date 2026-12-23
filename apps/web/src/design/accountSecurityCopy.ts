@@ -3,30 +3,36 @@ import { syncAgoLabel } from './settingsCopy.ts';
 
 export const ACCOUNT_COPY = {
   passwordShow: '显示密码',
+  collapse: '收起',
   passwordHide: '隐藏密码',
   passwordCapsLock: '大写锁定已开启',
   passwordChanging: '正在修改…',
   passwordLiveMismatch: '两次输入不一致。',
   passwordLiveMatch: '两次输入一致。',
   passkeyAdding: '等待验证…',
+  passkeyAddConfirm: '添加通行密钥',
+  passwordRowDesc: '至少 12 位；修改后其他设备需要用新密码重新登录。',
+  accountDeleteOpen: '删除账号…',
+  accountDeleteWarning: '删除后，云端和这台设备上的全部卡片、图片与备份都会被清空，无法恢复。',
+  apiTokenDisclosure: '给脚本和快捷指令用的连接令牌（高级）',
   passkeyRemoving: '正在移除…',
   passkeyRemoveConfirm: '确认移除',
   passkeyLoading: '正在读取 Passkey…',
-  passkeyAddCancelled: '已取消添加 Passkey，没有做任何更改。',
+  passkeyAddCancelled: '已取消添加通行密钥，没有做任何更改。',
   apiTokenCreating: '正在生成…',
   apiTokenRevoking: '正在撤销…',
   apiTokenRevokeConfirm: '确认撤销',
   apiTokenLoading: '正在读取 Token…',
   apiTokenSaved: '我已保存',
   apiTokenCopyFailed: '自动复制失败，已选中 Token，请手动复制。',
-  deleteAccountStart: '删除账号',
+  deleteAccountStart: '删除账号…',
   deleteAccountDeleting: '正在删除…',
   deleteAccountFinalPrompt: '再确认一次：云端与本机的全部数据都会被清空，且无法恢复。',
 } as const;
 
 export const ACCOUNT_SECURITY_HEADING = {
   title: '账号与安全',
-  desc: '修改密码、管理 Passkey 与 API Token，或删除账号与云端数据。',
+  desc: '修改密码、添加通行密钥，或删除账号。',
 } as const;
 
 /** 新密码还差几位（至少 minLength 位） */
