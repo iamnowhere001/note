@@ -8,8 +8,10 @@ wrangler.selfhost.toml
 .env
 *.local
 .DS_Store
-.workbuddy-ai
 
+# Agent 会话记忆（私域，不入库；已入库历史见 git rm --cached 的提交）
+.workbuddy-ai/
+.workbuddy/
 
 # Rust / Tauri 构建产物
 target/
@@ -22,8 +24,8 @@ apps/desktop/src-tauri/gen/
 *.sqlite
 coverage/
 
-# 截图脚本默认输出（latest 每次覆盖，不入库）
-.screenshots/latest/
+# 截图（视觉证据不入库；需要留档放 Release 资产或 PR 描述）
+.screenshots/
 
 # Playwright 产物
 test-results/
