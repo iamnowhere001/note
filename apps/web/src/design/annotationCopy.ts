@@ -2,6 +2,7 @@
  *  设计哲学：只提问、不代笔；被邀请才出现；沉默是合法的回答；忘了也好；归因诚实。 */
 export const ANNOTATION_COPY = {
   annotAsk: '请它批注',
+  annotView: '查看批注',
   annotBusy: '正在批注…',
   annotAgain: '再问一句',
   annotBadge: '大模型批注',

@@ -1,5 +1,6 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { COPY, relatedPercentLabel, relatedSharedTagTitle, tagLinkTitle, trashDaysLeftText } from '../design/copy.ts';
+import type { AnnotationInput } from '../domain/ai/annotation.ts';
 import { trashStatus } from '../domain/notes/trash.ts';
 import { noteLink } from '../app/tauri.ts';
 import { openRelatedDialog } from '../domain/notes/relatedOpen.ts';
@@ -14,6 +15,9 @@ import { richToPlain } from '../domain/rich/richText.ts';
 import { useRelatedEnabled } from './SmartPrefs.tsx';
 
 const LONG_LINE_THRESHOLD = 12;
+// 批注按需加载：时间线在首屏，AnnotationNote / 入口模块都不进入口静态闭包（ADR-0033 §5.2）
+const AnnotationNoteLazy = lazy(() => import('./AnnotationNote.tsx').then((m) => ({ default: m.AnnotationNote })));
+const AnnotationEntryLazy = lazy(() => import('./AnnotationEntry.tsx').then((m) => ({ default: m.AnnotationEntry })));
 
 interface MemoCardProps {
   note: NoteView;
@@ -48,6 +52,8 @@ interface MemoCardProps {
   relation?: { percent: number; sharedTags: readonly string[] };
   /** 默认展开长正文（弹窗里的本笔记直接完整可读） */
   defaultExpanded?: boolean;
+  /** 大模型批注入口：'menu' 只进「…」菜单（时间线默认）；'inline' 卡片底部小字按钮（周回顾重读三张）；'none' 不提供 */
+  annotationEntry?: 'menu' | 'inline' | 'none';
 }
 
 function MemoCardInner({
@@ -73,11 +79,13 @@ function MemoCardInner({
   relatedTitle,
   relation,
   defaultExpanded = false,
+  annotationEntry = 'menu',
 }: MemoCardProps) {
   const [editing, setEditing] = useState(false);
   const relatedOn = useRelatedEnabled();
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [annotOpen, setAnnotOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [copied, setCopied] = useState<CopiedKind>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
@@ -135,6 +143,11 @@ function MemoCardInner({
     return () => document.removeEventListener('pointerdown', onDown);
   }, [menuOpen]);
 
+  // 正文改了（保存编辑/同步更新）：批注按正文哈希失效，收起旧的展开态
+  useEffect(() => {
+    setAnnotOpen(false);
+  }, [note.content]);
+
   // 弹窗滚动容器里卡片菜单可能被裁切：打开后立刻把菜单滚进可视区（配合 related.css 的展开留白）
   useLayoutEffect(() => {
     if (!menuOpen) return;
@@ -163,6 +176,7 @@ function MemoCardInner({
     if (readOnly) return;
     enterAnchor.current = itemRef.current?.getBoundingClientRect().top ?? null;
     setMenuOpen(false);
+    setAnnotOpen(false);
     setCopied(null);
     setEditing(true);
   };
@@ -183,7 +197,7 @@ function MemoCardInner({
   const handleDoubleClick = (e: ReactMouseEvent<HTMLLIElement>) => {
     if (editing || readOnly || selecting) return;
     const target = e.target instanceof Element ? e.target : null;
-    if (target?.closest('button, a, input, textarea, select, [contenteditable="true"], [role="menu"], [role="option"]')) return;
+    if (target?.closest('button, a, input, textarea, select, [contenteditable="true"], [role="menu"], [role="option"], .annot')) return;
     startEdit();
   };
 
@@ -203,6 +217,22 @@ function MemoCardInner({
     if (onOpenRelated) onOpenRelated();
     else openRelatedDialog(note.id);
   };
+
+  // 从「…」菜单打开卡片批注：关闭菜单、在卡片底部展开（同一缓存跨入口共享）
+  const openAnnot = () => {
+    setMenuOpen(false);
+    setCopied(null);
+    setAnnotOpen(true);
+  };
+
+  const annotInput = useMemo<AnnotationInput>(
+    () => ({
+      noteId: note.id,
+      content: note.content,
+      ageDays: Math.max(0, Math.floor((now - note.createdAt) / 86_400_000)),
+    }),
+    [note.id, note.content, note.createdAt, now],
+  );
 
   const trash = trashMode ? trashStatus(note.deletedAt, now) : null;
   const collapsible = !editing && lineCount > LONG_LINE_THRESHOLD;
@@ -362,6 +392,7 @@ function MemoCardInner({
                       now={now}
                       copied={copied}
                       canCopyLink={canCopyLink}
+                      onAnnotate={annotationEntry === 'menu' ? openAnnot : undefined}
                       onPin={() => {
                         setMenuOpen(false);
                         setCopied(null);
@@ -470,6 +501,23 @@ function MemoCardInner({
               {COPY.reviewLocate}
             </button>
           )}
+          {annotationEntry === 'menu' && annotOpen ? (
+            <Suspense fallback={null}>
+              <AnnotationNoteLazy
+                input={annotInput}
+                label={COPY.annotLabel}
+                now={now}
+                className="annot-embedded"
+                autoAsk
+                onCollapse={() => setAnnotOpen(false)}
+              />
+            </Suspense>
+          ) : null}
+          {annotationEntry === 'inline' ? (
+            <Suspense fallback={null}>
+              <AnnotationEntryLazy input={annotInput} now={now} className="mt-2" />
+            </Suspense>
+          ) : null}
         </>
       )}
     </li>

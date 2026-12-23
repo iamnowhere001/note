@@ -8,6 +8,11 @@
     outline: none;
   }
 
+  /* 卡片底部展开（时间线）：与正文/标签留出呼吸，不引入首屏样式 */
+  .annot-embedded {
+    margin-top: 14px;
+  }
+
   .annot-rail {
     flex: none;
     width: 2px;
@@ -142,6 +147,18 @@
     font-size: 11.5px;
     line-height: 1.6;
     color: var(--danger);
+  }
+
+  /* 卡片/回顾入口展开后的收起行（P1）：只占一行小字，不引入首屏样式 */
+  .annot-foot {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: -2px;
+  }
+
+  .annot-foot .annot-action {
+    min-height: 24px;
+    font-size: 11.5px;
   }
 
   /* 关于批注浮层（Portal 到 body；由 useMenuPopover 锚定与视口钳制） */

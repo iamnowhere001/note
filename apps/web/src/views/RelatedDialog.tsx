@@ -162,6 +162,8 @@ export function RelatedDialog({ noteId, notes, now, actions, paused = false, onC
     onDelete: actions.onDelete,
     onTag: handleTag,
     canCopyLink: actions.canCopyLink,
+    // 对读批注属 P2（M56-01）：相关笔记弹窗先不挂普通卡片批注入口
+    annotationEntry: 'none' as const,
   };
 
   if (!current) return null;

@@ -44,13 +44,19 @@ export interface AnnotationNoteProps {
   className?: string;
   /** 当前时间戳（关于批注相对时间用；测试可注入） */
   now?: number;
+  /** 从卡片菜单/回顾入口展开时：打开即发起一次（首次仍先出预览；已有缓存只展示） */
+  autoAsk?: boolean;
+  /** 提供时在底部显示「收起」（卡片/回顾可收起；漫步不传） */
+  onCollapse?: () => void;
 }
 
-export function AnnotationNote({ input, localLines = [], label, className = '', now }: AnnotationNoteProps) {
+export function AnnotationNote({ input, localLines = [], label, className = '', now, autoAsk = false, onCollapse }: AnnotationNoteProps) {
   const llmReady = useLlmReady();
   const stageKey = `${input.noteId}:${input.content}`;
   const stageKeyRef = useRef(stageKey);
   stageKeyRef.current = stageKey;
+  const autoAskedRef = useRef<string | null>(null);
+  const prevStageRef = useRef(stageKey);
   const rootRef = useRef<HTMLElement>(null);
   const aboutBtnRef = useRef<HTMLButtonElement>(null);
   const aboutRef = useRef<HTMLDivElement>(null);
@@ -69,8 +75,10 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
   const [notice, setNotice] = useState<LlmConfig | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
 
-  // 换卡（同一组件实例复用时）：清掉上一张的临时状态；缓存读取自动按新键重算
+  // 换卡（同一组件实例复用时）：清掉上一张的临时状态；首次挂载状态本就干净，不重跑（避免 StrictMode 清掉入口自动预览）
   useEffect(() => {
+    if (prevStageRef.current === stageKey) return;
+    prevStageRef.current = stageKey;
     setGenerated(null);
     setSilenceKey(null);
     setLocalKey(null);
@@ -146,6 +154,16 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
     }
     void runRequest(config, null);
   };
+
+  // 入口展开即邀请：同一条目只自动发起一次；已有缓存、用户取消预览或清除后都不再自动重发
+  useEffect(() => {
+    if (!autoAsk || !canAsk || autoAskedRef.current === stageKey) return;
+    autoAskedRef.current = stageKey;
+    if (annotation || busy || notice) return;
+    openAsk();
+    // openAsk 每次渲染重建，但只在首次进入该 stageKey 时需要执行
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoAsk, canAsk, stageKey, annotation, busy, notice]);
 
   const confirmNotice = () => {
     if (!notice || busy) return;
@@ -239,11 +257,11 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
               </button>
             </div>
           </div>
-        ) : (
+        ) : annotationText.length > 0 ? (
           <p className="annot-text walk-muse-text" aria-live="polite">
             {annotationText}
           </p>
-        )}
+        ) : null}
 
         {displayAnnotation && !showPreview ? (
           <div className="annot-meta">
@@ -276,9 +294,9 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
           </div>
         ) : null}
 
-        {!displayAnnotation && !showPreview && !silenced ? (
+        {!displayAnnotation && !showPreview && !silenced && (localLines.length > 0 || canAsk) ? (
           <div className="annot-meta">
-            <span className="annot-sign walk-muse-badge">{COPY.walkMuseLocal}</span>
+            {localLines.length > 0 ? <span className="annot-sign walk-muse-badge">{COPY.walkMuseLocal}</span> : null}
             <span className="annot-actions">
               {localLines.length > 1 ? (
                 <button
@@ -338,6 +356,14 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
               </button>
             ) : null}
           </p>
+        ) : null}
+
+        {onCollapse ? (
+          <div className="annot-foot">
+            <button type="button" className="btn btn-text btn-sm annot-action" onClick={onCollapse}>
+              {COPY.collapse}
+            </button>
+          </div>
         ) : null}
       </div>
 

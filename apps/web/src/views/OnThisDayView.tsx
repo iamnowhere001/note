@@ -32,7 +32,7 @@ export function OnThisDayView({ groups, now, onBack, ...actions }: Props) {
       {groups.length === 0 ? (
         <p className="empty-state">{COPY.onThisDayEmpty}</p>
       ) : (
-        <MemoList pinned={[]} timeline={timeline} groups={dayGroups} now={now} {...actions} />
+        <MemoList pinned={[]} timeline={timeline} groups={dayGroups} now={now} annotationEntry="none" {...actions} />
       )}
     </div>
   );

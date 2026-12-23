@@ -24,6 +24,8 @@ interface ListProps {
   selecting?: boolean;
   selectedIds?: ReadonlySet<string>;
   onToggleSelect?: (id: string) => void;
+  /** 透传卡片批注入口：'none' 用于「那年今日」等观察视图（不进首版） */
+  annotationEntry?: 'menu' | 'none';
 }
 
 const INITIAL_CARDS = 60;
@@ -46,6 +48,7 @@ function MemoListInner({
   selecting = false,
   selectedIds,
   onToggleSelect,
+  annotationEntry = 'menu',
 }: ListProps) {
   const total = pinned.length + timeline.length;
   const [limit, setLimit] = useState(INITIAL_CARDS);
@@ -94,7 +97,7 @@ function MemoListInner({
     return out;
   }, [groups, timelineBudget, timeline.length]);
 
-  const shared = { now, onPin, onEdit, onDelete, onTag, canCopyLink, readOnly, selecting, onToggleSelect };
+  const shared = { now, onPin, onEdit, onDelete, onTag, canCopyLink, readOnly, selecting, onToggleSelect, annotationEntry };
   const selected = selectedIds ?? EMPTY_SELECTION;
   return (
     <div className="pb-6">

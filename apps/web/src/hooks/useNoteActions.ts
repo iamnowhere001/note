@@ -8,6 +8,13 @@ import { parseComposerTagInput } from '../domain/tags/tagRename.ts';
 import { linkAttachmentsToNote } from '../domain/transfer/attachment-registry.ts';
 import type { WebNoteStore } from '../store/web-store.ts';
 
+/** 删除卡片时尽力清掉本机批注缓存（ADR-0033 §9）：动态加载，避免把批注内核带进首屏 */
+function clearNoteAnnotations(id: string): void {
+  void import('../domain/ai/annotation.ts')
+    .then((m) => m.removeAnnotationsForNote(id))
+    .catch(() => {});
+}
+
 export interface NoteActionDeps {
   engine: SyncEngine;
   store: WebNoteStore;
@@ -77,6 +84,7 @@ export function useNoteActions({
   const onDelete = useCallback(
     (id: string) => {
       if (!guarded(() => engine.editNote(id, { deletedAt: Date.now() }))) return;
+      clearNoteAnnotations(id);
       refresh();
       scheduleSync();
       showToast(COPY.movedToTrash, COPY.undo, () => {
@@ -103,6 +111,7 @@ export function useNoteActions({
         }
       }
       if (applied.length === 0) return;
+      for (const id of applied) clearNoteAnnotations(id);
       refresh();
       scheduleSync();
       showToast(notesMovedToTrash(applied.length), COPY.undo, () => {
@@ -176,6 +185,7 @@ export function useNoteActions({
         engine.editNote(copyId, { deletedAt: Date.now() });
       });
       if (!ok) return;
+      clearNoteAnnotations(copyId);
       refresh();
       scheduleSync();
       showToast(COPY.movedToTrash, COPY.undo, () => {
@@ -189,6 +199,7 @@ export function useNoteActions({
   const onDeleteForever = useCallback(
     (id: string) => {
       if (!guarded(() => engine.purgeNote(id))) return;
+      clearNoteAnnotations(id);
       refresh();
       scheduleSync();
     },
@@ -209,6 +220,7 @@ export function useNoteActions({
         }
       }
       if (applied === 0) return;
+      for (const id of ids) clearNoteAnnotations(id);
       refresh();
       scheduleSync();
     },

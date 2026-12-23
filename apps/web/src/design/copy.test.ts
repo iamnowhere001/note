@@ -339,6 +339,7 @@ const REQUIRED_KEYS = [
   'walkEmptyScope',
   'walkGuideSettingTitle',
   'annotAsk',
+  'annotView',
   'annotAgain',
   'annotBadge',
   'annotShowLocal',
