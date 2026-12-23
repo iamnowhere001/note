@@ -1,4 +1,4 @@
-/** 设置 · 同步与设备（已连接）：服务器卡片、空间、添加设备（一次性配对链接）、同步内容、设备会话与云端备份 */
+/** 设置 · 同步（已连接）：服务器卡片、空间、添加设备（一次性配对链接）、同步内容、设备会话与云端备份 */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchUsage, startPairLink, type DeviceInfo, type UsageInfo } from '../api/api.ts';
 import { COPY } from '../design/copy.ts';
@@ -377,16 +377,20 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
         <SettingsRow title={COPY.syncContentTitle} desc={COPY.syncContentDesc} />
       </SettingsGroup>
 
-      <SyncDevicesPanel
-        label={syncDevicesGroupLabel(sync.devices.length)}
-        devices={sync.devices}
-        loading={devicesLoading}
-        error={deviceError}
-        onRefresh={refreshDevices}
-        onRevoke={revokeDevice}
-      />
+      <div id="settings-sync-devices" className="settings-anchor">
+        <SyncDevicesPanel
+          label={syncDevicesGroupLabel(sync.devices.length)}
+          devices={sync.devices}
+          loading={devicesLoading}
+          error={deviceError}
+          onRefresh={refreshDevices}
+          onRevoke={revokeDevice}
+        />
+      </div>
 
-      <SyncBackupPanel sync={sync} onBackup={cb.backupNow} />
+      <div id="settings-sync-backup" className="settings-anchor">
+        <SyncBackupPanel sync={sync} onBackup={cb.backupNow} />
+      </div>
     </>
   );
 }

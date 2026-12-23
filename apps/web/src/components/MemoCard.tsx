@@ -14,7 +14,6 @@ import { MemoEditFields } from './MemoEditFields.tsx';
 import { richToPlain } from '../domain/rich/richText.ts';
 import { useRelatedEnabled } from './SmartPrefs.tsx';
 
-const LONG_LINE_THRESHOLD = 12;
 // 批注按需加载：时间线在首屏，AnnotationNote / 入口模块都不进入口静态闭包（ADR-0033 §5.2）
 const AnnotationNoteLazy = lazy(() => import('./AnnotationNote.tsx').then((m) => ({ default: m.AnnotationNote })));
 const AnnotationEntryLazy = lazy(() => import('./AnnotationEntry.tsx').then((m) => ({ default: m.AnnotationEntry })));
@@ -91,6 +90,9 @@ function MemoCardInner({
   const [annotOpen, setAnnotOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [copied, setCopied] = useState<CopiedKind>(null);
+  // 正文超过 5 行才显示「展开」：折叠态按实际渲染测量是否溢出（不靠字数估算，换行/窄屏/字号都准）
+  const [overflows, setOverflows] = useState(false);
+  const bodyClampRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
   const confirmCancelRef = useRef<HTMLButtonElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -204,13 +206,9 @@ function MemoCardInner({
     startEdit();
   };
 
-  const { body, tags, lineCount } = useMemo(() => {
+  const { body, tags } = useMemo(() => {
     const split = splitCardTags(note.content);
-    return {
-      body: split.body,
-      tags: split.tags,
-      lineCount: split.body.split('\n').length + Math.floor(split.body.length / 42),
-    };
+    return { body: split.body, tags: split.tags };
   }, [note.content]);
 
   // 联想入口：默认打开全局「相关笔记」弹窗；弹窗右栏传入 onOpenRelated 时改为切换当前笔记
@@ -238,7 +236,18 @@ function MemoCardInner({
   );
 
   const trash = trashMode ? trashStatus(note.deletedAt, now) : null;
-  const collapsible = !editing && lineCount > LONG_LINE_THRESHOLD;
+  const collapsed = !editing && !expanded;
+
+  // 折叠态正文实测是否超过 5 行：宽度/字号变化后重新判断；展开后保留 overflows 以便显示「收起」
+  useLayoutEffect(() => {
+    const el = bodyClampRef.current;
+    if (!el || !collapsed) return;
+    const measure = () => setOverflows(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [collapsed, body]);
 
   const copyText = async (text: string, kind: Exclude<CopiedKind, null>) => {
     try {
@@ -480,10 +489,10 @@ function MemoCardInner({
           )}
           {body.length > 0 && (
             <div className={`memo-content memo-body${selecting ? ' is-selectable' : ''}`}>
-              <div className={collapsible && !expanded ? 'clamp-12 memo-clamp' : undefined}>
+              <div ref={bodyClampRef} className={collapsed ? `clamp-5${overflows ? ' memo-clamp' : ''}` : undefined}>
                 <RichContent className="memo-rich-body" content={body} />
               </div>
-              {collapsible && (
+              {overflows && (
                 <button
                   type="button"
                   aria-expanded={expanded}

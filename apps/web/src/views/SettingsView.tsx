@@ -7,7 +7,7 @@ import type { SettingsPlatform } from '../design/platformCopy.ts';
 import type { TagCount } from '../domain/notes/view.ts';
 import type { DataSummary, SettingsCallbacks, SyncUiState, ThemeMode } from '../types.ts';
 import { AccountSecurityPanel } from '../components/AccountSecurityPanel.tsx';
-import { IconClose } from '../components/Icon.tsx';
+import { IconClose, IconShield } from '../components/Icon.tsx';
 import { SettingsAbout } from '../components/SettingsAbout.tsx';
 import { SettingsAppearance } from '../components/SettingsAppearance.tsx';
 import { SettingsChangelog } from '../components/SettingsChangelog.tsx';
@@ -19,6 +19,7 @@ import { SettingsShortcuts } from '../components/SettingsShortcuts.tsx';
 import { SettingsSmart } from '../components/SettingsSmart.tsx';
 import { SettingsStorage } from '../components/SettingsStorage.tsx';
 import { SettingsSync } from '../components/SettingsSync.tsx';
+import { SYNC_ANCHOR_IDS, SettingsSyncNav, type SyncJumpKey } from '../components/SettingsSyncNav.tsx';
 import { SettingsTransfer } from '../components/SettingsTransfer.tsx';
 import settingsCss from '../styles/settings.css?inline';
 import '../styles/page.css';
@@ -71,10 +72,41 @@ export function SettingsView({
   const status: RailStatus = loggedIn ? 'cloud' : desktop ? 'desktop' : 'local';
   // 同源 Web 未手填服务器地址时，账号面板仍应请求当前源；桌面端未连接时为空
   const accountBaseUrl = sync.baseUrl || (desktop || typeof window === 'undefined' ? '' : window.location.origin);
+  const [syncJump, setSyncJump] = useState<SyncJumpKey>('top');
+
+  // 同步页内快速跳转：顶部胶囊条 + 吸顶，随滚动位置高亮当前分区
+  const jumpTo = (key: SyncJumpKey) => {
+    setSyncJump(key);
+    const pane = paneRef.current;
+    if (!pane) return;
+    if (key === 'top') {
+      pane.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    document.getElementById(SYNC_ANCHOR_IDS[key])?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const trackSyncJump = () => {
+    if (active !== 'sync') return;
+    const pane = paneRef.current;
+    if (!pane) return;
+    const paneTop = pane.getBoundingClientRect().top;
+    let next: SyncJumpKey = 'top';
+    for (const key of ['devices', 'backup', 'account'] as const) {
+      const el = document.getElementById(SYNC_ANCHOR_IDS[key]);
+      if (el && el.getBoundingClientRect().top - paneTop <= 96) next = key;
+    }
+    setSyncJump((prev) => (prev === next ? prev : next));
+  };
+  // 账号与安全并入「同步」分类：已连接页的「修改密码」滚到页内账号区并聚焦新密码输入框
+  const openAccount = () => {
+    jumpTo('account');
+    document.getElementById('account-password-input')?.focus({ preventScroll: true });
+  };
 
   // 切换分类后让右栏回到顶部，避免在新分类里停在上一分类的滚动位置
   useEffect(() => {
     if (paneRef.current) paneRef.current.scrollTop = 0;
+    setSyncJump('top');
   }, [active]);
 
   // 设置弹窗样式只在打开时注入：16KB 的设置样式不占首屏样式预算（关闭即移除）
@@ -116,7 +148,13 @@ export function SettingsView({
           onSelect={setSection}
           paneId="settings-pane"
         />
-        <section ref={paneRef} id="settings-pane" className="settings-pane" aria-labelledby="settings-pane-title">
+        <section
+          ref={paneRef}
+          id="settings-pane"
+          className="settings-pane"
+          aria-labelledby="settings-pane-title"
+          onScroll={trackSyncJump}
+        >
           <header className="settings-pane-head">
             <div className="min-w-0">
               <h1 id="settings-pane-title" className="settings-pane-title">{meta.label}</h1>
@@ -133,6 +171,9 @@ export function SettingsView({
             </button>
           </header>
           <div key={active} className="settings-pane-body animate-in">
+            {active === 'sync' && loggedIn && (
+              <SettingsSyncNav active={syncJump} deviceCount={sync.devices.length} onJump={jumpTo} />
+            )}
             {active === 'general' && (
               <SettingsAppearance
                 theme={theme}
@@ -146,16 +187,35 @@ export function SettingsView({
             {active === 'shortcuts' && <SettingsShortcuts desktop={desktop} />}
             {active === 'network' && <SettingsNetwork desktop={desktop} />}
             {active === 'sync' && (
-              <SettingsSync sync={sync} cb={cb} desktop={desktop} onOpenAccount={() => setSection('account')} />
+              <>
+                <SettingsSync sync={sync} cb={cb} desktop={desktop} onOpenAccount={openAccount} />
+                {loggedIn && (
+                  <section id="settings-account-security" className="settings-chapter" aria-labelledby="settings-account-security-title">
+                    <header className="settings-chapter-head">
+                      <span className="settings-chapter-icon" aria-hidden="true">
+                        <IconShield size={17} />
+                      </span>
+                      <div className="min-w-0">
+                        <h2 id="settings-account-security-title" className="settings-chapter-title">账号与安全</h2>
+                        <p className="settings-chapter-sub">修改密码、管理 Passkey 与 API Token，或删除账号与云端数据。</p>
+                      </div>
+                    </header>
+                    <div className="settings-chapter-body">
+                      <AccountSecurityPanel
+                        baseUrl={accountBaseUrl}
+                        onChangePassword={cb.changePassword}
+                        onDeleteAccount={cb.deleteAccount}
+                      />
+                    </div>
+                  </section>
+                )}
+              </>
             )}
             {active === 'review' && <SettingsReview tags={tags} />}
             {active === 'transfer' && <SettingsTransfer cb={cb} summary={summary} />}
             {active === 'dedupe' && <SettingsDedupe cb={cb} summary={summary} />}
             {active === 'storage' && (
               <SettingsStorage cb={cb} summary={summary} cloud={loggedIn} platform={platform} />
-            )}
-            {active === 'account' && (
-              <AccountSecurityPanel baseUrl={accountBaseUrl} onChangePassword={cb.changePassword} onDeleteAccount={cb.deleteAccount} />
             )}
             {active === 'changelog' && <SettingsChangelog />}
             {active === 'about' && (

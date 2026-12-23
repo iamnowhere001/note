@@ -8,7 +8,7 @@ import {
 } from './settingsNav.ts';
 
 describe('设置页分类导航（按环境与登录态收敛）', () => {
-  it('Web 未登录：数据分组拆成导入导出、笔记去重与缓存三项，不显示账号与安全', () => {
+  it('Web 未登录：数据分组拆成导入导出、笔记去重与缓存三项，不再有账号与安全分类', () => {
     const groups = visibleSettingsSections({ desktop: false, loggedIn: false });
     expect(groups.flatMap((g) => g.items)).toEqual([
       'general',
@@ -28,7 +28,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     expect(groups.find((g) => g.key === 'data')?.items).toEqual(['transfer', 'dedupe', 'storage']);
   });
 
-  it('Web 已登录：数据分组末尾追加账号与安全，信息分组保留在最后', () => {
+  it('Web 已登录：分类与未登录一致（账号与安全已并入同步，不再单独成项）', () => {
     const groups = visibleSettingsSections({ desktop: false, loggedIn: true });
     expect(groups.flatMap((g) => g.items)).toEqual([
       'general',
@@ -40,13 +40,13 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
       'transfer',
       'dedupe',
       'storage',
-      'account',
       'changelog',
       'about',
     ]);
+    expect(groups.find((g) => g.key === 'cloud')?.items).toEqual(['sync', 'review']);
   });
 
-  it('桌面本地模式（未连接服务器）：同样显示同步与信息分区；不显示账号与安全', () => {
+  it('桌面本地模式（未连接服务器）：同样显示同步与信息分区', () => {
     const groups = visibleSettingsSections({ desktop: true, loggedIn: false });
     expect(groups.flatMap((g) => g.items)).toEqual([
       'general',
@@ -63,7 +63,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     ]);
   });
 
-  it('桌面已连接服务器：显示账号与安全与信息分区（与 Web 一致）', () => {
+  it('桌面已连接服务器：分类与 Web 一致', () => {
     const groups = visibleSettingsSections({ desktop: true, loggedIn: true });
     expect(groups.flatMap((g) => g.items)).toEqual([
       'general',
@@ -75,15 +75,14 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
       'transfer',
       'dedupe',
       'storage',
-      'account',
       'changelog',
       'about',
     ]);
   });
 
-  it('当前分类被隐藏（如退出登录后的账号与安全）时回退到首个可见分类', () => {
+  it('当前分类不在可见列表时回退到首个可见分类', () => {
     const groups = visibleSettingsSections({ desktop: false, loggedIn: false });
-    expect(resolveSettingsSection('account', groups)).toBe('general');
+    expect(resolveSettingsSection('sync', groups)).toBe('sync');
     expect(resolveSettingsSection('transfer', groups)).toBe('transfer');
     expect(resolveSettingsSection('dedupe', groups)).toBe('dedupe');
     expect(resolveSettingsSection('storage', groups)).toBe('storage');
@@ -134,7 +133,6 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     expect(stepSettingsSection('transfer', groups, 1)).toBe('dedupe');
     expect(stepSettingsSection('dedupe', groups, 1)).toBe('storage');
     expect(stepSettingsSection('storage', groups, 1)).toBe('changelog');
-    expect(stepSettingsSection('account', groups, 1)).toBe('general');
     expect(stepSettingsSection('general', [], 1)).toBe('general');
   });
 
@@ -144,6 +142,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     expect(settingsSectionFromHash('/settings/network?from=annot')).toBe('network');
     expect(settingsSectionFromHash('#/settings')).toBeNull();
     expect(settingsSectionFromHash('#/settings/unknown')).toBeNull();
+    expect(settingsSectionFromHash('#/settings/account')).toBe('sync');
     expect(settingsSectionFromHash('#/all')).toBeNull();
     expect(settingsSectionFromHash('')).toBeNull();
   });

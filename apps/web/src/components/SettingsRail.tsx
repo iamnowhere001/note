@@ -22,7 +22,6 @@ import {
   IconKeyboard,
   IconLock,
   IconMonitor,
-  IconShield,
   IconSliders,
   IconSparkles,
 } from './Icon.tsx';
@@ -43,7 +42,6 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   transfer: { label: COPY.settingsSecTransfer, sub: COPY.settingsSecTransferSub, icon: IconArchive },
   dedupe: { label: DEDUPE_COPY.settingsSecDedupe, sub: DEDUPE_COPY.settingsSecDedupeSub, icon: IconCopy },
   storage: { label: COPY.settingsSecStorage, sub: COPY.settingsSecStorageSub, icon: IconDatabase },
-  account: { label: COPY.settingsSecAccount, sub: COPY.settingsSecAccountSub, icon: IconShield },
   changelog: { label: COPY.settingsSecChangelog, sub: COPY.settingsSecChangelogSub, icon: IconHistory },
   about: { label: COPY.settingsSecAbout, sub: COPY.settingsSecAboutSub, icon: IconInfo },
 };

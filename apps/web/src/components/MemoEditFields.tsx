@@ -2,7 +2,7 @@
  *  只在卡片进入编辑时挂载，候选由 RichCandidatesProvider 提供，标签补全与 @提及 补全不出现当前卡片。 */
 import { useRef, useState } from 'react';
 import { HARD_LENGTH_LIMIT } from '@note/core';
-import { composerCountShort, COPY, lengthLimitOver } from '../design/copy.ts';
+import { composerCountLabel, COPY, lengthLimitOver } from '../design/copy.ts';
 import { MAX_ATTACHMENTS } from '../domain/transfer/attachment-format.ts';
 import { richVisibleLength } from '../domain/rich/richText.ts';
 import { useComposerImages } from '../hooks/useComposerImages.ts';
@@ -113,7 +113,9 @@ export function MemoEditFields({ noteId, initialContent, initialAttachmentIds, o
           imageDisabled={processing > 0 || total >= MAX_ATTACHMENTS}
         />
         <div className="memo-edit-actions">
-          <span className="memo-edit-count tabular">{composerCountShort(length)}</span>
+          <span className="memo-edit-count tabular" aria-label={composerCountLabel(length)}>
+            {length}
+          </span>
           <button type="button" className="btn btn-text btn-sm" onClick={onCancel}>
             {COPY.cancel}
           </button>

@@ -227,7 +227,7 @@ export const COPY = {
   themeSystem: '跟随系统',
   themeLight: '浅色',
   themeDark: '深色',
-  syncSection: '同步与设备',
+  syncSection: '同步',
   dataSection: '数据',
   exportData: '导出全部数据（ZIP）',
   importData: '导入备份（JSON / ZIP）',

@@ -167,7 +167,6 @@ const REQUIRED_KEYS = [
   'settingsSecReview',
   'settingsSecTransfer',
   'settingsSecStorage',
-  'settingsSecAccount',
   'settingsClose',
   'prefsDisplayGroup',
   'fontFamilyLabel',

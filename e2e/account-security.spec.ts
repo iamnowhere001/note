@@ -3,8 +3,8 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { trackErrors, waitReady } from './helpers.ts';
 
 /**
- * 账号与安全（云端模式）：用路由拦截模拟已登录与云端数据，验证修改密码、Passkey、API Token、
- * 删除账号的关键操作体验（实时校验、明文切换、行内二次确认、焦点归还、新 Token 聚焦全选与复制）。
+ * 同步 · 账号与安全区（云端模式）：账号与安全已并入「同步」分类，用路由拦截模拟已登录与云端数据，
+ * 验证修改密码、Passkey、API Token、删除账号的关键操作体验（实时校验、明文切换、行内二次确认、焦点归还、新 Token 聚焦全选与复制）。
  */
 interface PasskeyRow {
   id: string;
@@ -99,19 +99,21 @@ async function openAccount(page: Page) {
     location.hash = '#/settings';
   });
   const dialog = page.getByRole('dialog', { name: '设置' });
-  await dialog.getByRole('button', { name: '账号与安全' }).click();
-  await expect(dialog.getByRole('heading', { name: '账号与安全', level: 1 })).toBeVisible();
-  return { dialog, deletedBodies };
+  await dialog.getByRole('button', { name: '同步', exact: true }).click();
+  await expect(dialog.getByRole('heading', { name: '同步', level: 1 })).toBeVisible();
+  const account = dialog.locator('#settings-account-security');
+  await expect(account).toBeVisible();
+  return { dialog, account, deletedBodies };
 }
 
-test.describe('账号与安全', () => {
+test.describe('同步 · 账号与安全', () => {
   test('修改密码：实时提示还差位数与一致性、可切换明文、Enter 提交后清空并提示', async ({ page }) => {
     const errors = trackErrors(page);
-    const { dialog } = await openAccount(page);
-    const pw1 = dialog.getByLabel('新密码（至少 12 位）');
-    const pw2 = dialog.getByLabel('再次输入新密码');
-    const submit = dialog.getByRole('button', { name: '修改密码' });
-    const status = dialog.locator('#account-password-status');
+    const { account } = await openAccount(page);
+    const pw1 = account.getByLabel('新密码（至少 12 位）');
+    const pw2 = account.getByLabel('再次输入新密码');
+    const submit = account.getByRole('button', { name: '修改密码' });
+    const status = account.locator('#account-password-status');
 
     await expect(submit).toBeDisabled();
     await pw1.fill('abcdef');
@@ -126,9 +128,9 @@ test.describe('账号与安全', () => {
     await expect(submit).toBeEnabled();
 
     // 显示密码：输入框切换为明文，按钮变成「隐藏密码」且按下态同步
-    await dialog.getByRole('button', { name: '显示密码' }).first().click();
+    await account.getByRole('button', { name: '显示密码' }).first().click();
     await expect(pw1).toHaveAttribute('type', 'text');
-    await expect(dialog.getByRole('button', { name: '隐藏密码' }).first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(account.getByRole('button', { name: '隐藏密码' }).first()).toHaveAttribute('aria-pressed', 'true');
 
     await pw2.press('Enter');
     await expect(status).toHaveText('密码已修改，其他设备已退出登录。');
@@ -136,6 +138,31 @@ test.describe('账号与安全', () => {
     await expect(pw2).toHaveValue('');
     await expect(pw1).toHaveAttribute('type', 'password');
     await expect(submit).toBeDisabled();
+    expect(errors).toEqual([]);
+  });
+
+  test('页内导航：胶囊条可跳到账号与安全并高亮，账号行「修改密码」把焦点送到新密码输入框', async ({ page }) => {
+    const errors = trackErrors(page);
+    const { dialog, account } = await openAccount(page);
+    const nav = dialog.locator('.settings-sync-nav');
+    const overview = nav.getByRole('button', { name: '同步概览' });
+    const accountTab = nav.getByRole('button', { name: '账号与安全' });
+    await expect(overview).toHaveAttribute('aria-current', 'location');
+
+    await accountTab.click();
+    await expect(accountTab).toHaveAttribute('aria-current', 'location');
+    await expect(overview).not.toHaveAttribute('aria-current', 'location');
+    await expect(dialog.getByRole('heading', { name: '账号与安全', level: 2 })).toBeVisible();
+
+    // 已连接账号行的「修改密码」：页内滚到账号区并把焦点落到新密码输入框
+    await dialog.locator('#settings-pane').evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    await overview.click();
+    const accountRow = dialog.locator('.settings-row', { has: dialog.locator('.settings-account') });
+    await accountRow.getByRole('button', { name: '修改密码' }).click();
+    await expect(accountTab).toHaveAttribute('aria-current', 'location');
+    await expect(account.getByLabel('新密码（至少 12 位）')).toBeFocused();
     expect(errors).toEqual([]);
   });
 
@@ -151,13 +178,13 @@ test.describe('账号与安全', () => {
       });
     });
     const errors = trackErrors(page);
-    const { dialog } = await openAccount(page);
-    const nameInput = dialog.getByLabel('Passkey 名称');
-    const add = dialog.getByRole('button', { name: '添加 Passkey' });
+    const { account } = await openAccount(page);
+    const nameInput = account.getByLabel('Passkey 名称');
+    const add = account.getByRole('button', { name: '添加 Passkey' });
 
     await nameInput.fill('YubiKey 5');
     await add.click();
-    await expect(dialog.getByRole('button', { name: '等待验证…' })).toBeDisabled();
+    await expect(account.getByRole('button', { name: '等待验证…' })).toBeDisabled();
     await expect(nameInput).toBeDisabled();
     await page.waitForFunction(() => Boolean((window as unknown as { __webauthn?: unknown }).__webauthn));
     await page.evaluate(() => {
@@ -165,8 +192,8 @@ test.describe('账号与安全', () => {
         new DOMException('cancelled', 'NotAllowedError'),
       );
     });
-    await expect(dialog.locator('.settings-feedback')).toHaveText('已取消添加 Passkey，没有做任何更改。');
-    await expect(dialog.locator('.settings-inline-error')).toHaveCount(0);
+    await expect(account.locator('.settings-feedback')).toHaveText('已取消添加 Passkey，没有做任何更改。');
+    await expect(account.locator('.settings-inline-error')).toHaveCount(0);
     await expect(add).toBeEnabled();
     await expect(nameInput).toHaveValue('YubiKey 5');
 
@@ -185,15 +212,15 @@ test.describe('账号与安全', () => {
         },
       });
     });
-    await expect(dialog.locator('.settings-feedback')).toHaveText('已添加「YubiKey 5」，下次可直接用它免密登录。');
+    await expect(account.locator('.settings-feedback')).toHaveText('已添加「YubiKey 5」，下次可直接用它免密登录。');
     await expect(nameInput).toHaveValue('');
-    await expect(dialog.getByText('YubiKey 5')).toHaveCount(2);
+    await expect(account.getByText('YubiKey 5')).toHaveCount(2);
     expect(errors).toEqual([]);
   });
 
   test('账号与安全各态没有 serious / critical 无障碍违规', async ({ page }) => {
     const errors = trackErrors(page);
-    const { dialog } = await openAccount(page);
+    const { account } = await openAccount(page);
     const scan = async () => {
       const result = await new AxeBuilder({ page }).analyze();
       return result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.help}`);
@@ -201,13 +228,13 @@ test.describe('账号与安全', () => {
     // 等入场动画结束再扫，避免半透明阶段的对比度误报
     await page.waitForTimeout(450);
     expect(await scan()).toEqual([]);
-    await dialog.getByLabel('新密码（至少 12 位）').fill('abc');
-    await dialog.getByRole('button', { name: '移除' }).first().click();
-    await dialog.getByLabel('Token 名称').fill('Raycast');
-    await dialog.getByRole('button', { name: '生成 Token' }).click();
-    await dialog.getByLabel('输入当前密码以确认删除').fill('x');
-    await dialog.getByRole('button', { name: '删除账号' }).click();
-    await expect(dialog.locator('.settings-revoke.is-danger')).toBeVisible();
+    await account.getByLabel('新密码（至少 12 位）').fill('abc');
+    await account.getByRole('button', { name: '移除' }).first().click();
+    await account.getByLabel('Token 名称').fill('Raycast');
+    await account.getByRole('button', { name: '生成 Token' }).click();
+    await account.getByLabel('输入当前密码以确认删除').fill('x');
+    await account.getByRole('button', { name: '删除账号' }).click();
+    await expect(account.locator('.settings-revoke.is-danger')).toBeVisible();
     await page.waitForTimeout(150);
     expect(await scan()).toEqual([]);
     expect(errors).toEqual([]);
@@ -215,33 +242,33 @@ test.describe('账号与安全', () => {
 
   test('Passkey：移除改走行内确认，Esc 只退出确认并回焦，确认后立即从列表消失并聚焦名称输入', async ({ page }) => {
     const errors = trackErrors(page);
-    const { dialog } = await openAccount(page);
-    await expect(dialog.getByText('MacBook Touch ID')).toBeVisible();
+    const { dialog, account } = await openAccount(page);
+    await expect(account.getByText('MacBook Touch ID')).toBeVisible();
 
-    await dialog.getByRole('button', { name: '移除' }).first().click();
-    await expect(dialog.getByText('移除「MacBook Touch ID」后将无法再用它登录。')).toBeVisible();
-    await expect(dialog.getByRole('button', { name: '确认移除' })).toBeFocused();
+    await account.getByRole('button', { name: '移除' }).first().click();
+    await expect(account.getByText('移除「MacBook Touch ID」后将无法再用它登录。')).toBeVisible();
+    await expect(account.getByRole('button', { name: '确认移除' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('button', { name: '移除' }).first()).toBeFocused();
+    await expect(account.getByRole('button', { name: '移除' }).first()).toBeFocused();
 
-    await dialog.getByRole('button', { name: '移除' }).first().click();
-    await dialog.getByRole('button', { name: '确认移除' }).click();
-    await expect(dialog.getByText('MacBook Touch ID')).toHaveCount(0);
-    await expect(dialog.getByText('iPhone 15')).toBeVisible();
-    await expect(dialog.getByLabel('Passkey 名称')).toBeFocused();
+    await account.getByRole('button', { name: '移除' }).first().click();
+    await account.getByRole('button', { name: '确认移除' }).click();
+    await expect(account.getByText('MacBook Touch ID')).toHaveCount(0);
+    await expect(account.getByText('iPhone 15')).toBeVisible();
+    await expect(account.getByLabel('Passkey 名称')).toBeFocused();
     expect(errors).toEqual([]);
   });
 
   test('API Token：新 Token 聚焦并全选、复制反馈、我已保存收起、撤销走行内确认并立即标记', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const errors = trackErrors(page);
-    const { dialog } = await openAccount(page);
-    const nameInput = dialog.getByLabel('Token 名称');
+    const { account } = await openAccount(page);
+    const nameInput = account.getByLabel('Token 名称');
 
     await nameInput.fill('Raycast');
-    await dialog.getByRole('button', { name: '生成 Token' }).click();
-    const fresh = dialog.getByLabel('新 Token 只显示这一次，请立即复制保存：');
+    await account.getByRole('button', { name: '生成 Token' }).click();
+    const fresh = account.getByLabel('新 Token 只显示这一次，请立即复制保存：');
     await expect(fresh).toBeVisible();
     await expect(fresh).toBeFocused();
     await expect(fresh).toHaveValue(NEW_TOKEN);
@@ -252,18 +279,18 @@ test.describe('账号与安全', () => {
     expect(selection).toEqual({ start: 0, end: NEW_TOKEN.length, length: NEW_TOKEN.length });
     await expect(nameInput).toHaveValue('');
 
-    await dialog.getByRole('button', { name: '复制' }).click();
-    await expect(dialog.getByRole('button', { name: '已复制' })).toBeVisible();
+    await account.getByRole('button', { name: '复制', exact: true }).click();
+    await expect(account.getByRole('button', { name: '已复制' })).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(NEW_TOKEN);
 
-    await dialog.getByRole('button', { name: '我已保存' }).click();
+    await account.getByRole('button', { name: '我已保存' }).click();
     await expect(fresh).toHaveCount(0);
     await expect(nameInput).toBeFocused();
 
-    const targetRow = dialog.locator('.settings-row', { hasText: 'Raycast 快捷指令' });
+    const targetRow = account.locator('.settings-row', { hasText: 'Raycast 快捷指令' });
     await targetRow.getByRole('button', { name: '撤销' }).click();
-    await expect(dialog.getByText('撤销「Raycast 快捷指令」后，使用它的脚本或快捷指令会立即失效。')).toBeVisible();
-    await dialog.getByRole('button', { name: '确认撤销' }).click();
+    await expect(account.getByText('撤销「Raycast 快捷指令」后，使用它的脚本或快捷指令会立即失效。')).toBeVisible();
+    await account.getByRole('button', { name: '确认撤销' }).click();
     await expect(targetRow.getByText('已撤销')).toBeVisible();
     await expect(targetRow.getByRole('button', { name: '撤销' })).toHaveCount(0);
     expect(errors).toEqual([]);
@@ -271,10 +298,10 @@ test.describe('账号与安全', () => {
 
   test('删除账号：页内二次确认默认聚焦取消，密码错误回焦重试，正确密码才提交', async ({ page }) => {
     const errors = trackErrors(page);
-    const { dialog, deletedBodies } = await openAccount(page);
-    const input = dialog.getByLabel('输入当前密码以确认删除');
-    const start = dialog.getByRole('button', { name: '删除账号' });
-    const prompt = dialog.getByText('再确认一次：云端与本机的全部数据都会被清空，且无法恢复。');
+    const { dialog, account, deletedBodies } = await openAccount(page);
+    const input = account.getByLabel('输入当前密码以确认删除');
+    const start = account.getByRole('button', { name: '删除账号' });
+    const prompt = account.getByText('再确认一次：云端与本机的全部数据都会被清空，且无法恢复。');
 
     await expect(start).toBeDisabled();
     await input.fill('wrong-password');
@@ -287,14 +314,14 @@ test.describe('账号与安全', () => {
     await expect(start).toBeFocused();
 
     await start.click();
-    await dialog.getByRole('button', { name: '确认删除' }).click();
-    await expect(dialog.getByText('当前密码不正确。')).toBeVisible();
+    await account.getByRole('button', { name: '确认删除' }).click();
+    await expect(account.getByText('当前密码不正确。')).toBeVisible();
     await expect(input).toBeFocused();
     await expect(prompt).toHaveCount(0);
 
     await input.fill(DELETE_PASSWORD);
     await input.press('Enter');
-    await dialog.getByRole('button', { name: '确认删除' }).click();
+    await account.getByRole('button', { name: '确认删除' }).click();
     await expect.poll(() => deletedBodies.at(-1)).toEqual({ confirm: 'DELETE', password: DELETE_PASSWORD });
     expect(errors).toEqual([]);
   });

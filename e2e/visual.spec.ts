@@ -52,7 +52,7 @@ test.describe('视觉快照（首页 / 设置）', () => {
     });
     await page.getByRole('dialog').waitFor({ state: 'visible' });
     await page.evaluate(() => {
-      const btn = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === '同步与设备');
+      const btn = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === '同步');
       (btn as HTMLButtonElement | undefined)?.click();
     });
     await settle(page);

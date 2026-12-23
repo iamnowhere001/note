@@ -1,4 +1,4 @@
-/** 设置 · 同步与设备：云同步开关（默认关，关闭时零网络请求）→ 未连接连接向导 / 已连接状态页 */
+/** 设置 · 同步：云同步开关（默认关，关闭时零网络请求）→ 未连接连接向导 / 已连接状态页 */
 import { COPY } from '../design/copy.ts';
 import type { SettingsCallbacks, SyncUiState } from '../types.ts';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
@@ -9,7 +9,7 @@ interface Props {
   sync: SyncUiState;
   cb: SettingsCallbacks;
   desktop: boolean;
-  /** 已连接页「修改密码」跳到账号与安全分类 */
+  /** 已连接页「修改密码」滚动到页内的账号与安全区 */
   onOpenAccount?: () => void;
 }
 

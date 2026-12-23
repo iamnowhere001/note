@@ -9,7 +9,6 @@ export type SettingsSection =
   | 'transfer'
   | 'dedupe'
   | 'storage'
-  | 'account'
   | 'changelog'
   | 'about';
 
@@ -23,11 +22,11 @@ export interface SettingsNavOptions {
   loggedIn: boolean;
 }
 
-export function visibleSettingsSections({ loggedIn }: SettingsNavOptions): SettingsNavGroup[] {
+export function visibleSettingsSections(_opts: SettingsNavOptions): SettingsNavGroup[] {
   const groups: SettingsNavGroup[] = [
     { key: 'prefs', items: ['general', 'smart', 'shortcuts', 'network'] },
     { key: 'cloud', items: ['sync', 'review'] },
-    { key: 'data', items: loggedIn ? ['transfer', 'dedupe', 'storage', 'account'] : ['transfer', 'dedupe', 'storage'] },
+    { key: 'data', items: ['transfer', 'dedupe', 'storage'] },
     { key: 'info', items: ['changelog', 'about'] },
   ];
   return groups.filter((g) => g.items.length > 0);
@@ -66,7 +65,6 @@ const HASH_SECTION_IDS: readonly SettingsSection[] = [
   'transfer',
   'dedupe',
   'storage',
-  'account',
   'changelog',
   'about',
 ];
@@ -82,5 +80,7 @@ export function settingsSectionFromHash(hash: string): SettingsSection | null {
   } catch {
     return null;
   }
+  // 旧深链 #/settings/account（账号与安全已并入同步）落到 sync
+  if (decoded === 'account') return 'sync';
   return (HASH_SECTION_IDS as readonly string[]).includes(decoded) ? (decoded as SettingsSection) : null;
 }

@@ -18,7 +18,7 @@ test.describe('设置：智能独立分类', () => {
 
     // 左栏独立分类：智能在通用与快捷键之间
     const rail = dialog.locator('.settings-rail');
-    await expect(rail.getByRole('button')).toHaveText(['通用', '智能', '快捷键', '网络与隐私', '同步与设备', '每日回顾', '导入导出', '笔记去重', '缓存', '更新日志', '关于']);
+    await expect(rail.getByRole('button')).toHaveText(['通用', '智能', '快捷键', '网络与隐私', '同步', '每日回顾', '导入导出', '笔记去重', '缓存', '更新日志', '关于']);
     await rail.getByRole('button', { name: '智能', exact: true }).click();
     await expect(dialog.getByRole('heading', { name: '智能', level: 1 })).toBeVisible();
     await expect(dialog.getByRole('heading', { name: '本机打底，大模型按需增强' })).toBeVisible();

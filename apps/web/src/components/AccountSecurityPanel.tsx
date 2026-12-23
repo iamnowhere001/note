@@ -1,4 +1,4 @@
-/** 设置 · 账号与安全：修改密码、Passkey、个人 API Token、删除账号与云端数据 */
+/** 设置 · 同步（账号与安全区）：修改密码、Passkey、个人 API Token、删除账号与云端数据 */
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { COPY } from '../design/copy.ts';
 import { MIN_PASSWORD_LENGTH } from '../api/api.ts';
@@ -139,6 +139,7 @@ export function AccountSecurityPanel({ baseUrl, onChangePassword, onDeleteAccoun
           <div className="settings-pw-wrap">
             <input
               ref={pw1Ref}
+              id="account-password-input"
               className="field"
               type={showPw1 ? 'text' : 'password'}
               value={pw1}
