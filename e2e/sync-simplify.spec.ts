@@ -1,0 +1,131 @@
+import { expect, test, type Page, type Route } from '@playwright/test';
+import { trackErrors, waitReady } from './helpers.ts';
+
+/**
+ * 同步设置页简化（普通用户视角）：登录 note 账号是主路径；Worker / D1 / Cloudflare 等技术细节收进折叠的「连接信息与用量」；
+ * 账号与安全默认只露出入口（修改密码 / 添加通行密钥 / 删除账号…），按需展开。
+ */
+const json = (route: Route, body: unknown, status = 200) =>
+  route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+
+const HEALTH = {
+  name: 'note',
+  protocol: 3,
+  minProtocol: 3,
+  needsSetup: false,
+  version: '0.1.5',
+  runtime: 'worker+d1',
+  region: 'LAX',
+};
+
+async function openSyncSettings(page: Page) {
+  await page.addInitScript(() => localStorage.setItem('note.syncEnabled', '1'));
+  await waitReady(page);
+  await page.evaluate(() => {
+    location.hash = '#/settings';
+  });
+  const dialog = page.getByRole('dialog', { name: '设置' });
+  await dialog.getByRole('button', { name: '同步', exact: true }).click();
+  await expect(dialog.getByRole('heading', { name: '同步', level: 1 })).toBeVisible();
+  return dialog;
+}
+
+test.describe('同步 · 简化账号与设置', () => {
+  test('未登录：开启云同步直接出现「登录 note 账号」，技术细节折叠在连接设置里', async ({ page }) => {
+    const errors = trackErrors(page);
+    await page.route('**/api/v1/**', async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === '/api/v1/health') return json(route, HEALTH);
+      if (path === '/api/v1/me') return json(route, { message: '未登录' }, 401);
+      return json(route, { ok: true });
+    });
+    const dialog = await openSyncSettings(page);
+    await expect(dialog.getByRole('heading', { name: '登录 note 账号', level: 2 })).toBeVisible();
+    await expect(dialog.getByLabel('邮箱')).toBeVisible();
+    await expect(dialog.getByLabel('密码')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: '登录并同步' })).toBeVisible();
+    await expect(dialog.getByText(/Worker · D1|Cloudflare D1/)).toHaveCount(0);
+
+    await dialog.locator('summary', { hasText: '连接设置' }).click();
+    await expect(dialog.getByLabel('同步服务地址')).toBeVisible();
+    await expect(dialog.getByLabel('连接链接')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('未初始化：直接引导「创建 note 账号」，部署口令默认收起', async ({ page }) => {
+    await page.route('**/api/v1/**', async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === '/api/v1/health') return json(route, { ...HEALTH, needsSetup: true });
+      if (path === '/api/v1/me') return json(route, { message: '未登录' }, 401);
+      return json(route, { ok: true });
+    });
+    const dialog = await openSyncSettings(page);
+    await expect(dialog.getByRole('heading', { name: '创建 note 账号', level: 2 })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: '创建账号并开始同步' })).toBeVisible();
+    await expect(dialog.getByLabel('部署口令（可选）')).toBeHidden();
+    await dialog.locator('summary', { hasText: '需要填写部署口令？' }).click();
+    await expect(dialog.getByLabel('部署口令（可选）')).toBeVisible();
+  });
+
+  test('已登录：账号卡与添加新设备优先，服务器细节与账号安全默认折叠', async ({ page }) => {
+    const errors = trackErrors(page);
+    const now = Date.now();
+    await page.route('**/api/v1/**', async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === '/api/v1/health') return json(route, HEALTH);
+      if (path === '/api/v1/me') return json(route, { email: 'owner@example.com' });
+      if (path === '/api/v1/devices') {
+        return json(route, {
+          devices: [
+            { id: 'dev-1', name: '这台 Mac', platform: 'desktop', last_seen_at: now, last_cursor: 12, created_at: now, revoked_at: null },
+          ],
+        });
+      }
+      if (path === '/api/v1/usage') {
+        return json(route, {
+          notes: 12,
+          deletedNotes: 0,
+          attachments: 1,
+          attachmentBytes: 2048,
+          approxDbBytes: 1024 * 1024,
+          limitBytes: 5 * 1024 ** 3,
+          freeTierNote: '按 Cloudflare D1 免费层约 5 GB 估算',
+        });
+      }
+      if (path === '/api/v1/auth/passkeys') return json(route, { passkeys: [] });
+      if (path === '/api/v1/tokens') return json(route, { tokens: [] });
+      if (path === '/api/v1/sync/pull') {
+        return json(route, { changes: [], nextCursor: 0, hasMore: false, minCursor: 0, limits: { push: 50, pull: 50 } });
+      }
+      if (path === '/api/v1/sync/push') return json(route, { results: [], cursor: 0, limits: { push: 50, pull: 50 } });
+      if (path === '/api/v1/sync/snapshot') {
+        return json(route, { notes: [], setting: null, nextAfter: null, hasMore: false, snapshotCursor: 0, limits: { push: 50, pull: 50 } });
+      }
+      return json(route, { ok: true });
+    });
+    const dialog = await openSyncSettings(page);
+    await expect(dialog.getByText('owner@example.com')).toBeVisible();
+    await expect(dialog.getByRole('button', { name: '立即同步' })).toBeVisible();
+    const accountRow = dialog.locator('.settings-row').filter({ hasText: 'owner@example.com' });
+    await expect(accountRow.getByRole('button', { name: '账号与安全' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: '添加新设备' })).toBeVisible();
+    const advanced = dialog.locator('details.settings-advanced', { hasText: '连接信息与用量' });
+    await expect(advanced).not.toHaveAttribute('open', '');
+    await expect(dialog.getByText(/Worker · D1/).first()).toBeHidden();
+
+    // 账号与安全：默认只有入口，不直接摊开表单与令牌
+    const account = dialog.locator('#settings-account-security');
+    await expect(account.getByLabel('新密码（至少 12 位）')).toHaveCount(0);
+    await expect(account.getByLabel('令牌名称')).toHaveCount(0);
+    await expect(account.getByLabel('输入当前密码以确认删除')).toHaveCount(0);
+    await expect(account.getByRole('button', { name: '修改密码' })).toBeVisible();
+    await expect(account.getByRole('button', { name: '添加通行密钥' })).toBeVisible();
+    await expect(account.getByRole('button', { name: '删除账号…' })).toBeVisible();
+
+    // 技术细节与用量藏在「连接信息与用量」里
+    await dialog.locator('summary', { hasText: '连接信息与用量' }).click();
+    await expect(dialog.getByText(/Worker · D1/)).toBeVisible();
+    await expect(dialog.getByText('已用空间')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});
