@@ -1,5 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { cachedEmbed, clearRelatedCache, findRelated, getRelatedPool, setRelatedPool, RELATED_CACHE_LIMIT } from './related.ts';
+import {
+  cachedEmbed,
+  clearRelatedCache,
+  findRelated,
+  findRelatedMatches,
+  getRelatedPool,
+  RELATED_CACHE_LIMIT,
+  RELATED_DIALOG_LIMIT,
+  relatedPercent,
+  setRelatedPool,
+  sharedTagKeys,
+} from './related.ts';
 
 const note = (id: string, content: string, createdAt = 1_000, deletedAt: number | null = null) => ({ id, content, createdAt, deletedAt });
 
@@ -28,5 +39,33 @@ describe('卡片联想的 Web 缓存与卡片池（M7-01）', () => {
     expect(getRelatedPool()).toBe(pool);
     const hits = findRelated(t, getRelatedPool());
     expect(hits.map((h) => h.id)).toEqual(['b']);
+  });
+
+  it('弹窗用联想：默认最多 8 张，带相关度百分比与共同标签，保持相似度降序', () => {
+    const target = note('t', '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数', 1_000);
+    const near = note('near', '#读书 卡片笔记写作法 回顾笔记', 2_000);
+    const other = note('other', '#读书 卡片笔记写作法 读后感', 9_000);
+    const matches = findRelatedMatches(target, [target, near, other]);
+    expect(matches.map((m) => m.id).sort()).toEqual(['near', 'other']);
+    expect(matches[0]?.percent).toBe(relatedPercent(matches[0]?.score ?? 0));
+    expect(matches[0]?.sharedTags).toEqual(['读书']);
+    expect(matches.find((m) => m.id === 'other')?.sharedTags).toEqual(['读书']);
+
+    const bulk = Array.from({ length: 10 }, (_, i) => note(`n${i}`, '#读书 卡片笔记写作法 回顾笔记', 2_000 + i));
+    const limited = findRelatedMatches(target, [target, ...bulk]);
+    expect(limited).toHaveLength(RELATED_DIALOG_LIMIT);
+    expect(limited[0]?.id).toBe('n9');
+  });
+
+  it('共同标签按 key 去重保序、忽略大小写与全角；没有共同标签为空', () => {
+    expect(sharedTagKeys('#Reading #复盘 正文', '#reading #复盘 #阅读')).toEqual(['reading', '复盘']);
+    expect(sharedTagKeys('没有标签', '#读书 正文')).toEqual([]);
+  });
+
+  it('相关度百分比把 0–1 余弦映射为整数，越界与非法值收拢到 0–100', () => {
+    expect(relatedPercent(0.128)).toBe(13);
+    expect(relatedPercent(-1)).toBe(0);
+    expect(relatedPercent(Number.NaN)).toBe(0);
+    expect(relatedPercent(2)).toBe(100);
   });
 });

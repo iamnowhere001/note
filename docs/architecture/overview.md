@@ -43,7 +43,7 @@
 | 目录 | 层 | 职责 | 依赖允许 |
 |---|---|---|---|
 | `app/` | 装配层 | 启动引导、路由、`lazyViews` 按需视图、平台适配（桌面桥/深链/PWA/设置回调与托盘桥编排） | 任意内层 |
-| `api/` | 通道层 | Worker HTTP 通道、登录参数校验、Passkey 浏览器流程、桌面端 Token | core / sync / domain（类型）/ app/tauri（平台桥） |
+| `api/` | 通道层 | Worker HTTP 通道、登录参数校验、Passkey 浏览器流程、桌面端 Token、可选大模型客户端 `llm.ts`（OpenAI 兼容，ADR-0032） | core / sync / domain / design |
 | `store/` | 持久层 | `NoteStore` 的 Web/桌面适配、SQLite Worker 协议、内存镜像、本地搜索入口、附件上传下载队列、每周备份执行器 | core / local-db / sync / api / domain / design / app/tauri（平台桥） |
 | `domain/` | 纯逻辑层 | 无 React/网络/持久层依赖的领域逻辑与类型；浏览器标准 API（Blob/Storage/编解码）集中在 `transfer/` 与 `prefs/`；按子域分目录（见下表） | 同层 / design / core / sync |
 | `design/` | 单源层 | 设计令牌 `tokens.ts`、界面文案 `copy.ts`（+ `settingsCopy.ts`） | core（仅品牌/比较纯函数） |
@@ -59,11 +59,12 @@
 | `search/` | `pinyin.ts` `searchCompletion.ts` `searchPrefs.ts` `savedSearches.ts` | 拼音/首字母派生索引、搜索框补全、最近搜索与排序偏好、主题（保存的搜索） |
 | `tags/` | `tagActions.ts` `tagCompletion.ts` `tagExport.ts` `tagFilter.ts` `tagMeta.ts` `tagRename.ts` `tagSort.ts` `tagTreeState.ts` | 标签移动/删除计划、`#` 补全、按标签导出 Markdown、侧栏标签搜索过滤、标签元数据（置顶/图标/同级顺序）、重命名/合并计划、排序纯逻辑、标签树展开状态与本地记忆 |
 | `review/` | `reviewPrefs.ts` `reviewRhythm.ts` `reviewStatus.ts` `weekly.ts` | 回顾偏好与本地盐值、回顾节律、托盘回顾态、每周回顾（含跨周回看/选周纯函数） |
-| `walk/` | `walk.ts` `walkSession.ts` `guide.ts` | 循迹候选与相关度、共享线索、足迹会话持久化、本机沿途一问与可选大模型批注接缝（ADR-0027） |
-| `map/` | `mapTypes.ts` `mapTerms.ts` `mapLayout.ts` `cognitiveMap.ts` `contours.ts` `mapInsight.ts` | 认知地图建图（标签高地/内容高地/零星随记）、确定性布局与牵引边、等高线高度场、本机地形解读与可选大模型命名/解读缓存（ADR-0028） |
+| `ai/` | `llmConfig.ts` `llm.ts` `llmCache.ts` | 可选大模型 API 配置校验、请求/响应纯函数与错误分类、容错 JSON 提取、本机缓存清理（ADR-0032） |
+| `walk/` | `walk.ts` `walkSession.ts` `guide.ts` | 循迹候选与相关度、共享线索、足迹会话持久化、本机沿途一问与可选大模型批注接缝/缓存读写（ADR-0027、ADR-0032） |
+| `map/` | `mapTypes.ts` `mapTerms.ts` `mapLayout.ts` `cognitiveMap.ts` `contours.ts` `mapInsight.ts` | 认知地图建图（标签高地/内容高地/零星随记）、确定性布局与牵引边、等高线高度场、本机地形解读与可选大模型命名/解读缓存读写（ADR-0028、ADR-0032） |
 | `learn/` | `types.ts` `lessons.ts` `lessons-what.ts` `lessons-choose.ts` `lessons-how.ts` `check.ts` `progress.ts` `bridge.ts` | 学习 · 九讲内容（三卷）、学习体检题库与评分、本地已读/已练进度、讲义关键词与用户卡片桥接匹配 |
 | `transfer/` | `export.ts` `zip.ts` `flomo.ts` `flomo-html.ts` `flomo-parse.ts` `backup.ts` `snapshot.ts` `attachment-blobs.ts` `attachment-format.ts` `attachment-registry.ts` `image-process.ts` | 导出/导入、无依赖 ZIP、flomo 解析、每周逻辑备份、快照格式、附件流水线与图片缓存 |
-| `prefs/` | `fontPrefs.ts` `smartPrefs.ts` `shortcutPrefs.ts` `settingsNav.ts` | 字体偏好、本地智能开关、全局快捷键偏好、设置分类收敛 |
+| `prefs/` | `fontPrefs.ts` `smartPrefs.ts` `llmPrefs.ts` `shortcutPrefs.ts` `settingsNav.ts` | 字体偏好、本地智能开关、大模型配置（只存本机、默认关闭）、全局快捷键偏好、设置分类收敛 |
 | `rich/` | `richText.ts` `mention.ts` | 轻标记富文本解析/渲染/纯文本换算、`@memo` 提及标签与候选过滤（见 ADR-0018） |
 
 **主要读写路径**（改功能前先对号入座）：
@@ -92,6 +93,7 @@
 
 | 要做的事 | 落点 | 必做检查 |
 |---|---|---|
+| 新增需调用大模型的功能 | 设置入口与配置复用 `domain/prefs/llmPrefs.ts`（`readActiveLlmConfig()` 闸门）；客户端复用 `api/llm.ts` 的 `chatCompletion`；模板/结果缓存放对应 `domain/<子域>/`；新缓存键前缀登记到 `domain/ai/llmCache.ts` | 默认关闭、显式触发、最少片段、只写本机缓存可清除；补提示模板/解析单测与 ADR |
 | 新增纯逻辑 | `apps/web/src/domain/<子域>/xxx.ts` + 同目录 `xxx.test.ts`（中文行为句） | 不 import DOM/React/store；`pnpm check` |
 | 新增界面视图 | `views/XxxView.tsx` + `components/` + `design/copy.ts` 文案 + 对应 `styles/<区域>.css` | 对比度（`tokens.test.ts`）、文案（`copy.test.ts`）、键盘可达、`pnpm screenshot` |
 | 新增副作用编排 | `hooks/useXxx.ts` | 写操作先写本地库；UI 不等网络 |
@@ -125,7 +127,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
   │   ├─ deploy.md / release.md          部署与发布
   │   ├─ product/invariants.md           体验不变量 E1–E10 与守卫位置
   │   ├─ design/visual-system.md         视觉系统「纸 · 墨 · 金」与样式文件地图
-  │   ├─ adr/0001…0031                   架构决策记录
+  │   ├─ adr/0001…0032                   架构决策记录
   │   ├─ tasks/README.md + tasks/*.md    任务卡索引与模板
   │   ├─ reports/ · metrics/ · M8-plan.md · ROADMAP.md
   │   └─ archive/                        历史归档（只读）
@@ -167,6 +169,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 | [0029](../adr/0029-trash-purge.md) | 回收站彻底删除：`note.delete` 协议操作与服务端物理删除 |
 | [0030](../adr/0030-learn-nine-lessons.md) | 学习 · 九讲：内置静态学习模块、学习体检与卡片桥接（进度仅本机） |
 | [0031](../adr/0031-database-index-and-gc-optimization.md) | 数据库设计深度优化：按查询计划重建索引、GC 查询与写入热路径 |
+| [0032](../adr/0032-llm-api-foundation.md) | 可选大语言模型 API 接入：设置入口、OpenAI 兼容客户端基础能力与漫步/地图按需入口 |
 
 ## 8. 工程配置与依赖治理
 

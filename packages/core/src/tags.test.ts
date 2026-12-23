@@ -36,10 +36,20 @@ describe('标签解析', () => {
     expect(parseTags('#v1.0').map((t) => t.name)).toEqual(['v1.0']);
   });
 
-  it('尾部装饰标点去掉；句读与括号仍结束标签', () => {
+  it('尾部装饰标点去掉；含成对全角括号的标签保留括号内容', () => {
     expect(parseTags('#标签： 后面')).toMatchObject([{ name: '标签', text: '#标签' }]);
     expect(parseTags('#tag. 后面')).toMatchObject([{ name: 'tag', text: '#tag' }]);
-    expect(parseTags('先 #读书，再 #工作（忙）').map((t) => t.name)).toEqual(['读书', '工作']);
+    expect(parseTags('先 #读书，再 #工作（忙）').map((t) => t.name)).toEqual(['读书', '工作（忙）']);
+    expect(parseTags('#得到/课程/万维钢·精英日课6（年度日更）\n正文')).toMatchObject([
+      { name: '得到/课程/万维钢·精英日课6（年度日更）', start: 0, end: 22 },
+    ]);
+  });
+
+  it('未闭合或落单的全角括号仍结束标签', () => {
+    expect(parseTags('（#工作）以及、#灵感').map((t) => t.name)).toEqual(['工作', '灵感']);
+    expect(parseTags('#工作（忙 后面').map((t) => t.name)).toEqual(['工作']);
+    expect(parseTags('#工作）后面').map((t) => t.name)).toEqual(['工作']);
+    expect(parseTags('#工作（a（b）） 后面').map((t) => t.name)).toEqual(['工作（a（b））']);
   });
 
   it('重复标签按 NFKC + 小写去重，保留首次写法', () => {
@@ -71,6 +81,9 @@ describe('标签边界与合法名（补全/重命名共用）', () => {
     expect(isValidTagName('读书：笔记')).toBe(true);
     expect(isValidTagName('标签：')).toBe(false);
     expect(isValidTagName('带 空格')).toBe(false);
+    expect(isValidTagName('年度日更（第6季）')).toBe(true);
+    expect(isValidTagName('年度日更（第6季')).toBe(false);
+    expect(isValidTagName('年度日更第6季）')).toBe(false);
     expect(isValidTagName('#带井号')).toBe(false);
     expect(isValidTagName('')).toBe(false);
     expect(isValidTagName('12345678901234567890123456789012')).toBe(true);

@@ -45,7 +45,7 @@ export const MAP_COPY = {
   mapWalkFromRegion: '从这里开始漫步',
   mapOpenTag: '看这个标签',
   mapNoteOpen: '在时间线查看这张卡片',
-  mapFootnote: '地形在图打开时于本机即时推演，不联网、不上传；接入大模型后，可由它命名高地并写下更懂你的地形解读。',
+  mapFootnote: '地形在图打开时于本机即时推演，不联网、不上传；开启可选大模型增强后，可点「用大模型解读」让它命名高地并写下更懂你的地形解读。',
   mapEdgePrefix: '牵引',
   mapNoPeer: '暂时独立成岛',
   mapDetailLabel: '高地详情',

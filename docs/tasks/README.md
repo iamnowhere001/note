@@ -108,6 +108,8 @@
 | [M49-01](M49-01-engineering-config-optimization.md) | 工程配置与依赖治理深度优化：pnpm catalog 单一版本源、包自包含 devDeps、Turbo 缓存输入修正与 CI 缓存 | 已完成 |
 | [M50-01](M50-01-home-core-polish.md) | 主页面核心体验细节打磨（输入台粘贴/拖入图片、移动端紧凑输入台、平台键帽与字数、发送回顶反馈、回到顶部按钮、当前导航回顶、零计数弱化） | 已完成 |
 | [M51-01](M51-01-network-privacy-settings.md) | 设置「网络与隐私」：自动加载网络图片、自动检查更新开关与隐私边界说明 | 已完成 |
+| [M52-01](M52-01-settings-visual-polish.md) | 设置板块视觉细节优化（对齐主页面纸纹暖光、侧栏激活态、区块发丝线、纸卡与软控件） | 已完成 |
+| [M53-01](M53-01-llm-api-foundation.md) | 接入大语言模型 API：设置入口、OpenAI 兼容客户端基础能力与漫步/地图按需入口（ADR-0032） | 已完成 |
 
 ## 任务卡模板
 

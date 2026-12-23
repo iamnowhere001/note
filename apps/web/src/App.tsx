@@ -1,9 +1,10 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { setRelatedPool } from './domain/notes/related.ts';
 import { COPY, categoryLabel, storageClearedCache, syncStatusText } from './design/copy.ts';
+import { RelatedDialogHost } from './components/RelatedDialogHost.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { TopBar } from './components/TopBar.tsx';
 import { TagCrumbMenu } from './components/TagCrumbMenu.tsx';
+import { HomePageMenu } from './components/HomePageMenu.tsx';
 import { Composer } from './components/Composer.tsx';
 import { ComposerDock } from './components/ComposerDock.tsx';
 import { scrollPageTop } from './app/scroll.ts';
@@ -33,6 +34,7 @@ import { useDesktopUpdateStartup } from './hooks/useDesktopUpdate.ts';
 import { isMacDesktop } from './app/desktop.ts';
 import { isTauri } from './app/tauri.ts';
 import { useTagPage } from './hooks/useTagPage.ts';
+import { useHomePage } from './hooks/useHomePage.ts';
 import { useSync } from './hooks/useSync.ts';
 import { useFocusNote } from './hooks/useFocusNote.ts';
 import { flushAttachments } from './store/attachments.ts';
@@ -46,7 +48,7 @@ import { TagDialog } from './components/TagDialog.tsx';
 import type { BootPhase } from './app/bootstrap.ts';
 import type { WebNoteStore } from './store/web-store.ts';
 import { useStableTagTree } from './hooks/useStableTagTree.ts';
-import { computeStats, dataSummaryOf, dateKey, findTagNode, groupByDay, notesOnDate, sortByCreatedDesc, splitPinned, tagAncestors, tagCounts } from './domain/notes/view.ts';
+import { computeStats, dataSummaryOf, dateKey, findTagNode, notesOnDate, tagAncestors, tagCounts } from './domain/notes/view.ts';
 import { heatmap } from './domain/notes/heat.ts';
 import { sealedNotes, visibleNotes } from './domain/notes/capsules.ts';
 import { filterByCategory, countByCategory } from './domain/notes/categoryFilter.ts';
@@ -150,10 +152,6 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     [notes, capsuleNow],
   );
   const visibleActiveCount = useMemo(() => visible.filter((n) => n.deletedAt === null).length, [visible]);
-  // 卡片联想（M7-01）：只把当前卡片池交给本地相关计算；不预计算、不联网
-  useEffect(() => {
-    setRelatedPool(visible);
-  }, [visible]);
   const tags = useMemo(() => tagCounts(visible), [visible]);
   const dataSummary = useMemo(() => dataSummaryOf(notes), [notes]);
   // @memo 提及候选：当前可见且未删除的卡片，按创建时间倒序（最近优先）
@@ -272,11 +270,8 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     if (activeCategory !== null) return filterByCategory(visible, activeCategory);
     return visible;
   }, [visible, activeDate, activeCategory]);
-  const { pinned, timeline } = useMemo(
-    () => (activeDate !== null ? { pinned: [], timeline: sortByCreatedDesc(shownNotes) } : splitPinned(shownNotes)),
-    [shownNotes, activeDate],
-  );
-  const groups = useMemo(() => groupByDay(timeline, dayNow, true), [timeline, dayNow]);
+  const home = useHomePage({ visible, shownNotes, activeDate, activeCategory, dayNow, onAddTagMany, onDeleteMany, showToast });
+  const { pinned, timeline, groups } = home.list;
   const isEmpty = useMemo(() => !notes.some((n) => n.deletedAt === null), [notes]);
   const trashedCount = useMemo(() => notes.filter((n) => n.deletedAt !== null).length, [notes]);
 
@@ -357,6 +352,8 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           syncError={syncError}
           showError={email !== null}
           crumbs={crumbs}
+          title={base.view === 'all' && crumbs === undefined ? COPY.navAll : undefined}
+          titleMenu={base.view === 'all' && crumbs === undefined ? <HomePageMenu sort={home.sort} {...home.menu} exportDisabled={home.menu.exportCount === 0} /> : null}
           crumbMenu={base.view === 'tag' ? <TagCrumbMenu node={activeTagNode} prefs={tagPage.tagPrefs} menu={tagPage.menu} onAction={tagActions.onOpen} /> : null}
           updateEntry={isDesktop ? <UpdateIndicator /> : null}
           onOpenSidebar={() => setSidebarOpen(true)}
@@ -400,6 +397,8 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                 onThisDayTotal={onThisDayTotal}
                 actions={actions}
                 onNavigate={navigate}
+                {...home.view}
+                tags={tags}
                 composer={
                   (activeDate === null || activeDate === todayKey) && (
                     <ComposerDock>
@@ -547,6 +546,8 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
         onMoveSubmit={tagActions.onMoveSubmit}
         onDeleteSubmit={tagActions.onDeleteSubmit}
       />
+
+      <RelatedDialogHost notes={visible} now={now} actions={actions} paused={historyNoteId !== null || searchOpen} onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)} />
 
       <SearchOverlay
         open={searchOpen}

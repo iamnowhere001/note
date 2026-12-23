@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { COPY } from '../design/copy.ts';
 import { modifierKeyLabel } from '../domain/prefs/shortcutPrefs.ts';
 import { IconHome, IconMenu, IconSearch } from './Icon.tsx';
@@ -16,6 +16,10 @@ export interface TopBarProps {
   wide?: boolean;
   /** 标签页面包屑（参考 flomo）：主页图标 / 各级标签 */
   crumbs?: TopCrumb[];
+  /** 无面包屑时的桌面端左侧页题（如首页「全部笔记」，参考 flomo） */
+  title?: string;
+  /** 页题尾部的下拉菜单入口（全部笔记菜单） */
+  titleMenu?: ReactNode;
   /** 当前标签页面包屑尾部的「∨」菜单入口（置顶/排序/来源/多选/导出/删除） */
   crumbMenu?: ReactNode;
   /** 桌面端更新入口（顶栏右侧紧凑按钮，点开弹层） */
@@ -57,8 +61,9 @@ function Crumbs({ crumbs, onHome, onCrumb, crumbMenu, className }: { crumbs: Top
 }
 
 /** 顶栏：与正文列同宽对齐；移动端导航入口 + 同步状态（不打断用户，不用弹窗） */
-export function TopBar({ statusText, syncError, showError, wide = false, crumbs, crumbMenu, updateEntry, onOpenSidebar, onHome, onCrumb, onSearch }: TopBarProps) {
+export function TopBar({ statusText, syncError, showError, wide = false, crumbs, title, titleMenu, crumbMenu, updateEntry, onOpenSidebar, onHome, onCrumb, onSearch }: TopBarProps) {
   const headerRef = useRef<HTMLElement>(null);
+  const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const el = headerRef.current;
     if (!el) return;
@@ -66,12 +71,16 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
       document.documentElement.style.setProperty('--topbar-h', `${Math.round(el.getBoundingClientRect().height)}px`);
     };
     sync();
+    const onScroll = () => setScrolled(window.scrollY > 0.5);
+    onScroll();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(sync);
     ro?.observe(el);
     window.addEventListener('resize', sync);
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       ro?.disconnect();
       window.removeEventListener('resize', sync);
+      window.removeEventListener('scroll', onScroll);
       document.documentElement.style.removeProperty('--topbar-h');
     };
   }, []);
@@ -83,7 +92,7 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
     <header
       ref={headerRef}
       data-tauri-drag-region
-      className="sticky top-0 z-20 border-b border-[var(--line-hair)] bg-[var(--bg)] md:static md:border-0 md:bg-transparent"
+      className={`topbar sticky top-0 z-20${scrolled ? ' is-scrolled' : ''}`}
     >
       <div data-tauri-drag-region className={`mx-auto flex w-full ${width} items-center justify-between gap-3 px-4 py-2.5 md:px-8 md:pt-6 md:pb-0`}>
         <div className="flex min-w-0 items-center gap-1 md:hidden">
@@ -99,9 +108,14 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
             </button>
           )}
         </div>
-        {hasCrumbs && (
+        {hasCrumbs ? (
           <Crumbs crumbs={crumbs ?? []} onHome={onHome} onCrumb={onCrumb} crumbMenu={crumbMenu} className="hidden md:flex" />
-        )}
+        ) : title ? (
+          <div className="top-heading hidden items-center md:flex">
+            <h1 className="top-title select-none">{title}</h1>
+            {titleMenu}
+          </div>
+        ) : null}
         <div className="ml-auto flex min-h-[36px] items-center gap-2">
           <button
             type="button"

@@ -26,6 +26,11 @@ interface Props {
   onLocate: (noteId: string) => void;
   onWalk: (noteId: string) => void;
   onTag: (tagName: string) => void;
+  /** 大模型增强已开启且配置完整（未开启时不渲染任何大模型入口） */
+  llmReady: boolean;
+  aiBusy: boolean;
+  aiError: string | null;
+  onAskLlm: () => void;
   panelRef?: RefObject<HTMLElement | null>;
 }
 
@@ -35,7 +40,15 @@ const KICKER: Record<RegionKind, string> = {
   residual: COPY.mapRegionResidualKicker,
 };
 
-function ReadingBlock({ reading }: { reading: MapReading }) {
+interface ReadingBlockProps {
+  reading: MapReading;
+  canAsk: boolean;
+  busy: boolean;
+  error: string | null;
+  onAsk: () => void;
+}
+
+function ReadingBlock({ reading, canAsk, busy, error, onAsk }: ReadingBlockProps) {
   const isAi = reading.source === 'llm';
   return (
     <section className="map-reading" aria-label={COPY.mapPanelReadingTitle}>
@@ -47,6 +60,16 @@ function ReadingBlock({ reading }: { reading: MapReading }) {
         </span>
       </div>
       <p className="map-reading-text">{reading.text}</p>
+      {canAsk && !isAi ? (
+        <button type="button" className="btn btn-text btn-sm map-ai-btn" disabled={busy} onClick={onAsk}>
+          {busy ? COPY.llmMapBusy : COPY.llmMapAsk}
+        </button>
+      ) : null}
+      {error ? (
+        <p className="map-ai-error" role="status" aria-live="polite">
+          {error}
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -57,7 +80,13 @@ function OverviewPanel({
   reading,
   now,
   onSelect,
-}: Pick<Props, 'map' | 'names' | 'reading' | 'now'> & { onSelect: (id: string | null) => void }) {
+  llmReady,
+  aiBusy,
+  aiError,
+  onAskLlm,
+}: Pick<Props, 'map' | 'names' | 'reading' | 'now' | 'llmReady' | 'aiBusy' | 'aiError' | 'onAskLlm'> & {
+  onSelect: (id: string | null) => void;
+}) {
   const nameOf = (region: MapRegion) => names.get(region.id) ?? region.name;
   const byId = new Map(map.regions.map((r) => [r.id, r]));
   const largest = map.highlights.largestId ? byId.get(map.highlights.largestId) : undefined;
@@ -73,7 +102,7 @@ function OverviewPanel({
   return (
     <div className="map-panel-body">
       <p className="map-panel-kicker">{COPY.mapPanelOverview}</p>
-      <ReadingBlock reading={reading} />
+      <ReadingBlock reading={reading} canAsk={llmReady} busy={aiBusy} error={aiError} onAsk={onAskLlm} />
 
       <dl className="map-stats">
         <div className="map-stat">

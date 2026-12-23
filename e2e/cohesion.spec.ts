@@ -44,19 +44,21 @@ test.describe('体验一致性（M12-02）', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   });
 
-  test('卡片头部星标展开/收起联想列表，不再有重复文字页脚', async ({ page }) => {
+  test('卡片头部星标打开双栏相关笔记弹窗，不再有内联列表或重复文字页脚', async ({ page }) => {
     await waitReady(page);
     await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数。');
+    await sendNote(page, '#读书 卡片笔记写作法：回顾让卡片之间产生联系。');
     const card = page.locator('.memo-item').first();
     await expect(card.locator('.memo-related')).toHaveCount(0);
     const spark = card.getByRole('button', { name: COPY.relatedButton });
-    await expect(spark).toHaveAttribute('aria-expanded', 'false');
+    await expect(spark).toHaveAttribute('aria-haspopup', 'dialog');
     await spark.click();
-    await expect(spark).toHaveAttribute('aria-expanded', 'true');
-    await expect(card.locator('.memo-related')).toBeVisible();
-    await spark.click();
-    await expect(spark).toHaveAttribute('aria-expanded', 'false');
-    await expect(card.locator('.memo-related')).toHaveCount(0);
+    const dialog = page.getByRole('dialog', { name: COPY.relatedDialogTitle });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('.related-pane.is-current .memo-item')).toHaveCount(1);
+    await expect(dialog.locator('.related-pane.is-related .memo-item')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
   });
 
   test('搜索结果支持 ↑↓ 选择与 Enter 打开', async ({ page }) => {
@@ -85,12 +87,41 @@ test.describe('体验一致性（M12-02）', () => {
     await expect(dock).not.toHaveClass(/is-stuck/);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect(dock).toHaveClass(/is-stuck/);
+    const header = await page.locator('header').boundingBox();
+    expect(header!.y).toBe(0);
+    await expect(page.locator('header .search-trigger')).toBeInViewport();
     const box = await page.locator('.composer').boundingBox();
-    expect(box!.y).toBeGreaterThanOrEqual(0);
-    expect(box!.y).toBeLessThan(80);
+    expect(box!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+    expect(box!.y).toBeLessThan(header!.y + header!.height + 40);
     expect(box!.y + box!.height).toBeLessThan(900);
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(dock).not.toHaveClass(/is-stuck/);
+  });
+
+  test('全部笔记顶栏显示「全部笔记」页题，进入标签页切换为面包屑', async ({ page }) => {
+    await waitReady(page);
+    const title = page.locator('.top-title');
+    await expect(title).toHaveText(COPY.navAll);
+    await expect(title).toBeVisible();
+    await sendNote(page, '#读书 顶栏页题测试');
+    await expect(title).toBeVisible();
+    await page.evaluate(() => {
+      location.hash = `#/tags/${encodeURIComponent('读书')}`;
+    });
+    await expect(page.locator('.top-title')).toHaveCount(0);
+    await expect(page.locator('.top-crumbs:visible')).toBeVisible();
+    await expect(page.locator('.composer-dock')).toBeVisible();
+    // 标签页滚动后：顶栏面包屑与搜索框仍吸顶可见，输入台贴在顶栏下方
+    await sendNote(page, '#读书 标签页滚动时顶栏吸顶测试：' + '内容'.repeat(20));
+    for (let i = 0; i < 10; i++) await sendNote(page, `#读书 标签页滚动第 ${i + 1} 条：` + '内容'.repeat(20));
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const header = await page.locator('header').boundingBox();
+    expect(header!.y).toBe(0);
+    await expect(page.locator('.top-crumbs:visible')).toBeInViewport();
+    await expect(page.locator('header .search-trigger')).toBeInViewport();
+    const box = await page.locator('.composer').boundingBox();
+    expect(box!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+    expect(box!.y).toBeLessThan(header!.y + header!.height + 40);
   });
 
   test('卡片编辑态底栏与输入台一致：左侧格式工具栏，右侧字数、取消与方形发送键', async ({ page }) => {

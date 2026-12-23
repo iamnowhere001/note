@@ -7,8 +7,10 @@ import {
   mapAiCacheKey,
   mapCacheKey,
   mapReadingFor,
+  parseLlmMapResponse,
   readLlmMap,
   regionDisplayName,
+  writeLlmMap,
   type MapStorage,
 } from './mapInsight.ts';
 
@@ -30,7 +32,7 @@ const NOTES: MapNoteInput[] = [
 
 function memStorage(initial: Record<string, string> = {}): MapStorage & { data: Record<string, string> } {
   const data = { ...initial };
-  return { data, getItem: (key) => data[key] ?? null };
+  return { data, getItem: (key) => data[key] ?? null, setItem: (key, value) => void (data[key] = value) };
 }
 
 describe('认知地图：本机推演与 AI 解读接缝（M43-01）', () => {
@@ -88,6 +90,27 @@ describe('认知地图：本机推演与 AI 解读接缝（M43-01）', () => {
     const chosen = mapReadingFor(map, ai);
     expect(chosen).toEqual({ text: '这是一段更懂你的地形解读。', source: 'llm', model: 'test-model' });
     expect(mapReadingFor(map, null)).toEqual({ text: localMapReading(map), source: 'local' });
+  });
+
+  it('写入大模型命名/解读缓存后可读回；非法结构与空结果拒绝写入；模型原始文本按 JSON 解析', () => {
+    const id = map.regions[0]!.id;
+    const storage = memStorage();
+    const saved = writeLlmMap(map, { reading: '  更懂你的地形解读。 ', names: { [id]: ' 读写之间 ', 'unknown:id': '丢弃' }, model: ' test-model ' }, storage);
+    expect(saved).toEqual({ reading: '更懂你的地形解读。', names: { [id]: '读写之间' }, model: 'test-model' });
+    expect(readLlmMap(map, storage)).toEqual(saved);
+    expect(writeLlmMap(map, { reading: '', names: {} }, storage)).toBeNull();
+    expect(writeLlmMap(map, { reading: '有效解读', names: {}, model: 'm' }, memStorage())).toEqual({
+      reading: '有效解读',
+      names: {},
+      model: 'm',
+    });
+    const parsed = parseLlmMapResponse(
+      `\`\`\`json\n${JSON.stringify({ names: { [id]: '读写之间' }, reading: '模型解读' })}\n\`\`\``,
+      map,
+      ' fallback-model ',
+    );
+    expect(parsed).toEqual({ reading: '模型解读', names: { [id]: '读写之间' }, model: 'fallback-model' });
+    expect(parseLlmMapResponse('不是 JSON', map)).toBeNull();
   });
 
   it('请求模板包含高地、线索、牵引与截断后的代表卡片摘录', () => {

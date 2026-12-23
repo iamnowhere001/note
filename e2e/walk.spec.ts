@@ -135,7 +135,7 @@ test.describe('随机漫步：循迹 / 随缘双步法（M41-01）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('设置 › 本地智能的漫步向导开关即时控制沿途一问；默认开启并标注本机提示', async ({ page }) => {
+  test('设置 › 智能的漫步向导开关即时控制沿途一问；默认开启并标注本机提示', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
     await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧卡片时才发现很多想法早就写过。');
@@ -145,7 +145,7 @@ test.describe('随机漫步：循迹 / 随缘双步法（M41-01）', () => {
       location.hash = '#/settings';
     });
     const dialog = page.getByRole('dialog', { name: '设置' });
-    await dialog.locator('.settings-rail').getByRole('button', { name: '本地智能' }).click();
+    await dialog.locator('.settings-rail').getByRole('button', { name: '智能' }).click();
     const guideSwitch = dialog.getByRole('switch', { name: COPY.walkGuideSettingTitle });
     await expect(guideSwitch).toHaveAttribute('aria-checked', 'true');
     await expect(dialog.locator('.walk-guide-state')).toHaveText(COPY.smartStateOn);
@@ -166,7 +166,7 @@ test.describe('随机漫步：循迹 / 随缘双步法（M41-01）', () => {
     await page.evaluate(() => {
       location.hash = '#/settings';
     });
-    await dialog.locator('.settings-rail').getByRole('button', { name: '本地智能' }).click();
+    await dialog.locator('.settings-rail').getByRole('button', { name: '智能' }).click();
     await guideSwitch.click();
     await expect(guideSwitch).toHaveAttribute('aria-checked', 'false');
     expect(await page.evaluate(() => localStorage.getItem('note.smart.walkGuide'))).toBe('off');
@@ -181,7 +181,7 @@ test.describe('随机漫步：循迹 / 随缘双步法（M41-01）', () => {
     await page.evaluate(() => {
       location.hash = '#/settings';
     });
-    await dialog.locator('.settings-rail').getByRole('button', { name: '本地智能' }).click();
+    await dialog.locator('.settings-rail').getByRole('button', { name: '智能' }).click();
     await guideSwitch.click();
     await expect(guideSwitch).toHaveAttribute('aria-checked', 'true');
     await page.keyboard.press('Escape');

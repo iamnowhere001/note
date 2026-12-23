@@ -1,8 +1,8 @@
 @layer components {
-  /* ---------- 输入台停靠：滚动时顶部输入框吸附视口顶部（移动端吸附在顶栏下） ---------- */
+  /* ---------- 输入台停靠：滚动时顶部输入框吸附在吸顶顶栏下方 ---------- */
   .composer-dock {
     position: sticky;
-    top: 0;
+    top: var(--topbar-h, 61px);
     z-index: 15;
     margin: 0 -16px;
     padding: 16px 16px 12px;
@@ -23,7 +23,6 @@
 
   @media (max-width: 767px) {
     .composer-dock {
-      top: var(--topbar-h, 65px);
       padding: 10px 16px 8px;
     }
 

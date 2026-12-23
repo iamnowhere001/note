@@ -1,10 +1,12 @@
 /**
- * 认知地图（M43-01 / ADR-0028）：把全部卡片在本机即时汇成一片等高线地形。
- * 标签成高地、未打标的相近卡片自成一丘；牵引线表示高地之间的内容相近。不联网、不上传。
- * 大模型接缝见 domain/map/mapInsight.ts：readLlmMap 读取本机缓存（note.map.ai.<hash>），有缓存即替换命名与解读。
+ * 认知地图（M43-01 / ADR-0028；ADR-0032 接入可选大模型）：
+ * 把全部卡片在本机即时汇成一片等高线地形；默认不联网、不上传。
+ * 只有用户开启大模型增强并点击「用大模型解读」时，才把提示模板限定的片段发往所选服务并写回本机缓存。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { requestMapInsight } from '../api/llm.ts';
 import { COPY } from '../design/copy.ts';
+import { llmErrorText } from '../design/llmCopy.ts';
 import { mapRegionFacts, mapSubtitle } from '../design/mapCopy.ts';
 import { IconMap, IconShuffle, IconSparkles } from '../components/Icon.tsx';
 import { MapCanvas } from '../components/map/MapCanvas.tsx';
@@ -18,7 +20,10 @@ import {
   type MapAiCache,
 } from '../domain/map/mapInsight.ts';
 import type { NoteView } from '../domain/notes/view.ts';
+import { readActiveLlmConfig } from '../domain/prefs/llmPrefs.ts';
+import { richToPlain } from '../domain/rich/richText.ts';
 import { startWalkFromNote } from '../domain/walk/walkSession.ts';
+import { useLlmReady } from '../hooks/useLlm.ts';
 import '../styles/map.css';
 import '../styles/page.css';
 
@@ -42,8 +47,16 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
   const map = useMemo(() => buildCognitiveMap(notes, now), [notes]);
 
   const [ai, setAi] = useState<MapAiCache | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const askSeq = useRef(0);
+  const llmReady = useLlmReady();
   useEffect(() => {
+    // 地图重算后作废仍在途的大模型请求，避免旧解读落到新地形上
+    askSeq.current += 1;
     setAi(readLlmMap(map));
+    setAiBusy(false);
+    setAiError(null);
   }, [map]);
 
   const [selectedRaw, setSelectedRaw] = useState<string | null>(null);
@@ -79,6 +92,27 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
     },
     [onWalk],
   );
+
+  // 按需请求大模型解读：只发提示模板限定的高地信息与代表卡片摘录，结果写回本机缓存
+  const askLlm = useCallback(async () => {
+    const config = readActiveLlmConfig();
+    if (!config || aiBusy) return;
+    const seq = askSeq.current + 1;
+    askSeq.current = seq;
+    setAiBusy(true);
+    setAiError(null);
+    const snippets = new Map<string, string>();
+    for (const region of map.regions) {
+      const id = region.sampleIds[0];
+      const note = id ? notesById.get(id) : undefined;
+      if (id && note) snippets.set(id, richToPlain(note.content));
+    }
+    const res = await requestMapInsight(config, map, snippets);
+    if (askSeq.current !== seq) return;
+    setAiBusy(false);
+    if (res.ok) setAi(res.value);
+    else setAiError(llmErrorText(res.code));
+  }, [aiBusy, map, notesById]);
 
   // Esc 退出当前高地，回到地形总览
   useEffect(() => {
@@ -171,6 +205,10 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
               onLocate={onLocate}
               onWalk={openWalk}
               onTag={onTag}
+              llmReady={llmReady}
+              aiBusy={aiBusy}
+              aiError={aiError}
+              onAskLlm={() => void askLlm()}
               panelRef={panelRef}
             />
           </div>

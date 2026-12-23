@@ -1,8 +1,9 @@
 /**
- * 认知地图的「解读」接缝（M43-01 / ADR-0028）。
- * 本版本只做本机确定性推演（不联网、不上传）；大模型的命名与解读缓存键、读取校验与请求模板已经就位，
- * 后续接入时把模型返回写进 `note.map.ai.<键>`，视图会按 source 自动显示「大模型解读」并采用新名字。
+ * 认知地图的「解读」接缝（M43-01 / ADR-0028；ADR-0032 接入可选大模型）。
+ * 默认只做本机确定性推演（不联网、不上传）；用户显式开启大模型增强并点击「用大模型解读」后，
+ * 才把提示模板限定的片段发给所选服务，写回 `note.map.ai.<键>`，视图按 source 显示「大模型解读」并采用新名字。
  */
+import { extractJsonObject } from '../ai/llm.ts';
 import type { CognitiveMap, MapRegion } from './cognitiveMap.ts';
 import { regionPeers } from './cognitiveMap.ts';
 import {
@@ -35,6 +36,7 @@ export interface MapAiCache {
 
 export interface MapStorage {
   getItem(key: string): string | null;
+  setItem?(key: string, value: string): void;
 }
 
 const AI_CACHE_PREFIX = 'note.map.ai.';
@@ -120,29 +122,63 @@ export function mapAiCacheKey(map: CognitiveMap): string {
   return `${AI_CACHE_PREFIX}${mapCacheKey(map)}`;
 }
 
+/** 校验并归一模型返回的命名/解读结构：只认合法区域 id、名字 ≤12 字、解读 ≤600 字；空结果返回 null */
+export function parseLlmMapPayload(
+  parsed: unknown,
+  map: CognitiveMap,
+  fallbackModel: string | null = null,
+): MapAiCache | null {
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
+  const obj = parsed as Record<string, unknown>;
+  const names: Record<string, string> = {};
+  const validIds = new Set(map.regions.map((r) => r.id));
+  if (typeof obj.names === 'object' && obj.names !== null && !Array.isArray(obj.names)) {
+    for (const [id, value] of Object.entries(obj.names as Record<string, unknown>)) {
+      if (!validIds.has(id) || typeof value !== 'string') continue;
+      const name = value.trim();
+      if (name.length === 0 || name.length > NAME_MAX) continue;
+      names[id] = name;
+    }
+  }
+  const readingText = typeof obj.reading === 'string' ? obj.reading.trim() : '';
+  const reading = readingText.length > 0 && readingText.length <= READING_MAX ? readingText : undefined;
+  const rawModel = typeof obj.model === 'string' && obj.model.trim().length > 0 ? obj.model.trim() : fallbackModel?.trim();
+  const model = rawModel && rawModel.length > 0 ? rawModel : undefined;
+  if (!reading && Object.keys(names).length === 0) return null;
+  return model ? { reading, names, model } : { reading, names };
+}
+
+/** 解析模型原始输出文本（可含 ```json 包裹或前后说明）：提取 JSON 对象后按地图校验 */
+export function parseLlmMapResponse(text: string, map: CognitiveMap, fallbackModel: string | null = null): MapAiCache | null {
+  return parseLlmMapPayload(extractJsonObject(text), map, fallbackModel);
+}
+
+/** 写入大模型命名/解读缓存（ADR-0032）：结构不合法拒绝写入并返回 null；存储异常时仍返回本次结果 */
+export function writeLlmMap(
+  map: CognitiveMap,
+  cache: MapAiCache,
+  storage: MapStorage | null = defaultStorage(),
+): MapAiCache | null {
+  const valid = parseLlmMapPayload(cache, map);
+  if (!valid) return null;
+  try {
+    storage?.setItem?.(
+      mapAiCacheKey(map),
+      JSON.stringify({ reading: valid.reading, names: valid.names, model: valid.model, at: Date.now() }),
+    );
+  } catch {
+    // 缓存写入失败不影响本次结果展示
+  }
+  return valid;
+}
+
 /** 读取大模型写回的命名/解读；结构不合法或存储异常一律返回 null（回落本机推演） */
 export function readLlmMap(map: CognitiveMap, storage: MapStorage | null = defaultStorage()): MapAiCache | null {
   try {
     const raw = storage?.getItem(mapAiCacheKey(map)) ?? null;
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
-    const obj = parsed as Record<string, unknown>;
-    const names: Record<string, string> = {};
-    const validIds = new Set(map.regions.map((r) => r.id));
-    if (typeof obj.names === 'object' && obj.names !== null && !Array.isArray(obj.names)) {
-      for (const [id, value] of Object.entries(obj.names as Record<string, unknown>)) {
-        if (!validIds.has(id) || typeof value !== 'string') continue;
-        const name = value.trim();
-        if (name.length === 0 || name.length > NAME_MAX) continue;
-        names[id] = name;
-      }
-    }
-    const readingText = typeof obj.reading === 'string' ? obj.reading.trim() : '';
-    const reading = readingText.length > 0 && readingText.length <= READING_MAX ? readingText : undefined;
-    const model = typeof obj.model === 'string' && obj.model.trim().length > 0 ? obj.model.trim() : undefined;
-    if (!reading && Object.keys(names).length === 0) return null;
-    return model ? { reading, names, model } : { reading, names };
+    return parseLlmMapPayload(parsed, map);
   } catch {
     return null;
   }

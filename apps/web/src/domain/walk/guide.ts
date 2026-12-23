@@ -1,7 +1,7 @@
 /**
- * 沿途一问：随机漫步的「向导」接缝（M41-01 / ADR-0027）。
- * 本版本只实现本机确定性提示（不联网、不上传）；大模型的请求模板、缓存键与读取校验已经就位，
- * 后续接入时只需把模型返回写进缓存，视图会按 source 自动显示「大模型批注」。
+ * 沿途一问：随机漫步的「向导」接缝（M41-01 / ADR-0027；ADR-0032 接入可选大模型）。
+ * 默认只用本机确定性提示（不联网、不上传）；用户显式开启大模型增强并点击「让大模型批注」后，
+ * 才把提示模板限定的片段发给所选服务，结果写进本机缓存，视图按 source 显示「大模型批注」。
  */
 import {
   WALK_GUIDE_PROMPT,
@@ -39,6 +39,7 @@ const GUIDE_TEXT_MAX = 300;
 
 export interface GuideStorage {
   getItem(key: string): string | null;
+  setItem?(key: string, value: string): void;
 }
 
 function defaultStorage(): GuideStorage | null {
@@ -107,6 +108,31 @@ export function readLlmGuide(
   } catch {
     return null;
   }
+}
+
+export interface LlmGuideEntry {
+  text: string;
+  model?: string;
+  at?: number;
+}
+
+/** 写入大模型批注缓存（ADR-0032）：非法内容拒绝；存储异常时仍返回本次批注供界面展示（只是不落缓存） */
+export function writeLlmGuide(
+  noteId: string,
+  content: string,
+  entry: LlmGuideEntry,
+  storage: GuideStorage | null = defaultStorage(),
+): GuideLine | null {
+  const text = entry.text.trim();
+  if (text.length === 0 || text.length > GUIDE_TEXT_MAX) return null;
+  const model = entry.model?.trim() || undefined;
+  const payload = { text, at: entry.at ?? Date.now(), ...(model ? { model } : {}) };
+  try {
+    storage?.setItem?.(guideCacheKey(noteId, content), JSON.stringify(payload));
+  } catch {
+    // 缓存写入失败不影响本次结果展示
+  }
+  return model ? { id: 'llm', text, source: 'llm', model } : { id: 'llm', text, source: 'llm' };
 }
 
 export interface GuidePrompt {

@@ -6,6 +6,11 @@
 
 ### Added
 
+- **M53-01 接入大语言模型 API：入口与基础能力（ADR-0032）**：新增设置 › 智能 › 大模型增强（可选）入口与 OpenAI 兼容客户端：配置校验/请求响应纯函数/错误分类/本机缓存清理 + 单测；漫步批注与地图解读按需触发并可清缓存；adr-0032 + e2e/settings-llm.spec.ts，verify 全绿。
+- **M53-01 后续 · 设置「智能」与大模型增强体验优化**：左栏分类「本地智能」更名「智能」，概览与副标题改为「本机打底、大模型按需增强」；服务商预设按 2026-12 官方文档更新（DeepSeek 地址 `https://api.deepseek.com`、主推 `deepseek-flash` / `deepseek-v4-pro`，并更新 GLM / Kimi / 方舟 / OpenAI 预填模型）；模型提供常用模型一键切换；API 地址下方实时显示实际请求端点；字段级即时校验（未触碰不报红）与开关禁用原因说明；DeepSeek 官方密钥获取入口；切换服务商自动清空旧密钥避免误发；测试连接显示耗时；DeepSeek 探针与一句话批注显式关闭思考模式以更快返回（其它服务商不发送该参数）；卡片改为三段式表单布局（头部状态 / 双列表单 / 底部连接检查），窄屏单列，测试通过未开启时就地「立即启用」，回车可触发测试。
+- **M52-01 设置板块视觉细节优化（对齐主页面设计语言）**：弹窗/左栏/右栏对齐主页面设计语言：弹窗复用纸纹 + 暖光底与受光边，左栏衬线标题 + 金色句点、激活项改为淡金水洗 + 金色图标，右栏标题上方加小金签、标题区与 680px 内容列同宽居中，分组头改为衬线小标题 + 渐隐发丝线，分组卡/更新日志卡改为纸面渐变 + shadow-sm + sheen，关闭按钮改 10px 圆角。；面板内 .field/.field-select 改柔发丝描边 + 纸面渐变 + 暖金柔光焦点环；SettingsPrimitives 分组头去掉空占位节点，不影响行为。；验证：verify:guards、web typecheck、copy/tokens 单测、settings-* / cohesion / a11y 16 例通过；视觉快照仅更新 settings-desktop-light 与 sync-settings-desktop-dark，首页快照不变。
+- **相关笔记双栏弹窗打磨（卡片星标「想起另一张」）**：卡片星标不再展开内联列表，改为打开「相关笔记」双栏弹窗——左侧本笔记、右侧至多 8 条相关卡片（「相关度 N%」进度条 + 共同标签高亮 + 按相近程度排序）；两栏直接复用主页面卡片，编辑/置顶/历史版本/复制正文/复制链接/删除/标签/图片/菜单操作与时间线完全一致；右栏星标可切换当前笔记并支持「返回上一张」栈，左栏提供「在时间线中查看」；删除当前笔记自动回退或关闭，相关卡片实时重算；移动端 <768px 收为单栏 + 「本笔记 / 相关笔记 N」分段页签；菜单在滚动容器内自动滚入可视区，弹窗高度自适应且内容独立滚动；弹窗组件与样式懒加载不占首屏。文案独立 `design/relatedCopy.ts`、事件总线 `domain/notes/relatedOpen.ts`、弹窗 `views/RelatedDialog.tsx` + `components/RelatedDialogHost.tsx`；`DialogShell` 支持 `overlayClassName` / `paused`（历史版本/搜索叠层时让出 Esc/Tab 接管）。验证：related/copy 单测 23 例、`e2e/related-dialog.spec.ts` 10 例（含 390px 页签、Esc、菜单裁切、长文滚动、删除撤销、标签跳转）、cohesion/settings-smart/a11y/critical-path E2E 通过，`pnpm verify` 全绿（首屏 JS 193.6/200KB、CSS 14.9/15KB），浅/深/移动截图目检。
+- **全部笔记顶栏页题与吸顶顶栏**：首页（无筛选）桌面端顶栏左侧显示衬线页题「全部笔记」（`.top-title`，对齐搜索触发器，参考 flomo）+ 下拉菜单「∨」（排序方式 / 多选笔记 / 导出，排序偏好本地记忆），标签/日期/分类仍为面包屑；顶栏全断点吸顶但不铺底色（滚动后 `::before` 纸底色渐变遮罩羽化盖住页题与搜索框下压过的卡片，不再出现硬底色带与透字），滚动笔记时页题/面包屑、搜索框与输入台（`.composer-dock`，`top: var(--topbar-h)`）一起固定，日期分组头吸顶偏移同步改到顶栏下。
 - **M50-01 主页面核心体验细节打磨（写得更顺手、反馈看得见、信息更安静）**：主输入台支持粘贴与拖入图片（含卡片编辑态），RichEditor 补 onPasteImages 并拆出 RichCompletionList.tsx；Composer 加拖入遮罩、平台化键帽与「N 字」，copy.ts 拆出 composerCopy.ts 以守住 600 行。；窄屏/粗指针输入台改为「正文+发送同排 / 工具行独立」两行网格（390px 214→128px、320px ≤180px，≤374px 收窄内边距），窄屏隐藏键帽与字数防抖动；新增 useFreshNote（发送后列表回顶 + is-fresh）、scroll.ts/BackTop（>720px 出现，含 reduced-motion）、当前导航再点回顶、侧栏零计数 .is-zero 弱化。；验证：copy.test 新断言、e2e/home-polish.spec.ts 7 例与 visual（快照仅 mobile 更新）通过；experience/cohesion/rich-editor/category-filter/a11y 36 passed；pnpm verify 全绿（JS 193.5/200KB、CSS 14.9/15KB）。偏差：窄屏不显示桌面键帽与实时字数；未整仓提交（工作树含其它会话改动）。
 - **M51-01 设置「网络与隐私」：联网开关、隐私边界与按需加载图片**：设置新增「网络与隐私」：自动加载网络图片与自动检查更新开关（设备本地、默认开启，图片关闭后占位点击加载，更新关闭后桌面/移动自动检查全跳过），使用统计/崩溃报告/数据去向与网络代理只读说明
 - **M49-01 工程配置与依赖治理深度优化（package.json / pnpm catalog / Turbo / CI）**：依赖版本收敛到 pnpm catalog（@types/node 26.6.12 / typescript 7.1.2 / vitest 5.1.2 / zod 4.6.7）；core/db/sync/local-db/web/worker 显式声明 typescript/vitest/@types/node，根只留根级工具（不再提供可继承 bin），纯库包补 sideEffects:false、根 engines 补 pnpm>=12。；Turbo：globalDependencies 覆盖 tsconfig.base.json/pnpm-workspace.yaml，build.inputs 补 CHANGELOG.md 与 packages/*/src（dry-run 验证哈希会随上游源码/CHANGELOG 变化）；CI 缓存 .turbo 并关闭遥测。；删除入库的 apps/web/tsconfig.tsbuildinfo 并忽略 *.tsbuildinfo；验证：pnpm install --frozen-lockfile 离线通过、pnpm check 冷跑 12/12、pnpm verify 全绿（首屏预算不回归）。
@@ -14,6 +19,7 @@
 
 ### Fixed
 
+- **M53-01 可选大模型：推理模型与兼容响应导致「内容无法解析」**：移除各任务请求里的 `temperature` / `max_tokens`（推理模型思考占满额度时 `content` 为空），响应解析兼容 SSE 分片、夹带说明的 JSON 与内联 `<think>` 思考块；错误细分为 `bad_response` / `truncated` / `empty_reply` / `invalid_output` 并给出对应提示，超时调整为探针 30s / 批注 60s / 地图 90s；单测与 settings-llm e2e 回归通过。
 - **自部署健康检查支持代理**：`scripts/selfhost.mjs` 的 `fetchHealth` 在设置 `HTTPS_PROXY` / `HTTP_PROXY` 时改用 curl 走代理（Node fetch 不读取代理环境变量），修复国内网络直连 `*.workers.dev` 超时导致 `selfhost:upgrade` 健康检查与 `selfhost:doctor` 误报失败。
 
 ## [0.1.4] - 2026-12-22

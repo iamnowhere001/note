@@ -1,4 +1,4 @@
-/** 设置 · 本地智能：本机智能能力总览、卡片联想开关与只读示例（后续可选大模型增强的归属页） */
+/** 设置 · 智能：本机智能能力总览、卡片联想开关与只读示例，以及可选的大模型增强入口 */
 import { useEffect, useMemo, useState } from 'react';
 import type { RelatedCandidate } from '@note/core';
 import { COPY } from '../design/copy.ts';
@@ -18,6 +18,7 @@ import {
   writeWalkGuideEnabled,
 } from '../domain/prefs/smartPrefs.ts';
 import { IconSparkles } from './Icon.tsx';
+import { SettingsLlm } from './SettingsLlm.tsx';
 import { Segmented, SettingsGroup, SettingsRow, Switch } from './SettingsPrimitives.tsx';
 
 const DEMO_POOL: readonly RelatedCandidate[] = SMART_DEMO_CARDS.map(({ id, content, createdAt }) => ({
@@ -155,6 +156,8 @@ export function SettingsSmart() {
           </div>
         </div>
       </SettingsGroup>
+
+      <SettingsLlm />
 
       <SettingsGroup label={COPY.smartHowGroup} footnote={COPY.smartNextNote}>
         <SettingsRow title={COPY.smartHowLocalTitle} desc={COPY.smartHowLocalDesc} />

@@ -1,0 +1,236 @@
+import { describe, expect, it } from 'vitest';
+import type { LlmConfig } from '../domain/ai/llmConfig.ts';
+import { buildCognitiveMap, type MapNoteInput } from '../domain/map/cognitiveMap.ts';
+import type { GuideInput } from '../domain/walk/guide.ts';
+import {
+  chatCompletion,
+  requestGuideAnnotation,
+  requestMapInsight,
+  testLlmConnection,
+  type ChatOptions,
+  type FetchLike,
+} from './llm.ts';
+
+const CONFIG: LlmConfig = {
+  provider: 'deepseek',
+  baseUrl: 'https://api.deepseek.com',
+  model: 'deepseek-flash',
+  apiKey: 'test-key',
+};
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+}
+
+function mockFetch(handler: (url: string, init: RequestInit) => Response | Promise<Response>) {
+  const calls: Array<{ url: string; init: RequestInit }> = [];
+  const fetchImpl: FetchLike = async (url, init) => {
+    calls.push({ url, init });
+    return handler(url, init);
+  };
+  return { calls, fetchImpl };
+}
+
+function guideInput(extra: Partial<GuideInput> = {}): GuideInput {
+  return {
+    noteId: 'n1',
+    content: '今天的卡片正文',
+    ageDays: 3,
+    sharedClues: ['上下文'],
+    sharedTags: ['产品'],
+    prevContent: null,
+    ...extra,
+  };
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+const NOW = Date.UTC(2026, 11, 22, 4, 0, 0);
+const NOTES: MapNoteInput[] = [
+  { id: 'a1', content: '#读书 卡片笔记写作法：记下来只是开始。', createdAt: NOW - 20 * DAY, deletedAt: null },
+  { id: 'a2', content: '#读书 重读卡片笔记：旧卡片愿意回头看才算数。', createdAt: NOW - 9 * DAY, deletedAt: null },
+  { id: 'b1', content: '#产品 本地优先意味着点发送就落库。', createdAt: NOW - 3 * DAY, deletedAt: null },
+];
+
+describe('大模型 API 客户端：直连用户端点、脱敏错误与按需调用（ADR-0032）', () => {
+  it('配置不完整时不发请求，直接返回配置错误码', async () => {
+    const { calls, fetchImpl } = mockFetch(() => jsonResponse({}));
+    const res = await chatCompletion({ ...CONFIG, apiKey: '' }, [{ role: 'user', content: 'hi' }], { fetchImpl });
+    expect(res).toEqual({ ok: false, code: 'config' });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('请求发往 /chat/completions，带 Bearer 密钥、不带 Cookie 与来源页，并解析模型回复', async () => {
+    const { calls, fetchImpl } = mockFetch(() =>
+      jsonResponse({ model: 'deepseek-chat', choices: [{ message: { content: ' 连接正常 ' } }] }),
+    );
+    const res = await chatCompletion(CONFIG, [{ role: 'user', content: 'hi' }], { fetchImpl, temperature: 0.2 });
+    expect(res).toMatchObject({ ok: true, text: '连接正常', model: 'deepseek-chat' });
+    expect(calls).toHaveLength(1);
+    const call = calls[0]!;
+    expect(call.url).toBe('https://api.deepseek.com/chat/completions');
+    expect(call.init.method).toBe('POST');
+    expect(call.init.credentials).toBe('omit');
+    expect(call.init.referrerPolicy).toBe('no-referrer');
+    const headers = call.init.headers as Record<string, string>;
+    expect(headers.authorization).toBe('Bearer test-key');
+    expect(headers['content-type']).toBe('application/json');
+    const body = JSON.parse(String(call.init.body)) as Record<string, unknown>;
+    expect(body).toMatchObject({ model: 'deepseek-flash', stream: false, temperature: 0.2 });
+  });
+
+  it('本机回环地址可留空密钥：请求头不带 Authorization', async () => {
+    const { calls, fetchImpl } = mockFetch(() => jsonResponse({ choices: [{ message: { content: 'ok' } }] }));
+    const local: LlmConfig = { provider: 'custom', baseUrl: 'http://localhost:11434/v1', model: 'local-model', apiKey: '' };
+    const res = await chatCompletion(local, [{ role: 'user', content: 'hi' }], { fetchImpl });
+    expect(res.ok).toBe(true);
+    const headers = calls[0]!.init.headers as Record<string, string>;
+    expect(headers.authorization).toBeUndefined();
+  });
+
+  it('HTTP 错误、网络异常与超时收敛成分类码，且结果里不含密钥或原始报错正文', async () => {
+    const auth = mockFetch(() => jsonResponse({ error: { message: 'invalid key test-key' } }, 401));
+    const authRes = await chatCompletion(CONFIG, [{ role: 'user', content: 'hi' }], { fetchImpl: auth.fetchImpl });
+    expect(authRes).toEqual({ ok: false, code: 'auth', status: 401 });
+    expect(JSON.stringify(authRes)).not.toContain('test-key');
+
+    const network = mockFetch(() => {
+      throw new TypeError('Failed to fetch');
+    });
+    expect(await chatCompletion(CONFIG, [], { fetchImpl: network.fetchImpl })).toEqual({ ok: false, code: 'network' });
+
+    const hanging: FetchLike = (_url, init) =>
+      new Promise((_resolve, reject) => {
+        init.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+      });
+    const timeoutRes = await chatCompletion(CONFIG, [{ role: 'user', content: 'hi' }], {
+      fetchImpl: hanging,
+      timeoutMs: 5,
+    });
+    expect(timeoutRes).toEqual({ ok: false, code: 'timeout' });
+  });
+
+  it('连接测试只发送固定探针，不带任何卡片内容，也不带 temperature / max_tokens（兼容推理模型与只接受默认参数的端点）', async () => {
+    const { calls, fetchImpl } = mockFetch(() => jsonResponse({ model: 'probe-model', choices: [{ message: { content: '连接正常' } }] }));
+    const res = await testLlmConnection(CONFIG, { fetchImpl });
+    expect(res).toMatchObject({ ok: true, model: 'probe-model' });
+    const body = JSON.parse(String(calls[0]!.init.body)) as { messages: Array<{ content: string }>; max_tokens?: number; temperature?: number };
+    expect(body.messages.map((m) => m.content).join('\n')).not.toContain('卡片');
+    expect(body.messages[1]!.content).toContain('连接正常');
+    expect(body.max_tokens).toBeUndefined();
+    expect(body.temperature).toBeUndefined();
+    // DeepSeek 的 Flash 默认开启思考：探针显式关闭，避免等待与额外计费
+    expect((body as { thinking?: unknown }).thinking).toEqual({ type: 'disabled' });
+  });
+
+  it('非 DeepSeek 的自定义端点不发送 thinking 参数（避免被严格校验的端点拒绝）', async () => {
+    const { calls, fetchImpl } = mockFetch(() => jsonResponse({ choices: [{ message: { content: '连接正常' } }] }));
+    const custom: LlmConfig = { provider: 'custom', baseUrl: 'http://localhost:11434/v1', model: 'local-model', apiKey: '' };
+    await testLlmConnection(custom, { fetchImpl });
+    const body = JSON.parse(String(calls[0]!.init.body)) as Record<string, unknown>;
+    expect(body).not.toHaveProperty('thinking');
+  });
+
+  it('推理模型：正文为空且 finish_reason=length 判为截断；内联 <think> 时只取最终回答；网关返回 HTML 判为坏响应', async () => {
+    const truncated = mockFetch(() => jsonResponse({ choices: [{ message: { content: '', reasoning_content: '很长很长' }, finish_reason: 'length' }] }));
+    expect(await chatCompletion(CONFIG, [{ role: 'user', content: 'hi' }], { fetchImpl: truncated.fetchImpl })).toEqual({
+      ok: false,
+      code: 'truncated',
+    });
+
+    const reasoning = mockFetch(() =>
+      jsonResponse({ choices: [{ message: { content: '<think>我先想想</think>\n\n这句可以反过来写。' }, finish_reason: 'stop' }] }),
+    );
+    expect(await chatCompletion(CONFIG, [{ role: 'user', content: 'hi' }], { fetchImpl: reasoning.fetchImpl })).toMatchObject({
+      ok: true,
+      text: '这句可以反过来写。',
+    });
+
+    const html: FetchLike = async () => new Response('<html>Bad Gateway</html>', { status: 200 });
+    expect(await chatCompletion(CONFIG, [{ role: 'user', content: 'hi' }], { fetchImpl: html })).toEqual({
+      ok: false,
+      code: 'bad_response',
+    });
+
+    const sse: FetchLike = async () =>
+      new Response('data: {"choices":[{"delta":{"content":"连接"},"finish_reason":null}]}\n\ndata: {"choices":[{"delta":{"content":"正常"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n', {
+        status: 200,
+        headers: { 'content-type': 'text/event-stream' },
+      });
+    expect(await chatCompletion(CONFIG, [{ role: 'user', content: 'hi' }], { fetchImpl: sse })).toMatchObject({
+      ok: true,
+      text: '连接正常',
+    });
+  });
+
+  it('漫步批注：用 buildGuidePrompt 的模板发请求并归一模型输出', async () => {
+    const { calls, fetchImpl } = mockFetch(() =>
+      jsonResponse({ model: 'ann-model', choices: [{ message: { content: '「这句话反过来也成立吗？」\n解释：……' } }] }),
+    );
+    const res = await requestGuideAnnotation(CONFIG, guideInput(), { fetchImpl } as ChatOptions);
+    expect(res).toEqual({ ok: true, value: { id: 'llm', text: '这句话反过来也成立吗？', source: 'llm', model: 'ann-model' } });
+    const body = JSON.parse(String(calls[0]!.init.body)) as { messages: Array<{ content: string }>; max_tokens?: number; temperature?: number };
+    expect(body.messages[1]!.content).toContain('今天的卡片正文');
+    expect(body.messages[1]!.content).toContain('「上下文」');
+    expect(body.max_tokens).toBeUndefined();
+    expect(body.temperature).toBeUndefined();
+    // 一句话批注关闭思考模式，返回更快
+    expect((body as { thinking?: unknown }).thinking).toEqual({ type: 'disabled' });
+  });
+
+  it('漫步批注：模型只回了空白时判为空正文；只回了思考块也判为空正文', async () => {
+    const blank = mockFetch(() => jsonResponse({ choices: [{ message: { content: '   ' } }] }));
+    expect(await requestGuideAnnotation(CONFIG, guideInput(), { fetchImpl: blank.fetchImpl })).toEqual({
+      ok: false,
+      code: 'empty_reply',
+    });
+    const thinkingOnly = mockFetch(() => jsonResponse({ choices: [{ message: { content: '<think>只想不答</think>' } }] }));
+    expect(await requestGuideAnnotation(CONFIG, guideInput(), { fetchImpl: thinkingOnly.fetchImpl })).toEqual({
+      ok: false,
+      code: 'empty_reply',
+    });
+  });
+
+  it('认知地图解读：提取 JSON、校验高地命名并按地图结构回传', async () => {
+    const map = buildCognitiveMap(NOTES, NOW);
+    const { calls, fetchImpl } = mockFetch(() =>
+      jsonResponse({
+        model: 'map-model',
+        choices: [
+          {
+            message: {
+              content: `好的：\n\`\`\`json\n${JSON.stringify({
+                names: { [map.regions[0]!.id]: '读写之间', 'unknown:id': '丢弃' },
+                reading: '你的卡片正在形成两片高地。',
+              })}\n\`\`\``,
+            },
+          },
+        ],
+      }),
+    );
+    const res = await requestMapInsight(CONFIG, map, new Map(), { fetchImpl });
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.value.model).toBe('map-model');
+      expect(res.value.reading).toBe('你的卡片正在形成两片高地。');
+      expect(res.value.names).toEqual({ [map.regions[0]!.id]: '读写之间' });
+    }
+    const body = JSON.parse(String(calls[0]!.init.body)) as { messages: Array<{ content: string }> };
+    expect(body.messages[0]!.content).toContain('只输出 JSON');
+  });
+
+  it('认知地图解读：模型没按 JSON 回复时判为无效输出；思考块不阻碍 JSON 提取', async () => {
+    const map = buildCognitiveMap(NOTES, NOW);
+    const { fetchImpl } = mockFetch(() => jsonResponse({ choices: [{ message: { content: '不是 JSON' } }] }));
+    const res = await requestMapInsight(CONFIG, map, new Map(), { fetchImpl });
+    expect(res).toEqual({ ok: false, code: 'invalid_output' });
+    const withThink = mockFetch(() =>
+      jsonResponse({
+        choices: [{ message: { content: `<think>想想怎么命名</think>\n${JSON.stringify({ names: {}, reading: '思考后给出的解读。' })}` } }],
+      }),
+    );
+    expect(await requestMapInsight(CONFIG, map, new Map(), { fetchImpl: withThink.fetchImpl })).toMatchObject({
+      ok: true,
+      value: { reading: '思考后给出的解读。' },
+    });
+  });
+});

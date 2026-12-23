@@ -64,6 +64,45 @@ fn prev_char(chars: &[char], idx: usize) -> Option<char> {
     }
 }
 
+/// 从 start 开始扫描标签主体，返回结束下标；成对全角括号留在主体内，未闭合的 `（` 及其后内容不计入标签
+fn scan_tag_body(chars: &[char], start: usize) -> usize {
+    let mut j = start;
+    let mut depth = 0usize;
+    let mut open_at: Option<usize> = None;
+    while j < chars.len() {
+        let c = chars[j];
+        if c == '（' {
+            if depth == 0 {
+                open_at = Some(j);
+            }
+            depth += 1;
+            j += 1;
+            continue;
+        }
+        if c == '）' {
+            if depth == 0 {
+                break;
+            }
+            depth -= 1;
+            if depth == 0 {
+                open_at = None;
+            }
+            j += 1;
+            continue;
+        }
+        if !is_tag_char(c) {
+            break;
+        }
+        j += 1;
+    }
+    if depth > 0 {
+        if let Some(idx) = open_at {
+            return idx;
+        }
+    }
+    j
+}
+
 pub fn parse_tags(content: &str) -> Vec<TagRef> {
     let chars: Vec<char> = content.chars().collect();
     let mut tags = Vec::new();
@@ -81,10 +120,7 @@ pub fn parse_tags(content: &str) -> Vec<TagRef> {
             i += 1;
             continue;
         }
-        let mut j = i + 1;
-        while j < chars.len() && is_tag_char(chars[j]) {
-            j += 1;
-        }
+        let j = scan_tag_body(&chars, i + 1);
         let raw: String = chars[i + 1..j].iter().collect();
         let raw = trim_tag_tail(&raw).to_string();
         if raw.is_empty() {
@@ -151,7 +187,14 @@ mod tests {
 
     #[test]
     fn stops_at_sentence_punctuation_and_trims_tail() {
-        assert_eq!(names("先 #读书，再 #工作（忙）"), vec!["读书", "工作"]);
+        assert_eq!(names("先 #读书，再 #工作（忙）"), vec!["读书", "工作（忙）"]);
         assert_eq!(names("#标签： 后面"), vec!["标签"]);
+    }
+
+    #[test]
+    fn keeps_paired_fullwidth_parens_in_tag_name() {
+        assert_eq!(names("#得到/课程/万维钢·精英日课6（年度日更）\n正文"), vec!["得到/课程/万维钢·精英日课6（年度日更）"]);
+        assert_eq!(names("（#工作）"), vec!["工作"]);
+        assert_eq!(names("#工作（忙 后面"), vec!["工作"]);
     }
 }

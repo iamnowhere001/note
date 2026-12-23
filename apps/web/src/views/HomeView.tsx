@@ -1,10 +1,13 @@
-import type { ReactNode } from 'react';
-import { COPY, capsulesHint, onThisDayHint, trashOnlyHome } from '../design/copy.ts';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { COPY, capsulesHint, onThisDayHint, tagSelectHeader, trashOnlyHome } from '../design/copy.ts';
 import type { DayGroup, NoteView } from '../domain/notes/view.ts';
 import type { NoteCategory } from '../domain/notes/categoryFilter.ts';
+import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
+import { richToPlain } from '../domain/rich/richText.ts';
+import { BatchTagDialog } from '../components/BatchTagDialog.tsx';
 import { DateFilterBar } from '../components/DateFilterBar.tsx';
 import { MemoList } from '../components/MemoList.tsx';
-import { IconLock } from '../components/Icon.tsx';
+import { IconCheck, IconCopy, IconLock, IconTag, IconTrash } from '../components/Icon.tsx';
 
 export interface HomeActions {
   onPin: (id: string) => void;
@@ -35,6 +38,11 @@ interface Props {
   composer: ReactNode;
   actions: HomeActions;
   onNavigate: (hash: string) => void;
+  multiSelect: boolean;
+  onMultiSelectChange: (on: boolean) => void;
+  tags: TagCandidate[];
+  onAddTagMany: (ids: string[], tagName: string) => void;
+  onDeleteMany: (ids: string[]) => void;
 }
 
 /** 全部笔记主时间线：筛选条 + 输入台 + 时间胶囊/那年今日入口 + 空态与卡片流 */
@@ -57,12 +65,110 @@ export function HomeView({
   composer,
   actions,
   onNavigate,
+  multiSelect,
+  onMultiSelectChange,
+  tags,
+  onAddTagMany,
+  onDeleteMany,
 }: Props) {
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [tagDialogOpen, setTagDialogOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const copyTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!multiSelect) {
+      setSelected(new Set());
+      setTagDialogOpen(false);
+    }
+  }, [multiSelect]);
+
+  useEffect(() => {
+    setCopied(false);
+  }, [selected.size, multiSelect]);
+
+  useEffect(
+    () => () => {
+      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (!multiSelect) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[role="dialog"]')) {
+        onMultiSelectChange(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [multiSelect, onMultiSelectChange]);
+
+  const listedIds = useMemo(() => [...pinned, ...timeline].map((n) => n.id), [pinned, timeline]);
+  const selectedIds = useMemo(() => listedIds.filter((id) => selected.has(id)), [listedIds, selected]);
+  const allSelected = listedIds.length > 0 && selectedIds.length === listedIds.length;
+  const hasSelection = selectedIds.length > 0;
+
+  const toggleSelect = (id: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    setSelected(allSelected ? new Set() : new Set(listedIds));
+  };
+
+  const copySelected = async () => {
+    if (selectedIds.length === 0) return;
+    const byId = new Map([...pinned, ...timeline].map((n) => [n.id, n] as const));
+    const text = selectedIds
+      .map((id) => byId.get(id))
+      .filter((n): n is NoteView => n !== undefined)
+      .map((n) => richToPlain(n.content).trim())
+      .filter((s) => s.length > 0)
+      .join('\n\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+      copyTimer.current = window.setTimeout(() => setCopied(false), 1400);
+    } catch {
+      // 剪贴板权限不足时保持选中态，用户可重试
+    }
+  };
+
+  const deleteSelected = () => {
+    if (selectedIds.length === 0) return;
+    onDeleteMany(selectedIds);
+    setSelected(new Set());
+    onMultiSelectChange(false);
+  };
+
   return (
     <>
-      {activeDate !== null && <DateFilterBar date={activeDate} count={shownCount} onClear={() => onNavigate('#/')} />}
-      {(activeDate === null || activeDate === todayKey) && composer}
-      {activeDate === null && activeCategory === null && !isEmpty && (sealedCount > 0 || onThisDayTotal > 0) && (
+      {multiSelect && (
+        <div className="tag-select-head">
+          <p className="tag-select-title tabular" aria-live="polite">
+            {tagSelectHeader(selectedIds.length)}
+          </p>
+          <div className="tag-select-head-actions">
+            <button type="button" className="tag-select-link" onClick={toggleAll} disabled={listedIds.length === 0}>
+              {allSelected ? COPY.tagSelectNone : COPY.tagSelectAll}
+            </button>
+            <button type="button" className="tag-select-done" onClick={() => onMultiSelectChange(false)}>
+              {COPY.tagSelectDone}
+            </button>
+          </div>
+        </div>
+      )}
+      {!multiSelect && activeDate !== null && <DateFilterBar date={activeDate} count={shownCount} onClear={() => onNavigate('#/')} />}
+      {!multiSelect && (activeDate === null || activeDate === todayKey) && composer}
+      {!multiSelect && activeDate === null && activeCategory === null && !isEmpty && (sealedCount > 0 || onThisDayTotal > 0) && (
         <div className="mt-3 flex flex-wrap gap-2">
           {sealedCount > 0 && (
             <button type="button" className="btn btn-line" onClick={() => onNavigate('#/capsules')}>
@@ -107,7 +213,42 @@ export function HomeView({
       ) : visibleActiveCount === 0 ? (
         <p className="empty-state">{COPY.allSealedHome}</p>
       ) : (
-        <MemoList pinned={pinned} timeline={timeline} groups={groups} now={dayNow} freshId={freshId} focusId={focusId} {...actions} />
+        <MemoList
+          pinned={pinned}
+          timeline={timeline}
+          groups={groups}
+          now={dayNow}
+          freshId={freshId}
+          focusId={focusId}
+          selecting={multiSelect}
+          selectedIds={selected}
+          onToggleSelect={toggleSelect}
+          {...actions}
+        />
+      )}
+      {multiSelect && (
+        <div className="tag-select-bar" role="toolbar" aria-label={COPY.tagPageMultiSelect}>
+          <button type="button" className="tag-select-act" onClick={() => setTagDialogOpen(true)} disabled={!hasSelection}>
+            <IconTag size={20} />
+            <span>{COPY.composerTagAdd}</span>
+          </button>
+          <button type="button" className="tag-select-act" onClick={() => void copySelected()} disabled={!hasSelection}>
+            {copied ? <IconCheck size={20} /> : <IconCopy size={20} />}
+            <span>{copied ? COPY.copied : COPY.tagSelectCopy}</span>
+          </button>
+          <button type="button" className="tag-select-act is-danger" onClick={deleteSelected} disabled={!hasSelection}>
+            <IconTrash size={20} />
+            <span>{COPY.tagSelectDelete}</span>
+          </button>
+        </div>
+      )}
+      {tagDialogOpen && (
+        <BatchTagDialog
+          count={selectedIds.length}
+          tags={tags}
+          onClose={() => setTagDialogOpen(false)}
+          onSubmit={(name) => onAddTagMany(selectedIds, name)}
+        />
       )}
     </>
   );

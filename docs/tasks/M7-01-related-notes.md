@@ -28,3 +28,8 @@
 实现：core 新增 related.ts（256 维特征哈希向量：CJK 二元组+英文词、FNV-1a 符号哈希、1+ln(tf)、L2 归一化；余弦≥0.12，取前 3，排序 score→createdAt→id，可复现）；web 新增 related.ts（按正文缓存向量上限 1000 条≈1MB、卡片池按需检索）、smartPrefs.ts（note.smart.related 默认开、可订阅）；MemoCard 底部「想起另一张」展开相关卡片并可跳转定位，设置→通用→本地智能可一键关闭，关闭后不渲染不计算、与 M6 一致。
 测试与实测：core 6 例 + web 4 例；2000 张卡冷编码 13.3ms（0.007ms/张），热缓存检索 9.4ms/次；首屏 JS +1.2KB / CSS +0.1KB；pnpm verify 全绿。
 偏差：零新增依赖下未引入模型与 SQLite 向量表，改为 core 纯 TS 即时计算；不做搜索框语义搜索（ADR 已记录）。
+
+## 后续打磨（2026-12-23）
+- 卡片星标改为打开双栏「相关笔记」弹窗：左本笔记 + 右相关笔记（最多 8 条，相关度百分比 + 共同标签高亮），两栏直接复用 `MemoCard`，编辑/置顶/历史/复制/删除/标签/菜单与主页面一致。
+- 交互：右栏星标切换当前笔记并支持返回栈；删除当前笔记自动回退/关闭；相关卡片实时重算；左栏可在时间线中查看；<768px 为单栏分段页签；弹窗懒加载 + CSS 懒注入，首屏预算不变（JS 193.6/200KB、CSS 14.9/15KB）。
+- 验证：`e2e/related-dialog.spec.ts` 10 例、`e2e/cohesion.spec.ts`、`e2e/settings-smart.spec.ts`、`e2e/a11y.spec.ts`、`e2e/critical-path.spec.ts`、`pnpm verify` 全绿。

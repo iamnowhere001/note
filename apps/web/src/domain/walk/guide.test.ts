@@ -4,6 +4,7 @@ import {
   guideCacheKey,
   localGuideLines,
   readLlmGuide,
+  writeLlmGuide,
   type GuideInput,
   type GuideStorage,
 } from './guide.ts';
@@ -22,7 +23,7 @@ function input(extra: Partial<GuideInput> = {}): GuideInput {
 
 function memStorage(initial: Record<string, string> = {}): GuideStorage & { data: Map<string, string> } {
   const data = new Map(Object.entries(initial));
-  return { data, getItem: (k) => data.get(k) ?? null };
+  return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v) };
 }
 
 describe('沿途一问：本机提示与大模型接缝（M41-01）', () => {
@@ -73,6 +74,23 @@ describe('沿途一问：本机提示与大模型接缝（M41-01）', () => {
       },
     };
     expect(readLlmGuide('n1', '正文一', broken)).toBeNull();
+  });
+
+  it('写入大模型批注缓存后可原样读回；空内容或超长内容被拒绝写入，存储异常仍返回本次批注', () => {
+    const s = memStorage();
+    const line = writeLlmGuide('n1', '正文一', { text: ' 这句换个角度呢？ ', model: ' demo-llm ', at: 7 }, s);
+    expect(line).toEqual({ id: 'llm', text: '这句换个角度呢？', source: 'llm', model: 'demo-llm' });
+    expect(readLlmGuide('n1', '正文一', s)).toEqual(line);
+    expect(JSON.parse(s.data.get(guideCacheKey('n1', '正文一')) ?? '{}')).toEqual({ text: '这句换个角度呢？', at: 7, model: 'demo-llm' });
+    expect(writeLlmGuide('n1', '正文一', { text: '   ' }, s)).toBeNull();
+    expect(writeLlmGuide('n1', '正文一', { text: '长'.repeat(301) }, s)).toBeNull();
+    const broken: GuideStorage = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('denied');
+      },
+    };
+    expect(writeLlmGuide('n1', '正文一', { text: '仍可展示' }, broken)).toEqual({ id: 'llm', text: '仍可展示', source: 'llm' });
   });
 
   it('大模型请求模板包含卡片、上一张、共享线索与克制约束（本版本不发送）', () => {

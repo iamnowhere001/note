@@ -1,0 +1,214 @@
+import { expect, test, type Page } from '@playwright/test';
+import { sendNote, trackErrors, waitReady } from './helpers.ts';
+
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': '*',
+  'access-control-allow-methods': 'POST, OPTIONS',
+};
+
+/** 拦截发往任意 OpenAI 兼容端点的请求：放行预检并返回固定模型回复，同时记录请求体 */
+async function mockChatEndpoint(page: Page, reply: (body: string) => string): Promise<string[]> {
+  const bodies: string[] = [];
+  await page.route('**/chat/completions', async (route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: CORS });
+      return;
+    }
+    const body = request.postData() ?? '';
+    bodies.push(body);
+    await route.fulfill({
+      status: 200,
+      headers: { ...CORS, 'content-type': 'application/json' },
+      body: JSON.stringify({ model: 'mock-model', choices: [{ message: { content: reply(body) } }] }),
+    });
+  });
+  return bodies;
+}
+
+async function openSmartSettings(page: Page) {
+  await page.evaluate(() => {
+    location.hash = '#/settings';
+  });
+  const dialog = page.getByRole('dialog', { name: '设置' });
+  await dialog.locator('.settings-rail').getByRole('button', { name: '智能', exact: true }).click();
+  await expect(dialog.getByRole('heading', { name: '大模型增强（可选）' })).toBeVisible();
+  return dialog;
+}
+
+test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0032）', () => {
+  test('默认关闭且缺密钥时不能开启；填好密钥后可开启、测试连接、漫步按需批注并清除缓存', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧卡片时才发现很多想法早就写过。');
+    await sendNote(page, '#读书 重读《卡片笔记写作法》：旧卡片愿意回头看才算数，记下来只是开始。');
+
+    const bodies = await mockChatEndpoint(page, (body) => {
+      if (body.includes('连接正常')) return '连接正常';
+      return '「换个角度想：旧卡片为什么值得回头？」\n这是第二行解释，不应显示。';
+    });
+
+    const dialog = await openSmartSettings(page);
+    const pane = dialog.locator('#settings-pane');
+    const llmSwitch = pane.getByRole('switch', { name: '启用大模型 API' });
+    await expect(pane.locator('.llm-state')).toHaveText('已关闭');
+    await expect(llmSwitch).toHaveAttribute('aria-checked', 'false');
+    await expect(llmSwitch).toBeDisabled();
+    // 未触碰字段时不报错，而是在开关旁说明为什么还不能打开；DeepSeek 预填最新官方地址并展示实际请求地址
+    await expect(pane).toContainText('填好 API 地址、模型与 API Key 后即可打开。');
+    await expect(pane.locator('.llm-field-error')).toHaveCount(0);
+    await expect(pane.locator('input[aria-label="API 地址"]')).toHaveValue('https://api.deepseek.com');
+    await expect(pane.locator('input[aria-label="模型"]')).toHaveValue('deepseek-flash');
+    await expect(pane.locator('.llm-endpoint')).toContainText('https://api.deepseek.com/chat/completions');
+    await expect(pane.getByRole('button', { name: 'deepseek-flash', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    // 未开启时任何外部请求都不会发出
+    expect(bodies).toEqual([]);
+
+    // 模型快选：点选另一个常用模型即可切换，再点回 deepseek-flash
+    await pane.getByRole('button', { name: 'deepseek-v4-pro', exact: true }).click();
+    await expect(pane.locator('input[aria-label="模型"]')).toHaveValue('deepseek-v4-pro');
+    await pane.getByRole('button', { name: 'deepseek-flash', exact: true }).click();
+    await expect(pane.locator('input[aria-label="模型"]')).toHaveValue('deepseek-flash');
+
+    // 填 API Key：校验通过后开关才可用；开启后写入本机
+    await pane.locator('input[aria-label="API Key"]').fill('test-key');
+    await expect(llmSwitch).toBeEnabled();
+    await llmSwitch.click();
+    await expect(llmSwitch).toHaveAttribute('aria-checked', 'true');
+    await expect(pane.locator('.llm-state')).toHaveText('已开启');
+    expect(await page.evaluate(() => localStorage.getItem('note.llm.enabled'))).toBe('on');
+    expect(await page.evaluate(() => localStorage.getItem('note.llm.apiKey'))).toBe('test-key');
+    expect(await page.evaluate(() => localStorage.getItem('note.llm.baseUrl'))).toContain('api.deepseek.com');
+
+    // 测试连接：只发固定探针，显示服务回传的模型名
+    await pane.getByRole('button', { name: '测试连接' }).click();
+    await expect(pane.locator('.llm-feedback')).toContainText('连接正常：mock-model');
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toContain('连接正常');
+
+    // 关闭设置，进入随机漫步：大模型批注按钮出现；点击后请求模板含当前卡片、显示模型批注并写本机缓存
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => {
+      sessionStorage.removeItem('note.walk.session');
+      location.hash = '#/';
+    });
+    await page.waitForTimeout(160);
+    await page.getByRole('button', { name: '随机漫步', exact: true }).click();
+    await expect(page).toHaveURL(/#\/random$/);
+    await page.getByRole('button', { name: '开始漫步', exact: true }).click();
+    const muse = page.locator('.walk-muse');
+    await expect(muse.locator('.walk-muse-badge')).toHaveText('本机提示');
+    await muse.getByRole('button', { name: '让大模型批注' }).click();
+    await expect(muse.locator('.walk-muse-badge')).toHaveText('大模型批注');
+    await expect(muse).toContainText('换个角度想：旧卡片为什么值得回头？');
+    await expect(muse).not.toContainText('第二行解释');
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]).toContain('卡片笔记写作法');
+    const cacheCount = await page.evaluate(() =>
+      Object.keys(localStorage).filter((key) => key.startsWith('note.walk.guide.')).length,
+    );
+    expect(cacheCount).toBe(1);
+
+    // 回到设置清除缓存：只清大模型缓存，配置与 API Key 保留
+    const dialog2 = await openSmartSettings(page);
+    const pane2 = dialog2.locator('#settings-pane');
+    await pane2.getByRole('button', { name: '清除大模型缓存' }).click();
+    await expect(pane2.locator('.llm-feedback')).toContainText('已清除 1 条本机大模型缓存');
+    expect(
+      await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.walk.guide.')).length),
+    ).toBe(0);
+    expect(await page.evaluate(() => localStorage.getItem('note.llm.apiKey'))).toBe('test-key');
+    expect(errors).toEqual([]);
+  });
+
+  test('切换服务商会换上新预填地址与模型，并清空旧密钥避免误发给新端点', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    const dialog = await openSmartSettings(page);
+    const pane = dialog.locator('#settings-pane');
+    await pane.locator('input[aria-label="API Key"]').fill('old-deepseek-key');
+    await pane.getByRole('combobox', { name: '服务商' }).selectOption('zhipu');
+    await expect(pane.locator('.llm-feedback')).toContainText('已切换服务商，并清空原来的 API Key');
+    await expect(pane.locator('input[aria-label="API Key"]')).toHaveValue('');
+    await expect(pane.locator('input[aria-label="API 地址"]')).toHaveValue('https://open.bigmodel.cn/api/paas/v4');
+    await expect(pane.locator('input[aria-label="模型"]')).toHaveValue('glm-5.4');
+    expect(await page.evaluate(() => localStorage.getItem('note.llm.apiKey'))).toBe('');
+    expect(await page.evaluate(() => localStorage.getItem('note.llm.provider'))).toBe('zhipu');
+    // 自定义服务商不展示常用模型与官方密钥链接
+    await pane.getByRole('combobox', { name: '服务商' }).selectOption('custom');
+    await expect(pane.locator('.llm-model-quick')).toHaveCount(0);
+    await expect(pane.locator('.llm-key-link')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('开关关闭时也可以先测；测试通过后可就地立即启用，回车也能触发测试', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    const bodies = await mockChatEndpoint(page, () => '连接正常');
+    const dialog = await openSmartSettings(page);
+    const pane = dialog.locator('#settings-pane');
+    await expect(pane.locator('.llm-state')).toHaveText('已关闭');
+    await pane.locator('input[aria-label="API Key"]').fill('test-key');
+    // 回车等同点击「测试连接」
+    await pane.locator('input[aria-label="API Key"]').press('Enter');
+    await expect(pane.locator('.llm-feedback')).toContainText('连接正常：mock-model');
+    await expect(pane.locator('.llm-state')).toHaveText('已关闭');
+    expect(bodies).toHaveLength(1);
+    // 测试通过后不必回到顶部开关：直接点「立即启用」
+    const enableNow = pane.getByRole('button', { name: '立即启用' });
+    await expect(enableNow).toBeVisible();
+    await enableNow.click();
+    await expect(pane.getByRole('switch', { name: '启用大模型 API' })).toHaveAttribute('aria-checked', 'true');
+    await expect(pane.locator('.llm-state')).toHaveText('已开启');
+    expect(await page.evaluate(() => localStorage.getItem('note.llm.enabled'))).toBe('on');
+    expect(errors).toEqual([]);
+  });
+
+  test('开启后地图可按需用大模型解读；关掉开关后入口隐藏', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数。');
+    await sendNote(page, '#读书 重读《卡片笔记写作法》：旧卡片愿意回头看才算数。');
+    await sendNote(page, '#产品 本地优先意味着点发送就落库，不等网络。');
+
+    const bodies = await mockChatEndpoint(page, () =>
+      JSON.stringify({ names: {}, reading: '模型看到的是两片互相牵引的高地。' }),
+    );
+
+    // 先在设置里显式配置并开启
+    const dialog = await openSmartSettings(page);
+    const pane = dialog.locator('#settings-pane');
+    await pane.locator('input[aria-label="API Key"]').fill('test-key');
+    await pane.getByRole('switch', { name: '启用大模型 API' }).click();
+    await expect(pane.locator('.llm-state')).toHaveText('已开启');
+    await page.keyboard.press('Escape');
+
+    await page.evaluate(() => {
+      location.hash = '#/map';
+    });
+    await expect(page.locator('.map-layout')).toBeVisible();
+    await expect(page.locator('.map-badge')).toHaveText('本机推演');
+    const ask = page.locator('.map-ai-btn');
+    await expect(ask).toHaveText('用大模型解读');
+    await ask.click();
+    await expect(page.locator('.map-badge')).toHaveText('大模型解读');
+    await expect(page.locator('.map-reading-text')).toHaveText('模型看到的是两片互相牵引的高地。');
+    await expect(page.locator('.map-ai-btn')).toHaveCount(0);
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toContain('只输出 JSON');
+
+    // 关掉开关：地图入口立即隐藏
+    const dialog2 = await openSmartSettings(page);
+    const pane2 = dialog2.locator('#settings-pane');
+    await pane2.getByRole('switch', { name: '启用大模型 API' }).click();
+    await expect(pane2.locator('.llm-state')).toHaveText('已关闭');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => {
+      location.hash = '#/map';
+    });
+    await expect(page.locator('.map-layout')).toBeVisible();
+    await expect(page.locator('.map-ai-btn')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+});

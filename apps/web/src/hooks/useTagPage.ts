@@ -1,10 +1,8 @@
 /** 标签页菜单副作用：视图偏好（排序 / 笔记来源）本地记忆、多选态与 Markdown 导出。 */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { LocalNote } from '@note/sync';
-import { COPY, exportedTo, tagExported } from '../design/copy.ts';
-import { isTauri, tauriInvoke } from '../app/tauri.ts';
-import { downloadBytes } from '../domain/transfer/export.ts';
-import { renderNotesMarkdown, tagExportFileName } from '../domain/tags/tagExport.ts';
+import { exportNotesMarkdown } from '../app/noteExport.ts';
+import { tagExportFileName } from '../domain/tags/tagExport.ts';
 import {
   filterNotesBySource,
   readTagViewPrefs,
@@ -46,29 +44,8 @@ export function useTagPage({ tagKey, tagName, node, visible, onDeleteMany, showT
     [tagKey],
   );
 
-  // 桌面端走系统保存对话框并在访达显示；Web 端直接下载
   const exportMarkdown = useCallback(
-    (notes: LocalNote[], heading: string, filename: string) => {
-      try {
-        const result = renderNotesMarkdown(notes, heading, { filename, now: Date.now() });
-        if (result.count === 0) return;
-        const bytes = new TextEncoder().encode(result.markdown);
-        if (isTauri()) {
-          void tauriInvoke<string>('save_backup', { filename: result.filename, bytes: Array.from(bytes) })
-            .then((path) => {
-              showToast(exportedTo(path), COPY.revealInFinder, () => {
-                void tauriInvoke('reveal_in_finder', { path }).catch(() => showToast(COPY.tagExportFailed));
-              });
-            })
-            .catch(() => showToast(COPY.tagExportFailed));
-        } else {
-          downloadBytes(bytes, result.filename, 'text/markdown;charset=utf-8');
-          showToast(tagExported(result.filename));
-        }
-      } catch {
-        showToast(COPY.tagExportFailed);
-      }
-    },
+    (notes: LocalNote[], heading: string, filename: string) => exportNotesMarkdown(notes, heading, filename, showToast),
     [showToast],
   );
 

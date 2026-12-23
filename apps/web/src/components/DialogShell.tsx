@@ -11,18 +11,22 @@ interface Props {
   children: ReactNode;
   /** 追加到 .dialog-panel 的类名（如标签排序的定宽滚动面板、版本历史的加宽面板） */
   panelClassName?: string;
+  /** 追加到 .overlay 的类名（如相关笔记的大弹窗垂直居中） */
+  overlayClassName?: string;
+  /** 上层还有弹层（历史版本、搜索）时暂停键盘接管，避免一次 Esc 关掉两层 */
+  paused?: boolean;
   closeLabel?: string;
 }
 
 /** 居中对话框外壳：打开聚焦面板、Tab 圈在面板内、Esc / 点遮罩关闭、锁背景滚动、卸载时归还焦点；挂到 body 避免被侧栏 transform 约束 */
-export function DialogShell({ title, subtitle, onClose, children, panelClassName = '', closeLabel = COPY.close }: Props) {
+export function DialogShell({ title, subtitle, onClose, children, panelClassName = '', overlayClassName = '', paused = false, closeLabel = COPY.close }: Props) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
-  useDialogA11y(panelRef, { onEscape: onClose });
+  useDialogA11y(panelRef, { onEscape: onClose, paused });
 
   return createPortal(
     <div
-      className="overlay"
+      className={`overlay${overlayClassName ? ` ${overlayClassName}` : ''}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}

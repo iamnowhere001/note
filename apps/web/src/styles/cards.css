@@ -282,58 +282,6 @@
     margin-top: 9px;
   }
 
-  /* 卡片联想（M7-01）：头部星标按钮展开相关卡片列表（不再每张卡重复文字页脚） */
-  .memo-related {
-    margin-top: 12px;
-    padding-top: 10px;
-    border-top: 1px solid var(--line-hair);
-  }
-
-  .memo-related-empty {
-    font-size: 12px;
-    letter-spacing: 0.02em;
-    color: var(--ink-muted);
-  }
-
-  .memo-related-list {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .memo-related-item {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
-    width: 100%;
-    padding: 5px 8px;
-    border-radius: 8px;
-    text-align: left;
-    transition: background-color 0.15s;
-  }
-
-  .memo-related-item:hover {
-    background: var(--accent-soft);
-  }
-
-  .memo-related-snippet {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 13px;
-    color: var(--ink);
-  }
-
-  .memo-related-date {
-    flex-shrink: 0;
-    font-size: 11.5px;
-    letter-spacing: 0.02em;
-    color: var(--ink-muted);
-  }
-
   /* 编辑态：纸卡外框亮起一圈琥珀描边 + 柔光环，正文区无内框，直接在卡片上改字 */
   .memo-item.is-editing,
   .memo-item.is-editing:hover {
@@ -409,8 +357,7 @@
   .memo-item:hover .memo-spark,
   .memo-item:focus-within .memo-more,
   .memo-item:focus-within .memo-spark,
-  .memo-more[aria-expanded='true'],
-  .memo-spark[aria-expanded='true'] {
+  .memo-more[aria-expanded='true'] {
     opacity: 0.85;
   }
 
@@ -426,12 +373,6 @@
   .memo-spark:hover,
   .memo-spark:focus-visible {
     color: var(--ink);
-    background: var(--accent-wash);
-    opacity: 1;
-  }
-
-  .memo-spark[aria-expanded='true'] {
-    color: var(--accent);
     background: var(--accent-wash);
     opacity: 1;
   }

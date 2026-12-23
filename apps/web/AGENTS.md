@@ -7,17 +7,18 @@
 | 目录 | 内容 |
 |---|---|
 | `app/` | `bootstrap`（Web Locks 主标签 + 回退提示）、`router`、`lazyViews`（非首页视图按需加载）、`desktop`（`data-platform`/`data-window` 与生产态输入守卫）、`tauri`（`__TAURI_INTERNALS__` 薄桥，不引入 `@tauri-apps/api`）、`reviewStatusBridge`（托盘回顾态桥）、`pwa`、`settingsActions`、`desktopMerge` |
-| `api/` | `api`（Cookie/Bearer、Argon2id 派生）、`authParams`（KDF 上界校验）、`passkey`（WebAuthn 浏览器流程）、`desktopToken` |
+| `api/` | `api`（Cookie/Bearer、Argon2id 派生）、`authParams`（KDF 上界校验）、`passkey`（WebAuthn 浏览器流程）、`desktopToken`、`llm`（可选大模型 OpenAI 兼容客户端，ADR-0032） |
 | `store/` | `store`（localStorage 回退）、`store-sqlite`、`store-desktop`（`db_init/db_exec/db_search`）、`mirror-store`（内存镜像基类）、`sqlite-worker`（Worker 内 sqlite-wasm + OPFS sahpool）、`sqlite-protocol`、`worker-client`、`web-store`（本地库统一接口）、`attachments`（附件上传/加载队列）、`localSearch`（搜索统一入口）、`backupRunner` |
 | `domain/notes/` | `view`（分组/统计/标签树/搜索回退）、`heat`、`related`（联想缓存）、`conflicts`、`capsules`、`onThisDay`、`historyOpen`、`trash` |
 | `domain/search/` | `pinyin`（拼音表懒加载不占首屏）、`searchCompletion`、`searchPrefs`、`savedSearches` |
 | `domain/tags/` | `tagActions`、`tagCompletion`、`tagExport`、`tagFilter`、`tagMeta`、`tagRename`、`tagSort`、`tagTreeState` |
 | `domain/review/` | `reviewPrefs`、`reviewRhythm`、`reviewStatus`、`weekly` |
 | `domain/transfer/` | `export`、`zip`（无依赖 store/deflate 读取）、`flomo*`、`backup`、`snapshot`（快照格式）、`attachment-*`、`image-process`（动态加载） |
-| `domain/prefs/` | `fontPrefs`、`smartPrefs`、`shortcutPrefs`、`settingsNav` |
+| `domain/ai/` | `llmConfig`（预设/校验/端点归一）、`llm`（请求体/响应解析/错误分类/JSON 提取）、`llmCache`（只清大模型缓存） |
+| `domain/prefs/` | `fontPrefs`、`smartPrefs`、`llmPrefs`（大模型配置只存本机、默认关闭、`readActiveLlmConfig` 闸门）、`shortcutPrefs`、`settingsNav` |
 | `domain/about/` | `changelog`（解析 CHANGELOG.md）、`releaseNotes`（把更新说明按小标题分组）、`update`（桌面端更新纯状态机：phases/进度/速度/错误码/ETA 与移动端版本比较） |
 | `design/` | `tokens`（色板 TS 副本，测试校验对比度）、`copy`（界面文案唯一出口）、`settingsCopy`（并入 `COPY`） |
-| `hooks/` | `useNoteActions` `useTagActions` `useSync` `useTheme` `useFontPrefs` `useShortcuts` `useReviewReminder` `useCaptureInbox` `useCaptureShortcut` `useComposerImages` `useDesktopLinks` `useDesktopUpdate` `useTopics` |
+| `hooks/` | `useNoteActions` `useTagActions` `useSync` `useTheme` `useFontPrefs` `useLlm`（大模型就绪订阅） `useShortcuts` `useReviewReminder` `useCaptureInbox` `useCaptureShortcut` `useComposerImages` `useDesktopLinks` `useDesktopUpdate` `useTopics` |
 | `components/` `views/` `capture/` | 通用组件、路由视图、快捷记录小窗（`?window=capture`） |
 | `styles/` | 12 个 CSS 模块，由 `styles.css` 按序 `@import`（地图见 `docs/design/visual-system.md`） |
 

@@ -10,7 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 
-const ALL = ['home', 'tag', 'menu', 'search', 'settings', 'smart', 'network', 'transfer', 'storage', 'changelog', 'stats', 'weekly', 'learn', 'learn-lesson', 'random', 'walk', 'walk-summary', 'walk-drift', 'map', 'map-detail', 'trash', 'trash-menu', 'trash-clear', 'tagsort', 'dedupe'];
+const ALL = ['home', 'tag', 'menu', 'search', 'settings', 'smart', 'network', 'transfer', 'storage', 'changelog', 'stats', 'weekly', 'learn', 'learn-lesson', 'random', 'walk', 'walk-summary', 'walk-drift', 'map', 'map-detail', 'trash', 'trash-menu', 'trash-clear', 'tagsort', 'related', 'dedupe'];
 const args = process.argv.slice(2);
 const outIdx = args.indexOf('--out');
 const outDir = outIdx >= 0 ? args[outIdx + 1] : '.screenshots/latest';
@@ -197,7 +197,7 @@ async function runScenario(page, scenario) {
   if (scenario === 'smart') {
     await page.evaluate(() => { location.hash = '#/settings'; });
     await page.waitForTimeout(200);
-    await page.getByRole('dialog', { name: '设置' }).getByRole('button', { name: '本地智能' }).click();
+    await page.getByRole('dialog', { name: '设置' }).getByRole('button', { name: '智能' }).click();
   }
   if (scenario === 'network') {
     await page.evaluate(() => { location.hash = '#/settings'; });
@@ -214,6 +214,29 @@ async function runScenario(page, scenario) {
     await page.waitForTimeout(200);
     const label = scenario === 'transfer' ? '导入导出' : '缓存';
     await page.getByRole('dialog', { name: '设置' }).getByRole('button', { name: label }).click();
+  }
+  if (scenario === 'related') {
+    await page.evaluate(() => { location.hash = '#/'; });
+    await page.waitForTimeout(200);
+    if (!(await page.evaluate(() => sessionStorage.getItem('shot.related.seeded') === '1'))) {
+      const composer = page.locator('[aria-label="卡片内容"][contenteditable]');
+      for (const text of [
+        '#读书 《卡片笔记写作法》的回顾：把新笔记和旧笔记连起来，愿意回头看才算数。',
+        '#读书 #产品 读《卡片笔记写作法》：链接比收藏重要，回顾让卡片彼此相遇。',
+      ]) {
+        await composer.click();
+        await composer.fill(text);
+        await composer.press('Escape');
+        await composer.press(sendKey);
+        await page.waitForTimeout(150);
+      }
+      await page.evaluate(() => sessionStorage.setItem('shot.related.seeded', '1'));
+    }
+    const target = page.locator('.memo-item').filter({ hasText: '记下来只是开始' });
+    await target.scrollIntoViewIfNeeded();
+    await target.hover();
+    await target.getByRole('button', { name: '想起另一张' }).click();
+    await page.waitForTimeout(320);
   }
   if (scenario === 'dedupe') {
     await seedDuplicates(page);

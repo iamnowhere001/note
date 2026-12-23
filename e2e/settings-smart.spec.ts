@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { trackErrors, waitReady } from './helpers.ts';
 
-test.describe('设置：本地智能独立分类', () => {
-  test('通用不再包含本地智能；独立页签的开关即时生效、示例可切换、关闭后不做联想', async ({ page }) => {
+test.describe('设置：智能独立分类', () => {
+  test('通用不再包含智能；独立页签的开关即时生效、示例可切换、关闭后不做联想', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
     await page.evaluate(() => {
@@ -11,18 +11,17 @@ test.describe('设置：本地智能独立分类', () => {
     const dialog = page.getByRole('dialog', { name: '设置' });
     const pane = dialog.locator('#settings-pane');
 
-    // 通用页：只剩显示偏好与安装入口，不再出现本地智能
+    // 通用页：只剩显示偏好与安装入口，不再出现智能
     await expect(dialog.getByRole('heading', { name: '通用', level: 1 })).toBeVisible();
-    await expect(pane).not.toContainText('本地智能');
     await expect(pane).not.toContainText('卡片联想');
     await expect(pane.getByRole('switch')).toHaveCount(0);
 
-    // 左栏独立分类：本地智能在通用与快捷键之间
+    // 左栏独立分类：智能在通用与快捷键之间
     const rail = dialog.locator('.settings-rail');
-    await expect(rail.getByRole('button')).toHaveText(['通用', '本地智能', '快捷键', '网络与隐私', '同步与设备', '每日回顾', '导入导出', '笔记去重', '缓存', '更新日志', '关于']);
-    await rail.getByRole('button', { name: '本地智能' }).click();
-    await expect(dialog.getByRole('heading', { name: '本地智能', level: 1 })).toBeVisible();
-    await expect(dialog.getByRole('heading', { name: '把智能留在本机' })).toBeVisible();
+    await expect(rail.getByRole('button')).toHaveText(['通用', '智能', '快捷键', '网络与隐私', '同步与设备', '每日回顾', '导入导出', '笔记去重', '缓存', '更新日志', '关于']);
+    await rail.getByRole('button', { name: '智能', exact: true }).click();
+    await expect(dialog.getByRole('heading', { name: '智能', level: 1 })).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: '本机打底，大模型按需增强' })).toBeVisible();
     await expect(dialog.locator('.smart-state')).toHaveText('已开启');
 
     // 示例走真实本机联想：切换句子即时更新结果

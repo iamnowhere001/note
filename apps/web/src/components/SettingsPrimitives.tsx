@@ -18,7 +18,7 @@ export function SettingsGroup({ label, action, footnote, children }: GroupProps)
     <section className="settings-group">
       {(label || action) && (
         <div className="settings-group-head">
-          {label ? <h2 className="settings-group-label">{label}</h2> : <span />}
+          {label && <h2 className="settings-group-label">{label}</h2>}
           {action}
         </div>
       )}
@@ -154,9 +154,10 @@ interface SwitchProps {
   checked: boolean;
   onChange: (next: boolean) => void;
   label: string;
+  disabled?: boolean;
 }
 
-export function Switch({ checked, onChange, label }: SwitchProps) {
+export function Switch({ checked, onChange, label, disabled = false }: SwitchProps) {
   return (
     <button
       type="button"
@@ -164,6 +165,7 @@ export function Switch({ checked, onChange, label }: SwitchProps) {
       aria-checked={checked}
       aria-label={label}
       className="switch"
+      disabled={disabled}
       onClick={() => onChange(!checked)}
     >
       <span className="switch-knob" aria-hidden="true" />

@@ -1,8 +1,8 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
-import { COPY, tagLinkTitle, trashDaysLeftText } from '../design/copy.ts';
+import { COPY, relatedPercentLabel, relatedSharedTagTitle, tagLinkTitle, trashDaysLeftText } from '../design/copy.ts';
 import { trashStatus } from '../domain/notes/trash.ts';
 import { noteLink } from '../app/tauri.ts';
-import { findRelated, getRelatedPool } from '../domain/notes/related.ts';
+import { openRelatedDialog } from '../domain/notes/relatedOpen.ts';
 import { formatCardTime, formatDateTimeSec, formatFullDate, splitCardTags, type NoteView } from '../domain/notes/view.ts';
 import { IconCheck, IconMore, IconPin, IconSpark } from './Icon.tsx';
 import { MemoMenu, type CopiedKind } from './MemoMenu.tsx';
@@ -14,12 +14,6 @@ import { richToPlain } from '../domain/rich/richText.ts';
 import { useRelatedEnabled } from './SmartPrefs.tsx';
 
 const LONG_LINE_THRESHOLD = 12;
-
-interface RelatedItem {
-  id: string;
-  content: string;
-  createdAt: number;
-}
 
 interface MemoCardProps {
   note: NoteView;
@@ -44,6 +38,16 @@ interface MemoCardProps {
   selecting?: boolean;
   selected?: boolean;
   onToggleSelect?: (id: string) => void;
+  /** 相关笔记弹窗 · 本笔记栏：不再显示联想入口 */
+  hideRelated?: boolean;
+  /** 覆盖联想入口行为（相关笔记弹窗右栏：切换为当前笔记） */
+  onOpenRelated?: () => void;
+  relatedLabel?: string;
+  relatedTitle?: string;
+  /** 相关笔记弹窗右栏：相关度百分比与共同标签 key */
+  relation?: { percent: number; sharedTags: readonly string[] };
+  /** 默认展开长正文（弹窗里的本笔记直接完整可读） */
+  defaultExpanded?: boolean;
 }
 
 function MemoCardInner({
@@ -63,11 +67,16 @@ function MemoCardInner({
   selecting = false,
   selected = false,
   onToggleSelect,
+  hideRelated = false,
+  onOpenRelated,
+  relatedLabel,
+  relatedTitle,
+  relation,
+  defaultExpanded = false,
 }: MemoCardProps) {
   const [editing, setEditing] = useState(false);
   const relatedOn = useRelatedEnabled();
-  const [relatedState, setRelatedState] = useState<{ content: string; open: boolean; items: RelatedItem[] | null } | null>(null);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(defaultExpanded);
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [copied, setCopied] = useState<CopiedKind>(null);
@@ -126,6 +135,19 @@ function MemoCardInner({
     return () => document.removeEventListener('pointerdown', onDown);
   }, [menuOpen]);
 
+  // 弹窗滚动容器里卡片菜单可能被裁切：打开后立刻把菜单滚进可视区（配合 related.css 的展开留白）
+  useLayoutEffect(() => {
+    if (!menuOpen) return;
+    const wrap = wrapRef.current;
+    const host = wrap?.closest<HTMLElement>('.related-pane-scroll');
+    if (!wrap || !host) return;
+    const menu = wrap.querySelector<HTMLElement>('[role="menu"]');
+    if (!menu) return;
+    const hostRect = host.getBoundingClientRect();
+    const menuRect = menu.getBoundingClientRect();
+    if (menuRect.bottom > hostRect.bottom - 8) host.scrollTop += menuRect.bottom - (hostRect.bottom - 8);
+  }, [menuOpen]);
+
   useEffect(
     () => () => {
       if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
@@ -173,31 +195,15 @@ function MemoCardInner({
       lineCount: split.body.split('\n').length + Math.floor(split.body.length / 42),
     };
   }, [note.content]);
-  const related = relatedState && relatedState.content === note.content ? relatedState : null;
 
-  // 「想起另一张」：点开时才在本机算一次相关卡片；再点收起
-  const toggleRelated = () => {
-    if (related?.open) {
-      setRelatedState({ ...related, open: false });
-      return;
-    }
-    let items = related?.items ?? null;
-    if (items === null) {
-      const pool = getRelatedPool();
-      const byId = new Map(pool.map((c) => [c.id, c]));
-      const hits = findRelated({ id: note.id, content: note.content, createdAt: note.createdAt }, pool);
-      items = hits.flatMap((h) => {
-        const c = byId.get(h.id);
-        return c ? [{ id: c.id, content: c.content, createdAt: c.createdAt }] : [];
-      });
-    }
-    setRelatedState({ content: note.content, open: true, items });
+  // 联想入口：默认打开全局「相关笔记」弹窗；弹窗右栏传入 onOpenRelated 时改为切换当前笔记
+  const handleRelated = () => {
+    setMenuOpen(false);
+    setCopied(null);
+    if (onOpenRelated) onOpenRelated();
+    else openRelatedDialog(note.id);
   };
 
-  const openRelated = (id: string) => {
-    if (onLocate) onLocate(id);
-    else window.location.hash = `#/note/${encodeURIComponent(id)}`;
-  };
   const trash = trashMode ? trashStatus(note.deletedAt, now) : null;
   const collapsible = !editing && lineCount > LONG_LINE_THRESHOLD;
 
@@ -273,18 +279,26 @@ function MemoCardInner({
                   {trash.expired ? COPY.trashExpired : trashDaysLeftText(trash.daysLeft)}
                 </span>
               )}
+              {relation && (
+                <span className="memo-match" title={COPY.relatedMatchHint}>
+                  <span className="memo-match-meter" aria-hidden="true">
+                    <span className="memo-match-fill" style={{ width: `${relation.percent}%` }} />
+                  </span>
+                  <span className="tabular">{relatedPercentLabel(relation.percent)}</span>
+                </span>
+              )}
             </div>
             <div ref={wrapRef} className="relative flex items-center gap-0.5">
               {!selecting && (
                 <>
-              {relatedOn && !trashMode && !readOnly && body.trim().length > 0 && (
+              {relatedOn && !hideRelated && !trashMode && !readOnly && body.trim().length > 0 && (
                 <button
                   type="button"
                   className="memo-spark"
-                  aria-label={COPY.relatedButton}
-                  title={COPY.relatedHint}
-                  aria-expanded={related?.open ?? false}
-                  onClick={toggleRelated}
+                  aria-label={relatedLabel ?? COPY.relatedButton}
+                  title={relatedTitle ?? COPY.relatedSparkHint}
+                  aria-haspopup={onOpenRelated ? undefined : 'dialog'}
+                  onClick={handleRelated}
                 >
                   <IconSpark size={15} />
                 </button>
@@ -421,8 +435,8 @@ function MemoCardInner({
                   key={t.key}
                   type="button"
                   onClick={() => onTag(t.name)}
-                  className="tag-inline"
-                  title={tagLinkTitle(t.name)}
+                  className={`tag-inline${relation?.sharedTags.includes(t.key) ? ' is-shared' : ''}`}
+                  title={relation?.sharedTags.includes(t.key) ? relatedSharedTagTitle(t.name) : tagLinkTitle(t.name)}
                 >
                   {t.text}
                 </button>
@@ -455,27 +469,6 @@ function MemoCardInner({
             >
               {COPY.reviewLocate}
             </button>
-          )}
-          {relatedOn && !selecting && !trashMode && !readOnly && related?.open && related.items !== null && (
-            <div className="memo-related">
-              {related.items.length === 0 ? (
-                <p className="memo-related-empty">{COPY.relatedEmpty}</p>
-              ) : (
-                <ul className="memo-related-list" aria-label={COPY.relatedButton}>
-                  {related.items.map((item) => {
-                    const flat = richToPlain(splitCardTags(item.content).body).replace(/\s+/g, ' ').trim();
-                    return (
-                      <li key={item.id}>
-                        <button type="button" className="memo-related-item" onClick={() => openRelated(item.id)}>
-                          <span className="memo-related-snippet">{flat.length > 64 ? `${flat.slice(0, 64)}…` : flat}</span>
-                          <span className="memo-related-date tabular">{formatCardTime(item.createdAt)}</span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
           )}
         </>
       )}
