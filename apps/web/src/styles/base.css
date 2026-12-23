@@ -58,9 +58,11 @@
     color: var(--ink);
   }
 
+  /* 全应用去除焦点外框：交互反馈只保留 hover / active 底色，不再绘制 outline */
+  :focus,
   :focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-offset);
+    outline: none !important;
+    outline-offset: 0 !important;
   }
 
   * {
