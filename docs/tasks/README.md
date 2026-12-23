@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M61-01](archive/M61-01-sync-settings-plain.md) | 同步设置去技术化：note 账号主路径与折叠式账号安全 | 已完成 |
 | [M0-05](M0-05-deploy-cpu.md) | wrangler 部署模板与真实免费账号 CPU 实测 | 进行中（阻塞：待真实 Cloudflare 账号实测，见 ROADMAP §2） |
 | [M24-01](M24-01-ui-acceptance-system.md) | Agent 自动化 UI 验收系统（统一入口 / 报告 / 布局性能稳定性） | 搁置（未开工；引用的 `docs/testing/` 不存在，验收系统改由治理方案 T1 双速门重立） |
 
