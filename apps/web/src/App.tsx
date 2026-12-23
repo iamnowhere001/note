@@ -16,8 +16,8 @@ import { UpdateIndicator } from './components/UpdateIndicator.tsx';
 import { ToastView, type ToastState } from './components/Toast.tsx';
 import { TagView } from './views/TagView.tsx';
 import { HomeView } from './views/HomeView.tsx';
-import { dateHash, parseHash, weeklyHash, type Route } from './app/router.ts';
-import { LazyCognitiveMapView as CognitiveMapView, LazyCapsulesView as CapsulesView, LazyConflictView as ConflictView, LazyHistoryDialog as HistoryDialog, LazyLearnView as LearnView, LazyOnThisDayView as OnThisDayView, LazyRandomView as RandomView, LazyReviewView as ReviewView, LazySettingsView as SettingsView, LazyStatsView as StatsView, LazyTopicView as TopicView, LazyTrashView as TrashView, LazyWeeklyView as WeeklyView } from './app/lazyViews.ts';
+import { dateHash, parseHash, viewKeyOf, weeklyHash, type Route } from './app/router.ts';
+import { CognitiveMapView, CapsulesView, ConflictView, HistoryDialog, LearnView, OnThisDayView, RandomView, ReviewView, SettingsView, StatsView, TopicView, TrashView, WeeklyView } from './app/lazyViews.ts';
 import { useTheme } from './hooks/useTheme.ts';
 import { useFontPrefs } from './hooks/useFontPrefs.ts';
 import { watchTodayReview } from './domain/review/reviewStatus.ts';
@@ -302,20 +302,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const actions = { onPin, onEdit, onDelete, onTag, canCopyLink: email !== null };
   const syncHint = syncing ? COPY.syncSyncing : !email ? COPY.localOnly : !online ? COPY.offline : COPY.syncNow;
   const syncDisabled = !email || !online || syncing;
-  const viewKey =
-    activeDate !== null
-      ? `date:${activeDate}`
-      : activeCategory !== null
-        ? `category:${activeCategory}`
-        : base.view === 'tag'
-        ? `tag:${base.tagKey}`
-        : base.view === 'topic'
-          ? `topic:${base.topicId}`
-          : base.view === 'weekly'
-            ? `weekly:${base.weekKey ?? 'current'}`
-            : base.view === 'learn'
-              ? `learn:${base.learnId ?? 'map'}`
-              : base.view;
+  const viewKey = viewKeyOf(base);
 
   useViewScrollReset(viewKey, base.view === 'all' && base.focusId !== null);
   useSidebarDrawer(sidebarOpen, setSidebarOpen);

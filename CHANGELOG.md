@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **界面文案边界守卫（E4）**：新增 `apps/web/src/design/copyBoundary.test.ts`，禁止 `components/ views/ capture/ App.tsx main.tsx` 直接硬编码中文；把统计/账号/同步/学习图示与设置标题等残留文案收回 `design/*Copy.ts` / 文案模板，复用统一单位与星期短标签；仅懒加载视图使用的文案拆到 `viewLazyCopy` / `learnFigureCopy` / `settingsSyncViewCopy`，不并入首屏 `COPY`，首屏体积回到 199.5 KB / 200 KB。
+- **Web 分层与启动清理**：`NavKey` 移入 `app/router.ts` 消除路由对 `components/Sidebar.tsx` 的反向依赖；`app/lazyViews.ts` 去掉未使用的 `Lazy*` 重复别名；`main.tsx` 启动占位文案移入 `design/bootCopy.ts`。
+- **工程文档回写**：刷新 `apps/web/AGENTS.md` 与 `docs/architecture/overview.md` 的模块地图、迁移编号与 E4 守卫位置，移除客户端 Argon2id 过时说明。
+
+### Fixed
+
+- **SQLite Worker 客户端关闭时悬挂在途请求**：`SqliteWorkerClient.close()` 与 Worker 异常现在统一拒绝并清空 `pending`，关闭后新请求立即被拒绝；补充可注入 Worker 端口的最小生命周期单测。
+- **补齐 0.1.5 更新日志摘要**：设置 → 关于的版本亮点不再缺 0.1.5，`changelogDigest.test.ts` 恢复全绿。
+
 ## [0.1.5] - 2026-12-23
 
 ### Added

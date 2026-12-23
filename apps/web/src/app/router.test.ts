@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { NavKey } from '../components/Sidebar.tsx';
-import { categoryHash, dateHash, parseHash, weeklyHash } from './router.ts';
+import type { NavKey } from './router.ts';
+import { categoryHash, dateHash, parseHash, viewKeyOf, weeklyHash } from './router.ts';
 
 const plain = (view: NavKey) => ({ view, tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null, categoryKey: null, learnId: null });
 
@@ -70,6 +70,19 @@ describe('hash 路由解析', () => {
     expect(parseHash('#/learn/icap')).toEqual({ ...plain('learn'), learnId: 'icap' });
     expect(parseHash('#/learn/%zz')).toEqual({ ...plain('learn'), learnId: '%zz' });
     expect(() => parseHash('#/learn/%E0%A4%A')).not.toThrow();
+  });
+
+  it('视图切换 key：筛选与各类深链独立，非全部笔记时不带残留筛选', () => {
+    expect(viewKeyOf(plain('all'))).toBe('all');
+    expect(viewKeyOf({ ...plain('all'), dateKey: '2026-12-21', categoryKey: 'untagged' })).toBe('date:2026-12-21');
+    expect(viewKeyOf({ ...plain('all'), categoryKey: 'has-image' })).toBe('category:has-image');
+    expect(viewKeyOf({ ...plain('tag'), tagKey: '工作/记录' })).toBe('tag:工作/记录');
+    expect(viewKeyOf({ ...plain('topic'), topicId: 't1' })).toBe('topic:t1');
+    expect(viewKeyOf(plain('weekly'))).toBe('weekly:current');
+    expect(viewKeyOf({ ...plain('weekly'), weekKey: '2026-12-14' })).toBe('weekly:2026-12-14');
+    expect(viewKeyOf(plain('learn'))).toBe('learn:map');
+    expect(viewKeyOf({ ...plain('learn'), learnId: 'check' })).toBe('learn:check');
+    expect(viewKeyOf({ ...plain('review'), dateKey: '2026-12-21', categoryKey: 'untagged' })).toBe('review');
   });
 
   it('每周回顾周路由：任意该周日期归一化到周一，非法或未来格式回落本周', () => {

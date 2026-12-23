@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
   COPY,
-  WEEKDAY_SHORT,
   statsAvgHint,
   statsDayAction,
   statsDayAria,
@@ -23,6 +22,7 @@ import {
   statsWeekdayTip,
   statsYearTotal,
 } from '../design/copy.ts';
+import { statsYearLabel, weekdayShort } from '../design/viewLazyCopy.ts';
 import { heatmap } from '../domain/notes/heat.ts';
 import { dateKey, tagCounts, type NoteView } from '../domain/notes/view.ts';
 import {
@@ -123,12 +123,12 @@ export function StatsView({
   const topLength = lengths.reduce((best, b) => (b.count > best.count ? b : best), lengths[0] ?? { key: 'le50' as LengthBucketKey, count: 0 });
 
   const cards = [
-    { label: COPY.statsNotes, value: overview.total, unit: '张', hint: COPY.statsNotesHint },
-    { label: COPY.statsChars, value: overview.chars, unit: '字', hint: COPY.statsCharsHint },
-    { label: COPY.statsDays, value: overview.days, unit: '天', hint: statsDaysHint(overview.firstDate, now) },
-    { label: COPY.statsStreak, value: overview.currentStreak, unit: '天', hint: statsStreakHint(overview.longestStreak) },
-    { label: COPY.statsMaxDay, value: overview.maxDayCount, unit: '张', hint: statsMaxDayHint(overview.maxDayCountDate, now) },
-    { label: COPY.statsAvg, value: overview.avgChars, unit: '字', hint: statsAvgHint(overview.maxDayChars) },
+    { label: COPY.statsNotes, value: overview.total, unit: COPY.unitNotes, hint: COPY.statsNotesHint },
+    { label: COPY.statsChars, value: overview.chars, unit: COPY.unitChars, hint: COPY.statsCharsHint },
+    { label: COPY.statsDays, value: overview.days, unit: COPY.unitDays, hint: statsDaysHint(overview.firstDate, now) },
+    { label: COPY.statsStreak, value: overview.currentStreak, unit: COPY.unitDays, hint: statsStreakHint(overview.longestStreak) },
+    { label: COPY.statsMaxDay, value: overview.maxDayCount, unit: COPY.unitNotes, hint: statsMaxDayHint(overview.maxDayCountDate, now) },
+    { label: COPY.statsAvg, value: overview.avgChars, unit: COPY.unitChars, hint: statsAvgHint(overview.maxDayChars) },
   ];
 
   return (
@@ -186,7 +186,7 @@ export function StatsView({
                   >
                     ‹
                   </button>
-                  <span className="stats-seg-label tabular">{year}年</span>
+                  <span className="stats-seg-label tabular">{statsYearLabel(year)}</span>
                   <button
                     type="button"
                     className="seg-btn stats-nav-btn"
@@ -250,11 +250,11 @@ export function StatsView({
 
             <dl className="stats-month-metrics">
               {[
-                { label: COPY.statsNotes, value: detail.total, unit: '张' },
-                { label: COPY.statsChars, value: detail.chars, unit: '字' },
-                { label: COPY.statsMaxDayCount, value: detail.maxDayCount, unit: '张' },
-                { label: COPY.statsMaxDayChars, value: detail.maxDayChars, unit: '字' },
-                { label: COPY.statsMonthActive, value: detail.activeDays, unit: '天' },
+                { label: COPY.statsNotes, value: detail.total, unit: COPY.unitNotes },
+                { label: COPY.statsChars, value: detail.chars, unit: COPY.unitChars },
+                { label: COPY.statsMaxDayCount, value: detail.maxDayCount, unit: COPY.unitNotes },
+                { label: COPY.statsMaxDayChars, value: detail.maxDayChars, unit: COPY.unitChars },
+                { label: COPY.statsMonthActive, value: detail.activeDays, unit: COPY.unitDays },
               ].map((item) => (
                 <div key={item.label} className="stats-metric">
                   <dt className="stats-metric-label">{item.label}</dt>
@@ -388,20 +388,20 @@ export function StatsView({
               <div>
                 <h3 className="stats-subhead">{COPY.statsWeekdaySummary}</h3>
                 <p className="stats-rhythm-meta tabular">
-                  {peakWeekday >= 0 ? statsWeekdayPeak(`周${WEEKDAY_SHORT[peakWeekday]}`, weekdays[peakWeekday] ?? 0) : COPY.statsPeakEmpty}
+                  {peakWeekday >= 0 ? statsWeekdayPeak(weekdayShort(peakWeekday), weekdays[peakWeekday] ?? 0) : COPY.statsPeakEmpty}
                 </p>
                 <div
                   className="stats-week-grid"
                   role="img"
                   aria-label={
-                    peakWeekday >= 0 ? statsWeekdayPeak(`周${WEEKDAY_SHORT[peakWeekday]}`, weekdays[peakWeekday] ?? 0) : COPY.statsPeakEmpty
+                    peakWeekday >= 0 ? statsWeekdayPeak(weekdayShort(peakWeekday), weekdays[peakWeekday] ?? 0) : COPY.statsPeakEmpty
                   }
                 >
                   {weekdays.map((n, i) => (
                     <div
                       key={i}
                       className={`stats-week-col${i === peakWeekday ? ' is-peak' : ''}`}
-                      title={statsWeekdayTip(`周${WEEKDAY_SHORT[i]}`, n)}
+                      title={statsWeekdayTip(weekdayShort(i), n)}
                     >
                       <span className="stats-week-track">
                         <span
@@ -409,7 +409,7 @@ export function StatsView({
                           style={{ height: n === 0 ? '3px' : `${Math.max(8, (n / maxWeekday) * 100)}%` }}
                         />
                       </span>
-                      <span className="stats-week-name">周{WEEKDAY_SHORT[i]}</span>
+                      <span className="stats-week-name">{weekdayShort(i)}</span>
                     </div>
                   ))}
                 </div>

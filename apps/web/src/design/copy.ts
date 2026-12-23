@@ -11,6 +11,10 @@ import { RELATED_COPY } from './relatedCopy.ts';
 import { HOME_COPY } from './homeCopy.ts';
 import { LLM_COPY } from './llmCopy.ts';
 import { ANNOTATION_COPY } from './annotationCopy.ts';
+import { SYNC_COPY } from './syncCopy.ts';
+import { BOOT_COPY } from './bootCopy.ts';
+export * from './syncCopy.ts';
+export * from './bootCopy.ts';
 export { fontSizeOption } from './settingsCopy.ts';
 export * from './copyTemplates.ts'; export * from './statsCopy.ts';
 export * from './relatedCopy.ts';
@@ -495,21 +499,8 @@ export const COPY = {
   ...COMPOSER_COPY,
   ...VIEWER_COPY, ...LEARN_COPY, ...WALK_COPY, ...MAP_COPY,
 ...TRASH_COPY, ...STATS_COPY, ...RELATED_COPY, ...HOME_COPY, ...LLM_COPY, ...ANNOTATION_COPY,
+  ...SYNC_COPY, ...BOOT_COPY,
 } as const;
-
-export function composerCountLabel(count: number): string {
-  return `已输入 ${count} 字`;
-}
-
-/** 输入台可见字数：带单位，避免只看到一个孤零零的数字 */
-export function composerCountShort(count: number): string {
-  return `${count} 字`;
-}
-
-/** 发送键快捷键提示：按平台显示 ⌘ / Ctrl */
-export function composerHintFor(modifier: string): string {
-  return `${modifier} Enter 记下 · Enter 换行`;
-}
 
 export const WEEKDAY_SHORT = ['一', '二', '三', '四', '五', '六', '日'] as const;
 

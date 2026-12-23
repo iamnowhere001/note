@@ -13,6 +13,10 @@ import {
 } from '../api/api.ts';
 import { parsePairLink } from './pairLink.ts';
 import { COPY, exportedTo, flomoImported } from '../design/copy.ts';
+import {
+  SETTINGS_ACTION_COPY,
+  flomoImportInterrupted,
+} from '../design/settingsSyncCopy.ts';
 import { switchDesktopStore } from './bootstrap.ts';
 import { isDesktopStore } from '../store/store-desktop.ts';
 import { normalizeOrigin } from '../api/desktopToken.ts';
@@ -51,7 +55,7 @@ export interface SettingsDeps {
   onStoreSwitch: (next: WebNoteStore) => void;
 }
 
-const OFFLINE_HINT = '无法连接服务器，请检查地址与网络。';
+const OFFLINE_HINT = SETTINGS_ACTION_COPY.offlineHint;
 
 export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
   const base = () => d.baseUrlRef.current;
@@ -60,7 +64,7 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
   const activateDesktopOrigin = async (rawBase: string): Promise<string | null> => {
     if (!isTauri()) return null;
     const origin = normalizeOrigin(rawBase);
-    if (!origin) return '请先填写服务器地址';
+    if (!origin) return SETTINGS_ACTION_COPY.originRequired;
     const current = d.store;
     if (isDesktopStore(current) && current.origin === origin) return null;
     try {
@@ -70,7 +74,7 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
       if (merged > 0) d.showToast(desktopMerged(merged));
       return null;
     } catch (err) {
-      return err instanceof Error ? err.message : '切换本地库失败';
+      return err instanceof Error ? err.message : SETTINGS_ACTION_COPY.switchStoreFailed;
     }
   };
 
@@ -122,12 +126,12 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
     },
     async pairClaim(linkOrToken) {
       const parsed = parsePairLink(linkOrToken);
-      if (!parsed) return '链接格式不对，请粘贴从另一台设备复制的完整配对链接。';
+      if (!parsed) return SETTINGS_ACTION_COPY.pairLinkInvalid;
       if (parsed.baseUrl && parsed.baseUrl !== base()) applyBaseUrl(parsed.baseUrl);
       const target = parsed.baseUrl || base();
       try {
         const r = await claimPairLink(target, parsed.token);
-        if (!r.ok) return r.message ?? '这个连接链接已失效或已被使用，请在原设备上重新生成。';
+        if (!r.ok) return r.message ?? SETTINGS_ACTION_COPY.pairLinkExpired;
         const switched = await activateDesktopOrigin(target);
         if (switched) return switched;
         const sessionEmail = await d.refreshSession();
@@ -144,7 +148,7 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
           email: em,
           password: pw,
         });
-        if (!r.ok) return r.message ?? '初始化失败';
+        if (!r.ok) return r.message ?? SETTINGS_ACTION_COPY.setupFailed;
         const switched = await activateDesktopOrigin(base());
         if (switched) return switched;
         d.setEmail(em.trim().toLowerCase());
@@ -164,7 +168,7 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
           const { store: next } = await switchDesktopStore('local');
           d.onStoreSwitch(next);
         } catch {
-          d.showToast('切回本地模式失败，请重启应用后再试');
+          d.showToast(SETTINGS_ACTION_COPY.switchLocalFailed);
         }
       }
     },
@@ -236,7 +240,7 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
         if (isTauri()) {
           const path = await tauriInvoke<string>('save_backup', { filename, bytes: Array.from(bytes) });
           d.showToast(exportedTo(path), COPY.revealInFinder, () => {
-            void tauriInvoke('reveal_in_finder', { path }).catch(() => d.showToast('无法在访达中显示'));
+            void tauriInvoke('reveal_in_finder', { path }).catch(() => d.showToast(SETTINGS_ACTION_COPY.revealFailed));
           });
         } else {
           downloadBytes(bytes, filename, 'application/zip');
@@ -301,7 +305,7 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
       } catch (err) {
         d.refresh();
         d.scheduleSync();
-        throw new Error(`已导入 ${imported} 张后中断：${err instanceof Error ? err.message : '本地写入失败'}`);
+        throw new Error(flomoImportInterrupted(imported, err instanceof Error ? err.message : COPY.localWriteFailed));
       }
       d.refresh();
       d.scheduleSync();

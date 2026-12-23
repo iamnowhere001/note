@@ -13,7 +13,7 @@
 
 | 命令 | 作用 |
 |---|---|
-| `pnpm check` | Turbo：全部包 `typecheck` + 单测（输出静音只显失败；含 `tokens.test.ts`、`copy.test.ts` 体验守卫） |
+| `pnpm check` | Turbo：全部包 `typecheck` + 单测（输出静音只显失败；含 `tokens.test.ts`、`copy.test.ts`、`copyBoundary.test.ts` 体验守卫） |
 | `pnpm typecheck` | 仅类型检查 |
 | `pnpm test` | 仅单测 |
 | `pnpm test:core` | `@note/core` 纯函数单测（含 FTS 与暴力匹配对拍） |

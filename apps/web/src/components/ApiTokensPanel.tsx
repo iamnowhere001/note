@@ -2,9 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createApiToken, fetchApiTokens, revokeApiToken, type ApiTokenInfo } from '../api/api.ts';
 import { COPY } from '../design/copy.ts';
-import { ACCOUNT_COPY, accountLastUsed } from '../design/accountSecurityCopy.ts';
+import { ACCOUNT_COPY, accountTokenDesc } from '../design/accountSecurityCopy.ts';
 import { apiTokenRevokeConfirm } from '../design/settingsCopy.ts';
-import { dateKey } from '../domain/notes/view.ts';
 import { useInlineConfirm } from '../hooks/useInlineConfirm.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { useSettingsList } from '../hooks/useSettingsList.ts';
@@ -188,7 +187,7 @@ export function ApiTokensPanel({ baseUrl }: { baseUrl: string }) {
                   <span className="settings-device-name">{t.name}</span>
                 </span>
               }
-              desc={`${accountLastUsed(t.lastUsedAt, now)} · 创建于 ${dateKey(t.createdAt)}`}
+              desc={accountTokenDesc(t.lastUsedAt, now, t.createdAt)}
             >
               {t.revokedAt ? (
                 <span className="pill is-muted">{COPY.apiTokenRevoked}</span>

@@ -1,6 +1,7 @@
 /** 设置弹窗：居中浮层（左分类导航 · 右分组行），按环境与登录态收敛分类；Esc / 遮罩 / 关闭按钮退出 */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { COPY } from '../design/copy.ts';
+import { ACCOUNT_SECURITY_HEADING } from '../design/accountSecurityCopy.ts';
 import { resolveSettingsSection, settingsSectionFromHash, visibleSettingsSections, type SettingsSection } from '../domain/prefs/settingsNav.ts';
 import type { FontPrefs } from '../domain/prefs/fontPrefs.ts';
 import type { SettingsPlatform } from '../design/platformCopy.ts';
@@ -196,8 +197,8 @@ export function SettingsView({
                         <IconShield size={17} />
                       </span>
                       <div className="min-w-0">
-                        <h2 id="settings-account-security-title" className="settings-chapter-title">账号与安全</h2>
-                        <p className="settings-chapter-sub">修改密码、管理 Passkey 与 API Token，或删除账号与云端数据。</p>
+                        <h2 id="settings-account-security-title" className="settings-chapter-title">{ACCOUNT_SECURITY_HEADING.title}</h2>
+                        <p className="settings-chapter-sub">{ACCOUNT_SECURITY_HEADING.desc}</p>
                       </div>
                     </header>
                     <div className="settings-chapter-body">

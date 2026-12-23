@@ -1,11 +1,12 @@
 /** 记录生物钟：一周 × 24 小时热力矩阵（ECharts），悬停读出某个时段的卡片数。 */
 import { useMemo } from 'react';
 import type { EChartsCoreOption } from 'echarts/core';
-import { COPY, WEEKDAY_SHORT, statsRhythmCellTip } from '../../design/copy.ts';
+import { COPY, statsRhythmCellTip } from '../../design/copy.ts';
+import { statsHourAxisLabel, weekdayShort } from '../../design/viewLazyCopy.ts';
 import { alpha, useChartPalette } from './chartTheme.ts';
 import { EChart } from './EChart.tsx';
 
-const WEEK_ROWS = WEEKDAY_SHORT.map((label) => `周${label}`);
+const WEEK_ROWS = Array.from({ length: 7 }, (_, i) => weekdayShort(i));
 
 interface Props {
   matrix: number[][];
@@ -66,7 +67,7 @@ export function StatsRhythmHeat({ matrix }: Props) {
           fontSize: 10,
           fontFamily: palette.fontSans,
           interval: 0,
-          formatter: (value: string) => (Number(value) % 6 === 0 ? `${value}点` : ''),
+          formatter: (value: string) => (Number(value) % 6 === 0 ? statsHourAxisLabel(Number(value)) : ''),
         },
       },
       yAxis: {

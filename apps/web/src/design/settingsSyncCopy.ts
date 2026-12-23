@@ -1,26 +1,15 @@
-/** 设置 · 同步与设备的派生文案（配对有效期、服务器形态、空间用量、设备分组）。 */
-import { formatStorageBytes } from './settingsCopy.ts';
+/** 设置页回调里的用户可见提示（主线程 settingsActions 引用；统一收口，避免动作模块硬编码）。 */
+export const SETTINGS_ACTION_COPY = {
+  offlineHint: '无法连接服务器，请检查地址与网络。',
+  originRequired: '请先填写服务器地址',
+  switchStoreFailed: '切换本地库失败',
+  pairLinkInvalid: '链接格式不对，请粘贴从另一台设备复制的完整配对链接。',
+  pairLinkExpired: '这个连接链接已失效或已被使用，请在原设备上重新生成。',
+  setupFailed: '初始化失败',
+  switchLocalFailed: '切回本地模式失败，请重启应用后再试',
+  revealFailed: '无法在访达中显示',
+} as const;
 
-/** 配对链接剩余有效期（M35-01：默认 10 分钟、只能用一次） */
-export function pairRemainingLabel(expiresAt: number, now: number): string {
-  const left = expiresAt - now;
-  if (left <= 0) return '已过期，请重新生成';
-  const minutes = Math.max(1, Math.ceil(left / 60_000));
-  return `${minutes} 分钟内有效，只能用一次`;
-}
-
-/** 服务器形态一行：Worker · D1 · 区域（来自 /api/v1/health 的 runtime/region） */
-export function serverStackLabel(runtime: string | undefined, region: string | undefined): string {
-  const stack = runtime === 'worker+d1' ? 'Worker · D1' : runtime?.trim() || 'Worker · D1';
-  return region ? `${stack} · ${region}` : stack;
-}
-
-/** 服务器空间：已用 X / 5 GB */
-export function spaceUsedLabel(approxBytes: number, limitBytes: number): string {
-  return `已用 ${formatStorageBytes(approxBytes)} / ${formatStorageBytes(limitBytes)}`;
-}
-
-/** 已登录设备分组标题 */
-export function syncDevicesGroupLabel(count: number): string {
-  return `登录的设备 ${count} 台`;
+export function flomoImportInterrupted(imported: number, reason: string): string {
+  return `已导入 ${imported} 张后中断：${reason}`;
 }

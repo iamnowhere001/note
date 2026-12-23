@@ -3,9 +3,8 @@ import { useRef, useState } from 'react';
 import { deletePasskey, fetchPasskeys, type PasskeyInfo } from '../api/api.ts';
 import { COPY } from '../design/copy.ts';
 import { addPasskey, passkeySupported } from '../api/passkey.ts';
-import { ACCOUNT_COPY, accountLastUsed, passkeyAdded } from '../design/accountSecurityCopy.ts';
+import { ACCOUNT_COPY, accountPasskeyDesc, passkeyAdded } from '../design/accountSecurityCopy.ts';
 import { passkeyRemoveConfirm } from '../design/settingsCopy.ts';
-import { dateKey } from '../domain/notes/view.ts';
 import { useInlineConfirm } from '../hooks/useInlineConfirm.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { useSettingsList } from '../hooks/useSettingsList.ts';
@@ -140,7 +139,7 @@ export function PasskeysPanel({ baseUrl }: { baseUrl: string }) {
                   <span className="settings-device-name">{p.name}</span>
                 </span>
               }
-              desc={`${accountLastUsed(p.lastUsedAt, now)} · 添加于 ${dateKey(p.createdAt)}`}
+              desc={accountPasskeyDesc(p.lastUsedAt, now, p.createdAt)}
             >
               {confirming ? (
                 <SettingsInlineConfirm

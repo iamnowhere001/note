@@ -2,7 +2,7 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { subscribeRelatedDialog } from '../domain/notes/relatedOpen.ts';
 import type { NoteView } from '../domain/notes/view.ts';
-import { LazyRelatedDialog as RelatedDialog } from '../app/lazyViews.ts';
+import { RelatedDialog } from '../app/lazyViews.ts';
 import type { RelatedActions } from '../views/RelatedDialog.tsx';
 
 interface Props {

@@ -1,3 +1,4 @@
+import { syncDeviceCountAria, syncJumpLabel, syncNavAriaLabel } from '../design/settingsSyncViewCopy.ts';
 /** 设置 · 同步页内快速跳转：吸顶胶囊条，按滚动位置高亮当前分区（概览 / 设备 / 备份 / 账号与安全） */
 export type SyncJumpKey = 'top' | 'devices' | 'backup' | 'account';
 
@@ -8,10 +9,10 @@ export const SYNC_ANCHOR_IDS: Record<Exclude<SyncJumpKey, 'top'>, string> = {
 };
 
 export const SYNC_JUMP_ITEMS: ReadonlyArray<{ key: SyncJumpKey; label: string }> = [
-  { key: 'top', label: '同步概览' },
-  { key: 'devices', label: '设备' },
-  { key: 'backup', label: '云端备份' },
-  { key: 'account', label: '账号与安全' },
+  { key: 'top', label: syncJumpLabel('top') },
+  { key: 'devices', label: syncJumpLabel('devices') },
+  { key: 'backup', label: syncJumpLabel('backup') },
+  { key: 'account', label: syncJumpLabel('account') },
 ];
 
 interface Props {
@@ -22,7 +23,7 @@ interface Props {
 
 export function SettingsSyncNav({ active, deviceCount = 0, onJump }: Props) {
   return (
-    <nav className="settings-sync-nav" aria-label="同步页内导航">
+    <nav className="settings-sync-nav" aria-label={syncNavAriaLabel()}>
       {SYNC_JUMP_ITEMS.map((item) => {
         const isActive = item.key === active;
         return (
@@ -35,7 +36,7 @@ export function SettingsSyncNav({ active, deviceCount = 0, onJump }: Props) {
           >
             {item.label}
             {item.key === 'devices' && deviceCount > 0 && (
-              <span className="settings-sync-nav-count" aria-label={`${deviceCount} 台`}>
+              <span className="settings-sync-nav-count" aria-label={syncDeviceCountAria(deviceCount)}>
                 {deviceCount}
               </span>
             )}

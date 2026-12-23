@@ -40,7 +40,7 @@ export function useNoteActions({
         fn();
         return true;
       } catch (err) {
-        showToast(err instanceof Error && err.name === 'StorageFullError' ? COPY.storageFull : '本地写入失败，请稍后重试');
+        showToast(err instanceof Error && err.name === 'StorageFullError' ? COPY.storageFull : COPY.localWriteFailed);
         return false;
       }
     },
@@ -55,7 +55,7 @@ export function useNoteActions({
         linkAttachmentsToNote(attachmentIds, created.id);
         createdId = created.id;
       });
-      if (!ok) throw new Error('本地写入失败');
+      if (!ok) throw new Error(COPY.localWriteFailed);
       onCreated(createdId);
       refresh();
       scheduleSync();
@@ -106,7 +106,7 @@ export function useNoteActions({
           engine.editNote(id, { deletedAt });
           applied.push(id);
         } catch (err) {
-          showToast(err instanceof Error && err.name === 'StorageFullError' ? COPY.storageFull : '本地写入失败，请稍后重试');
+          showToast(err instanceof Error && err.name === 'StorageFullError' ? COPY.storageFull : COPY.localWriteFailed);
           break;
         }
       }
@@ -147,7 +147,7 @@ export function useNoteActions({
           engine.editNote(change.id, { content: change.after });
           applied.push(change);
         } catch (err) {
-          showToast(err instanceof Error && err.name === 'StorageFullError' ? COPY.storageFull : '本地写入失败，请稍后重试');
+          showToast(err instanceof Error && err.name === 'StorageFullError' ? COPY.storageFull : COPY.localWriteFailed);
           break;
         }
       }
@@ -215,7 +215,7 @@ export function useNoteActions({
           engine.purgeNote(id);
           applied += 1;
         } catch (err) {
-          showToast(err instanceof Error && err.name === 'StorageFullError' ? COPY.storageFull : '本地写入失败，请稍后重试');
+          showToast(err instanceof Error && err.name === 'StorageFullError' ? COPY.storageFull : COPY.localWriteFailed);
           break;
         }
       }

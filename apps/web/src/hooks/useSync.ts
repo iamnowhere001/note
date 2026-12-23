@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SyncEngine, AuthError, ProtocolError, type SyncNotice, type SyncTransport } from '@note/sync';
 import { uuidv7 } from '@note/core';
-import { COPY } from '../design/copy.ts';
+import { COPY, syncInvalidToast } from '../design/copy.ts';
 import { readStored } from '../app/router.ts';
 import { fetchBackups, fetchMe, makeTransport, type BackupInfo, type DeviceInfo } from '../api/api.ts';
 import { deviceIdOf } from '../api/api.ts';
@@ -84,10 +84,10 @@ export function useSync(opts: SyncHookOptions) {
       const open = optsRef.current.openConflicts;
       showToast(COPY.conflictHint, open ? COPY.conflictOpen : undefined, open);
     }
-    else if (n.type === 'gone') showToast('这张卡片已在其他设备上被删除并清理；本地修改已保存为冲突副本。');
+    else if (n.type === 'gone') showToast(COPY.syncGoneCopy);
     else if (n.type === 'restored') showToast(COPY.trashRestoredRemote);
     else if (n.type === 'purgeUnsupported') showToast(COPY.trashPurgeUnsupported);
-    else if (n.type === 'invalid') showToast(`有一条修改暂时无法同步到云端：${n.reason}`);
+    else if (n.type === 'invalid') showToast(syncInvalidToast(n.reason));
   };
 
   const transportRef = useRef<SyncTransport | null>(null);
@@ -167,12 +167,12 @@ export function useSync(opts: SyncHookOptions) {
     } catch (err) {
       if (err instanceof AuthError) {
         setEmail(null);
-        setSyncError('登录已失效，请重新登录');
+        setSyncError(COPY.syncAuthExpired);
       } else if (err instanceof ProtocolError) {
         setProtocolTooOld(true);
         setSyncError(COPY.syncOldClient);
       } else {
-        setSyncError('网络异常，稍后会自动重试');
+        setSyncError(COPY.syncNetworkRetry);
       }
       refresh();
     } finally {

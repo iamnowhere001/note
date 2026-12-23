@@ -18,8 +18,8 @@ import { TagTree } from './TagTree.tsx';
 import { TopicMenu, type TopicMenuAction } from './TopicMenu.tsx';
 import { TopicRenameDialog } from './TopicRenameDialog.tsx';
 import { IconBook, IconChevron, IconClose, IconCopy, IconList, IconSearch, IconSliders, IconSync, IconTrash } from './Icon.tsx';
-
-export type NavKey = 'all' | 'review' | 'weekly' | 'conflicts' | 'random' | 'map' | 'learn' | 'stats' | 'trash' | 'settings' | 'tag' | 'topic' | 'capsules' | 'onthisday';
+import type { NavKey } from '../app/router.ts';
+export type { NavKey } from '../app/router.ts';
 
 interface Props {
   nav: NavKey;

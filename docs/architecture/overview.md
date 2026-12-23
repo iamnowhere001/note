@@ -1,7 +1,7 @@
 # note 工程架构总览（当前实现）
 
 > 何时读我：第一次接触仓库、调整目录与依赖边界、新增一个功能或评审结构改动时。
-> 本文件描述**仓库现状**（2026-12-22 更新）。规则以 `docs/spec/Note-产品与技术方案-v3.0.md` 为准，历史设计理念见 `docs/architecture/agent-iteration.md`，开工流程见根 `AGENTS.md`。
+> 本文件描述**仓库现状**（2026-12-23 更新）。规则以 `docs/spec/Note-产品与技术方案-v3.0.md` 为准，历史设计理念见 `docs/architecture/agent-iteration.md`，开工流程见根 `AGENTS.md`。
 
 ## 1. 一图看懂
 
@@ -46,7 +46,7 @@
 | `api/` | 通道层 | Worker HTTP 通道、登录参数校验、Passkey 浏览器流程、桌面端 Token、可选大模型客户端 `llm.ts`（OpenAI 兼容；`requestAnnotation` / `requestWeeklyAnnotation` / `requestMapInsight`，ADR-0032/ADR-0033/ADR-0034） | core / sync / domain / design |
 | `store/` | 持久层 | `NoteStore` 的 Web/桌面适配、SQLite Worker 协议、内存镜像、本地搜索入口、附件上传下载队列、每周备份执行器 | core / local-db / sync / api / domain / design / app/tauri（平台桥） |
 | `domain/` | 纯逻辑层 | 无 React/网络/持久层依赖的领域逻辑与类型；浏览器标准 API（Blob/Storage/编解码）集中在 `transfer/` 与 `prefs/`；按子域分目录（见下表） | 同层 / design / core / sync |
-| `design/` | 单源层 | 设计令牌 `tokens.ts`、界面文案 `copy.ts`（+ `settingsCopy.ts`） | core（仅品牌/比较纯函数） |
+| `design/` | 单源层 | 设计令牌 `tokens.ts`、界面文案 `copy.ts`（统一出口；合并/再导出 `settingsCopy` / `copyTemplates` / `statsCopy` 等，另按区域配 `settingsSyncCopy` / `accountSecurityCopy` / `syncCopy` / `bootCopy` 等；`copyBoundary.test.ts` 守卫界面层不硬编码中文；仅懒加载视图使用的文案放 `viewLazyCopy` / `learnFigureCopy` / `settingsSyncViewCopy`，不并入首屏 `COPY`） | core（仅品牌/比较纯函数） |
 | `hooks/` | 副作用层 | `use*` React hooks：写操作、同步生命周期、快捷键、主题、快捷记录等 | store / api / domain / design / app |
 | `components/` `views/` `capture/` | 界面层 | 通用组件（含 `rich/`：`RichEditor` `RichFormatBar` `RichContent` `richDom` `richSelection`）、路由视图、快捷记录小窗界面 | 向内任意 |
 | `styles/` | 样式层 | CSS 模块，由 `styles.css` 按顺序 `@import`；`settings.css` 由 `SettingsView` 打开时按需注入（见 `docs/design/visual-system.md`「样式文件地图」） | 无 |
@@ -55,17 +55,18 @@
 
 | 子域 | 模块 | 说明 |
 |---|---|---|
-| `notes/` | `view.ts` `heat.ts` `stats.ts` `related.ts` `conflicts.ts` `capsules.ts` `onThisDay.ts` `historyOpen.ts` `trash.ts` `dedupe.ts` | 时间线分组/统计/标签树、热力、统计维度（概览/连续记录/月度/节律/字数分布）、卡片联想、冲突配对与差异、时间胶囊、那年今日、版本历史弹窗总线、回收站到期、笔记去重计划 |
+| `notes/` | `view.ts` `heat.ts` `stats.ts` `statsInsights.ts` `related.ts` `conflicts.ts` `capsules.ts` `onThisDay.ts` `historyOpen.ts` `relatedOpen.ts` `trash.ts` `dedupe.ts` `categoryFilter.ts` `homeViewPrefs.ts` | 时间线分组/统计/标签树、热力、统计维度与洞察、卡片联想与弹窗总线、冲突配对与差异、时间胶囊、那年今日、版本历史弹窗总线、回收站到期、笔记去重计划、分类筛选、首页排序偏好 |
 | `search/` | `pinyin.ts` `searchCompletion.ts` `searchPrefs.ts` `savedSearches.ts` | 拼音/首字母派生索引、搜索框补全、最近搜索与排序偏好、主题（保存的搜索） |
-| `tags/` | `tagActions.ts` `tagCompletion.ts` `tagExport.ts` `tagFilter.ts` `tagMeta.ts` `tagRename.ts` `tagSort.ts` `tagTreeState.ts` | 标签移动/删除计划、`#` 补全、按标签导出 Markdown、侧栏标签搜索过滤、标签元数据（置顶/图标/同级顺序）、重命名/合并计划、排序纯逻辑、标签树展开状态与本地记忆 |
-| `review/` | `reviewPrefs.ts` `reviewRhythm.ts` `reviewStatus.ts` `weekly.ts` | 回顾偏好与本地盐值、回顾节律、托盘回顾态、每周回顾（含跨周回看/选周纯函数） |
+| `tags/` | `tagActions.ts` `tagCompletion.ts` `tagExport.ts` `tagFilter.ts` `tagMeta.ts` `tagRename.ts` `tagSort.ts` `tagTreeState.ts` `tagView.ts` | 标签移动/删除计划、`#` 补全、按标签导出 Markdown、侧栏标签搜索过滤、标签元数据（置顶/图标/同级顺序）、重命名/合并计划、排序纯逻辑、标签树展开状态与本地记忆、标签页排序与来源筛选视图状态 |
+| `review/` | `reviewPrefs.ts` `reviewRhythm.ts` `reviewSession.ts` `reviewStatus.ts` `weekly.ts` | 回顾偏好与本地盐值、回顾节律、回顾会话、托盘回顾态、每周回顾（含跨周回看/选周纯函数） |
 | `ai/` | `llmConfig.ts` `llm.ts` `annotation.ts` `weeklyAnnotation.ts` `llmCache.ts` | 可选大模型 API 配置校验、请求/响应纯函数与错误分类、容错 JSON 提取、批注内核（提示词 v2 + 仅对读变体/沉默哨兵/输出契约/最小片段/缓存 v2 与对读命名空间）、周记批注 L2 内核（独立两句「看见 + 一问」契约/选片段/周快照缓存 `note.annot.week.v1.*`）、本机缓存清理（ADR-0032、ADR-0033、ADR-0034） |
 | `walk/` | `walk.ts` `walkSession.ts` `guide.ts` | 循迹候选与相关度、共享线索、足迹会话持久化、本机沿途一问确定性提示（大模型批注已迁 `domain/ai/annotation.ts`）（ADR-0027、ADR-0033） |
 | `map/` | `mapTypes.ts` `mapTerms.ts` `mapNames.ts` `mapLayout.ts` `mapView.ts` `mapExport.ts` `cognitiveMap.ts` `contours.ts` `mapInsight.ts` | 认知地图建图（标签高地/内容高地/零星随记、命名清洗去重与 12 硬上限）、确定性布局与牵引边、等高线高度场、本机地形解读与可选大模型命名/解读缓存读写、画布视口数学、独立 SVG 地形导出（ADR-0028、ADR-0032、M59-01） |
 | `learn/` | `types.ts` `lessons.ts` `lessons-what.ts` `lessons-choose.ts` `lessons-how.ts` `check.ts` `progress.ts` `bridge.ts` | 学习 · 九讲内容（三卷）、学习体检题库与评分、本地已读/已练进度、讲义关键词与用户卡片桥接匹配 |
-| `transfer/` | `export.ts` `backupImport.ts` `download.ts` `zip.ts` `flomo.ts` `flomo-html.ts` `flomo-parse.ts` `backup.ts` `snapshot.ts` `attachment-blobs.ts` `attachment-format.ts` `attachment-registry.ts` `image-process.ts` | 导出/导入（预览校验、覆盖/合并、图片恢复）、无依赖 ZIP、flomo 解析、每周逻辑备份、快照格式、附件流水线与图片缓存 |
-| `prefs/` | `fontPrefs.ts` `smartPrefs.ts` `llmPrefs.ts` `shortcutPrefs.ts` `settingsNav.ts` | 字体偏好、本地智能开关、大模型配置（只存本机、默认关闭）、全局快捷键偏好、设置分类收敛 |
-| `rich/` | `richText.ts` `mention.ts` | 轻标记富文本解析/渲染/纯文本换算、`@memo` 提及标签与候选过滤（见 ADR-0018） |
+| `transfer/` | `export.ts` `backupImport.ts` `download.ts` `zip.ts` `flomo.ts` `flomo-html.ts` `flomo-parse.ts` `backup.ts` `snapshot.ts` `attachment-blobs.ts` `attachment-format.ts` `attachment-registry.ts` `image-process.ts` `exportStamp.ts` `hash.ts` `storage-facts.ts` | 导出/导入（预览校验、覆盖/合并、图片恢复）、无依赖 ZIP、flomo 解析、每周逻辑备份、快照格式、附件流水线与图片缓存、导出时间戳、SHA-256 与存储统计 |
+| `prefs/` | `accountSecurity.ts` `deviceOrder.ts` `fontPrefs.ts` `llmPrefs.ts` `networkPrefs.ts` `settingsNav.ts` `shortcutPrefs.ts` `smartPrefs.ts` | 账号安全纯校验、设备排序、字体偏好、大模型配置（只存本机、默认关闭）、网络与隐私偏好、设置分类收敛、全局快捷键偏好、本地智能开关 |
+| `about/` | `changelog.ts` `changelogDigest.ts` `releaseNotes.ts` `update.ts` | 解析 CHANGELOG、更新日志摘要、更新说明分组、桌面端更新纯状态机与移动端版本比较 |
+| `rich/` | `richText.ts` `mention.ts` `editorTagSpans.ts` | 轻标记富文本解析/渲染/纯文本换算、`@memo` 提及标签与候选过滤、编辑器内 `#标签` 区间（见 ADR-0018） |
 
 **主要读写路径**（改功能前先对号入座）：
 
@@ -80,7 +81,7 @@
 | 路径 | 内容 |
 |---|---|
 | `apps/worker/src/` | `app.ts`（Hono 路由装配）、`auth.ts` / `passkeys.ts` / `webauthn.ts` / `cbor.ts`（鉴权与 WebAuthn）、`push.ts` / `pull.ts` / `adjudicate.ts` / `notes.ts` / `setting.ts`（同步裁决）、`files.ts`（R2 附件）、`backups.ts`、`maintenance.ts`、`tokens.ts`（个人 API Token 与 capture）、`types.ts`/`util.ts`；`test/` 用 `node:sqlite` 模拟 D1 |
-| `apps/worker/migrations/` | D1 迁移 `0001`–`0004`（只增不改）；`packages/db/src/server.ts` 同步维护 |
+| `apps/worker/migrations/` | D1 迁移 `0001`–`0007`（只增不改）；`packages/db/src/server.ts` 同步维护 |
 | `packages/local-db/src/` | TS 实现：`local-db.ts`（保存点事务）、`notes-repo.ts` / `tags-index.ts` / `state-repo.ts` / `search.ts` / `history-repo.ts`、`migrations.ts`、`wasm*.ts`、`migrate.ts` |
 | `packages/local-db/rust/` | Rust 实现 `note-local-db`（rusqlite bundled + FTS5），与 TS 共用迁移 SQL（`migrations-parity.test.ts` 锁定） |
 | `apps/desktop/src-tauri/src/` | `lib.rs`（`DbActor` 与命令）、`quick.rs`（托盘/快捷键/深链/听写）、`menu.rs`、`window_state.rs` |
@@ -100,7 +101,7 @@
 | 新增/修改 Worker 接口 | `apps/worker/src/app.ts` 装配 + 领域模块；先改测试 | 先写 ADR（协议/语义变更）、`pnpm test:worker` + `pnpm test:sync` |
 | 新增 D1 迁移 | `apps/worker/migrations/NNNN_*.sql` + `packages/db/src/server.ts` | 迁移只增不改；测试用迁移文件建库；`pnpm selfhost:bundle` 刷新 `deploy/` |
 | 改本地表结构 | `packages/db/src/local.ts` + `packages/local-db/src/migrations.ts` + `rust/src/migrations.rs` | parity 测试 + `pnpm test:contract`（TS/WASM 与 Rust） |
-| 新增文案 | `apps/web/src/design/copy.ts`（设置专属放 `settingsCopy.ts`） | `copy.test.ts` 键快照 |
+| 新增文案 | `apps/web/src/design/copy.ts`（设置/账号/同步/启动/统计等按职责拆 `design/*Copy.ts`，统一并入/再导出 `COPY`） | `copy.test.ts` 键快照、`copyBoundary.test.ts` 界面层不硬编码中文 |
 | 新增设计令牌 | `apps/web/src/styles/tokens.css` + `design/tokens.ts` 同步 | `tokens.test.ts` 对比度；不得改 11 个不变量色值 |
 | 新增文档 | 放到 `docs/` 对应子目录并在 `docs/README.md` 登记一行 | `pnpm verify:guards`（断链/索引行号） |
 | 新决策 | `docs/adr/0038-*.md`（下一号） + `docs/README.md` 登记 | 协议/schema/状态机语义或产品边界变更必须先有 ADR，并同步回写 v3.0 |
@@ -110,7 +111,7 @@
 完整命令表见 `docs/commands.md`。`verify` 依次执行：
 
 1. `verify:guards` — 源码红线：单文件 ≤ 600 行（测试豁免）、无 `any` / `@ts-ignore` / `skip`、无密钥、依赖方向与 **Web 分层（`WEB_LAYER`）**、**无调试残留（`NO_CONSOLE` / `NO_DEBUGGER`）**、服务端无派生表、组件/视图无裸色值、**源码无控制字符（防二进制污染）**、**文档相对链接有效且无孤儿文档（`ORPHAN_DOC`）**、**`spec-index.md` 行号与规格标题一致**。
-2. 并行：`test:selfhost`（自部署脚本单测）、`test:release`（发版脚本单测）、`test:verify`（首屏预算纯函数单测）、`check`（Turbo：7 个包 `typecheck` + 单测，含 `tokens` / `copy` 体验守卫）、`test:sync`（Worker × 同步引擎集成收敛）、`test:contract`（LocalDb TS/WASM 与 Rust 契约，无 cargo 时 Rust 部分明确跳过）、`build`（Web / Worker 构建）。
+2. 并行：`test:selfhost`（自部署脚本单测）、`test:release`（发版脚本单测）、`test:verify`（首屏预算纯函数单测）、`check`（Turbo：7 个包 `typecheck` + 单测，含 `tokens` / `copy` / `copyBoundary` 体验守卫）、`test:sync`（Worker × 同步引擎集成收敛）、`test:contract`（LocalDb TS/WASM 与 Rust 契约，无 cargo 时 Rust 部分明确跳过）、`build`（Web / Worker 构建）。
 3. `verify:budget` — 按 `dist/manifest.json` 的入口静态闭包统计首屏 JS gzip ≤ 200KB、CSS ≤ 15KB（懒加载分块单列参考；阈值未变，见 ADR-0022）。
 
 独立命令：`pnpm test:e2e`（Playwright）、`pnpm test:bench`、`pnpm screenshot`、`pnpm desktop:release`、`pnpm selfhost*`。
@@ -127,7 +128,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
   │   ├─ deploy.md / release.md          部署与发布
   │   ├─ product/invariants.md           体验不变量 E1–E10 与守卫位置
   │   ├─ design/visual-system.md         视觉系统「纸 · 墨 · 金」与样式文件地图
-  │   ├─ adr/0001…0032                   架构决策记录
+  │   ├─ adr/0001…0037                   架构决策记录
   │   ├─ tasks/README.md + tasks/*.md    任务卡索引与模板
   │   ├─ reports/ · metrics/ · M8-plan.md · ROADMAP.md
   │   └─ archive/                        历史归档（只读）

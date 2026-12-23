@@ -8,20 +8,33 @@ interface PendingCall {
   isOp: boolean;
 }
 
+/** SQLite Worker 的最小端口：便于在单测中注入假 Worker，而不启动真实 sqlite-wasm。 */
+export interface SqliteWorkerPort {
+  onmessage: ((ev: MessageEvent<WorkerResponse>) => void) | null;
+  onerror: ((ev: ErrorEvent) => void) | null;
+  postMessage(message: WorkerRequest): void;
+  terminate(): void;
+}
+
 export class SqliteWorkerClient {
-  private readonly worker: Worker;
+  private readonly worker: SqliteWorkerPort;
   private nextId = 1;
   private readonly pending = new Map<number, PendingCall>();
   onStorageEvent: ((full: boolean) => void) | null = null;
   private closed = false;
 
-  constructor() {
-    this.worker = new Worker(new URL('./sqlite-worker.ts', import.meta.url), { type: 'module' });
-    this.worker.onmessage = (ev: MessageEvent<WorkerResponse>) => this.handle(ev.data);
+  constructor(port?: SqliteWorkerPort) {
+    this.worker = port ?? new Worker(new URL('./sqlite-worker.ts', import.meta.url), { type: 'module' });
+    this.worker.onmessage = (ev) => this.handle(ev.data);
     this.worker.onerror = () => {
-      for (const call of this.pending.values()) call.reject(new Error('本地库 Worker 异常'));
-      this.pending.clear();
+      this.rejectPending('本地库 Worker 异常');
     };
+  }
+
+  private rejectPending(message: string): void {
+    const err = new Error(message);
+    for (const call of this.pending.values()) call.reject(err);
+    this.pending.clear();
   }
 
   private handle(res: WorkerResponse): void {
@@ -81,12 +94,12 @@ export class SqliteWorkerClient {
   close(): void {
     if (this.closed) return;
     this.closed = true;
+    this.rejectPending('本地库已关闭');
     try {
       this.worker.postMessage({ id: 0, type: 'close' } satisfies WorkerRequest);
     } catch {
       // ignore
     }
     this.worker.terminate();
-    this.pending.clear();
   }
 }

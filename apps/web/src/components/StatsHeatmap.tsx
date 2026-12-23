@@ -1,6 +1,7 @@
 /** 统计页年度热力（365 天）：周列布局、月份刻度、点按日期筛选与方向键漫游。 */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { heatCellAria, heatCellTitle } from '../design/copy.ts';
+import { monthLabel } from '../design/viewLazyCopy.ts';
 import type { HeatCell } from '../domain/notes/heat.ts';
 
 /** 档位相对 --accent 的混色比例（0 档为淡纸底线） */
@@ -26,7 +27,7 @@ function buildWeeks(cells: HeatCell[]): HeatWeekCol[] {
   let month: string | null = null;
   for (const cell of cells) {
     days.push(cell);
-    if (cell.date.slice(8, 10) === '01') month = `${Number(cell.date.slice(5, 7))}月`;
+    if (cell.date.slice(8, 10) === '01') month = monthLabel(Number(cell.date.slice(5, 7)));
     if (days.length === 7) {
       weeks.push({ days, month });
       days = [];

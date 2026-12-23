@@ -1,5 +1,6 @@
 /** 本期观察：把统计数字翻译成有意义的发现与下一步提示。 */
-import { COPY, WEEKDAY_SHORT } from '../../design/copy.ts';
+import { COPY } from '../../design/copy.ts';
+import { weekdayShort } from '../../design/viewLazyCopy.ts';
 import {
   statsMonthPulseHeadline,
   statsMonthPulseText,
@@ -23,7 +24,7 @@ interface Props {
 
 export function StatsInsights({ overview, pulse, rhythm, topTag, onTag }: Props) {
   const weekdayLabel =
-    rhythm.peakWeekday !== null && rhythm.peakWeekdayCount > 0 ? `周${WEEKDAY_SHORT[rhythm.peakWeekday]}` : null;
+    rhythm.peakWeekday !== null && rhythm.peakWeekdayCount > 0 ? weekdayShort(rhythm.peakWeekday) : null;
   const rhythmSharePct = Math.round(rhythm.peakPeriodShare * 100);
 
   return (

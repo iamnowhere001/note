@@ -1,8 +1,24 @@
 /** Hash 路由与本地偏好读取（纯函数，无 React 依赖） */
-import type { NavKey } from '../components/Sidebar.tsx';
 import { isDateKey } from '../domain/notes/heat.ts';
 import { weekKeyFromDate } from '../domain/review/weekly.ts';
 import { isNoteCategory, type NoteCategory } from '../domain/notes/categoryFilter.ts';
+
+/** 顶层导航键：路由与侧栏/托盘共用，定义在 app 层避免路由反向依赖界面组件 */
+export type NavKey =
+  | 'all'
+  | 'review'
+  | 'weekly'
+  | 'conflicts'
+  | 'random'
+  | 'map'
+  | 'learn'
+  | 'stats'
+  | 'trash'
+  | 'settings'
+  | 'tag'
+  | 'topic'
+  | 'capsules'
+  | 'onthisday';
 
 export interface Route {
   view: NavKey;
@@ -90,6 +106,19 @@ export function parseHash(hash: string): Route {
   }
   if (h.startsWith('/note/')) return { ...empty('all'), focusId: safeDecode(h.slice(6)) };
   return empty();
+}
+
+/** 视图切换 key：用于视图入场动画与滚动重置（日期/分类筛选与标签/主题/周/学习深链各自独立） */
+export function viewKeyOf(route: Route): string {
+  const activeDate = route.view === 'all' ? route.dateKey : null;
+  const activeCategory = route.view === 'all' ? route.categoryKey : null;
+  if (activeDate !== null) return `date:${activeDate}`;
+  if (activeCategory !== null) return `category:${activeCategory}`;
+  if (route.view === 'tag') return `tag:${route.tagKey}`;
+  if (route.view === 'topic') return `topic:${route.topicId}`;
+  if (route.view === 'weekly') return `weekly:${route.weekKey ?? 'current'}`;
+  if (route.view === 'learn') return `learn:${route.learnId ?? 'map'}`;
+  return route.view;
 }
 
 export function readStored(key: string, fallback: string): string {

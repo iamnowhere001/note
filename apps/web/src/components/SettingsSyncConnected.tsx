@@ -9,11 +9,13 @@ import {
   syncLastLabel,
 } from '../design/settingsCopy.ts';
 import {
+  PAIR_REGENERATE_NOTE,
   pairRemainingLabel,
   serverStackLabel,
+  serverVersionLabel,
   spaceUsedLabel,
   syncDevicesGroupLabel,
-} from '../design/settingsSyncCopy.ts';
+} from '../design/settingsSyncViewCopy.ts';
 import { downloadBytes } from '../domain/transfer/download.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { useServerHealth } from '../hooks/useServerHealth.ts';
@@ -223,7 +225,7 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
   const detailParts: string[] = [];
   if (healthOk) {
     detailParts.push(serverStackLabel(health.runtime, health.region));
-    if (health.version) detailParts.push(`版本 ${health.version}`);
+    if (health.version) detailParts.push(serverVersionLabel(health.version));
     if (health.latencyMs !== undefined) {
       const latency = formatLatencyMs(health.latencyMs);
       if (latency) detailParts.push(latency);
@@ -293,7 +295,7 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
               <code className="settings-url">{pair.link}</code>
               <p className="settings-footnote">
                 {pairRemainingLabel(pair.expiresAt, now)}
-                {pairExpired ? '' : ' · 重新生成会让旧链接失效。'}
+                {pairExpired ? '' : PAIR_REGENERATE_NOTE}
               </p>
               <div className="settings-deploy-actions">
                 <button type="button" className="btn btn-line btn-sm" onClick={() => void copyPair()}>

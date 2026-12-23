@@ -190,6 +190,25 @@ export function statsDateLabel(date: string, now: number): string {
   return y === new Date(now).getFullYear() ? base : `${y}年${base}`;
 }
 
+/** 日签年份前缀：2026 年 */
+export function folioYearLabel(year: number | string): string {
+  return `${year} 年`;
+}
+
+export function composerCountLabel(count: number): string {
+  return `已输入 ${count} 字`;
+}
+
+/** 输入台可见字数：带单位，避免只看到一个孤零零的数字 */
+export function composerCountShort(count: number): string {
+  return `${count} 字`;
+}
+
+/** 发送键快捷键提示：按平台显示 ⌘ / Ctrl */
+export function composerHintFor(modifier: string): string {
+  return `${modifier} Enter 记下 · Enter 换行`;
+}
+
 export function statsStreakHint(longest: number): string {
   return longest > 0 ? `最长 ${longest} 天` : '从今天开始';
 }

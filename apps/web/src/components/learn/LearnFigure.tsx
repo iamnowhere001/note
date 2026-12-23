@@ -1,3 +1,4 @@
+import { LEARN_FIGURE_COPY } from '../../design/learnFigureCopy.ts';
 import type { LearnFigure as Figure } from '../../domain/learn/types.ts';
 
 /** 讲义图示：steps（阶梯/流程）、layers（层级/冰山）、pair（对照）、triad（三支柱）四种版式 */
@@ -6,7 +7,7 @@ export function LearnFigure({ figure }: { figure: Figure }) {
     <figure className={`learn-figure learn-figure-${figure.kind}`}>
       <div className="learn-figure-head">
         <span className="learn-figure-kicker" aria-hidden="true">
-          图
+          {LEARN_FIGURE_COPY.learnFigureKicker}
         </span>
         <span className="learn-figure-title">{figure.title}</span>
       </div>

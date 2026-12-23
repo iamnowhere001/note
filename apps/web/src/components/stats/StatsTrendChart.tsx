@@ -2,15 +2,10 @@
 import { useMemo } from 'react';
 import type { EChartsCoreOption } from 'echarts/core';
 import { statsTrendAria, statsTrendTip } from '../../design/statsCopy.ts';
+import { statsCompactNumber, statsTrendAverageLabel } from '../../design/viewLazyCopy.ts';
 import type { SeriesBucket } from '../../domain/notes/stats.ts';
 import { EChart } from './EChart.tsx';
 import { alpha, useChartPalette } from './chartTheme.ts';
-
-function compactNumber(value: number): string {
-  if (value >= 10000) return `${(value / 10000).toFixed(value >= 100000 ? 0 : 1)}万`;
-  if (value >= 1000) return `${(value / 1000).toFixed(1)}千`;
-  return value.toLocaleString('zh-CN');
-}
 
 interface Props {
   year: number;
@@ -75,7 +70,7 @@ export function StatsTrendChart({ year, buckets, metric, selectedKey, onSelect }
           color: palette.inkMuted,
           fontSize: 10,
           fontFamily: palette.fontSans,
-          formatter: (value: number) => (value > 0 ? compactNumber(value) : ''),
+          formatter: (value: number) => (value > 0 ? statsCompactNumber(value) : ''),
         },
         splitLine: { lineStyle: { color: palette.line, type: 'dashed' } },
       },
@@ -130,7 +125,7 @@ export function StatsTrendChart({ year, buckets, metric, selectedKey, onSelect }
                     color: palette.inkMuted,
                     fontSize: 10,
                     fontFamily: palette.fontSans,
-                    formatter: `有记录月均 ${compactNumber(Math.round(average))}`,
+                    formatter: statsTrendAverageLabel(Math.round(average)),
                   },
                   data: [{ yAxis: average }],
                 }

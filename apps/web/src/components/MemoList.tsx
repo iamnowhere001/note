@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { COPY, dayFolioCount } from '../design/copy.ts';
+import { COPY, dayFolioCount, folioYearLabel } from '../design/copy.ts';
 import type { DayGroup, NoteView } from '../domain/notes/view.ts';
 import { BackTop } from './BackTop.tsx';
 import { MemoCard } from './MemoCard.tsx';
@@ -129,7 +129,7 @@ function MemoListInner({
                   <span className="day-head-text" aria-hidden="true">
                     <span className="day-head-title">{g.folio.title}</span>
                     <span className="day-head-sub tabular">
-                      {g.folio.year ? `${g.folio.year} 年 · ` : ''}
+                      {g.folio.year ? `${folioYearLabel(g.folio.year)} · ` : ''}
                       {dayFolioCount(g.notes.length)}
                     </span>
                   </span>

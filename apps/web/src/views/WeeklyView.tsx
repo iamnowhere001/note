@@ -25,6 +25,7 @@ import {
   weeklyTagsMeta,
   weeklyTopTagHint,
 } from '../design/copy.ts';
+import { weekdayShort } from '../design/viewLazyCopy.ts';
 import { MemoCard } from '../components/MemoCard.tsx';
 import { WeeklyAnnotation } from '../components/WeeklyAnnotation.tsx';
 import {
@@ -357,7 +358,7 @@ export function WeeklyView({ notes, now, userKey, weekKey = null, onWeek, onDate
               </div>
               <div className="weekly-heat" role="group" aria-label={weeklyHeatSummary(review.activeDays)}>
                 {review.days.map((cell, i) => {
-                  const weekday = `周${WEEKDAY_SHORT[i]}`;
+                  const weekday = weekdayShort(i);
                   const future = cell.date > today;
                   const isToday = cell.date === today;
                   const isPeak = cell.count > 0 && cell.count === maxDayCount;

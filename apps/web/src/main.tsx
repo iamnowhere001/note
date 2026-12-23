@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { CaptureApp } from './capture/CaptureApp.tsx';
 import { bootWebStore, type BootPhase, type BootResult } from './app/bootstrap.ts';
+import { BOOT_COPY } from './design/copy.ts';
 import { guardDesktopInput, markRuntime } from './app/desktop.ts';
 import { initPwaInstall, parseShareText, registerServiceWorker } from './app/pwa.ts';
 import './styles.css';
@@ -18,15 +19,15 @@ declare global {
 }
 
 const BOOT_TEXT: Record<BootPhase, string> = {
-  opening: '正在打开本地数据…',
-  waiting: '另一个标签页正在使用本地数据，关闭它后这里会自动接管…',
-  migrating: '正在迁移旧版本地数据…',
-  ready: '正在打开本地数据…',
-  fallback: '正在打开本地数据…',
+  opening: BOOT_COPY.opening,
+  waiting: BOOT_COPY.waiting,
+  migrating: BOOT_COPY.migrating,
+  ready: BOOT_COPY.ready,
+  fallback: BOOT_COPY.fallback,
 };
 
 const root = document.getElementById('root');
-if (!root) throw new Error('找不到 #root 挂载点');
+if (!root) throw new Error(BOOT_COPY.rootMissing);
 
 const bootEl = document.getElementById('boot');
 

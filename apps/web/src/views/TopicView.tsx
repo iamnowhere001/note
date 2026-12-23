@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { COPY, topicSummary } from '../design/copy.ts';
+import { BACK_TIMELINE_LABEL } from '../design/viewLazyCopy.ts';
 import { IconArrowLeft, IconBook } from '../components/Icon.tsx';
 import { MemoList } from '../components/MemoList.tsx';
 import type { SavedSearch } from '../domain/search/savedSearches.ts';
@@ -59,7 +60,7 @@ export function TopicView({ topicId, topics, search, now, onTag, onBack }: Props
           <div className="page-head-actions">
             <button type="button" onClick={onBack} className="btn btn-text btn-sm">
               <IconArrowLeft size={14} />
-              {COPY.back}时间线
+              {BACK_TIMELINE_LABEL}
             </button>
           </div>
         </div>
@@ -85,7 +86,7 @@ export function TopicView({ topicId, topics, search, now, onTag, onBack }: Props
         <div className="page-head-actions">
           <button type="button" onClick={onBack} className="btn btn-text btn-sm">
             <IconArrowLeft size={14} />
-            {COPY.back}时间线
+            {BACK_TIMELINE_LABEL}
           </button>
         </div>
       </div>
