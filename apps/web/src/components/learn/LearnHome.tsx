@@ -34,15 +34,8 @@ export function LearnHome({ progress, lastCheck, onOpenLesson, onRandom, onCheck
     <div className="learn-page learn-home">
       <header className="learn-cover">
         <div className="learn-cover-copy">
-          <p className="learn-cover-kicker">{COPY.learnCoverKicker}</p>
-          <h1 className="learn-cover-title">
-            {COPY.navLearn}
-            <span className="learn-cover-mark" aria-hidden="true">
-              。
-            </span>
-          </h1>
+          <h1 className="learn-cover-title">{COPY.navLearn}</h1>
           <p className="learn-cover-quote">{COPY.learnQuote}</p>
-          <p className="learn-cover-sub">{COPY.learnCoverSub}</p>
           <div className="learn-cover-actions">
             <button type="button" className="btn btn-primary" onClick={() => onOpenLesson(next.id)}>
               {ctaLabel}

@@ -53,15 +53,6 @@
     color: var(--ink);
   }
 
-  /* 品牌句点：呼应主页侧栏的 note. */
-  .settings-rail-title::after {
-    content: '';
-    width: 4px;
-    height: 4px;
-    border-radius: 999px;
-    background: var(--accent);
-  }
-
   .settings-nav,
   .settings-nav-group {
     display: flex;
@@ -217,19 +208,6 @@
     letter-spacing: 0.02em;
     line-height: 1.3;
     color: var(--ink);
-  }
-
-  /* 顶部小金签：呼应主输入台左上角的书签条 */
-  .settings-pane-title::before {
-    content: '';
-    position: absolute;
-    top: -11px;
-    left: 0;
-    width: 28px;
-    height: 2px;
-    border-radius: 0 0 2px 2px;
-    background: var(--accent);
-    opacity: 0.55;
   }
 
   .settings-pane-sub {
@@ -2848,12 +2826,6 @@
 
     .settings-pane-title {
       font-size: 22px;
-    }
-
-    .settings-pane-title::before {
-      top: -9px;
-      width: 22px;
-      height: 2px;
     }
 
     .settings-pane-body {

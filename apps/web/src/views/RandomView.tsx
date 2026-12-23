@@ -299,10 +299,7 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
     <div className="walk-page pb-10">
       <div className="page-head">
         <div className="page-head-main">
-          <h1 className="page-title">
-            {COPY.randomTitle} <span className="text-[var(--ink-muted)]">·</span>{' '}
-            <span className="text-[var(--accent)]">{scopeTag ? `#${scopeTag}` : COPY.randomAll}</span>
-          </h1>
+          <h1 className="page-title">{COPY.randomTitle}</h1>
           {current !== null && !summaryOpen ? (
             <p className="page-sub tabular">
               {walkStepLabel(trail.length)} · {modeLabel(mode)}

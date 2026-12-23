@@ -2,9 +2,7 @@
 
 export const LEARN_COPY = {
   navLearn: '学习',
-  learnCoverKicker: '学习 · 九讲',
   learnQuote: '我们塑造了工具，工具也塑造了我们。',
-  learnCoverSub: '九讲，关于什么是学习、学习什么，以及如何更高效地学。',
   learnStart: '从第一讲开始',
   learnContinue: '继续读',
   learnRestart: '从头再读',

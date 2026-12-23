@@ -44,19 +44,6 @@
       box-shadow 260ms var(--ease);
   }
 
-  /* 顶部小金签：像夹在纸页上的一枚书签，呼应置顶卡片左侧的金条 */
-  .composer::before {
-    content: '';
-    position: absolute;
-    top: -1px;
-    left: 26px;
-    width: 40px;
-    height: 2px;
-    border-radius: 0 0 2px 2px;
-    background: var(--accent);
-    opacity: 0.55;
-  }
-
   /* 聚焦：柔和的琥珀光环代替粗金双边，像纸面被一束暖光照到 */
   .composer:focus-within {
     border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
