@@ -2,6 +2,7 @@
 import { HARD_LENGTH_LIMIT, MAX_ATTACHMENTS } from '@note/core';
 import { SETTINGS_COPY } from './settingsCopy.ts';
 import { CATEGORY_COPY } from './categoryCopy.ts';
+import { COMPOSER_COPY } from './composerCopy.ts';
 import { VIEWER_COPY } from './viewerCopy.ts'; import { LEARN_COPY } from './learnCopy.ts';
 import { WALK_COPY } from './walkCopy.ts';
 import { MAP_COPY } from './mapCopy.ts';
@@ -167,6 +168,7 @@ export const COPY = {
   revealInFinder: '在访达中显示',
   more: '更多',
   navAll: '全部笔记',
+  backTop: '回到顶部',
   navReview: '每日回顾',
   navWeekly: '每周回顾',
   navRandom: '随机漫步',
@@ -438,25 +440,6 @@ export const COPY = {
   statsNoTags: '还没有标签。在正文里写 #标签 即可。',
   captureInput: '快捷记录内容',
   captureTagTip: '在正文中直接输入 #标签',
-  composerAddTag: '# 标签',
-  composerTagEdit: '修改将自动加上的标签',
-  composerTagAdd: '添加标签',
-  composerAddImage: '图片',
-  composerHint: '⌘ Enter 记下 · Enter 换行',
-  composerFormat: '格式',
-  composerBold: '加粗',
-  composerUnderline: '下划线',
-  composerStrike: '删除线',
-  composerBulletList: '无序列表',
-  composerOrderedList: '有序列表',
-  composerDivider: '分割线',
-  composerMention: '@ 提及卡片',
-  composerCreateTag: '创建新标签',
-  composerCreateTagMeta: '新',
-  composerTagCompletion: '标签补全',
-  mentionPickerLabel: '提及一张卡片',
-  mentionOpen: '查看被提及的卡片',
-  mentionUntitled: '无标题卡片',
   loginTitle: '连接你的 note 服务器',
   loginEmail: '邮箱',
   loginPassword: '密码',
@@ -504,12 +487,23 @@ export const COPY = {
   clearImageCache: '清理图片缓存',
   ...SETTINGS_COPY,
   ...CATEGORY_COPY,
+  ...COMPOSER_COPY,
   ...VIEWER_COPY, ...LEARN_COPY, ...WALK_COPY, ...MAP_COPY,
 ...TRASH_COPY, ...STATS_COPY,
 } as const;
 
 export function composerCountLabel(count: number): string {
   return `已输入 ${count} 字`;
+}
+
+/** 输入台可见字数：带单位，避免只看到一个孤零零的数字 */
+export function composerCountShort(count: number): string {
+  return `${count} 字`;
+}
+
+/** 发送键快捷键提示：按平台显示 ⌘ / Ctrl */
+export function composerHintFor(modifier: string): string {
+  return `${modifier} Enter 记下 · Enter 换行`;
 }
 
 export const WEEKDAY_SHORT = ['一', '二', '三', '四', '五', '六', '日'] as const;

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { COPY, WEEKDAY_SHORT } from '../design/copy.ts';
+import { COPY } from '../design/copy.ts';
+import { modifierKeyLabel } from '../domain/prefs/shortcutPrefs.ts';
 import { IconHome, IconMenu, IconSearch } from './Icon.tsx';
 
 export interface TopCrumb {
@@ -13,7 +14,7 @@ export interface TopBarProps {
   showError: boolean;
   /** 设置页等宽版面：与主内容列同宽对齐 */
   wide?: boolean;
-  /** 标签页面包屑（参考 flomo）：主页图标 / 各级标签；为空时左侧显示日期 */
+  /** 标签页面包屑（参考 flomo）：主页图标 / 各级标签 */
   crumbs?: TopCrumb[];
   /** 当前标签页面包屑尾部的「∨」菜单入口（置顶/排序/来源/多选/导出/删除） */
   crumbMenu?: ReactNode;
@@ -25,11 +26,6 @@ export interface TopBarProps {
   onSearch: () => void;
 }
 
-
-function todayLabel(): { date: string; weekday: string } {
-  const d = new Date();
-  return { date: `${d.getMonth() + 1}月${d.getDate()}日`, weekday: `周${WEEKDAY_SHORT[(d.getDay() + 6) % 7]}` };
-}
 
 function Crumbs({ crumbs, onHome, onCrumb, crumbMenu, className }: { crumbs: TopCrumb[]; onHome: () => void; onCrumb?: (key: string) => void; crumbMenu?: ReactNode; className: string }) {
   return (
@@ -82,6 +78,7 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
   const dot = syncError && showError ? 'bg-[var(--danger)]' : statusText === COPY.syncDone ? 'bg-[var(--accent)]' : 'bg-[var(--ink-muted)] opacity-60';
   const width = wide ? 'max-w-[1080px]' : 'max-w-[760px]';
   const hasCrumbs = !!crumbs && crumbs.length > 0;
+  const mod = modifierKeyLabel(typeof navigator === 'undefined' ? '' : navigator.platform);
   return (
     <header
       ref={headerRef}
@@ -102,14 +99,8 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
             </button>
           )}
         </div>
-        {hasCrumbs ? (
+        {hasCrumbs && (
           <Crumbs crumbs={crumbs ?? []} onHome={onHome} onCrumb={onCrumb} crumbMenu={crumbMenu} className="hidden md:flex" />
-        ) : (
-          <time data-tauri-drag-region className="masthead hidden select-none md:flex">
-            <span className="masthead-date">{todayLabel().date}</span>
-            <span className="masthead-rule" aria-hidden="true" />
-            <span className="masthead-week">{todayLabel().weekday}</span>
-          </time>
         )}
         <div className="ml-auto flex min-h-[36px] items-center gap-2">
           <button
@@ -120,7 +111,7 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
             <IconSearch size={14} />
             <span>{COPY.searchTitle}</span>
             <span className="kbd" aria-hidden="true">
-              ⌘K
+              {mod}K
             </span>
           </button>
           <span

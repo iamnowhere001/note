@@ -140,6 +140,18 @@
     font-size: 13px;
   }
 
+  .lightbox-load-btn {
+    border: 1px solid var(--viewer-surface-hover);
+    color: var(--viewer-ink);
+    font: inherit;
+    cursor: pointer;
+    transition: background-color var(--dur-fast) ease;
+  }
+
+  .lightbox-load-btn:hover {
+    background: var(--viewer-surface-hover);
+  }
+
   .lightbox-bar {
     position: absolute;
     left: 50%;

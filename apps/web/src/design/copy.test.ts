@@ -4,6 +4,8 @@ import {
   COPY,
   PLACEHOLDERS,
   categoryLabel,
+  composerCountShort,
+  composerHintFor,
   imageCounterLabel,
   dateFilterSummary,
   dateWeekday,
@@ -571,6 +573,16 @@ describe('学习模块文案模板', () => {
         { label: '用对方法', percent: 56 },
       ]),
     ).toBe('上次画像：看透机制 33% · 选对内容 44% · 用对方法 56%');
+  });
+
+  it('主页面细节文案：字数带单位、快捷键随平台、回到顶部与拖图提示', () => {
+    expect(composerCountShort(12)).toBe('12 字');
+    expect(composerCountShort(0)).toBe('0 字');
+    expect(composerHintFor('⌘')).toBe('⌘ Enter 记下 · Enter 换行');
+    expect(composerHintFor('Ctrl')).toBe('Ctrl Enter 记下 · Enter 换行');
+    expect(COPY.composerHint).toBe(composerHintFor('⌘'));
+    expect(COPY.backTop).toBe('回到顶部');
+    expect(COPY.composerDropImage).toBe('松开以添加图片');
   });
 
   it('学习体检画像一句话：全成形优先、全平说一样稳、否则点出底子与短板', () => {

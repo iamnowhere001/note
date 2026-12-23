@@ -6,6 +6,7 @@ import { TopBar } from './components/TopBar.tsx';
 import { TagCrumbMenu } from './components/TagCrumbMenu.tsx';
 import { Composer } from './components/Composer.tsx';
 import { ComposerDock } from './components/ComposerDock.tsx';
+import { scrollPageTop } from './app/scroll.ts';
 import { SmartPrefsProvider } from './components/SmartPrefs.tsx';
 import { RichCandidatesProvider } from './components/rich/RichCandidates.tsx';
 import { SearchOverlay } from './components/SearchOverlay.tsx';
@@ -52,6 +53,7 @@ import { filterByCategory, countByCategory } from './domain/notes/categoryFilter
 import { onThisDayCount, onThisDayGroups } from './domain/notes/onThisDay.ts';
 import { subscribeHistoryDialog } from './domain/notes/historyOpen.ts';
 import { useSidebarDrawer, useViewScrollReset } from './hooks/useAppChrome.ts';
+import { useFreshNote } from './hooks/useFreshNote.ts';
 import { useNoteHistory } from './hooks/useNoteHistory.ts';
 import { useNotesSnapshot } from './hooks/useNotesSnapshot.ts';
 
@@ -82,9 +84,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const [searchOpen, setSearchOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [focusTick, setFocusTick] = useState(0);
-  const [placeholderIndex, setPlaceholderIndex] = useState(0);
-  const [freshId, setFreshId] = useState<string | null>(null);
-  const freshTimer = useRef<number | null>(null);
+  const { placeholderIndex, freshId, onNoteCreated } = useFreshNote();
   // 桌面指针设备：打开首页即把光标放进输入台（触屏不自动聚焦，避免一进页面就弹键盘）
   const [finePointer] = useState(() => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
   const [sharePrefill, setSharePrefill] = useState<string | null>(shareText ?? null);
@@ -95,13 +95,6 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const isDesktop = store.kind === 'desktop';
   useEffect(() => store.subscribeStorage(setStorageFull), [store]);
   useEffect(() => subscribeHistoryDialog(setHistoryNoteId), []);
-  useEffect(
-    () => () => {
-      if (freshTimer.current !== null) window.clearTimeout(freshTimer.current);
-    },
-    [],
-  );
-
   // 菜单栏「今日是否已回顾」小标记（M7-05）：桌面端把本地记录同步到托盘；Web 端无托盘不做事
   useEffect(() => {
     if (!isTauri()) return;
@@ -119,8 +112,11 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   }, []);
 
   const navigate = useCallback((hash: string) => {
-    if (location.hash === hash) setRoute(parseHash(hash));
-    else location.hash = hash;
+    if ((location.hash || '#/') === hash) {
+      // 再次点击当前已激活的导航（品牌名 / 全部笔记 / 当前标签）：回到页面顶部
+      setRoute(parseHash(hash));
+      scrollPageTop();
+    } else location.hash = hash;
   }, []);
 
   const sync = useSync({
@@ -225,15 +221,6 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   useFocusNote({ focusId: route.focusId, version, showToast });
 
   // —— 本地写操作（永远先写本地，云端在后台追）——
-  const onNoteCreated = useCallback(
-    (id: string) => {
-      setPlaceholderIndex((i) => i + 1);
-      setFreshId(id);
-      if (freshTimer.current !== null) window.clearTimeout(freshTimer.current);
-      freshTimer.current = window.setTimeout(() => setFreshId(null), 1600);
-    },
-    [],
-  );
   const { createNote, onPin, onEdit, onDelete, onDeleteMany, onAddTagMany, onRestore, onDeleteForever, onEmptyTrash, onResolveConflict, onTag } = useNoteActions({
     engine,
     store,

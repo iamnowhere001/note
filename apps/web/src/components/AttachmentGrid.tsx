@@ -2,36 +2,30 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as Reac
 import { useDialogA11y } from './ui/useDialogA11y.ts';
 import { createPortal } from 'react-dom';
 import { COPY, imageCounterLabel, imageThumbLabel } from '../design/copy.ts';
-import { loadAttachmentUrl } from '../store/attachments.ts';
+import { NETWORK_COPY } from '../design/networkCopy.ts';
+import { useAttachmentUrl } from '../hooks/useAttachmentUrl.ts';
 import lightboxCss from '../styles/lightbox.css?inline';
 import { IconChevron, IconClose, IconFit, IconRotate, IconZoomIn, IconZoomOut } from './Icon.tsx';
 
 const ZOOM_STEPS = [1, 1.5, 2, 3, 4] as const;
 const SWIPE_THRESHOLD = 48;
 
-function useAttachmentUrl(id: string, kind: 'orig' | 'thumb'): { url: string | null; error: string | null } {
-  const [url, setUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    setError(null);
-    loadAttachmentUrl(id, kind)
-      .then((u) => {
-        if (!cancelled) setUrl(u);
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : COPY.imageLoadFailed);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [id, kind]);
-  return { url, error };
-}
-
 function Thumb({ id, index, total, onOpen }: { id: string; index: number; total: number; onOpen?: () => void }) {
-  const { url, error } = useAttachmentUrl(id, 'thumb');
+  const { url, error, blocked, load } = useAttachmentUrl(id, 'thumb');
   if (!url) {
+    if (blocked) {
+      return (
+        <button
+          type="button"
+          onClick={load}
+          aria-label={NETWORK_COPY.imageBlockedAria}
+          className="flex h-24 w-24 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[var(--radius-sm)] border border-dashed border-[var(--line-strong)] bg-[var(--surface-2)] p-1 text-center text-[11px] leading-snug text-[var(--ink-muted-strong)] transition-colors hover:border-[var(--accent)]"
+        >
+          <span>{NETWORK_COPY.imageBlockedTitle}</span>
+          <span className="text-[var(--accent)]">{NETWORK_COPY.imageBlockedAction}</span>
+        </button>
+      );
+    }
     return (
       <div className="flex h-24 w-24 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--line-hair)] bg-[var(--surface-2)] p-1 text-center text-[11px] text-[var(--ink-muted)]">
         {error ?? COPY.imageLoading}
@@ -69,7 +63,7 @@ interface LightboxProps {
 function Lightbox({ ids, index, onNavigate, onClose }: LightboxProps) {
   const id = ids[index]!;
   const total = ids.length;
-  const { url, error } = useAttachmentUrl(id, 'orig');
+  const { url, error, blocked, load } = useAttachmentUrl(id, 'orig');
   const [zoomIdx, setZoomIdx] = useState(0);
   const [rotate, setRotate] = useState(0);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -238,6 +232,17 @@ function Lightbox({ ids, index, onNavigate, onClose }: LightboxProps) {
             onPointerCancel={endDrag}
             onClick={stop}
           />
+        ) : blocked ? (
+          <button
+            type="button"
+            className="lightbox-placeholder lightbox-load-btn"
+            onClick={(e) => {
+              stop(e);
+              load();
+            }}
+          >
+            {NETWORK_COPY.imageLoadOriginalAction}
+          </button>
         ) : (
           <div className="lightbox-placeholder" onClick={stop}>
             {error ?? COPY.imageLoading}

@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { HARD_LENGTH_LIMIT, SOFT_LENGTH_HINT } from '@note/core';
-import { composerCountLabel, COPY, lengthLimitOver, placeholderAt } from '../design/copy.ts';
+import { composerCountLabel, composerCountShort, composerHintFor, COPY, lengthLimitOver, placeholderAt } from '../design/copy.ts';
+import { modifierKeyLabel } from '../domain/prefs/shortcutPrefs.ts';
 import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
 import type { MentionTarget } from '../domain/rich/mention.ts';
 import { escapeRichText, isRichEmpty, richVisibleLength } from '../domain/rich/richText.ts';
@@ -64,6 +65,8 @@ export function Composer({
   const [capsuleDate, setCapsuleDate] = useState('');
   const [formatOpen, setFormatOpen] = useState(false);
   const [formatState, setFormatState] = useState<FormatState>(INITIAL_FORMAT_STATE);
+  const [dragOver, setDragOver] = useState(false);
+  const mod = modifierKeyLabel(typeof navigator === 'undefined' ? '' : navigator.platform);
   const seedOnly = seedValue.length > 0 && value.trim() === seedValue.trim();
 
   // 草稿落盘防抖：每次按键同步写 localStorage 会在 WKWebView 主线程触发磁盘写；停顿后再写，清空/仅剩默认标签草稿立即生效
@@ -150,8 +153,42 @@ export function Composer({
     window.requestAnimationFrame(() => editorRef.current?.focusEnd());
   };
 
+  const onDragOver = (e: DragEvent<HTMLElement>) => {
+    if (!Array.from(e.dataTransfer.types).includes('Files')) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    if (!dragOver) setDragOver(true);
+  };
+
+  const onDragLeave = (e: DragEvent<HTMLElement>) => {
+    const next = e.relatedTarget;
+    if (next instanceof Node && e.currentTarget.contains(next)) return;
+    setDragOver(false);
+  };
+
+  const onDrop = (e: DragEvent<HTMLElement>) => {
+    if (!Array.from(e.dataTransfer.types).includes('Files')) return;
+    e.preventDefault();
+    setDragOver(false);
+    const files = Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith('image/'));
+    if (files.length > 0) void addFiles(files);
+  };
+
+  const hasHints = length > SOFT_LENGTH_HINT || tooLong || capsuleOn;
+
   return (
-    <section className="composer" aria-label={COPY.composerRegion}>
+    <section
+      className="composer"
+      aria-label={COPY.composerRegion}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+    >
+      {dragOver && (
+        <div className="capture-drop-overlay" aria-hidden="true">
+          {COPY.composerDropImage}
+        </div>
+      )}
       <RichEditor
         ref={editorRef}
         value={value}
@@ -164,6 +201,7 @@ export function Composer({
         mentionTargets={mentionNotes}
         onSubmit={send}
         onFormatStateChange={setFormatState}
+        onPasteImages={(files) => void addFiles(files)}
         className="w-full"
       />
       {formatOpen && (
@@ -175,7 +213,7 @@ export function Composer({
         />
       )}
       {(images.length > 0 || processing > 0) && (
-        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={COPY.composerPendingImages}>
+        <div className="composer-pending mt-2 flex flex-wrap gap-2" role="group" aria-label={COPY.composerPendingImages}>
           {images.map((img) => (
             <div key={img.id} className="relative h-16 w-16 overflow-hidden rounded-[var(--radius-sm)] border border-[var(--line-hair)]">
               <img src={img.previewUrl} alt={COPY.imageAlt} className="h-full w-full object-cover" />
@@ -196,7 +234,7 @@ export function Composer({
           )}
         </div>
       )}
-      <div className="composer-footer mt-3 flex items-center justify-between gap-3">
+      <div className="composer-footer mt-3 flex items-center justify-between gap-3 max-[767px]:contents pointer-coarse:contents">
         <input
           ref={fileRef}
           type="file"
@@ -251,15 +289,18 @@ export function Composer({
         <div className="composer-actions flex shrink-0 items-center gap-2.5">
           {length > 0 && (
             <span className={`tabular text-[12px] ${tooLong ? 'text-[var(--danger)]' : 'text-[var(--ink-muted)]'}`} aria-label={composerCountLabel(length)}>
-              {length > 800 ? `${length} / ${HARD_LENGTH_LIMIT}` : length}
+              {length > 800 ? `${length} / ${HARD_LENGTH_LIMIT}` : composerCountShort(length)}
             </span>
           )}
+          <span className="kbd composer-kbd" aria-hidden="true" title={composerHintFor(mod)}>
+            {mod}↵
+          </span>
           <button
             type="button"
             onClick={send}
             disabled={!canSend}
             aria-label={COPY.send}
-            title={COPY.composerHint}
+            title={composerHintFor(mod)}
             className={`btn btn-primary btn-sm composer-send${justSent ? ' is-sent' : ''}`}
           >
             <IconSend size={18} />
@@ -267,20 +308,24 @@ export function Composer({
           </button>
         </div>
       </div>
-      {length > SOFT_LENGTH_HINT && !tooLong && (
-        <p className="mt-1 text-[12px] text-[var(--ink-muted)]" role="status">
-          {COPY.longHint}
-        </p>
-      )}
-      {tooLong && (
-        <p className="mt-1 text-[12px] text-[var(--danger)]" role="alert">
-          {lengthLimitOver(length)}
-        </p>
-      )}
-      {capsuleOn && (
-        <p className="mt-1 text-[12px] text-[var(--ink-muted)]" role="status">
-          {COPY.composerCapsuleHint}
-        </p>
+      {hasHints && (
+        <div className="composer-hints">
+          {length > SOFT_LENGTH_HINT && !tooLong && (
+            <p className="mt-1 text-[12px] text-[var(--ink-muted)]" role="status">
+              {COPY.longHint}
+            </p>
+          )}
+          {tooLong && (
+            <p className="mt-1 text-[12px] text-[var(--danger)]" role="alert">
+              {lengthLimitOver(length)}
+            </p>
+          )}
+          {capsuleOn && (
+            <p className="mt-1 text-[12px] text-[var(--ink-muted)]" role="status">
+              {COPY.composerCapsuleHint}
+            </p>
+          )}
+        </div>
       )}
     </section>
   );

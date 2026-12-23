@@ -1,6 +1,9 @@
 /** 设置 · 关于：版本、检查更新（桌面端应用内更新 / 移动端刷新）与项目链接 */
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { fetchLatestVersion } from '../api/version.ts';
+import { NETWORK_COPY } from '../design/networkCopy.ts';
+import { readAutoCheckUpdates } from '../domain/prefs/networkPrefs.ts';
+import { useAutoCheckUpdates } from '../hooks/useNetworkPrefs.ts';
 import {
   aboutAvailableDesktopDesc,
   aboutAvailableMobileDesc,
@@ -80,11 +83,13 @@ interface Props {
   onOpenChangelog: () => void;
 }
 
-function DesktopUpdateRow() {
+function DesktopUpdateRow({ autoCheck }: { autoCheck: boolean }) {
   const update = useDesktopUpdate();
   const [showAllNotes, setShowAllNotes] = useState(false);
   const { phase, version } = update;
-  const checking = phase === 'idle' || phase === 'checking';
+  // 自动检查关闭且尚未手动检查时停在 idle：不显示「正在检查」，按钮可点手动检查
+  const idlePaused = phase === 'idle' && !autoCheck;
+  const checking = (phase === 'idle' && autoCheck) || phase === 'checking';
   const downloading = phase === 'downloading';
   const installing = phase === 'installing';
   const ready = phase === 'ready';
@@ -103,7 +108,10 @@ function DesktopUpdateRow() {
 
   let title: string = COPY.aboutCheckChecking;
   let desc: string | undefined;
-  if (checking) {
+  if (idlePaused) {
+    title = COPY.aboutCheckButton;
+    desc = NETWORK_COPY.aboutCheckOffDesc;
+  } else if (checking) {
     title = COPY.aboutCheckChecking;
   } else if (phase === 'latest') {
     title = COPY.aboutCheckLatest;
@@ -182,7 +190,7 @@ function DesktopUpdateRow() {
               {COPY.aboutUpdateRestart}
             </button>
           )}
-          {(checking || phase === 'latest' || phase === 'available' || failedDownload || failedCheck) && (
+          {(checking || idlePaused || phase === 'latest' || phase === 'available' || failedDownload || failedCheck) && (
             <button
               type="button"
               className="btn btn-line btn-sm"
@@ -224,7 +232,8 @@ function DesktopUpdateRow() {
 export function SettingsAbout({ desktop, onOpenChangelog }: Props) {
   const mobile = isMobileClient();
   const canCheckMobile = !desktop && mobile;
-  const [state, setState] = useState<MobileCheckState>(canCheckMobile ? 'checking' : 'idle');
+  const autoCheck = useAutoCheckUpdates();
+  const [state, setState] = useState<MobileCheckState>(canCheckMobile && readAutoCheckUpdates() ? 'checking' : 'idle');
   const [latest, setLatest] = useState('');
   const alive = useRef(true);
 
@@ -248,14 +257,15 @@ export function SettingsAbout({ desktop, onOpenChangelog }: Props) {
     setState(judgeUpdate(__NOTE_VERSION__, res.version));
   }, [canCheckMobile]);
 
+  // 关闭「自动检查更新」后，打开关于页不再自动请求更新源；手动「检查更新」按钮不受限制
   useEffect(() => {
-    if (canCheckMobile) void checkMobile();
-  }, [canCheckMobile, checkMobile]);
+    if (canCheckMobile && autoCheck) void checkMobile();
+  }, [canCheckMobile, checkMobile, autoCheck]);
 
   // 打开设置页只在尚未检查过（idle）时补一次检查；已有结果时保留现状，由按钮手动复查，避免每次打开都请求更新源
   useEffect(() => {
-    if (desktop) void checkDesktopUpdate();
-  }, [desktop]);
+    if (desktop && autoCheck) void checkDesktopUpdate();
+  }, [desktop, autoCheck]);
 
   const mobileStatus =
     state === 'checking'
@@ -281,7 +291,7 @@ export function SettingsAbout({ desktop, onOpenChangelog }: Props) {
         {!desktop && !mobile && <p className="settings-footnote">{COPY.aboutWebNote}</p>}
       </div>
 
-      {desktop && <DesktopUpdateRow />}
+      {desktop && <DesktopUpdateRow autoCheck={autoCheck} />}
 
       {canCheckMobile && (
         <SettingsGroup>

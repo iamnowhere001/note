@@ -8,6 +8,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
       'general',
       'smart',
       'shortcuts',
+      'network',
       'sync',
       'review',
       'transfer',
@@ -17,6 +18,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
       'about',
     ]);
     expect(groups.map((g) => g.key)).toEqual(['prefs', 'cloud', 'data', 'info']);
+    expect(groups.find((g) => g.key === 'prefs')?.items).toEqual(['general', 'smart', 'shortcuts', 'network']);
     expect(groups.find((g) => g.key === 'data')?.items).toEqual(['transfer', 'dedupe', 'storage']);
   });
 
@@ -26,6 +28,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
       'general',
       'smart',
       'shortcuts',
+      'network',
       'sync',
       'review',
       'transfer',
@@ -43,6 +46,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
       'general',
       'smart',
       'shortcuts',
+      'network',
       'sync',
       'review',
       'transfer',
@@ -59,6 +63,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
       'general',
       'smart',
       'shortcuts',
+      'network',
       'sync',
       'review',
       'transfer',
@@ -105,6 +110,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
       'general',
       'smart',
       'shortcuts',
+      'network',
       'sync',
       'review',
       'transfer',
@@ -117,7 +123,8 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     expect(stepSettingsSection('smart', groups, 1)).toBe('shortcuts');
     expect(stepSettingsSection('about', groups, 1)).toBe('general');
     expect(stepSettingsSection('general', groups, -1)).toBe('about');
-    expect(stepSettingsSection('shortcuts', groups, 1)).toBe('sync');
+    expect(stepSettingsSection('shortcuts', groups, 1)).toBe('network');
+    expect(stepSettingsSection('network', groups, 1)).toBe('sync');
     expect(stepSettingsSection('transfer', groups, 1)).toBe('dedupe');
     expect(stepSettingsSection('dedupe', groups, 1)).toBe('storage');
     expect(stepSettingsSection('storage', groups, 1)).toBe('changelog');

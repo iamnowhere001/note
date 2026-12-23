@@ -37,6 +37,7 @@ async function installDesktopMock(page: Page, options: MockOptions = {}): Promis
     const listeners = new Map<string, Set<number>>();
     let nextId = 1;
     let restarts = 0;
+    let checkCalls = 0;
     let checkResult: unknown = opts.check === undefined ? null : opts.check;
     let pendingDownload: { resolve: (value: unknown) => void; reject: (reason: unknown) => void } | null = null;
 
@@ -79,6 +80,7 @@ async function installDesktopMock(page: Page, options: MockOptions = {}): Promis
       }
       if (cmd === 'plugin:event|unlisten') return Promise.resolve();
       if (cmd === 'update_check') {
+        checkCalls += 1;
         const result = checkResult;
         if (result && typeof result === 'object' && 'fail' in result) {
           return Promise.reject({ code: (result as { fail: string }).fail, detail: 'mock' });
@@ -130,6 +132,9 @@ async function installDesktopMock(page: Page, options: MockOptions = {}): Promis
       },
       get restarts() {
         return restarts;
+      },
+      get checkCalls() {
+        return checkCalls;
       },
     };
     (window as unknown as Record<string, unknown>).__updateMock = mock;
@@ -392,6 +397,35 @@ test('已是最新版本：顶栏不出现更新按钮，关于页显示上次�
   await expect(pane).toContainText('发现新版本 v9.9.0');
   await expect(pane).toContainText('更新内容');
   await expect(updateButton(page)).toContainText('有新版本');
+});
+
+test('关闭自动检查更新：启动与打开关于页都不请求更新源，仍可手动检查', async ({ page }) => {
+  await installDesktopMock(page, { check: FOUND });
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('note.network.autoUpdate', 'off');
+    } catch {
+      // 忽略存储不可用
+    }
+  });
+  await bootDesktop(page);
+  // 超过启动延迟（1200ms）后仍不应自动请求更新源
+  await page.waitForTimeout(1700);
+  const checkCalls = () =>
+    page.evaluate(() => (window as unknown as { __updateMock: { checkCalls: number } }).__updateMock.checkCalls);
+  expect(await checkCalls()).toBe(0);
+  await expect(updateButton(page)).toHaveCount(0);
+
+  await openAbout(page);
+  const pane = page.locator('.settings-pane');
+  await expect(pane).toContainText('检查更新');
+  await expect(pane).toContainText('自动检查更新已关闭，可随时手动检查。');
+  expect(await checkCalls()).toBe(0);
+
+  // 手动检查不受开关限制
+  await pane.getByRole('button', { name: '检查更新' }).click();
+  await expect(pane).toContainText('发现新版本 v9.9.0');
+  expect(await checkCalls()).toBe(1);
 });
 
 test('关于页下载中：显示进度条与取消按钮，取消后回到可下载状态', async ({ page }) => {

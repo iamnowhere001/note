@@ -64,14 +64,62 @@
       height: 34px;
     }
 
-    .composer-footer {
-      flex-wrap: wrap;
+    /* 输入台：正文与发送同排，工具行另起一行铺满（比原来的「工具行 + 发送行」少占约 56px） */
+    .composer {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        'edit actions'
+        'format format'
+        'pending pending'
+        'tools tools'
+        'hints hints';
+      align-items: end;
+      column-gap: 8px;
+    }
+
+    .composer > .rich-editor-wrap {
+      grid-area: edit;
+    }
+
+    .composer .rich-editor {
+      min-height: calc(2 * 1.8em);
+    }
+
+    .composer-format-bar {
+      grid-area: format;
+      justify-self: start;
+    }
+
+    .composer-pending {
+      grid-area: pending;
     }
 
     .composer-tools {
-      flex: 1 0 100%;
+      grid-area: tools;
       flex-wrap: wrap;
       gap: 0;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 374px) {
+      .composer {
+        padding-inline: 8px;
+      }
+    }
+
+    .composer-actions {
+      grid-area: actions;
+      align-self: end;
+    }
+
+    .composer-actions .tabular,
+    .composer-kbd {
+      display: none;
+    }
+
+    .composer-hints {
+      grid-area: hints;
     }
 
     .composer-tool {
@@ -85,10 +133,6 @@
 
     .composer-tool-sep {
       display: none;
-    }
-
-    .composer-actions {
-      margin-left: auto;
     }
 
     .composer-send {

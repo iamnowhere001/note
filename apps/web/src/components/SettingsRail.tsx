@@ -2,6 +2,8 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { COPY } from '../design/copy.ts';
 import { DEDUPE_COPY } from '../design/dedupeCopy.ts';
+import { NETWORK_COPY } from '../design/networkCopy.ts';
+import { IconGlobe } from './IconGlobe.tsx';
 import {
   settingsSectionOrder,
   stepSettingsSection,
@@ -34,6 +36,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   general: { label: COPY.settingsSecGeneral, sub: COPY.settingsSecGeneralSub, icon: IconSliders },
   smart: { label: COPY.settingsSecSmart, sub: COPY.settingsSecSmartSub, icon: IconSparkles },
   shortcuts: { label: COPY.settingsSecShortcuts, sub: COPY.settingsSecShortcutsSub, icon: IconKeyboard },
+  network: { label: NETWORK_COPY.settingsSecNetwork, sub: NETWORK_COPY.settingsSecNetworkSub, icon: IconGlobe },
   sync: { label: COPY.settingsSecSync, sub: COPY.settingsSecSyncSub, icon: IconCloud },
   review: { label: COPY.settingsSecReview, sub: COPY.settingsSecReviewSub, icon: IconBook },
   transfer: { label: COPY.settingsSecTransfer, sub: COPY.settingsSecTransferSub, icon: IconArchive },

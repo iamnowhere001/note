@@ -11,6 +11,7 @@ import { SettingsAbout } from '../components/SettingsAbout.tsx';
 import { SettingsAppearance } from '../components/SettingsAppearance.tsx';
 import { SettingsChangelog } from '../components/SettingsChangelog.tsx';
 import { SettingsDedupe } from '../components/SettingsDedupe.tsx';
+import { SettingsNetwork } from '../components/SettingsNetwork.tsx';
 import { SettingsRail, SECTION_META, type RailStatus } from '../components/SettingsRail.tsx';
 import { SettingsReview } from '../components/SettingsReview.tsx';
 import { SettingsShortcuts } from '../components/SettingsShortcuts.tsx';
@@ -124,6 +125,7 @@ export function SettingsView({
             )}
             {active === 'smart' && <SettingsSmart />}
             {active === 'shortcuts' && <SettingsShortcuts desktop={desktop} />}
+            {active === 'network' && <SettingsNetwork desktop={desktop} />}
             {active === 'sync' && (
               <SettingsSync sync={sync} cb={cb} desktop={desktop} onOpenAccount={() => setSection('account')} />
             )}

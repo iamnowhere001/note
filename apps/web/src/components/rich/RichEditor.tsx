@@ -26,6 +26,7 @@ import {
   type FormatCommand,
   type FormatState,
 } from './richSelection.ts';
+import { completionListLabel, RichCompletionList, type PopoverOption } from './RichCompletionList.tsx';
 import { RichFormatBar } from './RichFormatBar.tsx';
 
 export interface RichEditorHandle {
@@ -50,6 +51,8 @@ interface Props {
   onSubmit?: () => void;
   onEscape?: () => void;
   onFormatStateChange?: (state: FormatState) => void;
+  /** 粘贴内容里带图片文件时接管（不插入文本）；未提供则保持纯文本粘贴 */
+  onPasteImages?: (files: File[]) => void;
 }
 
 interface ActiveToken {
@@ -61,14 +64,21 @@ interface ActiveToken {
   key: string;
 }
 
-interface PopoverOption {
-  key: string;
-  kind: 'tag' | 'mention';
-  label: string;
-  meta: string;
-  /** 标签补全：标签名；提及补全：提及标签 */
-  insert: string;
-  noteId?: string;
+/** 从剪贴板里挑出图片文件（截图工具通常放在 items，部分环境只填 files） */
+function imageFilesFromClipboard(data: DataTransfer): File[] {
+  const files: File[] = [];
+  for (const item of Array.from(data.items ?? [])) {
+    if (item.kind === 'file' && item.type.startsWith('image/')) {
+      const file = item.getAsFile();
+      if (file) files.push(file);
+    }
+  }
+  if (files.length === 0) {
+    for (const file of Array.from(data.files ?? [])) {
+      if (file.type.startsWith('image/')) files.push(file);
+    }
+  }
+  return files;
 }
 
 export const RichEditor = forwardRef<RichEditorHandle, Props>(function RichEditor(
@@ -86,6 +96,7 @@ export const RichEditor = forwardRef<RichEditorHandle, Props>(function RichEdito
     onSubmit,
     onEscape,
     onFormatStateChange,
+    onPasteImages,
   },
   ref,
 ) {
@@ -110,6 +121,8 @@ export const RichEditor = forwardRef<RichEditorHandle, Props>(function RichEdito
   onEscapeRef.current = onEscape;
   const onFormatRef = useRef(onFormatStateChange);
   onFormatRef.current = onFormatStateChange;
+  const onPasteImagesRef = useRef(onPasteImages);
+  onPasteImagesRef.current = onPasteImages;
   const cfgRef = useRef({ tags, mentionTargets, excludeMentionId, maxHeight });
   cfgRef.current = { tags, mentionTargets, excludeMentionId, maxHeight };
 
@@ -510,6 +523,11 @@ export const RichEditor = forwardRef<RichEditorHandle, Props>(function RichEdito
   const onPaste = (e: ClipboardEvent<HTMLDivElement>) => {
     e.preventDefault();
     const root = rootRef.current;
+    const imageFiles = imageFilesFromClipboard(e.clipboardData);
+    if (imageFiles.length > 0 && onPasteImagesRef.current) {
+      onPasteImagesRef.current(imageFiles);
+      return;
+    }
     const text = e.clipboardData.getData('text/plain');
     if (!root || !text) return;
     insertNodesAtCaret(root, plainTextNodes(text));
@@ -552,30 +570,15 @@ export const RichEditor = forwardRef<RichEditorHandle, Props>(function RichEdito
         onMouseUp={() => syncSelection()}
       />
       {popoverOpen && token && (
-        <ul
-          id="rich-completion-listbox"
-          role="listbox"
-          aria-label={token.kind === 'tag' ? COPY.composerTagCompletion : COPY.mentionPickerLabel}
-          className="popover rich-popover w-72 z-30"
-          style={{ left: popoverPos.left, top: popoverPos.top }}
-        >
-          {options.map((opt, i) => (
-            <li
-              key={opt.key}
-              role="option"
-              aria-selected={i === activeIndex}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                accept(opt);
-              }}
-              onMouseEnter={() => setActiveIndex(i)}
-              className={`popover-option ${i === activeIndex ? 'is-active' : ''}`}
-            >
-              <span className="truncate">{opt.label}</span>
-              <span className={`shrink-0 ${opt.kind === 'mention' ? 'max-w-32 truncate' : 'tabular'}`}>{opt.meta}</span>
-            </li>
-          ))}
-        </ul>
+        <RichCompletionList
+          options={options}
+          activeIndex={activeIndex}
+          left={popoverPos.left}
+          top={popoverPos.top}
+          label={completionListLabel(token.kind)}
+          onPick={accept}
+          onHover={setActiveIndex}
+        />
       )}
       {float && (
         <RichFormatBar

@@ -1,0 +1,23 @@
+/** 输入台与富文本编辑共用的文案（并入 copy.ts 的 COPY，界面仍只从 copy.ts 引用） */
+export const COMPOSER_COPY = {
+  composerAddTag: '# 标签',
+  composerTagEdit: '修改将自动加上的标签',
+  composerTagAdd: '添加标签',
+  composerAddImage: '图片',
+  composerHint: '⌘ Enter 记下 · Enter 换行',
+  composerDropImage: '松开以添加图片',
+  composerFormat: '格式',
+  composerBold: '加粗',
+  composerUnderline: '下划线',
+  composerStrike: '删除线',
+  composerBulletList: '无序列表',
+  composerOrderedList: '有序列表',
+  composerDivider: '分割线',
+  composerMention: '@ 提及卡片',
+  composerCreateTag: '创建新标签',
+  composerCreateTagMeta: '新',
+  composerTagCompletion: '标签补全',
+  mentionPickerLabel: '提及一张卡片',
+  mentionOpen: '查看被提及的卡片',
+  mentionUntitled: '无标题卡片',
+} as const;

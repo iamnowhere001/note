@@ -40,7 +40,7 @@ export function CategoryNav({ counts, activeCategory, onSelect }: Props) {
                   <span className="tag-name">{categoryLabel(key)}</span>
                 </span>
                 <span className="tag-row-meta">
-                  <span className="tag-count tabular">{counts[key]}</span>
+                  <span className={`tag-count tabular${counts[key] === 0 ? ' is-zero' : ''}`}>{counts[key]}</span>
                 </span>
               </button>
             </div>

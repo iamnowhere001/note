@@ -1,25 +1,25 @@
 /** 编辑态附件条：已有图片缩略图（可移除）+ 本次新增的待保存图片（可移除）+ 处理中占位 */
-import { useEffect, useState } from 'react';
 import { COPY } from '../design/copy.ts';
-import { loadAttachmentUrl } from '../store/attachments.ts';
+import { NETWORK_COPY } from '../design/networkCopy.ts';
+import { useAttachmentUrl } from '../hooks/useAttachmentUrl.ts';
 import type { PendingImage } from '../hooks/useComposerImages.ts';
 
 function ExistingThumb({ id, onRemove }: { id: string; onRemove: (id: string) => void }) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    loadAttachmentUrl(id, 'thumb')
-      .then((u) => {
-        if (!cancelled) setUrl(u);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
+  const { url, blocked, load } = useAttachmentUrl(id, 'thumb');
   return (
     <div className="relative h-16 w-16 overflow-hidden rounded-[var(--radius-sm)] border border-[var(--line-hair)] bg-[var(--surface-2)]">
-      {url && <img src={url} alt={COPY.imageAlt} className="h-full w-full object-cover" />}
+      {url ? (
+        <img src={url} alt={COPY.imageAlt} className="h-full w-full object-cover" />
+      ) : blocked ? (
+        <button
+          type="button"
+          onClick={load}
+          aria-label={NETWORK_COPY.imageBlockedAria}
+          className="flex h-full w-full cursor-pointer items-center justify-center border border-dashed border-[var(--line-strong)] p-1 text-center text-[10.5px] leading-tight text-[var(--accent)]"
+        >
+          {NETWORK_COPY.imageBlockedAction}
+        </button>
+      ) : null}
       <button
         type="button"
         onClick={() => onRemove(id)}

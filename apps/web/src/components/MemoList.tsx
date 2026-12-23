@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { COPY, dayFolioCount } from '../design/copy.ts';
 import type { DayGroup, NoteView } from '../domain/notes/view.ts';
+import { BackTop } from './BackTop.tsx';
 import { MemoCard } from './MemoCard.tsx';
 import { IconPin } from './Icon.tsx';
 
@@ -144,6 +145,7 @@ function MemoListInner({
         ))
       )}
       {effectiveLimit < total && <div ref={sentinelRef} aria-hidden="true" />}
+      {!selecting && <BackTop />}
     </div>
   );
 }

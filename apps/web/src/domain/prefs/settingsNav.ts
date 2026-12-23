@@ -3,6 +3,7 @@ export type SettingsSection =
   | 'general'
   | 'smart'
   | 'shortcuts'
+  | 'network'
   | 'sync'
   | 'review'
   | 'transfer'
@@ -24,7 +25,7 @@ export interface SettingsNavOptions {
 
 export function visibleSettingsSections({ loggedIn }: SettingsNavOptions): SettingsNavGroup[] {
   const groups: SettingsNavGroup[] = [
-    { key: 'prefs', items: ['general', 'smart', 'shortcuts'] },
+    { key: 'prefs', items: ['general', 'smart', 'shortcuts', 'network'] },
     { key: 'cloud', items: ['sync', 'review'] },
     { key: 'data', items: loggedIn ? ['transfer', 'dedupe', 'storage', 'account'] : ['transfer', 'dedupe', 'storage'] },
     { key: 'info', items: ['changelog', 'about'] },

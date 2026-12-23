@@ -4,6 +4,7 @@
  */
 import { useEffect, useSyncExternalStore } from 'react';
 import { isTauri, tauriInvoke, tauriListen } from '../app/tauri.ts';
+import { readAutoCheckUpdates } from '../domain/prefs/networkPrefs.ts';
 import {
   initialUpdateState,
   toUpdateErrorCode,
@@ -222,7 +223,8 @@ export function useDesktopUpdate(): DesktopUpdateState {
  * 主窗口启动时挂载：
  * - 先消费重启前写入的「已更新」标记；
  * - 延迟启动检查（避免和首屏/本地库初始化抢资源）；
- * - 回到前台或长时间运行时，距上次检查超过 4 小时且没有待处理更新时自动复查。
+ * - 回到前台或长时间运行时，距上次检查超过 4 小时且没有待处理更新时自动复查；
+ *   设置 › 网络与隐私 关闭「自动检查更新」后以上自动检查全部跳过。
  * StrictMode 双调用由 cleanup 与状态机去重。
  */
 export function useDesktopUpdateStartup(): void {
@@ -231,7 +233,7 @@ export function useDesktopUpdateStartup(): void {
     consumeInstalledNotice();
     let disposed = false;
     const recheckIfDue = () => {
-      if (disposed) return;
+      if (disposed || !readAutoCheckUpdates()) return;
       const last = readStoredNumber(LAST_CHECK_KEY);
       if (last !== null && Date.now() - last < RECHECK_INTERVAL_MS) return;
       void checkDesktopUpdate(true);
@@ -240,8 +242,9 @@ export function useDesktopUpdateStartup(): void {
       state.phase === 'idle' ||
       state.phase === 'latest' ||
       (state.phase === 'error' && state.error?.stage === 'check');
+    // 设置 › 网络与隐私 关闭「自动检查更新」后：启动、回到前台与定时复查都不再请求更新源（手动检查仍可用）
     const startupTimer = window.setTimeout(() => {
-      if (!disposed) void checkDesktopUpdate();
+      if (!disposed && readAutoCheckUpdates()) void checkDesktopUpdate();
     }, STARTUP_CHECK_DELAY_MS);
     const interval = window.setInterval(() => {
       if (canAutoRecheck()) recheckIfDue();

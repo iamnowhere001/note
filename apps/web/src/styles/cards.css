@@ -581,4 +581,33 @@
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
     color: var(--accent-hover);
   }
+
+  /* 长列表回到顶部：贴在内容列右缘的纸片圆钮（滚动超过一屏后才出现） */
+  .back-top-wrap {
+    position: sticky;
+    bottom: 20px;
+    z-index: 12;
+    display: flex;
+    justify-content: flex-end;
+    pointer-events: none;
+  }
+
+  .back-top {
+    pointer-events: auto;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    color: var(--ink-muted-strong);
+    animation: pop-in 160ms var(--ease);
+  }
+
+  .back-top:hover {
+    border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+    color: var(--accent);
+  }
+
+  .back-top > svg {
+    transform: rotate(-90deg);
+  }
 }
