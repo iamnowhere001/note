@@ -8,11 +8,13 @@
  *     工程细节（验证/偏差/文件路径）只进任务卡尾注。不写 CHANGELOG 时显式传 --no-changelog。
  *   - 幂等：重复运行不会重复追加；只动 Unreleased 段，不整读/整写 CHANGELOG 其它部分。
  */
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   appendCardTail,
   parseChecklist,
+  pointIndexToArchive,
+  rewriteLinksForArchive,
   updateIndexStatus,
   upsertChangelog,
   validateChangelogLine,
@@ -37,13 +39,15 @@ if (!id) {
 
 const root = process.cwd();
 const tasksDir = join(root, 'docs', 'tasks');
-const fileName = readdirSync(tasksDir).find((f) => f.toLowerCase().startsWith(`${id.toLowerCase()}-`));
+const archiveDir = join(tasksDir, 'archive');
+const findCard = (dir) => (existsSync(dir) ? readdirSync(dir).find((f) => f.toLowerCase().startsWith(`${id.toLowerCase()}-`)) : undefined);
+const fileName = findCard(tasksDir) ?? findCard(archiveDir);
 if (!fileName) {
-  console.error(`找不到任务卡：docs/tasks/${id}-*.md`);
+  console.error(`找不到任务卡：docs/tasks/${id}-*.md（含 archive/）`);
   process.exit(1);
 }
-
-const cardPath = join(tasksDir, fileName);
+const archivedAlready = !findCard(tasksDir) && Boolean(findCard(archiveDir));
+const cardPath = join(archivedAlready ? archiveDir : tasksDir, fileName);
 const cardSrc = readFileSync(cardPath, 'utf8');
 const titleMatch = cardSrc.match(/^#\s+.+?·\s*(.+)$/m);
 const title = titleMatch ? titleMatch[1].trim() : fileName.replace(/\.md$/, '');
@@ -73,6 +77,7 @@ if (!noChangelog) {
 }
 
 const cardResult = appendCardTail(cardSrc, summary, { force, uncheckedCount: unchecked.length });
+let finalCard = cardResult.content;
 
 // 3) 索引状态
 const indexPath = join(root, 'docs', 'tasks', 'README.md');
@@ -92,15 +97,30 @@ if (dryRun) {
   console.log(`  任务卡：${cardResult.changed ? '将追加尾注' : '无变化'}（${fileName}）`);
   console.log(`  索引：${indexResult.note}`);
   console.log(`  CHANGELOG：${changelogResult.note}`);
+  if (finalStatus.startsWith('已完成')) console.log(`  归档：${archivedAlready ? '已在 archive/' : `将移入 docs/tasks/archive/${fileName}`}`);
   if (summary) console.log(`  尾注内容：\n${summary.trim().split('\n').map((l) => `    ${l}`).join('\n')}`);
   if (changelogLine) console.log(`  CHANGELOG 条目：${changelogLine.replace(/\n/g, '；')}`);
   process.exit(0);
 }
 
-if (cardResult.changed) writeFileSync(cardPath, cardResult.content);
-if (indexResult.content !== indexSrc) writeFileSync(indexPath, indexResult.content);
+let finalIndex = indexResult.content;
+let archiveNote = '未归档（非已完成）';
+const finalStatus = indexResult.status ?? '';
+if (finalStatus.startsWith('已完成') && !archivedAlready) {
+  mkdirSync(archiveDir, { recursive: true });
+  finalCard = rewriteLinksForArchive(finalCard);
+  writeFileSync(cardPath, finalCard);
+  renameSync(cardPath, join(archiveDir, fileName));
+  const moved = pointIndexToArchive(finalIndex, id, fileName);
+  finalIndex = moved.content;
+  archiveNote = `已移入 docs/tasks/archive/${fileName}`;
+} else if (archivedAlready) {
+  archiveNote = '已在 archive/';
+}
+if (cardResult.changed || archiveNote.startsWith('已移入')) writeFileSync(join(archiveNote.startsWith('已移入') ? archiveDir : cardPath, fileName), finalCard);
+if (finalIndex !== indexSrc) writeFileSync(indexPath, finalIndex);
 if (changelogResult.content !== changelogSrc) writeFileSync(changelogPath, changelogResult.content);
 
 console.log(
-  `CLOSE_CARD_OK ${id}：验收 ${checked} 勾 / ${unchecked.length} 未勾；任务卡${cardResult.changed ? '已追加尾注' : '无变化'}；索引${indexResult.note}；CHANGELOG ${changelogResult.note}。`,
+  `CLOSE_CARD_OK ${id}：验收 ${checked} 勾 / ${unchecked.length} 未勾；任务卡${cardResult.changed ? '已追加尾注' : '无变化'}；索引${indexResult.note}；${archiveNote}；CHANGELOG ${changelogResult.note}。`,
 );

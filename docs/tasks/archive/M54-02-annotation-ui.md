@@ -1,6 +1,6 @@
 # M54-02 · 页边朱批：批注组件、关于批注浮层与首次发送预览
 
-何时读我：实现/评审批注界面与漫步接入时。上游：[`docs/design/llm-annotation.md`](../design/llm-annotation.md) §1.4/§6/§7/§10、[ADR-0033](../adr/0033-llm-annotation.md)；依赖：M54-01。
+何时读我：实现/评审批注界面与漫步接入时。上游：[`docs/design/llm-annotation.md`](../../design/llm-annotation.md) §1.4/§6/§7/§10、[ADR-0033](../../adr/0033-llm-annotation.md)；依赖：M54-01。
 
 ## 目标
 

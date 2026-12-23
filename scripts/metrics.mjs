@@ -4,7 +4,7 @@
  * 数据源：git 提交历史（numstat + subject）与 docs/tasks 下任务卡当前内容。
  * 纯计算在 scripts/metrics-lib.mjs（可单测）；本文件只负责取数与写盘。
  */
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,9 +52,10 @@ function parseAddedCards() {
 }
 
 function readCards() {
-  const dir = join(root, 'docs', 'tasks');
+  const dirs = [join(root, 'docs', 'tasks'), join(root, 'docs', 'tasks', 'archive')];
   const cards = [];
-  for (const file of readdirSync(dir)) {
+  const entries = dirs.flatMap((d) => (existsSync(d) ? readdirSync(d).map((f) => ({ dir: d, file: f })) : []));
+  for (const { dir, file } of entries) {
     const m = /^(M\d+-\d+)-[^/]+\.md$/.exec(file);
     if (!m) continue;
     const src = readFileSync(join(dir, file), 'utf8');

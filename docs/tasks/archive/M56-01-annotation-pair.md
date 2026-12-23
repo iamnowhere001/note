@@ -1,6 +1,6 @@
 # M56-01 · 相关笔记双栏「对读批注」（P2）
 
-何时读我：实现/评审相关笔记弹窗的对读批注时。上游：[`docs/design/llm-annotation.md`](../design/llm-annotation.md) §5.4/§8/§9/§13、[ADR-0033](../adr/0033-llm-annotation.md)；依赖：M54-01 / M54-02（批注内核与页边朱批组件）。
+何时读我：实现/评审相关笔记弹窗的对读批注时。上游：[`docs/design/llm-annotation.md`](../../design/llm-annotation.md) §5.4/§8/§9/§13、[ADR-0033](../../adr/0033-llm-annotation.md)；依赖：M54-01 / M54-02（批注内核与页边朱批组件）。
 
 ## 目标
 

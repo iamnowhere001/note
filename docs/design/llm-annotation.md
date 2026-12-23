@@ -1,6 +1,6 @@
 # 「大模型批注」探索与深度设计
 
-> 何时读我：评审或实现「大模型批注」的定位、设计哲学、交互/视觉、提示词、缓存与分阶段落地时。上游：v3.0 §1.1、§3.15（[Note-产品与技术方案-v3.0.md](../spec/Note-产品与技术方案-v3.0.md)）与 [ADR-0032](../adr/0032-llm-api-foundation.md)；已落地现状见 [ADR-0027](../adr/0027-walk-serendipity-and-guide-seam.md)、`apps/web/src/domain/walk/guide.ts` 与 [M53-01](../tasks/M53-01-llm-api-foundation.md)。
+> 何时读我：评审或实现「大模型批注」的定位、设计哲学、交互/视觉、提示词、缓存与分阶段落地时。上游：v3.0 §1.1、§3.15（[Note-产品与技术方案-v3.0.md](../spec/Note-产品与技术方案-v3.0.md)）与 [ADR-0032](../adr/0032-llm-api-foundation.md)；已落地现状见 [ADR-0027](../adr/0027-walk-serendipity-and-guide-seam.md)、`apps/web/src/domain/walk/guide.ts` 与 [M53-01](../tasks/archive/M53-01-llm-api-foundation.md)。
 > 本文是**设计探索**，不是现状说明，也不是已拍板的 ADR；实现前须先把其中取舍收敛为 ADR + 任务卡，再改测试与代码。
 
 ---

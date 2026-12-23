@@ -1,127 +1,179 @@
 # 任务卡索引与模板
 
 > 何时读我：每次开工前，先在这里找当前任务卡；新卡复制本模板，≤ 80 行 / ≤ 1.5k tokens。
-> 规则：一卡 = 一会话 = 一 commit/PR；完成后在卡尾追加「实际改动与偏差」三行并更新本表状态。
+> 规则：一卡 = 一会话 = 一 commit/PR；完成后在卡尾追加「实际改动与偏差」三行、更新本表状态，并由 `pnpm close-card` 自动移入 `archive/`（活区只留进行中 / 搁置卡，≤ 3 张）。
 
-## 任务卡索引（按卡号排序；已完成卡保留作回归依据与决策追溯，进行中 / 搁置卡标注阻塞原因）
+## 当前任务（活区，≤ 3 张）
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
-| [M0-01](M0-01-foundation.md) | monorepo 骨架、共享契约与本地/服务端 schema | 已完成 |
-| [M0-02](M0-02-sync-slice.md) | 同步纵向切片：Worker API + 客户端状态机 + 双设备收敛 | 已完成 |
-| [M0-03](M0-03-web-slice.md) | Web 本地优先界面、搜索与体验守卫 | 已完成 |
-| [M0-04](M0-04-agent-infra.md) | Agent 上下文层、守卫脚本、ADR、开源门面 | 已完成 |
 | [M0-05](M0-05-deploy-cpu.md) | wrangler 部署模板与真实免费账号 CPU 实测 | 进行中（阻塞：待真实 Cloudflare 账号实测，见 ROADMAP §2） |
-| [M0-06](M0-06-local-db-contract.md) | sqlite-wasm OPFS sahpool 与 Rust LocalDb 契约骨架 | 已完成（WASM；Rust/跨浏览器实测未获取） |
-| [M1-01](M1-01-tag-tools.md) | 标签补全与重命名 / 合并 | 已完成 |
-| [M1-02](M1-02-local-search-fts.md) | 本地搜索接入 FTS（bigram + 精确后过滤） | 已完成 |
-| [M1-03](M1-03-export-import-zip.md) | 导出 ZIP / 导入 JSON（含 ZIP） | 已完成 |
-| [M1-04](M1-04-desktop-local-mode.md) | 桌面端本地模式（Tauri + Rust LocalDb） | 已完成（debug app 实测；release/dmg 未获取） |
-| [M1-05](M1-05-visual-system.md) | 视觉系统「纸 · 墨 · 金」与全界面精致化 | 已完成 |
-| [M1-06](M1-06-multi-level-tags.md) | 多级标签（侧栏层级树、父级聚合、面包屑与子标签导航） | 已完成 |
-| [M1-07](M1-07-tag-actions.md) | 标签操作（置顶、编辑名称/图标、移动到…、删除标签） | 已完成 |
-| [M1-08](M1-08-home-flomo-ux.md) | 主页面参考 flomo：独立卡片流、卡片「…」菜单、标签胶囊、顶栏搜索、标签页输入台 | 已完成 |
-| [M1-09](M1-09-sidebar-top-flomo.md) | 侧栏顶部参考 flomo：统计放大、12 周自然周热力与月份标签 | 已完成 |
-| [M2-01](M2-01-auth-security.md) | 鉴权全流程与安全边界 | 已完成 |
-| [M2-02](M2-02-sync-state-and-matrix.md) | 同步状态机对齐与 §6.7 场景矩阵 | 已完成 |
-| [M2-03](M2-03-weekly-backup-restore.md) | 客户端每周逻辑备份与 backup:restore 演练 | 已完成（R2 来源未实跑） |
-| [M2-04](M2-04-attachment-pipeline.md) | 附件 R2 流水线（客户端） | 已完成 |
-| [M2-05](M2-05-verify-and-docs.md) | M2 收敛验证与文档收尾 | 已完成（真机 GUI 双端未获取） |
-| [M3-01](M3-01-review-and-stats.md) | 每日回顾选卡/偏好/提醒、随机漫步与统计 | 已完成 |
-| [M3-02](M3-02-quick-capture.md) | 桌面快捷记录：托盘、全局快捷键、小窗、note:// 深链 | 已完成 |
-| [M3-03](M3-03-verify-and-docs.md) | M3 收敛验证与文档收尾 | 已完成 |
-| [M4-01](M4-01-flomo-import.md) | flomo HTML / ZIP 本地导入（解析、去重、预览、分批写入） | 已完成 |
-| [M4-02](M4-02-settings-redesign.md) | 设置页参考 flomo 双栏改造（分类导航 / 分组行 / 主题预览卡 / 快捷键速查） | 已完成 |
-| [M4-03](M4-03-visual-polish.md) | 视觉与交互精修（纸纹光晕、页头统一、卡片与输入台手感、细节动效） | 已完成 |
-| [M4-04](M4-04-macos-desktop-polish.md) | macOS 桌面端原生体验精修（中文菜单栏、Overlay 标题栏、托盘模板图标、窗口态记忆、快捷小窗手感、深链与访达显示） | 已完成 |
-| [M4-05](M4-05-tag-tree-polish.md) | 侧栏标签树细节精修（整行高亮、计数与「…」同位互换、子级引导线） | 已完成 |
-| [M4-06](M4-06-home-flomo-refine.md) | 主页面参考 flomo 精修（卡片标签行、完整时间、标签页面包屑与紧凑输入台） | 已完成 |
-| [M4-07](M4-07-settings-dialog-font.md) | 设置改为居中弹窗 + 字体设置（外观/字体/字号/行高下拉、实时预览、焦点管理与响应式） | 已完成 |
-| [M5-01](M5-01-measure-and-limits.md) | 真机实测冲刺：D1 查询数、真实账号 CPU 表、R2 恢复演练与国内网络 7 天记录 | 已完成 |
-| [M5-02](M5-02-desktop-remote-sync.md) | 桌面端远程同步：按 Worker origin 分库、服务器登录/测试连接、本地↔远程切换与首同步合并 | 已完成 |
-| [M5-03](M5-03-selfhost-and-deploy.md) | 自部署体验（BYOC 自己的服务器）：`selfhost`/`upgrade`/`doctor` 脚本、设置页部署向导、README | 已完成 |
-| [M5-04](M5-04-release-and-update.md) | 发布与更新：release dmg + 校验和、自签策略、版本号与 426 联动（updater/公证待拍板） | 已完成 |
-| [M5-05](M5-05-quality-gates-2.md) | 质量护栏 2.0：Playwright E2E、axe、视觉快照、2 万张搜索与 1 万张滚动基准 | 已完成 |
-| [M5-06](M5-06-cross-browser-quota.md) | 跨浏览器与配额：WebKit/Firefox OPFS 持久化、配额不足横幅与不丢已写数据 | 已完成 |
-| [M5-07](M5-07-wrap-up.md) | 收尾归位：README/ROADMAP/任务卡索引与文档登记，工作区干净 | 已完成 |
-| [M6-01](M6-01-quick-capture-media-shortcut.md) | 快捷小窗补图、剪贴板预填与全局快捷键自定义 | 已完成 |
-| [M6-02](M6-02-mobile-pwa.md) | 移动端 PWA：manifest/图标、离线壳、分享目标与安全区 | 已完成 |
-| [M6-03](M6-03-search-memory-pinyin.md) | 搜索记忆：最近搜索、拼音/首字母匹配、字段补全与排序切换 | 已完成 |
-| [M6-04](M6-04-topic-view.md) | 主题视图：保存搜索为侧栏入口（只读查询视图） | 已完成 |
-| [M6-05](M6-05-weekly-review.md) | 每周回顾：确定性周报页（本周卡片、活跃标签、热力片段与重读三张） | 已完成 |
-| [M6-06](M6-06-conflict-console.md) | 冲突副本处理台：并排对比、选左/选右/合并保存为新版本 | 已完成 |
-| [M6-07](M6-07-version-history-on-this-day.md) | 卡片版本历史界面（本机 30 条）+「那年今日」时间线轻提示与 `#/onthisday` | 已完成 |
-| [M6-08](M6-08-data-extras.md) | 数据小补：flomo 导入图片、回收站到期倒计时与二次确认、按标签导出 Markdown | 已完成 |
-| [M7-01](M7-01-related-notes.md) | 卡片联想：「想起另一张」（本机确定性向量，可一键关闭） | 已完成 |
-| [M7-02](M7-02-review-rhythm.md) | 回顾节律：久未回顾加权、轻度间隔与已回顾记录（仅本地） | 已完成 |
-| [M7-03](M7-03-personal-api-token.md) | 个人 API Token：capture 幂等限流与只读最近 N 条 | 已完成 |
-| [M7-04](M7-04-passkey.md) | 登录升级：Passkey（WebAuthn）免密登录（零新增依赖） | 已完成 |
-| [M7-05](M7-05-tray-review-status.md) | 菜单栏「今日是否已回顾」安静小标记（托盘） | 已完成 |
-| [M7-06](M7-06-voice-note.md) | 语音便签：按住说话 → 系统听写（本机）→ 纯文本卡片 | 已完成 |
-| [M8-00](M8-00-deploy-refresh.md) | M8 前置补账：刷新 `deploy/` 部署包与 README/ROADMAP 文档对账 | 已完成 |
-| [M8-02](M8-02-time-capsule.md) | 时间胶囊：协议 V2、`unlock_at` 全链路、到期前全读取面不可见 | 已完成 |
-| [M9-01](M9-01-engineering-refactor.md) | 工程整理：Web 分层目录、样式模块化、文档信息架构、守卫与 CI | 已完成 |
-| [M9-02](M9-02-visual-craft.md) | 视觉与交互再打磨：纸感受光、输入台与卡片手感、安静空态与微动效 | 已完成 |
-| [M10-01](M10-01-rich-text-mention.md) | 富文本轻标记与 @memo 提及（加粗/下划线/删除线/列表与卡片跳转） | 已完成 |
-| [M11-01](M11-01-performance.md) | Web 与 macOS 桌面端性能体验优化（快照复用、渐进时间线、桌面批量写入） | 已完成 |
-| [M12-01](M12-01-capture-experience-polish.md) | 对比参考后的记录、编辑、复查与移动体验修复 | 已完成 |
-| [M12-02](M12-02-experience-cohesion.md) | 全应用体验一致性精修（滚动复位、页头操作统一、卡片减噪、移动端设置与触屏目标） | 已完成 |
-| [M12-03](M12-03-release-flow.md) | 发版流程极速化：一条命令 `pnpm release`、并行质量门、复用 dist、幂等 GitHub Release | 已完成 |
-| [M13-01](M13-01-tag-bar-experience.md) | 标签栏体验升级：搜索、自定义排序弹窗、键盘导航与标签页操作菜单 | 已完成 |
-| [M14-01](M14-01-daily-review-experience.md) | 每日回顾体验升级：单张回顾舞台、进度与翻页、完成页与空态引导 | 已完成 |
-| [M13-02](M13-02-tag-tree-expand.md) | 多级标签展开/收起修复与交互优化（可折叠、箭头顶替 #、连续引导线、状态记忆） | 已完成 |
-| [M15-01](M15-01-heatmap-date-filter.md) | 热力日期筛选与交互打磨（悬浮提示、选中金环、日期路由、筛选条与空态、方向键导航） | 已完成 |
-| [M16-01](M16-01-settings-deep-optimize.md) | 设置板块功能梳理与深度优化（导航键盘与滚动复位、状态反馈、本地清空强提示、同源账号面板加载修复） | 已完成 |
-| [M17-01](M17-01-editor-polish.md) | 编辑器体验完善（标签实时着色、`---` 分割线、卡片编辑态统一工具与图片增删、非首屏视图按需加载） | 已完成 |
-| [M18-01](M18-01-engineering-quality-push.md) | 工程质量与开发效率优化（首屏预算余量、按需加载、分层守卫与侧栏对比度） | 已完成 |
-| [M19-01](M19-01-sync-devices-experience.md) | 同步与设备深度优化（状态检测/延迟、设备行内撤销与排序、备份历史、局部时钟与骨架加载） | 已完成 |
-| [M20-01](M20-01-code-perf-cleanup.md) | 代码深度优化（同步轮询零深拷贝、镜像克隆降本、搜索/标签热路径、Worker 鉴权合并查询与冗余清理） | 已完成 |
-| [M21-01](M21-01-stats-experience.md) | 统计模块体验完善（连续记录/单日最多/平均每条、按年与条数/字数趋势、月度日柱、时段/星期/字数分布、热力日期筛选） | 已完成 |
-| [M22-01](M22-01-weekly-review-experience.md) | 每周回顾体验深度优化（跨周回看与选周、深链、统计提示、热力日期跳转、重读/全部切换） | 已完成 |
-| [M23-01](M23-01-settings-transfer-storage.md) | 设置「数据」拆分为导入导出/缓存与体验深度优化（包预览、行内确认、存储概览、持久保护） | 已完成 |
 | [M24-01](M24-01-ui-acceptance-system.md) | Agent 自动化 UI 验收系统（统一入口 / 报告 / 布局性能稳定性） | 搁置（未开工；引用的 `docs/testing/` 不存在，验收系统改由治理方案 T1 双速门重立） |
-| [M25-01](M25-01-macos-update-experience.md) | macOS 应用内更新逻辑与产品体验极致优化（会话缓存/互斥/取消/超时、阶段与错误分类、状态机与横幅/关于页重做、发布说明入清单） | 已完成 |
-| [M26-01](M26-01-design-craft-daybook.md) | 视觉升维：「日帖」手账版式与纸感细节（日历撕页日签、日期报头、卡片纸片化、侧栏与输入台收敛） | 已完成 |
-| [M27-01](M27-01-tag-page-menu.md) | 标签页面包屑菜单：置顶/编辑标签图标/排序方式/笔记来源/多选笔记/导出/删除 | 已完成 |
-| [M28-01](M28-01-multiselect-ux.md) | 多选笔记体验优化（顶部计数头、左侧勾选与整卡点击、添加标签/复制/删除，去掉导出所选） | 已完成 |
-| [M29-01](M29-01-all-notes-category-filter.md) | 「全部笔记」改名与分类筛选（无标签 / 有图片 / 有链接，筛选条、面包屑与空态） | 已完成 |
-| [M30-01](M30-01-sidebar-row-toggle.md) | 侧栏展开/收起整行可点（「全部笔记」分类与标签树父标签） | 已完成 |
-| [M31-01](M31-01-inline-composer-tag-card-dblclick.md) | 标签页输入台当前标签内联进正文（同笔记 #标签 逻辑）+ 笔记卡片整卡双击进入编辑 | 已完成 |
-| [M32-01](M32-01-settings-local-smart.md) | 设置「本地智能」独立分类与体验优化（本机概览、可交互示例、开关即时生效、后续大模型增强落点） | 已完成 |
-| [M33-01](M33-01-update-topbar-indicator.md) | 桌面端更新提示改为顶栏按钮 + 弹层（长条收敛为状态按钮，点击查看进度与操作） | 已完成 |
-| [M34-01](M34-01-sync-settings-product.md) | 同步设置页产品化（云同步开关默认关、BYOC-only 布局、服务器卡片/空间/配对入口） | 已完成 |
-| [M35-01](M35-01-pair-link.md) | 一次性配对链接（`/pair` 落地页 + 设置页粘贴/生成，10 分钟一次有效） | 已完成 |
-| [M36-01](M36-01-single-page-setup.md) | 服务端单页 `/setup` 初始化 + 部署/升级/Agent 文档 + `recovery:owner` | 已完成 |
-| [M37-01](M37-01-sync-v3.md) | 同步协议 v3（快照首同步、changes 索引化与裁剪、批量原子裁决） | 已完成 |
-| [M38-01](M38-01-maintenance-cron.md) | 维护 Cron 化（`*/10` 定时清理 changes / 配对链接 / 回收站等） | 已完成 |
-| [M39-01](M39-01-auth-pbkdf2.md) | 认证简化：服务端 PBKDF2（CPU spike 后移除客户端 Argon2id） | 已完成 |
-| [M40-01](M40-01-learn-module.md) | 学习模块「学习 · 九讲」（三问地图、九讲讲义、学习体检、卡片桥接与写卡片、本地进度） | 已完成 |
-| [M41-01](M41-01-random-walk-serendipity.md) | 随机漫步升级：循迹 / 随缘双步法、可解释线索、收步小结与大模型向导接缝 | 已完成 |
-| [M42-01](M42-01-weekly-journal.md) | 每周回顾「一页周记」体验改版（周签首句、印章、四格批注、七日柱状节律、选周浮层） | 已完成 |
-| [M43-01](M43-01-cognitive-map.md) | 认知地图：等高线地形、金色高地与本机解读，预留大模型命名/解读接缝 | 已完成 |
-| [M43-02](M43-02-cognitive-map-nav-level.md) | 认知地图导航层级：与每日回顾平级的一级入口，独立路由 #/map | 已完成 |
-| [M44-01](M44-01-trash-purge.md) | 回收站：清空、单卡彻底删除（note.delete 物理删除）与删除时间 | 已完成 |
-| [M45-01](M45-01-account-security-ux.md) | 账号与安全交互精修：密码实时校验与明文切换、行内确认、新 Token 聚焦全选与复制降级 | 已完成 |
-| [M46-01](M46-01-spec-charter-ai.md) | 产品宪章与 AI 分层回写：v3.0 修订（富文本/认知地图/随机漫步接缝/学习九讲纳入，AI 三层策略）与 ADR-0030 追认 | 已完成 |
-| [M47-01](M47-01-note-dedupe.md) | 设置「笔记去重」：扫描重复导入的普通卡片、分组预览、移入回收站并支持撤销 | 已完成 |
-| [M48-01](M48-01-db-design-deep-optimization.md) | 数据库设计深度优化：按查询计划重建服务端/本地索引、GC 查询改写、跳过无变化的 FTS/标签重建 | 已完成 |
-| [M49-01](M49-01-engineering-config-optimization.md) | 工程配置与依赖治理深度优化：pnpm catalog 单一版本源、包自包含 devDeps、Turbo 缓存输入修正与 CI 缓存 | 已完成 |
-| [M50-01](M50-01-home-core-polish.md) | 主页面核心体验细节打磨（输入台粘贴/拖入图片、移动端紧凑输入台、平台键帽与字数、发送回顶反馈、回到顶部按钮、当前导航回顶、零计数弱化） | 已完成 |
-| [M51-01](M51-01-network-privacy-settings.md) | 设置「网络与隐私」：自动加载网络图片、自动检查更新开关与隐私边界说明 | 已完成 |
-| [M52-01](M52-01-settings-visual-polish.md) | 设置板块视觉细节优化（对齐主页面纸纹暖光、侧栏激活态、区块发丝线、纸卡与软控件） | 已完成 |
-| [M53-01](M53-01-llm-api-foundation.md) | 接入大语言模型 API：设置入口、OpenAI 兼容客户端基础能力与漫步/地图按需入口（ADR-0032） | 已完成 |
-| [M54-01](M54-01-annotation-kernel.md) | 「大模型批注」内核：提示词 v2、沉默哨兵、最小片段截断与缓存 v2（ADR-0033） | 已完成 |
-| [M54-02](M54-02-annotation-ui.md) | 页边朱批：批注组件、关于批注浮层、首次发送预览与漫步接入（ADR-0033） | 已完成 |
-| [M55-01](M55-01-annotation-card-entry.md) | 时间线卡片「…」菜单批注入口（请它批注 / 查看批注、卡片内展开、删卡清缓存；ADR-0033） | 已完成 |
-| [M55-02](M55-02-annotation-review-entry.md) | 每日回顾与每周回顾「重读三张」的按需批注入口（共享缓存；ADR-0033） | 已完成 |
-| [M56-01](M56-01-annotation-pair.md) | 相关笔记双栏「对读批注」（仅对读类、双卡各 ≤800、独立对读缓存；ADR-0033） | 已完成 |
-| [M56-02](M56-02-weekly-annotation.md) | 周记批注（L2）：跨卡「看见 + 一问」、独立提示词与周快照缓存（ADR-0034） | 已完成 |
-| [M57-01](M57-01-settings-import-export-experience.md) | 设置导入导出体验深度优化（备份预览校验、ZIP 图片恢复、覆盖/合并导入、上次导出详情、flomo 勾选/展开/进度/拖拽） | 已完成 |
-| [M58-01](M58-01-settings-platform.md) | 设置区分网页版与桌面客户端（平台标识、web 端下载 macOS 客户端引导、按环境差异化文案） | 已完成 |
-| [M59-01](M59-01-cognitive-map-polish.md) | 认知地图体验深度优化（命名清洗与去重、12 高地上限、牵引解读修复、触屏手势与缩放补偿、面板焦点/滚动、保存地形图 SVG） | 已完成 |
-| [M60-01](M60-01-sync-single-roundtrip.md) | 同步单往返：`POST /api/v1/sync`（P0，ADR-0035） | 已完成 |
-| [M60-02](M60-02-sync-outbox-planner.md) | 同步实现收敛：统一出站批次与裁决 handler 表（P1，ADR-0036） | 已完成 |
-| [M60-03](M60-03-attachment-missing.md) | 附件就绪合流：服务端 `missing` 回执（P2，ADR-0037） | 已完成 |
+
+## 归档任务卡（已完成，保留作回归依据与决策追溯）
+
+> 卡完成后由 `pnpm close-card` 自动移入 `archive/` 并把索引链接改到 `archive/<file>`；归档卡保留原验收清单与尾注，不再修改。
+
+<details>
+<summary>M0–M9（54 张）</summary>
+
+| 卡 | 内容 | 状态 |
+|---|---|---|
+| [M0-01](archive/M0-01-foundation.md) | monorepo 骨架、共享契约与本地/服务端 schema | 已完成 |
+| [M0-02](archive/M0-02-sync-slice.md) | 同步纵向切片：Worker API + 客户端状态机 + 双设备收敛 | 已完成 |
+| [M0-03](archive/M0-03-web-slice.md) | Web 本地优先界面、搜索与体验守卫 | 已完成 |
+| [M0-04](archive/M0-04-agent-infra.md) | Agent 上下文层、守卫脚本、ADR、开源门面 | 已完成 |
+| [M0-06](archive/M0-06-local-db-contract.md) | sqlite-wasm OPFS sahpool 与 Rust LocalDb 契约骨架 | 已完成（WASM；Rust/跨浏览器实测未获取） |
+| [M1-01](archive/M1-01-tag-tools.md) | 标签补全与重命名 / 合并 | 已完成 |
+| [M1-02](archive/M1-02-local-search-fts.md) | 本地搜索接入 FTS（bigram + 精确后过滤） | 已完成 |
+| [M1-03](archive/M1-03-export-import-zip.md) | 导出 ZIP / 导入 JSON（含 ZIP） | 已完成 |
+| [M1-04](archive/M1-04-desktop-local-mode.md) | 桌面端本地模式（Tauri + Rust LocalDb） | 已完成（debug app 实测；release/dmg 未获取） |
+| [M1-05](archive/M1-05-visual-system.md) | 视觉系统「纸 · 墨 · 金」与全界面精致化 | 已完成 |
+| [M1-06](archive/M1-06-multi-level-tags.md) | 多级标签（侧栏层级树、父级聚合、面包屑与子标签导航） | 已完成 |
+| [M1-07](archive/M1-07-tag-actions.md) | 标签操作（置顶、编辑名称/图标、移动到…、删除标签） | 已完成 |
+| [M1-08](archive/M1-08-home-flomo-ux.md) | 主页面参考 flomo：独立卡片流、卡片「…」菜单、标签胶囊、顶栏搜索、标签页输入台 | 已完成 |
+| [M1-09](archive/M1-09-sidebar-top-flomo.md) | 侧栏顶部参考 flomo：统计放大、12 周自然周热力与月份标签 | 已完成 |
+| [M2-01](archive/M2-01-auth-security.md) | 鉴权全流程与安全边界 | 已完成 |
+| [M2-02](archive/M2-02-sync-state-and-matrix.md) | 同步状态机对齐与 §6.7 场景矩阵 | 已完成 |
+| [M2-03](archive/M2-03-weekly-backup-restore.md) | 客户端每周逻辑备份与 backup:restore 演练 | 已完成（R2 来源未实跑） |
+| [M2-04](archive/M2-04-attachment-pipeline.md) | 附件 R2 流水线（客户端） | 已完成 |
+| [M2-05](archive/M2-05-verify-and-docs.md) | M2 收敛验证与文档收尾 | 已完成（真机 GUI 双端未获取） |
+| [M3-01](archive/M3-01-review-and-stats.md) | 每日回顾选卡/偏好/提醒、随机漫步与统计 | 已完成 |
+| [M3-02](archive/M3-02-quick-capture.md) | 桌面快捷记录：托盘、全局快捷键、小窗、note:// 深链 | 已完成 |
+| [M3-03](archive/M3-03-verify-and-docs.md) | M3 收敛验证与文档收尾 | 已完成 |
+| [M4-01](archive/M4-01-flomo-import.md) | flomo HTML / ZIP 本地导入（解析、去重、预览、分批写入） | 已完成 |
+| [M4-02](archive/M4-02-settings-redesign.md) | 设置页参考 flomo 双栏改造（分类导航 / 分组行 / 主题预览卡 / 快捷键速查） | 已完成 |
+| [M4-03](archive/M4-03-visual-polish.md) | 视觉与交互精修（纸纹光晕、页头统一、卡片与输入台手感、细节动效） | 已完成 |
+| [M4-04](archive/M4-04-macos-desktop-polish.md) | macOS 桌面端原生体验精修（中文菜单栏、Overlay 标题栏、托盘模板图标、窗口态记忆、快捷小窗手感、深链与访达显示） | 已完成 |
+| [M4-05](archive/M4-05-tag-tree-polish.md) | 侧栏标签树细节精修（整行高亮、计数与「…」同位互换、子级引导线） | 已完成 |
+| [M4-06](archive/M4-06-home-flomo-refine.md) | 主页面参考 flomo 精修（卡片标签行、完整时间、标签页面包屑与紧凑输入台） | 已完成 |
+| [M4-07](archive/M4-07-settings-dialog-font.md) | 设置改为居中弹窗 + 字体设置（外观/字体/字号/行高下拉、实时预览、焦点管理与响应式） | 已完成 |
+| [M5-01](archive/M5-01-measure-and-limits.md) | 真机实测冲刺：D1 查询数、真实账号 CPU 表、R2 恢复演练与国内网络 7 天记录 | 已完成 |
+| [M5-02](archive/M5-02-desktop-remote-sync.md) | 桌面端远程同步：按 Worker origin 分库、服务器登录/测试连接、本地↔远程切换与首同步合并 | 已完成 |
+| [M5-03](archive/M5-03-selfhost-and-deploy.md) | 自部署体验（BYOC 自己的服务器）：`selfhost`/`upgrade`/`doctor` 脚本、设置页部署向导、README | 已完成 |
+| [M5-04](archive/M5-04-release-and-update.md) | 发布与更新：release dmg + 校验和、自签策略、版本号与 426 联动（updater/公证待拍板） | 已完成 |
+| [M5-05](archive/M5-05-quality-gates-2.md) | 质量护栏 2.0：Playwright E2E、axe、视觉快照、2 万张搜索与 1 万张滚动基准 | 已完成 |
+| [M5-06](archive/M5-06-cross-browser-quota.md) | 跨浏览器与配额：WebKit/Firefox OPFS 持久化、配额不足横幅与不丢已写数据 | 已完成 |
+| [M5-07](archive/M5-07-wrap-up.md) | 收尾归位：README/ROADMAP/任务卡索引与文档登记，工作区干净 | 已完成 |
+| [M6-01](archive/M6-01-quick-capture-media-shortcut.md) | 快捷小窗补图、剪贴板预填与全局快捷键自定义 | 已完成 |
+| [M6-02](archive/M6-02-mobile-pwa.md) | 移动端 PWA：manifest/图标、离线壳、分享目标与安全区 | 已完成 |
+| [M6-03](archive/M6-03-search-memory-pinyin.md) | 搜索记忆：最近搜索、拼音/首字母匹配、字段补全与排序切换 | 已完成 |
+| [M6-04](archive/M6-04-topic-view.md) | 主题视图：保存搜索为侧栏入口（只读查询视图） | 已完成 |
+| [M6-05](archive/M6-05-weekly-review.md) | 每周回顾：确定性周报页（本周卡片、活跃标签、热力片段与重读三张） | 已完成 |
+| [M6-06](archive/M6-06-conflict-console.md) | 冲突副本处理台：并排对比、选左/选右/合并保存为新版本 | 已完成 |
+| [M6-07](archive/M6-07-version-history-on-this-day.md) | 卡片版本历史界面（本机 30 条）+「那年今日」时间线轻提示与 `#/onthisday` | 已完成 |
+| [M6-08](archive/M6-08-data-extras.md) | 数据小补：flomo 导入图片、回收站到期倒计时与二次确认、按标签导出 Markdown | 已完成 |
+| [M7-01](archive/M7-01-related-notes.md) | 卡片联想：「想起另一张」（本机确定性向量，可一键关闭） | 已完成 |
+| [M7-02](archive/M7-02-review-rhythm.md) | 回顾节律：久未回顾加权、轻度间隔与已回顾记录（仅本地） | 已完成 |
+| [M7-03](archive/M7-03-personal-api-token.md) | 个人 API Token：capture 幂等限流与只读最近 N 条 | 已完成 |
+| [M7-04](archive/M7-04-passkey.md) | 登录升级：Passkey（WebAuthn）免密登录（零新增依赖） | 已完成 |
+| [M7-05](archive/M7-05-tray-review-status.md) | 菜单栏「今日是否已回顾」安静小标记（托盘） | 已完成 |
+| [M7-06](archive/M7-06-voice-note.md) | 语音便签：按住说话 → 系统听写（本机）→ 纯文本卡片 | 已完成 |
+| [M8-00](archive/M8-00-deploy-refresh.md) | M8 前置补账：刷新 `deploy/` 部署包与 README/ROADMAP 文档对账 | 已完成 |
+| [M8-02](archive/M8-02-time-capsule.md) | 时间胶囊：协议 V2、`unlock_at` 全链路、到期前全读取面不可见 | 已完成 |
+| [M9-01](archive/M9-01-engineering-refactor.md) | 工程整理：Web 分层目录、样式模块化、文档信息架构、守卫与 CI | 已完成 |
+| [M9-02](archive/M9-02-visual-craft.md) | 视觉与交互再打磨：纸感受光、输入台与卡片手感、安静空态与微动效 | 已完成 |
+
+</details>
+
+<details>
+<summary>M10–M19（13 张）</summary>
+
+| 卡 | 内容 | 状态 |
+|---|---|---|
+| [M10-01](archive/M10-01-rich-text-mention.md) | 富文本轻标记与 @memo 提及（加粗/下划线/删除线/列表与卡片跳转） | 已完成 |
+| [M11-01](archive/M11-01-performance.md) | Web 与 macOS 桌面端性能体验优化（快照复用、渐进时间线、桌面批量写入） | 已完成 |
+| [M12-01](archive/M12-01-capture-experience-polish.md) | 对比参考后的记录、编辑、复查与移动体验修复 | 已完成 |
+| [M12-02](archive/M12-02-experience-cohesion.md) | 全应用体验一致性精修（滚动复位、页头操作统一、卡片减噪、移动端设置与触屏目标） | 已完成 |
+| [M12-03](archive/M12-03-release-flow.md) | 发版流程极速化：一条命令 `pnpm release`、并行质量门、复用 dist、幂等 GitHub Release | 已完成 |
+| [M13-01](archive/M13-01-tag-bar-experience.md) | 标签栏体验升级：搜索、自定义排序弹窗、键盘导航与标签页操作菜单 | 已完成 |
+| [M14-01](archive/M14-01-daily-review-experience.md) | 每日回顾体验升级：单张回顾舞台、进度与翻页、完成页与空态引导 | 已完成 |
+| [M13-02](archive/M13-02-tag-tree-expand.md) | 多级标签展开/收起修复与交互优化（可折叠、箭头顶替 #、连续引导线、状态记忆） | 已完成 |
+| [M15-01](archive/M15-01-heatmap-date-filter.md) | 热力日期筛选与交互打磨（悬浮提示、选中金环、日期路由、筛选条与空态、方向键导航） | 已完成 |
+| [M16-01](archive/M16-01-settings-deep-optimize.md) | 设置板块功能梳理与深度优化（导航键盘与滚动复位、状态反馈、本地清空强提示、同源账号面板加载修复） | 已完成 |
+| [M17-01](archive/M17-01-editor-polish.md) | 编辑器体验完善（标签实时着色、`---` 分割线、卡片编辑态统一工具与图片增删、非首屏视图按需加载） | 已完成 |
+| [M18-01](archive/M18-01-engineering-quality-push.md) | 工程质量与开发效率优化（首屏预算余量、按需加载、分层守卫与侧栏对比度） | 已完成 |
+| [M19-01](archive/M19-01-sync-devices-experience.md) | 同步与设备深度优化（状态检测/延迟、设备行内撤销与排序、备份历史、局部时钟与骨架加载） | 已完成 |
+
+</details>
+
+<details>
+<summary>M20–M29（9 张）</summary>
+
+| 卡 | 内容 | 状态 |
+|---|---|---|
+| [M20-01](archive/M20-01-code-perf-cleanup.md) | 代码深度优化（同步轮询零深拷贝、镜像克隆降本、搜索/标签热路径、Worker 鉴权合并查询与冗余清理） | 已完成 |
+| [M21-01](archive/M21-01-stats-experience.md) | 统计模块体验完善（连续记录/单日最多/平均每条、按年与条数/字数趋势、月度日柱、时段/星期/字数分布、热力日期筛选） | 已完成 |
+| [M22-01](archive/M22-01-weekly-review-experience.md) | 每周回顾体验深度优化（跨周回看与选周、深链、统计提示、热力日期跳转、重读/全部切换） | 已完成 |
+| [M23-01](archive/M23-01-settings-transfer-storage.md) | 设置「数据」拆分为导入导出/缓存与体验深度优化（包预览、行内确认、存储概览、持久保护） | 已完成 |
+| [M25-01](archive/M25-01-macos-update-experience.md) | macOS 应用内更新逻辑与产品体验极致优化（会话缓存/互斥/取消/超时、阶段与错误分类、状态机与横幅/关于页重做、发布说明入清单） | 已完成 |
+| [M26-01](archive/M26-01-design-craft-daybook.md) | 视觉升维：「日帖」手账版式与纸感细节（日历撕页日签、日期报头、卡片纸片化、侧栏与输入台收敛） | 已完成 |
+| [M27-01](archive/M27-01-tag-page-menu.md) | 标签页面包屑菜单：置顶/编辑标签图标/排序方式/笔记来源/多选笔记/导出/删除 | 已完成 |
+| [M28-01](archive/M28-01-multiselect-ux.md) | 多选笔记体验优化（顶部计数头、左侧勾选与整卡点击、添加标签/复制/删除，去掉导出所选） | 已完成 |
+| [M29-01](archive/M29-01-all-notes-category-filter.md) | 「全部笔记」改名与分类筛选（无标签 / 有图片 / 有链接，筛选条、面包屑与空态） | 已完成 |
+
+</details>
+
+<details>
+<summary>M30–M39（10 张）</summary>
+
+| 卡 | 内容 | 状态 |
+|---|---|---|
+| [M30-01](archive/M30-01-sidebar-row-toggle.md) | 侧栏展开/收起整行可点（「全部笔记」分类与标签树父标签） | 已完成 |
+| [M31-01](archive/M31-01-inline-composer-tag-card-dblclick.md) | 标签页输入台当前标签内联进正文（同笔记 #标签 逻辑）+ 笔记卡片整卡双击进入编辑 | 已完成 |
+| [M32-01](archive/M32-01-settings-local-smart.md) | 设置「本地智能」独立分类与体验优化（本机概览、可交互示例、开关即时生效、后续大模型增强落点） | 已完成 |
+| [M33-01](archive/M33-01-update-topbar-indicator.md) | 桌面端更新提示改为顶栏按钮 + 弹层（长条收敛为状态按钮，点击查看进度与操作） | 已完成 |
+| [M34-01](archive/M34-01-sync-settings-product.md) | 同步设置页产品化（云同步开关默认关、BYOC-only 布局、服务器卡片/空间/配对入口） | 已完成 |
+| [M35-01](archive/M35-01-pair-link.md) | 一次性配对链接（`/pair` 落地页 + 设置页粘贴/生成，10 分钟一次有效） | 已完成 |
+| [M36-01](archive/M36-01-single-page-setup.md) | 服务端单页 `/setup` 初始化 + 部署/升级/Agent 文档 + `recovery:owner` | 已完成 |
+| [M37-01](archive/M37-01-sync-v3.md) | 同步协议 v3（快照首同步、changes 索引化与裁剪、批量原子裁决） | 已完成 |
+| [M38-01](archive/M38-01-maintenance-cron.md) | 维护 Cron 化（`*/10` 定时清理 changes / 配对链接 / 回收站等） | 已完成 |
+| [M39-01](archive/M39-01-auth-pbkdf2.md) | 认证简化：服务端 PBKDF2（CPU spike 后移除客户端 Argon2id） | 已完成 |
+
+</details>
+
+<details>
+<summary>M40–M49（11 张）</summary>
+
+| 卡 | 内容 | 状态 |
+|---|---|---|
+| [M40-01](archive/M40-01-learn-module.md) | 学习模块「学习 · 九讲」（三问地图、九讲讲义、学习体检、卡片桥接与写卡片、本地进度） | 已完成 |
+| [M41-01](archive/M41-01-random-walk-serendipity.md) | 随机漫步升级：循迹 / 随缘双步法、可解释线索、收步小结与大模型向导接缝 | 已完成 |
+| [M42-01](archive/M42-01-weekly-journal.md) | 每周回顾「一页周记」体验改版（周签首句、印章、四格批注、七日柱状节律、选周浮层） | 已完成 |
+| [M43-01](archive/M43-01-cognitive-map.md) | 认知地图：等高线地形、金色高地与本机解读，预留大模型命名/解读接缝 | 已完成 |
+| [M43-02](archive/M43-02-cognitive-map-nav-level.md) | 认知地图导航层级：与每日回顾平级的一级入口，独立路由 #/map | 已完成 |
+| [M44-01](archive/M44-01-trash-purge.md) | 回收站：清空、单卡彻底删除（note.delete 物理删除）与删除时间 | 已完成 |
+| [M45-01](archive/M45-01-account-security-ux.md) | 账号与安全交互精修：密码实时校验与明文切换、行内确认、新 Token 聚焦全选与复制降级 | 已完成 |
+| [M46-01](archive/M46-01-spec-charter-ai.md) | 产品宪章与 AI 分层回写：v3.0 修订（富文本/认知地图/随机漫步接缝/学习九讲纳入，AI 三层策略）与 ADR-0030 追认 | 已完成 |
+| [M47-01](archive/M47-01-note-dedupe.md) | 设置「笔记去重」：扫描重复导入的普通卡片、分组预览、移入回收站并支持撤销 | 已完成 |
+| [M48-01](archive/M48-01-db-design-deep-optimization.md) | 数据库设计深度优化：按查询计划重建服务端/本地索引、GC 查询改写、跳过无变化的 FTS/标签重建 | 已完成 |
+| [M49-01](archive/M49-01-engineering-config-optimization.md) | 工程配置与依赖治理深度优化：pnpm catalog 单一版本源、包自包含 devDeps、Turbo 缓存输入修正与 CI 缓存 | 已完成 |
+
+</details>
+
+<details>
+<summary>M50–M60（16 张）</summary>
+
+| 卡 | 内容 | 状态 |
+|---|---|---|
+| [M50-01](archive/M50-01-home-core-polish.md) | 主页面核心体验细节打磨（输入台粘贴/拖入图片、移动端紧凑输入台、平台键帽与字数、发送回顶反馈、回到顶部按钮、当前导航回顶、零计数弱化） | 已完成 |
+| [M51-01](archive/M51-01-network-privacy-settings.md) | 设置「网络与隐私」：自动加载网络图片、自动检查更新开关与隐私边界说明 | 已完成 |
+| [M52-01](archive/M52-01-settings-visual-polish.md) | 设置板块视觉细节优化（对齐主页面纸纹暖光、侧栏激活态、区块发丝线、纸卡与软控件） | 已完成 |
+| [M53-01](archive/M53-01-llm-api-foundation.md) | 接入大语言模型 API：设置入口、OpenAI 兼容客户端基础能力与漫步/地图按需入口（ADR-0032） | 已完成 |
+| [M54-01](archive/M54-01-annotation-kernel.md) | 「大模型批注」内核：提示词 v2、沉默哨兵、最小片段截断与缓存 v2（ADR-0033） | 已完成 |
+| [M54-02](archive/M54-02-annotation-ui.md) | 页边朱批：批注组件、关于批注浮层、首次发送预览与漫步接入（ADR-0033） | 已完成 |
+| [M55-01](archive/M55-01-annotation-card-entry.md) | 时间线卡片「…」菜单批注入口（请它批注 / 查看批注、卡片内展开、删卡清缓存；ADR-0033） | 已完成 |
+| [M55-02](archive/M55-02-annotation-review-entry.md) | 每日回顾与每周回顾「重读三张」的按需批注入口（共享缓存；ADR-0033） | 已完成 |
+| [M56-01](archive/M56-01-annotation-pair.md) | 相关笔记双栏「对读批注」（仅对读类、双卡各 ≤800、独立对读缓存；ADR-0033） | 已完成 |
+| [M56-02](archive/M56-02-weekly-annotation.md) | 周记批注（L2）：跨卡「看见 + 一问」、独立提示词与周快照缓存（ADR-0034） | 已完成 |
+| [M57-01](archive/M57-01-settings-import-export-experience.md) | 设置导入导出体验深度优化（备份预览校验、ZIP 图片恢复、覆盖/合并导入、上次导出详情、flomo 勾选/展开/进度/拖拽） | 已完成 |
+| [M58-01](archive/M58-01-settings-platform.md) | 设置区分网页版与桌面客户端（平台标识、web 端下载 macOS 客户端引导、按环境差异化文案） | 已完成 |
+| [M59-01](archive/M59-01-cognitive-map-polish.md) | 认知地图体验深度优化（命名清洗与去重、12 高地上限、牵引解读修复、触屏手势与缩放补偿、面板焦点/滚动、保存地形图 SVG） | 已完成 |
+| [M60-01](archive/M60-01-sync-single-roundtrip.md) | 同步单往返：`POST /api/v1/sync`（P0，ADR-0035） | 已完成 |
+| [M60-02](archive/M60-02-sync-outbox-planner.md) | 同步实现收敛：统一出站批次与裁决 handler 表（P1，ADR-0036） | 已完成 |
+| [M60-03](archive/M60-03-attachment-missing.md) | 附件就绪合流：服务端 `missing` 回执（P2，ADR-0037） | 已完成 |
+
+</details>
 
 ## 任务卡模板
 

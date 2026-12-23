@@ -1,6 +1,6 @@
 # M54-01 · 「大模型批注」内核：提示词 v2、沉默与缓存 v2
 
-何时读我：实现/评审批注内核时。上游：[`docs/design/llm-annotation.md`](../design/llm-annotation.md) §4/§8/§9、[ADR-0033](../adr/0033-llm-annotation.md)；依赖：M53-01 / ADR-0032。
+何时读我：实现/评审批注内核时。上游：[`docs/design/llm-annotation.md`](../../design/llm-annotation.md) §4/§8/§9、[ADR-0033](../../adr/0033-llm-annotation.md)；依赖：M53-01 / ADR-0032。
 
 ## 目标
 

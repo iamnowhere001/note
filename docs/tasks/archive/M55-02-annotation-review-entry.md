@@ -1,6 +1,6 @@
 # M55-02 · 每日回顾与每周回顾的按需批注入口
 
-何时读我：实现/评审回顾场景的大模型批注入口时。上游：[`docs/design/llm-annotation.md`](../design/llm-annotation.md) §5.3/§13、[ADR-0033](../adr/0033-llm-annotation.md)；依赖：M54-01 / M54-02、M55-01（共享 `AnnotationEntry`）。
+何时读我：实现/评审回顾场景的大模型批注入口时。上游：[`docs/design/llm-annotation.md`](../../design/llm-annotation.md) §5.3/§13、[ADR-0033](../../adr/0033-llm-annotation.md)；依赖：M54-01 / M54-02、M55-01（共享 `AnnotationEntry`）。
 
 ## 目标
 

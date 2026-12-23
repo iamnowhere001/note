@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   appendCardTail,
   parseChecklist,
+  pointIndexToArchive,
+  rewriteLinksForArchive,
   updateIndexStatus,
   upsertChangelog,
   validateChangelogLine,
@@ -71,4 +73,15 @@ test('upsertChangelog 在缺少 Added 段时新建', () => {
   const src = '# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-12-20\n';
   const out = upsertChangelog(src, { id: 'M9-02', title: '能力', line: '一句话。' });
   assert.match(out.content, /## \[Unreleased\]\n\n### Added\n\n- \*\*能力\*\*：一句话。\n/);
+});
+
+test('归档时链接多退一层、索引链接改到 archive/', () => {
+  const card = '上游：[视觉](../design/visual-system.md) 与 [ADR](../adr/0033-x.md)';
+  assert.equal(rewriteLinksForArchive(card), '上游：[视觉](../../design/visual-system.md) 与 [ADR](../../adr/0033-x.md)');
+  const index = '| [M9-01](M9-01-x.md) | 某卡 | 已完成 |\n| [M9-02](M9-02-y.md) | 另一张 | 进行中 |';
+  const out = pointIndexToArchive(index, 'M9-01', 'M9-01-x.md');
+  assert.equal(out.changed, true);
+  assert.match(out.content, /\| \[M9-01\]\(archive\/M9-01-x\.md\) \| 某卡 \| 已完成 \|/);
+  assert.match(out.content, /\| \[M9-02\]\(M9-02-y\.md\) \| 另一张 \| 进行中 \|/);
+  assert.equal(pointIndexToArchive(out.content, 'M9-01', 'M9-01-x.md').changed, false);
 });

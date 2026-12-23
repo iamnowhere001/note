@@ -1,6 +1,6 @@
 # M55-01 · 时间线卡片「…」菜单批注入口
 
-何时读我：实现/评审时间线卡片的大模型批注入口时。上游：[`docs/design/llm-annotation.md`](../design/llm-annotation.md) §5.2/§13、[ADR-0033](../adr/0033-llm-annotation.md)；依赖：M54-01 / M54-02。
+何时读我：实现/评审时间线卡片的大模型批注入口时。上游：[`docs/design/llm-annotation.md`](../../design/llm-annotation.md) §5.2/§13、[ADR-0033](../../adr/0033-llm-annotation.md)；依赖：M54-01 / M54-02。
 
 ## 目标
 

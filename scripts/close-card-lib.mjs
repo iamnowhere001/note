@@ -97,3 +97,16 @@ export function upsertChangelog(changelog, { title, line }) {
   const rest = changelog.slice(insertAt).replace(/^\s*\n/, '');
   return { content: `${changelog.slice(0, insertAt)}\n### Added\n\n${bullet}\n${rest}`, note: 'Unreleased 新建 Added 并追加' };
 }
+
+/** 归档后卡片在 docs/tasks/archive/ 下，相对链接要多退一层 */
+export function rewriteLinksForArchive(card) {
+  return card.replace(/\]\(\.\.\//g, '](../../');
+}
+
+/** 把索引行的任务卡链接改到 archive/<file>（已归档则不变） */
+export function pointIndexToArchive(index, id, file) {
+  const escaped = file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`(\\| \\[${id}\\]\\()${escaped}(\\) \\|)`);
+  if (!re.test(index)) return { content: index, changed: false };
+  return { content: index.replace(re, `$1archive/${file}$2`), changed: true };
+}

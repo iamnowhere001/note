@@ -1,7 +1,7 @@
 # note 视觉系统 · 「纸 · 墨 · 金」Editorial Paper
 
 > 何时读我：改 `apps/web/src/styles/tokens.css` 令牌、`apps/web/src/styles/*.css` 组件观感或新增视图前。
-> 上游：v3.0 §4.1（暖金琥珀色板）、体验不变量 E3/E5/E8/E9；落地卡：[M1-05](../tasks/M1-05-visual-system.md)。
+> 上游：v3.0 §4.1（暖金琥珀色板）、体验不变量 E3/E5/E8/E9；落地卡：[M1-05](../tasks/archive/M1-05-visual-system.md)。
 > 品牌图标与标志规范见 [`logo/README.md`](logo/README.md)。
 > **可执行规范（令牌、组件尺寸变体、状态矩阵、布局间距）见 [`design-system.md`](design-system.md)**；本文件保留审美主张与里程碑记录，两处冲突时以 design-system.md + 代码为准。
 

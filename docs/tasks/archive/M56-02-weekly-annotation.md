@@ -1,6 +1,6 @@
 # M56-02 · 周记批注（L2）
 
-何时读我：实现/评审每周回顾页「周记批注」时。上游：[`docs/design/llm-annotation.md`](../design/llm-annotation.md) §3/§8/§9/§13、[ADR-0034](../adr/0034-weekly-annotation.md)；依赖：M54-01（批注内核）、M56-01（对读批注与预算经验）。
+何时读我：实现/评审每周回顾页「周记批注」时。上游：[`docs/design/llm-annotation.md`](../../design/llm-annotation.md) §3/§8/§9/§13、[ADR-0034](../../adr/0034-weekly-annotation.md)；依赖：M54-01（批注内核）、M56-01（对读批注与预算经验）。
 
 ## 目标
 
