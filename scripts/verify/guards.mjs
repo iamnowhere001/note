@@ -12,6 +12,9 @@ const SKIP_DIRS = new Set(['node_modules', 'dist', '.turbo', '.wrangler', '.git'
 const CODE_EXT = new Set(['.ts', '.tsx', '.mjs', '.js']);
 const MAX_LINES = 600;
 const LINE_LIMIT_EXEMPT = /\.(test|spec)\./;
+// 棘轮：apps/web 新文件 ≤ 400 行；已超 400 的存量文件登记在 allow 清单里，只许减不许增（收紧见治理方案 T1-6）
+const WEB_SOFT_LIMIT = 400;
+const WEB_LINE_ALLOW = JSON.parse(readFileSync(join(ROOT, 'scripts/verify/line-budget-allow.json'), 'utf8'));
 const failures = [];
 
 function fail(code, file, detail, fix) {
@@ -60,6 +63,14 @@ for (const file of files) {
   const lines = src.split('\n');
   if (!LINE_LIMIT_EXEMPT.test(name) && lines.length > MAX_LINES) {
     fail('FILE_TOO_LONG', name, `${lines.length} 行 > ${MAX_LINES} 行`, `按职责拆分为多个小模块（单文件 ≤ ${MAX_LINES} 行）`);
+  }
+  if (name.startsWith('apps/web/src/') && !isTestFile && lines.length > WEB_SOFT_LIMIT) {
+    const allowed = WEB_LINE_ALLOW[name];
+    if (allowed === undefined) {
+      fail('NEW_FILE_TOO_LONG', name, `${lines.length} 行 > ${WEB_SOFT_LIMIT} 行（新文件上限）`, '拆成多个小模块；400 行以上不再接收新文件');
+    } else if (lines.length > allowed) {
+      fail('FILE_GREW_OVER_BUDGET', name, `${lines.length} 行 > 基线 ${allowed} 行（只许减不许增）`, '把新增职责拆到新模块，不要继续往大文件里加');
+    }
   }
 
   // 禁止 any / @ts-ignore / 跳过测试

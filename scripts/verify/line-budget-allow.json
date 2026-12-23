@@ -1,0 +1,23 @@
+{
+  "apps/web/src/App.tsx": 578,
+  "apps/web/src/capture/CaptureApp.tsx": 485,
+  "apps/web/src/components/AnnotationNote.tsx": 402,
+  "apps/web/src/components/Icon.tsx": 592,
+  "apps/web/src/components/MemoCard.tsx": 541,
+  "apps/web/src/components/SearchOverlay.tsx": 412,
+  "apps/web/src/components/Sidebar.tsx": 583,
+  "apps/web/src/components/UpdateIndicator.tsx": 571,
+  "apps/web/src/components/map/MapCanvas.tsx": 410,
+  "apps/web/src/components/map/MapDetail.tsx": 495,
+  "apps/web/src/components/rich/RichEditor.tsx": 594,
+  "apps/web/src/design/copy.ts": 590,
+  "apps/web/src/design/copyTemplates.ts": 541,
+  "apps/web/src/design/settingsCopy.ts": 590,
+  "apps/web/src/domain/ai/annotation.ts": 497,
+  "apps/web/src/domain/ai/weeklyAnnotation.ts": 415,
+  "apps/web/src/domain/map/cognitiveMap.ts": 440,
+  "apps/web/src/domain/notes/view.ts": 531,
+  "apps/web/src/domain/transfer/backupImport.ts": 429,
+  "apps/web/src/views/StatsView.tsx": 488,
+  "apps/web/src/views/WeeklyView.tsx": 477
+}
