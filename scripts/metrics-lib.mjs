@@ -134,7 +134,7 @@ export function renderMarkdown({ rows, summary, latestDate }) {
   lines.push('');
   lines.push('| 指标 | 值 |');
   lines.push('|---|---|');
-  lines.push(`| 开发提交（有效改动 > 0） | ${summary.commits}（另有纯文档 / 发版提交 ${summary.otherCommits}，不计入中位） |`);
+  lines.push(`| 开发提交（有效改动 > 0，不含纯文档与发版） | ${summary.commits} |`);
   lines.push(`| 任务卡 | ${summary.cards} |`);
   lines.push(`| 有效改动中位（文件 / 行） | ${summary.medianFiles} / ${summary.medianLines} |`);
   lines.push(`| 单卡提交的卡（主提交只引用本卡） | ${summary.singleCardRate}/${summary.cards}（未标卡号 ${summary.unmarked}） |`);
