@@ -1,6 +1,6 @@
 [package]
 name = "note-desktop"
-version = "0.1.4"
+version = "0.1.5"
 edition = "2021"
 description = "Note 桌面端本地模式（Tauri 2 + rusqlite 单写者 actor）"
 

@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-23
+
 ### Added
 
 - **M60-03 附件就绪合流：服务端 `missing` 回执（P2）**：完成：PushStatus 增 missing（PushResult.missing 列缺失附件 id），planNotePut 缺附件返回 missing 不写 mutation_results；apply 保留同 mutationId 不屏蔽，engine 增 onMissingAttachments（同次补传重推最多 2 次，失败则暂停出站+needsRetry），outbox 去掉 isAttachmentReady 前置过滤；useSync 改注入 onMissingAttachments（flushAttachments + 登记表复核）；flomo 测试传输改 sync/snapshot。；验证：packages/sync 37 例、worker 84 例（含 missing→PUT 附件→同 mutationId 重推 applied、双设备集成）、web syncTransport/dedupeActions/flomo 16 例、pnpm check 全绿。；偏差：旧 Worker 的 invalid 在新客户端仍按原语义屏蔽并提示；新 Worker 的 missing 旧客户端落入 default retry（保留待发）。

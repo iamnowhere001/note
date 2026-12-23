@@ -21874,6 +21874,7 @@ __name(date4, "date");
 
 // ../../packages/core/src/schemas.ts
 var MAX_PUSH_LIMIT = 50;
+var MAX_PULL_LIMIT = 100;
 var uuidSchema = external_exports.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "\u9700\u8981 UUID");
 var contentSchema = external_exports.string().refine((s) => graphemeLength(s) <= HARD_LENGTH_LIMIT, { message: `\u6B63\u6587\u6700\u591A ${HARD_LENGTH_LIMIT} \u5B57` });
 var notePutPayloadSchema = external_exports.object({
@@ -21922,6 +21923,12 @@ var pushRequestSchema = external_exports.object({
   deviceId: external_exports.string().min(8).max(64),
   mutations: external_exports.array(mutationSchema).min(1).max(MAX_PUSH_LIMIT)
 });
+var syncRequestSchema = external_exports.object({
+  deviceId: external_exports.string().min(8).max(64),
+  after: external_exports.number().int().nonnegative(),
+  limit: external_exports.number().int().positive().max(MAX_PULL_LIMIT).optional(),
+  mutations: external_exports.array(mutationSchema).max(MAX_PUSH_LIMIT).optional()
+});
 
 // ../../packages/core/src/visibility.ts
 function mergeUnlockAt(base, remote, local) {
@@ -21936,7 +21943,7 @@ __name(mergeUnlockAt, "mergeUnlockAt");
 
 // src/types.ts
 var PROTOCOL = 3;
-var APP_VERSION = "0.1.4";
+var APP_VERSION = "0.1.5";
 var MIN_PROTOCOL = 3;
 var LIMITS = { push: 20, pull: 50 };
 var MAX_PUSH = 50;
@@ -22940,168 +22947,6 @@ var SERVER_MIGRATION_FILES = [
 ];
 var LATEST_SERVER_SCHEMA_VERSION = SERVER_MIGRATIONS[SERVER_MIGRATIONS.length - 1].version;
 
-// ../../packages/db/src/local.ts
-var localV1 = (
-  /* sql */
-  `
-CREATE TABLE notes (
-  id                TEXT PRIMARY KEY,
-  content           TEXT NOT NULL,
-  created_at        INTEGER NOT NULL,
-  client_created_at INTEGER NOT NULL,
-  updated_at        INTEGER NOT NULL,
-  pinned            INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
-  deleted_at        INTEGER,
-  conflict_of       TEXT,
-  attachments_json  TEXT NOT NULL DEFAULT '[]',
-  rev               INTEGER NOT NULL DEFAULT 1,
-  last_device_id    TEXT NOT NULL DEFAULT '',
-  -- \u672C\u5730\u540C\u6B65\u72B6\u6001\uFF08\xA76.8\uFF09
-  server_rev        INTEGER NOT NULL DEFAULT 0,
-  dirty             INTEGER NOT NULL DEFAULT 0,
-  local_edit_seq    INTEGER NOT NULL DEFAULT 0
-);
-CREATE INDEX idx_notes_created ON notes(created_at DESC) WHERE deleted_at IS NULL;
-CREATE INDEX idx_notes_dirty   ON notes(dirty, server_rev) WHERE dirty = 1;
-
-CREATE TABLE note_revisions (
-  note_id          TEXT NOT NULL,
-  rev              INTEGER NOT NULL,
-  content          TEXT NOT NULL,
-  pinned           INTEGER NOT NULL,
-  deleted_at       INTEGER,
-  attachments_json TEXT NOT NULL DEFAULT '[]',
-  updated_at       INTEGER NOT NULL,
-  device_id        TEXT NOT NULL,
-  PRIMARY KEY (note_id, rev)
-);
-
-CREATE TABLE tags (
-  id       TEXT PRIMARY KEY,
-  name     TEXT NOT NULL,
-  name_key TEXT NOT NULL UNIQUE
-);
-
-CREATE TABLE note_tags (
-  note_id  TEXT NOT NULL,
-  tag_id   TEXT NOT NULL,
-  position INTEGER NOT NULL,
-  PRIMARY KEY (note_id, tag_id)
-);
-CREATE INDEX idx_note_tags_tag ON note_tags(tag_id, note_id);
-
-CREATE VIRTUAL TABLE notes_fts USING fts5(search_text, tokenize = 'unicode61 remove_diacritics 2');
-
-CREATE TABLE settings (
-  id         INTEGER PRIMARY KEY CHECK (id = 1),
-  value_json TEXT NOT NULL,
-  rev        INTEGER NOT NULL DEFAULT 1,
-  updated_at INTEGER NOT NULL
-);
-
-CREATE TABLE local_meta (
-  key   TEXT PRIMARY KEY,
-  value TEXT NOT NULL
-);
-
-CREATE TABLE drafts (
-  key        TEXT PRIMARY KEY,
-  content    TEXT NOT NULL,
-  updated_at INTEGER NOT NULL
-);
-
-CREATE TABLE outbox (
-  attachment_id TEXT NOT NULL,
-  kind          TEXT NOT NULL CHECK (kind IN ('orig', 'thumb')),
-  state         TEXT NOT NULL DEFAULT 'pending',
-  attempts      INTEGER NOT NULL DEFAULT 0,
-  created_at    INTEGER NOT NULL,
-  PRIMARY KEY (attachment_id, kind)
-);
-
-CREATE TABLE pending_mutations (
-  mutation_id  TEXT PRIMARY KEY,
-  note_id      TEXT NOT NULL,
-  base_rev     INTEGER NOT NULL,
-  edit_seq     INTEGER NOT NULL,
-  payload_json TEXT NOT NULL,
-  created_at   INTEGER NOT NULL
-);
-
-CREATE TABLE attachments (
-  id           TEXT PRIMARY KEY,
-  note_id      TEXT,
-  mime         TEXT NOT NULL,
-  bytes        INTEGER NOT NULL,
-  sha256       TEXT NOT NULL,
-  thumb_sha256 TEXT,
-  width        INTEGER,
-  height       INTEGER,
-  local_path   TEXT,
-  created_at   INTEGER NOT NULL,
-  detached_at  INTEGER
-);
-
-CREATE TABLE review_seen (
-  note_id TEXT NOT NULL,
-  shown_on TEXT NOT NULL,
-  PRIMARY KEY (note_id, shown_on)
-);
-`
-);
-var localV2 = (
-  /* sql */
-  `
-ALTER TABLE notes ADD COLUMN never_synced INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE settings ADD COLUMN dirty INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE settings ADD COLUMN local_edit_seq INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE settings ADD COLUMN pending_json TEXT;
-`
-);
-var localV3 = (
-  /* sql */
-  `
-CREATE TABLE note_history (
-  id       INTEGER PRIMARY KEY AUTOINCREMENT,
-  note_id  TEXT NOT NULL,
-  content  TEXT NOT NULL,
-  saved_at INTEGER NOT NULL
-);
-CREATE INDEX idx_note_history_note ON note_history(note_id, saved_at DESC, id DESC);
-`
-);
-var localV4 = (
-  /* sql */
-  `
-ALTER TABLE notes ADD COLUMN unlock_at INTEGER;
-`
-);
-var localV5 = (
-  /* sql */
-  `
-ALTER TABLE pending_mutations ADD COLUMN kind TEXT NOT NULL DEFAULT 'put';
-`
-);
-var localV6 = (
-  /* sql */
-  `
-DROP INDEX idx_notes_created;
-CREATE INDEX idx_notes_timeline ON notes(created_at DESC, id ASC);
-DROP INDEX idx_notes_dirty;
-CREATE INDEX idx_notes_dirty ON notes(local_edit_seq, updated_at) WHERE dirty = 1;
-CREATE UNIQUE INDEX idx_pending_mutations_note ON pending_mutations(note_id);
-`
-);
-var LOCAL_MIGRATIONS = [
-  { version: 1, name: "init", sql: localV1 },
-  { version: 2, name: "sync_columns", sql: localV2 },
-  { version: 3, name: "note_history", sql: localV3 },
-  { version: 4, name: "time_capsule", sql: localV4 },
-  { version: 5, name: "pending_kind", sql: localV5 },
-  { version: 6, name: "db_index_optimization", sql: localV6 }
-];
-var LATEST_LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS[LOCAL_MIGRATIONS.length - 1].version;
-
 // src/migrate.ts
 var cache = /* @__PURE__ */ new WeakMap();
 function splitSqlStatements(sql) {
@@ -23730,16 +23575,59 @@ function adjudicate(input2) {
 }
 __name(adjudicate, "adjudicate");
 
-// src/push-plan.ts
+// src/push-plan-ops.ts
 function settingValue(row) {
   if (!row) return null;
   return { value: JSON.parse(row.value_json), rev: row.rev };
 }
 __name(settingValue, "settingValue");
+function snapshotOrNull(row) {
+  return row ? snapshotOf(row) : null;
+}
+__name(snapshotOrNull, "snapshotOrNull");
+function duplicateResult(m, ctx) {
+  if (m.type === "setting.put") {
+    return { mutationId: m.mutationId, status: "duplicate", setting: settingValue(ctx.getSettingState()) };
+  }
+  return { mutationId: m.mutationId, status: "duplicate", note: snapshotOrNull(ctx.getNoteState(m.noteId)) };
+}
+__name(duplicateResult, "duplicateResult");
 function summaryJson(r) {
   return JSON.stringify(r);
 }
 __name(summaryJson, "summaryJson");
+function revisionKey(noteId, rev) {
+  return `${noteId}:${rev}`;
+}
+__name(revisionKey, "revisionKey");
+function rowToRevision(row) {
+  return {
+    note_id: row.id,
+    rev: row.rev,
+    content: row.content,
+    pinned: row.pinned,
+    deleted_at: row.deleted_at,
+    attachments_json: row.attachments_json,
+    updated_at: row.updated_at,
+    device_id: row.last_device_id,
+    unlock_at: row.unlock_at
+  };
+}
+__name(rowToRevision, "rowToRevision");
+function copyToRevision(copy, deviceId, now) {
+  return {
+    note_id: copy.id,
+    rev: 1,
+    content: copy.content,
+    pinned: 0,
+    deleted_at: null,
+    attachments_json: JSON.stringify(copy.attachmentIds),
+    updated_at: now,
+    device_id: deviceId,
+    unlock_at: copy.unlockAt ?? null
+  };
+}
+__name(copyToRevision, "copyToRevision");
 function noteStatements(st, db, args) {
   const { existing, noteId, deviceId, now, target, localCreatedAt } = args;
   const attJson = JSON.stringify(target.attachmentIds);
@@ -23845,237 +23733,217 @@ function conflictCopyStatements(st, db, copy, deviceId, now) {
   }
 }
 __name(conflictCopyStatements, "conflictCopyStatements");
-function revisionKey(noteId, rev) {
-  return `${noteId}:${rev}`;
+function planSettingPut(m, ctx) {
+  const { db, now } = ctx;
+  const st = ctx.statements;
+  const existing = ctx.getSettingState();
+  if (existing && existing.rev !== m.baseRev) {
+    st.push(
+      db.prepare("INSERT OR REPLACE INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(m.mutationId, summaryJson({ status: "conflict", rev: existing.rev }), now)
+    );
+    return { mutationId: m.mutationId, status: "conflict", setting: settingValue(existing) };
+  }
+  if (!existing && m.baseRev !== 0) {
+    return { mutationId: m.mutationId, status: "conflict", setting: null };
+  }
+  const valueJson = JSON.stringify(m.payload.value);
+  const newRev = m.baseRev + 1;
+  if (existing) {
+    st.push(
+      db.prepare("UPDATE settings SET value_json = ?, rev = ?, updated_at = ? WHERE id = 1 AND rev = ?").bind(valueJson, newRev, now, m.baseRev)
+    );
+  } else {
+    st.push(db.prepare("INSERT INTO settings (id, value_json, rev, updated_at) VALUES (1, ?, 1, ?)").bind(valueJson, now));
+  }
+  st.push(
+    db.prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, created_at) VALUES ('setting', 'settings', 'upsert', ?, ?)`).bind(newRev, now)
+  );
+  st.push(
+    db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(m.mutationId, summaryJson({ status: "applied", rev: newRev }), now)
+  );
+  ctx.setSettingState({ id: 1, value_json: valueJson, rev: newRev, updated_at: now });
+  return { mutationId: m.mutationId, status: "applied", setting: { value: m.payload.value, rev: newRev } };
 }
-__name(revisionKey, "revisionKey");
-function rowToRevision(row) {
-  return {
-    note_id: row.id,
-    rev: row.rev,
-    content: row.content,
-    pinned: row.pinned,
-    deleted_at: row.deleted_at,
-    attachments_json: row.attachments_json,
-    updated_at: row.updated_at,
-    device_id: row.last_device_id,
-    unlock_at: row.unlock_at
+__name(planSettingPut, "planSettingPut");
+function planNoteDelete(m, ctx) {
+  const { db, now } = ctx;
+  const st = ctx.statements;
+  const existing = ctx.getNoteState(m.noteId);
+  if (existing && existing.rev !== m.baseRev && existing.deleted_at === null) {
+    return { mutationId: m.mutationId, status: "conflict", note: snapshotOf(existing) };
+  }
+  if (existing) {
+    const rev = existing.rev + 1;
+    st.push(db.prepare("DELETE FROM note_revisions WHERE note_id = ?").bind(m.noteId));
+    for (const id of idsOf(existing.attachments_json)) {
+      st.push(
+        db.prepare("UPDATE attachments SET note_id = NULL, detached_at = COALESCE(detached_at, ?) WHERE id = ? AND note_id = ?").bind(now, id, m.noteId)
+      );
+    }
+    st.push(db.prepare("DELETE FROM notes WHERE id = ?").bind(m.noteId));
+    st.push(
+      db.prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, created_at) VALUES ('note', ?, 'delete', ?, ?)`).bind(m.noteId, rev, now)
+    );
+    st.push(
+      db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(m.mutationId, summaryJson({ status: "applied", noteId: m.noteId, rev }), now)
+    );
+    ctx.setNoteState(m.noteId, null);
+    return { mutationId: m.mutationId, status: "applied", note: null };
+  }
+  st.push(
+    db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(m.mutationId, summaryJson({ status: "applied", noteId: m.noteId, rev: m.baseRev }), now)
+  );
+  return { mutationId: m.mutationId, status: "applied", note: null };
+}
+__name(planNoteDelete, "planNoteDelete");
+function planNotePut(m, ctx) {
+  const { db, deviceId, now, revisions, attachments, newCopyId } = ctx;
+  const st = ctx.statements;
+  const { mutationId, noteId, baseRev, payload } = m;
+  const missing = payload.attachmentIds.filter((id) => !attachments.has(id));
+  if (missing.length > 0) {
+    return { mutationId, status: "missing", missing };
+  }
+  const remoteRow = ctx.getNoteState(noteId);
+  const remote = remoteRow ? toExisting(remoteRow) : null;
+  const baseRow = baseRev > 0 ? revisions.get(revisionKey(noteId, baseRev)) ?? null : null;
+  const base = baseRow !== void 0 && baseRow !== null ? {
+    content: baseRow.content,
+    pinned: baseRow.pinned === 1,
+    deletedAt: baseRow.deleted_at,
+    attachmentIds: idsOf(baseRow.attachments_json),
+    unlockAt: baseRow.unlock_at ?? null,
+    rev: baseRow.rev
+  } : null;
+  const local = {
+    content: payload.content,
+    createdAt: payload.createdAt,
+    pinned: payload.pinned,
+    deletedAt: payload.deletedAt,
+    attachmentIds: payload.attachmentIds,
+    unlockAt: payload.unlockAt ?? null
   };
-}
-__name(rowToRevision, "rowToRevision");
-function copyToRevision(copy, deviceId, now) {
-  return {
-    note_id: copy.id,
-    rev: 1,
+  const copyId = newCopyId(now);
+  const outcome = adjudicate({ remote, base, baseRev, local, now, copyId, originalId: noteId });
+  if (outcome.kind === "duplicate") {
+    return { mutationId, status: "duplicate", note: snapshotOrNull(remoteRow) };
+  }
+  if (outcome.kind === "apply") {
+    const row = noteStatements(st, db, {
+      existing: remoteRow,
+      noteId,
+      deviceId,
+      now,
+      target: outcome.target,
+      localCreatedAt: payload.createdAt,
+      conflictOf: remote?.conflictOf ?? null
+    });
+    st.push(
+      db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(mutationId, summaryJson({ status: outcome.status, noteId, rev: outcome.target.rev }), now)
+    );
+    ctx.setNoteState(noteId, row);
+    revisions.set(revisionKey(noteId, row.rev), rowToRevision(row));
+    return { mutationId, status: outcome.status, note: snapshotOf(row) };
+  }
+  let noteRow = remoteRow;
+  if (outcome.target !== null && remoteRow !== null) {
+    noteRow = noteStatements(st, db, {
+      existing: remoteRow,
+      noteId,
+      deviceId,
+      now,
+      target: outcome.target,
+      localCreatedAt: payload.createdAt,
+      conflictOf: remote?.conflictOf ?? null
+    });
+    revisions.set(revisionKey(noteId, noteRow.rev), rowToRevision(noteRow));
+    ctx.setNoteState(noteId, noteRow);
+  }
+  const copy = {
+    ...outcome.copy,
+    updatedAt: now,
+    attachmentIds: [...outcome.copy.attachmentIds],
+    unlockAt: outcome.copy.unlockAt ?? null
+  };
+  conflictCopyStatements(st, db, copy, deviceId, now);
+  revisions.set(revisionKey(copy.id, 1), copyToRevision(copy, deviceId, now));
+  ctx.setNoteState(copy.id, {
+    id: copy.id,
     content: copy.content,
+    created_at: copy.createdAt,
+    client_created_at: copy.clientCreatedAt,
+    updated_at: now,
     pinned: 0,
     deleted_at: null,
+    conflict_of: copy.conflictOf,
     attachments_json: JSON.stringify(copy.attachmentIds),
-    updated_at: now,
-    device_id: deviceId,
+    rev: 1,
+    last_device_id: deviceId,
     unlock_at: copy.unlockAt ?? null
+  });
+  st.push(
+    db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(
+      mutationId,
+      summaryJson({ status: outcome.status, noteId, rev: noteRow?.rev ?? null, conflictCopyId: copy.id }),
+      now
+    )
+  );
+  return {
+    mutationId,
+    status: outcome.status,
+    note: noteRow ? snapshotOf(noteRow) : null,
+    conflictCopy: copy
   };
 }
-__name(copyToRevision, "copyToRevision");
+__name(planNotePut, "planNotePut");
+var PLANNERS = {
+  "setting.put": planSettingPut,
+  "note.delete": planNoteDelete,
+  "note.put": planNotePut
+};
+function planMutation(m, ctx) {
+  const planner = PLANNERS[m.type];
+  return planner(m, ctx);
+}
+__name(planMutation, "planMutation");
+
+// src/push-plan.ts
 function planBatch(mutations, ctx) {
-  const { db, deviceId, now, revisions, attachments, newCopyId } = ctx;
-  const st = [];
+  const statements = [];
   const results = [];
   const noteStates = /* @__PURE__ */ new Map();
   let settingState = ctx.setting;
-  const processed = /* @__PURE__ */ new Map();
-  const getNoteState = /* @__PURE__ */ __name((id) => {
-    if (noteStates.has(id)) return noteStates.get(id) ?? null;
-    return ctx.notes.get(id) ?? null;
-  }, "getNoteState");
-  const getSettingState = /* @__PURE__ */ __name(() => settingState, "getSettingState");
-  const recordResult = /* @__PURE__ */ __name((mutationId, r) => {
-    processed.set(mutationId, r);
-    results.push(r);
-  }, "recordResult");
+  const processed = /* @__PURE__ */ new Set();
+  const planCtx = {
+    ...ctx,
+    statements,
+    getNoteState: /* @__PURE__ */ __name((id) => noteStates.has(id) ? noteStates.get(id) ?? null : ctx.notes.get(id) ?? null, "getNoteState"),
+    setNoteState: /* @__PURE__ */ __name((id, row) => {
+      noteStates.set(id, row);
+    }, "setNoteState"),
+    getSettingState: /* @__PURE__ */ __name(() => settingState, "getSettingState"),
+    setSettingState: /* @__PURE__ */ __name((row) => {
+      settingState = row;
+    }, "setSettingState")
+  };
+  const record2 = /* @__PURE__ */ __name((mutationId, result) => {
+    processed.add(mutationId);
+    results.push(result);
+  }, "record");
   for (const m of mutations) {
-    const inBatch = processed.get(m.mutationId);
-    if (inBatch) {
-      const dup = m.type === "setting.put" ? { mutationId: m.mutationId, status: "duplicate", setting: settingValue(getSettingState()) } : { mutationId: m.mutationId, status: "duplicate", note: snapshotOrNull(getNoteState(m.noteId)) };
-      void inBatch;
-      results.push(dup);
+    if (processed.has(m.mutationId)) {
+      results.push(duplicateResult(m, planCtx));
       continue;
     }
     if (ctx.mutationResults.has(m.mutationId)) {
-      const dup = m.type === "setting.put" ? { mutationId: m.mutationId, status: "duplicate", setting: settingValue(getSettingState()) } : { mutationId: m.mutationId, status: "duplicate", note: snapshotOrNull(getNoteState(m.noteId)) };
-      recordResult(m.mutationId, dup);
+      record2(m.mutationId, duplicateResult(m, planCtx));
       continue;
     }
-    if (m.type === "setting.put") {
-      const existing = getSettingState();
-      const current = settingValue(existing);
-      if (existing && existing.rev !== m.baseRev) {
-        st.push(
-          db.prepare("INSERT OR REPLACE INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(m.mutationId, summaryJson({ status: "conflict", rev: existing.rev }), now)
-        );
-        recordResult(m.mutationId, { mutationId: m.mutationId, status: "conflict", setting: current });
-        continue;
-      }
-      if (!existing && m.baseRev !== 0) {
-        recordResult(m.mutationId, { mutationId: m.mutationId, status: "conflict", setting: null });
-        continue;
-      }
-      const valueJson = JSON.stringify(m.payload.value);
-      const newRev = m.baseRev + 1;
-      if (existing) {
-        st.push(
-          db.prepare("UPDATE settings SET value_json = ?, rev = ?, updated_at = ? WHERE id = 1 AND rev = ?").bind(valueJson, newRev, now, m.baseRev)
-        );
-      } else {
-        st.push(db.prepare("INSERT INTO settings (id, value_json, rev, updated_at) VALUES (1, ?, 1, ?)").bind(valueJson, now));
-      }
-      st.push(
-        db.prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, created_at) VALUES ('setting', 'settings', 'upsert', ?, ?)`).bind(newRev, now)
-      );
-      st.push(
-        db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(m.mutationId, summaryJson({ status: "applied", rev: newRev }), now)
-      );
-      settingState = { id: 1, value_json: valueJson, rev: newRev, updated_at: now };
-      recordResult(m.mutationId, { mutationId: m.mutationId, status: "applied", setting: { value: m.payload.value, rev: newRev } });
-      continue;
-    }
-    if (m.type === "note.delete") {
-      const existing = getNoteState(m.noteId);
-      if (existing && existing.rev !== m.baseRev && existing.deleted_at === null) {
-        recordResult(m.mutationId, { mutationId: m.mutationId, status: "conflict", note: snapshotOf(existing) });
-        continue;
-      }
-      if (existing) {
-        const rev = existing.rev + 1;
-        st.push(db.prepare("DELETE FROM note_revisions WHERE note_id = ?").bind(m.noteId));
-        for (const id of idsOf(existing.attachments_json)) {
-          st.push(
-            db.prepare("UPDATE attachments SET note_id = NULL, detached_at = COALESCE(detached_at, ?) WHERE id = ? AND note_id = ?").bind(now, id, m.noteId)
-          );
-        }
-        st.push(db.prepare("DELETE FROM notes WHERE id = ?").bind(m.noteId));
-        st.push(
-          db.prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, created_at) VALUES ('note', ?, 'delete', ?, ?)`).bind(m.noteId, rev, now)
-        );
-        st.push(
-          db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(m.mutationId, summaryJson({ status: "applied", noteId: m.noteId, rev }), now)
-        );
-        noteStates.set(m.noteId, null);
-        recordResult(m.mutationId, { mutationId: m.mutationId, status: "applied", note: null });
-      } else {
-        st.push(
-          db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(m.mutationId, summaryJson({ status: "applied", noteId: m.noteId, rev: m.baseRev }), now)
-        );
-        recordResult(m.mutationId, { mutationId: m.mutationId, status: "applied", note: null });
-      }
-      continue;
-    }
-    const { mutationId, noteId, baseRev, payload } = m;
-    const missing = payload.attachmentIds.filter((id) => !attachments.has(id));
-    if (missing.length > 0) {
-      results.push({ mutationId, status: "invalid", reason: `\u9644\u4EF6\u5C1A\u672A\u4E0A\u4F20\uFF1A${missing.join(", ")}` });
-      continue;
-    }
-    const remoteRow = getNoteState(noteId);
-    const remote = remoteRow ? toExisting(remoteRow) : null;
-    const baseRow = baseRev > 0 ? revisions.get(revisionKey(noteId, baseRev)) ?? null : null;
-    const base = baseRow !== void 0 && baseRow !== null ? {
-      content: baseRow.content,
-      pinned: baseRow.pinned === 1,
-      deletedAt: baseRow.deleted_at,
-      attachmentIds: idsOf(baseRow.attachments_json),
-      unlockAt: baseRow.unlock_at ?? null,
-      rev: baseRow.rev
-    } : null;
-    const local = {
-      content: payload.content,
-      createdAt: payload.createdAt,
-      pinned: payload.pinned,
-      deletedAt: payload.deletedAt,
-      attachmentIds: payload.attachmentIds,
-      unlockAt: payload.unlockAt ?? null
-    };
-    const copyId = newCopyId(now);
-    const outcome = adjudicate({ remote, base, baseRev, local, now, copyId, originalId: noteId });
-    if (outcome.kind === "duplicate") {
-      recordResult(mutationId, { mutationId, status: "duplicate", note: snapshotOrNull(remoteRow) });
-      continue;
-    }
-    if (outcome.kind === "apply") {
-      const row = noteStatements(st, db, {
-        existing: remoteRow,
-        noteId,
-        deviceId,
-        now,
-        target: outcome.target,
-        localCreatedAt: payload.createdAt,
-        conflictOf: remote?.conflictOf ?? null
-      });
-      st.push(
-        db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(mutationId, summaryJson({ status: outcome.status, noteId, rev: outcome.target.rev }), now)
-      );
-      noteStates.set(noteId, row);
-      revisions.set(revisionKey(noteId, row.rev), rowToRevision(row));
-      recordResult(mutationId, { mutationId, status: outcome.status, note: snapshotOf(row) });
-      continue;
-    }
-    let noteRow = remoteRow;
-    if (outcome.target !== null && remoteRow !== null) {
-      noteRow = noteStatements(st, db, {
-        existing: remoteRow,
-        noteId,
-        deviceId,
-        now,
-        target: outcome.target,
-        localCreatedAt: payload.createdAt,
-        conflictOf: remote?.conflictOf ?? null
-      });
-      revisions.set(revisionKey(noteId, noteRow.rev), rowToRevision(noteRow));
-      noteStates.set(noteId, noteRow);
-    }
-    const copy = {
-      ...outcome.copy,
-      updatedAt: now,
-      attachmentIds: [...outcome.copy.attachmentIds],
-      unlockAt: outcome.copy.unlockAt ?? null
-    };
-    conflictCopyStatements(st, db, copy, deviceId, now);
-    revisions.set(revisionKey(copy.id, 1), copyToRevision(copy, deviceId, now));
-    noteStates.set(copy.id, {
-      id: copy.id,
-      content: copy.content,
-      created_at: copy.createdAt,
-      client_created_at: copy.clientCreatedAt,
-      updated_at: now,
-      pinned: 0,
-      deleted_at: null,
-      conflict_of: copy.conflictOf,
-      attachments_json: JSON.stringify(copy.attachmentIds),
-      rev: 1,
-      last_device_id: deviceId,
-      unlock_at: copy.unlockAt ?? null
-    });
-    st.push(
-      db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(
-        mutationId,
-        summaryJson({ status: outcome.status, noteId, rev: noteRow?.rev ?? null, conflictCopyId: copy.id }),
-        now
-      )
-    );
-    recordResult(mutationId, {
-      mutationId,
-      status: outcome.status,
-      note: noteRow ? snapshotOf(noteRow) : null,
-      conflictCopy: copy
-    });
+    record2(m.mutationId, planMutation(m, planCtx));
   }
-  return { results, statements: st };
+  return { results, statements };
 }
 __name(planBatch, "planBatch");
-function snapshotOrNull(row) {
-  return row ? snapshotOf(row) : null;
-}
-__name(snapshotOrNull, "snapshotOrNull");
 
 // src/push.ts
 var envelopeSchema = external_exports.object({
@@ -24204,6 +24072,41 @@ async function handlePush(env, body, sessionDeviceId) {
   return respond();
 }
 __name(handlePush, "handlePush");
+
+// src/sync.ts
+var envelopeSchema2 = external_exports.object({
+  deviceId: external_exports.string().min(8).max(64),
+  after: external_exports.number().int().nonnegative(),
+  limit: external_exports.number().int().positive().optional(),
+  mutations: external_exports.array(external_exports.unknown()).max(MAX_PUSH_LIMIT).optional()
+});
+function reasonOf2(err) {
+  const first = err.issues[0];
+  if (!first) return "\u6821\u9A8C\u5931\u8D25";
+  return `${first.path.join(".") || "request"}: ${first.message}`;
+}
+__name(reasonOf2, "reasonOf");
+async function handleSync(env, body, sessionDeviceId) {
+  const parsed = envelopeSchema2.safeParse(body);
+  if (!parsed.success) {
+    return { status: 400, body: { error: "bad_request", message: `\u8BF7\u6C42\u683C\u5F0F\u4E0D\u6B63\u786E\uFF1A${reasonOf2(parsed.error)}` } };
+  }
+  const { deviceId, after, limit, mutations = [] } = parsed.data;
+  if (deviceId !== sessionDeviceId) {
+    return { status: 403, body: { error: "device_mismatch", message: "deviceId \u4E0E\u5F53\u524D\u4F1A\u8BDD\u8BBE\u5907\u4E0D\u4E00\u81F4" } };
+  }
+  let results = [];
+  if (mutations.length > 0) {
+    const pushed = await handlePush(env, { deviceId, mutations }, sessionDeviceId);
+    if (pushed.status !== 200) {
+      return { status: pushed.status, body: pushed.body };
+    }
+    results = pushed.body.results;
+  }
+  const pulled = await handlePull(env, after, limit ?? LIMITS.pull);
+  return { status: 200, body: { results, ...pulled } };
+}
+__name(handleSync, "handleSync");
 
 // src/cbor.ts
 function readLength(bytes, offset, info) {
@@ -25018,6 +24921,11 @@ function createApp() {
   app2.post("/api/v1/sync/push", requireAuth, async (c) => {
     const body = await c.req.json().catch(() => null);
     const res = await handlePush(c.env, body, c.get("auth").device.id);
+    return json2(res.body, res.status);
+  });
+  app2.post("/api/v1/sync", requireAuth, async (c) => {
+    const body = await c.req.json().catch(() => null);
+    const res = await handleSync(c.env, body, c.get("auth").device.id);
     return json2(res.body, res.status);
   });
   app2.get("/api/v1/sync/snapshot", requireAuth, async (c) => {
