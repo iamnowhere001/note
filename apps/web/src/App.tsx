@@ -17,7 +17,7 @@ import { ToastView, type ToastState } from './components/Toast.tsx';
 import { TagView } from './views/TagView.tsx';
 import { HomeView } from './views/HomeView.tsx';
 import { dateHash, parseHash, viewKeyOf, weeklyHash, type Route } from './app/router.ts';
-import { CognitiveMapView, CapsulesView, ConflictView, HistoryDialog, LearnView, OnThisDayView, RandomView, ReviewView, SettingsView, StatsView, TopicView, TrashView, WeeklyView } from './app/lazyViews.ts';
+import { CognitiveMapView, CapsulesView, ConflictView, HistoryDialog, LearnView, OnThisDayView, RandomView, ReviewView, SettingsView, StatsView, TagDialog, TopicView, TrashView, WeeklyView } from './app/lazyViews.ts';
 import { useTheme } from './hooks/useTheme.ts';
 import { useFontPrefs } from './hooks/useFontPrefs.ts';
 import { watchTodayReview } from './domain/review/reviewStatus.ts';
@@ -45,7 +45,6 @@ import { readTagMeta } from './domain/tags/tagMeta.ts';
 import { searchLocalNotes } from './store/localSearch.ts';
 import { useTopics } from './hooks/useTopics.ts';
 import { listConflicts } from './domain/notes/conflicts.ts';
-import { TagDialog } from './components/TagDialog.tsx';
 import type { BootPhase } from './app/bootstrap.ts';
 import type { WebNoteStore } from './store/web-store.ts';
 import { useStableTagTree } from './hooks/useStableTagTree.ts';
@@ -295,7 +294,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     activeTagKey: base.view === 'tag' ? base.tagKey : null,
   });
 
-  const tagPage = useTagPage({ tagKey: activeTagKey, tagName: activeTagName, node: activeTagNode, visible, onDeleteMany, showToast });
+  const tagPage = useTagPage({ tagKey: activeTagKey, tagName: activeTagName, visible, onDeleteMany, showToast });
 
   const statusText = syncStatusText({ protocolTooOld, email, online, syncing, pending, lastSyncAt });
 
@@ -529,15 +528,15 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
         </Suspense>
       )}
 
-      <TagDialog
-        request={tagActions.dialog}
-        nodes={tagTree}
-        notes={visible}
-        onClose={tagActions.onClose}
-        onEditSubmit={tagActions.onEditSubmit}
-        onMoveSubmit={tagActions.onMoveSubmit}
-        onDeleteSubmit={tagActions.onDeleteSubmit}
-      />
+      {tagActions.dialog && (
+        <Suspense fallback={null}>
+          <TagDialog
+            request={tagActions.dialog} nodes={tagTree} notes={visible} onClose={tagActions.onClose}
+            onEditSubmit={tagActions.onEditSubmit} onMoveSubmit={tagActions.onMoveSubmit}
+            onDeleteSubmit={tagActions.onDeleteSubmit} onDeleteNotesSubmit={tagActions.onDeleteNotesSubmit}
+          />
+        </Suspense>
+      )}
 
       <RelatedDialogHost notes={visible} now={now} actions={actions} paused={historyNoteId !== null || searchOpen} onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)} />
 

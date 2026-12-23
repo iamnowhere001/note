@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planTagDelete, planTagMove } from './tagActions.ts';
+import { planTagDelete, planTagDeleteNotes, planTagMove } from './tagActions.ts';
 
 const notes = [
   { id: 'a', content: '第一条 #读书 和 #读书/认知 与 #阅读' },
@@ -87,5 +87,35 @@ describe('标签删除计划', () => {
     const empty = planTagDelete(notes, '不存在', true);
     expect(empty.changes).toEqual([]);
     expect(empty.emptied).toBe(0);
+  });
+
+  it('跳过回收站中的卡片，不改写已删除卡片', () => {
+    const plan = planTagDelete([{ id: 'n', content: '#读书 内容', deletedAt: 100 }], '读书', false);
+    expect(plan.changes).toEqual([]);
+    expect(plan.removedTagCount).toBe(0);
+  });
+});
+
+describe('标签及笔记删除计划', () => {
+  it('只选精确包含该标签的未删除笔记', () => {
+    const plan = planTagDeleteNotes(
+      [...notes, { id: 'z', content: '#读书 已在回收站', deletedAt: 100 }],
+      '读书',
+      false,
+    );
+    expect(plan.noteIds).toEqual(['a']);
+    expect(plan.removedTagCount).toBe(1);
+  });
+
+  it('含子标签时选中子孙标签下的笔记并按标签数量统计', () => {
+    const plan = planTagDeleteNotes([...notes, { id: 'e', content: '#读书' }], '读书', true);
+    expect(plan.noteIds).toEqual(['a', 'b', 'e']);
+    expect(plan.removedTagCount).toBe(3);
+  });
+
+  it('无匹配标签时返回空计划', () => {
+    const plan = planTagDeleteNotes(notes, '不存在', true);
+    expect(plan.noteIds).toEqual([]);
+    expect(plan.removedTagCount).toBe(0);
   });
 });

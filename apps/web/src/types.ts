@@ -9,10 +9,10 @@ import type { BackupImportMode, BackupImportPreview } from './domain/transfer/ba
 import type { FlomoImportPreview } from './domain/transfer/flomo.ts';
 import type { TagRenamePlan } from './domain/tags/tagRename.ts';
 
-export type TagMenuAction = 'pin' | 'edit' | 'move' | 'delete';
+export type TagMenuAction = 'pin' | 'edit' | 'move' | 'deleteTag' | 'deleteTagAndNotes';
 
 export interface TagDialogRequest {
-  kind: 'edit' | 'move' | 'delete';
+  kind: 'edit' | 'move' | 'deleteTag' | 'deleteTagAndNotes';
   key: string;
 }
 

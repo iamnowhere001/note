@@ -932,6 +932,27 @@
     background: var(--line-hair);
   }
 
+  .tag-menu-submenu {
+    z-index: 71;
+  }
+
+  .tag-menu.tag-menu-sub-inline {
+    position: static;
+    width: auto;
+    margin: 0 0 2px 34px;
+    padding: 0 0 0 6px;
+    border: 0;
+    border-left: 1px solid var(--line-hair);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .tag-menu-submenu .tag-menu-item,
+  .tag-menu-sub-inline .tag-menu-item {
+    min-height: 36px;
+  }
+
   .dialog-panel {
     width: 100%;
     max-width: 460px;

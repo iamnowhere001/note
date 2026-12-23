@@ -13,10 +13,11 @@ import { LLM_COPY } from './llmCopy.ts';
 import { ANNOTATION_COPY } from './annotationCopy.ts';
 import { SYNC_COPY, SYNC_SETTINGS_COPY } from './syncCopy.ts';
 import { BOOT_COPY } from './bootCopy.ts';
+import { TAG_DELETE_COPY } from './tagDeleteCopy.ts';
 export * from './syncCopy.ts';
 export * from './bootCopy.ts';
 export { fontSizeOption } from './settingsCopy.ts';
-export * from './copyTemplates.ts'; export * from './statsCopy.ts';
+export * from './copyTemplates.ts'; export * from './statsCopy.ts'; export * from './tagDeleteCopy.ts';
 export * from './relatedCopy.ts';
 export * from './learnCopy.ts';
 export { categoryLabel } from './categoryCopy.ts';
@@ -277,8 +278,7 @@ export const COPY = {
   tagMoveMergeHint: '目标位置已有同名标签，移动后会合并。',
   tagMovePlaceholder: '选择目标位置',
   tagDeleteTitle: '删除标签',
-  tagDeleteConfirm: '删除标签',
-  tagDeleteNoChange: '没有可删除的卡片。',
+  tagDeleteNoChange: '没有包含这个标签的卡片。',
   tagExpand: '展开',
   tagCollapse: '折叠',
   tagSearch: '搜索标签',
@@ -308,10 +308,6 @@ export const COPY = {
   tagSortCreatedAsc: '创建时间，从旧到新',
   tagSortUpdatedDesc: '编辑时间，从新到旧',
   tagSortUpdatedAsc: '编辑时间，从旧到新',
-  tagPageSource: '笔记来源',
-  tagSourceAll: '全部',
-  tagSourceSelf: '仅本标签',
-  tagSourceChildren: '子标签',
   tagPageMultiSelect: '多选笔记',
   tagPageExport: '导出',
   tagPageDelete: '删除',
@@ -500,6 +496,7 @@ export const COPY = {
   ...VIEWER_COPY, ...LEARN_COPY, ...WALK_COPY, ...MAP_COPY,
 ...TRASH_COPY, ...STATS_COPY, ...RELATED_COPY, ...HOME_COPY, ...LLM_COPY, ...ANNOTATION_COPY,
   ...SYNC_COPY, ...SYNC_SETTINGS_COPY, ...BOOT_COPY,
+  ...TAG_DELETE_COPY,
 } as const;
 
 export const WEEKDAY_SHORT = ['一', '二', '三', '四', '五', '六', '日'] as const;
@@ -510,10 +507,6 @@ export function sideHeatSummary(activeDays: number): string {
 
 export function placeholderAt(index: number): string {
   return PLACEHOLDERS[index % PLACEHOLDERS.length]!;
-}
-
-export function tagSelfEmpty(subtreeCount: number): string {
-  return subtreeCount > 0 ? `这个标签本身还没有卡片；子标签下有 ${subtreeCount} 张。` : COPY.tagEmpty;
 }
 
 export function tagSearchCount(count: number): string {

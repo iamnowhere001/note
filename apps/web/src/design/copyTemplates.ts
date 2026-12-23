@@ -291,10 +291,6 @@ export function tagMovePreview(count: number, tagCount: number): string {
   return tagCount > 1 ? `将改写 ${count} 张卡片上的 ${tagCount} 个标签` : `将改写 ${count} 张卡片上的标签`;
 }
 
-export function tagDeleteHint(name: string, count: number): string {
-  return `将把 #${name} 从 ${count} 张卡片中移除，卡片本身会保留。`;
-}
-
 export function tagDeleteIncludeChildren(count: number): string {
   return `同时删除子标签（${count} 个）`;
 }
@@ -304,7 +300,7 @@ export function tagDeleteEmptyWarning(count: number): string {
 }
 
 export function tagDeletedToast(count: number): string {
-  return count > 0 ? `已删除标签，改写了 ${count} 张卡片` : '已删除标签';
+  return count > 0 ? `已移除标签，改写了 ${count} 张卡片` : '已移除标签';
 }
 
 export function tagCountSummary(count: number, scope: 'subtree' | 'self' | 'leaf'): string {

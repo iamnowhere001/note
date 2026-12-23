@@ -1,11 +1,10 @@
 import type { TagMenuAction } from '../types.ts';
 import type { TagNode } from '../domain/notes/view.ts';
-import type { TagSort, TagSource, TagViewPrefs } from '../domain/tags/tagView.ts';
+import type { TagSort, TagViewPrefs } from '../domain/tags/tagView.ts';
 import { TagPageMenu } from './TagPageMenu.tsx';
 
 interface MenuProps {
   onSort: (sort: TagSort) => void;
-  onSource: (source: TagSource) => void;
   onMultiSelect: () => void;
   onExport: () => void;
   exportCount: number;
@@ -27,7 +26,6 @@ export function TagCrumbMenu({ node, prefs, menu, onAction }: Props) {
       prefs={prefs}
       onAction={onAction}
       onSort={menu.onSort}
-      onSource={menu.onSource}
       onMultiSelect={menu.onMultiSelect}
       onExport={menu.onExport}
       exportDisabled={menu.exportCount === 0}

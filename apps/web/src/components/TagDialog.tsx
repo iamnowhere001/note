@@ -4,12 +4,20 @@ import { tagNameKey } from '@note/core';
 import {
   COPY,
   tagDeleteEmptyWarning,
-  tagDeleteHint,
   tagDeleteIncludeChildren,
+  tagDeleteNotesHint,
   tagMovePreview,
+  tagRemoveHint,
   tagRenamePreview,
 } from '../design/copy.ts';
-import { planTagDelete, planTagMove, type TagDeletePlan, type TagMovePlan } from '../domain/tags/tagActions.ts';
+import {
+  planTagDelete,
+  planTagDeleteNotes,
+  planTagMove,
+  type TagDeleteNotesPlan,
+  type TagDeletePlan,
+  type TagMovePlan,
+} from '../domain/tags/tagActions.ts';
 import { normalizeTagIcon, TAG_ICON_PRESETS } from '../domain/tags/tagMeta.ts';
 import { normalizeTagTarget, planTagRename } from '../domain/tags/tagRename.ts';
 import type { TagDialogRequest, TagEditPayload } from '../types.ts';
@@ -25,6 +33,7 @@ interface Props {
   onEditSubmit: (payload: TagEditPayload) => void;
   onMoveSubmit: (plan: TagMovePlan) => void;
   onDeleteSubmit: (plan: TagDeletePlan) => void;
+  onDeleteNotesSubmit: (plan: TagDeleteNotesPlan) => void;
 }
 
 function DialogActions({
@@ -237,7 +246,7 @@ function countDescendants(node: TagNode): number {
   return total;
 }
 
-function DeleteBody({
+function RemoveBody({
   node,
   notes,
   onCancel,
@@ -249,7 +258,8 @@ function DeleteBody({
   onSubmit: (plan: TagDeletePlan) => void;
 }) {
   const [includeChildren, setIncludeChildren] = useState(false);
-  const plan = useMemo(() => planTagDelete(notes, node.key, includeChildren), [notes, node.key, includeChildren]);
+  const active = useMemo(() => notes.filter((n) => n.deletedAt === null), [notes]);
+  const plan = useMemo(() => planTagDelete(active, node.key, includeChildren), [active, node.key, includeChildren]);
   const descendants = countDescendants(node);
   const canConfirm = plan.changes.length > 0;
 
@@ -261,7 +271,7 @@ function DeleteBody({
   return (
     <form onSubmit={submit} className="flex flex-col gap-3.5">
       {plan.changes.length > 0 ? (
-        <p className="text-[13.5px] leading-relaxed text-[var(--ink)]">{tagDeleteHint(node.name, plan.changes.length)}</p>
+        <p className="text-[14px] font-medium leading-relaxed text-[var(--ink)]">{tagRemoveHint(node.name)}</p>
       ) : (
         <p className="text-[13px] text-[var(--ink-muted)]">{COPY.tagDeleteNoChange}</p>
       )}
@@ -280,25 +290,91 @@ function DeleteBody({
           {tagDeleteEmptyWarning(plan.emptied)}
         </p>
       )}
-      <DialogActions confirmLabel={COPY.tagDeleteConfirm} canConfirm={canConfirm} danger onCancel={onCancel} />
+      <DialogActions confirmLabel={COPY.tagRemoveConfirm} canConfirm={canConfirm} danger onCancel={onCancel} />
     </form>
   );
 }
 
-/** 标签操作对话框：编辑名称/图标、移动到…、删除标签；同一时刻只显示一个 */
-export function TagDialog({ request, nodes, notes, onClose, onEditSubmit, onMoveSubmit, onDeleteSubmit }: Props) {
+function DeleteNotesBody({
+  node,
+  notes,
+  onCancel,
+  onSubmit,
+}: {
+  node: TagNode;
+  notes: LocalNote[];
+  onCancel: () => void;
+  onSubmit: (plan: TagDeleteNotesPlan) => void;
+}) {
+  const [includeChildren, setIncludeChildren] = useState(false);
+  const active = useMemo(() => notes.filter((n) => n.deletedAt === null), [notes]);
+  const plan = useMemo(() => planTagDeleteNotes(active, node.key, includeChildren), [active, node.key, includeChildren]);
+  const descendants = countDescendants(node);
+  const canConfirm = plan.noteIds.length > 0;
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (canConfirm) onSubmit(plan);
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3.5">
+      {canConfirm ? (
+        <p className="text-[14px] font-medium leading-relaxed text-[var(--ink)]">
+          {tagDeleteNotesHint(node.name, plan.noteIds.length)}
+        </p>
+      ) : (
+        <p className="text-[13px] text-[var(--ink-muted)]">{COPY.tagEmpty}</p>
+      )}
+      {descendants > 0 && (
+        <label className="check-row">
+          <input
+            type="checkbox"
+            checked={includeChildren}
+            onChange={(e) => setIncludeChildren(e.target.checked)}
+          />
+          <span>{tagDeleteIncludeChildren(descendants)}</span>
+        </label>
+      )}
+      <DialogActions confirmLabel={COPY.tagDeleteNotesConfirm} canConfirm={canConfirm} danger onCancel={onCancel} />
+    </form>
+  );
+}
+
+/** 标签操作对话框：编辑名称/图标、移动到…、移除标签 / 删除标签及笔记；同一时刻只显示一个 */
+export function TagDialog({
+  request,
+  nodes,
+  notes,
+  onClose,
+  onEditSubmit,
+  onMoveSubmit,
+  onDeleteSubmit,
+  onDeleteNotesSubmit,
+}: Props) {
   if (!request) return null;
   const node = findTagNode(nodes, request.key);
   if (!node) return null;
   const title =
-    request.kind === 'edit' ? COPY.tagEditTitle : request.kind === 'move' ? COPY.tagMoveTitle : COPY.tagDeleteTitle;
+    request.kind === 'edit'
+      ? COPY.tagEditTitle
+      : request.kind === 'move'
+        ? COPY.tagMoveTitle
+        : request.kind === 'deleteTag'
+          ? COPY.tagRemoveTitle
+          : COPY.tagDeleteNotesTitle;
   return (
     <DialogShell key={`${request.kind}:${request.key}`} title={title} onClose={onClose}>
       {request.kind === 'edit' && <EditBody node={node} notes={notes} onCancel={onClose} onSubmit={onEditSubmit} />}
       {request.kind === 'move' && (
         <MoveBody node={node} nodes={nodes} notes={notes} onCancel={onClose} onSubmit={onMoveSubmit} />
       )}
-      {request.kind === 'delete' && <DeleteBody node={node} notes={notes} onCancel={onClose} onSubmit={onDeleteSubmit} />}
+      {request.kind === 'deleteTag' && (
+        <RemoveBody node={node} notes={notes} onCancel={onClose} onSubmit={onDeleteSubmit} />
+      )}
+      {request.kind === 'deleteTagAndNotes' && (
+        <DeleteNotesBody node={node} notes={notes} onCancel={onClose} onSubmit={onDeleteNotesSubmit} />
+      )}
     </DialogShell>
   );
 }

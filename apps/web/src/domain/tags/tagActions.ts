@@ -26,6 +26,12 @@ export type TagMoveResult = { ok: true; plan: TagMovePlan } | { ok: false; error
 interface NoteLike {
   id: string;
   content: string;
+  /** 回收站中的卡片不参与批量改写/删除计划 */
+  deletedAt?: number | null;
+}
+
+function isTrashed(note: NoteLike): boolean {
+  return typeof note.deletedAt === 'number' && note.deletedAt > 0;
 }
 
 function normalizeKey(input: string): string {
@@ -119,6 +125,7 @@ export function planTagDelete(
   const removedKeys = new Set<string>();
   let emptied = 0;
   for (const note of notes) {
+    if (isTrashed(note)) continue;
     const tags = parseTags(note.content);
     const matched = tags.filter((t) => t.key === target || (includeChildren && t.key.startsWith(`${target}/`)));
     if (matched.length === 0) continue;
@@ -131,4 +138,34 @@ export function planTagDelete(
     changes.push({ id: note.id, before: note.content, after });
   }
   return { key: target, includeChildren, changes, emptied, removedTagCount: removedKeys.size };
+}
+
+export interface TagDeleteNotesPlan {
+  key: string;
+  includeChildren: boolean;
+  /** 要移入回收站的未删除卡片 id */
+  noteIds: string[];
+  /** 被删除的不同标签数（含子孙） */
+  removedTagCount: number;
+}
+
+/** 选中包含该标签（可选含子标签）的未删除卡片，用于「删除标签和笔记」 */
+export function planTagDeleteNotes(
+  notes: ReadonlyArray<NoteLike>,
+  key: string,
+  includeChildren: boolean,
+): TagDeleteNotesPlan {
+  const target = normalizeKey(key);
+  const noteIds: string[] = [];
+  const removedKeys = new Set<string>();
+  for (const note of notes) {
+    if (isTrashed(note)) continue;
+    const matched = parseTags(note.content).filter(
+      (t) => t.key === target || (includeChildren && t.key.startsWith(`${target}/`)),
+    );
+    if (matched.length === 0) continue;
+    noteIds.push(note.id);
+    for (const t of matched) removedKeys.add(t.key);
+  }
+  return { key: target, includeChildren, noteIds, removedTagCount: removedKeys.size };
 }

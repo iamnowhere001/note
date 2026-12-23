@@ -2,8 +2,8 @@
 import { useCallback, useState } from 'react';
 import { tagNameKey } from '@note/core';
 import type { SyncEngine } from '@note/sync';
-import { COPY, tagDeletedToast } from '../design/copy.ts';
-import type { TagChange, TagDeletePlan, TagMovePlan } from '../domain/tags/tagActions.ts';
+import { COPY, tagDeleteNotesToast, tagDeletedToast } from '../design/copy.ts';
+import type { TagChange, TagDeleteNotesPlan, TagDeletePlan, TagMovePlan } from '../domain/tags/tagActions.ts';
 import {
   clearTagOrder,
   migrateTagMeta,
@@ -17,6 +17,7 @@ import {
 } from '../domain/tags/tagMeta.ts';
 import type { TagDialogRequest, TagEditPayload, TagMenuAction } from '../types.ts';
 import type { WebNoteStore } from '../store/web-store.ts';
+import { clearNoteAnnotations } from './useNoteActions.ts';
 
 export interface TagActionDeps {
   engine: SyncEngine;
@@ -141,6 +142,42 @@ export function useTagActions({
     [activeTagKey, applyChanges, engine, metaOf, navigate, saveMeta, showToast, store],
   );
 
+  const onDeleteNotesSubmit = useCallback(
+    (plan: TagDeleteNotesPlan) => {
+      const beforeMeta = metaOf();
+      const deletedAt = Date.now();
+      const applied: string[] = [];
+      for (const id of plan.noteIds) {
+        try {
+          engine.editNote(id, { deletedAt });
+          applied.push(id);
+        } catch {
+          break;
+        }
+      }
+      saveMeta(removeTagMeta(beforeMeta, plan.key, plan.includeChildren));
+      setDialog(null);
+      const active = activeTagKey;
+      if (active !== null && (active === plan.key || (plan.includeChildren && active.startsWith(`${plan.key}/`)))) {
+        navigate('#/');
+      }
+      if (applied.length === 0) return;
+      for (const id of applied) clearNoteAnnotations(id);
+      showToast(tagDeleteNotesToast(applied.length), COPY.undo, () => {
+        try {
+          for (const id of applied) {
+            const cur = store.getNote(id);
+            if (cur && cur.deletedAt === deletedAt) engine.editNote(id, { deletedAt: null });
+          }
+        } catch {
+          // 撤销中断时保留已恢复部分
+        }
+        saveMeta(beforeMeta);
+      });
+    },
+    [activeTagKey, engine, metaOf, navigate, saveMeta, showToast, store],
+  );
+
   const onSortSave = useCallback(
     (order: Record<string, number> | null) => {
       const before = metaOf();
@@ -150,5 +187,5 @@ export function useTagActions({
     [metaOf, saveMeta],
   );
 
-  return { dialog, onOpen, onClose, onEditSubmit, onMoveSubmit, onDeleteSubmit, onSortSave };
+  return { dialog, onOpen, onClose, onEditSubmit, onMoveSubmit, onDeleteSubmit, onDeleteNotesSubmit, onSortSave };
 }
