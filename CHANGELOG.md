@@ -2,18 +2,18 @@
 
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)；版本号遵循 SemVer（`0.x` 阶段次版本表里程碑，`protocol` 整数独立递增）。
 
+> 写作规则（2026-12-23 起）：`## [Unreleased]` 只写用户可感知的变化，每条一句话、≤ 2 行，不写文件路径 / 测试 / 验证 / 偏差（`pnpm close-card --changelog` 会校验）；工程细节记在任务卡「实际改动与偏差」与提交里。0.1.0–0.1.5 条目保留了当时的工程记录，不再改写。
+
 ## [Unreleased]
 
 ### Changed
 
-- **界面文案边界守卫（E4）**：新增 `apps/web/src/design/copyBoundary.test.ts`，禁止 `components/ views/ capture/ App.tsx main.tsx` 直接硬编码中文；把统计/账号/同步/学习图示与设置标题等残留文案收回 `design/*Copy.ts` / 文案模板，复用统一单位与星期短标签；仅懒加载视图使用的文案拆到 `viewLazyCopy` / `learnFigureCopy` / `settingsSyncViewCopy`，不并入首屏 `COPY`，首屏体积回到 199.5 KB / 200 KB。
-- **Web 分层与启动清理**：`NavKey` 移入 `app/router.ts` 消除路由对 `components/Sidebar.tsx` 的反向依赖；`app/lazyViews.ts` 去掉未使用的 `Lazy*` 重复别名；`main.tsx` 启动占位文案移入 `design/bootCopy.ts`。
-- **工程文档回写**：刷新 `apps/web/AGENTS.md` 与 `docs/architecture/overview.md` 的模块地图、迁移编号与 E4 守卫位置，移除客户端 Argon2id 过时说明。
+- **界面文案更统一**：统计、账号、同步与学习图示里的提示文字收敛为同一套说法，数字单位与星期写法一致。
 
 ### Fixed
 
-- **SQLite Worker 客户端关闭时悬挂在途请求**：`SqliteWorkerClient.close()` 与 Worker 异常现在统一拒绝并清空 `pending`，关闭后新请求立即被拒绝；补充可注入 Worker 端口的最小生命周期单测。
-- **补齐 0.1.5 更新日志摘要**：设置 → 关于的版本亮点不再缺 0.1.5，`changelogDigest.test.ts` 恢复全绿。
+- **关闭本地数据库时的挂起请求**：关闭或异常时不再留下等待中的请求，界面不会卡在加载状态。
+- **关于页版本亮点**：补齐 0.1.5 的更新摘要，设置 → 关于里能看到完整的版本亮点。
 
 ## [0.1.5] - 2026-12-23
 

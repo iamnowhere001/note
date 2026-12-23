@@ -20,7 +20,8 @@
 | `pnpm verify:budget` | 首屏 JS/CSS gzip 预算（需先 `pnpm build`） |
 | `pnpm verify` | 守卫 + 全部测试 + 构建 + 预算（并行质量门）；**唯一完成标准** |
 | `pnpm release <patch\|minor\|major\|x.y.z>` | 一键发版（版本号/CHANGELOG/verify/deploy/commit/tag/桌面构建/GitHub Release，`--dry-run` 预览，见 `docs/release.md`） |
-| `pnpm close-card <卡ID>` | 收尾：任务卡尾注 + 索引状态 + CHANGELOG Unreleased（`--dry-run` 预览） |
+| `pnpm close-card <卡ID>` | 收尾：任务卡尾注 + 索引状态 + CHANGELOG 用户语言条目（未勾验收会拒绝，`--force` 记偏差；`--dry-run` 预览） |
+| `pnpm metrics` / `pnpm hooks:install` | 自动生成度量日志 / 启用 commit-msg 钩子 |
 | `pnpm screenshot [场景…]` | headless Chromium 截图到 `.screenshots/<run>/`（home/menu/search/settings/stats/tag，默认全部） |
 | `pnpm dev` / `pnpm dev:web` / `pnpm dev:worker` | 本地开发（写代码开 Vite `http://localhost:5173`，代理 `/api` → `127.0.0.1:8787`；8787 托管的是 `apps/web/dist` 构建产物） |
 
@@ -48,6 +49,7 @@
 - **依赖版本单一来源 + 包自包含**：多包共用的第三方依赖只在 `pnpm-workspace.yaml` 的 `catalog` 锁定精确版本，包内写 `catalog:`；每个包显式声明自己用到的 `devDependencies`（`typescript` / `vitest` / `@types/node`），不依赖根提升；`*.tsbuildinfo` 不入库。
 - **依赖方向**：`core ← db ← sync ← apps`；`core`/`sync` 禁止 import DOM、React、Hono、Tauri、Cloudflare SDK 或 `node:*`。`apps/web` 内部只允许「外层 → 内层」：`app/components/views/capture → hooks → store/api/domain/design`。
 - **UI 不等网络**：发送/编辑/置顶/删除只写本地库，同步在后台追；同步失败不打断输入。
+- **流程产物可验证**：`CHANGELOG.md` 的 Unreleased 只写用户可感知的一句话（`pnpm close-card --changelog` 校验，不写路径 / 测试 / 验证 / 偏差）；工程细节只进任务卡尾注。提交前先 `pnpm hooks:install`（commit-msg 守卫：单卡、禁入库路径、`deploy/` 仅发版、≤ 15 文件 / 800 行）。
 - **文案只从 `apps/web/src/design/copy.ts` 取**（设置专属在 `settingsCopy.ts`），不用技术错误码；不弹「保存成功/同步成功」类 Toast（E9）。
 - **颜色只从 `apps/web/src/design/tokens.ts` 同步生成的 `styles/tokens.css` CSS 变量取**；组件/视图里禁止裸十六进制色；样式按界面区域写在 `apps/web/src/styles/*.css`。
 - **文本源文件不得出现控制字符 / NUL 字节**（`verify:guards` 拦截，避免 Git 把源码当二进制）；文档相对链接必须有效、`spec-index.md` 行号必须指向对应章节。

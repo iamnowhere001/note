@@ -1,0 +1,99 @@
+/**
+ * close-card 的纯函数库（可单测）：验收勾选校验、卡尾注、索引状态、CHANGELOG 用户语言校验。
+ * CLI 装配在 scripts/close-card.mjs。
+ */
+
+const PLACEHOLDER = /^（完成后追加.*?）\s*$/m;
+const TAIL_MARK = '## 实际改动与偏差';
+
+/** 解析任务卡验收清单的勾选情况（`- [ ]` / `- [x]`） */
+export function parseChecklist(card) {
+  const unchecked = [];
+  let checked = 0;
+  for (const line of card.split('\n')) {
+    const m = /^\s*-\s*\[( |x|X)\]\s*(.*)$/.exec(line);
+    if (!m) continue;
+    if (m[1] === ' ') unchecked.push(m[2].trim());
+    else checked += 1;
+  }
+  return { checked, unchecked };
+}
+
+const CHANGELOG_FORBIDDEN = [
+  { re: /\bpnpm\b/i, why: '命令' },
+  { re: /\bverify\b/i, why: '命令' },
+  { re: /\be2e\b/i, why: '测试术语' },
+  { re: /单测|测试用例|回归通过|全绿/, why: '测试术语' },
+  { re: /ADR-\d+/, why: '内部编号' },
+  { re: /\.(ts|tsx|mjs|css|sql|md)\b/, why: '文件路径' },
+  { re: /偏差|验证：|任务卡|守卫|@generated|CHANGELOG/i, why: '工程日志用语' },
+  { re: /^[-*]\s/, why: '不要带列表符号' },
+];
+
+/**
+ * 校验 CHANGELOG 条目是否为「用户语言」：≤ 2 行、每行 ≤ 160 字、不含内部工程用语。
+ * 返回 null 表示通过，否则返回中文原因。
+ */
+export function validateChangelogLine(text) {
+  const value = (text ?? '').trim();
+  if (!value) return '缺少 --changelog 文案（用户可感知的一句话）';
+  const lines = value.split('\n').map((l) => l.trim()).filter(Boolean);
+  if (lines.length > 2) return `CHANGELOG 条目最多 2 行（当前 ${lines.length} 行）`;
+  for (const line of lines) {
+    if ([...line].length > 160) return `CHANGELOG 单行 ≤ 160 字（当前 ${[...line].length} 字）`;
+    for (const rule of CHANGELOG_FORBIDDEN) {
+      if (rule.re.test(line)) return `CHANGELOG 条目出现${rule.why}（${rule.re}）：用户更新日志只写可感知的变化`;
+    }
+  }
+  return null;
+}
+
+/** 把尾注追加到任务卡「实际改动与偏差」段；force 时自动记一行偏差 */
+export function appendCardTail(card, summary, { force = false, uncheckedCount = 0 } = {}) {
+  const tail = (summary ?? '').trim();
+  const deviation = force && uncheckedCount > 0 ? `偏差：验收未勾 ${uncheckedCount} 项（--force 收尾，未勾项见验收清单）` : '';
+  const body = [tail, deviation].filter(Boolean).join('\n');
+  if (!body) return { content: card, changed: false };
+  const firstLine = body.split('\n')[0];
+  if (card.includes(firstLine)) return { content: card, changed: false };
+  if (card.includes(TAIL_MARK)) {
+    const at = card.indexOf(TAIL_MARK) + TAIL_MARK.length;
+    const head = card.slice(0, at);
+    const existing = card.slice(at).replace(PLACEHOLDER, '').trimEnd();
+    return { content: `${head}\n\n${existing ? `${existing}\n` : ''}${body}\n`, changed: true };
+  }
+  return { content: `${card.trimEnd()}\n\n${TAIL_MARK}\n\n${body}\n`, changed: true };
+}
+
+/** 更新任务卡索引行状态（保留已完成后的括注；未勾选时写入括注） */
+export function updateIndexStatus(index, id, status) {
+  const rowRe = new RegExp(`^(\\| \\[${id}\\]\\([^)]+\\) \\| [^|]+ \\| )([^|]+)( \\|)$`, 'm');
+  const row = index.match(rowRe);
+  if (!row) return { content: index, note: '未找到索引行（跳过）', status: null };
+  const prev = row[2].trim();
+  let next;
+  if (prev.startsWith('已完成') && !status.override) next = prev;
+  else if (status.override) next = status.override;
+  else next = prev.startsWith('已完成') ? prev : '已完成';
+  if (next === prev) return { content: index, note: `保持「${prev}」`, status: prev };
+  return { content: index.replace(rowRe, `$1${next}$3`), note: `${prev} → ${next}`, status: next };
+}
+
+/** 在 CHANGELOG 顶部 Unreleased 的 ### Added 下插入用户语言条目（幂等） */
+export function upsertChangelog(changelog, { title, line }) {
+  const unreleasedAt = changelog.indexOf('## [Unreleased]');
+  if (unreleasedAt < 0) return { content: changelog, note: 'CHANGELOG 无 Unreleased 段（跳过）' };
+  const nextVersionAt = changelog.indexOf('\n## ', unreleasedAt + 5);
+  const section = changelog.slice(unreleasedAt, nextVersionAt < 0 ? changelog.length : nextVersionAt);
+  if (section.includes(`**${title}**：`)) return { content: changelog, note: 'Unreleased 已有该卡条目（跳过）' };
+  const bullet = `- **${title}**：${line.replace(/\s*\n+\s*/g, '；').trim()}\n`;
+  const addedAt = section.indexOf('### Added');
+  if (addedAt >= 0) {
+    const insertAt = unreleasedAt + section.indexOf('\n', addedAt) + 1;
+    const rest = changelog.slice(insertAt).replace(/^\s*\n/, '');
+    return { content: `${changelog.slice(0, insertAt)}\n${bullet}${rest}`, note: 'Unreleased/Added 已追加' };
+  }
+  const insertAt = unreleasedAt + '## [Unreleased]\n'.length;
+  const rest = changelog.slice(insertAt).replace(/^\s*\n/, '');
+  return { content: `${changelog.slice(0, insertAt)}\n### Added\n\n${bullet}\n${rest}`, note: 'Unreleased 新建 Added 并追加' };
+}

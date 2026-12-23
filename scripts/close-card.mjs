@@ -1,110 +1,106 @@
 #!/usr/bin/env node
 /**
- * 任务卡收尾（pnpm close-card <卡ID> --summary "…" [--dry-run]）。
+ * 任务卡收尾（pnpm close-card <卡ID> --summary "…" --changelog "…" [--force] [--no-changelog] [--dry-run]）。
  * 一次写完三处：任务卡「实际改动与偏差」、docs/tasks/README.md 状态、CHANGELOG.md 顶部 Unreleased。
- * 幂等：重复运行不会重复追加；只动 Unreleased 段，不整读/整写 CHANGELOG 其它部分。
+ * 规则：
+ *   - 验收清单有未勾选项时拒绝收尾；确需收尾用 --force，会在卡尾自动记偏差、索引标「已完成（验收未勾 N 项）」。
+ *   - CHANGELOG 只写用户可感知的一句话（≤ 2 行，校验见 close-card-lib.validateChangelogLine）；
+ *     工程细节（验证/偏差/文件路径）只进任务卡尾注。不写 CHANGELOG 时显式传 --no-changelog。
+ *   - 幂等：重复运行不会重复追加；只动 Unreleased 段，不整读/整写 CHANGELOG 其它部分。
  */
-import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  appendCardTail,
+  parseChecklist,
+  updateIndexStatus,
+  upsertChangelog,
+  validateChangelogLine,
+} from './close-card-lib.mjs';
 
 const argv = process.argv.slice(2);
 const dryRun = argv.includes('--dry-run');
-const summaryIdx = argv.indexOf('--summary');
-const id = argv.find((a, i) => !a.startsWith('--') && i !== summaryIdx + 1);
-const summary = summaryIdx >= 0 ? argv[summaryIdx + 1] : '';
+const force = argv.includes('--force');
+const noChangelog = argv.includes('--no-changelog');
+const valueOf = (name) => {
+  const i = argv.indexOf(name);
+  return i >= 0 ? (argv[i + 1] ?? '') : null;
+};
+const summary = valueOf('--summary') ?? '';
+const changelogArg = valueOf('--changelog');
+const id = argv.find((a, i) => !a.startsWith('--') && argv[i - 1] !== '--summary' && argv[i - 1] !== '--changelog');
 
 if (!id) {
-  console.error('用法：pnpm close-card <卡ID> --summary "<实际改动与偏差，≤ 3 行>" [--dry-run]');
+  console.error('用法：pnpm close-card <卡ID> --summary "<卡尾注，≤ 3 行>" --changelog "<用户可感知一句话>" [--force] [--no-changelog] [--dry-run]');
   process.exit(1);
 }
 
 const root = process.cwd();
 const tasksDir = join(root, 'docs', 'tasks');
-const fileName = readdirSync(tasksDir).find((f) => f.toLowerCase().startsWith(id.toLowerCase() + '-'));
+const fileName = readdirSync(tasksDir).find((f) => f.toLowerCase().startsWith(`${id.toLowerCase()}-`));
 if (!fileName) {
   console.error(`找不到任务卡：docs/tasks/${id}-*.md`);
   process.exit(1);
 }
 
 const cardPath = join(tasksDir, fileName);
-let card = readFileSync(cardPath, 'utf8');
-const titleMatch = card.match(/^#\s+.+?·\s*(.+)$/m);
+const cardSrc = readFileSync(cardPath, 'utf8');
+const titleMatch = cardSrc.match(/^#\s+.+?·\s*(.+)$/m);
 const title = titleMatch ? titleMatch[1].trim() : fileName.replace(/\.md$/, '');
-const sectionMark = '## 实际改动与偏差';
-const placeholder = /^（完成后追加.*?）\s*$/m;
 
-let cardChanged = false;
-const existing = card.slice(card.indexOf(sectionMark));
-if (summary && !existing.includes(summary.trim().split('\n')[0])) {
-  if (card.includes(sectionMark)) {
-    const head = card.slice(0, card.indexOf(sectionMark) + sectionMark.length);
-    const tail = card.slice(card.indexOf(sectionMark) + sectionMark.length).replace(placeholder, '').trimEnd();
-    card = `${head}\n\n${tail ? tail + '\n' : ''}${summary.trim()}\n`;
-  } else {
-    card = `${card.trimEnd()}\n\n${sectionMark}\n\n${summary.trim()}\n`;
-  }
-  cardChanged = true;
+// 1) 验收清单校验（未勾选拒绝收尾）
+const { checked, unchecked } = parseChecklist(cardSrc);
+if (unchecked.length > 0 && !force) {
+  console.error(`CLOSE_CARD_BLOCKED：任务卡还有 ${unchecked.length} 项验收未勾选（已勾 ${checked} 项）：`);
+  for (const item of unchecked) console.error(`  - [ ] ${item}`);
+  console.error('处理：逐项勾选后重跑；确需带未勾项收尾用 --force（卡尾会记偏差，索引标「已完成（验收未勾 N 项）」）。');
+  process.exit(1);
 }
 
-// 1) 更新任务卡索引状态
-const indexRel = 'docs/tasks/README.md';
-const indexPath = join(root, indexRel);
-let index = readFileSync(indexPath, 'utf8');
-const rowRe = new RegExp(`^(\\| \\[${id}\\]\\([^)]+\\) \\| [^|]+ \\| )([^|]+)( \\|)$`, 'm');
-const row = index.match(rowRe);
-let statusNote = '未找到索引行（跳过）';
-if (row) {
-  const prev = row[2].trim();
-  const next = prev.startsWith('已完成') ? prev : '已完成';
-  if (next !== prev) {
-    index = index.replace(rowRe, `$1${next}$3`);
-    statusNote = `${prev} → ${next}`;
-  } else {
-    statusNote = `保持「${prev}」`;
+// 2) CHANGELOG 条目校验（用户语言）
+let changelogLine = '';
+if (!noChangelog) {
+  if (changelogArg === null) {
+    console.error('CLOSE_CARD_BLOCKED：缺少 --changelog "<用户可感知的一句话>"（≤ 2 行）；不写 CHANGELOG 请显式加 --no-changelog。');
+    process.exit(1);
   }
+  const invalid = validateChangelogLine(changelogArg);
+  if (invalid) {
+    console.error(`CLOSE_CARD_BLOCKED：${invalid}\n示例：--changelog "设置里可以按标签导出 Markdown，导出前可预览范围。"`);
+    process.exit(1);
+  }
+  changelogLine = changelogArg.trim();
 }
 
-// 2) CHANGELOG Unreleased 顶部（### Added 首条）
+const cardResult = appendCardTail(cardSrc, summary, { force, uncheckedCount: unchecked.length });
+
+// 3) 索引状态
+const indexPath = join(root, 'docs', 'tasks', 'README.md');
+const indexSrc = readFileSync(indexPath, 'utf8');
+const statusOverride = force && unchecked.length > 0 ? `已完成（验收未勾 ${unchecked.length} 项）` : null;
+const indexResult = updateIndexStatus(indexSrc, id, { override: statusOverride });
+
+// 4) CHANGELOG Unreleased
 const changelogPath = join(root, 'CHANGELOG.md');
-let changelog = readFileSync(changelogPath, 'utf8');
-let changelogNote = '';
-const unreleasedAt = changelog.indexOf('## [Unreleased]');
-if (unreleasedAt < 0) {
-  changelogNote = 'CHANGELOG 无 Unreleased 段（跳过）';
-} else {
-  const nextVersionAt = changelog.indexOf('\n## ', unreleasedAt + 5);
-  const section = changelog.slice(unreleasedAt, nextVersionAt < 0 ? changelog.length : nextVersionAt);
-  if (section.includes(`**${id} `)) {
-    changelogNote = 'Unreleased 已有该卡条目（跳过）';
-  } else {
-    const oneLine = (summary || title).replace(/\s*\n+\s*/g, '；').trim();
-    const bullet = `- **${id} ${title}**：${oneLine}\n`;
-    const addedAt = section.indexOf('### Added');
-    if (addedAt >= 0) {
-      const afterHeading = section.indexOf('\n', addedAt) + 1;
-      const insertAt = unreleasedAt + afterHeading;
-      const rest = changelog.slice(insertAt).replace(/^\s*\n/, '');
-      changelog = changelog.slice(0, insertAt) + '\n' + bullet + rest;
-      changelogNote = 'Unreleased/Added 已追加';
-    } else {
-      const insertAt = unreleasedAt + '## [Unreleased]\n'.length;
-      changelog = `${changelog.slice(0, insertAt)}\n### Added\n\n${bullet}${changelog.slice(insertAt)}`;
-      changelogNote = 'Unreleased 新建 Added 并追加';
-    }
-  }
-}
+const changelogSrc = readFileSync(changelogPath, 'utf8');
+const changelogResult = noChangelog
+  ? { content: changelogSrc, note: '跳过（--no-changelog）' }
+  : upsertChangelog(changelogSrc, { id, title, line: changelogLine });
 
 if (dryRun) {
-  console.log(`[dry-run] ${id} ${title}`);
-  console.log(`  任务卡：${cardChanged ? '将追加尾注' : '无变化'}（${fileName}）`);
-  console.log(`  索引：${statusNote}`);
-  console.log(`  CHANGELOG：${changelogNote}`);
-  if (summary) console.log(`  尾注内容：\n${summary.trim().split('\n').map((l) => '    ' + l).join('\n')}`);
+  console.log(`[dry-run] ${id} ${title}（验收：已勾 ${checked} / 未勾 ${unchecked.length}）`);
+  console.log(`  任务卡：${cardResult.changed ? '将追加尾注' : '无变化'}（${fileName}）`);
+  console.log(`  索引：${indexResult.note}`);
+  console.log(`  CHANGELOG：${changelogResult.note}`);
+  if (summary) console.log(`  尾注内容：\n${summary.trim().split('\n').map((l) => `    ${l}`).join('\n')}`);
+  if (changelogLine) console.log(`  CHANGELOG 条目：${changelogLine.replace(/\n/g, '；')}`);
   process.exit(0);
 }
 
-if (cardChanged) writeFileSync(cardPath, card);
-if (index !== readFileSync(indexPath, 'utf8')) writeFileSync(indexPath, index);
-if (existsSync(changelogPath) && changelog !== readFileSync(changelogPath, 'utf8')) writeFileSync(changelogPath, changelog);
+if (cardResult.changed) writeFileSync(cardPath, cardResult.content);
+if (indexResult.content !== indexSrc) writeFileSync(indexPath, indexResult.content);
+if (changelogResult.content !== changelogSrc) writeFileSync(changelogPath, changelogResult.content);
 
-console.log(`CLOSE_CARD_OK ${id}：任务卡${cardChanged ? '已追加尾注' : '无变化'}；索引${statusNote}；CHANGELOG ${changelogNote}。`);
+console.log(
+  `CLOSE_CARD_OK ${id}：验收 ${checked} 勾 / ${unchecked.length} 未勾；任务卡${cardResult.changed ? '已追加尾注' : '无变化'}；索引${indexResult.note}；CHANGELOG ${changelogResult.note}。`,
+);

@@ -7,13 +7,13 @@
 
 | 命令 | 作用 | 大约耗时 |
 |---|---|---|
-| `pnpm verify` | 并行质量门：`verify:guards`（先跑快速失败）→ 并行 `test:selfhost` / `test:release` / `test:verify` / `check` / `test:sync` / `test:contract` / `build` → `verify:budget`，全部通过才算完成（`NOTE_VERIFY_SERIAL=1` 可退回串行排障） | 首次约 1–2 分钟，缓存命中后 1–2 秒 |
+| `pnpm verify` | 并行质量门：`verify:guards`（先跑快速失败）→ 并行 `test:selfhost` / `test:release` / `test:verify` / `test:close-card` / `test:hooks` / `test:metrics` / `check` / `test:sync` / `test:contract` / `build` → `verify:budget`，全部通过才算完成（`NOTE_VERIFY_SERIAL=1` 可退回串行排障） | 首次约 1–2 分钟，缓存命中后 1–2 秒 |
 
 ## 质量门拆开跑
 
 | 命令 | 作用 |
 |---|---|
-| `pnpm check` | Turbo：全部包 `typecheck` + 单测（输出静音只显失败；含 `tokens.test.ts`、`copy.test.ts`、`copyBoundary.test.ts` 体验守卫） |
+| `pnpm check` | Turbo：全部包 `typecheck` + 单测 + oxlint（输出静音只显失败；含 `tokens.test.ts`、`copy.test.ts`、`copyBoundary.test.ts` 体验守卫） |
 | `pnpm typecheck` | 仅类型检查 |
 | `pnpm test` | 仅单测 |
 | `pnpm test:core` | `@note/core` 纯函数单测（含 FTS 与暴力匹配对拍） |
@@ -60,7 +60,10 @@
 
 | 命令 | 作用 |
 |---|---|
-| `pnpm close-card <卡ID> --summary "…"` | 任务卡收尾：卡尾注 + `docs/tasks/README.md` 状态 + `CHANGELOG.md` Unreleased（`--dry-run` 预览） |
+| `pnpm close-card <卡ID> --summary "…" --changelog "…"` | 任务卡收尾：卡尾注 + `docs/tasks/README.md` 状态 + `CHANGELOG.md` Unreleased 用户语言条目；验收清单有未勾项会拒绝（`--force` 记偏差），不写 CHANGELOG 用 `--no-changelog`；`--dry-run` 预览 |
+| `pnpm metrics` | 从 git 与任务卡自动生成 `docs/metrics/agent-log.md`（改动规模 / 单卡提交 / 验收勾选 / 7 天内 fix 引用）；不要手改该文件 |
+| `pnpm hooks:install` | 启用仓库自带 git 钩子（`core.hooksPath=scripts/git-hooks`）：commit-msg 校验单卡、禁入库路径、deploy 仅发版、≤ 15 文件 / 800 行 |
+| `pnpm lint` / `pnpm format` | oxlint（correctness，已并入 `check`）/ Prettier 格式化（配置见 `.prettierrc.json`，全量格式化待 T1） |
 | `pnpm release <版本>` | 一条命令发版（阶段与选项见 `docs/release.md`）；`pnpm release:dry <版本>` 等价于加 `--dry-run` |
 
 ## 子包脚本速查

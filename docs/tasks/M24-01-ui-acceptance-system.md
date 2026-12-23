@@ -1,6 +1,8 @@
 # M24-01 · Agent 自动化 UI 验收系统（统一入口 / 报告 / 布局性能稳定性）
 
-何时读我：改 Agent UI 验收体系（`scripts/acceptance/*`、`e2e/acceptance/*`、验收配置与报告）时。上游：`docs/testing/ui-acceptance.md`、`e2e/playwright.acceptance.config.ts`。
+> 状态（2026-12-23）：**搁置，未开工**。本卡引用的 `docs/testing/ui-acceptance.md`、`e2e/playwright.acceptance.config.ts`、`scripts/acceptance/*` 均不存在；验收清单 10 项全部未勾。UI 验收统一入口改由 `docs/architecture/agent-governance-review.md` 的 T1-1（`verify:full` + CI 跑 E2E）重立；重新开工前先更新本卡目标与涉及文件。
+
+何时读我：搁置卡，重新立项 UI 验收体系时再读（见卡顶状态说明）。
 
 ## 目标
 在现有 Playwright + Vitest 基础上建立可重复、可机读的 UI 验收闭环：统一入口 `./scripts/check.sh` / `pnpm accept`；区分测试失败与测试环境错误；保留失败日志、截图、差异图与 trace；输出 JSON + HTML 报告；支持 `--affected` 只跑受影响套件；补齐布局、性能、稳定性与结构化证据；写清 Agent 工作规范。

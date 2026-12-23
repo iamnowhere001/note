@@ -3,7 +3,7 @@
 > 何时读我：每次开工前，先在这里找当前任务卡；新卡复制本模板，≤ 80 行 / ≤ 1.5k tokens。
 > 规则：一卡 = 一会话 = 一 commit/PR；完成后在卡尾追加「实际改动与偏差」三行并更新本表状态。
 
-## 任务卡索引（按卡号排序；全部为已完成卡，保留作回归依据与决策追溯）
+## 任务卡索引（按卡号排序；已完成卡保留作回归依据与决策追溯，进行中 / 搁置卡标注阻塞原因）
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
@@ -11,7 +11,7 @@
 | [M0-02](M0-02-sync-slice.md) | 同步纵向切片：Worker API + 客户端状态机 + 双设备收敛 | 已完成 |
 | [M0-03](M0-03-web-slice.md) | Web 本地优先界面、搜索与体验守卫 | 已完成 |
 | [M0-04](M0-04-agent-infra.md) | Agent 上下文层、守卫脚本、ADR、开源门面 | 已完成 |
-| [M0-05](M0-05-deploy-cpu.md) | wrangler 部署模板与真实免费账号 CPU 实测 | 进行中（实测待账号） |
+| [M0-05](M0-05-deploy-cpu.md) | wrangler 部署模板与真实免费账号 CPU 实测 | 进行中（阻塞：待真实 Cloudflare 账号实测，见 ROADMAP §2） |
 | [M0-06](M0-06-local-db-contract.md) | sqlite-wasm OPFS sahpool 与 Rust LocalDb 契约骨架 | 已完成（WASM；Rust/跨浏览器实测未获取） |
 | [M1-01](M1-01-tag-tools.md) | 标签补全与重命名 / 合并 | 已完成 |
 | [M1-02](M1-02-local-search-fts.md) | 本地搜索接入 FTS（bigram + 精确后过滤） | 已完成 |
@@ -79,7 +79,7 @@
 | [M21-01](M21-01-stats-experience.md) | 统计模块体验完善（连续记录/单日最多/平均每条、按年与条数/字数趋势、月度日柱、时段/星期/字数分布、热力日期筛选） | 已完成 |
 | [M22-01](M22-01-weekly-review-experience.md) | 每周回顾体验深度优化（跨周回看与选周、深链、统计提示、热力日期跳转、重读/全部切换） | 已完成 |
 | [M23-01](M23-01-settings-transfer-storage.md) | 设置「数据」拆分为导入导出/缓存与体验深度优化（包预览、行内确认、存储概览、持久保护） | 已完成 |
-| [M24-01](M24-01-ui-acceptance-system.md) | Agent 自动化 UI 验收系统（统一入口 / 报告 / 布局性能稳定性） | 进行中 |
+| [M24-01](M24-01-ui-acceptance-system.md) | Agent 自动化 UI 验收系统（统一入口 / 报告 / 布局性能稳定性） | 搁置（未开工；引用的 `docs/testing/` 不存在，验收系统改由治理方案 T1 双速门重立） |
 | [M25-01](M25-01-macos-update-experience.md) | macOS 应用内更新逻辑与产品体验极致优化（会话缓存/互斥/取消/超时、阶段与错误分类、状态机与横幅/关于页重做、发布说明入清单） | 已完成 |
 | [M26-01](M26-01-design-craft-daybook.md) | 视觉升维：「日帖」手账版式与纸感细节（日历撕页日签、日期报头、卡片纸片化、侧栏与输入台收敛） | 已完成 |
 | [M27-01](M27-01-tag-page-menu.md) | 标签页面包屑菜单：置顶/编辑标签图标/排序方式/笔记来源/多选笔记/导出/删除 | 已完成 |
@@ -153,6 +153,6 @@
 ## 提交与尾注
 
 - 提交信息：`<type>(<scope>): <一句话>`（feat | fix | perf | refactor | test | docs | chore | build）。
-- 完成后一条命令收尾：`pnpm close-card <卡ID> --summary "<实际改动与偏差，≤ 3 行>"`（更新本表状态、追加卡尾注、在 `CHANGELOG.md` 顶部 Unreleased 追加一行；`--dry-run` 只预览）。`docs/metrics/agent-log.md` 按需记一句返工原因，可选。
+- 完成后一条命令收尾：`pnpm close-card <卡ID> --summary "<实际改动与偏差，≤ 3 行>" --changelog "<用户可感知的一句话>"`（更新本表状态、追加卡尾注、在 `CHANGELOG.md` 顶部 Unreleased 追加一条用户语言条目；`--dry-run` 只预览）。验收清单未勾选会拒绝收尾，确需跳过用 `--force`（卡尾自动记偏差）；不写 CHANGELOG 用 `--no-changelog`。`docs/metrics/agent-log.md` 由 `pnpm metrics` 从 git 自动生成，不要手改。
 - `CHANGELOG.md` 只读写顶部 `## [Unreleased]`，不整读。
 - 发现范围扩大：可逆、≤ 3 个文件且 ≤ 100 行的顺手改动，自行完成并写进「实际改动与偏差」；涉及红线（依赖 / 协议 / 数据模型 / 删改测试 / 不可逆操作）才追加 `## 发现` 并停下等确认。

@@ -11,6 +11,7 @@
 | 规格速查索引（先读这个） | [`spec-index.md`](spec-index.md) | 查 v3.0 任意章节前：按表跳到章节/行号，**不要整读 v3.0** |
 | 产品与技术主规格（1092 行） | [`spec/Note-产品与技术方案-v3.0.md`](spec/Note-产品与技术方案-v3.0.md) | 只按 `spec-index.md` 跳读对应章节 |
 | Agent 协作与迭代架构（设计理念） | [`architecture/agent-iteration.md`](architecture/agent-iteration.md) | 理解上下文层、守卫、Token 效率、DoD 的由来；现状以 `architecture/overview.md` 为准 |
+| AI Agent 工程治理审查与优化方案（2026-12-23） | [`architecture/agent-governance-review.md`](architecture/agent-governance-review.md) | 规划下一阶段（尤其文档模块）的治理、调整任务卡/ADR/质量门/度量流程前 |
 | 历史归档（v1 / v2 / 审查意见） | [`archive/`](archive/) | 只在追溯 v3.0 决策依据时读；规则以 v3.0 + ADR + 测试为准 |
 | 部署到自己的 Cloudflare（BYOC） | [`deploy.md`](deploy.md) | 部署/升级/自检自己的 note 服务器、Deploy to Cloudflare 与排障 |
 | Agent 部署指南（首次安装） | [`AGENT-INSTALL.md`](AGENT-INSTALL.md) | 让 Agent 从零部署自己的 note 服务器、验证 health 与交付初始化地址时 |
@@ -27,7 +28,7 @@
 | 多端同步简化与同步设置页方案（对标 yaf） | [`design/sync-friendliness-plan.md`](design/sync-friendliness-plan.md) | 评审同步设置页产品化、配对链接、协议 v3 简化与部署/初始化体验前 |
 | 「大模型批注」探索与深度设计（含设计哲学与页面落点） | [`design/llm-annotation.md`](design/llm-annotation.md) | 评审或实现大模型批注的定位、交互/视觉、提示词、缓存与分阶段落地前 |
 | 架构决策记录 | `adr/0001-*.md` … `adr/0037-*.md`（37 篇，逐篇索引见 [`architecture/overview.md`](architecture/overview.md) §7） | 动协议/schema/状态机/搜索/备份/桌面/工程结构/产品边界前必读 |
-| Agent 质量度量 | [`metrics/agent-log.md`](metrics/agent-log.md) | 每张卡完成后按需记一句返工原因（可选）；月度回顾 |
+| Agent 质量度量 | [`metrics/agent-log.md`](metrics/agent-log.md) | 月度回顾、判断哪类卡最贵或返工最多时（`pnpm metrics` 自动生成；2026-12-19 手工记录见 `agent-log-2026-12.md`） |
 
 ## 关键约定速查
 

@@ -11,7 +11,9 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build --output-logs=errors-only",
-    "check": "turbo run typecheck test --output-logs=errors-only",
+    "check": "turbo run typecheck test --output-logs=errors-only && oxlint apps packages scripts e2e",
+    "lint": "oxlint apps packages scripts e2e",
+    "format": "prettier --write .",
     "typecheck": "turbo run typecheck --output-logs=errors-only",
     "test": "turbo run test --output-logs=errors-only",
     "test:core": "pnpm --filter @note/core test",
@@ -44,12 +46,19 @@
     "test:selfhost": "node --test scripts/selfhost-lib.test.mjs",
     "test:verify": "node --test scripts/verify/budget-lib.test.mjs",
     "test:bench": "NOTE_BENCH=1 playwright test --config e2e/playwright.config.ts bench.spec.ts",
+    "test:close-card": "node --test scripts/close-card-lib.test.mjs",
+    "test:hooks": "node --test scripts/git-hooks-lib.test.mjs",
+    "test:metrics": "node --test scripts/metrics-lib.test.mjs",
+    "metrics": "node scripts/metrics.mjs",
+    "hooks:install": "node scripts/hooks-install.mjs",
     "test:e2e:browsers": "playwright test --config e2e/playwright.browsers.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.1",
     "@types/node": "catalog:",
+    "oxlint": "1.99.0",
+    "prettier": "3.10.3",
     "turbo": "2.11.17"
   }
 }

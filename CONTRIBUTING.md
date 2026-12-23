@@ -11,8 +11,8 @@
 
 1. 读 [`AGENTS.md`](AGENTS.md)（红线与命令）、[`docs/README.md`](docs/README.md)（索引）；第一次接触仓库先看 [`docs/architecture/overview.md`](docs/architecture/overview.md)（架构总览与代码地图），命令记不住查 [`docs/commands.md`](docs/commands.md)。
 2. 从 [`docs/tasks/README.md`](docs/tasks/README.md) 找任务卡或新开一张卡（目标 / 非目标 / 可测验收 / 涉及文件 / 估时风险）。
-3. 按类型写测试（`core`/`sync`/`worker`/协议先写失败测试；纯 UI/样式/文案卡可先实现后补测试或截图）→ `pnpm verify` 全绿 → `pnpm close-card <卡ID> --summary "…"` 一次写完卡尾注、索引状态与 `CHANGELOG.md` 顶部 Unreleased。
-4. 一卡一会话、一卡一提交；提交信息遵循 Conventional Commits（`feat(sync): …`、`fix(search): …`）。
+3. 按类型写测试（`core`/`sync`/`worker`/协议先写失败测试；纯 UI/样式/文案卡可先实现后补测试或截图）→ `pnpm verify` 全绿 → `pnpm close-card <卡ID> --summary "…" --changelog "…"` 一次写完卡尾注、索引状态与 `CHANGELOG.md` 顶部 Unreleased 用户语言条目（验收清单有未勾项会拒绝收尾）。
+4. 一卡一分支（或 `git worktree`）、一卡一提交；提交信息遵循 Conventional Commits（`feat(sync): …`、`fix(search): …`）；首次克隆先 `pnpm hooks:install` 启用 commit-msg 守卫（单卡、禁入库路径、`deploy/` 仅发版、≤ 15 文件 / 800 行；确需跳过用 `--no-verify` 并在说明里写原因）。
 
 ## 提交前检查（Definition of Done）
 
