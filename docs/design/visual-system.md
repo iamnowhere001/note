@@ -325,6 +325,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 - **预览与状态**：首次发送是两行小字（发送对象 + 片段与约多少字）+「发送并批注 / 取消」，行内不弹窗；请求中只改文案为「正在批注…」；沉默为中性小字「这一次没有批注。」；错误为 `--danger` 行内小字 +「再试一次」，无 Toast。
 - **关于批注浮层**：`--surface` 纸面、圆角 14、`shadow-sm`、宽 288px，`useMenuPopover` 锚定并视口钳制；标题衬线、三条信条（金色短横点）、发丝分隔线、「本次：模型 · 相对时间」、「清除这条批注」（`--danger`）与「去设置 › 智能」（`#/settings/smart` 深链）。
 - **样式落点**：`styles/annotation.css`（`@layer components`，由 `components/AnnotationNote.tsx` 引入）；漫步下随 `RandomView` 懒加载分块，不进首屏；`styles/walk.css` 只留 `.walk-muse` 呼吸间距。`styles/settings.css` 的 `.llm-philosophy` 为设置页总开关下方的一行哲学小字（同左金线语汇）。
+- **卡片与回顾入口（P1，M55-01 / M55-02）**：收起只露一行 `btn btn-text btn-sm` 小字按钮（「请它批注 / 查看批注」），不抢一屏主行动；展开复用同一套 `.annot` 页边朱批。卡片内展开用 `.annot-embedded`（上间距 14px，随 `annotation.css` 懒加载）；回顾入口的 `.review-annot`（卡片下方、翻页操作上方）在 `views.css`（回顾视图懒加载）；「收起」是 `.annot-foot` 的右对齐小字。菜单项 `AnnotationMenuItem` 与入口 `AnnotationEntry` 均按需加载，首屏 CSS 不变、JS 199.7 / 200 KB 仍达标。
 - **截图核对**：1440×900 浅/深（本机提示 / 发送预览 / 批注 / 关于浮层）与 390×844（预览 / 批注）已目检；`e2e/llm-annotation.spec.ts` 覆盖预览只拦一次、再问替换、Esc 归还焦点、关开关即消失、沉默不写缓存。
 
 ## 6. 深色模式

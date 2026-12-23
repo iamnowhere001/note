@@ -97,4 +97,71 @@ test.describe('大模型批注入口（ADR-0033 · M55-01 / M55-02）', () => {
     await expect(page.locator('.memo-item').filter({ hasText: '时间线卡片批注' })).toHaveCount(0);
     await expect.poll(() => annotCount(page)).toBe(0);
   });
+
+  test('每周回顾「重读三张」下方入口：不自动请求，批注与时间线卡片菜单共享缓存', async ({ page }) => {
+    const bodies = await setupLlm(page, ['「把这件事放进这一周，哪一天最想再改一次？」']);
+    await waitReady(page);
+    await sendNote(page, '#工作 周回顾批注入口：这周把同步重试的边界条件梳理清楚了，还差回滚验证。');
+    await page.evaluate(() => {
+      location.hash = '#/weekly';
+    });
+    const card = page.locator('.weekly-reads .memo-item').first();
+    await expect(card).toContainText('周回顾批注入口');
+    await expect(card.getByRole('button', { name: COPY.annotAsk })).toBeVisible();
+    await page.waitForTimeout(150);
+    expect(bodies).toHaveLength(0);
+
+    await card.getByRole('button', { name: COPY.annotAsk }).click();
+    await expect(card.locator('.annot')).toContainText('会发送给 DeepSeek（deepseek-flash）：');
+    await card.getByRole('button', { name: COPY.annotPreviewSend }).click();
+    await expect(card.locator('.annot-text')).toHaveText('把这件事放进这一周，哪一天最想再改一次？');
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toContain('今天写下');
+
+    await card.locator('.annot').getByRole('button', { name: COPY.collapse }).click();
+    await expect(card.getByRole('button', { name: COPY.annotView })).toBeVisible();
+
+    // 回到时间线：同一张卡的「…」菜单直接显示「查看批注」，展开命中同一缓存
+    await page.evaluate(() => {
+      location.hash = '#/';
+    });
+    const memo = page.locator('.memo-item').filter({ hasText: '周回顾批注入口' });
+    await memo.getByRole('button', { name: COPY.cardMenu }).click();
+    const menu = page.getByRole('menu', { name: COPY.cardMenu });
+    await menu.getByRole('menuitem', { name: COPY.annotView }).click();
+    await expect(memo.locator('.annot-text')).toHaveText('把这件事放进这一周，哪一天最想再改一次？');
+    expect(bodies).toHaveLength(1);
+  });
+
+  test('每日回顾入口：卡片下方小字按钮，展开后批次注、收起显示查看批注', async ({ page }) => {
+    const bodies = await setupLlm(page, ['「过了这些天再看，你更在意哪一句？」']);
+    await waitReady(page);
+    const old = Date.now() - 10 * 86_400_000;
+    await page.evaluate((note) => {
+      const store = (window as unknown as { __noteTest?: { store: { putNote: (n: unknown) => void } } }).__noteTest?.store;
+      store?.putNote(note);
+    }, makeNote('22222222-2222-4222-8222-000000000001', '#复盘 十天前写下的回顾卡片：当时以为问题在工具，其实在整理的节奏。', old));
+    await waitReady(page);
+    await page.evaluate(() => {
+      location.hash = '#/review';
+    });
+    const stage = page.locator('.review-stage');
+    await expect(stage.locator('.review-card')).toContainText('当时以为问题在工具');
+    const entry = stage.locator('.review-annot');
+    await expect(entry.getByRole('button', { name: COPY.annotAsk })).toBeVisible();
+    await page.waitForTimeout(150);
+    expect(bodies).toHaveLength(0);
+
+    await entry.getByRole('button', { name: COPY.annotAsk }).click();
+    await expect(entry.locator('.annot')).toContainText('会发送给 DeepSeek（deepseek-flash）：');
+    await entry.getByRole('button', { name: COPY.annotPreviewSend }).click();
+    await expect(entry.locator('.annot-text')).toHaveText('过了这些天再看，你更在意哪一句？');
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toContain('写于 10 天前');
+
+    await entry.locator('.annot').getByRole('button', { name: COPY.collapse }).click();
+    await expect(entry.getByRole('button', { name: COPY.annotView })).toBeVisible();
+    expect(await annotCount(page)).toBe(1);
+    expect(bodies).toHaveLength(1);
+  });
 });

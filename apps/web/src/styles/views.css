@@ -1154,6 +1154,11 @@
     border-top: 1px solid var(--line-hair);
   }
 
+  /* 回顾卡下方的按需批注入口（ADR-0033 · M55-02）：收起只占一行小字，展开为页边朱批 */
+  .review-annot {
+    margin: 12px 4px 0;
+  }
+
   .review-controls {
     display: flex;
     align-items: center;

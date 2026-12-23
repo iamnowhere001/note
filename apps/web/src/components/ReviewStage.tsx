@@ -4,6 +4,7 @@ import { reviewAgeDays } from '../domain/review/reviewSession.ts';
 import { formatFullDate, splitCardTags, type NoteView } from '../domain/notes/view.ts';
 import { richVisibleLength } from '../domain/rich/richText.ts';
 import { AttachmentGrid } from './AttachmentGrid.tsx';
+import { AnnotationEntry } from './AnnotationEntry.tsx';
 import { IconArrowRight } from './Icon.tsx';
 import { RichContent } from './rich/RichContent.tsx';
 
@@ -192,6 +193,13 @@ export function ReviewStage({ note, now, index, total, direction, onPrev, onNext
           </button>
         </footer>
       </article>
+
+      {/* 回顾入口（ADR-0033 · M55-02）：收起只占一行小字按钮，点开才按需批注；不自动发请求 */}
+      <AnnotationEntry
+        input={{ noteId: note.id, content: note.content, ageDays }}
+        now={now}
+        className="review-annot"
+      />
 
       <div className="review-controls">
         <button type="button" className="btn btn-line review-prev" onClick={onPrev} disabled={index === 0}>

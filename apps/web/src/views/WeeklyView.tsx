@@ -448,7 +448,7 @@ export function WeeklyView({ notes, now, userKey, weekKey = null, onWeek, onDate
             </div>
             <ul key={`${activeKey}:${showAll ? 'all' : 'picks'}`} className="memo-list animate-in">
               {shownNotes.map((n) => (
-                <MemoCard key={n.id} note={n} now={now} onLocate={onLocate} onTag={onTag} {...actions} />
+                <MemoCard key={n.id} note={n} now={now} onLocate={onLocate} onTag={onTag} annotationEntry="inline" {...actions} />
               ))}
             </ul>
             {!showAll && review.noteCount > WEEKLY_PICK_COUNT && (

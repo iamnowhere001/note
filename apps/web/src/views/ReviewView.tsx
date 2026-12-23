@@ -151,6 +151,7 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       const target = e.target instanceof HTMLElement ? e.target : null;
       if (target && target !== document.body && !target.closest('.review-page')) return;
+      if (target?.closest('.annot')) return;
       if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
       if (e.key === 'ArrowRight') {
         e.preventDefault();
