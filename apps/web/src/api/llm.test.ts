@@ -180,6 +180,38 @@ describe('大模型 API 客户端：直连用户端点、脱敏错误与按需�
     expect((body as { thinking?: unknown }).thinking).toEqual({ type: 'disabled' });
   });
 
+  it('大模型批注 · 对读：只要求对读类，发送两张卡各 ≤800 字 + 共同标签 + 相关度，不夹带上一张或共享线索', async () => {
+    const { calls, fetchImpl } = mockFetch(() => jsonResponse({ choices: [{ message: { content: '两段话哪里互相拉扯？' } }] }));
+    const res = await requestAnnotation(
+      CONFIG,
+      annotationInput({
+        content: `甲${'一'.repeat(900)}`,
+        sharedClues: ['不该发送'],
+        sharedTags: ['读书', '设计'],
+        prevContent: '也不该发送',
+        pairNoteId: 'n2',
+        pairContent: `乙${'二'.repeat(900)}`,
+        pairRelation: 68,
+      }),
+      { fetchImpl } as ChatOptions,
+    );
+    expect(res.status).toBe('ok');
+    const body = JSON.parse(String(calls[0]!.init.body)) as { messages: Array<{ content: string }> };
+    const system = body.messages[0]!.content;
+    const user = body.messages[1]!.content;
+    expect(system).toContain('只做「对读」');
+    expect(system).not.toContain('【追问】');
+    expect(user).toContain('另一张卡片（只作对读参考');
+    expect(user).toContain(`甲${'一'.repeat(799)}`);
+    expect(user).not.toContain('一'.repeat(801));
+    expect(user).toContain(`乙${'二'.repeat(799)}`);
+    expect(user).not.toContain('二'.repeat(801));
+    expect(user).toContain('共同标签：#读书、#设计');
+    expect(user).toContain('相关度：68%');
+    expect(user).not.toContain('不该发送');
+    expect(user).not.toContain('也不该发送');
+  });
+
   it('大模型批注：空白与只有思考块判为空正文；沉默哨兵与陈述句分别返回 silence / invalid_output', async () => {
     const blank = mockFetch(() => jsonResponse({ choices: [{ message: { content: '   ' } }] }));
     expect(await requestAnnotation(CONFIG, annotationInput(), { fetchImpl: blank.fetchImpl })).toEqual({

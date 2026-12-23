@@ -15,7 +15,7 @@ import {
 import {
   buildAnnotationPrompt,
   parseAnnotationReply,
-  writeAnnotation,
+  writeAnnotationForInput,
   type AnnotationInput,
   type AnnotationResult,
 } from '../domain/ai/annotation.ts';
@@ -128,7 +128,7 @@ export async function requestAnnotation(
   if (!res.ok) return { status: 'error', code: res.code };
   const reply = parseAnnotationReply(res.text, res.model);
   if (reply.status !== 'ok') return reply;
-  const saved = writeAnnotation(input.noteId, input.content, { text: reply.text, model: reply.model ?? undefined });
+  const saved = writeAnnotationForInput(input, { text: reply.text, model: reply.model ?? undefined });
   const annotation = saved ?? { text: reply.text, at: Date.now(), ...(reply.model ? { model: reply.model } : {}) };
   return { status: 'ok', annotation };
 }

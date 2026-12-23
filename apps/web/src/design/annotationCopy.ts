@@ -20,6 +20,7 @@ export const ANNOTATION_COPY = {
   annotRetry: '再试一次',
   annotSettingsNote: '大模型批注只在你点它的时候出现：它提一句问题，不替你写；你看不见它的时候，它不会出现。',
   annotLabel: '大模型批注',
+  annotPair: '对读批注',
 } as const;
 
 /** 首次发送前预览：发送对象（服务商 + 模型） */
@@ -28,7 +29,19 @@ export function annotPreviewTitle(providerLabel: string, model: string): string 
 }
 
 /** 首次发送前预览：片段清单与约多少字（全部由 buildAnnotationPrompt 的截断规则决定） */
-export function annotPreviewBody(parts: { chars: number; hasPrev: boolean; clues: number }): string {
+export function annotPreviewBody(parts: {
+  chars: number;
+  hasPrev: boolean;
+  clues: number;
+  pairChars?: number;
+  relation?: number;
+}): string {
+  if (typeof parts.pairChars === 'number') {
+    const items = [`这张卡片（约 ${parts.chars} 字）`, `另一张卡片（约 ${parts.pairChars} 字）`];
+    if (parts.clues > 0) items.push(`共同标签 ${parts.clues} 个`);
+    if (typeof parts.relation === 'number') items.push(`相关度 ${parts.relation}%`);
+    return items.join('、');
+  }
   const items = [`这张卡片（约 ${parts.chars} 字）`];
   if (parts.hasPrev) items.push('上一张片段');
   if (parts.clues > 0) items.push(`共享线索 ${parts.clues} 条`);
@@ -39,6 +52,11 @@ export function annotPreviewBody(parts: { chars: number; hasPrev: boolean; clues
 export function annotAboutMeta(model: string | null | undefined, at: number, now: number): string {
   const name = typeof model === 'string' && model.trim().length > 0 ? model.trim() : '未知模型';
   return `本次：${name} · ${annotTimeLabel(at, now)}`;
+}
+
+/** 对读批注上方的小引子：点明和哪一张相关卡对读 */
+export function annotPairWith(excerpt: string): string {
+  return `与「${excerpt}」对读`;
 }
 
 export function annotTimeLabel(at: number, now: number): string {

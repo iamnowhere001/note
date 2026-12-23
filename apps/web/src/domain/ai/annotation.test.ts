@@ -4,11 +4,21 @@ import {
   ANNOTATION_CACHE_PREFIX,
   ANNOTATION_CONTENT_MAX,
   ANNOTATION_NOTICE_KEY,
+  ANNOTATION_PAIR_CACHE_PREFIX,
+  ANNOTATION_PAIR_MAX,
   ANNOTATION_PREV_MAX,
   ANNOTATION_TEXT_MAX,
   annotationCacheKey,
+  annotationKeyFor,
   annotationNoticeSeen,
   annotationSendSummary,
+  clipPairContent,
+  isAnnotationInputEligible,
+  isPairAnnotationInput,
+  pairAnnotationCacheKey,
+  readAnnotationForInput,
+  removeAnnotationForInput,
+  writeAnnotationForInput,
   buildAnnotationPrompt,
   clampAnnotationText,
   clipAnnotationContent,
@@ -161,6 +171,122 @@ describe('大模型批注内核：最小片段与请求模板 v2', () => {
     expect(isAnnotationEligible('短句')).toBe(false);
     expect(isAnnotationEligible('   \n  短句  ')).toBe(false);
     expect(isAnnotationEligible('这张卡片足够长到值得批注了。')).toBe(true);
+  });
+});
+
+describe('大模型批注内核：对读批注（M56-01 · 只读类、双卡各 ≤800、独立缓存）', () => {
+  it('对读提示词只允许「对读」类：两张卡各 ≤800 字 + 共同标签（≤3）+ 相关度，不带 sharedClues/上一张', () => {
+    const prompt = buildAnnotationPrompt(
+      input({
+        content: `${'甲'.repeat(900)}尾`,
+        ageDays: 5,
+        sharedClues: ['不该出现'],
+        prevContent: '不该出现的前一张',
+        sharedTags: ['读书', '设计', '多余', '第四'],
+        pairNoteId: 'n2',
+        pairContent: `${'乙'.repeat(900)}尾`,
+        pairRelation: 68.4,
+        previousAnnotation: '上一句对读？',
+      }),
+    );
+    expect(prompt.system).toContain('只做「对读」');
+    expect(prompt.system).toContain('只输出一个字：无');
+    expect(prompt.system).not.toContain('【追问】');
+    expect(prompt.system).not.toContain('【具体化】');
+    expect(prompt.system).not.toContain('【反证】');
+    expect(prompt.user).toContain('卡片（写于 5 天前）：');
+    expect(prompt.user).toContain('另一张卡片（只作对读参考，不发送它的其它信息）：');
+    expect(prompt.user).toContain('甲'.repeat(ANNOTATION_PAIR_MAX));
+    expect(prompt.user).not.toContain('甲'.repeat(ANNOTATION_PAIR_MAX + 1));
+    expect(prompt.user).toContain('乙'.repeat(ANNOTATION_PAIR_MAX));
+    expect(prompt.user).not.toContain('乙'.repeat(ANNOTATION_PAIR_MAX + 1));
+    expect(prompt.user).not.toContain('尾');
+    expect(prompt.user).toContain('共同标签：#读书、#设计、#多余');
+    expect(prompt.user).not.toContain('#第四');
+    expect(prompt.user).toContain('相关度：68%');
+    expect(prompt.user).toContain('上一句批注');
+    expect(prompt.user).toContain('「上一句对读？」');
+    expect(prompt.user).not.toContain('上一张卡片');
+    expect(prompt.user).not.toContain('不该出现');
+
+    const bare = buildAnnotationPrompt(
+      input({ pairNoteId: 'n2', pairContent: '相关卡正文', pairRelation: null }),
+    );
+    expect(bare.user).not.toContain('共同标签');
+    expect(bare.user).not.toContain('相关度');
+    expect(bare.user).not.toContain('上一句批注');
+  });
+
+  it('对读摘要统计两张卡截断字数、共同标签数与相关度；两张卡都要 ≥8 字才可批注', () => {
+    const pair = input({
+      content: '甲'.repeat(900),
+      sharedClues: ['不计数'],
+      sharedTags: ['读书', '设计'],
+      pairNoteId: 'n2',
+      pairContent: '乙'.repeat(900),
+      pairRelation: 68.4,
+    });
+    expect(isPairAnnotationInput(pair)).toBe(true);
+    expect(isPairAnnotationInput(input({ pairNoteId: 'n1', pairContent: '同卡不算对读' }))).toBe(false);
+    expect(annotationSendSummary(pair)).toEqual({
+      chars: ANNOTATION_PAIR_MAX,
+      hasPrev: false,
+      clues: 2,
+      pairChars: ANNOTATION_PAIR_MAX,
+      relation: 68,
+    });
+    expect(clipPairContent(`  ${'长'.repeat(820)}  `)).toHaveLength(ANNOTATION_PAIR_MAX);
+    expect(isAnnotationInputEligible(pair)).toBe(true);
+    expect(isAnnotationInputEligible({ ...pair, pairContent: '太短' })).toBe(false);
+    expect(isAnnotationInputEligible({ ...pair, content: '太短' })).toBe(false);
+  });
+
+  it('对读缓存与单卡缓存互不覆盖：换相关卡/换任一卡正文即失配；单条清除只动当前这对', () => {
+    const s = memStorage();
+    const single = input({ noteId: 'n1', content: '正文一' });
+    const pairA = input({ noteId: 'n1', content: '正文一', pairNoteId: 'n2', pairContent: '相关正文二', pairRelation: 70 });
+    const pairB = input({ noteId: 'n1', content: '正文一', pairNoteId: 'n3', pairContent: '相关正文三', pairRelation: 60 });
+    expect(annotationKeyFor(pairA)).toBe(pairAnnotationCacheKey('n1', '正文一', 'n2', '相关正文二'));
+    expect(annotationKeyFor(pairA).startsWith(ANNOTATION_PAIR_CACHE_PREFIX)).toBe(true);
+    writeAnnotationForInput(single, { text: '单卡问题？', at: 1 }, s);
+    writeAnnotationForInput(pairA, { text: '对读问题甲？', at: 2 }, s);
+    writeAnnotationForInput(pairB, { text: '对读问题乙？', at: 3 }, s);
+    expect(readAnnotation('n1', '正文一', s)).toMatchObject({ text: '单卡问题？' });
+    expect(readAnnotationForInput(pairA, s)).toMatchObject({ text: '对读问题甲？' });
+    expect(readAnnotationForInput(pairB, s)).toMatchObject({ text: '对读问题乙？' });
+    expect(annotateCacheKeys(s)).toHaveLength(3);
+
+    // 换相关卡正文 / 换本卡正文都读不到旧对读
+    expect(readAnnotationForInput({ ...pairA, pairContent: '相关正文二改了' }, s)).toBeNull();
+    expect(readAnnotationForInput({ ...pairA, content: '正文一改了' }, s)).toBeNull();
+    writeAnnotationForInput({ ...pairA, content: '正文一改了' }, { text: '新对读问题？', at: 4 }, s);
+    expect(readAnnotationForInput(pairA, s)).toBeNull();
+    expect(readAnnotationForInput({ ...pairA, content: '正文一改了' }, s)).toMatchObject({ text: '新对读问题？' });
+    // 改写单卡也不动对读槽位，反之亦然
+    writeAnnotation('n1', '正文一改', { text: '单卡新问？', at: 5 }, s);
+    expect(readAnnotationForInput(pairB, s)).not.toBeNull();
+    expect(readAnnotationForInput({ ...pairA, content: '正文一改了' }, s)).not.toBeNull();
+
+    expect(removeAnnotationForInput({ ...pairA, content: '正文一改了' }, s)).toBe(true);
+    expect(readAnnotationForInput({ ...pairA, content: '正文一改了' }, s)).toBeNull();
+    expect(readAnnotationForInput(pairB, s)).not.toBeNull();
+    expect(readAnnotationForInput(single, s)).toBeNull();
+    expect(readAnnotation('n1', '正文一改', s)).toMatchObject({ text: '单卡新问？' });
+  });
+
+  it('删除卡片时清掉本卡单卡批注，以及本卡作为任一侧的全部对读批注', () => {
+    const s = memStorage();
+    const owned = input({ noteId: 'n1', content: '正文一', pairNoteId: 'n2', pairContent: '正文二' });
+    const referenced = input({ noteId: 'n3', content: '正文三', pairNoteId: 'n1', pairContent: '正文一' });
+    const other = input({ noteId: 'n4', content: '正文四', pairNoteId: 'n5', pairContent: '正文五' });
+    writeAnnotation('n1', '正文一', { text: '单卡问题？', at: 1 }, s);
+    writeAnnotationForInput(owned, { text: '对读问题一？', at: 2 }, s);
+    writeAnnotationForInput(referenced, { text: '对读问题二？', at: 3 }, s);
+    writeAnnotationForInput(other, { text: '对读问题三？', at: 4 }, s);
+    expect(annotateCacheKeys(s)).toHaveLength(4);
+    expect(removeAnnotationsForNote('n1', s)).toBe(3);
+    expect(annotateCacheKeys(s)).toHaveLength(1);
+    expect(readAnnotationForInput(other, s)).toMatchObject({ text: '对读问题三？' });
   });
 });
 

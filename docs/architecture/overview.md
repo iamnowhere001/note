@@ -59,7 +59,7 @@
 | `search/` | `pinyin.ts` `searchCompletion.ts` `searchPrefs.ts` `savedSearches.ts` | 拼音/首字母派生索引、搜索框补全、最近搜索与排序偏好、主题（保存的搜索） |
 | `tags/` | `tagActions.ts` `tagCompletion.ts` `tagExport.ts` `tagFilter.ts` `tagMeta.ts` `tagRename.ts` `tagSort.ts` `tagTreeState.ts` | 标签移动/删除计划、`#` 补全、按标签导出 Markdown、侧栏标签搜索过滤、标签元数据（置顶/图标/同级顺序）、重命名/合并计划、排序纯逻辑、标签树展开状态与本地记忆 |
 | `review/` | `reviewPrefs.ts` `reviewRhythm.ts` `reviewStatus.ts` `weekly.ts` | 回顾偏好与本地盐值、回顾节律、托盘回顾态、每周回顾（含跨周回看/选周纯函数） |
-| `ai/` | `llmConfig.ts` `llm.ts` `annotation.ts` `llmCache.ts` | 可选大模型 API 配置校验、请求/响应纯函数与错误分类、容错 JSON 提取、批注内核（提示词 v2/沉默哨兵/输出契约/最小片段/缓存 v2）、本机缓存清理（ADR-0032、ADR-0033） |
+| `ai/` | `llmConfig.ts` `llm.ts` `annotation.ts` `llmCache.ts` | 可选大模型 API 配置校验、请求/响应纯函数与错误分类、容错 JSON 提取、批注内核（提示词 v2 + 仅对读变体/沉默哨兵/输出契约/最小片段/缓存 v2 与对读命名空间）、本机缓存清理（ADR-0032、ADR-0033） |
 | `walk/` | `walk.ts` `walkSession.ts` `guide.ts` | 循迹候选与相关度、共享线索、足迹会话持久化、本机沿途一问确定性提示（大模型批注已迁 `domain/ai/annotation.ts`）（ADR-0027、ADR-0033） |
 | `map/` | `mapTypes.ts` `mapTerms.ts` `mapLayout.ts` `cognitiveMap.ts` `contours.ts` `mapInsight.ts` | 认知地图建图（标签高地/内容高地/零星随记）、确定性布局与牵引边、等高线高度场、本机地形解读与可选大模型命名/解读缓存读写（ADR-0028、ADR-0032） |
 | `learn/` | `types.ts` `lessons.ts` `lessons-what.ts` `lessons-choose.ts` `lessons-how.ts` `check.ts` `progress.ts` `bridge.ts` | 学习 · 九讲内容（三卷）、学习体检题库与评分、本地已读/已练进度、讲义关键词与用户卡片桥接匹配 |

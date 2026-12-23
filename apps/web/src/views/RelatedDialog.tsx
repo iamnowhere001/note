@@ -1,12 +1,24 @@
 /** 相关笔记弹窗：左栏是本笔记、右栏是它想起的相关笔记，两边都复用 MemoCard（编辑/置顶/历史/复制/删除/标签/图片一致） */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { COPY, relatedCountLabel } from '../design/copy.ts';
-import type { NoteView } from '../domain/notes/view.ts';
+import { annotPairWith } from '../design/annotationCopy.ts';
+import { isAnnotationEligible, type AnnotationInput } from '../domain/ai/annotation.ts';
+import { splitCardTags, type NoteView } from '../domain/notes/view.ts';
 import { findRelatedMatches } from '../domain/notes/related.ts';
+import { useLlmReady } from '../hooks/useLlm.ts';
 import { DialogShell } from '../components/DialogShell.tsx';
 import { MemoCard } from '../components/MemoCard.tsx';
 import { IconArrowLeft, IconArrowRight, IconSpark } from '../components/Icon.tsx';
 import relatedCss from '../styles/related.css?inline';
+
+// 批注组件按需加载：只在点「对读批注」后下载，相关笔记弹窗本身保持轻量
+const AnnotationNoteLazy = lazy(() => import('../components/AnnotationNote.tsx').then((m) => ({ default: m.AnnotationNote })));
+
+function pairExcerpt(content: string): string {
+  const body = splitCardTags(content).body.replace(/\s+/g, ' ').trim();
+  const chars = Array.from(body);
+  return chars.length > 16 ? `${chars.slice(0, 16).join('')}…` : body;
+}
 
 export interface RelatedActions {
   onPin: (id: string) => void;
@@ -51,12 +63,15 @@ export function RelatedDialog({ noteId, notes, now, actions, paused = false, onC
   }, []);
 
   const narrow = useNarrow();
+  const llmReady = useLlmReady();
   const [currentId, setCurrentId] = useState(noteId);
   const [stack, setStack] = useState<string[]>([]);
   const [pane, setPane] = useState<'current' | 'related'>('current');
+  const [pairId, setPairId] = useState<string | null>(null);
   const leftScrollRef = useRef<HTMLDivElement>(null);
   const rightScrollRef = useRef<HTMLDivElement>(null);
   const currentTitleRef = useRef<HTMLHeadingElement>(null);
+  const pairRef = useRef<HTMLDivElement>(null);
   const focusTitleNext = useRef(false);
 
   const current = useMemo(
@@ -98,8 +113,9 @@ export function RelatedDialog({ noteId, notes, now, actions, paused = false, onC
     }
   }, [hasCurrent, stack, notes, onClose]);
 
-  // 切换当前笔记后：两栏各自回到顶部，键盘切换时把焦点交给左栏标题
+  // 切换当前笔记后：两栏各自回到顶部、收起上一对的对读批注，键盘切换时把焦点交给左栏标题
   useEffect(() => {
+    setPairId(null);
     if (leftScrollRef.current) leftScrollRef.current.scrollTop = 0;
     if (rightScrollRef.current) rightScrollRef.current.scrollTop = 0;
     if (!focusTitleNext.current) return;
@@ -107,6 +123,27 @@ export function RelatedDialog({ noteId, notes, now, actions, paused = false, onC
     const raf = window.requestAnimationFrame(() => currentTitleRef.current?.focus({ preventScroll: true }));
     return () => window.cancelAnimationFrame(raf);
   }, [currentId]);
+
+  // 对读对象：右栏某张相关卡；它被删或不再相关时自动收起对读批注
+  const pairTarget = useMemo(
+    () => (pairId === null ? null : related.find((item) => item.note.id === pairId) ?? null),
+    [related, pairId],
+  );
+
+  useEffect(() => {
+    if (pairId !== null && pairTarget === null) setPairId(null);
+  }, [pairId, pairTarget]);
+
+  useEffect(() => {
+    if (!llmReady) setPairId(null);
+  }, [llmReady]);
+
+  // 打开对读批注后把它滚进左栏可视区（窄屏已切回本笔记页签）
+  useEffect(() => {
+    if (pairId === null) return;
+    const raf = window.requestAnimationFrame(() => pairRef.current?.scrollIntoView({ block: 'nearest' }));
+    return () => window.cancelAnimationFrame(raf);
+  }, [pairId]);
 
   const promote = useCallback(
     (id: string) => {
@@ -155,14 +192,55 @@ export function RelatedDialog({ noteId, notes, now, actions, paused = false, onC
     [onClose, onLocate],
   );
 
+  // 保存编辑后正文哈希变化：收起对读批注，绝不在后台自动再请求一次
+  const handleEdit = useCallback(
+    (id: string, content: string, attachmentIds?: string[]) => {
+      setPairId(null);
+      actions.onEdit(id, content, attachmentIds);
+    },
+    [actions],
+  );
+
+  const handleDelete = useCallback(
+    (id: string) => {
+      setPairId(null);
+      actions.onDelete(id);
+    },
+    [actions],
+  );
+
+  const pairInput = useMemo<AnnotationInput | null>(() => {
+    if (!current || !pairTarget) return null;
+    const tagNames = new Map(splitCardTags(current.content).tags.map((t) => [t.key, t.name]));
+    return {
+      noteId: current.id,
+      content: current.content,
+      ageDays: Math.max(0, Math.floor((now - current.createdAt) / 86_400_000)),
+      sharedTags: pairTarget.match.sharedTags.map((key) => tagNames.get(key) ?? key),
+      pairNoteId: pairTarget.note.id,
+      pairContent: pairTarget.note.content,
+      pairRelation: pairTarget.match.percent,
+    };
+  }, [current, pairTarget, now]);
+
+  const openPair = useCallback(
+    (id: string) => {
+      setPairId(id);
+      if (narrow) setPane('current');
+    },
+    [narrow],
+  );
+
+  const canPair = llmReady && current !== null && isAnnotationEligible(current.content);
+
   const shared = {
     now,
     onPin: actions.onPin,
-    onEdit: actions.onEdit,
-    onDelete: actions.onDelete,
+    onEdit: handleEdit,
+    onDelete: handleDelete,
     onTag: handleTag,
     canCopyLink: actions.canCopyLink,
-    // 对读批注属 P2（M56-01）：相关笔记弹窗先不挂普通卡片批注入口
+    // 相关笔记弹窗不挂普通单卡批注入口；只在右栏工具栏提供「对读批注」（M56-01）
     annotationEntry: 'none' as const,
   };
 
@@ -233,6 +311,21 @@ export function RelatedDialog({ noteId, notes, now, actions, paused = false, onC
             <ul className="memo-list related-list related-list-current">
               <MemoCard key={current.id} note={current} {...shared} hideRelated defaultExpanded />
             </ul>
+            {pairInput && pairTarget ? (
+              <div ref={pairRef} className="related-annot">
+                <p className="related-annot-lead">{annotPairWith(pairExcerpt(pairTarget.note.content))}</p>
+                <Suspense fallback={null}>
+                  <AnnotationNoteLazy
+                    key={pairTarget.note.id}
+                    input={pairInput}
+                    label={COPY.annotPair}
+                    now={now}
+                    autoAsk
+                    onCollapse={() => setPairId(null)}
+                  />
+                </Suspense>
+              </div>
+            ) : null}
           </div>
         </section>
 
@@ -271,6 +364,13 @@ export function RelatedDialog({ noteId, notes, now, actions, paused = false, onC
                     onOpenRelated={() => promote(note.id)}
                     relatedLabel={COPY.relatedPromote}
                     relatedTitle={COPY.relatedPromoteHint}
+                    toolbarExtra={
+                      canPair && isAnnotationEligible(note.content) ? (
+                        <button type="button" className="related-pair-annot" onClick={() => openPair(note.id)}>
+                          {COPY.annotPair}
+                        </button>
+                      ) : undefined
+                    }
                   />
                 ))}
               </ul>

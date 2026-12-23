@@ -5,7 +5,7 @@
  */
 import { lazy, Suspense, useEffect, useState, type TouchEvent } from 'react';
 import { COPY } from '../design/copy.ts';
-import { isAnnotationEligible, readAnnotation, type AnnotationInput } from '../domain/ai/annotation.ts';
+import { isAnnotationInputEligible, readAnnotationForInput, type AnnotationInput } from '../domain/ai/annotation.ts';
 import { useLlmReady } from '../hooks/useLlm.ts';
 
 const AnnotationNoteLazy = lazy(() => import('./AnnotationNote.tsx').then((m) => ({ default: m.AnnotationNote })));
@@ -31,9 +31,9 @@ export function AnnotationEntry({ input, now, className = '' }: AnnotationEntryP
     if (!llmReady) setOpenKey(null);
   }, [llmReady]);
 
-  if (!llmReady || !isAnnotationEligible(input.content)) return null;
+  if (!llmReady || !isAnnotationInputEligible(input)) return null;
   const open = openKey === stageKey;
-  const cached = open ? null : readAnnotation(input.noteId, input.content);
+  const cached = open ? null : readAnnotationForInput(input);
 
   const stopSwipe = (e: TouchEvent) => e.stopPropagation();
 

@@ -6,6 +6,7 @@
 
 ### Added
 
+- **M56-01 相关笔记双栏「对读批注」（P2）**：内核新增只读类对读提示词（懒加载模块）、双卡各 ≤800 截断、对读预览摘要与独立缓存命名空间 note.annot.v2.pair.*（与单卡互不覆盖、删卡双向清理）；相关笔记弹窗右栏每张相关卡工具栏「对读批注」、左栏本笔记下方引子+页边朱批，编辑/切换/关开关/窄屏复位，autoAsk 每次挂载只邀请一次；pnpm verify 全绿（JS 199.8/200 KB、CSS 14.9/15 KB），新增单测 5 例与 e2e 4 例，浅/深/390px 目检。
 - **M55-02 每日回顾与每周回顾的按需批注入口**：新增 AnnotationEntry 共享入口（收起一行小字「请它批注/查看批注」，点开懒加载 AnnotationNote autoAsk，可收起、换卡复位、拦截触摸防横滑）；ReviewStage 卡片下方/翻页上方接入并按 .review-annot 留白，ReviewView 翻卡键盘忽略 .annot；WeeklyView 重读三张/全部卡片以 inline 入口接入，与时间线卡片菜单共享同一批注缓存；e2e 覆盖每周共享缓存与每日回顾流程，浅/深/390px 目检。
 - **M55-01 时间线卡片「…」菜单批注入口**：时间线卡片「…」菜单懒加载批注项（请它批注/查看批注）；卡片内按需展开 AnnotationNote（autoAsk 首次预览、可收起）；MemoCard/MemoMenu 默认菜单入口，MemoList 的「那年今日」与相关笔记旁路；删卡时动态加载清批注；首屏预算 JS 199.7/200 KB、CSS 14.9/15 KB 达标；e2e 覆盖关总开关无入口与菜单预览/缓存复用/删卡清理，浅深与 390px 目检。
 - **M54-02 页边朱批：批注组件、关于批注浮层与首次发送预览**：页边朱批：新增 AnnotationNote 组件与 styles/annotation.css（左金线 + 衬线正文 + 署名签、关于批注浮层、首次发送预览、沉默/错误态、看本机提示/回到批注、关总开关不读不显示缓存）；WalkStage 接入并移除旧虚线框；SettingsLlm 加哲学小字与 #/settings/smart 深链；e2e/llm-annotation.spec.ts 新增，settings-llm/walk 回归通过，浅深与 390px 截图目检。

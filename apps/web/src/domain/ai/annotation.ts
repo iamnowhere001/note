@@ -4,11 +4,14 @@
  * 纯逻辑，不联网、不读 React；实际请求在 api/llm.ts 的 requestAnnotation。
  */
 import { ANNOTATION_PROMPT } from '../../design/annotationCopy.ts';
+import { ANNOTATION_PAIR_PROMPT } from '../../design/annotationPairPrompt.ts';
 import type { LlmErrorCode } from '../../design/llmCopy.ts';
 import { stripReasoningText } from './llm.ts';
 
 export const ANNOTATION_PROMPT_VERSION = 2;
 export const ANNOTATION_CACHE_PREFIX = 'note.annot.v2.';
+/** 对读批注独立命名空间：不覆盖单卡批注，仍以 ANNOTATION_CACHE_PREFIX 开头（计入 100 条上限、可被设置页清除） */
+export const ANNOTATION_PAIR_CACHE_PREFIX = `${ANNOTATION_CACHE_PREFIX}pair.`;
 export const ANNOTATION_CACHE_MAX = 100;
 export const ANNOTATION_CONTENT_MAX = 1200;
 export const ANNOTATION_CONTENT_HEAD = 800;
@@ -29,6 +32,10 @@ export interface AnnotationInput {
   sharedClues?: readonly string[];
   sharedTags?: readonly string[];
   prevContent?: string | null;
+  /** 对读批注（M56-01）：相关卡 id、正文与相关度；三者齐备时走「只读类」对读提示词与独立缓存键 */
+  pairNoteId?: string;
+  pairContent?: string | null;
+  pairRelation?: number | null;
   /** 「再问一句」时附带的上一句批注：要求模型换一个角度 */
   previousAnnotation?: string | null;
 }
@@ -85,9 +92,46 @@ export function annotationCacheKey(noteId: string, content: string): string {
   return `${ANNOTATION_CACHE_PREFIX}${noteId}.${hashText(content).toString(36)}`;
 }
 
+/** 对读缓存键：本卡 id + 相关卡 id + 两卡正文哈希；同一对卡换正文即失配，换相关卡互不影响 */
+export function pairAnnotationCacheKey(
+  noteId: string,
+  content: string,
+  pairNoteId: string,
+  pairContent: string,
+): string {
+  return `${ANNOTATION_PAIR_CACHE_PREFIX}${noteId}.${pairNoteId}.${hashText(`${content}\n${pairContent}`).toString(36)}`;
+}
+
+/** 是否是对读批注输入（相关卡 id + 非空正文，且不能是同一张卡） */
+export function isPairAnnotationInput(input: AnnotationInput): boolean {
+  const pairId = typeof input.pairNoteId === 'string' ? input.pairNoteId.trim() : '';
+  const pairContent = typeof input.pairContent === 'string' ? input.pairContent.trim() : '';
+  return pairId.length > 0 && pairContent.length > 0 && pairId !== input.noteId;
+}
+
+/** 当前输入对应的缓存键（单卡或对读） */
+export function annotationKeyFor(input: AnnotationInput): string {
+  if (isPairAnnotationInput(input)) {
+    return pairAnnotationCacheKey(input.noteId, input.content, input.pairNoteId ?? '', input.pairContent ?? '');
+  }
+  return annotationCacheKey(input.noteId, input.content);
+}
+
 /** 去空白后是否够长到值得批注（太短的卡片不显示入口，也不发请求） */
 export function isAnnotationEligible(content: string): boolean {
   return content.replace(/\s+/g, '').length >= ANNOTATION_MIN_CHARS;
+}
+
+/** 输入整体是否可批注：对读时两张卡都要够长 */
+export function isAnnotationInputEligible(input: AnnotationInput): boolean {
+  if (!isAnnotationEligible(input.content)) return false;
+  if (isPairAnnotationInput(input)) return isAnnotationEligible(input.pairContent ?? '');
+  return true;
+}
+
+/** 对读卡片最小片段：每张只取前 800 字（不拼接中略，严格 ≤ 800） */
+export function clipPairContent(content: string, max = ANNOTATION_PAIR_MAX): string {
+  return content.trim().slice(0, max);
 }
 
 /** 当前卡片最小片段：≤ 1200 字原样；超过取前 800 + 中略 + 后 400（总长 ≤ 1200） */
@@ -106,17 +150,67 @@ function clueList(input: AnnotationInput): { clues: readonly string[]; tags: rea
   return { clues, tags };
 }
 
-/** 首次发送预览用：实际发送的片段概要（字数 = 截断后的当前卡片字数） */
-export function annotationSendSummary(input: AnnotationInput): { chars: number; hasPrev: boolean; clues: number } {
+export interface AnnotationSendSummary {
+  chars: number;
+  hasPrev: boolean;
+  clues: number;
+  /** 对读批注：相关卡截断后的字数 */
+  pairChars?: number;
+  /** 对读批注：相关度百分比 */
+  relation?: number;
+}
+
+/** 首次发送预览用：实际发送的片段概要（字数 = 截断后的当前卡片字数；对读时附两卡字数与相关度） */
+export function annotationSendSummary(input: AnnotationInput): AnnotationSendSummary {
+  const { clues, tags } = clueList(input);
+  if (isPairAnnotationInput(input)) {
+    const current = clipPairContent(input.content);
+    const pair = clipPairContent(input.pairContent ?? '');
+    const relation = validRelation(input.pairRelation);
+    return {
+      chars: current.length,
+      hasPrev: false,
+      clues: tags.length,
+      pairChars: pair.length,
+      ...(relation === null ? {} : { relation }),
+    };
+  }
   const content = clipAnnotationContent(input.content);
   const prev = (input.prevContent ?? '').trim();
-  const { clues, tags } = clueList(input);
   return { chars: content.length, hasPrev: prev.slice(0, ANNOTATION_PREV_MAX).length > 0, clues: clues.length + tags.length };
 }
 
-/** 请求模板 v2（纯函数）：卡片 + 可选上一张/共享线索/上一句批注；每一段都按常量截断 */
+function validRelation(value: number | null | undefined): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  return Math.round(Math.min(100, Math.max(0, value)));
+}
+
+/** 请求模板 v2（纯函数）：卡片 + 可选上一张/共享线索/上一句批注；每一段都按常量截断
+ *  对读模式（M56-01）：只用「只读类」system prompt；两张卡各 ≤ 800 字 + 共同标签 + 相关度；不带 sharedClues/上一张 */
 export function buildAnnotationPrompt(input: AnnotationInput): AnnotationPrompt {
   const age = input.ageDays <= 0 ? ANNOTATION_PROMPT.todayLabel : `写于 ${input.ageDays} ${ANNOTATION_PROMPT.daySuffix}`;
+  const previous = (input.previousAnnotation ?? '').trim().slice(0, ANNOTATION_TEXT_MAX);
+  if (isPairAnnotationInput(input)) {
+    const lines: string[] = [
+      `${ANNOTATION_PROMPT.cardLabel}（${age}）：`,
+      '<<<',
+      clipPairContent(input.content),
+      '>>>',
+      '',
+      ANNOTATION_PAIR_PROMPT.pairLabel,
+      '<<<',
+      clipPairContent(input.pairContent ?? ''),
+      '>>>',
+    ];
+    const tags = clueList(input).tags;
+    const relation = validRelation(input.pairRelation);
+    const clues: string[] = [];
+    if (tags.length > 0) clues.push(`${ANNOTATION_PAIR_PROMPT.tagLabel}：${tags.map((t) => `#${t}`).join('、')}`);
+    if (relation !== null) clues.push(`${ANNOTATION_PAIR_PROMPT.relationLabel}：${relation}%`);
+    if (clues.length > 0) lines.push('', clues.join('；'));
+    if (previous.length > 0) lines.push('', ANNOTATION_PROMPT.againLabel, `「${previous}」`);
+    return { system: ANNOTATION_PAIR_PROMPT.system, user: lines.join('\n') };
+  }
   const lines: string[] = [`${ANNOTATION_PROMPT.cardLabel}（${age}）：`, '<<<', clipAnnotationContent(input.content), '>>>'];
   const prev = (input.prevContent ?? '').trim();
   if (prev.length > 0) {
@@ -127,7 +221,6 @@ export function buildAnnotationPrompt(input: AnnotationInput): AnnotationPrompt 
     const items = [...clues.map((c) => `「${c}」`), ...tags.map((t) => `#${t}`)];
     lines.push('', `${ANNOTATION_PROMPT.clueLabel}：${items.join('、')}`);
   }
-  const previous = (input.previousAnnotation ?? '').trim().slice(0, ANNOTATION_TEXT_MAX);
   if (previous.length > 0) {
     lines.push('', ANNOTATION_PROMPT.againLabel, `「${previous}」`);
   }
@@ -205,14 +298,9 @@ function validEntryText(value: unknown): string | null {
   return text;
 }
 
-/** 读取当前卡片 + 当前正文哈希的批注；结构不合法、过期或存储异常一律返回 null */
-export function readAnnotation(
-  noteId: string,
-  content: string,
-  storage: AnnotationStorage | null = defaultStorage(),
-): AnnotationLine | null {
+function readEntryAt(storage: AnnotationStorage | null, key: string): AnnotationLine | null {
   try {
-    const raw = storage?.getItem(annotationCacheKey(noteId, content)) ?? null;
+    const raw = storage?.getItem(key) ?? null;
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== 'object' || parsed === null) return null;
@@ -225,6 +313,23 @@ export function readAnnotation(
   } catch {
     return null;
   }
+}
+
+/** 读取当前卡片 + 当前正文哈希的批注；结构不合法、过期或存储异常一律返回 null */
+export function readAnnotation(
+  noteId: string,
+  content: string,
+  storage: AnnotationStorage | null = defaultStorage(),
+): AnnotationLine | null {
+  return readEntryAt(storage, annotationCacheKey(noteId, content));
+}
+
+/** 按输入读取批注：单卡共用一个槽位，对读用独立槽位；关闭总开关由调用方拦截 */
+export function readAnnotationForInput(
+  input: AnnotationInput,
+  storage: AnnotationStorage | null = defaultStorage(),
+): AnnotationLine | null {
+  return readEntryAt(storage, annotationKeyFor(input));
 }
 
 function eachCacheKey(storage: AnnotationStorage | null): string[] {
@@ -264,12 +369,11 @@ function safeRemove(storage: AnnotationStorage, key: string): boolean {
   }
 }
 
-/** 写入缓存：同卡只保留最新正文的批注；全局最多 100 条按 at 淘汰最旧；存储异常仍返回本次批注 */
-export function writeAnnotation(
-  noteId: string,
-  content: string,
+function writeEntryAt(
+  key: string,
+  ownPrefixes: readonly string[],
   entry: { text: string; model?: string; at?: number },
-  storage: AnnotationStorage | null = defaultStorage(),
+  storage: AnnotationStorage | null,
 ): AnnotationLine | null {
   const text = validEntryText(entry.text);
   if (text === null) return null;
@@ -277,15 +381,13 @@ export function writeAnnotation(
   const at = typeof entry.at === 'number' && Number.isFinite(entry.at) ? entry.at : Date.now();
   const line: AnnotationLine = model ? { text, model, at } : { text, at };
   if (!storage || typeof storage.setItem !== 'function') return line;
-  const key = annotationCacheKey(noteId, content);
-  const sameNotePrefix = `${ANNOTATION_CACHE_PREFIX}${noteId}.`;
   const existing = eachCacheKey(storage);
-  // 同一张卡换了正文：旧哈希的批注立即作废，不在本机留副本
+  // 同一格子换了正文：旧哈希的批注立即作废，不在本机留副本（单卡与对读各自维持一格）
   for (const other of existing) {
-    if (other.startsWith(sameNotePrefix) && other !== key) safeRemove(storage, other);
+    if (other !== key && ownPrefixes.some((p) => other.startsWith(p))) safeRemove(storage, other);
   }
-  // 全局上限：保留当前键，其余按 at 最旧淘汰
-  const others = existing.filter((k) => k !== key && !(k.startsWith(sameNotePrefix)));
+  // 全局上限（单卡 + 对读合计）：保留当前键，其余按 at 最旧淘汰
+  const others = existing.filter((k) => k !== key && !ownPrefixes.some((p) => k.startsWith(p)));
   if (others.length >= ANNOTATION_CACHE_MAX) {
     const sorted = others.map((k) => ({ key: k, at: entryTimestamp(storage, k) })).sort((a, b) => a.at - b.at);
     const overflow = sorted.length - (ANNOTATION_CACHE_MAX - 1);
@@ -299,14 +401,39 @@ export function writeAnnotation(
   return line;
 }
 
-/** 清除当前卡片当前正文的那一条批注 */
-export function removeAnnotation(
+/** 写入缓存：同卡只保留最新正文的批注；全局最多 100 条按 at 淘汰最旧；存储异常仍返回本次批注 */
+export function writeAnnotation(
   noteId: string,
   content: string,
+  entry: { text: string; model?: string; at?: number },
   storage: AnnotationStorage | null = defaultStorage(),
-): boolean {
+): AnnotationLine | null {
+  return writeEntryAt(
+    annotationCacheKey(noteId, content),
+    [`${ANNOTATION_CACHE_PREFIX}${noteId}.`],
+    entry,
+    storage,
+  );
+}
+
+/** 按输入写入批注：对读写独立命名空间（同一对卡只留最新正文，不影响该卡的单卡批注） */
+export function writeAnnotationForInput(
+  input: AnnotationInput,
+  entry: { text: string; model?: string; at?: number },
+  storage: AnnotationStorage | null = defaultStorage(),
+): AnnotationLine | null {
+  if (!isPairAnnotationInput(input)) return writeAnnotation(input.noteId, input.content, entry, storage);
+  const pairId = input.pairNoteId ?? '';
+  return writeEntryAt(
+    pairAnnotationCacheKey(input.noteId, input.content, pairId, input.pairContent ?? ''),
+    [`${ANNOTATION_PAIR_CACHE_PREFIX}${input.noteId}.${pairId}.`],
+    entry,
+    storage,
+  );
+}
+
+function removeKeyAt(key: string, storage: AnnotationStorage | null): boolean {
   if (!storage) return false;
-  const key = annotationCacheKey(noteId, content);
   try {
     if (storage.getItem(key) === null) return false;
   } catch {
@@ -315,16 +442,39 @@ export function removeAnnotation(
   return safeRemove(storage, key);
 }
 
-/** 清除某张卡片的全部批注版本（删除卡片时尽力调用） */
+/** 清除当前卡片当前正文的那一条批注 */
+export function removeAnnotation(
+  noteId: string,
+  content: string,
+  storage: AnnotationStorage | null = defaultStorage(),
+): boolean {
+  return removeKeyAt(annotationCacheKey(noteId, content), storage);
+}
+
+/** 按输入清除当前那一条批注（单卡或当前这一对卡） */
+export function removeAnnotationForInput(
+  input: AnnotationInput,
+  storage: AnnotationStorage | null = defaultStorage(),
+): boolean {
+  return removeKeyAt(annotationKeyFor(input), storage);
+}
+
+/** 清除某张卡片的全部批注版本（单卡 + 本卡与任一相关卡的对读）；删除卡片时尽力调用 */
 export function removeAnnotationsForNote(
   noteId: string,
   storage: AnnotationStorage | null = defaultStorage(),
 ): number {
   if (!storage) return 0;
-  const prefix = `${ANNOTATION_CACHE_PREFIX}${noteId}.`;
+  const singlePrefix = `${ANNOTATION_CACHE_PREFIX}${noteId}.`;
+  const pairOwnPrefix = `${ANNOTATION_PAIR_CACHE_PREFIX}${noteId}.`;
   let removed = 0;
   for (const key of eachCacheKey(storage)) {
-    if (key.startsWith(prefix) && safeRemove(storage, key)) removed += 1;
+    let hit = key.startsWith(singlePrefix) || key.startsWith(pairOwnPrefix);
+    if (!hit && key.startsWith(ANNOTATION_PAIR_CACHE_PREFIX)) {
+      const parts = key.slice(ANNOTATION_PAIR_CACHE_PREFIX.length).split('.');
+      if (parts.length >= 3 && parts[1] === noteId) hit = true;
+    }
+    if (hit && safeRemove(storage, key)) removed += 1;
   }
   return removed;
 }

@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { COPY, relatedPercentLabel, relatedSharedTagTitle, tagLinkTitle, trashDaysLeftText } from '../design/copy.ts';
 import type { AnnotationInput } from '../domain/ai/annotation.ts';
 import { trashStatus } from '../domain/notes/trash.ts';
@@ -54,6 +54,8 @@ interface MemoCardProps {
   defaultExpanded?: boolean;
   /** 大模型批注入口：'menu' 只进「…」菜单（时间线默认）；'inline' 卡片底部小字按钮（周回顾重读三张）；'none' 不提供 */
   annotationEntry?: 'menu' | 'inline' | 'none';
+  /** 相关笔记弹窗右栏：卡片工具栏追加的按需操作（由弹窗传入，保持卡片入口轻量） */
+  toolbarExtra?: ReactNode;
 }
 
 function MemoCardInner({
@@ -80,6 +82,7 @@ function MemoCardInner({
   relation,
   defaultExpanded = false,
   annotationEntry = 'menu',
+  toolbarExtra,
 }: MemoCardProps) {
   const [editing, setEditing] = useState(false);
   const relatedOn = useRelatedEnabled();
@@ -321,6 +324,7 @@ function MemoCardInner({
             <div ref={wrapRef} className="relative flex items-center gap-0.5">
               {!selecting && (
                 <>
+              {toolbarExtra}
               {relatedOn && !hideRelated && !trashMode && !readOnly && body.trim().length > 0 && (
                 <button
                   type="button"

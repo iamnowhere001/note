@@ -8,12 +8,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { requestAnnotation } from '../api/llm.ts';
 import {
+  annotationKeyFor,
   annotationNoticeSeen,
   annotationSendSummary,
-  isAnnotationEligible,
+  isAnnotationInputEligible,
   markAnnotationNoticeSeen,
-  readAnnotation,
-  removeAnnotation,
+  readAnnotationForInput,
+  removeAnnotationForInput,
   type AnnotationInput,
   type AnnotationLine,
 } from '../domain/ai/annotation.ts';
@@ -52,10 +53,10 @@ export interface AnnotationNoteProps {
 
 export function AnnotationNote({ input, localLines = [], label, className = '', now, autoAsk = false, onCollapse }: AnnotationNoteProps) {
   const llmReady = useLlmReady();
-  const stageKey = `${input.noteId}:${input.content}`;
+  const stageKey = annotationKeyFor(input);
   const stageKeyRef = useRef(stageKey);
   stageKeyRef.current = stageKey;
-  const autoAskedRef = useRef<string | null>(null);
+  const autoAskedRef = useRef(false);
   const prevStageRef = useRef(stageKey);
   const rootRef = useRef<HTMLElement>(null);
   const aboutBtnRef = useRef<HTMLButtonElement>(null);
@@ -63,8 +64,8 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
 
   const [clearedKey, setClearedKey] = useState<string | null>(null);
   const cached = useMemo(
-    () => (llmReady && clearedKey !== stageKey ? readAnnotation(input.noteId, input.content) : null),
-    [llmReady, clearedKey, stageKey, input.noteId, input.content],
+    () => (llmReady && clearedKey !== stageKey ? readAnnotationForInput(input) : null),
+    [llmReady, clearedKey, stageKey, input],
   );
   const [generated, setGenerated] = useState<{ key: string; line: AnnotationLine } | null>(null);
   const [silenceKey, setSilenceKey] = useState<string | null>(null);
@@ -117,7 +118,7 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
   const displayAnnotation = annotation && !showLocal ? annotation : null;
   const silenced = llmReady && silenceKey === stageKey && !annotation;
   const showPreview = notice !== null && !busy;
-  const canAsk = llmReady && isAnnotationEligible(input.content);
+  const canAsk = llmReady && isAnnotationInputEligible(input);
   const localLine = localLines.length > 0 ? localLines[tick % localLines.length] : null;
 
   const runRequest = async (config: LlmConfig, previous: string | null) => {
@@ -155,15 +156,15 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
     void runRequest(config, null);
   };
 
-  // 入口展开即邀请：同一条目只自动发起一次；已有缓存、用户取消预览或清除后都不再自动重发
+  // 入口展开即邀请：每次挂载只自动发起一次；已有缓存、用户取消预览、清除或正文在后台变化后都不再自动重发
   useEffect(() => {
-    if (!autoAsk || !canAsk || autoAskedRef.current === stageKey) return;
-    autoAskedRef.current = stageKey;
+    if (!autoAsk || !canAsk || autoAskedRef.current) return;
+    autoAskedRef.current = true;
     if (annotation || busy || notice) return;
     openAsk();
-    // openAsk 每次渲染重建，但只在首次进入该 stageKey 时需要执行
+    // openAsk 每次渲染重建，但只在挂载后的首次邀请时需要执行
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoAsk, canAsk, stageKey, annotation, busy, notice]);
+  }, [autoAsk, canAsk, annotation, busy, notice]);
 
   const confirmNotice = () => {
     if (!notice || busy) return;
@@ -197,7 +198,7 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
   };
 
   const clearOne = () => {
-    removeAnnotation(input.noteId, input.content);
+    removeAnnotationForInput(input);
     setClearedKey(stageKey);
     setGenerated(null);
     setSilenceKey(null);

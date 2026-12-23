@@ -345,6 +345,7 @@ const REQUIRED_KEYS = [
   'annotShowLocal',
   'annotBackAi',
   'annotSilence',
+  'annotPair',
   'annotAboutTitle',
   'annotAbout1',
   'annotAbout2',
@@ -361,6 +362,9 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     expect(annotPreviewTitle('DeepSeek', 'deepseek-flash')).toBe('会发送给 DeepSeek（deepseek-flash）：');
     expect(annotPreviewBody({ chars: 320, hasPrev: true, clues: 2 })).toBe('这张卡片（约 320 字）、上一张片段、共享线索 2 条');
     expect(annotPreviewBody({ chars: 18, hasPrev: false, clues: 0 })).toBe('这张卡片（约 18 字）');
+    expect(annotPreviewBody({ chars: 800, hasPrev: false, clues: 2, pairChars: 640, relation: 68 })).toBe(
+      '这张卡片（约 800 字）、另一张卡片（约 640 字）、共同标签 2 个、相关度 68%',
+    );
     const now = 1_000_000_000;
     expect(annotTimeLabel(now - 10_000, now)).toBe('刚刚');
     expect(annotTimeLabel(now - 3 * 60_000, now)).toBe('3 分钟前');

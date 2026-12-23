@@ -289,6 +289,48 @@
     font-weight: 600;
   }
 
+  /* 对读批注（M56-01）：右栏卡片工具栏小字入口 + 左栏本笔记下方批注区 */
+  .related-pair-annot {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 28px;
+    padding: 0 6px;
+    border-radius: var(--radius-chip);
+    font-size: 11.5px;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    transition:
+      background-color var(--dur-fast) ease,
+      color var(--dur-fast) ease;
+  }
+
+  .related-pair-annot:hover {
+    background: var(--accent-wash);
+    color: var(--accent);
+  }
+
+  .related-pair-annot:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+    color: var(--accent);
+  }
+
+  .related-annot {
+    margin-top: 14px;
+    padding: 0 2px;
+  }
+
+  .related-annot-lead {
+    margin: 0 0 8px;
+    font-size: 11.5px;
+    line-height: 1.6;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+  }
+
   /* 右栏空态 */
   .related-empty {
     display: flex;
