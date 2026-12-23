@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
     "./wasm": "./src/wasm.ts"
@@ -19,6 +20,8 @@
     "@sqlite.org/sqlite-wasm": "3.55.0-build1"
   },
   "devDependencies": {
-    "@types/node": "^26.0.0"
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

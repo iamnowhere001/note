@@ -17,6 +17,8 @@ jobs:
     name: pnpm verify
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      TURBO_TELEMETRY_DISABLED: '1'
     steps:
       - uses: actions/checkout@v4
 
@@ -28,6 +30,15 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+
+      # Turborepo 本地缓存跨运行复用：锁文件/构建配置不变时跳过重复 typecheck/test/build
+      - name: Cache turbo
+        uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json', 'tsconfig.base.json', 'pnpm-workspace.yaml') }}
+          restore-keys: |
+            turbo-${{ runner.os }}-
 
       # playwright 浏览器只在 test:e2e 时需要，verify 不跑 e2e，故设置跳过下载
       - name: Install dependencies

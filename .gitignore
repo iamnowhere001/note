@@ -28,3 +28,6 @@ coverage/
 # Playwright 产物
 test-results/
 playwright-report/
+
+# TypeScript 增量编译缓存（不入库）
+*.tsbuildinfo

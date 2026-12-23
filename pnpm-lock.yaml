@@ -181,6 +181,21 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    '@types/node':
+      specifier: 26.6.12
+      version: 26.6.12
+    typescript:
+      specifier: 7.1.2
+      version: 7.1.2
+    vitest:
+      specifier: 5.1.2
+      version: 5.1.2
+    zod:
+      specifier: 4.6.7
+      version: 4.6.7
+
 importers:
 
   .:
@@ -192,17 +207,11 @@ importers:
         specifier: 1.66.1
         version: 1.66.1
       '@types/node':
-        specifier: ^26.0.0
+        specifier: 'catalog:'
         version: 26.6.12
       turbo:
         specifier: 2.11.17
         version: 2.11.17
-      typescript:
-        specifier: 7.1.2
-        version: 7.1.2
-      vitest:
-        specifier: 5.1.2
-        version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
 
   apps/desktop:
     devDependencies:
@@ -235,7 +244,7 @@ importers:
         specifier: 4.3.5
         version: 4.3.5(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
       '@types/node':
-        specifier: ^26.0.0
+        specifier: 'catalog:'
         version: 26.6.12
       '@types/react':
         specifier: 19.3.4
@@ -250,13 +259,13 @@ importers:
         specifier: 4.3.5
         version: 4.3.5
       typescript:
-        specifier: 7.1.2
+        specifier: 'catalog:'
         version: 7.1.2
       vite:
         specifier: 8.4.4
         version: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)
       vitest:
-        specifier: 5.1.2
+        specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
 
   apps/worker:
@@ -271,12 +280,21 @@ importers:
         specifier: 5.0.3
         version: 5.0.3
       zod:
-        specifier: 4.6.7
+        specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
       '@note/sync':
         specifier: workspace:*
         version: link:../../packages/sync
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
       wrangler:
         specifier: 4.176.0
         version: 4.176.0(@types/node@26.6.12)(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)))
@@ -284,10 +302,30 @@ importers:
   packages/core:
     dependencies:
       zod:
-        specifier: 4.6.7
+        specifier: 'catalog:'
         version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
 
-  packages/db: {}
+  packages/db:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
 
   packages/local-db:
     dependencies:
@@ -305,14 +343,30 @@ importers:
         version: 3.55.0-build1
     devDependencies:
       '@types/node':
-        specifier: ^26.0.0
+        specifier: 'catalog:'
         version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
 
   packages/sync:
     dependencies:
       '@note/core':
         specifier: workspace:*
         version: link:../core
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))
 
 packages:
 

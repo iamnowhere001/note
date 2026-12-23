@@ -167,3 +167,14 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 | [0029](../adr/0029-trash-purge.md) | 回收站彻底删除：`note.delete` 协议操作与服务端物理删除 |
 | [0030](../adr/0030-learn-nine-lessons.md) | 学习 · 九讲：内置静态学习模块、学习体检与卡片桥接（进度仅本机） |
 | [0031](../adr/0031-database-index-and-gc-optimization.md) | 数据库设计深度优化：按查询计划重建索引、GC 查询与写入热路径 |
+
+## 8. 工程配置与依赖治理
+
+| 关注点 | 约定 | 落点 |
+|---|---|---|
+| 第三方依赖版本 | 多包共用依赖只在 `catalog` 写精确版本，包内用 `catalog:` 引用，禁止各包各写 `^` 范围造成漂移 | `pnpm-workspace.yaml`、各 `package.json` |
+| 包自包含 | 每个包的 `typecheck` / `test` 所需的 `typescript`、`vitest`、`@types/node` 在本包 `devDependencies` 显式声明；根不提供可继承的 bin，缺少声明会直接失败 | `packages/*/package.json`、`apps/*/package.json` |
+| 树摇与导出 | 纯库包（core / db / sync / local-db）声明 `"sideEffects": false`；导出走 `exports` 指向 `src/index.ts`，应用只从入口导入 | 各库 `package.json` |
+| Turbo 缓存正确性 | `globalDependencies` 锁定 `tsconfig.base.json` / workspace 配置；`build` 的 `inputs` 额外覆盖根 `package.json`、`CHANGELOG.md`（Vite 插件会读取并复制进 `dist/`）与 `packages/*/src/**`（上游源码变更必须让 Web 构建缓存失效） | `turbo.json` |
+| CI 缓存 | GitHub Actions 缓存 `.turbo`（键含 lockfile / turbo / tsconfig / workspace 配置），关闭遥测 | `.github/workflows/ci.yml` |
+| 构建产物卫生 | `*.tsbuildinfo`、`dist/`、`.turbo/`、`target/` 不入库 | `.gitignore` |

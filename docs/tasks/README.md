@@ -105,6 +105,7 @@
 | [M46-01](M46-01-spec-charter-ai.md) | 产品宪章与 AI 分层回写：v3.0 修订（富文本/认知地图/随机漫步接缝/学习九讲纳入，AI 三层策略）与 ADR-0030 追认 | 已完成 |
 | [M47-01](M47-01-note-dedupe.md) | 设置「笔记去重」：扫描重复导入的普通卡片、分组预览、移入回收站并支持撤销 | 已完成 |
 | [M48-01](M48-01-db-design-deep-optimization.md) | 数据库设计深度优化：按查询计划重建服务端/本地索引、GC 查询改写、跳过无变化的 FTS/标签重建 | 已完成 |
+| [M49-01](M49-01-engineering-config-optimization.md) | 工程配置与依赖治理深度优化：pnpm catalog 单一版本源、包自包含 devDeps、Turbo 缓存输入修正与 CI 缓存 | 已完成 |
 
 ## 任务卡模板
 

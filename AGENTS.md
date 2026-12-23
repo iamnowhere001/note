@@ -45,6 +45,7 @@
 - **不改历史迁移**；改表必须带迁移与测试；协议只增可选字段，破坏性变更升版本并让旧客户端得到 426。
 - **不加 `any`、`@ts-ignore`、`skip`/`only`**；不删/不改测试凑绿。
 - **不新增运行时依赖**（先在 PR 写明 KB 与 CPU 影响）；lockfile 已锁定精确版本。
+- **依赖版本单一来源 + 包自包含**：多包共用的第三方依赖只在 `pnpm-workspace.yaml` 的 `catalog` 锁定精确版本，包内写 `catalog:`；每个包显式声明自己用到的 `devDependencies`（`typescript` / `vitest` / `@types/node`），不依赖根提升；`*.tsbuildinfo` 不入库。
 - **依赖方向**：`core ← db ← sync ← apps`；`core`/`sync` 禁止 import DOM、React、Hono、Tauri、Cloudflare SDK 或 `node:*`。`apps/web` 内部只允许「外层 → 内层」：`app/components/views/capture → hooks → store/api/domain/design`。
 - **UI 不等网络**：发送/编辑/置顶/删除只写本地库，同步在后台追；同步失败不打断输入。
 - **文案只从 `apps/web/src/design/copy.ts` 取**（设置专属在 `settingsCopy.ts`），不用技术错误码；不弹「保存成功/同步成功」类 Toast（E9）。

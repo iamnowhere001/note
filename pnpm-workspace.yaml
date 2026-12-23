@@ -2,6 +2,13 @@ packages:
   - "packages/*"
   - "apps/*"
 
+# 第三方依赖版本单一来源：多包共用依赖统一写 `catalog:`，升级只改这里（精确版本，不用 ^）
+catalog:
+  '@types/node': 26.6.12
+  typescript: 7.1.2
+  vitest: 5.1.2
+  zod: 4.6.7
+
 allowBuilds:
   esbuild: true
   workerd: true

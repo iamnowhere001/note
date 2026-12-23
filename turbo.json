@@ -1,5 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": ["tsconfig.base.json", "pnpm-workspace.yaml"],
   "tasks": {
     "typecheck": {
       "dependsOn": ["^typecheck"],
@@ -11,7 +12,12 @@
     },
     "build": {
       "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/package.json"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/CHANGELOG.md",
+        "$TURBO_ROOT$/packages/*/src/**"
+      ],
       "outputs": ["dist/**"]
     },
     "dev": {
