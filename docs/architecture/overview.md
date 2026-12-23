@@ -43,7 +43,7 @@
 | 目录 | 层 | 职责 | 依赖允许 |
 |---|---|---|---|
 | `app/` | 装配层 | 启动引导、路由、`lazyViews` 按需视图、平台适配（桌面桥/深链/PWA/设置回调与托盘桥编排） | 任意内层 |
-| `api/` | 通道层 | Worker HTTP 通道、登录参数校验、Passkey 浏览器流程、桌面端 Token、可选大模型客户端 `llm.ts`（OpenAI 兼容；`requestAnnotation` / `requestWeeklyAnnotation` / `requestMapInsight`，ADR-0032/ADR-0033/ADR-0034） | core / sync / domain / design |
+| `api/` | 通道层 | Worker HTTP 通道、登录参数校验、桌面端 Token、可选大模型客户端 `llm.ts`（OpenAI 兼容；`requestAnnotation` / `requestWeeklyAnnotation` / `requestMapInsight`，ADR-0032/ADR-0033/ADR-0034） | core / sync / domain / design |
 | `store/` | 持久层 | `NoteStore` 的 Web/桌面适配、SQLite Worker 协议、内存镜像、本地搜索入口、附件上传下载队列、每周备份执行器 | core / local-db / sync / api / domain / design / app/tauri（平台桥） |
 | `domain/` | 纯逻辑层 | 无 React/网络/持久层依赖的领域逻辑与类型；浏览器标准 API（Blob/Storage/编解码）集中在 `transfer/` 与 `prefs/`；按子域分目录（见下表） | 同层 / design / core / sync |
 | `design/` | 单源层 | 设计令牌 `tokens.ts`、界面文案 `copy.ts`（统一出口；合并/再导出 `settingsCopy` / `copyTemplates` / `statsCopy` 等，另按区域配 `settingsSyncCopy` / `accountSecurityCopy` / `syncCopy` / `bootCopy` 等；`copyBoundary.test.ts` 守卫界面层不硬编码中文；仅懒加载视图使用的文案放 `viewLazyCopy` / `learnFigureCopy` / `settingsSyncViewCopy`，不并入首屏 `COPY`） | core（仅品牌/比较纯函数） |
@@ -80,7 +80,7 @@
 
 | 路径 | 内容 |
 |---|---|
-| `apps/worker/src/` | `app.ts`（Hono 路由装配）、`auth.ts` / `passkeys.ts` / `webauthn.ts` / `cbor.ts`（鉴权与 WebAuthn）、`push.ts` / `pull.ts` / `adjudicate.ts` / `notes.ts` / `setting.ts`（同步裁决）、`files.ts`（R2 附件）、`backups.ts`、`maintenance.ts`、`tokens.ts`（个人 API Token 与 capture）、`types.ts`/`util.ts`；`test/` 用 `node:sqlite` 模拟 D1 |
+| `apps/worker/src/` | `app.ts`（Hono 路由装配）、`auth.ts` / `password.ts`（鉴权与口令哈希；Passkey 已下线，ADR-0038）、`push.ts` / `pull.ts` / `adjudicate.ts` / `notes.ts` / `setting.ts`（同步裁决）、`files.ts`（R2 附件）、`backups.ts`、`maintenance.ts`、`tokens.ts`（个人 API Token 与 capture）、`types.ts`/`util.ts`；`test/` 用 `node:sqlite` 模拟 D1 |
 | `apps/worker/migrations/` | D1 迁移 `0001`–`0007`（只增不改）；`packages/db/src/server.ts` 同步维护 |
 | `packages/local-db/src/` | TS 实现：`local-db.ts`（保存点事务）、`notes-repo.ts` / `tags-index.ts` / `state-repo.ts` / `search.ts` / `history-repo.ts`、`migrations.ts`、`wasm*.ts`、`migrate.ts` |
 | `packages/local-db/rust/` | Rust 实现 `note-local-db`（rusqlite bundled + FTS5），与 TS 共用迁移 SQL（`migrations-parity.test.ts` 锁定） |
@@ -179,6 +179,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 | [0035](../adr/0035-sync-single-roundtrip.md) | 同步 P0：`POST /api/v1/sync` 单往返（push+pull 合一次请求，旧端点保留兼容） |
 | [0036](../adr/0036-sync-outbox-and-planner.md) | 同步 P1：客户端统一出站批次 `outbox.ts` + Worker `PLANNERS` 处理器表（wire 形状不变） |
 | [0037](../adr/0037-attachment-missing-receipt.md) | 同步 P2：附件缺失回执 `missing` 替代客户端 `isAttachmentReady` 前置选批 |
+| [0038](../adr/0038-retire-passkey.md) | 下线 Passkey（WebAuthn）免密登录：密码登录为唯一登录方式，历史迁移保留 |
 
 ## 8. 工程配置与依赖治理
 

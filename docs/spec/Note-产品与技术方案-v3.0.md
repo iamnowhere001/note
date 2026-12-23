@@ -582,10 +582,10 @@ note/
 - 首次初始化：`/setup` 单页表单（邮箱 + 密码 ≥ 12 位 + 可选初始化口令 `SETUP_TOKEN`）。`pnpm selfhost` / 应用内一键部署会写入随机 `SETUP_TOKEN`；Deploy to Cloudflare 未设置机密时开放给第一个访问者（`UPDATE/INSERT` 条件防并发）。ADR-0024。
 - **服务端 PBKDF2（ADR-0025）**：`password.ts` 用 WebCrypto `PBKDF2-SHA256` 100,000 次迭代、16 字节随机盐，存储格式 `pbkdf2-sha256$100000$<saltB64u>$<hashB64u>`。客户端只提交邮箱与密码，不再做 Argon2id 派生，已移除 `hash-wasm`。
 - **CPU 实测记录**：本地 `wrangler dev`（workerd）20 次测量中位 6ms（5–7ms）；真实 Cloudflare 账号 `wrangler tail` 因本机出网受限未采集，升级部署时需复核（见 ADR-0025）。
-- **安全边界要说清**：这是「服务端口令哈希 + TLS 传输」，不是 PAKE/OPAQUE。D1 泄露后攻击者只能离线爆破密码；强密码 + 限流降低风险。Passkey/WebAuthn 仍作为可选登录。
+- **安全边界要说清**：这是「服务端口令哈希 + TLS 传输」，不是 PAKE/OPAQUE。D1 泄露后攻击者只能离线爆破密码；强密码 + 限流降低风险。Passkey/WebAuthn 已下线，密码登录为唯一登录方式（ADR-0038）。
 - 会话 Token 为 256 位随机数，D1 只存 SHA-256 哈希；90 天滚动过期。为避免每次请求都写 D1，`last_used_at` / 过期时间**每天最多顺延一次**。读写请求都校验设备与会话未被撤销、未过期。
 - Web Cookie 为 `HttpOnly; Secure; SameSite=Lax; Path=/`；所有非 GET 请求以及票据端点校验 `Origin` 与本站同源（缺失或不符直接 403）。
-- 忘记密码：不依赖邮件。运行 `pnpm recovery:owner`（用 Wrangler 调 D1）清空 `auth_key_hash/auth_salt/auth_kdf` 并撤销全部会话、配对链接与通行密钥，之后打开 `/setup` 重新设置邮箱与密码（配置了 `SETUP_TOKEN` 时需一并填写）。
+- 忘记密码：不依赖邮件。运行 `pnpm recovery:owner`（用 Wrangler 调 D1）清空 `auth_key_hash/auth_salt/auth_kdf` 并撤销全部会话、配对链接（同时清空历史通行密钥表），之后打开 `/setup` 重新设置邮箱与密码（配置了 `SETUP_TOKEN` 时需一并填写）。
 - 登录限流：`/api/v1/auth/*` 按 IP 限流 + Worker 内失败退避；失败响应统一为「邮箱或密码不正确」；`SETUP_TOKEN` 比较用常量时间；旧版（协议 2 / 客户端派生 authKey）账号需 `recovery:owner` 后经 `/setup` 重设。
 - 不引入 Cloudflare Access：个人自用无需额外身份层，也避免 Tauri 端登录流程复杂化。
 
@@ -930,7 +930,7 @@ CREATE TABLE sessions (
 - **上传校验（10ms CPU 内做得完的部分）**：MIME 白名单（JPEG/PNG/WebP/GIF，拒绝 SVG）+ 大小上限（原图 ≤ 10MB、缩略图 ≤ 1MB）+ 魔数前 16 字节校验 + 交由 R2 PUT 校验 `sha256`；Worker 自己不对 10MB 文件重算哈希。R2 桶不公开，不允许直接列举；下载走后端鉴权，客户端落缓存前再核一次 `sha256`。
 - **服务端信任边界**：不信任客户端给的附件元数据（以 `attachments` 表为准）、不信任客户端时钟（`created_at` 夹紧，原始值只留诊断）、不信任客户端算的派生数据（标签、`search_text`、计数一律不进服务端）。
 - **CSP**：`default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; img-src 'self' blob: data:; connect-src 'self' wss://<domain>; frame-ancestors 'none'`。Tailwind 构建为独立 CSS，不放开 `unsafe-inline` 样式（确实需要的内联样式用 nonce 或 CSS 变量）。
-- **账号与口令**：服务端 PBKDF2-SHA256（100,000 次迭代、16 字节随机盐，ADR-0025）校验密码；客户端只提交邮箱与密码；Passkey（WebAuthn）作为可选登录（ADR-0013）；修改密码撤销其他会话。
+- **账号与口令**：服务端 PBKDF2-SHA256（100,000 次迭代、16 字节随机盐，ADR-0025）校验密码；客户端只提交邮箱与密码；修改密码撤销其他会话。Passkey（ADR-0013）已下线（ADR-0038）。
 - **智能数据边界**：默认零外发——本机智能（L0）不发起任何网络请求。可选大模型（L1，ADR-0032）只在用户显式配置并打开开关、且主动点击「让大模型批注 / 用大模型解读」时，由客户端直连用户自选的 OpenAI 兼容端点，只发送提示模板限定的最少片段；`credentials: 'omit'`、不带来源页、超时中止，错误只回分类码不回显密钥；结果只存本机缓存（`note.walk.guide.*` / `note.map.ai.*`）、随正文哈希失效、可一键清除；配置与 API Key 只在设备 `localStorage`，不随同步/备份上传；服务端（自己的 Worker）不存模型密钥、不代理模型调用、不落库 AI 派生数据。桌面端 Tauri CSP 已允许 `https:` 与回环 `http:`，Web 端由浏览器按服务端 CORS 直连、不新增固定域名白名单；`/setup`、`/pair` 等 Worker 页面 CSP 仍 `connect-src 'self'`。
 - **备份（仅免费能力，备份工作由客户端做）**：
   1. D1 Time Travel：免费 7 天[4]，用于误操作/同步 Bug 的点恢复。
@@ -985,7 +985,7 @@ CREATE TABLE sessions (
 
 > **实施状态（2026-12-22）**：上表 M0–M4 为 v3.0 初版排期，实际已按 M0–M53 多轮迭代落地（清单见 `docs/ROADMAP.md` §4 与 `docs/tasks/README.md`），包括同步协议 v3、配对链接、服务端 PBKDF2、维护 Cron、轻标记富文本与提及、随机漫步双步法、认知地图、学习 · 九讲、回收站彻底删除、可选大模型 API 接入（ADR-0032）等。当前主线不再是「补功能」，而是双线推进：**核心笔记回路继续极致打磨**（记录/搜索/回顾/同步/发布的真实环境验证），以及 **AI 能力按 §3.15 分层强化**（L1 已接通并验收，下一步立项 L2 AI 洞见与 Agent）。
 
-已落地（原 P1/P2 候选）：flomo HTML 导入、个人 API Token、PWA、卡片版本历史、Passkey、应用内自动更新、Deploy to Cloudflare。仍候补：DO 实时通知、浏览器扩展、`minCursor` 快照压缩。P2：原生 iOS/Android、桌面小组件、端到端加密附件、共享多租户（若将来要做）；**AI 方向**：L1 可选大模型已接入（用户自备 OpenAI 兼容服务，默认关闭，ADR-0032）→ L2 AI 洞见与 Agent（先 ADR + 任务卡，见 §3.15）。
+已落地（原 P1/P2 候选）：flomo HTML 导入、个人 API Token、PWA、卡片版本历史、应用内自动更新、Deploy to Cloudflare（Passkey 曾于 M7-04 落地，已在 ADR-0038 下线）。仍候补：DO 实时通知、浏览器扩展、`minCursor` 快照压缩。P2：原生 iOS/Android、桌面小组件、端到端加密附件、共享多租户（若将来要做）；**AI 方向**：L1 可选大模型已接入（用户自备 OpenAI 兼容服务，默认关闭，ADR-0032）→ L2 AI 洞见与 Agent（先 ADR + 任务卡，见 §3.15）。
 
 ### 9.2 成本估算（个人自部署，仅 Cloudflare 免费层）
 

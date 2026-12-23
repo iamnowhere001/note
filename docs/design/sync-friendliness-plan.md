@@ -81,7 +81,7 @@
 | 维护 | 客户端同步后循环调用 `/api/v1/maintenance/run`（`maintenance.ts`、`useSync`） | 把服务端卫生外溢给客户端状态机 |
 | 删除与历史 | 软删除 30 天、墓碑永久留在 `changes`；revision 保留 90 天；`mutation_results` 90 天 | 规则多、测试矩阵大 |
 | 初始化/配对 | 一键部署后 `/setup` 生成 60 分钟 `/#setup=<token>` 链接；已初始化后没有「添加设备」入口，只能去另一台设备填地址+密码 | 多两步；链接过期要回控制台加机密；多端接入摩擦大 |
-| 认证 | 客户端 `hash-wasm` Argon2id，服务端下发 salt/kdf 并只存 `SHA-256(authKey)`；另有 Passkey、PAT | 安全边界合理，但概念与代码面偏大 |
+| 认证 | 客户端 `hash-wasm` Argon2id，服务端下发 salt/kdf 并只存 `SHA-256(authKey)`；另有 Passkey（已下线，ADR-0038）、PAT | 安全边界合理，但概念与代码面偏大 |
 | 部署 | 4 个入口：Deploy 按钮（`note-deploy` 仓）/ 桌面端 API Token / `pnpm selfhost` / 手动 wrangler（`docs/deploy.md`） | 能力齐全但文档长、概念多 |
 | 协议 | 协议版本 + 426 升级提示、push/pull 批量自适应、diff3 合并 + 冲突副本 + 附件集合合并（v3.0 §6） | 正确性资产，保留 |
 
@@ -163,7 +163,7 @@
 
 - 现状：客户端 `hash-wasm` Argon2id + `/auth/params` 下发 salt/kdf + 服务端只存 `SHA-256(authKey)`，起因是免费层 10ms CPU 跑不动服务端 KDF。
 - 依据：yaf 在免费层用 WebCrypto PBKDF2-SHA256（10 万次）直接可用。若实测达标，建议切换：
-  - API：`POST /auth/setup|login` 只收 `email + password`；Worker 校验并写 `pbkdf2$...` 哈希；Cookie/会话、设备登记、Passkey、配对链接不变；`/auth/params` 只保留 `{ needsSetup, email }`。
+  - API：`POST /auth/setup|login` 只收 `email + password`；Worker 校验并写 `pbkdf2$...` 哈希；Cookie/会话、设备登记、配对链接不变；`/auth/params` 只保留 `{ needsSetup, email }`。
   - 安全对比不吃亏：现状拖库后拿到 `SHA-256(authKey)` 可直接重放登录；改为 PBKDF2 后拖库只能离线爆破密码（TLS 上传口令与现状传 authKey 等价）。
   - 删除 `hash-wasm` 动态块、`authParams` 校验与客户端派生；恢复简化为清空哈希后重新 `/setup`。
 - 兜底：实测 CPU 超限则维持现状客户端派生，只做阶段一的表单与配对收敛。
@@ -237,5 +237,5 @@
 
 - **主路径**：未登录直接显示「登录 note 账号」（邮箱 + 密码），仅 `needsSetup` 时出现「创建 note 账号」，部署口令收进折叠区；已登录首屏为账号卡、添加新设备、备份提醒、设备与备份面板。
 - **技术细节折叠**：服务器地址、连接链接、部署面板、「连接信息与用量」（Worker · D1 · 区域、空间用量、存连接文件）默认收起，保留能力但不干扰主路径。
-- **账号与安全折叠**：修改密码点开才显示双输入表单；通行密钥一键添加并自动命名；连接令牌展开才请求；删除账号行内二次确认。
+- **账号与安全折叠**：修改密码点开才显示双输入表单；连接令牌展开才请求；删除账号行内二次确认（通行密钥已下线，ADR-0038）。
 - **边界不变**：仍是 BYOC 自己的服务器上的「note 账号」，不引入托管账号后端。

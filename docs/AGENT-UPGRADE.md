@@ -35,7 +35,7 @@ pnpm selfhost:doctor
 
 - **旧账号不兼容**：协议 2 的账号存的是客户端派生 `authKey` 的 SHA-256，v3 改为服务端 PBKDF2 校验密码。升级后如登录失败属于预期：
   ```bash
-  pnpm recovery:owner       # 清空密码哈希，撤销全部会话 / 配对链接 / 通行密钥
+  pnpm recovery:owner       # 清空密码哈希，撤销全部会话 / 配对链接，并清空历史通行密钥表
   ```
   然后请用户打开 `<WORKER_URL>/setup` 重新填写邮箱和密码（配置了 `SETUP_TOKEN` 时填写 `.env.selfhost` 里的口令）。已有卡片/附件/历史数据不受影响。
 - 迁移 0006 重建 `changes` 表（去 payload），旧同步游标失效；客户端升级到协议 3 后会自动改为快照首同步。

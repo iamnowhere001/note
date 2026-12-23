@@ -76,7 +76,7 @@ pnpm selfhost:upgrade
 pnpm recovery:owner
 ```
 
-清空 D1 `account` 的密码字段，撤销全部会话、配对链接与通行密钥；随后打开 `<WORKER_URL>/setup` 重新设置邮箱与密码（配置了 `SETUP_TOKEN` 时填写 `.env.selfhost` 中的值）。卡片与附件保留。
+清空 D1 `account` 的密码字段，撤销全部会话、配对链接（并清空历史通行密钥表）；随后打开 `<WORKER_URL>/setup` 重新设置邮箱与密码（配置了 `SETUP_TOKEN` 时填写 `.env.selfhost` 中的值）。卡片与附件保留。
 
 ### 自检
 
