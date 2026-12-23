@@ -14,7 +14,7 @@
  *   --dry-run            只打印计划与将改动的内容，不写盘、不构建、不推送
  *   --from <step>        从某阶段续跑（失败修复后不必重跑前面）
  *   --skip <a,b>         跳过阶段（如 --skip publish,deploy 只做本地发布）
- *   --e2e                包含 Playwright e2e 阶段（默认不含，与 pnpm verify 口径一致）
+ *   --no-e2e             跳过 Playwright e2e 阶段（默认包含：发版前跑全量 E2E，含 axe / 视觉）
  *   --reuse-bundle       桌面阶段加 --skip-build，复用已有 target/release/bundle 产物
  *   --notes-file <md>    GitHub Release 说明（默认从 CHANGELOG 该版本段提取）
  *   --branch <name>      要求当前分支（默认 main）
@@ -45,7 +45,7 @@ import { ensureGhAuth, ghAuthHint } from './gh-auth.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
 const dryRun = argv.includes('--dry-run');
-const withE2e = argv.includes('--e2e');
+const withE2e = !argv.includes('--no-e2e');
 const reuseBundle = argv.includes('--reuse-bundle');
 const optionValue = (name) => {
   const i = argv.indexOf(name);

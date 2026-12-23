@@ -49,3 +49,31 @@ jobs:
       # verify = 守卫 + 自部署脚本单测 + check（typecheck/单测）+ test:sync + test:contract（无 cargo 自动跳过 Rust）+ build + verify:budget
       - name: Verify (guards · tests · contract · build · budget)
         run: pnpm verify
+
+  e2e:
+    name: e2e (chromium · axe · visual)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TURBO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.30.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      # E2E 不在快门的 pnpm verify 里（保持 ≤ 60s），由本 job 保证合入前全绿
+      - name: E2E (Playwright)
+        run: pnpm test:e2e
