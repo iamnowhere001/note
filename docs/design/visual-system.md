@@ -317,6 +317,16 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 - **总数上移**：原「标签 N」标题移除，标签总数移到侧栏顶部统计第四格（见 §4.1 统计四格）；原 `statCards` 标签由「卡片」改为「笔记」。
 - **文案与样式**：`pinnedTagsTitle` / `allTagsTitle`；样式走既有侧栏小标题与标签行令牌，不新增颜色。
 
+### 5.19 大模型批注「页边朱批」（M54-02，ADR-0033）
+
+- **形态**：卡片页边的一句旁注，不是卡片、不是对话框。去掉旧的虚线圆角框与胶囊徽标：无框、无底色、无阴影；左侧 `2px` 金线（`--accent-ring`；沉默态退为 `--line`）+ 衬线正文（`--font-display` 14px / 1.9 / 字距 `.03em` / `--ink` 或 `--ink-muted-strong`）+ 小签署名。
+- **署名签**：「✦ 大模型批注」11px / 字距 `.14em` / `--accent`，是一个打开「关于批注」浮层的按钮（`aria-haspopup="dialog"`）；后跟模型名小字（`--ink-muted`）。本机提示用同一位置的灰签「本机提示」，两者共用同一克制度。
+- **操作行**：「再问一句 / 看本机提示 / 回到批注」为 12px 文字按钮（`--ink-muted-strong`，悬停 `--accent`），右对齐；触屏点击区 ≥44px。默认只露署名签与「再问一句」。
+- **预览与状态**：首次发送是两行小字（发送对象 + 片段与约多少字）+「发送并批注 / 取消」，行内不弹窗；请求中只改文案为「正在批注…」；沉默为中性小字「这一次没有批注。」；错误为 `--danger` 行内小字 +「再试一次」，无 Toast。
+- **关于批注浮层**：`--surface` 纸面、圆角 14、`shadow-sm`、宽 288px，`useMenuPopover` 锚定并视口钳制；标题衬线、三条信条（金色短横点）、发丝分隔线、「本次：模型 · 相对时间」、「清除这条批注」（`--danger`）与「去设置 › 智能」（`#/settings/smart` 深链）。
+- **样式落点**：`styles/annotation.css`（`@layer components`，由 `components/AnnotationNote.tsx` 引入）；漫步下随 `RandomView` 懒加载分块，不进首屏；`styles/walk.css` 只留 `.walk-muse` 呼吸间距。`styles/settings.css` 的 `.llm-philosophy` 为设置页总开关下方的一行哲学小字（同左金线语汇）。
+- **截图核对**：1440×900 浅/深（本机提示 / 发送预览 / 批注 / 关于浮层）与 390×844（预览 / 批注）已目检；`e2e/llm-annotation.spec.ts` 覆盖预览只拦一次、再问替换、Esc 归还焦点、关开关即消失、沉默不写缓存。
+
 ## 6. 深色模式
 
 - 画布 `#141210`、面板 `#191613`、卡片 `#1d1a16`：靠“暖黑的三档明度”而非描边分层。
@@ -351,6 +361,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `styles/overlays.css` | 搜索弹层、下拉/补全、Toast、分段控件 `.seg/.seg-btn`（首屏共用） | `SearchOverlay` / `TagMenu` / `Toast` / 设置与标签范围切换 |
 | `styles/views.css` | 每周回顾、统计基础件（`.stat-card` / 月度柱 / 热力格）、每日回顾舞台（M14-01）；不进 `styles.css`，由懒加载视图各自 `import`，随视图分块按需加载（不占首屏 CSS 预算） | `WeeklyView` / `StatsView` / `ReviewView` |
 | `styles/walk.css` | 随机漫步专属（M41-01）：封面步法卡、线索条、舞台与方向动画、沿途一问、候选/死路、足迹竖轨与横条、收步小结；不进 `styles.css`，仅 `RandomView` import | `views/RandomView` / `components/walk/*` |
+| `styles/annotation.css` | 「大模型批注」页边朱批专属（M54-02 / ADR-0033）：`.annot` 竖线、衬线正文、署名签、预览/错误、关于批注浮层；不进 `styles.css`，由 `AnnotationNote` 引入，当前随漫步懒加载分块；未来进首屏前须过 `verify:budget` | `components/AnnotationNote.tsx` |
 | `styles/map.css` | 认知地图专属（M43-01）：墨色地形舞台、等高线/节点/图例/缩放控件的叠层、右侧总览与高地详情面板、空态与窄屏重排；不进 `styles.css`，仅 `CognitiveMapView` import | `views/CognitiveMapView` / `components/map/*` |
 | `styles/stats.css` | 统计页专属（M21-01）：概览提示、趋势/月度导航、月度指标与日柱、热力按钮与固定列宽、记录节律、字数分布；不进 `styles.css`，仅 `StatsView` import | `StatsView` / `StatsHeatmap` |
 | `styles/learn.css` | 学习 · 九讲专属（M40-01）：卷首罗盘、九讲地图、讲义阅读与图示、练习/桥接/写卡片、学习体检；不进 `styles.css`，仅 `LearnView` import | `views/LearnView` / `components/learn/*` |
@@ -379,3 +390,4 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 - [x] 认知地图（M43-01）：墨色等高线地形、金色高地与牵引曲线、滚轮缩放/拖动平移/复位、本机推演解读、总览与高地详情、「从这里开始漫步」、空态；`e2e/map.spec.ts` 通过、axe 无 serious/critical，1440×900 浅/深与 390×844 截图核对。
 - [x] 主页面核心体验打磨（M50-01）：输入台粘贴/拖入图片、移动端紧凑输入台（390px 214→128px）、平台化键帽与「N 字」、发送后回顶展示新卡、长列表回到顶部、当前导航再点回顶、侧栏零计数弱化；`e2e/home-polish.spec.ts` 与 axe、既有回归通过，视觉快照已更新，`pnpm verify` 全绿。
 - [x] 体验一致性精修（M12-02）：视图切换滚动复位、子页面页头操作统一、卡片联想收进头部星标、输入台移动端「记下」胶囊与空态隐藏字数、搜索占位与键盘选结果、设置移动端吸顶标题/分类条滚动、随机漫步下拉样式全局化、统计标签分布响应式、触屏侧栏 44px；`pnpm verify` 全绿（CSS 13.4KB / JS 188.8KB），浅/深/移动截图核对。
+- [x] 大模型批注「页边朱批」（M54-02）：左竖线 + 衬线正文 + 署名签、关于批注浮层（三行信条/模型名/清除单条/深链设置）、首次发送预览、再问一句替换、沉默中性态、关开关即不读不显示；`e2e/llm-annotation.spec.ts` 与 `e2e/settings-llm.spec.ts` 通过，1440×900 浅/深与 390×844 截图核对，`pnpm verify` 全绿。

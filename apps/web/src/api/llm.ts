@@ -20,15 +20,8 @@ import {
   type AnnotationResult,
 } from '../domain/ai/annotation.ts';
 import {
-  buildGuidePrompt,
-  writeLlmGuide,
-  type GuideInput,
-  type GuideLine,
-} from '../domain/walk/guide.ts';
-import {
   buildChatBody,
   llmHttpError,
-  normalizeGuideText,
   parseChatPayload,
   parseChatResponse,
   type LlmMessage,
@@ -114,28 +107,6 @@ export async function testLlmConnection(
     ],
     { timeoutMs: 30_000, ...withFastThinking(config, options) },
   );
-}
-
-/** 漫步「让大模型批注」：用 buildGuidePrompt 限定的最少片段请求 → 去思考块取首行 → 写本机缓存（按正文哈希失效） */
-export async function requestGuideAnnotation(
-  config: LlmConfig,
-  input: GuideInput,
-  options: ChatOptions = {},
-): Promise<LlmTaskResult<GuideLine>> {
-  const prompt = buildGuidePrompt(input);
-  const res = await chatCompletion(
-    config,
-    [
-      { role: 'system', content: prompt.system },
-      { role: 'user', content: prompt.user },
-    ],
-    { timeoutMs: 60_000, ...withFastThinking(config, options) },
-  );
-  if (!res.ok) return res;
-  const text = normalizeGuideText(res.text);
-  if (!text) return { ok: false, code: 'invalid_output' };
-  const line = writeLlmGuide(input.noteId, input.content, { text, model: res.model ?? undefined });
-  return line ? { ok: true, value: line } : { ok: false, code: 'invalid_output' };
 }
 
 /** 大模型批注（ADR-0033）：用 buildAnnotationPrompt 的最少片段请求 → 输出契约校验 → 写本机缓存 v2

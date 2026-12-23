@@ -138,13 +138,3 @@ export function walkMuseDefaults(): string[] {
     '这张卡片里有没有一句，值得抄下来贴在桌前？',
   ];
 }
-
-/** 提示词模板（仅供 `guide.ts` 的 `buildGuidePrompt` 使用；本版本不发送任何请求） */
-export const WALK_GUIDE_PROMPT = {
-  system:
-    '你是一位克制、敏锐的阅读同伴。请只输出一句 40 字以内的中文提问或提醒，帮助作者重新想一下这张旧卡片；不要复述原文，不要编造卡片里没有的事实，不要说“作为 AI”。',
-  cardLabel: '卡片',
-  prevLabel: '上一张卡片',
-  clueLabel: '共享线索',
-  ageSuffix: '天前',
-} as const;

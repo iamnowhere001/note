@@ -6,6 +6,7 @@
 
 ### Added
 
+- **M54-02 页边朱批：批注组件、关于批注浮层与首次发送预览**：页边朱批：新增 AnnotationNote 组件与 styles/annotation.css（左金线 + 衬线正文 + 署名签、关于批注浮层、首次发送预览、沉默/错误态、看本机提示/回到批注、关总开关不读不显示缓存）；WalkStage 接入并移除旧虚线框；SettingsLlm 加哲学小字与 #/settings/smart 深链；e2e/llm-annotation.spec.ts 新增，settings-llm/walk 回归通过，浅深与 390px 截图目检。
 - **M54-01 「大模型批注」内核：提示词 v2、沉默与缓存 v2**：批注内核：新增 domain/ai/annotation.ts（prompt v2 四类问法、沉默哨兵、问句契约与 60 字限长、1200/240/线索 3+3 截断、缓存 v2 100 条淘汰/同卡旧哈希清理/清单条清卡、首次预览标记）与 design/annotationCopy.ts；api/llm requestAnnotation 取代 requestGuideAnnotation；walk/guide 只留本机提示；llmCache 前缀加 note.annot. 并保留旧前缀可清；单测 51 例覆盖。
 - **M53-01 接入大语言模型 API：入口与基础能力（ADR-0032）**：新增设置 › 智能 › 大模型增强（可选）入口与 OpenAI 兼容客户端：配置校验/请求响应纯函数/错误分类/本机缓存清理 + 单测；漫步批注与地图解读按需触发并可清缓存；adr-0032 + e2e/settings-llm.spec.ts，verify 全绿。
 - **M53-01 后续 · 设置「智能」与大模型增强体验优化**：左栏分类「本地智能」更名「智能」，概览与副标题改为「本机打底、大模型按需增强」；服务商预设按 2026-12 官方文档更新（DeepSeek 地址 `https://api.deepseek.com`、主推 `deepseek-flash` / `deepseek-v4-pro`，并更新 GLM / Kimi / 方舟 / OpenAI 预填模型）；模型提供常用模型一键切换；API 地址下方实时显示实际请求端点；字段级即时校验（未触碰不报红）与开关禁用原因说明；DeepSeek 官方密钥获取入口；切换服务商自动清空旧密钥避免误发；测试连接显示耗时；DeepSeek 探针与一句话批注显式关闭思考模式以更快返回（其它服务商不发送该参数）；卡片改为三段式表单布局（头部状态 / 双列表单 / 底部连接检查），窄屏单列，测试通过未开启时就地「立即启用」，回车可触发测试。

@@ -114,7 +114,7 @@ export const LLM_COPY = {
   llmFootNote: '测试只发送一条极短消息，不开开关也可以先测；批注与解读只写在这台设备，内容变化后自动失效。',
   llmFootnote: '大模型增强默认关闭；服务商、地址、模型与 API Key 只保存在这台设备，不随同步与备份离开。',
   llmPrivacyNote:
-    '只有你主动点击「让大模型批注」或「用大模型解读」时，才把提示模板限定的最少片段（当前卡片与线索，或高地名称与代表卡片摘录）发给你填写的服务；不整库上传，不在后台自动调用。',
+    '只有你主动点击「请它批注」或「用大模型解读」时，才把提示模板限定的最少片段（当前卡片与线索，或高地名称与代表卡片摘录）发给你填写的服务；不整库上传，不在后台自动调用。',
   llmErrOff: '大模型增强未开启，先到 设置 › 智能 里配置并打开。',
   llmErrConfig: '配置还不完整，请到 设置 › 智能 检查地址、模型与密钥。',
   llmErrAuth: 'API Key 无效或没有权限，请检查后重试。',
@@ -128,9 +128,7 @@ export const LLM_COPY = {
   llmErrBadResponse: '模型服务返回的不是 OpenAI 兼容的接口数据，请检查 API 地址是否填错。',
   llmErrTruncated: '模型输出被长度上限截断，换一个更简洁的模型或再试一次。',
   llmErrEmptyReply: '模型没有返回正文：可能只输出了思考过程或被服务拦截。换一个非推理模型，或再试一次。',
-  llmErrInvalidOutput: '模型返回的内容不符合预期格式，再试一次。',
-  llmWalkAsk: '让大模型批注',
-  llmWalkBusy: '正在批注…',
+  llmErrInvalidOutput: '模型这次没有给出合格的提问，再试一次。',
   llmMapAsk: '用大模型解读',
   llmMapBusy: '正在解读…',
 } as const;

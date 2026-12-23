@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { resolveSettingsSection, settingsSectionOrder, stepSettingsSection, visibleSettingsSections } from './settingsNav.ts';
+import {
+  resolveSettingsSection,
+  settingsSectionFromHash,
+  settingsSectionOrder,
+  stepSettingsSection,
+  visibleSettingsSections,
+} from './settingsNav.ts';
 
 describe('设置页分类导航（按环境与登录态收敛）', () => {
   it('Web 未登录：数据分组拆成导入导出、笔记去重与缓存三项，不显示账号与安全', () => {
@@ -130,5 +136,15 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     expect(stepSettingsSection('storage', groups, 1)).toBe('changelog');
     expect(stepSettingsSection('account', groups, 1)).toBe('general');
     expect(stepSettingsSection('general', [], 1)).toBe('general');
+  });
+
+  it('深链 #/settings/<section> 解析到对应分区；未知分区或其它哈希返回 null', () => {
+    expect(settingsSectionFromHash('#/settings/smart')).toBe('smart');
+    expect(settingsSectionFromHash('#/settings/review')).toBe('review');
+    expect(settingsSectionFromHash('/settings/network?from=annot')).toBe('network');
+    expect(settingsSectionFromHash('#/settings')).toBeNull();
+    expect(settingsSectionFromHash('#/settings/unknown')).toBeNull();
+    expect(settingsSectionFromHash('#/all')).toBeNull();
+    expect(settingsSectionFromHash('')).toBeNull();
   });
 });

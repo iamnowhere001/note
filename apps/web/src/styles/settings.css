@@ -817,6 +817,19 @@
     text-wrap: pretty;
   }
 
+  .llm-philosophy {
+    max-width: 56ch;
+    margin: 6px 0 0;
+    padding-left: 9px;
+    border-left: 2px solid var(--accent-ring);
+    font-family: var(--font-display);
+    font-size: 12px;
+    line-height: 1.75;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted-strong);
+    text-wrap: pretty;
+  }
+
   .llm-enable-hint {
     margin: 6px 0 0;
     font-size: 12px;

@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { AnnotationInput } from '../domain/ai/annotation.ts';
 import type { LlmConfig } from '../domain/ai/llmConfig.ts';
+import type { AnnotationInput } from '../domain/ai/annotation.ts';
 import { buildCognitiveMap, type MapNoteInput } from '../domain/map/cognitiveMap.ts';
-import type { GuideInput } from '../domain/walk/guide.ts';
 import {
   chatCompletion,
   requestAnnotation,
-  requestGuideAnnotation,
   requestMapInsight,
   testLlmConnection,
   type ChatOptions,
@@ -31,18 +29,6 @@ function mockFetch(handler: (url: string, init: RequestInit) => Response | Promi
     return handler(url, init);
   };
   return { calls, fetchImpl };
-}
-
-function guideInput(extra: Partial<GuideInput> = {}): GuideInput {
-  return {
-    noteId: 'n1',
-    content: '今天的卡片正文',
-    ageDays: 3,
-    sharedClues: ['上下文'],
-    sharedTags: ['产品'],
-    prevContent: null,
-    ...extra,
-  };
 }
 
 function annotationInput(extra: Partial<AnnotationInput> = {}): AnnotationInput {
@@ -173,34 +159,6 @@ describe('大模型 API 客户端：直连用户端点、脱敏错误与按需�
     expect(await chatCompletion(CONFIG, [{ role: 'user', content: 'hi' }], { fetchImpl: sse })).toMatchObject({
       ok: true,
       text: '连接正常',
-    });
-  });
-
-  it('漫步批注：用 buildGuidePrompt 的模板发请求并归一模型输出', async () => {
-    const { calls, fetchImpl } = mockFetch(() =>
-      jsonResponse({ model: 'ann-model', choices: [{ message: { content: '「这句话反过来也成立吗？」\n解释：……' } }] }),
-    );
-    const res = await requestGuideAnnotation(CONFIG, guideInput(), { fetchImpl } as ChatOptions);
-    expect(res).toEqual({ ok: true, value: { id: 'llm', text: '这句话反过来也成立吗？', source: 'llm', model: 'ann-model' } });
-    const body = JSON.parse(String(calls[0]!.init.body)) as { messages: Array<{ content: string }>; max_tokens?: number; temperature?: number };
-    expect(body.messages[1]!.content).toContain('今天的卡片正文');
-    expect(body.messages[1]!.content).toContain('「上下文」');
-    expect(body.max_tokens).toBeUndefined();
-    expect(body.temperature).toBeUndefined();
-    // 一句话批注关闭思考模式，返回更快
-    expect((body as { thinking?: unknown }).thinking).toEqual({ type: 'disabled' });
-  });
-
-  it('漫步批注：模型只回了空白时判为空正文；只回了思考块也判为空正文', async () => {
-    const blank = mockFetch(() => jsonResponse({ choices: [{ message: { content: '   ' } }] }));
-    expect(await requestGuideAnnotation(CONFIG, guideInput(), { fetchImpl: blank.fetchImpl })).toEqual({
-      ok: false,
-      code: 'empty_reply',
-    });
-    const thinkingOnly = mockFetch(() => jsonResponse({ choices: [{ message: { content: '<think>只想不答</think>' } }] }));
-    expect(await requestGuideAnnotation(CONFIG, guideInput(), { fetchImpl: thinkingOnly.fetchImpl })).toEqual({
-      ok: false,
-      code: 'empty_reply',
     });
   });
 

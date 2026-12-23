@@ -1,18 +1,15 @@
-/** 随机漫步舞台：步法条、线索条、MemoCard、沿途一问、候选线索、死路提示与足迹轨道（M41-01 / ADR-0032） */
-import { useMemo, useState } from 'react';
-import { requestGuideAnnotation } from '../../api/llm.ts';
+/** 随机漫步舞台：步法条、线索条、MemoCard、沿途一问、候选线索、死路提示与足迹轨道（M41-01 / ADR-0032 / ADR-0033） */
+import { useMemo } from 'react';
 import { COPY } from '../../design/copy.ts';
-import { llmErrorText } from '../../design/llmCopy.ts';
 import {
   walkClueLead,
   walkPercentLabel,
   walkStepLabel,
   walkTrailDate,
 } from '../../design/walkCopy.ts';
+import type { AnnotationInput } from '../../domain/ai/annotation.ts';
 import type { NoteView } from '../../domain/notes/view.ts';
-import { readActiveLlmConfig } from '../../domain/prefs/llmPrefs.ts';
-import { readLlmGuide, localGuideLines, type GuideInput, type GuideLine } from '../../domain/walk/guide.ts';
-import { useLlmReady } from '../../hooks/useLlm.ts';
+import { localGuideLines } from '../../domain/walk/guide.ts';
 import {
   walkAgeDays,
   walkSnippet,
@@ -22,7 +19,8 @@ import {
   type WalkStep,
 } from '../../domain/walk/walk.ts';
 import type { NoteActions } from '../../types.ts';
-import { IconArrowRight, IconCompass, IconRoute, IconShuffle, IconSparkles } from '../Icon.tsx';
+import { AnnotationNote } from '../AnnotationNote.tsx';
+import { IconArrowRight, IconCompass, IconRoute, IconShuffle } from '../Icon.tsx';
 import { MemoCard } from '../MemoCard.tsx';
 import { WalkTrail } from './WalkTrail.tsx';
 
@@ -87,16 +85,10 @@ function ClueRibbon({ step, poolSize }: { step: WalkStep; poolSize: number }) {
   );
 }
 
-/** 沿途一问：默认本机确定性提示；大模型增强开启且配置完整时，可按需让大模型批注一次并写入本机缓存 */
+/** 沿途一问：默认本机确定性提示；开启大模型增强后可在同一位置「请它批注」（ADR-0033 页边朱批） */
 function WalkMuse({ current, prev, lastStep, now }: { current: NoteView; prev: NoteView | null; lastStep: WalkStep; now: number }) {
-  const llmReady = useLlmReady();
   const ageDays = walkAgeDays(current.createdAt, now);
-  const stageKey = `${current.id}:${current.content}`;
-  const cached = useMemo(() => readLlmGuide(current.id, current.content), [current.id, current.content]);
-  const [generated, setGenerated] = useState<{ key: string; line: GuideLine } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const guideInput = useMemo<GuideInput>(
+  const input = useMemo<AnnotationInput>(
     () => ({
       noteId: current.id,
       content: current.content,
@@ -105,56 +97,28 @@ function WalkMuse({ current, prev, lastStep, now }: { current: NoteView; prev: N
       sharedTags: lastStep.sharedTags,
       prevContent: prev ? prev.content : null,
     }),
-    [current.id, current.content, ageDays, lastStep, prev],
+    [current.id, current.content, ageDays, lastStep.clues, lastStep.sharedTags, prev],
   );
-  const llm = generated?.key === stageKey ? generated.line : cached;
-  const lines = useMemo<GuideLine[]>(() => (llm ? [llm] : localGuideLines(guideInput)), [llm, guideInput]);
-  const [tick, setTick] = useState(0);
-  const line = lines[tick % Math.max(1, lines.length)];
-  if (!line) return null;
-  const isAi = line.source === 'llm';
-  const canAsk = llmReady && !isAi && guideInput.content.trim().length > 0;
-  const ask = async () => {
-    const config = readActiveLlmConfig();
-    if (!config || busy) return;
-    setBusy(true);
-    setError(null);
-    const res = await requestGuideAnnotation(config, guideInput);
-    setBusy(false);
-    if (res.ok) setGenerated({ key: stageKey, line: res.value });
-    else setError(llmErrorText(res.code));
-  };
+  const lines = useMemo(
+    () =>
+      localGuideLines({
+        noteId: input.noteId,
+        content: input.content,
+        ageDays: input.ageDays,
+        sharedClues: input.sharedClues ?? [],
+        sharedTags: input.sharedTags ?? [],
+        prevContent: input.prevContent ?? null,
+      }),
+    [input],
+  );
   return (
-    <aside className="walk-muse" aria-label={COPY.walkMuseLabel}>
-      <span className="walk-muse-mark" aria-hidden="true">
-        <IconSparkles size={13} />
-      </span>
-      <p className="walk-muse-text" aria-live="polite">
-        {line.text}
-      </p>
-      <span className={`walk-muse-badge${isAi ? ' is-ai' : ''}`} title={line.model}>
-        {isAi ? COPY.walkMuseAi : COPY.walkMuseLocal}
-      </span>
-      {lines.length > 1 ? (
-        <button
-          type="button"
-          className="btn btn-text btn-sm walk-muse-next"
-          onClick={() => setTick((value) => (value + 1) % lines.length)}
-        >
-          {COPY.walkMuseNext}
-        </button>
-      ) : null}
-      {canAsk ? (
-        <button type="button" className="btn btn-text btn-sm walk-muse-ai" disabled={busy} onClick={() => void ask()}>
-          {busy ? COPY.llmWalkBusy : COPY.llmWalkAsk}
-        </button>
-      ) : null}
-      {error ? (
-        <span className="walk-muse-error" role="status" aria-live="polite">
-          {error}
-        </span>
-      ) : null}
-    </aside>
+    <AnnotationNote
+      className="walk-muse"
+      label={COPY.walkMuseLabel}
+      input={input}
+      localLines={lines}
+      now={now}
+    />
   );
 }
 

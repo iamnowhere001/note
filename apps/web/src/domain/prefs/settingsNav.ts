@@ -56,3 +56,31 @@ export function stepSettingsSection(
   const next = (index + delta + all.length) % all.length;
   return all[next]!;
 }
+const HASH_SECTION_IDS: readonly SettingsSection[] = [
+  'general',
+  'smart',
+  'shortcuts',
+  'network',
+  'sync',
+  'review',
+  'transfer',
+  'dedupe',
+  'storage',
+  'account',
+  'changelog',
+  'about',
+];
+
+/** 深链 `#/settings/<section>` → 设置分区（如「去设置 › 智能」落到 smart）；其它哈希返回 null */
+export function settingsSectionFromHash(hash: string): SettingsSection | null {
+  const clean = hash.replace(/^#/, '');
+  if (!clean.startsWith('/settings/')) return null;
+  const raw = clean.slice('/settings/'.length).split(/[/?#]/)[0] ?? '';
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+  return (HASH_SECTION_IDS as readonly string[]).includes(decoded) ? (decoded as SettingsSection) : null;
+}

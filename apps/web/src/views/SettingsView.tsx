@@ -1,7 +1,7 @@
 /** 设置弹窗：居中浮层（左分类导航 · 右分组行），按环境与登录态收敛分类；Esc / 遮罩 / 关闭按钮退出 */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { COPY } from '../design/copy.ts';
-import { resolveSettingsSection, visibleSettingsSections, type SettingsSection } from '../domain/prefs/settingsNav.ts';
+import { resolveSettingsSection, settingsSectionFromHash, visibleSettingsSections, type SettingsSection } from '../domain/prefs/settingsNav.ts';
 import type { FontPrefs } from '../domain/prefs/fontPrefs.ts';
 import type { TagCount } from '../domain/notes/view.ts';
 import type { DataSummary, SettingsCallbacks, SyncUiState, ThemeMode } from '../types.ts';
@@ -55,7 +55,9 @@ export function SettingsView({
   onClose,
   paused = false,
 }: Props) {
-  const [section, setSection] = useState<SettingsSection>('general');
+  const [section, setSection] = useState<SettingsSection>(
+    () => settingsSectionFromHash(typeof window === 'undefined' ? '' : window.location.hash) ?? 'general',
+  );
   const dialogRef = useRef<HTMLDivElement>(null);
   const paneRef = useRef<HTMLElement>(null);
   const loggedIn = sync.email !== null;

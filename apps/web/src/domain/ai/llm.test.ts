@@ -3,7 +3,6 @@ import {
   buildChatBody,
   extractJsonObject,
   llmHttpError,
-  normalizeGuideText,
   parseChatPayload,
   parseChatResponse,
   stripReasoningText,
@@ -127,11 +126,4 @@ describe('大模型客户端纯逻辑：请求体、响应解析、错误分类�
     expect(extractJsonObject('{"unclosed": 1')).toBeNull();
   });
 
-  it('批注文本归一：取第一行、去列表符号与成对引号、限长；空白返回 null', () => {
-    expect(normalizeGuideText('\n  - 「这句能不能反过来写？」\n第二行解释')).toBe('这句能不能反过来写？');
-    expect(normalizeGuideText('“保持原样”')).toBe('保持原样');
-    expect(normalizeGuideText('   \n\t ')).toBeNull();
-    expect(normalizeGuideText(`"${'长'.repeat(20)}"`, 10)).toBe('长长长长长长长长长长');
-    expect(normalizeGuideText('a'.repeat(400))?.length).toBe(300);
   });
-});

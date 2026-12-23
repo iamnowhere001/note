@@ -130,6 +130,7 @@ export function SettingsLlm() {
               </div>
               <p className="llm-head-desc">{COPY.llmDesc}</p>
               {!validation.ok ? <p className="llm-enable-hint">{COPY.llmEnableHint}</p> : null}
+              <p className="llm-philosophy">{COPY.annotSettingsNote}</p>
             </div>
           </div>
           <Switch checked={enabled} label={COPY.llmSwitchLabel} disabled={!enabled && !validation.ok} onChange={onToggle} />

@@ -99,14 +99,21 @@ test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0
     await page.getByRole('button', { name: '开始漫步', exact: true }).click();
     const muse = page.locator('.walk-muse');
     await expect(muse.locator('.walk-muse-badge')).toHaveText('本机提示');
-    await muse.getByRole('button', { name: '让大模型批注' }).click();
+    // 首次点击先进发送预览：不立即外发；确认后才请求模板含当前卡片、显示模型批注并写本机缓存 v2
+    await muse.getByRole('button', { name: '请它批注' }).click();
+    await expect(muse).toContainText('会发送给 DeepSeek（deepseek-flash）：');
+    await expect(muse).toContainText('这张卡片（约');
+    expect(bodies).toHaveLength(1);
+    await muse.getByRole('button', { name: '发送并批注' }).click();
     await expect(muse.locator('.walk-muse-badge')).toHaveText('大模型批注');
     await expect(muse).toContainText('换个角度想：旧卡片为什么值得回头？');
     await expect(muse).not.toContainText('第二行解释');
     expect(bodies).toHaveLength(2);
     expect(bodies[1]).toContain('卡片笔记写作法');
+    expect(bodies[1]).toContain('只做一件事：提问');
+    expect(bodies[1]).not.toContain('这是第二行解释');
     const cacheCount = await page.evaluate(() =>
-      Object.keys(localStorage).filter((key) => key.startsWith('note.walk.guide.')).length,
+      Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v2.')).length,
     );
     expect(cacheCount).toBe(1);
 
@@ -116,7 +123,7 @@ test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0
     await pane2.getByRole('button', { name: '清除大模型缓存' }).click();
     await expect(pane2.locator('.llm-feedback')).toContainText('已清除 1 条本机大模型缓存');
     expect(
-      await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.walk.guide.')).length),
+      await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v2.')).length),
     ).toBe(0);
     expect(await page.evaluate(() => localStorage.getItem('note.llm.apiKey'))).toBe('test-key');
     expect(errors).toEqual([]);

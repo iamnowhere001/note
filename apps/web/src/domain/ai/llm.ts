@@ -212,28 +212,3 @@ export function extractJsonObject(text: string): Record<string, unknown> | null 
   }
   return null;
 }
-
-const WRAPPING_QUOTES: ReadonlyArray<[string, string]> = [
-  ['「', '」'],
-  ['“', '”'],
-  ['"', '"'],
-  ["'", "'"],
-];
-
-/** 大模型批注归一：取第一行非空文字、去掉项目符号与成对引号、限长；空串返回 null */
-export function normalizeGuideText(text: string, maxLength = 300): string | null {
-  const firstLine = text
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .find((line) => line.length > 0);
-  if (!firstLine) return null;
-  let line = firstLine.replace(/^[-*•]\s*/, '').trim();
-  for (const [open, close] of WRAPPING_QUOTES) {
-    if (line.length > 2 * open.length && line.startsWith(open) && line.endsWith(close)) {
-      line = line.slice(open.length, line.length - close.length).trim();
-      break;
-    }
-  }
-  if (line.length === 0) return null;
-  return line.length > maxLength ? line.slice(0, maxLength) : line;
-}
