@@ -1,0 +1,39 @@
+#!/usr/bin/env node
+/**
+ * git commit-msg 钩子（通过 `pnpm hooks:install` 设置 core.hooksPath=scripts/git-hooks 启用）。
+ * 校验：Conventional Commits、单卡、禁入库路径、deploy/ 仅发版提交、改动规模 ≤ 15 文件 / ≤ 800 行。
+ * 规则见 docs/architecture/agent-governance-review.md T0-4 / T1-3；确需跳过用 `git commit --no-verify` 并在提交说明里写原因。
+ */
+import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { evaluateCommit, parseStagedChanges } from '../git-hooks-lib.mjs';
+
+const msgFile = process.argv[2];
+if (!msgFile) process.exit(0);
+
+const raw = readFileSync(msgFile, 'utf8');
+const message = raw
+  .split('\n')
+  .filter((l) => !l.startsWith('#'))
+  .join('\n')
+  .trim();
+
+const git = (args) => execFileSync('git', args, { encoding: 'utf8' });
+let numstat = '';
+let nameStatus = '';
+try {
+  numstat = git(['diff', '--cached', '--numstat', '-M']);
+  nameStatus = git(['diff', '--cached', '--name-status', '-M']);
+} catch {
+  process.exit(0);
+}
+
+const result = evaluateCommit({ message, files: parseStagedChanges(numstat, nameStatus) });
+if (result.ok) {
+  process.stderr.write(`[commit-msg] OK：有效改动 ${result.stats.files} 文件 / ${result.stats.lines} 行\n`);
+  process.exit(0);
+}
+process.stderr.write('\n[commit-msg] 提交被拦截：\n');
+for (const err of result.errors) process.stderr.write(`  - ${err}\n`);
+process.stderr.write('处理：拆分提交 / 修正提交信息 / 取消暂存不该入库的文件；确需跳过用 `git commit --no-verify` 并说明理由。\n\n');
+process.exit(1);
