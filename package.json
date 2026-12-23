@@ -48,6 +48,9 @@
     "test:selfhost": "node --test scripts/selfhost-lib.test.mjs",
     "test:verify": "node --test scripts/verify/budget-lib.test.mjs",
     "test:docs-facts": "node --test scripts/verify/docs-facts-lib.test.mjs",
+    "test:coverage:core": "pnpm --filter @note/core exec vitest run --coverage --coverage.provider=v8 --coverage.include='src/**' --coverage.thresholds.lines=92 --coverage.thresholds.branches=82 --coverage.thresholds.functions=92 --coverage.reporter=text-summary",
+    "test:coverage:web": "pnpm --filter @note/web exec vitest run --coverage --coverage.provider=v8 --coverage.include='src/domain/**' --coverage.thresholds.lines=90 --coverage.thresholds.branches=78 --coverage.thresholds.functions=90 --coverage.reporter=text-summary",
+    "test:coverage": "pnpm test:coverage:core && pnpm test:coverage:web",
     "test:bench": "NOTE_BENCH=1 playwright test --config e2e/playwright.config.ts bench.spec.ts",
     "test:close-card": "node --test scripts/close-card-lib.test.mjs",
     "test:hooks": "node --test scripts/git-hooks-lib.test.mjs",
@@ -60,8 +63,8 @@
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.1",
     "@types/node": "catalog:",
+    "@vitest/coverage-v8": "5.1.2",
     "oxlint": "1.99.0",
-    "oxlint-tsgolint": "7.1.2000",
     "prettier": "3.10.3",
     "turbo": "2.11.17"
   }
