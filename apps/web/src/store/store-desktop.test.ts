@@ -91,7 +91,8 @@ describe('桌面端本地库批量 IPC（性能）', () => {
     store.deleteNote('a');
     await flushMicrotasks();
     expect(calls).toHaveLength(2);
-    expect((calls[1]?.args?.ops as StoreOp[]).map((op) => op.type)).toEqual(['deleteNote']);
+    const secondOps = (calls[1]?.args?.ops ?? []) as StoreOp[];
+    expect(secondOps.map((op) => op.type)).toEqual(['deleteNote']);
   });
 
   it('处理中到达的新写入在上一批完成后继续发送，不阻塞也不丢失', async () => {

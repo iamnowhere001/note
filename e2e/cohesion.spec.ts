@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { COPY } from '../apps/web/src/design/copy.ts';
-import { SEND_KEY, sendNote, waitReady } from './helpers.ts';
+import { sendNote, waitReady } from './helpers.ts';
 
 const SEARCH_KEY = process.platform === 'darwin' ? 'Meta+k' : 'Control+k';
 

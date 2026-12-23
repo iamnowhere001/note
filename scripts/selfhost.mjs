@@ -8,7 +8,7 @@
  * upgrade 可加 --reuse-dist 复用 apps/web/dist 已有构建产物（校验版本与 package.json 一致）。
  */
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
