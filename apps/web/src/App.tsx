@@ -356,6 +356,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           titleMenu={base.view === 'all' && crumbs === undefined ? <HomePageMenu sort={home.sort} {...home.menu} exportDisabled={home.menu.exportCount === 0} /> : null}
           crumbMenu={base.view === 'tag' ? <TagCrumbMenu node={activeTagNode} prefs={tagPage.tagPrefs} menu={tagPage.menu} onAction={tagActions.onOpen} /> : null}
           updateEntry={isDesktop ? <UpdateIndicator /> : null}
+          minimal={base.view !== 'all' && base.view !== 'tag'}
           onOpenSidebar={() => setSidebarOpen(true)}
           onHome={() => navigate('#/')}
           onCrumb={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}

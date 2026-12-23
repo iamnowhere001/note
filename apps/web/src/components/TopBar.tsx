@@ -24,6 +24,8 @@ export interface TopBarProps {
   crumbMenu?: ReactNode;
   /** 桌面端更新入口（顶栏右侧紧凑按钮，点开弹层） */
   updateEntry?: ReactNode;
+  /** 页面自带大标题（每日回顾/统计等独立页）：顶栏只保留桌面拖动区与移动端菜单入口，去掉搜索/同步状态/更新入口 */
+  minimal?: boolean;
   onOpenSidebar: () => void;
   onHome: () => void;
   onCrumb?: (key: string) => void;
@@ -61,7 +63,7 @@ function Crumbs({ crumbs, onHome, onCrumb, crumbMenu, className }: { crumbs: Top
 }
 
 /** 顶栏：与正文列同宽对齐；移动端导航入口 + 同步状态（不打断用户，不用弹窗） */
-export function TopBar({ statusText, syncError, showError, wide = false, crumbs, title, titleMenu, crumbMenu, updateEntry, onOpenSidebar, onHome, onCrumb, onSearch }: TopBarProps) {
+export function TopBar({ statusText, syncError, showError, wide = false, crumbs, title, titleMenu, crumbMenu, updateEntry, minimal = false, onOpenSidebar, onHome, onCrumb, onSearch }: TopBarProps) {
   const headerRef = useRef<HTMLElement>(null);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -99,54 +101,56 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
           <button type="button" onClick={onOpenSidebar} aria-label={COPY.navOpen} className="icon-btn -ml-2">
             <IconMenu />
           </button>
-          {hasCrumbs ? (
+          {!minimal && (hasCrumbs ? (
             <Crumbs crumbs={crumbs ?? []} onHome={onHome} onCrumb={onCrumb} crumbMenu={crumbMenu} className="md:hidden" />
           ) : (
             <button type="button" onClick={onHome} className="brand-word !text-[19px]">
               {COPY.appName}
               <span className="brand-dot">.</span>
             </button>
-          )}
+          ))}
         </div>
-        {hasCrumbs ? (
+        {!minimal && (hasCrumbs ? (
           <Crumbs crumbs={crumbs ?? []} onHome={onHome} onCrumb={onCrumb} crumbMenu={crumbMenu} className="hidden md:flex" />
         ) : title ? (
           <div className="top-heading hidden items-center md:flex">
             <h1 className="top-title select-none">{title}</h1>
             {titleMenu}
           </div>
-        ) : null}
-        <div className="ml-auto flex min-h-[36px] items-center gap-2">
-          <button
-            type="button"
-            onClick={onSearch}
-            className="search-trigger hidden md:inline-flex"
-          >
-            <IconSearch size={14} />
-            <span>{COPY.searchTitle}</span>
-            <span className="kbd" aria-hidden="true">
-              {mod}K
+        ) : null)}
+        {!minimal && (
+          <div className="ml-auto flex min-h-[36px] items-center gap-2">
+            <button
+              type="button"
+              onClick={onSearch}
+              className="search-trigger hidden md:inline-flex"
+            >
+              <IconSearch size={14} />
+              <span>{COPY.searchTitle}</span>
+              <span className="kbd" aria-hidden="true">
+                {mod}K
+              </span>
+            </button>
+            <span
+              className="flex max-w-[340px] items-center gap-2 text-[11.5px] tracking-[0.04em] text-[var(--ink-muted)]"
+              role="status"
+              aria-live="polite"
+            >
+              {statusText && (
+                <>
+                  <span className={`h-[5px] w-[5px] shrink-0 rounded-full ${dot}`} aria-hidden="true" />
+                  <span className="truncate">{statusText}</span>
+                </>
+              )}
             </span>
-          </button>
-          <span
-            className="flex max-w-[340px] items-center gap-2 text-[11.5px] tracking-[0.04em] text-[var(--ink-muted)]"
-            role="status"
-            aria-live="polite"
-          >
-            {statusText && (
-              <>
-                <span className={`h-[5px] w-[5px] shrink-0 rounded-full ${dot}`} aria-hidden="true" />
-                <span className="truncate">{statusText}</span>
-              </>
-            )}
-          </span>
-          {updateEntry}
-          <button type="button" onClick={onSearch} className="icon-btn -mr-2 md:hidden" aria-label={COPY.searchFieldLabel}>
-            <IconSearch />
-          </button>
-        </div>
+            {updateEntry}
+            <button type="button" onClick={onSearch} className="icon-btn -mr-2 md:hidden" aria-label={COPY.searchFieldLabel}>
+              <IconSearch />
+            </button>
+          </div>
+        )}
       </div>
-      {syncError && showError && (
+      {!minimal && syncError && showError && (
         <div className={`mx-auto w-full ${width} px-4 md:px-8`}>
           <div className="mt-2 rounded-[10px] border border-[var(--danger)]/45 bg-[var(--surface)] px-3.5 py-2 text-[12px] text-[var(--danger)] shadow-[var(--shadow-xs)]">
             {syncError}
