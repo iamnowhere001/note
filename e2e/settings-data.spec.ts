@@ -27,7 +27,7 @@ test.describe('设置：导入导出与缓存两个页签', () => {
     await expect(dialog.getByRole('status').filter({ hasText: '已导出 note-backup-' })).toBeVisible();
     await expect(dialog).toContainText('上次导出：刚刚');
 
-    // 选中刚导出的 ZIP：先出现行内确认与文件信息，焦点落在「确认导入」
+    // 选中刚导出的 ZIP：先出现预览校验与文件信息，焦点落在「确认导入」
     await dialog.locator('input[type=file][accept*="json"]').setInputFiles({
       name: 'note-backup.zip',
       mimeType: 'application/zip',
@@ -37,6 +37,8 @@ test.describe('设置：导入导出与缓存两个页签', () => {
     await expect(stage).toBeVisible();
     await expect(stage).toContainText('note-backup.zip');
     await expect(stage).toContainText('ZIP 备份');
+    await expect(stage).toContainText('完整性校验通过');
+    await expect(stage).toContainText('卡片 2 张');
     await expect(stage).toContainText('导入会覆盖这台设备上的本地数据');
     await expect(stage.getByRole('button', { name: '确认导入' })).toBeFocused();
 
@@ -55,12 +57,12 @@ test.describe('设置：导入导出与缓存两个页签', () => {
     });
     const dialog = page.getByRole('dialog', { name: '设置' });
 
-    // 导入确认按 Esc 只收起确认区，不关闭设置弹窗
+    // 导入预览按 Esc 只取消确认区，不关闭设置弹窗
     await dialog.getByRole('button', { name: '导入导出' }).click();
     await dialog.locator('input[type=file][accept*="json"]').setInputFiles({
       name: '待确认.json',
       mimeType: 'application/json',
-      buffer: Buffer.from('{"v":1}'),
+      buffer: Buffer.from(JSON.stringify({ v: 1, notes: {}, pending: {}, setting: null, meta: {} })),
     });
     const stage = dialog.getByRole('region', { name: '已选择的备份文件' });
     await expect(stage).toBeVisible();
@@ -68,6 +70,15 @@ test.describe('设置：导入导出与缓存两个页签', () => {
     await page.keyboard.press('Escape');
     await expect(stage).toHaveCount(0);
     await expect(dialog).toBeVisible();
+
+    // 无效文件直接提示错误，不进入确认区
+    await dialog.locator('input[type=file][accept*="json"]').setInputFiles({
+      name: 'broken.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from('not json'),
+    });
+    await expect(dialog.getByRole('alert')).toContainText('不是有效的 note 备份文件');
+    await expect(stage).toHaveCount(0);
 
     // 切到缓存页：占用进度、卡片数与图片缓存
     await dialog.getByRole('button', { name: '缓存' }).click();
@@ -93,6 +104,45 @@ test.describe('设置：导入导出与缓存两个页签', () => {
     await dialog.getByRole('button', { name: '确认清空' }).click();
     await expect(dialog.getByRole('status').filter({ hasText: '已清空 1 张卡片与本地数据。' })).toBeVisible();
     await expect(dialog).toContainText('卡片 0 张');
+    expect(errors).toEqual([]);
+  });
+
+  test('导入备份：JSON 预览、切换合并导入后只新增缺少卡片', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await sendNote(page, '本机已有卡片');
+    await page.evaluate(() => {
+      location.hash = '#/settings';
+    });
+    const dialog = page.getByRole('dialog', { name: '设置' });
+    await dialog.getByRole('button', { name: '导入导出' }).click();
+    const backup = JSON.stringify({
+      app: 'note',
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      notes: [
+        { id: 'merged-1', content: '合并新增卡片', createdAt: 1700000000000, attachmentIds: [] },
+        { id: 'merged-trash', content: '回收站卡片', createdAt: 1700000001000, deletedAt: 1700000002000, attachmentIds: [] },
+      ],
+      pending: {},
+      setting: null,
+      meta: {},
+    });
+    await dialog.locator('input[type=file][accept*="json"]').setInputFiles({
+      name: 'merge-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(backup),
+    });
+    const stage = dialog.getByRole('region', { name: '已选择的备份文件' });
+    await expect(stage).toBeVisible();
+    await expect(stage).toContainText('JSON 备份不含校验和');
+    await expect(stage).toContainText('卡片 1 张 · 回收站 1 张');
+    await stage.getByRole('radio', { name: /合并导入/ }).check();
+    await expect(stage).toContainText('将新增 1 张卡片');
+    await expect(stage).toContainText('忽略回收站 1 张');
+    await stage.getByRole('button', { name: '确认导入' }).click();
+    await expect(stage).toHaveCount(0);
+    await expect(dialog.getByRole('status').filter({ hasText: '已合并导入 1 张卡片。' })).toBeVisible();
     expect(errors).toEqual([]);
   });
 });

@@ -10,6 +10,8 @@ import { parseBackupJson, type StoreSnapshot } from './snapshot.ts';
 import { readZip, writeZip, type ZipFile } from './zip.ts';
 import { sha256Hex } from './hash.ts';
 
+export { downloadBytes } from './download.ts';
+
 export const EXPORT_SCHEMA_VERSION = 1;
 
 function pad2(n: number): string {
@@ -153,16 +155,6 @@ export function importBackup(data: string | Uint8Array): StoreSnapshot {
   const entry = files.find((f) => f.path === 'notes.json');
   if (!entry) throw new Error('压缩包里找不到 notes.json');
   return parseBackupJson(new TextDecoder().decode(entry.data));
-}
-
-export function downloadBytes(bytes: Uint8Array, filename: string, mime: string): void {
-  const blob = new Blob([bytes as unknown as BlobPart], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
 }
 
 export function backupFileName(now = Date.now(), ext = 'zip'): string {

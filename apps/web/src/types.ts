@@ -5,6 +5,7 @@ import type {
   DuplicateScanResult,
   DuplicateUndoResult,
 } from './domain/notes/dedupe.ts';
+import type { BackupImportMode, BackupImportPreview } from './domain/transfer/backupImport.ts';
 import type { FlomoImportPreview } from './domain/transfer/flomo.ts';
 import type { TagRenamePlan } from './domain/tags/tagRename.ts';
 
@@ -62,9 +63,18 @@ export interface DataSummary {
   attachments: number;
 }
 
-export type ExportResult = { ok: true; filename: string } | { ok: false; message: string };
+export type ExportResult = { ok: true; filename: string; bytes?: number } | { ok: false; message: string };
 
-export type ImportResult = { ok: true; notes: number } | { ok: false; message: string };
+export type ImportResult =
+  | {
+      ok: true;
+      notes: number;
+      mode?: BackupImportMode;
+      skipped?: number;
+      restoredImages?: number;
+      missingImages?: number;
+    }
+  | { ok: false; message: string };
 
 export interface SettingsCallbacks {
   setBaseUrl: (url: string) => void;
@@ -84,9 +94,10 @@ export interface SettingsCallbacks {
   refreshBackups: () => void;
   clearImageCache: () => Promise<number>;
   exportData: () => Promise<ExportResult>;
-  importData: (data: string | Uint8Array) => ImportResult;
+  inspectBackupImport: (data: string | Uint8Array) => Promise<BackupImportPreview>;
+  importData: (data: string | Uint8Array, mode?: BackupImportMode) => Promise<ImportResult>;
   previewFlomoImport: (data: Uint8Array) => Promise<FlomoImportPreview>;
-  importFlomo: (preview: FlomoImportPreview) => Promise<number>;
+  importFlomo: (preview: FlomoImportPreview, onProgress?: (done: number, total: number) => void) => Promise<number>;
   scanDuplicates: () => DuplicateScanResult;
   dedupeNotes: () => DuplicateCleanupResult;
   undoDedupe: (undo: DedupeUndo) => DuplicateUndoResult;

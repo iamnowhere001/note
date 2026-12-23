@@ -13,7 +13,7 @@
 | `domain/search/` | `pinyin`（拼音表懒加载不占首屏）、`searchCompletion`、`searchPrefs`、`savedSearches` |
 | `domain/tags/` | `tagActions`、`tagCompletion`、`tagExport`、`tagFilter`、`tagMeta`、`tagRename`、`tagSort`、`tagTreeState` |
 | `domain/review/` | `reviewPrefs`、`reviewRhythm`、`reviewStatus`、`weekly` |
-| `domain/transfer/` | `export`、`zip`（无依赖 store/deflate 读取）、`flomo*`、`backup`、`snapshot`（快照格式）、`attachment-*`、`image-process`（动态加载） |
+| `domain/transfer/` | `export`、`backupImport`（预览校验/合并导入/图片恢复）、`download`、`zip`（无依赖 store/deflate 读取）、`flomo*`、`backup`、`snapshot`（快照格式）、`attachment-*`、`image-process`（动态加载） |
 | `domain/ai/` | `llmConfig`（预设/校验/端点归一）、`llm`（请求体/响应解析/错误分类/JSON 提取）、`llmCache`（只清大模型缓存） |
 | `domain/prefs/` | `fontPrefs`、`smartPrefs`、`llmPrefs`（大模型配置只存本机、默认关闭、`readActiveLlmConfig` 闸门）、`shortcutPrefs`、`settingsNav` |
 | `domain/about/` | `changelog`（解析 CHANGELOG.md）、`releaseNotes`（把更新说明按小标题分组）、`update`（桌面端更新纯状态机：phases/进度/速度/错误码/ETA 与移动端版本比较） |

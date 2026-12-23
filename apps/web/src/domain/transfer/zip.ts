@@ -4,6 +4,11 @@ export interface ZipFile {
   data: Uint8Array;
 }
 
+/** 按 ZIP 本地文件头魔数判断字节是否为压缩包（导出 ZIP / flomo 导出包共用） */
+export function isZipBytes(bytes: Uint8Array): boolean {
+  return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
+}
+
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
   for (let i = 0; i < 256; i += 1) {

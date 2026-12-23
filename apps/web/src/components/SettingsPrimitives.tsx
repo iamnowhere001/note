@@ -1,5 +1,5 @@
 /** 设置页通用基元：分组卡、标签行、开关、下拉与分段控件（观感见 styles.css「设置页」） */
-import type { KeyboardEventHandler, ReactNode } from 'react';
+import { useRef, useState, type DragEvent, type KeyboardEventHandler, type ReactNode } from 'react';
 import { COPY } from '../design/copy.ts';
 import { IconSync } from './Icon.tsx';
 
@@ -38,18 +38,60 @@ interface RowProps {
   onKeyDown?: KeyboardEventHandler<HTMLDivElement>;
   /** 追加语义类（如窄屏才折行的 is-mobile-stack） */
   className?: string;
+  /** 把文件拖入整行时触发（导入备份 / flomo 包）；键盘与按钮入口保持不变 */
+  drop?: { onFile: (file: File) => void; hint: string; disabled?: boolean };
   children?: ReactNode;
 }
 
-export function SettingsRow({ title, desc, stack = false, danger = false, onKeyDown, className, children }: RowProps) {
-  const cls = `settings-row${stack ? ' is-stack' : ''}${danger ? ' is-danger' : ''}${className ? ` ${className}` : ''}`;
+export function SettingsRow({ title, desc, stack = false, danger = false, onKeyDown, className, drop, children }: RowProps) {
+  const [dropping, setDropping] = useState(false);
+  const dragDepth = useRef(0);
+  const dropActive = drop !== undefined && !drop.disabled;
+  const hasFiles = (e: DragEvent<HTMLDivElement>): boolean => Array.from(e.dataTransfer.types).includes('Files');
+  const handleDragEnter = (e: DragEvent<HTMLDivElement>) => {
+    if (!dropActive || !hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth.current += 1;
+    setDropping(true);
+  };
+  const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
+    if (!dropActive || !hasFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  };
+  const handleDragLeave = () => {
+    if (!dropActive) return;
+    dragDepth.current = Math.max(0, dragDepth.current - 1);
+    if (dragDepth.current === 0) setDropping(false);
+  };
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    if (!dropActive) return;
+    e.preventDefault();
+    dragDepth.current = 0;
+    setDropping(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file && drop) drop.onFile(file);
+  };
+  const cls = `settings-row${stack ? ' is-stack' : ''}${danger ? ' is-danger' : ''}${dropping ? ' is-dropping' : ''}${className ? ` ${className}` : ''}`;
   return (
-    <div className={cls} onKeyDown={onKeyDown}>
+    <div
+      className={cls}
+      onKeyDown={onKeyDown}
+      onDragEnter={drop ? handleDragEnter : undefined}
+      onDragOver={drop ? handleDragOver : undefined}
+      onDragLeave={drop ? handleDragLeave : undefined}
+      onDrop={drop ? handleDrop : undefined}
+    >
       <div className="settings-row-main">
         <div className="settings-row-title">{title}</div>
         {desc !== undefined && desc !== null && <div className="settings-row-desc">{desc}</div>}
       </div>
       {children !== undefined && children !== null && <div className="settings-row-control">{children}</div>}
+      {dropping && drop && (
+        <span className="settings-drop-hint" aria-hidden="true">
+          {drop.hint}
+        </span>
+      )}
     </div>
   );
 }

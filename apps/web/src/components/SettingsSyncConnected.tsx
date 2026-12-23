@@ -14,7 +14,7 @@ import {
   spaceUsedLabel,
   syncDevicesGroupLabel,
 } from '../design/settingsSyncCopy.ts';
-import { downloadBytes } from '../domain/transfer/export.ts';
+import { downloadBytes } from '../domain/transfer/download.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { useServerHealth } from '../hooks/useServerHealth.ts';
 import type { SettingsCallbacks, SyncUiState } from '../types.ts';

@@ -1,18 +1,22 @@
-/** 设置 · 导入导出：导出概况与结果、导入前确认、flomo 迁移 */
+/** 设置 · 导入导出：导出概况与结果、导入前预览校验与合并/覆盖、flomo 迁移入口 */
 import { useEffect, useRef, useState } from 'react';
 import { COPY } from '../design/copy.ts';
+import { dataImportedLabel, dataLastExportLabel, dataPackCounts } from '../design/settingsCopy.ts';
 import {
-  dataExportedFile,
-  dataImportedLabel,
-  dataLastExportLabel,
-  dataPackCounts,
-  formatStorageBytes,
-} from '../design/settingsCopy.ts';
-import { readLastExportAt } from '../domain/transfer/exportStamp.ts';
+  TRANSFER_COPY,
+  dataExportedSummary,
+  dataLastExportDetail,
+  dataMergedLabel,
+  dataPackTrashChip,
+  dataRestoredImagesLabel,
+} from '../design/transferCopy.ts';
+import type { BackupImportMode, BackupImportPreview } from '../domain/transfer/backupImport.ts';
+import { readLastExportInfo, type LastExportInfo } from '../domain/transfer/exportStamp.ts';
 import { useNow } from '../hooks/useNow.ts';
-import type { DataSummary, SettingsCallbacks } from '../types.ts';
-import { IconArchive, IconSync } from './Icon.tsx';
+import type { DataSummary, ExportResult, SettingsCallbacks } from '../types.ts';
+import { BackupImportStage } from './BackupImportStage.tsx';
 import { FlomoImportPanel } from './FlomoImportPanel.tsx';
+import { IconSync } from './Icon.tsx';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 
 interface Props {
@@ -23,8 +27,9 @@ interface Props {
 interface PendingImport {
   name: string;
   size: number;
-  isZip: boolean;
   data: string | Uint8Array;
+  preview: BackupImportPreview;
+  mode: BackupImportMode;
 }
 
 function isZipBytes(buf: Uint8Array): boolean {
@@ -39,17 +44,38 @@ export function SettingsTransfer({ cb, summary }: Props) {
   const [exporting, setExporting] = useState(false);
   const [exportNote, setExportNote] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
-  const [lastExportAt, setLastExportAt] = useState<number | null>(() => readLastExportAt());
+  const [lastExport, setLastExport] = useState<LastExportInfo | null>(() => readLastExportInfo());
   const [reading, setReading] = useState(false);
   const [pending, setPending] = useState<PendingImport | null>(null);
   const [importing, setImporting] = useState(false);
   const [importNote, setImportNote] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
+  const [backingUp, setBackingUp] = useState(false);
+  const [backupNote, setBackupNote] = useState<string | null>(null);
+  const [backupError, setBackupError] = useState<string | null>(null);
+  const pendingOpen = pending !== null;
 
-  // 文件选好后把焦点交给「确认导入」，键盘与读屏用户可直接确认或 Esc 取消
+  // 文件检查通过后把焦点交给「确认导入」，键盘与读屏用户可直接确认或 Esc 取消
   useEffect(() => {
-    if (pending) confirmRef.current?.focus();
-  }, [pending]);
+    if (pendingOpen) confirmRef.current?.focus();
+  }, [pendingOpen]);
+
+  const performExport = async (): Promise<ExportResult> => {
+    try {
+      const res = await cb.exportData();
+      if (res.ok) {
+        const info = readLastExportInfo();
+        setLastExport((prev) => ({
+          at: info?.at ?? prev?.at ?? Date.now(),
+          filename: res.filename,
+          bytes: res.bytes ?? info?.bytes ?? null,
+        }));
+      }
+      return res;
+    } catch {
+      return { ok: false, message: COPY.dataExportFailed };
+    }
+  };
 
   const exportData = async () => {
     if (exporting) return;
@@ -57,36 +83,44 @@ export function SettingsTransfer({ cb, summary }: Props) {
     setExportNote(null);
     setExportError(null);
     try {
-      const res = await cb.exportData();
-      if (res.ok) {
-        setLastExportAt(Date.now());
-        setExportNote(dataExportedFile(res.filename));
-      } else {
-        setExportError(res.message || COPY.dataExportFailed);
-      }
-    } catch {
-      setExportError(COPY.dataExportFailed);
+      const res = await performExport();
+      if (res.ok) setExportNote(dataExportedSummary(res.filename, res.bytes));
+      else setExportError(res.message || COPY.dataExportFailed);
     } finally {
       setExporting(false);
     }
   };
 
+  const backupFirst = async () => {
+    if (backingUp || importing) return;
+    setBackingUp(true);
+    setBackupNote(null);
+    setBackupError(null);
+    try {
+      const res = await performExport();
+      if (res.ok) setBackupNote(dataExportedSummary(res.filename, res.bytes));
+      else setBackupError(res.message || COPY.dataExportFailed);
+    } finally {
+      setBackingUp(false);
+    }
+  };
+
   const pickFile = async (file: File) => {
+    if (reading || importing) return;
     setImportError(null);
     setImportNote(null);
     setPending(null);
+    setBackupNote(null);
+    setBackupError(null);
     setReading(true);
     try {
       const buf = new Uint8Array(await file.arrayBuffer());
       const isZip = isZipBytes(buf);
-      setPending({
-        name: file.name,
-        size: file.size,
-        isZip,
-        data: isZip ? buf : new TextDecoder().decode(buf),
-      });
-    } catch {
-      setImportError(COPY.dataImportReadFailed);
+      const data: string | Uint8Array = isZip ? buf : new TextDecoder().decode(buf);
+      const preview = await cb.inspectBackupImport(data);
+      setPending({ name: file.name, size: file.size, data, preview, mode: 'replace' });
+    } catch (err) {
+      setImportError(err instanceof Error && err.message ? err.message : COPY.dataImportFailed);
     } finally {
       setReading(false);
     }
@@ -94,6 +128,8 @@ export function SettingsTransfer({ cb, summary }: Props) {
 
   const closeStage = () => {
     setPending(null);
+    setBackupNote(null);
+    setBackupError(null);
     window.setTimeout(() => chooseRef.current?.focus(), 0);
   };
 
@@ -104,27 +140,33 @@ export function SettingsTransfer({ cb, summary }: Props) {
 
   const confirmImport = () => {
     if (!pending || importing) return;
+    const { data, mode } = pending;
     setImporting(true);
     setImportError(null);
     setImportNote(null);
-    const data = pending.data;
-    // 先让「正在导入」状态渲染出来，再执行同步的解析与写入
+    // 先让「正在导入」状态渲染出来，再执行异步解析与写入
     window.setTimeout(() => {
-      try {
-        const res = cb.importData(data);
-        if (res.ok) {
-          setImportNote(dataImportedLabel(res.notes));
-          closeStage();
-        } else {
-          setImportError(res.message || COPY.dataImportFailed);
+      void (async () => {
+        try {
+          const res = await cb.importData(data, mode);
+          if (res.ok) {
+            const base = mode === 'merge' ? dataMergedLabel(res.notes, res.skipped ?? 0) : dataImportedLabel(res.notes);
+            const extra = dataRestoredImagesLabel(res.restoredImages ?? 0, res.missingImages ?? 0);
+            setImportNote(extra ? `${base} ${extra}` : base);
+            closeStage();
+          } else {
+            setImportError(res.message || COPY.dataImportFailed);
+          }
+        } catch {
+          setImportError(COPY.dataImportFailed);
+        } finally {
+          setImporting(false);
         }
-      } catch {
-        setImportError(COPY.dataImportFailed);
-      } finally {
-        setImporting(false);
-      }
+      })();
     }, 0);
   };
+
+  const lastExportDetail = dataLastExportDetail(lastExport);
 
   return (
     <SettingsGroup label={COPY.dataBackupGroup} footnote={COPY.dataBackupFootnote}>
@@ -141,8 +183,14 @@ export function SettingsTransfer({ cb, summary }: Props) {
           <span role="listitem" className="settings-pack-chip">{COPY.dataPackJson}</span>
           <span role="listitem" className="settings-pack-chip">{COPY.dataPackMarkdown}</span>
           <span role="listitem" className="settings-pack-chip">{COPY.dataPackManifest}</span>
+          {summary.trashed > 0 && (
+            <span role="listitem" className="settings-pack-chip tabular">{dataPackTrashChip(summary.trashed)}</span>
+          )}
         </div>
-        <p className="settings-pack-time tabular" aria-live="polite">{dataLastExportLabel(lastExportAt, now)}</p>
+        <p className="settings-pack-time tabular" aria-live="polite">
+          {dataLastExportLabel(lastExport?.at ?? null, now)}
+          {lastExportDetail && <span className="settings-pack-file">{lastExportDetail}</span>}
+        </p>
       </div>
 
       {(exportNote || exportError) && (
@@ -152,7 +200,11 @@ export function SettingsTransfer({ cb, summary }: Props) {
         </div>
       )}
 
-      <SettingsRow title={COPY.dataImportTitle} desc={COPY.dataImportDesc}>
+      <SettingsRow
+        title={COPY.dataImportTitle}
+        desc={COPY.dataImportDesc}
+        drop={{ onFile: (file) => void pickFile(file), disabled: reading || importing, hint: TRANSFER_COPY.backupDropHint }}
+      >
         <button
           ref={chooseRef}
           type="button"
@@ -177,38 +229,28 @@ export function SettingsTransfer({ cb, summary }: Props) {
       </SettingsRow>
 
       {pending && (
-        <div
-          className="settings-import-stage"
-          role="region"
-          aria-label={COPY.dataImportFileLabel}
+        <BackupImportStage
+          fileName={pending.name}
+          fileSize={pending.size}
+          preview={pending.preview}
+          localNotes={summary.notes + summary.trashed}
+          localImages={summary.attachments}
+          mode={pending.mode}
+          onMode={(mode) => setPending((prev) => (prev ? { ...prev, mode } : prev))}
+          importing={importing}
+          backingUp={backingUp}
+          backupNote={backupNote}
+          backupError={backupError}
+          confirmRef={confirmRef}
+          onConfirm={confirmImport}
+          onBackupFirst={() => void backupFirst()}
+          onCancel={cancelImport}
           onKeyDown={(e) => {
             if (e.key !== 'Escape') return;
             e.stopPropagation();
             cancelImport();
           }}
-        >
-          <div className="settings-import-file">
-            <span className="settings-import-badge" aria-hidden="true">
-              <IconArchive size={15} />
-            </span>
-            <div className="min-w-0">
-              <p className="settings-import-name">{pending.name}</p>
-              <p className="settings-import-meta tabular">
-                {formatStorageBytes(pending.size)} · {pending.isZip ? COPY.dataImportFormatZip : COPY.dataImportFormatJson}
-              </p>
-            </div>
-          </div>
-          <p className="settings-import-warn">{COPY.confirmImport}</p>
-          <div className="settings-deploy-actions">
-            <button ref={confirmRef} type="button" className="btn btn-danger btn-sm" disabled={importing} onClick={confirmImport}>
-              {importing && <IconSync size={14} className="sync-spin" />}
-              {importing ? COPY.dataImporting : COPY.dataImportConfirm}
-            </button>
-            <button type="button" className="btn btn-text btn-sm" disabled={importing} onClick={cancelImport}>
-              {COPY.cancel}
-            </button>
-          </div>
-        </div>
+        />
       )}
 
       {(importNote || importError) && (

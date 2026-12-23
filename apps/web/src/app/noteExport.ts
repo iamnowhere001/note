@@ -2,7 +2,7 @@
 import type { LocalNote } from '@note/sync';
 import { COPY, exportedTo, tagExported } from '../design/copy.ts';
 import { renderNotesMarkdown } from '../domain/tags/tagExport.ts';
-import { downloadBytes } from '../domain/transfer/export.ts';
+import { downloadBytes } from '../domain/transfer/download.ts';
 import { isTauri, tauriInvoke } from './tauri.ts';
 
 type ShowToast = (message: string, actionLabel?: string, action?: () => void) => void;

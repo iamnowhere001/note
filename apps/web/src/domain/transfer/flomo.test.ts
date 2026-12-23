@@ -312,8 +312,13 @@ describe('设置页 flomo 导入回调', () => {
     expect(preview.duplicateCount).toBe(0);
     expect(preview.readyImages).toBe(0);
     expect(preview.ignoredImages).toBe(1);
-    const imported = await cb.importFlomo(preview);
+    const progress: Array<[number, number]> = [];
+    const imported = await cb.importFlomo(preview, (done, total) => progress.push([done, total]));
     expect(imported).toBe(2);
+    expect(progress).toEqual([
+      [1, 2],
+      [2, 2],
+    ]);
     const notes = store.listNotes().sort((a, b) => a.createdAt - b.createdAt);
     expect(notes.map((n) => n.content)).toEqual([
       '早上绕湖跑了 5 公里 & 看了樱花\n第二行 "引用"\n\n#跑步 #生活/晨间',

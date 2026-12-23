@@ -8,7 +8,7 @@ import type { NoteCategory } from '../domain/notes/categoryFilter.ts';
 import { countTagTree, filterTagTree, firstMatchedTag } from '../domain/tags/tagFilter.ts';
 import { loadAllGroupOpen, saveAllGroupOpen } from '../domain/tags/tagTreeState.ts';
 import { heatWeeks, type HeatCell } from '../domain/notes/heat.ts';
-import { sideCharStat, pinnedTagList } from '../domain/notes/view.ts';
+import { pinnedTagList } from '../domain/notes/view.ts';
 import { CategoryNav } from './CategoryNav.tsx';
 import { SideNav } from './SideNav.tsx';
 import { TagAllBar } from './TagAllBar.tsx';
@@ -256,7 +256,6 @@ export function Sidebar({
     searchRef.current?.scrollIntoView({ block: 'center' });
     searchRef.current?.focus({ preventScroll: true });
   }, [searchOpen]);
-  const chars = sideCharStat(stats.chars);
   const tagTotal = useMemo(() => countTagTree(tagTree), [tagTree]);
   const pinnedList = useMemo(() => pinnedTagList(tagTree), [tagTree]);
   const filter = useMemo(() => filterTagTree(tagTree, query), [tagTree, query]);
@@ -370,14 +369,10 @@ export function Sidebar({
 
         <div className="side-rule" aria-hidden="true" />
 
-        <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3.5 px-1.5">
+        <div className="mt-5 grid grid-cols-3 gap-x-4 px-1.5">
           <Stat value={String(stats.total)} label={COPY.statCards} />
-          <Stat
-            value={chars.value}
-            label={chars.unit === 'wan' ? COPY.statCharsWan : COPY.statChars}
-          />
-          <Stat value={String(stats.days)} label={COPY.statDays} />
           <Stat value={String(tagTotal)} label={COPY.tagsTitle} title={tagCountLabel(tagTotal)} />
+          <Stat value={String(stats.days)} label={COPY.statDays} />
         </div>
 
         <div className="mt-6 px-1.5">

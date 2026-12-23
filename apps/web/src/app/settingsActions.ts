@@ -16,7 +16,7 @@ import { COPY, exportedTo, flomoImported } from '../design/copy.ts';
 import { switchDesktopStore } from './bootstrap.ts';
 import { isDesktopStore } from '../store/store-desktop.ts';
 import { normalizeOrigin } from '../api/desktopToken.ts';
-import { backupFileName, downloadBytes, exportZip, importBackup } from '../domain/transfer/export.ts';
+import { downloadBytes } from '../domain/transfer/download.ts';
 import { markExported } from '../domain/transfer/exportStamp.ts';
 import { linkAttachmentsToNote } from '../domain/transfer/attachment-registry.ts';
 import { cleanupDuplicateNotes, scanDuplicateNotes, undoDuplicateNotes } from './dedupeActions.ts';
@@ -230,6 +230,7 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
     async exportData() {
       try {
         const now = Date.now();
+        const { backupFileName, exportZip } = await import('../domain/transfer/export.ts');
         const bytes = await exportZip(d.store.exportSnapshot(), now);
         const filename = backupFileName(now, 'zip');
         if (isTauri()) {
@@ -240,19 +241,23 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
         } else {
           downloadBytes(bytes, filename, 'application/zip');
         }
-        markExported(now);
-        return { ok: true, filename };
+        markExported(now, { filename, bytes: bytes.length });
+        return { ok: true, filename, bytes: bytes.length };
       } catch (err) {
         return { ok: false, message: err instanceof Error ? err.message : COPY.dataExportFailed };
       }
     },
-    importData(data) {
+    async inspectBackupImport(data) {
+      const { inspectBackupForImport } = await import('../domain/transfer/backupImport.ts');
+      return inspectBackupForImport(data, d.store.listNotes());
+    },
+    async importData(data, mode = 'replace') {
       try {
-        const snapshot = importBackup(data);
-        const res = d.store.importSnapshot(snapshot);
+        const { importBackupIntoStore } = await import('../domain/transfer/backupImport.ts');
+        const res = await importBackupIntoStore({ data, mode, store: d.store, engine: d.engine });
         d.refresh();
         d.scheduleSync();
-        return { ok: true, notes: res.notes };
+        return { ok: true, ...res };
       } catch (err) {
         return { ok: false, message: err instanceof Error ? err.message : COPY.dataImportFailed };
       }
@@ -262,11 +267,12 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
       const parsed = await parseFlomoSource(data);
       return planFlomoImport(parsed, d.store.listNotes());
     },
-    async importFlomo(preview) {
+    async importFlomo(preview, onProgress) {
       let imported = 0;
       let imagesImported = 0;
       let imageFailures = 0;
       let processImage: ((blob: Blob) => Promise<{ record: { id: string } }>) | null = null;
+      const total = preview.newCards.length;
       try {
         for (const card of preview.newCards) {
           const attachmentIds: string[] = [];
@@ -288,6 +294,7 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
           const created = d.engine.createNote({ content: card.content, createdAt: card.createdAt, attachmentIds });
           linkAttachmentsToNote(attachmentIds, created.id);
           imported += 1;
+          onProgress?.(imported, total);
           // 每 10 张让出主线程，避免大批量导入卡住界面；推送分批由 SyncEngine 的 pushLimit 控制
           if (imported % 10 === 0) await new Promise<void>((resolve) => setTimeout(resolve, 0));
         }

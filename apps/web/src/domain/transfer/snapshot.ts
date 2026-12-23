@@ -36,6 +36,7 @@ function normalizeNote(v: unknown): LocalNote | null {
     deletedAt: isNumber(v.deletedAt) ? v.deletedAt : null,
     conflictOf: typeof v.conflictOf === 'string' ? v.conflictOf : null,
     attachmentIds: Array.isArray(v.attachmentIds) ? v.attachmentIds.filter((x): x is string => typeof x === 'string') : [],
+    ...(isNumber(v.unlockAt) ? { unlockAt: v.unlockAt } : {}),
     serverRev: isNumber(v.serverRev) && v.serverRev >= 0 ? Math.trunc(v.serverRev) : 0,
     dirty: v.dirty === true,
     localEditSeq: isNumber(v.localEditSeq) && v.localEditSeq >= 0 ? Math.trunc(v.localEditSeq) : 0,
