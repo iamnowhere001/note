@@ -11,7 +11,7 @@ import { RELATED_COPY } from './relatedCopy.ts';
 import { HOME_COPY } from './homeCopy.ts';
 import { LLM_COPY } from './llmCopy.ts';
 import { ANNOTATION_COPY } from './annotationCopy.ts';
-import { SYNC_COPY } from './syncCopy.ts';
+import { SYNC_COPY, SYNC_SETTINGS_COPY } from './syncCopy.ts';
 import { BOOT_COPY } from './bootCopy.ts';
 export * from './syncCopy.ts';
 export * from './bootCopy.ts';
@@ -452,8 +452,8 @@ export const COPY = {
   loginTitle: '连接你的 note 服务器',
   loginEmail: '邮箱',
   loginPassword: '密码',
-  loginButton: '登录',
-  setupButton: '初始化并登录',
+  loginButton: '登录并同步',
+  setupButton: '创建账号并开始同步',
   setupTokenLabel: '初始化口令（可选）',
   loginFailed: '登录失败，请检查邮箱或密码。',
   syncNow: '立即同步',
@@ -471,7 +471,7 @@ export const COPY = {
   passwordChanged: '密码已修改，其他设备已退出登录。',
   passwordFailed: '修改密码失败，请稍后再试。',
   deleteAccount: '删除账号与云端数据',
-  deleteAccountHint: '会清空云端全部卡片、附件与备份，并清空这台设备的本地数据；不可恢复。',
+  deleteAccountHint: '会清空云端和这台设备的全部数据，无法恢复。',
   deleteAccountConfirmLabel: '输入当前密码以确认删除',
   deleteAccountConfirm: '确认删除',
   deleteAccountFailed: '删除账号失败，请检查密码或稍后再试。',
@@ -499,7 +499,7 @@ export const COPY = {
   ...COMPOSER_COPY,
   ...VIEWER_COPY, ...LEARN_COPY, ...WALK_COPY, ...MAP_COPY,
 ...TRASH_COPY, ...STATS_COPY, ...RELATED_COPY, ...HOME_COPY, ...LLM_COPY, ...ANNOTATION_COPY,
-  ...SYNC_COPY, ...BOOT_COPY,
+  ...SYNC_COPY, ...SYNC_SETTINGS_COPY, ...BOOT_COPY,
 } as const;
 
 export const WEEKDAY_SHORT = ['一', '二', '三', '四', '五', '六', '日'] as const;

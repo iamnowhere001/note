@@ -300,7 +300,6 @@ export function SettingsAbout({ desktop, platform, onOpenChangelog }: Props) {
           {aboutVersionLabel(__NOTE_VERSION__)} · {settingsPlatformLabel(platform)}
         </div>
         <p className="settings-about-tagline">{COPY.aboutTagline}</p>
-        {web && !mobile && <p className="settings-footnote">{COPY.aboutWebNote}</p>}
       </div>
 
       {desktop && <DesktopUpdateRow autoCheck={autoCheck} />}

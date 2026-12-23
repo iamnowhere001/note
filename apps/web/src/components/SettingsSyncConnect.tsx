@@ -1,4 +1,4 @@
-/** 设置 · 同步与设备（未连接）：部署主推、粘贴一次性配对链接、填写服务器地址后登录或初始化 */
+/** 设置 · 同步（未登录）：登录 / 创建 note 账号为主路径；连接链接、服务地址与自助部署收进可展开的连接设置 */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { COPY } from '../design/copy.ts';
 import { fetchHealth, MIN_PASSWORD_LENGTH, type HealthInfo } from '../api/api.ts';
@@ -20,74 +20,61 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
   const sameOrigin = desktop ? '' : window.location.origin;
   const effectiveBase = sync.baseUrl || sameOrigin;
   const [server, setServer] = useState<HealthInfo | null>(null);
-  const [testing, setTesting] = useState(false);
-  const [testMsg, setTestMsg] = useState<string | null>(null);
-  const [testFail, setTestFail] = useState(false);
+  const [checking, setChecking] = useState(Boolean(effectiveBase));
+  const [probeMsg, setProbeMsg] = useState<string | null>(null);
   const [baseDraft, setBaseDraft] = useState(sync.baseUrl);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [pairText, setPairText] = useState('');
   const [pairBusy, setPairBusy] = useState(false);
+  const [pairMsg, setPairMsg] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [setupToken, setSetupToken] = useState('');
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [authMsg, setAuthMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const passwordRef = useRef<HTMLInputElement>(null);
-  const baseRef = useRef(effectiveBase);
-  baseRef.current = effectiveBase;
 
-  const probe = useCallback(async (target: string, quiet = false) => {
-    if (!target) {
-      if (!quiet) {
-        setTestFail(true);
-        setTestMsg(COPY.serverAddressNeeded);
-      }
-      return;
-    }
-    setTesting(true);
-    if (!quiet) {
-      setTestFail(false);
-      setTestMsg(COPY.syncConnecting);
-    }
+  const probe = useCallback(async (target: string) => {
+    if (!target) return;
+    setChecking(true);
+    setProbeMsg(null);
     const health = await fetchHealth(target);
-    setTesting(false);
+    setChecking(false);
     if (!health.ok || !health.compatible || !health.info) {
       setServer(null);
-      setTestFail(true);
-      setTestMsg(health.message ?? COPY.syncOffline);
+      setProbeMsg(health.message ?? COPY.syncOffline);
+      setAdvancedOpen(true);
       return;
     }
-    setTestFail(false);
-    setTestMsg(null);
     setServer(health.info);
   }, []);
 
   useEffect(() => {
-    if (effectiveBase) void probe(effectiveBase, true);
-    // 只在服务器地址变化时探测一次
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [effectiveBase]);
+    if (effectiveBase) void probe(effectiveBase);
+  }, [effectiveBase, probe]);
 
-  const connectServer = async (urlOverride?: string) => {
-    const raw = (urlOverride ?? baseDraft).trim();
-    const origin = raw ? normalizeOrigin(raw) : desktop ? '' : window.location.origin;
+  const connectServer = async () => {
+    const raw = baseDraft.trim();
+    const origin = raw ? normalizeOrigin(raw) : sameOrigin;
     if (!origin) {
-      setTestFail(true);
-      setTestMsg(COPY.serverAddressNeeded);
+      setProbeMsg(COPY.serverAddressNeeded);
       return;
     }
     setBaseDraft(origin);
-    if (origin !== sync.baseUrl) cb.setBaseUrl(origin);
-    baseRef.current = origin;
+    if (origin !== sync.baseUrl) {
+      cb.setBaseUrl(origin);
+      return;
+    }
     await probe(origin);
   };
 
   const submitPair = async () => {
-    setMsg(null);
+    setPairMsg(null);
     setPairBusy(true);
     try {
       const err = await cb.pairClaim(pairText);
-      if (err) setMsg(err);
+      if (err) setPairMsg(err);
       else setPairText('');
     } finally {
       setPairBusy(false);
@@ -96,15 +83,15 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
 
   const needsSetup = server?.needsSetup ?? false;
   const submitAuth = async () => {
-    setMsg(null);
+    setAuthMsg(null);
     if (needsSetup && password.length < MIN_PASSWORD_LENGTH) {
-      setMsg(COPY.passwordTooShort);
+      setAuthMsg(COPY.passwordTooShort);
       return;
     }
     setBusy(true);
     try {
       const err = needsSetup ? await cb.setup(setupToken, email, password) : await cb.login(email, password);
-      if (err) setMsg(err);
+      if (err) setAuthMsg(err);
       else {
         setPassword('');
         setSetupToken('');
@@ -115,11 +102,11 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
   };
 
   const loginWithPasskey = async () => {
-    setMsg(null);
+    setAuthMsg(null);
     setBusy(true);
     try {
       const err = await cb.loginPasskey();
-      if (err) setMsg(err);
+      if (err) setAuthMsg(err);
       else setPassword('');
     } finally {
       setBusy(false);
@@ -136,108 +123,211 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
     }
   };
 
-  const footnote = needsSetup ? COPY.syncSetupDesc : COPY.syncLoginDesc;
+  const pairForm = (
+    <div className="settings-control-stack">
+      <div className="settings-inline-form">
+        <input
+          className="field min-w-0 flex-1"
+          value={pairText}
+          onChange={(e) => {
+            setPairText(e.target.value);
+            setPairMsg(null);
+          }}
+          placeholder={COPY.syncPairLinkPlaceholder}
+          aria-label={COPY.syncPairLinkLabel}
+          autoComplete="off"
+          spellCheck={false}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && pairText.trim()) void submitPair();
+          }}
+        />
+        <button
+          type="button"
+          className="btn btn-line btn-sm shrink-0"
+          disabled={pairBusy || pairText.trim().length === 0}
+          onClick={() => void submitPair()}
+        >
+          {pairBusy ? COPY.syncPairLinkWorking : COPY.syncPairLinkButton}
+        </button>
+      </div>
+      {pairMsg && (
+        <p className="settings-form-error" role="alert">
+          {pairMsg}
+        </p>
+      )}
+    </div>
+  );
+
+  const addressForm = (
+    <SettingsRow stack title={COPY.syncServerAddress} desc={desktop ? COPY.syncDesktopNeedServer : undefined}>
+      <div className="settings-inline-form">
+        <input
+          className="field min-w-0 flex-1"
+          value={baseDraft}
+          onChange={(e) => setBaseDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              void connectServer();
+            }
+          }}
+          placeholder={desktop ? 'https://note.example.workers.dev' : COPY.syncSameOriginPlaceholder}
+          inputMode="url"
+          aria-label={COPY.syncServerAddress}
+        />
+        <button type="button" className="btn btn-line btn-sm shrink-0" onClick={() => void connectServer()} disabled={checking}>
+          {checking ? COPY.syncConnecting : COPY.connectTestButton}
+        </button>
+      </div>
+      {probeMsg && (
+        <p className="settings-form-error" role="alert">
+          {probeMsg}
+        </p>
+      )}
+    </SettingsRow>
+  );
+
+  const deployPanel = (
+    <div className="settings-deploy">
+      <p className="settings-deploy-title">{COPY.deployTitle}</p>
+      <p className="settings-footnote">{COPY.deployDesc}</p>
+      <div className="settings-deploy-actions">
+        <a className="btn btn-line btn-sm" href={DEPLOY_URL} target="_blank" rel="noreferrer">
+          {COPY.deployButton}
+        </a>
+        <button type="button" className="btn btn-text btn-sm" onClick={() => void copyCommand()}>
+          {copied ? COPY.deployCopied : COPY.deployCopy}
+        </button>
+      </div>
+      <p className="settings-footnote">{COPY.deployAfterHint}</p>
+      <p className="settings-footnote">{COPY.deployCliHint}</p>
+      <CloudflareDeploy
+        onDeployed={async (res) => {
+          setBaseDraft(res.url);
+          if (res.setupToken) setSetupToken(res.setupToken);
+          cb.setBaseUrl(res.url);
+          await probe(res.url);
+        }}
+      />
+    </div>
+  );
+
+  // 桌面端首次打开：还没有同步服务地址，先填地址或粘贴另一台设备的连接链接
+  if (!effectiveBase) {
+    return (
+      <>
+        <SettingsGroup label={COPY.syncLoginGroup} footnote={COPY.syncLoginDesc}>
+          {addressForm}
+        </SettingsGroup>
+        <details className="settings-advanced">
+          <summary>{COPY.syncPairDisclosureSummary}</summary>
+          <div className="settings-advanced-body">
+            <SettingsGroup label={COPY.syncPairLinkLabel}>
+              <SettingsRow stack title={COPY.syncPairDesc}>
+                {pairForm}
+              </SettingsRow>
+            </SettingsGroup>
+          </div>
+        </details>
+        {desktop && (
+          <details className="settings-advanced">
+            <summary>{COPY.syncDeployDisclosureSummary}</summary>
+            <div className="settings-advanced-body">{deployPanel}</div>
+          </details>
+        )}
+      </>
+    );
+  }
+
+  if (!server && checking) {
+    return (
+      <p className="settings-loading" role="status">
+        {COPY.syncConnecting}
+      </p>
+    );
+  }
+
+  if (!server) {
+    return (
+      <>
+        <SettingsGroup label={COPY.syncLoginGroup}>
+          <SettingsRow title={COPY.syncOffline}>
+            <button type="button" className="btn btn-line btn-sm" onClick={() => void probe(effectiveBase)} disabled={checking}>
+              {checking ? COPY.syncConnecting : COPY.settingsRetry}
+            </button>
+          </SettingsRow>
+        </SettingsGroup>
+        <details className="settings-advanced" open={advancedOpen} onToggle={(e) => setAdvancedOpen(e.currentTarget.open)}>
+          <summary>{COPY.syncLoginAdvancedSummary}</summary>
+          <div className="settings-advanced-body">
+            <SettingsGroup label={COPY.syncServerSection}>{addressForm}</SettingsGroup>
+            <SettingsGroup label={COPY.syncPairLinkLabel}>
+              <SettingsRow stack title={COPY.syncPairDesc}>
+                {pairForm}
+              </SettingsRow>
+            </SettingsGroup>
+          </div>
+        </details>
+      </>
+    );
+  }
 
   return (
     <>
-      {desktop && !sync.baseUrl && (
-        <div className="settings-deploy">
-          <p className="settings-deploy-title">{COPY.deployTitle}</p>
-          <p className="settings-footnote">{COPY.deployDesc}</p>
-          <div className="settings-deploy-actions">
-            <a className="btn btn-primary btn-sm" href={DEPLOY_URL} target="_blank" rel="noreferrer">
-              {COPY.deployButton}
-            </a>
-            <button type="button" className="btn btn-line btn-sm" onClick={() => void copyCommand()}>
-              {copied ? COPY.deployCopied : COPY.deployCopy}
-            </button>
-          </div>
-          <p className="settings-footnote">{COPY.deployAfterHint}</p>
-          <p className="settings-footnote">{COPY.deployCliHint}</p>
-          <CloudflareDeploy
-            onDeployed={async (res) => {
-              setBaseDraft(res.url);
-              if (res.setupToken) setSetupToken(res.setupToken);
-              cb.setBaseUrl(res.url);
-              baseRef.current = res.url;
-              await probe(res.url);
+      <SettingsGroup label={needsSetup ? COPY.syncSetupGroup : COPY.syncLoginGroup}>
+        <SettingsRow stack title={COPY.loginEmail}>
+          <input
+            className="field"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            type="email"
+            autoComplete="username"
+            placeholder="you@example.com"
+            aria-label={COPY.loginEmail}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') passwordRef.current?.focus();
             }}
           />
-        </div>
-      )}
-
-      <SettingsGroup label={COPY.syncPairLinkLabel}>
-        <SettingsRow stack title={COPY.syncPairLinkLabel} desc={COPY.syncPairDesc}>
-          <div className="settings-inline-form">
-            <input
-              className="field min-w-0 flex-1"
-              value={pairText}
-              onChange={(e) => {
-                setPairText(e.target.value);
-                setMsg(null);
-              }}
-              placeholder={COPY.syncPairLinkPlaceholder}
-              aria-label={COPY.syncPairLinkLabel}
-              autoComplete="off"
-              spellCheck={false}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && pairText.trim()) void submitPair();
-              }}
-            />
-            <button
-              type="button"
-              className="btn btn-primary btn-sm shrink-0"
-              disabled={pairBusy || pairText.trim().length === 0}
-              onClick={() => void submitPair()}
-            >
-              {pairBusy ? COPY.syncPairLinkWorking : COPY.syncPairLinkButton}
-            </button>
-          </div>
-          {msg && (
-            <p className="settings-form-error" role="alert">
-              {msg}
+        </SettingsRow>
+        <SettingsRow stack title={COPY.loginPassword}>
+          <input
+            ref={passwordRef}
+            className="field"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            type="password"
+            autoComplete={needsSetup ? 'new-password' : 'current-password'}
+            aria-label={COPY.loginPassword}
+            aria-describedby={authMsg ? 'sync-auth-msg' : undefined}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void submitAuth();
+            }}
+          />
+        </SettingsRow>
+        <div className="settings-form-foot">
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            disabled={busy || email.trim().length === 0 || password.length < (needsSetup ? MIN_PASSWORD_LENGTH : 1)}
+            onClick={() => void submitAuth()}
+          >
+            {busy ? COPY.syncWorking : needsSetup ? COPY.setupButton : COPY.loginButton}
+          </button>
+          {authMsg && (
+            <p id="sync-auth-msg" className="settings-form-error" role="alert">
+              {authMsg}
             </p>
           )}
-        </SettingsRow>
-      </SettingsGroup>
-
-      <SettingsGroup
-        label={COPY.syncServerSection}
-        footnote={desktop ? COPY.syncDesktopNeedServer : undefined}
-      >
-        <SettingsRow stack title={COPY.syncServerAddress}>
-          <div className="settings-inline-form">
-            <input
-              className="field min-w-0 flex-1"
-              value={baseDraft}
-              onChange={(e) => setBaseDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  void connectServer();
-                }
-              }}
-              placeholder={desktop ? 'https://note.example.workers.dev' : COPY.syncSameOriginPlaceholder}
-              inputMode="url"
-              aria-label={COPY.syncServerAddress}
-            />
-            <button type="button" className="btn btn-line shrink-0" onClick={() => void connectServer()} disabled={testing}>
-              {testing ? COPY.syncConnecting : COPY.connectTestButton}
-            </button>
-          </div>
-        </SettingsRow>
-      </SettingsGroup>
-
-      {testMsg && (
-        <p className={testFail ? 'settings-alert' : 'settings-footnote'} role={testFail ? 'alert' : 'status'}>
-          {testMsg}
-        </p>
-      )}
-
-      {server && (
-        <SettingsGroup label={needsSetup ? COPY.syncSetupGroup : COPY.syncLoginGroup} footnote={footnote}>
-          {needsSetup && (
-            <SettingsRow stack title={COPY.setupTokenOptionalLabel} desc={COPY.setupTokenOptionalHint}>
+          {!authMsg && needsSetup && password.length > 0 && password.length < MIN_PASSWORD_LENGTH && (
+            <p className="settings-form-error" role="alert">
+              {COPY.passwordTooShort}
+            </p>
+          )}
+        </div>
+        {needsSetup && (
+          <details className="settings-disclosure-inline">
+            <summary>{COPY.setupTokenSummary}</summary>
+            <div className="settings-disclosure-inner">
               <input
                 className="field"
                 value={setupToken}
@@ -246,55 +336,14 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
                 autoComplete="off"
                 aria-label={COPY.setupTokenOptionalLabel}
               />
-            </SettingsRow>
-          )}
-          <SettingsRow stack title={COPY.loginEmail}>
-            <input
-              className="field"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              type="email"
-              autoComplete="username"
-              placeholder="you@example.com"
-              aria-label={COPY.loginEmail}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') passwordRef.current?.focus();
-              }}
-            />
-          </SettingsRow>
-          <SettingsRow stack title={COPY.loginPassword}>
-            <input
-              ref={passwordRef}
-              className="field"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              type="password"
-              autoComplete={needsSetup ? 'new-password' : 'current-password'}
-              aria-label={COPY.loginPassword}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') void submitAuth();
-              }}
-            />
-          </SettingsRow>
-          <div className="settings-form-foot">
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              disabled={busy || email.trim().length === 0 || password.length < (needsSetup ? MIN_PASSWORD_LENGTH : 1)}
-              onClick={() => void submitAuth()}
-            >
-              {busy ? COPY.syncWorking : needsSetup ? COPY.setupButton : COPY.loginButton}
-            </button>
-            {needsSetup && password.length > 0 && password.length < MIN_PASSWORD_LENGTH && (
-              <p className="settings-form-error" role="alert">
-                {COPY.passwordTooShort}
-              </p>
-            )}
-          </div>
-        </SettingsGroup>
-      )}
+              <p className="settings-footnote">{COPY.setupTokenOptionalHint}</p>
+            </div>
+          </details>
+        )}
+      </SettingsGroup>
+      <p className="settings-footnote">{needsSetup ? COPY.syncSetupDesc : COPY.syncLoginDesc}</p>
 
-      {server && !needsSetup && passkeySupported() && (
+      {!needsSetup && passkeySupported() && (
         <SettingsGroup label={COPY.passkeyLoginGroup}>
           <SettingsRow title={COPY.passkeyLoginTitle} desc={COPY.passkeyLoginDesc}>
             <button type="button" className="btn btn-line btn-sm" disabled={busy} onClick={() => void loginWithPasskey()}>
@@ -303,6 +352,19 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
           </SettingsRow>
         </SettingsGroup>
       )}
+
+      <details className="settings-advanced">
+        <summary>{COPY.syncLoginAdvancedSummary}</summary>
+        <div className="settings-advanced-body">
+          <SettingsGroup label={COPY.syncServerSection}>{addressForm}</SettingsGroup>
+          <SettingsGroup label={COPY.syncPairLinkLabel}>
+            <SettingsRow stack title={COPY.syncPairDesc}>
+              {pairForm}
+            </SettingsRow>
+          </SettingsGroup>
+          {desktop && deployPanel}
+        </div>
+      </details>
     </>
   );
 }

@@ -263,7 +263,6 @@ const REQUIRED_KEYS = [
   'settingsSecAbout',
   'aboutTagline',
   'aboutCheckButton',
-  'aboutWebNote',
   'aboutHomepageTitle',
   'updateIndicatorAvailable',
   'updateIndicatorInstalling',
