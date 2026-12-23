@@ -1,6 +1,6 @@
-/** 设置 · 同步（已连接）：服务器卡片、空间、添加设备（一次性配对链接）、同步内容、设备会话与云端备份 */
+/** 设置 · 同步（已登录）：账号卡（状态与同步操作）、添加新设备、登录的设备、云端备份；服务器与用量收进「连接信息与用量」折叠区 */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fetchUsage, startPairLink, type DeviceInfo, type UsageInfo } from '../api/api.ts';
+import { startPairLink, type DeviceInfo } from '../api/api.ts';
 import { COPY } from '../design/copy.ts';
 import {
   connectionInfoText,
@@ -13,7 +13,6 @@ import {
   pairRemainingLabel,
   serverStackLabel,
   serverVersionLabel,
-  spaceUsedLabel,
   syncDevicesGroupLabel,
 } from '../design/settingsSyncViewCopy.ts';
 import { downloadBytes } from '../domain/transfer/download.ts';
@@ -23,6 +22,7 @@ import type { SettingsCallbacks, SyncUiState } from '../types.ts';
 import { IconCheck, IconCopy, IconShield, IconSync } from './Icon.tsx';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 import { SyncBackupPanel } from './SyncBackupPanel.tsx';
+import { SyncSpaceRow } from './SyncSpaceRow.tsx';
 import { SyncDevicesPanel } from './SyncDevicesPanel.tsx';
 
 interface Props {
@@ -46,51 +46,6 @@ function AccountStatus({ syncing, lastSyncAt, pending }: { syncing: boolean; las
       <span>{syncing ? COPY.syncSyncing : syncLastLabel(lastSyncAt, now)}</span>
       {pending > 0 && <span className="settings-pending">{`${pending}${COPY.pendingSuffix}`}</span>}
     </span>
-  );
-}
-
-/** 空间用量行：进入页面拉一次 /api/v1/usage，失败静默降级 */
-function SpaceRow({ serverUrl }: { serverUrl: string }) {
-  const [usage, setUsage] = useState<UsageInfo | null>(null);
-  const [loading, setLoading] = useState(true);
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    void fetchUsage(serverUrl)
-      .then((u) => {
-        if (!cancelled) setUsage(u);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [serverUrl]);
-  const desc = loading
-    ? COPY.syncSpaceLoading
-    : usage
-      ? spaceUsedLabel(usage.approxDbBytes, usage.limitBytes)
-      : COPY.syncSpaceUnavailable;
-  const pct = usage && usage.limitBytes > 0 ? Math.min(100, Math.max(0, (usage.approxDbBytes / usage.limitBytes) * 100)) : 0;
-  return (
-    <SettingsRow stack title={COPY.syncSpaceLabel} desc={desc}>
-      {usage && (
-        <>
-          <div
-            className="settings-storage-meter"
-            role="progressbar"
-            aria-label={COPY.syncSpaceLabel}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(pct)}
-          >
-            <span className="settings-storage-meter-fill" style={{ width: `${pct.toFixed(1)}%` }} />
-          </div>
-          {usage.freeTierNote && <p className="settings-footnote">{usage.freeTierNote}</p>}
-        </>
-      )}
-    </SettingsRow>
   );
 }
 
@@ -249,62 +204,74 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
         </p>
       )}
 
-      <SettingsGroup label={COPY.serverStatusGroup}>
-        <SettingsRow
-          className="is-mobile-stack"
-          title={
-            <span className="settings-server-title">
-              <span className={`sync-dot${dotClass}`} aria-hidden="true" />
-              <span className="settings-server-host">{host}</span>
-            </span>
-          }
-          desc={serverDesc}
-        >
-          <span className={`pill${healthOk ? (outdated ? ' is-warn' : '') : ' is-muted'}`} aria-live="polite">
-            {statusPill}
-          </span>
-          <button type="button" className="settings-link" onClick={() => void recheck()} disabled={checking}>
-            {checking ? COPY.connStatusChecking : COPY.serverRecheck}
-          </button>
-        </SettingsRow>
-        <SpaceRow serverUrl={serverUrl} />
+      <SettingsGroup label={COPY.syncAccountGroup}>
         <SettingsRow
           stack
-          title={COPY.syncPairTitle}
-          desc={pair ? undefined : COPY.syncPairDesc}
+          title={
+            <span className="settings-account">
+              <span className="settings-avatar" aria-hidden="true">
+                {initial}
+              </span>
+              <span className="min-w-0">
+                <span className="settings-account-email">{email}</span>
+                <AccountStatus syncing={sync.syncing} lastSyncAt={sync.lastSyncAt} pending={sync.pending} />
+              </span>
+            </span>
+          }
+          desc={
+            sync.error ? (
+              <span className="settings-inline-error" role="alert">
+                {sync.error}
+              </span>
+            ) : undefined
+          }
         >
-          <div className="settings-deploy-actions">
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => void createPair()} disabled={pairBusy}>
-              {pairBusy ? COPY.syncAddDeviceWorking : COPY.syncAddDevice}
+          <div className="settings-account-actions">
+            <button type="button" className="btn btn-primary btn-sm" onClick={cb.syncNow} disabled={sync.syncing}>
+              {sync.syncing && <IconSync size={14} className="sync-spin" />}
+              {sync.syncing ? COPY.syncSyncing : COPY.syncNow}
             </button>
-            <button type="button" className="btn btn-line btn-sm" onClick={() => void copyUrl()}>
-              {copiedUrl ? <IconCheck size={14} /> : <IconCopy size={14} />}
-              {copiedUrl ? COPY.deployCopied : COPY.connCopyUrl}
-            </button>
-            <button type="button" className="btn btn-line btn-sm" onClick={saveConnFile}>
-              {COPY.connSaveFile}
+            {onOpenAccount && (
+              <button type="button" className="btn btn-line btn-sm" onClick={onOpenAccount}>
+                {COPY.syncAccountManage}
+              </button>
+            )}
+            <button type="button" className="btn btn-line btn-sm" onClick={() => void cb.logout()}>
+              {desktop ? COPY.desktopDisconnect : COPY.logout}
             </button>
           </div>
-          {pairErr && (
-            <p className="settings-form-error" role="alert">
-              {pairErr}
-            </p>
-          )}
-          {pair && (
-            <>
-              <code className="settings-url">{pair.link}</code>
-              <p className="settings-footnote">
-                {pairRemainingLabel(pair.expiresAt, now)}
-                {pairExpired ? '' : PAIR_REGENERATE_NOTE}
+        </SettingsRow>
+      </SettingsGroup>
+
+      <SettingsGroup label={COPY.syncAddDeviceGroup}>
+        <SettingsRow stack title={COPY.syncAddDevice} desc={COPY.syncPairDesc}>
+          <div className="settings-control-stack">
+            <div className="settings-deploy-actions">
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => void createPair()} disabled={pairBusy}>
+                {pairBusy ? COPY.syncAddDeviceWorking : COPY.syncAddDevice}
+              </button>
+            </div>
+            {pairErr && (
+              <p className="settings-form-error" role="alert">
+                {pairErr}
               </p>
-              <div className="settings-deploy-actions">
-                <button type="button" className="btn btn-line btn-sm" onClick={() => void copyPair()}>
-                  {pairCopied ? <IconCheck size={14} /> : <IconCopy size={14} />}
-                  {pairCopied ? COPY.syncPairCopied : COPY.syncPairCopy}
-                </button>
-              </div>
-            </>
-          )}
+            )}
+            {pair && (
+              <>
+                <code className="settings-url">{pair.link}</code>
+                <p className="settings-footnote">
+                  {pairRemainingLabel(pair.expiresAt, now)}
+                  {pairExpired ? '' : PAIR_REGENERATE_NOTE}
+                </p>
+                <div className="settings-deploy-actions">
+                  <button type="button" className="btn btn-line btn-sm" onClick={() => void copyPair()}>
+                    {pairCopied ? <IconCheck size={14} /> : <IconCopy size={14} />}
+                    {pairCopied ? COPY.syncPairCopied : COPY.syncPairCopy}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         </SettingsRow>
       </SettingsGroup>
 
@@ -333,52 +300,6 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
         </div>
       )}
 
-      <SettingsGroup label={COPY.syncAccountGroup}>
-        <SettingsRow
-          stack
-          title={
-            <span className="settings-account">
-              <span className="settings-avatar" aria-hidden="true">
-                {initial}
-              </span>
-              <span className="min-w-0">
-                <span className="settings-account-email">{email}</span>
-                <AccountStatus syncing={sync.syncing} lastSyncAt={sync.lastSyncAt} pending={sync.pending} />
-              </span>
-            </span>
-          }
-          desc={
-            sync.error ? (
-              <span className="settings-inline-error" role="alert">
-                {sync.error}
-              </span>
-            ) : undefined
-          }
-        >
-          <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" className="btn btn-primary btn-sm" onClick={cb.syncNow} disabled={sync.syncing}>
-              {sync.syncing && <IconSync size={14} className="sync-spin" />}
-              {sync.syncing ? COPY.syncSyncing : COPY.syncNow}
-            </button>
-            {onOpenAccount && (
-              <button type="button" className="btn btn-line btn-sm" onClick={onOpenAccount}>
-                {COPY.syncChangePassword}
-              </button>
-            )}
-            <button type="button" className="btn btn-line btn-sm" onClick={() => void cb.exportData()}>
-              {COPY.syncExportData}
-            </button>
-            <button type="button" className="btn btn-line btn-sm" onClick={() => void cb.logout()}>
-              {desktop ? COPY.desktopDisconnect : COPY.logout}
-            </button>
-          </div>
-        </SettingsRow>
-      </SettingsGroup>
-
-      <SettingsGroup label={COPY.syncContentTitle}>
-        <SettingsRow title={COPY.syncContentTitle} desc={COPY.syncContentDesc} />
-      </SettingsGroup>
-
       <div id="settings-sync-devices" className="settings-anchor">
         <SyncDevicesPanel
           label={syncDevicesGroupLabel(sync.devices.length)}
@@ -393,6 +314,43 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
       <div id="settings-sync-backup" className="settings-anchor">
         <SyncBackupPanel sync={sync} onBackup={cb.backupNow} />
       </div>
+
+      <details className="settings-advanced">
+        <summary>{COPY.syncAdvancedSummary}</summary>
+        <div className="settings-advanced-body">
+          <SettingsGroup label={COPY.serverStatusGroup}>
+            <SettingsRow
+              className="is-mobile-stack"
+              title={
+                <span className="settings-server-title">
+                  <span className={`sync-dot${dotClass}`} aria-hidden="true" />
+                  <span className="settings-server-host">{host}</span>
+                </span>
+              }
+              desc={serverDesc}
+            >
+              <span className={`pill${healthOk ? (outdated ? ' is-warn' : '') : ' is-muted'}`} aria-live="polite">
+                {statusPill}
+              </span>
+              <button type="button" className="settings-link" onClick={() => void recheck()} disabled={checking}>
+                {checking ? COPY.connStatusChecking : COPY.serverRecheck}
+              </button>
+            </SettingsRow>
+            <SyncSpaceRow serverUrl={serverUrl} />
+            <SettingsRow title={COPY.connInfoTitle} desc={COPY.connInfoDesc}>
+              <div className="settings-deploy-actions">
+                <button type="button" className="btn btn-line btn-sm" onClick={() => void copyUrl()}>
+                  {copiedUrl ? <IconCheck size={14} /> : <IconCopy size={14} />}
+                  {copiedUrl ? COPY.deployCopied : COPY.connCopyUrl}
+                </button>
+                <button type="button" className="btn btn-line btn-sm" onClick={saveConnFile}>
+                  {COPY.connSaveFile}
+                </button>
+              </div>
+            </SettingsRow>
+          </SettingsGroup>
+        </div>
+      </details>
     </>
   );
 }
