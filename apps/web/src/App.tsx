@@ -33,6 +33,7 @@ import { useDesktopLinks } from './hooks/useDesktopLinks.ts';
 import { useDesktopUpdateStartup } from './hooks/useDesktopUpdate.ts';
 import { isMacDesktop } from './app/desktop.ts';
 import { isTauri } from './app/tauri.ts';
+import type { SettingsPlatform } from './design/platformCopy.ts';
 import { useTagPage } from './hooks/useTagPage.ts';
 import { useHomePage } from './hooks/useHomePage.ts';
 import { useSync } from './hooks/useSync.ts';
@@ -95,6 +96,8 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const [storageFull, setStorageFull] = useState(false);
   const toastTimer = useRef<number | null>(null);
   const isDesktop = store.kind === 'desktop';
+  // 设置页按运行环境区分展示：Tauri 壳为客户端（macOS 单独标明），浏览器为网页版
+  const platform: SettingsPlatform = isTauri() ? (isMacDesktop() ? 'macos' : 'desktop') : 'web';
   useEffect(() => store.subscribeStorage(setStorageFull), [store]);
   useEffect(() => subscribeHistoryDialog(setHistoryNoteId), []);
   // 菜单栏「今日是否已回顾」小标记（M7-05）：桌面端把本地记录同步到托盘；Web 端无托盘不做事
@@ -525,6 +528,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           font={font}
           onFont={setFont}
           desktop={isDesktop}
+          platform={platform}
           tags={tags}
           summary={dataSummary}
           paused={searchOpen}

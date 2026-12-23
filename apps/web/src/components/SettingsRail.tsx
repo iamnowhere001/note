@@ -3,6 +3,7 @@ import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { COPY } from '../design/copy.ts';
 import { DEDUPE_COPY } from '../design/dedupeCopy.ts';
 import { NETWORK_COPY } from '../design/networkCopy.ts';
+import { settingsPlatformLabel, type SettingsPlatform } from '../design/platformCopy.ts';
 import { IconGlobe } from './IconGlobe.tsx';
 import {
   settingsSectionOrder,
@@ -53,6 +54,8 @@ interface Props {
   groups: SettingsNavGroup[];
   active: SettingsSection;
   status: RailStatus;
+  /** 当前运行环境：网页版 / macOS 客户端 / 其他桌面客户端 */
+  platform: SettingsPlatform;
   onSelect: (section: SettingsSection) => void;
   /** 右栏内容区 id：分类按钮 aria-controls 指向它 */
   paneId?: string;
@@ -64,7 +67,7 @@ const FOOT: Record<RailStatus, { title: string; desc: string; icon: typeof IconS
   desktop: { title: COPY.railDesktopTitle, desc: COPY.railDesktopDesc, icon: IconMonitor },
 };
 
-export function SettingsRail({ groups, active, status, onSelect, paneId }: Props) {
+export function SettingsRail({ groups, active, status, platform, onSelect, paneId }: Props) {
   const foot = FOOT[status];
   const FootIcon = foot.icon;
   const railRef = useRef<HTMLElement>(null);
@@ -144,7 +147,10 @@ export function SettingsRail({ groups, active, status, onSelect, paneId }: Props
       <div className="settings-rail-foot">
         <FootIcon size={16} className="settings-rail-foot-icon" />
         <div className="min-w-0">
-          <div className="settings-rail-foot-title">{foot.title}</div>
+          <div className="settings-rail-foot-head">
+            <div className="settings-rail-foot-title">{foot.title}</div>
+            <span className="settings-rail-foot-platform">{settingsPlatformLabel(platform)}</span>
+          </div>
           <div className="settings-rail-foot-desc">{foot.desc} · v{__NOTE_VERSION__}</div>
         </div>
       </div>

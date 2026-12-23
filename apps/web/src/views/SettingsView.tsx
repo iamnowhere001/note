@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { COPY } from '../design/copy.ts';
 import { resolveSettingsSection, settingsSectionFromHash, visibleSettingsSections, type SettingsSection } from '../domain/prefs/settingsNav.ts';
 import type { FontPrefs } from '../domain/prefs/fontPrefs.ts';
+import type { SettingsPlatform } from '../design/platformCopy.ts';
 import type { TagCount } from '../domain/notes/view.ts';
 import type { DataSummary, SettingsCallbacks, SyncUiState, ThemeMode } from '../types.ts';
 import { AccountSecurityPanel } from '../components/AccountSecurityPanel.tsx';
@@ -33,6 +34,8 @@ interface Props {
   cb: SettingsCallbacks;
   /** 桌面端本地模式：不显示服务器/登录，也不发网络请求 */
   desktop?: boolean;
+  /** 当前运行环境（网页版 / macOS 客户端 / 其他桌面客户端）：决定平台标识与网页版下载引导 */
+  platform: SettingsPlatform;
   /** 回顾偏好里的范围标签候选 */
   tags?: TagCount[];
   /** 导入导出 / 缓存页共用的本机卡片与附件数量 */
@@ -50,6 +53,7 @@ export function SettingsView({
   sync,
   cb,
   desktop = false,
+  platform,
   tags = [],
   summary = EMPTY_SUMMARY,
   onClose,
@@ -104,7 +108,14 @@ export function SettingsView({
         aria-label={COPY.settingsTitle}
         tabIndex={-1}
       >
-        <SettingsRail groups={groups} active={active} status={status} onSelect={setSection} paneId="settings-pane" />
+        <SettingsRail
+          groups={groups}
+          active={active}
+          status={status}
+          platform={platform}
+          onSelect={setSection}
+          paneId="settings-pane"
+        />
         <section ref={paneRef} id="settings-pane" className="settings-pane" aria-labelledby="settings-pane-title">
           <header className="settings-pane-head">
             <div className="min-w-0">
@@ -123,7 +134,13 @@ export function SettingsView({
           </header>
           <div key={active} className="settings-pane-body animate-in">
             {active === 'general' && (
-              <SettingsAppearance theme={theme} font={font} onTheme={cb.setTheme} onFont={onFont} />
+              <SettingsAppearance
+                theme={theme}
+                font={font}
+                onTheme={cb.setTheme}
+                onFont={onFont}
+                platform={platform}
+              />
             )}
             {active === 'smart' && <SettingsSmart />}
             {active === 'shortcuts' && <SettingsShortcuts desktop={desktop} />}
@@ -134,13 +151,15 @@ export function SettingsView({
             {active === 'review' && <SettingsReview tags={tags} />}
             {active === 'transfer' && <SettingsTransfer cb={cb} summary={summary} />}
             {active === 'dedupe' && <SettingsDedupe cb={cb} summary={summary} />}
-            {active === 'storage' && <SettingsStorage cb={cb} summary={summary} cloud={loggedIn} />}
+            {active === 'storage' && (
+              <SettingsStorage cb={cb} summary={summary} cloud={loggedIn} platform={platform} />
+            )}
             {active === 'account' && (
               <AccountSecurityPanel baseUrl={accountBaseUrl} onChangePassword={cb.changePassword} onDeleteAccount={cb.deleteAccount} />
             )}
             {active === 'changelog' && <SettingsChangelog />}
             {active === 'about' && (
-              <SettingsAbout desktop={desktop} onOpenChangelog={() => setSection('changelog')} />
+              <SettingsAbout desktop={desktop} platform={platform} onOpenChangelog={() => setSection('changelog')} />
             )}
           </div>
         </section>

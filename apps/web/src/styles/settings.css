@@ -131,11 +131,33 @@
     color: var(--accent);
   }
 
+  .settings-rail-foot-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+  }
+
   .settings-rail-foot-title {
     font-size: 12px;
     font-weight: 600;
     line-height: 1.5;
     color: var(--ink);
+  }
+
+  /* 平台标识：区分网页版与桌面客户端（macOS 单独标明） */
+  .settings-rail-foot-platform {
+    flex: none;
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1px solid var(--line-hair);
+    background: color-mix(in srgb, var(--surface) 70%, transparent);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted);
+    white-space: nowrap;
   }
 
   .settings-rail-foot-desc {

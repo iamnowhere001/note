@@ -1,6 +1,7 @@
 /** 设置 · 快捷键：速查表（键帽与全局快捷键保持一致）+ 桌面端全局快捷键自定义 */
 import { useState } from 'react';
 import { COPY } from '../design/copy.ts';
+import { PLATFORM_COPY } from '../design/platformCopy.ts';
 import {
   CAPTURE_SHORTCUT_PRESETS,
   captureShortcutLabel,
@@ -77,7 +78,10 @@ export function SettingsShortcuts({ desktop }: { desktop: boolean }) {
 
   return (
     <>
-      <SettingsGroup label={COPY.scGroupGlobal} footnote={COPY.scHint}>
+      <SettingsGroup
+        label={COPY.scGroupGlobal}
+        footnote={desktop ? COPY.scHint : `${COPY.scHint}\n${PLATFORM_COPY.scWebGlobalHint}`}
+      >
         {rows.global.map((row) => (
           <SettingsRow key={row.label} title={row.label}>
             <Keys chords={row.chords} />

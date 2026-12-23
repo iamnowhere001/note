@@ -25,7 +25,6 @@ export const NETWORK_COPY = {
   privacyDataDesc: '卡片与图片只保存在本机和你的服务器；搜索、标签与本机智能都在设备上计算。',
   privacyDataBadge: '本机 + 你的服务器',
   proxyLabel: '网络代理',
-  proxyDesc: '网页版由浏览器沿用系统代理，桌面端沿用系统网络设置；应用不单独保存代理地址。',
   proxyBadge: '跟随系统',
   imageBlockedTitle: '网络图片',
   imageBlockedAction: '点击加载',

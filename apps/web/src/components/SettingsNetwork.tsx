@@ -1,6 +1,7 @@
 /** 设置 · 网络与隐私：联网开关（自动加载网络图片、自动检查更新）、隐私边界只读说明与网络代理说明 */
 import { useEffect, useState } from 'react';
 import { NETWORK_COPY } from '../design/networkCopy.ts';
+import { PLATFORM_COPY } from '../design/platformCopy.ts';
 import { isMobileClient } from '../domain/about/update.ts';
 import {
   readAutoCheckUpdates,
@@ -77,7 +78,10 @@ export function SettingsNetwork({ desktop }: Props) {
       </SettingsGroup>
 
       <SettingsGroup>
-        <SettingsRow title={NETWORK_COPY.proxyLabel} desc={NETWORK_COPY.proxyDesc}>
+        <SettingsRow
+          title={NETWORK_COPY.proxyLabel}
+          desc={desktop ? PLATFORM_COPY.proxyDescDesktop : PLATFORM_COPY.proxyDescWeb}
+        >
           <span className="pill is-muted">{NETWORK_COPY.proxyBadge}</span>
         </SettingsRow>
       </SettingsGroup>

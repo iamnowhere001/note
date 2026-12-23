@@ -2,6 +2,13 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { fetchLatestVersion } from '../api/version.ts';
 import { NETWORK_COPY } from '../design/networkCopy.ts';
+import {
+  CLIENT_DOWNLOAD_URL,
+  PLATFORM_COPY,
+  isWebPlatform,
+  settingsPlatformLabel,
+  type SettingsPlatform,
+} from '../design/platformCopy.ts';
 import { readAutoCheckUpdates } from '../domain/prefs/networkPrefs.ts';
 import { useAutoCheckUpdates } from '../hooks/useNetworkPrefs.ts';
 import {
@@ -80,6 +87,8 @@ type MobileCheckState = 'idle' | 'checking' | 'latest' | 'available' | 'unknown'
 
 interface Props {
   desktop: boolean;
+  /** 当前运行环境：网页版才展示下载客户端引导 */
+  platform: SettingsPlatform;
   onOpenChangelog: () => void;
 }
 
@@ -229,8 +238,9 @@ function DesktopUpdateRow({ autoCheck }: { autoCheck: boolean }) {
   );
 }
 
-export function SettingsAbout({ desktop, onOpenChangelog }: Props) {
+export function SettingsAbout({ desktop, platform, onOpenChangelog }: Props) {
   const mobile = isMobileClient();
+  const web = isWebPlatform(platform);
   const canCheckMobile = !desktop && mobile;
   const autoCheck = useAutoCheckUpdates();
   const [state, setState] = useState<MobileCheckState>(canCheckMobile && readAutoCheckUpdates() ? 'checking' : 'idle');
@@ -286,9 +296,11 @@ export function SettingsAbout({ desktop, onOpenChangelog }: Props) {
           {COPY.appName}
           <span className="settings-about-dot">.</span>
         </div>
-        <div className="settings-about-version">{aboutVersionLabel(__NOTE_VERSION__)}</div>
+        <div className="settings-about-version">
+          {aboutVersionLabel(__NOTE_VERSION__)} · {settingsPlatformLabel(platform)}
+        </div>
         <p className="settings-about-tagline">{COPY.aboutTagline}</p>
-        {!desktop && !mobile && <p className="settings-footnote">{COPY.aboutWebNote}</p>}
+        {web && !mobile && <p className="settings-footnote">{COPY.aboutWebNote}</p>}
       </div>
 
       {desktop && <DesktopUpdateRow autoCheck={autoCheck} />}
@@ -309,6 +321,16 @@ export function SettingsAbout({ desktop, onOpenChangelog }: Props) {
             >
               {state === 'checking' ? COPY.aboutCheckCheckingButton : COPY.aboutCheckButton}
             </button>
+          </SettingsRow>
+        </SettingsGroup>
+      )}
+
+      {web && !mobile && (
+        <SettingsGroup label={PLATFORM_COPY.clientGroup}>
+          <SettingsRow title={PLATFORM_COPY.aboutClientTitle} desc={PLATFORM_COPY.aboutClientDesc}>
+            <a className="btn btn-primary btn-sm" href={CLIENT_DOWNLOAD_URL} target="_blank" rel="noreferrer">
+              {PLATFORM_COPY.aboutClientAction}
+            </a>
           </SettingsRow>
         </SettingsGroup>
       )}

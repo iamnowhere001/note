@@ -1,6 +1,7 @@
 /** 设置 · 缓存：本机存储占用、持久存储保护、图片缓存与本地数据清空 */
 import { useRef, useState } from 'react';
 import { COPY } from '../design/copy.ts';
+import { PLATFORM_COPY, isWebPlatform, type SettingsPlatform } from '../design/platformCopy.ts';
 import {
   dataClearedLabel,
   dataExportedFile,
@@ -26,9 +27,11 @@ interface Props {
   summary: DataSummary;
   /** 已连接云端账号：清空本地数据后可重新拉取；否则是唯一的本地副本，需要更强的确认提示 */
   cloud: boolean;
+  /** 缓存页存储说明按运行环境区分（网页版写浏览器，客户端写本机数据库） */
+  platform: SettingsPlatform;
 }
 
-export function SettingsStorage({ cb, summary, cloud }: Props) {
+export function SettingsStorage({ cb, summary, cloud, platform }: Props) {
   const [tick, setTick] = useState(0);
   const facts = useStorageFacts(tick);
   const reload = () => setTick((n) => n + 1);
@@ -48,6 +51,7 @@ export function SettingsStorage({ cb, summary, cloud }: Props) {
   const [backupNote, setBackupNote] = useState<string | null>(null);
   const [backupError, setBackupError] = useState<string | null>(null);
 
+  const web = isWebPlatform(platform);
   const percent = storageUsedPercent(facts.usage, facts.quota);
   const usageKnown = facts.usage !== null;
   const quotaKnown = facts.quota !== null && facts.quota > 0;
@@ -144,7 +148,11 @@ export function SettingsStorage({ cb, summary, cloud }: Props) {
             <div className="min-w-0">
               <div className="settings-storage-title">{COPY.storageUsageLabel}</div>
               <div className="settings-storage-used tabular" aria-live="polite">
-                {usageKnown ? storageUsedLabel(formatStorageBytes(usedBytes)) : COPY.storageUsageUnknown}
+                {usageKnown
+                  ? storageUsedLabel(formatStorageBytes(usedBytes))
+                  : web
+                    ? COPY.storageUsageUnknown
+                    : PLATFORM_COPY.storageUsageUnknownDesktop}
               </div>
               {quotaKnown && (
                 <div className="settings-storage-sub tabular">{storageQuotaLabel(formatStorageBytes(facts.quota ?? 0))}</div>
@@ -173,7 +181,9 @@ export function SettingsStorage({ cb, summary, cloud }: Props) {
               {storageImageChip(facts.imageCount, formatStorageBytes(facts.imageBytes ?? 0))}
             </span>
           </div>
-          <p className="settings-footnote settings-storage-tip">{COPY.storageUsageHint}</p>
+          <p className="settings-footnote settings-storage-tip">
+            {web ? COPY.storageUsageHint : PLATFORM_COPY.storageUsageHintDesktop}
+          </p>
         </div>
 
         {facts.persistSupported && (
