@@ -295,6 +295,58 @@ fn apply_ops_batch_matches_sequential_apply_op() {
 }
 
 #[test]
+fn nested_transaction_error_rolls_back_only_inner_and_resets_depth() {
+    let mut db = LocalDb::open_in_memory().unwrap();
+    db.transaction(|db| {
+        let inner: Result<(), LocalDbError> = db.transaction(|db| {
+            db.put_note(&note("tmp", "临时 #脏标签"))?;
+            Err(LocalDbError::Other("inner boom".to_string()))
+        });
+        assert!(inner.is_err());
+        db.put_note(&note("keep", "保留 #好标签"))?;
+        Ok(())
+    })
+    .unwrap();
+    assert!(db.get_note("tmp").unwrap().is_none());
+    assert!(db.get_note("keep").unwrap().is_some());
+    let mut tags: Vec<String> = db.list_tags().unwrap().into_iter().map(|t| t.key).collect();
+    tags.sort();
+    assert_eq!(tags, vec!["好标签".to_string()]);
+    // 失败后嵌套深度归零：后续公共写入仍能独立提交与回滚
+    assert!(db
+        .transaction::<()>(|db| {
+            db.put_note(&note("tmp2", "再临时"))?;
+            Err(LocalDbError::Other("boom".to_string()))
+        })
+        .is_err());
+    assert!(db.get_note("tmp2").unwrap().is_none());
+    db.put_note(&note("after", "恢复")).unwrap();
+    assert!(db.get_note("after").unwrap().is_some());
+}
+
+#[test]
+fn search_ascii_fast_path_and_prefix_tags_match_brute_force() {
+    let mut db = LocalDb::open_in_memory().unwrap();
+    let mut notes = vec![
+        note("a", "ASCII Sleep Quality #Health"),
+        note("b", "全角ｓｌｅｅｐ测试 #健康"),
+        note("c", "普通卡片 #健康/睡眠/深睡"),
+    ];
+    notes[1].created_at += 10;
+    notes[2].created_at += 20;
+    for n in &notes {
+        db.put_note(n).unwrap();
+    }
+    for q in ["sleep", "SLEEP", "ｓｌｅｅｐ", "#健康", "#健康/*", "健康"] {
+        let got: Vec<String> = db.search_notes(q).unwrap().into_iter().map(|h| h.note.id).collect();
+        let want: Vec<String> = brute_search(&notes, q).into_iter().map(|h| h.note.id).collect();
+        assert_eq!(got, want, "query={q}");
+    }
+    let only_tag = db.search_notes("#健康/*").unwrap();
+    assert!(only_tag.iter().all(|h| h.score == 0), "无关键词时分数应为 0");
+}
+
+#[test]
 fn update_and_delete_only_clean_own_orphan_tags() {
     let mut db = LocalDb::open_in_memory().unwrap();
     db.put_note(&note("a", "甲 #共享 #旧标签")).unwrap();

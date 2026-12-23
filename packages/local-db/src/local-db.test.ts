@@ -456,3 +456,93 @@ describe('数据库索引与写入热路径（M48-01 / ADR-0031）', () => {
     expect(db.listTags().map((t) => t.key)).toEqual(['新标签']);
   });
 });
+
+describe('LocalDb 批量写入与保存点复用', () => {
+  it('runBatch 整批一次外层事务，逐条失败回滚自身且不影响其他操作', async () => {
+    const inner = await openSqliteWasm(':memory:');
+    let ftsInserts = 0;
+    const exec: SqlExecutor = {
+      exec: (sql) => inner.exec(sql),
+      all: (sql, params) => inner.all(sql, params),
+      allArrays: inner.allArrays ? (sql, params) => inner.allArrays!(sql, params) : undefined,
+      run: (sql, params) => {
+        if (sql.includes('INSERT INTO notes_fts')) {
+          ftsInserts += 1;
+          if (ftsInserts === 2) throw new Error('模拟写入失败');
+        }
+        return inner.run(sql, params);
+      },
+    } as SqlExecutor;
+    const db = new LocalDb(exec);
+    const results = db.runBatch([
+      () => db.putNote(note('a', { content: '正常 A' })),
+      () => db.putNote(note('b', { content: '坏卡片 #坏标签' })),
+      () => db.putNote(note('c', { content: '正常 C #好标签' })),
+    ]);
+    expect(results.map((r) => r.ok)).toEqual([true, false, true]);
+    expect(db.listNotes().map((n) => n.id).sort()).toEqual(['a', 'c']);
+    expect(db.getNote('b')).toBeNull();
+    expect(db.listTags().map((t) => t.key)).toEqual(['好标签']);
+  });
+
+  it('runBatch 单条不额外包外层，嵌套保存点名称按深度复用', async () => {
+    const calls: string[] = [];
+    const spy = (inner: SqlExecutor): SqlExecutor => {
+      const out: SqlExecutor = {
+        exec: (sql) => {
+          calls.push(sql);
+          inner.exec(sql);
+        },
+        all: (sql, params) => {
+          calls.push(sql);
+          return inner.all(sql, params);
+        },
+        run: (sql, params) => {
+          calls.push(sql);
+          return inner.run(sql, params);
+        },
+      };
+      if (inner.allArrays) {
+        const allArrays = inner.allArrays.bind(inner);
+        out.allArrays = (sql, params) => {
+          calls.push(sql);
+          return allArrays(sql, params);
+        };
+      }
+      if (inner.close) out.close = () => inner.close?.();
+      return out;
+    };
+    const db = new LocalDb(spy(await openSqliteWasm(':memory:')));
+    calls.length = 0;
+    db.runBatch([() => db.putNote(note('single'))]);
+    const sp = calls.filter((sql) => /^(?:SAVEPOINT|RELEASE|ROLLBACK)/.test(sql));
+    expect(sp).toEqual(['SAVEPOINT note_sp_0', 'RELEASE note_sp_0']);
+    calls.length = 0;
+    const results = db.runBatch([
+      () => db.putNote(note('a')),
+      () => db.putNote(note('b')),
+      () => db.putNote(note('c')),
+    ]);
+    expect(results.every((r) => r.ok)).toBe(true);
+    const names = calls
+      .filter((sql) => /^(?:SAVEPOINT|RELEASE)/.test(sql))
+      .map((sql) => sql.split(' ')[1]);
+    expect(new Set(names)).toEqual(new Set(['note_sp_0', 'note_sp_1']));
+  });
+
+  it('runBatch 中一条抛错继续执行后续任务，且嵌套事务回滚仍生效', async () => {
+    const db = await openDb();
+    const results = db.runBatch<number | void>([
+      () => db.transaction(() => {
+        db.putNote(note('tmp', { content: '临时卡' }));
+        throw new Error('inner boom');
+      }),
+      () => db.putNote(note('keep', { content: '保留卡' })),
+      () => db.getNote('keep')?.content.length,
+    ]);
+    expect(results[0]).toMatchObject({ ok: false });
+    expect(results[1]).toEqual({ ok: true, value: undefined });
+    expect(results[2]).toEqual({ ok: true, value: 3 });
+    expect(db.listNotes().map((n) => n.id)).toEqual(['keep']);
+  });
+});

@@ -12,6 +12,9 @@ const MAX_LEVELS: usize = 4;
 const MAX_CHARS: usize = 32;
 
 pub fn tag_name_key(name: &str) -> String {
+    if name.is_ascii() {
+        return name.to_ascii_lowercase();
+    }
     name.nfkc().collect::<String>().to_lowercase()
 }
 
@@ -104,6 +107,9 @@ fn scan_tag_body(chars: &[char], start: usize) -> usize {
 }
 
 pub fn parse_tags(content: &str) -> Vec<TagRef> {
+    if !content.contains('#') {
+        return Vec::new();
+    }
     let chars: Vec<char> = content.chars().collect();
     let mut tags = Vec::new();
     let mut i = 0usize;

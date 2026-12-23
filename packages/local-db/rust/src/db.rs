@@ -16,13 +16,32 @@ use crate::types::{
 
 pub struct LocalDb {
     conn: Connection,
-    savepoint_seq: u32,
+    tx_depth: u32,
 }
+
+const SAVEPOINT_SQL: [&str; 4] = [
+    "SAVEPOINT note_sp_0",
+    "SAVEPOINT note_sp_1",
+    "SAVEPOINT note_sp_2",
+    "SAVEPOINT note_sp_3",
+];
+const RELEASE_SQL: [&str; 4] = [
+    "RELEASE note_sp_0",
+    "RELEASE note_sp_1",
+    "RELEASE note_sp_2",
+    "RELEASE note_sp_3",
+];
+const ROLLBACK_SQL: [&str; 4] = [
+    "ROLLBACK TO note_sp_0",
+    "ROLLBACK TO note_sp_1",
+    "ROLLBACK TO note_sp_2",
+    "ROLLBACK TO note_sp_3",
+];
 
 impl LocalDb {
     pub fn open_in_memory() -> Result<Self, LocalDbError> {
         let conn = Connection::open_in_memory()?;
-        let db = Self { conn, savepoint_seq: 0 };
+        let db = Self { conn, tx_depth: 0 };
         apply_migrations(&db.conn)?;
         Ok(db)
     }
@@ -48,7 +67,7 @@ impl LocalDb {
         conn.execute_batch(
             "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA temp_store = MEMORY; PRAGMA cache_size = -8000;",
         )?;
-        let db = Self { conn, savepoint_seq: 0 };
+        let db = Self { conn, tx_depth: 0 };
         apply_migrations(&db.conn)?;
         Ok(db)
     }
@@ -57,22 +76,41 @@ impl LocalDb {
         Ok(schema_version(&self.conn)?)
     }
 
-    /// 保存点事务：可嵌套；异常回滚到保存点并继续抛出。
+    /// 保存点事务：可嵌套；异常回滚到保存点并继续抛出。按嵌套深度复用缓存语句，避免每次重编译。
     pub fn transaction<T>(
         &mut self,
         f: impl FnOnce(&mut Self) -> Result<T, LocalDbError>,
     ) -> Result<T, LocalDbError> {
-        let name = format!("note_sp_{}", self.savepoint_seq);
-        self.savepoint_seq = self.savepoint_seq.wrapping_add(1);
-        self.conn.execute_batch(&format!("SAVEPOINT {name}"))?;
+        let depth = self.tx_depth;
+        self.tx_depth = depth + 1;
+        let idx = depth as usize;
+        let dynamic = if idx >= SAVEPOINT_SQL.len() {
+            Some((
+                format!("SAVEPOINT note_sp_{depth}"),
+                format!("RELEASE note_sp_{depth}"),
+                format!("ROLLBACK TO note_sp_{depth}"),
+            ))
+        } else {
+            None
+        };
+        let savepoint = dynamic.as_ref().map(|s| s.0.as_str()).unwrap_or(SAVEPOINT_SQL[idx]);
+        let release = dynamic.as_ref().map(|s| s.1.as_str()).unwrap_or(RELEASE_SQL[idx]);
+        let rollback = dynamic.as_ref().map(|s| s.2.as_str()).unwrap_or(ROLLBACK_SQL[idx]);
+        if let Err(err) = self.conn.prepare_cached(savepoint).and_then(|mut s| s.execute([])) {
+            self.tx_depth = depth;
+            return Err(err.into());
+        }
         match f(self) {
             Ok(value) => {
-                self.conn.execute_batch(&format!("RELEASE {name}"))?;
+                let committed = self.conn.prepare_cached(release).and_then(|mut s| s.execute([]));
+                self.tx_depth = depth;
+                committed?;
                 Ok(value)
             }
             Err(err) => {
-                let _ = self.conn.execute_batch(&format!("ROLLBACK TO {name}"));
-                let _ = self.conn.execute_batch(&format!("RELEASE {name}"));
+                let _ = self.conn.prepare_cached(rollback).and_then(|mut s| s.execute([]));
+                let _ = self.conn.prepare_cached(release).and_then(|mut s| s.execute([]));
+                self.tx_depth = depth;
                 Err(err)
             }
         }
@@ -322,15 +360,10 @@ fn put_note_inner(conn: &Connection, note: &LocalNote) -> Result<(), LocalDbErro
             |r| r.get(0),
         )
         .optional()?;
-    upsert_note_row(conn, note)?;
+    let rowid = upsert_note_row(conn, note)?;
     // 只有正文变化才重建 FTS 与标签索引；置顶/回收站/同步元数据更新跳过派生写入
     if previous.as_deref() != Some(note.content.as_str()) {
-        let rowid: Option<i64> = conn
-            .query_row("SELECT rowid FROM notes WHERE id = ?1", params![note.id], |r| r.get(0))
-            .optional()?;
-        if let Some(rid) = rowid {
-            reindex_note(conn, rid, &note.id, &note.content)?;
-        }
+        reindex_note(conn, rowid, &note.id, &note.content)?;
     }
     Ok(())
 }
@@ -389,8 +422,8 @@ fn cleanup_orphan_tags(conn: &Connection, candidates: &[String]) -> Result<(), L
     Ok(())
 }
 
-fn upsert_note_row(conn: &Connection, note: &LocalNote) -> Result<(), LocalDbError> {
-    conn.execute(
+fn upsert_note_row(conn: &Connection, note: &LocalNote) -> Result<i64, LocalDbError> {
+    let rowid: i64 = conn.query_row(
         "INSERT INTO notes (
            id, content, created_at, client_created_at, updated_at, pinned, deleted_at,
            conflict_of, attachments_json, server_rev, dirty, local_edit_seq, never_synced,
@@ -409,7 +442,8 @@ fn upsert_note_row(conn: &Connection, note: &LocalNote) -> Result<(), LocalDbErr
            dirty = excluded.dirty,
            local_edit_seq = excluded.local_edit_seq,
            never_synced = excluded.never_synced,
-           unlock_at = excluded.unlock_at",
+           unlock_at = excluded.unlock_at
+         RETURNING rowid",
         params![
             note.id,
             note.content,
@@ -427,8 +461,9 @@ fn upsert_note_row(conn: &Connection, note: &LocalNote) -> Result<(), LocalDbErr
             note.unlock_at,
             note.server_rev
         ],
+        |r| r.get(0),
     )?;
-    Ok(())
+    Ok(rowid)
 }
 
 fn reindex_note(conn: &Connection, rowid: i64, note_id: &str, content: &str) -> Result<(), LocalDbError> {

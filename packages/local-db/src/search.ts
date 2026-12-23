@@ -67,15 +67,26 @@ function cachedNormalized(content: string): string {
   return memoPut(normalizedCache, content, normalizeText(content));
 }
 
-function hasTag(content: string, tagQuery: string): boolean {
-  const raw = tagNameKey(tagQuery.replace(/^#/, ''));
-  const prefix = raw.endsWith('/*');
-  const key = prefix ? raw.slice(0, -2) : raw;
-  return cachedTags(content).some((t) => (prefix ? t.key === key || t.key.startsWith(`${key}/`) : t.key === key));
+interface TagFilter {
+  prefix: boolean;
+  key: string;
 }
 
-function matchesFilters(note: LocalNote, f: SearchFilters): boolean {
-  if (f.tag !== null && !hasTag(note.content, f.tag)) return false;
+/** 标签查询解析一次供全部候选复用（避免每张卡片重复 NFKC/小写归一） */
+function compileTagFilter(tagQuery: string): TagFilter {
+  const raw = tagNameKey(tagQuery.replace(/^#/, ''));
+  const prefix = raw.endsWith('/*');
+  return { prefix, key: prefix ? raw.slice(0, -2) : raw };
+}
+
+function hasTag(content: string, filter: TagFilter): boolean {
+  return cachedTags(content).some((t) =>
+    filter.prefix ? t.key === filter.key || t.key.startsWith(`${filter.key}/`) : t.key === filter.key,
+  );
+}
+
+function matchesFilters(note: LocalNote, f: SearchFilters, tagFilter: TagFilter | null): boolean {
+  if (tagFilter !== null && !hasTag(note.content, tagFilter)) return false;
   if (f.hasImage && note.attachmentIds.length === 0) return false;
   if (f.pinnedOnly && !note.pinned) return false;
   if (f.after !== null && startOfLocalDay(note.createdAt) < f.after) return false;
@@ -101,10 +112,11 @@ export function searchNotesInDb(exec: SqlExecutor, query: string): SearchHit[] {
   // f.terms 为空时 plan.fts 必为 null，直接走一次全表未删除卡片，不再重复查询
   const pool = plan.fts !== null ? ftsCandidates(exec, plan.fts) : activeNotes(exec);
   const regexes = f.terms.map((t) => new RegExp(t.replace(ESCAPE_RE, '\\$&'), 'giu'));
+  const tagFilter = f.tag !== null ? compileTagFilter(f.tag) : null;
 
   const hits: SearchHit[] = [];
   for (const note of pool) {
-    if (!matchesFilters(note, f)) continue;
+    if (!matchesFilters(note, f, tagFilter)) continue;
     if (f.terms.length > 0 && !matchesPostFilter(cachedNormalized(note.content), plan.terms)) continue;
     hits.push({ note, score: scoreOf(note.content, regexes) });
   }

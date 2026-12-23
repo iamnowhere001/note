@@ -20,6 +20,8 @@ export class SqliteWorkerClient {
   private readonly worker: SqliteWorkerPort;
   private nextId = 1;
   private readonly pending = new Map<number, PendingCall>();
+  private readonly opQueue: StoreOp[] = [];
+  private flushScheduled = false;
   onStorageEvent: ((full: boolean) => void) | null = null;
   private closed = false;
 
@@ -50,8 +52,7 @@ export class SqliteWorkerClient {
     }
   }
 
-  private call(req: WorkerRequestInput): Promise<WorkerResponse> {
-    if (this.closed) return Promise.reject(new Error('本地库已关闭'));
+  private post(req: WorkerRequestInput): Promise<WorkerResponse> {
     const id = this.nextId;
     this.nextId += 1;
     return new Promise((resolve, reject) => {
@@ -60,18 +61,45 @@ export class SqliteWorkerClient {
     });
   }
 
+  private call(req: WorkerRequestInput): Promise<WorkerResponse> {
+    if (this.closed) return Promise.reject(new Error('本地库已关闭'));
+    // 写后队列尚未冲刷时，先按顺序把积压写操作发出，保证「写后立即读/搜」不越过写操作
+    if (req.type !== 'batch' && this.opQueue.length > 0) this.flushOpsNow();
+    return this.post(req);
+  }
+
+  /** 同一事件循环（微任务窗口）内的多条写入合并为一次 Worker batch 请求 */
+  private flushOpsNow(): void {
+    this.flushScheduled = false;
+    if (this.closed || this.opQueue.length === 0) return;
+    const ops = this.opQueue.splice(0, this.opQueue.length);
+    void this.post({ type: 'batch', ops }).then(
+      (res) => {
+        if (!res.ok) return;
+        for (const result of res.results ?? []) {
+          this.onStorageEvent?.(result.ok ? false : result.storageFull);
+        }
+      },
+      () => undefined,
+    );
+  }
+
   async init(capacityEntries: number, legacyRaw: string | null): Promise<{ snapshot: SnapshotData; migrated: boolean; capacity: number }> {
     const res = await this.call({ type: 'init', capacityEntries, legacyRaw });
     if (!res.ok || !res.snapshot) throw new Error(res.ok ? '本地库初始化缺少快照' : res.message);
     return { snapshot: res.snapshot, migrated: res.migrated === true, capacity: res.capacity ?? 0 };
   }
 
-  /** 写后队列：立即发往 worker，不阻塞 UI；错误由 onStorageEvent 通知 */
+  /** 写后队列：立即入队、微任务内合并发往 worker，不阻塞 UI；错误由 onStorageEvent 通知 */
   sendOp(op: StoreOp): void {
-    this.call({ type: 'op', op }).then(
-      () => undefined,
-      () => undefined,
-    );
+    if (this.closed) return;
+    this.opQueue.push(op);
+    if (this.flushScheduled) return;
+    this.flushScheduled = true;
+    queueMicrotask(() => {
+      if (!this.flushScheduled) return;
+      this.flushOpsNow();
+    });
   }
 
   async search(query: string): Promise<SearchHitData[]> {
@@ -93,6 +121,8 @@ export class SqliteWorkerClient {
 
   close(): void {
     if (this.closed) return;
+    // 已入队但尚未冲刷的写操作先送出，再关闭 worker，避免退出前丢掉同 tick 的写入
+    if (this.opQueue.length > 0) this.flushOpsNow();
     this.closed = true;
     this.rejectPending('本地库已关闭');
     try {

@@ -51,7 +51,7 @@ import type { WebNoteStore } from './store/web-store.ts';
 import { useStableTagTree } from './hooks/useStableTagTree.ts';
 import { computeStats, dataSummaryOf, dateKey, findTagNode, notesOnDate, tagAncestors, tagCounts } from './domain/notes/view.ts';
 import { heatmap } from './domain/notes/heat.ts';
-import { sealedNotes, visibleNotes } from './domain/notes/capsules.ts';
+import { capsuleClock, sealedNotes, visibleNotes } from './domain/notes/capsules.ts';
 import { filterByCategory, countByCategory } from './domain/notes/categoryFilter.ts';
 import { onThisDayCount, onThisDayGroups } from './domain/notes/onThisDay.ts';
 import { subscribeHistoryDialog } from './domain/notes/historyOpen.ts';
@@ -141,8 +141,8 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   } = sync;
 
   const notes = useNotesSnapshot(store, version);
-  // 分钟时钟只在展示「今天/昨天」等按日信息时影响派生；无时间胶囊时每分钟不重算可见集
-  const capsuleNow = useMemo(() => (notes.some((n) => n.unlockAt != null) ? now : 0), [notes, now]);
+  // 分钟时钟只在跨过某个胶囊解锁时刻时改变代表值；无胶囊时恒为 0，避免每分钟重算可见集与全部派生统计
+  const capsuleNow = useMemo(() => capsuleClock(notes, now), [notes, now]);
   const dayNow = useMemo(() => {
     const d = new Date(now);
     d.setHours(0, 0, 0, 0);

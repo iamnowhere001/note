@@ -1,5 +1,5 @@
 /** 时间胶囊的日期换算与展示（M8-02 / ADR-0016）。日期一律按本地自然日零点。 */
-import { isSealed, isUnlocked, type CapsuleLike } from '@note/core';
+import { isSealed, isUnlocked, unlockAtOf, type CapsuleLike } from '@note/core';
 import { startOfLocalDay } from './view.ts';
 
 /** 本地日期字符串 YYYY-MM-DD → 当天零点毫秒；非法返回 null */
@@ -38,6 +38,27 @@ export function resolveCapsuleUnlockAt(date: string, now: number): { ok: true; u
   if (at === null) return { ok: false, reason: 'missing' };
   if (at <= now) return { ok: false, reason: 'past' };
   return { ok: true, unlockAt: at };
+}
+
+/**
+ * 时间胶囊可见性的稳定时钟：同一组已解锁/封存边界内返回恒定值。
+ * 分钟时钟变化但没有胶囊跨过解锁时刻时，下游可见集与派生统计不必重算。
+ */
+export function capsuleClock<T extends CapsuleLike>(notes: T[], now: number): number {
+  let maxUnlocked: number | null = null;
+  let minSealed: number | null = null;
+  for (const n of notes) {
+    const at = unlockAtOf(n);
+    if (at === null) continue;
+    if (at <= now) {
+      if (maxUnlocked === null || at > maxUnlocked) maxUnlocked = at;
+    } else if (minSealed === null || at < minSealed) {
+      minSealed = at;
+    }
+  }
+  // 用最早封存时刻前一毫秒作代表值：晚于所有已解锁、早于所有封存，且不随 now 抖动
+  if (minSealed !== null) return minSealed - 1;
+  return maxUnlocked ?? 0;
 }
 
 export function visibleNotes<T extends CapsuleLike>(notes: T[], now: number): T[] {

@@ -11,7 +11,7 @@ import {
   type WasmSqlite3Like,
 } from '@note/local-db';
 import { importLocalSnapshot } from '@note/local-db';
-import type { StoreOp, SnapshotData, WorkerRequest, WorkerResponse } from './sqlite-protocol.ts';
+import type { StoreOp, StoreOpOutcome, SnapshotData, WorkerRequest, WorkerResponse } from './sqlite-protocol.ts';
 
 interface PoolLike {
   OpfsSAHPoolDb: new (filename: string) => WasmDbLike;
@@ -74,6 +74,22 @@ function applyOp(local: LocalDb, op: StoreOp): number | undefined {
   }
 }
 
+function errorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message : fallback;
+}
+
+/** 批量写入共享一次外层提交，逐条失败仍只影响自身并保留各自错误结果 */
+function applyBatch(local: LocalDb, ops: StoreOp[]): StoreOpOutcome[] {
+  return local.runBatch(ops.map((op) => () => applyOp(local, op))).map((result): StoreOpOutcome => {
+    if (result.ok) return result.value === undefined ? { ok: true } : { ok: true, cleared: result.value };
+    return {
+      ok: false,
+      storageFull: isStorageFullError(result.error),
+      message: errorMessage(result.error, '本地库操作失败'),
+    };
+  });
+}
+
 async function initDb(capacityEntries: number): Promise<void> {
   const url = new URL('/sqlite-wasm/index.mjs', self.location.origin).href;
   const mod = (await import(/* @vite-ignore */ url)) as { default: () => Promise<Sqlite3Like> };
@@ -105,6 +121,8 @@ ctx.onmessage = (ev) => {
     if (req.type === 'op') {
       const cleared = applyOp(local, req.op);
       ctx.postMessage({ id: req.id, ok: true, cleared });
+    } else if (req.type === 'batch') {
+      ctx.postMessage({ id: req.id, ok: true, results: applyBatch(local, req.ops) });
     } else if (req.type === 'search') {
       ctx.postMessage({ id: req.id, ok: true, hits: local.searchNotes(req.query) });
     } else if (req.type === 'history') {

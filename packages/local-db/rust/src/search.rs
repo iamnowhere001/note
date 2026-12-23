@@ -13,7 +13,18 @@ use crate::types::{LocalDbError, LocalNote, SearchHit};
 const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 
 pub fn normalize_text(s: &str) -> String {
+    if s.is_ascii() {
+        return s.to_ascii_lowercase();
+    }
     s.nfkc().collect::<String>().to_lowercase()
+}
+
+fn fold_lower(s: &str) -> String {
+    if s.is_ascii() {
+        s.to_ascii_lowercase()
+    } else {
+        s.to_lowercase()
+    }
 }
 
 fn is_cjk(c: char) -> bool {
@@ -235,27 +246,35 @@ fn start_of_local_day(ts: i64) -> i64 {
         .unwrap_or(ts)
 }
 
-fn has_tag(content: &str, tag_query: &str) -> bool {
+struct TagFilter {
+    key: String,
+    child_prefix: Option<String>,
+}
+
+fn compile_tag_filter(tag_query: &str) -> TagFilter {
     let raw = tag_name_key(tag_query.trim_start_matches('#'));
-    let (prefix, key) = match raw.strip_suffix("/*") {
-        Some(k) => (true, k.to_string()),
-        None => (false, raw),
-    };
+    match raw.strip_suffix("/*") {
+        Some(key) => TagFilter { key: key.to_string(), child_prefix: Some(format!("{key}/")) },
+        None => TagFilter { key: raw, child_prefix: None },
+    }
+}
+
+fn has_tag(content: &str, filter: &TagFilter) -> bool {
     parse_tags(content).iter().any(|t| {
-        if prefix {
-            t.key == key || t.key.starts_with(&format!("{key}/"))
+        if let Some(prefix) = &filter.child_prefix {
+            t.key == filter.key || t.key.starts_with(prefix)
         } else {
-            t.key == key
+            t.key == filter.key
         }
     })
 }
 
 fn score_of(content: &str, terms: &[String]) -> i64 {
-    let lower = content.to_lowercase();
-    terms
-        .iter()
-        .map(|t| lower.matches(t.as_str()).count() as i64)
-        .sum()
+    if terms.is_empty() {
+        return 0;
+    }
+    let lower = fold_lower(content);
+    terms.iter().map(|t| lower.matches(t.as_str()).count() as i64).sum()
 }
 
 fn is_empty_filters(f: &SearchFilters) -> bool {
@@ -268,10 +287,12 @@ fn is_empty_filters(f: &SearchFilters) -> bool {
 }
 
 fn filter_and_score(pool: Vec<LocalNote>, f: &SearchFilters) -> Vec<SearchHit> {
+    let tag_filter = f.tag.as_deref().map(compile_tag_filter);
+    let has_terms = !f.terms.is_empty();
     let mut hits: Vec<SearchHit> = Vec::new();
     for note in pool {
-        if let Some(tag) = &f.tag {
-            if !has_tag(&note.content, tag) {
+        if let Some(tag_filter) = &tag_filter {
+            if !has_tag(&note.content, tag_filter) {
                 continue;
             }
         }
@@ -291,7 +312,7 @@ fn filter_and_score(pool: Vec<LocalNote>, f: &SearchFilters) -> Vec<SearchHit> {
                 continue;
             }
         }
-        if !f.terms.is_empty() && !matches_post_filter(&normalize_text(&note.content), &f.terms) {
+        if has_terms && !matches_post_filter(&normalize_text(&note.content), &f.terms) {
             continue;
         }
         let score = score_of(&note.content, &f.terms);

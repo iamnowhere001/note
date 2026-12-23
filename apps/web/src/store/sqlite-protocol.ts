@@ -25,9 +25,15 @@ export interface SearchHitData {
   score: number;
 }
 
+/** 批量写入中单条操作的结果（与逐条 Worker 响应语义一致） */
+export type StoreOpOutcome =
+  | { ok: true; cleared?: number }
+  | { ok: false; storageFull: boolean; message: string };
+
 export type WorkerRequest =
   | { id: number; type: 'init'; capacityEntries: number; legacyRaw: string | null }
   | { id: number; type: 'op'; op: StoreOp }
+  | { id: number; type: 'batch'; ops: StoreOp[] }
   | { id: number; type: 'search'; query: string }
   | { id: number; type: 'history'; noteId: string }
   | { id: number; type: 'addCapacity'; entries: number }
@@ -47,5 +53,6 @@ export type WorkerResponse =
       history?: NoteHistoryEntry[];
       capacity?: number;
       cleared?: number;
+      results?: StoreOpOutcome[];
     }
   | { id: number; ok: false; storageFull: boolean; message: string };
