@@ -9,10 +9,16 @@ const NOW = BASE + 86_400_000;
 
 function makeTransport(): SyncTransport {
   return {
-    push: async () => ({ status: 200, body: { results: [], cursor: 0, limits: { push: 3, pull: 50 } } }),
-    pull: async () => ({
+    sync: async (_deviceId, mutations, after) => ({
       status: 200,
-      body: { changes: [], nextCursor: 0, hasMore: false, minCursor: 0, limits: { push: 3, pull: 50 } },
+      body: {
+        results: mutations.map((m) => ({ mutationId: m.mutationId, status: 'applied' as const })),
+        changes: [],
+        nextCursor: after,
+        hasMore: false,
+        minCursor: 0,
+        limits: { push: 3, pull: 50 },
+      },
     }),
     snapshot: async () => ({
       status: 200,

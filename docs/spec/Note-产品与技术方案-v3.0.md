@@ -557,8 +557,9 @@ note/
 | `POST` | `/api/v1/auth/login` | 邮箱 + 密码 + `device{id,name,platform}`；服务端用 PBKDF2 校验。Web 写 `HttpOnly; Secure; SameSite=Lax` Cookie（不在响应体返回 Token）；桌面返回 Bearer Token；同时登记/更新 device 与 session |
 | `POST` | `/api/v1/auth/logout` | 撤销当前会话 |
 | `GET` | `/api/v1/me` | 当前账号与设备信息 |
-| `POST` | `/api/v1/sync/push` | 提交本地变更；默认 **≤ 20 条 mutation**（上限 50，可由响应 `limits.push` 下调）；整批一个 `db.batch()` 原子提交，CAS 冲突整批回滚重读重裁 ≤ 2 次 |
-| `GET` | `/api/v1/sync/pull?after=<seq>&limit=<n>` | 拉取 `seq > after` 的变更；`limit` 默认/上限 **50**；只存索引，页内按实体去重并 JOIN 当前 `notes`/`settings` 快照；响应 `{ changes, nextCursor, hasMore, minCursor, reset?, limits }`；`after < minCursor` 时返回 `reset: true` |
+| `POST` | `/api/v1/sync` | **首选单往返（ADR-0035）**：请求体 `{ deviceId, after, limit?, mutations? }`；`mutations` 非空时先按 §6.3 裁决再按 §6.5 拉取一页，响应 `{ results, changes, nextCursor, hasMore, minCursor, reset?, limits }`（协议仍为 v3，纯加法） |
+| `POST` | `/api/v1/sync/push` | 保留兼容（旧客户端；新客户端只在 `/api/v1/sync` 404 时回退它）；提交本地变更；默认 **≤ 20 条 mutation**（上限 50，可由响应 `limits.push` 下调）；整批一个 `db.batch()` 原子提交，CAS 冲突整批回滚重读重裁 ≤ 2 次 |
+| `GET` | `/api/v1/sync/pull?after=<seq>&limit=<n>` | 保留兼容（同上）；拉取 `seq > after` 的变更；`limit` 默认/上限 **50**；只存索引，页内按实体去重并 JOIN 当前 `notes`/`settings` 快照；响应 `{ changes, nextCursor, hasMore, minCursor, reset?, limits }`；`after < minCursor` 时返回 `reset: true` |
 | `GET` | `/api/v1/sync/snapshot?after=<id>&limit=<n>` | 首次同步（cursor=0）或重置后的当前状态快照：按 id keyset 分页返回最新卡片（含墓碑）与 setting、`nextAfter`、`snapshotCursor` |
 | `PUT` | `/api/v1/files/:attachmentId?kind=orig\|thumb` | 上传原图/缩略图到 R2；带 `X-Content-SHA256`，由 R2 校验；同 ID 同哈希 204，不同哈希 409；同时登记 `attachments` 行（`note_id` 为空，待 push 引用） |
 | `GET` | `/api/v1/files/:attachmentId?kind=orig\|thumb` | 鉴权下载；`ETag` + `Cache-Control: private` |
@@ -609,8 +610,8 @@ note/
 - 客户端发送前：长边缩放到 2560px（小图不放大）、移除 EXIF/GPS、生成 480px 缩略图；原名不保留，不展示文件名。
 - **先传文件、再推卡片**：附件有客户端生成的 UUIDv7 与 SHA-256；`PUT /api/v1/files/:id?kind=orig|thumb` 幂等（同 ID 同哈希返回 204，不同哈希返回 409）。R2 key：`u/<hash(origin)>/a/<id>/orig`、`.../thumb.webp`。
 - **服务端校验边界（10ms CPU）**：Worker 不重算 10MB 文件的 SHA-256——把 `sha256` 交给 R2 PUT 的校验选项，Worker 只校验大小上限（原图 ≤ 10MB、缩略图 ≤ 1MB）、MIME 白名单（JPEG/PNG/WebP/GIF，不允许 SVG）与文件魔数前 16 字节；随后写一行 `attachments`（`note_id` 暂为 NULL）。文件内容字节流直接转存 R2，不在 Worker 里缓冲。
-- **服务端不信任 payload 里的附件元数据**：卡片变更 payload 只带**附件 id 列表（有顺序）**；服务端以 `attachments` 表为准确认这些 id 已上传并属于本实例，再在本次 mutation 的 batch 里更新引用关系：新引用的置 `note_id`，被移除的置 `note_id=NULL, detached_at=now`。未在表中出现或 MIME/大小不合法的 id 直接 400，不落任何数据。
-- **队头阻塞**：任一张图片尚未上传成功的卡片保持本地 dirty，但选批时**跳过**它，不让它挡住同批其它卡片；附件上传完成后卡片重新入批。其他设备因此永远不会看到「有卡片无图」。
+- **服务端不信任 payload 里的附件元数据**：卡片变更 payload 只带**附件 id 列表（有顺序）**；服务端以 `attachments` 表为准确认这些 id 已上传并属于本实例，再在本次 mutation 的 batch 里更新引用关系：新引用的置 `note_id`，被移除的置 `note_id=NULL, detached_at=now`。MIME/大小不合法的请求直接 400，不落任何数据；payload 引用了未上传（或已过期被清理）的附件 id 时，该条 mutation 返回 `status: "missing"` + `missing: [id]`（ADR-0037），不落库、不写 `mutation_results`。
+- **附件缺失回执（ADR-0037）**：客户端不再在选批阶段前置判断附件是否就绪；带图卡片照常入批，服务端对缺失附件返回 `missing`（可重试暂态，不是 `invalid`）。客户端保留同一 `mutationId` 的待发，调用注入的 `onMissingAttachments(ids)` 钩子补齐附件（Web 端 = 跑一遍待传队列 + 用上传登记表复核），成功则下一轮用同一 `mutationId` 重推；补齐失败则暂停本轮出站并标记稍后重试（同次同步最多补传重推 2 次）。其他设备因此永远不会看到「有卡片无图」；同批普通卡片不受缺图卡片影响。
 - 其他设备拉到变更后，先显示占位框，再按 `GET /api/v1/files/:id?kind=thumb` 懒加载并写入本地缓存（落盘前核对 `sha256`，不符则重下并提示）；点开灯箱才取原图。本地缓存按 SHA-256 命名，LRU 上限 2GB（Tauri 可在设置里清理）。
 - 孤儿文件：`attachments` 表中 `note_id IS NULL` 且 `created_at`/`detached_at` 超过 7 天的行，以及所属卡片已被物理清理的行，由维护接口分页清理（先删 R2 的 orig/thumb，再删行）；候选每批 20 个，重复执行直到剩余为 0。
 
@@ -777,7 +778,7 @@ CREATE TABLE sessions (
 
 ### 6.3 推送（push）
 
-客户端把本地 `dirty=1` 的卡片按 `noteId` 聚合成一条 mutation（同一卡片只发最新状态），按 `server_rev` 升序取批；**默认每批 ≤ 20 条**（`MAX_PUSH_LIMIT = 50`，服务端可在响应 `limits.push` 中下调，客户端配置只能调小不能调大）。每条携带 `mutationId`（UUIDv7，重试必须复用同一个）、`noteId`、`type: "note.put" | "setting.put"`、`baseRev`（= 本地 `server_rev`，新卡片为 0）、payload、`editSeq`（发起时的本地 `local_edit_seq`，仅客户端回执判定用，服务端忽略）与 `clientAt`。有附件尚未上传成功的卡片先跳过，不阻塞其它卡片。
+客户端把本地 `dirty=1` 的卡片按 `noteId` 聚合成一条 mutation（同一卡片只发最新状态），按 `server_rev` 升序取批；**默认每批 ≤ 20 条**（`MAX_PUSH_LIMIT = 50`，服务端可在响应 `limits.push` 中下调，客户端配置只能调小不能调大）。客户端选出站批次统一走 `packages/sync/src/outbox.ts`（ADR-0036）：顺序为「note.delete 待发 → dirty 卡片 → setting.put（保留 1 个槽位）」，每条都封成同一种 `OutboxItem`（自带回执 `apply` 闭包），选批与 `hasOutgoing` 共用同一组筛选口径（只过滤 `invalid` 屏蔽）。每条携带 `mutationId`（UUIDv7，重试必须复用同一个）、`noteId`、`type: "note.put" | "setting.put"`、`baseRev`（= 本地 `server_rev`，新卡片为 0）、payload、`editSeq`（发起时的本地 `local_edit_seq`，仅客户端回执判定用，服务端忽略）与 `clientAt`。附件不在客户端选批时前置判断：带图卡片照常入批，缺失附件由服务端回 `missing`（ADR-0037，见 §5.9）。
 
 ```json
 {
@@ -801,16 +802,16 @@ CREATE TABLE sessions (
 }
 ```
 
-**整批原子提交（ADR-0023）：一次 push 一次往返。**
+**整批原子提交（ADR-0023）+ 单往返（ADR-0035）：一次 `POST /api/v1/sync` 同时提交一批出站并拉取一页。**
 
 1. **预取**：≤ 5 条读 SQL 一次取脚本批涉及的 `mutation_results` / `notes` / `note_revisions`；Zod 校验失败的 mutation 在组装语句前剔除，单独返回 `invalid`，不拖累同批其它 mutation。
-2. **纯函数批量裁决**：`push-plan.ts` 逐条按 §6.4 裁决并模拟批内状态，所有 mutation 的写合并为 **1 个 `db.batch()`**（D1 整体只算 1 个查询）；幂等命中返回 `duplicate`。
+2. **纯函数批量裁决**：`push-plan.ts` 的 `planBatch` 只负责幂等（本批重复 / `mutation_results` 命中）与分发；`push-plan-ops.ts` 以 `PLANNERS` 处理器表按实体提供 `planNotePut` / `planNoteDelete` / `planSettingPut`（ADR-0036），逐条按 §6.4 裁决并模拟批内状态；所有 mutation 的写合并为 **1 个 `db.batch()`**（D1 整体只算 1 个查询）；幂等命中返回 `duplicate`。
 3. **显式 CAS**：batch 内写入 `note_revisions(note_id, rev)`（主键即 CAS）与 `changes` 的 UNIQUE(entity_type, entity_id, rev)。约束冲突 → **整批回滚** → 重读远端并重新裁决，最多 2 次；仍冲突或非约束错误时整批 mutation 全部返回 `retry`，客户端用同一批 ID 重试。
-4. 引用新附件时在批内更新 `attachments.note_id`，移除引用置 `note_id=NULL, detached_at=now`；未知附件 id 由 invalid 剔除。提交成功后 P1 实时通知走 `ctx.waitUntil()`，失败不影响结果。
+4. 引用新附件时在批内更新 `attachments.note_id`，移除引用置 `note_id=NULL, detached_at=now`；引用了未知附件 id 时该条返回 `missing` + `missing[]`（ADR-0037，不落库、不写回执）。提交成功后 P1 实时通知走 `ctx.waitUntil()`，失败不影响结果。
 
 **请求级原子。** 整批同成同败，不会出现「前几条已提交、后面失败」的半批状态；客户端拿不到响应时用同一批 mutation（同一批 ID）重试，已提交的返回 `duplicate`。
 
-**响应**：按 mutation 返回 `status`（`applied` / `merged` / `conflict` / `duplicate` / `gone` / `invalid` / `retry`）、结果摘要（`noteId`、`rev`、`conflictCopyId`、生效的 `createdAt`、`seq`）以及需要客户端落库的快照（`note` / `conflictCopy`）；顶层带 `cursor` 与 `limits: { push, pull }`。默认把快照内联在响应里，省一次 pull 往返。
+**响应**：按 mutation 返回 `status`（`applied` / `merged` / `conflict` / `duplicate` / `gone` / `missing` / `invalid` / `retry`）、结果摘要（`noteId`、`rev`、`conflictCopyId`、生效的 `createdAt`、`seq`）以及需要客户端落库的快照（`note` / `conflictCopy`）；`missing` 带 `missing: string[]`。`POST /api/v1/sync` 把 `results` 与同页拉取结果（`changes` / `nextCursor` / `hasMore` / `minCursor` / `reset?` / `limits`）合并成同一响应（ADR-0035）；旧 `/sync/push` 响应顶层带 `cursor` 与 `limits`。
 
 **批量自适应**：客户端维护 `pushLimit`（初值取服务端 `limits.push`，v3 默认 20，上限 50）。收到 1102、429、5xx 或 25 秒超时 → `pushLimit = max(1, floor(pushLimit / 2))`，指数退避（0.5s 起，带 10–30% 抖动，上限 60s）；连续 20 次成功且服务端 `limits.push` 大于当前值 → `+1`。不要设计成「成功响应里带一个更小的 limit 让客户端立刻降批」——CPU 超限的请求根本没有响应可带。
 
@@ -847,6 +848,7 @@ CREATE TABLE sessions (
 - `duplicate`：用返回的摘要走与 `applied` 相同的逻辑。
 - `gone`：原卡片保持删除状态（若本地有未同步编辑则先导出到冲突副本），冲突副本入库。
 - `retry` / `invalid`：`retry` 保持 `dirty = 1` 退避重发同一批 `mutationId`；`invalid` 是确定性错误，不重发，把卡片标为「同步被拒绝」并在卡片上给可读原因（数据仍在本地，可导出）。
+- `missing`：引用的附件尚未上传（ADR-0037），保留 pending 与同一 `mutationId`，不屏蔽、不提示；引擎调用 `onMissingAttachments(missing)` 补齐后下一轮重推（补齐失败则本轮暂停出站并 `needsRetry`）。
 - `settings` 的冲突用同样的 rev 规则，取值以服务端 rev 大者为准（设置没有合并语义）。
 
 冲突副本在界面上有轻提示和「合并到原卡片 / 删除副本 / 保留两者」三个操作；合并动作本质上是用户编辑，不再自动裁决。
@@ -856,7 +858,7 @@ CREATE TABLE sessions (
 ### 6.5 拉取（pull）与本地应用
 
 1. 触发同步的时机：客户端启动、网络恢复、窗口重新聚焦、本地写入防抖 800ms 后、页面可见时每 15 秒；P1 启用实时通知后，收到 `{type:"cursor"}` 立即触发。同一时刻只允许一个同步循环（互斥锁，Web 端由主标签页持有）。
-2. 每轮循环先 push 本地 dirty 变更，再 pull；若 pull 之后仍有 dirty 卡片被远端更新跳过，再进入下一轮 push，直到收敛或触发退避。
+2. 每轮循环把一批出站（可为空）与当前游标放进同一次 `POST /api/v1/sync`（ADR-0035）：先应用 push 回执，再应用拉取页；若 `hasMore`、仍有待发或 push 回执要求重试（`retry` / 补齐失败的 `missing`）则暂停出站并拉完剩余页；若客户端 `cursor=0` 先走 §6.6 快照；直到收敛、无进展或触发退避。
 3. pull 按 `seq > last_cursor` 分页取 `changes`（`limit` 取服务端下发的 `limits.pull`，默认 50）。`changes` 只存索引：服务端页内按实体去重取最新 rev 并 JOIN `notes`/`settings` 当前快照（缺失实体跳过），响应带 `nextCursor`、`hasMore`、`minCursor`、`reset?`、`limits`。若 `last_cursor < minCursor` 或响应 `reset: true` → 清空本地数据与派生表（`resetLocalData`），改为走 §6.6 快照同步。
 4. 对每条 `note` 快照（`incoming.rev` 为服务端 rev）：
    - 本地无此卡片 → 插入，`server_rev = incoming.rev`、`dirty = 0`；
@@ -895,7 +897,7 @@ CREATE TABLE sessions (
 | 首次同步到一半关 App | 重开后从最后提交页继续，无重复无丢失 |
 | 本地库损坏/被删 | 重新登录全量拉回；图片懒加载 |
 | 客户端时钟拨到 2030 年写卡并同步，之后本地时钟恢复正常 | 服务端与本地都夹紧到「接收时间 + 5 分钟」，不回弹、不永久置顶；`client_created_at` 保留原值仅诊断 |
-| 有图片尚未上传完成的卡片与普通卡片同时候选同步 | 缺图卡片被跳过，普通卡片正常推送；图片传完后该卡片入批，其它设备不会看到缺图卡片 |
+| 有图片尚未上传完成的卡片与普通卡片同时候选同步 | 服务端对缺图卡片返回 `missing` + `missing[]`（不屏蔽、不写回执），普通卡片正常 `applied`；客户端补齐附件后用同一 `mutationId` 重推成功（ADR-0037） |
 | 旧客户端（协议版本低于 `minProtocol`）访问 | 426 + 可读信息，客户端显示升级提示；不写入任何数据 |
 
 ### 6.8 客户端本地状态机（同步语义的唯一规范）
@@ -912,9 +914,9 @@ CREATE TABLE sessions (
 
 1. **新建卡片**：`server_rev = 0, dirty = 1, local_edit_seq = 1`。`mutationId` 在首次入队时生成并**持久化在本地待发队列**，此后的重试、重启、换网络都用同一个。
 2. **本地编辑**：`dirty = 1, local_edit_seq += 1`；**不动 `server_rev`**。
-3. **选批**：`dirty = 1` 且附件已传完（或没有附件）；按 `server_rev` 升序；每次取 `pushLimit` 条；同一卡片只取一次（发最新状态）。
+3. **选批**：`dirty = 1` 且未被 `invalid` 屏蔽；不前置过滤附件（服务端回 `missing`，ADR-0037）；顺序为 delete 待发 → 按 `server_rev` 升序的 dirty 卡片 → setting（保留 1 槽位，ADR-0036）；每次取 `pushLimit` 条；同一卡片只取一次（发最新状态）；整个批次以 `selectOutbox` 为唯一口径，`hasOutgoing` 复用同一组筛选。
 4. **发起 push**：记录每条 mutation 的 `editSeq = local_edit_seq`、`baseRev = server_rev`。
-5. **回执**：按 §6.4「客户端如何应用响应」处理。**任何情况下都不把服务端快照直接盖到 `dirty = 1` 且 `local_edit_seq` 已变化的卡片上。**
+5. **回执**：按 §6.4「客户端如何应用响应」处理（每条出站条目自带 `apply` 闭包，引擎按 `mutationId` 对齐后单循环调用；`missing` 走 `onMissingAttachments` 补齐重推）。**任何情况下都不把服务端快照直接盖到 `dirty = 1` 且 `local_edit_seq` 已变化的卡片上。**
 6. **pull**：见 §6.5。`dirty = 1` 的卡片只记下「远端有更新」，不覆盖、不动 `server_rev`，循环末尾交给 push 裁决。
 7. **删除未上过云的新卡**（`server_rev = 0` 且从未推送）：直接从本地移除并丢弃其待发 mutation，服务端永远不知道它存在过（不产生无用墓碑）。已推送过的新卡删除则正常产生软删除墓碑。
 

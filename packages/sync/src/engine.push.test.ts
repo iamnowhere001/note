@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MutationInput, NoteSnapshot, PushResult } from '@note/core';
 import { AuthError, ProtocolError, SyncEngine } from './engine.ts';
 import { engineWith, snap } from './test-fixtures.ts';
+import { InMemoryStore, type PendingMutation } from './store.ts';
 
 describe('SyncEngine：本地编辑与 push 状态机', () => {
   it('新建卡片 → dirty=1；push applied 后 serverRev=1、dirty=false、待发队列清空', async () => {
@@ -160,35 +161,104 @@ describe('SyncEngine：本地编辑与 push 状态机', () => {
     expect(n.clientCreatedAt).toBe(future);
   });
 
-  it('附件未就绪的卡片跳过选批，不阻塞普通卡片；就绪后下一轮入批', async () => {
-    let ready = false;
-    const pushedIds: string[] = [];
-    const { engine, store } = engineWith({
-      isAttachmentReady: () => ready,
+  it('附件缺失回执（missing）：保留同一 mutationId，补齐后下一轮重推成功且不屏蔽卡片', async () => {
+    let uploaded = false;
+    const missingCalls: string[][] = [];
+    const { engine, store, calls, notices } = engineWith({
       onPush(mutations) {
         return {
           status: 200,
           body: {
             results: mutations.map((m) => {
-              if (m.type === 'note.put') pushedIds.push(m.noteId);
-              return { mutationId: m.mutationId, status: 'applied' as const, note: snap(m.type === 'note.put' ? m.noteId : 'x', { rev: 1, content: m.type === 'note.put' ? m.payload.content : '' }) };
+              if (m.type === 'note.put' && m.payload.attachmentIds.length > 0 && !uploaded) {
+                return { mutationId: m.mutationId, status: 'missing' as const, missing: [...m.payload.attachmentIds] };
+              }
+              return {
+                mutationId: m.mutationId,
+                status: 'applied' as const,
+                note: snap(m.type === 'note.put' ? m.noteId : 'x', { rev: 1, content: m.type === 'note.put' ? m.payload.content : '' }),
+              };
             }),
             cursor: 1,
             limits: { push: 20, pull: 50 },
           },
         };
       },
+      onMissingAttachments(ids) {
+        missingCalls.push(ids);
+        uploaded = true;
+        return true;
+      },
     });
-    const withImage = engine.createNote({ content: '带图卡片', attachmentIds: [crypto.randomUUID()] });
-    const plain = engine.createNote({ content: '普通卡片' });
-    const s1 = await engine.syncOnce();
-    expect(s1.pushed).toBe(1);
-    expect(pushedIds).toEqual([plain.id]);
-    expect(store.getNote(withImage.id)).toMatchObject({ dirty: true, serverRev: 0 });
-    ready = true;
-    const s2 = await engine.syncOnce();
-    expect(s2.pushed).toBe(1);
+    const withImage = engine.createNote({ content: '带图卡片', attachmentIds: ['att-1'] });
+    const summary = await engine.syncOnce();
+    expect(summary).toMatchObject({ pushed: 1, needsRetry: false, remainingDirty: 0 });
+    expect(missingCalls).toEqual([['att-1']]);
+    // 同一 mutationId 重推，不是新的待发
+    expect(calls.pushBodies).toHaveLength(2);
+    expect(calls.pushBodies[0]![0]!.mutationId).toBe(calls.pushBodies[1]![0]!.mutationId);
     expect(store.getNote(withImage.id)).toMatchObject({ dirty: false, serverRev: 1 });
+    expect(store.getPending(withImage.id)).toBeNull();
+    expect(notices.some((n) => n.type === 'invalid')).toBe(false);
+  });
+
+  it('附件缺失且补齐失败：暂停本轮出站并标记 needsRetry，待发保留供下轮重试', async () => {
+    let hookCalls = 0;
+    const { engine, store, calls } = engineWith({
+      onPush(mutations) {
+        return {
+          status: 200,
+          body: {
+            results: mutations.map((m) => ({
+              mutationId: m.mutationId,
+              status: 'missing' as const,
+              missing: m.type === 'note.put' ? [...m.payload.attachmentIds] : [],
+            })),
+            cursor: 1,
+            limits: { push: 20, pull: 50 },
+          },
+        };
+      },
+      onMissingAttachments() {
+        hookCalls += 1;
+        return false;
+      },
+    });
+    const withImage = engine.createNote({ content: '带图卡片', attachmentIds: ['att-2'] });
+    const summary = await engine.syncOnce();
+    expect(summary).toMatchObject({ pushed: 0, needsRetry: true });
+    expect(hookCalls).toBe(1);
+    expect(calls.pushBodies).toHaveLength(1);
+    expect(store.getNote(withImage.id)).toMatchObject({ dirty: true, serverRev: 0 });
+    expect(store.getPending(withImage.id)).not.toBeNull();
+  });
+
+  it('附件缺失钩子反复返回 true 但服务端持续 missing：同次同步最多补传重推 2 次即停下', async () => {
+    let hookCalls = 0;
+    const { engine } = engineWith({
+      onPush(mutations) {
+        return {
+          status: 200,
+          body: {
+            results: mutations.map((m) => ({
+              mutationId: m.mutationId,
+              status: 'missing' as const,
+              missing: m.type === 'note.put' ? [...m.payload.attachmentIds] : [],
+            })),
+            cursor: 1,
+            limits: { push: 20, pull: 50 },
+          },
+        };
+      },
+      onMissingAttachments() {
+        hookCalls += 1;
+        return true;
+      },
+    });
+    engine.createNote({ content: '带图卡片', attachmentIds: ['att-3'] });
+    const summary = await engine.syncOnce();
+    expect(hookCalls).toBe(2);
+    expect(summary).toMatchObject({ pushed: 0, needsRetry: true });
   });
 
   it('gone：物理清理后的迟到写 → 删除本地原卡片，冲突副本正常落地并通知 gone', async () => {
@@ -265,5 +335,111 @@ describe('SyncEngine：本地编辑与 push 状态机', () => {
     const s = await engine.syncOnce();
     expect(s.pushed).toBe(5);
     expect(calls.pushBodies.map((b) => b.length)).toEqual([3, 2]);
+  });
+
+  it('单往返：同一轮请求里推送本地 dirty 并应用远端变更（1 次 sync = 1 次 push + 1 次 pull）', async () => {
+    const remote = snap('remote-9', { content: '远端新增', rev: 2 });
+    const { engine, store, calls } = engineWith({
+      onPush(mutations) {
+        return {
+          status: 200,
+          body: {
+            results: mutations.map((m) => ({
+              mutationId: m.mutationId,
+              status: 'applied' as const,
+              note: snap(m.type === 'note.put' ? m.noteId : 'x', { rev: 1, content: m.type === 'note.put' ? m.payload.content : '' }),
+            })),
+            cursor: 1,
+            limits: { push: 20, pull: 50 },
+          },
+        };
+      },
+      onPull(after) {
+        if (after > 0) {
+          return { status: 200, body: { changes: [], nextCursor: after, hasMore: false, minCursor: 0, limits: { push: 20, pull: 50 } } };
+        }
+        return {
+          status: 200,
+          body: {
+            changes: [{ seq: 1, entityType: 'note', entityId: remote.id, op: 'upsert', rev: remote.rev, note: remote }],
+            nextCursor: 1,
+            hasMore: false,
+            minCursor: 0,
+            limits: { push: 20, pull: 50 },
+          },
+        };
+      },
+    });
+    const n = engine.createNote({ content: '本地新增' });
+    const s = await engine.syncOnce();
+    expect(s).toMatchObject({ pushed: 1, pulled: 1, conflicts: 0, remainingDirty: 0, needsRetry: false });
+    expect(calls.sync).toBe(1);
+    expect(calls.push).toBe(1);
+    expect(calls.pull).toBe(1);
+    expect(store.getNote(n.id)).toMatchObject({ content: '本地新增', serverRev: 1, dirty: false });
+    expect(store.getNote(remote.id)).toMatchObject({ content: '远端新增', serverRev: 2, dirty: false });
+    expect(store.getMeta().cursor).toBe(1);
+  });
+
+  it('统一出站批次：delete 待发 + dirty 卡片 + setting 同批一次送达（顺序 delete → note → setting）', async () => {
+    const store = new InMemoryStore();
+    store.putMeta({ ...store.getMeta(), cursor: 5, pushLimit: 10 });
+    store.putNote({
+      id: 'del-1',
+      content: '已同步后彻底删除',
+      createdAt: 1,
+      clientCreatedAt: 1,
+      updatedAt: 1,
+      pinned: false,
+      deletedAt: 2,
+      conflictOf: null,
+      attachmentIds: [],
+      serverRev: 1,
+      dirty: false,
+      localEditSeq: 1,
+      neverSynced: false,
+    });
+    const deletePending: PendingMutation = {
+      mutationId: 'mut-del-1',
+      noteId: 'del-1',
+      baseRev: 1,
+      editSeq: 1,
+      kind: 'delete',
+      payload: { content: '已同步后彻底删除', createdAt: 1, pinned: false, deletedAt: 2, conflictOf: null, attachmentIds: [] },
+      createdAt: 3,
+    };
+    store.putPending(deletePending);
+    store.deleteNote('del-1');
+    store.putSetting({ value: { theme: 'dark' }, serverRev: 0, dirty: true, localEditSeq: 1, pending: null });
+
+    const { engine, calls } = engineWith(
+      {
+        onPush(mutations) {
+          const results: PushResult[] = mutations.map((m) => {
+            if (m.type === 'note.delete') return { mutationId: m.mutationId, status: 'applied', note: null };
+            if (m.type === 'setting.put') {
+              return { mutationId: m.mutationId, status: 'applied', setting: { value: m.payload.value, rev: m.baseRev + 1 } };
+            }
+            return { mutationId: m.mutationId, status: 'applied', note: snap(m.noteId, { rev: 1, content: m.payload.content }) };
+          });
+          return { status: 200, body: { results, cursor: 6, limits: { push: 20, pull: 50 } } };
+        },
+        onPull: (after) => ({
+          status: 200,
+          body: { changes: [], nextCursor: after, hasMore: false, minCursor: 0, limits: { push: 20, pull: 50 } },
+        }),
+      },
+      store,
+    );
+    const fresh = engine.createNote({ content: '本地新建' });
+    const summary = await engine.syncOnce();
+    expect(summary).toMatchObject({ pushed: 3, conflicts: 0, needsRetry: false, remainingDirty: 0 });
+    expect(calls.sync).toBe(1);
+    expect(calls.pushBodies).toHaveLength(1);
+    expect(calls.pushBodies[0]!.map((m) => m.type)).toEqual(['note.delete', 'note.put', 'setting.put']);
+    expect(calls.pushBodies[0]![0]).toMatchObject({ mutationId: 'mut-del-1', noteId: 'del-1', baseRev: 1 });
+    expect(store.getPending('del-1')).toBeNull();
+    expect(store.getNote(fresh.id)).toMatchObject({ serverRev: 1, dirty: false });
+    expect(store.getSetting()).toMatchObject({ value: { theme: 'dark' }, serverRev: 1, dirty: false, pending: null });
   });
 });

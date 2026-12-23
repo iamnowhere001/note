@@ -5,8 +5,7 @@ import { uuidv7 } from '@note/core';
 import { login, makeHarness, PNG_BYTES, setupOwner } from './test/harness.ts';
 import { rawGet } from './test/node-d1.ts';
 import { sha256Hex } from './util.ts';
-import type { PullResponse, PushResponse, SnapshotResponse } from '@note/core';
-import type { PushResult } from '@note/core';
+import type { PushResult, SnapshotResponse, SyncResponse } from '@note/core';
 
 function transportFor(h: Awaited<ReturnType<typeof makeHarness>>, token: string): SyncTransport {
   const req = async (path: string, init: RequestInit = {}) => {
@@ -20,16 +19,13 @@ function transportFor(h: Awaited<ReturnType<typeof makeHarness>>, token: string)
     return { status: res.status, body };
   };
   return {
-    async push(deviceId, mutations) {
-      return (await req('/api/v1/sync/push', { method: 'POST', body: JSON.stringify({ deviceId, mutations }) })) as {
+    async sync(deviceId, mutations, after, limit) {
+      return (await req('/api/v1/sync', {
+        method: 'POST',
+        body: JSON.stringify({ deviceId, after, limit, mutations }),
+      })) as {
         status: number;
-        body: PushResponse | { error: string; message: string };
-      };
-    },
-    async pull(after, limit) {
-      return (await req(`/api/v1/sync/pull?after=${after}&limit=${limit}`)) as {
-        status: number;
-        body: PullResponse | { error: string; message: string };
+        body: SyncResponse | { error: string; message: string };
       };
     },
     async snapshot(after, limit) {
@@ -193,40 +189,44 @@ describe('SyncEngine × Worker 端到端（两台设备）', () => {
     const b = await login(h, 'dev-web-0002');
     const storeA = new InMemoryStore();
     const storeB = new InMemoryStore();
+    // ADR-0037：不再前置跳过带附件卡片；服务端回 missing 后由钩子上传再重推
+    const imgId = uuidv7();
+    const pngSha = await sha256Hex(PNG_BYTES);
+    let missingSeen: string[] = [];
     let ready = false;
     const engineA = new SyncEngine({
       store: storeA,
       transport: transportFor(h, a.token),
       deviceId: a.deviceId,
       newId: () => uuidv7(),
-      isAttachmentReady: () => ready,
+      onMissingAttachments: async (ids) => {
+        missingSeen = ids;
+        // 上传原图与缩略图（缩略图复用同一 PNG 字节，仅验证上传/下载链路）
+        const upOrig = await h.request(`/api/v1/files/${imgId}?kind=orig`, {
+          method: 'PUT',
+          token: a.token,
+          headers: { 'content-type': 'image/png', 'x-content-sha256': pngSha },
+          body: PNG_BYTES,
+        });
+        const upThumb = await h.request(`/api/v1/files/${imgId}?kind=thumb`, {
+          method: 'PUT',
+          token: a.token,
+          headers: { 'content-type': 'image/png', 'x-content-sha256': pngSha },
+          body: PNG_BYTES,
+        });
+        ready = upOrig.status === 200 && upThumb.status === 200;
+        return ready;
+      },
     });
     const engineB = new SyncEngine({ store: storeB, transport: transportFor(h, b.token), deviceId: b.deviceId, newId: () => uuidv7() });
-    const imgId = uuidv7();
-    const pngSha = await sha256Hex(PNG_BYTES);
     const withImg = engineA.createNote({ content: '带图卡片', attachmentIds: [imgId] });
     const plain = engineA.createNote({ content: '纯文字卡片' });
-    await engineA.syncOnce();
-    expect(storeA.getNote(withImg.id)?.dirty).toBe(true);
-    expect(storeA.getNote(plain.id)?.dirty).toBe(false);
-    // 上传原图与缩略图（缩略图复用同一 PNG 字节，仅验证上传/下载链路）
-    const upOrig = await h.request(`/api/v1/files/${imgId}?kind=orig`, {
-      method: 'PUT',
-      token: a.token,
-      headers: { 'content-type': 'image/png', 'x-content-sha256': pngSha },
-      body: PNG_BYTES,
-    });
-    expect(upOrig.status).toBe(200);
-    const upThumb = await h.request(`/api/v1/files/${imgId}?kind=thumb`, {
-      method: 'PUT',
-      token: a.token,
-      headers: { 'content-type': 'image/png', 'x-content-sha256': pngSha },
-      body: PNG_BYTES,
-    });
-    expect(upThumb.status).toBe(200);
-    ready = true;
-    await engineA.syncOnce();
+    const first = await engineA.syncOnce();
+    expect(missingSeen).toEqual([imgId]);
+    expect(first).toMatchObject({ pushed: 2, needsRetry: false });
+    expect(ready).toBe(true);
     expect(storeA.getNote(withImg.id)).toMatchObject({ serverRev: 1, dirty: false });
+    expect(storeA.getNote(plain.id)?.dirty).toBe(false);
     await engineB.syncOnce();
     expect(storeB.getNote(withImg.id)).toMatchObject({ content: '带图卡片', attachmentIds: [imgId], serverRev: 1 });
     expect(storeB.getNote(plain.id)).toMatchObject({ content: '纯文字卡片' });

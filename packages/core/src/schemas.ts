@@ -66,10 +66,19 @@ export const pushRequestSchema = z.object({
   mutations: z.array(mutationSchema).min(1).max(MAX_PUSH_LIMIT),
 });
 
+/** POST /api/v1/sync：一次请求完成「可选的一批 push + 一页 pull」（ADR-0035，协议 v3 增量） */
+export const syncRequestSchema = z.object({
+  deviceId: z.string().min(8).max(64),
+  after: z.number().int().nonnegative(),
+  limit: z.number().int().positive().max(MAX_PULL_LIMIT).optional(),
+  mutations: z.array(mutationSchema).max(MAX_PUSH_LIMIT).optional(),
+});
+
 export type NotePutPayload = z.infer<typeof notePutPayloadSchema>;
 export type SettingPutPayload = z.infer<typeof settingPutPayloadSchema>;
 export type MutationInput = z.infer<typeof mutationSchema>;
 export type PushRequest = z.infer<typeof pushRequestSchema>;
+export type SyncRequest = z.infer<typeof syncRequestSchema>;
 
 /** —— 响应侧协议类型（与 Worker 实际返回对齐；客户端 / 引擎共用）—— */
 
@@ -99,6 +108,8 @@ export type PushStatus =
   | 'conflict'
   | 'duplicate'
   | 'gone'
+  /** 引用的附件尚未上传（ADR-0037）：暂态，补齐后用同一 mutationId 重推 */
+  | 'missing'
   | 'invalid'
   | 'retry';
 
@@ -108,6 +119,8 @@ export interface PushResult {
   note?: NoteSnapshot | null;
   conflictCopy?: NoteSnapshot;
   setting?: SettingState | null;
+  /** status=missing 时列出服务端缺少的附件 id */
+  missing?: string[];
   reason?: string;
 }
 
@@ -133,6 +146,18 @@ export interface PullResponse {
   hasMore: boolean;
   minCursor: number;
   /** after 低于服务端保留下限：客户端应清空本地并改走快照（协议 v3） */
+  reset?: boolean;
+  limits: { push: number; pull: number };
+}
+
+/** 协议 v3 增量：单往返同步响应 = push 回执 + 一页 pull（ADR-0035） */
+export interface SyncResponse {
+  results: PushResult[];
+  changes: PullChange[];
+  nextCursor: number;
+  hasMore: boolean;
+  minCursor: number;
+  /** after 低于服务端保留下限：客户端应清空本地并改走快照 */
   reset?: boolean;
   limits: { push: number; pull: number };
 }

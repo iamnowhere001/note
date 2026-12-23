@@ -13,9 +13,16 @@ describe('SyncEngine：pull 与设置同步', () => {
       1: { changes: [{ seq: 2, entityType: 'note', entityId: localDirtyId, op: 'upsert', rev: 5, note: remoteForDirty }], nextCursor: 2, hasMore: false, minCursor: 0, limits: { push: 20, pull: 50 } },
     };
     const { engine, store, calls } = engineWith({
-      onPush() {
-        // push 阶段全部返回 retry，避免干扰 pull 测试；但需要确保测试结束时 dirty 仍在
-        return { status: 200, body: { results: [], cursor: 0, limits: { push: 20, pull: 50 } } };
+      onPush(mutations) {
+        // push 阶段全部返回 retry（模拟服务端要求稍后重试），不阻塞同一响应里的 pull 页；测试结束时 dirty 仍在
+        return {
+          status: 200,
+          body: {
+            results: mutations.map((m) => ({ mutationId: m.mutationId, status: 'retry' as const })),
+            cursor: 0,
+            limits: { push: 20, pull: 50 },
+          },
+        };
       },
       onPull(after) {
         return { status: 200, body: pages[after] ?? { changes: [], nextCursor: after, hasMore: false, minCursor: 0, limits: { push: 20, pull: 50 } } };

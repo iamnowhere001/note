@@ -264,10 +264,9 @@ describe('设置页 flomo 导入回调', () => {
   it('预览 → 确认导入：保留原始 createdAt、写入 dirty 卡片并触发刷新与同步', async () => {
     const store = new LocalStorageNoteStore(`test.flomo.${Math.random()}`);
     const transport: SyncTransport = {
-      push: async () => ({ status: 200, body: { results: [], cursor: 0, limits: { push: 3, pull: 50 } } }),
-      pull: async () => ({
+      sync: async () => ({
         status: 200,
-        body: { changes: [], nextCursor: 0, hasMore: false, minCursor: 0, limits: { push: 3, pull: 50 } },
+        body: { results: [], changes: [], nextCursor: 0, hasMore: false, minCursor: 0, limits: { push: 3, pull: 50 } },
       }),
       snapshot: async () => ({
         status: 200,

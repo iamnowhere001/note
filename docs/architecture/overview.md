@@ -103,7 +103,7 @@
 | 新增文案 | `apps/web/src/design/copy.ts`（设置专属放 `settingsCopy.ts`） | `copy.test.ts` 键快照 |
 | 新增设计令牌 | `apps/web/src/styles/tokens.css` + `design/tokens.ts` 同步 | `tokens.test.ts` 对比度；不得改 11 个不变量色值 |
 | 新增文档 | 放到 `docs/` 对应子目录并在 `docs/README.md` 登记一行 | `pnpm verify:guards`（断链/索引行号） |
-| 新决策 | `docs/adr/0034-*.md`（下一号） + `docs/README.md` 登记 | 协议/schema/状态机语义或产品边界变更必须先有 ADR，并同步回写 v3.0 |
+| 新决策 | `docs/adr/0038-*.md`（下一号） + `docs/README.md` 登记 | 协议/schema/状态机语义或产品边界变更必须先有 ADR，并同步回写 v3.0 |
 
 ## 5. 质量门（一条命令：`pnpm verify`）
 
@@ -172,6 +172,9 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 | [0032](../adr/0032-llm-api-foundation.md) | 可选大语言模型 API 接入：设置入口、OpenAI 兼容客户端基础能力与漫步/地图按需入口 |
 | [0033](../adr/0033-llm-annotation.md) | 「大模型批注」：批注内核（提示词 v2、沉默、最小片段、缓存 v2）与页边朱批、入口边界 |
 | [0034](../adr/0034-weekly-annotation.md) | 周记批注（L2）：跨卡「看见 + 一问」、独立提示词与周快照缓存 |
+| [0035](../adr/0035-sync-single-roundtrip.md) | 同步 P0：`POST /api/v1/sync` 单往返（push+pull 合一次请求，旧端点保留兼容） |
+| [0036](../adr/0036-sync-outbox-and-planner.md) | 同步 P1：客户端统一出站批次 `outbox.ts` + Worker `PLANNERS` 处理器表（wire 形状不变） |
+| [0037](../adr/0037-attachment-missing-receipt.md) | 同步 P2：附件缺失回执 `missing` 替代客户端 `isAttachmentReady` 前置选批 |
 
 ## 8. 工程配置与依赖治理
 

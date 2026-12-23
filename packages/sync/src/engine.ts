@@ -25,19 +25,18 @@ import {
   type PushResult,
   type SettingState,
   type SnapshotResponse,
+  type SyncResponse,
 } from '@note/core';
-import { applyNoteResult, applySettingResult, type ApplyContext, type SyncNotice } from './apply.ts';
+import { type ApplyContext, type SyncNotice } from './apply.ts';
 import { halveLimit, rampUpLimit } from './limits.ts';
+import { hasOutgoing, selectOutbox, type OutboxItem } from './outbox.ts';
 import {
-  ensurePending,
   noteFromSnapshot,
   payloadOf,
-  toNoteMutation,
   type LocalNote,
   type LocalSetting,
   type NoteStore,
   type PendingMutation,
-  type SyncMeta,
 } from './store.ts';
 
 export { AuthError, ProtocolError } from './errors.ts';
@@ -48,11 +47,18 @@ export interface HttpResult<T> {
 }
 
 export interface SyncTransport {
-  push(deviceId: string, mutations: MutationInput[]): Promise<HttpResult<PushResponse | { error: string; message: string }>>;
-  pull(after: number, limit: number): Promise<HttpResult<PullResponse | { error: string; message: string }>>;
+  /** 协议 v3 单往返（ADR-0035）：提交一批出站（可为空）+ 拉取 after 之后的一页变更 */
+  sync(
+    deviceId: string,
+    mutations: MutationInput[],
+    after: number,
+    limit: number,
+  ): Promise<HttpResult<SyncResponse | { error: string; message: string }>>;
   /** 协议 v3 快照分页：新设备（cursor=0）或重置后按 id 游标翻页拉取全量快照 */
   snapshot(after: string | null, limit: number): Promise<HttpResult<SnapshotResponse | { error: string; message: string }>>;
 }
+
+const MAX_SYNC_ROUNDS = 400;
 
 export type { SyncNotice } from './apply.ts';
 
@@ -63,8 +69,11 @@ export interface EngineOptions {
   now?: () => number;
   newId: () => string;
   onNotice?: (notice: SyncNotice) => void;
-  /** 附件是否已全部上传成功；未就绪的卡片保持 dirty 但跳过选批（默认全部就绪） */
-  isAttachmentReady?: (attachmentIds: string[]) => boolean;
+  /**
+   * 服务端回执 status=missing（卡片引用的附件尚未上传，ADR-0037）时调用：上传/补齐这些附件。
+   * 返回 true 表示已补齐（下一轮用同一 mutationId 重推）；false/抛错/未注入则暂停出站并标记 needsRetry。
+   */
+  onMissingAttachments?: (attachmentIds: string[]) => Promise<boolean> | boolean;
 }
 
 export interface SyncSummary {
@@ -84,7 +93,7 @@ export class SyncEngine {
   private readonly now: () => number;
   private readonly newId: () => string;
   private readonly onNotice: (notice: SyncNotice) => void;
-  private readonly isAttachmentReady: (attachmentIds: string[]) => boolean;
+  private readonly onMissingAttachments?: (attachmentIds: string[]) => Promise<boolean> | boolean;
   /** 本次运行中校验失败（invalid）的卡片，跳过直到内容再次变化 */
   private readonly blocked = new Set<string>();
   private readonly applyCtx: ApplyContext;
@@ -96,7 +105,7 @@ export class SyncEngine {
     this.now = opts.now ?? (() => Date.now());
     this.newId = opts.newId;
     this.onNotice = opts.onNotice ?? (() => {});
-    this.isAttachmentReady = opts.isAttachmentReady ?? (() => true);
+    this.onMissingAttachments = opts.onMissingAttachments;
     this.applyCtx = {
       store: this.store,
       now: this.now,
@@ -209,113 +218,23 @@ export class SyncEngine {
     this.store.putPending(pending);
   }
 
-  /** 一次完整同步：先 push 所有 dirty（每批 ≤ pushLimit，直到清空或需要重试），再 pull 到最新，最后按需维护。 */
+  /**
+   * 一次完整同步（ADR-0035 单循环）：cursor=0 先走快照；随后每轮把一批出站（≤ pushLimit）连同当前游标
+   * 交给一次 `POST /api/v1/sync`，先应用 push 回执再应用拉取页；仍有待发或 hasMore 时继续，直到收敛或退避。
+   */
   async syncOnce(): Promise<SyncSummary> {
     let pushed = 0;
     let conflicts = 0;
     let needsRetry = false;
     let reset = false;
-
-    // push：最多 50 轮防止意外死循环
-    for (let round = 0; round < 50; round += 1) {
-      const meta = this.store.getMeta();
-      const deletePendings = this.store.listPending().filter((p) => p.kind === 'delete' && !this.blocked.has(p.noteId));
-      const dirty = this.store
-        .listDirtyNotes()
-        .filter((n) => !this.blocked.has(n.id))
-        .filter((n) => n.attachmentIds.length === 0 || this.isAttachmentReady(n.attachmentIds));
-      const setting = this.store.getSetting();
-      const settingDirty = setting !== null && setting.dirty;
-      if (deletePendings.length === 0 && dirty.length === 0 && !settingDirty) break;
-      const limit = Math.max(1, Math.min(MAX_PUSH_LIMIT, meta.pushLimit, DEFAULT_PUSH_LIMIT));
-      const takeDeletes = deletePendings.slice(0, limit);
-      const remainingSlots = Math.max(0, limit - takeDeletes.length - (settingDirty ? 1 : 0));
-      const batchNotes = dirty.slice(0, remainingSlots);
-      const includeSetting = settingDirty && takeDeletes.length + batchNotes.length < limit;
-      if (takeDeletes.length === 0 && batchNotes.length === 0 && !includeSetting) break;
-
-      const pendingList: PendingMutation[] = [
-        ...takeDeletes,
-        ...batchNotes.map((n) => ensurePending(this.store, n, this.now(), this.newId)),
-      ];
-      const mutations: MutationInput[] = pendingList.map(toNoteMutation);
-      let pendingSetting: { mutationId: string; baseRev: number; editSeq: number } | null = null;
-      if (includeSetting) {
-        const s = this.store.getSetting()!;
-        pendingSetting = s.pending && s.pending.editSeq === s.localEditSeq && s.pending.baseRev === s.serverRev
-          ? s.pending
-          : { mutationId: this.newId(), baseRev: s.serverRev, editSeq: s.localEditSeq };
-        this.store.putSetting({ ...s, pending: pendingSetting });
-        mutations.push({
-          mutationId: pendingSetting.mutationId,
-          type: 'setting.put',
-          noteId: 'settings',
-          baseRev: pendingSetting.baseRev,
-          editSeq: pendingSetting.editSeq,
-          payload: { value: s.value },
-        });
-      }
-
-      let res: HttpResult<PushResponse | { error: string; message: string }>;
-      try {
-        res = await this.transport.push(this.deviceId, mutations);
-      } catch (err) {
-        halveLimit(this.store, 'push');
-        this.onNotice({ type: 'retry', noteId: null, reason: err instanceof Error ? err.message : '网络异常' });
-        needsRetry = true;
-        break;
-      }
-      if (res.status === 401) throw new AuthError();
-      if (res.status === 426) throw new ProtocolError();
-      if (res.status === 429 || res.status >= 500) {
-        halveLimit(this.store, 'push');
-        const msg = 'message' in res.body ? res.body.message : '服务端暂时不可用';
-        this.onNotice({ type: 'retry', noteId: null, reason: msg });
-        needsRetry = true;
-        break;
-      }
-      if (res.status !== 200) {
-        this.onNotice({ type: 'retry', noteId: null, reason: 'message' in res.body ? res.body.message : `HTTP ${res.status}` });
-        needsRetry = true;
-        break;
-      }
-      const body = res.body as PushResponse;
-      // 服务端 limits 只作为上限参考；实际批量用本地自适应值（≤ 服务端上限）
-      rampUpLimit(this.store, 'push', body.limits);
-
-      const byId = new Map<string, PushResult>();
-      for (const r of body.results) if (r.mutationId) byId.set(r.mutationId, r);
-      let batchRetry = false;
-      for (let i = 0; i < mutations.length; i += 1) {
-        const m = mutations[i]!;
-        const r = byId.get(m.mutationId) ?? body.results[i];
-        if (m.type === 'setting.put') {
-          if (!r) continue;
-          const outcome = applySettingResult(this.applyCtx, r, m.mutationId);
-          if (outcome === 'pushed') pushed += 1;
-          else if (outcome === 'retry') batchRetry = true;
-          continue;
-        }
-        const pending = pendingList.find((p) => p.mutationId === m.mutationId);
-        if (!pending || !r) continue;
-        const outcome = applyNoteResult(this.applyCtx, pending, r);
-        if (outcome === 'pushed') pushed += 1;
-        else if (outcome === 'conflict') {
-          pushed += 1;
-          conflicts += 1;
-        } else if (outcome === 'retry') batchRetry = true;
-      }
-      if (batchRetry) {
-        halveLimit(this.store, 'push');
-        needsRetry = true;
-        break;
-      }
-    }
-
-    // pull：cursor=0（新设备 / 本地库重建）先走快照；随后增量拉取
-    let pulled = 0;
     let needSnapshot = this.store.getMeta().cursor === 0;
-    for (let round = 0; round < 400; round += 1) {
+    let pulled = 0;
+    /** 本轮 push 回执要求整批 retry：暂停后续出站，但仍把已经返回的 pull 页与后续页拉完 */
+    let pushPaused = false;
+    /** 本次 syncOnce 内 missing→补传→重推的次数（上限 2，防止异常 hook 空转） */
+    let missingRetries = 0;
+
+    for (let round = 0; round < MAX_SYNC_ROUNDS; round += 1) {
       if (needSnapshot) {
         const snapOutcome = await this.runSnapshot();
         if (snapOutcome === 'retry') {
@@ -326,41 +245,68 @@ export class SyncEngine {
         needSnapshot = false;
         continue;
       }
+      const batch = pushPaused ? null : this.collectBatch();
+      const mutations = batch ? batch.map((item) => item.mutation) : [];
       const meta = this.store.getMeta();
-      const limit = Math.max(1, Math.min(MAX_PULL_LIMIT, meta.pullLimit));
-      let res: HttpResult<PullResponse | { error: string; message: string }>;
+      const pullLimit = Math.max(1, Math.min(MAX_PULL_LIMIT, meta.pullLimit));
+      const before = { pushed, pulled, cursor: meta.cursor };
+      let res: HttpResult<SyncResponse | { error: string; message: string }>;
       try {
-        res = await this.transport.pull(meta.cursor, limit);
-      } catch {
-        halveLimit(this.store, 'pull');
+        res = await this.transport.sync(this.deviceId, mutations, meta.cursor, pullLimit);
+      } catch (err) {
+        this.backoff(mutations.length > 0, err instanceof Error ? err.message : '网络异常');
         needsRetry = true;
         break;
       }
       if (res.status === 401) throw new AuthError();
       if (res.status === 426) throw new ProtocolError();
       if (res.status !== 200) {
-        if (res.status === 429 || res.status >= 500) halveLimit(this.store, 'pull');
+        this.backoff(mutations.length > 0, 'message' in res.body ? res.body.message : `HTTP ${res.status}`);
         needsRetry = true;
         break;
       }
-      const body = res.body as PullResponse;
-      // 服务端已裁掉游标之前的历史 / 明确要求重置 → 清空本地，改走快照重建
-      if (body.reset === true || (body.minCursor > meta.cursor && meta.cursor > 0)) {
-        this.store.resetLocalData?.();
-        this.store.putMeta({ ...this.store.getMeta(), cursor: 0 });
+      const body = res.body as SyncResponse;
+      // 服务端 limits 只作为上限参考；实际批量用本地自适应值（≤ 服务端上限）
+      if (batch) rampUpLimit(this.store, 'push', body.limits);
+
+      let handledResult = false;
+      if (batch) {
+        const applied = this.applyPushResults(batch, body);
+        pushed += applied.pushed;
+        conflicts += applied.conflicts;
+        handledResult = applied.handled;
+        if (applied.retry) {
+          halveLimit(this.store, 'push');
+          needsRetry = true;
+          pushPaused = true;
+        }
+        if (applied.missing.length > 0) {
+          // 附件缺失（ADR-0037）：请注入的钩子补齐，下一轮沿用同一 mutationId 重推
+          missingRetries += 1;
+          const ready = missingRetries <= 2 ? await this.ensureAttachments(applied.missing) : false;
+          if (!ready) {
+            needsRetry = true;
+            pushPaused = true;
+          }
+        }
+      }
+
+      const page = this.applyPullPage(body);
+      pulled += page.pulled;
+      if (page.reset) {
         reset = true;
         needSnapshot = true;
         continue;
       }
-      for (const change of body.changes) pulled += this.applyChange(change);
-      rampUpLimit(this.store, 'pull', body.limits);
-      const nextMeta: SyncMeta = {
-        ...this.store.getMeta(),
-        cursor: body.nextCursor,
-        lastSyncAt: this.now(),
-      };
-      this.store.putMeta(nextMeta);
-      if (!body.hasMore) break;
+      if (body.hasMore) continue;
+      // 无更多页：没有待发即结束；有回执 retry 也结束；否则若本轮毫无进展（异常的缺回执响应）防止空转
+      if (pushPaused || !this.hasOutgoing()) break;
+      const progressed =
+        handledResult ||
+        pushed !== before.pushed ||
+        pulled !== before.pulled ||
+        this.store.getMeta().cursor !== before.cursor;
+      if (!progressed) break;
     }
 
     const finalMeta = this.store.getMeta();
@@ -377,6 +323,86 @@ export class SyncEngine {
       needsRetry,
       reset,
     };
+  }
+
+  /** 出站筛选口径：invalid 屏蔽（selectOutbox 与 hasOutgoing 共用） */
+  private outboxState() {
+    return { store: this.store, blocked: this.blocked };
+  }
+
+  /** 调用注入的附件补齐钩子；未注入 / 返回 false / 抛错都视为未补齐 */
+  private async ensureAttachments(ids: string[]): Promise<boolean> {
+    if (!this.onMissingAttachments) return false;
+    try {
+      return (await this.onMissingAttachments(ids)) === true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** 收集下一批出站：delete 待发 → dirty 卡片 → setting，合计不超过本地 pushLimit */
+  private collectBatch(): OutboxItem[] | null {
+    const meta = this.store.getMeta();
+    const limit = Math.max(1, Math.min(MAX_PUSH_LIMIT, meta.pushLimit, DEFAULT_PUSH_LIMIT));
+    const items = selectOutbox(this.outboxState(), this.now(), this.newId, limit);
+    return items.length > 0 ? items : null;
+  }
+
+  /** 是否还有未送达的本地改动（与 collectBatch 同一组筛选口径） */
+  private hasOutgoing(): boolean {
+    return hasOutgoing(this.outboxState());
+  }
+
+  /** 应用一批 push 回执；按 mutationId 对齐，缺失回执的条目保持原待发状态 */
+  private applyPushResults(
+    batch: OutboxItem[],
+    body: Pick<PushResponse, 'results'>,
+  ): { pushed: number; conflicts: number; retry: boolean; handled: boolean; missing: string[] } {
+    const byId = new Map<string, PushResult>();
+    for (const r of body.results) if (r.mutationId) byId.set(r.mutationId, r);
+    let pushed = 0;
+    let conflicts = 0;
+    let retry = false;
+    let handled = false;
+    const missing = new Set<string>();
+    for (let i = 0; i < batch.length; i += 1) {
+      const item = batch[i]!;
+      const r = byId.get(item.mutation.mutationId) ?? body.results[i];
+      if (!r) continue;
+      handled = true;
+      const outcome = item.apply(this.applyCtx, r);
+      if (outcome === 'pushed') pushed += 1;
+      else if (outcome === 'conflict') {
+        pushed += 1;
+        conflicts += 1;
+      } else if (outcome === 'retry') retry = true;
+      else if (outcome === 'missing') for (const id of r.missing ?? []) missing.add(id);
+    }
+    return { pushed, conflicts, retry, handled, missing: [...missing] };
+  }
+
+  /** 应用一页拉取；游标落后于服务端保留下限时清空本地并回快照 */
+  private applyPullPage(body: PullResponse): { pulled: number; reset: boolean } {
+    const meta = this.store.getMeta();
+    if (body.reset === true || (body.minCursor > meta.cursor && meta.cursor > 0)) {
+      this.store.resetLocalData?.();
+      this.store.putMeta({ ...this.store.getMeta(), cursor: 0 });
+      return { pulled: 0, reset: true };
+    }
+    let pulled = 0;
+    for (const change of body.changes) pulled += this.applyChange(change);
+    rampUpLimit(this.store, 'pull', body.limits);
+    this.store.putMeta({ ...this.store.getMeta(), cursor: body.nextCursor, lastSyncAt: this.now() });
+    return { pulled, reset: false };
+  }
+
+  /** 失败退避：pull 限额总减半；有出站时同时减半 push 限额并提示 retry */
+  private backoff(hadPush: boolean, reason: string): void {
+    halveLimit(this.store, 'pull');
+    if (hadPush) {
+      halveLimit(this.store, 'push');
+      this.onNotice({ type: 'retry', noteId: null, reason });
+    }
   }
 
   /** 快照重建：按 id 游标翻页应用全量快照；完成后游标设为服务端 snapshotCursor，后续继续增量拉取 */

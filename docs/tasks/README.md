@@ -119,6 +119,9 @@
 | [M57-01](M57-01-settings-import-export-experience.md) | 设置导入导出体验深度优化（备份预览校验、ZIP 图片恢复、覆盖/合并导入、上次导出详情、flomo 勾选/展开/进度/拖拽） | 已完成 |
 | [M58-01](M58-01-settings-platform.md) | 设置区分网页版与桌面客户端（平台标识、web 端下载 macOS 客户端引导、按环境差异化文案） | 已完成 |
 | [M59-01](M59-01-cognitive-map-polish.md) | 认知地图体验深度优化（命名清洗与去重、12 高地上限、牵引解读修复、触屏手势与缩放补偿、面板焦点/滚动、保存地形图 SVG） | 已完成 |
+| [M60-01](M60-01-sync-single-roundtrip.md) | 同步单往返：`POST /api/v1/sync`（P0，ADR-0035） | 已完成 |
+| [M60-02](M60-02-sync-outbox-planner.md) | 同步实现收敛：统一出站批次与裁决 handler 表（P1，ADR-0036） | 已完成 |
+| [M60-03](M60-03-attachment-missing.md) | 附件就绪合流：服务端 `missing` 回执（P2，ADR-0037） | 已完成 |
 
 ## 任务卡模板
 

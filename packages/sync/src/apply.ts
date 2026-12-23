@@ -3,6 +3,7 @@
  *  - conflict：原卡片干净落地到新 rev；冲突副本落地；本地更新的编辑转移到副本继续 dirty
  *  - gone：删除本地原卡片；冲突副本正常落地（本地更新的编辑转移到副本）
  *  - invalid：移出待发队列并屏蔽该卡片（直到再次编辑），本地内容不丢
+ *  - missing：引用的附件尚未上传（ADR-0037），保留 pending（同一 mutationId）等补齐后重推
  *  - retry：保留 pending（同一 mutationId）等待下轮
  */
 import type { PushResult } from '@note/core';
@@ -23,6 +24,8 @@ export type SyncNotice =
   | { type: 'purgeUnsupported'; noteId: string }
   | { type: 'retry'; noteId: string | null; reason: string };
 
+export type PushOutcome = 'pushed' | 'conflict' | 'retry' | 'missing' | 'none';
+
 export interface ApplyContext {
   store: NoteStore;
   now: () => number;
@@ -33,7 +36,7 @@ export interface ApplyContext {
   unblock: (noteId: string) => void;
 }
 
-export function applyNoteResult(ctx: ApplyContext, pending: PendingMutation, r: PushResult): 'pushed' | 'conflict' | 'retry' | 'none' {
+export function applyNoteResult(ctx: ApplyContext, pending: PendingMutation, r: PushResult): PushOutcome {
   if (pending.kind === 'delete') return applyDeleteResult(ctx, pending, r);
   const note = ctx.store.getNote(pending.noteId);
   if (!note) {
@@ -131,6 +134,10 @@ export function applyNoteResult(ctx: ApplyContext, pending: PendingMutation, r: 
       ctx.notify({ type: 'invalid', noteId: note.id, reason: r.reason ?? '数据不合法' });
       return 'none';
     }
+    case 'missing': {
+      // 附件尚未上传：不屏蔽、不删除 pending，补齐后用同一 mutationId 重推（ADR-0037）
+      return 'missing';
+    }
     case 'retry':
     default: {
       // 保留 pending（同一 mutationId），下轮重试
@@ -141,7 +148,7 @@ export function applyNoteResult(ctx: ApplyContext, pending: PendingMutation, r: 
 }
 
 /** note.delete 回执：成功/幂等 → 清掉待发；远端已恢复 → 以远端快照为准；旧服务器 → 放回回收站 */
-export function applyDeleteResult(ctx: ApplyContext, pending: PendingMutation, r: PushResult): 'pushed' | 'conflict' | 'retry' | 'none' {
+export function applyDeleteResult(ctx: ApplyContext, pending: PendingMutation, r: PushResult): PushOutcome {
   switch (r.status) {
     case 'applied':
     case 'duplicate':
@@ -190,7 +197,7 @@ export function applyDeleteResult(ctx: ApplyContext, pending: PendingMutation, r
   }
 }
 
-export function applySettingResult(ctx: ApplyContext, r: PushResult, mutationId: string): 'pushed' | 'retry' | 'none' {
+export function applySettingResult(ctx: ApplyContext, r: PushResult, mutationId: string): PushOutcome {
   const s = ctx.store.getSetting();
   if (!s || !s.pending || s.pending.mutationId !== mutationId) return 'none';
   const localNewer = s.localEditSeq > s.pending.editSeq;

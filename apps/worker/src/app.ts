@@ -34,6 +34,7 @@ import { handleSnapshot } from './snapshot.ts';
 import { handleUsage } from './usage.ts';
 import { handlePull } from './pull.ts';
 import { handlePush } from './push.ts';
+import { handleSync } from './sync.ts';
 import {
   handleDeletePasskey,
   handleListPasskeys,
@@ -282,6 +283,13 @@ export function createApp() {
   app.post('/api/v1/sync/push', requireAuth, async (c) => {
     const body: unknown = await c.req.json().catch(() => null);
     const res = await handlePush(c.env, body, c.get('auth').device.id);
+    return json(res.body, res.status as 200 | 400 | 403);
+  });
+
+  // 单往返同步（协议 v3 增量 / ADR-0035）：一次请求 = 可选 push + 一页 pull
+  app.post('/api/v1/sync', requireAuth, async (c) => {
+    const body: unknown = await c.req.json().catch(() => null);
+    const res = await handleSync(c.env, body, c.get('auth').device.id);
     return json(res.body, res.status as 200 | 400 | 403);
   });
 

@@ -134,7 +134,7 @@ describe('同步协议：push / pull / 冲突 / gone', () => {
 
   it('请求级非原子：第 2 条 invalid 不影响第 1 条；同批重试第 1 条 duplicate', async () => {
     const m1 = newNoteMutation({}, { content: '同批第一条' });
-    const m2 = newNoteMutation({}, { attachmentIds: [crypto.randomUUID()] });
+    const m2 = { mutationId: crypto.randomUUID(), type: 'note.put', noteId: 'not-a-uuid', baseRev: 0, payload: {} };
     const first = await push(h, a.token, a.deviceId, [m1, m2]);
     const r = first.body.results as Array<Record<string, unknown>>;
     expect(r[0]!.status).toBe('applied');

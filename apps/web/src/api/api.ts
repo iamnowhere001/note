@@ -1,5 +1,12 @@
 /** Web 端与 Worker 的 HTTP 通道：同源或配置的 Worker 地址；Web 用 HttpOnly Cookie，桌面端用 Bearer token。 */
-import { PROTOCOL_VERSION, type PullResponse, type PushResponse, type SnapshotResponse } from '@note/core';
+import {
+  PROTOCOL_VERSION,
+  type MutationInput,
+  type PullResponse,
+  type PushResponse,
+  type SnapshotResponse,
+  type SyncResponse,
+} from '@note/core';
 import type { SyncTransport } from '@note/sync';
 import type { BackupManifest, BackupPart } from '../domain/transfer/backup.ts';
 import { QUICK_TIMEOUT_MS, authHeaders, credentialsFor, devicePayload, deviceChannel, hasDesktopToken, postJson } from './http.ts';
@@ -290,26 +297,52 @@ export async function downloadFile(
 /** 同步引擎的 HTTP 传输实现（Web 渠道凭 Cookie 鉴权，桌面端凭 Bearer token） */
 export function httpTransport(baseUrl: string): SyncTransport {
   const protocol = { 'x-note-protocol': String(PROTOCOL_VERSION) };
+  const legacyPush = async (deviceId: string, mutations: MutationInput[]) => {
+    const res = await fetch(`${baseUrl}/api/v1/sync/push`, {
+      method: 'POST',
+      credentials: credentialsFor(),
+      headers: authHeaders(baseUrl, { ...protocol, 'content-type': 'application/json' }),
+      body: JSON.stringify({ deviceId, mutations }),
+    });
+    const body = (await res.json().catch(() => ({ error: 'bad_response', message: '服务端返回了无法解析的内容' }))) as
+      | PushResponse
+      | { error: string; message: string };
+    return { status: res.status, body };
+  };
+  const legacyPull = async (after: number, limit: number) => {
+    const res = await fetch(`${baseUrl}/api/v1/sync/pull?after=${after}&limit=${limit}`, {
+      credentials: credentialsFor(),
+      headers: authHeaders(baseUrl, protocol),
+    });
+    const body = (await res.json().catch(() => ({ error: 'bad_response', message: '服务端返回了无法解析的内容' }))) as
+      | PullResponse
+      | { error: string; message: string };
+    return { status: res.status, body };
+  };
+  /** 未升级的自部署 Worker 没有 /api/v1/sync（404）：回退为旧 push + pull 两次请求并合并成同一响应 */
+  type LegacySyncResult = { status: number; body: SyncResponse | { error: string; message: string } };
+  const legacySync = async (deviceId: string, mutations: MutationInput[], after: number, limit: number): Promise<LegacySyncResult> => {
+    let results: PushResponse['results'] = [];
+    if (mutations.length > 0) {
+      const pushed = await legacyPush(deviceId, mutations);
+      if (pushed.status !== 200) return pushed as LegacySyncResult;
+      results = (pushed.body as PushResponse).results;
+    }
+    const pulled = await legacyPull(after, limit);
+    if (pulled.status !== 200) return pulled as LegacySyncResult;
+    return { status: 200, body: { results, ...(pulled.body as PullResponse) } };
+  };
   return {
-    async push(deviceId, mutations) {
-      const res = await fetch(`${baseUrl}/api/v1/sync/push`, {
+    async sync(deviceId, mutations, after, limit) {
+      const res = await fetch(`${baseUrl}/api/v1/sync`, {
         method: 'POST',
         credentials: credentialsFor(),
         headers: authHeaders(baseUrl, { ...protocol, 'content-type': 'application/json' }),
-        body: JSON.stringify({ deviceId, mutations }),
+        body: JSON.stringify({ deviceId, after, limit, mutations }),
       });
+      if (res.status === 404) return legacySync(deviceId, mutations, after, limit);
       const body = (await res.json().catch(() => ({ error: 'bad_response', message: '服务端返回了无法解析的内容' }))) as
-        | PushResponse
-        | { error: string; message: string };
-      return { status: res.status, body };
-    },
-    async pull(after, limit) {
-      const res = await fetch(`${baseUrl}/api/v1/sync/pull?after=${after}&limit=${limit}`, {
-        credentials: credentialsFor(),
-        headers: authHeaders(baseUrl, protocol),
-      });
-      const body = (await res.json().catch(() => ({ error: 'bad_response', message: '服务端返回了无法解析的内容' }))) as
-        | PullResponse
+        | SyncResponse
         | { error: string; message: string };
       return { status: res.status, body };
     },
@@ -331,8 +364,7 @@ export function httpTransport(baseUrl: string): SyncTransport {
 /** 同步引擎传输：baseUrl 每次现取（设置页可在运行时修改服务器地址） */
 export function makeTransport(getBase: () => string): SyncTransport {
   return {
-    push: (deviceId, mutations) => httpTransport(getBase()).push(deviceId, mutations),
-    pull: (after, limit) => httpTransport(getBase()).pull(after, limit),
+    sync: (deviceId, mutations, after, limit) => httpTransport(getBase()).sync(deviceId, mutations, after, limit),
     snapshot: (after, limit) => httpTransport(getBase()).snapshot(after, limit),
   };
 }

@@ -1,41 +1,86 @@
 /** 同步引擎测试共用的假传输与状态工厂 */
-import type { MutationInput, NoteSnapshot, PullResponse, PushResponse, SnapshotResponse } from '@note/core';
+import type {
+  MutationInput,
+  NoteSnapshot,
+  PullResponse,
+  PushResponse,
+  SnapshotResponse,
+  SyncResponse,
+} from '@note/core';
 import { SyncEngine, type SyncNotice, type SyncTransport } from './engine.ts';
 import { InMemoryStore } from './store.ts';
 
 let seq = 0;
 export const newId = () => `id-${(seq += 1).toString().padStart(6, '0')}`;
 
+type PushReply = { status: number; body: PushResponse | { error: string; message: string } };
+type PullReply = { status: number; body: PullResponse | { error: string; message: string } };
+type SyncReply = { status: number; body: SyncResponse | { error: string; message: string } };
+
 export interface Script {
-  onPush?: (mutations: MutationInput[], call: number) => { status: number; body: PushResponse | { error: string; message: string } } | Promise<{ status: number; body: PushResponse | { error: string; message: string } }>;
-  onPull?: (after: number, limit: number, call: number) => { status: number; body: PullResponse | { error: string; message: string } };
+  onPush?: (mutations: MutationInput[], call: number) => PushReply | Promise<PushReply>;
+  onPull?: (after: number, limit: number, call: number) => PullReply;
   onSnapshot?: (after: string | null, limit: number, call: number) => { status: number; body: SnapshotResponse | { error: string; message: string } };
-  isAttachmentReady?: (ids: string[]) => boolean;
+  onMissingAttachments?: (ids: string[]) => Promise<boolean> | boolean;
   now?: () => number;
 }
 
+const EMPTY_LIMITS = { push: 20, pull: 50 };
+
 export function fakeTransport(script: Script) {
-  const calls = { push: 0, pull: 0, snapshot: 0, pushBodies: [] as MutationInput[][], pullArgs: [] as Array<{ after: number; limit: number }>, snapshotArgs: [] as Array<{ after: string | null; limit: number }> };
+  const calls = {
+    push: 0,
+    pull: 0,
+    sync: 0,
+    snapshot: 0,
+    pushBodies: [] as MutationInput[][],
+    pullArgs: [] as Array<{ after: number; limit: number }>,
+    snapshotArgs: [] as Array<{ after: string | null; limit: number }>,
+  };
+
+  const runPush = async (mutations: MutationInput[]): Promise<PushReply> => {
+    calls.push += 1;
+    calls.pushBodies.push(mutations);
+    if (!script.onPush) {
+      return {
+        status: 200,
+        body: {
+          results: mutations.map((m) => ({ mutationId: m.mutationId, status: 'applied' as const })),
+          cursor: 0,
+          limits: EMPTY_LIMITS,
+        },
+      };
+    }
+    return script.onPush(mutations, calls.push);
+  };
+  const runPull = (after: number, limit: number): PullReply => {
+    calls.pull += 1;
+    calls.pullArgs.push({ after, limit });
+    if (!script.onPull) {
+      return { status: 200, body: { changes: [], nextCursor: after, hasMore: false, minCursor: 0, limits: EMPTY_LIMITS } };
+    }
+    return script.onPull(after, limit, calls.pull);
+  };
+
   const transport: SyncTransport = {
-    async push(_deviceId, mutations) {
-      calls.push += 1;
-      calls.pushBodies.push(mutations);
-      if (!script.onPush) {
-        return { status: 200, body: { results: mutations.map((m) => ({ mutationId: m.mutationId, status: 'applied' as const })), cursor: 0, limits: { push: 20, pull: 50 } } };
+    // 模拟 Worker 的 POST /api/v1/sync：有 mutation 时先 push，再 pull 一页合并为同一响应
+    async sync(_deviceId, mutations, after, limit): Promise<SyncReply> {
+      calls.sync += 1;
+      let results: PushResponse['results'] = [];
+      if (mutations.length > 0) {
+        const pushed = await runPush(mutations);
+        if (pushed.status !== 200) return pushed as SyncReply;
+        results = (pushed.body as PushResponse).results;
       }
-      return script.onPush(mutations, calls.push);
-    },
-    async pull(after, limit) {
-      calls.pull += 1;
-      calls.pullArgs.push({ after, limit });
-      if (!script.onPull) return { status: 200, body: { changes: [], nextCursor: after, hasMore: false, minCursor: 0, limits: { push: 20, pull: 50 } } };
-      return script.onPull(after, limit, calls.pull);
+      const pulled = runPull(after, limit);
+      if (pulled.status !== 200) return pulled as SyncReply;
+      return { status: 200, body: { results, ...(pulled.body as PullResponse) } };
     },
     async snapshot(after, limit) {
       calls.snapshot += 1;
       calls.snapshotArgs.push({ after, limit });
       if (!script.onSnapshot) {
-        return { status: 200, body: { notes: [], setting: null, nextAfter: null, hasMore: false, snapshotCursor: 0, limits: { push: 20, pull: 50 } } };
+        return { status: 200, body: { notes: [], setting: null, nextAfter: null, hasMore: false, snapshotCursor: 0, limits: EMPTY_LIMITS } };
       }
       return script.onSnapshot(after, limit, calls.snapshot);
     },
@@ -70,7 +115,7 @@ export function engineWith(script: Script, store = new InMemoryStore()) {
     now: script.now ?? (() => now),
     newId,
     onNotice: (n) => notices.push(n),
-    ...(script.isAttachmentReady ? { isAttachmentReady: script.isAttachmentReady } : {}),
+    ...(script.onMissingAttachments ? { onMissingAttachments: script.onMissingAttachments } : {}),
   });
   return { engine, store, calls, notices, setNow: (t: number) => (now = t) };
 }

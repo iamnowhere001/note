@@ -100,7 +100,17 @@ export function useSync(opts: SyncHookOptions) {
       deviceId: deviceIdOf(),
       newId: () => uuidv7(),
       onNotice: (n) => noticeRef.current(n),
-      isAttachmentReady: (ids) => optsRef.current.isAttachmentReady?.(ids) ?? true,
+      // 附件缺失回执（ADR-0037）：先跑一遍待传附件，再用登记表复核是否真的补齐
+      onMissingAttachments: async (ids) => {
+        const flush = optsRef.current.flushAttachments;
+        if (!flush) return false;
+        try {
+          await flush(baseUrlRef.current);
+        } catch {
+          return false;
+        }
+        return optsRef.current.isAttachmentReady?.(ids) ?? true;
+      },
     });
   }
   const engine = engineRef.current;

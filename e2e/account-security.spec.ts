@@ -159,7 +159,7 @@ test.describe('同步 · 账号与安全', () => {
       el.scrollTop = 0;
     });
     await overview.click();
-    const accountRow = dialog.locator('.settings-row', { has: dialog.locator('.settings-account') });
+    const accountRow = dialog.locator('.settings-row').filter({ hasText: 'owner@example.com' });
     await accountRow.getByRole('button', { name: '修改密码' }).click();
     await expect(accountTab).toHaveAttribute('aria-current', 'location');
     await expect(account.getByLabel('新密码（至少 12 位）')).toBeFocused();
