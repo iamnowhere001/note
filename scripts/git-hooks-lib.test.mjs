@@ -75,3 +75,31 @@ test('parseStagedChanges 解析 numstat 与 name-status（含删除与重命名�
   assert.equal(files[1].status, 'A');
   assert.equal(files[2].status, 'D');
 });
+
+test('新 ADR 必须独立提交，不能与代码同 commit', () => {
+  const files = [
+    { path: 'docs/adr/0038-doc-model.md', status: 'A', additions: 30, deletions: 0 },
+    { path: 'apps/web/src/domain/docs/model.ts', status: 'A', additions: 100, deletions: 0 },
+  ];
+  const r = evaluateCommit({ message: 'feat(docs): 文档模型（ADR-0038）', files, headAdrs: [] });
+  assert.equal(r.ok, false);
+  assert.match(r.errors.join('\n'), /必须独立提交/);
+});
+
+test('引用 ADR-N 时该 ADR 必须已在 HEAD（先于实现提交）', () => {
+  const files = [{ path: 'apps/web/src/a.ts', status: 'M', additions: 5, deletions: 0 }];
+  const missing = evaluateCommit({ message: 'feat: 实现（ADR-0038）', files, headAdrs: [37] });
+  assert.match(missing.errors.join('\n'), /ADR-0038 不在 HEAD/);
+  const ok = evaluateCommit({ message: 'feat: 实现（ADR-0038）', files, headAdrs: [37, 38] });
+  assert.equal(ok.ok, true);
+});
+
+test('改协议 / schema / 状态机的 feat 必须引用已提交的 ADR', () => {
+  const files = [{ path: 'packages/sync/src/engine.ts', status: 'M', additions: 20, deletions: 3 }];
+  const noAdr = evaluateCommit({ message: 'feat: 改同步状态机', files, headAdrs: [37] });
+  assert.match(noAdr.errors.join('\n'), /必须在提交信息里引用已提交的 ADR/);
+  const withAdr = evaluateCommit({ message: 'feat: 改同步状态机（ADR-0037）', files, headAdrs: [37] });
+  assert.equal(withAdr.ok, true);
+  const fix = evaluateCommit({ message: 'fix: 修同步状态机', files, headAdrs: [37] });
+  assert.equal(fix.ok, true, 'fix 不强制引用 ADR');
+});

@@ -10,6 +10,23 @@
 
 export const LIMITS = { maxFiles: 15, maxLines: 800 };
 
+/** 协议 / schema / 状态机文件：feat 改动这些路径时必须引用一篇已提交的 ADR */
+export const PROTECTED_PATHS = [
+  /^packages\/db\/src\/server\.ts$/,
+  /^packages\/db\/src\/local\.ts$/,
+  /^packages\/core\/src\/schemas\.ts$/,
+  /^apps\/worker\/migrations\//,
+  /^packages\/sync\/src\/(engine|apply|outbox)\.ts$/,
+];
+const ADR_FILE = /^docs\/adr\/(\d{4})-[^/]+\.md$/;
+
+/** 从提交信息里提取 ADR 编号（去重、升序） */
+export function extractAdrIds(message) {
+  const ids = new Set();
+  for (const m of String(message).matchAll(/\bADR-(\d{4})\b/g)) ids.add(Number(m[1]));
+  return [...ids].sort((a, b) => a - b);
+}
+
 const CONVENTIONAL = /^(feat|fix|docs|style|refactor|perf|test|build|chore|ci|revert)(\([^)]+\))?!?: .+/;
 const FORBIDDEN_PATHS = [
   { re: /^\.screenshots\//, why: '截图不入库（视觉证据放 PR 描述或 Release 资产）' },
@@ -49,7 +66,7 @@ export function isDocLike(path) {
  * @param {{ message: string, files: Array<{ path: string, status: string, additions: number, deletions: number }> }} input
  * @returns {{ ok: boolean, errors: string[], stats: { files: number, lines: number, deleted: number } }}
  */
-export function evaluateCommit({ message, files }) {
+export function evaluateCommit({ message, files, headAdrs = [] }) {
   const errors = [];
   const header = parseHeader(message);
   if (!/^(Merge |Revert )/.test(header.first) && !header.ok) {
@@ -70,7 +87,25 @@ export function evaluateCommit({ message, files }) {
     }
   }
 
+  // ADR 时序：新 ADR 必须独立提交；引用 ADR-N 时必须已在 HEAD（即先于本次实现提交）
+  const headSet = new Set(headAdrs.map(Number));
+  const newAdrFiles = files.filter((f) => f.status !== 'D' && ADR_FILE.test(f.path));
+  const messageAdrs = extractAdrIds(message);
+  for (const n of messageAdrs) {
+    if (!headSet.has(n)) {
+      errors.push(`ADR-${String(n).padStart(4, '0')} 不在 HEAD 中：ADR 必须先于实现单独提交（docs(adr): ${String(n).padStart(4, '0')} 标题）`);
+    }
+  }
   const counted = files.filter((f) => f.status !== 'D' && !isDocLike(f.path) && !f.path.startsWith('deploy/'));
+  if (newAdrFiles.length > 0 && counted.length > 0) {
+    errors.push(`新 ADR（${newAdrFiles.map((f) => f.path).join('、')}）必须独立提交，不要与代码改动同 commit`);
+  }
+  if (header.type === 'feat') {
+    const touched = files.filter((f) => f.status !== 'D' && PROTECTED_PATHS.some((re) => re.test(f.path)));
+    if (touched.length > 0 && messageAdrs.length === 0) {
+      errors.push(`改动协议 / schema / 状态机（${touched.map((f) => f.path).join('、')}）的 feat 必须在提交信息里引用已提交的 ADR（如 ADR-0038）`);
+    }
+  }
   const lines = counted.reduce((n, f) => n + f.additions + f.deletions, 0);
   const deleted = files.filter((f) => f.status === 'D').length;
   const exempt = header.isRelease || counted.length === 0;

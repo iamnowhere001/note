@@ -28,7 +28,18 @@ try {
   process.exit(0);
 }
 
-const result = evaluateCommit({ message, files: parseStagedChanges(numstat, nameStatus) });
+let headAdrs = [];
+try {
+  headAdrs = git(['ls-tree', '--name-only', 'HEAD', 'docs/adr'])
+    .split('\n')
+    .map((f) => /^docs\/adr\/(\d{4})-/.exec(f.trim())?.[1])
+    .filter(Boolean)
+    .map(Number);
+} catch {
+  headAdrs = [];
+}
+
+const result = evaluateCommit({ message, files: parseStagedChanges(numstat, nameStatus), headAdrs });
 if (result.ok) {
   process.stderr.write(`[commit-msg] OK：有效改动 ${result.stats.files} 文件 / ${result.stats.lines} 行\n`);
   process.exit(0);
