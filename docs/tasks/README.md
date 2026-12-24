@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M68-05](archive/M68-05-docs-history.md) | 文档本机版本历史：抽屉列表、就地 diff、恢复/复制/命名/删除 | 已完成 |
 | [M68-04](archive/M68-04-docs-writing-mode.md) | 文档写作模式：专注 / 打字机 / 段落聚焦（独立开关、偏好与快捷键） | 已完成 |
 | [M68-03](archive/M68-03-docs-images-attachments.md) | 文档图片：粘贴/拖拽/选文件插入、上传失败重试、附件归属与 GC 扩展 | 已完成 |
 | [M68-02](archive/M68-02-docs-editor.md) | 文档编辑器：Milkdown 所见即所得 + CodeMirror 源码模式、自动保存与降级、选区/斜杠/链接/查找替换 | 已完成 |
