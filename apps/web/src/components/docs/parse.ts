@@ -1,0 +1,117 @@
+/** 文档 Markdown → mdast 解析（M67-01，懒加载）：TOC/锚点/脚注编号与定义表一次解析产出。 */
+import { unified } from 'unified';
+import remarkParse from 'remark-parse';
+import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import { createSlugger } from '../../domain/docs/markdown.ts';
+
+/** 结构化节点视图：只保留渲染需要的字段，避免 remark-math 等扩展类型侵入 */
+export interface MdNode {
+  type: string;
+  value?: string;
+  depth?: number;
+  ordered?: boolean;
+  start?: number | null;
+  spread?: boolean;
+  checked?: boolean | null;
+  lang?: string | null;
+  meta?: string | null;
+  align?: Array<'left' | 'right' | 'center' | null> | null;
+  url?: string;
+  title?: string | null;
+  alt?: string | null;
+  identifier?: string;
+  label?: string | null;
+  referenceType?: string;
+  children?: MdNode[];
+}
+
+export interface TocEntry {
+  id: string;
+  depth: number;
+  text: string;
+}
+
+export interface ParsedDoc {
+  tree: MdNode;
+  toc: TocEntry[];
+  headingIds: Map<MdNode, string>;
+  definitions: Map<string, { url: string; title: string | null }>;
+  footnotes: Map<string, number>;
+  /** 全文纯文本（去 Markdown 标记，含标题） */
+  plainText: string;
+}
+
+const processor = unified().use(remarkParse).use(remarkGfm).use(remarkMath);
+
+function isNode(v: unknown): v is MdNode {
+  return typeof v === 'object' && v !== null && typeof (v as { type?: unknown }).type === 'string';
+}
+
+function asChildren(node: MdNode): MdNode[] {
+  return Array.isArray(node.children) ? node.children : [];
+}
+
+/** 节点纯文本（标题/链接标签/图片 alt 等） */
+export function plainTextOf(node: MdNode): string {
+  if (node.type === 'text' || node.type === 'inlineCode' || node.type === 'code' || node.type === 'html' || node.type === 'math' || node.type === 'inlineMath') {
+    return node.value ?? '';
+  }
+  if (node.type === 'image') return node.alt ?? '';
+  if (node.type === 'break') return ' ';
+  return asChildren(node).map(plainTextOf).join('');
+}
+
+function collectPlain(node: MdNode, out: string[]): void {
+  if (node.type === 'code' || node.type === 'html' || node.type === 'math') {
+    if (node.type === 'code') out.push(node.value ?? '');
+    return;
+  }
+  if (node.type === 'inlineCode' || node.type === 'text' || node.type === 'inlineMath') {
+    out.push(node.value ?? '');
+    return;
+  }
+  if (node.type === 'image') {
+    out.push(node.alt ?? '');
+    return;
+  }
+  for (const child of asChildren(node)) collectPlain(child, out);
+  if (node.type === 'paragraph' || node.type === 'heading' || node.type === 'listItem' || node.type === 'blockquote' || node.type === 'tableCell') out.push('\n');
+}
+
+/** 去 Markdown 标记的全文纯文本（用于字数与本地搜索） */
+export function plainTextOfTree(tree: MdNode): string {
+  const out: string[] = [];
+  collectPlain(tree, out);
+  return out.join('').replace(/\n+/g, '\n').trim();
+}
+
+export function parseDoc(source: string): ParsedDoc {
+  const raw = processor.runSync(processor.parse(source)) as unknown;
+  if (!isNode(raw)) throw new Error('markdown parse failed');
+  const tree = raw;
+  const slug = createSlugger();
+  const headingIds = new Map<MdNode, string>();
+  const toc: TocEntry[] = [];
+  const definitions = new Map<string, { url: string; title: string | null }>();
+  const footnoteDefs: string[] = [];
+
+  const visit = (node: MdNode): void => {
+    if (node.type === 'heading') {
+      const text = plainTextOf(node).trim();
+      const id = slug(text);
+      headingIds.set(node, id);
+      if ((node.depth ?? 1) <= 3) toc.push({ id, depth: node.depth ?? 1, text });
+    } else if (node.type === 'definition' && typeof node.identifier === 'string' && typeof node.url === 'string') {
+      definitions.set(node.identifier.toLowerCase(), { url: node.url, title: node.title ?? null });
+    } else if (node.type === 'footnoteDefinition' && typeof node.identifier === 'string') {
+      if (!footnoteDefs.includes(node.identifier)) footnoteDefs.push(node.identifier);
+    }
+    for (const child of asChildren(node)) visit(child);
+  };
+  visit(tree);
+  const footnotes = new Map<string, number>();
+  footnoteDefs.forEach((id, i) => footnotes.set(id, i + 1));
+
+  return { tree, toc, headingIds, definitions, footnotes, plainText: plainTextOfTree(tree) };
+}

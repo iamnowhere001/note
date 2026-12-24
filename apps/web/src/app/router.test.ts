@@ -4,6 +4,7 @@ import { categoryHash, dateHash, parseHash, viewKeyOf, weeklyHash } from './rout
 
 const plain = (view: NavKey) => ({ view, tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null, categoryKey: null, learnId: null });
 
+
 describe('hash 路由解析', () => {
   it('识别各视图与带编码的标签 / 主题 / 定位笔记', () => {
     expect(parseHash('')).toEqual(plain('all'));
@@ -94,5 +95,21 @@ describe('hash 路由解析', () => {
     expect(weeklyHash('2026-12-17')).toBe('#/weekly/2026-12-14');
     expect(weeklyHash(null)).toBe('#/weekly');
     expect(weeklyHash('bad')).toBe('#/weekly');
+  });
+
+  it('知识库文档路由：总览、知识库页、文档与标题锚点，非法编码不抛异常', () => {
+    expect(parseHash('#/docs')).toEqual(plain('docs'));
+    expect(parseHash('#/docs/')).toEqual(plain('docs'));
+    expect(parseHash('#/docs/kb1')).toEqual({ ...plain('docs'), docsKbId: 'kb1', docsDocId: null, docsHeading: null });
+    expect(parseHash('#/docs/kb1/toc')).toEqual({ ...plain('docs'), docsKbId: 'kb1', docsDocId: null, docsHeading: null });
+    expect(parseHash('#/docs/kb1/doc1')).toEqual({ ...plain('docs'), docsKbId: 'kb1', docsDocId: 'doc1', docsHeading: null });
+    expect(parseHash('#/docs/kb1/doc1/%E7%AC%AC%E4%B8%80%E8%8A%82')).toEqual({
+      ...plain('docs'),
+      docsKbId: 'kb1',
+      docsDocId: 'doc1',
+      docsHeading: '第一节',
+    });
+    expect(parseHash('#/docs/%zz/%zz')).toEqual({ ...plain('docs'), docsKbId: '%zz', docsDocId: '%zz', docsHeading: null });
+    expect(viewKeyOf({ ...plain('docs'), docsKbId: 'kb1', docsDocId: 'd1' })).toBe('docs:kb1:d1');
   });
 });

@@ -15,6 +15,7 @@ export const ConflictView = lazy(() => import('../views/ConflictView.tsx').then(
 export const TagDialog = lazy(() => import('../components/TagDialog.tsx').then((m) => ({ default: m.TagDialog })));
 export const HistoryDialog = lazy(() => import('../views/HistoryDialog.tsx').then((m) => ({ default: m.HistoryDialog })));
 export const RelatedDialog = lazy(() => import('../views/RelatedDialog.tsx').then((m) => ({ default: m.RelatedDialog })));
+export const DocsView = lazy(() => import('../views/DocsView.tsx').then((m) => ({ default: m.DocsView })));
 export const SettingsView = lazy(() => import('../views/SettingsView.tsx').then((m) => ({ default: m.SettingsView })));
 
 export const UpdateIndicator = lazy(() => import('../components/UpdateIndicator.tsx').then((m) => ({ default: m.UpdateIndicator })));

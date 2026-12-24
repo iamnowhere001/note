@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { BUDGET_ENTRY, budgetFiles, sumGzipBytes } from './budget-lib.mjs';
+import { BUDGET_ENTRY, budgetFiles, forbiddenEntryKeys, sumGzipBytes } from './budget-lib.mjs';
 
 const manifestSample = {
   [BUDGET_ENTRY]: {
@@ -56,3 +56,21 @@ test('sumGzipBytes 按文件求和 gzip 字节数，缺产物时报错并带文�
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('入口静态闭包不含按需文档视图/渲染器（命中即报）', () => {
+  expectOk();
+});
+function expectOk() {
+  const clean = {
+    [BUDGET_ENTRY]: { file: 'assets/index.js', imports: ['_shared.js'] },
+    '_shared.js': { file: 'chunks/shared.js' },
+    'src/views/DocsView.tsx': { file: 'chunks/DocsView.js', isDynamicEntry: true, imports: ['_shared.js'] },
+    'src/components/docs/parse.ts': { file: 'chunks/parse.js', isDynamicEntry: true },
+  };
+  assert.deepEqual(forbiddenEntryKeys(clean), []);
+  const dirty = {
+    [BUDGET_ENTRY]: { file: 'assets/index.js', imports: ['src/components/docs/parse.ts'] },
+    'src/components/docs/parse.ts': { file: 'chunks/parse.js' },
+  };
+  assert.deepEqual(forbiddenEntryKeys(dirty), ['src/components/docs/parse.ts']);
+}

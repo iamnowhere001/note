@@ -1,0 +1,23 @@
+/** 文档路由分发（M67-01）：把 docs 路由参数交给懒加载的 DocsView，避免 App.tsx 继续膨胀。 */
+import type { Route } from './router.ts';
+import type { WebNoteStore } from '../store/web-store.ts';
+import { DocsView } from './lazyViews.ts';
+
+interface Props {
+  store: WebNoteStore;
+  version: number;
+  route: Route;
+  onNavigate: (hash: string) => void;
+}
+
+export function DocsRoute({ store, version, route, onNavigate }: Props) {
+  return (
+    <DocsView
+      store={store}
+      version={version}
+      kbId={route.docsKbId ?? null}
+      docId={route.docsDocId ?? null}
+      onNavigate={onNavigate}
+    />
+  );
+}

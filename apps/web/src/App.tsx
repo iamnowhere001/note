@@ -16,6 +16,7 @@ import { ToastView, type ToastState } from './components/Toast.tsx';
 import { TagView } from './views/TagView.tsx';
 import { HomeView } from './views/HomeView.tsx';
 import { dateHash, parseHash, viewKeyOf, weeklyHash, type Route } from './app/router.ts';
+import { DocsRoute } from './app/DocsRoute.tsx';
 import { CognitiveMapView, CapsulesView, ConflictView, HistoryDialog, LearnView, OnThisDayView, RandomView, ReviewView, SettingsView, StatsView, TagDialog, TopicView, TrashView, UpdateIndicator, WeeklyView } from './app/lazyViews.ts';
 import { useTheme } from './hooks/useTheme.ts';
 import { useFontPrefs } from './hooks/useFontPrefs.ts';
@@ -194,10 +195,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   }, []);
   // 设置是覆盖在应用之上的弹窗：记住打开前的视图与 hash，关闭后原样回到那里
   const settingsOpen = route.view === 'settings';
-  const lastView = useRef<{ route: Route; hash: string }>({
-    route: { view: 'all', tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null, categoryKey: null, learnId: null },
-    hash: '#/',
-  });
+  const lastView = useRef<{ route: Route; hash: string }>({ route: { view: 'all', tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null, categoryKey: null, learnId: null }, hash: '#/' });
   useEffect(() => {
     if (route.view !== 'settings') lastView.current = { route, hash: location.hash || '#/' };
   }, [route]);
@@ -365,7 +363,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           />
         )}
 
-        <main className={`mx-auto w-full ${base.view === 'map' ? 'max-w-[1180px]' : 'max-w-[760px]'} flex-1 px-4 pb-28 md:px-8`}>
+        <main className={`mx-auto w-full ${base.view === 'docs' ? 'max-w-[1360px]' : base.view === 'map' ? 'max-w-[1180px]' : 'max-w-[760px]'} flex-1 px-4 pb-28 md:px-8`}>
           <Suspense fallback={<p className="empty-state" role="status">{COPY.pageLoading}</p>}><div key={viewKey} className="view-in">
             {base.view === 'all' && (
               <HomeView
@@ -483,6 +481,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                 onNavigate={navigate}
               />
             )}
+            {base.view === 'docs' && <DocsRoute store={store} version={version} route={base} onNavigate={navigate} />}
             {base.view === 'stats' && <StatsView notes={visible} now={now} onTag={onTag} onDate={onSelectDate} onWrite={() => navigate('#/')} />}
             {base.view === 'capsules' && (
               <CapsulesView

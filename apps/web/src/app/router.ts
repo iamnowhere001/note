@@ -12,6 +12,7 @@ export type NavKey =
   | 'random'
   | 'map'
   | 'learn'
+  | 'docs'
   | 'stats'
   | 'trash'
   | 'settings'
@@ -33,6 +34,10 @@ export interface Route {
   categoryKey: NoteCategory | null;
   /** 学习：`#/learn` → null（地图）；`#/learn/check` → 'check'；`#/learn/<讲次>` → 讲次 id */
   learnId: string | null;
+  /** 知识库文档：`#/docs/<kbId>` 首页/目录；`#/docs/<kbId>/<docId>[/<heading>]` 文档阅读 */
+  docsKbId?: string | null;
+  docsDocId?: string | null;
+  docsHeading?: string | null;
 }
 
 /** 手动改错的 hash（非法百分号编码）不能让整个应用崩溃：解码失败时退回原文 */
@@ -85,6 +90,18 @@ export function parseHash(hash: string): Route {
     }
     return empty('learn');
   }
+  if (h === '/docs' || h.startsWith('/docs/')) {
+    const segs = h.slice('/docs'.length).split('/').filter((seg) => seg.length > 0).map(safeDecode);
+    const [kbId, docId, heading] = segs;
+    if (!kbId) return empty('docs');
+    if (!docId || docId === 'toc') return { ...empty('docs'), docsKbId: kbId, docsDocId: null, docsHeading: null };
+    return {
+      ...empty('docs'),
+      docsKbId: kbId,
+      docsDocId: docId,
+      docsHeading: heading && heading.length > 0 ? heading : null,
+    };
+  }
   if (h.startsWith('/stats')) return empty('stats');
   if (h.startsWith('/capsules')) return empty('capsules');
   if (h.startsWith('/onthisday')) return empty('onthisday');
@@ -118,6 +135,7 @@ export function viewKeyOf(route: Route): string {
   if (route.view === 'topic') return `topic:${route.topicId}`;
   if (route.view === 'weekly') return `weekly:${route.weekKey ?? 'current'}`;
   if (route.view === 'learn') return `learn:${route.learnId ?? 'map'}`;
+  if (route.view === 'docs') return `docs:${route.docsKbId ?? ''}:${route.docsDocId ?? ''}`;
   return route.view;
 }
 

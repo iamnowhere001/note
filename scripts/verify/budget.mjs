@@ -8,7 +8,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { BUDGET_ENTRY, BUDGET_LIMITS, budgetFiles, sumGzipBytes } from './budget-lib.mjs';
+import { BUDGET_ENTRY, BUDGET_LIMITS, budgetFiles, forbiddenEntryKeys, sumGzipBytes } from './budget-lib.mjs';
 
 const DIST = join(process.cwd(), 'apps/web/dist');
 const manifestPath = join(DIST, 'manifest.json');
@@ -20,8 +20,11 @@ if (!existsSync(manifestPath)) {
 
 const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
 let split;
+let forbidden;
 try {
-  split = budgetFiles(JSON.parse(readFileSync(manifestPath, 'utf8')));
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  split = budgetFiles(manifest);
+  forbidden = forbiddenEntryKeys(manifest);
 } catch (err) {
   console.error(`BUDGET_BAD_MANIFEST: ${err instanceof Error ? err.message : String(err)}`);
   process.exit(1);
@@ -49,6 +52,10 @@ for (const kind of ['js', 'css']) {
 console.log(
   `LAZY（参考）: JS ${kb(totals.lazyJs)}（${split.lazyJs.length} 块） · CSS ${kb(totals.lazyCss)}（${split.lazyCss.length} 块）`,
 );
+if (forbidden.length > 0) {
+  console.error(`BUDGET_EAGER_LAZY: 首屏入口闭包混入按需产物：${forbidden.join('、')}；修复：文档视图/渲染器/编辑器/KaTeX/Mermaid 改为 React.lazy 动态加载`);
+  failed = true;
+}
 if (failed) {
   console.error('BUDGET_EXCEEDED: 首屏体积超过 M0 预算；修复：把非首屏视图改为按需加载，或删除不必要的运行时依赖并在 PR 说明体积。');
   process.exit(1);

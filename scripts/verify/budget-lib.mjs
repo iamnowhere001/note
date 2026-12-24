@@ -10,6 +10,26 @@ import { gzipSync } from 'node:zlib';
 
 export const BUDGET_LIMITS = { js: 240 * 1024, css: 30 * 1024 };
 export const BUDGET_ENTRY = 'index.html';
+/** 首屏入口静态闭包内禁止出现的懒加载产物（ADR-0051/0052）：文档视图/渲染器/编辑器/数学/Mermaid */
+export const ENTRY_FORBIDDEN = [/DocsView/i, /components\/docs\//i, /lowlight/i, /katex/i, /mermaid/i];
+
+/** 入口静态闭包覆盖的 manifest key 集合 */
+export function entryClosureKeys(manifest, entryKey = BUDGET_ENTRY) {
+  if (!manifest[entryKey]) throw new Error(`manifest 缺少入口 ${entryKey}（检查 vite build.manifest 配置）`);
+  const seen = new Set();
+  const visit = (key) => {
+    if (seen.has(key) || !manifest[key]) return;
+    seen.add(key);
+    for (const dep of manifest[key].imports ?? []) visit(dep);
+  };
+  visit(entryKey);
+  return seen;
+}
+
+/** 返回入口闭包中命中禁用模式的 key（空数组 = 通过） */
+export function forbiddenEntryKeys(manifest, patterns = ENTRY_FORBIDDEN) {
+  return [...entryClosureKeys(manifest)].filter((key) => patterns.some((re) => re.test(key)));
+}
 
 function kindOf(file) {
   if (file.endsWith('.js')) return 'js';
