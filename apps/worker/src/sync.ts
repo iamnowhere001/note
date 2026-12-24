@@ -4,7 +4,7 @@
  * 先提交再拉取，保证同一响应里能看到自己刚写入的变更（客户端重复应用幂等）。
  */
 import { z } from 'zod';
-import { MAX_PUSH_LIMIT } from '@note/core';
+import { MAX_PUSH_LIMIT, SYNC_ENTITY_TYPES } from '@note/core';
 import { handlePull, type PullResponse } from './pull.ts';
 import { handlePush, type PushResult } from './push.ts';
 import { LIMITS, type Env } from './types.ts';
@@ -14,6 +14,7 @@ const envelopeSchema = z.object({
   after: z.number().int().nonnegative(),
   limit: z.number().int().positive().optional(),
   mutations: z.array(z.unknown()).max(MAX_PUSH_LIMIT).optional(),
+  entities: z.array(z.enum(SYNC_ENTITY_TYPES)).optional(),
 });
 
 export interface SyncResponse extends PullResponse {
@@ -36,7 +37,7 @@ export async function handleSync(
   if (!parsed.success) {
     return { status: 400, body: { error: 'bad_request', message: `请求格式不正确：${reasonOf(parsed.error)}` } };
   }
-  const { deviceId, after, limit, mutations = [] } = parsed.data;
+  const { deviceId, after, limit, mutations = [], entities } = parsed.data;
   if (deviceId !== sessionDeviceId) {
     return { status: 403, body: { error: 'device_mismatch', message: 'deviceId 与当前会话设备不一致' } };
   }
@@ -50,6 +51,6 @@ export async function handleSync(
     results = (pushed.body as { results: PushResult[] }).results;
   }
 
-  const pulled = await handlePull(env, after, limit ?? LIMITS.pull);
+  const pulled = await handlePull(env, after, limit ?? LIMITS.pull, entities);
   return { status: 200, body: { results, ...pulled } };
 }

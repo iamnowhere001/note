@@ -31,6 +31,8 @@ const REVOKED_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export interface MaintenanceResult {
   step: {
     tombstones: number;
+    docs: number;
+    kbs: number;
     revisions: number;
     attachments: number;
     mutations: number;
@@ -40,6 +42,8 @@ export interface MaintenanceResult {
   };
   remaining: {
     tombstones: number;
+    docs: number;
+    kbs: number;
     revisions: number;
     attachments: number;
     mutations: number;
@@ -80,6 +84,57 @@ export async function handleMaintenance(env: Env): Promise<MaintenanceResult> {
       );
     }
     revDelete.push(db.prepare(`DELETE FROM notes WHERE id IN (${ph})`).bind(...ids));
+  }
+
+  // 1.1) 物理清理回收站超过 30 天的文档墓碑，并解除其附件归属
+  const expiredDocs = await db
+    .prepare('SELECT id, attachments_json FROM docs WHERE deleted_at IS NOT NULL AND deleted_at < ? ORDER BY deleted_at ASC LIMIT ?')
+    .bind(trashCutoff, STEP_TOMBSTONES)
+    .all<{ id: string; attachments_json: string }>();
+  if (expiredDocs.results.length > 0) {
+    const ids = expiredDocs.results.map((d) => d.id);
+    const ph = ids.map(() => '?').join(',');
+    const attIds = new Set<string>();
+    for (const d of expiredDocs.results) for (const a of idsOf(d.attachments_json)) attIds.add(a);
+    for (const a of attIds) {
+      revDelete.push(
+        db
+          .prepare('UPDATE attachments SET doc_id = NULL, detached_at = COALESCE(detached_at, ?) WHERE id = ? AND (doc_id IS NULL OR doc_id IN (' + ph + '))')
+          .bind(now, a, ...ids),
+      );
+    }
+    revDelete.push(db.prepare(`DELETE FROM docs WHERE id IN (${ph})`).bind(...ids));
+  }
+
+  // 1.2) 物理清理到期知识库及其文档（解除附件归属）
+  const expiredKbs = await db
+    .prepare('SELECT id FROM knowledge_bases WHERE deleted_at IS NOT NULL AND deleted_at < ? ORDER BY deleted_at ASC LIMIT ?')
+    .bind(trashCutoff, STEP_TOMBSTONES)
+    .all<{ id: string }>();
+  let expiredKbDocs = 0;
+  if (expiredKbs.results.length > 0) {
+    const kbIds = expiredKbs.results.map((k) => k.id);
+    const phKb = kbIds.map(() => '?').join(',');
+    const kbDocs = await db
+      .prepare(`SELECT id, attachments_json FROM docs WHERE kb_id IN (${phKb})`)
+      .bind(...kbIds)
+      .all<{ id: string; attachments_json: string }>();
+    expiredKbDocs = kbDocs.results.length;
+    if (expiredKbDocs > 0) {
+      const docIds = kbDocs.results.map((d) => d.id);
+      const phDocs = docIds.map(() => '?').join(',');
+      const attIds = new Set<string>();
+      for (const d of kbDocs.results) for (const a of idsOf(d.attachments_json)) attIds.add(a);
+      for (const a of attIds) {
+        revDelete.push(
+          db
+            .prepare('UPDATE attachments SET doc_id = NULL, detached_at = COALESCE(detached_at, ?) WHERE id = ? AND (doc_id IS NULL OR doc_id IN (' + phDocs + '))')
+            .bind(now, a, ...docIds),
+        );
+      }
+      revDelete.push(db.prepare(`DELETE FROM docs WHERE id IN (${phDocs})`).bind(...docIds));
+    }
+    revDelete.push(db.prepare(`DELETE FROM knowledge_bases WHERE id IN (${phKb})`).bind(...kbIds));
   }
 
   // 2) 裁剪 90 天前且不是当前版本的旧 revision（最多 50 条）
@@ -141,7 +196,7 @@ export async function handleMaintenance(env: Env): Promise<MaintenanceResult> {
   const orphanCutoff = now - ORPHAN_TTL_MS;
   const candidates = await db
     .prepare(
-      `SELECT id FROM attachments WHERE note_id IS NULL AND COALESCE(detached_at, created_at) < ? ORDER BY COALESCE(detached_at, created_at) ASC LIMIT ?`,
+      `SELECT id FROM attachments WHERE note_id IS NULL AND doc_id IS NULL AND COALESCE(detached_at, created_at) < ? ORDER BY COALESCE(detached_at, created_at) ASC LIMIT ?`,
     )
     .bind(orphanCutoff, STEP_ATTACHMENTS * 2)
     .all<{ id: string }>();
@@ -161,6 +216,16 @@ export async function handleMaintenance(env: Env): Promise<MaintenanceResult> {
       .bind(...candidateIds)
       .all<{ id: string }>();
     for (const r of refs.results) referenced.add(r.id);
+    const docRefs = await db
+      .prepare(
+        `SELECT DISTINCT j.value AS id
+         FROM docs d
+         JOIN json_each(CASE WHEN json_valid(d.attachments_json) THEN d.attachments_json ELSE '[]' END) AS j
+         WHERE j.type = 'text' AND j.value IN (${ph})`,
+      )
+      .bind(...candidateIds)
+      .all<{ id: string }>();
+    for (const r of docRefs.results) referenced.add(r.id);
   }
 
   const toDeleteKeys: string[] = [];
@@ -179,7 +244,7 @@ export async function handleMaintenance(env: Env): Promise<MaintenanceResult> {
   if (toDeleteKeys.length > 0) await storeOf(env).delete(toDeleteKeys);
   if (toDeleteIds.length > 0) {
     const ph = toDeleteIds.map(() => '?').join(',');
-    await db.prepare(`DELETE FROM attachments WHERE id IN (${ph}) AND note_id IS NULL`).bind(...toDeleteIds).run();
+    await db.prepare(`DELETE FROM attachments WHERE id IN (${ph}) AND note_id IS NULL AND doc_id IS NULL`).bind(...toDeleteIds).run();
   }
   if (toDefer.length > 0) {
     const ph = toDefer.map(() => '?').join(',');
@@ -189,6 +254,8 @@ export async function handleMaintenance(env: Env): Promise<MaintenanceResult> {
   return {
     step: {
       tombstones: expiredNotes.length,
+      docs: expiredDocs.results.length + expiredKbDocs,
+      kbs: expiredKbs.results.length,
       revisions: revisionsPruned,
       attachments: toDeleteIds.length,
       mutations: mutationsPruned,
@@ -198,6 +265,14 @@ export async function handleMaintenance(env: Env): Promise<MaintenanceResult> {
     },
     remaining: {
       tombstones: await count(db, 'SELECT COUNT(*) AS n FROM notes WHERE deleted_at IS NOT NULL AND deleted_at < ?', trashCutoff),
+      docs:
+        (await count(db, 'SELECT COUNT(*) AS n FROM docs WHERE deleted_at IS NOT NULL AND deleted_at < ?', trashCutoff)) +
+        (await count(
+          db,
+          'SELECT COUNT(*) AS n FROM docs d JOIN knowledge_bases k ON k.id = d.kb_id WHERE k.deleted_at IS NOT NULL AND k.deleted_at < ?',
+          trashCutoff,
+        )),
+      kbs: await count(db, 'SELECT COUNT(*) AS n FROM knowledge_bases WHERE deleted_at IS NOT NULL AND deleted_at < ?', trashCutoff),
       revisions: await count(
         db,
         'SELECT COUNT(*) AS n FROM note_revisions r JOIN notes n ON n.id = r.note_id WHERE r.rev < n.rev AND r.updated_at < ?',
@@ -205,7 +280,7 @@ export async function handleMaintenance(env: Env): Promise<MaintenanceResult> {
       ),
       attachments: await count(
         db,
-        'SELECT COUNT(*) AS n FROM attachments WHERE note_id IS NULL AND COALESCE(detached_at, created_at) < ?',
+        'SELECT COUNT(*) AS n FROM attachments WHERE note_id IS NULL AND doc_id IS NULL AND COALESCE(detached_at, created_at) < ?',
         orphanCutoff,
       ),
       mutations: await count(db, 'SELECT COUNT(*) AS n FROM mutation_results WHERE created_at < ?', mutCutoff),

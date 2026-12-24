@@ -256,13 +256,21 @@ export function createApp() {
   app.get('/api/v1/sync/snapshot', requireAuth, async (c) => {
     const after = c.req.query('after') ?? '';
     const limit = Number(c.req.query('limit') ?? '100');
-    return json(await handleSnapshot(c.env, after === '' ? null : after, limit));
+    const kbAfter = c.req.query('kbAfter');
+    const docsAfter = c.req.query('docsAfter');
+    return json(
+      await handleSnapshot(c.env, after === '' ? null : after, limit, {
+        entities: c.req.query('entities'),
+        kbAfter: kbAfter && kbAfter !== '' ? kbAfter : null,
+        docsAfter: docsAfter && docsAfter !== '' ? docsAfter : null,
+      }),
+    );
   });
 
   app.get('/api/v1/sync/pull', requireAuth, async (c) => {
     const after = Number(c.req.query('after') ?? '0');
     const limit = Number(c.req.query('limit') ?? String(LIMITS.pull));
-    const res = await handlePull(c.env, Number.isFinite(after) ? after : 0, limit);
+    const res = await handlePull(c.env, Number.isFinite(after) ? after : 0, limit, c.req.query('entities'));
     return json(res);
   });
 
