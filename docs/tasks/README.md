@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M66-03](archive/M66-03-web-docs-data-layer.md) | Web 文档数据层：store/docs store、hooks、outbox 接入、离线可写、本机历史与偏好 | 已完成 |
 | [M66-02](archive/M66-02-kb-docs-sync-protocol.md) | 知识库文档同步：Worker 新实体、能力协商与 SyncEngine 接入 | 已完成 |
 | [M66-01](archive/M66-01-kb-docs-schema-local-v7.md) | 知识库文档地基：服务端 0008 迁移、本地 v7 与共享 schema/限额 | 已完成 |
 | [M65-04](archive/M65-04-kb-docs-editor-writing.md) | 决策卡：编辑器选型、保真契约与写作模式（ADR-0052） | 已完成 |
