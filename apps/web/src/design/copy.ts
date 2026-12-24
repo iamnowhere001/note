@@ -17,7 +17,7 @@ import { TAG_DELETE_COPY } from './tagDeleteCopy.ts';
 export * from './syncCopy.ts';
 export * from './bootCopy.ts';
 export { fontSizeOption } from './settingsCopy.ts';
-export * from './copyTemplates.ts'; export * from './statsCopy.ts'; export * from './tagDeleteCopy.ts';
+export * from './copyTemplates.ts'; export * from './weeklyCopy.ts'; export * from './statsCopy.ts'; export * from './tagDeleteCopy.ts';
 export * from './relatedCopy.ts';
 export * from './learnCopy.ts';
 export { categoryLabel } from './categoryCopy.ts';
@@ -41,6 +41,13 @@ export const COPY = {
   reviewNext: '下一条',
   reviewFinish: '看完了',
   reviewReplay: '再看一遍',
+  reviewSkip: '跳过这张',
+  reviewReply: '写一句回应',
+  reviewReplyPlaceholder: '写一句此刻想到的……',
+  reviewReplySubmit: '记下',
+  reviewReplyCancel: '收起',
+  reviewDoneReplyTitle: '为今天这批写一句',
+  reviewDoneReplyDone: '已记下。它会留在你的时间线里。',
   reviewKeysHint: '翻看',
   reviewDoneTitle: '今天的回顾看完了',
   reviewDoneNext: '明天再回来，会有另一批。',

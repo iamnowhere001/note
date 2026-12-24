@@ -1,4 +1,4 @@
-import { useRef, type TouchEvent } from 'react';
+import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import { COPY, reviewAgeText, reviewCharsLabel, reviewProgressLabel, tagLinkTitle } from '../design/copy.ts';
 import { reviewAgeDays } from '../domain/review/reviewSession.ts';
 import { formatFullDate, splitCardTags, type NoteView } from '../domain/notes/view.ts';
@@ -18,6 +18,10 @@ interface Props {
   direction: ReviewDirection;
   onPrev: () => void;
   onNext: () => void;
+  /** 跳过这张：不计入已回顾，也不记入节律 */
+  onSkip: () => void;
+  /** 写一句回应：由上层落成带 @ 提及的新笔记并记为已回顾 */
+  onReply: (text: string) => void;
   onJump: (index: number) => void;
   onLocate: (id: string) => void;
   onTag: (name: string) => void;
@@ -33,11 +37,38 @@ interface SwipeStart {
 }
 
 /** 每日回顾舞台（M14-01）：一次只读一张旧笔记 —— 年龄、全文、进度点、翻页与跟手滑动 */
-export function ReviewStage({ note, now, index, total, direction, onPrev, onNext, onJump, onLocate, onTag }: Props) {
+export function ReviewStage({
+  note,
+  now,
+  index,
+  total,
+  direction,
+  onPrev,
+  onNext,
+  onSkip,
+  onReply,
+  onJump,
+  onLocate,
+  onTag,
+}: Props) {
   const touch = useRef<SwipeStart | null>(null);
   const cardRef = useRef<HTMLElement>(null);
+  const [replyOpen, setReplyOpen] = useState(false);
+  const [replyText, setReplyText] = useState('');
   const { body, tags } = splitCardTags(note.content);
   const ageDays = reviewAgeDays(note.createdAt, now);
+  const trimmedReply = replyText.trim();
+
+  // 翻到另一张时收起未提交的回应草稿，避免把对上一张的回应写给下一张
+  useEffect(() => {
+    setReplyOpen(false);
+    setReplyText('');
+  }, [note.id]);
+
+  const submitReply = () => {
+    if (trimmedReply.length === 0) return;
+    onReply(trimmedReply);
+  };
 
   const setCardShift = (dx: number) => {
     const el = cardRef.current;
@@ -191,8 +222,50 @@ export function ReviewStage({ note, now, index, total, direction, onPrev, onNext
             {COPY.reviewLocate}
             <IconArrowRight size={13} />
           </button>
+          <button
+            type="button"
+            className="btn btn-text btn-sm -mr-2"
+            aria-expanded={replyOpen}
+            onClick={() => setReplyOpen((open) => !open)}
+          >
+            {replyOpen ? COPY.reviewReplyCancel : COPY.reviewReply}
+          </button>
         </footer>
       </article>
+
+      {replyOpen && (
+        <div className="review-reply">
+          <textarea
+            className="review-reply-input"
+            rows={2}
+            value={replyText}
+            placeholder={COPY.reviewReplyPlaceholder}
+            aria-label={COPY.reviewReplyPlaceholder}
+            onChange={(e) => setReplyText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                submitReply();
+              }
+            }}
+          />
+          <div className="review-reply-actions">
+            <button type="button" className="btn btn-primary btn-sm" disabled={trimmedReply.length === 0} onClick={submitReply}>
+              {COPY.reviewReplySubmit}
+            </button>
+            <button
+              type="button"
+              className="btn btn-text btn-sm"
+              onClick={() => {
+                setReplyOpen(false);
+                setReplyText('');
+              }}
+            >
+              {COPY.reviewReplyCancel}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 回顾入口（ADR-0033 · M55-02）：收起只占一行小字按钮，点开才按需批注；不自动发请求 */}
       <AnnotationEntry
@@ -209,6 +282,10 @@ export function ReviewStage({ note, now, index, total, direction, onPrev, onNext
           {index === total - 1 ? COPY.reviewFinish : COPY.reviewNext}
         </button>
       </div>
+
+      <button type="button" className="review-skip btn btn-text btn-sm" onClick={onSkip}>
+        {COPY.reviewSkip}
+      </button>
 
       <p
         className="review-keys mt-3 text-center text-[11.5px] tracking-[0.08em] text-[var(--ink-muted)]"

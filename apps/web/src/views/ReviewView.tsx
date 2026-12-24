@@ -12,7 +12,8 @@ import {
   type ReviewPrefs,
 } from '../domain/review/reviewPrefs.ts';
 import { pickReviewIds } from '../domain/review/reviewRhythm.ts';
-import { reviewEmptyInfo, summarizeReview } from '../domain/review/reviewSession.ts';
+import { buildReviewReply, reviewEmptyInfo, summarizeReview } from '../domain/review/reviewSession.ts';
+import { appendRecallEvent, makeRecallEvent } from '../domain/recall/events.ts';
 import { dateKey, filterReviewScope, type NoteView } from '../domain/notes/view.ts';
 import type { NoteActions } from '../types.ts';
 import '../styles/views.css';
@@ -23,18 +24,24 @@ interface Props extends NoteActions {
   now: number;
   userKey: string;
   onLocate: (id: string) => void;
+  /** 写一句回应 / 完成页写一句：落成一条新的本机笔记 */
+  onCreate: (content: string, attachmentIds?: string[]) => void;
 }
 
-/** 每日回顾（v3.0 §3.6 / ADR-0009 / M14-01）：确定性选卡 + 一次一张的回顾舞台 + 完成页与空态引导 */
-export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props) {
+/** 每日回顾（v3.0 §3.6 / ADR-0009 / ADR-0039）：确定性选卡 + 一次一张的回顾舞台 + 明确回看动作（看过 / 跳过 / 回应） */
+export function ReviewView({ notes, now, userKey, onLocate, onCreate, ...actions }: Props) {
   const date = dateKey(now);
   const [prefs, setPrefs] = useState<ReviewPrefs>(() => readReviewPrefs());
   const [salt, setSalt] = useState(() => readReviewSalt(date));
   const [index, setIndex] = useState(0);
   const [finished, setFinished] = useState(false);
   const [direction, setDirection] = useState<ReviewDirection>('none');
+  const [doneReply, setDoneReply] = useState('');
+  const [doneReplied, setDoneReplied] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef<HTMLElement>(null);
+  /** 本次进入页面已记过「看过」的卡片（同一张在同一天不重复写事件与已回顾日期） */
+  const seenRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     setSalt(readReviewSalt(date));
@@ -69,21 +76,26 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
     setIndex(0);
     setFinished(false);
     setDirection('none');
+    setDoneReply('');
+    setDoneReplied(false);
+    seenRef.current = new Set();
   }, [chosenKey]);
 
   const current = chosen.length === 0 ? null : (chosen[Math.min(index, chosen.length - 1)] ?? null);
   const currentId = current?.id ?? null;
+  const summary = useMemo(() => summarizeReview(chosen, now), [chosen, now]);
 
-  // 打开有笔记的回顾页即记「今日已回顾」（托盘标记）；每翻到一张才记录这张的已回顾日期（节律加权用）
-  useEffect(() => {
-    if (chosenKey.length === 0) return;
-    markReviewDone(date);
-  }, [date, chosenKey]);
-
-  useEffect(() => {
-    if (currentId === null) return;
-    recordReviewed(date, [currentId]);
-  }, [date, currentId]);
+  // 明确回看才算「已看过」（ADR-0039）：翻到卡片本身不再记录；按下一张 / 写完回应才记节律与今日已回顾
+  const markSeen = useCallback(
+    (noteId: string) => {
+      if (seenRef.current.has(noteId)) return;
+      seenRef.current.add(noteId);
+      recordReviewed(date, [noteId]);
+      markReviewDone(date);
+      appendRecallEvent(makeRecallEvent('review_seen', now, { noteId }));
+    },
+    [date, now],
+  );
 
   // 看完最后一张后焦点落在完成页，键盘/读屏用户不会丢失位置
   useEffect(() => {
@@ -110,13 +122,54 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
 
   const goNext = useCallback(() => {
     if (chosen.length === 0) return;
+    if (currentId !== null) markSeen(currentId);
     if (index >= chosen.length - 1) setFinished(true);
     else {
       setDirection('next');
       setIndex(index + 1);
     }
     scrollToStage();
-  }, [chosen.length, index, scrollToStage]);
+  }, [chosen.length, currentId, index, markSeen, scrollToStage]);
+
+  /** 跳过：只记一条跳过事件，不写已回顾日期、不点「今日已回顾」、不影响节律 */
+  const skip = useCallback(() => {
+    if (chosen.length === 0) return;
+    if (currentId !== null) appendRecallEvent(makeRecallEvent('review_skip', now, { noteId: currentId }));
+    if (index >= chosen.length - 1) setFinished(true);
+    else {
+      setDirection('next');
+      setIndex(index + 1);
+    }
+    scrollToStage();
+  }, [chosen.length, currentId, index, now, scrollToStage]);
+
+  /** 写一句回应：落成带原卡 @提及 的新笔记，并记为已看过 + 回应 */
+  const reply = useCallback(
+    (text: string) => {
+      if (current === null) return;
+      const content = buildReviewReply(current, text);
+      if (content.length === 0) return;
+      onCreate(content);
+      markSeen(current.id);
+      appendRecallEvent(makeRecallEvent('review_reply', now, { noteId: current.id }));
+      if (index >= chosen.length - 1) setFinished(true);
+      else {
+        setDirection('next');
+        setIndex(index + 1);
+      }
+      scrollToStage();
+    },
+    [chosen.length, current, index, markSeen, now, onCreate, scrollToStage],
+  );
+
+  const submitDoneReply = useCallback(() => {
+    const text = doneReply.trim();
+    if (text.length === 0) return;
+    onCreate(text);
+    appendRecallEvent(makeRecallEvent('review_reply', now, { meta: { batch: summary.count } }));
+    setDoneReply('');
+    setDoneReplied(true);
+  }, [doneReply, now, onCreate, summary.count]);
 
   const jump = useCallback(
     (target: number) => {
@@ -140,6 +193,8 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
     setIndex(0);
     setFinished(false);
     setDirection('none');
+    setDoneReply('');
+    setDoneReplied(false);
     scrollToStage();
   }, [scrollToStage]);
 
@@ -169,7 +224,6 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
   const emptyTitle =
     emptyInfo.total === 0 ? (prefs.scopeTag ? COPY.reviewEmptyScope : COPY.reviewEmptyNoNotes) : COPY.reviewEmpty;
   const emptyHint = emptyInfo.waitDays !== null ? reviewEmptyWait(emptyInfo.waitDays) : null;
-  const summary = useMemo(() => summarizeReview(chosen, now), [chosen, now]);
 
   return (
     <div className="review-page pb-10">
@@ -225,6 +279,37 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
                 {COPY.reviewReplay}
               </button>
             </div>
+            <div className="review-done-reply">
+              {doneReplied ? (
+                <p className="review-done-reply-done" role="status">
+                  {COPY.reviewDoneReplyDone}
+                </p>
+              ) : (
+                <>
+                  <label className="review-done-reply-title" htmlFor="review-done-reply-input">
+                    {COPY.reviewDoneReplyTitle}
+                  </label>
+                  <textarea
+                    id="review-done-reply-input"
+                    className="review-reply-input"
+                    rows={2}
+                    value={doneReply}
+                    placeholder={COPY.reviewReplyPlaceholder}
+                    onChange={(e) => setDoneReply(e.target.value)}
+                  />
+                  <div className="review-done-reply-actions">
+                    <button
+                      type="button"
+                      className="btn btn-line btn-sm"
+                      disabled={doneReply.trim().length === 0}
+                      onClick={submitDoneReply}
+                    >
+                      {COPY.reviewReplySubmit}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
             <p className="review-done-next">{COPY.reviewDoneNext}</p>
           </section>
         ) : current ? (
@@ -236,6 +321,8 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
             direction={direction}
             onPrev={goPrev}
             onNext={goNext}
+            onSkip={skip}
+            onReply={reply}
             onJump={jump}
             onLocate={onLocate}
             onTag={actions.onTag}

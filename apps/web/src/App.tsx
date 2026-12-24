@@ -448,6 +448,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                 now={now}
                 userKey={email ?? 'local'}
                 onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
+                onCreate={createNote}
                 {...actions}
               />
             )}

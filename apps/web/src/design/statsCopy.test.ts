@@ -29,7 +29,7 @@ describe('记录统计文案模板', () => {
     expect(statsTodayHeadline(0)).toBe('今天还没有落笔');
     expect(statsTodayHeadline(3)).toBe('今天已留下 3 条');
     expect(statsTodayBody(0, 0)).toBe('一句话也算数。写下此刻，就是新的台阶。');
-    expect(statsTodayBody(0, 8)).toBe('写下今天这一笔，连续记录就能续到 9 天。');
+    expect(statsTodayBody(0, 8)).toBe('一句话也算数。写下此刻，就是新的台阶。');
     expect(statsTodayBody(2, 9)).toBe('连续记录 9 天，节奏正在延续。');
     expect(statsTodayBody(1, 1)).toBe('今天已经写过，不必写很多。');
   });
@@ -74,11 +74,12 @@ describe('记录统计文案模板', () => {
     expect(statsRhythmText(null, 0, null, 0)).toBe('多写几条，这里会慢慢显出你的记录节律。');
     expect(statsStreakHeadline(9)).toBe('连续 9 天');
     expect(statsStreakHeadline(0)).toBe('从今天开始');
-    expect(statsStreakText(0, 63)).toBe('历史最长连续 63 天。今天写下一条，就重新起步。');
-    expect(statsStreakText(0, 0)).toBe('写下第一条，连续记录就从今天开始。');
-    expect(statsStreakText(9, 63)).toBe('距离你的最长纪录 63 天，还差 54 天。');
-    expect(statsStreakText(9, 9)).toBe('已经追平或刷新了你的最长纪录，让这份节奏继续。');
-    expect(statsStreakText(1, 1)).toBe('新的开始。明天再写一条，就有了两天的台阶。');
+    expect(statsStreakText(0, 63)).toBe('历史最长连续 63 天。今天写不写，记录都在这里。');
+    expect(statsStreakText(0, 0)).toBe('写下第一条的那天，会被记在这里。');
+    expect(statsStreakText(9, 63)).toBe('当前连续 9 天，历史最长 63 天。');
+    expect(statsStreakText(9, 9)).toBe('当前连续 9 天，也是目前最长的一次。');
+    expect(statsStreakText(1, 1)).toBe('今天是连续的第 1 天。');
+    expect(statsStreakText(1, 5)).toBe('当前连续 1 天，历史最长 5 天。');
     expect(statsTopTagHeadline('清晰思考')).toBe('#清晰思考');
     expect(statsTopTagText('清晰思考', 207, 16)).toBe('#清晰思考 出现 207 次，占全部标签的 16%。点开看看这条思考线索。');
     expect(statsLengthSummaryText('151–300 字', 2452, 48)).toBe('最常写 151–300 字，2452 条，占 48%。');

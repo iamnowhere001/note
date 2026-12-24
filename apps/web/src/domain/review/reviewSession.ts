@@ -1,6 +1,7 @@
 /** 每日回顾舞台的纯视图计算（M14-01）：笔记年龄、整批汇总与空态等待提示，全部无 DOM 依赖可单测 */
 import { splitCardTags } from '../notes/view.ts';
-import { richVisibleLength } from '../rich/richText.ts';
+import { mentionLabel } from '../rich/mention.ts';
+import { mentionMarkup, richVisibleLength } from '../rich/richText.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -48,6 +49,14 @@ export function summarizeReview(
     oldestDays: oldest === null ? 0 : reviewAgeDays(oldest, now),
     tags,
   };
+}
+
+/** 把「写一句回应」拼成新笔记正文：回应 + 空行 + 原卡 @提及（ADR-0039）；空白回应返回空串 */
+export function buildReviewReply(note: { id: string; content: string }, reply: string): string {
+  const text = reply.trim();
+  if (text.length === 0) return '';
+  const label = mentionLabel(note.content) || '…';
+  return `${text}\n\n${mentionMarkup(note.id, label)}`;
 }
 
 export interface ReviewEmptyInfo {

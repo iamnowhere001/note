@@ -12,6 +12,7 @@ import {
   type LearnProgress,
 } from '../domain/learn/progress.ts';
 import type { NoteView } from '../domain/notes/view.ts';
+import { appendRecallEvent, makeRecallEvent } from '../domain/recall/events.ts';
 import '../styles/learn.css';
 import '../styles/page.css';
 
@@ -72,7 +73,12 @@ export function LearnView({ learnId, notes, now, onCreate, onLocate, onNavigate 
         now={now}
         onToggleRead={() => update((current) => toggleLearnFlag(current, 'read', lesson.id))}
         onMarkRead={() => update((current) => setLearnFlag(current, 'read', lesson.id, true))}
-        onTogglePracticed={() => update((current) => toggleLearnFlag(current, 'practiced', lesson.id))}
+        onTogglePracticed={() => {
+          const wasPracticed = progress.practiced.includes(lesson.id);
+          update((current) => toggleLearnFlag(current, 'practiced', lesson.id));
+          // 回看事件账本（ADR-0039）：只在从「未练」切到「练过」时记一次，取消不刷事件
+          if (!wasPracticed) appendRecallEvent(makeRecallEvent('lesson_practice', now, { meta: { lessonId: lesson.id } }));
+        }}
         onOpenLesson={openLesson}
         onBack={openMap}
         onLocate={onLocate}

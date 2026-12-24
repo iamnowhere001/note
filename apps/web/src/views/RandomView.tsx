@@ -17,6 +17,7 @@ import {
   type NoteView,
 } from '../domain/notes/view.ts';
 import { readWalkGuideEnabled, subscribeSmartPrefs } from '../domain/prefs/smartPrefs.ts';
+import { appendRecallEvent, makeRecallEvent } from '../domain/recall/events.ts';
 import {
   driftPick,
   driftStep,
@@ -191,7 +192,18 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
     if (trail.length > 1) jumpTo(trail.length - 2);
   }, [trail.length, jumpTo]);
 
-  const openSummary = useCallback(() => setSummaryOpen(true), []);
+  // 收步：记一条 walk_done（步数 = 走过的步，不含起点），供后续「回看」统计与周报聚合
+  const openSummary = useCallback(() => {
+    setSummaryOpen(true);
+    if (trail.length >= 2) {
+      appendRecallEvent(
+        makeRecallEvent('walk_done', now, {
+          noteId: trail[0]?.noteId,
+          meta: { steps: trail.length - 1, mode },
+        }),
+      );
+    }
+  }, [mode, now, trail]);
 
   const again = useCallback(() => {
     setTrailRaw([]);

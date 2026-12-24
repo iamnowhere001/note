@@ -57,7 +57,7 @@ export function statsTodayHeadline(count: number): string {
 
 export function statsTodayBody(count: number, streak: number): string {
   if (count > 0) return streak > 1 ? `连续记录 ${streak} 天，节奏正在延续。` : STATS_COPY.statsTodayDoneBody;
-  return streak > 0 ? `写下今天这一笔，连续记录就能续到 ${streak + 1} 天。` : STATS_COPY.statsTodayEmptyBody;
+  return STATS_COPY.statsTodayEmptyBody;
 }
 
 export function statsGrowthMilestone(days: number): string {
@@ -133,13 +133,10 @@ export function statsStreakHeadline(current: number): string {
 
 export function statsStreakText(current: number, longest: number): string {
   if (current <= 0) {
-    return longest > 0
-      ? `历史最长连续 ${longest} 天。今天写下一条，就重新起步。`
-      : '写下第一条，连续记录就从今天开始。';
+    return longest > 0 ? `历史最长连续 ${longest} 天。今天写不写，记录都在这里。` : '写下第一条的那天，会被记在这里。';
   }
-  if (current >= longest && current > 1) return '已经追平或刷新了你的最长纪录，让这份节奏继续。';
-  if (longest <= 1) return '新的开始。明天再写一条，就有了两天的台阶。';
-  return `距离你的最长纪录 ${longest} 天，还差 ${longest - current} 天。`;
+  if (current >= longest && current > 1) return `当前连续 ${current} 天，也是目前最长的一次。`;
+  return longest > 1 ? `当前连续 ${current} 天，历史最长 ${longest} 天。` : '今天是连续的第 1 天。';
 }
 
 export function statsTopTagHeadline(name: string): string {
