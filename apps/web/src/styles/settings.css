@@ -2645,92 +2645,6 @@
     text-wrap: pretty;
   }
 
-  .changelog-raw-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding-top: 14px;
-    border-top: 1px solid var(--line-hair);
-  }
-
-  .changelog-more {
-    display: inline-flex;
-    align-items: center;
-    align-self: flex-start;
-    gap: 5px;
-    min-height: 30px;
-    padding: 4px 8px 4px 4px;
-    border-radius: 8px;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--accent);
-    transition:
-      background-color var(--dur-fast) ease,
-      color var(--dur-fast) ease;
-  }
-
-  .changelog-more:hover {
-    background: var(--accent-wash);
-    color: var(--accent-hover);
-  }
-
-  .changelog-more-chevron {
-    transition: transform var(--dur-fast) ease;
-  }
-
-  .changelog-more[aria-expanded='true'] .changelog-more-chevron {
-    transform: rotate(90deg);
-  }
-
-  .changelog-raw {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 13px 14px 14px;
-    border-radius: 12px;
-    border: 1px solid var(--line-hair);
-    background: color-mix(in srgb, var(--panel) 58%, var(--surface));
-  }
-
-  .changelog-raw-group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .changelog-raw-group-title {
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    color: var(--ink-muted);
-  }
-
-  .changelog-raw-group ul {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .changelog-raw-item {
-    font-size: 12px;
-    line-height: 1.7;
-    color: var(--ink-muted);
-  }
-
-  .changelog-raw-item-title {
-    display: block;
-    font-weight: 500;
-    color: var(--ink-muted-strong);
-  }
-
-  .changelog-raw-item-text {
-    margin: 1px 0 0;
-    white-space: pre-line;
-  }
-
   .pill {
     display: inline-flex;
     align-items: center;
@@ -2762,11 +2676,6 @@
 
     .changelog-version {
       font-size: 18.5px;
-    }
-
-    .changelog-more {
-      min-height: 44px;
-      padding: 8px 10px 8px 6px;
     }
   }
 

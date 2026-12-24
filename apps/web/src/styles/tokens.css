@@ -111,11 +111,11 @@
   --text-h1: 28px;
   --leading-tight: 1.25;
 
-  /* 文档阅读角色令牌（M67-01）：从既有令牌派生，浅/深随主题自动切换 */
-  --docs-title-size: clamp(26px, 3vw, 34px);
-  --docs-h2: 25px;
-  --docs-h3: 21px;
-  --docs-h4: 17px;
+  /* 文档阅读角色令牌（M67-01 / M76-01）：从既有令牌派生，浅/深随主题自动切换 */
+  --docs-title-size: clamp(28px, 2.6vw, 36px);
+  --docs-h2: 22px;
+  --docs-h3: 18px;
+  --docs-h4: 16px;
   --docs-dim: var(--ink-muted-strong);
   --diff-add: #2e6b3f;
   --diff-del: #a33325;

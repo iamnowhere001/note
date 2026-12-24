@@ -550,7 +550,7 @@
   /* 侧栏品牌行下的发丝分隔线：把报头与数字区轻轻分开 */
   .side-rule {
     height: 1px;
-    margin: 14px 6px 0;
+    margin: 8px 6px 0;
     background: linear-gradient(90deg, var(--line), transparent);
   }
 

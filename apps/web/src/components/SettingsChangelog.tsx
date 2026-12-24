@@ -1,9 +1,8 @@
-/** 设置 · 更新日志：版本笔记 + 亮点摘要 + 可展开的 CHANGELOG 完整条目（构建时把仓库根 CHANGELOG.md 复制为 /changelog.md，打开本页时才读取） */
+/** 设置 · 更新日志：版本笔记 + 亮点摘要（构建时把仓库根 CHANGELOG.md 复制为 /changelog.md，打开本页时才读取） */
 import { useEffect, useState } from 'react';
 import { COPY } from '../design/copy.ts';
-import { CHANGELOG_COPY, changelogMoreLabel } from '../design/changelogCopy.ts';
 import { parseChangelog, type ChangelogRelease } from '../domain/about/changelog.ts';
-import { countChangelogEntries, digestRelease } from '../domain/about/changelogDigest.ts';
+import { digestRelease } from '../domain/about/changelogDigest.ts';
 import { IconChevron } from './Icon.tsx';
 import { SettingsGroup, SettingsLoadError } from './SettingsPrimitives.tsx';
 
@@ -15,7 +14,6 @@ export function SettingsChangelog() {
   const [releases, setReleases] = useState<ChangelogRelease[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const [fullOpen, setFullOpen] = useState<Record<string, boolean>>({});
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -69,12 +67,9 @@ export function SettingsChangelog() {
       <div className="changelog-stack">
         {releases.map((release) => {
           const digest = digestRelease(release);
-          const entryCount = countChangelogEntries(release);
           const expanded = openKey === release.version;
           const isCurrent = release.version === __NOTE_VERSION__;
-          const showFull = fullOpen[release.version] === true;
           const panelId = `changelog-panel-${release.version}`;
-          const rawId = `changelog-raw-${release.version}`;
           return (
             <article
               key={release.version}
@@ -117,40 +112,6 @@ export function SettingsChangelog() {
                       </ul>
                     </section>
                   ))}
-                  {entryCount > 0 && (
-                    <div className="changelog-raw-wrap">
-                      <button
-                        type="button"
-                        className="changelog-more"
-                        aria-expanded={showFull}
-                        aria-controls={rawId}
-                        onClick={() => setFullOpen((prev) => ({ ...prev, [release.version]: !showFull }))}
-                      >
-                        <IconChevron size={12} className="changelog-more-chevron" />
-                        {showFull ? CHANGELOG_COPY.moreClose : changelogMoreLabel(entryCount)}
-                      </button>
-                      {showFull && (
-                        <div id={rawId} className="changelog-raw">
-                          {release.groups.map((group) => (
-                            <div key={group.title} className="changelog-raw-group">
-                              <div className="changelog-raw-group-title">{group.title}</div>
-                              <ul>
-                                {group.items.map((item, i) => {
-                                  const text = item.summary || item.detail;
-                                  return (
-                                    <li key={i} className="changelog-raw-item">
-                                      <span className="changelog-raw-item-title">{item.title}</span>
-                                      {text && <p className="changelog-raw-item-text">{text}</p>}
-                                    </li>
-                                  );
-                                })}
-                              </ul>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </div>
               )}
             </article>

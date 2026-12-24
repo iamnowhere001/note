@@ -191,11 +191,6 @@ export const CHANGELOG_DIGESTS: Record<string, ReleaseDigest> = {
   },
 };
 
-/** 统计一个版本在 CHANGELOG.md 里记录了多少条条目 */
-export function countChangelogEntries(release: ChangelogRelease): number {
-  return release.groups.reduce((n, group) => n + group.items.length, 0);
-}
-
 /** 取版本的展示摘要：已收录版本用人工提炼，新版本自动从 CHANGELOG.md 精简条目回退 */
 export function digestRelease(release: ChangelogRelease): ReleaseDigest {
   const curated = CHANGELOG_DIGESTS[release.version];

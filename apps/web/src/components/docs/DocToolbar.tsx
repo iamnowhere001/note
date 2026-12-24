@@ -95,12 +95,13 @@ export function DocToolbar({
         </button>
         <button
           type="button"
-          className="docs-icon-btn"
+          className="docs-edit-btn"
           aria-label={DOCS_COPY.docsEdit}
           title={DOCS_COPY.docsEdit}
           onClick={onEdit}
         >
-          <IconEdit size={16} />
+          <IconEdit size={14} />
+          <span>{DOCS_COPY.docsEdit}</span>
         </button>
         <DocsMenu items={moveItems} label={DOCS_COPY.docsMoreMenu} menuLabel={DOCS_COPY.docsMoreMenu} />
       </div>

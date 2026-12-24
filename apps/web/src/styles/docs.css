@@ -1,13 +1,21 @@
 /* 知识库文档阅读样式（M67-01）：按需注入（DocsView 打开时加载，关闭移除），不进首屏 CSS。
    颜色只取 tokens.css 变量；无裸十六进制色值。 */
 
+/* 阅读页 = 暖色桌面上的白纸页（M76-01）：与知识库首页 .docs-kb-sheet 同一纸页语言 */
 .docs-shell {
   display: grid;
-  grid-template-columns: minmax(0, 860px) 188px;
-  gap: 36px;
+  grid-template-columns: minmax(0, 760px) 196px;
+  gap: 52px;
   justify-content: center;
   align-items: start;
-  padding-top: 0;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 8px 40px 0 48px;
+  background: var(--surface);
+  border: 1px solid var(--line-hair);
+  border-top-color: var(--sheen);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-sm);
 }
 
 .docs-main {
@@ -19,22 +27,22 @@
   border: none;
   border-radius: 0;
   box-shadow: none;
-  padding: 20px 4px 72px;
+  padding: 4px 0 88px;
 }
 
 .docs-doc-icon-wrap {
   position: relative;
-  margin-bottom: 8px;
+  margin-bottom: 2px;
 }
 
 .docs-doc-icon-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 26px;
-  padding: 2px 8px;
+  min-height: 24px;
+  padding: 2px 8px 2px 6px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 7px;
   background: transparent;
   color: var(--ink-muted);
   font-family: var(--font-sans);
@@ -48,17 +56,16 @@
 }
 
 .docs-doc-icon-trigger.has-icon {
-  min-width: 34px;
-  padding: 2px 6px;
-  font-size: 20px;
+  min-width: 32px;
+  padding: 2px 4px;
+  font-size: 22px;
 }
 
 .docs-doc-icon-trigger:hover,
 .docs-doc-icon-trigger:focus-visible,
 .docs-doc-icon-trigger[aria-expanded='true'] {
-  border-color: var(--line);
-  background: var(--accent-wash);
-  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink-muted-strong);
 }
 
 .docs-doc-icon-popover {
@@ -72,14 +79,15 @@
   box-shadow: var(--shadow-overlay);
 }
 
+/* 文档标题与正文标题：现代无衬线重标题（对标语雀），衬线只留给引用与品牌 */
 .docs-title {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: var(--docs-title-size);
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: 0.005em;
+  font-weight: 700;
+  line-height: 1.32;
+  letter-spacing: -0.012em;
   color: var(--ink);
-  margin: 0 0 12px;
+  margin: 4px 0 14px;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
@@ -93,11 +101,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  gap: 8px;
-  font-size: var(--text-caption);
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
-  margin-bottom: 30px;
+  margin-bottom: 34px;
   padding-bottom: 0;
   border-bottom: none;
 }
@@ -109,8 +117,8 @@
 .docs-body {
   font-family: var(--font-sans);
   font-size: 16px;
-  line-height: 1.9;
-  letter-spacing: 0.01em;
+  line-height: 1.85;
+  letter-spacing: 0.012em;
   color: var(--ink);
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -125,31 +133,32 @@
 }
 
 .docs-body p {
-  margin: 0 0 1.1em;
+  margin: 0 0 1.15em;
 }
 
 .docs-body .docs-heading {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-weight: 600;
   line-height: 1.4;
+  letter-spacing: -0.008em;
   color: var(--ink);
   scroll-margin-top: calc(var(--topbar-h) + 24px);
 }
 
 .docs-body h2 {
   font-size: var(--docs-h2);
-  margin: 1.9em 0 0.7em;
+  margin: 2.1em 0 0.7em;
 }
 
 .docs-body h3 {
   font-size: var(--docs-h3);
-  margin: 1.6em 0 0.6em;
+  margin: 1.8em 0 0.55em;
 }
 
 .docs-body h4 {
   font-size: var(--docs-h4);
-  font-family: var(--font-sans);
-  margin: 1.4em 0 0.5em;
+  font-weight: 600;
+  margin: 1.6em 0 0.5em;
 }
 
 .docs-body h5,
@@ -219,9 +228,12 @@
 }
 
 .docs-body blockquote {
-  margin: 1.2em 0;
-  padding: 4px 0 4px 18px;
-  border-left: 3px solid var(--line-strong);
+  margin: 1.5em 0;
+  padding: 2px 0 2px 18px;
+  border-left: 2px solid var(--line-strong);
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  line-height: 1.9;
   color: var(--ink-muted-strong);
 }
 
@@ -265,11 +277,16 @@
   color: var(--accent);
   text-decoration: underline;
   text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, var(--accent) 38%, transparent);
   text-underline-offset: 3px;
+  transition:
+    color var(--dur-fast) ease,
+    text-decoration-color var(--dur-fast) ease;
 }
 
 .docs-body a:hover {
   color: var(--accent-hover);
+  text-decoration-color: currentColor;
 }
 
 .docs-body .docs-link-invalid,
@@ -300,8 +317,9 @@
   font-family: var(--font-mono);
   font-size: 13px;
   padding: 1px 5px;
-  border-radius: var(--radius-tiny);
-  background: var(--panel);
+  border: 1px solid var(--line-hair);
+  border-radius: 5px;
+  background: var(--surface-2);
   color: var(--ink);
 }
 
@@ -522,25 +540,29 @@
 }
 
 .docs-state-title {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--ink);
   margin-bottom: 8px;
 }
 
 .docs-outline {
   position: sticky;
-  top: calc(var(--topbar-h) + 36px);
-  max-height: calc(100vh - var(--topbar-h) - 56px);
+  top: calc(var(--topbar-h) + 24px);
+  max-height: calc(100vh - var(--topbar-h) - 44px);
   overflow-y: auto;
-  font-size: 13px;
+  padding-top: 10px;
+  font-size: 12.5px;
 }
 
 .docs-outline-title {
-  font-size: var(--text-caption);
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
   color: var(--ink-muted);
-  margin-bottom: 8px;
+  margin-bottom: 0;
 }
 
 .docs-outline-list {
@@ -564,14 +586,18 @@
 
 .docs-outline-item a {
   display: block;
-  padding: 4px 0 4px 12px;
-  color: var(--ink-muted-strong);
+  padding: 5px 0 5px 14px;
+  color: var(--ink-muted);
+  line-height: 1.55;
   text-decoration: none;
   border-left: 2px solid transparent;
   margin-left: -1px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition:
+    color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
 }
 
 .docs-outline-item a:hover {
@@ -581,14 +607,15 @@
 .docs-outline-item.is-active a {
   color: var(--accent);
   border-left-color: var(--accent);
+  font-weight: 500;
 }
 
 .docs-outline-item[data-depth='2'] a {
-  padding-left: 22px;
+  padding-left: 26px;
 }
 
 .docs-outline-item[data-depth='3'] a {
-  padding-left: 32px;
+  padding-left: 38px;
 }
 
 .docs-outline-empty {
@@ -596,7 +623,7 @@
   color: var(--ink-muted);
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1199px) {
   .docs-shell {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -607,9 +634,14 @@
 }
 
 @media (max-width: 767px) {
+  .docs-shell {
+    padding: 4px 18px 0;
+    border-radius: 14px;
+  }
+
   .docs-paper {
     margin: 0;
-    padding: 8px 2px 48px;
+    padding: 4px 0 56px;
   }
 }
 /* M67-02：卡片引用/嵌入、标题锚点高亮与大纲折叠 */
@@ -692,7 +724,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .docs-outline-head .docs-outline-title {
@@ -832,9 +864,11 @@
 }
 
 .docs-overview-title {
-  font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.012em;
   color: var(--ink);
   margin: 0 0 4px;
 }
@@ -1335,7 +1369,7 @@
 
 .docs-menu-item:hover,
 .docs-menu-item:focus-visible {
-  background: var(--accent-wash);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 
 .docs-menu-item:disabled {
@@ -1376,18 +1410,18 @@
   grid-template-columns: 232px minmax(0, 1fr);
   gap: 44px;
   align-items: start;
-  padding-top: 6px;
+  padding-top: 12px;
 }
 
 /* 左栏不套卡片：只用一条发丝右界线，与右侧纸页分开 */
 .docs-rail {
   position: sticky;
-  top: calc(var(--topbar-h) + 20px);
-  max-height: calc(100vh - var(--topbar-h) - 40px);
+  top: calc(var(--topbar-h) + 12px);
+  max-height: calc(100vh - var(--topbar-h) - 24px);
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 6px 18px 8px 2px;
+  padding: 11px 16px 8px 2px;
   border-right: 1px solid var(--line-hair);
 }
 
@@ -1416,10 +1450,10 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 34px;
+  min-height: 36px;
   padding: 0 8px;
   border: none;
-  border-radius: 9px;
+  border-radius: 8px;
   background: transparent;
   color: var(--ink);
   font-size: var(--text-body);
@@ -1430,7 +1464,7 @@
 }
 
 .docs-kb-switcher-btn > span[aria-hidden='true'] {
-  font-size: 17px;
+  font-size: 18px;
   line-height: 1;
 }
 
@@ -1440,7 +1474,7 @@
 
 .docs-kb-switcher-btn:hover,
 .docs-kb-switcher-btn:focus-visible {
-  background: var(--accent-wash);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 
 .docs-kb-switcher-name {
@@ -1515,10 +1549,10 @@
 .docs-rail-search .docs-filter-input {
   height: 34px;
   min-height: 34px;
-  padding: 0 42px 0 12px;
+  padding: 0 40px 0 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  border-radius: 8px;
+  background: var(--surface);
   color: var(--ink);
   font-size: var(--text-sm);
   transition:
@@ -1541,11 +1575,10 @@
 
 .docs-rail-search .docs-filter-input:hover {
   border-color: var(--line-strong);
-  background: var(--surface);
 }
 
 .docs-rail-search .docs-filter-input:focus {
-  border-color: var(--accent);
+  border-color: var(--line-strong);
   background: var(--surface);
   box-shadow: 0 0 0 3px var(--accent-ring-soft);
 }
@@ -1555,12 +1588,15 @@
   right: 8px;
   top: 50%;
   transform: translateY(-50%);
-  height: 19px;
-  min-width: 26px;
-  padding: 0 5px;
+  height: 18px;
+  min-width: 24px;
+  padding: 0 4px;
   pointer-events: none;
   font-size: 10px;
   color: var(--ink-muted);
+  background: var(--panel);
+  border: 1px solid var(--line-hair);
+  border-radius: 5px;
 }
 
 .docs-rail-search-clear {
@@ -1583,10 +1619,9 @@
   height: 34px;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--surface);
   color: var(--ink-muted-strong);
-  box-shadow: var(--shadow-xs);
   cursor: pointer;
   transition:
     color var(--dur-fast) var(--ease),
@@ -1596,9 +1631,9 @@
 
 .docs-rail-new:hover,
 .docs-rail-new:focus-visible {
-  color: var(--accent-hover);
-  border-color: var(--accent-ring);
-  background: var(--accent-wash);
+  color: var(--ink);
+  border-color: var(--line-strong);
+  background: var(--surface);
 }
 
 .docs-rail-nav {
@@ -1613,8 +1648,8 @@
   align-items: center;
   gap: 9px;
   min-height: 34px;
-  padding: 0 10px 0 12px;
-  border-radius: 9px;
+  padding: 0 10px;
+  border-radius: 8px;
   color: var(--ink-muted-strong);
   font-size: var(--text-sm);
   text-decoration: none;
@@ -1630,13 +1665,13 @@
 
 .docs-rail-nav-item:hover,
 .docs-rail-nav-item:focus-visible {
-  background: var(--accent-wash);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
   color: var(--ink);
 }
 
-/* 当前项：金色短竖线 + 轻晕底（与页面眉题同一母题） */
+/* 当前项：中性墨色水洗 + 墨字，金色只留给图标（对标语雀的克制选中态） */
 .docs-rail-nav-item.is-active {
-  background: var(--accent-wash);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
   color: var(--ink);
   font-weight: 600;
 }
@@ -1644,18 +1679,6 @@
 .docs-rail-nav-item.is-active > svg {
   opacity: 1;
   color: var(--accent);
-}
-
-.docs-rail-nav-item.is-active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: 2px;
-  height: 14px;
-  border-radius: 1px;
-  background: var(--accent);
-  transform: translateY(-50%);
 }
 
 .docs-rail-count {
@@ -1736,7 +1759,7 @@
 
 .docs-rail-nav-action:hover:not(:disabled),
 .docs-rail-nav-action:focus-visible:not(:disabled) {
-  background: var(--accent-wash);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
   color: var(--ink);
 }
 
@@ -1758,7 +1781,7 @@
   gap: 7px;
   min-height: 32px;
   padding: 0 8px 0 12px;
-  border-radius: 9px;
+  border-radius: 7px;
   color: var(--ink-muted-strong);
   font-size: var(--text-sm);
   text-decoration: none;
@@ -1769,14 +1792,15 @@
 
 .docs-flat-row:hover,
 .docs-flat-row:focus-visible {
-  background: var(--accent-wash);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
   color: var(--ink);
 }
 
 .docs-flat-row.is-current {
-  background: var(--accent-soft);
-  color: var(--accent-hover);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink);
   font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .docs-flat-title {
@@ -1830,24 +1854,29 @@
   gap: 2px;
   min-height: 32px;
   padding-right: 2px;
-  border-radius: 9px;
+  border-radius: 7px;
   color: var(--ink-muted-strong);
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   touch-action: manipulation;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
 }
 
 .docs-tree-row:hover {
-  background: var(--accent-wash);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
   color: var(--ink);
 }
 
+/* 当前文档：中性墨色水洗 + 墨字 + 2px 金色书签条（取代茶色药丸） */
 .docs-tree-row.is-current {
-  background: var(--accent-soft);
-  color: var(--accent-hover);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink);
   font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .docs-tree-row:focus-visible {
@@ -1880,6 +1909,10 @@
 
 .docs-tree-row.is-drop-inside {
   background: var(--accent-wash);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.docs-tree-row.is-current.is-drop-inside {
   box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 
@@ -2030,11 +2063,11 @@
   grid-column: 2;
   grid-row: 1;
   min-width: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: 34px;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: 0.015em;
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.014em;
   color: var(--ink);
   margin: 0;
   overflow-wrap: anywhere;
@@ -2109,24 +2142,26 @@
   flex-shrink: 0;
 }
 
-/* 语雀式描边圆钮：在纸面上有明确边界，不靠悬停才看得见 */
+/* 与文档页工具条同一套幽灵图标按钮：白纸页上安静、悬停才显形 */
 .docs-kb-home-actions .docs-icon-btn {
   width: 32px;
   height: 32px;
-  border: 1px solid var(--line-hair);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  box-shadow: var(--shadow-xs);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-muted);
 }
 
 .docs-kb-home-actions .docs-icon-btn:hover,
 .docs-kb-home-actions .docs-icon-btn:focus-visible {
-  border-color: var(--line-soft);
-  background: var(--accent-wash);
+  border-color: transparent;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink);
 }
 
 .docs-kb-home-actions .docs-icon-btn.is-active {
-  border-color: var(--accent-ring);
+  border-color: transparent;
+  background: var(--accent-wash);
   color: var(--accent);
 }
 
@@ -2166,7 +2201,7 @@
   border-top-color: var(--sheen);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-sm);
-  padding: 44px 44px 36px;
+  padding: 40px 48px 36px;
   overflow: hidden;
 }
 
@@ -2327,11 +2362,11 @@
 }
 
 .docs-kb-toc-title {
-  font-family: var(--font-display);
-  font-size: 30px;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: 0.015em;
+  font-family: var(--font-sans);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.012em;
   color: var(--ink);
   margin: 0;
 }
@@ -2344,52 +2379,54 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* —— 文档页工具条 —— */
+/* —— 文档页工具条（M76-01）：安静面包屑 + 幽灵图标按钮 + 描边「编辑」主操作 —— */
 .docs-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 12px;
-  font-size: var(--text-caption);
+  min-height: 40px;
+  margin-bottom: 6px;
+  font-size: 12.5px;
 }
 
 .docs-toolbar-crumb {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
-  color: var(--ink-muted-strong);
+  color: var(--ink-muted);
 }
 
 .docs-toolbar-crumb a {
-  color: var(--ink-muted-strong);
+  color: var(--ink-muted);
   text-decoration: none;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: color var(--dur-fast) var(--ease);
 }
 
 .docs-toolbar-crumb a:hover,
 .docs-toolbar-crumb a:focus-visible {
-  color: var(--accent-hover);
+  color: var(--ink);
 }
 
 .docs-crumb-seg {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
 }
 
 .docs-crumb-sep {
-  color: var(--ink-muted);
+  color: var(--line-strong);
 }
 
 .docs-crumb-current {
-  color: var(--ink);
-  font-weight: 600;
+  color: var(--ink-muted-strong);
+  font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -2397,29 +2434,71 @@
 .docs-toolbar-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
   flex-shrink: 0;
 }
 
-/* 与知识库首页头同一套圆形描边图标按钮，三屏操作语言一致 */
 .docs-toolbar-actions .docs-icon-btn {
   width: 32px;
   height: 32px;
-  border: 1px solid var(--line-hair);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  box-shadow: var(--shadow-xs);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-muted);
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
 }
 
 .docs-toolbar-actions .docs-icon-btn:hover,
 .docs-toolbar-actions .docs-icon-btn:focus-visible {
-  border-color: var(--line-soft);
-  background: var(--accent-wash);
+  border-color: transparent;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink);
 }
 
 .docs-toolbar-actions .docs-icon-btn.is-active {
-  border-color: var(--accent-ring);
+  border-color: transparent;
+  background: var(--accent-wash);
   color: var(--accent);
+}
+
+.docs-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  margin-left: 6px;
+  padding: 0 13px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.docs-edit-btn svg {
+  color: var(--ink-muted-strong);
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.docs-edit-btn:hover,
+.docs-edit-btn:focus-visible {
+  border-color: var(--line-strong);
+  background: color-mix(in srgb, var(--ink) 4%, var(--surface));
+}
+
+.docs-edit-btn:hover svg,
+.docs-edit-btn:focus-visible svg {
+  color: var(--ink);
 }
 
 .docs-conflict-notice {
@@ -2689,7 +2768,7 @@
   border: none;
   border-radius: 0;
   box-shadow: none;
-  padding: 0 4px 72px;
+  padding: 0 0 88px;
 }
 
 .docs-editor-toolbar {
@@ -2702,7 +2781,7 @@
   gap: 2px;
   padding: 7px 2px;
   margin: 0 -2px;
-  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line-hair);
   scrollbar-width: thin;
@@ -2810,8 +2889,8 @@
 
 .docs-tool-btn.is-active,
 .docs-tool-btn[aria-pressed='true'] {
-  color: var(--accent);
-  background: var(--accent-soft);
+  color: var(--accent-hover);
+  background: var(--accent-wash);
 }
 
 .docs-tool-btn:focus-visible {
@@ -2835,10 +2914,11 @@
   width: 100%;
   border: 0;
   background: transparent;
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: var(--docs-title-size);
-  font-weight: 600;
-  line-height: 1.3;
+  font-weight: 700;
+  line-height: 1.32;
+  letter-spacing: -0.012em;
   color: var(--ink);
   padding: 12px 0 8px;
   outline: none;
@@ -2885,10 +2965,9 @@
   pointer-events: none;
   font-family: var(--font-sans);
   font-size: 16px;
-  line-height: 1.9;
-  letter-spacing: 0.01em;
+  line-height: 1.85;
+  letter-spacing: 0.012em;
   color: var(--ink-muted);
-  opacity: 0.85;
 }
 
 .docs-wysiwyg {
@@ -3013,7 +3092,7 @@
   border: 1px solid var(--line-hair);
   border-radius: var(--radius-control);
   overflow: hidden;
-  background: var(--paper);
+  background: var(--surface-2);
 }
 
 .docs-source-surface .cm-editor {

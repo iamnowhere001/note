@@ -365,7 +365,7 @@ export function Sidebar({
 
         <div className="side-rule" aria-hidden="true" />
 
-        <button type="button" onClick={() => go('#/stats')} title={COPY.navStats} className="side-stats -mx-1.5 mt-3">
+        <button type="button" onClick={() => go('#/stats')} title={COPY.navStats} className="side-stats -mx-1.5 mt-2">
           <Stat value={String(stats.total)} label={COPY.statCards} />
           <Stat value={String(tagTotal)} label={COPY.tagsTitle} title={tagCountLabel(tagTotal)} />
           <Stat value={String(stats.days)} label={COPY.statDays} />

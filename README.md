@@ -5,7 +5,7 @@
 <h1 align="center">note.</h1>
 
 <p align="center">
-  本地优先、单账号、BYOC（自带云账号）的卡片笔记。<br>
+  本地优先、单账号、BYOC（自带云账号）的卡片笔记与知识库。<br>
   数据先写在本机，离线也能完整记录、搜索与回顾；需要多设备时，部署到你自己的 Cloudflare 免费账号。
 </p>
 
@@ -14,15 +14,21 @@
   &nbsp;·&nbsp;
   <a href="https://github.com/iamnowhere001/note/releases/tag/v0.1.6"><strong>下载 macOS 版 v0.1.6</strong></a>
   &nbsp;·&nbsp;
-  <a href="docs/deploy.md"><strong>部署到自己的服务器</strong></a>
+  <a href="docs/deploy.md"><strong>部署到你自己的 Cloudflare</strong></a>
 </p>
 
-## 核心体验
+> 一间安静的纸本工作室：温润的纸、克制的墨、点睛的金。
+> 没有红点、没有运营弹窗、没有签到与排行——打开就是一页等你落笔的纸。
 
-- **顺手记录**：暖金琥珀配色的极简时间线，写下 → `⌘Enter` 记下，其余交给时间。
-- **本地完成**：搜索、标签、每日回顾、随机漫步、热力图统计、卡片联想全部在本机运行，服务端不保存任何派生数据。
-- **同步不丢编辑**：显式 CAS + 冲突副本，任何编辑都不会被静默覆盖；Web 端用 sqlite-wasm + OPFS，桌面端（Tauri）用本机 SQLite，按服务器地址分库、可切换本地模式。
-- **数据属于你**：导出 / 导入 JSON 与备份还原。
+## 能做的事
+
+- **记** —— 打开就是输入框，`⌘Enter` 记下。支持轻标记（加粗、列表、`@` 提及某张卡片）、`#标签`、文末最多 9 张图；macOS 菜单栏 `⌘⇧Space` 唤出快捷小窗，不打断手头的事。
+- **找** —— 本机全文搜索，中文一两个字也能搜到，支持拼音与首字母；`#标签`、`has:`、`is:`、`after:` 等筛选，多级标签树、主题视图与卡片联想。
+- **看** —— 每日回顾、每周回顾（一页周记）、随机漫步（循迹 / 随缘）、认知地图、学习 · 九讲、热力图与统计、那年今日、时间胶囊。全部在本机计算，可一键关闭。
+- **写** —— 知识库与 Markdown 文档：所见即所得与源码双模式、斜杠命令与查找替换、批量导入 Markdown、专注 / 打字机 / 段落聚焦、本机版本历史；文档里可以引用卡片，文档之间可以互链。
+- **同步** —— 不注册 note 账号，部署到你自己的 Cloudflare 免费账号（Worker + D1，不需要 R2、不绑信用卡）。显式 CAS + 冲突副本，任何编辑都不会被静默覆盖；Web 端用 sqlite-wasm + OPFS，桌面端（Tauri）用本机 SQLite，按服务器地址分库、可切回本地模式。
+- **智能（可选）** —— 默认只在本机做确定性计算，不联网、不下载模型；在「设置 › 智能」里显式配置 OpenAI 兼容模型后，才可在漫步、认知地图、相关笔记与回顾里按需批注：只发送当前卡片附近的最少片段，结果只缓存本机，服务端不托管模型、不落库。
+- **带走** —— 导出 JSON / ZIP（Markdown + 图片 + manifest），导入 JSON / ZIP 或 flomo，随时还原备份。数据始终在你手里。
 
 ## 开始使用
 
@@ -41,7 +47,7 @@
 1. 从 [Releases · v0.1.6](https://github.com/iamnowhere001/note/releases/tag/v0.1.6) 下载 `Note_0.1.6_aarch64.dmg` 和 `SHA256SUMS.txt`，校验后把 `Note.app` 拖进「应用程序」。
 2. 安装包为 ad-hoc 签名、未公证。首次打开若被 Gatekeeper 拦截：右键「打开」，或在「系统设置 → 隐私与安全性」点「仍要打开」；也可以执行 `xattr -dr com.apple.quarantine /Applications/Note.app`。
 
-完整变更见 [`CHANGELOG.md`](CHANGELOG.md)。暂时不想安装的话，可以直接打开[在线入口](https://note.quiet-b42a0e04.workers.dev)，或按下文自部署到你自己的 Cloudflare 账号，或[本地运行](#本地开发)。
+完整变更见 [`CHANGELOG.md`](CHANGELOG.md)。v0.1.6 安装包暂不含开发中的「知识库」模块——它已在 `main` 分支，随下个版本发布。暂时不想安装的话，可以直接打开[在线入口](https://note.quiet-b42a0e04.workers.dev)，或按下文自部署到你自己的 Cloudflare 账号，或[本地运行](#本地开发)。
 
 ## 自部署与多设备同步（BYOC）
 
@@ -101,7 +107,7 @@ pnpm verify:full     # 合入/发版前全量门：verify + Playwright E2E（含
 | 构建桌面安装包 | `pnpm desktop:release` | macOS release `.app` + `.dmg` + `SHA256SUMS.txt` + `latest.json`（`--publish` 同时发 GitHub Release） |
 | 刷新自部署包 | `pnpm selfhost:bundle` | 重新生成 `deploy/` 独立部署包 |
 | 任务卡收尾 | `pnpm close-card <卡ID>` | 尾注 + 索引状态 + CHANGELOG Unreleased |
-| 截图核对 | `pnpm screenshot [场景…]` | headless Chromium 截图（home/menu/search/settings/stats/tag） |
+| 截图核对 | `pnpm screenshot [场景…]` | headless Chromium 截图到 `.screenshots/latest/`（浅色 / 深色 / 移动三份，`--out` 可改目录） |
 
 全部脚本（含各子包与独立守卫）见 [`docs/commands.md`](docs/commands.md)。
 
@@ -109,13 +115,14 @@ pnpm verify:full     # 合入/发版前全量门：verify + Playwright E2E（含
 
 | 里程碑 | 主题 | 状态 |
 |---|---|---|
-| M0–M2 | monorepo 骨架 · 本地优先 Web · 同步与云（鉴权/安全边界/每周备份/附件流水线） | ✅ 已完成 |
-| M3–M4 | 回顾与统计 · 桌面快捷记录 · 设置弹窗与字体 · 视觉与交互精修 | ✅ 已完成 |
-| M5 | 可装可用：BYOC 自部署、release dmg、E2E/axe/视觉/基准、跨浏览器与配额 | ✅ 本地可复现部分已完成 |
-| M6–M7 | 日常回路（PWA、搜索记忆与拼音、主题视图、每周回顾、冲突处理台、版本历史与那年今日、数据小补）· 本地智能与开放（卡片联想、回顾节律、托盘回顾态、语音便签） | ✅ 已完成 |
-| M8 | 时间胶囊（协议 V2）· 一键自部署包刷新；年度纸书不做 | ✅ 已完成 |
-| 工程整理 | Web 客户端分层目录、样式模块化、文档信息架构、新增守卫与 CI（[ADR-0017](docs/adr/0017-engineering-organization.md)） | ✅ 已完成 |
-| M34–M39 | 同步设置页产品化（开关默认关）· 一次性配对链接 · `/setup` 单页初始化 · 协议 v3（快照/索引化/整批原子）· 维护 Cron · 服务端 PBKDF2（[ADR-0023](docs/adr/0023-sync-protocol-v3.md) … [ADR-0026](docs/adr/0026-maintenance-cron.md)） | ✅ 已完成（真实账号 CPU 待复核） |
+| M0–M4 | monorepo 骨架 · 本地优先 Web · 同步与云 · 回顾与统计 · 桌面快捷记录 · 设置弹窗与视觉精修 | ✅ 已完成 |
+| M5 | 可信赖与发布：BYOC 自部署、release dmg、E2E/axe/视觉/基准、跨浏览器与配额 | ✅ 本地可复现部分已完成 |
+| M6–M8 | 日常回路（PWA、搜索记忆与拼音、主题视图、每周回顾、冲突处理台、版本历史与那年今日）· 本地智能与开放（卡片联想、回顾节律、托盘回顾态、语音便签）· 时间胶囊 | ✅ 已完成 |
+| 工程整理 | Web 分层目录、样式模块化、文档信息架构、守卫与 CI | ✅ 已完成 |
+| M34–M39 | 同步设置页产品化 · 一次性配对链接 · `/setup` 单页初始化 · 协议 v3 · 维护 Cron · 服务端 PBKDF2 | ✅ 已完成（真实账号 CPU 待复核） |
+| M40–M64 | 学习 · 九讲 · 随机漫步双步法 · 一页周记 · 认知地图 · 大模型批注与相关笔记对读 · 回收站彻底删除 · 回看回路 · 同步去技术化与体验收敛 | ✅ 已完成 |
+| M65–M75 | 知识库文档：数据与同步 · 阅读渲染 · 粘贴与复制 · 编辑器与写作模式 · 本机历史 · 文档树与图标 · 批量导入 Markdown · 细节打磨 | 🚚 已在 `main`，随下个版本发布 |
+| M69 | 记录统计页体验重构（纸面叙事、年 → 月下钻） | 🚧 进行中 |
 
 仍待真实环境验证（不影响本地使用）：
 
@@ -123,7 +130,7 @@ pnpm verify:full     # 合入/发版前全量门：verify + Playwright E2E（含
 - Apple 签名 / 公证（待拍板，见 [`docs/release.md`](docs/release.md)）；macOS 应用内更新已接入（启动自动检查 → 应用内下载校验 → 重启即更新，见 [ADR-0019](docs/adr/0019-macos-in-app-update.md)）；
 - Firefox / 真实 Safari 17 的 OPFS 与移动端触屏真机复核。
 
-路线与待办优先级见 [`docs/ROADMAP.md`](docs/ROADMAP.md)，任务卡状态见 [`docs/tasks/README.md`](docs/tasks/README.md)。
+路线与待办优先级见 [`docs/ROADMAP.md`](docs/ROADMAP.md)，任务卡状态见 [`docs/tasks/README.md`](docs/tasks/README.md)。设计主张与视觉规范见 [`docs/design/visual-system.md`](docs/design/visual-system.md)。
 
 ## 文档
 
