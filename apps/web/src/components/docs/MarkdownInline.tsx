@@ -112,9 +112,12 @@ function Inline({ node, ctx }: InlineProps): ReactNode {
       return <br />;
     case 'inlineMath':
       return <code className="docs-math-inline">{node.value ?? ''}</code>;
-    case 'html':
-      // 源里的原始 HTML 不执行、不解析：按纯文本显示（React 自动转义）
-      return <span className="docs-raw-html">{node.value ?? ''}</span>;
+    case 'html': {
+      // 编辑器为空行写出的 <br /> 视为换行；其余原始 HTML 不执行、不解析，按纯文本显示
+      const raw = node.value ?? '';
+      if (/^<br\s*\/?\s*>$/i.test(raw.trim())) return <br />;
+      return <span className="docs-raw-html">{raw}</span>;
+    }
     case 'link':
       return (
         <DocLink href={node.url ?? ''} title={node.title ?? null} ctx={ctx}>

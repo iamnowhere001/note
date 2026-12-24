@@ -297,4 +297,27 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     await expect(tree.locator('[data-doc-row][aria-level="2"]')).toHaveCount(2);
     expect(errors).toEqual([]);
   });
+
+  test('进入知识库后收起主界面左栏，返回总览后恢复', async ({ page }) => {
+    await waitReady(page);
+    await expect(page.locator('.sidebar')).toBeVisible();
+    // 总览仍保留主侧栏作为回笔记的入口
+    await page.getByRole('button', { name: '知识库', exact: true }).click();
+    await expect(page).toHaveURL(/#\/docs$/);
+    await expect(page.locator('.sidebar')).toBeVisible();
+    await page.getByRole('button', { name: DOCS_COPY.docsNewKb }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel(DOCS_COPY.docsKbNameLabel).fill('整屏知识库');
+    await dialog.getByRole('button', { name: DOCS_COPY.docsCreate }).click();
+    await expect(page).toHaveURL(/#\/docs\/[^/]+$/);
+    await expect(page.locator('.sidebar')).toHaveCount(0);
+    await expect(page.locator('.docs-rail')).toBeVisible();
+    await newRootDoc(page);
+    await expect(page.locator('.sidebar')).toHaveCount(0);
+    await expect(page.locator('.docs-rail')).toBeVisible();
+    await expect(page.locator('.docs-paper')).toBeVisible();
+    await page.getByRole('button', { name: DOCS_COPY.docsBackToOverview }).click();
+    await expect(page).toHaveURL(/#\/docs$/);
+    await expect(page.locator('.sidebar')).toBeVisible();
+  });
 });

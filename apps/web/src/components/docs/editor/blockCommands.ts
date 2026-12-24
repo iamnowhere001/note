@@ -1,4 +1,4 @@
-/** 编辑态块级命令（P0-5）：常驻工具条与斜杠菜单共用；paragraph 走 wrapInHeading(0) 回到正文。 */
+/** 编辑态块级命令（P0-5 / M71-03）：常驻工具条与斜杠菜单共用；paragraph 走 wrapInHeading(0) 回到正文。 */
 import {
   createCodeBlockCommand,
   insertHrCommand,
@@ -7,8 +7,19 @@ import {
   wrapInHeadingCommand,
   wrapInOrderedListCommand,
 } from '@milkdown/kit/preset/commonmark';
+import { toggleTaskListCommand } from '@milkdown/kit/preset/gfm';
 
-export type BlockCommandKind = 'paragraph' | 'h1' | 'h2' | 'h3' | 'bullet' | 'ordered' | 'quote' | 'code' | 'hr';
+export type BlockCommandKind =
+  | 'paragraph'
+  | 'h1'
+  | 'h2'
+  | 'h3'
+  | 'bullet'
+  | 'ordered'
+  | 'task'
+  | 'quote'
+  | 'code'
+  | 'hr';
 
 export function runBlockCommand(kind: BlockCommandKind): void {
   if (kind === 'paragraph') wrapInHeadingCommand.run(0);
@@ -17,6 +28,7 @@ export function runBlockCommand(kind: BlockCommandKind): void {
   else if (kind === 'h3') wrapInHeadingCommand.run(3);
   else if (kind === 'bullet') wrapInBulletListCommand.run();
   else if (kind === 'ordered') wrapInOrderedListCommand.run();
+  else if (kind === 'task') toggleTaskListCommand.run();
   else if (kind === 'quote') wrapInBlockquoteCommand.run();
   else if (kind === 'code') createCodeBlockCommand.run();
   else insertHrCommand.run();

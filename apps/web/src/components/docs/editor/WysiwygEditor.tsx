@@ -21,15 +21,16 @@ import {
   setLinkCommand,
   removeLinkCommand,
 } from '@milkdown/kit/preset/commonmark';
-import { gfm } from '@milkdown/kit/preset/gfm';
+import { gfm, taskCheckboxPlugin } from '@milkdown/kit/preset/gfm';
 import { history } from '@milkdown/kit/plugin/history';
 import { listener, listenerCtx, listenerConfigCtx } from '@milkdown/kit/plugin/listener';
 import { Slice, type Node as ProseNode } from '@milkdown/kit/prose/model';
 import type { NodeView } from '@milkdown/kit/prose/view';
 import { TextSelection } from '@milkdown/kit/prose/state';
 import type { FindOptions } from '../../../domain/docs/findReplace.ts';
-import { EMPTY_TOOLBAR_STATE, sameToolbarState, type ToolbarState } from '../../../domain/docs/toolbar.ts';
+import { EMPTY_TOOLBAR_STATE, sameToolbarState, type InlineFormat, type ToolbarState } from '../../../domain/docs/toolbar.ts';
 import { runBlockCommand, type BlockCommandKind } from './blockCommands.ts';
+import { runEditorCommand, type EditorCommandKind } from './editorCommands.ts';
 import { deriveToolbarState } from './toolbarState.ts';
 import { SelectionToolbar, SLASH_ITEMS, SlashMenu, type SlashKind } from './EditorOverlays.tsx';
 import { createImageNodeView } from './attachmentImageView.ts';
@@ -37,13 +38,14 @@ import { createParagraphFocusPlugin } from './paragraphFocusPlugin.ts';
 import { WritingAssist } from './writingAssist.ts';
 import { collectHits, selectHit, type Hit } from './proseSearch.ts';
 
-export type InlineFormat = 'bold' | 'italic' | 'inline-code';
+export type { InlineFormat };
 
 export interface WysiwygHandle {
   focus(): void;
   getMarkdown(): string;
   format(kind: InlineFormat): void;
   block(kind: BlockCommandKind): void;
+  command(kind: EditorCommandKind): void;
   setLink(href: string): void;
   removeLink(): void;
   insertMarkdown(markdown: string): void;
@@ -68,14 +70,7 @@ interface Props {
   paragraphFocus?: boolean;
 }
 
-interface SlashState {
-  open: boolean;
-  query: string;
-  x: number;
-  y: number;
-  active: number;
-}
-
+interface SlashState { open: boolean; query: string; x: number; y: number; active: number; }
 
 export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEditor(
   { initial, ariaLabel, onChange, onBlur, onRequestLink, onOverlayChange, onToolbarState, hideSelectionBar = false, typewriter = false, paragraphFocus = false },
@@ -115,9 +110,10 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
     if (was !== next.open) overlayRef.current?.(next.open);
   };
 
-  const runFormat = (kind: 'bold' | 'italic' | 'inline-code') => {
+  const runFormat = (kind: InlineFormat) => {
     if (kind === 'bold') toggleStrongCommand.run();
     else if (kind === 'italic') toggleEmphasisCommand.run();
+    else if (kind === 'strike') runEditorCommand('strike');
     else toggleInlineCodeCommand.run();
     editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());
   };
@@ -149,6 +145,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
     const editor = Editor.make()
       .use(commonmark)
       .use(gfm)
+      .use(taskCheckboxPlugin)
       .use(history)
       .use(listener)
       .config((ctx) => {
@@ -298,6 +295,10 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
       runBlockCommand(kind);
       editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());
     },
+    command: (kind) => {
+      runEditorCommand(kind);
+      editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());
+    },
     setLink: (href) => {
       setLinkCommand.run({ href });
       editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());
@@ -395,4 +396,3 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
     </div>
   );
 });
-

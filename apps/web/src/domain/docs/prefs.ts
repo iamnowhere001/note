@@ -80,7 +80,9 @@ export function writeDocsViewMode(store: DocsStore, mode: 'tree' | 'list'): void
 }
 
 export function readDocsOutlineOpen(store: DocsStore): boolean {
-  return store.getLocalMeta(DOCS_OUTLINE_OPEN) === 'true';
+  // 默认展开大纲（语雀式）：只有用户主动折叠后才记住 false
+  const raw = store.getLocalMeta(DOCS_OUTLINE_OPEN);
+  return raw === null ? true : raw === 'true';
 }
 
 export function writeDocsOutlineOpen(store: DocsStore, open: boolean): void {

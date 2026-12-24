@@ -62,7 +62,10 @@ test.describe('文档写作模式（M68-04）', () => {
     await expect(page.getByRole('button', { name: DOCS_COPY.docsExitFocus })).toBeVisible({ timeout: 3000 });
     await page.getByRole('button', { name: DOCS_COPY.docsExitFocus }).click();
     await expect(page.locator('body')).not.toHaveAttribute('data-docs-focus', 'true');
-    await expect(page.locator('.sidebar')).toBeVisible();
+    // 进入知识库后主侧栏收起：退出专注恢复的是知识库文档树与大纲
+    await expect(page.locator('.sidebar')).toHaveCount(0);
+    await expect(page.locator('.docs-rail')).toBeVisible();
+    await expect(page.locator('.docs-outline')).toBeVisible();
     const after = await page.locator('.docs-paper').boundingBox();
     expect(Math.abs((after?.x ?? 0) - (before?.x ?? 0))).toBeLessThanOrEqual(2);
 
@@ -75,7 +78,8 @@ test.describe('文档写作模式（M68-04）', () => {
     await expect(page.locator('body')).toHaveAttribute('data-docs-focus', 'true');
     await page.reload();
     await expect(page.locator('body')).not.toHaveAttribute('data-docs-focus', 'true');
-    await expect(page.locator('.sidebar')).toBeVisible();
+    await expect(page.locator('.sidebar')).toHaveCount(0);
+    await expect(page.locator('.docs-rail')).toBeVisible();
     expect(errors).toEqual([]);
   });
 

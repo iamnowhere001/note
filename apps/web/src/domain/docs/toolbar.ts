@@ -1,14 +1,27 @@
-/** 编辑工具条激活态纯函数（P0-5）：从当前块、祖先链与行内标记名推导，不依赖编辑器实例，可单测。 */
-export type ToolbarBlock = 'paragraph' | 'h1' | 'h2' | 'h3' | 'bullet' | 'ordered' | 'quote' | 'code';
+/** 编辑工具条激活态纯函数（P0-5 / M71-03）：从当前块、祖先链与行内标记名推导，不依赖编辑器实例，可单测。 */
+export type ToolbarBlock = 'paragraph' | 'h1' | 'h2' | 'h3' | 'bullet' | 'ordered' | 'task' | 'quote' | 'code';
+
+export type InlineFormat = 'bold' | 'italic' | 'strike' | 'inline-code';
 
 export interface ToolbarState {
   block: ToolbarBlock;
   bold: boolean;
   italic: boolean;
+  strike: boolean;
   inlineCode: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
 }
 
-export const EMPTY_TOOLBAR_STATE: ToolbarState = { block: 'paragraph', bold: false, italic: false, inlineCode: false };
+export const EMPTY_TOOLBAR_STATE: ToolbarState = {
+  block: 'paragraph',
+  bold: false,
+  italic: false,
+  strike: false,
+  inlineCode: false,
+  canUndo: false,
+  canRedo: false,
+};
 
 export interface BlockNames {
   /** 光标所在文本块节点名（paragraph / heading / code_block …） */
@@ -17,9 +30,11 @@ export interface BlockNames {
   level?: number;
   /** 从内到外的祖先节点名，不含当前节点（如 ['bullet_list', 'list_item']） */
   ancestors: readonly string[];
+  /** 是否位于任务列表项内（GFM list_item.attrs.checked 非空） */
+  task?: boolean;
 }
 
-export function resolveToolbarBlock({ current, level, ancestors }: BlockNames): ToolbarBlock {
+export function resolveToolbarBlock({ current, level, ancestors, task = false }: BlockNames): ToolbarBlock {
   if (current === 'code_block' || current === 'fence') return 'code';
   if (current === 'heading') {
     const n = level ?? 1;
@@ -27,16 +42,31 @@ export function resolveToolbarBlock({ current, level, ancestors }: BlockNames): 
   }
   for (const a of ancestors) {
     if (a === 'blockquote') return 'quote';
-    if (a === 'bullet_list') return 'bullet';
+    if (a === 'bullet_list') return task ? 'task' : 'bullet';
     if (a === 'ordered_list') return 'ordered';
   }
   return 'paragraph';
 }
 
-export function resolveToolbarMarks(names: readonly string[]): Pick<ToolbarState, 'bold' | 'italic' | 'inlineCode'> {
-  return { bold: names.includes('strong'), italic: names.includes('emphasis'), inlineCode: names.includes('inlineCode') };
+export function resolveToolbarMarks(
+  names: readonly string[],
+): Pick<ToolbarState, 'bold' | 'italic' | 'strike' | 'inlineCode'> {
+  return {
+    bold: names.includes('strong'),
+    italic: names.includes('emphasis'),
+    strike: names.includes('strike_through'),
+    inlineCode: names.includes('inlineCode'),
+  };
 }
 
 export function sameToolbarState(a: ToolbarState, b: ToolbarState): boolean {
-  return a.block === b.block && a.bold === b.bold && a.italic === b.italic && a.inlineCode === b.inlineCode;
+  return (
+    a.block === b.block &&
+    a.bold === b.bold &&
+    a.italic === b.italic &&
+    a.strike === b.strike &&
+    a.inlineCode === b.inlineCode &&
+    a.canUndo === b.canUndo &&
+    a.canRedo === b.canRedo
+  );
 }

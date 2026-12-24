@@ -26,6 +26,8 @@ export interface TopBarProps {
   updateEntry?: ReactNode;
   /** 页面自带大标题（每日回顾/统计等独立页）：顶栏只保留桌面拖动区与移动端菜单入口，去掉搜索/同步状态/更新入口 */
   minimal?: boolean;
+  /** 页面自带导航（知识库页）：不再显示移动端主侧栏入口 */
+  hideMenu?: boolean;
   onOpenSidebar: () => void;
   onHome: () => void;
   onCrumb?: (key: string) => void;
@@ -63,7 +65,7 @@ function Crumbs({ crumbs, onHome, onCrumb, crumbMenu, className }: { crumbs: Top
 }
 
 /** 顶栏：与正文列同宽对齐；移动端导航入口 + 同步状态（不打断用户，不用弹窗） */
-export function TopBar({ statusText, syncError, showError, wide = false, crumbs, title, titleMenu, crumbMenu, updateEntry, minimal = false, onOpenSidebar, onHome, onCrumb, onSearch }: TopBarProps) {
+export function TopBar({ statusText, syncError, showError, wide = false, crumbs, title, titleMenu, crumbMenu, updateEntry, minimal = false, hideMenu = false, onOpenSidebar, onHome, onCrumb, onSearch }: TopBarProps) {
   const headerRef = useRef<HTMLElement>(null);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -98,9 +100,11 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
     >
       <div data-tauri-drag-region className={`mx-auto flex w-full ${width} items-center justify-between gap-3 px-4 py-2.5 md:px-8 md:pt-6 md:pb-0`}>
         <div className="flex min-w-0 items-center gap-1 md:hidden">
-          <button type="button" onClick={onOpenSidebar} aria-label={COPY.navOpen} className="icon-btn -ml-2">
-            <IconMenu />
-          </button>
+          {!hideMenu && (
+            <button type="button" onClick={onOpenSidebar} aria-label={COPY.navOpen} className="icon-btn -ml-2">
+              <IconMenu />
+            </button>
+          )}
           {!minimal && (hasCrumbs ? (
             <Crumbs crumbs={crumbs ?? []} onHome={onHome} onCrumb={onCrumb} crumbMenu={crumbMenu} className="md:hidden" />
           ) : (

@@ -1,0 +1,207 @@
+/** 编辑器工具条图标（M71-03）：统一 16px 线性图标，颜色继承 currentColor，不引入图标依赖。 */
+import type { ReactNode } from 'react';
+
+function Glyph({ children }: { children: ReactNode }) {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {children}
+    </svg>
+  );
+}
+
+export function IconUndo() {
+  return (
+    <Glyph>
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+    </Glyph>
+  );
+}
+
+export function IconRedo() {
+  return (
+    <Glyph>
+      <path d="m15 14 5-5-5-5" />
+      <path d="M20 9H10a6 6 0 0 0 0 12h3" />
+    </Glyph>
+  );
+}
+
+export function IconBold() {
+  return (
+    <Glyph>
+      <path d="M7 5h6a3.5 3.5 0 0 1 0 7H7z" />
+      <path d="M7 12h7a3.5 3.5 0 0 1 0 7H7z" />
+    </Glyph>
+  );
+}
+
+export function IconItalic() {
+  return (
+    <Glyph>
+      <path d="M15 5h-6M14 19H8M14 5l-4 14" />
+    </Glyph>
+  );
+}
+
+export function IconStrike() {
+  return (
+    <Glyph>
+      <path d="M5 12h14" />
+      <path d="M16 7c-.6-1.6-2.2-2.5-4.2-2.5-2.3 0-4 1.2-4 3 0 1.4.9 2.3 2.6 2.9" />
+      <path d="M8 17c.6 1.5 2.3 2.4 4.4 2.4 2.3 0 3.9-1.2 3.9-2.9 0-1-.4-1.7-1.2-2.2" />
+    </Glyph>
+  );
+}
+
+export function IconInlineCode() {
+  return (
+    <Glyph>
+      <path d="m9 8-4 4 4 4M15 8l4 4-4 4" />
+    </Glyph>
+  );
+}
+
+export function IconBulletList() {
+  return (
+    <Glyph>
+      <circle cx="5" cy="7" r="1" />
+      <path d="M9 7h10" />
+      <circle cx="5" cy="12" r="1" />
+      <path d="M9 12h10" />
+      <circle cx="5" cy="17" r="1" />
+      <path d="M9 17h10" />
+    </Glyph>
+  );
+}
+
+export function IconOrderedList() {
+  return (
+    <Glyph>
+      <path d="M10 6h11M10 12h11M10 18h11" />
+      <path d="M4 6h1v4M4 10h2" />
+      <path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" />
+    </Glyph>
+  );
+}
+
+export function IconTaskList() {
+  return (
+    <Glyph>
+      <rect x="3" y="5" width="6" height="6" rx="1" />
+      <path d="m4.5 8 1.2 1.2 2.1-2.4" />
+      <rect x="3" y="13" width="6" height="6" rx="1" />
+      <path d="M12 8h9M12 16h9" />
+    </Glyph>
+  );
+}
+
+export function IconQuote() {
+  return (
+    <Glyph>
+      <path d="M9 7H5a2 2 0 0 0-2 2v3h4v3H4" />
+      <path d="M19 7h-4a2 2 0 0 0-2 2v3h4v3h-3" />
+    </Glyph>
+  );
+}
+
+export function IconCodeBlock() {
+  return (
+    <Glyph>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="m9 9-2 3 2 3M15 9l2 3-2 3" />
+    </Glyph>
+  );
+}
+
+export function IconMinus() {
+  return (
+    <Glyph>
+      <path d="M4 12h16" />
+    </Glyph>
+  );
+}
+
+export function IconLink() {
+  return (
+    <Glyph>
+      <path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2" />
+      <path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2" />
+    </Glyph>
+  );
+}
+
+export function IconImage() {
+  return (
+    <Glyph>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="8.5" cy="9.5" r="1.5" />
+      <path d="m21 15-5-5L5 20" />
+    </Glyph>
+  );
+}
+
+export function IconTable() {
+  return (
+    <Glyph>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M3 10h18M9 5v14" />
+    </Glyph>
+  );
+}
+
+export function IconFind() {
+  return (
+    <Glyph>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </Glyph>
+  );
+}
+
+export function IconIndent() {
+  return (
+    <Glyph>
+      <path d="M3 6h18M11 12h10M3 18h18" />
+      <path d="m6 10 3 2-3 2" />
+    </Glyph>
+  );
+}
+
+export function IconOutdent() {
+  return (
+    <Glyph>
+      <path d="M3 6h18M11 12h10M3 18h18" />
+      <path d="m3 10 3 2-3 2" />
+    </Glyph>
+  );
+}
+
+export function IconWysiwyg() {
+  return (
+    <Glyph>
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+    </Glyph>
+  );
+}
+
+export function IconSource() {
+  return (
+    <Glyph>
+      <path d="m8 6-6 6 6 6M16 6l6 6-6 6" />
+      <path d="m14 4-4 16" />
+    </Glyph>
+  );
+}

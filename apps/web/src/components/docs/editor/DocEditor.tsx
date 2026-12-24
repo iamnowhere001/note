@@ -255,6 +255,20 @@ export function DocEditor({
       onPasteCapture={(e) => images.handlePaste(e.nativeEvent)}
       onDropCapture={(e) => images.handleDrop(e.nativeEvent)}
     >
+      <EditorToolbar
+        mode={mode}
+        state={mode === 'wysiwyg' ? toolbarState : EMPTY_TOOLBAR_STATE}
+        onSwitchMode={switchMode}
+        onFormat={(intent) => wyRef.current?.format(intent)}
+        onBlock={(kind) => wyRef.current?.block(kind)}
+        onCommand={(kind) => wyRef.current?.command(kind)}
+        onOpenLink={() => setLinkOpen(true)}
+        onFind={() => openFind(false)}
+        onFinish={finish}
+        onOpenPicker={images.openPicker}
+        inputRef={images.inputRef}
+        onPickFiles={images.pickFiles}
+      />
       <input
         className="docs-editor-title"
         type="text"
@@ -264,19 +278,6 @@ export function DocEditor({
         value={title}
         onChange={(e) => onTitleChange(e.target.value)}
         onBlur={() => saver.current?.flush()}
-      />
-      <EditorToolbar
-        mode={mode}
-        state={mode === 'wysiwyg' ? toolbarState : EMPTY_TOOLBAR_STATE}
-        onSwitchMode={switchMode}
-        onFormat={(intent) => wyRef.current?.format(intent)}
-        onBlock={(kind) => wyRef.current?.block(kind)}
-        onOpenLink={() => setLinkOpen(true)}
-        onFind={() => openFind(false)}
-        onFinish={finish}
-        onOpenPicker={images.openPicker}
-        inputRef={images.inputRef}
-        onPickFiles={images.pickFiles}
       />
       {fallbackHint ? (
         <p className="docs-editor-hint docs-editor-fallback" role="status">

@@ -184,9 +184,12 @@ export function Block({ node, ctx }: { node: MdNode; ctx: RenderCtx }): ReactNod
       return <Table node={node} ctx={ctx} />;
     case 'thematicBreak':
       return <hr />;
-    case 'html':
-      // 源里手写的 HTML 不执行不解析：整段按纯文本显示（保留标签原文）
-      return <p className="docs-raw-html">{node.value ?? ''}</p>;
+    case 'html': {
+      // 编辑器写出的独立 <br /> 视为空行；其余手写 HTML 不执行不解析，按纯文本显示（保留标签原文）
+      const raw = node.value ?? '';
+      if (/^<br\s*\/?\s*>$/i.test(raw.trim())) return <br />;
+      return <p className="docs-raw-html">{raw}</p>;
+    }
     case 'math':
       return (
         <pre className="docs-math-block" aria-label="TeX">

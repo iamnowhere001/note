@@ -174,4 +174,77 @@ test.describe('文档编辑器（M68-02）', () => {
     await expect(paper.locator('hr')).toHaveCount(1);
     await expect(paper.locator('pre')).toContainText('const a = 1');
   });
+
+  test('语雀式编辑面板：工具栏在标题上方，撤销重做、删除线、任务清单与缩进可用', async ({ page }) => {
+    await waitReady(page);
+    await openNewDoc(page, '面板功能');
+    await page.getByRole('button', { name: DOCS_COPY.docsEdit, exact: true }).click();
+    const pm = page.locator('.ProseMirror');
+    const toolbar = page.locator('.docs-editor-toolbar');
+    const toolbarBox = await toolbar.boundingBox();
+    const titleBox = await page.locator('.docs-editor-title').boundingBox();
+    expect((toolbarBox?.y ?? 0) < (titleBox?.y ?? 0)).toBe(true);
+
+    await pm.click();
+    await page.keyboard.type('划掉这段');
+    await page.keyboard.press('Shift+Home');
+    const strike = toolbar.getByRole('button', { name: DOCS_COPY.docsStrike, exact: true });
+    await strike.click();
+    await expect(pm.locator('del')).toContainText('划掉这段');
+    await expect(strike).toHaveAttribute('aria-pressed', 'true');
+
+    const undo = toolbar.getByRole('button', { name: DOCS_COPY.docsUndoEdit, exact: true });
+    const redo = toolbar.getByRole('button', { name: DOCS_COPY.docsRedoEdit, exact: true });
+    await expect(undo).toBeEnabled();
+    await undo.click();
+    await expect(pm.locator('del')).toHaveCount(0);
+    await redo.click();
+    await expect(pm.locator('del')).toHaveCount(1);
+
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await toolbar.getByRole('button', { name: DOCS_COPY.docsTaskList, exact: true }).click();
+    await page.keyboard.type('待办甲');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('待办乙');
+    const taskItems = pm.locator('li[data-item-type="task"]');
+    await expect(taskItems).toHaveCount(2);
+    const boxes = pm.locator('input.milkdown-task-checkbox');
+    await expect(boxes).toHaveCount(2);
+    await boxes.first().click();
+    await expect(taskItems.first()).toHaveAttribute('data-checked', 'true');
+
+    await taskItems.nth(1).locator('p').click();
+    await page.keyboard.press('End');
+    await toolbar.getByRole('button', { name: DOCS_COPY.docsIndent, exact: true }).click();
+    await expect(pm.locator('li[data-item-type="task"] ul li[data-item-type="task"]')).toHaveCount(1);
+    await toolbar.getByRole('button', { name: DOCS_COPY.docsOutdent, exact: true }).click();
+    await expect(pm.locator('li[data-item-type="task"] ul li[data-item-type="task"]')).toHaveCount(0);
+
+    await page.waitForTimeout(700);
+    await page.keyboard.press('Meta+Enter');
+    await expect(page.locator('[data-docs-editor]')).toHaveCount(0);
+    const paper = page.locator('.docs-paper');
+    await expect(paper.locator('del')).toContainText('划掉这段');
+    await expect(paper.locator('.docs-task-item')).toHaveCount(2);
+    await expect(paper.locator('.docs-task-item input').first()).toBeChecked();
+  });
+
+  test('编辑面板插入表格：正文生成 3×3 表格，保存后阅读态渲染为可横向滚动表格', async ({ page }) => {
+    await waitReady(page);
+    await openNewDoc(page, '表格插入');
+    await page.getByRole('button', { name: DOCS_COPY.docsEdit, exact: true }).click();
+    const pm = page.locator('.ProseMirror');
+    const toolbar = page.locator('.docs-editor-toolbar');
+    await pm.click();
+    await toolbar.getByRole('button', { name: DOCS_COPY.docsInsertTable, exact: true }).click();
+    await expect(pm.locator('table')).toHaveCount(1);
+    await expect(pm.locator('th')).toHaveCount(3);
+    await expect(pm.locator('td')).toHaveCount(6);
+    await page.waitForTimeout(700);
+    await page.keyboard.press('Meta+Enter');
+    await expect(page.locator('[data-docs-editor]')).toHaveCount(0);
+    await expect(page.locator('.docs-paper .docs-table')).toHaveCount(1);
+    await expect(page.locator('.docs-paper .docs-table th')).toHaveCount(3);
+  });
 });

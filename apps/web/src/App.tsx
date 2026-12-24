@@ -302,10 +302,11 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
 
   useViewScrollReset(viewKey, base.view === 'all' && base.focusId !== null);
   useSidebarDrawer(sidebarOpen, setSidebarOpen);
+  const kbChrome = base.view === 'docs' && typeof base.docsKbId === 'string';
   return (
     <SmartPrefsProvider><RichCandidatesProvider tags={tags} mentionNotes={mentionNotes}><div className="flex min-h-screen">
       {macDesktop && <div className="macos-drag-strip" data-tauri-drag-region aria-hidden="true" />}
-      <Sidebar
+      {!kbChrome && <Sidebar
         nav={route.view}
         activeTag={base.view === 'tag' ? base.tagKey : null}
         activeTopicId={base.view === 'topic' ? base.topicId : null}
@@ -330,7 +331,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
         onSortSave={tagActions.onSortSave}
         onTopicRename={topicState.renameTopic}
         onTopicDelete={topicState.deleteTopic}
-      />
+      />}
 
       <div className="flex min-w-0 flex-1 flex-col" inert={settingsOpen || undefined}>
         <TopBar
@@ -343,6 +344,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           crumbMenu={base.view === 'tag' ? <TagCrumbMenu node={activeTagNode} prefs={tagPage.tagPrefs} menu={tagPage.menu} onAction={tagActions.onOpen} /> : null}
           updateEntry={isDesktop ? <Suspense fallback={null}><UpdateIndicator /></Suspense> : null}
           minimal={base.view !== 'all' && base.view !== 'tag'}
+          hideMenu={kbChrome}
           onOpenSidebar={() => setSidebarOpen(true)}
           onHome={() => navigate('#/')}
           onCrumb={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}
@@ -363,7 +365,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           />
         )}
 
-        <main className={`mx-auto w-full ${base.view === 'docs' ? 'max-w-[1360px]' : base.view === 'map' ? 'max-w-[1180px]' : 'max-w-[760px]'} flex-1 px-4 pb-28 md:px-8`}>
+        <main className={`mx-auto w-full ${kbChrome ? 'max-w-[1520px]' : base.view === 'docs' ? 'max-w-[1360px]' : base.view === 'map' ? 'max-w-[1180px]' : 'max-w-[760px]'} flex-1 px-4 pb-28 md:px-8`}>
           <Suspense fallback={<p className="empty-state" role="status">{COPY.pageLoading}</p>}><div key={viewKey} className="view-in">
             {base.view === 'all' && (
               <HomeView
