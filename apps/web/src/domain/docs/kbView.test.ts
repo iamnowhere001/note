@@ -3,6 +3,7 @@ import type { LocalDoc, LocalKb } from '@note/sync';
 import {
   compareDocsBy,
   dirRows,
+  displayedOrderPatches,
   filterKbs,
   kbStats,
   overviewGroups,
@@ -118,6 +119,28 @@ describe('知识库首页/目录/树搜索', () => {
     expect(ids('title')[2]).toBe('b');
     expect(ids('updated')).toEqual(['b', 'c', 'a']);
     expect(ids('created')).toEqual(['c', 'a', 'b']);
+  });
+
+  it('非手动排序拖动前固化显示顺序：逐层同级按显示顺序出 sortOrder 补丁，手动返回空', () => {
+    const docs = [
+      doc({ id: 'a', title: '乙', sortOrder: 1024 }),
+      doc({ id: 'b', title: '', sortOrder: 2048 }),
+      doc({ id: 'c', title: '甲', sortOrder: 3072 }),
+      doc({ id: 'a1', parentId: 'a', title: 'B', sortOrder: 1024 }),
+      doc({ id: 'a2', parentId: 'a', title: 'A', sortOrder: 2048 }),
+    ];
+    expect(displayedOrderPatches(docs, 'kb1', 'manual')).toEqual([]);
+    const patches = displayedOrderPatches(docs, 'kb1', 'title');
+    const order = (id: string) => patches.find((p) => p.id === id)?.sortOrder;
+    // 根级：甲(c) → 乙(a) → 空标题(b)；子级：A(a2) → B(a1)
+    expect(order('c')).toBe(1024);
+    expect(order('a')).toBe(2048);
+    expect(order('b')).toBe(3072);
+    expect(order('a2')).toBe(1024);
+    expect(order('a1')).toBe(2048);
+    // 应用补丁后手动顺序即标题显示顺序
+    const after = docs.map((d) => ({ ...d, sortOrder: order(d.id) ?? d.sortOrder }));
+    expect(sortedTree(after, 'kb1', 'manual').roots.map((n) => n.doc.id)).toEqual(['c', 'a', 'b']);
   });
 
   it('目录前序展开，缩进最多 3 级', () => {

@@ -15,6 +15,8 @@ export interface DocsTreeProps {
   actions: DocsActions;
   onNavigate: (hash: string) => void;
   onOpenMove: (doc: LocalDoc) => void;
+  /** 非手动排序下拖动落下后切回手动排序（同步写本机偏好） */
+  onSortModeChange: (key: DocsSortKey) => void;
 }
 
 /** 树结构、标题、排序、置顶、图标均未变则输出一致 */
@@ -49,7 +51,8 @@ export function sameTreeProps(prev: DocsTreeProps, next: DocsTreeProps): boolean
     prev.treeState !== next.treeState ||
     prev.actions !== next.actions ||
     prev.onNavigate !== next.onNavigate ||
-    prev.onOpenMove !== next.onOpenMove
+    prev.onOpenMove !== next.onOpenMove ||
+    prev.onSortModeChange !== next.onSortModeChange
   ) {
     return false;
   }

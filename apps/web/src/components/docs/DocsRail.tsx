@@ -1,5 +1,5 @@
 /** 知识库左栏（M68-01 / 优化方案 P0-4）：返回总览、知识库切换器、库内搜索（⌘J）、新建文档、首页/目录导航、排序菜单与文档树。 */
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DocsStore, LocalDoc, LocalKb } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash, docsKbHash } from '../../app/router.ts';
@@ -102,15 +102,20 @@ function DocsRailInner({ store, kbs, docs, kb, view, currentDocId, treeState, ac
     { key: '__new', label: DOCS_COPY.docsNewKb, icon: <IconPlus size={14} />, onSelect: () => setDialog(true) },
   ];
 
+  const changeSortKey = useCallback(
+    (key: DocsSortKey) => {
+      setSortKey(key);
+      writeDocsSortKey(store, kb.id, key);
+    },
+    [store, kb.id],
+  );
+
   const sortItems: DocsMenuItem[] = (Object.keys(SORT_LABEL) as DocsSortKey[]).map((key) => ({
     key,
     label: SORT_LABEL[key],
     radio: true,
     checked: key === sortKey,
-    onSelect: () => {
-      setSortKey(key);
-      writeDocsSortKey(store, kb.id, key);
-    },
+    onSelect: () => changeSortKey(key),
   }));
 
   const submitKb = (input: KbInfoInput) => {
@@ -253,6 +258,7 @@ function DocsRailInner({ store, kbs, docs, kb, view, currentDocId, treeState, ac
             actions={actions}
             onNavigate={onNavigate}
             onOpenMove={onOpenMove}
+            onSortModeChange={changeSortKey}
           />
         )}
       </div>

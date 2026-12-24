@@ -1,4 +1,4 @@
-/** 文档树（M68-01）：键盘 roving、拖拽落点 before/after/inside、悬停 500ms 展开、行内重命名与删除确认、节点菜单。 */
+/** 文档树（M68-01 / M73-01）：键盘 roving、原生拖拽落点 before/after/inside、触屏长按上下拖动排序、悬停 500ms 展开、行内重命名与删除确认、节点菜单。 */
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { LocalDoc } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
@@ -9,6 +9,7 @@ import { IconChevron, IconEdit, IconLink, IconMore, IconMove, IconPin, IconTrash
 import { IconPlus } from '../IconDocs.tsx';
 import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';
 import { sameTreeProps, type DocsTreeProps } from './docsTreeMemo.ts';
+import { useTreePointerDrag } from './useTreePointerDrag.ts';
 
 interface Row {
   node: DocTreeNode;
@@ -18,7 +19,7 @@ interface Row {
 
 const HOVER_EXPAND_MS = 500;
 
-function DocsTreeInner({ kbId, docs, sortKey, currentDocId, visibleIds, treeState, actions, onNavigate, onOpenMove }: DocsTreeProps) {
+function DocsTreeInner({ kbId, docs, sortKey, currentDocId, visibleIds, treeState, actions, onNavigate, onOpenMove, onSortModeChange }: DocsTreeProps) {
   const tree = useMemo(() => sortedTree(docs, kbId, sortKey), [docs, kbId, sortKey]);
   const manual = sortKey === 'manual';
   const { expanded, expand, toggle } = treeState;
@@ -60,6 +61,17 @@ function DocsTreeInner({ kbId, docs, sortKey, currentDocId, visibleIds, treeStat
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{ id: string; position: DropPosition } | null>(null);
+
+  // 触屏长按拖动排序（鼠标仍走下面原生 HTML5 拖拽）；非手动排序落下后切回手动
+  const pointerDrag = useTreePointerDrag({
+    containerRef,
+    docs,
+    kbId,
+    disabled: renamingId !== null || confirmingId !== null,
+    onDrop: (movedId, targetId, position) => {
+      if (actions.dropDoc(kbId, sortKey, movedId, targetId, position) && sortKey !== 'manual') onSortModeChange('manual');
+    },
+  });
 
   useEffect(() => {
     if (activeId !== null && rows.some((r) => r.node.doc.id === activeId)) return;
@@ -124,6 +136,10 @@ function DocsTreeInner({ kbId, docs, sortKey, currentDocId, visibleIds, treeStat
     [ids[from], ids[to]] = [ids[to]!, ids[from]!];
     actions.reorderDocs(kbId, doc.parentId, ids);
     focusRow(doc.id);
+  };
+
+  const dropAt = (movedId: string, targetId: string, position: DropPosition) => {
+    if (actions.dropDoc(kbId, sortKey, movedId, targetId, position) && sortKey !== 'manual') onSortModeChange('manual');
   };
 
   const onRowKeyDown = (e: ReactKeyboardEvent<HTMLElement>, row: Row, idx: number) => {
@@ -223,7 +239,9 @@ function DocsTreeInner({ kbId, docs, sortKey, currentDocId, visibleIds, treeStat
             : []),
           { key: 'delete', label: DOCS_COPY.docsDelete, icon: <IconTrash size={15} />, danger: true, onSelect: () => setConfirmingId(doc.id) },
         ];
-        const target = dropTarget?.id === doc.id ? dropTarget.position : null;
+        const pointerTarget = pointerDrag.target?.id === doc.id ? pointerDrag.target.position : null;
+        const target = dropTarget?.id === doc.id ? dropTarget.position : pointerTarget;
+        const dragging = dragId === doc.id || pointerDrag.dragId === doc.id;
         const current = currentDocId === doc.id;
         return (
           <div key={doc.id} className="docs-tree-item">
@@ -234,11 +252,15 @@ function DocsTreeInner({ kbId, docs, sortKey, currentDocId, visibleIds, treeStat
               aria-expanded={row.hasChildren ? row.expanded : undefined}
               aria-selected={current}
               tabIndex={active ? 0 : -1}
-              className={`docs-tree-row${current ? ' is-current' : ''}${target ? ` is-drop-${target}` : ''}${dragId === doc.id ? ' is-dragging' : ''}`}
+              className={`docs-tree-row${current ? ' is-current' : ''}${target ? ` is-drop-${target}` : ''}${dragging ? ' is-dragging' : ''}`}
               style={{ paddingLeft: `${8 + Math.min(level - 1, 7) * 16}px` }}
-              draggable={manual && !isRenaming && !isConfirming}
+              draggable={!isRenaming && !isConfirming}
               onFocus={() => setActiveId(doc.id)}
-              onClick={() => onNavigate(docsDocHash(kbId, doc.id))}
+              onClick={() => {
+                if (pointerDrag.shouldSuppressClick()) return;
+                onNavigate(docsDocHash(kbId, doc.id));
+              }}
+              onPointerDown={(e) => pointerDrag.onRowPointerDown(e, doc.id)}
               onKeyDown={(e) => onRowKeyDown(e, row, idx)}
               onDragStart={(e) => {
                 e.dataTransfer.effectAllowed = 'move';
@@ -257,7 +279,7 @@ function DocsTreeInner({ kbId, docs, sortKey, currentDocId, visibleIds, treeStat
               onDrop={(e) => {
                 e.preventDefault();
                 const next = dropTarget ?? computeDrop(e, row);
-                if (dragId && next) actions.dropDoc(kbId, dragId, next.id, next.position);
+                if (dragId && next) dropAt(dragId, next.id, next.position);
                 setDragId(null);
                 setDropTarget(null);
               }}

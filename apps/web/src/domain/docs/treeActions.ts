@@ -2,7 +2,7 @@
 import { DOC_LIMITS, uuidv7 } from '@note/core';
 import { ensureDocPending, type LocalDoc } from '@note/sync';
 import { updateDoc, type DocsWriteStore, type WriteCtx } from './localActions.ts';
-import { canMoveDoc, depthOf, planMoveOrder, reorderPatches, subtreeHeight, type MoveReject } from './tree.ts';
+import { canMoveDoc, depthOf, planMoveOrder, reorderPatches, subtreeHeight, type MovePatch, type MoveReject } from './tree.ts';
 
 export const STRUCT_UNDO_TTL_MS = 6000;
 
@@ -128,6 +128,17 @@ export function applyReorder(
     if (cur) writeFields(store, cur, { sortOrder: p.sortOrder }, now);
   }
   return { label: 'reorder', before, at: now };
+}
+
+/** 固化显示顺序：按排序补丁只写有差异的 sortOrder（不改父子关系，不单独提供撤销） */
+export function applyOrderPatches(store: DocsWriteStore, patches: readonly MovePatch[], raw?: WriteCtx): void {
+  if (patches.length === 0) return;
+  const now = raw?.now?.() ?? Date.now();
+  for (const p of patches) {
+    const cur = store.getDoc(p.id);
+    if (!cur || cur.sortOrder === p.sortOrder) continue;
+    writeFields(store, cur, { sortOrder: p.sortOrder }, now);
+  }
 }
 
 /** 重命名：返回撤销条目；未变化返回 null */

@@ -1,7 +1,7 @@
 /** 知识库总览 / 首页 / 目录 / 树搜索的纯视图逻辑（M68-01）。 */
 import type { LocalDoc, LocalKb } from '@note/sync';
 import { countChars, markdownPlainText } from './markdown.ts';
-import { compareSiblings, normalizeDocTree, type DocTreeNode, type DocTreeResult } from './tree.ts';
+import { compareSiblings, normalizeDocTree, reorderPatches, type DocTreeNode, type DocTreeResult, type MovePatch } from './tree.ts';
 
 export type DocsSortKey = 'manual' | 'title' | 'updated' | 'created';
 export const DOCS_SORT_KEYS: readonly DocsSortKey[] = ['manual', 'title', 'updated', 'created'];
@@ -150,6 +150,19 @@ export function sortedTree(docs: readonly LocalDoc[], kbId: string, key: DocsSor
   const flat: DocTreeNode[] = [];
   flattenTree(result.roots, byId, flat);
   return { roots: result.roots, byId, flat, orphans: result.orphans };
+}
+
+/** 非手动排序下拖动前固化显示顺序：逐层同级按当前显示顺序生成 sortOrder 补丁；手动排序返回空 */
+export function displayedOrderPatches(docs: readonly LocalDoc[], kbId: string, key: DocsSortKey): MovePatch[] {
+  if (key === 'manual') return [];
+  const tree = sortedTree(docs, kbId, key);
+  const patches: MovePatch[] = [];
+  const visit = (nodes: readonly DocTreeNode[], parentId: string | null): void => {
+    if (nodes.length > 0) patches.push(...reorderPatches(docs, kbId, parentId, nodes.map((n) => n.doc.id)));
+    for (const n of nodes) visit(n.children, n.doc.id);
+  };
+  visit(tree.roots, null);
+  return patches;
 }
 
 /** 目录页：前序展开；缩进最多 3 级（0..3），更深不再增加 */

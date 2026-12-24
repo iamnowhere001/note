@@ -355,3 +355,80 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('文档树拖动排序（M74-01）', () => {
+  test('触屏长按上下拖动重排，轻点仍正常进入文档', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, hasTouch: true });
+    const page = await ctx.newPage();
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await createKb(page, '触摸排序');
+    for (const title of ['A', 'B', 'C']) {
+      await newRootDoc(page);
+      await renameDoc(page, DOCS_COPY.docsUnnamed, title);
+    }
+    // 收窄到抽屉布局，覆盖移动端打开文档树的场景
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('.docs-drawer-btn').click();
+    await expect(page.locator('.docs-kb-page')).toHaveClass(/is-drawer-open/);
+    await page.waitForTimeout(260);
+    const tree = page.getByRole('tree', { name: DOCS_COPY.docsTreeLabel });
+    await expect(tree.locator('.docs-tree-title-text')).toHaveText(['A', 'B', 'C']);
+
+    const rowOf = (title: string) => tree.locator('[data-doc-row]', { hasText: new RegExp(`^${title}$`) }).first();
+    const boxA = await rowOf('A').boundingBox();
+    const boxC = await rowOf('C').boundingBox();
+    if (!boxA || !boxC) throw new Error('文档树行不可见');
+    const cdp = await ctx.newCDPSession(page);
+    const x = boxC.x + boxC.width / 2;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: boxC.y + boxC.height / 2, id: 1 }] });
+    await page.waitForTimeout(360);
+    await expect(rowOf('C')).toHaveClass(/is-dragging/);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: boxA.y + 6, id: 1 }] });
+    await expect(rowOf('A')).toHaveClass(/is-drop-before/);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(tree.locator('.docs-tree-title-text')).toHaveText(['C', 'A', 'B']);
+
+    // 轻点仍进入文档，不被拖动逻辑吞掉
+    const boxB = await rowOf('B').boundingBox();
+    if (!boxB) throw new Error('B 不可见');
+    await page.touchscreen.tap(boxB.x + boxB.width / 2, boxB.y + boxB.height / 2);
+    await expect(page).toHaveURL(/#\/docs\/[^/]+\/[^/]+$/);
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+
+  test('标题排序下拖动后切回手动排序，落点顺序生效并持久化', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await createKb(page, '排序切换');
+    for (const title of ['B', 'A', 'C']) {
+      await newRootDoc(page);
+      await renameDoc(page, DOCS_COPY.docsUnnamed, title);
+    }
+    const tree = page.getByRole('tree', { name: DOCS_COPY.docsTreeLabel });
+    await expect(tree.locator('.docs-tree-title-text')).toHaveText(['B', 'A', 'C']);
+    await page.getByRole('button', { name: DOCS_COPY.docsSortMenuLabel }).click();
+    await page.getByRole('menu').getByRole('menuitemradio', { name: DOCS_COPY.docsSortTitle }).click();
+    await expect(tree.locator('.docs-tree-title-text')).toHaveText(['A', 'B', 'C']);
+
+    const rowA = tree.locator('[data-doc-row]', { hasText: /^A$/ }).first();
+    const rowC = tree.locator('[data-doc-row]', { hasText: /^C$/ }).first();
+    const boxA = await rowA.boundingBox();
+    if (!boxA) throw new Error('A 不可见');
+    const dataTransfer = await page.evaluateHandle(() => new DataTransfer());
+    await rowC.dispatchEvent('dragstart', { dataTransfer });
+    await rowA.dispatchEvent('dragover', { dataTransfer, clientX: boxA.x + boxA.width / 2, clientY: boxA.y + boxA.height * 0.15 });
+    await expect(rowA).toHaveClass(/is-drop-before/);
+    await rowA.dispatchEvent('drop', { dataTransfer, clientX: boxA.x + boxA.width / 2, clientY: boxA.y + boxA.height * 0.15 });
+    await rowC.dispatchEvent('dragend', { dataTransfer });
+    await expect(tree.locator('.docs-tree-title-text')).toHaveText(['C', 'A', 'B']);
+
+    await page.getByRole('button', { name: DOCS_COPY.docsSortMenuLabel }).click();
+    await expect(page.getByRole('menu').getByRole('menuitemradio', { name: DOCS_COPY.docsSortManual })).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
+    await page.reload();
+    await expect(page.getByRole('tree', { name: DOCS_COPY.docsTreeLabel }).locator('.docs-tree-title-text')).toHaveText(['C', 'A', 'B']);
+    expect(errors).toEqual([]);
+  });
+});

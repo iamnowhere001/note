@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LocalStorageNoteStore } from '../../store/store.ts';
 import { createDoc, createKb } from './localActions.ts';
 import { siblingsOf } from './tree.ts';
-import { applyMove, applyPin, applyRename, applyReorder, precheckMove, revertStructUndo } from './treeActions.ts';
+import { applyMove, applyOrderPatches, applyPin, applyRename, applyReorder, precheckMove, revertStructUndo } from './treeActions.ts';
 
 let seq = 0;
 const newId = () => `id-${(seq += 1).toString().padStart(4, '0')}`;
@@ -23,6 +23,32 @@ const treeIds = (store: LocalStorageNoteStore, kbId: string, parentId: string | 
   siblingsOf(store.listDocs(), kbId, parentId).map((d) => d.title);
 
 describe('树结构操作与撤销', () => {
+  it('固化显示顺序：只写有差异的 sortOrder，不改父子关系，走 putDoc + pending', () => {
+    const { store, kb, a, b, c } = setup();
+    applyOrderPatches(
+      store,
+      [
+        { id: c.id, parentId: null, sortOrder: 1024 },
+        { id: a.id, parentId: null, sortOrder: 2048 },
+        { id: b.id, parentId: null, sortOrder: 3072 },
+        { id: 'missing', parentId: null, sortOrder: 4096 },
+      ],
+      { now: () => 300, newId },
+    );
+    expect(treeIds(store, kb.id, null)).toEqual(['C', 'A', 'B']);
+    expect(store.getDoc(c.id)?.updatedAt).toBe(300);
+    expect(store.getDoc(c.id)?.dirty).toBe(true);
+    expect(store.getDocPending(c.id)?.kind).toBe('put');
+    expect(store.getDoc(c.id)?.parentId).toBeNull();
+    // 已一致的 sortOrder 不重复写
+    applyOrderPatches(store, [{ id: a.id, parentId: null, sortOrder: 2048 }], { now: () => 400, newId });
+    expect(store.getDoc(a.id)?.updatedAt).toBe(300);
+    // 空补丁是空操作
+    applyOrderPatches(store, [], { now: () => 500, newId });
+    expect(store.getDoc(a.id)?.updatedAt).toBe(300);
+  });
+
+
   it('拖拽移动：变换排序并保留撤销前的完整快照，撤销后恢复原序', () => {
     const { store, kb, a, c } = setup();
     expect(treeIds(store, kb.id, null)).toEqual(['A', 'B', 'C']);
