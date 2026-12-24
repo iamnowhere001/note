@@ -993,3 +993,14 @@
     }
   }
 }
+
+/* 时间窗分段（R7）：与导出/漫步按钮同排，选中用强调色描边 */
+.map-window {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-md, 10px);
+  background: var(--line);
+}
+.map-window-btn { border-color: transparent; background: transparent; }
+.map-window-btn.is-active { background: var(--surface, var(--paper)); border-color: var(--accent); color: var(--accent); }

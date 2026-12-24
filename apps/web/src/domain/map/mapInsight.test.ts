@@ -63,7 +63,8 @@ describe('认知地图：本机推演与 AI 解读接缝（M43-01）', () => {
   it('缓存键随高地数量或牵引变化，空缓存/坏结构安全回落', () => {
     const key = mapCacheKey(map);
     expect(key).toBe(mapCacheKey(buildCognitiveMap(NOTES, NOW)));
-    expect(mapAiCacheKey(map)).toBe(`note.map.ai.${key}`);
+    expect(mapAiCacheKey(map)).toBe(`note.map.ai.v1.${key}`);
+    expect(mapAiCacheKey(map, 'v2')).toBe(`note.map.ai.v2.${key}`);
     const changed = buildCognitiveMap([...NOTES, mk('d1', '#决策 事前验尸。', 1)], NOW);
     expect(mapCacheKey(changed)).not.toBe(key);
     expect(readLlmMap(map, memStorage())).toBeNull();

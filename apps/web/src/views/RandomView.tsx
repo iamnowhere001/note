@@ -18,6 +18,7 @@ import {
 } from '../domain/notes/view.ts';
 import { readWalkGuideEnabled, subscribeSmartPrefs } from '../domain/prefs/smartPrefs.ts';
 import { appendRecallEvent, makeRecallEvent } from '../domain/recall/events.ts';
+import { recordWalkTrail } from '../domain/walk/trails.ts';
 import {
   driftPick,
   driftStep,
@@ -196,6 +197,13 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
   const openSummary = useCallback(() => {
     setSummaryOpen(true);
     if (trail.length >= 2) {
+      recordWalkTrail({
+        endedAt: now,
+        mode,
+        steps: trail.length - 1,
+        noteIds: trail.map((step) => step.noteId),
+        tags: summary.tags.map((t) => t.name),
+      });
       appendRecallEvent(
         makeRecallEvent('walk_done', now, {
           noteId: trail[0]?.noteId,
@@ -203,7 +211,7 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
         }),
       );
     }
-  }, [mode, now, trail]);
+  }, [mode, now, summary.tags, trail]);
 
   const again = useCallback(() => {
     setTrailRaw([]);

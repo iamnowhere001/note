@@ -1,6 +1,10 @@
 /** 认知地图专属文案与模板（M43-01 / ADR-0028；并入 COPY，避免 copy.ts 触达 600 行红线）。 */
 export const MAP_COPY = {
   navCognitiveMap: '认知地图',
+  mapWindowLabel: '时间窗',
+  mapWindowAll: '全部',
+  mapWindowD90: '近 90 天',
+  mapWindowYear: '今年',
   mapStageKicker: '你的认知地形',
   mapStageLabel: '认知地形图',
   mapBadgeLocal: '本机推演',

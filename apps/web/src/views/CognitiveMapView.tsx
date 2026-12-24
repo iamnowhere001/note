@@ -12,6 +12,7 @@ import { IconDownload, IconMap, IconShuffle, IconSparkles } from '../components/
 import { MapCanvas } from '../components/map/MapCanvas.tsx';
 import { MapDetail } from '../components/map/MapDetail.tsx';
 import { buildCognitiveMap, type MapNoteInput } from '../domain/map/cognitiveMap.ts';
+import { MAP_WINDOWS, filterNotesByWindow, type MapWindow } from '../domain/map/mapWindow.ts';
 import { buildMapPosterSvg, mapPosterFilename, readMapPosterPalette } from '../domain/map/mapExport.ts';
 import {
   mapAgeDays,
@@ -46,7 +47,10 @@ const LEGEND = [
 
 export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }: Props) {
   // 建图只跟笔记集合走：now 每 30 秒走一格，不应让地形重排与重建（最近 30 天的判定沿用建图那一刻）
-  const map = useMemo(() => buildCognitiveMap(notes, now), [notes]);
+  const [win, setWin] = useState<MapWindow>('all');
+  const windowNotes = useMemo(() => [...filterNotesByWindow(notes, win, now)], [notes, win, now]);
+  // 切时间窗只换笔记子集，仍走同一套确定性建图：地形重排但不换布局算法
+  const map = useMemo(() => buildCognitiveMap(windowNotes, now), [windowNotes, now]);
 
   const [ai, setAi] = useState<MapAiCache | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
@@ -159,6 +163,19 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
           <p className="page-sub map-sub">{mapSubtitle(map.total, map.regions.length)}</p>
         </div>
         <div className="page-head-actions">
+          <div className="map-window" role="group" aria-label={COPY.mapWindowLabel}>
+            {MAP_WINDOWS.map((w) => (
+              <button
+                key={w}
+                type="button"
+                className={`btn btn-line btn-sm map-window-btn${win === w ? ' is-active' : ''}`}
+                aria-pressed={win === w}
+                onClick={() => setWin(w)}
+              >
+                {w === 'all' ? COPY.mapWindowAll : w === 'd90' ? COPY.mapWindowD90 : COPY.mapWindowYear}
+              </button>
+            ))}
+          </div>
           {map.regions.length > 0 ? (
             <button type="button" className="btn btn-line map-export-btn" onClick={savePoster}>
               <IconDownload size={14} />

@@ -41,6 +41,8 @@ export interface MapStorage {
 }
 
 const AI_CACHE_PREFIX = 'note.map.ai.';
+/** 地图解读提示词版本：改提示词时递增，旧解读自然失效（R7） */
+export const MAP_PROMPT_VERSION = 'v1';
 const READING_MAX = 600;
 const NAME_MAX = 12;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -124,8 +126,8 @@ export function mapCacheKey(map: CognitiveMap): string {
   return hashText(parts.join('|')).toString(36);
 }
 
-export function mapAiCacheKey(map: CognitiveMap): string {
-  return `${AI_CACHE_PREFIX}${mapCacheKey(map)}`;
+export function mapAiCacheKey(map: CognitiveMap, promptVersion: string = MAP_PROMPT_VERSION): string {
+  return `${AI_CACHE_PREFIX}${promptVersion}.${mapCacheKey(map)}`;
 }
 
 /** 校验并归一模型返回的命名/解读结构：只认合法区域 id、名字 ≤12 字、解读 ≤600 字；空结果返回 null */
