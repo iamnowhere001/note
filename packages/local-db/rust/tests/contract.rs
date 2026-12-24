@@ -58,6 +58,10 @@ fn migration_empty_to_latest_creates_all_local_tables() {
         "pending_mutations",
         "attachments",
         "review_seen",
+        "knowledge_bases",
+        "docs",
+        "docs_fts",
+        "doc_history",
     ] {
         assert!(names.contains(&table.to_string()), "缺少表 {table}");
     }
@@ -636,6 +640,152 @@ fn migration_v6_rebuilds_indexes_and_pending_note_unique() {
         [],
     );
     assert!(dup.is_err());
+}
+
+fn table_columns(conn: &Connection, table: &str) -> Vec<String> {
+    let mut stmt = conn.prepare(&format!("PRAGMA table_info({table})")).unwrap();
+    stmt.query_map([], |r| r.get::<_, String>(1))
+        .unwrap()
+        .map(|r| r.unwrap())
+        .collect()
+}
+
+#[test]
+fn migration_v6_to_v7_adds_docs_schema_and_keeps_data() {
+    let conn = Connection::open_in_memory().unwrap();
+    apply_migrations_to(&conn, &MIGRATIONS[..6]).unwrap();
+    assert_eq!(schema_version(&conn).unwrap(), 6);
+    conn.execute(
+        "INSERT INTO notes (id, content, created_at, client_created_at, updated_at, attachments_json, server_rev, dirty, local_edit_seq)
+         VALUES ('old', '旧卡片 #文档', 1000, 1000, 1000, '[]', 1, 0, 0)",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO pending_mutations (mutation_id, note_id, base_rev, edit_seq, payload_json, created_at, kind)
+         VALUES ('pm-old', 'old', 1, 1, '{}', 1000, 'put')",
+        [],
+    )
+    .unwrap();
+
+    assert_eq!(apply_migrations_to(&conn, MIGRATIONS).unwrap(), 7);
+    assert_eq!(latest_version(), 7);
+    // 幂等：再次执行不重复迁移也不丢数据
+    assert_eq!(apply_migrations_to(&conn, MIGRATIONS).unwrap(), 7);
+
+    let content: String = conn
+        .query_row("SELECT content FROM notes WHERE id = 'old'", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(content, "旧卡片 #文档");
+    let (entity_type, kind): (String, String) = conn
+        .query_row(
+            "SELECT entity_type, kind FROM pending_mutations WHERE mutation_id = 'pm-old'",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!((entity_type.as_str(), kind.as_str()), ("note", "put"));
+
+    let mut stmt = conn
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .unwrap();
+    let tables: Vec<String> = stmt
+        .query_map([], |r| r.get::<_, String>(0))
+        .unwrap()
+        .map(|r| r.unwrap())
+        .collect();
+    for table in ["knowledge_bases", "docs", "docs_fts", "doc_history"] {
+        assert!(tables.contains(&table.to_string()), "缺少表 {table}");
+    }
+    for col in [
+        "kb_id",
+        "parent_id",
+        "title",
+        "content",
+        "icon",
+        "attachments_json",
+        "sort_order",
+        "pinned",
+        "created_at",
+        "client_created_at",
+        "updated_at",
+        "deleted_at",
+        "conflict_of",
+        "rev",
+        "last_device_id",
+        "server_rev",
+        "dirty",
+        "local_edit_seq",
+        "never_synced",
+    ] {
+        assert!(table_columns(&conn, "docs").contains(&col.to_string()), "docs 缺少列 {col}");
+    }
+    for col in [
+        "id",
+        "title",
+        "description",
+        "icon",
+        "sort_order",
+        "pinned",
+        "created_at",
+        "updated_at",
+        "deleted_at",
+        "rev",
+        "last_device_id",
+        "server_rev",
+        "dirty",
+        "local_edit_seq",
+        "never_synced",
+    ] {
+        assert!(
+            table_columns(&conn, "knowledge_bases").contains(&col.to_string()),
+            "knowledge_bases 缺少列 {col}"
+        );
+    }
+    for col in ["id", "doc_id", "title", "content", "saved_at", "name"] {
+        assert!(table_columns(&conn, "doc_history").contains(&col.to_string()), "doc_history 缺少列 {col}");
+    }
+    assert!(table_columns(&conn, "attachments").contains(&"doc_id".to_string()));
+    assert!(table_columns(&conn, "pending_mutations").contains(&"entity_type".to_string()));
+
+    let mut stmt = conn
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'index'")
+        .unwrap();
+    let indexes: Vec<String> = stmt
+        .query_map([], |r| r.get::<_, String>(0))
+        .unwrap()
+        .map(|r| r.unwrap())
+        .collect();
+    for idx in [
+        "idx_kb_list",
+        "idx_docs_tree",
+        "idx_docs_updated",
+        "idx_docs_trash",
+        "idx_docs_parent",
+        "idx_doc_history_doc",
+        "idx_attachments_doc",
+    ] {
+        assert!(indexes.contains(&idx.to_string()), "缺少索引 {idx}");
+    }
+
+    conn.execute(
+        "INSERT INTO docs (id, kb_id, title, content, created_at, client_created_at, updated_at)
+         VALUES ('d1', 'k1', '睡眠', '睡眠障碍的记录', 1, 1, 1)",
+        [],
+    )
+    .unwrap();
+    let rowid: i64 = conn
+        .query_row("SELECT rowid FROM docs WHERE id = 'd1'", [], |r| r.get(0))
+        .unwrap();
+    conn.execute(
+        "INSERT INTO docs_fts (rowid, search_text) VALUES (?1, '睡眠 眠障 障碍 记录')",
+        [rowid],
+    )
+    .unwrap();
+    let hit: i64 = conn
+        .query_row("SELECT rowid FROM docs_fts WHERE docs_fts MATCH '\"睡眠\"'", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(hit, rowid);
 }
 
 #[test]

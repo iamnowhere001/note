@@ -8,3 +8,4 @@ export * from './related.ts';
 export * from './text.ts';
 export * from './schemas.ts';
 export * from './visibility.ts';
+export * from './docs.ts';

@@ -148,6 +148,72 @@ CREATE INDEX idx_notes_dirty ON notes(local_edit_seq, updated_at) WHERE dirty = 
 CREATE UNIQUE INDEX idx_pending_mutations_note ON pending_mutations(note_id);
 `;
 
+/** v7（M66-01 / ADR-0050）：知识库文档本地表、docs_fts、本机 doc_history 与待发实体类型 */
+const localV7 = /* sql */ `
+CREATE TABLE knowledge_bases (
+  id             TEXT PRIMARY KEY,
+  title          TEXT NOT NULL,
+  description    TEXT NOT NULL DEFAULT '',
+  icon           TEXT,
+  sort_order     INTEGER NOT NULL DEFAULT 0,
+  pinned         INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
+  created_at     INTEGER NOT NULL,
+  updated_at     INTEGER NOT NULL,
+  deleted_at     INTEGER,
+  rev            INTEGER NOT NULL DEFAULT 1,
+  last_device_id TEXT NOT NULL DEFAULT '',
+  server_rev     INTEGER NOT NULL DEFAULT 0,
+  dirty          INTEGER NOT NULL DEFAULT 0,
+  local_edit_seq INTEGER NOT NULL DEFAULT 0,
+  never_synced   INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_kb_list ON knowledge_bases(sort_order, created_at, id) WHERE deleted_at IS NULL;
+
+CREATE TABLE docs (
+  id                TEXT PRIMARY KEY,
+  kb_id             TEXT NOT NULL,
+  parent_id         TEXT,
+  title             TEXT NOT NULL DEFAULT '',
+  content           TEXT NOT NULL DEFAULT '',
+  icon              TEXT,
+  attachments_json  TEXT NOT NULL DEFAULT '[]',
+  sort_order        INTEGER NOT NULL DEFAULT 0,
+  pinned            INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
+  created_at        INTEGER NOT NULL,
+  client_created_at INTEGER NOT NULL,
+  updated_at        INTEGER NOT NULL,
+  deleted_at        INTEGER,
+  conflict_of       TEXT,
+  rev               INTEGER NOT NULL DEFAULT 1,
+  last_device_id    TEXT NOT NULL DEFAULT '',
+  server_rev        INTEGER NOT NULL DEFAULT 0,
+  dirty             INTEGER NOT NULL DEFAULT 0,
+  local_edit_seq    INTEGER NOT NULL DEFAULT 0,
+  never_synced      INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX idx_docs_tree ON docs(kb_id, parent_id, sort_order, id) WHERE deleted_at IS NULL;
+CREATE INDEX idx_docs_updated ON docs(updated_at DESC, id) WHERE deleted_at IS NULL;
+CREATE INDEX idx_docs_trash ON docs(deleted_at) WHERE deleted_at IS NOT NULL;
+CREATE INDEX idx_docs_parent ON docs(parent_id, sort_order);
+
+CREATE VIRTUAL TABLE docs_fts USING fts5(search_text, tokenize = 'unicode61 remove_diacritics 2');
+
+CREATE TABLE doc_history (
+  id       INTEGER PRIMARY KEY AUTOINCREMENT,
+  doc_id   TEXT NOT NULL,
+  title    TEXT NOT NULL DEFAULT '',
+  content  TEXT NOT NULL,
+  saved_at INTEGER NOT NULL,
+  name     TEXT
+);
+CREATE INDEX idx_doc_history_doc ON doc_history(doc_id, saved_at DESC, id DESC);
+
+ALTER TABLE pending_mutations ADD COLUMN entity_type TEXT NOT NULL DEFAULT 'note';
+
+ALTER TABLE attachments ADD COLUMN doc_id TEXT;
+CREATE INDEX idx_attachments_doc ON attachments(doc_id);
+`;
+
 export const LOCAL_MIGRATIONS = [
   { version: 1, name: 'init', sql: localV1 },
   { version: 2, name: 'sync_columns', sql: localV2 },
@@ -155,5 +221,6 @@ export const LOCAL_MIGRATIONS = [
   { version: 4, name: 'time_capsule', sql: localV4 },
   { version: 5, name: 'pending_kind', sql: localV5 },
   { version: 6, name: 'db_index_optimization', sql: localV6 },
+  { version: 7, name: 'docs', sql: localV7 },
 ];
 export const LATEST_LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS[LOCAL_MIGRATIONS.length - 1]!.version;

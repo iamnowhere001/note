@@ -99,7 +99,7 @@ describe('LocalDb 迁移契约', () => {
     const db = await openDb();
     expect(db.getSchemaVersion()).toBe(LATEST_LOCAL_SCHEMA_VERSION);
     const tables = db.exec.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'").map((r) => r.name);
-    for (const t of ['notes', 'note_revisions', 'tags', 'note_tags', 'notes_fts', 'settings', 'local_meta', 'drafts', 'outbox', 'pending_mutations', 'attachments', 'review_seen']) {
+    for (const t of ['notes', 'note_revisions', 'tags', 'note_tags', 'notes_fts', 'settings', 'local_meta', 'drafts', 'outbox', 'pending_mutations', 'attachments', 'review_seen', 'knowledge_bases', 'docs', 'docs_fts', 'doc_history']) {
       expect(tables, t).toContain(t);
     }
   });
@@ -144,6 +144,105 @@ describe('LocalDb 迁移契约', () => {
     expect(schemaVersion(exec)).toBe(1);
     const tables = exec.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'").map((r) => r.name);
     expect(tables).not.toContain('ok');
+  });
+});
+
+describe('本地迁移 v7：知识库文档、docs_fts、doc_history 与 pending entity_type（ADR-0050）', () => {
+  it('v6 升级到 v7：保留旧卡片与 pending，pending.entity_type 默认 note', async () => {
+    const inner = await openSqliteWasm(':memory:');
+    applyMigrations(inner, LOCAL_MIGRATIONS.slice(0, 6));
+    expect(schemaVersion(inner)).toBe(6);
+    inner.run(
+      `INSERT INTO notes (id, content, created_at, client_created_at, updated_at, pinned, attachments_json, rev, last_device_id, server_rev, dirty, local_edit_seq)
+       VALUES ('old', '旧卡片 #迁移', 1000, 1000, 1000, 0, '[]', 1, '', 1, 0, 0)`,
+    );
+    inner.run(
+      `INSERT INTO pending_mutations (mutation_id, note_id, base_rev, edit_seq, payload_json, created_at, kind)
+       VALUES ('pm-old', 'old', 1, 1, '{}', 1000, 'put')`,
+    );
+    expect(applyMigrations(inner)).toBe(7);
+    expect(LATEST_LOCAL_SCHEMA_VERSION).toBe(7);
+    const db = new LocalDb(inner);
+    expect(db.getNote('old')?.content).toBe('旧卡片 #迁移');
+    expect(db.listPending().map((p) => p.mutationId)).toEqual(['pm-old']);
+    const pendingRow = inner.all<{ entity_type: string; kind: string }>(
+      'SELECT entity_type, kind FROM pending_mutations WHERE mutation_id = ?',
+      ['pm-old'],
+    )[0];
+    expect(pendingRow).toEqual({ entity_type: 'note', kind: 'put' });
+  });
+
+  it('v7 建出知识库/文档表、索引、doc_history 与 docs_fts（rowid 对齐 docs.rowid）', async () => {
+    const db = await openDb();
+    const docCols = db.exec.all<{ name: string }>('PRAGMA table_info(docs)').map((r) => r.name);
+    expect(docCols).toEqual(
+      expect.arrayContaining([
+        'kb_id',
+        'parent_id',
+        'title',
+        'content',
+        'icon',
+        'attachments_json',
+        'sort_order',
+        'pinned',
+        'created_at',
+        'client_created_at',
+        'updated_at',
+        'deleted_at',
+        'conflict_of',
+        'rev',
+        'last_device_id',
+        'server_rev',
+        'dirty',
+        'local_edit_seq',
+        'never_synced',
+      ]),
+    );
+    const kbCols = db.exec.all<{ name: string }>('PRAGMA table_info(knowledge_bases)').map((r) => r.name);
+    expect(kbCols).toEqual(
+      expect.arrayContaining([
+        'id',
+        'title',
+        'description',
+        'icon',
+        'sort_order',
+        'pinned',
+        'created_at',
+        'updated_at',
+        'deleted_at',
+        'rev',
+        'last_device_id',
+        'server_rev',
+        'dirty',
+        'local_edit_seq',
+        'never_synced',
+      ]),
+    );
+    expect(db.exec.all<{ name: string }>('PRAGMA table_info(doc_history)').map((r) => r.name)).toEqual(
+      expect.arrayContaining(['id', 'doc_id', 'title', 'content', 'saved_at', 'name']),
+    );
+    expect(db.exec.all<{ name: string }>('PRAGMA table_info(attachments)').map((r) => r.name)).toContain('doc_id');
+    const indexes = new Set(db.exec.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'index'").map((r) => r.name));
+    for (const idx of [
+      'idx_kb_list',
+      'idx_docs_tree',
+      'idx_docs_updated',
+      'idx_docs_trash',
+      'idx_docs_parent',
+      'idx_doc_history_doc',
+      'idx_attachments_doc',
+    ]) {
+      expect(indexes.has(idx), idx).toBe(true);
+    }
+
+    db.exec.run(
+      `INSERT INTO docs (id, kb_id, title, content, created_at, client_created_at, updated_at)
+       VALUES ('d1', 'k1', '睡眠', '睡眠障碍的记录', 1, 1, 1)`,
+    );
+    const rowid = db.exec.all<{ rowid: number }>("SELECT rowid FROM docs WHERE id = 'd1'")[0]!.rowid;
+    db.exec.run('INSERT INTO docs_fts(rowid, search_text) VALUES (?, ?)', [rowid, '睡眠 眠障 障碍 记录']);
+    const hits = db.exec.all<{ rowid: number }>('SELECT rowid FROM docs_fts WHERE docs_fts MATCH ?', ['"睡眠"']);
+    expect(hits.map((h) => h.rowid)).toEqual([rowid]);
   });
 });
 
@@ -422,7 +521,7 @@ describe('数据库索引与写入热路径（M48-01 / ADR-0031）', () => {
        VALUES ('pm-old', 'old', 1, 1, '{}', 1000, 'put')`,
     );
     const db = new LocalDb(inner);
-    expect(db.getSchemaVersion()).toBe(6);
+    expect(db.getSchemaVersion()).toBe(LATEST_LOCAL_SCHEMA_VERSION);
     expect(db.getNote('old')?.content).toBe('旧卡片 #迁移');
     expect(db.listPending().map((p) => p.mutationId)).toEqual(['pm-old']);
     const names = new Set(db.exec.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'index'").map((r) => r.name));
