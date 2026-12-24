@@ -7,6 +7,8 @@ import type {
   SnapshotResponse,
   SyncResponse,
 } from '@note/core';
+import type { DocsStore } from './docs-store.ts';
+import type { SnapshotRequestOptions } from './docs-sync.ts';
 import { SyncEngine, type SyncNotice, type SyncTransport } from './engine.ts';
 import { InMemoryStore } from './store.ts';
 
@@ -20,7 +22,7 @@ type SyncReply = { status: number; body: SyncResponse | { error: string; message
 export interface Script {
   onPush?: (mutations: MutationInput[], call: number) => PushReply | Promise<PushReply>;
   onPull?: (after: number, limit: number, call: number) => PullReply;
-  onSnapshot?: (after: string | null, limit: number, call: number) => { status: number; body: SnapshotResponse | { error: string; message: string } };
+  onSnapshot?: (after: string | null, limit: number, call: number, opts?: SnapshotRequestOptions) => { status: number; body: SnapshotResponse | { error: string; message: string } };
   onMissingAttachments?: (ids: string[]) => Promise<boolean> | boolean;
   onProgress?: (progress: import('./engine.ts').SyncProgress) => void;
   now?: () => number;
@@ -37,6 +39,8 @@ export function fakeTransport(script: Script) {
     pushBodies: [] as MutationInput[][],
     pullArgs: [] as Array<{ after: number; limit: number }>,
     snapshotArgs: [] as Array<{ after: string | null; limit: number }>,
+    snapshotOpts: [] as Array<SnapshotRequestOptions | undefined>,
+    syncEntities: [] as Array<readonly import('@note/core').SyncEntityType[] | undefined>,
   };
 
   const runPush = async (mutations: MutationInput[]): Promise<PushReply> => {
@@ -65,8 +69,9 @@ export function fakeTransport(script: Script) {
 
   const transport: SyncTransport = {
     // 模拟 Worker 的 POST /api/v1/sync：有 mutation 时先 push，再 pull 一页合并为同一响应
-    async sync(_deviceId, mutations, after, limit): Promise<SyncReply> {
+    async sync(_deviceId, mutations, after, limit, entities): Promise<SyncReply> {
       calls.sync += 1;
+      calls.syncEntities.push(entities);
       let results: PushResponse['results'] = [];
       if (mutations.length > 0) {
         const pushed = await runPush(mutations);
@@ -77,13 +82,14 @@ export function fakeTransport(script: Script) {
       if (pulled.status !== 200) return pulled as SyncReply;
       return { status: 200, body: { results, ...(pulled.body as PullResponse) } };
     },
-    async snapshot(after, limit) {
+    async snapshot(after, limit, opts) {
       calls.snapshot += 1;
       calls.snapshotArgs.push({ after, limit });
+      calls.snapshotOpts.push(opts);
       if (!script.onSnapshot) {
         return { status: 200, body: { notes: [], setting: null, nextAfter: null, hasMore: false, snapshotCursor: 0, limits: EMPTY_LIMITS } };
       }
-      return script.onSnapshot(after, limit, calls.snapshot);
+      return script.onSnapshot(after, limit, calls.snapshot, opts);
     },
   };
   return { transport, calls };
@@ -105,12 +111,13 @@ export function snap(id: string, over: Partial<NoteSnapshot> = {}): NoteSnapshot
   };
 }
 
-export function engineWith(script: Script, store = new InMemoryStore()) {
+export function engineWith(script: Script, store = new InMemoryStore(), docsStore?: DocsStore) {
   const notices: SyncNotice[] = [];
   const { transport, calls } = fakeTransport(script);
   let now = 1_766_100_000_000;
   const engine = new SyncEngine({
     store,
+    ...(docsStore ? { docsStore } : {}),
     transport,
     deviceId: 'dev-test-01',
     now: script.now ?? (() => now),

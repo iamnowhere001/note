@@ -1,11 +1,11 @@
 /** 端到端：真实 Worker 应用 + 内存 D1/R2 + @note/sync 引擎（两台设备） */
 import { describe, expect, it } from 'vitest';
-import { SyncEngine, InMemoryStore, type SyncNotice, type SyncTransport } from '@note/sync';
+import { SyncEngine, InMemoryStore, type LocalDoc, type LocalKb, type SyncNotice, type SyncTransport } from '@note/sync';
 import { uuidv7 } from '@note/core';
 import { login, makeHarness, PNG_BYTES, setupOwner } from './test/harness.ts';
 import { rawGet } from './test/node-d1.ts';
 import { sha256Hex } from './util.ts';
-import type { PushResult, SnapshotResponse, SyncResponse } from '@note/core';
+import type { DocPutPayload, PushResult, SnapshotResponse, SyncResponse } from '@note/core';
 
 function transportFor(h: Awaited<ReturnType<typeof makeHarness>>, token: string): SyncTransport {
   const req = async (path: string, init: RequestInit = {}) => {
@@ -19,18 +19,21 @@ function transportFor(h: Awaited<ReturnType<typeof makeHarness>>, token: string)
     return { status: res.status, body };
   };
   return {
-    async sync(deviceId, mutations, after, limit) {
+    async sync(deviceId, mutations, after, limit, entities) {
       return (await req('/api/v1/sync', {
         method: 'POST',
-        body: JSON.stringify({ deviceId, after, limit, mutations }),
+        body: JSON.stringify({ deviceId, after, limit, mutations, ...(entities ? { entities } : {}) }),
       })) as {
         status: number;
         body: SyncResponse | { error: string; message: string };
       };
     },
-    async snapshot(after, limit) {
+    async snapshot(after, limit, opts) {
       const q = new URLSearchParams({ limit: String(limit) });
       if (after !== null) q.set('after', after);
+      if (opts?.entities) q.set('entities', opts.entities.join(','));
+      if (opts?.kbAfter) q.set('kbAfter', opts.kbAfter);
+      if (opts?.docsAfter) q.set('docsAfter', opts.docsAfter);
       return (await req(`/api/v1/sync/snapshot?${q.toString()}`)) as {
         status: number;
         body: SnapshotResponse | { error: string; message: string };
@@ -252,6 +255,229 @@ describe('SyncEngine × Worker 端到端（两台设备）', () => {
     await engineB.syncOnce();
     await engineA.syncOnce();
     expect(storeA.getSetting()).toMatchObject({ value: { theme: 'warm', dailyReviewCount: 3 }, serverRev: 2, dirty: false });
+  });
+});
+
+
+const T0 = 1_766_100_000_000;
+
+function localKb(over: Partial<LocalKb> = {}): LocalKb {
+  return {
+    id: uuidv7(), title: '读书笔记', description: '摘录', icon: null, sortOrder: 1024, pinned: false,
+    createdAt: T0, updatedAt: T0, deletedAt: null, serverRev: 0, dirty: true, localEditSeq: 1, neverSynced: true,
+    ...over,
+  };
+}
+
+function localDoc(kbId: string, over: Partial<LocalDoc> = {}): LocalDoc {
+  return {
+    id: uuidv7(), kbId, parentId: null, title: '第一篇文档', content: '# 标题\n\n正文', icon: null,
+    sortOrder: 1024, pinned: false, createdAt: T0, clientCreatedAt: T0, updatedAt: T0, deletedAt: null,
+    conflictOf: null, attachmentIds: [], serverRev: 0, dirty: true, localEditSeq: 1, neverSynced: true,
+    ...over,
+  };
+}
+
+function docPayload(doc: LocalDoc): DocPutPayload {
+  return {
+    kbId: doc.kbId, parentId: doc.parentId, title: doc.title, content: doc.content, icon: doc.icon,
+    sortOrder: doc.sortOrder, pinned: doc.pinned, createdAt: doc.clientCreatedAt, deletedAt: doc.deletedAt,
+    conflictOf: doc.conflictOf, attachmentIds: [...doc.attachmentIds],
+  };
+}
+
+function editLocalDoc(store: InMemoryStore, id: string, over: Partial<LocalDoc>): void {
+  const cur = store.getDoc(id)!;
+  store.putDoc({ ...cur, ...over, updatedAt: cur.updatedAt + 1, localEditSeq: cur.localEditSeq + 1, dirty: true });
+}
+
+function pendingDocDelete(store: InMemoryStore, id: string): void {
+  const doc = store.getDoc(id)!;
+  store.putDocPending({
+    mutationId: uuidv7(), entityType: 'doc', entityId: id, baseRev: doc.serverRev, editSeq: doc.localEditSeq,
+    kind: 'delete', payload: docPayload(doc), createdAt: Date.now(),
+  });
+  store.deleteDoc(id);
+}
+
+function pendingKbDelete(store: InMemoryStore, id: string): void {
+  const kb = store.getKb(id)!;
+  store.putDocPending({
+    mutationId: uuidv7(), entityType: 'kb', entityId: id, baseRev: kb.serverRev, editSeq: kb.localEditSeq,
+    kind: 'delete',
+    payload: { title: kb.title, description: kb.description, icon: kb.icon, sortOrder: kb.sortOrder, pinned: kb.pinned, createdAt: kb.createdAt, deletedAt: kb.deletedAt },
+    createdAt: Date.now(),
+  });
+  store.deleteKb(id);
+}
+
+describe('SyncEngine × Worker 文档域混跑（M66-02）', () => {
+  it('旧客户端只拉卡片且游标越过文档变更；升级后补文档快照；新设备重建全部文档与卡片', async () => {
+    const h = await makeHarness();
+    const a = await setupOwner(h, 'dev-mac-0001');
+    const b = await login(h, 'dev-web-0002');
+    const c = await login(h, 'dev-new-0003');
+    const storeOld = new InMemoryStore();
+    const oldEngine = new SyncEngine({ store: storeOld, transport: transportFor(h, a.token), deviceId: a.deviceId, newId: uuidv7 });
+    const n = oldEngine.createNote({ content: '旧客户端的卡片' });
+    await oldEngine.syncOnce();
+
+    const storeB = new InMemoryStore();
+    const engineB = new SyncEngine({ store: storeB, docsStore: storeB, transport: transportFor(h, b.token), deviceId: b.deviceId, newId: uuidv7 });
+    const kb = localKb({ id: uuidv7() });
+    const doc = localDoc(kb.id, { id: uuidv7() });
+    storeB.putKb(kb);
+    storeB.putDoc(doc);
+    const sb = await engineB.syncOnce();
+    expect(sb).toMatchObject({ pushed: 2, needsRetry: false });
+    expect(storeB.getDoc(doc.id)).toMatchObject({ serverRev: 1, dirty: false });
+    const maxSeq = rawGet<{ seq: number }>(h.db, 'SELECT COALESCE(MAX(seq), 0) AS seq FROM changes')!.seq;
+
+    // 旧客户端再次同步：只拉卡片，但游标越过文档变更
+    await oldEngine.syncOnce();
+    expect(storeOld.getNote(n.id)?.content).toBe('旧客户端的卡片');
+    expect(storeOld.getMeta().cursor).toBe(maxSeq);
+    expect(storeOld.listKbs()).toHaveLength(0);
+    expect(storeOld.listDocs()).toHaveLength(0);
+    expect(storeOld.getLocalMeta('docs_snapshot_done')).toBeNull();
+
+    // 升级：同本地库接入 docsStore，缺 docs_snapshot_done 时补一次文档快照，游标不倒退
+    const upgraded = new SyncEngine({ store: storeOld, docsStore: storeOld, transport: transportFor(h, a.token), deviceId: a.deviceId, newId: uuidv7 });
+    const su = await upgraded.syncOnce();
+    expect(su).toMatchObject({ needsRetry: false });
+    expect(storeOld.getKb(kb.id)).toMatchObject({ title: '读书笔记', serverRev: 1 });
+    expect(storeOld.getDoc(doc.id)).toMatchObject({ content: '# 标题\n\n正文', serverRev: 1, dirty: false });
+    expect(storeOld.getLocalMeta('docs_snapshot_done')).toBe('1');
+    expect(storeOld.getMeta().cursor).toBe(maxSeq);
+
+    // 新设备走快照重建：卡片 + 知识库 + 文档齐全
+    const storeC = new InMemoryStore();
+    const engineC = new SyncEngine({ store: storeC, docsStore: storeC, transport: transportFor(h, c.token), deviceId: c.deviceId, newId: uuidv7 });
+    await engineC.syncOnce();
+    expect(storeC.getNote(n.id)?.content).toBe('旧客户端的卡片');
+    expect(storeC.getKb(kb.id)?.title).toBe('读书笔记');
+    expect(storeC.getDoc(doc.id)).toMatchObject({ content: '# 标题\n\n正文', serverRev: 1, dirty: false });
+    expect(storeC.getLocalMeta('docs_snapshot_done')).toBe('1');
+    expect(storeC.getMeta().cursor).toBe(maxSeq);
+  });
+
+  it('文档冲突生成服务端冲突副本并两端收敛；doc.delete 广播移除其他设备 clean 文档但保留副本', async () => {
+    const h = await makeHarness();
+    const a = await setupOwner(h, 'dev-mac-0001');
+    const b = await login(h, 'dev-web-0002');
+    const storeA = new InMemoryStore();
+    const storeB = new InMemoryStore();
+    const engineA = new SyncEngine({ store: storeA, docsStore: storeA, transport: transportFor(h, a.token), deviceId: a.deviceId, newId: uuidv7 });
+    const noticesB: SyncNotice[] = [];
+    const engineB = new SyncEngine({ store: storeB, docsStore: storeB, transport: transportFor(h, b.token), deviceId: b.deviceId, newId: uuidv7, onNotice: (x) => noticesB.push(x) });
+    const kb = localKb({ id: uuidv7() });
+    const doc = localDoc(kb.id, { id: uuidv7() });
+    storeA.putKb(kb);
+    storeA.putDoc(doc);
+    await engineA.syncOnce();
+    await engineB.syncOnce();
+    expect(storeB.getDoc(doc.id)?.serverRev).toBe(1);
+
+    editLocalDoc(storeA, doc.id, { content: 'A 的正文' });
+    await engineA.syncOnce();
+    editLocalDoc(storeB, doc.id, { content: 'B 的正文' });
+    const conflict = await engineB.syncOnce();
+    expect(conflict.conflicts).toBe(1);
+    expect(storeB.getDoc(doc.id)).toMatchObject({ content: 'A 的正文', serverRev: 2, dirty: false });
+    const copyB = storeB.listDocs().find((d) => d.conflictOf === doc.id)!;
+    expect(copyB).toMatchObject({ content: 'B 的正文', dirty: false, serverRev: 1 });
+    expect(noticesB).toContainEqual({ type: 'docConflict', docId: doc.id, copyId: copyB.id });
+    await engineA.syncOnce();
+    expect(storeA.getDoc(copyB.id)).toMatchObject({ content: 'B 的正文', conflictOf: doc.id, dirty: false });
+    expect(storeA.listDocs().map((d) => d.id).sort()).toEqual(storeB.listDocs().map((d) => d.id).sort());
+
+    // A 彻底删除原文文档 → B 广播删除 clean 原文档，副本保留
+    pendingDocDelete(storeA, doc.id);
+    const delA = await engineA.syncOnce();
+    expect(delA).toMatchObject({ pushed: 1, remainingDirty: 0 });
+    await engineB.syncOnce();
+    expect(storeB.getDoc(doc.id)).toBeNull();
+    expect(storeB.getDoc(copyB.id)).toMatchObject({ content: 'B 的正文' });
+    await engineA.syncOnce();
+    expect(storeA.getDoc(doc.id)).toBeNull();
+    expect(storeA.getDoc(copyB.id)).toMatchObject({ content: 'B 的正文' });
+  });
+
+  it('A 彻底删库后 B 的离线 dirty 文档挂到「已恢复的文档」重推，两端收敛；软删墓碑经维护清理', async () => {
+    const h = await makeHarness();
+    const a = await setupOwner(h, 'dev-mac-0001');
+    const b = await login(h, 'dev-web-0002');
+    const storeA = new InMemoryStore();
+    const storeB = new InMemoryStore();
+    const pngSha = await sha256Hex(PNG_BYTES);
+    const engineA = new SyncEngine({ store: storeA, docsStore: storeA, transport: transportFor(h, a.token), deviceId: a.deviceId, newId: uuidv7 });
+    const noticesB: SyncNotice[] = [];
+    const engineB = new SyncEngine({
+      store: storeB,
+      docsStore: storeB,
+      transport: transportFor(h, b.token),
+      deviceId: b.deviceId,
+      newId: uuidv7,
+      onNotice: (x) => noticesB.push(x),
+      onMissingAttachments: async (ids) => {
+        let ok = true;
+        for (const id of ids) {
+          const res = await h.request(`/api/v1/files/${id}?kind=orig`, {
+            method: 'PUT',
+            token: b.token,
+            headers: { 'content-type': 'image/png', 'x-content-sha256': pngSha },
+            body: PNG_BYTES,
+          });
+          ok = ok && res.status === 200;
+        }
+        return ok;
+      },
+    });
+    const kb = localKb({ id: uuidv7() });
+    const doc = localDoc(kb.id, { id: uuidv7() });
+    storeA.putKb(kb);
+    storeA.putDoc(doc);
+    await engineA.syncOnce();
+    await engineB.syncOnce();
+    expect(storeB.getDoc(doc.id)?.serverRev).toBe(1);
+
+    // B 离线编辑并新增一张尚未上传的图片 → 推送先 missing，同时拉取 A 的删除广播
+    const imgId = uuidv7();
+    editLocalDoc(storeB, doc.id, { content: 'B 的离线草稿 ![图]', attachmentIds: [imgId] });
+    pendingDocDelete(storeA, doc.id);
+    await engineA.syncOnce();
+    pendingKbDelete(storeA, kb.id);
+    const delKb = await engineA.syncOnce();
+    expect(delKb).toMatchObject({ pushed: 1, remainingDirty: 0 });
+
+    const sb = await engineB.syncOnce();
+    expect(sb).toMatchObject({ needsRetry: false, remainingDirty: 0 });
+    expect(noticesB).toContainEqual(expect.objectContaining({ type: 'docsRecovered' }));
+    const recoveredKb = storeB.listKbs().find((k) => k.title === '已恢复的文档')!;
+    expect(recoveredKb).toBeDefined();
+    expect(storeB.getDoc(doc.id)).toBeNull();
+    const moved = storeB.listDocs().find((d) => d.kbId === recoveredKb.id)!;
+    expect(moved.id).not.toBe(doc.id);
+    expect(moved).toMatchObject({
+      kbId: recoveredKb.id, content: 'B 的离线草稿 ![图]', attachmentIds: [imgId], serverRev: 1, dirty: false,
+    });
+    expect(storeB.getKb(kb.id)).toBeNull();
+
+    // A 拉取恢复库与文档，两端一致
+    await engineA.syncOnce();
+    expect(storeA.getKb(recoveredKb.id)?.title).toBe('已恢复的文档');
+    expect(storeA.getDoc(moved.id)).toMatchObject({ kbId: recoveredKb.id, content: 'B 的离线草稿 ![图]', attachmentIds: [imgId], serverRev: 1 });
+
+    // 软删墓碑（doc.put deletedAt）在 30 天后由维护任务物理清理
+    const tomb = localDoc(recoveredKb.id, { id: uuidv7(), title: '软删文档', deletedAt: T0 });
+    storeA.putDoc(tomb);
+    await engineA.syncOnce();
+    expect(rawGet<{ id: string }>(h.db, 'SELECT id FROM docs WHERE id = ?', tomb.id)).toBeDefined();
+    const DAY = 24 * 60 * 60 * 1000;
+    h.advance(31 * DAY);
+    const maint = await h.request('/api/v1/maintenance/run', { method: 'POST', token: a.token });
+    expect(maint.status).toBe(200);
+    expect(rawGet(h.db, 'SELECT id FROM docs WHERE id = ?', tomb.id)).toBeUndefined();
   });
 });
 

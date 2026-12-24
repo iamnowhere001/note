@@ -7,6 +7,7 @@
  *  - retry：保留 pending（同一 mutationId）等待下轮
  */
 import type { PushResult } from '@note/core';
+import type { DocsStore } from './docs-store.ts';
 import {
   noteFromSnapshot,
   type LocalSetting,
@@ -22,12 +23,24 @@ export type SyncNotice =
   | { type: 'restored'; noteId: string }
   /** 旧版服务器不认识 note.delete：卡片放回回收站，等 30 天到期清理 */
   | { type: 'purgeUnsupported'; noteId: string }
+  | { type: 'docConflict'; docId: string; copyId: string | null }
+  | { type: 'docGone'; docId: string; copyId: string | null }
+  | { type: 'docInvalid'; docId: string; reason: string }
+  /** doc.delete 发现远端仍在使用：以远端快照放回本地（ADR-0050） */
+  | { type: 'docRestored'; docId: string }
+  | { type: 'kbConflict'; kbId: string }
+  | { type: 'kbInvalid'; kbId: string }
+  | { type: 'kbRestored'; kbId: string }
+  /** kb.delete 广播到达但本地仍有未同步文档：已挂到本机新建的「已恢复的文档」知识库 */
+  | { type: 'docsRecovered'; kbId: string }
   | { type: 'retry'; noteId: string | null; reason: string };
 
 export type PushOutcome = 'pushed' | 'conflict' | 'retry' | 'missing' | 'none';
 
 export interface ApplyContext {
   store: NoteStore;
+  /** 文档域存储（未接入文档时缺省；apply-docs 需要） */
+  docsStore?: DocsStore;
   now: () => number;
   notify: (notice: SyncNotice) => void;
   /** invalid 的卡片在再次编辑前不重新进入待发队列 */

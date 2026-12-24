@@ -5,6 +5,7 @@
  * - 待发队列 pending mutation 持久化 mutationId：重试必须用同一个 mutationId，服务端才能幂等。
  */
 import { DEFAULT_PUSH_LIMIT, type MutationInput, type NoteSnapshot } from '@note/core';
+import { cloneDoc, cloneDocPending, cloneKb, type DocPendingMutation, type DocsStore, type LocalDoc, type LocalKb } from './docs-store.ts';
 
 export interface NoteHistoryEntry {
   id: number;
@@ -114,13 +115,17 @@ export const DEFAULT_META: SyncMeta = {
   lastBackupAt: null,
 };
 
-export class InMemoryStore implements NoteStore {
+export class InMemoryStore implements NoteStore, DocsStore {
   notes = new Map<string, LocalNote>();
   pending = new Map<string, PendingMutation>();
   setting: LocalSetting | null = null;
   meta: SyncMeta = { ...DEFAULT_META };
   history = new Map<string, NoteHistoryEntry[]>();
   private nextHistoryId = 1;
+  kbs = new Map<string, LocalKb>();
+  docs = new Map<string, LocalDoc>();
+  docPending = new Map<string, DocPendingMutation>();
+  localMeta = new Map<string, string>();
 
   recordHistory(noteId: string, content: string, savedAt: number): void {
     const list = this.history.get(noteId) ?? [];
@@ -181,6 +186,64 @@ export class InMemoryStore implements NoteStore {
     this.notes.clear();
     this.pending.clear();
     this.setting = null;
+  }
+
+  getKb(id: string): LocalKb | null {
+    const k = this.kbs.get(id);
+    return k ? cloneKb(k) : null;
+  }
+  listKbs(): LocalKb[] {
+    return [...this.kbs.values()].map(cloneKb);
+  }
+  putKb(kb: LocalKb): void {
+    this.kbs.set(kb.id, cloneKb(kb));
+  }
+  deleteKb(id: string): void {
+    this.kbs.delete(id);
+  }
+  listDirtyKbs(): LocalKb[] {
+    return [...this.kbs.values()].filter((k) => k.dirty).map(cloneKb);
+  }
+  getDoc(id: string): LocalDoc | null {
+    const d = this.docs.get(id);
+    return d ? cloneDoc(d) : null;
+  }
+  listDocs(): LocalDoc[] {
+    return [...this.docs.values()].map(cloneDoc);
+  }
+  putDoc(doc: LocalDoc): void {
+    this.docs.set(doc.id, cloneDoc(doc));
+  }
+  deleteDoc(id: string): void {
+    this.docs.delete(id);
+  }
+  listDirtyDocs(): LocalDoc[] {
+    return [...this.docs.values()].filter((d) => d.dirty).map(cloneDoc);
+  }
+  getDocPending(entityId: string): DocPendingMutation | null {
+    const p = this.docPending.get(entityId);
+    return p ? cloneDocPending(p) : null;
+  }
+  putDocPending(p: DocPendingMutation): void {
+    this.docPending.set(p.entityId, cloneDocPending(p));
+  }
+  deleteDocPending(entityId: string): void {
+    this.docPending.delete(entityId);
+  }
+  listDocPending(): DocPendingMutation[] {
+    return [...this.docPending.values()].map(cloneDocPending);
+  }
+  getLocalMeta(key: string): string | null {
+    return this.localMeta.get(key) ?? null;
+  }
+  putLocalMeta(key: string, value: string): void {
+    this.localMeta.set(key, value);
+  }
+  resetDocsData(): void {
+    this.kbs.clear();
+    this.docs.clear();
+    this.docPending.clear();
+    this.localMeta.clear();
   }
 }
 

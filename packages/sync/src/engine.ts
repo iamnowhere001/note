@@ -17,27 +17,16 @@ import {
   MAX_PUSH_LIMIT,
   DEFAULT_PUSH_LIMIT,
   normalizeClientCreatedAt,
-  type MutationInput,
-  type NoteSnapshot,
-  type PullChange,
-  type PullResponse,
-  type PushResponse,
-  type PushResult,
-  type SettingState,
-  type SnapshotResponse,
-  type SyncResponse,
+  SYNC_ENTITY_TYPES,
+  type MutationInput, type NoteSnapshot, type PullChange, type PullResponse, type PushResponse,
+  type PushResult, type SettingState, type SnapshotResponse, type SyncResponse,
 } from '@note/core';
 import { type ApplyContext, type SyncNotice } from './apply.ts';
+import { DOCS_SNAPSHOT_CURSOR, DOCS_SNAPSHOT_DONE, type DocsStore } from './docs-store.ts';
+import { applyDocsChange, runDocsSnapshot, type DocsSyncContext, type SnapshotRequestOptions } from './docs-sync.ts';
 import { halveLimit, rampUpLimit } from './limits.ts';
 import { hasOutgoing, selectOutbox, type OutboxItem } from './outbox.ts';
-import {
-  noteFromSnapshot,
-  payloadOf,
-  type LocalNote,
-  type LocalSetting,
-  type NoteStore,
-  type PendingMutation,
-} from './store.ts';
+import { noteFromSnapshot, payloadOf, type LocalNote, type LocalSetting, type NoteStore, type PendingMutation } from './store.ts';
 
 export { AuthError, ProtocolError } from './errors.ts';
 import { AuthError, ProtocolError } from './errors.ts';
@@ -53,9 +42,14 @@ export interface SyncTransport {
     mutations: MutationInput[],
     after: number,
     limit: number,
+    entities?: readonly import('@note/core').SyncEntityType[],
   ): Promise<HttpResult<SyncResponse | { error: string; message: string }>>;
-  /** 协议 v3 快照分页：新设备（cursor=0）或重置后按 id 游标翻页拉取全量快照 */
-  snapshot(after: string | null, limit: number): Promise<HttpResult<SnapshotResponse | { error: string; message: string }>>;
+  /** 协议 v3 快照分页：新设备（cursor=0）或重置后按 id 游标翻页拉取全量快照；文档快照带 entities/kbAfter/docsAfter */
+  snapshot(
+    after: string | null,
+    limit: number,
+    opts?: SnapshotRequestOptions,
+  ): Promise<HttpResult<SnapshotResponse | { error: string; message: string }>>;
 }
 
 const MAX_SYNC_ROUNDS = 400;
@@ -76,6 +70,8 @@ export interface SyncProgress {
 
 export interface EngineOptions {
   store: NoteStore;
+  /** 文档域存储（M66-02）：提供时同步 kb/doc 并用全部实体声明能力；缺省行为与旧客户端一致 */
+  docsStore?: DocsStore;
   transport: SyncTransport;
   deviceId: string;
   now?: () => number;
@@ -102,17 +98,24 @@ export interface SyncSummary {
   interrupted: SyncInterruption | null;
 }
 
-/** 未送达的本地改动条数：dirty 卡片 + 待发彻底删除 + 未同步设置（remainingDirty 与进度的统一口径） */
-export function pendingCount(store: NoteStore): number {
+/** 未送达的本地改动条数：dirty 卡片/文档/知识库 + 待发彻底删除 + 未同步设置（remainingDirty 与进度的统一口径） */
+export function pendingCount(store: NoteStore, docsStore?: DocsStore): number {
+  const docs = docsStore
+    ? docsStore.listDirtyKbs().length +
+      docsStore.listDirtyDocs().length +
+      docsStore.listDocPending().filter((p) => p.kind === 'delete').length
+    : 0;
   return (
     store.listDirtyNotes().length +
     store.listPending().filter((p) => p.kind === 'delete').length +
-    (store.getSetting()?.dirty ? 1 : 0)
+    (store.getSetting()?.dirty ? 1 : 0) +
+    docs
   );
 }
 
 export class SyncEngine {
   readonly store: NoteStore;
+  private readonly docsStore?: DocsStore;
   private readonly transport: SyncTransport;
   private readonly deviceId: string;
   private readonly now: () => number;
@@ -126,6 +129,7 @@ export class SyncEngine {
 
   constructor(opts: EngineOptions) {
     this.store = opts.store;
+    this.docsStore = opts.docsStore;
     this.transport = opts.transport;
     this.deviceId = opts.deviceId;
     this.now = opts.now ?? (() => Date.now());
@@ -135,6 +139,7 @@ export class SyncEngine {
     this.onProgress = opts.onProgress;
     this.applyCtx = {
       store: this.store,
+      ...(opts.docsStore ? { docsStore: opts.docsStore } : {}),
       now: this.now,
       notify: this.onNotice,
       block: (id) => this.blocked.add(id),
@@ -256,13 +261,14 @@ export class SyncEngine {
     let interrupted: SyncInterruption | null = null;
     let reset = false;
     let needSnapshot = this.store.getMeta().cursor === 0;
+    let needDocsSnapshot = !needSnapshot && !!this.docsStore && this.docsStore.getLocalMeta(DOCS_SNAPSHOT_DONE) !== '1';
     let pulled = 0;
     /** 本轮 push 回执要求整批 retry：暂停后续出站，但仍把已经返回的 pull 页与后续页拉完 */
     let pushPaused = false;
     /** 本次 syncOnce 内 missing→补传→重推的次数（上限 2，防止异常 hook 空转） */
     let missingRetries = 0;
     /** 大积压按本次 syncOnce 开头判定（ADR-0047）：一旦开启整次同步保持放大，避免剩到 99 条就跳回 20 */
-    const backlogBoost = pendingCount(this.store) >= BACKLOG_BOOST_MIN;
+    const backlogBoost = pendingCount(this.store, this.docsStore) >= BACKLOG_BOOST_MIN;
 
     for (let round = 0; round < MAX_SYNC_ROUNDS; round += 1) {
       if (needSnapshot) {
@@ -277,6 +283,19 @@ export class SyncEngine {
         this.emitProgress(pushed);
         continue;
       }
+      if (needDocsSnapshot && this.docsStore) {
+        const docsOutcome = await runDocsSnapshot(this.docsCtx(), this.transport);
+        if (docsOutcome === 'retry') {
+          halveLimit(this.store, 'pull');
+          needsRetry = true;
+          interrupted ??= 'snapshot';
+          break;
+        }
+        pulled += docsOutcome.pulled;
+        needDocsSnapshot = false;
+        this.emitProgress(pushed);
+        continue;
+      }
       const batch = pushPaused ? null : this.collectBatch(backlogBoost);
       const mutations = batch ? batch.map((item) => item.mutation) : [];
       const meta = this.store.getMeta();
@@ -284,7 +303,9 @@ export class SyncEngine {
       const before = { pushed, pulled, cursor: meta.cursor };
       let res: HttpResult<SyncResponse | { error: string; message: string }>;
       try {
-        res = await this.transport.sync(this.deviceId, mutations, meta.cursor, pullLimit);
+        res = this.docsStore
+          ? await this.transport.sync(this.deviceId, mutations, meta.cursor, pullLimit, SYNC_ENTITY_TYPES)
+          : await this.transport.sync(this.deviceId, mutations, meta.cursor, pullLimit);
       } catch (err) {
         this.backoff(mutations.length > 0, err instanceof Error ? err.message : '网络异常');
         needsRetry = true;
@@ -355,7 +376,7 @@ export class SyncEngine {
       pushed,
       pulled,
       conflicts,
-      remainingDirty: pendingCount(this.store),
+      remainingDirty: pendingCount(this.store, this.docsStore),
       needsRetry,
       reset,
       interrupted: needsRetry ? (interrupted ?? 'retry') : null,
@@ -364,12 +385,24 @@ export class SyncEngine {
 
   private emitProgress(pushed: number): void {
     if (!this.onProgress) return;
-    this.onProgress({ pushed, remaining: pendingCount(this.store) });
+    this.onProgress({ pushed, remaining: pendingCount(this.store, this.docsStore) });
   }
 
   /** 出站筛选口径：invalid 屏蔽（selectOutbox 与 hasOutgoing 共用） */
   private outboxState() {
-    return { store: this.store, blocked: this.blocked };
+    return { store: this.store, ...(this.docsStore ? { docsStore: this.docsStore } : {}), blocked: this.blocked };
+  }
+
+  private docsCtx(): DocsSyncContext {
+    return {
+      store: this.store,
+      docs: this.docsStore!,
+      now: this.now,
+      newId: this.newId,
+      notify: this.onNotice,
+      block: (id) => this.blocked.add(id),
+      unblock: (id) => this.blocked.delete(id),
+    };
   }
 
   /** 调用注入的附件补齐钩子；未注入 / 返回 false / 抛错都视为未补齐 */
@@ -429,6 +462,7 @@ export class SyncEngine {
     const meta = this.store.getMeta();
     if (body.reset === true || (body.minCursor > meta.cursor && meta.cursor > 0)) {
       this.store.resetLocalData?.();
+      this.docsStore?.resetDocsData?.();
       this.store.putMeta({ ...this.store.getMeta(), cursor: 0 });
       return { pulled: 0, reset: true };
     }
@@ -454,6 +488,22 @@ export class SyncEngine {
     let after: string | null = null;
     let pulled = 0;
     let cursorSet = false;
+    let docsCursor: number | null = null;
+    if (this.docsStore) {
+      if (this.docsStore.getLocalMeta(DOCS_SNAPSHOT_DONE) !== '1') {
+        const r = await runDocsSnapshot(this.docsCtx(), this.transport);
+        if (r === 'retry') {
+          halveLimit(this.store, 'pull');
+          return 'retry';
+        }
+        pulled += r.pulled;
+      }
+      const saved = this.docsStore.getLocalMeta(DOCS_SNAPSHOT_CURSOR);
+      if (saved !== null && saved !== '') {
+        const n = Number(saved);
+        if (Number.isFinite(n)) docsCursor = n;
+      }
+    }
     for (let round = 0; round < 500; round += 1) {
       let res: HttpResult<SnapshotResponse | { error: string; message: string }>;
       try {
@@ -472,7 +522,8 @@ export class SyncEngine {
       for (const snap of body.notes) pulled += this.applyNoteSnapshot(snap);
       if (body.setting) pulled += this.applySettingSnapshot(body.setting);
       if (!cursorSet) {
-        this.store.putMeta({ ...this.store.getMeta(), cursor: body.snapshotCursor });
+        const base = body.snapshotCursor;
+        this.store.putMeta({ ...this.store.getMeta(), cursor: docsCursor !== null ? Math.min(base, docsCursor) : base });
         cursorSet = true;
       }
       if (!body.hasMore || !body.nextAfter) break;
@@ -507,6 +558,9 @@ export class SyncEngine {
   }
 
   private applyChange(change: PullChange): number {
+    if ((change.entityType === 'doc' || change.entityType === 'kb') && this.docsStore) {
+      return applyDocsChange(this.docsCtx(), change);
+    }
     if (change.entityType === 'note' && change.op === 'delete' && !change.note) return this.applyNoteDeleted(change.entityId);
     if (change.entityType === 'note' && change.note) return this.applyNoteSnapshot(change.note);
     if (change.entityType === 'setting' && change.setting) return this.applySettingSnapshot(change.setting);
