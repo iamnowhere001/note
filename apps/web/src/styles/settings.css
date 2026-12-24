@@ -31,14 +31,14 @@
   .settings-rail {
     display: flex;
     flex-direction: column;
-    padding: 22px 12px 14px;
+    padding: 20px 12px 14px;
     overflow-y: auto;
     border-right: 1px solid var(--line-hair);
     background: color-mix(in srgb, var(--panel) 66%, transparent);
   }
 
   .settings-rail-head {
-    padding: 0 12px 14px;
+    padding: 0 12px 10px;
   }
 
   .settings-rail-title {
@@ -53,17 +53,48 @@
     color: var(--ink);
   }
 
-  .settings-nav,
+  .settings-nav {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: auto;
+  }
+
   .settings-nav-group {
     display: flex;
     flex-direction: column;
     gap: 2px;
   }
 
-  .settings-nav-sep {
+  /* 组标题对齐右栏分组头：衬线疏排小标题 + 向右渐隐发丝线，替代整条横线作区隔 */
+  .settings-nav-caption {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 16px;
+    margin: 12px 10px 4px 12px;
+  }
+
+  .settings-nav-group:first-child .settings-nav-caption {
+    margin-top: 2px;
+  }
+
+  .settings-nav-caption::after {
+    content: '';
+    flex: 1 1 auto;
+    min-width: 16px;
     height: 1px;
-    margin: 10px;
-    background: var(--line-hair);
+    background: linear-gradient(90deg, var(--line), transparent);
+  }
+
+  .settings-nav-caption-label {
+    flex: none;
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    line-height: 1.4;
+    color: var(--ink-muted-strong);
+    white-space: nowrap;
   }
 
   .settings-nav-item {
@@ -71,12 +102,13 @@
     align-items: center;
     gap: 10px;
     width: 100%;
-    min-height: 38px;
+    min-height: 36px;
     padding: 0 12px;
     border-radius: 10px;
     text-align: left;
     white-space: nowrap;
     font-size: 13.5px;
+    letter-spacing: 0.01em;
     color: var(--ink-muted-strong);
     transition:
       background-color var(--dur-fast) ease,
@@ -98,35 +130,53 @@
 
   .settings-nav-item.is-active .settings-nav-icon {
     color: var(--accent);
+    transform: scale(1.06);
   }
 
   .settings-nav-icon {
     flex: none;
     color: var(--ink-muted);
+    transition:
+      color var(--dur-fast) ease,
+      transform var(--dur-fast) var(--ease);
   }
 
   .settings-rail-foot {
     display: flex;
-    gap: 10px;
-    margin-top: auto;
-    padding: 11px 12px;
+    flex-direction: column;
+    margin-top: 16px;
+    padding: 11px 12px 10px;
     border-radius: 12px;
     border: 1px solid var(--line-hair);
     background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 86%, transparent), color-mix(in srgb, var(--surface) 62%, transparent));
     box-shadow: var(--shadow-xs), inset 0 1px 0 var(--sheen);
   }
 
-  .settings-rail-foot-icon {
+  .settings-rail-foot-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .settings-rail-foot-badge {
+    display: inline-flex;
     flex: none;
-    margin-top: 2px;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: var(--accent-soft);
     color: var(--accent);
   }
 
   .settings-rail-foot-head {
     display: flex;
+    flex: 1 1 auto;
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 6px;
+    min-width: 0;
   }
 
   .settings-rail-foot-title {
@@ -152,10 +202,25 @@
   }
 
   .settings-rail-foot-desc {
-    margin-top: 2px;
+    margin-top: 7px;
     font-size: 11px;
-    line-height: 1.6;
+    line-height: 1.55;
     color: var(--ink-muted);
+    text-wrap: balance;
+    word-break: auto-phrase;
+  }
+
+  /* 版本号独立成行，不再挂在说明句尾换行错落 */
+  .settings-rail-foot-version {
+    margin-top: 6px;
+    padding-top: 5px;
+    border-top: 1px solid var(--line-hair);
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    line-height: 1.3;
+    color: var(--ink-muted);
+    text-align: right;
   }
 
   .settings-pane {
@@ -2752,7 +2817,7 @@
 
     .settings-rail-head,
     .settings-rail-foot,
-    .settings-nav-sep {
+    .settings-nav-caption {
       display: none;
     }
 

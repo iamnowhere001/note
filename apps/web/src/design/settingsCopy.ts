@@ -3,6 +3,10 @@ export { formatStorageBytes } from './formatBytes.ts';
 export const SETTINGS_COPY = {
   settingsClose: '关闭设置',
   settingsNavLabel: '设置分类',
+  settingsNavGroupPrefs: '偏好',
+  settingsNavGroupCloud: '同步与隐私',
+  settingsNavGroupData: '数据',
+  settingsNavGroupInfo: '更多',
   settingsSecGeneral: '通用',
   settingsSecGeneralSub: '外观、字体与阅读体验。',
   settingsSecShortcuts: '快捷键',

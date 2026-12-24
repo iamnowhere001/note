@@ -5,7 +5,6 @@ import type { NoteCategory } from '../domain/notes/categoryFilter.ts';
 import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
 import { richToPlain } from '../domain/rich/richText.ts';
 import { BatchTagDialog } from '../components/BatchTagDialog.tsx';
-import { DateFilterBar } from '../components/DateFilterBar.tsx';
 import { MemoList } from '../components/MemoList.tsx';
 import { IconCheck, IconCopy, IconLock, IconTag, IconTrash } from '../components/Icon.tsx';
 
@@ -166,7 +165,6 @@ export function HomeView({
           </div>
         </div>
       )}
-      {!multiSelect && activeDate !== null && <DateFilterBar date={activeDate} count={shownCount} onClear={() => onNavigate('#/')} />}
       {!multiSelect && (activeDate === null || activeDate === todayKey) && composer}
       {!multiSelect && activeDate === null && activeCategory === null && !isEmpty && (sealedCount > 0 || onThisDayTotal > 0) && (
         <div className="mt-3 flex flex-wrap gap-2">

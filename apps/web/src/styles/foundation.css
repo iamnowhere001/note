@@ -62,57 +62,6 @@
     box-shadow: var(--shadow-sm), inset 0 1px 0 var(--sheen);
   }
 
-  /* 日期筛选条（热力点选后的主列提示） */
-  .date-filter {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    margin-top: 6px;
-    padding: 9px 10px 9px 13px;
-    border: 1px solid var(--line-hair);
-    border-radius: 14px;
-    background: var(--surface);
-    box-shadow: var(--shadow-xs), inset 0 1px 0 var(--sheen);
-  }
-
-  .date-filter-icon {
-    display: inline-flex;
-    flex: none;
-    color: var(--accent);
-  }
-
-  .date-filter-text {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-family: var(--font-display);
-    font-size: 13.5px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    color: var(--ink);
-  }
-
-  .date-filter-clear {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 4px;
-    padding: 5px 9px;
-    border-radius: 8px;
-    font-size: 11.5px;
-    color: var(--ink-muted);
-    transition:
-      background-color var(--dur-fast) ease,
-      color var(--dur-fast) ease;
-  }
-
-  .date-filter-clear:hover {
-    background: var(--accent-wash);
-    color: var(--accent);
-  }
-
   /* 吸顶日期条：不叠 backdrop-filter（滚动时多个磨砂层会让 WKWebView 逐帧重采样），改用近乎不透明的纸底色 */
   .day-head {
     position: sticky;

@@ -420,8 +420,6 @@ export const COPY = {
   sideHeatTitle: '记录节奏',
   sideHeatRange: '近 12 周',
   sideHeatHint: '点按日期筛选',
-  dateFilterLabel: '按日期筛选',
-  dateFilterClear: '清除筛选',
   dateFilterEmpty: '这一天没有写下笔记。',
   dateFilterEmptyHint: '换一天看看，或回到全部笔记。',
   dateFilterBack: '回到全部笔记',

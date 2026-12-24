@@ -59,6 +59,13 @@ interface Props {
   paneId?: string;
 }
 
+const GROUP_LABEL: Record<SettingsNavGroup['key'], string> = {
+  prefs: COPY.settingsNavGroupPrefs,
+  cloud: COPY.settingsNavGroupCloud,
+  data: COPY.settingsNavGroupData,
+  info: COPY.settingsNavGroupInfo,
+};
+
 const FOOT: Record<RailStatus, { title: string; desc: string; icon: typeof IconSliders }> = {
   local: { title: COPY.railLocalTitle, desc: COPY.railLocalDesc, icon: IconLock },
   cloud: { title: COPY.railCloudTitle, desc: COPY.railCloudDesc, icon: IconCloud },
@@ -113,9 +120,11 @@ export function SettingsRail({ groups, active, status, platform, onSelect, paneI
       </div>
 
       <nav className="settings-nav" aria-label={COPY.settingsNavLabel} onKeyDown={onNavKeyDown}>
-        {groups.map((group, gi) => (
+        {groups.map((group) => (
           <div key={group.key} className="settings-nav-group">
-            {gi > 0 && <span className="settings-nav-sep" aria-hidden="true" />}
+            <div className="settings-nav-caption">
+              <span className="settings-nav-caption-label">{GROUP_LABEL[group.key]}</span>
+            </div>
             {group.items.map((key) => {
               const meta = SECTION_META[key];
               const Icon = meta.icon;
@@ -143,14 +152,17 @@ export function SettingsRail({ groups, active, status, platform, onSelect, paneI
       </nav>
 
       <div className="settings-rail-foot">
-        <FootIcon size={16} className="settings-rail-foot-icon" />
-        <div className="min-w-0">
+        <div className="settings-rail-foot-top">
+          <span className="settings-rail-foot-badge" aria-hidden="true">
+            <FootIcon size={14} />
+          </span>
           <div className="settings-rail-foot-head">
             <div className="settings-rail-foot-title">{foot.title}</div>
             <span className="settings-rail-foot-platform">{settingsPlatformLabel(platform)}</span>
           </div>
-          <div className="settings-rail-foot-desc">{foot.desc} · v{__NOTE_VERSION__}</div>
         </div>
+        <div className="settings-rail-foot-desc">{foot.desc}</div>
+        <div className="settings-rail-foot-version">v{__NOTE_VERSION__}</div>
       </div>
     </aside>
   );

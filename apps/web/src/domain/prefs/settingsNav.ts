@@ -23,9 +23,10 @@ export interface SettingsNavOptions {
 }
 
 export function visibleSettingsSections(_opts: SettingsNavOptions): SettingsNavGroup[] {
+  // 偏好（通用 / 每日回顾 / 智能 / 快捷键）→ 同步与隐私 → 数据 → 更多（更新日志 / 关于）
   const groups: SettingsNavGroup[] = [
-    { key: 'prefs', items: ['general', 'smart', 'shortcuts', 'network'] },
-    { key: 'cloud', items: ['sync', 'review'] },
+    { key: 'prefs', items: ['general', 'review', 'smart', 'shortcuts'] },
+    { key: 'cloud', items: ['sync', 'network'] },
     { key: 'data', items: ['transfer', 'dedupe', 'storage'] },
     { key: 'info', items: ['changelog', 'about'] },
   ];

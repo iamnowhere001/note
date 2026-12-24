@@ -290,8 +290,6 @@ const REQUIRED_KEYS = [
   'changelogGroup',
   'changelogCurrent',
   'sideHeatHint',
-  'dateFilterLabel',
-  'dateFilterClear',
   'dateFilterEmpty',
   'dateFilterEmptyHint',
   'dateFilterBack',
