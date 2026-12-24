@@ -35,6 +35,14 @@ export const DOCS_COPY = {
   docLinkBroken: '目标文档不存在',
   noteCardDeleted: '原卡片已删除',
   noteRefDeleted: '卡片已删除',
+  noteEmbedUntitled: '卡片',
+  noteEmbedEmpty: '（空卡片）',
+  noteEmbedHint: '打开原卡片',
+  outlineTitle: '大纲',
+  outlineEmpty: '暂无标题',
+  outlineCollapse: '折叠大纲',
+  outlineExpand: '展开大纲',
+  anchorLinkCopied: '已复制标题链接',
 } as const;
 
 export type DocsCopy = typeof DOCS_COPY;

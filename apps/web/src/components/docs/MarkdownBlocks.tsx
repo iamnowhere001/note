@@ -34,13 +34,26 @@ export function extractCallout(children: MdNode[]): { kind: string; rest: MdNode
   return { kind, rest };
 }
 
+/** 识别独占段落的卡片嵌入 `![标题](note:<id>)`；周围空白文本忽略，其他内容存在则不算嵌入 */
+export function extractNoteEmbed(node: MdNode): { id: string; label: string } | null {
+  const meaningful = (node.children ?? []).filter((c) => c.type !== 'text' || (c.value ?? '').trim().length > 0);
+  if (meaningful.length !== 1) return null;
+  const only = meaningful[0];
+  if (only?.type !== 'image' || typeof only.url !== 'string') return null;
+  const url = only.url.trim();
+  if (!url.toLowerCase().startsWith('note:')) return null;
+  const id = url.slice('note:'.length).trim();
+  if (id.length === 0) return null;
+  return { id, label: only.alt ?? '' };
+}
+
 function Heading({ node, ctx }: { node: MdNode; ctx: RenderCtx }) {
   const depth = Math.max(1, Math.min(6, node.depth ?? 1));
   const tag = `h${Math.min(6, depth + 1)}`;
   const id = ctx.headingIds.get(node);
   return createElement(
     tag,
-    { id, className: 'docs-heading', 'data-depth': depth },
+    { id, className: 'docs-heading', 'data-depth': depth, tabIndex: -1 },
     <Inlines nodes={node.children ?? []} ctx={ctx} />,
   );
 }
@@ -126,12 +139,18 @@ function FootnoteDefinition({ node, ctx }: { node: MdNode; ctx: RenderCtx }) {
 
 export function Block({ node, ctx }: { node: MdNode; ctx: RenderCtx }): ReactNode {
   switch (node.type) {
-    case 'paragraph':
+    case 'paragraph': {
+      const embed = extractNoteEmbed(node);
+      if (embed && ctx.renderNoteEmbed) {
+        const rendered = ctx.renderNoteEmbed(embed.id, embed.label);
+        if (rendered !== undefined && rendered !== null) return rendered;
+      }
       return (
         <p>
           <Inlines nodes={node.children ?? []} ctx={ctx} />
         </p>
       );
+    }
     case 'heading':
       return <Heading node={node} ctx={ctx} />;
     case 'blockquote': {

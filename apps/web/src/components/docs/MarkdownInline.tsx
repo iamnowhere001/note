@@ -33,11 +33,18 @@ function DocLink({ href, title, children, ctx }: { href: string; title?: string 
   }
   if (info.kind === 'note') {
     const missing = ctx.noteRefState?.(info.href) === 'missing';
+    if (missing) {
+      return (
+        <span className="docs-note-ref is-missing" title={DOCS_COPY.noteRefDeleted}>
+          {children}
+          <span className="docs-note-ref-hint">{`（${DOCS_COPY.noteRefDeleted}）`}</span>
+        </span>
+      );
+    }
     return (
       <a
-        className={missing ? 'docs-note-ref is-missing' : 'docs-note-ref'}
+        className="docs-note-ref"
         href={`#/note/${encodeURIComponent(info.href)}`}
-        title={missing ? DOCS_COPY.noteRefDeleted : undefined}
         onClick={(e) => {
           if (!ctx.onOpenNote) return;
           e.preventDefault();
@@ -123,8 +130,18 @@ function Inline({ node, ctx }: InlineProps): ReactNode {
         </DocLink>
       );
     }
-    case 'image':
-      return <DocImage src={node.url ?? ''} alt={node.alt ?? ''} title={node.title ?? null} />;
+    case 'image': {
+      const url = (node.url ?? '').trim();
+      if (url.toLowerCase().startsWith('note:')) {
+        const label = node.alt && node.alt.trim().length > 0 ? node.alt : url.slice('note:'.length);
+        return (
+          <DocLink href={url} ctx={ctx}>
+            {label}
+          </DocLink>
+        );
+      }
+      return <DocImage src={url} alt={node.alt ?? ''} title={node.title ?? null} />;
+    }
     case 'imageReference': {
       const def = node.identifier ? ctx.definitions.get(node.identifier.toLowerCase()) : undefined;
       if (!def) return node.alt ?? '';

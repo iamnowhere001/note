@@ -86,8 +86,28 @@ export function plainTextOfTree(tree: MdNode): string {
   return out.join('').replace(/\n+/g, '\n').trim();
 }
 
+/** 兼容旧写法 `@[摘要](note:<id>)`：按行改写成标准链接；代码围栏内原样保留 */
+export function normalizeLegacyNoteRefs(source: string): string {
+  let fence: { char: string; len: number } | null = null;
+  return source
+    .split('\n')
+    .map((line) => {
+      const marker = /^\s*(`{3,}|~{3,})/.exec(line);
+      if (marker?.[1]) {
+        const char = marker[1][0] ?? '`';
+        const len = marker[1].length;
+        if (fence === null) fence = { char, len };
+        else if (fence.char === char && len >= fence.len) fence = null;
+        return line;
+      }
+      if (fence !== null) return line;
+      return line.replace(/@\[([^\]\n]+)\]\(note:[^)\s]+\)/g, (whole) => whole.slice(1));
+    })
+    .join('\n');
+}
+
 export function parseDoc(source: string): ParsedDoc {
-  const raw = processor.runSync(processor.parse(source)) as unknown;
+  const raw = processor.runSync(processor.parse(normalizeLegacyNoteRefs(source))) as unknown;
   if (!isNode(raw)) throw new Error('markdown parse failed');
   const tree = raw;
   const slug = createSlugger();

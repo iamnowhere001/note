@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M67-02](M67-02-docs-refs-outline-images.md) | 卡片引用/嵌入、文档内链与锚点、大纲滚动高亮、附件图片解析与缺失重试 | 进行中 |
 | [M67-01](archive/M67-01-docs-reader-renderer.md) | 阅读渲染器：mdast 管线 + React 映射 + 代码高亮/复制/提示块/表格/图片/链接安全 + docs.css 基础排版 | 已完成（验收未勾 1 项） |
 | [M66-03](archive/M66-03-web-docs-data-layer.md) | Web 文档数据层：store/docs store、hooks、outbox 接入、离线可写、本机历史与偏好 | 已完成 |
 | [M66-02](archive/M66-02-kb-docs-sync-protocol.md) | 知识库文档同步：Worker 新实体、能力协商与 SyncEngine 接入 | 已完成 |

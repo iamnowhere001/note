@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { parseDoc } from './parse.ts';
+import { normalizeLegacyNoteRefs, parseDoc } from './parse.ts';
 import { Markdown } from './Markdown.tsx';
 
 function render(content: string, extra: Record<string, unknown> = {}): string {
@@ -32,8 +32,8 @@ describe('mdast 解析与大纲数据', () => {
 describe('块级渲染', () => {
   it('正文标题下移一级：Markdown # → h2，并带锚点 id', () => {
     const html = render('# 标题一\n\n## 标题二\n');
-    expect(html).toContain('<h2 id="标题一" class="docs-heading" data-depth="1">标题一</h2>');
-    expect(html).toContain('<h3 id="标题二" class="docs-heading" data-depth="2">标题二</h3>');
+    expect(html).toContain('<h2 id="标题一" class="docs-heading" data-depth="1" tabindex="-1">标题一</h2>');
+    expect(html).toContain('<h3 id="标题二" class="docs-heading" data-depth="2" tabindex="-1">标题二</h3>');
   });
 
   it('提示块渲染为 aside + 语义标签；未知类型按普通引用', () => {
@@ -107,8 +107,9 @@ describe('行内渲染与安全边界', () => {
 
   it('卡片引用生成站内链接并可标出已删除状态；文档内链解析失败时破链弱样式', () => {
     const noteHtml = render('[摘要](note:n1)', { noteRefState: () => 'missing' });
-    expect(noteHtml).toContain('href="#/note/n1"');
+    expect(noteHtml).not.toContain('href="#/note/n1"');
     expect(noteHtml).toContain('docs-note-ref is-missing');
+    expect(noteHtml).toContain('（卡片已删除）');
     const broken = render('[目标](doc:d1#sec)');
     expect(broken).toContain('docs-doc-link is-broken');
     expect(broken).not.toContain('href="#/docs');
@@ -176,5 +177,52 @@ describe('渲染器静态安全约束', () => {
         .replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
       expect(/dangerouslySetInnerHTML\s*=/.test(src), f).toBe(false);
     }
+  });
+});
+
+describe('卡片引用与嵌入（M67-02）', () => {
+  it('旧写法 @[摘要](note:id) 兼容解析，代码围栏内不改写', () => {
+    const src = '看 @[摘要](note:n1)\n\n```\n@[摘要](note:n1)\n```\n';
+    expect(normalizeLegacyNoteRefs(src)).toBe('看 [摘要](note:n1)\n\n```\n@[摘要](note:n1)\n```\n');
+    const html = render(src);
+    expect(html).toContain('href="#/note/n1"');
+    expect(html).toContain('docs-note-ref');
+    expect(html).toContain('@[摘要](note:n1)');
+  });
+
+  it('已删除卡片引用显示原文 +「（卡片已删除）」弱样式，不渲染可点链接', () => {
+    const html = render('[摘要](note:gone)', { noteRefState: () => 'missing' });
+    expect(html).toContain('docs-note-ref is-missing');
+    expect(html).toContain('摘要');
+    expect(html).toContain('（卡片已删除）');
+    expect(html).not.toContain('href="#/note/gone"');
+  });
+
+  it('独占段落的 ![标题](note:id) 交给嵌入渲染器；周围有文字时降级为行内胶囊', () => {
+    const embed = render('![我的卡片](note:n1)', {
+      renderNoteEmbed: (id: string, label: string) => `EMBED:${id}:${label}`,
+    });
+    expect(embed).toContain('EMBED:n1:我的卡片');
+    expect(embed).not.toContain('<p><span class="docs-image"');
+    const inline = render('前文 ![我的卡片](note:n1) 后文', {
+      renderNoteEmbed: (id: string) => `EMBED:${id}`,
+    });
+    expect(inline).not.toContain('EMBED:');
+    expect(inline).toContain('href="#/note/n1"');
+    expect(inline).toContain('我的卡片');
+  });
+
+  it('未提供嵌入渲染器时独占段落也降级为行内胶囊', () => {
+    const html = render('![卡片](note:n1)');
+    expect(html).not.toContain('docs-image');
+    expect(html).toContain('href="#/note/n1"');
+  });
+
+  it('文档内链支持跨库 slug 编码并保留可读标签', () => {
+    const html = render('[第一节](doc:d2#%E7%AC%AC%E4%B8%80%E8%8A%82)', {
+      resolveDocHref: (id: string, slug: string | null) => `#/docs/kb2/${id}/${slug ?? ''}`,
+    });
+    expect(html).toContain('href="#/docs/kb2/d2/第一节"');
+    expect(html).toContain('>第一节<');
   });
 });

@@ -17,6 +17,7 @@ export function DocsRoute({ store, version, route, onNavigate }: Props) {
       version={version}
       kbId={route.docsKbId ?? null}
       docId={route.docsDocId ?? null}
+      heading={route.docsHeading ?? null}
       onNavigate={onNavigate}
     />
   );

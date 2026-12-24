@@ -531,3 +531,109 @@
     border-right: none;
   }
 }
+/* M67-02：卡片引用/嵌入、标题锚点高亮与大纲折叠 */
+.docs-note-ref-hint {
+  font-size: var(--text-caption);
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.docs-note-embed {
+  display: block;
+  margin: 1.2em 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.docs-note-embed:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--panel));
+}
+
+.docs-note-embed.is-missing {
+  border-left-color: var(--line-strong);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+.docs-note-embed-body {
+  white-space: pre-wrap;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.docs-note-embed.is-missing .docs-note-embed-body {
+  display: none;
+}
+
+.docs-note-embed-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.docs-note-embed-tag {
+  padding: 1px 8px;
+  border-radius: var(--radius-chip);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--text-caption);
+}
+
+.docs-note-embed-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.docs-body .docs-heading:focus {
+  outline: none;
+}
+
+.docs-body .docs-heading.is-anchor-target {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: var(--radius-tiny);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+  transition: background 0.2s ease;
+}
+
+.docs-outline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.docs-outline-head .docs-outline-title {
+  margin-bottom: 0;
+}
+
+.docs-outline-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.docs-outline-toggle:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}

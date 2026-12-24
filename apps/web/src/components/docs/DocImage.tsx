@@ -1,25 +1,20 @@
 /** 文档图片（M67-01）：附件图片本地解析+缺失重试；外链图点击后加载（不泄露访问）；data: 等拒绝。 */
 import { useState, type ReactNode } from 'react';
 import { classifyImage } from '../../domain/docs/markdown.ts';
+import { imagePhase } from '../../domain/docs/imageState.ts';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { useAttachmentUrl } from '../../hooks/useAttachmentUrl.ts';
 
 function AttachmentImage({ id, alt }: { id: string; alt: string }) {
   const { url, error, blocked, load } = useAttachmentUrl(id, 'orig');
-  if (url) {
+  const phase = imagePhase({ url, error, blocked });
+  if (phase === 'ready' && url) {
     return <img className="docs-image-el" src={url} alt={alt} loading="lazy" decoding="async" />;
   }
-  if (error) {
+  if (phase === 'error' || phase === 'blocked') {
     return (
       <button type="button" className="docs-image-placeholder" onClick={load}>
-        {DOCS_COPY.imageLoadFailed}
-      </button>
-    );
-  }
-  if (blocked) {
-    return (
-      <button type="button" className="docs-image-placeholder" onClick={load}>
-        {DOCS_COPY.imageBlocked}
+        {phase === 'error' ? DOCS_COPY.imageLoadFailed : DOCS_COPY.imageBlocked}
       </button>
     );
   }
