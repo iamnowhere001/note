@@ -64,7 +64,7 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
   const chosenKey = chosen.map((n) => n.id).join(',');
   const canShuffle = candidates.length > chosen.length;
 
-  // 换一批 / 偏好变化导致卡片组变化：回到第一张并退出完成页（绘制前重置，避免闪一帧旧状态）
+  // 换一批 / 偏好变化导致笔记组变化：回到第一张并退出完成页（绘制前重置，避免闪一帧旧状态）
   useLayoutEffect(() => {
     setIndex(0);
     setFinished(false);
@@ -74,7 +74,7 @@ export function ReviewView({ notes, now, userKey, onLocate, ...actions }: Props)
   const current = chosen.length === 0 ? null : (chosen[Math.min(index, chosen.length - 1)] ?? null);
   const currentId = current?.id ?? null;
 
-  // 打开有卡片的回顾页即记「今日已回顾」（托盘标记）；每翻到一张才记录这张的已回顾日期（节律加权用）
+  // 打开有笔记的回顾页即记「今日已回顾」（托盘标记）；每翻到一张才记录这张的已回顾日期（节律加权用）
   useEffect(() => {
     if (chosenKey.length === 0) return;
     markReviewDone(date);

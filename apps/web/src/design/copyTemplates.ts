@@ -17,7 +17,7 @@ export function weeklyRelativeLabel(weeksAgo: number): string {
 }
 
 export function weeklyHeatSummary(activeDays: number): string {
-  return `这一周有 ${activeDays} 天记录了卡片`;
+  return `这一周有 ${activeDays} 天记录了笔记`;
 }
 
 export function conflictCreatedAt(time: string): string {
@@ -33,25 +33,25 @@ export function conflictGroupLabel(count: number): string {
 }
 
 export function weeklyPicksHint(noteCount: number): string {
-  if (noteCount <= 3) return `这一周的 ${noteCount} 张卡片`;
-  return `从这一周 ${noteCount} 张卡片里抽 3 张重读`;
+  if (noteCount <= 3) return `这一周的 ${noteCount} 条笔记`;
+  return `从这一周 ${noteCount} 条笔记里抽 3 条重读`;
 }
 
 export function weeklyAllTab(noteCount: number): string {
-  return `全部 ${noteCount} 张`;
+  return `全部 ${noteCount} 条`;
 }
 
 export function weeklyAllHint(noteCount: number): string {
-  return `这一周写下的 ${noteCount} 张卡片，按时间倒序`;
+  return `这一周写下的 ${noteCount} 条笔记，按时间倒序`;
 }
 
 export function weeklyDayCount(count: number): string {
-  return `${count} 张卡片`;
+  return `${count} 条笔记`;
 }
 
 export function weeklyNotesHint(previousCount: number, isCurrent = true): string {
   const scope = isCurrent ? '上周' : '前一周';
-  return previousCount > 0 ? `${scope} ${previousCount} 张` : `${scope}没有记录`;
+  return previousCount > 0 ? `${scope} ${previousCount} 条` : `${scope}没有记录`;
 }
 
 export function weeklyCharsHint(avgChars: number): string {
@@ -59,7 +59,7 @@ export function weeklyCharsHint(avgChars: number): string {
 }
 
 export function weeklyPeakDayHint(weekday: string, count: number): string {
-  return `最多 ${weekday} · ${count} 张`;
+  return `最多 ${weekday} · ${count} 条`;
 }
 
 export function weeklyTopTagHint(name: string): string {
@@ -100,7 +100,7 @@ export function weeklyPickerLabel(relative: string): string {
 }
 
 export function weeklyPickerMeta(relative: string, count: number): string {
-  return `${relative} · ${count > 0 ? `${count} 张` : '没有卡片'}`;
+  return `${relative} · ${count > 0 ? `${count} 条` : '没有笔记'}`;
 }
 
 export function weeklyDayLabel(date: string, weekday: string, count: number): string {
@@ -112,15 +112,15 @@ export function weeklyDayFutureLabel(date: string, weekday: string): string {
 }
 
 export function weeklyDayAction(date: string, weekday: string): string {
-  return `${date} ${weekday}，点按查看当天卡片`;
+  return `${date} ${weekday}，点按查看当天笔记`;
 }
 
 export function reviewSubtitle(days: number, count: number): string {
-  return `${days} 天前的卡片里挑 ${count} 张`;
+  return `${days} 天前的笔记里挑 ${count} 条`;
 }
 
 export function reviewProgressLabel(index: number, total: number): string {
-  return `第 ${index + 1} 张，共 ${total} 张`;
+  return `第 ${index + 1} 条，共 ${total} 条`;
 }
 
 export function reviewAgeText(days: number): string {
@@ -132,11 +132,11 @@ export function reviewCharsLabel(chars: number): string {
 }
 
 export function reviewEmptyWait(days: number): string {
-  return `再等 ${days} 天，最早的一张就会出现在这里。`;
+  return `再等 ${days} 天，最早的一条就会出现在这里。`;
 }
 
 export function reviewDoneSummary(count: number, chars: number, oldestDays: number): string {
-  return `看了 ${count} 张，共 ${chars} 字 · 最早的一张写于 ${oldestDays} 天前`;
+  return `看了 ${count} 条，共 ${chars} 字 · 最早的一条写于 ${oldestDays} 天前`;
 }
 
 export function reviewAgeLabel(days: number): string {
@@ -144,11 +144,11 @@ export function reviewAgeLabel(days: number): string {
 }
 
 export function reviewCountLabel(count: number): string {
-  return `${count} 张`;
+  return `${count} 条`;
 }
 
 export function heatCellTitle(date: string, count: number): string {
-  return count > 0 ? `${date} · ${count} 张卡片` : `${date} · 没有记录`;
+  return count > 0 ? `${date} · ${count} 条笔记` : `${date} · 没有记录`;
 }
 
 const WEEKDAY_NAMES = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
@@ -160,20 +160,20 @@ export function dateWeekday(date: string): string {
 }
 
 export function dateFilterCount(count: number): string {
-  return count > 0 ? `${count} 张卡片` : '没有卡片';
+  return count > 0 ? `${count} 条笔记` : '没有笔记';
 }
 
 export function dateFilterSummary(date: string, count: number): string {
   return `${date} ${dateWeekday(date)} · ${dateFilterCount(count)}`;
 }
 
-/** 日签头计数：这一天写下的卡片则数（如 `3 则`） */
+/** 日签头计数：这一天写下的笔记则数（如 `3 则`） */
 export function dayFolioCount(count: number): string {
   return `${count} 则`;
 }
 
 export function heatCellAria(date: string, count: number, selected: boolean, selectable = count > 0): string {
-  const head = count > 0 ? `${date} ${dateWeekday(date)}，${count} 张卡片` : `${date} ${dateWeekday(date)}，没有记录`;
+  const head = count > 0 ? `${date} ${dateWeekday(date)}，${count} 条笔记` : `${date} ${dateWeekday(date)}，没有记录`;
   if (!selectable) return `${head}，不可筛选`;
   return selected ? `${head}，已筛选；再按一下取消` : `${head}；按一下筛选这一天`;
 }
@@ -221,16 +221,16 @@ export function statsMaxDayHint(date: string | null, now: number): string {
   return date ? `发生在 ${statsDateLabel(date, now)}` : '还没有记录';
 }
 
-export function statsAvgHint(maxDayChars: number): string {
-  return maxDayChars > 0 ? `单日最多 ${maxDayChars.toLocaleString('zh-CN')} 字` : '按卡片正文去空白计';
+export function statsAvgHint(): string {
+  return '按笔记正文去空白计';
 }
 
 export function statsHeatSummary(count: number, activeDays: number): string {
-  return `共 ${count.toLocaleString('zh-CN')} 张 · 活跃 ${activeDays} 天`;
+  return `共 ${count.toLocaleString('zh-CN')} 条 · 活跃 ${activeDays} 天`;
 }
 
 export function statsYearTotal(count: number, chars: number): string {
-  return `共 ${count.toLocaleString('zh-CN')} 张 · ${chars.toLocaleString('zh-CN')} 字`;
+  return `共 ${count.toLocaleString('zh-CN')} 条 · ${chars.toLocaleString('zh-CN')} 字`;
 }
 
 export function statsMonthLabel(year: number, month: number): string {
@@ -238,29 +238,29 @@ export function statsMonthLabel(year: number, month: number): string {
 }
 
 export function statsDayAria(month: number, day: number, count: number): string {
-  return count > 0 ? `${month}月${day}日，${count} 张卡片` : `${month}月${day}日，没有记录`;
+  return count > 0 ? `${month}月${day}日，${count} 条笔记` : `${month}月${day}日，没有记录`;
 }
 
 export function statsDayTip(month: number, day: number, count: number, chars: number): string {
   return count > 0
-    ? `${month}月${day}日 · ${count} 张 · ${chars.toLocaleString('zh-CN')} 字`
+    ? `${month}月${day}日 · ${count} 条 · ${chars.toLocaleString('zh-CN')} 字`
     : `${month}月${day}日 · 没有记录`;
 }
 
 export function statsBarTip(label: string, count: number, chars: number): string {
-  return count > 0 ? `${label} · ${count} 张 · ${chars.toLocaleString('zh-CN')} 字` : `${label} · 没有记录`;
+  return count > 0 ? `${label} · ${count} 条 · ${chars.toLocaleString('zh-CN')} 字` : `${label} · 没有记录`;
 }
 
 export function statsHourPeak(hour: number, count: number): string {
-  return count > 0 ? `最常在 ${hour} 点记录 · ${count.toLocaleString('zh-CN')} 张` : `最常在 ${hour} 点记录`;
+  return count > 0 ? `最常在 ${hour} 点记录 · ${count.toLocaleString('zh-CN')} 条` : `最常在 ${hour} 点记录`;
 }
 
 export function statsWeekdayPeak(label: string, count: number): string {
-  return count > 0 ? `最常在${label}记录 · ${count.toLocaleString('zh-CN')} 张` : `最常在${label}记录`;
+  return count > 0 ? `最常在${label}记录 · ${count.toLocaleString('zh-CN')} 条` : `最常在${label}记录`;
 }
 
 export function statsLengthMeta(count: number, total: number): string {
-  return total > 0 ? `${count} 张 · ${Math.round((count / total) * 100)}%` : '0 张';
+  return total > 0 ? `${count} 条 · ${Math.round((count / total) * 100)}%` : '0 条';
 }
 
 export function statsMonthDaysLabel(year: number, month: number): string {
@@ -268,11 +268,11 @@ export function statsMonthDaysLabel(year: number, month: number): string {
 }
 
 export function statsHourTip(hour: number, count: number): string {
-  return `${hour} 点 · ${count.toLocaleString('zh-CN')} 张`;
+  return `${hour} 点 · ${count.toLocaleString('zh-CN')} 条`;
 }
 
 export function statsWeekdayTip(label: string, count: number): string {
-  return `${label} · ${count.toLocaleString('zh-CN')} 张`;
+  return `${label} · ${count.toLocaleString('zh-CN')} 条`;
 }
 
 export function tagComposerHint(tagName: string): string {
@@ -280,15 +280,15 @@ export function tagComposerHint(tagName: string): string {
 }
 
 export function randomHeroText(total: number): string {
-  return `从 ${total} 张卡片里随机翻一张旧卡片。`;
+  return `从 ${total} 条笔记里随机翻一条。`;
 }
 
 export function tagRenamePreview(count: number, merge: boolean): string {
-  return merge ? `将把 ${count} 张卡片上的这个标签合并到目标标签` : `将改写 ${count} 张卡片上的标签`;
+  return merge ? `将把 ${count} 条笔记上的这个标签合并到目标标签` : `将改写 ${count} 条笔记上的标签`;
 }
 
 export function tagMovePreview(count: number, tagCount: number): string {
-  return tagCount > 1 ? `将改写 ${count} 张卡片上的 ${tagCount} 个标签` : `将改写 ${count} 张卡片上的标签`;
+  return tagCount > 1 ? `将改写 ${count} 条笔记上的 ${tagCount} 个标签` : `将改写 ${count} 条笔记上的标签`;
 }
 
 export function tagDeleteIncludeChildren(count: number): string {
@@ -296,17 +296,17 @@ export function tagDeleteIncludeChildren(count: number): string {
 }
 
 export function tagDeleteEmptyWarning(count: number): string {
-  return `其中 ${count} 张卡片会变成空白。`;
+  return `其中 ${count} 条笔记会变成空白。`;
 }
 
 export function tagDeletedToast(count: number): string {
-  return count > 0 ? `已移除标签，改写了 ${count} 张卡片` : '已移除标签';
+  return count > 0 ? `已移除标签，改写了 ${count} 条笔记` : '已移除标签';
 }
 
 export function tagCountSummary(count: number, scope: 'subtree' | 'self' | 'leaf'): string {
-  if (scope === 'subtree') return `${count} 张卡片（含子标签）`;
-  if (scope === 'self') return `${count} 张卡片（仅此标签）`;
-  return `${count} 张卡片`;
+  if (scope === 'subtree') return `${count} 条笔记（含子标签）`;
+  if (scope === 'self') return `${count} 条笔记（仅此标签）`;
+  return `${count} 条笔记`;
 }
 
 export function storageClearedCache(count: number): string {
@@ -331,7 +331,7 @@ export function trashDaysLeftText(days: number): string {
 }
 
 export function trashClearConfirmText(count: number): string {
-  return `确定清空回收站中的 ${count} 张笔记吗？清空后不可恢复。`;
+  return `确定清空回收站中的 ${count} 条笔记吗？清空后不可恢复。`;
 }
 
 export function tagExported(filename: string): string {
@@ -339,7 +339,7 @@ export function tagExported(filename: string): string {
 }
 
 export function flomoImported(count: number, images = 0, failed = 0): string {
-  const base = images > 0 ? `已导入 ${count} 张卡片（含 ${images} 张图片）` : `已导入 ${count} 张卡片`;
+  const base = images > 0 ? `已导入 ${count} 条笔记（含 ${images} 张图片）` : `已导入 ${count} 条笔记`;
   return failed > 0 ? `${base}；${failed} 张图片处理失败未导入` : base;
 }
 
@@ -350,11 +350,11 @@ export function flomoSkippedSummary(skipped: Array<{ reason: string }>): string 
 }
 
 export function flomoImagesIgnored(count: number): string {
-  return `有 ${count} 张图片未随卡片导入（来自 HTML 单文件、远程地址、重复卡片或缺文件）`;
+  return `有 ${count} 张图片未随笔记导入（来自 HTML 单文件、远程地址、重复笔记或缺文件）`;
 }
 
 export function flomoImagesReady(count: number): string {
-  return `将随卡片导入 ${count} 张图片`;
+  return `将随笔记导入 ${count} 张图片`;
 }
 
 export function flomoMore(count: number): string {
@@ -366,7 +366,7 @@ export function topicDeletedToast(name: string): string {
 }
 
 export function topicSummary(count: number): string {
-  return `只读查询视图 · ${count} 张卡片`;
+  return `保存的搜索 · ${count} 条笔记`;
 }
 
 /** 顶栏同步状态文案：协议过旧 / 仅本机 / 离线待同步 / 同步中 / 待同步 / 已同步 */
@@ -375,16 +375,16 @@ export function lengthLimitOver(current?: number): string {
   return typeof current === 'number' ? `正文最多 ${HARD_LENGTH_LIMIT} 字，当前 ${current} 字。` : `正文最多 ${HARD_LENGTH_LIMIT} 字。`;
 }
 
-/** 卡片标签跳转按钮的 title */
+/** 笔记标签跳转按钮的 title */
 
 export function tagLinkTitle(name: string): string {
   return `查看标签 #${name}`;
 }
 
-/** 卡片图片缩略图的无障碍名称 */
+/** 笔记图片缩略图的无障碍名称 */
 
 export function trashOnlyHome(count: number): string {
-  return `时间线里暂时没有卡片，回收站里还有 ${count} 张。`;
+  return `时间线里暂时没有笔记，回收站里还有 ${count} 条。`;
 }
 
 /** 搜索结果计数行 */
@@ -395,11 +395,11 @@ export function searchResultSummary(count: number, tag: string | null | undefine
 }
 
 export function capsulesHint(count: number): string {
-  return `时间胶囊 · ${count} 张封存中`;
+  return `时间胶囊 · ${count} 条封存中`;
 }
 
 export function onThisDayHint(count: number): string {
-  return `那年今日 · ${count} 张`;
+  return `那年今日 · ${count} 条`;
 }
 
 export function historySavedAtLabel(ts: number): string {
@@ -515,7 +515,7 @@ export function updateProgressAria(percent: number | null, downloaded: number, t
 }
 
 export function tagSelectHeader(count: number): string {
-  return `已选择了 ${count} 条笔记`;
+  return `已选择 ${count} 条笔记`;
 }
 
 export function tagAddedMany(count: number, name: string): string {

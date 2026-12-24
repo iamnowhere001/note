@@ -41,12 +41,12 @@ test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0
   test('默认关闭且缺密钥时不能开启；填好密钥后可开启、测试连接、漫步按需批注并清除缓存', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
-    await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧卡片时才发现很多想法早就写过。');
-    await sendNote(page, '#读书 重读《卡片笔记写作法》：旧卡片愿意回头看才算数，记下来只是开始。');
+    await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧笔记时才发现很多想法早就写过。');
+    await sendNote(page, '#读书 重读《卡片笔记写作法》：旧笔记愿意回头看才算数，记下来只是开始。');
 
     const bodies = await mockChatEndpoint(page, (body) => {
       if (body.includes('连接正常')) return '连接正常';
-      return '「换个角度想：旧卡片为什么值得回头？」\n这是第二行解释，不应显示。';
+      return '「换个角度想：旧笔记为什么值得回头？」\n这是第二行解释，不应显示。';
     });
 
     const dialog = await openSmartSettings(page);
@@ -87,7 +87,7 @@ test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0
     expect(bodies).toHaveLength(1);
     expect(bodies[0]).toContain('连接正常');
 
-    // 关闭设置，进入随机漫步：大模型批注按钮出现；点击后请求模板含当前卡片、显示模型批注并写本机缓存
+    // 关闭设置，进入随机漫步：大模型批注按钮出现；点击后请求模板含当前笔记、显示模型批注并写本机缓存
     await page.keyboard.press('Escape');
     await page.evaluate(() => {
       sessionStorage.removeItem('note.walk.session');
@@ -99,14 +99,14 @@ test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0
     await page.getByRole('button', { name: '开始漫步', exact: true }).click();
     const muse = page.locator('.walk-muse');
     await expect(muse.locator('.walk-muse-badge')).toHaveText('本机提示');
-    // 首次点击先进发送预览：不立即外发；确认后才请求模板含当前卡片、显示模型批注并写本机缓存 v2
+    // 首次点击先进发送预览：不立即外发；确认后才请求模板含当前笔记、显示模型批注并写本机缓存 v2
     await muse.getByRole('button', { name: '请它批注' }).click();
     await expect(muse).toContainText('会发送给 DeepSeek（deepseek-flash）：');
-    await expect(muse).toContainText('这张卡片（约');
+    await expect(muse).toContainText('这条笔记（约');
     expect(bodies).toHaveLength(1);
     await muse.getByRole('button', { name: '发送并批注' }).click();
     await expect(muse.locator('.walk-muse-badge')).toHaveText('大模型批注');
-    await expect(muse).toContainText('换个角度想：旧卡片为什么值得回头？');
+    await expect(muse).toContainText('换个角度想：旧笔记为什么值得回头？');
     await expect(muse).not.toContainText('第二行解释');
     expect(bodies).toHaveLength(2);
     expect(bodies[1]).toContain('卡片笔记写作法');
@@ -176,7 +176,7 @@ test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0
     const errors = trackErrors(page);
     await waitReady(page);
     await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数。');
-    await sendNote(page, '#读书 重读《卡片笔记写作法》：旧卡片愿意回头看才算数。');
+    await sendNote(page, '#读书 重读《卡片笔记写作法》：旧笔记愿意回头看才算数。');
     await sendNote(page, '#产品 本地优先意味着点发送就落库，不等网络。');
 
     const bodies = await mockChatEndpoint(page, () =>

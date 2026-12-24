@@ -7,7 +7,7 @@ export interface SortNode {
   segment: string;
   icon: string | null;
   pinned: boolean;
-  /** 自身及子标签下的去重卡片数（沿用标签树的计数口径，供排序时对照） */
+  /** 自身及子标签下的去重笔记数（沿用标签树的计数口径，供排序时对照） */
   totalCount: number;
   children: SortNode[];
 }
@@ -25,7 +25,7 @@ export function toSortTree(nodes: TagNode[]): SortNode[] {
   }));
 }
 
-/** 默认排序：按卡片数倒序、名称升序；忽略已有自定义顺序（置顶不影响顺序） */
+/** 默认排序：按笔记数倒序、名称升序；忽略已有自定义顺序（置顶不影响顺序） */
 export function defaultSortTree(nodes: TagNode[]): SortNode[] {
   return [...nodes]
     .sort((a, b) => b.totalCount - a.totalCount || a.name.localeCompare(b.name, 'zh-CN'))

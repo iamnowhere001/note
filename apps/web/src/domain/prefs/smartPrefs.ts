@@ -38,7 +38,7 @@ function writeFlag(key: string, enabled: boolean, storage: SmartStorage | null):
   notify();
 }
 
-/** 卡片联想（想起另一张）开关：默认开启；只有明确存了 'off' 才关闭；存储异常回退开启 */
+/** 笔记联想（想起另一张）开关：默认开启；只有明确存了 'off' 才关闭；存储异常回退开启 */
 export function readRelatedEnabled(storage: SmartStorage | null = defaultStorage()): boolean {
   return readOn(RELATED_KEY, storage);
 }
@@ -56,7 +56,7 @@ export function writeWalkGuideEnabled(enabled: boolean, storage: SmartStorage | 
   writeFlag(WALK_GUIDE_KEY, enabled, storage);
 }
 
-/** 订阅智能开关变化（设置页切换后，已渲染的卡片与漫步页立即隐藏/显示入口） */
+/** 订阅智能开关变化（设置页切换后，已渲染的笔记与漫步页立即隐藏/显示入口） */
 export function subscribeSmartPrefs(listener: () => void): () => void {
   listeners.add(listener);
   return () => {

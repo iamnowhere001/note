@@ -1,4 +1,4 @@
-/** flomo 导出 HTML → 卡片（时间、正文、标签、图片引用）；结构不匹配的条目跳过并记录原因。 */
+/** flomo 导出 HTML → 笔记（时间、正文、标签、图片引用）；结构不匹配的条目跳过并记录原因。 */
 import { graphemeLength, HARD_LENGTH_LIMIT } from '@note/core';
 import { findAll, findFirst, hasClass, parseHtml, textOf, type HtmlElement, type HtmlNode } from './flomo-html.ts';
 
@@ -10,13 +10,13 @@ export interface FlomoImage {
 }
 
 export interface FlomoCard {
-  /** 卡片原始创建时间（毫秒时间戳，按本地时区解释 flomo 的墙上时间） */
+  /** 笔记原始创建时间（毫秒时间戳，按本地时区解释 flomo 的墙上时间） */
   createdAt: number;
   /** flomo 原始时间文本 */
   dateText: string;
   /** 纯文本正文，保留内联 #标签 */
   content: string;
-  /** 卡片内图片（按出现顺序） */
+  /** 笔记内图片（按出现顺序） */
   images: FlomoImage[];
 }
 
@@ -28,7 +28,7 @@ export interface FlomoSkip {
 export interface FlomoHtmlResult {
   cards: FlomoCard[];
   skipped: FlomoSkip[];
-  /** memo 内 img 标签总数（含跳过/重复卡片） */
+  /** memo 内 img 标签总数（含跳过/重复笔记） */
   imageCount: number;
   containers: number;
 }
@@ -136,7 +136,7 @@ export function parseFlomoDate(raw: string): number | null {
 
 /**
  * 解析单个 flomo 导出 HTML 文档。
- * `resolveImage` 可选：把卡片图片的 src 解析为归档内路径（ZIP 导入时传入）；缺省或返回 null 记为未解析。
+ * `resolveImage` 可选：把笔记图片的 src 解析为归档内路径（ZIP 导入时传入）；缺省或返回 null 记为未解析。
  */
 export function parseFlomoHtml(
   html: string,

@@ -21,7 +21,7 @@ export function tauriInvoke<T>(cmd: string, args?: Record<string, unknown>): Pro
   return internals.invoke<T>(cmd, args);
 }
 
-/** 卡片链接：桌面端用 `note://note/<id>` 深链（点击唤起应用并定位卡片），Web 端保持原页面 URL。 */
+/** 笔记链接：桌面端用 `note://note/<id>` 深链（点击唤起应用并定位笔记），Web 端保持原页面 URL。 */
 export function noteLink(id: string): string {
   if (isTauri()) return `note://note/${encodeURIComponent(id)}`;
   return `${location.origin}${location.pathname}#/note/${encodeURIComponent(id)}`;

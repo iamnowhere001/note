@@ -1,4 +1,4 @@
-/** 附件上传队列与懒加载缓存（先传文件再推卡片；落盘前按 SHA-256 校验） */
+/** 附件上传队列与懒加载缓存（先传文件再推笔记；落盘前按 SHA-256 校验） */
 import { downloadFile, uploadFile } from '../api/api.ts';
 import { readAutoLoadImages } from '../domain/prefs/networkPrefs.ts';
 import { COPY } from '../design/copy.ts';

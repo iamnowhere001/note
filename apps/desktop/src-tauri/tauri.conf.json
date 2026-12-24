@@ -71,7 +71,7 @@
       "icons/icon.icns"
     ],
     "category": "Productivity",
-    "shortDescription": "本地优先卡片笔记",
+    "shortDescription": "本地优先笔记",
     "createUpdaterArtifacts": true
   }
 }

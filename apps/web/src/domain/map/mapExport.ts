@@ -1,5 +1,5 @@
 /**
- * 认知地图导出（M59-01）：把当前地形生成为一张可独立打开的 SVG 海报（纯函数，可单测）。
+ * 认知地图导出（M59-01）：把当前地形生成为一条可独立打开的 SVG 海报（纯函数，可单测）。
  * 颜色与字体由调用方从 `--map-*` 令牌读取后传入，不硬编码色值、不联网。
  */
 import { shortMapName } from '../../design/mapCopy.ts';
@@ -120,7 +120,7 @@ function posterNode(
   const pillX = region.x - width / 2;
   const pillY = above ? region.y - LABEL_HEIGHT - 14 : region.y + 15;
   const glowR = 22 + 30 * region.height;
-  const tip = `${name}：${region.count} 张卡片，占 ${Math.round(region.share * 100)}%`;
+  const tip = `${name}：${region.count} 条笔记，占 ${Math.round(region.share * 100)}%`;
   return [
     `<g>`,
     `<title>${esc(tip)}</title>`,

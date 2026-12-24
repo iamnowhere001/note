@@ -6,7 +6,7 @@ export interface DayAggregate {
   chars: number;
 }
 
-/** 按本地创建日期聚合未删除卡片的条数与字数 */
+/** 按本地创建日期聚合未删除笔记的条数与字数 */
 export function dayAggregates(notes: NoteView[]): Map<string, DayAggregate> {
   const map = new Map<string, DayAggregate>();
   for (const n of activeNotes(notes)) {
@@ -48,7 +48,7 @@ export interface OverviewStats {
   maxDayCountDate: string | null;
   maxDayChars: number;
   maxDayCharsDate: string | null;
-  /** 平均每条卡片字数（四舍五入） */
+  /** 平均每条笔记字数（四舍五入） */
   avgChars: number;
   firstDate: string | null;
   latestDate: string | null;
@@ -248,7 +248,7 @@ export const LENGTH_BUCKETS: ReadonlyArray<{ key: LengthBucketKey; max: number }
   { key: 'gt600', max: Number.POSITIVE_INFINITY },
 ];
 
-/** 卡片字数分桶：50 字内 / 51–150 / 151–300 / 301–600 / 600 以上 */
+/** 笔记字数分桶：50 字内 / 51–150 / 151–300 / 301–600 / 600 以上 */
 export function lengthSeries(notes: NoteView[]): Array<{ key: LengthBucketKey; count: number }> {
   const counts = LENGTH_BUCKETS.map(() => 0);
   for (const n of activeNotes(notes)) {

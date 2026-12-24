@@ -60,7 +60,7 @@ describe('时间线分组与置顶', () => {
     expect(groups[0]!.folio?.title).toBe('今天');
   });
 
-  it('置顶卡片只出现在置顶区；已删除卡片不出现在时间线', () => {
+  it('置顶笔记只出现在置顶区；已删除笔记不出现在时间线', () => {
     const notes = [
       note('a', { createdAt: NOW - 3 * DAY }),
       note('b', { pinned: true, createdAt: NOW - 2 * DAY }),
@@ -77,17 +77,17 @@ describe('时间线分组与置顶', () => {
 });
 
 describe('统计与标签', () => {
-  it('统计只算未删除卡片；字数去除空白；记录天数按自然日去重', () => {
+  it('统计只算未删除笔记；字数去除空白；记录天数按自然日去重', () => {
     const notes = [
       note('a', { content: '你好 世界\nabcd' }),
-      note('b', { content: '第二张', createdAt: NOW - DAY }),
-      note('c', { content: '第三张', createdAt: NOW - 2 * DAY }),
+      note('b', { content: '第二条', createdAt: NOW - DAY }),
+      note('c', { content: '第三条', createdAt: NOW - 2 * DAY }),
       note('d', { content: '已删除', createdAt: NOW - 5 * DAY, deletedAt: NOW }),
     ];
     expect(computeStats(notes)).toEqual({ total: 3, chars: 8 + 3 + 3, days: 3 });
   });
 
-  it('标签计数：同卡片内重复标签只计一次；按次数倒序', () => {
+  it('标签计数：同笔记内重复标签只计一次；按次数倒序', () => {
     const notes = [
       note('a', { content: '#读书/认知 第一条 #灵感 #读书/认知' }),
       note('b', { content: '第二条 #读书/认知 #＃不存在' }),
@@ -115,8 +115,8 @@ describe('搜索（本地优先）', () => {
     note('a', { content: '今天 睡眠障碍 又犯了 #健康', createdAt: NOW - 1000 }),
     note('b', { content: '睡眠和障碍是两件事', createdAt: NOW - 2000 }),
     note('c', { content: 'Sleep quality #健康', createdAt: NOW - 3000, pinned: true }),
-    note('d', { content: '带图的睡眠卡片', createdAt: NOW - 4 * DAY, attachmentIds: ['11111111-1111-7111-8111-111111111111'] }),
-    note('e', { content: '已删除的睡眠卡片', createdAt: NOW - 5000, deletedAt: NOW }),
+    note('d', { content: '带图的睡眠笔记', createdAt: NOW - 4 * DAY, attachmentIds: ['11111111-1111-7111-8111-111111111111'] }),
+    note('e', { content: '已删除的睡眠笔记', createdAt: NOW - 5000, deletedAt: NOW }),
   ];
 
   it('解析筛选语法', () => {
@@ -130,7 +130,7 @@ describe('搜索（本地优先）', () => {
     });
   });
 
-  it('空查询返回空结果；全文为 AND 子串匹配，不返回已删除卡片', () => {
+  it('空查询返回空结果；全文为 AND 子串匹配，不返回已删除笔记', () => {
     expect(searchNotes(notes, '   ')).toEqual([]);
     expect(searchNotes(notes, '睡眠').map((h) => h.note.id)).toEqual(['a', 'b', 'd']);
     expect(searchNotes(notes, '睡眠 障碍').map((h) => h.note.id)).toEqual(['a', 'b']);
@@ -179,7 +179,7 @@ describe('热力图 / 月度 / 随机 / 回顾范围', () => {
     expect(weeks[9]?.monthLabel).toBe('12月');
   });
 
-  it('按本地创建日期筛选未删除卡片；日期键必须是真实日历日', () => {
+  it('按本地创建日期筛选未删除笔记；日期键必须是真实日历日', () => {
     const ns = [
       note('a', { createdAt: NOW }),
       note('b', { createdAt: NOW + 1000 }),
@@ -217,7 +217,7 @@ describe('热力图 / 月度 / 随机 / 回顾范围', () => {
   });
 });
 
-describe('卡片元信息与标签页输入（M1-08）', () => {
+describe('笔记元信息与标签页输入（M1-08）', () => {
   it('noteCharCount 去除空白统计字符数', () => {
     expect(noteCharCount('你好 世界\nabcd')).toBe(8);
     expect(noteCharCount('  \n\t ')).toBe(0);
@@ -234,7 +234,7 @@ describe('卡片元信息与标签页输入（M1-08）', () => {
     expect(formatMonthDayTime(new Date(2025, 0, 9, 8, 5).getTime(), NOW)).toBe('2025年1月9日 08:05');
   });
 
-  it('appendTagIfMissing 在标签页写卡片时自动补当前标签', () => {
+  it('appendTagIfMissing 在标签页写笔记时自动补当前标签', () => {
     expect(appendTagIfMissing('帕金森定律', '破局/帕金森定律')).toBe('帕金森定律 #破局/帕金森定律');
     expect(appendTagIfMissing('已经写了 #破局/帕金森定律', '破局/帕金森定律')).toBe('已经写了 #破局/帕金森定律');
     expect(appendTagIfMissing('写了子标签 #破局/帕金森定律/案例', '破局/帕金森定律')).toBe('写了子标签 #破局/帕金森定律/案例');
@@ -245,7 +245,7 @@ describe('卡片元信息与标签页输入（M1-08）', () => {
     expect(appendTagIfMissing('#', '灵感')).toBe('#灵感');
   });
 
-  it('searchNotes 的 before 上界按本地次日零点计算（含当天全部卡片、不含次日）', () => {
+  it('searchNotes 的 before 上界按本地次日零点计算（含当天全部笔记、不含次日）', () => {
     const notes = [
       { id: 'd14', content: '睡眠', createdAt: new Date(2026, 11, 14, 23, 59).getTime(), pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] },
       { id: 'd15', content: '睡眠', createdAt: new Date(2026, 11, 15, 0, 0).getTime(), pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] },
@@ -278,7 +278,7 @@ describe('主页面参考 flomo（M4-06）', () => {
     expect(sum.body).toBe('沉没成本，不是成本！');
   });
 
-  it('splitCardTags 纯标签卡片正文为空，重复标签去重保序', () => {
+  it('splitCardTags 纯标签笔记正文为空，重复标签去重保序', () => {
     const only = splitCardTags('#灵感');
     expect(only.body).toBe('');
     expect(only.tags.map((t) => t.name)).toEqual(['灵感']);
@@ -316,7 +316,7 @@ describe('侧栏统计口径（M4-03）', () => {
 });
 
 describe('设置 · 本机数据概况', () => {
-  it('未删除卡片、回收站卡片与引用图片数分别统计', () => {
+  it('未删除笔记、回收站笔记与引用图片数分别统计', () => {
     const notes = [
       note('a', { attachmentIds: ['x', 'y'] }),
       note('b'),

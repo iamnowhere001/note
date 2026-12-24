@@ -1,4 +1,4 @@
-/** 桌面端 `note://note/<id>` 深链：挂载时与收到唤醒事件时取走待定位卡片 ID 并跳转到该卡片。 */
+/** 桌面端 `note://note/<id>` 深链：挂载时与收到唤醒事件时取走待定位笔记 ID 并跳转到该笔记。 */
 import { useEffect, useRef } from 'react';
 import { isTauri, tauriInvoke, tauriListen } from '../app/tauri.ts';
 

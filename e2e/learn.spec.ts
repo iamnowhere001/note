@@ -9,7 +9,7 @@ async function seriousViolations(page: import('@playwright/test').Page) {
 }
 
 test.describe('学习 · 九讲', () => {
-  test('侧栏学习入口：三卷九讲地图、讲义桥接、写卡片回到时间线', async ({ page }) => {
+  test('侧栏学习入口：三卷九讲地图、讲义桥接、写笔记回到时间线', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
     await sendNote(page, '#学习 用 ICAP 框架复盘：摘抄只是主动层，建构要写自己的例子。');
@@ -23,7 +23,7 @@ test.describe('学习 · 九讲', () => {
     await expect(page).toHaveURL(/#\/learn\/icap$/);
     await expect(page.locator('.learn-lesson-title')).toHaveText('ICAP 框架');
 
-    // 桥接：命中的用户卡片与高亮词
+    // 桥接：命中的用户笔记与高亮词
     const bridgeItem = page.locator('.learn-bridge-item').first();
     await expect(bridgeItem).toContainText('摘抄只是主动层');
     await expect(bridgeItem.locator('.learn-mark').first()).toBeVisible();
@@ -38,7 +38,7 @@ test.describe('学习 · 九讲', () => {
     const progress = await page.evaluate(() => localStorage.getItem('note.learn.progress'));
     expect(progress).toContain('icap');
 
-    // 写一张卡片：自动带 #学习 标签，回到时间线
+    // 写一条笔记：自动带 #学习 标签，回到时间线
     await page.locator('.learn-write-input').fill('用自己的话讲一遍，再找人讨论。');
     await page.locator('.learn-write button[type="submit"]').click();
     await expect(page.locator('.learn-write-status')).toContainText(COPY.learnWriteDone);

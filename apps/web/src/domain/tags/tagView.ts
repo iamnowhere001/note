@@ -72,12 +72,12 @@ function compareId(a: NoteView, b: NoteView): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
-/** 卡片参与排序的时间：编辑时间排序取 updatedAt（缺省回退 createdAt） */
+/** 笔记参与排序的时间：编辑时间排序取 updatedAt（缺省回退 createdAt） */
 export function noteSortTime(note: NoteView, sort: TagSort): number {
   return sort.startsWith('updated') ? (note.updatedAt ?? note.createdAt) : note.createdAt;
 }
 
-/** 按标签页排序方式排卡片（不修改入参） */
+/** 按标签页排序方式排笔记（不修改入参） */
 export function sortTagNotes<T extends NoteView>(notes: T[], sort: TagSort): T[] {
   return [...notes].sort((a, b) => {
     if (sort === 'created-desc') return b.createdAt - a.createdAt || compareId(a, b);
@@ -98,7 +98,7 @@ export function splitPinnedBySort<T extends NoteView>(notes: T[], sort: TagSort)
   };
 }
 
-/** 按排序后的时间戳分组：创建时间排序按创建日，编辑时间排序按最后编辑日，避免同日卡片被拆开 */
+/** 按排序后的时间戳分组：创建时间排序按创建日，编辑时间排序按最后编辑日，避免同日笔记被拆开 */
 export function groupNotesBySort<T extends NoteView>(sorted: T[], now: number, sort: TagSort): DayGroup<T>[] {
   const groups: DayGroup<T>[] = [];
   for (const note of sorted) {
@@ -111,7 +111,7 @@ export function groupNotesBySort<T extends NoteView>(sorted: T[], now: number, s
   return groups;
 }
 
-/** 标签页卡片：精确贴本标签或子标签的有效卡片，排除回收站 */
+/** 标签页笔记：精确贴本标签或子标签的有效笔记，排除回收站 */
 export function filterTagNotes<T extends NoteView>(notes: T[], tagKey: string): T[] {
   const key = tagNameKey(tagKey);
   return notes.filter(
@@ -126,7 +126,7 @@ export interface TagAddChange {
   after: string;
 }
 
-/** 批量添加标签的纯计划：标签名非法返回空；已带该标签（或子标签）的卡片跳过，不产生无意义编辑 */
+/** 批量添加标签的纯计划：标签名非法返回空；已带该标签（或子标签）的笔记跳过，不产生无意义编辑 */
 export function planAddTag(notes: ReadonlyArray<{ id: string; content: string }>, tagNameInput: string): TagAddChange[] {
   const name = tagNameInput.trim().replace(/^#+/u, '').trim();
   if (!isValidTagName(name)) return [];

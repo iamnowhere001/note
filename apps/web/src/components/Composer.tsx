@@ -25,7 +25,7 @@ interface Props {
   draftKey?: string;
   /** 标签补全候选（按常用/最近排序） */
   tags?: TagCandidate[];
-  /** @memo 提及候选（最近可见卡片，按时间倒序） */
+  /** @memo 提及候选（最近可见笔记，按时间倒序） */
   mentionNotes?: MentionTarget[];
   /** PWA share target 预填文本：写入草稿与输入框并聚焦 */
   prefill?: string | null;

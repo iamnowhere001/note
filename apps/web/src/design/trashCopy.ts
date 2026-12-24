@@ -12,7 +12,7 @@ export const TRASH_COPY = {
   trashExpired: '已到期，等待清理',
   trashEmpty: '回收站是空的。',
   trashEmptyHint: '删掉的笔记会先来到这里，30 天内都可以恢复。',
-  trashSub: '在回收站中超过 30 天的笔记将会自动删除；期间可以恢复。',
-  trashRestoredRemote: '这张笔记已在另一台设备恢复，已放回时间线。',
+  trashSub: '在回收站中超过 30 天的笔记会自动删除，期间仍可恢复。',
+  trashRestoredRemote: '这条笔记已在另一台设备恢复，已放回时间线。',
   trashPurgeUnsupported: '当前服务器版本暂不支持立即彻底删除，笔记已放回回收站；升级服务器后可再试。',
 } as const;

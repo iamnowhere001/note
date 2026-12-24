@@ -128,7 +128,7 @@ export function StatsView({
     { label: COPY.statsDays, value: overview.days, unit: COPY.unitDays, hint: statsDaysHint(overview.firstDate, now) },
     { label: COPY.statsStreak, value: overview.currentStreak, unit: COPY.unitDays, hint: statsStreakHint(overview.longestStreak) },
     { label: COPY.statsMaxDay, value: overview.maxDayCount, unit: COPY.unitNotes, hint: statsMaxDayHint(overview.maxDayCountDate, now) },
-    { label: COPY.statsAvg, value: overview.avgChars, unit: COPY.unitChars, hint: statsAvgHint(overview.maxDayChars) },
+    { label: COPY.statsAvg, value: overview.avgChars, unit: COPY.unitChars, hint: statsAvgHint() },
   ];
 
   return (

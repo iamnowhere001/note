@@ -5,7 +5,7 @@ export const TAG_DELETE_COPY = {
   tagDeleteWithNotes: '删除标签和笔记',
   tagRemoveTitle: '从笔记中移除标签',
   tagRemoveConfirm: '确定移除',
-  tagDeleteNotesTitle: '删除标签及笔记',
+  tagDeleteNotesTitle: '删除标签和笔记',
   tagDeleteNotesConfirm: '确定删除',
 } as const;
 
@@ -18,5 +18,5 @@ export function tagDeleteNotesHint(name: string, count: number): string {
 }
 
 export function tagDeleteNotesToast(count: number): string {
-  return `已删除标签，${count} 张卡片移入回收站`;
+  return `已删除标签，${count} 条笔记移入回收站`;
 }

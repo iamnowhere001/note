@@ -1,7 +1,7 @@
 /**
  * 设置 · 笔记去重（纯逻辑，无 IO）。
- * 口径：未删除、无冲突、非时间胶囊的普通卡片，创建时间相同且正文相同（换行统一、去首尾空白）即视为重复。
- * 每组保留一张信息最全的卡片（优先已同步，其次置顶、附件数、最近更新），其余移入回收站；附件取并集、置顶取或。
+ * 口径：未删除、无冲突、非时间胶囊的普通笔记，创建时间相同且正文相同（换行统一、去首尾空白）即视为重复。
+ * 每组保留一张信息最全的笔记（优先已同步，其次置顶、附件数、最近更新），其余移入回收站；附件取并集、置顶取或。
  */
 import { MAX_ATTACHMENTS } from '@note/core';
 
@@ -26,10 +26,10 @@ export interface DuplicateGroup {
   key: string;
   keeperId: string;
   duplicateIds: string[];
-  /** 组内卡片总数（含保留卡片） */
+  /** 组内笔记总数（含保留笔记） */
   count: number;
   createdAt: number;
-  /** 保留卡片的原始正文（预览用） */
+  /** 保留笔记的原始正文（预览用） */
   content: string;
   /** 合并后的置顶状态 */
   pinned: boolean;
@@ -41,7 +41,7 @@ export interface DedupePlan {
   groups: DuplicateGroup[];
   groupCount: number;
   duplicateCount: number;
-  /** 参与去重检查的普通卡片数 */
+  /** 参与去重检查的普通笔记数 */
   scannedCount: number;
 }
 
@@ -69,7 +69,7 @@ export interface DedupeKeeperPatch {
 }
 
 export interface DedupeUndo {
-  /** 本次清理写入回收站的时间戳：撤销时只恢复仍停在这一批的卡片 */
+  /** 本次清理写入回收站的时间戳：撤销时只恢复仍停在这一批的笔记 */
   deletedAt: number;
   duplicateIds: string[];
   keeperPatches: DedupeKeeperPatch[];
@@ -77,7 +77,7 @@ export interface DedupeUndo {
 
 export interface DuplicateCleanupResult {
   ok: boolean;
-  /** 实际有卡片被移入回收站的重复组数 */
+  /** 实际有笔记被移入回收站的重复组数 */
   groups: number;
   removed: number;
   undo: DedupeUndo | null;
@@ -134,7 +134,7 @@ function mergeAttachmentIds(members: DedupeNote[], keeper: DedupeNote): string[]
   return out;
 }
 
-/** 扫描普通卡片并生成去重计划（不写库） */
+/** 扫描普通笔记并生成去重计划（不写库） */
 export function planDedupe(notes: DedupeNote[]): DedupePlan {
   const buckets = new Map<string, DedupeNote[]>();
   let scannedCount = 0;

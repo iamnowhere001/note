@@ -38,7 +38,7 @@ const SALT_PREFIX = 'note.review.salt.';
 const REMINDED_PREFIX = 'note.review.reminded.';
 const DONE_PREFIX = 'note.review.done.';
 const SEEN_KEY = 'note.review.seen';
-/** 每张卡片最多保留的已回顾日期数（只用于节律加权，旧日期影响很小） */
+/** 每张笔记最多保留的已回顾日期数（只用于节律加权，旧日期影响很小） */
 export const MAX_SEEN_DATES = 8;
 export const MAX_SEEN_NOTES = 5000;
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -91,7 +91,7 @@ export function writeReviewPrefs(prefs: ReviewPrefs, storage: PrefsStorage | nul
   try {
     storage.setItem(PREFS_KEY, JSON.stringify(normalizeReviewPrefs(prefs)));
   } catch {
-    // 配额不足时忽略偏好持久化，不影响卡片数据
+    // 配额不足时忽略偏好持久化，不影响笔记数据
   }
   for (const listener of [...listeners]) listener();
 }
@@ -188,7 +188,7 @@ export function readReviewedDates(storage: PrefsStorage | null = defaultStorage(
   }
 }
 
-/** 记录今天在回顾页看到的卡片：按日期去重、每张保留最近若干次，并顺便清理最久未回顾的旧条目 */
+/** 记录今天在回顾页看到的笔记：按日期去重、每张保留最近若干次，并顺便清理最久未回顾的旧条目 */
 export function recordReviewed(
   date: string,
   noteIds: readonly string[],
@@ -214,7 +214,7 @@ export function recordReviewed(
     }
     storage.setItem(SEEN_KEY, JSON.stringify(map));
   } catch {
-    // 配额不足或存储不可用时忽略：已回顾记录只影响节律加权，不影响卡片数据
+    // 配额不足或存储不可用时忽略：已回顾记录只影响节律加权，不影响笔记数据
   }
 }
 

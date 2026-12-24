@@ -1,4 +1,4 @@
-/** 账号、健康检查、配对链接与用量：设置页登录/初始化/改密/删号与服务器卡片使用的接口。 */
+/** 账号、健康检查、配对链接与用量：设置页登录/初始化/改密/删号与服务器笔记使用的接口。 */
 import { PROTOCOL_VERSION } from '@note/core';
 import { clearDesktopToken, saveDesktopToken } from './desktopToken.ts';
 import { isTauri } from '../app/tauri.ts';

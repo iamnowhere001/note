@@ -18,13 +18,13 @@ function mk(id: string, content: string, daysAgo: number): MapNoteInput {
 }
 
 const NOTES: MapNoteInput[] = [
-  mk('a1', '#读书 重读旧卡片，愿意回头看才算数。', 120),
+  mk('a1', '#读书 重读旧笔记，愿意回头看才算数。', 120),
   mk('a2', '#读书 重读卡片笔记写作法：记下来只是开始。', 40),
-  mk('a3', '#读书 旧卡片愿意回头看才算数。', 2),
+  mk('a3', '#读书 旧笔记愿意回头看才算数。', 2),
   mk('b1', '#产品 本地优先意味着点发送就落库，不等网络。', 70),
   mk('b2', '#产品 输入框先落库再同步，网络失败不打断输入。', 9),
-  mk('b3', '#产品 把产品想法写成卡片笔记，读书时顺手记方法。', 1),
-  mk('d1', '#读书 #产品 把产品想法写进卡片笔记，愿意回头看再整理。', 3),
+  mk('b3', '#产品 把产品想法写成笔记，读书时顺手记方法。', 1),
+  mk('d1', '#读书 #产品 把产品想法写进笔记，愿意回头看再整理。', 3),
   mk('c1', '睡眠质量差的时候白天注意力下降，晚上更该少看屏幕。', 12),
   mk('c2', '睡眠不足会让情绪急躁，先把作息稳住再谈效率。', 3),
 ];
@@ -49,7 +49,7 @@ const PALETTE: MapPosterPalette = {
 
 const TEXT = {
   title: '我的认知地图',
-  subtitle: '9 张卡片 · 3 片认知高地',
+  subtitle: '9 条笔记 · 3 片认知高地',
   footer: '由 note 在本机生成',
   date: '生成于 2026-12-23',
 };
@@ -95,7 +95,7 @@ describe('认知地图：导出独立 SVG 地形图（M59-01）', () => {
     expect(svg.trimEnd().endsWith('</svg>')).toBe(true);
     expect(svg).toContain('我的认知地图');
     expect(svg).toContain('生成于 2026-12-23');
-    expect(svg).toContain('9 张卡片 · 3 片认知高地');
+    expect(svg).toContain('9 条笔记 · 3 片认知高地');
     expect(svg).toContain('重读之间');
     expect(svg).toContain(map.regions[0]!.name.length > 0 ? map.regions[1]!.name : '');
     expect(svg).toContain('牵引 ');

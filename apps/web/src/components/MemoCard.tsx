@@ -33,7 +33,7 @@ interface MemoCardProps {
   readOnly?: boolean;
   /** 回顾/随机漫步等视图：提供跳回原时间线的入口 */
   onLocate?: (id: string) => void;
-  /** 刚创建的卡片：短暂亮起暖金光环（墨迹未干） */
+  /** 刚创建的笔记：短暂亮起暖金光环（墨迹未干） */
   fresh?: boolean;
   /** 已配置云端账号时才提供「复制链接」；仅本机时只复制可离线带走的纯文本 */
   canCopyLink?: boolean;
@@ -51,9 +51,9 @@ interface MemoCardProps {
   relation?: { percent: number; sharedTags: readonly string[] };
   /** 默认展开长正文（弹窗里的本笔记直接完整可读） */
   defaultExpanded?: boolean;
-  /** 大模型批注入口：'menu' 只进「…」菜单（时间线默认）；'inline' 卡片底部小字按钮（周回顾重读三张）；'none' 不提供 */
+  /** 大模型批注入口：'menu' 只进「…」菜单（时间线默认）；'inline' 笔记底部小字按钮（周回顾重读三张）；'none' 不提供 */
   annotationEntry?: 'menu' | 'inline' | 'none';
-  /** 相关笔记弹窗右栏：卡片工具栏追加的按需操作（由弹窗传入，保持卡片入口轻量） */
+  /** 相关笔记弹窗右栏：笔记工具栏追加的按需操作（由弹窗传入，保持笔记入口轻量） */
   toolbarExtra?: ReactNode;
 }
 
@@ -98,7 +98,7 @@ function MemoCardInner({
   const wrapRef = useRef<HTMLDivElement>(null);
   const itemRef = useRef<HTMLLIElement>(null);
   const copyTimer = useRef<number | null>(null);
-  // 进入/退出编辑时记录卡片在视口里的位置，避免聚焦或高度变化把卡片滚出原来的位置
+  // 进入/退出编辑时记录笔记在视口里的位置，避免聚焦或高度变化把笔记滚出原来的位置
   const enterAnchor = useRef<number | null>(null);
   const exitAnchor = useRef<number | null>(null);
   const restoreFocusOnExit = useRef(false);
@@ -153,7 +153,7 @@ function MemoCardInner({
     setAnnotOpen(false);
   }, [note.content]);
 
-  // 弹窗滚动容器里卡片菜单可能被裁切：打开后立刻把菜单滚进可视区（配合 related.css 的展开留白）
+  // 弹窗滚动容器里笔记菜单可能被裁切：打开后立刻把菜单滚进可视区（配合 related.css 的展开留白）
   useLayoutEffect(() => {
     if (!menuOpen) return;
     const wrap = wrapRef.current;
@@ -198,7 +198,7 @@ function MemoCardInner({
   };
   const cancelEdit = () => leaveEdit();
 
-  // 双击整张卡片任意非交互区域进入编辑（按钮/标签/菜单/输入控件除外）
+  // 双击整张笔记任意非交互区域进入编辑（按钮/标签/菜单/输入控件除外）
   const handleDoubleClick = (e: ReactMouseEvent<HTMLLIElement>) => {
     if (editing || readOnly || selecting) return;
     const target = e.target instanceof Element ? e.target : null;
@@ -219,7 +219,7 @@ function MemoCardInner({
     else openRelatedDialog(note.id);
   };
 
-  // 从「…」菜单打开卡片批注：关闭菜单、在卡片底部展开（同一缓存跨入口共享）
+  // 从「…」菜单打开笔记批注：关闭菜单、在笔记底部展开（同一缓存跨入口共享）
   const openAnnot = () => {
     setMenuOpen(false);
     setCopied(null);

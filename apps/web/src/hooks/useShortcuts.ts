@@ -1,4 +1,4 @@
-/** 全局快捷键：⌘K 搜索、⌘N / ⌘/ 新卡片聚焦、⌘, 设置（IME 组合期间不触发，修饰键组合不拦截输入） */
+/** 全局快捷键：⌘K 搜索、⌘N / ⌘/ 新笔记聚焦、⌘, 设置（IME 组合期间不触发，修饰键组合不拦截输入） */
 import { useEffect, type Dispatch, type SetStateAction } from 'react';
 import { parseHash } from '../app/router.ts';
 

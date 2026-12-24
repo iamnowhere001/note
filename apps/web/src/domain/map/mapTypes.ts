@@ -12,11 +12,11 @@ export interface MapRegion {
   /** 标签高地：顶层标签 key 与展示名（用于跳转标签页）；否则为 null */
   tagKey: string | null;
   tagName: string | null;
-  /** 按创建时间倒序的卡片 id */
+  /** 按创建时间倒序的笔记 id */
   noteIds: string[];
-  /** 代表卡片（至多 3 张，按与区域中心的相似度排序） */
+  /** 代表笔记（至多 3 张，按与区域中心的相似度排序） */
   sampleIds: string[];
-  /** 从这片高地开始漫步时的起点卡片 */
+  /** 从这片高地开始漫步时的起点笔记 */
   pivotId: string;
   count: number;
   share: number;
@@ -29,7 +29,7 @@ export interface MapRegion {
   y: number;
   /** 等高线影响半径（像素） */
   radius: number;
-  /** 0–1 的相对高度（卡片越多越高） */
+  /** 0–1 的相对高度（笔记越多越高） */
   height: number;
 }
 
@@ -61,9 +61,9 @@ export interface BuildMapOptions {
   maxRegions?: number;
   maxTagRegions?: number;
   maxClusters?: number;
-  /** 未打标卡片归到最近标签高地的最低余弦相似度 */
+  /** 未打标笔记归到最近标签高地的最低余弦相似度 */
   assignMin?: number;
-  /** 未打标卡片之间聚成新高地的最低余弦相似度 */
+  /** 未打标笔记之间聚成新高地的最低余弦相似度 */
   clusterMin?: number;
   recentDays?: number;
 }

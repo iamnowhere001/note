@@ -13,7 +13,7 @@ function memStorage(initial: Record<string, string>): LlmCacheStorage & { data: 
   };
 }
 
-describe('大模型本机缓存清理：只清批注与解读，不碰卡片和其它偏好（ADR-0032 / ADR-0033）', () => {
+describe('大模型本机缓存清理：只清批注与解读，不碰笔记和其它偏好（ADR-0032 / ADR-0033）', () => {
   it('识别批注 v2、旧版漫步批注与地图解读三类大模型缓存键；不碰 API Key 与偏好', () => {
     expect(isLlmCacheKey('note.annot.v2.n1.abc')).toBe(true);
     expect(isLlmCacheKey('note.annot.week.v1.2026-03-16.abc')).toBe(true);

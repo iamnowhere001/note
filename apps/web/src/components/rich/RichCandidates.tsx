@@ -1,4 +1,4 @@
-/** 卡片编辑态所需的标签/提及候选：用稳定引用的 ref 容器提供，避免每新增一张卡片都让所有卡片重渲染。 */
+/** 笔记编辑态所需的标签/提及候选：用稳定引用的 ref 容器提供，避免每新增一张笔记都让所有笔记重渲染。 */
 import { createContext, useContext, useMemo, useRef, type ReactNode } from 'react';
 import type { TagCandidate } from '../../domain/tags/tagCompletion.ts';
 import type { MentionTarget } from '../../domain/rich/mention.ts';

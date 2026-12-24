@@ -135,7 +135,7 @@ export function monthPulse(notes: NoteView[], now: number): MonthPulse {
   };
 }
 
-/** 今天写下的卡片数（本地日历） */
+/** 今天写下的笔记数（本地日历） */
 export function todayCount(notes: NoteView[], now: number): number {
   return dayAggregates(notes).get(dateKey(now))?.count ?? 0;
 }

@@ -28,7 +28,7 @@ export interface NoteActions {
   onEdit: (id: string, content: string, attachmentIds?: string[]) => void;
   onDelete: (id: string) => void;
   onTag: (name: string) => void;
-  /** 已配置云端账号时为 true；仅本机时卡片菜单不提供「复制链接」 */
+  /** 已配置云端账号时为 true；仅本机时笔记菜单不提供「复制链接」 */
   canCopyLink: boolean;
 }
 
@@ -55,11 +55,11 @@ export interface SyncUiState {
 
 /** 设置 · 导入导出与缓存页共用的本机数据概况 */
 export interface DataSummary {
-  /** 未删除的卡片数 */
+  /** 未删除的笔记数 */
   notes: number;
-  /** 回收站里的卡片数 */
+  /** 回收站里的笔记数 */
   trashed: number;
-  /** 全部卡片引用的图片数 */
+  /** 全部笔记引用的图片数 */
   attachments: number;
 }
 

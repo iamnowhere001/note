@@ -16,21 +16,21 @@ function mondayKey(weekOffset: number): string {
   return dateKey(d.getTime());
 }
 
-/** 直接写入本地库（只用于造过去周的卡片；写完后重新加载页面让应用读到） */
+/** 直接写入本地库（只用于造过去周的笔记；写完后重新加载页面让应用读到） */
 async function seedPast(page: import('@playwright/test').Page, notes: Array<Record<string, unknown>>) {
   await page.evaluate((list) => {
     const store = (window as unknown as { __noteTest?: { store: { putNote: (n: unknown) => void } } }).__noteTest?.store;
     for (const n of list) store?.putNote(n);
   }, notes);
   await page.goto('/');
-  await page.locator('[aria-label="卡片内容"][contenteditable]').waitFor({ state: 'visible', timeout: 20_000 });
+  await page.locator('[aria-label="笔记内容"][contenteditable]').waitFor({ state: 'visible', timeout: 20_000 });
   await page.waitForFunction(() => document.documentElement.dataset.noteStore !== undefined, undefined, { timeout: 20_000 });
 }
 
 test.describe('每周回顾（M22-01 跨周回看）', () => {
   test('翻周、选周面板、重读/全部切换与热力日期跳转', async ({ page }) => {
     await waitReady(page);
-    await sendNote(page, '#生活 本周的一条卡片，用来验证本周回顾。');
+    await sendNote(page, '#生活 本周的一条笔记，用来验证本周回顾。');
 
     const prevMonday = localDay(-7);
     const prevMonKey = dateKey(prevMonday.getTime());
@@ -52,21 +52,21 @@ test.describe('每周回顾（M22-01 跨周回看）', () => {
       location.hash = '#/weekly';
     });
     await expect(page.locator('.page-title')).toHaveText(COPY.weeklyTitle);
-    // 默认是本周：4 张统计卡、下一周禁用、上一周可用
+    // 默认是本周：4 条统计卡、下一周禁用、上一周可用
     await expect(page.locator('.weekly-stat-card')).toHaveCount(4);
     await expect(page.locator('.weekly-stat-card').first()).toContainText(COPY.weeklyStatNotes);
     await expect(page.locator('.weekly-stat-card').filter({ hasText: COPY.weeklyStatChars })).toBeVisible();
     await expect(page.getByRole('button', { name: COPY.weeklyNext })).toBeDisabled();
     await expect(page.getByRole('button', { name: COPY.weeklyPrev })).toBeEnabled();
 
-    // 选择周面板：列出本周、上周与三周前（跳过无记录的两周前），并显示张数
+    // 选择周面板：列出本周、上周与三周前（跳过无记录的两周前），并显示条数
     await page.getByRole('button', { name: /选择周/ }).click();
     const menu = page.getByRole('menu', { name: COPY.weeklyPicker });
     await expect(menu).toBeVisible();
     await expect(menu.getByRole('menuitemradio')).toHaveCount(3);
-    await expect(menu.getByRole('menuitemradio').nth(0)).toContainText('本周 · 1 张');
-    await expect(menu.getByRole('menuitemradio').nth(1)).toContainText('上周 · 5 张');
-    await expect(menu.getByRole('menuitemradio').nth(2)).toContainText('3 周前 · 1 张');
+    await expect(menu.getByRole('menuitemradio').nth(0)).toContainText('本周 · 1 条');
+    await expect(menu.getByRole('menuitemradio').nth(1)).toContainText('上周 · 5 条');
+    await expect(menu.getByRole('menuitemradio').nth(2)).toContainText('3 周前 · 1 条');
     // ↑↓ 在面板内移动焦点，Esc 关闭并把焦点还给触发按钮
     await expect(menu.getByRole('menuitemradio').nth(0)).toBeFocused();
     await page.keyboard.press('ArrowDown');
@@ -77,7 +77,7 @@ test.describe('每周回顾（M22-01 跨周回看）', () => {
 
     // 选择上周：URL 深链、副标题相对标签、统计口径切到过去周
     await page.getByRole('button', { name: /选择周/ }).click();
-    await page.getByRole('menuitemradio').filter({ hasText: '上周 · 5 张' }).click();
+    await page.getByRole('menuitemradio').filter({ hasText: '上周 · 5 条' }).click();
     await expect.poll(() => page.url()).toContain(`#/weekly/${prevMonKey}`);
     await expect(page.locator('.page-sub')).toContainText(formatWeekLabel(prevMon));
     await expect(page.locator('.page-sub')).toContainText('上周');
@@ -86,15 +86,15 @@ test.describe('每周回顾（M22-01 跨周回看）', () => {
     await expect(page.locator('.weekly-stat-card').filter({ hasText: COPY.weeklyStatTags })).toContainText('4');
     await expect(page.getByRole('button', { name: COPY.weeklyBackCurrent })).toBeVisible();
 
-    // 重读三张 / 全部 5 张切换
+    // 重读三条 / 全部 5 条切换
     await expect(page.locator('.weekly-tabs .seg-btn')).toHaveCount(2);
     await expect(page.locator('.memo-item')).toHaveCount(3);
-    await page.getByRole('button', { name: '全部 5 张' }).click();
+    await page.getByRole('button', { name: '全部 5 条' }).click();
     await expect(page.locator('.memo-item')).toHaveCount(5);
     await expect(page.getByRole('button', { name: COPY.weeklyPicksTitle })).toHaveAttribute('aria-pressed', 'false');
 
-    // 热力日格可点按：跳到当天时间线筛选（上周一共 3 张）
-    const dayBtn = page.getByRole('button', { name: new RegExp(`${prevMonKey} 周一，点按查看当天卡片`) });
+    // 热力日格可点按：跳到当天时间线筛选（上周一共 3 条）
+    const dayBtn = page.getByRole('button', { name: new RegExp(`${prevMonKey} 周一，点按查看当天笔记`) });
     await dayBtn.click();
     await expect.poll(() => page.url()).toContain(`#/date/${prevMonKey}`);
     await expect(page.locator('.memo-item')).toHaveCount(3);
@@ -107,7 +107,7 @@ test.describe('每周回顾（M22-01 跨周回看）', () => {
     await expect(page.locator('.page-sub')).toContainText(formatWeekLabel(prevMon));
     await expect(page.locator('.weekly-stat-card').first()).toContainText(COPY.weeklyStatNotesPast);
 
-    // 空周：两周前没有卡片，给出空态与「看上一个有记录的周」跳转（三周前）
+    // 空周：两周前没有笔记，给出空态与「看上一个有记录的周」跳转（三周前）
     await page.getByRole('button', { name: COPY.weeklyPrev }).click();
     const emptyKey = mondayKey(-2);
     await expect.poll(() => page.url()).toContain(`#/weekly/${emptyKey}`);
@@ -122,7 +122,7 @@ test.describe('每周回顾（M22-01 跨周回看）', () => {
     await expect(page.locator('.weekly-stat-card').first()).toContainText(COPY.weeklyStatNotes);
   });
 
-  test('没有任何卡片时展示安静空态，周导航不可翻', async ({ page }) => {
+  test('没有任何笔记时展示安静空态，周导航不可翻', async ({ page }) => {
     await waitReady(page);
     await page.evaluate(() => {
       location.hash = '#/weekly';

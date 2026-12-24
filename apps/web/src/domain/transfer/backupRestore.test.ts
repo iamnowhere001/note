@@ -16,7 +16,7 @@ function makeStore(): InMemoryStore {
   const store = new InMemoryStore();
   store.putNote({
     id: 'note-1',
-    content: '备份恢复测试 卡片',
+    content: '备份恢复测试 笔记',
     createdAt: 1000,
     clientCreatedAt: 1000,
     updatedAt: 1500,
@@ -85,7 +85,7 @@ describe('pnpm backup:restore 演练（dir 来源）', () => {
       attachments_json: string;
       rev: number;
     };
-    expect(note).toMatchObject({ content: '备份恢复测试 卡片', attachments_json: '["att-1"]', rev: 3 });
+    expect(note).toMatchObject({ content: '备份恢复测试 笔记', attachments_json: '["att-1"]', rev: 3 });
   });
 
   it('manifest 计数与内容不符时拒绝恢复', async () => {

@@ -22,11 +22,11 @@ function note(id: string, overrides: Partial<DedupeNote> = {}): DedupeNote {
 }
 
 describe('笔记去重计划', () => {
-  it('创建时间与正文相同的普通卡片归为一组，保留一张、其余列入待清理', () => {
+  it('创建时间与正文相同的普通笔记归为一组，保留一条、其余列入待清理', () => {
     const plan = planDedupe([
       note('b', { serverRev: 3, neverSynced: false }),
       note('a'),
-      note('c', { content: '另一张', createdAt: BASE + 60_000 }),
+      note('c', { content: '另一条', createdAt: BASE + 60_000 }),
     ]);
     expect(plan.scannedCount).toBe(3);
     expect(plan.groupCount).toBe(1);
@@ -75,7 +75,7 @@ describe('笔记去重计划', () => {
     expect(plan.groupCount).toBe(0);
   });
 
-  it('保留卡片优先已同步，其次置顶、附件多、最近更新；置顶取或、附件取并集且不超过上限', () => {
+  it('保留笔记优先已同步，其次置顶、附件多、最近更新；置顶取或、附件取并集且不超过上限', () => {
     const many = Array.from({ length: MAX_ATTACHMENTS }, (_, i) => `img-${i}`);
     const plan = planDedupe([
       note('unsynced', { pinned: true, attachmentIds: ['u1'] }),
@@ -87,7 +87,7 @@ describe('笔记去重计划', () => {
     expect(group.keeperId).toBe('tie-b');
     expect(group.duplicateIds).toEqual(['rich', 'synced', 'unsynced']);
     expect(group.pinned).toBe(true);
-    // tie-b 已有 9 张附件，并集不会超出上限，也不会被后来的附件顶掉
+    // tie-b 已有 9 条附件，并集不会超出上限，也不会被后来的附件顶掉
     expect(group.attachmentIds).toEqual(many);
     expect(group.attachmentIds.length).toBeLessThanOrEqual(MAX_ATTACHMENTS);
 

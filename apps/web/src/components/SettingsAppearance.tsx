@@ -1,4 +1,4 @@
-/** 设置 · 通用：外观与阅读字体（行式下拉 + 实时预览；字体偏好只影响卡片正文） */
+/** 设置 · 通用：外观与阅读字体（行式下拉 + 实时预览；字体偏好只影响笔记正文） */
 import { useEffect, useState } from 'react';
 import { COPY, fontSizeOption } from '../design/copy.ts';
 import { CLIENT_DOWNLOAD_URL, PLATFORM_COPY, isWebPlatform, type SettingsPlatform } from '../design/platformCopy.ts';

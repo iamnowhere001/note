@@ -1,4 +1,4 @@
-/** 那年今日（M6-07）：往年同月同日写下的卡片，纯函数。 */
+/** 那年今日（M6-07）：往年同月同日写下的笔记，纯函数。 */
 import { activeNotes, sortByCreatedDesc, type NoteView } from './view.ts';
 
 export interface OnThisDayGroup<T extends NoteView = NoteView> {
@@ -7,7 +7,7 @@ export interface OnThisDayGroup<T extends NoteView = NoteView> {
   notes: T[];
 }
 
-/** 只取往年（年份 < 今年）且本地月/日相同的未删除卡片；按年份从近到远，组内按写入时间从新到旧 */
+/** 只取往年（年份 < 今年）且本地月/日相同的未删除笔记；按年份从近到远，组内按写入时间从新到旧 */
 export function onThisDayGroups<T extends NoteView>(notes: T[], now: number): OnThisDayGroup<T>[] {
   const today = new Date(now);
   const month = today.getMonth();

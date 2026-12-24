@@ -91,7 +91,7 @@ describe('flomo 时间与正文解析', () => {
     expect(parseFlomoDate('bad')).toBeNull();
   });
 
-  it('解析卡片：段落/换行/实体/标签/链接/列表转纯文本，收集图片引用，标签可被 parseTags 识别', () => {
+  it('解析笔记：段落/换行/实体/标签/链接/列表转纯文本，收集图片引用，标签可被 parseTags 识别', () => {
     const result = parseFlomoHtml(SAMPLE_HTML);
     expect(result.containers).toBe(2);
     expect(result.skipped).toEqual([]);
@@ -199,7 +199,7 @@ describe('flomo ZIP 读取与解析', () => {
     expect(preview.ignoredImages).toBe(2);
   });
 
-  it('单卡图片最多随卡片导入 9 张，超出计数到未导入', async () => {
+  it('单卡图片最多随笔记导入 9 张，超出计数到未导入', async () => {
     const imgs = Array.from({ length: 11 }, (_, i) => `<img src="img/${i}.png">`).join('');
     const zip = makeZip([
       { path: 'export/index.html', text: memo('2024-03-05 08:00:00', `<p>多图</p>${imgs}`), deflate: true },
@@ -238,22 +238,22 @@ describe('flomo 去重与导入预览计划', () => {
 
   it('按创建时间 + 内容哈希去重：本地已有（含回收站）、同批重复、同内容不同时间', () => {
     const existing = [
-      { createdAt: new Date(2024, 2, 5, 8, 15, 3).getTime(), content: '已有卡片' },
-      { createdAt: new Date(2024, 2, 5, 8, 15, 3).getTime(), content: '已删除卡片' },
+      { createdAt: new Date(2024, 2, 5, 8, 15, 3).getTime(), content: '已有笔记' },
+      { createdAt: new Date(2024, 2, 5, 8, 15, 3).getTime(), content: '已删除笔记' },
     ];
     const p = parsed([
-      ['2024-03-05 08:15:03', '已有卡片'],
-      ['2024-03-05 08:15:03', '已删除卡片'],
-      ['2024-03-05 09:00:00', '新卡片'],
-      ['2024-03-05 09:00:00', '新卡片'],
-      ['2024-03-06 09:00:00', '新卡片'],
+      ['2024-03-05 08:15:03', '已有笔记'],
+      ['2024-03-05 08:15:03', '已删除笔记'],
+      ['2024-03-05 09:00:00', '新笔记'],
+      ['2024-03-05 09:00:00', '新笔记'],
+      ['2024-03-06 09:00:00', '新笔记'],
     ]);
     const preview = planFlomoImport(p, existing);
     expect(preview.parsedCount).toBe(5);
     expect(preview.duplicateCount).toBe(3);
     expect(preview.newCards.map((c) => `${c.dateText} ${c.content}`)).toEqual([
-      '2024-03-05 09:00:00 新卡片',
-      '2024-03-06 09:00:00 新卡片',
+      '2024-03-05 09:00:00 新笔记',
+      '2024-03-06 09:00:00 新笔记',
     ]);
     expect(flomoDedupeKey(1, ' a\r\nb ')).toBe(flomoDedupeKey(1, 'a\nb'));
     expect(contentHash('abc')).toHaveLength(16);
@@ -261,7 +261,7 @@ describe('flomo 去重与导入预览计划', () => {
 });
 
 describe('设置页 flomo 导入回调', () => {
-  it('预览 → 确认导入：保留原始 createdAt、写入 dirty 卡片并触发刷新与同步', async () => {
+  it('预览 → 确认导入：保留原始 createdAt、写入 dirty 笔记并触发刷新与同步', async () => {
     const store = new LocalStorageNoteStore(`test.flomo.${Math.random()}`);
     const transport: SyncTransport = {
       sync: async () => ({
@@ -328,7 +328,7 @@ describe('设置页 flomo 导入回调', () => {
     expect(notes.every((n) => n.dirty && n.serverRev === 0 && n.neverSynced)).toBe(true);
     expect(refreshed).toBe(1);
     expect(scheduled).toBe(1);
-    expect(toasts).toEqual(['已导入 2 张卡片']);
+    expect(toasts).toEqual(['已导入 2 条笔记']);
 
     const again = await cb.previewFlomoImport(enc.encode(SAMPLE_HTML));
     expect(again.newCards).toHaveLength(0);

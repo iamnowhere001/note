@@ -3,7 +3,7 @@ import { readRelatedEnabled, subscribeSmartPrefs } from '../domain/prefs/smartPr
 
 const RelatedEnabledContext = createContext<boolean | null>(null);
 
-/** 智能开关只订阅一次，卡片通过 context 读取，避免上万张卡各自注册监听 */
+/** 智能开关只订阅一次，笔记通过 context 读取，避免上万张卡各自注册监听 */
 export function SmartPrefsProvider({ children }: { children: ReactNode }) {
   const [relatedOn, setRelatedOn] = useState(readRelatedEnabled);
   useEffect(() => subscribeSmartPrefs(() => setRelatedOn(readRelatedEnabled())), []);

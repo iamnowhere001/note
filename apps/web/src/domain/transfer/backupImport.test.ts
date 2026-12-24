@@ -20,7 +20,7 @@ const PNG_BYTES_2 = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x
 function note(id: string, over: Partial<LocalNote> = {}): LocalNote {
   return {
     id,
-    content: `卡片 ${id}`,
+    content: `笔记 ${id}`,
     createdAt: NOW,
     clientCreatedAt: NOW,
     updatedAt: NOW,
@@ -119,11 +119,11 @@ describe('备份检查与预览', () => {
   const notes = [
     note('a', { content: '第三条 #工作 #记录', createdAt: new Date(2026, 11, 22, 9, 0).getTime(), attachmentIds: ['img-1'] }),
     note('b', { content: '第一条 #工作', createdAt: new Date(2026, 10, 1, 9, 0).getTime(), pinned: true }),
-    note('c', { content: '旧卡片', createdAt: new Date(2026, 9, 1, 9, 0).getTime() }),
+    note('c', { content: '旧笔记', createdAt: new Date(2026, 9, 1, 9, 0).getTime() }),
     note('d', { content: '回收站', createdAt: new Date(2026, 11, 20).getTime(), deletedAt: NOW, attachmentIds: ['trash-img'] }),
   ];
 
-  it('ZIP 备份：核对 manifest 哈希与计数，汇总卡片/字数/标签/图片/时间范围与最近样例', async () => {
+  it('ZIP 备份：核对 manifest 哈希与计数，汇总笔记/字数/标签/图片/时间范围与最近样例', async () => {
     const json = notesJsonText(notes);
     const manifest = await manifestText(json, { notes: 4, active: 3, deleted: 1, chars: 18, attachments: 1 });
     const zip = makeZip([
@@ -194,7 +194,7 @@ describe('备份检查与预览', () => {
     await expect(inspectBackup(emptyZip)).rejects.toThrow('压缩包里找不到 notes.json');
   });
 
-  it('合并计划：按 id 与「创建时间 + 内容」去重、跳过回收站并保留卡片属性', () => {
+  it('合并计划：按 id 与「创建时间 + 内容」去重、跳过回收站并保留笔记属性', () => {
     const existing = [
       note('a', { content: '已有' }),
       note('b-dup', { content: '同内容', createdAt: new Date(2026, 0, 1).getTime() }),
@@ -203,12 +203,12 @@ describe('备份检查与预览', () => {
       note('a', { content: '备份里的已有 id' }),
       note('b', { content: '同内容', createdAt: new Date(2026, 0, 1).getTime() }),
       note('d', {
-        content: '新卡片',
+        content: '新笔记',
         createdAt: new Date(2026, 11, 23, 9).getTime(),
         pinned: true,
         attachmentIds: ['img-1'],
       }),
-      note('t', { content: '回收站卡片', deletedAt: NOW }),
+      note('t', { content: '回收站笔记', deletedAt: NOW }),
     ]);
     const plan = planBackupMerge(snapshot, existing);
     expect(plan.add.map((n) => n.id)).toEqual(['d']);
@@ -219,7 +219,7 @@ describe('备份检查与预览', () => {
   });
 
   it('选文件预览一次给出概要与本机合并数量', async () => {
-    const json = notesJsonText([note('x', { content: '新卡片' }), note('y', { content: '已有' })]);
+    const json = notesJsonText([note('x', { content: '新笔记' }), note('y', { content: '已有' })]);
     const preview = await inspectBackupForImport(json, [note('y', { content: '已有' })]);
     expect(preview.inspection.notes.active).toBe(2);
     expect(preview.merge).toEqual({ add: 1, skippedExisting: 1, skippedDuplicate: 0, skippedTrashed: 0 });
@@ -278,7 +278,7 @@ describe('备份导入：覆盖 / 合并与图片恢复', () => {
     expect([...bundle.attachments.keys()].sort()).toEqual(['img-1', 'trash-img']);
     const created: Array<Record<string, unknown>> = [];
     const { saver, puts } = fakeSaver();
-    const store = fakeStore([note('old', { content: '本机旧卡片' })]);
+    const store = fakeStore([note('old', { content: '本机旧笔记' })]);
     const res = await importBackupIntoStore({
       data: zip,
       mode: 'replace',
@@ -295,11 +295,11 @@ describe('备份导入：覆盖 / 合并与图片恢复', () => {
     ]);
   });
 
-  it('合并导入：保留本机卡片，只新增缺少卡片并恢复其引用图片', async () => {
+  it('合并导入：保留本机笔记，只新增缺少笔记并恢复其引用图片', async () => {
     const snapshot = snapshotOf([
       note('a', { content: '本机已有', createdAt: 1, attachmentIds: ['img-a'] }),
       note('d', {
-        content: '新增卡片',
+        content: '新增笔记',
         createdAt: new Date(2026, 11, 23, 9).getTime(),
         pinned: true,
         attachmentIds: ['img-1'],
@@ -330,7 +330,7 @@ describe('备份导入：覆盖 / 合并与图片恢复', () => {
     expect(store.listNotes().map((n) => n.id).sort()).toEqual(['a', 'dup']);
     expect(created).toEqual([
       {
-        content: '新增卡片',
+        content: '新增笔记',
         createdAt: new Date(2026, 11, 23, 9).getTime(),
         pinned: true,
         attachmentIds: ['img-1'],
@@ -347,7 +347,7 @@ describe('备份导入：覆盖 / 合并与图片恢复', () => {
     const capsule = note('cap', { content: '胶囊', unlockAt: new Date(2027, 0, 1).getTime() });
     const raw = JSON.stringify({ v: 1, notes: { cap: capsule }, pending: {}, setting: null, meta: {} });
     expect(parseBackupJson(raw).notes['cap']?.unlockAt).toBe(capsule.unlockAt);
-    const legacy = JSON.stringify({ v: 1, notes: { a: { id: 'a', content: '旧卡片', createdAt: 1 } }, pending: {}, setting: null, meta: {} });
+    const legacy = JSON.stringify({ v: 1, notes: { a: { id: 'a', content: '旧笔记', createdAt: 1 } }, pending: {}, setting: null, meta: {} });
     expect(parseBackupJson(legacy).notes['a']?.unlockAt).toBeUndefined();
   });
 });

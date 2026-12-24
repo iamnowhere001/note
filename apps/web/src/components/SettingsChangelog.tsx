@@ -1,4 +1,4 @@
-/** 设置 · 更新日志：版本卡片 + 亮点摘要 + 可展开的 CHANGELOG 完整条目（构建时把仓库根 CHANGELOG.md 复制为 /changelog.md，打开本页时才读取） */
+/** 设置 · 更新日志：版本笔记 + 亮点摘要 + 可展开的 CHANGELOG 完整条目（构建时把仓库根 CHANGELOG.md 复制为 /changelog.md，打开本页时才读取） */
 import { useEffect, useState } from 'react';
 import { COPY } from '../design/copy.ts';
 import { CHANGELOG_COPY, changelogMoreLabel } from '../design/changelogCopy.ts';

@@ -26,13 +26,13 @@ function note(id: string, createdAt: number, content = '字', over: Partial<Note
 }
 
 describe('统计概览（M21-01）', () => {
-  it('排除已删除卡片，统计总数、字数、记录天数、单日峰值与日期、平均每条字数', () => {
+  it('排除已删除笔记，统计总数、字数、记录天数、单日峰值与日期、平均每条字数', () => {
     const notes = [
       note('a', at(2026, 12, 21, 9), '一二三'),
       note('b', at(2026, 12, 21, 10), '四五六七八'),
       note('c', at(2026, 12, 20), '九'),
       note('d', at(2026, 12, 18), '十十'),
-      note('e', at(2026, 12, 21, 11), '删除的卡片', { deletedAt: NOW }),
+      note('e', at(2026, 12, 21, 11), '删除的笔记', { deletedAt: NOW }),
     ];
     expect(computeOverview(notes, NOW)).toEqual({
       total: 4,

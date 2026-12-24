@@ -1,4 +1,4 @@
-/** 本地卡片只读快照：按卡片版本号复用同一数组，非卡片刷新（主题/设置等）不触发后续派生重算。 */
+/** 本地笔记只读快照：按笔记版本号复用同一数组，非笔记刷新（主题/设置等）不触发后续派生重算。 */
 import { useMemo, useRef } from 'react';
 import type { LocalNote } from '@note/sync';
 import type { WebNoteStore } from '../store/web-store.ts';

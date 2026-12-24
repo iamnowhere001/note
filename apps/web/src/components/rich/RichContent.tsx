@@ -62,7 +62,7 @@ function renderInline(nodes: InlineNode[], prefix: string): ReactNode[] {
   });
 }
 
-/** 卡片正文富文本渲染：加粗 / 下划线 / 删除线 / 无序与有序列表 / `---` 分割线 / @提及 / 安全链接 */
+/** 笔记正文富文本渲染：加粗 / 下划线 / 删除线 / 无序与有序列表 / `---` 分割线 / @提及 / 安全链接 */
 function RichContentInner({ content, className }: { content: string; className?: string }) {
   const blocks = parseRich(content);
   if (blocks.length === 0) return null;

@@ -1,4 +1,4 @@
-/** 回到你的卡片：用关键词把每一讲与用户自己的卡片桥接起来（纯本地、确定性、不联网）。 */
+/** 回到你的笔记：用关键词把每一讲与用户自己的笔记桥接起来（纯本地、确定性、不联网）。 */
 import type { NoteView } from '../notes/view.ts';
 import { splitCardTags } from '../notes/view.ts';
 import { richToPlain } from '../rich/richText.ts';
@@ -14,7 +14,7 @@ export interface HighlightSegment {
   hit: boolean;
 }
 
-/** 一张卡片与一讲的相关度：命中的不同关键词数量（去重、大小写不敏感） */
+/** 一张笔记与一讲的相关度：命中的不同关键词数量（去重、大小写不敏感） */
 export function scoreBridge(content: string, keywords: readonly string[]): { score: number; matched: string[] } {
   const haystack = content.toLowerCase();
   const matched: string[] = [];
@@ -50,7 +50,7 @@ export function pickBridgeNotes(notes: readonly NoteView[], keywords: readonly s
   return matchedNotes(notes, keywords).slice(0, limit);
 }
 
-/** 与这一讲相关的全部卡片数（用于「相关 N 张」与「先看最相关的 3 张」提示） */
+/** 与这一讲相关的全部笔记数（用于「相关 N 张」与「先看最相关的 3 张」提示） */
 export function countBridgeMatches(notes: readonly NoteView[], keywords: readonly string[]): number {
   return matchedNotes(notes, keywords).length;
 }
@@ -60,7 +60,7 @@ function plainOf(content: string): string {
   return richToPlain(body).replace(/\s+/g, ' ').trim();
 }
 
-/** 卡片正文 → 适合在桥接列表里展示的纯文本片段（去标签、去富文本标记、压缩空白、截断） */
+/** 笔记正文 → 适合在桥接列表里展示的纯文本片段（去标签、去富文本标记、压缩空白、截断） */
 export function plainSnippet(content: string, max = 112): string {
   const plain = plainOf(content);
   if (plain.length <= max) return plain;
@@ -68,7 +68,7 @@ export function plainSnippet(content: string, max = 112): string {
 }
 
 /**
- * 桥接片段：长卡片不再只截开头，而是把第一个命中关键词留在可见窗口里（两侧补省略号）。
+ * 桥接片段：长笔记不再只截开头，而是把第一个命中关键词留在可见窗口里（两侧补省略号）。
  * 关键词靠前或没有命中时退回普通截断。
  */
 export function bridgeSnippet(content: string, keywords: readonly string[], max = 112): string {

@@ -6,15 +6,15 @@ test.describe('设置：导入导出与缓存两个页签', () => {
   test('导入导出：打包概况、导出结果、选中备份后行内确认导入', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
-    await sendNote(page, '导入导出测试卡片一');
-    await sendNote(page, '导入导出测试卡片二');
+    await sendNote(page, '导入导出测试笔记一');
+    await sendNote(page, '导入导出测试笔记二');
     await page.evaluate(() => {
       location.hash = '#/settings';
     });
     const dialog = page.getByRole('dialog', { name: '设置' });
     await dialog.getByRole('button', { name: '导入导出' }).click();
     await expect(dialog.getByRole('heading', { name: '导入导出' })).toBeVisible();
-    await expect(dialog).toContainText('将打包 2 张卡片、0 张图片');
+    await expect(dialog).toContainText('将打包 2 条笔记、0 张图片');
     await expect(dialog).toContainText('尚未在这台设备导出过备份');
 
     const [download] = await Promise.all([
@@ -38,20 +38,20 @@ test.describe('设置：导入导出与缓存两个页签', () => {
     await expect(stage).toContainText('note-backup.zip');
     await expect(stage).toContainText('ZIP 备份');
     await expect(stage).toContainText('完整性校验通过');
-    await expect(stage).toContainText('卡片 2 张');
+    await expect(stage).toContainText('笔记 2 条');
     await expect(stage).toContainText('导入会覆盖这台设备上的本地数据');
     await expect(stage.getByRole('button', { name: '确认导入' })).toBeFocused();
 
     await stage.getByRole('button', { name: '确认导入' }).click();
     await expect(stage).toHaveCount(0);
-    await expect(dialog.getByRole('status').filter({ hasText: '已导入 2 张卡片。' })).toBeVisible();
+    await expect(dialog.getByRole('status').filter({ hasText: '已导入 2 条笔记。' })).toBeVisible();
     expect(errors).toEqual([]);
   });
 
   test('导入确认 Esc 只取消确认；缓存页展示占用并完成清理与清空确认', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
-    await sendNote(page, '缓存页测试卡片');
+    await sendNote(page, '缓存页测试笔记');
     await page.evaluate(() => {
       location.hash = '#/settings';
     });
@@ -80,11 +80,11 @@ test.describe('设置：导入导出与缓存两个页签', () => {
     await expect(dialog.getByRole('alert')).toContainText('不是有效的 note 备份文件');
     await expect(stage).toHaveCount(0);
 
-    // 切到缓存页：占用进度、卡片数与图片缓存
+    // 切到缓存页：占用进度、笔记数与图片缓存
     await dialog.getByRole('button', { name: '缓存' }).click();
     await expect(dialog.getByRole('heading', { name: '缓存' })).toBeVisible();
     await expect(dialog.getByRole('progressbar', { name: '本机存储占用比例' })).toBeVisible();
-    await expect(dialog).toContainText('卡片 1 张');
+    await expect(dialog).toContainText('笔记 1 条');
     await expect(dialog).toContainText('图片缓存');
 
     // 清理图片缓存：行内给出结果
@@ -93,24 +93,24 @@ test.describe('设置：导入导出与缓存两个页签', () => {
 
     // 清空本地数据：行内二次确认，本机模式提供「先导出备份」，Esc 可取消
     await dialog.getByRole('button', { name: '清空本地数据' }).click();
-    await expect(dialog.getByText('确认清空全部卡片与附件？')).toBeVisible();
+    await expect(dialog.getByText('确认清空全部笔记与附件？')).toBeVisible();
     await expect(dialog.getByRole('button', { name: '先导出备份' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog.getByRole('button', { name: '清空本地数据' })).toBeVisible();
     await expect(dialog).toBeVisible();
 
-    // 确认清空后给出结果并刷新卡片数
+    // 确认清空后给出结果并刷新笔记数
     await dialog.getByRole('button', { name: '清空本地数据' }).click();
     await dialog.getByRole('button', { name: '确认清空' }).click();
-    await expect(dialog.getByRole('status').filter({ hasText: '已清空 1 张卡片与本地数据。' })).toBeVisible();
-    await expect(dialog).toContainText('卡片 0 张');
+    await expect(dialog.getByRole('status').filter({ hasText: '已清空 1 条笔记与本地数据。' })).toBeVisible();
+    await expect(dialog).toContainText('笔记 0 条');
     expect(errors).toEqual([]);
   });
 
-  test('导入备份：JSON 预览、切换合并导入后只新增缺少卡片', async ({ page }) => {
+  test('导入备份：JSON 预览、切换合并导入后只新增缺少笔记', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
-    await sendNote(page, '本机已有卡片');
+    await sendNote(page, '本机已有笔记');
     await page.evaluate(() => {
       location.hash = '#/settings';
     });
@@ -121,8 +121,8 @@ test.describe('设置：导入导出与缓存两个页签', () => {
       schemaVersion: 1,
       exportedAt: new Date().toISOString(),
       notes: [
-        { id: 'merged-1', content: '合并新增卡片', createdAt: 1700000000000, attachmentIds: [] },
-        { id: 'merged-trash', content: '回收站卡片', createdAt: 1700000001000, deletedAt: 1700000002000, attachmentIds: [] },
+        { id: 'merged-1', content: '合并新增笔记', createdAt: 1700000000000, attachmentIds: [] },
+        { id: 'merged-trash', content: '回收站笔记', createdAt: 1700000001000, deletedAt: 1700000002000, attachmentIds: [] },
       ],
       pending: {},
       setting: null,
@@ -136,13 +136,13 @@ test.describe('设置：导入导出与缓存两个页签', () => {
     const stage = dialog.getByRole('region', { name: '已选择的备份文件' });
     await expect(stage).toBeVisible();
     await expect(stage).toContainText('JSON 备份不含校验和');
-    await expect(stage).toContainText('卡片 1 张 · 回收站 1 张');
+    await expect(stage).toContainText('笔记 1 条 · 回收站 1 条');
     await stage.getByRole('radio', { name: /合并导入/ }).check();
-    await expect(stage).toContainText('将新增 1 张卡片');
-    await expect(stage).toContainText('忽略回收站 1 张');
+    await expect(stage).toContainText('将新增 1 条笔记');
+    await expect(stage).toContainText('忽略回收站 1 条');
     await stage.getByRole('button', { name: '确认导入' }).click();
     await expect(stage).toHaveCount(0);
-    await expect(dialog.getByRole('status').filter({ hasText: '已合并导入 1 张卡片。' })).toBeVisible();
+    await expect(dialog.getByRole('status').filter({ hasText: '已合并导入 1 条笔记。' })).toBeVisible();
     expect(errors).toEqual([]);
   });
 });

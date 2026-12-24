@@ -12,22 +12,22 @@ export const STATS_COPY = {
   statsInsightStreak: '持续的力量',
   statsInsightTheme: '主题线索',
   statsInsightThemeEmpty: '还没有标签。在正文里写 #标签，就能看见思考的线索。',
-  statsTodayAction: '写一张',
+  statsTodayAction: '写一条',
   statsTodayEmptyHeadline: '今天还没有落笔',
   statsTodayEmptyBody: '一句话也算数。写下此刻，就是新的台阶。',
-  statsTodayDoneBody: '今天已经留下痕迹。不必写很多，保持就好。',
+  statsTodayDoneBody: '今天已经写过，不必写很多。',
   statsQuestionKicker: '今日一问',
   statsTrendHint: '点按月份柱，切换到那个月',
   statsRhythmHeatTitle: '一周中的 24 小时',
-  statsRhythmHeatHint: '颜色越深，那个时段留下的卡片越多。',
+  statsRhythmHeatHint: '颜色越深，那个时段留下的笔记越多。',
   statsHourSummary: '按时段汇总',
   statsWeekdaySummary: '按星期汇总',
   statsLengthSummaryTitle: '篇幅轮廓',
-  statsDayFilterHint: '点按有记录的日子，查看当天卡片',
+  statsDayFilterHint: '点按有记录的日子，查看当天笔记',
   statsLocalNote: '所有统计只在本机即时计算，不联网、不上传。',
   statsPeriodMorning: '上午',
-  statsPeriodAfternoon: '午后',
-  statsPeriodEvening: '傍晚到睡前',
+  statsPeriodAfternoon: '下午',
+  statsPeriodEvening: '晚上',
   statsPeriodNight: '深夜',
   statsMilestoneStart: '起步',
   statsMilestoneWeek: '一周',
@@ -52,7 +52,7 @@ export function statsDailyQuestion(now: number): string {
 }
 
 export function statsTodayHeadline(count: number): string {
-  return count > 0 ? `今天已留下 ${count} 张` : STATS_COPY.statsTodayEmptyHeadline;
+  return count > 0 ? `今天已留下 ${count} 条` : STATS_COPY.statsTodayEmptyHeadline;
 }
 
 export function statsTodayBody(count: number, streak: number): string {
@@ -71,7 +71,7 @@ export function statsGrowthMilestone(days: number): string {
 }
 
 export function statsGrowthSummary(days: number, nextDays: number | null, remaining: number): string {
-  if (days <= 0) return '从第一张卡片开始，台阶就在脚下。';
+  if (days <= 0) return '从第一条笔记开始，台阶就在脚下。';
   if (nextDays === null) return `已记录 ${days.toLocaleString('zh-CN')} 天。千日之后，继续向前。`;
   return `已记录 ${days.toLocaleString('zh-CN')} 天 · 距「${nextDays.toLocaleString('zh-CN')} 天」还差 ${remaining.toLocaleString('zh-CN')} 天`;
 }
@@ -84,19 +84,19 @@ export function statsGrowthStepAria(days: number, state: 'done' | 'next' | 'todo
 }
 
 export function statsMonthPulseHeadline(current: number): string {
-  return `本月 ${current.toLocaleString('zh-CN')} 张`;
+  return `本月 ${current.toLocaleString('zh-CN')} 条`;
 }
 
 export function statsMonthPulseText(current: number, previous: number): string {
   if (current === 0 && previous === 0) return '这个月还没有落笔，从今天开始也不晚。';
-  if (previous === 0) return `上月没有记录，这个月已经写下 ${current} 张。`;
-  if (current === 0) return `上月写下 ${previous} 张，这个月还在等你的第一笔。`;
+  if (previous === 0) return `上月没有记录，这个月已经写下 ${current} 条。`;
+  if (current === 0) return `上月写下 ${previous} 条，这个月还在等你的第一笔。`;
   const diff = current - previous;
-  if (diff === 0) return `与上月持平，都是 ${current} 张。`;
+  if (diff === 0) return `与上月持平，都是 ${current} 条。`;
   const pct = Math.round((Math.abs(diff) / previous) * 100);
   return diff > 0
-    ? `比上月多写 ${diff} 张（+${pct}%），势头正在往上走。`
-    : `比上月少写 ${Math.abs(diff)} 张（-${pct}%）。少一点也没关系，继续写就好。`;
+    ? `比上月多写 ${diff} 条（+${pct}%），势头正在往上走。`
+    : `比上月少写 ${Math.abs(diff)} 条（-${pct}%）。少一点也没关系，继续写就好。`;
 }
 
 export function statsPeriodLabel(key: StatsPeriodKey): string {
@@ -122,9 +122,9 @@ export function statsRhythmText(
   weekdayLabel: string | null,
   weekdayCount: number,
 ): string {
-  if (period === null || sharePct <= 0) return '多写几张，这里会慢慢显出你的记录节律。';
+  if (period === null || sharePct <= 0) return '多写几条，这里会慢慢显出你的记录节律。';
   const lead = `${statsPeriodLabel(period)}是你最常落笔的时段，占全部记录的 ${sharePct}%。`;
-  return weekdayLabel && weekdayCount > 0 ? `${lead}${weekdayLabel}写得最多，共 ${weekdayCount} 张。` : lead;
+  return weekdayLabel && weekdayCount > 0 ? `${lead}${weekdayLabel}写得最多，共 ${weekdayCount} 条。` : lead;
 }
 
 export function statsStreakHeadline(current: number): string {
@@ -134,11 +134,11 @@ export function statsStreakHeadline(current: number): string {
 export function statsStreakText(current: number, longest: number): string {
   if (current <= 0) {
     return longest > 0
-      ? `历史最长连续 ${longest} 天。今天写下一张，就重新起步。`
-      : '写下第一张，连续记录就从今天开始。';
+      ? `历史最长连续 ${longest} 天。今天写下一条，就重新起步。`
+      : '写下第一条，连续记录就从今天开始。';
   }
   if (current >= longest && current > 1) return '已经追平或刷新了你的最长纪录，让这份节奏继续。';
-  if (longest <= 1) return '新的开始。明天再写一张，就有了两天的台阶。';
+  if (longest <= 1) return '新的开始。明天再写一条，就有了两天的台阶。';
   return `距离你的最长纪录 ${longest} 天，还差 ${longest - current} 天。`;
 }
 
@@ -151,13 +151,13 @@ export function statsTopTagText(name: string, count: number, sharePct: number): 
 }
 
 export function statsLengthSummaryText(label: string, count: number, sharePct: number): string {
-  return count > 0 ? `最常写 ${label}，${count} 张，占 ${sharePct}%。` : '还没有可分析的篇幅。';
+  return count > 0 ? `最常写 ${label}，${count} 条，占 ${sharePct}%。` : '还没有可分析的篇幅。';
 }
 
 export function statsMonthInsight(month: number, activeDays: number, totalDays: number, maxDay: number, maxDayCount: number): string {
   if (activeDays <= 0) return '';
   const pct = Math.round((activeDays / totalDays) * 100);
-  return `本月有 ${activeDays} / ${totalDays} 天留下记录（${pct}%）；${month}月${maxDay}日写得最多，共 ${maxDayCount} 张。`;
+  return `本月有 ${activeDays} / ${totalDays} 天留下记录（${pct}%）；${month}月${maxDay}日写得最多，共 ${maxDayCount} 条。`;
 }
 
 export function statsHeatInsight(activeDays: number, totalDays: number): string {
@@ -165,17 +165,17 @@ export function statsHeatInsight(activeDays: number, totalDays: number): string 
 }
 
 export function statsRhythmCellTip(weekdayLabel: string, hour: number, count: number): string {
-  return `${weekdayLabel} ${hour} 点 · ${count.toLocaleString('zh-CN')} 张`;
+  return `${weekdayLabel} ${hour} 点 · ${count.toLocaleString('zh-CN')} 条`;
 }
 
 export function statsDayAction(month: number, day: number, count: number): string {
-  return `${month}月${day}日，${count} 张卡片，点按查看当天卡片`;
+  return `${month}月${day}日，${count} 条笔记，点按查看当天笔记`;
 }
 
 export function statsTrendTip(year: number, month: number, count: number, chars: number): string {
-  return `${year}年${month}月 · ${count.toLocaleString('zh-CN')} 张 · ${chars.toLocaleString('zh-CN')} 字`;
+  return `${year}年${month}月 · ${count.toLocaleString('zh-CN')} 条 · ${chars.toLocaleString('zh-CN')} 字`;
 }
 
 export function statsTrendAria(year: number, total: number, chars: number): string {
-  return `${year} 年每月记录柱状图，共 ${total.toLocaleString('zh-CN')} 张、${chars.toLocaleString('zh-CN')} 字`;
+  return `${year} 年每月记录柱状图，共 ${total.toLocaleString('zh-CN')} 条、${chars.toLocaleString('zh-CN')} 字`;
 }

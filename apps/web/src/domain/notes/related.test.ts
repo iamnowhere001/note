@@ -14,7 +14,7 @@ import {
 
 const note = (id: string, content: string, createdAt = 1_000, deletedAt: number | null = null) => ({ id, content, createdAt, deletedAt });
 
-describe('卡片联想的 Web 缓存与卡片池（M7-01）', () => {
+describe('笔记联想的 Web 缓存与笔记池（M7-01）', () => {
   beforeEach(() => {
     clearRelatedCache();
     setRelatedPool([]);
@@ -27,12 +27,12 @@ describe('卡片联想的 Web 缓存与卡片池（M7-01）', () => {
     const b = cachedEmbed('番茄炒蛋');
     expect(b).not.toBe(a);
     expect(Array.from(b)).toEqual(Array.from(a));
-    for (let i = 0; i < RELATED_CACHE_LIMIT; i += 1) cachedEmbed(`卡片-${i}`);
+    for (let i = 0; i < RELATED_CACHE_LIMIT; i += 1) cachedEmbed(`笔记-${i}`);
     const after = cachedEmbed('番茄炒蛋');
     expect(after).not.toBe(b);
   });
 
-  it('卡片池可写入与读取；findRelated 从池中找出相关卡片并排除回收站与自身', () => {
+  it('笔记池可写入与读取；findRelated 从池中找出相关笔记并排除回收站与自身', () => {
     const t = note('t', '周末去江边骑行，测试公路车的变速器');
     const pool = [t, note('b', '公路车变速器调校笔记', 2_000), note('x', '公路车变速器已删', 3_000, 10), note('f', '番茄炒蛋')];
     setRelatedPool(pool);
@@ -41,7 +41,7 @@ describe('卡片联想的 Web 缓存与卡片池（M7-01）', () => {
     expect(hits.map((h) => h.id)).toEqual(['b']);
   });
 
-  it('弹窗用联想：默认最多 8 张，带相关度百分比与共同标签，保持相似度降序', () => {
+  it('弹窗用联想：默认最多 8 条，带相关度百分比与共同标签，保持相似度降序', () => {
     const target = note('t', '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数', 1_000);
     const near = note('near', '#读书 卡片笔记写作法 回顾笔记', 2_000);
     const other = note('other', '#读书 卡片笔记写作法 读后感', 9_000);

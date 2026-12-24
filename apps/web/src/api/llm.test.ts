@@ -36,7 +36,7 @@ function mockFetch(handler: (url: string, init: RequestInit) => Response | Promi
 function annotationInput(extra: Partial<AnnotationInput> = {}): AnnotationInput {
   return {
     noteId: 'n1',
-    content: '今天的卡片正文',
+    content: '今天的笔记正文',
     ageDays: 3,
     sharedClues: ['上下文'],
     sharedTags: ['产品'],
@@ -49,7 +49,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 22, 4, 0, 0);
 const NOTES: MapNoteInput[] = [
   { id: 'a1', content: '#读书 卡片笔记写作法：记下来只是开始。', createdAt: NOW - 20 * DAY, deletedAt: null },
-  { id: 'a2', content: '#读书 重读卡片笔记：旧卡片愿意回头看才算数。', createdAt: NOW - 9 * DAY, deletedAt: null },
+  { id: 'a2', content: '#读书 重读笔记：旧笔记愿意回头看才算数。', createdAt: NOW - 9 * DAY, deletedAt: null },
   { id: 'b1', content: '#产品 本地优先意味着点发送就落库。', createdAt: NOW - 3 * DAY, deletedAt: null },
 ];
 
@@ -111,12 +111,12 @@ describe('大模型 API 客户端：直连用户端点、脱敏错误与按需�
     expect(timeoutRes).toEqual({ ok: false, code: 'timeout' });
   });
 
-  it('连接测试只发送固定探针，不带任何卡片内容，也不带 temperature / max_tokens（兼容推理模型与只接受默认参数的端点）', async () => {
+  it('连接测试只发送固定探针，不带任何笔记内容，也不带 temperature / max_tokens（兼容推理模型与只接受默认参数的端点）', async () => {
     const { calls, fetchImpl } = mockFetch(() => jsonResponse({ model: 'probe-model', choices: [{ message: { content: '连接正常' } }] }));
     const res = await testLlmConnection(CONFIG, { fetchImpl });
     expect(res).toMatchObject({ ok: true, model: 'probe-model' });
     const body = JSON.parse(String(calls[0]!.init.body)) as { messages: Array<{ content: string }>; max_tokens?: number; temperature?: number };
-    expect(body.messages.map((m) => m.content).join('\n')).not.toContain('卡片');
+    expect(body.messages.map((m) => m.content).join('\n')).not.toContain('笔记');
     expect(body.messages[1]!.content).toContain('连接正常');
     expect(body.max_tokens).toBeUndefined();
     expect(body.temperature).toBeUndefined();
@@ -174,7 +174,7 @@ describe('大模型 API 客户端：直连用户端点、脱敏错误与按需�
       annotation: { text: '这句话反过来也成立吗？', model: 'ann-model', at: expect.any(Number) },
     });
     const body = JSON.parse(String(calls[0]!.init.body)) as { messages: Array<{ content: string }>; max_tokens?: number; temperature?: number };
-    expect(body.messages[1]!.content).toContain('今天的卡片正文');
+    expect(body.messages[1]!.content).toContain('今天的笔记正文');
     expect(body.messages[1]!.content).toContain('「上下文」');
     expect(body.max_tokens).toBeUndefined();
     expect(body.temperature).toBeUndefined();
@@ -182,7 +182,7 @@ describe('大模型 API 客户端：直连用户端点、脱敏错误与按需�
     expect((body as { thinking?: unknown }).thinking).toEqual({ type: 'disabled' });
   });
 
-  it('大模型批注 · 对读：只要求对读类，发送两张卡各 ≤800 字 + 共同标签 + 相关度，不夹带上一张或共享线索', async () => {
+  it('大模型批注 · 对读：只要求对读类，发送两条卡各 ≤800 字 + 共同标签 + 相关度，不夹带上一条或共享线索', async () => {
     const { calls, fetchImpl } = mockFetch(() => jsonResponse({ choices: [{ message: { content: '两段话哪里互相拉扯？' } }] }));
     const res = await requestAnnotation(
       CONFIG,
@@ -203,7 +203,7 @@ describe('大模型 API 客户端：直连用户端点、脱敏错误与按需�
     const user = body.messages[1]!.content;
     expect(system).toContain('只做「对读」');
     expect(system).not.toContain('【追问】');
-    expect(user).toContain('另一张卡片（只作对读参考');
+    expect(user).toContain('另一条笔记（只作对读参考');
     expect(user).toContain(`甲${'一'.repeat(799)}`);
     expect(user).not.toContain('一'.repeat(801));
     expect(user).toContain(`乙${'二'.repeat(799)}`);
@@ -214,10 +214,10 @@ describe('大模型 API 客户端：直连用户端点、脱敏错误与按需�
     expect(user).not.toContain('也不该发送');
   });
 
-  it('周记批注：独立两句契约、只发本周有限片段与摘要，不夹带卡片 id 或整张长卡；沉默与单句提问按契约处理', async () => {
+  it('周记批注：独立两句契约、只发本周有限片段与摘要，不夹带笔记 id 或整条长卡；沉默与单句提问按契约处理', async () => {
     const cards = Array.from({ length: 9 }, (_, i) => ({
       id: `secret-id-${i}`,
-      content: `第 ${i + 1} 张：${'细'.repeat(260)}`,
+      content: `第 ${i + 1} 条：${'细'.repeat(260)}`,
       createdAt: new Date(2026, 2, 16 + i, 9).getTime(),
     }));
     const input: WeeklyAnnotationInput = {
@@ -246,8 +246,8 @@ describe('大模型 API 客户端：直连用户端点、脱敏错误与按需�
     const user = body.messages[1]!.content;
     expect(system).toContain('看见，然后提问');
     expect(system).not.toContain('四类问法');
-    expect(user).toContain('这一周（3月16日–3月22日）：共 9 张卡片，写了 4 天');
-    expect(user).toContain('共 9 张，按时间取 8 张，每张只取前 160 字');
+    expect(user).toContain('这一周（3月16日–3月22日）：共 9 条笔记，写了 4 天');
+    expect(user).toContain('共 9 条，按时间取 8 条，每条只取前 160 字');
     expect(user).toContain('常写标签：#读书、#写作');
     expect(user).not.toContain('secret-id-');
     expect(user).not.toContain('细'.repeat(170));
@@ -283,7 +283,7 @@ describe('大模型 API 客户端：直连用户端点、脱敏错误与按需�
     });
   });
 
-  it('大模型批注：请求体只携带截断后的最少片段，不整张外发', async () => {
+  it('大模型批注：请求体只携带截断后的最少片段，不整条外发', async () => {
     const { calls, fetchImpl } = mockFetch(() => jsonResponse({ choices: [{ message: { content: '这句反过来也成立吗？' } }] }));
     await requestAnnotation(CONFIG, annotationInput({ content: `${'甲'.repeat(900)}${'乙'.repeat(900)}`, prevContent: '上'.repeat(400) }), {
       fetchImpl,
@@ -306,7 +306,7 @@ describe('大模型 API 客户端：直连用户端点、脱敏错误与按需�
             message: {
               content: `好的：\n\`\`\`json\n${JSON.stringify({
                 names: { [map.regions[0]!.id]: '读写之间', 'unknown:id': '丢弃' },
-                reading: '你的卡片正在形成两片高地。',
+                reading: '你的笔记正在形成两片高地。',
               })}\n\`\`\``,
             },
           },
@@ -317,7 +317,7 @@ describe('大模型 API 客户端：直连用户端点、脱敏错误与按需�
     expect(res.ok).toBe(true);
     if (res.ok) {
       expect(res.value.model).toBe('map-model');
-      expect(res.value.reading).toBe('你的卡片正在形成两片高地。');
+      expect(res.value.reading).toBe('你的笔记正在形成两片高地。');
       expect(res.value.names).toEqual({ [map.regions[0]!.id]: '读写之间' });
     }
     const body = JSON.parse(String(calls[0]!.init.body)) as { messages: Array<{ content: string }> };

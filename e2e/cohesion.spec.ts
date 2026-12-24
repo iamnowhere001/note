@@ -14,7 +14,7 @@ async function openMobile(browser: Browser): Promise<Page> {
 test.describe('体验一致性（M12-02）', () => {
   test('视图切换回到顶部；设置开合保留原视图滚动位置', async ({ page }) => {
     await waitReady(page);
-    for (let i = 0; i < 12; i++) await sendNote(page, `第 ${i + 1} 条滚动测试卡片：${'内容'.repeat(20)}`);
+    for (let i = 0; i < 12; i++) await sendNote(page, `第 ${i + 1} 条滚动测试笔记：${'内容'.repeat(20)}`);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const homeY = await page.evaluate(() => window.scrollY);
     expect(homeY).toBeGreaterThan(200);
@@ -44,10 +44,10 @@ test.describe('体验一致性（M12-02）', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   });
 
-  test('卡片头部星标打开双栏相关笔记弹窗，不再有内联列表或重复文字页脚', async ({ page }) => {
+  test('笔记头部星标打开双栏相关笔记弹窗，不再有内联列表或重复文字页脚', async ({ page }) => {
     await waitReady(page);
     await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数。');
-    await sendNote(page, '#读书 卡片笔记写作法：回顾让卡片之间产生联系。');
+    await sendNote(page, '#读书 卡片笔记写作法：回顾让笔记之间产生联系。');
     const card = page.locator('.memo-item').first();
     await expect(card.locator('.memo-related')).toHaveCount(0);
     const spark = card.getByRole('button', { name: COPY.relatedButton });
@@ -124,9 +124,9 @@ test.describe('体验一致性（M12-02）', () => {
     expect(box!.y).toBeLessThan(header!.y + header!.height + 40);
   });
 
-  test('卡片编辑态底栏与输入台一致：左侧格式工具栏，右侧字数、取消与方形发送键', async ({ page }) => {
+  test('笔记编辑态底栏与输入台一致：左侧格式工具栏，右侧字数、取消与方形发送键', async ({ page }) => {
     await waitReady(page);
-    await sendNote(page, '编辑态底栏测试卡片');
+    await sendNote(page, '编辑态底栏测试笔记');
     const card = page.locator('.memo-item').first();
     await card.locator('.memo-body').dblclick();
     const bar = card.locator('.memo-edit-bar');
@@ -141,10 +141,10 @@ test.describe('体验一致性（M12-02）', () => {
     await expect(send).toHaveClass(/memo-edit-send/);
     await send.click();
     await expect(card.locator('.memo-edit-bar')).toHaveCount(0);
-    await expect(card.locator('.memo-body')).toContainText('编辑态底栏测试卡片');
+    await expect(card.locator('.memo-body')).toContainText('编辑态底栏测试笔记');
   });
 
-  test('390px：滚动时输入台贴在顶栏下方，不被顶栏或卡片遮挡', async ({ browser }) => {
+  test('390px：滚动时输入台贴在顶栏下方，不被顶栏或笔记遮挡', async ({ browser }) => {
     const page = await openMobile(browser);
     for (let i = 0; i < 8; i++) await sendNote(page, `移动吸顶第 ${i + 1} 条：${'内容'.repeat(20)}`);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

@@ -270,7 +270,7 @@ export const RichEditor = forwardRef<RichEditorHandle, Props>(function RichEdito
   const focusEnd = useCallback(() => {
     const root = rootRef.current;
     if (!root) return;
-    // 定位由外层负责（卡片编辑保持原位置、输入台本就在首屏），聚焦时不触发浏览器滚动
+    // 定位由外层负责（笔记编辑保持原位置、输入台本就在首屏），聚焦时不触发浏览器滚动
     root.focus({ preventScroll: true });
     const range = root.ownerDocument.createRange();
     range.selectNodeContents(root);

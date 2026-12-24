@@ -15,7 +15,7 @@ function makeStore(): InMemoryStore {
   const store = new InMemoryStore();
   store.putNote({
     id: 'n1',
-    content: '第一张卡片 内容',
+    content: '第一条笔记 内容',
     createdAt: 1000,
     clientCreatedAt: 1000,
     updatedAt: 1000,
@@ -30,7 +30,7 @@ function makeStore(): InMemoryStore {
   });
   store.putNote({
     id: 'n2',
-    content: '回收站里的卡片',
+    content: '回收站里的笔记',
     createdAt: 2000,
     clientCreatedAt: 2000,
     updatedAt: 2000,
@@ -59,7 +59,7 @@ describe('每周逻辑备份：JSONL + gzip 分片与恢复校验', () => {
     for (const p of built.parts) expect(p.bytes).toBeLessThanOrEqual(MAX_PART_BYTES);
     expect(built.manifest.counts).toEqual({
       notes: 2,
-      words: wordCountOf('第一张卡片 内容'),
+      words: wordCountOf('第一条笔记 内容'),
       attachments: 1,
       lastSeq: 3,
     });

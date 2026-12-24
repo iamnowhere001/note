@@ -13,7 +13,7 @@ interface Props {
   onCheck: () => void;
 }
 
-/** 学习 · 卷首与九讲地图：三问罗盘 + 三卷九讲卡片 + 学习体检入口 */
+/** 学习 · 卷首与九讲地图：三问罗盘 + 三卷九讲笔记 + 学习体检入口 */
 export function LearnHome({ progress, lastCheck, onOpenLesson, onRandom, onCheck }: Props) {
   const readCount = LESSONS.filter((lesson) => progress.read.includes(lesson.id)).length;
   const practicedCount = LESSONS.filter((lesson) => progress.practiced.includes(lesson.id)).length;

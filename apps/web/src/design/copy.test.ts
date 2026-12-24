@@ -360,10 +360,10 @@ const REQUIRED_KEYS = [
 describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
   it('批注文案模板：预览说清发送对象与片段，关于批注给出模型与相对时间', () => {
     expect(annotPreviewTitle('DeepSeek', 'deepseek-flash')).toBe('会发送给 DeepSeek（deepseek-flash）：');
-    expect(annotPreviewBody({ chars: 320, hasPrev: true, clues: 2 })).toBe('这张卡片（约 320 字）、上一张片段、共享线索 2 条');
-    expect(annotPreviewBody({ chars: 18, hasPrev: false, clues: 0 })).toBe('这张卡片（约 18 字）');
+    expect(annotPreviewBody({ chars: 320, hasPrev: true, clues: 2 })).toBe('这条笔记（约 320 字）、上一条片段、共享线索 2 条');
+    expect(annotPreviewBody({ chars: 18, hasPrev: false, clues: 0 })).toBe('这条笔记（约 18 字）');
     expect(annotPreviewBody({ chars: 800, hasPrev: false, clues: 2, pairChars: 640, relation: 68 })).toBe(
-      '这张卡片（约 800 字）、另一张卡片（约 640 字）、共同标签 2 个、相关度 68%',
+      '这条笔记（约 800 字）、另一条笔记（约 640 字）、共同标签 2 个、相关度 68%',
     );
     const now = 1_000_000_000;
     expect(annotTimeLabel(now - 10_000, now)).toBe('刚刚');
@@ -373,10 +373,10 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     expect(annotAboutMeta('deepseek-flash', now - 10_000, now)).toBe('本次：deepseek-flash · 刚刚');
     expect(annotAboutMeta(null, now, now)).toBe('本次：未知模型 · 刚刚');
     expect(annotWeeklyPreviewBody({ total: 12, cards: 8, tags: 3, cardMax: 160 })).toBe(
-      '这一周 12 张卡片中按时间取 8 张片段（每张不超过 160 字）、常写标签 3 个',
+      '这一周 12 条笔记中按时间取 8 条片段（每条不超过 160 字）、常写标签 3 个',
     );
     expect(annotWeeklyPreviewBody({ total: 4, cards: 4, tags: 0, cardMax: 160 })).toBe(
-      '这一周的 4 张卡片片段（每张不超过 160 字）',
+      '这一周的 4 条笔记片段（每条不超过 160 字）',
     );
   });
 
@@ -395,7 +395,7 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
   });
 
   it('回收站清空确认文案带数量且说明不可恢复', () => {
-    expect(trashClearConfirmText(3)).toBe('确定清空回收站中的 3 张笔记吗？清空后不可恢复。');
+    expect(trashClearConfirmText(3)).toBe('确定清空回收站中的 3 条笔记吗？清空后不可恢复。');
   });
 
   it('E9 不打扰：不存在「保存成功 / 同步成功」类成功提示文案', () => {
@@ -414,14 +414,14 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
   it('热力日期文案：星期按本地日历计算，悬浮提示与 aria 区分有无记录与已筛选', () => {
     expect(dateWeekday('2026-12-21')).toBe('周一');
     expect(dateWeekday('2026-12-20')).toBe('周日');
-    expect(heatCellTitle('2026-12-21', 2)).toBe('2026-12-21 · 2 张卡片');
+    expect(heatCellTitle('2026-12-21', 2)).toBe('2026-12-21 · 2 条笔记');
     expect(heatCellTitle('2026-12-21', 0)).toBe('2026-12-21 · 没有记录');
-    expect(heatCellTip('2026-12-21', 2, false)).toBe('2026-12-21 · 2 张卡片');
-    expect(heatCellTip('2026-12-21', 2, true)).toBe('2026-12-21 · 2 张卡片 · 已筛选');
+    expect(heatCellTip('2026-12-21', 2, false)).toBe('2026-12-21 · 2 条笔记');
+    expect(heatCellTip('2026-12-21', 2, true)).toBe('2026-12-21 · 2 条笔记 · 已筛选');
     expect(heatCellAria('2026-12-21', 0, false)).toBe('2026-12-21 周一，没有记录，不可筛选');
     expect(heatCellAria('2026-12-21', 2, true)).toContain('再按一下取消');
-    expect(dateFilterSummary('2026-12-21', 2)).toBe('2026-12-21 周一 · 2 张卡片');
-    expect(dateFilterSummary('2026-12-21', 0)).toBe('2026-12-21 周一 · 没有卡片');
+    expect(dateFilterSummary('2026-12-21', 2)).toBe('2026-12-21 周一 · 2 条笔记');
+    expect(dateFilterSummary('2026-12-21', 0)).toBe('2026-12-21 周一 · 没有笔记');
     expect(dayFolioCount(3)).toBe('3 则');
   });
 
@@ -432,23 +432,23 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     expect(statsStreakHint(12)).toBe('最长 12 天');
     expect(statsMaxDayHint('2026-12-18', new Date(2026, 11, 21).getTime())).toBe('发生在 12月18日');
     expect(statsMaxDayHint(null, 0)).toBe('还没有记录');
-    expect(statsAvgHint(6179)).toBe('单日最多 6,179 字');
-    expect(statsHeatSummary(1013, 198)).toBe('共 1,013 张 · 活跃 198 天');
-    expect(statsYearTotal(100, 31639)).toBe('共 100 张 · 31,639 字');
+    expect(statsAvgHint()).toBe('按笔记正文去空白计');
+    expect(statsHeatSummary(1013, 198)).toBe('共 1,013 条 · 活跃 198 天');
+    expect(statsYearTotal(100, 31639)).toBe('共 100 条 · 31,639 字');
     expect(statsMonthLabel(2026, 12)).toBe('2026年12月');
-    expect(statsDayAria(12, 18, 5)).toContain('5 张卡片');
+    expect(statsDayAria(12, 18, 5)).toContain('5 条笔记');
     expect(statsDayAria(12, 18, 0)).toContain('没有记录');
-    expect(statsDayTip(12, 18, 5, 1200)).toBe('12月18日 · 5 张 · 1,200 字');
+    expect(statsDayTip(12, 18, 5, 1200)).toBe('12月18日 · 5 条 · 1,200 字');
     expect(statsDayTip(12, 18, 0, 0)).toBe('12月18日 · 没有记录');
-    expect(statsBarTip('11月', 2, 4)).toBe('11月 · 2 张 · 4 字');
+    expect(statsBarTip('11月', 2, 4)).toBe('11月 · 2 条 · 4 字');
     expect(statsBarTip('11月', 0, 0)).toBe('11月 · 没有记录');
-    expect(statsHourPeak(21, 30)).toBe('最常在 21 点记录 · 30 张');
-    expect(statsWeekdayPeak('周二', 12)).toBe('最常在周二记录 · 12 张');
-    expect(statsLengthMeta(3, 4)).toBe('3 张 · 75%');
-    expect(statsLengthMeta(0, 0)).toBe('0 张');
+    expect(statsHourPeak(21, 30)).toBe('最常在 21 点记录 · 30 条');
+    expect(statsWeekdayPeak('周二', 12)).toBe('最常在周二记录 · 12 条');
+    expect(statsLengthMeta(3, 4)).toBe('3 条 · 75%');
+    expect(statsLengthMeta(0, 0)).toBe('0 条');
     expect(statsMonthDaysLabel(2026, 12)).toBe('2026年12月每日记录');
-    expect(statsHourTip(21, 30)).toBe('21 点 · 30 张');
-    expect(statsWeekdayTip('周二', 12)).toBe('周二 · 12 张');
+    expect(statsHourTip(21, 30)).toBe('21 点 · 30 条');
+    expect(statsWeekdayTip('周二', 12)).toBe('周二 · 12 条');
   });
 
   it('每周回顾文案模板：周相对标签、选周、统计提示与热力日提示随周切换', () => {
@@ -459,35 +459,35 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     expect(weeklyRelativeLabel(1)).toBe('上周');
     expect(weeklyRelativeLabel(3)).toBe('3 周前');
     expect(weeklyPickerLabel('上周')).toBe('选择周：上周');
-    expect(weeklyPickerMeta('上周', 7)).toBe('上周 · 7 张');
-    expect(weeklyPickerMeta('3 周前', 0)).toBe('3 周前 · 没有卡片');
-    expect(weeklyPicksHint(2)).toBe('这一周的 2 张卡片');
-    expect(weeklyPicksHint(7)).toBe('从这一周 7 张卡片里抽 3 张重读');
-    expect(weeklyAllTab(7)).toBe('全部 7 张');
-    expect(weeklyAllHint(7)).toBe('这一周写下的 7 张卡片，按时间倒序');
-    expect(weeklyNotesHint(12)).toBe('上周 12 张');
+    expect(weeklyPickerMeta('上周', 7)).toBe('上周 · 7 条');
+    expect(weeklyPickerMeta('3 周前', 0)).toBe('3 周前 · 没有笔记');
+    expect(weeklyPicksHint(2)).toBe('这一周的 2 条笔记');
+    expect(weeklyPicksHint(7)).toBe('从这一周 7 条笔记里抽 3 条重读');
+    expect(weeklyAllTab(7)).toBe('全部 7 条');
+    expect(weeklyAllHint(7)).toBe('这一周写下的 7 条笔记，按时间倒序');
+    expect(weeklyNotesHint(12)).toBe('上周 12 条');
     expect(weeklyNotesHint(0)).toBe('上周没有记录');
-    expect(weeklyNotesHint(4, false)).toBe('前一周 4 张');
+    expect(weeklyNotesHint(4, false)).toBe('前一周 4 条');
     expect(weeklyNotesHint(0, false)).toBe('前一周没有记录');
     expect(weeklyCharsHint(1280)).toBe('平均每条 1,280 字');
-    expect(weeklyPeakDayHint('周三', 4)).toBe('最多 周三 · 4 张');
+    expect(weeklyPeakDayHint('周三', 4)).toBe('最多 周三 · 4 条');
     expect(weeklyTopTagHint('读书')).toBe('最常用 #读书');
     expect(weeklyTagsMeta(8, 5)).toBe('共 8 个标签，显示前 5 个');
     expect(weeklyTagsMeta(3, 3)).toBe('共 3 个标签');
-    expect(weeklyDayLabel('2026-12-21', '周一', 7)).toBe('2026-12-21 周一 · 7 张卡片');
+    expect(weeklyDayLabel('2026-12-21', '周一', 7)).toBe('2026-12-21 周一 · 7 条笔记');
     expect(weeklyDayLabel('2026-12-21', '周一', 0)).toBe('2026-12-21 周一 · 没有记录');
     expect(weeklyDayFutureLabel('2026-12-26', '周六')).toBe('2026-12-26 周六 · 还没到');
-    expect(weeklyDayAction('2026-12-21', '周一')).toBe('2026-12-21 周一，点按查看当天卡片');
+    expect(weeklyDayAction('2026-12-21', '周一')).toBe('2026-12-21 周一，点按查看当天笔记');
   });
 
   it('随机漫步文案模板：封面事实、线索条、相关度、足迹日期与连线、小结与沿途一问', () => {
-    expect(walkCoverFacts(128, 312)).toBe('可漫步 128 张 · 最早的一张写于 312 天前');
-    expect(walkCoverFacts(2, 0)).toBe('可漫步 2 张 · 都是今天写下的');
+    expect(walkCoverFacts(128, 312)).toBe('可漫步 128 条 · 最早的一条写于 312 天前');
+    expect(walkCoverFacts(2, 0)).toBe('可漫步 2 条 · 都是今天写下的');
     expect(walkStepLabel(3)).toBe('第 3 步');
     expect(walkPercentLabel(42)).toBe('相关度 42%');
-    expect(walkClueLead('start', 128)).toBe('起点 · 从 128 张卡片里随机翻开了这一张');
+    expect(walkClueLead('start', 128)).toBe('起点 · 从 128 条笔记里随机翻开了这一条');
     expect(walkClueLead('drift', 5)).toContain('随缘');
-    expect(walkClueLead('trace', 5)).toBe('循迹 · 从上一张走到这里');
+    expect(walkClueLead('trace', 5)).toBe('循迹 · 从上一条走到这里');
     const now = new Date(2026, 11, 22, 12).getTime();
     expect(walkTrailDate(new Date(2026, 1, 20, 10).getTime(), now)).toBe('02-20');
     expect(walkTrailDate(new Date(2025, 3, 9, 10).getTime(), now)).toBe('2025-04-09');
@@ -505,7 +505,7 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     expect(walkMuseOldNote(200)).toContain('200 天');
     expect(walkMuseShort()).toContain('展开三句');
     expect(walkMuseNumber()).toContain('数字');
-    expect(walkMusePair()).toContain('前后两张');
+    expect(walkMusePair()).toContain('前后两条');
     expect(walkMuseDefaults().length).toBeGreaterThanOrEqual(3);
   });
 
@@ -599,8 +599,8 @@ describe('学习模块文案模板', () => {
     expect(learnKicker('卷三', '如何高效学习', 8)).toBe('卷三 · 如何高效学习 · 第 8 讲');
     expect(learnMinutes(7)).toBe('约 7 分钟');
     expect(learnPracticeTime(10)).toBe('10 分钟');
-    expect(learnBridgeCount(3)).toBe('相关 3 张');
-    expect(learnBridgeMore(7, 3)).toBe('共 7 张相关，先看最相关的 3 张');
+    expect(learnBridgeCount(3)).toBe('相关 3 条');
+    expect(learnBridgeMore(7, 3)).toBe('共 7 条相关，先看最相关的 3 条');
     expect(learnCheckProgress(3, 9)).toBe('第 3 / 9 题');
     expect(learnCheckPercent(67)).toBe('67%');
     expect(learnDotsAria(8, 9, 3)).toBe('第 8 讲，共 9 讲，已读 3 讲');

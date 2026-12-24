@@ -77,7 +77,7 @@ test.describe('周记批注（ADR-0034 · M56-02）', () => {
     await entry.click();
     const annot = row.locator('.annot');
     await expect(annot.locator('.annot-preview-title')).toContainText('会发送给 DeepSeek（deepseek-flash）：');
-    await expect(annot.locator('.annot-preview-body')).toContainText('这一周的 2 张卡片片段（每张不超过 160 字）');
+    await expect(annot.locator('.annot-preview-body')).toContainText('这一周的 2 条笔记片段（每条不超过 160 字）');
     await expect(annot.locator('.weekly-annot-note')).toHaveText(COPY.annotWeeklyNote);
     expect(bodies).toHaveLength(0);
 
@@ -123,7 +123,7 @@ test.describe('周记批注（ADR-0034 · M56-02）', () => {
     expect(await weeklyKeys(page)).toHaveLength(0);
   });
 
-  test('编辑本周卡片后周记批注自动收起且不自动重发；再次点开才按新快照请求', async ({ page }) => {
+  test('编辑本周笔记后周记批注自动收起且不自动重发；再次点开才按新快照请求', async ({ page }) => {
     const bodies = await setupLlm(page, [WEEK_REPLY]);
     await seedWeek(page);
     const row = weeklyRow(page);
@@ -134,7 +134,7 @@ test.describe('周记批注（ADR-0034 · M56-02）', () => {
 
     const card = page.locator('.weekly-reads .memo-item').filter({ hasText: '慢就是快' }).first();
     await card.locator('.memo-body').dblclick();
-    const editor = page.locator('[aria-label="编辑卡片"][contenteditable]');
+    const editor = page.locator('[aria-label="编辑笔记"][contenteditable]');
     await editor.fill('#读书 复习第一条：慢就是快，先把一页读完，再谈速度。今天补一句。');
     await editor.press(SEND_KEY);
 

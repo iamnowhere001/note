@@ -24,8 +24,8 @@ describe('相关笔记弹窗文案（relatedCopy）', () => {
   });
 
   it('数量、相关度与共同标签模板说人话', () => {
-    expect(relatedCountLabel(0)).toBe('0 张');
-    expect(relatedCountLabel(3)).toBe('3 张');
+    expect(relatedCountLabel(0)).toBe('0 条');
+    expect(relatedCountLabel(3)).toBe('3 条');
     expect(relatedPercentLabel(13)).toBe('相关度 13%');
     expect(relatedSharedTagTitle('读书')).toBe('共同标签 #读书');
   });

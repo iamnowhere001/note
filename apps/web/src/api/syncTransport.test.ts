@@ -34,7 +34,7 @@ describe('httpTransport：单往返同步端点', () => {
       noteId: '019e2a4d-6f3a-7b1c-8d9e-000000000002',
       baseRev: 0,
       editSeq: 1,
-      payload: { content: '离线卡片', createdAt: 1, pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] },
+      payload: { content: '离线笔记', createdAt: 1, pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] },
     };
     vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
       const url = String(input);

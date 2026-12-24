@@ -1,5 +1,5 @@
-/** 卡片编辑态：富文本正文 + 与输入台同构的工具行（# 标签 / 图片 / Aa 格式 / 列表 / @ 提及），保存时一并写回附件。
- *  只在卡片进入编辑时挂载，候选由 RichCandidatesProvider 提供，标签补全与 @提及 补全不出现当前卡片。 */
+/** 笔记编辑态：富文本正文 + 与输入台同构的工具行（# 标签 / 图片 / Aa 格式 / 列表 / @ 提及），保存时一并写回附件。
+ *  只在笔记进入编辑时挂载，候选由 RichCandidatesProvider 提供，标签补全与 @提及 补全不出现当前笔记。 */
 import { useRef, useState } from 'react';
 import { HARD_LENGTH_LIMIT } from '@note/core';
 import { composerCountLabel, COPY, lengthLimitOver } from '../design/copy.ts';

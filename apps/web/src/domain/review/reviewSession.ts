@@ -1,10 +1,10 @@
-/** 每日回顾舞台的纯视图计算（M14-01）：卡片年龄、整批汇总与空态等待提示，全部无 DOM 依赖可单测 */
+/** 每日回顾舞台的纯视图计算（M14-01）：笔记年龄、整批汇总与空态等待提示，全部无 DOM 依赖可单测 */
 import { splitCardTags } from '../notes/view.ts';
 import { richVisibleLength } from '../rich/richText.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** 卡片年龄（整天，向下取整；未来时间或异常时钟按 0 处理） */
+/** 笔记年龄（整天，向下取整；未来时间或异常时钟按 0 处理） */
 export function reviewAgeDays(createdAt: number, now: number): number {
   return Math.max(0, Math.floor((now - createdAt) / DAY_MS));
 }
@@ -21,7 +21,7 @@ export interface ReviewSummary {
   chars: number;
   /** 最早一张写于多少天前；空列表为 0 */
   oldestDays: number;
-  /** 这一批出现的标签（每张卡片去重；按出现次数倒序、名称升序） */
+  /** 这一批出现的标签（每张笔记去重；按出现次数倒序、名称升序） */
   tags: ReviewSummaryTag[];
 }
 
@@ -51,13 +51,13 @@ export function summarizeReview(
 }
 
 export interface ReviewEmptyInfo {
-  /** 范围内（尚未按年龄过滤）的卡片数 */
+  /** 范围内（尚未按年龄过滤）的笔记数 */
   total: number;
-  /** 还要等几天，最早的一张才会进入候选；范围里没有卡片（或已满足）时为 null */
+  /** 还要等几天，最早的一张才会进入候选；范围里没有笔记（或已满足）时为 null */
   waitDays: number | null;
 }
 
-/** 回顾空态引导：范围内有卡片但都太新时，告诉用户最早的一张还要等几天 */
+/** 回顾空态引导：范围内有笔记但都太新时，告诉用户最早的一张还要等几天 */
 export function reviewEmptyInfo(
   notes: ReadonlyArray<{ createdAt: number }>,
   minAgeDays: number,

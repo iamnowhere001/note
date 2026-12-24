@@ -53,7 +53,7 @@ const NOTES: LocalNote[] = [
   note('p', '置顶 #项目', day(3), { pinned: true, updatedAt: day(15, 9) }),
 ];
 
-describe('标签页排序与卡片', () => {
+describe('标签页排序与笔记', () => {
   it('四种排序：创建时间与编辑时间各支持从新到旧/从旧到新', () => {
     const active = NOTES.filter((n) => n.deletedAt === null && !n.pinned);
     expect(TAG_SORTS).toHaveLength(4);
@@ -66,7 +66,7 @@ describe('标签页排序与卡片', () => {
     expect(active.map((n) => n.id)).toEqual(['a', 'b', 'c', 'd']);
   });
 
-  it('置顶与时间线都遵循当前排序，已删除卡片被排除', () => {
+  it('置顶与时间线都遵循当前排序，已删除笔记被排除', () => {
     const { pinned, timeline } = splitPinnedBySort(NOTES, 'updated-desc');
     expect(pinned.map((n) => n.id)).toEqual(['p']);
     expect(timeline.map((n) => n.id)).toEqual(['b', 'a', 'd', 'c']);
@@ -84,7 +84,7 @@ describe('标签页排序与卡片', () => {
     expect(groups[0]?.folio).toBeDefined();
   });
 
-  it('标签卡片：含本标签与子标签，排除回收站与其他标签', () => {
+  it('标签笔记：含本标签与子标签，排除回收站与其他标签', () => {
     expect(filterTagNotes(NOTES, '项目').map((n) => n.id).sort()).toEqual(['a', 'b', 'c', 'p']);
     expect(filterTagNotes(NOTES, '项目/笔记').map((n) => n.id).sort()).toEqual(['a', 'c']);
   });
@@ -113,7 +113,7 @@ describe('标签页排序与卡片', () => {
     expect(readTagViewPrefs('项目', null)).toEqual(DEFAULT_TAG_VIEW_PREFS);
   });
 
-  it('批量添加标签计划：跳过已带该标签或子标签的卡片，非法标签名不产生改动', () => {
+  it('批量添加标签计划：跳过已带该标签或子标签的笔记，非法标签名不产生改动', () => {
     const plan = planAddTag(NOTES, '#项目');
     expect(plan.map((c) => c.id).sort()).toEqual(['d']);
     expect(plan[0]?.after.endsWith('#项目')).toBe(true);

@@ -48,7 +48,7 @@ describe('拼音与首字母本地搜索', () => {
     expect(hasPinyinQuery('has:image')).toBe(false);
   });
 
-  it('全拼与首字母命中中文卡片，排除已删除并保持过滤条件', () => {
+  it('全拼与首字母命中中文笔记，排除已删除并保持过滤条件', () => {
     const notes = [
       note('a', '今晚早点睡觉 #健康', 100),
       note('b', '读书笔记 #读书', 200),

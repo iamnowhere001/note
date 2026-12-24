@@ -11,7 +11,7 @@ interface Props {
   onSubmit: (tagName: string) => void;
 }
 
-/** 多选「添加标签」对话框：输入新标签，或点已有标签直接追加到全部选中卡片 */
+/** 多选「添加标签」对话框：输入新标签，或点已有标签直接追加到全部选中笔记 */
 export function BatchTagDialog({ count, tags, onClose, onSubmit }: Props) {
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);

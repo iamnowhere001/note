@@ -13,7 +13,7 @@ function memStorage(initial: Record<string, string> = {}): SmartStorage & { data
   return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v) };
 }
 
-describe('本地智能开关：卡片联想（M7-01）', () => {
+describe('本地智能开关：笔记联想（M7-01）', () => {
   it('默认开启；关闭后写回可读；坏值/存储异常回退开启', () => {
     const s = memStorage();
     expect(readRelatedEnabled(s)).toBe(true);

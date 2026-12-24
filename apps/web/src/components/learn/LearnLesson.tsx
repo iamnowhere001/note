@@ -43,7 +43,7 @@ function Inline({ text }: { text: string }) {
   );
 }
 
-/** 讲义阅读页：核心命题 → 正文 → 图示 → 金句 → 带走三件事 → 工具的反身 → 试一试 → 回到你的卡片 → 写一张卡片 → 上一讲/下一讲 */
+/** 讲义阅读页：核心命题 → 正文 → 图示 → 金句 → 带走三件事 → 工具的反身 → 试一试 → 回到你的笔记 → 写一张笔记 → 上一讲/下一讲 */
 export function LearnLesson({
   lesson,
   progress,

@@ -32,7 +32,7 @@ interface SwipeStart {
   axis: 'h' | 'v' | null;
 }
 
-/** 每日回顾舞台（M14-01）：一次只读一张旧卡片 —— 年龄、全文、进度点、翻页与跟手滑动 */
+/** 每日回顾舞台（M14-01）：一次只读一张旧笔记 —— 年龄、全文、进度点、翻页与跟手滑动 */
 export function ReviewStage({ note, now, index, total, direction, onPrev, onNext, onJump, onLocate, onTag }: Props) {
   const touch = useRef<SwipeStart | null>(null);
   const cardRef = useRef<HTMLElement>(null);

@@ -3,10 +3,10 @@ export const WALK_COPY = {
   walkModeLabel: '漫步步法',
   walkModeTrace: '循迹',
   walkModeDrift: '随缘',
-  walkModeTraceDesc: '从一张旧卡片出发，沿着内容与标签的线索，走向和它相近的另一张；每一步都说明为什么走到这里。',
-  walkModeDriftDesc: '不按任何算法，从范围里随机翻开一张；翻到哪张，就看哪张。',
+  walkModeTraceDesc: '从一条旧笔记出发，沿着内容与标签的线索，走向和它相近的另一条；每一步都说明为什么走到这里。',
+  walkModeDriftDesc: '不按任何算法，从范围里随机翻开一条；翻到哪条，就看哪条。',
   walkCoverTitle: '旧笔记里，还有没走完的线索',
-  walkCoverSub: '不设终点。一步一张旧卡片，循着线索走，或者随缘翻。',
+  walkCoverSub: '不设终点。一步一条旧笔记，循着线索走，或者随缘翻。',
   walkCoverNote: '相关度与线索都在本机即时计算，不联网、不上传。',
   walkCoverStart: '开始漫步',
   walkFinish: '收步',
@@ -15,29 +15,29 @@ export const WALK_COPY = {
   walkDriftOne: '随缘再走一条',
   walkSummaryKicker: '漫步小结',
   walkSummaryTitle: '这一程，走到这里',
-  walkSummaryNext: '走过的卡片都还在时间里，想它们了，随时再来。',
+  walkSummaryNext: '走过的笔记都还在时间里，想它们了，随时再来。',
   walkFigureSteps: '走过',
   walkFigureStepsUnit: '步',
-  walkFigureOldest: '最远的一张',
+  walkFigureOldest: '最远的一条',
   walkFigureOldestUnit: '天前',
   walkFigureTags: '途经标签',
   walkFigureTagsUnit: '个',
   walkSummaryTagsLabel: '这一程的标签',
-  walkSummaryListLabel: '这一程走过的卡片',
+  walkSummaryListLabel: '这一程走过的笔记',
   walkSummaryResume: '从这一步继续走',
   walkTrailLabel: '漫步足迹',
   walkTrailCurrent: '当前',
   walkNextTitle: '从这里，还可以走向',
-  walkNextLabel: '下一步的候选卡片',
+  walkNextLabel: '下一步的候选笔记',
   walkDeadEnd: '这里的线索走到头了',
-  walkDeadEndHint: '没有找到还没走过的相关卡片。可以随缘再翻一张，或者收步看看这一程。',
-  walkDeadEndSingle: '这个范围里只有这一张卡片，没有别的线索可以延伸。',
+  walkDeadEndHint: '没有找到还没走过的相关笔记。可以随缘再翻一条，或者收步看看这一程。',
+  walkDeadEndSingle: '这个范围里只有这一条笔记，没有别的线索可以延伸。',
   walkClueStart: '起点',
   walkClueDrift: '随缘',
   walkClueTrace: '循迹',
   walkRelated: '相关度',
   walkNoClue: '内容相近',
-  walkEmptyScope: '这个标签下还没有卡片。换个范围，或者先去记一张。',
+  walkEmptyScope: '这个标签下还没有笔记。换个范围，或者先去记一条。',
   walkImageOnly: '只有图片，没有正文',
   walkKeysHint: '← 退回上一步 · → 下一条',
   walkMuseLabel: '沿途一问',
@@ -46,13 +46,13 @@ export const WALK_COPY = {
   walkMuseNext: '换一句',
   walkStepAria: '第 ',
   walkGuideSettingTitle: '漫步向导（沿途一问）',
-  walkGuideSettingDesc: '随机漫步的每一步下方，给一句本机提示：从共享线索、写下的时间或卡片本身出发，换一句换一个角度。',
+  walkGuideSettingDesc: '随机漫步的每一步下方，给一句本机提示：从共享线索、写下的时间或笔记本身出发，换一句换一个角度。',
 } as const;
 
-/** 封面事实：可漫步张数与最早一张的天数（全为今天写下时换一句说法） */
+/** 封面事实：可漫步条数与最早一条的天数（全为今天写下时换一句说法） */
 export function walkCoverFacts(total: number, oldestDays: number): string {
-  if (oldestDays <= 0) return `可漫步 ${total} 张 · 都是今天写下的`;
-  return `可漫步 ${total} 张 · 最早的一张写于 ${oldestDays} 天前`;
+  if (oldestDays <= 0) return `可漫步 ${total} 条 · 都是今天写下的`;
+  return `可漫步 ${total} 条 · 最早的一条写于 ${oldestDays} 天前`;
 }
 
 /** 第 N 步 */
@@ -67,14 +67,14 @@ export function walkPercentLabel(percent: number): string {
 
 /** 线索条开头：起点 / 随缘 / 循迹 */
 export function walkClueLead(via: 'start' | 'drift' | 'trace', poolSize: number): string {
-  if (via === 'start') return `起点 · 从 ${poolSize} 张卡片里随机翻开了这一张`;
-  if (via === 'drift') return `随缘 · 从 ${poolSize} 张卡片里翻到了这一张`;
-  return '循迹 · 从上一张走到这里';
+  if (via === 'start') return `起点 · 从 ${poolSize} 条笔记里随机翻开了这一条`;
+  if (via === 'drift') return `随缘 · 从 ${poolSize} 条笔记里翻到了这一条`;
+  return '循迹 · 从上一条走到这里';
 }
 
 /** 小结首句：走过 N 步，最远回到 N 天前 */
 export function walkSummaryLine(steps: number, oldestDays: number): string {
-  if (oldestDays <= 0) return `走过 ${steps} 步，读到的都是今天写下的卡片。`;
+  if (oldestDays <= 0) return `走过 ${steps} 步，读到的都是今天写下的笔记。`;
   return `走过 ${steps} 步，最远回到 ${oldestDays} 天前。`;
 }
 
@@ -103,7 +103,7 @@ export function walkTrailNodeLabel(step: number, date: string, current: boolean)
 /* ---------- 沿途一问（本机提示模板，后续可由大模型批注替换） ---------- */
 
 export function walkMuseSharedClue(clue: string): string {
-  return `「${clue}」在前后两张卡片里都出现过。现在的你，会怎么接着写？`;
+  return `「${clue}」在前后两条笔记里都出现过。现在的你，会怎么接着写？`;
 }
 
 export function walkMuseSharedTag(tag: string): string {
@@ -111,7 +111,7 @@ export function walkMuseSharedTag(tag: string): string {
 }
 
 export function walkMuseQuestion(ageDays: number): string {
-  return ageDays >= 30 ? `这张卡片当时留下的问题，隔了 ${ageDays} 天，有答案了吗？` : '这张卡片当时留下的问题，现在有答案了吗？';
+  return ageDays >= 30 ? `这条笔记当时留下的问题，隔了 ${ageDays} 天，有答案了吗？` : '这条笔记当时留下的问题，现在有答案了吗？';
 }
 
 export function walkMuseOldNote(ageDays: number): string {
@@ -119,7 +119,7 @@ export function walkMuseOldNote(ageDays: number): string {
 }
 
 export function walkMuseShort(): string {
-  return '把这张再展开三句：因为……所以……接下来……';
+  return '把这条再展开三句：因为……所以……接下来……';
 }
 
 export function walkMuseNumber(): string {
@@ -127,14 +127,14 @@ export function walkMuseNumber(): string {
 }
 
 export function walkMusePair(): string {
-  return '把前后两张放在一起读，中间缺的那句话是什么？';
+  return '把前后两条放在一起读，中间缺的那句话是什么？';
 }
 
 export function walkMuseDefaults(): string[] {
   return [
-    '如果只能从这张带走一句话，你会带走哪句？',
-    '把这张讲给三个月后的自己听，你会怎么说？',
-    '写下这张时的你，正在为什么事情发愁或高兴？',
-    '这张卡片里有没有一句，值得抄下来贴在桌前？',
+    '如果只能从这条带走一句话，你会带走哪句？',
+    '把这条讲给三个月后的自己听，你会怎么说？',
+    '写下这条时的你，正在为什么事情发愁或高兴？',
+    '这条笔记里有没有一句，值得抄下来贴在桌前？',
   ];
 }

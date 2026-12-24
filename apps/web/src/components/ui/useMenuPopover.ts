@@ -26,7 +26,7 @@ interface Options {
   getInitialItem?: (menu: HTMLElement) => HTMLElement | null;
   /** 调用方自行处理键盘（如带多级子菜单） */
   keyboard?: boolean;
-  /** Tab 时是否收起（卡片内嵌菜单由外层卡片管理焦点，传 false 保持原行为） */
+  /** Tab 时是否收起（笔记内嵌菜单由外层笔记管理焦点，传 false 保持原行为） */
   closeOnTab?: boolean;
 }
 

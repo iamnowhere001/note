@@ -1,6 +1,6 @@
 /**
  * 随机漫步（v3.0 §3.7 / M41-01 / ADR-0027）：循迹与随缘双步法。
- * 循迹：沿本机特征向量与标签线索从当前卡片走向相关旧卡片，说明「为什么走到这里」；随缘：保持原 pickRandom 语义。
+ * 循迹：沿本机特征向量与标签线索从当前笔记走向相关旧笔记，说明「为什么走到这里」；随缘：保持原 pickRandom 语义。
  * 本机即时计算、不联网；沿途一问的本机提示与后续大模型批注接缝见 domain/walk/guide.ts。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -233,7 +233,7 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [current, summaryOpen, deadEnd, advance, backStep, trail.length]);
 
-  // 新的一步把卡片带回视野（与每日回顾一致的滚动收敛）
+  // 新的一步把笔记带回视野（与每日回顾一致的滚动收敛）
   useEffect(() => {
     if (!current) return;
     const frame = window.requestAnimationFrame(() => {

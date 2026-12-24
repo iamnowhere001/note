@@ -8,21 +8,21 @@ export const SETTINGS_COPY = {
   settingsSecShortcuts: '快捷键',
   settingsSecShortcutsSub: '常用操作，手不离键盘。',
   settingsSecSync: '同步',
-  settingsSecSyncSub: '登录 note 账号，在多台设备之间自动同步卡片。',
+  settingsSecSyncSub: '登录 note 账号，在多台设备之间自动同步笔记。',
   settingsSecReview: '每日回顾',
-  settingsSecReviewSub: '从旧卡片里挑几张，每天重逢一次。',
+  settingsSecReviewSub: '从旧笔记里挑几条，每天重逢一次。',
   settingsSecTransfer: '导入导出',
-  settingsSecTransferSub: '导出备份、从备份恢复，或迁移 flomo 卡片。',
+  settingsSecTransferSub: '导出备份、从备份恢复，或迁移 flomo 笔记。',
   settingsSecStorage: '缓存',
   settingsSecStorageSub: '本机存储占用、图片缓存与本地数据。',
   railLocalTitle: '仅保存在本机',
   railLocalDesc: '登录 note 账号后，可在多台设备间同步。',
   railCloudTitle: '云端同步已开启',
-  railCloudDesc: '卡片先写本机，联网后自动同步。',
+  railCloudDesc: '笔记先写本机，联网后自动同步。',
   railDesktopTitle: '桌面本地模式',
   railDesktopDesc: '数据只保存在这台电脑上。',
   themeLabel: '外观',
-  themeDesc: '选择界面的明暗气质；跟随系统会随设备自动切换。',
+  themeDesc: '选择界面的明暗外观；跟随系统会随设备自动切换。',
   themeHint: '外观偏好只影响这台设备。',
   prefsDisplayGroup: '显示偏好',
   fontFamilyLabel: '字体',
@@ -41,11 +41,11 @@ export const SETTINGS_COPY = {
   fontLeadingLoose: '宽松',
   fontPreviewLabel: '预览',
   fontPreviewText: '记下来只是开始，愿意回头看才算数。',
-  fontHint: '字体、字号与行高只影响卡片正文，保存在这台设备。',
+  fontHint: '字体、字号与行高只影响笔记正文，保存在这台设备。',
   scGroupGlobal: '全局',
   scGroupEdit: '编辑与输入',
-  scSearch: '搜索卡片',
-  scNew: '新建卡片',
+  scSearch: '搜索笔记',
+  scNew: '新建笔记',
   scSettings: '打开设置',
   scSubmit: '记下 / 保存',
   scCancel: '取消 / 关闭',
@@ -74,13 +74,13 @@ export const SETTINGS_COPY = {
   syncDesktopNeedServer: '填入你的同步服务地址（如 https://note.example.workers.dev）。',
   desktopDisconnect: '断开并切回本地模式',
   connInfoGroup: '连接信息',
-  connInfoTitle: '存好这条服务器地址',
-  connInfoDesc: '其他设备连接这台同步服务都用它：在 设置 → 同步 → 连接设置 里填入地址，再用邮箱和密码登录。地址不是密钥，别把密码发给别人。',
+  connInfoTitle: '保存服务器地址',
+  connInfoDesc: '其他设备在「设置 → 同步 → 连接设置」里填入这个地址，再用邮箱和密码登录。地址不是密钥，请勿把密码发给别人。',
   connCopyUrl: '复制地址',
   connOpen: '打开',
   connSaveFile: '存成文件…',
   nudgeTitle: '备一份恢复文件（可选）',
-  nudgeDesc: '现在只有这台设备和你的服务器保存着卡片。导出一份备份放好，万一它丢了也能找回云端的卡片。',
+  nudgeDesc: '现在只有这台设备和你的服务器保存着笔记。导出一份备份放好，万一设备或服务器出问题，也能从这里找回笔记。',
   nudgeExport: '导出备份…',
   nudgeDismiss: '不用了',
   serverStatusGroup: '服务器状态',
@@ -93,15 +93,15 @@ export const SETTINGS_COPY = {
   reloadApp: '重新加载',
   reviewReminderGroup: '提醒',
   reviewReminderLabel: '每日回顾提醒',
-  reviewReminderDesc: '每天到点后，轻提示你回来看看旧卡片。',
+  reviewReminderDesc: '每天到点提醒你回来看看旧笔记。',
   reviewReminderTime: '提醒时间',
   reviewNotifyLabel: '系统通知',
   reviewNotifyDesc: '允许浏览器在到点时发送系统通知。',
-  reviewNotifyDenied: '系统通知已被浏览器禁用，将在页面内轻提示。',
-  reviewScopeGroup: '选卡范围',
-  reviewScopeDesc: '只从这个标签下挑选卡片。',
-  reviewCountDesc: '每次回顾挑选几张。',
-  reviewAgeDesc: '只挑选写于这么多天前的卡片。',
+  reviewNotifyDenied: '系统通知已被浏览器禁用，改为在页面内提示。',
+  reviewScopeGroup: '挑选范围',
+  reviewScopeDesc: '只从这个标签下挑选笔记。',
+  reviewCountDesc: '每次回顾挑选几条。',
+  reviewAgeDesc: '只挑选写于这么多天前的笔记。',
   dataBackupGroup: '备份与迁移',
   dataExportTitle: '导出全部数据',
   dataExportDesc: '打包为 ZIP（notes.json、按月 Markdown、附件与校验和），在本机离线完成。',
@@ -112,7 +112,7 @@ export const SETTINGS_COPY = {
   dataPackJson: 'notes.json',
   dataPackMarkdown: '按月 Markdown',
   dataPackManifest: 'manifest.json 校验和',
-  dataBackupFootnote: '备份文件只包含你的卡片与附件，不包含账号密码；请保存在自己信任的位置。',
+  dataBackupFootnote: '备份文件只包含你的笔记与附件，不包含账号密码；请保存在自己信任的位置。',
   dataImportTitle: '导入备份',
   dataImportDesc: '支持 JSON / ZIP；选择后先预览内容与校验结果，再选择覆盖恢复或合并导入。',
   dataImportButton: '选择文件',
@@ -125,21 +125,21 @@ export const SETTINGS_COPY = {
   dataImportReadFailed: '读取文件失败，请重新选择。',
   dataImportFailed: '导入失败：文件可能已损坏或格式不受支持。',
   dataFlomoTitle: '从 flomo 导入',
-  dataFlomoDesc: '解析 flomo 导出的 HTML / ZIP，可逐条勾选并预览，按创建时间与内容去重；ZIP 内能对应到的图片会随卡片一起导入。',
+  dataFlomoDesc: '解析 flomo 导出的 HTML / ZIP，可逐条勾选并预览，按创建时间与内容去重；ZIP 内能对应到的图片会随笔记一起导入。',
   dataFlomoButton: '选择导出包',
   flomoImporting: '正在写入…',
   dataStorageGroup: '本机存储',
   storageUsageLabel: '存储占用',
-  storageUsageHint: '占用由浏览器按整个站点估算，包含卡片数据、图片缓存与离线资源。',
+  storageUsageHint: '占用由浏览器按整个站点估算，包含笔记数据、图片缓存与离线资源。',
   storageUsageUnknown: '当前环境无法读取存储占用估算。',
   storageMeterLabel: '本机存储占用比例',
   storagePersistTitle: '持久存储保护',
-  storagePersistDescOn: '已开启：设备空间紧张时，浏览器不会自动清理 note 的本地数据。',
-  storagePersistDescOff: '未开启：设备空间紧张时，浏览器可能会清理本地缓存与数据。',
+  storagePersistDescOn: '已开启：设备空间紧条时，浏览器不会自动清理 note 的本地数据。',
+  storagePersistDescOff: '未开启：设备空间紧条时，浏览器可能会清理本地缓存与数据。',
   storagePersistAction: '申请保护',
   storagePersistRequesting: '正在申请…',
   storagePersistGranted: '已开启持久存储保护。',
-  storagePersistDenied: '浏览器暂时没有授予保护，可以继续使用一段时间后再试。',
+  storagePersistDenied: '浏览器暂时没有授予保护，可以继续使用，稍后再试。',
   storagePersistBadgeOn: '已开启',
   dataImageCacheTitle: '图片缓存',
   storageCacheLoading: '正在统计本机图片缓存…',
@@ -147,9 +147,9 @@ export const SETTINGS_COPY = {
   storageCacheFailed: '清理图片缓存失败，请稍后重试。',
   dataLocalTitle: '本地数据',
   dataClearLocalDesc: '清空这台设备上的本地数据；云端数据不受影响，重新同步会重新拉取。',
-  dataClearLocalDescLocal: '清空全部卡片与附件；这台设备是唯一副本，清空后无法恢复，建议先导出备份。',
+  dataClearLocalDescLocal: '清空全部笔记与附件；这台设备是唯一副本，清空后无法恢复，建议先导出备份。',
   dataClearConfirmCloud: '确认清空这台设备上的本地数据？云端数据不受影响，重新同步会重新拉取。',
-  dataClearConfirmLocal: '确认清空全部卡片与附件？这台设备没有云端副本，清空后无法恢复。',
+  dataClearConfirmLocal: '确认清空全部笔记与附件？这台设备没有云端副本，清空后无法恢复。',
   dataClearBackupFirst: '先导出备份',
   dataClearConfirmButton: '确认清空',
   dataClearing: '正在清空…',
@@ -157,7 +157,7 @@ export const SETTINGS_COPY = {
   dataDangerFootnoteCloud: '清空只影响这台设备，服务器上的云端数据不受影响。',
   clearLocalOnly: '清空本地数据',
   apiTokensGroup: '连接令牌',
-  apiTokensDesc: '生成一个令牌，让快捷指令、Raycast、脚本或 Agent 替你写入卡片或读取最近卡片。',
+  apiTokensDesc: '生成一个令牌，让快捷指令、Raycast、脚本或 Agent 替你写入笔记或读取最近的笔记。',
   apiTokenNameLabel: '令牌名称',
   apiTokenNamePlaceholder: '例如：Raycast',
   apiTokenCreate: '生成令牌',
@@ -175,33 +175,33 @@ export const SETTINGS_COPY = {
   settingsSecSmart: '智能',
   settingsSecSmartSub: '本机智能默认不联网；可选接入你自己的大模型。',
   smartHeroTitle: '本机打底，大模型按需增强',
-  smartHeroDesc: '卡片联想、漫步向导在本机即时理解卡片之间的联系——不下载模型、不联网、不上传；需要时再接入你自己的大模型，只在点击时发送最少片段。',
+  smartHeroDesc: '笔记联想、漫步向导在本机即时计算，不下载模型、不联网、不上传；需要时再接入你自己的大模型，只在点击时发送最少片段。',
   smartFactLocal: '本机即时计算',
   smartFactPrivate: '本机能力不联网',
   smartFactStable: '确定性结果',
   smartCapGroup: '智能能力',
-  smartRelatedLabel: '卡片联想（想起另一张）',
-  smartRelatedDesc: '在每张卡片上提供「想起另一张」：点开后在当前卡片的正文里找内容相近的旧卡片。',
+  smartRelatedLabel: '笔记联想（想起另一条）',
+  smartRelatedDesc: '在每条笔记底部提供「想起另一条」：点开后按当前笔记的正文，找出内容相近的旧笔记。',
   smartStateOn: '已开启',
   smartStateOff: '已关闭',
   smartDemoTitle: '试一试',
-  smartDemoHint: '选一句话，看看它在本机会想起哪些示例卡片。示例只用于演示，不会写入你的卡片。',
+  smartDemoHint: '选一句话，看看它在本机会想起哪些示例笔记；示例不会写入你的笔记。',
   smartDemoPickerLabel: '示例句子',
-  smartDemoTargetLabel: '当作一张新卡片',
+  smartDemoTargetLabel: '当作一条新笔记',
   smartDemoResultLabel: '会想起',
-  smartDemoEmpty: '示例里没有足够相近的卡片。',
-  smartDemoOff: '卡片联想已关闭：卡片底部不再出现「想起另一张」入口，也不会做任何计算。',
+  smartDemoEmpty: '示例里没有足够相近的笔记。',
+  smartDemoOff: '笔记联想已关闭：笔记底部不再出现「想起另一条」入口，也不会做任何计算。',
   smartHowGroup: '它是怎么工作的',
   smartHowLocalTitle: '只在这台设备上运行',
-  smartHowLocalDesc: '不下载模型、不联网、不上传，卡片文字不会离开这台设备。',
+  smartHowLocalDesc: '不下载模型、不联网、不上传，笔记文字只留在本机。',
   smartHowHashTitle: '256 维特征哈希',
-  smartHowHashDesc: '把文字拆成词与字的特征做成向量，再用余弦相似度找相近卡片；不使用随机数，结果稳定可复现。',
-  smartHowScopeTitle: '只做联想，不改动卡片',
-  smartHowScopeDesc: '不自动打标签、不写摘要、不修改正文。关闭后卡片底部不再显示入口，其余行为与没有这项功能时完全一致。',
-  smartNextNote: '本机智能默认开启且不出本机；大模型增强是可选项，默认关闭，由你填写自己的 API 并手动开启，不开启时应用不会发出任何外部模型请求。',
+  smartHowHashDesc: '把文字拆成词与字的特征做成向量，再用余弦相似度找相近笔记；不使用随机数，结果稳定。',
+  smartHowScopeTitle: '只做联想，不改动笔记',
+  smartHowScopeDesc: '不自动打标签、不写摘要、不修改正文；关闭后笔记底部不再显示入口，其他行为不变。',
+  smartNextNote: '本机智能只在这台设备运行；大模型增强是可选功能，默认关闭，需要你填写自己的 API 并手动开启。',
   voiceGroup: '语音便签',
   voiceInputLabel: '语音便签（按住说话）',
-  voiceInputDesc: '在快捷记录小窗显示「按住说话」按钮：调用系统听写（本机识别），文字直接进卡片，note 不录也不存音频。',
+  voiceInputDesc: '在快捷记录小窗显示「按住说话」按钮：调用系统听写（本机识别），文字直接进笔记，note 不记录、也不保存音频。',
   voiceInputHint: '需要系统已开启「键盘 → 听写」；如果未能自动启动，小窗会提示用 🌐 键两次手动开始。关闭后小窗回到纯键盘输入。',
   accountSecurityGroupLabel: '密码与登录',
   accountPasswordGroup: '修改密码',
@@ -217,10 +217,10 @@ export const SETTINGS_COPY = {
   settingsSecChangelogSub: '看看每个版本带来了什么。',
   settingsSecAbout: '关于',
   settingsSecAboutSub: '版本信息、检查更新与项目链接。',
-  aboutTagline: '本地优先的笔记应用：无需注册，卡片先保存在你自己的设备上。',
+  aboutTagline: '本地优先的笔记应用：无需注册，笔记先保存在你自己的设备上。',
   aboutCheckChecking: '正在检查更新…',
   aboutCheckLatest: '已是最新版本',
-  aboutCheckLatestDescMobile: '已和服务器上的版本核对过。',
+  aboutCheckLatestDescMobile: '已和服务器上的版本核对过，当前就是最新版本。',
   aboutCheckLatestDescDesktop: '已和更新源核对过，当前就是最新版本。',
   aboutCheckAvailable: '发现新版本',
   aboutCheckUnknown: '暂时无法检查更新',
@@ -250,20 +250,20 @@ export const SETTINGS_COPY = {
   changelogCurrent: '当前版本',
   changelogUnreleased: '未发布',
   changelogDevBadge: '开发中',
-  changelogFootnote: '更新日志提炼自仓库里的 CHANGELOG.md，可展开查看每个版本的完整条目。',
+  changelogFootnote: '这里只列出要点，可展开查看每个版本的完整条目。',
 } as const;
 
-/** 本地智能示例：只用于设置页「试一试」的只读演示，走与真实卡片相同的本机向量与排序 */
+/** 本地智能示例：只用于设置页「试一试」的只读演示，走与真实笔记相同的本机向量与排序 */
 export const SMART_DEMO_CARDS = [
   { id: 'demo-reading', content: '读《卡片笔记写作法》：记下来只是开始，愿意回头看才算数。', when: '3 天前', createdAt: 5 },
   { id: 'demo-product', content: '想法：本地优先意味着点发送就落库，不等网络。', when: '5 天前', createdAt: 4 },
   { id: 'demo-life-east', content: '东湖绿道骑了一圈，傍晚的风比早上更舒服。', when: '上周', createdAt: 3 },
   { id: 'demo-life-weekend', content: '周末去东湖骑车，风很好，顺手记了一条。', when: '上月', createdAt: 2 },
-  { id: 'demo-thought', content: '重读旧卡片时，才发现很多想法早就写过。', when: '上月', createdAt: 1 },
+  { id: 'demo-thought', content: '重读旧笔记时，才发现很多想法早就写过。', when: '上月', createdAt: 1 },
 ] as const;
 
 export const SMART_DEMO_SAMPLES = [
-  { id: 'reading', label: '读书', text: '愿意回头重读旧卡片，才算真正读懂一本书。' },
+  { id: 'reading', label: '读书', text: '愿意回头重读旧笔记，才算真正读懂一本书。' },
   { id: 'product', label: '产品', text: '本地优先意味着点发送就先落库，不等网络。' },
   { id: 'life', label: '生活', text: '周末去东湖绿道骑车，傍晚的风很舒服。' },
 ] as const;
@@ -320,11 +320,11 @@ export function storagePercentLabel(percent: number, usage = 0): string {
 }
 
 export function storageCardChip(count: number): string {
-  return `卡片 ${count} 张`;
+  return `笔记 ${count} 条`;
 }
 
 export function storageTrashChip(count: number): string {
-  return `回收站 ${count} 张`;
+  return `回收站 ${count} 条`;
 }
 
 export function storageImageChip(count: number | null, size: string): string {
@@ -333,7 +333,7 @@ export function storageImageChip(count: number | null, size: string): string {
 }
 
 export function dataPackCounts(notes: number, images: number): string {
-  return `将打包 ${notes} 张卡片、${images} 张图片`;
+  return `将打包 ${notes} 条笔记、${images} 张图片`;
 }
 
 export function dataLastExportLabel(ts: number | null, now: number): string {
@@ -345,13 +345,13 @@ export function dataExportedFile(filename: string): string {
 }
 
 export function dataImportedLabel(count: number): string {
-  return `已导入 ${count} 张卡片。`;
+  return `已导入 ${count} 条笔记。`;
 }
 
 export function imageCacheDesc(count: number, size: string): string {
   return count > 0
-    ? `本机缓存了 ${count} 张图片，约 ${size}。清理后再次查看需重新加载，卡片与云端不受影响。`
-    : '暂无图片缓存。清理只删除本机图片缓存文件，卡片与云端数据不受影响。';
+    ? `本机缓存了 ${count} 张图片，约 ${size}。清理后再次查看需重新加载，笔记与云端不受影响。`
+    : '暂无图片缓存。清理只删除本机图片缓存文件，笔记与云端数据不受影响。';
 }
 
 export function imageCacheClearedLabel(count: number): string {
@@ -359,7 +359,7 @@ export function imageCacheClearedLabel(count: number): string {
 }
 
 export function dataClearedLabel(cards: number): string {
-  return cards > 0 ? `已清空 ${cards} 张卡片与本地数据。` : '本地数据已清空。';
+  return cards > 0 ? `已清空 ${cards} 条笔记与本地数据。` : '本地数据已清空。';
 }
 
 export function syncPendingLabel(count: number): string {
@@ -412,13 +412,13 @@ export function connectionInfoText(serverUrl: string, email: string, protocol: n
     `服务器地址：${serverUrl}`,
     `登录邮箱：${email}`,
     `同步协议：v${protocol}${version ? ` · 服务端版本 ${version}` : ''}`,
-    '说明：这个地址不是密钥；登录需要你的邮箱和密码（密码不会保存在这里，请用密码管理器保存）。',
+    '说明：地址不是密钥；登录需要邮箱和密码，密码不会保存在这里，请用密码管理器保存。',
     '',
   ].join('\n');
 }
 
 export function desktopMerged(count: number): string {
-  return `已把本机 ${count} 张卡片带入这台服务器，首次同步会把它们上传。`;
+  return `已把本机 ${count} 条笔记带入这台服务器，首次同步会把它们上传。`;
 }
 
 export function fontSizeOption(size: number): string {
@@ -472,7 +472,7 @@ export function aboutUpdateInstallingTitle(version: string): string {
 
 /** 桌面端更新已安装完成：等待重启（下次启动也会自动生效） */
 export function aboutUpdateReadyDesc(version: string): string {
-  return `新版本 v${version} 已安装完成，重启 Note 后生效，下次启动也会自动使用新版本。`;
+  return `新版本 v${version} 已安装完成，重启 note 后生效，下次启动也会自动使用新版本。`;
 }
 
 /** 关于页「上次检查」相对时间：刚刚 / N 分钟前 / N 小时前 / 具体日期 */

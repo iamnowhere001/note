@@ -2,8 +2,8 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { COPY } from '../apps/web/src/design/copy.ts';
 import { SEND_KEY, sendNote, trackErrors, waitReady } from './helpers.ts';
 
-const COMPOSER = '[aria-label="卡片内容"][contenteditable]';
-const EDITOR = '[aria-label="编辑卡片"][contenteditable]';
+const COMPOSER = '[aria-label="笔记内容"][contenteditable]';
+const EDITOR = '[aria-label="编辑笔记"][contenteditable]';
 const PNG_1PX =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lV3oWQAAAABJRU5ErkJggg==';
 
@@ -44,7 +44,7 @@ async function pasteImage(page: Page, selector: string) {
 }
 
 async function seedScrollable(page: Page): Promise<void> {
-  for (let i = 0; i < 10; i++) await sendNote(page, `第 ${i + 1} 条滚动测试卡片：${'内容'.repeat(30)}`);
+  for (let i = 0; i < 10; i++) await sendNote(page, `第 ${i + 1} 条滚动测试笔记：${'内容'.repeat(30)}`);
 }
 
 test.describe('主页面核心体验细节（M50-01）', () => {
@@ -117,14 +117,14 @@ test.describe('主页面核心体验细节（M50-01）', () => {
     await expect(page.locator('.capture-drop-overlay')).toHaveCount(0);
     await expect(page.locator('.composer img')).toHaveCount(2);
 
-    // 移除一张后只发剩下的一张
+    // 移除一条后只发剩下的一条
     await page.locator('.composer').getByRole('button', { name: COPY.composerRemoveImage }).first().click();
     await expect(page.locator('.composer img')).toHaveCount(1);
     await page.locator('.composer-send').click();
     await expect(page.locator('.memo-item').first().locator('.attachment-thumb')).toHaveCount(1);
     await expect(page.locator('.memo-item').first().locator('.memo-body')).toContainText('粘贴图片测试');
 
-    // 卡片编辑态同样可以粘贴补图，保存后两张图都在
+    // 笔记编辑态同样可以粘贴补图，保存后两张图都在
     const card = page.locator('.memo-item').first();
     await card.locator('.memo-body').dblclick();
     await expect(page.locator(EDITOR)).toBeVisible();
@@ -147,7 +147,7 @@ test.describe('主页面核心体验细节（M50-01）', () => {
     await expect(page.locator('.composer-actions .tabular')).toHaveAttribute('aria-label', '已输入 10 字');
   });
 
-  test('滚到下方记下新卡片：自动回到顶部并看到墨迹未干的新卡', async ({ page }) => {
+  test('滚到下方记下新笔记：自动回到顶部并看到墨迹未干的新卡', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
     await seedScrollable(page);
@@ -156,12 +156,12 @@ test.describe('主页面核心体验细节（M50-01）', () => {
 
     const composer = page.locator(COMPOSER);
     await composer.click();
-    await composer.fill('滚到下方记下的新卡片');
+    await composer.fill('滚到下方记下的新笔记');
     await composer.press(SEND_KEY);
     await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(0);
     const fresh = page.locator('.memo-item.is-fresh');
     await expect(fresh).toHaveCount(1);
-    await expect(fresh).toContainText('滚到下方记下的新卡片');
+    await expect(fresh).toContainText('滚到下方记下的新笔记');
     await expect(fresh).toBeInViewport();
     expect(errors).toEqual([]);
   });

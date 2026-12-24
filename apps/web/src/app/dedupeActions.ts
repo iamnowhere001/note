@@ -1,4 +1,4 @@
-/** 设置 · 笔记去重的本地写操作：扫描 → 把重复卡片移入回收站 → 撤销恢复（先写本地库，同步由调用方后台追） */
+/** 设置 · 笔记去重的本地写操作：扫描 → 把重复笔记移入回收站 → 撤销恢复（先写本地库，同步由调用方后台追） */
 import type { SyncEngine } from '@note/sync';
 import {
   planDedupe,
@@ -58,7 +58,7 @@ export function cleanupDuplicateNotes(
         engine.editNote(keeper.id, patch);
         keeperPatches.push({ id: keeper.id, before, after });
       } catch {
-        // 保留卡片合并失败时整组跳过，避免在附件尚未并入前先移走副本
+        // 保留笔记合并失败时整组跳过，避免在附件尚未并入前先移走副本
         failed = true;
         continue;
       }
@@ -85,7 +85,7 @@ export function cleanupDuplicateNotes(
   return { ok: !failed, groups, removed: duplicateIds.length, undo };
 }
 
-/** 撤销去重：恢复本次移入回收站的卡片；保留卡片的合并字段若未被再次改动则一并还原 */
+/** 撤销去重：恢复本次移入回收站的笔记；保留笔记的合并字段若未被再次改动则一并还原 */
 export function undoDuplicateNotes(
   store: WebNoteStore,
   engine: SyncEngine,

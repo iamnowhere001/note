@@ -1,7 +1,7 @@
 {
-  "name": "note · 卡片笔记",
+  "name": "note · 笔记",
   "short_name": "note",
-  "description": "本地优先、单账号、自己的 Cloudflare 免费层的卡片笔记。",
+  "description": "本地优先、单账号、自己的 Cloudflare 免费层的笔记。",
   "lang": "zh-CN",
   "start_url": "/",
   "scope": "/",

@@ -1,4 +1,4 @@
-/** 标签重命名 / 合并的纯逻辑（v3.0 §3.9）：先在本地预览受影响卡片，再作为普通编辑分批改写。 */
+/** 标签重命名 / 合并的纯逻辑（v3.0 §3.9）：先在本地预览受影响笔记，再作为普通编辑分批改写。 */
 import { isValidTagName, parseTags, renameTag, tagNameKey } from '@note/core';
 
 export interface TagRenameChange {

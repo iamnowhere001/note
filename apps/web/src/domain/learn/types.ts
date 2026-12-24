@@ -43,7 +43,7 @@ export interface LearnPractice {
   title: string;
   minutes: number;
   steps: string[];
-  /** 读完这一讲，写卡片时的引导问题 */
+  /** 读完这一讲，写笔记时的引导问题 */
   prompt: string;
 }
 
@@ -63,6 +63,6 @@ export interface LearnLesson {
   /** 工具的反身：这一讲与「工具塑造我们」的关系 */
   toolNote: string;
   practice: LearnPractice;
-  /** 与用户卡片做桥接匹配的关键词 */
+  /** 与用户笔记做桥接匹配的关键词 */
   bridgeKeywords: string[];
 }

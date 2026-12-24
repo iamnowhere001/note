@@ -158,7 +158,7 @@ async function installDesktopMock(page: Page, options: MockOptions = {}): Promis
 
 async function bootDesktop(page: Page): Promise<void> {
   await page.goto('/');
-  await page.locator('[aria-label="卡片内容"][contenteditable]').waitFor({ state: 'visible', timeout: 20_000 });
+  await page.locator('[aria-label="笔记内容"][contenteditable]').waitFor({ state: 'visible', timeout: 20_000 });
   await page.waitForFunction(() => document.documentElement.dataset.noteStore === 'desktop', undefined, {
     timeout: 20_000,
   });

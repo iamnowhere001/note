@@ -3,13 +3,13 @@ import { emptySnapshot, makeNote, waitReady } from './helpers.ts';
 
 /**
  * 性能基准（需要 NOTE_BENCH=1 才运行；pnpm test:bench）：
- *  - 2 万张卡片、2 字中文搜索耗时（目标 P95 < 100ms）；
- *  - 1 万张卡片时间线渲染与滚动帧率（目标 60fps）。
+ *  - 2 万条笔记、2 字中文搜索耗时（目标 P95 < 100ms）；
+ *  - 1 万条笔记时间线渲染与滚动帧率（目标 60fps）。
  */
 test.describe('性能基准 @bench', () => {
   test.skip(!process.env.NOTE_BENCH, '需要 NOTE_BENCH=1（pnpm test:bench）');
 
-  test('2 万张卡片：搜索 2 字中文 P50/P95', async ({ page }) => {
+  test('2 万条笔记：搜索 2 字中文 P50/P95', async ({ page }) => {
     test.setTimeout(240_000);
     await waitReady(page);
     const importMs = await page.evaluate(async (snapshot) => {
@@ -43,7 +43,7 @@ test.describe('性能基准 @bench', () => {
     expect(timings.p95).toBeLessThan(100);
   });
 
-  test('1 万张卡片：时间线渲染与滚动帧率', async ({ page }) => {
+  test('1 万条笔记：时间线渲染与滚动帧率', async ({ page }) => {
     test.setTimeout(240_000);
     await waitReady(page);
     await page.evaluate(async (snapshot) => {
@@ -55,7 +55,7 @@ test.describe('性能基准 @bench', () => {
     }, await buildSnapshot(10_000));
     const reloadStart = Date.now();
     await page.reload();
-    await page.locator('[aria-label="卡片内容"][contenteditable]').waitFor({ state: 'visible', timeout: 60_000 });
+    await page.locator('[aria-label="笔记内容"][contenteditable]').waitFor({ state: 'visible', timeout: 60_000 });
     await page.waitForFunction(() => document.documentElement.dataset.noteStore !== undefined);
     await page.locator('.memo-item').first().waitFor({ state: 'visible', timeout: 60_000 });
     await page.waitForTimeout(500);
@@ -112,7 +112,7 @@ async function buildSnapshot(count: number) {
   for (let i = 0; i < count; i += 1) {
     const createdAt = now - (count - i) * 60_000;
     const w = words[i % words.length]!;
-    const text = `#记录 第 ${i + 1} 条关于${w}的卡片，用来验证本地搜索与时间线性能。` + (i % 50 === 0 ? `重点${w}复盘` : '');
+    const text = `#记录 第 ${i + 1} 条关于${w}的笔记，用来验证本地搜索与时间线性能。` + (i % 50 === 0 ? `重点${w}复盘` : '');
     notes.push(makeNote(`00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, text, createdAt));
   }
   return emptySnapshot(notes);

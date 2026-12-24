@@ -29,7 +29,7 @@ describe('全部笔记分类筛选', () => {
       note({ id: 'img', content: '照片', attachmentIds: ['a1'] }),
       note({ id: 'link', content: '看看 https://example.com/a?b=1 这篇' }),
       note({ id: 'plain', content: '纯文字' }),
-      note({ id: 'mention', content: '@[标题](note:abc) 引用卡片' }),
+      note({ id: 'mention', content: '@[标题](note:abc) 引用笔记' }),
     ];
     expect(filterByCategory(notes, 'has-image').map((n) => n.id)).toEqual(['img']);
     expect(filterByCategory(notes, 'has-link').map((n) => n.id)).toEqual(['link']);

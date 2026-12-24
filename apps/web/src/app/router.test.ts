@@ -5,7 +5,7 @@ import { categoryHash, dateHash, parseHash, viewKeyOf, weeklyHash } from './rout
 const plain = (view: NavKey) => ({ view, tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null, categoryKey: null, learnId: null });
 
 describe('hash 路由解析', () => {
-  it('识别各视图与带编码的标签 / 主题 / 定位卡片', () => {
+  it('识别各视图与带编码的标签 / 主题 / 定位笔记', () => {
     expect(parseHash('')).toEqual(plain('all'));
     expect(parseHash('#/review')).toEqual(plain('review'));
     expect(parseHash('#/weekly')).toEqual(plain('weekly'));

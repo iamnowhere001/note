@@ -36,7 +36,7 @@ interface Props extends NoteActions {
   placeholderIndex: number;
   focusTick: number;
   onOpenTag: (key: string) => void;
-  /** 定位目标：从搜索结果等深链进入标签页时直接渲染到该卡片 */
+  /** 定位目标：从搜索结果等深链进入标签页时直接渲染到该笔记 */
   focusId?: string | null;
 }
 

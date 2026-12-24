@@ -1,4 +1,4 @@
-/** 输入台与卡片编辑态共用的编辑器工具行：# 标签 / 图片 / Aa 格式 / 无序列表 / 有序列表 / @ 提及。
+/** 输入台与笔记编辑态共用的编辑器工具行：# 标签 / 图片 / Aa 格式 / 无序列表 / 有序列表 / @ 提及。
  *  额外按钮（如输入台的时间胶囊）通过 children 追加在 @ 之后。 */
 import type { ReactNode } from 'react';
 import { COPY } from '../../design/copy.ts';

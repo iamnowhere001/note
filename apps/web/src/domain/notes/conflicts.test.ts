@@ -22,18 +22,18 @@ function note(id: string, over: Partial<NoteView> = {}): NoteView {
 }
 
 describe('冲突对配对', () => {
-  it('只列出原卡片与冲突副本都未删除的配对，按副本时间倒序', () => {
+  it('只列出原笔记与冲突副本都未删除的配对，按副本时间倒序', () => {
     const notes = [
       note('a', { content: '远端 A' }),
       note('a-copy', { content: '本地 A', conflictOf: 'a', createdAt: 2000 }),
       note('b', { content: '远端 B' }),
       note('b-copy', { content: '本地 B', conflictOf: 'b', createdAt: 3000, updatedAt: 5000 }),
-      note('c', { content: '已删原卡片', deletedAt: 10 }),
+      note('c', { content: '已删原笔记', deletedAt: 10 }),
       note('c-copy', { content: '孤立副本', conflictOf: 'c', createdAt: 4000 }),
       note('d', { content: '远端 D' }),
       note('d-copy', { content: '已删副本', conflictOf: 'd', deletedAt: 20, createdAt: 6000 }),
-      note('orphan', { content: '无原卡片', conflictOf: 'missing', createdAt: 7000 }),
-      note('normal', { content: '普通卡片' }),
+      note('orphan', { content: '无原笔记', conflictOf: 'missing', createdAt: 7000 }),
+      note('normal', { content: '普通笔记' }),
     ];
     const pairs = listConflicts(notes);
     expect(pairs.map((p) => [p.original.id, p.copy.id])).toEqual([
@@ -79,11 +79,11 @@ describe('解决方案计划', () => {
   const original = note('a', { content: '远端内容', attachmentIds: ['11111111-1111-7111-8111-111111111111'] });
   const copy = note('a-copy', { content: '本地内容', conflictOf: 'a', attachmentIds: ['22222222-2222-7222-8222-222222222222'] });
 
-  it('选左保留当前卡片不改正文，只删除副本', () => {
+  it('选左保留当前笔记不改正文，只删除副本', () => {
     expect(planConflictResolution(original, copy, 'left')).toEqual({ ok: true, patch: {}, copyId: 'a-copy' });
   });
 
-  it('选右把副本正文与附件写回当前卡片并删除副本', () => {
+  it('选右把副本正文与附件写回当前笔记并删除副本', () => {
     const plan = planConflictResolution(original, copy, 'right');
     expect(plan).toEqual({
       ok: true,
@@ -113,7 +113,7 @@ describe('解决方案计划', () => {
     expect(planConflictResolution(original, copy, 'merge', long)).toEqual({ ok: false, reason: 'too-long' });
   });
 
-  it('合并附件超过 9 张时退回当前卡片附件，不产出超限列表', () => {
+  it('合并附件超过 9 条时退回当前笔记附件，不产出超限列表', () => {
     const ids = (n: number) => Array.from({ length: n }, (_, i) => `00000000-0000-7000-8000-${String(i).padStart(12, '0')}`);
     const manyOriginal = note('x', { content: '左', attachmentIds: ids(5) });
     const manyCopy = note('x-copy', { content: '右', conflictOf: 'x', attachmentIds: ids(5).map((_, i) => `00000000-0000-7000-9000-${String(i).padStart(12, '0')}`) });

@@ -23,7 +23,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export interface WalkStep {
   noteId: string;
   via: WalkVia;
-  /** 循迹步：从哪张卡片走来；起点与随缘步为 null */
+  /** 循迹步：从哪张笔记走来；起点与随缘步为 null */
   fromId: string | null;
   /** 循迹步：与上一张的余弦相似度（0–1） */
   score: number | null;
@@ -40,9 +40,9 @@ export interface WalkCandidate {
 }
 
 export interface WalkCandidateOptions {
-  /** 已走过的卡片（不再进入候选） */
+  /** 已走过的笔记（不再进入候选） */
   excludeIds?: readonly string[];
-  /** 当前卡片已走过的边的目标（回退后再走时不走回头路） */
+  /** 当前笔记已走过的边的目标（回退后再走时不走回头路） */
   excludeEdgeTargets?: readonly string[];
   limit?: number;
   minScore?: number;
@@ -155,7 +155,7 @@ export interface SharedClues {
   clues: string[];
 }
 
-/** 两张卡片之间可解释的共享线索：共享标签 + 最长共享短语 + 共享词 */
+/** 两张笔记之间可解释的共享线索：共享标签 + 最长共享短语 + 共享词 */
 export function sharedClues(aText: string, bText: string, limit = WALK_CLUE_LIMIT): SharedClues {
   const aTags = parseTags(aText);
   const bKeys = new Set(parseTags(bText).map((t) => t.key));
@@ -197,7 +197,7 @@ export function walkPercent(score: number): number {
   return Math.round(Math.min(1, Math.max(0, score)) * 100);
 }
 
-/** 从当前卡片出发的相关候选（复用 core 向量与 RELATED_MIN_SCORE；排除自己、回收站、已走过与已用边目标） */
+/** 从当前笔记出发的相关候选（复用 core 向量与 RELATED_MIN_SCORE；排除自己、回收站、已走过与已用边目标） */
 export function rankWalkCandidates(
   current: NoteView,
   pool: readonly NoteView[],
@@ -255,7 +255,7 @@ export function edgeKey(fromId: string, toId: string): string {
   return `${fromId}>${toId}`;
 }
 
-/** 当前卡片已用边的目标 id 列表（回退后再走时不走回头路） */
+/** 当前笔记已用边的目标 id 列表（回退后再走时不走回头路） */
 export function usedTargetsFrom(edges: readonly string[], fromId: string): string[] {
   const prefix = `${fromId}>`;
   return edges.filter((edge) => edge.startsWith(prefix)).map((edge) => edge.slice(prefix.length));
@@ -271,7 +271,7 @@ export function pruneEdges(edges: readonly string[], trail: readonly WalkStep[])
 }
 
 /**
- * 把持久化的足迹裁剪为合法前缀：卡片不在候选池（被删/换了范围）、断链、重复都会截断；
+ * 把持久化的足迹裁剪为合法前缀：笔记不在候选池（被删/换了范围）、断链、重复都会截断；
  * 首步一律规整为起点，非循迹步不带线索。
  */
 export function pruneTrail(trail: readonly WalkStep[], poolIds: ReadonlySet<string>): WalkStep[] {
@@ -309,8 +309,8 @@ export function driftPick(
 }
 
 /**
- * 循迹起点：在候选池里随机试探至多 `probes` 张，优先挑一张「有相关卡片可走」的；
- * 全部都没有相关卡片时回落到随缘翻一张（保证起点不立刻走进死路）。
+ * 循迹起点：在候选池里随机试探至多 `probes` 张，优先挑一张「有相关笔记可走」的；
+ * 全部都没有相关笔记时回落到随缘翻一张（保证起点不立刻走进死路）。
  */
 export function pickTraceStart(
   pool: readonly NoteView[],
@@ -330,7 +330,7 @@ export function pickTraceStart(
   return driftPick(pool, null, recent, rnd);
 }
 
-/** 卡片年龄（整天，向下取整；异常时钟按 0） */
+/** 笔记年龄（整天，向下取整；异常时钟按 0） */
 export function walkAgeDays(createdAt: number, now: number): number {
   return Math.max(0, Math.floor((now - createdAt) / DAY_MS));
 }

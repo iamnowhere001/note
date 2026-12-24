@@ -1,4 +1,4 @@
-/** 记录生物钟：一周 × 24 小时热力矩阵（ECharts），悬停读出某个时段的卡片数。 */
+/** 记录生物钟：一周 × 24 小时热力矩阵（ECharts），悬停读出某个时段的笔记数。 */
 import { useMemo } from 'react';
 import type { EChartsCoreOption } from 'echarts/core';
 import { COPY, statsRhythmCellTip } from '../../design/copy.ts';

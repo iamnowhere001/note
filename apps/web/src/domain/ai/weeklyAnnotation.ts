@@ -1,8 +1,8 @@
 /**
  * 周记批注（L2，ADR-0034）：跨卡「看见 + 一问」的独立内核。
  * - 不复用单卡批注的 prompt / 输出契约 / 缓存命名空间；
- * - 只发送一周内最多 8 张卡片的前 160 字片段 + 确定性摘要，不发送卡片 id、整库或其它周；
- * - 缓存 `note.annot.week.v1.<weekKey>.<hash>`，键覆盖该周全量卡片，编辑/删卡/换周即失配。
+ * - 只发送一周内最多 8 条笔记的前 160 字片段 + 确定性摘要，不发送笔记 id、整库或其它周；
+ * - 缓存 `note.annot.week.v1.<weekKey>.<hash>`，键覆盖该周全量笔记，编辑/删卡/换周即失配。
  * 纯逻辑，不联网、不读 React；实际请求在 api/llm.ts 的 requestWeeklyAnnotation。
  */
 import { WEEKLY_ANNOTATION_PROMPT } from '../../design/weeklyAnnotationPrompt.ts';
@@ -39,12 +39,12 @@ export interface WeeklyAnnotationInput {
   weekKey: string;
   /** 周区间标签（用于 user 消息，如 3月16日–3月22日） */
   rangeLabel: string;
-  /** 这一周的卡片总数（含短卡；仅用于摘要与预览） */
+  /** 这一周的笔记总数（含短卡；仅用于摘要与预览） */
   weekNoteCount: number;
   activeDays: number;
   /** 活跃标签名（内部截到前 5 个） */
   tags: readonly string[];
-  /** 这一周的全部活跃卡片（用于选片段与缓存哈希） */
+  /** 这一周的全部活跃笔记（用于选片段与缓存哈希） */
   cards: readonly WeeklyAnnotationCard[];
   /** 「换一条」时附带的上一条批注 */
   previousAnnotation?: string | null;
@@ -73,7 +73,7 @@ function byTimeThenId(a: WeeklyAnnotationCard, b: WeeklyAnnotationCard): number 
   return a.createdAt - b.createdAt || a.id.localeCompare(b.id);
 }
 
-/** 选片段：按时间升序，最多 8 张；超过时等距取首尾与中段；每张只取前 160 字 */
+/** 选片段：按时间升序，最多 8 条；超过时等距取首尾与中段；每条只取前 160 字 */
 export function selectWeeklyCardSnippets(cards: readonly WeeklyAnnotationCard[]): WeeklyCardSnippet[] {
   const sorted = [...cards].filter((c) => c.content.trim().length > 0).sort(byTimeThenId);
   let picked = sorted;
@@ -94,7 +94,7 @@ export function selectWeeklyCardSnippets(cards: readonly WeeklyAnnotationCard[])
   });
 }
 
-/** 单张卡片片段：去首尾空白，超过 160 字只取前 159 字 + 省略号 */
+/** 单条笔记片段：去首尾空白，超过 160 字只取前 159 字 + 省略号 */
 export function clipWeeklyCard(content: string, max = WEEKLY_ANNOTATION_CARD_MAX): string {
   const text = content.trim();
   if (text.length <= max) return text;
@@ -115,7 +115,7 @@ function sortedCards(cards: readonly WeeklyAnnotationCard[]): WeeklyAnnotationCa
   return [...cards].sort(byTimeThenId);
 }
 
-/** 周记批注缓存键：周键 + 该周全量卡片（id 与正文）哈希；编辑/删卡/换周自然失配 */
+/** 周记批注缓存键：周键 + 该周全量笔记（id 与正文）哈希；编辑/删卡/换周自然失配 */
 export function weeklyAnnotationCacheKey(input: WeeklyAnnotationInput): string {
   const body = sortedCards(input.cards)
     .map((c) => `${c.id}:${c.content}`)
@@ -123,12 +123,12 @@ export function weeklyAnnotationCacheKey(input: WeeklyAnnotationInput): string {
   return `${WEEKLY_ANNOTATION_CACHE_PREFIX}${input.weekKey}.${hashText(body).toString(36)}`;
 }
 
-/** 资格：至少 2 张正文去空白 ≥8 字的卡片；空周/单卡周请用卡片自身批注 */
+/** 资格：至少 2 条正文去空白 ≥8 字的笔记；空周/单卡周请用笔记自身批注 */
 export function isWeeklyAnnotationEligible(input: WeeklyAnnotationInput): boolean {
   return input.cards.filter((c) => isAnnotationEligible(c.content)).length >= WEEKLY_ANNOTATION_MIN_CARDS;
 }
 
-/** 发送摘要（预览用）：总张数、实际取片段张数、标签数、单卡上限 */
+/** 发送摘要（预览用）：总条数、实际取片段条数、标签数、单卡上限 */
 export function weeklyAnnotationSendSummary(input: WeeklyAnnotationInput): {
   total: number;
   cards: number;
@@ -143,18 +143,18 @@ export function weeklyAnnotationSendSummary(input: WeeklyAnnotationInput): {
   };
 }
 
-/** 组装周记批注请求：只带本周摘要与有限卡片片段 + 可选上一条批注 */
+/** 组装周记批注请求：只带本周摘要与有限笔记片段 + 可选上一条批注 */
 export function buildWeeklyAnnotationPrompt(input: WeeklyAnnotationInput): WeeklyAnnotationPrompt {
   const P = WEEKLY_ANNOTATION_PROMPT;
   const snippets = selectWeeklyCardSnippets(input.cards);
   const tags = weeklyTags(input.tags);
   const lines: string[] = [
-    `${P.weekLabel}（${input.rangeLabel}）：共 ${input.weekNoteCount} 张卡片，写了 ${input.activeDays} 天`,
+    `${P.weekLabel}（${input.rangeLabel}）：共 ${input.weekNoteCount} 条笔记，写了 ${input.activeDays} 天`,
   ];
   if (tags.length > 0) lines.push(`${P.tagLabel}：${tags.map((t) => `#${t}`).join('、')}`);
   lines.push('');
   lines.push(
-    `${P.cardsLabel}（共 ${input.weekNoteCount} 张，按时间取 ${snippets.length} 张，每张只取前 ${WEEKLY_ANNOTATION_CARD_MAX} 字）：`,
+    `${P.cardsLabel}（共 ${input.weekNoteCount} 条，按时间取 ${snippets.length} 条，每条只取前 ${WEEKLY_ANNOTATION_CARD_MAX} 字）：`,
   );
   lines.push('<<<');
   for (const s of snippets) lines.push(`${s.label}：${s.text}`);

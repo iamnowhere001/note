@@ -11,13 +11,13 @@ export function trackErrors(page: Page): string[] {
 /** 等本地库就绪（composer 可见且 html[data-note-store] 已写入） */
 export async function waitReady(page: Page): Promise<void> {
   await page.goto('/');
-  await page.locator('[aria-label="卡片内容"][contenteditable]').waitFor({ state: 'visible', timeout: 20_000 });
+  await page.locator('[aria-label="笔记内容"][contenteditable]').waitFor({ state: 'visible', timeout: 20_000 });
   await page.waitForFunction(() => document.documentElement.dataset.noteStore !== undefined, undefined, { timeout: 20_000 });
 }
 
-/** 通过顶栏输入框写一张卡片（句中的 #标签 不会被当成补全） */
+/** 通过顶栏输入框写一条笔记（句中的 #标签 不会被当成补全） */
 export async function sendNote(page: Page, text: string): Promise<void> {
-  const composer = page.locator('[aria-label="卡片内容"][contenteditable]');
+  const composer = page.locator('[aria-label="笔记内容"][contenteditable]');
   await composer.click();
   await composer.fill(text);
   await composer.press('Escape');

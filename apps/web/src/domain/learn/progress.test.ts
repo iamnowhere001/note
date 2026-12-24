@@ -63,7 +63,7 @@ describe('学习进度（已读 / 已练）', () => {
     expect(readLearnProgress(null)).toEqual({ read: [], practiced: [] });
   });
 
-  it('讲义写卡片草稿：按讲次隔离暂存，清空即删除，存储缺失时返回空串', () => {
+  it('讲义写笔记草稿：按讲次隔离暂存，清空即删除，存储缺失时返回空串', () => {
     const storage = memoryStorage();
     expect(readLessonDraft('icap', storage)).toBe('');
     saveLessonDraft('icap', '用自己的话讲一遍', storage);

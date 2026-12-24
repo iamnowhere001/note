@@ -13,7 +13,7 @@ interface AttachmentUrlState {
 
 export function useAttachmentUrl(id: string, kind: 'orig' | 'thumb') {
   const autoLoad = useAutoLoadImages();
-  // 记录被手动点击加载的图片键：切换卡片/原图时自动失效，不会把上一次的手动加载带到下一张
+  // 记录被手动点击加载的图片键：切换笔记/原图时自动失效，不会把上一次的手动加载带到下一张
   const [manualKey, setManualKey] = useState<string | null>(null);
   const key = `${id}:${kind}`;
   const manual = manualKey === key;

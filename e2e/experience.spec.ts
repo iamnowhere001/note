@@ -2,8 +2,8 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { COPY } from '../apps/web/src/design/copy.ts';
 import { SEND_KEY, sendNote, trackErrors, waitReady } from './helpers.ts';
 
-const COMPOSER = '[aria-label="卡片内容"][contenteditable]';
-const EDITOR = '[aria-label="编辑卡片"][contenteditable]';
+const COMPOSER = '[aria-label="笔记内容"][contenteditable]';
+const EDITOR = '[aria-label="编辑笔记"][contenteditable]';
 const PNG_1PX = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lV3oWQAAAABJRU5ErkJggg==',
   'base64',
@@ -16,7 +16,7 @@ async function storedNotes(page: Page): Promise<Array<{ id: string; content: str
   });
 }
 
-/** 打开一张卡片右上角菜单并点击指定菜单项 */
+/** 打开一条笔记右上角菜单并点击指定菜单项 */
 async function menuAction(page: Page, item: { id: string }, name: string): Promise<void> {
   const card = page.locator(`.memo-item[data-note-id="${item.id}"]`);
   await card.locator('.memo-more').click();
@@ -103,23 +103,23 @@ test.describe('交互细节回归（M12-01）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('从正文/标签页/编辑菜单打开编辑后，取消或保存都回到原卡片位置并归还焦点', async ({ page }) => {
+  test('从正文/标签页/编辑菜单打开编辑后，取消或保存都回到原笔记位置并归还焦点', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
-    for (let i = 0; i < 10; i++) await sendNote(page, `第 ${i + 1} 张卡片 #回顾素材 `);
-    // 最后一张卡片同时带标签和图片
+    for (let i = 0; i < 10; i++) await sendNote(page, `第 ${i + 1} 条笔记 #回顾素材 `);
+    // 最后一条笔记同时带标签和图片
     const composer = page.locator(COMPOSER);
     await composer.click();
-    await composer.fill('带标签和图片的卡片 #回顾素材 ');
+    await composer.fill('带标签和图片的笔记 #回顾素材 ');
     await composer.press('Escape');
     const fileInput = page.locator('input[type="file"]');
     await fileInput.setInputFiles({ name: 'dot.png', mimeType: 'image/png', buffer: PNG_1PX });
     await expect(page.locator('.composer img')).toBeVisible();
     await page.locator('.composer-send').click();
-    // 等新卡片的入场/「墨迹未干」光环动画结束再测量位置
+    // 等新笔记的入场/「墨迹未干」光环动画结束再测量位置
     await page.waitForTimeout(1900);
     const notes = await storedNotes(page);
-    const target = notes.find((n) => n.content.includes('带标签和图片的卡片'));
+    const target = notes.find((n) => n.content.includes('带标签和图片的笔记'));
     expect(target).toBeTruthy();
     const card = page.locator(`.memo-item[data-note-id="${target!.id}"]`);
     await expect(card.locator('.attachment-thumb')).toBeVisible();
@@ -137,8 +137,8 @@ test.describe('交互细节回归（M12-01）', () => {
     const afterBody = await card.evaluate((el) => el.getBoundingClientRect().top);
     expect(Math.abs(afterBody - before)).toBeLessThanOrEqual(2);
 
-    // 2) 从「…」菜单进入编辑 → Esc 取消（同样回到卡片）
-    // 2) 从「…」菜单进入编辑 → Esc 取消（同样回到卡片）
+    // 2) 从「…」菜单进入编辑 → Esc 取消（同样回到笔记）
+    // 2) 从「…」菜单进入编辑 → Esc 取消（同样回到笔记）
     await card.locator('.memo-more').click();
     await expect(page.getByRole('menu')).toBeVisible();
     await page.keyboard.press('ArrowDown');
@@ -158,7 +158,7 @@ test.describe('交互细节回归（M12-01）', () => {
     await expect(page.getByRole('menu')).toHaveCount(0);
     await expect(card.locator('.memo-more')).toBeFocused();
 
-    // 4) 从标签页进入编辑 → 保存后仍在原卡片位置并归还焦点
+    // 4) 从标签页进入编辑 → 保存后仍在原笔记位置并归还焦点
     await page.evaluate(() => {
       location.hash = `#/tags/${encodeURIComponent('回顾素材')}`;
     });
@@ -182,9 +182,9 @@ test.describe('交互细节回归（M12-01）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('刚创建的卡片进入编辑或打开菜单时，状态描边不被新卡动画覆盖', async ({ page }) => {
+  test('刚创建的笔记进入编辑或打开菜单时，状态描边不被新卡动画覆盖', async ({ page }) => {
     await waitReady(page);
-    await sendNote(page, '新卡片立即可编辑');
+    await sendNote(page, '新笔记立即可编辑');
     const card = page.locator('.memo-item').first();
     await card.locator('.memo-body').dblclick();
     await expect(card).toHaveClass(/is-editing/);
@@ -256,12 +256,12 @@ test.describe('交互细节回归（M12-01）', () => {
     expect(statsText).toContain(`0 ${COPY.statCards}`);
     expect(statsText).toContain(`0 ${COPY.tagsTitle}`);
     expect(statsText).toContain(`0 ${COPY.statDays}`);
-    // 唯一一张卡片删进回收站后，空态给出真实数量并可跳到回收站
-    await sendNote(page, '待删除的卡片');
+    // 唯一一条笔记删进回收站后，空态给出真实数量并可跳到回收站
+    await sendNote(page, '待删除的笔记');
     const [note] = await storedNotes(page);
     await menuAction(page, note!, COPY.deleteNote);
     await expect(page.locator('.toast')).toContainText(COPY.movedToTrash);
-    await expect(page.locator('.empty-state')).toContainText('回收站里还有 1 张');
+    await expect(page.locator('.empty-state')).toContainText('回收站里还有 1 条');
     await page.getByRole('button', { name: COPY.trashLink }).click();
     await expect.poll(() => page.evaluate(() => location.hash)).toContain('#/trash');
     await fresh.close();
@@ -289,7 +289,7 @@ test.describe('交互细节回归（M12-01）', () => {
     await waitReady(page);
     const composer = page.locator(COMPOSER);
     await composer.click();
-    await page.keyboard.type('带图片的卡片');
+    await page.keyboard.type('带图片的笔记');
     await page.locator('input[type="file"]').setInputFiles({ name: 'dot.png', mimeType: 'image/png', buffer: PNG_1PX });
     await expect(page.locator('.composer img')).toHaveAttribute('alt', COPY.imageAlt);
     await page.locator('.composer-send').click();
@@ -305,7 +305,7 @@ test.describe('交互细节回归（M12-01）', () => {
     await expect(dialog).toHaveCount(0);
     await expect(thumb).toBeFocused();
 
-    // 正文超限：卡片编辑与输入台使用同一套限额文案
+    // 正文超限：笔记编辑与输入台使用同一套限额文案
     await page.locator('.memo-item .memo-body').first().dblclick();
     const editor = page.locator(EDITOR);
     await expect(editor).toBeVisible();
@@ -321,7 +321,7 @@ test.describe('交互细节回归（M12-01）', () => {
     await waitReady(page);
     const composer = page.locator(COMPOSER);
     await composer.click();
-    await page.keyboard.type('两张图片的卡片');
+    await page.keyboard.type('两张图片的笔记');
     const fileInput = page.locator('input[type="file"]');
     await fileInput.setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: PNG_1PX });
     await fileInput.setInputFiles({ name: 'b.png', mimeType: 'image/png', buffer: PNG_1PX });
@@ -331,7 +331,7 @@ test.describe('交互细节回归（M12-01）', () => {
     await thumb.click();
     const dialog = page.getByRole('dialog', { name: COPY.imageViewerLabel });
     await expect(dialog).toBeVisible();
-    // 弹层挂在 body 上并覆盖整个视口：不会被卡片 hover 的 transform 困在卡片盒子里
+    // 弹层挂在 body 上并覆盖整个视口：不会被笔记 hover 的 transform 困在笔记盒子里
     expect(await dialog.evaluate((el) => el.parentElement === document.body)).toBe(true);
     const box = await dialog.boundingBox();
     expect(box).toEqual({ x: 0, y: 0, width: 1440, height: 900 });
@@ -395,7 +395,7 @@ test.describe('移动端触控与布局', () => {
       expect(overflow.doc).toBeLessThanOrEqual(0);
       expect(overflow.composer).toBeLessThanOrEqual(0);
 
-      await sendNote(page, '移动端编辑测试卡片');
+      await sendNote(page, '移动端编辑测试笔记');
       const card = page.locator('.memo-item').first();
       const moreBox = await card.locator('.memo-more').boundingBox();
       expect(moreBox!.width).toBeGreaterThanOrEqual(44);
@@ -424,7 +424,7 @@ test.describe('移动端触控与布局', () => {
       const layout = await page.evaluate(() => {
         const bar = document.querySelector('.memo-edit-bar')!.getBoundingClientRect();
         const fmtEl = document.querySelector('.rich-format-bar')!.getBoundingClientRect();
-        const editorEl = document.querySelector('[aria-label="编辑卡片"]')!.getBoundingClientRect();
+        const editorEl = document.querySelector('[aria-label="编辑笔记"]')!.getBoundingClientRect();
         return {
           docOverflow: document.documentElement.scrollWidth - window.innerWidth,
           barRight: bar.right - window.innerWidth,
@@ -440,7 +440,7 @@ test.describe('移动端触控与布局', () => {
       expect(layout.saveLeft).toBeGreaterThanOrEqual(0);
       await page.getByRole('button', { name: COPY.save }).click();
       await expect(editor).toHaveCount(0);
-      await expect(card.locator('.memo-body')).toContainText('移动端编辑测试卡片');
+      await expect(card.locator('.memo-body')).toContainText('移动端编辑测试笔记');
       expect(errors).toEqual([]);
     });
   }
@@ -476,7 +476,7 @@ test.describe('移动端触控与布局', () => {
     await expect(thumb).toBeFocused();
   });
 
-  test('双击卡片任意非按钮区域都能进入编辑，按钮/标签仍保持原动作', async ({ page }) => {
+  test('双击笔记任意非按钮区域都能进入编辑，按钮/标签仍保持原动作', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
     await sendNote(page, '双击整卡进入编辑 #回顾素材');
@@ -489,7 +489,7 @@ test.describe('移动端触控与布局', () => {
     await page.getByRole('button', { name: COPY.cancel }).click();
     await expect(editor).toHaveCount(0);
 
-    // 双击卡片自身（空白内边距）
+    // 双击笔记自身（空白内边距）
     await card.dispatchEvent('dblclick');
     await expect(editor).toBeVisible();
     await page.getByRole('button', { name: COPY.cancel }).click();
@@ -513,7 +513,7 @@ test.describe('移动端触控与布局', () => {
     await expect(composer).toContainText('#回顾素材');
     await expect(page.locator('.composer-send')).toBeDisabled();
 
-    // 光标移到正文末尾继续写，发出的卡片带标签
+    // 光标移到正文末尾继续写，发出的笔记带标签
     await composer.evaluate((el) => {
       (el as HTMLElement).focus();
       const range = document.createRange();

@@ -1,4 +1,4 @@
-/** 漫步小结（收步）：步数、最远天数、途经标签与走过的卡片，可点按从某一步继续走（M41-01） */
+/** 漫步小结（收步）：步数、最远天数、途经标签与走过的笔记，可点按从某一步继续走（M41-01） */
 import { COPY } from '../../design/copy.ts';
 import { walkSummaryLine } from '../../design/walkCopy.ts';
 import { formatCardTime, type NoteView } from '../../domain/notes/view.ts';

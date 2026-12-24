@@ -3,7 +3,7 @@ import { graphemeLength, HARD_LENGTH_LIMIT, mergeAttachments, MAX_ATTACHMENTS } 
 import type { NoteView } from './view.ts';
 
 export interface ConflictPair<T extends NoteView = NoteView> {
-  /** 当前卡片：服务端/远端已保存版本（左） */
+  /** 当前笔记：服务端/远端已保存版本（左） */
   original: T;
   /** 冲突副本：本地未合并版本（右） */
   copy: T;
@@ -36,9 +36,9 @@ function normalizeNewlines(text: string): string {
   return text.replace(/\r\n?/g, '\n');
 }
 
-/** 列出待处理的冲突对：原卡片与副本都未删除；按副本最近改动/创建时间倒序 */
+/** 列出待处理的冲突对：原笔记与副本都未删除；按副本最近改动/创建时间倒序 */
 export function listConflicts<T extends NoteView>(notes: T[]): Array<ConflictPair<T>> {
-  // 常见情况没有任何冲突副本：先单次扫描收集候选，避免为每张卡片建 Map
+  // 常见情况没有任何冲突副本：先单次扫描收集候选，避免为每张笔记建 Map
   const copies: T[] = [];
   for (const n of notes) {
     if (n.deletedAt === null && n.conflictOf !== null) copies.push(n);
@@ -102,7 +102,7 @@ export function unionMergeContent(leftContent: string, rightContent: string): st
   return left.length === 0 ? extra.join('\n') : `${left}\n${extra.join('\n')}`;
 }
 
-/** 附件合并：并集优先，超过 9 张时退回保留原卡片（当前）的附件 */
+/** 附件合并：并集优先，超过 9 张时退回保留原笔记（当前）的附件 */
 function mergedAttachmentIds(original: NoteView, copy: NoteView): string[] {
   if (copy.attachmentIds.length === 0) return [...original.attachmentIds];
   const merged = mergeAttachments([], original.attachmentIds, copy.attachmentIds);
@@ -112,9 +112,9 @@ function mergedAttachmentIds(original: NoteView, copy: NoteView): string[] {
 
 /**
  * 解决冲突的方案：
- * - left：保留当前卡片（不改原卡片），删除副本
- * - right：采用副本正文与附件写回当前卡片，删除副本
- * - merge：把合并后的正文写回当前卡片（附件取并集），删除副本
+ * - left：保留当前笔记（不改原笔记），删除副本
+ * - right：采用副本正文与附件写回当前笔记，删除副本
+ * - merge：把合并后的正文写回当前笔记（附件取并集），删除副本
  */
 export function planConflictResolution(
   original: NoteView,

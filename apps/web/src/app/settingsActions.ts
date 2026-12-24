@@ -59,7 +59,7 @@ const OFFLINE_HINT = SETTINGS_ACTION_COPY.offlineHint;
 export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
   const base = () => d.baseUrlRef.current;
 
-  /** 桌面端：登录/初始化成功后切到该服务器 origin 的本地库；从 local 首次带入时合并本机卡片 */
+  /** 桌面端：登录/初始化成功后切到该服务器 origin 的本地库；从 local 首次带入时合并本机笔记 */
   const activateDesktopOrigin = async (rawBase: string): Promise<string | null> => {
     if (!isTauri()) return null;
     const origin = normalizeOrigin(rawBase);

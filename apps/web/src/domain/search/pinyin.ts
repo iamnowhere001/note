@@ -218,7 +218,7 @@ export function pinyinMatchesEntry(entry: Pick<PinyinEntry, 'full' | 'initials' 
 }
 
 const indexCache = new WeakMap<object, { table: PinyinTable; entries: PinyinEntry[] }>();
-/** 单卡派生缓存：卡片对象未换且正文未变时复用（只读快照未修改的卡片会复用同一对象） */
+/** 单卡派生缓存：笔记对象未换且正文未变时复用（只读快照未修改的笔记会复用同一对象） */
 const noteEntryCache = new WeakMap<object, { table: PinyinTable; content: string; entry: PinyinEntry }>();
 
 function entryOf(note: NoteView, table: PinyinTable): PinyinEntry {
@@ -271,7 +271,7 @@ function directScore(normalized: string, content: string, normalizedTerms: strin
   return score;
 }
 
-/** 在直接搜索命中之外，用拼音派生索引补齐中文卡片命中；过滤条件与直接搜索保持一致 */
+/** 在直接搜索命中之外，用拼音派生索引补齐中文笔记命中；过滤条件与直接搜索保持一致 */
 export function searchWithPinyin<T extends NoteView>(
   notes: T[],
   direct: Array<SearchHit<T>>,

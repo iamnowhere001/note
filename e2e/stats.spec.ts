@@ -54,7 +54,7 @@ test.describe('统计模块（M21-01）', () => {
 
   test('热力图没有记录的日期不可选中，有记录的日期可筛选', async ({ page }) => {
     await waitReady(page);
-    await sendNote(page, '热力筛选测试卡片');
+    await sendNote(page, '热力筛选测试笔记');
 
     // 侧栏近 12 周热力：只有今天有记录，其余日期不是按钮、不能点选
     const sideEmpty = page.locator('.side-heat .heat-cell.is-empty');

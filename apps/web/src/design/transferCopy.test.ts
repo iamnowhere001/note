@@ -36,7 +36,7 @@ describe('导入导出文案与格式化', () => {
   });
 
   it('导出概况：回收站提示、文件名与大小、上次导出详情', () => {
-    expect(dataPackTrashChip(2)).toBe('含回收站 2 张');
+    expect(dataPackTrashChip(2)).toBe('含回收站 2 条');
     expect(dataExportedSummary('note-backup.zip', 2048)).toBe('已导出 note-backup.zip（2 KB）');
     expect(dataExportedSummary('note-backup.zip')).toBe('已导出 note-backup.zip');
     expect(dataLastExportDetail(null)).toBe('');
@@ -45,7 +45,7 @@ describe('导入导出文案与格式化', () => {
     expect(dataLastExportDetail({ filename: 'a.zip', bytes: null })).toBe(' · a.zip');
   });
 
-  it('备份预览标签：格式、导出时间、校验、卡片/字数/标签/图片与时间范围', () => {
+  it('备份预览标签：格式、导出时间、校验、笔记/字数/标签/图片与时间范围', () => {
     expect(backupFileMeta('2 KB', 'zip')).toBe('2 KB · ZIP 备份');
     expect(backupFileMeta('2 KB', 'json')).toBe('2 KB · JSON 备份');
     expect(backupExportedAtLabel(null)).toBe('未记录导出时间');
@@ -56,8 +56,8 @@ describe('导入导出文案与格式化', () => {
     expect(backupIntegrityLabel('mismatch', 'zip')).toContain('校验不匹配');
     expect(backupIntegrityLabel('none', 'zip')).toBe('未包含校验信息');
     expect(backupIntegrityLabel('none', 'json')).toBe('JSON 备份不含校验和');
-    expect(backupNotesChip(2, 0)).toBe('卡片 2 张');
-    expect(backupNotesChip(2, 1)).toBe('卡片 2 张 · 回收站 1 张');
+    expect(backupNotesChip(2, 0)).toBe('笔记 2 条');
+    expect(backupNotesChip(2, 1)).toBe('笔记 2 条 · 回收站 1 条');
     expect(backupCharsChip(1234)).toBe('正文 1,234 字');
     expect(backupTagsChip(3)).toBe('标签 3 个');
     expect(backupAttachmentsChip(0, 0, 0, 'zip')).toBe('图片 0 张');
@@ -75,15 +75,15 @@ describe('导入导出文案与格式化', () => {
   });
 
   it('导入影响与结果文案：覆盖/合并、图片恢复、flomo 选择与进度', () => {
-    expect(backupReplaceImpact(0, 0)).toContain('没有本地卡片');
-    expect(backupReplaceImpact(3, 0)).toBe('将替换本机现有的 3 张卡片。');
-    expect(backupReplaceImpact(3, 2)).toBe('将替换本机现有的 3 张卡片与 2 张图片引用。');
-    expect(backupMergeImpact({ add: 2, skippedExisting: 0, skippedDuplicate: 0, skippedTrashed: 0 })).toBe('将新增 2 张卡片。');
+    expect(backupReplaceImpact(0, 0)).toContain('没有本地笔记');
+    expect(backupReplaceImpact(3, 0)).toBe('将替换本机现有的 3 条笔记。');
+    expect(backupReplaceImpact(3, 2)).toBe('将替换本机现有的 3 条笔记与 2 张图片引用。');
+    expect(backupMergeImpact({ add: 2, skippedExisting: 0, skippedDuplicate: 0, skippedTrashed: 0 })).toBe('将新增 2 条笔记。');
     expect(
       backupMergeImpact({ add: 2, skippedExisting: 1, skippedDuplicate: 2, skippedTrashed: 3 }),
-    ).toBe('将新增 2 张卡片，跳过已有或重复 3 张，忽略回收站 3 张。');
-    expect(dataMergedLabel(2, 0)).toBe('已合并导入 2 张卡片。');
-    expect(dataMergedLabel(2, 3)).toBe('已合并导入 2 张卡片，跳过 3 张已有卡片。');
+    ).toBe('将新增 2 条笔记，跳过已有或重复 3 条，忽略回收站 3 条。');
+    expect(dataMergedLabel(2, 0)).toBe('已合并导入 2 条笔记。');
+    expect(dataMergedLabel(2, 3)).toBe('已合并导入 2 条笔记，跳过 3 条已有笔记。');
     expect(dataRestoredImagesLabel(0, 0)).toBe('');
     expect(dataRestoredImagesLabel(2, 0)).toBe('已恢复 2 张图片到本机。');
     expect(dataRestoredImagesLabel(2, 1)).toBe('已恢复 2 张图片到本机。 另有 1 张图片未包含在备份中。');
@@ -93,7 +93,7 @@ describe('导入导出文案与格式化', () => {
     expect(flomoCardImagesLabel(2)).toBe('含 2 张图片');
     expect(flomoExpandMore(7)).toBe('展开其余 7 条');
     expect(flomoProgressLabel(2, 9)).toBe('正在写入 2 / 9 条…');
-    expect(flomoResultLine(4)).toContain('已导入 4 张卡片');
+    expect(flomoResultLine(4)).toContain('已导入 4 条笔记');
     expect(TRANSFER_COPY.backupModeMerge).toBe('合并导入');
   });
 });

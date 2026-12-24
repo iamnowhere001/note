@@ -34,7 +34,7 @@ export function filterByCategory<T extends NoteView>(notes: T[], category: NoteC
   return activeNotes(notes).filter((n) => noteMatchesCategory(n, category));
 }
 
-/** 各分类下的笔记数（只数未删除的笔记，侧栏分类子项展示用）；单次遍历统计，避免每张卡片重复解析三次 */
+/** 各分类下的笔记数（只数未删除的笔记，侧栏分类子项展示用）；单次遍历统计，避免每张笔记重复解析三次 */
 export function countByCategory(notes: NoteView[]): Record<NoteCategory, number> {
   const counts: Record<NoteCategory, number> = { untagged: 0, 'has-image': 0, 'has-link': 0 };
   for (const note of activeNotes(notes)) {

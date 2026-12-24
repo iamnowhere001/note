@@ -13,7 +13,7 @@ test.describe('设置：智能独立分类', () => {
 
     // 通用页：只剩显示偏好与安装入口，不再出现智能
     await expect(dialog.getByRole('heading', { name: '通用', level: 1 })).toBeVisible();
-    await expect(pane).not.toContainText('卡片联想');
+    await expect(pane).not.toContainText('笔记联想');
     await expect(pane.getByRole('switch')).toHaveCount(0);
 
     // 左栏独立分类：智能在通用与快捷键之间
@@ -36,12 +36,12 @@ test.describe('设置：智能独立分类', () => {
     await expect(demo.getByRole('listitem')).toHaveCount(2);
 
     // 关闭：状态胶囊与示例同步变为关闭态，偏好写入本机
-    const sw = pane.getByRole('switch', { name: '卡片联想（想起另一张）' });
+    const sw = pane.getByRole('switch', { name: '笔记联想（想起另一条）' });
     await sw.click();
     await expect(sw).toHaveAttribute('aria-checked', 'false');
     await expect(dialog.locator('.smart-state')).toHaveText('已关闭');
     await expect(dialog.locator('.smart-demo-list')).toHaveCount(0);
-    await expect(demo).toContainText('卡片联想已关闭：卡片底部不再出现「想起另一张」入口，也不会做任何计算。');
+    await expect(demo).toContainText('笔记联想已关闭：笔记底部不再出现「想起另一条」入口，也不会做任何计算。');
     expect(await page.evaluate(() => localStorage.getItem('note.smart.related'))).toBe('off');
 
     // 再打开：立即恢复联想结果并写回偏好

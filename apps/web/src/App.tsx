@@ -147,7 +147,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     d.setHours(0, 0, 0, 0);
     return d.getTime();
   }, [now]);
-  // 时间胶囊（M8-02）：到期前所有读取面都只看到可见卡片；封存的单独用于管理页/提示
+  // 时间胶囊（M8-02）：到期前所有读取面都只看到可见笔记；封存的单独用于管理页/提示
   const visible = useMemo(() => visibleNotes(notes, capsuleNow), [notes, capsuleNow]);
   const sealedActive = useMemo(
     () => sealedNotes(notes, capsuleNow).filter((n) => n.deletedAt === null),
@@ -156,7 +156,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const visibleActiveCount = useMemo(() => visible.filter((n) => n.deletedAt === null).length, [visible]);
   const tags = useMemo(() => tagCounts(visible), [visible]);
   const dataSummary = useMemo(() => dataSummaryOf(notes), [notes]);
-  // @memo 提及候选：当前可见且未删除的卡片，按创建时间倒序（最近优先）
+  // @memo 提及候选：当前可见且未删除的笔记，按创建时间倒序（最近优先）
   const mentionNotes = useMemo(
     () =>
       visible
@@ -217,7 +217,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     return () => window.clearInterval(id);
   }, []);
 
-  // 定位到指定卡片（#/note/:id）：找到高亮，找不到给出明确提示
+  // 定位到指定笔记（#/note/:id）：找到高亮，找不到给出明确提示
   useFocusNote({ focusId: route.focusId, version, showToast });
 
   // —— 本地写操作（永远先写本地，云端在后台追）——

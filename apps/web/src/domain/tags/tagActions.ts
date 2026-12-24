@@ -26,7 +26,7 @@ export type TagMoveResult = { ok: true; plan: TagMovePlan } | { ok: false; error
 interface NoteLike {
   id: string;
   content: string;
-  /** 回收站中的卡片不参与批量改写/删除计划 */
+  /** 回收站中的笔记不参与批量改写/删除计划 */
   deletedAt?: number | null;
 }
 
@@ -38,7 +38,7 @@ function normalizeKey(input: string): string {
   return tagNameKey(input.trim().replace(/^#+/u, '').replace(/\/+$/u, ''));
 }
 
-/** 从卡片正文里找某标签首次出现的显示写法：精确或作为子孙前缀均可 */
+/** 从笔记正文里找某标签首次出现的显示写法：精确或作为子孙前缀均可 */
 function displayTagName(notes: ReadonlyArray<NoteLike>, key: string): string | null {
   const depth = key.split('/').length;
   for (const note of notes) {
@@ -108,13 +108,13 @@ export interface TagDeletePlan {
   key: string;
   includeChildren: boolean;
   changes: TagChange[];
-  /** 删除标签后正文变空的卡片数 */
+  /** 删除标签后正文变空的笔记数 */
   emptied: number;
   /** 被删除的不同标签数 */
   removedTagCount: number;
 }
 
-/** 从所有卡片正文中移除标签（可选含子标签） */
+/** 从所有笔记正文中移除标签（可选含子标签） */
 export function planTagDelete(
   notes: ReadonlyArray<NoteLike>,
   key: string,
@@ -143,13 +143,13 @@ export function planTagDelete(
 export interface TagDeleteNotesPlan {
   key: string;
   includeChildren: boolean;
-  /** 要移入回收站的未删除卡片 id */
+  /** 要移入回收站的未删除笔记 id */
   noteIds: string[];
   /** 被删除的不同标签数（含子孙） */
   removedTagCount: number;
 }
 
-/** 选中包含该标签（可选含子标签）的未删除卡片，用于「删除标签和笔记」 */
+/** 选中包含该标签（可选含子标签）的未删除笔记，用于「删除标签和笔记」 */
 export function planTagDeleteNotes(
   notes: ReadonlyArray<NoteLike>,
   key: string,

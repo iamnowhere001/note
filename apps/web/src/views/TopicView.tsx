@@ -19,7 +19,7 @@ interface Props {
 
 const noop = () => {};
 
-/** 主题视图：保存的搜索的只读查询结果，不移动也不改写任何卡片 */
+/** 主题视图：保存的搜索的只读查询结果，不移动也不改写任何笔记 */
 export function TopicView({ topicId, topics, search, now, onTag, onBack }: Props) {
   const topic = useMemo(
     () => (topicId === null ? null : (topics.find((t) => t.id === topicId) ?? null)),

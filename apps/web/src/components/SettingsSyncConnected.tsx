@@ -119,7 +119,7 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
       if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
       copyTimer.current = window.setTimeout(() => setCopiedUrl(false), 1600);
     } catch {
-      // 剪贴板不可用：地址仍显示在卡片标题中，可手动选中复制
+      // 剪贴板不可用：地址仍显示在笔记标题中，可手动选中复制
     }
   };
 

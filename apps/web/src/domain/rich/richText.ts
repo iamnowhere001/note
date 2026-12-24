@@ -1,4 +1,4 @@
-/** 卡片正文的轻标记富文本：加粗 `**`、下划线 `__`、删除线 `~~`、列表行、`---` 分割线与 `@[摘要](note:id)` 提及。
+/** 笔记正文的轻标记富文本：加粗 `**`、下划线 `__`、删除线 `~~`、列表行、`---` 分割线与 `@[摘要](note:id)` 提及。
  *  解析、转义、纯文本提取与可见字数全部是纯函数；DOM 读写在外层 components/rich/richDom.ts。 */
 import { graphemeLength } from '@note/core';
 
@@ -222,7 +222,7 @@ export function mentionMarkup(id: string, label: string): string {
   return `@[${safe}](note:${id})`;
 }
 
-/** 卡片可见字数（按字素；不计标记符号、列表前缀与换行），与输入框计数/上限同口径 */
+/** 笔记可见字数（按字素；不计标记符号、列表前缀与换行），与输入框计数/上限同口径 */
 export function richVisibleLength(input: string): number {
   return graphemeLength(richToPlain(input, { listMarkers: false }).replace(/\n/g, ''));
 }

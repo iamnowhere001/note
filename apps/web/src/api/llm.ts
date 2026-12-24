@@ -101,7 +101,7 @@ export async function chatCompletion(
   }
 }
 
-/** 连接测试：只发固定探针，不包含任何卡片内容；不带 temperature / max_tokens，兼容推理模型与仅接受默认参数的端点 */
+/** 连接测试：只发固定探针，不包含任何笔记内容；不带 temperature / max_tokens，兼容推理模型与仅接受默认参数的端点 */
 export async function testLlmConnection(
   config: LlmConfig,
   options: ChatOptions = {},
@@ -164,7 +164,7 @@ export async function requestWeeklyAnnotation(
   return { status: 'ok', annotation };
 }
 
-/** 认知地图「用大模型解读」：用 buildMapPrompt 限定的高地信息与代表卡片摘录请求 → 校验 JSON → 写本机缓存 */
+/** 认知地图「用大模型解读」：用 buildMapPrompt 限定的高地信息与代表笔记摘录请求 → 校验 JSON → 写本机缓存 */
 export async function requestMapInsight(
   config: LlmConfig,
   map: CognitiveMap,

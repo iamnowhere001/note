@@ -87,7 +87,7 @@ export function hashText(text: string): number {
   return h >>> 0;
 }
 
-/** 缓存键：卡片 id + 当前正文哈希；提示词版本写在缓存前缀里（v2） */
+/** 缓存键：笔记 id + 当前正文哈希；提示词版本写在缓存前缀里（v2） */
 export function annotationCacheKey(noteId: string, content: string): string {
   return `${ANNOTATION_CACHE_PREFIX}${noteId}.${hashText(content).toString(36)}`;
 }
@@ -117,7 +117,7 @@ export function annotationKeyFor(input: AnnotationInput): string {
   return annotationCacheKey(input.noteId, input.content);
 }
 
-/** 去空白后是否够长到值得批注（太短的卡片不显示入口，也不发请求） */
+/** 去空白后是否够长到值得批注（太短的笔记不显示入口，也不发请求） */
 export function isAnnotationEligible(content: string): boolean {
   return content.replace(/\s+/g, '').length >= ANNOTATION_MIN_CHARS;
 }
@@ -129,12 +129,12 @@ export function isAnnotationInputEligible(input: AnnotationInput): boolean {
   return true;
 }
 
-/** 对读卡片最小片段：每张只取前 800 字（不拼接中略，严格 ≤ 800） */
+/** 对读笔记最小片段：每张只取前 800 字（不拼接中略，严格 ≤ 800） */
 export function clipPairContent(content: string, max = ANNOTATION_PAIR_MAX): string {
   return content.trim().slice(0, max);
 }
 
-/** 当前卡片最小片段：≤ 1200 字原样；超过取前 800 + 中略 + 后 400（总长 ≤ 1200） */
+/** 当前笔记最小片段：≤ 1200 字原样；超过取前 800 + 中略 + 后 400（总长 ≤ 1200） */
 export function clipAnnotationContent(content: string, max = ANNOTATION_CONTENT_MAX): string {
   const text = content.trim();
   if (text.length <= max) return text;
@@ -160,7 +160,7 @@ export interface AnnotationSendSummary {
   relation?: number;
 }
 
-/** 首次发送预览用：实际发送的片段概要（字数 = 截断后的当前卡片字数；对读时附两卡字数与相关度） */
+/** 首次发送预览用：实际发送的片段概要（字数 = 截断后的当前笔记字数；对读时附两卡字数与相关度） */
 export function annotationSendSummary(input: AnnotationInput): AnnotationSendSummary {
   const { clues, tags } = clueList(input);
   if (isPairAnnotationInput(input)) {
@@ -185,7 +185,7 @@ function validRelation(value: number | null | undefined): number | null {
   return Math.round(Math.min(100, Math.max(0, value)));
 }
 
-/** 请求模板 v2（纯函数）：卡片 + 可选上一张/共享线索/上一句批注；每一段都按常量截断
+/** 请求模板 v2（纯函数）：笔记 + 可选上一张/共享线索/上一句批注；每一段都按常量截断
  *  对读模式（M56-01）：只用「只读类」system prompt；两张卡各 ≤ 800 字 + 共同标签 + 相关度；不带 sharedClues/上一张 */
 export function buildAnnotationPrompt(input: AnnotationInput): AnnotationPrompt {
   const age = input.ageDays <= 0 ? ANNOTATION_PROMPT.todayLabel : `写于 ${input.ageDays} ${ANNOTATION_PROMPT.daySuffix}`;
@@ -315,7 +315,7 @@ function readEntryAt(storage: AnnotationStorage | null, key: string): Annotation
   }
 }
 
-/** 读取当前卡片 + 当前正文哈希的批注；结构不合法、过期或存储异常一律返回 null */
+/** 读取当前笔记 + 当前正文哈希的批注；结构不合法、过期或存储异常一律返回 null */
 export function readAnnotation(
   noteId: string,
   content: string,
@@ -442,7 +442,7 @@ function removeKeyAt(key: string, storage: AnnotationStorage | null): boolean {
   return safeRemove(storage, key);
 }
 
-/** 清除当前卡片当前正文的那一条批注 */
+/** 清除当前笔记当前正文的那一条批注 */
 export function removeAnnotation(
   noteId: string,
   content: string,
@@ -459,7 +459,7 @@ export function removeAnnotationForInput(
   return removeKeyAt(annotationKeyFor(input), storage);
 }
 
-/** 清除某张卡片的全部批注版本（单卡 + 本卡与任一相关卡的对读）；删除卡片时尽力调用 */
+/** 清除某张笔记的全部批注版本（单卡 + 本卡与任一相关卡的对读）；删除笔记时尽力调用 */
 export function removeAnnotationsForNote(
   noteId: string,
   storage: AnnotationStorage | null = defaultStorage(),

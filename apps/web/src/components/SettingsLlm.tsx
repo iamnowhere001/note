@@ -1,6 +1,6 @@
 /** 设置 · 智能 · 大模型增强（可选，ADR-0032）：OpenAI 兼容 API 的入口与基础能力
  *  - 配置与 API Key 只存本机；默认关闭，配置完整才能打开；未打开时漫步/地图不显示任何大模型入口
- *  - 切换服务商时清空旧密钥，避免把上一家的密钥发给新端点；测试连接只发固定探针；清除缓存只清大模型批注/解读，不碰卡片 */
+ *  - 切换服务商时清空旧密钥，避免把上一家的密钥发给新端点；测试连接只发固定探针；清除缓存只清大模型批注/解读，不碰笔记 */
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { testLlmConnection } from '../api/llm.ts';
 import { COPY } from '../design/copy.ts';

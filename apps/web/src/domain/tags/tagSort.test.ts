@@ -31,7 +31,7 @@ function node(key: string, totalCount: number, extra: Partial<TagNode> = {}): Ta
 }
 
 describe('标签排序纯逻辑', () => {
-  it('默认排序：按卡片数倒序、名称升序，忽略已有自定义顺序（置顶不影响顺序）', () => {
+  it('默认排序：按笔记数倒序、名称升序，忽略已有自定义顺序（置顶不影响顺序）', () => {
     const tree = [
       node('a', 1, { order: 0 }),
       node('b', 5, { order: 2 }),
@@ -105,7 +105,7 @@ describe('标签排序纯逻辑', () => {
     expect(sameSortTree(tree, [node('a', 9, { children: [node('a/x', 1), node('a/y', 1)] }), node('b', 2)])).toBe(true);
   });
 
-  it('排序树保留卡片数供弹窗对照；按 key 找节点；列出带子级的父标签', () => {
+  it('排序树保留笔记数供弹窗对照；按 key 找节点；列出带子级的父标签', () => {
     const tree = [
       node('a', 5, { children: [node('a/x', 2, { children: [node('a/x/i', 1)] }), node('a/y', 3)] }),
       node('b', 4),

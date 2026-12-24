@@ -26,15 +26,15 @@ export const LEARN_COPY = {
   learnPracticeKicker: '试一试',
   learnPracticeDone: '我练过了',
   learnPracticeDoneOn: '已练过 · 再按取消',
-  learnBridgeTitle: '回到你的卡片',
-  learnBridgeSub: '带着这一讲，回看你写过的卡片。',
-  learnBridgeEmpty: '你的卡片里还没有和这一讲相遇的内容。带着这个问题写一张，过些天它会在回顾里回来找你。',
-  learnBridgeEmptyAction: '去写一张',
-  learnWriteTitle: '写一张卡片',
+  learnBridgeTitle: '回到你的笔记',
+  learnBridgeSub: '带着这一讲，回看你写过的笔记。',
+  learnBridgeEmpty: '你的笔记里还没有和这一讲相遇的内容。带着这个问题写一条，过些天它会在回顾里回来找你。',
+  learnBridgeEmptyAction: '去写一条',
+  learnWriteTitle: '写一条笔记',
   learnWritePlaceholder: '用自己的话记一句，不必完整。',
   learnWriteHint: '会加上 #学习 标签，回到时间线。',
   learnWriteSubmit: '记下',
-  learnWriteDone: '已记入你的卡片，过些天回顾里见。',
+  learnWriteDone: '已记入时间线，过些天回顾里见。',
   learnWriteView: '去时间线看看',
   learnWriteFailed: '没有记下来，请再试一次。',
   learnPrev: '上一讲',
@@ -90,11 +90,11 @@ export function learnDotsAria(order: number, total: number, read: number): strin
 }
 
 export function learnBridgeCount(count: number): string {
-  return `相关 ${count} 张`;
+  return `相关 ${count} 条`;
 }
 
 export function learnBridgeMore(total: number, shown: number): string {
-  return `共 ${total} 张相关，先看最相关的 ${shown} 张`;
+  return `共 ${total} 条相关，先看最相关的 ${shown} 条`;
 }
 
 export function learnCheckProgress(step: number, total: number): string {

@@ -18,7 +18,7 @@ interface Props {
   copied: CopiedKind;
   /** 未配置云端账号时不提供「复制链接」，避免复制出打不开的本机地址 */
   canCopyLink?: boolean;
-  /** 时间线卡片提供：菜单里出现「请它批注 / 查看批注」（只进菜单，不做悬停按钮） */
+  /** 时间线笔记提供：菜单里出现「请它批注 / 查看批注」（只进菜单，不做悬停按钮） */
   onAnnotate?: () => void;
   onPin: () => void;
   onEdit: () => void;
@@ -28,7 +28,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** 卡片右上角「…」菜单：收拢卡片操作，底部展示字数与写于/编辑于时间（参考 flomo） */
+/** 笔记右上角「…」菜单：收拢笔记操作，底部展示字数与写于/编辑于时间（参考 flomo） */
 export function MemoMenu({
   note,
   now,
@@ -43,7 +43,7 @@ export function MemoMenu({
   onClose,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  // 内嵌在卡片右上角：定位与外部点击由 MemoCard 托管，这里只管焦点与键盘
+  // 内嵌在笔记右上角：定位与外部点击由 MemoCard 托管，这里只管焦点与键盘
   const { onKeyDown } = useMenuPopover({
     open: true,
     onClose: () => onClose(),

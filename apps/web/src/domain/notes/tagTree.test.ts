@@ -24,7 +24,7 @@ describe('多级标签树', () => {
     expect(course?.children[0]?.totalCount).toBe(1);
   });
 
-  it('selfCount 只计精确标签，totalCount 按卡片去重聚合子孙', () => {
+  it('selfCount 只计精确标签，totalCount 按笔记去重聚合子孙', () => {
     const notes = [
       note('n1', '#得到 #得到/课程/万维钢'),
       note('n2', '#得到/课程/万维钢'),
@@ -63,7 +63,7 @@ describe('多级标签树', () => {
     expect(tagAncestors('Inbox')).toEqual(['inbox']);
   });
 
-  it('仅作为前缀的父级也能用 /* 筛选出子孙卡片', () => {
+  it('仅作为前缀的父级也能用 /* 筛选出子孙笔记', () => {
     const notes = [note('a', '#得到/课程/万维钢'), note('b', '#得到'), note('c', '#得到笔记')];
     expect(filterByTag(notes, '得到/*').map((n) => n.id)).toEqual(['a', 'b']);
   });

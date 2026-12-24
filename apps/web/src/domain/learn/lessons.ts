@@ -30,7 +30,7 @@ export const CHAPTERS: readonly LearnChapter[] = [
 
 export const LESSONS: readonly LearnLesson[] = [...WHAT_LESSONS, ...CHOOSE_LESSONS, ...HOW_LESSONS];
 
-/** 从学习模块写下的卡片统一带上的标签（侧栏可按 #学习 找回） */
+/** 从学习模块写下的笔记统一带上的标签（侧栏可按 #学习 找回） */
 export const LEARN_TAG = '学习';
 
 export function getLesson(id: string | null | undefined): LearnLesson | null {

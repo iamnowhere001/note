@@ -58,8 +58,8 @@ test.describe('大模型批注：页边朱批、关于批注、再问一句与�
       '「这次直接问，不再预览吗？」',
     ]);
     await waitReady(page);
-    await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧卡片时才发现很多想法早就写过。');
-    await sendNote(page, '#读书 重读《卡片笔记写作法》：旧卡片愿意回头看才算数，记下来只是开始。');
+    await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧笔记时才发现很多想法早就写过。');
+    await sendNote(page, '#读书 重读《卡片笔记写作法》：旧笔记愿意回头看才算数，记下来只是开始。');
 
     const muse = await enterWalk(page);
     await expect(muse.locator('.walk-muse-badge')).toHaveText('本机提示');
@@ -68,7 +68,7 @@ test.describe('大模型批注：页边朱批、关于批注、再问一句与�
     // 首次点击：先出预览（不立即外发），取消后不请求
     await muse.getByRole('button', { name: '请它批注' }).click();
     await expect(muse).toContainText('会发送给 DeepSeek（deepseek-flash）：');
-    await expect(muse).toContainText('这张卡片（约');
+    await expect(muse).toContainText('这条笔记（约');
     expect(bodies).toHaveLength(0);
     await muse.getByRole('button', { name: '取消' }).click();
     await expect(muse).not.toContainText('会发送给 DeepSeek');
@@ -93,7 +93,7 @@ test.describe('大模型批注：页边朱批、关于批注、再问一句与�
     const about = page.getByRole('dialog', { name: '关于批注' });
     await expect(about).toBeVisible();
     await expect(about).toContainText('它只提一句问题，不替你改写、总结或续写。');
-    await expect(about).toContainText('它不属于卡片：不会写进正文，不进导出、同步与备份。');
+    await expect(about).toContainText('它不属于笔记：不会写进正文，不进导出、同步与备份。');
     await expect(about).toContainText('正文改了就失效，清掉就消失；不需要它时，关掉大模型增强即可。');
     await expect(about.locator('.annot-about-meta')).toContainText('本次：mock-model · 刚刚');
     await page.keyboard.press('Escape');

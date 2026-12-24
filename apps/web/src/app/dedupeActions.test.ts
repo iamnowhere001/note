@@ -73,7 +73,7 @@ function callbacks(store: LocalStorageNoteStore, engine: SyncEngine) {
 }
 
 describe('设置页笔记去重操作', () => {
-  it('扫描只读不写库；清理时每组保留一张、合并置顶与附件，其余移入回收站，撤销完整还原', () => {
+  it('扫描只读不写库；清理时每组保留一条、合并置顶与附件，其余移入回收站，撤销完整还原', () => {
     const { store, engine } = setup();
     const duplicate = engine.createNote({ content: '同一段正文', createdAt: BASE, attachmentIds: ['img-old'] });
     const keeper = engine.createNote({ content: '同一段正文', createdAt: BASE, pinned: true, attachmentIds: ['img-keep'] });
@@ -115,7 +115,7 @@ describe('设置页笔记去重操作', () => {
 
   it('没有重复时不刷新、不触发同步，清空结果不进入同步队列', () => {
     const { store, engine } = setup();
-    engine.createNote({ content: '唯一一张', createdAt: BASE });
+    engine.createNote({ content: '唯一一条', createdAt: BASE });
     const { cb, counts } = callbacks(store, engine);
     expect(cb.scanDuplicates()).toMatchObject({ groupCount: 0, duplicateCount: 0 });
     expect(cb.dedupeNotes()).toEqual({ ok: true, groups: 0, removed: 0, undo: null });
@@ -123,7 +123,7 @@ describe('设置页笔记去重操作', () => {
     expect(store.listDirtyNotes().map((n) => n.deletedAt)).toEqual([null]);
   });
 
-  it('撤销只恢复本批移入回收站的卡片，之后被重新编辑过的保留字段不覆盖', () => {
+  it('撤销只恢复本批移入回收站的笔记，之后被重新编辑过的保留字段不覆盖', () => {
     const { store, engine } = setup();
     const noteA = engine.createNote({ content: '重复', createdAt: BASE, attachmentIds: ['img-a'] });
     const noteB = engine.createNote({ content: '重复', createdAt: BASE, pinned: true });
@@ -133,7 +133,7 @@ describe('设置页笔记去重操作', () => {
     expect(result.undo?.keeperPatches).toHaveLength(1);
     expect(result.undo?.keeperPatches[0]?.id).toBe(noteB.id);
     expect(store.getNote(noteB.id)?.attachmentIds).toEqual(['img-a']);
-    // 撤销前用户又手动改了保留卡片：撤销只恢复副本，不覆盖新字段
+    // 撤销前用户又手动改了保留笔记：撤销只恢复副本，不覆盖新字段
     engine.editNote(noteB.id, { attachmentIds: ['img-later'] });
     const restored = undoDuplicateNotes(store, engine, {
       ...result.undo!,

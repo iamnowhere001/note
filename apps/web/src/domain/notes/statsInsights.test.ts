@@ -105,7 +105,7 @@ describe('月度变化与今日/主题', () => {
     });
   });
 
-  it('今天卡片数只统计未删除且落在本地当天的卡片', () => {
+  it('今天笔记数只统计未删除且落在本地当天的笔记', () => {
     const notes = [note('a', at(2026, 12, 21, 8)), note('b', at(2026, 12, 21, 23)), note('c', at(2026, 12, 20)), note('x', at(2026, 12, 21, 9), '删', { deletedAt: NOW })];
     expect(todayCount(notes, NOW)).toBe(2);
   });

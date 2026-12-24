@@ -1,6 +1,6 @@
 /**
- * 认知地图（M43-01 / ADR-0028）：把全部卡片汇成一片可读的认知地形。
- * 纯函数、确定性、本机计算：顶层标签高地 + 未打标卡片的内容聚类；
+ * 认知地图（M43-01 / ADR-0028）：把全部笔记汇成一片可读的认知地形。
+ * 纯函数、确定性、本机计算：顶层标签高地 + 未打标笔记的内容聚类；
  * 高地之间的牵引来自共现标签、区域向量中心与共享线索词；不联网、不调用任何模型。
  */
 import { embedText, parseTags } from '@note/core';
@@ -106,7 +106,7 @@ function selectTagRegions(profiles: readonly Profile[], opts: Required<BuildMapO
   const ranked = [...counts.values()].sort(
     (a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh-CN') || a.key.localeCompare(b.key),
   );
-  // 预留一个名额给「零星随记」，避免标签占满后剩余卡片无处安放
+  // 预留一个名额给「零星随记」，避免标签占满后剩余笔记无处安放
   const cap = Math.min(opts.maxTagRegions, Math.max(1, opts.maxRegions - 1));
   const selected = ranked.filter((t) => t.count >= 2).slice(0, cap);
   // 小数据集里很多标签只写过一次：仍让它们各自成丘，地形才有起伏可看
@@ -216,7 +216,7 @@ function createDrafts(
 ): Draft[] {
   const tagAssigned = new Set<string>();
   for (const draft of drafts) for (const p of draft.profiles) tagAssigned.add(p.note.id);
-  // 总高地硬上限：优先保留张数更多的内容簇，超出名额的最小簇并入「零星随记」（卡片一张不丢）
+  // 总高地硬上限：优先保留张数更多的内容簇，超出名额的最小簇并入「零星随记」（笔记一张不丢）
   let keptClusters = clusters.slice();
   while (keptClusters.length > 0) {
     const clusterIds = new Set<string>();
@@ -361,8 +361,8 @@ export function emptyCognitiveMap(): CognitiveMap {
 }
 
 /**
- * 从全部可见卡片构建认知地图。
- * 输入顺序不影响结果（内部有稳定排序）；同一份卡片与 `now` 永远得到同一张地形。
+ * 从全部可见笔记构建认知地图。
+ * 输入顺序不影响结果（内部有稳定排序）；同一份笔记与 `now` 永远得到同一张地形。
  */
 export function buildCognitiveMap(
   notes: readonly MapNoteInput[],
@@ -381,7 +381,7 @@ export function buildCognitiveMap(
   const clusters = clusterLate(late, opts);
   const draftList = createDrafts(profiles, tagRegions, drafts, clusters, opts);
 
-  // 线索词：每张卡片只贡献一次文档频次（区域频次与全局频次）
+  // 线索词：每张笔记只贡献一次文档频次（区域频次与全局频次）
   const globalTerms = new Map<string, number>();
   const termsByNote = new Map<string, string[]>();
   for (const p of profiles) {
@@ -432,7 +432,7 @@ export function regionPeers(
   return out.sort((a, b) => b.edge.weight - a.edge.weight);
 }
 
-/** 地图卡片 id → 所属区域 id（用于面板与高亮） */
+/** 地图笔记 id → 所属区域 id（用于面板与高亮） */
 export function noteRegionIndex(map: CognitiveMap): Map<string, string> {
   const index = new Map<string, string>();
   for (const region of map.regions) for (const id of region.noteIds) index.set(id, region.id);

@@ -1,8 +1,8 @@
 /**
  * 周记批注（L2，ADR-0034）：每周回顾页里的一条跨卡页边旁注「看见 + 一问」。
- * - 只在每周回顾展示：useLlmReady() 且本周 ≥2 张可批注卡片才出现入口；
+ * - 只在每周回顾展示：useLlmReady() 且本周 ≥2 张可批注笔记才出现入口；
  * - 点开才请求；首次发送先出本周片段预览（独立标记）；已缓存只展示；沉默中性；失败行内重试；
- * - 每次展开只自动邀请一次；换周/卡片变化导致快照键变化时由外层收起，不自动重发。
+ * - 每次展开只自动邀请一次；换周/笔记变化导致快照键变化时由外层收起，不自动重发。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { requestWeeklyAnnotation } from '../api/llm.ts';
@@ -36,7 +36,7 @@ export function WeeklyAnnotation({ input, className = '' }: WeeklyAnnotationProp
   const stageKey = weeklyAnnotationCacheKey(input);
   const [openKey, setOpenKey] = useState<string | null>(null);
 
-  // 换周或卡片编辑/删除导致快照键变化：收起，不在新内容上残留展开态或自动请求
+  // 换周或笔记编辑/删除导致快照键变化：收起，不在新内容上残留展开态或自动请求
   useEffect(() => {
     setOpenKey(null);
   }, [stageKey]);

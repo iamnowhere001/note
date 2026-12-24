@@ -68,7 +68,7 @@ test.describe('大模型批注 · 对读（ADR-0033 · M56-01）', () => {
     await expect(page.locator('.related-annot')).toHaveCount(0);
   });
 
-  test('右栏选一张相关卡对读：只发两张卡 + 共同标签 + 相关度，预览后展开、收起再看命中缓存', async ({ page }) => {
+  test('右栏选一条相关卡对读：只发两条卡 + 共同标签 + 相关度，预览后展开、收起再看命中缓存', async ({ page }) => {
     const bodies = await setupLlm(page, ['这两段话哪里互相拉扯？']);
     await seedPair(page);
     await openRelated(page, '记下来只是开始');
@@ -81,7 +81,7 @@ test.describe('大模型批注 · 对读（ADR-0033 · M56-01）', () => {
     const annot = current.locator('.related-annot');
     await expect(annot.locator('.related-annot-lead')).toContainText('与「《卡片笔记写作法》的回顾：');
     await expect(annot.locator('.annot-preview-title')).toContainText('会发送给 DeepSeek（deepseek-flash）：');
-    await expect(annot.locator('.annot-preview-body')).toContainText(/这张卡片（约 \d+ 字）、另一张卡片（约 \d+ 字）、共同标签 1 个、相关度 \d+%/);
+    await expect(annot.locator('.annot-preview-body')).toContainText(/这条笔记（约 \d+ 字）、另一条笔记（约 \d+ 字）、共同标签 1 个、相关度 \d+%/);
     expect(bodies).toHaveLength(0);
 
     await annot.getByRole('button', { name: COPY.annotPreviewSend }).click();
@@ -100,7 +100,7 @@ test.describe('大模型批注 · 对读（ADR-0033 · M56-01）', () => {
     expect(keys).toHaveLength(1);
     expect(keys[0]).toMatch(/^note\.annot\.v2\.pair\./);
 
-    // 收起后再次点同一张相关卡：直接显示缓存，不重复请求
+    // 收起后再次点同一条相关卡：直接显示缓存，不重复请求
     await annot.getByRole('button', { name: COPY.collapse }).click();
     await expect(current.locator('.related-annot')).toHaveCount(0);
     await target.getByRole('button', { name: COPY.annotPair }).click();
@@ -108,7 +108,7 @@ test.describe('大模型批注 · 对读（ADR-0033 · M56-01）', () => {
     expect(bodies).toHaveLength(1);
     expect(await annotKeys(page)).toHaveLength(1);
 
-    // 换另一张相关卡：不展示上一对的对读批注；首次预览已确认过，这次直接为新对发起一次
+    // 换另一条相关卡：不展示上一对的对读批注；首次预览已确认过，这次直接为新对发起一次
     const other = related.locator('.memo-item').filter({ hasText: '的练习：' });
     await other.getByRole('button', { name: COPY.annotPair }).click();
     await expect(current.locator('.related-annot .related-annot-lead')).toContainText('与「《卡片笔记写作法》的练习：');
@@ -131,7 +131,7 @@ test.describe('大模型批注 · 对读（ADR-0033 · M56-01）', () => {
 
     // 保存编辑后正文变化：批注收起，后台不自动再发一次请求
     await current.locator('.memo-body').dblclick();
-    const editor = dialog.locator('[aria-label="编辑卡片"][contenteditable]');
+    const editor = dialog.locator('[aria-label="编辑笔记"][contenteditable]');
     await editor.fill('#读书 读《卡片笔记写作法》：记下来只是开始，愿意回头看才算数。今天补一句。');
     await editor.press(SEND_KEY);
     await expect(current.locator('.related-annot')).toHaveCount(0);

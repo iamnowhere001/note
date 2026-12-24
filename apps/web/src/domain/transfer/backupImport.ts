@@ -34,7 +34,7 @@ export interface BackupInspection {
   attachments: { referenced: number; bundled: number; missing: number };
   oldestAt: number | null;
   newestAt: number | null;
-  /** 最近 3 张未删除卡片，用于导入前确认选对了文件 */
+  /** 最近 3 张未删除笔记，用于导入前确认选对了文件 */
   preview: BackupNotePreview[];
 }
 
@@ -304,7 +304,7 @@ export async function inspectBackup(data: string | Uint8Array): Promise<BackupIn
   return bundle.inspection;
 }
 
-/** 合并导入计划：只取备份中未删除、本机按 id 与「创建时间 + 内容」都不存在的卡片 */
+/** 合并导入计划：只取备份中未删除、本机按 id 与「创建时间 + 内容」都不存在的笔记 */
 export function planBackupMerge(
   snapshot: StoreSnapshot,
   existing: Array<Pick<LocalNote, 'id' | 'createdAt' | 'content'>>,
@@ -380,7 +380,7 @@ async function restoreAttachmentBlobs(
       await saver.putBlob(id, 'thumb', blob);
       restored += 1;
     } catch {
-      // 单张图片写入失败不阻断卡片导入
+      // 单张图片写入失败不阻断笔记导入
     }
   }
   return restored;

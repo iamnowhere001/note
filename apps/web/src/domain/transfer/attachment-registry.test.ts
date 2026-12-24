@@ -8,7 +8,7 @@ import {
 } from './attachment-registry.ts';
 
 describe('附件就绪状态与上传队列登记', () => {
-  it('本地登记但未上传完成的卡片附件不就绪；未知 id 视为远端已有', () => {
+  it('本地登记但未上传完成的笔记附件不就绪；未知 id 视为远端已有', () => {
     const id = crypto.randomUUID();
     saveAttachmentRecord({
       id,

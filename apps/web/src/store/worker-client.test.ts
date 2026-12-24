@@ -39,14 +39,14 @@ describe('SqliteWorkerClient 生命周期', () => {
     const client = new SqliteWorkerClient(port);
     client.close();
 
-    await expect(client.search('卡片')).rejects.toThrow('本地库已关闭');
+    await expect(client.search('笔记')).rejects.toThrow('本地库已关闭');
     expect(posted.filter((req) => req.type !== 'close')).toHaveLength(0);
   });
 
   it('Worker 异常时拒绝在途请求', async () => {
     const { port } = fakePort();
     const client = new SqliteWorkerClient(port);
-    const pending = client.search('卡片');
+    const pending = client.search('笔记');
 
     port.onerror?.({} as ErrorEvent);
 
@@ -58,7 +58,7 @@ describe('SqliteWorkerClient 生命周期', () => {
     const client = new SqliteWorkerClient(port);
     const storageEvents: boolean[] = [];
     client.onStorageEvent = (full) => storageEvents.push(full);
-    const pending = client.search('卡片');
+    const pending = client.search('笔记');
     const req = posted[0];
     expect(req?.type).toBe('search');
 
@@ -100,7 +100,7 @@ describe('SqliteWorkerClient 写入合批', () => {
     const { port, posted } = fakePort();
     const client = new SqliteWorkerClient(port);
     client.sendOp({ type: 'deleteNote', id: 'a' });
-    const pending = client.search('卡片');
+    const pending = client.search('笔记');
     expect(posted.map((req) => req.type)).toEqual(['batch', 'search']);
     const searchReq = posted[1];
     respond(port, { id: searchReq?.id ?? 0, ok: true, hits: [] });

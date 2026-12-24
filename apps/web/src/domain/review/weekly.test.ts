@@ -56,7 +56,7 @@ describe('周范围与标签', () => {
 });
 
 describe('每周回顾聚合', () => {
-  it('只统计本周未删除卡片；7 天热力片段与活跃天数按本地日期聚合', () => {
+  it('只统计本周未删除笔记；7 天热力片段与活跃天数按本地日期聚合', () => {
     const notes = [
       note('mon', new Date(2026, 11, 14, 9, 0).getTime(), { content: '周一 #读书' }),
       note('thu1', new Date(2026, 11, 17, 8, 0).getTime(), { content: '周四 #读书 #工作' }),
@@ -95,7 +95,7 @@ describe('每周回顾聚合', () => {
     expect(review.days).toHaveLength(7);
   });
 
-  it('抽 3 张重读：确定性、与输入顺序无关、只取本周卡片、不足 3 张时全取', () => {
+  it('抽 3 条重读：确定性、与输入顺序无关、只取本周笔记、不足 3 条时全取', () => {
     const weekNotes = Array.from({ length: 12 }, (_, i) =>
       note(`n${i}`, new Date(2026, 11, 14 + (i % 7), 8, i).getTime()),
     );
@@ -178,7 +178,7 @@ describe('跨周回看与选周（M22-01）', () => {
     expect(review.tagTotal).toBe(8);
   });
 
-  it('选周列表倒序列出有记录的周与本周（含 0 张的本周），不含未来周与已删卡片', () => {
+  it('选周列表倒序列出有记录的周与本周（含 0 条的本周），不含未来周与已删笔记', () => {
     const notes = [
       note('old', new Date(2026, 10, 3, 9, 0).getTime()), // 11-02 周
       note('prev', new Date(2026, 11, 8, 9, 0).getTime()), // 12-07 周
@@ -210,7 +210,7 @@ describe('周记扉页的派生展示量', () => {
     expect(weekSlip(crossYearOnly).crossMonth).toBe(true);
   });
 
-  it('节律柱高：以最大值为 100%，非零至少 12%，0 张为 0', () => {
+  it('节律柱高：以最大值为 100%，非零至少 12%，0 条为 0', () => {
     expect(weeklyDayBar(0, 17)).toBe(0);
     expect(weeklyDayBar(17, 17)).toBe(100);
     expect(weeklyDayBar(8, 17)).toBe(47);

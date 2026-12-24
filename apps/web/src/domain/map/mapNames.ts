@@ -54,7 +54,7 @@ function usableClue(clue: string): boolean {
   return [...clue].length <= 6;
 }
 
-/** 单张孤立卡片：优先正文首句；首句不可用时退到线索词；仍为空返回空串交给调用方兜底 */
+/** 单张孤立笔记：优先正文首句；首句不可用时退到线索词；仍为空返回空串交给调用方兜底 */
 export function singleNoteRegionName(plain: string, clues: readonly string[]): string {
   const clause = firstMeaningfulClause(plain);
   if (clause.length > 0) return clampName([...clause].slice(0, 8).join(''));

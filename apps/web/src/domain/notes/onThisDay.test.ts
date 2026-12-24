@@ -9,7 +9,7 @@ function note(id: string, createdAt: number, over: Partial<NoteView> = {}): Note
 describe('那年今日（M6-07）', () => {
   const now = new Date(2026, 11, 20, 10, 0, 0).getTime();
 
-  it('只取往年同月同日；按年份从近到远分组；排除今天、其他日期与已删除卡片', () => {
+  it('只取往年同月同日；按年份从近到远分组；排除今天、其他日期与已删除笔记', () => {
     const notes = [
       note('y2025-a', new Date(2025, 11, 20, 9, 0, 0).getTime()),
       note('y2024-a', new Date(2024, 11, 20, 8, 0, 0).getTime()),
@@ -26,7 +26,7 @@ describe('那年今日（M6-07）', () => {
     expect(onThisDayCount(groups)).toBe(3);
   });
 
-  it('没有往年同日卡片时返回空数组', () => {
+  it('没有往年同日笔记时返回空数组', () => {
     expect(onThisDayGroups([note('today', now)], now)).toEqual([]);
     expect(onThisDayCount([])).toBe(0);
   });

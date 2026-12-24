@@ -1,6 +1,6 @@
 /**
  * flomo 导出包（HTML 或 ZIP）本地导入：解析 → 按「创建时间 + 内容哈希」去重 → 预览计划。
- * 只在客户端运行，不依赖 DOM / 第三方库；ZIP 内能对应到的图片随卡片进入导入计划，其余计入未导入。
+ * 只在客户端运行，不依赖 DOM / 第三方库；ZIP 内能对应到的图片随笔记进入导入计划，其余计入未导入。
  */
 import { MAX_ATTACHMENTS } from '@note/core';
 import { parseFlomoHtml, type FlomoCard, type FlomoSkip } from './flomo-parse.ts';
@@ -14,7 +14,7 @@ export interface FlomoParseResult {
   skipped: FlomoSkip[];
   /** 归档内被解析到的图片字节（键为归一化归档路径） */
   imageFiles: Map<string, Uint8Array>;
-  /** HTML 中 img 标签总数（含跳过/重复卡片） */
+  /** HTML 中 img 标签总数（含跳过/重复笔记） */
   imageCount: number;
   htmlFiles: number;
 }
@@ -25,21 +25,21 @@ export interface FlomoImageAsset {
 }
 
 export interface FlomoImportCard extends FlomoCard {
-  /** 将随卡片写入的图片（至多 9 张，按卡片内出现顺序） */
+  /** 将随笔记写入的图片（至多 9 张，按笔记内出现顺序） */
   assets: FlomoImageAsset[];
 }
 
 export interface FlomoImportPreview {
-  /** 去重后待写入的新卡片（按创建时间升序） */
+  /** 去重后待写入的新笔记（按创建时间升序） */
   newCards: FlomoImportCard[];
-  /** 成功解析出的卡片数（含重复） */
+  /** 成功解析出的笔记数（含重复） */
   parsedCount: number;
-  /** 与本地已有卡片或同批重复而跳过的数量 */
+  /** 与本地已有笔记或同批重复而跳过的数量 */
   duplicateCount: number;
   skipped: FlomoSkip[];
-  /** 未随本次导入的图片数（HTML 单文件、远程地址、重复卡片、超过 9 张或文件缺失） */
+  /** 未随本次导入的图片数（HTML 单文件、远程地址、重复笔记、超过 9 张或文件缺失） */
   ignoredImages: number;
-  /** 将随新卡片导入的图片总数 */
+  /** 将随新笔记导入的图片总数 */
   readyImages: number;
   /** HTML 中识别到的图片总数 */
   imageCount: number;
@@ -174,7 +174,7 @@ export async function parseFlomoSource(data: string | Uint8Array): Promise<Flomo
     htmlFiles = 1;
   }
 
-  if (containers === 0) throw new Error('这不是 flomo 导出的 HTML 文件（没有找到卡片）');
+  if (containers === 0) throw new Error('这不是 flomo 导出的 HTML 文件（没有找到笔记）');
   return { cards, skipped, imageFiles, imageCount, htmlFiles };
 }
 
@@ -210,7 +210,7 @@ function assetsOf(card: FlomoCard, imageFiles: Map<string, Uint8Array>): FlomoIm
   return assets;
 }
 
-/** 与本地已有卡片（含回收站）和同批卡片去重，生成导入预览计划 */
+/** 与本地已有笔记（含回收站）和同批笔记去重，生成导入预览计划 */
 export function planFlomoImport(
   parsed: FlomoParseResult,
   existing: Array<{ createdAt: number; content: string }>,

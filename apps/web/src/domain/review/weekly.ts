@@ -31,23 +31,23 @@ export interface WeeklyReview<T extends NoteView> {
   range: WeekRange;
   /** 周一至周日 7 天热力片段（未来日期为 0 档） */
   days: HeatCell[];
-  /** 本周写下的未删除卡片（按创建时间倒序） */
+  /** 本周写下的未删除笔记（按创建时间倒序） */
   notes: T[];
   noteCount: number;
-  /** 这一周写下卡片的正文字数合计（与侧栏字数口径一致） */
+  /** 这一周写下笔记的正文字数合计（与侧栏字数口径一致） */
   totalChars: number;
-  /** 平均每条字数（四舍五入）；无卡片为 0 */
+  /** 平均每条字数（四舍五入）；无笔记为 0 */
   avgChars: number;
   activeDays: number;
-  /** 写下卡片最多的一天（并列取最早）；无卡片为 null */
+  /** 写下笔记最多的一天（并列取最早）；无笔记为 null */
   peakDay: WeeklyPeakDay | null;
-  /** 紧邻的上一自然周卡片数，用于温和对照 */
+  /** 紧邻的上一自然周笔记数，用于温和对照 */
   previousNoteCount: number;
   /** 本周活跃标签（按出现次数倒序，最多 5 个） */
   tags: WeeklyTagCount[];
   /** 本周出现过的不同标签总数（不受 5 个展示上限影响） */
   tagTotal: number;
-  /** 确定性抽取的 3 张重读卡片（不足 3 张时取全部） */
+  /** 确定性抽取的 3 张重读笔记（不足 3 张时取全部） */
   picks: T[];
 }
 
@@ -188,7 +188,7 @@ export function weeklyPickHash(noteId: string, userId: string, weekKey: string):
   return fnv1a64(`${noteId}:${userId}:week:${weekKey}`).toString(16).padStart(16, '0');
 }
 
-/** 从本周卡片里确定性抽 N 张重读（与输入顺序无关；展示按创建时间倒序） */
+/** 从本周笔记里确定性抽 N 张重读（与输入顺序无关；展示按创建时间倒序） */
 export function selectWeeklyPicks<T extends NoteView>(
   notes: T[],
   userId: string,
@@ -274,7 +274,7 @@ export function buildWeeklyReview<T extends NoteView>(
   };
 }
 
-/** 可回看的周（按周倒序）：所有写过卡片的周 + 当前周（即使 0 张）；未来周不列入 */
+/** 可回看的周（按周倒序）：所有写过笔记的周 + 当前周（即使 0 张）；未来周不列入 */
 export function weeklyWeekOptions<T extends NoteView>(notes: T[], now: number): WeekOption[] {
   const counts = new Map<string, number>();
   for (const n of activeNotes(notes)) {

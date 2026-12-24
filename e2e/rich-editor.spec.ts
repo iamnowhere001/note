@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SEND_KEY, sendNote, trackErrors, waitReady } from './helpers.ts';
 
-const COMPOSER = '[aria-label="卡片内容"][contenteditable]';
-const EDITOR = '[aria-label="编辑卡片"][contenteditable]';
+const COMPOSER = '[aria-label="笔记内容"][contenteditable]';
+const EDITOR = '[aria-label="编辑笔记"][contenteditable]';
 const PNG_1PX = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lV3oWQAAAABJRU5ErkJggg==',
   'base64',
@@ -18,7 +18,7 @@ async function tagHighlights(page: Page): Promise<string[]> {
 }
 
 test.describe('富文本编辑与 @memo 提及', () => {
-  test('选中文字浮出工具条：加粗、下划线、删除线随卡片落库并在刷新后保留', async ({ page }) => {
+  test('选中文字浮出工具条：加粗、下划线、删除线随笔记落库并在刷新后保留', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
     const composer = page.locator(COMPOSER);
@@ -79,20 +79,20 @@ test.describe('富文本编辑与 @memo 提及', () => {
     expect(errors).toEqual([]);
   });
 
-  test('@memo 提及：输入 @ 选择已有卡片 → 插入胶囊 → 发送后点击跳转', async ({ page }) => {
+  test('@memo 提及：输入 @ 选择已有笔记 → 插入胶囊 → 发送后点击跳转', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
-    await sendNote(page, '这是被引用的旧卡片，关于 睡眠 的记录');
+    await sendNote(page, '这是被引用的旧笔记，关于 睡眠 的记录');
     await page.waitForTimeout(200);
 
     const composer = page.locator(COMPOSER);
     await composer.click();
     await page.keyboard.type('参见 @');
-    const listbox = page.getByRole('listbox', { name: '提及一张卡片' });
+    const listbox = page.getByRole('listbox', { name: '提及一条笔记' });
     await expect(listbox).toBeVisible();
-    await expect(listbox).toContainText('这是被引用的旧卡片');
+    await expect(listbox).toContainText('这是被引用的旧笔记');
     await listbox.getByRole('option').first().click();
-    await expect(composer.locator('.rich-mention')).toContainText('这是被引用的旧卡片');
+    await expect(composer.locator('.rich-mention')).toContainText('这是被引用的旧笔记');
     await page.keyboard.type(' 补充一句');
     await composer.press(SEND_KEY);
 
@@ -109,17 +109,17 @@ test.describe('富文本编辑与 @memo 提及', () => {
   test('@memo 按关键词过滤，#标签 补全在富文本编辑器内仍可用', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
-    await sendNote(page, '读书笔记：卡片写作法 #读书 ');
+    await sendNote(page, '读书笔记：笔记写作法 #读书 ');
     await sendNote(page, '今天去东湖骑车 #生活 ');
     await page.waitForTimeout(200);
 
     const composer = page.locator(COMPOSER);
     await composer.click();
     await page.keyboard.type('@东湖');
-    const mentionList = page.getByRole('listbox', { name: '提及一张卡片' });
+    const mentionList = page.getByRole('listbox', { name: '提及一条笔记' });
     await expect(mentionList).toBeVisible();
     await expect(mentionList).toContainText('东湖');
-    await expect(mentionList).not.toContainText('卡片写作法');
+    await expect(mentionList).not.toContainText('笔记写作法');
     await page.keyboard.press('Escape');
 
     await composer.fill('整理 #读');
@@ -131,7 +131,7 @@ test.describe('富文本编辑与 @memo 提及', () => {
     expect(errors).toEqual([]);
   });
 
-  test('卡片编辑：富文本原样回填，可继续加粗并保存', async ({ page }) => {
+  test('笔记编辑：富文本原样回填，可继续加粗并保存', async ({ page }) => {
     const errors = trackErrors(page);
     await page.addInitScript(() => {
       try {
@@ -149,7 +149,7 @@ test.describe('富文本编辑与 @memo 提及', () => {
     await expect(item.locator('.memo-body strong')).toContainText('已有加粗');
 
     await item.locator('.memo-body').dblclick();
-    const editor = page.locator('[aria-label="编辑卡片"][contenteditable]');
+    const editor = page.locator('[aria-label="编辑笔记"][contenteditable]');
     await expect(editor).toBeVisible();
     await expect(editor.locator('strong')).toContainText('已有加粗');
 
@@ -189,7 +189,7 @@ test.describe('富文本编辑与 @memo 提及', () => {
     expect(errors).toEqual([]);
   });
 
-  test('编辑器内 #标签 实时着色：输入台与卡片编辑态都走 CSS Highlight，发送清空后释放', async ({ page }) => {
+  test('编辑器内 #标签 实时着色：输入台与笔记编辑态都走 CSS Highlight，发送清空后释放', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
     const composer = page.locator(COMPOSER);
@@ -261,17 +261,17 @@ test.describe('富文本编辑与 @memo 提及', () => {
     expect(errors).toEqual([]);
   });
 
-  test('卡片编辑态统一工具栏：Aa 格式栏、#标签 补全、@提及 补全且排除当前卡片', async ({ page }) => {
+  test('笔记编辑态统一工具栏：Aa 格式栏、#标签 补全、@提及 补全且排除当前笔记', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
-    await sendNote(page, '另一张被引用的卡片 关于 睡眠');
-    await sendNote(page, '正在编辑的卡片 #读书 ');
+    await sendNote(page, '另一条被引用的笔记 关于 睡眠');
+    await sendNote(page, '正在编辑的笔记 #读书 ');
     const item = page.locator('.memo-item').first();
-    await expect(item.locator('.memo-body')).toContainText('正在编辑的卡片');
+    await expect(item.locator('.memo-body')).toContainText('正在编辑的笔记');
     await item.locator('.memo-body').dblclick();
     const editor = page.locator(EDITOR);
     const bar = item.locator('.memo-edit-bar');
-    for (const name of ['# 标签', '图片', '格式', '无序列表', '有序列表', '@ 提及卡片']) {
+    for (const name of ['# 标签', '图片', '格式', '无序列表', '有序列表', '@ 提及笔记']) {
       await expect(bar.getByRole('button', { name, exact: true })).toBeVisible();
     }
     await bar.getByRole('button', { name: '格式', exact: true }).click();
@@ -287,23 +287,23 @@ test.describe('富文本编辑与 @memo 提及', () => {
     await expect(editor).toContainText('#读书');
 
     await page.keyboard.type(' @');
-    const mentionList = page.getByRole('listbox', { name: '提及一张卡片' });
+    const mentionList = page.getByRole('listbox', { name: '提及一条笔记' });
     await expect(mentionList).toBeVisible();
-    await expect(mentionList).toContainText('另一张被引用的卡片');
-    await expect(mentionList).not.toContainText('正在编辑的卡片');
+    await expect(mentionList).toContainText('另一条被引用的笔记');
+    await expect(mentionList).not.toContainText('正在编辑的笔记');
     await mentionList.getByRole('option').first().click();
-    await expect(editor.locator('.rich-mention')).toContainText('另一张被引用的卡片');
+    await expect(editor.locator('.rich-mention')).toContainText('另一条被引用的笔记');
     await editor.press(SEND_KEY);
-    await expect(item.locator('.memo-body .rich-mention')).toContainText('另一张被引用的卡片');
+    await expect(item.locator('.memo-body .rich-mention')).toContainText('另一条被引用的笔记');
     expect(errors).toEqual([]);
   });
 
-  test('卡片编辑态图片：已有缩略图可移除、可新增，保存写回附件，取消不改库', async ({ page }) => {
+  test('笔记编辑态图片：已有缩略图可移除、可新增，保存写回附件，取消不改库', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
     const composer = page.locator(COMPOSER);
     await composer.click();
-    await page.keyboard.type('带图的卡片');
+    await page.keyboard.type('带图的笔记');
     await page.locator('.composer input[type="file"]').setInputFiles({ name: 'dot.png', mimeType: 'image/png', buffer: PNG_1PX });
     await expect(page.locator('.composer img')).toBeVisible();
     await page.locator('.composer-send').click();

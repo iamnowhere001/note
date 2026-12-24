@@ -162,7 +162,7 @@ export function saveRecentWalk(ids: readonly string[], storage: WalkStorage | nu
 export function pushRecentId(ids: readonly string[], id: string): string[] {
   return [...ids.filter((x) => x !== id), id].slice(-WALK_RECENT_LIMIT);
 }
-/** 从指定卡片开始一程循迹漫步（认知地图「从这里开始漫步」入口）：只写本窗口会话，不丢其它偏好 */
+/** 从指定笔记开始一程循迹漫步（认知地图「从这里开始漫步」入口）：只写本窗口会话，不丢其它偏好 */
 export function startWalkFromNote(noteId: string, storage: WalkStorage | null = defaultStorage('session')): void {
   writeWalkSession({ mode: 'trace', scopeTag: null, trail: [startStep(noteId)], usedEdges: [] }, storage);
 }

@@ -75,7 +75,7 @@ export function toggleLearnFlag(progress: LearnProgress, kind: LearnFlagKind, le
   return setLearnFlag(progress, kind, lessonId, !progress[kind].includes(lessonId));
 }
 
-/** 讲义页「写一张卡片」草稿：按讲次暂存本机，离开或刷新后回来还在；记下后清空 */
+/** 讲义页「写一张笔记」草稿：按讲次暂存本机，离开或刷新后回来还在；记下后清空 */
 export function readLessonDraft(lessonId: string, storage: LearnProgressStorage | null = defaultStorage()): string {
   if (!storage) return '';
   try {

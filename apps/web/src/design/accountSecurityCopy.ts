@@ -11,14 +11,14 @@ export const ACCOUNT_COPY = {
   passwordLiveMatch: '两次输入一致。',
   passwordRowDesc: '至少 12 位；修改后其他设备需要用新密码重新登录。',
   accountDeleteOpen: '删除账号…',
-  accountDeleteWarning: '删除后，云端和这台设备上的全部卡片、图片与备份都会被清空，无法恢复。',
+  accountDeleteWarning: '云端和这台设备上的全部笔记、图片与备份都会被清空，且无法恢复。',
   apiTokenDisclosure: '给脚本和快捷指令用的连接令牌（高级）',
   apiTokenCreating: '正在生成…',
   apiTokenRevoking: '正在撤销…',
   apiTokenRevokeConfirm: '确认撤销',
-  apiTokenLoading: '正在读取 Token…',
+  apiTokenLoading: '正在读取令牌…',
   apiTokenSaved: '我已保存',
-  apiTokenCopyFailed: '自动复制失败，已选中 Token，请手动复制。',
+  apiTokenCopyFailed: '自动复制失败，已选中令牌，请手动复制。',
   deleteAccountStart: '删除账号…',
   deleteAccountDeleting: '正在删除…',
   deleteAccountFinalPrompt: '再确认一次：云端与本机的全部数据都会被清空，且无法恢复。',
@@ -34,7 +34,7 @@ export function passwordNeedMore(remaining: number): string {
   return `还差 ${remaining} 位（至少 12 位）`;
 }
 
-/** 账号设备卡片里的元信息：最近使用 + 创建 / 添加日期（本地日期 YYYY-MM-DD） */
+/** 账号设备笔记里的元信息：最近使用 + 创建 / 添加日期（本地日期 YYYY-MM-DD） */
 function localDateKey(ts: number): string {
   const d = new Date(ts);
   const pad = (n: number) => String(n).padStart(2, '0');

@@ -44,8 +44,8 @@ describe('设置文案辅助', () => {
     expect(text).not.toMatch(/token|password\s*[:=]/i);
   });
 
-  it('首次带入卡片提示包含张数', () => {
-    expect(desktopMerged(3)).toContain('3 张卡片');
+  it('首次带入笔记提示包含条数', () => {
+    expect(desktopMerged(3)).toContain('3 条笔记');
   });
 
   it('版本号按数字段比较（0.10.0 > 0.9.0），服务端落后时提示过旧', () => {
@@ -109,25 +109,25 @@ describe('设置文案辅助', () => {
     expect(storagePercentLabel(33)).toBe('已用 33%');
     expect(storagePercentLabel(0, 0)).toBe('已用 0%');
     expect(storagePercentLabel(0, 1024)).toBe('已用不足 1%');
-    expect(storageCardChip(25)).toBe('卡片 25 张');
-    expect(storageTrashChip(2)).toBe('回收站 2 张');
+    expect(storageCardChip(25)).toBe('笔记 25 条');
+    expect(storageTrashChip(2)).toBe('回收站 2 条');
     expect(storageImageChip(null, '0 B')).toBe('图片缓存统计中…');
     expect(storageImageChip(0, '0 B')).toBe('图片缓存 0 张');
     expect(storageImageChip(3, '1.2 MB')).toBe('图片缓存 3 张 · 1.2 MB');
   });
 
   it('导入导出文案：打包数量、上次导出、导入与清空结果', () => {
-    expect(dataPackCounts(12, 3)).toBe('将打包 12 张卡片、3 张图片');
+    expect(dataPackCounts(12, 3)).toBe('将打包 12 条笔记、3 张图片');
     expect(dataLastExportLabel(null, 1000)).toBe('尚未在这台设备导出过备份');
     expect(dataLastExportLabel(1000, 1000 + 5 * 60_000)).toBe('上次导出：5 分钟前');
-    expect(dataImportedLabel(4)).toBe('已导入 4 张卡片。');
+    expect(dataImportedLabel(4)).toBe('已导入 4 条笔记。');
     expect(imageCacheDesc(0, '0 B')).toContain('暂无图片缓存');
     expect(imageCacheDesc(3, '1.2 MB')).toContain('3 张图片');
     expect(imageCacheDesc(3, '1.2 MB')).toContain('1.2 MB');
     expect(imageCacheClearedLabel(0)).toBe('没有可清理的图片缓存。');
     expect(imageCacheClearedLabel(3)).toBe('已清理 3 项图片缓存。');
     expect(dataClearedLabel(0)).toBe('本地数据已清空。');
-    expect(dataClearedLabel(5)).toBe('已清空 5 张卡片与本地数据。');
+    expect(dataClearedLabel(5)).toBe('已清空 5 条笔记与本地数据。');
   });
 
   it('本地智能相似度展示：百分比四舍五入并限制在 0–100，极小值保留可见宽度', () => {
@@ -156,7 +156,7 @@ describe('设置文案辅助', () => {
     expect(aboutPublishedAt(new Date(2026, 11, 21, 12, 0, 0).getTime() / 1000)).toBe('发布于 2026年12月21日');
     expect(aboutUpdateDownloadingTitle('0.2.0')).toBe('正在下载更新 v0.2.0…');
     expect(aboutUpdateInstallingTitle('0.2.0')).toBe('正在安装更新 v0.2.0…');
-    expect(aboutUpdateReadyDesc('0.2.0')).toContain('重启 Note 后生效');
+    expect(aboutUpdateReadyDesc('0.2.0')).toContain('重启 note 后生效');
     expect(aboutUpdateReadyDesc('0.2.0')).toContain('下次启动');
   });
 

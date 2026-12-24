@@ -40,7 +40,7 @@ interface Props {
   platform: SettingsPlatform;
   /** 回顾偏好里的范围标签候选 */
   tags?: TagCount[];
-  /** 导入导出 / 缓存页共用的本机卡片与附件数量 */
+  /** 导入导出 / 缓存页共用的本机笔记与附件数量 */
   summary?: DataSummary;
   /** 关闭弹窗（回到打开设置前的视图） */
   onClose: () => void;

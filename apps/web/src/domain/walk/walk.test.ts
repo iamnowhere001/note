@@ -50,8 +50,8 @@ describe('随机漫步：可解释的共享线索（M41-01）', () => {
   it('去掉短语两端的语气助词，虚词开头或虚词短语不作为线索', () => {
     const trimmed = sharedClues('关于随机漫步的想法', '随机漫步的乐趣');
     expect(trimmed.clues).toEqual(['随机漫步']);
-    const filler = sharedClues('重读卡片笔记，2026 年再看', '整理卡片笔记，2026 年重写');
-    expect(filler.clues).toEqual(['卡片笔记']);
+    const filler = sharedClues('重读笔记，2026 年再看', '整理笔记，2026 年重写');
+    expect(filler.clues).toEqual(['笔记']);
     const opening = sharedClues('我们觉得这个想法不错', '我们觉得这个想法一般');
     expect(opening.clues).toEqual([]);
   });
@@ -77,7 +77,7 @@ describe('随机漫步：相关度与循迹候选', () => {
     expect(walkPercent(Number.POSITIVE_INFINITY)).toBe(0);
   });
 
-  it('从当前卡片找出相关候选：排除自己、回收站与显式排除，带相关度与线索', () => {
+  it('从当前笔记找出相关候选：排除自己、回收站与显式排除，带相关度与线索', () => {
     const pool = [
       note('a', '周末去江边骑行，测试公路车的变速器', 1_000),
       note('b', '公路车变速器调校笔记：后拨需要定期微调 #骑行', 2_000),
@@ -139,17 +139,17 @@ describe('随机漫步：足迹、边与随缘', () => {
     expect(normalized.map((s) => s.noteId)).toEqual(['a']);
   });
 
-  it('随缘翻一张：优先避开当前这张，并避开最近 20 条', () => {
+  it('随缘翻一条：优先避开当前这条，并避开最近 20 条', () => {
     const pool = [note('a', '甲'), note('b', '乙'), note('c', '丙')];
     expect(driftPick([], null, [])).toBeNull();
     expect(driftPick([pool[0]!], 'a', [], () => 0)?.id).toBe('a');
     expect(driftPick(pool, 'a', [], () => 0)?.id).toBe('b');
-    // 最近 20 条把其余候选全占了时，回退到整个候选池（与新卡片的 pickRandom 一致）
+    // 最近 20 条把其余候选全占了时，回退到整个候选池（与新笔记的 pickRandom 一致）
     expect(driftPick(pool, 'a', ['b', 'c'], () => 0)?.id).toBe('b');
     expect(driftPick(pool, 'a', ['b'], () => 0)?.id).toBe('c');
   });
 
-  it('卡片年龄与候选池最早天数按整天向下取整，未来时间按 0', () => {
+  it('笔记年龄与候选池最早天数按整天向下取整，未来时间按 0', () => {
     expect(walkAgeDays(0, 10 * DAY + 500)).toBe(10);
     expect(walkAgeDays(5 * DAY, 1 * DAY)).toBe(0);
     expect(poolOldestDays([], 100)).toBe(0);
@@ -158,11 +158,11 @@ describe('随机漫步：足迹、边与随缘', () => {
 });
 
 describe('随机漫步：一程小结', () => {
-  it('汇总步数、最远天数与途经标签（每张去重、按次数与名称排序）', () => {
+  it('汇总步数、最远天数与途经标签（每条去重、按次数与名称排序）', () => {
     const notes = [
-      note('a', '开始一张 #读书 #学习', 10 * DAY),
-      note('b', '第二张 #读书', 8 * DAY),
-      note('c', '第三张 #产品 #读书', 6 * DAY),
+      note('a', '开始一条 #读书 #学习', 10 * DAY),
+      note('b', '第二条 #读书', 8 * DAY),
+      note('c', '第三条 #产品 #读书', 6 * DAY),
     ];
     const trail = [startStep('a'), traceStep('a', { id: 'b', score: 0.5, percent: 50, sharedTags: [], clues: [] }), driftStep('c'), driftStep('gone')];
     const summary = summarizeWalk(trail, notes, 20 * DAY);
@@ -181,12 +181,12 @@ describe('随机漫步：循迹起点与摘录', () => {
     clearRelatedCache();
   });
 
-  it('循迹起点优先挑有相关卡片的；全都没有时回落随缘；空池返回 null', () => {
+  it('循迹起点优先挑有相关笔记的；全都没有时回落随缘；空池返回 null', () => {
     const pool = [
       note('solo1', '今天做了番茄炒蛋'),
       note('solo2', '周末去东湖骑车'),
       note('rel1', '卡片笔记写作法：记下来只是开始，愿意回头看才算数', 2_000),
-      note('rel2', '卡片笔记写作法读完：回头看旧卡片才算数', 3_000),
+      note('rel2', '卡片笔记写作法读完：回头看旧笔记才算数', 3_000),
     ];
     expect(pickTraceStart(pool, [], () => 0)?.id).toBe('rel1');
     const solo = [note('a', '甲'), note('b', '乙'), note('c', '丙')];

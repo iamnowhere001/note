@@ -16,15 +16,15 @@ interface ListProps {
   onTag: (name: string) => void;
   canCopyLink?: boolean;
   readOnly?: boolean;
-  /** 刚创建的卡片：短暂亮起一圈暖金「墨迹未干」光环 */
+  /** 刚创建的笔记：短暂亮起一圈暖金「墨迹未干」光环 */
   freshId?: string | null;
   /** 定位目标：首帧就渲染到它，保证深链定位与无障碍语义 */
   focusId?: string | null;
-  /** 多选笔记模式：卡片显示勾选状态 */
+  /** 多选笔记模式：笔记显示勾选状态 */
   selecting?: boolean;
   selectedIds?: ReadonlySet<string>;
   onToggleSelect?: (id: string) => void;
-  /** 透传卡片批注入口：'none' 用于「那年今日」等观察视图（不进首版） */
+  /** 透传笔记批注入口：'none' 用于「那年今日」等观察视图（不进首版） */
   annotationEntry?: 'menu' | 'none';
 }
 
@@ -62,7 +62,7 @@ function MemoListInner({
   }, [focusId, pinned, timeline]);
   const effectiveLimit = Math.max(limit, focusLimit);
 
-  // 分页渐进挂载：只追加不卸载，靠近底部时再渲染下一批，首屏不创建上万张卡片
+  // 分页渐进挂载：只追加不卸载，靠近底部时再渲染下一批，首屏不创建上万张笔记
   useEffect(() => {
     if (effectiveLimit >= total) return;
     const sentinel = sentinelRef.current;

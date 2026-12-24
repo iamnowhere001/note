@@ -25,7 +25,7 @@ interface Props {
   onNavigate: (hash: string) => void;
 }
 
-/** 学习（「学习 · 九讲」）：三问地图、讲义阅读、学习体检、与用户卡片的桥接；进度只存本机 */
+/** 学习（「学习 · 九讲」）：三问地图、讲义阅读、学习体检、与用户笔记的桥接；进度只存本机 */
 export function LearnView({ learnId, notes, now, onCreate, onLocate, onNavigate }: Props) {
   const [progress, setProgress] = useState<LearnProgress>(() => readLearnProgress());
   // 回到地图时重新读取本机体检记录（只读 localStorage，结果页刚保存的新记录会立刻反映到地图）

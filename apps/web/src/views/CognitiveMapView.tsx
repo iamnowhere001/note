@@ -1,6 +1,6 @@
 /**
  * 认知地图（M43-01 / ADR-0028；ADR-0032 接入可选大模型）：
- * 把全部卡片在本机即时汇成一片等高线地形；默认不联网、不上传。
+ * 把全部笔记在本机即时汇成一片等高线地形；默认不联网、不上传。
  * 只有用户开启大模型增强并点击「用大模型解读」时，才把提示模板限定的片段发往所选服务并写回本机缓存。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -45,7 +45,7 @@ const LEGEND = [
 ] as const;
 
 export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }: Props) {
-  // 建图只跟卡片集合走：now 每 30 秒走一格，不应让地形重排与重建（最近 30 天的判定沿用建图那一刻）
+  // 建图只跟笔记集合走：now 每 30 秒走一格，不应让地形重排与重建（最近 30 天的判定沿用建图那一刻）
   const map = useMemo(() => buildCognitiveMap(notes, now), [notes]);
 
   const [ai, setAi] = useState<MapAiCache | null>(null);
@@ -108,7 +108,7 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
     downloadBytes(new TextEncoder().encode(svg), mapPosterFilename(now), 'image/svg+xml;charset=utf-8');
   }, [map, names, now]);
 
-  // 按需请求大模型解读：只发提示模板限定的高地信息与代表卡片摘录，结果写回本机缓存
+  // 按需请求大模型解读：只发提示模板限定的高地信息与代表笔记摘录，结果写回本机缓存
   const askLlm = useCallback(async () => {
     const config = readActiveLlmConfig();
     if (!config || aiBusy) return;

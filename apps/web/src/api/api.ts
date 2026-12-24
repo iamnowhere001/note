@@ -160,7 +160,7 @@ export async function deleteBackup(baseUrl: string, date: string): Promise<boole
   return res.status === 200;
 }
 
-/** 上传附件原图/缩略图到 R2（先传文件再推卡片；同 ID 同哈希 204 视为成功） */
+/** 上传附件原图/缩略图到 R2（先传文件再推笔记；同 ID 同哈希 204 视为成功） */
 export async function uploadFile(
   baseUrl: string,
   id: string,

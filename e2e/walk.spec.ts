@@ -25,23 +25,23 @@ test.describe('随机漫步：循迹 / 随缘双步法（M41-01）', () => {
   test('封面步法、循迹走动、候选与相关度、回退后不走回头路、死路、收步小结与再走一程', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
-    await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧卡片时才发现很多想法早就写过。');
-    await sendNote(page, '#读书 重读《卡片笔记写作法》：旧卡片愿意回头看才算数，记下来只是开始。');
-    await sendNote(page, '#产品 随机漫步应该沿着内容线索走，每一步都说明两张卡片为什么相近，以及相关度是多少。');
-    await sendNote(page, '#产品 随机漫步的线索来自共享标签与共同短语；循迹时按相关度走向下一张，随缘时纯随机。');
+    await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧笔记时才发现很多想法早就写过。');
+    await sendNote(page, '#读书 重读《卡片笔记写作法》：旧笔记愿意回头看才算数，记下来只是开始。');
+    await sendNote(page, '#产品 随机漫步应该沿着内容线索走，每一步都说明两条笔记为什么相近，以及相关度是多少。');
+    await sendNote(page, '#产品 随机漫步的线索来自共享标签与共同短语；循迹时按相关度走向下一条，随缘时纯随机。');
     await sendNote(page, '#孤岛 荒岛求生清单：淡水、火种与一把小刀。');
 
     await openRandom(page);
     // 封面：步法选择（默认循迹）、可漫步事实、开始与回到时间线
     await expect(page.locator('.walk-cover-title')).toHaveText(COPY.walkCoverTitle);
-    await expect(page.locator('.walk-cover-facts')).toContainText('可漫步 5 张');
+    await expect(page.locator('.walk-cover-facts')).toContainText('可漫步 5 条');
     const traceMode = page.locator('.walk-mode', { hasText: COPY.walkModeTrace });
     const driftMode = page.locator('.walk-mode', { hasText: COPY.walkModeDrift });
     await expect(traceMode).toHaveAttribute('aria-pressed', 'true');
     await expect(driftMode).toHaveAttribute('aria-pressed', 'false');
     expect(await seriousViolations(page)).toEqual([]);
 
-    // 开始漫步：循迹起点一定是有相关卡片可走的那一张
+    // 开始漫步：循迹起点一定是有相关笔记可走的那一条
     await page.getByRole('button', { name: COPY.walkCoverStart }).click();
     await expect(page.locator('.walk-stage')).toBeVisible();
     await expect(page.locator(RAIL_ITEMS)).toHaveCount(1);
@@ -56,7 +56,7 @@ test.describe('随机漫步：循迹 / 随缘双步法（M41-01）', () => {
     await expect(page.locator(RAIL_ITEMS)).toHaveCount(2);
     await expect(page.locator('.walk-stage .memo-item')).toContainText(firstSnip.slice(0, 12));
     const clue = page.locator('.walk-clue');
-    await expect(clue).toContainText('循迹 · 从上一张走到这里');
+    await expect(clue).toContainText('循迹 · 从上一条走到这里');
     await expect(clue).toContainText('相关度');
     await expect(clue).toContainText('%');
     await expect(page.locator('.walk-trail-link').first()).toContainText('%');
@@ -82,7 +82,7 @@ test.describe('随机漫步：循迹 / 随缘双步法（M41-01）', () => {
     await expect(page.locator(RAIL_ITEMS)).toHaveCount(3);
     await expect(page.locator('.walk-clue')).toContainText('随缘 ·');
 
-    // 收步小结：步数、最远天数、途经标签、走过卡片，可再走一程
+    // 收步小结：步数、最远天数、途经标签、走过笔记，可再走一程
     await page.getByRole('button', { name: COPY.walkFinish }).click();
     await expect(page.locator('.walk-summary-title')).toHaveText(COPY.walkSummaryTitle);
     await expect(page.locator('.walk-figure-value').first()).toContainText('3');
@@ -95,17 +95,17 @@ test.describe('随机漫步：循迹 / 随缘双步法（M41-01）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('范围筛选：单张卡片的标签范围给出单卡死路；刷新后按会话续走；随缘步法照常翻牌', async ({ page }) => {
+  test('范围筛选：单条笔记的标签范围给出单卡死路；刷新后按会话续走；随缘步法照常翻牌', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
     await sendNote(page, '#漫步测试 重复的力量：每天写一点，隔一个月回看才知道走了多远。');
-    await sendNote(page, '#漫步测试 每天写一点再回看，重复的力量在旧卡片里看得见。');
+    await sendNote(page, '#漫步测试 每天写一点再回看，重复的力量在旧笔记里看得见。');
     await sendNote(page, '#孤岛 荒岛求生清单：淡水、火种与一把小刀。');
 
     await openRandom(page);
     const scope = page.getByLabel(COPY.randomScopeLabel);
     await scope.selectOption({ label: '#孤岛' });
-    await expect(page.locator('.walk-cover-facts')).toContainText('可漫步 1 张');
+    await expect(page.locator('.walk-cover-facts')).toContainText('可漫步 1 条');
     await page.getByRole('button', { name: COPY.walkCoverStart }).click();
     await expect(page.locator('.walk-deadend')).toContainText(COPY.walkDeadEndSingle);
     await expect(page.getByRole('button', { name: COPY.randomNext })).toHaveCount(0);
@@ -113,7 +113,7 @@ test.describe('随机漫步：循迹 / 随缘双步法（M41-01）', () => {
     // 换回全部：足迹清空回到封面
     await scope.selectOption('');
     await expect(page.locator('.walk-cover')).toBeVisible();
-    await expect(page.locator('.walk-cover-facts')).toContainText('可漫步 3 张');
+    await expect(page.locator('.walk-cover-facts')).toContainText('可漫步 3 条');
 
     // 循迹走两步后刷新：sessionStorage 里的会话让漫步原地续上
     await page.getByRole('button', { name: COPY.walkCoverStart }).click();
@@ -138,8 +138,8 @@ test.describe('随机漫步：循迹 / 随缘双步法（M41-01）', () => {
   test('设置 › 智能的漫步向导开关即时控制沿途一问；默认开启并标注本机提示', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
-    await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧卡片时才发现很多想法早就写过。');
-    await sendNote(page, '#读书 重读《卡片笔记写作法》：旧卡片愿意回头看才算数，记下来只是开始。');
+    await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧笔记时才发现很多想法早就写过。');
+    await sendNote(page, '#读书 重读《卡片笔记写作法》：旧笔记愿意回头看才算数，记下来只是开始。');
 
     await page.evaluate(() => {
       location.hash = '#/settings';

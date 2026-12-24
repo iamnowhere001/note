@@ -26,7 +26,7 @@ const MENTION_BOUNDARY = /[\s([{（【，,。：:；;、!！?？]/u;
 const MAX_PREFIX = 24;
 const LABEL_CHARS = 16;
 
-/** 取卡片正文（去标签、去标记、压空白）作为提及胶囊的显示名；空卡片返回空串由界面兜底 */
+/** 取笔记正文（去标签、去标记、压空白）作为提及胶囊的显示名；空笔记返回空串由界面兜底 */
 export function mentionLabel(content: string): string {
   const plain = richToPlain(content, { listMarkers: false });
   const refs = parseTags(plain);

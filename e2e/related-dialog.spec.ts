@@ -28,7 +28,7 @@ async function openMobile(browser: Browser): Promise<Page> {
 }
 
 test.describe('相关笔记双栏弹窗', () => {
-  test('卡片星标打开双栏弹窗：左本笔记、右相关笔记，带相关度与共同标签，Esc 关闭归还焦点', async ({ page }) => {
+  test('笔记星标打开双栏弹窗：左本笔记、右相关笔记，带相关度与共同标签，Esc 关闭归还焦点', async ({ page }) => {
     await seedRelated(page);
     const card = page.locator('.memo-item').filter({ hasText: '记下来只是开始' });
     await card.hover();
@@ -62,20 +62,20 @@ test.describe('相关笔记双栏弹窗', () => {
 
     // 左栏本笔记：双击正文进入编辑，⌘Enter 保存
     await current.locator('.memo-body').dblclick();
-    const editor = dialog.locator('[aria-label="编辑卡片"][contenteditable]');
+    const editor = dialog.locator('[aria-label="编辑笔记"][contenteditable]');
     await expect(editor).toBeVisible();
     await editor.fill('#读书 读《卡片笔记写作法》：记下来只是开始，愿意回头看才算数。补充：今天重读第三章。');
     await editor.press(SEND_KEY);
     await expect(current.locator('.memo-item')).toContainText('今天重读第三章');
     await expect(current.locator('.memo-edit-bar')).toHaveCount(0);
 
-    // 右栏相关笔记：同样双击编辑并保存，右栏卡片立即更新
+    // 右栏相关笔记：同样双击编辑并保存，右栏笔记立即更新
     await related.locator('.memo-body').first().dblclick();
     await editor.fill('#读书 《卡片笔记写作法》的回顾：把新笔记和旧笔记连起来，愿意回头看才算数。补一句：链接比收藏重要。');
     await editor.press(SEND_KEY);
     await expect(related.locator('.memo-item').first()).toContainText('链接比收藏重要');
 
-    // 右栏卡片菜单：置顶后出现置顶标记
+    // 右栏笔记菜单：置顶后出现置顶标记
     const relatedCard = related.locator('.memo-item').first();
     await relatedCard.hover();
     await relatedCard.getByRole('button', { name: COPY.cardMenu }).click();
@@ -114,7 +114,7 @@ test.describe('相关笔记双栏弹窗', () => {
     await expect(page.locator('.memo-item.is-located')).toContainText('记下来只是开始');
   });
 
-  test('在弹窗里删除本笔记会关闭弹窗，撤销后卡片回到时间线', async ({ page }) => {
+  test('在弹窗里删除本笔记会关闭弹窗，撤销后笔记回到时间线', async ({ page }) => {
     await seedRelated(page);
     await openFor(page, '记下来只是开始');
     const dialog = page.getByRole('dialog', { name: COPY.relatedDialogTitle });
@@ -144,7 +144,7 @@ test.describe('相关笔记双栏弹窗', () => {
     const current = dialog.locator('.related-pane.is-current');
 
     await current.locator('.memo-body').dblclick();
-    const editor = dialog.locator('[aria-label="编辑卡片"][contenteditable]');
+    const editor = dialog.locator('[aria-label="编辑笔记"][contenteditable]');
     await editor.fill('#读书 未保存的修改');
     await editor.press('Escape');
     await expect(editor).toHaveCount(0);
@@ -163,7 +163,7 @@ test.describe('相关笔记双栏弹窗', () => {
     await expect(dialog).toBeVisible();
   });
 
-  test('右栏底部卡片的菜单自动滚进可视区，不被滚动容器裁切', async ({ page }) => {
+  test('右栏底部笔记的菜单自动滚进可视区，不被滚动容器裁切', async ({ page }) => {
     await waitReady(page);
     await sendNote(page, A);
     for (let i = 0; i < 7; i += 1) {
@@ -203,7 +203,7 @@ test.describe('相关笔记双栏弹窗', () => {
   test('很长的本笔记在弹窗内独立滚动，不撑破视口高度', async ({ page }) => {
     await waitReady(page);
     await sendNote(page, '#读书 长笔记第一行：卡片笔记写作法强调回顾与连接。');
-    await sendNote(page, `#读书 长笔记续写：${'回顾让卡片彼此相连，写下之后常常回看。'.repeat(60)}`);
+    await sendNote(page, `#读书 长笔记续写：${'回顾让笔记彼此相连，写下之后常常回看。'.repeat(60)}`);
     await openFor(page, '长笔记续写');
     const dialog = page.getByRole('dialog', { name: COPY.relatedDialogTitle });
     const panel = dialog.locator('.related-dialog');

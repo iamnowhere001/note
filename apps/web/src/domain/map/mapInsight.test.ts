@@ -23,8 +23,8 @@ function mk(id: string, content: string, daysAgo: number): MapNoteInput {
 
 const NOTES: MapNoteInput[] = [
   mk('a1', '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数。', 200),
-  mk('a2', '#读书 重读卡片笔记写作法：旧卡片愿意回头看才算数。', 120),
-  mk('a3', '#读书 #产品 把产品想法写进卡片笔记：先落库，回头看再整理。', 4),
+  mk('a2', '#读书 重读卡片笔记写作法：旧笔记愿意回头看才算数。', 120),
+  mk('a3', '#读书 #产品 把产品想法写进笔记：先落库，回头看再整理。', 4),
   mk('b1', '#产品 本地优先意味着点发送就落库，不等网络。', 90),
   mk('b2', '#产品 输入框先落库再同步，网络失败不打断输入。', 10),
   mk('c1', '#生活 周末去东湖骑车，风很好。', 30),
@@ -43,9 +43,9 @@ describe('认知地图：本机推演与 AI 解读接缝（M43-01）', () => {
     expect(localMapReading(map)).toBe(reading);
     const largest = map.regions.find((r) => r.id === map.highlights.largestId)!;
     expect(reading).toContain(largest.name);
-    expect(reading).toContain(`${map.total} 张卡片`);
+    expect(reading).toContain(`${map.total} 条笔记`);
     expect(reading).toContain('高地');
-    const single = buildCognitiveMap([mk('only', '#读书 只有一张卡片。', 3)], NOW);
+    const single = buildCognitiveMap([mk('only', '#读书 只有一条笔记。', 3)], NOW);
     expect(localMapReading(single)).toContain('一片高地');
     expect(localMapReading(buildCognitiveMap([], NOW))).toBe('');
   });
@@ -54,10 +54,10 @@ describe('认知地图：本机推演与 AI 解读接缝（M43-01）', () => {
     const tagRegion = map.regions.find((r) => r.id === 'tag:读书')!;
     const text = localRegionReading(tagRegion, map, NOW);
     expect(text).toContain('#读书');
-    expect(text).toContain(`${tagRegion.count} 张`);
+    expect(text).toContain(`${tagRegion.count} 条`);
     expect(text).toContain('天前');
-    const solo = buildCognitiveMap([mk('only', '#孤岛 只有一张卡片。', 3)], NOW).regions[0]!;
-    expect(localRegionReading(solo, buildCognitiveMap([mk('only', '#孤岛 只有一张卡片。', 3)], NOW), NOW)).toContain('独立成岛');
+    const solo = buildCognitiveMap([mk('only', '#孤岛 只有一条笔记。', 3)], NOW).regions[0]!;
+    expect(localRegionReading(solo, buildCognitiveMap([mk('only', '#孤岛 只有一条笔记。', 3)], NOW), NOW)).toContain('独立成岛');
   });
 
   it('缓存键随高地数量或牵引变化，空缓存/坏结构安全回落', () => {
@@ -118,10 +118,10 @@ describe('认知地图：本机推演与 AI 解读接缝（M43-01）', () => {
       mk('a1', '#睡眠 深度睡眠不足会直接影响白天注意力，先把作息固定下来。', 20),
       mk('a2', '#睡眠 睡眠时长够了，白天注意力才稳定，晚上少看屏幕。', 12),
       mk('a3', '#睡眠 固定起床时间比强迫早睡更容易坚持，白天精神更稳。', 5),
-      mk('b1', '#读书 重读卡片笔记写作法，愿意回头看才算数，写作时反复整理旧卡片。', 30),
+      mk('b1', '#读书 重读卡片笔记写作法，愿意回头看才算数，写作时反复整理旧笔记。', 30),
       mk('b2', '#读书 卡片笔记写作法：记下来只是开始，愿意回头看并整理才算数。', 10),
       mk('c1', '#产品 卡片笔记写作法也能用在产品复盘，愿意回头看并整理产品想法。', 25),
-      mk('c2', '#产品 把产品想法写成卡片笔记，愿意回头看再整理，先落库再同步。', 6),
+      mk('c2', '#产品 把产品想法写成笔记，愿意回头看再整理，先落库再同步。', 6),
     ];
     const built = buildCognitiveMap(notes, NOW);
     const largest = built.regions.find((r) => r.id === built.highlights.largestId)!;
@@ -137,14 +137,14 @@ describe('认知地图：本机推演与 AI 解读接缝（M43-01）', () => {
     expect(reading).not.toContain('还没有明显的牵引');
   });
 
-  it('请求模板包含高地、线索、牵引与截断后的代表卡片摘录', () => {
-    const snippets = new Map([[map.regions[0]!.sampleIds[0]!, '重读旧卡片时才发现很多想法早就写过。'.repeat(10)]]);
+  it('请求模板包含高地、线索、牵引与截断后的代表笔记摘录', () => {
+    const snippets = new Map([[map.regions[0]!.sampleIds[0]!, '重读旧笔记时才发现很多想法早就写过。'.repeat(10)]]);
     const prompt = buildMapPrompt(map, snippets);
     expect(prompt.system).toContain('只输出 JSON');
     expect(prompt.user).toContain(`[${map.regions[0]!.id}]`);
-    expect(prompt.user).toContain('张）');
-    expect(prompt.user).toContain('代表卡片：');
-    expect(prompt.user.split('\n').some((line) => line.includes('代表卡片：') && line.trim().length <= 100)).toBe(true);
+    expect(prompt.user).toContain('条）');
+    expect(prompt.user).toContain('代表笔记：');
+    expect(prompt.user.split('\n').some((line) => line.includes('代表笔记：') && line.trim().length <= 100)).toBe(true);
     if (map.edges.length > 0) expect(prompt.user).toContain('↔');
     expect(buildMapPrompt(map, snippets).user).toBe(prompt.user);
   });

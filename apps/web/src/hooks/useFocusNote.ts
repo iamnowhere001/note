@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { COPY } from '../design/copy.ts';
 
-/** 定位到 #/note/:id 指定的卡片：找到时滚动居中并短暂高亮；找不到时清晰提示一次。 */
+/** 定位到 #/note/:id 指定的笔记：找到时滚动居中并短暂高亮；找不到时清晰提示一次。 */
 export function useFocusNote(opts: {
   focusId: string | null;
   version: number;

@@ -64,7 +64,7 @@ function memStorage(initial: Record<string, string> = {}): AnnotationStorage & {
 function input(extra: Partial<AnnotationInput> = {}): AnnotationInput {
   return {
     noteId: 'n1',
-    content: '今天的卡片正文，写下一个判断。',
+    content: '今天的笔记正文，写下一个判断。',
     ageDays: 3,
     sharedClues: [],
     sharedTags: [],
@@ -113,8 +113,8 @@ describe('大模型批注内核：输出契约、沉默与问句校验（ADR-003
 });
 
 describe('大模型批注内核：最小片段与请求模板 v2', () => {
-  it('当前卡片 ≤ 1200 字原样；超过时取前 800 + 中略 + 后 400，总长不超过 1200', () => {
-    const short = '短卡片正文';
+  it('当前笔记 ≤ 1200 字原样；超过时取前 800 + 中略 + 后 400，总长不超过 1200', () => {
+    const short = '短笔记正文';
     expect(clipAnnotationContent(`  ${short}  `)).toBe(short);
     const long = `${'甲'.repeat(900)}${'乙'.repeat(900)}`;
     const clipped = clipAnnotationContent(long);
@@ -124,10 +124,10 @@ describe('大模型批注内核：最小片段与请求模板 v2', () => {
     expect(clipped.endsWith('乙'.repeat(100))).toBe(true);
   });
 
-  it('请求模板只含限定片段：卡片 + 可选的上一张（≤240）、线索（≤3+3）与上一句批注（≤60）', () => {
+  it('请求模板只含限定片段：笔记 + 可选的上一条（≤240）、线索（≤3+3）与上一句批注（≤60）', () => {
     const prompt = buildAnnotationPrompt(
       input({
-        content: '卡片正文',
+        content: '笔记正文',
         ageDays: 37,
         prevContent: `${'上'.repeat(300)}尾`,
         sharedClues: ['上下文', '第二', '第三', '第四'],
@@ -137,9 +137,9 @@ describe('大模型批注内核：最小片段与请求模板 v2', () => {
     );
     expect(prompt.system).toContain('只做一件事：提问');
     expect(prompt.system).toContain('只输出一个字：无');
-    expect(prompt.user).toContain('卡片（写于 37 天前）：');
-    expect(prompt.user).toContain('卡片正文');
-    expect(prompt.user).toContain('上一张卡片');
+    expect(prompt.user).toContain('笔记（写于 37 天前）：');
+    expect(prompt.user).toContain('笔记正文');
+    expect(prompt.user).toContain('上一条笔记');
     expect(prompt.user).toContain('上'.repeat(ANNOTATION_PREV_MAX));
     expect(prompt.user).not.toContain('尾');
     expect(prompt.user).toContain('「上下文」、「第二」、「第三」');
@@ -149,39 +149,39 @@ describe('大模型批注内核：最小片段与请求模板 v2', () => {
     expect(prompt.user).toContain('上一句批注');
     expect(prompt.user).toContain('「上一句问法？」');
     const bare = buildAnnotationPrompt(input({ ageDays: 0 }));
-    expect(bare.user).toContain('卡片（今天写下）：');
-    expect(bare.user).not.toContain('上一张');
+    expect(bare.user).toContain('笔记（今天写下）：');
+    expect(bare.user).not.toContain('上一条');
     expect(bare.user).not.toContain('共享线索');
     expect(bare.user).not.toContain('上一句批注');
     const long = buildAnnotationPrompt(input({ content: `${'长'.repeat(2000)}` }));
     expect(long.user).not.toContain('长'.repeat(ANNOTATION_CONTENT_MAX + 1));
   });
 
-  it('发送预览概要统计截断后的字数、上一张与线索数；去空白不足 8 字不显示入口', () => {
+  it('发送预览概要统计截断后的字数、上一条与线索数；去空白不足 8 字不显示入口', () => {
     expect(annotationSendSummary(input({ content: ' 短正文，七个字以内。 ', sharedClues: ['a'], sharedTags: ['b', 'c'] }))).toEqual({
       chars: 10,
       hasPrev: false,
       clues: 3,
     });
-    expect(annotationSendSummary(input({ content: 'x'.repeat(1500), prevContent: '上一张' }))).toEqual({
+    expect(annotationSendSummary(input({ content: 'x'.repeat(1500), prevContent: '上一条' }))).toEqual({
       chars: ANNOTATION_CONTENT_MAX,
       hasPrev: true,
       clues: 0,
     });
     expect(isAnnotationEligible('短句')).toBe(false);
     expect(isAnnotationEligible('   \n  短句  ')).toBe(false);
-    expect(isAnnotationEligible('这张卡片足够长到值得批注了。')).toBe(true);
+    expect(isAnnotationEligible('这条笔记足够长到值得批注了。')).toBe(true);
   });
 });
 
 describe('大模型批注内核：对读批注（M56-01 · 只读类、双卡各 ≤800、独立缓存）', () => {
-  it('对读提示词只允许「对读」类：两张卡各 ≤800 字 + 共同标签（≤3）+ 相关度，不带 sharedClues/上一张', () => {
+  it('对读提示词只允许「对读」类：两条卡各 ≤800 字 + 共同标签（≤3）+ 相关度，不带 sharedClues/上一条', () => {
     const prompt = buildAnnotationPrompt(
       input({
         content: `${'甲'.repeat(900)}尾`,
         ageDays: 5,
         sharedClues: ['不该出现'],
-        prevContent: '不该出现的前一张',
+        prevContent: '不该出现的前一条',
         sharedTags: ['读书', '设计', '多余', '第四'],
         pairNoteId: 'n2',
         pairContent: `${'乙'.repeat(900)}尾`,
@@ -194,8 +194,8 @@ describe('大模型批注内核：对读批注（M56-01 · 只读类、双卡各
     expect(prompt.system).not.toContain('【追问】');
     expect(prompt.system).not.toContain('【具体化】');
     expect(prompt.system).not.toContain('【反证】');
-    expect(prompt.user).toContain('卡片（写于 5 天前）：');
-    expect(prompt.user).toContain('另一张卡片（只作对读参考，不发送它的其它信息）：');
+    expect(prompt.user).toContain('笔记（写于 5 天前）：');
+    expect(prompt.user).toContain('另一条笔记（只作对读参考，不发送它的其它信息）：');
     expect(prompt.user).toContain('甲'.repeat(ANNOTATION_PAIR_MAX));
     expect(prompt.user).not.toContain('甲'.repeat(ANNOTATION_PAIR_MAX + 1));
     expect(prompt.user).toContain('乙'.repeat(ANNOTATION_PAIR_MAX));
@@ -206,7 +206,7 @@ describe('大模型批注内核：对读批注（M56-01 · 只读类、双卡各
     expect(prompt.user).toContain('相关度：68%');
     expect(prompt.user).toContain('上一句批注');
     expect(prompt.user).toContain('「上一句对读？」');
-    expect(prompt.user).not.toContain('上一张卡片');
+    expect(prompt.user).not.toContain('上一条笔记');
     expect(prompt.user).not.toContain('不该出现');
 
     const bare = buildAnnotationPrompt(
@@ -217,7 +217,7 @@ describe('大模型批注内核：对读批注（M56-01 · 只读类、双卡各
     expect(bare.user).not.toContain('上一句批注');
   });
 
-  it('对读摘要统计两张卡截断字数、共同标签数与相关度；两张卡都要 ≥8 字才可批注', () => {
+  it('对读摘要统计两条卡截断字数、共同标签数与相关度；两条卡都要 ≥8 字才可批注', () => {
     const pair = input({
       content: '甲'.repeat(900),
       sharedClues: ['不计数'],
@@ -274,7 +274,7 @@ describe('大模型批注内核：对读批注（M56-01 · 只读类、双卡各
     expect(readAnnotation('n1', '正文一改', s)).toMatchObject({ text: '单卡新问？' });
   });
 
-  it('删除卡片时清掉本卡单卡批注，以及本卡作为任一侧的全部对读批注', () => {
+  it('删除笔记时清掉本卡单卡批注，以及本卡作为任一侧的全部对读批注', () => {
     const s = memStorage();
     const owned = input({ noteId: 'n1', content: '正文一', pairNoteId: 'n2', pairContent: '正文二' });
     const referenced = input({ noteId: 'n3', content: '正文三', pairNoteId: 'n1', pairContent: '正文一' });
@@ -316,7 +316,7 @@ describe('大模型批注内核：缓存 v2（提示词版本、同卡清理、1
     expect(readAnnotation('n1', '正文一', broken)).toBeNull();
   });
 
-  it('写入校验：空/超长/非问句拒绝写入；存储异常仍返回本次批注；同一张卡只保留最新正文的批注', () => {
+  it('写入校验：空/超长/非问句拒绝写入；存储异常仍返回本次批注；同一条卡只保留最新正文的批注', () => {
     const s = memStorage();
     expect(writeAnnotation('n1', '正文一', { text: '   ' }, s)).toBeNull();
     expect(writeAnnotation('n1', '正文一', { text: '长'.repeat(61) }, s)).toBeNull();
@@ -341,7 +341,7 @@ describe('大模型批注内核：缓存 v2（提示词版本、同卡清理、1
     expect(writeAnnotation('n1', '正文一', { text: '仍可展示吗？' }, broken)).toEqual({ text: '仍可展示吗？', at: expect.any(Number) });
   });
 
-  it('全局最多 100 条：超出时按 at 淘汰最旧；单条清除与按卡片清除只动对应键', () => {
+  it('全局最多 100 条：超出时按 at 淘汰最旧；单条清除与按笔记清除只动对应键', () => {
     const s = memStorage();
     for (let i = 0; i < ANNOTATION_CACHE_MAX; i += 1) {
       writeAnnotation(`note-${i}`, '同样的正文', { text: `第 ${i} 个问题成立吗？`, at: i + 1 }, s);
@@ -367,7 +367,7 @@ describe('大模型批注内核：缓存 v2（提示词版本、同卡清理、1
     expect(removeAnnotationsForNote('gone', s)).toBe(1);
     expect(readAnnotation('gone', '正文一', s)).toBeNull();
     expect(readAnnotation('gone', '正文二', s)).toBeNull();
-    // 其它卡片不受按卡清除影响
+    // 其它笔记不受按卡清除影响
     expect(readAnnotation('note-2', '同样的正文', s)).not.toBeNull();
   });
 

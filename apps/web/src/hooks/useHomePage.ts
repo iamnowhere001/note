@@ -14,9 +14,9 @@ import { groupNotesBySort, splitPinnedBySort } from '../domain/tags/tagView.ts';
 import { tagExportFileName } from '../domain/tags/tagExport.ts';
 
 interface Deps {
-  /** 可见（未删除、未封存）的全部卡片，用于导出 */
+  /** 可见（未删除、未封存）的全部笔记，用于导出 */
   visible: LocalNote[];
-  /** 当前筛选后的卡片集合（全部笔记 / 日期 / 分类） */
+  /** 当前筛选后的笔记集合（全部笔记 / 日期 / 分类） */
   shownNotes: LocalNote[];
   activeDate: string | null;
   activeCategory: string | null;

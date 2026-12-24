@@ -24,14 +24,14 @@ describe('认知地图：高地命名清洗与去重（M59-01）', () => {
   });
 
   it('首句清洗去掉链接、Markdown 标记与首尾标点', () => {
-    expect(cleanClause('**重读旧卡片**')).toBe('重读旧卡片');
+    expect(cleanClause('**重读旧笔记**')).toBe('重读旧笔记');
     expect(cleanClause('  - 愿意回头看才算数， ')).toBe('愿意回头看才算数');
     expect(cleanClause('1. 周末去东湖骑车')).toBe('周末去东湖骑车');
     expect(cleanClause('https://example.com/x')).toBe('');
     expect(cleanClause(TOKEN)).toBe('');
   });
 
-  it('单张卡片优先首句（限 8 字），首句不可读时退到线索词', () => {
+  it('单条笔记优先首句（限 8 字），首句不可读时退到线索词', () => {
     expect(singleNoteRegionName('睡不好就什么都做不动，先把睡眠守住。', ['睡眠'])).toBe('睡不好就什么都做');
     expect(singleNoteRegionName(TOKEN, ['睡眠', '作息'])).toBe('睡眠');
     expect(singleNoteRegionName(`${TOKEN}，后面才是正文`, ['睡眠', '作息'])).toBe('后面才是正文');

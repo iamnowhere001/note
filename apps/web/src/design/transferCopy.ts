@@ -7,23 +7,23 @@ export type TransferIntegrity = 'ok' | 'mismatch' | 'none';
 export const TRANSFER_COPY = {
   backupPreviewTitle: '备份内容预览',
   backupSummaryLabel: '备份概况',
-  backupPreviewEmpty: '备份里没有未删除的卡片。',
+  backupPreviewEmpty: '备份里没有未删除的笔记。',
   backupModeLabel: '导入方式',
   backupModeReplace: '覆盖恢复',
-  backupModeReplaceDesc: '用备份替换本机现有卡片与图片，无法撤销。',
+  backupModeReplaceDesc: '用备份替换本机现有笔记与图片，无法撤销。',
   backupModeMerge: '合并导入',
-  backupModeMergeDesc: '保留本机现有卡片，只新增备份中缺少的卡片。',
-  backupMergeEmpty: '备份里没有本机缺少的卡片，无需合并。',
+  backupModeMergeDesc: '保留本机现有笔记，只新增备份中缺少的笔记。',
+  backupMergeEmpty: '备份里没有本机缺少的笔记，无需合并。',
   backupExportFirst: '先导出当前备份',
   backupDropHint: '松开即可检查这个备份文件',
-  backupImportMore: '只显示最近 3 张未删除卡片，完整内容以确认导入后为准。',
-  backupMergeNote: '保留本机现有卡片与设置；新增卡片会进入同步队列，不会删除或改写本机已有内容。',
+  backupImportMore: '预览只显示最近 3 条未删除笔记；完整内容以导入后为准。',
+  backupMergeNote: '保留本机现有笔记与设置；新增笔记会进入同步队列，不会删除或改写本机已有内容。',
   backupPinnedLabel: '置顶',
   flomoDropHint: '松开即可解析 flomo 导出包',
   flomoCollapse: '收起预览',
   flomoSelectAll: '全选',
   flomoClearSelection: '取消全选',
-  flomoSelectGroupLabel: '选择要导入的卡片',
+  flomoSelectGroupLabel: '选择要导入的笔记',
   flomoResultPrefix: '本次导入完成',
 } as const;
 
@@ -49,7 +49,7 @@ export function transferExcerpt(text: string, max = 120): string {
 }
 
 export function dataPackTrashChip(trashed: number): string {
-  return `含回收站 ${trashed} 张`;
+  return `含回收站 ${trashed} 条`;
 }
 
 export function dataExportedSummary(filename: string, bytes?: number): string {
@@ -84,7 +84,7 @@ export function backupIntegrityLabel(integrity: TransferIntegrity, container: Tr
 }
 
 export function backupNotesChip(active: number, trashed: number): string {
-  return trashed > 0 ? `卡片 ${active} 张 · 回收站 ${trashed} 张` : `卡片 ${active} 张`;
+  return trashed > 0 ? `笔记 ${active} 条 · 回收站 ${trashed} 条` : `笔记 ${active} 条`;
 }
 
 export function backupCharsChip(chars: number): string {
@@ -123,12 +123,12 @@ export function backupCardImagesLabel(count: number): string {
 }
 
 export function backupReplaceImpact(localNotes: number, localImages: number): string {
-  if (localNotes <= 0 && localImages <= 0) return '这台设备目前没有本地卡片，导入后将写入备份内容。';
+  if (localNotes <= 0 && localImages <= 0) return '这台设备目前没有本地笔记，导入后将写入备份内容。';
   const notes = Math.max(0, Math.round(localNotes));
   const images = Math.max(0, Math.round(localImages));
   return images > 0
-    ? `将替换本机现有的 ${notes} 张卡片与 ${images} 张图片引用。`
-    : `将替换本机现有的 ${notes} 张卡片。`;
+    ? `将替换本机现有的 ${notes} 条笔记与 ${images} 张图片引用。`
+    : `将替换本机现有的 ${notes} 条笔记。`;
 }
 
 export function backupMergeImpact(summary: {
@@ -137,16 +137,16 @@ export function backupMergeImpact(summary: {
   skippedDuplicate: number;
   skippedTrashed: number;
 }): string {
-  const parts = [`将新增 ${Math.max(0, summary.add)} 张卡片`];
+  const parts = [`将新增 ${Math.max(0, summary.add)} 条笔记`];
   const skipped = Math.max(0, summary.skippedExisting + summary.skippedDuplicate);
-  if (skipped > 0) parts.push(`跳过已有或重复 ${skipped} 张`);
-  if (summary.skippedTrashed > 0) parts.push(`忽略回收站 ${summary.skippedTrashed} 张`);
+  if (skipped > 0) parts.push(`跳过已有或重复 ${skipped} 条`);
+  if (summary.skippedTrashed > 0) parts.push(`忽略回收站 ${summary.skippedTrashed} 条`);
   return `${parts.join('，')}。`;
 }
 
 export function dataMergedLabel(added: number, skipped: number): string {
-  const base = `已合并导入 ${Math.max(0, added)} 张卡片`;
-  return skipped > 0 ? `${base}，跳过 ${skipped} 张已有卡片。` : `${base}。`;
+  const base = `已合并导入 ${Math.max(0, added)} 条笔记`;
+  return skipped > 0 ? `${base}，跳过 ${skipped} 条已有笔记。` : `${base}。`;
 }
 
 export function dataRestoredImagesLabel(restored: number, missing: number): string {
@@ -173,5 +173,5 @@ export function flomoProgressLabel(done: number, total: number): string {
 }
 
 export function flomoResultLine(imported: number): string {
-  return `${TRANSFER_COPY.flomoResultPrefix}：已导入 ${Math.max(0, imported)} 张卡片。`;
+  return `${TRANSFER_COPY.flomoResultPrefix}：已导入 ${Math.max(0, imported)} 条笔记。`;
 }

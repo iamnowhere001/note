@@ -6,7 +6,7 @@ function note(id: string, content: string, createdAt = 1, deletedAt: number | nu
   return { id, content, createdAt, pinned: false, deletedAt, conflictOf: null, attachmentIds: [] };
 }
 
-describe('回到你的卡片：关键词桥接', () => {
+describe('回到你的笔记：关键词桥接', () => {
   it('按命中的不同关键词数量评分，大小写不敏感、去重', () => {
     expect(scoreBridge('今天用 ICAP 框架复盘了笔记：先建构，再找人讨论。', ['icap', '建构', '讨论', '讨论', '迁移'])).toEqual({
       score: 3,
@@ -16,12 +16,12 @@ describe('回到你的卡片：关键词桥接', () => {
     expect(scoreBridge('', ['迁移'])).toEqual({ score: 0, matched: [] });
   });
 
-  it('取最相关的三张：分数优先、同分取更新的，忽略已删除与不相关卡片', () => {
+  it('取最相关的三条：分数优先、同分取更新的，忽略已删除与不相关笔记', () => {
     const notes = [
       note('a', '练习需要反馈', 100),
       note('b', '刻意练习：反馈、目标、舒适区', 50),
       note('c', '反馈和复盘', 200),
-      note('d', '关于反馈的旧卡片', 300, 123),
+      note('d', '关于反馈的旧笔记', 300, 123),
       note('e', '完全无关', 400),
       note('f', '只提到一次练习', 150),
     ];
@@ -33,12 +33,12 @@ describe('回到你的卡片：关键词桥接', () => {
     expect(pickBridgeNotes(notes, ['反馈'], 0)).toEqual([]);
   });
 
-  it('统计全部相关卡片数（含被 top 3 截掉的与已删除的区分）', () => {
+  it('统计全部相关笔记数（含被 top 3 截掉的与已删除的区分）', () => {
     const notes = [
       note('a', '练习需要反馈'),
       note('b', '反馈'),
       note('c', '反馈和复盘'),
-      note('d', '关于反馈的旧卡片', 1, 123),
+      note('d', '关于反馈的旧笔记', 1, 123),
       note('e', '无关'),
     ];
     expect(countBridgeMatches(notes, ['反馈', '复盘'])).toBe(3);
@@ -55,7 +55,7 @@ describe('回到你的卡片：关键词桥接', () => {
     expect(long.endsWith('…')).toBe(true);
   });
 
-  it('桥接片段：关键词在长卡片后段时把命中词留在窗口里', () => {
+  it('桥接片段：关键词在长笔记后段时把命中词留在窗口里', () => {
     const content = `${'前'.repeat(80)}刻意练习${'后'.repeat(80)}`;
     const snippet = bridgeSnippet(content, ['刻意练习'], 40);
     expect(snippet).toContain('刻意练习');
@@ -66,7 +66,7 @@ describe('回到你的卡片：关键词桥接', () => {
     // 关键词靠前或没有命中：退回从开头截断
     expect(bridgeSnippet(`刻意练习${'后'.repeat(120)}`, ['刻意练习'], 30)).toBe(`刻意练习${'后'.repeat(25)}…`);
     expect(bridgeSnippet(`开头${'后'.repeat(120)}`, ['迁移'], 20)).toBe(`开头${'后'.repeat(17)}…`);
-    // 短卡片原样返回
+    // 短笔记原样返回
     expect(bridgeSnippet('#学习 用 ICAP 复盘', ['ICAP'], 40)).toBe('用 ICAP 复盘');
     // 关键词靠近尾部时窗口贴齐结尾，不出现多余省略号
     const tail = `${'前'.repeat(80)}反馈`;

@@ -59,7 +59,7 @@ interface LightboxProps {
   onClose: () => void;
 }
 
-/** 原图查看器：挂到 body（避免卡片 hover 的 transform 把 fixed 弹层困在卡片盒子里），支持多图切换 / 缩放 / 旋转 */
+/** 原图查看器：挂到 body（避免笔记 hover 的 transform 把 fixed 弹层困在笔记盒子里），支持多图切换 / 缩放 / 旋转 */
 function Lightbox({ ids, index, onNavigate, onClose }: LightboxProps) {
   const id = ids[index]!;
   const total = ids.length;

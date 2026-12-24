@@ -11,7 +11,7 @@ interface Props extends NoteActions {
   onBack: () => void;
 }
 
-/** 那年今日（M6-07）：往年同月同日写下的卡片，按年份分组 */
+/** 那年今日（M6-07）：往年同月同日写下的笔记，按年份分组 */
 export function OnThisDayView({ groups, now, onBack, ...actions }: Props) {
   const timeline = groups.flatMap((g) => g.notes);
   const dayGroups = groups.map((g) => ({ key: String(g.year), label: g.label, notes: g.notes }));

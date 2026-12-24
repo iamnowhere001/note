@@ -41,9 +41,9 @@ const annotCount = (page: Page) =>
   page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v2.')).length);
 
 test.describe('大模型批注入口（ADR-0033 · M55-01 / M55-02）', () => {
-  test('关闭大模型增强：时间线卡片菜单与回顾页都不出现批注入口', async ({ page }) => {
+  test('关闭大模型增强：时间线笔记菜单与回顾页都不出现批注入口', async ({ page }) => {
     await waitReady(page);
-    await sendNote(page, '#读书 关闭大模型时，卡片菜单和周回顾都不该出现批注入口。');
+    await sendNote(page, '#读书 关闭大模型时，笔记菜单和周回顾都不该出现批注入口。');
     const card = page.locator('.memo-item').first();
     await card.getByRole('button', { name: COPY.cardMenu }).click();
     const menu = page.getByRole('menu', { name: COPY.cardMenu });
@@ -61,10 +61,10 @@ test.describe('大模型批注入口（ADR-0033 · M55-01 / M55-02）', () => {
     await expect(page.locator('.weekly-reads').getByRole('button', { name: COPY.annotAsk })).toHaveCount(0);
   });
 
-  test('时间线卡片「…」菜单：预览后展开、收起再开命中缓存、删卡尽力清掉批注', async ({ page }) => {
-    const bodies = await setupLlm(page, ['「这张卡片里最想回头补上哪一步？」']);
+  test('时间线笔记「…」菜单：预览后展开、收起再开命中缓存、删卡尽力清掉批注', async ({ page }) => {
+    const bodies = await setupLlm(page, ['「这条笔记里最想回头补上哪一步？」']);
     await waitReady(page);
-    const content = '#读书 时间线卡片批注：今天整理旧笔记，发现自己总是先收藏再读，很少回头整理。';
+    const content = '#读书 时间线笔记批注：今天整理旧笔记，发现自己总是先收藏再读，很少回头整理。';
     await sendNote(page, content);
     const card = page.locator('.memo-item').first();
     await card.getByRole('button', { name: COPY.cardMenu }).click();
@@ -75,10 +75,10 @@ test.describe('大模型批注入口（ADR-0033 · M55-01 / M55-02）', () => {
     await expect(annot).toContainText('会发送给 DeepSeek（deepseek-flash）：');
     expect(bodies).toHaveLength(0);
     await annot.getByRole('button', { name: COPY.annotPreviewSend }).click();
-    await expect(annot.locator('.annot-text')).toHaveText('这张卡片里最想回头补上哪一步？');
+    await expect(annot.locator('.annot-text')).toHaveText('这条笔记里最想回头补上哪一步？');
     await expect(annot.locator('.annot-model')).toHaveText('mock-model');
     expect(bodies).toHaveLength(1);
-    expect(bodies[0]).toContain('时间线卡片批注：今天整理旧笔记');
+    expect(bodies[0]).toContain('时间线笔记批注：今天整理旧笔记');
     expect(bodies[0]).toContain('今天写下');
     expect(await annotCount(page)).toBe(1);
 
@@ -87,18 +87,18 @@ test.describe('大模型批注入口（ADR-0033 · M55-01 / M55-02）', () => {
     await expect(card.locator('.annot')).toHaveCount(0);
     await card.getByRole('button', { name: COPY.cardMenu }).click();
     await menu.getByRole('menuitem', { name: COPY.annotView }).click();
-    await expect(card.locator('.annot-text')).toHaveText('这张卡片里最想回头补上哪一步？');
+    await expect(card.locator('.annot-text')).toHaveText('这条笔记里最想回头补上哪一步？');
     expect(bodies).toHaveLength(1);
 
-    // 删除卡片：尽力清掉这张卡的全部批注缓存
+    // 删除笔记：尽力清掉这条卡的全部批注缓存
     await card.locator('.annot').getByRole('button', { name: COPY.collapse }).click();
     await card.getByRole('button', { name: COPY.cardMenu }).click();
     await menu.getByRole('menuitem', { name: COPY.deleteNote }).click();
-    await expect(page.locator('.memo-item').filter({ hasText: '时间线卡片批注' })).toHaveCount(0);
+    await expect(page.locator('.memo-item').filter({ hasText: '时间线笔记批注' })).toHaveCount(0);
     await expect.poll(() => annotCount(page)).toBe(0);
   });
 
-  test('每周回顾「重读三张」下方入口：不自动请求，批注与时间线卡片菜单共享缓存', async ({ page }) => {
+  test('每周回顾「重读三条」下方入口：不自动请求，批注与时间线笔记菜单共享缓存', async ({ page }) => {
     const bodies = await setupLlm(page, ['「把这件事放进这一周，哪一天最想再改一次？」']);
     await waitReady(page);
     await sendNote(page, '#工作 周回顾批注入口：这周把同步重试的边界条件梳理清楚了，还差回滚验证。');
@@ -121,7 +121,7 @@ test.describe('大模型批注入口（ADR-0033 · M55-01 / M55-02）', () => {
     await card.locator('.annot').getByRole('button', { name: COPY.collapse }).click();
     await expect(card.getByRole('button', { name: COPY.annotView })).toBeVisible();
 
-    // 回到时间线：同一张卡的「…」菜单直接显示「查看批注」，展开命中同一缓存
+    // 回到时间线：同一条卡的「…」菜单直接显示「查看批注」，展开命中同一缓存
     await page.evaluate(() => {
       location.hash = '#/';
     });
@@ -133,14 +133,14 @@ test.describe('大模型批注入口（ADR-0033 · M55-01 / M55-02）', () => {
     expect(bodies).toHaveLength(1);
   });
 
-  test('每日回顾入口：卡片下方小字按钮，展开后批次注、收起显示查看批注', async ({ page }) => {
+  test('每日回顾入口：笔记下方小字按钮，展开后批次注、收起显示查看批注', async ({ page }) => {
     const bodies = await setupLlm(page, ['「过了这些天再看，你更在意哪一句？」']);
     await waitReady(page);
     const old = Date.now() - 10 * 86_400_000;
     await page.evaluate((note) => {
       const store = (window as unknown as { __noteTest?: { store: { putNote: (n: unknown) => void } } }).__noteTest?.store;
       store?.putNote(note);
-    }, makeNote('22222222-2222-4222-8222-000000000001', '#复盘 十天前写下的回顾卡片：当时以为问题在工具，其实在整理的节奏。', old));
+    }, makeNote('22222222-2222-4222-8222-000000000001', '#复盘 十天前写下的回顾笔记：当时以为问题在工具，其实在整理的节奏。', old));
     await waitReady(page);
     await page.evaluate(() => {
       location.hash = '#/review';

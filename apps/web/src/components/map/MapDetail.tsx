@@ -1,4 +1,4 @@
-/** 认知地图右侧面板（M43-01 / M59-01）：总览态（解读 / 数据 / 之最 / 一览）与选中态（详情 / 牵引 / 代表卡片 / 出发） */
+/** 认知地图右侧面板（M43-01 / M59-01）：总览态（解读 / 数据 / 之最 / 一览）与选中态（详情 / 牵引 / 代表笔记 / 出发） */
 import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react';
 import { COPY } from '../../design/copy.ts';
 import {

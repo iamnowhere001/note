@@ -1,4 +1,4 @@
-/** 设置 · 智能：本机智能能力总览、卡片联想开关与只读示例，以及可选的大模型增强入口 */
+/** 设置 · 智能：本机智能能力总览、笔记联想开关与只读示例，以及可选的大模型增强入口 */
 import { useEffect, useMemo, useState } from 'react';
 import type { RelatedCandidate } from '@note/core';
 import { COPY } from '../design/copy.ts';
@@ -43,7 +43,7 @@ export function SettingsSmart() {
   );
   const [sampleId, setSampleId] = useState<SmartDemoSampleId>(SMART_DEMO_SAMPLES[0].id);
   const sample = SMART_DEMO_SAMPLES.find((item) => item.id === sampleId) ?? SMART_DEMO_SAMPLES[0];
-  // 关闭时不做任何向量计算与结果渲染，与卡片上的行为保持一致
+  // 关闭时不做任何向量计算与结果渲染，与笔记上的行为保持一致
   const hits = useMemo(
     () =>
       related

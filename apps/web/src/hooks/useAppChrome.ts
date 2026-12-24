@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-/** 视图切换回到顶部（定位卡片 #/note/:id 时交给 useFocusNote 居中定位） */
+/** 视图切换回到顶部（定位笔记 #/note/:id 时交给 useFocusNote 居中定位） */
 export function useViewScrollReset(key: string, skip: boolean): void {
   useEffect(() => {
     if (skip) return;

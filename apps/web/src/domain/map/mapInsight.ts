@@ -116,7 +116,7 @@ export function localRegionReading(
   return `${intro}${link}`;
 }
 
-/** 缓存键：卡片总量、高地与牵引不变，解读缓存就命中 */
+/** 缓存键：笔记总量、高地与牵引不变，解读缓存就命中 */
 export function mapCacheKey(map: CognitiveMap): string {
   const parts: string[] = [`t${map.total}`];
   for (const r of map.regions) parts.push(`${r.id}:${r.count}:${r.oldestAt}:${r.newestAt}`);
@@ -207,7 +207,7 @@ export interface MapPrompt {
   user: string;
 }
 
-/** 接入大模型时的请求模板（纯函数、可单测；本版本不发送任何请求）；snippets 只放少量代表卡片摘录 */
+/** 接入大模型时的请求模板（纯函数、可单测；本版本不发送任何请求）；snippets 只放少量代表笔记摘录 */
 export function buildMapPrompt(map: CognitiveMap, snippets: ReadonlyMap<string, string>): MapPrompt {
   const lines: string[] = [`${MAP_AI_PROMPT.regionsLabel}（共 ${map.total} ${MAP_AI_PROMPT.countSuffix}）：`];
   for (const r of map.regions) {

@@ -10,7 +10,7 @@ const NOW = new Date(2026, 11, 19, 16, 30, 0).getTime();
 function note(id: string, over: Partial<LocalNote> = {}): LocalNote {
   return {
     id,
-    content: `卡片 ${id}`,
+    content: `笔记 ${id}`,
     createdAt: NOW,
     clientCreatedAt: NOW,
     updatedAt: NOW,
@@ -38,9 +38,9 @@ function snapshotOf(notes: LocalNote[]): StoreSnapshot {
 
 describe('导出 ZIP', () => {
   const notes = [
-    note('a', { content: '十二月的卡片 #工作 #工作/记录', createdAt: new Date(2026, 11, 19, 9, 5).getTime(), attachmentIds: ['img-1'] }),
+    note('a', { content: '十二月的笔记 #工作 #工作/记录', createdAt: new Date(2026, 11, 19, 9, 5).getTime(), attachmentIds: ['img-1'] }),
     note('b', { content: '十一月\n第二行', createdAt: new Date(2026, 10, 3, 20, 0).getTime() }),
-    note('c', { content: '回收站里的卡片', createdAt: new Date(2026, 11, 1).getTime(), deletedAt: NOW }),
+    note('c', { content: '回收站里的笔记', createdAt: new Date(2026, 11, 1).getTime(), deletedAt: NOW }),
   ];
 
   it('包含 manifest / notes.json / 按月 Markdown，且文件可被读回', async () => {
@@ -64,17 +64,17 @@ describe('导出 ZIP', () => {
     expect(manifest.sha256['notes.json']).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it('Markdown 按本地月份分组，含时间、正文、标签与图片相对路径；不含已删除卡片', async () => {
+  it('Markdown 按本地月份分组，含时间、正文、标签与图片相对路径；不含已删除笔记', async () => {
     const md = renderMarkdownFiles(notes);
     const dec = new TextDecoder();
     const decFile = md.find((f) => f.path === 'notes/2026-12.md');
     expect(decFile).toBeDefined();
     const text = dec.decode(decFile!.data);
     expect(text).toContain('## 2026-12-19 09:05');
-    expect(text).toContain('十二月的卡片 #工作 #工作/记录');
+    expect(text).toContain('十二月的笔记 #工作 #工作/记录');
     expect(text).toContain('标签：#工作 #工作/记录');
     expect(text).toContain('![图片](attachments/img-1)');
-    expect(text).not.toContain('回收站里的卡片');
+    expect(text).not.toContain('回收站里的笔记');
     expect(monthKeyOf(new Date(2026, 0, 2).getTime())).toBe('2026-01');
   });
 
@@ -92,7 +92,7 @@ describe('导出 ZIP', () => {
     expect(readZip(zip).some((f) => f.path === 'attachments/img-1')).toBe(false);
   });
 
-  it('计数：字数只算未删除卡片且去空白', () => {
+  it('计数：字数只算未删除笔记且去空白', () => {
     expect(exportCounts(notes)).toEqual({ notes: 3, active: 2, deleted: 1, chars: 21, attachments: 1 });
     expect(backupFileName(NOW)).toBe('note-backup-2026-12-19.zip');
   });
@@ -118,11 +118,11 @@ describe('导入 JSON / ZIP 与导出→导入计数一致', () => {
     expect(() => importBackup(new Uint8Array([1, 2, 3]))).toThrow();
   });
 
-  it('导入容错：带 BOM 的 JSON 可解析；缺字段的旧卡片补齐默认值而不是带病进入界面', () => {
+  it('导入容错：带 BOM 的 JSON 可解析；缺字段的旧笔记补齐默认值而不是带病进入界面', () => {
     const raw =
       '\uFEFF' +
       JSON.stringify({
-        notes: { a: { id: 'a', content: '旧卡片', createdAt: 1000, attachmentIds: ['x', 3], serverRev: -2 } },
+        notes: { a: { id: 'a', content: '旧笔记', createdAt: 1000, attachmentIds: ['x', 3], serverRev: -2 } },
         pending: {},
         setting: null,
         meta: {},
@@ -130,7 +130,7 @@ describe('导入 JSON / ZIP 与导出→导入计数一致', () => {
     const snap = parseBackupJson(raw);
     expect(snap.notes['a']).toEqual({
       id: 'a',
-      content: '旧卡片',
+      content: '旧笔记',
       createdAt: 1000,
       clientCreatedAt: 1000,
       updatedAt: 1000,
@@ -145,7 +145,7 @@ describe('导入 JSON / ZIP 与导出→导入计数一致', () => {
     });
   });
 
-  it('导出→导入到全新本地库后卡片计数一致', async () => {
+  it('导出→导入到全新本地库后笔记计数一致', async () => {
     const notes = [note('a', { content: '一' }), note('b', { content: '二', deletedAt: NOW })];
     const zip = await exportZip(snapshotOf(notes), NOW);
     const restored = importBackup(zip);

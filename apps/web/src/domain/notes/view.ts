@@ -1,4 +1,4 @@
-/** 纯视图计算（无 DOM 依赖，全部可单测）。界面只读本地卡片，这些函数负责分组、统计、搜索与筛选。 */
+/** 纯视图计算（无 DOM 依赖，全部可单测）。界面只读本地笔记，这些函数负责分组、统计、搜索与筛选。 */
 import {
   isTagBoundary,
   matchesPostFilter,
@@ -42,7 +42,7 @@ export interface DayGroup<T extends NoteView> {
 
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
 
-/** 派生结果按正文缓存：上限留足个人卡片规模（上万张），超出时按 FIFO 淘汰最旧条目而非整表清空（避免大库反复抖动） */
+/** 派生结果按正文缓存：上限留足个人笔记规模（上万张），超出时按 FIFO 淘汰最旧条目而非整表清空（避免大库反复抖动） */
 const DERIVED_CACHE_LIMIT = 50_000;
 const charCountCache = new Map<string, number>();
 const tagsCache = new Map<string, TagRef[]>();
@@ -88,7 +88,7 @@ export function formatTime(ts: number): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
-/** 卡片菜单里的「写于 / 编辑于」短时间：同年省略年份，跨年补年份 */
+/** 笔记菜单里的「写于 / 编辑于」短时间：同年省略年份，跨年补年份 */
 export function formatMonthDayTime(ts: number, now: number): string {
   const d = new Date(ts);
   const base = `${d.getMonth() + 1}月${d.getDate()}日 ${formatTime(ts)}`;
@@ -100,7 +100,7 @@ export function formatFullDate(ts: number): string {
   return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${WEEKDAYS[d.getDay()]} ${formatTime(ts)}`;
 }
 
-/** 卡片时间（参考 flomo）：完整日期时间 YYYY-MM-DD HH:mm，卡片脱离分组头也能独立读出时间 */
+/** 笔记时间（参考 flomo）：完整日期时间 YYYY-MM-DD HH:mm，笔记脱离分组头也能独立读出时间 */
 export function formatCardTime(ts: number): string {
   return `${dateKey(ts)} ${formatTime(ts)}`;
 }
@@ -111,7 +111,7 @@ export function formatDateTimeSec(ts: number): string {
 }
 
 /**
- * 卡片展示用：把正文里的 `#标签` 剥离出来，交给卡片顶部胶囊行（标签去重保序）。
+ * 笔记展示用：把正文里的 `#标签` 剥离出来，交给笔记顶部胶囊行（标签去重保序）。
  * 剥离时连同标签后紧跟的一个空格 / 独占行时的换行一起移除，避免正文留下空洞；多行结构保留。
  */
 export function splitCardTags(content: string): { body: string; tags: TagRef[] } {
@@ -220,7 +220,7 @@ export function noteCharCount(content: string): number {
   return memoPut(charCountCache, content, count);
 }
 
-/** 标签解析按正文缓存：同一张卡片的标签只在内容变化时重算（多张卡片共享同一正文也命中） */
+/** 标签解析按正文缓存：同一张笔记的标签只在内容变化时重算（多张笔记共享同一正文也命中） */
 export function cachedParseTags(content: string): TagRef[] {
   const hit = tagsCache.get(content);
   if (hit) return hit;
@@ -284,15 +284,15 @@ export interface TagNode {
   name: string;
   /** 本层段名 */
   segment: string;
-  /** 精确贴这个标签的卡片数 */
+  /** 精确贴这个标签的笔记数 */
   selfCount: number;
-  /** 自身及所有子孙标签下的去重卡片数 */
+  /** 自身及所有子孙标签下的去重笔记数 */
   totalCount: number;
   /** 是否置顶（来自标签元数据） */
   pinned: boolean;
   /** 自定义图标（emoji/符号），无则为 null（展示为 #） */
   icon: string | null;
-  /** 同级自定义排序序号，无则为 null（按默认：卡片数倒序、名称） */
+  /** 同级自定义排序序号，无则为 null（按默认：笔记数倒序、名称） */
   order: number | null;
   children: TagNode[];
 }
@@ -303,12 +303,12 @@ interface MutableTagNode {
   segment: string;
   selfCount: number;
   totalCount: number;
-  /** 最近一次计入 totalCount 的卡片 id：同一张卡片命中父子多个标签时只计一次，无需为每个节点保留全量 Set */
+  /** 最近一次计入 totalCount 的笔记 id：同一张笔记命中父子多个标签时只计一次，无需为每个节点保留全量 Set */
   lastNoteId: string;
   children: Map<string, MutableTagNode>;
 }
 
-/** 由正文标签构建多级树：缺失的前缀自动补齐；父节点计数按卡片去重聚合子树；置顶不改变树内排序 */
+/** 由正文标签构建多级树：缺失的前缀自动补齐；父节点计数按笔记去重聚合子树；置顶不改变树内排序 */
 export function buildTagTree(notes: NoteView[], meta: TagMetaMap = {}): TagNode[] {
   const roots = new Map<string, MutableTagNode>();
   for (const n of activeNotes(notes)) {
@@ -401,7 +401,7 @@ export function filterByTag<T extends NoteView>(notes: T[], tagQuery: string): T
   );
 }
 
-/** 按本地创建日期筛选未删除卡片（日期键格式见 dateKey，如 2026-12-21） */
+/** 按本地创建日期筛选未删除笔记（日期键格式见 dateKey，如 2026-12-21） */
 export function notesOnDate<T extends NoteView>(notes: T[], date: string): T[] {
   return activeNotes(notes).filter((n) => dateKey(n.createdAt) === date);
 }
@@ -516,7 +516,7 @@ export interface DataSummaryCounts {
   attachments: number;
 }
 
-/** 设置 · 导入导出 / 缓存页的本机数据概况：未删除卡片、回收站卡片与引用的图片数 */
+/** 设置 · 导入导出 / 缓存页的本机数据概况：未删除笔记、回收站笔记与引用的图片数 */
 export function dataSummaryOf(notes: NoteView[]): DataSummaryCounts {
   let active = 0;
   let trashed = 0;

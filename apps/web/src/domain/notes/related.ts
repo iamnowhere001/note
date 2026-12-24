@@ -1,10 +1,10 @@
-/** 卡片联想（M7-01 / ADR-0015）：在 core 的纯函数之上加一层「按内容缓存向量」与当前卡片池；全部在本机计算 */
+/** 笔记联想（M7-01 / ADR-0015）：在 core 的纯函数之上加一层「按内容缓存向量」与当前笔记池；全部在本机计算 */
 import { embedText, relatedNotes, type RelatedCandidate, type RelatedHit, type RelatedOptions } from '@note/core';
 import { splitCardTags } from './view.ts';
 
-/** 向量缓存上限：超过后整体清空（个人卡片量级下很少触发，防止长会话内存无限增长） */
+/** 向量缓存上限：超过后整体清空（个人笔记量级下很少触发，防止长会话内存无限增长） */
 export const RELATED_CACHE_LIMIT = 1000;
-/** 相关笔记弹窗一次最多列出几张（比卡片内联列表更宽裕，给右栏一列可翻阅的联想） */
+/** 相关笔记弹窗一次最多列出几张（比笔记内联列表更宽裕，给右栏一列可翻阅的联想） */
 export const RELATED_DIALOG_LIMIT = 8;
 
 const cache = new Map<string, Float32Array>();
@@ -23,7 +23,7 @@ export function clearRelatedCache(): void {
   cache.clear();
 }
 
-/** 给 target 找相关卡片（用缓存向量；语义与 core.relatedNotes 相同） */
+/** 给 target 找相关笔记（用缓存向量；语义与 core.relatedNotes 相同） */
 export function findRelated(
   target: RelatedCandidate,
   candidates: readonly RelatedCandidate[],
@@ -34,7 +34,7 @@ export function findRelated(
 
 let pool: readonly RelatedCandidate[] = [];
 
-/** 由 App 在卡片列表变化时写入；卡片点「想起另一张」时按需读取，不做后台预热 */
+/** 由 App 在笔记列表变化时写入；笔记点「想起另一张」时按需读取，不做后台预热 */
 export function setRelatedPool(notes: readonly RelatedCandidate[]): void {
   pool = notes;
 }
@@ -49,7 +49,7 @@ export function relatedPercent(score: number): number {
   return Math.round(Math.min(1, Math.max(0, score)) * 100);
 }
 
-/** 两张卡片共同拥有的标签 key（去重保序） */
+/** 两张笔记共同拥有的标签 key（去重保序） */
 export function sharedTagKeys(a: string, b: string): string[] {
   const right = new Set(splitCardTags(b).tags.map((t) => t.key));
   const seen = new Set<string>();

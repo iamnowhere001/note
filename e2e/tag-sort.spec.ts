@@ -14,7 +14,7 @@ test('标签排序弹窗：沿用标签树计数与层级，展开子级、上�
   const dialog = page.getByRole('dialog', { name: '标签排序' });
   await expect(dialog).toBeVisible();
 
-  // 计数与标签树同口径：父标签显示含子级的去重卡片数，叶子显示 #、父标签用展开箭头代替 #
+  // 计数与标签树同口径：父标签显示含子级的去重笔记数，叶子显示 #、父标签用展开箭头代替 #
   const parentRow = dialog.locator('.sort-item', { hasText: '清晰思考' });
   await expect(parentRow.locator('.tag-count')).toHaveText('3');
   await expect(parentRow.locator('.tag-hash')).toHaveCount(0);
@@ -22,7 +22,7 @@ test('标签排序弹窗：沿用标签树计数与层级，展开子级、上�
   await expect(leafRow.locator('.tag-count')).toHaveText('1');
   await expect(leafRow.locator('.tag-hash')).toHaveText('#');
 
-  // 默认折叠子级；展开后沿用标签树的缩进与引导线，默认顺序按卡片数：认知(2) 在 概率(1) 前
+  // 默认折叠子级；展开后沿用标签树的缩进与引导线，默认顺序按笔记数：认知(2) 在 概率(1) 前
   await expect(dialog.locator('.tag-children')).toHaveCount(0);
   await dialog.getByRole('button', { name: '展开 清晰思考' }).click();
   await expect(dialog.locator('.tag-children')).toHaveCount(1);
@@ -49,7 +49,7 @@ test('标签排序弹窗：沿用标签树计数与层级，展开子级、上�
   }
   await expect(sideKids.first()).toContainText('概率');
 
-  // 再次打开：恢复默认可用，恢复后保存回到按卡片数排序
+  // 再次打开：恢复默认可用，恢复后保存回到按笔记数排序
   await side.getByRole('button', { name: '标签排序' }).click();
   const reopen = page.getByRole('dialog', { name: '标签排序' });
   await expect(reopen.getByRole('button', { name: '恢复默认' })).toBeEnabled();

@@ -22,7 +22,7 @@ export abstract class MirrorNoteStore implements WebNoteStore {
   abstract readonly kind: WebNoteStore['kind'];
   protected readonly mem = new InMemoryStore();
   private readonly storageListeners = new Set<(full: boolean) => void>();
-  /** 只读快照缓存：未改动的卡片复用同一对象，写操作按需失效 */
+  /** 只读快照缓存：未改动的笔记复用同一对象，写操作按需失效 */
   private readonly readonlyCache = new Map<string, LocalNote>();
   private transport: MirrorTransport | null = null;
   private full = false;
@@ -74,7 +74,7 @@ export abstract class MirrorNoteStore implements WebNoteStore {
   hasNotes(): boolean {
     return this.mem.notes.size > 0;
   }
-  /** 只读快照：返回新数组，未改动的卡片对象复用（调用方不得修改卡片对象） */
+  /** 只读快照：返回新数组，未改动的笔记对象复用（调用方不得修改笔记对象） */
   listNotesReadonly(): LocalNote[] {
     const out: LocalNote[] = [];
     for (const n of this.mem.notes.values()) {

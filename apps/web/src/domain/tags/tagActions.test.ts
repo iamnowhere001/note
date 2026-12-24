@@ -54,7 +54,7 @@ describe('标签移动计划', () => {
     expect(planTagMove([{ id: 'n', content: `#${long}` }], long, '父')).toEqual({ ok: false, error: 'invalid' });
   });
 
-  it('没有匹配卡片时返回空计划', () => {
+  it('没有匹配笔记时返回空计划', () => {
     const res = planTagMove(notes, '不存在', '阅读');
     expect(res.ok).toBe(true);
     if (!res.ok) return;
@@ -72,7 +72,7 @@ describe('标签删除计划', () => {
     expect(plan.emptied).toBe(0);
   });
 
-  it('含子标签时删除整棵子树并统计删除后变空的卡片', () => {
+  it('含子标签时删除整棵子树并统计删除后变空的笔记', () => {
     const plan = planTagDelete([...notes, { id: 'e', content: '#读书' }], '读书', true);
     expect(plan.changes.map((c) => c.id)).toEqual(['a', 'b', 'e']);
     expect(plan.changes.find((c) => c.id === 'a')?.after).toBe('第一条  和  与 #阅读');
@@ -89,7 +89,7 @@ describe('标签删除计划', () => {
     expect(empty.emptied).toBe(0);
   });
 
-  it('跳过回收站中的卡片，不改写已删除卡片', () => {
+  it('跳过回收站中的笔记，不改写已删除笔记', () => {
     const plan = planTagDelete([{ id: 'n', content: '#读书 内容', deletedAt: 100 }], '读书', false);
     expect(plan.changes).toEqual([]);
     expect(plan.removedTagCount).toBe(0);

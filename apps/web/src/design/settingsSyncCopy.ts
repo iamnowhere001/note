@@ -3,7 +3,7 @@ export const SETTINGS_ACTION_COPY = {
   offlineHint: '无法连接服务器，请检查地址与网络。',
   originRequired: '请先填写服务器地址',
   switchStoreFailed: '切换本地库失败',
-  pairLinkInvalid: '链接格式不对，请粘贴从另一台设备复制的完整配对链接。',
+  pairLinkInvalid: '链接格式不对，请粘贴从另一台设备复制的完整连接链接。',
   pairLinkExpired: '这个连接链接已失效或已被使用，请在原设备上重新生成。',
   setupFailed: '初始化失败',
   switchLocalFailed: '切回本地模式失败，请重启应用后再试',
@@ -11,5 +11,5 @@ export const SETTINGS_ACTION_COPY = {
 } as const;
 
 export function flomoImportInterrupted(imported: number, reason: string): string {
-  return `已导入 ${imported} 张后中断：${reason}`;
+  return `已导入 ${imported} 条后中断：${reason}`;
 }

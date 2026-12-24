@@ -42,7 +42,7 @@ function isFragment(term: string): boolean {
   return false;
 }
 
-/** 单张卡片可解释的线索词：CJK 二元组 + 英文/数字词（去重、去虚词、去纯数字） */
+/** 单张笔记可解释的线索词：CJK 二元组 + 英文/数字词（去重、去虚词、去纯数字） */
 export function extractTerms(plain: string): string[] {
   const norm = plain.normalize('NFKC').toLowerCase();
   const out: string[] = [];
@@ -92,14 +92,14 @@ export function pickClues(
     }
     return kept;
   };
-  // 有 3 张以上卡片时只用反复出现的词，避免一次性跨词边界的碎片盖过主题；
+  // 有 3 张以上笔记时只用反复出现的词，避免一次性跨词边界的碎片盖过主题；
   // 一个复现词都没有（短记录/长尾高地）再回落到全部低频词，不让线索栏空掉
   if (regionCount < 3) return collect(1);
   const repeated = collect(2);
   return repeated.length >= 1 ? repeated : collect(1);
 }
 
-/** 两张卡片正文的共享线索词（测试与小提示用，复用同一套抽取规则） */
+/** 两张笔记正文的共享线索词（测试与小提示用，复用同一套抽取规则） */
 export function sharedMapTerms(a: string, b: string, limit = 3): string[] {
   const setB = new Set(extractTerms(richToPlain(splitCardTags(b).body)));
   const out: string[] = [];

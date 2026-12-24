@@ -34,7 +34,7 @@ describe('标签重命名 / 合并计划', () => {
     expect(planTagRename(notes, '灵感', '#灵感')).toEqual({ ok: false, error: 'same' });
   });
 
-  it('没有匹配卡片时返回空计划', () => {
+  it('没有匹配笔记时返回空计划', () => {
     const res = planTagRename(notes, '不存在', '新标签');
     expect(res.ok).toBe(true);
     if (!res.ok) return;

@@ -1,4 +1,4 @@
-/** 按标签 / 选中卡片导出 Markdown（M6-08 / 标签页菜单）：客户端纯函数，筛选口径与标签页一致。 */
+/** 按标签 / 选中笔记导出 Markdown（M6-08 / 标签页菜单）：客户端纯函数，筛选口径与标签页一致。 */
 import { uniqueTags } from '@note/core';
 import type { LocalNote } from '@note/sync';
 import { filterByTag } from '../notes/view.ts';
@@ -40,7 +40,7 @@ export function tagExportFileName(tagName: string, now = Date.now()): string {
 }
 
 /**
- * 把一组卡片渲染为 Markdown：排除回收站、去重、按创建时间升序；
+ * 把一组笔记渲染为 Markdown：排除回收站、去重、按创建时间升序；
  * 标题与文件名由调用方给定（整标签导出 / 选中导出共用）。
  */
 export function renderNotesMarkdown(
@@ -57,7 +57,7 @@ export function renderNotesMarkdown(
     picked.push(n);
   }
   picked.sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
-  const lines: string[] = [`# ${heading}`, '', `> 导出时间：${formatLocal(now)} · 共 ${picked.length} 张卡片`, ''];
+  const lines: string[] = [`# ${heading}`, '', `> 导出时间：${formatLocal(now)} · 共 ${picked.length} 条笔记`, ''];
   for (const note of picked) {
     lines.push(`## ${formatLocal(note.createdAt)}`, '', note.content, '');
     const tags = uniqueTags(note.content);
@@ -74,9 +74,9 @@ export function renderNotesMarkdown(
 }
 
 /**
- * 导出某个标签下的卡片为 Markdown：
+ * 导出某个标签下的笔记为 Markdown：
  * - `includeChildren` 为 true 时包含自身与所有子标签（与标签页「含子标签」一致），否则仅此标签
- * - 排除回收站卡片，按创建时间升序排列
+ * - 排除回收站笔记，按创建时间升序排列
  */
 export function renderTagMarkdown(
   notes: LocalNote[],

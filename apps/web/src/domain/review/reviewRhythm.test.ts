@@ -31,7 +31,7 @@ describe('回顾节律的 Web 装配（M7-02）', () => {
     expect(readReviewPrefs(memStorage({ 'note.review.prefs': '{"rhythm":"no"}' })).rhythm).toBe(true);
   });
 
-  it('已回顾记录：同日去重、按日期升序、每张最多保留最近 8 个日期', () => {
+  it('已回顾记录：同日去重、按日期升序、每条最多保留最近 8 个日期', () => {
     const s = memStorage();
     recordReviewed('2026-12-18', ['a', 'b'], s);
     recordReviewed('2026-12-18', ['a'], s);
@@ -61,7 +61,7 @@ describe('回顾节律的 Web 装配（M7-02）', () => {
     expect(pickReviewIds(list, OPTS, { rhythm: false }, s)).toEqual(selectDailyReview(list, OPTS));
   });
 
-  it('节律开启时：昨天看过的卡片让位，同一批数据当天重复调用结果一致', () => {
+  it('节律开启时：昨天看过的笔记让位，同一批数据当天重复调用结果一致', () => {
     const s = memStorage();
     const list = candidates(60);
     const first = pickReviewIds(list, OPTS, { rhythm: true }, s);
@@ -69,7 +69,7 @@ describe('回顾节律的 Web 装配（M7-02）', () => {
     // 今天再次进入：昨天的记录参与节律计算（同一份记录 → 同一结果）
     const afterRecord = pickReviewIds(list, OPTS, { rhythm: true }, s);
     expect(pickReviewIds(list, OPTS, { rhythm: true }, s)).toEqual(afterRecord);
-    // 看过的卡片写进了记录，但当天记录不改变当天的选择
+    // 看过的笔记写进了记录，但当天记录不改变当天的选择
     recordReviewed('2026-12-19', afterRecord, s);
     expect(pickReviewIds(list, OPTS, { rhythm: true }, s)).toEqual(afterRecord);
   });

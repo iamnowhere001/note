@@ -69,8 +69,8 @@ describe('桌面端服务器地址规范化与 token 存取', () => {
   });
 });
 
-describe('首次连接合并本机卡片（mergeLocalIntoRemote）', () => {
-  it('把本机独有的卡片带入远程库并标记为未同步，保留 id、时间与冲突关系', () => {
+describe('首次连接合并本机笔记（mergeLocalIntoRemote）', () => {
+  it('把本机独有的笔记带入远程库并标记为未同步，保留 id、时间与冲突关系', () => {
     const target = snapshot([note('remote-1', { serverRev: 4, dirty: false, neverSynced: false, localEditSeq: 5 })]);
     const source = snapshot(
       [
@@ -98,7 +98,7 @@ describe('首次连接合并本机卡片（mergeLocalIntoRemote）', () => {
     expect(res.snapshot.meta.cursor).toBe(0);
   });
 
-  it('目标库已有的卡片不被覆盖，重复合并不新增', () => {
+  it('目标库已有的笔记不被覆盖，重复合并不新增', () => {
     const target = snapshot([note('same', { content: '云端版本', serverRev: 3, dirty: false, neverSynced: false })]);
     const source = snapshot([note('same', { content: '本机版本' }), note('fresh')]);
     const once = mergeLocalIntoRemote(target, source);

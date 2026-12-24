@@ -84,7 +84,7 @@ export const LLM_PROVIDER_PRESETS: readonly LlmProviderPreset[] = [
 export const LLM_COPY = {
   llmGroup: '大模型增强（可选）',
   llmSwitchLabel: '启用大模型 API',
-  llmDesc: '接入你自己的 OpenAI 兼容 API，为漫步批注与认知地图解读提供统一入口；不打开就不会发出任何外部请求。',
+  llmDesc: '接入你自己的 OpenAI 兼容 API，为批注与认知地图解读提供统一入口；不打开就不会发出任何外部请求。',
   llmStateOn: '已开启',
   llmStateOff: '已关闭',
   llmStatePending: '待完成配置',
@@ -111,10 +111,10 @@ export const LLM_COPY = {
   llmTesting: '正在连接…',
   llmEnableNow: '立即启用',
   llmClearCache: '清除大模型缓存',
-  llmFootNote: '测试只发送一条极短消息，不开开关也可以先测；批注与解读只写在这台设备，内容变化后自动失效。',
+  llmFootNote: '开关未开启也能先测试，测试只发送一条固定短消息；批注与解读只缓存在这台设备，内容变化后自动失效。',
   llmFootnote: '大模型增强默认关闭；服务商、地址、模型与 API Key 只保存在这台设备，不随同步与备份离开。',
   llmPrivacyNote:
-    '只有你主动点击「请它批注」或「用大模型解读」时，才把提示模板限定的最少片段（当前卡片与线索，或高地名称与代表卡片摘录）发给你填写的服务；不整库上传，不在后台自动调用。',
+    '只有你主动点击「请它批注」或「用大模型解读」时，才会把最少片段（当前笔记与线索，或高地名称与代表笔记摘录）发给你填写的服务；不整库上传，也不在后台自动调用。',
   llmErrOff: '大模型增强未开启，先到 设置 › 智能 里配置并打开。',
   llmErrConfig: '配置还不完整，请到 设置 › 智能 检查地址、模型与密钥。',
   llmErrAuth: 'API Key 无效或没有权限，请检查后重试。',
@@ -126,14 +126,14 @@ export const LLM_COPY = {
   llmErrNetwork: '连不上模型服务：检查网络，并确认服务允许浏览器跨域访问。',
   llmErrTimeout: '模型服务响应超时，稍后再试。',
   llmErrBadResponse: '模型服务返回的不是 OpenAI 兼容的接口数据，请检查 API 地址是否填错。',
-  llmErrTruncated: '模型输出被长度上限截断，换一个更简洁的模型或再试一次。',
-  llmErrEmptyReply: '模型没有返回正文：可能只输出了思考过程或被服务拦截。换一个非推理模型，或再试一次。',
+  llmErrTruncated: '模型输出达到长度上限被截断，请再试一次或换一个模型。',
+  llmErrEmptyReply: '模型没有返回正文：可能只输出了思考过程，或被服务拦截。请再试一次，或换一个非推理模型。',
   llmErrInvalidOutput: '模型这次没有给出合格的提问，再试一次。',
   llmMapAsk: '用大模型解读',
   llmMapBusy: '正在解读…',
 } as const;
 
-/** 连接测试请求模板：只发送一句固定探针，不带任何卡片内容 */
+/** 连接测试请求模板：只发送一句固定探针，不带任何笔记内容 */
 export const LLM_PROBE_PROMPT = {
   system: '你是连接测试助手，只回复最简短的话。',
   user: '只回复：连接正常',

@@ -3,7 +3,7 @@ import { COPY } from '../apps/web/src/design/copy.ts';
 import { sendNote, waitReady } from './helpers.ts';
 
 test.describe('全部笔记顶栏：透明吸顶 + 页题下拉菜单', () => {
-  test('顶栏本身不铺底色；滚动后页题与搜索框下的卡片被渐变遮罩盖住', async ({ page }) => {
+  test('顶栏本身不铺底色；滚动后页题与搜索框下的笔记被渐变遮罩盖住', async ({ page }) => {
     await waitReady(page);
     for (let i = 0; i < 8; i++) await sendNote(page, `透明顶栏测试第 ${i + 1} 条：${'内容'.repeat(20)}`);
     const header = page.locator('header');
@@ -41,11 +41,11 @@ test.describe('全部笔记顶栏：透明吸顶 + 页题下拉菜单', () => {
     await page.getByRole('button', { name: COPY.homePageMenu }).click();
     await page.getByRole('menuitem', { name: COPY.tagPageMultiSelect }).click();
     await expect(page.locator('.composer')).toHaveCount(0);
-    await expect(page.locator('.tag-select-head')).toContainText('已选择了 0 条笔记');
+    await expect(page.locator('.tag-select-head')).toContainText('已选择 0 条笔记');
     await page.locator('.memo-item').first().click();
-    await expect(page.locator('.tag-select-head')).toContainText('已选择了 1 条笔记');
+    await expect(page.locator('.tag-select-head')).toContainText('已选择 1 条笔记');
     await page.locator('.tag-select-link').click();
-    await expect(page.locator('.tag-select-head')).toContainText('已选择了 2 条笔记');
+    await expect(page.locator('.tag-select-head')).toContainText('已选择 2 条笔记');
     await expect(page.locator('.tag-select-bar')).toContainText(COPY.tagSelectCopy);
     await page.locator('.tag-select-done').click();
     await expect(page.locator('.composer')).toBeVisible();

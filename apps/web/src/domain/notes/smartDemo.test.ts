@@ -10,7 +10,7 @@ function topHits(sampleId: string) {
 }
 
 describe('设置 · 本地智能示例（走真实本机联想引擎）', () => {
-  it('每个示例句子都能想起对应主题的示例卡片，且结果稳定可复现', () => {
+  it('每个示例句子都能想起对应主题的示例笔记，且结果稳定可复现', () => {
     expect(topHits('reading').map((hit) => hit.id)).toEqual(['demo-reading', 'demo-thought']);
     expect(topHits('product').map((hit) => hit.id)).toEqual(['demo-product']);
     expect(topHits('life').map((hit) => hit.id)).toEqual(['demo-life-east', 'demo-life-weekend']);
@@ -31,7 +31,7 @@ describe('设置 · 本地智能示例（走真实本机联想引擎）', () => 
     }
   });
 
-  it('「产品」示例只想起产品卡片（不与生活示例串味）', () => {
+  it('「产品」示例只想起产品笔记（不与生活示例串味）', () => {
     expect(topHits('product').map((hit) => hit.id)).toEqual(['demo-product']);
   });
 });

@@ -19,8 +19,8 @@ async function openMap(page: Page): Promise<void> {
   await expect(page.locator('.map-layout')).toBeVisible();
 }
 
-test.describe('认知地图：把卡片汇成一片等高线地形（M43-01）', () => {
-  test('没有卡片时给出空态，点「去写一张」回到时间线', async ({ page }) => {
+test.describe('认知地图：把笔记汇成一片等高线地形（M43-01）', () => {
+  test('没有笔记时给出空态，点「去写一条」回到时间线', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
     await page.evaluate(() => {
@@ -30,18 +30,18 @@ test.describe('认知地图：把卡片汇成一片等高线地形（M43-01）',
     await expect(page.locator('.map-empty-desc')).toHaveText(COPY.mapEmptyDesc);
     await page.getByRole('button', { name: COPY.mapEmptyAction }).click();
     await expect(page).toHaveURL(/#\/$/);
-    await expect(page.locator('[aria-label="卡片内容"][contenteditable]')).toBeVisible();
+    await expect(page.locator('[aria-label="笔记内容"][contenteditable]')).toBeVisible();
     expect(errors).toEqual([]);
   });
 
-  test('从侧栏进入：标签成高地、本机推演解读、选中高地看牵引与代表卡片、Esc 与返回总览', async ({ page }) => {
+  test('从侧栏进入：标签成高地、本机推演解读、选中高地看牵引与代表笔记、Esc 与返回总览', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
-    await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧卡片时才发现很多想法早就写过。');
-    await sendNote(page, '#读书 重读《卡片笔记写作法》：旧卡片愿意回头看才算数，记下来只是开始。');
+    await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧笔记时才发现很多想法早就写过。');
+    await sendNote(page, '#读书 重读《卡片笔记写作法》：旧笔记愿意回头看才算数，记下来只是开始。');
     await sendNote(page, '#读书 读《思考，快与慢》：系统一快而直觉，系统二慢而费力。');
     await sendNote(page, '#产品 本地优先意味着点发送就落库，不等网络。');
-    await sendNote(page, '#产品 随机漫步应该沿着内容线索走，每一步都说明两张卡片为什么相近。');
+    await sendNote(page, '#产品 随机漫步应该沿着内容线索走，每一步都说明两条笔记为什么相近。');
     await sendNote(page, '#产品 #读书 把产品设计写成可以复查的笔记，读书时也顺手记下能用的方法。');
 
     // 主入口：侧栏一级导航「认知地图」
@@ -53,7 +53,7 @@ test.describe('认知地图：把卡片汇成一片等高线地形（M43-01）',
     await expect(page.locator('.map-node')).toHaveCount(2);
     await expect(page.locator('.map-stage-name')).toContainText(COPY.mapStageKicker);
     await expect(page.locator('.map-badge')).toHaveText(COPY.mapBadgeLocal);
-    await expect(page.locator('.map-reading-text')).toContainText('你的 6 张卡片汇成了 2 片高地');
+    await expect(page.locator('.map-reading-text')).toContainText('你的 6 条笔记汇成了 2 片高地');
     await expect(page.locator('.map-stats')).toContainText(COPY.mapStatNotes);
     await expect(page.locator('.map-stats')).toContainText('6');
     await expect(page.locator('.map-region-row')).toHaveCount(2);
@@ -65,7 +65,7 @@ test.describe('认知地图：把卡片汇成一片等高线地形（M43-01）',
     await expect(node).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.map-panel-kicker')).toHaveText(COPY.mapRegionTagKicker);
     await expect(page.locator('.map-detail-title')).not.toBeEmpty();
-    await expect(page.locator('.map-detail-facts')).toContainText('张卡片');
+    await expect(page.locator('.map-detail-facts')).toContainText('条笔记');
     const peer = page.locator('.map-peer');
     expect(await peer.count()).toBeGreaterThanOrEqual(1);
     await expect(peer.first()).toContainText('%');
@@ -82,7 +82,7 @@ test.describe('认知地图：把卡片汇成一片等高线地形（M43-01）',
     await page.locator('.map-back').click();
     await expect(page.locator('.map-region-list')).toBeVisible();
 
-    // 代表卡片跳到时间线对应卡片
+    // 代表笔记跳到时间线对应笔记
     await page.locator('.map-region-row').first().click();
     const sampleText = (await page.locator('.map-sample-text').first().innerText()).trim();
     await page.locator('.map-sample').first().click();
@@ -132,8 +132,8 @@ test.describe('认知地图：把卡片汇成一片等高线地形（M43-01）',
   test('面板切换归还焦点、保存地形图导出 SVG、放大后可拖动平移并双击复位', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
-    await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧卡片时才发现很多想法早就写过。');
-    await sendNote(page, '#读书 重读《卡片笔记写作法》：旧卡片愿意回头看才算数，记下来只是开始。');
+    await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧笔记时才发现很多想法早就写过。');
+    await sendNote(page, '#读书 重读《卡片笔记写作法》：旧笔记愿意回头看才算数，记下来只是开始。');
     await sendNote(page, '#产品 本地优先意味着点发送就落库，不等网络。');
     await sendNote(page, '#产品 #读书 把产品设计写成可以复查的笔记，读书时也顺手记下能用的方法，愿意回头看。');
 

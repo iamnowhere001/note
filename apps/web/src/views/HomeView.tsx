@@ -45,7 +45,7 @@ interface Props {
   onDeleteMany: (ids: string[]) => void;
 }
 
-/** 全部笔记主时间线：筛选条 + 输入台 + 时间胶囊/那年今日入口 + 空态与卡片流 */
+/** 全部笔记主时间线：筛选条 + 输入台 + 时间胶囊/那年今日入口 + 空态与笔记流 */
 export function HomeView({
   activeDate,
   activeCategory,

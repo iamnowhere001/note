@@ -37,9 +37,9 @@ describe('轻标记富文本解析', () => {
   });
 
   it('解析 @提及 标记，普通 @ 文本不受影响', () => {
-    expect(parseInline('见 @[昨天的卡片](note:abc-123) 里')).toEqual([
+    expect(parseInline('见 @[昨天的笔记](note:abc-123) 里')).toEqual([
       { kind: 'text', text: '见 ' },
-      { kind: 'mention', id: 'abc-123', label: '昨天的卡片' },
+      { kind: 'mention', id: 'abc-123', label: '昨天的笔记' },
       { kind: 'text', text: ' 里' },
     ]);
     expect(parseInline('mail@example.com')).toEqual([{ kind: 'text', text: 'mail@example.com' }]);
@@ -78,9 +78,9 @@ describe('轻标记富文本解析', () => {
   });
 
   it('纯文本提取去掉标记与提及语法，可选去掉列表前缀', () => {
-    const text = '**重点** 和 @[旧卡片](note:id-1)\n1. 一\n2. 二';
-    expect(richToPlain(text)).toBe('重点 和 @旧卡片\n1. 一\n2. 二');
-    expect(richToPlain(text, { listMarkers: false })).toBe('重点 和 @旧卡片\n一\n二');
+    const text = '**重点** 和 @[旧笔记](note:id-1)\n1. 一\n2. 二';
+    expect(richToPlain(text)).toBe('重点 和 @旧笔记\n1. 一\n2. 二');
+    expect(richToPlain(text, { listMarkers: false })).toBe('重点 和 @旧笔记\n一\n二');
     expect(richToPlain('')).toBe('');
   });
 
@@ -93,7 +93,7 @@ describe('轻标记富文本解析', () => {
 
   it('可见字数不计标记符号与列表前缀', () => {
     expect(richVisibleLength('**你好**\n1. 世界')).toBe(4);
-    expect(richVisibleLength('@[旧卡片](note:id-1)')).toBe(4);
+    expect(richVisibleLength('@[旧笔记](note:id-1)')).toBe(4);
   });
 
   it('生成 @提及 标记时清理标签里的方括号与空白', () => {

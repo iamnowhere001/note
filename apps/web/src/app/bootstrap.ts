@@ -137,7 +137,7 @@ async function bootDesktopStore(onPhase?: (p: BootPhase) => void): Promise<BootR
 
 /**
  * 切换桌面端本地库（连接服务器 / 断开回本地模式）。
- * mergeFrom 仅在从 local 库首次带入卡片时传入：把源库独有卡片并入目标库后再交给调用方切换界面。
+ * mergeFrom 仅在从 local 库首次带入笔记时传入：把源库独有笔记并入目标库后再交给调用方切换界面。
  */
 export async function switchDesktopStore(
   origin: string,

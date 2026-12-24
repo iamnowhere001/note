@@ -16,7 +16,7 @@ export interface SyncHookOptions {
   showToast: (message: string, actionLabel?: string, action?: () => void) => void;
   /** 同步前上传本地待传附件（M2-04 注入） */
   flushAttachments?: (baseUrl: string) => Promise<unknown>;
-  /** 卡片附件是否都已上传完成（M2-04 注入） */
+  /** 笔记附件是否都已上传完成（M2-04 注入） */
   isAttachmentReady?: (attachmentIds: string[]) => boolean;
   /** 备份附件元数据来源（M2-04 注入） */
   attachmentMeta?: AttachmentMetaResolver;
