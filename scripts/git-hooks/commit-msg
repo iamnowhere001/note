@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * git commit-msg 钩子（通过 `pnpm hooks:install` 设置 core.hooksPath=scripts/git-hooks 启用）。
- * 校验：Conventional Commits、单卡、禁入库路径、deploy/ 仅发版提交、改动规模 ≤ 15 文件 / ≤ 800 行。
+ * 校验：Conventional Commits、单卡、禁入库路径、deploy/ 仅发版提交、改动规模 ≤ 30 文件 / ≤ 2000 行。
  * 规则见 docs/architecture/agent-governance-review.md T0-4 / T1-3；确需跳过用 `git commit --no-verify` 并在提交说明里写原因。
  */
 import { readFileSync } from 'node:fs';
@@ -30,7 +30,7 @@ try {
 
 let headAdrs = [];
 try {
-  headAdrs = git(['ls-tree', '--name-only', 'HEAD', 'docs/adr'])
+  headAdrs = git(['ls-tree', '-r', '--name-only', 'HEAD', 'docs/adr'])
     .split('\n')
     .map((f) => /^docs\/adr\/(\d{4})-/.exec(f.trim())?.[1])
     .filter(Boolean)

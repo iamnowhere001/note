@@ -4,11 +4,11 @@
  *   - 一个提交只允许引用一张任务卡
  *   - 截图 / 记忆目录 / 构建缓存 / 环境文件不得入库
  *   - deploy/ 只在 chore(release) 提交里变更
- *   - 有效改动规模：≤ 15 个文件且 ≤ 800 行（文档 / 快照 / 生成物 / 删除不计）
+ *   - 有效改动规模：≤ 30 个文件且 ≤ 2000 行（文档 / 快照 / 生成物 / 删除不计）
  * 规则见 docs/architecture/agent-governance-review.md T0-4 / T1-3。
  */
 
-export const LIMITS = { maxFiles: 15, maxLines: 800 };
+export const LIMITS = { maxFiles: 30, maxLines: 2000 };
 
 /** 协议 / schema / 状态机文件：feat 改动这些路径时必须引用一篇已提交的 ADR */
 export const PROTECTED_PATHS = [
@@ -87,12 +87,13 @@ export function evaluateCommit({ message, files, headAdrs = [] }) {
     }
   }
 
-  // ADR 时序：新 ADR 必须独立提交；引用 ADR-N 时必须已在 HEAD（即先于本次实现提交）
+  // ADR 时序：新 ADR 必须独立提交；引用 ADR-N 时必须已在 HEAD（即先于本次实现提交），但本次新增的 ADR 自身可在说明里写编号
   const headSet = new Set(headAdrs.map(Number));
   const newAdrFiles = files.filter((f) => f.status !== 'D' && ADR_FILE.test(f.path));
+  const newAdrIds = new Set(newAdrFiles.map((f) => Number(ADR_FILE.exec(f.path)?.[1])).filter(Boolean));
   const messageAdrs = extractAdrIds(message);
   for (const n of messageAdrs) {
-    if (!headSet.has(n)) {
+    if (!headSet.has(n) && !newAdrIds.has(n)) {
       errors.push(`ADR-${String(n).padStart(4, '0')} 不在 HEAD 中：ADR 必须先于实现单独提交（docs(adr): ${String(n).padStart(4, '0')} 标题）`);
     }
   }

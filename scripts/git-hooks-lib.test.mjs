@@ -45,13 +45,17 @@ test('deploy/ 只在 chore(release) 提交里变更', () => {
   assert.equal(release.ok, true);
 });
 
-test('有效改动规模上限：15 文件 / 800 行，文档、快照、生成物与删除不计', () => {
-  const big = Array.from({ length: 16 }, (_, i) => file(`apps/web/src/f${i}.ts`, 10));
+test('有效改动规模上限：30 文件 / 2000 行，文档、快照、生成物与删除不计', () => {
+  const big = Array.from({ length: 31 }, (_, i) => file(`apps/web/src/f${i}.ts`, 10));
   const r = evaluateCommit({ message: 'feat: 大改动', files: big });
-  assert.match(r.errors.join('\n'), /16 个文件 > 15/);
+  assert.match(r.errors.join('\n'), /31 个文件 > 30/);
+  const atLimit = evaluateCommit({ message: 'feat: 刚好 30 文件', files: big.slice(0, 30) });
+  assert.equal(atLimit.ok, true);
 
-  const lines = evaluateCommit({ message: 'feat: 行数过多', files: [file('apps/web/src/a.ts', 500, 400)] });
-  assert.match(lines.errors.join('\n'), /900 行 > 800/);
+  const lines = evaluateCommit({ message: 'feat: 行数过多', files: [file('apps/web/src/a.ts', 1200, 900)] });
+  assert.match(lines.errors.join('\n'), /2100 行 > 2000/);
+  const linesOk = evaluateCommit({ message: 'feat: 刚好 2000 行', files: [file('apps/web/src/a.ts', 1000, 1000)] });
+  assert.equal(linesOk.ok, true);
 
   const exempt = evaluateCommit({
     message: 'docs: 归档任务卡',
@@ -84,6 +88,15 @@ test('新 ADR 必须独立提交，不能与代码同 commit', () => {
   const r = evaluateCommit({ message: 'feat(docs): 文档模型（ADR-0038）', files, headAdrs: [] });
   assert.equal(r.ok, false);
   assert.match(r.errors.join('\n'), /必须独立提交/);
+});
+
+test('新 ADR 的独立提交可在说明里写自己的 ADR 编号，不计入「不在 HEAD」误报', () => {
+  const files = [
+    { path: 'docs/adr/0049-doc-model.md', status: 'A', additions: 30, deletions: 0 },
+    { path: 'docs/adr/0012-personal-api-token-and-capture.md', status: 'M', additions: 1, deletions: 1 },
+  ];
+  const r = evaluateCommit({ message: 'docs(adr): ADR-0049 文档模型', files, headAdrs: [48] });
+  assert.equal(r.ok, true);
 });
 
 test('引用 ADR-N 时该 ADR 必须已在 HEAD（先于实现提交）', () => {

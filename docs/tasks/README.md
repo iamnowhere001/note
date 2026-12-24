@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M64-02](M64-02-hook-adr-scan-and-limits.md) | 修复 commit-msg 钩子 ADR 扫描并放宽改动规模上限 | 进行中 |
 | [M64-01](archive/M64-01-retire-api-token.md) | 下架连接令牌（个人 API Token 与开放接口） | 已完成 |
 | [M63-01](archive/M63-01-sync-feedback-and-backlog.md) | 同步反馈与大批量积压加速 | 已完成 |
 | [M61-01](archive/M61-01-sync-settings-plain.md) | 同步设置去技术化：note 账号主路径与折叠式账号安全 | 已完成 |
