@@ -57,7 +57,7 @@ export interface Env {
 export const PROTOCOL = 3;
 
 /** 服务端版本号：与根 package.json / Tauri 配置保持一致（api.test.ts 有断言） */
-export const APP_VERSION = '0.1.5';
+export const APP_VERSION = '0.1.6';
 export const MIN_PROTOCOL = 3;
 export const LIMITS = { push: 20, pull: 50 } as const;
 export const MAX_PUSH = 50;

@@ -1,0 +1,1 @@
+function e(e){return`${e}月`}function t(e){return`周${[`一`,`二`,`三`,`四`,`五`,`六`,`日`][e]??``}`}function n(e){return`${e}年`}var r=`返回时间线`;function i(e){return`${e}点`}function a(e){return e>=1e4?`${(e/1e4).toFixed(e>=1e5?0:1)}万`:e>=1e3?`${(e/1e3).toFixed(1)}千`:e.toLocaleString(`zh-CN`)}function o(e){return`有记录月均 ${a(Math.round(e))}`}export{o as a,i,e as n,n as o,a as r,t as s,r as t};
