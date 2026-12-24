@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M68-04](archive/M68-04-docs-writing-mode.md) | 文档写作模式：专注 / 打字机 / 段落聚焦（独立开关、偏好与快捷键） | 已完成 |
 | [M68-03](archive/M68-03-docs-images-attachments.md) | 文档图片：粘贴/拖拽/选文件插入、上传失败重试、附件归属与 GC 扩展 | 已完成 |
 | [M68-02](archive/M68-02-docs-editor.md) | 文档编辑器：Milkdown 所见即所得 + CodeMirror 源码模式、自动保存与降级、选区/斜杠/链接/查找替换 | 已完成 |
 | [M68-01](archive/M68-01-docs-overview-tree.md) | 知识库总览与知识库页：路由入口、首页/目录/文档树（拖拽悬停展开/结构撤销/排序偏好）与回收站文档分组 | 已完成 |
