@@ -1,4 +1,5 @@
 /** 漫步留痕：最近 10 程存在本机，关掉标签页再回来仍可回看（R6，纯函数 + 本机存储）。 */
+import { driftStep, startStep, type WalkStep } from './walk.ts';
 export const WALK_TRAILS_KEY = 'note.walk.trails';
 export const WALK_TRAIL_LIMIT = 10;
 const STEP_MAX = 60;
@@ -95,4 +96,10 @@ export function recordWalkTrail(
     // 存储不可用时保持内存结果
   }
   return next;
+}
+/** 把一条留痕还原成可继续走的足迹：起点 + 随缘步；笔记已不在池中的跳过后仍至少两张才返回，否则返回空数组 */
+export function trailFromRecord(record: WalkTrailRecord, pool: { has(id: string): boolean }): WalkStep[] {
+  const ids = record.noteIds.filter((id) => pool.has(id));
+  if (ids.length < 2) return [];
+  return ids.map((id, index) => (index === 0 ? startStep(id) : driftStep(id)));
 }

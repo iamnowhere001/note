@@ -1,8 +1,9 @@
 /** 漫步小结（收步）：步数、最远天数、途经标签与走过的笔记，可点按从某一步继续走（M41-01） */
 import { COPY } from '../../design/copy.ts';
-import { walkSummaryLine } from '../../design/walkCopy.ts';
+import { walkRecentSteps, walkSummaryLine } from '../../design/walkCopy.ts';
 import { formatCardTime, type NoteView } from '../../domain/notes/view.ts';
 import { walkSnippet, type WalkStep, type WalkSummary } from '../../domain/walk/walk.ts';
+import type { WalkTrailRecord } from '../../domain/walk/trails.ts';
 import { IconCompass } from '../Icon.tsx';
 
 interface Props {
@@ -13,11 +14,14 @@ interface Props {
   onAgain: () => void;
   onBack: () => void;
   onTag: (name: string) => void;
+  /** 最近几程（本机留痕，R6） */
+  recent: readonly WalkTrailRecord[];
+  onOpenTrail: (record: WalkTrailRecord) => void;
 }
 
 const SUMMARY_TAG_LIMIT = 8;
 
-export function WalkSummary({ trail, poolById, summary, onResume, onAgain, onBack, onTag }: Props) {
+export function WalkSummary({ trail, poolById, summary, onResume, onAgain, onBack, onTag, recent, onOpenTrail }: Props) {
   const visited = trail.flatMap((step, index) => {
     const note = poolById.get(step.noteId);
     return note ? [{ step, note, index }] : [];
@@ -90,6 +94,31 @@ export function WalkSummary({ trail, poolById, summary, onResume, onAgain, onBac
           </li>
         ))}
       </ol>
+
+      {recent.length > 0 ? (
+        <section className="walk-recent" aria-label={COPY.walkRecentTitle}>
+          <h3 className="walk-recent-title">{COPY.walkRecentTitle}</h3>
+          <ul className="walk-recent-list">
+            {recent.slice(0, 5).map((rec) => {
+              const first = poolById.get(rec.noteIds[0] ?? '');
+              return (
+                <li key={`${rec.endedAt}-${rec.noteIds[0] ?? ''}`}>
+                  <button
+                    type="button"
+                    className="walk-recent-item"
+                    onClick={() => onOpenTrail(rec)}
+                    title={COPY.walkRecentOpen}
+                  >
+                    <span className="walk-recent-date tabular">{formatCardTime(rec.endedAt)}</span>
+                    <span className="walk-recent-snippet">{first ? walkSnippet(first.content, 24) : COPY.walkRecentOpen}</span>
+                    <span className="walk-recent-steps tabular">{walkRecentSteps(rec.steps)}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
 
       <div className="walk-summary-actions">
         <button type="button" className="btn btn-primary" onClick={onAgain}>

@@ -18,7 +18,7 @@ import {
 } from '../domain/notes/view.ts';
 import { readWalkGuideEnabled, subscribeSmartPrefs } from '../domain/prefs/smartPrefs.ts';
 import { appendRecallEvent, makeRecallEvent } from '../domain/recall/events.ts';
-import { recordWalkTrail } from '../domain/walk/trails.ts';
+import { readWalkTrails, recordWalkTrail, trailFromRecord, type WalkTrailRecord } from '../domain/walk/trails.ts';
 import {
   driftPick,
   driftStep,
@@ -66,6 +66,7 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
   const [trailRaw, setTrailRaw] = useState<WalkStep[]>(() => initial?.trail ?? []);
   const [usedEdges, setUsedEdges] = useState<string[]>(() => initial?.usedEdges ?? []);
   const [recent, setRecent] = useState<string[]>(() => loadRecentWalk());
+  const [recentTrails, setRecentTrails] = useState<WalkTrailRecord[]>(() => readWalkTrails());
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [direction, setDirection] = useState<WalkDirection>('none');
   const [guideOn, setGuideOn] = useState(readWalkGuideEnabled);
@@ -197,13 +198,14 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
   const openSummary = useCallback(() => {
     setSummaryOpen(true);
     if (trail.length >= 2) {
-      recordWalkTrail({
+      const saved = recordWalkTrail({
         endedAt: now,
         mode,
         steps: trail.length - 1,
         noteIds: trail.map((step) => step.noteId),
         tags: summary.tags.map((t) => t.name),
       });
+      setRecentTrails(saved);
       appendRecallEvent(
         makeRecallEvent('walk_done', now, {
           noteId: trail[0]?.noteId,
@@ -212,6 +214,18 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
       );
     }
   }, [mode, now, summary.tags, trail]);
+
+  const openTrail = useCallback(
+    (record: WalkTrailRecord) => {
+      const next = trailFromRecord(record, poolById);
+      if (next.length < 2) return;
+      setTrailRaw(next);
+      setUsedEdges([]);
+      setSummaryOpen(false);
+      setDirection('none');
+    },
+    [poolById],
+  );
 
   const again = useCallback(() => {
     setTrailRaw([]);
@@ -291,6 +305,8 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
       onAgain={again}
       onBack={onBack}
       onTag={actions.onTag}
+      recent={recentTrails}
+      onOpenTrail={openTrail}
     />
   ) : (
     <WalkStage

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WALK_TRAIL_LIMIT, normalizeWalkTrail, readWalkTrails, recordWalkTrail, type WalkStorage } from './trails.ts';
+import { WALK_TRAIL_LIMIT, normalizeWalkTrail, readWalkTrails, recordWalkTrail, trailFromRecord, type WalkStorage } from './trails.ts';
 
 function mem(): WalkStorage & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -43,5 +43,15 @@ describe('漫步留痕 · 本机最近 10 程', () => {
     expect(readWalkTrails(s)[0]?.tags).toEqual(['新标签']);
     recordWalkTrail({ ...base, endedAt: 600, noteIds: [] }, s);
     expect(readWalkTrails(s)).toHaveLength(1);
+  });
+
+  it('旧程还原：按顺序还原为起点 + 随缘步；缺失笔记跳过，剩不到两张返回空', () => {
+    const rec = { endedAt: 1, mode: 'drift', steps: 2, noteIds: ['a', 'gone', 'b', 'c'], tags: [] };
+    const pool = { has: (id: string) => ['a', 'b', 'c', 'other'].includes(id) };
+    const steps = trailFromRecord(rec, pool);
+    expect(steps.map((s) => s.noteId)).toEqual(['a', 'b', 'c']);
+    expect(steps[0]?.via).toBe('start');
+    expect(steps[1]?.via).toBe('drift');
+    expect(trailFromRecord({ ...rec, noteIds: ['a', 'gone'] }, pool)).toEqual([]);
   });
 });

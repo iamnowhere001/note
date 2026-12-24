@@ -25,6 +25,8 @@ export const WALK_COPY = {
   walkSummaryTagsLabel: '这一程的标签',
   walkSummaryListLabel: '这一程走过的笔记',
   walkSummaryResume: '从这一步继续走',
+  walkRecentTitle: '最近几程',
+  walkRecentOpen: '回到这一程',
   walkTrailLabel: '漫步足迹',
   walkTrailCurrent: '当前',
   walkNextTitle: '从这里，还可以走向',
@@ -137,4 +139,8 @@ export function walkMuseDefaults(): string[] {
     '写下这条时的你，正在为什么事情发愁或高兴？',
     '这条笔记里有没有一句，值得抄下来贴在桌前？',
   ];
+}
+
+export function walkRecentSteps(steps: number): string {
+  return `${steps} 步`;
 }
