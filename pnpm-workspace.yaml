@@ -17,6 +17,14 @@ catalog:
   highlight.js: 11.13.0
   '@types/mdast': 4.0.4
   '@types/hast': 3.0.5
+  '@milkdown/react': 7.26.1
+  '@milkdown/kit': 7.26.1
+  '@codemirror/state': 6.7.6
+  '@codemirror/view': 6.44.4
+  '@codemirror/commands': 6.11.2
+  '@codemirror/search': 6.7.3
+  '@codemirror/language': 6.13.1
+  '@codemirror/lang-markdown': 6.5.3
 
 allowBuilds:
   esbuild: true

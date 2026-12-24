@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { resolveDocsKey, type DocsKeyInput } from './keys.ts';
+
+function key(k: string, mods: Partial<DocsKeyInput> = {}): DocsKeyInput {
+  return { key: k, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...mods };
+}
+
+describe('文档内快捷键意图（M68-02）', () => {
+  it('阅读态按 E 进入编辑，带修饰键不触发', () => {
+    expect(resolveDocsKey(key('e'), { reading: true, editing: false })).toBe('edit');
+    expect(resolveDocsKey(key('e', { shiftKey: true }), { reading: true, editing: false })).toBeNull();
+    expect(resolveDocsKey(key('e'), { reading: false, editing: true })).toBeNull();
+    expect(resolveDocsKey(key('e', { metaKey: true }), { reading: false, editing: true })).toBe('inline-code');
+  });
+
+  it('⌘Enter 完成编辑，⌘. 与 Ctrl+Shift+Enter 切换专注（编辑/阅读均可）', () => {
+    expect(resolveDocsKey(key('Enter', { metaKey: true }), { reading: false, editing: true })).toBe('finish-edit');
+    expect(resolveDocsKey(key('.', { metaKey: true }), { reading: false, editing: true })).toBe('focus-mode');
+    expect(resolveDocsKey(key('.', { metaKey: true }), { reading: true, editing: false })).toBe('focus-mode');
+    expect(resolveDocsKey(key('Enter', { ctrlKey: true, shiftKey: true }), { reading: false, editing: false })).toBe('focus-mode');
+  });
+
+  it('打字机 ⌃⌘T 与段落聚焦 ⌘⇧F 仅编辑态生效', () => {
+    expect(resolveDocsKey(key('t', { ctrlKey: true, metaKey: true }), { reading: false, editing: true })).toBe('typewriter');
+    expect(resolveDocsKey(key('t', { ctrlKey: true, metaKey: true }), { reading: true, editing: false })).toBeNull();
+    expect(resolveDocsKey(key('F', { metaKey: true, shiftKey: true }), { reading: false, editing: true })).toBe('paragraph-focus');
+    expect(resolveDocsKey(key('F', { metaKey: true, shiftKey: true }), { reading: true, editing: false })).toBeNull();
+  });
+
+  it('查找/替换/链接/行内格式只在编辑态拦截', () => {
+    const editing = { reading: false, editing: true };
+    expect(resolveDocsKey(key('f', { metaKey: true }), editing)).toBe('find');
+    expect(resolveDocsKey(key('f', { metaKey: true, altKey: true }), editing)).toBe('replace');
+    expect(resolveDocsKey(key('k', { metaKey: true }), editing)).toBe('link');
+    expect(resolveDocsKey(key('k', { metaKey: true }), { reading: true, editing: false })).toBeNull();
+    expect(resolveDocsKey(key('b', { metaKey: true }), editing)).toBe('bold');
+    expect(resolveDocsKey(key('i', { metaKey: true }), editing)).toBe('italic');
+  });
+
+  it('IME 组合输入期间全部让出；浮层打开时仅 Esc', () => {
+    expect(resolveDocsKey(key('e', { composing: true }), { reading: true, editing: false })).toBeNull();
+    expect(resolveDocsKey(key('enter', { metaKey: true, composing: true }), { reading: false, editing: true })).toBeNull();
+    expect(resolveDocsKey(key('f', { metaKey: true }), { reading: false, editing: true, overlayOpen: true })).toBeNull();
+    expect(resolveDocsKey(key('Escape'), { reading: false, editing: true, overlayOpen: true })).toBe('escape');
+  });
+});

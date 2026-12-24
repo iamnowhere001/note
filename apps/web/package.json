@@ -11,6 +11,14 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@codemirror/commands": "catalog:",
+    "@codemirror/lang-markdown": "catalog:",
+    "@codemirror/language": "catalog:",
+    "@codemirror/search": "catalog:",
+    "@codemirror/state": "catalog:",
+    "@codemirror/view": "catalog:",
+    "@milkdown/kit": "catalog:",
+    "@milkdown/react": "catalog:",
     "@note/core": "workspace:*",
     "@note/local-db": "workspace:*",
     "@note/sync": "workspace:*",
