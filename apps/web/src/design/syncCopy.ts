@@ -3,11 +3,28 @@ export const SYNC_COPY = {
   syncGoneCopy: '这条笔记已在其他设备上被删除并清理；本地修改已保存为冲突副本。',
   syncAuthExpired: '登录已失效，请重新登录',
   syncNetworkRetry: '网络异常，稍后会自动重试',
+  syncServerBusy: '同步服务暂时不可用，稍后会自动重试',
+  syncMissingAttachments: '图片附件还没传完，稍后会自动继续同步',
+  syncInterrupted: '同步未完成，稍后会自动继续',
   localWriteFailed: '本地写入失败，请稍后重试',
 } as const;
 
 export function syncInvalidToast(reason: string): string {
   return `有一条修改暂时无法同步到云端：${reason}`;
+}
+
+/** 同步未收敛时给用户看的原因（ADR-0047）：网络 / 服务端 / 附件未补齐 / 其他中断 */
+export function syncInterruptedCopy(kind: 'network' | 'server' | 'retry' | 'missing' | 'snapshot' | null): string {
+  switch (kind) {
+    case 'network':
+      return SYNC_COPY.syncNetworkRetry;
+    case 'server':
+      return SYNC_COPY.syncServerBusy;
+    case 'missing':
+      return SYNC_COPY.syncMissingAttachments;
+    default:
+      return SYNC_COPY.syncInterrupted;
+  }
 }
 
 /** 设置 · 同步页专属文案（并入 COPY；与运行时 SYNC_COPY 分文件，守住单文件行数预算） */

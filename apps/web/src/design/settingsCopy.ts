@@ -301,6 +301,12 @@ export function syncLastLabel(ts: number | null, now: number): string {
   return `最近同步：${syncAgoLabel(ts, now)}`;
 }
 
+/** 大批量同步进行中的进度：已推 / 剩余；尚无进展时回落到通用「同步中…」（ADR-0047） */
+export function syncProgressLabel(pushed: number, remaining: number): string {
+  if (pushed <= 0) return '同步中…';
+  return `已推 ${pushed} 条 · 剩余 ${Math.max(0, remaining)} 条`;
+}
+
 /** 已用配额百分比（0–100 的整数）；数据缺失或非法时返回 0 */
 export function storageUsedPercent(usage: number | null, quota: number | null): number {
   if (usage === null || quota === null || !Number.isFinite(usage) || !Number.isFinite(quota) || quota <= 0) return 0;

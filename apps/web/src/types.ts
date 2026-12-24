@@ -1,4 +1,4 @@
-import type { LocalNote } from '@note/sync';
+import type { LocalNote, SyncProgress } from '@note/sync';
 import type {
   DedupeUndo,
   DuplicateCleanupResult,
@@ -43,6 +43,8 @@ export interface SyncUiState {
   sessionChecked: boolean;
   email: string | null;
   syncing: boolean;
+  /** 同步进行中的进度（已推 / 剩余）；未在同步时为 null（ADR-0047） */
+  progress: SyncProgress | null;
   lastSyncAt: number | null;
   pending: number;
   protocolTooOld: boolean;

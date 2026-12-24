@@ -59,8 +59,20 @@ export interface SyncTransport {
 }
 
 const MAX_SYNC_ROUNDS = 400;
+/** 待同步合计达到该值视为大积压：单批上限临时放大到 pushLimit * 2（不超协议硬上限） */
+export const BACKLOG_BOOST_MIN = 100;
 
 export type { SyncNotice } from './apply.ts';
+
+/** 同步未完全收敛的原因类别（ADR-0047）；网络异常 / 非 200 / retry 回执 / 附件未补齐 / 快照失败 */
+export type SyncInterruption = 'network' | 'server' | 'retry' | 'missing' | 'snapshot';
+
+export interface SyncProgress {
+  /** 本次 syncOnce 已成功推送的卡片数 */
+  pushed: number;
+  /** 当前仍未送达的本地改动条数（与 remainingDirty 同口径） */
+  remaining: number;
+}
 
 export interface EngineOptions {
   store: NoteStore;
@@ -74,6 +86,8 @@ export interface EngineOptions {
    * 返回 true 表示已补齐（下一轮用同一 mutationId 重推）；false/抛错/未注入则暂停出站并标记 needsRetry。
    */
   onMissingAttachments?: (attachmentIds: string[]) => Promise<boolean> | boolean;
+  /** 每轮结束与收尾时的进度回调（ADR-0047）：已推卡片数与剩余待同步条数 */
+  onProgress?: (progress: SyncProgress) => void;
 }
 
 export interface SyncSummary {
@@ -84,6 +98,17 @@ export interface SyncSummary {
   needsRetry: boolean;
   /** 本次同步是否触发过本地数据重置（minCursor 推进后的全量重拉） */
   reset: boolean;
+  /** needsRetry 为 true 时的中断类别；完全收敛为 null */
+  interrupted: SyncInterruption | null;
+}
+
+/** 未送达的本地改动条数：dirty 卡片 + 待发彻底删除 + 未同步设置（remainingDirty 与进度的统一口径） */
+export function pendingCount(store: NoteStore): number {
+  return (
+    store.listDirtyNotes().length +
+    store.listPending().filter((p) => p.kind === 'delete').length +
+    (store.getSetting()?.dirty ? 1 : 0)
+  );
 }
 
 export class SyncEngine {
@@ -94,6 +119,7 @@ export class SyncEngine {
   private readonly newId: () => string;
   private readonly onNotice: (notice: SyncNotice) => void;
   private readonly onMissingAttachments?: (attachmentIds: string[]) => Promise<boolean> | boolean;
+  private readonly onProgress?: (progress: SyncProgress) => void;
   /** 本次运行中校验失败（invalid）的卡片，跳过直到内容再次变化 */
   private readonly blocked = new Set<string>();
   private readonly applyCtx: ApplyContext;
@@ -106,6 +132,7 @@ export class SyncEngine {
     this.newId = opts.newId;
     this.onNotice = opts.onNotice ?? (() => {});
     this.onMissingAttachments = opts.onMissingAttachments;
+    this.onProgress = opts.onProgress;
     this.applyCtx = {
       store: this.store,
       now: this.now,
@@ -226,6 +253,7 @@ export class SyncEngine {
     let pushed = 0;
     let conflicts = 0;
     let needsRetry = false;
+    let interrupted: SyncInterruption | null = null;
     let reset = false;
     let needSnapshot = this.store.getMeta().cursor === 0;
     let pulled = 0;
@@ -233,19 +261,23 @@ export class SyncEngine {
     let pushPaused = false;
     /** 本次 syncOnce 内 missing→补传→重推的次数（上限 2，防止异常 hook 空转） */
     let missingRetries = 0;
+    /** 大积压按本次 syncOnce 开头判定（ADR-0047）：一旦开启整次同步保持放大，避免剩到 99 条就跳回 20 */
+    const backlogBoost = pendingCount(this.store) >= BACKLOG_BOOST_MIN;
 
     for (let round = 0; round < MAX_SYNC_ROUNDS; round += 1) {
       if (needSnapshot) {
         const snapOutcome = await this.runSnapshot();
         if (snapOutcome === 'retry') {
           needsRetry = true;
+          interrupted ??= 'snapshot';
           break;
         }
         pulled += snapOutcome.pulled;
         needSnapshot = false;
+        this.emitProgress(pushed);
         continue;
       }
-      const batch = pushPaused ? null : this.collectBatch();
+      const batch = pushPaused ? null : this.collectBatch(backlogBoost);
       const mutations = batch ? batch.map((item) => item.mutation) : [];
       const meta = this.store.getMeta();
       const pullLimit = Math.max(1, Math.min(MAX_PULL_LIMIT, meta.pullLimit));
@@ -256,6 +288,7 @@ export class SyncEngine {
       } catch (err) {
         this.backoff(mutations.length > 0, err instanceof Error ? err.message : '网络异常');
         needsRetry = true;
+        interrupted ??= 'network';
         break;
       }
       if (res.status === 401) throw new AuthError();
@@ -263,6 +296,7 @@ export class SyncEngine {
       if (res.status !== 200) {
         this.backoff(mutations.length > 0, 'message' in res.body ? res.body.message : `HTTP ${res.status}`);
         needsRetry = true;
+        interrupted ??= 'server';
         break;
       }
       const body = res.body as SyncResponse;
@@ -278,6 +312,7 @@ export class SyncEngine {
         if (applied.retry) {
           halveLimit(this.store, 'push');
           needsRetry = true;
+          interrupted ??= 'retry';
           pushPaused = true;
         }
         if (applied.missing.length > 0) {
@@ -286,6 +321,7 @@ export class SyncEngine {
           const ready = missingRetries <= 2 ? await this.ensureAttachments(applied.missing) : false;
           if (!ready) {
             needsRetry = true;
+            interrupted ??= 'missing';
             pushPaused = true;
           }
         }
@@ -293,6 +329,7 @@ export class SyncEngine {
 
       const page = this.applyPullPage(body);
       pulled += page.pulled;
+      this.emitProgress(pushed);
       if (page.reset) {
         reset = true;
         needSnapshot = true;
@@ -310,19 +347,24 @@ export class SyncEngine {
     }
 
     const finalMeta = this.store.getMeta();
-    this.store.putMeta({ ...finalMeta, lastSyncAt: this.now() });
+    // ADR-0047：「最近同步」只表示最近一次完全收敛的同步；中断/失败保留上一次成功时间
+    if (!needsRetry) this.store.putMeta({ ...finalMeta, lastSyncAt: this.now() });
+    this.emitProgress(pushed);
 
     return {
       pushed,
       pulled,
       conflicts,
-      remainingDirty:
-        this.store.listDirtyNotes().length +
-        this.store.listPending().filter((p) => p.kind === 'delete').length +
-        (this.store.getSetting()?.dirty ? 1 : 0),
+      remainingDirty: pendingCount(this.store),
       needsRetry,
       reset,
+      interrupted: needsRetry ? (interrupted ?? 'retry') : null,
     };
+  }
+
+  private emitProgress(pushed: number): void {
+    if (!this.onProgress) return;
+    this.onProgress({ pushed, remaining: pendingCount(this.store) });
   }
 
   /** 出站筛选口径：invalid 屏蔽（selectOutbox 与 hasOutgoing 共用） */
@@ -340,10 +382,11 @@ export class SyncEngine {
     }
   }
 
-  /** 收集下一批出站：delete 待发 → dirty 卡片 → setting，合计不超过本地 pushLimit */
-  private collectBatch(): OutboxItem[] | null {
+  /** 收集下一批出站：delete 待发 → dirty 卡片 → setting，合计不超过本地 pushLimit（大积压时临时放大） */
+  private collectBatch(backlogBoost: boolean): OutboxItem[] | null {
     const meta = this.store.getMeta();
-    const limit = Math.max(1, Math.min(MAX_PUSH_LIMIT, meta.pushLimit, DEFAULT_PUSH_LIMIT));
+    const base = Math.max(1, Math.min(MAX_PUSH_LIMIT, meta.pushLimit, DEFAULT_PUSH_LIMIT));
+    const limit = backlogBoost ? Math.max(base, Math.min(MAX_PUSH_LIMIT, meta.pushLimit * 2)) : base;
     const items = selectOutbox(this.outboxState(), this.now(), this.newId, limit);
     return items.length > 0 ? items : null;
   }
@@ -392,7 +435,8 @@ export class SyncEngine {
     let pulled = 0;
     for (const change of body.changes) pulled += this.applyChange(change);
     rampUpLimit(this.store, 'pull', body.limits);
-    this.store.putMeta({ ...this.store.getMeta(), cursor: body.nextCursor, lastSyncAt: this.now() });
+    // lastSyncAt 不在这里写（ADR-0047）：只有 syncOnce 完全收敛才算一次成功同步
+    this.store.putMeta({ ...this.store.getMeta(), cursor: body.nextCursor });
     return { pulled, reset: false };
   }
 
@@ -428,7 +472,7 @@ export class SyncEngine {
       for (const snap of body.notes) pulled += this.applyNoteSnapshot(snap);
       if (body.setting) pulled += this.applySettingSnapshot(body.setting);
       if (!cursorSet) {
-        this.store.putMeta({ ...this.store.getMeta(), cursor: body.snapshotCursor, lastSyncAt: this.now() });
+        this.store.putMeta({ ...this.store.getMeta(), cursor: body.snapshotCursor });
         cursorSet = true;
       }
       if (!body.hasMore || !body.nextAfter) break;

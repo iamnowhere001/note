@@ -1,8 +1,8 @@
 /** 同步生命周期 hook：引擎、Cookie 会话恢复、轮询/聚焦触发、自动备份与附件刷新编排 */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { SyncEngine, AuthError, ProtocolError, type SyncNotice, type SyncTransport } from '@note/sync';
+import { SyncEngine, AuthError, ProtocolError, pendingCount, type SyncNotice, type SyncProgress, type SyncTransport } from '@note/sync';
 import { uuidv7 } from '@note/core';
-import { COPY, syncInvalidToast } from '../design/copy.ts';
+import { COPY, syncInterruptedCopy, syncInvalidToast } from '../design/copy.ts';
 import { readStored } from '../app/router.ts';
 import { fetchBackups, fetchMe, makeTransport, type BackupInfo, type DeviceInfo } from '../api/api.ts';
 import { deviceIdOf } from '../api/api.ts';
@@ -46,6 +46,7 @@ export function useSync(opts: SyncHookOptions) {
   const [email, setEmail] = useState<string | null>(null);
   const [online, setOnline] = useState(() => navigator.onLine);
   const [syncing, setSyncing] = useState(false);
+  const [syncProgress, setSyncProgress] = useState<SyncProgress | null>(null);
   const [lastSyncAt, setLastSyncAt] = useState<number | null>(() => store.getMeta().lastSyncAt);
   const [protocolTooOld, setProtocolTooOld] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -100,6 +101,7 @@ export function useSync(opts: SyncHookOptions) {
       deviceId: deviceIdOf(),
       newId: () => uuidv7(),
       onNotice: (n) => noticeRef.current(n),
+      onProgress: (p) => setSyncProgress(p),
       // 附件缺失回执（ADR-0037）：先跑一遍待传附件，再用登记表复核是否真的补齐
       onMissingAttachments: async (ids) => {
         const flush = optsRef.current.flushAttachments;
@@ -153,12 +155,18 @@ export function useSync(opts: SyncHookOptions) {
     syncingRef.current = true;
     setSyncing(true);
     setSyncError(null);
+    setSyncProgress({ pushed: 0, remaining: pendingCount(store) });
     try {
       const flush = optsRef.current.flushAttachments;
       if (flush) await flush(baseUrlRef.current).catch(() => undefined);
       const summary = await engine.syncOnce();
-      setLastSyncAt(Date.now());
-      setProtocolTooOld(false);
+      if (summary.needsRetry) {
+        // ADR-0047：中断/失败不写成「刚刚同步」，给出明确原因，待同步保留到下一轮
+        setSyncError(syncInterruptedCopy(summary.interrupted));
+      } else {
+        setLastSyncAt(Date.now());
+        setProtocolTooOld(false);
+      }
       // 空闲轮询常见零变更：只有确实推上去 / 拉下来 / 产生冲突才触发整页派生重算
       if (summary.pushed > 0 || summary.pulled > 0 || summary.conflicts > 0 || summary.reset) refresh();
       const meta = store.getMeta();
@@ -178,6 +186,7 @@ export function useSync(opts: SyncHookOptions) {
     } finally {
       syncingRef.current = false;
       setSyncing(false);
+      setSyncProgress(null);
     }
   }, [engine, refresh, store]);
 
@@ -274,6 +283,7 @@ export function useSync(opts: SyncHookOptions) {
     setEmail,
     online,
     syncing,
+    progress: syncProgress,
     lastSyncAt,
     setLastSyncAt,
     protocolTooOld,

@@ -30,6 +30,7 @@ import {
   storageTrashChip,
   storageUsedLabel,
   storageUsedPercent,
+  syncProgressLabel,
   syncRevokeCurrentConfirm,
 } from './settingsCopy.ts';
 import { accountLastUsed, passwordNeedMore } from './accountSecurityCopy.ts';
@@ -158,6 +159,13 @@ describe('设置文案辅助', () => {
     expect(aboutUpdateInstallingTitle('0.2.0')).toBe('正在安装更新 v0.2.0…');
     expect(aboutUpdateReadyDesc('0.2.0')).toContain('重启 note 后生效');
     expect(aboutUpdateReadyDesc('0.2.0')).toContain('下次启动');
+  });
+
+  it('同步进度文案：尚无进展显示同步中，有进展显示已推与剩余条数', () => {
+    expect(syncProgressLabel(0, 3040)).toBe('同步中…');
+    expect(syncProgressLabel(40, 3000)).toBe('已推 40 条 · 剩余 3000 条');
+    expect(syncProgressLabel(3040, 0)).toBe('已推 3040 条 · 剩余 0 条');
+    expect(syncProgressLabel(10, -1)).toBe('已推 10 条 · 剩余 0 条');
   });
 
   it('账号与安全：密码还差位数与相对使用时间', () => {

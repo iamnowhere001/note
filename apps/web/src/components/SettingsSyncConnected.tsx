@@ -7,6 +7,7 @@ import {
   formatLatencyMs,
   isServerOutdated,
   syncLastLabel,
+  syncProgressLabel,
 } from '../design/settingsCopy.ts';
 import {
   PAIR_REGENERATE_NOTE,
@@ -37,14 +38,24 @@ interface PairLinkState {
   expiresAt: number;
 }
 
-/** 账号状态行：独立时钟只重渲染这一行 */
-function AccountStatus({ syncing, lastSyncAt, pending }: { syncing: boolean; lastSyncAt: number | null; pending: number }) {
+/** 账号状态行：独立时钟只重渲染这一行；同步中显示进度（已推 / 剩余），同步中不再显示过期的待同步徽标 */
+function AccountStatus({
+  syncing,
+  lastSyncAt,
+  pending,
+  progress,
+}: {
+  syncing: boolean;
+  lastSyncAt: number | null;
+  pending: number;
+  progress: SyncUiState['progress'];
+}) {
   const now = useNow();
   return (
     <span className="settings-account-status tabular" aria-live="polite">
       {syncing && <IconSync size={13} className="sync-spin" />}
-      <span>{syncing ? COPY.syncSyncing : syncLastLabel(lastSyncAt, now)}</span>
-      {pending > 0 && <span className="settings-pending">{`${pending}${COPY.pendingSuffix}`}</span>}
+      <span>{syncing ? syncProgressLabel(progress?.pushed ?? 0, progress?.remaining ?? 0) : syncLastLabel(lastSyncAt, now)}</span>
+      {!syncing && pending > 0 && <span className="settings-pending">{`${pending}${COPY.pendingSuffix}`}</span>}
     </span>
   );
 }
@@ -214,7 +225,7 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
               </span>
               <span className="min-w-0">
                 <span className="settings-account-email">{email}</span>
-                <AccountStatus syncing={sync.syncing} lastSyncAt={sync.lastSyncAt} pending={sync.pending} />
+                <AccountStatus syncing={sync.syncing} lastSyncAt={sync.lastSyncAt} pending={sync.pending} progress={sync.progress} />
               </span>
             </span>
           }

@@ -134,7 +134,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   });
   const {
     engine, baseUrl, setBaseUrl, syncEnabled, setSyncEnabled, sessionChecked, refreshSession,
-    email, setEmail, online, syncing, lastSyncAt, setLastSyncAt,
+    email, setEmail, online, syncing, progress: syncProgress, lastSyncAt, setLastSyncAt,
     protocolTooOld, setProtocolTooOld, syncError, setSyncError, devices, setDevices,
     lastBackupAt, backups, backupRunning, refreshBackups, backupNow, runSync, scheduleSync,
   } = sync;
@@ -521,7 +521,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           paused={searchOpen}
           onClose={closeSettings}
           sync={{
-            baseUrl, syncEnabled, sessionChecked, email, syncing, lastSyncAt, pending, protocolTooOld, error: syncError, devices,
+            baseUrl, syncEnabled, sessionChecked, email, syncing, progress: syncProgress, lastSyncAt, pending, protocolTooOld, error: syncError, devices,
             lastBackupAt, backups, backupRunning,
           }}
           cb={settingsCb}

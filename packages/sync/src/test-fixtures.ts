@@ -22,6 +22,7 @@ export interface Script {
   onPull?: (after: number, limit: number, call: number) => PullReply;
   onSnapshot?: (after: string | null, limit: number, call: number) => { status: number; body: SnapshotResponse | { error: string; message: string } };
   onMissingAttachments?: (ids: string[]) => Promise<boolean> | boolean;
+  onProgress?: (progress: import('./engine.ts').SyncProgress) => void;
   now?: () => number;
 }
 
@@ -116,6 +117,7 @@ export function engineWith(script: Script, store = new InMemoryStore()) {
     newId,
     onNotice: (n) => notices.push(n),
     ...(script.onMissingAttachments ? { onMissingAttachments: script.onMissingAttachments } : {}),
+    ...(script.onProgress ? { onProgress: script.onProgress } : {}),
   });
   return { engine, store, calls, notices, setNow: (t: number) => (now = t) };
 }
