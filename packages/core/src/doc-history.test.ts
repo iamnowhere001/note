@@ -24,6 +24,13 @@ describe('本机文档历史纯规则（appendDocHistory）', () => {
     expect(first[0]?.content).toBe('v1');
   });
 
+  it('forceNew 立即新增强制快照（恢复旧版本时不被 60s 合并覆盖）', () => {
+    const first = appendDocHistory([], { docId: 'd1', title: '标题', content: 'v2', savedAt: T });
+    const restored = appendDocHistory(first, { docId: 'd1', title: '标题', content: 'v1', savedAt: T + 1_000, forceNew: true });
+    expect(restored.map((e) => e.content)).toEqual(['v1', 'v2']);
+    expect(restored[0]?.savedAt).toBe(T + 1_000);
+  });
+
   it('时间倒退按新增处理；支持调用方指定持久层自增 id', () => {
     const first = appendDocHistory([], { docId: 'd1', title: '标题', content: 'v1', savedAt: T, id: 42 });
     expect(first[0]?.id).toBe(42);

@@ -243,8 +243,8 @@ export class LocalStorageNoteStore implements WebNoteStore {
     this.docs.putLocalMeta(key, value);
   }
 
-  recordDocHistory(docId: string, title: string, content: string, savedAt: number): void {
-    this.docs.recordDocHistory(docId, title, content, savedAt);
+  recordDocHistory(docId: string, title: string, content: string, savedAt: number, opts?: { forceNew?: boolean }): void {
+    this.docs.recordDocHistory(docId, title, content, savedAt, opts);
   }
 
   listDocHistory(docId: string): DocHistoryEntry[] {

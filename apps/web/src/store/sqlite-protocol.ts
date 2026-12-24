@@ -41,7 +41,7 @@ export type StoreOp =
   | { type: 'putDocPending'; pending: DocPendingMutation }
   | { type: 'deleteDocPending'; entityId: string }
   | { type: 'putLocalMeta'; key: string; value: string }
-  | { type: 'putDocHistory'; docId: string; title: string; content: string; savedAt: number }
+  | { type: 'putDocHistory'; docId: string; title: string; content: string; savedAt: number; forceNew?: boolean }
   | { type: 'renameDocHistory'; id: number; name: string | null }
   | { type: 'deleteDocHistory'; id: number }
   | { type: 'resetDocsData' };

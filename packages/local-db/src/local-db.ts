@@ -301,8 +301,8 @@ export class LocalDb implements NoteStore, DocsStore {
     return listLocalMeta(this.exec);
   }
 
-  recordDocHistory(docId: string, title: string, content: string, savedAt: number): void {
-    this.write(() => addDocHistory(this.exec, docId, title, content, savedAt));
+  recordDocHistory(docId: string, title: string, content: string, savedAt: number, opts?: { forceNew?: boolean }): void {
+    this.write(() => addDocHistory(this.exec, docId, title, content, savedAt, opts?.forceNew === true));
   }
 
   listDocHistory(docId: string, limit = 30): DocHistoryEntry[] {

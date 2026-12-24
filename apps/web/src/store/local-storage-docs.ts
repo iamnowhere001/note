@@ -174,11 +174,11 @@ export class LocalDocsStore {
     this.save();
   }
 
-  recordDocHistory(docId: string, title: string, content: string, savedAt: number): void {
+  recordDocHistory(docId: string, title: string, content: string, savedAt: number, opts?: { forceNew?: boolean }): void {
     const list = this.history[docId] ?? [];
     const latest = list[0];
     if (latest && latest.content === content && latest.title === title) return;
-    if (latest && savedAt - latest.savedAt >= 0 && savedAt - latest.savedAt < 60_000) {
+    if (latest && opts?.forceNew !== true && savedAt - latest.savedAt >= 0 && savedAt - latest.savedAt < 60_000) {
       this.history[docId] = [{ ...latest, title, content, savedAt }, ...list.slice(1)];
     } else {
       this.history[docId] = [{ id: this.historySeq, docId, title, content, savedAt, name: null }, ...list].slice(0, 30);

@@ -44,7 +44,7 @@ export function useDocHistoryPanel(store: WebNoteStore, doc: LocalDoc, version: 
           store,
           doc.id,
           { title: entry.title, content: entry.content, attachmentIds: extractAttachmentIds(entry.content) },
-          { newId: uuidv7 },
+          { newId: uuidv7, forceHistory: true },
         );
       } catch {
         return;

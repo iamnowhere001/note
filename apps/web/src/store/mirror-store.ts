@@ -48,7 +48,7 @@ export abstract class MirrorNoteStore implements WebNoteStore {
   declare listDocPending: () => DocPendingMutation[];
   declare getLocalMeta: (key: string) => string | null;
   declare putLocalMeta: (key: string, value: string) => void;
-  declare recordDocHistory: (docId: string, title: string, content: string, savedAt: number) => void;
+  declare recordDocHistory: (docId: string, title: string, content: string, savedAt: number, opts?: { forceNew?: boolean }) => void;
   declare listDocHistory: (docId: string) => DocHistoryEntry[];
   declare fetchDocHistory: (docId: string) => Promise<DocHistoryEntry[]>;
   declare renameDocHistory: (id: number, name: string | null) => void;

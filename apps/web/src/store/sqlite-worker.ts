@@ -108,7 +108,7 @@ function applyOp(local: LocalDb, op: StoreOp): number | undefined {
       local.putLocalMeta(op.key, op.value);
       return undefined;
     case 'putDocHistory':
-      local.recordDocHistory(op.docId, op.title, op.content, op.savedAt);
+      local.recordDocHistory(op.docId, op.title, op.content, op.savedAt, op.forceNew === true ? { forceNew: true } : undefined);
       return undefined;
     case 'renameDocHistory':
       local.renameDocHistory(op.id, op.name);

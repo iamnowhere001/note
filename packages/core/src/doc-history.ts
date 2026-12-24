@@ -36,12 +36,12 @@ function bytesOf(e: DocHistoryEntry): number {
 }
 
 /** 落一条快照并返回新列表（最近在前）；不修改入参。id 为负数时视为内存临时条目。 */
-export function appendDocHistory(list: readonly DocHistoryEntry[], input: Omit<DocHistoryEntry, 'id' | 'name'> & { id?: number; name?: string | null }): DocHistoryEntry[] {
+export function appendDocHistory(list: readonly DocHistoryEntry[], input: Omit<DocHistoryEntry, 'id' | 'name'> & { id?: number; name?: string | null; forceNew?: boolean }): DocHistoryEntry[] {
   const next = list.map((e) => ({ ...e }));
   const latest = next[0];
   if (latest && latest.content === input.content && latest.title === input.title) return next;
   let working: DocHistoryEntry[];
-  if (latest && input.savedAt - latest.savedAt >= 0 && input.savedAt - latest.savedAt < DOC_HISTORY_MERGE_MS) {
+  if (latest && !input.forceNew && input.savedAt - latest.savedAt >= 0 && input.savedAt - latest.savedAt < DOC_HISTORY_MERGE_MS) {
     working = [{ ...latest, title: input.title, content: input.content, savedAt: input.savedAt }, ...next.slice(1)];
   } else {
     const id = input.id ?? (latest ? Math.min(0, ...next.map((e) => e.id)) - 1 : -1);

@@ -85,10 +85,13 @@ describe('镜像 store 文档域', () => {
     store.recordDocHistory('d1', '标题', 'v2', T + 20_000);
     expect(store.listDocHistory('d1')[0]?.content).toBe('v2');
     expect(store.ops.filter((o) => o.type === 'putDocHistory')).toHaveLength(2);
+    store.recordDocHistory('d1', '标题', 'v1', T + 21_000, { forceNew: true });
+    expect(store.listDocHistory('d1').map((e) => e.content)).toEqual(['v1', 'v2']);
+    expect(store.ops.at(-1)).toMatchObject({ type: 'putDocHistory', content: 'v1', forceNew: true });
 
     store.transportDocHistory = [{ id: 9, docId: 'd1', title: '标题', content: '持久层', savedAt: T - 1000, name: null }];
     const merged = await store.fetchDocHistory('d1');
-    expect(merged.map((e) => e.content)).toEqual(['v2', '持久层']);
+    expect(merged.map((e) => e.content)).toEqual(['v1', 'v2', '持久层']);
     store.renameDocHistory(9, '旧版');
     expect(store.ops.at(-1)?.type).toBe('renameDocHistory');
     store.deleteDocHistory(9);

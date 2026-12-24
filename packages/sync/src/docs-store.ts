@@ -73,7 +73,7 @@ export interface DocsStore {
   getLocalMeta(key: string): string | null;
   putLocalMeta(key: string, value: string): void;
   /** 本机文档历史（M66-03，仅本机，不同步/不入导出）；可选 */
-  recordDocHistory?(docId: string, title: string, content: string, savedAt: number): void;
+  recordDocHistory?(docId: string, title: string, content: string, savedAt: number, opts?: { forceNew?: boolean }): void;
   listDocHistory?(docId: string): DocHistoryEntry[];
   renameDocHistory?(id: number, name: string | null): void;
   deleteDocHistory?(id: number): void;

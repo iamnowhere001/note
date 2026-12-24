@@ -66,19 +66,19 @@ export function attachMirrorDocs(store: MirrorNoteStore): void {
       mem.putLocalMeta(key, value);
       store.emit({ type: 'putLocalMeta', key, value });
     },
-    recordDocHistory: (docId: string, title: string, content: string, savedAt: number): void => {
+    recordDocHistory: (docId: string, title: string, content: string, savedAt: number, opts?: { forceNew?: boolean }): void => {
       const prev = recent.get(docId) ?? [];
       const latest = prev[0];
       if (latest?.content === content && latest.title === title) return;
       let next: DocHistoryEntry[];
-      if (latest && savedAt - latest.savedAt >= 0 && savedAt - latest.savedAt < 60_000) {
+      if (latest && opts?.forceNew !== true && savedAt - latest.savedAt >= 0 && savedAt - latest.savedAt < 60_000) {
         next = [{ ...latest, title, content, savedAt }, ...prev.slice(1)];
       } else {
         const id = latest ? Math.min(0, ...prev.map((e) => e.id)) - 1 : -1;
         next = [{ id, docId, title, content, savedAt, name: null }, ...prev];
       }
       recent.set(docId, next.slice(0, 30));
-      store.emit({ type: 'putDocHistory', docId, title, content, savedAt });
+      store.emit({ type: 'putDocHistory', docId, title, content, savedAt, ...(opts?.forceNew === true ? { forceNew: true } : {}) });
     },
     listDocHistory: (docId: string): DocHistoryEntry[] =>
       (recent.get(docId) ?? []).map((e) => ({ ...e })),

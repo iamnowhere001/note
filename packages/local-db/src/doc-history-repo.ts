@@ -12,12 +12,12 @@ const rowsOf = (ex: SqlExecutor, docId: string): Row[] =>
   ex.all<Row>('SELECT * FROM doc_history WHERE doc_id = ? ORDER BY saved_at DESC, id DESC', [docId]);
 const size = (e: DocHistoryEntry) => enc.encode(e.title).length + enc.encode(e.content).length + enc.encode(e.name ?? '').length;
 
-export function addDocHistory(ex: SqlExecutor, docId: string, title: string, content: string, savedAt: number): void {
+export function addDocHistory(ex: SqlExecutor, docId: string, title: string, content: string, savedAt: number, forceNew = false): void {
   const rows = rowsOf(ex, docId);
   const latest = rows[0];
   if (latest && latest.title === title && latest.content === content) return;
   let list = rows.map(toEntry);
-  if (latest && savedAt >= latest.saved_at && savedAt - latest.saved_at < 60_000) {
+  if (latest && !forceNew && savedAt >= latest.saved_at && savedAt - latest.saved_at < 60_000) {
     list[0] = { ...list[0]!, title, content, savedAt };
     ex.run('UPDATE doc_history SET title = ?, content = ?, saved_at = ? WHERE id = ?', [title, content, savedAt, latest.id]);
   } else {

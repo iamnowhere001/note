@@ -222,6 +222,13 @@ describe('LocalDb 本机文档历史规则（ADR-0052）', () => {
     expect(list[0]?.savedAt).toBeGreaterThan(list[1]!.savedAt);
   });
 
+  it('forceNew 在 60s 内也新增强制快照（恢复旧版本保留当前版本）', async () => {
+    const db = await openDb();
+    db.recordDocHistory('d1', '基线', 'v2', T);
+    db.recordDocHistory('d1', '基线', 'v1', T + 5_000, { forceNew: true });
+    expect(db.listDocHistory('d1').map((e) => e.content)).toEqual(['v1', 'v2']);
+  });
+
   it('支持命名与单条删除，历史按文档隔离', async () => {
     const db = await openDb();
     db.recordDocHistory('d1', '标题', '正文一', T);

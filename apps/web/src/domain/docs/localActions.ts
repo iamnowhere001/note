@@ -3,21 +3,24 @@ import { DOC_LIMITS, uuidv7 } from '@note/core';
 import { ensureDocPending, ensureKbPending, type DocsStore, type LocalDoc, type LocalKb } from '@note/sync';
 
 export interface DocsWriteStore extends DocsStore {
-  recordDocHistory?(docId: string, title: string, content: string, savedAt: number): void;
+  recordDocHistory?(docId: string, title: string, content: string, savedAt: number, opts?: { forceNew?: boolean }): void;
 }
 
 export interface WriteCtx {
   now?: () => number;
   newId?: () => string;
+  /** 强制历史快照不参与 60s 合并（恢复旧版本时保留当前版本） */
+  forceHistory?: boolean;
 }
 
 interface Ctx {
   now: number;
   newId: () => string;
+  forceHistory: boolean;
 }
 
 function resolveCtx(ctx?: WriteCtx): Ctx {
-  return { now: ctx?.now?.() ?? Date.now(), newId: ctx?.newId ?? uuidv7 };
+  return { now: ctx?.now?.() ?? Date.now(), newId: ctx?.newId ?? uuidv7, forceHistory: ctx?.forceHistory === true };
 }
 
 function writeKb(store: DocsWriteStore, kb: LocalKb, ctx: Ctx): LocalKb {
@@ -28,7 +31,9 @@ function writeKb(store: DocsWriteStore, kb: LocalKb, ctx: Ctx): LocalKb {
 
 function writeDoc(store: DocsWriteStore, doc: LocalDoc, ctx: Ctx, recordHistory = false): LocalDoc {
   store.putDoc(doc);
-  if (recordHistory) store.recordDocHistory?.(doc.id, doc.title, doc.content, ctx.now);
+  if (recordHistory) {
+    store.recordDocHistory?.(doc.id, doc.title, doc.content, ctx.now, ctx.forceHistory ? { forceNew: true } : undefined);
+  }
   ensureDocPending(store, doc, ctx.now, ctx.newId);
   return doc;
 }
