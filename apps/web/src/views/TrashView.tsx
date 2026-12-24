@@ -6,8 +6,10 @@ import { trashStatus } from '../domain/notes/trash.ts';
 import { formatDateTimeSec, formatFullDate } from '../domain/notes/view.ts';
 import { MemoCard } from '../components/MemoCard.tsx';
 import { TrashMenu } from '../components/TrashMenu.tsx';
+import { TrashDocs } from '../components/docs/TrashDocs.tsx';
 import { IconInfo, IconLock, IconMore, IconTrash } from '../components/Icon.tsx';
 import type { LocalNote } from '@note/sync';
+import type { WebNoteStore } from '../store/web-store.ts';
 import type { NoteActions } from '../types.ts';
 import '../styles/views.css';
 import '../styles/page.css';
@@ -15,9 +17,12 @@ import '../styles/page.css';
 interface Props extends Pick<NoteActions, 'onTag'> {
   notes: LocalNote[];
   now: number;
+  store: WebNoteStore;
+  version: number;
   onRestore: (id: string) => void;
   onDeleteForever: (id: string) => void;
   onEmptyTrash: (ids: string[]) => void;
+  refresh?: () => void;
 }
 
 interface SealedProps {
@@ -148,7 +153,7 @@ function SealedTrashCard({ note, now, onRestore, onDeleteForever }: SealedProps)
   );
 }
 
-export function TrashView({ notes, now, onRestore, onDeleteForever, onEmptyTrash, onTag }: Props) {
+export function TrashView({ notes, now, store, version, onRestore, onDeleteForever, onEmptyTrash, onTag, refresh }: Props) {
   const trashed = useMemo(
     () => notes.filter((n) => n.deletedAt !== null).sort((a, b) => (b.deletedAt ?? 0) - (a.deletedAt ?? 0)),
     [notes],
@@ -251,6 +256,7 @@ export function TrashView({ notes, now, onRestore, onDeleteForever, onEmptyTrash
           )}
         </ul>
       )}
+      <TrashDocs store={store} version={version} now={now} onRefresh={refresh} />
     </div>
   );
 }

@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M68-01](archive/M68-01-docs-overview-tree.md) | 知识库总览与知识库页：路由入口、首页/目录/文档树（拖拽悬停展开/结构撤销/排序偏好）与回收站文档分组 | 已完成 |
 | [M67-03](archive/M67-03-docs-paste-clipboard.md) | 富文本粘贴/复制管线：HTML→Markdown 白名单、超限降级提示、编辑器适配与复制三 MIME | 已完成（验收未勾 1 项） |
 | [M67-02](archive/M67-02-docs-refs-outline-images.md) | 卡片引用/嵌入、文档内链与锚点、大纲滚动高亮、附件图片解析与缺失重试 | 已完成 |
 | [M67-01](archive/M67-01-docs-reader-renderer.md) | 阅读渲染器：mdast 管线 + React 映射 + 代码高亮/复制/提示块/表格/图片/链接安全 + docs.css 基础排版 | 已完成（验收未勾 1 项） |

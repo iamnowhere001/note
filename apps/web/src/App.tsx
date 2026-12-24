@@ -481,7 +481,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                 onNavigate={navigate}
               />
             )}
-            {base.view === 'docs' && <DocsRoute store={store} version={version} route={base} onNavigate={navigate} />}
+            {base.view === 'docs' && <DocsRoute store={store} version={version} route={base} showToast={showToast} onNavigate={navigate} refresh={refresh} />}
             {base.view === 'stats' && <StatsView notes={visible} now={now} onTag={onTag} onDate={onSelectDate} onWrite={() => navigate('#/')} />}
             {base.view === 'capsules' && (
               <CapsulesView
@@ -500,7 +500,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
               />
             )}
             {base.view === 'trash' && (
-              <TrashView notes={notes} now={now} onRestore={onRestore} onDeleteForever={onDeleteForever} onEmptyTrash={onEmptyTrash} onTag={onTag} />
+              <TrashView notes={notes} now={now} store={store} version={version} onRestore={onRestore} onDeleteForever={onDeleteForever} onEmptyTrash={onEmptyTrash} onTag={onTag} refresh={refresh} />
             )}
           </div></Suspense>
         </main>

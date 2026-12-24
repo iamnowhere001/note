@@ -7,10 +7,12 @@ interface Props {
   store: WebNoteStore;
   version: number;
   route: Route;
+  showToast: (message: string, actionLabel?: string, action?: () => void) => void;
   onNavigate: (hash: string) => void;
+  refresh: () => void;
 }
 
-export function DocsRoute({ store, version, route, onNavigate }: Props) {
+export function DocsRoute({ store, version, route, showToast, onNavigate, refresh }: Props) {
   return (
     <DocsView
       store={store}
@@ -18,7 +20,10 @@ export function DocsRoute({ store, version, route, onNavigate }: Props) {
       kbId={route.docsKbId ?? null}
       docId={route.docsDocId ?? null}
       heading={route.docsHeading ?? null}
+      docsToc={route.docsToc ?? false}
+      showToast={showToast}
       onNavigate={onNavigate}
+      refresh={refresh}
     />
   );
 }
