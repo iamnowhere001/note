@@ -235,7 +235,7 @@ CREATE INDEX idx_attachments_doc ON attachments(doc_id);
 
 - `changes.entity_type` 增加 `'kb' | 'doc'`（TEXT 列，无需改表）；`op='delete'` 只表示**物理彻底删除**（与 ADR-0029 的 `note.delete` 同语义）；普通删除/恢复是 `put` 带 `deleted_at`。
 - 不建 `doc_revisions`、不存 `word_count`/`search_text`/标签/成员表：派生数据只在本地，服务端只存 Markdown 源与元数据；`attachments_json` 与 notes 同构（存 `attachmentIds` 供快照/冲突副本/GC 引用核对，不解析正文）。
-- 图标：`icon` 存固定 32 个 emoji 白名单中的值或 `NULL`，服务端按枚举校验（避免字素计数成本与注入面）；文档图标字段保留、P2 才开放，P0 恒为 `NULL`。
+- 图标：`icon` 存固定 48 个 emoji 白名单中的值或 `NULL`（ADR-0053，与标签共用预设字典），服务端按枚举校验（避免字素计数成本与注入面）；文档图标字段在 P1-1 开放，P0 恒为 `NULL`。
 
 ### 5.2 本地 SQLite（迁移 v7；TS 与 Rust 同一份 SQL）
 
@@ -260,7 +260,7 @@ CREATE INDEX idx_attachments_doc ON attachments(doc_id);
 | 本机历史 / 回收站保留 | 30 条/篇 且 单篇合计 ≤ 2MB / 30 天 | 本地 / 维护任务 | 内容未变不新增；超限丢最旧 → 旧条稀疏化（见 §8.4） |
 | 粘贴 HTML 原文 / 转换结果 | ≤ 2MB / ≤ 100 000 码元 | 客户端 | 不静默截断：一行提示 + 「粘贴为纯文本」动作 |
 | 粘贴内嵌图片 | 单张 ≤ 5MB、每次 ≤ 20 张、合计 ≤ 20MB | 客户端 | 跳过超限图并保留 alt 占位 + 一行提示 |
-| 图标枚举 | 32 个白名单 emoji | 客户端 + Zod 枚举 | 非法值拒绝 |
+| 图标枚举 | 48 个白名单 emoji（ADR-0053） | 客户端 + Zod 枚举 | 非法值拒绝 |
 
 ### 5.4 树与删除不变量（纯函数放 `apps/web/src/domain/docs/`）
 
