@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { LocalDoc, LocalKb } from '@note/sync';
 import {
   compareDocsBy,
+  continueReadingTarget,
   dirRows,
   displayedOrderPatches,
   filterKbs,
@@ -73,6 +74,23 @@ describe('知识库总览视图', () => {
     expect(filterKbs(groups.all, 'work').map((k) => k.id)).toEqual(['k2']);
     expect(filterKbs(groups.all, '手册').map((k) => k.id)).toEqual(['k1']);
     expect(filterKbs(groups.all, '  ').map((k) => k.id)).toEqual(['k4', 'k1', 'k2']);
+  });
+
+  it('继续阅读只指向存活的知识库与文档，已删或跨库返回 null', () => {
+    const kbs = [kb({ id: 'k1' }), kb({ id: 'k2', deletedAt: 9 })];
+    const docs = [
+      doc({ id: 'd1', kbId: 'k1' }),
+      doc({ id: 'd2', kbId: 'k1', deletedAt: 9 }),
+      doc({ id: 'd3', kbId: 'k2' }),
+    ];
+    const last = { kbId: 'k1', docId: 'd1', updatedAt: 1, scrollTop: 120 };
+    expect(continueReadingTarget(last, kbs, docs)?.doc.id).toBe('d1');
+    expect(continueReadingTarget(null, kbs, docs)).toBeNull();
+    expect(continueReadingTarget({ ...last, docId: 'd2' }, kbs, docs)).toBeNull();
+    expect(continueReadingTarget({ ...last, docId: 'missing' }, kbs, docs)).toBeNull();
+    expect(continueReadingTarget({ ...last, kbId: 'k2', docId: 'd3' }, kbs, docs)).toBeNull();
+    expect(continueReadingTarget({ ...last, kbId: 'missing' }, kbs, docs)).toBeNull();
+    expect(continueReadingTarget({ ...last, kbId: 'k1', docId: 'd3' }, kbs, docs)).toBeNull();
   });
 });
 

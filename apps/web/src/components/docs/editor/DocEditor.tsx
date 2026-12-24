@@ -103,6 +103,7 @@ export function DocEditor({
   const [findMsg, setFindMsg] = useState('');
   const [linkOpen, setLinkOpen] = useState(false);
   const [slashOpen, setSlashOpen] = useState(false);
+  const [bodyEmpty, setBodyEmpty] = useState(() => doc.content.trim().length === 0);
   const [toolbarState, setToolbarState] = useState<ToolbarState>(EMPTY_TOOLBAR_STATE);
 
   const schedule = useCallback((nextTitle: string, nextContent: string) => {
@@ -123,6 +124,7 @@ export function DocEditor({
   const onContentChange = (markdown: string) => {
     if (markdown === contentRef.current) return;
     contentRef.current = markdown;
+    setBodyEmpty(markdown.trim().length === 0);
     schedule(titleRef.current, markdown);
   };
 
@@ -323,6 +325,11 @@ export function DocEditor({
         />
       ) : null}
       <div className="docs-editor-body">
+        {mode === 'wysiwyg' && bodyEmpty ? (
+          <p className="docs-editor-placeholder" aria-hidden="true">
+            {DOCS_COPY.docsEditorPlaceholder}
+          </p>
+        ) : null}
         {mode === 'wysiwyg' ? (
           <WysiwygEditor
             key="wysiwyg"

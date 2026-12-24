@@ -5,7 +5,7 @@ import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash, docsKbHash } from '../../app/router.ts';
 import { countChars, formatDocTime } from '../../domain/docs/markdown.ts';
 import { pickHeadingTarget } from '../../domain/docs/outline.ts';
-import { readDocsOutlineOpen, readDocsParagraphFocus, readDocsTypewriter, writeDocsOutlineOpen, writeDocsParagraphFocus, writeDocsTypewriter } from '../../domain/docs/prefs.ts';
+import { readDocsLastRead, readDocsOutlineOpen, readDocsParagraphFocus, readDocsTypewriter, writeDocsLastRead, writeDocsOutlineOpen, writeDocsParagraphFocus, writeDocsTypewriter } from '../../domain/docs/prefs.ts';
 import { useDocFocusMode } from './useDocFocusMode.ts';
 import { DocHistoryActions } from './DocHistoryActions.tsx';
 import { DocHistoryDrawer } from './DocHistoryDrawer.tsx';
@@ -116,9 +116,36 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
     [noteById, openNote],
   );
 
+  // 继续阅读（P1-3）：打开即记最近阅读（仅 local_meta）；同一文档且内容未变时恢复阅读位置，已变或有锚点则回顶部
+  const openedReadRef = useRef({ kbId: kb.id, docId: doc.id, updatedAt: doc.updatedAt });
+  const scrollTopRef = useRef(0);
   useEffect(() => {
-    window.scrollTo({ top: 0 });
-  }, [doc.id]);
+    const opened = openedReadRef.current;
+    const last = readDocsLastRead(store);
+    const same = last !== null && last.kbId === opened.kbId && last.docId === opened.docId && last.updatedAt === opened.updatedAt;
+    const restore = same && !heading && typeof last.scrollTop === 'number' && last.scrollTop > 0 ? last.scrollTop : 0;
+    scrollTopRef.current = restore;
+    writeDocsLastRead(store, { ...opened, scrollTop: restore });
+    const frame = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: restore });
+    });
+    // 卸载时新页面 DOM 已替换、滚动会被浏览器钳到新页面的最大滚动位置，所以滚动中只记在 ref；
+    // 路由已离开本文档后的钳位滚动事件一律忽略，卸载时再把最后一次有效位置落盘
+    const docHash = docsDocHash(opened.kbId, opened.docId);
+    const onScroll = () => {
+      const h = location.hash || '#/';
+      if (h !== docHash && !h.startsWith(`${docHash}/`)) return;
+      scrollTopRef.current = Math.max(0, Math.round(window.scrollY));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      writeDocsLastRead(store, { ...opened, scrollTop: scrollTopRef.current });
+    };
+    // 只在文档打开时执行一次：编辑自动保存会更新 doc.updatedAt，不能触发重跑
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!heading) return;

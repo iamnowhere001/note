@@ -1,5 +1,6 @@
 /** 知识库总览 / 首页 / 目录 / 树搜索的纯视图逻辑（M68-01）。 */
 import type { LocalDoc, LocalKb } from '@note/sync';
+import type { DocsLastRead } from './prefs.ts';
 import { countChars, markdownPlainText } from './markdown.ts';
 import { compareSiblings, normalizeDocTree, reorderPatches, type DocTreeNode, type DocTreeResult, type MovePatch } from './tree.ts';
 
@@ -67,6 +68,20 @@ export function kbStats(docs: readonly LocalDoc[], kbId: string): { docCount: nu
     if (updatedAt === null || d.updatedAt > updatedAt) updatedAt = d.updatedAt;
   }
   return { docCount, wordCount, updatedAt };
+}
+
+/** 继续阅读入口（P1-3）：最近阅读的文档与知识库都存活才返回，已删或在回收站一律不渲染 */
+export function continueReadingTarget(
+  last: DocsLastRead | null,
+  kbs: readonly LocalKb[],
+  docs: readonly LocalDoc[],
+): { kb: LocalKb; doc: LocalDoc } | null {
+  if (!last) return null;
+  const kb = kbs.find((k) => k.id === last.kbId);
+  if (!kb || kb.deletedAt !== null) return null;
+  const doc = docs.find((d) => d.id === last.docId);
+  if (!doc || doc.deletedAt !== null || doc.kbId !== kb.id) return null;
+  return { kb, doc };
 }
 
 /** 库内搜索匹配：标题包含查询（忽略大小写与首尾空白） */

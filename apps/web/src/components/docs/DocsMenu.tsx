@@ -7,6 +7,8 @@ import { useMenuPopover } from '../ui/useMenuPopover.ts';
 export interface DocsMenuItem {
   key: string;
   label: string;
+  /** 右侧次要信息（如切换器里的文档数），不参与菜单语义名称 */
+  meta?: string;
   icon?: ReactNode;
   danger?: boolean;
   radio?: boolean;
@@ -125,6 +127,7 @@ export function DocsMenu({
                   </span>
                 ) : null}
                 <span className="docs-menu-label">{item.label}</span>
+                {item.meta ? <span className="docs-menu-meta">{item.meta}</span> : null}
               </button>
             ))}
           </div>,

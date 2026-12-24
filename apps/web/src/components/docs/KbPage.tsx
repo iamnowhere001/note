@@ -41,6 +41,11 @@ export function KbPage({ store, snap, version, kbId, docId, heading, view, actio
     setDrawerOpen(false);
   }, [docId, view, kbId]);
 
+  // 切到首页/目录时回到顶部；文档页的阅读位置由 DocPage 自己恢复或回顶
+  useEffect(() => {
+    if (view !== 'doc') window.scrollTo({ top: 0 });
+  }, [kbId, view, docId]);
+
   useEffect(() => {
     if (!drawerOpen) return;
     const onKey = (e: KeyboardEvent) => {

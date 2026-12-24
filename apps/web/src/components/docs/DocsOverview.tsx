@@ -1,15 +1,21 @@
 /** 知识库总览（M68-01 / 设计 §3.1 + 优化方案 P0-1）：常用紧凑入口条（可折叠）+ 全部知识库卡片；网格/列表切换、拖拽排序、菜单与内联删除确认。 */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { LocalKb } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
-import { docsKbHash } from '../../app/router.ts';
-import { kbStats, overviewGroups } from '../../domain/docs/kbView.ts';
+import { docsDocHash, docsKbHash } from '../../app/router.ts';
+import { continueReadingTarget, kbStats, overviewGroups } from '../../domain/docs/kbView.ts';
 import { formatDocTime } from '../../domain/docs/markdown.ts';
-import { readDocsPinnedCollapsed, readDocsViewMode, writeDocsPinnedCollapsed, writeDocsViewMode } from '../../domain/docs/prefs.ts';
+import {
+  readDocsLastRead,
+  readDocsPinnedCollapsed,
+  readDocsViewMode,
+  writeDocsPinnedCollapsed,
+  writeDocsViewMode,
+} from '../../domain/docs/prefs.ts';
 import type { DocsSnapshot } from '../../hooks/useDocsStore.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
 import type { WebNoteStore } from '../../store/web-store.ts';
-import { IconEdit, IconPin, IconTrash } from '../Icon.tsx';
+import { IconArrowRight, IconEdit, IconPin, IconTrash } from '../Icon.tsx';
 import { IconPlus } from '../IconDocs.tsx';
 import { DocsKbDialog, type KbInfoInput } from './DocsKbDialog.tsx';
 import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';
@@ -159,6 +165,14 @@ export function DocsOverview({ store, snap, actions, onNavigate }: Props) {
   );
   const allIds = useMemo(() => groups.all.map((k) => k.id), [groups.all]);
   const empty = groups.all.length === 0;
+  const continueTarget = useMemo(
+    () => continueReadingTarget(readDocsLastRead(store), snap.kbs, snap.docs),
+    [store, snap.kbs, snap.docs],
+  );
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, []);
 
   const switchMode = (mode: 'grid' | 'list') => {
     setViewMode(mode);
@@ -233,6 +247,7 @@ export function DocsOverview({ store, snap, actions, onNavigate }: Props) {
   };
 
   const pinnedOpen = !pinnedCollapsed;
+  const continueHref = continueTarget ? docsDocHash(continueTarget.kb.id, continueTarget.doc.id) : '';
 
   return (
     <div className="docs-overview">
@@ -247,26 +262,24 @@ export function DocsOverview({ store, snap, actions, onNavigate }: Props) {
         </button>
       </header>
 
-      <div className="docs-overview-tools">
-        <div className="docs-view-toggle" role="group" aria-label={DOCS_COPY.docsMore}>
-          <button
-            type="button"
-            className={`docs-view-btn${viewMode === 'grid' ? ' is-active' : ''}`}
-            aria-pressed={viewMode === 'grid'}
-            onClick={() => switchMode('grid')}
-          >
-            {DOCS_COPY.docsViewGrid}
-          </button>
-          <button
-            type="button"
-            className={`docs-view-btn${viewMode === 'list' ? ' is-active' : ''}`}
-            aria-pressed={viewMode === 'list'}
-            onClick={() => switchMode('list')}
-          >
-            {DOCS_COPY.docsViewList}
-          </button>
-        </div>
-      </div>
+      {continueTarget ? (
+        <a
+          className="docs-continue"
+          href={continueHref}
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigate(continueHref);
+          }}
+        >
+          <span className="docs-continue-label">{DOCS_COPY.docsKbContinueReadingLabel}</span>
+          <span className="docs-continue-title">{continueTarget.doc.title.trim() || DOCS_COPY.docsUnnamed}</span>
+          <span className="docs-continue-sep" aria-hidden="true">
+            ·
+          </span>
+          <span className="docs-continue-kb">{continueTarget.kb.title}</span>
+          <IconArrowRight size={13} className="docs-continue-arrow" />
+        </a>
+      ) : null}
 
       {empty ? (
         <div className="docs-empty">
@@ -312,7 +325,27 @@ export function DocsOverview({ store, snap, actions, onNavigate }: Props) {
             </section>
           ) : null}
           <section className="docs-section" aria-label={DOCS_COPY.docsAllGroup}>
-            <h2 className="docs-section-title">{DOCS_COPY.docsAllGroup}</h2>
+            <div className="docs-section-head">
+              <h2 className="docs-section-title">{DOCS_COPY.docsAllGroup}</h2>
+              <div className="docs-view-toggle" role="group" aria-label={DOCS_COPY.docsViewToggleLabel}>
+                <button
+                  type="button"
+                  className={`docs-view-btn${viewMode === 'grid' ? ' is-active' : ''}`}
+                  aria-pressed={viewMode === 'grid'}
+                  onClick={() => switchMode('grid')}
+                >
+                  {DOCS_COPY.docsViewGrid}
+                </button>
+                <button
+                  type="button"
+                  className={`docs-view-btn${viewMode === 'list' ? ' is-active' : ''}`}
+                  aria-pressed={viewMode === 'list'}
+                  onClick={() => switchMode('list')}
+                >
+                  {DOCS_COPY.docsViewList}
+                </button>
+              </div>
+            </div>
             <div className={`docs-kb-grid is-${viewMode}`}>{groups.all.map((kb) => renderCard(kb))}</div>
           </section>
         </>

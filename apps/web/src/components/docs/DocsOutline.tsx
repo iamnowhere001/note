@@ -1,7 +1,8 @@
-/** 文档大纲（M67-02）：滚动高亮当前标题、点击平滑滚动、折叠状态由宿主写入本机偏好。 */
+/** 文档大纲（M67-02 / M75-01）：滚动高亮当前标题、点击平滑滚动、一级序号与回到顶部、折叠状态由宿主写入本机偏好。 */
 import { useEffect, useState, type MouseEvent } from 'react';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { pickActiveHeading, type OutlineEntry } from '../../domain/docs/outline.ts';
+import { IconChevron } from '../Icon.tsx';
 
 interface Props {
   toc: OutlineEntry[];
@@ -19,6 +20,7 @@ function prefersReducedMotion(): boolean {
 
 export function DocsOutline({ toc, open, onToggle, docHrefForSlug }: Props) {
   const [active, setActive] = useState<string | null>(toc[0]?.id ?? null);
+  const [showBackTop, setShowBackTop] = useState(false);
 
   useEffect(() => {
     setActive(toc[0]?.id ?? null);
@@ -48,6 +50,21 @@ export function DocsOutline({ toc, open, onToggle, docHrefForSlug }: Props) {
     };
   }, [toc]);
 
+  // 回到顶部（P1-2）：滚动超过一屏才出现
+  useEffect(() => {
+    const update = () => {
+      const next = window.scrollY > window.innerHeight;
+      setShowBackTop((prev) => (prev === next ? prev : next));
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, []);
+
   const jump = (e: MouseEvent<HTMLAnchorElement>, id: string) => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -55,6 +72,13 @@ export function DocsOutline({ toc, open, onToggle, docHrefForSlug }: Props) {
     el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
     setActive(id);
   };
+
+  const backToTop = () => {
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  };
+
+  // 序号只给大纲里最浅的一级（正文常用 ##，最小 depth 不一定是 1）
+  const topDepth = toc.reduce((min, entry) => Math.min(min, entry.depth), Number.POSITIVE_INFINITY);
 
   return (
     <aside className="docs-outline" aria-label={DOCS_COPY.outlineTitle}>
@@ -65,34 +89,44 @@ export function DocsOutline({ toc, open, onToggle, docHrefForSlug }: Props) {
           className="docs-outline-toggle"
           aria-expanded={open}
           aria-label={open ? DOCS_COPY.outlineCollapse : DOCS_COPY.outlineExpand}
+          title={open ? DOCS_COPY.outlineCollapse : DOCS_COPY.outlineExpand}
           onClick={onToggle}
         >
-          {open ? '−' : '+'}
+          <IconChevron size={12} className={open ? 'is-open' : undefined} />
         </button>
       </div>
       {toc.length === 0 ? (
         <div className="docs-outline-empty">{DOCS_COPY.outlineEmpty}</div>
       ) : (
         open && (
-          <nav aria-label={DOCS_COPY.outlineTitle}>
-            <ul className="docs-outline-list">
-              {toc.map((entry) => (
-                <li
-                  key={entry.id}
-                  className={active === entry.id ? 'docs-outline-item is-active' : 'docs-outline-item'}
-                  data-depth={entry.depth}
-                >
-                  <a
-                    href={docHrefForSlug(entry.id)}
-                    aria-current={active === entry.id ? 'location' : undefined}
-                    onClick={(e) => jump(e, entry.id)}
+          <>
+            <nav aria-label={DOCS_COPY.outlineTitle}>
+              <ul className="docs-outline-list">
+                {toc.map((entry) => (
+                  <li
+                    key={entry.id}
+                    className={active === entry.id ? 'docs-outline-item is-active' : 'docs-outline-item'}
+                    data-depth={entry.depth}
+                    data-outline-top={entry.depth === topDepth ? 'true' : undefined}
                   >
-                    {entry.text}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
+                    <a
+                      href={docHrefForSlug(entry.id)}
+                      aria-current={active === entry.id ? 'location' : undefined}
+                      onClick={(e) => jump(e, entry.id)}
+                    >
+                      {entry.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            {showBackTop ? (
+              <button type="button" className="docs-outline-backtop" onClick={backToTop}>
+                <IconChevron size={11} className="docs-outline-backtop-icon" />
+                {DOCS_COPY.docsOutlineBackTop}
+              </button>
+            ) : null}
+          </>
         )
       )}
     </aside>

@@ -31,9 +31,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 28px;
-  padding: 2px 10px;
-  border: 1px dashed var(--line-strong);
+  min-height: 26px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
   color: var(--ink-muted);
@@ -43,21 +43,20 @@
   cursor: pointer;
   transition:
     border-color var(--dur-fast) ease,
-    background-color var(--dur-fast) ease;
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
 }
 
 .docs-doc-icon-trigger.has-icon {
   min-width: 34px;
   padding: 2px 6px;
-  border-style: solid;
-  border-color: transparent;
-  font-size: 18px;
+  font-size: 20px;
 }
 
 .docs-doc-icon-trigger:hover,
 .docs-doc-icon-trigger:focus-visible,
 .docs-doc-icon-trigger[aria-expanded='true'] {
-  border-color: var(--accent);
+  border-color: var(--line);
   background: var(--accent-wash);
   color: var(--ink);
 }
@@ -189,12 +188,12 @@
 }
 
 .docs-body li {
-  margin: 0.3em 0;
+  margin: 0.16em 0;
 }
 
 .docs-body li > ul,
 .docs-body li > ol {
-  margin: 0.3em 0 0.3em;
+  margin: 0.2em 0 0.2em;
 }
 
 .docs-body .docs-task-item {
@@ -549,6 +548,18 @@
   margin: 0;
   padding: 0;
   border-left: 1px solid var(--line-hair);
+  counter-reset: docs-outline;
+}
+
+/* 最浅一级条目序号（P1-2）：只做视觉呈现，不改标题文本与锚点 */
+.docs-outline-item[data-outline-top='true'] {
+  counter-increment: docs-outline;
+}
+
+.docs-outline-item[data-outline-top='true'] > a::before {
+  content: counter(docs-outline) '. ';
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .docs-outline-item a {
@@ -698,18 +709,58 @@
   border-radius: var(--radius-chip);
   background: transparent;
   color: var(--ink-muted);
-  font-size: 14px;
   line-height: 1;
   cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
 }
 
-.docs-outline-toggle:hover {
+.docs-outline-toggle svg {
+  transition: transform 160ms var(--ease);
+}
+
+.docs-outline-toggle svg.is-open {
+  transform: rotate(90deg);
+}
+
+.docs-outline-toggle:hover,
+.docs-outline-toggle:focus-visible {
   background: var(--accent-wash);
-}
-
-.docs-outline-toggle:hover {
   color: var(--ink);
   border-color: var(--line-strong);
+}
+
+/* 回到顶部（P1-2）：滚动超过一屏后出现，安静文字按钮 */
+.docs-outline-backtop {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 4px 10px 4px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-chip);
+  background: transparent;
+  color: var(--ink-muted-strong);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+.docs-outline-backtop-icon {
+  transform: rotate(-90deg);
+}
+
+.docs-outline-backtop:hover,
+.docs-outline-backtop:focus-visible {
+  color: var(--ink);
+  background: var(--accent-wash);
+  border-color: var(--line-hair);
 }
 
 /* M67-03：粘贴降级/丢弃提示 */
@@ -794,22 +845,71 @@
   margin: 0;
 }
 
-.docs-overview-tools {
-  display: flex;
+/* 继续阅读（P1-3）：总览头部下方的单行入口，目标已删/在回收站时不渲染 */
+.docs-continue {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+  margin: 0 0 20px;
+  padding: 6px 12px 6px 10px;
+  border: 1px solid var(--line-hair);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+  color: var(--ink);
+  font-size: var(--text-caption);
+  text-decoration: none;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
 }
 
-.docs-filter {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: 1;
-  min-width: 200px;
-  max-width: 360px;
+.docs-continue:hover,
+.docs-continue:focus-visible {
+  border-color: var(--accent-ring);
+  background: var(--accent-wash);
+}
+
+.docs-continue-label {
+  flex-shrink: 0;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--accent-hover);
+}
+
+.docs-continue-title {
+  min-width: 0;
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.docs-continue-sep {
+  flex-shrink: 0;
+  color: var(--line-strong);
+}
+
+.docs-continue-kb {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-muted);
+}
+
+.docs-continue-arrow {
+  flex-shrink: 0;
+  color: var(--ink-muted);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.docs-continue:hover .docs-continue-arrow,
+.docs-continue:focus-visible .docs-continue-arrow {
+  transform: translateX(2px);
+  color: var(--accent);
 }
 
 .docs-filter-input {
@@ -841,19 +941,31 @@
   display: inline-flex;
   padding: 2px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 9px;
   background: var(--panel);
   gap: 2px;
+}
+
+.docs-section-head .docs-view-toggle {
+  align-self: center;
 }
 
 .docs-view-btn {
   border: none;
   background: transparent;
-  border-radius: 8px;
-  padding: 5px 10px;
+  border-radius: 7px;
+  padding: 3px 9px;
   font-size: var(--text-caption);
   color: var(--ink-muted-strong);
   cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
+}
+
+.docs-view-btn:hover,
+.docs-view-btn:focus-visible {
+  color: var(--ink);
 }
 
 .docs-view-btn.is-active {
@@ -1246,6 +1358,18 @@
   justify-content: center;
 }
 
+.docs-menu-meta {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: var(--text-caption);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.docs-menu-item.is-checked .docs-menu-meta {
+  color: var(--accent-hover);
+}
+
 /* —— 知识库页框架 —— */
 .docs-kb-page {
   display: grid;
@@ -1408,6 +1532,13 @@
   opacity: 0.85;
 }
 
+/* 隐藏原生搜索框自带的清除叉：清空统一走右侧自绘按钮（有 aria-label 与一致的命中区） */
+.docs-rail-search input[type='search']::-webkit-search-cancel-button,
+.docs-rail-search input[type='search']::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 .docs-rail-search .docs-filter-input:hover {
   border-color: var(--line-strong);
   background: var(--surface);
@@ -1430,6 +1561,17 @@
   pointer-events: none;
   font-size: 10px;
   color: var(--ink-muted);
+}
+
+.docs-rail-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: var(--radius-chip);
 }
 
 .docs-rail-new {
@@ -1523,17 +1665,46 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 目录行（参照语雀）：右侧常驻「定位当前文档」「全部折叠 / 全部展开」两个轻图标按钮 */
+/* 目录行（参照语雀）：整行是「目录 / 全部文档」菜单触发按钮；右侧按需叠加定位、折叠轻图标按钮 */
 .docs-rail-nav-row {
   position: relative;
   display: flex;
   align-items: center;
 }
 
-.docs-rail-nav-row > .docs-rail-nav-item {
+.docs-rail-nav-row > .docs-rail-dir-wrap {
   flex: 1;
   min-width: 0;
+  display: flex;
+}
+
+.docs-rail-dir-wrap > .docs-rail-dir-trigger {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.docs-rail-dir-trigger.has-actions {
   padding-right: 64px;
+}
+
+.docs-rail-dir-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 菜单单选态对勾（目录 / 全部文档、知识库切换器等 radio 菜单项通用） */
+.docs-menu-item[role='menuitemradio'].is-checked::after {
+  content: '✓';
+  margin-left: auto;
+  font-size: var(--text-caption);
+  color: var(--accent);
 }
 
 .docs-rail-nav-actions {
@@ -1572,6 +1743,52 @@
 .docs-rail-nav-action:disabled {
   opacity: 0.35;
   cursor: default;
+}
+
+/* 左栏「全部文档」平铺列表（参照语雀全部文档：更密的单行标题，最近更新在前） */
+.docs-flat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.docs-flat-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 8px 0 12px;
+  border-radius: 9px;
+  color: var(--ink-muted-strong);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.docs-flat-row:hover,
+.docs-flat-row:focus-visible {
+  background: var(--accent-wash);
+  color: var(--ink);
+}
+
+.docs-flat-row.is-current {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+  font-weight: 600;
+}
+
+.docs-flat-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.docs-flat-title.is-unnamed {
+  color: var(--ink-muted);
 }
 
 .docs-tree-scroll {
@@ -1776,11 +1993,12 @@
   max-width: 840px;
 }
 
-/* 刊头与目录共用一张白纸：左边一条对齐线（图标列空出来），标题与目录文字同起一行 */
+/* 刊头与目录共用一张白纸：网格排版让描述跨满整行（窄屏不再被右侧操作按钮挤成窄列） */
 .docs-kb-home-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 16px;
+  align-items: start;
   padding: 0;
   margin: 0 0 28px;
   border: none;
@@ -1792,6 +2010,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  grid-column: 1;
+  grid-row: 1;
   flex-shrink: 0;
   width: 48px;
   height: 48px;
@@ -1803,11 +2023,13 @@
 }
 
 .docs-kb-home-title-wrap {
-  flex: 1;
-  min-width: 0;
+  display: contents;
 }
 
 .docs-kb-home-title {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
   font-family: var(--font-display);
   font-size: 34px;
   font-weight: 600;
@@ -1822,8 +2044,11 @@
   position: relative;
   display: inline-flex;
   align-items: center;
+  justify-self: start;
+  grid-column: 2;
+  grid-row: 2;
   gap: 4px;
-  margin-top: 10px;
+  margin-top: 4px;
 }
 
 .docs-kb-home-stats {
@@ -1878,6 +2103,8 @@
 .docs-kb-home-actions {
   display: flex;
   align-items: center;
+  grid-column: 3;
+  grid-row: 1;
   gap: 6px;
   flex-shrink: 0;
 }
@@ -1921,11 +2148,15 @@
 }
 
 .docs-kb-home-desc {
-  margin: 14px 0 0;
-  max-width: 60ch;
+  grid-column: 2 / -1;
+  grid-row: 3;
+  min-width: 0;
+  margin: 12px 0 0;
+  max-width: 62ch;
   font-size: var(--text-body);
   line-height: 1.75;
   color: var(--ink-muted-strong);
+  overflow-wrap: anywhere;
 }
 
 /* 一页纸：知识库封面放在一张白纸上，内边距对齐语雀的舒展留白 */
@@ -2166,8 +2397,29 @@
 .docs-toolbar-actions {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 6px;
   flex-shrink: 0;
+}
+
+/* 与知识库首页头同一套圆形描边图标按钮，三屏操作语言一致 */
+.docs-toolbar-actions .docs-icon-btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line-hair);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.docs-toolbar-actions .docs-icon-btn:hover,
+.docs-toolbar-actions .docs-icon-btn:focus-visible {
+  border-color: var(--line-soft);
+  background: var(--accent-wash);
+}
+
+.docs-toolbar-actions .docs-icon-btn.is-active {
+  border-color: var(--accent-ring);
+  color: var(--accent);
 }
 
 .docs-conflict-notice {
@@ -2272,7 +2524,7 @@
   }
 
   .docs-kb-home-head {
-    gap: 10px;
+    column-gap: 10px;
     margin-bottom: 20px;
   }
 
@@ -2338,11 +2590,22 @@
   .docs-kb-strip-item > .docs-menu-wrap {
     opacity: 1;
   }
+
+  /* 触屏没有键盘快捷键：收起键帽提示，把宽度还给输入内容 */
+  .docs-rail-search-kbd {
+    display: none;
+  }
+
+  .docs-rail-search .docs-filter-input {
+    padding-right: 32px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .docs-rail,
   .docs-tree-caret svg,
+  .docs-outline-toggle svg,
+  .docs-continue-arrow,
   .docs-kb-card {
     transition: none;
   }
@@ -2609,7 +2872,23 @@
 }
 
 .docs-editor-body {
+  position: relative;
   min-height: 320px;
+}
+
+/* 编辑态空正文占位：与阅读态正文同一排版度量，不拦截点击 */
+.docs-editor-placeholder {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  pointer-events: none;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.9;
+  letter-spacing: 0.01em;
+  color: var(--ink-muted);
+  opacity: 0.85;
 }
 
 .docs-wysiwyg {

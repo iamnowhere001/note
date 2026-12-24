@@ -9,8 +9,9 @@ import { searchTree, visibleKbs } from '../../domain/docs/kbView.ts';
 import { ancestorsOf } from '../../domain/docs/tree.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
 import type { DocsTreeUiState } from '../../hooks/useDocsTree.ts';
-import { IconArrowLeft, IconChevron, IconHome, IconList } from '../Icon.tsx';
+import { IconArrowLeft, IconChevron, IconClose, IconHome, IconList } from '../Icon.tsx';
 import { IconDocs, IconFold, IconLocate, IconPlus } from '../IconDocs.tsx';
+import { DocsFlatList } from './DocsFlatList.tsx';
 import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';
 import { DocsTree } from './DocsTree.tsx';
 
@@ -28,6 +29,7 @@ interface Props {
 
 function DocsRailInner({ kbs, docs, kb, view, currentDocId, treeState, actions, onNavigate, onOpenMove }: Props) {
   const [query, setQuery] = useState('');
+  const [railMode, setRailMode] = useState<'tree' | 'flat'>('tree');
   const scrollRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -83,6 +85,7 @@ function DocsRailInner({ kbs, docs, kb, view, currentDocId, treeState, actions, 
   const kbItems: DocsMenuItem[] = visible.map((k) => ({
     key: k.id,
     label: k.title,
+    meta: DOCS_COPY.docsKbDocCount(docs.filter((d) => d.kbId === k.id && d.deletedAt === null).length),
     icon: k.icon ?? '📘',
     radio: true,
     checked: k.id === kb.id,
@@ -147,6 +150,32 @@ function DocsRailInner({ kbs, docs, kb, view, currentDocId, treeState, actions, 
     });
   }, [currentDocId, docs, treeState]);
 
+  // 目录行整行点击打开「目录 / 全部文档」菜单：目录＝层级目录树并进入目录页；全部文档＝左栏平铺全部文档
+  const dirItems: DocsMenuItem[] = [
+    {
+      key: 'toc',
+      label: DOCS_COPY.docsKbNavToc,
+      icon: <IconList size={14} />,
+      radio: true,
+      checked: railMode === 'tree',
+      onSelect: () => {
+        setRailMode('tree');
+        if (view !== 'toc') onNavigate(docsKbHash(kb.id, 'toc'));
+      },
+    },
+    {
+      key: 'all',
+      label: DOCS_COPY.docsAllDocs,
+      icon: <IconDocs size={14} />,
+      radio: true,
+      checked: railMode === 'flat',
+      onSelect: () => setRailMode('flat'),
+    },
+  ];
+
+  const showFold = railMode === 'tree' && canToggleFold;
+  const hasActions = currentDocId !== null || showFold;
+
   return (
     <div className="docs-rail-inner">
       <div className="docs-rail-top">
@@ -193,8 +222,14 @@ function DocsRailInner({ kbs, docs, kb, view, currentDocId, treeState, actions, 
             className="field docs-filter-input"
           />
           {query.length > 0 ? (
-            <button type="button" className="docs-filter-clear" onClick={() => setQuery('')}>
-              {DOCS_COPY.docsKbSearchClear}
+            <button
+              type="button"
+              className="docs-filter-clear docs-rail-search-clear"
+              aria-label={DOCS_COPY.docsKbSearchClear}
+              title={DOCS_COPY.docsKbSearchClear}
+              onClick={() => setQuery('')}
+            >
+              <IconClose size={12} />
             </button>
           ) : (
             <span className="kbd docs-rail-search-kbd" aria-hidden="true" title={DOCS_COPY.docsKbSearchShortcut(mod)}>
@@ -236,41 +271,50 @@ function DocsRailInner({ kbs, docs, kb, view, currentDocId, treeState, actions, 
           {DOCS_COPY.docsKbNavHome}
         </a>
         <div className="docs-rail-nav-row">
-          <a
-            href={docsKbHash(kb.id, 'toc')}
-            className={`docs-rail-nav-item${view === 'toc' ? ' is-active' : ''}`}
-            aria-current={view === 'toc' ? 'page' : undefined}
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigate(docsKbHash(kb.id, 'toc'));
-            }}
-          >
-            <IconList size={15} />
-            {DOCS_COPY.docsKbNavToc}
-            <span className="docs-rail-count">{docCount}</span>
-          </a>
-          <div className="docs-rail-nav-actions">
-            <button
-              type="button"
-              className="docs-rail-nav-action"
-              aria-label={DOCS_COPY.docsLocateCurrent}
-              title={DOCS_COPY.docsLocateCurrent}
-              disabled={currentDocId === null}
-              onClick={locateCurrent}
-            >
-              <IconLocate size={15} />
-            </button>
-            <button
-              type="button"
-              className="docs-rail-nav-action"
-              aria-label={allCollapsed ? DOCS_COPY.docsExpandAll : DOCS_COPY.docsCollapseAll}
-              title={allCollapsed ? DOCS_COPY.docsExpandAll : DOCS_COPY.docsCollapseAll}
-              disabled={!canToggleFold}
-              onClick={toggleFoldAll}
-            >
-              <IconFold size={15} />
-            </button>
-          </div>
+          <DocsMenu
+            items={dirItems}
+            label={railMode === 'flat' ? DOCS_COPY.docsAllDocs : DOCS_COPY.docsKbNavToc}
+            menuLabel={DOCS_COPY.docsKbNavToc}
+            align="start"
+            width={188}
+            itemHeight={44}
+            menuClassName="docs-rail-dir-menu"
+            className="docs-rail-dir-wrap"
+            triggerClassName={`docs-rail-nav-item docs-rail-dir-trigger${railMode === 'tree' && view === 'toc' ? ' is-active' : ''}${hasActions ? ' has-actions' : ''}`}
+            trigger={
+              <>
+                {railMode === 'flat' ? <IconDocs size={15} /> : <IconList size={15} />}
+                <span className="docs-rail-dir-label">{railMode === 'flat' ? DOCS_COPY.docsAllDocs : DOCS_COPY.docsKbNavToc}</span>
+                <span className="docs-rail-count">{docCount}</span>
+              </>
+            }
+          />
+          {hasActions ? (
+            <div className="docs-rail-nav-actions">
+              {currentDocId !== null ? (
+                <button
+                  type="button"
+                  className="docs-rail-nav-action"
+                  aria-label={DOCS_COPY.docsLocateCurrent}
+                  title={DOCS_COPY.docsLocateCurrent}
+                  onClick={locateCurrent}
+                >
+                  <IconLocate size={15} />
+                </button>
+              ) : null}
+              {showFold ? (
+                <button
+                  type="button"
+                  className="docs-rail-nav-action"
+                  aria-label={allCollapsed ? DOCS_COPY.docsExpandAll : DOCS_COPY.docsCollapseAll}
+                  title={allCollapsed ? DOCS_COPY.docsExpandAll : DOCS_COPY.docsCollapseAll}
+                  onClick={toggleFoldAll}
+                >
+                  <IconFold size={15} />
+                </button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </nav>
 
@@ -279,7 +323,9 @@ function DocsRailInner({ kbs, docs, kb, view, currentDocId, treeState, actions, 
         className="docs-tree-scroll"
         onScroll={(e) => treeState.setScrollTop(Math.round(e.currentTarget.scrollTop))}
       >
-        {search && search.visible.size === 0 ? (
+        {railMode === 'flat' ? (
+          <DocsFlatList kbId={kb.id} docs={docs} currentDocId={currentDocId} query={query} onNavigate={onNavigate} />
+        ) : search && search.visible.size === 0 ? (
           <div className="docs-tree-empty" role="status">
             <p className="docs-tree-empty-title">{DOCS_COPY.docsKbSearchEmpty}</p>
           </div>

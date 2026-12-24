@@ -39,6 +39,8 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
 
     await expect(page.getByText(DOCS_COPY.docsKbHomeEmpty)).toBeVisible();
     await expect(page.getByText('0 篇文档 · 0 字')).toBeVisible();
+    // 未选中文档时目录行不显示「定位当前文档」
+    await expect(page.getByRole('button', { name: DOCS_COPY.docsLocateCurrent })).toHaveCount(0);
 
     await newRootDoc(page);
     await expect(page.getByRole('heading', { name: DOCS_COPY.docsUnnamed })).toBeVisible();
@@ -55,13 +57,18 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     await expect(child).toHaveCount(1);
     await renameDoc(page, DOCS_COPY.docsUnnamed, '小节');
 
-    // 目录行「定位当前文档」：文档页可用并滚回当前行
-    await expect(page.getByRole('button', { name: DOCS_COPY.docsLocateCurrent })).toBeEnabled();
+    // 目录行「定位当前文档」：仅选中文档时出现，点击滚回当前行
+    await expect(page.getByRole('button', { name: DOCS_COPY.docsLocateCurrent })).toBeVisible();
     await page.getByRole('button', { name: DOCS_COPY.docsLocateCurrent }).click();
 
-    // 目录页与知识库首页
-    await page.locator('.docs-rail-nav-item', { hasText: DOCS_COPY.docsKbNavToc }).click();
+    // 目录行整行点击打开「目录 / 全部文档」菜单，选「目录」进入目录页
+    await page.getByRole('button', { name: DOCS_COPY.docsKbNavToc, exact: true }).click();
+    const dirMenu = page.getByRole('menu', { name: DOCS_COPY.docsKbNavToc });
+    await expect(dirMenu.getByRole('menuitemradio', { name: DOCS_COPY.docsKbNavToc })).toHaveAttribute('aria-checked', 'true');
+    await expect(dirMenu.getByRole('menuitemradio', { name: DOCS_COPY.docsAllDocs })).toHaveAttribute('aria-checked', 'false');
+    await dirMenu.getByRole('menuitemradio', { name: DOCS_COPY.docsKbNavToc }).click();
     await expect(page).toHaveURL(/\/toc$/);
+    await expect(page.getByRole('button', { name: DOCS_COPY.docsLocateCurrent })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: DOCS_COPY.docsTocTitle })).toBeVisible();
     await expect(page.getByText(DOCS_COPY.docsTocSummary(2))).toBeVisible();
     await expect(page.locator('.docs-kb-toc-row')).toHaveCount(2);
@@ -79,6 +86,19 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     await expect(tree.locator('[data-doc-row]')).toHaveCount(1);
     await page.getByRole('button', { name: DOCS_COPY.docsExpandAll }).click();
     await expect(tree.locator('[data-doc-row]')).toHaveCount(2);
+
+    // 目录行切到「全部文档」：左栏平铺全部文档，不再显示折叠按钮；切回目录后进入目录页
+    await page.getByRole('button', { name: DOCS_COPY.docsKbNavToc, exact: true }).click();
+    await page.getByRole('menu', { name: DOCS_COPY.docsKbNavToc }).getByRole('menuitemradio', { name: DOCS_COPY.docsAllDocs }).click();
+    const flat = page.locator('.docs-flat-list');
+    await expect(flat.locator('.docs-flat-row')).toHaveCount(2);
+    await expect(page.getByRole('tree', { name: DOCS_COPY.docsTreeLabel })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: DOCS_COPY.docsCollapseAll })).toHaveCount(0);
+    await page.getByRole('button', { name: DOCS_COPY.docsAllDocs, exact: true }).click();
+    await expect(page.getByRole('menu', { name: DOCS_COPY.docsKbNavToc }).getByRole('menuitemradio', { name: DOCS_COPY.docsAllDocs })).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('menu', { name: DOCS_COPY.docsKbNavToc }).getByRole('menuitemradio', { name: DOCS_COPY.docsKbNavToc }).click();
+    await expect(page).toHaveURL(/\/toc$/);
+    await expect(page.getByRole('tree', { name: DOCS_COPY.docsTreeLabel })).toContainText('第一章');
     expect(errors).toEqual([]);
   });
 
@@ -258,7 +278,8 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     await expect(page.locator('.docs-kb-dir .docs-kb-toc-row')).toHaveCount(2);
 
     // 目录页保持平铺全展开（无折叠按钮）
-    await page.locator('.docs-rail-nav-item', { hasText: DOCS_COPY.docsKbNavToc }).click();
+    await page.getByRole('button', { name: DOCS_COPY.docsKbNavToc, exact: true }).click();
+    await page.getByRole('menu', { name: DOCS_COPY.docsKbNavToc }).getByRole('menuitemradio', { name: DOCS_COPY.docsKbNavToc }).click();
     await expect(page).toHaveURL(/\/toc$/);
     await expect(page.locator('.docs-kb-dir-list .docs-kb-toc-row')).toHaveCount(2);
     await expect(page.locator('.docs-kb-dir-caret:not(.is-spacer)')).toHaveCount(0);
