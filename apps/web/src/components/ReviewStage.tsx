@@ -22,6 +22,8 @@ interface Props {
   onSkip: () => void;
   /** 写一句回应：由上层落成带 @ 提及的新笔记并记为已回顾 */
   onReply: (text: string) => void;
+  /** 这张卡上一条还没回应的旧问句（R8 问句台账；关总开关时上层只给卡内问句） */
+  oldQuestion?: string | null;
   onJump: (index: number) => void;
   onLocate: (id: string) => void;
   onTag: (name: string) => void;
@@ -47,6 +49,7 @@ export function ReviewStage({
   onNext,
   onSkip,
   onReply,
+  oldQuestion,
   onJump,
   onLocate,
   onTag,
@@ -232,6 +235,13 @@ export function ReviewStage({
           </button>
         </footer>
       </article>
+
+      {oldQuestion ? (
+        <p className="review-old-question">
+          {COPY.reviewOldQuestionPrefix}
+          <span className="review-old-question-text">{oldQuestion}</span>
+        </p>
+      ) : null}
 
       {replyOpen && (
         <div className="review-reply">

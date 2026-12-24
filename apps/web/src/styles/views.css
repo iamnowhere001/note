@@ -1212,6 +1212,17 @@
   }
 
   /* 写一句回应与跳过（ADR-0039）：默认收起，避免打断「一次一张」的阅读 */
+  .review-old-question {
+    margin: 0 0 10px;
+    color: var(--ink-muted);
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+
+  .review-old-question-text {
+    color: var(--ink);
+  }
+
   .review-reply {
     margin: 12px 4px 0;
     padding: 12px 14px;

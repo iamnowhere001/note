@@ -13,6 +13,19 @@ import {
 } from '../domain/review/reviewPrefs.ts';
 import { pickReviewIds } from '../domain/review/reviewRhythm.ts';
 import { buildReviewReply, reviewEmptyInfo, summarizeReview } from '../domain/review/reviewSession.ts';
+import { readAnnotationQuestions } from '../domain/ai/annotation.ts';
+import { readLlmEnabled } from '../domain/prefs/llmPrefs.ts';
+import {
+  annotationQuestions,
+  markQuestionAnswered,
+  memoQuestions,
+  mergeQuestions,
+  readQuestions,
+  unansweredForNote,
+  visibleQuestions,
+  writeQuestions,
+  type RecallQuestion,
+} from '../domain/recall/questions.ts';
 import { appendRecallEvent, makeRecallEvent } from '../domain/recall/events.ts';
 import { dateKey, filterReviewScope, type NoteView } from '../domain/notes/view.ts';
 import type { NoteActions } from '../types.ts';
@@ -38,6 +51,7 @@ export function ReviewView({ notes, now, userKey, onLocate, onCreate, ...actions
   const [direction, setDirection] = useState<ReviewDirection>('none');
   const [doneReply, setDoneReply] = useState('');
   const [doneReplied, setDoneReplied] = useState(false);
+  const [questions, setQuestions] = useState<RecallQuestion[]>([]);
   const stageRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef<HTMLElement>(null);
   /** 本次进入页面已记过「看过」的卡片（同一张在同一天不重复写事件与已回顾日期） */
@@ -81,8 +95,21 @@ export function ReviewView({ notes, now, userKey, onLocate, onCreate, ...actions
     seenRef.current = new Set();
   }, [chosenKey]);
 
+  // 问句台账（R8）：卡内问句始终收；模型批注一问只在总开关开启时读，关掉后不读不显示
+  const llmEnabled = readLlmEnabled();
+  useEffect(() => {
+    const incoming = memoQuestions(notes);
+    if (llmEnabled) incoming.push(...annotationQuestions(readAnnotationQuestions()));
+    setQuestions((prev) => {
+      const merged = mergeQuestions(prev.length > 0 ? prev : readQuestions(), incoming);
+      writeQuestions(merged);
+      return merged;
+    });
+  }, [notes, chosenKey, llmEnabled]);
+
   const current = chosen.length === 0 ? null : (chosen[Math.min(index, chosen.length - 1)] ?? null);
   const currentId = current?.id ?? null;
+  const currentQuestion = currentId ? unansweredForNote(visibleQuestions(questions, llmEnabled), currentId) : null;
   const summary = useMemo(() => summarizeReview(chosen, now), [chosen, now]);
 
   // 明确回看才算「已看过」（ADR-0039）：翻到卡片本身不再记录；按下一张 / 写完回应才记节律与今日已回顾
@@ -152,6 +179,13 @@ export function ReviewView({ notes, now, userKey, onLocate, onCreate, ...actions
       onCreate(content);
       markSeen(current.id);
       appendRecallEvent(makeRecallEvent('review_reply', now, { noteId: current.id }));
+      if (currentQuestion) {
+        setQuestions((prev) => {
+          const next = markQuestionAnswered(prev, currentQuestion.id, now);
+          writeQuestions(next);
+          return next;
+        });
+      }
       if (index >= chosen.length - 1) setFinished(true);
       else {
         setDirection('next');
@@ -159,7 +193,7 @@ export function ReviewView({ notes, now, userKey, onLocate, onCreate, ...actions
       }
       scrollToStage();
     },
-    [chosen.length, current, index, markSeen, now, onCreate, scrollToStage],
+    [chosen.length, current, currentQuestion, index, markSeen, now, onCreate, scrollToStage],
   );
 
   const submitDoneReply = useCallback(() => {
@@ -323,6 +357,7 @@ export function ReviewView({ notes, now, userKey, onLocate, onCreate, ...actions
             onNext={goNext}
             onSkip={skip}
             onReply={reply}
+            oldQuestion={currentQuestion?.text ?? null}
             onJump={jump}
             onLocate={onLocate}
             onTag={actions.onTag}

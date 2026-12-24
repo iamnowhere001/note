@@ -461,3 +461,20 @@ export function markAnnotationNoticeSeen(storage: AnnotationStorage | null = def
     // 写不进去就下次再提示一次，不影响功能
   }
 }
+/** 扫描本机批注缓存里以问号收尾的一问（R8 问句台账；只在总开关开启时由调用方读取，不触发任何请求） */
+export function readAnnotationQuestions(
+  storage: AnnotationStorage | null = defaultStorage(),
+): Array<{ noteId: string; text: string; at: number }> {
+  const out: Array<{ noteId: string; text: string; at: number }> = [];
+  if (!storage || typeof storage.key !== 'function') return out;
+  for (const key of eachCacheKey(storage)) {
+    const rest = key.slice(ANNOTATION_CACHE_PREFIX.length);
+    if (rest.startsWith('pair.')) continue;
+    const noteId = rest.split('.')[0];
+    if (!noteId) continue;
+    const entry = readEntryAt(storage, key);
+    if (!entry || !looksLikeQuestion(entry.text)) continue;
+    out.push({ noteId, text: entry.text, at: entry.at });
+  }
+  return out;
+}

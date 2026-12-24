@@ -46,6 +46,7 @@ export const COPY = {
   reviewReplyPlaceholder: '写一句此刻想到的……',
   reviewReplySubmit: '记下',
   reviewReplyCancel: '收起',
+  reviewOldQuestionPrefix: '上次你在这里问过：',
   reviewDoneReplyTitle: '为今天这批写一句',
   reviewDoneReplyDone: '已记下。它会留在你的时间线里。',
   reviewKeysHint: '翻看',
