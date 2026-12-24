@@ -30,4 +30,7 @@
 
 ## 实际改动与偏差
 
+
+
 （收尾时填写）
+新增 domain/docs/outline.ts 与 imageState.ts 纯函数（pickHeadingTarget/pickActiveHeading/imagePhase）；inline 卡片引用支持 @[] 兼容与已删弱样式，独占段落 ![标题](note:) 渲染 NoteEmbed 只读卡片（摘要/标签/时间，实时读本地笔记，已删占位）；doc: 内链按本地库解析并破链降级；标题锚点滚动聚焦高亮；DocsOutline 滚动高亮/平滑滚动/reduced-motion/折叠记 docs_outline_open；DocImage 改走图片状态机；文档测试 49 项 + 全量 check/guards/docs-facts/budget 全绿。
