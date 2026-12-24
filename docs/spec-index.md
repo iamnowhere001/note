@@ -31,7 +31,7 @@
 | 性能与质量目标 | §8（952） | E7、`scripts/verify/budget.mjs` |
 | 里程碑与成本 | §9.1（983）、§9.2（999）、§9.3（1013） | `docs/tasks/README.md`、`ROADMAP.md` |
 | 已确认决策与下一步 | §10（1035） | ADR-0024、ADR-0025、ADR-0026 |
-| 知识库文档（文档区边界、数据/同步、渲染与粘贴、编辑器与写作模式） | §1.1（88）、§3.1（143）、§6.1（649）、§7（933） | `docs/design/knowledge-base-docs.md`、`docs/design/knowledge-base-docs-experience.md`、ADR-0049–0052（已落 0049–0051） |
+| 知识库文档（文档区边界、数据/同步、渲染与粘贴、编辑器与写作模式） | §1.1（88）、§3.1（143）、§5.6（533）、§6.1（649）、§7（933）、§8（952） | `docs/design/knowledge-base-docs.md`、`docs/design/knowledge-base-docs-experience.md`、ADR-0049–0052 |
 
 ## 历史归档（只读，不再更新）
 

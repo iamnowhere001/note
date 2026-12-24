@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M65-04](archive/M65-04-kb-docs-editor-writing.md) | 决策卡：编辑器选型、保真契约与写作模式（ADR-0052） | 已完成 |
 | [M65-03](archive/M65-03-kb-docs-render-paste.md) | 决策卡：文档渲染管线与粘贴/复制安全边界（ADR-0051） | 已完成 |
 | [M65-02](archive/M65-02-kb-docs-data-sync.md) | 决策卡：知识库文档数据模型与同步协议（ADR-0050） | 已完成 |
 | [M65-01](archive/M65-01-kb-docs-charter.md) | 决策卡：知识库文档为一等实体与粘贴规则修订（ADR-0049） | 已完成 |
