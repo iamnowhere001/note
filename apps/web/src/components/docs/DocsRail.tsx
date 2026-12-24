@@ -1,5 +1,5 @@
 /** 知识库左栏（M68-01 / 优化方案 P0-4）：返回总览、知识库切换器、库内搜索（⌘J）、新建文档、首页/目录导航、排序菜单与文档树。 */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { DocsStore, LocalDoc, LocalKb } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash, docsKbHash } from '../../app/router.ts';
@@ -36,7 +36,7 @@ const SORT_LABEL: Record<DocsSortKey, string> = {
   created: DOCS_COPY.docsSortCreated,
 };
 
-export function DocsRail({ store, kbs, docs, kb, view, currentDocId, treeState, actions, onNavigate, onOpenMove }: Props) {
+function DocsRailInner({ store, kbs, docs, kb, view, currentDocId, treeState, actions, onNavigate, onOpenMove }: Props) {
   const [query, setQuery] = useState('');
   const [sortKey, setSortKey] = useState<DocsSortKey>(() => readDocsSortKey(store, kb.id));
   const [dialog, setDialog] = useState(false);
@@ -261,3 +261,5 @@ export function DocsRail({ store, kbs, docs, kb, view, currentDocId, treeState, 
     </div>
   );
 }
+
+export const DocsRail = memo(DocsRailInner);

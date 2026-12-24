@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LocalDoc } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsKbHash } from '../../app/router.ts';
-import { useDocsSnapshot } from '../../hooks/useDocsStore.ts';
+import type { DocsSnapshot } from '../../hooks/useDocsStore.ts';
 import { useDocsTree } from '../../hooks/useDocsTree.ts';
 import { useNotesSnapshot } from '../../hooks/useNotesSnapshot.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
@@ -17,6 +17,7 @@ import { KbToc } from './KbToc.tsx';
 
 interface Props {
   store: WebNoteStore;
+  snap: DocsSnapshot;
   version: number;
   kbId: string;
   docId: string | null;
@@ -27,8 +28,7 @@ interface Props {
   refresh?: () => void;
 }
 
-export function KbPage({ store, version, kbId, docId, heading, view, actions, onNavigate, refresh }: Props) {
-  const snap = useDocsSnapshot(store, version);
+export function KbPage({ store, snap, version, kbId, docId, heading, view, actions, onNavigate, refresh }: Props) {
   const notes = useNotesSnapshot(store, version);
   const treeState = useDocsTree(store, kbId);
   const [moveDoc, setMoveDoc] = useState<LocalDoc | null>(null);

@@ -1,5 +1,5 @@
 /** 知识库首页（M68-01 / 优化方案 P0-2、P0-3）：知识库头（置顶/编辑/更多/统计 ⓘ）+ 最近编辑 ≤3 + 可折叠整库目录 + 空态。 */
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import type { DocsStore, LocalDoc, LocalKb } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash } from '../../app/router.ts';
@@ -20,7 +20,7 @@ interface Props {
   onNavigate: (hash: string) => void;
 }
 
-export function KbHome({ store, kb, docs, actions, onNavigate }: Props) {
+function KbHomeInner({ store, kb, docs, actions, onNavigate }: Props) {
   const [dialog, setDialog] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
@@ -195,3 +195,5 @@ export function KbHome({ store, kb, docs, actions, onNavigate }: Props) {
     </div>
   );
 }
+
+export const KbHome = memo(KbHomeInner);

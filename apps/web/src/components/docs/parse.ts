@@ -88,6 +88,8 @@ export function plainTextOfTree(tree: MdNode): string {
 
 /** 兼容旧写法 `@[摘要](note:<id>)`：按行改写成标准链接；代码围栏内原样保留 */
 export function normalizeLegacyNoteRefs(source: string): string {
+  // 绝大多数文档不含旧引用语法：整篇仍逐行扫描没有意义，直接原样返回
+  if (!source.includes('@[')) return source;
   let fence: { char: string; len: number } | null = null;
   return source
     .split('\n')
@@ -106,6 +108,28 @@ export function normalizeLegacyNoteRefs(source: string): string {
     .join('\n');
 }
 
+/** 按文档 id 缓存最近解析结果：切回未改动文档或阅读/编辑互切时不再整篇重解析（仅保留最近 2 篇，AST 内存有界） */
+const parseCache = new Map<string, { content: string; parsed: ParsedDoc }>();
+const PARSE_CACHE_LIMIT = 2;
+
+export function parseDocCached(docId: string, source: string): ParsedDoc {
+  const hit = parseCache.get(docId);
+  if (hit && hit.content === source) {
+    parseCache.delete(docId);
+    parseCache.set(docId, hit);
+    return hit.parsed;
+  }
+  const parsed = parseDoc(source);
+  parseCache.delete(docId);
+  parseCache.set(docId, { content: source, parsed });
+  while (parseCache.size > PARSE_CACHE_LIMIT) {
+    const oldest = parseCache.keys().next().value;
+    if (oldest === undefined) break;
+    parseCache.delete(oldest);
+  }
+  return parsed;
+}
+
 export function parseDoc(source: string): ParsedDoc {
   const raw = processor.runSync(processor.parse(normalizeLegacyNoteRefs(source))) as unknown;
   if (!isNode(raw)) throw new Error('markdown parse failed');
@@ -115,6 +139,7 @@ export function parseDoc(source: string): ParsedDoc {
   const toc: TocEntry[] = [];
   const definitions = new Map<string, { url: string; title: string | null }>();
   const footnoteDefs: string[] = [];
+  const footnoteSeen = new Set<string>();
 
   const visit = (node: MdNode): void => {
     if (node.type === 'heading') {
@@ -125,7 +150,10 @@ export function parseDoc(source: string): ParsedDoc {
     } else if (node.type === 'definition' && typeof node.identifier === 'string' && typeof node.url === 'string') {
       definitions.set(node.identifier.toLowerCase(), { url: node.url, title: node.title ?? null });
     } else if (node.type === 'footnoteDefinition' && typeof node.identifier === 'string') {
-      if (!footnoteDefs.includes(node.identifier)) footnoteDefs.push(node.identifier);
+      if (!footnoteSeen.has(node.identifier)) {
+        footnoteSeen.add(node.identifier);
+        footnoteDefs.push(node.identifier);
+      }
     }
     for (const child of asChildren(node)) visit(child);
   };

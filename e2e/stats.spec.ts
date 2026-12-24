@@ -76,4 +76,18 @@ test.describe('统计模块（M21-01）', () => {
     await expect.poll(() => page.url()).toContain('#/date/');
     await expect(page.locator('.memo-item')).toHaveCount(1);
   });
+
+  test('侧栏总账三数可点进记录统计，热力不再显示冗余小标题', async ({ page }) => {
+    await waitReady(page);
+    const sidebar = page.locator('.sidebar');
+    await expect(sidebar.getByText(COPY.sideHeatTitle, { exact: true })).toHaveCount(0);
+    await expect(sidebar.getByText(COPY.sideHeatHint, { exact: true })).toHaveCount(0);
+    const statsBtn = sidebar.locator('.side-stats');
+    await expect(statsBtn).toContainText(COPY.statCards);
+    await expect(statsBtn).toContainText(COPY.tagsTitle);
+    await expect(statsBtn).toContainText(COPY.statDays);
+    await statsBtn.getByText(COPY.statCards, { exact: true }).click();
+    await expect.poll(() => page.url()).toContain('#/stats');
+    await expect(page.locator('.page-title')).toHaveText(COPY.navStats);
+  });
 });

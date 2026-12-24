@@ -222,21 +222,20 @@ export function softDeleteDoc(store: DocsWriteStore, docId: string, raw?: WriteC
     if (s.id === cur.id) replaced.push(...children);
     else replaced.push(s);
   }
-  const orderChanged = new Set<string>();
+  const targetOrder = new Map<string, number>();
   replaced.forEach((d, i) => {
     const order = (i + 1) * 1024;
-    if (d.parentId !== cur.parentId || d.sortOrder !== order) orderChanged.add(d.id);
+    if (d.parentId !== cur.parentId || d.sortOrder !== order) targetOrder.set(d.id, order);
   });
-  let deleted: LocalDoc | null = null;
-  const next: LocalDoc = { ...cur, deletedAt: ctx.now, updatedAt: ctx.now, dirty: true, localEditSeq: cur.localEditSeq + 1 };
-  deleted = writeDoc(store, next, ctx);
+  const deleted = writeDoc(store, { ...cur, deletedAt: ctx.now, updatedAt: ctx.now, dirty: true, localEditSeq: cur.localEditSeq + 1 }, ctx);
   for (const d of replaced) {
-    if (!orderChanged.has(d.id)) continue;
+    const order = targetOrder.get(d.id);
+    if (order === undefined) continue;
     const child = store.getDoc(d.id);
     if (!child) continue;
     writeDoc(
       store,
-      { ...child, parentId: cur.parentId, sortOrder: (replaced.indexOf(d) + 1) * 1024, updatedAt: ctx.now, dirty: true, localEditSeq: child.localEditSeq + 1 },
+      { ...child, parentId: cur.parentId, sortOrder: order, updatedAt: ctx.now, dirty: true, localEditSeq: child.localEditSeq + 1 },
       ctx,
     );
   }

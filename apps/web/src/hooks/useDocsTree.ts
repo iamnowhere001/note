@@ -1,5 +1,5 @@
 /** 文档树展开状态与滚动位置（按知识库记 local_meta，M68-01）。 */
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DocsStore } from '@note/sync';
 import { readDocsTreeState, writeDocsTreeState } from '../domain/docs/prefs.ts';
 
@@ -12,67 +12,95 @@ export interface DocsTreeUiState {
   setScrollTop: (top: number) => void;
 }
 
-interface UiSnapshot {
-  expanded: Set<string>;
-  scrollTop: number;
-}
+/** 滚动停止后写盘延迟：滚动事件只改 ref，不触发重渲染，避免整页（含正文）每帧重算 */
+const SCROLL_PERSIST_MS = 200;
 
 export function useDocsTree(store: DocsStore, kbId: string): DocsTreeUiState {
-  const [state, setState] = useState<UiSnapshot>(() => {
+  const initial = useRef<{ expanded: Set<string>; scrollTop: number } | null>(null);
+  if (initial.current === null) {
     const saved = readDocsTreeState(store, kbId);
-    return { expanded: new Set(saved.expanded), scrollTop: saved.scrollTop ?? 0 };
-  });
+    initial.current = { expanded: new Set(saved.expanded), scrollTop: saved.scrollTop ?? 0 };
+  }
+  const [expanded, setExpandedState] = useState<Set<string>>(initial.current.expanded);
+  const expandedRef = useRef(expanded);
+  const scrollRef = useRef(initial.current.scrollTop);
+  const scrollTimer = useRef<number | null>(null);
 
-  const update = useCallback(
-    (fn: (prev: UiSnapshot) => UiSnapshot) => {
-      setState((prev) => {
-        const next = fn(prev);
-        if (next === prev) return prev;
-        writeDocsTreeState(store, kbId, { expanded: [...next.expanded], scrollTop: next.scrollTop });
-        return next;
-      });
+  const persist = useCallback(() => {
+    writeDocsTreeState(store, kbId, { expanded: [...expandedRef.current], scrollTop: scrollRef.current });
+  }, [store, kbId]);
+
+  const commit = useCallback(
+    (next: Set<string>) => {
+      if (next === expandedRef.current) return;
+      expandedRef.current = next;
+      setExpandedState(next);
+      if (scrollTimer.current !== null) {
+        window.clearTimeout(scrollTimer.current);
+        scrollTimer.current = null;
+      }
+      persist();
     },
-    [kbId, store],
+    [persist],
   );
 
   const toggle = useCallback(
     (id: string) => {
-      update((prev) => {
-        const expanded = new Set(prev.expanded);
-        if (expanded.has(id)) expanded.delete(id);
-        else expanded.add(id);
-        return { expanded, scrollTop: prev.scrollTop };
-      });
+      const prev = expandedRef.current;
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      commit(next);
     },
-    [update],
+    [commit],
   );
 
   const expand = useCallback(
     (ids: readonly string[]) => {
       if (ids.length === 0) return;
-      update((prev) => {
-        if (ids.every((id) => prev.expanded.has(id))) return prev;
-        const expanded = new Set(prev.expanded);
-        for (const id of ids) expanded.add(id);
-        return { expanded, scrollTop: prev.scrollTop };
-      });
+      const prev = expandedRef.current;
+      if (ids.every((id) => prev.has(id))) return;
+      const next = new Set(prev);
+      for (const id of ids) next.add(id);
+      commit(next);
     },
-    [update],
+    [commit],
   );
 
   const setExpanded = useCallback(
     (ids: Iterable<string>) => {
-      update((prev) => ({ expanded: new Set(ids), scrollTop: prev.scrollTop }));
+      commit(new Set(ids));
     },
-    [update],
+    [commit],
   );
 
   const setScrollTop = useCallback(
     (top: number) => {
-      update((prev) => (prev.scrollTop === top ? prev : { expanded: prev.expanded, scrollTop: top }));
+      if (scrollRef.current === top) return;
+      scrollRef.current = top;
+      if (scrollTimer.current !== null) window.clearTimeout(scrollTimer.current);
+      scrollTimer.current = window.setTimeout(() => {
+        scrollTimer.current = null;
+        persist();
+      }, SCROLL_PERSIST_MS);
     },
-    [update],
+    [persist],
   );
 
-  return { expanded: state.expanded, toggle, expand, setExpanded, scrollTop: state.scrollTop, setScrollTop };
+  // 卸载或切换知识库时补写尚未落盘的滚动位置
+  useEffect(
+    () => () => {
+      if (scrollTimer.current !== null) {
+        window.clearTimeout(scrollTimer.current);
+        scrollTimer.current = null;
+        persist();
+      }
+    },
+    [persist],
+  );
+
+  return useMemo(
+    () => ({ expanded, toggle, expand, setExpanded, scrollTop: scrollRef.current, setScrollTop }),
+    [expanded, toggle, expand, setExpanded, setScrollTop],
+  );
 }

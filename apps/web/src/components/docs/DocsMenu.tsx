@@ -16,7 +16,8 @@ export interface DocsMenuItem {
 }
 
 interface Props {
-  items: DocsMenuItem[];
+  /** 菜单项；传函数时仅在展开后生成，树行等高频渲染场景避免空转构建菜单项与图标 */
+  items: DocsMenuItem[] | (() => DocsMenuItem[]);
   /** 触发按钮的 aria-label */
   label: string;
   menuLabel?: string;
@@ -42,7 +43,8 @@ export function DocsMenu({
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const height = items.length * ITEM_HEIGHT + 12;
+  const list = open ? (typeof items === 'function' ? items() : items) : null;
+  const height = (list?.length ?? 0) * ITEM_HEIGHT + 12;
   const menuWidth = typeof window === 'undefined' ? width : Math.min(width, window.innerWidth - 16);
 
   const close = useCallback((returnFocus: boolean) => {
@@ -95,7 +97,7 @@ export function DocsMenu({
             onKeyDown={onKeyDown}
             onClick={(e) => e.stopPropagation()}
           >
-            {items.map((item) => (
+            {(list ?? []).map((item) => (
               <button
                 key={item.key}
                 type="button"

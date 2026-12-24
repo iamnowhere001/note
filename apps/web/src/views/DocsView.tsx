@@ -60,6 +60,7 @@ export function DocsView({ store, version, kbId, docId, heading, docsToc = false
       <KbPage
         key={kbId}
         store={store}
+        snap={snap}
         version={version}
         kbId={kbId}
         docId={docId}

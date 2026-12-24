@@ -1,5 +1,5 @@
 /** 知识库目录页（M68-01 / P0-2）：平铺全展开清单（无折叠、无「最近编辑」），与首页共用行组件。 */
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import type { LocalDoc, LocalKb } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { tocRows } from '../../domain/docs/kbView.ts';
@@ -11,7 +11,7 @@ interface Props {
   onNavigate: (hash: string) => void;
 }
 
-export function KbToc({ kb, docs, onNavigate }: Props) {
+function KbTocInner({ kb, docs, onNavigate }: Props) {
   const rows = useMemo(
     () => tocRows(docs, kb.id).map(({ doc, indent }) => ({ doc, indent, hasChildren: false })),
     [docs, kb.id],
@@ -32,3 +32,5 @@ export function KbToc({ kb, docs, onNavigate }: Props) {
     </div>
   );
 }
+
+export const KbToc = memo(KbTocInner);

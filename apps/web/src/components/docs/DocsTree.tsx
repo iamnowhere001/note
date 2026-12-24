@@ -1,28 +1,14 @@
 /** 文档树（M68-01）：键盘 roving、拖拽落点 before/after/inside、悬停 500ms 展开、行内重命名与删除确认、节点菜单。 */
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { LocalDoc } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash } from '../../app/router.ts';
-import { sortedTree, type DocsSortKey } from '../../domain/docs/kbView.ts';
+import { sortedTree } from '../../domain/docs/kbView.ts';
 import { canMoveDoc, siblingsOf, type DocTreeNode, type DropPosition } from '../../domain/docs/tree.ts';
-import type { DocsActions } from '../../hooks/useDocsActions.ts';
-import type { DocsTreeUiState } from '../../hooks/useDocsTree.ts';
 import { IconChevron, IconEdit, IconLink, IconMore, IconMove, IconPin, IconTrash } from '../Icon.tsx';
 import { IconPlus } from '../IconDocs.tsx';
 import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';
-
-interface Props {
-  kbId: string;
-  docs: readonly LocalDoc[];
-  sortKey: DocsSortKey;
-  currentDocId: string | null;
-  /** 搜索时仅显示命中 + 祖先链（自动展开）；null = 非搜索 */
-  visibleIds: Set<string> | null;
-  treeState: DocsTreeUiState;
-  actions: DocsActions;
-  onNavigate: (hash: string) => void;
-  onOpenMove: (doc: LocalDoc) => void;
-}
+import { sameTreeProps, type DocsTreeProps } from './docsTreeMemo.ts';
 
 interface Row {
   node: DocTreeNode;
@@ -32,7 +18,7 @@ interface Row {
 
 const HOVER_EXPAND_MS = 500;
 
-export function DocsTree({ kbId, docs, sortKey, currentDocId, visibleIds, treeState, actions, onNavigate, onOpenMove }: Props) {
+function DocsTreeInner({ kbId, docs, sortKey, currentDocId, visibleIds, treeState, actions, onNavigate, onOpenMove }: DocsTreeProps) {
   const tree = useMemo(() => sortedTree(docs, kbId, sortKey), [docs, kbId, sortKey]);
   const manual = sortKey === 'manual';
   const { expanded, expand, toggle } = treeState;
@@ -50,6 +36,22 @@ export function DocsTree({ kbId, docs, sortKey, currentDocId, visibleIds, treeSt
     walk(tree.roots);
     return out;
   }, [tree, searching, visibleIds, expanded]);
+
+  // 手动排序下每行菜单的「上移 / 下移」禁用态：按树结构一次算出同级首尾，避免每行重复 siblingsOf（O(N²)）
+  const siblingBounds = useMemo(() => {
+    const out = new Map<string, { first: string; last: string }>();
+    const visit = (nodes: DocTreeNode[]): void => {
+      const first = nodes[0]?.doc.id;
+      const last = nodes[nodes.length - 1]?.doc.id;
+      if (first === undefined || last === undefined) return;
+      for (const n of nodes) {
+        out.set(n.doc.id, { first, last });
+        visit(n.children);
+      }
+    };
+    visit(tree.roots);
+    return out;
+  }, [tree]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeId, setActiveId] = useState<string | null>(rows[0]?.node.doc.id ?? null);
@@ -195,7 +197,9 @@ export function DocsTree({ kbId, docs, sortKey, currentDocId, visibleIds, treeSt
         const isRenaming = renamingId === doc.id;
         const isConfirming = confirmingId === doc.id;
         const childCount = row.node.children.length;
-        const items: DocsMenuItem[] = [
+        const bounds = siblingBounds.get(doc.id);
+        // 菜单项仅在「…」真正展开时构建，行渲染不再为每个节点预建图标与闭包
+        const items = (): DocsMenuItem[] => [
           { key: 'child', label: DOCS_COPY.docsNewChildDoc, icon: <IconPlus size={14} />, onSelect: () => createChild(doc) },
           { key: 'rename', label: DOCS_COPY.docsRename, icon: <IconEdit size={15} />, onSelect: () => startRename(doc) },
           {
@@ -213,8 +217,8 @@ export function DocsTree({ kbId, docs, sortKey, currentDocId, visibleIds, treeSt
           },
           ...(manual
             ? [
-                { key: 'up', label: DOCS_COPY.docsMoveUp, disabled: idx === 0 || siblingsOf(docs, kbId, doc.parentId)[0]?.id === doc.id, onSelect: () => moveBySibling(doc, -1) },
-                { key: 'down', label: DOCS_COPY.docsMoveDown, disabled: siblingsOf(docs, kbId, doc.parentId).slice(-1)[0]?.id === doc.id, onSelect: () => moveBySibling(doc, 1) },
+                { key: 'up', label: DOCS_COPY.docsMoveUp, disabled: idx === 0 || bounds?.first === doc.id, onSelect: () => moveBySibling(doc, -1) },
+                { key: 'down', label: DOCS_COPY.docsMoveDown, disabled: bounds?.last === doc.id, onSelect: () => moveBySibling(doc, 1) },
               ]
             : []),
           { key: 'delete', label: DOCS_COPY.docsDelete, icon: <IconTrash size={15} />, danger: true, onSelect: () => setConfirmingId(doc.id) },
@@ -359,3 +363,5 @@ export function DocsTree({ kbId, docs, sortKey, currentDocId, visibleIds, treeSt
     </div>
   );
 }
+
+export const DocsTree = memo(DocsTreeInner, sameTreeProps);

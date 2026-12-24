@@ -1,5 +1,5 @@
 /** 文档阅读页（M68-01 接入左树后）：工具条（面包屑 / 置顶 / 更多菜单）、冲突提示、正文渲染与右侧大纲。 */
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LocalDoc, LocalKb, LocalNote } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash, docsKbHash } from '../../app/router.ts';
@@ -22,7 +22,7 @@ import { DocIconPicker } from './DocIconPicker.tsx';
 import { DocsOutline } from './DocsOutline.tsx';
 import { Markdown } from './Markdown.tsx';
 import { NoteEmbed } from './NoteEmbed.tsx';
-import { parseDoc } from './parse.ts';
+import { parseDocCached } from './parse.ts';
 
 interface Props {
   store: WebNoteStore;
@@ -41,7 +41,7 @@ interface Props {
 
 const DocEditor = lazy(() => import('./editor/DocEditor.tsx').then((m) => ({ default: m.DocEditor })));
 
-export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, onNavigate, onOpenMove, refresh, version = 0 }: Props) {
+function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNavigate, onOpenMove, refresh, version = 0 }: Props) {
   const hp = useDocHistoryPanel(store, doc, version, refresh);
   const [outlineOpen, setOutlineOpen] = useState(() => readDocsOutlineOpen(store));
   const [editing, setEditing] = useState(false);
@@ -80,7 +80,15 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
   };
   const anchorTimer = useRef<number | null>(null);
   const content = doc.content;
-  const parsed = useMemo(() => parseDoc(content), [content]);
+  // 编辑中 400ms 自动保存会持续更新 doc.content；此时阅读视图并未挂载，冻结为进入编辑时的快照，
+  // 避免每次落库都对整篇重新做 mdast 解析（大纲在退出编辑后随正文一起刷新）
+  const editBaseRef = useRef(content);
+  const parseInput = editing ? editBaseRef.current : content;
+  const parsed = useMemo(() => parseDocCached(doc.id, parseInput), [doc.id, parseInput]);
+  const startEdit = useCallback(() => {
+    editBaseRef.current = content;
+    setEditing(true);
+  }, [content]);
 
   const noteById = useMemo(() => new Map(notes.map((n) => [n.id, n])), [notes]);
   const docHref = useCallback(
@@ -162,7 +170,7 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
       }
       if (intent === 'edit') {
         e.preventDefault();
-        setEditing(true);
+        startEdit();
       } else if (intent === 'focus-mode') {
         e.preventDefault();
         toggleFocus();
@@ -173,7 +181,7 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [editing, focusMode, toggleFocus, exitFocus, hp]);
+  }, [editing, focusMode, toggleFocus, exitFocus, hp, startEdit]);
 
   const toggleOutline = useCallback(() => {
     setOutlineOpen((prev) => {
@@ -188,6 +196,7 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
   const words = countChars(title) + countChars(parsed.plainText);
   const ancestors = useMemo(() => ancestorsOf(docs, doc.id), [docs, doc.id]);
   const original = doc.conflictOf ? docs.find((d) => d.id === doc.conflictOf) : null;
+  const docHrefForSlug = useCallback((slug: string) => docsDocHash(kb.id, doc.id, slug), [kb.id, doc.id]);
 
   const moveItems: DocsMenuItem[] = [
     {
@@ -254,7 +263,7 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
           onOpenHistory={hp.openPanel}
           onEdit={() => {
             hp.close();
-            setEditing(true);
+            startEdit();
           }}
         />
 
@@ -327,7 +336,7 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
         toc={parsed.toc}
         open={outlineOpen}
         onToggle={toggleOutline}
-        docHrefForSlug={(slug) => docsDocHash(kb.id, doc.id, slug)}
+        docHrefForSlug={docHrefForSlug}
       />
       {hp.open ? (
         <DocHistoryDrawer entries={hp.entries} loading={hp.loading} selectedId={hp.selectedId} onSelect={hp.select} onRename={hp.rename} onDelete={hp.remove} onClose={hp.close} />
@@ -337,3 +346,5 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
     </>
   );
 }
+
+export const DocPage = memo(DocPageInner);

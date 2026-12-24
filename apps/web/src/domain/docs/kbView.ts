@@ -36,6 +36,25 @@ export function filterKbs(kbs: readonly LocalKb[], query: string): LocalKb[] {
   return kbs.filter((k) => k.title.toLowerCase().includes(q) || k.description.toLowerCase().includes(q));
 }
 
+interface DocCharsEntry {
+  title: string;
+  content: string;
+  chars: number;
+}
+
+/** 去标记字数按文档缓存：标题或正文引用未变时复用，编辑一篇文档不重算整个知识库 */
+const docCharsCache = new Map<string, DocCharsEntry>();
+const DOC_CHARS_CACHE_LIMIT = 4096;
+
+function docChars(doc: LocalDoc): number {
+  const hit = docCharsCache.get(doc.id);
+  if (hit && hit.title === doc.title && hit.content === doc.content) return hit.chars;
+  const chars = countChars(doc.title) + countChars(markdownPlainText(doc.content));
+  if (hit === undefined && docCharsCache.size >= DOC_CHARS_CACHE_LIMIT) docCharsCache.clear();
+  docCharsCache.set(doc.id, { title: doc.title, content: doc.content, chars });
+  return chars;
+}
+
 /** 知识库统计：未删除文档数、去标记字数、最近更新时间 */
 export function kbStats(docs: readonly LocalDoc[], kbId: string): { docCount: number; wordCount: number; updatedAt: number | null } {
   let docCount = 0;
@@ -44,7 +63,7 @@ export function kbStats(docs: readonly LocalDoc[], kbId: string): { docCount: nu
   for (const d of docs) {
     if (d.kbId !== kbId || d.deletedAt !== null) continue;
     docCount += 1;
-    wordCount += countChars(d.title) + countChars(markdownPlainText(d.content));
+    wordCount += docChars(d);
     if (updatedAt === null || d.updatedAt > updatedAt) updatedAt = d.updatedAt;
   }
   return { docCount, wordCount, updatedAt };

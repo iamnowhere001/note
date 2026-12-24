@@ -100,7 +100,7 @@ function MiniHeatmap({
     const r = el.getBoundingClientRect();
     const half = 84;
     const x = Math.min(Math.max(r.left + r.width / 2, half + 8), window.innerWidth - half - 8);
-    // 顶部两行放在格子下方，避免盖住「记录节奏」小标题
+    // 顶部两行放在格子下方，避免盖住上方统计数字
     const below = row <= 1;
     setTip({ text, x, y: below ? r.bottom + 8 : r.top - 8, below });
   };
@@ -119,10 +119,6 @@ function MiniHeatmap({
   };
   return (
     <div role="group" aria-label={sideHeatSummary(activeDays)}>
-      <div className="side-heat-head" aria-hidden="true">
-        <span>{COPY.sideHeatTitle}</span>
-        <span className="side-heat-hint">{COPY.sideHeatHint}</span>
-      </div>
       <div className={`side-heat${selected !== null ? ' has-selected' : ''}`}>
         {weeks.flatMap((w, wi) =>
           w.days.map((c, di) => {
@@ -369,13 +365,14 @@ export function Sidebar({
 
         <div className="side-rule" aria-hidden="true" />
 
-        <div className="mt-5 grid grid-cols-3 gap-x-4 px-1.5">
+        <button type="button" onClick={() => go('#/stats')} title={COPY.navStats} className="side-stats -mx-1.5 mt-3">
           <Stat value={String(stats.total)} label={COPY.statCards} />
           <Stat value={String(tagTotal)} label={COPY.tagsTitle} title={tagCountLabel(tagTotal)} />
           <Stat value={String(stats.days)} label={COPY.statDays} />
-        </div>
+          <span className="sr-only">{COPY.navStats}</span>
+        </button>
 
-        <div className="mt-6 px-1.5">
+        <div className="mt-3 px-1.5">
           <MiniHeatmap
             cells={heat}
             activeDate={activeDate}

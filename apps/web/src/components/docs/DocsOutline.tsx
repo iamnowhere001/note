@@ -23,13 +23,13 @@ export function DocsOutline({ toc, open, onToggle, docHrefForSlug }: Props) {
   useEffect(() => {
     setActive(toc[0]?.id ?? null);
     if (toc.length === 0) return;
+    // 每次 toc 变化后解析一次标题元素；滚动帧只做测量，不再逐标题 getElementById
+    const els = toc.map((entry) => document.getElementById(entry.id));
     let frame = 0;
     const update = () => {
-      const tops = toc.map((entry) => {
-        const el = document.getElementById(entry.id);
-        return el ? el.getBoundingClientRect().top : null;
-      });
-      setActive(pickActiveHeading(toc, tops, TOP_OFFSET));
+      const tops = els.map((el) => (el ? el.getBoundingClientRect().top : null));
+      const next = pickActiveHeading(toc, tops, TOP_OFFSET);
+      setActive((prev) => (prev === next ? prev : next));
     };
     const onScroll = () => {
       if (frame !== 0) return;
