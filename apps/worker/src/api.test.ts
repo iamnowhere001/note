@@ -404,9 +404,54 @@ describe('鉴权 / 文件 / 备份 / 维护 / 账号', () => {
     expect(bad.status).toBe(403);
     const noConfirm = await h.request('/api/v1/account', { method: 'DELETE', token: a.token, body: JSON.stringify({ confirm: 'yes', password: OWNER_PASSWORD_2 }) });
     expect(noConfirm.status).toBe(400);
+    // 先写入知识库与文档，注销后两表也必须清空
+    const kbId = crypto.randomUUID();
+    const docId = crypto.randomUUID();
+    const syncRes = await h.request('/api/v1/sync/push', {
+      method: 'POST',
+      token: a.token,
+      body: JSON.stringify({
+        deviceId: a.deviceId,
+        mutations: [
+          {
+            mutationId: crypto.randomUUID(),
+            type: 'kb.put',
+            kbId,
+            baseRev: 0,
+            editSeq: 1,
+            payload: { title: '待注销', description: '', icon: null, sortOrder: 1024, pinned: false, createdAt: h.now, deletedAt: null },
+          },
+          {
+            mutationId: crypto.randomUUID(),
+            type: 'doc.put',
+            docId,
+            baseRev: 0,
+            editSeq: 1,
+            payload: {
+              kbId,
+              parentId: null,
+              title: '文档',
+              content: '注销前正文',
+              icon: null,
+              sortOrder: 1024,
+              pinned: false,
+              createdAt: h.now,
+              deletedAt: null,
+              conflictOf: null,
+              attachmentIds: [],
+            },
+          },
+        ],
+      }),
+    });
+    expect(syncRes.status).toBe(200);
+    expect(rawGet(h.db, 'SELECT id FROM knowledge_bases WHERE id = ?', kbId)).toBeDefined();
+    expect(rawGet(h.db, 'SELECT id FROM docs WHERE id = ?', docId)).toBeDefined();
     const ok = await h.request('/api/v1/account', { method: 'DELETE', token: a.token, body: JSON.stringify({ confirm: 'DELETE', password: OWNER_PASSWORD_2 }) });
     expect(ok.status).toBe(200);
     expect(h.r2.map.size).toBe(0);
+    expect(rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM knowledge_bases')?.n).toBe(0);
+    expect(rawGet<{ n: number }>(h.db, 'SELECT COUNT(*) AS n FROM docs')?.n).toBe(0);
     const health = (await (await h.request('/api/v1/health')).json()) as Record<string, unknown>;
     expect(health.needsSetup).toBe(true);
     expect((await h.request('/api/v1/me', { token: a.token })).status).toBe(401);

@@ -676,10 +676,10 @@ fn migration_v6_to_v7_adds_docs_schema_and_keeps_data() {
     )
     .unwrap();
 
-    assert_eq!(apply_migrations_to(&conn, MIGRATIONS).unwrap(), 8);
-    assert_eq!(latest_version(), 8);
+    assert_eq!(apply_migrations_to(&conn, MIGRATIONS).unwrap(), 9);
+    assert_eq!(latest_version(), 9);
     // 幂等：再次执行不重复迁移也不丢数据
-    assert_eq!(apply_migrations_to(&conn, MIGRATIONS).unwrap(), 8);
+    assert_eq!(apply_migrations_to(&conn, MIGRATIONS).unwrap(), 9);
 
     let content: String = conn
         .query_row("SELECT content FROM notes WHERE id = 'old'", [], |r| r.get(0))
@@ -750,7 +750,7 @@ fn migration_v6_to_v7_adds_docs_schema_and_keeps_data() {
             "knowledge_bases 缺少列 {col}"
         );
     }
-    for col in ["id", "doc_id", "title", "content", "saved_at", "name"] {
+    for col in ["id", "doc_id", "title", "content", "saved_at", "name", "bytes"] {
         assert!(table_columns(&conn, "doc_history").contains(&col.to_string()), "doc_history 缺少列 {col}");
     }
     assert!(table_columns(&conn, "attachments").contains(&"doc_id".to_string()));
@@ -766,14 +766,20 @@ fn migration_v6_to_v7_adds_docs_schema_and_keeps_data() {
         .collect();
     for idx in [
         "idx_kb_list",
+        "idx_kb_dirty",
         "idx_docs_tree",
+        "idx_docs_dirty",
+        "idx_doc_history_doc",
+    ] {
+        assert!(indexes.contains(&idx.to_string()), "缺少索引 {idx}");
+    }
+    for idx in [
         "idx_docs_updated",
         "idx_docs_trash",
         "idx_docs_parent",
-        "idx_doc_history_doc",
         "idx_attachments_doc",
     ] {
-        assert!(indexes.contains(&idx.to_string()), "缺少索引 {idx}");
+        assert!(!indexes.contains(&idx.to_string()), "不应保留索引 {idx}");
     }
 
     conn.execute(
@@ -794,6 +800,53 @@ fn migration_v6_to_v7_adds_docs_schema_and_keeps_data() {
         .query_row("SELECT rowid FROM docs_fts WHERE docs_fts MATCH '\"睡眠\"'", [], |r| r.get(0))
         .unwrap();
     assert_eq!(hit, rowid);
+}
+
+#[test]
+fn migration_v8_to_v9_rebuilds_doc_indexes_and_backfills_history_bytes() {
+    let conn = Connection::open_in_memory().unwrap();
+    apply_migrations_to(&conn, &MIGRATIONS[..8]).unwrap();
+    assert_eq!(schema_version(&conn).unwrap(), 8);
+    conn.execute(
+        "INSERT INTO knowledge_bases (id, title, description, created_at, updated_at) VALUES ('k1', '资料库', '', 1, 1)",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO docs (id, kb_id, title, content, created_at, client_created_at, updated_at) VALUES ('d1', 'k1', '标题', '正文一', 1, 1, 1)",
+        [],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO doc_history (id, doc_id, title, content, saved_at, name) VALUES (7, 'd1', '标题', '正文一', 1000, '版本')",
+        [],
+    )
+    .unwrap();
+    assert_eq!(apply_migrations_to(&conn, MIGRATIONS).unwrap(), 9);
+    assert_eq!(latest_version(), 9);
+    let bytes: i64 = conn
+        .query_row("SELECT bytes FROM doc_history WHERE id = 7", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(bytes, ("标题正文一版本".as_bytes().len()) as i64);
+    let content: String = conn
+        .query_row("SELECT content FROM docs WHERE id = 'd1'", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(content, "正文一");
+    for sql in [
+        "SELECT * FROM knowledge_bases ORDER BY sort_order, created_at, id",
+        "SELECT * FROM knowledge_bases WHERE dirty = 1 ORDER BY local_edit_seq, updated_at",
+        "SELECT * FROM docs ORDER BY kb_id, parent_id, sort_order, id",
+        "SELECT * FROM docs WHERE dirty = 1 ORDER BY local_edit_seq, updated_at",
+    ] {
+        let mut stmt = conn.prepare(&format!("EXPLAIN QUERY PLAN {sql}")).unwrap();
+        let details: Vec<String> = stmt
+            .query_map([], |r| r.get::<_, String>(3))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect();
+        let joined = details.join("\n");
+        assert!(!joined.contains("TEMP B-TREE"), "不应临时排序：{sql}\n{joined}");
+    }
 }
 
 #[test]

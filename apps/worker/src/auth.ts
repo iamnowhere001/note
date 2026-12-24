@@ -272,6 +272,8 @@ export async function deleteAllCloudData(env: Env, files: R2BucketLike = storeOf
     'api_tokens',
     'sessions',
     'devices',
+    'knowledge_bases',
+    'docs',
     'notes',
     'note_revisions',
     'changes',

@@ -160,8 +160,8 @@ describe('本地迁移 v7：知识库文档、docs_fts、doc_history 与 pending
       `INSERT INTO pending_mutations (mutation_id, note_id, base_rev, edit_seq, payload_json, created_at, kind)
        VALUES ('pm-old', 'old', 1, 1, '{}', 1000, 'put')`,
     );
-    expect(applyMigrations(inner)).toBe(8);
-    expect(LATEST_LOCAL_SCHEMA_VERSION).toBe(8);
+    expect(applyMigrations(inner)).toBe(9);
+    expect(LATEST_LOCAL_SCHEMA_VERSION).toBe(9);
     const db = new LocalDb(inner);
     expect(db.getNote('old')?.content).toBe('旧卡片 #迁移');
     expect(db.listPending().map((p) => p.mutationId)).toEqual(['pm-old']);
@@ -219,20 +219,15 @@ describe('本地迁移 v7：知识库文档、docs_fts、doc_history 与 pending
       ]),
     );
     expect(db.exec.all<{ name: string }>('PRAGMA table_info(doc_history)').map((r) => r.name)).toEqual(
-      expect.arrayContaining(['id', 'doc_id', 'title', 'content', 'saved_at', 'name']),
+      expect.arrayContaining(['id', 'doc_id', 'title', 'content', 'saved_at', 'name', 'bytes']),
     );
     expect(db.exec.all<{ name: string }>('PRAGMA table_info(attachments)').map((r) => r.name)).toContain('doc_id');
     const indexes = new Set(db.exec.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'index'").map((r) => r.name));
-    for (const idx of [
-      'idx_kb_list',
-      'idx_docs_tree',
-      'idx_docs_updated',
-      'idx_docs_trash',
-      'idx_docs_parent',
-      'idx_doc_history_doc',
-      'idx_attachments_doc',
-    ]) {
+    for (const idx of ['idx_kb_list', 'idx_kb_dirty', 'idx_docs_tree', 'idx_docs_dirty', 'idx_doc_history_doc']) {
       expect(indexes.has(idx), idx).toBe(true);
+    }
+    for (const idx of ['idx_docs_updated', 'idx_docs_trash', 'idx_docs_parent', 'idx_attachments_doc']) {
+      expect(indexes.has(idx), idx).toBe(false);
     }
 
     db.exec.run(
@@ -243,6 +238,66 @@ describe('本地迁移 v7：知识库文档、docs_fts、doc_history 与 pending
     db.exec.run('INSERT INTO docs_fts(rowid, search_text) VALUES (?, ?)', [rowid, '睡眠 眠障 障碍 记录']);
     const hits = db.exec.all<{ rowid: number }>('SELECT rowid FROM docs_fts WHERE docs_fts MATCH ?', ['"睡眠"']);
     expect(hits.map((h) => h.rowid)).toEqual([rowid]);
+  });
+});
+
+describe('本地迁移 v9：文档域索引重建与历史字节列（ADR-0054）', () => {
+  it('v8 升级到 v9：回填 doc_history.bytes、保留知识库/文档/待发并切换索引', async () => {
+    const inner = await openSqliteWasm(':memory:');
+    applyMigrations(inner, LOCAL_MIGRATIONS.slice(0, 8));
+    expect(schemaVersion(inner)).toBe(8);
+    inner.run(
+      `INSERT INTO knowledge_bases (id, title, description, created_at, updated_at)
+       VALUES ('k1', '资料库', '', 1000, 1000)`,
+    );
+    inner.run(
+      `INSERT INTO docs (id, kb_id, title, content, created_at, client_created_at, updated_at)
+       VALUES ('d1', 'k1', '睡眠', '睡眠记录', 1000, 1000, 1000)`,
+    );
+    inner.run(
+      `INSERT INTO doc_history (id, doc_id, title, content, saved_at, name)
+       VALUES (7, 'd1', '标题', '正文一', 1000, '版本')`,
+    );
+    inner.run(
+      `INSERT INTO pending_mutations (mutation_id, note_id, entity_type, base_rev, edit_seq, payload_json, created_at, kind)
+       VALUES ('pm-doc', 'd1', 'doc', 0, 1, '{}', 1000, 'put')`,
+    );
+    expect(applyMigrations(inner)).toBe(9);
+    expect(LATEST_LOCAL_SCHEMA_VERSION).toBe(9);
+    const db = new LocalDb(inner);
+    expect(db.getKb('k1')?.title).toBe('资料库');
+    expect(db.getDoc('d1')?.content).toBe('睡眠记录');
+    expect(db.getDocPending('d1')?.mutationId).toBe('pm-doc');
+    const bytes = inner.all<{ bytes: number }>('SELECT bytes FROM doc_history WHERE id = 7')[0]?.bytes;
+    expect(bytes).toBe(new TextEncoder().encode('标题正文一版本').length);
+    const indexes = new Set(inner.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'index'").map((r) => r.name));
+    for (const idx of ['idx_kb_list', 'idx_kb_dirty', 'idx_docs_tree', 'idx_docs_dirty', 'idx_doc_history_doc']) {
+      expect(indexes.has(idx), idx).toBe(true);
+    }
+    for (const idx of ['idx_docs_updated', 'idx_docs_trash', 'idx_docs_parent', 'idx_attachments_doc']) {
+      expect(indexes.has(idx), idx).toBe(false);
+    }
+  });
+
+  it('知识库/文档列表与脏队列查询计划命中排序索引，无临时 B-tree', async () => {
+    const db = await openDb();
+    const plan = (sql: string): string =>
+      db.exec
+        .all<{ detail: string }>(`EXPLAIN QUERY PLAN ${sql}`)
+        .map((r) => r.detail)
+        .join('\n');
+    const kbs = plan('SELECT * FROM knowledge_bases ORDER BY sort_order, created_at, id');
+    expect(kbs).toContain('idx_kb_list');
+    expect(kbs).not.toContain('TEMP B-TREE');
+    const dirtyKbs = plan('SELECT * FROM knowledge_bases WHERE dirty = 1 ORDER BY local_edit_seq, updated_at');
+    expect(dirtyKbs).toContain('idx_kb_dirty');
+    expect(dirtyKbs).not.toContain('TEMP B-TREE');
+    const docs = plan('SELECT * FROM docs ORDER BY kb_id, parent_id, sort_order, id');
+    expect(docs).toContain('idx_docs_tree');
+    expect(docs).not.toContain('TEMP B-TREE');
+    const dirtyDocs = plan('SELECT * FROM docs WHERE dirty = 1 ORDER BY local_edit_seq, updated_at');
+    expect(dirtyDocs).toContain('idx_docs_dirty');
+    expect(dirtyDocs).not.toContain('TEMP B-TREE');
   });
 });
 
@@ -554,6 +609,23 @@ describe('数据库索引与写入热路径（M48-01 / ADR-0031）', () => {
     expect(calls.some((sql) => sql.includes('notes_fts'))).toBe(true);
     expect(db.searchNotes('改后').map((h) => h.note.id)).toEqual(['a']);
     expect(db.listTags().map((t) => t.key)).toEqual(['新标签']);
+  });
+
+  it('文档历史普通保存只读最新一条与汇总大小，不读取该文档全部历史行', async () => {
+    const calls: string[] = [];
+    const db = new LocalDb(spyExec(await openSqliteWasm(':memory:'), calls));
+    for (let i = 0; i < 4; i += 1) db.recordDocHistory('d1', '标题', `大正文-${i}-${'a'.repeat(2000)}`, 1000 + i * 61_000);
+    calls.length = 0;
+    db.recordDocHistory('d1', '标题', `新正文-${'b'.repeat(2000)}`, 500_000);
+    const selects = calls.filter((sql) => /^\s*SELECT/i.test(sql) && sql.includes('doc_history'));
+    expect(selects.length).toBeLessThanOrEqual(2);
+    expect(selects.some((sql) => /LIMIT 1/i.test(sql))).toBe(true);
+    expect(selects.some((sql) => /COUNT\(\*\)/i.test(sql) && /SUM\(bytes\)/i.test(sql))).toBe(true);
+    expect(selects.every((sql) => !/SELECT \*/i.test(sql))).toBe(true);
+    expect(db.listDocHistory('d1')).toHaveLength(5);
+    calls.length = 0;
+    db.listDocHistory('d1', 2);
+    expect(calls.some((sql) => /LIMIT \?/i.test(sql) && sql.includes('doc_history'))).toBe(true);
   });
 });
 

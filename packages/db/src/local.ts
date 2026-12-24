@@ -220,6 +220,26 @@ DROP INDEX idx_pending_mutations_note;
 CREATE UNIQUE INDEX idx_pending_mutations_entity ON pending_mutations(entity_type, note_id);
 `;
 
+/** v9（M72-01 / ADR-0054）：文档域索引重建、脏队列索引与文档历史字节列 */
+const localV9 = /* sql */ `
+DROP INDEX idx_kb_list;
+CREATE INDEX idx_kb_list ON knowledge_bases(sort_order, created_at, id);
+CREATE INDEX idx_kb_dirty ON knowledge_bases(local_edit_seq, updated_at) WHERE dirty = 1;
+
+DROP INDEX idx_docs_tree;
+CREATE INDEX idx_docs_tree ON docs(kb_id, parent_id, sort_order, id);
+CREATE INDEX idx_docs_dirty ON docs(local_edit_seq, updated_at) WHERE dirty = 1;
+DROP INDEX idx_docs_updated;
+DROP INDEX idx_docs_trash;
+DROP INDEX idx_docs_parent;
+DROP INDEX idx_attachments_doc;
+
+ALTER TABLE doc_history ADD COLUMN bytes INTEGER NOT NULL DEFAULT 0;
+UPDATE doc_history SET bytes = LENGTH(CAST(title AS BLOB)) + LENGTH(CAST(content AS BLOB)) + LENGTH(CAST(COALESCE(name, '') AS BLOB));
+DROP INDEX idx_doc_history_doc;
+CREATE INDEX idx_doc_history_doc ON doc_history(doc_id, saved_at DESC, id DESC, bytes);
+`;
+
 export const LOCAL_MIGRATIONS = [
   { version: 1, name: 'init', sql: localV1 },
   { version: 2, name: 'sync_columns', sql: localV2 },
@@ -229,5 +249,6 @@ export const LOCAL_MIGRATIONS = [
   { version: 6, name: 'db_index_optimization', sql: localV6 },
   { version: 7, name: 'docs', sql: localV7 },
   { version: 8, name: 'pending_entity_unique', sql: localV8 },
+  { version: 9, name: 'docs_index_optimization', sql: localV9 },
 ];
 export const LATEST_LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS[LOCAL_MIGRATIONS.length - 1]!.version;

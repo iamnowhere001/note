@@ -38,9 +38,11 @@ export async function handleUsage(env: Env): Promise<Response> {
     .prepare(
       `SELECT (SELECT LENGTH(value_json) FROM settings WHERE id = 1) AS settings_bytes,
               (SELECT COUNT(*) FROM changes) AS changes,
-              (SELECT COUNT(*) FROM mutation_results) AS mutations`,
+              (SELECT COUNT(*) FROM mutation_results) AS mutations,
+              COALESCE((SELECT SUM(LENGTH(CAST(title AS BLOB)) + LENGTH(CAST(description AS BLOB)) + LENGTH(CAST(COALESCE(icon, '') AS BLOB)) + 120) FROM knowledge_bases), 0) +
+              COALESCE((SELECT SUM(LENGTH(CAST(title AS BLOB)) + LENGTH(CAST(content AS BLOB)) + LENGTH(attachments_json) + LENGTH(CAST(COALESCE(icon, '') AS BLOB)) + 140) FROM docs), 0) AS docs_bytes`,
     )
-    .first<{ settings_bytes: number | null; changes: number; mutations: number }>();
+    .first<{ settings_bytes: number | null; changes: number; mutations: number; docs_bytes: number }>();
 
   const approxDbBytes =
     (notesRow?.bytes ?? 0) +
@@ -48,7 +50,8 @@ export async function handleUsage(env: Env): Promise<Response> {
     (attRow?.bytes ?? 0) +
     (auxRow?.settings_bytes ?? 0) +
     (auxRow?.changes ?? 0) * 64 +
-    (auxRow?.mutations ?? 0) * 128;
+    (auxRow?.mutations ?? 0) * 128 +
+    (auxRow?.docs_bytes ?? 0);
 
   const info: UsageInfo = {
     notes: notesRow?.n ?? 0,

@@ -240,6 +240,20 @@ ALTER TABLE attachments ADD COLUMN doc_id TEXT;
 CREATE INDEX idx_attachments_doc ON attachments(doc_id);
 `;
 
+const m0009 = /* sql */ `
+-- M72-01 / ADR-0054：文档域按查询计划重建索引，移除未命中索引并覆盖孤儿附件 doc_id 过滤
+DROP INDEX idx_kb_list;
+DROP INDEX idx_docs_tree;
+DROP INDEX idx_docs_updated;
+DROP INDEX idx_attachments_doc;
+
+CREATE INDEX idx_kb_trash ON knowledge_bases(deleted_at) WHERE deleted_at IS NOT NULL;
+CREATE INDEX idx_docs_kb ON docs(kb_id, id);
+
+DROP INDEX idx_attachments_gc;
+CREATE INDEX idx_attachments_gc ON attachments(note_id, COALESCE(detached_at, created_at), doc_id);
+`;
+
 export const SERVER_MIGRATIONS: Migration[] = [
   { version: 1, name: 'init', sql: m0001 },
   { version: 2, name: 'api_tokens', sql: m0002 },
@@ -249,6 +263,7 @@ export const SERVER_MIGRATIONS: Migration[] = [
   { version: 6, name: 'sync_v3_and_pairing', sql: m0006 },
   { version: 7, name: 'db_index_optimization', sql: m0007 },
   { version: 8, name: 'docs', sql: m0008 },
+  { version: 9, name: 'docs_index_optimization', sql: m0009 },
 ];
 
 /** 与 apps/worker/migrations 下文件名一一对应；Worker 自迁移写入 d1_migrations 的 name 与此一致 */
@@ -261,5 +276,6 @@ export const SERVER_MIGRATION_FILES = [
   '0006_sync_v3_and_pairing.sql',
   '0007_db_index_optimization.sql',
   '0008_docs.sql',
+  '0009_docs_index_optimization.sql',
 ] as const;
 export const LATEST_SERVER_SCHEMA_VERSION = SERVER_MIGRATIONS[SERVER_MIGRATIONS.length - 1]!.version;

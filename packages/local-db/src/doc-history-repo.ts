@@ -1,44 +1,66 @@
-/** 本机文档历史（ADR-0052）：60s 合并、内容相同不新增、30 条/2MB 上限与旧条稀疏化。 */
+/** 本机文档历史（ADR-0052）：60s 合并、内容相同不新增、30 条/2MB 上限与旧条稀疏化；bytes 列支持增量裁剪（ADR-0054）。 */
 import type { DocHistoryEntry } from '@note/sync';
 import type { SqlExecutor } from './types.ts';
 
 const MAX = 2 * 1024 * 1024;
 const enc = new TextEncoder();
 interface Row { id: number; doc_id: string; title: string; content: string; saved_at: number; name: string | null }
+interface LatestRow { id: number; title: string; content: string; saved_at: number; name_bytes: number }
+interface BytesRow { id: number; bytes: number }
 const toEntry = (r: Row): DocHistoryEntry => ({
   id: r.id, docId: r.doc_id, title: r.title, content: r.content, savedAt: r.saved_at, name: r.name ?? null,
 });
-const rowsOf = (ex: SqlExecutor, docId: string): Row[] =>
-  ex.all<Row>('SELECT * FROM doc_history WHERE doc_id = ? ORDER BY saved_at DESC, id DESC', [docId]);
-const size = (e: DocHistoryEntry) => enc.encode(e.title).length + enc.encode(e.content).length + enc.encode(e.name ?? '').length;
+const byteLen = (s: string): number => enc.encode(s).length;
 
 export function addDocHistory(ex: SqlExecutor, docId: string, title: string, content: string, savedAt: number, forceNew = false): void {
-  const rows = rowsOf(ex, docId);
-  const latest = rows[0];
+  const latest = ex.all<LatestRow>(
+    `SELECT id, title, content, saved_at, LENGTH(CAST(COALESCE(name, '') AS BLOB)) AS name_bytes
+     FROM doc_history WHERE doc_id = ? ORDER BY saved_at DESC, id DESC LIMIT 1`,
+    [docId],
+  )[0];
   if (latest && latest.title === title && latest.content === content) return;
-  let list = rows.map(toEntry);
   if (latest && !forceNew && savedAt >= latest.saved_at && savedAt - latest.saved_at < 60_000) {
-    list[0] = { ...list[0]!, title, content, savedAt };
-    ex.run('UPDATE doc_history SET title = ?, content = ?, saved_at = ? WHERE id = ?', [title, content, savedAt, latest.id]);
+    const bytes = byteLen(title) + byteLen(content) + latest.name_bytes;
+    ex.run('UPDATE doc_history SET title = ?, content = ?, saved_at = ?, bytes = ? WHERE id = ?', [title, content, savedAt, bytes, latest.id]);
   } else {
-    const nextId = ex.all<{ n: number }>('SELECT COALESCE(MAX(id), 0) + 1 AS n FROM doc_history')[0]!.n;
-    list = [{ id: nextId, docId, title, content, savedAt, name: null }, ...list];
-    ex.run('INSERT INTO doc_history(id, doc_id, title, content, saved_at) VALUES (?, ?, ?, ?, ?)', [
-      nextId, docId, title, content, savedAt,
-    ]);
+    const bytes = byteLen(title) + byteLen(content);
+    ex.run('INSERT INTO doc_history(doc_id, title, content, saved_at, bytes) VALUES (?, ?, ?, ?, ?)', [docId, title, content, savedAt, bytes]);
   }
-  let bytes = list.reduce((s, e) => s + size(e), 0);
-  if (list.length <= 30 && bytes <= MAX) return;
-  while (list.length > 30 || bytes > MAX) bytes -= size(list.pop()!);
+  const total = ex.all<{ n: number; bytes: number }>(
+    'SELECT COUNT(*) AS n, COALESCE(SUM(bytes), 0) AS bytes FROM doc_history WHERE doc_id = ?',
+    [docId],
+  )[0]!;
+  if (total.n <= 30 && total.bytes <= MAX) return;
+  let list = ex.all<BytesRow>(
+    'SELECT id, bytes FROM doc_history WHERE doc_id = ? ORDER BY saved_at DESC, id DESC',
+    [docId],
+  );
+  let bytes = total.bytes;
+  while (list.length > 30 || bytes > MAX) bytes -= list.pop()!.bytes;
   list = list.filter((_, i) => i < 10 || i % 10 === 0);
-  const keep = new Set(list.map((e) => e.id));
-  for (const r of rows) if (!keep.has(r.id)) ex.run('DELETE FROM doc_history WHERE id = ?', [r.id]);
+  const keep = list.map((e) => e.id);
+  if (keep.length === 0) {
+    ex.run('DELETE FROM doc_history WHERE doc_id = ?', [docId]);
+    return;
+  }
+  ex.run(
+    `DELETE FROM doc_history WHERE doc_id = ? AND id NOT IN (${keep.map(() => '?').join(',')})`,
+    [docId, ...keep],
+  );
 }
 
 export const listDocHistory = (ex: SqlExecutor, docId: string, limit = 30): DocHistoryEntry[] =>
-  rowsOf(ex, docId).slice(0, limit).map(toEntry);
+  ex.all<Row>(
+    'SELECT id, doc_id, title, content, saved_at, name FROM doc_history WHERE doc_id = ? ORDER BY saved_at DESC, id DESC LIMIT ?',
+    [docId, limit],
+  ).map(toEntry);
 export const renameDocHistory = (ex: SqlExecutor, id: number, name: string | null): void =>
-  void ex.run('UPDATE doc_history SET name = ? WHERE id = ?', [name, id]);
+  void ex.run(
+    `UPDATE doc_history SET name = ?,
+       bytes = bytes - LENGTH(CAST(COALESCE(name, '') AS BLOB)) + LENGTH(CAST(COALESCE(?, '') AS BLOB))
+     WHERE id = ?`,
+    [name, name, id],
+  );
 export const deleteDocHistory = (ex: SqlExecutor, id: number): void =>
   void ex.run('DELETE FROM doc_history WHERE id = ?', [id]);
 export const deleteAllDocHistory = (ex: SqlExecutor, docId?: string): void => {

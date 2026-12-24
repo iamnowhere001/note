@@ -93,6 +93,49 @@ describe('空间用量 / 健康信息 / 鉴权参数', () => {
     expect(body.attachmentBytes).toBeGreaterThanOrEqual(PNG_BYTES.length);
     expect(body.approxDbBytes).toBeGreaterThanOrEqual(PNG_BYTES.length);
     expect(typeof body.freeTierNote).toBe('string');
+
+    const kbId = crypto.randomUUID();
+    const content = '字'.repeat(2000);
+    const docPush = await h.request('/api/v1/sync/push', {
+      method: 'POST',
+      token: a.token,
+      body: JSON.stringify({
+        deviceId: a.deviceId,
+        mutations: [
+          {
+            mutationId: crypto.randomUUID(),
+            type: 'kb.put',
+            kbId,
+            baseRev: 0,
+            editSeq: 1,
+            payload: { title: '资料库', description: '描述内容', icon: null, sortOrder: 1024, pinned: false, createdAt: h.now, deletedAt: null },
+          },
+          {
+            mutationId: crypto.randomUUID(),
+            type: 'doc.put',
+            docId: crypto.randomUUID(),
+            baseRev: 0,
+            editSeq: 1,
+            payload: {
+              kbId,
+              parentId: null,
+              title: '长文档',
+              content,
+              icon: null,
+              sortOrder: 1024,
+              pinned: false,
+              createdAt: h.now,
+              deletedAt: null,
+              conflictOf: null,
+              attachmentIds: [],
+            },
+          },
+        ],
+      }),
+    });
+    expect(docPush.status).toBe(200);
+    const after = (await (await h.request('/api/v1/usage', { token: a.token })).json()) as Record<string, number>;
+    expect(after.approxDbBytes! - (body.approxDbBytes as number)).toBeGreaterThanOrEqual(new TextEncoder().encode(content).length);
   });
 
   it('health 带 runtime 与 region（request.cf.colo 映射）；登录设备列表不泄露密码哈希', async () => {

@@ -29,6 +29,7 @@ describe('Worker 自迁移（一键部署不需要外部迁移命令）', () => 
       '0006_sync_v3_and_pairing.sql',
       '0007_db_index_optimization.sql',
       '0008_docs.sql',
+      '0009_docs_index_optimization.sql',
     ]);
     // 再请求一次不重复执行（幂等）
     expect((await h.request('/api/v1/health')).status).toBe(200);
@@ -45,6 +46,7 @@ describe('Worker 自迁移（一键部署不需要外部迁移命令）', () => 
       '0006_sync_v3_and_pairing.sql',
       '0007_db_index_optimization.sql',
       '0008_docs.sql',
+      '0009_docs_index_optimization.sql',
     ];
     for (const [i, file] of files.entries()) {
       const sql = readFileSync(new URL(`../migrations/${file}`, import.meta.url), 'utf8').trim();
