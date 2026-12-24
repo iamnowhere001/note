@@ -117,6 +117,8 @@
   --docs-h3: 21px;
   --docs-h4: 17px;
   --docs-dim: var(--ink-muted-strong);
+  --diff-add: #2e6b3f;
+  --diff-del: #a33325;
   --code-bg: var(--surface-2);
   --code-keyword: var(--accent);
   --code-string: var(--accent-hover);
@@ -162,6 +164,8 @@
     --highlight: #5a431f;
     --danger: #e28b78;
     --ink-muted-strong: #b4ab9c;
+    --diff-add: #8fd3a1;
+    --diff-del: #f0a090;
 
     --paper: #221e19;
     --panel: #191613;
@@ -200,6 +204,8 @@
   --highlight: #5a431f;
   --danger: #e28b78;
   --ink-muted-strong: #b4ab9c;
+  --diff-add: #8fd3a1;
+  --diff-del: #f0a090;
 
   --paper: #221e19;
   --panel: #191613;

@@ -215,6 +215,28 @@ export const DOCS_COPY = {
   docsSlashHr: '分割线',
   docsSourceFindHint: '源码模式使用浏览器查找（⌘F / Ctrl+F）',
 
+  // —— 本机版本历史（M68-05）——
+  docsHistoryTitle: '历史版本',
+  docsHistoryClose: '关闭历史版本',
+  docsHistoryLoading: '正在读取本机历史…',
+  docsHistoryEmpty: '还没有历史版本。进入编辑并保存后，会自动在本机留下可回看的版本。',
+  docsHistoryEmptyPreview: '（空白）',
+  docsHistoryDelta: (added: number, removed: number): string => `+${added} / −${removed}`,
+  docsHistoryRename: '重命名',
+  docsHistoryRenameLabel: '版本名称',
+  docsHistoryDelete: '删除',
+  docsHistoryDeleteAria: (name: string): string => `删除版本 ${name}`,
+  docsHistoryRenameAria: (name: string): string => `重命名版本 ${name}`,
+  docsHistorySaveName: '保存名称',
+  docsHistoryCancel: '取消',
+  docsHistoryRestore: '恢复此版本',
+  docsHistoryCopy: '复制此版本',
+  docsHistoryBackCurrent: '返回当前文档',
+  docsHistoryDiffLabel: '版本差异',
+  docsHistoryDiffComparing: (name: string): string => `正在对比：${name} → 当前文档`,
+  docsHistoryNoDifference: '这个版本与当前文档内容一致。',
+  docsHistoryRestored: '已恢复此版本',
+
   // —— 写作模式（M68-04）——
   docsFocusMode: '专注模式',
   docsExitFocus: '退出专注',

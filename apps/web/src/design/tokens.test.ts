@@ -84,6 +84,8 @@ describe('文档阅读令牌（M67-01）', () => {
       '--code-number',
       '--code-title',
       '--docs-dim',
+      '--diff-add',
+      '--diff-del',
     ]) {
       expect(css, name).toContain(`${name}:`);
     }
@@ -102,6 +104,17 @@ describe('文档阅读令牌（M67-01）', () => {
       expect(contrastRatio(DERIVED_LIGHT.inkMutedStrong, DERIVED_LIGHT.surface2), `${theme} meta-light`).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(DERIVED_DARK.inkMutedStrong, DERIVED_DARK.surface2), `${theme} meta-dark`).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it('历史差异令牌 --diff-add / --diff-del 在纸面/底色上 ≥4.5:1（浅/深）', () => {
+    expect(contrastRatio(DERIVED_LIGHT.diffAdd, LIGHT.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(DERIVED_LIGHT.diffAdd, LIGHT.bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(DERIVED_LIGHT.diffDel, LIGHT.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(DERIVED_LIGHT.diffDel, LIGHT.bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(DERIVED_DARK.diffAdd, DARK.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(DERIVED_DARK.diffAdd, DARK.bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(DERIVED_DARK.diffDel, DARK.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(DERIVED_DARK.diffDel, DARK.bg)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('段落聚焦弱色 --docs-dim 在纸面/底色上 ≥4.5:1（浅/深）', () => {
