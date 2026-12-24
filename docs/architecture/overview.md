@@ -80,7 +80,7 @@
 
 | 路径 | 内容 |
 |---|---|
-| `apps/worker/src/` | `app.ts`（Hono 路由装配）、`auth.ts` / `password.ts`（鉴权与口令哈希；Passkey 已下线，ADR-0038）、`push.ts` / `pull.ts` / `adjudicate.ts` / `notes.ts` / `setting.ts`（同步裁决）、`files.ts`（R2 附件）、`backups.ts`、`maintenance.ts`、`tokens.ts`（个人 API Token 与 capture）、`types.ts`/`util.ts`；`test/` 用 `node:sqlite` 模拟 D1 |
+| `apps/worker/src/` | `app.ts`（Hono 路由装配）、`auth.ts` / `password.ts`（鉴权与口令哈希；Passkey 已下线，ADR-0038）、`push.ts` / `pull.ts` / `adjudicate.ts` / `notes.ts` / `setting.ts`（同步裁决）、`files.ts`（R2 附件）、`backups.ts`、`maintenance.ts`、`usage.ts`、`setup.ts`、`pair.ts`、`types.ts`/`util.ts`（连接令牌与 capture 已下架，ADR-0048）；`test/` 用 `node:sqlite` 模拟 D1 |
 | `apps/worker/migrations/` | D1 迁移 `0001`–`0007`（只增不改）；`packages/db/src/server.ts` 同步维护 |
 | `packages/local-db/src/` | TS 实现：`local-db.ts`（保存点事务）、`notes-repo.ts` / `tags-index.ts` / `state-repo.ts` / `search.ts` / `history-repo.ts`、`migrations.ts`、`wasm*.ts`、`migrate.ts` |
 | `packages/local-db/rust/` | Rust 实现 `note-local-db`（rusqlite bundled + FTS5），与 TS 共用迁移 SQL（`migrations-parity.test.ts` 锁定） |
@@ -153,7 +153,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 | [0009](../adr/0009-review-selection-and-local-prefs.md) | 每日回顾选卡与设备本地偏好 |
 | [0010](../adr/0010-desktop-quick-capture.md) | 桌面快捷记录（托盘 / 全局快捷键 / 小窗 / 深链） |
 | [0011](../adr/0011-saved-searches-in-settings.md) | 保存的搜索（主题）存同步 settings |
-| [0012](../adr/0012-personal-api-token-and-capture.md) | 个人 API Token 与 capture / 只读最近 N 条 |
+| [0012](../adr/0012-personal-api-token-and-capture.md) | 个人 API Token 与 capture / 只读最近 N 条（已废弃，ADR-0048） |
 | [0013](../adr/0013-passkey-webauthn.md) | Passkey（WebAuthn）免密登录 |
 | [0014](../adr/0014-voice-note-system-dictation.md) | 语音便签：系统听写优先、不存音频 |
 | [0015](../adr/0015-local-related-notes.md) | 本机确定性向量卡片联想（可一键关闭） |
@@ -189,6 +189,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 | [0045](../adr/0045-map-fallow-and-review-scope.md) | 认知地图荒高地标记、拆出 `MapRegionPanel` 与「把这片当今天的回顾范围」 |
 | [0046](../adr/0046-question-ledger.md) | 问句台账：本机汇总卡内问号与批注一问，回顾里提示旧问句，回应后标记已回应 |
 | [0047](../adr/0047-sync-feedback-and-backlog.md) | 同步反馈与积压加速：仅收敛时写 `lastSyncAt`、中断原因、每轮进度回调与积压时批量临时放大（上限 50 内） |
+| [0048](../adr/0048-retire-api-token.md) | 下架连接令牌（个人 API Token 与 capture / 只读最近 N 条开放接口）：移除入口与服务端路由，历史迁移保留 |
 
 ## 8. 工程配置与依赖治理
 

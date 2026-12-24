@@ -273,7 +273,7 @@ flomo 的公开设计理念里，有几句几乎可以直接当作本项目的�
 - 菜单栏图标 + 全局快捷键 `⌘ ⇧ Space` 呼出/收起无边框小窗（约 420 × 260），位于鼠标所在屏幕的右上角；失焦自动隐藏但保留草稿。
 - 小窗内是同款输入框的紧凑版：文本域、标签、图片、发送。`⌘ Enter` 发送并收起，`Esc` 收起。
 - 发送后主窗口若打开，通过本地事件总线立即刷新；无需等待同步。
-- URL Scheme：`note://capture?text=...`，打开小窗并预填文本；供 Shortcuts / Alfred / Raycast 一类工具调用（P1 可加个人 API Token）。
+- URL Scheme：`note://capture?text=...`，打开小窗并预填文本；供 Shortcuts / Alfred / Raycast 一类工具调用（个人 API Token 曾在 M7-03 落地，已在 ADR-0048 下架）。
 
 ### 3.10 设置
 
@@ -577,7 +577,7 @@ note/
 | `GET` / `DELETE` | `/api/v1/backups`、`/api/v1/backups/:date` | 列出 / 删除逻辑备份 |
 | `POST` / `GET` | `/api/v1/realtime/ticket`、`/api/v1/realtime?ticket=...` | **P1 可选**：换取 60 秒票据并升级 WebSocket，转发到 `UserCoordinator`；同样校验 `Origin` 与会话 |
 
-**与智能相关的边界**：Worker 不提供模型代理、不保存模型密钥或 AI 派生数据；智能接缝全部在客户端（§3.15）。个人 API Token 只用于读写卡片与快捷记录的自动化（ADR-0012），不承担模型推理。Web 端若将来需要转发模型请求，只能部署在用户自己的 Cloudflare 账号、以 Worker secret 持有密钥、不落库请求或结果，并先写 ADR。
+**与智能相关的边界**：Worker 不提供模型代理、不保存模型密钥或 AI 派生数据；智能接缝全部在客户端（§3.15）。个人 API Token 与 capture 开放接口已在 ADR-0048 下架，Worker 不再提供面向脚本的读写入口，也不承担模型推理。Web 端若将来需要转发模型请求，只能部署在用户自己的 Cloudflare 账号、以 Worker secret 持有密钥、不落库请求或结果，并先写 ADR。
 
 **鉴权（单账号、无邮件依赖、适配免费版 CPU）**
 
@@ -987,7 +987,7 @@ CREATE TABLE sessions (
 
 > **实施状态（2026-12-22）**：上表 M0–M4 为 v3.0 初版排期，实际已按 M0–M53 多轮迭代落地（清单见 `docs/ROADMAP.md` §4 与 `docs/tasks/README.md`），包括同步协议 v3、配对链接、服务端 PBKDF2、维护 Cron、轻标记富文本与提及、随机漫步双步法、认知地图、学习 · 九讲、回收站彻底删除、可选大模型 API 接入（ADR-0032）等。当前主线不再是「补功能」，而是双线推进：**核心笔记回路继续极致打磨**（记录/搜索/回顾/同步/发布的真实环境验证），以及 **AI 能力按 §3.15 分层强化**（L1 已接通并验收，下一步立项 L2 AI 洞见与 Agent）。
 
-已落地（原 P1/P2 候选）：flomo HTML 导入、个人 API Token、PWA、卡片版本历史、应用内自动更新、Deploy to Cloudflare（Passkey 曾于 M7-04 落地，已在 ADR-0038 下线）。仍候补：DO 实时通知、浏览器扩展、`minCursor` 快照压缩。P2：原生 iOS/Android、桌面小组件、端到端加密附件、共享多租户（若将来要做）；**AI 方向**：L1 可选大模型已接入（用户自备 OpenAI 兼容服务，默认关闭，ADR-0032）→ L2 AI 洞见与 Agent（先 ADR + 任务卡，见 §3.15）。
+已落地（原 P1/P2 候选）：flomo HTML 导入、PWA、卡片版本历史、应用内自动更新、Deploy to Cloudflare（Passkey 曾于 M7-04 落地、已在 ADR-0038 下线；个人 API Token 曾在 M7-03 落地、已在 ADR-0048 下架）。仍候补：DO 实时通知、浏览器扩展、`minCursor` 快照压缩。P2：原生 iOS/Android、桌面小组件、端到端加密附件、共享多租户（若将来要做）；**AI 方向**：L1 可选大模型已接入（用户自备 OpenAI 兼容服务，默认关闭，ADR-0032）→ L2 AI 洞见与 Agent（先 ADR + 任务卡，见 §3.15）。
 
 ### 9.2 成本估算（个人自部署，仅 Cloudflare 免费层）
 
