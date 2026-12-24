@@ -11,6 +11,7 @@
 | [M0-05](M0-05-deploy-cpu.md) | wrangler 部署模板与真实免费账号 CPU 实测 | 进行中（阻塞：待真实 Cloudflare 账号实测，见 ROADMAP §2） |
 | [M62-01](archive/M62-01-recall-events-and-review-feedback.md) | 回看回路第 1 波：口径对齐、回看事件账本与每日回顾反馈（R1–R3） | 已完成 |
 | [M62-02](archive/M62-02-weekly-cover-and-lesson-bridge.md) | 回看回路第 2 波：每周重读覆盖优先、探索利用桥接语义召回与讲次标签（R4–R5） | 已完成 |
+| [M62-03](archive/M62-03-walk-trails-and-map-window.md) | 回看回路第 3 波：漫步留痕与认知地图时间窗（R6–R7 起步） | 已完成 |
 | [M24-01](M24-01-ui-acceptance-system.md) | Agent 自动化 UI 验收系统（统一入口 / 报告 / 布局性能稳定性） | 搁置（未开工；引用的 `docs/testing/` 不存在，验收系统改由治理方案 T1 双速门重立） |
 
 ## 归档任务卡（已完成，保留作回归依据与决策追溯）
