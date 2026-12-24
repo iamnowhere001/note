@@ -19,6 +19,7 @@ import {
 import { readWalkGuideEnabled, subscribeSmartPrefs } from '../domain/prefs/smartPrefs.ts';
 import { appendRecallEvent, makeRecallEvent } from '../domain/recall/events.ts';
 import { readWalkTrails, recordWalkTrail, trailFromRecord, type WalkTrailRecord } from '../domain/walk/trails.ts';
+import { walkNoteContent } from '../domain/walk/walkNote.ts';
 import {
   driftPick,
   driftStep,
@@ -53,13 +54,15 @@ interface Props extends NoteActions {
   notes: NoteView[];
   now: number;
   onBack: () => void;
+  /** 收步页「写一张 / 把这一问带回回顾」：在时间线新建一张笔记（未提供时不显示入口） */
+  onCreate?: (content: string) => void;
 }
 
 function modeLabel(mode: WalkMode): string {
   return mode === 'trace' ? COPY.walkModeTrace : COPY.walkModeDrift;
 }
 
-export function RandomView({ notes, now, onBack, ...actions }: Props) {
+export function RandomView({ notes, now, onBack, onCreate, ...actions }: Props) {
   const [initial] = useState(() => readWalkSession());
   const [mode, setMode] = useState<WalkMode>(() => initial?.mode ?? readWalkMode());
   const [scopeTag, setScopeTag] = useState<string | null>(() => initial?.scopeTag ?? null);
@@ -227,6 +230,15 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
     [poolById],
   );
 
+  const writeFromWalk = useCallback(
+    (kind: 'write' | 'ask') => {
+      if (!onCreate) return;
+      const content = walkNoteContent(trail, poolById, now, kind, COPY.walkWriteLead, COPY.walkAskLead);
+      if (content.length > 0) onCreate(content);
+    },
+    [onCreate, poolById, trail, now],
+  );
+
   const again = useCallback(() => {
     setTrailRaw([]);
     setUsedEdges([]);
@@ -307,6 +319,8 @@ export function RandomView({ notes, now, onBack, ...actions }: Props) {
       onTag={actions.onTag}
       recent={recentTrails}
       onOpenTrail={openTrail}
+      onWrite={onCreate ? () => writeFromWalk('write') : undefined}
+      onAsk={onCreate ? () => writeFromWalk('ask') : undefined}
     />
   ) : (
     <WalkStage

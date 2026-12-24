@@ -7,11 +7,12 @@ import { ANNOTATION_PROMPT } from '../../design/annotationCopy.ts';
 import { ANNOTATION_PAIR_PROMPT } from '../../design/annotationPairPrompt.ts';
 import type { LlmErrorCode } from '../../design/llmCopy.ts';
 import { stripReasoningText } from './llm.ts';
+import { ANNOTATION_CACHE_PREFIX, ANNOTATION_PAIR_CACHE_PREFIX, annotationCacheKey, annotationEdgeCue, annotationKeyFor, isPairAnnotationInput, pairAnnotationCacheKey } from './annotationKeys.ts';
+
+export { ANNOTATION_CACHE_PREFIX, ANNOTATION_PAIR_CACHE_PREFIX, annotationCacheKey, annotationEdgeCue, annotationKeyFor, hashText, isPairAnnotationInput, pairAnnotationCacheKey } from './annotationKeys.ts';
 
 export const ANNOTATION_PROMPT_VERSION = 2;
-export const ANNOTATION_CACHE_PREFIX = 'note.annot.v2.';
 /** 对读批注独立命名空间：不覆盖单卡批注，仍以 ANNOTATION_CACHE_PREFIX 开头（计入 100 条上限、可被设置页清除） */
-export const ANNOTATION_PAIR_CACHE_PREFIX = `${ANNOTATION_CACHE_PREFIX}pair.`;
 export const ANNOTATION_CACHE_MAX = 100;
 export const ANNOTATION_CONTENT_MAX = 1200;
 export const ANNOTATION_CONTENT_HEAD = 800;
@@ -75,46 +76,6 @@ function defaultStorage(): AnnotationStorage | null {
   } catch {
     return null;
   }
-}
-
-/** FNV-1a 32 位：缓存键与确定性计算共用（零依赖） */
-export function hashText(text: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i += 1) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h >>> 0;
-}
-
-/** 缓存键：笔记 id + 当前正文哈希；提示词版本写在缓存前缀里（v2） */
-export function annotationCacheKey(noteId: string, content: string): string {
-  return `${ANNOTATION_CACHE_PREFIX}${noteId}.${hashText(content).toString(36)}`;
-}
-
-/** 对读缓存键：本卡 id + 相关卡 id + 两卡正文哈希；同一对卡换正文即失配，换相关卡互不影响 */
-export function pairAnnotationCacheKey(
-  noteId: string,
-  content: string,
-  pairNoteId: string,
-  pairContent: string,
-): string {
-  return `${ANNOTATION_PAIR_CACHE_PREFIX}${noteId}.${pairNoteId}.${hashText(`${content}\n${pairContent}`).toString(36)}`;
-}
-
-/** 是否是对读批注输入（相关卡 id + 非空正文，且不能是同一张卡） */
-export function isPairAnnotationInput(input: AnnotationInput): boolean {
-  const pairId = typeof input.pairNoteId === 'string' ? input.pairNoteId.trim() : '';
-  const pairContent = typeof input.pairContent === 'string' ? input.pairContent.trim() : '';
-  return pairId.length > 0 && pairContent.length > 0 && pairId !== input.noteId;
-}
-
-/** 当前输入对应的缓存键（单卡或对读） */
-export function annotationKeyFor(input: AnnotationInput): string {
-  if (isPairAnnotationInput(input)) {
-    return pairAnnotationCacheKey(input.noteId, input.content, input.pairNoteId ?? '', input.pairContent ?? '');
-  }
-  return annotationCacheKey(input.noteId, input.content);
 }
 
 /** 去空白后是否够长到值得批注（太短的笔记不显示入口，也不发请求） */
@@ -422,7 +383,12 @@ export function writeAnnotationForInput(
   entry: { text: string; model?: string; at?: number },
   storage: AnnotationStorage | null = defaultStorage(),
 ): AnnotationLine | null {
-  if (!isPairAnnotationInput(input)) return writeAnnotation(input.noteId, input.content, entry, storage);
+  if (!isPairAnnotationInput(input)) {
+    const cue = annotationEdgeCue(input);
+    if (cue.length === 0) return writeAnnotation(input.noteId, input.content, entry, storage);
+    const cueKey = annotationCacheKey(input.noteId, input.content, cue);
+    return writeEntryAt(cueKey, [cueKey], entry, storage);
+  }
   const pairId = input.pairNoteId ?? '';
   return writeEntryAt(
     pairAnnotationCacheKey(input.noteId, input.content, pairId, input.pairContent ?? ''),

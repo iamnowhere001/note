@@ -472,7 +472,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
                 onBack={() => navigate('#/')}
               />
             )}
-            {base.view === 'random' && <RandomView notes={shownNotes} now={now} onBack={() => navigate('#/')} {...actions} />}
+            {base.view === 'random' && <RandomView notes={shownNotes} now={now} onBack={() => navigate('#/')} onCreate={createNote} {...actions} />}
             {base.view === 'map' && <CognitiveMapView notes={visible} now={now} onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)} onWalk={() => navigate('#/random')} onBack={() => navigate('#/')} onTag={onTag} />}
             {base.view === 'learn' && (
               <LearnView

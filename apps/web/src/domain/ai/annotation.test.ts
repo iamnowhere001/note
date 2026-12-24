@@ -388,4 +388,20 @@ describe('大模型批注内核：缓存 v2（提示词版本、同卡清理、1
     expect(annotationNoticeSeen(broken)).toBe(false);
     expect(() => markAnnotationNoticeSeen(broken)).not.toThrow();
   });
+
+  it('单卡批注缓存键并入边线索（R6）：同卡不同来路互不串批注，无线索时保持旧键', () => {
+    const s = memStorage();
+    const plain = { noteId: 'n1', content: '正文一', ageDays: 3 };
+    const viaTag = { ...plain, sharedTags: ['读书'] };
+    const viaClue = { ...plain, sharedClues: ['反馈'] };
+    expect(annotationKeyFor(plain)).toBe(annotationCacheKey('n1', '正文一'));
+    expect(annotationKeyFor(viaTag)).not.toBe(annotationKeyFor(plain));
+    expect(annotationKeyFor(viaTag)).not.toBe(annotationKeyFor(viaClue));
+    writeAnnotationForInput(plain, { text: '无来路？', at: 1 }, s);
+    writeAnnotationForInput(viaTag, { text: '从标签来？', at: 2 }, s);
+    writeAnnotationForInput(viaClue, { text: '从线索来？', at: 3 }, s);
+    expect(readAnnotationForInput(viaTag, s)).toMatchObject({ text: '从标签来？' });
+    expect(readAnnotationForInput(viaClue, s)).toMatchObject({ text: '从线索来？' });
+    expect(readAnnotationForInput(plain, s)).toMatchObject({ text: '无来路？' });
+  });
 });

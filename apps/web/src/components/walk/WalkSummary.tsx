@@ -17,11 +17,14 @@ interface Props {
   /** 最近几程（本机留痕，R6） */
   recent: readonly WalkTrailRecord[];
   onOpenTrail: (record: WalkTrailRecord) => void;
+  /** 收步写卡（R6 收尾二）：写一张 / 把这一问带回回顾；未提供时不显示入口 */
+  onWrite?: () => void;
+  onAsk?: () => void;
 }
 
 const SUMMARY_TAG_LIMIT = 8;
 
-export function WalkSummary({ trail, poolById, summary, onResume, onAgain, onBack, onTag, recent, onOpenTrail }: Props) {
+export function WalkSummary({ trail, poolById, summary, onResume, onAgain, onBack, onTag, recent, onOpenTrail, onWrite, onAsk }: Props) {
   const visited = trail.flatMap((step, index) => {
     const note = poolById.get(step.noteId);
     return note ? [{ step, note, index }] : [];
@@ -121,6 +124,16 @@ export function WalkSummary({ trail, poolById, summary, onResume, onAgain, onBac
       ) : null}
 
       <div className="walk-summary-actions">
+        {onAsk ? (
+          <button type="button" className="btn btn-line" onClick={onAsk}>
+            {COPY.walkSummaryAsk}
+          </button>
+        ) : null}
+        {onWrite ? (
+          <button type="button" className="btn btn-line" onClick={onWrite}>
+            {COPY.walkSummaryWrite}
+          </button>
+        ) : null}
         <button type="button" className="btn btn-primary" onClick={onAgain}>
           {COPY.walkAgain}
         </button>
