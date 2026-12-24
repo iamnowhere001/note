@@ -7,5 +7,7 @@ export * from './review.ts';
 export * from './related.ts';
 export * from './text.ts';
 export * from './schemas.ts';
+export * from './mutations.ts';
+export * from './doc-constants.ts';
 export * from './visibility.ts';
-export * from './docs.ts';
+export type { DocMutationInput, DocPutPayload, KbPutPayload } from './docs.ts';

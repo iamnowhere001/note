@@ -4,64 +4,11 @@
  * 长度按 UTF-16 码元（与 SQLite 文本/Zod string max 一致）。
  */
 import { z } from 'zod';
-import { uuidSchema } from './uuid.ts';
+import { DOC_ICONS, DOC_LIMITS } from './doc-constants.ts';
+import { uuidSchema } from './uuid-schema.ts';
 
-/** 限额初值（ADR-0050：spike 实测后再由后续 ADR 微调） */
-export const DOC_LIMITS = {
-  kbTitle: 120,
-  kbDescription: 500,
-  docTitle: 200,
-  docContent: 100_000,
-  docContentWarnAt: 80_000,
-  attachmentIds: 30,
-  treeDepth: 8,
-  pushTextWeight: 200_000,
-  pullPageBytes: 512 * 1024,
-  historyCount: 30,
-  historyBytes: 2 * 1024 * 1024,
-  pasteHtmlBytes: 2 * 1024 * 1024,
-  pasteImageBytes: 5 * 1024 * 1024,
-  pasteImageCount: 20,
-  pasteImageTotalBytes: 20 * 1024 * 1024,
-} as const;
-
-/** 知识库/文档图标白名单：32 个固定 emoji（服务端按枚举校验，不猜字素） */
-export const DOC_ICONS = [
-  '📘',
-  '📗',
-  '📙',
-  '📕',
-  '📒',
-  '📓',
-  '📔',
-  '📚',
-  '📖',
-  '📝',
-  '📌',
-  '📎',
-  '🔖',
-  '🗒',
-  '📁',
-  '📂',
-  '🗂',
-  '🧠',
-  '💡',
-  '🔭',
-  '🌱',
-  '🌿',
-  '🍀',
-  '🌸',
-  '🌙',
-  '⭐',
-  '🔥',
-  '⚡',
-  '🎯',
-  '🧭',
-  '🏷',
-  '🧩',
-] as const;
-
-export type DocIcon = (typeof DOC_ICONS)[number];
+export { DOC_ICONS, DOC_LIMITS } from './doc-constants.ts';
+export type { DocIcon } from './doc-constants.ts';
 
 export const docIconSchema = z.enum(DOC_ICONS);
 

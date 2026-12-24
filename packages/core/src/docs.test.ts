@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mutationSchema } from './schemas.ts';
+import { mutationSchema } from './mutations.ts';
 import {
   DOC_ICONS,
   DOC_LIMITS,
