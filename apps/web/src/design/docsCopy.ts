@@ -43,6 +43,12 @@ export const DOCS_COPY = {
   outlineCollapse: '折叠大纲',
   outlineExpand: '展开大纲',
   anchorLinkCopied: '已复制标题链接',
+  pasteHtmlTooLarge: '内容过大，已按纯文本粘贴',
+  pasteHtmlTooComplex: '格式过于复杂，已按纯文本粘贴',
+  pasteTextTruncated: '内容过长，已截断到 1MB 以内',
+  pasteTablesDegraded: '复杂表格已降级为纯文本',
+  pasteDroppedImages: (n: number): string => `已丢弃 ${n} 张外部图片`,
+  pasteNoticeDismiss: '知道了',
 } as const;
 
 export type DocsCopy = typeof DOCS_COPY;

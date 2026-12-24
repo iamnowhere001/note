@@ -637,3 +637,27 @@
   color: var(--ink);
   border-color: var(--line-strong);
 }
+
+/* M67-03：粘贴降级/丢弃提示 */
+.docs-paste-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  font-size: var(--text-caption);
+  color: var(--ink-muted-strong);
+}
+
+.docs-paste-notice-close {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: var(--text-caption);
+  cursor: pointer;
+}
