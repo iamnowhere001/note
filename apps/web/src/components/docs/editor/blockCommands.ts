@@ -14,6 +14,8 @@ export type BlockCommandKind =
   | 'h1'
   | 'h2'
   | 'h3'
+  | 'h4'
+  | 'h5'
   | 'bullet'
   | 'ordered'
   | 'task'
@@ -26,6 +28,8 @@ export function runBlockCommand(kind: BlockCommandKind): void {
   else if (kind === 'h1') wrapInHeadingCommand.run(1);
   else if (kind === 'h2') wrapInHeadingCommand.run(2);
   else if (kind === 'h3') wrapInHeadingCommand.run(3);
+  else if (kind === 'h4') wrapInHeadingCommand.run(4);
+  else if (kind === 'h5') wrapInHeadingCommand.run(5);
   else if (kind === 'bullet') wrapInBulletListCommand.run();
   else if (kind === 'ordered') wrapInOrderedListCommand.run();
   else if (kind === 'task') toggleTaskListCommand.run();

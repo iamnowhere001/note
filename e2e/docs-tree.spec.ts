@@ -55,6 +55,10 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     await expect(child).toHaveCount(1);
     await renameDoc(page, DOCS_COPY.docsUnnamed, '小节');
 
+    // 目录行「定位当前文档」：文档页可用并滚回当前行
+    await expect(page.getByRole('button', { name: DOCS_COPY.docsLocateCurrent })).toBeEnabled();
+    await page.getByRole('button', { name: DOCS_COPY.docsLocateCurrent }).click();
+
     // 目录页与知识库首页
     await page.locator('.docs-rail-nav-item', { hasText: DOCS_COPY.docsKbNavToc }).click();
     await expect(page).toHaveURL(/\/toc$/);
@@ -65,17 +69,16 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     await page.locator('.docs-rail-nav-item', { hasText: DOCS_COPY.docsKbNavHome }).click();
     await expect(page).toHaveURL(/#\/docs\/[^/]+$/);
     await expect(page.getByText('2 篇文档')).toBeVisible();
-    await expect(page.locator('.docs-kb-recent-list li')).toHaveCount(2);
+    await expect(page.locator('.docs-kb-recent')).toHaveCount(0);
     await expect(page.locator('.docs-kb-dir .docs-kb-toc-row')).toHaveCount(2);
 
-    // 排序偏好菜单（按标题）并持久化
-    await page.getByRole('button', { name: DOCS_COPY.docsSortMenuLabel }).click();
-    const sortMenu = page.getByRole('menu', { name: DOCS_COPY.docsSortMenuLabel });
-    await sortMenu.getByRole('menuitemradio', { name: DOCS_COPY.docsSortTitle }).click();
-    await page.reload();
-    await page.locator('.docs-tree-head').waitFor();
-    await page.getByRole('button', { name: DOCS_COPY.docsSortMenuLabel }).click();
-    await expect(page.getByRole('menu').getByRole('menuitemradio', { name: DOCS_COPY.docsSortTitle })).toHaveAttribute('aria-checked', 'true');
+    // 目录栏参照语雀：移除「文档树」标题与排序菜单，目录行改为「全部折叠 / 全部展开」
+    await expect(page.locator('.docs-tree-head')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '排序方式' })).toHaveCount(0);
+    await page.getByRole('button', { name: DOCS_COPY.docsCollapseAll }).click();
+    await expect(tree.locator('[data-doc-row]')).toHaveCount(1);
+    await page.getByRole('button', { name: DOCS_COPY.docsExpandAll }).click();
+    await expect(tree.locator('[data-doc-row]')).toHaveCount(2);
     expect(errors).toEqual([]);
   });
 
@@ -215,7 +218,7 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('知识库首页：统计口径 ⓘ、最近编辑、可折叠整库目录并记本机', async ({ page }) => {
+  test('知识库首页：统计口径 ⓘ、可折叠整库目录并记本机（无最近编辑区块）', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
     await createKb(page, '目录库');
@@ -238,8 +241,8 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('tooltip')).toHaveCount(0);
 
-    // 最近编辑 ≤3 + 整库目录（父文档为可折叠组）
-    await expect(page.getByRole('region', { name: DOCS_COPY.docsKbRecentGroup })).toBeVisible();
+    // 整库目录（父文档为可折叠组），不再展示最近编辑
+    await expect(page.locator('.docs-kb-recent')).toHaveCount(0);
     const dir = page.locator('.docs-kb-dir');
     await expect(dir.locator('.docs-kb-toc-row')).toHaveCount(2);
     const caret = dir.getByRole('button', { name: DOCS_COPY.docsKbDirCollapse('父文档') });
@@ -400,19 +403,16 @@ test.describe('文档树拖动排序（M74-01）', () => {
     await ctx.close();
   });
 
-  test('标题排序下拖动后切回手动排序，落点顺序生效并持久化', async ({ page }) => {
+  test('列表头拖拽到目标前重排手动顺序并持久化', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
-    await createKb(page, '排序切换');
+    await createKb(page, '拖拽重排');
     for (const title of ['B', 'A', 'C']) {
       await newRootDoc(page);
       await renameDoc(page, DOCS_COPY.docsUnnamed, title);
     }
     const tree = page.getByRole('tree', { name: DOCS_COPY.docsTreeLabel });
     await expect(tree.locator('.docs-tree-title-text')).toHaveText(['B', 'A', 'C']);
-    await page.getByRole('button', { name: DOCS_COPY.docsSortMenuLabel }).click();
-    await page.getByRole('menu').getByRole('menuitemradio', { name: DOCS_COPY.docsSortTitle }).click();
-    await expect(tree.locator('.docs-tree-title-text')).toHaveText(['A', 'B', 'C']);
 
     const rowA = tree.locator('[data-doc-row]', { hasText: /^A$/ }).first();
     const rowC = tree.locator('[data-doc-row]', { hasText: /^C$/ }).first();
@@ -424,13 +424,11 @@ test.describe('文档树拖动排序（M74-01）', () => {
     await expect(rowA).toHaveClass(/is-drop-before/);
     await rowA.dispatchEvent('drop', { dataTransfer, clientX: boxA.x + boxA.width / 2, clientY: boxA.y + boxA.height * 0.15 });
     await rowC.dispatchEvent('dragend', { dataTransfer });
-    await expect(tree.locator('.docs-tree-title-text')).toHaveText(['C', 'A', 'B']);
+    // 手动顺序 B, A, C 中把 C 拖到 A 前 → B, C, A
+    await expect(tree.locator('.docs-tree-title-text')).toHaveText(['B', 'C', 'A']);
 
-    await page.getByRole('button', { name: DOCS_COPY.docsSortMenuLabel }).click();
-    await expect(page.getByRole('menu').getByRole('menuitemradio', { name: DOCS_COPY.docsSortManual })).toHaveAttribute('aria-checked', 'true');
-    await page.keyboard.press('Escape');
     await page.reload();
-    await expect(page.getByRole('tree', { name: DOCS_COPY.docsTreeLabel }).locator('.docs-tree-title-text')).toHaveText(['C', 'A', 'B']);
+    await expect(page.getByRole('tree', { name: DOCS_COPY.docsTreeLabel }).locator('.docs-tree-title-text')).toHaveText(['B', 'C', 'A']);
     expect(errors).toEqual([]);
   });
 });

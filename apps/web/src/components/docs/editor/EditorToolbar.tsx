@@ -47,6 +47,8 @@ const STYLE_OPTIONS: readonly { value: ToolbarBlock; label: string }[] = [
   { value: 'h1', label: DOCS_COPY.docsSlashHeading1 },
   { value: 'h2', label: DOCS_COPY.docsSlashHeading2 },
   { value: 'h3', label: DOCS_COPY.docsSlashHeading3 },
+  { value: 'h4', label: DOCS_COPY.docsSlashHeading4 },
+  { value: 'h5', label: DOCS_COPY.docsSlashHeading5 },
   { value: 'bullet', label: DOCS_COPY.docsSlashBulletList },
   { value: 'ordered', label: DOCS_COPY.docsSlashOrderedList },
   { value: 'task', label: DOCS_COPY.docsTaskList },

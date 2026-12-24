@@ -69,14 +69,6 @@ export function kbStats(docs: readonly LocalDoc[], kbId: string): { docCount: nu
   return { docCount, wordCount, updatedAt };
 }
 
-/** 最近更新：按 updatedAt 倒序，最多 limit 条 */
-export function recentDocs(docs: readonly LocalDoc[], kbId: string, limit = 8): LocalDoc[] {
-  return docs
-    .filter((d) => d.kbId === kbId && d.deletedAt === null)
-    .sort((a, b) => b.updatedAt - a.updatedAt || cmpId(a.id, b.id))
-    .slice(0, limit);
-}
-
 /** 库内搜索匹配：标题包含查询（忽略大小写与首尾空白） */
 export function docMatches(doc: LocalDoc, query: string): boolean {
   const q = query.trim().toLowerCase();

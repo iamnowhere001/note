@@ -25,6 +25,12 @@ interface Props {
   triggerClassName?: string;
   className?: string;
   width?: number;
+  /** 浮层附加类名（用于按菜单定制行高、分隔线等样式） */
+  menuClassName?: string;
+  /** 对齐方式：end 贴触发按钮右边（「…」默认），start 贴左边（知识库切换器） */
+  align?: 'start' | 'end';
+  /** 单行高度，用于估算浮层高度并决定是否向上翻转 */
+  itemHeight?: number;
   onOpen?: () => void;
 }
 
@@ -38,13 +44,16 @@ export function DocsMenu({
   triggerClassName = 'docs-icon-btn',
   className = '',
   width = 188,
+  menuClassName = '',
+  align = 'end',
+  itemHeight = ITEM_HEIGHT,
   onOpen,
 }: Props) {
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const list = open ? (typeof items === 'function' ? items() : items) : null;
-  const height = (list?.length ?? 0) * ITEM_HEIGHT + 12;
+  const height = (list?.length ?? 0) * itemHeight + 12;
   const menuWidth = typeof window === 'undefined' ? width : Math.min(width, window.innerWidth - 16);
 
   const close = useCallback((returnFocus: boolean) => {
@@ -57,7 +66,7 @@ export function DocsMenu({
     onClose: close,
     triggerRef: btnRef,
     menuRef,
-    anchor: { width: menuWidth, height, align: 'end', gap: 4 },
+    anchor: { width: menuWidth, height, align, gap: 4 },
   });
 
   const toggle = () => {
@@ -92,7 +101,7 @@ export function DocsMenu({
             ref={menuRef}
             role="menu"
             aria-label={menuLabel ?? label}
-            className="docs-menu pop-in"
+            className={`docs-menu pop-in${menuClassName ? ` ${menuClassName}` : ''}`}
             style={{ left: pos.left, top: pos.top, width: menuWidth }}
             onKeyDown={onKeyDown}
             onClick={(e) => e.stopPropagation()}
@@ -110,8 +119,12 @@ export function DocsMenu({
                   item.onSelect();
                 }}
               >
-                {item.icon ? <span className="docs-menu-icon">{item.icon}</span> : null}
-                <span>{item.label}</span>
+                {item.icon ? (
+                  <span className="docs-menu-icon" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                ) : null}
+                <span className="docs-menu-label">{item.label}</span>
               </button>
             ))}
           </div>,

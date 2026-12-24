@@ -107,7 +107,6 @@ export function KbPage({ store, snap, version, kbId, docId, heading, view, actio
       <aside className="docs-rail" id="docs-rail" aria-label={DOCS_COPY.docsRailLabel}>
         <DocsRail
           key={kb.id}
-          store={store}
           kbs={snap.kbs}
           docs={allDocs}
           kb={kb}

@@ -1,23 +1,20 @@
-/** 知识库左栏（M68-01 / 优化方案 P0-4 / M73-01）：返回总览、知识库切换器、库内搜索（⌘J）、新建/导入菜单、首页/目录导航、排序菜单与文档树。 */
+/** 知识库左栏（M68-01 / 优化方案 P0-4 / M73-01）：返回总览、知识库切换器、库内搜索（⌘J）、新建/导入菜单、首页/目录导航（目录行含定位当前文档与全部折叠/展开）与文档目录树。 */
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import type { DocsStore, LocalDoc, LocalKb } from '@note/sync';
+import type { LocalDoc, LocalKb } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash, docsKbHash } from '../../app/router.ts';
 import { resolveDocsKey } from '../../domain/docs/keys.ts';
-import { readDocsSortKey, writeDocsSortKey } from '../../domain/docs/prefs.ts';
 import { modifierKeyLabel } from '../../domain/prefs/shortcutPrefs.ts';
-import { searchTree, visibleKbs, type DocsSortKey } from '../../domain/docs/kbView.ts';
+import { searchTree, visibleKbs } from '../../domain/docs/kbView.ts';
 import { ancestorsOf } from '../../domain/docs/tree.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
 import type { DocsTreeUiState } from '../../hooks/useDocsTree.ts';
-import { IconArrowLeft, IconChevron, IconHome, IconList, IconSort } from '../Icon.tsx';
-import { IconDocs, IconPlus } from '../IconDocs.tsx';
-import { DocsKbDialog, type KbInfoInput } from './DocsKbDialog.tsx';
+import { IconArrowLeft, IconChevron, IconHome, IconList } from '../Icon.tsx';
+import { IconDocs, IconFold, IconLocate, IconPlus } from '../IconDocs.tsx';
 import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';
 import { DocsTree } from './DocsTree.tsx';
 
 interface Props {
-  store: DocsStore;
   kbs: readonly LocalKb[];
   docs: readonly LocalDoc[];
   kb: LocalKb;
@@ -29,17 +26,8 @@ interface Props {
   onOpenMove: (doc: LocalDoc) => void;
 }
 
-const SORT_LABEL: Record<DocsSortKey, string> = {
-  manual: DOCS_COPY.docsSortManual,
-  title: DOCS_COPY.docsSortTitle,
-  updated: DOCS_COPY.docsSortUpdated,
-  created: DOCS_COPY.docsSortCreated,
-};
-
-function DocsRailInner({ store, kbs, docs, kb, view, currentDocId, treeState, actions, onNavigate, onOpenMove }: Props) {
+function DocsRailInner({ kbs, docs, kb, view, currentDocId, treeState, actions, onNavigate, onOpenMove }: Props) {
   const [query, setQuery] = useState('');
-  const [sortKey, setSortKey] = useState<DocsSortKey>(() => readDocsSortKey(store, kb.id));
-  const [dialog, setDialog] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -72,7 +60,7 @@ function DocsRailInner({ store, kbs, docs, kb, view, currentDocId, treeState, ac
           altKey: e.altKey,
           composing: e.isComposing || e.keyCode === 229,
         },
-        { reading: false, editing: false, kbPage: true, overlayOpen: dialog },
+        { reading: false, editing: false, kbPage: true, overlayOpen: false },
       );
       if (intent === 'kb-search') {
         e.preventDefault();
@@ -82,7 +70,7 @@ function DocsRailInner({ store, kbs, docs, kb, view, currentDocId, treeState, ac
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [dialog]);
+  }, []);
 
   // 恢复树滚动位置（每库一次）
   useEffect(() => {
@@ -92,38 +80,14 @@ function DocsRailInner({ store, kbs, docs, kb, view, currentDocId, treeState, ac
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const kbItems: DocsMenuItem[] = [
-    ...visible.map((k) => ({
-      key: k.id,
-      label: `${k.icon ? `${k.icon} ` : ''}${k.title}`,
-      radio: true,
-      checked: k.id === kb.id,
-      onSelect: () => onNavigate(docsKbHash(k.id)),
-    })),
-    { key: '__new', label: DOCS_COPY.docsNewKb, icon: <IconPlus size={14} />, onSelect: () => setDialog(true) },
-  ];
-
-  const changeSortKey = useCallback(
-    (key: DocsSortKey) => {
-      setSortKey(key);
-      writeDocsSortKey(store, kb.id, key);
-    },
-    [store, kb.id],
-  );
-
-  const sortItems: DocsMenuItem[] = (Object.keys(SORT_LABEL) as DocsSortKey[]).map((key) => ({
-    key,
-    label: SORT_LABEL[key],
+  const kbItems: DocsMenuItem[] = visible.map((k) => ({
+    key: k.id,
+    label: k.title,
+    icon: k.icon ?? '📘',
     radio: true,
-    checked: key === sortKey,
-    onSelect: () => changeSortKey(key),
+    checked: k.id === kb.id,
+    onSelect: () => onNavigate(docsKbHash(k.id)),
   }));
-
-  const submitKb = (input: KbInfoInput) => {
-    const created = actions.createKbWithInfo(input);
-    setDialog(false);
-    onNavigate(docsKbHash(created.id));
-  };
 
   const createRootDoc = () => {
     try {
@@ -150,6 +114,39 @@ function DocsRailInner({ store, kbs, docs, kb, view, currentDocId, treeState, ac
 
   const docCount = docs.filter((d) => d.kbId === kb.id && d.deletedAt === null).length;
 
+  // 目录行「全部折叠 / 全部展开」：有效父文档组成的可折叠节点集合
+  const parentIds = useMemo(() => {
+    const alive = new Set<string>();
+    for (const d of docs) if (d.kbId === kb.id && d.deletedAt === null) alive.add(d.id);
+    const ids = new Set<string>();
+    for (const d of docs) {
+      if (d.kbId !== kb.id || d.deletedAt !== null || d.parentId === null) continue;
+      if (alive.has(d.parentId)) ids.add(d.parentId);
+    }
+    return ids;
+  }, [docs, kb.id]);
+  const allCollapsed = parentIds.size > 0 && [...parentIds].every((id) => !treeState.expanded.has(id));
+  const canToggleFold = parentIds.size > 0 && query.trim().length === 0;
+
+  const toggleFoldAll = useCallback(() => {
+    if (parentIds.size === 0) return;
+    treeState.setExpanded(allCollapsed ? parentIds : []);
+  }, [allCollapsed, parentIds, treeState]);
+
+  // 参照语雀：定位到当前文档（展开祖先、清空搜索过滤并滚动居中）
+  const locateCurrent = useCallback(() => {
+    if (currentDocId === null) return;
+    setQuery('');
+    const ids = ancestorsOf(docs, currentDocId).map((d) => d.id);
+    if (ids.length > 0) treeState.expand(ids);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const el = scrollRef.current?.querySelector<HTMLElement>(`[data-doc-row="${currentDocId}"]`);
+        el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      });
+    });
+  }, [currentDocId, docs, treeState]);
+
   return (
     <div className="docs-rail-inner">
       <div className="docs-rail-top">
@@ -166,7 +163,10 @@ function DocsRailInner({ store, kbs, docs, kb, view, currentDocId, treeState, ac
           items={kbItems}
           label={DOCS_COPY.docsKbSwitcher}
           menuLabel={DOCS_COPY.docsKbSwitcher}
-          width={240}
+          width={300}
+          align="start"
+          itemHeight={52}
+          menuClassName="docs-kb-switcher-menu"
           className="docs-kb-switcher"
           triggerClassName="docs-kb-switcher-btn"
           trigger={
@@ -235,31 +235,44 @@ function DocsRailInner({ store, kbs, docs, kb, view, currentDocId, treeState, ac
           <IconHome size={15} />
           {DOCS_COPY.docsKbNavHome}
         </a>
-        <a
-          href={docsKbHash(kb.id, 'toc')}
-          className={`docs-rail-nav-item${view === 'toc' ? ' is-active' : ''}`}
-          aria-current={view === 'toc' ? 'page' : undefined}
-          onClick={(e) => {
-            e.preventDefault();
-            onNavigate(docsKbHash(kb.id, 'toc'));
-          }}
-        >
-          <IconList size={15} />
-          {DOCS_COPY.docsKbNavToc}
-          <span className="docs-rail-count">{docCount}</span>
-        </a>
+        <div className="docs-rail-nav-row">
+          <a
+            href={docsKbHash(kb.id, 'toc')}
+            className={`docs-rail-nav-item${view === 'toc' ? ' is-active' : ''}`}
+            aria-current={view === 'toc' ? 'page' : undefined}
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate(docsKbHash(kb.id, 'toc'));
+            }}
+          >
+            <IconList size={15} />
+            {DOCS_COPY.docsKbNavToc}
+            <span className="docs-rail-count">{docCount}</span>
+          </a>
+          <div className="docs-rail-nav-actions">
+            <button
+              type="button"
+              className="docs-rail-nav-action"
+              aria-label={DOCS_COPY.docsLocateCurrent}
+              title={DOCS_COPY.docsLocateCurrent}
+              disabled={currentDocId === null}
+              onClick={locateCurrent}
+            >
+              <IconLocate size={15} />
+            </button>
+            <button
+              type="button"
+              className="docs-rail-nav-action"
+              aria-label={allCollapsed ? DOCS_COPY.docsExpandAll : DOCS_COPY.docsCollapseAll}
+              title={allCollapsed ? DOCS_COPY.docsExpandAll : DOCS_COPY.docsCollapseAll}
+              disabled={!canToggleFold}
+              onClick={toggleFoldAll}
+            >
+              <IconFold size={15} />
+            </button>
+          </div>
+        </div>
       </nav>
-
-      <div className="docs-tree-head">
-        <span className="docs-tree-head-title">{DOCS_COPY.docsTreeLabel}</span>
-        <DocsMenu
-          items={sortItems}
-          label={DOCS_COPY.docsSortMenuLabel}
-          menuLabel={DOCS_COPY.docsSortMenuLabel}
-          trigger={<IconSort size={15} />}
-          width={168}
-        />
-      </div>
 
       <div
         ref={scrollRef}
@@ -275,19 +288,15 @@ function DocsRailInner({ store, kbs, docs, kb, view, currentDocId, treeState, ac
             key={kb.id}
             kbId={kb.id}
             docs={docs}
-            sortKey={sortKey}
             currentDocId={currentDocId}
             visibleIds={visibleIds}
             treeState={treeState}
             actions={actions}
             onNavigate={onNavigate}
             onOpenMove={onOpenMove}
-            onSortModeChange={changeSortKey}
           />
         )}
       </div>
-
-      {dialog ? <DocsKbDialog mode="create" onClose={() => setDialog(false)} onSubmit={submitKb} /> : null}
     </div>
   );
 }

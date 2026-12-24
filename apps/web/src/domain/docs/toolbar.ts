@@ -1,5 +1,5 @@
 /** 编辑工具条激活态纯函数（P0-5 / M71-03）：从当前块、祖先链与行内标记名推导，不依赖编辑器实例，可单测。 */
-export type ToolbarBlock = 'paragraph' | 'h1' | 'h2' | 'h3' | 'bullet' | 'ordered' | 'task' | 'quote' | 'code';
+export type ToolbarBlock = 'paragraph' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'bullet' | 'ordered' | 'task' | 'quote' | 'code';
 
 export type InlineFormat = 'bold' | 'italic' | 'strike' | 'inline-code';
 
@@ -38,7 +38,7 @@ export function resolveToolbarBlock({ current, level, ancestors, task = false }:
   if (current === 'code_block' || current === 'fence') return 'code';
   if (current === 'heading') {
     const n = level ?? 1;
-    return n <= 1 ? 'h1' : n === 2 ? 'h2' : 'h3';
+    return n <= 1 ? 'h1' : n === 2 ? 'h2' : n === 3 ? 'h3' : n === 4 ? 'h4' : 'h5';
   }
   for (const a of ancestors) {
     if (a === 'blockquote') return 'quote';

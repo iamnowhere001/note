@@ -12,7 +12,9 @@ describe('编辑工具条激活态（P0-5 / M71-03）', () => {
     expect(resolveToolbarBlock({ current: 'heading', level: 1, ancestors: [] })).toBe('h1');
     expect(resolveToolbarBlock({ current: 'heading', level: 2, ancestors: [] })).toBe('h2');
     expect(resolveToolbarBlock({ current: 'heading', level: 3, ancestors: [] })).toBe('h3');
-    expect(resolveToolbarBlock({ current: 'heading', level: 5, ancestors: [] })).toBe('h3');
+    expect(resolveToolbarBlock({ current: 'heading', level: 4, ancestors: [] })).toBe('h4');
+    expect(resolveToolbarBlock({ current: 'heading', level: 5, ancestors: [] })).toBe('h5');
+    expect(resolveToolbarBlock({ current: 'heading', level: 6, ancestors: [] })).toBe('h5');
     expect(resolveToolbarBlock({ current: 'paragraph', ancestors: ['bullet_list', 'list_item'] })).toBe('bullet');
     expect(resolveToolbarBlock({ current: 'paragraph', ancestors: ['bullet_list', 'list_item'], task: true })).toBe('task');
     expect(resolveToolbarBlock({ current: 'paragraph', ancestors: ['ordered_list', 'list_item'] })).toBe('ordered');

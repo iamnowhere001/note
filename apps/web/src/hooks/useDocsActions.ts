@@ -5,11 +5,10 @@ import type { LocalDoc, LocalKb } from '@note/sync';
 import { DOCS_COPY } from '../design/docsCopy.ts';
 import { createDoc, createKb, restoreDoc, restoreKb, softDeleteDoc, softDeleteKb, updateDoc, updateKb } from '../domain/docs/localActions.ts';
 import { planMarkdownImport, type MarkdownSkipReason } from '../domain/docs/importMarkdown.ts';
-import { displayedOrderPatches, visibleKbs, type DocsSortKey } from '../domain/docs/kbView.ts';
+import { visibleKbs } from '../domain/docs/kbView.ts';
 import { siblingsOf, resolveDrop, type DropPosition, type MoveReject } from '../domain/docs/tree.ts';
 import {
   applyMove,
-  applyOrderPatches,
   applyPin,
   applyRename,
   applyReorder,
@@ -160,11 +159,7 @@ export function useDocsActions(store: WebNoteStore, showToast: DocsToast, refres
   );
 
   const dropDoc = useCallback(
-    (kbId: string, sortKey: DocsSortKey, docId: string, targetId: string | null, position: DropPosition): boolean => {
-      // 非手动排序下先固化显示顺序，落点索引才与眼前顺序一致；调用方随后切回手动排序
-      if (sortKey !== 'manual') {
-        applyOrderPatches(store, displayedOrderPatches(store.listDocs(), kbId, sortKey), { newId: uuidv7 });
-      }
+    (kbId: string, docId: string, targetId: string | null, position: DropPosition): boolean => {
       const all = store.listDocs();
       const drop = resolveDrop(all, kbId, docId, targetId, position);
       if (!drop) return false;

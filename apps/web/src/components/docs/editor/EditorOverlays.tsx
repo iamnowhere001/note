@@ -4,7 +4,7 @@ import { DOCS_COPY } from '../../../design/docsCopy.ts';
 import type { InlineFormat } from '../../../domain/docs/toolbar.ts';
 import { IconBold, IconInlineCode, IconItalic, IconLink, IconStrike } from './EditorIcons.tsx';
 
-export type SlashKind = 'h1' | 'h2' | 'h3' | 'bullet' | 'ordered' | 'task' | 'quote' | 'code' | 'hr';
+export type SlashKind = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'bullet' | 'ordered' | 'task' | 'quote' | 'code' | 'hr';
 
 export interface SlashItem {
   kind: SlashKind;
@@ -15,6 +15,8 @@ export const SLASH_ITEMS: readonly SlashItem[] = [
   { kind: 'h1', label: DOCS_COPY.docsSlashHeading1 },
   { kind: 'h2', label: DOCS_COPY.docsSlashHeading2 },
   { kind: 'h3', label: DOCS_COPY.docsSlashHeading3 },
+  { kind: 'h4', label: DOCS_COPY.docsSlashHeading4 },
+  { kind: 'h5', label: DOCS_COPY.docsSlashHeading5 },
   { kind: 'bullet', label: DOCS_COPY.docsSlashBulletList },
   { kind: 'ordered', label: DOCS_COPY.docsSlashOrderedList },
   { kind: 'task', label: DOCS_COPY.docsTaskList },

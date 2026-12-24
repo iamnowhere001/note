@@ -1328,6 +1328,51 @@
   text-align: left;
 }
 
+/* 切换器面板（参照语雀）：宽浮层、大图标 + 名称的舒展行、发丝分隔；只列未删除知识库，当前库以强调色标出 */
+.docs-kb-switcher-menu {
+  gap: 0;
+  border-radius: 16px;
+  transform-origin: top left;
+}
+
+.docs-kb-switcher-menu .docs-menu-item {
+  position: relative;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: var(--text-lg);
+  line-height: 1.35;
+}
+
+.docs-kb-switcher-menu .docs-menu-item + .docs-menu-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  background: var(--line-hair);
+  pointer-events: none;
+}
+
+.docs-kb-switcher-menu .docs-menu-icon {
+  flex: none;
+  align-items: center;
+  width: 28px;
+  height: 28px;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.docs-kb-switcher-menu .docs-menu-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* 搜索行：柔和描边输入框 + 方形新建按钮（对齐语雀的「搜索 + 加号」，不再压一整条黑按钮） */
 .docs-rail-search-row {
   display: flex;
@@ -1478,20 +1523,55 @@
   font-variant-numeric: tabular-nums;
 }
 
-.docs-tree-head {
+/* 目录行（参照语雀）：右侧常驻「定位当前文档」「全部折叠 / 全部展开」两个轻图标按钮 */
+.docs-rail-nav-row {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-top: 2px;
-  padding: 12px 2px 0 8px;
-  border-top: 1px solid var(--line-hair);
 }
 
-.docs-tree-head-title {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.16em;
+.docs-rail-nav-row > .docs-rail-nav-item {
+  flex: 1;
+  min-width: 0;
+  padding-right: 64px;
+}
+
+.docs-rail-nav-actions {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  transform: translateY(-50%);
+}
+
+.docs-rail-nav-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
   color: var(--ink-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.docs-rail-nav-action:hover:not(:disabled),
+.docs-rail-nav-action:focus-visible:not(:disabled) {
+  background: var(--accent-wash);
+  color: var(--ink);
+}
+
+.docs-rail-nav-action:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .docs-tree-scroll {
@@ -1680,7 +1760,7 @@
   margin: 0;
 }
 
-/* —— 知识库首页 / 目录：去盒刊头 + 一张目录纸页 —— */
+/* —— 知识库首页 / 目录：语雀式一页纸（刊头与目录同在一张白纸上） —— */
 .docs-kb-main {
   min-width: 0;
 }
@@ -1692,13 +1772,17 @@
   margin: 0 auto;
 }
 
-/* 刊头直接落在底色上（不再套卡片）：大号衬线题字 + 疏排小字统计 + 右侧轻图标操作 */
+.docs-kb-home {
+  max-width: 840px;
+}
+
+/* 刊头与目录共用一张白纸：左边一条对齐线（图标列空出来），标题与目录文字同起一行 */
 .docs-kb-home-head {
   display: flex;
   align-items: flex-start;
   gap: 16px;
-  padding: 28px 2px 22px;
-  margin: 0;
+  padding: 0;
+  margin: 0 0 28px;
   border: none;
   background: transparent;
   box-shadow: none;
@@ -1709,9 +1793,13 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  margin-top: 1px;
-  font-size: 36px;
-  line-height: 1.1;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--line-hair);
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  font-size: 26px;
+  line-height: 1;
 }
 
 .docs-kb-home-title-wrap {
@@ -1721,9 +1809,9 @@
 
 .docs-kb-home-title {
   font-family: var(--font-display);
-  font-size: 32px;
+  font-size: 34px;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.25;
   letter-spacing: 0.015em;
   color: var(--ink);
   margin: 0;
@@ -1734,13 +1822,13 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  margin-top: 8px;
+  gap: 4px;
+  margin-top: 10px;
 }
 
 .docs-kb-home-stats {
-  font-size: var(--text-caption);
-  letter-spacing: 0.05em;
+  font-size: var(--text-sm);
+  letter-spacing: 0.04em;
   color: var(--ink-muted);
   margin: 0;
   font-variant-numeric: tabular-nums;
@@ -1790,26 +1878,40 @@
 .docs-kb-home-actions {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
+/* 语雀式描边圆钮：在纸面上有明确边界，不靠悬停才看得见 */
 .docs-kb-home-actions .docs-icon-btn {
   width: 32px;
   height: 32px;
+  border: 1px solid var(--line-hair);
   border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.docs-kb-home-actions .docs-icon-btn:hover,
+.docs-kb-home-actions .docs-icon-btn:focus-visible {
+  border-color: var(--line-soft);
+  background: var(--accent-wash);
+}
+
+.docs-kb-home-actions .docs-icon-btn.is-active {
+  border-color: var(--accent-ring);
+  color: var(--accent);
 }
 
 .docs-kb-delete-confirm {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 0 0 14px;
+  margin: 0 0 18px;
   padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--surface);
-  box-shadow: var(--shadow-xs);
+  background: var(--paper);
   font-size: var(--text-caption);
   color: var(--ink);
 }
@@ -1819,84 +1921,52 @@
 }
 
 .docs-kb-home-desc {
-  margin: 10px 0 0;
-  max-width: 58ch;
-  font-size: var(--text-sm);
-  line-height: 1.65;
+  margin: 14px 0 0;
+  max-width: 60ch;
+  font-size: var(--text-body);
+  line-height: 1.75;
   color: var(--ink-muted-strong);
 }
 
-/* 目录纸页：最近编辑 + 整库目录合在一张纸上，只用发丝线分区 */
+/* 一页纸：知识库封面放在一张白纸上，内边距对齐语雀的舒展留白 */
 .docs-kb-sheet {
   background: var(--surface);
   border: 1px solid var(--line-hair);
   border-top-color: var(--sheen);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-sm);
-  padding: 4px 0 10px;
+  padding: 44px 44px 36px;
   overflow: hidden;
 }
 
-/* 分区小标题：14×2px 金签 + 疏排小字（沿用页面眉题母题） */
-.docs-kb-sheet .docs-section-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 14px 18px 8px;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  color: var(--ink-muted);
+.docs-kb-sheet .docs-empty {
+  border: 1px dashed var(--line);
+  background: transparent;
 }
 
-.docs-kb-sheet .docs-section-title::before {
-  content: '';
-  width: 14px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--accent);
-}
-
-.docs-kb-recent {
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--line-hair);
-}
-
-.docs-kb-recent-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-/* 最近编辑与目录共用同一行节奏：标题 …… 点线 …… 右对齐等宽时间 */
-.docs-kb-recent-item,
+/* 目录行节奏：标题 …… 虚线 …… 右对齐等宽时间 */
 .docs-kb-toc-link {
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  padding: 9px 18px;
+  gap: 12px;
+  padding: 11px 18px;
   color: var(--ink);
-  font-size: var(--text-sm);
-  line-height: 1.55;
+  font-size: var(--text-body);
+  line-height: 1.6;
   text-decoration: none;
   transition: background-color var(--dur-fast) var(--ease);
 }
 
-.docs-kb-recent-item:hover,
-.docs-kb-recent-item:focus-visible,
 .docs-kb-toc-link:hover,
 .docs-kb-toc-link:focus-visible {
   background: var(--accent-wash);
 }
 
-.docs-kb-recent-item:focus-visible,
 .docs-kb-toc-link:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
-.docs-kb-recent-title,
 .docs-kb-toc-name {
   flex-shrink: 1;
   min-width: 0;
@@ -1905,11 +1975,10 @@
   white-space: nowrap;
 }
 
-.docs-kb-recent-meta,
 .docs-kb-toc-time {
   flex-shrink: 0;
-  font-size: var(--text-caption);
-  letter-spacing: 0.01em;
+  font-size: var(--text-sm);
+  letter-spacing: 0;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -1946,10 +2015,20 @@
   align-items: center;
 }
 
+/* 语雀式对齐：目录文字与刊头标题同起一行，图标列留空给折叠箭头 */
+.docs-kb-sheet .docs-kb-dir-list {
+  --kb-row-pad: 64px;
+}
+
 .docs-kb-dir-list .docs-kb-toc-link {
   flex: 1;
   min-width: 0;
-  padding-left: calc(18px + var(--kb-indent, 0px));
+  padding-left: calc(var(--kb-row-pad, 18px) + var(--kb-indent, 0px));
+}
+
+.docs-kb-sheet .docs-kb-dir-list .docs-kb-toc-link {
+  padding-right: 10px;
+  border-radius: var(--radius-control);
 }
 
 /* 层级：一级用中等字重压住组标题，子文档靠缩进与常规字重退后 */
@@ -1957,26 +2036,26 @@
   font-weight: 500;
 }
 
-/* 点线：淡淡的引导线，不抢标题 */
+/* 虚线引导线：像语雀目录的浅灰虚线，不抢标题 */
 .docs-kb-toc-dots {
   flex: 1;
   min-width: 16px;
-  border-bottom: 1px dotted var(--line-strong);
-  opacity: 0.45;
+  border-bottom: 1px dashed var(--line-strong);
+  opacity: 0.42;
   transform: translateY(-3px);
 }
 
-/* 折叠箭头悬在文字左侧的页边里（与语雀一致），不占缩进位，行首与「最近编辑」对齐 */
+/* 折叠箭头落在图标列里（与刊头图标同列），不占缩进位 */
 .docs-kb-dir-caret {
   position: absolute;
-  left: calc(var(--kb-indent, 0px) - 1px);
+  left: calc(var(--kb-row-pad, 18px) - 26px + var(--kb-indent, 0px));
   top: 50%;
   transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: none;
   border-radius: var(--radius-tiny);
@@ -2005,12 +2084,6 @@
 .docs-kb-dir-caret.is-spacer {
   visibility: hidden;
   pointer-events: none;
-}
-
-.docs-kb-recent-empty {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--ink-muted);
 }
 
 /* 目录页：与首页同一刊头语言 */
@@ -2190,36 +2263,54 @@
     align-items: stretch;
   }
 
+  .docs-kb-sheet {
+    padding: 24px 14px 18px;
+  }
+
+  .docs-kb-sheet .docs-kb-dir-list {
+    --kb-row-pad: 24px;
+  }
+
   .docs-kb-home-head {
-    gap: 12px;
-    padding: 16px 2px 14px;
+    gap: 10px;
+    margin-bottom: 20px;
   }
 
   .docs-kb-home-icon {
-    font-size: 30px;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-control);
+    font-size: 21px;
   }
 
   .docs-kb-home-title {
     font-size: 26px;
   }
 
+  .docs-kb-home-desc {
+    margin-top: 10px;
+    font-size: var(--text-sm);
+  }
+
+  .docs-kb-home-actions {
+    gap: 4px;
+  }
+
+  /* 窄屏保留 34px 紧凑圆钮：44px 触控尺寸会把标题与统计挤到换行 */
   .docs-kb-home-actions .docs-icon-btn {
-    width: var(--control-touch);
-    height: var(--control-touch);
+    width: 34px;
+    height: 34px;
   }
 
   .docs-kb-home-actions .docs-icon-btn + .docs-icon-btn {
-    margin-left: -4px;
+    margin-left: 0;
   }
 
-  .docs-kb-recent-item,
   .docs-kb-toc-link {
     gap: 8px;
-    padding: 11px 14px;
-  }
-
-  .docs-kb-sheet .docs-section-title {
-    padding: 14px 14px 8px;
+    padding-top: 12px;
+    padding-right: 8px;
+    padding-bottom: 12px;
   }
 
   .docs-kb-toc-head {
@@ -2231,14 +2322,13 @@
   }
 
   .docs-kb-dir-caret {
-    left: calc(var(--kb-indent, 0px) - 3px);
-    width: 24px;
-    height: 24px;
+    left: calc(var(--kb-row-pad, 18px) - 28px + var(--kb-indent, 0px));
+    width: 26px;
+    height: 26px;
   }
 
-  .docs-kb-recent-meta,
   .docs-kb-toc-time {
-    font-size: var(--text-xs);
+    font-size: var(--text-caption);
   }
 }
 

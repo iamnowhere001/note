@@ -7,7 +7,6 @@ import {
   filterKbs,
   kbStats,
   overviewGroups,
-  recentDocs,
   searchTree,
   sortedTree,
   tocRows,
@@ -78,7 +77,7 @@ describe('知识库总览视图', () => {
 });
 
 describe('知识库首页/目录/树搜索', () => {
-  it('统计未删文档数、去标记字数与最近更新时间；最近更新倒序取 8 条', () => {
+  it('统计未删文档数、去标记字数与最近更新时间', () => {
     const docs = [
       doc({ id: 'a', title: '标题', content: '# 一级\n**粗体** 文本', updatedAt: 10 }),
       doc({ id: 'b', kbId: 'kb1', content: 'x', updatedAt: 30, deletedAt: 50 }),
@@ -89,8 +88,6 @@ describe('知识库首页/目录/树搜索', () => {
     expect(stats.docCount).toBe(2);
     expect(stats.wordCount).toBeGreaterThan(0);
     expect(stats.updatedAt).toBe(20);
-    const recent = recentDocs(docs, 'kb1', 8);
-    expect(recent.map((d) => d.id)).toEqual(['c', 'a']);
   });
 
   it('库内搜索保留命中与祖先链，无匹配为空', () => {

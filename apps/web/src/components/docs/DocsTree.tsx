@@ -1,10 +1,9 @@
-/** 文档树（M68-01 / M73-01）：键盘 roving、原生拖拽落点 before/after/inside、触屏长按上下拖动排序、悬停 500ms 展开、行内重命名与删除确认、节点菜单。 */
+/** 文档目录树（M68-01 / M73-01）：键盘 roving、原生拖拽落点 before/after/inside、触屏长按上下拖动排序、悬停 500ms 展开、行内重命名与删除确认、节点菜单。 */
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { LocalDoc } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash } from '../../app/router.ts';
-import { sortedTree } from '../../domain/docs/kbView.ts';
-import { canMoveDoc, siblingsOf, type DocTreeNode, type DropPosition } from '../../domain/docs/tree.ts';
+import { canMoveDoc, normalizeDocTree, siblingsOf, type DocTreeNode, type DropPosition } from '../../domain/docs/tree.ts';
 import { IconChevron, IconEdit, IconLink, IconMore, IconMove, IconPin, IconTrash } from '../Icon.tsx';
 import { IconPlus } from '../IconDocs.tsx';
 import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';
@@ -19,9 +18,8 @@ interface Row {
 
 const HOVER_EXPAND_MS = 500;
 
-function DocsTreeInner({ kbId, docs, sortKey, currentDocId, visibleIds, treeState, actions, onNavigate, onOpenMove, onSortModeChange }: DocsTreeProps) {
-  const tree = useMemo(() => sortedTree(docs, kbId, sortKey), [docs, kbId, sortKey]);
-  const manual = sortKey === 'manual';
+function DocsTreeInner({ kbId, docs, currentDocId, visibleIds, treeState, actions, onNavigate, onOpenMove }: DocsTreeProps) {
+  const tree = useMemo(() => normalizeDocTree(docs, kbId), [docs, kbId]);
   const { expanded, expand, toggle } = treeState;
   const searching = visibleIds !== null;
   const rows = useMemo(() => {
@@ -62,14 +60,14 @@ function DocsTreeInner({ kbId, docs, sortKey, currentDocId, visibleIds, treeStat
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{ id: string; position: DropPosition } | null>(null);
 
-  // 触屏长按拖动排序（鼠标仍走下面原生 HTML5 拖拽）；非手动排序落下后切回手动
+  // 触屏长按拖动排序（鼠标仍走下面原生 HTML5 拖拽）
   const pointerDrag = useTreePointerDrag({
     containerRef,
     docs,
     kbId,
     disabled: renamingId !== null || confirmingId !== null,
     onDrop: (movedId, targetId, position) => {
-      if (actions.dropDoc(kbId, sortKey, movedId, targetId, position) && sortKey !== 'manual') onSortModeChange('manual');
+      actions.dropDoc(kbId, movedId, targetId, position);
     },
   });
 
@@ -139,7 +137,7 @@ function DocsTreeInner({ kbId, docs, sortKey, currentDocId, visibleIds, treeStat
   };
 
   const dropAt = (movedId: string, targetId: string, position: DropPosition) => {
-    if (actions.dropDoc(kbId, sortKey, movedId, targetId, position) && sortKey !== 'manual') onSortModeChange('manual');
+    actions.dropDoc(kbId, movedId, targetId, position);
   };
 
   const onRowKeyDown = (e: ReactKeyboardEvent<HTMLElement>, row: Row, idx: number) => {
@@ -231,12 +229,8 @@ function DocsTreeInner({ kbId, docs, sortKey, currentDocId, visibleIds, treeStat
             icon: <IconLink size={15} />,
             onSelect: () => void actions.copyDocLink(kbId, doc.id),
           },
-          ...(manual
-            ? [
-                { key: 'up', label: DOCS_COPY.docsMoveUp, disabled: idx === 0 || bounds?.first === doc.id, onSelect: () => moveBySibling(doc, -1) },
-                { key: 'down', label: DOCS_COPY.docsMoveDown, disabled: bounds?.last === doc.id, onSelect: () => moveBySibling(doc, 1) },
-              ]
-            : []),
+          { key: 'up', label: DOCS_COPY.docsMoveUp, disabled: idx === 0 || bounds?.first === doc.id, onSelect: () => moveBySibling(doc, -1) },
+          { key: 'down', label: DOCS_COPY.docsMoveDown, disabled: bounds?.last === doc.id, onSelect: () => moveBySibling(doc, 1) },
           { key: 'delete', label: DOCS_COPY.docsDelete, icon: <IconTrash size={15} />, danger: true, onSelect: () => setConfirmingId(doc.id) },
         ];
         const pointerTarget = pointerDrag.target?.id === doc.id ? pointerDrag.target.position : null;
