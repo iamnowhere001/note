@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M65-02](archive/M65-02-kb-docs-data-sync.md) | 决策卡：知识库文档数据模型与同步协议（ADR-0050） | 已完成 |
 | [M65-01](archive/M65-01-kb-docs-charter.md) | 决策卡：知识库文档为一等实体与粘贴规则修订（ADR-0049） | 已完成 |
 | [M64-02](archive/M64-02-hook-adr-scan-and-limits.md) | 修复 commit-msg 钩子 ADR 扫描并放宽改动规模上限 | 已完成 |
 | [M64-01](archive/M64-01-retire-api-token.md) | 下架连接令牌（个人 API Token 与开放接口） | 已完成 |

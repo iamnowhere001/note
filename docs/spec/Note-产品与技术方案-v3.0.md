@@ -538,18 +538,18 @@ note/
 - **兼容性**：要求支持 OPFS 同步访问句柄的现代浏览器（Chrome/Edge 108+、Firefox 111+、Safari 17+）。不满足时（包括微信/QQ 等内置浏览器 webview）显示明确的升级提示，不静默降级成「在线文档」导致体验分裂。如果后续需要动态增长且不想要 sahpool 的容量管理，可评估同源开启 `COOP: same-origin` + `COEP: require-corp` 后换用 `opfs` VFS——本产品无第三方嵌入，这个代价可控，但 P0 不走这条路。
 - **静态资源**：与 Worker 同源部署（Workers Static Assets），`/api/*` 走 Worker，其余走 SPA fallback；同源避免 CORS 与第三方 Cookie 问题；CSP 允许 `worker-src 'self'` 与 `wasm-unsafe-eval`。
 - **移动浏览器**：同一套响应式界面可用；首次加载后请求 `navigator.storage.persist()`。iOS 浏览器存储可能被系统回收，所以 P0 不承诺手机离线可靠；P1 再评估 PWA 安装与提示。
-- **加载策略**：先渲染应用壳与登录/缓存界面，再懒加载 sqlite-wasm（约 1MB 级）并初始化；冷启动目标 < 2s（宽带）。
+- **加载策略**：先渲染应用壳与登录/缓存界面，再懒加载 sqlite-wasm（约 1MB 级）并初始化；冷启动目标 < 2s（宽带）。**知识库文档**（ADR-0050/0052）：本地迁移 v7 新增 `knowledge_bases` / `docs` / `docs_fts` / 本机 `doc_history` 与 `pending_mutations.entity_type`；文档路由、阅读器与编辑器全部懒加载。
 
 ### 5.7 Cloudflare 资源（P0 全部免费计划）与 API
 
 | 资源 | 绑定/名称 | 用途 | 免费额度与关键限制 |
 |---|---|---|---|
 | Worker | `note-api` | API + 静态 Web（P1 可选 WebSocket 入口） | 100,000 请求/天、**10ms CPU/请求**、128MB 内存、50 子请求/请求；静态资源请求免费且不限量（Free：每版本 20,000 文件、单文件 25MiB）[11][13] |
-| D1 | `note-db` | 最小同步状态库：account、sessions、devices、notes、note_revisions、changes（只存索引）、mutation_results、attachments、settings、blobs、setup_state、pair_tokens | 单库 500MB、每日 500 万行读 / 10 万行写、账号 5GB、7 天 Time Travel；每次调用 50 个查询（**`batch()` 整体算 1 个**）、每条查询 100 个绑定参数、单 SQL 100KB、单行 2MB、单次结果 50MB、每次调用最多 6 个并发 D1 连接；**查询执行与结果序列化计入 Worker CPU**[4][9] |
+| D1 | `note-db` | 最小同步状态库：account、sessions、devices、notes、note_revisions、changes（只存索引）、mutation_results、attachments、settings、blobs、setup_state、pair_tokens、knowledge_bases、docs（ADR-0050） | 单库 500MB、每日 500 万行读 / 10 万行写、账号 5GB、7 天 Time Travel；每次调用 50 个查询（**`batch()` 整体算 1 个**）、每条查询 100 个绑定参数、单 SQL 100KB、单行 2MB、单次结果 50MB、每次调用最多 6 个并发 D1 连接；**查询执行与结果序列化计入 Worker CPU**[4][9] |
 | R2 | `note-files` | `u/<hash>/a/<id>/orig`、`.../thumb.webp`、`backups/` | 10GB·月存储、100 万次 A 类、1000 万次 B 类、出站免费[10]；PUT 时交由其校验 `sha256` |
 | Static Assets | 随 Worker | 同源托管 Web 构建产物 | 同上；`/api/*` 走 Worker，其余走 SPA fallback |
 | Durable Objects（**P1 可选**） | `UserCoordinator` | 实时游标广播，不参与正确性 | 免费计划可用，必须 SQLite 后端（`new_sqlite_classes`）[12]；10 万请求/天、13,000 GB-s/天、存储 5GB 总量；与 Worker 同一套按调用 CPU 限制[20] |
-| Cron Trigger | `*/10 * * * *`（`scheduled`） | 每 10 分钟执行一小步维护：物理清理回收站、裁剪 revision / changes、清理过期回执与配对链接、孤儿附件（ADR-0026） | Free 5 个/账号[11]；`/api/v1/maintenance/run` 仅保留作手动/本地测试 |
+| Cron Trigger | `*/10 * * * *`（`scheduled`） | 每 10 分钟执行一小步维护：物理清理回收站、裁剪 revision / changes、清理过期回执与配对链接、文档墓碑/到期知识库、孤儿附件（notes+docs 引用并集，ADR-0026/ADR-0050） | Free 5 个/账号[11]；`/api/v1/maintenance/run` 仅保留作手动/本地测试 |
 
 **API 一览**（全部挂在 `/api/v1/`；客户端每个请求带 `X-Note-Protocol: 3`，协议 < 3 返回 `426 Upgrade Required`，ADR-0023）
 
@@ -561,10 +561,10 @@ note/
 | `POST` | `/api/v1/auth/login` | 邮箱 + 密码 + `device{id,name,platform}`；服务端用 PBKDF2 校验。Web 写 `HttpOnly; Secure; SameSite=Lax` Cookie（不在响应体返回 Token）；桌面返回 Bearer Token；同时登记/更新 device 与 session |
 | `POST` | `/api/v1/auth/logout` | 撤销当前会话 |
 | `GET` | `/api/v1/me` | 当前账号与设备信息 |
-| `POST` | `/api/v1/sync` | **首选单往返（ADR-0035）**：请求体 `{ deviceId, after, limit?, mutations? }`；`mutations` 非空时先按 §6.3 裁决再按 §6.5 拉取一页，响应 `{ results, changes, nextCursor, hasMore, minCursor, reset?, limits }`（协议仍为 v3，纯加法） |
+| `POST` | `/api/v1/sync` | **首选单往返（ADR-0035）**：请求体 `{ deviceId, after, limit?, mutations?, entities? }`；`mutations` 非空时先按 §6.3 裁决再按 §6.5 拉取一页，响应 `{ results, changes, nextCursor, hasMore, minCursor, reset?, limits }`（协议仍为 v3，纯加法） |
 | `POST` | `/api/v1/sync/push` | 保留兼容（旧客户端；新客户端只在 `/api/v1/sync` 404 时回退它）；提交本地变更；默认 **≤ 20 条 mutation**（上限 50，可由响应 `limits.push` 下调）；整批一个 `db.batch()` 原子提交，CAS 冲突整批回滚重读重裁 ≤ 2 次 |
-| `GET` | `/api/v1/sync/pull?after=<seq>&limit=<n>` | 保留兼容（同上）；拉取 `seq > after` 的变更；`limit` 默认/上限 **50**；只存索引，页内按实体去重并 JOIN 当前 `notes`/`settings` 快照；响应 `{ changes, nextCursor, hasMore, minCursor, reset?, limits }`；`after < minCursor` 时返回 `reset: true` |
-| `GET` | `/api/v1/sync/snapshot?after=<id>&limit=<n>` | 首次同步（cursor=0）或重置后的当前状态快照：按 id keyset 分页返回最新卡片（含墓碑）与 setting、`nextAfter`、`snapshotCursor` |
+| `GET` | `/api/v1/sync/pull?after=<seq>&limit=<n>` | 保留兼容（同上）；拉取 `seq > after` 的变更；`limit` 默认/上限 **50**；只存索引，页内按实体去重并 JOIN 当前 `notes`/`settings`（声明 kb/doc 时含 `knowledge_bases`/`docs`）快照；响应 `{ changes, nextCursor, hasMore, minCursor, reset?, limits }`；`after < minCursor` 时返回 `reset: true` |
+| `GET` | `/api/v1/sync/snapshot?after=<id>&limit=<n>` | 首次同步（cursor=0）或重置后的当前状态快照：按 id keyset 分页返回最新卡片（含墓碑）与 setting、`nextAfter`、`snapshotCursor`；`entities` 含 kb/doc 时同页返回 `knowledgeBases`/`docs` 分页与 `docsNextAfter`/`kbNextAfter`（ADR-0050） |
 | `PUT` | `/api/v1/files/:attachmentId?kind=orig\|thumb` | 上传原图/缩略图到 R2；带 `X-Content-SHA256`，由 R2 校验；同 ID 同哈希 204，不同哈希 409；同时登记 `attachments` 行（`note_id` 为空，待 push 引用） |
 | `GET` | `/api/v1/files/:attachmentId?kind=orig\|thumb` | 鉴权下载；`ETag` + `Cache-Control: private` |
 | `GET` / `DELETE` | `/api/v1/devices`、`/api/v1/devices/:id` | 设备列表；撤销设备（连带撤销其会话） |
@@ -763,6 +763,8 @@ CREATE TABLE sessions (
 );
 ```
 
+- **知识库文档（ADR-0050）**：`0008_docs.sql` 新增 `knowledge_bases`、`docs`（字段同 `notes` 同构语义 + `kb_id`/`parent_id`/`title`/`icon`/`sort_order`，不建 `doc_revisions`/`word_count`/`search_text`），`attachments` 增 `doc_id`，`changes.entity_type` 增 `'kb' | 'doc'`；本地迁移 v7 多 `docs_fts`、本机 `doc_history`（30 条/≤2MB）、`pending_mutations.entity_type`；详细 DDL 与冲突矩阵见设计文档 §5–§6。
+
 本地 SQLite（Tauri 与 Web 相同）使用同一套领域表，并多出本地专用部分：
 
 - `notes` 增加本地列：`server_rev INTEGER NOT NULL DEFAULT 0`（最近一次服务端确认的 rev；0 = 还没上过云）、`dirty INTEGER NOT NULL DEFAULT 0`、`local_edit_seq INTEGER NOT NULL DEFAULT 0`（每次本地编辑 +1）、`origin TEXT NOT NULL DEFAULT 'local'`。本地的 `rev` 不再承担同步语义，同步只认 `server_rev`、`dirty`、`local_edit_seq`（§6.8）。
@@ -782,7 +784,7 @@ CREATE TABLE sessions (
 
 ### 6.3 推送（push）
 
-客户端把本地 `dirty=1` 的卡片按 `noteId` 聚合成一条 mutation（同一卡片只发最新状态），按 `server_rev` 升序取批；**默认每批 ≤ 20 条**（`MAX_PUSH_LIMIT = 50`，服务端可在响应 `limits.push` 中下调，客户端配置只能调小不能调大）。客户端选出站批次统一走 `packages/sync/src/outbox.ts`（ADR-0036）：顺序为「note.delete 待发 → dirty 卡片 → setting.put（保留 1 个槽位）」，每条都封成同一种 `OutboxItem`（自带回执 `apply` 闭包），选批与 `hasOutgoing` 共用同一组筛选口径（只过滤 `invalid` 屏蔽）。每条携带 `mutationId`（UUIDv7，重试必须复用同一个）、`noteId`、`type: "note.put" | "setting.put"`、`baseRev`（= 本地 `server_rev`，新卡片为 0）、payload、`editSeq`（发起时的本地 `local_edit_seq`，仅客户端回执判定用，服务端忽略）与 `clientAt`。附件不在客户端选批时前置判断：带图卡片照常入批，缺失附件由服务端回 `missing`（ADR-0037，见 §5.9）。
+客户端把本地 `dirty=1` 的卡片按 `noteId` 聚合成一条 mutation（同一卡片只发最新状态），按 `server_rev` 升序取批；**默认每批 ≤ 20 条**（`MAX_PUSH_LIMIT = 50`，服务端可在响应 `limits.push` 中下调，客户端配置只能调小不能调大）。客户端选出站批次统一走 `packages/sync/src/outbox.ts`（ADR-0036）：顺序为「note.delete 待发 → dirty 卡片 → setting.put（保留 1 个槽位）」，每条都封成同一种 `OutboxItem`（自带回执 `apply` 闭包），选批与 `hasOutgoing` 共用同一组筛选口径（只过滤 `invalid` 屏蔽）。每条携带 `mutationId`（UUIDv7，重试必须复用同一个）、`noteId`、`type: "note.put" | "setting.put"`、`baseRev`（= 本地 `server_rev`，新卡片为 0）、payload、`editSeq`（发起时的本地 `local_edit_seq`，仅客户端回执判定用，服务端忽略）与 `clientAt`。附件不在客户端选批时前置判断：带图卡片照常入批，缺失附件由服务端回 `missing`（ADR-0037，见 §5.9）。文档实体（ADR-0050）新增 `kb.put`/`doc.put`/`doc.delete`/`kb.delete`：出站顺序为删除/栅栏 → dirty 文档（2s 防抖、最长 15s、单批文本重量 ≤200k 码元、大文档单独成批）→ 卡片 → settings，`entities` 缺省只含 note/setting。
 
 ```json
 {
@@ -853,6 +855,7 @@ CREATE TABLE sessions (
 - `gone`：原卡片保持删除状态（若本地有未同步编辑则先导出到冲突副本），冲突副本入库。
 - `retry` / `invalid`：`retry` 保持 `dirty = 1` 退避重发同一批 `mutationId`；`invalid` 是确定性错误，不重发，把卡片标为「同步被拒绝」并在卡片上给可读原因（数据仍在本地，可导出）。
 - `missing`：引用的附件尚未上传（ADR-0037），保留 pending 与同一 `mutationId`，不屏蔽、不提示；引擎调用 `onMissingAttachments(missing)` 补齐后下一轮重推（补齐失败则本轮暂停出站并 `needsRetry`）。
+- **文档 / 知识库实体**（ADR-0050）：`kb`/`doc` 与 note 同 CAS；内容/元数据不同 → 原文保留远端、本地 payload 生成 `conflictCopy`（`conflict_of`、标题加「（冲突副本）」）；软删遇远端更新删除胜出为墓碑；`gone` 的本地非删除内容变新冲突副本；`kb.delete` 库内仍有 docs 行返回 `conflict`；冲突副本共享附件 id，GC 以 notes+docs 引用并集判断（7 天解绑）。
 - `settings` 的冲突用同样的 rev 规则，取值以服务端 rev 大者为准（设置没有合并语义）。
 
 冲突副本在界面上有轻提示和「合并到原卡片 / 删除副本 / 保留两者」三个操作；合并动作本质上是用户编辑，不再自动裁决。
@@ -863,22 +866,21 @@ CREATE TABLE sessions (
 
 1. 触发同步的时机：客户端启动、网络恢复、窗口重新聚焦、本地写入防抖 800ms 后、页面可见时每 15 秒；P1 启用实时通知后，收到 `{type:"cursor"}` 立即触发。同一时刻只允许一个同步循环（互斥锁，Web 端由主标签页持有）。
 2. 每轮循环把一批出站（可为空）与当前游标放进同一次 `POST /api/v1/sync`（ADR-0035）：先应用 push 回执，再应用拉取页；若 `hasMore`、仍有待发或 push 回执要求重试（`retry` / 补齐失败的 `missing`）则暂停出站并拉完剩余页；若客户端 `cursor=0` 先走 §6.6 快照；直到收敛、无进展或触发退避。
-3. pull 按 `seq > last_cursor` 分页取 `changes`（`limit` 取服务端下发的 `limits.pull`，默认 50）。`changes` 只存索引：服务端页内按实体去重取最新 rev 并 JOIN `notes`/`settings` 当前快照（缺失实体跳过），响应带 `nextCursor`、`hasMore`、`minCursor`、`reset?`、`limits`。若 `last_cursor < minCursor` 或响应 `reset: true` → 清空本地数据与派生表（`resetLocalData`），改为走 §6.6 快照同步。
+3. pull 按 `seq > last_cursor` 分页取 `changes`（`limit` 取服务端下发的 `limits.pull`，默认 50）。`changes` 只存索引：服务端页内按实体去重取最新 rev 并 JOIN `notes`/`settings`（声明 kb/doc 时含 `knowledge_bases`/`docs`）当前快照（缺失实体跳过），响应带 `nextCursor`、`hasMore`、`minCursor`、`reset?`、`limits`。若 `last_cursor < minCursor` 或响应 `reset: true` → 清空本地数据与派生表（`resetLocalData`），改为走 §6.6 快照同步。
 4. 对每条 `note` 快照（`incoming.rev` 为服务端 rev）：
    - 本地无此卡片 → 插入，`server_rev = incoming.rev`、`dirty = 0`；
    - 本地有且 `dirty = 0` → 若 `incoming.rev >= server_rev` 则覆盖并更新 `server_rev = incoming.rev`；
    - 本地有且 `dirty = 1` → **不覆盖本地编辑，也不推进 `server_rev`**——`server_rev` 必须保持为本地编辑所基于的那个 base，否则下一轮 push 会把 `baseRev` 误报成远端最新 rev，被当成「无并发变更」直接覆盖远端。本页应用完后在循环末尾照常 push（`baseRev = server_rev`），由服务端用 `base = note_revisions[baseRev]` 做 diff3 或产生冲突副本。不在 pull 过程中直接重入 push。
    - `setting` 快照 → 仅在本地无未同步设置修改（`dirty = 0`）时覆盖。
+   - `kb`/`doc` 快照（ADR-0050）按同一 `server_rev`/`dirty` 规则应用：`dirty = 1` 不覆盖、不推进 `server_rev`；`never_synced` 的文档删除直接从本地移除，循环末尾交 push 裁决。
 5. 每页的「应用 + 更新 `last_cursor`」在同一个本地事务中提交；中途崩溃则从头重拉该页（幂等：同一 rev 的快照重复应用结果相同）。
 6. 本地应用正文后重算标签关系、`search_text` 与 FTS 行（按 rowid）；附件 id 列表写入 `attachments_json`，图片懒加载（§5.9）。
 
 ### 6.6 首次同步与实时
 
-- 新设备（`last_cursor=0`）或重置后：先 `GET /api/v1/sync/snapshot?after=<id>&limit=<n>` 按 id keyset 分页拉取**当前状态快照**（每张卡片最新快照含墓碑 + 当前 setting），`nextAfter` 翻页直到 `hasMore=false`；本地应用完毕后把游标设为 `snapshotCursor`，再进入 §6.5 的增量 pull。快照不随历史版本膨胀，可分页渐进显示。
+- 新设备（`last_cursor=0`）或重置后：先 `GET /api/v1/sync/snapshot?after=<id>&limit=<n>` 按 id keyset 分页拉取**当前状态快照**（每张卡片最新快照含墓碑 + 当前 setting），`nextAfter` 翻页直到 `hasMore=false`；本地应用完毕后把游标设为 `snapshotCursor`，再进入 §6.5 的增量 pull。快照不随历史版本膨胀，可分页渐进显示。**能力协商与文档快照（ADR-0050）**：`entities` 缺省 `['note','setting']`，`nextCursor`/`hasMore` 按原始 `changes` 行计算（过滤后为空也照常前进），字节预算按已装入实体统计 ≤512KB；新客户端 `docs_snapshot_done` 缺失时先做一次性文档快照（`knowledgeBases`/`docs` 按 id keyset 分页含墓碑、记住首值 `snapshotCursor`、本地 dirty 行不被覆盖、中断幂等续跑）。
 - `changes` 采用「索引 + 当前行」模型（ADR-0023）：`(seq, entity_type, entity_id, op, rev, created_at)`，不存 payload。Cron 每 10 分钟按「`created_at < 30 天` 且 `seq <= maxSeq - 2000`」裁剪，保留最近 2000 条与 30 天内变更；`minCursor` = 最老保留 seq（无残留时为 0）。游标落后于 `minCursor` 的客户端收到 `reset: true`，清空本地后回到快照同步。
-- `ops` 顺序：pull 是快照补全后的增量；`seq` 仍是 `changes.seq` 全局自增，单实例单账号无需按用户过滤；D1 单库单写、串行提交，客户端看到的 seq 顺序与提交顺序一致[4]。
 - **实时通知（P1 可选，默认关闭）**：`UserCoordinator` 每个实例只保存 WebSocket 连接与最近一次游标提示，不存业务数据；客户端拿 60 秒票据连接，收到 `{type:"cursor", cursor}` 后调用 pull。它只把「最差 15 秒」压到「通常 < 1.5 秒」；DO 重启、休眠、通知丢失都不影响最终一致。P0 的兜底是页面可见时每 15 秒的轮询。
-- 游标 `seq` 是 `changes.seq` 全局自增；单实例单账号，无需按用户过滤；D1 单库单写、串行提交，客户端看到的 seq 顺序与提交顺序一致[4]。
 
 ### 6.7 同步边界测试（必须自动化）
 
@@ -902,6 +904,7 @@ CREATE TABLE sessions (
 | 本地库损坏/被删 | 重新登录全量拉回；图片懒加载 |
 | 客户端时钟拨到 2030 年写卡并同步，之后本地时钟恢复正常 | 服务端与本地都夹紧到「接收时间 + 5 分钟」，不回弹、不永久置顶；`client_created_at` 保留原值仅诊断 |
 | 有图片尚未上传完成的卡片与普通卡片同时候选同步 | 服务端对缺图卡片返回 `missing` + `missing[]`（不屏蔽、不写回执），普通卡片正常 `applied`；客户端补齐附件后用同一 `mutationId` 重推成功（ADR-0037） |
+| 两端同时改同一文档 / 旧客户端只拉卡片且文档持续变更 | `doc`/`kb` 同 CAS：能合并则合并，否则原文保留远端 + 本地 payload 成冲突副本；旧客户端游标按原始 `changes` 行推进不卡死，升级后一次性文档快照补齐，翻页中断可续跑（ADR-0050） |
 | 旧客户端（协议版本低于 `minProtocol`）访问 | 426 + 可读信息，客户端显示升级提示；不写入任何数据 |
 
 ### 6.8 客户端本地状态机（同步语义的唯一规范）
@@ -923,6 +926,7 @@ CREATE TABLE sessions (
 5. **回执**：按 §6.4「客户端如何应用响应」处理（每条出站条目自带 `apply` 闭包，引擎按 `mutationId` 对齐后单循环调用；`missing` 走 `onMissingAttachments` 补齐重推）。**任何情况下都不把服务端快照直接盖到 `dirty = 1` 且 `local_edit_seq` 已变化的卡片上。**
 6. **pull**：见 §6.5。`dirty = 1` 的卡片只记下「远端有更新」，不覆盖、不动 `server_rev`，循环末尾交给 push 裁决。
 7. **删除未上过云的新卡**（`server_rev = 0` 且从未推送）：直接从本地移除并丢弃其待发 mutation，服务端永远不知道它存在过（不产生无用墓碑）。已推送过的新卡删除则正常产生软删除墓碑。
+8. **文档 / 知识库（ADR-0050）**：`kb`/`doc` 复用同一 `server_rev`/`dirty`/`local_edit_seq` 语义（`pending_mutations.entity_type` 取 `kb`/`doc`）；软删、冲突副本、`gone` 与 `kb.delete` 栅栏按 §6.4。
 
 ---
 
@@ -958,17 +962,18 @@ CREATE TABLE sessions (
 | Worker 免费额度预算 | 单请求 CPU P95 < 6ms（免费上限 10ms，D1 查询执行与结果序列化计入）；M0 在真实免费账号上实测 `push(3)` / `pull(50)` / 登录 / 附件 PUT，结果写进报告 |
 | 安装包 / 首屏 | Tauri DMG < 25MB；Web 壳 JS（不含懒加载 wasm）< 250KB gzip |
 | 可用性 | 断网完整可用；杀进程后草稿与待同步变更不丢 |
+| 知识库文档 | 50k 码元文档按键到下一帧 P95 ≤ 16ms（输入不触发整篇重解析）；粘贴 1MB HTML 转换 ≤ 150ms（>300ms 先给轻态）；文档路由/编辑器按需 chunk 预算见 ADR-0052 |
 
 **测试重点**
 
 - `packages/core`：标签解析（中英标点、URL、边界、层级上限）、CJK bigram 索引与查询（**随机文本对拍暴力 `instr` 扫描，结果集合必须完全一致**）、时钟夹紧、每日回顾确定性、diff3 合并矩阵、附件集合三方合并矩阵（含并集优先与 > 9 张退回冲突）、词面向量。
-- `apps/web/src/domain`（纯逻辑，中文行为句）：`rich/*`（轻标记解析/转义/提及/字素计数）、`ai/*`（可选大模型配置校验、请求/响应纯函数与缓存清理，ADR-0032）、`walk/*`（循迹候选、共享线索、会话、本机向导与大模型缓存读写）、`map/*`（建图、布局、等高线、本机解读与大模型缓存读写）、`learn/*`（九讲完整性、体检评分、桥接匹配）。
+- `apps/web/src/domain`（纯逻辑，中文行为句）：`rich/*`（轻标记解析/转义/提及/字素计数）、`ai/*`（可选大模型配置校验、请求/响应纯函数与缓存清理，ADR-0032）、`walk/*`（循迹候选、共享线索、会话、本机向导与大模型缓存读写）、`map/*`（建图、布局、等高线、本机解读与大模型缓存读写）、`learn/*`（九讲完整性、体检评分、桥接匹配）、`docs/*`（白名单粘贴转换与恶意样本、URL 分类、键位/IME 意图、树不变量、排序偏好、历史 diff）。
 - 懒加载边界：随机漫步、认知地图、学习 · 九讲与各自样式按需加载，不计入首屏 JS 200KB / CSS 15KB 预算（ADR-0022）。
-- `packages/db`：`LocalDb` 契约测试套件同时跑在 Rust（rusqlite）与 WASM（sqlite-wasm）两个实现上——CRUD、事务回滚、FTS 行使用 rowid 的增删改、迁移、标签重构。
-- `packages/sync`：§6.7 全部场景；用内存 SQLite 模拟多设备，故障注入（提交后断响应、**请求处理中 1102 被杀**、拉取中途崩溃、乱序重试、推送途中再编辑、清理后迟到写）。
+- `packages/db`：`LocalDb` 契约测试套件同时跑在 Rust（rusqlite）与 WASM（sqlite-wasm）两个实现上——CRUD、事务回滚、FTS 行使用 rowid 的增删改、迁移（含 docs_fts v7 与 Rust parity）、标签重构。
+- `packages/sync`：§6.7 全部场景；用内存 SQLite 模拟多设备，故障注入（提交后断响应、**请求处理中 1102 被杀**、拉取中途崩溃、乱序重试、推送途中再编辑、清理后迟到写、kb/doc 冲突副本与旧客户端混跑）。
 - Worker：D1 迁移从空库与旧版本升级；CAS 主键冲突（两个请求同 `baseRev`）；`mutationId` 幂等与 90 天窗口；协议版本 426；账号删除；维护接口幂等与分批；备份分片/complete/裁剪；免费层边界回归（`push 20`、`pull 50`、登录、附件 PUT 的 CPU 与查询数）。
 - 自部署：在全新 Cloudflare 免费账号上跑 `pnpm selfhost` 冒烟（M0/M4），确认 D1/R2 创建成功、`/setup` 可完成、`pnpm selfhost:upgrade` 重复执行幂等、`pnpm selfhost:doctor` 输出正确、`pnpm backup:restore` 能恢复。
-- Web：Playwright 覆盖记录→编辑→打标签→搜索→回顾→导出；另用一份已构建 Web 包对 Worker 做 E2E。
+- Web：Playwright 覆盖记录→编辑→打标签→搜索→回顾→导出；另用一份已构建 Web 包对 Worker 做 E2E；文档阅读/编辑/粘贴/写作模式与历史 diff 走 `e2e/docs-*.spec.ts`。
 - macOS：Rust 单测（DB actor 事务、缩略图、Keychain）+ 手工冒烟清单（托盘、全局快捷键、失焦隐藏、深链、离线重启）。
 
 ---
@@ -1064,7 +1069,6 @@ CREATE TABLE sessions (
 2. **核心笔记极致打磨**：只做能降低输入摩擦或提高回顾价值的事；Markdown/HTML 强化、富文本与提及在兼容与安全边界内迭代（§1.1）。
 3. **AI 能力分层推进**：先设计并实现 L1 接缝的显式配置入口（用户自备模型服务，默认关闭，最小片段，本机缓存可清，CSP/出站白名单单独 ADR）；再评估 L2 AI 洞见与 Agent 的立项；每一层先写 ADR 与任务卡，并回写 §1.1/§3.15。
 
-完整审查依据见《Note-方案审查意见-v2.md》；实施清单见 `docs/ROADMAP.md` 与 `docs/tasks/README.md`。
 
 ---
 
