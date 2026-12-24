@@ -3,6 +3,16 @@
 export type StatsPeriodKey = 'morning' | 'afternoon' | 'evening' | 'night';
 
 export const STATS_COPY = {
+  statsRecallTitle: '回看',
+  statsRecallHint: '只记在本机，不上报、不排行。',
+  statsRecallWeek: '本周',
+  statsRecallMonth: '本月',
+  statsRecallDays: '回顾天数',
+  statsRecallNotes: '重读张数',
+  statsRecallReplies: '写下的回应',
+  statsRecallSteps: '漫步步数',
+  statsRecallPractices: '练过的次数',
+  statsRecallEmpty: '还没有回看记录。去每日回顾看几张，这里就会留下足迹。',
   statsKicker: '记录工作台',
   statsGrowthTitle: '成长的台阶',
   statsInsightsTitle: '本期观察',

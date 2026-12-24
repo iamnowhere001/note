@@ -42,6 +42,7 @@ import { monthPulse, rhythmProfile, todayCount, topTagShare } from '../domain/no
 import { heatTone, StatsHeatmap } from '../components/StatsHeatmap.tsx';
 import { StatsHero } from '../components/stats/StatsHero.tsx';
 import { StatsInsights } from '../components/stats/StatsInsights.tsx';
+import { StatsRecallSection } from '../components/stats/StatsRecallSection.tsx';
 import { StatsRhythmHeat } from '../components/stats/StatsRhythmHeat.tsx';
 import { StatsTrendChart } from '../components/stats/StatsTrendChart.tsx';
 import '../styles/views.css';
@@ -347,6 +348,7 @@ export function StatsView({
             </div>
           </section>
 
+          <StatsRecallSection now={now} />
           <section className="panel panel-pad mt-4" aria-label={COPY.statsRhythm}>
             <div className="stats-panel-head">
               <h2 className={`${SECTION_HEAD} !mb-0`}>{COPY.statsRhythm}</h2>
@@ -416,7 +418,6 @@ export function StatsView({
               </div>
             </div>
           </section>
-
           <section className="panel panel-pad mt-4" aria-label={COPY.statsLength}>
             <div className="stats-panel-head">
               <h2 className={`${SECTION_HEAD} !mb-0`}>{COPY.statsLength}</h2>
@@ -457,7 +458,6 @@ export function StatsView({
               ))}
             </ul>
           </section>
-
           <section className="panel panel-pad mt-4" aria-label={COPY.statsTags}>
             <h2 className={SECTION_HEAD}>{COPY.statsTags}</h2>
             {topTags.length === 0 ? (

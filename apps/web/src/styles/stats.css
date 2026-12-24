@@ -898,3 +898,10 @@
     }
   }
 }
+
+/* 回看分区（R9）：本周 / 本月两列，只做温和陈述 */
+.stats-recall-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 10px; }
+.stats-recall-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; margin: 6px 0 0; }
+.stats-recall-figure { display: flex; flex-direction: column; gap: 2px; }
+.stats-recall-figure dt { font-size: 11px; color: var(--muted); }
+.stats-recall-figure dd { margin: 0; font-size: 18px; font-weight: 600; color: var(--ink); }
