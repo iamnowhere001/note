@@ -10,7 +10,7 @@ import { searchTree, visibleKbs, type DocsSortKey } from '../../domain/docs/kbVi
 import { ancestorsOf } from '../../domain/docs/tree.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
 import type { DocsTreeUiState } from '../../hooks/useDocsTree.ts';
-import { IconArrowLeft, IconChevron, IconSort } from '../Icon.tsx';
+import { IconArrowLeft, IconChevron, IconHome, IconList, IconSort } from '../Icon.tsx';
 import { IconPlus } from '../IconDocs.tsx';
 import { DocsKbDialog, type KbInfoInput } from './DocsKbDialog.tsx';
 import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';
@@ -159,33 +159,39 @@ export function DocsRail({ store, kbs, docs, kb, view, currentDocId, treeState, 
         />
       </div>
 
-      <label className="docs-rail-search">
-        <span className="sr-only">{DOCS_COPY.docsKbSearchLabel}</span>
-        <input
-          ref={searchRef}
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={DOCS_COPY.docsKbSearchPlaceholder}
-          aria-label={DOCS_COPY.docsKbSearchLabel}
-          aria-keyshortcuts="Meta+J Control+J"
-          className="field docs-filter-input"
-        />
-        {query.length > 0 ? (
-          <button type="button" className="docs-filter-clear" onClick={() => setQuery('')}>
-            {DOCS_COPY.docsKbSearchClear}
-          </button>
-        ) : (
-          <span className="kbd docs-rail-search-kbd" aria-hidden="true" title={DOCS_COPY.docsKbSearchShortcut(mod)}>
-            {mod}J
-          </span>
-        )}
-      </label>
-
-      <button type="button" className="btn btn-primary btn-sm docs-rail-new" onClick={createRootDoc}>
-        <IconPlus size={14} />
-        {DOCS_COPY.docsNewDoc}
-      </button>
+      <div className="docs-rail-search-row">
+        <label className="docs-rail-search">
+          <span className="sr-only">{DOCS_COPY.docsKbSearchLabel}</span>
+          <input
+            ref={searchRef}
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={DOCS_COPY.docsKbSearchPlaceholder}
+            aria-label={DOCS_COPY.docsKbSearchLabel}
+            aria-keyshortcuts="Meta+J Control+J"
+            className="field docs-filter-input"
+          />
+          {query.length > 0 ? (
+            <button type="button" className="docs-filter-clear" onClick={() => setQuery('')}>
+              {DOCS_COPY.docsKbSearchClear}
+            </button>
+          ) : (
+            <span className="kbd docs-rail-search-kbd" aria-hidden="true" title={DOCS_COPY.docsKbSearchShortcut(mod)}>
+              {mod}J
+            </span>
+          )}
+        </label>
+        <button
+          type="button"
+          className="docs-rail-new"
+          aria-label={DOCS_COPY.docsNewDoc}
+          title={DOCS_COPY.docsNewDoc}
+          onClick={createRootDoc}
+        >
+          <IconPlus size={16} />
+        </button>
+      </div>
 
       <nav className="docs-rail-nav" aria-label={DOCS_COPY.docsKbNavLabel}>
         <a
@@ -197,7 +203,7 @@ export function DocsRail({ store, kbs, docs, kb, view, currentDocId, treeState, 
             onNavigate(docsKbHash(kb.id));
           }}
         >
-          <span aria-hidden="true">🏠</span>
+          <IconHome size={15} />
           {DOCS_COPY.docsKbNavHome}
         </a>
         <a
@@ -209,7 +215,7 @@ export function DocsRail({ store, kbs, docs, kb, view, currentDocId, treeState, 
             onNavigate(docsKbHash(kb.id, 'toc'));
           }}
         >
-          <span aria-hidden="true">📑</span>
+          <IconList size={15} />
           {DOCS_COPY.docsKbNavToc}
           <span className="docs-rail-count">{docCount}</span>
         </a>

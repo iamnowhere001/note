@@ -150,7 +150,7 @@ export function KbHome({ store, kb, docs, actions, onNavigate }: Props) {
           </button>
         </div>
       ) : (
-        <>
+        <div className="docs-kb-sheet">
           {recent.length > 0 ? (
             <section className="docs-kb-recent" aria-label={DOCS_COPY.docsKbRecentGroup}>
               <h2 className="docs-section-title">{DOCS_COPY.docsKbRecentGroup}</h2>
@@ -169,6 +169,7 @@ export function KbHome({ store, kb, docs, actions, onNavigate }: Props) {
                         }}
                       >
                         <span className="docs-kb-recent-title">{title}</span>
+                        <span className="docs-kb-toc-dots" aria-hidden="true" />
                         <span className="docs-kb-recent-meta">{formatDocTime(doc.updatedAt)}</span>
                       </a>
                     </li>
@@ -180,7 +181,7 @@ export function KbHome({ store, kb, docs, actions, onNavigate }: Props) {
           <section className="docs-kb-dir" aria-label={DOCS_COPY.docsKbNavToc}>
             <KbDirList kbId={kb.id} rows={rows} collapsed={collapsed} onToggle={toggleGroup} onNavigate={onNavigate} />
           </section>
-        </>
+        </div>
       )}
 
       {dialog ? (

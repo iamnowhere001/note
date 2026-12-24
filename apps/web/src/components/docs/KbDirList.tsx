@@ -1,4 +1,5 @@
 /** 知识库目录行组件（P0-2）：首页可折叠分组目录与 /toc 平铺目录共用；标题 …… 点线 …… 更新时间。 */
+import type { CSSProperties } from 'react';
 import type { LocalDoc } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash } from '../../app/router.ts';
@@ -29,7 +30,12 @@ export function KbDirList({ kbId, rows, collapsed, onToggle, onNavigate }: Props
         const open = !(collapsed?.has(doc.id) ?? false);
         const href = docsDocHash(kbId, doc.id);
         return (
-          <li key={doc.id} className="docs-kb-toc-row" style={{ paddingLeft: `${indent * 20}px` }}>
+          <li
+            key={doc.id}
+            className="docs-kb-toc-row"
+            data-depth={Math.min(indent, 3)}
+            style={{ '--kb-indent': `${indent * 20}px` } as CSSProperties}
+          >
             {collapsible && hasChildren ? (
               <button
                 type="button"
