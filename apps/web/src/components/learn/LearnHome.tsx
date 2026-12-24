@@ -17,7 +17,11 @@ interface Props {
 export function LearnHome({ progress, lastCheck, onOpenLesson, onRandom, onCheck }: Props) {
   const readCount = LESSONS.filter((lesson) => progress.read.includes(lesson.id)).length;
   const practicedCount = LESSONS.filter((lesson) => progress.practiced.includes(lesson.id)).length;
-  const next = suggestLesson(progress.read, progress.practiced);
+  const next = suggestLesson(
+    progress.read,
+    progress.practiced,
+    lastCheck ? lastCheck.recommended.map((item) => item.lessonId) : [],
+  );
   const started = readCount > 0 || practicedCount > 0;
   const allRead = readCount === LESSONS.length;
   const allPracticed = practicedCount === LESSONS.length;

@@ -60,6 +60,9 @@ import {
   statsWeekdayPeak,
   statsWeekdayTip,
   statsYearTotal,
+  trashClearConfirmText,
+} from './copyTemplates.ts';
+import {
   weeklyAllHint,
   weeklyAllTab,
   weeklyCharsHint,
@@ -79,8 +82,7 @@ import {
   weeklySubtitle,
   weeklyTagsMeta,
   weeklyTopTagHint,
-  trashClearConfirmText,
-} from './copyTemplates.ts';
+} from './weeklyCopy.ts';
 import {
   walkClueLead,
   walkCoverFacts,

@@ -8,6 +8,8 @@ import {
   getLesson,
   lessonNeighbors,
   lessonOrder,
+  lessonTag,
+  lessonTagName,
   lessonsByChapter,
   suggestLesson,
 } from './lessons.ts';
@@ -92,5 +94,25 @@ describe('学习 · 九讲内容完整性', () => {
     const all = LESSONS.map((l) => l.id);
     expect(suggestLesson(all, ['schema']).id).toBe('tacit');
     expect(suggestLesson(all, all).id).toBe('schema');
+  });
+
+  it('继续学习：最近体检的弱项讲次优先（未读优先于未练），非法 id 忽略', () => {
+    const all = LESSONS.map((l) => l.id);
+    // schema 已读、tacit 未读；体检弱项 tacit → 即使不是第一讲未读也先推 tacit
+    expect(suggestLesson(['schema'], [], ['tacit']).id).toBe('tacit');
+    // 弱项已读未练：先读完其余未读，再回到弱项
+    expect(suggestLesson(['schema'], [], ['schema']).id).toBe('tacit');
+    expect(suggestLesson(all, [], ['research']).id).toBe('research');
+    // 弱项全部读完也练过 → 走原有顺序
+    expect(suggestLesson(all, all, ['research']).id).toBe('schema');
+    expect(suggestLesson([], [], ['nope']).id).toBe('schema');
+  });
+
+  it('练习卡标签带讲次：去掉标签边界字符并限长，结果可被标签解析识别', () => {
+    expect(lessonTag('综合调研')).toBe('学习/综合调研');
+    expect(lessonTag('ICAP 框架')).toBe('学习/ICAP框架');
+    expect(lessonTag('表征、图式与心智模型')).toBe('学习/表征图式与心智模型');
+    expect(lessonTag('  ')).toBe('学习');
+    expect(lessonTagName('很长的讲名'.repeat(10))).toHaveLength(16);
   });
 });

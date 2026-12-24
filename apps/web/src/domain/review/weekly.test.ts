@@ -114,6 +114,34 @@ describe('每周回顾聚合', () => {
     expect(selectWeeklyPicks(weekNotes, 'other', '2026-12-14').map((n) => n.id)).not.toEqual(a.map((n) => n.id));
     expect(selectWeeklyPicks(weekNotes, 'me', '2026-12-21').map((n) => n.id)).not.toEqual(a.map((n) => n.id));
   });
+
+  it('周重读覆盖优先：最近三周回顾过的让位给很久没重读或从未回顾的，组内仍确定', () => {
+    const weekNotes = Array.from({ length: 6 }, (_, i) =>
+      note(`n${i}`, new Date(2026, 11, 14 + (i % 7), 8, i).getTime()),
+    );
+    const base = selectWeeklyPicks(weekNotes, 'me', '2026-12-14');
+    // 把旧规则抽中的三张都标成最近三周内回顾过（本周周一 2026-12-14，边界为 2026-11-23）
+    const reviewed: Record<string, string[]> = {};
+    for (const n of base) reviewed[n.id] = ['2026-12-15'];
+    const covered = selectWeeklyPicks(weekNotes, 'me', '2026-12-14', 3, reviewed);
+    expect(covered).toHaveLength(3);
+    expect(covered.map((n) => n.id)).not.toEqual(base.map((n) => n.id));
+    expect(covered.some((n) => base.includes(n))).toBe(false);
+    // 与输入顺序无关
+    expect(selectWeeklyPicks([...weekNotes].reverse(), 'me', '2026-12-14', 3, reviewed).map((n) => n.id)).toEqual(
+      covered.map((n) => n.id),
+    );
+    // 三周以前（早于边界）回顾过的不再算近期，仍可优先入选
+    const longAgo: Record<string, string[]> = {};
+    for (const n of weekNotes) longAgo[n.id] = ['2026-11-01'];
+    expect(selectWeeklyPicks(weekNotes, 'me', '2026-12-14', 3, longAgo).map((n) => n.id)).toEqual(base.map((n) => n.id));
+    // 全部都是近期回顾过：退回到纯哈希顺序，长度不变
+    const allRecent: Record<string, string[]> = {};
+    for (const n of weekNotes) allRecent[n.id] = ['2026-12-20'];
+    expect(selectWeeklyPicks(weekNotes, 'me', '2026-12-14', 3, allRecent).map((n) => n.id)).toEqual(base.map((n) => n.id));
+    // 缺省 reviewed 与旧版一致
+    expect(selectWeeklyPicks(weekNotes, 'me', '2026-12-14', 3, undefined).map((n) => n.id)).toEqual(base.map((n) => n.id));
+  });
 });
 
 describe('跨周回看与选周（M22-01）', () => {

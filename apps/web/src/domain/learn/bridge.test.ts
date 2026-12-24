@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { NoteView } from '../notes/view.ts';
-import { bridgeSnippet, countBridgeMatches, pickBridgeNotes, plainSnippet, scoreBridge, splitHighlights } from './bridge.ts';
+import {
+  bridgeSnippet,
+  countBridgeMatches,
+  lessonProfileText,
+  pickBridgeNotes,
+  plainSnippet,
+  scoreBridge,
+  splitHighlights,
+} from './bridge.ts';
+import { getLesson } from './lessons.ts';
 
 function note(id: string, content: string, createdAt = 1, deletedAt: number | null = null): NoteView {
   return { id, content, createdAt, pinned: false, deletedAt, conflictOf: null, attachmentIds: [] };
@@ -92,5 +101,26 @@ describe('回到你的笔记：关键词桥接', () => {
     ]);
     expect(splitHighlights('没有命中', ['迁移'])).toEqual([{ text: '没有命中', hit: false }]);
     expect(splitHighlights('', ['迁移'])).toEqual([]);
+  });
+
+  it('语义召回：没命中关键词但主题相近的笔记能进桥接，不相关的不会；不传画像时保持旧行为', () => {
+    const lesson = getLesson('load')!;
+    const profile = lessonProfileText(lesson);
+    const notes = [
+      note('sem', '大脑一次只能装下几件事，一次塞太多反而什么都留不下；把无关的东西删掉，才能把有限的余地留给真正要学的。', 100),
+      note('kw', '整理一下桌面，把文具和工具收好。', 50),
+      note('unrelated', '今天天气很好，楼下新开了一家面馆，牛肉面味道不错，排队的人很多。', 200),
+    ];
+    const hits = pickBridgeNotes(notes, lesson.bridgeKeywords, 3, profile);
+    expect(hits.map((h) => h.note.id)).toEqual(['sem', 'kw']);
+    expect(hits[0]?.matched).toEqual([]);
+    expect(hits[0]!.similarity).toBeGreaterThanOrEqual(0.12);
+    expect(hits[1]?.matched).toContain('整理');
+    expect(countBridgeMatches(notes, lesson.bridgeKeywords, profile)).toBe(2);
+    // 不传画像文本时仍为旧的关键词匹配
+    expect(pickBridgeNotes(notes, lesson.bridgeKeywords, 3).map((h) => h.note.id)).toEqual(['kw']);
+    // 无关键词也无画像时返回空
+    expect(pickBridgeNotes(notes, [], 3)).toEqual([]);
+    expect(countBridgeMatches(notes, [])).toBe(0);
   });
 });

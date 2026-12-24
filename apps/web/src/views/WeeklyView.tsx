@@ -14,10 +14,10 @@ import {
   weeklyNotesHint,
   weeklyPeakDayHint,
   weeklyPickerLabel,
-  weeklyPickerMeta,
   weeklyPicksHint,
   weeklyRelativeLabel,
   weeklyRestNote,
+  weeklyReviewedLine,
   weeklySlipEnd,
   weeklySlipMonth,
   weeklyStory,
@@ -28,6 +28,7 @@ import {
 import { weekdayShort } from '../design/viewLazyCopy.ts';
 import { MemoCard } from '../components/MemoCard.tsx';
 import { WeeklyAnnotation } from '../components/WeeklyAnnotation.tsx';
+import { WeeklyPickerPanel } from '../components/WeeklyPickerPanel.tsx';
 import {
   WEEKLY_PICK_COUNT,
   adjacentActiveWeek,
@@ -42,6 +43,8 @@ import {
   weeksAgoFromCurrent,
 } from '../domain/review/weekly.ts';
 import { dateKey, type NoteView } from '../domain/notes/view.ts';
+import { readReviewedDates } from '../domain/review/reviewPrefs.ts';
+import { countRecall, filterRecallEvents, readRecallEvents } from '../domain/recall/events.ts';
 import type { NoteActions } from '../types.ts';
 import '../styles/views.css';
 import { useMenuPopover } from '../components/ui/useMenuPopover.ts';
@@ -67,7 +70,16 @@ function heatTone(level: number): string {
 
 /** 每周回顾（M6-05 / M22-01 / 体验改版）：一页周记——周签首句、四格数字、七日节律、关键词与重读三张 */
 export function WeeklyView({ notes, now, userKey, weekKey = null, onWeek, onDate, onLocate, onTag, ...actions }: Props) {
-  const review = useMemo(() => buildWeeklyReview(notes, now, userKey, weekKey), [notes, now, userKey, weekKey]);
+  // 重读三张与每日回顾共用同一份本机已回顾记录：最近三周回顾过的让位给久未重读的（R4）
+  const review = useMemo(
+    () => buildWeeklyReview(notes, now, userKey, weekKey, readReviewedDates()),
+    [notes, now, userKey, weekKey],
+  );
+  // 本周回看足迹：从本机回看事件账本统计明确看过的不同笔记数（没看过就是 0，不显示）
+  const seenThisWeek = useMemo(() => {
+    const events = filterRecallEvents(readRecallEvents(), review.range.start, review.range.end);
+    return countRecall(events).reviewedNotes;
+  }, [review.range.start, review.range.end, now]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [tab, setTab] = useState<'picks' | 'all'>('picks');
   const pickerWrap = useRef<HTMLDivElement>(null);
@@ -231,48 +243,17 @@ export function WeeklyView({ notes, now, userKey, weekKey = null, onWeek, onDate
           </div>
         </div>
 
-        {pickerOpen && (
-          <section id="weekly-picker-panel" className="weekly-picker pop-in" aria-label={COPY.weeklyPicker}>
-            <div className="weekly-picker-head">
-              <h2 className="weekly-picker-title">{COPY.weeklyPicker}</h2>
-              <p className="weekly-picker-hint">{COPY.weeklyPickerHint}</p>
-            </div>
-            <div
-              ref={pickerMenu}
-              role="menu"
-              aria-label={COPY.weeklyPicker}
-              className="weekly-picker-list"
-              onKeyDown={onPickerKeyDown}
-            >
-              {pickerOptions.map((opt) => {
-                const rel = weeklyRelativeLabel(weeksAgoFromCurrent(opt.key, now));
-                const selected = opt.key === activeKey;
-                const width = opt.noteCount > 0 ? Math.max(8, Math.round((opt.noteCount / pickerMaxCount) * 100)) : 0;
-                return (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={selected}
-                    className={`weekly-picker-item${selected ? ' is-active' : ''}`}
-                    onClick={() => {
-                      closePicker(true);
-                      goWeek(opt.key);
-                    }}
-                  >
-                    <span className="weekly-picker-main">
-                      <span className="weekly-picker-range tabular">{formatWeekLabel(opt.range.start)}</span>
-                      <span className="weekly-picker-meta tabular">{weeklyPickerMeta(rel, opt.noteCount)}</span>
-                    </span>
-                    <span className="weekly-picker-spark" aria-hidden="true">
-                      <span style={{ width: `${width}%` }} />
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        )}
+        <WeeklyPickerPanel
+          open={pickerOpen}
+          menuRef={pickerMenu}
+          options={pickerOptions}
+          activeKey={activeKey}
+          now={now}
+          maxCount={pickerMaxCount}
+          onKeyDown={onPickerKeyDown}
+          onPick={goWeek}
+          onClose={closePicker}
+        />
       </div>
 
       {review.noteCount === 0 ? (
@@ -460,6 +441,9 @@ export function WeeklyView({ notes, now, userKey, weekKey = null, onWeek, onDate
               <p className="weekly-review-hint tabular">
                 {showAll ? weeklyAllHint(review.noteCount) : weeklyPicksHint(review.noteCount)}
               </p>
+              {!showAll && seenThisWeek > 0 && (
+                <p className="weekly-review-seen tabular">{weeklyReviewedLine(seenThisWeek)}</p>
+              )}
             </div>
             <ul key={`${activeKey}:${showAll ? 'all' : 'picks'}`} className="memo-list animate-in">
               {shownNotes.map((n) => (

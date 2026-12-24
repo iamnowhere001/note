@@ -8,8 +8,8 @@ import {
   learnLessonMeta,
   learnPracticeTime,
 } from '../../design/copy.ts';
-import { bridgeSnippet, countBridgeMatches, pickBridgeNotes, splitHighlights } from '../../domain/learn/bridge.ts';
-import { LEARN_TAG, LESSONS, chapterOf, lessonNeighbors, lessonOrder } from '../../domain/learn/lessons.ts';
+import { bridgeSnippet, countBridgeMatches, lessonProfileText, pickBridgeNotes, splitHighlights } from '../../domain/learn/bridge.ts';
+import { LESSONS, chapterOf, lessonNeighbors, lessonOrder, lessonTag } from '../../domain/learn/lessons.ts';
 import type { LearnLesson as Lesson } from '../../domain/learn/types.ts';
 import type { LearnProgress } from '../../domain/learn/progress.ts';
 import { readLessonDraft, saveLessonDraft } from '../../domain/learn/progress.ts';
@@ -64,8 +64,13 @@ export function LearnLesson({
   const read = progress.read.includes(lesson.id);
   const practiced = progress.practiced.includes(lesson.id);
   const { prev, next } = lessonNeighbors(lesson.id);
-  const hits = useMemo(() => pickBridgeNotes(notes, lesson.bridgeKeywords, 3), [notes, lesson]);
-  const totalMatches = useMemo(() => countBridgeMatches(notes, lesson.bridgeKeywords), [notes, lesson]);
+  // 桥接：本机向量相似度召回 + 关键词作为解释与高亮（R5）；画像文本按讲次固定
+  const profileText = useMemo(() => lessonProfileText(lesson), [lesson]);
+  const hits = useMemo(() => pickBridgeNotes(notes, lesson.bridgeKeywords, 3, profileText), [notes, lesson, profileText]);
+  const totalMatches = useMemo(
+    () => countBridgeMatches(notes, lesson.bridgeKeywords, profileText),
+    [notes, lesson, profileText],
+  );
   const readCount = LESSONS.filter((item) => progress.read.includes(item.id)).length;
   const [draft, setDraft] = useState(() => readLessonDraft(lesson.id));
   const [writeState, setWriteState] = useState<'idle' | 'done' | 'failed'>('idle');
@@ -76,7 +81,8 @@ export function LearnLesson({
     const text = draft.trim();
     if (!text) return;
     try {
-      onCreate(`${text}\n\n#${LEARN_TAG}`);
+      // 练习卡带讲次标签（学习/<讲名>）：标签树里可按讲次找回，默认 7 天后自然进入每日回顾候选
+      onCreate(`${text}\n\n#${lessonTag(lesson.title)}`);
       setDraft('');
       saveLessonDraft(lesson.id, '');
       setWriteState('done');
@@ -234,7 +240,7 @@ export function LearnLesson({
                     <button type="button" className="learn-bridge-item" onClick={() => onLocate(hit.note.id)}>
                       <span className="learn-bridge-meta">
                         <span className="tabular">{formatMonthDayTime(hit.note.createdAt, now)}</span>
-                        <span className="learn-bridge-hits">{hit.matched.slice(0, 3).join(' · ')}</span>
+                        <span className="learn-bridge-hits">{hit.matched.slice(0, 3).join(' · ') || COPY.learnBridgeRelated}</span>
                       </span>
                       <span className="learn-bridge-snippet">
                         {splitHighlights(snippet, hit.matched).map((segment, index) =>

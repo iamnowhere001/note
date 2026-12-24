@@ -4,6 +4,8 @@ import { heatLevel, type HeatCell } from '../notes/heat.ts';
 import { activeNotes, dateKey, noteCharCount, startOfLocalDay, type NoteView } from '../notes/view.ts';
 
 export const WEEKLY_PICK_COUNT = 3;
+/** 覆盖优先窗口：最近 N 周内被回顾过的卡片让位给更久没重读的（ADR-0039 后续 / R4） */
+export const WEEKLY_COVER_WEEKS = 3;
 export const WEEKLY_TAG_LIMIT = 5;
 
 export interface WeekRange {
@@ -188,15 +190,36 @@ export function weeklyPickHash(noteId: string, userId: string, weekKey: string):
   return fnv1a64(`${noteId}:${userId}:week:${weekKey}`).toString(16).padStart(16, '0');
 }
 
-/** 从本周笔记里确定性抽 N 张重读（与输入顺序无关；展示按创建时间倒序） */
+/** 回顾日期映射（noteId → 本地日期升序），与每日回顾共用同一份本机已回顾记录 */
+export type ReviewedDates = Readonly<Record<string, readonly string[]>>;
+
+/** 覆盖边界日期键：该周周一往前 N 周；晚于等于它的「已回顾」视为近期回顾过 */
+function coverCutoff(weekKey: string, weeks: number): string | null {
+  const range = weekRangeByKey(weekKey);
+  return range ? dateKey(addLocalDays(range.start, -weeks * 7)) : null;
+}
+
+/**
+ * 从本周笔记里确定性抽 N 张重读（与输入顺序无关；展示按创建时间倒序）。
+ * 传入 reviewed（本机已回顾日期）时覆盖优先：最近 WEEKLY_COVER_WEEKS 周内没被回顾过的先入选，
+ * 够了就不用近期回顾过的；组内仍按周哈希确定。缺省 reviewed 时与旧版纯哈希完全一致。
+ */
 export function selectWeeklyPicks<T extends NoteView>(
   notes: T[],
   userId: string,
   weekKey: string,
   count = WEEKLY_PICK_COUNT,
+  reviewed?: ReviewedDates,
 ): T[] {
-  const scored = notes.map((note) => ({ note, score: fnv1a64(`${note.id}:${userId}:week:${weekKey}`) }));
+  const cutoff = reviewed ? coverCutoff(weekKey, WEEKLY_COVER_WEEKS) : null;
+  const scored = notes.map((note) => {
+    const dates = reviewed?.[note.id];
+    const last = dates && dates.length > 0 ? (dates[dates.length - 1] ?? null) : null;
+    const recent = cutoff !== null && last !== null && last >= cutoff;
+    return { note, recent, score: fnv1a64(`${note.id}:${userId}:week:${weekKey}`) };
+  });
   scored.sort((a, b) => {
+    if (a.recent !== b.recent) return a.recent ? 1 : -1;
     if (a.score !== b.score) return a.score < b.score ? -1 : 1;
     return a.note.createdAt - b.note.createdAt || a.note.id.localeCompare(b.note.id);
   });
@@ -213,6 +236,7 @@ export function buildWeeklyReview<T extends NoteView>(
   now: number,
   userId: string,
   weekKey?: string | null,
+  reviewed?: ReviewedDates,
 ): WeeklyReview<T> {
   const current = weekRange(now);
   const requested = weekKey ? weekRangeByKey(weekKey) : null;
@@ -255,7 +279,7 @@ export function buildWeeklyReview<T extends NoteView>(
     .slice(0, WEEKLY_TAG_LIMIT);
 
   const sorted = [...inWeek].sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1));
-  const picks = selectWeeklyPicks(inWeek, userId, range.key);
+  const picks = selectWeeklyPicks(inWeek, userId, range.key, WEEKLY_PICK_COUNT, reviewed);
   const noteCount = inWeek.length;
 
   return {

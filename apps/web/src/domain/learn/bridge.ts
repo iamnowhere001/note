@@ -1,12 +1,34 @@
-/** 回到你的笔记：用关键词把每一讲与用户自己的笔记桥接起来（纯本地、确定性、不联网）。 */
+/** 回到你的笔记：把每一讲与用户自己的笔记桥接起来（纯本地、确定性、不联网）。
+ *  相关度 = 本机向量相似度（召回主题相近的）+ 关键词命中（解释与高亮）；缺省画像文本时退化为纯关键词匹配（旧行为）。
+ */
+import { cosineSimilarity } from '@note/core';
 import type { NoteView } from '../notes/view.ts';
 import { splitCardTags } from '../notes/view.ts';
+import { cachedEmbed } from '../notes/related.ts';
 import { richToPlain } from '../rich/richText.ts';
+
+/** 桥接语义召回的相似度下限：低于它且没有关键词命中的笔记不算相关 */
+export const BRIDGE_SEMANTIC_MIN = 0.12;
+/** 每个关键词命中带来的小幅加分（最多算 3 个），避免高频词仅凭子串压过语义更近的笔记 */
+const BRIDGE_KEYWORD_BOOST = 0.05;
 
 export interface BridgeHit {
   note: NoteView;
   score: number;
   matched: string[];
+  /** 与这一讲画像文本的余弦相似度（0–1）；未传画像文本时为 0 */
+  similarity: number;
+}
+
+/** 讲义画像文本：标题 + 命题 + 概念 + 要点 + 桥接关键词，用于本机向量相似度召回 */
+export function lessonProfileText(lesson: {
+  title: string;
+  thesis: string;
+  concepts: readonly string[];
+  takeaways: readonly string[];
+  bridgeKeywords: readonly string[];
+}): string {
+  return [lesson.title, lesson.thesis, lesson.concepts.join(' '), lesson.takeaways.join(' '), lesson.bridgeKeywords.join(' ')].join(' ');
 }
 
 export interface HighlightSegment {
@@ -28,13 +50,25 @@ export function scoreBridge(content: string, keywords: readonly string[]): { sco
   return { score: matched.length, matched };
 }
 
-function matchedNotes(notes: readonly NoteView[], keywords: readonly string[]): BridgeHit[] {
-  if (keywords.length === 0) return [];
+function collectBridgeHits(
+  notes: readonly NoteView[],
+  keywords: readonly string[],
+  profileText?: string,
+): BridgeHit[] {
+  const profileVec = profileText ? cachedEmbed(profileText) : null;
   const hits: BridgeHit[] = [];
   for (const note of notes) {
     if (note.deletedAt !== null) continue;
-    const { score, matched } = scoreBridge(note.content, keywords);
-    if (score > 0) hits.push({ note, score, matched });
+    const { matched } = scoreBridge(note.content, keywords);
+    let similarity = 0;
+    if (profileVec) {
+      const body = plainOf(note.content);
+      if (body.length > 0) similarity = Math.max(0, cosineSimilarity(cachedEmbed(body), profileVec));
+    }
+    const semanticHit = profileVec !== null && similarity >= BRIDGE_SEMANTIC_MIN;
+    if (matched.length === 0 && !semanticHit) continue;
+    const score = profileVec ? similarity + BRIDGE_KEYWORD_BOOST * Math.min(matched.length, 3) : matched.length;
+    hits.push({ note, score, matched, similarity });
   }
   hits.sort(
     (a, b) =>
@@ -45,14 +79,20 @@ function matchedNotes(notes: readonly NoteView[], keywords: readonly string[]): 
   return hits;
 }
 
-export function pickBridgeNotes(notes: readonly NoteView[], keywords: readonly string[], limit = 3): BridgeHit[] {
-  if (limit <= 0) return [];
-  return matchedNotes(notes, keywords).slice(0, limit);
+export function pickBridgeNotes(
+  notes: readonly NoteView[],
+  keywords: readonly string[],
+  limit = 3,
+  profileText?: string,
+): BridgeHit[] {
+  if (limit <= 0 || (keywords.length === 0 && !profileText)) return [];
+  return collectBridgeHits(notes, keywords, profileText).slice(0, limit);
 }
 
 /** 与这一讲相关的全部笔记数（用于「相关 N 张」与「先看最相关的 3 张」提示） */
-export function countBridgeMatches(notes: readonly NoteView[], keywords: readonly string[]): number {
-  return matchedNotes(notes, keywords).length;
+export function countBridgeMatches(notes: readonly NoteView[], keywords: readonly string[], profileText?: string): number {
+  if (keywords.length === 0 && !profileText) return 0;
+  return collectBridgeHits(notes, keywords, profileText).length;
 }
 
 function plainOf(content: string): string {
