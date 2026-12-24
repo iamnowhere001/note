@@ -67,6 +67,7 @@
 | `prefs/` | `accountSecurity.ts` `deviceOrder.ts` `fontPrefs.ts` `llmPrefs.ts` `networkPrefs.ts` `settingsNav.ts` `shortcutPrefs.ts` `smartPrefs.ts` | 账号安全纯校验、设备排序、字体偏好、大模型配置（只存本机、默认关闭）、网络与隐私偏好、设置分类收敛、全局快捷键偏好、本地智能开关 |
 | `about/` | `changelog.ts` `changelogDigest.ts` `releaseNotes.ts` `update.ts` | 解析 CHANGELOG、更新日志摘要、更新说明分组、桌面端更新纯状态机与移动端版本比较 |
 | `rich/` | `richText.ts` `mention.ts` `editorTagSpans.ts` | 轻标记富文本解析/渲染/纯文本换算、`@memo` 提及标签与候选过滤、编辑器内 `#标签` 区间（见 ADR-0018） |
+| `docs/`（规划，M65–M70） | `paste.ts` `keys.ts` `tree.ts` `historyDiff.ts` | 知识库文档纯逻辑：白名单粘贴转换、链接分类与锚点、键位/IME 意图、树不变量/排序偏好/历史 diff；渲染器与编辑器放 `components/docs/`（ADR-0049–0052） |
 
 **主要读写路径**（改功能前先对号入座）：
 
@@ -190,6 +191,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 | [0046](../adr/0046-question-ledger.md) | 问句台账：本机汇总卡内问号与批注一问，回顾里提示旧问句，回应后标记已回应 |
 | [0047](../adr/0047-sync-feedback-and-backlog.md) | 同步反馈与积压加速：仅收敛时写 `lastSyncAt`、中断原因、每轮进度回调与积压时批量临时放大（上限 50 内） |
 | [0048](../adr/0048-retire-api-token.md) | 下架连接令牌（个人 API Token 与 capture / 只读最近 N 条开放接口）：移除入口与服务端路由，历史迁移保留 |
+| [0049](../adr/0049-knowledge-base-docs.md) | 知识库文档为一等实体（文档区例外）：入口与路由、文档↔卡片/文档语义、文档富文本粘贴与卡片纯文本并行的规则修订、写作体验原则 |
 
 ## 8. 工程配置与依赖治理
 
