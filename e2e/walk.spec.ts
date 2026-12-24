@@ -27,8 +27,8 @@ test.describe('随机漫步：循迹 / 随缘双步法（M41-01）', () => {
     await waitReady(page);
     await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧笔记时才发现很多想法早就写过。');
     await sendNote(page, '#读书 重读《卡片笔记写作法》：旧笔记愿意回头看才算数，记下来只是开始。');
-    await sendNote(page, '#产品 随机漫步应该沿着内容线索走，每一步都说明两条笔记为什么相近，以及相关度是多少。');
-    await sendNote(page, '#产品 随机漫步的线索来自共享标签与共同短语；循迹时按相关度走向下一条，随缘时纯随机。');
+    await sendNote(page, '#产品 随机漫步应该沿着内容线索走，每一步都说明两篇文字为什么相近，以及相关度是多少。');
+    await sendNote(page, '#产品 随机漫步的线索来自共享标签与共同短语；循迹时按相关度走向下一站，随缘时纯随机。');
     await sendNote(page, '#孤岛 荒岛求生清单：淡水、火种与一把小刀。');
 
     await openRandom(page);
