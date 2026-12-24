@@ -3,7 +3,17 @@
  * Web 用 SQLite Worker（store-sqlite.ts），桌面端用 Tauri 命令（store-desktop.ts）。
  */
 import { cloneNote, clonePending, DEFAULT_META, InMemoryStore } from '@note/sync';
-import type { LocalNote, LocalSetting, NoteHistoryEntry, PendingMutation, SyncMeta } from '@note/sync';
+import type {
+  DocHistoryEntry,
+  DocPendingMutation,
+  LocalDoc,
+  LocalKb,
+  LocalNote,
+  LocalSetting,
+  NoteHistoryEntry,
+  PendingMutation,
+  SyncMeta,
+} from '@note/sync';
 import type { SnapshotData, StoreOp } from './sqlite-protocol.ts';
 import { parseBackupJson, serializeSnapshot, type StoreSnapshot } from '../domain/transfer/snapshot.ts';
 import type { SearchResult, WebNoteStore } from './web-store.ts';
@@ -12,6 +22,7 @@ export interface MirrorTransport {
   sendOp(op: StoreOp): void;
   search(query: string): Promise<SearchResult[]>;
   listHistory(noteId: string): Promise<NoteHistoryEntry[]>;
+  docHistory?(docId: string): Promise<DocHistoryEntry[]>;
 }
 
 function toSnapshotData(snapshot: StoreSnapshot): SnapshotData {
@@ -20,18 +31,45 @@ function toSnapshotData(snapshot: StoreSnapshot): SnapshotData {
 
 export abstract class MirrorNoteStore implements WebNoteStore {
   abstract readonly kind: WebNoteStore['kind'];
-  protected readonly mem = new InMemoryStore();
+  declare docRevision: () => number;
+  declare getKb: (id: string) => LocalKb | null;
+  declare listKbs: () => LocalKb[];
+  declare putKb: (kb: LocalKb) => void;
+  declare deleteKb: (id: string) => void;
+  declare listDirtyKbs: () => LocalKb[];
+  declare getDoc: (id: string) => LocalDoc | null;
+  declare listDocs: () => LocalDoc[];
+  declare putDoc: (doc: LocalDoc) => void;
+  declare deleteDoc: (id: string) => void;
+  declare listDirtyDocs: () => LocalDoc[];
+  declare getDocPending: (entityId: string) => DocPendingMutation | null;
+  declare putDocPending: (pending: DocPendingMutation) => void;
+  declare deleteDocPending: (entityId: string) => void;
+  declare listDocPending: () => DocPendingMutation[];
+  declare getLocalMeta: (key: string) => string | null;
+  declare putLocalMeta: (key: string, value: string) => void;
+  declare recordDocHistory: (docId: string, title: string, content: string, savedAt: number) => void;
+  declare listDocHistory: (docId: string) => DocHistoryEntry[];
+  declare fetchDocHistory: (docId: string) => Promise<DocHistoryEntry[]>;
+  declare renameDocHistory: (id: number, name: string | null) => void;
+  declare deleteDocHistory: (id: number) => void;
+  declare resetDocsData: () => void;
+  readonly mem = new InMemoryStore();
   private readonly storageListeners = new Set<(full: boolean) => void>();
   /** 只读快照缓存：未改动的笔记复用同一对象，写操作按需失效 */
   private readonly readonlyCache = new Map<string, LocalNote>();
-  private transport: MirrorTransport | null = null;
+  transport: MirrorTransport | null = null;
   private full = false;
   private noteRev = 0;
   /** 刚记录、尚未从持久层读回的旧版本（负数临时 id）；打开历史面板时与查询结果合并 */
   private readonly recentHistory = new Map<string, NoteHistoryEntry[]>();
   private historySeq = 1;
+  /** 文档域首屏快照，由 mirror-docs 懒模块挂载时装载 */
+  readonly docSnapshot: SnapshotData;
+  clearDocs: (() => void) | null = null;
 
   constructor(snapshot: SnapshotData) {
+    this.docSnapshot = snapshot;
     this.load(snapshot);
   }
 
@@ -56,7 +94,7 @@ export abstract class MirrorNoteStore implements WebNoteStore {
     this.mem.meta = { ...DEFAULT_META, ...snapshot.meta };
   }
 
-  private emit(op: StoreOp): void {
+  emit(op: StoreOp): void {
     this.transport?.sendOp(op);
   }
 
@@ -135,6 +173,7 @@ export abstract class MirrorNoteStore implements WebNoteStore {
   }
   resetLocalData(): void {
     this.load({ notes: {}, pending: {}, setting: null, meta: { ...DEFAULT_META } });
+    this.clearDocs?.();
     this.emit({ type: 'clearAll' });
   }
 
@@ -192,6 +231,7 @@ export abstract class MirrorNoteStore implements WebNoteStore {
 
   clearAll(): void {
     this.load({ notes: {}, pending: {}, setting: null, meta: { ...DEFAULT_META } });
+    this.clearDocs?.();
     this.emit({ type: 'clearAll' });
   }
 

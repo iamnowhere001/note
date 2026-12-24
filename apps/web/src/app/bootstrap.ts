@@ -6,7 +6,6 @@
  * - 不支持时明确回退到 localStorage（界面显示提示）。
  * 说明：sahpool 的 initialCapacity 是「文件槽位数」而不是字节数；字节配额由浏览器 storage quota 决定。
  */
-import { LocalStorageNoteStore } from '../store/store.ts';
 import { DesktopNoteStore } from '../store/store-desktop.ts';
 import { SqliteNoteStore } from '../store/store-sqlite.ts';
 import { isTauri, tauriInvoke } from './tauri.ts';
@@ -15,6 +14,7 @@ import { mergeLocalIntoRemote } from './desktopMerge.ts';
 import type { SnapshotData } from '../store/sqlite-protocol.ts';
 import type { WebNoteStore } from '../store/web-store.ts';
 import { SqliteWorkerClient } from '../store/worker-client.ts';
+import type { MirrorNoteStore } from '../store/mirror-store.ts';
 
 export type BootPhase = 'opening' | 'waiting' | 'migrating' | 'ready' | 'fallback';
 
@@ -105,6 +105,11 @@ function backupAndRemoveLocalStorage(raw: string): void {
   }
 }
 
+async function fallbackStore(reason: string, meta: BootMeta): Promise<BootResult> {
+  const { LocalStorageNoteStore } = await import('../store/store.ts');
+  return { store: new LocalStorageNoteStore(), phase: 'fallback', reason, meta };
+}
+
 function sleep(ms: number): Promise<void> {
   return new Promise((r) => window.setTimeout(r, ms));
 }
@@ -116,6 +121,12 @@ export function desktopBootOrigin(): string {
 }
 
 /** 桌面端（Tauri）：Rust actor 持有 rusqlite，按 origin 分库；本地模式不发任何网络请求 */
+async function attachDocs<T extends MirrorNoteStore>(store: T): Promise<T> {
+  const { attachMirrorDocs } = await import('../store/mirror-docs.ts');
+  attachMirrorDocs(store);
+  return store;
+}
+
 async function bootDesktopStore(onPhase?: (p: BootPhase) => void): Promise<BootResult> {
   const started = Date.now();
   const meta: BootMeta = { waited: false, attempts: 1, durationMs: 0, capacityEntries: 0, capacity: 0 };
@@ -123,7 +134,7 @@ async function bootDesktopStore(onPhase?: (p: BootPhase) => void): Promise<BootR
   const origin = desktopBootOrigin();
   try {
     const snapshot = await tauriInvoke<SnapshotData>('db_init', { origin });
-    const store = new DesktopNoteStore(snapshot, origin);
+    const store = await attachDocs(new DesktopNoteStore(snapshot, origin));
     meta.durationMs = Date.now() - started;
     onPhase?.('ready');
     return { store, phase: 'ready', meta };
@@ -131,7 +142,7 @@ async function bootDesktopStore(onPhase?: (p: BootPhase) => void): Promise<BootR
     meta.durationMs = Date.now() - started;
     onPhase?.('fallback');
     const reason = err instanceof Error ? err.message : '桌面本地库初始化失败';
-    return { store: new LocalStorageNoteStore(), phase: 'fallback', reason, meta };
+    return fallbackStore(reason, meta);
   }
 }
 
@@ -144,7 +155,7 @@ export async function switchDesktopStore(
   mergeFrom?: DesktopNoteStore | null,
 ): Promise<{ store: DesktopNoteStore; merged: number }> {
   const snapshot = await tauriInvoke<SnapshotData>('db_init', { origin });
-  const store = new DesktopNoteStore(snapshot, origin);
+  const store = await attachDocs(new DesktopNoteStore(snapshot, origin));
   let merged = 0;
   if (mergeFrom && mergeFrom.origin !== origin) {
     const source = mergeFrom.exportSnapshot();
@@ -168,7 +179,7 @@ export async function bootWebStore(onPhase?: (p: BootPhase) => void): Promise<Bo
   if (!supportsOpfsSahpool()) {
     meta.durationMs = Date.now() - started;
     onPhase?.('fallback');
-    return { store: new LocalStorageNoteStore(), phase: 'fallback', reason: '浏览器不支持 OPFS 持久化', meta };
+    return fallbackStore('浏览器不支持 OPFS 持久化', meta);
   }
 
   const waited = await isPrimaryLockHeld();
@@ -190,7 +201,7 @@ export async function bootWebStore(onPhase?: (p: BootPhase) => void): Promise<Bo
     try {
       const res = await client.init(capacityEntries, legacyRaw);
       if (res.migrated && legacyRaw) backupAndRemoveLocalStorage(legacyRaw);
-      const store = new SqliteNoteStore(client, res.snapshot);
+      const store = await attachDocs(new SqliteNoteStore(client, res.snapshot));
       meta.capacity = res.capacity;
       meta.durationMs = Date.now() - started;
       window.addEventListener('pagehide', (ev) => {
@@ -210,5 +221,5 @@ export async function bootWebStore(onPhase?: (p: BootPhase) => void): Promise<Bo
   meta.durationMs = Date.now() - started;
   onPhase?.('fallback');
   const reason = lastError instanceof Error ? lastError.message : '本地库初始化失败';
-  return { store: new LocalStorageNoteStore(), phase: 'fallback', reason, meta };
+  return fallbackStore(reason, meta);
 }

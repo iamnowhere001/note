@@ -2,7 +2,8 @@
  * Web 端 localStorage 适配器（M0 过渡实现 / 不支持 OPFS 时的明确回退）。
  * 数据 shape 与 @note/sync 的 NoteStore 完全一致：notes / pending / setting / meta。
  */
-import { cloneNote, clonePending, DEFAULT_META, type LocalNote, type LocalSetting, type NoteHistoryEntry, type PendingMutation, type SyncMeta } from '@note/sync';
+import { cloneNote, clonePending, DEFAULT_META, type DocHistoryEntry, type DocPendingMutation, type LocalDoc, type LocalKb, type LocalNote, type LocalSetting, type NoteHistoryEntry, type PendingMutation, type SyncMeta } from '@note/sync';
+import { LocalDocsStore } from './local-storage-docs.ts';
 import { emptySnapshot, parseBackupJson, serializeSnapshot, type StoreSnapshot } from '../domain/transfer/snapshot.ts';
 import { searchNotes as searchNotesView } from '../domain/notes/view.ts';
 import type { SearchResult, WebNoteStore } from './web-store.ts';
@@ -28,6 +29,7 @@ export class LocalStorageNoteStore implements WebNoteStore {
   private history: Record<string, NoteHistoryEntry[]> = {};
   private historySeq = 1;
   private readonly historyKey: string;
+  private readonly docs: LocalDocsStore;
   private readonly key: string;
   private readonly storage: Storage | null;
   private readonly storageListeners = new Set<(full: boolean) => void>();
@@ -39,6 +41,7 @@ export class LocalStorageNoteStore implements WebNoteStore {
     this.storage = storageOrNull();
     this.state = this.load();
     this.history = this.loadHistory();
+    this.docs = new LocalDocsStore(namespace, this.storage);
   }
 
   private loadHistory(): Record<string, NoteHistoryEntry[]> {
@@ -172,6 +175,98 @@ export class LocalStorageNoteStore implements WebNoteStore {
     this.save();
   }
 
+  docRevision(): number {
+    return this.docs.revision();
+  }
+
+  getKb(id: string): LocalKb | null {
+    return this.docs.getKb(id);
+  }
+
+  listKbs(): LocalKb[] {
+    return this.docs.listKbs();
+  }
+
+  putKb(kb: LocalKb): void {
+    this.docs.putKb(kb);
+  }
+
+  deleteKb(id: string): void {
+    this.docs.deleteKb(id);
+  }
+
+  listDirtyKbs(): LocalKb[] {
+    return this.docs.listDirtyKbs();
+  }
+
+  getDoc(id: string): LocalDoc | null {
+    return this.docs.getDoc(id);
+  }
+
+  listDocs(): LocalDoc[] {
+    return this.docs.listDocs();
+  }
+
+  putDoc(doc: LocalDoc): void {
+    this.docs.putDoc(doc);
+  }
+
+  deleteDoc(id: string): void {
+    this.docs.deleteDoc(id);
+  }
+
+  listDirtyDocs(): LocalDoc[] {
+    return this.docs.listDirtyDocs();
+  }
+
+  getDocPending(entityId: string): DocPendingMutation | null {
+    return this.docs.getDocPending(entityId);
+  }
+
+  putDocPending(pending: DocPendingMutation): void {
+    this.docs.putDocPending(pending);
+  }
+
+  deleteDocPending(entityId: string): void {
+    this.docs.deleteDocPending(entityId);
+  }
+
+  listDocPending(): DocPendingMutation[] {
+    return this.docs.listDocPending();
+  }
+
+  getLocalMeta(key: string): string | null {
+    return this.docs.getLocalMeta(key);
+  }
+
+  putLocalMeta(key: string, value: string): void {
+    this.docs.putLocalMeta(key, value);
+  }
+
+  recordDocHistory(docId: string, title: string, content: string, savedAt: number): void {
+    this.docs.recordDocHistory(docId, title, content, savedAt);
+  }
+
+  listDocHistory(docId: string): DocHistoryEntry[] {
+    return this.docs.listDocHistory(docId);
+  }
+
+  fetchDocHistory(docId: string): Promise<DocHistoryEntry[]> {
+    return this.docs.fetchDocHistory(docId);
+  }
+
+  renameDocHistory(id: number, name: string | null): void {
+    this.docs.renameDocHistory(id, name);
+  }
+
+  deleteDocHistory(id: number): void {
+    this.docs.deleteDocHistory(id);
+  }
+
+  resetDocsData(): void {
+    this.docs.reset();
+  }
+
   searchNotes(query: string): Promise<SearchResult[]> {
     return Promise.resolve(searchNotesView(this.listNotes(), query));
   }
@@ -182,6 +277,7 @@ export class LocalStorageNoteStore implements WebNoteStore {
     this.save();
     this.history = {};
     this.saveHistory();
+    this.docs.reset();
   }
 
   clearImageCache(): number {
@@ -226,7 +322,14 @@ export class LocalStorageNoteStore implements WebNoteStore {
 
   /** 导出全部本地数据（JSON 字符串） */
   exportAll(): string {
-    return serializeSnapshot(this.state, new Date().toISOString());
+    const noteOnly: StoreSnapshot = {
+      v: 1,
+      notes: this.state.notes,
+      pending: this.state.pending,
+      setting: this.state.setting,
+      meta: this.state.meta,
+    };
+    return serializeSnapshot(noteOnly, new Date().toISOString());
   }
 
   /** 导入备份（覆盖本地当前数据） */

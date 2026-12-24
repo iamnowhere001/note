@@ -1,5 +1,5 @@
 /** 主线程访问 SQLite Worker 的客户端：请求/响应 + 写后队列（fire-and-forget，失败通过 storage 事件上报）。 */
-import type { NoteHistoryEntry } from '@note/sync';
+import type { DocHistoryEntry, NoteHistoryEntry } from '@note/sync';
 import type { SearchHitData, SnapshotData, StoreOp, WorkerRequest, WorkerRequestInput, WorkerResponse } from './sqlite-protocol.ts';
 
 interface PendingCall {
@@ -112,6 +112,12 @@ export class SqliteWorkerClient {
     const res = await this.call({ type: 'history', noteId });
     if (!res.ok) return [];
     return res.history ?? [];
+  }
+
+  async docHistory(docId: string): Promise<DocHistoryEntry[]> {
+    const res = await this.call({ type: 'docHistory', docId });
+    if (!res.ok) return [];
+    return res.docHistory ?? [];
   }
 
   async addCapacity(entries: number): Promise<number> {

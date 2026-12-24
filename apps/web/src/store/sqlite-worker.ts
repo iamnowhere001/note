@@ -37,7 +37,22 @@ function snapshotOf(local: LocalDb): SnapshotData {
   for (const n of local.listNotes()) notes[n.id] = n;
   const pending: SnapshotData['pending'] = {};
   for (const p of local.listPending()) pending[p.noteId] = p;
-  return { notes, pending, setting: local.getSetting(), meta: local.getMeta() };
+  const kbs: NonNullable<SnapshotData['kbs']> = {};
+  for (const kb of local.listKbs()) kbs[kb.id] = kb;
+  const docs: NonNullable<SnapshotData['docs']> = {};
+  for (const doc of local.listDocs()) docs[doc.id] = doc;
+  const docPending: NonNullable<SnapshotData['docPending']> = {};
+  for (const p of local.listDocPending()) docPending[p.entityId] = p;
+  return {
+    notes,
+    pending,
+    setting: local.getSetting(),
+    meta: local.getMeta(),
+    kbs,
+    docs,
+    docPending,
+    localMeta: local.listLocalMeta(),
+  };
 }
 
 function applyOp(local: LocalDb, op: StoreOp): number | undefined {
@@ -70,6 +85,39 @@ function applyOp(local: LocalDb, op: StoreOp): number | undefined {
       return undefined;
     case 'putHistory':
       local.recordHistory(op.noteId, op.content, op.savedAt);
+      return undefined;
+    case 'putKb':
+      local.putKb(op.kb);
+      return undefined;
+    case 'deleteKb':
+      local.deleteKb(op.id);
+      return undefined;
+    case 'putDoc':
+      local.putDoc(op.doc);
+      return undefined;
+    case 'deleteDoc':
+      local.deleteDoc(op.id);
+      return undefined;
+    case 'putDocPending':
+      local.putDocPending(op.pending);
+      return undefined;
+    case 'deleteDocPending':
+      local.deleteDocPending(op.entityId);
+      return undefined;
+    case 'putLocalMeta':
+      local.putLocalMeta(op.key, op.value);
+      return undefined;
+    case 'putDocHistory':
+      local.recordDocHistory(op.docId, op.title, op.content, op.savedAt);
+      return undefined;
+    case 'renameDocHistory':
+      local.renameDocHistory(op.id, op.name);
+      return undefined;
+    case 'deleteDocHistory':
+      local.deleteDocHistory(op.id);
+      return undefined;
+    case 'resetDocsData':
+      local.resetDocsData();
       return undefined;
   }
 }
@@ -127,6 +175,8 @@ ctx.onmessage = (ev) => {
       ctx.postMessage({ id: req.id, ok: true, hits: local.searchNotes(req.query) });
     } else if (req.type === 'history') {
       ctx.postMessage({ id: req.id, ok: true, history: db?.listHistoryEntries(req.noteId) ?? [] });
+    } else if (req.type === 'docHistory') {
+      ctx.postMessage({ id: req.id, ok: true, docHistory: local.listDocHistory(req.docId) });
     } else if (req.type === 'addCapacity') {
       void (async () => {
         try {

@@ -1,5 +1,5 @@
 /** Web 端本地库统一接口：localStorage（回退）与 sqlite-wasm + OPFS（主路径）都实现它。 */
-import type { LocalNote, NoteHistoryEntry, NoteStore } from '@note/sync';
+import type { DocHistoryEntry, DocsStore, LocalNote, NoteHistoryEntry, NoteStore } from '@note/sync';
 import type { StoreSnapshot } from '../domain/transfer/snapshot.ts';
 
 export interface SearchResult {
@@ -9,12 +9,16 @@ export interface SearchResult {
 
 export type StorageKind = 'sqlite' | 'localStorage' | 'desktop';
 
-export interface WebNoteStore extends NoteStore {
+export interface WebNoteStore extends NoteStore, DocsStore {
   readonly kind: StorageKind;
   /** 不兼容 OPFS 时回退 localStorage；主路径的本地镜像支持复用只读快照 */
   listNotesReadonly?(): LocalNote[];
   /** 笔记集合版本号：只有笔记增删改才递增（设置/元数据刷新时保持列表与派生结果复用） */
   noteRevision?(): number;
+  /** 文档/知识库集合版本号（M66-03）：文档域增删改递增，偏好/待发变化不递增 */
+  docRevision?(): number;
+  /** 合并读取持久层本机文档历史（M66-03）；不传则只用内存缓存 */
+  fetchDocHistory?(docId: string): Promise<DocHistoryEntry[]>;
   /** O(1) 判断本地是否已有笔记（空库判定无需克隆全量笔记） */
   hasNotes?(): boolean;
   /** 本地搜索（sqlite 走 Worker 内 FTS + 精确后过滤；localStorage 走纯函数暴力匹配） */

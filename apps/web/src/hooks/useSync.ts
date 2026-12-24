@@ -97,6 +97,7 @@ export function useSync(opts: SyncHookOptions) {
   if (!engineRef.current) {
     engineRef.current = new SyncEngine({
       store,
+      docsStore: store,
       transport: transportRef.current,
       deviceId: deviceIdOf(),
       newId: () => uuidv7(),
@@ -155,7 +156,7 @@ export function useSync(opts: SyncHookOptions) {
     syncingRef.current = true;
     setSyncing(true);
     setSyncError(null);
-    setSyncProgress({ pushed: 0, remaining: pendingCount(store) });
+    setSyncProgress({ pushed: 0, remaining: pendingCount(store, store) });
     try {
       const flush = optsRef.current.flushAttachments;
       if (flush) await flush(baseUrlRef.current).catch(() => undefined);

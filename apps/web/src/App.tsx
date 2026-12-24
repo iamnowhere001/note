@@ -12,12 +12,11 @@ import { SmartPrefsProvider } from './components/SmartPrefs.tsx';
 import { RichCandidatesProvider } from './components/rich/RichCandidates.tsx';
 import { SearchOverlay } from './components/SearchOverlay.tsx';
 import { FallbackNotice, StorageFullBanner } from './components/NoticeBanners.tsx';
-import { UpdateIndicator } from './components/UpdateIndicator.tsx';
 import { ToastView, type ToastState } from './components/Toast.tsx';
 import { TagView } from './views/TagView.tsx';
 import { HomeView } from './views/HomeView.tsx';
 import { dateHash, parseHash, viewKeyOf, weeklyHash, type Route } from './app/router.ts';
-import { CognitiveMapView, CapsulesView, ConflictView, HistoryDialog, LearnView, OnThisDayView, RandomView, ReviewView, SettingsView, StatsView, TagDialog, TopicView, TrashView, WeeklyView } from './app/lazyViews.ts';
+import { CognitiveMapView, CapsulesView, ConflictView, HistoryDialog, LearnView, OnThisDayView, RandomView, ReviewView, SettingsView, StatsView, TagDialog, TopicView, TrashView, UpdateIndicator, WeeklyView } from './app/lazyViews.ts';
 import { useTheme } from './hooks/useTheme.ts';
 import { useFontPrefs } from './hooks/useFontPrefs.ts';
 import { watchTodayReview } from './domain/review/reviewStatus.ts';
@@ -344,7 +343,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           title={base.view === 'all' && crumbs === undefined ? COPY.navAll : undefined}
           titleMenu={base.view === 'all' && crumbs === undefined ? <HomePageMenu sort={home.sort} {...home.menu} exportDisabled={home.menu.exportCount === 0} /> : null}
           crumbMenu={base.view === 'tag' ? <TagCrumbMenu node={activeTagNode} prefs={tagPage.tagPrefs} menu={tagPage.menu} onAction={tagActions.onOpen} /> : null}
-          updateEntry={isDesktop ? <UpdateIndicator /> : null}
+          updateEntry={isDesktop ? <Suspense fallback={null}><UpdateIndicator /></Suspense> : null}
           minimal={base.view !== 'all' && base.view !== 'tag'}
           onOpenSidebar={() => setSidebarOpen(true)}
           onHome={() => navigate('#/')}
