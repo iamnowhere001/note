@@ -11,6 +11,7 @@ import {
   markdownSourceKey,
   parserCtx,
   nodeViewCtx,
+  prosePluginsCtx,
 } from '@milkdown/kit/core';
 import {
   commonmark,
@@ -35,6 +36,8 @@ import { TextSelection } from '@milkdown/kit/prose/state';
 import type { FindOptions } from '../../../domain/docs/findReplace.ts';
 import { SelectionToolbar, SLASH_ITEMS, SlashMenu, type SlashKind } from './EditorOverlays.tsx';
 import { createImageNodeView } from './attachmentImageView.ts';
+import { createParagraphFocusPlugin } from './paragraphFocusPlugin.ts';
+import { WritingAssist } from './writingAssist.ts';
 import { collectHits, selectHit, type Hit } from './proseSearch.ts';
 
 export type InlineFormat = 'bold' | 'italic' | 'inline-code';
@@ -61,6 +64,8 @@ interface Props {
   onOverlayChange?: (open: boolean) => void;
   /** 查找条打开时隐藏选区工具条，避免遮挡顶部工具条 */
   hideSelectionBar?: boolean;
+  typewriter?: boolean;
+  paragraphFocus?: boolean;
 }
 
 interface SlashState {
@@ -73,7 +78,7 @@ interface SlashState {
 
 
 export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEditor(
-  { initial, ariaLabel, onChange, onBlur, onRequestLink, onOverlayChange, hideSelectionBar = false },
+  { initial, ariaLabel, onChange, onBlur, onRequestLink, onOverlayChange, hideSelectionBar = false, typewriter = false, paragraphFocus = false },
   ref,
 ) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -84,6 +89,10 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   const overlayRef = useRef(onOverlayChange);
   const hideBarRef = useRef(hideSelectionBar);
   hideBarRef.current = hideSelectionBar;
+  const assistRef = useRef<WritingAssist | null>(null);
+  if (assistRef.current === null) {
+    assistRef.current = new WritingAssist(() => editorRef.current?.action((c) => c.get(editorViewCtx)) ?? null);
+  }
   changeRef.current = onChange;
   blurRef.current = onBlur;
   linkRef.current = onRequestLink;
@@ -156,6 +165,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
           const imageView: [string, (node: ProseNode) => NodeView] = ['image', (node) => createImageNodeView(node)];
           ctx.update(nodeViewCtx, (entries) => [imageView, ...entries] as unknown as typeof entries);
         }
+        ctx.update(prosePluginsCtx, (plugins) => [...plugins, createParagraphFocusPlugin(assistRef.current!.control)]);
         ctx.get(listenerCtx)
           .markdownUpdated((_ctx, markdown) => changeRef.current(markdown))
           .blur(() => blurRef.current?.())
@@ -230,6 +240,20 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
     if (hideSelectionBar) setBar(null);
   }, [hideSelectionBar]);
 
+  // 段落聚焦/打字机开关变化时立即重算；滚动中暂停段落聚焦变淡（停顿后恢复）
+  useEffect(() => {
+    assistRef.current?.sync(typewriter, paragraphFocus);
+  }, [paragraphFocus, typewriter]);
+
+  useEffect(() => {
+    const onScroll = () => assistRef.current?.onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      assistRef.current?.dispose();
+    };
+  }, []);
+
   // 斜杠菜单键盘导航（捕获阶段，优先于文档快捷键）
   useEffect(() => {
     if (!slash.open) return;
@@ -284,8 +308,9 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
         const view = ctx.get(editorViewCtx);
         const parsed = ctx.get(parserCtx)(markdown);
         const slice = new Slice(parsed.content, 0, 0);
-        view.dispatch(view.state.tr.replaceSelection(slice).scrollIntoView());
+        view.dispatch(view.state.tr.replaceSelection(slice));
         view.focus();
+        assistRef.current?.schedule();
       });
     },
     search: (query, opts) => {
@@ -300,6 +325,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
       hitsRef.current = collectHits(view.state.doc, query, opts);
       indexRef.current = hitsRef.current.length > 0 ? 0 : -1;
       selectHit(editor, hitsRef.current[0]);
+      assistRef.current?.schedule();
       return { total: hitsRef.current.length, index: indexRef.current };
     },
     next: (direction) => {
@@ -307,6 +333,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
       if (total === 0) return { total: 0, index: -1 };
       indexRef.current = (indexRef.current + direction + total) % total;
       selectHit(editorRef.current, hitsRef.current[indexRef.current]);
+      assistRef.current?.schedule();
       return { total, index: indexRef.current };
     },
     replaceCurrent: (replacement) => {
@@ -349,7 +376,14 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   }));
 
   return (
-    <div className="docs-wysiwyg">
+    <div
+      className="docs-wysiwyg"
+      onKeyDown={(e) => assistRef.current?.onKeyDown(e.nativeEvent)}
+      onPaste={() => assistRef.current?.onPaste()}
+      onWheelCapture={() => assistRef.current?.onWheel()}
+      onCompositionStart={() => assistRef.current?.composing(true)}
+      onCompositionEnd={() => assistRef.current?.composing(false)}
+    >
       <div className="docs-wysiwyg-surface docs-body" ref={hostRef} aria-label={ariaLabel} data-docs-wysiwyg />
       {slash.open ? <SlashMenu active={slash.active} x={slash.x} y={slash.y} onPick={applySlash} /> : null}
       {bar ? <SelectionToolbar x={bar.x} y={bar.y} onFormat={runFormat} onLink={() => linkRef.current?.()} /> : null}

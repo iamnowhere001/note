@@ -7,6 +7,14 @@ import { searchKeymap, search, openSearchPanel } from '@codemirror/search';
 import { markdown } from '@codemirror/lang-markdown';
 import { syntaxHighlighting, defaultHighlightStyle } from '@codemirror/language';
 import { DOCS_COPY } from '../../../design/docsCopy.ts';
+import { TypewriterController, type CaretViewLike } from './typewriterController.ts';
+
+function cmCaretView(view: EditorView): CaretViewLike {
+  return {
+    state: { selection: { empty: view.state.selection.main.empty, head: view.state.selection.main.head } },
+    coordsAtPos: (pos) => view.coordsAtPos(pos) ?? { top: 0, bottom: 0 },
+  };
+}
 
 export interface SourceEditorHandle {
   focus(): void;
@@ -20,18 +28,23 @@ interface Props {
   ariaLabel: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
+  typewriter?: boolean;
 }
 
 export const SourceEditor = forwardRef<SourceEditorHandle, Props>(function SourceEditor(
-  { initial, ariaLabel, onChange, onBlur },
+  { initial, ariaLabel, onChange, onBlur, typewriter = false },
   ref,
 ) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const changeRef = useRef(onChange);
   const blurRef = useRef(onBlur);
+  const typewriterRef = useRef(typewriter);
+  typewriterRef.current = typewriter;
   changeRef.current = onChange;
   blurRef.current = onBlur;
+  const twRef = useRef<TypewriterController | null>(null);
+  if (twRef.current === null) twRef.current = new TypewriterController(() => typewriterRef.current);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -50,7 +63,10 @@ export const SourceEditor = forwardRef<SourceEditorHandle, Props>(function Sourc
         EditorView.lineWrapping,
         EditorView.contentAttributes.of({ 'aria-label': ariaLabel, 'aria-multiline': 'true' }),
         EditorView.updateListener.of((update) => {
-          if (update.docChanged) changeRef.current(update.state.doc.toString());
+          if (update.docChanged) {
+            changeRef.current(update.state.doc.toString());
+            twRef.current?.schedule(cmCaretView(update.view));
+          }
         }),
         EditorView.domEventHandlers({
           blur: () => {
@@ -86,8 +102,15 @@ export const SourceEditor = forwardRef<SourceEditorHandle, Props>(function Sourc
     },
   }));
 
+  const editorForTw = () => viewRef.current;
+  useEffect(() => {
+    if (!typewriter) return;
+    const view = editorForTw();
+    if (view) twRef.current?.schedule(cmCaretView(view));
+  }, [typewriter]);
+
   return (
-    <div className="docs-source-editor" data-docs-source>
+    <div className="docs-source-editor" data-docs-source onWheelCapture={() => twRef.current?.cancel()}>
       <div className="docs-source-surface" ref={hostRef} />
       <p className="docs-editor-hint">{DOCS_COPY.docsSourceFindHint}</p>
     </div>

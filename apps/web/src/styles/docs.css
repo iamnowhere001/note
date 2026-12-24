@@ -2146,3 +2146,64 @@
 .docs-file-input {
   display: none;
 }
+
+/* —— M68-04 写作模式：专注 / 打字机 / 段落聚焦 —— */
+.docs-focus-strip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: var(--topbar-h, 61px);
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+
+.docs-focus-exit {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+
+.docs-focus-exit:hover,
+.docs-focus-exit:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent-hover);
+}
+
+@media (min-width: 768px) {
+  body[data-docs-focus='true'] .sidebar,
+  body[data-docs-focus='true'] .topbar,
+  body[data-docs-focus='true'] .docs-rail,
+  body[data-docs-focus='true'] .docs-outline,
+  body[data-docs-focus='true'] .docs-toolbar,
+  body[data-docs-focus='true'] .docs-editor-toolbar {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+.docs-editor[data-typewriter='true'] .docs-editor-body {
+  padding-bottom: 50vh;
+}
+
+.docs-wysiwyg-surface .docs-dim-block,
+.docs-wysiwyg-surface .docs-dim-block * {
+  color: var(--docs-dim);
+  transition: color 120ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .docs-wysiwyg-surface .docs-dim-block,
+  .docs-wysiwyg-surface .docs-dim-block * {
+    transition: none;
+  }
+}

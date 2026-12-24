@@ -7,7 +7,6 @@ import { DocsAutoSaver } from '../../../domain/docs/autosave.ts';
 import { extractAttachmentIds } from '../../../domain/docs/assets.ts';
 import { analyzeWysiwygSupport } from '../../../domain/docs/editorSupport.ts';
 import { titleHasMatch } from '../../../domain/docs/findReplace.ts';
-import { resolveDocsKey } from '../../../domain/docs/keys.ts';
 import { updateDoc } from '../../../domain/docs/localActions.ts';
 import { linkAttachmentsToDoc } from '../../../domain/transfer/attachment-registry.ts';
 import type { WebNoteStore } from '../../../store/web-store.ts';
@@ -17,6 +16,7 @@ import { FindBar } from './FindBar.tsx';
 import { LinkDialog } from './LinkDialog.tsx';
 import { SourceEditor, type SourceEditorHandle } from './SourceEditor.tsx';
 import { useDocImages } from './useDocImages.ts';
+import { useEditorKeydown } from './useEditorKeydown.ts';
 import { WysiwygEditor, type WysiwygHandle } from './WysiwygEditor.tsx';
 
 interface Props {
@@ -24,6 +24,12 @@ interface Props {
   doc: LocalDoc;
   onExit: () => void;
   onRefresh?: () => void;
+  focusMode: boolean;
+  onToggleFocus: () => void;
+  typewriter: boolean;
+  paragraphFocus: boolean;
+  onToggleTypewriter: () => void;
+  onToggleParagraphFocus: () => void;
 }
 
 type EditorMode = 'wysiwyg' | 'source';
@@ -37,7 +43,18 @@ function sameDraft(a: Draft, b: Draft): boolean {
   return a.title === b.title && a.content === b.content;
 }
 
-export function DocEditor({ store, doc, onExit, onRefresh }: Props) {
+export function DocEditor({
+  store,
+  doc,
+  onExit,
+  onRefresh,
+  focusMode,
+  onToggleFocus,
+  typewriter,
+  paragraphFocus,
+  onToggleTypewriter,
+  onToggleParagraphFocus,
+}: Props) {
   const initialSupport = useMemo(() => analyzeWysiwygSupport(doc.content), [doc.id]);
   const [title, setTitle] = useState(doc.title);
   const [mode, setMode] = useState<EditorMode>(initialSupport.supported ? 'wysiwyg' : 'source');
@@ -85,12 +102,6 @@ export function DocEditor({ store, doc, onExit, onRefresh }: Props) {
   const [findMsg, setFindMsg] = useState('');
   const [linkOpen, setLinkOpen] = useState(false);
   const [slashOpen, setSlashOpen] = useState(false);
-  const findOpenRef = useRef(false);
-  findOpenRef.current = findOpen;
-  const linkOpenRef = useRef(false);
-  linkOpenRef.current = linkOpen;
-  const slashRef = useRef(false);
-  slashRef.current = slashOpen;
 
   const schedule = useCallback((nextTitle: string, nextContent: string) => {
     saver.current?.schedule({ title: nextTitle, content: nextContent });
@@ -189,64 +200,21 @@ export function DocEditor({ store, doc, onExit, onRefresh }: Props) {
     setFindMsg(DOCS_COPY.docsFindReplaced(n));
   }, [query, replacement]);
 
-  // 全局键盘（捕获阶段）：编辑态拦截文档快捷键，阻止冒泡到全局搜索/新笔记
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const intent = resolveDocsKey(
-        {
-          key: e.key,
-          metaKey: e.metaKey,
-          ctrlKey: e.ctrlKey,
-          shiftKey: e.shiftKey,
-          altKey: e.altKey,
-          composing: e.isComposing || e.keyCode === 229,
-        },
-        { reading: false, editing: true, overlayOpen: findOpenRef.current || linkOpenRef.current || slashRef.current },
-      );
-      if (!intent) return;
-      if (intent === 'escape') {
-        if (findOpenRef.current) {
-          setFindOpen(false);
-          e.preventDefault();
-          e.stopPropagation();
-          return;
-        }
-        if (linkOpenRef.current) return;
-        if (target?.closest('.docs-source-editor') && document.querySelector('.cm-search')) return;
-        e.preventDefault();
-        e.stopPropagation();
-        finish();
-        return;
-      }
-      if (intent === 'finish-edit') {
-        e.preventDefault();
-        e.stopPropagation();
-        finish();
-        return;
-      }
-      if (intent === 'find' || intent === 'replace') {
-        e.preventDefault();
-        e.stopPropagation();
-        openFind(intent === 'replace');
-        return;
-      }
-      if (intent === 'link') {
-        e.preventDefault();
-        e.stopPropagation();
-        if (mode === 'wysiwyg') setLinkOpen(true);
-        return;
-      }
-      if (intent === 'bold' || intent === 'italic' || intent === 'inline-code') {
-        if (mode !== 'wysiwyg') return;
-        e.preventDefault();
-        e.stopPropagation();
-        wyRef.current?.format(intent);
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [finish, openFind, mode]);
+  useEditorKeydown({
+    mode,
+    overlayOpen: findOpen || linkOpen || slashOpen,
+    findOpen,
+    linkOpen,
+    focusMode,
+    closeFind: () => setFindOpen(false),
+    finish,
+    openFind,
+    openLink: () => setLinkOpen(true),
+    format: (intent) => wyRef.current?.format(intent),
+    toggleFocus: onToggleFocus,
+    toggleTypewriter: onToggleTypewriter,
+    toggleParagraphFocus: onToggleParagraphFocus,
+  });
 
   // 失焦/切后台/卸载立即 flush
   useEffect(() => {
@@ -280,6 +248,8 @@ export function DocEditor({ store, doc, onExit, onRefresh }: Props) {
       className="docs-editor"
       data-docs-editor
       data-mode={mode}
+      data-typewriter={typewriter ? 'true' : 'false'}
+      data-paragraph-focus={paragraphFocus ? 'true' : 'false'}
       onPasteCapture={(e) => images.handlePaste(e.nativeEvent)}
       onDropCapture={(e) => images.handleDrop(e.nativeEvent)}
     >
@@ -359,6 +329,8 @@ export function DocEditor({ store, doc, onExit, onRefresh }: Props) {
             onRequestLink={() => setLinkOpen(true)}
             onOverlayChange={setSlashOpen}
             hideSelectionBar={findOpen}
+            typewriter={typewriter}
+            paragraphFocus={paragraphFocus}
           />
         ) : (
           <SourceEditor
@@ -368,6 +340,7 @@ export function DocEditor({ store, doc, onExit, onRefresh }: Props) {
             ariaLabel={displayTitle}
             onChange={onContentChange}
             onBlur={() => saver.current?.flush()}
+            typewriter={typewriter}
           />
         )}
       </div>

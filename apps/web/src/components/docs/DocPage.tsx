@@ -5,7 +5,8 @@ import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash, docsKbHash } from '../../app/router.ts';
 import { countChars, formatDocTime } from '../../domain/docs/markdown.ts';
 import { pickHeadingTarget } from '../../domain/docs/outline.ts';
-import { readDocsOutlineOpen, writeDocsOutlineOpen } from '../../domain/docs/prefs.ts';
+import { readDocsOutlineOpen, readDocsParagraphFocus, readDocsTypewriter, writeDocsOutlineOpen, writeDocsParagraphFocus, writeDocsTypewriter } from '../../domain/docs/prefs.ts';
+import { useDocFocusMode } from './useDocFocusMode.ts';
 import { resolveDocsKey } from '../../domain/docs/keys.ts';
 import { ancestorsOf } from '../../domain/docs/tree.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
@@ -36,6 +37,39 @@ const DocEditor = lazy(() => import('./editor/DocEditor.tsx').then((m) => ({ def
 export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, onNavigate, onOpenMove, refresh }: Props) {
   const [outlineOpen, setOutlineOpen] = useState(() => readDocsOutlineOpen(store));
   const [editing, setEditing] = useState(false);
+  const { focusMode, toggleFocus, exitFocus } = useDocFocusMode();
+  const [exitVisible, setExitVisible] = useState(false);
+  const stripTimer = useRef<number | null>(null);
+  const [typewriter, setTypewriter] = useState(() => readDocsTypewriter(store));
+  const [paragraphFocus, setParagraphFocus] = useState(() => readDocsParagraphFocus(store));
+  const toggleTypewriter = useCallback(() => {
+    setTypewriter((prev) => {
+      const next = !prev;
+      writeDocsTypewriter(store, next);
+      return next;
+    });
+  }, [store]);
+  const toggleParagraphFocus = useCallback(() => {
+    setParagraphFocus((prev) => {
+      const next = !prev;
+      writeDocsParagraphFocus(store, next);
+      return next;
+    });
+  }, [store]);
+  useEffect(
+    () => () => {
+      if (stripTimer.current !== null) window.clearTimeout(stripTimer.current);
+    },
+    [],
+  );
+  const onStripEnter = () => {
+    if (stripTimer.current !== null) window.clearTimeout(stripTimer.current);
+    stripTimer.current = window.setTimeout(() => setExitVisible(true), 400);
+  };
+  const onStripLeave = () => {
+    if (stripTimer.current !== null) window.clearTimeout(stripTimer.current);
+    setExitVisible(false);
+  };
   const anchorTimer = useRef<number | null>(null);
   const content = doc.content;
   const parsed = useMemo(() => parseDoc(content), [content]);
@@ -115,11 +149,17 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
       if (intent === 'edit') {
         e.preventDefault();
         setEditing(true);
+      } else if (intent === 'focus-mode') {
+        e.preventDefault();
+        toggleFocus();
+      } else if (intent === 'escape' && focusMode) {
+        e.preventDefault();
+        exitFocus();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [editing]);
+  }, [editing, focusMode, toggleFocus, exitFocus]);
 
   const toggleOutline = useCallback(() => {
     setOutlineOpen((prev) => {
@@ -137,6 +177,20 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
   const original = doc.conflictOf ? docs.find((d) => d.id === doc.conflictOf) : null;
 
   const moveItems: DocsMenuItem[] = [
+    {
+      key: 'focus',
+      label: DOCS_COPY.docsFocusMode,
+      radio: true,
+      checked: focusMode,
+      onSelect: toggleFocus,
+    },
+    {
+      key: 'typewriter',
+      label: DOCS_COPY.docsTypewriter,
+      radio: true,
+      checked: typewriter,
+      onSelect: toggleTypewriter,
+    },
     {
       key: 'copy',
       label: DOCS_COPY.docsTreeCopyLink,
@@ -157,7 +211,23 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
   ];
 
   return (
-    <div className="docs-shell">
+    <>
+      {focusMode ? (
+        <div
+          className="docs-focus-strip"
+          data-tauri-drag-region
+          aria-label={DOCS_COPY.docsFocusStripLabel}
+          onMouseEnter={onStripEnter}
+          onMouseLeave={onStripLeave}
+        >
+          {exitVisible ? (
+            <button type="button" className="docs-focus-exit" onClick={exitFocus}>
+              {DOCS_COPY.docsExitFocus}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="docs-shell" data-focus-mode={focusMode ? 'true' : undefined}>
       <main className="docs-main">
         <div className="docs-toolbar">
           <nav className="docs-toolbar-crumb" aria-label={DOCS_COPY.docsBreadcrumbLabel}>
@@ -259,6 +329,12 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
                 refresh?.();
               }}
               onRefresh={refresh}
+              focusMode={focusMode}
+              onToggleFocus={toggleFocus}
+              typewriter={typewriter}
+              paragraphFocus={paragraphFocus}
+              onToggleTypewriter={toggleTypewriter}
+              onToggleParagraphFocus={toggleParagraphFocus}
             />
           </Suspense>
         ) : (
@@ -288,6 +364,7 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
         onToggle={toggleOutline}
         docHrefForSlug={(slug) => docsDocHash(kb.id, doc.id, slug)}
       />
-    </div>
+      </div>
+    </>
   );
 }
