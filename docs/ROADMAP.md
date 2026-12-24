@@ -19,7 +19,7 @@
 | 同步 | Worker + D1（无 R2 时附件/备份分块存 D1 `blobs`）、服务端 PBKDF2 密码登录、协议 v3（快照首同步、changes 索引化裁剪、批量 20 整批原子）、云同步开关默认关、一次性配对链接（10 分钟）、`/setup` 单页初始化、维护 Cron `*/10`、显式 CAS 状态机、冲突处理台、每周客户端逻辑备份、`backup:restore` 脚本 |
 | 数据 | 导出 ZIP（Markdown + JSON + manifest）、导入 JSON/ZIP、flomo HTML/ZIP 导入（含图片）、按标签导出 Markdown |
 | 端 | Web（SQLite WASM + OPFS，失败回退 localStorage）、macOS Tauri（Rust LocalDb、本地模式、远程同步、中文菜单栏、窗口态记忆）、移动端 PWA |
-| 工程 | `pnpm verify` 全链路、体验不变量 E1–E10、ADR-0001–0052、任务卡流程、CI 工作流、web 分层目录、样式模块化与 `domain/{rich,walk,map,learn}`（`docs/architecture/overview.md`）；首屏预算 JS ≤ 200KB / CSS ≤ 15KB（实测数字看 `pnpm verify:budget`） |
+| 工程 | `pnpm verify` 全链路、体验不变量 E1–E10、ADR-0001–0052、任务卡流程、CI 工作流、web 分层目录、样式模块化与 `domain/{rich,walk,map,learn}`（`docs/architecture/overview.md`）；首屏预算 JS ≤ 240KB / CSS ≤ 30KB（实测数字看 `pnpm verify:budget`） |
 
 ## 2. 仍待真实验证（诚实缺口）
 
@@ -98,7 +98,7 @@
 | 回看意愿 | 每周至少 4 天打开过（记录或回顾） | 本地使用记录（不上报） |
 | 找人 | 平均 ≤ 2 次改词命中目标卡片 | 搜索场景抽查 |
 | 免费层余量 | Worker CPU P95 < 6ms；D1 < 100MB | M5-01 实测 + `wrangler tail` |
-| 工程质量 | `pnpm verify` 全绿；首屏 JS ≤ 200KB、CSS ≤ 15KB | 既有守卫 |
+| 工程质量 | `pnpm verify` 全绿；首屏 JS ≤ 240KB、CSS ≤ 30KB | 既有守卫 |
 
 ## 8. 需要你拍板的事
 

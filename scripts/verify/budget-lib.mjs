@@ -2,13 +2,13 @@
  * 首屏预算纯函数（pnpm verify:budget 与 budget-lib.test.mjs 共用）。
  * 口径：首屏 = Vite manifest 中入口 `index.html` 的静态闭包（入口 chunk、其 `imports` 静态依赖、
  * 各自 `css` 与入口 `assets` 中随启动加载的 worker 脚本）；`dynamicImports` 与懒加载分块不计入首屏，
- * 单列 LAZY 参考。阈值仍为 JS ≤ 200KB、CSS ≤ 15KB（未放宽）。
+ * 单列 LAZY 参考。阈值 JS ≤ 240KB、CSS ≤ 30KB（2026-12-24 为文档模块预留空间调高）。
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-export const BUDGET_LIMITS = { js: 200 * 1024, css: 15 * 1024 };
+export const BUDGET_LIMITS = { js: 240 * 1024, css: 30 * 1024 };
 export const BUDGET_ENTRY = 'index.html';
 
 function kindOf(file) {

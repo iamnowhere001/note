@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * 前端首屏预算（pnpm verify:budget）。M0 阈值：
- *   JS gzip ≤ 200 KB，CSS gzip ≤ 15 KB（`BUDGET_LIMITS`，不随口径变化）；Worker bundle 在 deploy dry-run 中另行检查。
+ *   JS gzip ≤ 240 KB，CSS gzip ≤ 30 KB（`BUDGET_LIMITS`，不随口径变化）；Worker bundle 在 deploy dry-run 中另行检查。
  * 口径：按 Vite manifest（dist/manifest.json）的入口静态闭包统计真实首屏（入口 + 静态 imports + 入口 css/assets），
  * 懒加载分块单独列出仅为参考，不占首屏阈值。
  * 依据：v3.0 §8 性能预算；超标先看是否引入了新的运行时依赖。
