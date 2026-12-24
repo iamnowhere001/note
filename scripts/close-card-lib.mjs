@@ -81,10 +81,12 @@ export function updateIndexStatus(index, id, status) {
 
 /** 在 CHANGELOG 顶部 Unreleased 的 ### Added 下插入用户语言条目（幂等） */
 export function upsertChangelog(changelog, { title, line }) {
-  const unreleasedAt = changelog.indexOf('## [Unreleased]');
-  if (unreleasedAt < 0) return { content: changelog, note: 'CHANGELOG 无 Unreleased 段（跳过）' };
-  const nextVersionAt = changelog.indexOf('\n## ', unreleasedAt + 5);
-  const section = changelog.slice(unreleasedAt, nextVersionAt < 0 ? changelog.length : nextVersionAt);
+  // 只认行首标题，跳过正文 / 引用里以反引号提到的 `## [Unreleased]`
+  const heading = /^## \[Unreleased\][^\n]*$/m.exec(changelog);
+  if (!heading) return { content: changelog, note: 'CHANGELOG 无 Unreleased 段（跳过）' };
+  const unreleasedAt = heading.index;
+  const nextVersionAt = changelog.slice(unreleasedAt).search(/\n## /);
+  const section = changelog.slice(unreleasedAt, nextVersionAt < 0 ? changelog.length : unreleasedAt + nextVersionAt);
   if (section.includes(`**${title}**：`)) return { content: changelog, note: 'Unreleased 已有该卡条目（跳过）' };
   const bullet = `- **${title}**：${line.replace(/\s*\n+\s*/g, '；').trim()}\n`;
   const addedAt = section.indexOf('### Added');
@@ -93,7 +95,7 @@ export function upsertChangelog(changelog, { title, line }) {
     const rest = changelog.slice(insertAt).replace(/^\s*\n/, '');
     return { content: `${changelog.slice(0, insertAt)}\n${bullet}${rest}`, note: 'Unreleased/Added 已追加' };
   }
-  const insertAt = unreleasedAt + '## [Unreleased]\n'.length;
+  const insertAt = unreleasedAt + heading[0].length + 1;
   const rest = changelog.slice(insertAt).replace(/^\s*\n/, '');
   return { content: `${changelog.slice(0, insertAt)}\n### Added\n\n${bullet}\n${rest}`, note: 'Unreleased 新建 Added 并追加' };
 }

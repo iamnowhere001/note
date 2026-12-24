@@ -69,6 +69,12 @@ test('upsertChangelog 在 Unreleased 的 Added 下插入条目且幂等', () => 
   assert.match(again.note, /已有该卡条目/);
 });
 
+test('upsertChangelog 忽略引用中反引号提到的 ## [Unreleased]', () => {
+  const src = '# Changelog\n\n> 写作规则：`## [Unreleased]` 只写用户可感知的变化。\n\n## [Unreleased]\n\n### Changed\n\n- 旧条目\n\n## [0.1.0] - 2026-12-20\n';
+  const out = upsertChangelog(src, { id: 'M9-03', title: '某能力', line: '一句话。' });
+  assert.match(out.content, /> 写作规则：`## \[Unreleased\]` 只写用户可感知的变化。\n\n## \[Unreleased\]\n\n### Added\n\n- \*\*某能力\*\*：一句话。\n\n### Changed/);
+});
+
 test('upsertChangelog 在缺少 Added 段时新建', () => {
   const src = '# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-12-20\n';
   const out = upsertChangelog(src, { id: 'M9-02', title: '能力', line: '一句话。' });

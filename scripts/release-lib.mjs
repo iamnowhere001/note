@@ -99,14 +99,16 @@ function escapeRegExp(s) {
  */
 export function archiveChangelog(src, version, date) {
   const marker = '## [Unreleased]';
-  const start = src.indexOf(marker);
-  if (start < 0) throw new Error('CHANGELOG.md 缺少 ## [Unreleased] 段');
+  // 只认行首标题，跳过正文 / 引用里以反引号提到的 `## [Unreleased]`
+  const heading = /^## \[Unreleased\][^\n]*$/m.exec(src);
+  if (!heading) throw new Error('CHANGELOG.md 缺少 ## [Unreleased] 段');
+  const start = heading.index;
   if (new RegExp(`^## \\[${escapeRegExp(version)}\\]`, 'm').test(src)) {
     throw new Error(`CHANGELOG.md 已存在 [${version}] 版本段`);
   }
   const nextAt = src.indexOf('\n## ', start + marker.length);
   const end = nextAt < 0 ? src.length : nextAt + 1;
-  const body = src.slice(start + marker.length, end).trim();
+  const body = src.slice(start + heading[0].length, end).trim();
   if (!body) throw new Error('CHANGELOG.md 的 Unreleased 段为空，没有可发布的变更（先用 pnpm close-card 或手动补充）');
   const header = `## [${version}] - ${date}`;
   const tail = src.slice(end).replace(/^\n+/, '');

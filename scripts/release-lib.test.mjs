@@ -98,6 +98,28 @@ test('archiveChangelog 把 Unreleased 正文归档为新版本段并保留空 Un
   assert.equal(manifestNotes('# Changelog\n\n## [0.3.0] - 2026-12-22\n', '0.3.0'), 'Note v0.3.0');
 });
 
+test('archiveChangelog 忽略引用中反引号提到的 ## [Unreleased]，只归档真正的标题段', () => {
+  const src = [
+    '# Changelog',
+    '',
+    '> 写作规则：`## [Unreleased]` 只写用户可感知的变化。',
+    '',
+    '## [Unreleased]',
+    '',
+    '### Added',
+    '',
+    '- 条目一',
+    '',
+    '## [0.1.0] - 2026-12-20',
+    '',
+    '- 旧条目',
+    '',
+  ].join('\n');
+  const { content, entries } = archiveChangelog(src, '0.2.0', '2026-12-21');
+  assert.equal(entries, 1);
+  assert.match(content, /^# Changelog\n\n> 写作规则：`## \[Unreleased\]` 只写用户可感知的变化。\n\n## \[Unreleased\]\n\n## \[0\.2\.0\] - 2026-12-21\n\n### Added\n\n- 条目一\n\n## \[0\.1\.0\]/);
+});
+
 test('archiveChangelog 拒绝空 Unreleased、缺少段与已存在的版本段', () => {
   assert.throws(() => archiveChangelog('# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-12-20\n', '0.2.0', '2026-12-21'), /为空/);
   assert.throws(() => archiveChangelog('# Changelog\n\n## [0.1.0] - 2026-12-20\n\n- x\n', '0.2.0', '2026-12-21'), /Unreleased/);
