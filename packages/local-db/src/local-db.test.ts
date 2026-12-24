@@ -160,8 +160,8 @@ describe('本地迁移 v7：知识库文档、docs_fts、doc_history 与 pending
       `INSERT INTO pending_mutations (mutation_id, note_id, base_rev, edit_seq, payload_json, created_at, kind)
        VALUES ('pm-old', 'old', 1, 1, '{}', 1000, 'put')`,
     );
-    expect(applyMigrations(inner)).toBe(7);
-    expect(LATEST_LOCAL_SCHEMA_VERSION).toBe(7);
+    expect(applyMigrations(inner)).toBe(8);
+    expect(LATEST_LOCAL_SCHEMA_VERSION).toBe(8);
     const db = new LocalDb(inner);
     expect(db.getNote('old')?.content).toBe('旧卡片 #迁移');
     expect(db.listPending().map((p) => p.mutationId)).toEqual(['pm-old']);
@@ -508,7 +508,7 @@ describe('数据库索引与写入热路径（M48-01 / ADR-0031）', () => {
     return out;
   }
 
-  it('v5 升级到 v6 保留数据并重建时间线 / 脏队列 / 待发唯一索引', async () => {
+  it('v5 升级到最新保留数据并重建时间线 / 脏队列 / 待发实体唯一索引', async () => {
     const inner = await openSqliteWasm(':memory:');
     applyMigrations(inner, LOCAL_MIGRATIONS.slice(0, 5));
     expect(schemaVersion(inner)).toBe(5);
@@ -526,7 +526,8 @@ describe('数据库索引与写入热路径（M48-01 / ADR-0031）', () => {
     expect(db.listPending().map((p) => p.mutationId)).toEqual(['pm-old']);
     const names = new Set(db.exec.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'index'").map((r) => r.name));
     expect(names.has('idx_notes_timeline')).toBe(true);
-    expect(names.has('idx_pending_mutations_note')).toBe(true);
+    expect(names.has('idx_pending_mutations_note')).toBe(false);
+    expect(names.has('idx_pending_mutations_entity')).toBe(true);
     expect(names.has('idx_notes_created')).toBe(false);
     // 同一卡片第二条待发违反唯一索引（upsert 会先删后插，直接插入才应失败）
     expect(() =>

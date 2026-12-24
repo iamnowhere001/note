@@ -214,6 +214,12 @@ ALTER TABLE attachments ADD COLUMN doc_id TEXT;
 CREATE INDEX idx_attachments_doc ON attachments(doc_id);
 `;
 
+/** v8（M66-03）：待发队列唯一键从 note_id 改为 (entity_type, note_id)，允许卡片与知识库/文档同 id 共存 */
+const localV8 = /* sql */ `
+DROP INDEX idx_pending_mutations_note;
+CREATE UNIQUE INDEX idx_pending_mutations_entity ON pending_mutations(entity_type, note_id);
+`;
+
 export const LOCAL_MIGRATIONS = [
   { version: 1, name: 'init', sql: localV1 },
   { version: 2, name: 'sync_columns', sql: localV2 },
@@ -222,5 +228,6 @@ export const LOCAL_MIGRATIONS = [
   { version: 5, name: 'pending_kind', sql: localV5 },
   { version: 6, name: 'db_index_optimization', sql: localV6 },
   { version: 7, name: 'docs', sql: localV7 },
+  { version: 8, name: 'pending_entity_unique', sql: localV8 },
 ];
 export const LATEST_LOCAL_SCHEMA_VERSION = LOCAL_MIGRATIONS[LOCAL_MIGRATIONS.length - 1]!.version;

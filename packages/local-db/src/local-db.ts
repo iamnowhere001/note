@@ -1,6 +1,33 @@
 /** LocalDb：SQLite 本地库实现 NoteStore（WASM / 未来 Rust 共用同一契约）。 */
-import type { LocalNote, LocalSetting, NoteHistoryEntry, NoteStore, PendingMutation, SyncMeta } from '@note/sync';
+import type {
+  DocHistoryEntry,
+  DocPendingMutation,
+  DocsStore,
+  LocalDoc,
+  LocalKb,
+  LocalNote,
+  LocalSetting,
+  NoteHistoryEntry,
+  NoteStore,
+  PendingMutation,
+  SyncMeta,
+} from '@note/sync';
 import { addHistory, deleteHistory, listHistory } from './history-repo.ts';
+import { addDocHistory, deleteAllDocHistory, deleteDocHistory, listDocHistory, renameDocHistory } from './doc-history-repo.ts';
+import { removeDocIndex, reindexDoc } from './docs-index.ts';
+import {
+  deleteDocRow,
+  deleteKbRow,
+  docRowId,
+  getDoc,
+  getKb,
+  listDirtyDocs,
+  listDirtyKbs,
+  listDocs,
+  listKbs,
+  upsertDocRow,
+  upsertKbRow,
+} from './docs-repo.ts';
 import { applyMigrations, schemaVersion } from './migrations.ts';
 import {
   deleteNoteRow,
@@ -14,13 +41,20 @@ import { searchNotesInDb, type SearchHit } from './search.ts';
 import {
   clearAllData,
   deleteDraft,
+  deleteDocPending,
   deletePending,
+  getDocPending,
   getDraft,
+  getLocalMeta,
+  listLocalMeta,
   getMeta,
   getPending,
   getSetting,
+  listDocPending,
   listPending,
+  putDocPending,
   putDraft,
+  putLocalMeta,
   putMeta,
   putPending,
   putSetting,
@@ -30,7 +64,7 @@ import type { SqlExecutor } from './types.ts';
 
 export type BatchResult<T> = { ok: true; value: T } | { ok: false; error: unknown };
 
-export class LocalDb implements NoteStore {
+export class LocalDb implements NoteStore, DocsStore {
   private txDepth = 0;
   private batching = 0;
 
@@ -187,6 +221,111 @@ export class LocalDb implements NoteStore {
   /** 清空本地图片缓存元数据（配额不足时的引导动作）；返回清理条数 */
   clearImageCache(): number {
     return this.write(() => this.exec.run('DELETE FROM attachments WHERE local_path IS NOT NULL'));
+  }
+
+  getKb(id: string): LocalKb | null {
+    return getKb(this.exec, id);
+  }
+
+  listKbs(): LocalKb[] {
+    return listKbs(this.exec);
+  }
+
+  putKb(kb: LocalKb): void {
+    this.write(() => upsertKbRow(this.exec, kb));
+  }
+
+  deleteKb(id: string): void {
+    this.write(() => deleteKbRow(this.exec, id));
+  }
+
+  listDirtyKbs(): LocalKb[] {
+    return listDirtyKbs(this.exec);
+  }
+
+  getDoc(id: string): LocalDoc | null {
+    return getDoc(this.exec, id);
+  }
+
+  listDocs(): LocalDoc[] {
+    return listDocs(this.exec);
+  }
+
+  putDoc(doc: LocalDoc): void {
+    this.write(() => {
+      const { rowid, prev } = upsertDocRow(this.exec, doc);
+      if (rowid > 0 && (!prev || prev.title !== doc.title || prev.content !== doc.content)) {
+        reindexDoc(this.exec, rowid, doc);
+      }
+    });
+  }
+
+  deleteDoc(id: string): void {
+    this.write(() => {
+      const rowid = docRowId(this.exec, id);
+      if (rowid !== null) removeDocIndex(this.exec, rowid);
+      deleteDocRow(this.exec, id);
+      deleteAllDocHistory(this.exec, id);
+    });
+  }
+
+  listDirtyDocs(): LocalDoc[] {
+    return listDirtyDocs(this.exec);
+  }
+
+  getDocPending(entityId: string): DocPendingMutation | null {
+    return getDocPending(this.exec, entityId);
+  }
+
+  putDocPending(p: DocPendingMutation): void {
+    this.write(() => putDocPending(this.exec, p));
+  }
+
+  deleteDocPending(entityId: string): void {
+    this.write(() => deleteDocPending(this.exec, entityId));
+  }
+
+  listDocPending(): DocPendingMutation[] {
+    return listDocPending(this.exec);
+  }
+
+  getLocalMeta(key: string): string | null {
+    return getLocalMeta(this.exec, key);
+  }
+
+  putLocalMeta(key: string, value: string): void {
+    this.write(() => putLocalMeta(this.exec, key, value));
+  }
+
+  listLocalMeta(): Record<string, string> {
+    return listLocalMeta(this.exec);
+  }
+
+  recordDocHistory(docId: string, title: string, content: string, savedAt: number): void {
+    this.write(() => addDocHistory(this.exec, docId, title, content, savedAt));
+  }
+
+  listDocHistory(docId: string, limit = 30): DocHistoryEntry[] {
+    return listDocHistory(this.exec, docId, limit);
+  }
+
+  renameDocHistory(id: number, name: string | null): void {
+    this.write(() => renameDocHistory(this.exec, id, name));
+  }
+
+  deleteDocHistory(id: number): void {
+    this.write(() => deleteDocHistory(this.exec, id));
+  }
+
+  resetDocsData(): void {
+    this.write(() => {
+      this.exec.exec('DELETE FROM docs_fts');
+      this.exec.exec('DELETE FROM docs');
+      this.exec.exec('DELETE FROM knowledge_bases');
+      this.exec.exec('DELETE FROM doc_history');
+      this.exec.exec("DELETE FROM pending_mutations WHERE entity_type IN ('kb', 'doc')");
+      this.exec.run('DELETE FROM local_meta WHERE key != ?', ['sync_meta']);
+    });
   }
 
   getSchemaVersion(): number {

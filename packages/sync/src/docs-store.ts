@@ -3,7 +3,8 @@
  * 知识库 / 文档 / 文档待发 / 文档快照本地元数据（docs_snapshot_*）都由这里承载；
  * Web / 桌面端实现此端口，测试用 InMemoryStore。
  */
-import type { DocIcon, DocPutPayload, DocSnapshot, KbPutPayload, KbSnapshot, MutationInput } from '@note/core';
+import type { DocHistoryEntry, DocIcon, DocPutPayload, DocSnapshot, KbPutPayload, KbSnapshot, MutationInput } from '@note/core';
+export type { DocHistoryEntry } from '@note/core';
 
 export interface LocalKb {
   id: string;
@@ -71,6 +72,11 @@ export interface DocsStore {
   listDocPending(): DocPendingMutation[];
   getLocalMeta(key: string): string | null;
   putLocalMeta(key: string, value: string): void;
+  /** 本机文档历史（M66-03，仅本机，不同步/不入导出）；可选 */
+  recordDocHistory?(docId: string, title: string, content: string, savedAt: number): void;
+  listDocHistory?(docId: string): DocHistoryEntry[];
+  renameDocHistory?(id: number, name: string | null): void;
+  deleteDocHistory?(id: number): void;
   /** 清空本地文档域数据（pull reset / minCursor 推进时重建）；可选 */
   resetDocsData?(): void;
 }

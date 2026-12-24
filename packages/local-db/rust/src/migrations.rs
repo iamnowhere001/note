@@ -149,6 +149,11 @@ CREATE UNIQUE INDEX idx_pending_mutations_note ON pending_mutations(note_id);
 "#;
 
 /// v7（M66-01 / ADR-0050）：知识库文档本地表、docs_fts、本机 doc_history 与待发实体类型
+pub const LOCAL_V8: &str = r#"
+DROP INDEX idx_pending_mutations_note;
+CREATE UNIQUE INDEX idx_pending_mutations_entity ON pending_mutations(entity_type, note_id);
+"#;
+
 pub const LOCAL_V7: &str = r#"
 CREATE TABLE knowledge_bases (
   id             TEXT PRIMARY KEY,
@@ -222,6 +227,7 @@ pub const MIGRATIONS: &[(i64, &str)] = &[
     (5, LOCAL_V5),
     (6, LOCAL_V6),
     (7, LOCAL_V7),
+    (8, LOCAL_V8),
 ];
 
 pub fn latest_version() -> i64 {

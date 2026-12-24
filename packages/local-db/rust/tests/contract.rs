@@ -632,7 +632,8 @@ fn migration_v6_rebuilds_indexes_and_pending_note_unique() {
         .map(|r| r.unwrap())
         .collect();
     assert!(names.contains(&"idx_notes_timeline".to_string()));
-    assert!(names.contains(&"idx_pending_mutations_note".to_string()));
+    assert!(!names.contains(&"idx_pending_mutations_note".to_string()));
+    assert!(names.contains(&"idx_pending_mutations_entity".to_string()));
     assert!(!names.contains(&"idx_notes_created".to_string()));
     let dup = conn.execute(
         "INSERT INTO pending_mutations (mutation_id, note_id, base_rev, edit_seq, payload_json, created_at, kind)
@@ -640,6 +641,13 @@ fn migration_v6_rebuilds_indexes_and_pending_note_unique() {
         [],
     );
     assert!(dup.is_err());
+    // 同一 note_id 可并存文档实体（唯一键为 entity_type + note_id）
+    let doc_same = conn.execute(
+        "INSERT INTO pending_mutations (mutation_id, note_id, entity_type, base_rev, edit_seq, payload_json, created_at, kind)
+         VALUES ('pm-doc', 'n1', 'doc', 0, 1, '{}', 3000, 'put')",
+        [],
+    );
+    assert!(doc_same.is_ok());
 }
 
 fn table_columns(conn: &Connection, table: &str) -> Vec<String> {
@@ -668,10 +676,10 @@ fn migration_v6_to_v7_adds_docs_schema_and_keeps_data() {
     )
     .unwrap();
 
-    assert_eq!(apply_migrations_to(&conn, MIGRATIONS).unwrap(), 7);
-    assert_eq!(latest_version(), 7);
+    assert_eq!(apply_migrations_to(&conn, MIGRATIONS).unwrap(), 8);
+    assert_eq!(latest_version(), 8);
     // 幂等：再次执行不重复迁移也不丢数据
-    assert_eq!(apply_migrations_to(&conn, MIGRATIONS).unwrap(), 7);
+    assert_eq!(apply_migrations_to(&conn, MIGRATIONS).unwrap(), 8);
 
     let content: String = conn
         .query_row("SELECT content FROM notes WHERE id = 'old'", [], |r| r.get(0))

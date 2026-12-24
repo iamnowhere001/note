@@ -27,6 +27,7 @@ describe('Rust 与 TS 本地 schema SQL 一致（同一份 LOCAL_MIGRATIONS）',
     expect(norm(extractRaw('LOCAL_V5'))).toBe(norm(LOCAL_MIGRATIONS[4]!.sql));
     expect(norm(extractRaw('LOCAL_V6'))).toBe(norm(LOCAL_MIGRATIONS[5]!.sql));
     expect(norm(extractRaw('LOCAL_V7'))).toBe(norm(LOCAL_MIGRATIONS[6]!.sql));
-    expect(LOCAL_MIGRATIONS).toHaveLength(7);
+    expect(norm(extractRaw('LOCAL_V8'))).toBe(norm(LOCAL_MIGRATIONS[7]!.sql));
+    expect(LOCAL_MIGRATIONS).toHaveLength(8);
   });
 });

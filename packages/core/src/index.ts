@@ -9,5 +9,7 @@ export * from './text.ts';
 export * from './schemas.ts';
 export * from './mutations.ts';
 export * from './doc-constants.ts';
+export * from './docs-search.ts';
+export * from './doc-history.ts';
 export * from './visibility.ts';
 export type { DocMutationInput, DocPutPayload, KbPutPayload } from './docs.ts';
