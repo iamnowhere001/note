@@ -13,6 +13,8 @@ export interface DocsKeyInput {
 export interface DocsKeyScope {
   reading: boolean;
   editing: boolean;
+  /** 知识库页（左栏 + 首页/目录）：开放 ⌘J 聚焦库内搜索；文档阅读/编辑页不置位 */
+  kbPage?: boolean;
   /** 浮层/菜单/查找条已打开：除 Esc 外不触发文档意图 */
   overlayOpen?: boolean;
 }
@@ -29,6 +31,7 @@ export type DocsKeyIntent =
   | 'bold'
   | 'italic'
   | 'inline-code'
+  | 'kb-search'
   | 'escape'
   | null;
 
@@ -46,6 +49,9 @@ export function resolveDocsKey(e: DocsKeyInput, scope: DocsKeyScope): DocsKeyInt
   // 专注模式：⌘. 或 Win Ctrl+Shift+Enter（阅读/编辑均可）
   if (primary && !e.altKey && !e.shiftKey && key === '.') return 'focus-mode';
   if (e.ctrlKey && !e.metaKey && e.shiftKey && !e.altKey && key === 'Enter' && !e.metaKey) return 'focus-mode';
+
+  // 库内搜索：⌘J / Ctrl+J（仅知识库页；文档页不接）
+  if (scope.kbPage && primary && !e.shiftKey && !e.altKey && key === 'j') return 'kb-search';
 
   if (scope.reading && !scope.editing) {
     if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && key === 'e') return 'edit';

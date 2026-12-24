@@ -15,8 +15,9 @@ import { resolveDocsKey } from '../../domain/docs/keys.ts';
 import { ancestorsOf } from '../../domain/docs/tree.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
 import type { WebNoteStore } from '../../store/web-store.ts';
-import { IconEdit, IconLink, IconMove, IconPin, IconTrash } from '../Icon.tsx';
-import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';
+import { IconLink, IconMove, IconTrash } from '../Icon.tsx';
+import type { DocsMenuItem } from './DocsMenu.tsx';
+import { DocToolbar } from './DocToolbar.tsx';
 import { DocsOutline } from './DocsOutline.tsx';
 import { Markdown } from './Markdown.tsx';
 import { NoteEmbed } from './NoteEmbed.tsx';
@@ -185,7 +186,6 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
   const displayTitle = title.length > 0 ? title : DOCS_COPY.docsUnnamed;
   const words = countChars(title) + countChars(parsed.plainText);
   const ancestors = useMemo(() => ancestorsOf(docs, doc.id), [docs, doc.id]);
-  const crumbs = ancestors.length > 2 ? [ancestors[0]!, ancestors[ancestors.length - 1]!] : ancestors;
   const original = doc.conflictOf ? docs.find((d) => d.id === doc.conflictOf) : null;
 
   const moveItems: DocsMenuItem[] = [
@@ -210,11 +210,6 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
       onSelect: () => void actions.copyDocLink(kb.id, doc.id),
     },
     { key: 'move', label: DOCS_COPY.docsTreeMove, icon: <IconMove size={15} />, onSelect: () => onOpenMove(doc) },
-    {
-      key: 'history',
-      label: DOCS_COPY.docsHistoryTitle,
-      onSelect: hp.openPanel,
-    },
     {
       key: 'delete',
       label: DOCS_COPY.docsDelete,
@@ -246,75 +241,21 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
       ) : null}
       <div className="docs-shell" data-focus-mode={focusMode ? 'true' : undefined}>
       <main className="docs-main">
-        <div className="docs-toolbar">
-          <nav className="docs-toolbar-crumb" aria-label={DOCS_COPY.docsBreadcrumbLabel}>
-            <a
-              href={docsKbHash(kb.id)}
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate(docsKbHash(kb.id));
-              }}
-            >
-              {kb.title}
-            </a>
-            {crumbs.map((c, i) => (
-              <span key={c.id} className="docs-crumb-seg">
-                <span className="docs-crumb-sep" aria-hidden="true">
-                  /
-                </span>
-                {ancestors.length > 2 && i === 0 ? (
-                  <span className="docs-crumb-ellipsis" title={ancestors.map((a) => a.title).join(' / ')}>
-                    …/
-                  </span>
-                ) : null}
-                <a
-                  href={docsDocHash(kb.id, c.id)}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate(docsDocHash(kb.id, c.id));
-                  }}
-                >
-                  {c.title.trim().length > 0 ? c.title : DOCS_COPY.docsUnnamed}
-                </a>
-              </span>
-            ))}
-            <span className="docs-crumb-sep" aria-hidden="true">
-              /
-            </span>
-            <span className="docs-crumb-current" aria-current="page">
-              {displayTitle}
-            </span>
-          </nav>
-          <div className="docs-toolbar-actions">
-            <button
-              type="button"
-              className={`docs-icon-btn${doc.pinned ? ' is-active' : ''}`}
-              aria-label={doc.pinned ? DOCS_COPY.docsUnpinDoc : DOCS_COPY.docsPinDoc}
-              aria-pressed={doc.pinned}
-              title={doc.pinned ? DOCS_COPY.docsUnpinDoc : DOCS_COPY.docsPinDoc}
-              onClick={() => actions.pinDoc(doc.id, !doc.pinned)}
-            >
-              <IconPin size={16} />
-            </button>
-            <button
-              type="button"
-              className="docs-icon-btn"
-              aria-label={DOCS_COPY.docsEdit}
-              title={DOCS_COPY.docsEdit}
-              onClick={() => {
-                hp.close();
-                setEditing(true);
-              }}
-            >
-              <IconEdit size={16} />
-            </button>
-            <DocsMenu
-              items={moveItems}
-              label={DOCS_COPY.docsMoreMenu}
-              menuLabel={DOCS_COPY.docsMoreMenu}
-            />
-          </div>
-        </div>
+        <DocToolbar
+          kb={kb}
+          doc={doc}
+          ancestors={ancestors}
+          displayTitle={displayTitle}
+          historyOpen={hp.open}
+          moveItems={moveItems}
+          onNavigate={onNavigate}
+          onTogglePin={() => actions.pinDoc(doc.id, !doc.pinned)}
+          onOpenHistory={hp.openPanel}
+          onEdit={() => {
+            hp.close();
+            setEditing(true);
+          }}
+        />
 
         {doc.conflictOf !== null ? (
           <div className="docs-conflict-notice" role="status">

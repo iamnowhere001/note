@@ -7,8 +7,10 @@ export const DOCS_VIEW_MODE = 'docs_view_mode';
 export const DOCS_OUTLINE_OPEN = 'docs_outline_open';
 export const DOCS_TYPEWRITER = 'docs_typewriter';
 export const DOCS_PARAGRAPH_FOCUS = 'docs_paragraph_focus';
+export const DOCS_PINNED_COLLAPSED = 'docs_pinned_collapsed';
 export const docsTreeStateKey = (kbId: string): string => `docs_tree_state:${kbId}`;
 export const docsSortKeyOf = (kbId: string): string => `docs_sort:${kbId}`;
+export const docsHomeCollapsedKey = (kbId: string): string => `docs_home_collapsed:${kbId}`;
 
 export interface DocsLastRead {
   kbId: string;
@@ -111,4 +113,24 @@ export function readDocsParagraphFocus(store: DocsStore): boolean {
 
 export function writeDocsParagraphFocus(store: DocsStore, on: boolean): void {
   store.putLocalMeta(DOCS_PARAGRAPH_FOCUS, String(on));
+}
+
+/** 总览「常用」区折叠（P0-1）：全局本机偏好，默认展开 */
+export function readDocsPinnedCollapsed(store: DocsStore): boolean {
+  return store.getLocalMeta(DOCS_PINNED_COLLAPSED) === 'true';
+}
+
+export function writeDocsPinnedCollapsed(store: DocsStore, collapsed: boolean): void {
+  store.putLocalMeta(DOCS_PINNED_COLLAPSED, String(collapsed));
+}
+
+/** 知识库首页目录折叠集合（P0-2）：按库记本机，存显式折叠的父文档 id；损坏或非数组回落空 */
+export function readDocsHomeCollapsed(store: DocsStore, kbId: string): string[] {
+  const value = readJson<unknown>(store, docsHomeCollapsedKey(kbId), []);
+  if (!Array.isArray(value)) return [];
+  return value.filter((x): x is string => typeof x === 'string');
+}
+
+export function writeDocsHomeCollapsed(store: DocsStore, kbId: string, ids: readonly string[]): void {
+  writeJson(store, docsHomeCollapsedKey(kbId), [...new Set(ids)]);
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { LocalDoc, LocalKb } from '@note/sync';
 import {
   compareDocsBy,
+  dirRows,
   filterKbs,
   kbStats,
   overviewGroups,
@@ -128,5 +129,28 @@ describe('知识库首页/目录/树搜索', () => {
       doc({ id: 'e', parentId: 'd', sortOrder: 1024 }),
     ];
     expect(tocRows(docs, 'kb1').map((r) => `${r.doc.id}:${r.indent}`)).toEqual(['a:0', 'b:1', 'c:2', 'd:3', 'e:3']);
+  });
+
+  it('首页目录行默认全展开；折叠父文档隐藏整棵子树且子文档标记 hasChildren', () => {
+    const docs = [
+      doc({ id: 'a', sortOrder: 1024 }),
+      doc({ id: 'b', parentId: 'a', sortOrder: 1024 }),
+      doc({ id: 'c', parentId: 'b', sortOrder: 1024 }),
+      doc({ id: 'd', parentId: 'a', sortOrder: 2048 }),
+      doc({ id: 'e', sortOrder: 2048 }),
+    ];
+    const all = dirRows(docs, 'kb1', new Set());
+    expect(all.map((r) => `${r.doc.id}:${r.indent}:${r.hasChildren ? 'P' : 'L'}`)).toEqual([
+      'a:0:P',
+      'b:1:P',
+      'c:2:L',
+      'd:1:L',
+      'e:0:L',
+    ]);
+    const foldedB = dirRows(docs, 'kb1', new Set(['b']));
+    expect(foldedB.map((r) => r.doc.id)).toEqual(['a', 'b', 'd', 'e']);
+    const foldedA = dirRows(docs, 'kb1', new Set(['a']));
+    expect(foldedA.map((r) => r.doc.id)).toEqual(['a', 'e']);
+    expect(foldedA[0]!.hasChildren).toBe(true);
   });
 });

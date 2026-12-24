@@ -64,6 +64,7 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     await expect(page).toHaveURL(/#\/docs\/[^/]+$/);
     await expect(page.getByText('2 篇文档')).toBeVisible();
     await expect(page.locator('.docs-kb-recent-list li')).toHaveCount(2);
+    await expect(page.locator('.docs-kb-dir .docs-kb-toc-row')).toHaveCount(2);
 
     // 排序偏好菜单（按标题）并持久化
     await page.getByRole('button', { name: DOCS_COPY.docsSortMenuLabel }).click();
@@ -120,10 +121,13 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     await trashRow.getByRole('button', { name: '恢复', exact: true }).click();
     await expect(trashRow).toHaveCount(0);
 
-    // 删除知识库（内联确认）→ 回收站彻底删除知识库
+    // 删除知识库（卡片「…」菜单 → 内联确认）→ 回收站彻底删除知识库
     await page.goto('/#/docs');
     const card = page.locator('.docs-kb-card', { hasText: '库甲' }).first();
-    await card.getByRole('button', { name: `${DOCS_COPY.docsDelete} 库甲` }).click();
+    await card.hover();
+    await expect(card.getByRole('button', { name: `${DOCS_COPY.docsDelete} 库甲` })).toHaveCount(0);
+    await card.getByRole('button', { name: DOCS_COPY.docsMenuLabel('库甲') }).click();
+    await page.getByRole('menu').getByRole('menuitem', { name: DOCS_COPY.docsDelete }).click();
     const inline = page.locator('.docs-inline-confirm');
     await expect(inline).toBeVisible();
     await expect(inline.getByRole('button', { name: DOCS_COPY.docsCancel })).toBeFocused();
@@ -137,6 +141,122 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     await expect(kbConfirm.getByRole('button', { name: '先不清理' })).toBeFocused();
     await kbConfirm.getByRole('button', { name: '确认彻底删除' }).click();
     await expect(section).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('总览常用紧凑条可折叠并记本机、全部卡片操作在「…」菜单；首页置顶/更多入口与 ⌘J', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await createKb(page, '常用库');
+    await page.getByRole('button', { name: DOCS_COPY.docsBackToOverview }).click();
+    await page.getByRole('button', { name: DOCS_COPY.docsNewKb }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel(DOCS_COPY.docsKbNameLabel).fill('第二库');
+    await dialog.getByLabel(DOCS_COPY.docsKbDescLabel).fill('置顶用的库');
+    await dialog.getByRole('button', { name: DOCS_COPY.docsCreate }).click();
+    await expect(page).toHaveURL(/#\/docs\/[^/]+$/);
+
+    // 知识库首页头：置顶（aria-pressed）
+    const pinBtn = page.getByRole('button', { name: DOCS_COPY.docsPin, exact: true });
+    await expect(pinBtn).toHaveAttribute('aria-pressed', 'false');
+    await pinBtn.click();
+    await expect(page.getByRole('button', { name: DOCS_COPY.docsUnpin, exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+    await page.getByRole('button', { name: DOCS_COPY.docsBackToOverview }).click();
+    await expect(page).toHaveURL(/#\/docs$/);
+    // 常用区为紧凑入口条（图标 + 名称 + 单行描述），不显示「已置顶」角标
+    const strip = page.locator('#docs-pinned-strip');
+    await expect(strip.locator('.docs-kb-strip-item')).toHaveCount(1);
+    await expect(strip).toContainText('第二库');
+    await expect(strip).toContainText('置顶用的库');
+    await expect(strip.getByText(DOCS_COPY.docsPinnedBadge)).toHaveCount(0);
+    await expect(page.locator('.docs-kb-card')).toHaveCount(2);
+
+    // 整组折叠 → 刷新仍折叠 → 再展开
+    const toggle = page.getByRole('button', { name: DOCS_COPY.docsKbPinnedToggle(false) });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await toggle.click();
+    await expect(page.locator('#docs-pinned-strip')).toBeHidden();
+    await page.reload();
+    await expect(page.getByRole('button', { name: DOCS_COPY.docsKbPinnedToggle(true) })).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#docs-pinned-strip')).toBeHidden();
+    await page.getByRole('button', { name: DOCS_COPY.docsKbPinnedToggle(true) }).click();
+    await expect(strip.locator('.docs-kb-strip-item')).toHaveCount(1);
+
+    // 紧凑条「…」菜单可取消置顶
+    const stripItem = strip.locator('.docs-kb-strip-item');
+    await stripItem.hover();
+    await stripItem.getByRole('button', { name: DOCS_COPY.docsMenuLabel('第二库') }).click();
+    await page.getByRole('menu').getByRole('menuitem', { name: DOCS_COPY.docsUnpin }).click();
+    await expect(page.locator('#docs-pinned-strip')).toHaveCount(0);
+
+    // 进入知识库页：首页头的更多菜单删除入口（内联确认，默认焦点取消）
+    await page.locator('.docs-kb-card', { hasText: '第二库' }).locator('.docs-kb-card-link').click();
+    await expect(page).toHaveURL(/#\/docs\/[^/]+$/);
+    await page.getByRole('button', { name: DOCS_COPY.docsKbActions }).click();
+    await page.getByRole('menu').getByRole('menuitem', { name: DOCS_COPY.docsDelete }).click();
+    const confirm = page.locator('.docs-kb-delete-confirm');
+    await expect(confirm).toBeVisible();
+    await expect(confirm.getByRole('button', { name: DOCS_COPY.docsCancel })).toBeFocused();
+    await confirm.getByRole('button', { name: DOCS_COPY.docsCancel }).click();
+    await expect(confirm).toHaveCount(0);
+
+    // ⌘J 聚焦左栏库内搜索并全选
+    await page.locator('.docs-kb-home-title').click();
+    await page.keyboard.press('ControlOrMeta+j');
+    const search = page.getByRole('searchbox', { name: DOCS_COPY.docsKbSearchLabel });
+    await expect(search).toBeFocused();
+    await search.fill('第二');
+    await expect(page.locator('.docs-rail-search-kbd')).toHaveCount(0);
+    await search.fill('');
+    await expect(page.locator('.docs-rail-search-kbd')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('知识库首页：统计口径 ⓘ、最近编辑、可折叠整库目录并记本机', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await createKb(page, '目录库');
+    await page.locator('.docs-rail-new').click();
+    const tree = page.getByRole('tree', { name: DOCS_COPY.docsTreeLabel });
+    await renameDoc(page, DOCS_COPY.docsUnnamed, '父文档');
+    await page.getByRole('button', { name: DOCS_COPY.docsNodeMenuLabel('父文档') }).click();
+    await page.getByRole('menu').getByRole('menuitem', { name: DOCS_COPY.docsNewChildDoc }).click();
+    await renameDoc(page, DOCS_COPY.docsUnnamed, '子文档');
+
+    await page.locator('.docs-rail-nav-item', { hasText: DOCS_COPY.docsKbNavHome }).click();
+    await expect(page).toHaveURL(/#\/docs\/[^/]+$/);
+
+    // 统计 + ⓘ 口径浮层（点击打开、Esc 关闭）
+    await expect(page.getByText('2 篇文档')).toBeVisible();
+    const infoBtn = page.getByRole('button', { name: DOCS_COPY.docsKbWordsInfoLabel });
+    await infoBtn.click();
+    await expect(page.getByRole('tooltip')).toContainText(DOCS_COPY.docsKbWordsInfo);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+
+    // 最近编辑 ≤3 + 整库目录（父文档为可折叠组）
+    await expect(page.getByRole('region', { name: DOCS_COPY.docsKbRecentGroup })).toBeVisible();
+    const dir = page.locator('.docs-kb-dir');
+    await expect(dir.locator('.docs-kb-toc-row')).toHaveCount(2);
+    const caret = dir.getByRole('button', { name: DOCS_COPY.docsKbDirCollapse('父文档') });
+    await expect(caret).toHaveAttribute('aria-expanded', 'true');
+    await caret.click();
+    await expect(dir.locator('.docs-kb-toc-row')).toHaveCount(1);
+    await expect(dir.getByRole('button', { name: DOCS_COPY.docsKbDirExpand('父文档') })).toHaveAttribute('aria-expanded', 'false');
+
+    // 折叠状态按库记本机：刷新后仍折叠
+    await page.reload();
+    await expect(page.locator('.docs-kb-dir .docs-kb-toc-row')).toHaveCount(1);
+    await page.locator('.docs-kb-dir').getByRole('button', { name: DOCS_COPY.docsKbDirExpand('父文档') }).click();
+    await expect(page.locator('.docs-kb-dir .docs-kb-toc-row')).toHaveCount(2);
+
+    // 目录页保持平铺全展开（无折叠按钮）
+    await page.locator('.docs-rail-nav-item', { hasText: DOCS_COPY.docsKbNavToc }).click();
+    await expect(page).toHaveURL(/\/toc$/);
+    await expect(page.locator('.docs-kb-dir-list .docs-kb-toc-row')).toHaveCount(2);
+    await expect(page.locator('.docs-kb-dir-caret:not(.is-spacer)')).toHaveCount(0);
+    await expect(tree.locator('[data-doc-row]')).toHaveCount(2);
     expect(errors).toEqual([]);
   });
 

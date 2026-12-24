@@ -137,3 +137,23 @@ export function sortedTree(docs: readonly LocalDoc[], kbId: string, key: DocsSor
 export function tocRows(docs: readonly LocalDoc[], kbId: string): { doc: LocalDoc; indent: number }[] {
   return normalizeDocTree(docs, kbId).flat.map((n) => ({ doc: n.doc, indent: Math.min(Math.max(n.depth - 1, 0), 3) }));
 }
+
+/** 知识库首页目录行（P0-2）：前序展开，折叠集合隐藏其子树；缩进口径与目录页一致（0..3） */
+export interface DirRow {
+  doc: LocalDoc;
+  indent: number;
+  hasChildren: boolean;
+}
+
+export function dirRows(docs: readonly LocalDoc[], kbId: string, collapsed: ReadonlySet<string>): DirRow[] {
+  const rows: DirRow[] = [];
+  const walk = (nodes: DocTreeNode[]): void => {
+    for (const n of nodes) {
+      const hasChildren = n.children.length > 0;
+      rows.push({ doc: n.doc, indent: Math.min(Math.max(n.depth - 1, 0), 3), hasChildren });
+      if (hasChildren && !collapsed.has(n.doc.id)) walk(n.children);
+    }
+  };
+  walk(normalizeDocTree(docs, kbId).roots);
+  return rows;
+}

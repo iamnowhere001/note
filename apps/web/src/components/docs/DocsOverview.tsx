@@ -1,11 +1,11 @@
-/** 知识库总览（M68-01 / 设计 §3.1）：常用（置顶）+ 全部知识库；过滤、网格/列表切换、拖拽排序、菜单与内联删除确认。 */
+/** 知识库总览（M68-01 / 设计 §3.1 + 优化方案 P0-1）：常用紧凑入口条（可折叠）+ 全部知识库卡片；过滤、网格/列表切换、拖拽排序、菜单与内联删除确认。 */
 import { useMemo, useState } from 'react';
 import type { LocalKb } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsKbHash } from '../../app/router.ts';
 import { filterKbs, kbStats, overviewGroups } from '../../domain/docs/kbView.ts';
 import { formatDocTime } from '../../domain/docs/markdown.ts';
-import { readDocsViewMode, writeDocsViewMode } from '../../domain/docs/prefs.ts';
+import { readDocsPinnedCollapsed, readDocsViewMode, writeDocsPinnedCollapsed, writeDocsViewMode } from '../../domain/docs/prefs.ts';
 import type { DocsSnapshot } from '../../hooks/useDocsStore.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
 import type { WebNoteStore } from '../../store/web-store.ts';
@@ -13,6 +13,7 @@ import { IconEdit, IconPin, IconTrash } from '../Icon.tsx';
 import { IconPlus } from '../IconDocs.tsx';
 import { DocsKbDialog, type KbInfoInput } from './DocsKbDialog.tsx';
 import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';
+import { KbPinnedItem } from './DocsPinnedStrip.tsx';
 
 interface Props {
   store: WebNoteStore;
@@ -33,7 +34,6 @@ interface CardProps {
   dropTarget: boolean;
   onOpen: () => void;
   onEdit: () => void;
-  onDelete: () => void;
   onAskDelete: () => void;
   onCancelDelete: () => void;
   onConfirmDelete: () => void;
@@ -57,7 +57,6 @@ function KbCard({
   dropTarget,
   onOpen,
   onEdit,
-  onDelete,
   onAskDelete,
   onCancelDelete,
   onConfirmDelete,
@@ -141,11 +140,6 @@ function KbCard({
           </div>
         </div>
       ) : null}
-      {!confirming ? (
-        <button type="button" className="docs-icon-btn docs-kb-card-del" aria-label={`${DOCS_COPY.docsDelete} ${kb.title}`} onClick={onDelete}>
-          <IconTrash size={15} />
-        </button>
-      ) : null}
     </article>
   );
 }
@@ -153,6 +147,7 @@ function KbCard({
 export function DocsOverview({ store, snap, actions, onNavigate }: Props) {
   const [query, setQuery] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => (readDocsViewMode(store) === 'list' ? 'list' : 'grid'));
+  const [pinnedCollapsed, setPinnedCollapsed] = useState(() => readDocsPinnedCollapsed(store));
   const [dialog, setDialog] = useState<null | { mode: 'create' } | { mode: 'edit'; kb: LocalKb }>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
@@ -172,6 +167,14 @@ export function DocsOverview({ store, snap, actions, onNavigate }: Props) {
   const switchMode = (mode: 'grid' | 'list') => {
     setViewMode(mode);
     writeDocsViewMode(store, mode === 'list' ? 'list' : 'tree');
+  };
+
+  const togglePinned = () => {
+    setPinnedCollapsed((prev) => {
+      const next = !prev;
+      writeDocsPinnedCollapsed(store, next);
+      return next;
+    });
   };
 
   const submitDialog = (input: KbInfoInput) => {
@@ -198,7 +201,7 @@ export function DocsOverview({ store, snap, actions, onNavigate }: Props) {
     const stats = statsByKb.get(kb.id);
     return (
       <KbCard
-        key={`${kb.pinned ? 'pin' : 'all'}-${kb.id}`}
+        key={`all-${kb.id}`}
         kb={kb}
         docCount={stats?.docCount ?? 0}
         updatedAt={stats?.updatedAt ?? null}
@@ -210,7 +213,6 @@ export function DocsOverview({ store, snap, actions, onNavigate }: Props) {
         dropTarget={overId === kb.id && dragId !== null && dragId !== kb.id}
         onOpen={() => onNavigate(docsKbHash(kb.id))}
         onEdit={() => setDialog({ mode: 'edit', kb })}
-        onDelete={() => setConfirmId(kb.id)}
         onAskDelete={() => setConfirmId(kb.id)}
         onCancelDelete={() => setConfirmId(null)}
         onConfirmDelete={() => {
@@ -233,6 +235,8 @@ export function DocsOverview({ store, snap, actions, onNavigate }: Props) {
       />
     );
   };
+
+  const pinnedOpen = filtering || !pinnedCollapsed;
 
   return (
     <div className="docs-overview">
@@ -303,8 +307,37 @@ export function DocsOverview({ store, snap, actions, onNavigate }: Props) {
         <>
           {pinnedShown.length > 0 ? (
             <section className="docs-section" aria-label={DOCS_COPY.docsPinnedGroup}>
-              <h2 className="docs-section-title">{DOCS_COPY.docsPinnedGroup}</h2>
-              <div className={`docs-kb-grid is-${viewMode}`}>{pinnedShown.map((kb) => renderCard(kb))}</div>
+              <div className="docs-section-head">
+                <h2 className="docs-section-title">{DOCS_COPY.docsPinnedGroup}</h2>
+                {!filtering ? (
+                  <button
+                    type="button"
+                    className="docs-section-toggle"
+                    aria-expanded={pinnedOpen}
+                    aria-controls="docs-pinned-strip"
+                    onClick={togglePinned}
+                  >
+                    {DOCS_COPY.docsKbPinnedToggle(pinnedCollapsed)}
+                  </button>
+                ) : null}
+              </div>
+              <div id="docs-pinned-strip" className="docs-kb-strip" hidden={!pinnedOpen}>
+                {pinnedOpen
+                  ? pinnedShown.map((kb) => (
+                      <KbPinnedItem
+                        key={`pin-${kb.id}`}
+                        kb={kb}
+                        canMoveUp={allIds.indexOf(kb.id) > 0}
+                        canMoveDown={allIds.indexOf(kb.id) < allIds.length - 1}
+                        onOpen={() => onNavigate(docsKbHash(kb.id))}
+                        onEdit={() => setDialog({ mode: 'edit', kb })}
+                        onAskDelete={() => setConfirmId(kb.id)}
+                        onTogglePin={() => actions.pinKb(kb.id, !kb.pinned)}
+                        onMove={(delta) => actions.moveKb(kb.id, delta)}
+                      />
+                    ))
+                  : null}
+              </div>
             </section>
           ) : null}
           <section className="docs-section" aria-label={DOCS_COPY.docsAllGroup}>

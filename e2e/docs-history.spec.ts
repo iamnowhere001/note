@@ -24,8 +24,10 @@ async function enterEdit(page: Page): Promise<void> {
 }
 
 async function openHistory(page: Page): Promise<void> {
-  await page.getByRole('button', { name: DOCS_COPY.docsMoreMenu }).click();
-  await page.getByRole('menuitem', { name: DOCS_COPY.docsHistoryTitle }).click();
+  const btn = page.getByRole('button', { name: DOCS_COPY.docsHistoryTitle, exact: true });
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  await btn.click();
+  await expect(btn).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('dialog', { name: DOCS_COPY.docsHistoryTitle })).toBeVisible();
 }
 

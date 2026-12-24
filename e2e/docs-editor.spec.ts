@@ -115,4 +115,63 @@ test.describe('文档编辑器（M68-02）', () => {
     await page.keyboard.press('Meta+Enter');
     await expect(page.locator('.docs-paper strong', { hasText: '强调文字' })).toHaveCount(1);
   });
+
+  test('编辑态常驻格式工具条：段落样式下拉切标题、块按钮激活态与保存后渲染', async ({ page }) => {
+    await waitReady(page);
+    await openNewDoc(page, '常驻工具条');
+    await page.getByRole('button', { name: DOCS_COPY.docsEdit, exact: true }).click();
+    const pm = page.locator('.ProseMirror');
+    const toolbar = page.locator('.docs-editor-toolbar');
+    const style = toolbar.getByLabel(DOCS_COPY.docsToolbarStyleLabel, { exact: true });
+    await expect(toolbar).toBeVisible();
+    await expect(style).toHaveValue('paragraph');
+
+    // 段落样式下拉：正文 → 二级标题
+    await pm.click();
+    await style.selectOption('h2');
+    await page.keyboard.type('二级标题');
+    await expect(pm.locator('h2')).toContainText('二级标题');
+    await expect(style).toHaveValue('h2');
+    await page.keyboard.press('Enter');
+
+    // 无序列表按钮：插入并显示激活态
+    const bullet = toolbar.getByRole('button', { name: DOCS_COPY.docsSlashBulletList, exact: true });
+    await expect(bullet).toHaveAttribute('aria-pressed', 'false');
+    await bullet.click();
+    await page.keyboard.type('列表项');
+    await expect(pm.locator('ul')).toContainText('列表项');
+    await expect(bullet).toHaveAttribute('aria-pressed', 'true');
+    await expect(style).toHaveValue('bullet');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+
+    // 引用按钮 → 引用块激活
+    const quote = toolbar.getByRole('button', { name: DOCS_COPY.docsSlashQuote, exact: true });
+    await quote.click();
+    await page.keyboard.type('引用段落');
+    await expect(pm.locator('blockquote')).toContainText('引用段落');
+    await expect(quote).toHaveAttribute('aria-pressed', 'true');
+    await expect(style).toHaveValue('quote');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+
+    // 分割线 + 代码块
+    await toolbar.getByRole('button', { name: DOCS_COPY.docsSlashHr, exact: true }).click();
+    await toolbar.getByRole('button', { name: DOCS_COPY.docsSlashCodeBlock, exact: true }).click();
+    await page.keyboard.type('const a = 1');
+    await expect(pm.locator('pre')).toContainText('const a = 1');
+    await expect(style).toHaveValue('code');
+
+    // 退出并保存：渲染层保留结构与分割线
+    await page.waitForTimeout(700);
+    await page.keyboard.press('Meta+Enter');
+    await expect(page.locator('[data-docs-editor]')).toHaveCount(0);
+    const paper = page.locator('.docs-paper');
+    // 阅读器标题按层级降一级渲染（h2 → h3，带 data-depth）
+    await expect(paper.locator('.docs-heading[data-depth="2"]')).toContainText('二级标题');
+    await expect(paper.locator('ul')).toContainText('列表项');
+    await expect(paper.locator('blockquote')).toContainText('引用段落');
+    await expect(paper.locator('hr')).toHaveCount(1);
+    await expect(paper.locator('pre')).toContainText('const a = 1');
+  });
 });

@@ -43,4 +43,16 @@ describe('文档内快捷键意图（M68-02）', () => {
     expect(resolveDocsKey(key('f', { metaKey: true }), { reading: false, editing: true, overlayOpen: true })).toBeNull();
     expect(resolveDocsKey(key('Escape'), { reading: false, editing: true, overlayOpen: true })).toBe('escape');
   });
+
+  it('⌘J / Ctrl+J 仅知识库页聚焦库内搜索；带 Shift/Alt、浮层打开或文档页均不触发', () => {
+    const kbPage = { reading: false, editing: false, kbPage: true };
+    expect(resolveDocsKey(key('j', { metaKey: true }), kbPage)).toBe('kb-search');
+    expect(resolveDocsKey(key('j', { ctrlKey: true }), kbPage)).toBe('kb-search');
+    expect(resolveDocsKey(key('j', { metaKey: true, shiftKey: true }), kbPage)).toBeNull();
+    expect(resolveDocsKey(key('j', { metaKey: true, altKey: true }), kbPage)).toBeNull();
+    expect(resolveDocsKey(key('j', { metaKey: true }), { ...kbPage, overlayOpen: true })).toBeNull();
+    expect(resolveDocsKey(key('j', { metaKey: true }), { reading: true, editing: false })).toBeNull();
+    expect(resolveDocsKey(key('j', { metaKey: true }), { reading: false, editing: true })).toBeNull();
+    expect(resolveDocsKey(key('j'), kbPage)).toBeNull();
+  });
 });

@@ -8,6 +8,7 @@ import { extractAttachmentIds } from '../../../domain/docs/assets.ts';
 import { analyzeWysiwygSupport } from '../../../domain/docs/editorSupport.ts';
 import { titleHasMatch } from '../../../domain/docs/findReplace.ts';
 import { updateDoc } from '../../../domain/docs/localActions.ts';
+import { EMPTY_TOOLBAR_STATE, type ToolbarState } from '../../../domain/docs/toolbar.ts';
 import { linkAttachmentsToDoc } from '../../../domain/transfer/attachment-registry.ts';
 import type { WebNoteStore } from '../../../store/web-store.ts';
 import { EditorImageStatus } from './EditorImageStatus.tsx';
@@ -102,6 +103,7 @@ export function DocEditor({
   const [findMsg, setFindMsg] = useState('');
   const [linkOpen, setLinkOpen] = useState(false);
   const [slashOpen, setSlashOpen] = useState(false);
+  const [toolbarState, setToolbarState] = useState<ToolbarState>(EMPTY_TOOLBAR_STATE);
 
   const schedule = useCallback((nextTitle: string, nextContent: string) => {
     saver.current?.schedule({ title: nextTitle, content: nextContent });
@@ -265,8 +267,10 @@ export function DocEditor({
       />
       <EditorToolbar
         mode={mode}
+        state={mode === 'wysiwyg' ? toolbarState : EMPTY_TOOLBAR_STATE}
         onSwitchMode={switchMode}
         onFormat={(intent) => wyRef.current?.format(intent)}
+        onBlock={(kind) => wyRef.current?.block(kind)}
         onOpenLink={() => setLinkOpen(true)}
         onFind={() => openFind(false)}
         onFinish={finish}
@@ -328,6 +332,7 @@ export function DocEditor({
             onBlur={() => saver.current?.flush()}
             onRequestLink={() => setLinkOpen(true)}
             onOverlayChange={setSlashOpen}
+            onToolbarState={setToolbarState}
             hideSelectionBar={findOpen}
             typewriter={typewriter}
             paragraphFocus={paragraphFocus}

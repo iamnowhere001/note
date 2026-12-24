@@ -20,12 +20,6 @@ import {
   toggleInlineCodeCommand,
   setLinkCommand,
   removeLinkCommand,
-  wrapInHeadingCommand,
-  wrapInBulletListCommand,
-  wrapInOrderedListCommand,
-  wrapInBlockquoteCommand,
-  createCodeBlockCommand,
-  insertHrCommand,
 } from '@milkdown/kit/preset/commonmark';
 import { gfm } from '@milkdown/kit/preset/gfm';
 import { history } from '@milkdown/kit/plugin/history';
@@ -34,6 +28,9 @@ import { Slice, type Node as ProseNode } from '@milkdown/kit/prose/model';
 import type { NodeView } from '@milkdown/kit/prose/view';
 import { TextSelection } from '@milkdown/kit/prose/state';
 import type { FindOptions } from '../../../domain/docs/findReplace.ts';
+import { EMPTY_TOOLBAR_STATE, sameToolbarState, type ToolbarState } from '../../../domain/docs/toolbar.ts';
+import { runBlockCommand, type BlockCommandKind } from './blockCommands.ts';
+import { deriveToolbarState } from './toolbarState.ts';
 import { SelectionToolbar, SLASH_ITEMS, SlashMenu, type SlashKind } from './EditorOverlays.tsx';
 import { createImageNodeView } from './attachmentImageView.ts';
 import { createParagraphFocusPlugin } from './paragraphFocusPlugin.ts';
@@ -46,6 +43,7 @@ export interface WysiwygHandle {
   focus(): void;
   getMarkdown(): string;
   format(kind: InlineFormat): void;
+  block(kind: BlockCommandKind): void;
   setLink(href: string): void;
   removeLink(): void;
   insertMarkdown(markdown: string): void;
@@ -62,6 +60,8 @@ interface Props {
   onBlur?: () => void;
   onRequestLink?: () => void;
   onOverlayChange?: (open: boolean) => void;
+  /** 光标所在块/行内标记变化（P0-5 工具条激活态） */
+  onToolbarState?: (state: ToolbarState) => void;
   /** 查找条打开时隐藏选区工具条，避免遮挡顶部工具条 */
   hideSelectionBar?: boolean;
   typewriter?: boolean;
@@ -78,7 +78,7 @@ interface SlashState {
 
 
 export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEditor(
-  { initial, ariaLabel, onChange, onBlur, onRequestLink, onOverlayChange, hideSelectionBar = false, typewriter = false, paragraphFocus = false },
+  { initial, ariaLabel, onChange, onBlur, onRequestLink, onOverlayChange, onToolbarState, hideSelectionBar = false, typewriter = false, paragraphFocus = false },
   ref,
 ) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -87,6 +87,9 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   const blurRef = useRef(onBlur);
   const linkRef = useRef(onRequestLink);
   const overlayRef = useRef(onOverlayChange);
+  const toolbarRef = useRef(onToolbarState);
+  toolbarRef.current = onToolbarState;
+  const tbRef = useRef<ToolbarState>(EMPTY_TOOLBAR_STATE);
   const hideBarRef = useRef(hideSelectionBar);
   hideBarRef.current = hideSelectionBar;
   const assistRef = useRef<WritingAssist | null>(null);
@@ -130,14 +133,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
       const tr = view.state.tr.delete(pos - len, pos);
       view.dispatch(tr);
     }
-    if (kind === 'h1') wrapInHeadingCommand.run(1);
-    else if (kind === 'h2') wrapInHeadingCommand.run(2);
-    else if (kind === 'h3') wrapInHeadingCommand.run(3);
-    else if (kind === 'bullet') wrapInBulletListCommand.run();
-    else if (kind === 'ordered') wrapInOrderedListCommand.run();
-    else if (kind === 'quote') wrapInBlockquoteCommand.run();
-    else if (kind === 'code') createCodeBlockCommand.run();
-    else insertHrCommand.run();
+    runBlockCommand(kind);
     updateSlash({ open: false, query: '', x: 0, y: 0, active: 0 });
     editor.action((ctx) => {
       const v = ctx.get(editorViewCtx);
@@ -170,6 +166,11 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
           .markdownUpdated((_ctx, markdown) => changeRef.current(markdown))
           .blur(() => blurRef.current?.())
           .stateUpdated((_ctx, state) => {
+            const nextTb = deriveToolbarState(state);
+            if (!sameToolbarState(tbRef.current, nextTb)) {
+              tbRef.current = nextTb;
+              toolbarRef.current?.(nextTb);
+            }
             const view = editorRef.current?.action((c) => c.get(editorViewCtx));
             if (!view) return;
             const sel = state.selection;
@@ -293,6 +294,10 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
       });
     },
     format: (kind) => runFormat(kind),
+    block: (kind) => {
+      runBlockCommand(kind);
+      editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());
+    },
     setLink: (href) => {
       setLinkCommand.run({ href });
       editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());

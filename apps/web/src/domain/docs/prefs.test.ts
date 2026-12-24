@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { LocalStorageNoteStore } from '../../store/store.ts';
 import {
+  docsHomeCollapsedKey,
   docsSortKeyOf,
+  readDocsHomeCollapsed,
+  readDocsPinnedCollapsed,
   readDocsSortKey,
   readDocsTreeState,
+  writeDocsHomeCollapsed,
+  writeDocsPinnedCollapsed,
   writeDocsSortKey,
   writeDocsTreeState,
 } from './prefs.ts';
@@ -33,5 +38,25 @@ describe('文档本机偏好（local_meta）', () => {
     expect(readDocsTreeState(store, 'kb1')).toEqual({ expanded: ['a'] });
     store.putLocalMeta('docs_tree_state:kb2', '{bad json');
     expect(readDocsTreeState(store, 'kb2')).toEqual({ expanded: [] });
+  });
+
+  it('总览常用区折叠默认展开；知识库首页目录折叠按库隔离、去重且损坏回落空', () => {
+    const store = fresh();
+    expect(readDocsPinnedCollapsed(store)).toBe(false);
+    writeDocsPinnedCollapsed(store, true);
+    expect(readDocsPinnedCollapsed(store)).toBe(true);
+    writeDocsPinnedCollapsed(store, false);
+    expect(readDocsPinnedCollapsed(store)).toBe(false);
+
+    expect(readDocsHomeCollapsed(store, 'kb1')).toEqual([]);
+    writeDocsHomeCollapsed(store, 'kb1', ['a', 'b', 'a']);
+    writeDocsHomeCollapsed(store, 'kb2', ['c']);
+    expect(store.getLocalMeta(docsHomeCollapsedKey('kb1'))).toBe('["a","b"]');
+    expect(readDocsHomeCollapsed(store, 'kb1')).toEqual(['a', 'b']);
+    expect(readDocsHomeCollapsed(store, 'kb2')).toEqual(['c']);
+    store.putLocalMeta('docs_home_collapsed:kb3', '{"not":"array"}');
+    expect(readDocsHomeCollapsed(store, 'kb3')).toEqual([]);
+    store.putLocalMeta('docs_home_collapsed:kb4', '["x", 3, null]');
+    expect(readDocsHomeCollapsed(store, 'kb4')).toEqual(['x']);
   });
 });

@@ -95,9 +95,9 @@ export function KbPage({ store, version, kbId, docId, heading, view, actions, on
       );
     }
   } else if (view === 'toc') {
-    main = <KbToc kb={kb} docs={snap.docs} onNavigate={onNavigate} />;
+    main = <KbToc key={kb.id} kb={kb} docs={snap.docs} onNavigate={onNavigate} />;
   } else {
-    main = <KbHome kb={kb} docs={snap.docs} actions={actions} onNavigate={onNavigate} />;
+    main = <KbHome key={kb.id} store={store} kb={kb} docs={snap.docs} actions={actions} onNavigate={onNavigate} />;
   }
 
   const allDocs = snap.docs;

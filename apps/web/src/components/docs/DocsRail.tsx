@@ -1,9 +1,11 @@
-/** 知识库左栏（M68-01）：返回总览、知识库切换器、库内搜索、新建文档、首页/目录导航、排序菜单与文档树。 */
+/** 知识库左栏（M68-01 / 优化方案 P0-4）：返回总览、知识库切换器、库内搜索（⌘J）、新建文档、首页/目录导航、排序菜单与文档树。 */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DocsStore, LocalDoc, LocalKb } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash, docsKbHash } from '../../app/router.ts';
+import { resolveDocsKey } from '../../domain/docs/keys.ts';
 import { readDocsSortKey, writeDocsSortKey } from '../../domain/docs/prefs.ts';
+import { modifierKeyLabel } from '../../domain/prefs/shortcutPrefs.ts';
 import { searchTree, visibleKbs, type DocsSortKey } from '../../domain/docs/kbView.ts';
 import { ancestorsOf } from '../../domain/docs/tree.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
@@ -39,7 +41,9 @@ export function DocsRail({ store, kbs, docs, kb, view, currentDocId, treeState, 
   const [sortKey, setSortKey] = useState<DocsSortKey>(() => readDocsSortKey(store, kb.id));
   const [dialog, setDialog] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const restored = useRef(false);
+  const mod = typeof navigator === 'undefined' ? '' : modifierKeyLabel(navigator.platform);
 
   const visible = useMemo(() => visibleKbs(kbs), [kbs]);
   const search = useMemo(() => (query.trim().length > 0 ? searchTree(docs, kb.id, query) : null), [docs, kb.id, query]);
@@ -52,6 +56,32 @@ export function DocsRail({ store, kbs, docs, kb, view, currentDocId, treeState, 
     if (ids.length > 0) treeState.expand(ids);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentDocId, kb.id]);
+
+  // 库内搜索快捷键（P0-4）：⌘J / Ctrl+J 仅在知识库页聚焦左栏搜索；正在输入或编辑器内不拦截
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      const intent = resolveDocsKey(
+        {
+          key: e.key,
+          metaKey: e.metaKey,
+          ctrlKey: e.ctrlKey,
+          shiftKey: e.shiftKey,
+          altKey: e.altKey,
+          composing: e.isComposing || e.keyCode === 229,
+        },
+        { reading: false, editing: false, kbPage: true, overlayOpen: dialog },
+      );
+      if (intent === 'kb-search') {
+        e.preventDefault();
+        searchRef.current?.focus();
+        searchRef.current?.select();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [dialog]);
 
   // 恢复树滚动位置（每库一次）
   useEffect(() => {
@@ -132,18 +162,24 @@ export function DocsRail({ store, kbs, docs, kb, view, currentDocId, treeState, 
       <label className="docs-rail-search">
         <span className="sr-only">{DOCS_COPY.docsKbSearchLabel}</span>
         <input
+          ref={searchRef}
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={DOCS_COPY.docsKbSearchPlaceholder}
           aria-label={DOCS_COPY.docsKbSearchLabel}
+          aria-keyshortcuts="Meta+J Control+J"
           className="field docs-filter-input"
         />
         {query.length > 0 ? (
           <button type="button" className="docs-filter-clear" onClick={() => setQuery('')}>
             {DOCS_COPY.docsKbSearchClear}
           </button>
-        ) : null}
+        ) : (
+          <span className="kbd docs-rail-search-kbd" aria-hidden="true" title={DOCS_COPY.docsKbSearchShortcut(mod)}>
+            {mod}J
+          </span>
+        )}
       </label>
 
       <button type="button" className="btn btn-primary btn-sm docs-rail-new" onClick={createRootDoc}>
