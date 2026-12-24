@@ -44,3 +44,15 @@ export const RECALL_KICKERS = {
   learn: '学与用',
   stats: '记录度量',
 } as const;
+
+/** 记录统计页：章节锚点导航与下钻微文案（M69-01，仅懒加载视图引用） */
+export const STATS_NAV_COPY = {
+  tocLabel: '记录统计章节导航',
+  tocNow: '此刻与积累',
+  tocTime: '时光轨迹',
+  tocRhythm: '记录节律',
+  tocTheme: '篇幅与主题',
+  longestChip: '最长曾连续',
+  unitDayShort: '天',
+  tagPanelSub: '点按标签，回到这个话题下的所有笔记',
+} as const;

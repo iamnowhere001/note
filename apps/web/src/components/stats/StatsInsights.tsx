@@ -1,4 +1,4 @@
-/** 本期观察：把统计数字翻译成有意义的发现与下一步提示。 */
+/** 本期观察：去重后的三栏专栏注脚（月度变化 / 记录节律 / 主题线索），连续信息由今日签与总账承担。 */
 import { COPY } from '../../design/copy.ts';
 import { weekdayShort } from '../../design/viewLazyCopy.ts';
 import {
@@ -6,29 +6,25 @@ import {
   statsMonthPulseText,
   statsRhythmHeadline,
   statsRhythmText,
-  statsStreakHeadline,
-  statsStreakText,
   statsTopTagHeadline,
   statsTopTagText,
 } from '../../design/statsCopy.ts';
 import type { MonthPulse, RhythmProfile, TagShare } from '../../domain/notes/statsInsights.ts';
-import type { OverviewStats } from '../../domain/notes/stats.ts';
 
 interface Props {
-  overview: OverviewStats;
   pulse: MonthPulse;
   rhythm: RhythmProfile;
   topTag: TagShare | null;
   onTag: (name: string) => void;
 }
 
-export function StatsInsights({ overview, pulse, rhythm, topTag, onTag }: Props) {
+export function StatsInsights({ pulse, rhythm, topTag, onTag }: Props) {
   const weekdayLabel =
     rhythm.peakWeekday !== null && rhythm.peakWeekdayCount > 0 ? weekdayShort(rhythm.peakWeekday) : null;
   const rhythmSharePct = Math.round(rhythm.peakPeriodShare * 100);
 
   return (
-    <section className="panel panel-pad mt-4 stats-insights" aria-label={COPY.statsInsightsTitle}>
+    <section className="stats-insights" aria-label={COPY.statsInsightsTitle}>
       <div className="stats-insights-head">
         <h2 className="stats-section-title">{COPY.statsInsightsTitle}</h2>
         <p className="stats-insights-sub">{COPY.statsInsightsSub}</p>
@@ -46,12 +42,6 @@ export function StatsInsights({ overview, pulse, rhythm, topTag, onTag }: Props)
           <p className="stats-insight-body">
             {statsRhythmText(rhythm.peakPeriod, rhythmSharePct, weekdayLabel, rhythm.peakWeekdayCount)}
           </p>
-        </article>
-
-        <article className="stats-insight">
-          <span className="stats-insight-kicker">{COPY.statsInsightStreak}</span>
-          <p className="stats-insight-headline tabular">{statsStreakHeadline(overview.currentStreak)}</p>
-          <p className="stats-insight-body">{statsStreakText(overview.currentStreak, overview.longestStreak)}</p>
         </article>
 
         {topTag ? (

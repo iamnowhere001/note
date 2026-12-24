@@ -92,7 +92,7 @@ export function StatsTrendChart({ year, buckets, metric, selectedKey, onSelect }
                       y2: 1,
                       colorStops: [
                         { offset: 0, color: palette.accent },
-                        { offset: 1, color: alpha(palette.accent, 0.62) },
+                        { offset: 1, color: alpha(palette.accent, 0.76) },
                       ],
                     }
                   : {
@@ -102,17 +102,17 @@ export function StatsTrendChart({ year, buckets, metric, selectedKey, onSelect }
                       x2: 0,
                       y2: 1,
                       colorStops: [
-                        { offset: 0, color: alpha(palette.accent, 0.42) },
-                        { offset: 1, color: alpha(palette.accent, 0.16) },
+                        { offset: 0, color: alpha(palette.accent, 0.58) },
+                        { offset: 1, color: alpha(palette.accent, 0.26) },
                       ],
                     },
               },
             };
           }),
-          barWidth: '44%',
+          barWidth: '48%',
           showBackground: true,
-          backgroundStyle: { color: alpha(palette.panel, 0.55), borderRadius: [7, 7, 3, 3] },
-          emphasis: { itemStyle: { color: palette.accentHover } },
+          backgroundStyle: { color: alpha(palette.line, 0.42), borderRadius: [7, 7, 3, 3] },
+          emphasis: { itemStyle: { color: palette.accent } },
           markLine:
             activeMonths > 1 && average > 0
               ? {

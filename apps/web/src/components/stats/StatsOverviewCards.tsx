@@ -1,26 +1,40 @@
-/** 记录统计 · 双列概览指标：把 6 项数字从 StatsView 拆出，保持主视图在行数红线内。 */
+/** 记录统计 · 总账纸：6 项核心指标收进同一张纸面，以发丝线分格，支持下钻跳转。 */
 export interface StatsOverviewCard {
   label: string;
   value: number;
   unit: string;
   hint: string;
+  /** 可选下钻动作：有点击能力的指标渲染为按钮，其余保持静态格 */
+  onSelect?: () => void;
 }
 
 export function StatsOverviewCards({ cards }: { cards: StatsOverviewCard[] }) {
   return (
-    <div className="stats-overview mt-4 grid grid-cols-2 gap-3">
-      {cards.map((item) => (
-        <div key={item.label} className="stat-card">
-          <div className="eyebrow !tracking-[0.14em]">{item.label}</div>
-          <div className="stat-value">
-            {item.value.toLocaleString('zh-CN')}
-            <span className="ml-1.5 font-sans text-[11.5px] font-normal tracking-[0.08em] text-[var(--ink-muted)]">
-              {item.unit}
-            </span>
+    <div className="stats-overview">
+      {cards.map((item) => {
+        const inner = (
+          <>
+            <div className="stats-card-label">{item.label}</div>
+            <div className="stat-value">
+              {item.value.toLocaleString('zh-CN')}
+              <span className="stat-unit">{item.unit}</span>
+            </div>
+            <div className="stats-card-hint tabular" title={item.hint}>{item.hint}</div>
+          </>
+        );
+        if (item.onSelect) {
+          return (
+            <button key={item.label} type="button" className="stat-card is-action" onClick={item.onSelect}>
+              {inner}
+            </button>
+          );
+        }
+        return (
+          <div key={item.label} className="stat-card">
+            {inner}
           </div>
-          <div className="stats-card-hint tabular">{item.hint}</div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

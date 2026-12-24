@@ -26,13 +26,13 @@ export function StatsRecallSection({ now }: Props) {
   const report = useMemo(() => buildRecallReport(readRecallEvents(), now), [now]);
   const empty = isRecallSliceEmpty(report.month) && isRecallSliceEmpty(report.week);
   return (
-    <section className="panel panel-pad mt-4" aria-label={COPY.statsRecallTitle}>
-      <div className="stats-panel-head">
-        <h2 className="stats-subhead">{COPY.statsRecallTitle}</h2>
-        <p className="stats-rhythm-meta">{COPY.statsRecallHint}</p>
+    <section className="panel stats-recall-panel" aria-label={COPY.statsRecallTitle}>
+      <div className="stats-panel-head !mb-0">
+        <h2 className="stats-section-title">{COPY.statsRecallTitle}</h2>
+        <p className="stats-rhythm-meta !mt-0">{COPY.statsRecallHint}</p>
       </div>
       {empty ? (
-        <p className="empty-state">{COPY.statsRecallEmpty}</p>
+        <p className="stats-recall-empty">{COPY.statsRecallEmpty}</p>
       ) : (
         <div className="stats-recall-grid">
           <div className="stats-recall-col">

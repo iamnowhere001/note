@@ -1,40 +1,77 @@
-/** 记录统计页头图：今日落笔 + 今日一问的单栏叙事，成长台阶另起一块。 */
-import { COPY, statsDateLabel, statsDaysHint } from '../../design/copy.ts';
+/** 记录统计「今日签」：日期金眉标 + 落笔状态 + 引文式今日一问 + 连续徽章与主行动。 */
+import { useEffect, useRef } from 'react';
+import { COPY, dateWeekday, statsDateLabel, statsDaysHint } from '../../design/copy.ts';
+import { STATS_NAV_COPY } from '../../design/viewLazyCopy.ts';
 import { statsDailyQuestion, statsTodayBody, statsTodayHeadline } from '../../design/statsCopy.ts';
 import { dateKey } from '../../domain/notes/view.ts';
 
 interface Props {
   streak: number;
+  longestStreak: number;
   firstDate: string | null;
   todayNotes: number;
   now: number;
   onWrite?: () => void;
 }
 
-export function StatsHero({ streak, firstDate, todayNotes, now, onWrite }: Props) {
-  const today = statsDateLabel(dateKey(now), now);
+/** 跳回首页后自动把光标送进输入台（首页挂载为异步，做短轮询并在卸载时清理） */
+function focusComposerSoon(): void {
+  let tries = 0;
+  const tick = () => {
+    const editor = document.querySelector<HTMLElement>('.composer [contenteditable="true"]');
+    if (editor) {
+      editor.focus();
+      return;
+    }
+    tries += 1;
+    if (tries < 12) window.setTimeout(tick, 60);
+  };
+  window.setTimeout(tick, 80);
+}
+
+export function StatsHero({ streak, longestStreak, firstDate, todayNotes, now, onWrite }: Props) {
+  const key = dateKey(now);
+  const today = statsDateLabel(key, now);
+  const badge =
+    streak > 0
+      ? `${COPY.statsStreak} ${streak.toLocaleString('zh-CN')} ${STATS_NAV_COPY.unitDayShort}`
+      : longestStreak > 1
+        ? `${STATS_NAV_COPY.longestChip} ${longestStreak.toLocaleString('zh-CN')} ${STATS_NAV_COPY.unitDayShort}`
+        : null;
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), []);
 
   return (
-    <section className="stats-hero panel" aria-label={COPY.statsKicker}>
-      <div className="stats-hero-copy">
+    <section className="stats-hero" aria-label={COPY.statsKicker}>
+      <div className="stats-hero-main">
         <div className="stats-hero-top">
-          <span className="eyebrow stats-hero-kicker">
-            {COPY.statsKicker} · {today}
+          <span className="stats-hero-date-line">
+            <span>{today}</span>
+            <span className="stats-hero-dot" aria-hidden="true">·</span>
+            <span>{dateWeekday(key)}</span>
           </span>
-          <span className="stats-hero-meta tabular">{statsDaysHint(firstDate, now)}</span>
+          {firstDate && <span className="stats-hero-since tabular">{statsDaysHint(firstDate, now)}</span>}
         </div>
         <h2 className="stats-hero-title">{statsTodayHeadline(todayNotes)}</h2>
         <p className="stats-hero-body">{statsTodayBody(todayNotes, streak)}</p>
-        <div className="stats-question">
+        <div className="stats-hero-prompt">
           <span className="stats-question-kicker">{COPY.statsQuestionKicker}</span>
           <p className="stats-question-text">{statsDailyQuestion(now)}</p>
         </div>
+      </div>
+      <div className="stats-hero-side">
+        {badge && <span className="stats-hero-badge tabular">{badge}</span>}
         {onWrite && (
-          <div className="stats-hero-actions">
-            <button type="button" className="btn btn-primary btn-sm" onClick={onWrite}>
-              {COPY.statsTodayAction}
-            </button>
-          </div>
+          <button
+            type="button"
+            className="btn btn-primary stats-write-btn"
+            onClick={() => {
+              onWrite();
+              timers.current.push(window.setTimeout(focusComposerSoon, 0));
+            }}
+          >
+            {COPY.statsTodayAction}
+          </button>
         )}
       </div>
     </section>
