@@ -138,6 +138,7 @@ export async function processImageBlob(blob: Blob): Promise<ProcessedImage> {
       uploadedOrig: false,
       uploadedThumb: false,
       noteId: null,
+      docId: null,
     };
     await putLocalBlob(id, 'orig', origBlob);
     await putLocalBlob(id, 'thumb', thumb.blob);

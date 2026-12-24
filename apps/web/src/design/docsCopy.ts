@@ -215,6 +215,17 @@ export const DOCS_COPY = {
   docsSlashHr: '分割线',
   docsSourceFindHint: '源码模式使用浏览器查找（⌘F / Ctrl+F）',
 
+  // —— 图片与附件（M68-03）——
+  docsInsertImage: '插入图片',
+  docsImageProcessing: '图片处理中…',
+  docsImageUploadFailed: '图片上传失败 · 重试',
+  docsImageRetry: '重试',
+  docsImageTooLarge: (name: string): string => `「${name}」超过 5MB，已跳过`,
+  docsImageUnsupported: (name: string): string => `「${name}」不是支持的图片类型，已跳过`,
+  docsImageBatchLimit: (n: number): string => `单次最多插入 ${n} 张图片，多余已跳过`,
+  docsImageTotalTooLarge: '本次图片合计超过 20MB，超出部分已跳过',
+  docsImageAttachLimit: (n: number): string => `文档最多关联 ${n} 张图片，超出部分已跳过`,
+
 } as const;
 
 export type DocsCopy = typeof DOCS_COPY;

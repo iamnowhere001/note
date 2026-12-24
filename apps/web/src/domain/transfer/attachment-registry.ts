@@ -13,6 +13,7 @@ export interface AttachmentRecord {
   uploadedOrig: boolean;
   uploadedThumb: boolean;
   noteId: string | null;
+  docId?: string | null;
 }
 
 const KEY = 'note.attachments.v1';
@@ -63,6 +64,21 @@ export function markAttachmentUploaded(id: string, kind: 'orig' | 'thumb'): void
 
 export function listPendingAttachments(): AttachmentRecord[] {
   return listAttachmentRecords().filter((r) => !r.uploadedOrig || !r.uploadedThumb);
+}
+
+/** 文档归属记账（M68-03）：仅记录最近一次绑定归属供服务端 GC/解绑参考；附件可被多实体引用 */
+export function linkAttachmentsToDoc(ids: string[], docId: string): void {
+  if (ids.length === 0) return;
+  const map = readMap();
+  let changed = false;
+  for (const id of ids) {
+    const rec = map[id];
+    if (rec && (rec.docId ?? null) === null) {
+      rec.docId = docId;
+      changed = true;
+    }
+  }
+  if (changed) writeMap(map);
 }
 
 export function linkAttachmentsToNote(ids: string[], noteId: string): void {
