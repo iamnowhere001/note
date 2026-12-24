@@ -6,9 +6,7 @@
   /* ---------- 记录统计 · 工作台（M21-01 续） ---------- */
   .stats-hero {
     position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-    gap: 30px;
+    display: block;
     overflow: hidden;
     padding: 26px 26px 24px;
     background: linear-gradient(140deg, var(--surface), color-mix(in srgb, var(--accent) 6%, var(--surface)) 68%, var(--surface));
@@ -97,8 +95,6 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    padding-left: 28px;
-    border-left: 1px solid var(--line-hair);
   }
 
   .stats-growth-head {
@@ -814,21 +810,12 @@
 
   @media (max-width: 767px) {
     .stats-hero {
-      grid-template-columns: 1fr;
-      gap: 18px;
       padding: 20px 18px 18px;
       border-radius: 18px;
     }
 
     .stats-hero-title {
       font-size: 22px;
-    }
-
-    .stats-growth {
-      padding-top: 16px;
-      padding-left: 0;
-      border-top: 1px solid var(--line-hair);
-      border-left: 0;
     }
 
     .stats-insight-grid {

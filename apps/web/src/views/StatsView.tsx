@@ -40,6 +40,8 @@ import {
 } from '../domain/notes/stats.ts';
 import { monthPulse, rhythmProfile, todayCount, topTagShare } from '../domain/notes/statsInsights.ts';
 import { heatTone, StatsHeatmap } from '../components/StatsHeatmap.tsx';
+import { StatsOverviewCards } from '../components/stats/StatsOverviewCards.tsx';
+import { StatsGrowth } from '../components/stats/StatsGrowth.tsx';
 import { StatsHero } from '../components/stats/StatsHero.tsx';
 import { StatsInsights } from '../components/stats/StatsInsights.tsx';
 import { StatsRecallSection } from '../components/stats/StatsRecallSection.tsx';
@@ -143,7 +145,6 @@ export function StatsView({
       </div>
 
       <StatsHero
-        days={overview.days}
         streak={overview.currentStreak}
         firstDate={overview.firstDate}
         todayNotes={todayNotes}
@@ -151,20 +152,7 @@ export function StatsView({
         onWrite={onWrite}
       />
 
-      <div className="stats-overview mt-4 grid grid-cols-3 gap-3 max-sm:grid-cols-2">
-        {cards.map((item) => (
-          <div key={item.label} className="stat-card">
-            <div className="eyebrow !tracking-[0.14em]">{item.label}</div>
-            <div className="stat-value">
-              {item.value.toLocaleString('zh-CN')}
-              <span className="ml-1.5 font-sans text-[11.5px] font-normal tracking-[0.08em] text-[var(--ink-muted)]">
-                {item.unit}
-              </span>
-            </div>
-            <div className="stats-card-hint tabular">{item.hint}</div>
-          </div>
-        ))}
-      </div>
+      <StatsOverviewCards cards={cards} />
 
       {overview.total === 0 ? (
         <section className="panel panel-pad mt-4" aria-label={COPY.navStats}>
@@ -172,6 +160,8 @@ export function StatsView({
         </section>
       ) : (
         <>
+          <StatsGrowth days={overview.days} />
+
           <StatsInsights overview={overview} pulse={pulse} rhythm={rhythm} topTag={topTag} onTag={onTag} />
 
           <section className="panel panel-pad mt-4" aria-label={COPY.statsMonthly}>
