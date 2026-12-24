@@ -18,11 +18,12 @@ import {
   type TagDeletePlan,
   type TagMovePlan,
 } from '../domain/tags/tagActions.ts';
-import { normalizeTagIcon, TAG_ICON_PRESETS } from '../domain/tags/tagMeta.ts';
+import { normalizeTagIcon } from '../domain/tags/tagMeta.ts';
 import { normalizeTagTarget, planTagRename } from '../domain/tags/tagRename.ts';
 import type { TagDialogRequest, TagEditPayload } from '../types.ts';
 import { findTagNode, type TagNode } from '../domain/notes/view.ts';
 import { DialogShell } from './DialogShell.tsx';
+import { IconPicker } from './ui/IconPicker.tsx';
 import { SelectField } from './ui/SelectField.tsx';
 
 interface Props {
@@ -123,30 +124,13 @@ function EditBody({
 
       <div className="flex flex-col gap-2">
         <span className="text-[12.5px] text-[var(--ink-muted)]">{COPY.tagIconLabel}</span>
-        <div className="icon-grid" role="group" aria-label={COPY.tagIconLabel}>
-          <button
-            type="button"
-            className="icon-option"
-            aria-pressed={trimmedIcon.length === 0}
-            aria-label={COPY.tagIconNone}
-            title={COPY.tagIconNone}
-            onClick={() => setIcon('')}
-          >
-            #
-          </button>
-          {TAG_ICON_PRESETS.map((preset) => (
-            <button
-              key={preset}
-              type="button"
-              className="icon-option"
-              aria-pressed={icon === preset}
-              aria-label={preset}
-              onClick={() => setIcon(preset)}
-            >
-              {preset}
-            </button>
-          ))}
-        </div>
+        <IconPicker
+          value={trimmedIcon.length === 0 ? null : icon}
+          onChange={(next) => setIcon(next ?? '')}
+          label={COPY.tagIconLabel}
+          noneLabel={COPY.tagIconNone}
+          noneGlyph="#"
+        />
         <label className="flex flex-col gap-1.5 text-[12.5px] text-[var(--ink-muted)]">
           {COPY.tagIconCustomLabel}
           <input

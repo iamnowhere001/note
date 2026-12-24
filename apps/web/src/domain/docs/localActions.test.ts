@@ -46,6 +46,20 @@ describe('文档域本地写入动作（离线可写）', () => {
     expect(store.getDocPending(doc.id)?.editSeq).toBe(2);
   });
 
+  it('知识库与文档图标创建/更换/移除均落库并写入待发 mutation', () => {
+    const store = freshStore();
+    const kb = createKb(store, { title: '增援未来', icon: '📈' }, { now: () => 100, newId });
+    expect(kb.icon).toBe('📈');
+    expect(store.getDocPending(kb.id)?.payload?.icon).toBe('📈');
+    expect(updateKb(store, kb.id, { icon: '🧠' }, { now: () => 200, newId }).icon).toBe('🧠');
+    expect(updateKb(store, kb.id, { icon: null }, { now: () => 300, newId }).icon).toBeNull();
+
+    const doc = createDoc(store, { kbId: kb.id, title: '图标文档' }, { now: () => 400, newId });
+    expect(updateDoc(store, doc.id, { icon: '🎯' }, { now: () => 500, newId }).icon).toBe('🎯');
+    expect(store.getDocPending(doc.id)?.payload?.icon).toBe('🎯');
+    expect(updateDoc(store, doc.id, { icon: null }, { now: () => 600, newId }).icon).toBeNull();
+  });
+
   it('软删文档将直接子文档按原顺序上移；恢复时父级已删则落根', () => {
     const store = freshStore();
     const kb = createKb(store, { title: '库' }, { now: () => 1, newId });

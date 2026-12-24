@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { DOC_ICONS } from '@note/core';
 import { DOCS_COPY } from '../apps/web/src/design/docsCopy.ts';
 import { trackErrors, waitReady } from './helpers.ts';
 
@@ -319,5 +320,38 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     await page.getByRole('button', { name: DOCS_COPY.docsBackToOverview }).click();
     await expect(page).toHaveURL(/#\/docs$/);
     await expect(page.locator('.sidebar')).toBeVisible();
+  });
+
+  test('统一 48 图标：新建知识库选图标、文档图标增删与树行同步', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await page.getByRole('button', { name: '知识库', exact: true }).click();
+    await page.getByRole('button', { name: DOCS_COPY.docsNewKb }).first().click();
+    const kbDialog = page.getByRole('dialog');
+    await expect(kbDialog.locator('.icon-option')).toHaveCount(DOC_ICONS.length + 1);
+    await kbDialog.getByRole('button', { name: '📈', exact: true }).click();
+    await kbDialog.getByLabel(DOCS_COPY.docsKbNameLabel).fill('增援未来');
+    await kbDialog.getByRole('button', { name: DOCS_COPY.docsCreate }).click();
+    await expect(page.getByText('📈', { exact: true }).first()).toBeVisible();
+
+    await newRootDoc(page);
+    const addTrigger = page.getByRole('button', { name: DOCS_COPY.docsDocIconAdd });
+    await addTrigger.click();
+    const popover = page.getByRole('dialog', { name: DOCS_COPY.docsDocIconLabel });
+    await expect(popover.locator('.icon-option')).toHaveCount(DOC_ICONS.length + 1);
+    await popover.getByRole('button', { name: '🎯', exact: true }).click();
+    await expect(page.getByRole('button', { name: DOCS_COPY.docsDocIconChange })).toHaveText('🎯');
+    const tree = page.getByRole('tree', { name: DOCS_COPY.docsTreeLabel });
+    await expect(tree.locator('.docs-tree-icon')).toHaveText('🎯');
+
+    await page.reload();
+    await expect(page.getByRole('button', { name: DOCS_COPY.docsDocIconChange })).toHaveText('🎯');
+    await expect(page.getByRole('tree', { name: DOCS_COPY.docsTreeLabel }).locator('.docs-tree-icon')).toHaveText('🎯');
+
+    await page.getByRole('button', { name: DOCS_COPY.docsDocIconChange }).click();
+    await page.getByRole('dialog', { name: DOCS_COPY.docsDocIconLabel }).getByRole('button', { name: DOCS_COPY.docsKbIconNone }).click();
+    await expect(page.getByRole('button', { name: DOCS_COPY.docsDocIconAdd })).toBeVisible();
+    await expect(page.getByRole('tree', { name: DOCS_COPY.docsTreeLabel }).locator('.docs-tree-icon')).toHaveCount(0);
+    expect(errors).toEqual([]);
   });
 });

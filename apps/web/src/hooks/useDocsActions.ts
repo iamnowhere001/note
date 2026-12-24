@@ -1,9 +1,9 @@
 /** 知识库/文档 UI 写动作封装（M68-01）：组件只调用语义动作；结构操作与删除附 6s 可撤销轻提示。 */
 import { useCallback, useMemo } from 'react';
-import { uuidv7 } from '@note/core';
+import { uuidv7, type DocIcon } from '@note/core';
 import type { LocalDoc, LocalKb } from '@note/sync';
 import { DOCS_COPY } from '../design/docsCopy.ts';
-import { createDoc, createKb, restoreDoc, restoreKb, softDeleteDoc, softDeleteKb, updateKb } from '../domain/docs/localActions.ts';
+import { createDoc, createKb, restoreDoc, restoreKb, softDeleteDoc, softDeleteKb, updateDoc, updateKb } from '../domain/docs/localActions.ts';
 import { visibleKbs } from '../domain/docs/kbView.ts';
 import { siblingsOf, resolveDrop, type DropPosition, type MoveReject } from '../domain/docs/tree.ts';
 import {
@@ -23,6 +23,7 @@ export type DocsToast = (message: string, actionLabel?: string, action?: () => v
 export interface KbInfoInput {
   title: string;
   description: string;
+  icon?: DocIcon | null;
 }
 
 async function writeClipboard(text: string): Promise<boolean> {
@@ -142,6 +143,14 @@ export function useDocsActions(store: WebNoteStore, showToast: DocsToast, refres
     [done, offerUndo, store],
   );
 
+  const setDocIcon = useCallback(
+    (docId: string, icon: DocIcon | null) => {
+      updateDoc(store, docId, { icon }, { newId: uuidv7 });
+      done();
+    },
+    [done, store],
+  );
+
   const dropDoc = useCallback(
     (kbId: string, docId: string, targetId: string | null, position: DropPosition): boolean => {
       const all = store.listDocs();
@@ -213,6 +222,7 @@ export function useDocsActions(store: WebNoteStore, showToast: DocsToast, refres
       createDocIn,
       renameDoc,
       pinDoc,
+      setDocIcon,
       dropDoc,
       moveDocTo,
       reorderDocs,
@@ -233,6 +243,7 @@ export function useDocsActions(store: WebNoteStore, showToast: DocsToast, refres
       reorderDocs,
       reorderKbs,
       saveKbInfo,
+      setDocIcon,
       undoSofDeleteKb,
     ],
   );

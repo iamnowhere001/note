@@ -1,5 +1,5 @@
 /** 标签元数据（置顶 / 图标 / 同级自定义顺序）：存于同步 settings.value.tagMeta，见 ADR-0007、ADR-0020。纯函数，无 IO。 */
-import { graphemeLength, tagNameKey } from '@note/core';
+import { DOC_ICONS, graphemeLength, tagNameKey } from '@note/core';
 
 export interface TagMeta {
   pinned?: boolean;
@@ -12,11 +12,8 @@ export type TagMetaMap = Record<string, TagMeta>;
 
 export const TAG_META_SETTING_KEY = 'tagMeta';
 
-/** 图标预设：与标签语义常见的书签/分类符号，避免引入图标依赖；数量补齐 7 列网格（含「无图标」共 21 格） */
-export const TAG_ICON_PRESETS = [
-  '📌', '⭐', '📚', '💡', '✍️', '🧠', '📥', '🎯', '🌱', '🔥', '🗂️', '❤️', '🧭',
-  '✅', '💼', '💰', '📅', '🏠', '✈️', '🎓',
-] as const;
+/** 图标预设：与知识库/文档共用同一份 48 个白名单（ADR-0053），含「无图标」共 49 格补齐 7 列网格 */
+export const TAG_ICON_PRESETS = DOC_ICONS;
 
 const ICON_MAX_GRAPHEMES = 2;
 

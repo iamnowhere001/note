@@ -294,6 +294,11 @@ export function DocsTree({ kbId, docs, sortKey, currentDocId, visibleIds, treeSt
                 />
               ) : (
                 <span className="docs-tree-title" title={doc.title || DOCS_COPY.docsUnnamed}>
+                  {doc.icon ? (
+                    <span className="docs-tree-icon" aria-hidden="true">
+                      {doc.icon}
+                    </span>
+                  ) : null}
                   {doc.pinned ? <IconPin size={12} className="docs-tree-pin" /> : null}
                   <span className="docs-tree-title-text">{doc.title || DOCS_COPY.docsUnnamed}</span>
                 </span>

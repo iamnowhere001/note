@@ -272,6 +272,11 @@ export const DOCS_COPY = {
   docsImageTotalTooLarge: '本次图片合计超过 20MB，超出部分已跳过',
   docsImageAttachLimit: (n: number): string => `文档最多关联 ${n} 张图片，超出部分已跳过`,
 
+  // —— 文档图标（P1-1 / ADR-0053）——
+  docsDocIconLabel: '文档图标',
+  docsDocIconAdd: '添加图标',
+  docsDocIconChange: '更换图标',
+
 } as const;
 
 export type DocsCopy = typeof DOCS_COPY;

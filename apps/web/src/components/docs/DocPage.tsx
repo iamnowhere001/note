@@ -18,6 +18,7 @@ import type { WebNoteStore } from '../../store/web-store.ts';
 import { IconLink, IconMove, IconTrash } from '../Icon.tsx';
 import type { DocsMenuItem } from './DocsMenu.tsx';
 import { DocToolbar } from './DocToolbar.tsx';
+import { DocIconPicker } from './DocIconPicker.tsx';
 import { DocsOutline } from './DocsOutline.tsx';
 import { Markdown } from './Markdown.tsx';
 import { NoteEmbed } from './NoteEmbed.tsx';
@@ -302,6 +303,7 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
           <DocHistoryDiff entry={hp.selectedEntry} doc={doc} />
         ) : (
           <article className="docs-paper" aria-label={displayTitle}>
+            <DocIconPicker icon={doc.icon} onChange={(next) => actions.setDocIcon(doc.id, next)} />
             <h1 className={title.length > 0 ? 'docs-title' : 'docs-title is-unnamed'}>{displayTitle}</h1>
             <div className="docs-meta">
               <span>{DOCS_COPY.docsWordCount(words)}</span>

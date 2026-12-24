@@ -1,5 +1,5 @@
 /** 文档域本地写入动作（M66-03）：同步写内存镜像 + 同 tick 持久化 ops，离线可写、dirty 入队。 */
-import { DOC_LIMITS, uuidv7 } from '@note/core';
+import { DOC_LIMITS, uuidv7, type DocIcon } from '@note/core';
 import { ensureDocPending, ensureKbPending, type DocsStore, type LocalDoc, type LocalKb } from '@note/sync';
 
 export interface DocsWriteStore extends DocsStore {
@@ -45,6 +45,7 @@ function nextOrder(siblings: readonly { sortOrder: number }[]): number {
 export interface CreateKbInput {
   title: string;
   description?: string;
+  icon?: DocIcon | null;
   sortOrder?: number;
 }
 
@@ -58,7 +59,7 @@ export function createKb(store: DocsWriteStore, input: CreateKbInput, raw?: Writ
     id: ctx.newId(),
     title,
     description,
-    icon: null,
+    icon: input.icon ?? null,
     sortOrder: input.sortOrder ?? nextOrder(store.listKbs()),
     pinned: false,
     createdAt: ctx.now,

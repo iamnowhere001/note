@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DOC_ICONS } from '@note/core';
 import {
   clearTagOrder,
   migrateTagMeta,
@@ -30,7 +31,9 @@ describe('标签元数据（置顶 / 图标）', () => {
     expect(readTagMeta({ tagMeta: [1, 2] })).toEqual({});
   });
 
-  it('图标预设全部是合法图标且互不重复', () => {
+  it('图标预设与知识库/文档共用同一份白名单，全部合法且互不重复', () => {
+    expect(TAG_ICON_PRESETS).toBe(DOC_ICONS);
+    expect(TAG_ICON_PRESETS).toHaveLength(48);
     expect(new Set(TAG_ICON_PRESETS).size).toBe(TAG_ICON_PRESETS.length);
     for (const preset of TAG_ICON_PRESETS) expect(normalizeTagIcon(preset)).toBe(preset);
   });

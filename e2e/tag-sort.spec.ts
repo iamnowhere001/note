@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { DOC_ICONS } from '@note/core';
+import { COPY } from '../apps/web/src/design/copy.ts';
 import { sendNote, trackErrors, waitReady } from './helpers.ts';
 
 test('标签排序弹窗：沿用标签树计数与层级，展开子级、上下移动并保存生效', async ({ page }) => {
@@ -59,5 +61,27 @@ test('标签排序弹窗：沿用标签树计数与层级，展开子级、上�
   await expect(reopen.locator('.tag-children .sort-item').first()).toContainText('认知');
   await reopen.getByRole('button', { name: '保存' }).click();
   await expect(reopen).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('标签图标选择器与知识库/文档共用 48 个预设，并保留自定义输入', async ({ page }) => {
+  const errors = trackErrors(page);
+  await waitReady(page);
+  await sendNote(page, '得到一条新认知 #得到 ');
+  await page.locator('.tag-row', { hasText: '得到' }).first().click();
+  await page.getByRole('button', { name: `${COPY.tagPageMenu}：得到` }).click();
+  await page.getByRole('menuitem', { name: COPY.tagPageEdit }).click();
+  const dialog = page.getByRole('dialog', { name: COPY.tagEditTitle });
+  await expect(dialog.locator('.icon-option')).toHaveCount(DOC_ICONS.length + 1);
+  await dialog.getByRole('button', { name: '📈', exact: true }).click();
+  await dialog.getByRole('button', { name: COPY.tagEditConfirm }).click();
+  await expect(page.locator('.tag-row', { hasText: '得到' }).locator('.tag-glyph')).toHaveText('📈');
+
+  // 自定义输入仍可用
+  await page.getByRole('button', { name: `${COPY.tagPageMenu}：得到` }).click();
+  await page.getByRole('menuitem', { name: COPY.tagPageEdit }).click();
+  await page.getByRole('dialog', { name: COPY.tagEditTitle }).getByLabel(COPY.tagIconCustomLabel).fill('★');
+  await page.getByRole('dialog', { name: COPY.tagEditTitle }).getByRole('button', { name: COPY.tagEditConfirm }).click();
+  await expect(page.locator('.tag-row', { hasText: '得到' }).locator('.tag-glyph')).toHaveText('★');
   expect(errors).toEqual([]);
 });

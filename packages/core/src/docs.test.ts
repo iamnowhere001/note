@@ -68,11 +68,15 @@ describe('知识库文档限额初值与图标白名单（ADR-0050 / 设计 §5.
     expect(DOC_LIMITS.docContentWarnAt).toBe(DOC_LIMITS.docContent * 0.8);
   });
 
-  it('图标白名单恰好 32 个且互不重复', () => {
-    expect(DOC_ICONS).toHaveLength(32);
-    expect(new Set(DOC_ICONS).size).toBe(32);
+  it('图标白名单恰好 48 个、互不重复，且覆盖标签原有预设（ADR-0053）', () => {
+    expect(DOC_ICONS).toHaveLength(48);
+    expect(new Set(DOC_ICONS).size).toBe(48);
     for (const icon of DOC_ICONS) {
       expect(icon.length).toBeGreaterThan(0);
+    }
+    const formerTagIcons = ['📌', '⭐', '📚', '💡', '✍️', '🧠', '📥', '🎯', '🌱', '🔥', '🗂', '❤️', '🧭', '✅', '💼', '💰', '📅', '🏠', '✈️', '🎓'];
+    for (const icon of formerTagIcons) {
+      expect(DOC_ICONS, `缺少标签原预设 ${icon}`).toContain(icon);
     }
   });
 });

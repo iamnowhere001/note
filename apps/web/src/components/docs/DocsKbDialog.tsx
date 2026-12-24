@@ -1,15 +1,14 @@
 /** 新建 / 编辑知识库对话框（M68-01）：名称必填（≤120）、描述可选（≤500）、常用 emoji 图标可选。 */
 import { useId, useState, type FormEvent } from 'react';
-import { DOC_LIMITS } from '@note/core';
+import { DOC_LIMITS, type DocIcon } from '@note/core';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { DialogShell } from '../DialogShell.tsx';
-
-export const KB_ICON_PRESETS = ['📘', '📗', '📙', '📓', '🗂️', '📝', '🧠', '💡', '🧪', '🧭', '📌', '🗒️'] as const;
+import { IconPicker } from '../ui/IconPicker.tsx';
 
 export interface KbInfoInput {
   title: string;
   description: string;
-  icon: string | null;
+  icon: DocIcon | null;
 }
 
 interface Props {
@@ -25,7 +24,7 @@ export function DocsKbDialog({ mode, initial, onClose, onSubmit }: Props) {
   const errorId = useId();
   const [title, setTitle] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
-  const [icon, setIcon] = useState<string | null>(initial?.icon ?? null);
+  const [icon, setIcon] = useState<DocIcon | null>(initial?.icon ?? null);
   const trimmed = title.trim();
   const nameInvalid = trimmed.length === 0;
   const descInvalid = description.length > DOC_LIMITS.kbDescription;
@@ -76,31 +75,12 @@ export function DocsKbDialog({ mode, initial, onClose, onSubmit }: Props) {
         </label>
         <div className="flex flex-col gap-2">
           <span className="text-[12.5px] text-[var(--ink-muted)]">{DOCS_COPY.docsKbIconLabel}</span>
-          <div className="icon-grid" role="group" aria-label={DOCS_COPY.docsKbIconLabel}>
-            <button
-              type="button"
-              className="icon-option"
-              aria-pressed={icon === null}
-              aria-label={DOCS_COPY.docsKbIconNone}
-              title={DOCS_COPY.docsKbIconNone}
-              onClick={() => setIcon(null)}
-            >
-              —
-            </button>
-            {KB_ICON_PRESETS.map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                className="icon-option"
-                aria-pressed={icon === preset}
-                aria-label={preset}
-                title={preset}
-                onClick={() => setIcon(preset)}
-              >
-                {preset}
-              </button>
-            ))}
-          </div>
+          <IconPicker
+            value={icon}
+            onChange={setIcon}
+            label={DOCS_COPY.docsKbIconLabel}
+            noneLabel={DOCS_COPY.docsKbIconNone}
+          />
         </div>
         {error && (
           <p id={errorId} className="text-[12px] text-[var(--danger)]" role="alert">
