@@ -12,6 +12,7 @@
 | 产品与技术主规格（1100 行） | [`spec/Note-产品与技术方案-v3.0.md`](spec/Note-产品与技术方案-v3.0.md) | 只按 `spec-index.md` 跳读对应章节 |
 | Agent 协作与迭代架构（设计理念） | [`architecture/agent-iteration.md`](architecture/agent-iteration.md) | 理解上下文层、守卫、Token 效率、DoD 的由来；现状以 `architecture/overview.md` 为准 |
 | AI Agent 工程治理审查与优化方案（2026-12-23） | [`architecture/agent-governance-review.md`](architecture/agent-governance-review.md) | 规划下一阶段（尤其文档模块）的治理、调整任务卡/ADR/质量门/度量流程前 |
+| 任务执行流程（分档 · 快线 · 复杂任务拆解与验收证据） | [`architecture/task-execution-flow.md`](architecture/task-execution-flow.md) | 每次开工先定档（S / M / L）；拆复杂任务、判断能否走快线、核对验收证据时 |
 | 历史归档（v1 / v2 / 审查意见） | [`archive/`](archive/) | 只在追溯 v3.0 决策依据时读；规则以 v3.0 + ADR + 测试为准 |
 | 部署到自己的 Cloudflare（BYOC） | [`deploy.md`](deploy.md) | 部署/升级/自检自己的 note 服务器、Deploy to Cloudflare 与排障 |
 | Agent 部署指南（首次安装） | [`AGENT-INSTALL.md`](AGENT-INSTALL.md) | 让 Agent 从零部署自己的 note 服务器、验证 health 与交付初始化地址时 |
@@ -38,7 +39,7 @@
 
 - 权威顺序：`v3.0` 主规格（产品边界与架构原则）与 ADR（已拍板的范围与实现决策）同级互证 > 本索引；两者必须同步更新，只写 ADR 不回写规格视为文档缺陷。文档与代码不一致时以代码+测试为准并回写规格/ADR（只有涉及不可逆决策时才停下来问人）。
 - 测试是行为规格：先找 `*.test.ts` 的中文用例名，再读实现。
-- 唯一完成标准：`pnpm verify` 全绿 + 跑一次 `pnpm close-card <卡ID>`（任务卡尾注、索引状态、CHANGELOG 顶部 Unreleased 一次写完）。
+- 完成标准按任务档位（见 [`architecture/task-execution-flow.md`](architecture/task-execution-flow.md)）：S 快线跑相关测试 + `pnpm check`；M / L 还需 `pnpm verify`（L / UI 加 `pnpm verify:full`）并跑一次 `pnpm close-card <卡ID>`（任务卡尾注、索引状态、CHANGELOG 顶部 Unreleased 一次写完）。
 - `CHANGELOG.md` 只读/只改顶部 `## [Unreleased]` 段，不整读。
 - 目录职责见根 `AGENTS.md`、`docs/architecture/overview.md` 与各包/应用 `AGENTS.md`（≤ 60 行，就近加载）。
 - 文档守卫：`pnpm verify:guards` 会检查文档相对链接是否有效、活文档是否都能从本索引到达（孤儿文档禁止）、`spec-index.md` 的行号是否仍指向对应章节标题。

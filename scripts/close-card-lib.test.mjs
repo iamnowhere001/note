@@ -8,6 +8,8 @@ import {
   updateIndexStatus,
   upsertChangelog,
   validateChangelogLine,
+  parseTier,
+  validateTierArtifacts,
 } from './close-card-lib.mjs';
 
 test('parseChecklist 区分已勾与未勾的验收项', () => {
@@ -79,6 +81,36 @@ test('upsertChangelog 在缺少 Added 段时新建', () => {
   const src = '# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-12-20\n';
   const out = upsertChangelog(src, { id: 'M9-02', title: '能力', line: '一句话。' });
   assert.match(out.content, /## \[Unreleased\]\n\n### Added\n\n- \*\*能力\*\*：一句话。\n/);
+});
+
+test('parseTier 识别档位，validateTierArtifacts 只拦截缺少拆解或证据的 L 档', () => {
+  assert.equal(parseTier('# x\n档位：L\n'), 'L');
+  assert.equal(parseTier('# x\n档位：M\n'), 'M');
+  assert.equal(parseTier('# x\n'), null);
+  assert.equal(validateTierArtifacts('# x\n档位：M\n'), null);
+
+  const emptyL = [
+    '# M1-01 · 复杂卡',
+    '档位：L',
+    '',
+    '## 拆解与依赖（L 档必填）',
+    '',
+    '| 步 | 子目标 | 涉及文件 | 本步验证 | 依赖 |',
+    '|---|---|---|---|---|',
+    '| 1 | <单一子目标> | <路径> | <测试> | — |',
+    '',
+    '## 验收证据（L 档必填）',
+    '',
+    '- <验收项 → 证据>',
+    '',
+  ].join('\n');
+  assert.match(validateTierArtifacts(emptyL) ?? '', /拆解与依赖/);
+
+  const noEvidence = emptyL.replace('| 1 | <单一子目标> | <路径> | <测试> | — |', '| 1 | 加索引 | a.ts | 单测通过 | — |');
+  assert.match(validateTierArtifacts(noEvidence) ?? '', /验收证据/);
+
+  const filled = noEvidence.replace('- <验收项 → 证据>', '- 边界单测：空输入返回 null');
+  assert.equal(validateTierArtifacts(filled), null);
 });
 
 test('归档时链接多退一层、索引链接改到 archive/', () => {

@@ -18,6 +18,7 @@ import {
   updateIndexStatus,
   upsertChangelog,
   validateChangelogLine,
+  validateTierArtifacts,
 } from './close-card-lib.mjs';
 
 const argv = process.argv.slice(2);
@@ -51,6 +52,14 @@ const cardPath = join(archivedAlready ? archiveDir : tasksDir, fileName);
 const cardSrc = readFileSync(cardPath, 'utf8');
 const titleMatch = cardSrc.match(/^#\s+.+?·\s*(.+)$/m);
 const title = titleMatch ? titleMatch[1].trim() : fileName.replace(/\.md$/, '');
+
+// 0) L 档产物校验（拆解与验收证据）
+const tierIssue = validateTierArtifacts(cardSrc);
+if (tierIssue && !force) {
+  console.error(`CLOSE_CARD_BLOCKED：${tierIssue}`);
+  console.error('处理：补齐后重跑；确需跳过用 --force（卡尾记偏差）；流程见 docs/architecture/task-execution-flow.md。');
+  process.exit(1);
+}
 
 // 1) 验收清单校验（未勾选拒绝收尾）
 const { checked, unchecked } = parseChecklist(cardSrc);
@@ -92,6 +101,7 @@ const changelogResult = noChangelog
   ? { content: changelogSrc, note: '跳过（--no-changelog）' }
   : upsertChangelog(changelogSrc, { id, title, line: changelogLine });
 
+const finalStatus = indexResult.status ?? '';
 if (dryRun) {
   console.log(`[dry-run] ${id} ${title}（验收：已勾 ${checked} / 未勾 ${unchecked.length}）`);
   console.log(`  任务卡：${cardResult.changed ? '将追加尾注' : '无变化'}（${fileName}）`);
@@ -105,7 +115,6 @@ if (dryRun) {
 
 let finalIndex = indexResult.content;
 let archiveNote = '未归档（非已完成）';
-const finalStatus = indexResult.status ?? '';
 if (finalStatus.startsWith('已完成') && !archivedAlready) {
   mkdirSync(archiveDir, { recursive: true });
   finalCard = rewriteLinksForArchive(finalCard);

@@ -6,6 +6,45 @@
 const PLACEHOLDER = /^（完成后追加.*?）\s*$/m;
 const TAIL_MARK = '## 实际改动与偏差';
 
+/** 解析任务卡档位（`档位：S|M|L`）；未声明返回 null */
+export function parseTier(card) {
+  const m = /^档位[：:]\s*(S|M|L)\b/m.exec(card);
+  return m ? m[1] : null;
+}
+
+/** 取某个二级标题下的正文（到下一个二级标题为止） */
+function sectionBody(card, heading) {
+  const m = new RegExp(`^##\\s*${heading}[^\\n]*$`, 'm').exec(card);
+  if (!m) return null;
+  const rest = card.slice(m.index + m[0].length);
+  const next = rest.search(/^##\s+/m);
+  return (next < 0 ? rest : rest.slice(0, next)).trim();
+}
+
+const isPlaceholder = (line) => /^[-*]?\s*(<.*>|[（(].*[）)]|待填|TODO)/i.test(line.trim());
+
+/** L 档卡收尾前校验：必须有非空的「拆解与依赖」与「验收证据」 */
+export function validateTierArtifacts(card) {
+  if (parseTier(card) !== 'L') return null;
+  const plan = sectionBody(card, '拆解与依赖');
+  const planRows = (plan ?? '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l.startsWith('|') && !l.includes('<') && !/^\|[\s:|-]+\|$/.test(l));
+  if (!plan || planRows.length < 2) {
+    return 'L 档任务卡缺少「## 拆解与依赖」：先写子目标拆解表（步 / 子目标 / 文件 / 验证 / 依赖）再收尾';
+  }
+  const evidence = sectionBody(card, '验收证据');
+  const evidenceLines = (evidence ?? '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (evidenceLines.length === 0 || !evidenceLines.some((l) => !isPlaceholder(l))) {
+    return 'L 档任务卡缺少「## 验收证据」：逐条写验收项对应的测试 / E2E / 截图 / 命令结果（未取得写原因）';
+  }
+  return null;
+}
+
 /** 解析任务卡验收清单的勾选情况（`- [ ]` / `- [x]`） */
 export function parseChecklist(card) {
   const unchecked = [];

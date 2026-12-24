@@ -1,7 +1,7 @@
 # note 工程架构总览（当前实现）
 
 > 何时读我：第一次接触仓库、调整目录与依赖边界、新增一个功能或评审结构改动时。
-> 本文件描述**仓库现状**（2026-12-23 更新）。规则以 `docs/spec/Note-产品与技术方案-v3.0.md` 为准，历史设计理念见 `docs/architecture/agent-iteration.md`，开工流程见根 `AGENTS.md`。
+> 本文件描述**仓库现状**（2026-12-23 更新）。规则以 `docs/spec/Note-产品与技术方案-v3.0.md` 为准，历史设计理念见 `docs/architecture/agent-iteration.md`，开工流程见根 `AGENTS.md` 与 [`task-execution-flow.md`](task-execution-flow.md)。
 
 ## 1. 一图看懂
 
@@ -127,6 +127,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
   ├─ docs/README.md ── 文档唯一索引（孤儿文档禁止）
   │   ├─ architecture/overview.md        本文件：架构总览与代码地图
   │   ├─ architecture/agent-iteration.md Agent 协作与可持续迭代（设计理念）
+  │   ├─ architecture/task-execution-flow.md  任务执行流程（S 快线 / M 标准 / L 复杂拆解与验收证据）
   │   ├─ spec-index.md ──► spec/Note-产品与技术方案-v3.0.md（主规格，按章节跳读）
   │   ├─ commands.md                     命令总表
   │   ├─ deploy.md / release.md          部署与发布
