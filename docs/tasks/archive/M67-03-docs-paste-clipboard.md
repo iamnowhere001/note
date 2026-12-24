@@ -29,4 +29,8 @@
 
 ## 实际改动与偏差
 
+
+
 （收尾时填写）
+新增 components/docs/clipboard.ts（buildDocCopyPayload/extractDocRefs/fillCopyEvent/writeDocClipboard：plain Markdown、语义 HTML 无 style/class/data-*、application/x-note-doc+json 引用清单）与 components/docs/editor/pasteController.ts（decidePaste/handlePasteEvent/handleCopyEvent/insertTextAtSelection/pasteNoticeLines），docsCopy 增粘贴提示文案、docs.css 增提示条样式；粘贴/复制/适配单测共 47 项全绿，check/guards/docs-facts/budget 全绿（首屏 199.5KB/240KB、CSS 14.8KB/30KB）。；偏差：M68-02 Milkdown 编辑器尚未落地，控制器与事件接线未挂载到可见编辑器，真实剪贴板/撤销栈 E2E 留待 M68-02 接入后补；以自写容错 HTML 解析器替代 DOMParser 便于纯函数单测（零 DOM 依赖、不执行脚本）。
+偏差：验收未勾 1 项（--force 收尾，未勾项见验收清单）
