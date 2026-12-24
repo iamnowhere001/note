@@ -28,6 +28,7 @@ import {
 } from '../domain/recall/questions.ts';
 import { appendRecallEvent, makeRecallEvent } from '../domain/recall/events.ts';
 import { dateKey, filterReviewScope, type NoteView } from '../domain/notes/view.ts';
+import { RECALL_KICKERS } from '../design/viewLazyCopy.ts';
 import type { NoteActions } from '../types.ts';
 import '../styles/views.css';
 import '../styles/page.css';
@@ -263,6 +264,7 @@ export function ReviewView({ notes, now, userKey, onLocate, onCreate, ...actions
     <div className="review-page pb-10">
       <div className="page-head">
         <div className="page-head-main">
+          <p className="page-kicker">{RECALL_KICKERS.review}</p>
           <h1 className="page-title">{COPY.reviewTitle}</h1>
           <p className="page-sub tabular">
             {date} · {reviewSubtitle(prefs.minAgeDays, prefs.count)}

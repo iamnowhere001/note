@@ -67,3 +67,39 @@ describe('尺度令牌与 styles/tokens.css 同步', () => {
     for (const name of required) expect(css, name).toContain(`${name}:`);
   });
 });
+
+describe('文档阅读令牌（M67-01）', () => {
+  const css = readFileSync(new URL('../styles/tokens.css', import.meta.url), 'utf8');
+
+  it('角色字号与代码高亮令牌已定义', () => {
+    for (const name of [
+      '--docs-title-size',
+      '--docs-h2',
+      '--docs-h3',
+      '--docs-h4',
+      '--code-bg',
+      '--code-keyword',
+      '--code-string',
+      '--code-comment',
+      '--code-number',
+      '--code-title',
+    ]) {
+      expect(css, name).toContain(`${name}:`);
+    }
+  });
+
+  it('代码高亮文字色在代码底色上 ≥4.5:1（浅/深）', () => {
+    for (const [theme, p, surface2] of [
+      ['light', LIGHT, DERIVED_LIGHT.surface2],
+      ['dark', DARK, DERIVED_DARK.surface2],
+    ] as const) {
+      expect(contrastRatio(p.accent, surface2), `${theme} keyword`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(p.accentHover, surface2), `${theme} string`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(p.inkMuted, surface2), `${theme} comment`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(p.danger, surface2), `${theme} number`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(p.ink, surface2), `${theme} title`).toBeGreaterThanOrEqual(7);
+      expect(contrastRatio(DERIVED_LIGHT.inkMutedStrong, DERIVED_LIGHT.surface2), `${theme} meta-light`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(DERIVED_DARK.inkMutedStrong, DERIVED_DARK.surface2), `${theme} meta-dark`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});

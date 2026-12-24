@@ -42,8 +42,8 @@ export const DARK: Palette = {
 };
 
 /** 派生令牌（与 styles/tokens.css 对应）：校验 --panel 等衬底上的文字对比度 */
-export const DERIVED_LIGHT = { panel: '#F4F0E8', inkMutedStrong: '#655D53' };
-export const DERIVED_DARK = { panel: '#191613', inkMutedStrong: '#B4AB9C' };
+export const DERIVED_LIGHT = { panel: '#F4F0E8', inkMutedStrong: '#655D53', surface2: '#F6F2EA' };
+export const DERIVED_DARK = { panel: '#191613', inkMutedStrong: '#B4AB9C', surface2: '#25211C' };
 
 function channel(v: number): number {
   const s = v / 255;

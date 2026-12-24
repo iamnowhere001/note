@@ -1,4 +1,5 @@
 import { COPY, learnCheckLastSummary, learnMinutes, learnProgressSummary } from '../../design/copy.ts';
+import { RECALL_KICKERS } from '../../design/viewLazyCopy.ts';
 import type { CheckResult } from '../../domain/learn/check.ts';
 import { CHAPTERS, LESSONS, lessonOrder, lessonsByChapter, suggestLesson } from '../../domain/learn/lessons.ts';
 import type { LearnProgress } from '../../domain/learn/progress.ts';
@@ -38,6 +39,7 @@ export function LearnHome({ progress, lastCheck, onOpenLesson, onRandom, onCheck
     <div className="learn-page learn-home">
       <header className="learn-cover">
         <div className="learn-cover-copy">
+          <p className="page-kicker">{RECALL_KICKERS.learn}</p>
           <h1 className="learn-cover-title">{COPY.learnCoverTitle}</h1>
           <p className="learn-cover-quote">{COPY.learnQuote}</p>
           <div className="learn-cover-actions">

@@ -22,7 +22,7 @@ import {
   statsWeekdayTip,
   statsYearTotal,
 } from '../design/copy.ts';
-import { statsYearLabel, weekdayShort } from '../design/viewLazyCopy.ts';
+import { RECALL_KICKERS, statsYearLabel, weekdayShort } from '../design/viewLazyCopy.ts';
 import { heatmap } from '../domain/notes/heat.ts';
 import { dateKey, tagCounts, type NoteView } from '../domain/notes/view.ts';
 import {
@@ -136,6 +136,7 @@ export function StatsView({
     <div className="pb-12 stats-page">
       <div className="page-head">
         <div className="page-head-main">
+          <p className="page-kicker">{RECALL_KICKERS.stats}</p>
           <h1 className="page-title">{COPY.navStats}</h1>
           <p className="page-sub">{COPY.statsSub}</p>
         </div>

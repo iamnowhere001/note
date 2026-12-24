@@ -34,3 +34,13 @@ export function statsCompactNumber(value: number): string {
 export function statsTrendAverageLabel(value: number): string {
   return `有记录月均 ${statsCompactNumber(Math.round(value))}`;
 }
+
+/** 回看回路六个入口的统一页头眉题：以认知动作定名，不重复页面标题 */
+export const RECALL_KICKERS = {
+  review: '日常回看',
+  weekly: '每周盘点',
+  random: '探索漫步',
+  map: '认知鸟瞰',
+  learn: '学与用',
+  stats: '记录度量',
+} as const;

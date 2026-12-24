@@ -25,7 +25,7 @@ import {
   weeklyTagsMeta,
   weeklyTopTagHint,
 } from '../design/copy.ts';
-import { weekdayShort } from '../design/viewLazyCopy.ts';
+import { RECALL_KICKERS, weekdayShort } from '../design/viewLazyCopy.ts';
 import { MemoCard } from '../components/MemoCard.tsx';
 import { WeeklyAnnotation } from '../components/WeeklyAnnotation.tsx';
 import { WeeklyPickerPanel } from '../components/WeeklyPickerPanel.tsx';
@@ -195,6 +195,7 @@ export function WeeklyView({ notes, now, userKey, weekKey = null, onWeek, onDate
       <div ref={pickerWrap} className="weekly-head-wrap">
         <div className="page-head">
           <div className="page-head-main">
+            <p className="page-kicker">{RECALL_KICKERS.weekly}</p>
             <h1 className="page-title">{COPY.weeklyTitle}</h1>
             <p className="page-sub tabular">{weeklySubtitle(formatWeekLabel(review.range.start), relative)}</p>
           </div>

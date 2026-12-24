@@ -111,6 +111,20 @@
   --text-h1: 28px;
   --leading-tight: 1.25;
 
+  /* 文档阅读角色令牌（M67-01）：从既有令牌派生，浅/深随主题自动切换 */
+  --docs-title-size: clamp(26px, 3vw, 34px);
+  --docs-h2: 25px;
+  --docs-h3: 21px;
+  --docs-h4: 17px;
+  --code-bg: var(--surface-2);
+  --code-keyword: var(--accent);
+  --code-string: var(--accent-hover);
+  --code-comment: var(--ink-muted);
+  --code-number: var(--danger);
+  --code-title: var(--ink);
+  --code-attr: var(--accent);
+  --code-meta: var(--ink-muted-strong);
+
   /* 控件高度 */
   --control-sm: 36px;
   --control-md: 38px;

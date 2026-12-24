@@ -28,6 +28,7 @@ import { richToPlain } from '../domain/rich/richText.ts';
 import { downloadBytes } from '../domain/transfer/download.ts';
 import { startWalkFromNote } from '../domain/walk/walkSession.ts';
 import { useLlmReady } from '../hooks/useLlm.ts';
+import { RECALL_KICKERS } from '../design/viewLazyCopy.ts';
 import '../styles/map.css';
 import '../styles/page.css';
 
@@ -165,9 +166,8 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
     <div className="map-page pb-10">
       <div className="page-head map-head">
         <div className="page-head-main">
-          <h1 className="page-title">
-            <span className="text-[var(--accent)]">{COPY.navCognitiveMap}</span>
-          </h1>
+          <p className="page-kicker">{RECALL_KICKERS.map}</p>
+          <h1 className="page-title">{COPY.navCognitiveMap}</h1>
           <p className="page-sub map-sub">{mapSubtitle(map.total, map.regions.length)}</p>
         </div>
         <div className="page-head-actions">

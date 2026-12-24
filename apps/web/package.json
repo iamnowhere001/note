@@ -15,11 +15,20 @@
     "@note/local-db": "workspace:*",
     "@note/sync": "workspace:*",
     "echarts": "6.1.0",
+    "highlight.js": "catalog:",
+    "lowlight": "catalog:",
+    "mdast-util-to-markdown": "catalog:",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "remark-gfm": "catalog:",
+    "remark-math": "catalog:",
+    "remark-parse": "catalog:",
+    "unified": "catalog:"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
+    "@types/hast": "catalog:",
+    "@types/mdast": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",

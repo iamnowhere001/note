@@ -46,6 +46,7 @@ import {
   writeWalkMode,
   writeWalkSession,
 } from '../domain/walk/walkSession.ts';
+import { RECALL_KICKERS } from '../design/viewLazyCopy.ts';
 import type { NoteActions } from '../types.ts';
 import '../styles/walk.css';
 import '../styles/page.css';
@@ -349,6 +350,7 @@ export function RandomView({ notes, now, onBack, onCreate, ...actions }: Props) 
     <div className="walk-page pb-10">
       <div className="page-head">
         <div className="page-head-main">
+          <p className="page-kicker">{RECALL_KICKERS.random}</p>
           <h1 className="page-title">{COPY.randomTitle}</h1>
           {current !== null && !summaryOpen ? (
             <p className="page-sub tabular">
