@@ -79,6 +79,7 @@ export function KbPage({ store, version, kbId, docId, heading, view, actions, on
           onNavigate={onNavigate}
           onOpenMove={setMoveDoc}
           refresh={refresh}
+          version={version}
         />
       );
     } else {

@@ -7,6 +7,10 @@ import { countChars, formatDocTime } from '../../domain/docs/markdown.ts';
 import { pickHeadingTarget } from '../../domain/docs/outline.ts';
 import { readDocsOutlineOpen, readDocsParagraphFocus, readDocsTypewriter, writeDocsOutlineOpen, writeDocsParagraphFocus, writeDocsTypewriter } from '../../domain/docs/prefs.ts';
 import { useDocFocusMode } from './useDocFocusMode.ts';
+import { DocHistoryActions } from './DocHistoryActions.tsx';
+import { DocHistoryDrawer } from './DocHistoryDrawer.tsx';
+import { DocHistoryDiff } from './DocHistoryDiff.tsx';
+import { useDocHistoryPanel } from './useDocHistoryPanel.ts';
 import { resolveDocsKey } from '../../domain/docs/keys.ts';
 import { ancestorsOf } from '../../domain/docs/tree.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
@@ -30,11 +34,13 @@ interface Props {
   onNavigate: (hash: string) => void;
   onOpenMove: (doc: LocalDoc) => void;
   refresh?: () => void;
+  version?: number;
 }
 
 const DocEditor = lazy(() => import('./editor/DocEditor.tsx').then((m) => ({ default: m.DocEditor })));
 
-export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, onNavigate, onOpenMove, refresh }: Props) {
+export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, onNavigate, onOpenMove, refresh, version = 0 }: Props) {
+  const hp = useDocHistoryPanel(store, doc, version, refresh);
   const [outlineOpen, setOutlineOpen] = useState(() => readDocsOutlineOpen(store));
   const [editing, setEditing] = useState(false);
   const { focusMode, toggleFocus, exitFocus } = useDocFocusMode();
@@ -144,8 +150,14 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
           altKey: e.altKey,
           composing: e.isComposing || e.keyCode === 229,
         },
-        { reading: true, editing: false },
+        { reading: true, editing: false, overlayOpen: hp.open },
       );
+      if (intent === 'escape' && hp.open) {
+        e.preventDefault();
+        if (hp.selectedId !== null) hp.select(null);
+        else hp.close();
+        return;
+      }
       if (intent === 'edit') {
         e.preventDefault();
         setEditing(true);
@@ -159,7 +171,7 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [editing, focusMode, toggleFocus, exitFocus]);
+  }, [editing, focusMode, toggleFocus, exitFocus, hp]);
 
   const toggleOutline = useCallback(() => {
     setOutlineOpen((prev) => {
@@ -198,6 +210,11 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
       onSelect: () => void actions.copyDocLink(kb.id, doc.id),
     },
     { key: 'move', label: DOCS_COPY.docsTreeMove, icon: <IconMove size={15} />, onSelect: () => onOpenMove(doc) },
+    {
+      key: 'history',
+      label: DOCS_COPY.docsHistoryTitle,
+      onSelect: hp.openPanel,
+    },
     {
       key: 'delete',
       label: DOCS_COPY.docsDelete,
@@ -284,7 +301,10 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
               className="docs-icon-btn"
               aria-label={DOCS_COPY.docsEdit}
               title={DOCS_COPY.docsEdit}
-              onClick={() => setEditing(true)}
+              onClick={() => {
+                hp.close();
+                setEditing(true);
+              }}
             >
               <IconEdit size={16} />
             </button>
@@ -337,6 +357,8 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
               onToggleParagraphFocus={toggleParagraphFocus}
             />
           </Suspense>
+        ) : hp.selectedEntry ? (
+          <DocHistoryDiff entry={hp.selectedEntry} doc={doc} />
         ) : (
           <article className="docs-paper" aria-label={displayTitle}>
             <h1 className={title.length > 0 ? 'docs-title' : 'docs-title is-unnamed'}>{displayTitle}</h1>
@@ -364,6 +386,10 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
         onToggle={toggleOutline}
         docHrefForSlug={(slug) => docsDocHash(kb.id, doc.id, slug)}
       />
+      {hp.open ? (
+        <DocHistoryDrawer entries={hp.entries} loading={hp.loading} selectedId={hp.selectedId} onSelect={hp.select} onRename={hp.rename} onDelete={hp.remove} onClose={hp.close} />
+      ) : null}
+      {hp.selectedEntry ? <DocHistoryActions entry={hp.selectedEntry} onRestore={hp.restore} onBack={() => hp.select(null)} /> : null}
       </div>
     </>
   );
