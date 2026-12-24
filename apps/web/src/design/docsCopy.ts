@@ -215,6 +215,12 @@ export const DOCS_COPY = {
   docsSlashHr: '分割线',
   docsSourceFindHint: '源码模式使用浏览器查找（⌘F / Ctrl+F）',
 
+  // —— 写作模式（M68-04）——
+  docsFocusMode: '专注模式',
+  docsExitFocus: '退出专注',
+  docsFocusStripLabel: '专注模式顶部栏',
+  docsTypewriter: '打字机模式',
+
   // —— 图片与附件（M68-03）——
   docsInsertImage: '插入图片',
   docsImageProcessing: '图片处理中…',

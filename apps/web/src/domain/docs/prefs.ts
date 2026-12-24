@@ -5,6 +5,8 @@ import { isDocsSortKey, type DocsSortKey } from './kbView.ts';
 export const DOCS_LAST_READ = 'docs_last_read';
 export const DOCS_VIEW_MODE = 'docs_view_mode';
 export const DOCS_OUTLINE_OPEN = 'docs_outline_open';
+export const DOCS_TYPEWRITER = 'docs_typewriter';
+export const DOCS_PARAGRAPH_FOCUS = 'docs_paragraph_focus';
 export const docsTreeStateKey = (kbId: string): string => `docs_tree_state:${kbId}`;
 export const docsSortKeyOf = (kbId: string): string => `docs_sort:${kbId}`;
 
@@ -91,4 +93,22 @@ export function readDocsSortKey(store: DocsStore, kbId: string): DocsSortKey {
 
 export function writeDocsSortKey(store: DocsStore, kbId: string, key: DocsSortKey): void {
   store.putLocalMeta(docsSortKeyOf(kbId), key);
+}
+
+/** 打字机模式（M68-04）：全局偏好，默认关 */
+export function readDocsTypewriter(store: DocsStore): boolean {
+  return store.getLocalMeta(DOCS_TYPEWRITER) === 'true';
+}
+
+export function writeDocsTypewriter(store: DocsStore, on: boolean): void {
+  store.putLocalMeta(DOCS_TYPEWRITER, String(on));
+}
+
+/** 段落聚焦（M68-04）：全局偏好，默认关 */
+export function readDocsParagraphFocus(store: DocsStore): boolean {
+  return store.getLocalMeta(DOCS_PARAGRAPH_FOCUS) === 'true';
+}
+
+export function writeDocsParagraphFocus(store: DocsStore, on: boolean): void {
+  store.putLocalMeta(DOCS_PARAGRAPH_FOCUS, String(on));
 }

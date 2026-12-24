@@ -83,6 +83,7 @@ describe('文档阅读令牌（M67-01）', () => {
       '--code-comment',
       '--code-number',
       '--code-title',
+      '--docs-dim',
     ]) {
       expect(css, name).toContain(`${name}:`);
     }
@@ -101,5 +102,12 @@ describe('文档阅读令牌（M67-01）', () => {
       expect(contrastRatio(DERIVED_LIGHT.inkMutedStrong, DERIVED_LIGHT.surface2), `${theme} meta-light`).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(DERIVED_DARK.inkMutedStrong, DERIVED_DARK.surface2), `${theme} meta-dark`).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it('段落聚焦弱色 --docs-dim 在纸面/底色上 ≥4.5:1（浅/深）', () => {
+    expect(contrastRatio(DERIVED_LIGHT.inkMutedStrong, LIGHT.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(DERIVED_LIGHT.inkMutedStrong, LIGHT.bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(DERIVED_DARK.inkMutedStrong, DARK.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(DERIVED_DARK.inkMutedStrong, DARK.bg)).toBeGreaterThanOrEqual(4.5);
   });
 });

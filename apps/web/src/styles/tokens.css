@@ -116,6 +116,7 @@
   --docs-h2: 25px;
   --docs-h3: 21px;
   --docs-h4: 17px;
+  --docs-dim: var(--ink-muted-strong);
   --code-bg: var(--surface-2);
   --code-keyword: var(--accent);
   --code-string: var(--accent-hover);
