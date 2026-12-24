@@ -193,6 +193,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 | [0048](../adr/0048-retire-api-token.md) | 下架连接令牌（个人 API Token 与 capture / 只读最近 N 条开放接口）：移除入口与服务端路由，历史迁移保留 |
 | [0049](../adr/0049-knowledge-base-docs.md) | 知识库文档为一等实体（文档区例外）：入口与路由、文档↔卡片/文档语义、文档富文本粘贴与卡片纯文本并行的规则修订、写作体验原则 |
 | [0050](../adr/0050-knowledge-base-docs-data-sync.md) | 知识库文档数据模型与同步协议：`0008_docs.sql`（knowledge_bases/docs/attachments.doc_id）、本地 v7/docs_fts/doc_history、kb.put/doc.put/doc.delete/kb.delete、能力协商与一次性文档快照、冲突副本与限额；服务端零解析/无历史/diff3 |
+| [0051](../adr/0051-knowledge-base-docs-render-paste.md) | 文档渲染管线与安全边界：`unified/remark → mdast → React`、无 `dangerouslySetInnerHTML`、URL 白名单与原始 HTML 降级、外链图点击加载；HTML→白名单→mdast→Markdown 粘贴（`⌘⇧V` 纯文本退路）、三 MIME 复制、恶意样本回归门 |
 
 ## 8. 工程配置与依赖治理
 

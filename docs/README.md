@@ -30,7 +30,7 @@
 | 回看回路功能审查与迭代方案（每日回顾 / 每周回顾 / 随机漫步 / 认知地图 / 探索利用 / 统计 的关联与下一阶段） | [`design/recall-loop-review.md`](design/recall-loop-review.md) | 评审或规划六个「看」的入口的职责边界、相互连接、AI 分层与迭代顺序前 |
 | 知识库文档模块设计方案（知识库 · Markdown 文档，对标语雀） | [`design/knowledge-base-docs.md`](design/knowledge-base-docs.md) | 评审或立项知识库 / 文档模块前：入口（侧栏「记录统计」下）、信息架构、数据模型、同步协议、Markdown 渲染与编辑器选型、里程碑与验收 |
 | 知识库文档 · 粘贴/复制、写作体验与评审修订（子方案，含 Quiet 借鉴映射、语雀对标附录与测试矩阵） | [`design/knowledge-base-docs-experience.md`](design/knowledge-base-docs-experience.md) | 实现文档富文本粘贴/复制、专注/打字机/段落聚焦、本机历史与测试门前，配合主方案阅读 |
-| 架构决策记录 | `adr/0001-*.md` … `adr/0050-*.md`（50 篇，逐篇索引见 [`architecture/overview.md`](architecture/overview.md) §7） | 动协议/schema/状态机/搜索/备份/桌面/工程结构/产品边界前必读 |
+| 架构决策记录 | `adr/0001-*.md` … `adr/0051-*.md`（51 篇，逐篇索引见 [`architecture/overview.md`](architecture/overview.md) §7） | 动协议/schema/状态机/搜索/备份/桌面/工程结构/产品边界前必读 |
 | Agent 质量度量 | [`metrics/agent-log.md`](metrics/agent-log.md) | 月度回顾、判断哪类卡最贵或返工最多时（`pnpm metrics` 自动生成；2026-12-19 手工记录见 `agent-log-2026-12.md`） |
 
 ## 关键约定速查

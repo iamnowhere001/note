@@ -27,11 +27,11 @@
 | 首次同步与实时 | §6.6（879） | ADR-0023、ADR-0026 |
 | 同步边界测试矩阵 | §6.7（885） | `packages/sync/AGENTS.md` |
 | 客户端同步状态机 | §6.8（910） | ADR-0006、ADR-0036、ADR-0037 |
-| 安全、隐私与备份（含智能数据边界） | §7（933） | ADR-0004、`SECURITY.md` |
+| 安全、隐私与备份（含智能数据边界） | §7（933） | ADR-0004、ADR-0051、`SECURITY.md` |
 | 性能与质量目标 | §8（952） | E7、`scripts/verify/budget.mjs` |
 | 里程碑与成本 | §9.1（983）、§9.2（999）、§9.3（1013） | `docs/tasks/README.md`、`ROADMAP.md` |
 | 已确认决策与下一步 | §10（1035） | ADR-0024、ADR-0025、ADR-0026 |
-| 知识库文档（文档区边界、数据/同步、渲染与粘贴、编辑器与写作模式） | §1.1（88）、§3.1（143）、§6.1（649）、§7（933） | `docs/design/knowledge-base-docs.md`、`docs/design/knowledge-base-docs-experience.md`、ADR-0049–0052（已落 0049–0050） |
+| 知识库文档（文档区边界、数据/同步、渲染与粘贴、编辑器与写作模式） | §1.1（88）、§3.1（143）、§6.1（649）、§7（933） | `docs/design/knowledge-base-docs.md`、`docs/design/knowledge-base-docs-experience.md`、ADR-0049–0052（已落 0049–0051） |
 
 ## 历史归档（只读，不再更新）
 
