@@ -104,7 +104,7 @@
 | 新增文案 | `apps/web/src/design/copy.ts`（设置/账号/同步/启动/统计等按职责拆 `design/*Copy.ts`，统一并入/再导出 `COPY`） | `copy.test.ts` 键快照、`copyBoundary.test.ts` 界面层不硬编码中文 |
 | 新增设计令牌 | `apps/web/src/styles/tokens.css` + `design/tokens.ts` 同步 | `tokens.test.ts` 对比度；不得改 11 个不变量色值 |
 | 新增文档 | 放到 `docs/` 对应子目录并在 `docs/README.md` 登记一行 | `pnpm verify:guards`（断链/索引行号） |
-| 新决策 | `docs/adr/0045-*.md`（下一号 `0046`） + `docs/README.md` 登记 | 协议/schema/状态机语义或产品边界变更必须先有 ADR，并同步回写 v3.0；新 ADR 必须独立 `docs(adr):` 提交并先于引用它的实现（commit-msg 守卫校验） |
+| 新决策 | `docs/adr/0046-*.md`（下一号 `0047`） + `docs/README.md` 登记 | 协议/schema/状态机语义或产品边界变更必须先有 ADR，并同步回写 v3.0；新 ADR 必须独立 `docs(adr):` 提交并先于引用它的实现（commit-msg 守卫校验） |
 
 ## 5. 质量门（一条命令：`pnpm verify`）
 
@@ -131,7 +131,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
   │   ├─ deploy.md / release.md          部署与发布
   │   ├─ product/invariants.md           体验不变量 E1–E10 与守卫位置
   │   ├─ design/visual-system.md         视觉系统「纸 · 墨 · 金」与样式文件地图
-  │   ├─ adr/0001…0045                   架构决策记录
+  │   ├─ adr/0001…0046                   架构决策记录
   │   ├─ tasks/README.md + tasks/*.md    任务卡索引（活区 ≤ 3 张）、模板与 `tasks/archive/*.md` 归档
   │   ├─ reports/ · metrics/ · M8-plan.md · ROADMAP.md
   │   └─ archive/                        历史归档（只读）
@@ -187,6 +187,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 | [0043](../adr/0043-stats-recall-section.md) | 统计页「回看」分区：从本机回看事件聚合本周 / 本月的回顾天数、重读张数、回应、漫步步数与练习次数 |
 | [0044](../adr/0044-walk-write-back-and-annotation-cue.md) | 收步写卡（写一张 / 把这一问带回回顾）与单卡批注缓存键并入漫步边线索 |
 | [0045](../adr/0045-map-fallow-and-review-scope.md) | 认知地图荒高地标记、拆出 `MapRegionPanel` 与「把这片当今天的回顾范围」 |
+| [0046](../adr/0046-question-ledger.md) | 问句台账：本机汇总卡内问号与批注一问，回顾里提示旧问句，回应后标记已回应 |
 
 ## 8. 工程配置与依赖治理
 

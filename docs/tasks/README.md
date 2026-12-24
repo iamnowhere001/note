@@ -12,6 +12,7 @@
 | [M62-05](archive/M62-05-stats-recall-section.md) | 统计页「回看」分区（R9） | 已完成 |
 | [M62-06](archive/M62-06-walk-write-back-and-annotation-cue.md) | 收步写卡与单卡批注并入边线索（R6 收尾二） | 已完成 |
 | [M62-07](archive/M62-07-map-fallow-and-review-scope.md) | 地图荒高地标记与设为今天的回顾范围（R7 收尾） | 已完成 |
+| [M62-08](archive/M62-08-question-ledger.md) | 问句台账（R8） | 已完成 |
 | [M0-05](M0-05-deploy-cpu.md) | wrangler 部署模板与真实免费账号 CPU 实测 | 进行中（阻塞：待真实 Cloudflare 账号实测，见 ROADMAP §2） |
 | [M62-01](archive/M62-01-recall-events-and-review-feedback.md) | 回看回路第 1 波：口径对齐、回看事件账本与每日回顾反馈（R1–R3） | 已完成 |
 | [M62-02](archive/M62-02-weekly-cover-and-lesson-bridge.md) | 回看回路第 2 波：每周重读覆盖优先、探索利用桥接语义召回与讲次标签（R4–R5） | 已完成 |
