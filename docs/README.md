@@ -28,7 +28,7 @@
 | 多端同步简化与同步设置页方案（对标 yaf） | [`design/sync-friendliness-plan.md`](design/sync-friendliness-plan.md) | 评审同步设置页产品化、配对链接、协议 v3 简化与部署/初始化体验前 |
 | 「大模型批注」探索与深度设计（含设计哲学与页面落点） | [`design/llm-annotation.md`](design/llm-annotation.md) | 评审或实现大模型批注的定位、交互/视觉、提示词、缓存与分阶段落地前 |
 | 回看回路功能审查与迭代方案（每日回顾 / 每周回顾 / 随机漫步 / 认知地图 / 探索利用 / 统计 的关联与下一阶段） | [`design/recall-loop-review.md`](design/recall-loop-review.md) | 评审或规划六个「看」的入口的职责边界、相互连接、AI 分层与迭代顺序前 |
-| 架构决策记录 | `adr/0001-*.md` … `adr/0044-*.md`（44 篇，逐篇索引见 [`architecture/overview.md`](architecture/overview.md) §7） | 动协议/schema/状态机/搜索/备份/桌面/工程结构/产品边界前必读 |
+| 架构决策记录 | `adr/0001-*.md` … `adr/0045-*.md`（45 篇，逐篇索引见 [`architecture/overview.md`](architecture/overview.md) §7） | 动协议/schema/状态机/搜索/备份/桌面/工程结构/产品边界前必读 |
 | Agent 质量度量 | [`metrics/agent-log.md`](metrics/agent-log.md) | 月度回顾、判断哪类卡最贵或返工最多时（`pnpm metrics` 自动生成；2026-12-19 手工记录见 `agent-log-2026-12.md`） |
 
 ## 关键约定速查
