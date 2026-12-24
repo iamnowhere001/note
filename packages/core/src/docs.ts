@@ -4,7 +4,7 @@
  * 长度按 UTF-16 码元（与 SQLite 文本/Zod string max 一致）。
  */
 import { z } from 'zod';
-import { uuidSchema } from './schemas.ts';
+import { uuidSchema } from './uuid.ts';
 
 /** 限额初值（ADR-0050：spike 实测后再由后续 ADR 微调） */
 export const DOC_LIMITS = {

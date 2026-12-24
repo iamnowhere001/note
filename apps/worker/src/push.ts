@@ -7,6 +7,7 @@
  */
 import { mutationSchema, uuidv7 } from '@note/core';
 import { z } from 'zod';
+import type { DocRow, KbRow } from './docs-rows.ts';
 import { currentCursor, type NoteRow, type RevisionRow, type SettingRow } from './notes.ts';
 import { planBatch, type Prefetched, type PushResultOut } from './push-plan.ts';
 import { LIMITS, MAX_PUSH, nowOf, type Env } from './types.ts';
@@ -52,9 +53,20 @@ async function prefetchBatch(db: Env['DB'], mutations: Array<z.infer<typeof muta
     mutations.filter((m) => m.type === 'note.put' && m.baseRev > 0).map((m) => m.type === 'note.put' ? m.baseRev : 0),
   );
   const attachmentIds = unique(
-    mutations.flatMap((m) => (m.type === 'note.put' ? m.payload.attachmentIds : [])),
+    mutations.flatMap((m) => {
+      if (m.type === 'note.put') return m.payload.attachmentIds;
+      if (m.type === 'doc.put') return m.payload.attachmentIds;
+      return [];
+    }),
   );
   const hasSetting = mutations.some((m) => m.type === 'setting.put');
+  const kbIds = unique(
+    mutations.flatMap((m) => (m.type === 'kb.put' || m.type === 'kb.delete' ? [m.kbId] : [])),
+  );
+  const docIds = unique(
+    mutations.flatMap((m) => (m.type === 'doc.put' || m.type === 'doc.delete' ? [m.docId] : [])),
+  );
+  const deleteKbIds = unique(mutations.flatMap((m) => (m.type === 'kb.delete' ? [m.kbId] : [])));
 
   const mutationResults = new Map<string, string>();
   if (mutationIds.length > 0) {
@@ -91,7 +103,27 @@ async function prefetchBatch(db: Env['DB'], mutations: Array<z.infer<typeof muta
 
   const setting = hasSetting ? await db.prepare('SELECT * FROM settings WHERE id = 1').first<SettingRow>() : null;
 
-  return { mutationResults, notes, revisions, attachments, setting };
+  const kbs = new Map<string, KbRow>();
+  if (kbIds.length > 0) {
+    const ph = kbIds.map(() => '?').join(',');
+    const res = await db.prepare(`SELECT * FROM knowledge_bases WHERE id IN (${ph})`).bind(...kbIds).all<KbRow>();
+    for (const r of res.results) kbs.set(r.id, r);
+  }
+  const docs = new Map<string, DocRow>();
+  if (docIds.length > 0) {
+    const ph = docIds.map(() => '?').join(',');
+    const res = await db.prepare(`SELECT * FROM docs WHERE id IN (${ph})`).bind(...docIds).all<DocRow>();
+    for (const r of res.results) docs.set(r.id, r);
+  }
+  const kbDocs = new Map<string, Set<string>>();
+  if (deleteKbIds.length > 0) {
+    for (const id of deleteKbIds) kbDocs.set(id, new Set());
+    const ph = deleteKbIds.map(() => '?').join(',');
+    const res = await db.prepare(`SELECT id, kb_id FROM docs WHERE kb_id IN (${ph})`).bind(...deleteKbIds).all<{ id: string; kb_id: string }>();
+    for (const r of res.results) kbDocs.get(r.kb_id)?.add(r.id);
+  }
+
+  return { mutationResults, notes, revisions, attachments, setting, kbs, docs, kbDocs };
 }
 
 export async function handlePush(

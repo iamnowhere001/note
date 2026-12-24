@@ -75,6 +75,7 @@ describe('SyncEngine：回收站彻底删除（ADR-0029）', () => {
         if (m.type === 'note.put') {
           return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'applied', note: snap(m.noteId, { content: '原始', rev: 1 }) }], cursor: 1, limits: { push: 20, pull: 50 } } };
         }
+        if (m.type !== 'note.delete') throw new Error('unexpected mutation');
         return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'conflict', note: snap(m.noteId, { content: '另一台设备恢复了', rev: 2 }) }], cursor: 2, limits: { push: 20, pull: 50 } } };
       },
     });

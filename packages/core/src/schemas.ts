@@ -1,16 +1,20 @@
 /** 跨端共享的协议 schema（Zod 单一来源：Worker 校验、客户端类型都由它派生） */
 import { z } from 'zod';
 import { graphemeLength, HARD_LENGTH_LIMIT } from './text.ts';
+import { uuidSchema } from './uuid.ts';
+import { docDeleteMutationSchema, docPutMutationSchema, kbDeleteMutationSchema, kbPutMutationSchema } from './docs.ts';
+
+export { uuidSchema } from './uuid.ts';
 
 export const PROTOCOL_VERSION = 3;
 export const DEFAULT_PUSH_LIMIT = 20;
 export const MAX_PUSH_LIMIT = 50;
 export const DEFAULT_PULL_LIMIT = 50;
 export const MAX_PULL_LIMIT = 100;
-
-export const uuidSchema = z
-  .string()
-  .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, '需要 UUID');
+/** 协议能力声明：请求 entities 缺省等价于 ['note','setting']（旧客户端不声明 kb/doc） */
+export const SYNC_ENTITY_TYPES = ['note', 'setting', 'kb', 'doc'] as const;
+export type SyncEntityType = (typeof SYNC_ENTITY_TYPES)[number];
+export const DEFAULT_SYNC_ENTITIES: readonly SyncEntityType[] = ['note', 'setting'];
 
 export const contentSchema = z
   .string()
@@ -59,6 +63,11 @@ export const mutationSchema = z.discriminatedUnion('type', [
     editSeq: z.number().int().nonnegative().optional(),
     clientAt: z.number().int().nonnegative().optional(),
   }),
+  // 知识库文档域（ADR-0050 / M66-02）：加法接入，PROTOCOL_VERSION 保持 3
+  kbPutMutationSchema,
+  kbDeleteMutationSchema,
+  docPutMutationSchema,
+  docDeleteMutationSchema,
 ]);
 
 export const pushRequestSchema = z.object({
@@ -72,6 +81,7 @@ export const syncRequestSchema = z.object({
   after: z.number().int().nonnegative(),
   limit: z.number().int().positive().max(MAX_PULL_LIMIT).optional(),
   mutations: z.array(mutationSchema).max(MAX_PUSH_LIMIT).optional(),
+  entities: z.array(z.enum(SYNC_ENTITY_TYPES)).optional(),
 });
 
 export type NotePutPayload = z.infer<typeof notePutPayloadSchema>;
@@ -80,7 +90,38 @@ export type MutationInput = z.infer<typeof mutationSchema>;
 export type PushRequest = z.infer<typeof pushRequestSchema>;
 export type SyncRequest = z.infer<typeof syncRequestSchema>;
 
-/** —— 响应侧协议类型（与 Worker 实际返回对齐；客户端 / 引擎共用）—— */
+/** —— 响应侧协议类型（与 Worker 返回对齐；客户端 / 引擎共用）—— */
+
+export interface KbSnapshot {
+  id: string;
+  title: string;
+  description: string;
+  icon: string | null;
+  sortOrder: number;
+  pinned: boolean;
+  createdAt: number;
+  updatedAt: number;
+  deletedAt: number | null;
+  rev: number;
+}
+
+export interface DocSnapshot {
+  id: string;
+  kbId: string;
+  parentId: string | null;
+  title: string;
+  content: string;
+  icon: string | null;
+  sortOrder: number;
+  pinned: boolean;
+  createdAt: number;
+  clientCreatedAt: number;
+  updatedAt: number;
+  deletedAt: number | null;
+  conflictOf: string | null;
+  attachmentIds: string[];
+  rev: number;
+}
 
 export interface NoteSnapshot {
   id: string;
@@ -117,7 +158,9 @@ export interface PushResult {
   mutationId?: string;
   status: PushStatus;
   note?: NoteSnapshot | null;
-  conflictCopy?: NoteSnapshot;
+  kb?: KbSnapshot | null;
+  doc?: DocSnapshot | null;
+  conflictCopy?: NoteSnapshot | DocSnapshot;
   setting?: SettingState | null;
   /** status=missing 时列出服务端缺少的附件 id */
   missing?: string[];
@@ -132,12 +175,14 @@ export interface PushResponse {
 
 export interface PullChange {
   seq: number;
-  entityType: 'note' | 'setting';
+  entityType: SyncEntityType;
   entityId: string;
   op: string;
   rev: number;
   note?: NoteSnapshot;
   setting?: SettingState;
+  kb?: KbSnapshot;
+  doc?: DocSnapshot;
 }
 
 export interface PullResponse {
@@ -171,4 +216,11 @@ export interface SnapshotResponse {
   /** 快照开始时的当前最大 seq：快照应用完毕后从这里继续增量拉取 */
   snapshotCursor: number;
   limits: { push: number; pull: number };
+  /** 能力声明含 kb/doc 时返回：知识库与文档快照分页（含软删墓碑） */
+  knowledgeBases?: KbSnapshot[];
+  docs?: DocSnapshot[];
+  kbNextAfter?: string | null;
+  docsNextAfter?: string | null;
+  hasMoreKb?: boolean;
+  hasMoreDocs?: boolean;
 }

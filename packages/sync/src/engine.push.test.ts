@@ -290,6 +290,7 @@ describe('SyncEngine：本地编辑与 push 状态机', () => {
       onPush(mutations) {
         const m = mutations[0]!;
         if (invalid) return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'invalid', reason: 'payload.content: 正文最多 10000 字' }], cursor: 0, limits: { push: 20, pull: 50 } } };
+        if (m.type !== 'note.put' && m.type !== 'note.delete') throw new Error('unexpected mutation');
         return { status: 200, body: { results: [{ mutationId: m.mutationId, status: 'applied', note: snap(m.noteId, { rev: 1, content: 'ok' }) }], cursor: 1, limits: { push: 20, pull: 50 } } };
       },
     });
@@ -420,6 +421,7 @@ describe('SyncEngine：本地编辑与 push 状态机', () => {
             if (m.type === 'setting.put') {
               return { mutationId: m.mutationId, status: 'applied', setting: { value: m.payload.value, rev: m.baseRev + 1 } };
             }
+            if (m.type !== 'note.put') throw new Error('unexpected mutation');
             return { mutationId: m.mutationId, status: 'applied', note: snap(m.noteId, { rev: 1, content: m.payload.content }) };
           });
           return { status: 200, body: { results, cursor: 6, limits: { push: 20, pull: 50 } } };

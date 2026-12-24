@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 /** UUIDv7（RFC 9562）：时间有序、客户端生成 */
 
 export type RandomBytes = (n: number) => Uint8Array;
@@ -27,3 +29,6 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export function isUuid(s: string): boolean {
   return UUID_RE.test(s);
 }
+
+/** 协议层 UUID 校验（与 uuidv7 共用同一正则，避免 schemas ↔ docs 循环依赖） */
+export const uuidSchema = z.string().regex(UUID_RE, '需要 UUID');

@@ -6,8 +6,9 @@
  * CAS 由 note_revisions(note_id, rev) 主键与 changes UNIQUE(entity_type, entity_id, rev) 保证：
  * 并发写入触发约束错误 → 整批回滚 → 外层重读重裁（≤ 2 次）。
  */
-import { clampCreatedAt, type MutationInput } from '@note/core';
+import { clampCreatedAt, type DocSnapshot, type KbSnapshot, type MutationInput } from '@note/core';
 import { adjudicate, type ExistingNote, type LocalNote, type NoteState } from './adjudicate.ts';
+import type { DocRow, KbRow } from './docs-rows.ts';
 import {
   idsOf,
   snapshotOf,
@@ -17,13 +18,16 @@ import {
   type RevisionRow,
   type SettingRow,
 } from './notes.ts';
+import { planDocDelete, planDocPut, planKbDelete, planKbPut } from './push-plan-docs.ts';
 import type { D1Database, D1PreparedStatement } from './types.ts';
 
 export interface PushResultOut {
   mutationId?: string;
   status: 'applied' | 'merged' | 'conflict' | 'duplicate' | 'gone' | 'missing' | 'invalid' | 'retry';
   note?: NoteSnapshot | null;
-  conflictCopy?: NoteSnapshot;
+  kb?: KbSnapshot | null;
+  doc?: DocSnapshot | null;
+  conflictCopy?: NoteSnapshot | DocSnapshot;
   setting?: { value: Record<string, unknown>; rev: number } | null;
   /** status=missing 时列出服务端缺少的附件 id（ADR-0037） */
   missing?: string[];
@@ -38,6 +42,10 @@ export interface Prefetched {
   revisions: Map<string, RevisionRow>;
   attachments: Set<string>;
   setting: SettingRow | null;
+  kbs: Map<string, KbRow>;
+  docs: Map<string, DocRow>;
+  /** kbId → 库内 docs 行 id 集合（含软删；kb.delete 栅栏判定） */
+  kbDocs: Map<string, Set<string>>;
 }
 
 export interface PlanContext extends Prefetched {
@@ -55,6 +63,11 @@ export interface PlanCtx extends PlanContext {
   setNoteState(id: string, row: NoteRow | null): void;
   getSettingState(): SettingRow | null;
   setSettingState(row: SettingRow | null): void;
+  getKbState(id: string): KbRow | null;
+  setKbState(id: string, row: KbRow | null): void;
+  getDocState(id: string): DocRow | null;
+  setDocState(id: string, row: DocRow | null): void;
+  getKbDocs(kbId: string): Set<string>;
 }
 
 export interface PlanOutcome {
@@ -71,13 +84,28 @@ export function snapshotOrNull(row: NoteRow | null): NoteSnapshot | null {
   return row ? snapshotOf(row) : null;
 }
 
-/** 幂等命中时的回执：setting 回当前设置，其余回当前卡片快照（已不存在则为 null） */
+function kbSnapshotOrNull(row: KbRow | null): KbSnapshot | null {
+  return row ? { id: row.id, title: row.title, description: row.description, icon: row.icon, sortOrder: row.sort_order, pinned: row.pinned === 1, createdAt: row.created_at, updatedAt: row.updated_at, deletedAt: row.deleted_at, rev: row.rev } : null;
+}
+
+function docSnapshotOrNull(row: DocRow | null): DocSnapshot | null {
+  if (!row) return null;
+  return { id: row.id, kbId: row.kb_id, parentId: row.parent_id, title: row.title, content: row.content, icon: row.icon, sortOrder: row.sort_order, pinned: row.pinned === 1, createdAt: row.created_at, clientCreatedAt: row.client_created_at, updatedAt: row.updated_at, deletedAt: row.deleted_at, conflictOf: row.conflict_of, attachmentIds: idsOf(row.attachments_json), rev: row.rev };
+}
+
+/** 幂等命中时的回执：setting 回当前设置，其余回当前实体快照（已不存在则为 null） */
 export function duplicateResult(
   m: MutationInput,
-  ctx: Pick<PlanCtx, 'getNoteState' | 'getSettingState'>,
+  ctx: Pick<PlanCtx, 'getNoteState' | 'getSettingState' | 'getKbState' | 'getDocState'>,
 ): PushResultOut {
   if (m.type === 'setting.put') {
     return { mutationId: m.mutationId, status: 'duplicate', setting: settingValue(ctx.getSettingState()) };
+  }
+  if (m.type === 'kb.put' || m.type === 'kb.delete') {
+    return { mutationId: m.mutationId, status: 'duplicate', kb: kbSnapshotOrNull(ctx.getKbState(m.kbId)) };
+  }
+  if (m.type === 'doc.put' || m.type === 'doc.delete') {
+    return { mutationId: m.mutationId, status: 'duplicate', doc: docSnapshotOrNull(ctx.getDocState(m.docId)) };
   }
   return { mutationId: m.mutationId, status: 'duplicate', note: snapshotOrNull(ctx.getNoteState(m.noteId)) };
 }
@@ -466,6 +494,10 @@ const PLANNERS: Planners = {
   'setting.put': planSettingPut,
   'note.delete': planNoteDelete,
   'note.put': planNotePut,
+  'kb.put': planKbPut,
+  'kb.delete': planKbDelete,
+  'doc.put': planDocPut,
+  'doc.delete': planDocDelete,
 };
 
 /** 单点分发：按 mutation.type 选 planner（表内签名按类型精确收窄，调用处还原为联合入参） */
