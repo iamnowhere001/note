@@ -413,6 +413,44 @@ describe('鉴权 / 文件 / 备份 / 维护 / 账号', () => {
   });
 });
 
+describe('连接令牌下线（ADR-0048）', () => {
+  it('连接令牌与开放接口均返回 404，写请求 Origin 校验不再为 note_pat_ 令牌开例外', async () => {
+    const h = await makeHarness();
+    const owner = await setupOwner(h);
+    const endpoints: Array<[string, string, string | undefined]> = [
+      ['GET', '/api/v1/tokens', undefined],
+      ['POST', '/api/v1/tokens', '{}'],
+      ['DELETE', '/api/v1/tokens/some-id', undefined],
+      ['POST', '/api/v1/capture', JSON.stringify({ text: '卡片' })],
+      ['GET', '/api/v1/notes/recent', undefined],
+    ];
+    for (const [method, path, body] of endpoints) {
+      const res = await h.request(path, { method, token: owner.token, ...(body !== undefined ? { body } : {}) });
+      expect(res.status, `${method} ${path}`).toBe(404);
+    }
+    const patWrite = await h.app.fetch(
+      new Request('https://note.test/api/v1/capture', {
+        method: 'POST',
+        headers: {
+          'x-note-protocol': '3',
+          'content-type': 'application/json',
+          authorization: 'Bearer note_pat_deadbeef',
+        },
+        body: JSON.stringify({ text: '卡片' }),
+      }),
+      h.env,
+    );
+    expect(patWrite.status).toBe(403);
+    const patRead = await h.app.fetch(
+      new Request('https://note.test/api/v1/notes/recent', {
+        headers: { 'x-note-protocol': '3', authorization: 'Bearer note_pat_deadbeef' },
+      }),
+      h.env,
+    );
+    expect(patRead.status).toBe(404);
+  });
+});
+
 describe('通行密钥下线（ADR-0038）', () => {
   it('所有 Passkey 注册、登录与管理接口均返回 404', async () => {
     const h = await makeHarness();

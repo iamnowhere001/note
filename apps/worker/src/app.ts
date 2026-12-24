@@ -35,15 +35,6 @@ import { handleUsage } from './usage.ts';
 import { handlePull } from './pull.ts';
 import { handlePush } from './push.ts';
 import { handleSync } from './sync.ts';
-import {
-  handleCapture,
-  handleCreateToken,
-  handleListTokens,
-  handleRecentNotes,
-  handleRevokeToken,
-  identifyApi,
-  isPatRequest,
-} from './tokens.ts';
 import { APP_VERSION, LIMITS, MIN_PROTOCOL, PROTOCOL, nowOf, type Env } from './types.ts';
 import { errorJson, json } from './util.ts';
 
@@ -130,10 +121,8 @@ export function createApp() {
   });
 
   // 写请求 Origin 校验（v3.0 §5.7）：非 GET 必须来自同源 / Tauri / ALLOWED_ORIGINS，缺失或不符 403
-  // 例外：个人 API Token（Authorization: Bearer note_pat_…，ADR-0012）由脚本/快捷指令显式携带，不是会被浏览器自动附带的 Cookie 会话
   app.use('/api/v1/*', async (c, next) => {
     if (c.req.method === 'GET' || c.req.method === 'HEAD' || c.req.method === 'OPTIONS') return next();
-    if (isPatRequest(c.req.raw)) return next();
     const origin = c.req.header('origin');
     if (!origin || !isAllowedOrigin(origin, c.req.url, c.env)) {
       return json({ error: 'forbidden_origin', message: '请求来源不受信任' }, 403);
@@ -343,29 +332,6 @@ export function createApp() {
 
   // 空间用量（设置页「空间」行，M34-01）
   app.get('/api/v1/usage', requireAuth, async (c) => handleUsage(c.env));
-
-  // 个人 API Token 管理（仅会话鉴权，PAT 不能用于生成/撤销 Token）
-  app.get('/api/v1/tokens', requireAuth, async (c) => handleListTokens(c.env));
-
-  app.post('/api/v1/tokens', requireAuth, async (c) => {
-    const body: unknown = await c.req.json().catch(() => null);
-    return handleCreateToken(c.env, body);
-  });
-
-  app.delete('/api/v1/tokens/:id', requireAuth, async (c) => handleRevokeToken(c.env, c.req.param('id') ?? ''));
-
-  // 开放接口（M7-03 / ADR-0012）：会话或个人 API Token 均可
-  app.post('/api/v1/capture', async (c) => {
-    const identity = await identifyApi(c.env, c.req.raw);
-    if (!identity) return errorJson(401, 'unauthorized', 'Token 无效或已撤销，请重新生成');
-    return handleCapture(c.env, c.req.raw, identity);
-  });
-
-  app.get('/api/v1/notes/recent', async (c) => {
-    const identity = await identifyApi(c.env, c.req.raw);
-    if (!identity) return errorJson(401, 'unauthorized', 'Token 无效或已撤销，请重新生成');
-    return handleRecentNotes(c.env, c.req.query('limit'));
-  });
 
   app.post('/api/v1/maintenance/run', requireAuth, async (c) => {
     return json(await handleMaintenance(c.env));
