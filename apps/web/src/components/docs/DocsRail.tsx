@@ -1,5 +1,5 @@
-/** 知识库左栏（M68-01 / 优化方案 P0-4）：返回总览、知识库切换器、库内搜索（⌘J）、新建文档、首页/目录导航、排序菜单与文档树。 */
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+/** 知识库左栏（M68-01 / 优化方案 P0-4 / M73-01）：返回总览、知识库切换器、库内搜索（⌘J）、新建/导入菜单、首页/目录导航、排序菜单与文档树。 */
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import type { DocsStore, LocalDoc, LocalKb } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash, docsKbHash } from '../../app/router.ts';
@@ -11,7 +11,7 @@ import { ancestorsOf } from '../../domain/docs/tree.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
 import type { DocsTreeUiState } from '../../hooks/useDocsTree.ts';
 import { IconArrowLeft, IconChevron, IconHome, IconList, IconSort } from '../Icon.tsx';
-import { IconPlus } from '../IconDocs.tsx';
+import { IconDocs, IconPlus } from '../IconDocs.tsx';
 import { DocsKbDialog, type KbInfoInput } from './DocsKbDialog.tsx';
 import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';
 import { DocsTree } from './DocsTree.tsx';
@@ -42,6 +42,7 @@ function DocsRailInner({ store, kbs, docs, kb, view, currentDocId, treeState, ac
   const [dialog, setDialog] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const restored = useRef(false);
   const mod = typeof navigator === 'undefined' ? '' : modifierKeyLabel(navigator.platform);
 
@@ -133,6 +134,20 @@ function DocsRailInner({ store, kbs, docs, kb, view, currentDocId, treeState, ac
     }
   };
 
+  const pickMarkdownFiles = () => fileInputRef.current?.click();
+
+  const onMarkdownFilesPicked = (e: ChangeEvent<HTMLInputElement>) => {
+    const picked = Array.from(e.currentTarget.files ?? []);
+    e.currentTarget.value = '';
+    if (picked.length === 0) return;
+    void actions.importMarkdownFiles(kb.id, picked);
+  };
+
+  const newItems: DocsMenuItem[] = [
+    { key: 'doc', label: DOCS_COPY.docsNewDoc, icon: <IconPlus size={14} />, onSelect: createRootDoc },
+    { key: 'import', label: DOCS_COPY.docsImportMarkdown, icon: <IconDocs size={14} />, onSelect: pickMarkdownFiles },
+  ];
+
   const docCount = docs.filter((d) => d.kbId === kb.id && d.deletedAt === null).length;
 
   return (
@@ -187,15 +202,24 @@ function DocsRailInner({ store, kbs, docs, kb, view, currentDocId, treeState, ac
             </span>
           )}
         </label>
-        <button
-          type="button"
-          className="docs-rail-new"
-          aria-label={DOCS_COPY.docsNewDoc}
-          title={DOCS_COPY.docsNewDoc}
-          onClick={createRootDoc}
-        >
-          <IconPlus size={16} />
-        </button>
+        <DocsMenu
+          items={newItems}
+          label={DOCS_COPY.docsNewMenuLabel}
+          menuLabel={DOCS_COPY.docsNewMenuLabel}
+          trigger={<IconPlus size={16} />}
+          triggerClassName="docs-rail-new"
+          width={176}
+        />
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".md,.markdown,text/markdown"
+          multiple
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={onMarkdownFilesPicked}
+        />
       </div>
 
       <nav className="docs-rail-nav" aria-label={DOCS_COPY.docsKbNavLabel}>

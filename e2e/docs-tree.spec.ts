@@ -27,6 +27,7 @@ async function renameDoc(page: Page, oldTitle: string, nextTitle: string): Promi
 
 async function newRootDoc(page: Page): Promise<void> {
   await page.locator('.docs-rail-new').click();
+  await page.getByRole('menu').getByRole('menuitem', { name: DOCS_COPY.docsNewDoc }).click();
   await expect(page).toHaveURL(/#\/docs\/[^/]+\/[^/]+$/);
 }
 
@@ -219,6 +220,7 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     await waitReady(page);
     await createKb(page, '目录库');
     await page.locator('.docs-rail-new').click();
+  await page.getByRole('menu').getByRole('menuitem', { name: DOCS_COPY.docsNewDoc }).click();
     const tree = page.getByRole('tree', { name: DOCS_COPY.docsTreeLabel });
     await renameDoc(page, DOCS_COPY.docsUnnamed, '父文档');
     await page.getByRole('button', { name: DOCS_COPY.docsNodeMenuLabel('父文档') }).click();

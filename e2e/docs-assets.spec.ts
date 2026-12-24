@@ -16,6 +16,7 @@ async function openNewDoc(page: Page, title: string): Promise<void> {
   await dialog.getByRole('button', { name: DOCS_COPY.docsCreate }).click();
   await expect(page).toHaveURL(/#\/docs\/[^/]+$/);
   await page.locator('.docs-rail-new').click();
+  await page.getByRole('menu').getByRole('menuitem', { name: DOCS_COPY.docsNewDoc }).click();
   await expect(page).toHaveURL(/#\/docs\/[^/]+\/[^/]+$/);
   await expect(page.getByRole('heading', { name: DOCS_COPY.docsUnnamed })).toBeVisible();
 }

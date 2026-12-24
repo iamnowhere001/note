@@ -1,9 +1,9 @@
-/** 知识库总览（M68-01 / 设计 §3.1 + 优化方案 P0-1）：常用紧凑入口条（可折叠）+ 全部知识库卡片；过滤、网格/列表切换、拖拽排序、菜单与内联删除确认。 */
+/** 知识库总览（M68-01 / 设计 §3.1 + 优化方案 P0-1）：常用紧凑入口条（可折叠）+ 全部知识库卡片；网格/列表切换、拖拽排序、菜单与内联删除确认。 */
 import { useMemo, useState } from 'react';
 import type { LocalKb } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsKbHash } from '../../app/router.ts';
-import { filterKbs, kbStats, overviewGroups } from '../../domain/docs/kbView.ts';
+import { kbStats, overviewGroups } from '../../domain/docs/kbView.ts';
 import { formatDocTime } from '../../domain/docs/markdown.ts';
 import { readDocsPinnedCollapsed, readDocsViewMode, writeDocsPinnedCollapsed, writeDocsViewMode } from '../../domain/docs/prefs.ts';
 import type { DocsSnapshot } from '../../hooks/useDocsStore.ts';
@@ -145,7 +145,6 @@ function KbCard({
 }
 
 export function DocsOverview({ store, snap, actions, onNavigate }: Props) {
-  const [query, setQuery] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => (readDocsViewMode(store) === 'list' ? 'list' : 'grid'));
   const [pinnedCollapsed, setPinnedCollapsed] = useState(() => readDocsPinnedCollapsed(store));
   const [dialog, setDialog] = useState<null | { mode: 'create' } | { mode: 'edit'; kb: LocalKb }>(null);
@@ -159,9 +158,6 @@ export function DocsOverview({ store, snap, actions, onNavigate }: Props) {
     [groups.all, snap.docs],
   );
   const allIds = useMemo(() => groups.all.map((k) => k.id), [groups.all]);
-  const pinnedShown = filterKbs(groups.pinned, query);
-  const allShown = filterKbs(groups.all, query);
-  const filtering = query.trim().length > 0;
   const empty = groups.all.length === 0;
 
   const switchMode = (mode: 'grid' | 'list') => {
@@ -236,7 +232,7 @@ export function DocsOverview({ store, snap, actions, onNavigate }: Props) {
     );
   };
 
-  const pinnedOpen = filtering || !pinnedCollapsed;
+  const pinnedOpen = !pinnedCollapsed;
 
   return (
     <div className="docs-overview">
@@ -252,22 +248,6 @@ export function DocsOverview({ store, snap, actions, onNavigate }: Props) {
       </header>
 
       <div className="docs-overview-tools">
-        <label className="docs-filter">
-          <span className="sr-only">{DOCS_COPY.docsFilterLabel}</span>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={DOCS_COPY.docsFilterPlaceholder}
-            aria-label={DOCS_COPY.docsFilterLabel}
-            className="field docs-filter-input"
-          />
-          {filtering ? (
-            <button type="button" className="docs-filter-clear" onClick={() => setQuery('')}>
-              {DOCS_COPY.docsFilterClear}
-            </button>
-          ) : null}
-        </label>
         <div className="docs-view-toggle" role="group" aria-label={DOCS_COPY.docsMore}>
           <button
             type="button"
@@ -296,34 +276,25 @@ export function DocsOverview({ store, snap, actions, onNavigate }: Props) {
             {DOCS_COPY.docsNewKb}
           </button>
         </div>
-      ) : filtering && pinnedShown.length === 0 && allShown.length === 0 ? (
-        <div className="docs-empty" role="status">
-          <div className="docs-empty-title">{DOCS_COPY.docsFilterEmpty}</div>
-          <button type="button" className="btn btn-line btn-sm" onClick={() => setQuery('')}>
-            {DOCS_COPY.docsFilterClear}
-          </button>
-        </div>
       ) : (
         <>
-          {pinnedShown.length > 0 ? (
+          {groups.pinned.length > 0 ? (
             <section className="docs-section" aria-label={DOCS_COPY.docsPinnedGroup}>
               <div className="docs-section-head">
                 <h2 className="docs-section-title">{DOCS_COPY.docsPinnedGroup}</h2>
-                {!filtering ? (
-                  <button
-                    type="button"
-                    className="docs-section-toggle"
-                    aria-expanded={pinnedOpen}
-                    aria-controls="docs-pinned-strip"
-                    onClick={togglePinned}
-                  >
-                    {DOCS_COPY.docsKbPinnedToggle(pinnedCollapsed)}
-                  </button>
-                ) : null}
+                <button
+                  type="button"
+                  className="docs-section-toggle"
+                  aria-expanded={pinnedOpen}
+                  aria-controls="docs-pinned-strip"
+                  onClick={togglePinned}
+                >
+                  {DOCS_COPY.docsKbPinnedToggle(pinnedCollapsed)}
+                </button>
               </div>
               <div id="docs-pinned-strip" className="docs-kb-strip" hidden={!pinnedOpen}>
                 {pinnedOpen
-                  ? pinnedShown.map((kb) => (
+                  ? groups.pinned.map((kb) => (
                       <KbPinnedItem
                         key={`pin-${kb.id}`}
                         kb={kb}
@@ -342,7 +313,7 @@ export function DocsOverview({ store, snap, actions, onNavigate }: Props) {
           ) : null}
           <section className="docs-section" aria-label={DOCS_COPY.docsAllGroup}>
             <h2 className="docs-section-title">{DOCS_COPY.docsAllGroup}</h2>
-            <div className={`docs-kb-grid is-${viewMode}`}>{allShown.map((kb) => renderCard(kb))}</div>
+            <div className={`docs-kb-grid is-${viewMode}`}>{groups.all.map((kb) => renderCard(kb))}</div>
           </section>
         </>
       )}

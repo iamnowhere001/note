@@ -4,6 +4,7 @@ import { uuidv7, type DocIcon } from '@note/core';
 import type { LocalDoc, LocalKb } from '@note/sync';
 import { DOCS_COPY } from '../design/docsCopy.ts';
 import { createDoc, createKb, restoreDoc, restoreKb, softDeleteDoc, softDeleteKb, updateDoc, updateKb } from '../domain/docs/localActions.ts';
+import { planMarkdownImport, type MarkdownSkipReason } from '../domain/docs/importMarkdown.ts';
 import { displayedOrderPatches, visibleKbs, type DocsSortKey } from '../domain/docs/kbView.ts';
 import { siblingsOf, resolveDrop, type DropPosition, type MoveReject } from '../domain/docs/tree.ts';
 import {
@@ -20,6 +21,12 @@ import { docsDocHash } from '../app/router.ts';
 import type { WebNoteStore } from '../store/web-store.ts';
 
 export type DocsToast = (message: string, actionLabel?: string, action?: () => void) => void;
+
+/** 批量导入文件的最小读取接口（组件传 File；单测可传任意带 arrayBuffer 的对象） */
+export interface PickedMarkdownFile {
+  name: string;
+  arrayBuffer(): Promise<ArrayBuffer>;
+}
 
 export interface KbInfoInput {
   title: string;
@@ -216,6 +223,35 @@ export function useDocsActions(store: WebNoteStore, showToast: DocsToast, refres
     [showToast],
   );
 
+  const importMarkdownFiles = useCallback(
+    async (kbId: string, files: readonly PickedMarkdownFile[]) => {
+      if (files.length === 0) return;
+      let created = 0;
+      try {
+        const uploads = [];
+        for (const file of files) uploads.push({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) });
+        const plan = planMarkdownImport(uploads);
+        for (const doc of plan.docs) {
+          createDoc(store, { kbId, parentId: null, title: doc.title, content: doc.content }, { newId: uuidv7 });
+          created += 1;
+        }
+        if (created > 0) done();
+        const skipped: Record<MarkdownSkipReason, number> = { unsupported: 0, encoding: 0, 'too-large': 0 };
+        for (const item of plan.skipped) skipped[item.reason] += 1;
+        const reasons: string[] = [];
+        if (skipped.unsupported > 0) reasons.push(DOCS_COPY.docsImportSkipType(skipped.unsupported));
+        if (skipped.encoding > 0) reasons.push(DOCS_COPY.docsImportSkipEncoding(skipped.encoding));
+        if (skipped['too-large'] > 0) reasons.push(DOCS_COPY.docsImportSkipTooLarge(skipped['too-large']));
+        const head = created > 0 ? DOCS_COPY.docsImportDone(created) : DOCS_COPY.docsImportNone;
+        showToast(reasons.length > 0 ? `${head}；${DOCS_COPY.docsImportSkippedPrefix}${reasons.join('、')}` : head);
+      } catch {
+        if (created > 0) done();
+        showToast(DOCS_COPY.docsImportFailed);
+      }
+    },
+    [done, showToast, store],
+  );
+
   return useMemo(
     () => ({
       createKbWithInfo,
@@ -225,6 +261,7 @@ export function useDocsActions(store: WebNoteStore, showToast: DocsToast, refres
       moveKb,
       deleteKb: undoSofDeleteKb,
       createDocIn,
+      importMarkdownFiles,
       renameDoc,
       pinDoc,
       setDocIcon,
@@ -240,6 +277,7 @@ export function useDocsActions(store: WebNoteStore, showToast: DocsToast, refres
       createKbWithInfo,
       deleteDoc,
       dropDoc,
+      importMarkdownFiles,
       moveDocTo,
       moveKb,
       pinDoc,
