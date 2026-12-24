@@ -589,7 +589,8 @@ describe('原图查看器文案', () => {
 
 describe('学习模块文案模板', () => {
   it('进度、讲次、练习时长与体检文案说人话', () => {
-    expect(COPY.navLearn).toBe('学习');
+    expect(COPY.navLearn).toBe('探索利用');
+    expect(COPY.learnCoverTitle).toBe('学习');
     expect(COPY.learnQuote).toBe('我们塑造了工具，工具也塑造了我们。');
     expect(learnReadMeta(2, 9)).toBe('已读 2 / 9');
     expect(learnPracticeMeta(1, 9)).toBe('练过 1 / 9');

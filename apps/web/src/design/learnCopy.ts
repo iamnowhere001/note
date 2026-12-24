@@ -1,7 +1,8 @@
 /** 学习模块界面文案：并入 copy.ts 的 COPY（COPY 仍是界面文案唯一出口；拆文件只为守住单文件 ≤ 600 行）。 */
 
 export const LEARN_COPY = {
-  navLearn: '学习',
+  navLearn: '探索利用',
+  learnCoverTitle: '学习',
   learnQuote: '我们塑造了工具，工具也塑造了我们。',
   learnStart: '从第一讲开始',
   learnContinue: '继续读',
