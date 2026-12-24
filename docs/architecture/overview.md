@@ -196,6 +196,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 | [0051](../adr/0051-knowledge-base-docs-render-paste.md) | 文档渲染管线与安全边界：`unified/remark → mdast → React`、无 `dangerouslySetInnerHTML`、URL 白名单与原始 HTML 降级、外链图点击加载；HTML→白名单→mdast→Markdown 粘贴（`⌘⇧V` 纯文本退路）、三 MIME 复制、恶意样本回归门 |
 | [0052](../adr/0052-knowledge-base-docs-editor-writing.md) | 编辑器选型与保真契约、写作模式与本机历史：Milkdown 核心自绘 UI + CodeMirror 6、golden 语料与 `preserveSource`、chunk 预算；专注/打字机/段落聚焦、查找替换与快捷键作用域（`⌘/` 不加速查）、历史 diff/命名/恢复、树撤销与排序偏好 |
 | [0053](../adr/0053-unified-icon-palette.md) | 统一应用图标字典：`DOC_ICONS` 扩至 48 个预设白名单（兼容加值扩展），与标签共用同一字典与 `IconPicker`；标签保留自定义输入，知识库/文档仅预设 |
+| [0054](../adr/0054-docs-db-index-and-cleanup-optimization.md) | 文档域数据库优化：重建服务端/本地知识库·文档·附件 GC 索引并删除未命中索引；账号注销清理文档表、用量计入文档；本地文档历史按 bytes 列与增量裁剪优化写入 |
 
 ## 8. 工程配置与依赖治理
 
