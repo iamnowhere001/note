@@ -1,0 +1,146 @@
+/** 知识库页壳（M68-01）：左栏文档树 + 主区（首页/目录/文档）+ 窄屏抽屉 + 移动到…对话框。 */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { LocalDoc } from '@note/sync';
+import { DOCS_COPY } from '../../design/docsCopy.ts';
+import { docsKbHash } from '../../app/router.ts';
+import { useDocsSnapshot } from '../../hooks/useDocsStore.ts';
+import { useDocsTree } from '../../hooks/useDocsTree.ts';
+import { useNotesSnapshot } from '../../hooks/useNotesSnapshot.ts';
+import type { DocsActions } from '../../hooks/useDocsActions.ts';
+import type { WebNoteStore } from '../../store/web-store.ts';
+import { IconMenu } from '../Icon.tsx';
+import { DocMoveDialog } from './DocMoveDialog.tsx';
+import { DocPage } from './DocPage.tsx';
+import { DocsRail } from './DocsRail.tsx';
+import { KbHome } from './KbHome.tsx';
+import { KbToc } from './KbToc.tsx';
+
+interface Props {
+  store: WebNoteStore;
+  version: number;
+  kbId: string;
+  docId: string | null;
+  heading: string | null;
+  view: 'home' | 'toc' | 'doc';
+  actions: DocsActions;
+  onNavigate: (hash: string) => void;
+}
+
+export function KbPage({ store, version, kbId, docId, heading, view, actions, onNavigate }: Props) {
+  const snap = useDocsSnapshot(store, version);
+  const notes = useNotesSnapshot(store, version);
+  const treeState = useDocsTree(store, kbId);
+  const [moveDoc, setMoveDoc] = useState<LocalDoc | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerBtnRef = useRef<HTMLButtonElement>(null);
+
+  const kb = snap.kbs.find((k) => k.id === kbId) ?? null;
+
+  useEffect(() => {
+    setDrawerOpen(false);
+  }, [docId, view, kbId]);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault();
+        setDrawerOpen(false);
+        window.requestAnimationFrame(() => drawerBtnRef.current?.focus({ preventScroll: true }));
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [drawerOpen]);
+
+  const closeDrawer = useCallback(() => {
+    setDrawerOpen(false);
+    window.requestAnimationFrame(() => drawerBtnRef.current?.focus({ preventScroll: true }));
+  }, []);
+
+  if (!kb || kb.deletedAt !== null) return null;
+
+  const doc = docId === null ? null : (snap.docs.find((d) => d.id === docId) ?? null);
+  let main = null;
+  if (view === 'doc') {
+    if (doc && doc.deletedAt === null) {
+      main = (
+        <DocPage
+          key={`${kb.id}:${doc.id}`}
+          store={store}
+          kb={kb}
+          kbs={snap.kbs}
+          doc={doc}
+          docs={snap.docs}
+          notes={notes}
+          heading={heading}
+          actions={actions}
+          onNavigate={onNavigate}
+          onOpenMove={setMoveDoc}
+        />
+      );
+    } else {
+      const deleted = doc !== null && doc.deletedAt !== null;
+      main = (
+        <div className="docs-state" role="status">
+          <div className="docs-state-title">{deleted ? DOCS_COPY.docsDeletedTitle : DOCS_COPY.docsMissingTitle}</div>
+          <p>{deleted ? DOCS_COPY.docsDeletedBody : DOCS_COPY.docsMissingBody}</p>
+          <button type="button" className="btn" onClick={() => onNavigate(docsKbHash(kb.id))}>
+            {DOCS_COPY.docsBackHome}
+          </button>
+        </div>
+      );
+    }
+  } else if (view === 'toc') {
+    main = <KbToc kb={kb} docs={snap.docs} onNavigate={onNavigate} />;
+  } else {
+    main = <KbHome kb={kb} docs={snap.docs} actions={actions} onNavigate={onNavigate} />;
+  }
+
+  const allDocs = snap.docs;
+
+  return (
+    <div className={`docs-kb-page${drawerOpen ? ' is-drawer-open' : ''}`}>
+      <aside className="docs-rail" id="docs-rail" aria-label={DOCS_COPY.docsRailLabel}>
+        <DocsRail
+          key={kb.id}
+          store={store}
+          kbs={snap.kbs}
+          docs={allDocs}
+          kb={kb}
+          view={view}
+          currentDocId={docId}
+          treeState={treeState}
+          actions={actions}
+          onNavigate={onNavigate}
+          onOpenMove={setMoveDoc}
+        />
+      </aside>
+      {drawerOpen ? <div className="docs-rail-scrim" onClick={closeDrawer} aria-hidden="true" /> : null}
+      <div className="docs-kb-main">
+        <button
+          ref={drawerBtnRef}
+          type="button"
+          className="docs-icon-btn docs-drawer-btn"
+          aria-label={DOCS_COPY.docsOpenTree}
+          aria-controls="docs-rail"
+          aria-expanded={drawerOpen}
+          onClick={() => setDrawerOpen(true)}
+        >
+          <IconMenu size={18} />
+        </button>
+        {main}
+      </div>
+      {moveDoc ? (
+        <DocMoveDialog
+          store={store}
+          doc={moveDoc}
+          kbs={snap.kbs}
+          docs={snap.docs}
+          actions={actions}
+          onClose={() => setMoveDoc(null)}
+        />
+      ) : null}
+    </div>
+  );
+}

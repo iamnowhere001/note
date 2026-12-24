@@ -1,0 +1,331 @@
+/** 知识库总览（M68-01 / 设计 §3.1）：常用（置顶）+ 全部知识库；过滤、网格/列表切换、拖拽排序、菜单与内联删除确认。 */
+import { useMemo, useState } from 'react';
+import type { LocalKb } from '@note/sync';
+import { DOCS_COPY } from '../../design/docsCopy.ts';
+import { docsKbHash } from '../../app/router.ts';
+import { filterKbs, kbStats, overviewGroups } from '../../domain/docs/kbView.ts';
+import { formatDocTime } from '../../domain/docs/markdown.ts';
+import { readDocsViewMode, writeDocsViewMode } from '../../domain/docs/prefs.ts';
+import type { DocsSnapshot } from '../../hooks/useDocsStore.ts';
+import type { DocsActions } from '../../hooks/useDocsActions.ts';
+import type { WebNoteStore } from '../../store/web-store.ts';
+import { IconEdit, IconPin, IconTrash } from '../Icon.tsx';
+import { IconPlus } from '../IconDocs.tsx';
+import { DocsKbDialog, type KbInfoInput } from './DocsKbDialog.tsx';
+import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';
+
+interface Props {
+  store: WebNoteStore;
+  snap: DocsSnapshot;
+  actions: DocsActions;
+  onNavigate: (hash: string) => void;
+}
+
+interface CardProps {
+  kb: LocalKb;
+  docCount: number;
+  updatedAt: number | null;
+  viewMode: 'grid' | 'list';
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  confirming: boolean;
+  dragging: boolean;
+  dropTarget: boolean;
+  onOpen: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  onAskDelete: () => void;
+  onCancelDelete: () => void;
+  onConfirmDelete: () => void;
+  onTogglePin: () => void;
+  onMove: (delta: -1 | 1) => void;
+  onDragStart: () => void;
+  onDragEnter: () => void;
+  onDragEnd: () => void;
+  onDrop: () => void;
+}
+
+function KbCard({
+  kb,
+  docCount,
+  updatedAt,
+  viewMode,
+  canMoveUp,
+  canMoveDown,
+  confirming,
+  dragging,
+  dropTarget,
+  onOpen,
+  onEdit,
+  onDelete,
+  onAskDelete,
+  onCancelDelete,
+  onConfirmDelete,
+  onTogglePin,
+  onMove,
+  onDragStart,
+  onDragEnter,
+  onDragEnd,
+  onDrop,
+}: CardProps) {
+  const href = docsKbHash(kb.id);
+  const items: DocsMenuItem[] = [
+    {
+      key: 'pin',
+      label: kb.pinned ? DOCS_COPY.docsUnpin : DOCS_COPY.docsPin,
+      icon: <IconPin size={15} />,
+      onSelect: onTogglePin,
+    },
+    { key: 'edit', label: DOCS_COPY.docsEditInfo, icon: <IconEdit size={15} />, onSelect: onEdit },
+    { key: 'up', label: DOCS_COPY.docsMoveUp, disabled: !canMoveUp, onSelect: () => onMove(-1) },
+    { key: 'down', label: DOCS_COPY.docsMoveDown, disabled: !canMoveDown, onSelect: () => onMove(1) },
+    { key: 'delete', label: DOCS_COPY.docsDelete, icon: <IconTrash size={15} />, danger: true, onSelect: onAskDelete },
+  ];
+  return (
+    <article
+      className={`docs-kb-card is-${viewMode}${dragging ? ' is-dragging' : ''}${dropTarget ? ' is-drop-target' : ''}`}
+      draggable={!confirming}
+      onDragStart={(e) => {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', kb.id);
+        onDragStart();
+      }}
+      onDragOver={(e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+      }}
+      onDragEnter={onDragEnter}
+      onDrop={(e) => {
+        e.preventDefault();
+        onDrop();
+      }}
+      onDragEnd={onDragEnd}
+    >
+      <a
+        href={href}
+        className="docs-kb-card-link"
+        onClick={(e) => {
+          e.preventDefault();
+          onOpen();
+        }}
+      >
+        <span className="docs-kb-card-icon" aria-hidden="true">
+          {kb.icon ?? kb.title.slice(0, 1) ?? '·'}
+        </span>
+        <span className="docs-kb-card-body">
+          <span className="docs-kb-card-name">
+            {kb.title}
+            {kb.pinned ? <span className="docs-kb-badge">{DOCS_COPY.docsPinnedBadge}</span> : null}
+          </span>
+          {kb.description.length > 0 ? <span className="docs-kb-card-desc">{kb.description}</span> : null}
+          <span className="docs-kb-card-meta">
+            <span>{DOCS_COPY.docsKbDocCount(docCount)}</span>
+            <span className="docs-meta-sep" aria-hidden="true">
+              ·
+            </span>
+            <span>{updatedAt === null ? DOCS_COPY.docsKbNoUpdate : DOCS_COPY.docsKbUpdatedAt(formatDocTime(updatedAt))}</span>
+          </span>
+        </span>
+      </a>
+      <DocsMenu items={items} label={DOCS_COPY.docsMenuLabel(kb.title)} menuLabel={DOCS_COPY.docsMore} />
+      {confirming ? (
+        <div className="docs-inline-confirm" role="alertdialog" aria-label={DOCS_COPY.docsKbDeleteConfirm(docCount)}>
+          <p>{DOCS_COPY.docsKbDeleteConfirm(docCount)}</p>
+          <div className="docs-inline-confirm-actions">
+            <button type="button" className="btn btn-line btn-sm" autoFocus onClick={onCancelDelete}>
+              {DOCS_COPY.docsCancel}
+            </button>
+            <button type="button" className="btn btn-sm btn-danger" onClick={onConfirmDelete}>
+              {DOCS_COPY.docsConfirmDelete}
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {!confirming ? (
+        <button type="button" className="docs-icon-btn docs-kb-card-del" aria-label={`${DOCS_COPY.docsDelete} ${kb.title}`} onClick={onDelete}>
+          <IconTrash size={15} />
+        </button>
+      ) : null}
+    </article>
+  );
+}
+
+export function DocsOverview({ store, snap, actions, onNavigate }: Props) {
+  const [query, setQuery] = useState('');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => (readDocsViewMode(store) === 'list' ? 'list' : 'grid'));
+  const [dialog, setDialog] = useState<null | { mode: 'create' } | { mode: 'edit'; kb: LocalKb }>(null);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [overId, setOverId] = useState<string | null>(null);
+
+  const groups = useMemo(() => overviewGroups(snap.kbs), [snap.kbs]);
+  const statsByKb = useMemo(
+    () => new Map(groups.all.map((k) => [k.id, kbStats(snap.docs, k.id)])),
+    [groups.all, snap.docs],
+  );
+  const allIds = useMemo(() => groups.all.map((k) => k.id), [groups.all]);
+  const pinnedShown = filterKbs(groups.pinned, query);
+  const allShown = filterKbs(groups.all, query);
+  const filtering = query.trim().length > 0;
+  const empty = groups.all.length === 0;
+
+  const switchMode = (mode: 'grid' | 'list') => {
+    setViewMode(mode);
+    writeDocsViewMode(store, mode === 'list' ? 'list' : 'tree');
+  };
+
+  const submitDialog = (input: KbInfoInput) => {
+    if (dialog?.mode === 'edit') {
+      actions.saveKbInfo(dialog.kb.id, input);
+      setDialog(null);
+      return;
+    }
+    const created = actions.createKbWithInfo(input);
+    setDialog(null);
+    onNavigate(docsKbHash(created.id));
+  };
+
+  const dropOn = (targetId: string) => {
+    if (!dragId || dragId === targetId) return;
+    const next = allIds.filter((id) => id !== dragId);
+    const at = next.indexOf(targetId);
+    if (at < 0) return;
+    next.splice(at, 0, dragId);
+    actions.reorderKbs(next);
+  };
+
+  const renderCard = (kb: LocalKb) => {
+    const stats = statsByKb.get(kb.id);
+    return (
+      <KbCard
+        key={`${kb.pinned ? 'pin' : 'all'}-${kb.id}`}
+        kb={kb}
+        docCount={stats?.docCount ?? 0}
+        updatedAt={stats?.updatedAt ?? null}
+        viewMode={viewMode}
+        canMoveUp={allIds.indexOf(kb.id) > 0}
+        canMoveDown={allIds.indexOf(kb.id) < allIds.length - 1}
+        confirming={confirmId === kb.id}
+        dragging={dragId === kb.id}
+        dropTarget={overId === kb.id && dragId !== null && dragId !== kb.id}
+        onOpen={() => onNavigate(docsKbHash(kb.id))}
+        onEdit={() => setDialog({ mode: 'edit', kb })}
+        onDelete={() => setConfirmId(kb.id)}
+        onAskDelete={() => setConfirmId(kb.id)}
+        onCancelDelete={() => setConfirmId(null)}
+        onConfirmDelete={() => {
+          setConfirmId(null);
+          actions.deleteKb(kb);
+        }}
+        onTogglePin={() => actions.pinKb(kb.id, !kb.pinned)}
+        onMove={(delta) => actions.moveKb(kb.id, delta)}
+        onDragStart={() => setDragId(kb.id)}
+        onDragEnter={() => setOverId(kb.id)}
+        onDragEnd={() => {
+          setDragId(null);
+          setOverId(null);
+        }}
+        onDrop={() => {
+          dropOn(kb.id);
+          setDragId(null);
+          setOverId(null);
+        }}
+      />
+    );
+  };
+
+  return (
+    <div className="docs-overview">
+      <header className="docs-overview-head">
+        <div>
+          <h1 className="docs-overview-title">{DOCS_COPY.docsOverviewTitle}</h1>
+          <p className="docs-overview-sub">{DOCS_COPY.docsOverviewSub}</p>
+        </div>
+        <button type="button" className="btn btn-primary btn-sm" onClick={() => setDialog({ mode: 'create' })}>
+          <IconPlus size={14} />
+          {DOCS_COPY.docsNewKb}
+        </button>
+      </header>
+
+      <div className="docs-overview-tools">
+        <label className="docs-filter">
+          <span className="sr-only">{DOCS_COPY.docsFilterLabel}</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={DOCS_COPY.docsFilterPlaceholder}
+            aria-label={DOCS_COPY.docsFilterLabel}
+            className="field docs-filter-input"
+          />
+          {filtering ? (
+            <button type="button" className="docs-filter-clear" onClick={() => setQuery('')}>
+              {DOCS_COPY.docsFilterClear}
+            </button>
+          ) : null}
+        </label>
+        <div className="docs-view-toggle" role="group" aria-label={DOCS_COPY.docsMore}>
+          <button
+            type="button"
+            className={`docs-view-btn${viewMode === 'grid' ? ' is-active' : ''}`}
+            aria-pressed={viewMode === 'grid'}
+            onClick={() => switchMode('grid')}
+          >
+            {DOCS_COPY.docsViewGrid}
+          </button>
+          <button
+            type="button"
+            className={`docs-view-btn${viewMode === 'list' ? ' is-active' : ''}`}
+            aria-pressed={viewMode === 'list'}
+            onClick={() => switchMode('list')}
+          >
+            {DOCS_COPY.docsViewList}
+          </button>
+        </div>
+      </div>
+
+      {empty ? (
+        <div className="docs-empty">
+          <div className="docs-empty-title">{DOCS_COPY.docsKbEmptyTitle}</div>
+          <p>{DOCS_COPY.docsKbEmptyBody}</p>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => setDialog({ mode: 'create' })}>
+            {DOCS_COPY.docsNewKb}
+          </button>
+        </div>
+      ) : filtering && pinnedShown.length === 0 && allShown.length === 0 ? (
+        <div className="docs-empty" role="status">
+          <div className="docs-empty-title">{DOCS_COPY.docsFilterEmpty}</div>
+          <button type="button" className="btn btn-line btn-sm" onClick={() => setQuery('')}>
+            {DOCS_COPY.docsFilterClear}
+          </button>
+        </div>
+      ) : (
+        <>
+          {pinnedShown.length > 0 ? (
+            <section className="docs-section" aria-label={DOCS_COPY.docsPinnedGroup}>
+              <h2 className="docs-section-title">{DOCS_COPY.docsPinnedGroup}</h2>
+              <div className={`docs-kb-grid is-${viewMode}`}>{pinnedShown.map((kb) => renderCard(kb))}</div>
+            </section>
+          ) : null}
+          <section className="docs-section" aria-label={DOCS_COPY.docsAllGroup}>
+            <h2 className="docs-section-title">{DOCS_COPY.docsAllGroup}</h2>
+            <div className={`docs-kb-grid is-${viewMode}`}>{allShown.map((kb) => renderCard(kb))}</div>
+          </section>
+        </>
+      )}
+
+      {dialog ? (
+        <DocsKbDialog
+          mode={dialog.mode}
+          initial={
+            dialog.mode === 'edit'
+              ? { title: dialog.kb.title, description: dialog.kb.description, icon: dialog.kb.icon }
+              : undefined
+          }
+          onClose={() => setDialog(null)}
+          onSubmit={submitDialog}
+        />
+      ) : null}
+    </div>
+  );
+}
