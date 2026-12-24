@@ -33,7 +33,7 @@ import {
   syncProgressLabel,
   syncRevokeCurrentConfirm,
 } from './settingsCopy.ts';
-import { accountLastUsed, passwordNeedMore } from './accountSecurityCopy.ts';
+import { passwordNeedMore } from './accountSecurityCopy.ts';
 
 describe('设置文案辅助', () => {
   it('连接信息文件只含地址、邮箱与协议，不含任何密钥/密码', () => {
@@ -168,13 +168,7 @@ describe('设置文案辅助', () => {
     expect(syncProgressLabel(10, -1)).toBe('已推 10 条 · 剩余 0 条');
   });
 
-  it('账号与安全：密码还差位数与相对使用时间', () => {
+  it('账号与安全：密码还差位数提示', () => {
     expect(passwordNeedMore(4)).toBe('还差 4 位（至少 12 位）');
-    const now = 10_000_000;
-    expect(accountLastUsed(null, now)).toBe('从未使用');
-    expect(accountLastUsed(now - 20_000, now)).toBe('最近使用：刚刚');
-    expect(accountLastUsed(now - 5 * 60_000, now)).toBe('最近使用：5 分钟前');
-    expect(accountLastUsed(now - 3 * 3_600_000, now)).toBe('最近使用：3 小时前');
-    expect(accountLastUsed(now - 2 * 86_400_000, now)).toBe('最近使用：2 天前');
   });
 });

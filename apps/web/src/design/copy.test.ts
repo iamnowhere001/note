@@ -253,8 +253,6 @@ const REQUIRED_KEYS = [
   'reviewDoneTags',
   'reviewEmptyNoNotes',
   'reviewEmptyScope',
-  'apiTokensGroup',
-  'apiTokenHint',
   'captureVoiceButton',
   'captureVoiceFallback',
   'relatedButton',

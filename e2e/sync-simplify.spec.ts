@@ -92,7 +92,6 @@ test.describe('同步 · 简化账号与设置', () => {
           freeTierNote: '按 Cloudflare D1 免费层约 5 GB 估算',
         });
       }
-      if (path === '/api/v1/tokens') return json(route, { tokens: [] });
       if (path === '/api/v1/sync/pull') {
         return json(route, { changes: [], nextCursor: 0, hasMore: false, minCursor: 0, limits: { push: 50, pull: 50 } });
       }
@@ -112,10 +111,10 @@ test.describe('同步 · 简化账号与设置', () => {
     await expect(advanced).not.toHaveAttribute('open', '');
     await expect(dialog.getByText(/Worker · D1/).first()).toBeHidden();
 
-    // 账号与安全：默认只有入口，不直接摊开表单与令牌
+    // 账号与安全：默认只有入口，不直接摊开表单；连接令牌已下线（ADR-0048）
     const account = dialog.locator('#settings-account-security');
     await expect(account.getByLabel('新密码（至少 12 位）')).toHaveCount(0);
-    await expect(account.getByLabel('令牌名称')).toHaveCount(0);
+    await expect(account.locator('summary', { hasText: '连接令牌' })).toHaveCount(0);
     await expect(account.getByLabel('输入当前密码以确认删除')).toHaveCount(0);
     await expect(account.getByRole('button', { name: '修改密码' })).toBeVisible();
     await expect(account.getByRole('button', { name: '删除账号…' })).toBeVisible();

@@ -1243,34 +1243,6 @@
     border-top: 1px solid var(--line-hair);
   }
 
-  .settings-fresh {
-    display: grid;
-    gap: 10px;
-    padding: 14px 18px 16px;
-    background: color-mix(in srgb, var(--accent) 5%, var(--surface));
-  }
-
-  .settings-card > .settings-row + .settings-fresh,
-  .settings-card > .settings-fresh + .settings-row,
-  .settings-card > .settings-fresh + .settings-empty {
-    border-top: 1px solid var(--line-hair);
-  }
-
-  .settings-fresh-title {
-    margin: 0;
-    font-size: 12.5px;
-    font-weight: 500;
-    line-height: 1.6;
-    color: var(--ink);
-  }
-
-  .settings-fresh .field {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12px;
-    letter-spacing: 0.01em;
-    min-height: 38px;
-  }
-
   .settings-form-foot {
     display: flex;
     flex-wrap: wrap;
@@ -2886,10 +2858,6 @@
       padding: 10px 15px 11px;
     }
 
-    .settings-fresh {
-      padding: 13px 15px 15px;
-    }
-
     .settings-keys {
       justify-content: flex-start;
     }
@@ -3133,7 +3101,7 @@
     }
   }
 
-  /* ---------- 同步 · 可展开的次级设置（连接设置 / 连接信息与用量 / 连接令牌） ---------- */
+  /* ---------- 同步 · 可展开的次级设置（连接设置 / 连接信息与用量） ---------- */
   .settings-advanced > summary {
     display: inline-flex;
     align-items: center;

@@ -156,21 +156,8 @@ export const SETTINGS_COPY = {
   dataDangerGroup: '危险操作',
   dataDangerFootnoteCloud: '清空只影响这台设备，服务器上的云端数据不受影响。',
   clearLocalOnly: '清空本地数据',
-  apiTokensGroup: '连接令牌',
-  apiTokensDesc: '生成一个令牌，让快捷指令、Raycast、脚本或 Agent 替你写入笔记或读取最近的笔记。',
-  apiTokenNameLabel: '令牌名称',
-  apiTokenNamePlaceholder: '例如：Raycast',
-  apiTokenCreate: '生成令牌',
-  apiTokenCreatedOnce: '新令牌只显示这一次，请立即复制保存：',
-  apiTokenCopy: '复制',
-  apiTokenCopied: '已复制',
-  apiTokenRevoke: '撤销',
-  apiTokenRevoked: '已撤销',
-  apiTokenNeverUsed: '从未使用',
-  apiTokenEmpty: '还没有生成过令牌。',
   settingsLoadFailed: '读取失败，稍后重试。',
   settingsRetry: '重试',
-  apiTokenHint: '每个令牌每分钟最多 30 次请求，可随时撤销；撤销后使用它的脚本会立即失效。',
   settingsActionFailed: '操作失败，请稍后重试。',
   settingsSecSmart: '智能',
   settingsSecSmartSub: '本机智能默认不联网；可选接入你自己的大模型。',
@@ -446,10 +433,6 @@ export function compareVersions(a: string, b: string): number {
 export function isServerOutdated(serverVersion: string | undefined, clientVersion: string): boolean {
   if (!serverVersion) return false;
   return compareVersions(serverVersion, clientVersion) < 0;
-}
-
-export function apiTokenRevokeConfirm(name: string): string {
-  return `撤销「${name}」后，使用它的脚本或快捷指令会立即失效。`;
 }
 
 export function aboutVersionLabel(version: string): string {

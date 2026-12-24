@@ -71,8 +71,6 @@ export function SettingsView({
   const active = resolveSettingsSection(section, groups);
   const meta = SECTION_META[active];
   const status: RailStatus = loggedIn ? 'cloud' : desktop ? 'desktop' : 'local';
-  // 同源 Web 未手填服务器地址时，账号面板仍应请求当前源；桌面端未连接时为空
-  const accountBaseUrl = sync.baseUrl || (desktop || typeof window === 'undefined' ? '' : window.location.origin);
   const [syncJump, setSyncJump] = useState<SyncJumpKey>('top');
   const [openPasswordTick, setOpenPasswordTick] = useState(0);
 
@@ -204,7 +202,6 @@ export function SettingsView({
                     </header>
                     <div className="settings-chapter-body">
                       <AccountSecurityPanel
-                        baseUrl={accountBaseUrl}
                         onChangePassword={cb.changePassword}
                         onDeleteAccount={cb.deleteAccount}
                         openPasswordTick={openPasswordTick}

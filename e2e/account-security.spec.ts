@@ -4,25 +4,11 @@ import { trackErrors, waitReady } from './helpers.ts';
 
 /**
  * 同步 · 账号与安全区（云端模式）：账号与安全已并入「同步」分类，用路由拦截模拟已登录与云端数据，
- * 验证修改密码、API Token、删除账号的关键操作体验（实时校验、明文切换、行内二次确认、焦点归还、新 Token 聚焦全选与复制）。
+ * 验证修改密码与删除账号的关键操作体验（实时校验、明文切换、行内二次确认、焦点归还）。
  */
-interface TokenRow {
-  id: string;
-  name: string;
-  createdAt: number;
-  lastUsedAt: number | null;
-  revokedAt: number | null;
-}
-
-const NEW_TOKEN = 'note_pat_abcdefghijklmnopqrstuvwxyz123456';
 const DELETE_PASSWORD = 'my-password-123';
 
 async function openAccount(page: Page) {
-  const now = Date.now();
-  let tokens: TokenRow[] = [
-    { id: 'tk1', name: 'Raycast 快捷指令', createdAt: now - 5 * 86_400_000, lastUsedAt: now - 12 * 60_000, revokedAt: null },
-    { id: 'tk2', name: '旧脚本', createdAt: now - 20 * 86_400_000, lastUsedAt: null, revokedAt: now - 86_400_000 },
-  ];
   const deletedBodies: Array<Record<string, unknown>> = [];
   const json = (route: Route, body: unknown, status = 200) =>
     route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
@@ -32,18 +18,6 @@ async function openAccount(page: Page) {
     const path = new URL(req.url()).pathname;
     const method = req.method();
     if (path === '/api/v1/me') return json(route, { email: 'owner@example.com' });
-    if (path === '/api/v1/tokens' && method === 'GET') return json(route, { tokens });
-    if (path === '/api/v1/tokens' && method === 'POST') {
-      const body = req.postDataJSON() as { name?: string };
-      const info: TokenRow = { id: 'tk3', name: body.name ?? '', createdAt: now, lastUsedAt: null, revokedAt: null };
-      tokens = [info, ...tokens];
-      return json(route, { token: NEW_TOKEN, info }, 201);
-    }
-    if (path.startsWith('/api/v1/tokens/') && method === 'DELETE') {
-      const id = decodeURIComponent(path.slice('/api/v1/tokens/'.length));
-      tokens = tokens.map((t) => (t.id === id ? { ...t, revokedAt: now } : t));
-      return json(route, { ok: true });
-    }
     if (path === '/api/v1/account/password' && method === 'POST') return json(route, { ok: true });
     if (path === '/api/v1/account' && method === 'DELETE') {
       const body = req.postDataJSON() as Record<string, unknown>;
@@ -147,53 +121,12 @@ test.describe('同步 · 账号与安全', () => {
     expect(await scan()).toEqual([]);
     await account.getByRole('button', { name: '修改密码' }).click();
     await account.getByLabel('新密码（至少 12 位）').fill('abc');
-    await account.locator('summary', { hasText: '连接令牌' }).click();
-    await account.getByLabel('令牌名称').fill('Raycast');
-    await account.getByRole('button', { name: '生成令牌' }).click();
-    await account.locator('.settings-row', { hasText: 'Raycast 快捷指令' }).getByRole('button', { name: '撤销' }).click();
     await account.getByRole('button', { name: '删除账号…' }).click();
     await account.getByLabel('输入当前密码以确认删除').fill('x');
     await account.getByRole('button', { name: '删除账号…' }).click();
     await expect(account.locator('.settings-revoke.is-danger')).toBeVisible();
     await page.waitForTimeout(150);
     expect(await scan()).toEqual([]);
-    expect(errors).toEqual([]);
-  });
-
-  test('API Token：新 Token 聚焦并全选、复制反馈、我已保存收起、撤销走行内确认并立即标记', async ({ page, context }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    const errors = trackErrors(page);
-    const { account } = await openAccount(page);
-    await account.locator('summary', { hasText: '连接令牌' }).click();
-    const nameInput = account.getByLabel('令牌名称');
-
-    await nameInput.fill('Raycast');
-    await account.getByRole('button', { name: '生成令牌' }).click();
-    const fresh = account.getByLabel('新令牌只显示这一次，请立即复制保存：');
-    await expect(fresh).toBeVisible();
-    await expect(fresh).toBeFocused();
-    await expect(fresh).toHaveValue(NEW_TOKEN);
-    const selection = await fresh.evaluate((el) => {
-      const input = el as HTMLInputElement;
-      return { start: input.selectionStart, end: input.selectionEnd, length: input.value.length };
-    });
-    expect(selection).toEqual({ start: 0, end: NEW_TOKEN.length, length: NEW_TOKEN.length });
-    await expect(nameInput).toHaveValue('');
-
-    await account.getByRole('button', { name: '复制', exact: true }).click();
-    await expect(account.getByRole('button', { name: '已复制' })).toBeVisible();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(NEW_TOKEN);
-
-    await account.getByRole('button', { name: '我已保存' }).click();
-    await expect(fresh).toHaveCount(0);
-    await expect(nameInput).toBeFocused();
-
-    const targetRow = account.locator('.settings-row', { hasText: 'Raycast 快捷指令' });
-    await targetRow.getByRole('button', { name: '撤销' }).click();
-    await expect(account.getByText('撤销「Raycast 快捷指令」后，使用它的脚本或快捷指令会立即失效。')).toBeVisible();
-    await account.getByRole('button', { name: '确认撤销' }).click();
-    await expect(targetRow.getByText('已撤销')).toBeVisible();
-    await expect(targetRow.getByRole('button', { name: '撤销' })).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

@@ -1,16 +1,14 @@
-/** 设置 · 账号与安全（精简版）：改密码按需展开；连接令牌与删除账号各自收起 */
+/** 设置 · 账号与安全（精简版）：改密码按需展开；删除账号行内二次确认 */
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { COPY } from '../design/copy.ts';
 import { MIN_PASSWORD_LENGTH } from '../api/api.ts';
 import { ACCOUNT_COPY, passwordNeedMore } from '../design/accountSecurityCopy.ts';
 import { passwordCheck, passwordRemaining } from '../domain/prefs/accountSecurity.ts';
 import { useInlineConfirm } from '../hooks/useInlineConfirm.ts';
-import { ApiTokensPanel } from './ApiTokensPanel.tsx';
 import { IconCheckCircle, IconEye, IconEyeOff, IconSync } from './Icon.tsx';
 import { SettingsGroup, SettingsInlineConfirm, SettingsRow } from './SettingsPrimitives.tsx';
 
 interface Props {
-  baseUrl: string;
   onChangePassword: (newPassword: string) => Promise<string | null>;
   onDeleteAccount: (password: string) => Promise<string | null>;
   /** 账号卡上的「账号与安全」：递增时自动展开修改密码并聚焦新密码输入框 */
@@ -43,7 +41,7 @@ function PasswordToggle({
   );
 }
 
-export function AccountSecurityPanel({ baseUrl, onChangePassword, onDeleteAccount, openPasswordTick = 0 }: Props) {
+export function AccountSecurityPanel({ onChangePassword, onDeleteAccount, openPasswordTick = 0 }: Props) {
   const [pwOpen, setPwOpen] = useState(false);
   const [pw1, setPw1] = useState('');
   const [pw2, setPw2] = useState('');
@@ -52,7 +50,6 @@ export function AccountSecurityPanel({ baseUrl, onChangePassword, onDeleteAccoun
   const [showPw1, setShowPw1] = useState(false);
   const [showPw2, setShowPw2] = useState(false);
   const [capsOn, setCapsOn] = useState(false);
-  const [tokenOpen, setTokenOpen] = useState(false);
   const [delOpen, setDelOpen] = useState(false);
   const [delPw, setDelPw] = useState('');
   const [delMsg, setDelMsg] = useState<string | null>(null);
@@ -261,19 +258,6 @@ export function AccountSecurityPanel({ baseUrl, onChangePassword, onDeleteAccoun
           )}
         </SettingsRow>
       </SettingsGroup>
-
-      <details
-        className="settings-advanced"
-        open={tokenOpen}
-        onToggle={(e) => setTokenOpen(e.currentTarget.open)}
-      >
-        <summary>{ACCOUNT_COPY.apiTokenDisclosure}</summary>
-        {tokenOpen && (
-          <div className="settings-advanced-body">
-            <ApiTokensPanel baseUrl={baseUrl} />
-          </div>
-        )}
-      </details>
 
       <SettingsGroup label={COPY.accountDangerGroup}>
         <SettingsRow danger stack={delOpen} title={COPY.deleteAccount} desc={COPY.deleteAccountHint}>

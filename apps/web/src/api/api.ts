@@ -9,7 +9,7 @@ import {
 } from '@note/core';
 import type { SyncTransport } from '@note/sync';
 import type { BackupManifest, BackupPart } from '../domain/transfer/backup.ts';
-import { QUICK_TIMEOUT_MS, authHeaders, credentialsFor, hasDesktopToken, postJson } from './http.ts';
+import { QUICK_TIMEOUT_MS, authHeaders, credentialsFor, hasDesktopToken } from './http.ts';
 export * from './http.ts';
 export * from './accountApi.ts';
 
@@ -53,47 +53,6 @@ export async function fetchDevices(baseUrl: string): Promise<DeviceInfo[]> {
 
 export async function revokeDevice(baseUrl: string, deviceId: string): Promise<boolean> {
   const res = await fetch(`${baseUrl}/api/v1/devices/${encodeURIComponent(deviceId)}`, {
-    method: 'DELETE',
-    credentials: credentialsFor(),
-    headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
-  });
-  return res.status === 200;
-}
-
-export interface ApiTokenInfo {
-  id: string;
-  name: string;
-  createdAt: number;
-  lastUsedAt: number | null;
-  revokedAt: number | null;
-}
-
-/** 个人 API Token（M7-03）：管理接口只接受会话鉴权；明文 Token 仅在创建响应里返回一次 */
-export async function fetchApiTokens(baseUrl: string): Promise<ApiTokenInfo[]> {
-  const res = await fetch(`${baseUrl}/api/v1/tokens`, {
-    credentials: credentialsFor(),
-    headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
-  });
-  if (res.status !== 200) throw new Error(`Token 列表读取失败（${res.status}）`);
-  const body = (await res.json().catch(() => null)) as { tokens?: ApiTokenInfo[] } | null;
-  return body?.tokens ?? [];
-}
-
-export async function createApiToken(
-  baseUrl: string,
-  name: string,
-): Promise<{ ok: boolean; token?: string; info?: ApiTokenInfo; message?: string }> {
-  const res = await postJson<Record<string, unknown> | null>(baseUrl, '/api/v1/tokens', { name });
-  const message = typeof res.body?.message === 'string' ? res.body.message : undefined;
-  if (res.status === 201 && typeof res.body?.token === 'string') {
-    const info = res.body.info as ApiTokenInfo | undefined;
-    return { ok: true, token: res.body.token, ...(info ? { info } : {}) };
-  }
-  return { ok: false, ...(message ? { message } : {}) };
-}
-
-export async function revokeApiToken(baseUrl: string, id: string): Promise<boolean> {
-  const res = await fetch(`${baseUrl}/api/v1/tokens/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     credentials: credentialsFor(),
     headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
