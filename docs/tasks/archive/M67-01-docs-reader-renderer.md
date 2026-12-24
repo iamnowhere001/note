@@ -17,6 +17,7 @@
 - [x] 单测：Markdown 源/安全样例（`<script>`、`<img onerror>`、`javascript:`、`data:text/html`、SVG、原始 HTML 标签按文本渲染）、链接分类、slug/TOC、节点渲染结构（`renderToStaticMarkup`：外链图片点击前无 `<img src=http…>`、任务列表 checkbox disabled、表格 region 可聚焦、提示块 aside、代码块语言标签、恶意内容不生成 script/事件属性）。
 - [x] `styles/docs.css` 由最小文档阅读壳按需注入（`?inline`，离开即移除，不进首屏 CSS）；令牌新增 `--code-*`、`--docs-h2/h3/h4`、`--docs-title-size` 且进 `tokens.test.ts` 对比度。
 - [x] 最小文档阅读壳 `DocsView`（仅直链 `#/docs/:kbId/:docId`，`lazyViews` 懒加载，按路由 key 重置；含标题/元信息/阅读器）用于渲染验收；总览/知识库页/树/侧栏入口留给 M68-01。
+- [ ] 浏览器 E2E / axe / 浅深移动视觉快照：需真实文档数据与产品入口（树/新建），M68-01 接入入口后补；本卡以渲染结构单测 + 安全样本覆盖。
 - [x] `pnpm check`、`pnpm verify` 全绿；`verify:budget` 入口闭包不含 DocsView / 渲染器 / lowlight，首屏仍远低于新阈值 240KB / 30KB。
 
 ## 涉及文件（预期）
@@ -29,4 +30,8 @@
 
 ## 实际改动与偏差
 
+
+
 （收尾时填写）
+完成 mdast 解析/TOC（components/docs/parse.ts）、React 映射（Markdown/MarkdownBlocks/MarkdownInline/CodeBlock/DocImage/hast）、docs.css 与角色令牌；最小 DocsView 直链懒加载路由（App 抽 DocsRoute 保行数）、verify:budget 增加入口懒加载边界断言（首屏 199.5KB/240KB、CSS 14.8KB/30KB；DocsView chunk 50.1KB）。；偏差：以自写结构视图与现有 remark 管线解析 mdast，渲染测试用 renderToStaticMarkup；E2E/axe/视觉快照未跑（待 M68-01 入口与种子数据）；文档内链解析与大纲渲染留 M67-02。
+偏差：验收未勾 1 项（--force 收尾，未勾项见验收清单）

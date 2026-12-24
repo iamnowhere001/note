@@ -7,7 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
-| [M67-01](M67-01-docs-reader-renderer.md) | 阅读渲染器：mdast 管线 + React 映射 + 代码高亮/复制/提示块/表格/图片/链接安全 + docs.css 基础排版 | 进行中 |
+| [M67-01](archive/M67-01-docs-reader-renderer.md) | 阅读渲染器：mdast 管线 + React 映射 + 代码高亮/复制/提示块/表格/图片/链接安全 + docs.css 基础排版 | 已完成（验收未勾 1 项） |
 | [M66-03](archive/M66-03-web-docs-data-layer.md) | Web 文档数据层：store/docs store、hooks、outbox 接入、离线可写、本机历史与偏好 | 已完成 |
 | [M66-02](archive/M66-02-kb-docs-sync-protocol.md) | 知识库文档同步：Worker 新实体、能力协商与 SyncEngine 接入 | 已完成 |
 | [M66-01](archive/M66-01-kb-docs-schema-local-v7.md) | 知识库文档地基：服务端 0008 迁移、本地 v7 与共享 schema/限额 | 已完成 |
