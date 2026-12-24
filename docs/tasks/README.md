@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M63-01](archive/M63-01-sync-feedback-and-backlog.md) | 同步反馈与大批量积压加速 | 已完成 |
 | [M61-01](archive/M61-01-sync-settings-plain.md) | 同步设置去技术化：note 账号主路径与折叠式账号安全 | 已完成 |
 | [M62-04](archive/M62-04-walk-recent-trails-resume.md) | 漫步旧程回看与续走（R6 收尾一） | 已完成 |
 | [M62-05](archive/M62-05-stats-recall-section.md) | 统计页「回看」分区（R9） | 已完成 |

@@ -188,6 +188,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 | [0044](../adr/0044-walk-write-back-and-annotation-cue.md) | 收步写卡（写一张 / 把这一问带回回顾）与单卡批注缓存键并入漫步边线索 |
 | [0045](../adr/0045-map-fallow-and-review-scope.md) | 认知地图荒高地标记、拆出 `MapRegionPanel` 与「把这片当今天的回顾范围」 |
 | [0046](../adr/0046-question-ledger.md) | 问句台账：本机汇总卡内问号与批注一问，回顾里提示旧问句，回应后标记已回应 |
+| [0047](../adr/0047-sync-feedback-and-backlog.md) | 同步反馈与积压加速：仅收敛时写 `lastSyncAt`、中断原因、每轮进度回调与积压时批量临时放大（上限 50 内） |
 
 ## 8. 工程配置与依赖治理
 
