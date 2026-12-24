@@ -1,0 +1,139 @@
+/** 知识库总览 / 首页 / 目录 / 树搜索的纯视图逻辑（M68-01）。 */
+import type { LocalDoc, LocalKb } from '@note/sync';
+import { countChars, markdownPlainText } from './markdown.ts';
+import { compareSiblings, normalizeDocTree, type DocTreeNode, type DocTreeResult } from './tree.ts';
+
+export type DocsSortKey = 'manual' | 'title' | 'updated' | 'created';
+export const DOCS_SORT_KEYS: readonly DocsSortKey[] = ['manual', 'title', 'updated', 'created'];
+
+export function isDocsSortKey(v: unknown): v is DocsSortKey {
+  return v === 'manual' || v === 'title' || v === 'updated' || v === 'created';
+}
+
+function cmpId(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+export function compareKbs(a: LocalKb, b: LocalKb): number {
+  return a.sortOrder - b.sortOrder || a.createdAt - b.createdAt || cmpId(a.id, b.id);
+}
+
+/** 未删除的知识库（总览与切换器共用） */
+export function visibleKbs(kbs: readonly LocalKb[]): LocalKb[] {
+  return kbs.filter((k) => k.deletedAt === null).sort(compareKbs);
+}
+
+/** 总览分组：常用 = 置顶；全部 = 全部未删除知识库（排序一致） */
+export function overviewGroups(kbs: readonly LocalKb[]): { pinned: LocalKb[]; all: LocalKb[] } {
+  const all = visibleKbs(kbs);
+  return { pinned: all.filter((k) => k.pinned), all };
+}
+
+/** 本地过滤：名称或描述包含查询（忽略大小写与首尾空白） */
+export function filterKbs(kbs: readonly LocalKb[], query: string): LocalKb[] {
+  const q = query.trim().toLowerCase();
+  if (q.length === 0) return [...kbs];
+  return kbs.filter((k) => k.title.toLowerCase().includes(q) || k.description.toLowerCase().includes(q));
+}
+
+/** 知识库统计：未删除文档数、去标记字数、最近更新时间 */
+export function kbStats(docs: readonly LocalDoc[], kbId: string): { docCount: number; wordCount: number; updatedAt: number | null } {
+  let docCount = 0;
+  let wordCount = 0;
+  let updatedAt: number | null = null;
+  for (const d of docs) {
+    if (d.kbId !== kbId || d.deletedAt !== null) continue;
+    docCount += 1;
+    wordCount += countChars(d.title) + countChars(markdownPlainText(d.content));
+    if (updatedAt === null || d.updatedAt > updatedAt) updatedAt = d.updatedAt;
+  }
+  return { docCount, wordCount, updatedAt };
+}
+
+/** 最近更新：按 updatedAt 倒序，最多 limit 条 */
+export function recentDocs(docs: readonly LocalDoc[], kbId: string, limit = 8): LocalDoc[] {
+  return docs
+    .filter((d) => d.kbId === kbId && d.deletedAt === null)
+    .sort((a, b) => b.updatedAt - a.updatedAt || cmpId(a.id, b.id))
+    .slice(0, limit);
+}
+
+/** 库内搜索匹配：标题包含查询（忽略大小写与首尾空白） */
+export function docMatches(doc: LocalDoc, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (q.length === 0) return true;
+  return doc.title.toLowerCase().includes(q);
+}
+
+/** 库内搜索：命中文档 + 其祖先链都可见（祖先保留用于展开）；无匹配时两者为空 */
+export function searchTree(docs: readonly LocalDoc[], kbId: string, query: string): { visible: Set<string>; matched: Set<string> } {
+  const visible = new Set<string>();
+  const matched = new Set<string>();
+  const q = query.trim();
+  if (q.length === 0) return { visible, matched };
+  const alive = docs.filter((d) => d.kbId === kbId && d.deletedAt === null);
+  const byId = new Map(alive.map((d) => [d.id, d]));
+  for (const d of alive) {
+    if (!docMatches(d, q)) continue;
+    matched.add(d.id);
+    visible.add(d.id);
+    let cur = d.parentId ? byId.get(d.parentId) : undefined;
+    const seen = new Set<string>([d.id]);
+    while (cur && !seen.has(cur.id)) {
+      seen.add(cur.id);
+      visible.add(cur.id);
+      cur = cur.parentId ? byId.get(cur.parentId) : undefined;
+    }
+  }
+  return { visible, matched };
+}
+
+function compareByTitle(a: LocalDoc, b: LocalDoc): number {
+  const at = a.title.trim();
+  const bt = b.title.trim();
+  if (at.length === 0 && bt.length === 0) return compareSiblings(a, b);
+  if (at.length === 0) return 1;
+  if (bt.length === 0) return -1;
+  return at.localeCompare(bt, 'zh-Hans-CN', { numeric: true, sensitivity: 'base' }) || compareSiblings(a, b);
+}
+
+/** 按本机排序偏好比较同级文档：手动=sort_order；标题（空标题靠后）；最近更新/创建时间=倒序 */
+export function compareDocsBy(key: DocsSortKey): (a: LocalDoc, b: LocalDoc) => number {
+  if (key === 'title') return compareByTitle;
+  if (key === 'updated') return (a, b) => b.updatedAt - a.updatedAt || compareSiblings(a, b);
+  if (key === 'created') return (a, b) => b.createdAt - a.createdAt || compareSiblings(a, b);
+  return compareSiblings;
+}
+
+function flattenTree(roots: DocTreeNode[], byId: Map<string, DocTreeNode>, flat: DocTreeNode[]): void {
+  flat.length = 0;
+  const walk = (nodes: DocTreeNode[]) => {
+    for (const n of nodes) {
+      flat.push(n);
+      byId.set(n.doc.id, n);
+      walk(n.children);
+    }
+  };
+  walk(roots);
+}
+
+/** 归一化后按本机排序偏好重排每层子节点；不改 sort_order（手动模式才写） */
+export function sortedTree(docs: readonly LocalDoc[], kbId: string, key: DocsSortKey): DocTreeResult {
+  const result = normalizeDocTree(docs, kbId);
+  if (key === 'manual') return result;
+  const cmp = compareDocsBy(key);
+  const sortNodes = (nodes: DocTreeNode[]) => {
+    nodes.sort((a, b) => cmp(a.doc, b.doc));
+    for (const n of nodes) sortNodes(n.children);
+  };
+  sortNodes(result.roots);
+  const byId = new Map<string, DocTreeNode>();
+  const flat: DocTreeNode[] = [];
+  flattenTree(result.roots, byId, flat);
+  return { roots: result.roots, byId, flat, orphans: result.orphans };
+}
+
+/** 目录页：前序展开；缩进最多 3 级（0..3），更深不再增加 */
+export function tocRows(docs: readonly LocalDoc[], kbId: string): { doc: LocalDoc; indent: number }[] {
+  return normalizeDocTree(docs, kbId).flat.map((n) => ({ doc: n.doc, indent: Math.min(Math.max(n.depth - 1, 0), 3) }));
+}

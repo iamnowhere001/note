@@ -1,10 +1,12 @@
-/** 文档本机偏好（M66-03）：全部写入 local_meta，不进同步/导出/备份。 */
+/** 文档本机偏好（M66-03 / M68-01）：全部写入 local_meta，不进同步/导出/备份。 */
 import type { DocsStore } from '@note/sync';
+import { isDocsSortKey, type DocsSortKey } from './kbView.ts';
 
 export const DOCS_LAST_READ = 'docs_last_read';
 export const DOCS_VIEW_MODE = 'docs_view_mode';
 export const DOCS_OUTLINE_OPEN = 'docs_outline_open';
 export const docsTreeStateKey = (kbId: string): string => `docs_tree_state:${kbId}`;
+export const docsSortKeyOf = (kbId: string): string => `docs_sort:${kbId}`;
 
 export interface DocsLastRead {
   kbId: string;
@@ -42,6 +44,8 @@ export function writeDocsLastRead(store: DocsStore, value: DocsLastRead): void {
 export interface DocsTreeState {
   expanded: string[];
   collapsed?: string[];
+  /** 树滚动位置（按知识库记本机） */
+  scrollTop?: number;
 }
 
 export function readDocsTreeState(store: DocsStore, kbId: string): DocsTreeState {
@@ -51,6 +55,9 @@ export function readDocsTreeState(store: DocsStore, kbId: string): DocsTreeState
     expanded: value.expanded.filter((x): x is string => typeof x === 'string'),
     ...(Array.isArray(value.collapsed)
       ? { collapsed: value.collapsed.filter((x): x is string => typeof x === 'string') }
+      : {}),
+    ...(typeof value.scrollTop === 'number' && Number.isFinite(value.scrollTop) && value.scrollTop >= 0
+      ? { scrollTop: value.scrollTop }
       : {}),
   };
 }
@@ -74,4 +81,14 @@ export function readDocsOutlineOpen(store: DocsStore): boolean {
 
 export function writeDocsOutlineOpen(store: DocsStore, open: boolean): void {
   store.putLocalMeta(DOCS_OUTLINE_OPEN, String(open));
+}
+
+/** 每库树排序偏好：手动 / 标题 / 最近更新 / 创建时间（默认手动） */
+export function readDocsSortKey(store: DocsStore, kbId: string): DocsSortKey {
+  const raw = store.getLocalMeta(docsSortKeyOf(kbId));
+  return isDocsSortKey(raw) ? raw : 'manual';
+}
+
+export function writeDocsSortKey(store: DocsStore, kbId: string, key: DocsSortKey): void {
+  store.putLocalMeta(docsSortKeyOf(kbId), key);
 }

@@ -117,6 +117,21 @@ export function countChars(plainText: string): number {
   return plainText.replace(/\s+/g, '').length;
 }
 
+/** 轻量去 Markdown 标记（字数统计/列表预览用，不替代阅读器的 mdast 解析） */
+export function markdownPlainText(src: string): string {
+  return src
+    .replace(/^```[^\n]*\n?([\s\S]*?)```/gm, '$1')
+    .replace(/^~~~[^\n]*\n?([\s\S]*?)~~~/gm, '$1')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+    .replace(/^\s{0,3}>\s?/gm, '')
+    .replace(/^\s*(?:[-*+]|\d+\.)\s+/gm, '')
+    .replace(/^\s*\|?[\s:-]+\|[\s|:-]*$/gm, ' ')
+    .replace(/[*_~`#|>]/g, ' ');
+}
+
 /** 本地时间格式 YYYY-MM-DD HH:mm（文档元信息用） */
 export function formatDocTime(ms: number): string {
   const d = new Date(ms);

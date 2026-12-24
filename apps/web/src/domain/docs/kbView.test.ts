@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest';
+import type { LocalDoc, LocalKb } from '@note/sync';
+import {
+  compareDocsBy,
+  filterKbs,
+  kbStats,
+  overviewGroups,
+  recentDocs,
+  searchTree,
+  sortedTree,
+  tocRows,
+  visibleKbs,
+} from './kbView.ts';
+
+let seq = 0;
+function kb(over: Partial<LocalKb> & { id: string }): LocalKb {
+  seq += 1;
+  return {
+    title: over.id,
+    description: '',
+    icon: null,
+    sortOrder: seq * 1024,
+    pinned: false,
+    createdAt: seq,
+    updatedAt: seq,
+    deletedAt: null,
+    serverRev: 1,
+    dirty: false,
+    localEditSeq: 0,
+    neverSynced: false,
+    ...over,
+  };
+}
+
+let dseq = 0;
+function doc(over: Partial<LocalDoc> & { id: string }): LocalDoc {
+  dseq += 1;
+  return {
+    kbId: 'kb1',
+    parentId: null,
+    title: over.id,
+    content: '',
+    icon: null,
+    sortOrder: 1024,
+    pinned: false,
+    createdAt: dseq,
+    clientCreatedAt: dseq,
+    updatedAt: dseq,
+    deletedAt: null,
+    conflictOf: null,
+    attachmentIds: [],
+    serverRev: 1,
+    dirty: false,
+    localEditSeq: 0,
+    neverSynced: false,
+    ...over,
+  };
+}
+
+describe('知识库总览视图', () => {
+  it('过滤已删知识库；常用只含置顶；过滤匹配名称或描述且忽略大小写', () => {
+    const kbs = [
+      kb({ id: 'k1', title: '工作手册', pinned: true, sortOrder: 2048 }),
+      kb({ id: 'k2', title: '读书笔记', description: 'Work log' }),
+      kb({ id: 'k3', title: '已删', deletedAt: 9 }),
+      kb({ id: 'k4', title: '置顶二', pinned: true, sortOrder: 1024 }),
+    ];
+    expect(visibleKbs(kbs).map((k) => k.id)).toEqual(['k4', 'k1', 'k2']);
+    const groups = overviewGroups(kbs);
+    expect(groups.pinned.map((k) => k.id)).toEqual(['k4', 'k1']);
+    expect(groups.all.map((k) => k.id)).toEqual(['k4', 'k1', 'k2']);
+    expect(filterKbs(groups.all, 'work').map((k) => k.id)).toEqual(['k2']);
+    expect(filterKbs(groups.all, '手册').map((k) => k.id)).toEqual(['k1']);
+    expect(filterKbs(groups.all, '  ').map((k) => k.id)).toEqual(['k4', 'k1', 'k2']);
+  });
+});
+
+describe('知识库首页/目录/树搜索', () => {
+  it('统计未删文档数、去标记字数与最近更新时间；最近更新倒序取 8 条', () => {
+    const docs = [
+      doc({ id: 'a', title: '标题', content: '# 一级\n**粗体** 文本', updatedAt: 10 }),
+      doc({ id: 'b', kbId: 'kb1', content: 'x', updatedAt: 30, deletedAt: 50 }),
+      doc({ id: 'c', content: '[链接](https://example.com)', updatedAt: 20 }),
+      doc({ id: 'd', kbId: 'kb2', content: '别库', updatedAt: 99 }),
+    ];
+    const stats = kbStats(docs, 'kb1');
+    expect(stats.docCount).toBe(2);
+    expect(stats.wordCount).toBeGreaterThan(0);
+    expect(stats.updatedAt).toBe(20);
+    const recent = recentDocs(docs, 'kb1', 8);
+    expect(recent.map((d) => d.id)).toEqual(['c', 'a']);
+  });
+
+  it('库内搜索保留命中与祖先链，无匹配为空', () => {
+    const docs = [
+      doc({ id: 'a', parentId: null, title: '手册' }),
+      doc({ id: 'b', parentId: 'a', title: '安装指南' }),
+      doc({ id: 'c', parentId: 'b', title: '附录' }),
+      doc({ id: 'd', parentId: null, title: '其他' }),
+    ];
+    const hit = searchTree(docs, 'kb1', '指南');
+    expect([...hit.matched]).toEqual(['b']);
+    expect([...hit.visible].sort()).toEqual(['a', 'b']);
+    expect(searchTree(docs, 'kb1', '不存在').visible.size).toBe(0);
+    expect(searchTree(docs, 'kb1', '').matched.size).toBe(0);
+  });
+
+  it('排序偏好：标题（空标题靠后）、最近更新/创建时间倒序、手动按 sort_order', () => {
+    const docs = [
+      doc({ id: 'a', title: '乙', sortOrder: 1024, updatedAt: 1, createdAt: 5 }),
+      doc({ id: 'b', title: '', sortOrder: 2048, updatedAt: 3, createdAt: 2 }),
+      doc({ id: 'c', title: '甲', sortOrder: 3072, updatedAt: 2, createdAt: 9 }),
+    ];
+    const ids = (key: Parameters<typeof compareDocsBy>[0]) =>
+      sortedTree(docs, 'kb1', key).roots.map((n) => n.doc.id);
+    expect(ids('manual')).toEqual(['a', 'b', 'c']);
+    expect(ids('title')[2]).toBe('b');
+    expect(ids('updated')).toEqual(['b', 'c', 'a']);
+    expect(ids('created')).toEqual(['c', 'a', 'b']);
+  });
+
+  it('目录前序展开，缩进最多 3 级', () => {
+    const docs = [
+      doc({ id: 'a', sortOrder: 1024 }),
+      doc({ id: 'b', parentId: 'a', sortOrder: 1024 }),
+      doc({ id: 'c', parentId: 'b', sortOrder: 1024 }),
+      doc({ id: 'd', parentId: 'c', sortOrder: 1024 }),
+      doc({ id: 'e', parentId: 'd', sortOrder: 1024 }),
+    ];
+    expect(tocRows(docs, 'kb1').map((r) => `${r.doc.id}:${r.indent}`)).toEqual(['a:0', 'b:1', 'c:2', 'd:3', 'e:3']);
+  });
+});

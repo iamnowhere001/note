@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NavKey } from './router.ts';
-import { categoryHash, dateHash, parseHash, viewKeyOf, weeklyHash } from './router.ts';
+import { categoryHash, dateHash, docsDocHash, docsKbHash, parseHash, viewKeyOf, weeklyHash } from './router.ts';
 
 const plain = (view: NavKey) => ({ view, tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null, categoryKey: null, learnId: null });
 
@@ -97,11 +97,11 @@ describe('hash 路由解析', () => {
     expect(weeklyHash('bad')).toBe('#/weekly');
   });
 
-  it('知识库文档路由：总览、知识库页、文档与标题锚点，非法编码不抛异常', () => {
+  it('知识库文档路由：总览、知识库页、目录、文档与标题锚点，非法编码不抛异常', () => {
     expect(parseHash('#/docs')).toEqual(plain('docs'));
     expect(parseHash('#/docs/')).toEqual(plain('docs'));
     expect(parseHash('#/docs/kb1')).toEqual({ ...plain('docs'), docsKbId: 'kb1', docsDocId: null, docsHeading: null });
-    expect(parseHash('#/docs/kb1/toc')).toEqual({ ...plain('docs'), docsKbId: 'kb1', docsDocId: null, docsHeading: null });
+    expect(parseHash('#/docs/kb1/toc')).toEqual({ ...plain('docs'), docsKbId: 'kb1', docsDocId: null, docsHeading: null, docsToc: true });
     expect(parseHash('#/docs/kb1/doc1')).toEqual({ ...plain('docs'), docsKbId: 'kb1', docsDocId: 'doc1', docsHeading: null });
     expect(parseHash('#/docs/kb1/doc1/%E7%AC%AC%E4%B8%80%E8%8A%82')).toEqual({
       ...plain('docs'),
@@ -111,5 +111,13 @@ describe('hash 路由解析', () => {
     });
     expect(parseHash('#/docs/%zz/%zz')).toEqual({ ...plain('docs'), docsKbId: '%zz', docsDocId: '%zz', docsHeading: null });
     expect(viewKeyOf({ ...plain('docs'), docsKbId: 'kb1', docsDocId: 'd1' })).toBe('docs:kb1:d1');
+    expect(viewKeyOf(plain('docs'))).toBe('docs:overview');
+    expect(viewKeyOf({ ...plain('docs'), docsKbId: 'kb1' })).toBe('docs:kb1:home');
+    expect(viewKeyOf({ ...plain('docs'), docsKbId: 'kb1', docsToc: true })).toBe('docs:kb1:toc');
+    expect(docsKbHash('kb1')).toBe('#/docs/kb1');
+    expect(docsKbHash('kb1', 'toc')).toBe('#/docs/kb1/toc');
+    expect(docsDocHash('kb1', 'd1')).toBe('#/docs/kb1/d1');
+    expect(docsDocHash('kb1', 'd1', '第一节')).toBe('#/docs/kb1/d1/%E7%AC%AC%E4%B8%80%E8%8A%82');
+    expect(parseHash(docsDocHash('kb1', 'd1', '第一节')).docsHeading).toBe('第一节');
   });
 });

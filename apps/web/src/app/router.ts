@@ -38,6 +38,8 @@ export interface Route {
   docsKbId?: string | null;
   docsDocId?: string | null;
   docsHeading?: string | null;
+  /** `#/docs/<kbId>/toc` 目录页（与首页共用 docsKbId；缺省 = 首页） */
+  docsToc?: boolean;
 }
 
 /** 手动改错的 hash（非法百分号编码）不能让整个应用崩溃：解码失败时退回原文 */
@@ -94,7 +96,8 @@ export function parseHash(hash: string): Route {
     const segs = h.slice('/docs'.length).split('/').filter((seg) => seg.length > 0).map(safeDecode);
     const [kbId, docId, heading] = segs;
     if (!kbId) return empty('docs');
-    if (!docId || docId === 'toc') return { ...empty('docs'), docsKbId: kbId, docsDocId: null, docsHeading: null };
+    if (!docId) return { ...empty('docs'), docsKbId: kbId, docsDocId: null, docsHeading: null };
+    if (docId === 'toc') return { ...empty('docs'), docsKbId: kbId, docsDocId: null, docsHeading: null, docsToc: true };
     return {
       ...empty('docs'),
       docsKbId: kbId,
@@ -135,8 +138,24 @@ export function viewKeyOf(route: Route): string {
   if (route.view === 'topic') return `topic:${route.topicId}`;
   if (route.view === 'weekly') return `weekly:${route.weekKey ?? 'current'}`;
   if (route.view === 'learn') return `learn:${route.learnId ?? 'map'}`;
-  if (route.view === 'docs') return `docs:${route.docsKbId ?? ''}:${route.docsDocId ?? ''}`;
+  if (route.view === 'docs') {
+    if (!route.docsKbId) return 'docs:overview';
+    if (route.docsDocId) return `docs:${route.docsKbId}:${route.docsDocId}`;
+    return route.docsToc ? `docs:${route.docsKbId}:toc` : `docs:${route.docsKbId}:home`;
+  }
   return route.view;
+}
+
+/** 知识库首页/目录链接：`#/docs/<kbId>` 或 `#/docs/<kbId>/toc` */
+export function docsKbHash(kbId: string, tab: 'home' | 'toc' = 'home'): string {
+  const base = `#/docs/${encodeURIComponent(kbId)}`;
+  return tab === 'toc' ? `${base}/toc` : base;
+}
+
+/** 文档链接（可带标题锚点 slug） */
+export function docsDocHash(kbId: string, docId: string, heading?: string | null): string {
+  const base = `${docsKbHash(kbId)}/${encodeURIComponent(docId)}`;
+  return heading ? `${base}/${encodeURIComponent(heading)}` : base;
 }
 
 export function readStored(key: string, fallback: string): string {
