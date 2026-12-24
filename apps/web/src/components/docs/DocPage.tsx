@@ -1,11 +1,12 @@
 /** 文档阅读页（M68-01 接入左树后）：工具条（面包屑 / 置顶 / 更多菜单）、冲突提示、正文渲染与右侧大纲。 */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { LocalDoc, LocalKb, LocalNote } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash, docsKbHash } from '../../app/router.ts';
 import { countChars, formatDocTime } from '../../domain/docs/markdown.ts';
 import { pickHeadingTarget } from '../../domain/docs/outline.ts';
 import { readDocsOutlineOpen, writeDocsOutlineOpen } from '../../domain/docs/prefs.ts';
+import { resolveDocsKey } from '../../domain/docs/keys.ts';
 import { ancestorsOf } from '../../domain/docs/tree.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
 import type { WebNoteStore } from '../../store/web-store.ts';
@@ -27,11 +28,14 @@ interface Props {
   actions: DocsActions;
   onNavigate: (hash: string) => void;
   onOpenMove: (doc: LocalDoc) => void;
-  onEdit?: (doc: LocalDoc) => void;
+  refresh?: () => void;
 }
 
-export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, onNavigate, onOpenMove, onEdit }: Props) {
+const DocEditor = lazy(() => import('./editor/DocEditor.tsx').then((m) => ({ default: m.DocEditor })));
+
+export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, onNavigate, onOpenMove, refresh }: Props) {
   const [outlineOpen, setOutlineOpen] = useState(() => readDocsOutlineOpen(store));
+  const [editing, setEditing] = useState(false);
   const anchorTimer = useRef<number | null>(null);
   const content = doc.content;
   const parsed = useMemo(() => parseDoc(content), [content]);
@@ -91,6 +95,31 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
       }
     };
   }, [parsed, heading, doc.id]);
+
+  useEffect(() => {
+    if (editing) return;
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      const intent = resolveDocsKey(
+        {
+          key: e.key,
+          metaKey: e.metaKey,
+          ctrlKey: e.ctrlKey,
+          shiftKey: e.shiftKey,
+          altKey: e.altKey,
+          composing: e.isComposing || e.keyCode === 229,
+        },
+        { reading: true, editing: false },
+      );
+      if (intent === 'edit') {
+        e.preventDefault();
+        setEditing(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [editing]);
 
   const toggleOutline = useCallback(() => {
     setOutlineOpen((prev) => {
@@ -180,17 +209,15 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
             >
               <IconPin size={16} />
             </button>
-            {onEdit ? (
-              <button
-                type="button"
-                className="docs-icon-btn"
-                aria-label={DOCS_COPY.docsEditInfo}
-                title={DOCS_COPY.docsEditInfo}
-                onClick={() => onEdit(doc)}
-              >
-                <IconEdit size={16} />
-              </button>
-            ) : null}
+            <button
+              type="button"
+              className="docs-icon-btn"
+              aria-label={DOCS_COPY.docsEdit}
+              title={DOCS_COPY.docsEdit}
+              onClick={() => setEditing(true)}
+            >
+              <IconEdit size={16} />
+            </button>
             <DocsMenu
               items={moveItems}
               label={DOCS_COPY.docsMoreMenu}
@@ -216,24 +243,44 @@ export function DocPage({ store, kb, kbs, doc, docs, notes, heading, actions, on
           </div>
         ) : null}
 
-        <article className="docs-paper" aria-label={displayTitle}>
-          <h1 className={title.length > 0 ? 'docs-title' : 'docs-title is-unnamed'}>{displayTitle}</h1>
-          <div className="docs-meta">
-            <span>{DOCS_COPY.docsWordCount(words)}</span>
-            <span className="docs-meta-sep" aria-hidden="true">
-              ·
-            </span>
-            <span>{DOCS_COPY.docsUpdatedAt(formatDocTime(doc.updatedAt))}</span>
-          </div>
-          <Markdown
-            content={doc.content}
-            parsed={parsed}
-            onOpenNote={openNote}
-            resolveDocHref={docHref}
-            noteRefState={noteRefState}
-            renderNoteEmbed={renderNoteEmbed}
-          />
-        </article>
+        {editing ? (
+          <Suspense
+            fallback={
+              <p className="docs-editor-loading" role="status">
+                {DOCS_COPY.docsEditorLoading}
+              </p>
+            }
+          >
+            <DocEditor
+              store={store}
+              doc={doc}
+              onExit={() => {
+                setEditing(false);
+                refresh?.();
+              }}
+              onRefresh={refresh}
+            />
+          </Suspense>
+        ) : (
+          <article className="docs-paper" aria-label={displayTitle}>
+            <h1 className={title.length > 0 ? 'docs-title' : 'docs-title is-unnamed'}>{displayTitle}</h1>
+            <div className="docs-meta">
+              <span>{DOCS_COPY.docsWordCount(words)}</span>
+              <span className="docs-meta-sep" aria-hidden="true">
+                ·
+              </span>
+              <span>{DOCS_COPY.docsUpdatedAt(formatDocTime(doc.updatedAt))}</span>
+            </div>
+            <Markdown
+              content={doc.content}
+              parsed={parsed}
+              onOpenNote={openNote}
+              resolveDocHref={docHref}
+              noteRefState={noteRefState}
+              renderNoteEmbed={renderNoteEmbed}
+            />
+          </article>
+        )}
       </main>
       <DocsOutline
         toc={parsed.toc}

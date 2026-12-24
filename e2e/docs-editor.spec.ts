@@ -1,0 +1,118 @@
+import { expect, test, type Page } from '@playwright/test';
+import { DOCS_COPY } from '../apps/web/src/design/docsCopy.ts';
+import { trackErrors, waitReady } from './helpers.ts';
+
+async function openNewDoc(page: Page, title: string): Promise<void> {
+  await page.getByRole('button', { name: '知识库', exact: true }).click();
+  await expect(page).toHaveURL(/#\/docs$/);
+  await page.getByRole('button', { name: DOCS_COPY.docsNewKb }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel(DOCS_COPY.docsKbNameLabel).fill(title);
+  await dialog.getByRole('button', { name: DOCS_COPY.docsCreate }).click();
+  await expect(page).toHaveURL(/#\/docs\/[^/]+$/);
+  await page.locator('.docs-rail-new').click();
+  await expect(page).toHaveURL(/#\/docs\/[^/]+\/[^/]+$/);
+  await expect(page.getByRole('heading', { name: DOCS_COPY.docsUnnamed })).toBeVisible();
+}
+
+async function enterEditByKey(page: Page): Promise<void> {
+  await page.locator('body').click({ position: { x: 5, y: 300 } });
+  await page.keyboard.press('e');
+  await expect(page.locator('[data-docs-editor]')).toBeVisible();
+}
+
+test.describe('文档编辑器（M68-02）', () => {
+  test('阅读态按 E 进入编辑，所见即所得输入自动保存，退出后刷新仍在', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await openNewDoc(page, '编辑器');
+
+    await enterEditByKey(page);
+    const editor = page.locator('[data-docs-editor]');
+    await expect(editor).toHaveAttribute('data-mode', 'wysiwyg');
+    await expect(page.locator('.ProseMirror')).toBeVisible();
+
+    await page.locator('.ProseMirror').click();
+    await page.keyboard.type('第一段内容');
+    await page.waitForTimeout(700);
+    await page.keyboard.press('Meta+Enter');
+    await expect(page.locator('[data-docs-editor]')).toHaveCount(0);
+    await expect(page.locator('.docs-paper')).toContainText('第一段内容');
+
+    await page.reload();
+    await expect(page.locator('.docs-paper')).toContainText('第一段内容');
+
+    // 标题编辑自动保存
+    await page.getByRole('button', { name: DOCS_COPY.docsEdit, exact: true }).click();
+    const titleInput = page.locator('.docs-editor-title');
+    await titleInput.fill('编辑器标题');
+    await page.waitForTimeout(700);
+    await page.keyboard.press('Meta+Enter');
+    await expect(page.getByRole('heading', { name: '编辑器标题' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('源码模式切换保留内容并自动保存；所见即所得查找替换生效', async ({ page }) => {
+    await waitReady(page);
+    await openNewDoc(page, '源码与查找');
+    await page.getByRole('button', { name: DOCS_COPY.docsEdit, exact: true }).click();
+    const editor = page.locator('[data-docs-editor]');
+    await expect(editor).toHaveAttribute('data-mode', 'wysiwyg');
+    await page.locator('.ProseMirror').click();
+    await page.keyboard.type('旧词 与 旧词');
+
+    // 查找替换
+    await page.keyboard.press('Meta+f');
+    const bar = page.locator('.docs-find-bar');
+    await expect(bar).toBeVisible();
+    await bar.getByRole('textbox', { name: DOCS_COPY.docsFindPlaceholder }).fill('旧词');
+    await expect(bar.locator('.docs-find-count')).toContainText('1/2');
+    await bar.getByRole('button', { name: DOCS_COPY.docsFindNext }).click();
+    await expect(bar.locator('.docs-find-count')).toContainText('2/2');
+    await bar.getByRole('button', { name: DOCS_COPY.docsReplaceOne }).click();
+    await bar.getByRole('textbox', { name: DOCS_COPY.docsReplacePlaceholder }).fill('新词');
+    await bar.getByRole('button', { name: DOCS_COPY.docsReplaceAll }).click();
+    await expect(bar.getByText(DOCS_COPY.docsFindReplaced(2))).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(bar).toHaveCount(0);
+
+    // 切源码模式，追加内容
+    await page.getByRole('button', { name: DOCS_COPY.docsSourceMode, exact: true }).click();
+    await expect(editor).toHaveAttribute('data-mode', 'source');
+    const cm = page.locator('.cm-content');
+    await expect(cm).toBeVisible();
+    await expect(cm).toContainText('新词');
+    await cm.click();
+    await page.keyboard.press('Meta+End');
+    await page.keyboard.type('\n\n第二行');
+    await page.waitForTimeout(700);
+    await page.keyboard.press('Meta+Enter');
+    await expect(page.locator('.docs-paper')).toContainText('第二行');
+  });
+
+  test('斜杠菜单插入标题，选区工具条可加粗', async ({ page }) => {
+    await waitReady(page);
+    await openNewDoc(page, '菜单');
+    await page.getByRole('button', { name: DOCS_COPY.docsEdit, exact: true }).click();
+    const pm = page.locator('.ProseMirror');
+    await pm.click();
+    await page.keyboard.type('/');
+    const menu = page.getByRole('listbox', { name: DOCS_COPY.docsSlashMenuLabel });
+    await expect(menu).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(menu).toHaveCount(0);
+    await page.keyboard.type('大标题');
+    await expect(pm.locator('h1')).toContainText('大标题');
+
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('强调文字');
+    await page.keyboard.press('Shift+Home');
+    const toolbar = page.getByRole('toolbar', { name: DOCS_COPY.docsEditorToolbarLabel }).last();
+    await expect(toolbar).toBeVisible();
+    await toolbar.getByRole('button', { name: DOCS_COPY.docsBold }).click();
+    await expect(pm.locator('strong', { hasText: '强调文字' })).toHaveCount(1);
+    await page.waitForTimeout(700);
+    await page.keyboard.press('Meta+Enter');
+    await expect(page.locator('.docs-paper strong', { hasText: '强调文字' })).toHaveCount(1);
+  });
+});

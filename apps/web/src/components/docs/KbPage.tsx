@@ -24,9 +24,10 @@ interface Props {
   view: 'home' | 'toc' | 'doc';
   actions: DocsActions;
   onNavigate: (hash: string) => void;
+  refresh?: () => void;
 }
 
-export function KbPage({ store, version, kbId, docId, heading, view, actions, onNavigate }: Props) {
+export function KbPage({ store, version, kbId, docId, heading, view, actions, onNavigate, refresh }: Props) {
   const snap = useDocsSnapshot(store, version);
   const notes = useNotesSnapshot(store, version);
   const treeState = useDocsTree(store, kbId);
@@ -77,6 +78,7 @@ export function KbPage({ store, version, kbId, docId, heading, view, actions, on
           actions={actions}
           onNavigate={onNavigate}
           onOpenMove={setMoveDoc}
+          refresh={refresh}
         />
       );
     } else {

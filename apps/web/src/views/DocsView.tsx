@@ -67,6 +67,7 @@ export function DocsView({ store, version, kbId, docId, heading, docsToc = false
         view={docId === null ? (docsToc ? 'toc' : 'home') : 'doc'}
         actions={actions}
         onNavigate={onNavigate}
+        refresh={refresh}
       />
     </div>
   );
