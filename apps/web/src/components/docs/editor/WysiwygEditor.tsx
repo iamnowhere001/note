@@ -9,6 +9,8 @@ import {
   editorStateCtx,
   documentSerializerCtx,
   markdownSourceKey,
+  parserCtx,
+  nodeViewCtx,
 } from '@milkdown/kit/core';
 import {
   commonmark,
@@ -27,17 +29,23 @@ import {
 import { gfm } from '@milkdown/kit/preset/gfm';
 import { history } from '@milkdown/kit/plugin/history';
 import { listener, listenerCtx, listenerConfigCtx } from '@milkdown/kit/plugin/listener';
+import { Slice, type Node as ProseNode } from '@milkdown/kit/prose/model';
+import type { NodeView } from '@milkdown/kit/prose/view';
 import { TextSelection } from '@milkdown/kit/prose/state';
 import type { FindOptions } from '../../../domain/docs/findReplace.ts';
 import { SelectionToolbar, SLASH_ITEMS, SlashMenu, type SlashKind } from './EditorOverlays.tsx';
+import { createImageNodeView } from './attachmentImageView.ts';
 import { collectHits, selectHit, type Hit } from './proseSearch.ts';
+
+export type InlineFormat = 'bold' | 'italic' | 'inline-code';
 
 export interface WysiwygHandle {
   focus(): void;
   getMarkdown(): string;
-  format(kind: 'bold' | 'italic' | 'inline-code'): void;
+  format(kind: InlineFormat): void;
   setLink(href: string): void;
   removeLink(): void;
+  insertMarkdown(markdown: string): void;
   search(query: string, opts?: FindOptions): { total: number; index: number };
   next(direction: 1 | -1): { total: number; index: number };
   replaceCurrent(replacement: string): { total: number; index: number };
@@ -143,6 +151,11 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
         ctx.set(defaultValueCtx, initial);
         ctx.set(preserveSourceCtx, true);
         ctx.set(listenerConfigCtx, { debounce: 0 });
+        // 运行时 nodeViewCtx 存 [节点名, 构造函数] 元组，类型声明窄化为 NodeView[]，此处按运行时约定注册
+        {
+          const imageView: [string, (node: ProseNode) => NodeView] = ['image', (node) => createImageNodeView(node)];
+          ctx.update(nodeViewCtx, (entries) => [imageView, ...entries] as unknown as typeof entries);
+        }
         ctx.get(listenerCtx)
           .markdownUpdated((_ctx, markdown) => changeRef.current(markdown))
           .blur(() => blurRef.current?.())
@@ -263,6 +276,17 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
     removeLink: () => {
       removeLinkCommand.run();
       editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());
+    },
+    insertMarkdown: (markdown) => {
+      const editor = editorRef.current;
+      if (!editor || markdown.length === 0) return;
+      editor.action((ctx) => {
+        const view = ctx.get(editorViewCtx);
+        const parsed = ctx.get(parserCtx)(markdown);
+        const slice = new Slice(parsed.content, 0, 0);
+        view.dispatch(view.state.tr.replaceSelection(slice).scrollIntoView());
+        view.focus();
+      });
     },
     search: (query, opts) => {
       queryRef.current = { query, opts };

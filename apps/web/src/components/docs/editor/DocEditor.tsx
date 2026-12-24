@@ -4,14 +4,19 @@ import { DOC_LIMITS, uuidv7 } from '@note/core';
 import type { LocalDoc } from '@note/sync';
 import { DOCS_COPY } from '../../../design/docsCopy.ts';
 import { DocsAutoSaver } from '../../../domain/docs/autosave.ts';
+import { extractAttachmentIds } from '../../../domain/docs/assets.ts';
 import { analyzeWysiwygSupport } from '../../../domain/docs/editorSupport.ts';
 import { titleHasMatch } from '../../../domain/docs/findReplace.ts';
 import { resolveDocsKey } from '../../../domain/docs/keys.ts';
 import { updateDoc } from '../../../domain/docs/localActions.ts';
+import { linkAttachmentsToDoc } from '../../../domain/transfer/attachment-registry.ts';
 import type { WebNoteStore } from '../../../store/web-store.ts';
+import { EditorImageStatus } from './EditorImageStatus.tsx';
+import { EditorToolbar } from './EditorToolbar.tsx';
 import { FindBar } from './FindBar.tsx';
 import { LinkDialog } from './LinkDialog.tsx';
 import { SourceEditor, type SourceEditorHandle } from './SourceEditor.tsx';
+import { useDocImages } from './useDocImages.ts';
 import { WysiwygEditor, type WysiwygHandle } from './WysiwygEditor.tsx';
 
 interface Props {
@@ -49,7 +54,9 @@ export function DocEditor({ store, doc, onExit, onRefresh }: Props) {
     saver.current = new DocsAutoSaver<Draft>(
       (draft) => {
         try {
-          updateDoc(store, doc.id, { title: draft.title, content: draft.content }, { newId: uuidv7 });
+          const attachmentIds = extractAttachmentIds(draft.content);
+          updateDoc(store, doc.id, { title: draft.title, content: draft.content, attachmentIds }, { newId: uuidv7 });
+          linkAttachmentsToDoc(attachmentIds, doc.id);
           refreshRef.current?.();
         } catch {
           // 超限等写入失败保持编辑态，不打断输入
@@ -62,6 +69,12 @@ export function DocEditor({ store, doc, onExit, onRefresh }: Props) {
 
   const wyRef = useRef<WysiwygHandle>(null);
   const srcRef = useRef<SourceEditorHandle>(null);
+
+  const insertMarkdown = useCallback((markdown: string) => {
+    if (mode === 'wysiwyg') wyRef.current?.insertMarkdown(markdown);
+    else srcRef.current?.insertMarkdown(markdown);
+  }, [mode]);
+  const images = useDocImages({ contentRef, mode, insertMarkdown });
 
   const [findOpen, setFindOpen] = useState(false);
   const [replaceOpen, setReplaceOpen] = useState(false);
@@ -263,7 +276,13 @@ export function DocEditor({ store, doc, onExit, onRefresh }: Props) {
   const displayTitle = title.trim().length > 0 ? title.trim() : DOCS_COPY.docsUnnamed;
 
   return (
-    <div className="docs-editor" data-docs-editor data-mode={mode}>
+    <div
+      className="docs-editor"
+      data-docs-editor
+      data-mode={mode}
+      onPasteCapture={(e) => images.handlePaste(e.nativeEvent)}
+      onDropCapture={(e) => images.handleDrop(e.nativeEvent)}
+    >
       <input
         className="docs-editor-title"
         type="text"
@@ -274,65 +293,28 @@ export function DocEditor({ store, doc, onExit, onRefresh }: Props) {
         onChange={(e) => onTitleChange(e.target.value)}
         onBlur={() => saver.current?.flush()}
       />
-      <div className="docs-editor-toolbar" role="toolbar" aria-label={DOCS_COPY.docsEditorToolbarLabel}>
-        <button
-          type="button"
-          className={`docs-tool-btn${mode === 'wysiwyg' ? ' is-active' : ''}`}
-          aria-pressed={mode === 'wysiwyg'}
-          onClick={() => switchMode('wysiwyg')}
-        >
-          {DOCS_COPY.docsWysiwygMode}
-        </button>
-        <button
-          type="button"
-          className={`docs-tool-btn${mode === 'source' ? ' is-active' : ''}`}
-          aria-pressed={mode === 'source'}
-          aria-label={DOCS_COPY.docsSourceMode}
-          onClick={() => switchMode('source')}
-        >
-          {DOCS_COPY.docsSourceMode}
-        </button>
-        {mode === 'wysiwyg' ? (
-          <>
-            <span className="docs-tool-sep" aria-hidden="true" />
-            <button type="button" className="docs-tool-btn" aria-label={DOCS_COPY.docsBold} onClick={() => wyRef.current?.format('bold')}>
-              B
-            </button>
-            <button type="button" className="docs-tool-btn" aria-label={DOCS_COPY.docsItalic} onClick={() => wyRef.current?.format('italic')}>
-              I
-            </button>
-            <button
-              type="button"
-              className="docs-tool-btn"
-              aria-label={DOCS_COPY.docsInlineCode}
-              onClick={() => wyRef.current?.format('inline-code')}
-            >
-              {'</>'}
-            </button>
-            <button
-              type="button"
-              className="docs-tool-btn"
-              aria-label={DOCS_COPY.docsInsertLink}
-              onClick={() => setLinkOpen(true)}
-            >
-              {DOCS_COPY.docsInsertLink}
-            </button>
-          </>
-        ) : null}
-        <span className="docs-tool-sep" aria-hidden="true" />
-        <button type="button" className="docs-tool-btn" onClick={() => openFind(false)}>
-          {DOCS_COPY.docsFindPlaceholder}
-        </button>
-        <span className="docs-tool-spacer" />
-        <button type="button" className="docs-tool-btn" onClick={finish}>
-          {DOCS_COPY.docsFinishEdit}
-        </button>
-      </div>
+      <EditorToolbar
+        mode={mode}
+        onSwitchMode={switchMode}
+        onFormat={(intent) => wyRef.current?.format(intent)}
+        onOpenLink={() => setLinkOpen(true)}
+        onFind={() => openFind(false)}
+        onFinish={finish}
+        onOpenPicker={images.openPicker}
+        inputRef={images.inputRef}
+        onPickFiles={images.pickFiles}
+      />
       {fallbackHint ? (
         <p className="docs-editor-hint docs-editor-fallback" role="status">
           {DOCS_COPY.docsSourceFallbackHint}
         </p>
       ) : null}
+      <EditorImageStatus
+        processing={images.processing}
+        notice={images.notice}
+        failures={images.failures}
+        onRetry={images.retry}
+      />
       {findOpen && mode === 'wysiwyg' ? (
         <FindBar
           replaceOpen={replaceOpen}

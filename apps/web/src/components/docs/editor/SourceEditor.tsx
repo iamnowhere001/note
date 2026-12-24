@@ -12,6 +12,7 @@ export interface SourceEditorHandle {
   focus(): void;
   getValue(): string;
   openFind(): void;
+  insertMarkdown(text: string): void;
 }
 
 interface Props {
@@ -71,6 +72,12 @@ export const SourceEditor = forwardRef<SourceEditorHandle, Props>(function Sourc
   useImperativeHandle(ref, () => ({
     focus: () => viewRef.current?.focus(),
     getValue: () => viewRef.current?.state.doc.toString() ?? initial,
+    insertMarkdown: (text) => {
+      const view = viewRef.current;
+      if (!view || text.length === 0) return;
+      view.dispatch(view.state.replaceSelection(text));
+      view.focus();
+    },
     openFind: () => {
       const view = viewRef.current;
       if (!view) return;
