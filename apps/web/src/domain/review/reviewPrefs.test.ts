@@ -14,6 +14,7 @@ import {
   wasReviewReminded,
   writeReviewPrefs,
   type PrefsStorage,
+  withScopeTag,
 } from './reviewPrefs.ts';
 
 function memStorage(initial: Record<string, string> = {}): PrefsStorage & { data: Map<string, string> } {
@@ -99,5 +100,14 @@ describe('回顾偏好与本地盐值（ADR-0009）', () => {
     expect(wasReviewReminded('2026-12-19', s)).toBe(true);
     expect(reviewReminderDue(due, prefs, s)).toBe(false);
     expect(reviewReminderDue(nextDay, prefs, s)).toBe(true);
+  });
+
+  it('把标签设为回顾范围（R7）：写入清理后的 key，空值清回全部，其余偏好不变', () => {
+    const base = { ...DEFAULT_REVIEW_PREFS, count: 7 as const, minAgeDays: 30 as const };
+    expect(withScopeTag(base, ' 读书 ').scopeTag).toBe('读书');
+    expect(withScopeTag(base, ' 读书 ').count).toBe(7);
+    expect(withScopeTag(base, '')).toEqual(base);
+    expect(withScopeTag(base, '   ').scopeTag).toBeNull();
+    expect(withScopeTag(base, null)).toEqual(base);
   });
 });

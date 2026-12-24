@@ -246,3 +246,9 @@ export function wasReviewDone(date: string, storage: PrefsStorage | null = defau
     return false;
   }
 }
+
+/** 把某个标签设为每日回顾范围（R7 收尾：认知地图区域面板用；传 null 清空） */
+export function withScopeTag(prefs: ReviewPrefs, scopeTag: string | null): ReviewPrefs {
+  const clean = scopeTag && scopeTag.trim().length > 0 ? scopeTag.trim() : null;
+  return { ...prefs, scopeTag: clean };
+}

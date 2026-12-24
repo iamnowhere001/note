@@ -55,6 +55,11 @@ export const MAP_COPY = {
   mapRegionSamplesNote: '按与这片高地中心的相近程度挑出三条。',
   mapWalkFromRegion: '从这里开始漫步',
   mapOpenTag: '看这个标签',
+  mapRegionFallow: '荒高地',
+  mapRegionFallowHint: '近 30 天没有新笔记',
+  mapFallowNote: '这片高地近 30 天没有新笔记，是一块安静的荒高地——适合重新翻开，或从这里走一程。',
+  mapScopeReview: '把这片当今天的回顾范围',
+  mapScopeReviewDone: '已是今天的回顾范围',
   mapNoteOpen: '在时间线查看这条笔记',
   mapFootnote: '地图打开时在本机即时推演，不联网、不上传；开启可选大模型增强后，可点「用大模型解读」，让模型为高地命名并写下更贴合你的地形解读。',
   mapEdgePrefix: '牵引',
@@ -219,3 +224,7 @@ export const MAP_AI_PROMPT = {
   clueLabel: '线索',
   snippetMax: 80,
 } as const;
+/** 设为回顾范围后的就地确认（R7 收尾） */
+export function mapScopeNote(tagName: string): string {
+  return `今天回顾只从 #${tagName} 里挑，可在设置 › 回顾里改回。`;
+}

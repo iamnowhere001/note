@@ -4,24 +4,13 @@ import { COPY } from '../../design/copy.ts';
 import {
   mapEdgePairMeta,
   mapEdgePairName,
-  mapNoteDate,
-  mapPeerClueText,
-  mapRegionFacts,
   mapRegionLine,
   mapRegionRiseLabel,
-  mapWalkFromRegionAria,
 } from '../../design/mapCopy.ts';
-import { mapAgeDays, localRegionReading, type MapAiCache, type MapReading } from '../../domain/map/mapInsight.ts';
-import {
-  regionPeers,
-  type CognitiveMap,
-  type MapNoteInput,
-  type MapRegion,
-  type RegionKind,
-} from '../../domain/map/cognitiveMap.ts';
-import { richToPlain } from '../../domain/rich/richText.ts';
-import { walkSnippet } from '../../domain/walk/walk.ts';
-import { IconChevron, IconSparkles } from '../Icon.tsx';
+import { mapAgeDays, type MapAiCache, type MapReading } from '../../domain/map/mapInsight.ts';
+import { type CognitiveMap, type MapNoteInput, type MapRegion } from '../../domain/map/cognitiveMap.ts';
+import { IconSparkles } from '../Icon.tsx';
+import { MapRegionPanel } from './MapRegionPanel.tsx';
 
 interface Props {
   map: CognitiveMap;
@@ -35,6 +24,9 @@ interface Props {
   onLocate: (noteId: string) => void;
   onWalk: (noteId: string) => void;
   onTag: (tagName: string) => void;
+  /** 把标签高地设为今天的每日回顾范围（R7 收尾） */
+  onScope?: (tagKey: string, tagName: string) => void;
+  scopeNotice?: string | null;
   /** 大模型增强已开启且配置完整（未开启时不渲染任何大模型入口） */
   llmReady: boolean;
   aiBusy: boolean;
@@ -42,12 +34,6 @@ interface Props {
   onAskLlm: () => void;
   panelRef?: RefObject<HTMLElement | null>;
 }
-
-const KICKER: Record<RegionKind, string> = {
-  tag: COPY.mapRegionTagKicker,
-  cluster: COPY.mapRegionClusterKicker,
-  residual: COPY.mapRegionResidualKicker,
-};
 
 interface ReadingBlockProps {
   reading: MapReading;
@@ -248,7 +234,11 @@ function OverviewPanel({
                           </span>
                           <span className="sr-only">{mapRegionRiseLabel(region.recentCount)}</span>
                         </>
-                      ) : null}
+                      ) : (
+                        <span className="map-region-fallow" title={COPY.mapRegionFallowHint}>
+                          {COPY.mapRegionFallow}
+                        </span>
+                      )}
                     </span>
                     <span className="map-region-row-meta tabular">
                       {mapRegionLine(region.count, sharePct)}
@@ -264,140 +254,6 @@ function OverviewPanel({
           })}
         </ul>
       </section>
-    </div>
-  );
-}
-
-type RegionPanelProps = Props & {
-  selected: MapRegion;
-  onPeerSelect: (id: string) => void;
-  onBack: () => void;
-};
-
-function RegionPanel({
-  map,
-  names,
-  selected,
-  now,
-  notesById,
-  onLocate,
-  onWalk,
-  onTag,
-  onPeerSelect,
-  onBack,
-}: RegionPanelProps) {
-  const sharePercent = Math.round(selected.share * 100);
-  const ageDays = mapAgeDays(selected.oldestAt, now);
-  const reading = localRegionReading(selected, map, now, (r) => names.get(r.id) ?? r.name);
-  const peers = regionPeers(map, selected.id);
-  const displayName = names.get(selected.id) ?? selected.name;
-  const samples = selected.sampleIds.flatMap((id) => {
-    const note = notesById.get(id);
-    if (!note) return [];
-    return [{ id, text: walkSnippet(richToPlain(note.content), 56), date: mapNoteDate(note.createdAt, now) }];
-  });
-
-  return (
-    <div className="map-panel-body map-detail" aria-label={COPY.mapDetailLabel}>
-      <button type="button" className="map-back" onClick={onBack}>
-        <IconChevron size={11} className="map-back-icon" />
-        {COPY.mapBackOverview}
-      </button>
-
-      <p className="map-panel-kicker">{KICKER[selected.kind]}</p>
-      <h2 className="map-detail-title">{displayName}</h2>
-      <p className="map-detail-facts tabular">
-        {mapRegionFacts(selected.count, sharePercent, ageDays, selected.recentCount)}
-      </p>
-      <p className="map-detail-reading">{reading}</p>
-
-      {selected.clues.length > 0 ? (
-        <ul className="map-clues" aria-label={COPY.mapRegionCluesTitle}>
-          {selected.clues.map((clue) => (
-            <li key={clue} className="map-clue">
-              {clue}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      <section className="map-block" aria-label={COPY.mapRegionPeersTitle}>
-        <h3 className="map-block-title">{COPY.mapRegionPeersTitle}</h3>
-        {peers.length === 0 ? (
-          <p className="map-empty-note">{COPY.mapNoPeer}</p>
-        ) : (
-          <ul className="map-peers">
-            {peers.map(({ region, edge }) => {
-              const peerName = names.get(region.id) ?? region.name;
-              const clue = mapPeerClueText(edge.sharedTags, edge.clues);
-              return (
-                <li key={region.id}>
-                  <button
-                    type="button"
-                    className="map-peer"
-                    onClick={() => onPeerSelect(region.id)}
-                  >
-                    <span className="map-peer-top">
-                      <span className="map-peer-name">{peerName}</span>
-                      <span className="map-peer-pct tabular">{edge.percent}%</span>
-                    </span>
-                    <span className="map-peer-clue">{clue}</span>
-                    <span className="map-peer-bar" aria-hidden="true">
-                      <span className="map-peer-bar-fill" style={{ width: `${edge.percent}%` }} />
-                    </span>
-                    <span className="sr-only">{COPY.mapPeerSwitch}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      {samples.length > 0 ? (
-        <section className="map-block" aria-label={COPY.mapRegionSamplesTitle}>
-          <h3 className="map-block-title">{COPY.mapRegionSamplesTitle}</h3>
-          <ul className="map-samples">
-            {samples.map((sample) => (
-              <li key={sample.id}>
-                <button
-                  type="button"
-                  className="map-sample"
-                  title={COPY.mapNoteOpen}
-                  onClick={() => onLocate(sample.id)}
-                >
-                  <span className="map-sample-text">{sample.text}</span>
-                  <span className="map-sample-date tabular">{sample.date}</span>
-                  <span className="sr-only">（{COPY.mapNoteOpen}）</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="map-samples-note">{COPY.mapRegionSamplesNote}</p>
-        </section>
-      ) : null}
-
-      <div className="map-detail-actions">
-        <button
-          type="button"
-          className="btn btn-primary map-walk-btn"
-          onClick={() => onWalk(selected.pivotId)}
-        >
-          {COPY.mapWalkFromRegion}
-          <span className="sr-only">：{mapWalkFromRegionAria(displayName)}</span>
-        </button>
-        {selected.kind === 'tag' && selected.tagKey ? (
-          <button
-            type="button"
-            className="btn btn-line map-tag-btn"
-            onClick={() => {
-              if (selected.tagName) onTag(selected.tagName);
-            }}
-          >
-            {COPY.mapOpenTag}
-          </button>
-        ) : null}
-      </div>
     </div>
   );
 }
@@ -470,11 +326,19 @@ export function MapDetail(props: Props) {
       aria-label={selected ? COPY.mapDetailLabel : COPY.mapPanelOverview}
     >
       {selected ? (
-        <RegionPanel
-          {...props}
+        <MapRegionPanel
+          map={props.map}
+          names={props.names}
           selected={selected}
+          now={props.now}
+          notesById={props.notesById}
+          onLocate={props.onLocate}
+          onWalk={props.onWalk}
+          onTag={props.onTag}
           onPeerSelect={(id) => choose(id, `row:${id}`)}
           onBack={back}
+          onScope={(key, name) => props.onScope?.(key, name)}
+          scopeNotice={props.scopeNotice ?? null}
         />
       ) : (
         <OverviewPanel

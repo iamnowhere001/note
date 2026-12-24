@@ -23,6 +23,7 @@ import {
 } from '../domain/map/mapInsight.ts';
 import type { NoteView } from '../domain/notes/view.ts';
 import { readActiveLlmConfig } from '../domain/prefs/llmPrefs.ts';
+import { readReviewPrefs, withScopeTag, writeReviewPrefs } from '../domain/review/reviewPrefs.ts';
 import { richToPlain } from '../domain/rich/richText.ts';
 import { downloadBytes } from '../domain/transfer/download.ts';
 import { startWalkFromNote } from '../domain/walk/walkSession.ts';
@@ -68,6 +69,7 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
   const [selectedRaw, setSelectedRaw] = useState<string | null>(null);
   const selectedId = selectedRaw && map.regions.some((r) => r.id === selectedRaw) ? selectedRaw : null;
   const panelRef = useRef<HTMLElement | null>(null);
+  const [scopeNotice, setScopeNotice] = useState<string | null>(null);
 
   // 窄屏上下堆叠：在地图上点了一片高地，把下方的详情面板带进视野
   useEffect(() => {
@@ -90,6 +92,12 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
     for (const note of notes) index.set(note.id, note);
     return index;
   }, [notes]);
+
+  // 把标签高地设为今天的每日回顾范围（R7 收尾）：只写本机偏好，不联网
+  const setScope = useCallback((tagKey: string, _tagName: string) => {
+    writeReviewPrefs(withScopeTag(readReviewPrefs(), tagKey));
+    setScopeNotice(tagKey);
+  }, []);
 
   const openWalk = useCallback(
     (noteId: string) => {
@@ -246,6 +254,8 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
               onLocate={onLocate}
               onWalk={openWalk}
               onTag={onTag}
+              onScope={setScope}
+              scopeNotice={scopeNotice}
               llmReady={llmReady}
               aiBusy={aiBusy}
               aiError={aiError}
