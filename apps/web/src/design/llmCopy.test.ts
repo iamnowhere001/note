@@ -6,6 +6,7 @@ import {
   llmCacheCleared,
   llmErrorText,
   llmIssueText,
+  llmMissingHint,
   llmProviderPreset,
   llmTestOk,
   type LlmErrorCode,
@@ -71,7 +72,10 @@ describe('可选大模型增强文案（ADR-0032）', () => {
     for (const text of Object.values(LLM_COPY)) {
       expect(text).not.toMatch(/保存成功|同步成功/);
     }
-    expect(LLM_COPY.llmFootnote).toContain('默认关闭');
-    expect(LLM_COPY.llmPrivacyNote).toContain('主动点击');
+    expect(LLM_COPY.llmDesc).toContain('不开启就不会发出任何外部请求');
+    expect(LLM_COPY.llmPrivacyNote).toContain('确认发送预览后');
+    expect(LLM_COPY.llmPrivacyNote).toContain('不同步、不进备份');
+    expect(llmMissingHint(['API Key'])).toContain('还差：API Key');
+    expect(llmMissingHint([])).toBe(LLM_COPY.llmEnableHint);
   });
 });

@@ -9,6 +9,7 @@ import {
   llmCacheCleared,
   llmErrorText,
   llmIssueText,
+  llmMissingHint,
   llmProviderPreset,
   llmTestOk,
 } from '../design/llmCopy.ts';
@@ -54,6 +55,10 @@ export function SettingsLlm() {
   const stateOn = enabled && validation.ok;
   const endpoint = chatCompletionsUrl(config.baseUrl);
   const showIssue = (field: LlmConfigField) => touched.has(field) && validation.issues.includes(field);
+  const isMissing = (field: LlmConfigField) => !validation.ok && validation.issues.includes(field);
+  const missingLabels = (['baseUrl', 'model', 'apiKey'] as const)
+    .filter(isMissing)
+    .map((field) => (field === 'baseUrl' ? COPY.llmBaseUrlLabel : field === 'model' ? COPY.llmModelLabel : COPY.llmKeyLabel));
 
   const update = (patch: Partial<LlmConfig>) => {
     setTouched((prev) => {
@@ -110,12 +115,7 @@ export function SettingsLlm() {
   return (
     <SettingsGroup
       label={COPY.llmGroup}
-      footnote={
-        <>
-          {COPY.llmPrivacyNote}
-          {COPY.llmFootnote}
-        </>
-      }
+      footnote={COPY.llmPrivacyNote}
     >
       <div className={`llm-card${stateOn ? ' is-on' : ''}`}>
         <div className="llm-head">
@@ -129,8 +129,7 @@ export function SettingsLlm() {
                 <span className={`llm-state${stateOn ? ' is-on' : ''}`}>{stateText}</span>
               </div>
               <p className="llm-head-desc">{COPY.llmDesc}</p>
-              {!validation.ok ? <p className="llm-enable-hint">{COPY.llmEnableHint}</p> : null}
-              <p className="llm-philosophy">{COPY.annotSettingsNote}</p>
+              {!validation.ok ? <p className="llm-enable-hint">{llmMissingHint(missingLabels)}</p> : null}
             </div>
           </div>
           <Switch checked={enabled} label={COPY.llmSwitchLabel} disabled={!enabled && !validation.ok} onChange={onToggle} />
@@ -150,9 +149,12 @@ export function SettingsLlm() {
             </div>
 
             <div className="llm-field">
-              <label className="llm-label" htmlFor="llm-model">
-                {COPY.llmModelLabel}
-              </label>
+              <div className="llm-label-row">
+                <label className="llm-label" htmlFor="llm-model">
+                  {COPY.llmModelLabel}
+                </label>
+                {isMissing('model') ? <span className="llm-missing-pill">{COPY.llmMissingBadge}</span> : null}
+              </div>
               <input
                 id="llm-model"
                 type="text"
@@ -192,9 +194,12 @@ export function SettingsLlm() {
           </div>
 
           <div className="llm-field">
-            <label className="llm-label" htmlFor="llm-base-url">
-              {COPY.llmBaseUrlLabel}
-            </label>
+            <div className="llm-label-row">
+              <label className="llm-label" htmlFor="llm-base-url">
+                {COPY.llmBaseUrlLabel}
+              </label>
+              {isMissing('baseUrl') ? <span className="llm-missing-pill">{COPY.llmMissingBadge}</span> : null}
+            </div>
             <input
               id="llm-base-url"
               type="url"
@@ -229,6 +234,7 @@ export function SettingsLlm() {
               <label className="llm-label" htmlFor="llm-api-key">
                 {COPY.llmKeyLabel}
               </label>
+              {isMissing('apiKey') ? <span className="llm-missing-pill">{COPY.llmMissingBadge}</span> : null}
               {preset.keyUrl ? (
                 <a className="llm-key-link" href={preset.keyUrl} target="_blank" rel="noopener noreferrer">
                   {COPY.llmGetKey}

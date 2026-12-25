@@ -62,10 +62,23 @@ describe('笔记联想的 Web 缓存与笔记池（M7-01）', () => {
     expect(sharedTagKeys('没有标签', '#读书 正文')).toEqual([]);
   });
 
-  it('相关度百分比把 0–1 余弦映射为整数，越界与非法值收拢到 0–100', () => {
-    expect(relatedPercent(0.128)).toBe(13);
+  it('相关度百分比把 0.12–0.78 词面余弦映射到 18–96 展示刻度，单调且非法值收拢', () => {
+    expect(relatedPercent(0.12)).toBe(18);
+    expect(relatedPercent(0.78)).toBe(96);
+    expect(relatedPercent(1)).toBe(100);
+    expect(relatedPercent(0.5)).toBeGreaterThan(relatedPercent(0.2));
     expect(relatedPercent(-1)).toBe(0);
+    expect(relatedPercent(0)).toBe(0);
     expect(relatedPercent(Number.NaN)).toBe(0);
     expect(relatedPercent(2)).toBe(100);
+  });
+
+  it('弹窗用联想同时给出共同词组线索，让没有共同标签的结果也能解释来源', () => {
+    const target = note('t', '周末去东湖绿道骑车，风很舒服');
+    const near = note('near', '傍晚又去东湖绿道走了一圈', 2_000);
+    const matches = findRelatedMatches(target, [near]);
+    expect(matches).toHaveLength(1);
+    expect(matches[0]!.sharedTags).toEqual([]);
+    expect(matches[0]!.clues.some((c) => c.includes('东湖绿道'))).toBe(true);
   });
 });

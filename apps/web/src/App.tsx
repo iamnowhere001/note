@@ -517,7 +517,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           desktop={isDesktop}
           platform={platform}
           tags={tags}
-          summary={dataSummary}
+          summary={dataSummary} notes={notes}
           paused={searchOpen}
           onClose={closeSettings}
           sync={{

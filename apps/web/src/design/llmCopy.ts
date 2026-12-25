@@ -84,12 +84,13 @@ export const LLM_PROVIDER_PRESETS: readonly LlmProviderPreset[] = [
 export const LLM_COPY = {
   llmGroup: '大模型增强（可选）',
   llmSwitchLabel: '启用大模型 API',
-  llmDesc: '接入你自己的 OpenAI 兼容 API，为批注与认知地图解读提供统一入口；不打开就不会发出任何外部请求。',
+  llmDesc: '接入你自己的 OpenAI 兼容服务，用于笔记、对读与周记批注以及认知地图解读；不开启就不会发出任何外部请求。',
   llmStateOn: '已开启',
   llmStateOff: '已关闭',
   llmStatePending: '待完成配置',
   llmProviderLabel: '服务商',
   llmEnableHint: '填好 API 地址、模型与 API Key 后即可打开。',
+  llmMissingBadge: '待填写',
   llmBaseUrlLabel: 'API 地址',
   llmBaseUrlDesc: 'OpenAI 兼容的接口根地址，程序会请求它下面的 /chat/completions。',
   llmBaseUrlPlaceholder: 'https://…/v1',
@@ -98,7 +99,7 @@ export const LLM_COPY = {
   llmModelPlaceholder: '例如 deepseek-flash',
   llmModelQuickLabel: '常用模型',
   llmKeyLabel: 'API Key',
-  llmKeyDesc: '只保存在这台设备的本地存储，不上传、不同步到服务器或备份；不要在不信任的设备上填写。',
+  llmKeyDesc: '本机服务（localhost / 127.0.0.1）可留空；请勿在不信任的共享设备上填写。',
   llmKeyPlaceholder: '粘贴 API Key（本机模型可留空）',
   llmGetKey: '获取 API Key',
   llmProviderSwitched: '已切换服务商，并清空原来的 API Key；请填写新服务商的密钥。',
@@ -111,10 +112,9 @@ export const LLM_COPY = {
   llmTesting: '正在连接…',
   llmEnableNow: '立即启用',
   llmClearCache: '清除大模型缓存',
-  llmFootNote: '开关未开启也能先测试，测试只发送一条固定短消息；批注与解读只缓存在这台设备，内容变化后自动失效。',
-  llmFootnote: '大模型增强默认关闭；服务商、地址、模型与 API Key 只保存在这台设备，不随同步与备份离开。',
+  llmFootNote: '开关未开启也能先测试，测试只发一条固定短消息、不带笔记内容；批注与解读只缓存在这台设备。',
   llmPrivacyNote:
-    '只有你主动点击「请它批注」或「用大模型解读」时，才会把最少片段（当前笔记与线索，或高地名称与代表笔记摘录）发给你填写的服务；不整库上传，也不在后台自动调用。',
+    '只在点击批注或解读并确认发送预览后，才把最少片段（当前笔记与线索或高地摘录）发给你填写的服务商；密钥与配置只存在这台设备，不同步、不进备份。',
   llmErrOff: '大模型增强未开启，先到 设置 › 智能 里配置并打开。',
   llmErrConfig: '配置还不完整，请到 设置 › 智能 检查地址、模型与密钥。',
   llmErrAuth: 'API Key 无效或没有权限，请检查后重试。',
@@ -193,4 +193,9 @@ export function llmTestOk(model: string | null, elapsedMs?: number): string {
 /** 清除本机大模型缓存后的行内反馈 */
 export function llmCacheCleared(count: number): string {
   return count > 0 ? `已清除 ${count} 条本机大模型缓存。` : '没有可清除的大模型缓存。';
+}
+
+/** 未满足开启条件时的具体缺项说明（如「还差：API Key」），让用户一眼知道去哪填 */
+export function llmMissingHint(labels: readonly string[]): string {
+  return labels.length > 0 ? `还差：${labels.join('、')}。填好后即可打开开关。` : LLM_COPY.llmEnableHint;
 }

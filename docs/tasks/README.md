@@ -36,6 +36,7 @@
 | [M76-01](archive/M76-01-kb-reading-visual-upgrade.md) | 知识库阅读体验视觉升维（对标语雀）：白纸页、无衬线重标题、中性选中态、幽灵工具条 | 已完成 |
 | [M88-01](archive/M88-01-doc-editor-polish.md) | 文档编辑器极致打磨：缺陷修复、剪贴板保真、浮层定位与写作手感 | 已完成 |
 | [M69-01](M69-01-stats-page-ux.md) | 记录统计页体验重构：纸面叙事、去重分层、年→月下钻合并与章节导航 | 进行中 |
+| [M89-01](archive/M89-01-smart-settings-and-local-intel.md) | 设置「智能」极致打磨与本机智能能力升级 | 已完成 |
 | [M68-05](archive/M68-05-docs-history.md) | 文档本机版本历史：抽屉列表、就地 diff、恢复/复制/命名/删除 | 已完成 |
 | [M68-04](archive/M68-04-docs-writing-mode.md) | 文档写作模式：专注 / 打字机 / 段落聚焦（独立开关、偏好与快捷键） | 已完成 |
 | [M68-03](archive/M68-03-docs-images-attachments.md) | 文档图片：粘贴/拖拽/选文件插入、上传失败重试、附件归属与 GC 扩展 | 已完成 |

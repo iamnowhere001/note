@@ -47,6 +47,8 @@ test.describe('相关笔记双栏弹窗', () => {
     await expect(related.locator('.memo-item')).toContainText('把新笔记和旧笔记连起来');
     await expect(related.locator('.memo-match')).toContainText(/相关度 \d+%/);
     await expect(related.locator('.tag-inline.is-shared')).toHaveText('#读书');
+    await expect(related.locator('.memo-clues').first()).toContainText('共同线索');
+    await expect(related.locator('.memo-clues').first()).toContainText('卡片笔记写作法');
 
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);

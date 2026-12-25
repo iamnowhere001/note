@@ -55,8 +55,9 @@ test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0
     await expect(pane.locator('.llm-state')).toHaveText('已关闭');
     await expect(llmSwitch).toHaveAttribute('aria-checked', 'false');
     await expect(llmSwitch).toBeDisabled();
-    // 未触碰字段时不报错，而是在开关旁说明为什么还不能打开；DeepSeek 预填最新官方地址并展示实际请求地址
-    await expect(pane).toContainText('填好 API 地址、模型与 API Key 后即可打开。');
+    // 未触碰字段时不报错，而是动态指出具体缺项（只缺 API Key）并在标签旁标「待填写」；DeepSeek 预填地址与模型
+    await expect(pane.locator('.llm-enable-hint')).toHaveText('还差：API Key。填好后即可打开开关。');
+    await expect(pane.locator('.llm-missing-pill')).toHaveText('待填写');
     await expect(pane.locator('.llm-field-error')).toHaveCount(0);
     await expect(pane.locator('input[aria-label="API 地址"]')).toHaveValue('https://api.deepseek.com');
     await expect(pane.locator('input[aria-label="模型"]')).toHaveValue('deepseek-flash');

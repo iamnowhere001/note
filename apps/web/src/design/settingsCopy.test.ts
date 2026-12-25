@@ -21,8 +21,6 @@ import {
   imageCacheDesc,
   isServerOutdated,
   reviewScopeMissingTag,
-  smartSimilarityLabel,
-  smartSimilarityWidth,
   storageCardChip,
   storageImageChip,
   storagePercentLabel,
@@ -131,17 +129,7 @@ describe('设置文案辅助', () => {
     expect(dataClearedLabel(5)).toBe('已清空 5 条笔记与本地数据。');
   });
 
-  it('本地智能相似度展示：百分比四舍五入并限制在 0–100，极小值保留可见宽度', () => {
-    expect(smartSimilarityLabel(0.284)).toBe('相似 28%');
-    expect(smartSimilarityLabel(0.875)).toBe('相似 88%');
-    expect(smartSimilarityLabel(1.4)).toBe('相似 100%');
-    expect(smartSimilarityLabel(-0.2)).toBe('相似 0%');
-    expect(smartSimilarityLabel(Number.NaN)).toBe('相似 0%');
-    expect(smartSimilarityWidth(0)).toBe(0);
-    expect(smartSimilarityWidth(0.01)).toBe(6);
-    expect(smartSimilarityWidth(0.5)).toBe(50);
-    expect(smartSimilarityWidth(2)).toBe(100);
-  });
+
 
   it('关于页更新状态：上次检查相对时间、发布时间与下载/安装/就绪文案', () => {
     const now = new Date(2026, 11, 21, 10, 0, 0).getTime();

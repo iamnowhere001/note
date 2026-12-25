@@ -222,32 +222,7 @@ export const SETTINGS_COPY = {
   settingsRetry: '重试',
   settingsActionFailed: '操作失败，请稍后重试。',
   settingsSecSmart: '智能',
-  settingsSecSmartSub: '本机智能默认不联网；可选接入你自己的大模型。',
-  smartHeroTitle: '本机打底，大模型按需增强',
-  smartHeroDesc: '笔记联想、漫步向导在本机即时计算，不下载模型、不联网、不上传；需要时再接入你自己的大模型，只在点击时发送最少片段。',
-  smartFactLocal: '本机即时计算',
-  smartFactPrivate: '本机能力不联网',
-  smartFactStable: '确定性结果',
-  smartCapGroup: '智能能力',
-  smartRelatedLabel: '笔记联想（想起另一条）',
-  smartRelatedDesc: '在每条笔记底部提供「想起另一条」：点开后按当前笔记的正文，找出内容相近的旧笔记。',
-  smartStateOn: '已开启',
-  smartStateOff: '已关闭',
-  smartDemoTitle: '试一试',
-  smartDemoHint: '选一句话，看看它在本机会想起哪些示例笔记；示例不会写入你的笔记。',
-  smartDemoPickerLabel: '示例句子',
-  smartDemoTargetLabel: '当作一条新笔记',
-  smartDemoResultLabel: '会想起',
-  smartDemoEmpty: '示例里没有足够相近的笔记。',
-  smartDemoOff: '笔记联想已关闭：笔记底部不再出现「想起另一条」入口，也不会做任何计算。',
-  smartHowGroup: '它是怎么工作的',
-  smartHowLocalTitle: '只在这台设备上运行',
-  smartHowLocalDesc: '不下载模型、不联网、不上传，笔记文字只留在本机。',
-  smartHowHashTitle: '256 维特征哈希',
-  smartHowHashDesc: '把文字拆成词与字的特征做成向量，再用余弦相似度找相近笔记；不使用随机数，结果稳定。',
-  smartHowScopeTitle: '只做联想，不改动笔记',
-  smartHowScopeDesc: '不自动打标签、不写摘要、不修改正文；关闭后笔记底部不再显示入口，其他行为不变。',
-  smartNextNote: '本机智能只在这台设备运行；大模型增强是可选功能，默认关闭，需要你填写自己的 API 并手动开启。',
+  settingsSecSmartSub: '本机能力默认开启；也可接入你自己的大模型。',
   voiceGroup: '语音便签',
   voiceInputLabel: '语音便签（按住说话）',
   voiceInputDesc: '在快捷记录小窗显示「按住说话」按钮：调用系统听写（本机识别），文字直接进笔记，note 不记录、也不保存音频。',
@@ -301,40 +276,6 @@ export const SETTINGS_COPY = {
   changelogDevBadge: '开发中',
   changelogFootnote: '这里只列出要点，可展开查看每个版本的完整条目。',
 } as const;
-
-/** 本地智能示例：只用于设置页「试一试」的只读演示，走与真实笔记相同的本机向量与排序 */
-export const SMART_DEMO_CARDS = [
-  { id: 'demo-reading', content: '读《卡片笔记写作法》：记下来只是开始，愿意回头看才算数。', when: '3 天前', createdAt: 5 },
-  { id: 'demo-product', content: '想法：本地优先意味着点发送就落库，不等网络。', when: '5 天前', createdAt: 4 },
-  { id: 'demo-life-east', content: '东湖绿道骑了一圈，傍晚的风比早上更舒服。', when: '上周', createdAt: 3 },
-  { id: 'demo-life-weekend', content: '周末去东湖骑车，风很好，顺手记了一条。', when: '上月', createdAt: 2 },
-  { id: 'demo-thought', content: '重读旧笔记时，才发现很多想法早就写过。', when: '上月', createdAt: 1 },
-] as const;
-
-export const SMART_DEMO_SAMPLES = [
-  { id: 'reading', label: '读书', text: '愿意回头重读旧笔记，才算真正读懂一本书。' },
-  { id: 'product', label: '产品', text: '本地优先意味着点发送就先落库，不等网络。' },
-  { id: 'life', label: '生活', text: '周末去东湖绿道骑车，傍晚的风很舒服。' },
-] as const;
-
-export type SmartDemoSampleId = (typeof SMART_DEMO_SAMPLES)[number]['id'];
-
-/** 把余弦相似度收敛成 0–100 的整数百分比（非法值按 0） */
-function smartScorePercent(score: number): number {
-  if (!Number.isFinite(score)) return 0;
-  return Math.round(Math.min(1, Math.max(0, score)) * 100);
-}
-
-/** 相似度展示：把 0–1 的余弦相似度写成「相似 42%」 */
-export function smartSimilarityLabel(score: number): string {
-  return `相似 ${smartScorePercent(score)}%`;
-}
-
-/** 相似度进度条宽度（0–100），极小值保留一点可见宽度 */
-export function smartSimilarityWidth(score: number): number {
-  const pct = smartScorePercent(score);
-  return pct > 0 ? Math.max(6, pct) : 0;
-}
 
 /** 「从未同步 / 刚刚 / N 分钟前 / N 小时前 / N 天前」 */
 export function syncAgoLabel(ts: number | null, now: number): string {

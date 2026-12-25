@@ -1,14 +1,10 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { COPY, relatedPercentLabel, relatedSharedTagTitle, tagLinkTitle, trashDaysLeftText } from '../design/copy.ts';
-import type { AnnotationInput } from '../domain/ai/annotation.ts';
-import { trashStatus } from '../domain/notes/trash.ts';
-import { noteLink } from '../app/tauri.ts';
-import { openRelatedDialog } from '../domain/notes/relatedOpen.ts';
+import type { AnnotationInput } from '../domain/ai/annotation.ts'; import { trashStatus } from '../domain/notes/trash.ts';
+import { noteLink } from '../app/tauri.ts'; import { openRelatedDialog } from '../domain/notes/relatedOpen.ts';
 import { formatCardTime, formatDateTimeSec, formatFullDate, splitCardTags, type NoteView } from '../domain/notes/view.ts';
-import { IconCheck, IconMore, IconPin, IconSpark } from './Icon.tsx';
-import { MemoMenu, type CopiedKind } from './MemoMenu.tsx';
-import { TrashMenu } from './TrashMenu.tsx';
-import { AttachmentGrid } from './AttachmentGrid.tsx';
+import { IconCheck, IconMore, IconPin, IconSpark } from './Icon.tsx'; import { MemoMenu, type CopiedKind } from './MemoMenu.tsx';
+import { TrashMenu } from './TrashMenu.tsx'; import { AttachmentGrid } from './AttachmentGrid.tsx';
 import { RichContent } from './rich/RichContent.tsx';
 import { MemoEditFields } from './MemoEditFields.tsx';
 import { richToPlain } from '../domain/rich/richText.ts';
@@ -48,7 +44,7 @@ interface MemoCardProps {
   relatedLabel?: string;
   relatedTitle?: string;
   /** 相关笔记弹窗右栏：相关度百分比与共同标签 key */
-  relation?: { percent: number; sharedTags: readonly string[] };
+  relation?: { percent: number; sharedTags: readonly string[]; clues?: readonly string[] };
   /** 默认展开长正文（弹窗里的本笔记直接完整可读） */
   defaultExpanded?: boolean;
   /** 大模型批注入口：'menu' 只进「…」菜单（时间线默认）；'inline' 笔记底部小字按钮（周回顾重读三张）；'none' 不提供 */
@@ -503,6 +499,10 @@ function MemoCardInner({
                 </button>
               )}
             </div>
+          )}
+          {relation && (relation.clues?.length ?? 0) > 0 && (
+            <div className="memo-clues"><span className="memo-clues-label">{COPY.relatedCluesLabel}</span>
+              {(relation.clues ?? []).slice(0, 2).map((clue) => <span key={clue} className="memo-clue-chip" title={COPY.relatedClueChipHint}>{clue}</span>)}</div>
           )}
           {note.attachmentIds.length > 0 && <AttachmentGrid ids={note.attachmentIds} selectable={selecting} />}
           {onLocate && (

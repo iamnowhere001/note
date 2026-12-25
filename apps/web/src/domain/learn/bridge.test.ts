@@ -107,15 +107,16 @@ describe('回到你的笔记：关键词桥接', () => {
     const lesson = getLesson('load')!;
     const profile = lessonProfileText(lesson);
     const notes = [
-      note('sem', '大脑一次只能装下几件事，一次塞太多反而什么都留不下；把无关的东西删掉，才能把有限的余地留给真正要学的。', 100),
+      note('sem', '大脑能容纳的信息带宽很窄，减少无关的负担才能把余地留给真正要学的东西。', 100),
       note('kw', '整理一下桌面，把文具和工具收好。', 50),
       note('unrelated', '今天天气很好，楼下新开了一家面馆，牛肉面味道不错，排队的人很多。', 200),
     ];
     const hits = pickBridgeNotes(notes, lesson.bridgeKeywords, 3, profile);
-    expect(hits.map((h) => h.note.id)).toEqual(['sem', 'kw']);
-    expect(hits[0]?.matched).toEqual([]);
-    expect(hits[0]!.similarity).toBeGreaterThanOrEqual(0.12);
-    expect(hits[1]?.matched).toContain('整理');
+    expect(hits.map((h) => h.note.id).sort()).toEqual(['kw', 'sem']);
+    const semHit = hits.find((h) => h.note.id === 'sem')!;
+    expect(semHit.matched).toEqual([]);
+    expect(semHit.similarity).toBeGreaterThanOrEqual(0.12);
+    expect(hits.find((h) => h.note.id === 'kw')?.matched).toContain('整理');
     expect(countBridgeMatches(notes, lesson.bridgeKeywords, profile)).toBe(2);
     // 不传画像文本时仍为旧的关键词匹配
     expect(pickBridgeNotes(notes, lesson.bridgeKeywords, 3).map((h) => h.note.id)).toEqual(['kw']);

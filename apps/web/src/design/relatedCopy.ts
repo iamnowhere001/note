@@ -13,6 +13,8 @@ export const RELATED_COPY = {
   relatedSortHint: '按相近程度排序',
   relatedEmptyHint: '当另一条笔记和这条写到相近的词句或主题时，会出现在这里。全部在本机计算，不会上传，也不会自动改标签或摘要。',
   relatedMatchHint: '相关度按两条笔记的文字相近程度在本机算出，只作线索',
+  relatedCluesLabel: '共同线索',
+  relatedClueChipHint: '两条笔记里都写到了这段文字',
 } as const;
 
 export function relatedCountLabel(count: number): string {

@@ -14,7 +14,9 @@ const ALL = ['home', 'tag', 'menu', 'search', 'settings', 'smart', 'network', 't
 const args = process.argv.slice(2);
 const outIdx = args.indexOf('--out');
 const outDir = outIdx >= 0 ? args[outIdx + 1] : '.screenshots/latest';
-const picked = args.filter((a, i) => !a.startsWith('--') && i !== outIdx + 1);
+const picked = outIdx >= 0
+  ? args.filter((a, i) => !a.startsWith('--') && i !== outIdx && i !== outIdx + 1)
+  : args.filter((a) => !a.startsWith('--'));
 const scenarios = picked.length ? picked : ALL;
 const unknown = scenarios.filter((s) => !ALL.includes(s));
 if (unknown.length > 0) {
@@ -68,7 +70,7 @@ const sendKey = process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter';
 async function seedWalkNotes(page) {
   await page.evaluate(() => { location.hash = '#/'; });
   await page.waitForTimeout(220);
-  const composer = page.locator('[aria-label="卡片内容"][contenteditable]');
+  const composer = page.locator('[aria-label="笔记内容"][contenteditable]');
   const extra = [
     '#产品 随机漫步应该沿着内容线索走，每一步都说明两张卡片为什么相近，以及相关度是多少。',
     '#产品 随机漫步的线索来自共享标签与共同短语；循迹时按相关度走向下一张，随缘时纯随机。',
@@ -88,7 +90,7 @@ async function seedMapNotes(page) {
   if (already) return;
   await page.evaluate(() => { location.hash = '#/'; });
   await page.waitForTimeout(220);
-  const composer = page.locator('[aria-label="卡片内容"][contenteditable]');
+  const composer = page.locator('[aria-label="笔记内容"][contenteditable]');
   const extra = [
     '#产品 认知地图要把卡片聚成一片片高地，标签是天然的骨架。',
     '#产品 本地推演地形，不联网也能看见自己的思考轮廓。',
@@ -176,7 +178,7 @@ async function runScenario(page, scenario) {
   if (scenario === 'tagsort') {
     await page.evaluate(() => { location.hash = '#/'; });
     await page.waitForTimeout(160);
-    const composer = page.locator('[aria-label="卡片内容"][contenteditable]');
+    const composer = page.locator('[aria-label="笔记内容"][contenteditable]');
     for (const text of ['#产品/设计 嵌套子标签用于看排序弹窗的层级。', '#产品/定价 另一枚子标签。']) {
       await composer.click();
       await composer.fill(text);
@@ -219,7 +221,7 @@ async function runScenario(page, scenario) {
     await page.evaluate(() => { location.hash = '#/'; });
     await page.waitForTimeout(200);
     if (!(await page.evaluate(() => sessionStorage.getItem('shot.related.seeded') === '1'))) {
-      const composer = page.locator('[aria-label="卡片内容"][contenteditable]');
+      const composer = page.locator('[aria-label="笔记内容"][contenteditable]');
       for (const text of [
         '#读书 《卡片笔记写作法》的回顾：把新笔记和旧笔记连起来，愿意回头看才算数。',
         '#读书 #产品 读《卡片笔记写作法》：链接比收藏重要，回顾让卡片彼此相遇。',
@@ -235,7 +237,7 @@ async function runScenario(page, scenario) {
     const target = page.locator('.memo-item').filter({ hasText: '记下来只是开始' });
     await target.scrollIntoViewIfNeeded();
     await target.hover();
-    await target.getByRole('button', { name: '想起另一张' }).click();
+    await target.getByRole('button', { name: '想起另一条' }).click();
     await page.waitForTimeout(320);
   }
   if (scenario === 'dedupe') {
@@ -322,7 +324,7 @@ async function runProfile(browser, profile, failures) {
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 160)));
   try {
     await page.goto(base, { waitUntil: 'domcontentloaded' });
-    const composer = page.locator('[aria-label="卡片内容"][contenteditable]');
+    const composer = page.locator('[aria-label="笔记内容"][contenteditable]');
     await composer.waitFor({ state: 'visible', timeout: 15000 });
     for (const text of SEED) {
       await composer.fill(text);

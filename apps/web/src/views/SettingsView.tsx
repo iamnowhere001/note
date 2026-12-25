@@ -5,7 +5,7 @@ import { ACCOUNT_SECURITY_HEADING } from '../design/accountSecurityCopy.ts';
 import { resolveSettingsSection, settingsSectionFromHash, visibleSettingsSections, type SettingsSection } from '../domain/prefs/settingsNav.ts';
 import type { FontPrefs } from '../domain/prefs/fontPrefs.ts';
 import type { SettingsPlatform } from '../design/platformCopy.ts';
-import type { TagCount } from '../domain/notes/view.ts';
+import type { NoteView, TagCount } from '../domain/notes/view.ts';
 import type { DataSummary, SettingsCallbacks, SyncUiState, ThemeMode } from '../types.ts';
 import { AccountSecurityPanel } from '../components/AccountSecurityPanel.tsx';
 import { IconClose } from '../components/Icon.tsx';
@@ -41,6 +41,8 @@ interface Props {
   tags?: TagCount[];
   /** 导入导出 / 缓存页共用的本机笔记与附件数量 */
   summary?: DataSummary;
+  /** 智能页「我的笔记」试算用的真实笔记列表（只读） */
+  notes?: readonly NoteView[];
   /** 关闭弹窗（回到打开设置前的视图） */
   onClose: () => void;
   /** 上层还有搜索弹层时暂停 Esc 关闭，避免一次 Esc 关掉两层 */
@@ -57,6 +59,7 @@ export function SettingsView({
   platform,
   tags = [],
   summary = EMPTY_SUMMARY,
+  notes = [],
   onClose,
   paused = false,
 }: Props) {
@@ -151,7 +154,7 @@ export function SettingsView({
                 platform={platform}
               />
             )}
-            {active === 'smart' && <SettingsSmart />}
+            {active === 'smart' && <SettingsSmart notes={notes} />}
             {active === 'shortcuts' && <SettingsShortcuts desktop={desktop} />}
             {active === 'network' && <SettingsNetwork desktop={desktop} />}
             {active === 'sync' && (

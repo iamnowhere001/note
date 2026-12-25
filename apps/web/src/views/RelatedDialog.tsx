@@ -360,7 +360,7 @@ export function RelatedDialog({ noteId, notes, now, actions, paused = false, onC
                     key={note.id}
                     note={note}
                     {...shared}
-                    relation={{ percent: match.percent, sharedTags: match.sharedTags }}
+                    relation={{ percent: match.percent, sharedTags: match.sharedTags, clues: match.clues }}
                     onOpenRelated={() => promote(note.id)}
                     relatedLabel={COPY.relatedPromote}
                     relatedTitle={COPY.relatedPromoteHint}

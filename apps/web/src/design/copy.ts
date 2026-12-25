@@ -9,7 +9,7 @@ import { MAP_COPY } from './mapCopy.ts';
 import { TRASH_COPY } from './trashCopy.ts'; import { STATS_COPY } from './statsCopy.ts';
 import { RELATED_COPY } from './relatedCopy.ts';
 import { HOME_COPY } from './homeCopy.ts';
-import { LLM_COPY } from './llmCopy.ts';
+import { LLM_COPY } from './llmCopy.ts'; import { SMART_COPY } from './smartCopy.ts';
 import { ANNOTATION_COPY } from './annotationCopy.ts';
 import { SYNC_COPY, SYNC_SETTINGS_COPY } from './syncCopy.ts';
 import { BOOT_COPY } from './bootCopy.ts';
@@ -498,7 +498,7 @@ export const COPY = {
   ...CATEGORY_COPY,
   ...COMPOSER_COPY,
   ...VIEWER_COPY, ...LEARN_COPY, ...WALK_COPY, ...MAP_COPY,
-...TRASH_COPY, ...STATS_COPY, ...RELATED_COPY, ...HOME_COPY, ...LLM_COPY, ...ANNOTATION_COPY,
+...TRASH_COPY, ...STATS_COPY, ...RELATED_COPY, ...HOME_COPY, ...LLM_COPY, ...SMART_COPY, ...ANNOTATION_COPY,
   ...SYNC_COPY, ...SYNC_SETTINGS_COPY, ...BOOT_COPY,
   ...TAG_DELETE_COPY,
 } as const;
