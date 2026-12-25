@@ -1,5 +1,6 @@
 /** 本地库快照（导出/导入/迁移共用）：与 M0 localStorage 数据结构兼容。 */
 import { DEFAULT_META, type LocalNote, type LocalSetting, type PendingMutation, type SyncMeta } from '@note/sync';
+import { isRecord } from '../common/guards.ts';
 
 export interface StoreSnapshot {
   v: 1;
@@ -11,10 +12,6 @@ export interface StoreSnapshot {
 
 export function emptySnapshot(): StoreSnapshot {
   return { v: 1, notes: {}, pending: {}, setting: null, meta: { ...DEFAULT_META } };
-}
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
 function isNumber(v: unknown): v is number {

@@ -4,6 +4,8 @@
  * 每条截断到 140 字符、最多 12 条，避免把整段开发日志塞进横幅。
  */
 
+import { truncate } from '../common/text.ts';
+
 const MAX_ITEM_CHARS = 140;
 const MAX_ITEMS = 12;
 
@@ -13,11 +15,6 @@ function tidyLine(line: string): string {
     .replace(/`([^`]+)`/g, '$1')
     .replace(/\s+/g, ' ')
     .trim();
-}
-
-function truncate(text: string, max: number): string {
-  const chars = [...text];
-  return chars.length > max ? `${chars.slice(0, max).join('')}…` : text;
 }
 
 export function parseReleaseNotes(notes: string | null | undefined): string[] {

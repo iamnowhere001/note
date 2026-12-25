@@ -1,19 +1,12 @@
 /** 批注缓存键与边线索摘要（R6 从 annotation.ts 拆出）：纯函数、无存储副作用。 */
 import type { AnnotationInput } from './annotation.ts';
+import { hashText } from '../common/text.ts';
+
+export { hashText };
 
 export const ANNOTATION_CACHE_PREFIX = 'note.annot.v2.';
 /** 对读批注独立命名空间：不覆盖单卡批注，仍以 ANNOTATION_CACHE_PREFIX 开头（计入 100 条上限、可被设置页清除） */
 export const ANNOTATION_PAIR_CACHE_PREFIX = `${ANNOTATION_CACHE_PREFIX}pair.`;
-
-/** FNV-1a 32 位：缓存键与确定性计算共用（零依赖） */
-export function hashText(text: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i += 1) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h >>> 0;
-}
 
 /** 缓存键：笔记 id + 当前正文哈希；提示词版本写在缓存前缀里（v2）。cue 为漫步边线索（R6），非空时追加哈希避免同一张卡不同来路串批注 */
 export function annotationCacheKey(noteId: string, content: string, cue = ''): string {

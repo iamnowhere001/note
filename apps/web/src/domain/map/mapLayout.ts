@@ -1,6 +1,10 @@
 /** 认知地图的布局与高地牵引（M43-01）：确定性力导向布局 + 牵引边，全部本机计算。 */
 import { MAP_HEIGHT, MAP_WIDTH, type MapEdge, type MapRegion, type RegionKind } from './mapTypes.ts';
 
+import { hashText } from '../common/text.ts';
+
+export { hashText };
+
 export interface EdgeRegionInput {
   id: string;
   kind: RegionKind;
@@ -32,16 +36,6 @@ export function edgeGeometry(a: EdgeAnchor, b: EdgeAnchor): { d: string; lx: num
 
 export function clamp(value: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, value));
-}
-
-/** FNV-1a 32 位：用于确定性布局抖动（零依赖、可复现） */
-export function hashText(text: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i += 1) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h >>> 0;
 }
 
 export function dotVec(a: Float32Array, b: Float32Array): number {

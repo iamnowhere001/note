@@ -1,4 +1,6 @@
 /** 更新日志（纯函数）：把仓库根目录的 CHANGELOG.md（Keep a Changelog 格式）解析为设置页可渲染的版本列表 */
+import { truncate } from '../common/text.ts';
+
 export interface ChangelogItem {
   title: string;
   detail: string;
@@ -75,11 +77,6 @@ function splitClauses(text: string): string[] {
   }
   if (cur.trim()) out.push(cur.trim());
   return out;
-}
-
-function truncate(text: string, max: number): string {
-  const chars = [...text];
-  return chars.length > max ? `${chars.slice(0, max).join('')}…` : text;
 }
 
 /** 把一条 CHANGELOG 说明压成面向用户的短句：去掉开发备注、验证与纯工程细节，最多 140 字 */

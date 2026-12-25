@@ -4,6 +4,8 @@
  * 才把提示模板限定的片段发给所选服务，写回 `note.map.ai.<键>`，视图按 source 显示「大模型解读」并采用新名字。
  */
 import { extractJsonObject } from '../ai/llm.ts';
+import { isRecord } from '../common/guards.ts';
+import { hashText } from '../common/text.ts';
 import type { CognitiveMap, MapRegion } from './cognitiveMap.ts';
 import { regionPeers } from './cognitiveMap.ts';
 import {
@@ -53,15 +55,6 @@ function defaultStorage(): MapStorage | null {
   } catch {
     return null;
   }
-}
-
-function hashText(text: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i += 1) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h >>> 0;
 }
 
 /** 高地年龄（整天向下取整；异常时钟按 0） */
@@ -136,12 +129,12 @@ export function parseLlmMapPayload(
   map: CognitiveMap,
   fallbackModel: string | null = null,
 ): MapAiCache | null {
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
-  const obj = parsed as Record<string, unknown>;
+  if (!isRecord(parsed)) return null;
+  const obj = parsed;
   const names: Record<string, string> = {};
   const validIds = new Set(map.regions.map((r) => r.id));
-  if (typeof obj.names === 'object' && obj.names !== null && !Array.isArray(obj.names)) {
-    for (const [id, value] of Object.entries(obj.names as Record<string, unknown>)) {
+  if (isRecord(obj.names)) {
+    for (const [id, value] of Object.entries(obj.names)) {
       if (!validIds.has(id) || typeof value !== 'string') continue;
       const name = value.trim();
       if (name.length === 0 || name.length > NAME_MAX) continue;

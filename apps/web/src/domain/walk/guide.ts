@@ -3,6 +3,7 @@
  * 默认只用本机提示（不联网、不上传）；可选大模型批注已迁到 domain/ai/annotation.ts（ADR-0033），
  * 两者共用「沿途一问」同一位置，由 WalkMuse 组合展示。
  */
+import { hashText } from '../common/text.ts';
 import {
   walkMuseDefaults,
   walkMuseNumber,
@@ -29,16 +30,6 @@ export interface GuideInput {
 }
 
 const GUIDE_LINE_LIMIT = 4;
-
-/** FNV-1a 32 位：用于默认提示轮换（确定性、零依赖） */
-function hashText(text: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i += 1) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h >>> 0;
-}
 
 /** 本机提示：同输入同输出；按相关性优先级排出至多 4 条，「换一句」在列表内循环 */
 export function localGuideLines(input: GuideInput): GuideLine[] {

@@ -8,6 +8,7 @@ import { sniffImageMime } from './attachment-format.ts';
 import { putLocalBlob } from './attachment-blobs.ts';
 import { sha256Hex } from './hash.ts';
 import { parseBackupJson, type StoreSnapshot } from './snapshot.ts';
+import { isRecord } from '../common/guards.ts';
 import { isZipBytes, readZipAsync } from './zip.ts';
 
 export type BackupContainer = 'zip' | 'json';
@@ -112,10 +113,6 @@ interface ManifestLike {
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
 const PREVIEW_LIMIT = 3;
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v);
-}
 
 function parseJsonObject(text: string): Record<string, unknown> | null {
   try {

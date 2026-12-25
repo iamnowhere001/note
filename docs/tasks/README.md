@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M86-03](archive/M86-03-domain-shared-utils.md) | 领域层工具去重：hashText / truncate / isRecord 唯一实现与兼容导出 | 已完成 |
 | [M86-02](archive/M86-02-shared-ui-small-components.md) | 界面小组件共享：SVG 包装、图片移除按钮与补全列表 | 已完成 |
 | [M86-01](archive/M86-01-menu-submenus-shared-kernel.md) | 菜单子菜单共享内核：三个标签/页题菜单复用键盘与定位 | 已完成 |
 | [M84-01](archive/M84-01-annotation-shared-kernel.md) | 大模型批注共享内核：单卡与周记复用存储与请求状态机 | 已完成 |

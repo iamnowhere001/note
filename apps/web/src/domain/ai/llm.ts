@@ -1,5 +1,8 @@
 /** 可选大模型增强的纯逻辑（ADR-0032）：请求体、响应解析、错误分类与宽松 JSON 提取；不联网、不读存储 */
 import type { LlmErrorCode } from '../../design/llmCopy.ts';
+import { isRecord } from '../common/guards.ts';
+
+export { isRecord };
 
 export type LlmRole = 'system' | 'user' | 'assistant';
 
@@ -59,10 +62,6 @@ export function buildChatBody(
   if (options.maxTokens !== undefined) body.max_tokens = options.maxTokens;
   if (options.thinking !== undefined) body.thinking = { type: options.thinking ? 'enabled' : 'disabled' };
   return body;
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function finiteNumber(value: unknown): number | undefined {
