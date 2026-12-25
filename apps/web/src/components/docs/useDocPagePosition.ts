@@ -13,9 +13,12 @@ interface Args {
   doc: LocalDoc;
   heading: string | null;
   parsed: ParsedDoc;
+  editing?: boolean;
 }
 
-export function useDocPagePosition({ store, kb, doc, heading, parsed }: Args): void {
+export function useDocPagePosition({ store, kb, doc, heading, parsed, editing = false }: Args): void {
+  const editingRef = useRef(editing);
+  editingRef.current = editing;
   // 继续阅读（P1-3）：打开即记最近阅读（仅 local_meta）；同一文档且内容未变时恢复阅读位置，已变或有锚点则回顶部
   const openedReadRef = useRef({ kbId: kb.id, docId: doc.id, updatedAt: doc.updatedAt });
   const scrollTopRef = useRef(0);
@@ -33,6 +36,7 @@ export function useDocPagePosition({ store, kb, doc, heading, parsed }: Args): v
     // 路由已离开本文档后的钳位滚动事件一律忽略，卸载时再把最后一次有效位置落盘
     const docHash = docsDocHash(opened.kbId, opened.docId);
     const onScroll = () => {
+      if (editingRef.current) return;
       const h = location.hash || '#/';
       if (h !== docHash && !h.startsWith(`${docHash}/`)) return;
       scrollTopRef.current = Math.max(0, Math.round(window.scrollY));

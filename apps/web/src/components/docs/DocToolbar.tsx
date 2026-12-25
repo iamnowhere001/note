@@ -76,67 +76,72 @@ export function DocToolbar({
           </span>
         ))}
       </nav>
-      {editing ? (
-        <div className="docs-toolbar-actions docs-toolbar-actions-edit">
-          <span className="docs-mode-toggle" role="group" aria-label={DOCS_COPY.docsEditorModeLabel}>
+      <div className={`docs-toolbar-actions${editing ? ' docs-toolbar-actions-edit' : ''}`}>
+        <button
+          type="button"
+          className={`docs-icon-btn${doc.pinned ? ' is-active' : ''}`}
+          aria-label={doc.pinned ? DOCS_COPY.docsUnpinDoc : DOCS_COPY.docsPinDoc}
+          aria-pressed={doc.pinned}
+          title={doc.pinned ? DOCS_COPY.docsUnpinDoc : DOCS_COPY.docsPinDoc}
+          onClick={onTogglePin}
+        >
+          <IconPin size={16} />
+        </button>
+        <button
+          type="button"
+          className={`docs-icon-btn${historyOpen ? ' is-active' : ''}`}
+          aria-label={DOCS_COPY.docsHistoryTitle}
+          aria-haspopup="dialog"
+          aria-expanded={historyOpen}
+          title={DOCS_COPY.docsHistoryTitle}
+          onClick={onOpenHistory}
+        >
+          <IconHistory size={16} />
+        </button>
+        {editing ? (
+          <>
+            <span className="docs-mode-toggle" role="group" aria-label={DOCS_COPY.docsEditorModeLabel}>
+              <button
+                type="button"
+                className={`docs-icon-btn${editorMode === 'wysiwyg' ? ' is-active' : ''}`}
+                aria-label={DOCS_COPY.docsWysiwygMode}
+                aria-pressed={editorMode === 'wysiwyg'}
+                title={DOCS_COPY.docsWysiwygMode}
+                onClick={() => onSetEditorMode?.('wysiwyg')}
+              >
+                <IconWysiwyg />
+              </button>
+              <button
+                type="button"
+                className={`docs-icon-btn${editorMode === 'source' ? ' is-active' : ''}`}
+                aria-label={DOCS_COPY.docsSourceMode}
+                aria-pressed={editorMode === 'source'}
+                title={DOCS_COPY.docsSourceMode}
+                onClick={() => onSetEditorMode?.('source')}
+              >
+                <IconSource />
+              </button>
+            </span>
             <button
               type="button"
-              className={`docs-icon-btn${editorMode === 'wysiwyg' ? ' is-active' : ''}`}
-              aria-label={DOCS_COPY.docsWysiwygMode}
-              aria-pressed={editorMode === 'wysiwyg'}
-              title={DOCS_COPY.docsWysiwygMode}
-              onClick={() => onSetEditorMode?.('wysiwyg')}
+              className="docs-icon-btn"
+              aria-label={DOCS_COPY.docsFindPlaceholder}
+              title={DOCS_COPY.docsFindPlaceholder}
+              onClick={onEditorFind}
             >
-              <IconWysiwyg />
+              <IconFind />
             </button>
             <button
               type="button"
-              className={`docs-icon-btn${editorMode === 'source' ? ' is-active' : ''}`}
-              aria-label={DOCS_COPY.docsSourceMode}
-              aria-pressed={editorMode === 'source'}
-              title={DOCS_COPY.docsSourceMode}
-              onClick={() => onSetEditorMode?.('source')}
+              className="docs-edit-btn docs-finish-btn"
+              aria-label={DOCS_COPY.docsFinishEdit}
+              title={DOCS_COPY.docsFinishEdit}
+              onClick={onFinishEdit}
             >
-              <IconSource />
+              {DOCS_COPY.docsFinishEdit}
             </button>
-          </span>
-          <button
-            type="button"
-            className="docs-icon-btn"
-            aria-label={DOCS_COPY.docsFindPlaceholder}
-            title={DOCS_COPY.docsFindPlaceholder}
-            onClick={onEditorFind}
-          >
-            <IconFind />
-          </button>
-          <button type="button" className="docs-edit-btn docs-finish-btn" aria-label={DOCS_COPY.docsFinishEdit} title={DOCS_COPY.docsFinishEdit} onClick={onFinishEdit}>
-            {DOCS_COPY.docsFinishEdit}
-          </button>
-          <DocsMenu items={moveItems} label={DOCS_COPY.docsMoreMenu} menuLabel={DOCS_COPY.docsMoreMenu} />
-        </div>
-      ) : (
-        <div className="docs-toolbar-actions">
-          <button
-            type="button"
-            className={`docs-icon-btn${doc.pinned ? ' is-active' : ''}`}
-            aria-label={doc.pinned ? DOCS_COPY.docsUnpinDoc : DOCS_COPY.docsPinDoc}
-            aria-pressed={doc.pinned}
-            title={doc.pinned ? DOCS_COPY.docsUnpinDoc : DOCS_COPY.docsPinDoc}
-            onClick={onTogglePin}
-          >
-            <IconPin size={16} />
-          </button>
-          <button
-            type="button"
-            className={`docs-icon-btn${historyOpen ? ' is-active' : ''}`}
-            aria-label={DOCS_COPY.docsHistoryTitle}
-            aria-haspopup="dialog"
-            aria-expanded={historyOpen}
-            title={DOCS_COPY.docsHistoryTitle}
-            onClick={onOpenHistory}
-          >
-            <IconHistory size={16} />
-          </button>
+          </>
+        ) : (
           <button
             type="button"
             className="docs-edit-btn"
@@ -147,9 +152,9 @@ export function DocToolbar({
             <IconEdit size={14} />
             <span>{DOCS_COPY.docsEdit}</span>
           </button>
-          <DocsMenu items={moveItems} label={DOCS_COPY.docsMoreMenu} menuLabel={DOCS_COPY.docsMoreMenu} />
-        </div>
-      )}
+        )}
+        <DocsMenu items={moveItems} label={DOCS_COPY.docsMoreMenu} menuLabel={DOCS_COPY.docsMoreMenu} />
+      </div>
     </div>
   );
 }

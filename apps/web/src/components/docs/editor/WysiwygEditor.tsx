@@ -23,7 +23,6 @@ import { history } from '@milkdown/kit/plugin/history';
 import { listener, listenerCtx, listenerConfigCtx } from '@milkdown/kit/plugin/listener';
 import { Slice, type Node as ProseNode } from '@milkdown/kit/prose/model';
 import type { EditorView } from '@milkdown/kit/prose/view';
-import { TextSelection } from '@milkdown/kit/prose/state';
 import type { FindOptions } from '../../../domain/docs/findReplace.ts';
 import { sameToolbarState, type InlineFormat, type ToolbarBlock, type ToolbarState } from '../../../domain/docs/toolbar.ts';
 import { runBlockCommand, type BlockCommandKind } from './blockCommands.ts';
@@ -38,6 +37,7 @@ import { WysiwygOverlays } from './WysiwygOverlays.tsx';
 import { normalizeCalloutMarkers } from '../../../domain/docs/callout.ts';
 import { createCalloutMarkerPlugin } from './blockquoteCallout.ts';
 import { createWysiwygNodeViews } from './editorNodeViews.ts';
+import { focusEditorAtCoords, focusEditorStart } from './editorCaret.ts';
 import { handleProseCopy } from './editorCopy.ts';
 import { createParagraphFocusPlugin } from './paragraphFocusPlugin.ts';
 import { WritingAssist } from './writingAssist.ts';
@@ -50,6 +50,7 @@ export type { InlineFormat };
 export interface WysiwygHandle {
   focus(): void;
   focusStart(): void;
+  focusAtCoords(x: number, y: number): void;
   getMarkdown(): string;
   format(kind: InlineFormat): void;
   block(kind: BlockCommandKind): void;
@@ -79,6 +80,8 @@ interface Props {
   onOverlayChange?: (open: boolean) => void;
   /** 查找条打开时隐藏选区工具条，避免遮挡顶部工具条 */
   hideSelectionBar?: boolean;
+  /** 从阅读态点击进入时的视口落点（挂载后定位光标，找不到落文首） */
+  initialCaret?: { x: number; y: number } | null;
   /** 查找条是否打开：文档变化时重算命中，避免替换使用过期偏移 */
   findActive?: boolean;
   onFindUpdate?: (res: { total: number; index: number }) => void;
@@ -98,6 +101,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
     refLinks,
     onOverlayChange,
     hideSelectionBar = false,
+    initialCaret = null,
     findActive = false,
     onFindUpdate,
     typewriter = false,
@@ -132,6 +136,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   const findRef = useRef<ProseFindSession | null>(null);
   if (findRef.current === null) findRef.current = new ProseFindSession();
   const [bar, setBar] = useState<{ x: number; y: number } | null>(null);
+  const initialCaretRef = useRef(initialCaret);
   const composingRef = useRef(false);
   const findActiveRef = useRef(findActive);
   findActiveRef.current = findActive;
@@ -229,6 +234,10 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
         editorRef.current = created;
         setView(created.action((c) => c.get(editorViewCtx)));
         labelSurface();
+        if (initialCaretRef.current) {
+          focusEditorAtCoords(created, initialCaretRef.current.x, initialCaretRef.current.y);
+          initialCaretRef.current = null;
+        }
       })
       .catch(() => {
         if (!disposed) editorRef.current = null;
@@ -278,13 +287,8 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
 
   useImperativeHandle(ref, () => ({
     focus: () => editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus()),
-    focusStart: () => {
-      editorRef.current?.action((ctx) => {
-        const view = ctx.get(editorViewCtx);
-        view.dispatch(view.state.tr.setSelection(TextSelection.atStart(view.state.doc)).scrollIntoView());
-        view.focus();
-      });
-    },
+    focusStart: () => focusEditorStart(editorRef.current),
+    focusAtCoords: (x, y) => focusEditorAtCoords(editorRef.current, x, y),
     getMarkdown: () => {
       const editor = editorRef.current;
       if (!editor) return initial;

@@ -1,9 +1,10 @@
 /** 文档阅读页（M68-01 接入左树后）：工具条（面包屑 / 置顶 / 更多菜单）、冲突提示、正文渲染与右侧大纲。 */
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { DocIcon } from '@note/core';
 import type { LocalDoc, LocalKb, LocalNote } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash, docsKbHash } from '../../app/router.ts';
-import { countChars, formatDocTime } from '../../domain/docs/markdown.ts';
+import { countChars } from '../../domain/docs/markdown.ts';
 import { readDocsOutlineOpen, readDocsParagraphFocus, readDocsTypewriter, writeDocsOutlineOpen, writeDocsParagraphFocus, writeDocsTypewriter } from '../../domain/docs/prefs.ts';
 import { useDocFocusMode } from './useDocFocusMode.ts';
 import { DocHistoryActions } from './DocHistoryActions.tsx';
@@ -17,13 +18,16 @@ import type { WebNoteStore } from '../../store/web-store.ts';
 import { IconKeyboard, IconLink, IconMove, IconTrash } from '../Icon.tsx';
 import { findShortcutRow, platformFromNavigator, shortcutRowText } from '../../domain/shortcuts/catalog.ts';
 import type { DocsMenuItem } from './DocsMenu.tsx';
+import { DocHead } from './DocHead.tsx';
 import { DocToolbar } from './DocToolbar.tsx';
-import { DocIconPicker } from './DocIconPicker.tsx';
 import { DocsOutline } from './DocsOutline.tsx';
 import { Markdown } from './Markdown.tsx';
 import { NoteEmbed } from './NoteEmbed.tsx';
 import { parseDocCached } from './parse.ts';
 import { useDocPagePosition } from './useDocPagePosition.ts';
+import { useDocEditEntry } from './useDocEditEntry.ts';
+import { useDocEditScroll } from './useDocEditScroll.ts';
+import type { OutlineEntry } from '../../domain/docs/outline.ts';
 import type { EditorRefLinks } from './editor/refLinks.ts';
 
 interface Props {
@@ -48,6 +52,8 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
   const [outlineOpen, setOutlineOpen] = useState(() => readDocsOutlineOpen(store));
   const [editing, setEditing] = useState(false);
   const [editorMode, setEditorMode] = useState<'wysiwyg' | 'source'>('wysiwyg');
+  const [entryCaret, setEntryCaret] = useState<{ x: number; y: number } | null>(null);
+  const [liveToc, setLiveToc] = useState<OutlineEntry[] | null>(null);
   const editorRef = useRef<import('./editor/DocEditor.tsx').DocEditorHandle>(null);
   const { focusMode, toggleFocus, exitFocus } = useDocFocusMode();
   const [exitVisible, setExitVisible] = useState(false);
@@ -83,15 +89,34 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
     setExitVisible(false);
   };
   const content = doc.content;
-  // 编辑中 400ms 自动保存会持续更新 doc.content；此时阅读视图并未挂载，冻结为进入编辑时的快照，
-  // 避免每次落库都对整篇重新做 mdast 解析（大纲在退出编辑后随正文一起刷新）
-  const editBaseRef = useRef(content);
-  const parseInput = editing ? editBaseRef.current : content;
-  const parsed = useMemo(() => parseDocCached(doc.id, parseInput), [doc.id, parseInput]);
-  const startEdit = useCallback(() => {
-    editBaseRef.current = content;
-    setEditing(true);
-  }, [content]);
+  const parsed = useMemo(() => parseDocCached(doc.id, content), [doc.id, content]);
+  const { capture: captureEditScroll } = useDocEditScroll(editing);
+  const startEdit = useCallback(
+    (caret: { x: number; y: number } | null = null) => {
+      captureEditScroll();
+      setEntryCaret(caret);
+      setLiveToc(null);
+      setEditing(true);
+    },
+    [captureEditScroll],
+  );
+  const exitEdit = useCallback(() => {
+    setEditing(false);
+    setEntryCaret(null);
+    setLiveToc(null);
+    refresh?.();
+  }, [refresh]);
+  const entryHandlers = useDocEditEntry((point) => startEdit(point));
+  const setDocIcon = useCallback((icon: DocIcon | null) => actions.setDocIcon(doc.id, icon), [actions, doc.id]);
+  const openHistory = useCallback(() => {
+    if (editing) {
+      editorRef.current?.flush();
+      setEditing(false);
+      setEntryCaret(null);
+      setLiveToc(null);
+    }
+    hp.openPanel();
+  }, [editing, hp.openPanel]);
 
   const noteById = useMemo(() => new Map(notes.map((n) => [n.id, n])), [notes]);
   const docHref = useCallback(
@@ -139,7 +164,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
     [notes, docs, noteById, docHref, resolveDocTitle, openNote, openDocLink],
   );
 
-  useDocPagePosition({ store, kb, doc, heading, parsed });
+  useDocPagePosition({ store, kb, doc, heading, parsed, editing });
 
   useEffect(() => {
     if (editing) return;
@@ -270,7 +295,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
             moveItems={moveItems}
             onNavigate={onNavigate}
             onTogglePin={() => actions.pinDoc(doc.id, !doc.pinned)}
-            onOpenHistory={hp.openPanel}
+            onOpenHistory={openHistory}
             onEdit={() => {
               hp.close();
               startEdit();
@@ -311,10 +336,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
                     store={store}
                     doc={doc}
                     refLinks={refLinks}
-                    onExit={() => {
-                      setEditing(false);
-                      refresh?.();
-                    }}
+                    onExit={exitEdit}
                     onRefresh={refresh}
                     focusMode={focusMode}
                     onToggleFocus={toggleFocus}
@@ -323,24 +345,28 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
                     onToggleTypewriter={toggleTypewriter}
                     onToggleParagraphFocus={toggleParagraphFocus}
                     onModeChange={setEditorMode}
+                    onSetIcon={setDocIcon}
+                    onLiveOutline={setLiveToc}
+                    initialCaret={entryCaret}
                   />
                 </Suspense>
               ) : hp.selectedEntry ? (
                 <DocHistoryDiff entry={hp.selectedEntry} doc={doc} />
               ) : (
                 <>
-                  <header className="docs-head">
-                    <DocIconPicker icon={doc.icon} onChange={(next) => actions.setDocIcon(doc.id, next)} />
-                    <h1 className={title.length === 0 ? 'docs-title is-unnamed' : 'docs-title'}>{displayTitle}</h1>
-                  </header>
-                  <article className="docs-paper" aria-label={displayTitle}>
-                    <div className="docs-meta">
-                      <span>{DOCS_COPY.docsWordCount(words)}</span>
-                      <span className="docs-meta-sep" aria-hidden="true">
-                        ·
-                      </span>
-                      <span>{DOCS_COPY.docsUpdatedAt(formatDocTime(doc.updatedAt))}</span>
-                    </div>
+                  <DocHead
+                    icon={doc.icon}
+                    onIconChange={setDocIcon}
+                    words={words}
+                    updatedAt={doc.updatedAt}
+                    title={<h1 className={title.length === 0 ? 'docs-title is-unnamed' : 'docs-title'}>{displayTitle}</h1>}
+                  />
+                  <article
+                    className="docs-paper"
+                    aria-label={displayTitle}
+                    onPointerDown={entryHandlers.onPointerDown}
+                    onClick={entryHandlers.onClick}
+                  >
                     <Markdown
                       content={doc.content}
                       parsed={parsed}
@@ -354,7 +380,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
               )}
             </div>
             <DocsOutline
-              toc={parsed.toc}
+              toc={editing && liveToc !== null ? liveToc : parsed.toc}
               open={outlineOpen}
               onToggle={toggleOutline}
               docHrefForSlug={docHrefForSlug}

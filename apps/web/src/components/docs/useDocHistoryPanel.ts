@@ -22,6 +22,7 @@ export function useDocHistoryPanel(store: WebNoteStore, doc: LocalDoc, version: 
   const openPanel = useCallback(() => {
     setSelected(null);
     setOpen(true);
+    setTick((t) => t + 1);
   }, []);
   const rename = useCallback(
     (id: number, name: string | null) => {

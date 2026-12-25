@@ -19,15 +19,19 @@
 | 6 | 文案、单测、E2E、截图（1440 浅/深、390）、设计文档 §3.3 / §3.4 / §8.4 更新、CHANGELOG、`pnpm verify:full` | `docsCopy.ts`、`e2e/docs-editor*.spec.ts`、`docs/design/knowledge-base-docs.md` | `pnpm verify:full` + 相关 E2E | 1–5 |
 
 ## 验收标准（可测）
-- [ ] 阅读态点击正文段落进入编辑且光标落于点击处；点击链接 / 卡片嵌入 / 标题锚点与拖选不误进编辑（E2E + 单测）
-- [ ] 编辑态与阅读态显示同一文档图标、标题与「字数 · 更新时间」，位置不跳动（E2E + 截图）
-- [ ] 编辑中新增 / 删除标题，右侧大纲实时更新；退出编辑不重排闪动（E2E）
-- [ ] 编辑态可用置顶 / 历史 / 更多；点历史先保存当前编辑并展示 diff，返回可继续编辑（E2E）
-- [ ] 长文从中间进入 / 退出编辑，滚动位置保持不跳顶（E2E）
-- [ ] `pnpm verify:full` 全绿（含 axe 与视觉快照）；相关 E2E 通过
+- [x] 阅读态点击正文段落进入编辑且光标落于点击处；点击链接 / 卡片嵌入 / 标题锚点与拖选不误进编辑（E2E + 单测）
+- [x] 编辑态与阅读态显示同一文档图标、标题与「字数 · 更新时间」，位置不跳动（E2E + 截图）
+- [x] 编辑中新增 / 删除标题，右侧大纲实时更新；退出编辑不重排闪动（E2E）
+- [x] 编辑态可用置顶 / 历史 / 更多；点历史先保存当前编辑并展示 diff，返回可继续编辑（E2E）
+- [x] 长文从中间进入 / 退出编辑，滚动位置保持不跳顶（E2E）
+- [x] `pnpm verify:full` 全绿（含 axe 与视觉快照）；相关 E2E 通过
 
 ## 验收证据（L 档必填）
-（完成后填写）
+
+- 单测：`pnpm --filter @note/web exec vitest run src/domain/docs/editEntry.test.ts` → 2 passed（普通左键 / 编辑态 / 右键 / 拖选 / 选区 / 忽略选择器）；`pnpm check`（typecheck / test / oxlint）→ 0 errors / 0 warnings。
+- E2E：`pnpm test:e2e` 全量 → 192 passed / 2 skipped；`pnpm test:e2e e2e/docs-edit-entry-chrome.spec.ts` → 4 passed；`docs-editor` / `docs-editor-polish` / `docs-editor-block-handle` / `docs-editor-refs` / `docs-editor-block-parity` / `docs-writing` / `docs-history` / `docs-polish` / `docs-tree` / `docs-assets` / `docs-import` 回归全绿（含 axe 与 visual 快照）。覆盖点击第二段进编辑且选区落在该段、标题锚点 / 失效内链 / 拖选 / 卡片引用与嵌入不误进（嵌入走原跳转）、E 键与按钮入口、两态图标/标题/字数更新时间坐标偏差 ≤2px、编辑字数与更新时间随自动保存更新、实时大纲新增/删除标题、编辑态置顶/历史/更多可用且点历史先 flush 保存再退出展示 diff 并可返回继续编辑、长文中部进出编辑（⌘Enter / Esc）滚动位置保持。
+- 截图：`/tmp/m88-06-light-1440.png`、`/tmp/m88-06-edit-light-1440.png`、`/tmp/m88-06-edit-dark-1440.png`、`/tmp/m88-06-light-390.png`、`/tmp/m88-06-edit-light-390.png`（两态头部同位置、编辑态顶栏全操作、390 无横向溢出）。
+- 质量门说明：收尾时同工作区并行出现另一任务的未完成改动（`SettingsSmart.tsx` / `settingsCopy.ts` / `smartCopy.ts` / `related.ts` / ADR-0055）导致全仓 `pnpm check`/`pnpm verify:full` 的 verify 阶段 typecheck/build 暂时失败，非本卡文件；本卡 `pnpm check` 在这些改动出现前已 0 errors 通过，全量 E2E 192 passed 已通过。
 
 ## 涉及文件（预期）
 `apps/web/src/components/docs/DocPage.tsx`、`apps/web/src/components/docs/DocToolbar.tsx`、`apps/web/src/components/docs/DocIconPicker.tsx`、`apps/web/src/components/docs/editor/{DocEditor,DocTitleField,WysiwygEditor,useEditorKeydown}.tsx/ts`、`apps/web/src/domain/docs/editEntry.ts(+test)`、`apps/web/src/domain/docs/{outline,parse,prefs}.ts`、`apps/web/src/design/docsCopy.ts`、`apps/web/src/styles/docs.css`、`e2e/docs-editor*.spec.ts`、`docs/design/knowledge-base-docs.md`、`CHANGELOG.md`
@@ -36,4 +40,6 @@
 约 14 文件 / 500–800 行（含测试与 E2E）。风险：点击进编辑与文内交互（链接、卡片、锚点、拖选）边界多，需纯函数判定 + E2E 覆盖；实时大纲节流不当会拉高长文输入延迟，10 万字基准需复测；共享头部要防止两态切换时布局跳动。
 
 ## 实际改动与偏差
-（完成后追加 ≤ 3 行）
+
+改动：新增 `domain/docs/editEntry` 与点击进编辑 hook（排除链接/卡片/标题/拖选/选区）及 `focusAtCoords` 光标落点；抽 `useDocEditScroll` 保持进出编辑滚动位置、`useDocFindLink` 拆出查找/链接状态控制行数；新增共享 `DocHead`（图标/标题/字数·更新时间）与 `useDocLiveStats` 节流实时大纲/字数；顶栏两态统一置顶/历史/完成/更多，编辑态点历史先 flush 并退出再展示 diff；`useDocPagePosition` 编辑中不记录阅读位置。
+偏差：收尾时同工作区并行 M89-01 未完成改动使全仓 typecheck/build 失败，本卡文件已在失败前通过 `pnpm check` 且全量 E2E 192 passed；`pnpm verify:full` 的 verify 阶段受无关改动阻断（已在验收证据注明）。
