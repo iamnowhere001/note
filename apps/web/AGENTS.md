@@ -30,7 +30,7 @@
 - 顶栏状态：`仅本机` / `离线 · N 条待同步` / `同步中…` / `N 条待同步` / `已同步` / 协议过旧提示；存储空间不足用横幅提示并可导出/清理图片缓存。
 - 快捷键：`⌘K` 搜索、`⌘N` / `⌘/` 新卡片聚焦、`⌘,` 设置；`⌘Enter` 发送/保存；IME 组合输入期间不触发；Esc 取消/关闭；标签补全 ↑↓/Enter/Tab/Esc。
 - 颜色只用 `var(--*)`；对比度守卫在 `design/tokens.test.ts`（正文≥7、次要/强调≥4.5、控件边界≥3）；深色令牌由 `[data-theme='dark']` 与 `prefers-color-scheme` 驱动。
-- 文案只在 `design/copy.ts`（含拆分文案模块；`copy.test.ts` 快照 + 禁止成功类 Toast 文案 E9）；`copyBoundary.test.ts` 禁止 `components/ views/ capture/ App.tsx main.tsx` 硬编码中文；新增界面状态先补文案。
+- 文案只在 `design/copy.ts`（含拆分文案模块；`copy.test.ts` 快照 + 禁止成功类 Toast 文案 E9）；`copyBoundary.test.ts` 禁止 `components/ views/ capture/ App.tsx main.tsx` 硬编码中文；新增界面状态先补文案。文案要克制去废话：不重复界面上已经看得见的信息（运行平台、页面 / 分组标题、状态本身），同一条说明只出现一处，说明句只补用户看不到的差异或下一步。
 - 搜索只在本地：Web 走 SQLite Worker 的 `notes_fts` bigram 召回 + 精确后过滤（与暴力对拍）；回退走 `domain/notes/view.ts` 的 `bruteMatches`；筛选语法在 `@note/core` 的 `parseSearchQuery`。
 - 导出 ZIP 在客户端离线完成（`notes/YYYY-MM.md`、`notes.json`、`manifest.json` 校验和）；桌面端经 `save_backup` 落盘到 `~/Downloads`。
 - 依赖方向：`app/components/views/capture → hooks → store/api/domain/design`；`domain` 不 import React/api/store/app/hooks/UI（`verify:guards` 的 `WEB_LAYER` 守卫，规则见 `docs/architecture/overview.md` §2）。

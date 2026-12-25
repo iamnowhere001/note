@@ -61,6 +61,7 @@
 - **UI 不等网络**：发送/编辑/置顶/删除只写本地库，同步在后台追；同步失败不打断输入。
 - **流程产物可验证**：`CHANGELOG.md` 的 Unreleased 只写用户可感知的一句话（`pnpm close-card --changelog` 校验，不写路径 / 测试 / 验证 / 偏差）；工程细节只进任务卡尾注。提交前先 `pnpm hooks:install`（commit-msg 守卫：单卡、禁入库路径、`deploy/` 仅发版、≤ 30 文件 / 2000 行）。
 - **文案只从 `apps/web/src/design/copy.ts` 取**（设置专属在 `settingsCopy.ts`），不用技术错误码；不弹「保存成功/同步成功」类 Toast（E9）。
+- **文案克制、去废话**：界面上已经看得见的信息（运行平台、当前页面 / 状态标题、按钮本身）不再用文字重复；同一条说明只出现一处；说明句只补用户看不到的差异或下一步，不写解释性套话与自我说明（E4）。
 - **颜色只从 `apps/web/src/design/tokens.ts` 同步生成的 `styles/tokens.css` CSS 变量取**；组件/视图里禁止裸十六进制色；样式按界面区域写在 `apps/web/src/styles/*.css`。
 - **文本源文件不得出现控制字符 / NUL 字节**（`verify:guards` 拦截，避免 Git 把源码当二进制）；文档相对链接必须有效、`spec-index.md` 行号必须指向对应章节。
 - **协议、schema、状态机语义改动**：先写 ADR + 先改测试，再改实现（commit-msg 守卫校验：新 ADR 必须独立 `docs(adr):` 提交并先于引用它的实现提交）。
