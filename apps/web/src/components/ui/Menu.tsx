@@ -262,6 +262,8 @@ export interface MenuSubTriggerProps {
   danger?: boolean;
   /** 点击时阻止冒泡（侧栏行内菜单用） */
   stopClick?: boolean;
+  /** 禁用（如非列表块不能缩进） */
+  disabled?: boolean;
   icon?: ReactNode;
   children: ReactNode;
 }
@@ -275,6 +277,7 @@ export function MenuSubTrigger({
   className = 'tag-menu-item tag-menu-trigger',
   danger,
   stopClick,
+  disabled,
   icon,
   children,
 }: MenuSubTriggerProps) {
@@ -285,12 +288,15 @@ export function MenuSubTrigger({
       aria-haspopup="menu"
       aria-expanded={expanded}
       data-subtrigger={id}
+      disabled={disabled}
       className={`${className}${danger ? ' is-danger' : ''}`}
       onClick={(e) => {
         if (stopClick) e.stopPropagation();
-        onActivate(e.currentTarget);
+        if (!disabled) onActivate(e.currentTarget);
       }}
-      onMouseEnter={(e) => onHover(e.currentTarget)}
+      onMouseEnter={(e) => {
+        if (!disabled) onHover(e.currentTarget);
+      }}
     >
       {icon}
       {children}

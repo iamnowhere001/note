@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M93-01](archive/M93-01-editor-yuque-block-toolkit.md) | 编辑态语雀式块首胶囊（类型图标+六点柄）、完整块菜单与选区浮条样式菜单 | 已完成 |
 | [M92-07](archive/M92-07-split-style-by-screen.md) | 样式大文件按屏拆分：docs.css 按屏、settings.css 按分区拆成子模块并保持产物不变 | 已完成 |
 | [M92-06](archive/M92-06-split-large-components-batch1.md) | 大文件收敛第一批：UpdateIndicator / Sidebar / MemoCard 按职责拆分并掉出 400 行基线 | 已完成 |
 | [M92-01](archive/M92-01-components-by-domain.md) | components 根目录按域归位：69 组件分域 + 引用更新 + 目录地图 + 根目录白名单守卫 | 已完成 |

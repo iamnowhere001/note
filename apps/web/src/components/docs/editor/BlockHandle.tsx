@@ -1,26 +1,14 @@
-/** 块首手柄（M88-03）：悬停/聚焦块左侧显示「+」与拖拽柄；「+」上方插入空块并打开与斜杠菜单同源的插入菜单；拖拽或菜单重排/删除块，一步可撤销。 */
+/** 块首胶囊（M88-03 / M93-01）：当前块左侧呈现「类型图标 + 六点拖拽柄」单个圆角胶囊并浅底高亮当前块；点按打开块菜单，拖拽重排（落点线、一步撤销）。 */
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { EditorView } from '@milkdown/kit/prose/view';
 import { DOCS_COPY } from '../../../design/docsCopy.ts';
-import { SLASH_ITEMS, type SlashKind } from '../../../design/docsSlashItems.ts';
 import type { RefPickerKind } from '../../../domain/docs/refPicker.ts';
 import { blockIndexAtPos, blockIndexAtY, dropBoundaryAtY, dropLineY } from '../../../domain/docs/blockAnchor.ts';
-import { applySlashKind, isPickerKind } from './insertCommands.ts';
-import { deleteBlock, insertBlockAbove, moveBlock } from './blockTransactions.ts';
-import {
-  ACTION_KEYS,
-  ACTIONS_MENU_HEIGHT,
-  INSERT_MENU_HEIGHT,
-  INSERT_MENU_WIDTH,
-  IconGrip,
-  IconPlus,
-  activeAt,
-  blockRects,
-  placeBlockMenu,
-  type ActionKey,
-  type Active,
-} from './blockHandleGeometry.tsx';
-import { BlockActionsMenu, BlockInsertMenu, type ActionsMenuState, type InsertMenuState } from './BlockHandleMenus.tsx';
+import { topBlockInfo, type TopBlockDocLike } from '../../../domain/docs/blockKind.ts';
+import { moveBlock } from './blockTransactions.ts';
+import { IconGrip, activeAt, blockRects, type Active } from './blockHandleGeometry.tsx';
+import { BlockTypeGlyph } from './BlockTypeGlyph.tsx';
+import { BlockMenu, type BlockMenuHandle } from './BlockMenu.tsx';
 
 export interface BlockHandleHandle {
   close(): boolean;
@@ -31,6 +19,8 @@ interface Props {
   onRequestImage?: () => void;
   onRequestPicker?: (kind: RefPickerKind) => void;
   onOverlayChange?: (open: boolean) => void;
+  /** 单块 Markdown 序列化（复制 / 剪切块用） */
+  serializeBlock?: (index: number) => string;
 }
 
 interface DragLine {
@@ -49,17 +39,18 @@ interface DragSession {
 }
 
 const HIDE_DELAY = 160;
+const noopSerialize = () => '';
 
 export const BlockHandle = forwardRef<BlockHandleHandle, Props>(function BlockHandle(
-  { view, onRequestImage, onRequestPicker, onOverlayChange },
+  { view, onRequestImage, onRequestPicker, onOverlayChange, serializeBlock },
   ref,
 ) {
   const [active, setActive] = useState<Active | null>(null);
   const activeRef = useRef<Active | null>(null);
-  const [insert, setInsert] = useState<InsertMenuState | null>(null);
-  const insertRef = useRef<InsertMenuState | null>(null);
-  const [actions, setActions] = useState<ActionsMenuState | null>(null);
-  const actionsRef = useRef<ActionsMenuState | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuOpenRef = useRef(false);
+  const menuRef = useRef<BlockMenuHandle>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
   const [drag, setDrag] = useState<DragLine | null>(null);
   const dragOpenRef = useRef(false);
   const dragSession = useRef<DragSession | null>(null);
@@ -71,28 +62,11 @@ export const BlockHandle = forwardRef<BlockHandleHandle, Props>(function BlockHa
   requestPickerRef.current = onRequestPicker;
   const overlayCbRef = useRef(onOverlayChange);
   overlayCbRef.current = onOverlayChange;
+  const serializeRef = useRef(serializeBlock ?? noopSerialize);
+  serializeRef.current = serializeBlock ?? noopSerialize;
 
   const syncOverlay = () => {
-    overlayCbRef.current?.(Boolean(insertRef.current || actionsRef.current || dragOpenRef.current));
-  };
-  const putActive = (next: Active | null) => {
-    activeRef.current = next;
-    setActive(next);
-  };
-  const putInsert = (next: InsertMenuState | null) => {
-    insertRef.current = next;
-    setInsert(next);
-    syncOverlay();
-  };
-  const putActions = (next: ActionsMenuState | null) => {
-    actionsRef.current = next;
-    setActions(next);
-    syncOverlay();
-  };
-  const putDrag = (next: DragLine | null) => {
-    dragOpenRef.current = next !== null;
-    setDrag(next);
-    syncOverlay();
+    overlayCbRef.current?.(menuOpenRef.current || dragOpenRef.current);
   };
   const cancelHide = () => {
     if (hideTimerRef.current !== null) {
@@ -100,11 +74,31 @@ export const BlockHandle = forwardRef<BlockHandleHandle, Props>(function BlockHa
       hideTimerRef.current = null;
     }
   };
+  const putActive = (next: Active | null) => {
+    activeRef.current = next;
+    setActive(next);
+    if (!next && menuOpenRef.current) {
+      menuOpenRef.current = false;
+      setMenuOpen(false);
+      syncOverlay();
+    }
+  };
+  const onMenuOpenChange = (open: boolean) => {
+    menuOpenRef.current = open;
+    setMenuOpen(open);
+    if (open) cancelHide();
+    syncOverlay();
+  };
+  const putDrag = (next: DragLine | null) => {
+    dragOpenRef.current = next !== null;
+    setDrag(next);
+    syncOverlay();
+  };
   const scheduleHide = () => {
     cancelHide();
     hideTimerRef.current = window.setTimeout(() => {
       hideTimerRef.current = null;
-      if (!insertRef.current && !actionsRef.current && !dragSession.current) putActive(null);
+      if (!menuOpenRef.current && !dragSession.current) putActive(null);
     }, HIDE_DELAY);
   };
   const cancelDrag = () => {
@@ -121,62 +115,23 @@ export const BlockHandle = forwardRef<BlockHandleHandle, Props>(function BlockHa
   };
   const closeAll = (): boolean => {
     let closed = false;
-    if (insertRef.current) {
-      putInsert(null);
-      closed = true;
-    }
-    if (actionsRef.current) {
-      putActions(null);
+    if (menuRef.current?.isOpen()) {
+      menuRef.current.close(false);
       closed = true;
     }
     if (dragSession.current) {
       cancelDrag();
       closed = true;
     }
+    if (closed) view?.focus();
     return closed;
   };
   useImperativeHandle(ref, () => ({ close: closeAll }));
 
-  const doPickInsert = (kind: SlashKind) => {
-    putInsert(null);
-    applySlashKind(kind, {
-      requestImage: () => requestImageRef.current?.(),
-      requestPicker: (next) => requestPickerRef.current?.(next),
-    });
-    if (kind !== 'image' && !isPickerKind(kind)) view?.focus();
-  };
-  const doPickAction = (key: ActionKey) => {
-    const act = actionsRef.current;
-    if (!act || !view) return;
-    const index = act.index;
-    putActions(null);
-    if (key === 'delete') {
-      if (deleteBlock(view, index)) putActive(null);
-      return;
-    }
-    const boundary = key === 'up' ? index - 1 : index + 2;
-    const moved = moveBlock(view, index, boundary);
-    if (moved !== null) putActive(activeAt(view, moved));
-  };
-  const commitRef = useRef<() => void>(() => {});
-  commitRef.current = () => {
-    const ins = insertRef.current;
-    if (ins) {
-      const item = SLASH_ITEMS[ins.active];
-      if (item) doPickInsert(item.kind);
-      return;
-    }
-    const act = actionsRef.current;
-    if (act) {
-      const key = ACTION_KEYS[act.active];
-      if (key) doPickAction(key);
-    }
-  };
-
   useEffect(() => {
     if (!view) return;
     const onSelection = () => {
-      if (dragSession.current || insertRef.current || actionsRef.current) return;
+      if (dragSession.current || menuOpenRef.current) return;
       if (!view.hasFocus()) return;
       const idx = blockIndexAtPos(view.state.doc, view.state.selection.from);
       if (idx < 0) return;
@@ -184,9 +139,9 @@ export const BlockHandle = forwardRef<BlockHandleHandle, Props>(function BlockHa
       putActive(activeAt(view, idx));
     };
     const onMove = (e: MouseEvent) => {
-      if (dragSession.current || insertRef.current || actionsRef.current) return;
+      if (dragSession.current || menuOpenRef.current) return;
       const t = e.target instanceof Element ? e.target : null;
-      if (t?.closest('.docs-block-handle, .docs-block-menu')) {
+      if (t?.closest('.docs-block-handle, .docs-block-menu, .docs-block-menu-wrap')) {
         cancelHide();
         return;
       }
@@ -202,50 +157,21 @@ export const BlockHandle = forwardRef<BlockHandleHandle, Props>(function BlockHa
       const target = e.target;
       if (target !== document && target !== document.documentElement) return;
       if (dragSession.current) cancelDrag();
-      if (insertRef.current) putInsert(null);
-      if (actionsRef.current) putActions(null);
+      if (menuRef.current?.isOpen()) menuRef.current.close(false);
       cancelHide();
       putActive(null);
-    };
-    const onDown = (e: PointerEvent) => {
-      if (!insertRef.current && !actionsRef.current) return;
-      const t = e.target instanceof Element ? e.target : null;
-      if (t?.closest('.docs-block-menu, .docs-block-handle')) return;
-      putInsert(null);
-      putActions(null);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.isComposing) return;
-      const ins = insertRef.current;
-      const act = actionsRef.current;
-      if (!ins && !act) return;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        e.stopPropagation();
-        const d = e.key === 'ArrowDown' ? 1 : -1;
-        if (ins) putInsert({ ...ins, active: (ins.active + d + SLASH_ITEMS.length) % SLASH_ITEMS.length });
-        else if (act) putActions({ ...act, active: (act.active + d + ACTION_KEYS.length) % ACTION_KEYS.length });
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        e.stopPropagation();
-        commitRef.current();
-      }
     };
     const onFocus = () => onSelection();
     const onBlur = () => scheduleHide();
     document.addEventListener('mousemove', onMove, { passive: true });
-    document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('selectionchange', onSelection);
     window.addEventListener('scroll', onScroll, true);
-    window.addEventListener('keydown', onKey, true);
     view.dom.addEventListener('focus', onFocus);
     view.dom.addEventListener('blur', onBlur);
     return () => {
       document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('pointerdown', onDown, true);
       document.removeEventListener('selectionchange', onSelection);
       window.removeEventListener('scroll', onScroll, true);
-      window.removeEventListener('keydown', onKey, true);
       view.dom.removeEventListener('focus', onFocus);
       view.dom.removeEventListener('blur', onBlur);
       cancelHide();
@@ -253,33 +179,22 @@ export const BlockHandle = forwardRef<BlockHandleHandle, Props>(function BlockHa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);
 
-  const openActions = (index: number, el: HTMLElement) => {
-    const pos = placeBlockMenu(el.getBoundingClientRect(), ACTIONS_MENU_HEIGHT, 168);
-    cancelHide();
-    putActions({ x: pos.x, y: pos.y, active: 0, index });
-  };
-  const onAddClick = (el: HTMLButtonElement) => {
-    const idx = activeRef.current?.index;
-    if (!view || idx === undefined) return;
-    const rect = el.getBoundingClientRect();
-    if (!insertBlockAbove(view, idx)) return;
-    cancelHide();
-    putActive(activeAt(view, idx));
-    const pos = placeBlockMenu(rect, INSERT_MENU_HEIGHT, INSERT_MENU_WIDTH);
-    putInsert({ x: pos.x, y: pos.y, active: 0 });
-  };
-  const onGripClick = (el: HTMLButtonElement) => {
-    if (suppressClickRef.current) {
-      suppressClickRef.current = false;
+  const afterAction = (nextIndex: number | null) => {
+    if (!view || nextIndex === null || nextIndex < 0 || nextIndex >= view.state.doc.childCount) {
+      putActive(null);
       return;
     }
-    const idx = activeRef.current?.index;
-    if (idx !== undefined) openActions(idx, el);
+    putActive(activeAt(view, nextIndex));
+  };
+  const onCapsuleClick = () => {
+    if (suppressClickRef.current) return;
+    menuRef.current?.toggle();
   };
   const onGripDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const idx = activeRef.current?.index;
     if (idx === undefined || !view) return;
+    if (menuRef.current?.isOpen()) menuRef.current.close(false);
     suppressClickRef.current = true;
     dragSession.current = { from: idx, startY: e.clientY, pointerId: e.pointerId, moved: false, boundary: idx, el: e.currentTarget };
     e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -317,7 +232,7 @@ export const BlockHandle = forwardRef<BlockHandleHandle, Props>(function BlockHa
     }, 0);
     if (!d.moved) {
       putDrag(null);
-      openActions(d.from, e.currentTarget);
+      menuRef.current?.toggle();
       return;
     }
     putDrag(null);
@@ -332,8 +247,17 @@ export const BlockHandle = forwardRef<BlockHandleHandle, Props>(function BlockHa
     cancelDrag();
   };
 
+  const blockKind = view && active ? topBlockInfo(view.state.doc as unknown as TopBlockDocLike, active.index).kind : 'paragraph';
+
   return (
     <>
+      {active ? (
+        <div
+          className="docs-block-active-bg"
+          aria-hidden="true"
+          style={{ left: active.hl.left, top: active.hl.top, width: active.hl.width, height: active.hl.height }}
+        />
+      ) : null}
       {active ? (
         <div
           className="docs-block-handle"
@@ -344,45 +268,40 @@ export const BlockHandle = forwardRef<BlockHandleHandle, Props>(function BlockHa
           onBlur={scheduleHide}
         >
           <button
+            ref={btnRef}
             type="button"
-            className="docs-block-handle-btn"
-            aria-label={DOCS_COPY.docsBlockHandleAdd}
-            title={DOCS_COPY.docsBlockHandleAdd}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={(e) => onAddClick(e.currentTarget)}
-          >
-            <IconPlus />
-          </button>
-          <button
-            type="button"
-            className="docs-block-handle-btn docs-block-handle-grip"
+            className="docs-block-handle-btn docs-block-handle-capsule docs-block-handle-grip"
             aria-label={DOCS_COPY.docsBlockHandleDrag}
             title={DOCS_COPY.docsBlockHandleDrag}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
             onMouseDown={(e) => e.preventDefault()}
-            onClick={(e) => onGripClick(e.currentTarget)}
+            onClick={onCapsuleClick}
             onPointerDown={onGripDown}
             onPointerMove={onGripMove}
             onPointerUp={onGripUp}
             onPointerCancel={onGripCancel}
           >
-            <IconGrip />
+            <span className="docs-block-handle-type">
+              <BlockTypeGlyph block={blockKind} size={15} />
+            </span>
+            <span className="docs-block-handle-dots">
+              <IconGrip />
+            </span>
           </button>
         </div>
       ) : null}
-      {insert ? (
-        <BlockInsertMenu
-          menu={insert}
-          onHover={(i) => putInsert({ ...insert, active: i })}
-          onPick={doPickInsert}
-          onKeep={cancelHide}
-        />
-      ) : null}
-      {actions ? (
-        <BlockActionsMenu
-          menu={actions}
-          onHover={(i) => putActions({ ...actions, active: i })}
-          onPick={(key) => doPickAction(key as ActionKey)}
-          onKeep={cancelHide}
+      {active && view ? (
+        <BlockMenu
+          ref={menuRef}
+          view={view}
+          index={active.index}
+          triggerRef={btnRef}
+          serializeBlock={serializeRef.current}
+          onRequestImage={() => requestImageRef.current?.()}
+          onRequestPicker={(kind) => requestPickerRef.current?.(kind)}
+          onOpenChange={onMenuOpenChange}
+          onAfterAction={afterAction}
         />
       ) : null}
       {drag ? (

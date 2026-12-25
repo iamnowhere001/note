@@ -195,3 +195,44 @@ export function IconSource() {
     </Glyph>
   );
 }
+
+/** 块菜单「在下方添加」 */
+export function IconPlus() {
+  return (
+    <Glyph>
+      <path d="M12 5v14M5 12h14" />
+    </Glyph>
+  );
+}
+
+/** 块菜单「剪切」 */
+export function IconCut() {
+  return (
+    <Glyph>
+      <circle cx="6" cy="6" r="2.5" />
+      <circle cx="6" cy="18" r="2.5" />
+      <path d="M8 7.5 20 18M8 16.5 20 6" />
+    </Glyph>
+  );
+}
+
+/** 块菜单「复制」 */
+export function IconCopy() {
+  return (
+    <Glyph>
+      <rect x="9" y="9" width="11" height="11" rx="2" />
+      <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+    </Glyph>
+  );
+}
+
+/** 块菜单「删除」 */
+export function IconTrash() {
+  return (
+    <Glyph>
+      <path d="M4 7h16M10 11v6M14 11v6" />
+      <path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" />
+      <path d="M9 7V4h6v3" />
+    </Glyph>
+  );
+}

@@ -1,19 +1,14 @@
 /** 选区工具条定位（M88-01 / M88-02）：按当前选区重算并夹在视口内；空选区/代码块/隐藏/滚出视口返回 null。 */
 import type { EditorView } from '@milkdown/kit/prose/view';
-import { DOCS_COPY } from '../../../design/docsCopy.ts';
+import { BLOCK_PALETTE } from '../../../domain/docs/blockPalette.ts';
 import type { ToolbarBlock } from '../../../domain/docs/toolbar.ts';
 
-/** 选区浮条文本样式选项（M88-02）：与块命令共用同一份取值，正文与 H1–H5 按当前块回显激活项。 */
-export const SELECTION_STYLE_OPTIONS: readonly { value: ToolbarBlock; label: string }[] = [
-  { value: 'paragraph', label: DOCS_COPY.docsToolbarParagraph },
-  { value: 'h1', label: DOCS_COPY.docsSlashHeading1 },
-  { value: 'h2', label: DOCS_COPY.docsSlashHeading2 },
-  { value: 'h3', label: DOCS_COPY.docsSlashHeading3 },
-  { value: 'h4', label: DOCS_COPY.docsSlashHeading4 },
-  { value: 'h5', label: DOCS_COPY.docsSlashHeading5 },
-];
+/** 选区浮条文本样式选项（M93-01）：与块菜单共用同一份块类型面板（正文 / H1–H5 / 有序 / 无序 / 任务 / 代码块 / 引用） */
+export const SELECTION_STYLE_OPTIONS: readonly { value: ToolbarBlock; label: string }[] = BLOCK_PALETTE.map(
+  ({ kind, label }) => ({ value: kind, label }),
+);
 
-/** 浮条半宽估算（含样式下拉与五个格式按钮），用于窄屏夹取不溢出视口 */
+/** 浮条半宽估算（类型触发 + 五个格式 / 链接按钮），用于窄屏夹取不溢出视口 */
 export const SELECTION_BAR_HALF = 128;
 
 export interface BarPosition {

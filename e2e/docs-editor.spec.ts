@@ -138,7 +138,7 @@ test.describe('文档编辑器（M68-02）', () => {
     const selBar = page.locator('.docs-selection-toolbar');
     await expect(selBar).toBeVisible();
     const style = selBar.getByRole('button', { name: /段落样式/ });
-    await expect(style).toContainText(DOCS_COPY.docsToolbarParagraph);
+    await expect(style).toHaveAccessibleName(DOCS_COPY.docsToolbarStyleButton(DOCS_COPY.docsToolbarParagraph));
     await style.click();
     const styleMenu = page.locator('.docs-sel-menu');
     await expect(styleMenu).toBeVisible();
@@ -146,7 +146,7 @@ test.describe('文档编辑器（M68-02）', () => {
       .getByRole('menuitemradio', { name: DOCS_COPY.docsSlashHeading2, exact: true })
       .click();
     await expect(pm.locator('h2')).toHaveText('二级标题');
-    await expect(style).toContainText(DOCS_COPY.docsSlashHeading2);
+    await expect(style).toHaveAccessibleName(DOCS_COPY.docsToolbarStyleButton(DOCS_COPY.docsSlashHeading2));
 
     // 样式菜单打开时 Esc 只关菜单，不退出编辑；点浮条外收起浮条（选区保持）
     await pm.locator('h2').click();

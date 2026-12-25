@@ -13,19 +13,22 @@ import {
   nodeViewCtx,
   prosePluginsCtx,
 } from '@milkdown/kit/core';
-import {
-  commonmark,
-  setLinkCommand,
-  removeLinkCommand,
-} from '@milkdown/kit/preset/commonmark';
+import { commonmark, setLinkCommand, removeLinkCommand } from '@milkdown/kit/preset/commonmark';
 import { gfm, taskCheckboxPlugin } from '@milkdown/kit/preset/gfm';
 import { history } from '@milkdown/kit/plugin/history';
 import { listener, listenerCtx, listenerConfigCtx } from '@milkdown/kit/plugin/listener';
 import { Slice, type Node as ProseNode } from '@milkdown/kit/prose/model';
 import type { EditorView } from '@milkdown/kit/prose/view';
 import type { FindOptions } from '../../../domain/docs/findReplace.ts';
-import { sameToolbarState, type InlineFormat, type ToolbarBlock, type ToolbarState } from '../../../domain/docs/toolbar.ts';
+import {
+  EMPTY_TOOLBAR_STATE,
+  sameToolbarState,
+  type InlineFormat,
+  type ToolbarBlock,
+  type ToolbarState,
+} from '../../../domain/docs/toolbar.ts';
 import { runBlockCommand, type BlockCommandKind } from './blockCommands.ts';
+import { runTurnSelection as runTurnSelectionCommand, serializeBlockMarkdown } from './blockSerialize.ts';
 import { applyInlineFormat, runEditorCommand, type EditorCommandKind } from './editorCommands.ts';
 import { deriveToolbarState } from './toolbarState.ts';
 import type { BlockHandleHandle } from './BlockHandle.tsx';
@@ -116,7 +119,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   const blurRef = useRef(onBlur);
   const linkRef = useRef(onRequestLink);
   const tbRef = useRef<ToolbarState | null>(null);
-  const [block, setBlock] = useState<ToolbarBlock>('paragraph');
+  const [toolbar, setToolbar] = useState<ToolbarState>(EMPTY_TOOLBAR_STATE);
   const ariaLabelRef = useRef(ariaLabel);
   ariaLabelRef.current = ariaLabel;
   const labelSurface = () => {
@@ -154,6 +157,8 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   const focusView = () => editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());
   const runFormat = (kind: InlineFormat) => { applyInlineFormat(kind); focusView(); };
   const runBlock = (kind: BlockCommandKind) => { runBlockCommand(kind); focusView(); };
+  const runTurnSelection = (kind: ToolbarBlock) => runTurnSelectionCommand(editorRef.current, kind);
+  const serializeBlock = (index: number): string => serializeBlockMarkdown(editorRef.current, index);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -199,14 +204,17 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
             const prevTb = tbRef.current;
             if (!prevTb || !sameToolbarState(prevTb, nextTb)) {
               tbRef.current = nextTb;
-              if (prevTb?.block !== nextTb.block) setBlock(nextTb.block);
+              setToolbar(nextTb);
             }
             const view = editorRef.current?.action((c) => c.get(editorViewCtx));
             if (view) slashMenu.syncFromState(view, state);
           })
-          .selectionUpdated((_ctx, selection) => {
-            const view = editorRef.current?.action((c) => c.get(editorViewCtx));
-            reposition(view, selection);
+          .selectionUpdated(() => {
+            // listener 在 state.apply 内触发，此刻 view.state 仍是旧文档（换列表会改变文档长度），延到微任务读取新状态再定位
+            queueMicrotask(() => {
+              const view = editorRef.current?.action((c) => c.get(editorViewCtx));
+              reposition(view);
+            });
           });
       });
     editorRef.current = editor;
@@ -368,6 +376,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
       <WysiwygOverlays
         view={view}
         blockHandleRef={blockHandleRef}
+        serializeBlock={serializeBlock}
         onRequestImage={() => requestImageRef.current?.()}
         onRequestPicker={(kind) => requestPickerRef.current?.(kind)}
         onOverlayChange={blockOverlayRef.current}
@@ -375,8 +384,9 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
         slashItems={slashMenu.slashItems}
         onSlashPick={slashMenu.applySlash}
         bar={bar}
-        block={block}
-        onBlock={runBlock}
+        block={toolbar.block}
+        marks={toolbar}
+        onBlock={runTurnSelection}
         onFormat={runFormat}
         onLink={() => linkRef.current?.()}
         onStyleMenuChange={styleOverlayRef.current}
