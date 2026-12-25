@@ -11,7 +11,7 @@ async function openMobileOverview(page: Page): Promise<void> {
 }
 
 async function scanRestingA11y(page: Page) {
-  // 视图切换 220ms 淡入未结束时会改变祖先 opacity，需先量静止态色值（tokens.test.ts 另守色板对比度）
+  // 视图切换 120ms 淡入未结束时会改变祖先 opacity，需先量静止态色值（tokens.test.ts 另守色板对比度）
   await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; }' });
   return new AxeBuilder({ page }).analyze();
 }

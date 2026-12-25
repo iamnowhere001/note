@@ -205,4 +205,74 @@ test.describe('页面切换性能 @bench', () => {
     // 认知地图复开应命中建图缓存（M95-02：不再每次重算整张地形，此前 4x 降速下约 320ms）
     expect(warm.find((x) => x.label === '认知地图')!.ms).toBeLessThan(200);
   });
+
+  test('知识库分层加载：总览 → 知识库 → 文档 → 编辑均不闪加载占位', async ({ page }) => {
+    test.setTimeout(180_000);
+    await waitReady(page);
+
+    // 监测切换期间的加载占位（页面级 .empty-state[role=status] 与编辑器 .docs-editor-loading）
+    const startWatch = () =>
+      page.evaluate(() => {
+        (window as unknown as { __benchFallback?: boolean }).__benchFallback = false;
+        const mo = new MutationObserver(() => {
+          if (document.querySelector('p.empty-state[role="status"], .docs-editor-loading')) {
+            (window as unknown as { __benchFallback?: boolean }).__benchFallback = true;
+          }
+        });
+        mo.observe(document.body, { childList: true, subtree: true });
+        (window as unknown as { __benchMo?: MutationObserver }).__benchMo = mo;
+      });
+    const stopWatch = () =>
+      page.evaluate(() => {
+        (window as unknown as { __benchMo?: MutationObserver }).__benchMo?.disconnect();
+        return Boolean((window as unknown as { __benchFallback?: boolean }).__benchFallback);
+      });
+    const timed = async (fn: () => Promise<void>, target: string) => {
+      const t0 = Date.now();
+      await fn();
+      await page.locator(target).waitFor({ state: 'visible', timeout: 30_000 });
+      return Date.now() - t0;
+    };
+
+    // 种子：建库 + 新建文档（走真实 UI，文档数据落在 OPFS/localStorage）
+    await page.getByRole('button', { name: '知识库', exact: true }).click();
+    await page.locator('.docs-overview').waitFor({ state: 'visible', timeout: 30_000 });
+    await page.getByRole('button', { name: '新建知识库' }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('名称').fill('性能基准库');
+    await dialog.getByRole('button', { name: '新建', exact: true }).click();
+    await page.locator('.docs-kb-page').waitFor({ state: 'visible', timeout: 30_000 });
+    await page.locator('.docs-rail-new').click();
+    await page.getByRole('menu').getByRole('menuitem', { name: '新建文档' }).click();
+    await page.locator('.docs-paper').waitFor({ state: 'visible', timeout: 30_000 });
+    await page.waitForTimeout(1800); // 文档页空闲预热编辑器
+
+    const timings: Record<string, number> = {};
+    await startWatch();
+    // 总览停留等 KbPage 空闲预热，再进知识库
+    await page.evaluate(() => {
+      location.hash = '#/docs';
+    });
+    await page.locator('.docs-overview').waitFor({ state: 'visible', timeout: 30_000 });
+    await page.waitForTimeout(1600);
+    timings.kb = await timed(async () => {
+      await page.locator('.docs-overview').getByText('性能基准库').first().click();
+    }, '.docs-kb-page');
+    await page.waitForTimeout(1600); // 知识库首页空闲预热 DocPage
+    timings.doc = await timed(async () => {
+      await page.locator('.docs-tree-row').first().click();
+    }, '.docs-paper');
+    await page.waitForTimeout(1800); // 文档页空闲预热 DocEditor
+    timings.editor = await timed(async () => {
+      await page.getByRole('button', { name: '编辑', exact: true }).click();
+    }, '.ProseMirror');
+    const sawFallback = await stopWatch();
+    console.log(`BENCH docs layered: kb=${timings.kb}ms doc=${timings.doc}ms editor=${timings.editor}ms fallback=${sawFallback}`);
+    test.info().annotations.push({ type: 'bench', description: JSON.stringify({ docs: timings, sawFallback }) });
+
+    expect(sawFallback).toBe(false);
+    expect(timings.kb!).toBeLessThan(200);
+    expect(timings.doc!).toBeLessThan(200);
+    expect(timings.editor!).toBeLessThan(300);
+  });
 });

@@ -7,11 +7,10 @@ import { createLazyView } from '../app/lazyView.ts';
 import { useIdlePreload } from '../app/useIdlePreload.ts';
 import { useDocsSnapshot } from '../hooks/useDocsStore.ts';
 import { useDocsActions } from '../hooks/useDocsActions.ts';
+import { DocsOverview } from '../components/docs/DocsOverview.tsx';
 import type { WebNoteStore } from '../store/web-store.ts';
 
-const overview = createLazyView(() => import('../components/docs/DocsOverview.tsx').then((m) => ({ default: m.DocsOverview })), 'DocsOverview');
 const kbPage = createLazyView(() => import('../components/docs/KbPage.tsx').then((m) => ({ default: m.KbPage })), 'KbPage');
-const DocsOverviewView = overview.View;
 const KbPageView = kbPage.View;
 
 
@@ -40,7 +39,7 @@ export function DocsView({ store, version, kbId, docId, heading, docsToc = false
     <div className="docs-page">
       <Suspense fallback={<p className="empty-state" role="status">{COPY.pageLoading}</p>}>
         {kbId === null ? (
-          <DocsOverviewView store={store} snap={snap} actions={actions} onNavigate={onNavigate} />
+          <DocsOverview store={store} snap={snap} actions={actions} onNavigate={onNavigate} />
         ) : !kb || kb.deletedAt !== null ? (
           <div className="docs-state" role="status">
             <div className="docs-state-title">{DOCS_COPY.docsKbMissingTitle}</div>

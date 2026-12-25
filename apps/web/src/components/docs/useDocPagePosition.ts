@@ -29,7 +29,10 @@ export function useDocPagePosition({ store, kb, doc, heading, parsed, editing = 
     const restore = same && !heading && typeof last.scrollTop === 'number' && last.scrollTop > 0 ? last.scrollTop : 0;
     scrollTopRef.current = restore;
     writeDocsLastRead(store, { ...opened, scrollTop: restore });
+    const initialY = window.scrollY;
     const frame = window.requestAnimationFrame(() => {
+      // 挂载后用户已抢先滚动（或页面已自行定位）时尊重用户，不再把位置拉回旧值
+      if (Math.abs(window.scrollY - initialY) > 1) return;
       window.scrollTo({ top: restore });
     });
     // 卸载时新页面 DOM 已替换、滚动会被浏览器钳到新页面的最大滚动位置，所以滚动中只记在 ref；

@@ -5,7 +5,7 @@ import { COPY } from '../apps/web/src/design/copy.ts';
 import { sendNote, trackErrors, waitReady } from './helpers.ts';
 
 async function seriousViolations(page: Page) {
-  // 等 view-in 入场动画（260ms）走完，避免把半透明中间帧当成对比度缺陷
+  // 等 view-in 入场动画（120ms）走完，避免把半透明中间帧当成对比度缺陷
   await page.waitForTimeout(340);
   const result = await new AxeBuilder({ page }).analyze();
   return result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');

@@ -46,6 +46,7 @@
 - 耗时实测（1280×860，预览服务）：总览→知识库页 56ms（已空闲预热）/ 40ms；知识库首页→文档页 18–29ms；文档页复开 30–34ms；文档页→编辑（已预热）61–66ms；无 Service Worker 冷分块：首页→总览 389ms、知识库页→新建文档 294ms（含建文档落库）、文档页→编辑 61ms
 - 定向 E2E：`docs-overview/docs-tree/docs-editor/docs-polish/docs-edit-entry-chrome/docs-history` 27 passed；`docs-assets/docs-editor-polish` 10 passed
 - 质量门：`pnpm verify` → VERIFY_OK
+- M95-05 调整：bench 发现程序化点击入知识库时 `DocsOverview` 内层 Suspense 会闪占位，已将 `DocsOverview` 改为随 `DocsView` 同步渲染（`DocsView-*.js` 28.4KB / gzip 9.2KB），`KbPage` 懒加载与预热策略不变。
 
 ## 实际改动与偏差
 

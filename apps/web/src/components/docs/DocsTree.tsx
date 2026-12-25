@@ -105,8 +105,10 @@ function DocsTreeInner({ kbId, docs, currentDocId, visibleIds, treeState, action
     setConfirmingId(null);
     window.requestAnimationFrame(() => {
       const input = containerRef.current?.querySelector<HTMLInputElement>('.docs-tree-rename');
-      input?.focus();
-      input?.select();
+      // 输入框已获得焦点（用户已开始输入）时不再全选，避免把刚输入的字一把删掉（M95-05）
+      if (!input || document.activeElement === input) return;
+      input.focus();
+      input.select();
     });
   };
 

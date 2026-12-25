@@ -212,6 +212,9 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
+      // 用户在首帧内已把焦点放进输入框/可编辑区（如标题框）时不抢焦点，避免输入落进正文（M95-05）
+      const active = document.activeElement as HTMLElement | null;
+      if (active && active !== document.body && (active.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))) return;
       if (mode === 'wysiwyg') wyRef.current?.focus();
       else srcRef.current?.focus();
     });
