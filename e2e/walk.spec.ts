@@ -155,9 +155,9 @@ test.describe('随机漫步：循迹 / 随缘双步法（M41-01）', () => {
     });
     const dialog = page.getByRole('dialog', { name: '设置' });
     await dialog.locator('.settings-rail').getByRole('button', { name: '智能' }).click();
-    const guideSwitch = dialog.getByRole('switch', { name: COPY.walkGuideSettingTitle });
+    const guideSwitch = dialog.getByRole('switch', { name: COPY.smartWalkLabel });
     await expect(guideSwitch).toHaveAttribute('aria-checked', 'true');
-    await expect(dialog.locator('.walk-guide-state')).toHaveText(COPY.smartStateOn);
+    await expect(dialog).toContainText(COPY.smartWalkDesc);
 
     await page.keyboard.press('Escape');
     await openRandom(page);

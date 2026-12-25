@@ -123,7 +123,7 @@ test.describe('大模型批注：页边朱批、关于批注、再问一句与�
     await page.getByRole('dialog', { name: '关于批注' }).getByRole('button', { name: '去设置 › 智能' }).click();
     const settings = page.getByRole('dialog', { name: '设置' });
     await expect(settings.getByRole('heading', { name: '大模型增强（可选）' })).toBeVisible();
-    await expect(settings).toContainText('大模型批注只在你点它的时候出现：只提一句问题，不替你写。');
+    await expect(settings).toContainText('接入你自己的 OpenAI 兼容服务，用于笔记、对读与周记批注以及认知地图解读；不开启就不会发出任何外部请求。');
     const llmSwitch = settings.locator('#settings-pane').getByRole('switch', { name: '启用大模型 API' });
     await expect(llmSwitch).toHaveAttribute('aria-checked', 'true');
     await llmSwitch.click();
