@@ -6,7 +6,6 @@ import {
   CLIENT_DOWNLOAD_URL,
   PLATFORM_COPY,
   isWebPlatform,
-  settingsPlatformLabel,
   type SettingsPlatform,
 } from '../design/platformCopy.ts';
 import { readAutoCheckUpdates } from '../domain/prefs/networkPrefs.ts';
@@ -296,9 +295,7 @@ export function SettingsAbout({ desktop, platform, onOpenChangelog }: Props) {
           {COPY.appName}
           <span className="settings-about-dot">.</span>
         </div>
-        <div className="settings-about-version">
-          {aboutVersionLabel(__NOTE_VERSION__)} · {settingsPlatformLabel(platform)}
-        </div>
+        <div className="settings-about-version">{aboutVersionLabel(__NOTE_VERSION__)}</div>
         <p className="settings-about-tagline">{COPY.aboutTagline}</p>
       </div>
 

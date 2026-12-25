@@ -5,9 +5,6 @@ export type SettingsPlatform = 'web' | 'macos' | 'desktop';
 export const CLIENT_DOWNLOAD_URL = 'https://github.com/iamnowhere001/note/releases/latest';
 
 export const PLATFORM_COPY = {
-  railPlatformWeb: '网页版',
-  railPlatformMac: 'macOS 客户端',
-  railPlatformDesktop: '桌面客户端',
   clientGroup: '桌面客户端',
   clientTitleWeb: '下载 macOS 客户端',
   clientDescWeb: '独立桌面应用，离线可用，支持全局快捷键、快捷记录小窗与语音便签；目前提供 macOS（Apple Silicon）版。',
@@ -25,12 +22,6 @@ export const PLATFORM_COPY = {
   storageUsageHintDesktop: '笔记保存在客户端本机数据库里；这里的估算只包含图片缓存与离线资源，仅供参考。',
   storageUsageUnknownDesktop: '客户端暂不提供存储占用估算。',
 } as const;
-
-export function settingsPlatformLabel(platform: SettingsPlatform): string {
-  if (platform === 'web') return PLATFORM_COPY.railPlatformWeb;
-  if (platform === 'macos') return PLATFORM_COPY.railPlatformMac;
-  return PLATFORM_COPY.railPlatformDesktop;
-}
 
 /** 网页版（浏览器）才展示安装到主屏与下载客户端引导；客户端不再引导下载自己 */
 export function isWebPlatform(platform: SettingsPlatform): boolean {

@@ -117,7 +117,6 @@ export function SettingsView({
           groups={groups}
           active={active}
           status={status}
-          platform={platform}
           onSelect={setSection}
           paneId="settings-pane"
         />

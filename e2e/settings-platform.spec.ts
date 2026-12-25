@@ -50,14 +50,14 @@ async function installMacDesktopMock(page: Page): Promise<void> {
 const DOWNLOAD_URL = 'https://github.com/iamnowhere001/note/releases/latest';
 
 test.describe('设置：区分网页版与桌面客户端', () => {
-  test('网页版：左栏平台标识为网页版，通用与关于引导下载 macOS 客户端', async ({ page }) => {
+  test('网页版：左栏不标注平台，通用与关于引导下载 macOS 客户端', async ({ page }) => {
     await waitReady(page);
     await page.evaluate(() => {
       location.hash = '#/settings';
     });
     const dialog = page.getByRole('dialog', { name: '设置' });
     const pane = dialog.locator('#settings-pane');
-    await expect(dialog.locator('.settings-rail-foot-platform')).toHaveText('网页版');
+    await expect(dialog.locator('.settings-rail-foot')).not.toContainText('网页版');
 
     // 通用：网页版展示下载客户端引导，主按钮指向 Releases 最新版本页
     await expect(pane.getByRole('heading', { name: '通用', level: 1 })).toBeVisible();
@@ -74,13 +74,13 @@ test.describe('设置：区分网页版与桌面客户端', () => {
     await dialog.locator('.settings-rail').getByRole('button', { name: '网络与隐私', exact: true }).click();
     await expect(pane).toContainText('网页版沿用浏览器与系统的代理设置');
 
-    // 关于：版本号旁标注网页版，并提供下载客户端入口
+    // 关于：版本号旁不再标注平台，仍提供下载客户端入口
     await dialog.locator('.settings-rail').getByRole('button', { name: '关于', exact: true }).click();
-    await expect(pane.locator('.settings-about-version')).toContainText('网页版');
+    await expect(pane.locator('.settings-about-version')).not.toContainText('网页版');
     await expect(pane.getByRole('link', { name: '前往下载' })).toHaveAttribute('href', DOWNLOAD_URL);
   });
 
-  test('macOS 客户端：左栏标注 macOS 客户端，不出现下载客户端引导', async ({ page }) => {
+  test('macOS 客户端：左栏不标注平台，不出现下载客户端引导', async ({ page }) => {
     await installMacDesktopMock(page);
     await page.goto('/');
     await page.waitForFunction(() => document.documentElement.dataset.noteStore === 'desktop', undefined, {
@@ -91,7 +91,7 @@ test.describe('设置：区分网页版与桌面客户端', () => {
     });
     const dialog = page.getByRole('dialog', { name: '设置' });
     const pane = dialog.locator('#settings-pane');
-    await expect(dialog.locator('.settings-rail-foot-platform')).toHaveText('macOS 客户端');
+    await expect(dialog.locator('.settings-rail-foot')).not.toContainText('macOS 客户端');
 
     await expect(pane.getByRole('heading', { name: '通用', level: 1 })).toBeVisible();
     await expect(pane.getByRole('heading', { name: '桌面客户端' })).toHaveCount(0);
@@ -99,7 +99,7 @@ test.describe('设置：区分网页版与桌面客户端', () => {
     await expect(pane.getByRole('heading', { name: '安装到主屏' })).toHaveCount(0);
 
     await dialog.locator('.settings-rail').getByRole('button', { name: '关于', exact: true }).click();
-    await expect(pane.locator('.settings-about-version')).toContainText('macOS 客户端');
+    await expect(pane.locator('.settings-about-version')).not.toContainText('macOS 客户端');
     await expect(pane.getByRole('link', { name: '前往下载' })).toHaveCount(0);
   });
 });
