@@ -1,0 +1,670 @@
+/* 基本世界观 · 地基：首页内嵌子类目 + `#/learn/diji` 地基页（懒加载视图样式，不进首屏 CSS 预算）。
+   颜色只取 tokens 变量；不写零散 px、不写 !important；浅 / 深主题自动适配。 */
+@layer components {
+  /* ---------- 首页：01 基本世界观内嵌的地基子类目 ---------- */
+  .fd-subcat-tools {
+    display: flex;
+    justify-content: flex-end;
+    padding: var(--space-1) var(--space-2) 0;
+  }
+
+  .fd-chapters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-2) 0;
+  }
+
+  .fd-chapter-name {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-caption);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted-strong);
+  }
+
+  .fd-subcat-q {
+    flex-shrink: 0;
+    font-size: var(--text-caption);
+    color: var(--ink-muted);
+  }
+
+  /* ---------- 地基页：封面 ---------- */
+  .fd-cover {
+    max-width: 46rem;
+    margin: var(--space-2) 0 var(--space-8);
+  }
+
+  .fd-kicker {
+    margin: 0;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    color: var(--ink-muted-strong);
+  }
+
+  .fd-title {
+    margin: var(--space-3) 0 0;
+    font-family: var(--font-display);
+    font-size: 2.5rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    color: var(--ink);
+  }
+
+  .fd-lead {
+    margin: var(--space-4) 0 0;
+    font-size: var(--text-lg);
+    line-height: 1.8;
+    color: var(--ink-muted-strong);
+  }
+
+  .fd-quote {
+    margin: var(--space-5) 0 0;
+    padding: var(--space-1) 0 var(--space-1) var(--space-4);
+    border-left: 0.1875rem solid var(--accent);
+  }
+
+  .fd-quote p {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    color: var(--ink);
+  }
+
+  .fd-quote cite {
+    display: block;
+    margin-top: var(--space-1);
+    font-style: normal;
+    font-size: var(--text-caption);
+    color: var(--ink-muted-strong);
+  }
+
+  /* ---------- 地基页：地基剖面 ---------- */
+  .fd-blueprint {
+    padding: var(--space-5);
+    border: 1px solid var(--line-hair);
+    border-radius: var(--radius-panel);
+    background:
+      linear-gradient(180deg, var(--accent-wash) 0%, transparent 32%),
+      var(--paper);
+  }
+
+  .fd-roof {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .fd-roof-line {
+    flex: 1 1 auto;
+    height: 1px;
+    background: var(--line);
+  }
+
+  .fd-roof-label {
+    flex-shrink: 0;
+    font-size: var(--text-caption);
+    letter-spacing: 0.06em;
+    color: var(--ink-muted-strong);
+  }
+
+  .fd-slabs {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--space-2);
+    margin: var(--space-4) 0 var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+
+  .fd-slab {
+    min-width: 0;
+  }
+
+  .fd-slab-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    width: 100%;
+    height: 100%;
+    padding: var(--space-3);
+    border: 1px solid var(--line-hair);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    box-shadow:
+      inset 0 -0.1875rem 0 var(--line),
+      var(--shadow-xs);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      border-color var(--dur-fast) var(--ease),
+      background-color var(--dur-fast) var(--ease),
+      transform var(--dur-fast) var(--ease);
+  }
+
+  .fd-slab-btn:hover,
+  .fd-slab-btn:focus-visible {
+    border-color: var(--line-strong);
+    transform: translateY(-1px);
+  }
+
+  .fd-slab-btn:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+
+  .fd-slab.is-principle .fd-slab-btn {
+    background: var(--accent-wash);
+    box-shadow:
+      inset 0 -0.1875rem 0 var(--accent),
+      var(--shadow-xs);
+  }
+
+  .fd-slab.is-agent .fd-slab-btn {
+    background: var(--panel);
+  }
+
+  .fd-slab-btn.is-active {
+    border-color: var(--accent);
+  }
+
+  .fd-slab-role {
+    font-size: var(--text-xs);
+    letter-spacing: 0.06em;
+    color: var(--ink-muted-strong);
+  }
+
+  .fd-slab-no {
+    font-size: var(--text-xs);
+    letter-spacing: 0.1em;
+    color: var(--accent);
+  }
+
+  .fd-slab-name {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--ink);
+  }
+
+  .fd-slab-q {
+    font-size: var(--text-caption);
+    line-height: 1.5;
+    color: var(--ink-muted-strong);
+  }
+
+  .fd-ground {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--line);
+  }
+
+  .fd-ground-label {
+    font-size: var(--text-caption);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+  }
+
+  .fd-ground-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-caption);
+    color: var(--ink-muted-strong);
+  }
+
+  .fd-blueprint-caption {
+    margin: var(--space-3) 0 var(--space-8);
+    font-size: var(--text-caption);
+    color: var(--ink-muted);
+  }
+
+  /* ---------- 地基页：六块基石折叠卡 ---------- */
+  .fd-stones {
+    border-top: 1px solid var(--line-hair);
+  }
+
+  .fd-stone {
+    border-bottom: 1px solid var(--line-hair);
+    scroll-margin-top: calc(var(--topbar-h, 3.8125rem) + var(--space-4));
+  }
+
+  .fd-stone-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    width: 100%;
+    padding: var(--space-4) var(--space-2);
+    border: none;
+    border-radius: var(--radius-chip);
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease);
+  }
+
+  .fd-stone-head:hover,
+  .fd-stone-head:focus-visible {
+    background: var(--accent-wash);
+  }
+
+  .fd-stone-head:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: -0.125rem;
+  }
+
+  .fd-stone-top {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    width: 100%;
+  }
+
+  .fd-stone-no {
+    flex-shrink: 0;
+    font-size: var(--text-caption);
+    letter-spacing: 0.1em;
+    color: var(--accent);
+  }
+
+  .fd-stone-name {
+    flex-shrink: 0;
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .fd-stone-role {
+    flex-shrink: 0;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--accent-wash);
+    font-size: var(--text-xs);
+    line-height: 1.8;
+    color: var(--accent);
+  }
+
+  .fd-stone-chevron {
+    flex-shrink: 0;
+    align-self: center;
+    margin-left: auto;
+    color: var(--ink-muted);
+    transition: transform var(--dur-fast) var(--ease);
+  }
+
+  .fd-stone-chevron.is-open {
+    transform: rotate(90deg);
+  }
+
+  .fd-stone-line {
+    font-size: var(--text-body);
+    line-height: 1.65;
+    color: var(--ink-muted-strong);
+  }
+
+  .fd-stone-body {
+    padding: var(--space-1) var(--space-2) var(--space-6);
+  }
+
+  .fd-stone-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(14rem, 0.9fr);
+    gap: var(--space-5);
+    align-items: start;
+  }
+
+  .fd-reading p {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-lg);
+    line-height: 1.9;
+    color: var(--ink);
+  }
+
+  .fd-reading p:last-child {
+    margin-bottom: 0;
+  }
+
+  .fd-aside {
+    padding: var(--space-4);
+    border: 1px solid var(--line-hair);
+    border-radius: var(--radius-card);
+    background: var(--paper);
+  }
+
+  .fd-facts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin: 0;
+  }
+
+  .fd-fact dt {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+  }
+
+  .fd-fact dd {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: 1.75;
+    color: var(--ink-muted-strong);
+  }
+
+  .fd-stone-foot {
+    margin-top: var(--space-5);
+    padding-top: var(--space-4);
+    border-top: 1px dashed var(--line);
+  }
+
+  .fd-ask {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    margin: 0 0 var(--space-4);
+  }
+
+  .fd-ask-label {
+    flex-shrink: 0;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+  }
+
+  .fd-ask-text {
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+
+  .fd-supports {
+    margin-bottom: var(--space-4);
+  }
+
+  .fd-mini-title {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--ink-muted-strong);
+  }
+
+  .fd-support-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .fd-support {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    font-size: var(--text-sm);
+    line-height: 1.6;
+  }
+
+  .fd-support-sec {
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .fd-support-reason {
+    color: var(--ink-muted-strong);
+  }
+
+  .fd-stone-actions {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  /* ---------- 地基页：板块托举映射 ---------- */
+  .fd-map {
+    margin-top: var(--space-10);
+  }
+
+  .fd-h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .fd-sub {
+    margin: var(--space-2) 0 var(--space-4);
+    font-size: var(--text-sm);
+    color: var(--ink-muted-strong);
+  }
+
+  .fd-map-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line-hair);
+  }
+
+  .fd-map-row {
+    display: grid;
+    grid-template-columns: minmax(7rem, 9rem) minmax(0, 1fr);
+    gap: var(--space-4);
+    padding: var(--space-4) var(--space-2);
+    border-bottom: 1px solid var(--line-hair);
+  }
+
+  .fd-map-sec {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  .fd-map-ord {
+    font-size: var(--text-caption);
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+
+  .fd-map-name {
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .fd-map-uses {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .fd-use {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    line-height: 1.65;
+  }
+
+  .fd-chip {
+    flex-shrink: 0;
+    padding: 0.0625rem var(--space-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background: var(--accent-wash);
+    color: var(--accent);
+    font-family: var(--font-sans);
+    font-size: var(--text-caption);
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease),
+      border-color var(--dur-fast) var(--ease);
+  }
+
+  .fd-chip:hover,
+  .fd-chip:focus-visible {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .fd-chip:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+
+  .fd-use-reason {
+    flex: 1 1 16rem;
+    min-width: 0;
+    color: var(--ink-muted-strong);
+  }
+
+  /* ---------- 地基页：地基自检六问 ---------- */
+  .fd-questions {
+    margin-top: var(--space-8);
+    padding: var(--space-6);
+    border: 1px solid var(--line-hair);
+    border-radius: var(--radius-panel);
+    background: var(--paper);
+  }
+
+  .fd-q-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    gap: var(--space-2);
+    margin: 0 0 var(--space-4);
+    padding: 0;
+    list-style: none;
+  }
+
+  .fd-q {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    width: 100%;
+    height: 100%;
+    padding: var(--space-3);
+    border: 1px solid var(--line-hair);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      border-color var(--dur-fast) var(--ease),
+      background-color var(--dur-fast) var(--ease);
+  }
+
+  .fd-q:hover,
+  .fd-q:focus-visible {
+    border-color: var(--line-strong);
+  }
+
+  .fd-q:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+
+  .fd-q-no {
+    flex-shrink: 0;
+    font-size: var(--text-caption);
+    letter-spacing: 0.06em;
+    color: var(--accent);
+  }
+
+  .fd-q-name {
+    flex-shrink: 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .fd-q-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: var(--text-sm);
+    line-height: 1.55;
+    color: var(--ink-muted-strong);
+  }
+
+  .fd-q-chevron {
+    flex-shrink: 0;
+    align-self: center;
+    color: var(--ink-muted);
+  }
+
+  .fd-close {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: 1.7;
+    color: var(--ink-muted-strong);
+  }
+
+  /* ---------- 窄屏适配 ---------- */
+  @media (max-width: 60em) {
+    .fd-slabs {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .fd-stone-main {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fd-map-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2);
+    }
+  }
+
+  @media (max-width: 40em) {
+    .fd-title {
+      font-size: 1.875rem;
+    }
+
+    .fd-blueprint {
+      padding: var(--space-4);
+    }
+
+    .fd-slabs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .fd-stone-head {
+      padding: var(--space-4) var(--space-1);
+    }
+
+    .fd-stone-body {
+      padding: var(--space-1) var(--space-1) var(--space-5);
+    }
+
+    .fd-questions {
+      padding: var(--space-4);
+    }
+  }
+}
