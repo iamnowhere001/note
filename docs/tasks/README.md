@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M92-06](archive/M92-06-split-large-components-batch1.md) | 大文件收敛第一批：UpdateIndicator / Sidebar / MemoCard 按职责拆分并掉出 400 行基线 | 已完成 |
 | [M92-01](archive/M92-01-components-by-domain.md) | components 根目录按域归位：69 组件分域 + 引用更新 + 目录地图 + 根目录白名单守卫 | 已完成 |
 | [M92-05](archive/M92-05-inline-confirm-unify.md) | 内联确认统一：设备撤销/去重/回收站文档共用 useInlineConfirm 与 SettingsInlineConfirm | 已完成 |
 | [M92-04](archive/M92-04-async-resource-hook.md) | 异步资源 hook 统一（版本历史）与零引用 useSettingsList 清理 | 已完成 |

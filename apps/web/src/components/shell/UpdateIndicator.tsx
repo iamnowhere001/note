@@ -4,6 +4,7 @@
  * 失败在按钮上提示「更新失败」，浮层给出原因与重试；关闭浮层不打断下载。
  * 重启后一次性确认「已更新到 vX」，可在浮层展开查看更新内容并关闭。
  * 更新是罕见事件，仅桌面端渲染；样式见 styles/desktop.css 的 .update-* 区块。
+ * 浮层面板在 UpdatePanels.tsx，内联样式表在 updateIndicatorStyles.ts。
  */
 import {
   useCallback,
@@ -12,7 +13,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
@@ -22,165 +22,19 @@ import {
   updateDownloadingBadge,
   updateDownloadingTitle,
   updateErrorDesc,
-  updateInstalledFromDesc,
   updateInstalledTitle,
   updateInstallingTitle,
-  updateProgressAria,
   updateProgressSummary,
   updateReadyTitle,
 } from '../../design/copy.ts';
-import { parseReleaseNotes } from '../../domain/about/releaseNotes.ts';
 import {
   updateEtaSeconds,
   updateProgressPercent,
   type DesktopUpdateState,
-  type InstalledNotice,
 } from '../../domain/about/update.ts';
-import {
-  cancelDesktopUpdate,
-  dismissDesktopUpdate,
-  dismissInstalledNotice,
-  downloadDesktopUpdate,
-  restartDesktopUpdate,
-  useDesktopUpdate,
-} from '../../hooks/useDesktopUpdate.ts';
-import { IconClose } from '../icons/Icon.tsx';
-
-const POP_WIDTH = 336;
-const POP_GAP = 8;
-const VIEWPORT_MARGIN = 8;
-
-const srOnly: CSSProperties = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  padding: 0,
-  margin: -1,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-  border: 0,
-};
-
-// 样式用内联值，避免进入首屏 CSS 预算
-const pillStyle: CSSProperties = {
-  position: 'relative',
-  flex: 'none',
-  gap: 6,
-  minHeight: 30,
-  height: 30,
-  padding: '0 11px',
-  overflow: 'hidden',
-  borderRadius: 999,
-  fontSize: 12,
-  letterSpacing: '0.02em',
-  whiteSpace: 'nowrap',
-};
-
-const dotStyle: CSSProperties = {
-  flex: 'none',
-  width: 5,
-  height: 5,
-  borderRadius: 999,
-  background: 'var(--accent)',
-};
-
-const popStyle: CSSProperties = {
-  position: 'fixed',
-  zIndex: 45,
-  padding: '14px 16px',
-  overflowY: 'auto',
-  border: '1px solid var(--line-hair)',
-  borderRadius: 14,
-  background: 'var(--surface)',
-  color: 'var(--ink)',
-  boxShadow: 'var(--shadow-overlay)',
-  fontSize: 13,
-  lineHeight: 1.6,
-  outline: 'none',
-};
-
-const popHeadStyle: CSSProperties = {
-  display: 'flex',
-  alignItems: 'flex-start',
-  justifyContent: 'space-between',
-  gap: 8,
-};
-
-const popTitleStyle: CSSProperties = { fontSize: 13.5, fontWeight: 600, lineHeight: 1.5 };
-
-const popCloseStyle: CSSProperties = {
-  flex: 'none',
-  width: 26,
-  height: 26,
-  minWidth: 26,
-  minHeight: 26,
-  margin: '-3px -5px -3px 0',
-  borderRadius: 8,
-};
-
-const popDescStyle: CSSProperties = {
-  margin: '4px 0 0',
-  fontSize: 12,
-  lineHeight: 1.65,
-  color: 'var(--ink-muted)',
-};
-
-const popHintStyle: CSSProperties = {
-  margin: '8px 0 0',
-  fontSize: 11.5,
-  lineHeight: 1.6,
-  color: 'var(--ink-muted)',
-};
-
-const popLabelStyle: CSSProperties = {
-  marginTop: 10,
-  fontSize: 11.5,
-  letterSpacing: '0.04em',
-  color: 'var(--ink-muted)',
-};
-
-const popNotesStyle: CSSProperties = {
-  margin: '6px 0 0',
-  padding: '8px 10px 8px 24px',
-  maxHeight: 132,
-  overflowY: 'auto',
-  borderRadius: 10,
-  background: 'var(--surface-2)',
-  listStyleType: 'disc',
-  fontSize: 12,
-  lineHeight: 1.65,
-  color: 'var(--ink-muted-strong)',
-};
-
-const popActionsStyle: CSSProperties = {
-  display: 'flex',
-  justifyContent: 'flex-end',
-  gap: 8,
-  marginTop: 12,
-};
-
-const popBtnStyle: CSSProperties = { minHeight: 32, padding: '0 12px', borderRadius: 9, fontSize: 12.5 };
-
-const trackStyle: CSSProperties = {
-  height: 4,
-  marginTop: 10,
-  overflow: 'hidden',
-  borderRadius: 999,
-  background: 'var(--line-soft)',
-};
-
-function trackFillStyle(percent: number | null): CSSProperties {
-  return {
-    display: 'block',
-    height: '100%',
-    borderRadius: 999,
-    background: 'var(--accent)',
-    width: percent === null ? '35%' : `${percent}%`,
-    opacity: percent === null ? 0.35 : 1,
-    transition: 'width 160ms var(--ease)',
-  };
-}
+import { dismissInstalledNotice, useDesktopUpdate } from '../../hooks/useDesktopUpdate.ts';
+import { InstalledPanel, UpdateStatePanel } from './UpdatePanels.tsx';
+import { POP_GAP, POP_WIDTH, VIEWPORT_MARGIN, dotStyle, pillStyle, popStyle, srOnly } from './updateIndicatorStyles.ts';
 
 interface PopPosition {
   left: number;
@@ -391,180 +245,6 @@ export function UpdateIndicator() {
           </div>,
           document.body,
         )}
-    </>
-  );
-}
-
-function PopHead({ title, onClose }: { title: string; onClose: () => void }) {
-  return (
-    <div style={popHeadStyle}>
-      <div style={popTitleStyle}>{title}</div>
-      <button type="button" className="icon-btn" style={popCloseStyle} aria-label={COPY.close} onClick={onClose}>
-        <IconClose size={14} />
-      </button>
-    </div>
-  );
-}
-
-function NotesList({ notes }: { notes: string[] }) {
-  return (
-    <>
-      <div style={popLabelStyle}>{COPY.updateNotesTitle}</div>
-      <ul style={popNotesStyle}>
-        {notes.map((item, index) => (
-          <li key={index}>{item}</li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
-interface StatePanelProps {
-  update: DesktopUpdateState;
-  version: string;
-  percent: number | null;
-  progressText: string;
-  hasProgress: boolean;
-  onClose: () => void;
-}
-
-function UpdateStatePanel({ update, version, percent, progressText, hasProgress, onClose }: StatePanelProps) {
-  const { phase } = update;
-  const available = phase === 'available';
-  const downloading = phase === 'downloading';
-  const installing = phase === 'installing';
-  const ready = phase === 'ready';
-  const failed = phase === 'error' && update.error?.stage === 'download';
-  const errorCode = update.error?.code ?? 'unknown';
-  const notes = available ? parseReleaseNotes(update.notes) : [];
-
-  const title = available
-    ? updateAvailableTitle(version)
-    : downloading
-      ? updateDownloadingTitle(version)
-      : installing
-        ? updateInstallingTitle(version)
-        : ready
-          ? updateReadyTitle(version)
-          : COPY.updateFailedTitle;
-  const desc = available
-    ? COPY.updateAvailableDesc
-    : downloading
-      ? update.cancelling
-        ? COPY.updateCancelling
-        : hasProgress
-          ? progressText
-          : COPY.updateProgressUnknown
-      : installing
-        ? COPY.updateInstallingDesc
-        : ready
-          ? COPY.updateReadyDesc
-          : updateErrorDesc('download', errorCode);
-
-  return (
-    <>
-      <PopHead title={title} onClose={onClose} />
-      <p style={popDescStyle}>{desc}</p>
-      {available && notes.length > 0 && <NotesList notes={notes} />}
-      {downloading && (
-        <>
-          <div
-            role="progressbar"
-            aria-label={title}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent ?? undefined}
-            aria-valuetext={updateProgressAria(percent, update.downloaded, update.total)}
-            style={trackStyle}
-          >
-            <span style={trackFillStyle(percent)} />
-          </div>
-          {!update.cancelling && <p style={popHintStyle}>{COPY.updateBackgroundHint}</p>}
-        </>
-      )}
-      {installing && (
-        <div aria-hidden="true" style={trackStyle}>
-          <span style={trackFillStyle(null)} />
-        </div>
-      )}
-      {(available || downloading || ready || failed) && (
-        <div style={popActionsStyle}>
-          {available && (
-            <>
-              <button type="button" className="btn btn-line btn-sm" style={popBtnStyle} onClick={dismissDesktopUpdate}>
-                {COPY.updateLater}
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                style={popBtnStyle}
-                onClick={() => void downloadDesktopUpdate()}
-              >
-                {COPY.updateDownload}
-              </button>
-            </>
-          )}
-          {downloading && (
-            <button
-              type="button"
-              className="btn btn-line btn-sm"
-              style={popBtnStyle}
-              disabled={update.cancelling}
-              onClick={cancelDesktopUpdate}
-            >
-              {update.cancelling ? COPY.updateCancelling : COPY.updateCancel}
-            </button>
-          )}
-          {ready && (
-            <>
-              <button type="button" className="btn btn-line btn-sm" style={popBtnStyle} onClick={dismissDesktopUpdate}>
-                {COPY.updateNextLaunch}
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                style={popBtnStyle}
-                onClick={restartDesktopUpdate}
-              >
-                {COPY.updateRestart}
-              </button>
-            </>
-          )}
-          {failed && (
-            <>
-              <button type="button" className="btn btn-line btn-sm" style={popBtnStyle} onClick={dismissDesktopUpdate}>
-                {COPY.updateLater}
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                style={popBtnStyle}
-                onClick={() => void downloadDesktopUpdate()}
-              >
-                {COPY.updateRetry}
-              </button>
-            </>
-          )}
-        </div>
-      )}
-    </>
-  );
-}
-
-function InstalledPanel({ notice, onDismiss }: { notice: InstalledNotice; onDismiss: () => void }) {
-  const notes = parseReleaseNotes(notice.notes);
-  const title = updateInstalledTitle(notice.version);
-  const desc = notice.from ? updateInstalledFromDesc(notice.from, notice.version) : COPY.updateInstalledDesc;
-  return (
-    <>
-      <PopHead title={title} onClose={onDismiss} />
-      <p style={popDescStyle}>{desc}</p>
-      {notes.length > 0 && <NotesList notes={notes} />}
-      <div style={popActionsStyle}>
-        <button type="button" className="btn btn-primary btn-sm" style={popBtnStyle} onClick={onDismiss}>
-          {COPY.updateInstalledDismiss}
-        </button>
-      </div>
     </>
   );
 }
