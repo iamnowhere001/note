@@ -63,6 +63,7 @@
 - **文案只从 `apps/web/src/design/copy.ts` 取**（设置专属在 `settingsCopy.ts`），不用技术错误码；不弹「保存成功/同步成功」类 Toast（E9）。
 - **文案克制、去废话**：界面上已经看得见的信息（运行平台、当前页面 / 状态标题、按钮本身）不再用文字重复；同一条说明只出现一处；说明句只补用户看不到的差异或下一步，不写解释性套话与自我说明（E4）。
 - **颜色只从 `apps/web/src/design/tokens.ts` 同步生成的 `styles/tokens.css` CSS 变量取**；组件/视图里禁止裸十六进制色；样式按界面区域写在 `apps/web/src/styles/*.css`。
+- **不新增零散样式**：样式不新写零散 px（≤ 2px 豁免）与 `!important`，不手写裸 `<select>`，无 `className` 的 `<button>` / `<select>` 禁止（`verify:guards` 棘轮，基线 `scripts/verify/style-budget-allow.json` 只许减）。**UI 卡先写视觉目标（参考图 + 3 个具体点），交付前 `pnpm screenshot` 看图自评并附截图证据**（`docs/design/ui-checklist.md`）。
 - **文本源文件不得出现控制字符 / NUL 字节**（`verify:guards` 拦截，避免 Git 把源码当二进制）；文档相对链接必须有效、`spec-index.md` 行号必须指向对应章节。
 - **协议、schema、状态机语义改动**：先写 ADR + 先改测试，再改实现（commit-msg 守卫校验：新 ADR 必须独立 `docs(adr):` 提交并先于引用它的实现提交）。
 

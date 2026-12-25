@@ -1,0 +1,49 @@
+{
+  "_note": "样式棘轮基线：只许减不许增（同 line-budget-allow.json）。rawPx/important 的 key 相对 apps/web/src/styles（tokens.css 不计，数值 ≤ 2px 豁免）；rawSelect 的 key 相对仓库根（ui/SelectField.tsx 豁免）。调整基线属阈值改动，需人工批准并在任务卡写明。",
+  "rawPx": {
+    "annotation.css": 43,
+    "base.css": 8,
+    "cards.css": 88,
+    "composer.css": 42,
+    "conflicts.css": 30,
+    "desktop.css": 16,
+    "docs/doc-page.css": 120,
+    "docs/editor-blocks.css": 85,
+    "docs/editor.css": 58,
+    "docs/kb-home.css": 45,
+    "docs/kb.css": 84,
+    "docs/overview.css": 107,
+    "docs/page-chrome.css": 97,
+    "foundation.css": 65,
+    "learn.css": 376,
+    "lightbox.css": 33,
+    "map.css": 205,
+    "overlays.css": 50,
+    "page.css": 28,
+    "related.css": 109,
+    "rich.css": 6,
+    "settings/account-sync.css": 27,
+    "settings/account.css": 37,
+    "settings/dedupe.css": 21,
+    "settings/dialog.css": 112,
+    "settings/shortcuts.css": 220,
+    "settings/smart.css": 84,
+    "settings/sync.css": 92,
+    "settings/transfer.css": 82,
+    "sidebar.css": 146,
+    "smartSettings.css": 79,
+    "stats.css": 269,
+    "tagsort.css": 30,
+    "touch.css": 19,
+    "utilities.css": 7,
+    "views.css": 330,
+    "walk.css": 231
+  },
+  "important": {
+    "base.css": 2,
+    "utilities.css": 2
+  },
+  "rawSelect": {
+    "apps/web/src/components/docs/DocMoveDialog.tsx": 2
+  }
+}

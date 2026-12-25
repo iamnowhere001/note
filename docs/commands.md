@@ -21,14 +21,14 @@
 | `pnpm test:sync` | Worker × 同步引擎集成收敛用例（`src/engine.integration.test.ts`） |
 | `pnpm test:worker` | 仅 Worker 测试（排障用；`check` 已含） |
 | `pnpm test:contract` | LocalDb 契约：TS/WASM + Rust（`packages/local-db`）；无 cargo 时 Rust 部分明确跳过，不计为通过 |
-| `pnpm verify:guards` | 红线守卫：文件行数 / `any` / `skip` / 密钥 / 依赖方向与 Web 分层 / 调试残留 / 服务端派生表 / 裸色值 / 源码控制字符 / 文档断链与孤儿文档 / 规格索引行号 |
+| `pnpm verify:guards` | 红线守卫：文件行数 / `any` / `skip` / 密钥 / 依赖方向与 Web 分层 / 调试残留 / 服务端派生表 / 裸色值 / 样式棘轮（零散 px、`!important`、手写 `select`、裸控件）/ 源码控制字符 / 文档断链与孤儿文档 / 规格索引行号 |
 | `pnpm verify:ux` | 色板对比度 + 文案快照（已并入 `check`，独立复跑用） |
 | `pnpm verify:budget` | 首屏 JS/CSS gzip 预算（需先 `pnpm build`；按 `dist/manifest.json` 入口静态闭包统计，懒加载分块单列参考） |
 | `pnpm verify:docs-facts` | 文档事实守卫：ADR 编号/索引/范围一致、任务卡索引与文件一一对应（活区 ≤ 3）、文档写死的首屏体积与实测一致、活文档体量上限 |
 | `pnpm test:coverage` | 覆盖率阈值（v8）：`@note/core` 与 `apps/web/src/domain/**`；阈值低于基线，防止回退（`test:coverage:core` / `test:coverage:web` 可单跑） |
 | `pnpm test:selfhost` | 自部署脚本纯函数单测 |
 | `pnpm test:release` | 发版脚本纯函数单测（版本递增、五处版本号替换、CHANGELOG 归档、README 下载段） |
-| `pnpm test:verify` | 首屏预算纯函数单测（入口静态闭包/懒加载分块/缺产物报错） |
+| `pnpm test:verify` | verify 纯函数单测：首屏预算（入口静态闭包/懒加载分块/缺产物报错）与样式棘轮（零散 px 豁免口径 / `!important` / 裸控件 / 逐文件基线） |
 | `pnpm test:e2e` | Playwright 关键路径 / 无障碍 / 视觉快照；自动用 turbo 构建产物 + `vite preview` 启动服务并按核数多 worker 并行（`E2E_WORKERS=<n>` 可覆盖） |
 | `pnpm test:bench` | 2 万张搜索与 1 万张滚动基准（`NOTE_BENCH=1`） |
 | `pnpm test:e2e:browsers` | 跨浏览器用例（Chromium / WebKit / Firefox） |

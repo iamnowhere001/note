@@ -6,6 +6,13 @@
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
+import {
+  countImportant,
+  countRawPx,
+  countRawSelects,
+  findBareControls,
+  ratchetViolations,
+} from './style-budget-lib.mjs';
 
 const ROOT = process.cwd();
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.turbo', '.wrangler', '.git', 'coverage']);
@@ -195,6 +202,65 @@ for (const file of files) {
   }
 }
 
+// 样式漂移守卫（棘轮，只许减不许增；规则见 docs/design/ui-checklist.md §5 与 design-system.md 原则 4 / 5）
+const STYLE_ALLOW = JSON.parse(readFileSync(join(ROOT, 'scripts/verify/style-budget-allow.json'), 'utf8'));
+const WEB_STYLES_DIR = join(ROOT, 'apps/web/src/styles');
+const pxCounts = {};
+const importantCounts = {};
+for (const file of walk(WEB_STYLES_DIR)) {
+  if (!file.endsWith('.css')) continue;
+  const relStyle = relative(WEB_STYLES_DIR, file).split('\\').join('/');
+  if (relStyle === 'tokens.css') continue; // 令牌定义本身就是 px 的来源
+  const src = readFileSync(file, 'utf8');
+  const px = countRawPx(src);
+  if (px > 0) pxCounts[relStyle] = px;
+  const important = countImportant(src);
+  if (important > 0) importantCounts[relStyle] = important;
+}
+for (const v of ratchetViolations(pxCounts, STYLE_ALLOW.rawPx ?? {})) {
+  fail(
+    'RAW_PX',
+    `apps/web/src/styles/${v.file}`,
+    `零散 px ${v.count} 处 > 基线 ${v.allowed}（0/1/2px 豁免）`,
+    '改用 --space-* / --radius-* / --text-* / --control-* 令牌；棘轮只许减不许增（基线 scripts/verify/style-budget-allow.json）',
+  );
+}
+for (const v of ratchetViolations(importantCounts, STYLE_ALLOW.important ?? {})) {
+  fail(
+    'IMPORTANT',
+    `apps/web/src/styles/${v.file}`,
+    `!important ${v.count} 处 > 基线 ${v.allowed}`,
+    '去掉 !important，用更高的选择器特异性或调整样式层级；棘轮只许减不许增',
+  );
+}
+const SELECT_FIELD_FILE = 'apps/web/src/components/ui/SelectField.tsx';
+const selectCounts = {};
+for (const file of files) {
+  const name = rel(file);
+  if (!name.startsWith('apps/web/src/') || !name.endsWith('.tsx') || /\.(test|spec)\./.test(name)) continue;
+  const src = readFileSync(file, 'utf8');
+  const bare = findBareControls(src);
+  if (bare.length > 0) {
+    fail(
+      'BARE_CONTROL',
+      name,
+      `无 className 的原生控件 ${bare.map((b) => b.tag).join('、')}（${bare[0].snippet}）`,
+      '按钮用 .btn / .btn-line / .icon-btn 等设计系统类，下拉用 SelectField（docs/design/design-system.md §3）',
+    );
+  }
+  if (name === SELECT_FIELD_FILE) continue;
+  const selects = countRawSelects(src);
+  if (selects > 0) selectCounts[name] = selects;
+}
+for (const v of ratchetViolations(selectCounts, STYLE_ALLOW.rawSelect ?? {})) {
+  fail(
+    'RAW_SELECT',
+    v.file,
+    `手写原生 <select> ${v.count} 处 > 基线 ${v.allowed}`,
+    '改用 components/ui/SelectField.tsx（自带 .select-wrap 与箭头；docs/design/design-system.md §3）',
+  );
+}
+
 // 文档守卫 1：相对链接必须可达（断链 = 过时文档）。扫描 docs/**/*.md 与根/应用级约定文档。
 const DOC_FILES = [
   'README.md',
@@ -273,4 +339,4 @@ if (failures.length > 0) {
   console.error(`\nGUARDS_FAILED: 共 ${failures.length} 条红线违规，按上面的「修复」逐条处理。`);
   process.exit(1);
 }
-console.log(`GUARDS_OK: 检查了 ${files.length} 个文件与 ${docCount} 份文档（行数 ≤ ${MAX_LINES}，测试文件豁免、无 any/ts-ignore/skip、无密钥、依赖方向与 Web 分层、组件根目录无平铺、服务端无派生表、无裸色值、无调试残留、源码无控制字符、文档无断链/孤儿、规格索引行号一致）。`);
+console.log(`GUARDS_OK: 检查了 ${files.length} 个文件与 ${docCount} 份文档（行数 ≤ ${MAX_LINES}，测试文件豁免、无 any/ts-ignore/skip、无密钥、依赖方向与 Web 分层、组件根目录无平铺、服务端无派生表、无裸色值、样式棘轮无新增（零散 px / !important / 手写 select / 裸控件）、无调试残留、源码无控制字符、文档无断链/孤儿、规格索引行号一致）。`);

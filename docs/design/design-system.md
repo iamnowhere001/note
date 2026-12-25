@@ -1,6 +1,6 @@
 # note 设计系统 · 规范（Design System）
 
-> 何时读我：写或改 `apps/web/src` 下任何界面、样式、弹窗/菜单交互，或新增组件之前；先查本规范，再动代码。
+> 何时读我：写或改 `apps/web/src` 下任何界面、样式、弹窗/菜单交互，或新增组件之前；先查本规范，再动代码。交付前的视觉目标与截图自评见 [`ui-checklist.md`](ui-checklist.md)。
 > 上游与审美主张见 [`visual-system.md`](visual-system.md)（「纸 · 墨 · 金」的由来与里程碑记录）；本文件是**唯一可执行的规范**：令牌、基础组件、尺寸变体、状态、布局间距。两者冲突时以本文件 + 代码 + 测试为准。
 
 ## 1. 原则
@@ -107,4 +107,5 @@
 2. 新增样式写进对应界面区域的 `styles/*.css` `@layer components`，颜色/尺度用令牌；
 3. 交互组件：弹层复用 `useDialogA11y`（或 `DialogShell`），菜单复用 `useMenuPopover`，下拉复用 `SelectField`；
 4. 补齐状态（禁用/空/错误/离线）与文案（`design/copy.ts`），保证键盘可达、输入法安全；
-5. 跑 `pnpm check`、`pnpm verify:ux`、`pnpm verify:guards`、`pnpm verify:budget`，必要时跑 e2e 与截图。
+5. 交付前按 [`ui-checklist.md`](ui-checklist.md) 跑 `pnpm screenshot` 看图自评并写截图证据；
+6. 跑 `pnpm check`、`pnpm verify:ux`、`pnpm verify:guards`、`pnpm verify:budget`，必要时跑 e2e 与截图。

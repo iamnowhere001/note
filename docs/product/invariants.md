@@ -18,7 +18,8 @@
 
 ## 视觉与状态更新规则
 
-- 改对比度阈值、文案快照、预算阈值必须人工批准（`CODEOWNERS` 指向 `scripts/verify/*`）。
+- 改对比度阈值、文案快照、预算阈值、样式棘轮基线（`scripts/verify/style-budget-allow.json`）必须人工批准（`CODEOWNERS` 指向 `scripts/verify/*`）。
 - 新增界面状态时，一次性补齐：中文文案（`copy.ts`）、空/错误/离线态、键盘焦点与 aria、浅/深两套对比度。
 - 任何「静默吞错」都视为 E2 缺陷：失败必须有可感知但克制的反馈（顶栏状态或可撤销 Toast）。
 - 文案克制去废话（E4 人工审查项）：写完先问「界面上是不是已经看得见 / 用户是不是已经知道」，是就删；运行平台、当前页面名、状态标题、按钮本身不重复标注；同一条说明只在一处出现；说明句只补用户看不到的差异或下一步，不写解释性套话。
+- 样式漂移守卫：`verify:guards` 的 `RAW_PX` / `IMPORTANT` / `RAW_SELECT` / `BARE_CONTROL` 棘轮只许减不许增；UI 卡开工写视觉目标、交付附截图证据（[`../design/ui-checklist.md`](../design/ui-checklist.md)）。

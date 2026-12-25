@@ -26,6 +26,7 @@
 | 体验不变量 E1–E10 | [`product/invariants.md`](product/invariants.md) | 加界面状态/文案/交互/性能相关改动时 |
 | 视觉系统「纸 · 墨 · 金」 | [`design/visual-system.md`](design/visual-system.md) | 改 `styles/tokens.css` 令牌、组件观感、样式模块或新增视图前 |
 | 设计系统规范（令牌 / 组件 / 状态 / 布局） | [`design/design-system.md`](design/design-system.md) | 写或改任何界面、样式、弹窗/菜单交互，或新增组件前 |
+| UI 交付自检清单（开工有图 · 交卷看图 · 毛坯 10 条 · 版式配方） | [`design/ui-checklist.md`](design/ui-checklist.md) | 做界面 / 布局 / 样式卡前与交付前；对照截图逐条自评时 |
 | 多端同步简化与同步设置页方案（对标 yaf） | [`design/sync-friendliness-plan.md`](design/sync-friendliness-plan.md) | 评审同步设置页产品化、配对链接、协议 v3 简化与部署/初始化体验前 |
 | 「大模型批注」探索与深度设计（含设计哲学与页面落点） | [`design/llm-annotation.md`](design/llm-annotation.md) | 评审或实现大模型批注的定位、交互/视觉、提示词、缓存与分阶段落地前 |
 | 回看回路功能审查与迭代方案（每日回顾 / 每周回顾 / 随机漫步 / 认知地图 / 探索利用 / 统计 的关联与下一阶段） | [`design/recall-loop-review.md`](design/recall-loop-review.md) | 评审或规划六个「看」的入口的职责边界、相互连接、AI 分层与迭代顺序前 |

@@ -46,7 +46,7 @@
     "close-card": "node scripts/close-card.mjs",
     "screenshot": "node scripts/screenshot.mjs",
     "test:selfhost": "node --test scripts/selfhost-lib.test.mjs",
-    "test:verify": "node --test scripts/verify/budget-lib.test.mjs",
+    "test:verify": "node --test scripts/verify/budget-lib.test.mjs scripts/verify/style-budget-lib.test.mjs",
     "test:docs-facts": "node --test scripts/verify/docs-facts-lib.test.mjs",
     "test:coverage:core": "pnpm --filter @note/core exec vitest run --coverage --coverage.provider=v8 --coverage.include='src/**' --coverage.thresholds.lines=92 --coverage.thresholds.branches=82 --coverage.thresholds.functions=92 --coverage.reporter=text-summary",
     "test:coverage:web": "pnpm --filter @note/web exec vitest run --coverage --coverage.provider=v8 --coverage.include='src/domain/**' --coverage.thresholds.lines=90 --coverage.thresholds.branches=78 --coverage.thresholds.functions=90 --coverage.reporter=text-summary",
