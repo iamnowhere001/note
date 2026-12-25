@@ -90,10 +90,14 @@ export function SettingsView({
     const pane = paneRef.current;
     if (!pane) return;
     const paneTop = pane.getBoundingClientRect().top;
-    let next: SyncJumpKey = 'top';
-    for (const key of ['devices', 'backup', 'account'] as const) {
-      const el = document.getElementById(SYNC_ANCHOR_IDS[key]);
-      if (el && el.getBoundingClientRect().top - paneTop <= 96) next = key;
+    // 滚到底时最后一段（账号与安全）不一定能顶到吸顶线，按容器底部兜底高亮
+    const atBottom = pane.scrollHeight > pane.clientHeight && pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 2;
+    let next: SyncJumpKey = atBottom ? 'account' : 'top';
+    if (!atBottom) {
+      for (const key of ['devices', 'backup', 'account'] as const) {
+        const el = document.getElementById(SYNC_ANCHOR_IDS[key]);
+        if (el && el.getBoundingClientRect().top - paneTop <= 96) next = key;
+      }
     }
     setSyncJump((prev) => (prev === next ? prev : next));
   };

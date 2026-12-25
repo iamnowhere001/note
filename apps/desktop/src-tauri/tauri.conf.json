@@ -6,7 +6,7 @@
   "build": {
     "beforeDevCommand": "pnpm --filter @note/desktop dev:web",
     "devUrl": "http://localhost:5173",
-    "beforeBuildCommand": "pnpm --filter @note/web build",
+    "beforeBuildCommand": "pnpm -w exec turbo run build --filter=@note/web --output-logs=errors-only",
     "frontendDist": "../../web/dist"
   },
   "app": {

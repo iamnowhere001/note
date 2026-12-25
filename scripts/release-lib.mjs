@@ -22,6 +22,33 @@ export const VERSION_TARGETS = [
   'apps/worker/src/types.ts',
 ];
 
+/**
+ * 发版阶段编排：e2e 与 desktop 互不依赖（都只依赖 verify 产出的 dist 与 bump 后的版本文件），
+ * 同时启用时合并为并发组；失败仍会阻断后续 bundle / commit / publish / deploy。
+ */
+export function planReleaseSteps({ withE2e = true, skip = [], from = null } = {}) {
+  const all = ['preflight', 'bump', 'verify', ...(withE2e ? ['e2e'] : []), 'desktop', 'bundle', 'commit', 'publish', 'deploy'];
+  for (const s of skip) {
+    if (!all.includes(s)) throw new Error(`未知阶段：${s}（可用：${all.join(' / ')}）`);
+  }
+  if (from && !all.includes(from)) {
+    throw new Error(`未知 --from 阶段：${from}（可用：${all.join(' / ')}）`);
+  }
+  const fromIdx = from ? all.indexOf(from) : 0;
+  const active = all.filter((s, i) => i >= fromIdx && !skip.includes(s));
+  const activeSet = new Set(active);
+  const parallel = withE2e && activeSet.has('e2e') && activeSet.has('desktop') ? ['e2e', 'desktop'] : [];
+  const groups = [];
+  for (const s of active) {
+    if (parallel.includes(s)) {
+      if (s === parallel[0]) groups.push(parallel);
+      continue;
+    }
+    groups.push([s]);
+  }
+  return { all, active, groups, parallel };
+}
+
 export function parseVersion(raw) {
   const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(raw ?? '').trim());
   if (!m) return null;

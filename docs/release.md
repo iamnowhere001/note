@@ -25,19 +25,21 @@ pnpm release minor             # 一条命令走完全部阶段（当前分支�
 pnpm release 0.2.0 --no-e2e    # 显式版本号，并跳过默认的 Playwright e2e 阶段（默认包含 e2e）
 ```
 
-阶段（按顺序执行，每步打印耗时；失败会提示用 `--from <阶段>` 续跑，不必重跑前面）：
+阶段（按顺序执行；`e2e` 与 `desktop` 同时启用时并发执行，每步打印耗时；失败会提示用 `--from <阶段>` 续跑，不必重跑前面）：
 
 | 阶段 | 做什么 | 对应手动命令 |
 |---|---|---|
 | `preflight` | 工作区干净、分支为 `main`、tag 不存在、本地不落后/分叉于 `origin/main`、updater 私钥存在、gh 凭据可用（环境变量 / `gh auth status` / macOS 钥匙串）、本机配置了自部署时 wrangler 已登录 | — |
 | `bump` | 五处版本号同步（含 `Cargo.lock`）+ `CHANGELOG.md` 的 Unreleased 归档为 `[x.y.z] - 日期` 并保留空 Unreleased + `README.md`「下载安装」段更新 | 手工改 8 个文件 |
-| `verify` | 并行质量门（守卫 → 并行测试/构建 → 预算） | `pnpm verify` |
-| `e2e` | 默认包含（`--no-e2e` 跳过）：Playwright 关键路径 / 无障碍 / 视觉快照 | `pnpm test:e2e` |
+| `verify` | 并行质量门（守卫 → 并行测试/构建 → 覆盖率与预算） | `pnpm verify` |
+| `e2e` | 默认包含（`--no-e2e` 跳过）：Playwright 全量 E2E（关键路径 / 无障碍 / 视觉快照）；用生产构建产物 + `vite preview`，默认多 worker（`E2E_WORKERS` 可覆盖）；与 `desktop` 并发 | `pnpm test:e2e` |
+| `desktop` | `tauri build`（复用 turbo 缓存的 Web 构建）→ `SHA256SUMS.txt` / `latest.json` / `Note.app.tar.gz(.sig)`；与 `e2e` 并发 | `pnpm desktop:release` |
 | `bundle` | 复用已构建的 `apps/web/dist` 重新生成 `deploy/`（校验 `dist/version.json` 与版本一致） | `pnpm selfhost:bundle --reuse-dist` |
 | `commit` | `chore(release): v<version>` 提交（版本文件 + CHANGELOG + README + `deploy/`）+ 附注 tag `v<version>` | `git commit` + `git tag -a` |
-| `desktop` | `tauri build` → `SHA256SUMS.txt` / `latest.json` / `Note.app.tar.gz(.sig)` | `pnpm desktop:release` |
 | `publish` | `git push` 分支与 tag + `gh release create/edit --latest` + 上传 5 个产物（幂等）+ 回查产物齐全且为 Latest | `gh release create` + `gh release upload` |
 | `deploy` | 推送 `deploy/` 到 `note-deploy`；本机已配置自部署（`wrangler.selfhost.toml` + `.env.selfhost`）时顺带 `selfhost:upgrade --reuse-dist`，随后跑 `selfhost:doctor` 自检 | `pnpm selfhost:publish`（+ `pnpm selfhost:upgrade` + `pnpm selfhost:doctor`） |
+
+`e2e` 与 `desktop` 互不依赖（都只依赖 `verify` 产出的 `apps/web/dist` 与 `bump` 后的版本文件）：同时启用时并发跑，任一失败都不会进入 `bundle` / `commit` / `publish` / `deploy`；失败后按提示用 `--from <阶段>` 续跑（如 `--from desktop` 补桌面构建及其后的 bundle / commit / publish / deploy，`--from publish` 只补推送与部署）。
 
 常用选项：
 

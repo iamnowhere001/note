@@ -102,8 +102,11 @@ test.describe('文档写作模式（M68-04）', () => {
     await page.keyboard.press('Control+Meta+t');
     await expect(page.locator('[data-docs-editor]')).toHaveAttribute('data-typewriter', 'true');
 
-    // 点击放在可见处的段落：不主动滚动
+    // 点击放在可见处的段落：不主动滚动（先等开启打字机后的首次居中动画稳定）
+    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBeGreaterThan(0);
+    await page.waitForTimeout(600);
     await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(0);
     const first = page.locator('.ProseMirror p').first();
     await first.click();
     const beforeClickScroll = await page.evaluate(() => window.scrollY);

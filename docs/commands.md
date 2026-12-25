@@ -7,8 +7,8 @@
 
 | 命令 | 作用 | 大约耗时 |
 |---|---|---|
-| `pnpm verify` | 并行质量门：`verify:guards`（先跑快速失败）→ 并行 `test:selfhost` / `test:release` / `test:verify` / `test:close-card` / `test:hooks` / `test:metrics` / `test:docs-facts` / `test:coverage` / `check` / `test:sync` / `test:contract` / `build` → `verify:budget` → `verify:docs-facts`，全部通过才算完成（`NOTE_VERIFY_SERIAL=1` 可退回串行排障） | 首次约 1–2 分钟，缓存命中后约 5–15 秒 |
-| `pnpm verify:full` | 全量门：`verify`（含覆盖率）+ `test:e2e`（含 axe / 视觉快照）；`--bench` 一并跑基准；合入 main / 发版前必跑（CI 有独立 e2e job）。本机若受沙箱批量删除限制（`safe-delete`），改用 `pnpm test:e2e --trace=off` 或分 spec 跑 | 约 5–10 分钟 |
+| `pnpm verify` | 并行质量门：`verify:guards`（先跑快速失败）→ 并行 `test:selfhost` / `test:release` / `test:verify` / `test:close-card` / `test:hooks` / `test:metrics` / `test:docs-facts` / `check` / `test:sync` / `test:contract` / `build` → `test:coverage` → `verify:budget`，全部通过才算完成（`NOTE_VERIFY_SERIAL=1` 可退回串行排障） | 首次约 1–2 分钟，缓存命中后约 5–15 秒 |
+| `pnpm verify:full` | 全量门：`verify`（含覆盖率）+ `test:e2e`（含 axe / 视觉快照）；`--bench` 一并跑基准；合入 main / 发版前必跑（CI 有独立 e2e job）。本机若受沙箱批量删除限制（`safe-delete`），改用 `pnpm test:e2e --trace=off` 或分 spec 跑 | 约 3–6 分钟 |
 
 ## 质量门拆开跑
 
@@ -29,7 +29,7 @@
 | `pnpm test:selfhost` | 自部署脚本纯函数单测 |
 | `pnpm test:release` | 发版脚本纯函数单测（版本递增、五处版本号替换、CHANGELOG 归档、README 下载段） |
 | `pnpm test:verify` | 首屏预算纯函数单测（入口静态闭包/懒加载分块/缺产物报错） |
-| `pnpm test:e2e` | Playwright 关键路径 / 无障碍 / 视觉快照 |
+| `pnpm test:e2e` | Playwright 关键路径 / 无障碍 / 视觉快照；自动用 turbo 构建产物 + `vite preview` 启动服务并按核数多 worker 并行（`E2E_WORKERS=<n>` 可覆盖） |
 | `pnpm test:bench` | 2 万张搜索与 1 万张滚动基准（`NOTE_BENCH=1`） |
 | `pnpm test:e2e:browsers` | 跨浏览器用例（Chromium / WebKit / Firefox） |
 | `pnpm screenshot [场景…]` | headless Chromium 截图到 `.screenshots/<run>/`（home/menu/search/settings/stats/tag，默认全部） |
@@ -45,7 +45,7 @@
 | `pnpm desktop:dev` | 桌面端开发（Tauri，复用 `apps/web`；5173 已有本项目 Vite dev server 时直接复用） |
 | `pnpm desktop:build` | 桌面端构建 |
 | `pnpm desktop:release` | macOS release `.app` + `.dmg` + `SHA256SUMS.txt` + `latest.json`（`--publish` 同时发 GitHub Release，见 `docs/release.md`） |
-| `pnpm release <patch\|minor\|major\|x.y.z>` | 一键发版：版本号五处同步 + CHANGELOG 归档 + 并行 verify + **E2E（默认包含，`--no-e2e` 跳过）** + 刷新 deploy + commit/tag + 桌面构建 + GitHub Release + 推送 note-deploy（`--dry-run` 预览、`--from` 续跑、`--skip` 跳阶段，见 `docs/release.md`） |
+| `pnpm release <patch\|minor\|major\|x.y.z>` | 一键发版：版本号五处同步 + CHANGELOG 归档 + 并行 verify + 桌面构建与 E2E 并发（`--no-e2e` 跳过 E2E）+ 刷新 deploy + commit/tag + GitHub Release + 推送 note-deploy（`--dry-run` 预览、`--from` 续跑、`--skip` 跳阶段，见 `docs/release.md`） |
 
 ## 部署与运维（BYOC 自己的 Cloudflare）
 

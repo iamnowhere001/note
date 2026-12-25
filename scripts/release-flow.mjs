@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
  * 一键发版编排器（pnpm release <patch|minor|major|x.y.z> [选项]）。
- * 阶段：preflight → bump → verify → [e2e] → bundle → commit → desktop → publish → deploy
+ * 阶段：preflight → bump → verify → [e2e ‖ desktop] → bundle → commit → publish → deploy
  *   bump    五处版本号同步（package.json / desktop package.json / tauri.conf.json / Cargo.toml+Cargo.lock / worker APP_VERSION）
  *           + CHANGELOG Unreleased 归档 + README「下载安装」段更新
  *   verify  并行质量门（scripts/verify-parallel.mjs）
+ *   e2e     Playwright 全量 E2E（生产预览 + 多 worker）；与 desktop 互不依赖，同时启用时并发执行
+ *   desktop tauri build → SHA256SUMS.txt / latest.json / Note.app.tar.gz(.sig)
  *   bundle  复用 dist 重新生成 deploy/（--reuse-dist）
  *   commit  release commit + 附注 tag v<version>
- *   desktop tauri build → SHA256SUMS.txt / latest.json / Note.app.tar.gz(.sig)
  *   publish git push + GitHub Release（gh，幂等）+ 上传全部产物
  *   deploy  推送 deploy/ 到 note-deploy；本机已配置自部署时顺带 selfhost:upgrade --reuse-dist
  * 选项：
@@ -19,7 +20,7 @@
  *   --notes-file <md>    GitHub Release 说明（默认从 CHANGELOG 该版本段提取）
  *   --branch <name>      要求当前分支（默认 main）
  */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -37,6 +38,7 @@ import {
   missingReleaseAssets,
   nextVersion,
   parseVersion,
+  planReleaseSteps,
   releaseAssetPaths,
   updateReadmeDownload,
 } from './release-lib.mjs';
@@ -60,11 +62,13 @@ const branch = optionValue('--branch') ?? 'main';
 const notesFileArg = optionValue('--notes-file');
 const specArg = argv.find((a, i) => !a.startsWith('--') && argv[i - 1] !== '--from' && argv[i - 1] !== '--skip' && argv[i - 1] !== '--branch' && argv[i - 1] !== '--notes-file');
 
-const STEPS = ['preflight', 'bump', 'verify', ...(withE2e ? ['e2e'] : []), 'bundle', 'commit', 'desktop', 'publish', 'deploy'];
-for (const s of skipList) if (!STEPS.includes(s)) fail(`未知阶段：${s}（可用：${STEPS.join(' / ')}）`);
-if (from && !STEPS.includes(from)) fail(`未知 --from 阶段：${from}（可用：${STEPS.join(' / ')}）`);
-const fromIdx = from ? STEPS.indexOf(from) : 0;
-const active = STEPS.filter((s, i) => i >= fromIdx && !skipList.includes(s));
+let plan;
+try {
+  plan = planReleaseSteps({ withE2e, skip: skipList, from });
+} catch (err) {
+  fail(err.message);
+}
+const { active, groups } = plan;
 const activeSet = new Set(active);
 const timings = [];
 const warnings = [];
@@ -94,6 +98,64 @@ function run(bin, args, opts = {}) {
 
 function git(args) {
   return run('git', args);
+}
+
+/** 并发阶段：同时启动两个子进程，按标签前缀输出日志，返回 { name, status, ms } */
+function spawnLabeled(label, bin, args) {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    let finished = false;
+    const child = spawn(bin, args, { cwd: ROOT, env: process.env, stdio: ['ignore', 'pipe', 'pipe'] });
+    const pipe = (stream, target) => {
+      let buf = '';
+      stream.setEncoding('utf8');
+      stream.on('data', (chunk) => {
+        buf += chunk;
+        const lines = buf.split('\n');
+        buf = lines.pop() ?? '';
+        for (const line of lines) target.write(`[${label}] ${line}\n`);
+      });
+      stream.on('end', () => {
+        if (buf) target.write(`[${label}] ${buf}\n`);
+      });
+    };
+    pipe(child.stdout, process.stdout);
+    pipe(child.stderr, process.stderr);
+    const done = (status) => {
+      if (finished) return;
+      finished = true;
+      resolve({ name: label, status, ms: Date.now() - started });
+    };
+    child.on('error', (err) => {
+      process.stderr.write(`[${label}] ${String(err?.message ?? err)}\n`);
+      done(1);
+    });
+    child.on('close', (code) => done(code ?? 1));
+  });
+}
+
+async function runParallel(names) {
+  const started = Date.now();
+  log(`\n[${names.join(' + ')}]（并发）`);
+  // 并发前先把 Web 产物对齐到当前源码（turbo 缓存命中约 0.1s），避免两个子进程同时冷构建同一份 dist
+  const web = run('pnpm', ['-w', 'exec', 'turbo', 'run', 'build', '--filter=@note/web', '--output-logs=errors-only'], {
+    inherit: true,
+  });
+  if (web.status !== 0) fail('Web 构建失败；修复后运行 `pnpm release --from e2e` 续跑。');
+  const tasks = names.map((name) => {
+    if (name === 'e2e') return spawnLabeled('e2e', 'pnpm', ['test:e2e']);
+    return spawnLabeled('desktop', 'node', ['scripts/release.mjs', ...(reuseBundle ? ['--skip-build'] : [])]);
+  });
+  const results = await Promise.all(tasks);
+  for (const r of results) timings.push({ name: r.name, ms: r.ms });
+  log(
+    `[${names.join(' + ')}] 完成（并发墙钟 ${((Date.now() - started) / 1000).toFixed(1)}s：` +
+      `${results.map((r) => `${r.name} ${(r.ms / 1000).toFixed(1)}s`).join(' / ')}）`,
+  );
+  const failed = results.find((r) => r.status !== 0);
+  if (!failed) return;
+  if (failed.name === 'e2e') fail('e2e 未通过；修复后运行 `pnpm release --from e2e` 续跑，或 --skip e2e 跳过。');
+  fail('桌面端发布产物生成失败；修复后运行 `pnpm release --from desktop` 续跑。');
 }
 
 function readJson(rel) {
@@ -397,6 +459,7 @@ if (dryRun) {
   preflight();
   log('\n将执行：');
   for (const s of active) log(`  - ${s}`);
+  if (plan.parallel.length > 1) log(`  并发：${plan.parallel.join(' + ')}（互不依赖，任一失败都会阻断后续阶段）`);
   if (planned) {
     log(`\n将写入的文件：${Object.keys(planned.files).join('、')}`);
     log(`  CHANGELOG 归档条目数：${planned.entries}`);
@@ -412,7 +475,10 @@ if (dryRun) {
 }
 
 const runners = { preflight, bump, verify, e2e, bundle, commit, desktop, publish, deploy };
-for (const name of active) step(name, runners[name]);
+for (const group of groups) {
+  if (group.length > 1) await runParallel(group);
+  else step(group[0], runners[group[0]]);
+}
 
 log('\n发版流程完成 ✅');
 for (const t of timings) log(`  ${t.name.padEnd(10)} ${(t.ms / 1000).toFixed(1)}s`);

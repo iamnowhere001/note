@@ -4,6 +4,8 @@ import { COPY } from '../apps/web/src/design/copy.ts';
 import { sendNote, trackErrors, waitReady } from './helpers.ts';
 
 async function seriousViolations(page: Page) {
+  // 等 view-in 入场动画（220ms）走完，避免把半透明中间帧当成对比度缺陷
+  await page.waitForTimeout(340);
   const result = await new AxeBuilder({ page }).analyze();
   return result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
 }
@@ -63,9 +65,16 @@ test.describe('随机漫步：循迹 / 随缘双步法（M41-01）', () => {
     await expect(page.locator('.walk-muse')).toContainText(COPY.walkMuseLocal);
     expect(await seriousViolations(page)).toEqual([]);
 
-    // ← 退回上一步：足迹回到 1 步；同一条边不再走，所以线索走到头
+    // ← 退回上一步：足迹回到 1 步；已走过的边不再走（起点随机，可能还有其它弱候选，逐条走完直到线索走到头）
     await page.keyboard.press('ArrowLeft');
     await expect(page.locator(RAIL_ITEMS)).toHaveCount(1);
+    for (let i = 0; i < 6; i += 1) {
+      if (await page.locator('.walk-deadend').count()) break;
+      await page.keyboard.press('ArrowRight');
+      await expect(page.locator(RAIL_ITEMS)).toHaveCount(2);
+      await page.keyboard.press('ArrowLeft');
+      await expect(page.locator(RAIL_ITEMS)).toHaveCount(1);
+    }
     await expect(page.locator('.walk-deadend')).toContainText(COPY.walkDeadEnd);
     await expect(page.getByRole('button', { name: COPY.randomNext })).toHaveCount(0);
 

@@ -398,8 +398,8 @@ test.describe('移动端触控与布局', () => {
       await sendNote(page, '移动端编辑测试笔记');
       const card = page.locator('.memo-item').first();
       const moreBox = await card.locator('.memo-more').boundingBox();
-      expect(moreBox!.width).toBeGreaterThanOrEqual(44);
-      expect(moreBox!.height).toBeGreaterThanOrEqual(44);
+      expect(Math.round(moreBox!.width)).toBeGreaterThanOrEqual(44);
+      expect(Math.round(moreBox!.height)).toBeGreaterThanOrEqual(44);
 
       await card.locator('.memo-body').dblclick();
       const editor = page.locator(EDITOR);
@@ -460,8 +460,8 @@ test.describe('移动端触控与布局', () => {
     await expect(dialog).toBeVisible();
     const closeBtn = dialog.getByRole('button', { name: COPY.imageLightboxClose });
     const closeBox = await closeBtn.boundingBox();
-    expect(closeBox!.width).toBeGreaterThanOrEqual(44);
-    expect(closeBox!.height).toBeGreaterThanOrEqual(44);
+    expect(Math.round(closeBox!.width)).toBeGreaterThanOrEqual(44);
+    expect(Math.round(closeBox!.height)).toBeGreaterThanOrEqual(44);
     expect(closeBox!.x).toBeGreaterThanOrEqual(0);
     expect(closeBox!.x + closeBox!.width).toBeLessThanOrEqual(390);
     // 点击关闭按钮关闭

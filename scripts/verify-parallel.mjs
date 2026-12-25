@@ -95,8 +95,8 @@ async function main() {
     process.exit(1);
   }
 
-  // 覆盖率与 check 里同一批 vitest 并发会互相争用产物/缓存，放在并行批次之后串行跑
-  for (const step of ['test:coverage', 'verify:budget', 'verify:docs-facts']) {
+  // 覆盖率与 check 里同一批 vitest 并发会互相争用产物/缓存，放在并行批次之后串行跑（docs-facts 已在上面的并行批次里）
+  for (const step of ['test:coverage', 'verify:budget']) {
     const r = await runStep(step, [step]);
     results.push(r);
     if (!r.ok) {

@@ -15,6 +15,7 @@ import {
   nextVersion,
   normalizeGhToken,
   parseVersion,
+  planReleaseSteps,
   releaseAssetPaths,
   resolveGhAuth,
   updateReadmeDownload,
@@ -33,6 +34,46 @@ test('nextVersion 按 SemVer 递增并拒绝不高于当前或非法的版本', 
   assert.throws(() => nextVersion('0.2.0', ''), /版本参数无效/);
   assert.equal(compareVersions('0.10.0', '0.9.9'), 1);
   assert.equal(compareVersions('1.0.0', '1.0.0'), 0);
+});
+
+test('planReleaseSteps 编排发版阶段：e2e 与 desktop 并发，--from/--skip/--no-e2e 语义稳定', () => {
+  const base = planReleaseSteps({});
+  assert.deepEqual(base.active, ['preflight', 'bump', 'verify', 'e2e', 'desktop', 'bundle', 'commit', 'publish', 'deploy']);
+  assert.deepEqual(base.parallel, ['e2e', 'desktop']);
+  assert.deepEqual(
+    base.groups.map((g) => g.join('+')),
+    ['preflight', 'bump', 'verify', 'e2e+desktop', 'bundle', 'commit', 'publish', 'deploy'],
+  );
+
+  const noE2e = planReleaseSteps({ withE2e: false });
+  assert.deepEqual(noE2e.parallel, []);
+  assert.deepEqual(
+    noE2e.groups.map((g) => g.join('+')),
+    ['preflight', 'bump', 'verify', 'desktop', 'bundle', 'commit', 'publish', 'deploy'],
+  );
+
+  const skipDesktop = planReleaseSteps({ skip: ['desktop'] });
+  assert.deepEqual(skipDesktop.parallel, []);
+  assert.deepEqual(
+    skipDesktop.active,
+    ['preflight', 'bump', 'verify', 'e2e', 'bundle', 'commit', 'publish', 'deploy'],
+  );
+
+  const fromDesktop = planReleaseSteps({ from: 'desktop' });
+  assert.deepEqual(fromDesktop.active, ['desktop', 'bundle', 'commit', 'publish', 'deploy']);
+  assert.deepEqual(fromDesktop.parallel, []);
+  assert.deepEqual(planReleaseSteps({ from: 'publish' }).active, ['publish', 'deploy']);
+  assert.deepEqual(planReleaseSteps({ from: 'verify', skip: ['e2e'] }).active, [
+    'verify',
+    'desktop',
+    'bundle',
+    'commit',
+    'publish',
+    'deploy',
+  ]);
+
+  assert.throws(() => planReleaseSteps({ skip: ['nope'] }), /未知阶段：nope/);
+  assert.throws(() => planReleaseSteps({ from: 'nope' }), /未知 --from 阶段：nope/);
 });
 
 test('bumpJsonVersion 只改 version 并保持两空格缩进与末尾换行', () => {
