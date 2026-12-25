@@ -6,13 +6,13 @@ import { isAnnotationEligible, type AnnotationInput } from '../domain/ai/annotat
 import { splitCardTags, type NoteView } from '../domain/notes/view.ts';
 import { findRelatedMatches } from '../domain/notes/related.ts';
 import { useLlmReady } from '../hooks/useLlm.ts';
-import { DialogShell } from '../components/DialogShell.tsx';
-import { MemoCard } from '../components/MemoCard.tsx';
-import { IconArrowLeft, IconArrowRight, IconSpark } from '../components/Icon.tsx';
+import { DialogShell } from '../components/ui/DialogShell.tsx';
+import { MemoCard } from '../components/notes/MemoCard.tsx';
+import { IconArrowLeft, IconArrowRight, IconSpark } from '../components/icons/Icon.tsx';
 import relatedCss from '../styles/related.css?inline';
 
 // 批注组件按需加载：只在点「对读批注」后下载，相关笔记弹窗本身保持轻量
-const AnnotationNoteLazy = lazy(() => import('../components/AnnotationNote.tsx').then((m) => ({ default: m.AnnotationNote })));
+const AnnotationNoteLazy = lazy(() => import('../components/review/AnnotationNote.tsx').then((m) => ({ default: m.AnnotationNote })));
 
 function pairExcerpt(content: string): string {
   const body = splitCardTags(content).body.replace(/\s+/g, ' ').trim();

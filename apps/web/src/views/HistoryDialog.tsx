@@ -2,8 +2,8 @@ import { useMemo } from 'react';
 import type { NoteHistoryEntry } from '@note/sync';
 import { COPY, historySavedAtLabel } from '../design/copy.ts';
 import type { NoteView } from '../domain/notes/view.ts';
-import { IconHistory } from '../components/Icon.tsx';
-import { DialogShell } from '../components/DialogShell.tsx';
+import { IconHistory } from '../components/icons/Icon.tsx';
+import { DialogShell } from '../components/ui/DialogShell.tsx';
 import { RichContent } from '../components/rich/RichContent.tsx';
 import '../styles/page.css';
 

@@ -13,7 +13,7 @@ import { heatmap } from '../domain/notes/heat.ts';
 import { tagCounts, type NoteView } from '../domain/notes/view.ts';
 import { computeOverview, hourSeries, lengthSeries, weekdaySeries, weekHourMatrix } from '../domain/notes/stats.ts';
 import { monthPulse, rhythmProfile, todayCount, topTagShare } from '../domain/notes/statsInsights.ts';
-import { heatTone, StatsHeatmap } from '../components/StatsHeatmap.tsx';
+import { heatTone, StatsHeatmap } from '../components/stats/StatsHeatmap.tsx';
 import { StatsOverviewCards, type StatsOverviewCard } from '../components/stats/StatsOverviewCards.tsx';
 import { StatsGrowth } from '../components/stats/StatsGrowth.tsx';
 import { StatsHero } from '../components/stats/StatsHero.tsx';

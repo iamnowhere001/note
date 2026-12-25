@@ -26,9 +26,9 @@ import {
   weeklyTopTagHint,
 } from '../design/copy.ts';
 import { RECALL_KICKERS, weekdayShort } from '../design/viewLazyCopy.ts';
-import { MemoCard } from '../components/MemoCard.tsx';
-import { WeeklyAnnotation } from '../components/WeeklyAnnotation.tsx';
-import { WeeklyPickerPanel } from '../components/WeeklyPickerPanel.tsx';
+import { MemoCard } from '../components/notes/MemoCard.tsx';
+import { WeeklyAnnotation } from '../components/review/WeeklyAnnotation.tsx';
+import { WeeklyPickerPanel } from '../components/review/WeeklyPickerPanel.tsx';
 import {
   WEEKLY_PICK_COUNT,
   adjacentActiveWeek,

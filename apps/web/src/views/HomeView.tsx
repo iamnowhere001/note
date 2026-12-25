@@ -4,9 +4,9 @@ import type { DayGroup, NoteView } from '../domain/notes/view.ts';
 import type { NoteCategory } from '../domain/notes/categoryFilter.ts';
 import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
 import { richToPlain } from '../domain/rich/richText.ts';
-import { BatchTagDialog } from '../components/BatchTagDialog.tsx';
-import { MemoList } from '../components/MemoList.tsx';
-import { IconCheck, IconCopy, IconLock, IconTag, IconTrash } from '../components/Icon.tsx';
+import { BatchTagDialog } from '../components/tags/BatchTagDialog.tsx';
+import { MemoList } from '../components/notes/MemoList.tsx';
+import { IconCheck, IconCopy, IconLock, IconTag, IconTrash } from '../components/icons/Icon.tsx';
 
 export interface HomeActions {
   onPin: (id: string) => void;

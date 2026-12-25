@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { COPY, reviewDoneSummary, reviewEmptyWait, reviewSubtitle, tagLinkTitle } from '../design/copy.ts';
-import { IconBook, IconShuffle } from '../components/Icon.tsx';
-import { ReviewStage, type ReviewDirection } from '../components/ReviewStage.tsx';
+import { IconBook, IconShuffle } from '../components/icons/Icon.tsx';
+import { ReviewStage, type ReviewDirection } from '../components/review/ReviewStage.tsx';
 import {
   bumpReviewSalt,
   markReviewDone,

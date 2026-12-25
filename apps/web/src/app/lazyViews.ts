@@ -12,10 +12,10 @@ export const TopicView = lazy(() => import('../views/TopicView.tsx').then((m) =>
 export const CapsulesView = lazy(() => import('../views/CapsulesView.tsx').then((m) => ({ default: m.CapsulesView })));
 export const OnThisDayView = lazy(() => import('../views/OnThisDayView.tsx').then((m) => ({ default: m.OnThisDayView })));
 export const ConflictView = lazy(() => import('../views/ConflictView.tsx').then((m) => ({ default: m.ConflictView })));
-export const TagDialog = lazy(() => import('../components/TagDialog.tsx').then((m) => ({ default: m.TagDialog })));
+export const TagDialog = lazy(() => import('../components/tags/TagDialog.tsx').then((m) => ({ default: m.TagDialog })));
 export const HistoryDialog = lazy(() => import('../views/HistoryDialog.tsx').then((m) => ({ default: m.HistoryDialog })));
 export const RelatedDialog = lazy(() => import('../views/RelatedDialog.tsx').then((m) => ({ default: m.RelatedDialog })));
 export const DocsView = lazy(() => import('../views/DocsView.tsx').then((m) => ({ default: m.DocsView })));
 export const SettingsView = lazy(() => import('../views/SettingsView.tsx').then((m) => ({ default: m.SettingsView })));
 
-export const UpdateIndicator = lazy(() => import('../components/UpdateIndicator.tsx').then((m) => ({ default: m.UpdateIndicator })));
+export const UpdateIndicator = lazy(() => import('../components/shell/UpdateIndicator.tsx').then((m) => ({ default: m.UpdateIndicator })));

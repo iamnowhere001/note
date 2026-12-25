@@ -1,6 +1,6 @@
 import { COPY } from '../design/copy.ts';
-import { IconArrowLeft } from '../components/Icon.tsx';
-import { MemoList } from '../components/MemoList.tsx';
+import { IconArrowLeft } from '../components/icons/Icon.tsx';
+import { MemoList } from '../components/notes/MemoList.tsx';
 import type { OnThisDayGroup } from '../domain/notes/onThisDay.ts';
 import type { NoteActions } from '../types.ts';
 import '../styles/page.css';

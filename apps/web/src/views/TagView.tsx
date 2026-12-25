@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LocalNote } from '@note/sync';
 import { COPY, tagSelectHeader } from '../design/copy.ts';
-import { BatchTagDialog } from '../components/BatchTagDialog.tsx';
-import { Composer } from '../components/Composer.tsx';
-import { ComposerDock } from '../components/ComposerDock.tsx';
-import { MemoList } from '../components/MemoList.tsx';
-import { IconCheck, IconCopy, IconTag, IconTrash } from '../components/Icon.tsx';
+import { BatchTagDialog } from '../components/tags/BatchTagDialog.tsx';
+import { Composer } from '../components/notes/Composer.tsx';
+import { ComposerDock } from '../components/notes/ComposerDock.tsx';
+import { MemoList } from '../components/notes/MemoList.tsx';
+import { IconCheck, IconCopy, IconTag, IconTrash } from '../components/icons/Icon.tsx';
 import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
 import {
   filterTagNotes,

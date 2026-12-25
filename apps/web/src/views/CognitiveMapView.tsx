@@ -8,7 +8,7 @@ import { requestMapInsight } from '../api/llm.ts';
 import { COPY } from '../design/copy.ts';
 import { llmErrorText } from '../design/llmCopy.ts';
 import { mapExportDate, mapExportSubtitle, mapRegionFacts, mapSubtitle } from '../design/mapCopy.ts';
-import { IconDownload, IconMap, IconShuffle, IconSparkles } from '../components/Icon.tsx';
+import { IconDownload, IconMap, IconShuffle, IconSparkles } from '../components/icons/Icon.tsx';
 import { MapCanvas } from '../components/map/MapCanvas.tsx';
 import { MapDetail } from '../components/map/MapDetail.tsx';
 import { buildCognitiveMap, type MapNoteInput } from '../domain/map/cognitiveMap.ts';

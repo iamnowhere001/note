@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { COPY, topicSummary } from '../design/copy.ts';
 import { BACK_TIMELINE_LABEL } from '../design/viewLazyCopy.ts';
-import { IconArrowLeft, IconBook } from '../components/Icon.tsx';
-import { MemoList } from '../components/MemoList.tsx';
+import { IconArrowLeft, IconBook } from '../components/icons/Icon.tsx';
+import { MemoList } from '../components/notes/MemoList.tsx';
 import type { SavedSearch } from '../domain/search/savedSearches.ts';
 import { searchTokenLabel } from '../domain/search/searchCompletion.ts';
 import { groupByDay, splitPinned, type NoteView } from '../domain/notes/view.ts';

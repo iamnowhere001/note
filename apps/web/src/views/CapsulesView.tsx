@@ -1,6 +1,6 @@
 import { COPY } from '../design/copy.ts';
 import { formatUnlockDate } from '../domain/notes/capsules.ts';
-import { IconArrowLeft, IconLock, IconTrash } from '../components/Icon.tsx';
+import { IconArrowLeft, IconLock, IconTrash } from '../components/icons/Icon.tsx';
 import type { NoteView } from '../domain/notes/view.ts';
 import '../styles/page.css';
 

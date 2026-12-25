@@ -4,10 +4,10 @@ import { COPY, trashClearConfirmText, trashDaysLeftText } from '../design/copy.t
 import { formatUnlockDate } from '../domain/notes/capsules.ts';
 import { trashStatus } from '../domain/notes/trash.ts';
 import { formatDateTimeSec, formatFullDate } from '../domain/notes/view.ts';
-import { MemoCard } from '../components/MemoCard.tsx';
-import { TrashMenu } from '../components/TrashMenu.tsx';
+import { MemoCard } from '../components/notes/MemoCard.tsx';
+import { TrashMenu } from '../components/notes/TrashMenu.tsx';
 import { TrashDocs } from '../components/docs/TrashDocs.tsx';
-import { IconInfo, IconLock, IconMore, IconTrash } from '../components/Icon.tsx';
+import { IconInfo, IconLock, IconMore, IconTrash } from '../components/icons/Icon.tsx';
 import type { LocalNote } from '@note/sync';
 import type { WebNoteStore } from '../store/web-store.ts';
 import type { NoteActions } from '../types.ts';
