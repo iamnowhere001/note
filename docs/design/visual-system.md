@@ -252,7 +252,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 - **导航归属**：原「通用 › 本地智能」从通用页移出，左栏首位分组变为「通用 / 本地智能 / 快捷键」，独立图标 `IconSparkles`（一大一小两枚星芒）；通用页只保留显示偏好与安装到主屏。
 - **页面结构**：顶部纸感概览卡 `.smart-hero`（金色星芒徽章 + 衬线眉题「把智能留在本机」+ 三枚事实胶囊：本机即时计算 / 不联网 · 不上传 / 确定性结果）；「智能能力」卡片含能力行（标题旁状态胶囊「已开启 / 已关闭」+ 开关）与可交互的只读示例；「大模型增强（可选）」卡片（M53-01 / ADR-0032：标题旁 `.llm-state` 状态胶囊「已关闭 / 待完成配置 / 已开启」+ 禁用态开关、服务商下拉、API 地址/模型/API Key 输入行、`.llm-issues` 校验提示、`.llm-actions` 测试连接与清除缓存、`.llm-note` 说明与 `.llm-feedback` 行内反馈；卡片外脚注说明隐私边界与仅本机保存）；「它是怎么工作的」卡片用三行讲清运行位置、256 维特征哈希与影响边界，组尾脚注说明大模型增强为可选项（默认关闭、手动开启）。
 - **试一试示例**：`.smart-demo` 内分段选择「读书 / 产品 / 生活」三句示例，目标句显示为一张纸片，下方用与真实卡片相同的 `findRelated` 本机引擎即时列出会想起的示例卡片（相似度进度条 + 「相似 N%」）；示例数据在 `settingsCopy.ts`（`SMART_DEMO_CARDS/SAMPLES`），只读、不写入卡片。关闭开关后状态胶囊变为「已关闭」、目标句变虚线态、结果区改为一句停止说明且不做任何计算。
-- **响应式**：移动端示例命中行纵向排布，进度条占满剩余宽度；背景为 `--panel` 混色时次要文字用 `--ink-muted-strong` 保证对比度；全部样式在 `styles/settings.css` 的「设置 · 本地智能」段，不进首屏预算。
+- **响应式**：移动端示例命中行纵向排布，进度条占满剩余宽度；背景为 `--panel` 混色时次要文字用 `--ink-muted-strong` 保证对比度；全部样式在 `styles/settings/smart.css` 的「设置 · 本地智能」段，不进首屏预算。
 
 ### 5.12 学习 · 九讲（M40-01）
 
@@ -325,7 +325,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 - **操作行**：「再问一句 / 看本机提示 / 回到批注」为 12px 文字按钮（`--ink-muted-strong`，悬停 `--accent`），右对齐；触屏点击区 ≥44px。默认只露署名签与「再问一句」。
 - **预览与状态**：首次发送是两行小字（发送对象 + 片段与约多少字）+「发送并批注 / 取消」，行内不弹窗；请求中只改文案为「正在批注…」；沉默为中性小字「这一次没有批注。」；错误为 `--danger` 行内小字 +「再试一次」，无 Toast。
 - **关于批注浮层**：`--surface` 纸面、圆角 14、`shadow-sm`、宽 288px，`useMenuPopover` 锚定并视口钳制；标题衬线、三条信条（金色短横点）、发丝分隔线、「本次：模型 · 相对时间」、「清除这条批注」（`--danger`）与「去设置 › 智能」（`#/settings/smart` 深链）。
-- **样式落点**：`styles/annotation.css`（`@layer components`，由 `components/AnnotationNote.tsx` 引入）；漫步下随 `RandomView` 懒加载分块，不进首屏；`styles/walk.css` 只留 `.walk-muse` 呼吸间距。`styles/settings.css` 的 `.llm-philosophy` 为设置页总开关下方的一行哲学小字（同左金线语汇）。
+- **样式落点**：`styles/annotation.css`（`@layer components`，由 `components/AnnotationNote.tsx` 引入）；漫步下随 `RandomView` 懒加载分块，不进首屏；`styles/walk.css` 只留 `.walk-muse` 呼吸间距。`styles/settings/smart.css` 的 `.llm-philosophy` 为设置页总开关下方的一行哲学小字（同左金线语汇）。
 - **卡片与回顾入口（P1，M55-01 / M55-02）**：收起只露一行 `btn btn-text btn-sm` 小字按钮（「请它批注 / 查看批注」），不抢一屏主行动；展开复用同一套 `.annot` 页边朱批。卡片内展开用 `.annot-embedded`（上间距 14px，随 `annotation.css` 懒加载）；回顾入口的 `.review-annot`（卡片下方、翻页操作上方）在 `views.css`（回顾视图懒加载）；「收起」是 `.annot-foot` 的右对齐小字。菜单项 `AnnotationMenuItem` 与入口 `AnnotationEntry` 均按需加载，首屏 CSS 不变、JS 199.7 / 200 KB 仍达标。
 - **相关笔记对读（P2，M56-01）**：右栏每张相关卡工具栏放一枚 `related-pair-annot` 小字入口（11.5px / `--ink-muted`，悬停 `--accent` + `--accent-wash`，不靠悬停显现）；左栏本笔记下方 `.related-annot`（上间距 14px）+ 11.5px 引子「与『相关卡开头』对读」+ 复用同一套 `.annot` 页边朱批；首次发送预览沿用两行小字体例，改说「这张卡片 / 另一张卡片 / 共同标签 N 个 / 相关度 R%」；窄屏点入口切回本笔记页签并滚入可视区。样式只在 `related.css`（弹窗打开时内联注入），不占首屏 CSS/JS。
 - **截图核对**：1440×900 浅/深（本机提示 / 发送预览 / 批注 / 关于浮层）与 390×844（预览 / 批注）已目检；`e2e/llm-annotation.spec.ts` 覆盖预览只拦一次、再问替换、Esc 归还焦点、关开关即消失、沉默不写缓存；对读批注的 1440×900 浅/深（预览 / 批注）与 390×844 批注已目检，`e2e/llm-annotation-pair.spec.ts` 覆盖开关、选卡、缓存复用、编辑复位与窄屏页签。
@@ -376,7 +376,23 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `styles/map.css` | 认知地图专属（M43-01）：墨色地形舞台、等高线/节点/图例/缩放控件的叠层、右侧总览与高地详情面板、空态与窄屏重排；不进 `styles.css`，仅 `CognitiveMapView` import | `views/CognitiveMapView` / `components/map/*` |
 | `styles/stats.css` | 统计页专属（M21-01）：概览提示、趋势/月度导航、月度指标与日柱、热力按钮与固定列宽、记录节律、字数分布；不进 `styles.css`，仅 `StatsView` import | `StatsView` / `StatsHeatmap` |
 | `styles/learn.css` | 学习 · 九讲专属（M40-01）：卷首罗盘、九讲地图、讲义阅读与图示、练习/桥接/写卡片、学习体检；不进 `styles.css`，仅 `LearnView` import | `views/LearnView` / `components/learn/*` |
-| `styles/settings.css` | 设置弹窗（左分类导航 · 右分组行）全部样式；不进 `styles.css`，由 `SettingsView` 打开时以 `?inline` 注入、关闭即移除（只占设置打开后的成本，不占首屏 CSS 预算） | `SettingsView` 及设置面板 |
+| `styles/settings.css` | 设置弹窗样式入口（M92-07 按分区拆分）：只含说明与 `@import './settings/*.css'`；不进 `styles.css`，由 `SettingsView` 打开时以 `?inline` 注入、关闭即移除（只占设置打开后的成本，不占首屏 CSS 预算） | `SettingsView` 及设置面板 |
+| `styles/settings/dialog.css` | 设置弹窗：居中浮层、左分类导航、右分组行与表单控件 | 设置基础布局/控件 |
+| `styles/settings/smart.css` | 设置 · 智能：大模型增强（M53-01 / ADR-0032）与本机智能总开关、`.llm-philosophy` | 智能设置 |
+| `styles/settings/account.css` | 账号与安全：密码可见切换、校验反馈、新 Token 提示块 | 账号安全 |
+| `styles/settings/transfer.css` | 导入导出与 flomo 导入预览 | 数据迁移 |
+| `styles/settings/dedupe.css` | 笔记去重 | 去重确认 |
+| `styles/settings/sync.css` | 同步与设备（已连接） | 同步设置 |
+| `styles/settings/shortcuts.css` | 快捷键速查（M85-01）：筛选栏、场景键帽、命中高亮、预设单选 | 快捷键面板 |
+| `styles/settings/account-sync.css` | 账号与安全并入同步后的分章 + 未登录同步次级设置 | 同步账号章节 |
+| `styles/docs.css` | 知识库文档样式入口（M92-07 按屏拆分）：只含说明与 `@import './docs/*.css'`；由 `DocsView` 以 `?inline` 注入、关闭即移除，不进首屏 CSS | 文档/知识库样式入口 |
+| `styles/docs/doc-page.css` | 文档阅读页：外壳、标题与正文排版、大纲、回顶、粘贴降级提示 | 阅读态排版 |
+| `styles/docs/overview.css` | 知识库总览：继续阅读、常用紧凑条、知识库卡片网格与列表 | 总览页 |
+| `styles/docs/kb.css` | 知识库页左栏：切换器、搜索、目录行、全部文档与文档树 | 左栏与文档树 |
+| `styles/docs/kb-home.css` | 知识库首页/目录：语雀式一页纸刊头与目录 | 目录页 |
+| `styles/docs/page-chrome.css` | 文档页顶栏、窄屏抽屉与回收站文档分组 | 文档页外框 |
+| `styles/docs/editor.css` | 编辑器基础：双模式、查找替换、斜杠菜单、链接浮层与块手柄 | 编辑器 |
+| `styles/docs/editor-blocks.css` | 编辑态块对齐（提示块/代码块/表格/引用/内链）、选区浮条、图片上传、写作模式与版本历史 | 块级编辑 |
 | `styles/utilities.css` | 文本/滚动工具类、`prefers-reduced-motion`、`@keyframes` | 工具类与动效关键帧 |
 | `styles/desktop.css` | macOS Overlay 标题栏留白与拖动区、快捷记录小窗、镜像文本、PWA 安全区 | 桌面壳与 PWA |
 

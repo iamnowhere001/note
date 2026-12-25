@@ -1,0 +1,596 @@
+/* —— 知识库页框架 —— */
+.docs-kb-page {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  padding-top: 12px;
+}
+
+/* 左栏不套卡片：只用一条发丝右界线，与右侧纸页分开 */
+.docs-rail {
+  position: sticky;
+  top: calc(var(--topbar-h) + 12px);
+  max-height: calc(100vh - var(--topbar-h) - 24px);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 11px 16px 8px 2px;
+  border-right: 1px solid var(--line-hair);
+}
+
+.docs-rail-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  flex: 1;
+}
+
+.docs-rail-top {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -4px;
+}
+
+.docs-kb-switcher {
+  flex: 1;
+  min-width: 0;
+}
+
+.docs-kb-switcher-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 38px;
+  padding: 2px 8px 2px 4px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.docs-kb-switcher-caret {
+  flex: none;
+  color: var(--ink-muted);
+  opacity: 0.7;
+  transform: rotate(90deg);
+}
+
+.docs-kb-switcher-btn:hover,
+.docs-kb-switcher-btn:focus-visible {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.docs-kb-switcher-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+/* 切换器面板（参照语雀）：宽浮层、大图标 + 名称的舒展行、发丝分隔；只列未删除知识库，当前库以强调色标出 */
+.docs-kb-switcher-menu {
+  gap: 0;
+  border-radius: 16px;
+  transform-origin: top left;
+}
+
+.docs-kb-switcher-menu .docs-menu-item {
+  position: relative;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: var(--text-lg);
+  line-height: 1.35;
+}
+
+.docs-kb-switcher-menu .docs-menu-item + .docs-menu-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  background: var(--line-hair);
+  pointer-events: none;
+}
+
+.docs-kb-switcher-menu .docs-menu-icon {
+  flex: none;
+  align-items: center;
+  width: 28px;
+  height: 28px;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.docs-kb-switcher-menu .docs-menu-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 搜索行：柔和描边输入框 + 方形新建按钮（对齐语雀的「搜索 + 加号」，不再压一整条黑按钮） */
+.docs-rail-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.docs-rail-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.docs-rail-search .docs-filter-input {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 40px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
+.docs-rail-search .docs-filter-input::placeholder {
+  color: var(--ink-muted);
+  opacity: 0.85;
+}
+
+/* 隐藏原生搜索框自带的清除叉：清空统一走右侧自绘按钮（有 aria-label 与一致的命中区） */
+.docs-rail-search input[type='search']::-webkit-search-cancel-button,
+.docs-rail-search input[type='search']::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.docs-rail-search .docs-filter-input:hover {
+  border-color: var(--line-strong);
+}
+
+.docs-rail-search .docs-filter-input:focus {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--accent-ring-soft);
+}
+
+.docs-rail-search-kbd {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 18px;
+  min-width: 24px;
+  padding: 0 4px;
+  pointer-events: none;
+  font-size: 10px;
+  color: var(--ink-muted-strong);
+  background: var(--panel);
+  border: 1px solid var(--line-hair);
+  border-radius: 5px;
+}
+
+.docs-rail-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: var(--radius-chip);
+}
+
+.docs-rail-new {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-muted-strong);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+.docs-rail-new:hover,
+.docs-rail-new:focus-visible {
+  color: var(--ink);
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+
+.docs-rail-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.docs-rail-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--ink-muted-strong);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.docs-rail-nav-item > svg {
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.docs-rail-nav-item:hover,
+.docs-rail-nav-item:focus-visible {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink);
+}
+
+/* 当前项：中性墨色水洗 + 墨字，金色只留给图标（对标语雀的克制选中态） */
+.docs-rail-nav-item.is-active {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.docs-rail-nav-item.is-active > svg {
+  opacity: 1;
+  color: var(--accent);
+}
+
+/* 目录行（参照语雀）：整行是「目录 / 全部文档」菜单触发按钮；右侧按需叠加定位、折叠轻图标按钮 */
+.docs-rail-nav-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.docs-rail-nav-row > .docs-rail-dir-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+.docs-rail-dir-wrap > .docs-rail-dir-trigger {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.docs-rail-dir-trigger.has-actions {
+  padding-right: 64px;
+}
+
+.docs-rail-dir-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 菜单单选态对勾（目录 / 全部文档、知识库切换器等 radio 菜单项通用） */
+.docs-menu-item[role='menuitemradio'].is-checked::after {
+  content: '✓';
+  margin-left: auto;
+  font-size: var(--text-caption);
+  color: var(--accent);
+}
+
+.docs-rail-nav-actions {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  transform: translateY(-50%);
+}
+
+.docs-rail-nav-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.docs-rail-nav-action:hover:not(:disabled),
+.docs-rail-nav-action:focus-visible:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink);
+}
+
+.docs-rail-nav-action:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* 左栏「全部文档」平铺列表（参照语雀全部文档：更密的单行标题，最近更新在前） */
+.docs-flat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.docs-flat-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 8px 0 12px;
+  border-radius: 7px;
+  color: var(--ink-muted-strong);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.docs-flat-row:hover,
+.docs-flat-row:focus-visible {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink);
+}
+
+.docs-flat-row.is-current {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.docs-flat-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.docs-flat-title.is-unnamed {
+  color: var(--ink-muted);
+}
+
+.docs-tree-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 -4px;
+  padding: 0 4px 6px;
+}
+
+.docs-tree-empty {
+  padding: 16px 8px;
+  font-size: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.docs-tree-empty-title {
+  margin: 0 0 4px;
+  color: var(--ink-muted-strong);
+  font-weight: 600;
+}
+
+.docs-tree-empty p {
+  margin: 0;
+}
+
+/* —— 文档树 —— */
+.docs-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.docs-tree-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 32px;
+  padding-right: 2px;
+  border-radius: 7px;
+  color: var(--ink-muted-strong);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.docs-tree-row:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink);
+}
+
+/* 当前文档：中性墨色水洗 + 墨字 + 2px 金色书签条（取代茶色药丸） */
+/* M87-01：选中态回到语雀式中性水洗 + 墨字，不再带被圆角裁断的金色竖条 */
+.docs-tree-row.is-current {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.docs-tree-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.docs-tree-row.is-dragging {
+  opacity: 0.5;
+}
+
+.docs-tree-row.is-drop-before::before,
+.docs-tree-row.is-drop-after::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.docs-tree-row.is-drop-before::before {
+  top: -1px;
+}
+
+.docs-tree-row.is-drop-after::after {
+  bottom: -1px;
+}
+
+.docs-tree-row.is-drop-inside {
+  background: var(--accent-wash);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.docs-tree-row.is-current.is-drop-inside {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.docs-tree-caret {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.docs-tree-caret.is-leaf {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.docs-tree-caret svg {
+  transition: transform 160ms var(--ease);
+}
+
+.docs-tree-caret svg.is-open {
+  transform: rotate(90deg);
+}
+
+.docs-tree-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+
+.docs-tree-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.docs-tree-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.docs-tree-pin {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.docs-tree-more {
+  width: 24px;
+  height: 24px;
+  opacity: 0;
+}
+
+.docs-tree-row:hover .docs-tree-more,
+.docs-tree-row:focus-within .docs-tree-more,
+.docs-tree-more[aria-expanded='true'] {
+  opacity: 1;
+}
+
+.docs-tree-rename {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+  padding: 2px 6px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.docs-tree-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 2px 4px 6px 22px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: var(--text-caption);
+  color: var(--ink-muted-strong);
+}
+
+.docs-tree-confirm p {
+  margin: 0;
+}

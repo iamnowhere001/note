@@ -1,0 +1,119 @@
+@layer components {
+  /* ---------- 笔记去重 ---------- */
+  .settings-dedupe-summary {
+    display: grid;
+    gap: 10px;
+    padding: 16px 18px;
+  }
+
+  .settings-dedupe-summary .settings-storage-tip {
+    margin: 0;
+  }
+
+  .settings-dedupe-preview {
+    display: grid;
+    gap: 10px;
+    padding: 14px 18px 16px;
+    background: color-mix(in srgb, var(--panel) 34%, var(--surface));
+  }
+
+  .settings-dedupe-preview-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .settings-dedupe-preview-title {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+  }
+
+  .settings-dedupe-preview-meta {
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--ink-muted);
+  }
+
+  .settings-dedupe-list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line-hair);
+    list-style: none;
+  }
+
+  .settings-dedupe-item {
+    display: grid;
+    gap: 4px;
+    padding: 10px 0;
+  }
+
+  .settings-dedupe-item + .settings-dedupe-item {
+    border-top: 1px solid var(--line-hair);
+  }
+
+  .settings-dedupe-item:last-child {
+    padding-bottom: 0;
+  }
+
+  .settings-dedupe-item-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .settings-dedupe-time {
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--ink-muted);
+  }
+
+  .settings-dedupe-count {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .settings-dedupe-text {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .settings-dedupe-meta {
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--ink-muted);
+  }
+
+  .settings-dedupe-foot {
+    justify-content: space-between;
+  }
+
+  .settings-dedupe-foot .settings-form-note,
+  .settings-dedupe-foot .settings-form-error {
+    flex: 1 1 220px;
+  }
+}
