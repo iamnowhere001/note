@@ -6,6 +6,7 @@ import { CAPTURE_MIN_HEIGHT, captureHeight } from './captureSize.ts';
 import { canSubmitCapture, shouldPrefillClipboard } from './captureUtils.ts';
 import { dictationAvailable, readVoiceEnabled, startSystemDictation, stopSystemDictation } from './dictation.ts';
 import { CaptureImages } from './CaptureImages.tsx';
+import { CompletionList } from '../components/ui/CompletionList.tsx';
 import { applyTagCompletion, createTagOption, detectTagToken, filterTagCandidates } from '../domain/tags/tagCompletion.ts';
 import { tauriInvoke, tauriListen } from '../app/tauri.ts';
 import { useComposerImages } from '../hooks/useComposerImages.ts';
@@ -405,29 +406,17 @@ export function CaptureApp() {
           </p>
         )}
         {optionsOpen && (
-          <ul
-            role="listbox"
-            aria-label={COPY.composerTagCompletion}
+          <CompletionList
+            label={COPY.composerTagCompletion}
             className="popover"
             style={{ top: 'auto', bottom: '100%', marginTop: 0, marginBottom: 6 }}
-          >
-            {options.map((opt, i) => (
-              <li
-                key={`${opt.insert}-${i}`}
-                role="option"
-                aria-selected={i === activeIndex}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  accept(opt);
-                }}
-                onMouseEnter={() => setActiveIndex(i)}
-                className={`popover-option ${i === activeIndex ? 'is-active' : ''}`}
-              >
-                <span className="truncate">{opt.label}</span>
-                <span className="tabular shrink-0 text-[11.5px] text-[var(--ink-muted)]">{opt.meta}</span>
-              </li>
-            ))}
-          </ul>
+            options={options}
+            activeIndex={activeIndex}
+            optionKey={(opt, i) => `${opt.insert}-${i}`}
+            metaClassName="tabular shrink-0 text-[11.5px] text-[var(--ink-muted)]"
+            onPick={accept}
+            onHover={setActiveIndex}
+          />
         )}
       </div>
       <div className="mt-2 flex items-center justify-between gap-2 border-t border-[var(--line-hair)] pt-2">

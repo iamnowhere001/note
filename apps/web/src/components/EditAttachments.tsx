@@ -3,6 +3,7 @@ import { COPY } from '../design/copy.ts';
 import { NETWORK_COPY } from '../design/networkCopy.ts';
 import { useAttachmentUrl } from '../hooks/useAttachmentUrl.ts';
 import type { PendingImage } from '../hooks/useComposerImages.ts';
+import { ImageRemoveButton } from './ui/ImageRemoveButton.tsx';
 
 function ExistingThumb({ id, onRemove }: { id: string; onRemove: (id: string) => void }) {
   const { url, blocked, load } = useAttachmentUrl(id, 'thumb');
@@ -20,14 +21,7 @@ function ExistingThumb({ id, onRemove }: { id: string; onRemove: (id: string) =>
           {NETWORK_COPY.imageBlockedAction}
         </button>
       ) : null}
-      <button
-        type="button"
-        onClick={() => onRemove(id)}
-        aria-label={COPY.composerRemoveImage}
-        className="composer-image-remove absolute top-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--ink)]/70 text-[11px] leading-none text-[var(--bg)]"
-      >
-        ×
-      </button>
+      <ImageRemoveButton onClick={() => onRemove(id)} />
     </div>
   );
 }
@@ -53,14 +47,7 @@ export function EditAttachments({ existingIds, pending, processing, onRemoveExis
           className="relative h-16 w-16 overflow-hidden rounded-[var(--radius-sm)] border border-[var(--line-hair)]"
         >
           <img src={img.previewUrl} alt={COPY.imageAlt} className="h-full w-full object-cover" />
-          <button
-            type="button"
-            onClick={() => onRemovePending(img.id)}
-            aria-label={COPY.composerRemoveImage}
-            className="composer-image-remove absolute top-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--ink)]/70 text-[11px] leading-none text-[var(--bg)]"
-          >
-            ×
-          </button>
+          <ImageRemoveButton onClick={() => onRemovePending(img.id)} />
         </div>
       ))}
       {processing > 0 && (

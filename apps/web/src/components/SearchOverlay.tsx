@@ -15,6 +15,7 @@ import {
 import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
 import type { TopicMutationResult } from '../types.ts';
 import { IconSearch } from './Icon.tsx';
+import { CompletionList } from './ui/CompletionList.tsx';
 import { useDialogA11y } from './ui/useDialogA11y.ts';
 import { Highlighted } from './SearchHighlighted.tsx';
 import { SearchSaveForm } from './SearchSaveForm.tsx';
@@ -243,30 +244,18 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
                 className="search-input"
               />
               {showCompletion && completion && (
-                <ul
+                <CompletionList
                   id="search-completion-listbox"
-                  role="listbox"
-                  aria-label={COPY.searchCompletionLabel}
+                  label={COPY.searchCompletionLabel}
                   className="popover"
                   style={{ width: '100%', maxWidth: '100%' }}
-                >
-                  {completion.options.map((opt, i) => (
-                    <li
-                      key={`${opt.insert}-${i}`}
-                      role="option"
-                      aria-selected={i === activeIndex}
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        acceptCompletion(opt);
-                      }}
-                      onMouseEnter={() => setActiveIndex(i)}
-                      className={`popover-option ${i === activeIndex ? 'is-active' : ''}`}
-                    >
-                      <span className="truncate">{opt.label}</span>
-                      <span className="shrink-0 text-[11.5px] text-[var(--ink-muted)]">{opt.meta}</span>
-                    </li>
-                  ))}
-                </ul>
+                  options={completion.options}
+                  activeIndex={activeIndex}
+                  optionKey={(opt, i) => `${opt.insert}-${i}`}
+                  metaClassName="shrink-0 text-[11.5px] text-[var(--ink-muted)]"
+                  onPick={acceptCompletion}
+                  onHover={setActiveIndex}
+                />
               )}
             </div>
             {tokens.length > 0 && (

@@ -1,4 +1,5 @@
 import { COPY } from '../../design/copy.ts';
+import { CompletionList } from '../ui/CompletionList.tsx';
 
 export interface PopoverOption {
   key: string;
@@ -23,24 +24,18 @@ interface Props {
 /** 编辑器光标处的 #标签 / @提及 补全列表（位置跟随光标） */
 export function RichCompletionList({ options, activeIndex, left, top, label, onPick, onHover }: Props) {
   return (
-    <ul id="rich-completion-listbox" role="listbox" aria-label={label} className="popover rich-popover w-72 z-30" style={{ left, top }}>
-      {options.map((opt, i) => (
-        <li
-          key={opt.key}
-          role="option"
-          aria-selected={i === activeIndex}
-          onMouseDown={(e) => {
-            e.preventDefault();
-            onPick(opt);
-          }}
-          onMouseEnter={() => onHover(i)}
-          className={`popover-option ${i === activeIndex ? 'is-active' : ''}`}
-        >
-          <span className="truncate">{opt.label}</span>
-          <span className={`shrink-0 ${opt.kind === 'mention' ? 'max-w-32 truncate' : 'tabular'}`}>{opt.meta}</span>
-        </li>
-      ))}
-    </ul>
+    <CompletionList
+      id="rich-completion-listbox"
+      className="popover rich-popover w-72 z-30"
+      style={{ left, top }}
+      label={label}
+      options={options}
+      activeIndex={activeIndex}
+      optionKey={(opt) => opt.key}
+      metaClassName={(opt) => `shrink-0 ${opt.kind === 'mention' ? 'max-w-32 truncate' : 'tabular'}`}
+      onPick={onPick}
+      onHover={onHover}
+    />
   );
 }
 

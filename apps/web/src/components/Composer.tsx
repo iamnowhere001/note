@@ -11,6 +11,7 @@ import type { RichEditorHandle } from './rich/RichEditor.tsx';
 import { RichComposerField, type RichComposerFieldHandle } from './rich/RichComposerField.tsx';
 import { RichSubmitButton } from './rich/RichSubmitButton.tsx';
 import { IconLock } from './Icon.tsx';
+import { ImageRemoveButton } from './ui/ImageRemoveButton.tsx';
 
 interface Props {
   onSubmit: (content: string, attachmentIds?: string[], unlockAt?: number | null) => void;
@@ -261,14 +262,7 @@ export function Composer({
             {images.map((img) => (
               <div key={img.id} className="relative h-16 w-16 overflow-hidden rounded-[var(--radius-sm)] border border-[var(--line-hair)]">
                 <img src={img.previewUrl} alt={COPY.imageAlt} className="h-full w-full object-cover" />
-                <button
-                  type="button"
-                  onClick={() => removeImage(img.id)}
-                  aria-label={COPY.composerRemoveImage}
-                  className="composer-image-remove absolute top-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--ink)]/70 text-[11px] leading-none text-[var(--bg)]"
-                >
-                  ×
-                </button>
+                <ImageRemoveButton onClick={() => removeImage(img.id)} />
               </div>
             ))}
             {processing > 0 && (

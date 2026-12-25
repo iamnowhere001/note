@@ -1,22 +1,12 @@
 /** 编辑器工具条图标（M71-03）：统一 16px 线性图标，颜色继承 currentColor，不引入图标依赖。 */
 import type { ReactNode } from 'react';
+import { SvgIcon } from '../../ui/SvgIcon.tsx';
 
 function Glyph({ children }: { children: ReactNode }) {
   return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
+    <SvgIcon width={16} height={16} strokeWidth={1.7} focusable={false}>
       {children}
-    </svg>
+    </SvgIcon>
   );
 }
 
