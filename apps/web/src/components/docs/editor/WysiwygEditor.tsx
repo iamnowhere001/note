@@ -1,5 +1,5 @@
 /** Milkdown 所见即所得编辑器（M68-02 / ADR-0052）：preserveSource 开；自绘选区工具条、斜杠菜单与查找。 */
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ClipboardEvent as ReactClipboardEvent } from 'react';
 import {
   Editor,
   rootCtx,
@@ -28,27 +28,36 @@ import { Slice, type Node as ProseNode } from '@milkdown/kit/prose/model';
 import type { NodeView } from '@milkdown/kit/prose/view';
 import { TextSelection } from '@milkdown/kit/prose/state';
 import type { FindOptions } from '../../../domain/docs/findReplace.ts';
+import { convertPaste } from '../../../domain/docs/paste.ts';
 import { EMPTY_TOOLBAR_STATE, sameToolbarState, type InlineFormat, type ToolbarState } from '../../../domain/docs/toolbar.ts';
 import { runBlockCommand, type BlockCommandKind } from './blockCommands.ts';
 import { runEditorCommand, type EditorCommandKind } from './editorCommands.ts';
 import { deriveToolbarState } from './toolbarState.ts';
-import { SelectionToolbar, SLASH_ITEMS, SlashMenu, type SlashKind } from './EditorOverlays.tsx';
+import { SelectionToolbar, SlashMenu } from './EditorOverlays.tsx';
 import { createImageNodeView } from './attachmentImageView.ts';
+import { handleCopyEvent } from './pasteController.ts';
 import { createParagraphFocusPlugin } from './paragraphFocusPlugin.ts';
 import { WritingAssist } from './writingAssist.ts';
-import { collectHits, selectHit, type Hit } from './proseSearch.ts';
+import { computeSelectionBar } from './selectionBar.ts';
+import { ProseFindSession } from './proseFindSession.ts';
+import { useSlashMenu } from './useSlashMenu.ts';
 
 export type { InlineFormat };
 
 export interface WysiwygHandle {
   focus(): void;
+  focusStart(): void;
   getMarkdown(): string;
   format(kind: InlineFormat): void;
   block(kind: BlockCommandKind): void;
   command(kind: EditorCommandKind): void;
   setLink(href: string): void;
   removeLink(): void;
+  getActiveLink(): string;
+  isInCodeBlock(): boolean;
   insertMarkdown(markdown: string): void;
+  insertPlainText(text: string): void;
+  closeSlash(): void;
   search(query: string, opts?: FindOptions): { total: number; index: number };
   next(direction: 1 | -1): { total: number; index: number };
   replaceCurrent(replacement: string): { total: number; index: number };
@@ -61,19 +70,35 @@ interface Props {
   onChange: (markdown: string) => void;
   onBlur?: () => void;
   onRequestLink?: () => void;
+  onRequestImage?: () => void;
   onOverlayChange?: (open: boolean) => void;
   /** 光标所在块/行内标记变化（P0-5 工具条激活态） */
   onToolbarState?: (state: ToolbarState) => void;
   /** 查找条打开时隐藏选区工具条，避免遮挡顶部工具条 */
   hideSelectionBar?: boolean;
+  /** 查找条是否打开：文档变化时重算命中，避免替换使用过期偏移 */
+  findActive?: boolean;
+  onFindUpdate?: (res: { total: number; index: number }) => void;
   typewriter?: boolean;
   paragraphFocus?: boolean;
 }
 
-interface SlashState { open: boolean; query: string; x: number; y: number; active: number; }
-
 export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEditor(
-  { initial, ariaLabel, onChange, onBlur, onRequestLink, onOverlayChange, onToolbarState, hideSelectionBar = false, typewriter = false, paragraphFocus = false },
+  {
+    initial,
+    ariaLabel,
+    onChange,
+    onBlur,
+    onRequestLink,
+    onRequestImage,
+    onOverlayChange,
+    onToolbarState,
+    hideSelectionBar = false,
+    findActive = false,
+    onFindUpdate,
+    typewriter = false,
+    paragraphFocus = false,
+  },
   ref,
 ) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -96,18 +121,21 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   linkRef.current = onRequestLink;
   overlayRef.current = onOverlayChange;
 
-  const hitsRef = useRef<Hit[]>([]);
-  const indexRef = useRef(-1);
-  const queryRef = useRef<{ query: string; opts?: FindOptions }>({ query: '' });
-  const slashRef = useRef<SlashState>({ open: false, query: '', x: 0, y: 0, active: 0 });
-  const [slash, setSlash] = useState<SlashState>(slashRef.current);
+  const findRef = useRef<ProseFindSession | null>(null);
+  if (findRef.current === null) findRef.current = new ProseFindSession();
   const [bar, setBar] = useState<{ x: number; y: number } | null>(null);
+  const findActiveRef = useRef(findActive);
+  findActiveRef.current = findActive;
+  const findUpdateRef = useRef(onFindUpdate);
+  findUpdateRef.current = onFindUpdate;
+  const requestImageRef = useRef(onRequestImage);
+  requestImageRef.current = onRequestImage;
+  const lastDocRef = useRef<ProseNode | null>(null);
+  const slashMenu = useSlashMenu({ editorRef, overlayRef, requestImageRef });
 
-  const updateSlash = (next: SlashState) => {
-    const was = slashRef.current.open;
-    slashRef.current = next;
-    setSlash(next);
-    if (was !== next.open) overlayRef.current?.(next.open);
+  /** 选区工具条位置：按当前选区重算并夹在视口内；不可见/空/代码块/失焦时隐藏 */
+  const placeBar = (view: Parameters<typeof computeSelectionBar>[0], selection?: Parameters<typeof computeSelectionBar>[1]) => {
+    setBar(computeSelectionBar(view, selection, hideBarRef.current));
   };
 
   const runFormat = (kind: InlineFormat) => {
@@ -116,26 +144,6 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
     else if (kind === 'strike') runEditorCommand('strike');
     else toggleInlineCodeCommand.run();
     editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());
-  };
-
-  const applySlash = (kind: SlashKind) => {
-    const editor = editorRef.current;
-    const cur = slashRef.current;
-    if (!editor) return;
-    const view = editor.action((ctx) => ctx.get(editorViewCtx));
-    const pos = view.state.selection.from;
-    const len = cur.query.length + 1;
-    if (len <= pos) {
-      const tr = view.state.tr.delete(pos - len, pos);
-      view.dispatch(tr);
-    }
-    runBlockCommand(kind);
-    updateSlash({ open: false, query: '', x: 0, y: 0, active: 0 });
-    editor.action((ctx) => {
-      const v = ctx.get(editorViewCtx);
-      v.dispatch(v.state.tr.scrollIntoView());
-      v.focus();
-    });
   };
 
   useEffect(() => {
@@ -161,56 +169,30 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
         ctx.update(prosePluginsCtx, (plugins) => [...plugins, createParagraphFocusPlugin(assistRef.current!.control)]);
         ctx.get(listenerCtx)
           .markdownUpdated((_ctx, markdown) => changeRef.current(markdown))
-          .blur(() => blurRef.current?.())
+          .blur(() => {
+            blurRef.current?.();
+            setBar(null);
+          })
           .stateUpdated((_ctx, state) => {
+            const prevDoc = lastDocRef.current;
+            if (state.doc !== prevDoc) {
+              lastDocRef.current = state.doc;
+              if (findActiveRef.current) {
+                const res = findRef.current?.onDocChanged(state.doc);
+                if (res) findUpdateRef.current?.(res);
+              }
+            }
             const nextTb = deriveToolbarState(state);
             if (!sameToolbarState(tbRef.current, nextTb)) {
               tbRef.current = nextTb;
               toolbarRef.current?.(nextTb);
             }
             const view = editorRef.current?.action((c) => c.get(editorViewCtx));
-            if (!view) return;
-            const sel = state.selection;
-            if (!sel.empty) {
-              if (slashRef.current.open) updateSlash({ open: false, query: '', x: 0, y: 0, active: 0 });
-              return;
-            }
-            // 斜杠菜单：空段落/行首输入 / 触发
-            const parent = sel.$from.parent;
-            if (parent.type.name === 'paragraph') {
-              const before = parent.textBetween(0, sel.$from.parentOffset, '\n', '\n');
-              const m = /^\/([\p{L}\p{N}]*)$/u.exec(before);
-              if (m) {
-                const coords = view.coordsAtPos(sel.from);
-                const next: SlashState = {
-                  open: true,
-                  query: m[1] ?? '',
-                  x: coords.left,
-                  y: coords.bottom,
-                  active: slashRef.current.open ? slashRef.current.active : 0,
-                };
-                updateSlash(next);
-              } else if (slashRef.current.open) {
-                updateSlash({ open: false, query: '', x: 0, y: 0, active: 0 });
-              }
-            } else if (slashRef.current.open) {
-              updateSlash({ open: false, query: '', x: 0, y: 0, active: 0 });
-            }
+            if (view) slashMenu.syncFromState(view, state);
           })
           .selectionUpdated((_ctx, selection) => {
-            if (selection.empty || hideBarRef.current) {
-              setBar(null);
-              return;
-            }
             const view = editorRef.current?.action((c) => c.get(editorViewCtx));
-            if (!view) return;
-            try {
-              const a = view.coordsAtPos(selection.from);
-              const b = view.coordsAtPos(selection.to);
-              setBar({ x: (a.left + b.right) / 2, y: Math.min(a.top, b.top) });
-            } catch {
-              setBar(null);
-            }
+            placeBar(view, selection);
           });
       });
     editorRef.current = editor;
@@ -244,44 +226,36 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   }, [paragraphFocus, typewriter]);
 
   useEffect(() => {
-    const onScroll = () => assistRef.current?.onScroll();
+    let raf = 0;
+    const onScroll = () => {
+      assistRef.current?.onScroll();
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+        const view = editorRef.current?.action((c) => c.get(editorViewCtx));
+        if (view) placeBar(view);
+      });
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
     return () => {
+      if (raf) window.cancelAnimationFrame(raf);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
       assistRef.current?.dispose();
     };
-  }, []);
-
-  // 斜杠菜单键盘导航（捕获阶段，优先于文档快捷键）
-  useEffect(() => {
-    if (!slash.open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.isComposing) return;
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        updateSlash({ open: false, query: '', x: 0, y: 0, active: 0 });
-      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        e.stopPropagation();
-        const cur = slashRef.current;
-        const d = e.key === 'ArrowDown' ? 1 : -1;
-        const active = (cur.active + d + SLASH_ITEMS.length) % SLASH_ITEMS.length;
-        updateSlash({ ...cur, active });
-      } else if (e.key === 'Enter' || e.key === 'Tab') {
-        e.preventDefault();
-        e.stopPropagation();
-        const item = SLASH_ITEMS[slashRef.current.active] ?? SLASH_ITEMS[0]!;
-        applySlash(item.kind);
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slash.open]);
+  }, []);
 
   useImperativeHandle(ref, () => ({
     focus: () => editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus()),
+    focusStart: () => {
+      editorRef.current?.action((ctx) => {
+        const view = ctx.get(editorViewCtx);
+        view.dispatch(view.state.tr.setSelection(TextSelection.atStart(view.state.doc)).scrollIntoView());
+        view.focus();
+      });
+    },
     getMarkdown: () => {
       const editor = editorRef.current;
       if (!editor) return initial;
@@ -307,6 +281,22 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
       removeLinkCommand.run();
       editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());
     },
+    getActiveLink: () => {
+      const editor = editorRef.current;
+      if (!editor) return '';
+      return editor.action((ctx) => {
+        const state = ctx.get(editorStateCtx);
+        const marks = state.selection.$from.marks();
+        const mark = marks.find((m) => m.type.name === 'link') ?? state.storedMarks?.find((m) => m.type.name === 'link');
+        const href = mark?.attrs.href;
+        return typeof href === 'string' ? href : '';
+      });
+    },
+    isInCodeBlock: () => {
+      const editor = editorRef.current;
+      if (!editor) return false;
+      return editor.action((ctx) => ctx.get(editorStateCtx).selection.$from.parent.type.name === 'code_block');
+    },
     insertMarkdown: (markdown) => {
       const editor = editorRef.current;
       if (!editor || markdown.length === 0) return;
@@ -319,71 +309,59 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
         assistRef.current?.schedule();
       });
     },
-    search: (query, opts) => {
-      queryRef.current = { query, opts };
+    insertPlainText: (text) => {
       const editor = editorRef.current;
-      if (!editor) {
-        hitsRef.current = [];
-        indexRef.current = -1;
-        return { total: 0, index: -1 };
-      }
-      const view = editor.action((ctx) => ctx.get(editorViewCtx));
-      hitsRef.current = collectHits(view.state.doc, query, opts);
-      indexRef.current = hitsRef.current.length > 0 ? 0 : -1;
-      selectHit(editor, hitsRef.current[0]);
+      if (!editor || text.length === 0) return;
+      editor.action((ctx) => {
+        const view = ctx.get(editorViewCtx);
+        view.focus();
+        view.pasteText(text);
+        assistRef.current?.schedule();
+      });
+    },
+    closeSlash: () => slashMenu.close(true),
+    search: (query, opts) => {
+      const session = findRef.current!;
+      if (!editorRef.current) return session.search(null, query, opts);
+      const res = session.search(editorRef.current, query, opts);
       assistRef.current?.schedule();
-      return { total: hitsRef.current.length, index: indexRef.current };
+      return res;
     },
     next: (direction) => {
-      const total = hitsRef.current.length;
-      if (total === 0) return { total: 0, index: -1 };
-      indexRef.current = (indexRef.current + direction + total) % total;
-      selectHit(editorRef.current, hitsRef.current[indexRef.current]);
-      assistRef.current?.schedule();
-      return { total, index: indexRef.current };
+      const res = findRef.current!.next(editorRef.current, direction);
+      if (res.total > 0) assistRef.current?.schedule();
+      return res;
     },
-    replaceCurrent: (replacement) => {
-      const editor = editorRef.current;
-      const { query, opts } = queryRef.current;
-      if (!editor || query.length === 0) return { total: 0, index: -1 };
-      const view = editor.action((ctx) => ctx.get(editorViewCtx));
-      const hit = hitsRef.current[indexRef.current];
-      if (hit) {
-        const tr = view.state.tr;
-        if (replacement.length === 0) tr.delete(hit.from, hit.to);
-        else tr.replaceWith(hit.from, hit.to, view.state.schema.text(replacement));
-        view.dispatch(tr);
-      }
-      const total = (hitsRef.current = collectHits(view.state.doc, query, opts)).length;
-      indexRef.current = total > 0 ? Math.min(indexRef.current, total - 1) : -1;
-      selectHit(editor, hitsRef.current[Math.max(indexRef.current, 0)]);
-      return { total, index: indexRef.current };
-    },
-    replaceAll: (replacement) => {
-      const editor = editorRef.current;
-      const { query, opts } = queryRef.current;
-      if (!editor || query.length === 0) return 0;
-      const view = editor.action((ctx) => ctx.get(editorViewCtx));
-      const hits = collectHits(view.state.doc, query, opts);
-      if (hits.length === 0) return 0;
-      const tr = view.state.tr;
-      for (let i = hits.length - 1; i >= 0; i--) {
-        const h = hits[i]!;
-        if (replacement.length === 0) tr.delete(h.from, h.to);
-        else tr.replaceWith(h.from, h.to, view.state.schema.text(replacement));
-      }
-      view.dispatch(tr);
-      const endPos = Math.min(hits[0]?.from ?? view.state.selection.from, view.state.doc.content.size);
-      view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(endPos), 1)));
-      hitsRef.current = [];
-      indexRef.current = -1;
-      return hits.length;
-    },
+    replaceCurrent: (replacement) => findRef.current!.replaceCurrent(editorRef.current, replacement),
+    replaceAll: (replacement) => findRef.current!.replaceAll(editorRef.current, replacement),
   }));
+
+  const onCopyCapture = (e: ReactClipboardEvent<HTMLDivElement>) => {
+    const target = e.target as Node | null;
+    const el = target instanceof Element ? target : target?.parentElement ?? null;
+    if (!el?.closest('.ProseMirror')) return;
+    const editor = editorRef.current;
+    if (!editor) return;
+    try {
+      const markdown = editor.action((ctx) => {
+        const view = ctx.get(editorViewCtx);
+        const sel = view.state.selection;
+        // 代码块内交回 ProseMirror 默认复制（保留纯代码与 pre/code）
+        if (sel.empty || sel.$from.parent.type.name === 'code_block') return '';
+        const { dom } = view.serializeForClipboard(sel.content());
+        const html = (dom as HTMLElement).innerHTML;
+        return convertPaste({ html, text: '' }).markdown;
+      });
+      if (markdown.length > 0 && handleCopyEvent(e.nativeEvent, markdown)) e.stopPropagation();
+    } catch {
+      // 转换失败时回退 ProseMirror 默认复制
+    }
+  };
 
   return (
     <div
       className="docs-wysiwyg"
+      onCopyCapture={onCopyCapture}
       onKeyDown={(e) => assistRef.current?.onKeyDown(e.nativeEvent)}
       onPaste={() => assistRef.current?.onPaste()}
       onWheelCapture={() => assistRef.current?.onWheel()}
@@ -391,7 +369,15 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
       onCompositionEnd={() => assistRef.current?.composing(false)}
     >
       <div className="docs-wysiwyg-surface docs-body" ref={hostRef} aria-label={ariaLabel} data-docs-wysiwyg />
-      {slash.open ? <SlashMenu active={slash.active} x={slash.x} y={slash.y} onPick={applySlash} /> : null}
+      {slashMenu.slash.open ? (
+        <SlashMenu
+          active={slashMenu.slash.active}
+          x={slashMenu.slash.x}
+          y={slashMenu.slash.y}
+          items={slashMenu.slashItems}
+          onPick={slashMenu.applySlash}
+        />
+      ) : null}
       {bar ? <SelectionToolbar x={bar.x} y={bar.y} onFormat={runFormat} onLink={() => linkRef.current?.()} /> : null}
     </div>
   );

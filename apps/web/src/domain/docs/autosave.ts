@@ -22,10 +22,10 @@ export class DocsAutoSaver<T> {
   private lastSaved: T | null = null;
   private readonly delayMs: number;
   private readonly timers: AutosaveTimers;
-  private readonly save: (value: T) => void;
+  private readonly save: (value: T) => boolean | void;
   private readonly equal: (a: T, b: T) => boolean;
 
-  constructor(save: (value: T) => void, equal: (a: T, b: T) => boolean, baseline: T | null = null, opts?: AutoSaverOptions) {
+  constructor(save: (value: T) => boolean | void, equal: (a: T, b: T) => boolean, baseline: T | null = null, opts?: AutoSaverOptions) {
     this.save = save;
     this.equal = equal;
     this.lastSaved = baseline;
@@ -47,7 +47,10 @@ export class DocsAutoSaver<T> {
     }, this.delayMs);
   }
 
-  /** 立即落库（失焦/切路由/隐藏/退出编辑）；无待保存则什么都不做 */
+  /**
+   * 立即落库（失焦/切路由/隐藏/退出编辑）；无待保存则什么都不做。
+   * 保存回调返回 false 或抛错时视为失败：保留待保存内容、不推进已保存基线，下次 flush 可重试。
+   */
   flush(): boolean {
     if (this.timer !== null) {
       this.timers.clearTimeout(this.timer);
@@ -57,8 +60,17 @@ export class DocsAutoSaver<T> {
     this.pending = null;
     if (!pending) return false;
     if (this.lastSaved !== null && this.equal(this.lastSaved, pending.value)) return false;
+    let ok = true;
+    try {
+      ok = this.save(pending.value) !== false;
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      this.pending = pending;
+      return false;
+    }
     this.lastSaved = pending.value;
-    this.save(pending.value);
     return true;
   }
 

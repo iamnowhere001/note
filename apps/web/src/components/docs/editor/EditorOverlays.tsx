@@ -1,38 +1,19 @@
 /** 编辑器浮层（M68-02 / M71-03）：斜杠菜单与选区工具条，自绘并复用设计令牌。 */
 import type { ReactNode } from 'react';
 import { DOCS_COPY } from '../../../design/docsCopy.ts';
+import type { SlashItem, SlashKind } from '../../../design/docsSlashItems.ts';
 import type { InlineFormat } from '../../../domain/docs/toolbar.ts';
 import { IconBold, IconInlineCode, IconItalic, IconLink, IconStrike } from './EditorIcons.tsx';
-
-export type SlashKind = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'bullet' | 'ordered' | 'task' | 'quote' | 'code' | 'hr';
-
-export interface SlashItem {
-  kind: SlashKind;
-  label: string;
-}
-
-export const SLASH_ITEMS: readonly SlashItem[] = [
-  { kind: 'h1', label: DOCS_COPY.docsSlashHeading1 },
-  { kind: 'h2', label: DOCS_COPY.docsSlashHeading2 },
-  { kind: 'h3', label: DOCS_COPY.docsSlashHeading3 },
-  { kind: 'h4', label: DOCS_COPY.docsSlashHeading4 },
-  { kind: 'h5', label: DOCS_COPY.docsSlashHeading5 },
-  { kind: 'bullet', label: DOCS_COPY.docsSlashBulletList },
-  { kind: 'ordered', label: DOCS_COPY.docsSlashOrderedList },
-  { kind: 'task', label: DOCS_COPY.docsTaskList },
-  { kind: 'quote', label: DOCS_COPY.docsSlashQuote },
-  { kind: 'code', label: DOCS_COPY.docsSlashCodeBlock },
-  { kind: 'hr', label: DOCS_COPY.docsSlashHr },
-];
 
 interface SlashMenuProps {
   active: number;
   x: number;
   y: number;
+  items: readonly SlashItem[];
   onPick: (kind: SlashKind) => void;
 }
 
-export function SlashMenu({ active, x, y, onPick }: SlashMenuProps) {
+export function SlashMenu({ active, x, y, items, onPick }: SlashMenuProps) {
   return (
     <div
       className="docs-slash-menu"
@@ -40,19 +21,25 @@ export function SlashMenu({ active, x, y, onPick }: SlashMenuProps) {
       aria-label={DOCS_COPY.docsSlashMenuLabel}
       style={{ left: x, top: y }}
     >
-      {SLASH_ITEMS.map((item, i) => (
-        <button
-          key={item.kind}
-          type="button"
-          role="option"
-          aria-selected={i === active}
-          className={`docs-slash-item${i === active ? ' is-active' : ''}`}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => onPick(item.kind)}
-        >
-          {item.label}
-        </button>
-      ))}
+      {items.length === 0 ? (
+        <div className="docs-slash-empty" role="presentation">
+          {DOCS_COPY.docsSlashEmpty}
+        </div>
+      ) : (
+        items.map((item, i) => (
+          <button
+            key={item.kind}
+            type="button"
+            role="option"
+            aria-selected={i === active}
+            className={`docs-slash-item${i === active ? ' is-active' : ''}`}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => onPick(item.kind)}
+          >
+            {item.label}
+          </button>
+        ))
+      )}
     </div>
   );
 }

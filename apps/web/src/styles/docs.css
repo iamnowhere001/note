@@ -2908,21 +2908,27 @@
   top: calc(var(--topbar-h) + 2px);
   z-index: 14;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 2px;
-  padding: 7px 2px;
+  gap: 1px;
+  padding: 5px 2px;
   margin: 0 -2px;
+  overflow-x: auto;
+  overflow-y: hidden;
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line-hair);
-  scrollbar-width: thin;
+  scrollbar-width: none;
+}
+
+.docs-editor-toolbar::-webkit-scrollbar {
+  display: none;
 }
 
 .docs-tool-group {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
   flex-shrink: 0;
 }
 
@@ -2931,9 +2937,9 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  min-width: 28px;
-  min-height: 28px;
-  padding: 0 7px;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0 6px;
   border: 1px solid transparent;
   border-radius: var(--radius-tiny);
   background: transparent;
@@ -2946,7 +2952,7 @@
 }
 
 .docs-tool-icon {
-  width: 28px;
+  width: 26px;
   padding: 0;
 }
 
@@ -2957,7 +2963,7 @@
 
 .docs-tool-select {
   flex-shrink: 0;
-  height: 28px;
+  height: 26px;
   max-width: 104px;
   padding: 0 4px 0 6px;
   border: 1px solid transparent;
@@ -2981,25 +2987,32 @@
 }
 
 .docs-tool-end {
+  position: sticky;
+  right: 0;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  align-self: stretch;
+  gap: 4px;
   margin-left: auto;
+  padding-left: 8px;
   flex-shrink: 0;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(12px);
 }
 
 .docs-tool-modes {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
   padding: 2px;
   border-radius: var(--radius-chip);
   background: var(--panel);
 }
 
 .docs-tool-finish {
-  min-height: 28px;
-  padding: 0 12px;
+  min-height: 26px;
+  padding: 0 10px;
   border-color: transparent;
   border-radius: var(--radius-chip);
   background: var(--ink);
@@ -3034,7 +3047,7 @@
   width: 1px;
   height: 16px;
   background: var(--line-hair);
-  margin: 0 4px;
+  margin: 0 2px;
   flex-shrink: 0;
 }
 
@@ -3080,6 +3093,25 @@
   color: var(--ink-muted-strong);
 }
 
+.docs-editor-title-notice {
+  color: var(--danger);
+}
+
+.docs-editor-save-error {
+  position: sticky;
+  top: calc(var(--topbar-h) + 52px);
+  z-index: 13;
+  padding: 7px 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 32%, transparent);
+  border-radius: var(--radius-chip);
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  color: var(--danger);
+}
+
+.docs-editor-save-notice {
+  color: var(--warning, var(--danger));
+}
+
 .docs-editor-loading {
   margin: 24px 0;
   color: var(--ink-muted);
@@ -3100,8 +3132,8 @@
   pointer-events: none;
   font-family: var(--font-sans);
   font-size: 16px;
-  line-height: 1.85;
-  letter-spacing: 0.012em;
+  line-height: 1.8;
+  letter-spacing: 0.01em;
   color: var(--ink-muted);
 }
 
@@ -3125,6 +3157,48 @@
 
 /* 编辑器正文与阅读态共用排版，但 ProseMirror 直接输出原生元素，这里补齐原生标签样式 */
 .docs-wysiwyg-surface .ProseMirror > *:first-child {
+  margin-top: 0;
+}
+
+/* 标题层级映射：编辑器 h1 对应 Markdown `#`，阅读态渲染为 h2；编辑时保持同一字号与段距 */
+.docs-wysiwyg-surface .ProseMirror h1,
+.docs-wysiwyg-surface .ProseMirror h2,
+.docs-wysiwyg-surface .ProseMirror h3,
+.docs-wysiwyg-surface .ProseMirror h4,
+.docs-wysiwyg-surface .ProseMirror h5,
+.docs-wysiwyg-surface .ProseMirror h6 {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.008em;
+  color: var(--ink);
+}
+
+.docs-wysiwyg-surface .ProseMirror h1 {
+  font-size: var(--docs-h2);
+  margin: 1.9em 0 0.6em;
+}
+
+.docs-wysiwyg-surface .ProseMirror h2 {
+  font-size: var(--docs-h3);
+  margin: 1.6em 0 0.45em;
+}
+
+.docs-wysiwyg-surface .ProseMirror h3 {
+  font-size: var(--docs-h4);
+  margin: 1.35em 0 0.4em;
+}
+
+.docs-wysiwyg-surface .ProseMirror h4,
+.docs-wysiwyg-surface .ProseMirror h5,
+.docs-wysiwyg-surface .ProseMirror h6 {
+  font-size: var(--text-body);
+  margin: 1.2em 0 0.4em;
+}
+
+.docs-wysiwyg-surface .ProseMirror h1:first-child,
+.docs-wysiwyg-surface .ProseMirror h2:first-child,
+.docs-wysiwyg-surface .ProseMirror h3:first-child {
   margin-top: 0;
 }
 
@@ -3226,8 +3300,64 @@
 .docs-source-surface {
   border: 1px solid var(--line-hair);
   border-radius: var(--radius-control);
-  overflow: hidden;
+  overflow: clip;
   background: var(--surface-2);
+}
+
+.docs-source-surface .cm-editor .cm-panels {
+  position: sticky;
+  top: calc(var(--topbar-h) + 52px);
+  z-index: 14;
+  background: var(--panel);
+  color: var(--ink);
+  border-color: var(--line-hair);
+}
+
+.docs-source-surface .cm-editor .cm-panels-bottom {
+  top: auto;
+  bottom: 0;
+}
+
+.docs-source-surface .cm-editor .cm-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  color: var(--ink-muted-strong);
+}
+
+.docs-source-surface .cm-editor .cm-search .cm-textfield {
+  margin: 2px 4px 2px 0;
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--control-field);
+  color: var(--ink);
+  font-size: var(--text-xs);
+}
+
+.docs-source-surface .cm-editor .cm-search .cm-button {
+  margin: 2px 4px 2px 0;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+  background-image: none;
+  color: var(--ink);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.docs-source-surface .cm-editor .cm-searchMatch {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-radius: 2px;
+}
+
+.docs-source-surface .cm-editor .cm-searchMatch.cm-searchMatch-selected {
+  background: color-mix(in srgb, var(--accent) 42%, transparent);
 }
 
 .docs-source-surface .cm-editor {
@@ -3252,16 +3382,28 @@
   background: var(--accent-wash);
 }
 
+/* 浮层锚点：粘在工具条下方，长文滚动时查找/链接浮层不离开视口、聚焦也不跳顶 */
+.docs-editor-popover {
+  position: sticky;
+  top: calc(var(--topbar-h) + 52px);
+  z-index: var(--z-popover);
+  height: 0;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.docs-editor-popover > * {
+  pointer-events: auto;
+}
+
 .docs-find-bar {
-  position: absolute;
-  top: 48px;
-  right: 4px;
+  position: relative;
   z-index: var(--z-popover);
   display: flex;
   flex-direction: column;
   gap: 6px;
-  min-width: 300px;
-  max-width: 440px;
+  width: min(440px, 100%);
   padding: 10px 12px;
   background: var(--panel);
   border: 1px solid var(--line);
@@ -3357,6 +3499,13 @@
   color: var(--accent);
 }
 
+.docs-slash-empty {
+  padding: 10px;
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
 .docs-selection-toolbar {
   position: fixed;
   z-index: var(--z-popover);
@@ -3394,14 +3543,12 @@
 }
 
 .docs-link-dialog {
-  position: absolute;
-  top: 84px;
-  left: 36px;
+  position: relative;
   z-index: var(--z-popover);
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: min(360px, calc(100% - 72px));
+  width: min(360px, 100%);
   padding: 14px;
   background: var(--panel);
   border: 1px solid var(--line);
@@ -3443,6 +3590,12 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.docs-link-actions .btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+  pointer-events: none;
 }
 
 /* —— M68-03 图片粘贴/上传失败重试 —— */

@@ -39,7 +39,7 @@ export function FindBar({
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    inputRef.current?.focus();
+    inputRef.current?.focus({ preventScroll: true });
     inputRef.current?.select();
   }, [replaceOpen]);
 

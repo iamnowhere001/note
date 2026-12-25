@@ -205,6 +205,10 @@ export const DOCS_COPY = {
   docsEditorLoading: '编辑器加载中…',
   docsEditorPlaceholder: '输入正文，或键入 / 唤起插入菜单',
   docsSourceFallbackHint: '当前文档包含复杂语法，已改用源码模式编辑。',
+  docsContentNearLimit: (n: number): string => `正文已接近 10 万字上限（${n} / 100,000 字）`,
+  docsContentTooLong: '正文超过 10 万字上限，超出部分尚未保存，请删减内容后再继续。',
+  docsSaveFailed: '本地保存失败，编辑内容仍保留在当前页面；请检查存储空间后重试。',
+  docsTitleTooLong: (n: number): string => `标题最多 ${n} 个字，本次粘贴未写入。`,
   docsEditorToolbarLabel: '格式工具条',
   docsToolbarStyleLabel: '段落样式',
   docsToolbarParagraph: '正文',
@@ -248,7 +252,10 @@ export const DOCS_COPY = {
   docsSlashQuote: '引用',
   docsSlashCodeBlock: '代码块',
   docsSlashHr: '分割线',
-  docsSourceFindHint: '源码模式使用浏览器查找（⌘F / Ctrl+F）',
+  docsSlashTable: '表格',
+  docsSlashImage: '图片',
+  docsSlashEmpty: '没有匹配的插入项',
+  docsSourceFindHint: '源码模式使用编辑器查找面板（⌘F / Ctrl+F，Enter 跳下一个）',
 
   // —— 本机版本历史（M68-05）——
   docsHistoryTitle: '历史版本',

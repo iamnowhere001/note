@@ -1,5 +1,5 @@
-/** 文档编辑器图片接线（M68-03）：粘贴/拖拽/选文件 → 限额规划 → 本地图片处理 → 插入 attachment: → 后台上传；失败可重试。 */
-import { useCallback, useRef, useState } from 'react';
+/** 文档编辑器图片接线（M68-03 / M88-01）：粘贴/拖拽/选文件 → 限额规划 → 本地图片处理 → 插入 attachment: → 后台上传；失败可重试。 */
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { uuidv7 } from '@note/core';
 import { DOCS_COPY } from '../../../design/docsCopy.ts';
 import { attachmentImageMarkdown, dataImageToFile, extractAttachmentIds, extractDataImages, planImageBatch, type RejectReason } from '../../../domain/docs/assets.ts';
@@ -16,6 +16,10 @@ interface Params {
   contentRef: { current: string };
   mode: 'wysiwyg' | 'source';
   insertMarkdown: (markdown: string) => void;
+  /** 纯文本插入（⌘⇧V / 代码块内），不经 Markdown 解析 */
+  insertPlainText: (text: string) => void;
+  /** 当前光标是否在代码块内 */
+  inCodeBlock: () => boolean;
 }
 
 function rejectLine(name: string, reason: RejectReason): string {
@@ -26,15 +30,37 @@ function rejectLine(name: string, reason: RejectReason): string {
   return DOCS_COPY.docsImageTotalTooLarge;
 }
 
-export function useDocImages({ contentRef, mode, insertMarkdown }: Params) {
+export function useDocImages({ contentRef, mode, insertMarkdown, insertPlainText, inCodeBlock }: Params) {
   const [notice, setNotice] = useState('');
   const [processing, setProcessing] = useState(0);
   const [failures, setFailures] = useState<ImageFailure[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const insertRef = useRef(insertMarkdown);
   insertRef.current = insertMarkdown;
+  const insertPlainRef = useRef(insertPlainText);
+  insertPlainRef.current = insertPlainText;
+  const inCodeBlockRef = useRef(inCodeBlock);
+  inCodeBlockRef.current = inCodeBlock;
   const modeRef = useRef(mode);
   modeRef.current = mode;
+  // ⌘⇧V / Ctrl+Shift+V：原生 ClipboardEvent 不保证带 shiftKey，用 keydown 记住纯文本粘贴意图
+  const shiftPasteRef = useRef(false);
+  const shiftTimerRef = useRef(0);
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'v' || !e.shiftKey || !(e.metaKey || e.ctrlKey)) return;
+      shiftPasteRef.current = true;
+      window.clearTimeout(shiftTimerRef.current);
+      shiftTimerRef.current = window.setTimeout(() => {
+        shiftPasteRef.current = false;
+      }, 600);
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.clearTimeout(shiftTimerRef.current);
+    };
+  }, []);
 
   const processFiles = useCallback(async (files: File[]) => {
     if (files.length === 0) return;
@@ -73,6 +99,16 @@ export function useDocImages({ contentRef, mode, insertMarkdown }: Params) {
     if (modeRef.current !== 'wysiwyg') return;
     const html = dt.getData('text/html');
     const text = dt.getData('text/plain');
+    const forcePlain = shiftPasteRef.current || inCodeBlockRef.current();
+    shiftPasteRef.current = false;
+    if (forcePlain) {
+      if (text.length === 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const decision = decidePaste({ text, forcePlain: true });
+      if (decision.text.length > 0) insertPlainRef.current(decision.text);
+      return;
+    }
     if (!html) return;
     e.preventDefault();
     e.stopPropagation();

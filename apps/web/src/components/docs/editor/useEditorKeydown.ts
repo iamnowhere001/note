@@ -8,8 +8,11 @@ export interface EditorKeydownParams {
   overlayOpen: boolean;
   findOpen: boolean;
   linkOpen: boolean;
+  slashOpen: boolean;
   focusMode: boolean;
   closeFind: () => void;
+  closeLink: () => void;
+  closeSlash: () => void;
   finish: () => void;
   openFind: (withReplace: boolean) => void;
   openLink: () => void;
@@ -53,7 +56,18 @@ export function useEditorKeydown(params: EditorKeydownParams): void {
           e.stopPropagation();
           return;
         }
-        if (p.linkOpen) return;
+        if (p.linkOpen) {
+          p.closeLink();
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        if (p.slashOpen) {
+          p.closeSlash();
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
         if (target?.closest('.docs-source-editor') && document.querySelector('.cm-search')) return;
         e.preventDefault();
         e.stopPropagation();

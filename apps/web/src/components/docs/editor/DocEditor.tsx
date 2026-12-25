@@ -1,5 +1,5 @@
 /** 文档编辑器主组件（M68-02）：标题 + 所见即所得/源码双模式 + 查找替换 + 400ms 防抖自动保存 + 快捷键作用域。 */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DOC_LIMITS, uuidv7 } from '@note/core';
 import type { LocalDoc } from '@note/sync';
 import { DOCS_COPY } from '../../../design/docsCopy.ts';
@@ -12,9 +12,9 @@ import { EMPTY_TOOLBAR_STATE, type ToolbarState } from '../../../domain/docs/too
 import { linkAttachmentsToDoc } from '../../../domain/transfer/attachment-registry.ts';
 import type { WebNoteStore } from '../../../store/web-store.ts';
 import { EditorImageStatus } from './EditorImageStatus.tsx';
+import { DocEditorPopovers } from './DocEditorPopovers.tsx';
+import { DocTitleField } from './DocTitleField.tsx';
 import { EditorToolbar } from './EditorToolbar.tsx';
-import { FindBar } from './FindBar.tsx';
-import { LinkDialog } from './LinkDialog.tsx';
 import { SourceEditor, type SourceEditorHandle } from './SourceEditor.tsx';
 import { useDocImages } from './useDocImages.ts';
 import { useEditorKeydown } from './useEditorKeydown.ts';
@@ -35,14 +35,9 @@ interface Props {
 
 type EditorMode = 'wysiwyg' | 'source';
 
-interface Draft {
-  title: string;
-  content: string;
-}
+type Draft = { title: string; content: string };
 
-function sameDraft(a: Draft, b: Draft): boolean {
-  return a.title === b.title && a.content === b.content;
-}
+function sameDraft(a: Draft, b: Draft): boolean { return a.title === b.title && a.content === b.content; }
 
 export function DocEditor({
   store,
@@ -70,14 +65,18 @@ export function DocEditor({
   const saver = useRef<DocsAutoSaver<Draft> | null>(null);
   if (saver.current === null) {
     saver.current = new DocsAutoSaver<Draft>(
-      (draft) => {
+      (draft): boolean => {
         try {
           const attachmentIds = extractAttachmentIds(draft.content);
           updateDoc(store, doc.id, { title: draft.title, content: draft.content, attachmentIds }, { newId: uuidv7 });
           linkAttachmentsToDoc(attachmentIds, doc.id);
           refreshRef.current?.();
+          setSaveError('');
+          return true;
         } catch {
-          // 超限等写入失败保持编辑态，不打断输入
+          // 超限或本地写库失败：不清空编辑缓冲、不推进保存基线；把原因明确告诉用户，下次触发自动重试
+          setSaveError(draft.content.length > DOC_LIMITS.docContent ? DOCS_COPY.docsContentTooLong : DOCS_COPY.docsSaveFailed);
+          return false;
         }
       },
       sameDraft,
@@ -89,10 +88,13 @@ export function DocEditor({
   const srcRef = useRef<SourceEditorHandle>(null);
 
   const insertMarkdown = useCallback((markdown: string) => {
-    if (mode === 'wysiwyg') wyRef.current?.insertMarkdown(markdown);
-    else srcRef.current?.insertMarkdown(markdown);
+    (mode === 'wysiwyg' ? wyRef.current : srcRef.current)?.insertMarkdown(markdown);
   }, [mode]);
-  const images = useDocImages({ contentRef, mode, insertMarkdown });
+  const insertPlainText = useCallback((text: string) => {
+    if (mode === 'wysiwyg') wyRef.current?.insertPlainText(text); else srcRef.current?.insertMarkdown(text);
+  }, [mode]);
+  const inCodeBlock = useCallback(() => wyRef.current?.isInCodeBlock() ?? false, []);
+  const images = useDocImages({ contentRef, mode, insertMarkdown, insertPlainText, inCodeBlock });
 
   const [findOpen, setFindOpen] = useState(false);
   const [replaceOpen, setReplaceOpen] = useState(false);
@@ -102,19 +104,13 @@ export function DocEditor({
   const [index, setIndex] = useState(-1);
   const [findMsg, setFindMsg] = useState('');
   const [linkOpen, setLinkOpen] = useState(false);
+  const [linkHref, setLinkHref] = useState('');
   const [slashOpen, setSlashOpen] = useState(false);
   const [bodyEmpty, setBodyEmpty] = useState(() => doc.content.trim().length === 0);
+  const [contentLength, setContentLength] = useState(() => doc.content.length);
+  const [saveError, setSaveError] = useState('');
+  const [titleNotice, setTitleNotice] = useState('');
   const [toolbarState, setToolbarState] = useState<ToolbarState>(EMPTY_TOOLBAR_STATE);
-  const titleElRef = useRef<HTMLTextAreaElement>(null);
-
-  // 标题输入框随内容换行增高：长标题（如书名）编辑时完整可见，不横向截断
-  useLayoutEffect(() => {
-    const el = titleElRef.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
-  }, [title]);
-
   const schedule = useCallback((nextTitle: string, nextContent: string) => {
     saver.current?.schedule({ title: nextTitle, content: nextContent });
   }, []);
@@ -127,6 +123,7 @@ export function DocEditor({
   const onTitleChange = (value: string) => {
     titleRef.current = value;
     setTitle(value);
+    if (titleNotice.length > 0) setTitleNotice('');
     schedule(value, contentRef.current);
   };
 
@@ -134,6 +131,7 @@ export function DocEditor({
     if (markdown === contentRef.current) return;
     contentRef.current = markdown;
     setBodyEmpty(markdown.trim().length === 0);
+    setContentLength(markdown.length);
     schedule(titleRef.current, markdown);
   };
 
@@ -156,10 +154,43 @@ export function DocEditor({
       srcRef.current?.openFind();
       return;
     }
+    setLinkOpen(false);
     setFindMsg('');
     setReplaceOpen(withReplace);
     setFindOpen(true);
   }, [mode]);
+
+  const closeFind = useCallback(() => {
+    setFindOpen(false);
+    if (mode === 'wysiwyg') wyRef.current?.focus();
+    else srcRef.current?.focus();
+  }, [mode]);
+
+  const openLink = useCallback(() => {
+    setFindOpen(false);
+    setLinkHref(mode === 'wysiwyg' ? wyRef.current?.getActiveLink() ?? '' : '');
+    setLinkOpen(true);
+  }, [mode]);
+
+  const closeLink = useCallback((refocus = true) => {
+    setLinkOpen(false);
+    if (refocus) wyRef.current?.focus();
+  }, []);
+
+  const applyLink = useCallback((href: string) => {
+    wyRef.current?.setLink(href);
+    closeLink();
+  }, [closeLink]);
+
+  const removeLink = useCallback(() => {
+    wyRef.current?.removeLink();
+    closeLink();
+  }, [closeLink]);
+
+  const onFindUpdate = useCallback((res: { total: number; index: number }) => {
+    setTotal(res.total);
+    setIndex(res.index);
+  }, []);
 
   const runSearch = useCallback((q: string) => {
     setFindMsg('');
@@ -218,16 +249,26 @@ export function DocEditor({
     overlayOpen: findOpen || linkOpen || slashOpen,
     findOpen,
     linkOpen,
+    slashOpen,
     focusMode,
-    closeFind: () => setFindOpen(false),
+    closeFind,
+    closeLink,
+    closeSlash: () => wyRef.current?.closeSlash(),
     finish,
     openFind,
-    openLink: () => setLinkOpen(true),
+    openLink,
     format: (intent) => wyRef.current?.format(intent),
     toggleFocus: onToggleFocus,
     toggleTypewriter: onToggleTypewriter,
     toggleParagraphFocus: onToggleParagraphFocus,
   });
+
+  // 重新打开查找条时按现有查询恢复命中与选中项
+  useEffect(() => {
+    if (!findOpen || mode !== 'wysiwyg') return;
+    if (query.length > 0) runSearch(query);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [findOpen, mode]);
 
   // 失焦/切后台/卸载立即 flush
   useEffect(() => {
@@ -273,70 +314,49 @@ export function DocEditor({
         onFormat={(intent) => wyRef.current?.format(intent)}
         onBlock={(kind) => wyRef.current?.block(kind)}
         onCommand={(kind) => wyRef.current?.command(kind)}
-        onOpenLink={() => setLinkOpen(true)}
+        onOpenLink={openLink}
         onFind={() => openFind(false)}
         onFinish={finish}
         onOpenPicker={images.openPicker}
         inputRef={images.inputRef}
         onPickFiles={images.pickFiles}
       />
-      <textarea
-        ref={titleElRef}
-        className="docs-editor-title"
-        rows={1}
-        aria-label={DOCS_COPY.docsEditTitleLabel}
-        placeholder={DOCS_COPY.docsTitlePlaceholder}
-        maxLength={DOC_LIMITS.docTitle}
-        value={title}
-        onChange={(e) => onTitleChange(e.target.value.replace(/\r?\n/g, ' '))}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.preventDefault();
+      <DocTitleField
+        title={title}
+        notice={titleNotice}
+        fallbackHint={fallbackHint}
+        saveError={saveError}
+        contentLength={contentLength}
+        onChange={onTitleChange}
+        onNotice={setTitleNotice}
+        onEnter={() => {
+          if (mode === 'wysiwyg') wyRef.current?.focusStart();
+          else srcRef.current?.focus();
         }}
         onBlur={() => saver.current?.flush()}
       />
-      {fallbackHint ? (
-        <p className="docs-editor-hint docs-editor-fallback" role="status">
-          {DOCS_COPY.docsSourceFallbackHint}
-        </p>
-      ) : null}
       <EditorImageStatus
         processing={images.processing}
         notice={images.notice}
         failures={images.failures}
         onRetry={images.retry}
       />
-      {findOpen && mode === 'wysiwyg' ? (
-        <FindBar
-          replaceOpen={replaceOpen}
-          query={query}
-          replacement={replacement}
-          total={total}
-          index={index}
-          titleHit={query.length > 0 && titleHasMatch(titleRef.current, query)}
-          message={findMsg}
-          onChangeQuery={onQueryChange}
-          onChangeReplacement={setReplacement}
-          onPrev={onPrev}
-          onNext={onNext}
-          onReplaceOne={onReplaceOne}
-          onReplaceAll={onReplaceAll}
-          onClose={() => setFindOpen(false)}
-          onToggleReplace={() => setReplaceOpen((v) => !v)}
-        />
-      ) : null}
-      {linkOpen ? (
-        <LinkDialog
-          onApply={(href) => {
-            wyRef.current?.setLink(href);
-            setLinkOpen(false);
-          }}
-          onRemove={() => {
-            wyRef.current?.removeLink();
-            setLinkOpen(false);
-          }}
-          onClose={() => setLinkOpen(false)}
-        />
-      ) : null}
+      <DocEditorPopovers
+        find={
+          findOpen && mode === 'wysiwyg'
+            ? {
+                replaceOpen, query, replacement, total, index,
+                titleHit: query.length > 0 && titleHasMatch(titleRef.current, query),
+                message: findMsg,
+                onChangeQuery: onQueryChange,
+                onChangeReplacement: setReplacement,
+                onPrev, onNext, onReplaceOne, onReplaceAll, onClose: closeFind,
+                onToggleReplace: () => setReplaceOpen((v) => !v),
+              }
+            : null
+        }
+        link={linkOpen ? { initialHref: linkHref, onApply: applyLink, onRemove: removeLink, onClose: closeLink } : null}
+      />
       <div className="docs-editor-body">
         {mode === 'wysiwyg' && bodyEmpty ? (
           <p className="docs-editor-placeholder" aria-hidden="true">
@@ -351,10 +371,13 @@ export function DocEditor({
             ariaLabel={displayTitle}
             onChange={onContentChange}
             onBlur={() => saver.current?.flush()}
-            onRequestLink={() => setLinkOpen(true)}
+            onRequestLink={openLink}
+            onRequestImage={images.openPicker}
             onOverlayChange={setSlashOpen}
             onToolbarState={setToolbarState}
             hideSelectionBar={findOpen}
+            findActive={findOpen}
+            onFindUpdate={onFindUpdate}
             typewriter={typewriter}
             paragraphFocus={paragraphFocus}
           />

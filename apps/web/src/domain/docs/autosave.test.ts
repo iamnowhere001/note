@@ -31,7 +31,7 @@ describe('自动保存调度（M68-02）', () => {
   it('未编辑不排期也不写盘', () => {
     const saved: string[] = [];
     const t = manualTimers();
-    const saver = new DocsAutoSaver<string>((v) => saved.push(v), Object.is, 'base', { timers: t.timers });
+    const saver = new DocsAutoSaver<string>((v) => { saved.push(v); }, Object.is, 'base', { timers: t.timers });
     expect(saver.dirty).toBe(false);
     expect(saver.flush()).toBe(false);
     expect(saved).toEqual([]);
@@ -41,7 +41,7 @@ describe('自动保存调度（M68-02）', () => {
   it('400ms 防抖：连续编辑只落库最后一次；与基线相同不写', () => {
     const saved: string[] = [];
     const t = manualTimers();
-    const saver = new DocsAutoSaver<string>((v) => saved.push(v), Object.is, 'base', { timers: t.timers });
+    const saver = new DocsAutoSaver<string>((v) => { saved.push(v); }, Object.is, 'base', { timers: t.timers });
     saver.schedule('a');
     saver.schedule('b');
     expect(t.size).toBe(1);
@@ -55,7 +55,7 @@ describe('自动保存调度（M68-02）', () => {
   it('flush 立即落库并取消定时器；重复相同内容不再写', () => {
     const saved: string[] = [];
     const t = manualTimers();
-    const saver = new DocsAutoSaver<string>((v) => saved.push(v), Object.is, 'base', { timers: t.timers });
+    const saver = new DocsAutoSaver<string>((v) => { saved.push(v); }, Object.is, 'base', { timers: t.timers });
     saver.schedule('x');
     expect(saver.flush()).toBe(true);
     expect(t.size).toBe(0);
@@ -68,11 +68,56 @@ describe('自动保存调度（M68-02）', () => {
   it('cancel 丢弃未落库编辑', () => {
     const saved: string[] = [];
     const t = manualTimers();
-    const saver = new DocsAutoSaver<string>((v) => saved.push(v), Object.is, null, { timers: t.timers });
+    const saver = new DocsAutoSaver<string>((v) => { saved.push(v); }, Object.is, null, { timers: t.timers });
     saver.schedule('draft');
     saver.cancel();
     t.tick();
     expect(saved).toEqual([]);
     expect(saver.dirty).toBe(false);
+  });
+
+  it('保存返回 false 时不推进基线、保留待保存内容并可在下次 flush 重试成功', () => {
+    let fail = true;
+    const saved: string[] = [];
+    const t = manualTimers();
+    const saver = new DocsAutoSaver<string>(
+      (v) => {
+        if (fail) return false;
+        saved.push(v);
+        return true;
+      },
+      Object.is,
+      'base',
+      { timers: t.timers },
+    );
+    saver.schedule('x');
+    expect(saver.flush()).toBe(false);
+    expect(saved).toEqual([]);
+    expect(saver.dirty).toBe(true);
+    fail = false;
+    expect(saver.flush()).toBe(true);
+    expect(saved).toEqual(['x']);
+    expect(saver.dirty).toBe(false);
+  });
+
+  it('保存抛错按失败处理且不丢失待保存内容', () => {
+    let shouldThrow = true;
+    const saved: string[] = [];
+    const t = manualTimers();
+    const saver = new DocsAutoSaver<string>(
+      (v) => {
+        if (shouldThrow) throw new Error('quota');
+        saved.push(v);
+      },
+      Object.is,
+      'base',
+      { timers: t.timers },
+    );
+    saver.schedule('y');
+    expect(saver.flush()).toBe(false);
+    expect(saver.dirty).toBe(true);
+    shouldThrow = false;
+    expect(saver.flush()).toBe(true);
+    expect(saved).toEqual(['y']);
   });
 });

@@ -53,8 +53,11 @@ export class WritingAssist {
 
   onScroll(): void {
     if (!this.control.active) return;
-    this.control.scrolling = true;
-    this.refreshPara();
+    // 滚动期间只派发一次空事务（进入「滚动中」），停顿 160ms 后再恢复段落聚焦
+    if (!this.control.scrolling) {
+      this.control.scrolling = true;
+      this.refreshPara();
+    }
     window.clearTimeout(this.scrollTimer);
     this.scrollTimer = window.setTimeout(() => {
       this.control.scrolling = false;
