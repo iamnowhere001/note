@@ -7,7 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
-| [M96-07](M96-07-remove-live-notes-extra-and-images.md) | 思维工具：移除直播笔记延伸与全部配图 + 分批提交 | 进行中 |
+| [M96-07](archive/M96-07-remove-live-notes-extra-and-images.md) | 思维工具：移除直播笔记延伸与全部配图 + 分批提交 | 已完成 |
 | [M96-06](archive/M96-06-remove-thinking-framework-appendix.md) | 思维工具：移除《思考的框架》附录（数据 / 代码 / 静态内容 / 测试 / 文档） | 已完成 |
 | [M96-03](archive/M96-03-section-atlas-growth-decision.md) | 02–09 只留正文 + 通用板块深读系统 + 02 成长战略 / 03 决策判断深读 | 已完成 |
 | [M96-05](archive/M96-05-atlas-leader-evolution-meta.md) | 07 领导者 / 08 演化者 / 09 高观点：板块深读页与 02–09 收尾 | 已完成 |
