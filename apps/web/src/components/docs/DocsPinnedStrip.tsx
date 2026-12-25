@@ -2,7 +2,7 @@
 import type { LocalKb } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsKbHash } from '../../app/router.ts';
-import { IconEdit, IconPin, IconTrash } from '../Icon.tsx';
+import { IconEdit, IconPin, IconTrash } from '../icons/Icon.tsx';
 import { PresetIcon } from '../ui/PresetIcon.tsx';
 import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';
 

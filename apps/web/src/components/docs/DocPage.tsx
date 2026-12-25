@@ -15,7 +15,7 @@ import { resolveDocsKey } from '../../domain/docs/keys.ts';
 import { ancestorsOf } from '../../domain/docs/tree.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
 import type { WebNoteStore } from '../../store/web-store.ts';
-import { IconKeyboard, IconLink, IconMove, IconTrash } from '../Icon.tsx';
+import { IconKeyboard, IconLink, IconMove, IconTrash } from '../icons/Icon.tsx';
 import { findShortcutRow, platformFromNavigator, shortcutRowText } from '../../domain/shortcuts/catalog.ts';
 import type { DocsMenuItem } from './DocsMenu.tsx';
 import { DocHead } from './DocHead.tsx';

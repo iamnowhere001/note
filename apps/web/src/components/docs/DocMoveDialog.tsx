@@ -7,7 +7,7 @@ import { visibleKbs } from '../../domain/docs/kbView.ts';
 import { ancestorsOf, normalizeDocTree, subtreeHeight } from '../../domain/docs/tree.ts';
 import { precheckMove } from '../../domain/docs/treeActions.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
-import { DialogShell } from '../DialogShell.tsx';
+import { DialogShell } from '../ui/DialogShell.tsx';
 
 interface Props {
   store: DocsStore;

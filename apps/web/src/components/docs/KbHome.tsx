@@ -6,7 +6,7 @@ import { docsDocHash } from '../../app/router.ts';
 import { dirRows, kbStats } from '../../domain/docs/kbView.ts';
 import { readDocsHomeCollapsed, writeDocsHomeCollapsed } from '../../domain/docs/prefs.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
-import { IconEdit, IconInfo, IconPin, IconTrash } from '../Icon.tsx';
+import { IconEdit, IconInfo, IconPin, IconTrash } from '../icons/Icon.tsx';
 import { PresetIcon } from '../ui/PresetIcon.tsx';
 import { DocsKbDialog, type KbInfoInput } from './DocsKbDialog.tsx';
 import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';

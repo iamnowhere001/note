@@ -1,6 +1,6 @@
 /** 文档/知识库通用「…」门户菜单（M68-01）：锚定定位、方向键循环、Esc 归还焦点、外部点击收起。 */
 import type { ReactNode } from 'react';
-import { IconMore } from '../Icon.tsx';
+import { IconMore } from '../icons/Icon.tsx';
 import { MenuItem, MenuPortal, MenuTrigger, useAnchoredMenu } from '../ui/Menu.tsx';
 
 export interface DocsMenuItem {

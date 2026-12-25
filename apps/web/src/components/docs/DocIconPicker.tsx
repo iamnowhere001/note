@@ -2,7 +2,7 @@
 import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { DocIcon } from '@note/core';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
-import { IconImage } from '../Icon.tsx';
+import { IconImage } from '../icons/Icon.tsx';
 import { PresetIcon } from '../ui/PresetIcon.tsx';
 import { IconPicker } from '../ui/IconPicker.tsx';
 import { useMenuPopover } from '../ui/useMenuPopover.ts';

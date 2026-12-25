@@ -3,7 +3,7 @@ import { RECALL_KICKERS } from '../../design/viewLazyCopy.ts';
 import type { CheckResult } from '../../domain/learn/check.ts';
 import { CHAPTERS, LESSONS, lessonOrder, lessonsByChapter, suggestLesson } from '../../domain/learn/lessons.ts';
 import type { LearnProgress } from '../../domain/learn/progress.ts';
-import { IconShuffle, IconSparkles } from '../Icon.tsx';
+import { IconShuffle, IconSparkles } from '../icons/Icon.tsx';
 import { LearnTriad } from './LearnTriad.tsx';
 
 interface Props {

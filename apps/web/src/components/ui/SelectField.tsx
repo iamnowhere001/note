@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { IconChevron } from '../Icon.tsx';
+import { IconChevron } from '../icons/Icon.tsx';
 
 interface Props {
   value: string;

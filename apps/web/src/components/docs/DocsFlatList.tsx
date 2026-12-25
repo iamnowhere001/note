@@ -3,7 +3,7 @@ import { memo, useMemo } from 'react';
 import type { LocalDoc } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash } from '../../app/router.ts';
-import { IconPin } from '../Icon.tsx';
+import { IconPin } from '../icons/Icon.tsx';
 import { PresetIcon } from '../ui/PresetIcon.tsx';
 
 interface Props {

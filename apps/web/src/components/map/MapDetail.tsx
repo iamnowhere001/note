@@ -9,7 +9,7 @@ import {
 } from '../../design/mapCopy.ts';
 import { mapAgeDays, type MapAiCache, type MapReading } from '../../domain/map/mapInsight.ts';
 import { type CognitiveMap, type MapNoteInput, type MapRegion } from '../../domain/map/cognitiveMap.ts';
-import { IconSparkles } from '../Icon.tsx';
+import { IconSparkles } from '../icons/Icon.tsx';
 import { MapRegionPanel } from './MapRegionPanel.tsx';
 
 interface Props {

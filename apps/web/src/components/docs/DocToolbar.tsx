@@ -2,7 +2,7 @@
 import type { LocalDoc, LocalKb } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash, docsKbHash } from '../../app/router.ts';
-import { IconChevron, IconEdit, IconHistory, IconPin } from '../Icon.tsx';
+import { IconChevron, IconEdit, IconHistory, IconPin } from '../icons/Icon.tsx';
 import { PresetIcon } from '../ui/PresetIcon.tsx';
 import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';
 import { IconFind, IconSource, IconWysiwyg } from './editor/EditorIcons.tsx';

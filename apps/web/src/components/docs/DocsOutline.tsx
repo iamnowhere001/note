@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { buildOutlineTree, outlineAncestors, pickActiveHeading, type OutlineEntry, type OutlineNode } from '../../domain/docs/outline.ts';
-import { IconChevron } from '../Icon.tsx';
+import { IconChevron } from '../icons/Icon.tsx';
 
 interface Props {
   toc: OutlineEntry[];

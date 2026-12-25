@@ -2,7 +2,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { DOC_LIMITS, type DocIcon } from '@note/core';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
-import { DialogShell } from '../DialogShell.tsx';
+import { DialogShell } from '../ui/DialogShell.tsx';
 import { IconPicker } from '../ui/IconPicker.tsx';
 
 export interface KbInfoInput {

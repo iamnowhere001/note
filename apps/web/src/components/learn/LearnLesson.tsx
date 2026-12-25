@@ -15,7 +15,7 @@ import type { LearnProgress } from '../../domain/learn/progress.ts';
 import { readLessonDraft, saveLessonDraft } from '../../domain/learn/progress.ts';
 import type { NoteView } from '../../domain/notes/view.ts';
 import { formatMonthDayTime } from '../../domain/notes/view.ts';
-import { IconArrowLeft, IconCheck, IconChevron, IconSparkles } from '../Icon.tsx';
+import { IconArrowLeft, IconCheck, IconChevron, IconSparkles } from '../icons/Icon.tsx';
 import { LearnFigure } from './LearnFigure.tsx';
 
 interface Props {

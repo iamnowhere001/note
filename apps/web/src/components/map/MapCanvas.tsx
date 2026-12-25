@@ -24,7 +24,7 @@ import {
   type ViewTransform,
 } from '../../domain/map/mapView.ts';
 import { MAP_HEIGHT, MAP_WIDTH, type MapEdge, type MapRegion } from '../../domain/map/mapTypes.ts';
-import { IconFit, IconZoomIn, IconZoomOut } from '../Icon.tsx';
+import { IconFit, IconZoomIn, IconZoomOut } from '../icons/Icon.tsx';
 
 type Gesture =
   | { kind: 'single'; pointerId: number; start: ViewPoint; startView: ViewTransform; moved: boolean }

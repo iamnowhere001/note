@@ -4,7 +4,7 @@ import type { LocalDoc } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash } from '../../app/router.ts';
 import { formatDocTime } from '../../domain/docs/markdown.ts';
-import { IconChevron } from '../Icon.tsx';
+import { IconChevron } from '../icons/Icon.tsx';
 
 export interface KbDirRow {
   doc: LocalDoc;

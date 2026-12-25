@@ -5,7 +5,7 @@ import { mapAgeDays, localRegionReading } from '../../domain/map/mapInsight.ts';
 import { regionPeers, type CognitiveMap, type MapNoteInput, type MapRegion, type RegionKind } from '../../domain/map/cognitiveMap.ts';
 import { richToPlain } from '../../domain/rich/richText.ts';
 import { walkSnippet } from '../../domain/walk/walk.ts';
-import { IconChevron } from '../Icon.tsx';
+import { IconChevron } from '../icons/Icon.tsx';
 
 const KICKER: Record<RegionKind, string> = {
   tag: COPY.mapRegionTagKicker,

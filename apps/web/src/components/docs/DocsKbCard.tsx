@@ -4,7 +4,7 @@ import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsKbHash } from '../../app/router.ts';
 import { docFreshness, type DocFreshness, type KbOverviewSummary } from '../../domain/docs/kbView.ts';
 import { formatDocTime } from '../../domain/docs/markdown.ts';
-import { IconEdit, IconPin, IconTrash } from '../Icon.tsx';
+import { IconEdit, IconPin, IconTrash } from '../icons/Icon.tsx';
 import { PresetIcon } from '../ui/PresetIcon.tsx';
 import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';
 

@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { DOCS_COPY } from '../../../design/docsCopy.ts';
 import type { SlashItem, SlashKind } from '../../../design/docsSlashItems.ts';
 import type { InlineFormat, ToolbarBlock } from '../../../domain/docs/toolbar.ts';
-import { IconChevron } from '../../Icon.tsx';
+import { IconChevron } from '../../icons/Icon.tsx';
 import { useMenuPopover } from '../../ui/useMenuPopover.ts';
 import type { BlockCommandKind } from './blockCommands.ts';
 import { IconBold, IconInlineCode, IconItalic, IconLink, IconStrike } from './EditorIcons.tsx';

@@ -1,6 +1,6 @@
 import { COPY } from '../../design/copy.ts';
 import type { TagSort } from '../../domain/tags/tagView.ts';
-import { IconSort } from '../Icon.tsx';
+import { IconSort } from '../icons/Icon.tsx';
 import { MenuItem, MenuSubTrigger, MenuSubmenuPanel } from './Menu.tsx';
 
 export const SORT_LABELS: Record<TagSort, string> = {

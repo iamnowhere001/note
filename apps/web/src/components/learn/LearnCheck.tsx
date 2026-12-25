@@ -19,7 +19,7 @@ import {
 } from '../../domain/learn/check.ts';
 import { LESSONS, getLesson, lessonOrder } from '../../domain/learn/lessons.ts';
 import { formatMonthDayTime } from '../../domain/notes/view.ts';
-import { IconArrowLeft, IconChevron, IconSparkles } from '../Icon.tsx';
+import { IconArrowLeft, IconChevron, IconSparkles } from '../icons/Icon.tsx';
 
 interface Props {
   now: number;

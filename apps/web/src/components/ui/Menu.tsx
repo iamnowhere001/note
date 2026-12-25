@@ -12,7 +12,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { IconCheck, IconChevron } from '../Icon.tsx';
+import { IconCheck, IconChevron } from '../icons/Icon.tsx';
 import type { MenuPoint } from './menuSubmenu.ts';
 import { useMenuPopover, type MenuAnchor, type MenuSubmenuConfig } from './useMenuPopover.ts';
 

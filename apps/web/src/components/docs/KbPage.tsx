@@ -8,7 +8,7 @@ import { useDocsTree } from '../../hooks/useDocsTree.ts';
 import { useNotesSnapshot } from '../../hooks/useNotesSnapshot.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
 import type { WebNoteStore } from '../../store/web-store.ts';
-import { IconMenu } from '../Icon.tsx';
+import { IconMenu } from '../icons/Icon.tsx';
 import { DocMoveDialog } from './DocMoveDialog.tsx';
 import { DocPage } from './DocPage.tsx';
 import { DocsRail } from './DocsRail.tsx';

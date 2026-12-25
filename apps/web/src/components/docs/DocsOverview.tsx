@@ -14,8 +14,8 @@ import {
 import type { DocsSnapshot } from '../../hooks/useDocsStore.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
 import type { WebNoteStore } from '../../store/web-store.ts';
-import { IconArrowRight, IconBook, IconChevron } from '../Icon.tsx';
-import { IconGridView, IconListView, IconPlus } from '../IconDocs.tsx';
+import { IconArrowRight, IconBook, IconChevron } from '../icons/Icon.tsx';
+import { IconGridView, IconListView, IconPlus } from '../icons/IconDocs.tsx';
 import { DocsKbDialog, type KbInfoInput } from './DocsKbDialog.tsx';
 import { DocsKbCard } from './DocsKbCard.tsx';
 import { KbPinnedItem } from './DocsPinnedStrip.tsx';
