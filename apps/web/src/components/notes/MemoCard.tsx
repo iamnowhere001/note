@@ -1,18 +1,18 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
-import { COPY, relatedPercentLabel, relatedSharedTagTitle, tagLinkTitle, trashDaysLeftText } from '../design/copy.ts';
-import type { AnnotationInput } from '../domain/ai/annotation.ts'; import { trashStatus } from '../domain/notes/trash.ts';
-import { noteLink } from '../app/tauri.ts'; import { openRelatedDialog } from '../domain/notes/relatedOpen.ts';
-import { formatCardTime, formatDateTimeSec, formatFullDate, splitCardTags, type NoteView } from '../domain/notes/view.ts';
-import { IconCheck, IconMore, IconPin, IconSpark } from './Icon.tsx'; import { MemoMenu, type CopiedKind } from './MemoMenu.tsx';
+import { COPY, relatedPercentLabel, relatedSharedTagTitle, tagLinkTitle, trashDaysLeftText } from '../../design/copy.ts';
+import type { AnnotationInput } from '../../domain/ai/annotation.ts'; import { trashStatus } from '../../domain/notes/trash.ts';
+import { noteLink } from '../../app/tauri.ts'; import { openRelatedDialog } from '../../domain/notes/relatedOpen.ts';
+import { formatCardTime, formatDateTimeSec, formatFullDate, splitCardTags, type NoteView } from '../../domain/notes/view.ts';
+import { IconCheck, IconMore, IconPin, IconSpark } from '../icons/Icon.tsx'; import { MemoMenu, type CopiedKind } from './MemoMenu.tsx';
 import { TrashMenu } from './TrashMenu.tsx'; import { AttachmentGrid } from './AttachmentGrid.tsx';
-import { RichContent } from './rich/RichContent.tsx';
+import { RichContent } from '../rich/RichContent.tsx';
 import { MemoEditFields } from './MemoEditFields.tsx';
-import { richToPlain } from '../domain/rich/richText.ts';
+import { richToPlain } from '../../domain/rich/richText.ts';
 import { useRelatedEnabled } from './SmartPrefs.tsx';
 
 // 批注按需加载：时间线在首屏，AnnotationNote / 入口模块都不进入口静态闭包（ADR-0033 §5.2）
-const AnnotationNoteLazy = lazy(() => import('./AnnotationNote.tsx').then((m) => ({ default: m.AnnotationNote })));
-const AnnotationEntryLazy = lazy(() => import('./AnnotationEntry.tsx').then((m) => ({ default: m.AnnotationEntry })));
+const AnnotationNoteLazy = lazy(() => import('../review/AnnotationNote.tsx').then((m) => ({ default: m.AnnotationNote })));
+const AnnotationEntryLazy = lazy(() => import('../review/AnnotationEntry.tsx').then((m) => ({ default: m.AnnotationEntry })));
 
 interface MemoCardProps {
   note: NoteView;

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { COPY, searchResultSummary } from '../design/copy.ts';
-import { parseQuery, type NoteView } from '../domain/notes/view.ts';
-import { applySearchCompletion, detectSearchCompletion, searchTokenLabel, type SearchCompletionOption } from '../domain/search/searchCompletion.ts';
+import { COPY, searchResultSummary } from '../../design/copy.ts';
+import { parseQuery, type NoteView } from '../../domain/notes/view.ts';
+import { applySearchCompletion, detectSearchCompletion, searchTokenLabel, type SearchCompletionOption } from '../../domain/search/searchCompletion.ts';
 import {
   clearRecentSearches,
   readSearchPrefs,
@@ -11,12 +11,12 @@ import {
   writeSearchPrefs,
   type SearchPrefs,
   type SearchSort,
-} from '../domain/search/searchPrefs.ts';
-import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
-import type { TopicMutationResult } from '../types.ts';
-import { IconSearch } from './Icon.tsx';
-import { CompletionList } from './ui/CompletionList.tsx';
-import { useDialogA11y } from './ui/useDialogA11y.ts';
+} from '../../domain/search/searchPrefs.ts';
+import type { TagCandidate } from '../../domain/tags/tagCompletion.ts';
+import type { TopicMutationResult } from '../../types.ts';
+import { IconSearch } from '../icons/Icon.tsx';
+import { CompletionList } from '../ui/CompletionList.tsx';
+import { useDialogA11y } from '../ui/useDialogA11y.ts';
 import { Highlighted } from './SearchHighlighted.tsx';
 import { SearchSaveForm } from './SearchSaveForm.tsx';
 

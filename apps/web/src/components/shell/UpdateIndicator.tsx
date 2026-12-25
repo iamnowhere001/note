@@ -28,14 +28,14 @@ import {
   updateProgressAria,
   updateProgressSummary,
   updateReadyTitle,
-} from '../design/copy.ts';
-import { parseReleaseNotes } from '../domain/about/releaseNotes.ts';
+} from '../../design/copy.ts';
+import { parseReleaseNotes } from '../../domain/about/releaseNotes.ts';
 import {
   updateEtaSeconds,
   updateProgressPercent,
   type DesktopUpdateState,
   type InstalledNotice,
-} from '../domain/about/update.ts';
+} from '../../domain/about/update.ts';
 import {
   cancelDesktopUpdate,
   dismissDesktopUpdate,
@@ -43,8 +43,8 @@ import {
   downloadDesktopUpdate,
   restartDesktopUpdate,
   useDesktopUpdate,
-} from '../hooks/useDesktopUpdate.ts';
-import { IconClose } from './Icon.tsx';
+} from '../../hooks/useDesktopUpdate.ts';
+import { IconClose } from '../icons/Icon.tsx';
 
 const POP_WIDTH = 336;
 const POP_GAP = 8;

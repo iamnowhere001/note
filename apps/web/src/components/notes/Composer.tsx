@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { HARD_LENGTH_LIMIT, SOFT_LENGTH_HINT } from '@note/core';
-import { composerCountLabel, composerCountShort, composerHintFor, COPY, lengthLimitOver, placeholderAt } from '../design/copy.ts';
-import { modifierKeyLabel } from '../domain/prefs/shortcutPrefs.ts';
-import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
-import type { MentionTarget } from '../domain/rich/mention.ts';
-import { escapeRichText, isRichEmpty, richVisibleLength } from '../domain/rich/richText.ts';
-import { useComposerImages } from '../hooks/useComposerImages.ts';
-import { minCapsuleDate, resolveCapsuleUnlockAt } from '../domain/notes/capsules.ts';
-import type { RichEditorHandle } from './rich/RichEditor.tsx';
-import { RichComposerField, type RichComposerFieldHandle } from './rich/RichComposerField.tsx';
-import { RichSubmitButton } from './rich/RichSubmitButton.tsx';
-import { IconLock } from './Icon.tsx';
-import { ImageRemoveButton } from './ui/ImageRemoveButton.tsx';
+import { composerCountLabel, composerCountShort, composerHintFor, COPY, lengthLimitOver, placeholderAt } from '../../design/copy.ts';
+import { modifierKeyLabel } from '../../domain/prefs/shortcutPrefs.ts';
+import type { TagCandidate } from '../../domain/tags/tagCompletion.ts';
+import type { MentionTarget } from '../../domain/rich/mention.ts';
+import { escapeRichText, isRichEmpty, richVisibleLength } from '../../domain/rich/richText.ts';
+import { useComposerImages } from '../../hooks/useComposerImages.ts';
+import { minCapsuleDate, resolveCapsuleUnlockAt } from '../../domain/notes/capsules.ts';
+import type { RichEditorHandle } from '../rich/RichEditor.tsx';
+import { RichComposerField, type RichComposerFieldHandle } from '../rich/RichComposerField.tsx';
+import { RichSubmitButton } from '../rich/RichSubmitButton.tsx';
+import { IconLock } from '../icons/Icon.tsx';
+import { ImageRemoveButton } from '../ui/ImageRemoveButton.tsx';
 
 interface Props {
   onSubmit: (content: string, attachmentIds?: string[], unlockAt?: number | null) => void;

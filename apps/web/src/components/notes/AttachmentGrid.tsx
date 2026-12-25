@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type TouchEvent as ReactTouchEvent } from 'react';
-import { useDialogA11y } from './ui/useDialogA11y.ts';
+import { useDialogA11y } from '../ui/useDialogA11y.ts';
 import { createPortal } from 'react-dom';
-import { COPY, imageCounterLabel, imageThumbLabel } from '../design/copy.ts';
-import { NETWORK_COPY } from '../design/networkCopy.ts';
-import { useAttachmentUrl } from '../hooks/useAttachmentUrl.ts';
-import lightboxCss from '../styles/lightbox.css?inline';
-import { IconChevron, IconClose, IconFit, IconRotate, IconZoomIn, IconZoomOut } from './Icon.tsx';
+import { COPY, imageCounterLabel, imageThumbLabel } from '../../design/copy.ts';
+import { NETWORK_COPY } from '../../design/networkCopy.ts';
+import { useAttachmentUrl } from '../../hooks/useAttachmentUrl.ts';
+import lightboxCss from '../../styles/lightbox.css?inline';
+import { IconChevron, IconClose, IconFit, IconRotate, IconZoomIn, IconZoomOut } from '../icons/Icon.tsx';
 
 const ZOOM_STEPS = [1, 1.5, 2, 3, 4] as const;
 const SWIPE_THRESHOLD = 48;

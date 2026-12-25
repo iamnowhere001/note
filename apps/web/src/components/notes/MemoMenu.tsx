@@ -1,9 +1,9 @@
 import { lazy, Suspense, useRef } from 'react';
-import { COPY, wordCountLabel } from '../design/copy.ts';
-import { formatMonthDayTime, noteCharCount, type NoteView } from '../domain/notes/view.ts';
-import { openHistoryDialog } from '../domain/notes/historyOpen.ts';
-import { IconCopy, IconEdit, IconHistory, IconLink, IconPin, IconTrash } from './Icon.tsx';
-import { MenuItem, MenuSeparator, useInlineMenuKeyboard } from './ui/Menu.tsx';
+import { COPY, wordCountLabel } from '../../design/copy.ts';
+import { formatMonthDayTime, noteCharCount, type NoteView } from '../../domain/notes/view.ts';
+import { openHistoryDialog } from '../../domain/notes/historyOpen.ts';
+import { IconCopy, IconEdit, IconHistory, IconLink, IconPin, IconTrash } from '../icons/Icon.tsx';
+import { MenuItem, MenuSeparator, useInlineMenuKeyboard } from '../ui/Menu.tsx';
 
 // 批注入口按需加载：关闭大模型增强时既不渲染菜单项，也不把批注内核带进首屏
 const AnnotationMenuItemLazy = lazy(() =>

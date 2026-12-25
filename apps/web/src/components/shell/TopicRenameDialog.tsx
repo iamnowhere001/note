@@ -1,8 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { COPY } from '../design/copy.ts';
-import type { SavedSearch } from '../domain/search/savedSearches.ts';
-import type { TopicMutationResult } from '../types.ts';
-import { DialogShell } from './DialogShell.tsx';
+import { COPY } from '../../design/copy.ts';
+import type { SavedSearch } from '../../domain/search/savedSearches.ts';
+import type { TopicMutationResult } from '../../types.ts';
+import { DialogShell } from '../ui/DialogShell.tsx';
 
 interface Props {
   topic: SavedSearch;

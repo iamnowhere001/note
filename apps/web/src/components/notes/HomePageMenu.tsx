@@ -1,10 +1,10 @@
-import { COPY } from '../design/copy.ts';
-import type { HomeSort } from '../domain/notes/homeViewPrefs.ts';
-import { IconCheckCircle, IconChevron, IconDownload } from './Icon.tsx';
-import { MenuItem, MenuPortal, MenuTrigger, useAnchoredMenu } from './ui/Menu.tsx';
-import { SortMenuSubmenu, SortMenuTrigger } from './ui/PageSortMenu.tsx';
+import { COPY } from '../../design/copy.ts';
+import type { HomeSort } from '../../domain/notes/homeViewPrefs.ts';
+import { IconCheckCircle, IconChevron, IconDownload } from '../icons/Icon.tsx';
+import { MenuItem, MenuPortal, MenuTrigger, useAnchoredMenu } from '../ui/Menu.tsx';
+import { SortMenuSubmenu, SortMenuTrigger } from '../ui/PageSortMenu.tsx';
 
-export { SORT_LABELS as HOME_SORT_LABELS } from './ui/PageSortMenu.tsx';
+export { SORT_LABELS as HOME_SORT_LABELS } from '../ui/PageSortMenu.tsx';
 
 interface Props {
   sort: HomeSort;

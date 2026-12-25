@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { COPY } from '../design/copy.ts';
-import { modifierKeyLabel } from '../domain/prefs/shortcutPrefs.ts';
-import { IconHome, IconMenu, IconSearch } from './Icon.tsx';
+import { COPY } from '../../design/copy.ts';
+import { modifierKeyLabel } from '../../domain/prefs/shortcutPrefs.ts';
+import { IconHome, IconMenu, IconSearch } from '../icons/Icon.tsx';
 
 export interface TopCrumb {
   key: string;

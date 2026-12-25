@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { highlightRanges } from '@note/core';
-import { richToPlain } from '../domain/rich/richText.ts';
+import { richToPlain } from '../../domain/rich/richText.ts';
 
 /** 搜索结果正文：按查询词在纯文本上标出命中区间（富文本标记不显示） */
 export function Highlighted({ content, terms }: { content: string; terms: string[] }) {

@@ -1,9 +1,9 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { COPY, dayFolioCount, folioYearLabel } from '../design/copy.ts';
-import type { DayGroup, NoteView } from '../domain/notes/view.ts';
-import { BackTop } from './BackTop.tsx';
+import { COPY, dayFolioCount, folioYearLabel } from '../../design/copy.ts';
+import type { DayGroup, NoteView } from '../../domain/notes/view.ts';
+import { BackTop } from '../shell/BackTop.tsx';
 import { MemoCard } from './MemoCard.tsx';
-import { IconPin } from './Icon.tsx';
+import { IconPin } from '../icons/Icon.tsx';
 
 interface ListProps {
   pinned: NoteView[];

@@ -2,15 +2,15 @@
  *  只在笔记进入编辑时挂载，候选由 RichCandidatesProvider 提供，标签补全与 @提及 补全不出现当前笔记。 */
 import { useRef, useState } from 'react';
 import { HARD_LENGTH_LIMIT } from '@note/core';
-import { composerCountLabel, COPY, lengthLimitOver } from '../design/copy.ts';
-import { MAX_ATTACHMENTS } from '../domain/transfer/attachment-format.ts';
-import { richVisibleLength } from '../domain/rich/richText.ts';
-import { useComposerImages } from '../hooks/useComposerImages.ts';
+import { composerCountLabel, COPY, lengthLimitOver } from '../../design/copy.ts';
+import { MAX_ATTACHMENTS } from '../../domain/transfer/attachment-format.ts';
+import { richVisibleLength } from '../../domain/rich/richText.ts';
+import { useComposerImages } from '../../hooks/useComposerImages.ts';
 import { EditAttachments } from './EditAttachments.tsx';
-import type { RichEditorHandle } from './rich/RichEditor.tsx';
-import { RichComposerField } from './rich/RichComposerField.tsx';
-import { RichSubmitButton } from './rich/RichSubmitButton.tsx';
-import { useRichCandidates } from './rich/RichCandidates.tsx';
+import type { RichEditorHandle } from '../rich/RichEditor.tsx';
+import { RichComposerField } from '../rich/RichComposerField.tsx';
+import { RichSubmitButton } from '../rich/RichSubmitButton.tsx';
+import { useRichCandidates } from '../rich/RichCandidates.tsx';
 
 interface Props {
   noteId: string;

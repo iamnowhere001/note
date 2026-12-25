@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { readRelatedEnabled, subscribeSmartPrefs } from '../domain/prefs/smartPrefs.ts';
+import { readRelatedEnabled, subscribeSmartPrefs } from '../../domain/prefs/smartPrefs.ts';
 
 const RelatedEnabledContext = createContext<boolean | null>(null);
 

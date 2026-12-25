@@ -1,9 +1,9 @@
 /** 编辑态附件条：已有图片缩略图（可移除）+ 本次新增的待保存图片（可移除）+ 处理中占位 */
-import { COPY } from '../design/copy.ts';
-import { NETWORK_COPY } from '../design/networkCopy.ts';
-import { useAttachmentUrl } from '../hooks/useAttachmentUrl.ts';
-import type { PendingImage } from '../hooks/useComposerImages.ts';
-import { ImageRemoveButton } from './ui/ImageRemoveButton.tsx';
+import { COPY } from '../../design/copy.ts';
+import { NETWORK_COPY } from '../../design/networkCopy.ts';
+import { useAttachmentUrl } from '../../hooks/useAttachmentUrl.ts';
+import type { PendingImage } from '../../hooks/useComposerImages.ts';
+import { ImageRemoveButton } from '../ui/ImageRemoveButton.tsx';
 
 function ExistingThumb({ id, onRemove }: { id: string; onRemove: (id: string) => void }) {
   const { url, blocked, load } = useAttachmentUrl(id, 'thumb');

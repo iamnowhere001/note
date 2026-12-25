@@ -1,7 +1,7 @@
-import { COPY } from '../design/copy.ts';
-import type { SavedSearch } from '../domain/search/savedSearches.ts';
-import { IconEdit, IconMore, IconTrash } from './Icon.tsx';
-import { MenuItem, MenuPortal, MenuSeparator, MenuTrigger, useAnchoredMenu } from './ui/Menu.tsx';
+import { COPY } from '../../design/copy.ts';
+import type { SavedSearch } from '../../domain/search/savedSearches.ts';
+import { IconEdit, IconMore, IconTrash } from '../icons/Icon.tsx';
+import { MenuItem, MenuPortal, MenuSeparator, MenuTrigger, useAnchoredMenu } from '../ui/Menu.tsx';
 
 export type TopicMenuAction = 'rename' | 'delete';
 

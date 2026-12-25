@@ -1,7 +1,7 @@
 import { useRef } from 'react';
-import { COPY } from '../design/copy.ts';
-import { IconRestore, IconTrash } from './Icon.tsx';
-import { MenuItem, MenuSeparator, useInlineMenuKeyboard } from './ui/Menu.tsx';
+import { COPY } from '../../design/copy.ts';
+import { IconRestore, IconTrash } from '../icons/Icon.tsx';
+import { MenuItem, MenuSeparator, useInlineMenuKeyboard } from '../ui/Menu.tsx';
 
 interface TrashMenuProps {
   onRestore: () => void;

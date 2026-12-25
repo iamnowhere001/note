@@ -3,10 +3,10 @@
  * 只在总开关已打开且正文够长时出现；有当前正文缓存时文案为「查看批注」，否则「请它批注」。
  * 独立成异步块，避免把批注内核与缓存读取带进首屏。
  */
-import { COPY } from '../design/copy.ts';
-import { isAnnotationEligible, readAnnotation } from '../domain/ai/annotation.ts';
-import { useLlmReady } from '../hooks/useLlm.ts';
-import { IconSparkles } from './Icon.tsx';
+import { COPY } from '../../design/copy.ts';
+import { isAnnotationEligible, readAnnotation } from '../../domain/ai/annotation.ts';
+import { useLlmReady } from '../../hooks/useLlm.ts';
+import { IconSparkles } from '../icons/Icon.tsx';
 
 interface Props {
   noteId: string;

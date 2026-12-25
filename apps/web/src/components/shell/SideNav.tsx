@@ -1,9 +1,9 @@
 /** 侧栏主导航：每日回顾 / 每周回顾 / 随机漫步 / 认知地图 / 探索利用 / 统计，全部平级；单独成文件避免 Sidebar 触达 600 行红线 */
-import { COPY } from '../design/copy.ts';
-import { IconBook, IconCalendar, IconChart, IconLearn, IconMap, IconShuffle } from './Icon.tsx';
-import { IconDocs } from './IconDocs.tsx';
-import { DOCS_NAV_COPY } from '../design/docsNavCopy.ts';
-import type { NavKey } from '../app/router.ts';
+import { COPY } from '../../design/copy.ts';
+import { IconBook, IconCalendar, IconChart, IconLearn, IconMap, IconShuffle } from '../icons/Icon.tsx';
+import { IconDocs } from '../icons/IconDocs.tsx';
+import { DOCS_NAV_COPY } from '../../design/docsNavCopy.ts';
+import type { NavKey } from '../../app/router.ts';
 
 const NAV_ITEMS: Array<{ key: NavKey; route: string; label: string; icon: typeof IconBook }> = [
   { key: 'review', route: '#/review', label: COPY.navReview, icon: IconBook },

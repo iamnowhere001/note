@@ -1,9 +1,9 @@
 /** 相关笔记弹窗宿主：订阅全局触发总线、管理打开/关闭；路由变化（@提及、复制链接等）时自动收起 */
 import { Suspense, useCallback, useEffect, useState } from 'react';
-import { subscribeRelatedDialog } from '../domain/notes/relatedOpen.ts';
-import type { NoteView } from '../domain/notes/view.ts';
-import { RelatedDialog } from '../app/lazyViews.ts';
-import type { RelatedActions } from '../views/RelatedDialog.tsx';
+import { subscribeRelatedDialog } from '../../domain/notes/relatedOpen.ts';
+import type { NoteView } from '../../domain/notes/view.ts';
+import { RelatedDialog } from '../../app/lazyViews.ts';
+import type { RelatedActions } from '../../views/RelatedDialog.tsx';
 
 interface Props {
   notes: readonly NoteView[];

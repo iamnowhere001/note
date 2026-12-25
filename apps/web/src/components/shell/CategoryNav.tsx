@@ -1,8 +1,8 @@
 /** 「全部笔记」下的分类子项（无标签 / 有图片 / 有链接），右侧展示各分类笔记数 */
-import { categoryLabel } from '../design/copy.ts';
-import type { NoteCategory } from '../domain/notes/categoryFilter.ts';
-import { categoryHash } from '../app/router.ts';
-import { IconImage, IconLink, IconTag } from './Icon.tsx';
+import { categoryLabel } from '../../design/copy.ts';
+import type { NoteCategory } from '../../domain/notes/categoryFilter.ts';
+import { categoryHash } from '../../app/router.ts';
+import { IconImage, IconLink, IconTag } from '../icons/Icon.tsx';
 
 const CATEGORY_KEYS: readonly NoteCategory[] = ['untagged', 'has-image', 'has-link'];
 
