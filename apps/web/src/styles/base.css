@@ -88,3 +88,54 @@
     background-clip: content-box;
   }
 }
+
+/* 预设图标（M79-01）：彩色圆角方块 + 白色图形；颜色只取 --icon-tone-* 令牌 */
+.preset-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  border-radius: 28%;
+  background: var(--icon-tone-slate);
+  color: var(--icon-glyph);
+  line-height: 0;
+  vertical-align: middle;
+}
+
+.preset-icon svg {
+  display: block;
+}
+
+.preset-icon--blue {
+  background: var(--icon-tone-blue);
+}
+
+.preset-icon--green {
+  background: var(--icon-tone-green);
+}
+
+.preset-icon--amber {
+  background: var(--icon-tone-amber);
+}
+
+.preset-icon--coral {
+  background: var(--icon-tone-coral);
+}
+
+.preset-icon--violet {
+  background: var(--icon-tone-violet);
+}
+
+.preset-icon--teal {
+  background: var(--icon-tone-teal);
+}
+
+.preset-icon--rose {
+  background: var(--icon-tone-rose);
+}
+
+.preset-icon--slate {
+  background: var(--icon-tone-slate);
+}

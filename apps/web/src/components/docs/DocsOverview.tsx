@@ -17,6 +17,7 @@ import type { DocsActions } from '../../hooks/useDocsActions.ts';
 import type { WebNoteStore } from '../../store/web-store.ts';
 import { IconArrowRight, IconEdit, IconPin, IconTrash } from '../Icon.tsx';
 import { IconPlus } from '../IconDocs.tsx';
+import { PresetIcon } from '../ui/PresetIcon.tsx';
 import { DocsKbDialog, type KbInfoInput } from './DocsKbDialog.tsx';
 import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';
 import { KbPinnedItem } from './DocsPinnedStrip.tsx';
@@ -114,8 +115,8 @@ function KbCard({
           onOpen();
         }}
       >
-        <span className="docs-kb-card-icon" aria-hidden="true">
-          {kb.icon ?? kb.title.slice(0, 1) ?? '·'}
+        <span className={`docs-kb-card-icon${kb.icon ? ' has-preset' : ''}`} aria-hidden="true">
+          {kb.icon ? <PresetIcon icon={kb.icon} size={36} /> : (kb.title.slice(0, 1) || '·')}
         </span>
         <span className="docs-kb-card-body">
           <span className="docs-kb-card-name">

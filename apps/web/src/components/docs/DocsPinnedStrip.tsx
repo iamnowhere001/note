@@ -3,6 +3,7 @@ import type { LocalKb } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsKbHash } from '../../app/router.ts';
 import { IconEdit, IconPin, IconTrash } from '../Icon.tsx';
+import { PresetIcon } from '../ui/PresetIcon.tsx';
 import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';
 
 interface Props {
@@ -34,8 +35,8 @@ export function KbPinnedItem({ kb, canMoveUp, canMoveDown, onOpen, onEdit, onAsk
           onOpen();
         }}
       >
-        <span className="docs-kb-strip-icon" aria-hidden="true">
-          {kb.icon ?? kb.title.slice(0, 1) ?? '·'}
+        <span className={`docs-kb-strip-icon${kb.icon ? ' has-preset' : ''}`} aria-hidden="true">
+          {kb.icon ? <PresetIcon icon={kb.icon} size={24} /> : (kb.title.slice(0, 1) || '·')}
         </span>
         <span className="docs-kb-strip-body">
           <span className="docs-kb-strip-name">{kb.title}</span>

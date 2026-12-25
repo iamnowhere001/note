@@ -1,7 +1,7 @@
 /** 体验守卫 E-guard：暖金琥珀色板在浅色/深色下的对比度（WCAG AA / 非文本 3:1） */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DARK, DERIVED_DARK, DERIVED_LIGHT, LIGHT, contrastRatio, type Palette } from './tokens.ts';
+import { DARK, DERIVED_DARK, DERIVED_LIGHT, ICON_TONES, LIGHT, contrastRatio, type Palette } from './tokens.ts';
 
 function check(p: Palette, theme: string) {
   for (const bgName of ['bg', 'surface'] as const) {
@@ -38,6 +38,17 @@ describe('色板对比度守卫', () => {
     expect(Math.abs(contrastRatio(LIGHT.lineStrong, LIGHT.surface) - 3.7)).toBeLessThan(0.15);
     expect(Math.abs(contrastRatio(DARK.lineStrong, DARK.bg) - 3.7)).toBeLessThan(0.15);
     expect(Math.abs(contrastRatio(DARK.lineStrong, DARK.surface) - 3.4)).toBeLessThan(0.15);
+  });
+});
+
+describe('预设图标色块（M79-01）', () => {
+  const css = readFileSync(new URL('../styles/tokens.css', import.meta.url), 'utf8');
+
+  it('白色图形在全部色块上 ≥4.5:1，且 tokens.css 定义了同名变量', () => {
+    for (const [tone, hex] of Object.entries(ICON_TONES)) {
+      expect(contrastRatio('#FFFFFF', hex), `white on ${tone}`).toBeGreaterThanOrEqual(4.5);
+      expect(css.toLowerCase(), `--icon-tone-${tone}`).toContain(`--icon-tone-${tone}: ${hex.toLowerCase()};`);
+    }
   });
 });
 

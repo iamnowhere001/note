@@ -128,6 +128,17 @@
   --code-attr: var(--accent);
   --code-meta: var(--ink-muted-strong);
 
+  /* 预设图标色块（M79-01 语雀风彩色圆角方块 + 白色图形）：白色图形在各色块上 ≥4.5:1，浅深主题一致 */
+  --icon-glyph: #ffffff;
+  --icon-tone-blue: #2f6fbf;
+  --icon-tone-green: #2b8347;
+  --icon-tone-amber: #a26515;
+  --icon-tone-coral: #bf4d38;
+  --icon-tone-violet: #7355b8;
+  --icon-tone-teal: #1c7f86;
+  --icon-tone-rose: #b3426f;
+  --icon-tone-slate: #55606e;
+
   /* 控件高度 */
   --control-sm: 36px;
   --control-md: 38px;

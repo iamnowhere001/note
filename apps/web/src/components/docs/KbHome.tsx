@@ -7,6 +7,7 @@ import { dirRows, kbStats } from '../../domain/docs/kbView.ts';
 import { readDocsHomeCollapsed, writeDocsHomeCollapsed } from '../../domain/docs/prefs.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
 import { IconEdit, IconInfo, IconPin, IconTrash } from '../Icon.tsx';
+import { PresetIcon } from '../ui/PresetIcon.tsx';
 import { DocsKbDialog, type KbInfoInput } from './DocsKbDialog.tsx';
 import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';
 import { KbDirList } from './KbDirList.tsx';
@@ -52,7 +53,8 @@ function KbHomeInner({ store, kb, docs, actions, onNavigate }: Props) {
       <article className="docs-kb-sheet">
         <header className="docs-kb-home-head">
           <span className="docs-kb-home-icon" aria-hidden="true">
-            {kb.icon ?? '📘'}
+            <PresetIcon icon={kb.icon ?? '📘'} size={48} />
+            <span className="sr-only">{kb.icon ?? '📘'}</span>
           </span>
           <div className="docs-kb-home-title-wrap">
             <h1 className="docs-kb-home-title">{kb.title}</h1>

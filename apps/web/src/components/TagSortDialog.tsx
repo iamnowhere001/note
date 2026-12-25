@@ -17,6 +17,8 @@ import {
 } from '../domain/tags/tagSort.ts';
 import { DialogShell } from './DialogShell.tsx';
 import { IconCaret, IconChevron, IconGrip, IconPin } from './Icon.tsx';
+import { PresetIcon } from './ui/PresetIcon.tsx';
+import { hasPresetGlyph } from './ui/presetGlyphs.ts';
 
 interface Props {
   nodes: TagNode[];
@@ -181,7 +183,16 @@ export function TagSortDialog({ nodes, onClose, onSave }: Props) {
             ) : (
               <span className="tag-lead" aria-hidden="true">
                 {node.icon ? (
-                  <span className="tag-glyph">{node.icon}</span>
+                  <span className="tag-glyph">
+                    {hasPresetGlyph(node.icon) ? (
+                      <>
+                        <PresetIcon icon={node.icon} size={16} />
+                        <span className="sr-only">{node.icon}</span>
+                      </>
+                    ) : (
+                      node.icon
+                    )}
+                  </span>
                 ) : (
                   <span className="tag-hash">#</span>
                 )}

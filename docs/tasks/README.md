@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M79-01](archive/M79-01-yuque-doc-header-icons.md) | 知识库文档页头部语雀化（两行头部/面包屑）与彩色圆角方块预设图标系统 | 已完成 |
 | [M78-01](archive/M78-01-release-speedup.md) | 发版流程提速：E2E 生产预览多 worker 并行、质量门去重、桌面构建与 E2E 并发 | 已完成 |
 | [M77-01](archive/M77-01-task-execution-flow.md) | 任务执行流程分档：S 快线 / M 标准 / L 复杂拆解与验收证据 | 已完成 |
 | [M72-01](archive/M72-01-docs-db-index-and-cleanup.md) | 文档域数据库优化：服务端/本地索引重建与未命中索引清理、账号注销清理文档表、用量计入文档、本地文档历史写入热路径 | 已完成 |

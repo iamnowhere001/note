@@ -792,6 +792,8 @@
   }
 
   .tag-glyph {
+    display: inline-flex;
+    align-items: center;
     flex: none;
     font-size: 12.5px;
     line-height: 1;

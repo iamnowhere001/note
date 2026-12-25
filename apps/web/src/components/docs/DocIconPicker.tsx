@@ -1,7 +1,8 @@
-/** 文档页图标入口（P1-1 / ADR-0053）：与知识库、标签共用 IconPicker 与同一份 48 个预设。 */
+/** 文档页图标入口（P1-1 / ADR-0053 / M79-01）：与知识库、标签共用 IconPicker 与同一份 48 个预设；显示为彩色方块图形。 */
 import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { DocIcon } from '@note/core';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
+import { PresetIcon } from '../ui/PresetIcon.tsx';
 import { IconPicker } from '../ui/IconPicker.tsx';
 import { useMenuPopover } from '../ui/useMenuPopover.ts';
 
@@ -53,7 +54,14 @@ export function DocIconPicker({ icon, onChange }: Props) {
         title={label}
         onClick={() => setOpen((prev) => !prev)}
       >
-        {icon ?? DOCS_COPY.docsDocIconAdd}
+        {icon ? (
+          <>
+            <PresetIcon icon={icon} size={38} />
+            <span className="sr-only">{icon}</span>
+          </>
+        ) : (
+          DOCS_COPY.docsDocIconAdd
+        )}
       </button>
       {open ? (
         <div

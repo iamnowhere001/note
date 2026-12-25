@@ -1,5 +1,6 @@
-/** 应用统一图标选择器（ADR-0053）：标签 / 知识库 / 文档共用同一份 48 个预设白名单。 */
+/** 应用统一图标选择器（ADR-0053 / M79-01）：标签 / 知识库 / 文档共用同一份 48 个预设白名单，显示为彩色方块图形。 */
 import { DOC_ICONS } from '@note/core';
+import { PresetIcon } from './PresetIcon.tsx';
 
 interface Props<T extends string> {
   value: T | null;
@@ -32,7 +33,7 @@ export function IconPicker<T extends string>({ value, onChange, label, noneLabel
           title={preset}
           onClick={() => onChange(preset as T)}
         >
-          {preset}
+          <PresetIcon icon={preset} size={24} />
         </button>
       ))}
     </div>

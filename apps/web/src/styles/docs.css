@@ -32,22 +32,25 @@
 
 .docs-doc-icon-wrap {
   position: relative;
-  margin-bottom: 2px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
 }
 
 .docs-doc-icon-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 24px;
+  min-height: 28px;
   padding: 2px 8px 2px 6px;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: 8px;
   background: transparent;
   color: var(--ink-muted);
   font-family: var(--font-sans);
   font-size: var(--text-caption);
   line-height: 1.4;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     border-color var(--dur-fast) ease,
@@ -55,10 +58,14 @@
     color var(--dur-fast) ease;
 }
 
+/* M79-01：语雀式大图标（圆角方块 38px），与标题同行 */
 .docs-doc-icon-trigger.has-icon {
-  min-width: 32px;
-  padding: 2px 4px;
-  font-size: 22px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  padding: 0;
+  border-radius: 12px;
+  font-size: 0;
 }
 
 .docs-doc-icon-trigger:hover,
@@ -87,7 +94,7 @@
   line-height: 1.32;
   letter-spacing: -0.012em;
   color: var(--ink);
-  margin: 4px 0 14px;
+  margin: 0;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
@@ -1214,6 +1221,12 @@
   font-weight: 600;
 }
 
+/* M79-01：预设图标自带彩色圆角方块，去掉外层底色容器 */
+.docs-kb-card-icon.has-preset,
+.docs-kb-strip-icon.has-preset {
+  background: transparent;
+}
+
 .docs-kb-card-body {
   display: flex;
   flex-direction: column;
@@ -1448,28 +1461,25 @@
 .docs-kb-switcher-btn {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   width: 100%;
   min-height: 36px;
-  padding: 0 8px;
+  padding: 2px 8px 2px 4px;
   border: none;
   border-radius: 8px;
   background: transparent;
-  color: var(--ink);
+  color: var(--ink-muted-strong);
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.01em;
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease);
 }
 
-.docs-kb-switcher-btn > span[aria-hidden='true'] {
-  font-size: 18px;
-  line-height: 1;
-}
-
-.docs-kb-switcher-btn > svg {
+.docs-kb-switcher-caret {
+  flex: none;
   color: var(--ink-muted);
+  opacity: 0.7;
 }
 
 .docs-kb-switcher-btn:hover,
@@ -1960,8 +1970,9 @@
 }
 
 .docs-tree-icon {
+  display: inline-flex;
+  align-items: center;
   flex-shrink: 0;
-  font-size: 13px;
   line-height: 1;
 }
 
@@ -2048,10 +2059,6 @@
   flex-shrink: 0;
   width: 48px;
   height: 48px;
-  border: 1px solid var(--line-hair);
-  border-radius: var(--radius-card);
-  background: var(--surface-2);
-  font-size: 26px;
   line-height: 1;
 }
 
@@ -2379,38 +2386,72 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* —— 文档页工具条（M76-01）：安静面包屑 + 幽灵图标按钮 + 描边「编辑」主操作 —— */
+/* —— 文档页头部（M76-01 / M79-01 语雀两行）：第一行知识库面包屑，第二行大图标 + 标题 + 幽灵操作 —— */
 .docs-toolbar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
   min-height: 40px;
-  margin-bottom: 6px;
+  margin: 6px 0 12px;
   font-size: 12.5px;
 }
 
 .docs-toolbar-crumb {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
+  min-height: 28px;
   overflow: hidden;
   white-space: nowrap;
   color: var(--ink-muted);
+  font-size: var(--text-sm);
 }
 
 .docs-toolbar-crumb a {
   color: var(--ink-muted);
   text-decoration: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
   transition: color var(--dur-fast) var(--ease);
 }
 
 .docs-toolbar-crumb a:hover,
 .docs-toolbar-crumb a:focus-visible {
   color: var(--ink);
+}
+
+.docs-crumb-kb {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  max-width: 100%;
+  padding: 2px 7px 2px 2px;
+  margin-left: -2px;
+  border-radius: 8px;
+  font-weight: 500;
+}
+
+.docs-crumb-kb:hover,
+.docs-crumb-kb:focus-visible {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.docs-crumb-kb-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.docs-crumb-chevron {
+  flex: none;
+  color: var(--ink-muted);
+  opacity: 0.65;
+}
+
+.docs-crumb-more {
+  flex: none;
+  color: var(--ink-muted);
 }
 
 .docs-crumb-seg {
@@ -2420,15 +2461,26 @@
   min-width: 0;
 }
 
-.docs-crumb-sep {
-  color: var(--line-strong);
-}
-
-.docs-crumb-current {
-  color: var(--ink-muted-strong);
-  font-weight: 500;
+.docs-crumb-seg a {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* 第二行：文档图标 + 标题 + 右侧操作（对齐语雀标题行） */
+.docs-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.docs-title-row .docs-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.docs-title-row .docs-toolbar-actions {
+  margin-left: auto;
 }
 
 .docs-toolbar-actions {
@@ -2570,7 +2622,8 @@
   }
 
   .docs-toolbar {
-    flex-wrap: wrap;
+    /* 两行头部在窄屏自然换行，由 .docs-title-row 控制标题行 */
+    gap: 8px;
   }
 }
 
@@ -2610,8 +2663,20 @@
   .docs-kb-home-icon {
     width: 38px;
     height: 38px;
-    border-radius: var(--radius-control);
-    font-size: 21px;
+  }
+
+  .docs-kb-home-icon .preset-icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .docs-title-row {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .docs-title-row .docs-title {
+    flex: 1 1 120px;
   }
 
   .docs-kb-home-title {

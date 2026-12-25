@@ -18,7 +18,6 @@ import type { WebNoteStore } from '../../store/web-store.ts';
 import { IconLink, IconMove, IconTrash } from '../Icon.tsx';
 import type { DocsMenuItem } from './DocsMenu.tsx';
 import { DocToolbar } from './DocToolbar.tsx';
-import { DocIconPicker } from './DocIconPicker.tsx';
 import { DocsOutline } from './DocsOutline.tsx';
 import { Markdown } from './Markdown.tsx';
 import { NoteEmbed } from './NoteEmbed.tsx';
@@ -283,7 +282,9 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
           doc={doc}
           ancestors={ancestors}
           displayTitle={displayTitle}
+          unnamed={title.length === 0}
           historyOpen={hp.open}
+          editing={editing}
           moveItems={moveItems}
           onNavigate={onNavigate}
           onTogglePin={() => actions.pinDoc(doc.id, !doc.pinned)}
@@ -292,6 +293,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
             hp.close();
             startEdit();
           }}
+          onSetIcon={(next) => actions.setDocIcon(doc.id, next)}
         />
 
         {doc.conflictOf !== null ? (
@@ -339,8 +341,6 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
           <DocHistoryDiff entry={hp.selectedEntry} doc={doc} />
         ) : (
           <article className="docs-paper" aria-label={displayTitle}>
-            <DocIconPicker icon={doc.icon} onChange={(next) => actions.setDocIcon(doc.id, next)} />
-            <h1 className={title.length > 0 ? 'docs-title' : 'docs-title is-unnamed'}>{displayTitle}</h1>
             <div className="docs-meta">
               <span>{DOCS_COPY.docsWordCount(words)}</span>
               <span className="docs-meta-sep" aria-hidden="true">

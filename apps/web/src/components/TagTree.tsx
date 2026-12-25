@@ -12,6 +12,8 @@ import {
   type TagOverrides,
 } from '../domain/tags/tagTreeState.ts';
 import { IconCaret, IconPin } from './Icon.tsx';
+import { PresetIcon } from './ui/PresetIcon.tsx';
+import { hasPresetGlyph } from './ui/presetGlyphs.ts';
 import { TagMenu } from './TagMenu.tsx';
 
 interface Props {
@@ -190,7 +192,14 @@ function TagTreeInner({ nodes, activeTag, onSelect, onTagAction, query, matched,
                   <span className="tag-lead">
                     {node.icon ? (
                       <span className="tag-glyph" aria-hidden="true">
-                        {node.icon}
+                        {hasPresetGlyph(node.icon) ? (
+                          <>
+                            <PresetIcon icon={node.icon} size={16} />
+                            <span className="sr-only">{node.icon}</span>
+                          </>
+                        ) : (
+                          node.icon
+                        )}
                       </span>
                     ) : (
                       <span className="tag-hash" aria-hidden="true">

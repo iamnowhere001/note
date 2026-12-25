@@ -4,6 +4,7 @@ import type { LocalDoc } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash } from '../../app/router.ts';
 import { IconPin } from '../Icon.tsx';
+import { PresetIcon } from '../ui/PresetIcon.tsx';
 
 interface Props {
   kbId: string;
@@ -59,7 +60,8 @@ function DocsFlatListInner({ kbId, docs, currentDocId, query, onNavigate }: Prop
           >
             {doc.icon ? (
               <span className="docs-tree-icon" aria-hidden="true">
-                {doc.icon}
+                <PresetIcon icon={doc.icon} size={16} />
+                <span className="sr-only">{doc.icon}</span>
               </span>
             ) : null}
             {doc.pinned ? <IconPin size={12} className="docs-tree-pin" /> : null}

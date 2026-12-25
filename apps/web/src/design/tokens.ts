@@ -45,6 +45,18 @@ export const DARK: Palette = {
 export const DERIVED_LIGHT = { panel: '#F4F0E8', inkMutedStrong: '#655D53', surface2: '#F6F2EA', diffAdd: '#2E6B3F', diffDel: '#A33325' };
 export const DERIVED_DARK = { panel: '#191613', inkMutedStrong: '#B4AB9C', surface2: '#25211C', diffAdd: '#8FD3A1', diffDel: '#F0A090' };
 
+/** 预设图标色块（M79-01，与 tokens.css 的 --icon-tone-* 一致）：浅深主题一致，白色图形需 ≥4.5:1 */
+export const ICON_TONES = {
+  blue: '#2F6FBF',
+  green: '#2B8347',
+  amber: '#A26515',
+  coral: '#BF4D38',
+  violet: '#7355B8',
+  teal: '#1C7F86',
+  rose: '#B3426F',
+  slate: '#55606E',
+} as const;
+
 function channel(v: number): number {
   const s = v / 255;
   return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;

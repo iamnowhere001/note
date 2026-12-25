@@ -11,6 +11,7 @@ import type { DocsActions } from '../../hooks/useDocsActions.ts';
 import type { DocsTreeUiState } from '../../hooks/useDocsTree.ts';
 import { IconArrowLeft, IconChevron, IconClose, IconHome, IconList } from '../Icon.tsx';
 import { IconDocs, IconFold, IconLocate, IconPlus } from '../IconDocs.tsx';
+import { PresetIcon } from '../ui/PresetIcon.tsx';
 import { DocsFlatList } from './DocsFlatList.tsx';
 import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';
 import { DocsTree } from './DocsTree.tsx';
@@ -86,7 +87,7 @@ function DocsRailInner({ kbs, docs, kb, view, currentDocId, treeState, actions, 
     key: k.id,
     label: k.title,
     meta: DOCS_COPY.docsKbDocCount(docs.filter((d) => d.kbId === k.id && d.deletedAt === null).length),
-    icon: k.icon ?? '📘',
+    icon: <PresetIcon icon={k.icon ?? '📘'} size={26} />,
     radio: true,
     checked: k.id === kb.id,
     onSelect: () => onNavigate(docsKbHash(k.id)),
@@ -200,9 +201,9 @@ function DocsRailInner({ kbs, docs, kb, view, currentDocId, treeState, actions, 
           triggerClassName="docs-kb-switcher-btn"
           trigger={
             <>
-              <span aria-hidden="true">{kb.icon ?? '📘'}</span>
+              <PresetIcon icon={kb.icon ?? '📘'} size={22} />
+              <IconChevron size={11} className="docs-kb-switcher-caret" />
               <span className="docs-kb-switcher-name">{kb.title}</span>
-              <IconChevron size={12} />
             </>
           }
         />

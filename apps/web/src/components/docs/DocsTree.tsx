@@ -6,6 +6,7 @@ import { docsDocHash } from '../../app/router.ts';
 import { canMoveDoc, normalizeDocTree, siblingsOf, type DocTreeNode, type DropPosition } from '../../domain/docs/tree.ts';
 import { IconChevron, IconEdit, IconLink, IconMore, IconMove, IconPin, IconTrash } from '../Icon.tsx';
 import { IconPlus } from '../IconDocs.tsx';
+import { PresetIcon } from '../ui/PresetIcon.tsx';
 import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';
 import { sameTreeProps, type DocsTreeProps } from './docsTreeMemo.ts';
 import { useTreePointerDrag } from './useTreePointerDrag.ts';
@@ -316,7 +317,8 @@ function DocsTreeInner({ kbId, docs, currentDocId, visibleIds, treeState, action
                 <span className="docs-tree-title" title={doc.title || DOCS_COPY.docsUnnamed}>
                   {doc.icon ? (
                     <span className="docs-tree-icon" aria-hidden="true">
-                      {doc.icon}
+                      <PresetIcon icon={doc.icon} size={16} />
+                      <span className="sr-only">{doc.icon}</span>
                     </span>
                   ) : null}
                   {doc.pinned ? <IconPin size={12} className="docs-tree-pin" /> : null}
