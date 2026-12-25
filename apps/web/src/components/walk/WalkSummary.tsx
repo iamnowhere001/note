@@ -4,7 +4,7 @@ import { walkRecentSteps, walkSummaryLine } from '../../design/walkCopy.ts';
 import { formatCardTime, type NoteView } from '../../domain/notes/view.ts';
 import { walkSnippet, type WalkStep, type WalkSummary } from '../../domain/walk/walk.ts';
 import type { WalkTrailRecord } from '../../domain/walk/trails.ts';
-import { IconCompass } from '../Icon.tsx';
+import { IconCompass } from '../icons/Icon.tsx';
 
 interface Props {
   trail: readonly WalkStep[];

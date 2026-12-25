@@ -156,6 +156,22 @@ for (const file of files) {
   }
 }
 
+// 组件归位守卫：components/ 根目录只允许按域子目录，禁止再平铺组件文件（目录地图见 docs/architecture/overview.md §2）
+const COMPONENTS_DIR = join(ROOT, 'apps/web/src/components');
+if (existsSync(COMPONENTS_DIR)) {
+  for (const entry of readdirSync(COMPONENTS_DIR)) {
+    if (entry.startsWith('.')) continue;
+    const full = join(COMPONENTS_DIR, entry);
+    if (statSync(full).isDirectory()) continue;
+    fail(
+      'COMPONENT_FLAT',
+      rel(full),
+      '组件平铺在 components/ 根目录',
+      '按域放入 components/settings|notes|shell|tags|review|icons|ui|stats|docs|rich|learn|map|walk|shortcuts/（见 docs/architecture/overview.md §2 组件目录地图）',
+    );
+  }
+}
+
 // 服务端表结构红线：不得出现服务端 FTS / 标签表 / 多租户字段
 const serverSchemaFile = join(ROOT, 'packages/db/src/server.ts');
 const serverSchema = stripComments(readFileSync(serverSchemaFile, 'utf8'));
@@ -257,4 +273,4 @@ if (failures.length > 0) {
   console.error(`\nGUARDS_FAILED: 共 ${failures.length} 条红线违规，按上面的「修复」逐条处理。`);
   process.exit(1);
 }
-console.log(`GUARDS_OK: 检查了 ${files.length} 个文件与 ${docCount} 份文档（行数 ≤ ${MAX_LINES}，测试文件豁免、无 any/ts-ignore/skip、无密钥、依赖方向与 Web 分层、服务端无派生表、无裸色值、无调试残留、源码无控制字符、文档无断链/孤儿、规格索引行号一致）。`);
+console.log(`GUARDS_OK: 检查了 ${files.length} 个文件与 ${docCount} 份文档（行数 ≤ ${MAX_LINES}，测试文件豁免、无 any/ts-ignore/skip、无密钥、依赖方向与 Web 分层、组件根目录无平铺、服务端无派生表、无裸色值、无调试残留、源码无控制字符、文档无断链/孤儿、规格索引行号一致）。`);

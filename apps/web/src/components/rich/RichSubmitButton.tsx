@@ -1,6 +1,6 @@
 /** 输入台「记下」与笔记编辑态「保存」共用的主题色主行动键：
  *  输入台为带图标与文案的长条胶囊，编辑态为同图标的方形键；禁用时退为安静纸片。 */
-import { IconSend } from '../Icon.tsx';
+import { IconSend } from '../icons/Icon.tsx';
 
 interface Props {
   shape: 'pill' | 'icon';

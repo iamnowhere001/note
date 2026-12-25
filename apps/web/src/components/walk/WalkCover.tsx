@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { COPY } from '../../design/copy.ts';
 import { walkCoverFacts } from '../../design/walkCopy.ts';
 import type { WalkMode } from '../../domain/walk/walk.ts';
-import { IconArrowRight, IconCompass, IconRoute, IconShuffle } from '../Icon.tsx';
+import { IconArrowRight, IconCompass, IconRoute, IconShuffle } from '../icons/Icon.tsx';
 
 interface Props {
   total: number;

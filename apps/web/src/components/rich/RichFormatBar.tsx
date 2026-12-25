@@ -1,7 +1,7 @@
 /** 富文本命令工具栏：B / U / S / 无序列表 / 有序列表 / 分割线，供输入台、笔记编辑与选区浮条共用 */
 import type { CSSProperties, ReactNode } from 'react';
 import { COPY } from '../../design/copy.ts';
-import { IconBold, IconBulletList, IconDivider, IconOrderedList, IconStrike, IconUnderline } from '../Icon.tsx';
+import { IconBold, IconBulletList, IconDivider, IconOrderedList, IconStrike, IconUnderline } from '../icons/Icon.tsx';
 import type { FormatCommand, FormatState } from './richSelection.ts';
 
 interface Props {

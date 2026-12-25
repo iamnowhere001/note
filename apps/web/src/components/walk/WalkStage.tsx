@@ -19,9 +19,9 @@ import {
   type WalkStep,
 } from '../../domain/walk/walk.ts';
 import type { NoteActions } from '../../types.ts';
-import { AnnotationNote } from '../AnnotationNote.tsx';
-import { IconArrowRight, IconCompass, IconRoute, IconShuffle } from '../Icon.tsx';
-import { MemoCard } from '../MemoCard.tsx';
+import { AnnotationNote } from '../review/AnnotationNote.tsx';
+import { IconArrowRight, IconCompass, IconRoute, IconShuffle } from '../icons/Icon.tsx';
+import { MemoCard } from '../notes/MemoCard.tsx';
 import { WalkTrail } from './WalkTrail.tsx';
 
 export type WalkDirection = 'next' | 'prev' | 'none';

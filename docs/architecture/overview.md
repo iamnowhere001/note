@@ -48,8 +48,22 @@
 | `domain/` | 纯逻辑层 | 无 React/网络/持久层依赖的领域逻辑与类型；浏览器标准 API（Blob/Storage/编解码）集中在 `transfer/` 与 `prefs/`；按子域分目录（见下表） | 同层 / design / core / sync |
 | `design/` | 单源层 | 设计令牌 `tokens.ts`、界面文案 `copy.ts`（统一出口；合并/再导出 `settingsCopy` / `copyTemplates` / `statsCopy` 等，另按区域配 `settingsSyncCopy` / `accountSecurityCopy` / `syncCopy` / `bootCopy` 等；`copyBoundary.test.ts` 守卫界面层不硬编码中文；仅懒加载视图使用的文案放 `viewLazyCopy` / `learnFigureCopy` / `settingsSyncViewCopy`，不并入首屏 `COPY`） | core（仅品牌/比较纯函数） |
 | `hooks/` | 副作用层 | `use*` React hooks：写操作、同步生命周期、快捷键、主题、快捷记录等 | store / api / domain / design / app |
-| `components/` `views/` `capture/` | 界面层 | 通用组件（含 `rich/`：`RichEditor` `RichFormatBar` `RichContent` `richDom` `richSelection`）、路由视图、快捷记录小窗界面 | 向内任意 |
+| `components/` `views/` `capture/` | 界面层 | 通用组件（根目录**禁止平铺文件**，按域归位见下方「组件目录地图」）、路由视图、快捷记录小窗界面 | 向内任意 |
 | `styles/` | 样式层 | CSS 模块，由 `styles.css` 按顺序 `@import`；`settings.css` 由 `SettingsView` 打开时按需注入（见 `docs/design/visual-system.md`「样式文件地图」） | 无 |
+
+**`components/` 组件目录地图**（根目录只允许子目录，`COMPONENT_FLAT` 守卫防回潮；新增组件放对应域或同域已存在目录）：
+
+| 子目录 | 职责 | 代表组件 |
+|---|---|---|
+| `settings/` | 设置页各分区、同步面板与设置原语 | `SettingsView` 用到的 `Settings*`、`SettingsPrimitives`（`SettingsGroup`/`SettingsRow`/`SettingsInlineConfirm`/`Switch`/`Segmented`）、`AccountSecurityPanel`、`Sync*`、`CloudflareDeploy`、`BackupImportStage`、`FlomoImportPanel` |
+| `notes/` | 首页/标签页的笔记流、输入台与卡片交互 | `MemoList` `MemoCard` `MemoMenu` `MemoEditFields` `AttachmentGrid` `EditAttachments` `Composer` `ComposerDock` `HomePageMenu` `TrashMenu` `RelatedDialogHost` `AnnotationMenuItem` `SmartPrefs` |
+| `shell/` | 应用外框、导航、搜索与全局提示 | `Sidebar` `SideNav` `TopBar` `CategoryNav` `BackTop` `NoticeBanners` `SearchOverlay` `SearchSaveForm` `SearchHighlighted` `TopicMenu` `TopicRenameDialog` `UpdateIndicator` |
+| `tags/` | 标签树、标签页与标签编辑/排序弹窗 | `TagTree` `TagAllBar` `TagPinned` `TagCrumbMenu` `TagMenu` `TagPageMenu` `TagDialog` `BatchTagDialog` `TagSortDialog` |
+| `review/` | 每日/每周回顾与批注展示 | `ReviewStage` `AnnotationEntry` `AnnotationNote` `WeeklyAnnotation` `WeeklyPickerPanel` |
+| `icons/` | 图标集合与图标包装 | `Icon` `IconDocs` `IconGlobe` |
+| `ui/` | 无业务语义的通用界面原语 | `DialogShell` `Toast` `Menu` `SelectField` `SvgIcon` `IconPicker` `ImageRemoveButton` `CompletionList` `PresetIcon` `PageSortMenu` |
+| `stats/` | 记录统计页专用组件 | `StatsHeatmap` |
+| `docs/` `rich/` `learn/` `map/` `walk/` `shortcuts/` | 知识库文档（含 `editor/`）、富文本编辑器、学习·九讲、认知地图、漫步、快捷键速查 | 各域自成一目录，页面壳在 `views/` |
 
 **`domain/` 子域**（每个模块与同目录 `*.test.ts` 成对）：
 
@@ -111,7 +125,7 @@
 
 完整命令表见 `docs/commands.md`。`verify` 依次执行：
 
-1. `verify:guards` — 源码红线：单文件 ≤ 600 行（测试豁免）、**`apps/web` 新文件 ≤ 400 行且存量 400+ 文件只许减不许增（棘轮，基线 `scripts/verify/line-budget-allow.json`）**、无 `any` / `@ts-ignore` / `skip`、无密钥、依赖方向与 **Web 分层（`WEB_LAYER`）**、**无调试残留（`NO_CONSOLE` / `NO_DEBUGGER`）**、服务端无派生表、组件/视图无裸色值、**源码无控制字符（防二进制污染）**、**文档相对链接有效且无孤儿文档（`ORPHAN_DOC`）**、**`spec-index.md` 行号与规格标题一致**。
+1. `verify:guards` — 源码红线：单文件 ≤ 600 行（测试豁免）、**`apps/web` 新文件 ≤ 400 行且存量 400+ 文件只许减不许增（棘轮，基线 `scripts/verify/line-budget-allow.json`）**、无 `any` / `@ts-ignore` / `skip`、无密钥、依赖方向与 **Web 分层（`WEB_LAYER`）**、**组件根目录无平铺（`COMPONENT_FLAT`）**、**无调试残留（`NO_CONSOLE` / `NO_DEBUGGER`）**、服务端无派生表、组件/视图无裸色值、**源码无控制字符（防二进制污染）**、**文档相对链接有效且无孤儿文档（`ORPHAN_DOC`）**、**`spec-index.md` 行号与规格标题一致**。
 2. 并行：`test:selfhost` / `test:release` / `test:verify` / `test:close-card` / `test:hooks` / `test:metrics` / `test:docs-facts`（各脚本纯函数单测）、`test:coverage`（v8 覆盖率阈值：core 与 web domain）、`check`（Turbo：7 个包 `typecheck` + 单测 + oxlint，含 `tokens` / `copy` / `copyBoundary` 体验守卫）、`test:sync`（Worker × 同步引擎集成收敛）、`test:contract`（LocalDb TS/WASM 与 Rust 契约，无 cargo 时 Rust 部分明确跳过）、`build`（Web / Worker 构建）。
 3. `verify:budget` — 按 `dist/manifest.json` 的入口静态闭包统计首屏 JS gzip ≤ 240KB、CSS ≤ 30KB（懒加载分块单列参考；2026-12-24 为文档模块调高阈值，原 200KB/15KB）。
 4. `verify:docs-facts` — 文档事实：ADR 编号/索引/范围一致、任务卡索引与文件一一对应（活区 ≤ 3）、文档写死的首屏体积与实测一致、活文档体量上限。

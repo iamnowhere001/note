@@ -2,7 +2,7 @@
  *  额外按钮（如输入台的时间胶囊）通过 children 追加在 @ 之后。 */
 import type { ReactNode } from 'react';
 import { COPY } from '../../design/copy.ts';
-import { IconAt, IconBulletList, IconFormat, IconImage, IconOrderedList } from '../Icon.tsx';
+import { IconAt, IconBulletList, IconFormat, IconImage, IconOrderedList } from '../icons/Icon.tsx';
 import type { FormatCommand, FormatState } from './richSelection.ts';
 
 interface Props {
