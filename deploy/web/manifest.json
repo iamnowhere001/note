@@ -1,118 +1,336 @@
 {
-  "_AnnotationEntry-T1soINsT.js": {
-    "file": "chunks/AnnotationEntry-T1soINsT.js",
+  "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/bash.js": {
+    "file": "chunks/bash-BwaX_4wh.js",
+    "name": "bash",
+    "src": "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/bash.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/c.js": {
+    "file": "chunks/c-9Uu1V0WS.js",
+    "name": "c",
+    "src": "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/c.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/cpp.js": {
+    "file": "chunks/cpp-DODw6qAs.js",
+    "name": "cpp",
+    "src": "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/cpp.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/csharp.js": {
+    "file": "chunks/csharp-Bw2uFYFs.js",
+    "name": "csharp",
+    "src": "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/csharp.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/css.js": {
+    "file": "chunks/css-D8rL8amo.js",
+    "name": "css",
+    "src": "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/css.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/diff.js": {
+    "file": "chunks/diff-BhdZizse.js",
+    "name": "diff",
+    "src": "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/diff.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/go.js": {
+    "file": "chunks/go-UQtpkr2G.js",
+    "name": "go",
+    "src": "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/go.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/java.js": {
+    "file": "chunks/java-DjwoY9lJ.js",
+    "name": "java",
+    "src": "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/java.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/javascript.js": {
+    "file": "chunks/javascript-CTHhV-aZ.js",
+    "name": "javascript",
+    "src": "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/javascript.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/json.js": {
+    "file": "chunks/json-PmyKWHmm.js",
+    "name": "json",
+    "src": "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/json.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/kotlin.js": {
+    "file": "chunks/kotlin-Dq6skcRW.js",
+    "name": "kotlin",
+    "src": "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/kotlin.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/markdown.js": {
+    "file": "chunks/markdown-C2iQbAwc.js",
+    "name": "markdown",
+    "src": "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/markdown.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/php.js": {
+    "file": "chunks/php-BXI-twtR.js",
+    "name": "php",
+    "src": "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/php.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/python.js": {
+    "file": "chunks/python-C1IL92T3.js",
+    "name": "python",
+    "src": "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/python.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/ruby.js": {
+    "file": "chunks/ruby-0Wz5BkAL.js",
+    "name": "ruby",
+    "src": "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/ruby.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/rust.js": {
+    "file": "chunks/rust-BMJxDyt9.js",
+    "name": "rust",
+    "src": "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/rust.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/sql.js": {
+    "file": "chunks/sql-D2ykYgl6.js",
+    "name": "sql",
+    "src": "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/sql.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/swift.js": {
+    "file": "chunks/swift-CG8lgByS.js",
+    "name": "swift",
+    "src": "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/swift.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/typescript.js": {
+    "file": "chunks/typescript-Bcg45vwD.js",
+    "name": "typescript",
+    "src": "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/typescript.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/xml.js": {
+    "file": "chunks/xml-COl5yFSC.js",
+    "name": "xml",
+    "src": "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/xml.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/yaml.js": {
+    "file": "chunks/yaml-Cd-ZjWvb.js",
+    "name": "yaml",
+    "src": "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/yaml.js",
+    "isDynamicEntry": true
+  },
+  "_AnnotationEntry-BjOkYdb0.js": {
+    "file": "chunks/AnnotationEntry-BjOkYdb0.js",
     "name": "AnnotationEntry",
     "imports": [
-      "_rolldown-runtime-DRW34idl.js",
+      "_rolldown-runtime-BLXQ4ufn.js",
       "index.html",
-      "_annotation-CYm5wBHv.js",
-      "_useLlm-BAvyb3WO.js"
+      "_annotation-CnJXdhDW.js",
+      "_useLlm-YCh5Z1HM.js"
     ],
     "dynamicImports": [
-      "_AnnotationNote-Dr01t5cT.js"
+      "_AnnotationNote-jGbhr7Yb.js"
     ]
   },
-  "_AnnotationNote-Dr01t5cT.js": {
-    "file": "chunks/AnnotationNote-Dr01t5cT.js",
+  "_AnnotationNote-jGbhr7Yb.js": {
+    "file": "chunks/AnnotationNote-jGbhr7Yb.js",
     "name": "AnnotationNote",
     "imports": [
-      "_rolldown-runtime-DRW34idl.js",
+      "_rolldown-runtime-BLXQ4ufn.js",
       "index.html",
-      "_llm-DcEk92sM.js",
-      "_annotation-CYm5wBHv.js",
-      "_llmPrefs-C7FVNr5E.js",
-      "_useLlm-BAvyb3WO.js"
-    ],
-    "css": [
-      "assets/annotation-as084Hxu.css"
+      "_llm-DfKOTLEa.js",
+      "_annotation-CnJXdhDW.js",
+      "_annotation-Ckh-5Dkt.js",
+      "_useLlm-YCh5Z1HM.js"
     ]
   },
-  "_SelectField-BKzG-1LR.js": {
-    "file": "chunks/SelectField-BKzG-1LR.js",
+  "_IconPicker-B5z97y84.js": {
+    "file": "chunks/IconPicker-B5z97y84.js",
+    "name": "IconPicker",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_Markdown-C4_FUl1o.js": {
+    "file": "chunks/Markdown-C4_FUl1o.js",
+    "name": "Markdown",
+    "imports": [
+      "_rolldown-runtime-BLXQ4ufn.js",
+      "index.html",
+      "_markdown-1826WHdk.js"
+    ],
+    "dynamicImports": [
+      "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/bash.js",
+      "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/c.js",
+      "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/cpp.js",
+      "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/csharp.js",
+      "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/css.js",
+      "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/diff.js",
+      "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/go.js",
+      "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/java.js",
+      "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/javascript.js",
+      "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/json.js",
+      "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/kotlin.js",
+      "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/markdown.js",
+      "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/php.js",
+      "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/python.js",
+      "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/ruby.js",
+      "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/rust.js",
+      "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/sql.js",
+      "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/swift.js",
+      "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/typescript.js",
+      "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/xml.js",
+      "../../node_modules/.pnpm/highlight.js@11.13.0/node_modules/highlight.js/es/languages/yaml.js"
+    ]
+  },
+  "_SelectField-Dx5uM-bT.js": {
+    "file": "chunks/SelectField-Dx5uM-bT.js",
     "name": "SelectField",
     "imports": [
       "index.html"
     ]
   },
-  "_annotation-CYm5wBHv.js": {
-    "file": "chunks/annotation-CYm5wBHv.js",
+  "_annotation-Ckh-5Dkt.js": {
+    "file": "chunks/annotation-Ckh-5Dkt.js",
     "name": "annotation",
     "imports": [
-      "_rolldown-runtime-DRW34idl.js",
-      "index.html"
+      "index.html",
+      "_llmPrefs-DmoUR6kx.js"
+    ],
+    "css": [
+      "assets/annotation-as084Hxu.css"
+    ]
+  },
+  "_annotation-CnJXdhDW.js": {
+    "file": "chunks/annotation-CnJXdhDW.js",
+    "name": "annotation",
+    "imports": [
+      "_rolldown-runtime-BLXQ4ufn.js",
+      "index.html",
+      "_text-BwtAAks9.js"
     ]
   },
   "_annotation-as084Hxu.css": {
     "file": "assets/annotation-as084Hxu.css",
     "src": "_annotation-as084Hxu.css"
   },
-  "_events-BTu1-zWP.js": {
-    "file": "chunks/events-BTu1-zWP.js",
+  "_catalog-DYKriUV3.js": {
+    "file": "chunks/catalog-DYKriUV3.js",
+    "name": "catalog",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_docs-BwxKNA9N.css": {
+    "file": "assets/docs-BwxKNA9N.css",
+    "src": "_docs-BwxKNA9N.css"
+  },
+  "_events-Cz6zQAZr.js": {
+    "file": "chunks/events-Cz6zQAZr.js",
     "name": "events",
     "imports": [
       "index.html"
     ]
   },
-  "_llm-DcEk92sM.js": {
-    "file": "chunks/llm-DcEk92sM.js",
+  "_llm-DfKOTLEa.js": {
+    "file": "chunks/llm-DfKOTLEa.js",
     "name": "llm",
     "imports": [
       "index.html",
-      "_annotation-CYm5wBHv.js",
-      "_related-Dl84S1VC.js",
-      "_llmPrefs-C7FVNr5E.js"
+      "_annotation-CnJXdhDW.js",
+      "_text-BwtAAks9.js",
+      "_related-BLKgCpvs.js",
+      "_llmPrefs-DmoUR6kx.js"
     ]
   },
-  "_llmPrefs-C7FVNr5E.js": {
-    "file": "chunks/llmPrefs-C7FVNr5E.js",
+  "_llmPrefs-DmoUR6kx.js": {
+    "file": "chunks/llmPrefs-DmoUR6kx.js",
     "name": "llmPrefs",
     "imports": [
       "index.html"
     ]
   },
-  "_page-B247sLnw.css": {
-    "file": "assets/page-B247sLnw.css",
-    "src": "_page-B247sLnw.css"
+  "_markdown-1826WHdk.js": {
+    "file": "chunks/markdown-1826WHdk.js",
+    "name": "markdown"
   },
-  "_related-Dl84S1VC.js": {
-    "file": "chunks/related-Dl84S1VC.js",
-    "name": "related"
+  "_page-B9qtxbcK.css": {
+    "file": "assets/page-B9qtxbcK.css",
+    "src": "_page-B9qtxbcK.css"
   },
-  "_related-noUUbx2Y.js": {
-    "file": "chunks/related-noUUbx2Y.js",
+  "_related-BLKgCpvs.js": {
+    "file": "chunks/related-BLKgCpvs.js",
     "name": "related",
     "imports": [
-      "_related-Dl84S1VC.js",
       "index.html"
     ]
   },
-  "_rolldown-runtime-DRW34idl.js": {
-    "file": "chunks/rolldown-runtime-DRW34idl.js",
+  "_related-DEMDJp6I.js": {
+    "file": "chunks/related-DEMDJp6I.js",
+    "name": "related",
+    "imports": [
+      "_related-BLKgCpvs.js",
+      "index.html"
+    ]
+  },
+  "_releaseNotes-C2j3Dmro.js": {
+    "file": "chunks/releaseNotes-C2j3Dmro.js",
+    "name": "releaseNotes",
+    "imports": [
+      "_text-BwtAAks9.js"
+    ]
+  },
+  "_rolldown-runtime-BLXQ4ufn.js": {
+    "file": "chunks/rolldown-runtime-BLXQ4ufn.js",
     "name": "rolldown-runtime"
   },
-  "_useLlm-BAvyb3WO.js": {
-    "file": "chunks/useLlm-BAvyb3WO.js",
+  "_text-BwtAAks9.js": {
+    "file": "chunks/text-BwtAAks9.js",
+    "name": "text"
+  },
+  "_useDocsStore-I6WezE2M.js": {
+    "file": "chunks/useDocsStore-I6WezE2M.js",
+    "name": "useDocsStore",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_useInlineConfirm-DRXGTpXS.js": {
+    "file": "chunks/useInlineConfirm-DRXGTpXS.js",
+    "name": "useInlineConfirm",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_useLlm-YCh5Z1HM.js": {
+    "file": "chunks/useLlm-YCh5Z1HM.js",
     "name": "useLlm",
     "imports": [
       "index.html",
-      "_llmPrefs-C7FVNr5E.js"
+      "_llmPrefs-DmoUR6kx.js"
     ]
   },
-  "_viewLazyCopy-GwZh1HoM.js": {
-    "file": "chunks/viewLazyCopy-GwZh1HoM.js",
+  "_viewLazyCopy-CmvXXMyN.js": {
+    "file": "chunks/viewLazyCopy-CmvXXMyN.js",
     "name": "viewLazyCopy"
   },
   "_views-CGD91GlM.css": {
     "file": "assets/views-CGD91GlM.css",
     "src": "_views-CGD91GlM.css"
   },
-  "_walkSession-BBolyu1L.js": {
-    "file": "chunks/walkSession-BBolyu1L.js",
+  "_walkSession-yWfzyzZ4.js": {
+    "file": "chunks/walkSession-yWfzyzZ4.js",
     "name": "walkSession",
     "imports": [
       "index.html",
-      "_related-Dl84S1VC.js",
-      "_related-noUUbx2Y.js"
+      "_related-BLKgCpvs.js",
+      "_related-DEMDJp6I.js"
     ]
   },
   "_zip-RtPRMzJj.js": {
@@ -120,12 +338,12 @@
     "name": "zip"
   },
   "index.html": {
-    "file": "assets/index-DBVjwYjk.js",
+    "file": "assets/index-BfnPvrBj.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
     "imports": [
-      "_rolldown-runtime-DRW34idl.js"
+      "_rolldown-runtime-BLXQ4ufn.js"
     ],
     "dynamicImports": [
       "src/views/StatsView.tsx",
@@ -139,49 +357,137 @@
       "src/views/CapsulesView.tsx",
       "src/views/OnThisDayView.tsx",
       "src/views/ConflictView.tsx",
-      "src/components/TagDialog.tsx",
+      "src/components/tags/TagDialog.tsx",
       "src/views/HistoryDialog.tsx",
       "src/views/RelatedDialog.tsx",
+      "src/views/DocsView.tsx",
       "src/views/SettingsView.tsx",
+      "src/components/shell/UpdateIndicator.tsx",
       "src/domain/transfer/image-process.ts",
-      "src/components/AnnotationMenuItem.tsx",
-      "_AnnotationNote-Dr01t5cT.js",
-      "_AnnotationEntry-T1soINsT.js",
+      "src/components/notes/AnnotationMenuItem.tsx",
+      "_AnnotationNote-jGbhr7Yb.js",
+      "_AnnotationEntry-BjOkYdb0.js",
+      "src/store/store.ts",
+      "src/store/mirror-docs.ts",
       "src/domain/transfer/export.ts",
       "src/domain/transfer/backupImport.ts",
       "src/domain/transfer/flomo.ts",
-      "_annotation-CYm5wBHv.js"
+      "_annotation-CnJXdhDW.js"
     ],
     "css": [
-      "assets/index-DbFIe2Cx.css"
+      "assets/index-t5pPAiNE.css"
     ],
     "assets": [
-      "assets/sqlite-worker-CJjWS4t9.js"
+      "assets/sqlite-worker-BBtBkXpA.js"
     ]
   },
-  "src/components/AnnotationMenuItem.tsx": {
-    "file": "chunks/AnnotationMenuItem-_e3vJ4L1.js",
+  "src/components/docs/DocPage.tsx": {
+    "file": "chunks/DocPage-8Iy78TKl.js",
+    "name": "DocPage",
+    "src": "src/components/docs/DocPage.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "_markdown-1826WHdk.js",
+      "src/views/DocsView.tsx",
+      "_useDocsStore-I6WezE2M.js",
+      "src/components/docs/KbPage.tsx",
+      "_catalog-DYKriUV3.js",
+      "_IconPicker-B5z97y84.js",
+      "_Markdown-C4_FUl1o.js"
+    ],
+    "dynamicImports": [
+      "src/components/docs/editor/DocEditor.tsx"
+    ]
+  },
+  "src/components/docs/KbPage.tsx": {
+    "file": "chunks/KbPage-DUSXT5Py.js",
+    "name": "KbPage",
+    "src": "src/components/docs/KbPage.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "src/views/DocsView.tsx",
+      "_markdown-1826WHdk.js"
+    ],
+    "dynamicImports": [
+      "src/components/docs/DocPage.tsx"
+    ]
+  },
+  "src/components/docs/editor/DocEditor.tsx": {
+    "file": "chunks/DocEditor-Mcmo5tFy.js",
+    "name": "DocEditor",
+    "src": "src/components/docs/editor/DocEditor.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "_markdown-1826WHdk.js",
+      "src/components/docs/DocPage.tsx",
+      "_useDocsStore-I6WezE2M.js",
+      "_Markdown-C4_FUl1o.js",
+      "src/components/docs/KbPage.tsx"
+    ],
+    "dynamicImports": [
+      "src/domain/transfer/image-process.ts"
+    ]
+  },
+  "src/components/notes/AnnotationMenuItem.tsx": {
+    "file": "chunks/AnnotationMenuItem-5aGwwY6-.js",
     "name": "AnnotationMenuItem",
-    "src": "src/components/AnnotationMenuItem.tsx",
+    "src": "src/components/notes/AnnotationMenuItem.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_annotation-CYm5wBHv.js",
-      "_useLlm-BAvyb3WO.js"
+      "_annotation-CnJXdhDW.js",
+      "_useLlm-YCh5Z1HM.js"
     ]
   },
-  "src/components/TagDialog.tsx": {
-    "file": "chunks/TagDialog-DtwGug1x.js",
-    "name": "TagDialog",
-    "src": "src/components/TagDialog.tsx",
+  "src/components/shell/UpdateIndicator.tsx": {
+    "file": "chunks/UpdateIndicator-BnoMw6Ce.js",
+    "name": "UpdateIndicator",
+    "src": "src/components/shell/UpdateIndicator.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_SelectField-BKzG-1LR.js"
+      "_releaseNotes-C2j3Dmro.js"
+    ]
+  },
+  "src/components/stats/echartsCore.ts": {
+    "file": "chunks/echartsCore-D7jwKn5g.js",
+    "name": "echartsCore",
+    "src": "src/components/stats/echartsCore.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime-BLXQ4ufn.js"
+    ]
+  },
+  "src/components/tags/TagDialog.tsx": {
+    "file": "chunks/TagDialog-DcGB5tjU.js",
+    "name": "TagDialog",
+    "src": "src/components/tags/TagDialog.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "_IconPicker-B5z97y84.js",
+      "_SelectField-Dx5uM-bT.js"
+    ]
+  },
+  "src/components/tools/ToolPage.tsx": {
+    "file": "chunks/ToolPage-weaVdPiH.js",
+    "name": "ToolPage",
+    "src": "src/components/tools/ToolPage.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_Markdown-C4_FUl1o.js",
+      "index.html",
+      "src/views/LearnView.tsx"
+    ],
+    "css": [
+      "assets/docs-BwxKNA9N.css"
     ]
   },
   "src/domain/transfer/backupImport.ts": {
-    "file": "chunks/backupImport-DH1w7HxB.js",
+    "file": "chunks/backupImport-BG7uv7dA.js",
     "name": "backupImport",
     "src": "src/domain/transfer/backupImport.ts",
     "isDynamicEntry": true,
@@ -191,7 +497,7 @@
     ]
   },
   "src/domain/transfer/export.ts": {
-    "file": "chunks/export-Kd3oRGfZ.js",
+    "file": "chunks/export-vMzB7KNS.js",
     "name": "export",
     "src": "src/domain/transfer/export.ts",
     "isDynamicEntry": true,
@@ -201,7 +507,7 @@
     ]
   },
   "src/domain/transfer/flomo.ts": {
-    "file": "chunks/flomo-Mbe0o2yl.js",
+    "file": "chunks/flomo-1kguYNdB.js",
     "name": "flomo",
     "src": "src/domain/transfer/flomo.ts",
     "isDynamicEntry": true,
@@ -211,9 +517,27 @@
     ]
   },
   "src/domain/transfer/image-process.ts": {
-    "file": "chunks/image-process-BYhtAklC.js",
+    "file": "chunks/image-process-C-VbMaNp.js",
     "name": "image-process",
     "src": "src/domain/transfer/image-process.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html"
+    ]
+  },
+  "src/store/mirror-docs.ts": {
+    "file": "chunks/mirror-docs-CWtY2DMG.js",
+    "name": "mirror-docs",
+    "src": "src/store/mirror-docs.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html"
+    ]
+  },
+  "src/store/store.ts": {
+    "file": "chunks/store-tqEWvwJP.js",
+    "name": "store",
+    "src": "src/store/store.ts",
     "isDynamicEntry": true,
     "imports": [
       "index.html"
@@ -224,7 +548,7 @@
     "src": "src/styles/tagsort.css"
   },
   "src/views/CapsulesView.tsx": {
-    "file": "chunks/CapsulesView-B31azuE1.js",
+    "file": "chunks/CapsulesView-C_sOWNAT.js",
     "name": "CapsulesView",
     "src": "src/views/CapsulesView.tsx",
     "isDynamicEntry": true,
@@ -232,41 +556,60 @@
       "index.html"
     ],
     "css": [
-      "assets/page-B247sLnw.css"
+      "assets/page-B9qtxbcK.css"
     ]
   },
   "src/views/CognitiveMapView.tsx": {
-    "file": "chunks/CognitiveMapView-CIHiyk71.js",
+    "file": "chunks/CognitiveMapView-BwAB2rTg.js",
     "name": "CognitiveMapView",
     "src": "src/views/CognitiveMapView.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_llm-DcEk92sM.js",
-      "_walkSession-BBolyu1L.js",
-      "_llmPrefs-C7FVNr5E.js",
-      "_useLlm-BAvyb3WO.js"
+      "_llm-DfKOTLEa.js",
+      "_walkSession-yWfzyzZ4.js",
+      "_llmPrefs-DmoUR6kx.js",
+      "_useLlm-YCh5Z1HM.js",
+      "_viewLazyCopy-CmvXXMyN.js"
     ],
     "css": [
       "assets/CognitiveMapView-DCMSx9l9.css",
-      "assets/page-B247sLnw.css"
+      "assets/page-B9qtxbcK.css"
     ]
   },
   "src/views/ConflictView.tsx": {
-    "file": "chunks/ConflictView-8KJU8N4U.js",
+    "file": "chunks/ConflictView-CKxhys4E.js",
     "name": "ConflictView",
     "src": "src/views/ConflictView.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_viewLazyCopy-GwZh1HoM.js"
+      "_viewLazyCopy-CmvXXMyN.js"
     ],
     "css": [
-      "assets/page-B247sLnw.css"
+      "assets/page-B9qtxbcK.css"
+    ]
+  },
+  "src/views/DocsView.tsx": {
+    "file": "chunks/DocsView-gNtqRHuy.js",
+    "name": "DocsView",
+    "src": "src/views/DocsView.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "index.html",
+      "_markdown-1826WHdk.js",
+      "_useDocsStore-I6WezE2M.js",
+      "_IconPicker-B5z97y84.js"
+    ],
+    "dynamicImports": [
+      "src/components/docs/KbPage.tsx"
+    ],
+    "css": [
+      "assets/docs-BwxKNA9N.css"
     ]
   },
   "src/views/HistoryDialog.tsx": {
-    "file": "chunks/HistoryDialog-CclSmDWf.js",
+    "file": "chunks/HistoryDialog-DXP8Aafj.js",
     "name": "HistoryDialog",
     "src": "src/views/HistoryDialog.tsx",
     "isDynamicEntry": true,
@@ -274,27 +617,31 @@
       "index.html"
     ],
     "css": [
-      "assets/page-B247sLnw.css"
+      "assets/page-B9qtxbcK.css"
     ]
   },
   "src/views/LearnView.tsx": {
-    "file": "chunks/LearnView-Cfa8I6Q9.js",
+    "file": "chunks/LearnView-DqZLtt5x.js",
     "name": "LearnView",
     "src": "src/views/LearnView.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_related-Dl84S1VC.js",
-      "_related-noUUbx2Y.js",
-      "_events-BTu1-zWP.js"
+      "_viewLazyCopy-CmvXXMyN.js",
+      "_related-BLKgCpvs.js",
+      "_related-DEMDJp6I.js",
+      "_events-Cz6zQAZr.js"
+    ],
+    "dynamicImports": [
+      "src/components/tools/ToolPage.tsx"
     ],
     "css": [
-      "assets/LearnView-B_BlDXP-.css",
-      "assets/page-B247sLnw.css"
+      "assets/LearnView-BdUP6hxV.css",
+      "assets/page-B9qtxbcK.css"
     ]
   },
   "src/views/OnThisDayView.tsx": {
-    "file": "chunks/OnThisDayView-DEliNFrQ.js",
+    "file": "chunks/OnThisDayView-DwErvIg3.js",
     "name": "OnThisDayView",
     "src": "src/views/OnThisDayView.tsx",
     "isDynamicEntry": true,
@@ -302,139 +649,152 @@
       "index.html"
     ],
     "css": [
-      "assets/page-B247sLnw.css"
+      "assets/page-B9qtxbcK.css"
     ]
   },
   "src/views/RandomView.tsx": {
-    "file": "chunks/RandomView-DPIwy5B3.js",
+    "file": "chunks/RandomView-DtxilOmu.js",
     "name": "RandomView",
     "src": "src/views/RandomView.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_SelectField-BKzG-1LR.js",
-      "_walkSession-BBolyu1L.js",
-      "_AnnotationNote-Dr01t5cT.js",
-      "_events-BTu1-zWP.js"
+      "_SelectField-Dx5uM-bT.js",
+      "_text-BwtAAks9.js",
+      "_walkSession-yWfzyzZ4.js",
+      "_AnnotationNote-jGbhr7Yb.js",
+      "_events-Cz6zQAZr.js",
+      "_viewLazyCopy-CmvXXMyN.js"
     ],
     "css": [
-      "assets/RandomView-CnLfSoEj.css",
-      "assets/page-B247sLnw.css"
+      "assets/RandomView-Bmmqo2Mg.css",
+      "assets/page-B9qtxbcK.css"
     ]
   },
   "src/views/RelatedDialog.tsx": {
-    "file": "chunks/RelatedDialog-42T97n3M.js",
+    "file": "chunks/RelatedDialog-BSCLvdYg.js",
     "name": "RelatedDialog",
     "src": "src/views/RelatedDialog.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_annotation-CYm5wBHv.js",
-      "_related-noUUbx2Y.js",
-      "_useLlm-BAvyb3WO.js"
+      "_annotation-CnJXdhDW.js",
+      "_related-DEMDJp6I.js",
+      "_useLlm-YCh5Z1HM.js"
     ],
     "dynamicImports": [
-      "_AnnotationNote-Dr01t5cT.js"
+      "_AnnotationNote-jGbhr7Yb.js"
     ]
   },
   "src/views/ReviewView.tsx": {
-    "file": "chunks/ReviewView-ohCRCpJl.js",
+    "file": "chunks/ReviewView-aEfBjLjF.js",
     "name": "ReviewView",
     "src": "src/views/ReviewView.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_AnnotationEntry-T1soINsT.js",
-      "_annotation-CYm5wBHv.js",
-      "_llmPrefs-C7FVNr5E.js",
-      "_events-BTu1-zWP.js"
+      "_AnnotationEntry-BjOkYdb0.js",
+      "_annotation-CnJXdhDW.js",
+      "_llmPrefs-DmoUR6kx.js",
+      "_text-BwtAAks9.js",
+      "_events-Cz6zQAZr.js",
+      "_viewLazyCopy-CmvXXMyN.js"
     ],
     "css": [
       "assets/views-CGD91GlM.css",
-      "assets/page-B247sLnw.css"
+      "assets/page-B9qtxbcK.css"
     ]
   },
   "src/views/SettingsView.tsx": {
-    "file": "chunks/SettingsView-aBOJVmD1.js",
+    "file": "chunks/SettingsView-BmNeOpKG.js",
     "name": "SettingsView",
     "src": "src/views/SettingsView.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_SelectField-BKzG-1LR.js",
-      "_related-noUUbx2Y.js",
-      "_llm-DcEk92sM.js",
-      "_llmPrefs-C7FVNr5E.js"
+      "_useInlineConfirm-DRXGTpXS.js",
+      "_SelectField-Dx5uM-bT.js",
+      "_releaseNotes-C2j3Dmro.js",
+      "_text-BwtAAks9.js",
+      "_catalog-DYKriUV3.js",
+      "_llm-DfKOTLEa.js",
+      "_llmPrefs-DmoUR6kx.js",
+      "_related-DEMDJp6I.js",
+      "_zip-RtPRMzJj.js"
     ],
     "css": [
-      "assets/page-B247sLnw.css"
+      "assets/page-B9qtxbcK.css"
     ]
   },
   "src/views/StatsView.tsx": {
-    "file": "chunks/StatsView-hGnPJYhD.js",
+    "file": "chunks/StatsView-fkLPOVXE.js",
     "name": "StatsView",
     "src": "src/views/StatsView.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_rolldown-runtime-DRW34idl.js",
       "index.html",
-      "_viewLazyCopy-GwZh1HoM.js",
-      "_events-BTu1-zWP.js"
+      "_viewLazyCopy-CmvXXMyN.js",
+      "_events-Cz6zQAZr.js"
+    ],
+    "dynamicImports": [
+      "src/components/stats/echartsCore.ts"
     ],
     "css": [
-      "assets/StatsView-DHTj4yql.css",
+      "assets/StatsView-dgrkuhCf.css",
       "assets/views-CGD91GlM.css",
-      "assets/page-B247sLnw.css"
+      "assets/page-B9qtxbcK.css"
     ]
   },
   "src/views/TopicView.tsx": {
-    "file": "chunks/TopicView-hhWjjgI4.js",
+    "file": "chunks/TopicView-CDzuflQv.js",
     "name": "TopicView",
     "src": "src/views/TopicView.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_viewLazyCopy-GwZh1HoM.js"
+      "_viewLazyCopy-CmvXXMyN.js"
     ],
     "css": [
-      "assets/page-B247sLnw.css"
+      "assets/page-B9qtxbcK.css"
     ]
   },
   "src/views/TrashView.tsx": {
-    "file": "chunks/TrashView-Bf-ZPl8Q.js",
+    "file": "chunks/TrashView-C4q-Z8yr.js",
     "name": "TrashView",
     "src": "src/views/TrashView.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "index.html"
+      "index.html",
+      "_markdown-1826WHdk.js",
+      "_useDocsStore-I6WezE2M.js",
+      "_useInlineConfirm-DRXGTpXS.js"
     ],
     "css": [
       "assets/views-CGD91GlM.css",
-      "assets/page-B247sLnw.css"
+      "assets/page-B9qtxbcK.css"
     ]
   },
   "src/views/WeeklyView.tsx": {
-    "file": "chunks/WeeklyView-DTEml08C.js",
+    "file": "chunks/WeeklyView-CFwIjkS5.js",
     "name": "WeeklyView",
     "src": "src/views/WeeklyView.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_viewLazyCopy-GwZh1HoM.js",
-      "_llm-DcEk92sM.js",
-      "_llmPrefs-C7FVNr5E.js",
-      "_useLlm-BAvyb3WO.js",
-      "_events-BTu1-zWP.js"
+      "_viewLazyCopy-CmvXXMyN.js",
+      "_llm-DfKOTLEa.js",
+      "_annotation-Ckh-5Dkt.js",
+      "_useLlm-YCh5Z1HM.js",
+      "_events-Cz6zQAZr.js"
     ],
     "css": [
-      "assets/annotation-as084Hxu.css",
       "assets/views-CGD91GlM.css",
-      "assets/page-B247sLnw.css"
+      "assets/page-B9qtxbcK.css"
     ]
   },
-  "_worker_assets/sqlite-worker-CJjWS4t9.js": {
+  "_worker_assets/sqlite-worker-BBtBkXpA.js": {
     "src": "src/store/sqlite-worker.ts",
-    "file": "assets/sqlite-worker-CJjWS4t9.js",
+    "file": "assets/sqlite-worker-BBtBkXpA.js",
     "isWorkerEntry": true,
     "name": "sqlite-worker",
     "isDynamicEntry": false,

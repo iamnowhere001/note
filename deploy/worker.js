@@ -1494,6 +1494,12 @@ function graphemeLength(text) {
 __name(graphemeLength, "graphemeLength");
 var HARD_LENGTH_LIMIT = 1e4;
 
+// ../../packages/core/src/schemas.ts
+var MAX_PUSH_LIMIT = 50;
+var MAX_PULL_LIMIT = 100;
+var SYNC_ENTITY_TYPES = ["note", "setting", "kb", "doc"];
+var DEFAULT_SYNC_ENTITIES = ["note", "setting"];
+
 // ../../node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/classic/external.js
 var external_exports = {};
 __export(external_exports, {
@@ -21872,10 +21878,153 @@ function date4(params) {
 }
 __name(date4, "date");
 
-// ../../packages/core/src/schemas.ts
-var MAX_PUSH_LIMIT = 50;
-var MAX_PULL_LIMIT = 100;
-var uuidSchema = external_exports.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, "\u9700\u8981 UUID");
+// ../../packages/core/src/doc-constants.ts
+var DOC_LIMITS = {
+  kbTitle: 120,
+  kbDescription: 500,
+  docTitle: 200,
+  docContent: 1e5,
+  docContentWarnAt: 8e4,
+  attachmentIds: 30,
+  treeDepth: 8,
+  pushTextWeight: 2e5,
+  pullPageBytes: 512 * 1024,
+  historyCount: 30,
+  historyBytes: 2 * 1024 * 1024,
+  pasteHtmlBytes: 2 * 1024 * 1024,
+  pasteImageBytes: 5 * 1024 * 1024,
+  pasteImageCount: 20,
+  pasteImageTotalBytes: 20 * 1024 * 1024
+};
+var DOC_ICONS = [
+  // 书册与记录
+  "\u{1F4D8}",
+  "\u{1F4D7}",
+  "\u{1F4D9}",
+  "\u{1F4D5}",
+  "\u{1F4D2}",
+  "\u{1F4D3}",
+  "\u{1F4D4}",
+  "\u{1F4DA}",
+  "\u{1F4D6}",
+  "\u{1F4DD}",
+  "\u{1F5D2}",
+  "\u{1F4CE}",
+  // 归档与标记
+  "\u{1F4CC}",
+  "\u{1F516}",
+  "\u{1F4C1}",
+  "\u{1F4C2}",
+  "\u{1F5C2}",
+  "\u{1F3F7}",
+  "\u{1F9E9}",
+  // 思考与创作
+  "\u{1F9E0}",
+  "\u{1F4A1}",
+  "\u270D\uFE0F",
+  "\u{1F52D}",
+  "\u{1F9EA}",
+  "\u{1F527}",
+  "\u{1F3A8}",
+  "\u{1F4AC}",
+  // 自然与灵感
+  "\u{1F331}",
+  "\u{1F33F}",
+  "\u{1F340}",
+  "\u{1F338}",
+  "\u{1F319}",
+  "\u2B50",
+  "\u{1F525}",
+  "\u26A1",
+  // 目标与生活
+  "\u{1F3AF}",
+  "\u{1F9ED}",
+  "\u2705",
+  "\u{1F4E5}",
+  "\u2764\uFE0F",
+  "\u{1F4BC}",
+  "\u{1F4B0}",
+  "\u{1F4C5}",
+  "\u{1F3E0}",
+  "\u2708\uFE0F",
+  "\u{1F393}",
+  "\u{1F4C8}",
+  // 安全
+  "\u{1F512}"
+];
+
+// ../../packages/core/src/uuid-schema.ts
+var uuidSchema = external_exports.string().refine(isUuid, { message: "\u9700\u8981 UUID" });
+
+// ../../packages/core/src/docs.ts
+var docIconSchema = external_exports.enum(DOC_ICONS);
+var nonNegInt = external_exports.number().int().nonnegative();
+var nullableTimestamp = nonNegInt.nullable();
+var boundedText = /* @__PURE__ */ __name((max, label) => external_exports.string().refine((s) => s.length <= max, { message: `${label}\u6700\u591A ${max} \u7801\u5143` }), "boundedText");
+var kbPutPayloadSchema = external_exports.object({
+  title: boundedText(DOC_LIMITS.kbTitle, "\u77E5\u8BC6\u5E93\u540D\u79F0").min(1),
+  description: boundedText(DOC_LIMITS.kbDescription, "\u77E5\u8BC6\u5E93\u63CF\u8FF0"),
+  icon: docIconSchema.nullable(),
+  sortOrder: nonNegInt,
+  pinned: external_exports.boolean(),
+  createdAt: nonNegInt,
+  deletedAt: nullableTimestamp
+});
+var docPutPayloadSchema = external_exports.object({
+  kbId: uuidSchema,
+  parentId: uuidSchema.nullable(),
+  title: boundedText(DOC_LIMITS.docTitle, "\u6587\u6863\u6807\u9898"),
+  content: boundedText(DOC_LIMITS.docContent, "\u6587\u6863\u6B63\u6587"),
+  icon: docIconSchema.nullable(),
+  sortOrder: nonNegInt,
+  pinned: external_exports.boolean(),
+  createdAt: nonNegInt,
+  deletedAt: nullableTimestamp,
+  conflictOf: uuidSchema.nullable(),
+  attachmentIds: external_exports.array(uuidSchema).max(DOC_LIMITS.attachmentIds)
+});
+var kbPutMutationSchema = external_exports.object({
+  mutationId: uuidSchema,
+  type: external_exports.literal("kb.put"),
+  kbId: uuidSchema,
+  baseRev: nonNegInt,
+  editSeq: nonNegInt.optional(),
+  payload: kbPutPayloadSchema,
+  clientAt: nonNegInt.optional()
+});
+var kbDeleteMutationSchema = external_exports.object({
+  mutationId: uuidSchema,
+  type: external_exports.literal("kb.delete"),
+  kbId: uuidSchema,
+  baseRev: nonNegInt,
+  editSeq: nonNegInt.optional(),
+  clientAt: nonNegInt.optional()
+});
+var docPutMutationSchema = external_exports.object({
+  mutationId: uuidSchema,
+  type: external_exports.literal("doc.put"),
+  docId: uuidSchema,
+  baseRev: nonNegInt,
+  editSeq: nonNegInt.optional(),
+  payload: docPutPayloadSchema,
+  clientAt: nonNegInt.optional()
+});
+var docDeleteMutationSchema = external_exports.object({
+  mutationId: uuidSchema,
+  type: external_exports.literal("doc.delete"),
+  docId: uuidSchema,
+  baseRev: nonNegInt,
+  editSeq: nonNegInt.optional(),
+  clientAt: nonNegInt.optional()
+});
+var docMutationSchema = external_exports.discriminatedUnion("type", [
+  kbPutMutationSchema,
+  kbDeleteMutationSchema,
+  docPutMutationSchema,
+  docDeleteMutationSchema
+]);
+
+// ../../packages/core/src/mutations.ts
 var contentSchema = external_exports.string().refine((s) => graphemeLength(s) <= HARD_LENGTH_LIMIT, { message: `\u6B63\u6587\u6700\u591A ${HARD_LENGTH_LIMIT} \u5B57` });
 var notePutPayloadSchema = external_exports.object({
   content: contentSchema,
@@ -21917,7 +22066,12 @@ var mutationSchema = external_exports.discriminatedUnion("type", [
     baseRev: external_exports.number().int().nonnegative(),
     editSeq: external_exports.number().int().nonnegative().optional(),
     clientAt: external_exports.number().int().nonnegative().optional()
-  })
+  }),
+  // 知识库文档域（ADR-0050 / M66-02）：加法接入，PROTOCOL_VERSION 保持 3
+  kbPutMutationSchema,
+  kbDeleteMutationSchema,
+  docPutMutationSchema,
+  docDeleteMutationSchema
 ]);
 var pushRequestSchema = external_exports.object({
   deviceId: external_exports.string().min(8).max(64),
@@ -21927,7 +22081,8 @@ var syncRequestSchema = external_exports.object({
   deviceId: external_exports.string().min(8).max(64),
   after: external_exports.number().int().nonnegative(),
   limit: external_exports.number().int().positive().max(MAX_PULL_LIMIT).optional(),
-  mutations: external_exports.array(mutationSchema).max(MAX_PUSH_LIMIT).optional()
+  mutations: external_exports.array(mutationSchema).max(MAX_PUSH_LIMIT).optional(),
+  entities: external_exports.array(external_exports.enum(SYNC_ENTITY_TYPES)).optional()
 });
 
 // ../../packages/core/src/visibility.ts
@@ -21943,7 +22098,7 @@ __name(mergeUnlockAt, "mergeUnlockAt");
 
 // src/types.ts
 var PROTOCOL = 3;
-var APP_VERSION = "0.1.6";
+var APP_VERSION = "0.2.0";
 var MIN_PROTOCOL = 3;
 var LIMITS = { push: 20, pull: 50 };
 var MAX_PUSH = 50;
@@ -22299,6 +22454,8 @@ async function deleteAllCloudData(env, files = storeOf(env), now = nowOf(env)) {
     "api_tokens",
     "sessions",
     "devices",
+    "knowledge_bases",
+    "docs",
     "notes",
     "note_revisions",
     "changes",
@@ -22602,6 +22759,40 @@ async function handleMaintenance(env) {
     }
     revDelete.push(db.prepare(`DELETE FROM notes WHERE id IN (${ph})`).bind(...ids));
   }
+  const expiredDocs = await db.prepare("SELECT id, attachments_json FROM docs WHERE deleted_at IS NOT NULL AND deleted_at < ? ORDER BY deleted_at ASC LIMIT ?").bind(trashCutoff, STEP_TOMBSTONES).all();
+  if (expiredDocs.results.length > 0) {
+    const ids = expiredDocs.results.map((d) => d.id);
+    const ph = ids.map(() => "?").join(",");
+    const attIds = /* @__PURE__ */ new Set();
+    for (const d of expiredDocs.results) for (const a of idsOf(d.attachments_json)) attIds.add(a);
+    for (const a of attIds) {
+      revDelete.push(
+        db.prepare("UPDATE attachments SET doc_id = NULL, detached_at = COALESCE(detached_at, ?) WHERE id = ? AND (doc_id IS NULL OR doc_id IN (" + ph + "))").bind(now, a, ...ids)
+      );
+    }
+    revDelete.push(db.prepare(`DELETE FROM docs WHERE id IN (${ph})`).bind(...ids));
+  }
+  const expiredKbs = await db.prepare("SELECT id FROM knowledge_bases WHERE deleted_at IS NOT NULL AND deleted_at < ? ORDER BY deleted_at ASC LIMIT ?").bind(trashCutoff, STEP_TOMBSTONES).all();
+  let expiredKbDocs = 0;
+  if (expiredKbs.results.length > 0) {
+    const kbIds = expiredKbs.results.map((k) => k.id);
+    const phKb = kbIds.map(() => "?").join(",");
+    const kbDocs = await db.prepare(`SELECT id, attachments_json FROM docs WHERE kb_id IN (${phKb})`).bind(...kbIds).all();
+    expiredKbDocs = kbDocs.results.length;
+    if (expiredKbDocs > 0) {
+      const docIds = kbDocs.results.map((d) => d.id);
+      const phDocs = docIds.map(() => "?").join(",");
+      const attIds = /* @__PURE__ */ new Set();
+      for (const d of kbDocs.results) for (const a of idsOf(d.attachments_json)) attIds.add(a);
+      for (const a of attIds) {
+        revDelete.push(
+          db.prepare("UPDATE attachments SET doc_id = NULL, detached_at = COALESCE(detached_at, ?) WHERE id = ? AND (doc_id IS NULL OR doc_id IN (" + phDocs + "))").bind(now, a, ...docIds)
+        );
+      }
+      revDelete.push(db.prepare(`DELETE FROM docs WHERE id IN (${phDocs})`).bind(...docIds));
+    }
+    revDelete.push(db.prepare(`DELETE FROM knowledge_bases WHERE id IN (${phKb})`).bind(...kbIds));
+  }
   const oldRevCutoff = now - REVISION_TTL_MS;
   const pruneRevisions = db.prepare(
     `DELETE FROM note_revisions WHERE rowid IN (
@@ -22635,7 +22826,7 @@ async function handleMaintenance(env) {
   const sessionsPruned = (batchRes[revDelete.length + 4]?.meta.changes ?? 0) + (batchRes[revDelete.length + 5]?.meta.changes ?? 0);
   const orphanCutoff = now - ORPHAN_TTL_MS;
   const candidates = await db.prepare(
-    `SELECT id FROM attachments WHERE note_id IS NULL AND COALESCE(detached_at, created_at) < ? ORDER BY COALESCE(detached_at, created_at) ASC LIMIT ?`
+    `SELECT id FROM attachments WHERE note_id IS NULL AND doc_id IS NULL AND COALESCE(detached_at, created_at) < ? ORDER BY COALESCE(detached_at, created_at) ASC LIMIT ?`
   ).bind(orphanCutoff, STEP_ATTACHMENTS * 2).all();
   const candidateIds = candidates.results.map((c) => c.id);
   const referenced = /* @__PURE__ */ new Set();
@@ -22648,6 +22839,13 @@ async function handleMaintenance(env) {
          WHERE j.type = 'text' AND j.value IN (${ph})`
     ).bind(...candidateIds).all();
     for (const r of refs.results) referenced.add(r.id);
+    const docRefs = await db.prepare(
+      `SELECT DISTINCT j.value AS id
+         FROM docs d
+         JOIN json_each(CASE WHEN json_valid(d.attachments_json) THEN d.attachments_json ELSE '[]' END) AS j
+         WHERE j.type = 'text' AND j.value IN (${ph})`
+    ).bind(...candidateIds).all();
+    for (const r of docRefs.results) referenced.add(r.id);
   }
   const toDeleteKeys = [];
   const toDeleteIds = [];
@@ -22664,7 +22862,7 @@ async function handleMaintenance(env) {
   if (toDeleteKeys.length > 0) await storeOf(env).delete(toDeleteKeys);
   if (toDeleteIds.length > 0) {
     const ph = toDeleteIds.map(() => "?").join(",");
-    await db.prepare(`DELETE FROM attachments WHERE id IN (${ph}) AND note_id IS NULL`).bind(...toDeleteIds).run();
+    await db.prepare(`DELETE FROM attachments WHERE id IN (${ph}) AND note_id IS NULL AND doc_id IS NULL`).bind(...toDeleteIds).run();
   }
   if (toDefer.length > 0) {
     const ph = toDefer.map(() => "?").join(",");
@@ -22673,6 +22871,8 @@ async function handleMaintenance(env) {
   return {
     step: {
       tombstones: expiredNotes.length,
+      docs: expiredDocs.results.length + expiredKbDocs,
+      kbs: expiredKbs.results.length,
       revisions: revisionsPruned,
       attachments: toDeleteIds.length,
       mutations: mutationsPruned,
@@ -22682,6 +22882,12 @@ async function handleMaintenance(env) {
     },
     remaining: {
       tombstones: await count(db, "SELECT COUNT(*) AS n FROM notes WHERE deleted_at IS NOT NULL AND deleted_at < ?", trashCutoff),
+      docs: await count(db, "SELECT COUNT(*) AS n FROM docs WHERE deleted_at IS NOT NULL AND deleted_at < ?", trashCutoff) + await count(
+        db,
+        "SELECT COUNT(*) AS n FROM docs d JOIN knowledge_bases k ON k.id = d.kb_id WHERE k.deleted_at IS NOT NULL AND k.deleted_at < ?",
+        trashCutoff
+      ),
+      kbs: await count(db, "SELECT COUNT(*) AS n FROM knowledge_bases WHERE deleted_at IS NOT NULL AND deleted_at < ?", trashCutoff),
       revisions: await count(
         db,
         "SELECT COUNT(*) AS n FROM note_revisions r JOIN notes n ON n.id = r.note_id WHERE r.rev < n.rev AND r.updated_at < ?",
@@ -22689,7 +22895,7 @@ async function handleMaintenance(env) {
       ),
       attachments: await count(
         db,
-        "SELECT COUNT(*) AS n FROM attachments WHERE note_id IS NULL AND COALESCE(detached_at, created_at) < ?",
+        "SELECT COUNT(*) AS n FROM attachments WHERE note_id IS NULL AND doc_id IS NULL AND COALESCE(detached_at, created_at) < ?",
         orphanCutoff
       ),
       mutations: await count(db, "SELECT COUNT(*) AS n FROM mutation_results WHERE created_at < ?", mutCutoff),
@@ -22921,6 +23127,53 @@ CREATE INDEX idx_pair_tokens_creator ON pair_tokens(created_by_device_id, create
 CREATE INDEX idx_webauthn_challenges_expires ON webauthn_challenges(expires_at);
 `
 );
+var m0008 = (
+  /* sql */
+  `
+-- M66-01 / ADR-0050\uFF1A\u77E5\u8BC6\u5E93\u4E0E\u6587\u6863\uFF08\u670D\u52A1\u7AEF\u53EA\u5B58 Markdown \u6E90\u4E0E\u5143\u6570\u636E\uFF0C\u4E0D\u5EFA\u5386\u53F2/\u6D3E\u751F\u5217\uFF09
+CREATE TABLE knowledge_bases (
+  id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+  icon TEXT, sort_order INTEGER NOT NULL DEFAULT 0,
+  pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
+  created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER,
+  rev INTEGER NOT NULL DEFAULT 1, last_device_id TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX idx_kb_list ON knowledge_bases(sort_order, created_at, id) WHERE deleted_at IS NULL;
+
+CREATE TABLE docs (
+  id TEXT PRIMARY KEY, kb_id TEXT NOT NULL, parent_id TEXT,
+  title TEXT NOT NULL DEFAULT '', content TEXT NOT NULL DEFAULT '', icon TEXT,
+  attachments_json TEXT NOT NULL DEFAULT '[]',
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
+  created_at INTEGER NOT NULL, client_created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+  deleted_at INTEGER, conflict_of TEXT, rev INTEGER NOT NULL DEFAULT 1,
+  last_device_id TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX idx_docs_tree ON docs(kb_id, parent_id, sort_order, id) WHERE deleted_at IS NULL;
+CREATE INDEX idx_docs_updated ON docs(updated_at DESC, id) WHERE deleted_at IS NULL;
+CREATE INDEX idx_docs_trash ON docs(deleted_at) WHERE deleted_at IS NOT NULL;
+
+ALTER TABLE attachments ADD COLUMN doc_id TEXT;
+CREATE INDEX idx_attachments_doc ON attachments(doc_id);
+`
+);
+var m0009 = (
+  /* sql */
+  `
+-- M72-01 / ADR-0054\uFF1A\u6587\u6863\u57DF\u6309\u67E5\u8BE2\u8BA1\u5212\u91CD\u5EFA\u7D22\u5F15\uFF0C\u79FB\u9664\u672A\u547D\u4E2D\u7D22\u5F15\u5E76\u8986\u76D6\u5B64\u513F\u9644\u4EF6 doc_id \u8FC7\u6EE4
+DROP INDEX idx_kb_list;
+DROP INDEX idx_docs_tree;
+DROP INDEX idx_docs_updated;
+DROP INDEX idx_attachments_doc;
+
+CREATE INDEX idx_kb_trash ON knowledge_bases(deleted_at) WHERE deleted_at IS NOT NULL;
+CREATE INDEX idx_docs_kb ON docs(kb_id, id);
+
+DROP INDEX idx_attachments_gc;
+CREATE INDEX idx_attachments_gc ON attachments(note_id, COALESCE(detached_at, created_at), doc_id);
+`
+);
 var SERVER_MIGRATIONS = [
   { version: 1, name: "init", sql: m0001 },
   { version: 2, name: "api_tokens", sql: m0002 },
@@ -22928,7 +23181,9 @@ var SERVER_MIGRATIONS = [
   { version: 4, name: "time_capsule", sql: m0004 },
   { version: 5, name: "d1_storage_and_setup", sql: m0005 },
   { version: 6, name: "sync_v3_and_pairing", sql: m0006 },
-  { version: 7, name: "db_index_optimization", sql: m0007 }
+  { version: 7, name: "db_index_optimization", sql: m0007 },
+  { version: 8, name: "docs", sql: m0008 },
+  { version: 9, name: "docs_index_optimization", sql: m0009 }
 ];
 var SERVER_MIGRATION_FILES = [
   "0001_init.sql",
@@ -22937,7 +23192,9 @@ var SERVER_MIGRATION_FILES = [
   "0004_time_capsule.sql",
   "0005_d1_storage_and_setup.sql",
   "0006_sync_v3_and_pairing.sql",
-  "0007_db_index_optimization.sql"
+  "0007_db_index_optimization.sql",
+  "0008_docs.sql",
+  "0009_docs_index_optimization.sql"
 ];
 var LATEST_SERVER_SCHEMA_VERSION = SERVER_MIGRATIONS[SERVER_MIGRATIONS.length - 1].version;
 
@@ -23315,25 +23572,163 @@ async function verifyPassword(password, stored) {
 }
 __name(verifyPassword, "verifyPassword");
 
+// src/bytes.ts
+var encoder = new TextEncoder();
+function jsonBytes(value) {
+  return encoder.encode(JSON.stringify(value)).length;
+}
+__name(jsonBytes, "jsonBytes");
+
+// src/docs-rows.ts
+function kbSnapshotOf(row) {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    icon: row.icon,
+    sortOrder: row.sort_order,
+    pinned: row.pinned === 1,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    deletedAt: row.deleted_at,
+    rev: row.rev
+  };
+}
+__name(kbSnapshotOf, "kbSnapshotOf");
+function docSnapshotOf(row) {
+  return {
+    id: row.id,
+    kbId: row.kb_id,
+    parentId: row.parent_id,
+    title: row.title,
+    content: row.content,
+    icon: row.icon,
+    sortOrder: row.sort_order,
+    pinned: row.pinned === 1,
+    createdAt: row.created_at,
+    clientCreatedAt: row.client_created_at,
+    updatedAt: row.updated_at,
+    deletedAt: row.deleted_at,
+    conflictOf: row.conflict_of,
+    attachmentIds: idsOf(row.attachments_json),
+    rev: row.rev
+  };
+}
+__name(docSnapshotOf, "docSnapshotOf");
+function sameDoc(row, payload) {
+  const ids = idsOf(row.attachments_json);
+  if (ids.length !== payload.attachmentIds.length) return false;
+  if (!ids.every((id, i) => id === payload.attachmentIds[i])) return false;
+  return row.kb_id === payload.kbId && row.parent_id === payload.parentId && row.title === payload.title && row.content === payload.content && (row.icon ?? null) === (payload.icon ?? null) && row.sort_order === payload.sortOrder && row.pinned === 1 === payload.pinned && row.deleted_at === payload.deletedAt && (row.conflict_of ?? null) === (payload.conflictOf ?? null);
+}
+__name(sameDoc, "sameDoc");
+function sameKb(row, payload) {
+  return row.title === payload.title && row.description === payload.description && (row.icon ?? null) === (payload.icon ?? null) && row.sort_order === payload.sortOrder && row.pinned === 1 === payload.pinned && row.deleted_at === payload.deletedAt;
+}
+__name(sameKb, "sameKb");
+function conflictDocTitle(title) {
+  const suffix = "\uFF08\u51B2\u7A81\u526F\u672C\uFF09";
+  const room = DOC_LIMITS.docTitle - suffix.length;
+  if (title.length <= room) return `${title}${suffix}`;
+  let cut = title.slice(0, room);
+  const last = cut.charCodeAt(cut.length - 1);
+  if (last >= 55296 && last <= 56319) cut = cut.slice(0, -1);
+  return `${cut}${suffix}`;
+}
+__name(conflictDocTitle, "conflictDocTitle");
+
+// src/entities.ts
+var KNOWN = new Set(SYNC_ENTITY_TYPES);
+function normalizeEntities(input2) {
+  let raw2 = [];
+  if (Array.isArray(input2)) raw2 = input2;
+  else if (typeof input2 === "string") raw2 = input2.split(",");
+  if (raw2.length === 0) return [...DEFAULT_SYNC_ENTITIES];
+  const out = [];
+  for (const v of raw2) {
+    const name = typeof v === "string" ? v.trim() : "";
+    if (KNOWN.has(name) && !out.includes(name)) out.push(name);
+  }
+  return out;
+}
+__name(normalizeEntities, "normalizeEntities");
+
 // src/snapshot.ts
 var MAX_SNAPSHOT_PAGE = 100;
-async function handleSnapshot(env, after, requestedLimit) {
+function packPage(rows, toItem, limit, cursor, remaining) {
+  if (rows.length === 0) return { items: [], next: null, hasMore: false, usedBytes: 0 };
+  if (remaining <= 0) {
+    return { items: [], next: cursor, hasMore: true, usedBytes: 0 };
+  }
+  const rawHasMore = rows.length > limit;
+  const pageRows = rows.slice(0, limit);
+  const items = [];
+  let used = 0;
+  let truncated = false;
+  for (const row of pageRows) {
+    const item = toItem(row);
+    const size = jsonBytes(item) + 1;
+    if (items.length > 0 && used + size > remaining) {
+      truncated = true;
+      break;
+    }
+    items.push(item);
+    used += size;
+  }
+  const hasMore = rawHasMore || truncated;
+  const lastIncluded = items.length > 0 ? pageRows[items.length - 1] : null;
+  return { items, next: hasMore ? lastIncluded ? lastIncluded.id : cursor : null, hasMore, usedBytes: used };
+}
+__name(packPage, "packPage");
+async function handleSnapshot(env, after, requestedLimit, options = {}) {
+  const entities = normalizeEntities(options.entities);
+  const want = /* @__PURE__ */ __name((e) => entities.includes(e), "want");
   const limit = Math.max(1, Math.min(MAX_SNAPSHOT_PAGE, Number.isFinite(requestedLimit) ? Math.floor(requestedLimit) : MAX_SNAPSHOT_PAGE));
-  const from = after ?? "";
-  const rows = await env.DB.prepare("SELECT * FROM notes WHERE id > ? ORDER BY id ASC LIMIT ?").bind(from, limit + 1).all();
-  const hasMore = rows.results.length > limit;
-  const page = rows.results.slice(0, limit);
-  const last = page[page.length - 1];
   const cursorRow = await env.DB.prepare("SELECT COALESCE(MAX(seq), 0) AS seq FROM changes").first();
-  const settingRow = await env.DB.prepare("SELECT * FROM settings WHERE id = 1").first();
-  return {
-    notes: page.map((r) => snapshotOf(r)),
-    setting: settingRow ? { value: JSON.parse(settingRow.value_json), rev: settingRow.rev } : null,
-    nextAfter: hasMore && last ? last.id : null,
-    hasMore,
+  const out = {
+    notes: [],
+    setting: null,
+    nextAfter: null,
+    hasMore: false,
     snapshotCursor: cursorRow?.seq ?? 0,
     limits: { ...LIMITS }
   };
+  let remaining = DOC_LIMITS.pullPageBytes;
+  if (want("setting")) {
+    const settingRow = await env.DB.prepare("SELECT * FROM settings WHERE id = 1").first();
+    if (settingRow) {
+      out.setting = { value: JSON.parse(settingRow.value_json), rev: settingRow.rev };
+      remaining -= jsonBytes(out.setting) + 1;
+    }
+  }
+  if (want("note")) {
+    const from = after ?? "";
+    const rows = await env.DB.prepare("SELECT * FROM notes WHERE id > ? ORDER BY id ASC LIMIT ?").bind(from, limit + 1).all();
+    const packed = packPage(rows.results, (r) => snapshotOf(r), limit, from, remaining);
+    out.notes = packed.items;
+    out.nextAfter = packed.next;
+    out.hasMore = packed.hasMore;
+    remaining -= packed.usedBytes;
+  }
+  if (want("kb")) {
+    const from = options.kbAfter ?? "";
+    const rows = await env.DB.prepare("SELECT * FROM knowledge_bases WHERE id > ? ORDER BY id ASC LIMIT ?").bind(from, limit + 1).all();
+    const packed = packPage(rows.results, (r) => kbSnapshotOf(r), limit, from, remaining);
+    out.knowledgeBases = packed.items;
+    out.kbNextAfter = packed.next;
+    out.hasMoreKb = packed.hasMore;
+    remaining -= packed.usedBytes;
+  }
+  if (want("doc")) {
+    const from = options.docsAfter ?? "";
+    const rows = await env.DB.prepare("SELECT * FROM docs WHERE id > ? ORDER BY id ASC LIMIT ?").bind(from, limit + 1).all();
+    const packed = packPage(rows.results, (r) => docSnapshotOf(r), limit, from, remaining);
+    out.docs = packed.items;
+    out.docsNextAfter = packed.next;
+    out.hasMoreDocs = packed.hasMore;
+    remaining -= packed.usedBytes;
+  }
+  return out;
 }
 __name(handleSnapshot, "handleSnapshot");
 
@@ -23356,9 +23751,11 @@ async function handleUsage(env) {
   const auxRow = await db.prepare(
     `SELECT (SELECT LENGTH(value_json) FROM settings WHERE id = 1) AS settings_bytes,
               (SELECT COUNT(*) FROM changes) AS changes,
-              (SELECT COUNT(*) FROM mutation_results) AS mutations`
+              (SELECT COUNT(*) FROM mutation_results) AS mutations,
+              COALESCE((SELECT SUM(LENGTH(CAST(title AS BLOB)) + LENGTH(CAST(description AS BLOB)) + LENGTH(CAST(COALESCE(icon, '') AS BLOB)) + 120) FROM knowledge_bases), 0) +
+              COALESCE((SELECT SUM(LENGTH(CAST(title AS BLOB)) + LENGTH(CAST(content AS BLOB)) + LENGTH(attachments_json) + LENGTH(CAST(COALESCE(icon, '') AS BLOB)) + 140) FROM docs), 0) AS docs_bytes`
   ).first();
-  const approxDbBytes = (notesRow?.bytes ?? 0) + (revRow?.bytes ?? 0) + (attRow?.bytes ?? 0) + (auxRow?.settings_bytes ?? 0) + (auxRow?.changes ?? 0) * 64 + (auxRow?.mutations ?? 0) * 128;
+  const approxDbBytes = (notesRow?.bytes ?? 0) + (revRow?.bytes ?? 0) + (attRow?.bytes ?? 0) + (auxRow?.settings_bytes ?? 0) + (auxRow?.changes ?? 0) * 64 + (auxRow?.mutations ?? 0) * 128 + (auxRow?.docs_bytes ?? 0);
   const info = {
     notes: notesRow?.n ?? 0,
     deletedNotes: notesRow?.deleted ?? 0,
@@ -23378,7 +23775,8 @@ async function minCursorOf(db) {
   return row?.seq ? row.seq - 1 : 0;
 }
 __name(minCursorOf, "minCursorOf");
-async function handlePull(env, after, requestedLimit) {
+async function handlePull(env, after, requestedLimit, entitiesInput) {
+  const entities = normalizeEntities(entitiesInput);
   const limit = Math.max(1, Math.min(LIMITS.pull, Number.isFinite(requestedLimit) ? Math.floor(requestedLimit) : LIMITS.pull));
   const from = Math.max(0, Math.floor(after));
   const minCursor = await minCursorOf(env.DB);
@@ -23388,12 +23786,12 @@ async function handlePull(env, after, requestedLimit) {
   const rows = await env.DB.prepare(
     "SELECT seq, entity_type, entity_id, op, rev, created_at FROM changes WHERE seq > ? ORDER BY seq ASC LIMIT ?"
   ).bind(from, limit + 1).all();
-  const hasMore = rows.results.length > limit;
-  const page = rows.results.slice(0, limit);
-  const last = page[page.length - 1];
+  const rawHasMore = rows.results.length > limit;
+  const rawPage = rows.results.slice(0, limit);
+  const rawLast = rawPage[rawPage.length - 1];
   const dedup = /* @__PURE__ */ new Map();
-  for (const r of page) dedup.set(`${r.entity_type}\0${r.entity_id}`, r);
-  const ordered = [...dedup.values()].sort((a, b) => a.seq - b.seq);
+  for (const r of rawPage) dedup.set(`${r.entity_type}\0${r.entity_id}`, r);
+  const ordered = [...dedup.values()].filter((r) => entities.includes(r.entity_type)).sort((a, b) => a.seq - b.seq);
   const noteIds = ordered.filter((r) => r.entity_type === "note").map((r) => r.entity_id);
   const notes = /* @__PURE__ */ new Map();
   if (noteIds.length > 0) {
@@ -23401,46 +23799,93 @@ async function handlePull(env, after, requestedLimit) {
     const res = await env.DB.prepare(`SELECT * FROM notes WHERE id IN (${ph})`).bind(...noteIds).all();
     for (const n of res.results) notes.set(n.id, n);
   }
+  const kbIds = ordered.filter((r) => r.entity_type === "kb").map((r) => r.entity_id);
+  const kbs = /* @__PURE__ */ new Map();
+  if (kbIds.length > 0) {
+    const ph = kbIds.map(() => "?").join(",");
+    const res = await env.DB.prepare(`SELECT * FROM knowledge_bases WHERE id IN (${ph})`).bind(...kbIds).all();
+    for (const k of res.results) kbs.set(k.id, k);
+  }
+  const docIds = ordered.filter((r) => r.entity_type === "doc").map((r) => r.entity_id);
+  const docs = /* @__PURE__ */ new Map();
+  if (docIds.length > 0) {
+    const ph = docIds.map(() => "?").join(",");
+    const res = await env.DB.prepare(`SELECT * FROM docs WHERE id IN (${ph})`).bind(...docIds).all();
+    for (const d of res.results) docs.set(d.id, d);
+  }
   const hasSetting = ordered.some((r) => r.entity_type === "setting");
   const settingRow = hasSetting ? await env.DB.prepare("SELECT * FROM settings WHERE id = 1").first() : null;
+  const budget = DOC_LIMITS.pullPageBytes;
   const changes = [];
+  let usedBytes = 0;
+  let truncated = false;
   for (const r of ordered) {
+    const change = buildChange(r);
+    if (!change) continue;
+    const size = jsonBytes(change) + 1;
+    if (changes.length > 0 && usedBytes + size > budget) {
+      truncated = true;
+      break;
+    }
+    changes.push(change);
+    usedBytes += size;
+  }
+  const lastIncluded = changes[changes.length - 1];
+  return {
+    changes,
+    nextCursor: truncated && lastIncluded ? lastIncluded.seq : rawLast ? rawLast.seq : from,
+    hasMore: truncated ? true : rawHasMore,
+    minCursor,
+    limits: { ...LIMITS }
+  };
+  function buildChange(r) {
     if (r.entity_type === "setting") {
-      if (!settingRow) continue;
-      changes.push({
+      if (!settingRow) return null;
+      return {
         seq: r.seq,
         entityType: "setting",
         entityId: r.entity_id,
         op: r.op,
         rev: settingRow.rev,
         setting: { value: JSON.parse(settingRow.value_json), rev: settingRow.rev }
-      });
-      continue;
+      };
+    }
+    if (r.entity_type === "kb") {
+      const row2 = kbs.get(r.entity_id);
+      if (!row2) {
+        if (r.op === "delete") return { seq: r.seq, entityType: "kb", entityId: r.entity_id, op: "delete", rev: r.rev };
+        return null;
+      }
+      const snap2 = kbSnapshotOf(row2);
+      return { seq: r.seq, entityType: "kb", entityId: r.entity_id, op: r.op, rev: snap2.rev, kb: snap2 };
+    }
+    if (r.entity_type === "doc") {
+      const row2 = docs.get(r.entity_id);
+      if (!row2) {
+        if (r.op === "delete") return { seq: r.seq, entityType: "doc", entityId: r.entity_id, op: "delete", rev: r.rev };
+        return null;
+      }
+      const snap2 = docSnapshotOf(row2);
+      return { seq: r.seq, entityType: "doc", entityId: r.entity_id, op: r.op, rev: snap2.rev, doc: snap2 };
     }
     const row = notes.get(r.entity_id);
     if (!row) {
       if (r.op === "delete") {
-        changes.push({ seq: r.seq, entityType: "note", entityId: r.entity_id, op: "delete", rev: r.rev });
+        return { seq: r.seq, entityType: "note", entityId: r.entity_id, op: "delete", rev: r.rev };
       }
-      continue;
+      return null;
     }
     const snap = snapshotOf(row);
-    changes.push({
+    return {
       seq: r.seq,
       entityType: "note",
       entityId: r.entity_id,
       op: r.op,
       rev: snap.rev,
       note: snap
-    });
+    };
   }
-  return {
-    changes,
-    nextCursor: last ? last.seq : from,
-    hasMore,
-    minCursor,
-    limits: { ...LIMITS }
-  };
+  __name(buildChange, "buildChange");
 }
 __name(handlePull, "handlePull");
 
@@ -23569,6 +24014,340 @@ function adjudicate(input2) {
 }
 __name(adjudicate, "adjudicate");
 
+// src/push-plan-docs.ts
+function recordResult(ctx, mutationId, summary) {
+  ctx.statements.push(
+    ctx.db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(mutationId, JSON.stringify(summary), ctx.now)
+  );
+}
+__name(recordResult, "recordResult");
+function writeChange(ctx, entityType, id, op, rev) {
+  ctx.statements.push(
+    ctx.db.prepare("INSERT INTO changes (entity_type, entity_id, op, rev, created_at) VALUES (?, ?, ?, ?, ?)").bind(entityType, id, op, rev, ctx.now)
+  );
+}
+__name(writeChange, "writeChange");
+function bindDocAttachments(ctx, docId, oldIds, newIds) {
+  for (const id of oldIds) {
+    if (!newIds.includes(id)) {
+      ctx.statements.push(
+        ctx.db.prepare("UPDATE attachments SET doc_id = NULL, detached_at = ? WHERE id = ? AND doc_id = ?").bind(ctx.now, id, docId)
+      );
+    }
+  }
+  for (const id of newIds) {
+    if (!oldIds.includes(id)) {
+      ctx.statements.push(ctx.db.prepare("UPDATE attachments SET doc_id = ?, detached_at = NULL WHERE id = ?").bind(docId, id));
+    }
+  }
+}
+__name(bindDocAttachments, "bindDocAttachments");
+function docRowFromPayload(payload, id, rev, conflictOf, deviceId, now) {
+  return {
+    id,
+    kb_id: payload.kbId,
+    parent_id: payload.parentId,
+    title: payload.title,
+    content: payload.content,
+    icon: payload.icon,
+    attachments_json: JSON.stringify(payload.attachmentIds),
+    sort_order: payload.sortOrder,
+    pinned: payload.pinned ? 1 : 0,
+    created_at: clampCreatedAt(payload.createdAt, now),
+    client_created_at: payload.createdAt,
+    updated_at: now,
+    deleted_at: payload.deletedAt,
+    conflict_of: conflictOf,
+    rev,
+    last_device_id: deviceId
+  };
+}
+__name(docRowFromPayload, "docRowFromPayload");
+function conflictCopyRow(payload, originalId, copyId, deviceId, now) {
+  return {
+    id: copyId,
+    kb_id: payload.kbId,
+    parent_id: payload.parentId,
+    title: conflictDocTitle(payload.title),
+    content: payload.content,
+    icon: payload.icon,
+    attachments_json: JSON.stringify(payload.attachmentIds),
+    sort_order: payload.sortOrder,
+    pinned: 0,
+    created_at: clampCreatedAt(payload.createdAt, now),
+    client_created_at: payload.createdAt,
+    updated_at: now,
+    deleted_at: null,
+    conflict_of: originalId,
+    rev: 1,
+    last_device_id: deviceId
+  };
+}
+__name(conflictCopyRow, "conflictCopyRow");
+function writeDocCreate(ctx, row) {
+  ctx.statements.push(
+    ctx.db.prepare(
+      `INSERT INTO docs (id, kb_id, parent_id, title, content, icon, attachments_json, sort_order, pinned, created_at, client_created_at, updated_at, deleted_at, conflict_of, rev, last_device_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(
+      row.id,
+      row.kb_id,
+      row.parent_id,
+      row.title,
+      row.content,
+      row.icon,
+      row.attachments_json,
+      row.sort_order,
+      row.pinned,
+      row.created_at,
+      row.client_created_at,
+      row.updated_at,
+      row.deleted_at,
+      row.conflict_of,
+      row.rev,
+      row.last_device_id
+    )
+  );
+  writeChange(ctx, "doc", row.id, "upsert", row.rev);
+  for (const id of idsOf(row.attachments_json)) {
+    ctx.statements.push(ctx.db.prepare("UPDATE attachments SET doc_id = ?, detached_at = NULL WHERE id = ?").bind(row.id, id));
+  }
+}
+__name(writeDocCreate, "writeDocCreate");
+function writeDocUpdate(ctx, existing, row) {
+  ctx.statements.push(
+    ctx.db.prepare(
+      `UPDATE docs SET kb_id = ?, parent_id = ?, title = ?, content = ?, icon = ?, attachments_json = ?, sort_order = ?, pinned = ?, deleted_at = ?, conflict_of = ?, updated_at = ?, rev = ?, last_device_id = ?
+         WHERE id = ? AND rev = ?`
+    ).bind(
+      row.kb_id,
+      row.parent_id,
+      row.title,
+      row.content,
+      row.icon,
+      row.attachments_json,
+      row.sort_order,
+      row.pinned,
+      row.deleted_at,
+      row.conflict_of,
+      row.updated_at,
+      row.rev,
+      row.last_device_id,
+      existing.id,
+      existing.rev
+    )
+  );
+  writeChange(ctx, "doc", row.id, "upsert", row.rev);
+  bindDocAttachments(ctx, row.id, idsOf(existing.attachments_json), idsOf(row.attachments_json));
+}
+__name(writeDocUpdate, "writeDocUpdate");
+function applyDocUpdate(existing, payload, ctx, mutationId) {
+  const row = {
+    ...existing,
+    kb_id: payload.kbId,
+    parent_id: payload.parentId,
+    title: payload.title,
+    content: payload.content,
+    icon: payload.icon,
+    attachments_json: JSON.stringify(payload.attachmentIds),
+    sort_order: payload.sortOrder,
+    pinned: payload.pinned ? 1 : 0,
+    deleted_at: payload.deletedAt,
+    conflict_of: existing.conflict_of ?? payload.conflictOf ?? null,
+    updated_at: ctx.now,
+    rev: existing.rev + 1,
+    last_device_id: ctx.deviceId
+  };
+  writeDocUpdate(ctx, existing, row);
+  recordResult(ctx, mutationId, { status: "applied", docId: row.id, rev: row.rev });
+  ctx.setDocState(row.id, row);
+  return { mutationId, status: "applied", doc: docSnapshotOf(row) };
+}
+__name(applyDocUpdate, "applyDocUpdate");
+function conflictDoc(remote, payload, ctx, mutationId) {
+  const copy = conflictCopyRow(payload, remote.id, ctx.newCopyId(ctx.now), ctx.deviceId, ctx.now);
+  writeDocCreate(ctx, copy);
+  ctx.setDocState(copy.id, copy);
+  recordResult(ctx, mutationId, { status: "conflict", docId: remote.id, rev: remote.rev, conflictCopyId: copy.id });
+  return { mutationId, status: "conflict", doc: docSnapshotOf(remote), conflictCopy: docSnapshotOf(copy) };
+}
+__name(conflictDoc, "conflictDoc");
+function planDocPut(m, ctx) {
+  const { mutationId, docId, baseRev, payload: p } = m;
+  const missing = p.attachmentIds.filter((id) => !ctx.attachments.has(id));
+  if (missing.length > 0) return { mutationId, status: "missing", missing };
+  const remote = ctx.getDocState(docId);
+  if (baseRev === 0) {
+    if (!remote) {
+      const row = docRowFromPayload(p, docId, 1, p.conflictOf ?? null, ctx.deviceId, ctx.now);
+      writeDocCreate(ctx, row);
+      recordResult(ctx, mutationId, { status: "applied", docId, rev: 1 });
+      ctx.setDocState(docId, row);
+      return { mutationId, status: "applied", doc: docSnapshotOf(row) };
+    }
+    if (sameDoc(remote, p)) {
+      recordResult(ctx, mutationId, { status: "duplicate", docId, rev: remote.rev });
+      return { mutationId, status: "duplicate", doc: docSnapshotOf(remote) };
+    }
+    return conflictDoc(remote, p, ctx, mutationId);
+  }
+  if (!remote) {
+    if (p.deletedAt !== null) {
+      recordResult(ctx, mutationId, { status: "gone", docId });
+      return { mutationId, status: "gone", doc: null };
+    }
+    const copy = conflictCopyRow(p, docId, ctx.newCopyId(ctx.now), ctx.deviceId, ctx.now);
+    writeDocCreate(ctx, copy);
+    ctx.setDocState(copy.id, copy);
+    recordResult(ctx, mutationId, { status: "gone", docId, conflictCopyId: copy.id });
+    return { mutationId, status: "gone", doc: null, conflictCopy: docSnapshotOf(copy) };
+  }
+  if (remote.rev === baseRev) return applyDocUpdate(remote, p, ctx, mutationId);
+  if (sameDoc(remote, p)) {
+    recordResult(ctx, mutationId, { status: "duplicate", docId, rev: remote.rev });
+    return { mutationId, status: "duplicate", doc: docSnapshotOf(remote) };
+  }
+  if (p.deletedAt !== null) {
+    if (remote.deleted_at !== null) {
+      recordResult(ctx, mutationId, { status: "duplicate", docId, rev: remote.rev });
+      return { mutationId, status: "duplicate", doc: docSnapshotOf(remote) };
+    }
+    const rev = remote.rev + 1;
+    const row = { ...remote, deleted_at: p.deletedAt, updated_at: ctx.now, rev, last_device_id: ctx.deviceId };
+    ctx.statements.push(
+      ctx.db.prepare("UPDATE docs SET deleted_at = ?, updated_at = ?, rev = ?, last_device_id = ? WHERE id = ? AND rev = ?").bind(p.deletedAt, ctx.now, rev, ctx.deviceId, remote.id, remote.rev)
+    );
+    writeChange(ctx, "doc", remote.id, "upsert", rev);
+    recordResult(ctx, mutationId, { status: "merged", docId, rev });
+    ctx.setDocState(docId, row);
+    return { mutationId, status: "merged", doc: docSnapshotOf(row) };
+  }
+  return conflictDoc(remote, p, ctx, mutationId);
+}
+__name(planDocPut, "planDocPut");
+function planDocDelete(m, ctx) {
+  const { mutationId, docId, baseRev } = m;
+  const existing = ctx.getDocState(docId);
+  if (!existing) {
+    recordResult(ctx, mutationId, { status: "applied", docId, rev: baseRev });
+    return { mutationId, status: "applied", doc: null };
+  }
+  if (existing.rev !== baseRev && existing.deleted_at === null) {
+    return { mutationId, status: "conflict", doc: docSnapshotOf(existing) };
+  }
+  const rev = existing.rev + 1;
+  ctx.statements.push(ctx.db.prepare("DELETE FROM docs WHERE id = ?").bind(docId));
+  for (const id of idsOf(existing.attachments_json)) {
+    ctx.statements.push(
+      ctx.db.prepare("UPDATE attachments SET doc_id = NULL, detached_at = COALESCE(detached_at, ?) WHERE id = ? AND doc_id = ?").bind(ctx.now, id, docId)
+    );
+  }
+  writeChange(ctx, "doc", docId, "delete", rev);
+  recordResult(ctx, mutationId, { status: "applied", docId, rev });
+  ctx.setDocState(docId, null);
+  return { mutationId, status: "applied", doc: null };
+}
+__name(planDocDelete, "planDocDelete");
+function writeKbUpdate(ctx, existing, row) {
+  ctx.statements.push(
+    ctx.db.prepare(
+      `UPDATE knowledge_bases SET title = ?, description = ?, icon = ?, sort_order = ?, pinned = ?, deleted_at = ?, updated_at = ?, rev = ?, last_device_id = ?
+         WHERE id = ? AND rev = ?`
+    ).bind(
+      row.title,
+      row.description,
+      row.icon,
+      row.sort_order,
+      row.pinned,
+      row.deleted_at,
+      row.updated_at,
+      row.rev,
+      row.last_device_id,
+      existing.id,
+      existing.rev
+    )
+  );
+  writeChange(ctx, "kb", row.id, "upsert", row.rev);
+}
+__name(writeKbUpdate, "writeKbUpdate");
+function planKbPut(m, ctx) {
+  const { mutationId, kbId, baseRev, payload: p } = m;
+  const existing = ctx.getKbState(kbId);
+  if (!existing) {
+    const rev = baseRev + 1;
+    const row = {
+      id: kbId,
+      title: p.title,
+      description: p.description,
+      icon: p.icon,
+      sort_order: p.sortOrder,
+      pinned: p.pinned ? 1 : 0,
+      created_at: clampCreatedAt(p.createdAt, ctx.now),
+      updated_at: ctx.now,
+      deleted_at: p.deletedAt,
+      rev,
+      last_device_id: ctx.deviceId
+    };
+    ctx.statements.push(
+      ctx.db.prepare(
+        `INSERT INTO knowledge_bases (id, title, description, icon, sort_order, pinned, created_at, updated_at, deleted_at, rev, last_device_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(row.id, row.title, row.description, row.icon, row.sort_order, row.pinned, row.created_at, row.updated_at, row.deleted_at, row.rev, row.last_device_id)
+    );
+    writeChange(ctx, "kb", kbId, "upsert", rev);
+    recordResult(ctx, mutationId, { status: "applied", kbId, rev });
+    ctx.setKbState(kbId, row);
+    return { mutationId, status: "applied", kb: kbSnapshotOf(row) };
+  }
+  if (baseRev === 0 && sameKb(existing, p)) {
+    recordResult(ctx, mutationId, { status: "duplicate", kbId, rev: existing.rev });
+    return { mutationId, status: "duplicate", kb: kbSnapshotOf(existing) };
+  }
+  if (baseRev > 0 && existing.rev === baseRev) {
+    const row = {
+      ...existing,
+      title: p.title,
+      description: p.description,
+      icon: p.icon,
+      sort_order: p.sortOrder,
+      pinned: p.pinned ? 1 : 0,
+      deleted_at: p.deletedAt,
+      updated_at: ctx.now,
+      rev: baseRev + 1,
+      last_device_id: ctx.deviceId
+    };
+    writeKbUpdate(ctx, existing, row);
+    recordResult(ctx, mutationId, { status: "applied", kbId, rev: row.rev });
+    ctx.setKbState(kbId, row);
+    return { mutationId, status: "applied", kb: kbSnapshotOf(row) };
+  }
+  if (baseRev > 0 && sameKb(existing, p)) {
+    recordResult(ctx, mutationId, { status: "duplicate", kbId, rev: existing.rev });
+    return { mutationId, status: "duplicate", kb: kbSnapshotOf(existing) };
+  }
+  recordResult(ctx, mutationId, { status: "conflict", kbId, rev: existing.rev });
+  return { mutationId, status: "conflict", kb: kbSnapshotOf(existing) };
+}
+__name(planKbPut, "planKbPut");
+function planKbDelete(m, ctx) {
+  const { mutationId, kbId, baseRev } = m;
+  const existing = ctx.getKbState(kbId);
+  if (!existing) {
+    recordResult(ctx, mutationId, { status: "applied", kbId, rev: baseRev });
+    return { mutationId, status: "applied", kb: null };
+  }
+  if (ctx.getKbDocs(kbId).size > 0 || existing.rev !== baseRev) {
+    return { mutationId, status: "conflict", kb: kbSnapshotOf(existing) };
+  }
+  const rev = existing.rev + 1;
+  ctx.statements.push(ctx.db.prepare("DELETE FROM knowledge_bases WHERE id = ?").bind(kbId));
+  writeChange(ctx, "kb", kbId, "delete", rev);
+  recordResult(ctx, mutationId, { status: "applied", kbId, rev });
+  ctx.setKbState(kbId, null);
+  return { mutationId, status: "applied", kb: null };
+}
+__name(planKbDelete, "planKbDelete");
+
 // src/push-plan-ops.ts
 function settingValue(row) {
   if (!row) return null;
@@ -23579,9 +24358,24 @@ function snapshotOrNull(row) {
   return row ? snapshotOf(row) : null;
 }
 __name(snapshotOrNull, "snapshotOrNull");
+function kbSnapshotOrNull(row) {
+  return row ? { id: row.id, title: row.title, description: row.description, icon: row.icon, sortOrder: row.sort_order, pinned: row.pinned === 1, createdAt: row.created_at, updatedAt: row.updated_at, deletedAt: row.deleted_at, rev: row.rev } : null;
+}
+__name(kbSnapshotOrNull, "kbSnapshotOrNull");
+function docSnapshotOrNull(row) {
+  if (!row) return null;
+  return { id: row.id, kbId: row.kb_id, parentId: row.parent_id, title: row.title, content: row.content, icon: row.icon, sortOrder: row.sort_order, pinned: row.pinned === 1, createdAt: row.created_at, clientCreatedAt: row.client_created_at, updatedAt: row.updated_at, deletedAt: row.deleted_at, conflictOf: row.conflict_of, attachmentIds: idsOf(row.attachments_json), rev: row.rev };
+}
+__name(docSnapshotOrNull, "docSnapshotOrNull");
 function duplicateResult(m, ctx) {
   if (m.type === "setting.put") {
     return { mutationId: m.mutationId, status: "duplicate", setting: settingValue(ctx.getSettingState()) };
+  }
+  if (m.type === "kb.put" || m.type === "kb.delete") {
+    return { mutationId: m.mutationId, status: "duplicate", kb: kbSnapshotOrNull(ctx.getKbState(m.kbId)) };
+  }
+  if (m.type === "doc.put" || m.type === "doc.delete") {
+    return { mutationId: m.mutationId, status: "duplicate", doc: docSnapshotOrNull(ctx.getDocState(m.docId)) };
   }
   return { mutationId: m.mutationId, status: "duplicate", note: snapshotOrNull(ctx.getNoteState(m.noteId)) };
 }
@@ -23893,7 +24687,11 @@ __name(planNotePut, "planNotePut");
 var PLANNERS = {
   "setting.put": planSettingPut,
   "note.delete": planNoteDelete,
-  "note.put": planNotePut
+  "note.put": planNotePut,
+  "kb.put": planKbPut,
+  "kb.delete": planKbDelete,
+  "doc.put": planDocPut,
+  "doc.delete": planDocDelete
 };
 function planMutation(m, ctx) {
   const planner = PLANNERS[m.type];
@@ -23906,8 +24704,23 @@ function planBatch(mutations, ctx) {
   const statements = [];
   const results = [];
   const noteStates = /* @__PURE__ */ new Map();
+  const kbStates = /* @__PURE__ */ new Map();
+  const docStates = /* @__PURE__ */ new Map();
+  const kbDocs = /* @__PURE__ */ new Map();
+  for (const [kbId, ids] of ctx.kbDocs) kbDocs.set(kbId, new Set(ids));
   let settingState = ctx.setting;
   const processed = /* @__PURE__ */ new Set();
+  const getDocState = /* @__PURE__ */ __name((id) => docStates.has(id) ? docStates.get(id) ?? null : ctx.docs.get(id) ?? null, "getDocState");
+  const setDocState = /* @__PURE__ */ __name((id, row) => {
+    const prev = getDocState(id);
+    if (prev && (!row || prev.kb_id !== row.kb_id)) kbDocs.get(prev.kb_id)?.delete(id);
+    docStates.set(id, row);
+    if (row) {
+      const set2 = kbDocs.get(row.kb_id) ?? /* @__PURE__ */ new Set();
+      set2.add(id);
+      kbDocs.set(row.kb_id, set2);
+    }
+  }, "setDocState");
   const planCtx = {
     ...ctx,
     statements,
@@ -23918,7 +24731,14 @@ function planBatch(mutations, ctx) {
     getSettingState: /* @__PURE__ */ __name(() => settingState, "getSettingState"),
     setSettingState: /* @__PURE__ */ __name((row) => {
       settingState = row;
-    }, "setSettingState")
+    }, "setSettingState"),
+    getKbState: /* @__PURE__ */ __name((id) => kbStates.has(id) ? kbStates.get(id) ?? null : ctx.kbs.get(id) ?? null, "getKbState"),
+    setKbState: /* @__PURE__ */ __name((id, row) => {
+      kbStates.set(id, row);
+    }, "setKbState"),
+    getDocState,
+    setDocState,
+    getKbDocs: /* @__PURE__ */ __name((kbId) => kbDocs.get(kbId) ?? /* @__PURE__ */ new Set(), "getKbDocs")
   };
   const record2 = /* @__PURE__ */ __name((mutationId, result) => {
     processed.add(mutationId);
@@ -23971,9 +24791,20 @@ async function prefetchBatch(db, mutations) {
     mutations.filter((m) => m.type === "note.put" && m.baseRev > 0).map((m) => m.type === "note.put" ? m.baseRev : 0)
   );
   const attachmentIds = unique(
-    mutations.flatMap((m) => m.type === "note.put" ? m.payload.attachmentIds : [])
+    mutations.flatMap((m) => {
+      if (m.type === "note.put") return m.payload.attachmentIds;
+      if (m.type === "doc.put") return m.payload.attachmentIds;
+      return [];
+    })
   );
   const hasSetting = mutations.some((m) => m.type === "setting.put");
+  const kbIds = unique(
+    mutations.flatMap((m) => m.type === "kb.put" || m.type === "kb.delete" ? [m.kbId] : [])
+  );
+  const docIds = unique(
+    mutations.flatMap((m) => m.type === "doc.put" || m.type === "doc.delete" ? [m.docId] : [])
+  );
+  const deleteKbIds = unique(mutations.flatMap((m) => m.type === "kb.delete" ? [m.kbId] : []));
   const mutationResults = /* @__PURE__ */ new Map();
   if (mutationIds.length > 0) {
     const ph = mutationIds.map(() => "?").join(",");
@@ -23999,7 +24830,26 @@ async function prefetchBatch(db, mutations) {
     for (const r of res.results) attachments.add(r.id);
   }
   const setting = hasSetting ? await db.prepare("SELECT * FROM settings WHERE id = 1").first() : null;
-  return { mutationResults, notes, revisions, attachments, setting };
+  const kbs = /* @__PURE__ */ new Map();
+  if (kbIds.length > 0) {
+    const ph = kbIds.map(() => "?").join(",");
+    const res = await db.prepare(`SELECT * FROM knowledge_bases WHERE id IN (${ph})`).bind(...kbIds).all();
+    for (const r of res.results) kbs.set(r.id, r);
+  }
+  const docs = /* @__PURE__ */ new Map();
+  if (docIds.length > 0) {
+    const ph = docIds.map(() => "?").join(",");
+    const res = await db.prepare(`SELECT * FROM docs WHERE id IN (${ph})`).bind(...docIds).all();
+    for (const r of res.results) docs.set(r.id, r);
+  }
+  const kbDocs = /* @__PURE__ */ new Map();
+  if (deleteKbIds.length > 0) {
+    for (const id of deleteKbIds) kbDocs.set(id, /* @__PURE__ */ new Set());
+    const ph = deleteKbIds.map(() => "?").join(",");
+    const res = await db.prepare(`SELECT id, kb_id FROM docs WHERE kb_id IN (${ph})`).bind(...deleteKbIds).all();
+    for (const r of res.results) kbDocs.get(r.kb_id)?.add(r.id);
+  }
+  return { mutationResults, notes, revisions, attachments, setting, kbs, docs, kbDocs };
 }
 __name(prefetchBatch, "prefetchBatch");
 async function handlePush(env, body, sessionDeviceId) {
@@ -24072,7 +24922,8 @@ var envelopeSchema2 = external_exports.object({
   deviceId: external_exports.string().min(8).max(64),
   after: external_exports.number().int().nonnegative(),
   limit: external_exports.number().int().positive().optional(),
-  mutations: external_exports.array(external_exports.unknown()).max(MAX_PUSH_LIMIT).optional()
+  mutations: external_exports.array(external_exports.unknown()).max(MAX_PUSH_LIMIT).optional(),
+  entities: external_exports.array(external_exports.enum(SYNC_ENTITY_TYPES)).optional()
 });
 function reasonOf2(err) {
   const first = err.issues[0];
@@ -24085,7 +24936,7 @@ async function handleSync(env, body, sessionDeviceId) {
   if (!parsed.success) {
     return { status: 400, body: { error: "bad_request", message: `\u8BF7\u6C42\u683C\u5F0F\u4E0D\u6B63\u786E\uFF1A${reasonOf2(parsed.error)}` } };
   }
-  const { deviceId, after, limit, mutations = [] } = parsed.data;
+  const { deviceId, after, limit, mutations = [], entities } = parsed.data;
   if (deviceId !== sessionDeviceId) {
     return { status: 403, body: { error: "device_mismatch", message: "deviceId \u4E0E\u5F53\u524D\u4F1A\u8BDD\u8BBE\u5907\u4E0D\u4E00\u81F4" } };
   }
@@ -24097,7 +24948,7 @@ async function handleSync(env, body, sessionDeviceId) {
     }
     results = pushed.body.results;
   }
-  const pulled = await handlePull(env, after, limit ?? LIMITS.pull);
+  const pulled = await handlePull(env, after, limit ?? LIMITS.pull, entities);
   return { status: 200, body: { results, ...pulled } };
 }
 __name(handleSync, "handleSync");
@@ -24285,12 +25136,20 @@ function createApp() {
   app2.get("/api/v1/sync/snapshot", requireAuth, async (c) => {
     const after = c.req.query("after") ?? "";
     const limit = Number(c.req.query("limit") ?? "100");
-    return json2(await handleSnapshot(c.env, after === "" ? null : after, limit));
+    const kbAfter = c.req.query("kbAfter");
+    const docsAfter = c.req.query("docsAfter");
+    return json2(
+      await handleSnapshot(c.env, after === "" ? null : after, limit, {
+        entities: c.req.query("entities"),
+        kbAfter: kbAfter && kbAfter !== "" ? kbAfter : null,
+        docsAfter: docsAfter && docsAfter !== "" ? docsAfter : null
+      })
+    );
   });
   app2.get("/api/v1/sync/pull", requireAuth, async (c) => {
     const after = Number(c.req.query("after") ?? "0");
     const limit = Number(c.req.query("limit") ?? String(LIMITS.pull));
-    const res = await handlePull(c.env, Number.isFinite(after) ? after : 0, limit);
+    const res = await handlePull(c.env, Number.isFinite(after) ? after : 0, limit, c.req.query("entities"));
     return json2(res);
   });
   app2.put("/api/v1/files/:attachmentId", requireAuth, async (c) => {

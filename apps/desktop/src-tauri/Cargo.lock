@@ -2042,7 +2042,7 @@ dependencies = [
 
 [[package]]
 name = "note-desktop"
-version = "0.1.6"
+version = "0.2.0"
 dependencies = [
  "note-local-db",
  "reqwest",
