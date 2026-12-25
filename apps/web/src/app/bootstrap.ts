@@ -65,12 +65,29 @@ async function isPrimaryLockHeld(name = LOCK_NAME): Promise<boolean> {
   }
 }
 
+/** 主标签页锁端口的最小结构；便于单测注入内存锁管理器，不必启动真实浏览器。 */
+export interface PrimaryLockPort {
+  request(
+    name: string,
+    options: { mode: 'exclusive'; ifAvailable?: boolean },
+    callback: (lock: object | null) => Promise<unknown> | unknown,
+  ): Promise<unknown>;
+}
+
 interface PrimaryLock {
   acquired: Promise<void>;
   release: () => void;
 }
 
-function requestPrimaryLock(name = LOCK_NAME): PrimaryLock {
+/**
+ * 先无阻塞试锁（ifAvailable）：锁被占用时立刻回调 onWaiting 再排队等释放。
+ * 两个标签页同时打开时 query 还看不到锁，靠这里把后到者从「正在打开」切到「等待接管」。
+ */
+export function requestPrimaryLock(
+  onWaiting?: () => void,
+  locks: PrimaryLockPort = navigator.locks,
+  name = LOCK_NAME,
+): PrimaryLock {
   let resolveAcquired!: () => void;
   let release!: () => void;
   const acquired = new Promise<void>((r) => {
@@ -79,10 +96,15 @@ function requestPrimaryLock(name = LOCK_NAME): PrimaryLock {
   const held = new Promise<void>((r) => {
     release = r;
   });
-  void navigator.locks
-    .request(name, { mode: 'exclusive' }, async () => {
-      resolveAcquired();
-      await held;
+  const hold = async (): Promise<void> => {
+    resolveAcquired();
+    await held;
+  };
+  void locks
+    .request(name, { mode: 'exclusive', ifAvailable: true }, async (lock) => {
+      if (lock) return hold();
+      onWaiting?.();
+      await locks.request(name, { mode: 'exclusive' }, hold);
     })
     .catch(() => undefined);
   return { acquired, release: () => release() };
@@ -185,7 +207,11 @@ export async function bootWebStore(onPhase?: (p: BootPhase) => void): Promise<Bo
   const waited = await isPrimaryLockHeld();
   meta.waited = waited;
   onPhase?.(waited ? 'waiting' : 'opening');
-  const lock = requestPrimaryLock();
+  const lock = requestPrimaryLock(() => {
+    // 同时打开时预查看不到锁：实际排队就补切等待文案
+    meta.waited = true;
+    onPhase?.('waiting');
+  });
   await lock.acquired;
 
   const estimate = await navigator.storage.estimate().catch(() => undefined);
