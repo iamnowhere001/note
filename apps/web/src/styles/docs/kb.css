@@ -141,7 +141,7 @@
 .docs-rail-search .docs-filter-input {
   height: 34px;
   min-height: 34px;
-  padding: 0 40px 0 12px;
+  padding: 0 32px 0 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
@@ -173,22 +173,6 @@
   border-color: var(--line-strong);
   background: var(--surface);
   box-shadow: 0 0 0 3px var(--accent-ring-soft);
-}
-
-.docs-rail-search-kbd {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  height: 18px;
-  min-width: 24px;
-  padding: 0 4px;
-  pointer-events: none;
-  font-size: 10px;
-  color: var(--ink-muted-strong);
-  background: var(--panel);
-  border: 1px solid var(--line-hair);
-  border-radius: 5px;
 }
 
 .docs-rail-search-clear {

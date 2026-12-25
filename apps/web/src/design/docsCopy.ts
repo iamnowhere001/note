@@ -162,7 +162,6 @@ export const DOCS_COPY = {
   docsKbDirExpand: (title: string): string => `展开「${title}」`,
   docsKbDirCollapse: (title: string): string => `折叠「${title}」`,
   docsKbActions: '知识库操作',
-  docsKbSearchShortcut: (mod: string): string => `${mod}J 聚焦库内搜索`,
   docsKbRecentTitle: '最近更新',
   docsKbRecentEmpty: '暂无更新',
   docsKbHomeEmpty: '这个知识库还没有文档',

@@ -31,7 +31,6 @@ const REQUIRED = [
   'docsKbDirExpand',
   'docsKbDirCollapse',
   'docsKbActions',
-  'docsKbSearchShortcut',
   'docsToolbarStyleLabel',
   'docsToolbarStyleButton',
   'docsToolbarParagraph',

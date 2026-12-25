@@ -4,7 +4,6 @@ import type { LocalDoc, LocalKb } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash, docsKbHash } from '../../app/router.ts';
 import { resolveDocsKey } from '../../domain/docs/keys.ts';
-import { modifierKeyLabel } from '../../domain/prefs/shortcutPrefs.ts';
 import { searchTree, visibleKbs } from '../../domain/docs/kbView.ts';
 import { ancestorsOf } from '../../domain/docs/tree.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
@@ -35,7 +34,6 @@ function DocsRailInner({ kbs, docs, kb, view, currentDocId, treeState, actions, 
   const searchRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const restored = useRef(false);
-  const mod = typeof navigator === 'undefined' ? '' : modifierKeyLabel(navigator.platform);
 
   const visible = useMemo(() => visibleKbs(kbs), [kbs]);
   const search = useMemo(() => (query.trim().length > 0 ? searchTree(docs, kb.id, query) : null), [docs, kb.id, query]);
@@ -220,7 +218,7 @@ function DocsRailInner({ kbs, docs, kb, view, currentDocId, treeState, actions, 
             aria-keyshortcuts="Meta+J Control+J"
             className="field docs-filter-input"
           />
-          {query.length > 0 ? (
+          {query.length > 0 && (
             <button
               type="button"
               className="docs-filter-clear docs-rail-search-clear"
@@ -230,10 +228,6 @@ function DocsRailInner({ kbs, docs, kb, view, currentDocId, treeState, actions, 
             >
               <IconClose size={12} />
             </button>
-          ) : (
-            <span className="kbd docs-rail-search-kbd" aria-hidden="true" title={DOCS_COPY.docsKbSearchShortcut(mod)}>
-              {mod}J
-            </span>
           )}
         </label>
         <DocsMenu

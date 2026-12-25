@@ -403,15 +403,6 @@
   .docs-kb-strip-item .docs-icon-btn {
     background: var(--surface);
   }
-
-  /* 触屏没有键盘快捷键：收起键帽提示，把宽度还给输入内容 */
-  .docs-rail-search-kbd {
-    display: none;
-  }
-
-  .docs-rail-search .docs-filter-input {
-    padding-right: 32px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

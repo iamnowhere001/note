@@ -231,10 +231,11 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     await page.keyboard.press('ControlOrMeta+j');
     const search = page.getByRole('searchbox', { name: DOCS_COPY.docsKbSearchLabel });
     await expect(search).toBeFocused();
-    await search.fill('第二');
     await expect(page.locator('.docs-rail-search-kbd')).toHaveCount(0);
+    await search.fill('第二');
+    await expect(page.locator('.docs-rail-search-clear')).toBeVisible();
     await search.fill('');
-    await expect(page.locator('.docs-rail-search-kbd')).toBeVisible();
+    await expect(page.locator('.docs-rail-search-clear')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 
