@@ -22,7 +22,7 @@ import { gfm, taskCheckboxPlugin } from '@milkdown/kit/preset/gfm';
 import { history } from '@milkdown/kit/plugin/history';
 import { listener, listenerCtx, listenerConfigCtx } from '@milkdown/kit/plugin/listener';
 import { Slice, type Node as ProseNode } from '@milkdown/kit/prose/model';
-import type { EditorView, NodeView } from '@milkdown/kit/prose/view';
+import type { EditorView } from '@milkdown/kit/prose/view';
 import { TextSelection } from '@milkdown/kit/prose/state';
 import type { FindOptions } from '../../../domain/docs/findReplace.ts';
 import { sameToolbarState, type InlineFormat, type ToolbarBlock, type ToolbarState } from '../../../domain/docs/toolbar.ts';
@@ -35,7 +35,9 @@ import type { EditorRefLinks } from './refLinks.ts';
 import { useEditorLinkBridge } from './editorLinkBridge.ts';
 import { useImeGuard } from './useImeGuard.ts';
 import { WysiwygOverlays } from './WysiwygOverlays.tsx';
-import { createImageNodeView, type ImageViewLinkContext } from './attachmentImageView.ts';
+import { normalizeCalloutMarkers } from '../../../domain/docs/callout.ts';
+import { createCalloutMarkerPlugin } from './blockquoteCallout.ts';
+import { createWysiwygNodeViews } from './editorNodeViews.ts';
 import { handleProseCopy } from './editorCopy.ts';
 import { createParagraphFocusPlugin } from './paragraphFocusPlugin.ts';
 import { WritingAssist } from './writingAssist.ts';
@@ -180,14 +182,15 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
         ctx.set(preserveSourceCtx, true);
         ctx.set(listenerConfigCtx, { debounce: 0 });
         // 运行时 nodeViewCtx 存 [节点名, 构造函数] 元组，类型声明窄化为 NodeView[]，此处按运行时约定注册
-        {
-          const imageView = ['image', (node: ProseNode, view: EditorView, getPos: () => number | undefined) =>
-            createImageNodeView(node, view, getPos, linkBridge.ctx as ImageViewLinkContext)] as unknown as [string, (node: ProseNode) => NodeView];
-          ctx.update(nodeViewCtx, (entries) => [imageView, ...entries] as unknown as typeof entries);
-        }
-        ctx.update(prosePluginsCtx, (plugins) => [linkBridge.plugin, ...plugins, createParagraphFocusPlugin(assistRef.current!.control)]);
+        ctx.update(nodeViewCtx, (entries) => [...createWysiwygNodeViews(linkBridge.ctx), ...entries] as unknown as typeof entries);
+        ctx.update(prosePluginsCtx, (plugins) => [
+          linkBridge.plugin,
+          createCalloutMarkerPlugin(),
+          ...plugins,
+          createParagraphFocusPlugin(assistRef.current!.control),
+        ]);
         ctx.get(listenerCtx)
-          .markdownUpdated((_ctx, markdown) => changeRef.current(markdown))
+          .markdownUpdated((_ctx, markdown) => changeRef.current(normalizeCalloutMarkers(markdown)))
           .blur(() => {
             blurRef.current?.();
             setBar(null);
@@ -287,7 +290,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
       if (!editor) return initial;
       return editor.action((ctx) => {
         const state = ctx.get(editorStateCtx);
-        return ctx.get(documentSerializerCtx)(state.doc, markdownSourceKey.getState(state));
+        return normalizeCalloutMarkers(ctx.get(documentSerializerCtx)(state.doc, markdownSourceKey.getState(state)));
       });
     },
     format: (kind) => runFormat(kind),

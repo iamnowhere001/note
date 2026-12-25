@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M88-05](archive/M88-05-editor-block-parity.md) | 编辑态块级对齐：提示块、代码块与表格 | 已完成 |
 | [M88-04](archive/M88-04-editor-refs-and-links.md) | 编辑态引用与内链：卡片引用 / 嵌入、文档内链与斜杠插入 | 已完成 |
 | [M88-03](archive/M88-03-editor-block-handle-drag.md) | 编辑态块首「+」手柄、块插入菜单与块级重排 | 已完成 |
 | [M88-02](archive/M88-02-editor-contextual-tools.md) | 编辑态上下文工具：撤掉置顶常驻工具栏，选区浮条与顶栏承接命令 | 已完成 |
@@ -68,7 +69,6 @@
 
 > 编辑器迭代序列（2026-12-25，M88-01 收尾后）：先上下文工具 → 块手柄 → 阅读态等价 → 再评估编辑入口合一；共用 `components/docs/editor/*`，按序串行。开工时把卡文件移入 `docs/tasks/` 根、在上表登记并从本节移除。
 
-- **M88-05** · [编辑态块级对齐：提示块、代码块与表格](planned/M88-05-editor-block-parity.md)
 - **M88-06** · [文档页编辑入口降摩擦与头部共享：点击正文进编辑、实时大纲与元信息](planned/M88-06-doc-edit-entry-shared-chrome.md)
 
 ## 归档任务卡（已完成，保留作回归依据与决策追溯）

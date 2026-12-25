@@ -13,7 +13,6 @@ const CHECKS: Array<{ re: RegExp; reason: string }> = [
   { re: /(^|[^\\$])\$[^$\n]+\$/, reason: 'math-inline' },
   { re: /^\s*:::[a-z]/m, reason: 'directive' },
   { re: /<\/?[a-zA-Z][^>]*>/, reason: 'raw-html' },
-  { re: /^\s*>\s*\[!(NOTE|TIP|WARNING|IMPORTANT|CAUTION|DANGER)\]/m, reason: 'callout' },
   { re: /^\s*~~~+/m, reason: 'fenced-tilde' },
 ];
 
@@ -44,5 +43,4 @@ export const FIDELITY_CORPUS_UNSUPPORTED: readonly string[] = [
   '$$\nE = mc^2\n$$\n',
   ':::note\n块指令\n:::\n',
   '---\ntitle: 上行\n---\n\n正文\n',
-  '> [!NOTE]\n> 提示块\n',
 ];

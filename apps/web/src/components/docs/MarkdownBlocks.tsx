@@ -2,37 +2,10 @@
 import { createElement, type CSSProperties, type ReactNode } from 'react';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { CodeBlock } from './CodeBlock.tsx';
+import { CALLOUT_LABELS, extractCallout } from '../../domain/docs/callout.ts';
 import type { RenderCtx } from './context.ts';
 import { Inlines } from './MarkdownInline.tsx';
 import type { MdNode } from './parse.ts';
-
-const CALLOUT_LABELS: Record<string, string> = {
-  note: DOCS_COPY.calloutNote,
-  tip: DOCS_COPY.calloutTip,
-  important: DOCS_COPY.calloutImportant,
-  warning: DOCS_COPY.calloutWarning,
-  caution: DOCS_COPY.calloutCaution,
-};
-
-const MARKER = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*\n?/i;
-
-/** 识别 GitHub 风格提示块首行 `[!NOTE]`；不是提示块返回 null（按普通引用渲染） */
-export function extractCallout(children: MdNode[]): { kind: string; rest: MdNode[] } | null {
-  const first = children[0];
-  if (!first || first.type !== 'paragraph') return null;
-  const firstInline = first.children?.[0];
-  if (!firstInline || firstInline.type !== 'text' || !firstInline.value) return null;
-  const m = MARKER.exec(firstInline.value);
-  if (!m) return null;
-  const kind = (m[1] ?? 'NOTE').toLowerCase();
-  const remaining = firstInline.value.slice(m[0].length);
-  const restInline = [{ ...firstInline, value: remaining }, ...(first.children ?? []).slice(1)].filter(
-    (n) => n.type !== 'text' || (n.value ?? '').length > 0,
-  );
-  const restFirst: MdNode = { ...first, children: restInline };
-  const rest = [...(restInline.length > 0 ? [restFirst] : []), ...children.slice(1)];
-  return { kind, rest };
-}
 
 /** 识别独占段落的卡片嵌入 `![标题](note:<id>)`；周围空白文本忽略，其他内容存在则不算嵌入 */
 export function extractNoteEmbed(node: MdNode): { id: string; label: string } | null {
@@ -156,7 +129,7 @@ export function Block({ node, ctx }: { node: MdNode; ctx: RenderCtx }): ReactNod
     case 'blockquote': {
       const callout = extractCallout(node.children ?? []);
       if (callout) {
-        const label = CALLOUT_LABELS[callout.kind] ?? CALLOUT_LABELS.note;
+        const label = CALLOUT_LABELS[callout.kind];
         return (
           <aside className={`docs-callout docs-callout-${callout.kind}`} aria-label={label} data-callout={callout.kind}>
             <div className="docs-callout-label">{label}</div>

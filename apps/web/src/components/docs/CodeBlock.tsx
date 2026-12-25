@@ -93,7 +93,7 @@ export async function highlightCode(lang: string, code: string): Promise<HastRoo
   }
 }
 
-async function copyText(text: string): Promise<void> {
+export async function copyCodeText(text: string): Promise<void> {
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);
@@ -147,7 +147,7 @@ export function CodeBlock({ lang, code }: Props) {
   );
 
   const onCopy = useCallback(() => {
-    void copyText(code).then(
+    void copyCodeText(code).then(
       () => {
         setCopied(true);
         if (timer.current !== null) window.clearTimeout(timer.current);

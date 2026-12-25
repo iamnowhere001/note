@@ -19,15 +19,20 @@
 | 6 | 文案、单测、E2E、设计文档 §3.4 / §8.2 同步、CHANGELOG、`pnpm verify` | `docsCopy.ts`、设计文档 | `pnpm verify` + 相关 E2E | 1–5 |
 
 ## 验收标准（可测）
-- [ ] 含 `> [!NOTE]` 的文档不再被强制进源码模式，编辑态显示类型标签与对应样式（单测 + E2E + 截图）
-- [ ] 提示块编辑后保存，阅读态仍渲染为提示块，无关字节不变（E2E + golden 单测）
-- [ ] 编辑态代码块显示语言标签与复制按钮，复制得纯代码且不触发编辑（E2E）
-- [ ] 390 视口下编辑态表格可横向滚动、页面 `scrollWidth` 不超视口，样式与阅读态一致（E2E + 截图）
-- [ ] 混排文档编辑保存往返一致，粘贴/复制 MIME 回归通过（E2E + 单测）
-- [ ] axe 0 serious/critical；`pnpm verify` 全绿且相关 E2E 通过
+- [x] 含 `> [!NOTE]` 的文档不再被强制进源码模式，编辑态显示类型标签与对应样式（单测 + E2E + 截图）
+- [x] 提示块编辑后保存，阅读态仍渲染为提示块，无关字节不变（E2E + golden 单测）
+- [x] 编辑态代码块显示语言标签与复制按钮，复制得纯代码且不触发编辑（E2E）
+- [x] 390 视口下编辑态表格可横向滚动、页面 `scrollWidth` 不超视口，样式与阅读态一致（E2E + 截图）
+- [x] 混排文档编辑保存往返一致，粘贴/复制 MIME 回归通过（E2E + 单测）
+- [x] axe 0 serious/critical；`pnpm verify` 全绿且相关 E2E 通过
 
 ## 验收证据（L 档必填）
-（完成后填写）
+
+- 单测：`pnpm --filter @note/web exec vitest run src/domain/docs/callout.test.ts src/domain/docs/editorSupport.test.ts src/components/docs/Markdown.test.ts` → 3 文件全部通过（提示块 marker/extractCallout/序列化还原 `\[!NOTE]`、`analyzeWysiwygSupport` 不再判定 callout、阅读渲染回归不变）；`pnpm verify` → VERIFY_OK。
+- E2E：`pnpm test:e2e e2e/docs-editor-block-parity.spec.ts` → 4 passed；既有 `docs-editor` / `docs-editor-polish` / `docs-editor-block-handle` / `docs-editor-refs` / `docs-writing` 回归 → 合共 31 passed。覆盖含提示块文档默认 `data-mode="wysiwyg"`、类型标签/样式与阅读态一致、首行 marker 隐藏且编辑保存后源 `> [!NOTE]` 保留；代码块语言标签与纯代码复制、无语言省略标签、复制不抢焦点/不改内容；390 表格横向滚动且页面 `scrollWidth ≤ 390`、表头/对齐一致、Tab 进入下一单元格与 ⌘Z 撤销；混排文档编辑往返保留提示块/代码围栏/表格/任务列表无关源字节。
+- 无障碍：提示块编辑态与混排编辑态用例 axe 0 serious/critical；同步调整 `.docs-callout-label` / `.docs-code-head` 对比度与 `--ink-muted-strong`。
+- 截图：`/tmp/m88-05-light-1440.png`、`/tmp/m88-05-dark-1440.png`、`/tmp/m88-05-light-390.png`（提示块类型标签、代码块语言/复制、表格对齐与窄屏滚动）。
+- 粘贴/复制 MIME 回归随 `docs-editor-polish` 剪贴板用例通过。
 
 ## 涉及文件（预期）
 `apps/web/src/components/docs/editor/{WysiwygEditor.tsx,blockquoteCallout.ts,CodeBlockView.ts}`、`apps/web/src/components/docs/{CodeBlock.tsx,MarkdownBlocks.tsx}`、`apps/web/src/domain/docs/{editorSupport.ts,editorSupport.test.ts,callout.ts}`、`apps/web/src/design/docsCopy.ts`、`apps/web/src/styles/docs.css`、`e2e/docs-editor*.spec.ts`、`docs/design/knowledge-base-docs.md`、`CHANGELOG.md`
@@ -36,4 +41,6 @@
 约 12 文件 / 450–700 行（含测试与 E2E）。风险：提示块/代码块需用 ProseMirror NodeView 或装饰实现，不能破坏 `preserveSource` 与源码往返；表格滚动容器要避免影响单元格编辑与选区；`editorSupport` 收窄后需用 golden 语料确认不会把未支持语法误放行。
 
 ## 实际改动与偏差
-（完成后追加 ≤ 3 行）
+
+改动：抽 `domain/docs/callout` 供阅读与编辑共用，`editorSupport` 移出 callout 降级并把提示块加入支持语料；新增 `blockquoteCallout`（NodeView + marker 隐藏装饰 + 序列化还原转义 marker）、`CodeBlockView`（语言标签/纯代码复制/无语言省略标签）、`tableNodeView`（滚动容器 + `.docs-table` 对齐样式）与 `editorNodeViews` 统一注册；同步对比度与设计文档 §3.4/§8.2。
+偏差：marker 隐藏仅用装饰不改源文本，编辑保存时把 Markdown 转义的 `\[!NOTE]` 还原；表格单元格最小宽度 64px 使窄屏可横向滚动。

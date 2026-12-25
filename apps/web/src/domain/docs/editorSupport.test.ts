@@ -21,7 +21,6 @@ describe('WYSIWYG 支持子集与降级判定（M68-02 / ADR-0052 #3）', () => 
       'math-block',
       'directive',
       'frontmatter',
-      'callout',
     ];
     FIDELITY_CORPUS_UNSUPPORTED.forEach((md, i) => {
       const res = analyzeWysiwygSupport(md);
@@ -32,5 +31,10 @@ describe('WYSIWYG 支持子集与降级判定（M68-02 / ADR-0052 #3）', () => 
 
   it('空文档可直接进入编辑', () => {
     expect(analyzeWysiwygSupport('   \n')).toEqual({ supported: true, reasons: [] });
+  });
+
+  it('提示块默认允许所见即所得（M88-05 移出强制降级清单）', () => {
+    expect(analyzeWysiwygSupport('> [!NOTE]\n> 提示内容\n')).toEqual({ supported: true, reasons: [] });
+    expect(analyzeWysiwygSupport('> [!WARNING]\n> 注意内容\n')).toEqual({ supported: true, reasons: [] });
   });
 });
