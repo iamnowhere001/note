@@ -769,10 +769,6 @@
     color: var(--ink-muted-strong);
   }
 
-  .tools-row.is-muted .tools-row-name {
-    color: var(--ink-muted-strong);
-  }
-
   .tools-row-dots {
     flex: 1 1 auto;
     min-width: var(--space-4);

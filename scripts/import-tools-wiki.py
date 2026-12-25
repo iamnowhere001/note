@@ -352,8 +352,7 @@ SECTIONS=[
  ('evolution','08','演化者','与复杂系统共舞：生成、反馈回路、邻近可能、路径创造与适应性循环。','BMYrwkWjLi1dsxkxNq0ctXNcnZC'),
  ('meta','09','高观点','把镜头拉高：目标函数、二阶意愿、副产品、自我约束与立题。','R8ClwPEiMiCXz9klMWwcrumun9d'),
 ]
-SKIP_TITLES={'基本世界观模块答疑直播笔记'}
-EXTRA_TITLES={'万维钢：5个思维工具，加速自我成长','工程化设计手册'}
+SKIP_TITLES={'基本世界观模块答疑直播笔记','万维钢：5个思维工具，加速自我成长','工程化设计手册'}
 
 # 001–099 全部编号讲次只保留课程正文：去掉导语摘要头、正文配图、问答与留言及其后的全部解读（2026-12-25 用户要求）。
 # 基本世界观的关键词改为人工校准（正文里已没有解读标题可抽，旧自动抽取会命中「收束小诗」之类的噪声）。
@@ -464,34 +463,30 @@ def related_of(title):
         out.append({'id':'r-'+r['node']['node_token'],'title':r['node']['title'].strip(),'md':md_from_content(r['doc']['content'])})
     return out
 
-catalog={'version':1,'title':'思维工具','sections':[],'extras':[],'bookends':{}}
+catalog={'version':1,'title':'思维工具','sections':[],'bookends':{}}
 all_related={}
 no=0
 for sid,ordinal,name,blurb,tok in SECTIONS:
     mod=docs[tok]['node']['title']
     kids=children_of(mod, sid)
-    tools=[]; extras=[]
+    tools=[]
     for d in kids:
         title=d['node']['title'].strip()
         if title in SKIP_TITLES:
             continue
-        if title in EXTRA_TITLES:
-            item=make_item(d,'e-'+d['node']['node_token'])
-            extras.append({'id':item['id'],'sectionId':sid,'title':item['title'],'chars':item['chars'],'minutes':item['minutes'],'abstract':item['abstract'],'keywords':item['keywords'],'profile':item['profile'],'md':item['md']})
-        else:
-            no+=1
-            ident=f'{no:03d}'
-            item=make_item(d, ident, no, trim=True)
-            item['title']=item['title']
-            rel=related_of(title)
-            for r in rel:
-                all_related[r['id']]=r
-            item['related']=[{'id':r['id'],'title':r['title']} for r in rel]
-            tools.append(item)
-    catalog['sections'].append({'id':sid,'ordinal':ordinal,'name':name,'blurb':blurb,'count':len(tools),'tools':[{k:v for k,v in t.items() if k not in ('md',)} for t in tools],'extras':[{k:v for k,v in e.items() if k!='md'} for e in extras]})
+        no+=1
+        ident=f'{no:03d}'
+        item=make_item(d, ident, no, trim=True)
+        item['title']=item['title']
+        rel=related_of(title)
+        for r in rel:
+            all_related[r['id']]=r
+        item['related']=[{'id':r['id'],'title':r['title']} for r in rel]
+        tools.append(item)
+    catalog['sections'].append({'id':sid,'ordinal':ordinal,'name':name,'blurb':blurb,'count':len(tools),'tools':[{k:v for k,v in t.items() if k not in ('md',)} for t in tools]})
     # section file
     with open(f'{OUT}/sections/section-{sid}.json','w') as f:
-        json.dump({'id':sid,'tools':tools,'extras':extras}, f, ensure_ascii=False)
+        json.dump({'id':sid,'tools':tools}, f, ensure_ascii=False)
 
 # related docs into separate file
 with open(f'{OUT}/related.json','w') as f:

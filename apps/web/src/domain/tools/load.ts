@@ -61,7 +61,7 @@ async function relatedDocsOf(ref: ToolRef | null): Promise<RelatedDoc[]> {
   return ref.related.map((item) => table[item.id] ?? { id: item.id, title: item.title, md: '' });
 }
 
-/** 按路由 id 取一页正文：编号讲次/加餐/卷首卷尾/延伸阅读统一入口 */
+/** 按路由 id 取一页正文：编号讲次/卷首卷尾/延伸阅读统一入口 */
 export async function loadToolDoc(catalog: ToolsCatalog, id: string): Promise<LoadedToolDoc | null> {
   const location = locateTool(catalog, id);
   if (!location) return null;
@@ -99,10 +99,7 @@ export async function loadToolDoc(catalog: ToolsCatalog, id: string): Promise<Lo
   }
 
   const content = await loadSectionContent(location.sectionId);
-  const doc: ToolDoc | undefined =
-    location.kind === 'extra'
-      ? content.extras?.find((item) => item.id === id)
-      : content.tools.find((item) => item.id === id);
+  const doc: ToolDoc | undefined = content.tools.find((item) => item.id === id);
   if (!doc) return null;
   const ref = location.ref;
   return {

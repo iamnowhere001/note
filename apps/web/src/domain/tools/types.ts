@@ -22,10 +22,6 @@ export interface ToolMeta {
   related?: ToolRelatedRef[];
 }
 
-export interface ToolExtra extends Omit<ToolMeta, 'no' | 'related'> {
-  sectionId: string;
-}
-
 export interface ToolSection {
   id: string;
   ordinal: string;
@@ -33,7 +29,6 @@ export interface ToolSection {
   blurb: string;
   count: number;
   tools: ToolMeta[];
-  extras?: ToolExtra[];
 }
 
 export interface ToolsCatalog {
@@ -52,7 +47,6 @@ export interface ToolDoc extends ToolMeta {
 export interface SectionContent {
   id: string;
   tools: ToolDoc[];
-  extras?: ToolDoc[];
   pages?: Record<string, { md: string }>;
 }
 
@@ -69,7 +63,7 @@ export interface ToolRef {
   title: string;
   lead: string;
   sub: string;
-  kind: 'preface' | 'tool' | 'extra' | 'epilogue';
+  kind: 'preface' | 'tool' | 'epilogue';
   sectionId: string;
   sectionOrdinal: string;
   sectionName: string;

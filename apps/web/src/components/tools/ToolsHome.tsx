@@ -134,15 +134,6 @@ export function ToolsHome({
             onOpen={onOpenTool}
           />
         ))}
-        {(section.extras ?? []).map((extra) => (
-          <ToolRow
-            key={extra.id}
-            tool={{ id: extra.id, title: extra.title, minutes: extra.minutes }}
-            no={null}
-            muted
-            onOpen={onOpenTool}
-          />
-        ))}
         {worldview ? (
           <>
             <SubcatToggle

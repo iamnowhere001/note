@@ -41,10 +41,7 @@ function refOf(meta: RefSource, kind: ToolRef['kind'], section: { id: string; or
 /** 首页目录里的「板块 → 工具」引用列表 */
 export function sectionToolRefs(section: ToolSection): ToolRef[] {
   const base = { id: section.id, ordinal: section.ordinal, name: section.name };
-  return [
-    ...section.tools.map((tool) => refOf(tool, 'tool', base)),
-    ...(section.extras ?? []).map((extra) => refOf(extra, 'extra', base)),
-  ];
+  return section.tools.map((tool) => refOf(tool, 'tool', base));
 }
 
 /** 仅编号讲次（01–99）：用于上一讲/下一讲与「继续读」 */
@@ -74,7 +71,7 @@ export function orderedRefs(catalog: ToolsCatalog): ToolRef[] {
   return [prefaceRef(catalog), ...numberedRefs(catalog), epilogueRef(catalog)];
 }
 
-/** 任意条目（正文/加餐/卷首卷尾）的目录引用；找不到返回 null */
+/** 任意条目（正文/卷首卷尾）的目录引用；找不到返回 null */
 export function findToolRef(catalog: ToolsCatalog, id: string): ToolRef | null {
   if (id === catalog.bookends.preface.id) return prefaceRef(catalog);
   if (id === catalog.bookends.epilogue.id) return epilogueRef(catalog);
@@ -100,7 +97,7 @@ export function nextToolToRead(catalog: ToolsCatalog, read: readonly string[]): 
   return unread ?? list[0]!;
 }
 
-/** 已读计数只统计 99 个编号讲次（卷首/尾声/加餐读不读都不影响「已读 x / 99」） */
+/** 已读计数只统计 99 个编号讲次（卷首/尾声读不读都不影响「已读 x / 99」） */
 export function toolReadCount(catalog: ToolsCatalog, read: readonly string[]): number {
   return numberedRefs(catalog).filter((ref) => read.includes(ref.id)).length;
 }
@@ -113,7 +110,7 @@ export interface SectionProgress {
   next: ToolMeta | null;
 }
 
-/** 首页板块卡片：已读进度与「下一讲」（加餐不计入） */
+/** 首页板块卡片：已读进度与「下一讲」（只数编号讲次） */
 export function sectionProgress(section: ToolSection, read: readonly string[]): SectionProgress {
   const total = section.tools.length;
   const readCount = section.tools.filter((tool) => read.includes(tool.id)).length;
@@ -151,7 +148,7 @@ export function findRelatedRef(catalog: ToolsCatalog, relatedId: string): { pare
 }
 
 export type ToolLocation =
-  | { kind: 'tool' | 'extra'; sectionId: string; ref: ToolRef }
+  | { kind: 'tool'; sectionId: string; ref: ToolRef }
   | { kind: 'preface' | 'epilogue'; sectionId: 'bookends'; ref: ToolRef }
   | { kind: 'related'; sectionId: string; parent: ToolRef; relatedTitle: string };
 
@@ -163,7 +160,7 @@ export function locateTool(catalog: ToolsCatalog, id: string): ToolLocation | nu
   }
   for (const section of catalog.sections) {
     for (const ref of sectionToolRefs(section)) {
-      if (ref.id === id) return { kind: ref.kind as 'tool' | 'extra', sectionId: section.id, ref };
+      if (ref.id === id) return { kind: 'tool', sectionId: section.id, ref };
     }
   }
   const related = findRelatedRef(catalog, id);

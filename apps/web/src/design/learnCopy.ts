@@ -77,7 +77,6 @@ export const LEARN_COPY = {
   toolsNineTitle: '学习 · 九讲',
   toolsNineDesc: '三问罗盘、九讲讲义与学习体检',
   toolsNineMap: '九讲地图与学习体检',
-  toolsExtraTag: '延伸',
   toolsPrefaceTag: '卷首',
   toolsEpilogueTag: '尾声',
   toolsRelatedTitle: '延伸阅读',
@@ -223,16 +222,15 @@ export function toolsSectionRead(read: number, total: number): string {
   return `已读 ${read} / ${total}`;
 }
 
-/** 阅读页眉题：编号讲次 / 加餐 / 卷首卷尾统一格式 */
+/** 阅读页眉题：编号讲次 / 卷首卷尾统一格式 */
 export function toolKicker(ref: {
-  kind: 'preface' | 'tool' | 'extra' | 'epilogue';
+  kind: 'preface' | 'tool' | 'epilogue';
   no: number | null;
   sectionOrdinal: string;
   sectionName: string;
 }): string {
   if (ref.kind === 'preface') return '卷首 · 发刊词';
   if (ref.kind === 'epilogue') return '卷尾 · 尾声';
-  if (ref.kind === 'extra') return `${ref.sectionOrdinal} ${ref.sectionName} · 延伸阅读`;
   return `${ref.sectionOrdinal} ${ref.sectionName} · 第 ${ref.no ?? 0} 讲`;
 }
 

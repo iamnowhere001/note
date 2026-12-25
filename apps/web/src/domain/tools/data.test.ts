@@ -121,10 +121,7 @@ describe('思维工具内容目录（由飞书 wiki 导入）', () => {
 
   it('全部正文不再含配图，public/tools 下没有 img 目录', () => {
     const docs = [
-      ...catalog.sections.flatMap((s) => {
-        const content = sectionOf(s.id);
-        return [...content.tools, ...(content.extras ?? [])].map((d) => d.md);
-      }),
+      ...catalog.sections.flatMap((s) => sectionOf(s.id).tools.map((d) => d.md)),
       ...sectionOf('bookends').pages ? Object.values(sectionOf('bookends').pages!).map((p) => p.md) : [],
       ...Object.values(related).map((d) => d.md),
     ];
@@ -135,16 +132,17 @@ describe('思维工具内容目录（由飞书 wiki 导入）', () => {
     expect(existsSync(join(TOOLS_DIR, 'img'))).toBe(false);
   });
 
-  it('学习教育板块包含 10 讲，且附加文档（加餐 / 工程化设计手册）归入对应板块', () => {
+  it('学习教育板块包含 10 讲，且全站不再有附加文档（原成长战略 2 篇「延伸」已移除）', () => {
     const learning = catalog.sections.find((s) => s.id === 'learning')!;
     expect(learning.tools.map((t) => t.no)).toEqual([38, 39, 40, 41, 42, 43, 44, 45, 46, 47]);
-    const extras = catalog.sections.flatMap((s) => (s.extras ?? []).map((e) => e.title));
-    expect(extras).toEqual(['万维钢：5个思维工具，加速自我成长', '工程化设计手册']);
-    expect(sectionOf('worldview').extras ?? []).toEqual([]);
+    expect(Object.keys(catalog)).not.toContain('extras');
     for (const section of catalog.sections) {
-      if (!section.extras || section.extras.length === 0) continue;
-      const content = sectionOf(section.id);
-      expect(content.extras?.length).toBe(section.extras.length);
+      expect(Object.keys(section), section.id).not.toContain('extras');
+      expect(Object.keys(sectionOf(section.id)), section.id).not.toContain('extras');
     }
+    const growth = readFileSync(join(TOOLS_DIR, 'sections/section-growth.json'), 'utf8');
+    expect(JSON.stringify(catalog)).not.toContain('5个思维工具');
+    expect(growth).not.toContain('工程化设计手册');
+    expect(growth).not.toContain('e-U4yAwG2xVinRytkI2qfcwQ3rn9d');
   });
 });

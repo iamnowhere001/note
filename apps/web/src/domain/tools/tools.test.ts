@@ -51,7 +51,6 @@ const catalog: ToolsCatalog = {
       blurb: '',
       count: 2,
       tools: [meta('001', 1, '一：甲', [{ id: 'r-1', title: '延伸一' }]), meta('002', 2, '二：乙')],
-      extras: [{ ...meta('e-1', null, '加餐'), sectionId: 'alpha' }],
     },
     {
       id: 'learning',
@@ -66,7 +65,7 @@ const catalog: ToolsCatalog = {
 };
 
 describe('思维工具目录纯逻辑', () => {
-  it('线性阅读顺序是卷首 → 99 讲 → 尾声，加餐不插进翻页序列', () => {
+  it('线性阅读顺序是卷首 → 99 讲 → 尾声', () => {
     expect(orderedRefs(catalog).map((ref) => ref.id)).toEqual(['preface', '001', '002', '003', 'epilogue']);
     expect(numberedRefs(catalog).map((ref) => ref.id)).toEqual(['001', '002', '003']);
     expect(prefaceRef(catalog).kind).toBe('preface');
@@ -74,12 +73,11 @@ describe('思维工具目录纯逻辑', () => {
     expect(toolTotals(catalog)).toEqual({ sections: 2, tools: 3 });
   });
 
-  it('板块引用区分讲次与延伸加餐，并按板块带出标签', () => {
+  it('板块引用按讲次顺序带出，并按板块带出标签', () => {
     const refs = sectionToolRefs(catalog.sections[0]!);
     expect(refs.map((ref) => [ref.id, ref.kind])).toEqual([
       ['001', 'tool'],
       ['002', 'tool'],
-      ['e-1', 'extra'],
     ]);
     expect(toolTag(refs[0]!)).toBe('思维工具/甲板块');
     expect(toolTag(epilogueRef(catalog))).toBe('思维工具');
@@ -97,13 +95,13 @@ describe('思维工具目录纯逻辑', () => {
     expect(nextToolToRead(catalog, ['preface']).id).toBe('001');
     expect(nextToolToRead(catalog, ['001', '002']).id).toBe('003');
     expect(nextToolToRead(catalog, ['001', '002', '003']).id).toBe('001');
-    expect(toolReadCount(catalog, ['preface', '001', 'e-1', 'epilogue'])).toBe(1);
+    expect(toolReadCount(catalog, ['preface', '001', 'epilogue'])).toBe(1);
   });
 
-  it('路由 id 能定位到正文来源：讲次 / 加餐 / 卷首 / 延伸阅读 / 未知（旧附录 id 不再命中）', () => {
+  it('路由 id 能定位到正文来源：讲次 / 卷首 / 延伸阅读 / 未知（旧附录与附加文档 id 不再命中）', () => {
     expect(findToolRef(catalog, '002')).toMatchObject({ kind: 'tool', sectionName: '甲板块' });
     expect(locateTool(catalog, '001')).toMatchObject({ kind: 'tool', sectionId: 'alpha' });
-    expect(locateTool(catalog, 'e-1')).toMatchObject({ kind: 'extra', sectionId: 'alpha' });
+    expect(locateTool(catalog, 'e-1')).toBeNull();
     expect(locateTool(catalog, 'preface')).toMatchObject({ kind: 'preface', sectionId: 'bookends' });
     expect(locateTool(catalog, 'a-1')).toBeNull();
     expect(findToolRef(catalog, 'a-1')).toBeNull();
@@ -154,7 +152,7 @@ describe('思维工具板块进度', () => {
   it('板块已读只数编号讲次，下一讲取该板块首个未读', () => {
     const section = catalog.sections[0]!;
     expect(sectionProgress(section, [])).toMatchObject({ read: 0, total: 2, next: { id: '001' } });
-    expect(sectionProgress(section, ['001', 'e-1'])).toMatchObject({ read: 1, total: 2, next: { id: '002' } });
+    expect(sectionProgress(section, ['001'])).toMatchObject({ read: 1, total: 2, next: { id: '002' } });
     expect(sectionProgress(section, ['001', '002'])).toMatchObject({ read: 2, total: 2, next: null });
   });
 });

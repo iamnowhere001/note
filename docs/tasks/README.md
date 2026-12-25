@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M98-01](archive/M98-01-remove-growth-extras.md) | 思维工具：移除成长战略 2 篇「延伸」与 extras 机制 | 已完成 |
 | [M97-01](archive/M97-01-tools-kb-overview-redesign.md) | 思维工具首页按知识库总览风格重做：三列板块卡片 + 书签续读 + 网格/列表切换 | 已完成 |
 | [M96-07](archive/M96-07-remove-live-notes-extra-and-images.md) | 思维工具：移除直播笔记延伸与全部配图 + 分批提交 | 已完成 |
 | [M96-06](archive/M96-06-remove-thinking-framework-appendix.md) | 思维工具：移除《思考的框架》附录（数据 / 代码 / 静态内容 / 测试 / 文档） | 已完成 |

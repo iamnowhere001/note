@@ -11,21 +11,20 @@ import { IconCheck, IconChevron } from '../icons/Icon.tsx';
 interface RowProps {
   tool: ToolRef | { id: string; title: string; minutes: number };
   no?: number | null;
-  /** 行首标签：讲次数字 / 卷首 / 尾声 / 延伸；传空串表示不显示标签 */
+  /** 行首标签：讲次数字 / 卷首 / 尾声；传空串表示不显示标签 */
   label?: string;
   read?: boolean;
-  muted?: boolean;
   onOpen: (id: string) => void;
 }
 
-export function ToolRow({ tool, no, label, read, muted, onOpen }: RowProps) {
+export function ToolRow({ tool, no, label, read, onOpen }: RowProps) {
   const href = `#/learn/${encodeURIComponent(tool.id)}`;
-  const noLabel = label ?? (no !== null && no !== undefined ? String(no).padStart(3, '0') : COPY.toolsExtraTag);
+  const noLabel = label ?? (no !== null && no !== undefined ? String(no).padStart(3, '0') : '');
   return (
     <li className="tools-row-item">
       <a
         href={href}
-        className={`tools-row${read ? ' is-read' : ''}${muted ? ' is-muted' : ''}`}
+        className={`tools-row${read ? ' is-read' : ''}`}
         onClick={(e) => {
           e.preventDefault();
           onOpen(tool.id);
