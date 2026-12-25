@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * headless Chromium 截图核对（pnpm screenshot [场景…] [--out 目录]）。
- * 场景：home / tag / menu / search / settings / smart / network / transfer / storage / changelog / stats / weekly / learn / random / walk / walk-summary / walk-drift / map / map-detail / trash / trash-menu / trash-clear / tagsort / dedupe。每个场景输出 3 张：
+ * 场景：home / tag / menu / search / settings / smart / network / transfer / storage / changelog / stats / weekly / learn / learn-map / learn-lesson / tool-page / diji / deep-growth / deep-decision / deep-learning / deep-money / deep-society / deep-leader / deep-evolution / deep-meta / random / walk / walk-summary / walk-drift / map / map-detail / trash / trash-menu / trash-clear / tagsort / dedupe。每个场景输出 3 张：
  * desktop-light（1440×900）、desktop-dark、mobile-light（390×844）。
  * 自启 Vite 开发服务器（独立端口 5391），结束自动关闭；控制台只打印汇总与失败项（≤ 10 行）。
  */
@@ -10,7 +10,8 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 
-const ALL = ['home', 'tag', 'menu', 'search', 'settings', 'smart', 'network', 'transfer', 'storage', 'changelog', 'stats', 'weekly', 'learn', 'learn-lesson', 'random', 'walk', 'walk-summary', 'walk-drift', 'map', 'map-detail', 'trash', 'trash-menu', 'trash-clear', 'tagsort', 'related', 'dedupe'];
+const deepFocusMap = { 'deep-growth': ['growth', '017'], 'deep-decision': ['decision', '028'], 'deep-learning': ['learning', '038'], 'deep-money': ['money', '050'], 'deep-society': ['society', '064'], 'deep-leader': ['leader', '077'], 'deep-evolution': ['evolution', '084'], 'deep-meta': ['meta', '097'] };
+const ALL = ['home', 'tag', 'menu', 'search', 'settings', 'smart', 'network', 'transfer', 'storage', 'changelog', 'stats', 'weekly', 'learn', 'learn-map', 'learn-lesson', 'tool-page', 'diji', 'deep-growth', 'deep-decision', 'deep-learning', 'deep-money', 'deep-society', 'deep-leader', 'deep-evolution', 'deep-meta', 'random', 'walk', 'walk-summary', 'walk-drift', 'map', 'map-detail', 'trash', 'trash-menu', 'trash-clear', 'tagsort', 'related', 'dedupe'];
 const args = process.argv.slice(2);
 const outIdx = args.indexOf('--out');
 const outDir = outIdx >= 0 ? args[outIdx + 1] : '.screenshots/latest';
@@ -248,8 +249,35 @@ async function runScenario(page, scenario) {
   }
   if (scenario === 'stats') await page.evaluate(() => { location.hash = '#/stats'; });
   if (scenario === 'weekly') await page.evaluate(() => { location.hash = '#/weekly'; });
-  if (scenario === 'learn') await page.evaluate(() => { location.hash = '#/learn'; });
+  if (scenario === 'learn') {
+    await page.evaluate(() => { location.hash = '#/learn'; });
+    await page.locator('.tools-sheet').waitFor({ state: 'visible', timeout: 15000 });
+    await page.waitForTimeout(250);
+  }
+  if (scenario === 'learn-map') {
+    await page.evaluate(() => { location.hash = '#/learn/jiujiang'; });
+    await page.locator('.learn-home').waitFor({ state: 'visible', timeout: 15000 });
+  }
   if (scenario === 'learn-lesson') await page.evaluate(() => { location.hash = '#/learn/icap'; });
+  if (scenario === 'tool-page') {
+    await page.evaluate(() => { location.hash = '#/learn/038'; });
+    await page.locator('.tools-reader .docs-body').waitFor({ state: 'visible', timeout: 15000 });
+    await page.waitForTimeout(400);
+  }
+  if (scenario === 'diji') {
+    await page.evaluate(() => { location.hash = '#/learn/diji'; });
+    await page.locator('.fd-title').waitFor({ state: 'visible', timeout: 15000 });
+    await page.locator('.fd-slab-btn').first().click();
+    await page.locator('#fd-stone-001 .fd-reading').waitFor({ state: 'visible', timeout: 5000 });
+    await page.waitForTimeout(400);
+  }
+  const deepFocus = deepFocusMap[scenario];
+  if (deepFocus) {
+    const [sectionId, focus] = deepFocus;
+    await page.evaluate((hash) => { location.hash = hash; }, `#/learn/deep/${sectionId}/${focus}`);
+    await page.locator('#sa-card-' + focus + ' .fd-reading').waitFor({ state: 'visible', timeout: 15000 });
+    await page.waitForTimeout(400);
+  }
   if (scenario === 'random') {
     await seedWalkNotes(page);
     await openWalkCover(page);
@@ -337,7 +365,7 @@ async function runProfile(browser, profile, failures) {
     for (const scenario of scenarios) {
       try {
         await runScenario(page, scenario);
-        await page.screenshot({ path: join(outDir, `${scenario}-${profile.name}.png`), fullPage: scenario === 'learn-lesson' });
+        await page.screenshot({ path: join(outDir, `${scenario}-${profile.name}.png`), fullPage: ['learn-lesson', 'diji', ...Object.keys(deepFocusMap)].includes(scenario) });
       } catch (e) {
         failures.push(`${scenario}/${profile.name}: ${String(e).split('\n')[0].slice(0, 140)}`);
       }

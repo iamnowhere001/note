@@ -16,6 +16,10 @@ test.describe('学习 · 九讲', () => {
 
     await page.getByRole('button', { name: COPY.navLearn, exact: true }).click();
     await expect(page).toHaveURL(/#\/learn$/);
+    // 思维工具首页 → 学习教育板块里的「学习 · 九讲」子类目 → 九讲地图
+    await expect(page.locator('.tools-group')).toHaveCount(11);
+    await page.locator('.tools-subcat-map').click();
+    await expect(page).toHaveURL(/#\/learn\/jiujiang$/);
     await expect(page.locator('.learn-chapter')).toHaveCount(3);
     await expect(page.locator('.learn-card')).toHaveCount(9);
 
@@ -88,7 +92,7 @@ test.describe('学习 · 九讲', () => {
 
     // 回到地图：体检入口显示上次画像摘要
     await page.evaluate(() => {
-      location.hash = '#/learn';
+      location.hash = '#/learn/jiujiang';
     });
     await expect(page.locator('.learn-check-banner-text')).toContainText('上次画像：');
     await expect(page.locator('.learn-check-banner .btn')).toHaveText(COPY.learnCheckEntryHas);
@@ -100,7 +104,7 @@ test.describe('学习 · 九讲', () => {
     await waitReady(page);
     await sendNote(page, '#学习 用 ICAP 框架复盘：摘抄只是主动层，建构要写自己的例子。');
     await page.evaluate(() => {
-      location.hash = '#/learn';
+      location.hash = '#/learn/jiujiang';
     });
     await expect(page.locator('.learn-atlas')).toBeVisible();
     await page.waitForTimeout(300);

@@ -7,6 +7,13 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M96-07](M96-07-remove-live-notes-extra-and-images.md) | 思维工具：移除直播笔记延伸与全部配图 + 分批提交 | 进行中 |
+| [M96-06](archive/M96-06-remove-thinking-framework-appendix.md) | 思维工具：移除《思考的框架》附录（数据 / 代码 / 静态内容 / 测试 / 文档） | 已完成 |
+| [M96-03](archive/M96-03-section-atlas-growth-decision.md) | 02–09 只留正文 + 通用板块深读系统 + 02 成长战略 / 03 决策判断深读 | 已完成 |
+| [M96-05](archive/M96-05-atlas-leader-evolution-meta.md) | 07 领导者 / 08 演化者 / 09 高观点：板块深读页与 02–09 收尾 | 已完成 |
+| [M96-04](archive/M96-04-atlas-learning-money-society.md) | 04 学习教育 / 05 赚钱逻辑 / 06 参与者：板块深读页 | 已完成 |
+| [M96-02](archive/M96-02-worldview-foundation.md) | 基本世界观：地基深读页 + 01 板块内嵌可折叠子类目 + 六讲只留正文 | 已完成 |
+| [M96-01](archive/M96-01-thinking-tools-library.md) | 「探索利用」改版为「思维工具」：9 板块 99 讲静态武器库 + 九讲子类目 + 知识库式首页 | 已完成 |
 | [M95-05](archive/M95-05-fade-bench-closeout.md) | 切换手感收尾：入场动画 120ms 纯淡入 + bench 知识库分层回归 + 消除入知识库占位闪屏 | 已完成 |
 | [M95-04](archive/M95-04-docs-split-lazy-layers.md) | 知识库拆包与分层加载：docs.css 资产化 + 总览/知识库页/文档页/编辑器分级懒加载与空闲预热 | 已完成 |
 | [M95-03](archive/M95-03-stats-split-defer.md) | 统计页拆包与延后渲染：ECharts 动态分块 + 视口内初始化 + 首屏外章节延迟挂载 | 已完成 |

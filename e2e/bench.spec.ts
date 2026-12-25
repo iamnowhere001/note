@@ -140,7 +140,7 @@ test.describe('页面切换性能 @bench', () => {
     await page.locator('.memo-item').first().waitFor({ state: 'visible', timeout: 60_000 });
     await page.waitForTimeout(1200); // 等空闲预取跑完
 
-    const labels = ['每日回顾', '每周回顾', '随机漫步', '认知地图', '探索利用', '记录统计', '知识库', '回收站'];
+    const labels = ['每日回顾', '每周回顾', '随机漫步', '认知地图', '思维工具', '记录统计', '知识库', '回收站'];
     const goHome = async () => {
       await page.evaluate(() => {
         location.hash = '#/';

@@ -19,7 +19,7 @@
 | 同步 | Worker + D1（无 R2 时附件/备份分块存 D1 `blobs`）、服务端 PBKDF2 密码登录、协议 v3（快照首同步、changes 索引化裁剪、批量 20 整批原子）、云同步开关默认关、一次性配对链接（10 分钟）、`/setup` 单页初始化、维护 Cron `*/10`、显式 CAS 状态机、冲突处理台、每周客户端逻辑备份、`backup:restore` 脚本 |
 | 数据 | 导出 ZIP（Markdown + JSON + manifest）、导入 JSON/ZIP、flomo HTML/ZIP 导入（含图片）、按标签导出 Markdown |
 | 端 | Web（SQLite WASM + OPFS，失败回退 localStorage）、macOS Tauri（Rust LocalDb、本地模式、远程同步、中文菜单栏、窗口态记忆）、移动端 PWA |
-| 工程 | `pnpm verify` 全链路、体验不变量 E1–E10、ADR-0001–0055、任务卡流程、CI 工作流、web 分层目录、样式模块化与 `domain/{rich,walk,map,learn}`（`docs/architecture/overview.md`）；首屏预算 JS ≤ 240KB / CSS ≤ 30KB（实测数字看 `pnpm verify:budget`） |
+| 工程 | `pnpm verify` 全链路、体验不变量 E1–E10、ADR-0001–0056、任务卡流程、CI 工作流、web 分层目录、样式模块化与 `domain/{rich,walk,map,learn,tools}`（`docs/architecture/overview.md`）；首屏预算 JS ≤ 240KB / CSS ≤ 30KB（实测数字看 `pnpm verify:budget`） |
 
 ## 2. 仍待真实验证（诚实缺口）
 
@@ -69,6 +69,7 @@
 | M10-01 | 富文本轻标记与 @memo 提及（加粗/下划线/删除线/列表、卡片跳转） | ✅ | `docs/tasks/M10-01-rich-text-mention.md`、ADR-0018 |
 | M11–M45 | 搜索/标签/数据体验、设置与同步产品化、配对链接、协议 v3、维护 Cron、服务端 PBKDF2、学习 · 九讲、随机漫步双步法、每周周记、认知地图、回收站彻底删除、账号安全交互 | ✅ | `docs/tasks/README.md`、ADR-0018…0030 |
 | M65–M70 | 知识库文档：决策卡与规格回写（M65-01..04 已完成）、数据模型与同步、阅读渲染与粘贴/复制、编辑器与写作模式、搜索导入导出与收口（M66–M70 待实施） | 🚧 实施中 | `docs/tasks/README.md`、ADR-0049…0052 |
+| M96 | 思维工具：静态武器库（M96-01）、基本世界观地基（M96-02）、02–09 板块深读与 93 讲只留正文（M96-03..05） | ✅ | `docs/tasks/README.md`、ADR-0056 |
 
 ## 5. 想象区（候选方向，不是排期）
 

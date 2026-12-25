@@ -63,7 +63,7 @@
 | `icons/` | 图标集合与图标包装 | `Icon` `IconDocs` `IconGlobe` |
 | `ui/` | 无业务语义的通用界面原语 | `DialogShell` `Toast` `Menu` `SelectField` `SvgIcon` `IconPicker` `ImageRemoveButton` `CompletionList` `PresetIcon` `PageSortMenu` |
 | `stats/` | 记录统计页专用组件 | `StatsHeatmap` |
-| `docs/` `rich/` `learn/` `map/` `walk/` `shortcuts/` | 知识库文档（含 `editor/`）、富文本编辑器、学习·九讲、认知地图、漫步、快捷键速查 | 各域自成一目录，页面壳在 `views/` |
+| `docs/` `rich/` `learn/` `tools/` `map/` `walk/` `shortcuts/` | 知识库文档（含 `editor/`）、富文本编辑器、学习·九讲、思维工具（首页/阅读页/地基与板块深读/桥接，ADR-0056）、认知地图、漫步、快捷键速查 | 各域自成一目录，页面壳在 `views/` |
 
 **`domain/` 子域**（每个模块与同目录 `*.test.ts` 成对）：
 
@@ -82,6 +82,7 @@
 | `about/` | `changelog.ts` `changelogDigest.ts` `releaseNotes.ts` `update.ts` | 解析 CHANGELOG、更新日志摘要、更新说明分组、桌面端更新纯状态机与移动端版本比较 |
 | `rich/` | `richText.ts` `mention.ts` `editorTagSpans.ts` | 轻标记富文本解析/渲染/纯文本换算、`@memo` 提及标签与候选过滤、编辑器内 `#标签` 区间（见 ADR-0018） |
 | `docs/`（规划，M65–M70） | `paste.ts` `keys.ts` `tree.ts` `historyDiff.ts` | 知识库文档纯逻辑：白名单粘贴转换、链接分类与锚点、键位/IME 意图、树不变量/排序偏好/历史 diff；渲染器与编辑器放 `components/docs/`（ADR-0049–0052） |
+| `tools/` | `types.ts` `tools.ts` `load.ts` `prefs.ts` `foundation.ts` `sectionAtlas.ts` `atlas/*.ts` | 思维工具目录/编号/相邻篇/已读与折叠偏好、按需加载 JSON 与九讲进度复用；基本世界观地基数据与 `#/learn/diji` 路由；02–09 板块深读数据（`atlas/<板块>.ts`）与 `#/learn/deep/<板块>` 路由（ADR-0056） |
 
 **主要读写路径**（改功能前先对号入座）：
 
@@ -213,6 +214,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 | [0053](../adr/0053-unified-icon-palette.md) | 统一应用图标字典：`DOC_ICONS` 扩至 48 个预设白名单（兼容加值扩展），与标签共用同一字典与 `IconPicker`；标签保留自定义输入，知识库/文档仅预设 |
 | [0054](../adr/0054-docs-db-index-and-cleanup-optimization.md) | 文档域数据库优化：重建服务端/本地知识库·文档·附件 GC 索引并删除未命中索引；账号注销清理文档表、用量计入文档；本地文档历史按 bytes 列与增量裁剪优化写入 |
 | [0055](../adr/0055-local-related-hybrid-signals.md) | 本机联想升级 2048 维混合特征（标签/书名提权、虚词降权）与可解释共同线索；设置 › 智能去 Hero 改干净分组、「试一试」三模式、大模型平铺表单缺项提示与预览文案对齐 |
+| [0056](../adr/0056-thinking-tools-library.md) | 「探索利用」改版为「思维工具」：内置《现代思维工具 100 讲》9 板块 99 讲静态武器库（卷首/尾声/延伸阅读），九讲降为学习教育子类目；复用 `#/learn` 路由与本机进度，配图 webp 不进 PWA 预缓存；增补「基本世界观 · 地基」深读页（`#/learn/diji`）与 02–09 板块深读页（`#/learn/deep/<板块>`），99 讲只留正文（去图/去解读尾注），附录《思考的框架》与全部配图已移除 |
 
 ## 8. 工程配置与依赖治理
 

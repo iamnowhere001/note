@@ -1,0 +1,456 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { COPY } from '../apps/web/src/design/copy.ts';
+import { sendNote, trackErrors, waitReady } from './helpers.ts';
+
+async function seriousViolations(page: import('@playwright/test').Page) {
+  const result = await new AxeBuilder({ page }).analyze();
+  return result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+}
+
+test.describe('思维工具（原探索利用）', () => {
+  test('侧栏顺序在记录统计之后、知识库之前；首页一页纸含 9 个板块、卷首尾声与学习教育子类目', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    const navTexts = (await page.locator('.nav-item').allTextContents()).map((text) => text.trim());
+    expect(navTexts).toEqual([
+      '全部笔记',
+      COPY.navReview,
+      COPY.navWeekly,
+      COPY.navRandom,
+      COPY.navCognitiveMap,
+      COPY.navStats,
+      COPY.navLearn,
+      '知识库',
+    ]);
+    await page.getByRole('button', { name: COPY.navLearn, exact: true }).click();
+    await expect(page).toHaveURL(/#\/learn$/);
+    await expect(page.locator('.tools-home-title')).toHaveText(COPY.toolsTitle);
+    await expect(page.locator('.tools-home-stats')).toContainText('9 个板块 · 99 个工具 · 已读 0 / 99');
+    await expect(page.locator('.tools-group')).toHaveCount(11);
+    await expect(page.locator('.tools-group-head')).toHaveCount(9);
+    await expect(page.locator('.tools-dir')).not.toContainText('思考的框架');
+    await expect(page.locator('.tools-row[href="#/learn/038"]')).toContainText('认知负荷理论');
+    await expect(
+      page.locator('.tools-subcat-title').filter({ hasText: COPY.toolsNineTitle }).first(),
+    ).toBeVisible();
+    // 01 基本世界观下内嵌可折叠的「基本世界观 · 地基」子类目
+    const foundationToggle = page.locator('.tools-subcat-toggle-btn').filter({ hasText: COPY.foundationTitle });
+    await expect(foundationToggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.tools-foundation-row')).toHaveCount(6);
+    await expect(page.locator('.tools-foundation-row[href="#/learn/diji/001"]')).toContainText('世界靠什么组织？');
+    await foundationToggle.click();
+    await expect(foundationToggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.tools-foundation-row')).toHaveCount(0);
+    await foundationToggle.click();
+    await expect(page.locator('.tools-foundation-row')).toHaveCount(6);
+    await expect(page.locator('.tools-nine-chapter')).toHaveCount(3);
+    await expect(page.locator('.tools-nine-chapter .tools-row')).toHaveCount(9);
+    // 统计口径提示可展开
+    await page.locator('.tools-info-btn').click();
+    await expect(page.locator('.tools-info-pop')).toContainText('100 讲');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.tools-info-pop')).toHaveCount(0);
+
+    // 板块折叠状态存本机，刷新后保持
+    const learningHead = page.locator('.tools-group-head', { hasText: '学习教育' });
+    await learningHead.click();
+    await expect(page.locator('.tools-row[href="#/learn/038"]')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('note.tools.collapsed.v1'))).toContain('learning');
+    await page.reload();
+    await expect(page.locator('.tools-sheet')).toBeVisible();
+    await expect(page.locator('.tools-row[href="#/learn/038"]')).toHaveCount(0);
+    await page.locator('.tools-group-head', { hasText: '学习教育' }).click();
+    await expect(page.locator('.tools-row[href="#/learn/038"]')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('阅读页：正文只留文本（无配图）、上一讲/下一讲、已读进度、桥接与写笔记（思维工具标签）', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await sendNote(page, '#学习 认知负荷理论说工作记忆很窄，教学要减少外在负荷。');
+    await page.evaluate(() => {
+      location.hash = '#/learn/038';
+    });
+    await expect(page.locator('.tools-reader-title')).toHaveText('认知负荷理论');
+    await expect(page.locator('.tools-reader-sub')).toHaveText('因为文具多，所以是差生');
+    await expect(page.locator('.tools-reader-kicker')).toHaveText('04 学习教育 · 第 38 讲');
+    await expect(page.locator('.tools-reader-meta')).toContainText('约');
+    // 038 只保留正文：没有配图、没有「问答与留言」与解读尾注
+    await expect(page.locator('.tools-reader .docs-image-el')).toHaveCount(0);
+    await expect(page.locator('.tools-reader .docs-body')).not.toBeEmpty();
+    await expect(page.locator('.tools-reader .docs-body')).not.toContainText('问答与留言');
+    await expect(page.locator('.tools-reader .docs-body')).not.toContainText('读者留言');
+
+    const readToggle = page.locator('.learn-read-toggle');
+    await readToggle.click();
+    await expect(readToggle).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => localStorage.getItem('note.learn.progress'))).toContain('038');
+
+    // 桥接：命中的用户笔记
+    const bridgeItem = page.locator('.learn-bridge-item').first();
+    await expect(bridgeItem).toContainText('认知负荷理论说工作记忆很窄');
+    await expect(bridgeItem.locator('.learn-mark').first()).toBeVisible();
+
+    // 写一条笔记：自动带 #思维工具/学习教育 标签
+    await page.locator('.learn-write-input').fill('教孩子时先清掉桌面的干扰，把带宽留给思考。');
+    await expect(page.locator('.learn-write-hint')).toContainText('#思维工具/学习教育');
+    await page.locator('.learn-write button[type="submit"]').click();
+    await expect(page.locator('.learn-write-status')).toContainText(COPY.learnWriteDone);
+    await page.locator('.learn-write-status button').click();
+    await expect(page).toHaveURL(/#\/$/);
+    const card = page.locator('.memo-item', { hasText: '教孩子时先清掉桌面的干扰' });
+    await expect(card).toHaveCount(1);
+    await expect(card).toContainText('#思维工具/学习教育');
+
+    // 上一讲 / 下一讲
+    await page.evaluate(() => {
+      location.hash = '#/learn/001';
+    });
+    await expect(page.locator('.tools-reader-title')).toHaveText('叙事');
+    await page.locator('.learn-pager-btn.is-next').click();
+    await expect(page).toHaveURL(/#\/learn\/002$/);
+    await expect(page.locator('.tools-reader-title')).toHaveText('重尾');
+    await page.locator('.learn-pager-btn').first().click();
+    await expect(page).toHaveURL(/#\/learn\/001$/);
+    expect(errors).toEqual([]);
+  });
+
+  test('延伸阅读：从讲次进入子文档并回到父讲', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await page.evaluate(() => {
+      location.hash = '#/learn/001';
+    });
+    const related = page.locator('.tools-related-link').first();
+    await expect(related).toBeVisible();
+    const parentTitle = await related.textContent();
+    await related.click();
+    await expect(page).toHaveURL(/#\/learn\/r-/);
+    await expect(page.locator('.tools-reader-kicker')).toContainText('延伸阅读');
+    await expect(page.locator('.tools-reader .docs-body')).not.toBeEmpty();
+    await page.locator('.learn-back').click();
+    await expect(page).toHaveURL(/#\/learn\/001$/);
+    await expect(page.locator('.tools-reader-title')).toHaveText('叙事');
+    expect(parentTitle).toContain('叙事');
+    expect(errors).toEqual([]);
+  });
+
+  test('基本世界观 · 地基：子类目入口、地基页六块基石可展开、托举映射与回原文，六讲只留正文', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await page.getByRole('button', { name: COPY.navLearn, exact: true }).click();
+    await expect(page).toHaveURL(/#\/learn$/);
+
+    // 从 01 板块内嵌子类目的「打开地基图」进入地基页
+    const foundationSubcat = page.locator('.tools-subcat').filter({ has: page.locator('.tools-foundation-row') });
+    await foundationSubcat.getByRole('button', { name: COPY.foundationOpen }).click();
+    await expect(page).toHaveURL(/#\/learn\/diji$/);
+    await expect(page.locator('.fd-title')).toHaveText(COPY.foundationTitle);
+    await expect(page.locator('.fd-slab-btn')).toHaveCount(6);
+    await expect(page.locator('.fd-stone-body')).toHaveCount(0);
+
+    // 点第一块基石（叙事）：展开三段深度解读、旧默认/读偏/怎么用、自检一问与 4 个托举板块
+    await page.locator('.fd-slab-btn').first().click();
+    await expect(page.locator('.fd-stone-body')).toHaveCount(1);
+    await expect(page.locator('#fd-stone-001 .fd-reading p')).toHaveCount(3);
+    await expect(page.locator('#fd-stone-001 .fd-fact')).toHaveCount(3);
+    await expect(page.locator('#fd-stone-001 .fd-ask-text')).toContainText('目标函数');
+    await expect(page.locator('#fd-stone-001 .fd-support')).toHaveCount(4);
+
+    // 六块地基托起 02–09 八个板块；地基自检六问
+    await expect(page.locator('.fd-map-row')).toHaveCount(8);
+    await expect(page.locator('.fd-q')).toHaveCount(6);
+
+    // 点托举映射里的「约束」chip，展开 004 的深度解读
+    await page.locator('.fd-map-row').filter({ hasText: '决策判断' }).locator('.fd-chip', { hasText: '约束' }).click();
+    await expect(page.locator('#fd-stone-004 .fd-reading p')).toHaveCount(3);
+
+    // 深链定位：直接进 #/learn/diji/006，「内核」默认展开；点「去读原文」进入 006
+    await page.evaluate(() => {
+      location.hash = '#/learn/diji/006';
+    });
+    await expect(page.locator('#fd-stone-006 .fd-stone-body')).toBeVisible();
+    await expect(page.locator('#fd-stone-006 .fd-stone-name')).toHaveText('内核');
+    await page.locator('#fd-stone-006 .fd-stone-actions button').click();
+    await expect(page).toHaveURL(/#\/learn\/006$/);
+    await expect(page.locator('.tools-reader-title')).toHaveText('内核');
+
+    // 各讲只留正文：没有配图、没有「问答与留言」与解读尾注
+    await expect(page.locator('.tools-reader .docs-image-el')).toHaveCount(0);
+    await expect(page.locator('.tools-reader .docs-body')).not.toContainText('问答与留言');
+    await expect(page.locator('.tools-reader .docs-body')).not.toContainText('核心洞见');
+    await page.locator('.learn-back').click();
+    await expect(page).toHaveURL(/#\/learn$/);
+    expect(errors).toEqual([]);
+  });
+
+  test('板块深读 02/03：内嵌子类目、骨架与按层折叠读法、地基/板块接线、自检，深链回原文且各讲只留正文', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await page.getByRole('button', { name: COPY.navLearn, exact: true }).click();
+    await expect(page).toHaveURL(/#\/learn$/);
+
+    // 02 成长战略内嵌可折叠的「成长战略 · 深读」子类目（默认收起）
+    const deepToggle = page.locator('.tools-subcat-toggle-btn').filter({ hasText: '成长战略 · 深读' });
+    await expect(deepToggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.sa-subcat-row')).toHaveCount(0);
+    await deepToggle.click();
+    await expect(deepToggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.sa-subcat-row')).toHaveCount(15);
+    await expect(page.locator('.sa-subcat-row[href="#/learn/deep/growth/017"]')).toContainText('情绪底座');
+
+    // 打开深读页：骨架四层 + 15 讲芯片，默认全部收起
+    const growthSubcat = page.locator('.tools-subcat').filter({ has: page.locator('.sa-subcat-row') });
+    await growthSubcat.getByRole('button', { name: COPY.sectionDeepOpen }).click();
+    await expect(page).toHaveURL(/#\/learn\/deep\/growth$/);
+    await expect(page.locator('.fd-title')).toContainText('成长战略：');
+    await expect(page.locator('.sa-layer')).toHaveCount(4);
+    await expect(page.locator('.sa-chip')).toHaveCount(15);
+    await expect(page.locator('.fd-stone-body')).toHaveCount(0);
+
+    // 点骨架里的一格：展开那一讲的两段读法、容易读偏 / 怎么用、自检一问与「去读原文」
+    await page.locator('.sa-chip').first().click();
+    await expect(page.locator('.fd-stone-body')).toHaveCount(1);
+    await expect(page.locator('#sa-card-017 .fd-reading p')).toHaveCount(2);
+    await expect(page.locator('#sa-card-017 .fd-fact')).toHaveCount(2);
+    await expect(page.locator('#sa-card-017 .fd-ask-text')).toContainText('没安全感');
+    await page.locator('#sa-card-017 .fd-stone-actions button').click();
+    await expect(page).toHaveURL(/#\/learn\/017$/);
+    await expect(page.locator('.tools-reader-title')).toHaveText('安全感');
+    await expect(page.locator('.tools-reader .docs-image-el')).toHaveCount(0);
+    await expect(page.locator('.tools-reader .docs-body')).not.toContainText('问答与留言');
+
+    // 深链定位：直接进 #/learn/deep/decision/028，「非遍历性」默认展开，去读原文进入 028
+    await page.evaluate(() => {
+      location.hash = '#/learn/deep/decision/028';
+    });
+    await expect(page.locator('.fd-stone-body')).toHaveCount(1);
+    await expect(page.locator('#sa-card-028 .fd-stone-name')).toHaveText('非遍历性');
+    await expect(page.locator('#sa-card-028 .fd-fact').last()).toContainText('回不来');
+    await page.locator('#sa-card-028 .fd-stone-actions button').click();
+    await expect(page).toHaveURL(/#\/learn\/028$/);
+    await expect(page.locator('.tools-reader-title')).toHaveText('非遍历性');
+    await expect(page.locator('.tools-reader .docs-image-el')).toHaveCount(0);
+
+    // 接线：踩在 4 块地基上、接 3 个板块；点地基 chip 进地基页定位 006，点板块 chip 进决策判断深读
+    await page.evaluate(() => {
+      location.hash = '#/learn/deep/growth';
+    });
+    await expect(page.locator('.fd-title')).toContainText('成长战略：');
+    await expect(page.locator('.sa-wire-row')).toHaveCount(7);
+    await page.locator('.sa-wire-row .fd-chip', { hasText: '006 内核' }).click();
+    await expect(page).toHaveURL(/#\/learn\/diji\/006$/);
+    await expect(page.locator('.fd-title')).toHaveText(COPY.foundationTitle);
+    await page.evaluate(() => {
+      location.hash = '#/learn/deep/growth';
+    });
+    await expect(page.locator('.fd-title')).toContainText('成长战略：');
+    await page.locator('.sa-wire-row .fd-chip', { hasText: '决策判断 · 深读' }).click();
+    await expect(page).toHaveURL(/#\/learn\/deep\/decision$/);
+    await expect(page.locator('.fd-title')).toContainText('决策判断：');
+
+    // 板块自检 6 问：点一行展开对应那一讲
+    await expect(page.locator('.fd-q')).toHaveCount(6);
+    await page.locator('.fd-q').first().click();
+    await expect(page.locator('#sa-card-022 .fd-stone-body')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('板块深读 04–06：学习教育 / 赚钱逻辑 / 参与者子类目、骨架与读法、接线与自检，深链回原文且各讲只留正文', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await page.getByRole('button', { name: COPY.navLearn, exact: true }).click();
+    await expect(page).toHaveURL(/#\/learn$/);
+
+    // 04 学习教育内嵌可折叠的深读子类目（默认收起，展开 10 行）
+    const learningToggle = page.locator('.tools-subcat-toggle-btn').filter({ hasText: '学习教育 · 深读' });
+    await expect(learningToggle).toHaveAttribute('aria-expanded', 'false');
+    await learningToggle.click();
+    await expect(learningToggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.sa-subcat-row[href="#/learn/deep/learning/038"]')).toContainText('认知负荷理论');
+    await expect(page.locator('.sa-subcat-row[href^="#/learn/deep/learning/"]')).toHaveCount(10);
+    const learningSubcat = page.locator('.tools-subcat').filter({ has: page.locator('.sa-subcat-row[href="#/learn/deep/learning/038"]') });
+    await learningSubcat.getByRole('button', { name: COPY.sectionDeepOpen }).click();
+    await expect(page).toHaveURL(/#\/learn\/deep\/learning$/);
+    await expect(page.locator('.fd-title')).toContainText('学习教育：');
+    await expect(page.locator('.sa-layer')).toHaveCount(4);
+    await expect(page.locator('.sa-chip')).toHaveCount(10);
+    await expect(page.locator('.fd-stone-body')).toHaveCount(0);
+    await page.locator('.sa-chip').first().click();
+    await expect(page.locator('#sa-card-038 .fd-reading p')).toHaveCount(2);
+    await expect(page.locator('#sa-card-038 .fd-fact').first()).toContainText('外在负荷');
+    await page.locator('#sa-card-038 .fd-stone-actions button').click();
+    await expect(page).toHaveURL(/#\/learn\/038$/);
+    await expect(page.locator('.tools-reader-title')).toHaveText('认知负荷理论');
+    await expect(page.locator('.tools-reader .docs-image-el')).toHaveCount(0);
+    await expect(page.locator('.tools-reader .docs-body')).not.toContainText('问答与留言');
+
+    // 05 赚钱逻辑：深链 050「商业杠杆」默认展开并去读原文
+    await page.evaluate(() => {
+      location.hash = '#/learn/deep/money/050';
+    });
+    await expect(page.locator('.fd-title')).toContainText('赚钱逻辑：');
+    await expect(page.locator('#sa-card-050 .fd-stone-name')).toHaveText('商业杠杆');
+    await expect(page.locator('#sa-card-050 .fd-reading p')).toHaveCount(2);
+    await page.locator('#sa-card-050 .fd-stone-actions button').click();
+    await expect(page).toHaveURL(/#\/learn\/050$/);
+    await expect(page.locator('.tools-reader-title')).toContainText('商业杠杆');
+    await expect(page.locator('.tools-reader .docs-image-el')).toHaveCount(0);
+
+    // 06 参与者：14 讲、4 层骨架；接线 chip 显示中文板块名；自检 6 问点开定位 058
+    await page.evaluate(() => {
+      location.hash = '#/learn/deep/society/064';
+    });
+    await expect(page.locator('.fd-title')).toContainText('参与者：');
+    await expect(page.locator('.sa-chip')).toHaveCount(14);
+    await expect(page.locator('.sa-wire-row')).toHaveCount(5);
+    await expect(page.locator('.sa-wire-row .fd-chip', { hasText: '赚钱逻辑 · 深读' })).toBeVisible();
+    await expect(page.locator('#sa-card-064 .fd-stone-name')).toHaveText('软预算约束');
+    await page.locator('#sa-card-064 .fd-stone-actions button').click();
+    await expect(page).toHaveURL(/#\/learn\/064$/);
+    await expect(page.locator('.tools-reader-title')).toContainText('软预算约束');
+    await expect(page.locator('.tools-reader .docs-body')).not.toContainText('问答与留言');
+    await page.evaluate(() => {
+      location.hash = '#/learn/deep/society';
+    });
+    await expect(page.locator('.fd-q')).toHaveCount(6);
+    await page.locator('.fd-q').first().click();
+    await expect(page.locator('#sa-card-058 .fd-stone-body')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('板块深读 07–09：领导者 / 演化者 / 高观点与八大深读齐活，深链回原文、板块互接显示中文名', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await page.getByRole('button', { name: COPY.navLearn, exact: true }).click();
+    await expect(page).toHaveURL(/#\/learn$/);
+
+    // 首页 02–09 八个板块各有一个默认收起的深读子类目
+    const deepToggles = page.locator('.tools-subcat-toggle-btn').filter({ hasText: ' · 深读' });
+    await expect(deepToggles).toHaveCount(8);
+    for (const label of ['成长战略 · 深读', '决策判断 · 深读', '学习教育 · 深读', '赚钱逻辑 · 深读', '参与者 · 深读', '领导者 · 深读', '演化者 · 深读', '高观点 · 深读']) {
+      await expect(page.locator('.tools-subcat-toggle-btn').filter({ hasText: label })).toHaveAttribute('aria-expanded', 'false');
+    }
+
+    // 07 领导者：10 讲、四层骨架；深链 077「指挥官意图」默认展开并去读原文
+    await page.evaluate(() => {
+      location.hash = '#/learn/deep/leader/077';
+    });
+    await expect(page.locator('.fd-title')).toContainText('领导者：');
+    await expect(page.locator('.sa-layer')).toHaveCount(4);
+    await expect(page.locator('.sa-chip')).toHaveCount(10);
+    await expect(page.locator('#sa-card-077 .fd-stone-name')).toHaveText('指挥官意图');
+    await expect(page.locator('#sa-card-077 .fd-reading p')).toHaveCount(2);
+    await page.locator('#sa-card-077 .fd-stone-actions button').click();
+    await expect(page).toHaveURL(/#\/learn\/077$/);
+    await expect(page.locator('.tools-reader-title')).toContainText('指挥官意图');
+    await expect(page.locator('.tools-reader .docs-image-el')).toHaveCount(0);
+    await expect(page.locator('.tools-reader .docs-body')).not.toContainText('问答与留言');
+
+    // 08 演化者：8 讲、三层骨架；深链 084「邻近可能」回原文
+    await page.evaluate(() => {
+      location.hash = '#/learn/deep/evolution/084';
+    });
+    await expect(page.locator('.fd-title')).toContainText('演化者：');
+    await expect(page.locator('.sa-layer')).toHaveCount(3);
+    await expect(page.locator('.sa-chip')).toHaveCount(8);
+    await expect(page.locator('#sa-card-084 .fd-stone-name')).toHaveText('邻近可能');
+    await page.locator('#sa-card-084 .fd-stone-actions button').click();
+    await expect(page).toHaveURL(/#\/learn\/084$/);
+    await expect(page.locator('.tools-reader-title')).toContainText('邻近可能');
+
+    // 09 高观点：10 讲；深链 097「内部优化器」回原文；接线 chip 显示中文板块名；自检点开定位 090
+    await page.evaluate(() => {
+      location.hash = '#/learn/deep/meta/097';
+    });
+    await expect(page.locator('.fd-title')).toContainText('高观点：');
+    await expect(page.locator('.sa-chip')).toHaveCount(10);
+    await expect(page.locator('.sa-wire-row .fd-chip', { hasText: '学习教育 · 深读' })).toBeVisible();
+    await expect(page.locator('#sa-card-097 .fd-stone-name')).toHaveText('内部优化器');
+    await page.locator('#sa-card-097 .fd-stone-actions button').click();
+    await expect(page).toHaveURL(/#\/learn\/097$/);
+    await expect(page.locator('.tools-reader-title')).toContainText('内部优化器');
+    await expect(page.locator('.tools-reader .docs-image-el')).toHaveCount(0);
+    await page.evaluate(() => {
+      location.hash = '#/learn/deep/meta';
+    });
+    await expect(page.locator('.fd-q')).toHaveCount(6);
+    await page.locator('.fd-q').first().click();
+    await expect(page.locator('#sa-card-090 .fd-stone-body')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('思维工具首页、阅读页、地基页、板块深读与九讲地图没有 serious / critical 无障碍违规（含深色）', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await page.evaluate(() => {
+      location.hash = '#/learn';
+    });
+    await expect(page.locator('.tools-sheet')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect((await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+
+    await page.evaluate(() => {
+      location.hash = '#/learn/038';
+    });
+    await expect(page.locator('.tools-reader-title')).toHaveText('认知负荷理论');
+    await page.waitForTimeout(400);
+    expect((await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+
+    await page.evaluate(() => {
+      location.hash = '#/learn/diji';
+    });
+    await expect(page.locator('.fd-title')).toBeVisible();
+    await page.locator('.fd-slab-btn').first().click();
+    await expect(page.locator('.fd-stone-body')).toHaveCount(1);
+    await page.waitForTimeout(300);
+    expect((await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+
+    await page.evaluate(() => {
+      location.hash = '#/learn/deep/growth/009';
+    });
+    await expect(page.locator('#sa-card-009 .fd-stone-body')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect((await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+
+    await page.evaluate(() => localStorage.setItem('note.theme', 'dark'));
+    await page.evaluate(() => {
+      location.hash = '#/learn';
+    });
+    await page.reload();
+    await expect(page.locator('.tools-sheet')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect((await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+
+    await page.evaluate(() => {
+      location.hash = '#/learn/diji';
+    });
+    await expect(page.locator('.fd-title')).toBeVisible();
+    await page.locator('.fd-slab-btn').first().click();
+    await expect(page.locator('.fd-stone-body')).toHaveCount(1);
+    await page.waitForTimeout(300);
+    expect((await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+
+    // 板块深读页（深色主题下，展开一讲；02 与 06 各检查一次）
+    await page.evaluate(() => {
+      location.hash = '#/learn/deep/growth/009';
+    });
+    await expect(page.locator('#sa-card-009 .fd-stone-body')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect((await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    await page.evaluate(() => {
+      location.hash = '#/learn/deep/society/064';
+    });
+    await expect(page.locator('#sa-card-064 .fd-stone-body')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect((await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    await page.evaluate(() => {
+      location.hash = '#/learn/deep/meta/097';
+    });
+    await expect(page.locator('#sa-card-097 .fd-stone-body')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect((await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+});
