@@ -268,6 +268,7 @@ test.describe('文档编辑器（M68-02）', () => {
       DOCS_COPY.docsShortcuts,
       DOCS_COPY.docsTreeCopyLink,
       DOCS_COPY.docsTreeMove,
+      DOCS_COPY.docsHistoryTitle,
       DOCS_COPY.docsDelete,
     ]) {
       await expect(more.locator('.docs-menu-item').filter({ hasText: label }).first()).toBeVisible();

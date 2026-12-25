@@ -15,7 +15,7 @@ import { resolveDocsKey } from '../../domain/docs/keys.ts';
 import { ancestorsOf } from '../../domain/docs/tree.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
 import type { WebNoteStore } from '../../store/web-store.ts';
-import { IconKeyboard, IconLink, IconMove, IconTrash } from '../icons/Icon.tsx';
+import { IconHistory, IconKeyboard, IconLink, IconMove, IconTrash } from '../icons/Icon.tsx';
 import { findShortcutRow, platformFromNavigator, shortcutRowText } from '../../domain/shortcuts/catalog.ts';
 import type { DocsMenuItem } from './DocsMenu.tsx';
 import { DocHead } from './DocHead.tsx';
@@ -255,6 +255,12 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
     },
     { key: 'move', label: DOCS_COPY.docsTreeMove, icon: <IconMove size={15} />, onSelect: () => onOpenMove(doc) },
     {
+      key: 'history',
+      label: DOCS_COPY.docsHistoryTitle,
+      icon: <IconHistory size={15} />,
+      onSelect: openHistory,
+    },
+    {
       key: 'delete',
       label: DOCS_COPY.docsDelete,
       icon: <IconTrash size={15} />,
@@ -287,15 +293,11 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
         <main className="docs-main">
           <DocToolbar
             kb={kb}
-            doc={doc}
             ancestors={ancestors}
-            historyOpen={hp.open}
             editing={editing}
             editorMode={editorMode}
             moveItems={moveItems}
             onNavigate={onNavigate}
-            onTogglePin={() => actions.pinDoc(doc.id, !doc.pinned)}
-            onOpenHistory={openHistory}
             onEdit={() => {
               hp.close();
               startEdit();

@@ -174,8 +174,6 @@ export const DOCS_COPY = {
   docsBreadcrumbLabel: '文档路径',
   docsMoreMenu: '文档操作',
   docsShortcuts: '快捷键速查',
-  docsPinDoc: '置顶文档',
-  docsUnpinDoc: '取消置顶文档',
   docsConflictNotice: '这篇文档与另一台设备的修改冲突，已保存为副本。',
   docsConflictViewOriginal: '查看原文',
   docsDocDeletedToast: (title: string): string => `已将「${title}」移入回收站`,

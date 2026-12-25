@@ -2,23 +2,19 @@
 import type { LocalDoc, LocalKb } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash, docsKbHash } from '../../app/router.ts';
-import { IconChevron, IconEdit, IconHistory, IconPin } from '../icons/Icon.tsx';
+import { IconChevron, IconEdit } from '../icons/Icon.tsx';
 import { PresetIcon } from '../ui/PresetIcon.tsx';
 import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';
 import { IconFind, IconSource, IconWysiwyg } from './editor/EditorIcons.tsx';
 
 interface Props {
   kb: LocalKb;
-  doc: LocalDoc;
   ancestors: readonly LocalDoc[];
-  historyOpen: boolean;
   /** 编辑态由 DocEditor 自带标题输入，这里承接完成编辑 / 模式切换 / 查找 / 更多 */
   editing: boolean;
   editorMode?: 'wysiwyg' | 'source';
   moveItems: DocsMenuItem[];
   onNavigate: (hash: string) => void;
-  onTogglePin: () => void;
-  onOpenHistory: () => void;
   onEdit: () => void;
   onFinishEdit?: () => void;
   onSetEditorMode?: (mode: 'wysiwyg' | 'source') => void;
@@ -27,15 +23,11 @@ interface Props {
 
 export function DocToolbar({
   kb,
-  doc,
   ancestors,
-  historyOpen,
   editing,
   editorMode = 'wysiwyg',
   moveItems,
   onNavigate,
-  onTogglePin,
-  onOpenHistory,
   onEdit,
   onFinishEdit,
   onSetEditorMode,
@@ -77,27 +69,6 @@ export function DocToolbar({
         ))}
       </nav>
       <div className={`docs-toolbar-actions${editing ? ' docs-toolbar-actions-edit' : ''}`}>
-        <button
-          type="button"
-          className={`docs-icon-btn${doc.pinned ? ' is-active' : ''}`}
-          aria-label={doc.pinned ? DOCS_COPY.docsUnpinDoc : DOCS_COPY.docsPinDoc}
-          aria-pressed={doc.pinned}
-          title={doc.pinned ? DOCS_COPY.docsUnpinDoc : DOCS_COPY.docsPinDoc}
-          onClick={onTogglePin}
-        >
-          <IconPin size={16} />
-        </button>
-        <button
-          type="button"
-          className={`docs-icon-btn${historyOpen ? ' is-active' : ''}`}
-          aria-label={DOCS_COPY.docsHistoryTitle}
-          aria-haspopup="dialog"
-          aria-expanded={historyOpen}
-          title={DOCS_COPY.docsHistoryTitle}
-          onClick={onOpenHistory}
-        >
-          <IconHistory size={16} />
-        </button>
         {editing ? (
           <>
             <span className="docs-mode-toggle" role="group" aria-label={DOCS_COPY.docsEditorModeLabel}>

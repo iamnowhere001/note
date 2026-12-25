@@ -233,25 +233,23 @@ test.describe('文档编辑入口与共享头部（M88-06）', () => {
     await expect(outline.getByRole('link', { name: '新增小节' })).toHaveCount(0, { timeout: 3000 });
   });
 
-  test('编辑态顶栏置顶 / 历史 / 更多可用；点历史先保存退出并展示 diff，返回可继续编辑', async ({ page }) => {
+  test('编辑态顶栏无置顶 / 历史按钮，更多菜单打开历史先保存退出并展示 diff，返回可继续编辑', async ({ page }) => {
     await waitReady(page);
     await seedDoc(page, '旧内容第一段\n');
     await page.getByRole('button', { name: DOCS_COPY.docsEdit, exact: true }).click();
     await expect(page.locator('.ProseMirror')).toBeVisible();
     const toolbar = page.locator('.docs-toolbar');
-    await expect(toolbar.getByRole('button', { name: DOCS_COPY.docsPinDoc })).toBeVisible();
-    await expect(toolbar.getByRole('button', { name: DOCS_COPY.docsHistoryTitle })).toBeVisible();
+    await expect(toolbar.getByRole('button', { name: '置顶文档' })).toHaveCount(0);
+    await expect(toolbar.getByRole('button', { name: DOCS_COPY.docsHistoryTitle })).toHaveCount(0);
     await expect(toolbar.getByRole('button', { name: DOCS_COPY.docsMoreMenu })).toBeVisible();
-
-    await toolbar.getByRole('button', { name: DOCS_COPY.docsPinDoc }).click();
-    await expect(toolbar.getByRole('button', { name: DOCS_COPY.docsUnpinDoc })).toHaveAttribute('aria-pressed', 'true');
 
     const pm = page.locator('.ProseMirror');
     await pm.click();
     await page.keyboard.press('End');
     await page.keyboard.type('新增保存内容');
-    // 不等 400ms 防抖，立即点历史：应先 flush 再退出编辑
-    await toolbar.getByRole('button', { name: DOCS_COPY.docsHistoryTitle }).click();
+    // 不等 400ms 防抖，立即从「更多」菜单打开历史：应先 flush 再退出编辑
+    await toolbar.getByRole('button', { name: DOCS_COPY.docsMoreMenu }).click();
+    await page.getByRole('menu').getByRole('menuitem', { name: DOCS_COPY.docsHistoryTitle }).click();
     await expect(page.locator('[data-docs-editor]')).toHaveCount(0);
     const drawer = page.locator('.docs-history-drawer');
     await expect(drawer).toBeVisible();
