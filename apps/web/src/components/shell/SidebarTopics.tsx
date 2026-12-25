@@ -60,6 +60,7 @@ export function SidebarTopics({ topics, activeTopicId, nav, onGo, onTopicAction 
                       <button
                         type="button"
                         onClick={() => onGo('#/trash')}
+                        data-view-prefetch="trash"
                         aria-current={nav === 'trash' ? 'page' : undefined}
                         className="tag-item"
                       >

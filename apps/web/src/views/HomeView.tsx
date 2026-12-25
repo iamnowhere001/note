@@ -169,13 +169,13 @@ export function HomeView({
       {!multiSelect && activeDate === null && activeCategory === null && !isEmpty && (sealedCount > 0 || onThisDayTotal > 0) && (
         <div className="mt-3 flex flex-wrap gap-2">
           {sealedCount > 0 && (
-            <button type="button" className="btn btn-line" onClick={() => onNavigate('#/capsules')}>
+            <button type="button" className="btn btn-line" data-view-prefetch="capsules" onClick={() => onNavigate('#/capsules')}>
               <IconLock size={14} />
               {capsulesHint(sealedCount)}
             </button>
           )}
           {onThisDayTotal > 0 && (
-            <button type="button" className="btn btn-line" onClick={() => onNavigate('#/onthisday')}>
+            <button type="button" className="btn btn-line" data-view-prefetch="onthisday" onClick={() => onNavigate('#/onthisday')}>
               {onThisDayHint(onThisDayTotal)}
             </button>
           )}

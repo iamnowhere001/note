@@ -26,6 +26,7 @@ export function SideNav({ nav, onGo }: { nav: NavKey; onGo: (route: string) => v
             key={item.key}
             type="button"
             onClick={() => onGo(item.route)}
+            data-view-prefetch={item.key}
             aria-current={active ? 'page' : undefined}
             className={`nav-item ${active ? 'is-active' : ''}`}
           >

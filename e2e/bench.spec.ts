@@ -117,3 +117,90 @@ async function buildSnapshot(count: number) {
   }
   return emptySnapshot(notes);
 }
+/**
+ * 页面切换性能（M95-01）：3000 条笔记下从首页点侧栏进入各视图。
+ * 记录首开（冷分块）与复开耗时，并断言切换过程中不再闪现「正在载入…」占位（Suspense 揭示节流曾带来约 300ms 延迟）。
+ */
+test.describe('页面切换性能 @bench', () => {
+  test.skip(!process.env.NOTE_BENCH, '需要 NOTE_BENCH=1（pnpm test:bench）');
+
+  test('3000 条笔记：侧栏切换首开 / 复开，无载入占位闪屏', async ({ page }) => {
+    test.setTimeout(240_000);
+    await waitReady(page);
+    const snapshot = await buildSnapshot(3000);
+    await page.evaluate(async (snap) => {
+      const store = window.__noteTest!.store as unknown as {
+        putNote: (n: unknown) => void;
+        searchNotes: (q: string) => Promise<unknown>;
+      };
+      for (const note of Object.values(snap.notes)) store.putNote(note);
+      await store.searchNotes('睡眠');
+    }, snapshot);
+    await page.reload();
+    await page.locator('.memo-item').first().waitFor({ state: 'visible', timeout: 60_000 });
+    await page.waitForTimeout(1200); // 等空闲预取跑完
+
+    const labels = ['每日回顾', '每周回顾', '随机漫步', '认知地图', '探索利用', '记录统计', '知识库', '回收站'];
+    const goHome = async () => {
+      await page.evaluate(() => {
+        location.hash = '#/';
+      });
+      await page.locator('[aria-label="笔记内容"][contenteditable]').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.waitForTimeout(120);
+    };
+    const switchTo = async (label: string) => {
+      const res = await page.evaluate(async (text) => {
+        const main = document.querySelector('main');
+        const old = main?.querySelector('.view-in > *');
+        old?.setAttribute('data-bench-old', '1');
+        let sawFallback = false;
+        const mo = new MutationObserver(() => {
+          if (main?.querySelector('p.empty-state[role="status"]')) sawFallback = true;
+        });
+        if (main) mo.observe(main, { childList: true, subtree: true });
+        const t0 = performance.now();
+        const btn = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === text);
+        btn?.click();
+        await new Promise<void>((resolve) => {
+          const check = () => {
+            const cur = main?.querySelector('.view-in > *:not([data-bench-old])');
+            if (cur) resolve();
+            else requestAnimationFrame(check);
+          };
+          requestAnimationFrame(check);
+        });
+        await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+        const ms = Math.round(performance.now() - t0);
+        mo.disconnect();
+        old?.removeAttribute('data-bench-old');
+        return { ms, sawFallback, found: Boolean(btn) };
+      }, label);
+      await page.waitForTimeout(150);
+      return res;
+    };
+
+    const cold: Array<{ label: string; ms: number; sawFallback: boolean }> = [];
+    const warm: Array<{ label: string; ms: number; sawFallback: boolean }> = [];
+    for (const label of labels) {
+      await goHome();
+      const r = await switchTo(label);
+      expect(r.found, `找不到入口：${label}`).toBe(true);
+      cold.push({ label, ms: r.ms, sawFallback: r.sawFallback });
+    }
+    for (const label of labels) {
+      await goHome();
+      const r = await switchTo(label);
+      warm.push({ label, ms: r.ms, sawFallback: r.sawFallback });
+    }
+    console.log(`BENCH page-switch cold: ${cold.map((x) => `${x.label}=${x.ms}ms`).join(' ')}`);
+    console.log(`BENCH page-switch warm: ${warm.map((x) => `${x.label}=${x.ms}ms`).join(' ')}`);
+    test.info().annotations.push({ type: 'bench', description: JSON.stringify({ cold, warm }) });
+
+    // 切换不应再闪「正在载入…」占位（预取 + 过渡更新后首开也直接呈现）
+    expect([...cold, ...warm].filter((x) => x.sawFallback)).toEqual([]);
+    // 复开的轻量视图应稳定在百毫秒量级以内（地图 / 统计的挂载计算另见 M95-02）
+    const lightWarm = warm.filter((x) => x.label !== '认知地图' && x.label !== '记录统计').map((x) => x.ms);
+    lightWarm.sort((a, b) => a - b);
+    expect(lightWarm[Math.floor(lightWarm.length / 2)]!).toBeLessThan(200);
+  });
+});

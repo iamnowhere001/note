@@ -18,6 +18,8 @@ import { HomeView } from './views/HomeView.tsx';
 import { dateHash, parseHash, viewKeyOf, weeklyHash, type Route } from './app/router.ts';
 import { DocsRoute } from './app/DocsRoute.tsx';
 import { CognitiveMapView, CapsulesView, ConflictView, HistoryDialog, LearnView, OnThisDayView, RandomView, ReviewView, SettingsView, StatsView, TagDialog, TopicView, TrashView, UpdateIndicator, WeeklyView } from './app/lazyViews.ts';
+import { useHashRoute } from './app/useHashRoute.ts';
+import { useViewPrefetch } from './app/useViewPrefetch.ts';
 import { useTheme } from './hooks/useTheme.ts';
 import { useFontPrefs } from './hooks/useFontPrefs.ts';
 import { watchTodayReview } from './domain/review/reviewStatus.ts';
@@ -81,10 +83,10 @@ export default function App(props: Props) {
 function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onStoreSwitch: (next: WebNoteStore) => void }) {
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
-  const [route, setRoute] = useState<Route>(() => parseHash(location.hash));
   const [now, setNow] = useState(() => Date.now());
   const [searchOpen, setSearchOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [route, setRoute] = useHashRoute(() => setSidebarOpen(false));
   const [focusTick, setFocusTick] = useState(0);
   const { placeholderIndex, freshId, onNoteCreated } = useFreshNote();
   // 桌面指针设备：打开首页即把光标放进输入台（触屏不自动聚焦，避免一进页面就弹键盘）
@@ -95,6 +97,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const [storageFull, setStorageFull] = useState(false);
   const toastTimer = useRef<number | null>(null);
   const isDesktop = store.kind === 'desktop';
+  useViewPrefetch(bootPhase === 'ready', isDesktop);
   // 设置页按运行环境区分展示：Tauri 壳为客户端（macOS 单独标明），浏览器为网页版
   const platform: SettingsPlatform = isTauri() ? (isMacDesktop() ? 'macos' : 'desktop') : 'web';
   useEffect(() => store.subscribeStorage(setStorageFull), [store]);
@@ -184,15 +187,6 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     [notes, store, version],
   );
 
-  // 路由
-  useEffect(() => {
-    const onChange = () => {
-      setRoute(parseHash(location.hash));
-      setSidebarOpen(false);
-    };
-    window.addEventListener('hashchange', onChange);
-    return () => window.removeEventListener('hashchange', onChange);
-  }, []);
   // 设置是覆盖在应用之上的弹窗：记住打开前的视图与 hash，关闭后原样回到那里
   const settingsOpen = route.view === 'settings';
   const lastView = useRef<{ route: Route; hash: string }>({ route: { view: 'all', tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null, categoryKey: null, learnId: null }, hash: '#/' });

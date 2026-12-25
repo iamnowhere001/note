@@ -198,6 +198,7 @@ export function Sidebar({
               onClick={() => go('#/settings')}
               aria-label={COPY.navSettings}
               data-settings-trigger
+              data-view-prefetch="settings"
               aria-current={nav === 'settings' ? 'page' : undefined}
               className={`icon-btn sidebar-icon ${nav === 'settings' ? 'is-active' : ''}`}
             >
@@ -217,7 +218,7 @@ export function Sidebar({
 
         <div className="side-rule" aria-hidden="true" />
 
-        <button type="button" onClick={() => go('#/stats')} title={COPY.navStats} className="side-stats -mx-1.5 mt-2">
+        <button type="button" onClick={() => go('#/stats')} data-view-prefetch="stats" title={COPY.navStats} className="side-stats -mx-1.5 mt-2">
           <Stat value={String(stats.total)} label={COPY.statCards} />
           <Stat value={String(tagTotal)} label={COPY.tagsTitle} title={tagCountLabel(tagTotal)} />
           <Stat value={String(stats.days)} label={COPY.statDays} />
@@ -351,6 +352,7 @@ export function Sidebar({
             <button
               type="button"
               onClick={() => go('#/conflicts')}
+              data-view-prefetch="conflicts"
               aria-current={nav === 'conflicts' ? 'page' : undefined}
               className={`nav-item text-[13px] ${nav === 'conflicts' ? 'is-active' : ''}`}
             >
