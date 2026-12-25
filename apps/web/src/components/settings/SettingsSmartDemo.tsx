@@ -1,7 +1,7 @@
 /** 设置 › 智能 ·「试一试」：示例 / 写一句 / 我的笔记三模式只读联想演示，展示共同标签与共同词线索（ADR-0055） */
 import { useMemo, useState } from 'react';
-import { annotTimeLabel } from '../design/annotationCopy.ts';
-import { COPY } from '../design/copy.ts';
+import { annotTimeLabel } from '../../design/annotationCopy.ts';
+import { COPY } from '../../design/copy.ts';
 import {
   SMART_DEMO_CARDS,
   SMART_DEMO_SAMPLES,
@@ -11,10 +11,10 @@ import {
   smartSimilarityLabel,
   smartSimilarityWidth,
   type SmartDemoSampleId,
-} from '../design/smartCopy.ts';
-import { findRelatedMatches, type RelatedMatch } from '../domain/notes/related.ts';
-import { splitCardTags, type NoteView } from '../domain/notes/view.ts';
-import { writeRelatedEnabled } from '../domain/prefs/smartPrefs.ts';
+} from '../../design/smartCopy.ts';
+import { findRelatedMatches, type RelatedMatch } from '../../domain/notes/related.ts';
+import { splitCardTags, type NoteView } from '../../domain/notes/view.ts';
+import { writeRelatedEnabled } from '../../domain/prefs/smartPrefs.ts';
 import { Segmented, SettingsGroup } from './SettingsPrimitives.tsx';
 
 export type SmartDemoMode = 'sample' | 'custom' | 'mine';

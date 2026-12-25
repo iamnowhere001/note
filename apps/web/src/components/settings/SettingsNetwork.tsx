@@ -1,16 +1,16 @@
 /** 设置 · 网络与隐私：联网开关（自动加载网络图片、自动检查更新）、隐私边界只读说明与网络代理说明 */
 import { useEffect, useState } from 'react';
-import { NETWORK_COPY } from '../design/networkCopy.ts';
-import { PLATFORM_COPY } from '../design/platformCopy.ts';
-import { isMobileClient } from '../domain/about/update.ts';
+import { NETWORK_COPY } from '../../design/networkCopy.ts';
+import { PLATFORM_COPY } from '../../design/platformCopy.ts';
+import { isMobileClient } from '../../domain/about/update.ts';
 import {
   readAutoCheckUpdates,
   readAutoLoadImages,
   subscribeNetworkPrefs,
   writeAutoCheckUpdates,
   writeAutoLoadImages,
-} from '../domain/prefs/networkPrefs.ts';
-import { checkDesktopUpdate } from '../hooks/useDesktopUpdate.ts';
+} from '../../domain/prefs/networkPrefs.ts';
+import { checkDesktopUpdate } from '../../hooks/useDesktopUpdate.ts';
 import { SettingsGroup, SettingsRow, Switch } from './SettingsPrimitives.tsx';
 
 interface Props {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { CF_TOKEN_URL, deployViaCloudflare, type CfDeployResult } from '../api/cloudflareDeploy.ts';
-import { COPY } from '../design/copy.ts';
+import { CF_TOKEN_URL, deployViaCloudflare, type CfDeployResult } from '../../api/cloudflareDeploy.ts';
+import { COPY } from '../../design/copy.ts';
 
 /** 路线 B：桌面端用 Cloudflare API 令牌在应用内一键部署（只建 D1 + Worker，不绑卡） */
 export function CloudflareDeploy({ onDeployed }: { onDeployed: (res: CfDeployResult) => Promise<void> | void }) {

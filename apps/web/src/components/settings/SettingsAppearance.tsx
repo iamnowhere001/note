@@ -1,9 +1,9 @@
 /** 设置 · 通用：外观与阅读字体（行式下拉 + 实时预览；字体偏好只影响笔记正文） */
 import { useEffect, useState } from 'react';
-import { COPY, fontSizeOption } from '../design/copy.ts';
-import { CLIENT_DOWNLOAD_URL, PLATFORM_COPY, isWebPlatform, type SettingsPlatform } from '../design/platformCopy.ts';
-import { canInstallPwa, promptPwaInstall, subscribePwaInstall } from '../app/pwa.ts';
-import { isMobileClient } from '../domain/about/update.ts';
+import { COPY, fontSizeOption } from '../../design/copy.ts';
+import { CLIENT_DOWNLOAD_URL, PLATFORM_COPY, isWebPlatform, type SettingsPlatform } from '../../design/platformCopy.ts';
+import { canInstallPwa, promptPwaInstall, subscribePwaInstall } from '../../app/pwa.ts';
+import { isMobileClient } from '../../domain/about/update.ts';
 import {
   FONT_FAMILIES,
   FONT_LEADINGS,
@@ -12,8 +12,8 @@ import {
   type FontLeading,
   type FontPrefs,
   type FontSize,
-} from '../domain/prefs/fontPrefs.ts';
-import type { ThemeMode } from '../types.ts';
+} from '../../domain/prefs/fontPrefs.ts';
+import type { ThemeMode } from '../../types.ts';
 import { SelectField, SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 
 const THEMES: Array<{ mode: ThemeMode; label: string }> = [

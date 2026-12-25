@@ -6,7 +6,7 @@ import {
   flomoImagesReady,
   flomoPreviewSummary,
   flomoSkippedSummary,
-} from '../design/copy.ts';
+} from '../../design/copy.ts';
 import {
   TRANSFER_COPY,
   flomoCardImagesLabel,
@@ -16,9 +16,9 @@ import {
   flomoSelectedLabel,
   formatTransferTime,
   transferExcerpt,
-} from '../design/transferCopy.ts';
-import type { FlomoImportPreview } from '../domain/transfer/flomo.ts';
-import { IconSync } from './Icon.tsx';
+} from '../../design/transferCopy.ts';
+import type { FlomoImportPreview } from '../../domain/transfer/flomo.ts';
+import { IconSync } from '../icons/Icon.tsx';
 import { SettingsRow } from './SettingsPrimitives.tsx';
 
 interface Props {

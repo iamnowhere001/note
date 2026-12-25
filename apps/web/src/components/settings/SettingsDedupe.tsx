@@ -1,6 +1,6 @@
 /** 设置 · 笔记去重：扫描重复导入的普通笔记，预览后每组保留一张、其余移入回收站并支持撤销 */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { COPY } from '../design/copy.ts';
+import { COPY } from '../../design/copy.ts';
 import {
   DEDUPE_COPY,
   dedupeActionLabel,
@@ -16,11 +16,11 @@ import {
   dedupeScanMeta,
   dedupeUndoDoneLabel,
   dedupeUndoPartialLabel,
-} from '../design/dedupeCopy.ts';
-import type { DedupeUndo, DuplicateScanResult } from '../domain/notes/dedupe.ts';
-import { formatCardTime } from '../domain/notes/view.ts';
-import { useInlineConfirm } from '../hooks/useInlineConfirm.ts';
-import type { DataSummary, SettingsCallbacks } from '../types.ts';
+} from '../../design/dedupeCopy.ts';
+import type { DedupeUndo, DuplicateScanResult } from '../../domain/notes/dedupe.ts';
+import { formatCardTime } from '../../domain/notes/view.ts';
+import { useInlineConfirm } from '../../hooks/useInlineConfirm.ts';
+import type { DataSummary, SettingsCallbacks } from '../../types.ts';
 import { SettingsGroup, SettingsInlineConfirm, SettingsRow } from './SettingsPrimitives.tsx';
 
 interface Props {

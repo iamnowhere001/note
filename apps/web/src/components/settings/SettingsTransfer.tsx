@@ -1,7 +1,7 @@
 /** 设置 · 导入导出：导出概况与结果、导入前预览校验与合并/覆盖、flomo 迁移入口 */
 import { useEffect, useRef, useState } from 'react';
-import { COPY } from '../design/copy.ts';
-import { dataImportedLabel, dataLastExportLabel, dataPackCounts } from '../design/settingsCopy.ts';
+import { COPY } from '../../design/copy.ts';
+import { dataImportedLabel, dataLastExportLabel, dataPackCounts } from '../../design/settingsCopy.ts';
 import {
   TRANSFER_COPY,
   dataExportedSummary,
@@ -9,15 +9,15 @@ import {
   dataMergedLabel,
   dataPackTrashChip,
   dataRestoredImagesLabel,
-} from '../design/transferCopy.ts';
-import type { BackupImportMode, BackupImportPreview } from '../domain/transfer/backupImport.ts';
-import { readLastExportInfo, type LastExportInfo } from '../domain/transfer/exportStamp.ts';
-import { isZipBytes } from '../domain/transfer/zip.ts';
-import { useNow } from '../hooks/useNow.ts';
-import type { DataSummary, ExportResult, SettingsCallbacks } from '../types.ts';
+} from '../../design/transferCopy.ts';
+import type { BackupImportMode, BackupImportPreview } from '../../domain/transfer/backupImport.ts';
+import { readLastExportInfo, type LastExportInfo } from '../../domain/transfer/exportStamp.ts';
+import { isZipBytes } from '../../domain/transfer/zip.ts';
+import { useNow } from '../../hooks/useNow.ts';
+import type { DataSummary, ExportResult, SettingsCallbacks } from '../../types.ts';
 import { BackupImportStage } from './BackupImportStage.tsx';
 import { FlomoImportPanel } from './FlomoImportPanel.tsx';
-import { IconSync } from './Icon.tsx';
+import { IconSync } from '../icons/Icon.tsx';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 
 interface Props {

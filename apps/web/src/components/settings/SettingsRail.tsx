@@ -1,15 +1,15 @@
 /** 设置页左栏：分类导航（纸页式分组）+ 底部状态卡 */
 import { useEffect, useRef, type KeyboardEvent } from 'react';
-import { COPY } from '../design/copy.ts';
-import { DEDUPE_COPY } from '../design/dedupeCopy.ts';
-import { NETWORK_COPY } from '../design/networkCopy.ts';
-import { IconGlobe } from './IconGlobe.tsx';
+import { COPY } from '../../design/copy.ts';
+import { DEDUPE_COPY } from '../../design/dedupeCopy.ts';
+import { NETWORK_COPY } from '../../design/networkCopy.ts';
+import { IconGlobe } from '../icons/IconGlobe.tsx';
 import {
   settingsSectionOrder,
   stepSettingsSection,
   type SettingsNavGroup,
   type SettingsSection,
-} from '../domain/prefs/settingsNav.ts';
+} from '../../domain/prefs/settingsNav.ts';
 import {
   IconArchive,
   IconBook,
@@ -23,7 +23,7 @@ import {
   IconMonitor,
   IconSliders,
   IconSparkles,
-} from './Icon.tsx';
+} from '../icons/Icon.tsx';
 
 export interface SectionMeta {
   label: string;

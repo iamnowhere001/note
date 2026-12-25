@@ -1,9 +1,9 @@
 /** 设置 · 更新日志：版本笔记 + 亮点摘要（构建时把仓库根 CHANGELOG.md 复制为 /changelog.md，打开本页时才读取） */
 import { useEffect, useState } from 'react';
-import { COPY } from '../design/copy.ts';
-import { parseChangelog, type ChangelogRelease } from '../domain/about/changelog.ts';
-import { digestRelease } from '../domain/about/changelogDigest.ts';
-import { IconChevron } from './Icon.tsx';
+import { COPY } from '../../design/copy.ts';
+import { parseChangelog, type ChangelogRelease } from '../../domain/about/changelog.ts';
+import { digestRelease } from '../../domain/about/changelogDigest.ts';
+import { IconChevron } from '../icons/Icon.tsx';
 import { SettingsGroup, SettingsLoadError } from './SettingsPrimitives.tsx';
 
 function dateLabel(date: string | null): string {

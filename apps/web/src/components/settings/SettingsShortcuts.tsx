@@ -1,8 +1,8 @@
 /** 设置 · 快捷键（M85-01）：场景化速查（目录单一事实来源 + 关键词/场景筛选 + 「按一下试试」）+ 桌面端快捷记录预设键帽单选与语音便签 */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { COPY } from '../design/copy.ts';
-import { PLATFORM_COPY } from '../design/platformCopy.ts';
-import { scProbeHit, scProbeMiss, scResultCount } from '../design/settingsCopy.ts';
+import { COPY } from '../../design/copy.ts';
+import { PLATFORM_COPY } from '../../design/platformCopy.ts';
+import { scProbeHit, scProbeMiss, scResultCount } from '../../design/settingsCopy.ts';
 import {
   chordLabel,
   chordSpoken,
@@ -17,15 +17,15 @@ import {
   type ShortcutPlatform,
   type ShortcutRow,
   type ShortcutSceneId,
-} from '../domain/shortcuts/catalog.ts';
-import { readCaptureShortcut, writeCaptureShortcut } from '../domain/prefs/shortcutPrefs.ts';
-import { tauriInvoke } from '../app/tauri.ts';
-import { dictationAvailable, readVoiceEnabled, writeVoiceEnabled } from '../capture/dictation.ts';
-import { IconClose, IconKeyboard, IconSearch } from './Icon.tsx';
+} from '../../domain/shortcuts/catalog.ts';
+import { readCaptureShortcut, writeCaptureShortcut } from '../../domain/prefs/shortcutPrefs.ts';
+import { tauriInvoke } from '../../app/tauri.ts';
+import { dictationAvailable, readVoiceEnabled, writeVoiceEnabled } from '../../capture/dictation.ts';
+import { IconClose, IconKeyboard, IconSearch } from '../icons/Icon.tsx';
 import { SettingsGroup, SettingsRow, Switch } from './SettingsPrimitives.tsx';
-import { ShortcutKeycaps } from './shortcuts/ShortcutKeycaps.tsx';
-import { ShortcutPresetPicker } from './shortcuts/ShortcutPresetPicker.tsx';
-import { useShortcutProbe } from './shortcuts/useShortcutProbe.ts';
+import { ShortcutKeycaps } from '../shortcuts/ShortcutKeycaps.tsx';
+import { ShortcutPresetPicker } from '../shortcuts/ShortcutPresetPicker.tsx';
+import { useShortcutProbe } from '../shortcuts/useShortcutProbe.ts';
 
 function currentPlatform(): ShortcutPlatform {
   const raw = typeof navigator === 'undefined' ? '' : navigator.platform || navigator.userAgent || '';

@@ -1,18 +1,18 @@
 /** 设置 · 智能：本机能力开关与只读推演说明、「试一试」三模式演示、可选大模型增强入口（ADR-0055） */
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { COPY } from '../design/copy.ts';
+import { COPY } from '../../design/copy.ts';
 import {
   readRelatedEnabled,
   readWalkGuideEnabled,
   subscribeSmartPrefs,
   writeRelatedEnabled,
   writeWalkGuideEnabled,
-} from '../domain/prefs/smartPrefs.ts';
-import type { NoteView } from '../domain/notes/view.ts';
+} from '../../domain/prefs/smartPrefs.ts';
+import type { NoteView } from '../../domain/notes/view.ts';
 import { SettingsGroup, SettingsRow, Switch } from './SettingsPrimitives.tsx';
 import { SettingsLlm } from './SettingsLlm.tsx';
 import { SettingsSmartDemo } from './SettingsSmartDemo.tsx';
-import smartSettingsCss from '../styles/smartSettings.css?inline';
+import smartSettingsCss from '../../styles/smartSettings.css?inline';
 
 interface Props {
   notes?: readonly NoteView[];

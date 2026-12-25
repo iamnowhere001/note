@@ -1,15 +1,15 @@
 /** 设置 · 关于：版本、检查更新（桌面端应用内更新 / 移动端刷新）与项目链接 */
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { fetchLatestVersion } from '../api/version.ts';
-import { NETWORK_COPY } from '../design/networkCopy.ts';
+import { fetchLatestVersion } from '../../api/version.ts';
+import { NETWORK_COPY } from '../../design/networkCopy.ts';
 import {
   CLIENT_DOWNLOAD_URL,
   PLATFORM_COPY,
   isWebPlatform,
   type SettingsPlatform,
-} from '../design/platformCopy.ts';
-import { readAutoCheckUpdates } from '../domain/prefs/networkPrefs.ts';
-import { useAutoCheckUpdates } from '../hooks/useNetworkPrefs.ts';
+} from '../../design/platformCopy.ts';
+import { readAutoCheckUpdates } from '../../domain/prefs/networkPrefs.ts';
+import { useAutoCheckUpdates } from '../../hooks/useNetworkPrefs.ts';
 import {
   aboutAvailableDesktopDesc,
   aboutAvailableMobileDesc,
@@ -20,28 +20,28 @@ import {
   aboutUpdateInstallingTitle,
   aboutUpdateReadyDesc,
   aboutVersionLabel,
-} from '../design/settingsCopy.ts';
+} from '../../design/settingsCopy.ts';
 import {
   COPY,
   updateErrorDesc,
   updateNotesMore,
   updateProgressAria,
   updateProgressSummary,
-} from '../design/copy.ts';
-import { parseReleaseNotes } from '../domain/about/releaseNotes.ts';
+} from '../../design/copy.ts';
+import { parseReleaseNotes } from '../../domain/about/releaseNotes.ts';
 import {
   isMobileClient,
   judgeUpdate,
   updateEtaSeconds,
   updateProgressPercent,
-} from '../domain/about/update.ts';
+} from '../../domain/about/update.ts';
 import {
   cancelDesktopUpdate,
   checkDesktopUpdate,
   downloadDesktopUpdate,
   restartDesktopUpdate,
   useDesktopUpdate,
-} from '../hooks/useDesktopUpdate.ts';
+} from '../../hooks/useDesktopUpdate.ts';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 
 const REPO_URL = 'https://github.com/iamnowhere001/note';

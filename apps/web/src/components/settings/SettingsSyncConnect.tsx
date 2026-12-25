@@ -1,10 +1,10 @@
 /** 设置 · 同步（未登录）：登录 / 创建 note 账号为主路径；连接链接、服务地址与自助部署收进可展开的连接设置 */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { COPY } from '../design/copy.ts';
-import { fetchHealth, MIN_PASSWORD_LENGTH, type HealthInfo } from '../api/api.ts';
+import { COPY } from '../../design/copy.ts';
+import { fetchHealth, MIN_PASSWORD_LENGTH, type HealthInfo } from '../../api/api.ts';
 import { CloudflareDeploy } from './CloudflareDeploy.tsx';
-import { normalizeOrigin } from '../api/desktopToken.ts';
-import type { SettingsCallbacks, SyncUiState } from '../types.ts';
+import { normalizeOrigin } from '../../api/desktopToken.ts';
+import type { SettingsCallbacks, SyncUiState } from '../../types.ts';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 
 const DEPLOY_URL = 'https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note-deploy';

@@ -1,27 +1,27 @@
 /** 设置 · 同步（已登录）：云同步总开关 → 账号卡 → 设备（分组头添加新设备 + 登录设备列表）→ 云端备份（含恢复文件提示）→ 服务器状态 */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { startPairLink, type DeviceInfo } from '../api/api.ts';
-import { COPY } from '../design/copy.ts';
+import { startPairLink, type DeviceInfo } from '../../api/api.ts';
+import { COPY } from '../../design/copy.ts';
 import {
   connectionInfoText,
   formatLatencyMs,
   isServerOutdated,
   syncLastLabel,
   syncProgressLabel,
-} from '../design/settingsCopy.ts';
+} from '../../design/settingsCopy.ts';
 import {
   PAIR_REGENERATE_NOTE,
   pairRemainingLabel,
   serverStackLabel,
   serverVersionLabel,
   syncDevicesGroupLabel,
-} from '../design/settingsSyncViewCopy.ts';
-import { downloadBytes } from '../domain/transfer/download.ts';
-import { useNow } from '../hooks/useNow.ts';
-import { useServerHealth } from '../hooks/useServerHealth.ts';
-import type { SettingsCallbacks, SyncUiState } from '../types.ts';
-import { IconCheck, IconCopy, IconShield, IconSync } from './Icon.tsx';
-import { IconPlus } from './IconDocs.tsx';
+} from '../../design/settingsSyncViewCopy.ts';
+import { downloadBytes } from '../../domain/transfer/download.ts';
+import { useNow } from '../../hooks/useNow.ts';
+import { useServerHealth } from '../../hooks/useServerHealth.ts';
+import type { SettingsCallbacks, SyncUiState } from '../../types.ts';
+import { IconCheck, IconCopy, IconShield, IconSync } from '../icons/Icon.tsx';
+import { IconPlus } from '../icons/IconDocs.tsx';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 import { SyncBackupPanel } from './SyncBackupPanel.tsx';
 import { SyncSpaceRow } from './SyncSpaceRow.tsx';

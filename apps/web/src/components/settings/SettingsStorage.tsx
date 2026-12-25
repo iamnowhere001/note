@@ -1,7 +1,7 @@
 /** 设置 · 缓存：本机存储占用、持久存储保护、图片缓存与本地数据清空 */
 import { useRef, useState } from 'react';
-import { COPY } from '../design/copy.ts';
-import { PLATFORM_COPY, isWebPlatform, type SettingsPlatform } from '../design/platformCopy.ts';
+import { COPY } from '../../design/copy.ts';
+import { PLATFORM_COPY, isWebPlatform, type SettingsPlatform } from '../../design/platformCopy.ts';
 import {
   dataClearedLabel,
   dataExportedFile,
@@ -15,11 +15,11 @@ import {
   storageTrashChip,
   storageUsedLabel,
   storageUsedPercent,
-} from '../design/settingsCopy.ts';
-import { requestPersistence } from '../domain/transfer/storage-facts.ts';
-import { useStorageFacts } from '../hooks/useStorageFacts.ts';
-import type { DataSummary, SettingsCallbacks } from '../types.ts';
-import { IconSync } from './Icon.tsx';
+} from '../../design/settingsCopy.ts';
+import { requestPersistence } from '../../domain/transfer/storage-facts.ts';
+import { useStorageFacts } from '../../hooks/useStorageFacts.ts';
+import type { DataSummary, SettingsCallbacks } from '../../types.ts';
+import { IconSync } from '../icons/Icon.tsx';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 
 interface Props {

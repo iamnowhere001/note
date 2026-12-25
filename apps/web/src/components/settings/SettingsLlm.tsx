@@ -2,8 +2,8 @@
  *  - 配置与 API Key 只存本机；默认关闭，配置完整才能打开；未打开时漫步/地图不显示任何大模型入口
  *  - 切换服务商时清空旧密钥，避免把上一家的密钥发给新端点；测试连接只发固定探针；清除缓存只清大模型批注/解读，不碰笔记 */
 import { useEffect, useState, type KeyboardEvent } from 'react';
-import { testLlmConnection } from '../api/llm.ts';
-import { COPY } from '../design/copy.ts';
+import { testLlmConnection } from '../../api/llm.ts';
+import { COPY } from '../../design/copy.ts';
 import {
   LLM_PROVIDER_PRESETS,
   llmCacheCleared,
@@ -12,22 +12,22 @@ import {
   llmMissingHint,
   llmProviderPreset,
   llmTestOk,
-} from '../design/llmCopy.ts';
+} from '../../design/llmCopy.ts';
 import {
   chatCompletionsUrl,
   validateLlmConfig,
   type LlmConfig,
   type LlmConfigField,
-} from '../domain/ai/llmConfig.ts';
-import { clearLlmCaches } from '../domain/ai/llmCache.ts';
+} from '../../domain/ai/llmConfig.ts';
+import { clearLlmCaches } from '../../domain/ai/llmCache.ts';
 import {
   readLlmPrefs,
   subscribeLlmPrefs,
   writeLlmConfig,
   writeLlmEnabled,
   type LlmPrefs,
-} from '../domain/prefs/llmPrefs.ts';
-import { IconCheck, IconEye, IconEyeOff, IconLink, IconSparkles, IconSync } from './Icon.tsx';
+} from '../../domain/prefs/llmPrefs.ts';
+import { IconCheck, IconEye, IconEyeOff, IconLink, IconSparkles, IconSync } from '../icons/Icon.tsx';
 import { SelectField, SettingsGroup, Switch } from './SettingsPrimitives.tsx';
 
 interface Feedback {

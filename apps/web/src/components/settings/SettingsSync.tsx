@@ -1,6 +1,6 @@
 /** 设置 · 同步：云同步开关（默认关，关闭时零网络请求）→ 未连接连接向导 / 已连接状态页 */
-import { COPY } from '../design/copy.ts';
-import type { SettingsCallbacks, SyncUiState } from '../types.ts';
+import { COPY } from '../../design/copy.ts';
+import type { SettingsCallbacks, SyncUiState } from '../../types.ts';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 import { ConnectSync } from './SettingsSyncConnect.tsx';
 import { ConnectedSync } from './SettingsSyncConnected.tsx';

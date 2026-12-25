@@ -1,7 +1,7 @@
 /** 设置 · 导入备份预览区：文件信息、校验结果、内容概要、样例笔记、导入方式与操作 */
 import type { KeyboardEventHandler, RefObject } from 'react';
-import { COPY } from '../design/copy.ts';
-import { formatStorageBytes } from '../design/settingsCopy.ts';
+import { COPY } from '../../design/copy.ts';
+import { formatStorageBytes } from '../../design/settingsCopy.ts';
 import {
   TRANSFER_COPY,
   backupAttachmentsChip,
@@ -18,9 +18,9 @@ import {
   backupTagsChip,
   formatTransferTime,
   transferExcerpt,
-} from '../design/transferCopy.ts';
-import type { BackupImportMode, BackupImportPreview } from '../domain/transfer/backupImport.ts';
-import { IconArchive, IconSync } from './Icon.tsx';
+} from '../../design/transferCopy.ts';
+import type { BackupImportMode, BackupImportPreview } from '../../domain/transfer/backupImport.ts';
+import { IconArchive, IconSync } from '../icons/Icon.tsx';
 
 interface Props {
   fileName: string;

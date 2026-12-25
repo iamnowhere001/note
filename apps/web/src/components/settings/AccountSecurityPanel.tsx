@@ -1,11 +1,11 @@
 /** 设置 · 账号与安全（精简版）：改密码按需展开；删除账号行内二次确认 */
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { COPY } from '../design/copy.ts';
-import { MIN_PASSWORD_LENGTH } from '../api/api.ts';
-import { ACCOUNT_COPY, passwordNeedMore } from '../design/accountSecurityCopy.ts';
-import { passwordCheck, passwordRemaining } from '../domain/prefs/accountSecurity.ts';
-import { useInlineConfirm } from '../hooks/useInlineConfirm.ts';
-import { IconCheckCircle, IconEye, IconEyeOff, IconSync } from './Icon.tsx';
+import { COPY } from '../../design/copy.ts';
+import { MIN_PASSWORD_LENGTH } from '../../api/api.ts';
+import { ACCOUNT_COPY, passwordNeedMore } from '../../design/accountSecurityCopy.ts';
+import { passwordCheck, passwordRemaining } from '../../domain/prefs/accountSecurity.ts';
+import { useInlineConfirm } from '../../hooks/useInlineConfirm.ts';
+import { IconCheckCircle, IconEye, IconEyeOff, IconSync } from '../icons/Icon.tsx';
 import { SettingsGroup, SettingsInlineConfirm, SettingsRow } from './SettingsPrimitives.tsx';
 
 interface Props {

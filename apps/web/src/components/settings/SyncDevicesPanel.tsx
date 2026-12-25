@@ -1,18 +1,18 @@
 /** 设置 · 同步与设备：设备会话列表（当前置顶 · 最近活跃 · 行内确认撤销 · 骨架加载）；添加新设备收在同一分组头，配对链接在列表上方展开 */
 import { useState, type ReactNode } from 'react';
-import type { DeviceInfo } from '../api/api.ts';
-import { deviceIdOf } from '../api/api.ts';
-import { COPY } from '../design/copy.ts';
+import type { DeviceInfo } from '../../api/api.ts';
+import { deviceIdOf } from '../../api/api.ts';
+import { COPY } from '../../design/copy.ts';
 import {
   devicePlatformLabel,
   deviceSeenLabel,
   syncRevokeConfirm,
   syncRevokeCurrentConfirm,
-} from '../design/settingsCopy.ts';
-import { orderDevices } from '../domain/prefs/deviceOrder.ts';
-import { useInlineConfirm } from '../hooks/useInlineConfirm.ts';
-import { useNow } from '../hooks/useNow.ts';
-import { IconMonitor, IconSync } from './Icon.tsx';
+} from '../../design/settingsCopy.ts';
+import { orderDevices } from '../../domain/prefs/deviceOrder.ts';
+import { useInlineConfirm } from '../../hooks/useInlineConfirm.ts';
+import { useNow } from '../../hooks/useNow.ts';
+import { IconMonitor, IconSync } from '../icons/Icon.tsx';
 import { SettingsGroup, SettingsInlineConfirm, SettingsLoadError, SettingsRow } from './SettingsPrimitives.tsx';
 
 interface Props {

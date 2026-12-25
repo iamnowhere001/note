@@ -1,9 +1,9 @@
 /** 设置页通用基元：分组卡、标签行、开关、下拉与分段控件（观感见 styles.css「设置页」） */
 import { useRef, useState, type DragEvent, type KeyboardEventHandler, type ReactNode } from 'react';
-import { COPY } from '../design/copy.ts';
-import { IconSync } from './Icon.tsx';
+import { COPY } from '../../design/copy.ts';
+import { IconSync } from '../icons/Icon.tsx';
 
-export { SelectField } from './ui/SelectField.tsx';
+export { SelectField } from '../ui/SelectField.tsx';
 
 interface GroupProps {
   label?: string;

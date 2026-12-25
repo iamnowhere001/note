@@ -1,8 +1,8 @@
 /** 设置 · 同步（连接信息折叠区）：云端空间用量条（进入页面拉一次 /api/v1/usage，失败静默降级） */
 import { useEffect, useState } from 'react';
-import { fetchUsage, type UsageInfo } from '../api/api.ts';
-import { COPY } from '../design/copy.ts';
-import { spaceUsedLabel } from '../design/settingsSyncViewCopy.ts';
+import { fetchUsage, type UsageInfo } from '../../api/api.ts';
+import { COPY } from '../../design/copy.ts';
+import { spaceUsedLabel } from '../../design/settingsSyncViewCopy.ts';
 import { SettingsRow } from './SettingsPrimitives.tsx';
 
 export function SyncSpaceRow({ serverUrl }: { serverUrl: string }) {
