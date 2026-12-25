@@ -115,16 +115,26 @@ const expected = `Note_${version}_`;
 const latest = dmgs.filter((f) => f.includes(expected));
 if (!latest.length) fail(`没有找到版本 v${version} 的 dmg（现有：${dmgs.join(', ')}）；可能 tauri.conf.json 的 version 未生效，清理后重试。`);
 
-// 4) 签名状态（只报告，不自作主张签名/公证）
+// 4) 签名状态：必须整包自洽（codesign --verify 通过）才允许发布；只报告签名类型，不伪造签名/公证
+// 注意：不配 signingIdentity 时只有主程序被链接器签名，第三方下载会被 Gatekeeper 报「已损坏」，所以校验失败直接 fail。
 let signState = '未检测到签名信息';
 if (existsSync(APP_PATH)) {
   const dv = run('codesign', ['-dv', '--verbose=2', APP_PATH]);
   const info = `${dv.stderr}\n${dv.stdout}`;
-  if (/Signature=adhoc/i.test(info)) signState = 'ad-hoc 签名（未公证，首次打开需放行，见 docs/release.md）';
+  const verify = run('codesign', ['--verify', '--deep', '--strict', APP_PATH]);
+  const verifyInfo = `${verify.stderr}\n${verify.stdout}`.trim().split('\n').slice(-3).join(' / ');
+  if (verify.status !== 0) {
+    fail(
+      `Note.app 整包签名校验失败（codesign --verify --deep --strict）：${verifyInfo || '未知错误'}\n` +
+        '请确认 tauri.conf.json 的 bundle.macOS.signingIdentity 为 "-"（ad-hoc 整包签名）后重新构建；否则第三方下载会被 Gatekeeper 报「已损坏」。',
+    );
+  }
+  if (/Signature=adhoc/i.test(info)) signState = 'ad-hoc 整包签名（未公证，首次打开需在「系统设置 → 隐私与安全性」点「仍要打开」，见 docs/release.md）';
   else if (/Authority=Developer ID Application/i.test(info)) signState = 'Developer ID 签名（仍需确认是否已公证）';
   else if (/Authority=/i.test(info)) signState = '已签名（请确认是否为 Developer ID 且已公证）';
+  else signState = '已签名（未识别签名类型，codesign --verify 通过）';
 } else {
-  signState = '未找到 Note.app（只打包了 dmg）';
+  signState = '未找到 Note.app（只打包了 dmg，无法校验整包签名）';
 }
 
 // 5) 校验和
@@ -208,7 +218,8 @@ if (publish) {
 
 console.log('\n发布完成 ✅');
 console.log('  校验：cd target/release/bundle/dmg && shasum -a 256 -c ../SHA256SUMS.txt');
-console.log('  未公证时首次打开：xattr -dr com.apple.quarantine /Applications/Note.app');
+console.log('  首次打开放行（未公证，macOS 15 起）：双击尝试打开 → 系统设置 → 隐私与安全性 → 仍要打开');
+console.log('  若仍提示「已损坏」：sudo xattr -dr com.apple.quarantine /Applications/Note.app');
 if (!publish) {
   console.log('  发布到 GitHub Release（应用内更新读取 releases/latest/download/latest.json，需设为 Latest 正式版）：');
   console.log(`    pnpm desktop:release --skip-build --publish`);

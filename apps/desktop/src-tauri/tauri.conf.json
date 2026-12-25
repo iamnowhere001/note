@@ -72,6 +72,10 @@
     ],
     "category": "Productivity",
     "shortDescription": "本地优先笔记",
-    "createUpdaterArtifacts": true
+    "createUpdaterArtifacts": true,
+    "macOS": {
+      "signingIdentity": "-",
+      "hardenedRuntime": false
+    }
   }
 }

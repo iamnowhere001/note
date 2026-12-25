@@ -45,7 +45,7 @@
 适用于 Apple Silicon：
 
 1. 从 [Releases · v0.1.6](https://github.com/iamnowhere001/note/releases/tag/v0.1.6) 下载 `Note_0.1.6_aarch64.dmg` 和 `SHA256SUMS.txt`，校验后把 `Note.app` 拖进「应用程序」。
-2. 安装包为 ad-hoc 签名、未公证。首次打开若被 Gatekeeper 拦截：右键「打开」，或在「系统设置 → 隐私与安全性」点「仍要打开」；也可以执行 `xattr -dr com.apple.quarantine /Applications/Note.app`。
+2. 安装包为 ad-hoc 整包签名、未公证。首次打开（macOS 15 起）：双击 `Note`，弹「Apple 无法验证…」时点「完成」，再到「系统设置 → 隐私与安全性」点「仍要打开」并确认（右键「打开」在 macOS 15 起已失效）；若仍提示「已损坏」，执行 `sudo xattr -dr com.apple.quarantine /Applications/Note.app`。
 
 完整变更见 [`CHANGELOG.md`](CHANGELOG.md)。v0.1.6 安装包暂不含开发中的「知识库」模块——它已在 `main` 分支，随下个版本发布。暂时不想安装的话，可以直接打开[在线入口](https://note.quiet-b42a0e04.workers.dev)，或按下文自部署到你自己的 Cloudflare 账号，或[本地运行](#本地开发)。
 

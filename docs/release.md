@@ -82,24 +82,33 @@ pnpm desktop:release --dry-run          # 只打印计划
 
 ```bash
 cd target/release/bundle/dmg && shasum -a 256 -c ../SHA256SUMS.txt
-# 把 Note.app 拖到「应用程序」后，若被 Gatekeeper 拦截：
-xattr -dr com.apple.quarantine /Applications/Note.app
+codesign --verify --deep --strict ../macos/Note.app   # 整包签名自洽（ad-hoc 也必须是整包签名）
+# 把 Note.app 拖到「应用程序」后首次打开（macOS 15 Sequoia 及更新系统）：
+# 1) 双击 Note，弹「Apple 无法验证…」时点「完成」（不要拖进废纸篓）
+# 2) 系统设置 → 隐私与安全性 → 安全性 → 点「仍要打开」→ 输密码 → 再次「仍要打开」
+#    （「仍要打开」按钮只在拦截后约 1 小时内出现；macOS 15 起右键 → 打开已失效）
+# 3) 仅当仍提示「已损坏，无法打开」时兜底：
+sudo xattr -dr com.apple.quarantine /Applications/Note.app
 ```
 
 ## 签名与公证：两条路线（**待拍板**）
 
-当前仓库没有配置 Apple Developer 签名身份，`tauri build` 产出的是 **ad-hoc 签名、未公证** 的 `.app`/`.dmg`：本机/自己用没问题，发给别人首次打开需要在「系统设置 → 隐私与安全性」点「仍要打开」，或执行上面的 `xattr -dr com.apple.quarantine`。脚本只**报告**签名状态，不会伪造签名。
+当前仓库没有配置 Apple Developer 签名身份，`tauri.conf.json` 配了 `bundle.macOS.signingIdentity: "-"` 与 `hardenedRuntime: false`：`tauri build` 产出 **ad-hoc 整包签名、未公证** 的 `.app`/`.dmg`（免费，不需要 Apple 账号）。两点都要保留：
+- **必须是整包签名**——不配 `signingIdentity` 时只有主程序被链接器临时签名（`Contents/_CodeSignature` 不存在、`codesign --verify --deep --strict` 失败），别人浏览器下载后会被 Gatekeeper 报「已损坏，无法打开」，且系统设置里不出现「仍要打开」，只能手动 `xattr`。配好整包签名后，第三方首次打开会走「无法验证开发者 → 系统设置 → 仍要打开」的正规放行流程，之后永久放行。
+- **`hardenedRuntime: false`**——Tauri 默认开启 hardened runtime；未公证的 ad-hoc 包开它没有收益，反而要求 Apple Events（听写用 `osascript` 驱动 System Events）配 `com.apple.security.automation.apple-events` 等 entitlements，且会收紧运行期限制。走路线 B 公证时再按需开启并补 entitlements。
 
-| | 路线 A：自签（默认，零成本） | 路线 B：Apple Developer ID（$99/年） |
+`scripts/release.mjs` 会对 `Note.app` 跑 `codesign --verify --deep --strict`，不通过直接拒绝发布；只报告签名类型，不伪造签名/公证。
+
+| | 路线 A：ad-hoc 整包签名（默认，零成本） | 路线 B：Apple Developer ID（$99/年） |
 |---|---|---|
 | 现状 | 可直接发布，文档写明放行步骤 | 需要在 `tauri.conf.json` 的 `bundle.macOS` 配置 `signingIdentity` 与公证凭据 |
-| 用户体验 | 首次打开需手动放行一次 | 双击即开，无警告 |
-| 自动更新 | 已支持应用内更新（独立 minisign 公钥校验更新包；应用本身仍是 ad-hoc） | 应用已签名时建议在发布前确认 `spctl` 通过 |
+| 用户体验 | 首次打开需在「系统设置 → 隐私与安全性」手动「仍要打开」一次 | 双击即开，无警告 |
+| 自动更新 | 已支持应用内更新（独立 minisign 公钥校验更新包；更新包不经浏览器、不带隔离属性，替换后直接启动；应用本身仍是 ad-hoc） | 应用已签名时建议在发布前确认 `spctl` 通过 |
 | 适用 | 个人/小圈子/BYOC 自用 | 面向普通用户分发 |
 
 选路线 B 时要做的事（现在不做，等拍板）：
 
-1. 在 `apps/desktop/src-tauri/tauri.conf.json` 增加 `bundle.macOS.signingIdentity` 与 `hardenedRuntime` 相关配置；
+1. 在 `apps/desktop/src-tauri/tauri.conf.json` 把 `bundle.macOS.signingIdentity` 改为 Developer ID 证书名，并配置 `hardenedRuntime` 相关项；
 2. 构建环境设置 `APPLE_CERTIFICATE` / `APPLE_CERTIFICATE_PASSWORD` / `APPLE_SIGNING_IDENTITY` / `APPLE_ID` / `APPLE_PASSWORD` / `APPLE_TEAM_ID`（Tauri 文档的 macOS 公证环境变量）；
 3. 在 `scripts/release.mjs` 里增加 `xcrun notarytool submit --wait` 与 `xcrun stapler staple` 步骤；
 4. 用 `spctl -a -vvv -t install target/release/bundle/macos/Note.app` 验收。
