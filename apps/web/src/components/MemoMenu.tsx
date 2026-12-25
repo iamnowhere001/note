@@ -3,7 +3,7 @@ import { COPY, wordCountLabel } from '../design/copy.ts';
 import { formatMonthDayTime, noteCharCount, type NoteView } from '../domain/notes/view.ts';
 import { openHistoryDialog } from '../domain/notes/historyOpen.ts';
 import { IconCopy, IconEdit, IconHistory, IconLink, IconPin, IconTrash } from './Icon.tsx';
-import { useMenuPopover } from './ui/useMenuPopover.ts';
+import { MenuItem, MenuSeparator, useInlineMenuKeyboard } from './ui/Menu.tsx';
 
 // 批注入口按需加载：关闭大模型增强时既不渲染菜单项，也不把批注内核带进首屏
 const AnnotationMenuItemLazy = lazy(() =>
@@ -44,65 +44,46 @@ export function MemoMenu({
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   // 内嵌在笔记右上角：定位与外部点击由 MemoCard 托管，这里只管焦点与键盘
-  const { onKeyDown } = useMenuPopover({
-    open: true,
-    onClose: () => onClose(),
-    menuRef: ref,
-    dismiss: false,
-    closeOnTab: false,
-  });
+  const onKeyDown = useInlineMenuKeyboard(ref, () => onClose(), false);
 
   const edited = (note.updatedAt ?? 0) - note.createdAt > 60_000;
   const ts = edited ? (note.updatedAt ?? note.createdAt) : note.createdAt;
 
   return (
-    <div
-      ref={ref}
-      role="menu"
-      aria-label={COPY.cardMenu}
-      className="memo-menu pop-in"
-      onKeyDown={onKeyDown}
-    >
-      <button type="button" role="menuitem" className="memo-menu-item" onClick={onPin}>
-        <IconPin size={15} />
+    <div ref={ref} role="menu" aria-label={COPY.cardMenu} className="memo-menu pop-in" onKeyDown={onKeyDown}>
+      <MenuItem className="memo-menu-item" icon={<IconPin size={15} />} onClick={onPin}>
         {note.pinned ? COPY.unpin : COPY.pin}
-      </button>
-      <button type="button" role="menuitem" className="memo-menu-item" onClick={onEdit}>
-        <IconEdit size={15} />
+      </MenuItem>
+      <MenuItem className="memo-menu-item" icon={<IconEdit size={15} />} onClick={onEdit}>
         {COPY.edit}
-      </button>
-      <button
-        type="button"
-        role="menuitem"
+      </MenuItem>
+      <MenuItem
         className="memo-menu-item"
+        icon={<IconHistory size={15} />}
         onClick={() => {
           onClose();
           openHistoryDialog(note.id);
         }}
       >
-        <IconHistory size={15} />
         {COPY.historyTitle}
-      </button>
-      <button type="button" role="menuitem" className="memo-menu-item" onClick={onCopyContent}>
-        <IconCopy size={15} />
+      </MenuItem>
+      <MenuItem className="memo-menu-item" icon={<IconCopy size={15} />} onClick={onCopyContent}>
         {copied === 'content' ? COPY.copied : COPY.copyContent}
-      </button>
+      </MenuItem>
       {canCopyLink && (
-        <button type="button" role="menuitem" className="memo-menu-item" onClick={onCopyLink}>
-          <IconLink size={15} />
+        <MenuItem className="memo-menu-item" icon={<IconLink size={15} />} onClick={onCopyLink}>
           {copied === 'link' ? COPY.copied : COPY.copyLink}
-        </button>
+        </MenuItem>
       )}
       {onAnnotate && (
         <Suspense fallback={null}>
           <AnnotationMenuItemLazy noteId={note.id} content={note.content} onPick={onAnnotate} />
         </Suspense>
       )}
-      <div className="memo-menu-sep" role="separator" />
-      <button type="button" role="menuitem" className="memo-menu-item is-danger" onClick={onDelete}>
-        <IconTrash size={15} />
+      <MenuSeparator className="memo-menu-sep" />
+      <MenuItem className="memo-menu-item" danger icon={<IconTrash size={15} />} onClick={onDelete}>
         {COPY.deleteNote}
-      </button>
+      </MenuItem>
       <div className="memo-menu-meta">
         <div>{wordCountLabel(noteCharCount(note.content))}</div>
         <div>

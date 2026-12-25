@@ -1,8 +1,7 @@
 /** 文档/知识库通用「…」门户菜单（M68-01）：锚定定位、方向键循环、Esc 归还焦点、外部点击收起。 */
-import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import type { ReactNode } from 'react';
 import { IconMore } from '../Icon.tsx';
-import { useMenuPopover } from '../ui/useMenuPopover.ts';
+import { MenuItem, MenuPortal, MenuTrigger, useAnchoredMenu } from '../ui/Menu.tsx';
 
 export interface DocsMenuItem {
   key: string;
@@ -51,88 +50,55 @@ export function DocsMenu({
   itemHeight = ITEM_HEIGHT,
   onOpen,
 }: Props) {
-  const [open, setOpen] = useState(false);
-  const btnRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const list = open ? (typeof items === 'function' ? items() : items) : null;
-  const height = (list?.length ?? 0) * itemHeight + 12;
   const menuWidth = typeof window === 'undefined' ? width : Math.min(width, window.innerWidth - 16);
-
-  const close = useCallback((returnFocus: boolean) => {
-    setOpen(false);
-    if (returnFocus) btnRef.current?.focus();
-  }, []);
-
-  const { pos, onKeyDown } = useMenuPopover({
-    open,
-    onClose: close,
-    triggerRef: btnRef,
-    menuRef,
-    anchor: { width: menuWidth, height, align, gap: 4 },
+  const resolveItems = (): DocsMenuItem[] => (typeof items === 'function' ? items() : items);
+  const { open, toggle, close, triggerRef, menuRef, pos, onKeyDown } = useAnchoredMenu({
+    anchor: (isOpen) => ({
+      width: menuWidth,
+      height: (isOpen ? resolveItems().length : 0) * itemHeight + 12,
+      align,
+      gap: 4,
+    }),
+    onOpen,
   });
-
-  const toggle = () => {
-    if (open) {
-      close(false);
-      return;
-    }
-    onOpen?.();
-    setOpen(true);
-  };
-
+  // 未展开时不构建菜单项（树行等高频渲染场景避免空转构建图标）
+  const list = open ? resolveItems() : null;
   return (
     <span className={`docs-menu-wrap ${className}`.trim()}>
-      <button
-        ref={btnRef}
-        type="button"
-        className={triggerClassName}
-        aria-label={label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={(e) => {
-          e.stopPropagation();
-          toggle();
-        }}
-      >
+      <MenuTrigger buttonRef={triggerRef} open={open} onClick={toggle} className={triggerClassName} label={label}>
         {trigger ?? <IconMore size={16} />}
-      </button>
-      {open &&
-        pos &&
-        createPortal(
-          <div
-            ref={menuRef}
-            role="menu"
-            aria-label={menuLabel ?? label}
-            className={`docs-menu pop-in${menuClassName ? ` ${menuClassName}` : ''}`}
-            style={{ left: pos.left, top: pos.top, width: menuWidth }}
-            onKeyDown={onKeyDown}
-            onClick={(e) => e.stopPropagation()}
+      </MenuTrigger>
+      <MenuPortal
+        open={open}
+        pos={pos}
+        menuRef={menuRef}
+        onKeyDown={onKeyDown}
+        ariaLabel={menuLabel ?? label}
+        width={menuWidth}
+        panelClassName={`docs-menu pop-in${menuClassName ? ` ${menuClassName}` : ''}`}
+        stopClick
+      >
+        {(list ?? []).map((item) => (
+          <MenuItem
+            key={item.key}
+            className="docs-menu-item"
+            icon={item.icon}
+            iconWrapClassName="docs-menu-icon"
+            labelClassName="docs-menu-label"
+            meta={item.meta}
+            danger={item.danger}
+            radio={item.radio}
+            checked={item.checked}
+            disabled={item.disabled}
+            onClick={() => {
+              close(true);
+              item.onSelect();
+            }}
           >
-            {(list ?? []).map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                role={item.radio ? 'menuitemradio' : 'menuitem'}
-                aria-checked={item.radio ? !!item.checked : undefined}
-                disabled={item.disabled}
-                className={`docs-menu-item${item.danger ? ' is-danger' : ''}${item.checked ? ' is-checked' : ''}`}
-                onClick={() => {
-                  close(true);
-                  item.onSelect();
-                }}
-              >
-                {item.icon ? (
-                  <span className="docs-menu-icon" aria-hidden="true">
-                    {item.icon}
-                  </span>
-                ) : null}
-                <span className="docs-menu-label">{item.label}</span>
-                {item.meta ? <span className="docs-menu-meta">{item.meta}</span> : null}
-              </button>
-            ))}
-          </div>,
-          document.body,
-        )}
+            {item.label}
+          </MenuItem>
+        ))}
+      </MenuPortal>
     </span>
   );
 }

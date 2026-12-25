@@ -1,19 +1,10 @@
-import { useCallback, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { COPY } from '../design/copy.ts';
 import type { TagNode } from '../domain/notes/view.ts';
 import type { TagSort, TagViewPrefs } from '../domain/tags/tagView.ts';
 import type { TagMenuAction } from '../types.ts';
-import {
-  IconCheckCircle,
-  IconChevron,
-  IconDownload,
-  IconEdit,
-  IconPin,
-  IconTrash,
-} from './Icon.tsx';
+import { IconCheckCircle, IconChevron, IconDownload, IconEdit, IconPin, IconTrash } from './Icon.tsx';
+import { MenuItem, MenuPortal, MenuSeparator, MenuSubTrigger, MenuSubmenuPanel, MenuTrigger, useAnchoredMenu } from './ui/Menu.tsx';
 import { SortMenuSubmenu, SortMenuTrigger } from './ui/PageSortMenu.tsx';
-import { useMenuPopover } from './ui/useMenuPopover.ts';
 
 interface Props {
   node: TagNode;
@@ -35,126 +26,36 @@ const COMPACT_WIDTH = 560;
  * 子菜单在窄屏展开为内联选项，桌面端浮在右侧；支持方向键与 Esc 逐层关闭。
  */
 export function TagPageMenu({ node, prefs, onAction, onSort, onMultiSelect, onExport, exportDisabled = false }: Props) {
-  const [open, setOpen] = useState(false);
-  const btnRef = useRef<HTMLButtonElement>(null);
-  const wrapRef = useRef<HTMLDivElement>(null);
   const menuWidth = Math.min(MENU_WIDTH, window.innerWidth - 16);
-
-  const close = useCallback((returnFocus: boolean) => {
-    setOpen(false);
-    if (returnFocus) btnRef.current?.focus();
-  }, []);
-
-  const { pos, onKeyDown, sub, subPos, compact, openSub, toggleSub, hoverSub } = useMenuPopover<'sort' | 'delete'>({
-    open,
-    onClose: close,
-    triggerRef: btnRef,
-    menuRef: wrapRef,
-    anchor: { width: menuWidth, height: MENU_HEIGHT, align: 'start', offsetX: -12, gap: 6 },
-    submenu: { width: SUB_WIDTH, compactWidth: COMPACT_WIDTH },
-  });
+  const { open, toggle, close, triggerRef, menuRef, pos, onKeyDown, sub, subPos, compact, openSub, toggleSub, hoverSub } =
+    useAnchoredMenu<'sort' | 'delete'>({
+      anchor: { width: menuWidth, height: MENU_HEIGHT, align: 'start', offsetX: -12, gap: 6 },
+      submenu: { width: SUB_WIDTH, compactWidth: COMPACT_WIDTH },
+    });
+  const label = `${COPY.tagPageMenu}：${node.name}`;
 
   const runAction = (action: TagMenuAction) => {
     close(action === 'pin');
-    if (action !== 'pin') btnRef.current?.focus();
+    if (action !== 'pin') triggerRef.current?.focus();
     onAction(node.key, action);
   };
 
-  const item = (
-    label: string,
-    Icon: typeof IconPin,
-    onClick: () => void,
-    opts: { danger?: boolean } = {},
-  ) => (
-    <button
-      type="button"
-      role="menuitem"
-      className={`tag-menu-item${opts.danger ? ' is-danger' : ''}`}
-      onClick={onClick}
-    >
-      <Icon size={15} className="tag-menu-icon" />
-      <span>{label}</span>
-    </button>
-  );
-
-  const action = (label: string, onClick: () => void) => (
-    <button type="button" role="menuitem" className="tag-menu-item is-danger" onClick={onClick}>
-      <span>{label}</span>
-    </button>
-  );
-
   return (
     <>
-      <button
-        ref={btnRef}
-        type="button"
-        className="top-crumb-more"
-        aria-label={`${COPY.tagPageMenu}：${node.name}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (open) close(false);
-          else setOpen(true);
-        }}
-      >
+      <MenuTrigger buttonRef={triggerRef} open={open} onClick={toggle} className="top-crumb-more" label={label}>
         <IconChevron size={14} className="top-crumb-chevron" />
-      </button>
-      {open &&
-        pos &&
-        createPortal(
-          <div
-            ref={wrapRef}
-            className="tag-page-menu pop-in"
-            style={{ left: pos.left, top: pos.top, width: menuWidth }}
-            onKeyDown={onKeyDown}
-            onContextMenu={(e) => e.preventDefault()}
-          >
-            <div role="menu" aria-label={`${COPY.tagPageMenu}：${node.name}`} className="tag-menu tag-page-menu-main">
-              {item(node.pinned ? COPY.tagUnpin : COPY.tagPin, IconPin, () => runAction('pin'))}
-              {item(COPY.tagPageEdit, IconEdit, () => runAction('edit'))}
-              <SortMenuTrigger
-                sort={prefs.sort}
-                expanded={sub === 'sort'}
-                onActivate={(el) => toggleSub('sort', el)}
-                onHover={(el) => hoverSub('sort', el)}
-              />
-              {item(COPY.tagPageMultiSelect, IconCheckCircle, () => {
-                close(true);
-                onMultiSelect();
-              })}
-              <button
-                type="button"
-                role="menuitem"
-                className="tag-menu-item"
-                disabled={exportDisabled}
-                onClick={() => {
-                  close(true);
-                  onExport();
-                }}
-              >
-                <IconDownload size={15} className="tag-menu-icon" />
-                <span>{COPY.tagPageExport}</span>
-              </button>
-              <div className="tag-menu-sep" role="separator" />
-              <button
-                type="button"
-                role="menuitem"
-                aria-haspopup="menu"
-                aria-expanded={sub === 'delete'}
-                data-subtrigger="delete"
-                className="tag-menu-item tag-menu-trigger is-danger"
-                onClick={(e) => {
-                  if (compact) toggleSub('delete', e.currentTarget);
-                  else openSub('delete', e.currentTarget);
-                }}
-                onMouseEnter={(e) => hoverSub('delete', e.currentTarget)}
-              >
-                <IconTrash size={15} className="tag-menu-icon" />
-                <span>{COPY.tagPageDelete}</span>
-                <IconChevron size={12} className="tag-menu-chevron" />
-              </button>
-            </div>
+      </MenuTrigger>
+      <MenuPortal
+        open={open}
+        pos={pos}
+        menuRef={menuRef}
+        onKeyDown={onKeyDown}
+        ariaLabel={label}
+        width={menuWidth}
+        panelClassName="tag-menu tag-page-menu-main"
+        wrapper={{ className: 'tag-page-menu pop-in', positioned: true }}
+        submenu={
+          <>
             {sub === 'sort' && (
               <SortMenuSubmenu
                 sort={prefs.sort}
@@ -168,20 +69,81 @@ export function TagPageMenu({ node, prefs, onAction, onSort, onMultiSelect, onEx
               />
             )}
             {sub === 'delete' && (
-              <div
-                role="menu"
-                aria-label={COPY.tagDelete}
-                data-submenu="delete"
-                className={`tag-menu${compact ? ' tag-menu-sub-inline' : ' tag-page-menu-sub'}`}
-                style={compact ? undefined : subPos ? { left: subPos.left, top: subPos.top, width: SUB_WIDTH } : undefined}
+              <MenuSubmenuPanel
+                id="delete"
+                ariaLabel={COPY.tagDelete}
+                compact={compact}
+                pos={subPos}
+                width={SUB_WIDTH}
+                floatingClassName="tag-menu tag-page-menu-sub"
               >
-                {action(COPY.tagDeleteRemoveOnly, () => runAction('deleteTag'))}
-                {action(COPY.tagDeleteWithNotes, () => runAction('deleteTagAndNotes'))}
-              </div>
+                <MenuItem className="tag-menu-item" danger onClick={() => runAction('deleteTag')}>
+                  {COPY.tagDeleteRemoveOnly}
+                </MenuItem>
+                <MenuItem className="tag-menu-item" danger onClick={() => runAction('deleteTagAndNotes')}>
+                  {COPY.tagDeleteWithNotes}
+                </MenuItem>
+              </MenuSubmenuPanel>
             )}
-          </div>,
-          document.body,
-        )}
+          </>
+        }
+      >
+        <MenuItem
+          className="tag-menu-item"
+          icon={<IconPin size={15} className="tag-menu-icon" />}
+          onClick={() => runAction('pin')}
+        >
+          {node.pinned ? COPY.tagUnpin : COPY.tagPin}
+        </MenuItem>
+        <MenuItem
+          className="tag-menu-item"
+          icon={<IconEdit size={15} className="tag-menu-icon" />}
+          onClick={() => runAction('edit')}
+        >
+          {COPY.tagPageEdit}
+        </MenuItem>
+        <SortMenuTrigger
+          sort={prefs.sort}
+          expanded={sub === 'sort'}
+          onActivate={(el) => toggleSub('sort', el)}
+          onHover={(el) => hoverSub('sort', el)}
+        />
+        <MenuItem
+          className="tag-menu-item"
+          icon={<IconCheckCircle size={15} className="tag-menu-icon" />}
+          onClick={() => {
+            close(true);
+            onMultiSelect();
+          }}
+        >
+          {COPY.tagPageMultiSelect}
+        </MenuItem>
+        <MenuItem
+          className="tag-menu-item"
+          icon={<IconDownload size={15} className="tag-menu-icon" />}
+          disabled={exportDisabled}
+          onClick={() => {
+            close(true);
+            onExport();
+          }}
+        >
+          {COPY.tagPageExport}
+        </MenuItem>
+        <MenuSeparator />
+        <MenuSubTrigger
+          id="delete"
+          expanded={sub === 'delete'}
+          danger
+          icon={<IconTrash size={15} className="tag-menu-icon" />}
+          onActivate={(el) => {
+            if (compact) toggleSub('delete', el);
+            else openSub('delete', el);
+          }}
+          onHover={(el) => hoverSub('delete', el)}
+        >
+          <span>{COPY.tagPageDelete}</span>
+        </MenuSubTrigger>
+      </MenuPortal>
     </>
   );
 }

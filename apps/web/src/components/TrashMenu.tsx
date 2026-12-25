@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { COPY } from '../design/copy.ts';
 import { IconRestore, IconTrash } from './Icon.tsx';
-import { useMenuPopover } from './ui/useMenuPopover.ts';
+import { MenuItem, MenuSeparator, useInlineMenuKeyboard } from './ui/Menu.tsx';
 
 interface TrashMenuProps {
   onRestore: () => void;
@@ -13,42 +13,34 @@ interface TrashMenuProps {
 export function TrashMenu({ onRestore, onDeleteForever, onClose }: TrashMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
   // 内嵌在回收站笔记里：定位与外部点击由 TrashView 托管，这里只管焦点与键盘
-  const { onKeyDown } = useMenuPopover({
-    open: true,
-    onClose: () => onClose(),
-    menuRef: ref,
-    dismiss: false,
-  });
+  const onKeyDown = useInlineMenuKeyboard(ref, () => onClose());
 
   return (
     <div ref={ref} role="menu" aria-label={COPY.trashMenuLabel} className="memo-menu trash-menu" onKeyDown={onKeyDown}>
-      <button
-        type="button"
-        role="menuitem"
+      <MenuItem
         className="memo-menu-item"
+        icon={<IconRestore size={15} />}
         onClick={(e) => {
           e.stopPropagation();
           onRestore();
         }}
       >
-        <IconRestore size={15} />
         {COPY.restore}
-      </button>
+      </MenuItem>
       {onDeleteForever && (
         <>
-          <div className="memo-menu-sep" role="separator" />
-          <button
-            type="button"
-            role="menuitem"
-            className="memo-menu-item is-danger"
+          <MenuSeparator className="memo-menu-sep" />
+          <MenuItem
+            className="memo-menu-item"
+            danger
+            icon={<IconTrash size={15} />}
             onClick={(e) => {
               e.stopPropagation();
               onDeleteForever();
             }}
           >
-            <IconTrash size={15} />
             {COPY.deleteForever}
-          </button>
+          </MenuItem>
         </>
       )}
     </div>

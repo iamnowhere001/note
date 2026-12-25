@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M92-03](archive/M92-03-menu-primitives.md) | 菜单原语统一：锚定菜单状态、浮层与菜单项样板收敛到 Menu.tsx | 已完成 |
 | [M92-02](archive/M92-02-local-pref-factory.md) | 本地偏好存储工厂：收敛重复的 localStorage 与开关订阅样板 | 已完成 |
 | [M91-01](archive/M91-01-kb-overview-ux-refine.md) | 知识库总览体验重构：书签式续读、内容线索卡片与紧凑分组收口 | 已完成 |
 | [M90-01](archive/M90-01-selection-toolbar-style-menu.md) | 文档选区浮条：正文样式下拉可点击并按飞书文档风格重绘 | 已完成 |
