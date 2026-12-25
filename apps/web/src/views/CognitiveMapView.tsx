@@ -11,8 +11,9 @@ import { mapExportDate, mapExportSubtitle, mapRegionFacts, mapSubtitle } from '.
 import { IconDownload, IconMap, IconShuffle, IconSparkles } from '../components/icons/Icon.tsx';
 import { MapCanvas } from '../components/map/MapCanvas.tsx';
 import { MapDetail } from '../components/map/MapDetail.tsx';
-import { buildCognitiveMap, type MapNoteInput } from '../domain/map/cognitiveMap.ts';
-import { MAP_WINDOWS, filterNotesByWindow, type MapWindow } from '../domain/map/mapWindow.ts';
+import { cachedCognitiveMap } from '../domain/map/cognitiveMapCache.ts';
+import type { MapNoteInput } from '../domain/map/cognitiveMap.ts';
+import { MAP_WINDOWS, type MapWindow } from '../domain/map/mapWindow.ts';
 import { buildMapPosterSvg, mapPosterFilename, readMapPosterPalette } from '../domain/map/mapExport.ts';
 import {
   mapAgeDays,
@@ -21,7 +22,7 @@ import {
   regionDisplayName,
   type MapAiCache,
 } from '../domain/map/mapInsight.ts';
-import type { NoteView } from '../domain/notes/view.ts';
+import { startOfLocalDay, type NoteView } from '../domain/notes/view.ts';
 import { readActiveLlmConfig } from '../domain/prefs/llmPrefs.ts';
 import { readReviewPrefs, withScopeTag, writeReviewPrefs } from '../domain/review/reviewPrefs.ts';
 import { richToPlain } from '../domain/rich/richText.ts';
@@ -48,11 +49,11 @@ const LEGEND = [
 ] as const;
 
 export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }: Props) {
-  // 建图只跟笔记集合走：now 每 30 秒走一格，不应让地形重排与重建（最近 30 天的判定沿用建图那一刻）
+  // 建图只跟笔记集合与「当天」走：分钟时钟不驱动地形重排，同一份笔记 + 时间窗 + 当天复用缓存结果（M95-02）
+  const dayNow = useMemo(() => startOfLocalDay(now), [now]);
   const [win, setWin] = useState<MapWindow>('all');
-  const windowNotes = useMemo(() => [...filterNotesByWindow(notes, win, now)], [notes, win, now]);
   // 切时间窗只换笔记子集，仍走同一套确定性建图：地形重排但不换布局算法
-  const map = useMemo(() => buildCognitiveMap(windowNotes, now), [windowNotes, now]);
+  const map = useMemo(() => cachedCognitiveMap(notes, win, dayNow), [notes, win, dayNow]);
 
   const [ai, setAi] = useState<MapAiCache | null>(null);
   const [aiBusy, setAiBusy] = useState(false);

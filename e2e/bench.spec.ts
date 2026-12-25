@@ -202,5 +202,7 @@ test.describe('页面切换性能 @bench', () => {
     const lightWarm = warm.filter((x) => x.label !== '认知地图' && x.label !== '记录统计').map((x) => x.ms);
     lightWarm.sort((a, b) => a - b);
     expect(lightWarm[Math.floor(lightWarm.length / 2)]!).toBeLessThan(200);
+    // 认知地图复开应命中建图缓存（M95-02：不再每次重算整张地形，此前 4x 降速下约 320ms）
+    expect(warm.find((x) => x.label === '认知地图')!.ms).toBeLessThan(200);
   });
 });

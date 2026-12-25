@@ -50,8 +50,8 @@ import { listConflicts } from './domain/notes/conflicts.ts';
 import type { BootPhase } from './app/bootstrap.ts';
 import type { WebNoteStore } from './store/web-store.ts';
 import { useStableTagTree } from './hooks/useStableTagTree.ts';
-import { computeStats, dataSummaryOf, dateKey, findTagNode, notesOnDate, tagAncestors, tagCounts } from './domain/notes/view.ts';
-import { heatmap } from './domain/notes/heat.ts';
+import { computeStats, dataSummaryOf, dateKey, findTagNode, notesOnDate, tagAncestors } from './domain/notes/view.ts';
+import { cachedHeatmap, cachedTagCounts } from './domain/notes/statsDerived.ts';
 import { capsuleClock, sealedNotes, visibleNotes } from './domain/notes/capsules.ts';
 import { filterByCategory, countByCategory } from './domain/notes/categoryFilter.ts';
 import { onThisDayCount, onThisDayGroups } from './domain/notes/onThisDay.ts';
@@ -157,7 +157,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     [notes, capsuleNow],
   );
   const visibleActiveCount = useMemo(() => visible.filter((n) => n.deletedAt === null).length, [visible]);
-  const tags = useMemo(() => tagCounts(visible), [visible]);
+  const tags = cachedTagCounts(visible);
   const dataSummary = useMemo(() => dataSummaryOf(notes), [notes]);
   // @memo 提及候选：当前可见且未删除的笔记，按创建时间倒序（最近优先）
   const mentionNotes = useMemo(
@@ -176,7 +176,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const stats = useMemo(() => computeStats(visible), [visible]);
   const categoryCounts = useMemo(() => countByCategory(visible), [visible]);
   const conflictCount = useMemo(() => listConflicts(visible).length, [visible]);
-  const heat = useMemo(() => heatmap(visible, dayNow, 365), [visible, dayNow]);
+  const heat = cachedHeatmap(visible, dayNow, 365);
   const onThisDay = useMemo(() => onThisDayGroups(visible, dayNow), [visible, dayNow]);
   const onThisDayTotal = useMemo(() => onThisDayCount(onThisDay), [onThisDay]);
   const pending = useMemo(

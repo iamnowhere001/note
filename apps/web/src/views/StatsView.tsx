@@ -9,10 +9,8 @@ import {
   statsStreakHint,
 } from '../design/copy.ts';
 import { RECALL_KICKERS, STATS_NAV_COPY } from '../design/viewLazyCopy.ts';
-import { heatmap } from '../domain/notes/heat.ts';
-import { tagCounts, type NoteView } from '../domain/notes/view.ts';
-import { computeOverview, hourSeries, lengthSeries, weekdaySeries, weekHourMatrix } from '../domain/notes/stats.ts';
-import { monthPulse, rhythmProfile, todayCount, topTagShare } from '../domain/notes/statsInsights.ts';
+import { startOfLocalDay, type NoteView } from '../domain/notes/view.ts';
+import { statsDerived } from '../domain/notes/statsDerived.ts';
 import { heatTone, StatsHeatmap } from '../components/stats/StatsHeatmap.tsx';
 import { StatsOverviewCards, type StatsOverviewCard } from '../components/stats/StatsOverviewCards.tsx';
 import { StatsGrowth } from '../components/stats/StatsGrowth.tsx';
@@ -99,17 +97,10 @@ export function StatsView({
   onDate?: (date: string) => void;
   onWrite?: () => void;
 }) {
-  const overview = useMemo(() => computeOverview(notes, now), [notes, now]);
-  const cells = useMemo(() => heatmap(notes, now, 365), [notes, now]);
-  const hours = useMemo(() => hourSeries(notes), [notes]);
-  const weekdays = useMemo(() => weekdaySeries(notes), [notes]);
-  const lengths = useMemo(() => lengthSeries(notes), [notes]);
-  const tags = useMemo(() => tagCounts(notes), [notes]);
-  const matrix = useMemo(() => weekHourMatrix(notes), [notes]);
-  const pulse = useMemo(() => monthPulse(notes, now), [notes, now]);
-  const rhythm = useMemo(() => rhythmProfile(hours, weekdays), [hours, weekdays]);
-  const todayNotes = useMemo(() => todayCount(notes, now), [notes, now]);
-  const topTag = useMemo(() => topTagShare(tags), [tags]);
+  // 统计量都是按天/按年口径：用当天零点代替分钟时钟，避免每分钟重算；结果按笔记快照缓存，重复进入直接命中（M95-02）
+  const dayNow = useMemo(() => startOfLocalDay(now), [now]);
+  const derived = useMemo(() => statsDerived(notes, dayNow), [notes, dayNow]);
+  const { overview, cells, hours, weekdays, lengths, tags, matrix, pulse, rhythm, todayNotes, topTag } = derived;
 
   const recentTotal = cells.reduce((sum, c) => sum + c.count, 0);
   const recentDays = cells.filter((c) => c.count > 0).length;
@@ -130,7 +121,7 @@ export function StatsView({
       label: COPY.statsDays,
       value: overview.days,
       unit: COPY.unitDays,
-      hint: statsDaysHint(overview.firstDate, now),
+      hint: statsDaysHint(overview.firstDate, dayNow),
       onSelect: overview.days > 0 ? () => scrollToSection('stats-year-heat') : undefined,
     },
     { label: COPY.statsStreak, value: overview.currentStreak, unit: COPY.unitDays, hint: statsStreakHint(overview.longestStreak) },
@@ -138,7 +129,7 @@ export function StatsView({
       label: COPY.statsMaxDay,
       value: overview.maxDayCount,
       unit: COPY.unitNotes,
-      hint: statsMaxDayHint(overview.maxDayCountDate, now),
+      hint: statsMaxDayHint(overview.maxDayCountDate, dayNow),
       onSelect: maxDayDrill,
     },
     { label: COPY.statsAvg, value: overview.avgChars, unit: COPY.unitChars, hint: statsAvgHint() },
@@ -162,7 +153,7 @@ export function StatsView({
           longestStreak={overview.longestStreak}
           firstDate={overview.firstDate}
           todayNotes={todayNotes}
-          now={now}
+          now={dayNow}
           onWrite={onWrite}
         />
 
@@ -183,7 +174,7 @@ export function StatsView({
       {overview.total > 0 && (
         <>
           <section id="stats-sec-time" className="stats-chapter" aria-label={STATS_NAV_COPY.tocTime}>
-            <StatsMonthlyPanel notes={notes} now={now} onDate={onDate} />
+            <StatsMonthlyPanel notes={notes} now={dayNow} onDate={onDate} />
             <section id="stats-year-heat" className="panel stats-heat-panel" aria-label={COPY.statsHeatmap}>
               <div className="stats-panel-head !mb-0">
                 <h2 className="stats-section-title">{COPY.statsHeatmap}</h2>
@@ -217,7 +208,7 @@ export function StatsView({
               onTag={onTag}
             />
             <div className="mt-4">
-              <StatsRecallSection now={now} />
+              <StatsRecallSection now={dayNow} />
             </div>
             <p className="stats-footnote tabular">{COPY.statsLocalNote}</p>
           </section>

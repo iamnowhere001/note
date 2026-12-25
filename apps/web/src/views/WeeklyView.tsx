@@ -42,7 +42,7 @@ import {
   weeklyWeekOptions,
   weeksAgoFromCurrent,
 } from '../domain/review/weekly.ts';
-import { dateKey, type NoteView } from '../domain/notes/view.ts';
+import { dateKey, startOfLocalDay, type NoteView } from '../domain/notes/view.ts';
 import { readReviewedDates } from '../domain/review/reviewPrefs.ts';
 import { countRecall, filterRecallEvents, readRecallEvents } from '../domain/recall/events.ts';
 import type { NoteActions } from '../types.ts';
@@ -70,24 +70,26 @@ function heatTone(level: number): string {
 
 /** 每周回顾（M6-05 / M22-01 / 体验改版）：一页周记——周签首句、四格数字、七日节律、关键词与重读三张 */
 export function WeeklyView({ notes, now, userKey, weekKey = null, onWeek, onDate, onLocate, onTag, ...actions }: Props) {
+  // 周记按「天」口径：用当天零点代替分钟时钟，停留在页面时分钟跳动不再重算整页（M95-02）
+  const dayNow = useMemo(() => startOfLocalDay(now), [now]);
   // 重读三张与每日回顾共用同一份本机已回顾记录：最近三周回顾过的让位给久未重读的（R4）
   const review = useMemo(
-    () => buildWeeklyReview(notes, now, userKey, weekKey, readReviewedDates()),
-    [notes, now, userKey, weekKey],
+    () => buildWeeklyReview(notes, dayNow, userKey, weekKey, readReviewedDates()),
+    [notes, dayNow, userKey, weekKey],
   );
   // 本周回看足迹：从本机回看事件账本统计明确看过的不同笔记数（没看过就是 0，不显示）
   const seenThisWeek = useMemo(() => {
     const events = filterRecallEvents(readRecallEvents(), review.range.start, review.range.end);
     return countRecall(events).reviewedNotes;
-  }, [review.range.start, review.range.end, now]);
+  }, [review.range.start, review.range.end, dayNow]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [tab, setTab] = useState<'picks' | 'all'>('picks');
   const pickerWrap = useRef<HTMLDivElement>(null);
   const pickerBtn = useRef<HTMLButtonElement>(null);
   const pickerMenu = useRef<HTMLDivElement>(null);
 
-  const currentKey = useMemo(() => weekRange(now).key, [now]);
-  const options = useMemo(() => weeklyWeekOptions(notes, now), [notes, now]);
+  const currentKey = useMemo(() => weekRange(dayNow).key, [dayNow]);
+  const options = useMemo(() => weeklyWeekOptions(notes, dayNow), [notes, dayNow]);
   const activeKey = review.range.key;
   const weeklyAnnotInput = useMemo(
     () => ({
@@ -111,9 +113,9 @@ export function WeeklyView({ notes, now, userKey, weekKey = null, onWeek, onDate
   const minKey = pickerOptions[pickerOptions.length - 1]?.key ?? currentKey;
   const canPrev = activeKey > minKey;
   const canNext = activeKey < currentKey;
-  const weeksAgo = weeksAgoFromCurrent(activeKey, now);
+  const weeksAgo = weeksAgoFromCurrent(activeKey, dayNow);
   const relative = weeklyRelativeLabel(weeksAgo);
-  const today = dateKey(now);
+  const today = dateKey(dayNow);
   const prevActive = adjacentActiveWeek(options, activeKey, -1);
   const nextActive = adjacentActiveWeek(options, activeKey, 1);
   const pickerMaxCount = useMemo(() => Math.max(1, ...pickerOptions.map((o) => o.noteCount)), [pickerOptions]);

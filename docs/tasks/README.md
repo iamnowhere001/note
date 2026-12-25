@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M95-02](archive/M95-02-view-derived-cache.md) | 视图派生计算缓存与分钟时钟按天降噪：快照缓存、地图建图缓存、统计派生共用与 dayNow | 已完成 |
 | [M95-01](archive/M95-01-switch-no-suspense-gate.md) | 页面切换去 Suspense 揭示节流：过渡更新 + 可预取视图 + 意图/空闲预取 | 已完成 |
 | [M94-01](archive/M94-01-ui-craft-loop.md) | UI 交付闭环：自检清单、任务卡视觉字段与样式棘轮守卫（零散 px / !important / 裸 select） | 已完成 |
 | [M93-01](archive/M93-01-editor-yuque-block-toolkit.md) | 编辑态语雀式块首胶囊（类型图标+六点柄）、完整块菜单与选区浮条样式菜单 | 已完成 |

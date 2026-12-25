@@ -27,7 +27,8 @@ import {
   type RecallQuestion,
 } from '../domain/recall/questions.ts';
 import { appendRecallEvent, makeRecallEvent } from '../domain/recall/events.ts';
-import { dateKey, filterReviewScope, type NoteView } from '../domain/notes/view.ts';
+import { dateKey, filterReviewScope, startOfLocalDay, type NoteView } from '../domain/notes/view.ts';
+import { memoByNotes } from '../domain/notes/derivedCache.ts';
 import { RECALL_KICKERS } from '../design/viewLazyCopy.ts';
 import type { NoteActions } from '../types.ts';
 import '../styles/views.css';
@@ -44,7 +45,9 @@ interface Props extends NoteActions {
 
 /** 每日回顾（v3.0 §3.6 / ADR-0009 / ADR-0039）：确定性选卡 + 一次一张的回顾舞台 + 明确回看动作（看过 / 跳过 / 回应） */
 export function ReviewView({ notes, now, userKey, onLocate, onCreate, ...actions }: Props) {
-  const date = dateKey(now);
+  // 选卡与汇总按「天」口径：分钟时钟只用于事件时间与相对时间展示，不再驱动选卡重算（M95-02）
+  const dayNow = useMemo(() => startOfLocalDay(now), [now]);
+  const date = dateKey(dayNow);
   const [prefs, setPrefs] = useState<ReviewPrefs>(() => readReviewPrefs());
   const [salt, setSalt] = useState(() => readReviewSalt(date));
   const [index, setIndex] = useState(0);
@@ -70,7 +73,7 @@ export function ReviewView({ notes, now, userKey, onLocate, onCreate, ...actions
     const ids = pickReviewIds(
       candidates.map((n) => ({ id: n.id, createdAt: n.createdAt })),
       {
-        now,
+        now: dayNow,
         minAgeDays: prefs.minAgeDays,
         count: prefs.count,
         userId: userKey,
@@ -81,7 +84,7 @@ export function ReviewView({ notes, now, userKey, onLocate, onCreate, ...actions
     );
     const byId = new Map(candidates.map((n) => [n.id, n]));
     return ids.map((id) => byId.get(id)).filter((n): n is NoteView => n !== undefined);
-  }, [candidates, now, prefs.minAgeDays, prefs.count, prefs.rhythm, salt, userKey, date]);
+  }, [candidates, dayNow, prefs.minAgeDays, prefs.count, prefs.rhythm, salt, userKey, date]);
 
   const chosenKey = chosen.map((n) => n.id).join(',');
   const canShuffle = candidates.length > chosen.length;
@@ -99,7 +102,8 @@ export function ReviewView({ notes, now, userKey, onLocate, onCreate, ...actions
   // 问句台账（R8）：卡内问句始终收；模型批注一问只在总开关开启时读，关掉后不读不显示
   const llmEnabled = readLlmEnabled();
   useEffect(() => {
-    const incoming = memoQuestions(notes);
+    // 问句扫描按笔记快照缓存：重复进入回顾页不再逐条重扫（取副本，下面还会拼批注问句）
+    const incoming = [...memoByNotes(notes, 'questions', () => memoQuestions(notes))];
     if (llmEnabled) incoming.push(...annotationQuestions(readAnnotationQuestions()));
     setQuestions((prev) => {
       const merged = mergeQuestions(prev.length > 0 ? prev : readQuestions(), incoming);
@@ -111,7 +115,7 @@ export function ReviewView({ notes, now, userKey, onLocate, onCreate, ...actions
   const current = chosen.length === 0 ? null : (chosen[Math.min(index, chosen.length - 1)] ?? null);
   const currentId = current?.id ?? null;
   const currentQuestion = currentId ? unansweredForNote(visibleQuestions(questions, llmEnabled), currentId) : null;
-  const summary = useMemo(() => summarizeReview(chosen, now), [chosen, now]);
+  const summary = useMemo(() => summarizeReview(chosen, dayNow), [chosen, dayNow]);
 
   // 明确回看才算「已看过」（ADR-0039）：翻到卡片本身不再记录；按下一张 / 写完回应才记节律与今日已回顾
   const markSeen = useCallback(
