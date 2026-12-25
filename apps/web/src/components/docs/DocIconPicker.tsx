@@ -2,6 +2,7 @@
 import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { DocIcon } from '@note/core';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
+import { IconImage } from '../Icon.tsx';
 import { PresetIcon } from '../ui/PresetIcon.tsx';
 import { IconPicker } from '../ui/IconPicker.tsx';
 import { useMenuPopover } from '../ui/useMenuPopover.ts';
@@ -56,11 +57,14 @@ export function DocIconPicker({ icon, onChange }: Props) {
       >
         {icon ? (
           <>
-            <PresetIcon icon={icon} size={38} />
+            <PresetIcon icon={icon} size={44} />
             <span className="sr-only">{icon}</span>
           </>
         ) : (
-          DOCS_COPY.docsDocIconAdd
+          <>
+            <IconImage size={14} />
+            <span>{DOCS_COPY.docsDocIconAdd}</span>
+          </>
         )}
       </button>
       {open ? (

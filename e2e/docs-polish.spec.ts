@@ -36,7 +36,7 @@ function paragraphs(prefix: string, n: number): string {
 }
 
 test.describe('知识库细节打磨（M75-01）', () => {
-  test('大纲最浅一级带序号、滚动一屏后出现回到顶部、编辑空正文显示占位', async ({ page }) => {
+  test('嵌套大纲按标题深度成树且父级可折叠、不叠序号，滚动一屏后出现回到顶部，编辑空正文显示占位', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
     await createKb(page, '大纲库');
@@ -60,17 +60,25 @@ test.describe('知识库细节打磨（M75-01）', () => {
     await writeDoc(page, '长文', markdown);
     await expect(page.locator('.docs-paper')).toContainText('第一节');
 
-    // 最浅一级（##）带序号，子级（###）不带
-    const topItems = page.locator('.docs-outline-item[data-outline-top="true"]');
-    await expect(topItems).toHaveCount(3);
-    const topBefore = await topItems.locator('> a').first().evaluate((el) => getComputedStyle(el, '::before').content);
-    expect(topBefore).not.toBe('none');
-    expect(topBefore).toContain('counter');
-    const subBefore = await page
-      .locator('.docs-outline-item:not([data-outline-top]) > a')
-      .first()
-      .evaluate((el) => getComputedStyle(el, '::before').content);
-    expect(subBefore).toBe('none');
+    // 语雀式嵌套大纲：首层 3 项（第二节下挂 1 个子项），不叠自动序号
+    const items = page.locator('.docs-outline-item');
+    await expect(items).toHaveCount(4);
+    await expect(page.locator('.docs-outline-children .docs-outline-item')).toContainText('小节');
+    const noCounter = await items.first().locator('.docs-outline-row > a').evaluate((el) => getComputedStyle(el, '::before').content);
+    expect(noCounter).toBe('none');
+    await expect(page.locator('.docs-outline-item[data-has-children="true"]')).toHaveCount(1);
+
+    // 父级折叠：子项收起、展开后恢复
+    const groupToggle = page.getByRole('button', { name: DOCS_COPY.outlineGroupCollapse('第二节') });
+    await expect(groupToggle).toHaveAttribute('aria-expanded', 'true');
+    await groupToggle.click();
+    await expect(items).toHaveCount(3);
+    await expect(page.locator('.docs-outline').getByText('小节', { exact: true })).toHaveCount(0);
+    const reopen = page.getByRole('button', { name: DOCS_COPY.outlineGroupExpand('第二节') });
+    await expect(reopen).toHaveAttribute('aria-expanded', 'false');
+    await reopen.click();
+    await expect(items).toHaveCount(4);
+    await expect(page.getByRole('button', { name: DOCS_COPY.outlineGroupCollapse('第二节') })).toHaveAttribute('aria-expanded', 'true');
 
     // 未滚动一屏不出现回到顶部；滚动后出现并可回顶
     await page.evaluate(() => window.scrollTo(0, 0));

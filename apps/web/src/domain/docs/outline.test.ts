@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickActiveHeading, pickHeadingTarget, type OutlineEntry } from './outline.ts';
+import { buildOutlineTree, outlineAncestors, pickActiveHeading, pickHeadingTarget, type OutlineEntry } from './outline.ts';
 
 const toc: OutlineEntry[] = [
   { id: 'intro', depth: 1, text: '引言' },
@@ -30,5 +30,37 @@ describe('大纲滚动高亮', () => {
 
   it('缺失位置的标题跳过，不影响已命中项', () => {
     expect(pickActiveHeading(toc, [-10, null, 400], 120)).toBe('intro');
+  });
+});
+
+describe('大纲嵌套树', () => {
+  it('按深度把子标题挂到最近祖先下，平级标题不嵌套', () => {
+    const tree = buildOutlineTree(toc);
+    expect(tree.map((n) => n.entry.id)).toEqual(['intro']);
+    expect(tree[0]?.children.map((n) => n.entry.id)).toEqual(['install', 'use']);
+  });
+
+  it('首项深度不是 1 时仍作为顶层，深度跳跃只降一级', () => {
+    const odd: OutlineEntry[] = [
+      { id: 'a', depth: 2, text: 'A' },
+      { id: 'b', depth: 1, text: 'B' },
+      { id: 'c', depth: 3, text: 'C' },
+      { id: 'd', depth: 2, text: 'D' },
+    ];
+    const tree = buildOutlineTree(odd);
+    expect(tree.map((n) => n.entry.id)).toEqual(['a', 'b']);
+    expect(tree[1]?.children.map((n) => n.entry.id)).toEqual(['c', 'd']);
+  });
+
+  it('返回目标标题的祖先链，顶层或缺失为空', () => {
+    const nested: OutlineEntry[] = [
+      { id: 'a', depth: 1, text: 'A' },
+      { id: 'b', depth: 2, text: 'B' },
+      { id: 'c', depth: 3, text: 'C' },
+      { id: 'd', depth: 1, text: 'D' },
+    ];
+    expect(outlineAncestors(nested, 'c')).toEqual(['a', 'b']);
+    expect(outlineAncestors(nested, 'a')).toEqual([]);
+    expect(outlineAncestors(nested, 'missing')).toEqual([]);
   });
 });

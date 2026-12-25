@@ -42,6 +42,8 @@ export const DOCS_COPY = {
   outlineEmpty: '暂无标题',
   outlineCollapse: '折叠大纲',
   outlineExpand: '展开大纲',
+  outlineGroupExpand: (title: string): string => `展开「${title}」`,
+  outlineGroupCollapse: (title: string): string => `折叠「${title}」`,
   anchorLinkCopied: '已复制标题链接',
   pasteHtmlTooLarge: '内容过大，已按纯文本粘贴',
   pasteHtmlTooComplex: '格式过于复杂，已按纯文本粘贴',

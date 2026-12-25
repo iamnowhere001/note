@@ -1,5 +1,5 @@
 /** 文档编辑器主组件（M68-02）：标题 + 所见即所得/源码双模式 + 查找替换 + 400ms 防抖自动保存 + 快捷键作用域。 */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DOC_LIMITS, uuidv7 } from '@note/core';
 import type { LocalDoc } from '@note/sync';
 import { DOCS_COPY } from '../../../design/docsCopy.ts';
@@ -105,6 +105,15 @@ export function DocEditor({
   const [slashOpen, setSlashOpen] = useState(false);
   const [bodyEmpty, setBodyEmpty] = useState(() => doc.content.trim().length === 0);
   const [toolbarState, setToolbarState] = useState<ToolbarState>(EMPTY_TOOLBAR_STATE);
+  const titleElRef = useRef<HTMLTextAreaElement>(null);
+
+  // 标题输入框随内容换行增高：长标题（如书名）编辑时完整可见，不横向截断
+  useLayoutEffect(() => {
+    const el = titleElRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [title]);
 
   const schedule = useCallback((nextTitle: string, nextContent: string) => {
     saver.current?.schedule({ title: nextTitle, content: nextContent });
@@ -271,14 +280,18 @@ export function DocEditor({
         inputRef={images.inputRef}
         onPickFiles={images.pickFiles}
       />
-      <input
+      <textarea
+        ref={titleElRef}
         className="docs-editor-title"
-        type="text"
+        rows={1}
         aria-label={DOCS_COPY.docsEditTitleLabel}
         placeholder={DOCS_COPY.docsTitlePlaceholder}
         maxLength={DOC_LIMITS.docTitle}
         value={title}
-        onChange={(e) => onTitleChange(e.target.value)}
+        onChange={(e) => onTitleChange(e.target.value.replace(/\r?\n/g, ' '))}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.preventDefault();
+        }}
         onBlur={() => saver.current?.flush()}
       />
       {fallbackHint ? (

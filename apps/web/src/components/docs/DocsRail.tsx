@@ -201,9 +201,9 @@ function DocsRailInner({ kbs, docs, kb, view, currentDocId, treeState, actions, 
           triggerClassName="docs-kb-switcher-btn"
           trigger={
             <>
-              <PresetIcon icon={kb.icon ?? '📘'} size={22} />
-              <IconChevron size={11} className="docs-kb-switcher-caret" />
+              <PresetIcon icon={kb.icon ?? '📘'} size={24} />
               <span className="docs-kb-switcher-name">{kb.title}</span>
+              <IconChevron size={12} className="docs-kb-switcher-caret" />
             </>
           }
         />

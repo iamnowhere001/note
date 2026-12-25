@@ -112,9 +112,9 @@
   --leading-tight: 1.25;
 
   /* 文档阅读角色令牌（M67-01 / M76-01）：从既有令牌派生，浅/深随主题自动切换 */
-  --docs-title-size: clamp(28px, 2.6vw, 36px);
-  --docs-h2: 22px;
-  --docs-h3: 18px;
+  --docs-title-size: clamp(30px, 2.8vw, 38px);
+  --docs-h2: 20px;
+  --docs-h3: 17px;
   --docs-h4: 16px;
   --docs-dim: var(--ink-muted-strong);
   --diff-add: #2e6b3f;

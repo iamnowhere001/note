@@ -18,6 +18,7 @@ import type { WebNoteStore } from '../../store/web-store.ts';
 import { IconLink, IconMove, IconTrash } from '../Icon.tsx';
 import type { DocsMenuItem } from './DocsMenu.tsx';
 import { DocToolbar } from './DocToolbar.tsx';
+import { DocIconPicker } from './DocIconPicker.tsx';
 import { DocsOutline } from './DocsOutline.tsx';
 import { Markdown } from './Markdown.tsx';
 import { NoteEmbed } from './NoteEmbed.tsx';
@@ -276,95 +277,101 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
         </div>
       ) : null}
       <div className="docs-shell" data-focus-mode={focusMode ? 'true' : undefined}>
-      <main className="docs-main">
-        <DocToolbar
-          kb={kb}
-          doc={doc}
-          ancestors={ancestors}
-          displayTitle={displayTitle}
-          unnamed={title.length === 0}
-          historyOpen={hp.open}
-          editing={editing}
-          moveItems={moveItems}
-          onNavigate={onNavigate}
-          onTogglePin={() => actions.pinDoc(doc.id, !doc.pinned)}
-          onOpenHistory={hp.openPanel}
-          onEdit={() => {
-            hp.close();
-            startEdit();
-          }}
-          onSetIcon={(next) => actions.setDocIcon(doc.id, next)}
-        />
-
-        {doc.conflictOf !== null ? (
-          <div className="docs-conflict-notice" role="status">
-            <span>{DOCS_COPY.docsConflictNotice}</span>
-            {original && original.deletedAt === null ? (
-              <a
-                href={docsDocHash(kb.id, original.id)}
-                onClick={(e) => {
-                  e.preventDefault();
-                  onNavigate(docsDocHash(kb.id, original.id));
-                }}
-              >
-                {DOCS_COPY.docsConflictViewOriginal}
-              </a>
-            ) : null}
-          </div>
-        ) : null}
-
-        {editing ? (
-          <Suspense
-            fallback={
-              <p className="docs-editor-loading" role="status">
-                {DOCS_COPY.docsEditorLoading}
-              </p>
-            }
-          >
-            <DocEditor
-              store={store}
-              doc={doc}
-              onExit={() => {
-                setEditing(false);
-                refresh?.();
-              }}
-              onRefresh={refresh}
-              focusMode={focusMode}
-              onToggleFocus={toggleFocus}
-              typewriter={typewriter}
-              paragraphFocus={paragraphFocus}
-              onToggleTypewriter={toggleTypewriter}
-              onToggleParagraphFocus={toggleParagraphFocus}
-            />
-          </Suspense>
-        ) : hp.selectedEntry ? (
-          <DocHistoryDiff entry={hp.selectedEntry} doc={doc} />
-        ) : (
-          <article className="docs-paper" aria-label={displayTitle}>
-            <div className="docs-meta">
-              <span>{DOCS_COPY.docsWordCount(words)}</span>
-              <span className="docs-meta-sep" aria-hidden="true">
-                ·
-              </span>
-              <span>{DOCS_COPY.docsUpdatedAt(formatDocTime(doc.updatedAt))}</span>
+        <main className="docs-main">
+          <DocToolbar
+            kb={kb}
+            doc={doc}
+            ancestors={ancestors}
+            historyOpen={hp.open}
+            editing={editing}
+            moveItems={moveItems}
+            onNavigate={onNavigate}
+            onTogglePin={() => actions.pinDoc(doc.id, !doc.pinned)}
+            onOpenHistory={hp.openPanel}
+            onEdit={() => {
+              hp.close();
+              startEdit();
+            }}
+          />
+          {doc.conflictOf !== null ? (
+            <div className="docs-conflict-notice" role="status">
+              <span>{DOCS_COPY.docsConflictNotice}</span>
+              {original && original.deletedAt === null ? (
+                <a
+                  href={docsDocHash(kb.id, original.id)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate(docsDocHash(kb.id, original.id));
+                  }}
+                >
+                  {DOCS_COPY.docsConflictViewOriginal}
+                </a>
+              ) : null}
             </div>
-            <Markdown
-              content={doc.content}
-              parsed={parsed}
-              onOpenNote={openNote}
-              resolveDocHref={docHref}
-              noteRefState={noteRefState}
-              renderNoteEmbed={renderNoteEmbed}
+          ) : null}
+
+          <div className="docs-layout">
+            <div className="docs-col">
+              {editing ? (
+                <Suspense
+                  fallback={
+                    <p className="docs-editor-loading" role="status">
+                      {DOCS_COPY.docsEditorLoading}
+                    </p>
+                  }
+                >
+                  <DocEditor
+                    store={store}
+                    doc={doc}
+                    onExit={() => {
+                      setEditing(false);
+                      refresh?.();
+                    }}
+                    onRefresh={refresh}
+                    focusMode={focusMode}
+                    onToggleFocus={toggleFocus}
+                    typewriter={typewriter}
+                    paragraphFocus={paragraphFocus}
+                    onToggleTypewriter={toggleTypewriter}
+                    onToggleParagraphFocus={toggleParagraphFocus}
+                  />
+                </Suspense>
+              ) : hp.selectedEntry ? (
+                <DocHistoryDiff entry={hp.selectedEntry} doc={doc} />
+              ) : (
+                <>
+                  <header className="docs-head">
+                    <DocIconPicker icon={doc.icon} onChange={(next) => actions.setDocIcon(doc.id, next)} />
+                    <h1 className={title.length === 0 ? 'docs-title is-unnamed' : 'docs-title'}>{displayTitle}</h1>
+                  </header>
+                  <article className="docs-paper" aria-label={displayTitle}>
+                    <div className="docs-meta">
+                      <span>{DOCS_COPY.docsWordCount(words)}</span>
+                      <span className="docs-meta-sep" aria-hidden="true">
+                        ·
+                      </span>
+                      <span>{DOCS_COPY.docsUpdatedAt(formatDocTime(doc.updatedAt))}</span>
+                    </div>
+                    <Markdown
+                      content={doc.content}
+                      parsed={parsed}
+                      onOpenNote={openNote}
+                      resolveDocHref={docHref}
+                      noteRefState={noteRefState}
+                      renderNoteEmbed={renderNoteEmbed}
+                    />
+                  </article>
+                </>
+              )}
+            </div>
+            <DocsOutline
+              toc={parsed.toc}
+              open={outlineOpen}
+              onToggle={toggleOutline}
+              docHrefForSlug={docHrefForSlug}
             />
-          </article>
-        )}
-      </main>
-      <DocsOutline
-        toc={parsed.toc}
-        open={outlineOpen}
-        onToggle={toggleOutline}
-        docHrefForSlug={docHrefForSlug}
-      />
+          </div>
+        </main>
       {hp.open ? (
         <DocHistoryDrawer entries={hp.entries} loading={hp.loading} selectedId={hp.selectedId} onSelect={hp.select} onRename={hp.rename} onDelete={hp.remove} onClose={hp.close} />
       ) : null}

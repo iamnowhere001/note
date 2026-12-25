@@ -1,7 +1,7 @@
-/** 文档大纲（M67-02 / M75-01）：滚动高亮当前标题、点击平滑滚动、一级序号与回到顶部、折叠状态由宿主写入本机偏好。 */
-import { useEffect, useState, type MouseEvent } from 'react';
+/** 文档大纲（M67-02 / M75-01 / M87-01）：嵌套分组可折叠、滚动高亮当前标题、点击平滑滚动与回到顶部；折叠状态不持久化。 */
+import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
-import { pickActiveHeading, type OutlineEntry } from '../../domain/docs/outline.ts';
+import { buildOutlineTree, outlineAncestors, pickActiveHeading, type OutlineEntry, type OutlineNode } from '../../domain/docs/outline.ts';
 import { IconChevron } from '../Icon.tsx';
 
 interface Props {
@@ -18,9 +18,75 @@ function prefersReducedMotion(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+interface GroupProps {
+  nodes: readonly OutlineNode[];
+  active: string | null;
+  collapsed: ReadonlySet<string>;
+  onToggleGroup: (id: string) => void;
+  onJump: (e: MouseEvent<HTMLAnchorElement>, id: string) => void;
+  docHrefForSlug: (slug: string) => string;
+}
+
+function OutlineGroup({ nodes, active, collapsed, onToggleGroup, onJump, docHrefForSlug }: GroupProps) {
+  return (
+    <>
+      {nodes.map((node) => {
+        const entry = node.entry;
+        const hasChildren = node.children.length > 0;
+        const expanded = hasChildren && !collapsed.has(entry.id);
+        return (
+          <li
+            key={entry.id}
+            className={active === entry.id ? 'docs-outline-item is-active' : 'docs-outline-item'}
+            data-depth={entry.depth}
+            data-has-children={hasChildren ? 'true' : undefined}
+          >
+            <div className="docs-outline-row">
+              {hasChildren ? (
+                <button
+                  type="button"
+                  className="docs-outline-caret"
+                  aria-expanded={expanded}
+                  aria-label={expanded ? DOCS_COPY.outlineGroupCollapse(entry.text) : DOCS_COPY.outlineGroupExpand(entry.text)}
+                  title={expanded ? DOCS_COPY.outlineGroupCollapse(entry.text) : DOCS_COPY.outlineGroupExpand(entry.text)}
+                  onClick={() => onToggleGroup(entry.id)}
+                >
+                  <IconChevron size={10} className={expanded ? 'is-open' : undefined} />
+                </button>
+              ) : null}
+              <a
+                href={docHrefForSlug(entry.id)}
+                aria-current={active === entry.id ? 'location' : undefined}
+                title={entry.text}
+                onClick={(e) => onJump(e, entry.id)}
+              >
+                {entry.text}
+              </a>
+            </div>
+            {expanded ? (
+              <ul className="docs-outline-list docs-outline-children">
+                <OutlineGroup
+                  nodes={node.children}
+                  active={active}
+                  collapsed={collapsed}
+                  onToggleGroup={onToggleGroup}
+                  onJump={onJump}
+                  docHrefForSlug={docHrefForSlug}
+                />
+              </ul>
+            ) : null}
+          </li>
+        );
+      })}
+    </>
+  );
+}
+
 export function DocsOutline({ toc, open, onToggle, docHrefForSlug }: Props) {
   const [active, setActive] = useState<string | null>(toc[0]?.id ?? null);
   const [showBackTop, setShowBackTop] = useState(false);
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
+  const tree = useMemo(() => buildOutlineTree(toc), [toc]);
 
   useEffect(() => {
     setActive(toc[0]?.id ?? null);
@@ -50,6 +116,20 @@ export function DocsOutline({ toc, open, onToggle, docHrefForSlug }: Props) {
     };
   }, [toc]);
 
+  // 当前标题换到被折叠分组里的子标题时自动展开其祖先（用户手动折叠当前分组时不重开）
+  useEffect(() => {
+    if (!active) return;
+    const ancestors = outlineAncestors(toc, active);
+    if (ancestors.length === 0) return;
+    setCollapsed((prev) => {
+      if (!ancestors.some((id) => prev.has(id))) return prev;
+      const next = new Set(prev);
+      for (const id of ancestors) next.delete(id);
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
+
   // 回到顶部（P1-2）：滚动超过一屏才出现
   useEffect(() => {
     const update = () => {
@@ -65,20 +145,26 @@ export function DocsOutline({ toc, open, onToggle, docHrefForSlug }: Props) {
     };
   }, []);
 
-  const jump = (e: MouseEvent<HTMLAnchorElement>, id: string) => {
+  const jump = useCallback((e: MouseEvent<HTMLAnchorElement>, id: string) => {
     const el = document.getElementById(id);
     if (!el) return;
     e.preventDefault();
     el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
     setActive(id);
-  };
+  }, []);
+
+  const toggleGroup = useCallback((id: string) => {
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
 
   const backToTop = () => {
     window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   };
-
-  // 序号只给大纲里最浅的一级（正文常用 ##，最小 depth 不一定是 1）
-  const topDepth = toc.reduce((min, entry) => Math.min(min, entry.depth), Number.POSITIVE_INFINITY);
 
   return (
     <aside className="docs-outline" aria-label={DOCS_COPY.outlineTitle}>
@@ -102,22 +188,14 @@ export function DocsOutline({ toc, open, onToggle, docHrefForSlug }: Props) {
           <>
             <nav aria-label={DOCS_COPY.outlineTitle}>
               <ul className="docs-outline-list">
-                {toc.map((entry) => (
-                  <li
-                    key={entry.id}
-                    className={active === entry.id ? 'docs-outline-item is-active' : 'docs-outline-item'}
-                    data-depth={entry.depth}
-                    data-outline-top={entry.depth === topDepth ? 'true' : undefined}
-                  >
-                    <a
-                      href={docHrefForSlug(entry.id)}
-                      aria-current={active === entry.id ? 'location' : undefined}
-                      onClick={(e) => jump(e, entry.id)}
-                    >
-                      {entry.text}
-                    </a>
-                  </li>
-                ))}
+                <OutlineGroup
+                  nodes={tree}
+                  active={active}
+                  collapsed={collapsed}
+                  onToggleGroup={toggleGroup}
+                  onJump={jump}
+                  docHrefForSlug={docHrefForSlug}
+                />
               </ul>
             </nav>
             {showBackTop ? (

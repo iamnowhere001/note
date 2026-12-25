@@ -13,6 +13,39 @@ export function pickHeadingTarget(toc: readonly OutlineEntry[], slug: string | n
   return hit ? hit.id : null;
 }
 
+/** 按原始深度把扁平大纲整理成嵌套树：深度只决定相对层级，首项与跳跃的深度都按最近祖先归并。 */
+export interface OutlineNode {
+  entry: OutlineEntry;
+  children: OutlineNode[];
+}
+
+export function buildOutlineTree(toc: readonly OutlineEntry[]): OutlineNode[] {
+  const roots: OutlineNode[] = [];
+  const stack: OutlineNode[] = [];
+  for (const entry of toc) {
+    while (stack.length > 0 && entry.depth <= (stack[stack.length - 1]?.entry.depth ?? 0)) stack.pop();
+    const node: OutlineNode = { entry, children: [] };
+    const parent = stack[stack.length - 1];
+    if (parent) parent.children.push(node);
+    else roots.push(node);
+    stack.push(node);
+  }
+  return roots;
+}
+
+/** 找出包含目标标题的所有祖先标题 id（用于自动展开折叠的大纲分组）；不在树中返回空数组。 */
+export function outlineAncestors(toc: readonly OutlineEntry[], targetId: string): string[] {
+  const walk = (nodes: readonly OutlineNode[], trail: string[]): string[] | null => {
+    for (const node of nodes) {
+      if (node.entry.id === targetId) return trail;
+      const hit = walk(node.children, [...trail, node.entry.id]);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  return walk(buildOutlineTree(toc), []) ?? [];
+}
+
 /**
  * 滚动高亮：给出当前标题 id。
  * @param tops 与 toc 等长的标题相对视口顶部距离（缺失为 null）
