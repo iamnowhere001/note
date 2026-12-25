@@ -291,6 +291,64 @@
     margin: 0 auto;
   }
 
+  /* 同步页信息块更密：分组间收一档，卡片底部说明贴在同一张纸上 */
+  .settings-pane-body.is-sync {
+    gap: 20px;
+  }
+
+  .settings-card-note {
+    margin: 0;
+    padding: 9px 18px 10px;
+    border-top: 1px solid var(--line-hair);
+    border-radius: 0 0 15px 15px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+  }
+
+  .settings-group-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .settings-head-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--line-hair);
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--surface) 74%, transparent);
+    color: var(--ink-muted-strong);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      color var(--dur-fast) ease,
+      background-color var(--dur-fast) ease,
+      border-color var(--dur-fast) ease;
+  }
+
+  .settings-head-link:hover:not(:disabled) {
+    color: var(--ink);
+    background: var(--accent-wash);
+    border-color: color-mix(in srgb, var(--accent) 26%, var(--line-hair));
+  }
+
+  .settings-head-link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .settings-head-link:disabled {
+    cursor: default;
+    opacity: 0.7;
+  }
+
   .settings-group {
     display: flex;
     flex-direction: column;
@@ -368,7 +426,10 @@
   .settings-card > .settings-dedupe-preview + .settings-row,
   .settings-card > .settings-dedupe-preview + .settings-form-foot,
   .settings-card > .settings-row + .settings-dedupe-foot,
-  .settings-card > .settings-dedupe-foot + .settings-row {
+  .settings-card > .settings-dedupe-foot + .settings-row,
+  .settings-card > .settings-sync-pair + .settings-row,
+  .settings-card > .settings-sync-pair + .settings-empty,
+  .settings-card > .settings-sync-pair + .settings-skeleton {
     border-top: 1px solid var(--line-hair);
   }
 
@@ -2008,13 +2069,15 @@
     outline-offset: 2px;
   }
 
-  .settings-nudge {
+  /* 恢复文件提示：贴在同一张备份卡底部的一行，不再单独占一张大卡 */
+  .settings-recovery {
     display: flex;
+    align-items: center;
     gap: 12px;
-    padding: 14px 16px;
-    border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line-hair));
-    border-radius: 14px;
-    background: linear-gradient(135deg, var(--accent-wash), color-mix(in srgb, var(--surface) 92%, transparent));
+    padding: 12px 18px 13px;
+    border-top: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line-hair));
+    border-radius: 0 0 15px 15px;
+    background: linear-gradient(135deg, var(--accent-wash), color-mix(in srgb, var(--surface) 94%, transparent));
     animation: settings-nudge-in 220ms var(--ease);
   }
 
@@ -2029,27 +2092,81 @@
     }
   }
 
-  .settings-nudge-icon {
+  .settings-recovery-icon {
     display: inline-flex;
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
     border-radius: 10px;
     background: var(--accent-soft);
     color: var(--accent);
   }
 
-  .settings-nudge-body {
-    display: grid;
+  .settings-recovery-main {
     flex: 1 1 auto;
-    gap: 8px;
     min-width: 0;
   }
 
-  .settings-nudge-body .settings-footnote {
+  .settings-recovery-title {
     margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+
+  .settings-recovery-desc {
+    margin: 2px 0 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+  }
+
+  .settings-recovery-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* 添加新设备：生成后展开在设备列表上方，标题/复制一行、链接独占一行、有效期收尾 */
+  .settings-sync-pair {
+    display: grid;
+    gap: 8px;
+    padding: 13px 18px 14px;
+  }
+
+  .settings-sync-pair-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .settings-sync-pair-title {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+
+  .settings-sync-pair-desc {
+    margin: -2px 0 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+  }
+
+  .settings-sync-pair-note {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--ink-muted);
   }
 
   .settings-server-title {
@@ -2182,13 +2299,12 @@
     }
   }
 
-  .settings-backup-list {
+  .settings-backup-chips {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-    padding: 12px 18px 14px;
-    border-top: 1px solid var(--line-hair);
+    gap: 5px;
+    margin-top: 6px;
   }
 
   .settings-backup-chip {
@@ -2251,6 +2367,11 @@
     background: color-mix(in srgb, var(--panel) 34%, var(--surface));
   }
 
+  .settings-account-row {
+    padding-top: 13px;
+    padding-bottom: 13px;
+  }
+
   .settings-account {
     display: inline-flex;
     align-items: center;
@@ -2303,11 +2424,17 @@
     line-height: 1;
   }
 
+  .settings-device-row {
+    min-height: 0;
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+
   .settings-device {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 4px 8px;
   }
 
   .settings-device-badge {
@@ -2315,8 +2442,8 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
     border-radius: 9px;
     background: var(--surface-2);
     color: var(--ink-muted);
@@ -2330,6 +2457,19 @@
   .settings-device-platform {
     font-size: 12px;
     font-weight: 400;
+    color: var(--ink-muted);
+  }
+
+  .settings-device-meta {
+    font-size: 12px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-muted);
+  }
+
+  .settings-device-meta::before {
+    content: '·';
+    margin-right: 8px;
     color: var(--ink-muted);
   }
 
@@ -2758,10 +2898,11 @@
       position: sticky;
       top: 0;
       z-index: 2;
-      margin: -18px -16px 16px;
+      /* 负上边距吃掉了标题栏占位，底部留 34px 才凑出与正文的 16px 间隔（此前正文被标题栏压住 2px） */
+      margin: -18px -16px 34px;
       padding: 14px 16px 10px;
       border-bottom: 1px solid var(--line-hair);
-      background: color-mix(in srgb, var(--bg) 96%, transparent);
+      background: var(--bg);
     }
 
     .settings-close {
@@ -2776,6 +2917,23 @@
 
     .settings-pane-body {
       gap: 22px;
+    }
+
+    .settings-pane-body.is-sync {
+      gap: 16px;
+    }
+
+    .settings-card-note {
+      padding: 8px 15px 9px;
+    }
+
+    .settings-head-link {
+      height: 34px;
+      padding: 0 11px;
+    }
+
+    .settings-sync-pair {
+      padding: 12px 15px 13px;
     }
 
     .settings-row {
@@ -2836,13 +2994,31 @@
       justify-content: flex-start;
     }
 
-    .settings-nudge {
+    .settings-recovery {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: start;
       gap: 10px;
-      padding: 13px 14px;
+      padding: 12px 15px 13px;
     }
 
-    .settings-backup-list {
-      padding: 11px 15px 13px;
+    .settings-recovery-main {
+      grid-column: 2;
+    }
+
+    .settings-recovery-actions {
+      grid-column: 2;
+      width: auto;
+    }
+
+    .settings-device-meta::before {
+      content: none;
+    }
+
+    .settings-group-actions .settings-icon-btn {
+      width: 34px;
+      height: 34px;
+      margin: 0;
     }
 
     .settings-skeleton-row {
@@ -2875,90 +3051,10 @@
 }
 
 @layer components {
-  /* ---------- 同步页内快速跳转：吸顶胶囊条 ---------- */
-  .settings-sync-nav {
-    position: sticky;
-    top: 10px;
-    z-index: 3;
-    display: flex;
-    align-items: center;
-    align-self: flex-start;
-    max-width: 100%;
-    gap: 2px;
-    padding: 4px;
-    overflow-x: auto;
-    border: 1px solid var(--line-hair);
-    border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--surface) 84%, transparent);
-    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--sheen);
-    backdrop-filter: blur(14px) saturate(1.08);
-    scrollbar-width: none;
-  }
-
-  .settings-sync-nav::-webkit-scrollbar {
-    display: none;
-  }
-
-  .settings-sync-nav-item {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 6px;
-    height: 30px;
-    padding: 0 14px;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: transparent;
-    color: var(--ink-muted-strong);
-    font-size: 12.5px;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-    cursor: pointer;
-    transition:
-      color var(--dur-fast) ease,
-      background-color var(--dur-fast) ease;
-  }
-
-  .settings-sync-nav-item:hover {
-    color: var(--ink);
-    background: var(--accent-wash);
-  }
-
-  .settings-sync-nav-item.is-active {
-    color: var(--accent);
-    background: var(--accent-wash);
-    font-weight: 600;
-  }
-
-  .settings-sync-nav-item:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
-  }
-
-  .settings-sync-nav-count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
-    color: inherit;
-    font-size: 11px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-  }
-
-  .settings-sync-nav-item.is-active .settings-sync-nav-count {
-    background: color-mix(in srgb, var(--surface) 78%, transparent);
-  }
-
-  /* 页内锚点：留出吸顶胶囊条的高度，跳转后标题不被遮住 */
+  /* 页内锚点：跳转后留出呼吸空间 */
   .settings-anchor,
   #settings-account-security {
-    scroll-margin-top: 98px;
+    scroll-margin-top: 16px;
   }
 
   .settings-anchor {
@@ -2966,13 +3062,13 @@
     flex-direction: column;
   }
 
-  /* ---------- 章首：账号与安全并入同步后的分章标题 ---------- */
+  /* ---------- 账号与安全并入同步后的分章 ---------- */
   .settings-chapter {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 20px;
-    padding-top: 30px;
+    gap: 16px;
+    padding-top: 24px;
     border-top: 1px solid var(--line-hair);
   }
 
@@ -2989,93 +3085,31 @@
     opacity: 0.6;
   }
 
-  .settings-chapter-head {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 0 2px;
-  }
-
-  .settings-chapter-icon {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border: 1px solid var(--accent-ring-soft);
-    border-radius: 12px;
-    background: linear-gradient(155deg, var(--accent-soft), var(--accent-wash));
-    box-shadow: inset 0 1px 0 var(--sheen);
-    color: var(--accent);
-  }
-
-  .settings-chapter-title {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    line-height: 1.35;
-    color: var(--ink);
-  }
-
-  .settings-chapter-sub {
-    margin-top: 3px;
-    font-size: 12.5px;
-    letter-spacing: 0.02em;
-    line-height: 1.65;
-    color: var(--ink-muted);
-    text-wrap: pretty;
-  }
-
-  /* 章内分组保持与页面主内容一致的 28px 呼吸节奏 */
+  /* 章内分组保持与页面主内容一致的呼吸节奏 */
   .settings-chapter-body {
     display: flex;
     flex-direction: column;
-    gap: 28px;
+    gap: 20px;
   }
 
   @media (max-width: 767px) {
-    /* 移动端标题栏吸顶，页内导航回到文档流随内容滚走，避免两层吸顶叠加 */
-    .settings-sync-nav {
-      position: static;
-      align-self: stretch;
-      padding: 3px;
-    }
-
-    .settings-sync-nav-item {
-      height: 40px;
-      padding: 0 15px;
-    }
-
-    /* 移动端标题栏吸顶（含副标题换行），锚点跳转要多留出标题栏高度 */
+    /* 移动端标题栏吸顶，锚点跳转要多留出标题栏高度 */
     .settings-anchor,
     #settings-account-security {
-      scroll-margin-top: 132px;
+      scroll-margin-top: 80px;
     }
 
     .settings-chapter {
-      gap: 16px;
-      padding-top: 22px;
-    }
-
-    .settings-chapter-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 10px;
-    }
-
-    .settings-chapter-title {
-      font-size: 17px;
+      gap: 14px;
+      padding-top: 18px;
     }
 
     .settings-chapter-body {
-      gap: 22px;
+      gap: 18px;
     }
   }
 
-  /* ---------- 同步 · 可展开的次级设置（连接设置 / 连接信息与用量） ---------- */
+  /* ---------- 同步 · 可展开的次级设置（未登录连接设置） ---------- */
   .settings-advanced > summary {
     display: inline-flex;
     align-items: center;

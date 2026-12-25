@@ -59,7 +59,6 @@ export const SYNC_SETTINGS_COPY = {
   syncPairFail: '生成连接链接失败，请稍后再试。',
   syncPairRateLimited: '生成太频繁了，请一分钟后再试。',
   syncPairDisclosureSummary: '用另一台设备的连接链接登录',
-  syncAdvancedSummary: '连接信息与用量',
   syncLoginAdvancedSummary: '连接设置（换同步服务 / 用连接链接）',
   syncDeployDisclosureSummary: '还没有同步服务？部署一个',
   syncAccountManage: '账号与安全',

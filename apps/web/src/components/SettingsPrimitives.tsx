@@ -10,10 +10,12 @@ interface GroupProps {
   /** 分组标题右侧的轻量操作（如刷新设备列表） */
   action?: ReactNode;
   footnote?: ReactNode;
+  /** 贴在卡片底部的小字说明（与卡片同一张纸，不再悬浮在分组之间） */
+  note?: ReactNode;
   children: ReactNode;
 }
 
-export function SettingsGroup({ label, action, footnote, children }: GroupProps) {
+export function SettingsGroup({ label, action, footnote, note, children }: GroupProps) {
   return (
     <section className="settings-group">
       {(label || action) && (
@@ -22,7 +24,10 @@ export function SettingsGroup({ label, action, footnote, children }: GroupProps)
           {action}
         </div>
       )}
-      <div className="settings-card">{children}</div>
+      <div className="settings-card">
+        {children}
+        {note && <p className="settings-card-note">{note}</p>}
+      </div>
       {footnote && <p className="settings-footnote">{footnote}</p>}
     </section>
   );

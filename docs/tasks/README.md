@@ -7,6 +7,8 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M80-02](archive/M80-02-sync-server-status-inline.md) | 同步设置页「服务器状态」直接展示：去掉「连接信息与用量」折叠 | 已完成 |
+| [M80-01](archive/M80-01-sync-settings-layout.md) | 同步设置页布局重排：云同步总开关 → 账号 → 设备（含添加新设备）→ 云端备份（含恢复文件提示），更紧凑的页面节奏 | 已完成 |
 | [M79-01](archive/M79-01-yuque-doc-header-icons.md) | 知识库文档页头部语雀化（两行头部/面包屑）与彩色圆角方块预设图标系统 | 已完成 |
 | [M78-01](archive/M78-01-release-speedup.md) | 发版流程提速：E2E 生产预览多 worker 并行、质量门去重、桌面构建与 E2E 并发 | 已完成 |
 | [M77-01](archive/M77-01-task-execution-flow.md) | 任务执行流程分档：S 快线 / M 标准 / L 复杂拆解与验收证据 | 已完成 |

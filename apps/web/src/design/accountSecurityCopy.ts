@@ -17,7 +17,6 @@ export const ACCOUNT_COPY = {
 
 export const ACCOUNT_SECURITY_HEADING = {
   title: '账号与安全',
-  desc: '修改密码，或删除账号。',
 } as const;
 
 /** 新密码还差几位（至少 minLength 位） */

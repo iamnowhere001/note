@@ -17,7 +17,7 @@ export function SettingsSync({ sync, cb, desktop, onOpenAccount }: Props) {
   const enabled = sync.syncEnabled;
   return (
     <>
-      <SettingsGroup label={COPY.syncCloudGroup}>
+      <SettingsGroup note={COPY.syncBetaNote}>
         <SettingsRow
           title={
             <span className="settings-server-title">
@@ -39,7 +39,6 @@ export function SettingsSync({ sync, cb, desktop, onOpenAccount }: Props) {
           </button>
         </SettingsRow>
       </SettingsGroup>
-      <p className="settings-footnote">{COPY.syncBetaNote}</p>
 
       {!enabled ? (
         <SettingsGroup label={COPY.syncModeGroup}>

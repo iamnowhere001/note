@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { trackErrors, waitReady } from './helpers.ts';
 
 /**
- * 同步设置页简化（普通用户视角）：登录 note 账号是主路径；Worker / D1 / Cloudflare 等技术细节收进折叠的「连接信息与用量」；
+ * 同步设置页简化（普通用户视角）：登录 note 账号是主路径；已登录页直接展示「服务器状态」，不再折叠；
  * 账号与安全默认只露出入口（修改密码 / 删除账号…），按需展开。
  */
 const json = (route: Route, body: unknown, status = 200) =>
@@ -67,7 +67,7 @@ test.describe('同步 · 简化账号与设置', () => {
     await expect(dialog.getByLabel('部署口令（可选）')).toBeVisible();
   });
 
-  test('已登录：账号卡与添加新设备优先，服务器细节与账号安全默认折叠', async ({ page }) => {
+  test('已登录：账号卡与添加新设备优先，服务器状态直接展示，账号安全默认折叠', async ({ page }) => {
     const errors = trackErrors(page);
     const now = Date.now();
     await page.route('**/api/v1/**', async (route) => {
@@ -95,6 +95,9 @@ test.describe('同步 · 简化账号与设置', () => {
       if (path === '/api/v1/sync/pull') {
         return json(route, { changes: [], nextCursor: 0, hasMore: false, minCursor: 0, limits: { push: 50, pull: 50 } });
       }
+      if (path === '/api/v1/pair/start') {
+        return json(route, { link: 'https://note.example.workers.dev/pair#note_pair_test', token: 'pair-token', expiresAt: now + 600_000 });
+      }
       if (path === '/api/v1/sync/push') return json(route, { results: [], cursor: 0, limits: { push: 50, pull: 50 } });
       if (path === '/api/v1/sync/snapshot') {
         return json(route, { notes: [], setting: null, nextAfter: null, hasMore: false, snapshotCursor: 0, limits: { push: 50, pull: 50 } });
@@ -107,9 +110,11 @@ test.describe('同步 · 简化账号与设置', () => {
     const accountRow = dialog.locator('.settings-row').filter({ hasText: 'owner@example.com' });
     await expect(accountRow.getByRole('button', { name: '账号与安全' })).toBeVisible();
     await expect(dialog.getByRole('button', { name: '添加新设备' })).toBeVisible();
-    const advanced = dialog.locator('details.settings-advanced', { hasText: '连接信息与用量' });
-    await expect(advanced).not.toHaveAttribute('open', '');
-    await expect(dialog.getByText(/Worker · D1/).first()).toBeHidden();
+    // 「服务器状态」直接展示（含主机、版本/延迟、用量、连接信息），不再折叠进「连接信息与用量」
+    await expect(dialog.locator('summary', { hasText: '连接信息与用量' })).toHaveCount(0);
+    await expect(dialog.getByRole('heading', { name: '服务器状态' })).toBeVisible();
+    await expect(dialog.getByText(/Worker · D1/).first()).toBeVisible();
+    await expect(dialog.getByText('已用空间')).toBeVisible();
 
     // 账号与安全：默认只有入口，不直接摊开表单；连接令牌已下线（ADR-0048）
     const account = dialog.locator('#settings-account-security');
@@ -119,10 +124,28 @@ test.describe('同步 · 简化账号与设置', () => {
     await expect(account.getByRole('button', { name: '修改密码' })).toBeVisible();
     await expect(account.getByRole('button', { name: '删除账号…' })).toBeVisible();
 
-    // 技术细节与用量藏在「连接信息与用量」里
-    await dialog.locator('summary', { hasText: '连接信息与用量' }).click();
-    await expect(dialog.getByText(/Worker · D1/)).toBeVisible();
-    await expect(dialog.getByText('已用空间')).toBeVisible();
+    // 排版逻辑：添加新设备收进「设备」分组头（与登录设备列表同组），恢复文件提示贴在云端备份卡底部
+    const devices = dialog.locator('#settings-sync-devices');
+    const backup = dialog.locator('#settings-sync-backup');
+    await expect(devices.getByRole('button', { name: '添加新设备' })).toBeVisible();
+    await expect(backup.getByText('备一份恢复文件（可选）')).toBeVisible();
+    await expect(dialog.locator('.settings-nudge')).toHaveCount(0);
+
+    // 点「添加新设备」在设备列表上方展开配对链接（标题 + 链接 + 复制按钮），不再单独占一个分组
+    await devices.getByRole('button', { name: '添加新设备' }).click();
+    await expect(devices.getByText('在另一台设备上登录')).toBeVisible();
+    await expect(devices.locator('code.settings-url')).toContainText('note_pair_test');
+    await expect(devices.getByRole('button', { name: '复制链接' })).toBeVisible();
+
+    // 服务器状态卡片在云端备份之后、账号与安全之前，默认可见
+    const serverGroup = dialog.locator('.settings-group', { hasText: '服务器状态' });
+    await expect(serverGroup.getByText('服务器状态')).toBeVisible();
+    await expect(serverGroup.getByText('已用空间')).toBeVisible();
+
+    // 同步页内胶囊导航与账号分章标题已移除，账号与安全表单仍可直接操作
+    await expect(dialog.locator('.settings-sync-nav')).toHaveCount(0);
+    await expect(dialog.locator('.settings-chapter-head')).toHaveCount(0);
+    await expect(account.getByRole('button', { name: '修改密码' })).toBeVisible();
     expect(errors).toEqual([]);
   });
 });

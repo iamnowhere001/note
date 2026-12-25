@@ -84,27 +84,17 @@ test.describe('同步 · 账号与安全', () => {
     expect(errors).toEqual([]);
   });
 
-  test('页内导航：胶囊条可跳到账号与安全并高亮，账号行「修改密码」把焦点送到新密码输入框', async ({ page }) => {
+  test('账号行「账号与安全」滚到账号区、展开修改密码并把焦点送到新密码输入框', async ({ page }) => {
     const errors = trackErrors(page);
     const { dialog, account } = await openAccount(page);
-    const nav = dialog.locator('.settings-sync-nav');
-    const overview = nav.getByRole('button', { name: '同步概览' });
-    const accountTab = nav.getByRole('button', { name: '账号与安全' });
-    await expect(overview).toHaveAttribute('aria-current', 'location');
+    // 同步页内胶囊导航与账号分章标题已移除
+    await expect(dialog.locator('.settings-sync-nav')).toHaveCount(0);
+    await expect(dialog.locator('.settings-chapter-head')).toHaveCount(0);
+    await expect(account).toHaveAttribute('aria-label', '账号与安全');
+    await expect(account.getByRole('heading', { name: '密码与登录', level: 2 })).toBeVisible();
 
-    await accountTab.click();
-    await expect(accountTab).toHaveAttribute('aria-current', 'location');
-    await expect(overview).not.toHaveAttribute('aria-current', 'location');
-    await expect(dialog.getByRole('heading', { name: '账号与安全', level: 2 })).toBeVisible();
-
-    // 已连接账号卡的「账号与安全」：页内滚到账号区、展开修改密码并把焦点落到新密码输入框
-    await dialog.locator('#settings-pane').evaluate((el) => {
-      el.scrollTop = 0;
-    });
-    await overview.click();
     const accountRow = dialog.locator('.settings-row').filter({ hasText: 'owner@example.com' });
     await accountRow.getByRole('button', { name: '账号与安全' }).click();
-    await expect(accountTab).toHaveAttribute('aria-current', 'location');
     await expect(account.getByLabel('新密码（至少 12 位）')).toBeFocused();
     expect(errors).toEqual([]);
   });

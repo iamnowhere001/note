@@ -1,5 +1,5 @@
-/** 设置 · 同步与设备：设备会话列表（当前置顶 · 最近活跃 · 行内确认撤销 · 骨架加载） */
-import { useState } from 'react';
+/** 设置 · 同步与设备：设备会话列表（当前置顶 · 最近活跃 · 行内确认撤销 · 骨架加载）；添加新设备收在同一分组头，配对链接在列表上方展开 */
+import { useState, type ReactNode } from 'react';
 import type { DeviceInfo } from '../api/api.ts';
 import { deviceIdOf } from '../api/api.ts';
 import { COPY } from '../design/copy.ts';
@@ -21,6 +21,10 @@ interface Props {
   error: boolean;
   onRefresh: () => void;
   onRevoke: (device: DeviceInfo) => Promise<boolean>;
+  /** 分组头的额外操作（如「添加新设备」） */
+  extraAction?: ReactNode;
+  /** 卡片顶部展开条（配对链接 / 生成失败提示） */
+  banner?: ReactNode;
 }
 
 function DeviceSkeleton() {
@@ -37,7 +41,7 @@ function DeviceSkeleton() {
   );
 }
 
-export function SyncDevicesPanel({ label, devices, loading, error, onRefresh, onRevoke }: Props) {
+export function SyncDevicesPanel({ label, devices, loading, error, onRefresh, onRevoke, extraAction, banner }: Props) {
   const currentDeviceId = deviceIdOf();
   const now = useNow();
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -63,18 +67,22 @@ export function SyncDevicesPanel({ label, devices, loading, error, onRefresh, on
     <SettingsGroup
       label={label ?? COPY.syncDevicesGroup}
       action={
-        <button
-          type="button"
-          className="settings-icon-btn"
-          aria-label={COPY.devicesRefresh}
-          title={COPY.devicesRefresh}
-          onClick={refresh}
-          disabled={loading}
-        >
-          <IconSync size={14} className={loading ? 'sync-spin' : undefined} />
-        </button>
+        <div className="settings-group-actions">
+          {extraAction}
+          <button
+            type="button"
+            className="settings-icon-btn"
+            aria-label={COPY.devicesRefresh}
+            title={COPY.devicesRefresh}
+            onClick={refresh}
+            disabled={loading}
+          >
+            <IconSync size={14} className={loading ? 'sync-spin' : undefined} />
+          </button>
+        </div>
       }
     >
+      {banner}
       {error && <SettingsLoadError message={COPY.settingsActionFailed} retryLabel={COPY.settingsRetry} onRetry={refresh} />}
       {ordered.length === 0 ? (
         error ? null : loading ? (
@@ -97,6 +105,7 @@ export function SyncDevicesPanel({ label, devices, loading, error, onRefresh, on
             <SettingsRow
               key={d.id}
               stack={confirming}
+              className="settings-device-row"
               title={
                 <span className={`settings-device${d.revoked_at ? ' is-revoked' : ''}`}>
                   <span className="settings-device-badge" aria-hidden="true">
@@ -104,11 +113,11 @@ export function SyncDevicesPanel({ label, devices, loading, error, onRefresh, on
                   </span>
                   <span className="settings-device-name">{d.name}</span>
                   <span className="settings-device-platform">· {devicePlatformLabel(d.platform)}</span>
+                  <span className="settings-device-meta">{seen}</span>
                   {isCurrent && <span className="pill">{COPY.syncDeviceCurrent}</span>}
                   {d.revoked_at && <span className="pill is-muted">{COPY.syncDeviceRevoked}</span>}
                 </span>
               }
-              desc={seen}
               onKeyDown={
                 confirming
                   ? (e) => {

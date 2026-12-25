@@ -1,4 +1,4 @@
-/** 设置 · 同步（已登录）：账号卡（状态与同步操作）、添加新设备、登录的设备、云端备份；服务器与用量收进「连接信息与用量」折叠区 */
+/** 设置 · 同步（已登录）：云同步总开关 → 账号卡 → 设备（分组头添加新设备 + 登录设备列表）→ 云端备份（含恢复文件提示）→ 服务器状态 */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { startPairLink, type DeviceInfo } from '../api/api.ts';
 import { COPY } from '../design/copy.ts';
@@ -21,6 +21,7 @@ import { useNow } from '../hooks/useNow.ts';
 import { useServerHealth } from '../hooks/useServerHealth.ts';
 import type { SettingsCallbacks, SyncUiState } from '../types.ts';
 import { IconCheck, IconCopy, IconShield, IconSync } from './Icon.tsx';
+import { IconPlus } from './IconDocs.tsx';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 import { SyncBackupPanel } from './SyncBackupPanel.tsx';
 import { SyncSpaceRow } from './SyncSpaceRow.tsx';
@@ -204,6 +205,66 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
   const initial = email.slice(0, 1).toUpperCase();
   const pairExpired = pair !== null && pair.expiresAt <= now;
 
+  const addDeviceAction = (
+    <button type="button" className="settings-head-link" onClick={() => void createPair()} disabled={pairBusy}>
+      {pairBusy ? <IconSync size={13} className="sync-spin" /> : <IconPlus size={13} />}
+      {pairBusy ? COPY.syncAddDeviceWorking : COPY.syncAddDevice}
+    </button>
+  );
+
+  const pairBanner =
+    pairErr || pair ? (
+      <div className="settings-sync-pair">
+        {pairErr && (
+          <p className="settings-form-error" role="alert">
+            {pairErr}
+          </p>
+        )}
+        {pair && (
+          <>
+            <div className="settings-sync-pair-head">
+              <p className="settings-sync-pair-title">{COPY.syncPairTitle}</p>
+              <button type="button" className="btn btn-line btn-sm" onClick={() => void copyPair()}>
+                {pairCopied ? <IconCheck size={14} /> : <IconCopy size={14} />}
+                {pairCopied ? COPY.syncPairCopied : COPY.syncPairCopy}
+              </button>
+            </div>
+            <p className="settings-sync-pair-desc">{COPY.syncPairDesc}</p>
+            <code className="settings-url">{pair.link}</code>
+            <p className="settings-sync-pair-note">
+              {pairRemainingLabel(pair.expiresAt, now)}
+              {pairExpired ? '' : PAIR_REGENERATE_NOTE}
+            </p>
+          </>
+        )}
+      </div>
+    ) : null;
+
+  const recoveryNode = nudgeHidden ? undefined : (
+    <div className="settings-recovery">
+      <span className="settings-recovery-icon" aria-hidden="true">
+        <IconShield size={15} />
+      </span>
+      <div className="settings-recovery-main">
+        <p className="settings-recovery-title">{COPY.nudgeTitle}</p>
+        <p className="settings-recovery-desc">{COPY.nudgeDesc}</p>
+        {nudgeError && (
+          <p className="settings-form-error" role="alert">
+            {nudgeError}
+          </p>
+        )}
+      </div>
+      <div className="settings-recovery-actions">
+        <button type="button" className="btn btn-line btn-sm" onClick={() => void exportNudgeBackup()}>
+          {COPY.nudgeExport}
+        </button>
+        <button type="button" className="btn btn-text btn-sm" onClick={dismissNudge}>
+          {COPY.nudgeDismiss}
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <>
       {sync.protocolTooOld && (
@@ -218,6 +279,7 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
       <SettingsGroup label={COPY.syncAccountGroup}>
         <SettingsRow
           stack
+          className="settings-account-row"
           title={
             <span className="settings-account">
               <span className="settings-avatar" aria-hidden="true">
@@ -254,63 +316,6 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
         </SettingsRow>
       </SettingsGroup>
 
-      <SettingsGroup label={COPY.syncAddDeviceGroup}>
-        <SettingsRow stack title={COPY.syncAddDevice} desc={COPY.syncPairDesc}>
-          <div className="settings-control-stack">
-            <div className="settings-deploy-actions">
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => void createPair()} disabled={pairBusy}>
-                {pairBusy ? COPY.syncAddDeviceWorking : COPY.syncAddDevice}
-              </button>
-            </div>
-            {pairErr && (
-              <p className="settings-form-error" role="alert">
-                {pairErr}
-              </p>
-            )}
-            {pair && (
-              <>
-                <code className="settings-url">{pair.link}</code>
-                <p className="settings-footnote">
-                  {pairRemainingLabel(pair.expiresAt, now)}
-                  {pairExpired ? '' : PAIR_REGENERATE_NOTE}
-                </p>
-                <div className="settings-deploy-actions">
-                  <button type="button" className="btn btn-line btn-sm" onClick={() => void copyPair()}>
-                    {pairCopied ? <IconCheck size={14} /> : <IconCopy size={14} />}
-                    {pairCopied ? COPY.syncPairCopied : COPY.syncPairCopy}
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        </SettingsRow>
-      </SettingsGroup>
-
-      {!nudgeHidden && (
-        <div className="settings-nudge">
-          <span className="settings-nudge-icon" aria-hidden="true">
-            <IconShield size={16} />
-          </span>
-          <div className="settings-nudge-body">
-            <p className="settings-deploy-title">{COPY.nudgeTitle}</p>
-            <p className="settings-footnote">{COPY.nudgeDesc}</p>
-            <div className="settings-deploy-actions">
-              <button type="button" className="btn btn-line btn-sm" onClick={() => void exportNudgeBackup()}>
-                {COPY.nudgeExport}
-              </button>
-              <button type="button" className="btn btn-text btn-sm" onClick={dismissNudge}>
-                {COPY.nudgeDismiss}
-              </button>
-            </div>
-            {nudgeError && (
-              <p className="settings-form-error" role="alert">
-                {nudgeError}
-              </p>
-            )}
-          </div>
-        </div>
-      )}
-
       <div id="settings-sync-devices" className="settings-anchor">
         <SyncDevicesPanel
           label={syncDevicesGroupLabel(sync.devices.length)}
@@ -319,49 +324,46 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
           error={deviceError}
           onRefresh={refreshDevices}
           onRevoke={revokeDevice}
+          extraAction={addDeviceAction}
+          banner={pairBanner}
         />
       </div>
 
       <div id="settings-sync-backup" className="settings-anchor">
-        <SyncBackupPanel sync={sync} onBackup={cb.backupNow} />
+        <SyncBackupPanel sync={sync} onBackup={cb.backupNow} recovery={recoveryNode} />
       </div>
 
-      <details className="settings-advanced">
-        <summary>{COPY.syncAdvancedSummary}</summary>
-        <div className="settings-advanced-body">
-          <SettingsGroup label={COPY.serverStatusGroup}>
-            <SettingsRow
-              className="is-mobile-stack"
-              title={
-                <span className="settings-server-title">
-                  <span className={`sync-dot${dotClass}`} aria-hidden="true" />
-                  <span className="settings-server-host">{host}</span>
-                </span>
-              }
-              desc={serverDesc}
-            >
-              <span className={`pill${healthOk ? (outdated ? ' is-warn' : '') : ' is-muted'}`} aria-live="polite">
-                {statusPill}
-              </span>
-              <button type="button" className="settings-link" onClick={() => void recheck()} disabled={checking}>
-                {checking ? COPY.connStatusChecking : COPY.serverRecheck}
-              </button>
-            </SettingsRow>
-            <SyncSpaceRow serverUrl={serverUrl} />
-            <SettingsRow title={COPY.connInfoTitle} desc={COPY.connInfoDesc}>
-              <div className="settings-deploy-actions">
-                <button type="button" className="btn btn-line btn-sm" onClick={() => void copyUrl()}>
-                  {copiedUrl ? <IconCheck size={14} /> : <IconCopy size={14} />}
-                  {copiedUrl ? COPY.deployCopied : COPY.connCopyUrl}
-                </button>
-                <button type="button" className="btn btn-line btn-sm" onClick={saveConnFile}>
-                  {COPY.connSaveFile}
-                </button>
-              </div>
-            </SettingsRow>
-          </SettingsGroup>
-        </div>
-      </details>
+      <SettingsGroup label={COPY.serverStatusGroup}>
+        <SettingsRow
+          className="is-mobile-stack"
+          title={
+            <span className="settings-server-title">
+              <span className={`sync-dot${dotClass}`} aria-hidden="true" />
+              <span className="settings-server-host">{host}</span>
+            </span>
+          }
+          desc={serverDesc}
+        >
+          <span className={`pill${healthOk ? (outdated ? ' is-warn' : '') : ' is-muted'}`} aria-live="polite">
+            {statusPill}
+          </span>
+          <button type="button" className="settings-link" onClick={() => void recheck()} disabled={checking}>
+            {checking ? COPY.connStatusChecking : COPY.serverRecheck}
+          </button>
+        </SettingsRow>
+        <SyncSpaceRow serverUrl={serverUrl} />
+        <SettingsRow title={COPY.connInfoTitle} desc={COPY.connInfoDesc}>
+          <div className="settings-deploy-actions">
+            <button type="button" className="btn btn-line btn-sm" onClick={() => void copyUrl()}>
+              {copiedUrl ? <IconCheck size={14} /> : <IconCopy size={14} />}
+              {copiedUrl ? COPY.deployCopied : COPY.connCopyUrl}
+            </button>
+            <button type="button" className="btn btn-line btn-sm" onClick={saveConnFile}>
+              {COPY.connSaveFile}
+            </button>
+          </div>
+        </SettingsRow>
+      </SettingsGroup>
     </>
   );
 }

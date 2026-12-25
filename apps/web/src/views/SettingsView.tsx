@@ -8,7 +8,7 @@ import type { SettingsPlatform } from '../design/platformCopy.ts';
 import type { TagCount } from '../domain/notes/view.ts';
 import type { DataSummary, SettingsCallbacks, SyncUiState, ThemeMode } from '../types.ts';
 import { AccountSecurityPanel } from '../components/AccountSecurityPanel.tsx';
-import { IconClose, IconShield } from '../components/Icon.tsx';
+import { IconClose } from '../components/Icon.tsx';
 import { SettingsAbout } from '../components/SettingsAbout.tsx';
 import { SettingsAppearance } from '../components/SettingsAppearance.tsx';
 import { SettingsChangelog } from '../components/SettingsChangelog.tsx';
@@ -20,7 +20,6 @@ import { SettingsShortcuts } from '../components/SettingsShortcuts.tsx';
 import { SettingsSmart } from '../components/SettingsSmart.tsx';
 import { SettingsStorage } from '../components/SettingsStorage.tsx';
 import { SettingsSync } from '../components/SettingsSync.tsx';
-import { SYNC_ANCHOR_IDS, SettingsSyncNav, type SyncJumpKey } from '../components/SettingsSyncNav.tsx';
 import { SettingsTransfer } from '../components/SettingsTransfer.tsx';
 import settingsCss from '../styles/settings.css?inline';
 import '../styles/page.css';
@@ -71,46 +70,16 @@ export function SettingsView({
   const active = resolveSettingsSection(section, groups);
   const meta = SECTION_META[active];
   const status: RailStatus = loggedIn ? 'cloud' : desktop ? 'desktop' : 'local';
-  const [syncJump, setSyncJump] = useState<SyncJumpKey>('top');
   const [openPasswordTick, setOpenPasswordTick] = useState(0);
-
-  // 同步页内快速跳转：顶部胶囊条 + 吸顶，随滚动位置高亮当前分区
-  const jumpTo = (key: SyncJumpKey) => {
-    setSyncJump(key);
-    const pane = paneRef.current;
-    if (!pane) return;
-    if (key === 'top') {
-      pane.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-    document.getElementById(SYNC_ANCHOR_IDS[key])?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-  const trackSyncJump = () => {
-    if (active !== 'sync') return;
-    const pane = paneRef.current;
-    if (!pane) return;
-    const paneTop = pane.getBoundingClientRect().top;
-    // 滚到底时最后一段（账号与安全）不一定能顶到吸顶线，按容器底部兜底高亮
-    const atBottom = pane.scrollHeight > pane.clientHeight && pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 2;
-    let next: SyncJumpKey = atBottom ? 'account' : 'top';
-    if (!atBottom) {
-      for (const key of ['devices', 'backup', 'account'] as const) {
-        const el = document.getElementById(SYNC_ANCHOR_IDS[key]);
-        if (el && el.getBoundingClientRect().top - paneTop <= 96) next = key;
-      }
-    }
-    setSyncJump((prev) => (prev === next ? prev : next));
-  };
   // 账号与安全并入「同步」分类：账号卡的「账号与安全」滚到页内账号区并展开修改密码
   const openAccount = () => {
-    jumpTo('account');
+    document.getElementById('settings-account-security')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     setOpenPasswordTick((n) => n + 1);
   };
 
   // 切换分类后让右栏回到顶部，避免在新分类里停在上一分类的滚动位置
   useEffect(() => {
     if (paneRef.current) paneRef.current.scrollTop = 0;
-    setSyncJump('top');
   }, [active]);
 
   // 设置弹窗样式只在打开时注入：16KB 的设置样式不占首屏样式预算（关闭即移除）
@@ -157,7 +126,6 @@ export function SettingsView({
           id="settings-pane"
           className="settings-pane"
           aria-labelledby="settings-pane-title"
-          onScroll={trackSyncJump}
         >
           <header className="settings-pane-head">
             <div className="min-w-0">
@@ -174,10 +142,7 @@ export function SettingsView({
               <IconClose size={16} />
             </button>
           </header>
-          <div key={active} className="settings-pane-body animate-in">
-            {active === 'sync' && loggedIn && (
-              <SettingsSyncNav active={syncJump} deviceCount={sync.devices.length} onJump={jumpTo} />
-            )}
+          <div key={active} className={`settings-pane-body animate-in${active === 'sync' ? ' is-sync' : ''}`}>
             {active === 'general' && (
               <SettingsAppearance
                 theme={theme}
@@ -194,16 +159,7 @@ export function SettingsView({
               <>
                 <SettingsSync sync={sync} cb={cb} desktop={desktop} onOpenAccount={openAccount} />
                 {loggedIn && (
-                  <section id="settings-account-security" className="settings-chapter" aria-labelledby="settings-account-security-title">
-                    <header className="settings-chapter-head">
-                      <span className="settings-chapter-icon" aria-hidden="true">
-                        <IconShield size={17} />
-                      </span>
-                      <div className="min-w-0">
-                        <h2 id="settings-account-security-title" className="settings-chapter-title">{ACCOUNT_SECURITY_HEADING.title}</h2>
-                        <p className="settings-chapter-sub">{ACCOUNT_SECURITY_HEADING.desc}</p>
-                      </div>
-                    </header>
+                  <section id="settings-account-security" className="settings-chapter" aria-label={ACCOUNT_SECURITY_HEADING.title}>
                     <div className="settings-chapter-body">
                       <AccountSecurityPanel
                         onChangePassword={cb.changePassword}

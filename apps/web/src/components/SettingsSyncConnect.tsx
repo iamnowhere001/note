@@ -203,7 +203,7 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
   if (!effectiveBase) {
     return (
       <>
-        <SettingsGroup label={COPY.syncLoginGroup} footnote={COPY.syncLoginDesc}>
+        <SettingsGroup label={COPY.syncLoginGroup} note={COPY.syncLoginDesc}>
           {addressForm}
         </SettingsGroup>
         <details className="settings-advanced">
@@ -261,7 +261,7 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
 
   return (
     <>
-      <SettingsGroup label={needsSetup ? COPY.syncSetupGroup : COPY.syncLoginGroup}>
+      <SettingsGroup label={needsSetup ? COPY.syncSetupGroup : COPY.syncLoginGroup} note={needsSetup ? COPY.syncSetupDesc : COPY.syncLoginDesc}>
         <SettingsRow stack title={COPY.loginEmail}>
           <input
             className="field"
@@ -328,7 +328,6 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
           </details>
         )}
       </SettingsGroup>
-      <p className="settings-footnote">{needsSetup ? COPY.syncSetupDesc : COPY.syncLoginDesc}</p>
 
       <details className="settings-advanced">
         <summary>{COPY.syncLoginAdvancedSummary}</summary>
