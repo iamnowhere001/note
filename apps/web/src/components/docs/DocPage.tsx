@@ -4,8 +4,7 @@ import type { LocalDoc, LocalKb, LocalNote } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash, docsKbHash } from '../../app/router.ts';
 import { countChars, formatDocTime } from '../../domain/docs/markdown.ts';
-import { pickHeadingTarget } from '../../domain/docs/outline.ts';
-import { readDocsLastRead, readDocsOutlineOpen, readDocsParagraphFocus, readDocsTypewriter, writeDocsLastRead, writeDocsOutlineOpen, writeDocsParagraphFocus, writeDocsTypewriter } from '../../domain/docs/prefs.ts';
+import { readDocsOutlineOpen, readDocsParagraphFocus, readDocsTypewriter, writeDocsOutlineOpen, writeDocsParagraphFocus, writeDocsTypewriter } from '../../domain/docs/prefs.ts';
 import { useDocFocusMode } from './useDocFocusMode.ts';
 import { DocHistoryActions } from './DocHistoryActions.tsx';
 import { DocHistoryDrawer } from './DocHistoryDrawer.tsx';
@@ -24,6 +23,7 @@ import { DocsOutline } from './DocsOutline.tsx';
 import { Markdown } from './Markdown.tsx';
 import { NoteEmbed } from './NoteEmbed.tsx';
 import { parseDocCached } from './parse.ts';
+import { useDocPagePosition } from './useDocPagePosition.ts';
 
 interface Props {
   store: WebNoteStore;
@@ -46,6 +46,8 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
   const hp = useDocHistoryPanel(store, doc, version, refresh);
   const [outlineOpen, setOutlineOpen] = useState(() => readDocsOutlineOpen(store));
   const [editing, setEditing] = useState(false);
+  const [editorMode, setEditorMode] = useState<'wysiwyg' | 'source'>('wysiwyg');
+  const editorRef = useRef<import('./editor/DocEditor.tsx').DocEditorHandle>(null);
   const { focusMode, toggleFocus, exitFocus } = useDocFocusMode();
   const [exitVisible, setExitVisible] = useState(false);
   const stripTimer = useRef<number | null>(null);
@@ -79,7 +81,6 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
     if (stripTimer.current !== null) window.clearTimeout(stripTimer.current);
     setExitVisible(false);
   };
-  const anchorTimer = useRef<number | null>(null);
   const content = doc.content;
   // 编辑中 400ms 自动保存会持续更新 doc.content；此时阅读视图并未挂载，冻结为进入编辑时的快照，
   // 避免每次落库都对整篇重新做 mdast 解析（大纲在退出编辑后随正文一起刷新）
@@ -117,62 +118,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
     [noteById, openNote],
   );
 
-  // 继续阅读（P1-3）：打开即记最近阅读（仅 local_meta）；同一文档且内容未变时恢复阅读位置，已变或有锚点则回顶部
-  const openedReadRef = useRef({ kbId: kb.id, docId: doc.id, updatedAt: doc.updatedAt });
-  const scrollTopRef = useRef(0);
-  useEffect(() => {
-    const opened = openedReadRef.current;
-    const last = readDocsLastRead(store);
-    const same = last !== null && last.kbId === opened.kbId && last.docId === opened.docId && last.updatedAt === opened.updatedAt;
-    const restore = same && !heading && typeof last.scrollTop === 'number' && last.scrollTop > 0 ? last.scrollTop : 0;
-    scrollTopRef.current = restore;
-    writeDocsLastRead(store, { ...opened, scrollTop: restore });
-    const frame = window.requestAnimationFrame(() => {
-      window.scrollTo({ top: restore });
-    });
-    // 卸载时新页面 DOM 已替换、滚动会被浏览器钳到新页面的最大滚动位置，所以滚动中只记在 ref；
-    // 路由已离开本文档后的钳位滚动事件一律忽略，卸载时再把最后一次有效位置落盘
-    const docHash = docsDocHash(opened.kbId, opened.docId);
-    const onScroll = () => {
-      const h = location.hash || '#/';
-      if (h !== docHash && !h.startsWith(`${docHash}/`)) return;
-      scrollTopRef.current = Math.max(0, Math.round(window.scrollY));
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', onScroll);
-      writeDocsLastRead(store, { ...opened, scrollTop: scrollTopRef.current });
-    };
-    // 只在文档打开时执行一次：编辑自动保存会更新 doc.updatedAt，不能触发重跑
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    if (!heading) return;
-    const targetId = pickHeadingTarget(parsed.toc, heading);
-    if (!targetId) return;
-    let cancelled = false;
-    const frame = window.requestAnimationFrame(() => {
-      if (cancelled) return;
-      const el = document.getElementById(targetId);
-      if (!el) return;
-      const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-      el.focus({ preventScroll: true });
-      el.classList.add('is-anchor-target');
-      if (anchorTimer.current !== null) window.clearTimeout(anchorTimer.current);
-      anchorTimer.current = window.setTimeout(() => el.classList.remove('is-anchor-target'), 1600);
-    });
-    return () => {
-      cancelled = true;
-      window.cancelAnimationFrame(frame);
-      if (anchorTimer.current !== null) {
-        window.clearTimeout(anchorTimer.current);
-        anchorTimer.current = null;
-      }
-    };
-  }, [parsed, heading, doc.id]);
+  useDocPagePosition({ store, kb, doc, heading, parsed });
 
   useEffect(() => {
     if (editing) return;
@@ -299,6 +245,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
             ancestors={ancestors}
             historyOpen={hp.open}
             editing={editing}
+            editorMode={editorMode}
             moveItems={moveItems}
             onNavigate={onNavigate}
             onTogglePin={() => actions.pinDoc(doc.id, !doc.pinned)}
@@ -307,6 +254,9 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
               hp.close();
               startEdit();
             }}
+            onFinishEdit={() => editorRef.current?.finish()}
+            onSetEditorMode={(next) => editorRef.current?.setMode(next)}
+            onEditorFind={() => editorRef.current?.openFind(false)}
           />
           {doc.conflictOf !== null ? (
             <div className="docs-conflict-notice" role="status">
@@ -336,6 +286,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
                   }
                 >
                   <DocEditor
+                    ref={editorRef}
                     store={store}
                     doc={doc}
                     onExit={() => {
@@ -349,6 +300,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
                     paragraphFocus={paragraphFocus}
                     onToggleTypewriter={toggleTypewriter}
                     onToggleParagraphFocus={toggleParagraphFocus}
+                    onModeChange={setEditorMode}
                   />
                 </Suspense>
               ) : hp.selectedEntry ? (

@@ -2,8 +2,10 @@
 import type { ReactNode } from 'react';
 import { DOCS_COPY } from '../../../design/docsCopy.ts';
 import type { SlashItem, SlashKind } from '../../../design/docsSlashItems.ts';
-import type { InlineFormat } from '../../../domain/docs/toolbar.ts';
+import type { InlineFormat, ToolbarBlock } from '../../../domain/docs/toolbar.ts';
+import type { BlockCommandKind } from './blockCommands.ts';
 import { IconBold, IconInlineCode, IconItalic, IconLink, IconStrike } from './EditorIcons.tsx';
+import { SELECTION_STYLE_OPTIONS } from './selectionBar.ts';
 
 interface SlashMenuProps {
   active: number;
@@ -47,6 +49,8 @@ export function SlashMenu({ active, x, y, items, onPick }: SlashMenuProps) {
 interface SelectionToolbarProps {
   x: number;
   y: number;
+  block: ToolbarBlock;
+  onBlock: (kind: BlockCommandKind) => void;
   onFormat: (kind: InlineFormat) => void;
   onLink: () => void;
 }
@@ -58,7 +62,7 @@ const SEL_FORMATS: readonly { kind: InlineFormat; label: string; icon: ReactNode
   { kind: 'inline-code', label: DOCS_COPY.docsInlineCode, icon: <IconInlineCode /> },
 ];
 
-export function SelectionToolbar({ x, y, onFormat, onLink }: SelectionToolbarProps) {
+export function SelectionToolbar({ x, y, block, onBlock, onFormat, onLink }: SelectionToolbarProps) {
   return (
     <div
       className="docs-selection-toolbar"
@@ -67,6 +71,19 @@ export function SelectionToolbar({ x, y, onFormat, onLink }: SelectionToolbarPro
       style={{ left: x, top: y - 8 }}
       onMouseDown={(e) => e.preventDefault()}
     >
+      <select
+        className="docs-sel-select"
+        aria-label={DOCS_COPY.docsToolbarStyleLabel}
+        value={block}
+        onChange={(e) => onBlock(e.target.value as BlockCommandKind)}
+      >
+        {SELECTION_STYLE_OPTIONS.map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+      <span className="docs-sel-sep" aria-hidden="true" />
       {SEL_FORMATS.map((item) => (
         <button
           key={item.kind}

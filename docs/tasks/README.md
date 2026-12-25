@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M88-02](archive/M88-02-editor-contextual-tools.md) | 编辑态上下文工具：撤掉置顶常驻工具栏，选区浮条与顶栏承接命令 | 已完成 |
 | [M87-01](archive/M87-01-kb-reading-layout-refine.md) | 知识库文档阅读页对标语雀重排：顶栏收口单行、标题占满正文列、嵌套折叠大纲去序号、正文节奏与编辑标题换行 | 已完成 |
 | [M86-03](archive/M86-03-domain-shared-utils.md) | 领域层工具去重：hashText / truncate / isRecord 唯一实现与兼容导出 | 已完成 |
 | [M86-02](archive/M86-02-shared-ui-small-components.md) | 界面小组件共享：SVG 包装、图片移除按钮与补全列表 | 已完成 |
@@ -60,6 +61,15 @@
 | [M62-02](archive/M62-02-weekly-cover-and-lesson-bridge.md) | 回看回路第 2 波：每周重读覆盖优先、探索利用桥接语义召回与讲次标签（R4–R5） | 已完成 |
 | [M62-03](archive/M62-03-walk-trails-and-map-window.md) | 回看回路第 3 波：漫步留痕与认知地图时间窗（R6–R7 起步） | 已完成 |
 | [M24-01](M24-01-ui-acceptance-system.md) | Agent 自动化 UI 验收系统（统一入口 / 报告 / 布局性能稳定性） | 搁置（未开工；引用的 `docs/testing/` 不存在，验收系统改由治理方案 T1 双速门重立） |
+
+## 下一步队列（待开始，存放于 `planned/`，不占活区 ≤ 3 张名额）
+
+> 编辑器迭代序列（2026-12-25，M88-01 收尾后）：先上下文工具 → 块手柄 → 阅读态等价 → 再评估编辑入口合一；共用 `components/docs/editor/*`，按序串行。开工时把卡文件移入 `docs/tasks/` 根、在上表登记并从本节移除。
+
+- **M88-03** · [编辑态块首「+」手柄、块插入菜单与块级重排](planned/M88-03-editor-block-handle-drag.md)
+- **M88-04** · [编辑态引用与内链：卡片引用 / 嵌入、文档内链与斜杠插入](planned/M88-04-editor-refs-and-links.md)
+- **M88-05** · [编辑态块级对齐：提示块、代码块与表格](planned/M88-05-editor-block-parity.md)
+- **M88-06** · [文档页编辑入口降摩擦与头部共享：点击正文进编辑、实时大纲与元信息](planned/M88-06-doc-edit-entry-shared-chrome.md)
 
 ## 归档任务卡（已完成，保留作回归依据与决策追溯）
 

@@ -1695,7 +1695,7 @@
   padding: 0 4px;
   pointer-events: none;
   font-size: 10px;
-  color: var(--ink-muted);
+  color: var(--ink-muted-strong);
   background: var(--panel);
   border: 1px solid var(--line-hair);
   border-radius: 5px;
@@ -1781,13 +1781,6 @@
 .docs-rail-nav-item.is-active > svg {
   opacity: 1;
   color: var(--accent);
-}
-
-.docs-rail-count {
-  margin-left: auto;
-  font-size: var(--text-caption);
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 /* 目录行（参照语雀）：整行是「目录 / 全部文档」菜单触发按钮；右侧按需叠加定位、折叠轻图标按钮 */
@@ -2895,7 +2888,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
   background: transparent;
   border: none;
   border-radius: 0;
@@ -2903,156 +2896,39 @@
   padding: 0 0 88px;
 }
 
-.docs-editor-toolbar {
-  position: sticky;
-  top: calc(var(--topbar-h) + 2px);
-  z-index: 14;
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 1px;
-  padding: 5px 2px;
-  margin: 0 -2px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--line-hair);
-  scrollbar-width: none;
-}
-
-.docs-editor-toolbar::-webkit-scrollbar {
-  display: none;
-}
-
-.docs-tool-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 1px;
-  flex-shrink: 0;
-}
-
-.docs-tool-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  min-width: 26px;
-  min-height: 26px;
-  padding: 0 6px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-tiny);
-  background: transparent;
-  color: var(--ink-muted-strong);
-  font-size: var(--text-caption);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease;
-}
-
-.docs-tool-icon {
-  width: 26px;
-  padding: 0;
-}
-
-.docs-tool-btn:disabled {
-  opacity: 0.34;
-  cursor: default;
-}
-
-.docs-tool-select {
-  flex-shrink: 0;
-  height: 26px;
-  max-width: 104px;
-  padding: 0 4px 0 6px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-tiny);
-  background: transparent;
-  color: var(--ink);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.12s ease;
-}
-
-.docs-tool-select:hover {
-  background: var(--accent-wash);
-}
-
-.docs-tool-select:focus-visible {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: var(--focus-ring);
-}
-
-.docs-tool-end {
-  position: sticky;
-  right: 0;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  align-self: stretch;
-  gap: 4px;
-  margin-left: auto;
-  padding-left: 8px;
-  flex-shrink: 0;
-  background: color-mix(in srgb, var(--surface) 94%, transparent);
-  backdrop-filter: blur(12px);
-}
-
-.docs-tool-modes {
+.docs-mode-toggle {
   display: inline-flex;
   align-items: center;
   gap: 1px;
   padding: 2px;
-  border-radius: var(--radius-chip);
+  border-radius: 8px;
   background: var(--panel);
+  margin-right: 2px;
 }
 
-.docs-tool-finish {
-  min-height: 26px;
-  padding: 0 10px;
-  border-color: transparent;
-  border-radius: var(--radius-chip);
+.docs-toolbar-actions-edit {
+  gap: 2px;
+}
+
+.docs-mode-toggle .docs-icon-btn {
+  width: 28px;
+  height: 28px;
+}
+
+.docs-toolbar-actions .docs-finish-btn {
+  margin-left: 4px;
+  padding: 0 12px;
+  border-color: var(--ink);
   background: var(--ink);
   color: var(--bg);
   font-weight: 500;
 }
 
-.docs-tool-finish:hover,
-.docs-tool-finish:focus-visible {
+.docs-toolbar-actions .docs-finish-btn:hover,
+.docs-toolbar-actions .docs-finish-btn:focus-visible {
+  border-color: var(--ink);
   background: color-mix(in srgb, var(--ink) 88%, var(--bg));
   color: var(--bg);
-}
-
-.docs-tool-btn:hover:not(:disabled),
-.docs-tool-btn:focus-visible {
-  color: var(--ink);
-  background: var(--accent-wash);
-}
-
-.docs-tool-btn.is-active,
-.docs-tool-btn[aria-pressed='true'] {
-  color: var(--accent-hover);
-  background: var(--accent-wash);
-}
-
-.docs-tool-btn:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.docs-tool-sep {
-  width: 1px;
-  height: 16px;
-  background: var(--line-hair);
-  margin: 0 2px;
-  flex-shrink: 0;
-}
-
-.docs-tool-spacer {
-  flex: 1;
 }
 
 .docs-editor-title {
@@ -3512,12 +3388,44 @@
   display: flex;
   align-items: center;
   gap: 2px;
+  max-width: calc(100vw - 16px);
   transform: translate(-50%, -100%);
   padding: 4px;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius-chip);
   box-shadow: var(--shadow-overlay);
+}
+
+.docs-sel-select {
+  height: 28px;
+  max-width: 78px;
+  padding: 0 4px;
+  border: 1px solid var(--line-hair);
+  border-radius: var(--radius-sm);
+  background: var(--control-field);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.docs-sel-select:hover {
+  border-color: var(--line-strong);
+}
+
+.docs-sel-select:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.docs-sel-sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: var(--line-hair);
 }
 
 .docs-sel-btn {
@@ -3683,8 +3591,7 @@
   body[data-docs-focus='true'] .topbar,
   body[data-docs-focus='true'] .docs-rail,
   body[data-docs-focus='true'] .docs-outline,
-  body[data-docs-focus='true'] .docs-toolbar,
-  body[data-docs-focus='true'] .docs-editor-toolbar {
+  body[data-docs-focus='true'] .docs-toolbar {
     visibility: hidden;
     pointer-events: none;
   }

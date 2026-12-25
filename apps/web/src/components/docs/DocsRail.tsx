@@ -116,8 +116,6 @@ function DocsRailInner({ kbs, docs, kb, view, currentDocId, treeState, actions, 
     { key: 'import', label: DOCS_COPY.docsImportMarkdown, icon: <IconDocs size={14} />, onSelect: pickMarkdownFiles },
   ];
 
-  const docCount = docs.filter((d) => d.kbId === kb.id && d.deletedAt === null).length;
-
   // 目录行「全部折叠 / 全部展开」：有效父文档组成的可折叠节点集合
   const parentIds = useMemo(() => {
     const alive = new Set<string>();
@@ -191,7 +189,7 @@ function DocsRailInner({ kbs, docs, kb, view, currentDocId, treeState, actions, 
         </button>
         <DocsMenu
           items={kbItems}
-          label={DOCS_COPY.docsKbSwitcher}
+          label={`${DOCS_COPY.docsKbSwitcher}：${kb.title}`}
           menuLabel={DOCS_COPY.docsKbSwitcher}
           width={300}
           align="start"
@@ -286,7 +284,6 @@ function DocsRailInner({ kbs, docs, kb, view, currentDocId, treeState, actions, 
               <>
                 {railMode === 'flat' ? <IconDocs size={15} /> : <IconList size={15} />}
                 <span className="docs-rail-dir-label">{railMode === 'flat' ? DOCS_COPY.docsAllDocs : DOCS_COPY.docsKbNavToc}</span>
-                <span className="docs-rail-count">{docCount}</span>
               </>
             }
           />

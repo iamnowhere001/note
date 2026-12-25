@@ -138,8 +138,9 @@ test.describe('文档编辑器打磨（M88-01）', () => {
     await pm.click();
     await page.keyboard.type('链接词 普通');
     await page.keyboard.press('Meta+a');
-    const toolbar = page.locator('.docs-editor-toolbar');
-    await toolbar.getByRole('button', { name: DOCS_COPY.docsInsertLink, exact: true }).click();
+    const selBar = page.locator('.docs-selection-toolbar');
+    await expect(selBar).toBeVisible();
+    await selBar.getByRole('button', { name: DOCS_COPY.docsInsertLink, exact: true }).click();
     const dialog = page.locator('.docs-link-dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button', { name: DOCS_COPY.docsLinkRemove })).toBeDisabled();
@@ -224,28 +225,43 @@ test.describe('文档编辑器打磨（M88-01）', () => {
     expect(styles.h1).toEqual({ size: '20px', weight: '600' });
     expect(styles.h2).toEqual({ size: '17px', weight: '600' });
 
-    const toolbar = page.locator('.docs-editor-toolbar');
-    const desktop = await toolbar.evaluate((el) => ({ h: el.clientHeight, w: el.clientWidth, sw: el.scrollWidth }));
-    expect(desktop.h).toBeLessThanOrEqual(44);
-    expect(desktop.sw).toBeLessThanOrEqual(desktop.w + 1);
+    await expect(page.locator('.docs-editor-toolbar')).toHaveCount(0);
+    const topActions = page.locator('.docs-toolbar-actions-edit');
+    await expect(topActions.getByRole('button', { name: DOCS_COPY.docsFinishEdit, exact: true })).toBeVisible();
+    await expect(topActions.getByRole('button', { name: DOCS_COPY.docsWysiwygMode, exact: true })).toBeVisible();
+    await expect(topActions.getByRole('button', { name: DOCS_COPY.docsSourceMode, exact: true })).toBeVisible();
+    await expect(topActions.getByRole('button', { name: DOCS_COPY.docsFindPlaceholder, exact: true })).toBeVisible();
+    const desktopOverflow = await topActions.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return { left: box.left, right: box.right, w: window.innerWidth, sw: el.scrollWidth, cw: el.clientWidth };
+    });
+    expect(desktopOverflow.left).toBeGreaterThanOrEqual(0);
+    expect(desktopOverflow.right).toBeLessThanOrEqual(desktopOverflow.w + 1);
+    expect(desktopOverflow.sw).toBeLessThanOrEqual(desktopOverflow.cw + 1);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(300);
     const mobile = await page.evaluate(() => {
-      const el = document.querySelector('.docs-editor-toolbar') as HTMLElement;
-      const finish = document.querySelector('.docs-tool-finish')!.getBoundingClientRect();
+      const actions = document.querySelector('.docs-toolbar-actions-edit') as HTMLElement;
+      const finish = actions.querySelector('.docs-finish-btn')!.getBoundingClientRect();
+      const more = actions.querySelector('.docs-menu-wrap button')!.getBoundingClientRect();
+      const box = actions.getBoundingClientRect();
       return {
-        h: el.clientHeight,
         docW: document.documentElement.scrollWidth,
         innerW: window.innerWidth,
-        finishX: finish.left,
+        left: box.left,
+        right: box.right,
+        finishLeft: finish.left,
         finishRight: finish.right,
+        moreRight: more.right,
       };
     });
-    expect(mobile.h).toBeLessThanOrEqual(44);
     expect(mobile.docW).toBeLessThanOrEqual(mobile.innerW);
-    expect(mobile.finishX).toBeGreaterThanOrEqual(0);
+    expect(mobile.left).toBeGreaterThanOrEqual(0);
+    expect(mobile.right).toBeLessThanOrEqual(390);
+    expect(mobile.finishLeft).toBeGreaterThanOrEqual(0);
     expect(mobile.finishRight).toBeLessThanOrEqual(390);
+    expect(mobile.moreRight).toBeLessThanOrEqual(390);
   });
 
   test('剪贴板：复制带格式选区写出 Markdown/HTML，⌘⇧V 与代码块内粘贴强制纯文本', async ({ page }) => {
@@ -256,7 +272,7 @@ test.describe('文档编辑器打磨（M88-01）', () => {
     await pm.click();
     await page.keyboard.type('加粗词 与普通文字');
     await page.keyboard.press('Meta+a');
-    await page.locator('.docs-editor-toolbar').getByRole('button', { name: DOCS_COPY.docsBold, exact: true }).click();
+    await page.locator('.docs-selection-toolbar').getByRole('button', { name: DOCS_COPY.docsBold, exact: true }).click();
     await expect(pm.locator('strong')).toHaveCount(1);
     await pm.locator('strong').click();
     await page.keyboard.press('Shift+Home');
@@ -287,7 +303,8 @@ test.describe('文档编辑器打磨（M88-01）', () => {
 
     await page.keyboard.press('Meta+a');
     await page.keyboard.press('Backspace');
-    await page.locator('.docs-editor-toolbar').getByRole('button', { name: DOCS_COPY.docsSlashCodeBlock, exact: true }).click();
+    await page.keyboard.type('/代码');
+    await page.locator('.docs-slash-menu').getByRole('option', { name: DOCS_COPY.docsSlashCodeBlock }).click();
     await expect(pm.locator('pre code')).toHaveCount(1);
     await synthPaste(page, '<p><strong>富文本内容</strong></p>', '纯文本内容');
     await expect(pm.locator('pre code')).toHaveCount(1);

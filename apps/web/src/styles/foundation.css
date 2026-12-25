@@ -337,7 +337,7 @@
     border-radius: 6px;
     background: color-mix(in srgb, var(--surface) 82%, var(--panel));
     box-shadow: 0 1px 0 var(--line);
-    color: var(--ink-muted);
+    color: var(--ink-muted-strong);
     font-family: var(--font-mono);
     font-size: 10.5px;
     line-height: 1;

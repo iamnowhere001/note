@@ -210,6 +210,7 @@ export const DOCS_COPY = {
   docsSaveFailed: '本地保存失败，编辑内容仍保留在当前页面；请检查存储空间后重试。',
   docsTitleTooLong: (n: number): string => `标题最多 ${n} 个字，本次粘贴未写入。`,
   docsEditorToolbarLabel: '格式工具条',
+  docsEditorModeLabel: '编辑模式',
   docsToolbarStyleLabel: '段落样式',
   docsToolbarParagraph: '正文',
   docsBold: '加粗',

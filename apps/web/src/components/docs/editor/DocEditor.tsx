@@ -1,5 +1,5 @@
 /** 文档编辑器主组件（M68-02）：标题 + 所见即所得/源码双模式 + 查找替换 + 400ms 防抖自动保存 + 快捷键作用域。 */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { DOC_LIMITS, uuidv7 } from '@note/core';
 import type { LocalDoc } from '@note/sync';
 import { DOCS_COPY } from '../../../design/docsCopy.ts';
@@ -8,13 +8,12 @@ import { extractAttachmentIds } from '../../../domain/docs/assets.ts';
 import { analyzeWysiwygSupport } from '../../../domain/docs/editorSupport.ts';
 import { titleHasMatch } from '../../../domain/docs/findReplace.ts';
 import { updateDoc } from '../../../domain/docs/localActions.ts';
-import { EMPTY_TOOLBAR_STATE, type ToolbarState } from '../../../domain/docs/toolbar.ts';
 import { linkAttachmentsToDoc } from '../../../domain/transfer/attachment-registry.ts';
 import type { WebNoteStore } from '../../../store/web-store.ts';
 import { EditorImageStatus } from './EditorImageStatus.tsx';
 import { DocEditorPopovers } from './DocEditorPopovers.tsx';
 import { DocTitleField } from './DocTitleField.tsx';
-import { EditorToolbar } from './EditorToolbar.tsx';
+import { EditorImageInput } from './EditorImageInput.tsx';
 import { SourceEditor, type SourceEditorHandle } from './SourceEditor.tsx';
 import { useDocImages } from './useDocImages.ts';
 import { useEditorKeydown } from './useEditorKeydown.ts';
@@ -31,15 +30,22 @@ interface Props {
   paragraphFocus: boolean;
   onToggleTypewriter: () => void;
   onToggleParagraphFocus: () => void;
+  onModeChange?: (mode: EditorMode) => void;
 }
 
-type EditorMode = 'wysiwyg' | 'source';
+export type EditorMode = 'wysiwyg' | 'source';
+
+export interface DocEditorHandle {
+  finish(): void;
+  openFind(withReplace?: boolean): void;
+  setMode(mode: EditorMode): void;
+}
 
 type Draft = { title: string; content: string };
 
 function sameDraft(a: Draft, b: Draft): boolean { return a.title === b.title && a.content === b.content; }
 
-export function DocEditor({
+export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
   store,
   doc,
   onExit,
@@ -50,7 +56,8 @@ export function DocEditor({
   paragraphFocus,
   onToggleTypewriter,
   onToggleParagraphFocus,
-}: Props) {
+  onModeChange,
+}: Props, ref) {
   const initialSupport = useMemo(() => analyzeWysiwygSupport(doc.content), [doc.id]);
   const [title, setTitle] = useState(doc.title);
   const [mode, setMode] = useState<EditorMode>(initialSupport.supported ? 'wysiwyg' : 'source');
@@ -110,7 +117,6 @@ export function DocEditor({
   const [contentLength, setContentLength] = useState(() => doc.content.length);
   const [saveError, setSaveError] = useState('');
   const [titleNotice, setTitleNotice] = useState('');
-  const [toolbarState, setToolbarState] = useState<ToolbarState>(EMPTY_TOOLBAR_STATE);
   const schedule = useCallback((nextTitle: string, nextContent: string) => {
     saver.current?.schedule({ title: nextTitle, content: nextContent });
   }, []);
@@ -135,7 +141,7 @@ export function DocEditor({
     schedule(titleRef.current, markdown);
   };
 
-  const switchMode = (next: EditorMode) => {
+  const switchMode = useCallback((next: EditorMode) => {
     if (next === mode) return;
     setFindOpen(false);
     if (next === 'wysiwyg') {
@@ -147,7 +153,7 @@ export function DocEditor({
       setFallbackHint(false);
     }
     setMode(next);
-  };
+  }, [mode]);
 
   const openFind = useCallback((withReplace: boolean) => {
     if (mode === 'source') {
@@ -159,6 +165,12 @@ export function DocEditor({
     setReplaceOpen(withReplace);
     setFindOpen(true);
   }, [mode]);
+
+  useEffect(() => {
+    onModeChange?.(mode);
+  }, [mode, onModeChange]);
+
+  useImperativeHandle(ref, () => ({ finish, openFind, setMode: switchMode }), [finish, openFind, switchMode]);
 
   const closeFind = useCallback(() => {
     setFindOpen(false);
@@ -307,20 +319,7 @@ export function DocEditor({
       onPasteCapture={(e) => images.handlePaste(e.nativeEvent)}
       onDropCapture={(e) => images.handleDrop(e.nativeEvent)}
     >
-      <EditorToolbar
-        mode={mode}
-        state={mode === 'wysiwyg' ? toolbarState : EMPTY_TOOLBAR_STATE}
-        onSwitchMode={switchMode}
-        onFormat={(intent) => wyRef.current?.format(intent)}
-        onBlock={(kind) => wyRef.current?.block(kind)}
-        onCommand={(kind) => wyRef.current?.command(kind)}
-        onOpenLink={openLink}
-        onFind={() => openFind(false)}
-        onFinish={finish}
-        onOpenPicker={images.openPicker}
-        inputRef={images.inputRef}
-        onPickFiles={images.pickFiles}
-      />
+      <EditorImageInput inputRef={images.inputRef} onPickFiles={images.pickFiles} />
       <DocTitleField
         title={title}
         notice={titleNotice}
@@ -374,7 +373,6 @@ export function DocEditor({
             onRequestLink={openLink}
             onRequestImage={images.openPicker}
             onOverlayChange={setSlashOpen}
-            onToolbarState={setToolbarState}
             hideSelectionBar={findOpen}
             findActive={findOpen}
             onFindUpdate={onFindUpdate}
@@ -395,4 +393,4 @@ export function DocEditor({
       </div>
     </div>
   );
-}
+});

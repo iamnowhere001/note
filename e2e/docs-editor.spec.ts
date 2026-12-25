@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { DOCS_COPY } from '../apps/web/src/design/docsCopy.ts';
 import { trackErrors, waitReady } from './helpers.ts';
@@ -117,58 +118,59 @@ test.describe('文档编辑器（M68-02）', () => {
     await expect(page.locator('.docs-paper strong', { hasText: '强调文字' })).toHaveCount(1);
   });
 
-  test('编辑态常驻格式工具条：段落样式下拉切标题、块按钮激活态与保存后渲染', async ({ page }) => {
+  test('编辑态无吸顶格式工具条：选区浮条样式下拉切 H2，块命令走斜杠菜单', async ({ page }) => {
     await waitReady(page);
-    await openNewDoc(page, '常驻工具条');
+    await openNewDoc(page, '上下文工具');
     await page.getByRole('button', { name: DOCS_COPY.docsEdit, exact: true }).click();
     const pm = page.locator('.ProseMirror');
-    const toolbar = page.locator('.docs-editor-toolbar');
-    const style = toolbar.getByLabel(DOCS_COPY.docsToolbarStyleLabel, { exact: true });
-    await expect(toolbar).toBeVisible();
-    await expect(style).toHaveValue('paragraph');
+    await expect(page.locator('.docs-editor-toolbar')).toHaveCount(0);
+    // 编辑态顶栏始终可见完成编辑 / 模式切换 / 查找 / 更多
+    const top = page.locator('.docs-toolbar');
+    await expect(top.getByRole('button', { name: DOCS_COPY.docsFinishEdit, exact: true })).toBeVisible();
+    await expect(top.getByRole('button', { name: DOCS_COPY.docsSourceMode, exact: true })).toBeVisible();
+    await expect(top.getByRole('button', { name: DOCS_COPY.docsFindPlaceholder, exact: true })).toBeVisible();
+    await expect(top.getByRole('button', { name: DOCS_COPY.docsMoreMenu, exact: true })).toBeVisible();
 
-    // 段落样式下拉：正文 → 二级标题
+    // 选区浮条文本样式下拉：段落 → 二级标题
     await pm.click();
-    await style.selectOption('h2');
     await page.keyboard.type('二级标题');
-    await expect(pm.locator('h2')).toContainText('二级标题');
+    await page.keyboard.press('Shift+Home');
+    const selBar = page.locator('.docs-selection-toolbar');
+    await expect(selBar).toBeVisible();
+    const style = selBar.getByLabel(DOCS_COPY.docsToolbarStyleLabel, { exact: true });
+    await expect(style).toHaveValue('paragraph');
+    await style.selectOption('h2');
+    await expect(pm.locator('h2')).toHaveText('二级标题');
     await expect(style).toHaveValue('h2');
-    await page.keyboard.press('Enter');
 
-    // 无序列表按钮：插入并显示激活态
-    const bullet = toolbar.getByRole('button', { name: DOCS_COPY.docsSlashBulletList, exact: true });
-    await expect(bullet).toHaveAttribute('aria-pressed', 'false');
-    await bullet.click();
+    // 块命令走斜杠菜单：无序列表 / 引用 / 分割线 / 代码块
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('/无序');
+    const menu = page.locator('.docs-slash-menu');
+    await menu.getByRole('option', { name: DOCS_COPY.docsSlashBulletList }).click();
     await page.keyboard.type('列表项');
     await expect(pm.locator('ul')).toContainText('列表项');
-    await expect(bullet).toHaveAttribute('aria-pressed', 'true');
-    await expect(style).toHaveValue('bullet');
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
-
-    // 引用按钮 → 引用块激活
-    const quote = toolbar.getByRole('button', { name: DOCS_COPY.docsSlashQuote, exact: true });
-    await quote.click();
+    await page.keyboard.type('/引用');
+    await menu.getByRole('option', { name: DOCS_COPY.docsSlashQuote }).click();
     await page.keyboard.type('引用段落');
     await expect(pm.locator('blockquote')).toContainText('引用段落');
-    await expect(quote).toHaveAttribute('aria-pressed', 'true');
-    await expect(style).toHaveValue('quote');
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
-
-    // 分割线 + 代码块
-    await toolbar.getByRole('button', { name: DOCS_COPY.docsSlashHr, exact: true }).click();
-    await toolbar.getByRole('button', { name: DOCS_COPY.docsSlashCodeBlock, exact: true }).click();
+    await page.keyboard.type('/分割');
+    await menu.getByRole('option', { name: DOCS_COPY.docsSlashHr }).click();
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('/代码');
+    await menu.getByRole('option', { name: DOCS_COPY.docsSlashCodeBlock }).click();
     await page.keyboard.type('const a = 1');
     await expect(pm.locator('pre')).toContainText('const a = 1');
-    await expect(style).toHaveValue('code');
 
-    // 退出并保存：渲染层保留结构与分割线
     await page.waitForTimeout(700);
     await page.keyboard.press('Meta+Enter');
     await expect(page.locator('[data-docs-editor]')).toHaveCount(0);
     const paper = page.locator('.docs-paper');
-    // 阅读器标题按层级降一级渲染（h2 → h3，带 data-depth）
     await expect(paper.locator('.docs-heading[data-depth="2"]')).toContainText('二级标题');
     await expect(paper.locator('ul')).toContainText('列表项');
     await expect(paper.locator('blockquote')).toContainText('引用段落');
@@ -176,35 +178,32 @@ test.describe('文档编辑器（M68-02）', () => {
     await expect(paper.locator('pre')).toContainText('const a = 1');
   });
 
-  test('语雀式编辑面板：工具栏在标题上方，撤销重做、删除线、任务清单与缩进可用', async ({ page }) => {
+  test('撤销重做、删除线、任务清单、缩进与顶栏查找可达（无吸顶工具条）', async ({ page }) => {
     await waitReady(page);
-    await openNewDoc(page, '面板功能');
+    await openNewDoc(page, '顶栏与快捷键');
     await page.getByRole('button', { name: DOCS_COPY.docsEdit, exact: true }).click();
     const pm = page.locator('.ProseMirror');
-    const toolbar = page.locator('.docs-editor-toolbar');
-    const toolbarBox = await toolbar.boundingBox();
-    const titleBox = await page.locator('.docs-editor-title').boundingBox();
-    expect((toolbarBox?.y ?? 0) < (titleBox?.y ?? 0)).toBe(true);
+    await expect(page.locator('.docs-editor-toolbar')).toHaveCount(0);
+    await expect(page.locator('.docs-toolbar-actions-edit')).toBeVisible();
 
+    // 选区浮条删除线 + ⌘Z / ⌘⇧Z 撤销重做
     await pm.click();
     await page.keyboard.type('划掉这段');
     await page.keyboard.press('Shift+Home');
-    const strike = toolbar.getByRole('button', { name: DOCS_COPY.docsStrike, exact: true });
-    await strike.click();
+    const selBar = page.locator('.docs-selection-toolbar');
+    await selBar.getByRole('button', { name: DOCS_COPY.docsStrike, exact: true }).click();
     await expect(pm.locator('del')).toContainText('划掉这段');
-    await expect(strike).toHaveAttribute('aria-pressed', 'true');
-
-    const undo = toolbar.getByRole('button', { name: DOCS_COPY.docsUndoEdit, exact: true });
-    const redo = toolbar.getByRole('button', { name: DOCS_COPY.docsRedoEdit, exact: true });
-    await expect(undo).toBeEnabled();
-    await undo.click();
+    await page.keyboard.press('Meta+z');
     await expect(pm.locator('del')).toHaveCount(0);
-    await redo.click();
+    await page.keyboard.press('Meta+Shift+z');
     await expect(pm.locator('del')).toHaveCount(1);
 
-    await page.keyboard.press('End');
+    // 斜杠菜单插入任务清单
+    await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Enter');
-    await toolbar.getByRole('button', { name: DOCS_COPY.docsTaskList, exact: true }).click();
+    await page.keyboard.type('/任务');
+    const menu = page.locator('.docs-slash-menu');
+    await menu.getByRole('option', { name: DOCS_COPY.docsTaskList }).click();
     await page.keyboard.type('待办甲');
     await page.keyboard.press('Enter');
     await page.keyboard.type('待办乙');
@@ -215,12 +214,41 @@ test.describe('文档编辑器（M68-02）', () => {
     await boxes.first().click();
     await expect(taskItems.first()).toHaveAttribute('data-checked', 'true');
 
+    // Tab / Shift+Tab 缩进反缩进；IME 组合输入中 Tab 不触发
     await taskItems.nth(1).locator('p').click();
     await page.keyboard.press('End');
-    await toolbar.getByRole('button', { name: DOCS_COPY.docsIndent, exact: true }).click();
-    await expect(pm.locator('li[data-item-type="task"] ul li[data-item-type="task"]')).toHaveCount(1);
-    await toolbar.getByRole('button', { name: DOCS_COPY.docsOutdent, exact: true }).click();
     await expect(pm.locator('li[data-item-type="task"] ul li[data-item-type="task"]')).toHaveCount(0);
+    await pm.evaluate((el) => {
+      el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    });
+    await page.keyboard.press('Tab');
+    await expect(pm.locator('li[data-item-type="task"] ul li[data-item-type="task"]')).toHaveCount(0);
+    await pm.evaluate((el) => {
+      el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+    });
+    await page.waitForTimeout(120);
+    await page.keyboard.press('Tab');
+    await expect(pm.locator('li[data-item-type="task"] ul li[data-item-type="task"]')).toHaveCount(1);
+    await page.keyboard.press('Shift+Tab');
+    await expect(pm.locator('li[data-item-type="task"] ul li[data-item-type="task"]')).toHaveCount(0);
+
+    // 顶栏查找与更多菜单可用
+    await page.locator('.docs-toolbar').getByRole('button', { name: DOCS_COPY.docsFindPlaceholder, exact: true }).click();
+    await expect(page.locator('.docs-find-bar')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.locator('.docs-toolbar').getByRole('button', { name: DOCS_COPY.docsMoreMenu, exact: true }).click();
+    const more = page.getByRole('menu', { name: DOCS_COPY.docsMoreMenu });
+    for (const label of [
+      DOCS_COPY.docsFocusMode,
+      DOCS_COPY.docsTypewriter,
+      DOCS_COPY.docsShortcuts,
+      DOCS_COPY.docsTreeCopyLink,
+      DOCS_COPY.docsTreeMove,
+      DOCS_COPY.docsDelete,
+    ]) {
+      await expect(more.locator('.docs-menu-item').filter({ hasText: label }).first()).toBeVisible();
+    }
+    await page.keyboard.press('Escape');
 
     await page.waitForTimeout(700);
     await page.keyboard.press('Meta+Enter');
@@ -229,6 +257,26 @@ test.describe('文档编辑器（M68-02）', () => {
     await expect(paper.locator('del')).toContainText('划掉这段');
     await expect(paper.locator('.docs-task-item')).toHaveCount(2);
     await expect(paper.locator('.docs-task-item input').first()).toBeChecked();
+  });
+
+  test('编辑态顶栏与选区浮条在 1440 / 390 没有 serious / critical 无障碍违规', async ({ page }) => {
+    await waitReady(page);
+    await openNewDoc(page, '无障碍');
+    await page.getByRole('button', { name: DOCS_COPY.docsEdit, exact: true }).click();
+    const pm = page.locator('.ProseMirror');
+    await pm.click();
+    await page.keyboard.type('选区文字');
+    await page.keyboard.press('Shift+Home');
+    await expect(page.locator('.docs-selection-toolbar')).toBeVisible();
+    const scan = async () => {
+      const result = await new AxeBuilder({ page }).analyze();
+      const bad = result.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      return bad.map((v) => `${v.id}: ${v.help}`);
+    };
+    expect(await scan()).toEqual([]);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(300);
+    expect(await scan()).toEqual([]);
   });
 
   test('标题输入框粘贴带格式的剪贴板文本只写入标题、不落进正文，标题内容可复制', async ({ page, context }) => {
@@ -281,14 +329,14 @@ test.describe('文档编辑器（M68-02）', () => {
     await expect(page.getByRole('heading', { name: '生活黑客' })).toBeVisible();
   });
 
-  test('编辑面板插入表格：正文生成 3×3 表格，保存后阅读态渲染为可横向滚动表格', async ({ page }) => {
+  test('斜杠菜单插入表格：正文生成 3×3 表格，保存后阅读态渲染为可横向滚动表格', async ({ page }) => {
     await waitReady(page);
     await openNewDoc(page, '表格插入');
     await page.getByRole('button', { name: DOCS_COPY.docsEdit, exact: true }).click();
     const pm = page.locator('.ProseMirror');
-    const toolbar = page.locator('.docs-editor-toolbar');
     await pm.click();
-    await toolbar.getByRole('button', { name: DOCS_COPY.docsInsertTable, exact: true }).click();
+    await page.keyboard.type('/表格');
+    await page.locator('.docs-slash-menu').getByRole('option', { name: DOCS_COPY.docsSlashTable }).click();
     await expect(pm.locator('table')).toHaveCount(1);
     await expect(pm.locator('th')).toHaveCount(3);
     await expect(pm.locator('td')).toHaveCount(6);

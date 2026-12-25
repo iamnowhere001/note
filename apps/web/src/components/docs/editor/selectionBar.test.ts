@@ -1,0 +1,37 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { EditorView } from '@milkdown/kit/prose/view';
+import { DOCS_COPY } from '../../../design/docsCopy.ts';
+import { computeSelectionBar, SELECTION_BAR_HALF, SELECTION_STYLE_OPTIONS } from './selectionBar.ts';
+
+describe('选区浮条文本样式与定位（M88-02）', () => {
+  it('样式下拉含正文与 H1–H5，取值与块命令一致且文案来自 docsCopy', () => {
+    expect(SELECTION_STYLE_OPTIONS).toEqual([
+      { value: 'paragraph', label: DOCS_COPY.docsToolbarParagraph },
+      { value: 'h1', label: DOCS_COPY.docsSlashHeading1 },
+      { value: 'h2', label: DOCS_COPY.docsSlashHeading2 },
+      { value: 'h3', label: DOCS_COPY.docsSlashHeading3 },
+      { value: 'h4', label: DOCS_COPY.docsSlashHeading4 },
+      { value: 'h5', label: DOCS_COPY.docsSlashHeading5 },
+    ]);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('窄屏 390 下把浮条 x 夹在视口内不溢出，空选区返回 null', () => {
+    vi.stubGlobal('window', { innerWidth: 390, innerHeight: 844 });
+    const view = {
+      state: {
+        selection: { from: 0, to: 1, empty: false },
+        doc: { resolve: () => ({ parent: { type: { name: 'paragraph' } } }) },
+      },
+      coordsAtPos: () => ({ left: 4, top: 120, bottom: 144, right: 8 }),
+    } as unknown as EditorView;
+    const pos = computeSelectionBar(view, { from: 0, to: 1, empty: false }, false);
+    expect(pos).not.toBeNull();
+    expect(pos!.x).toBeGreaterThanOrEqual(SELECTION_BAR_HALF);
+    expect(pos!.x + SELECTION_BAR_HALF).toBeLessThanOrEqual(390);
+    expect(computeSelectionBar(view, { from: 0, to: 1, empty: true }, false)).toBeNull();
+  });
+});
