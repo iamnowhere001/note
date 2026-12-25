@@ -4,7 +4,7 @@ interface IconProps {
   className?: string;
 }
 
-function base(size: number) {
+export function base(size: number) {
   return {
     width: size,
     height: size,
