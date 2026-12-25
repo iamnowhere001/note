@@ -119,12 +119,12 @@ export const LEARN_COPY = {
   foundationQuestionsSub: '读后面的工具之前，先拿这六问问一次自己。',
   foundationClose: '地基不是背下来的，是拿来对齐的。哪一块卡住了，就点回它的原文。',
   foundationAllStones: '六块基石',
-  sectionDeepTag: '深读',
-  sectionDeepOpen: '打开深读',
-  sectionDeepDesc: '把这一板块各讲接成一张图',
+  sectionDeepRowTitle: '板块脉络',
+  sectionDeepOpen: '看脉络',
+  sectionDeepDesc: '把各讲接成一张图',
   sectionDeepSkeletonLabel: '板块骨架',
   sectionDeepSkeletonCaption: '从上往下一层一层看：点一格，展开那一讲在骨架里的位置。',
-  sectionDeepReadingLabel: '按层深读',
+  sectionDeepReadingLabel: '按层读法',
   sectionDeepGroundsTitle: '踩在哪些地基上',
   sectionDeepGroundsSub: '回到 01 基本世界观的地基页，看这几块基石在这一板块里托住了什么。',
   sectionDeepBridgesTitle: '和别的板块怎么接',
@@ -268,17 +268,17 @@ export function foundationSectionLabel(ordinal: string, name: string): string {
   return `${ordinal} ${name}`;
 }
 
-/** 板块深读页眉标：`02 成长战略 · 深读` */
+/** 板块脉络页眉标：`02 成长战略 · 脉络` */
 export function sectionDeepKicker(ordinal: string, name: string): string {
-  return `${ordinal} ${name} · 深读`;
+  return `${ordinal} ${name} · 脉络`;
 }
 
-/** 首页内嵌深读子类目名：`成长战略 · 深读` */
+/** 板块互接 chip：`成长战略 · 脉络` */
 export function sectionDeepTitle(name: string): string {
-  return `${name} · 深读`;
+  return `${name} · 脉络`;
 }
 
-/** 深读子类目说明：`15 讲 · 一张图` */
+/** 板块脉络说明：`15 讲 · 一张图` */
 export function sectionDeepCount(count: number): string {
   return `${count} 讲 · 一张图`;
 }

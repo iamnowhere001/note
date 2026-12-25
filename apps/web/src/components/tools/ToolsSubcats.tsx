@@ -1,4 +1,4 @@
-/** 思维工具首页的行与子类目：讲次行、内嵌「学习 · 九讲」、01「基本世界观 · 地基」与 02–09 各板块的「深读」子类目。
+/** 思维工具首页的行与子类目：讲次行、内嵌「学习 · 九讲」、01「基本世界观 · 地基」与 02–09 各板块的「板块脉络」折叠行。
  *  从 ToolsHome 拆出，保持首页组件在 400 行内（M96-03）。 */
 import { COPY, learnMinutes } from '../../design/copy.ts';
 import { CHAPTERS, lessonsByChapter } from '../../domain/learn/lessons.ts';
@@ -126,7 +126,7 @@ export function FoundationSubcategory({ onOpenFoundation }: { onOpenFoundation: 
   );
 }
 
-/** 02–09 各板块内嵌的「深读」子类目：打开深读页 + 按层列出讲次（每行右侧是它在骨架里的职能）。 */
+/** 02–09 各板块内嵌的「板块脉络」展开区：按层列出讲次（每行右侧是它在骨架里的职能）；进图入口在折叠行右侧。 */
 export function DeepSubcategory({
   sectionId,
   onOpenAtlas,
@@ -139,11 +139,6 @@ export function DeepSubcategory({
   const byId = new Map(atlas.tools.map((tool) => [tool.toolId, tool]));
   return (
     <li className="tools-subcat">
-      <div className="fd-subcat-tools">
-        <button type="button" className="btn-text btn-sm" onClick={() => onOpenAtlas(sectionId)}>
-          {COPY.sectionDeepOpen} →
-        </button>
-      </div>
       <div className="fd-chapters sa-subcat-groups">
         {atlas.groups.map((group) => (
           <div key={group.key} className="fd-chapter">
@@ -178,28 +173,44 @@ export function DeepSubcategory({
   );
 }
 
-/** 首页折叠行（深读 / 地基 / 九讲共用）：只出现一次标签、标题与说明，折叠状态由父组件持有 */
+/** 首页折叠行（地基 / 九讲 / 板块脉络共用）：标签、标题与说明只出现一次；可选的右侧直达链接与折叠按钮并排，折叠时也能一步进图 */
 export function SubcatToggle({
   open,
   tag,
   title,
   desc,
+  action,
   onToggle,
 }: {
   open: boolean;
-  tag: string;
+  tag?: string;
   title: string;
   desc: string;
+  action?: { href: string; label: string; onOpen: () => void };
   onToggle: () => void;
 }) {
   return (
     <li className="tools-subcat-toggle">
-      <button type="button" className="tools-subcat-toggle-btn" aria-expanded={open} onClick={onToggle}>
-        <IconChevron size={12} className={open ? 'is-open' : undefined} />
-        <span className="tools-subcat-tag">{tag}</span>
-        <span className="tools-subcat-title">{title}</span>
-        <span className="tools-subcat-desc">{desc}</span>
-      </button>
+      <div className="tools-subcat-toggle-row">
+        <button type="button" className="tools-subcat-toggle-btn" aria-expanded={open} onClick={onToggle}>
+          <IconChevron size={12} className={open ? 'is-open' : undefined} />
+          {tag ? <span className="tools-subcat-tag">{tag}</span> : null}
+          <span className="tools-subcat-title">{title}</span>
+          <span className="tools-subcat-desc">{desc}</span>
+        </button>
+        {action ? (
+          <a
+            className="btn btn-text btn-sm tools-subcat-go"
+            href={action.href}
+            onClick={(e) => {
+              e.preventDefault();
+              action.onOpen();
+            }}
+          >
+            {action.label} →
+          </a>
+        ) : null}
+      </div>
     </li>
   );
 }

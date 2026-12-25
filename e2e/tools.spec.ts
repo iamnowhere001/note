@@ -228,26 +228,31 @@ test.describe('思维工具（原探索利用）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('板块深读 02/03：内嵌子类目、骨架与按层折叠读法、地基/板块接线、自检，深链回原文且各讲只留正文', async ({ page }) => {
+  test('板块脉络 02/03：内嵌折叠行、骨架与按层折叠读法、地基/板块接线、自检，深链回原文且各讲只留正文', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
     await page.getByRole('button', { name: COPY.navLearn, exact: true }).click();
     await expect(page).toHaveURL(/#\/learn$/);
 
-    // 点开 02 成长战略卡片：内嵌可折叠的「成长战略 · 深读」子类目（默认收起）
+    // 点开 02 成长战略卡片：内嵌可折叠的「板块脉络」行（默认收起），同一行只出现一次词与一次说明
     await page.locator('.tools-group-head').filter({ has: page.locator('.tools-card-name', { hasText: '成长战略' }) }).click();
-    const deepToggle = page.locator('.tools-subcat-toggle-btn').filter({ hasText: '成长战略 · 深读' });
+    const deepToggle = page.locator('.tools-subcat-toggle-btn').filter({ hasText: '板块脉络' });
     await expect(deepToggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(deepToggle).toContainText('把各讲接成一张图');
+    await expect(deepToggle).not.toContainText('成长战略');
     await expect(page.locator('.sa-subcat-row')).toHaveCount(0);
+    const growthGo = page.locator('.tools-subcat-go').filter({ hasText: COPY.sectionDeepOpen });
+    await expect(growthGo).toHaveAttribute('href', '#/learn/deep/growth');
     await deepToggle.click();
     await expect(deepToggle).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator('.sa-subcat-row')).toHaveCount(15);
     await expect(page.locator('.sa-subcat-row[href="#/learn/deep/growth/017"]')).toContainText('情绪底座');
+    await expect(page.locator('.tools-subcat button')).toHaveCount(0);
 
-    // 打开深读页：骨架四层 + 15 讲芯片，默认全部收起
-    const growthSubcat = page.locator('.tools-subcat').filter({ has: page.locator('.sa-subcat-row') });
-    await growthSubcat.getByRole('button', { name: COPY.sectionDeepOpen }).click();
+    // 折叠行右侧「看脉络 →」直达脉络页：眉标 · 板块脉络、骨架四层 + 15 讲芯片，默认全部收起
+    await growthGo.click();
     await expect(page).toHaveURL(/#\/learn\/deep\/growth$/);
+    await expect(page.locator('.fd-kicker')).toHaveText('02 成长战略 · 脉络');
     await expect(page.locator('.fd-title')).toContainText('成长战略：');
     await expect(page.locator('.sa-layer')).toHaveCount(4);
     await expect(page.locator('.sa-chip')).toHaveCount(15);
@@ -277,7 +282,7 @@ test.describe('思维工具（原探索利用）', () => {
     await expect(page.locator('.tools-reader-title')).toHaveText('非遍历性');
     await expect(page.locator('.tools-reader .docs-image-el')).toHaveCount(0);
 
-    // 接线：踩在 4 块地基上、接 3 个板块；点地基 chip 进地基页定位 006，点板块 chip 进决策判断深读
+    // 接线：踩在 4 块地基上、接 3 个板块；点地基 chip 进地基页定位 006，点板块 chip 进决策判断脉络
     await page.evaluate(() => {
       location.hash = '#/learn/deep/growth';
     });
@@ -290,7 +295,7 @@ test.describe('思维工具（原探索利用）', () => {
       location.hash = '#/learn/deep/growth';
     });
     await expect(page.locator('.fd-title')).toContainText('成长战略：');
-    await page.locator('.sa-wire-row .fd-chip', { hasText: '决策判断 · 深读' }).click();
+    await page.locator('.sa-wire-row .fd-chip', { hasText: '决策判断 · 脉络' }).click();
     await expect(page).toHaveURL(/#\/learn\/deep\/decision$/);
     await expect(page.locator('.fd-title')).toContainText('决策判断：');
 
@@ -301,23 +306,23 @@ test.describe('思维工具（原探索利用）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('板块深读 04–06：学习教育 / 赚钱逻辑 / 参与者子类目、骨架与读法、接线与自检，深链回原文且各讲只留正文', async ({ page }) => {
+  test('板块脉络 04–06：学习教育 / 赚钱逻辑 / 参与者折叠行、骨架与读法、接线与自检，深链回原文且各讲只留正文', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
     await page.getByRole('button', { name: COPY.navLearn, exact: true }).click();
     await expect(page).toHaveURL(/#\/learn$/);
 
-    // 点开 04 学习教育卡片：内嵌可折叠的深读子类目（默认收起，展开 10 行）
+    // 点开 04 学习教育卡片：内嵌可折叠的「板块脉络」行（默认收起，展开 10 行）
     await page.locator('.tools-group-head').filter({ has: page.locator('.tools-card-name', { hasText: '学习教育' }) }).click();
-    const learningToggle = page.locator('.tools-subcat-toggle-btn').filter({ hasText: '学习教育 · 深读' });
+    const learningToggle = page.locator('.tools-subcat-toggle-btn').filter({ hasText: '板块脉络' });
     await expect(learningToggle).toHaveAttribute('aria-expanded', 'false');
     await learningToggle.click();
     await expect(learningToggle).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator('.sa-subcat-row[href="#/learn/deep/learning/038"]')).toContainText('认知负荷理论');
     await expect(page.locator('.sa-subcat-row[href^="#/learn/deep/learning/"]')).toHaveCount(10);
-    const learningSubcat = page.locator('.tools-subcat').filter({ has: page.locator('.sa-subcat-row[href="#/learn/deep/learning/038"]') });
-    await learningSubcat.getByRole('button', { name: COPY.sectionDeepOpen }).click();
+    await page.locator('.tools-subcat-go').filter({ hasText: COPY.sectionDeepOpen }).click();
     await expect(page).toHaveURL(/#\/learn\/deep\/learning$/);
+    await expect(page.locator('.fd-kicker')).toHaveText('04 学习教育 · 脉络');
     await expect(page.locator('.fd-title')).toContainText('学习教育：');
     await expect(page.locator('.sa-layer')).toHaveCount(4);
     await expect(page.locator('.sa-chip')).toHaveCount(10);
@@ -350,7 +355,7 @@ test.describe('思维工具（原探索利用）', () => {
     await expect(page.locator('.fd-title')).toContainText('参与者：');
     await expect(page.locator('.sa-chip')).toHaveCount(14);
     await expect(page.locator('.sa-wire-row')).toHaveCount(5);
-    await expect(page.locator('.sa-wire-row .fd-chip', { hasText: '赚钱逻辑 · 深读' })).toBeVisible();
+    await expect(page.locator('.sa-wire-row .fd-chip', { hasText: '赚钱逻辑 · 脉络' })).toBeVisible();
     await expect(page.locator('#sa-card-064 .fd-stone-name')).toHaveText('软预算约束');
     await page.locator('#sa-card-064 .fd-stone-actions button').click();
     await expect(page).toHaveURL(/#\/learn\/064$/);
@@ -365,25 +370,28 @@ test.describe('思维工具（原探索利用）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('板块深读 07–09：领导者 / 演化者 / 高观点与八大深读齐活，深链回原文、板块互接显示中文名', async ({ page }) => {
+  test('板块脉络 07–09：领导者 / 演化者 / 高观点与八大脉络齐活，深链回原文、板块互接显示中文名', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
     await page.getByRole('button', { name: COPY.navLearn, exact: true }).click();
     await expect(page).toHaveURL(/#\/learn$/);
 
-    // 首页 02–09 八个板块点开后各有一个默认收起的深读子类目
-    for (const [section, label] of [
-      ['成长战略', '成长战略 · 深读'],
-      ['决策判断', '决策判断 · 深读'],
-      ['学习教育', '学习教育 · 深读'],
-      ['赚钱逻辑', '赚钱逻辑 · 深读'],
-      ['参与者', '参与者 · 深读'],
-      ['领导者', '领导者 · 深读'],
-      ['演化者', '演化者 · 深读'],
-      ['高观点', '高观点 · 深读'],
+    // 首页 02–09 八个板块点开后各有一行默认收起的「板块脉络」，右侧「看脉络 →」直达该板块脉络页
+    for (const [section, sectionId] of [
+      ['成长战略', 'growth'],
+      ['决策判断', 'decision'],
+      ['学习教育', 'learning'],
+      ['赚钱逻辑', 'money'],
+      ['参与者', 'society'],
+      ['领导者', 'leader'],
+      ['演化者', 'evolution'],
+      ['高观点', 'meta'],
     ]) {
       await page.locator('.tools-group-head').filter({ has: page.locator('.tools-card-name', { hasText: section }) }).click();
-      await expect(page.locator('.tools-subcat-toggle-btn').filter({ hasText: label })).toHaveAttribute('aria-expanded', 'false');
+      const toggle = page.locator('.tools-subcat-toggle-btn').filter({ hasText: '板块脉络' });
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(toggle).toContainText('把各讲接成一张图');
+      await expect(page.locator('.tools-subcat-go')).toHaveAttribute('href', `#/learn/deep/${sectionId}`);
     }
 
     // 07 领导者：10 讲、四层骨架；深链 077「指挥官意图」默认展开并去读原文
@@ -391,6 +399,7 @@ test.describe('思维工具（原探索利用）', () => {
       location.hash = '#/learn/deep/leader/077';
     });
     await expect(page.locator('.fd-title')).toContainText('领导者：');
+    await expect(page.locator('.fd-kicker')).toHaveText('07 领导者 · 脉络');
     await expect(page.locator('.sa-layer')).toHaveCount(4);
     await expect(page.locator('.sa-chip')).toHaveCount(10);
     await expect(page.locator('#sa-card-077 .fd-stone-name')).toHaveText('指挥官意图');
@@ -401,11 +410,14 @@ test.describe('思维工具（原探索利用）', () => {
     await expect(page.locator('.tools-reader .docs-image-el')).toHaveCount(0);
     await expect(page.locator('.tools-reader .docs-body')).not.toContainText('问答与留言');
 
-    // 08 演化者：8 讲、三层骨架；深链 084「邻近可能」回原文
+    // 08 演化者：8 讲、三层骨架；眉标与引文署名都叫「脉络」；深链 084「邻近可能」回原文
     await page.evaluate(() => {
       location.hash = '#/learn/deep/evolution/084';
     });
     await expect(page.locator('.fd-title')).toContainText('演化者：');
+    await expect(page.locator('.fd-kicker')).toHaveText('08 演化者 · 脉络');
+    await expect(page.locator('.fd-quote cite')).toHaveText('——08 演化者 · 脉络');
+    await expect(page.locator('.sa-reading')).toHaveAttribute('aria-label', '按层读法');
     await expect(page.locator('.sa-layer')).toHaveCount(3);
     await expect(page.locator('.sa-chip')).toHaveCount(8);
     await expect(page.locator('#sa-card-084 .fd-stone-name')).toHaveText('邻近可能');
@@ -419,7 +431,7 @@ test.describe('思维工具（原探索利用）', () => {
     });
     await expect(page.locator('.fd-title')).toContainText('高观点：');
     await expect(page.locator('.sa-chip')).toHaveCount(10);
-    await expect(page.locator('.sa-wire-row .fd-chip', { hasText: '学习教育 · 深读' })).toBeVisible();
+    await expect(page.locator('.sa-wire-row .fd-chip', { hasText: '学习教育 · 脉络' })).toBeVisible();
     await expect(page.locator('#sa-card-097 .fd-stone-name')).toHaveText('内部优化器');
     await page.locator('#sa-card-097 .fd-stone-actions button').click();
     await expect(page).toHaveURL(/#\/learn\/097$/);
@@ -434,7 +446,7 @@ test.describe('思维工具（原探索利用）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('思维工具首页、阅读页、地基页、板块深读与九讲地图没有 serious / critical 无障碍违规（含深色）', async ({ page }) => {
+  test('思维工具首页、阅读页、地基页、板块脉络与九讲地图没有 serious / critical 无障碍违规（含深色）', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
     await page.evaluate(() => {
@@ -491,7 +503,7 @@ test.describe('思维工具（原探索利用）', () => {
     await page.waitForTimeout(300);
     expect((await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 
-    // 板块深读页（深色主题下，展开一讲；02 与 06 各检查一次）
+    // 板块脉络页（深色主题下，展开一讲；02 与 06 各检查一次）
     await page.evaluate(() => {
       location.hash = '#/learn/deep/growth/009';
     });

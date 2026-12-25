@@ -1,7 +1,7 @@
 /** 思维工具首页（M97-01，对齐知识库总览）：画布页头 + 书签式续读 + 卷首/尾声紧凑条 +
  *  「全部板块 9」网格/列表切换 + 三列板块卡片（网格在网格下展开整行面板，列表在行下原地展开）。 */
 import { useEffect, useState } from 'react';
-import { COPY, learnMinutes, sectionDeepTitle, toolsStats } from '../../design/copy.ts';
+import { COPY, learnMinutes, toolsStats } from '../../design/copy.ts';
 import type { LearnProgress } from '../../domain/learn/progress.ts';
 import {
   readToolsCollapsed,
@@ -10,7 +10,7 @@ import {
   writeToolsViewMode,
   type ToolsViewMode,
 } from '../../domain/tools/prefs.ts';
-import { sectionAtlasOf } from '../../domain/tools/sectionAtlas.ts';
+import { sectionAtlasOf, sectionAtlasHash } from '../../domain/tools/sectionAtlas.ts';
 import { epilogueRef, nextToolToRead, prefaceRef, toolReadCount, toolTotals } from '../../domain/tools/tools.ts';
 import type { ToolsCatalog, ToolSection } from '../../domain/tools/types.ts';
 import { IconArrowRight, IconBook, IconInfo, IconShuffle } from '../icons/Icon.tsx';
@@ -164,9 +164,13 @@ export function ToolsHome({
           <>
             <SubcatToggle
               open={deepOpen.has(section.id)}
-              tag={COPY.sectionDeepTag}
-              title={sectionDeepTitle(section.name)}
+              title={COPY.sectionDeepRowTitle}
               desc={COPY.sectionDeepDesc}
+              action={{
+                href: sectionAtlasHash(section.id),
+                label: COPY.sectionDeepOpen,
+                onOpen: () => onOpenAtlas(section.id),
+              }}
               onToggle={() => toggleDeep(section.id)}
             />
             {deepOpen.has(section.id) ? (
