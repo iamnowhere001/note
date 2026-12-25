@@ -20,6 +20,7 @@ import { StatsMonthlyPanel } from '../components/stats/StatsMonthlyPanel.tsx';
 import { StatsRecallSection } from '../components/stats/StatsRecallSection.tsx';
 import { StatsRhythmPanel } from '../components/stats/StatsRhythmPanel.tsx';
 import { StatsFormPanels } from '../components/stats/StatsFormPanels.tsx';
+import { DeferMount } from '../components/ui/DeferMount.tsx';
 import '../styles/views.css';
 import '../styles/stats.css';
 import '../styles/page.css';
@@ -174,6 +175,7 @@ export function StatsView({
       {overview.total > 0 && (
         <>
           <section id="stats-sec-time" className="stats-chapter" aria-label={STATS_NAV_COPY.tocTime}>
+            <DeferMount minHeight={1040}>
             <StatsMonthlyPanel notes={notes} now={dayNow} onDate={onDate} />
             <section id="stats-year-heat" className="panel stats-heat-panel" aria-label={COPY.statsHeatmap}>
               <div className="stats-panel-head !mb-0">
@@ -193,13 +195,17 @@ export function StatsView({
                 <span>{COPY.heatHigh}</span>
               </div>
             </section>
+            </DeferMount>
           </section>
 
           <section id="stats-sec-rhythm" className="stats-chapter" aria-label={STATS_NAV_COPY.tocRhythm}>
-            <StatsRhythmPanel hours={hours} weekdays={weekdays} matrix={matrix} rhythm={rhythm} />
+            <DeferMount minHeight={820}>
+              <StatsRhythmPanel hours={hours} weekdays={weekdays} matrix={matrix} rhythm={rhythm} />
+            </DeferMount>
           </section>
 
           <section id="stats-sec-theme" className="stats-chapter" aria-label={STATS_NAV_COPY.tocTheme}>
+            <DeferMount minHeight={980}>
             <StatsFormPanels
               lengths={lengths}
               total={overview.total}
@@ -211,6 +217,7 @@ export function StatsView({
               <StatsRecallSection now={dayNow} />
             </div>
             <p className="stats-footnote tabular">{COPY.statsLocalNote}</p>
+            </DeferMount>
           </section>
         </>
       )}
