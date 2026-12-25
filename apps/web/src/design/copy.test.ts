@@ -23,6 +23,13 @@ import {
   learnCheckReadFirst,
   learnCheckTakenAt,
   learnDotsAria,
+  foundationGroupLine,
+  sectionDeepCount,
+  sectionDeepKicker,
+  sectionDeepLayerNo,
+  sectionDeepTitle,
+  foundationReadLabel,
+  foundationSectionLabel,
   learnKicker,
   learnLessonMeta,
   learnMinutes,
@@ -31,6 +38,12 @@ import {
   learnProgressSummary,
   learnReadMeta,
   placeholderAt,
+  toolDocMeta,
+  toolKicker,
+  toolsGroupCount,
+  toolsRelatedBack,
+  toolsStats,
+  toolsWriteHint,
   updateBytesLabel,
   updateDownloadingBadge,
   updateDownloadingTitle,
@@ -587,8 +600,8 @@ describe('原图查看器文案', () => {
 
 describe('学习模块文案模板', () => {
   it('进度、讲次、练习时长与体检文案说人话', () => {
-    expect(COPY.navLearn).toBe('探索利用');
-    expect(COPY.learnCoverTitle).toBe('学习');
+    expect(COPY.navLearn).toBe('思维工具');
+    expect(COPY.learnCoverTitle).toBe('学习 · 九讲');
     expect(COPY.learnQuote).toBe('我们塑造了工具，工具也塑造了我们。');
     expect(learnReadMeta(2, 9)).toBe('已读 2 / 9');
     expect(learnPracticeMeta(1, 9)).toBe('练过 1 / 9');
@@ -605,6 +618,14 @@ describe('学习模块文案模板', () => {
     expect(learnCheckTakenAt('12月22日 11:30')).toBe('测于 12月22日 11:30');
     expect(learnCheckQuestionMeta(3, '复习时，你更常怎么做？')).toBe('第 3 题 · 复习时，你更常怎么做？');
     expect(learnCheckReadFirst('自主支持')).toBe('先读 · 自主支持');
+    expect(toolsStats(9, 99, 3)).toBe('9 个板块 · 99 个工具 · 已读 3 / 99');
+    expect(toolsGroupCount(6)).toBe('6 个工具');
+    expect(toolKicker({ kind: 'tool', no: 38, sectionOrdinal: '04', sectionName: '学习教育' })).toBe('04 学习教育 · 第 38 讲');
+    expect(toolKicker({ kind: 'preface', no: 0, sectionOrdinal: '卷首', sectionName: '发刊词' })).toBe('卷首 · 发刊词');
+    expect(toolKicker({ kind: 'epilogue', no: 100, sectionOrdinal: '卷尾', sectionName: '尾声' })).toBe('卷尾 · 尾声');
+    expect(toolDocMeta(16, 6200)).toBe('约 16 分钟 · 约 6,200 字');
+    expect(toolsWriteHint('思维工具/学习教育')).toBe('会加上「#思维工具/学习教育」标签；默认 7 天后进入每日回顾候选。');
+    expect(toolsRelatedBack('认知负荷理论')).toBe('回到《认知负荷理论》');
     expect(
       learnCheckLastSummary([
         { label: '看透机制', percent: 33 },
@@ -612,6 +633,27 @@ describe('学习模块文案模板', () => {
         { label: '用对方法', percent: 56 },
       ]),
     ).toBe('上次画像：看透机制 33% · 选对内容 44% · 用对方法 56%');
+  });
+
+  it('基本世界观 · 地基：子类目、剖面与托举标签说人话', () => {
+    expect(COPY.foundationTag).toBe('地基');
+    expect(COPY.foundationTitle).toBe('基本世界观 · 地基');
+    expect(COPY.foundationDesc).toBe('六条世界观如何搭成思维工具的地基');
+    expect(COPY.foundationOpen).toBe('打开地基图');
+    expect(COPY.foundationReadOriginal).toBe('去读原文');
+    expect(foundationGroupLine('一条第一性原理', '所有推演从这里出发')).toBe('一条第一性原理 · 所有推演从这里出发');
+    expect(foundationReadLabel('001', '叙事')).toBe('001 叙事');
+    expect(foundationSectionLabel('02', '成长战略')).toBe('02 成长战略');
+    expect(COPY.sectionDeepTag).toBe('深读');
+    expect(COPY.sectionDeepOpen).toBe('打开深读');
+    expect(COPY.sectionDeepDesc).toBe('把这一板块各讲接成一张图');
+    expect(COPY.sectionDeepSkeletonLabel).toBe('板块骨架');
+    expect(COPY.sectionDeepReadingLabel).toBe('按层深读');
+    expect(COPY.sectionDeepQuestionsTitle).toBe('板块自检');
+    expect(sectionDeepKicker('02', '成长战略')).toBe('02 成长战略 · 深读');
+    expect(sectionDeepTitle('成长战略')).toBe('成长战略 · 深读');
+    expect(sectionDeepCount(15)).toBe('15 讲 · 一张图');
+    expect(sectionDeepLayerNo(0)).toBe('第 1 层');
   });
 
   it('主页面细节文案：字数带单位、快捷键随平台、回到顶部与拖图提示', () => {

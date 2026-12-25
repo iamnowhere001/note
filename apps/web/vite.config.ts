@@ -93,6 +93,8 @@ function pwaAssets(): Plugin {
         for (const entry of readdirSync(dir, { withFileTypes: true })) {
           const childRel = rel ? `${rel}/${entry.name}` : entry.name;
           if (entry.isDirectory()) {
+            // 思维工具静态内容（/tools 目录）不进安装预缓存，首次打开时由 Service Worker 运行时缓存
+            if (rel === '' && entry.name === 'tools') continue;
             walk(join(dir, entry.name), childRel);
           } else if (!(rel === '' && skip.has(entry.name))) {
             assets.push(`/${childRel}`);

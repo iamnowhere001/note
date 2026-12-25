@@ -41,7 +41,7 @@ export const RECALL_KICKERS = {
   weekly: '每周盘点',
   random: '探索漫步',
   map: '认知鸟瞰',
-  learn: '学与用',
+  learn: '思维工具',
   stats: '记录度量',
 } as const;
 

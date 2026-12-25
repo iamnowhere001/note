@@ -1,8 +1,8 @@
 /** 学习模块界面文案：并入 copy.ts 的 COPY（COPY 仍是界面文案唯一出口；拆文件只为守住单文件 ≤ 600 行）。 */
 
 export const LEARN_COPY = {
-  navLearn: '探索利用',
-  learnCoverTitle: '学习',
+  navLearn: '思维工具',
+  learnCoverTitle: '学习 · 九讲',
   learnQuote: '我们塑造了工具，工具也塑造了我们。',
   learnStart: '从第一讲开始',
   learnContinue: '继续读',
@@ -56,6 +56,74 @@ export const LEARN_COPY = {
   learnCheckRecommendedTitle: '接下来，先读这三讲',
   learnCheckAgain: '再测一次',
   learnCheckBackMap: '回到学习地图',
+  toolsTitle: '思维工具',
+  toolsTagDefault: '思维工具',
+  toolsQuote: '世界奖赏用对工具的人。',
+  toolsDesc: '现代精英的思维武器库：9 个板块、99 个工具，把看世界、做判断、学东西的方法装进你的笔记里。',
+  toolsStatsInfoLabel: '收录范围与统计口径',
+  toolsStatsInfo: '收录《现代思维工具 100 讲》九大板块全部 99 讲，另有发刊词与尾声。已读按本机标记统计，不参与同步。',
+  toolsContinue: '继续读',
+  toolsRandom: '随机一个',
+  toolsSectionAria: '思维工具板块目录',
+  toolsNineTag: '子类目',
+  toolsNineTitle: '学习 · 九讲',
+  toolsNineDesc: '三问罗盘、九讲讲义与学习体检',
+  toolsNineMap: '九讲地图与学习体检',
+  toolsExtraTag: '延伸',
+  toolsPrefaceTag: '卷首',
+  toolsEpilogueTag: '尾声',
+  toolsRelatedTitle: '延伸阅读',
+  toolsRelatedSub: '这一讲背后的拓展笔记，读完再回来。',
+  toolsBridgeSub: '带着这个工具，回看你写过的笔记。',
+  toolsWritePrompt: '读完这一讲，你最想把它用在哪件事上？写一句你想记住的话。',
+  toolsLoading: '正在翻开…',
+  toolsLoadError: '这一页没有取到。',
+  toolsRetry: '再试一次',
+  toolsNotFound: '没有找到这一篇。',
+  toolsBackHome: '回到思维工具',
+  toolsPrev: '上一篇',
+  toolsNext: '下一篇',
+  toolsFinish: '读完，回到思维工具',
+  toolsAllDone: '思维工具读完了',
+  toolsNineNote: '九讲是「学习教育」板块的子类目：先读九讲打下学习的底子，再回到 100 讲的工具目录。',
+  foundationTag: '地基',
+  foundationTitle: '基本世界观 · 地基',
+  foundationDesc: '六条世界观如何搭成思维工具的地基',
+  foundationOpen: '打开地基图',
+  foundationKicker: '01 基本世界观 · 地基',
+  foundationLead:
+    '这六讲不是六个工具，而是所有工具脚下的那块地。后面的 93 讲，都从这六条设定里长出来：先站稳，再看远。',
+  foundationQuote: '先有世界观，才能谈方法论。',
+  foundationQuoteNote: '——《现代思维工具课》发刊词',
+  foundationStructureLabel: '地基剖面',
+  foundationRoofLabel: '上层建筑 · 02–09 板块的 93 个工具',
+  foundationGroundLabel: '地基层 · 001–006',
+  foundationStructureCaption: '先把六块基石站稳，再往上放工具。点一块基石，读它的深度解读。',
+  foundationReadingLabel: '六块基石深度解读',
+  foundationOverturnsLabel: '它推翻的默认',
+  foundationMisreadLabel: '容易读偏',
+  foundationLeverLabel: '怎么用',
+  foundationAskLabel: '自检一问',
+  foundationSupportsLabel: '站在它上面的板块',
+  foundationReadOriginal: '去读原文',
+  foundationMapTitle: '六块地基，托起八个板块',
+  foundationMapSub: '越往后的板块，越是同时踩着几块基石走路。',
+  foundationQuestionsTitle: '地基自检六问',
+  foundationQuestionsSub: '读后面的工具之前，先拿这六问问一次自己。',
+  foundationClose: '地基不是背下来的，是拿来对齐的。哪一块卡住了，就点回它的原文。',
+  foundationAllStones: '六块基石',
+  sectionDeepTag: '深读',
+  sectionDeepOpen: '打开深读',
+  sectionDeepDesc: '把这一板块各讲接成一张图',
+  sectionDeepSkeletonLabel: '板块骨架',
+  sectionDeepSkeletonCaption: '从上往下一层一层看：点一格，展开那一讲在骨架里的位置。',
+  sectionDeepReadingLabel: '按层深读',
+  sectionDeepGroundsTitle: '踩在哪些地基上',
+  sectionDeepGroundsSub: '回到 01 基本世界观的地基页，看这几块基石在这一板块里托住了什么。',
+  sectionDeepBridgesTitle: '和别的板块怎么接',
+  sectionDeepBridgesSub: '一个板块的出口，往往是另一个板块的入口。',
+  sectionDeepQuestionsTitle: '板块自检',
+  sectionDeepQuestionsSub: '不用背，卡住的时候回来问一问；点一行展开对应那一讲。',
 } as const;
 
 export function learnReadMeta(read: number, total: number): string {
@@ -130,4 +198,81 @@ export function learnCheckInsight(
   if (weakest.score >= 7) return '三问都已经成形，挑最想再往前走一步的一讲读。';
   if (best.score === weakest.score) return '三问走得一样稳，从推荐的第一讲开始读就好。';
   return `你已经有底子的是「${best.label}」，最值得先补的是「${weakest.label}」。`;
+}
+
+/** 首页统计行：`9 个板块 · 99 个工具 · 已读 3 / 99` */
+export function toolsStats(sections: number, tools: number, read: number): string {
+  return `${sections} 个板块 · ${tools} 个工具 · 已读 ${read} / ${tools}`;
+}
+
+/** 板块分组数量标签：`6 个工具` */
+export function toolsGroupCount(count: number): string {
+  return `${count} 个工具`;
+}
+
+/** 阅读页眉题：编号讲次 / 加餐 / 卷首卷尾统一格式 */
+export function toolKicker(ref: {
+  kind: 'preface' | 'tool' | 'extra' | 'epilogue';
+  no: number | null;
+  sectionOrdinal: string;
+  sectionName: string;
+}): string {
+  if (ref.kind === 'preface') return '卷首 · 发刊词';
+  if (ref.kind === 'epilogue') return '卷尾 · 尾声';
+  if (ref.kind === 'extra') return `${ref.sectionOrdinal} ${ref.sectionName} · 延伸阅读`;
+  return `${ref.sectionOrdinal} ${ref.sectionName} · 第 ${ref.no ?? 0} 讲`;
+}
+
+/** 阅读页元信息：`约 16 分钟 · 约 6,200 字` */
+export function toolDocMeta(minutes: number, chars: number): string {
+  return `约 ${minutes} 分钟 · 约 ${chars.toLocaleString('zh-CN')} 字`;
+}
+
+/** 写笔记提示：说明会自动附带的标签与回顾节奏 */
+export function toolsWriteHint(tag: string): string {
+  return `会加上「#${tag}」标签；默认 7 天后进入每日回顾候选。`;
+}
+
+export function toolsRelatedBack(parentTitle: string): string {
+  return `回到《${parentTitle}》`;
+}
+
+/** 地基结构标签：`一条第一性原理 · 所有推演从这里出发` */
+export function foundationGroupLine(label: string, hint: string): string {
+  return `${label} · ${hint}`;
+}
+
+/** 基石序号：`001` */
+export function foundationNo(toolId: string): string {
+  return toolId;
+}
+
+/** 原文入口：`读原文 · 001 叙事` */
+export function foundationReadLabel(toolId: string, name: string): string {
+  return `${toolId} ${name}`;
+}
+
+/** 板块托举标签：`02 成长战略` */
+export function foundationSectionLabel(ordinal: string, name: string): string {
+  return `${ordinal} ${name}`;
+}
+
+/** 板块深读页眉标：`02 成长战略 · 深读` */
+export function sectionDeepKicker(ordinal: string, name: string): string {
+  return `${ordinal} ${name} · 深读`;
+}
+
+/** 首页内嵌深读子类目名：`成长战略 · 深读` */
+export function sectionDeepTitle(name: string): string {
+  return `${name} · 深读`;
+}
+
+/** 深读子类目说明：`15 讲 · 一张图` */
+export function sectionDeepCount(count: number): string {
+  return `${count} 讲 · 一张图`;
+}
+
+/** 板块骨架层号：`第 1 层` */
+export function sectionDeepLayerNo(index: number): string {
+  return `第 ${index + 1} 层`;
 }

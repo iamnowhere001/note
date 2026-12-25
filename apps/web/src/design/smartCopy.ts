@@ -8,7 +8,7 @@ export const SMART_COPY = {
   smartWalkLabel: '沿途一问',
   smartWalkDesc: '随机漫步每一步下方的一句提示：从共享线索、写下的时间或笔记本身出发，换一句，换一个角度。',
   smartMapLabel: '认知地图与学习桥接',
-  smartMapDesc: '地图的地形与高地命名、学习「探索利用」的旧卡桥接，进入对应页面时在本机即时推演。',
+  smartMapDesc: '地图的地形与高地命名、思维工具与学习 · 九讲的旧卡桥接，进入对应页面时在本机即时推演。',
   smartMapBadge: '本机推演',
   smartLocalFootnote: '以上能力在本机即时计算：参考共同标签、书名与词组相近程度，不下载模型、不联网，也不改写笔记或自动打标签。',
 
