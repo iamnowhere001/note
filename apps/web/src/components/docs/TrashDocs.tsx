@@ -1,5 +1,5 @@
 /** 回收站「知识库与文档」分组（M68-01 / 设计 §9）：显示所属知识库、删除时间与到期倒计时；行内二次确认后恢复/彻底删除。 */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { COPY, trashDaysLeftText } from '../../design/copy.ts';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { formatDocTime } from '../../domain/docs/markdown.ts';
@@ -7,6 +7,7 @@ import { restoreDoc, restoreKb } from '../../domain/docs/localActions.ts';
 import { purgeDoc, purgeKb } from '../../domain/docs/purgeActions.ts';
 import { trashStatus } from '../../domain/notes/trash.ts';
 import { useDocsSnapshot } from '../../hooks/useDocsStore.ts';
+import { useInlineConfirm } from '../../hooks/useInlineConfirm.ts';
 import type { WebNoteStore } from '../../store/web-store.ts';
 
 interface Props {
@@ -27,7 +28,7 @@ interface RowModel {
 
 export function TrashDocs({ store, version, now, onRefresh }: Props) {
   const snap = useDocsSnapshot(store, version);
-  const [confirm, setConfirm] = useState<string | null>(null);
+  const { confirmId: confirm, request, cancel, close, bindTrigger } = useInlineConfirm();
   const cancelRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -110,7 +111,12 @@ export function TrashDocs({ store, version, now, onRefresh }: Props) {
                   <button type="button" className="btn btn-line btn-sm" onClick={() => restore(row)}>
                     {row.kind === 'kb' ? DOCS_COPY.trashDocsRestoreKb : COPY.restore}
                   </button>
-                  <button type="button" className="btn btn-line btn-sm docs-danger-text" onClick={() => setConfirm(row.key)}>
+                  <button
+                    ref={bindTrigger(row.key)}
+                    type="button"
+                    className="btn btn-line btn-sm docs-danger-text"
+                    onClick={() => request(row.key)}
+                  >
                     {row.kind === 'kb' ? DOCS_COPY.trashDocsDeleteForeverKb : COPY.deleteForever}
                   </button>
                 </div>
@@ -124,7 +130,7 @@ export function TrashDocs({ store, version, now, onRefresh }: Props) {
                       ref={cancelRef}
                       type="button"
                       className="btn btn-line btn-sm"
-                      onClick={() => setConfirm(null)}
+                      onClick={() => cancel(row.key)}
                     >
                       {COPY.trashClearCancel}
                     </button>
@@ -132,7 +138,7 @@ export function TrashDocs({ store, version, now, onRefresh }: Props) {
                       type="button"
                       className="btn btn-danger btn-sm"
                       onClick={() => {
-                        setConfirm(null);
+                        close();
                         purge(row);
                       }}
                     >

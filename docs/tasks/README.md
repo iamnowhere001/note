@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M92-05](archive/M92-05-inline-confirm-unify.md) | 内联确认统一：设备撤销/去重/回收站文档共用 useInlineConfirm 与 SettingsInlineConfirm | 已完成 |
 | [M92-04](archive/M92-04-async-resource-hook.md) | 异步资源 hook 统一（版本历史）与零引用 useSettingsList 清理 | 已完成 |
 | [M92-03](archive/M92-03-menu-primitives.md) | 菜单原语统一：锚定菜单状态、浮层与菜单项样板收敛到 Menu.tsx | 已完成 |
 | [M92-02](archive/M92-02-local-pref-factory.md) | 本地偏好存储工厂：收敛重复的 localStorage 与开关订阅样板 | 已完成 |

@@ -19,6 +19,7 @@ import {
 } from '../design/dedupeCopy.ts';
 import type { DedupeUndo, DuplicateScanResult } from '../domain/notes/dedupe.ts';
 import { formatCardTime } from '../domain/notes/view.ts';
+import { useInlineConfirm } from '../hooks/useInlineConfirm.ts';
 import type { DataSummary, SettingsCallbacks } from '../types.ts';
 import { SettingsGroup, SettingsInlineConfirm, SettingsRow } from './SettingsPrimitives.tsx';
 
@@ -44,12 +45,12 @@ export function SettingsDedupe({ cb, summary }: Props) {
   const cbRef = useRef(cb);
   cbRef.current = cb;
   const mountedRef = useRef(true);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const { confirmId, request, cancel, close, bindTrigger } = useInlineConfirm();
+  const confirming = confirmId === 'dedupe';
   const [scan, setScan] = useState<DuplicateScanResult | null>(null);
   const [scanning, setScanning] = useState(true);
   const [scanFailed, setScanFailed] = useState(false);
   const [tick, setTick] = useState(0);
-  const [confirming, setConfirming] = useState(false);
   const [working, setWorking] = useState(false);
   const [undoing, setUndoing] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -89,13 +90,12 @@ export function SettingsDedupe({ cb, summary }: Props) {
   const openConfirm = () => {
     if (working || scanning || !scan || scan.duplicateCount === 0) return;
     setFeedback(null);
-    setConfirming(true);
+    request('dedupe');
   };
 
   const cancelConfirm = () => {
     if (working) return;
-    setConfirming(false);
-    window.setTimeout(() => triggerRef.current?.focus(), 0);
+    cancel('dedupe');
   };
 
   const confirmCleanup = () => {
@@ -106,7 +106,7 @@ export function SettingsDedupe({ cb, summary }: Props) {
       try {
         const res = cbRef.current.dedupeNotes();
         if (mountedRef.current) {
-          setConfirming(false);
+          close();
           if (res.ok) {
             if (res.removed > 0) {
               setFeedback({ tone: 'note', text: dedupeDoneLabel(res.removed, res.groups), undo: res.undo });
@@ -121,7 +121,7 @@ export function SettingsDedupe({ cb, summary }: Props) {
         }
       } catch {
         if (mountedRef.current) {
-          setConfirming(false);
+          close();
           setFeedback({ tone: 'error', text: DEDUPE_COPY.dedupeFailed });
         }
       } finally {
@@ -259,7 +259,7 @@ export function SettingsDedupe({ cb, summary }: Props) {
           />
         ) : (
           <button
-            ref={triggerRef}
+            ref={bindTrigger('dedupe')}
             type="button"
             className={`btn btn-sm ${found ? 'btn-primary' : 'btn-line'}`}
             disabled={scanning || working || undoing || duplicateCount === 0}

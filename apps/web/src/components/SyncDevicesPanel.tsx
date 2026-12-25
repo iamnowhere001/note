@@ -10,9 +10,10 @@ import {
   syncRevokeCurrentConfirm,
 } from '../design/settingsCopy.ts';
 import { orderDevices } from '../domain/prefs/deviceOrder.ts';
+import { useInlineConfirm } from '../hooks/useInlineConfirm.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { IconMonitor, IconSync } from './Icon.tsx';
-import { SettingsGroup, SettingsLoadError, SettingsRow } from './SettingsPrimitives.tsx';
+import { SettingsGroup, SettingsInlineConfirm, SettingsLoadError, SettingsRow } from './SettingsPrimitives.tsx';
 
 interface Props {
   label?: string;
@@ -44,12 +45,12 @@ function DeviceSkeleton() {
 export function SyncDevicesPanel({ label, devices, loading, error, onRefresh, onRevoke, extraAction, banner }: Props) {
   const currentDeviceId = deviceIdOf();
   const now = useNow();
-  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const { confirmId, request, cancel, close, bindTrigger } = useInlineConfirm();
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const ordered = orderDevices(devices, currentDeviceId);
 
   const refresh = () => {
-    setConfirmId(null);
+    close();
     onRefresh();
   };
 
@@ -59,7 +60,7 @@ export function SyncDevicesPanel({ label, devices, loading, error, onRefresh, on
       await onRevoke(device);
     } finally {
       setRevokingId(null);
-      setConfirmId(null);
+      close();
     }
   };
 
@@ -99,7 +100,6 @@ export function SyncDevicesPanel({ label, devices, loading, error, onRefresh, on
         ordered.map((d) => {
           const isCurrent = d.id === currentDeviceId && !d.revoked_at;
           const confirming = confirmId === d.id;
-          const busy = revokingId === d.id;
           const seen = deviceSeenLabel(d.last_seen_at, now);
           return (
             <SettingsRow
@@ -118,48 +118,23 @@ export function SyncDevicesPanel({ label, devices, loading, error, onRefresh, on
                   {d.revoked_at && <span className="pill is-muted">{COPY.syncDeviceRevoked}</span>}
                 </span>
               }
-              onKeyDown={
-                confirming
-                  ? (e) => {
-                      if (e.key !== 'Escape') return;
-                      e.stopPropagation();
-                      if (!busy) setConfirmId(null);
-                    }
-                  : undefined
-              }
             >
               {d.revoked_at ? undefined : confirming ? (
-                <div className="settings-revoke">
-                  <span className="settings-revoke-text" role="status">
-                    {isCurrent ? syncRevokeCurrentConfirm(d.name) : syncRevokeConfirm(d.name)}
-                  </span>
-                  <div className="settings-deploy-actions">
-                    <button
-                      type="button"
-                      className="btn btn-danger btn-sm"
-                      disabled={revokingId !== null}
-                      onClick={() => void confirmRevoke(d)}
-                      autoFocus
-                    >
-                      {busy && <IconSync size={14} className="sync-spin" />}
-                      {busy ? COPY.deviceRevoking : COPY.deviceRevokeConfirm}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-text btn-sm"
-                      disabled={revokingId !== null}
-                      onClick={() => setConfirmId(null)}
-                    >
-                      {COPY.cancel}
-                    </button>
-                  </div>
-                </div>
+                <SettingsInlineConfirm
+                  text={isCurrent ? syncRevokeCurrentConfirm(d.name) : syncRevokeConfirm(d.name)}
+                  confirmLabel={COPY.deviceRevokeConfirm}
+                  busyLabel={COPY.deviceRevoking}
+                  busy={revokingId !== null}
+                  onConfirm={() => void confirmRevoke(d)}
+                  onCancel={() => cancel(d.id)}
+                />
               ) : (
                 <button
+                  ref={bindTrigger(d.id)}
                   type="button"
                   className="btn btn-line btn-sm"
                   disabled={revokingId !== null}
-                  onClick={() => setConfirmId(d.id)}
+                  onClick={() => request(d.id)}
                 >
                   {COPY.revokeDevice}
                 </button>
