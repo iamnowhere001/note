@@ -106,6 +106,8 @@ test('回收站菜单、单卡确认条与清空确认条无 serious / critical 
   await expect(item).toHaveCount(1);
   await item.locator('.memo-more').click();
   await expect(page.getByRole('menu', { name: COPY.trashMenuLabel })).toBeVisible();
+  // 等卡片入场动画（320ms，opacity 0 → 1）结束再扫描：动画中间态会按混合透明度算对比度，误报不足
+  await page.waitForTimeout(400);
   const withMenu = await new AxeBuilder({ page }).analyze();
   const menuBad = withMenu.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   if (menuBad.length) console.log('TRASH_MENU_VIOLATIONS', JSON.stringify(menuBad.map((v) => ({ id: v.id, help: v.help, nodes: v.nodes.slice(0, 2).map((n) => ({ html: n.html, target: n.target, data: n.any.map((x) => x.data) })) }))));
