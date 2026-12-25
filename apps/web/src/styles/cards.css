@@ -312,7 +312,7 @@
     outline: none;
   }
 
-  /* 编辑态底部操作行：字数 + 取消 + 保存（参考 flomo 编辑卡：操作收进卡片右下角） */
+  /* 编辑态底部操作行：字数 + 取消 + 保存图标键（参考 flomo 编辑卡：操作收进卡片右下角） */
   .memo-edit-bar {
     display: flex;
     flex-wrap: wrap;

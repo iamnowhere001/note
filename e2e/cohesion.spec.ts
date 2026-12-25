@@ -124,7 +124,7 @@ test.describe('体验一致性（M12-02）', () => {
     expect(box!.y).toBeLessThan(header!.y + header!.height + 40);
   });
 
-  test('笔记编辑态底栏与输入台一致：左侧格式工具栏，右侧字数、取消与方形发送键', async ({ page }) => {
+  test('笔记编辑态底栏与输入台一致：左侧格式工具栏，右侧字数、取消与方形图标保存键', async ({ page }) => {
     await waitReady(page);
     await sendNote(page, '编辑态底栏测试笔记');
     const card = page.locator('.memo-item').first();
@@ -139,9 +139,49 @@ test.describe('体验一致性（M12-02）', () => {
     await expect(card.locator('.rich-format-bar')).toBeVisible();
     const send = bar.getByRole('button', { name: COPY.save });
     await expect(send).toHaveClass(/memo-edit-send/);
+    await expect(send).toHaveText('');
+    await expect(send.locator('svg')).toHaveCount(1);
     await send.click();
     await expect(card.locator('.memo-edit-bar')).toHaveCount(0);
     await expect(card.locator('.memo-body')).toContainText('编辑态底栏测试笔记');
+  });
+
+  test('主行动键统一主题色：输入台「记下」为长条，编辑态「保存」为同图标方形键', async ({ page }) => {
+    await waitReady(page);
+    const composer = page.locator('.composer [aria-label="笔记内容"][contenteditable]');
+    await composer.click();
+    await composer.fill('主行动键样式测试笔记');
+    await composer.press('Escape');
+    const accent = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--accent)';
+      document.body.appendChild(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    });
+
+    const pill = page.locator('.composer-send');
+    await expect(pill).toHaveCSS('background-color', accent);
+    await expect(pill).toContainText(COPY.send);
+    await expect(pill.locator('svg')).toHaveCount(1);
+    const pillBox = (await pill.boundingBox())!;
+    expect(pillBox.width).toBeGreaterThan(pillBox.height + 20);
+
+    // 发送后内联格式条一并收起（与共享输入壳改造前一致）
+    await page.locator('.composer').getByRole('button', { name: COPY.composerFormat }).click();
+    await expect(page.locator('.composer .rich-format-bar')).toBeVisible();
+    await pill.click();
+    await expect(page.locator('.composer .rich-format-bar')).toHaveCount(0);
+    const card = page.locator('.memo-item').first();
+    await card.locator('.memo-body').dblclick();
+    const square = card.locator('.memo-edit-send');
+    await expect(square).toBeVisible();
+    await expect(square).toHaveCSS('background-color', accent);
+    await expect(square).toHaveText('');
+    await expect(square.locator('svg')).toHaveCount(1);
+    const squareBox = (await square.boundingBox())!;
+    expect(Math.abs(squareBox.width - squareBox.height)).toBeLessThanOrEqual(1);
   });
 
   test('390px：滚动时输入台贴在顶栏下方，不被顶栏或笔记遮挡', async ({ browser }) => {

@@ -64,6 +64,11 @@ function buildRichFragment(blocks: RichBlock[], owner: Document): DocumentFragme
   return frag;
 }
 
+/** 轻标记文本 → 可直接插入编辑器的节点片段（粘贴富文本时按块插入光标处） */
+export function richFragmentFromMarkup(owner: Document, markup: string): DocumentFragment {
+  return buildRichFragment(parseRich(markup), owner);
+}
+
 /** 用标记文本重建编辑器 DOM */
 export function fillEditor(root: HTMLElement, markup: string): void {
   const blocks = parseRich(markup);

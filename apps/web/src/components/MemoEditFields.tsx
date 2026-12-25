@@ -7,12 +7,10 @@ import { MAX_ATTACHMENTS } from '../domain/transfer/attachment-format.ts';
 import { richVisibleLength } from '../domain/rich/richText.ts';
 import { useComposerImages } from '../hooks/useComposerImages.ts';
 import { EditAttachments } from './EditAttachments.tsx';
-import { IconSend } from './Icon.tsx';
-import { RichEditor, type RichEditorHandle } from './rich/RichEditor.tsx';
-import { RichFormatBar } from './rich/RichFormatBar.tsx';
-import { INITIAL_FORMAT_STATE, type FormatCommand, type FormatState } from './rich/richSelection.ts';
+import type { RichEditorHandle } from './rich/RichEditor.tsx';
+import { RichComposerField } from './rich/RichComposerField.tsx';
+import { RichSubmitButton } from './rich/RichSubmitButton.tsx';
 import { useRichCandidates } from './rich/RichCandidates.tsx';
-import { RichTools } from './rich/RichTools.tsx';
 
 interface Props {
   noteId: string;
@@ -29,49 +27,67 @@ export function MemoEditFields({ noteId, initialContent, initialAttachmentIds, o
   const candidates = candidatesRef.current;
   const [draft, setDraft] = useState(initialContent);
   const [existingIds, setExistingIds] = useState(initialAttachmentIds);
-  const [formatOpen, setFormatOpen] = useState(false);
-  const [formatState, setFormatState] = useState<FormatState>(INITIAL_FORMAT_STATE);
   const [error, setError] = useState<string | null>(null);
   const editorRef = useRef<RichEditorHandle>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const { images, processing, addFiles, removeImage } = useComposerImages(setError, existingIds.length);
   const length = richVisibleLength(draft);
   const tooLong = length > HARD_LENGTH_LIMIT;
   const total = existingIds.length + images.length;
   const canSave = !tooLong && processing === 0 && draft.trim().length > 0;
 
-  const exec = (cmd: FormatCommand) => editorRef.current?.exec(cmd);
   const save = () => {
     if (!canSave) return;
     onSave(draft.trim(), [...existingIds, ...images.map((i) => i.id)]);
   };
 
   return (
-    <>
-      <RichEditor
-        ref={editorRef}
-        value={draft}
-        onChange={setDraft}
-        ariaLabel={COPY.editCardInput}
-        autoFocus
-        maxHeight={520}
-        tags={candidates.tags}
-        mentionTargets={candidates.mentionNotes}
-        excludeMentionId={noteId}
-        onSubmit={save}
-        onEscape={onCancel}
-        onFormatStateChange={setFormatState}
-        onPasteImages={(files) => void addFiles(files)}
-        className="memo-content memo-edit w-full"
-      />
-      {formatOpen && (
-        <RichFormatBar
-          className="mt-1.5"
-          state={formatState}
-          onExec={exec}
-          onDivider={() => editorRef.current?.insertDivider()}
-        />
-      )}
+    <RichComposerField
+      editorRef={editorRef}
+      editor={{
+        value: draft,
+        onChange: setDraft,
+        ariaLabel: COPY.editCardInput,
+        autoFocus: true,
+        maxHeight: 520,
+        tags: candidates.tags,
+        mentionTargets: candidates.mentionNotes,
+        excludeMentionId: noteId,
+        onSubmit: save,
+        onEscape: onCancel,
+        onPasteImages: (files) => void addFiles(files),
+        className: 'memo-content memo-edit w-full',
+      }}
+      formatBarClassName="mt-1.5"
+      footerClassName="memo-edit-bar"
+      actionsClassName="memo-edit-actions"
+      onAddFiles={(files) => void addFiles(files)}
+      imageDisabled={processing > 0 || total >= MAX_ATTACHMENTS}
+      notice={
+        error ? (
+          <p className="mt-1 text-[12px] text-[var(--danger)]" role="status">
+            {error}
+          </p>
+        ) : null
+      }
+      leading={
+        tooLong ? (
+          <span role="alert" className="text-[var(--danger)]">
+            {lengthLimitOver(length)}
+          </span>
+        ) : null
+      }
+      actions={
+        <>
+          <span className="memo-edit-count tabular" aria-label={composerCountLabel(length)}>
+            {length}
+          </span>
+          <button type="button" className="btn btn-text btn-sm" onClick={onCancel}>
+            {COPY.cancel}
+          </button>
+          <RichSubmitButton shape="icon" label={COPY.save} onClick={save} disabled={!canSave} className="memo-edit-send" />
+        </>
+      }
+    >
       <EditAttachments
         existingIds={existingIds}
         pending={images}
@@ -79,58 +95,6 @@ export function MemoEditFields({ noteId, initialContent, initialAttachmentIds, o
         onRemoveExisting={(id) => setExistingIds((prev) => prev.filter((x) => x !== id))}
         onRemovePending={removeImage}
       />
-      <input
-        ref={fileRef}
-        type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
-        multiple
-        className="hidden"
-        onChange={(e) => {
-          const files = e.target.files;
-          if (files) void addFiles(files);
-          e.target.value = '';
-        }}
-      />
-      {error && (
-        <p className="mt-1 text-[12px] text-[var(--danger)]" role="status">
-          {error}
-        </p>
-      )}
-      <div className="memo-edit-bar">
-        {tooLong && (
-          <span role="alert" className="text-[var(--danger)]">
-            {lengthLimitOver(length)}
-          </span>
-        )}
-        <RichTools
-          state={formatState}
-          formatOpen={formatOpen}
-          onToggleFormat={() => setFormatOpen((v) => !v)}
-          onExec={exec}
-          onInsertTag={() => editorRef.current?.insertText('#', { spaceBefore: true })}
-          onInsertMention={() => editorRef.current?.insertText('@', { spaceBefore: true })}
-          onPickImage={() => fileRef.current?.click()}
-          imageDisabled={processing > 0 || total >= MAX_ATTACHMENTS}
-        />
-        <div className="memo-edit-actions">
-          <span className="memo-edit-count tabular" aria-label={composerCountLabel(length)}>
-            {length}
-          </span>
-          <button type="button" className="btn btn-text btn-sm" onClick={onCancel}>
-            {COPY.cancel}
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm composer-send memo-edit-send"
-            onClick={save}
-            disabled={!canSave}
-            aria-label={COPY.save}
-            title={COPY.save}
-          >
-            <IconSend size={16} />
-          </button>
-        </div>
-      </div>
-    </>
+    </RichComposerField>
   );
 }

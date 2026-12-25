@@ -7,7 +7,9 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M83-01](archive/M83-01-composer-edit-parity.md) | 输入台与编辑态正文同字（跟随阅读字体偏好）+ 富文本粘贴保留无序 / 有序列表 | 已完成 |
 | [M80-02](archive/M80-02-sync-server-status-inline.md) | 同步设置页「服务器状态」直接展示：去掉「连接信息与用量」折叠 | 已完成 |
+| [M81-01](archive/M81-01-composer-shared-submit.md) | 输入台与编辑态主行动键统一（主题色长条「记下」/ 图标方键「保存」）与共享输入壳 | 已完成 |
 | [M80-01](archive/M80-01-sync-settings-layout.md) | 同步设置页布局重排：云同步总开关 → 账号 → 设备（含添加新设备）→ 云端备份（含恢复文件提示），更紧凑的页面节奏 | 已完成 |
 | [M79-01](archive/M79-01-yuque-doc-header-icons.md) | 知识库文档页头部语雀化（两行头部/面包屑）与彩色圆角方块预设图标系统 | 已完成 |
 | [M78-01](archive/M78-01-release-speedup.md) | 发版流程提速：E2E 生产预览多 worker 并行、质量门去重、桌面构建与 E2E 并发 | 已完成 |

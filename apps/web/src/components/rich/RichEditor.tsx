@@ -28,6 +28,7 @@ import {
 } from './richSelection.ts';
 import { completionListLabel, RichCompletionList, type PopoverOption } from './RichCompletionList.tsx';
 import { RichFormatBar } from './RichFormatBar.tsx';
+import { pasteClipboardContent } from './richPaste.ts';
 
 export interface RichEditorHandle {
   focus: () => void;
@@ -37,7 +38,7 @@ export interface RichEditorHandle {
   insertDivider: () => void;
 }
 
-interface Props {
+export interface RichEditorProps {
   value: string;
   onChange: (value: string) => void;
   ariaLabel: string;
@@ -64,24 +65,7 @@ interface ActiveToken {
   key: string;
 }
 
-/** 从剪贴板里挑出图片文件（截图工具通常放在 items，部分环境只填 files） */
-function imageFilesFromClipboard(data: DataTransfer): File[] {
-  const files: File[] = [];
-  for (const item of Array.from(data.items ?? [])) {
-    if (item.kind === 'file' && item.type.startsWith('image/')) {
-      const file = item.getAsFile();
-      if (file) files.push(file);
-    }
-  }
-  if (files.length === 0) {
-    for (const file of Array.from(data.files ?? [])) {
-      if (file.type.startsWith('image/')) files.push(file);
-    }
-  }
-  return files;
-}
-
-export const RichEditor = forwardRef<RichEditorHandle, Props>(function RichEditor(
+export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function RichEditor(
   {
     value,
     onChange,
@@ -523,14 +507,8 @@ export const RichEditor = forwardRef<RichEditorHandle, Props>(function RichEdito
   const onPaste = (e: ClipboardEvent<HTMLDivElement>) => {
     e.preventDefault();
     const root = rootRef.current;
-    const imageFiles = imageFilesFromClipboard(e.clipboardData);
-    if (imageFiles.length > 0 && onPasteImagesRef.current) {
-      onPasteImagesRef.current(imageFiles);
-      return;
-    }
-    const text = e.clipboardData.getData('text/plain');
-    if (!root || !text) return;
-    insertNodesAtCaret(root, plainTextNodes(text));
+    if (!root) return;
+    if (!pasteClipboardContent(root, e.clipboardData, onPasteImagesRef.current)) return;
     emit();
     refreshToken();
     syncSelection();

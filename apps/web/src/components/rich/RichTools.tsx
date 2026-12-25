@@ -33,11 +33,11 @@ export function RichTools({
       <button
         type="button"
         onClick={onInsertTag}
-        className="composer-tool composer-tool-icon"
+        className="composer-tool composer-tool-icon composer-tool-tag"
         title={COPY.composerAddTag}
         aria-label={COPY.composerAddTag}
       >
-        <span className="text-[20px] font-medium leading-none text-[var(--accent)]" aria-hidden="true">
+        <span className="text-[20px] font-medium leading-none" aria-hidden="true">
           #
         </span>
       </button>
@@ -53,7 +53,7 @@ export function RichTools({
           <IconImage size={20} />
         </button>
       )}
-      <span className="composer-tool-sep mx-0 h-4 w-px shrink-0 bg-[var(--line-hair)]" aria-hidden="true" />
+      <span className="composer-tool-sep mx-1.5 h-4 w-px shrink-0 bg-[var(--line-soft)]" aria-hidden="true" />
       <button
         type="button"
         aria-pressed={formatOpen}
@@ -84,7 +84,7 @@ export function RichTools({
       >
         <IconOrderedList size={20} />
       </button>
-      <span className="composer-tool-sep mx-0 h-4 w-px shrink-0 bg-[var(--line-hair)]" aria-hidden="true" />
+      <span className="composer-tool-sep mx-1.5 h-4 w-px shrink-0 bg-[var(--line-soft)]" aria-hidden="true" />
       <button
         type="button"
         onClick={onInsertMention}

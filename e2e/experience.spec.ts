@@ -430,7 +430,7 @@ test.describe('移动端触控与布局', () => {
           barRight: bar.right - window.innerWidth,
           fmtRight: fmtEl.right - window.innerWidth,
           editorRight: editorEl.right - window.innerWidth,
-          saveLeft: document.querySelector('.memo-edit-actions .btn-primary')!.getBoundingClientRect().left,
+          saveLeft: document.querySelector('.memo-edit-actions .composer-submit')!.getBoundingClientRect().left,
         };
       });
       expect(layout.docOverflow).toBeLessThanOrEqual(0);

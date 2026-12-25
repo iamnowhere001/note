@@ -328,4 +328,98 @@ test.describe('富文本编辑与 @memo 提及', () => {
     await expect(item.locator('.attachment-thumb')).toHaveCount(2);
     expect(errors).toEqual([]);
   });
+
+  test('从卡片复制含列表内容粘贴到输入台：保留无序 / 有序列表结构', async ({ page, context }) => {
+    const errors = trackErrors(page);
+    const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await waitReady(page);
+    const composer = page.locator(COMPOSER);
+
+    // 先把带列表的笔记落库（用剪贴板富文本写入，等价于一则真实含列表的卡片）
+    await composer.click();
+    await page.evaluate(() => {
+      const dt = new DataTransfer();
+      dt.setData(
+        'text/html',
+        '<div><p>几句判断：</p><ul><li>Cloud 会更普及</li><li>Agent 更个人化</li></ul><ol><li>第一条</li><li>第二条</li></ol></div>',
+      );
+      dt.setData('text/plain', '几句判断：\n• Cloud 会更普及\n• Agent 更个人化\n1. 第一条\n2. 第二条');
+      document
+        .querySelector('[aria-label="笔记内容"]')
+        ?.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    });
+    await expect(composer.locator('ul li')).toHaveCount(2);
+    await expect(composer.locator('ol li')).toHaveCount(2);
+    await composer.press(SEND_KEY);
+
+    const item = page.locator('.memo-item').first();
+    await expect(item.locator('.memo-body ul li')).toHaveCount(2);
+    await expect(item.locator('.memo-body ol li')).toHaveCount(2);
+
+    // 选中下方卡片正文复制，再粘贴回顶部输入台
+    await page.evaluate(() => {
+      const body = document.querySelector('.memo-item .memo-body');
+      if (!body) throw new Error('missing memo body');
+      const range = document.createRange();
+      range.selectNodeContents(body);
+      const sel = window.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+    });
+    await page.keyboard.press(`${mod}+c`);
+    await expect(composer).toBeVisible();
+    await composer.click();
+    await page.keyboard.press(`${mod}+v`);
+
+    await expect(composer.locator('ul li')).toHaveCount(2);
+    await expect(composer.locator('ol li')).toHaveCount(2);
+    await expect(composer.locator('ul li').first()).toContainText('Cloud 会更普及');
+    await expect(composer.locator('ol li').nth(1)).toContainText('第二条');
+
+    await composer.press(SEND_KEY);
+    const second = page.locator('.memo-item').first();
+    await expect(second.locator('.memo-body ul li')).toHaveCount(2);
+    await expect(second.locator('.memo-body ol li')).toHaveCount(2);
+    expect(errors).toEqual([]);
+  });
+
+  test('输入台与编辑态正文共用阅读字体偏好（字体族 / 字号 / 行高一致）', async ({ page }) => {
+    const errors = trackErrors(page);
+    await page.addInitScript(() => {
+      localStorage.setItem('note.font.prefs', JSON.stringify({ family: 'serif', size: 17, leading: 'default' }));
+    });
+    await waitReady(page);
+    const composer = page.locator(COMPOSER);
+    await composer.click();
+    await page.keyboard.type('- 列表项\n1. 有序项');
+    await composer.press(SEND_KEY);
+
+    const item = page.locator('.memo-item').first();
+    await item.locator('.memo-body').dblclick();
+    const editor = page.locator(EDITOR);
+    await expect(editor).toBeVisible();
+
+    const styles = await page.evaluate(() => {
+      const c = document.querySelector('[aria-label="笔记内容"][contenteditable]');
+      const e = document.querySelector('[aria-label="编辑笔记"][contenteditable]');
+      if (!c || !e) throw new Error('missing rich editors');
+      const pick = (el: Element) => {
+        const s = getComputedStyle(el);
+        return {
+          fontFamily: s.fontFamily,
+          fontSize: s.fontSize,
+          lineHeight: s.lineHeight,
+          letterSpacing: s.letterSpacing,
+        };
+      };
+      return { composer: pick(c), editor: pick(e) };
+    });
+
+    expect(styles.composer).toEqual(styles.editor);
+    expect(styles.composer.fontSize).toBe('17px');
+    await expect(editor.locator('ul li')).toHaveCount(1);
+    await expect(editor.locator('ol li')).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
 });

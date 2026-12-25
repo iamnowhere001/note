@@ -87,8 +87,8 @@ test.describe('主页面核心体验细节（M50-01）', () => {
       }
       expect(m.docOverflow).toBeLessThanOrEqual(0);
       expect(m.composer!.right).toBeLessThanOrEqual(width);
-      // 窄屏不显示桌面键帽
-      await expect(page.locator('.composer-kbd')).toBeHidden();
+      // 不显示桌面键帽
+      await expect(page.locator('.composer-kbd')).toHaveCount(0);
       expect(errors).toEqual([]);
     });
   }
@@ -139,7 +139,7 @@ test.describe('主页面核心体验细节（M50-01）', () => {
     await waitReady(page);
     const mod = await page.evaluate(() => (/Mac|iPhone|iPad|iPod/i.test(navigator.platform) ? '⌘' : 'Ctrl'));
     await expect(page.locator('.search-trigger .kbd')).toHaveText(`${mod}K`);
-    await expect(page.locator('.composer-kbd')).toHaveText(`${mod}↵`);
+    await expect(page.locator('.composer-kbd')).toHaveCount(0);
     await expect(page.locator('.composer-send')).toHaveAttribute('title', `${mod} Enter 记下 · Enter 换行`);
     await page.locator(COMPOSER).click();
     await page.keyboard.type('十二个字测试文案一二');

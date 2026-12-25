@@ -7,11 +7,10 @@ import type { MentionTarget } from '../domain/rich/mention.ts';
 import { escapeRichText, isRichEmpty, richVisibleLength } from '../domain/rich/richText.ts';
 import { useComposerImages } from '../hooks/useComposerImages.ts';
 import { minCapsuleDate, resolveCapsuleUnlockAt } from '../domain/notes/capsules.ts';
-import { RichEditor, type RichEditorHandle } from './rich/RichEditor.tsx';
-import { RichFormatBar } from './rich/RichFormatBar.tsx';
-import { RichTools } from './rich/RichTools.tsx';
-import { INITIAL_FORMAT_STATE, type FormatCommand, type FormatState } from './rich/richSelection.ts';
-import { IconLock, IconSend } from './Icon.tsx';
+import type { RichEditorHandle } from './rich/RichEditor.tsx';
+import { RichComposerField, type RichComposerFieldHandle } from './rich/RichComposerField.tsx';
+import { RichSubmitButton } from './rich/RichSubmitButton.tsx';
+import { IconLock } from './Icon.tsx';
 
 interface Props {
   onSubmit: (content: string, attachmentIds?: string[], unlockAt?: number | null) => void;
@@ -48,8 +47,8 @@ export function Composer({
   onPrefillConsumed,
 }: Props) {
   const { images, processing, addFiles, removeImage, clearImages } = useComposerImages(onError ?? (() => undefined));
-  const fileRef = useRef<HTMLInputElement>(null);
   const editorRef = useRef<RichEditorHandle>(null);
+  const fieldRef = useRef<RichComposerFieldHandle>(null);
   const seedValue = defaultTag ? `${escapeRichText(`#${defaultTag}`)}\n` : '';
   const [value, setValue] = useState<string>(() => {
     try {
@@ -63,8 +62,6 @@ export function Composer({
   const [justSent, setJustSent] = useState(false);
   const [capsuleOn, setCapsuleOn] = useState(false);
   const [capsuleDate, setCapsuleDate] = useState('');
-  const [formatOpen, setFormatOpen] = useState(false);
-  const [formatState, setFormatState] = useState<FormatState>(INITIAL_FORMAT_STATE);
   const [dragOver, setDragOver] = useState(false);
   const mod = modifierKeyLabel(typeof navigator === 'undefined' ? '' : navigator.platform);
   const seedOnly = seedValue.length > 0 && value.trim() === seedValue.trim();
@@ -123,8 +120,6 @@ export function Composer({
   const emptyText = isRichEmpty(value) || seedOnly;
   const canSend = (!emptyText || images.length > 0) && !tooLong && processing === 0 && capsuleValid;
 
-  const exec = (cmd: FormatCommand) => editorRef.current?.exec(cmd);
-
   const send = () => {
     if (!canSend) return;
     let unlockAt: number | null = null;
@@ -143,7 +138,7 @@ export function Composer({
       return;
     }
     setValue(seedValue);
-    setFormatOpen(false);
+    fieldRef.current?.closeFormatBar();
     clearImages();
     setCapsuleOn(false);
     setCapsuleDate('');
@@ -189,125 +184,101 @@ export function Composer({
           {COPY.composerDropImage}
         </div>
       )}
-      <RichEditor
-        ref={editorRef}
-        value={value}
-        onChange={setValue}
-        ariaLabel={COPY.composerInput}
-        placeholder={placeholderAt(placeholderIndex)}
-        autoFocus={autoFocus}
-        maxHeight={280}
-        tags={tags}
-        mentionTargets={mentionNotes}
-        onSubmit={send}
-        onFormatStateChange={setFormatState}
-        onPasteImages={(files) => void addFiles(files)}
-        className="w-full"
-      />
-      {formatOpen && (
-        <RichFormatBar
-          className="composer-format-bar mt-1.5"
-          state={formatState}
-          onExec={exec}
-          onDivider={() => editorRef.current?.insertDivider()}
-        />
-      )}
-      {(images.length > 0 || processing > 0) && (
-        <div className="composer-pending mt-2 flex flex-wrap gap-2" role="group" aria-label={COPY.composerPendingImages}>
-          {images.map((img) => (
-            <div key={img.id} className="relative h-16 w-16 overflow-hidden rounded-[var(--radius-sm)] border border-[var(--line-hair)]">
-              <img src={img.previewUrl} alt={COPY.imageAlt} className="h-full w-full object-cover" />
-              <button
-                type="button"
-                onClick={() => removeImage(img.id)}
-                aria-label={COPY.composerRemoveImage}
-                className="composer-image-remove absolute top-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--ink)]/70 text-[11px] leading-none text-[var(--bg)]"
-              >
-                ×
-              </button>
-            </div>
-          ))}
-          {processing > 0 && (
-            <div className="flex h-16 w-16 items-center justify-center rounded-[var(--radius-sm)] border border-dashed border-[var(--line-hair)] text-[11px] text-[var(--ink-muted)]">
-              {COPY.composerProcessing}
-            </div>
-          )}
-        </div>
-      )}
-      <div className="composer-footer mt-3 flex items-center justify-between gap-3 max-[767px]:contents pointer-coarse:contents">
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
-          multiple
-          className="hidden"
-          onChange={(e) => {
-            const files = e.target.files;
-            if (files) void addFiles(files);
-            e.target.value = '';
-          }}
-        />
-        <RichTools
-          state={formatState}
-          formatOpen={formatOpen}
-          onToggleFormat={() => setFormatOpen((v) => !v)}
-          onExec={exec}
-          onInsertTag={() => editorRef.current?.insertText('#', { spaceBefore: true })}
-          onInsertMention={() => editorRef.current?.insertText('@', { spaceBefore: true })}
-          onPickImage={() => fileRef.current?.click()}
-          imageDisabled={processing > 0}
-        >
-          <span className="composer-tool-sep mx-0 h-4 w-px shrink-0 bg-[var(--line-hair)]" aria-hidden="true" />
-          <button
-            type="button"
-            aria-pressed={capsuleOn}
-            onClick={() => {
-              setCapsuleOn((on) => {
-                if (!on) setCapsuleDate(minCapsuleDate(Date.now()));
-                else setCapsuleDate('');
-                return !on;
-              });
-            }}
-            className="composer-tool composer-tool-icon"
-            title={COPY.composerCapsuleHint}
-            aria-label={COPY.composerCapsule}
-          >
-            <IconLock size={19} />
-          </button>
-          {capsuleOn && (
-            <input
-              type="date"
-              className="capsule-date"
-              value={capsuleDate}
-              min={minCapsuleDate(Date.now())}
-              onChange={(e) => setCapsuleDate(e.target.value)}
-              aria-label={COPY.composerCapsuleDate}
+      <RichComposerField
+        ref={fieldRef}
+        editorRef={editorRef}
+        editor={{
+          value,
+          onChange: setValue,
+          ariaLabel: COPY.composerInput,
+          placeholder: placeholderAt(placeholderIndex),
+          autoFocus,
+          maxHeight: 280,
+          tags,
+          mentionTargets: mentionNotes,
+          onSubmit: send,
+          onPasteImages: (files) => void addFiles(files),
+          className: 'w-full',
+        }}
+        formatBarClassName="composer-format-bar mt-1.5"
+        footerClassName="composer-footer mt-3 flex items-center justify-between gap-3 max-[767px]:contents pointer-coarse:contents"
+        actionsClassName="composer-actions flex shrink-0 items-center gap-2.5"
+        onAddFiles={(files) => void addFiles(files)}
+        imageDisabled={processing > 0}
+        toolExtras={
+          <>
+            <span className="composer-tool-sep mx-1.5 h-4 w-px shrink-0 bg-[var(--line-soft)]" aria-hidden="true" />
+            <button
+              type="button"
+              aria-pressed={capsuleOn}
+              onClick={() => {
+                setCapsuleOn((on) => {
+                  if (!on) setCapsuleDate(minCapsuleDate(Date.now()));
+                  else setCapsuleDate('');
+                  return !on;
+                });
+              }}
+              className="composer-tool composer-tool-icon"
               title={COPY.composerCapsuleHint}
+              aria-label={COPY.composerCapsule}
+            >
+              <IconLock size={19} />
+            </button>
+            {capsuleOn && (
+              <input
+                type="date"
+                className="capsule-date"
+                value={capsuleDate}
+                min={minCapsuleDate(Date.now())}
+                onChange={(e) => setCapsuleDate(e.target.value)}
+                aria-label={COPY.composerCapsuleDate}
+                title={COPY.composerCapsuleHint}
+              />
+            )}
+          </>
+        }
+        actions={
+          <>
+            {length > 0 && (
+              <span className={`tabular text-[12px] ${tooLong ? 'text-[var(--danger)]' : 'text-[var(--ink-muted)]'}`} aria-label={composerCountLabel(length)}>
+                {length > 800 ? `${length} / ${HARD_LENGTH_LIMIT}` : composerCountShort(length)}
+              </span>
+            )}
+            <RichSubmitButton
+              shape="pill"
+              label={COPY.send}
+              onClick={send}
+              disabled={!canSend}
+              title={composerHintFor(mod)}
+              sent={justSent}
+              className="composer-send"
             />
-          )}
-        </RichTools>
-        <div className="composer-actions flex shrink-0 items-center gap-2.5">
-          {length > 0 && (
-            <span className={`tabular text-[12px] ${tooLong ? 'text-[var(--danger)]' : 'text-[var(--ink-muted)]'}`} aria-label={composerCountLabel(length)}>
-              {length > 800 ? `${length} / ${HARD_LENGTH_LIMIT}` : composerCountShort(length)}
-            </span>
-          )}
-          <span className="kbd composer-kbd" aria-hidden="true" title={composerHintFor(mod)}>
-            {mod}↵
-          </span>
-          <button
-            type="button"
-            onClick={send}
-            disabled={!canSend}
-            aria-label={COPY.send}
-            title={composerHintFor(mod)}
-            className={`btn btn-primary btn-sm composer-send${justSent ? ' is-sent' : ''}`}
-          >
-            <IconSend size={18} />
-            <span className="composer-send-label">{COPY.send}</span>
-          </button>
-        </div>
-      </div>
+          </>
+        }
+      >
+        {(images.length > 0 || processing > 0) && (
+          <div className="composer-pending mt-2 flex flex-wrap gap-2" role="group" aria-label={COPY.composerPendingImages}>
+            {images.map((img) => (
+              <div key={img.id} className="relative h-16 w-16 overflow-hidden rounded-[var(--radius-sm)] border border-[var(--line-hair)]">
+                <img src={img.previewUrl} alt={COPY.imageAlt} className="h-full w-full object-cover" />
+                <button
+                  type="button"
+                  onClick={() => removeImage(img.id)}
+                  aria-label={COPY.composerRemoveImage}
+                  className="composer-image-remove absolute top-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--ink)]/70 text-[11px] leading-none text-[var(--bg)]"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+            {processing > 0 && (
+              <div className="flex h-16 w-16 items-center justify-center rounded-[var(--radius-sm)] border border-dashed border-[var(--line-hair)] text-[11px] text-[var(--ink-muted)]">
+                {COPY.composerProcessing}
+              </div>
+            )}
+          </div>
+        )}
+      </RichComposerField>
       {hasHints && (
         <div className="composer-hints">
           {length > SOFT_LENGTH_HINT && !tooLong && (

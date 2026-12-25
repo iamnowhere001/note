@@ -7,8 +7,14 @@
   .rich-list,
   .rich-editor ul,
   .rich-editor ol {
-    margin: 4px 0;
-    padding-left: 1.5em;
+    margin: 0.45em 0;
+    padding-left: 1.6em;
+  }
+
+  /* 清单项之间留一点呼吸，续行仍悬挂对齐到文字起点 */
+  .rich-list li + li,
+  .rich-editor li + li {
+    margin-top: 0.25em;
   }
 
   .rich-list,
@@ -67,17 +73,19 @@
     color: var(--ink-muted);
   }
 
-  /* 输入台默认至少占 3 行（line-height 1.8），有内容时再按自适应高度继续长高 */
+  /* 输入台正文与卡片 / 编辑态同字：跟随阅读字体偏好（字体族 / 字号 / 行高），默认至少占 3 行 */
   .composer .rich-editor {
-    min-height: calc(3 * 1.8em);
-    font-size: 14px;
-    line-height: 1.8;
+    min-height: calc(3 * var(--reading-leading) * 1em);
+    font-family: var(--reading-font);
+    font-size: var(--reading-size);
+    line-height: var(--reading-leading);
+    letter-spacing: 0.015em;
   }
 
-  /* 空态占位：衬线体的邀请句，像一张写着「请执笔」的笺纸；开始输入后回到无衬线正文 */
+  /* 空态占位：衬线体的邀请句，像一张写着「请执笔」的笺纸；开始输入后回到阅读字体正文 */
   .composer .rich-editor[data-empty='true']::before {
     font-family: var(--font-display);
-    font-size: 15.5px;
+    font-size: calc(var(--reading-size) + 1.5px);
     letter-spacing: 0.04em;
   }
 
@@ -85,6 +93,11 @@
     width: 32px;
     padding: 0;
     justify-content: center;
+  }
+
+  /* 工具行里的 # 平时与其余图标同色，悬停时透出金色语义 */
+  .composer-tool-tag:hover:not(:disabled) {
+    color: var(--accent);
   }
 
   /* ---------- 格式工具条（选区浮层 / 输入台 Aa 面板 / 卡片编辑内联行） ---------- */

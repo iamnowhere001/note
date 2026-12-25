@@ -112,7 +112,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | 日签 | 日历撕页 + 衬线 | 芯片 38px 宽（月栏 9px 金底、日数字 18px 衬线 600）+ 标题 16px 衬线 600 + 「N 则」11px，右侧接渐变发丝线 |
 | 卡片正文 | 无衬线 | 16px / 1.85 / 字距 0.01em（长文可读） |
 | 时间戳 / 元信息 | 无衬线 tabular | 10.5px，字距 0.1em |
-| 输入台占位 | 衬线 | 15.5px，字距 0.04em（空态邀请句），输入后回到无衬线 14px |
+| 输入台占位 | 衬线 | `var(--reading-size) + 1.5px`，字距 0.04em（空态邀请句），输入后回到与卡片一致的阅读字体（`--reading-font` / `--reading-size` / `--reading-leading`） |
 | 统计数字 | 衬线 600 tabular | 30px（侧栏四格 27px，标签 10px 疏排 0.16em） |
 
 ### 4.3 间距节奏
@@ -128,12 +128,13 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `.kbd` | 键帽：等宽 11px + 底部 1px 压边 |
 | `.search-trigger` | 顶栏搜索触发器：200×36 胶囊描边 + 放大镜 + 「搜索卡片」+ ⌘K 键帽；桌面端可见，移动端用图标按钮 |
 | `.field` | 输入框：40px 高、`--line-strong` 边界、聚焦 3px 琥珀光环；textarea 变体 1.8 行高 |
-| `.composer` | 纸片输入台：纸面渐变 + 18px 圆角 + `--shadow-sm` + 顶部受光边 + 左上 40×2px 金签（`::before`，呼应置顶卡片书签条）；`:focus-within` 时 42% 琥珀描边 + 4px 柔光环（`--accent-ring-soft`）+ `--shadow-md`，并去掉 textarea 默认方框；空态占位用衬线 15.5px 邀请句；底栏工具按「标签/图片 · 格式/列表 · 提及 · 胶囊」以发丝竖线分组 |
+| `.composer` | 纸片输入台：纸面渐变 + 18px 圆角 + `--shadow-sm` + 顶部受光边 + 左上 40×2px 金签（`::before`，呼应置顶卡片书签条）；`:focus-within` 时 42% 琥珀描边 + 4px 柔光环（`--accent-ring-soft`）+ `--shadow-md`，并去掉 textarea 默认方框；空态占位用衬线邀请句；正文与卡片 / 编辑态同字，跟随阅读字体偏好（字体族 / 字号 / 行高）；底栏工具按「标签/图片 · 格式/列表 · 提及 · 胶囊」以发丝竖线分组 |
 | `.composer-tool` | 输入台工具按钮（如「# 标签」）：36px 高（图标按钮 36px 宽）、图标 17px、组内间距 4px，点击在光标处插入 `#`，悬停水洗，`aria-pressed` 带内描边 |
+| `.composer-submit` | 输入台与编辑态共用的主题色主行动键：`.composer-submit-pill` 为「图标 + 记下」长条胶囊（40px 高，`--accent` 底 + `--bg` 字），`.composer-submit-icon` 为 36px 方形图标键（编辑态保存）；空态 / 不可保存时退为 `--panel` 74% 安静纸片；触屏 ≥44px |
 | `.nav-item` / `.tag-item` | 侧栏导航：默认仅图标+灰字；激活 = 白色药丸 + 微阴影 + 图标变金；悬停 = 7.5% 琥珀水洗 |
 | `.memo-list` / `.memo-item` | 独立纸卡流（参考 flomo）：`gap: 14px`；每张卡片纸面渐变（白 → 5% 面板）+ 14px 圆角 + 发丝描边 + `--shadow-sm` + 顶部受光边，内边距 17/22/18，悬停上浮 1px 升 `--shadow-hover`；置顶卡左侧 3px 金色书签条；移动端 14px 圆角、内边距 15/16 |
 | `.memo-meta` / `.memo-tags` / `.memo-body` / `.memo-act` | 卡片时间（完整 `YYYY-MM-DD HH:mm`，10.5px 疏排 `.1em`）与状态 chip、顶部标签胶囊行、正文 16px/1.85（`text-wrap: pretty`）、回收站文字按钮；置顶/冲突使用 `.chip` 胶囊 |
-| `.memo-item.is-editing` / `.memo-edit` / `.memo-edit-bar` | 编辑态卡片：外框 58% 琥珀描边 + 4px 柔光环（`--accent-ring-soft`），隐藏时间与右上角操作；`.memo-edit` 正文区无内框、无 resize 手柄、随内容自动增高（上限 520px）；底部 `.memo-edit-bar` 与输入台同构：左侧无边框格式工具行（B/U/S/无序/有序，移动端换行），右侧依次为字数、取消（`.btn-text`）、方形墨色发送键（`.memo-edit-send`，`aria-label="保存"`），不显示快捷键提示（Esc / ⌘Enter 仍有效） |
+| `.memo-item.is-editing` / `.memo-edit` / `.memo-edit-bar` | 编辑态卡片：外框 58% 琥珀描边 + 4px 柔光环（`--accent-ring-soft`），隐藏时间与右上角操作；`.memo-edit` 正文区无内框、无 resize 手柄、随内容自动增高（上限 520px）；底部 `.memo-edit-bar` 与输入台同构（共用 `RichComposerField`）：左侧无边框格式工具行（B/U/S/无序/有序，移动端换行），右侧依次为字数、取消（`.btn-text`）、主题色方形图标保存键（`.memo-edit-send`，与输入台共用 `IconSend`，`aria-label="保存"`），不显示快捷键提示（Esc / ⌘Enter 仍有效） |
 | `.memo-more` / `.memo-menu` / `.memo-menu-item` / `.memo-menu-meta` | 卡片右上角「…」按钮（常显）与下拉菜单：置顶/编辑/复制正文/复制链接/删除 + 底部分隔的字数与写于/编辑于时间；`role="menu"`、↑↓ 移动、Esc 与点击外部关闭 |
 | `.tag-inline` | 卡片顶部标签胶囊（正文里的 `#标签` 剥离至此）：`--accent-wash` 底 + 9% accent 内描边 + `--accent` 字，11.5px，可点击进入标签页 |
 | `.panel` / `.panel-pad` | 18px 圆角白纸面板，用于统计、设置、重命名、随机卡片 |
@@ -153,8 +154,8 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 - 卡片是独立纸片而不是连续列表：发丝线只留给日期分组头，卡片之间靠间距与纸面区分。
 - 一屏只留一个显眼主行动（记下）；卡片操作收进「…」菜单，避免悬停时四个文字按钮铺开。
 - 标签页复用同一输入台（`Composer`）：提交时自动补 `#当前标签`（已有当前或子标签则不重复），草稿按标签隔离；提示文案在输入台右侧写明「自动加上 #标签」。
-- 输入台图片入口（M50-01）：支持在正文里直接粘贴（⌘V / Ctrl+V）与拖入图片文件——粘贴由 `RichEditor.onPasteImages` 识别剪贴板图片文件后交给 `useComposerImages`（不把图片当文字插入）；拖入在 `.composer` 上显示 `.capture-drop-overlay` 遮罩「松开以添加图片」，松手后加入待发送缩略图；卡片编辑态同样可粘贴补图。
-- 窄屏/粗指针输入台（M50-01）：`.composer` 改为两列网格「正文 + 发送同排，工具行独立一行」（`composer-footer` 在窄屏 `display: contents` 拆平；≤374px 水平内边距收到 8px，360px 也能一行放下 7 个 44px 工具）；正文最小 2 行，390px 输入台总高约 128px（原约 214px）；窄屏隐藏桌面键帽与实时字数，避免首字输入时正文区抖动。
+- 输入台图片入口（M50-01）：支持在正文里直接粘贴（⌘V / Ctrl+V）与拖入图片文件——粘贴由 `RichEditor.onPasteImages` 识别剪贴板图片文件后交给 `useComposerImages`（不把图片当文字插入）；纯文本 / 富文本粘贴优先解析剪贴板 `text/html`（`domain/rich/clipboard.ts`），保留有序 / 无序列表与加粗 / 下划线 / 删除线 / 分割线，无 HTML 时回退纯文本；拖入在 `.composer` 上显示 `.capture-drop-overlay` 遮罩「松开以添加图片」，松手后加入待发送缩略图；卡片编辑态同样可粘贴补图。
+- 窄屏/粗指针输入台（M50-01）：`.composer` 改为两列网格「正文 + 发送同排，工具行独立一行」（`composer-footer` 在窄屏 `display: contents` 拆平；≤374px 水平内边距收到 8px，360px 也能一行放下 7 个 44px 工具）；正文最小 2 行（按当前阅读行高计算），390px 输入台总高约 128px（原约 214px）；窄屏隐藏桌面键帽与实时字数，避免首字输入时正文区抖动。
 - 发送反馈（M50-01）：在列表视图（全部笔记 / 标签页）下方从吸顶输入台记下后，页面自动回顶展示刚生成的卡片（`fresh-glow` 墨迹未干光环）；字数显示带单位（`12 字`），桌面端发送键左侧显示平台化快捷键键帽（`⌘↵` / `Ctrl↵`）。
 - 侧栏分类计数为 0 时数字降为 55% 不透明度（`.tag-count.is-zero`），入口仍可点，减少新用户首屏噪音。
 - 复制正文 / 复制链接只在菜单项内短暂显示「已复制」，不弹 Toast（E9）。
@@ -166,7 +167,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 - **左栏**：衬线 16px「设置」标题；分类按使用语义分四组并带小标题（偏好：通用/每日回顾/智能/快捷键 · 同步与隐私：同步/网络与隐私 · 数据：导入导出/笔记去重/缓存 · 更多：更新日志/关于）；账号与安全（修改密码、删除账号）并入「同步」分类，已登录时接在其下；组标题对齐右栏分组头（衬线 11px 疏排小标题 + 向右渐隐发丝线，不再用整条横线分隔），分类行高 36px 与主页侧栏 `.nav-item` 一致，激活项 = `--accent` 11% 淡金水洗底 + 金色图标（不再另起白卡）；底部状态卡为纸面渐变 + 受光边（金底圆角徽章承载状态图标），说明当前存储形态（仅本机 / 云端同步已开启 / 桌面本地模式），版本号独立成行右对齐，不再挂在说明句尾。分类按环境与登录态由 `settingsNav.ts` 纯函数收敛，隐藏分类自动回退。
 - **关于与更新日志**：关于页为居中品牌区（72px 应用图标 + 衬线 `note.` + 版本 + 一句定位）+ 「更多」行（更新日志 / 使用说明 / 项目主页）；「检查更新」只在桌面端与移动端显示（桌面端对比已连接服务器版本、移动端对比 `/version.json`），网页版以一行脚注说明刷新即最新。更新日志按已发布版本渲染为独立纸卡（`.changelog-card` / `.changelog-toggle` / `.changelog-body`，`aria-expanded` 控制，单开手风琴，当前版本默认展开并带金色浅底线框）：头部是衬线 `v版本号` + 日期 + 「当前版本」徽标 + 一句版本主题（折叠时也可见）；展开后按小节展示 `changelogDigest.ts` 提炼的亮点（标题 13px 墨色 + 一句 12.5px muted 说明）；未发布段不展示，未收录的新版本自动回退为精简条目（`summarizeDetail` 去掉「完成：」前缀、验证 / 偏差 / 测试等开发备注与纯工程分句）。
 - **右栏**：标题区与内容列同宽（`max-width: 680px` 居中），衬线 24px 分区标题上方加 28×2px 小金签（呼应主输入台书签条）+ 一句副标题 + 右上圆角 10px 关闭按钮；分组头对齐主页 `.day-head` = 衬线 12px 疏排小标题 + 向右渐隐发丝线（有右侧操作时排在线后）；分组卡对齐主页纸卡（圆角 16、发丝描边、`surface→95% panel` 纸面渐变、`--shadow-sm` + `--sheen` 受光边），行最小高 60px、行间只留发丝线；行内左「标题 14px + 说明 12.5px muted」，右控件右对齐；宽控件行（`.is-stack`）折到标签下方；更新日志卡同纸卡材质，当前版本仍保留淡金线框与洗底。
-- **通用 · 显示偏好**：外观 / 字体 / 正文字体大小 / 正文字体行高四行原生下拉 + 实时预览块（`.font-preview`）。字体偏好（`fontPrefs.ts` + `useFontPrefs.ts`，localStorage `note.font.prefs`）由 `applyFontPrefs` 写入根元素 `--reading-font` / `--reading-size` / `--reading-leading`，仅作用于卡片正文（`.memo-body` / `.memo-edit`）与预览；字体可选默认（系统无衬线）/ 衬线 / 楷体 / 仿宋 / 圆体 / 黑体 / 文楷（使用系统字体或本机已安装的免费字体，缺少时自动回退）；默认系统无衬线 / 14px / 1.85，字号 13–18px。
+- **通用 · 显示偏好**：外观 / 字体 / 正文字体大小 / 正文字体行高四行原生下拉 + 实时预览块（`.font-preview`）。字体偏好（`fontPrefs.ts` + `useFontPrefs.ts`，localStorage `note.font.prefs`）由 `applyFontPrefs` 写入根元素 `--reading-font` / `--reading-size` / `--reading-leading`，作用于卡片正文（`.memo-body` / `.memo-edit`）、输入台正文（`.composer .rich-editor`）与预览；字体可选默认（系统无衬线）/ 衬线 / 楷体 / 仿宋 / 圆体 / 黑体 / 文楷（使用系统字体或本机已安装的免费字体，缺少时自动回退）；默认系统无衬线 / 14px / 1.85，字号 13–18px。
 - **控件**：`.switch`（44×26，`role="switch"`，关 `--line-strong` / 开 `--accent`，滑块 `--switch-knob`）；`.field-select`（原生 select + 自绘箭头）；设置面板内的 `.field` / `.field-select` 统一为柔发丝描边（`--line-strong` 46% 混 `--line`）+ 纸面渐变 + `--sheen` + `--shadow-xs`，悬停略深、聚焦改用暖金柔光环 `--accent-ring-soft`；`.seg` 选中态用 `--raised` 保证深色可辨；危险操作行标题与按钮用 `--danger`。
 - **笔记去重**：设置 › 数据下的独立分类（`.settings-dedupe-*`）：统计卡展示可清理张数/检查张数与重复组数（重复 / 待清理胶囊），下方预览最多 5 组（创建时间 + `×N` 金色计数胶囊 + 两行摘要 + 保留/回收站/图片/置顶说明），操作行使用墨色主按钮并走行内二次确认（默认焦点「取消」），结果行内反馈与「撤销」链接；空态说明判定口径。样式复用 `--ink` / `--ink-muted` / `--accent` / `--surface` 系列令牌，无新色值。
 - **信息行**：账号行 = 字母头像（`--accent-soft` 底）+ 邮箱 + 同步状态；设备行带显示器图标与撤销/已撤销胶囊；快捷键行用 `.kbd` 键帽，多组等价按键以 `/` 分隔。
@@ -363,7 +364,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `styles/base.css` | `@layer base`：reset、`html/body` 纸面与光晕、滚动条、选区、焦点 | 全局基础样式 |
 | `styles/foundation.css` | 字体与标题、统一页面头部、表面与分隔、按钮、表单控件 | 通用组件类 |
 | `styles/sidebar.css` | 侧栏、12 周热力、标签树、顶栏面包屑、主题分组、计数/更多同位互换 | 侧栏与导航 |
-| `styles/composer.css` | 输入台、空态、标签页输入台顶部、发送键 | `Composer` |
+| `styles/composer.css` | 输入台、空态、标签页输入台顶部、共用主行动键（记下 / 保存） | `Composer` / `RichComposerField` / `RichSubmitButton` |
 | `styles/rich.css` | 轻标记富文本排版（`strong`/`u`/`s`/列表）、`@memo` 胶囊、格式工具条、`#`/`@` 补全弹层 | `components/rich/*`（ADR-0018） |
 | `styles/conflicts.css` | 冲突副本处理台；不进 `styles.css`，由 `ConflictView` 打开时以 `?inline` 注入、离开即移除（不占首屏 CSS 预算） | `ConflictView` |
 | `styles/cards.css` | 卡片列表、卡片菜单、标签胶囊、卡片联想 | `MemoCard` / `MemoList` |

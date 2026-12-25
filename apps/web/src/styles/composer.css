@@ -50,16 +50,6 @@
     box-shadow: 0 0 0 4px var(--accent-ring-soft), var(--shadow-md), inset 0 1px 0 var(--sheen);
   }
 
-  
-  /* 空态时主按钮退为安静纸片：一屏只在可记下时亮起墨色主行动 */
-  .composer .btn-primary:disabled {
-    border-color: transparent;
-    background: color-mix(in srgb, var(--panel) 74%, transparent);
-    color: var(--ink-muted);
-    opacity: 0.78;
-    box-shadow: none;
-  }
-
   .composer-tools {
     flex: 1 1 0%;
     min-width: 0;
@@ -110,51 +100,73 @@
     color-scheme: light dark;
   }
 
-  /* 发送键：40px 方形墨色箭头按钮，空态是安静纸片、有内容时亮起；发送瞬间轻微回弹 */
-  .composer-send {
-    width: 40px;
+  /* 输入台「记下」长条与编辑态「保存」方形键共用主题色主行动键：
+     空态退为安静纸片，有内容 / 可保存时亮起主题色；发送瞬间轻微回弹 */
+  .composer-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     min-height: 40px;
-    padding: 0;
-    border-radius: 12px;
+    padding: 0 18px 0 15px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    color: var(--bg);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    line-height: 1;
+    white-space: nowrap;
+    box-shadow: var(--shadow-xs), inset 0 1px 0 color-mix(in srgb, var(--bg) 14%, transparent);
+    transition:
+      background-color var(--dur-fast) ease,
+      box-shadow var(--dur-fast) ease,
+      transform var(--dur-fast) ease;
   }
 
-  .composer-send:not(:disabled):hover {
+  .composer-submit-icon {
+    gap: 0;
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0;
+    border-radius: var(--radius-control);
+  }
+
+  .composer-submit:hover:not(:disabled) {
+    background: var(--accent-hover);
+    box-shadow: var(--shadow-sm), inset 0 1px 0 color-mix(in srgb, var(--bg) 14%, transparent);
+  }
+
+  .composer-submit-pill:hover:not(:disabled) {
     transform: translateY(-1px);
   }
 
-  /* 卡片编辑态发送键：与输入台同一枚 38px 方形墨色箭头按钮 */
-  .memo-edit-send {
-    width: 38px;
-    padding: 0;
+  .composer-submit:active:not(:disabled) {
+    transform: translateY(0.5px) scale(0.985);
   }
 
-  .composer-send.is-sent {
+  .composer-submit:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+
+  .composer-submit:disabled {
+    background: color-mix(in srgb, var(--panel) 74%, transparent);
+    color: var(--ink-muted);
+    box-shadow: none;
+    opacity: 0.78;
+    cursor: not-allowed;
+  }
+
+  .composer-submit.is-sent {
     animation: send-pop 320ms var(--ease);
-  }
-
-  .composer-send-label {
-    display: none;
   }
 
   @media (max-width: 767px) {
     .composer {
       padding: 14px 16px 10px;
-    }
-
-    .composer-send {
-      width: auto;
-      gap: 6px;
-      padding: 0 14px;
-    }
-
-    .memo-edit-send {
-      width: 44px;
-      padding: 0;
-    }
-
-    .composer-send-label {
-      display: inline;
-      font-size: 13px;
     }
   }
 }
