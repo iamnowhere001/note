@@ -37,3 +37,5 @@ export const SLASH_ITEMS: readonly SlashItem[] = [
   { kind: 'image', label: DOCS_COPY.docsSlashImage, keywords: ['image', 'img', 'picture', '图片'] },
   { kind: 'hr', label: DOCS_COPY.docsSlashHr, keywords: ['hr', 'divider', '分割线'] },
 ];
+/** 块首「+」插入菜单与斜杠菜单同源（M88-03）：共享同一列表，不另维护副本。 */
+export const BLOCK_INSERT_ITEMS = SLASH_ITEMS;

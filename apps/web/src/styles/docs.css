@@ -3372,7 +3372,7 @@
 .docs-slash-item.is-active,
 .docs-slash-item:focus-visible {
   background: var(--accent-wash);
-  color: var(--accent);
+  color: var(--accent-hover);
 }
 
 .docs-slash-empty {
@@ -3380,6 +3380,106 @@
   font-size: var(--text-xs);
   color: var(--ink-muted);
   white-space: nowrap;
+}
+
+/* M88-03：块首「+」/拖拽手柄、块插入/操作菜单与拖拽落点线 */
+.docs-block-handle {
+  position: fixed;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 1px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
+.docs-block-handle:hover,
+.docs-block-handle:focus-within {
+  border-color: var(--line-hair);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.docs-block-handle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-muted-strong);
+  cursor: pointer;
+}
+
+.docs-block-handle-btn:hover,
+.docs-block-handle-btn:focus-visible {
+  background: var(--accent-wash);
+  color: var(--accent-hover);
+}
+
+.docs-block-handle-grip {
+  cursor: grab;
+  touch-action: none;
+}
+
+.docs-block-handle-grip:active {
+  cursor: grabbing;
+}
+
+.docs-block-menu {
+  position: fixed;
+  z-index: var(--z-popover);
+  display: flex;
+  flex-direction: column;
+  min-width: 168px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-overlay);
+}
+
+.docs-block-insert-menu {
+  min-width: 188px;
+}
+
+.docs-slash-item.is-danger {
+  color: var(--danger);
+}
+
+.docs-slash-item.is-danger:hover,
+.docs-slash-item.is-danger.is-active,
+.docs-slash-item.is-danger:focus-visible {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--danger);
+}
+
+@media (max-width: 767px) {
+  .docs-block-handle {
+    flex-direction: column;
+    width: 26px;
+  }
+
+  .docs-block-handle-btn {
+    width: 24px;
+  }
+}
+
+.docs-block-drop-line {
+  position: fixed;
+  z-index: 55;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-ring-soft);
+  pointer-events: none;
 }
 
 .docs-selection-toolbar {

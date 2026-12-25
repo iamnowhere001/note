@@ -5,8 +5,7 @@ import type { EditorState } from '@milkdown/kit/prose/state';
 import type { EditorView } from '@milkdown/kit/prose/view';
 import { filterSlashItems, placeSlashMenu } from '../../../domain/docs/slashMenu.ts';
 import { SLASH_ITEMS, type SlashItem, type SlashKind } from '../../../design/docsSlashItems.ts';
-import { runBlockCommand } from './blockCommands.ts';
-import { runEditorCommand } from './editorCommands.ts';
+import { applySlashKind } from './insertCommands.ts';
 
 export interface SlashState {
   open: boolean;
@@ -66,12 +65,8 @@ export function useSlashMenu({ editorRef, overlayRef, requestImageRef }: Args) {
     const len = cur.query.length + 1;
     if (len <= pos) view.dispatch(view.state.tr.delete(pos - len, pos));
     updateSlash(CLOSED);
-    if (kind === 'image') {
-      requestImageRef.current?.();
-      return;
-    }
-    if (kind === 'table') runEditorCommand('table');
-    else runBlockCommand(kind);
+    applySlashKind(kind, () => requestImageRef.current?.());
+    if (kind === 'image') return;
     editor.action((ctx) => {
       const v = ctx.get(editorViewCtx);
       v.dispatch(v.state.tr.scrollIntoView());

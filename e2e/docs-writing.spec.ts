@@ -98,7 +98,9 @@ test.describe('文档写作模式（M68-04）', () => {
 
     await enterEdit(page);
     await expect(page.locator('[data-docs-editor]')).toHaveAttribute('data-mode', 'wysiwyg');
-    await page.locator('.ProseMirror').click();
+    // 点击正文偏下处放置光标（去掉常驻工具条后版面上移，需光标行在视口中线下方才触发居中）
+    const pmBox = await page.locator('.ProseMirror').boundingBox();
+    await page.locator('.ProseMirror').click({ position: { x: 80, y: Math.max(40, (pmBox?.height ?? 400) - 24) } });
     await page.keyboard.press('Control+Meta+t');
     await expect(page.locator('[data-docs-editor]')).toHaveAttribute('data-typewriter', 'true');
 

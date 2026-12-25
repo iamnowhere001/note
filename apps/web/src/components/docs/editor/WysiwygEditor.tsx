@@ -15,9 +15,6 @@ import {
 } from '@milkdown/kit/core';
 import {
   commonmark,
-  toggleStrongCommand,
-  toggleEmphasisCommand,
-  toggleInlineCodeCommand,
   setLinkCommand,
   removeLinkCommand,
 } from '@milkdown/kit/preset/commonmark';
@@ -25,14 +22,15 @@ import { gfm, taskCheckboxPlugin } from '@milkdown/kit/preset/gfm';
 import { history } from '@milkdown/kit/plugin/history';
 import { listener, listenerCtx, listenerConfigCtx } from '@milkdown/kit/plugin/listener';
 import { Slice, type Node as ProseNode } from '@milkdown/kit/prose/model';
-import type { NodeView } from '@milkdown/kit/prose/view';
+import type { EditorView, NodeView } from '@milkdown/kit/prose/view';
 import { TextSelection } from '@milkdown/kit/prose/state';
 import type { FindOptions } from '../../../domain/docs/findReplace.ts';
 import { sameToolbarState, type InlineFormat, type ToolbarBlock, type ToolbarState } from '../../../domain/docs/toolbar.ts';
 import { runBlockCommand, type BlockCommandKind } from './blockCommands.ts';
-import { runEditorCommand, type EditorCommandKind } from './editorCommands.ts';
+import { applyInlineFormat, runEditorCommand, type EditorCommandKind } from './editorCommands.ts';
 import { deriveToolbarState } from './toolbarState.ts';
-import { SelectionToolbar, SlashMenu } from './EditorOverlays.tsx';
+import type { BlockHandleHandle } from './BlockHandle.tsx';
+import { WysiwygOverlays } from './WysiwygOverlays.tsx';
 import { createImageNodeView } from './attachmentImageView.ts';
 import { handleProseCopy } from './editorCopy.ts';
 import { createParagraphFocusPlugin } from './paragraphFocusPlugin.ts';
@@ -132,7 +130,18 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   const requestImageRef = useRef(onRequestImage);
   requestImageRef.current = onRequestImage;
   const lastDocRef = useRef<ProseNode | null>(null);
-  const slashMenu = useSlashMenu({ editorRef, overlayRef, requestImageRef });
+  const [view, setView] = useState<EditorView | null>(null);
+  const blockHandleRef = useRef<BlockHandleHandle>(null);
+  const overlayStateRef = useRef({ slash: false, block: false });
+  const slashOverlayRef = useRef((open: boolean) => {
+    overlayStateRef.current.slash = open;
+    overlayRef.current?.(overlayStateRef.current.slash || overlayStateRef.current.block);
+  });
+  const blockOverlayRef = useRef((open: boolean) => {
+    overlayStateRef.current.block = open;
+    overlayRef.current?.(overlayStateRef.current.slash || overlayStateRef.current.block);
+  });
+  const slashMenu = useSlashMenu({ editorRef, overlayRef: slashOverlayRef, requestImageRef });
 
   /** 选区工具条位置：按当前选区重算并夹在视口内（含浮条半宽）；不可见/空/代码块/失焦时隐藏 */
   const placeBar = (view: Parameters<typeof computeSelectionBar>[0], selection?: Parameters<typeof computeSelectionBar>[1]) => {
@@ -140,17 +149,8 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   };
 
   const focusView = () => editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());
-  const runFormat = (kind: InlineFormat) => {
-    if (kind === 'bold') toggleStrongCommand.run();
-    else if (kind === 'italic') toggleEmphasisCommand.run();
-    else if (kind === 'strike') runEditorCommand('strike');
-    else toggleInlineCodeCommand.run();
-    focusView();
-  };
-  const runBlock = (kind: BlockCommandKind) => {
-    runBlockCommand(kind);
-    focusView();
-  };
+  const runFormat = (kind: InlineFormat) => { applyInlineFormat(kind); focusView(); };
+  const runBlock = (kind: BlockCommandKind) => { runBlockCommand(kind); focusView(); };
 
   useEffect(() => {
     const host = hostRef.current;
@@ -211,6 +211,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
           return;
         }
         editorRef.current = created;
+        setView(created.action((c) => c.get(editorViewCtx)));
         labelSurface();
       })
       .catch(() => {
@@ -347,7 +348,10 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
         assistRef.current?.schedule();
       });
     },
-    closeSlash: () => slashMenu.close(true),
+    closeSlash: () => {
+      slashMenu.close(true);
+      blockHandleRef.current?.close();
+    },
     search: (query, opts) => {
       const session = findRef.current!;
       if (!editorRef.current) return session.search(null, query, opts);
@@ -375,25 +379,20 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
       onCompositionEnd={() => assistRef.current?.composing(false)}
     >
       <div className="docs-wysiwyg-surface docs-body" ref={hostRef} aria-label={ariaLabel} data-docs-wysiwyg />
-      {slashMenu.slash.open ? (
-        <SlashMenu
-          active={slashMenu.slash.active}
-          x={slashMenu.slash.x}
-          y={slashMenu.slash.y}
-          items={slashMenu.slashItems}
-          onPick={slashMenu.applySlash}
-        />
-      ) : null}
-      {bar ? (
-        <SelectionToolbar
-          x={bar.x}
-          y={bar.y}
-          block={block}
-          onBlock={runBlock}
-          onFormat={runFormat}
-          onLink={() => linkRef.current?.()}
-        />
-      ) : null}
+      <WysiwygOverlays
+        view={view}
+        blockHandleRef={blockHandleRef}
+        onRequestImage={() => requestImageRef.current?.()}
+        onOverlayChange={blockOverlayRef.current}
+        slash={slashMenu.slash.open ? slashMenu.slash : null}
+        slashItems={slashMenu.slashItems}
+        onSlashPick={slashMenu.applySlash}
+        bar={bar}
+        block={block}
+        onBlock={runBlock}
+        onFormat={runFormat}
+        onLink={() => linkRef.current?.()}
+      />
     </div>
   );
 });
