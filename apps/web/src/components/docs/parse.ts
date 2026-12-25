@@ -146,7 +146,7 @@ export function parseDoc(source: string): ParsedDoc {
       const text = plainTextOf(node).trim();
       const id = slug(text);
       headingIds.set(node, id);
-      if ((node.depth ?? 1) <= 3) toc.push({ id, depth: node.depth ?? 1, text });
+      if ((node.depth ?? 1) <= 4) toc.push({ id, depth: node.depth ?? 1, text });
     } else if (node.type === 'definition' && typeof node.identifier === 'string' && typeof node.url === 'string') {
       definitions.set(node.identifier.toLowerCase(), { url: node.url, title: node.title ?? null });
     } else if (node.type === 'footnoteDefinition' && typeof node.identifier === 'string') {

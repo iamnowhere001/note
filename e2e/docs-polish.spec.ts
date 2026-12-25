@@ -36,7 +36,7 @@ function paragraphs(prefix: string, n: number): string {
 }
 
 test.describe('知识库细节打磨（M75-01）', () => {
-  test('嵌套大纲按标题深度成树且父级可折叠、不叠序号，滚动一屏后出现回到顶部，编辑空正文显示占位', async ({ page }) => {
+  test('嵌套大纲按标题深度成树（含四级标题）且父级可折叠、不叠序号，滚动一屏后出现回到顶部，编辑空正文显示占位', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
     await createKb(page, '大纲库');
@@ -51,6 +51,8 @@ test.describe('知识库细节打磨（M75-01）', () => {
       '',
       '### 小节',
       '',
+      '#### 小节细目',
+      '',
       paragraphs('二节', 16),
       '',
       '## 第三节',
@@ -60,25 +62,46 @@ test.describe('知识库细节打磨（M75-01）', () => {
     await writeDoc(page, '长文', markdown);
     await expect(page.locator('.docs-paper')).toContainText('第一节');
 
-    // 语雀式嵌套大纲：首层 3 项（第二节下挂 1 个子项），不叠自动序号
+    // 语雀式嵌套大纲：首层 3 项，第二节下挂小节，小节下挂四级标题小节细目，不叠自动序号
     const items = page.locator('.docs-outline-item');
-    await expect(items).toHaveCount(4);
-    await expect(page.locator('.docs-outline-children .docs-outline-item')).toContainText('小节');
+    const outline = page.locator('.docs-outline');
+    await expect(items).toHaveCount(5);
+    await expect(outline.getByRole('link', { name: '小节', exact: true })).toBeVisible();
+    await expect(outline.getByRole('link', { name: '小节细目', exact: true })).toBeVisible();
+    await expect(page.locator('.docs-outline-children .docs-outline-children .docs-outline-item')).toContainText('小节细目');
     const noCounter = await items.first().locator('.docs-outline-row > a').evaluate((el) => getComputedStyle(el, '::before').content);
     expect(noCounter).toBe('none');
-    await expect(page.locator('.docs-outline-item[data-has-children="true"]')).toHaveCount(1);
+    await expect(page.locator('.docs-outline-item[data-has-children="true"]')).toHaveCount(2);
+
+    // 层级缩进可见：子级文字相对父级文字右移，根级叶子与根级父级文字左缘对齐
+    const xOf = async (name: string) => {
+      const box = await outline.getByRole('link', { name, exact: true }).boundingBox();
+      if (!box) throw new Error(`大纲链接不可见：${name}`);
+      return box.x;
+    };
+    const [xRootParent, xRootLeaf, xChild, xGrandchild] = await Promise.all([xOf('第二节'), xOf('第一节'), xOf('小节'), xOf('小节细目')]);
+    expect(Math.abs(xRootLeaf - xRootParent)).toBeLessThanOrEqual(2);
+    expect(xChild - xRootParent).toBeGreaterThan(8);
+    expect(xGrandchild - xChild).toBeGreaterThan(8);
 
     // 父级折叠：子项收起、展开后恢复
     const groupToggle = page.getByRole('button', { name: DOCS_COPY.outlineGroupCollapse('第二节') });
     await expect(groupToggle).toHaveAttribute('aria-expanded', 'true');
     await groupToggle.click();
     await expect(items).toHaveCount(3);
-    await expect(page.locator('.docs-outline').getByText('小节', { exact: true })).toHaveCount(0);
+    await expect(outline.getByText('小节', { exact: true })).toHaveCount(0);
+    await expect(outline.getByText('小节细目', { exact: true })).toHaveCount(0);
     const reopen = page.getByRole('button', { name: DOCS_COPY.outlineGroupExpand('第二节') });
     await expect(reopen).toHaveAttribute('aria-expanded', 'false');
     await reopen.click();
-    await expect(items).toHaveCount(4);
+    await expect(items).toHaveCount(5);
     await expect(page.getByRole('button', { name: DOCS_COPY.outlineGroupCollapse('第二节') })).toHaveAttribute('aria-expanded', 'true');
+
+    // 头部「全部折叠 / 全部展开」：全部折叠只剩首层三项，再点恢复全部层级
+    await outline.getByRole('button', { name: DOCS_COPY.docsCollapseAll }).click();
+    await expect(items).toHaveCount(3);
+    await outline.getByRole('button', { name: DOCS_COPY.docsExpandAll }).click();
+    await expect(items).toHaveCount(5);
 
     // 未滚动一屏不出现回到顶部；滚动后出现并可回顶
     await page.evaluate(() => window.scrollTo(0, 0));

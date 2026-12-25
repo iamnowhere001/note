@@ -33,6 +33,20 @@ export function buildOutlineTree(toc: readonly OutlineEntry[]): OutlineNode[] {
   return roots;
 }
 
+/** 列出全部有子级的分组标题 id（用于「全部折叠 / 全部展开」）。 */
+export function outlineGroupIds(toc: readonly OutlineEntry[]): string[] {
+  const ids: string[] = [];
+  const walk = (nodes: readonly OutlineNode[]): void => {
+    for (const node of nodes) {
+      if (node.children.length === 0) continue;
+      ids.push(node.entry.id);
+      walk(node.children);
+    }
+  };
+  walk(buildOutlineTree(toc));
+  return ids;
+}
+
 /** 找出包含目标标题的所有祖先标题 id（用于自动展开折叠的大纲分组）；不在树中返回空数组。 */
 export function outlineAncestors(toc: readonly OutlineEntry[], targetId: string): string[] {
   const walk = (nodes: readonly OutlineNode[], trail: string[]): string[] | null => {

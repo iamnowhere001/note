@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildOutlineTree, outlineAncestors, pickActiveHeading, pickHeadingTarget, type OutlineEntry } from './outline.ts';
+import { buildOutlineTree, outlineAncestors, outlineGroupIds, pickActiveHeading, pickHeadingTarget, type OutlineEntry } from './outline.ts';
 
 const toc: OutlineEntry[] = [
   { id: 'intro', depth: 1, text: '引言' },
@@ -62,5 +62,28 @@ describe('大纲嵌套树', () => {
     expect(outlineAncestors(nested, 'c')).toEqual(['a', 'b']);
     expect(outlineAncestors(nested, 'a')).toEqual([]);
     expect(outlineAncestors(nested, 'missing')).toEqual([]);
+  });
+
+  it('四级标题挂到三级标题下，形成四级层级链路', () => {
+    const deep: OutlineEntry[] = [
+      { id: 'a', depth: 1, text: 'A' },
+      { id: 'b', depth: 2, text: 'B' },
+      { id: 'c', depth: 3, text: 'C' },
+      { id: 'd', depth: 4, text: 'D' },
+    ];
+    const tree = buildOutlineTree(deep);
+    expect(tree[0]?.children[0]?.children[0]?.children[0]?.entry.id).toBe('d');
+  });
+
+  it('列出全部有子级的分组标题 id，供全部折叠 / 全部展开使用', () => {
+    const nested: OutlineEntry[] = [
+      { id: 'a', depth: 1, text: 'A' },
+      { id: 'b', depth: 2, text: 'B' },
+      { id: 'c', depth: 3, text: 'C' },
+      { id: 'd', depth: 1, text: 'D' },
+    ];
+    expect(outlineGroupIds(nested)).toEqual(['a', 'b']);
+    expect(outlineGroupIds(toc)).toEqual(['intro']);
+    expect(outlineGroupIds([])).toEqual([]);
   });
 });

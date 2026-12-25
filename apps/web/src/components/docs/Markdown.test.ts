@@ -11,12 +11,13 @@ function render(content: string, extra: Record<string, unknown> = {}): string {
 }
 
 describe('mdast 解析与大纲数据', () => {
-  it('一次解析产出 TOC、标题 id（重复追加 -2）与纯文本', () => {
-    const parsed = parseDoc('# 第一节\n\n正文 **加粗**\n\n## 第一节\n\n### 小节\n\n#### 不进大纲\n');
+  it('一次解析产出 TOC（含四级标题、五级起不进）、标题 id（重复追加 -2）与纯文本', () => {
+    const parsed = parseDoc('# 第一节\n\n正文 **加粗**\n\n## 第一节\n\n### 小节\n\n#### 四级标题\n\n##### 五级不进大纲\n');
     expect(parsed.toc).toEqual([
       { id: '第一节', depth: 1, text: '第一节' },
       { id: '第一节-2', depth: 2, text: '第一节' },
       { id: '小节', depth: 3, text: '小节' },
+      { id: '四级标题', depth: 4, text: '四级标题' },
     ]);
     expect(parsed.plainText).toContain('正文 加粗');
     expect(parsed.plainText).not.toContain('**');

@@ -1,8 +1,18 @@
-/** 文档大纲（M67-02 / M75-01 / M87-01）：嵌套分组可折叠、滚动高亮当前标题、点击平滑滚动与回到顶部；折叠状态不持久化。 */
+/** 文档大纲（M67-02 / M75-01 / M87-01 / M97-02）：嵌套分组可折叠、滚动高亮当前标题、点击平滑滚动与回到顶部；折叠状态不持久化。 */
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
-import { buildOutlineTree, outlineAncestors, pickActiveHeading, type OutlineEntry, type OutlineNode } from '../../domain/docs/outline.ts';
-import { IconChevron } from '../icons/Icon.tsx';
+import { buildOutlineTree, outlineAncestors, outlineGroupIds, pickActiveHeading, type OutlineEntry, type OutlineNode } from '../../domain/docs/outline.ts';
+import { IconCaret, IconChevron, IconEye, IconEyeOff } from '../icons/Icon.tsx';
+
+/** 全部折叠 / 展开图标：两行「小三角 + 横线」，对齐参考图的列表折叠图标 */
+function OutlineFoldIcon() {
+  return (
+    <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 6.5 9 9l-4 2.5zM5 14.5 9 17l-4 2.5z" fill="currentColor" stroke="none" />
+      <path d="M12 9h7M12 17h7" />
+    </svg>
+  );
+}
 
 interface Props {
   toc: OutlineEntry[];
@@ -51,9 +61,11 @@ function OutlineGroup({ nodes, active, collapsed, onToggleGroup, onJump, docHref
                   title={expanded ? DOCS_COPY.outlineGroupCollapse(entry.text) : DOCS_COPY.outlineGroupExpand(entry.text)}
                   onClick={() => onToggleGroup(entry.id)}
                 >
-                  <IconChevron size={10} className={expanded ? 'is-open' : undefined} />
+                  <IconCaret size={9} className={expanded ? undefined : 'is-collapsed'} />
                 </button>
-              ) : null}
+              ) : (
+                <span className="docs-outline-caret-space" aria-hidden="true" />
+              )}
               <a
                 href={docHrefForSlug(entry.id)}
                 aria-current={active === entry.id ? 'location' : undefined}
@@ -87,6 +99,11 @@ export function DocsOutline({ toc, open, onToggle, docHrefForSlug }: Props) {
   const [showBackTop, setShowBackTop] = useState(false);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const tree = useMemo(() => buildOutlineTree(toc), [toc]);
+  const groupIds = useMemo(() => outlineGroupIds(toc), [toc]);
+  const allCollapsed = groupIds.length > 0 && groupIds.every((id) => collapsed.has(id));
+  const toggleAllGroups = useCallback(() => {
+    setCollapsed(allCollapsed ? new Set() : new Set(groupIds));
+  }, [allCollapsed, groupIds]);
 
   useEffect(() => {
     setActive(toc[0]?.id ?? null);
@@ -170,23 +187,36 @@ export function DocsOutline({ toc, open, onToggle, docHrefForSlug }: Props) {
     <aside className="docs-outline" aria-label={DOCS_COPY.outlineTitle}>
       <div className="docs-outline-head">
         <span className="docs-outline-title">{DOCS_COPY.outlineTitle}</span>
-        <button
-          type="button"
-          className="docs-outline-toggle"
-          aria-expanded={open}
-          aria-label={open ? DOCS_COPY.outlineCollapse : DOCS_COPY.outlineExpand}
-          title={open ? DOCS_COPY.outlineCollapse : DOCS_COPY.outlineExpand}
-          onClick={onToggle}
-        >
-          <IconChevron size={12} className={open ? 'is-open' : undefined} />
-        </button>
+        <div className="docs-outline-actions">
+          <button
+            type="button"
+            className="docs-outline-toggle"
+            aria-expanded={open}
+            aria-label={open ? DOCS_COPY.outlineCollapse : DOCS_COPY.outlineExpand}
+            title={open ? DOCS_COPY.outlineCollapse : DOCS_COPY.outlineExpand}
+            onClick={onToggle}
+          >
+            {open ? <IconEyeOff size={16} /> : <IconEye size={16} />}
+          </button>
+          {open && groupIds.length > 0 ? (
+            <button
+              type="button"
+              className="docs-outline-fold-all"
+              aria-label={allCollapsed ? DOCS_COPY.docsExpandAll : DOCS_COPY.docsCollapseAll}
+              title={allCollapsed ? DOCS_COPY.docsExpandAll : DOCS_COPY.docsCollapseAll}
+              onClick={toggleAllGroups}
+            >
+              <OutlineFoldIcon />
+            </button>
+          ) : null}
+        </div>
       </div>
       {toc.length === 0 ? (
         <div className="docs-outline-empty">{DOCS_COPY.outlineEmpty}</div>
       ) : (
         open && (
           <>
-            <nav aria-label={DOCS_COPY.outlineTitle}>
+            <nav className="docs-outline-nav" aria-label={DOCS_COPY.outlineTitle}>
               <ul className="docs-outline-list">
                 <OutlineGroup
                   nodes={tree}
