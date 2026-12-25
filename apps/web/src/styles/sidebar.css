@@ -681,7 +681,7 @@
     z-index: 72;
   }
 
-  .tag-page-menu-main {
+  .tag-page-menu .tag-page-menu-main {
     position: static;
   }
 
