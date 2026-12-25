@@ -1,7 +1,7 @@
 /** 知识库总览 / 首页 / 目录 / 树搜索的纯视图逻辑（M68-01）。 */
 import type { LocalDoc, LocalKb } from '@note/sync';
 import type { DocsLastRead } from './prefs.ts';
-import { countChars, markdownPlainText } from './markdown.ts';
+import { countChars, formatDocTime, markdownPlainText } from './markdown.ts';
 import { compareSiblings, normalizeDocTree, reorderPatches, type DocTreeNode, type DocTreeResult, type MovePatch } from './tree.ts';
 
 export type DocsSortKey = 'manual' | 'title' | 'updated' | 'created';
@@ -68,6 +68,57 @@ export function kbStats(docs: readonly LocalDoc[], kbId: string): { docCount: nu
     if (updatedAt === null || d.updatedAt > updatedAt) updatedAt = d.updatedAt;
   }
   return { docCount, wordCount, updatedAt };
+}
+
+export interface KbOverviewSummary {
+  docCount: number;
+  updatedAt: number | null;
+  latestDocId: string | null;
+  latestTitle: string | null;
+}
+
+/** 总览卡片摘要：单遍统计存活文档与最近一篇，不解析正文算字数（总览不使用字数） */
+export function kbOverviewSummaries(docs: readonly LocalDoc[]): Map<string, KbOverviewSummary> {
+  const counts = new Map<string, number>();
+  const latest = new Map<string, LocalDoc>();
+  for (const d of docs) {
+    if (d.deletedAt !== null) continue;
+    counts.set(d.kbId, (counts.get(d.kbId) ?? 0) + 1);
+    const prev = latest.get(d.kbId);
+    if (!prev || d.updatedAt > prev.updatedAt || (d.updatedAt === prev.updatedAt && compareSiblings(d, prev) < 0)) {
+      latest.set(d.kbId, d);
+    }
+  }
+  const out = new Map<string, KbOverviewSummary>();
+  for (const [kbId, docCount] of counts) {
+    const doc = latest.get(kbId);
+    out.set(kbId, {
+      docCount,
+      updatedAt: doc?.updatedAt ?? null,
+      latestDocId: doc?.id ?? null,
+      latestTitle: doc?.title ?? null,
+    });
+  }
+  return out;
+}
+
+export type DocFreshness =
+  | { unit: 'now' }
+  | { unit: 'minute' | 'hour' | 'day'; count: number }
+  | { unit: 'date'; label: string };
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 3_600_000;
+const DAY_MS = 86_400_000;
+
+/** 卡片时间新鲜度：刚刚 / N 分钟前 / N 小时前 / N 天前（<7 天）/ 具体日期；未来时钟按刚刚处理 */
+export function docFreshness(ts: number, now: number): DocFreshness {
+  const diff = Math.max(0, now - ts);
+  if (diff < MINUTE_MS) return { unit: 'now' };
+  if (diff < HOUR_MS) return { unit: 'minute', count: Math.floor(diff / MINUTE_MS) };
+  if (diff < DAY_MS) return { unit: 'hour', count: Math.floor(diff / HOUR_MS) };
+  if (diff < 7 * DAY_MS) return { unit: 'day', count: Math.floor(diff / DAY_MS) };
+  return { unit: 'date', label: formatDocTime(ts).slice(0, 10) };
 }
 
 /** 继续阅读入口（P1-3）：最近阅读的文档与知识库都存活才返回，已删或在回收站一律不渲染 */

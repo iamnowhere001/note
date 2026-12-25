@@ -1,6 +1,6 @@
 # M69-01 · 记录统计页体验重构（纸面叙事 / 去重分层 / 可下钻）
 
-何时读我：改记录统计页（`StatsView` 与 `components/stats/*`）信息架构、指标版式或交互联动时。上游：[视觉系统](../design/visual-system.md)、[M21-01](archive/M21-01-stats-experience.md)。
+何时读我：改记录统计页（`StatsView` 与 `components/stats/*`）信息架构、指标版式或交互联动时。上游：[视觉系统](../../design/visual-system.md)、[M21-01](M21-01-stats-experience.md)。
 
 ## 背景与痛点
 - 页头与 `StatsHero` 双层标题重复，首屏 60% 被页头与「今日一问」大卡吃掉，6 张 2×2 概览白卡在桌面首屏被腰斩（只见 4.5 张）。
@@ -24,3 +24,7 @@
 - [x] 保留既有 E2E 选择器契约（`.page-title`、6 个 `.stat-card`、月度 5 指标与日柱、年/月切换与条数/字数 aria-pressed、小时/星期/篇幅/热力节点）
 - [x] 空态、浅/深主题、桌面/窄屏/移动端无横向溢出，键盘焦点环可见，尊重 `prefers-reduced-motion`
 - [x] 单测、`pnpm check`、`pnpm verify` 通过；浅/深/移动整页截图核对
+
+## 实际改动与偏差
+
+补收尾归档：实现与全勾验收已随 78d7488 合入 main，本步仅补齐收尾尾注与索引归档，不改产品代码。

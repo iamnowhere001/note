@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M91-01](archive/M91-01-kb-overview-ux-refine.md) | 知识库总览体验重构：书签式续读、内容线索卡片与紧凑分组收口 | 已完成 |
 | [M90-01](archive/M90-01-selection-toolbar-style-menu.md) | 文档选区浮条：正文样式下拉可点击并按飞书文档风格重绘 | 已完成 |
 | [M88-06](archive/M88-06-doc-edit-entry-shared-chrome.md) | 文档页编辑入口降摩擦与头部共享：点击正文进编辑、实时大纲与元信息 | 已完成 |
 | [M88-05](archive/M88-05-editor-block-parity.md) | 编辑态块级对齐：提示块、代码块与表格 | 已完成 |
@@ -36,7 +37,7 @@
 | [M75-01](archive/M75-01-kb-detail-polish.md) | 知识库细节打磨（对标语雀）：大纲序号与回顶、继续阅读与位置恢复、版式微调 | 已完成 |
 | [M76-01](archive/M76-01-kb-reading-visual-upgrade.md) | 知识库阅读体验视觉升维（对标语雀）：白纸页、无衬线重标题、中性选中态、幽灵工具条 | 已完成 |
 | [M88-01](archive/M88-01-doc-editor-polish.md) | 文档编辑器极致打磨：缺陷修复、剪贴板保真、浮层定位与写作手感 | 已完成 |
-| [M69-01](M69-01-stats-page-ux.md) | 记录统计页体验重构：纸面叙事、去重分层、年→月下钻合并与章节导航 | 进行中 |
+| [M69-01](archive/M69-01-stats-page-ux.md) | 记录统计页体验重构：纸面叙事、去重分层、年→月下钻合并与章节导航 | 已完成 |
 | [M89-01](archive/M89-01-smart-settings-and-local-intel.md) | 设置「智能」极致打磨与本机智能能力升级 | 已完成 |
 | [M68-05](archive/M68-05-docs-history.md) | 文档本机版本历史：抽屉列表、就地 diff、恢复/复制/命名/删除 | 已完成 |
 | [M68-04](archive/M68-04-docs-writing-mode.md) | 文档写作模式：专注 / 打字机 / 段落聚焦（独立开关、偏好与快捷键） | 已完成 |

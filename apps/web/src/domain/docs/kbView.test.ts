@@ -5,7 +5,9 @@ import {
   continueReadingTarget,
   dirRows,
   displayedOrderPatches,
+  docFreshness,
   filterKbs,
+  kbOverviewSummaries,
   kbStats,
   overviewGroups,
   searchTree,
@@ -190,5 +192,32 @@ describe('知识库首页/目录/树搜索', () => {
     const foldedA = dirRows(docs, 'kb1', new Set(['a']));
     expect(foldedA.map((r) => r.doc.id)).toEqual(['a', 'e']);
     expect(foldedA[0]!.hasChildren).toBe(true);
+  });
+
+  it('总览摘要单遍统计存活文档并选出最近一篇，忽略已删文档且保留空标题', () => {
+    const docs = [
+      doc({ id: 'a', kbId: 'k1', title: '第一篇', updatedAt: 100, content: '长正文'.repeat(500) }),
+      doc({ id: 'b', kbId: 'k1', title: '最近一篇', updatedAt: 200 }),
+      doc({ id: 'c', kbId: 'k1', title: '已删新文', updatedAt: 300, deletedAt: 1 }),
+      doc({ id: 'd', kbId: 'k1', title: '   ', updatedAt: 200, sortOrder: 512 }),
+      doc({ id: 'e', kbId: 'k2', title: '另一个库', updatedAt: 50 }),
+    ];
+    const map = kbOverviewSummaries(docs);
+    expect(map.get('k1')).toEqual({ docCount: 3, updatedAt: 200, latestDocId: 'd', latestTitle: '   ' });
+    expect(map.get('k2')).toEqual({ docCount: 1, updatedAt: 50, latestDocId: 'e', latestTitle: '另一个库' });
+    expect(map.has('k3')).toBe(false);
+  });
+
+  it('卡片相对时间按刚刚/分钟/小时/天/日期分档，并容忍未来时钟偏差', () => {
+    const now = new Date(2026, 11, 25, 14, 0, 0).getTime();
+    expect(docFreshness(now + 5_000, now)).toEqual({ unit: 'now' });
+    expect(docFreshness(now - 59_000, now)).toEqual({ unit: 'now' });
+    expect(docFreshness(now - 60_000, now)).toEqual({ unit: 'minute', count: 1 });
+    expect(docFreshness(now - 59 * 60_000, now)).toEqual({ unit: 'minute', count: 59 });
+    expect(docFreshness(now - 60 * 60_000, now)).toEqual({ unit: 'hour', count: 1 });
+    expect(docFreshness(now - 23 * 3_600_000, now)).toEqual({ unit: 'hour', count: 23 });
+    expect(docFreshness(now - 86_400_000, now)).toEqual({ unit: 'day', count: 1 });
+    expect(docFreshness(now - 6 * 86_400_000, now)).toEqual({ unit: 'day', count: 6 });
+    expect(docFreshness(new Date(2026, 11, 17, 9, 5).getTime(), now)).toEqual({ unit: 'date', label: '2026-12-17' });
   });
 });

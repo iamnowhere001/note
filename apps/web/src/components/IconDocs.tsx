@@ -24,6 +24,26 @@ export function IconPlus({ size = 14, className }: IconDocsProps) {
   );
 }
 
+export function IconGridView({ size = 15, className }: IconDocsProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
+    </svg>
+  );
+}
+
+export function IconListView({ size = 15, className }: IconDocsProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M9 6h11M9 12h11M9 18h11" />
+      <path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" strokeWidth="2.8" />
+    </svg>
+  );
+}
+
 /** 定位当前文档（准星） */
 export function IconLocate({ size = 15, className }: IconDocsProps) {
   return (
