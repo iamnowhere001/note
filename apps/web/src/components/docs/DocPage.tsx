@@ -15,7 +15,8 @@ import { resolveDocsKey } from '../../domain/docs/keys.ts';
 import { ancestorsOf } from '../../domain/docs/tree.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
 import type { WebNoteStore } from '../../store/web-store.ts';
-import { IconLink, IconMove, IconTrash } from '../Icon.tsx';
+import { IconKeyboard, IconLink, IconMove, IconTrash } from '../Icon.tsx';
+import { findShortcutRow, platformFromNavigator, shortcutRowText } from '../../domain/shortcuts/catalog.ts';
 import type { DocsMenuItem } from './DocsMenu.tsx';
 import { DocToolbar } from './DocToolbar.tsx';
 import { DocIconPicker } from './DocIconPicker.tsx';
@@ -225,9 +226,16 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
   const original = doc.conflictOf ? docs.find((d) => d.id === doc.conflictOf) : null;
   const docHrefForSlug = useCallback((slug: string) => docsDocHash(kb.id, doc.id, slug), [kb.id, doc.id]);
 
+  // 文档「更多」菜单展示的当前平台键帽（速查目录单一事实来源；Windows 的专注 / 打字机键位与 mac 不同）
+  const shortcutPlatform = platformFromNavigator(typeof navigator === 'undefined' ? '' : navigator.platform || navigator.userAgent || '');
+  const shortcutHint = (rowId: string): string | undefined => {
+    const row = findShortcutRow(rowId);
+    return row ? shortcutRowText(row, shortcutPlatform) : undefined;
+  };
   const moveItems: DocsMenuItem[] = [
     {
       key: 'focus',
+      meta: shortcutHint('docs-focus'),
       label: DOCS_COPY.docsFocusMode,
       radio: true,
       checked: focusMode,
@@ -235,10 +243,17 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
     },
     {
       key: 'typewriter',
+      meta: shortcutHint('docs-typewriter'),
       label: DOCS_COPY.docsTypewriter,
       radio: true,
       checked: typewriter,
       onSelect: toggleTypewriter,
+    },
+    {
+      key: 'shortcuts',
+      label: DOCS_COPY.docsShortcuts,
+      icon: <IconKeyboard size={15} />,
+      onSelect: () => onNavigate('#/settings/shortcuts'),
     },
     {
       key: 'copy',

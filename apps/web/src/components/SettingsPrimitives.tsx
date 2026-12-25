@@ -43,12 +43,14 @@ interface RowProps {
   onKeyDown?: KeyboardEventHandler<HTMLDivElement>;
   /** 追加语义类（如窄屏才折行的 is-mobile-stack） */
   className?: string;
+  /** 行标识（快捷键速查用于命中高亮与滚动定位）：写到 data-shortcut-row */
+  rowId?: string;
   /** 把文件拖入整行时触发（导入备份 / flomo 包）；键盘与按钮入口保持不变 */
   drop?: { onFile: (file: File) => void; hint: string; disabled?: boolean };
   children?: ReactNode;
 }
 
-export function SettingsRow({ title, desc, stack = false, danger = false, onKeyDown, className, drop, children }: RowProps) {
+export function SettingsRow({ title, desc, stack = false, danger = false, onKeyDown, className, rowId, drop, children }: RowProps) {
   const [dropping, setDropping] = useState(false);
   const dragDepth = useRef(0);
   const dropActive = drop !== undefined && !drop.disabled;
@@ -81,6 +83,7 @@ export function SettingsRow({ title, desc, stack = false, danger = false, onKeyD
   return (
     <div
       className={cls}
+      data-shortcut-row={rowId}
       onKeyDown={onKeyDown}
       onDragEnter={drop ? handleDragEnter : undefined}
       onDragOver={drop ? handleDragOver : undefined}

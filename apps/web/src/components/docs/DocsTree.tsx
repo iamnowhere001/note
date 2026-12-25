@@ -164,7 +164,7 @@ function DocsTreeInner({ kbId, docs, currentDocId, visibleIds, treeState, action
     } else if (e.key === 'F2') {
       e.preventDefault();
       startRename(row.node.doc);
-    } else if (e.key === 'Delete') {
+    } else if (e.key === 'Delete' || (e.key === 'Backspace' && e.target === e.currentTarget)) {
       e.preventDefault();
       setConfirmingId(id);
     }

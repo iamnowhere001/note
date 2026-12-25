@@ -47,16 +47,74 @@ export const SETTINGS_COPY = {
   fontPreviewText: '记下来只是开始，愿意回头看才算数。',
   fontHint: '字体、字号与行高只影响笔记正文，保存在这台设备。',
   scGroupGlobal: '全局',
-  scGroupEdit: '编辑与输入',
+  scGroupComposer: '记录与卡片',
+  scGroupComposerHint: '输入台与卡片编辑',
+  scGroupSearch: '搜索',
+  scGroupSearchHint: '搜索弹层打开时',
+  scGroupReview: '每日回顾',
+  scGroupReviewHint: '翻看今天的回顾时',
+  scGroupDocsTree: '知识库 · 目录',
+  scGroupDocsTreeHint: '焦点在左侧文档目录时',
+  scGroupDocsRead: '知识库 · 文档',
+  scGroupDocsReadHint: '阅读文档时；专注与退出在编辑时同样有效',
+  scGroupDocsEdit: '知识库 · 文档编辑',
+  scGroupDocsEditHint: '在文档编辑态生效',
+  scGroupDesktop: '桌面端',
+  scGroupDesktopHint: '仅桌面客户端；在任何应用里都生效',
+  scSceneAll: '全部',
+  scSceneGlobal: '全局',
+  scSceneComposer: '记录与卡片',
+  scSceneSearch: '搜索',
+  scSceneReview: '每日回顾',
+  scSceneDocs: '知识库',
+  scSceneDesktop: '桌面端',
+  scFilterLabel: '筛选快捷键',
+  scFilterPlaceholder: '搜功能或按键，如 查找、替换',
+  scFilterClear: '清除筛选',
+  scFilterEmptyTitle: '没有找到对应的快捷键。',
+  scFilterEmptyHint: '换个词试试，或清除筛选。',
+  scTryStart: '按一下试试',
+  scTryListening: '请按快捷键…',
+  scTryExit: '退出',
+  scProbeWait: '按下任意组合键，自动定位到对应的功能。',
+  scKeysOr: '或',
   scSearch: '搜索笔记',
   scNew: '新建笔记',
   scSettings: '打开设置',
   scSubmit: '记下 / 保存',
   scCancel: '取消 / 关闭',
-  scTagComplete: '标签补全',
-  scCapture: '唤起快捷记录（桌面端）',
+  scTagComplete: '标签 / @ 提及补全',
+  scTagCompleteDesc: '↑↓ 选择，Enter 或 Tab 接受，Esc 收起',
+  scBold: '加粗',
+  scUnderline: '下划线',
+  scStrike: '删除线',
+  scSearchSelect: '选择结果',
+  scSearchOpen: '打开选中的笔记',
+  scSearchClose: '关闭搜索',
+  scReviewReply: '记下回应',
+  scDocsKbSearch: '库内搜索',
+  scDocsTreeMove: '选择文档',
+  scDocsTreeFold: '展开 / 收起',
+  scDocsTreeOpen: '打开文档',
+  scDocsTreeRename: '重命名',
+  scDocsTreeDelete: '移到回收站',
+  scDocsEdit: '进入编辑',
+  scDocsFocus: '专注模式',
+  scDocsExitRead: '退出专注 / 关闭浮层',
+  scDocsFinish: '完成编辑',
+  scDocsItalic: '斜体',
+  scDocsCode: '行内代码',
+  scDocsLink: '插入链接',
+  scDocsFind: '查找',
+  scDocsReplace: '替换',
+  scDocsParagraph: '段落聚焦',
+  scDocsTypewriter: '打字机模式',
+  scDocsExitEdit: '退出编辑 / 关闭浮层',
+  scCapture: '唤起快捷记录',
   scCaptureDesc: '唤起快捷记录小窗的全局快捷键，可以换一个组合。',
   scCaptureConflict: '这个快捷键已被其他应用占用，已保留原来的组合。',
+  scCaptureDefault: '默认',
+  scFixedHint: '除桌面端的「唤起快捷记录」外，其余键位固定。',
   scHint: '输入法组合输入期间不会触发快捷键。',
   syncModeGroup: '存储方式',
   syncAccountGroup: '账号',
@@ -489,4 +547,19 @@ export function aboutPublishedAt(tsSec: number): string {
 /** 桌面端下载中：总大小未知时只显示「正在下载更新…」 */
 export function aboutUpdateDownloadingDesc(percent: number | null): string {
   return percent === null ? '正在下载更新，下载完成后会自动安装…' : `正在下载更新… ${percent}%`;
+}
+
+/** 快捷键速查：筛选/搜索结果计数（如「共 12 项」） */
+export function scResultCount(count: number): string {
+  return `共 ${count} 项`;
+}
+
+/** 「按一下试试」命中提示：按下的键 → 命中的功能（多处命中时带数量） */
+export function scProbeHit(keys: string, label: string, count: number): string {
+  return count > 1 ? `按下 ${keys} · ${label} 等 ${count} 项` : `按下 ${keys} · ${label}`;
+}
+
+/** 「按一下试试」未命中提示 */
+export function scProbeMiss(keys: string): string {
+  return `没有找到 ${keys} 对应的功能`;
 }

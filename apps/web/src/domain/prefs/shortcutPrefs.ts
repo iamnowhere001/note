@@ -62,6 +62,11 @@ export function captureShortcutLabel(accelerator: string): string {
   return captureShortcutChords(accelerator).join(' ');
 }
 
+/** 把加速键字符串拆成令牌序列：CommandOrControl / Control / Alt / Shift / 实键（未知值归一化为默认预设） */
+export function acceleratorTokens(accelerator: string): string[] {
+  return normalizeCaptureShortcut(accelerator).split('+');
+}
+
 /** 主修饰键显示：macOS / iOS 用 ⌘，其余平台用 Ctrl（与全局快捷键监听一致） */
 export function modifierKeyLabel(platform: string): string {
   return /Mac|iPhone|iPad|iPod/i.test(platform) ? '⌘' : 'Ctrl';

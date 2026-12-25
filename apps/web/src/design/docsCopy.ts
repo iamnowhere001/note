@@ -168,6 +168,7 @@ export const DOCS_COPY = {
   docsTocEmpty: '还没有文档',
   docsBreadcrumbLabel: '文档路径',
   docsMoreMenu: '文档操作',
+  docsShortcuts: '快捷键速查',
   docsPinDoc: '置顶文档',
   docsUnpinDoc: '取消置顶文档',
   docsConflictNotice: '这篇文档与另一台设备的修改冲突，已保存为副本。',
