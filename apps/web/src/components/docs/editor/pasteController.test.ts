@@ -4,6 +4,7 @@ import {
   handleCopyEvent,
   handlePasteEvent,
   insertTextAtSelection,
+  isFormFieldTarget,
   pasteNoticeLines,
   readClipboardPaste,
   type InsertTarget,
@@ -17,6 +18,13 @@ function fakeEvent(data: Record<string, string>, shiftKey = false) {
 }
 
 describe('粘贴决策', () => {
+  it('标题输入框等表单控件内的粘贴/拖拽交由原生行为，不被编辑器劫持', () => {
+    expect(isFormFieldTarget({ tagName: 'INPUT' })).toBe(true);
+    expect(isFormFieldTarget({ tagName: 'textarea' })).toBe(true);
+    expect(isFormFieldTarget({ tagName: 'div' })).toBe(false);
+    expect(isFormFieldTarget(null)).toBe(false);
+  });
+
   it('⌘V：富文本 HTML 转 Markdown 并回传丢弃图片提示', () => {
     const decision = decidePaste({
       html: '<h2>小节</h2><p><strong>重点</strong><img src="https://evil/x.png"></p>',

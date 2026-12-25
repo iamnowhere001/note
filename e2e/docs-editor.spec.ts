@@ -231,6 +231,56 @@ test.describe('文档编辑器（M68-02）', () => {
     await expect(paper.locator('.docs-task-item input').first()).toBeChecked();
   });
 
+  test('标题输入框粘贴带格式的剪贴板文本只写入标题、不落进正文，标题内容可复制', async ({ page, context }) => {
+    const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await waitReady(page);
+    await openNewDoc(page, '标题粘贴');
+    await page.getByRole('button', { name: DOCS_COPY.docsEdit, exact: true }).click();
+    const titleInput = page.locator('.docs-editor-title');
+    const pm = page.locator('.ProseMirror');
+
+    // 复制自网页/其他应用的富文本同时带 text/html 与 text/plain
+    await page.evaluate(async () => {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'text/plain': new Blob(['生活黑客'], { type: 'text/plain' }),
+          'text/html': new Blob(['<p><strong>生活黑客</strong></p>'], { type: 'text/html' }),
+        }),
+      ]);
+    });
+
+    await titleInput.click();
+    await page.keyboard.press(`${mod}+v`);
+    await expect(titleInput).toHaveValue('生活黑客');
+    await expect(titleInput).toBeFocused();
+    await expect(pm).toHaveText('');
+
+    await titleInput.press(`${mod}+a`);
+    await titleInput.press(`${mod}+c`);
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toBe('生活黑客');
+
+    // 正文粘贴富文本仍走编辑器转换，不被标题修复误伤
+    await page.evaluate(async () => {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'text/plain': new Blob(['正文段落'], { type: 'text/plain' }),
+          'text/html': new Blob(['<p><em>正文段落</em></p>'], { type: 'text/html' }),
+        }),
+      ]);
+    });
+    await pm.click();
+    await page.keyboard.press(`${mod}+v`);
+    await expect(pm.locator('em')).toContainText('正文段落');
+    await expect(titleInput).toHaveValue('生活黑客');
+
+    await page.waitForTimeout(700);
+    await page.keyboard.press(`${mod}+Enter`);
+    await expect(page.locator('[data-docs-editor]')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: '生活黑客' })).toBeVisible();
+  });
+
   test('编辑面板插入表格：正文生成 3×3 表格，保存后阅读态渲染为可横向滚动表格', async ({ page }) => {
     await waitReady(page);
     await openNewDoc(page, '表格插入');

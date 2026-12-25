@@ -20,6 +20,12 @@ export interface PasteDecision {
   droppedImages: number;
 }
 
+/** 标题输入框等表单控件内的粘贴/拖拽交给原生行为处理，编辑器不劫持（否则富文本会落进正文） */
+export function isFormFieldTarget(target: unknown): boolean {
+  const tag = (target as { tagName?: string } | null | undefined)?.tagName?.toUpperCase();
+  return tag === 'INPUT' || tag === 'TEXTAREA';
+}
+
 /** 粘贴决策：⌘⇧V 或代码块内按纯文本；其余 HTML 走白名单转 Markdown，无 HTML 回退纯文本 */
 export function decidePaste(input: DecidePasteInput): PasteDecision {
   if (input.forcePlain || input.inCodeBlock) {

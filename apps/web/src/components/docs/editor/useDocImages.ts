@@ -4,7 +4,7 @@ import { uuidv7 } from '@note/core';
 import { DOCS_COPY } from '../../../design/docsCopy.ts';
 import { attachmentImageMarkdown, dataImageToFile, extractAttachmentIds, extractDataImages, planImageBatch, type RejectReason } from '../../../domain/docs/assets.ts';
 import { flushAttachments } from '../../../store/attachments.ts';
-import { decidePaste, pasteNoticeLines } from './pasteController.ts';
+import { decidePaste, isFormFieldTarget, pasteNoticeLines } from './pasteController.ts';
 
 export interface ImageFailure {
   key: string;
@@ -60,6 +60,7 @@ export function useDocImages({ contentRef, mode, insertMarkdown }: Params) {
   }, [contentRef]);
 
   const handlePaste = useCallback((e: ClipboardEvent) => {
+    if (isFormFieldTarget(e.target)) return;
     const dt = e.clipboardData;
     if (!dt) return;
     const files = Array.from(dt.files ?? []).filter((f) => f.type.startsWith('image/'));
@@ -85,6 +86,7 @@ export function useDocImages({ contentRef, mode, insertMarkdown }: Params) {
   }, [processFiles]);
 
   const handleDrop = useCallback((e: DragEvent) => {
+    if (isFormFieldTarget(e.target)) return;
     const files = Array.from(e.dataTransfer?.files ?? []).filter((f) => f.type.startsWith('image/'));
     if (files.length === 0) return;
     e.preventDefault();
