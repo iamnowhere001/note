@@ -30,7 +30,6 @@ import { useDocEditScroll } from './useDocEditScroll.ts';
 import type { OutlineEntry } from '../../domain/docs/outline.ts';
 import type { EditorRefLinks } from './editor/refLinks.ts';
 import { DocEditor, useDocEditorIdlePreload } from './editor/docEditorLazy.ts';
-
 interface Props {
   store: WebNoteStore;
   kb: LocalKb;
@@ -165,7 +164,6 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
   );
 
   useDocPagePosition({ store, kb, doc, heading, parsed, editing });
-
   useEffect(() => {
     if (editing) return;
     const onKey = (e: KeyboardEvent) => {

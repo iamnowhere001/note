@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { readToolsCollapsed, writeToolsCollapsed, type ToolsStorage } from './prefs.ts';
+import {
+  readToolsCollapsed,
+  readToolsViewMode,
+  writeToolsCollapsed,
+  writeToolsViewMode,
+  type ToolsStorage,
+} from './prefs.ts';
 import {
   epilogueRef,
   findRelatedRef,
@@ -9,6 +15,7 @@ import {
   numberedRefs,
   orderedRefs,
   prefaceRef,
+  sectionProgress,
   sectionToolRefs,
   toolNeighbors,
   toolReadCount,
@@ -107,8 +114,8 @@ describe('思维工具目录纯逻辑', () => {
   });
 });
 
-describe('思维工具目录折叠偏好', () => {
-  it('折叠集合写入本机存储，异常 JSON 退化为全展开', () => {
+describe('思维工具首页偏好', () => {
+  it('折叠集合写入本机存储；未设置或异常 JSON 返回 null（首页默认全收起）', () => {
     const data = new Map<string, string>();
     const storage: ToolsStorage = {
       getItem: (key) => data.get(key) ?? null,
@@ -116,11 +123,38 @@ describe('思维工具目录折叠偏好', () => {
         data.set(key, value);
       },
     };
-    expect(readToolsCollapsed(storage)).toEqual([]);
+    expect(readToolsCollapsed(storage)).toBeNull();
     writeToolsCollapsed(['alpha', 'alpha', '', 'learning'], storage);
     expect(readToolsCollapsed(storage)).toEqual(['alpha', 'learning']);
-    data.set('note.tools.collapsed.v1', '{not json');
+    writeToolsCollapsed([], storage);
     expect(readToolsCollapsed(storage)).toEqual([]);
-    expect(readToolsCollapsed(null)).toEqual([]);
+    data.set('note.tools.collapsed.v1', '{not json');
+    expect(readToolsCollapsed(storage)).toBeNull();
+    expect(readToolsCollapsed(null)).toBeNull();
+  });
+
+  it('视图模式默认网格，可写入列表并读回，异常值回退网格', () => {
+    const data = new Map<string, string>();
+    const storage: ToolsStorage = {
+      getItem: (key) => data.get(key) ?? null,
+      setItem: (key, value) => {
+        data.set(key, value);
+      },
+    };
+    expect(readToolsViewMode(storage)).toBe('grid');
+    writeToolsViewMode('list', storage);
+    expect(readToolsViewMode(storage)).toBe('list');
+    data.set('note.tools.view.v1', 'masonry');
+    expect(readToolsViewMode(storage)).toBe('grid');
+    expect(readToolsViewMode(null)).toBe('grid');
+  });
+});
+
+describe('思维工具板块进度', () => {
+  it('板块已读只数编号讲次，下一讲取该板块首个未读', () => {
+    const section = catalog.sections[0]!;
+    expect(sectionProgress(section, [])).toMatchObject({ read: 0, total: 2, next: { id: '001' } });
+    expect(sectionProgress(section, ['001', 'e-1'])).toMatchObject({ read: 1, total: 2, next: { id: '002' } });
+    expect(sectionProgress(section, ['001', '002'])).toMatchObject({ read: 2, total: 2, next: null });
   });
 });

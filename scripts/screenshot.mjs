@@ -251,7 +251,7 @@ async function runScenario(page, scenario) {
   if (scenario === 'weekly') await page.evaluate(() => { location.hash = '#/weekly'; });
   if (scenario === 'learn') {
     await page.evaluate(() => { location.hash = '#/learn'; });
-    await page.locator('.tools-sheet').waitFor({ state: 'visible', timeout: 15000 });
+    await page.locator('.tools-overview').waitFor({ state: 'visible', timeout: 15000 });
     await page.waitForTimeout(250);
   }
   if (scenario === 'learn-map') {

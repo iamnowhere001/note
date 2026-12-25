@@ -62,9 +62,17 @@ export const LEARN_COPY = {
   toolsDesc: '现代精英的思维武器库：9 个板块、99 个工具，把看世界、做判断、学东西的方法装进你的笔记里。',
   toolsStatsInfoLabel: '收录范围与统计口径',
   toolsStatsInfo: '收录《现代思维工具 100 讲》九大板块全部 99 讲，另有发刊词与尾声。已读按本机标记统计，不参与同步。',
-  toolsContinue: '继续读',
+  toolsContinue: '继续阅读',
   toolsRandom: '随机一个',
   toolsSectionAria: '思维工具板块目录',
+  toolsAllSections: '全部板块',
+  toolsViewToggleLabel: '视图切换',
+  toolsViewGrid: '网格视图',
+  toolsViewList: '列表视图',
+  toolsCardNext: '下一讲',
+  toolsCardDone: '已读完',
+  toolsCollapse: '收起',
+  toolsBookendsAria: '卷首与尾声',
   toolsNineTag: '子类目',
   toolsNineTitle: '学习 · 九讲',
   toolsNineDesc: '三问罗盘、九讲讲义与学习体检',
@@ -208,6 +216,11 @@ export function toolsStats(sections: number, tools: number, read: number): strin
 /** 板块分组数量标签：`6 个工具` */
 export function toolsGroupCount(count: number): string {
   return `${count} 个工具`;
+}
+
+/** 板块卡片底栏进度：`已读 1 / 6` */
+export function toolsSectionRead(read: number, total: number): string {
+  return `已读 ${read} / ${total}`;
 }
 
 /** 阅读页眉题：编号讲次 / 加餐 / 卷首卷尾统一格式 */

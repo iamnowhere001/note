@@ -18,6 +18,7 @@ test.describe('学习 · 九讲', () => {
     await expect(page).toHaveURL(/#\/learn$/);
     // 思维工具首页 → 学习教育板块里的「学习 · 九讲」子类目 → 九讲地图
     await expect(page.locator('.tools-group')).toHaveCount(11);
+    await page.locator('.tools-group-head').filter({ has: page.locator('.tools-card-name', { hasText: '学习教育' }) }).click();
     await page.locator('.tools-subcat-map').click();
     await expect(page).toHaveURL(/#\/learn\/jiujiang$/);
     await expect(page.locator('.learn-chapter')).toHaveCount(3);

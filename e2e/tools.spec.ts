@@ -9,7 +9,7 @@ async function seriousViolations(page: import('@playwright/test').Page) {
 }
 
 test.describe('思维工具（原探索利用）', () => {
-  test('侧栏顺序在记录统计之后、知识库之前；首页一页纸含 9 个板块、卷首尾声与学习教育子类目', async ({ page }) => {
+  test('侧栏顺序在记录统计之后、知识库之前；知识库式首页：书签续读、卷首尾声紧凑条、三列板块卡片与原地展开', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
     const navTexts = (await page.locator('.nav-item').allTextContents()).map((text) => text.trim());
@@ -25,16 +25,59 @@ test.describe('思维工具（原探索利用）', () => {
     ]);
     await page.getByRole('button', { name: COPY.navLearn, exact: true }).click();
     await expect(page).toHaveURL(/#\/learn$/);
+    await expect(page.locator('.tools-overview')).toBeVisible();
     await expect(page.locator('.tools-home-title')).toHaveText(COPY.toolsTitle);
     await expect(page.locator('.tools-home-stats')).toContainText('9 个板块 · 99 个工具 · 已读 0 / 99');
+    // 画布页头：唯一墨色主行动是「随机一个」
+    await expect(page.locator('.tools-overview .btn-primary')).toHaveCount(1);
+    await expect(page.locator('.tools-home-actions .btn-primary')).toHaveText(COPY.toolsRandom);
+    // 书签式继续阅读：下一讲与所属板块
+    const continueBar = page.locator('.tools-continue');
+    await expect(continueBar).toContainText(COPY.toolsContinue);
+    await expect(continueBar).toContainText('叙事');
+    await expect(continueBar).toContainText('01 基本世界观');
+    // 卷首 / 尾声紧凑条
+    await expect(page.locator('.tools-group-bookend')).toHaveCount(2);
+    await expect(page.locator('.tools-group-bookend').first()).toContainText(COPY.toolsPrefaceTag);
+    // 9 个板块卡片 + 卷首尾声 = 11 个分组；默认全部收起
     await expect(page.locator('.tools-group')).toHaveCount(11);
     await expect(page.locator('.tools-group-head')).toHaveCount(9);
     await expect(page.locator('.tools-dir')).not.toContainText('思考的框架');
+    await expect(page.locator('.tools-grid.is-grid .tools-card')).toHaveCount(9);
+    await expect(page.locator('.tools-row[href="#/learn/038"]')).toHaveCount(0);
+    await expect(page.locator('.tools-panel')).toHaveCount(0);
+    const learningHead = page.locator('.tools-group-head').filter({
+      has: page.locator('.tools-card-name', { hasText: '学习教育' }),
+    });
+    const worldviewHead = page.locator('.tools-group-head').filter({
+      has: page.locator('.tools-card-name', { hasText: '基本世界观' }),
+    });
+
+    // 点板块卡片：原地展开该板块讲次与「学习 · 九讲」子类目
+    await learningHead.click();
+    await expect(learningHead).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.tools-panel')).toHaveCount(1);
     await expect(page.locator('.tools-row[href="#/learn/038"]')).toContainText('认知负荷理论');
+    await expect(page.locator('.tools-card-desc').filter({ hasText: '把力气用在对的地方' })).toBeVisible();
     await expect(
       page.locator('.tools-subcat-title').filter({ hasText: COPY.toolsNineTitle }).first(),
     ).toBeVisible();
+    await expect(page.locator('.tools-nine-chapter')).toHaveCount(3);
+    await expect(page.locator('.tools-nine-chapter .tools-row')).toHaveCount(9);
+    // 展开状态写入本机，刷新后保持
+    expect(await page.evaluate(() => localStorage.getItem('note.tools.collapsed.v1'))).not.toContain('"learning"');
+    await page.reload();
+    await expect(page.locator('.tools-overview')).toBeVisible();
+    await expect(page.locator('.tools-row[href="#/learn/038"]')).toBeVisible();
+    // 再点一次收起，刷新后保持收起
+    await learningHead.click();
+    await expect(page.locator('.tools-row[href="#/learn/038"]')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('note.tools.collapsed.v1'))).toContain('learning');
+    await page.reload();
+    await expect(page.locator('.tools-row[href="#/learn/038"]')).toHaveCount(0);
+
     // 01 基本世界观下内嵌可折叠的「基本世界观 · 地基」子类目
+    await worldviewHead.click();
     const foundationToggle = page.locator('.tools-subcat-toggle-btn').filter({ hasText: COPY.foundationTitle });
     await expect(foundationToggle).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator('.tools-foundation-row')).toHaveCount(6);
@@ -44,24 +87,23 @@ test.describe('思维工具（原探索利用）', () => {
     await expect(page.locator('.tools-foundation-row')).toHaveCount(0);
     await foundationToggle.click();
     await expect(page.locator('.tools-foundation-row')).toHaveCount(6);
-    await expect(page.locator('.tools-nine-chapter')).toHaveCount(3);
-    await expect(page.locator('.tools-nine-chapter .tools-row')).toHaveCount(9);
     // 统计口径提示可展开
     await page.locator('.tools-info-btn').click();
     await expect(page.locator('.tools-info-pop')).toContainText('100 讲');
     await page.keyboard.press('Escape');
     await expect(page.locator('.tools-info-pop')).toHaveCount(0);
 
-    // 板块折叠状态存本机，刷新后保持
-    const learningHead = page.locator('.tools-group-head', { hasText: '学习教育' });
-    await learningHead.click();
-    await expect(page.locator('.tools-row[href="#/learn/038"]')).toHaveCount(0);
-    expect(await page.evaluate(() => localStorage.getItem('note.tools.collapsed.v1'))).toContain('learning');
+    // 网格 / 列表切换：列表模式为单张白纸行并写入本机偏好
+    await page.getByRole('button', { name: COPY.toolsViewList }).click();
+    await expect(page.locator('.tools-grid.is-list')).toBeVisible();
+    await expect(page.locator('.tools-grid.is-list .tools-card')).toHaveCount(9);
+    await expect(page.locator('.tools-card-dir')).toHaveCount(1);
+    expect(await page.evaluate(() => localStorage.getItem('note.tools.view.v1'))).toBe('list');
     await page.reload();
-    await expect(page.locator('.tools-sheet')).toBeVisible();
-    await expect(page.locator('.tools-row[href="#/learn/038"]')).toHaveCount(0);
-    await page.locator('.tools-group-head', { hasText: '学习教育' }).click();
-    await expect(page.locator('.tools-row[href="#/learn/038"]')).toBeVisible();
+    await expect(page.locator('.tools-grid.is-list')).toBeVisible();
+    await page.getByRole('button', { name: COPY.toolsViewGrid }).click();
+    await expect(page.locator('.tools-grid.is-grid')).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('note.tools.view.v1'))).toBe('grid');
     expect(errors).toEqual([]);
   });
 
@@ -142,7 +184,8 @@ test.describe('思维工具（原探索利用）', () => {
     await page.getByRole('button', { name: COPY.navLearn, exact: true }).click();
     await expect(page).toHaveURL(/#\/learn$/);
 
-    // 从 01 板块内嵌子类目的「打开地基图」进入地基页
+    // 点开 01 板块卡片后，从内嵌子类目的「打开地基图」进入地基页
+    await page.locator('.tools-group-head').filter({ has: page.locator('.tools-card-name', { hasText: '基本世界观' }) }).click();
     const foundationSubcat = page.locator('.tools-subcat').filter({ has: page.locator('.tools-foundation-row') });
     await foundationSubcat.getByRole('button', { name: COPY.foundationOpen }).click();
     await expect(page).toHaveURL(/#\/learn\/diji$/);
@@ -191,7 +234,8 @@ test.describe('思维工具（原探索利用）', () => {
     await page.getByRole('button', { name: COPY.navLearn, exact: true }).click();
     await expect(page).toHaveURL(/#\/learn$/);
 
-    // 02 成长战略内嵌可折叠的「成长战略 · 深读」子类目（默认收起）
+    // 点开 02 成长战略卡片：内嵌可折叠的「成长战略 · 深读」子类目（默认收起）
+    await page.locator('.tools-group-head').filter({ has: page.locator('.tools-card-name', { hasText: '成长战略' }) }).click();
     const deepToggle = page.locator('.tools-subcat-toggle-btn').filter({ hasText: '成长战略 · 深读' });
     await expect(deepToggle).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('.sa-subcat-row')).toHaveCount(0);
@@ -263,7 +307,8 @@ test.describe('思维工具（原探索利用）', () => {
     await page.getByRole('button', { name: COPY.navLearn, exact: true }).click();
     await expect(page).toHaveURL(/#\/learn$/);
 
-    // 04 学习教育内嵌可折叠的深读子类目（默认收起，展开 10 行）
+    // 点开 04 学习教育卡片：内嵌可折叠的深读子类目（默认收起，展开 10 行）
+    await page.locator('.tools-group-head').filter({ has: page.locator('.tools-card-name', { hasText: '学习教育' }) }).click();
     const learningToggle = page.locator('.tools-subcat-toggle-btn').filter({ hasText: '学习教育 · 深读' });
     await expect(learningToggle).toHaveAttribute('aria-expanded', 'false');
     await learningToggle.click();
@@ -326,10 +371,18 @@ test.describe('思维工具（原探索利用）', () => {
     await page.getByRole('button', { name: COPY.navLearn, exact: true }).click();
     await expect(page).toHaveURL(/#\/learn$/);
 
-    // 首页 02–09 八个板块各有一个默认收起的深读子类目
-    const deepToggles = page.locator('.tools-subcat-toggle-btn').filter({ hasText: ' · 深读' });
-    await expect(deepToggles).toHaveCount(8);
-    for (const label of ['成长战略 · 深读', '决策判断 · 深读', '学习教育 · 深读', '赚钱逻辑 · 深读', '参与者 · 深读', '领导者 · 深读', '演化者 · 深读', '高观点 · 深读']) {
+    // 首页 02–09 八个板块点开后各有一个默认收起的深读子类目
+    for (const [section, label] of [
+      ['成长战略', '成长战略 · 深读'],
+      ['决策判断', '决策判断 · 深读'],
+      ['学习教育', '学习教育 · 深读'],
+      ['赚钱逻辑', '赚钱逻辑 · 深读'],
+      ['参与者', '参与者 · 深读'],
+      ['领导者', '领导者 · 深读'],
+      ['演化者', '演化者 · 深读'],
+      ['高观点', '高观点 · 深读'],
+    ]) {
+      await page.locator('.tools-group-head').filter({ has: page.locator('.tools-card-name', { hasText: section }) }).click();
       await expect(page.locator('.tools-subcat-toggle-btn').filter({ hasText: label })).toHaveAttribute('aria-expanded', 'false');
     }
 
@@ -387,8 +440,14 @@ test.describe('思维工具（原探索利用）', () => {
     await page.evaluate(() => {
       location.hash = '#/learn';
     });
-    await expect(page.locator('.tools-sheet')).toBeVisible();
+    await expect(page.locator('.tools-overview')).toBeVisible();
     await page.waitForTimeout(300);
+    expect((await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+
+    // 展开一个板块面板后再检查一次
+    await page.locator('.tools-group-head').filter({ has: page.locator('.tools-card-name', { hasText: '基本世界观' }) }).click();
+    await expect(page.locator('.tools-panel')).toBeVisible();
+    await page.waitForTimeout(200);
     expect((await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 
     await page.evaluate(() => {
@@ -419,7 +478,7 @@ test.describe('思维工具（原探索利用）', () => {
       location.hash = '#/learn';
     });
     await page.reload();
-    await expect(page.locator('.tools-sheet')).toBeVisible();
+    await expect(page.locator('.tools-overview')).toBeVisible();
     await page.waitForTimeout(300);
     expect((await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 

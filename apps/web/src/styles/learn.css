@@ -5,6 +5,12 @@
     padding-bottom: 28px;
   }
 
+  /* 思维工具首页改走宽画布后，九讲地图维持原 760px 主列内宽（43.5rem = 696px） */
+  .learn-home {
+    max-width: 43.5rem;
+    margin-inline: auto;
+  }
+
   .learn-cover {
     display: grid;
     grid-template-columns: minmax(0, 1.12fr) minmax(220px, 0.88fr);

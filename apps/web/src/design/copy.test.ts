@@ -42,6 +42,7 @@ import {
   toolKicker,
   toolsGroupCount,
   toolsRelatedBack,
+  toolsSectionRead,
   toolsStats,
   toolsWriteHint,
   updateBytesLabel,
@@ -620,6 +621,13 @@ describe('学习模块文案模板', () => {
     expect(learnCheckReadFirst('自主支持')).toBe('先读 · 自主支持');
     expect(toolsStats(9, 99, 3)).toBe('9 个板块 · 99 个工具 · 已读 3 / 99');
     expect(toolsGroupCount(6)).toBe('6 个工具');
+    expect(toolsSectionRead(1, 6)).toBe('已读 1 / 6');
+    expect(COPY.toolsContinue).toBe('继续阅读');
+    expect(COPY.toolsAllSections).toBe('全部板块');
+    expect(COPY.toolsCardNext).toBe('下一讲');
+    expect(COPY.toolsCardDone).toBe('已读完');
+    expect(COPY.toolsCollapse).toBe('收起');
+    expect(COPY.toolsBookendsAria).toBe('卷首与尾声');
     expect(toolKicker({ kind: 'tool', no: 38, sectionOrdinal: '04', sectionName: '学习教育' })).toBe('04 学习教育 · 第 38 讲');
     expect(toolKicker({ kind: 'preface', no: 0, sectionOrdinal: '卷首', sectionName: '发刊词' })).toBe('卷首 · 发刊词');
     expect(toolKicker({ kind: 'epilogue', no: 100, sectionOrdinal: '卷尾', sectionName: '尾声' })).toBe('卷尾 · 尾声');

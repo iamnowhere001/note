@@ -1,5 +1,5 @@
 /** 思维工具目录与阅读顺序的纯逻辑（不碰网络、不碰 DOM，便于单测）。 */
-import type { ToolRef, ToolRelatedRef, ToolSection, ToolsCatalog } from './types.ts';
+import type { ToolMeta, ToolRef, ToolRelatedRef, ToolSection, ToolsCatalog } from './types.ts';
 
 const BOOKEND_PREFACE = { sectionOrdinal: '卷首', sectionName: '发刊词' } as const;
 const BOOKEND_EPILOGUE = { sectionOrdinal: '卷尾', sectionName: '尾声' } as const;
@@ -103,6 +103,22 @@ export function nextToolToRead(catalog: ToolsCatalog, read: readonly string[]): 
 /** 已读计数只统计 99 个编号讲次（卷首/尾声/加餐读不读都不影响「已读 x / 99」） */
 export function toolReadCount(catalog: ToolsCatalog, read: readonly string[]): number {
   return numberedRefs(catalog).filter((ref) => read.includes(ref.id)).length;
+}
+
+export interface SectionProgress {
+  /** 该板块编号讲次的已读数 */
+  read: number;
+  total: number;
+  /** 该板块首个未读讲次；全部读完为 null */
+  next: ToolMeta | null;
+}
+
+/** 首页板块卡片：已读进度与「下一讲」（加餐不计入） */
+export function sectionProgress(section: ToolSection, read: readonly string[]): SectionProgress {
+  const total = section.tools.length;
+  const readCount = section.tools.filter((tool) => read.includes(tool.id)).length;
+  const next = section.tools.find((tool) => !read.includes(tool.id)) ?? null;
+  return { read: readCount, total, next };
 }
 
 export interface ToolTotals {

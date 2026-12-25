@@ -297,7 +297,7 @@
     background: var(--accent-wash);
     font-size: var(--text-xs);
     line-height: 1.8;
-    color: var(--accent);
+    color: var(--accent-hover);
   }
 
   .fd-stone-chevron {

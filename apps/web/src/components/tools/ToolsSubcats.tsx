@@ -61,9 +61,6 @@ export function NineSubcategory({
   return (
     <li className="tools-subcat">
       <div className="tools-subcat-head">
-        <span className="tools-subcat-tag">{COPY.toolsNineTag}</span>
-        <span className="tools-subcat-title">{COPY.toolsNineTitle}</span>
-        <span className="tools-subcat-desc">{COPY.toolsNineDesc}</span>
         <button type="button" className="btn-text btn-sm tools-subcat-map" onClick={onOpenNineMap}>
           {COPY.toolsNineMap} →
         </button>
