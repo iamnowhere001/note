@@ -12,6 +12,7 @@ import {
 } from '../design/transferCopy.ts';
 import type { BackupImportMode, BackupImportPreview } from '../domain/transfer/backupImport.ts';
 import { readLastExportInfo, type LastExportInfo } from '../domain/transfer/exportStamp.ts';
+import { isZipBytes } from '../domain/transfer/zip.ts';
 import { useNow } from '../hooks/useNow.ts';
 import type { DataSummary, ExportResult, SettingsCallbacks } from '../types.ts';
 import { BackupImportStage } from './BackupImportStage.tsx';
@@ -30,10 +31,6 @@ interface PendingImport {
   data: string | Uint8Array;
   preview: BackupImportPreview;
   mode: BackupImportMode;
-}
-
-function isZipBytes(buf: Uint8Array): boolean {
-  return buf.length >= 4 && buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04;
 }
 
 export function SettingsTransfer({ cb, summary }: Props) {

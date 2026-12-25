@@ -4,7 +4,7 @@
  */
 import { MAX_ATTACHMENTS } from '@note/core';
 import { parseFlomoHtml, type FlomoCard, type FlomoSkip } from './flomo-parse.ts';
-import { readZipAsync, type ZipFile } from './zip.ts';
+import { readZipAsync, isZipBytes, type ZipFile } from './zip.ts';
 
 export type { FlomoCard, FlomoImage, FlomoSkip } from './flomo-parse.ts';
 export { parseFlomoHtml, parseFlomoDate } from './flomo-parse.ts';
@@ -44,10 +44,6 @@ export interface FlomoImportPreview {
   /** HTML 中识别到的图片总数 */
   imageCount: number;
   htmlFiles: number;
-}
-
-function isZipBytes(bytes: Uint8Array): boolean {
-  return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
 }
 
 const decoder = new TextDecoder();
