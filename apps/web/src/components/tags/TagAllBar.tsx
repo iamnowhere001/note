@@ -1,5 +1,5 @@
-import { COPY } from '../design/copy.ts';
-import { IconChevron, IconSearch } from './Icon.tsx';
+import { COPY } from '../../design/copy.ts';
+import { IconChevron, IconSearch } from '../icons/Icon.tsx';
 
 interface Props {
   /** 标签总数；为 0 时不显示搜索与排序入口 */

@@ -1,8 +1,8 @@
 /** 统计页年度热力（365 天）：周列布局、月份刻度、点按日期筛选与方向键漫游。 */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { heatCellAria, heatCellTitle } from '../design/copy.ts';
-import { monthLabel } from '../design/viewLazyCopy.ts';
-import type { HeatCell } from '../domain/notes/heat.ts';
+import { heatCellAria, heatCellTitle } from '../../design/copy.ts';
+import { monthLabel } from '../../design/viewLazyCopy.ts';
+import type { HeatCell } from '../../domain/notes/heat.ts';
 
 /** 档位相对 --accent 的混色比例（0 档为淡纸底线） */
 const HEAT_MIX = [0, 24, 44, 68, 100] as const;

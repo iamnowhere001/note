@@ -1,9 +1,9 @@
 import { useCallback, useState } from 'react';
-import { COPY } from '../design/copy.ts';
-import type { TagNode } from '../domain/notes/view.ts';
-import { loadPinnedGroupOpen, savePinnedGroupOpen } from '../domain/tags/tagTreeState.ts';
-import type { TagMenuAction } from '../types.ts';
-import { IconChevron } from './Icon.tsx';
+import { COPY } from '../../design/copy.ts';
+import type { TagNode } from '../../domain/notes/view.ts';
+import { loadPinnedGroupOpen, savePinnedGroupOpen } from '../../domain/tags/tagTreeState.ts';
+import type { TagMenuAction } from '../../types.ts';
+import { IconChevron } from '../icons/Icon.tsx';
 import { TagTree } from './TagTree.tsx';
 
 interface Props {

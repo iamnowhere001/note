@@ -4,9 +4,9 @@
  * 关闭大模型增强或正文过短时整块不渲染；不自动发请求，不引入首屏依赖。
  */
 import { lazy, Suspense, useEffect, useState, type TouchEvent } from 'react';
-import { COPY } from '../design/copy.ts';
-import { isAnnotationInputEligible, readAnnotationForInput, type AnnotationInput } from '../domain/ai/annotation.ts';
-import { useLlmReady } from '../hooks/useLlm.ts';
+import { COPY } from '../../design/copy.ts';
+import { isAnnotationInputEligible, readAnnotationForInput, type AnnotationInput } from '../../domain/ai/annotation.ts';
+import { useLlmReady } from '../../hooks/useLlm.ts';
 
 const AnnotationNoteLazy = lazy(() => import('./AnnotationNote.tsx').then((m) => ({ default: m.AnnotationNote })));
 

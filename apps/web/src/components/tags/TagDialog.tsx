@@ -9,7 +9,7 @@ import {
   tagMovePreview,
   tagRemoveHint,
   tagRenamePreview,
-} from '../design/copy.ts';
+} from '../../design/copy.ts';
 import {
   planTagDelete,
   planTagDeleteNotes,
@@ -17,14 +17,14 @@ import {
   type TagDeleteNotesPlan,
   type TagDeletePlan,
   type TagMovePlan,
-} from '../domain/tags/tagActions.ts';
-import { normalizeTagIcon } from '../domain/tags/tagMeta.ts';
-import { normalizeTagTarget, planTagRename } from '../domain/tags/tagRename.ts';
-import type { TagDialogRequest, TagEditPayload } from '../types.ts';
-import { findTagNode, type TagNode } from '../domain/notes/view.ts';
-import { DialogShell } from './DialogShell.tsx';
-import { IconPicker } from './ui/IconPicker.tsx';
-import { SelectField } from './ui/SelectField.tsx';
+} from '../../domain/tags/tagActions.ts';
+import { normalizeTagIcon } from '../../domain/tags/tagMeta.ts';
+import { normalizeTagTarget, planTagRename } from '../../domain/tags/tagRename.ts';
+import type { TagDialogRequest, TagEditPayload } from '../../types.ts';
+import { findTagNode, type TagNode } from '../../domain/notes/view.ts';
+import { DialogShell } from '../ui/DialogShell.tsx';
+import { IconPicker } from '../ui/IconPicker.tsx';
+import { SelectField } from '../ui/SelectField.tsx';
 
 interface Props {
   request: TagDialogRequest | null;

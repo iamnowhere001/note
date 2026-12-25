@@ -1,8 +1,8 @@
-import { COPY } from '../design/copy.ts';
-import type { TagMenuAction } from '../types.ts';
-import type { TagNode } from '../domain/notes/view.ts';
-import { IconEdit, IconMore, IconMove, IconPin, IconTrash } from './Icon.tsx';
-import { MenuItem, MenuPortal, MenuSeparator, MenuSubTrigger, MenuSubmenuPanel, MenuTrigger, useAnchoredMenu } from './ui/Menu.tsx';
+import { COPY } from '../../design/copy.ts';
+import type { TagMenuAction } from '../../types.ts';
+import type { TagNode } from '../../domain/notes/view.ts';
+import { IconEdit, IconMore, IconMove, IconPin, IconTrash } from '../icons/Icon.tsx';
+import { MenuItem, MenuPortal, MenuSeparator, MenuSubTrigger, MenuSubmenuPanel, MenuTrigger, useAnchoredMenu } from '../ui/Menu.tsx';
 
 interface Props {
   node: TagNode;

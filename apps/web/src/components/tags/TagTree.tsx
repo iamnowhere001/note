@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { TagMenuAction } from '../types.ts';
-import type { TagNode } from '../domain/notes/view.ts';
+import type { TagMenuAction } from '../../types.ts';
+import type { TagNode } from '../../domain/notes/view.ts';
 import {
   autoOpenKeys,
   expandActiveChain,
@@ -10,10 +10,10 @@ import {
   saveTagOverrides,
   setTagOpen,
   type TagOverrides,
-} from '../domain/tags/tagTreeState.ts';
-import { IconCaret, IconPin } from './Icon.tsx';
-import { PresetIcon } from './ui/PresetIcon.tsx';
-import { hasPresetGlyph } from './ui/presetGlyphs.ts';
+} from '../../domain/tags/tagTreeState.ts';
+import { IconCaret, IconPin } from '../icons/Icon.tsx';
+import { PresetIcon } from '../ui/PresetIcon.tsx';
+import { hasPresetGlyph } from '../ui/presetGlyphs.ts';
 import { TagMenu } from './TagMenu.tsx';
 
 interface Props {

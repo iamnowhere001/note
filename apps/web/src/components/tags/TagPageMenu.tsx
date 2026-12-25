@@ -1,10 +1,10 @@
-import { COPY } from '../design/copy.ts';
-import type { TagNode } from '../domain/notes/view.ts';
-import type { TagSort, TagViewPrefs } from '../domain/tags/tagView.ts';
-import type { TagMenuAction } from '../types.ts';
-import { IconCheckCircle, IconChevron, IconDownload, IconEdit, IconPin, IconTrash } from './Icon.tsx';
-import { MenuItem, MenuPortal, MenuSeparator, MenuSubTrigger, MenuSubmenuPanel, MenuTrigger, useAnchoredMenu } from './ui/Menu.tsx';
-import { SortMenuSubmenu, SortMenuTrigger } from './ui/PageSortMenu.tsx';
+import { COPY } from '../../design/copy.ts';
+import type { TagNode } from '../../domain/notes/view.ts';
+import type { TagSort, TagViewPrefs } from '../../domain/tags/tagView.ts';
+import type { TagMenuAction } from '../../types.ts';
+import { IconCheckCircle, IconChevron, IconDownload, IconEdit, IconPin, IconTrash } from '../icons/Icon.tsx';
+import { MenuItem, MenuPortal, MenuSeparator, MenuSubTrigger, MenuSubmenuPanel, MenuTrigger, useAnchoredMenu } from '../ui/Menu.tsx';
+import { SortMenuSubmenu, SortMenuTrigger } from '../ui/PageSortMenu.tsx';
 
 interface Props {
   node: TagNode;

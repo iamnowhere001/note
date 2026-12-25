@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { requestAnnotation } from '../api/llm.ts';
+import { requestAnnotation } from '../../api/llm.ts';
 import {
   annotationKeyFor,
   annotationNoticeSeen,
@@ -16,20 +16,20 @@ import {
   readAnnotationForInput,
   removeAnnotationForInput,
   type AnnotationInput,
-} from '../domain/ai/annotation.ts';
-import type { GuideLine } from '../domain/walk/guide.ts';
-import { useAnnotationRequest } from '../hooks/useAnnotationRequest.ts';
-import { useLlmReady } from '../hooks/useLlm.ts';
+} from '../../domain/ai/annotation.ts';
+import type { GuideLine } from '../../domain/walk/guide.ts';
+import { useAnnotationRequest } from '../../hooks/useAnnotationRequest.ts';
+import { useLlmReady } from '../../hooks/useLlm.ts';
 import {
   annotAboutMeta,
   annotPreviewBody,
   annotPreviewTitle,
-} from '../design/annotationCopy.ts';
-import { COPY } from '../design/copy.ts';
-import { llmProviderPreset } from '../design/llmCopy.ts';
-import { IconSparkles } from './Icon.tsx';
-import { useMenuPopover } from './ui/useMenuPopover.ts';
-import '../styles/annotation.css';
+} from '../../design/annotationCopy.ts';
+import { COPY } from '../../design/copy.ts';
+import { llmProviderPreset } from '../../design/llmCopy.ts';
+import { IconSparkles } from '../icons/Icon.tsx';
+import { useMenuPopover } from '../ui/useMenuPopover.ts';
+import '../../styles/annotation.css';
 
 const ABOUT_WIDTH = 288;
 const ABOUT_HEIGHT = 232;

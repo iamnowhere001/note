@@ -1,6 +1,6 @@
 import type { ComponentProps, RefObject } from 'react';
-import { COPY, weeklyPickerMeta, weeklyRelativeLabel } from '../design/copy.ts';
-import { formatWeekLabel, weeksAgoFromCurrent, type WeekOption } from '../domain/review/weekly.ts';
+import { COPY, weeklyPickerMeta, weeklyRelativeLabel } from '../../design/copy.ts';
+import { formatWeekLabel, weeksAgoFromCurrent, type WeekOption } from '../../domain/review/weekly.ts';
 
 interface Props {
   open: boolean;

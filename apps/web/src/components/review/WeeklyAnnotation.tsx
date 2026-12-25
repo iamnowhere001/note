@@ -5,7 +5,7 @@
  * - 每次展开只自动邀请一次；换周/笔记变化导致快照键变化时由外层收起，不自动重发。
  */
 import { useEffect, useRef, useState } from 'react';
-import { requestWeeklyAnnotation } from '../api/llm.ts';
+import { requestWeeklyAnnotation } from '../../api/llm.ts';
 import {
   isWeeklyAnnotationEligible,
   markWeeklyAnnotationNoticeSeen,
@@ -15,14 +15,14 @@ import {
   weeklyAnnotationNoticeSeen,
   weeklyAnnotationSendSummary,
   type WeeklyAnnotationInput,
-} from '../domain/ai/weeklyAnnotation.ts';
-import { useAnnotationRequest } from '../hooks/useAnnotationRequest.ts';
-import { useLlmReady } from '../hooks/useLlm.ts';
-import { annotPreviewTitle, annotWeeklyPreviewBody } from '../design/annotationCopy.ts';
-import { COPY } from '../design/copy.ts';
-import { llmProviderPreset } from '../design/llmCopy.ts';
-import { IconSparkles } from './Icon.tsx';
-import '../styles/annotation.css';
+} from '../../domain/ai/weeklyAnnotation.ts';
+import { useAnnotationRequest } from '../../hooks/useAnnotationRequest.ts';
+import { useLlmReady } from '../../hooks/useLlm.ts';
+import { annotPreviewTitle, annotWeeklyPreviewBody } from '../../design/annotationCopy.ts';
+import { COPY } from '../../design/copy.ts';
+import { llmProviderPreset } from '../../design/llmCopy.ts';
+import { IconSparkles } from '../icons/Icon.tsx';
+import '../../styles/annotation.css';
 
 export interface WeeklyAnnotationProps {
   input: WeeklyAnnotationInput;

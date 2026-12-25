@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type DragEvent as ReactDragEvent, type ReactNode } from 'react';
-import { COPY, tagSortMoved } from '../design/copy.ts';
-import type { TagNode } from '../domain/notes/view.ts';
+import { COPY, tagSortMoved } from '../../design/copy.ts';
+import type { TagNode } from '../../domain/notes/view.ts';
 import {
   canDropTag,
   canMoveTag,
@@ -14,11 +14,11 @@ import {
   siblingIndexOf,
   toSortTree,
   type SortNode,
-} from '../domain/tags/tagSort.ts';
-import { DialogShell } from './DialogShell.tsx';
-import { IconCaret, IconChevron, IconGrip, IconPin } from './Icon.tsx';
-import { PresetIcon } from './ui/PresetIcon.tsx';
-import { hasPresetGlyph } from './ui/presetGlyphs.ts';
+} from '../../domain/tags/tagSort.ts';
+import { DialogShell } from '../ui/DialogShell.tsx';
+import { IconCaret, IconChevron, IconGrip, IconPin } from '../icons/Icon.tsx';
+import { PresetIcon } from '../ui/PresetIcon.tsx';
+import { hasPresetGlyph } from '../ui/presetGlyphs.ts';
 
 interface Props {
   nodes: TagNode[];
@@ -36,7 +36,7 @@ type DropPos = 'before' | 'after';
 export function TagSortDialog({ nodes, onClose, onSave }: Props) {
   // 排序弹窗专属样式按需加载（不进首屏 CSS 预算）
   useEffect(() => {
-    void import('../styles/tagsort.css');
+    void import('../../styles/tagsort.css');
   }, []);
 
   const initial = useMemo(() => toSortTree(nodes), [nodes]);

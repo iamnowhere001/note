@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type TouchEvent } from 'react';
-import { COPY, reviewAgeText, reviewCharsLabel, reviewProgressLabel, tagLinkTitle } from '../design/copy.ts';
-import { reviewAgeDays } from '../domain/review/reviewSession.ts';
-import { formatFullDate, splitCardTags, type NoteView } from '../domain/notes/view.ts';
-import { richVisibleLength } from '../domain/rich/richText.ts';
-import { AttachmentGrid } from './AttachmentGrid.tsx';
+import { COPY, reviewAgeText, reviewCharsLabel, reviewProgressLabel, tagLinkTitle } from '../../design/copy.ts';
+import { reviewAgeDays } from '../../domain/review/reviewSession.ts';
+import { formatFullDate, splitCardTags, type NoteView } from '../../domain/notes/view.ts';
+import { richVisibleLength } from '../../domain/rich/richText.ts';
+import { AttachmentGrid } from '../notes/AttachmentGrid.tsx';
 import { AnnotationEntry } from './AnnotationEntry.tsx';
-import { IconArrowRight } from './Icon.tsx';
-import { RichContent } from './rich/RichContent.tsx';
+import { IconArrowRight } from '../icons/Icon.tsx';
+import { RichContent } from '../rich/RichContent.tsx';
 
 export type ReviewDirection = 'next' | 'prev' | 'none';
 

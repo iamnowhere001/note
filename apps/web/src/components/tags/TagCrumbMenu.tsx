@@ -1,6 +1,6 @@
-import type { TagMenuAction } from '../types.ts';
-import type { TagNode } from '../domain/notes/view.ts';
-import type { TagSort, TagViewPrefs } from '../domain/tags/tagView.ts';
+import type { TagMenuAction } from '../../types.ts';
+import type { TagNode } from '../../domain/notes/view.ts';
+import type { TagSort, TagViewPrefs } from '../../domain/tags/tagView.ts';
 import { TagPageMenu } from './TagPageMenu.tsx';
 
 interface MenuProps {

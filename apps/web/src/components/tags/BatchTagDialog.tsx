@@ -1,8 +1,8 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { COPY, tagSelectTagHint } from '../design/copy.ts';
-import { filterTagCandidates, type TagCandidate } from '../domain/tags/tagCompletion.ts';
-import { normalizeTagTarget, parseComposerTagInput } from '../domain/tags/tagRename.ts';
-import { DialogShell } from './DialogShell.tsx';
+import { COPY, tagSelectTagHint } from '../../design/copy.ts';
+import { filterTagCandidates, type TagCandidate } from '../../domain/tags/tagCompletion.ts';
+import { normalizeTagTarget, parseComposerTagInput } from '../../domain/tags/tagRename.ts';
+import { DialogShell } from '../ui/DialogShell.tsx';
 
 interface Props {
   count: number;

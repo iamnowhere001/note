@@ -1,8 +1,8 @@
 import { useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { COPY } from '../design/copy.ts';
-import { IconClose } from './Icon.tsx';
-import { useDialogA11y } from './ui/useDialogA11y.ts';
+import { COPY } from '../../design/copy.ts';
+import { IconClose } from '../icons/Icon.tsx';
+import { useDialogA11y } from './useDialogA11y.ts';
 
 interface Props {
   title: string;
