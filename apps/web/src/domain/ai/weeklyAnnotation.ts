@@ -15,8 +15,21 @@ import {
   type AnnotationLine,
   type AnnotationPrompt,
   type AnnotationResult,
-  type AnnotationStorage,
 } from './annotation.ts';
+import {
+  buildAnnotationLine,
+  cleanAnnotationLine,
+  defaultAnnotationStorage,
+  markAnnotationNotice,
+  normalizeModelName,
+  readAnnotationEntry,
+  readAnnotationNotice,
+  removeAnnotationEntry,
+  stripWrappingQuotes,
+  writeAnnotationEntry,
+  type AnnotationStorage,
+  type EntryTextValidator,
+} from './annotationStore.ts';
 
 export const WEEKLY_ANNOTATION_CACHE_PREFIX = 'note.annot.week.v1.';
 export const WEEKLY_ANNOTATION_CACHE_MAX = 24;
@@ -62,11 +75,7 @@ export type WeeklyAnnotationResult = AnnotationResult;
 const WEEKDAY_LABELS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
 
 function defaultStorage(): AnnotationStorage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
+  return defaultAnnotationStorage();
 }
 
 function byTimeThenId(a: WeeklyAnnotationCard, b: WeeklyAnnotationCard): number {
@@ -209,45 +218,17 @@ export function clampWeeklyAnnotationText(text: string, max = WEEKLY_ANNOTATION_
   return clampAnnotationText(trimmed, max);
 }
 
-const WRAPPING_QUOTES: ReadonlyArray<[string, string]> = [
-  ['「', '」'],
-  ['“', '”'],
-  ['"', '"'],
-  ["'", "'"],
-];
-
 function collectWeeklyText(raw: string): string {
   const cleaned = stripReasoningText(raw);
   const parts: string[] = [];
   for (const source of cleaned.split(/\r?\n/)) {
-    let line = source.trim();
+    const line = cleanAnnotationLine(source, true);
     if (line.length === 0) continue;
-    line = line
-      .replace(/^[-*•]\s*/, '')
-      .replace(/^\d+[.、)]\s*/, '')
-      .replace(/^批注\s*[：:]\s*/, '')
-      .trim();
-    if (line.length === 0) continue;
-    for (const [open, close] of WRAPPING_QUOTES) {
-      if (line.length > open.length + close.length && line.startsWith(open) && line.endsWith(close)) {
-        line = line.slice(open.length, line.length - close.length).trim();
-        break;
-      }
-    }
-    if (line.length > 0) {
-      parts.push(line);
-      // 已经收束到问句就停：忽略模型在批注之后附带的解释行
-      if (parts.length > 1 && /[？?][」”"']?$/.test(line)) break;
-    }
+    parts.push(line);
+    // 已经收束到问句就停：忽略模型在批注之后附带的解释行
+    if (parts.length > 1 && /[？?][」”"']?$/.test(line)) break;
   }
-  let joined = parts.join('');
-  for (const [open, close] of WRAPPING_QUOTES) {
-    if (joined.length > open.length + close.length && joined.startsWith(open) && joined.endsWith(close)) {
-      joined = joined.slice(open.length, joined.length - close.length).trim();
-      break;
-    }
-  }
-  return joined;
+  return stripWrappingQuotes(parts.join(''));
 }
 
 /** 输出契约：去思考块/列表/前缀/引号 → 多行拼成一段 → 沉默词 → 限长 → 两句校验；不通过判 invalid_output */
@@ -257,7 +238,7 @@ export function parseWeeklyAnnotationReply(raw: string, fallbackModel: string | 
   if (isSilenceReply(joined)) return { status: 'silence' };
   const text = clampWeeklyAnnotationText(joined);
   if (!looksLikeWeeklyNote(text)) return { status: 'error', code: 'invalid_output' };
-  const model = typeof fallbackModel === 'string' && fallbackModel.trim().length > 0 ? fallbackModel.trim().slice(0, 40) : null;
+  const model = normalizeModelName(fallbackModel);
   return { status: 'ok', text, model };
 }
 
@@ -266,78 +247,20 @@ export type WeeklyAnnotationParse =
   | { status: 'silence' }
   | { status: 'error'; code: 'invalid_output' };
 
-function validWeeklyEntryText(value: unknown): string | null {
+const validWeeklyEntryText: EntryTextValidator = (value) => {
   if (typeof value !== 'string') return null;
   const text = value.trim();
   if (text.length === 0 || text.length > WEEKLY_ANNOTATION_TEXT_MAX) return null;
   if (!looksLikeWeeklyNote(text)) return null;
   return text;
-}
-
-function readEntryAt(storage: AnnotationStorage | null, key: string): WeeklyAnnotationLine | null {
-  try {
-    const raw = storage?.getItem(key) ?? null;
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== 'object' || parsed === null) return null;
-    const obj = parsed as Record<string, unknown>;
-    const text = validWeeklyEntryText(obj.text);
-    if (text === null) return null;
-    const at = typeof obj.at === 'number' && Number.isFinite(obj.at) ? obj.at : 0;
-    const model = typeof obj.model === 'string' && obj.model.trim().length > 0 ? obj.model.trim().slice(0, 40) : undefined;
-    return model ? { text, model, at } : { text, at };
-  } catch {
-    return null;
-  }
-}
+};
 
 /** 读取当前周快照的周记批注；键失配、结构不合法或存储异常一律返回 null */
 export function readWeeklyAnnotation(
   input: WeeklyAnnotationInput,
   storage: AnnotationStorage | null = defaultStorage(),
 ): WeeklyAnnotationLine | null {
-  return readEntryAt(storage, weeklyAnnotationCacheKey(input));
-}
-
-function eachWeeklyKey(storage: AnnotationStorage): string[] {
-  const out: string[] = [];
-  if (typeof storage.key !== 'function') return out;
-  let n = 0;
-  try {
-    n = storage.length ?? 0;
-  } catch {
-    return out;
-  }
-  for (let i = 0; i < n; i += 1) {
-    try {
-      const key = storage.key(i);
-      if (key && key.startsWith(WEEKLY_ANNOTATION_CACHE_PREFIX)) out.push(key);
-    } catch {
-      // 忽略单次枚举异常
-    }
-  }
-  return out;
-}
-
-function weeklyEntryTimestamp(storage: AnnotationStorage, key: string): number {
-  try {
-    const parsed: unknown = JSON.parse(storage.getItem(key) ?? 'null');
-    if (typeof parsed === 'object' && parsed !== null) {
-      const at = (parsed as Record<string, unknown>).at;
-      if (typeof at === 'number' && Number.isFinite(at)) return at;
-    }
-  } catch {
-    // 解析失败按最旧处理
-  }
-  return 0;
-}
-
-function safeRemove(storage: AnnotationStorage, key: string): void {
-  try {
-    storage.removeItem?.(key);
-  } catch {
-    // 清理失败不打断写入
-  }
+  return readAnnotationEntry(storage, weeklyAnnotationCacheKey(input), validWeeklyEntryText);
 }
 
 /** 写入周记缓存：同一周只留最新快照；周记缓存独立最多 24 条按 at 淘汰最旧；失败仍返回本次结果 */
@@ -346,34 +269,17 @@ export function writeWeeklyAnnotation(
   entry: { text: string; model?: string; at?: number },
   storage: AnnotationStorage | null = defaultStorage(),
 ): WeeklyAnnotationLine | null {
-  const text = validWeeklyEntryText(entry.text);
-  if (text === null) return null;
-  const model = typeof entry.model === 'string' && entry.model.trim().length > 0 ? entry.model.trim().slice(0, 40) : undefined;
-  const at = typeof entry.at === 'number' && Number.isFinite(entry.at) ? entry.at : Date.now();
-  const line: WeeklyAnnotationLine = model ? { text, model, at } : { text, at };
-  if (!storage || typeof storage.setItem !== 'function') return line;
-  const key = weeklyAnnotationCacheKey(input);
-  const sameWeekPrefix = `${WEEKLY_ANNOTATION_CACHE_PREFIX}${input.weekKey}.`;
-  const existing = eachWeeklyKey(storage);
-  const others: string[] = [];
-  for (const other of existing) {
-    if (other === key) continue;
-    if (other.startsWith(sameWeekPrefix)) safeRemove(storage, other);
-    else others.push(other);
-  }
-  if (others.length >= WEEKLY_ANNOTATION_CACHE_MAX) {
-    const sorted = others
-      .map((k) => ({ key: k, at: weeklyEntryTimestamp(storage, k) }))
-      .sort((a, b) => a.at - b.at);
-    const overflow = sorted.length - (WEEKLY_ANNOTATION_CACHE_MAX - 1);
-    for (let i = 0; i < overflow; i += 1) safeRemove(storage, sorted[i]!.key);
-  }
-  try {
-    storage.setItem(key, JSON.stringify({ text, at, ...(model ? { model } : {}) }));
-  } catch {
-    // 写入失败不影响本次展示，只是不落缓存
-  }
-  return line;
+  const line = buildAnnotationLine(entry, validWeeklyEntryText);
+  return writeAnnotationEntry(
+    storage,
+    {
+      key: weeklyAnnotationCacheKey(input),
+      namespacePrefix: WEEKLY_ANNOTATION_CACHE_PREFIX,
+      ownPrefixes: [`${WEEKLY_ANNOTATION_CACHE_PREFIX}${input.weekKey}.`],
+      max: WEEKLY_ANNOTATION_CACHE_MAX,
+    },
+    line,
+  );
 }
 
 /** 清除当前周快照的那一条周记批注 */
@@ -381,35 +287,14 @@ export function removeWeeklyAnnotation(
   input: WeeklyAnnotationInput,
   storage: AnnotationStorage | null = defaultStorage(),
 ): boolean {
-  if (!storage) return false;
-  const key = weeklyAnnotationCacheKey(input);
-  try {
-    if (storage.getItem(key) === null) return false;
-  } catch {
-    return false;
-  }
-  try {
-    if (typeof storage.removeItem !== 'function') return false;
-    storage.removeItem(key);
-    return true;
-  } catch {
-    return false;
-  }
+  return removeAnnotationEntry(storage, weeklyAnnotationCacheKey(input));
 }
 
 /** 周记批注首次发送预览是否已确认（独立一档，每台设备一次） */
 export function weeklyAnnotationNoticeSeen(storage: AnnotationStorage | null = defaultStorage()): boolean {
-  try {
-    return storage?.getItem(WEEKLY_ANNOTATION_NOTICE_KEY) === '1';
-  } catch {
-    return false;
-  }
+  return readAnnotationNotice(storage, WEEKLY_ANNOTATION_NOTICE_KEY);
 }
 
 export function markWeeklyAnnotationNoticeSeen(storage: AnnotationStorage | null = defaultStorage()): void {
-  try {
-    storage?.setItem?.(WEEKLY_ANNOTATION_NOTICE_KEY, '1');
-  } catch {
-    // 写不进去就下次再提示一次，不影响功能
-  }
+  markAnnotationNotice(storage, WEEKLY_ANNOTATION_NOTICE_KEY);
 }

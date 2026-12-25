@@ -4,10 +4,8 @@
  * - 点开才请求；首次发送先出本周片段预览（独立标记）；已缓存只展示；沉默中性；失败行内重试；
  * - 每次展开只自动邀请一次；换周/笔记变化导致快照键变化时由外层收起，不自动重发。
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { requestWeeklyAnnotation } from '../api/llm.ts';
-import { readActiveLlmConfig } from '../domain/prefs/llmPrefs.ts';
-import type { LlmConfig } from '../domain/ai/llmConfig.ts';
 import {
   isWeeklyAnnotationEligible,
   markWeeklyAnnotationNoticeSeen,
@@ -17,12 +15,12 @@ import {
   weeklyAnnotationNoticeSeen,
   weeklyAnnotationSendSummary,
   type WeeklyAnnotationInput,
-  type WeeklyAnnotationLine,
 } from '../domain/ai/weeklyAnnotation.ts';
+import { useAnnotationRequest } from '../hooks/useAnnotationRequest.ts';
 import { useLlmReady } from '../hooks/useLlm.ts';
 import { annotPreviewTitle, annotWeeklyPreviewBody } from '../design/annotationCopy.ts';
 import { COPY } from '../design/copy.ts';
-import { llmErrorText, llmProviderPreset } from '../design/llmCopy.ts';
+import { llmProviderPreset } from '../design/llmCopy.ts';
 import { IconSparkles } from './Icon.tsx';
 import '../styles/annotation.css';
 
@@ -63,107 +61,23 @@ export function WeeklyAnnotation({ input, className = '' }: WeeklyAnnotationProp
 
 function WeeklyNote({ input, onCollapse }: { input: WeeklyAnnotationInput; onCollapse: () => void }) {
   const stageKey = weeklyAnnotationCacheKey(input);
-  const stageKeyRef = useRef(stageKey);
-  stageKeyRef.current = stageKey;
-  const autoAskedRef = useRef(false);
   const rootRef = useRef<HTMLElement>(null);
-
-  const [clearedKey, setClearedKey] = useState<string | null>(null);
-  const cached = useMemo(
-    () => (clearedKey === stageKey ? null : readWeeklyAnnotation(input)),
-    [clearedKey, stageKey, input],
-  );
-  const [generated, setGenerated] = useState<{ key: string; line: WeeklyAnnotationLine } | null>(null);
-  const [silenceKey, setSilenceKey] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<LlmConfig | null>(null);
-
-  const displayAnnotation = generated?.key === stageKey ? generated.line : cached;
-  const silenced = silenceKey === stageKey && !displayAnnotation;
-  const showPreview = notice !== null && !busy;
-
-  const runRequest = async (config: LlmConfig, previous: string | null) => {
-    if (busy) return;
-    const reqKey = stageKey;
-    setBusy(true);
-    setError(null);
-    const res = await requestWeeklyAnnotation(config, { ...input, previousAnnotation: previous });
-    if (stageKeyRef.current !== reqKey) return;
-    setBusy(false);
-    if (res.status === 'ok') {
-      setGenerated({ key: reqKey, line: res.annotation });
-      setSilenceKey(null);
-    } else if (res.status === 'silence') {
-      setSilenceKey(reqKey);
-      setGenerated(null);
-    } else {
-      setError(llmErrorText(res.code));
-    }
-  };
-
-  const openAsk = () => {
-    if (busy) return;
-    const config = readActiveLlmConfig();
-    if (!config) {
-      setError(llmErrorText('off'));
-      return;
-    }
-    setError(null);
-    if (!weeklyAnnotationNoticeSeen()) {
-      setNotice(config);
-      return;
-    }
-    void runRequest(config, null);
-  };
-
-  // 展开即邀请一次：每次挂载只自动发起一次；已有缓存、取消预览、清除或快照变化后都不自动重发
-  useEffect(() => {
-    if (autoAskedRef.current) return;
-    autoAskedRef.current = true;
-    if (displayAnnotation || busy || notice) return;
-    openAsk();
-    // openAsk 每次渲染重建，但只在挂载后的首次邀请时需要执行
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const confirmNotice = () => {
-    if (!notice || busy) return;
-    const config = notice;
-    markWeeklyAnnotationNoticeSeen();
-    setNotice(null);
-    void runRequest(config, null);
-  };
-
-  const askAgain = () => {
-    const current = displayAnnotation;
-    if (!current || busy) return;
-    const config = readActiveLlmConfig();
-    if (!config) {
-      setError(llmErrorText('off'));
-      return;
-    }
-    setError(null);
-    void runRequest(config, current.text);
-  };
-
-  const retry = () => {
-    if (busy) return;
-    const config = readActiveLlmConfig();
-    if (!config) {
-      setError(llmErrorText('off'));
-      return;
-    }
-    setError(null);
-    void runRequest(config, displayAnnotation ? displayAnnotation.text : null);
-  };
-
+  const req = useAnnotationRequest({
+    input,
+    stageKey,
+    enabled: true,
+    canAsk: true,
+    autoAsk: true,
+    readCached: readWeeklyAnnotation,
+    removeCached: removeWeeklyAnnotation,
+    noticeSeen: weeklyAnnotationNoticeSeen,
+    markNoticeSeen: markWeeklyAnnotationNoticeSeen,
+    request: (config, value, previous) => requestWeeklyAnnotation(config, { ...value, previousAnnotation: previous }),
+  });
+  const { annotation: displayAnnotation, silenced, showPreview, busy, error, notice } = req;
+  const { openAsk, confirmNotice, askAgain, retry } = req;
   const clearOne = () => {
-    removeWeeklyAnnotation(input);
-    setClearedKey(stageKey);
-    setGenerated(null);
-    setSilenceKey(null);
-    setError(null);
+    req.clearOne();
     rootRef.current?.focus();
   };
 
@@ -209,7 +123,7 @@ function WeeklyNote({ input, onCollapse }: { input: WeeklyAnnotationInput; onCol
               <button type="button" className="btn btn-line btn-sm" onClick={confirmNotice}>
                 {COPY.annotPreviewSend}
               </button>
-              <button type="button" className="btn btn-text btn-sm" onClick={() => setNotice(null)}>
+              <button type="button" className="btn btn-text btn-sm" onClick={req.cancelPreview}>
                 {COPY.annotPreviewCancel}
               </button>
             </div>
@@ -245,7 +159,7 @@ function WeeklyNote({ input, onCollapse }: { input: WeeklyAnnotationInput; onCol
                 type="button"
                 className="btn btn-text btn-sm annot-action"
                 disabled={busy}
-                onClick={() => void openAsk()}
+                onClick={openAsk}
               >
                 {busy ? COPY.annotBusy : COPY.annotAsk}
               </button>
@@ -260,7 +174,7 @@ function WeeklyNote({ input, onCollapse }: { input: WeeklyAnnotationInput; onCol
                 type="button"
                 className="btn btn-text btn-sm annot-action"
                 disabled={busy}
-                onClick={() => void openAsk()}
+                onClick={openAsk}
               >
                 {COPY.annotAsk}
               </button>

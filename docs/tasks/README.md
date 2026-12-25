@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M84-01](archive/M84-01-annotation-shared-kernel.md) | 大模型批注共享内核：单卡与周记复用存储与请求状态机 | 已完成 |
 | [M82-01](archive/M82-01-dmg-adhoc-bundle-signing.md) | 桌面端 dmg 整包 ad-hoc 签名与发布校验（修「已损坏」与放行说明） | 已完成 |
 | [M83-01](archive/M83-01-composer-edit-parity.md) | 输入台与编辑态正文同字（跟随阅读字体偏好）+ 富文本粘贴保留无序 / 有序列表 | 已完成 |
 | [M80-02](archive/M80-02-sync-server-status-inline.md) | 同步设置页「服务器状态」直接展示：去掉「连接信息与用量」折叠 | 已完成 |

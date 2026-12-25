@@ -4,7 +4,7 @@
  * - 关闭总开关（useLlmReady 为假）时不读缓存、不显示任何大模型批注（修 G1）。
  * - 首次点击先出「发送预览」（每设备一次）；沉默不报错；失败行内提示 + 再试一次；无成功 Toast。
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { requestAnnotation } from '../api/llm.ts';
 import {
@@ -16,11 +16,9 @@ import {
   readAnnotationForInput,
   removeAnnotationForInput,
   type AnnotationInput,
-  type AnnotationLine,
 } from '../domain/ai/annotation.ts';
-import type { LlmConfig } from '../domain/ai/llmConfig.ts';
-import { readActiveLlmConfig } from '../domain/prefs/llmPrefs.ts';
 import type { GuideLine } from '../domain/walk/guide.ts';
+import { useAnnotationRequest } from '../hooks/useAnnotationRequest.ts';
 import { useLlmReady } from '../hooks/useLlm.ts';
 import {
   annotAboutMeta,
@@ -28,7 +26,7 @@ import {
   annotPreviewTitle,
 } from '../design/annotationCopy.ts';
 import { COPY } from '../design/copy.ts';
-import { llmErrorText, llmProviderPreset } from '../design/llmCopy.ts';
+import { llmProviderPreset } from '../design/llmCopy.ts';
 import { IconSparkles } from './Icon.tsx';
 import { useMenuPopover } from './ui/useMenuPopover.ts';
 import '../styles/annotation.css';
@@ -54,49 +52,43 @@ export interface AnnotationNoteProps {
 export function AnnotationNote({ input, localLines = [], label, className = '', now, autoAsk = false, onCollapse }: AnnotationNoteProps) {
   const llmReady = useLlmReady();
   const stageKey = annotationKeyFor(input);
-  const stageKeyRef = useRef(stageKey);
-  stageKeyRef.current = stageKey;
-  const autoAskedRef = useRef(false);
-  const prevStageRef = useRef(stageKey);
+  const canAsk = llmReady && isAnnotationInputEligible(input);
   const rootRef = useRef<HTMLElement>(null);
   const aboutBtnRef = useRef<HTMLButtonElement>(null);
   const aboutRef = useRef<HTMLDivElement>(null);
 
-  const [clearedKey, setClearedKey] = useState<string | null>(null);
-  const cached = useMemo(
-    () => (llmReady && clearedKey !== stageKey ? readAnnotationForInput(input) : null),
-    [llmReady, clearedKey, stageKey, input],
-  );
-  const [generated, setGenerated] = useState<{ key: string; line: AnnotationLine } | null>(null);
-  const [silenceKey, setSilenceKey] = useState<string | null>(null);
   const [localKey, setLocalKey] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<LlmConfig | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const prevStageRef = useRef(stageKey);
 
-  // 换卡（同一组件实例复用时）：清掉上一张的临时状态；首次挂载状态本就干净，不重跑（避免 StrictMode 清掉入口自动预览）
+  const req = useAnnotationRequest({
+    input,
+    stageKey,
+    enabled: llmReady,
+    canAsk,
+    autoAsk,
+    readCached: readAnnotationForInput,
+    removeCached: removeAnnotationForInput,
+    noticeSeen: annotationNoticeSeen,
+    markNoticeSeen: markAnnotationNoticeSeen,
+    request: (config, value, previous) => requestAnnotation(config, { ...value, previousAnnotation: previous }),
+    onBeforeRequest: () => setLocalKey(null),
+  });
+  const { annotation, silenced, showPreview, busy, error, notice } = req;
+
+  // 换卡（同一组件实例复用时）：清掉上一张的本机提示与关于浮层视图；请求状态由 useAnnotationRequest 重置
   useEffect(() => {
     if (prevStageRef.current === stageKey) return;
     prevStageRef.current = stageKey;
-    setGenerated(null);
-    setSilenceKey(null);
     setLocalKey(null);
-    setClearedKey(null);
     setTick(0);
-    setBusy(false);
-    setError(null);
-    setNotice(null);
     setAboutOpen(false);
   }, [stageKey]);
 
-  // 关闭总开关：不显示浮层与预览；已缓存批注由 cached=null 与 displayAnnotation 一并隐藏
+  // 关闭总开关：不显示关于浮层
   useEffect(() => {
-    if (!llmReady) {
-      setAboutOpen(false);
-      setNotice(null);
-    }
+    if (!llmReady) setAboutOpen(false);
   }, [llmReady]);
 
   const closeAbout = useCallback((returnFocus: boolean) => {
@@ -114,95 +106,12 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
   });
 
   const showLocal = localKey === stageKey;
-  const annotation = llmReady ? (generated?.key === stageKey ? generated.line : cached) : null;
   const displayAnnotation = annotation && !showLocal ? annotation : null;
-  const silenced = llmReady && silenceKey === stageKey && !annotation;
-  const showPreview = notice !== null && !busy;
-  const canAsk = llmReady && isAnnotationInputEligible(input);
   const localLine = localLines.length > 0 ? localLines[tick % localLines.length] : null;
 
-  const runRequest = async (config: LlmConfig, previous: string | null) => {
-    if (busy) return;
-    const reqKey = stageKey;
-    setBusy(true);
-    setError(null);
-    setLocalKey(null);
-    const res = await requestAnnotation(config, { ...input, previousAnnotation: previous });
-    if (stageKeyRef.current !== reqKey) return;
-    setBusy(false);
-    if (res.status === 'ok') {
-      setGenerated({ key: reqKey, line: res.annotation });
-      setSilenceKey(null);
-    } else if (res.status === 'silence') {
-      setSilenceKey(reqKey);
-      setGenerated(null);
-    } else {
-      setError(llmErrorText(res.code));
-    }
-  };
-
-  const openAsk = () => {
-    if (busy) return;
-    const config = readActiveLlmConfig();
-    if (!config) {
-      setError(llmErrorText('off'));
-      return;
-    }
-    setError(null);
-    if (!annotationNoticeSeen()) {
-      setNotice(config);
-      return;
-    }
-    void runRequest(config, null);
-  };
-
-  // 入口展开即邀请：每次挂载只自动发起一次；已有缓存、用户取消预览、清除或正文在后台变化后都不再自动重发
-  useEffect(() => {
-    if (!autoAsk || !canAsk || autoAskedRef.current) return;
-    autoAskedRef.current = true;
-    if (annotation || busy || notice) return;
-    openAsk();
-    // openAsk 每次渲染重建，但只在挂载后的首次邀请时需要执行
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoAsk, canAsk, annotation, busy, notice]);
-
-  const confirmNotice = () => {
-    if (!notice || busy) return;
-    const config = notice;
-    markAnnotationNoticeSeen();
-    setNotice(null);
-    void runRequest(config, null);
-  };
-
-  const askAgain = () => {
-    const current = displayAnnotation;
-    if (!current || busy) return;
-    const config = readActiveLlmConfig();
-    if (!config) {
-      setError(llmErrorText('off'));
-      return;
-    }
-    setError(null);
-    void runRequest(config, current.text);
-  };
-
-  const retry = () => {
-    if (busy) return;
-    const config = readActiveLlmConfig();
-    if (!config) {
-      setError(llmErrorText('off'));
-      return;
-    }
-    setError(null);
-    void runRequest(config, annotation ? annotation.text : null);
-  };
-
+  const { openAsk, confirmNotice, askAgain, retry } = req;
   const clearOne = () => {
-    removeAnnotationForInput(input);
-    setClearedKey(stageKey);
-    setGenerated(null);
-    setSilenceKey(null);
-    setError(null);
+    req.clearOne();
     setAboutOpen(false);
     rootRef.current?.focus();
   };
@@ -212,7 +121,7 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
     window.location.hash = '#/settings/smart';
   };
 
-  const annotationText = showPreview
+  const annotationText = showPreview && notice
     ? annotPreviewTitle(llmProviderPreset(notice.provider).label, notice.model)
     : busy && !displayAnnotation
       ? COPY.annotBusy
@@ -253,7 +162,7 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
               <button type="button" className="btn btn-line btn-sm" onClick={confirmNotice}>
                 {COPY.annotPreviewSend}
               </button>
-              <button type="button" className="btn btn-text btn-sm" onClick={() => setNotice(null)}>
+              <button type="button" className="btn btn-text btn-sm" onClick={req.cancelPreview}>
                 {COPY.annotPreviewCancel}
               </button>
             </div>
@@ -322,7 +231,7 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
                   type="button"
                   className="btn btn-text btn-sm annot-action walk-muse-ai"
                   disabled={busy}
-                  onClick={() => void openAsk()}
+                  onClick={openAsk}
                 >
                   {busy ? COPY.annotBusy : COPY.annotAsk}
                 </button>
@@ -340,7 +249,7 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
                 </button>
               ) : null}
               {canAsk ? (
-                <button type="button" className="btn btn-text btn-sm annot-action walk-muse-ai" disabled={busy} onClick={() => void openAsk()}>
+                <button type="button" className="btn btn-text btn-sm annot-action walk-muse-ai" disabled={busy} onClick={openAsk}>
                   {COPY.annotAsk}
                 </button>
               ) : null}
