@@ -27,6 +27,7 @@ const REQUIRED = [
   'docsKbActions',
   'docsKbSearchShortcut',
   'docsToolbarStyleLabel',
+  'docsToolbarStyleButton',
   'docsToolbarParagraph',
   'docsKbDocCount',
   'docsKbUpdatedAt',

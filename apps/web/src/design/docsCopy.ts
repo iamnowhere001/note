@@ -219,6 +219,7 @@ export const DOCS_COPY = {
   docsBlockMoveDown: '下移',
   docsBlockDelete: '删除块',
   docsToolbarStyleLabel: '段落样式',
+  docsToolbarStyleButton: (label: string): string => `${label}，段落样式`,
   docsToolbarParagraph: '正文',
   docsBold: '加粗',
   docsItalic: '斜体',

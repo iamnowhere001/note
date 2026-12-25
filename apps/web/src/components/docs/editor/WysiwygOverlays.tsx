@@ -23,6 +23,8 @@ interface Props {
   onBlock: (kind: BlockCommandKind) => void;
   onFormat: (kind: InlineFormat) => void;
   onLink: () => void;
+  onStyleMenuChange: (open: boolean) => void;
+  styleCloseRef: RefObject<(() => void) | null>;
 }
 
 export function WysiwygOverlays({
@@ -39,6 +41,8 @@ export function WysiwygOverlays({
   onBlock,
   onFormat,
   onLink,
+  onStyleMenuChange,
+  styleCloseRef,
 }: Props) {
   return (
     <>
@@ -50,7 +54,18 @@ export function WysiwygOverlays({
         onOverlayChange={onOverlayChange}
       />
       {slash ? <SlashMenu active={slash.active} x={slash.x} y={slash.y} items={slashItems} onPick={onSlashPick} /> : null}
-      {bar ? <SelectionToolbar x={bar.x} y={bar.y} block={block} onBlock={onBlock} onFormat={onFormat} onLink={onLink} /> : null}
+      {bar ? (
+        <SelectionToolbar
+          x={bar.x}
+          y={bar.y}
+          block={block}
+          onBlock={onBlock}
+          onFormat={onFormat}
+          onLink={onLink}
+          onStyleMenuChange={onStyleMenuChange}
+          styleCloseRef={styleCloseRef}
+        />
+      ) : null}
     </>
   );
 }

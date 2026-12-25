@@ -41,7 +41,8 @@ import { focusEditorAtCoords, focusEditorStart } from './editorCaret.ts';
 import { handleProseCopy } from './editorCopy.ts';
 import { createParagraphFocusPlugin } from './paragraphFocusPlugin.ts';
 import { WritingAssist } from './writingAssist.ts';
-import { computeSelectionBar, SELECTION_BAR_HALF } from './selectionBar.ts';
+import { useEditorOverlays } from './useEditorOverlays.ts';
+import { focusInSelectionChrome, useSelectionBar } from './useSelectionBar.ts';
 import { ProseFindSession } from './proseFindSession.ts';
 import { useSlashMenu } from './useSlashMenu.ts';
 
@@ -114,7 +115,6 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   const changeRef = useRef(onChange);
   const blurRef = useRef(onBlur);
   const linkRef = useRef(onRequestLink);
-  const overlayRef = useRef(onOverlayChange);
   const tbRef = useRef<ToolbarState | null>(null);
   const [block, setBlock] = useState<ToolbarBlock>('paragraph');
   const ariaLabelRef = useRef(ariaLabel);
@@ -122,8 +122,6 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   const labelSurface = () => {
     hostRef.current?.querySelector('.ProseMirror')?.setAttribute('aria-label', ariaLabelRef.current);
   };
-  const hideBarRef = useRef(hideSelectionBar);
-  hideBarRef.current = hideSelectionBar;
   const assistRef = useRef<WritingAssist | null>(null);
   if (assistRef.current === null) {
     assistRef.current = new WritingAssist(() => editorRef.current?.action((c) => c.get(editorViewCtx)) ?? null);
@@ -131,11 +129,10 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   changeRef.current = onChange;
   blurRef.current = onBlur;
   linkRef.current = onRequestLink;
-  overlayRef.current = onOverlayChange;
 
   const findRef = useRef<ProseFindSession | null>(null);
   if (findRef.current === null) findRef.current = new ProseFindSession();
-  const [bar, setBar] = useState<{ x: number; y: number } | null>(null);
+  const { bar, reposition, clear: clearBar } = useSelectionBar(hideSelectionBar);
   const initialCaretRef = useRef(initialCaret);
   const composingRef = useRef(false);
   const findActiveRef = useRef(findActive);
@@ -150,22 +147,9 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   const lastDocRef = useRef<ProseNode | null>(null);
   const [view, setView] = useState<EditorView | null>(null);
   const blockHandleRef = useRef<BlockHandleHandle>(null);
-  const overlayStateRef = useRef({ slash: false, block: false });
-  const slashOverlayRef = useRef((open: boolean) => {
-    overlayStateRef.current.slash = open;
-    overlayRef.current?.(overlayStateRef.current.slash || overlayStateRef.current.block);
-  });
-  const blockOverlayRef = useRef((open: boolean) => {
-    overlayStateRef.current.block = open;
-    overlayRef.current?.(overlayStateRef.current.slash || overlayStateRef.current.block);
-  });
+  const { slashOverlayRef, blockOverlayRef, styleOverlayRef, styleMenuCloseRef, styleMenuOpenRef } = useEditorOverlays(onOverlayChange);
   const slashMenu = useSlashMenu({ editorRef, overlayRef: slashOverlayRef, requestImageRef, requestPickerRef });
   useImeGuard(composingRef);
-
-  /** 选区工具条位置：按当前选区重算并夹在视口内（含浮条半宽）；不可见/空/代码块/失焦时隐藏 */
-  const placeBar = (view: Parameters<typeof computeSelectionBar>[0], selection?: Parameters<typeof computeSelectionBar>[1]) => {
-    setBar(computeSelectionBar(view, selection, hideBarRef.current, SELECTION_BAR_HALF));
-  };
 
   const focusView = () => editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());
   const runFormat = (kind: InlineFormat) => { applyInlineFormat(kind); focusView(); };
@@ -198,7 +182,9 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
           .markdownUpdated((_ctx, markdown) => changeRef.current(normalizeCalloutMarkers(markdown)))
           .blur(() => {
             blurRef.current?.();
-            setBar(null);
+            window.setTimeout(() => {
+              if (!focusInSelectionChrome()) clearBar();
+            }, 0);
           })
           .stateUpdated((_ctx, state) => {
             const prevDoc = lastDocRef.current;
@@ -220,7 +206,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
           })
           .selectionUpdated((_ctx, selection) => {
             const view = editorRef.current?.action((c) => c.get(editorViewCtx));
-            placeBar(view, selection);
+            reposition(view, selection);
           });
       });
     editorRef.current = editor;
@@ -251,10 +237,6 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   }, []);
 
   useEffect(() => {
-    if (hideSelectionBar) setBar(null);
-  }, [hideSelectionBar]);
-
-  useEffect(() => {
     labelSurface();
   }, [ariaLabel]);
 
@@ -271,7 +253,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
       raf = window.requestAnimationFrame(() => {
         raf = 0;
         const view = editorRef.current?.action((c) => c.get(editorViewCtx));
-        if (view) placeBar(view);
+        if (view) reposition(view);
       });
     };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -351,7 +333,10 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
     },
     closeSlash: () => {
       slashMenu.close(true);
+      const hadStyleMenu = styleMenuOpenRef.current;
+      styleMenuCloseRef.current?.();
       blockHandleRef.current?.close();
+      if (hadStyleMenu) focusView();
     },
     search: (query, opts) => {
       const session = findRef.current!;
@@ -394,6 +379,8 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
         onBlock={runBlock}
         onFormat={runFormat}
         onLink={() => linkRef.current?.()}
+        onStyleMenuChange={styleOverlayRef.current}
+        styleCloseRef={styleMenuCloseRef}
       />
     </div>
   );

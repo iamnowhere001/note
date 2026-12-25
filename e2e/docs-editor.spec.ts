@@ -137,11 +137,35 @@ test.describe('文档编辑器（M68-02）', () => {
     await page.keyboard.press('Shift+Home');
     const selBar = page.locator('.docs-selection-toolbar');
     await expect(selBar).toBeVisible();
-    const style = selBar.getByLabel(DOCS_COPY.docsToolbarStyleLabel, { exact: true });
-    await expect(style).toHaveValue('paragraph');
-    await style.selectOption('h2');
+    const style = selBar.getByRole('button', { name: /段落样式/ });
+    await expect(style).toContainText(DOCS_COPY.docsToolbarParagraph);
+    await style.click();
+    const styleMenu = page.locator('.docs-sel-menu');
+    await expect(styleMenu).toBeVisible();
+    await styleMenu
+      .getByRole('menuitemradio', { name: DOCS_COPY.docsSlashHeading2, exact: true })
+      .click();
     await expect(pm.locator('h2')).toHaveText('二级标题');
-    await expect(style).toHaveValue('h2');
+    await expect(style).toContainText(DOCS_COPY.docsSlashHeading2);
+
+    // 样式菜单打开时 Esc 只关菜单，不退出编辑；点浮条外收起浮条（选区保持）
+    await pm.locator('h2').click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Shift+Home');
+    await expect(selBar).toBeVisible();
+    await style.click();
+    await expect(styleMenu).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(styleMenu).toHaveCount(0);
+    await expect(page.locator('[data-docs-editor]')).toHaveCount(1);
+    await expect(page.locator('.ProseMirror h2')).toHaveText('二级标题');
+    await style.click();
+    await expect(styleMenu).toBeVisible();
+    await page.locator('.docs-editor-title').click();
+    await expect(styleMenu).toHaveCount(0);
+    await expect(selBar).toHaveCount(0);
+    await pm.click();
+    await page.keyboard.press('Meta+a');
 
     // 块命令走斜杠菜单：无序列表 / 引用 / 分割线 / 代码块
     await page.keyboard.press('End');

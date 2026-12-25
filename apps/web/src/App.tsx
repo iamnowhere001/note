@@ -365,7 +365,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           />
         )}
 
-        <main className={`mx-auto w-full ${kbChrome ? 'max-w-[1520px]' : base.view === 'docs' ? 'max-w-[1360px]' : base.view === 'map' ? 'max-w-[1180px]' : 'max-w-[760px]'} flex-1 px-4 pb-28 md:px-8`}>
+        <main className={`mx-auto w-full ${kbChrome ? 'max-w-[1520px]' : base.view === 'docs' ? 'max-w-[1360px]' : base.view === 'map' ? 'max-w-[1180px]' : 'max-w-[760px]'} flex-1 px-4 pb-28 ${kbChrome ? 'md:pl-4 md:pr-8' : 'md:px-8'}`}>
           <Suspense fallback={<p className="empty-state" role="status">{COPY.pageLoading}</p>}><div key={viewKey} className="view-in">
             {base.view === 'all' && (
               <HomeView

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EditorView } from '@milkdown/kit/prose/view';
 import { DOCS_COPY } from '../../../design/docsCopy.ts';
 import { computeSelectionBar, SELECTION_BAR_HALF, SELECTION_STYLE_OPTIONS } from './selectionBar.ts';
+import { focusInSelectionChrome } from './useSelectionBar.ts';
 
 describe('选区浮条文本样式与定位（M88-02）', () => {
   it('样式下拉含正文与 H1–H5，取值与块命令一致且文案来自 docsCopy', () => {
@@ -33,5 +34,15 @@ describe('选区浮条文本样式与定位（M88-02）', () => {
     expect(pos!.x).toBeGreaterThanOrEqual(SELECTION_BAR_HALF);
     expect(pos!.x + SELECTION_BAR_HALF).toBeLessThanOrEqual(390);
     expect(computeSelectionBar(view, { from: 0, to: 1, empty: true }, false)).toBeNull();
+  });
+
+  it('焦点在正文、浮条或样式菜单内视为仍在选区交互，其余视为离开', () => {
+    const insideChrome = { closest: (sel: string) => (sel.includes('.docs-sel-menu') ? {} : null) };
+    vi.stubGlobal('document', { activeElement: insideChrome });
+    expect(focusInSelectionChrome()).toBe(true);
+    vi.stubGlobal('document', { activeElement: { closest: () => null } });
+    expect(focusInSelectionChrome()).toBe(false);
+    vi.stubGlobal('document', { activeElement: null });
+    expect(focusInSelectionChrome()).toBe(false);
   });
 });
