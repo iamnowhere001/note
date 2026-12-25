@@ -1,4 +1,6 @@
 /** 阅读字体偏好（设备本地，localStorage）：字体族 / 正文字号 / 正文行高，映射为根元素 CSS 变量 */
+import { createLocalJsonPref, defaultPrefStorage, type PrefStorage } from './localPref.ts';
+
 export const FONT_FAMILIES = ['sans', 'serif', 'kai', 'fangsong', 'round', 'hei', 'wenkai'] as const;
 export type FontFamily = (typeof FONT_FAMILIES)[number];
 
@@ -32,25 +34,13 @@ export const FONT_LEADING_VALUES: Record<FontLeading, string> = {
   loose: '2.1',
 };
 
-export interface FontStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-}
+export type FontStorage = PrefStorage;
 
 export interface FontRoot {
   style: { setProperty(name: string, value: string): void };
 }
 
 const PREFS_KEY = 'note.font.prefs';
-
-function defaultStorage(): FontStorage | null {
-  try {
-    if (typeof localStorage === 'undefined') return null;
-    return localStorage;
-  } catch {
-    return null;
-  }
-}
 
 export function normalizeFontPrefs(raw: unknown): FontPrefs {
   if (!raw || typeof raw !== 'object') return { ...DEFAULT_FONT_PREFS };
@@ -65,24 +55,14 @@ export function normalizeFontPrefs(raw: unknown): FontPrefs {
   return { family, size, leading };
 }
 
-export function readFontPrefs(storage: FontStorage | null = defaultStorage()): FontPrefs {
-  if (!storage) return { ...DEFAULT_FONT_PREFS };
-  try {
-    const raw = storage.getItem(PREFS_KEY);
-    if (!raw) return { ...DEFAULT_FONT_PREFS };
-    return normalizeFontPrefs(JSON.parse(raw) as unknown);
-  } catch {
-    return { ...DEFAULT_FONT_PREFS };
-  }
+const fontPref = createLocalJsonPref<FontPrefs>(PREFS_KEY, normalizeFontPrefs, () => ({ ...DEFAULT_FONT_PREFS }));
+
+export function readFontPrefs(storage: FontStorage | null = defaultPrefStorage()): FontPrefs {
+  return fontPref.read(storage);
 }
 
-export function writeFontPrefs(prefs: FontPrefs, storage: FontStorage | null = defaultStorage()): void {
-  if (!storage) return;
-  try {
-    storage.setItem(PREFS_KEY, JSON.stringify(normalizeFontPrefs(prefs)));
-  } catch {
-    // 配额不足或隐私模式：仅本次会话生效
-  }
+export function writeFontPrefs(prefs: FontPrefs, storage: FontStorage | null = defaultPrefStorage()): void {
+  fontPref.write(prefs, storage);
 }
 
 /** 把偏好写入根元素 CSS 变量：正文（.memo-body / .memo-edit）与设置页预览共同消费 */

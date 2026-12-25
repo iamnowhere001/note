@@ -1,4 +1,6 @@
 /** 搜索偏好（设备本地）：最近搜索（只存本机、可一键清除）与结果排序方式。纯函数，无 IO。 */
+import { createLocalJsonPref, defaultPrefStorage, type PrefStorage } from '../prefs/localPref.ts';
+
 export type SearchSort = 'relevance' | 'time';
 
 export interface SearchPrefs {
@@ -9,19 +11,6 @@ export interface SearchPrefs {
 export const SEARCH_PREFS_KEY = 'note.search.prefs';
 export const MAX_RECENT_SEARCHES = 8;
 const MAX_QUERY_CHARS = 120;
-
-interface PrefsStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-}
-
-function defaultStorage(): PrefsStorage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
-}
 
 export const DEFAULT_SEARCH_PREFS: SearchPrefs = { sort: 'relevance', recent: [] };
 
@@ -48,23 +37,16 @@ export function normalizeSearchPrefs(raw: unknown): SearchPrefs {
   return { sort, recent };
 }
 
-export function readSearchPrefs(storage: PrefsStorage | null = defaultStorage()): SearchPrefs {
-  if (!storage) return { ...DEFAULT_SEARCH_PREFS };
-  try {
-    const raw = storage.getItem(SEARCH_PREFS_KEY);
-    return normalizeSearchPrefs(raw ? JSON.parse(raw) : null);
-  } catch {
-    return { ...DEFAULT_SEARCH_PREFS };
-  }
+const searchPref = createLocalJsonPref<SearchPrefs>(SEARCH_PREFS_KEY, normalizeSearchPrefs, () =>
+  normalizeSearchPrefs(null),
+);
+
+export function readSearchPrefs(storage: PrefStorage | null = defaultPrefStorage()): SearchPrefs {
+  return searchPref.read(storage);
 }
 
-export function writeSearchPrefs(prefs: SearchPrefs, storage: PrefsStorage | null = defaultStorage()): void {
-  if (!storage) return;
-  try {
-    storage.setItem(SEARCH_PREFS_KEY, JSON.stringify(normalizeSearchPrefs(prefs)));
-  } catch {
-    // 配额不足时忽略偏好持久化
-  }
+export function writeSearchPrefs(prefs: SearchPrefs, storage: PrefStorage | null = defaultPrefStorage()): void {
+  searchPref.write(prefs, storage);
 }
 
 export function withRecentSearch(prefs: SearchPrefs, query: string): SearchPrefs {

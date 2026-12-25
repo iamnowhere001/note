@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M92-02](archive/M92-02-local-pref-factory.md) | 本地偏好存储工厂：收敛重复的 localStorage 与开关订阅样板 | 已完成 |
 | [M91-01](archive/M91-01-kb-overview-ux-refine.md) | 知识库总览体验重构：书签式续读、内容线索卡片与紧凑分组收口 | 已完成 |
 | [M90-01](archive/M90-01-selection-toolbar-style-menu.md) | 文档选区浮条：正文样式下拉可点击并按飞书文档风格重绘 | 已完成 |
 | [M88-06](archive/M88-06-doc-edit-entry-shared-chrome.md) | 文档页编辑入口降摩擦与头部共享：点击正文进编辑、实时大纲与元信息 | 已完成 |

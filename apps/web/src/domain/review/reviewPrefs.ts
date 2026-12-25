@@ -1,5 +1,6 @@
 /** 回顾偏好与本地盐值（v3.0 §3.6 / §3.10 / ADR-0009）：设备本地持久化，不进入同步 settings、不写服务器 */
 import { dateKey } from '../notes/view.ts';
+import { createLocalJsonPref, defaultPrefStorage, type PrefStorage } from '../prefs/localPref.ts';
 
 export const REVIEW_COUNTS = [3, 5, 7] as const;
 export const REVIEW_AGES = [3, 7, 30] as const;
@@ -27,11 +28,7 @@ export function setReviewReminder(prefs: ReviewPrefs, enabled: boolean, defaultA
   return { ...prefs, remindAt: prefs.remindAt ?? defaultAt };
 }
 
-export interface PrefsStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-  removeItem(key: string): void;
-}
+export type PrefsStorage = PrefStorage;
 
 const PREFS_KEY = 'note.review.prefs';
 const SALT_PREFIX = 'note.review.salt.';
@@ -42,15 +39,6 @@ const SEEN_KEY = 'note.review.seen';
 export const MAX_SEEN_DATES = 8;
 export const MAX_SEEN_NOTES = 5000;
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
-
-function defaultStorage(): PrefsStorage | null {
-  try {
-    if (typeof localStorage === 'undefined') return null;
-    return localStorage;
-  } catch {
-    return null;
-  }
-}
 
 export function normalizeReviewPrefs(raw: unknown): ReviewPrefs {
   if (!raw || typeof raw !== 'object') return { ...DEFAULT_REVIEW_PREFS };
@@ -65,15 +53,10 @@ export function normalizeReviewPrefs(raw: unknown): ReviewPrefs {
   return { scopeTag, count, minAgeDays: age, remindAt, rhythm };
 }
 
-export function readReviewPrefs(storage: PrefsStorage | null = defaultStorage()): ReviewPrefs {
-  if (!storage) return { ...DEFAULT_REVIEW_PREFS };
-  try {
-    const raw = storage.getItem(PREFS_KEY);
-    if (!raw) return { ...DEFAULT_REVIEW_PREFS };
-    return normalizeReviewPrefs(JSON.parse(raw) as unknown);
-  } catch {
-    return { ...DEFAULT_REVIEW_PREFS };
-  }
+const reviewPref = createLocalJsonPref<ReviewPrefs>(PREFS_KEY, normalizeReviewPrefs, () => ({ ...DEFAULT_REVIEW_PREFS }));
+
+export function readReviewPrefs(storage: PrefsStorage | null = defaultPrefStorage()): ReviewPrefs {
+  return reviewPref.read(storage);
 }
 
 const listeners = new Set<() => void>();
@@ -86,18 +69,14 @@ export function subscribeReviewPrefs(listener: () => void): () => void {
   };
 }
 
-export function writeReviewPrefs(prefs: ReviewPrefs, storage: PrefsStorage | null = defaultStorage()): void {
+export function writeReviewPrefs(prefs: ReviewPrefs, storage: PrefsStorage | null = defaultPrefStorage()): void {
   if (!storage) return;
-  try {
-    storage.setItem(PREFS_KEY, JSON.stringify(normalizeReviewPrefs(prefs)));
-  } catch {
-    // 配额不足时忽略偏好持久化，不影响笔记数据
-  }
+  reviewPref.write(prefs, storage);
   for (const listener of [...listeners]) listener();
 }
 
 /** 当天本地盐值：默认 0；「换一批」+1，仅影响本机当天 */
-export function readReviewSalt(date: string, storage: PrefsStorage | null = defaultStorage()): number {
+export function readReviewSalt(date: string, storage: PrefsStorage | null = defaultPrefStorage()): number {
   if (!storage) return 0;
   try {
     const raw = storage.getItem(SALT_PREFIX + date);
@@ -108,10 +87,10 @@ export function readReviewSalt(date: string, storage: PrefsStorage | null = defa
   }
 }
 
-export function bumpReviewSalt(date: string, storage: PrefsStorage | null = defaultStorage()): number {
+export function bumpReviewSalt(date: string, storage: PrefsStorage | null = defaultPrefStorage()): number {
   const next = readReviewSalt(date, storage) + 1;
   try {
-    storage?.setItem(SALT_PREFIX + date, String(next));
+    storage?.setItem?.(SALT_PREFIX + date, String(next));
   } catch {
     // ignore
   }
@@ -125,7 +104,7 @@ export function parseRemindAt(hhmm: string | null | undefined): { hour: number; 
   return { hour: Number(m[1]), minute: Number(m[2]) };
 }
 
-export function wasReviewReminded(date: string, storage: PrefsStorage | null = defaultStorage()): boolean {
+export function wasReviewReminded(date: string, storage: PrefsStorage | null = defaultPrefStorage()): boolean {
   if (!storage) return false;
   try {
     return storage.getItem(REMINDED_PREFIX + date) === '1';
@@ -134,9 +113,9 @@ export function wasReviewReminded(date: string, storage: PrefsStorage | null = d
   }
 }
 
-export function markReviewReminded(date: string, storage: PrefsStorage | null = defaultStorage()): void {
+export function markReviewReminded(date: string, storage: PrefsStorage | null = defaultPrefStorage()): void {
   try {
-    storage?.setItem(REMINDED_PREFIX + date, '1');
+    storage?.setItem?.(REMINDED_PREFIX + date, '1');
   } catch {
     // ignore
   }
@@ -149,7 +128,7 @@ export function markReviewReminded(date: string, storage: PrefsStorage | null = 
 export function reviewReminderDue(
   now: number,
   prefs: ReviewPrefs,
-  storage: PrefsStorage | null = defaultStorage(),
+  storage: PrefsStorage | null = defaultPrefStorage(),
 ): boolean {
   const at = parseRemindAt(prefs.remindAt);
   if (!at) return false;
@@ -169,7 +148,7 @@ function isDateKey(value: unknown): value is string {
 }
 
 /** 已回顾记录（M7-02）：noteId → 最近回顾过的本地日期（升序，最多 MAX_SEEN_DATES 个），只存设备本地 */
-export function readReviewedDates(storage: PrefsStorage | null = defaultStorage()): Record<string, string[]> {
+export function readReviewedDates(storage: PrefsStorage | null = defaultPrefStorage()): Record<string, string[]> {
   if (!storage) return {};
   try {
     const raw = storage.getItem(SEEN_KEY);
@@ -192,7 +171,7 @@ export function readReviewedDates(storage: PrefsStorage | null = defaultStorage(
 export function recordReviewed(
   date: string,
   noteIds: readonly string[],
-  storage: PrefsStorage | null = defaultStorage(),
+  storage: PrefsStorage | null = defaultPrefStorage(),
 ): void {
   if (!storage || !isDateKey(date) || noteIds.length === 0) return;
   try {
@@ -212,7 +191,7 @@ export function recordReviewed(
       });
       for (const id of ids.slice(MAX_SEEN_NOTES)) delete map[id];
     }
-    storage.setItem(SEEN_KEY, JSON.stringify(map));
+    storage?.setItem?.(SEEN_KEY, JSON.stringify(map));
   } catch {
     // 配额不足或存储不可用时忽略：已回顾记录只影响节律加权，不影响笔记数据
   }
@@ -229,16 +208,16 @@ export function subscribeReviewDone(listener: () => void): () => void {
 }
 
 /** 今日是否已回顾（M7-05 托盘小标记用；设备本地） */
-export function markReviewDone(date: string, storage: PrefsStorage | null = defaultStorage()): void {
+export function markReviewDone(date: string, storage: PrefsStorage | null = defaultPrefStorage()): void {
   try {
-    storage?.setItem(DONE_PREFIX + date, '1');
+    storage?.setItem?.(DONE_PREFIX + date, '1');
   } catch {
     // ignore
   }
   for (const listener of doneListeners) listener();
 }
 
-export function wasReviewDone(date: string, storage: PrefsStorage | null = defaultStorage()): boolean {
+export function wasReviewDone(date: string, storage: PrefsStorage | null = defaultPrefStorage()): boolean {
   if (!storage) return false;
   try {
     return storage.getItem(DONE_PREFIX + date) === '1';
