@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M95-04](archive/M95-04-docs-split-lazy-layers.md) | 知识库拆包与分层加载：docs.css 资产化 + 总览/知识库页/文档页/编辑器分级懒加载与空闲预热 | 已完成 |
 | [M95-03](archive/M95-03-stats-split-defer.md) | 统计页拆包与延后渲染：ECharts 动态分块 + 视口内初始化 + 首屏外章节延迟挂载 | 已完成 |
 | [M95-02](archive/M95-02-view-derived-cache.md) | 视图派生计算缓存与分钟时钟按天降噪：快照缓存、地图建图缓存、统计派生共用与 dayNow | 已完成 |
 | [M95-01](archive/M95-01-switch-no-suspense-gate.md) | 页面切换去 Suspense 揭示节流：过渡更新 + 可预取视图 + 意图/空闲预取 | 已完成 |

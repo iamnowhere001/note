@@ -1,5 +1,8 @@
-/** 知识库页壳（M68-01）：左栏文档树 + 主区（首页/目录/文档）+ 窄屏抽屉 + 移动到…对话框。 */
-import { useCallback, useEffect, useRef, useState } from 'react';
+/** 知识库页壳（M68-01 / M95-04）：左栏文档树 + 主区（首页/目录/文档）+ 窄屏抽屉 + 移动到…对话框；文档页（含 Markdown 管线）按需加载。 */
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { COPY } from '../../design/copy.ts';
+import { createLazyView } from '../../app/lazyView.ts';
+import { useIdlePreload } from '../../app/useIdlePreload.ts';
 import type { LocalDoc } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsKbHash } from '../../app/router.ts';
@@ -10,10 +13,12 @@ import type { DocsActions } from '../../hooks/useDocsActions.ts';
 import type { WebNoteStore } from '../../store/web-store.ts';
 import { IconMenu } from '../icons/Icon.tsx';
 import { DocMoveDialog } from './DocMoveDialog.tsx';
-import { DocPage } from './DocPage.tsx';
 import { DocsRail } from './DocsRail.tsx';
 import { KbHome } from './KbHome.tsx';
 import { KbToc } from './KbToc.tsx';
+
+const docPage = createLazyView(() => import('./DocPage.tsx').then((m) => ({ default: m.DocPage })), 'DocPage');
+const DocPageView = docPage.View;
 
 interface Props {
   store: WebNoteStore;
@@ -46,6 +51,9 @@ export function KbPage({ store, snap, version, kbId, docId, heading, view, actio
     if (view !== 'doc') window.scrollTo({ top: 0 });
   }, [kbId, view, docId]);
 
+  // 停留在首页/目录时空闲预热文档页分块（含 Markdown 渲染管线），点开文档不再等分块（省流量模式跳过）
+  useIdlePreload(docPage, view !== 'doc');
+
   useEffect(() => {
     if (!drawerOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -71,21 +79,23 @@ export function KbPage({ store, snap, version, kbId, docId, heading, view, actio
   if (view === 'doc') {
     if (doc && doc.deletedAt === null) {
       main = (
-        <DocPage
-          key={`${kb.id}:${doc.id}`}
-          store={store}
-          kb={kb}
-          kbs={snap.kbs}
-          doc={doc}
-          docs={snap.docs}
-          notes={notes}
-          heading={heading}
-          actions={actions}
-          onNavigate={onNavigate}
-          onOpenMove={setMoveDoc}
-          refresh={refresh}
-          version={version}
-        />
+        <Suspense fallback={<p className="empty-state" role="status">{COPY.pageLoading}</p>}>
+          <DocPageView
+            key={`${kb.id}:${doc.id}`}
+            store={store}
+            kb={kb}
+            kbs={snap.kbs}
+            doc={doc}
+            docs={snap.docs}
+            notes={notes}
+            heading={heading}
+            actions={actions}
+            onNavigate={onNavigate}
+            onOpenMove={setMoveDoc}
+            refresh={refresh}
+            version={version}
+          />
+        </Suspense>
       );
     } else {
       const deleted = doc !== null && doc.deletedAt !== null;

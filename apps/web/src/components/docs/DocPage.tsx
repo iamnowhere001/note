@@ -1,5 +1,5 @@
 /** 文档阅读页（M68-01 接入左树后）：工具条（面包屑 / 置顶 / 更多菜单）、冲突提示、正文渲染与右侧大纲。 */
-import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DocIcon } from '@note/core';
 import type { LocalDoc, LocalKb, LocalNote } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
@@ -29,6 +29,7 @@ import { useDocEditEntry } from './useDocEditEntry.ts';
 import { useDocEditScroll } from './useDocEditScroll.ts';
 import type { OutlineEntry } from '../../domain/docs/outline.ts';
 import type { EditorRefLinks } from './editor/refLinks.ts';
+import { DocEditor, useDocEditorIdlePreload } from './editor/docEditorLazy.ts';
 
 interface Props {
   store: WebNoteStore;
@@ -45,10 +46,9 @@ interface Props {
   version?: number;
 }
 
-const DocEditor = lazy(() => import('./editor/DocEditor.tsx').then((m) => ({ default: m.DocEditor })));
-
 function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNavigate, onOpenMove, refresh, version = 0 }: Props) {
   const hp = useDocHistoryPanel(store, doc, version, refresh);
+  useDocEditorIdlePreload();
   const [outlineOpen, setOutlineOpen] = useState(() => readDocsOutlineOpen(store));
   const [editing, setEditing] = useState(false);
   const [editorMode, setEditorMode] = useState<'wysiwyg' | 'source'>('wysiwyg');
@@ -96,7 +96,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
       captureEditScroll();
       setEntryCaret(caret);
       setLiveToc(null);
-      setEditing(true);
+      startTransition(() => setEditing(true)); // 分块未就绪时保留阅读页，不闪编辑器占位（M95-04）
     },
     [captureEditScroll],
   );
