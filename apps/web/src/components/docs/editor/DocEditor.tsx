@@ -12,6 +12,8 @@ import { linkAttachmentsToDoc } from '../../../domain/transfer/attachment-regist
 import type { WebNoteStore } from '../../../store/web-store.ts';
 import { EditorImageStatus } from './EditorImageStatus.tsx';
 import { DocEditorPopovers } from './DocEditorPopovers.tsx';
+import type { EditorRefLinks } from './refLinks.ts';
+import { useDocRefPicker } from './useDocRefPicker.tsx';
 import { DocTitleField } from './DocTitleField.tsx';
 import { EditorImageInput } from './EditorImageInput.tsx';
 import { SourceEditor, type SourceEditorHandle } from './SourceEditor.tsx';
@@ -31,6 +33,7 @@ interface Props {
   onToggleTypewriter: () => void;
   onToggleParagraphFocus: () => void;
   onModeChange?: (mode: EditorMode) => void;
+  refLinks: EditorRefLinks;
 }
 
 export type EditorMode = 'wysiwyg' | 'source';
@@ -57,6 +60,7 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
   onToggleTypewriter,
   onToggleParagraphFocus,
   onModeChange,
+  refLinks,
 }: Props, ref) {
   const initialSupport = useMemo(() => analyzeWysiwygSupport(doc.content), [doc.id]);
   const [title, setTitle] = useState(doc.title);
@@ -68,7 +72,6 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
   refreshRef.current = onRefresh;
   const exitRef = useRef(onExit);
   exitRef.current = onExit;
-
   const saver = useRef<DocsAutoSaver<Draft> | null>(null);
   if (saver.current === null) {
     saver.current = new DocsAutoSaver<Draft>(
@@ -90,10 +93,9 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
       { title: doc.title, content: doc.content },
     );
   }
-
   const wyRef = useRef<WysiwygHandle>(null);
   const srcRef = useRef<SourceEditorHandle>(null);
-
+  const refPicker = useDocRefPicker(refLinks, (md) => wyRef.current?.insertMarkdown(md), () => wyRef.current?.focus());
   const insertMarkdown = useCallback((markdown: string) => {
     (mode === 'wysiwyg' ? wyRef.current : srcRef.current)?.insertMarkdown(markdown);
   }, [mode]);
@@ -102,7 +104,6 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
   }, [mode]);
   const inCodeBlock = useCallback(() => wyRef.current?.isInCodeBlock() ?? false, []);
   const images = useDocImages({ contentRef, mode, insertMarkdown, insertPlainText, inCodeBlock });
-
   const [findOpen, setFindOpen] = useState(false);
   const [replaceOpen, setReplaceOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -120,28 +121,23 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
   const schedule = useCallback((nextTitle: string, nextContent: string) => {
     saver.current?.schedule({ title: nextTitle, content: nextContent });
   }, []);
-
   const finish = useCallback(() => {
     saver.current?.flush();
     exitRef.current();
   }, []);
-
   const onTitleChange = (value: string) => {
     titleRef.current = value;
     setTitle(value);
     if (titleNotice.length > 0) setTitleNotice('');
     schedule(value, contentRef.current);
   };
-
   const onContentChange = (markdown: string) => {
     if (markdown === contentRef.current) return;
     contentRef.current = markdown;
     setBodyEmpty(markdown.trim().length === 0);
     setContentLength(markdown.length);
     schedule(titleRef.current, markdown);
-  };
-
-  const switchMode = useCallback((next: EditorMode) => {
+  };  const switchMode = useCallback((next: EditorMode) => {
     if (next === mode) return;
     setFindOpen(false);
     if (next === 'wysiwyg') {
@@ -258,10 +254,12 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
 
   useEditorKeydown({
     mode,
-    overlayOpen: findOpen || linkOpen || slashOpen,
+    overlayOpen: findOpen || linkOpen || slashOpen || refPicker.isOpen,
     findOpen,
     linkOpen,
     slashOpen,
+    pickerOpen: refPicker.isOpen,
+    closePicker: () => refPicker.close(true),
     focusMode,
     closeFind,
     closeLink,
@@ -356,6 +354,7 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
         }
         link={linkOpen ? { initialHref: linkHref, onApply: applyLink, onRemove: removeLink, onClose: closeLink } : null}
       />
+      {refPicker.node}
       <div className="docs-editor-body">
         {mode === 'wysiwyg' && bodyEmpty ? (
           <p className="docs-editor-placeholder" aria-hidden="true">
@@ -372,6 +371,8 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
             onBlur={() => saver.current?.flush()}
             onRequestLink={openLink}
             onRequestImage={images.openPicker}
+            onRequestPicker={refPicker.open}
+            refLinks={refLinks}
             onOverlayChange={setSlashOpen}
             hideSelectionBar={findOpen}
             findActive={findOpen}

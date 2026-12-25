@@ -19,14 +19,19 @@
 | 6 | 文案、单测、E2E、截图、设计文档 §8.3 同步、CHANGELOG、`pnpm verify` | `docsCopy.ts`、`e2e/docs-editor*.spec.ts`、设计文档 | `pnpm verify` + 相关 E2E | 1–5 |
 
 ## 验收标准（可测）
-- [ ] 编辑态 `[摘要](note:<id>)` 显示卡片引用胶囊、`![标题](note:<id>)` 显示卡片摘要、缺失/已删卡片显示占位且源文本保留（E2E + 截图）
-- [ ] `[标题](doc:<id>)` 显示文档标题，失效目标弱样式；`⌘/Ctrl+点击` 跳转，普通点击不跳（E2E）
-- [ ] 斜杠菜单出现三项，选择器最多 8 条、键盘可选、Esc 关闭；插入后源文本正确（E2E + 单测）
-- [ ] 编辑往返不改无关字节；复制仍写 Markdown / HTML / 站内 JSON MIME（单测）
-- [ ] 浅/深主题与 390 截图无溢出，axe 0 serious/critical；`pnpm verify` 全绿且相关 E2E 通过
+- [x] 编辑态 `[摘要](note:<id>)` 显示卡片引用胶囊、`![标题](note:<id>)` 显示卡片摘要、缺失/已删卡片显示占位且源文本保留（E2E + 截图）
+- [x] `[标题](doc:<id>)` 显示文档标题，失效目标弱样式；`⌘/Ctrl+点击` 跳转，普通点击不跳（E2E）
+- [x] 斜杠菜单出现三项，选择器最多 8 条、键盘可选、Esc 关闭；插入后源文本正确（E2E + 单测）
+- [x] 编辑往返不改无关字节；复制仍写 Markdown / HTML / 站内 JSON MIME（单测）
+- [x] 浅/深主题与 390 截图无溢出，axe 0 serious/critical；`pnpm verify` 全绿且相关 E2E 通过
 
 ## 验收证据（L 档必填）
-（完成后填写）
+
+- 单测：`pnpm --filter @note/web exec vitest run src/domain/docs/refPicker.test.ts src/components/docs/editor/pasteController.test.ts src/components/docs/NoteEmbed.test.ts src/design/docsCopy.test.ts src/design/docsSlashItems.test.ts` → 23 passed（搜索过滤/排除已删/最多 8 条、三种插入 Markdown 精确文本与标签转义；含三种引用的复制仍写 Markdown/HTML/站内 JSON 三 MIME；`pnpm verify` → VERIFY_OK）。
+- E2E：`pnpm test:e2e e2e/docs-editor-refs.spec.ts` → 3 passed；`docs-editor` / `docs-editor-polish` / `docs-editor-block-handle` / `docs-writing` 回归 → 24 passed。覆盖胶囊/缺失弱态与已删提示、只读卡片嵌入与已删占位、点嵌入只选块且不弹选区条、失效内链弱态、普通点击不跳与 ⌘/Ctrl+点击跳转目标文档、斜杠三项选择器最多 8 条与过滤/↑↓ 激活/Enter 插入/Esc 关闭、编辑追加尾部后原引用源文本逐字保留且复制三 MIME 不回归。
+- 无障碍：`docs-editor-refs.spec.ts` 编辑态引用用例 axe 0 serious/critical；同步把 `.docs-note-ref` 激活色与缺失胶囊 / 嵌入 footer / 已删占位改为 `--accent-hover` / `--ink-muted-strong` 以满足对比度。
+- 截图：`/tmp/m88-04-light-1440.png`、`/tmp/m88-04-dark-1440.png`、`/tmp/m88-04-light-390.png`（引用胶囊、卡片嵌入、失效内链弱态、390 选择器打开无横向溢出）。
+- `pnpm verify` → VERIFY_OK（guards / check / sync / contract / coverage / budget 全绿）。
 
 ## 涉及文件（预期）
 `apps/web/src/components/docs/editor/{WysiwygEditor,DocEditor,EditorOverlays,attachmentImageView,useSlashMenu,pasteController}.tsx/ts`、新 `DocRefPicker.tsx`、`apps/web/src/components/docs/{DocPage,NoteEmbed}.tsx`、`apps/web/src/design/{docsCopy,docsSlashItems}.ts`、`apps/web/src/domain/docs/{markdown,editorSupport}.ts`、`apps/web/src/styles/docs.css`、`e2e/docs-editor*.spec.ts`、`docs/design/knowledge-base-docs.md`、`CHANGELOG.md`
@@ -35,4 +40,6 @@
 约 14 文件 / 500–750 行（含测试与 E2E）。风险：Milkdown / ProseMirror 的链接 mark 与图片节点是无损往返的关键，装饰层不改源文本；选择器要避免与全局 `⌘K` 搜索冲突；卡片数据来自本地 notes 镜像，缺失与删除态需与阅读态一致。
 
 ## 实际改动与偏差
-（完成后追加 ≤ 3 行）
+
+改动：新增 `domain/docs/refPicker` 搜索与插入源文本纯函数及测试；`proseLinkPlugin` 按 link mark 加胶囊/内链装饰与缺失提示，`handleClick` 处理 ⌘/Ctrl+点击；`attachmentImageView` 为 note: 图片节点渲染只读 `NoteEmbed` 并可点选块；斜杠/「+」菜单新增三项并复用 `DocRefPicker`（最多 8 条、键盘可达、Esc/外点关闭）；`DocEditor`/`DocPage` 经 `EditorRefLinks` 注入本机 notes/docs 解析器。
+偏差：文档内链搜索匹配标题与正文；Edit 态的 note 引用仅 ⌘/Ctrl+点击跳转、普通点击选文本；为行数预算把 IME 守卫拆为 `useImeGuard` 并压缩编辑器空行。

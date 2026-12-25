@@ -24,6 +24,7 @@ import { Markdown } from './Markdown.tsx';
 import { NoteEmbed } from './NoteEmbed.tsx';
 import { parseDocCached } from './parse.ts';
 import { useDocPagePosition } from './useDocPagePosition.ts';
+import type { EditorRefLinks } from './editor/refLinks.ts';
 
 interface Props {
   store: WebNoteStore;
@@ -116,6 +117,26 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
       <NoteEmbed noteId={id} label={label} note={noteById.get(id) ?? null} onOpenNote={openNote} />
     ),
     [noteById, openNote],
+  );
+  const resolveDocTitle = useCallback(
+    (id: string): string | null => {
+      const target = docs.find((d) => d.id === id && d.deletedAt === null);
+      if (!target) return null;
+      const trimmed = target.title.trim();
+      return trimmed.length > 0 ? trimmed : DOCS_COPY.docsUnnamed;
+    },
+    [docs],
+  );
+  const openDocLink = useCallback(
+    (id: string, slug: string | null) => {
+      const href = docHref(id, slug);
+      if (href) onNavigate(href);
+    },
+    [docHref, onNavigate],
+  );
+  const refLinks = useMemo<EditorRefLinks>(
+    () => ({ notes, docs, noteById, resolveDocHref: docHref, resolveDocTitle, onOpenNote: openNote, onOpenDoc: openDocLink }),
+    [notes, docs, noteById, docHref, resolveDocTitle, openNote, openDocLink],
   );
 
   useDocPagePosition({ store, kb, doc, heading, parsed });
@@ -289,6 +310,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
                     ref={editorRef}
                     store={store}
                     doc={doc}
+                    refLinks={refLinks}
                     onExit={() => {
                       setEditing(false);
                       refresh?.();

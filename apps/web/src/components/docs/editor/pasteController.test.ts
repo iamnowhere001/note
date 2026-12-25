@@ -115,6 +115,24 @@ describe('复制事件适配', () => {
     expect(written['text/html']).toContain('<h2>标题</h2>');
     expect(JSON.parse(written['application/x-note-doc+json'] ?? '{}').refs).toEqual({ notes: ['n1'], docs: [] });
   });
+
+  it('含卡片引用 / 卡片嵌入 / 文档内链的选区复制保留 Markdown 源并写三 MIME', () => {
+    const written: Record<string, string> = {};
+    const markdown = '[摘要](note:n1)\n\n![嵌入](note:n2)\n\n[标题](doc:d1)';
+    const ok = handleCopyEvent(
+      {
+        clipboardData: { setData: (type, data) => void (written[type] = data) },
+        preventDefault: () => undefined,
+      },
+      markdown,
+    );
+    expect(ok).toBe(true);
+    expect(written['text/plain']).toBe(markdown);
+    expect(written['text/html']).toContain('href="note:n1"');
+    expect(written['text/html']).toContain('href="note:n2"');
+    expect(written['text/html']).toContain('href="doc:d1"');
+    expect(JSON.parse(written['application/x-note-doc+json'] ?? '{}').refs).toEqual({ notes: ['n1', 'n2'], docs: ['d1'] });
+  });
 });
 
 describe('单次编辑插入（一步撤销）', () => {

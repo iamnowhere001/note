@@ -30,8 +30,12 @@ import { runBlockCommand, type BlockCommandKind } from './blockCommands.ts';
 import { applyInlineFormat, runEditorCommand, type EditorCommandKind } from './editorCommands.ts';
 import { deriveToolbarState } from './toolbarState.ts';
 import type { BlockHandleHandle } from './BlockHandle.tsx';
+import type { RefPickerKind } from '../../../domain/docs/refPicker.ts';
+import type { EditorRefLinks } from './refLinks.ts';
+import { useEditorLinkBridge } from './editorLinkBridge.ts';
+import { useImeGuard } from './useImeGuard.ts';
 import { WysiwygOverlays } from './WysiwygOverlays.tsx';
-import { createImageNodeView } from './attachmentImageView.ts';
+import { createImageNodeView, type ImageViewLinkContext } from './attachmentImageView.ts';
 import { handleProseCopy } from './editorCopy.ts';
 import { createParagraphFocusPlugin } from './paragraphFocusPlugin.ts';
 import { WritingAssist } from './writingAssist.ts';
@@ -68,6 +72,8 @@ interface Props {
   onBlur?: () => void;
   onRequestLink?: () => void;
   onRequestImage?: () => void;
+  onRequestPicker?: (kind: RefPickerKind) => void;
+  refLinks?: EditorRefLinks;
   onOverlayChange?: (open: boolean) => void;
   /** 查找条打开时隐藏选区工具条，避免遮挡顶部工具条 */
   hideSelectionBar?: boolean;
@@ -86,6 +92,8 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
     onBlur,
     onRequestLink,
     onRequestImage,
+    onRequestPicker,
+    refLinks,
     onOverlayChange,
     hideSelectionBar = false,
     findActive = false,
@@ -129,6 +137,9 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   findUpdateRef.current = onFindUpdate;
   const requestImageRef = useRef(onRequestImage);
   requestImageRef.current = onRequestImage;
+  const requestPickerRef = useRef(onRequestPicker);
+  requestPickerRef.current = onRequestPicker;
+  const linkBridge = useEditorLinkBridge(refLinks, editorRef);
   const lastDocRef = useRef<ProseNode | null>(null);
   const [view, setView] = useState<EditorView | null>(null);
   const blockHandleRef = useRef<BlockHandleHandle>(null);
@@ -141,7 +152,8 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
     overlayStateRef.current.block = open;
     overlayRef.current?.(overlayStateRef.current.slash || overlayStateRef.current.block);
   });
-  const slashMenu = useSlashMenu({ editorRef, overlayRef: slashOverlayRef, requestImageRef });
+  const slashMenu = useSlashMenu({ editorRef, overlayRef: slashOverlayRef, requestImageRef, requestPickerRef });
+  useImeGuard(composingRef);
 
   /** 选区工具条位置：按当前选区重算并夹在视口内（含浮条半宽）；不可见/空/代码块/失焦时隐藏 */
   const placeBar = (view: Parameters<typeof computeSelectionBar>[0], selection?: Parameters<typeof computeSelectionBar>[1]) => {
@@ -169,10 +181,11 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
         ctx.set(listenerConfigCtx, { debounce: 0 });
         // 运行时 nodeViewCtx 存 [节点名, 构造函数] 元组，类型声明窄化为 NodeView[]，此处按运行时约定注册
         {
-          const imageView: [string, (node: ProseNode) => NodeView] = ['image', (node) => createImageNodeView(node)];
+          const imageView = ['image', (node: ProseNode, view: EditorView, getPos: () => number | undefined) =>
+            createImageNodeView(node, view, getPos, linkBridge.ctx as ImageViewLinkContext)] as unknown as [string, (node: ProseNode) => NodeView];
           ctx.update(nodeViewCtx, (entries) => [imageView, ...entries] as unknown as typeof entries);
         }
-        ctx.update(prosePluginsCtx, (plugins) => [...plugins, createParagraphFocusPlugin(assistRef.current!.control)]);
+        ctx.update(prosePluginsCtx, (plugins) => [linkBridge.plugin, ...plugins, createParagraphFocusPlugin(assistRef.current!.control)]);
         ctx.get(listenerCtx)
           .markdownUpdated((_ctx, markdown) => changeRef.current(markdown))
           .blur(() => {
@@ -249,31 +262,12 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
         if (view) placeBar(view);
       });
     };
-    // IME 组合输入期间在 window 捕获阶段截住键盘事件：ProseMirror 快捷键（含 Tab 缩进 / ⌘Z）全部让给输入法
-    const onKeyCapture = (e: KeyboardEvent) => {
-      if (!(e.isComposing || e.keyCode === 229 || composingRef.current)) return;
-      e.stopPropagation();
-      // 组字期间 Tab 不缩进也不把焦点移出正文
-      if (e.key === 'Tab') e.preventDefault();
-    };
-    const onCompositionStart = () => {
-      composingRef.current = true;
-    };
-    const onCompositionEnd = () => {
-      composingRef.current = false;
-    };
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
-    window.addEventListener('keydown', onKeyCapture, true);
-    window.addEventListener('compositionstart', onCompositionStart, true);
-    window.addEventListener('compositionend', onCompositionEnd, true);
     return () => {
       if (raf) window.cancelAnimationFrame(raf);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
-      window.removeEventListener('keydown', onKeyCapture, true);
-      window.removeEventListener('compositionstart', onCompositionStart, true);
-      window.removeEventListener('compositionend', onCompositionEnd, true);
       assistRef.current?.dispose();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -383,6 +377,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
         view={view}
         blockHandleRef={blockHandleRef}
         onRequestImage={() => requestImageRef.current?.()}
+        onRequestPicker={(kind) => requestPickerRef.current?.(kind)}
         onOverlayChange={blockOverlayRef.current}
         slash={slashMenu.slash.open ? slashMenu.slash : null}
         slashItems={slashMenu.slashItems}

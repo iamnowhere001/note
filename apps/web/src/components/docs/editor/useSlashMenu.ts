@@ -5,7 +5,8 @@ import type { EditorState } from '@milkdown/kit/prose/state';
 import type { EditorView } from '@milkdown/kit/prose/view';
 import { filterSlashItems, placeSlashMenu } from '../../../domain/docs/slashMenu.ts';
 import { SLASH_ITEMS, type SlashItem, type SlashKind } from '../../../design/docsSlashItems.ts';
-import { applySlashKind } from './insertCommands.ts';
+import type { RefPickerKind } from '../../../domain/docs/refPicker.ts';
+import { applySlashKind, isPickerKind } from './insertCommands.ts';
 
 export interface SlashState {
   open: boolean;
@@ -30,9 +31,10 @@ interface Args {
   editorRef: { current: Editor | null };
   overlayRef: { current: ((open: boolean) => void) | undefined };
   requestImageRef: { current: (() => void) | undefined };
+  requestPickerRef: { current: ((kind: RefPickerKind) => void) | undefined };
 }
 
-export function useSlashMenu({ editorRef, overlayRef, requestImageRef }: Args) {
+export function useSlashMenu({ editorRef, overlayRef, requestImageRef, requestPickerRef }: Args) {
   const slashRef = useRef<SlashState>(CLOSED);
   /** Esc/外点关闭后记住被放弃的 `/` 起始位置，继续输入同一词时不再弹回 */
   const dismissedRef = useRef(-1);
@@ -65,8 +67,11 @@ export function useSlashMenu({ editorRef, overlayRef, requestImageRef }: Args) {
     const len = cur.query.length + 1;
     if (len <= pos) view.dispatch(view.state.tr.delete(pos - len, pos));
     updateSlash(CLOSED);
-    applySlashKind(kind, () => requestImageRef.current?.());
-    if (kind === 'image') return;
+    applySlashKind(kind, {
+      requestImage: () => requestImageRef.current?.(),
+      requestPicker: (next) => requestPickerRef.current?.(next),
+    });
+    if (kind === 'image' || isPickerKind(kind)) return;
     editor.action((ctx) => {
       const v = ctx.get(editorViewCtx);
       v.dispatch(v.state.tr.scrollIntoView());

@@ -154,7 +154,7 @@ test.describe('文档编辑器（M68-02）', () => {
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
     await page.keyboard.type('/引用');
-    await menu.getByRole('option', { name: DOCS_COPY.docsSlashQuote }).click();
+    await menu.getByRole('option', { name: DOCS_COPY.docsSlashQuote, exact: true }).click();
     await page.keyboard.type('引用段落');
     await expect(pm.locator('blockquote')).toContainText('引用段落');
     await page.keyboard.press('Enter');

@@ -9,6 +9,8 @@ export interface EditorKeydownParams {
   findOpen: boolean;
   linkOpen: boolean;
   slashOpen: boolean;
+  pickerOpen?: boolean;
+  closePicker?: () => void;
   focusMode: boolean;
   closeFind: () => void;
   closeLink: () => void;
@@ -50,6 +52,12 @@ export function useEditorKeydown(params: EditorKeydownParams): void {
         return;
       }
       if (intent === 'escape') {
+        if (p.pickerOpen) {
+          p.closePicker?.();
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
         if (p.findOpen) {
           p.closeFind();
           e.preventDefault();

@@ -27,6 +27,10 @@ export interface SelectionRange {
   empty: boolean;
 }
 
+function isNodeSelectionLike(selection: unknown): boolean {
+  return typeof selection === 'object' && selection !== null && 'node' in selection;
+}
+
 export function computeSelectionBar(
   view: EditorView | null | undefined,
   selection: SelectionRange | undefined,
@@ -35,7 +39,7 @@ export function computeSelectionBar(
 ): BarPosition | null {
   if (!view || hide) return null;
   const sel = selection ?? view.state.selection;
-  if (sel.empty) return null;
+  if (sel.empty || isNodeSelectionLike(sel) || isNodeSelectionLike(view.state.selection)) return null;
   try {
     const $from = view.state.doc.resolve(sel.from);
     if ($from.parent.type.name === 'code_block') return null;

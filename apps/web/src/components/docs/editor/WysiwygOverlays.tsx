@@ -2,6 +2,7 @@
 import type { RefObject } from 'react';
 import type { EditorView } from '@milkdown/kit/prose/view';
 import type { SlashItem, SlashKind } from '../../../design/docsSlashItems.ts';
+import type { RefPickerKind } from '../../../domain/docs/refPicker.ts';
 import type { InlineFormat, ToolbarBlock } from '../../../domain/docs/toolbar.ts';
 import type { BlockCommandKind } from './blockCommands.ts';
 import { BlockHandle, type BlockHandleHandle } from './BlockHandle.tsx';
@@ -12,6 +13,7 @@ interface Props {
   view: EditorView | null;
   blockHandleRef: RefObject<BlockHandleHandle | null>;
   onRequestImage: () => void;
+  onRequestPicker: (kind: RefPickerKind) => void;
   onOverlayChange: (open: boolean) => void;
   slash: SlashState | null;
   slashItems: readonly SlashItem[];
@@ -27,6 +29,7 @@ export function WysiwygOverlays({
   view,
   blockHandleRef,
   onRequestImage,
+  onRequestPicker,
   onOverlayChange,
   slash,
   slashItems,
@@ -39,7 +42,13 @@ export function WysiwygOverlays({
 }: Props) {
   return (
     <>
-      <BlockHandle ref={blockHandleRef} view={view} onRequestImage={onRequestImage} onOverlayChange={onOverlayChange} />
+      <BlockHandle
+        ref={blockHandleRef}
+        view={view}
+        onRequestImage={onRequestImage}
+        onRequestPicker={onRequestPicker}
+        onOverlayChange={onOverlayChange}
+      />
       {slash ? <SlashMenu active={slash.active} x={slash.x} y={slash.y} items={slashItems} onPick={onSlashPick} /> : null}
       {bar ? <SelectionToolbar x={bar.x} y={bar.y} block={block} onBlock={onBlock} onFormat={onFormat} onLink={onLink} /> : null}
     </>

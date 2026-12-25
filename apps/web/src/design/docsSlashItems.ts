@@ -14,7 +14,10 @@ export type SlashKind =
   | 'code'
   | 'table'
   | 'image'
-  | 'hr';
+  | 'hr'
+  | 'note-ref'
+  | 'note-embed'
+  | 'doc-link';
 
 export interface SlashItem {
   kind: SlashKind;
@@ -36,6 +39,9 @@ export const SLASH_ITEMS: readonly SlashItem[] = [
   { kind: 'table', label: DOCS_COPY.docsSlashTable, keywords: ['table', '表格'] },
   { kind: 'image', label: DOCS_COPY.docsSlashImage, keywords: ['image', 'img', 'picture', '图片'] },
   { kind: 'hr', label: DOCS_COPY.docsSlashHr, keywords: ['hr', 'divider', '分割线'] },
+  { kind: 'note-ref', label: DOCS_COPY.docsSlashNoteRef, keywords: ['note', 'card', '卡片', '引用'] },
+  { kind: 'note-embed', label: DOCS_COPY.docsSlashNoteEmbed, keywords: ['embed', 'note', '卡片', '嵌入'] },
+  { kind: 'doc-link', label: DOCS_COPY.docsSlashDocLink, keywords: ['doc', 'document', '文档', '链接'] },
 ];
 /** 块首「+」插入菜单与斜杠菜单同源（M88-03）：共享同一列表，不另维护副本。 */
 export const BLOCK_INSERT_ITEMS = SLASH_ITEMS;

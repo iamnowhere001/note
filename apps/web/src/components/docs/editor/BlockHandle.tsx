@@ -3,8 +3,9 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type Poin
 import type { EditorView } from '@milkdown/kit/prose/view';
 import { DOCS_COPY } from '../../../design/docsCopy.ts';
 import { SLASH_ITEMS, type SlashKind } from '../../../design/docsSlashItems.ts';
+import type { RefPickerKind } from '../../../domain/docs/refPicker.ts';
 import { blockIndexAtPos, blockIndexAtY, dropBoundaryAtY, dropLineY } from '../../../domain/docs/blockAnchor.ts';
-import { applySlashKind } from './insertCommands.ts';
+import { applySlashKind, isPickerKind } from './insertCommands.ts';
 import { deleteBlock, insertBlockAbove, moveBlock } from './blockTransactions.ts';
 import {
   ACTION_KEYS,
@@ -28,6 +29,7 @@ export interface BlockHandleHandle {
 interface Props {
   view: EditorView | null;
   onRequestImage?: () => void;
+  onRequestPicker?: (kind: RefPickerKind) => void;
   onOverlayChange?: (open: boolean) => void;
 }
 
@@ -49,7 +51,7 @@ interface DragSession {
 const HIDE_DELAY = 160;
 
 export const BlockHandle = forwardRef<BlockHandleHandle, Props>(function BlockHandle(
-  { view, onRequestImage, onOverlayChange },
+  { view, onRequestImage, onRequestPicker, onOverlayChange },
   ref,
 ) {
   const [active, setActive] = useState<Active | null>(null);
@@ -65,6 +67,8 @@ export const BlockHandle = forwardRef<BlockHandleHandle, Props>(function BlockHa
   const hideTimerRef = useRef<number | null>(null);
   const requestImageRef = useRef(onRequestImage);
   requestImageRef.current = onRequestImage;
+  const requestPickerRef = useRef(onRequestPicker);
+  requestPickerRef.current = onRequestPicker;
   const overlayCbRef = useRef(onOverlayChange);
   overlayCbRef.current = onOverlayChange;
 
@@ -135,8 +139,11 @@ export const BlockHandle = forwardRef<BlockHandleHandle, Props>(function BlockHa
 
   const doPickInsert = (kind: SlashKind) => {
     putInsert(null);
-    applySlashKind(kind, () => requestImageRef.current?.());
-    if (kind !== 'image') view?.focus();
+    applySlashKind(kind, {
+      requestImage: () => requestImageRef.current?.(),
+      requestPicker: (next) => requestPickerRef.current?.(next),
+    });
+    if (kind !== 'image' && !isPickerKind(kind)) view?.focus();
   };
   const doPickAction = (key: ActionKey) => {
     const act = actionsRef.current;
