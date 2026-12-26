@@ -37,4 +37,14 @@ describe('WYSIWYG 支持子集与降级判定（M68-02 / ADR-0052 #3）', () => 
     expect(analyzeWysiwygSupport('> [!NOTE]\n> 提示内容\n')).toEqual({ supported: true, reasons: [] });
     expect(analyzeWysiwygSupport('> [!WARNING]\n> 注意内容\n')).toEqual({ supported: true, reasons: [] });
   });
+
+  it('行内格式白名单放行（ADR-0057），其余原始 HTML 与非法 style 仍强制源码模式', () => {
+    expect(
+      analyzeWysiwygSupport('<u>下划线</u> <span style="color:#d83931">红</span> <span style="background-color:#fff3c4">底</span>'),
+    ).toEqual({ supported: true, reasons: [] });
+    expect(analyzeWysiwygSupport('<span style="font-size:20px">大</span>').reasons).toContain('raw-html');
+    expect(analyzeWysiwygSupport('<span style="color:red">红</span>').reasons).toContain('raw-html');
+    expect(analyzeWysiwygSupport('<u class="x">下划线</u>').reasons).toContain('raw-html');
+    expect(analyzeWysiwygSupport('<div class="x">块</div>').reasons).toContain('raw-html');
+  });
 });

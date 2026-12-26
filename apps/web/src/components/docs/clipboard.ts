@@ -1,5 +1,6 @@
 /** 文档复制管线（M67-03）：Markdown → 语义 HTML + 引用清单 JSON + 三 MIME 剪贴板写入（纯函数为主）。 */
 import { classifyLink } from '../../domain/docs/markdown.ts';
+import { markColorOf } from './remarkInlineMarks.ts';
 import { parseDoc, type MdNode, type ParsedDoc } from './parse.ts';
 
 export const DOC_COPY_JSON_MIME = 'application/x-note-doc+json';
@@ -12,7 +13,7 @@ export interface DocCopyRefs {
 export interface DocCopyPayload {
   /** Markdown 源（含 note:/doc: 引用，不含文档标题） */
   plain: string;
-  /** 语义等价 HTML（无 style/class/data-*，危险链接只留文本） */
+  /** 语义等价 HTML（无 class/data-*，仅 ADR-0057 行内白名单允许 style 的 color / background-color） */
   html: string;
   /** application/x-note-doc+json 字符串 */
   json: string;
@@ -80,6 +81,16 @@ function inlineHtml(nodes: MdNode[], definitions: ParsedDoc['definitions']): str
           return `<em>${inlineHtml(children(node), definitions)}</em>`;
         case 'delete':
           return `<del>${inlineHtml(children(node), definitions)}</del>`;
+        case 'underline':
+          return `<u>${inlineHtml(children(node), definitions)}</u>`;
+        case 'textColor':
+        case 'textBg': {
+          const color = markColorOf(node);
+          const inner = inlineHtml(children(node), definitions);
+          if (!color) return inner;
+          const prop = node.type === 'textColor' ? 'color' : 'background-color';
+          return `<span style="${prop}:${color}">${inner}</span>`;
+        }
         case 'inlineCode':
         case 'inlineMath':
           return `<code>${escapeHtml(node.value ?? '')}</code>`;

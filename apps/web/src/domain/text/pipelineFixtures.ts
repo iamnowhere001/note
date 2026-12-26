@@ -207,6 +207,24 @@ export const PIPELINE_FIXTURES: readonly PipelineFixture[] = [
     editing: PLAIN,
   },
   {
+    id: 'inline-format-whitelist',
+    why: '行内格式白名单（ADR-0057）：下划线 / 字体颜色 / 背景颜色进入阅读与编辑支持子集，其余原始 HTML 仍降级',
+    source: '<u>下划线</u> 与 <span style="color:#d83931">红字</span> 与 <span style="background-color:#fff3c4">底色</span>',
+    shared: false,
+    reading: {
+      runs: [
+        { text: '下划线', marks: ['underline'] },
+        { text: ' 与 ', marks: [] },
+        { text: '红字', marks: ['color:#d83931'] },
+        { text: ' 与 ', marks: [] },
+        { text: '底色', marks: ['bg:#fff3c4'] },
+      ],
+      plain: '下划线 与 红字 与 底色',
+      blocks: ['paragraph'],
+    },
+    editing: PLAIN,
+  },
+  {
     id: 'raw-html',
     why: '原始 HTML 强制源码模式（保真契约）',
     source: '<div class="x">原始 HTML</div>\n',

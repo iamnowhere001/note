@@ -1,6 +1,7 @@
 /** 文档行内节点 → React（M67-01）：文本与属性全部走 React 节点，不生成 HTML 字符串。 */
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { classifyLink } from '../../domain/docs/markdown.ts';
+import { markColorOf } from './remarkInlineMarks.ts';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import type { RenderCtx } from './context.ts';
 import { DocImage } from './DocImage.tsx';
@@ -112,6 +113,34 @@ function Inline({ node, ctx }: InlineProps): ReactNode {
       return <br />;
     case 'inlineMath':
       return <code className="docs-math-inline">{node.value ?? ''}</code>;
+    case 'underline':
+      return (
+        <u className="docs-underline">
+          <LinkChildren node={node} ctx={ctx} />
+        </u>
+      );
+    case 'textColor': {
+      const color = markColorOf(node);
+      return (
+        <span
+          className="docs-text-color"
+          style={color ? ({ '--docs-inline-color': color } as CSSProperties) : undefined}
+        >
+          <LinkChildren node={node} ctx={ctx} />
+        </span>
+      );
+    }
+    case 'textBg': {
+      const color = markColorOf(node);
+      return (
+        <span
+          className="docs-text-bg"
+          style={color ? ({ '--docs-inline-bg': color } as CSSProperties) : undefined}
+        >
+          <LinkChildren node={node} ctx={ctx} />
+        </span>
+      );
+    }
     case 'html': {
       // 编辑器为空行写出的 <br /> 视为换行；其余原始 HTML 不执行、不解析，按纯文本显示
       const raw = node.value ?? '';

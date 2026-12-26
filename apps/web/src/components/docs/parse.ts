@@ -4,6 +4,7 @@ import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import { createSlugger } from '../../domain/docs/markdown.ts';
+import { remarkInlineMarks } from './remarkInlineMarks.ts';
 
 /** 结构化节点视图：只保留渲染需要的字段，避免 remark-math 等扩展类型侵入 */
 export interface MdNode {
@@ -22,6 +23,8 @@ export interface MdNode {
   alt?: string | null;
   identifier?: string;
   label?: string | null;
+  /** 行内格式白名单（ADR-0057）：textColor / textBg 的 #rrggbb 颜色 */
+  color?: string;
   referenceType?: string;
   children?: MdNode[];
 }
@@ -42,7 +45,7 @@ export interface ParsedDoc {
   plainText: string;
 }
 
-const processor = unified().use(remarkParse).use(remarkGfm).use(remarkMath);
+const processor = unified().use(remarkParse).use(remarkGfm).use(remarkMath).use(remarkInlineMarks);
 
 function isNode(v: unknown): v is MdNode {
   return typeof v === 'object' && v !== null && typeof (v as { type?: unknown }).type === 'string';

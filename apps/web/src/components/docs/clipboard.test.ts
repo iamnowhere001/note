@@ -77,6 +77,17 @@ describe('三载荷构建', () => {
     expect(payload.html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
   });
 
+  it('行内格式白名单：下划线 / 字体色 / 背景色输出语义标签（ADR-0057）', () => {
+    const fmt = buildDocCopyPayload(
+      '前 <u>下划线</u> 与 <span style="color:#d83931">红字</span> 与 <span style="background-color:#fff3c4">**底色**</span>\n',
+    );
+    expect(fmt.html).toBe(
+      '<p>前 <u>下划线</u> 与 <span style="color:#d83931">红字</span> 与 <span style="background-color:#fff3c4"><strong>底色</strong></span></p>',
+    );
+    expect(fmt.plain).toContain('<u>下划线</u>');
+    expect(fmt.plain).toContain('<span style="color:#d83931">红字</span>');
+  });
+
   it('json 载荷为 note+doc 结构化引用清单', () => {
     expect(JSON.parse(payload.json)).toEqual({
       kind: 'doc-selection',

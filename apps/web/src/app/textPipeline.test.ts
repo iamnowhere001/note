@@ -64,6 +64,15 @@ function readingRuns(tree: MdNode): InlineRun[] {
       case 'delete':
         for (const child of node.children ?? []) walk(child, [...marks, 'strike']);
         return;
+      case 'underline':
+        for (const child of node.children ?? []) walk(child, [...marks, 'underline']);
+        return;
+      case 'textColor':
+        for (const child of node.children ?? []) walk(child, [...marks, `color:${node.color ?? ''}`]);
+        return;
+      case 'textBg':
+        for (const child of node.children ?? []) walk(child, [...marks, `bg:${node.color ?? ''}`]);
+        return;
       case 'link':
         for (const child of node.children ?? []) walk(child, [...marks, 'link']);
         return;

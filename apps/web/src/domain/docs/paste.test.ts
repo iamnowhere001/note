@@ -17,8 +17,23 @@ describe('结构白名单：标题、段落、强调与行内代码', () => {
     expect(md('<p>星号 * 下划线 _ 方括号 [x] 尖括号 &lt;b&gt; 反引号 `</p>')).toBe('星号 \\* 下划线 \\_ 方括号 \\[x\\] 尖括号 \\<b\\> 反引号 \\`');
   });
 
-  it('忽略字体/颜色/字号等富样式，只保留文本', () => {
-    expect(md('<p><span style="color:red;font-size:20px;font-family:sans-serif"><font color="#ff0000">彩字</font></span></p>')).toBe('彩字');
+  it('保留下划线、字体色与背景色（含 rgb / 嵌套同色去重），其余富样式丢弃', () => {
+    const html =
+      '<p><span style="color:rgb(216, 57, 49);font-size:20px;font-family:sans-serif"><font color="#D83931">红字</font></span>' +
+      ' <u>下划线</u> <span style="background-color: rgb(255, 243, 196)">底色</span> <mark>标</mark> ' +
+      '<span style="text-decoration: underline; color: red">下划红</span></p>';
+    expect(md(html)).toBe(
+      '<span style="color:#d83931">红字</span> <u>下划线</u> <span style="background-color:#fff3c4">底色</span> ' +
+        '<span style="background-color:#fff3c4">标</span> <u><span style="color:#ff0000">下划红</span></u>',
+    );
+  });
+
+  it('字体色与背景色同在一个 span 时拆成嵌套白名单标签，透明 / 非法颜色丢弃', () => {
+    const html =
+      '<p><span style="color:#2a6bb5;background-color:#e4f0fb">蓝底</span> <span style="color:transparent;background-color:var(--x)">原字</span></p>';
+    expect(md(html)).toBe(
+      '<span style="color:#2a6bb5"><span style="background-color:#e4f0fb">蓝底</span></span> 原字',
+    );
   });
 
   it('Google Docs 无样式 b 包装视为透明容器', () => {

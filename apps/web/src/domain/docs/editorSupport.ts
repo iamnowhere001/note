@@ -1,4 +1,5 @@
-/** 编辑器降级判定（M68-02 / ADR-0052 保真契约 #3）：schema 不支持的语法强制源码模式。 */
+/** 编辑器降级判定（M68-02 / ADR-0052 #3）：schema 不支持的语法强制源码模式；行内格式白名单（ADR-0057）放行。 */
+import { stripInlineMarkTags } from './inlineMarks.ts';
 
 export interface WysiwygSupport {
   supported: boolean;
@@ -18,9 +19,11 @@ const CHECKS: Array<{ re: RegExp; reason: string }> = [
 
 export function analyzeWysiwygSupport(markdown: string): WysiwygSupport {
   if (markdown.trim().length === 0) return { supported: true, reasons: [] };
+  // 先剥白名单内联标签（<u> / 着色 span）再跑正则，其余原始 HTML 仍判 raw-html
+  const stripped = stripInlineMarkTags(markdown);
   const reasons: string[] = [];
   for (const c of CHECKS) {
-    if (c.re.test(markdown) && !reasons.includes(c.reason)) reasons.push(c.reason);
+    if (c.re.test(stripped) && !reasons.includes(c.reason)) reasons.push(c.reason);
   }
   return { supported: reasons.length === 0, reasons };
 }
@@ -33,6 +36,7 @@ export const FIDELITY_CORPUS_SUPPORTED: readonly string[] = [
   '段落首行\n第二行软换行\n\n| 列 A | 列 B |\n| --- | --- |\n| 1 | 2 |\n',
   '- [ ] 待办\n- [x] 已完成\n',
   '\n   \n\n',
+  '下划线 <u>文字</u>、<span style="color:#d83931">红字</span> 与 <span style="background-color:#fff3a3">底色</span>\n',
 ];
 
 export const FIDELITY_CORPUS_UNSUPPORTED: readonly string[] = [
