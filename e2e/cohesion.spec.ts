@@ -204,7 +204,7 @@ test.describe('体验一致性（M12-02）', () => {
     });
     const dialog = page.getByRole('dialog', { name: COPY.settingsTitle });
     await expect(dialog).toBeVisible();
-    await dialog.getByRole('button', { name: COPY.navReview }).click();
+    await dialog.getByRole('button', { name: COPY.settingsSecGeneral, exact: true }).click();
     const navHeights = await dialog.locator('.settings-nav-item').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
     for (const h of navHeights) expect(h).toBeGreaterThanOrEqual(44);
     await dialog.locator('.settings-pane').evaluate((el) => {

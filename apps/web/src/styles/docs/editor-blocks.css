@@ -46,7 +46,7 @@
 
 .docs-wysiwyg-surface .ProseMirror .docs-table th,
 .docs-wysiwyg-surface .ProseMirror .docs-table td {
-  min-width: 64px;
+  min-width: 72px;
   padding: 8px 12px;
   border: none;
   border-bottom: 1px solid var(--line);

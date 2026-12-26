@@ -71,7 +71,7 @@ test.describe('设置：区分网页版与桌面客户端', () => {
     // 快捷键：说明网页版与客户端的能力差异
     await dialog.locator('.settings-rail').getByRole('button', { name: '快捷键', exact: true }).click();
     await expect(pane).toContainText('网页版的快捷键只在当前页面生效');
-    await expect(pane).toContainText('桌面客户端额外支持系统级快捷记录与语音便签');
+    await expect(pane).toContainText('桌面客户端额外支持系统级快捷记录（macOS 另支持语音便签）');
 
     // 网络与隐私：代理说明按网页版措辞
     await dialog.locator('.settings-rail').getByRole('button', { name: '网络与隐私', exact: true }).click();
