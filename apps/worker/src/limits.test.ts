@@ -1,4 +1,4 @@
-/** 本地测量：登录 / push(3) / pull(50) / 附件 PUT 的 D1 语句数与 batch 次数（非真实账号 CPU；真实 CPU 见 docs/reports/M0.md 待填表） */
+/** 本地测量：登录 / push(3) / pull(30) / 附件 PUT 的 D1 语句数与 batch 次数（非真实账号 CPU；真实 CPU 见 docs/reports/M0.md 待填表） */
 import { describe, expect, it } from 'vitest';
 import { sha256Hex } from './util.ts';
 import { OWNER_PASSWORD, makeHarness, newNoteMutation, PNG_BYTES, push, setupOwner } from './test/harness.ts';
@@ -54,7 +54,7 @@ function countingD1(base: D1Database, counters: Counters): D1Database {
 }
 
 describe('本地 D1 用量测量（可重复，非真实账号 CPU）', () => {
-  it('输出登录 / push(3) / pull(50) / 附件 PUT 的语句数与 batch 次数', async () => {
+  it('输出登录 / push(3) / pull(30) / 附件 PUT 的语句数与 batch 次数', async () => {
     const h = await makeHarness();
     const owner = await setupOwner(h);
     const rawDb = h.env.DB;
@@ -87,16 +87,16 @@ describe('本地 D1 用量测量（可重复，非真实账号 CPU）', () => {
     const pushed = await measure('push(3)', () => push(h, owner.token, owner.deviceId, three));
     expect(pushed.status).toBe(200);
 
-    // 再补 49 张（共 52 张）让 pull(50) 有足够数据；这段不计入测量
+    // 再补足够卡片让 pull(30) 取满一页；这段不计入测量
     for (let i = 0; i < 17; i += 1) {
       const res = await push(h, owner.token, owner.deviceId, [newNoteMutation(), newNoteMutation(), newNoteMutation()]);
       expect(res.status).toBe(200);
     }
 
-    const pullRes = await measure('pull(50)', () => h.request('/api/v1/sync/pull?after=0&limit=50', { token: owner.token }));
+    const pullRes = await measure('pull(30)', () => h.request('/api/v1/sync/pull?after=0&limit=30', { token: owner.token }));
     expect(pullRes.status).toBe(200);
     const pullBody = (await pullRes.json()) as { changes: unknown[] };
-    expect(pullBody.changes.length).toBe(50);
+    expect(pullBody.changes.length).toBe(30);
 
     const sha = await sha256Hex(PNG_BYTES);
     const attachmentId = crypto.randomUUID();

@@ -27,7 +27,7 @@
 
 | 缺口 | 现状 | 证据 / 表单位置 |
 |---|---|---|
-| 真实免费层 CPU / D1 实测 | 只有 `wrangler dry-run` 与本地测量；`LIMITS` 默认 20 / 50（push 上限 50）；PBKDF2 本地 workerd 中位 6ms，真实账号 `wrangler tail` 未采集 | `docs/reports/M0.md` §3 待填表、`docs/adr/0025-server-side-pbkdf2.md` |
+| 真实免费层 CPU / D1 实测 | ✅ 已完成（2026-12-26，M0-05）：`LIMITS` 锁定 `push 2 / pull 30`；push(2) P95 2.93ms、pull(30) P95 5.19ms、附件 PUT P95 2.52ms；登录 P95 27.91ms 超 6ms（PBKDF2 约 19ms，待 ADR-0025 决策） | `docs/reports/M0.md` §3、`docs/adr/0025-server-side-pbkdf2.md` |
 | R2 备份恢复实跑 | 仅本地 / 测试库演练 | `docs/reports/M5.md`、`docs/deploy.md` |
 | 7 天国内网络观察 | 表未填 | `docs/reports/M5.md` §5 |
 | Apple 签名 / 公证 | 当前 ad-hoc 未公证；需 Apple Developer 账号 | `docs/release.md` |
@@ -40,7 +40,7 @@
 
 | 优先级 | 事项 | 为什么现在做 | 完成标准 |
 |---|---|---|---|
-| P0 | M5-01 真实账号实测（部署 / 登录 / push / pull / 附件 CPU 与 D1 查询；锁定 `LIMITS`） | 结果可能改同步参数，越晚越贵 | 实测表填满并写进 `docs/reports/M0.md`，`LIMITS` 有结论 |
+| P0 | ~~M5-01 真实账号实测（部署 / 登录 / push / pull / 附件 CPU 与 D1 查询；锁定 `LIMITS`）~~ ✅ 已于 2026-12-26 完成：实测表写入 `docs/reports/M0.md`，`LIMITS` 锁定 2/30；登录超 6ms 另见 ADR-0025 待办 | 结果可能改同步参数，越晚越贵 | 已完成 |
 | P0 | R2 恢复演练 + 7 天国内网络观察 | 「不会丢」的最后一块拼图 | 恢复到空实例计数一致；观察表填满并给结论 |
 | P1 | 发布体验：签名 / 公证或明确长期自签策略（应用内更新已接入，ADR-0019） | 没有签名/公证首启仍有 Gatekeeper 提示 | 新包可覆盖安装并保留本地库；旧版本自动发现并重启更新 |
 | P1 | 真机复核：Firefox / Safari OPFS、移动端触屏、桌面端远程同步 | 把「模拟通过」变成「真机通过」 | 每项在 `docs/reports/M5.md` 记一行结果 |
@@ -55,7 +55,7 @@
 
 | 里程碑 | 主题 | 状态 | 证据 |
 |---|---|---|---|
-| M0 | 骨架 · 共享契约 · Agent 基建 | ✅（M0-05 实测待账号） | `docs/tasks/M0-*.md`、`docs/reports/M0.md` |
+| M0 | 骨架 · 共享契约 · Agent 基建 | ✅（M0-05 已收尾） | `docs/tasks/M0-*.md`、`docs/reports/M0.md` |
 | M1 | 本地核心：标签、FTS 搜索、导出导入、桌面本地模式、视觉系统 | ✅ | `docs/tasks/M1-*.md` |
 | M2 | 同步与云：鉴权与安全边界、状态机对齐、每周备份、附件 R2 流水线 | ✅ | `docs/tasks/M2-*.md` |
 | M3 | 回顾与统计、桌面快捷记录 | ✅ | `docs/tasks/M3-*.md` |
@@ -98,7 +98,7 @@
 | 3 秒记录 | 快捷键呼出到发送完成中位 < 3 秒 | 自己连续 1 周计时 |
 | 回看意愿 | 每周至少 4 天打开过（记录或回顾） | 本地使用记录（不上报） |
 | 找人 | 平均 ≤ 2 次改词命中目标卡片 | 搜索场景抽查 |
-| 免费层余量 | Worker CPU P95 < 6ms；D1 < 100MB | M5-01 实测 + `wrangler tail` |
+| 免费层余量 | 同步路径（push(2)/pull(30)/附件 PUT）CPU P95 < 6ms；登录 P95 另行评估；D1 < 100MB | `docs/reports/M0.md` §3（2026-12-26 实测） |
 | 工程质量 | `pnpm verify` 全绿；首屏 JS ≤ 240KB、CSS ≤ 30KB | 既有守卫 |
 
 ## 8. 需要你拍板的事

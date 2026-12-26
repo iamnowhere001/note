@@ -62,7 +62,7 @@ describe('鉴权 / 文件 / 备份 / 维护 / 账号', () => {
 
     const me = await h.request('/api/v1/me', { token: a.token });
     expect(me.status).toBe(200);
-    expect(await me.json()).toMatchObject({ email: 'owner@example.com', device: { id: 'dev-desktop-01' }, limits: { push: 20, pull: 50 } });
+    expect(await me.json()).toMatchObject({ email: 'owner@example.com', device: { id: 'dev-desktop-01' }, limits: { push: 2, pull: 30 } });
 
     const unauth = await h.request('/api/v1/me');
     expect(unauth.status).toBe(401);

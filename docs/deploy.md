@@ -104,7 +104,7 @@ pnpm recovery:owner --dry-run
 ## 网络与免费层提醒
 
 - 中国大陆直连 `*.workers.dev` 可能不稳定或被重置，可绑定自己的自定义域名；实测记录见 [`reports/M5.md`](reports/M5.md)。
-- Workers Free 单请求 CPU 默认 10ms 上限：协议 v3 默认 `LIMITS = { push: 20, pull: 50 }`（push 上限 50），失败自动减半退避；PBKDF2 在本地 workerd 实测中位 6ms（5–7ms），真实账号 `wrangler tail` 待复核（ADR-0025）；实测表见 [`reports/M0.md`](reports/M0.md)。
+- Workers Free 单请求 CPU 默认 10ms 上限：协议 v3 服务端 `LIMITS = { push: 2, pull: 30 }`（push 协议上限 50，经响应 `limits` 下发），失败自动减半退避；2026-12-26 真实免费账号实测 push(2) CPU P95 2.93ms、pull(30) P95 5.19ms、附件 PUT P95 2.52ms；登录 PBKDF2 实测 P95 27.9ms（本地 workerd 6ms 偏乐观，待 ADR-0025 评估）；实测表见 [`reports/M0.md`](reports/M0.md)。
 - D1 免费层 5GB 存储、每天 500 万行读 / 10 万行写；设置页「空间」会显示已用/上限估算。备份为每周一次的逻辑快照，可在「设置 → 同步 → 云端备份」手动触发或删除。
 
 ## 手动部署（不使用脚本）

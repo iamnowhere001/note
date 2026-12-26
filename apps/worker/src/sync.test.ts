@@ -4,6 +4,20 @@ import { rawGet } from './test/node-d1.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 
+/** 按服务端上限翻完所有变更页（LIMITS.pull 下调后单页不再能取全量） */
+async function pullAll(h: Harness, token: string): Promise<Array<Record<string, unknown>>> {
+  const all: Array<Record<string, unknown>> = [];
+  let after = 0;
+  for (let guard = 0; guard < 100; guard += 1) {
+    const res = await h.request(`/api/v1/sync/pull?after=${after}&limit=100`, { token });
+    const page = (await res.json()) as { changes: Array<Record<string, unknown>>; nextCursor: number; hasMore: boolean };
+    all.push(...page.changes);
+    if (!page.hasMore) break;
+    after = page.nextCursor;
+  }
+  return all;
+}
+
 describe('同步协议：push / pull / 冲突 / gone', () => {
   let h: Harness;
   let a: { token: string; deviceId: string };
@@ -174,7 +188,7 @@ describe('同步协议：push / pull / 冲突 / gone', () => {
     expect(page.changes).toHaveLength(2);
     expect(page.hasMore).toBe(true);
     expect(page.minCursor).toBe(0);
-    expect(page.limits).toEqual({ push: 20, pull: 50 });
+    expect(page.limits).toEqual({ push: 2, pull: 30 });
     expect(page.changes[0]).toMatchObject({ seq: 1, entityType: 'note', op: 'upsert', rev: 1 });
     expect(page.changes[0]!.note).toMatchObject({ id: expect.any(String), content: '第一张卡片 #灵感', rev: 1 });
 
@@ -182,7 +196,7 @@ describe('同步协议：push / pull / 冲突 / gone', () => {
     const page2 = (await rest.json()) as { changes: Array<Record<string, unknown>>; limits: { push: number; pull: number } };
     expect(page2.changes.length).toBeGreaterThan(0);
     expect(page2.changes.every((c) => (c.seq as number) > page.nextCursor)).toBe(true);
-    expect(page2.limits.pull).toBe(50); // 上限被夹紧到 50
+    expect(page2.limits.pull).toBe(30); // 上限被夹紧到 30
   });
 
   it('清理 30 天后的迟到写 → gone + 冲突副本；change 日志保留墓碑，重放不会复活旧卡片', async () => {
@@ -242,8 +256,8 @@ describe('同步协议：push / pull / 冲突 / gone', () => {
     expect((again.body.results as Array<Record<string, unknown>>)[0]).toMatchObject({ status: 'applied', note: null });
 
     // B 拉取到 op=delete 变更且无 note 快照
-    const pull = (await (await h.request('/api/v1/sync/pull?after=0&limit=100', { token: b.token })).json()) as { changes: Array<Record<string, unknown>> };
-    const del = pull.changes.find((c) => c.entityId === id && c.op === 'delete');
+    const pullChanges = await pullAll(h, b.token);
+    const del = pullChanges.find((c) => c.entityId === id && c.op === 'delete');
     expect(del).toMatchObject({ entityType: 'note', entityId: id, op: 'delete', rev: 3 });
     expect(del!.note).toBeUndefined();
     const snapRes = (await (await h.request('/api/v1/sync/snapshot?limit=100', { token: b.token })).json()) as { notes: Array<{ id: string }> };
@@ -264,13 +278,14 @@ describe('同步协议：push / pull / 冲突 / gone', () => {
   });
 
   it('pull 同一页同一卡片去重只给最新快照；快照接口按 id 游标翻页并给出 snapshotCursor', async () => {
+    const cursorBefore = rawGet<{ seq: number }>(h.db, 'SELECT COALESCE(MAX(seq), 0) AS seq FROM changes')?.seq ?? 0;
     const id = newNoteMutation({}, { content: 'v1 去重测试' }).noteId as string;
     await push(h, a.token, a.deviceId, [newNoteMutation({ noteId: id }, { content: 'v1 去重测试' })]);
     await push(h, a.token, a.deviceId, [
       { mutationId: crypto.randomUUID(), type: 'note.put', noteId: id, baseRev: 1, editSeq: 2, payload: { content: 'v2 去重测试', createdAt: 1_766_000_000_000, pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] } },
       { mutationId: crypto.randomUUID(), type: 'note.put', noteId: id, baseRev: 2, editSeq: 3, payload: { content: 'v3 去重测试', createdAt: 1_766_000_000_000, pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] } },
     ]);
-    const page = (await (await h.request('/api/v1/sync/pull?after=0&limit=100', { token: a.token })).json()) as {
+    const page = (await (await h.request(`/api/v1/sync/pull?after=${cursorBefore}&limit=100`, { token: a.token })).json()) as {
       changes: Array<{ entityId: string; rev: number; note?: Record<string, unknown> }>;
     };
     const mine = page.changes.filter((c) => c.entityId === id);

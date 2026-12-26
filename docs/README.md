@@ -21,7 +21,7 @@
 | 迭代路线图（现状 · 待办 · 里程碑） | [`ROADMAP.md`](ROADMAP.md) | 决定下一步做什么、核对哪些还待真实验证 |
 | M8 开发规划（审慎评估） | [`M8-plan.md`](M8-plan.md) | 追溯 M8 立项与否决依据 |
 | M5 报告（E2E/基准/跨浏览器/发布/7 天网络表） | [`reports/M5.md`](reports/M5.md) | 核对 M5 实测数字与待账号清单 |
-| M0 报告（CPU/D1 用量测量与待填表） | [`reports/M0.md`](reports/M0.md) | 核对本地 D1 用量、部署校验与真实账号待办 |
+| M0 报告（真实账号 CPU/D1 实测与部署冒烟） | [`reports/M0.md`](reports/M0.md) | 核对真实账号 CPU P50/P95、D1 行读写与 `LIMITS` 锁定 |
 | 当前任务卡（活区 ≤ 3 张）、归档索引与模板 | [`tasks/README.md`](tasks/README.md) | 每次开工：找任务卡、复制验收清单；查历史决策看 `tasks/archive/` |
 | 体验不变量 E1–E10 | [`product/invariants.md`](product/invariants.md) | 加界面状态/文案/交互/性能相关改动时 |
 | 视觉系统「纸 · 墨 · 金」 | [`design/visual-system.md`](design/visual-system.md) | 改 `styles/tokens.css` 令牌、组件观感、样式模块或新增视图前 |

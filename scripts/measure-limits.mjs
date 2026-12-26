@@ -12,4 +12,4 @@ const res = spawnSync(
 );
 if (res.status !== 0) process.exit(res.status ?? 1);
 console.log('\n口径：statements = 一次 prepare 调用对应的一条 D1 语句；batches = env.DB.batch() 调用次数（batchStatements 为其中语句数）。');
-console.log('真实免费账号的 CPU P50/P95 仍需在 staging 用 wrangler tail 观察，填入 docs/reports/M0.md 第 3 节。');
+console.log('真实免费账号的 CPU P50/P95 实测（Cloudflare Analytics）见 docs/reports/M0.md 第 3 节。');
