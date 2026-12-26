@@ -1,30 +1,26 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { COPY, categoryLabel, storageClearedCache, syncStatusText } from './design/copy.ts';
-import { RelatedDialogHost } from './components/notes/RelatedDialogHost.tsx';
+/**
+ * 应用组合根（M101-05 收敛）：只做 store 切换包装、局部状态、副作用 hooks 编排与外壳（侧栏 / 顶栏 / 横幅）渲染；
+ * 笔记派生在 app/useAppDerived.ts，主视口与路由视图在 app/AppViewport.tsx，浮层在 app/AppOverlays.tsx。
+ */
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { COPY, syncStatusText } from './design/copy.ts';
 import { Sidebar } from './components/shell/Sidebar.tsx';
 import { TopBar } from './components/shell/TopBar.tsx';
 import { TagCrumbMenu } from './components/tags/TagCrumbMenu.tsx';
 import { HomePageMenu } from './components/notes/HomePageMenu.tsx';
-import { Composer } from './components/notes/Composer.tsx';
-import { ComposerDock } from './components/notes/ComposerDock.tsx';
 import { scrollPageTop } from './app/scroll.ts';
 import { SmartPrefsProvider } from './components/notes/SmartPrefs.tsx';
 import { RichCandidatesProvider } from './components/rich/RichCandidates.tsx';
-import { SearchOverlay } from './components/shell/SearchOverlay.tsx';
 import { FallbackNotice, StorageFullBanner } from './components/shell/NoticeBanners.tsx';
-import { ToastView, type ToastState } from './components/ui/Toast.tsx';
-import { TagView } from './views/TagView.tsx';
-import { HomeView } from './views/HomeView.tsx';
-import { dateHash, parseHash, viewKeyOf, weeklyHash, type Route } from './app/router.ts';
-import { DocsRoute } from './app/DocsRoute.tsx';
-import { CognitiveMapView, CapsulesView, ConflictView, HistoryDialog, LearnView, OnThisDayView, RandomView, ReviewView, SettingsView, StatsView, TagDialog, TopicView, TrashView, UpdateIndicator, WeeklyView } from './app/lazyViews.ts';
+import type { ToastState } from './components/ui/Toast.tsx';
+import { dateHash, parseHash, viewKeyOf, type Route } from './app/router.ts';
+import { UpdateIndicator } from './app/lazyViews.ts';
 import { useHashRoute } from './app/useHashRoute.ts';
 import { useViewPrefetch } from './app/useViewPrefetch.ts';
 import { useTheme } from './hooks/useTheme.ts';
 import { useFontPrefs } from './hooks/useFontPrefs.ts';
 import { watchTodayReview } from './domain/review/reviewStatus.ts';
 import { pushReviewStatus } from './app/reviewStatusBridge.ts';
-import { buildSettingsCallbacks } from './app/settingsActions.ts';
 import { useNoteActions } from './hooks/useNoteActions.ts';
 import { useTagActions } from './hooks/useTagActions.ts';
 import { useShortcuts } from './hooks/useShortcuts.ts';
@@ -37,29 +33,20 @@ import { isMacDesktop } from './app/desktop.ts';
 import { isTauri } from './app/tauri.ts';
 import type { SettingsPlatform } from './design/platformCopy.ts';
 import { useTagPage } from './hooks/useTagPage.ts';
-import { useHomePage } from './hooks/useHomePage.ts';
-import { useSync } from './hooks/useSync.ts';
 import { useFocusNote } from './hooks/useFocusNote.ts';
-import { flushAttachments } from './store/attachments.ts';
-import { clearAttachmentCache } from './domain/transfer/attachment-blobs.ts';
-import { attachmentMetaOf, isAttachmentReady } from './domain/transfer/attachment-registry.ts';
-import { readTagMeta } from './domain/tags/tagMeta.ts';
 import { searchLocalNotes } from './store/localSearch.ts';
 import { useTopics } from './hooks/useTopics.ts';
-import { listConflicts } from './domain/notes/conflicts.ts';
 import type { BootPhase } from './app/bootstrap.ts';
 import type { WebNoteStore } from './store/web-store.ts';
-import { useStableTagTree } from './hooks/useStableTagTree.ts';
-import { computeStats, dataSummaryOf, dateKey, findTagNode, notesOnDate, tagAncestors } from './domain/notes/view.ts';
-import { cachedHeatmap, cachedTagCounts } from './domain/notes/statsDerived.ts';
-import { capsuleClock, sealedNotes, visibleNotes } from './domain/notes/capsules.ts';
-import { filterByCategory, countByCategory } from './domain/notes/categoryFilter.ts';
-import { onThisDayCount, onThisDayGroups } from './domain/notes/onThisDay.ts';
 import { subscribeHistoryDialog } from './domain/notes/historyOpen.ts';
 import { useSidebarDrawer, useViewScrollReset } from './hooks/useAppChrome.ts';
 import { useFreshNote } from './hooks/useFreshNote.ts';
 import { useNoteHistory } from './hooks/useNoteHistory.ts';
-import { useNotesSnapshot } from './hooks/useNotesSnapshot.ts';
+import { useAppDerived } from './app/useAppDerived.ts';
+import { useAppViewData } from './app/useAppViewData.ts';
+import { useAppSession } from './app/useAppSession.ts';
+import { AppViewport } from './app/AppViewport.tsx';
+import { AppOverlays } from './app/AppOverlays.tsx';
 
 interface Props {
   store: WebNoteStore;
@@ -126,66 +113,13 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
     } else location.hash = hash;
   }, []);
 
-  const sync = useSync({
-    store,
-    refresh,
-    showToast,
-    flushAttachments,
-    isAttachmentReady,
-    attachmentMeta: attachmentMetaOf,
-    openConflicts: () => navigate('#/conflicts'),
+  const { engine, syncView, runSync, scheduleSync, settingsCb, onClearImageCache } = useAppSession({
+    store, refresh, showToast, navigate, setTheme: setThemeState, onStoreSwitch,
   });
-  const {
-    engine, baseUrl, setBaseUrl, syncEnabled, setSyncEnabled, sessionChecked, refreshSession,
-    email, setEmail, online, syncing, progress: syncProgress, lastSyncAt, setLastSyncAt,
-    protocolTooOld, setProtocolTooOld, syncError, setSyncError, devices, setDevices,
-    lastBackupAt, backups, backupRunning, refreshBackups, backupNow, runSync, scheduleSync,
-  } = sync;
+  const { email, online, syncing, error: syncError, protocolTooOld, lastSyncAt } = syncView;
 
-  const notes = useNotesSnapshot(store, version);
-  // 分钟时钟只在跨过某个胶囊解锁时刻时改变代表值；无胶囊时恒为 0，避免每分钟重算可见集与全部派生统计
-  const capsuleNow = useMemo(() => capsuleClock(notes, now), [notes, now]);
-  const dayNow = useMemo(() => {
-    const d = new Date(now);
-    d.setHours(0, 0, 0, 0);
-    return d.getTime();
-  }, [now]);
-  // 时间胶囊（M8-02）：到期前所有读取面都只看到可见笔记；封存的单独用于管理页/提示
-  const visible = useMemo(() => visibleNotes(notes, capsuleNow), [notes, capsuleNow]);
-  const sealedActive = useMemo(
-    () => sealedNotes(notes, capsuleNow).filter((n) => n.deletedAt === null),
-    [notes, capsuleNow],
-  );
-  const visibleActiveCount = useMemo(() => visible.filter((n) => n.deletedAt === null).length, [visible]);
-  const tags = cachedTagCounts(visible);
-  const dataSummary = useMemo(() => dataSummaryOf(notes), [notes]);
-  // @memo 提及候选：当前可见且未删除的笔记，按创建时间倒序（最近优先）
-  const mentionNotes = useMemo(
-    () =>
-      visible
-        .filter((n) => n.deletedAt === null)
-        .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : 1))
-        .map((n) => ({ id: n.id, content: n.content })),
-    [visible],
-  );
-  const tagMeta = useMemo(() => {
-    void version;
-    return readTagMeta(store.getSetting()?.value);
-  }, [store, version]);
-  const tagTree = useStableTagTree(visible, tags, tagMeta);
-  const stats = useMemo(() => computeStats(visible), [visible]);
-  const categoryCounts = useMemo(() => countByCategory(visible), [visible]);
-  const conflictCount = useMemo(() => listConflicts(visible).length, [visible]);
-  const heat = cachedHeatmap(visible, dayNow, 365);
-  const onThisDay = useMemo(() => onThisDayGroups(visible, dayNow), [visible, dayNow]);
-  const onThisDayTotal = useMemo(() => onThisDayCount(onThisDay), [onThisDay]);
-  const pending = useMemo(
-    () =>
-      notes.filter((n) => n.dirty).length +
-      store.listPending().filter((p) => p.kind === 'delete').length +
-      (store.getSetting()?.dirty ? 1 : 0),
-    [notes, store, version],
-  );
+  const derived = useAppDerived({ store, version, now });
+  const { notes, visible, tags, dataSummary, mentionNotes, tagTree, stats, categoryCounts, conflictCount, heat, pending, dayNow } = derived;
 
   // 设置是覆盖在应用之上的弹窗：记住打开前的视图与 hash，关闭后原样回到那里
   const settingsOpen = route.view === 'settings';
@@ -229,44 +163,16 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   useCaptureInbox({ createNote, tags });
   useCaptureShortcutSync();
 
-  // 设置回调
-  const baseUrlRef = useRef(baseUrl);
-  baseUrlRef.current = baseUrl;
-  const settingsCb = buildSettingsCallbacks({
-    store, engine, baseUrlRef, setBaseUrl,
-    setSyncEnabled, refreshSession,
-    setEmail, setDevices, setProtocolTooOld, setSyncError, setLastSyncAt,
-    setTheme: setThemeState, runSync, refresh, scheduleSync, showToast,
-    backupNow, refreshBackups,
-    onStoreSwitch,
-    clearImageCache: () => {
-      const cleared = store.clearImageCache();
-      return clearAttachmentCache().then((n) => { refresh(); return cleared + n; });
-    },
-  });
-
   // —— 视图数据 ——
-  const activeDate = base.view === 'all' ? base.dateKey : null;
-  const activeCategory = base.view === 'all' ? base.categoryKey : null;
-  const todayKey = dateKey(dayNow);
-  const activeTagNode = base.tagKey !== null ? findTagNode(tagTree, base.tagKey) : null;
-  const activeTagName = base.tagKey !== null ? (activeTagNode?.name ?? base.tagKey) : null;
-  const crumbs = useMemo(() => {
-    if (activeDate !== null) return [{ key: activeDate, label: activeDate }];
-    if (activeCategory !== null) return [{ key: activeCategory, label: categoryLabel(activeCategory) }];
-    if (base.view !== 'tag' || base.tagKey === null) return undefined;
-    const segs = (activeTagName ?? base.tagKey).split('/');
-    return tagAncestors(base.tagKey).map((key, i) => ({ key, label: segs[i] ?? key }));
-  }, [base.view, base.tagKey, activeTagName, activeDate, activeCategory]);
-  const shownNotes = useMemo(() => {
-    if (activeDate !== null) return notesOnDate(visible, activeDate);
-    if (activeCategory !== null) return filterByCategory(visible, activeCategory);
-    return visible;
-  }, [visible, activeDate, activeCategory]);
-  const home = useHomePage({ visible, shownNotes, activeDate, activeCategory, dayNow, onAddTagMany, onDeleteMany, showToast });
-  const { pinned, timeline, groups } = home.list;
-  const isEmpty = useMemo(() => !notes.some((n) => n.deletedAt === null), [notes]);
-  const trashedCount = useMemo(() => notes.filter((n) => n.deletedAt !== null).length, [notes]);
+  const { activeDate, activeCategory, activeTagNode, activeTagName, crumbs, shownNotes, home } = useAppViewData({
+    base,
+    visible,
+    tagTree,
+    dayNow,
+    onAddTagMany,
+    onDeleteMany,
+    showToast,
+  });
 
   // 版本历史弹窗（M6-07）：打开时读取本机历史，恢复也走普通编辑（会自动把当前正文存为旧版本）
   const historyNote = historyNoteId !== null ? (notes.find((n) => n.id === historyNoteId) ?? null) : null;
@@ -349,223 +255,102 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
         {storageFull && (
           <StorageFullBanner
             onExport={() => void settingsCb.exportData()}
-            onClearCache={() => {
-              const cleared = store.clearImageCache();
-              void clearAttachmentCache().then((n) => {
-                refresh();
-                showToast(storageClearedCache(cleared + n));
-              });
-            }}
+            onClearCache={onClearImageCache}
           />
         )}
 
-        <main className={`mx-auto w-full ${kbChrome ? 'max-w-[1520px]' : base.view === 'docs' || base.view === 'learn' ? 'max-w-[1360px]' : base.view === 'map' ? 'max-w-[1180px]' : 'max-w-[760px]'} flex-1 px-4 pb-28 ${kbChrome ? 'md:pl-4 md:pr-8' : 'md:px-8'}`}>
-          <Suspense fallback={<p className="empty-state" role="status">{COPY.pageLoading}</p>}><div key={viewKey} className="view-in">
-            {base.view === 'all' && (
-              <HomeView
-                activeDate={activeDate}
-                activeCategory={activeCategory}
-                todayKey={todayKey}
-                shownCount={shownNotes.length}
-                pinned={pinned}
-                timeline={timeline}
-                groups={groups}
-                dayNow={dayNow}
-                freshId={freshId}
-                focusId={route.focusId}
-                isEmpty={isEmpty}
-                trashedCount={trashedCount}
-                visibleActiveCount={visibleActiveCount}
-                sealedCount={sealedActive.length}
-                onThisDayTotal={onThisDayTotal}
-                actions={actions}
-                onNavigate={navigate}
-                {...home.view}
-                tags={tags}
-                composer={
-                  (activeDate === null || activeDate === todayKey) && (
-                    <ComposerDock>
-                      <Composer
-                        onSubmit={createNote}
-                        onError={showToast}
-                        placeholderIndex={placeholderIndex}
-                        focusTick={focusTick}
-                        tags={tags}
-                        mentionNotes={mentionNotes}
-                        prefill={sharePrefill}
-                        onPrefillConsumed={onPrefillConsumed}
-                        autoFocus={finePointer}
-                      />
-                    </ComposerDock>
-                  )
-                }
-              />
-            )}
-
-            {base.view === 'tag' && base.tagKey !== null && (
-              <TagView
-                key={base.tagKey}
-                tagKey={base.tagKey}
-                tagName={activeTagName ?? base.tagKey}
-                node={activeTagNode}
-                allNotes={visible}
-                now={now}
-                {...tagPage.view}
-                onCreate={createNote}
-                onError={showToast}
-                tags={tags}
-                mentionNotes={mentionNotes}
-                placeholderIndex={placeholderIndex}
-                focusTick={focusTick}
-                onOpenTag={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}
-                focusId={route.focusId}
-                onAddTagMany={onAddTagMany}
-                {...actions}
-              />
-            )}
-
-            {base.view === 'topic' && base.topicId !== null && (
-              <TopicView
-                topicId={base.topicId}
-                topics={topicState.topics}
-                search={searchLocal}
-                now={now}
-                onTag={onTag}
-                onBack={() => navigate('#/')}
-              />
-            )}
-
-            {base.view === 'review' && (
-              <ReviewView
-                notes={shownNotes}
-                now={now}
-                userKey={email ?? 'local'}
-                onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
-                onCreate={createNote}
-                {...actions}
-              />
-            )}
-            {base.view === 'weekly' && (
-              <WeeklyView
-                notes={visible}
-                now={now}
-                userKey={email ?? 'local'}
-                weekKey={base.weekKey}
-                onWeek={(key) => navigate(weeklyHash(key))}
-                onDate={(date) => onSelectDate(date)}
-                onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
-                {...actions}
-              />
-            )}
-            {base.view === 'conflicts' && (
-              <ConflictView
-                notes={visible}
-                onResolve={onResolveConflict}
-                onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
-                onBack={() => navigate('#/')}
-              />
-            )}
-            {base.view === 'random' && <RandomView notes={shownNotes} now={now} onBack={() => navigate('#/')} onCreate={createNote} {...actions} />}
-            {base.view === 'map' && <CognitiveMapView notes={visible} now={now} onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)} onWalk={() => navigate('#/random')} onBack={() => navigate('#/')} onTag={onTag} />}
-            {base.view === 'learn' && (
-              <LearnView
-                learnId={base.learnId}
-                notes={visible}
-                now={now}
-                onCreate={createNote}
-                onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
-                onNavigate={navigate}
-              />
-            )}
-            {base.view === 'docs' && <DocsRoute store={store} version={version} route={base} showToast={showToast} onNavigate={navigate} refresh={refresh} />}
-            {base.view === 'stats' && <StatsView notes={visible} now={now} onTag={onTag} onDate={onSelectDate} onWrite={() => navigate('#/')} />}
-            {base.view === 'capsules' && (
-              <CapsulesView
-                notes={sealedActive}
-                now={now}
-                onDelete={onDelete}
-                onBack={() => navigate('#/')}
-              />
-            )}
-            {base.view === 'onthisday' && (
-              <OnThisDayView
-                groups={onThisDay}
-                now={now}
-                onBack={() => navigate('#/')}
-                {...actions}
-              />
-            )}
-            {base.view === 'trash' && (
-              <TrashView notes={notes} now={now} store={store} version={version} onRestore={onRestore} onDeleteForever={onDeleteForever} onEmptyTrash={onEmptyTrash} onTag={onTag} refresh={refresh} />
-            )}
-          </div></Suspense>
-        </main>
+        <AppViewport
+          base={base}
+          route={route}
+          viewKey={viewKey}
+          kbChrome={kbChrome}
+          now={now}
+          userKey={email ?? 'local'}
+          activeDate={activeDate}
+          activeCategory={activeCategory}
+          activeTagName={activeTagName}
+          activeTagNode={activeTagNode}
+          derived={derived}
+          shownNotes={shownNotes}
+          freshId={freshId}
+          placeholderIndex={placeholderIndex}
+          focusTick={focusTick}
+          sharePrefill={sharePrefill}
+          finePointer={finePointer}
+          store={store}
+          version={version}
+          refresh={refresh}
+          createNote={createNote}
+          actions={actions}
+          showToast={showToast}
+          navigate={navigate}
+          onSelectDate={onSelectDate}
+          onPrefillConsumed={onPrefillConsumed}
+          onAddTagMany={onAddTagMany}
+          onRestore={onRestore}
+          onDeleteForever={onDeleteForever}
+          onEmptyTrash={onEmptyTrash}
+          onResolveConflict={onResolveConflict}
+          home={home}
+          tagPage={tagPage}
+          topics={topicState.topics}
+          searchLocal={searchLocal}
+        />
       </div>
 
-      {settingsOpen && (
-        <Suspense fallback={null}>
-        <SettingsView
-          theme={theme}
-          font={font}
-          onFont={setFont}
-          desktop={isDesktop}
-          platform={platform}
-          tags={tags}
-          summary={dataSummary} notes={notes}
-          paused={searchOpen}
-          onClose={closeSettings}
-          sync={{
-            baseUrl, syncEnabled, sessionChecked, email, syncing, progress: syncProgress, lastSyncAt, pending, protocolTooOld, error: syncError, devices,
-            lastBackupAt, backups, backupRunning,
-          }}
-          cb={settingsCb}
-        />
-        </Suspense>
-      )}
-
-      {tagActions.dialog && (
-        <Suspense fallback={null}>
-          <TagDialog
-            request={tagActions.dialog} nodes={tagTree} notes={visible} onClose={tagActions.onClose}
-            onEditSubmit={tagActions.onEditSubmit} onMoveSubmit={tagActions.onMoveSubmit}
-            onDeleteSubmit={tagActions.onDeleteSubmit} onDeleteNotesSubmit={tagActions.onDeleteNotesSubmit}
-          />
-        </Suspense>
-      )}
-
-      <RelatedDialogHost notes={visible} now={now} actions={actions} paused={historyNoteId !== null || searchOpen} onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)} />
-
-      <SearchOverlay
-        open={searchOpen}
-        search={searchLocal}
-        initialQuery=""
-        tags={tags}
-        onSaveSearch={(name, query) => {
-          const res = topicState.saveTopic(name, query);
-          if (res.ok && res.id) navigate(`#/topic/${encodeURIComponent(res.id)}`);
-          return res;
+      <AppOverlays
+        settings={settingsOpen ? {
+          theme,
+          font,
+          onFont: setFont,
+          desktop: isDesktop,
+          platform,
+          tags,
+          summary: dataSummary,
+          notes,
+          paused: searchOpen,
+          onClose: closeSettings,
+          sync: { ...syncView, pending },
+          cb: settingsCb,
+        } : null}
+        tagDialog={tagActions.dialog ? {
+          request: tagActions.dialog,
+          nodes: tagTree,
+          notes: visible,
+          onClose: tagActions.onClose,
+          onEditSubmit: tagActions.onEditSubmit,
+          onMoveSubmit: tagActions.onMoveSubmit,
+          onDeleteSubmit: tagActions.onDeleteSubmit,
+          onDeleteNotesSubmit: tagActions.onDeleteNotesSubmit,
+        } : null}
+        related={{ notes: visible, now, actions, paused: historyNoteId !== null || searchOpen, onLocate: (id) => navigate(`#/note/${encodeURIComponent(id)}`) }}
+        search={{
+          open: searchOpen,
+          search: searchLocal,
+          initialQuery: '',
+          tags,
+          onSaveSearch: (name, query) => {
+            const res = topicState.saveTopic(name, query);
+            if (res.ok && res.id) navigate(`#/topic/${encodeURIComponent(res.id)}`);
+            return res;
+          },
+          onClose: () => setSearchOpen(false),
+          onOpenNote: (id) => navigate(`#/note/${encodeURIComponent(id)}`),
         }}
-        onClose={() => setSearchOpen(false)}
-        onOpenNote={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
-      />
-
-      {historyNote && (
-        <Suspense fallback={null}>
-        <HistoryDialog
-          note={historyNote}
-          entries={historyEntries}
-          loading={historyLoading}
-          onRestore={(content) => {
+        history={historyNote ? {
+          note: historyNote,
+          entries: historyEntries,
+          loading: historyLoading,
+          onRestore: (content) => {
             onEdit(historyNote.id, content);
             setHistoryNoteId(null);
             showToast(COPY.historyRestored);
-          }}
-          onClose={() => setHistoryNoteId(null)}
-        />
-        </Suspense>
-      )}
-
-      {toast && <ToastView toast={toast} onDismiss={() => setToast(null)} />}
+          },
+          onClose: () => setHistoryNoteId(null),
+        } : null}
+        toast={toast}
+        onDismissToast={() => setToast(null)}
+      />
     </div></RichCandidatesProvider></SmartPrefsProvider>
   );
 }
