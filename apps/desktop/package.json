@@ -7,6 +7,7 @@
     "desktop:dev": "tauri dev",
     "dev:web": "node ../../scripts/desktop-dev-web.mjs",
     "desktop:build": "tauri build",
+    "desktop:build:win": "tauri build --bundles nsis",
     "tauri": "tauri"
   },
   "devDependencies": {

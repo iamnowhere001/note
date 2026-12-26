@@ -1,0 +1,109 @@
+name: Windows desktop build
+
+# Windows 安装包只能在 Windows 上构建（Tauri 不支持从 macOS 交叉编译）：
+#   - workflow_dispatch：只构建并上传 workflow artifact，不触碰 GitHub Release（默认 upload_to_release=false）
+#   - release: published：macOS 发版创建 Release 后自动构建，上传 NSIS 安装包 / 更新包 / 签名 / 校验和，
+#     并把 windows-x86_64 条目合并进已有 latest.json（保留 darwin 条目与 notes / pub_date）
+# 需要仓库 Secret：TAURI_SIGNING_PRIVATE_KEY（与 macOS 同一把 minisign 私钥 ~/.tauri/note.key 内容）、
+# TAURI_SIGNING_PRIVATE_KEY_PASSWORD（如有）。详见 docs/release.md「Windows 桌面端构建与发布」。
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      upload_to_release:
+        description: '上传产物到已有 GitHub Release 并合并 latest.json（需先有 v<version> 的 Release）'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-desktop-${{ github.event.release.tag_name || github.ref }}
+  cancel-in-progress: false
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+  TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+jobs:
+  windows:
+    name: windows (nsis · updater artifacts)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || github.ref }}
+
+      - name: Require updater signing secret
+        if: env.TAURI_SIGNING_PRIVATE_KEY == ''
+        shell: bash
+        run: |
+          echo "::error::缺少仓库 Secret TAURI_SIGNING_PRIVATE_KEY：把 ~/.tauri/note.key 的内容写入 Settings → Secrets and variables → Actions"
+          exit 1
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.30.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install Rust toolchain
+        shell: bash
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup default 1.100.1
+          rustc --version
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-windows-${{ hashFiles('packages/local-db/rust/Cargo.lock', 'apps/desktop/src-tauri/Cargo.lock') }}
+          restore-keys: |
+            cargo-windows-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+
+      - name: Build Windows NSIS installer (with signed updater artifacts)
+        run: pnpm --filter @note/desktop desktop:build:win
+
+      - name: Prepare Windows release artifacts (checksums + latest-windows.json)
+        run: node scripts/windows-release.mjs prepare --bundle-dir target/release/bundle
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: note-windows-${{ github.event.release.tag_name || github.ref_name }}
+          if-no-files-found: error
+          path: |
+            target/release/bundle/nsis/*.exe
+            target/release/bundle/nsis/*.zip
+            target/release/bundle/nsis/*.zip.sig
+            target/release/bundle/windows/SHA256SUMS-windows.txt
+            target/release/bundle/windows/latest-windows.json
+
+      - name: Publish to GitHub Release and merge latest.json
+        if: github.event_name == 'release' || inputs.upload_to_release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION=$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")
+          TAG="${RELEASE_TAG:-v$VERSION}"
+          node scripts/windows-release.mjs publish --bundle-dir target/release/bundle --version "$VERSION" --tag "$TAG"

@@ -28,7 +28,7 @@
 | `pnpm verify:docs-facts` | 文档事实守卫：ADR 编号/索引/范围一致、任务卡索引与文件一一对应（活区 ≤ 3）、文档写死的首屏体积与实测一致、活文档体量上限与总量预算（≤ 5600 行 / ≤ 30 个，不含任务卡 / ADR / 归档） |
 | `pnpm test:coverage` | 覆盖率阈值（v8）：`@note/core` 与 `apps/web/src/domain/**`；阈值低于基线，防止回退（`test:coverage:core` / `test:coverage:web` 可单跑） |
 | `pnpm test:selfhost` | 自部署脚本纯函数单测 |
-| `pnpm test:release` | 发版脚本纯函数单测（版本递增、五处版本号替换、CHANGELOG 归档、README 下载段） |
+| `pnpm test:release` | 发版脚本纯函数单测（版本递增、五处版本号替换、CHANGELOG 归档、README 下载段）+ Windows 产物发现 / `latest.json` 合并 / `windows-release.mjs` CLI 端到端 |
 | `pnpm test:verify` | verify 纯函数单测：首屏预算（入口静态闭包/懒加载分块/缺产物报错）与样式棘轮（零散 px 豁免口径 / `!important` / 裸控件 / 逐文件基线） |
 | `pnpm test:e2e` | Playwright 关键路径 / 无障碍 / 视觉快照；自动用 turbo 构建产物 + `vite preview` 启动服务并按核数多 worker 并行（`E2E_WORKERS=<n>` 可覆盖） |
 | `pnpm test:bench` | 2 万张搜索与 1 万张滚动基准（`NOTE_BENCH=1`） |
@@ -46,6 +46,7 @@
 | `pnpm desktop:dev` | 桌面端开发（Tauri，复用 `apps/web`；5173 已有本项目 Vite dev server 时直接复用） |
 | `pnpm desktop:build` | 桌面端构建 |
 | `pnpm desktop:release` | macOS release `.app` + `.dmg` + `SHA256SUMS.txt` + `latest.json`（`--publish` 同时发 GitHub Release，见 `docs/release.md`） |
+| `pnpm desktop:release:win <prepare\|merge\|publish\|chain>` | Windows 产物整理 / 清单合并 / 上传 / 本地全链路演练（`--dry-run` 只打印计划；真实打包由 `.github/workflows/windows-desktop.yml` 在 Windows runner 上执行，见 `docs/release.md`） |
 | `pnpm release <patch\|minor\|major\|x.y.z>` | 一键发版：版本号五处同步 + CHANGELOG 归档 + 并行 verify + 桌面构建与 E2E 并发（`--no-e2e` 跳过 E2E）+ 刷新 deploy + commit/tag + GitHub Release + 推送 note-deploy（`--dry-run` 预览、`--from` 续跑、`--skip` 跳阶段，见 `docs/release.md`） |
 
 ## 部署与运维（BYOC 自己的 Cloudflare）

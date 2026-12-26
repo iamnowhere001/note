@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M103-01](archive/M103-01-windows-build-release-pipeline.md) | Windows 桌面端构建与发布链路：GitHub Actions 构建 NSIS + latest.json 合并 + 本地演练脚本 | 已完成 |
 | [M102-01](archive/M102-01-doc-export.md) | 文档与知识库 Markdown 导出：单篇菜单导出 + 知识库批量选择打包 ZIP（一篇一个 `.md`） | 已完成 |
 | [M101-07](archive/M101-07-text-pipeline-fixtures.md) | 三套文本管线共享 fixtures：笔记富文本 / 文档阅读 / 编辑器支持门一致性语料 | 已完成 |
 | [M101-06](archive/M101-06-style-docs-ratchet.md) | 样式与文档棘轮守卫：CSS 单文件上限 + 活文档总量预算 | 已完成 |

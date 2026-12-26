@@ -91,6 +91,43 @@ codesign --verify --deep --strict ../macos/Note.app   # 整包签名自洽（ad-
 sudo xattr -dr com.apple.quarantine /Applications/Note.app
 ```
 
+## Windows 桌面端构建与发布（GitHub Actions）
+
+Windows 安装包只能在 Windows 上构建（Tauri 不支持从 macOS 交叉编译）；本机 macOS 不跑 Windows 构建，由 `.github/workflows/windows-desktop.yml` 在 `windows-latest` 上完成，更新包仍用同一把 minisign 私钥签名、由现有 `plugins.updater.pubkey` 校验。
+
+前置（一次性）：在 GitHub 仓库 `Settings → Secrets and variables → Actions` 配置 `TAURI_SIGNING_PRIVATE_KEY`（`~/.tauri/note.key` 的内容）与 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`（密钥有口令时）。缺 `TAURI_SIGNING_PRIVATE_KEY` 时 workflow 第二步直接失败，不浪费一次构建。
+
+触发方式：
+
+| 触发 | 行为 |
+|---|---|
+| `workflow_dispatch`（Actions → Windows desktop build → Run workflow） | 构建并上传 workflow artifact（`note-windows-<ref>`：安装包、更新包 `.nsis.zip`、`.sig`、校验和、清单片段）；**不触碰 GitHub Release**；勾选 `upload_to_release` 才上传到已有同名 Release |
+| `release: published` | macOS `pnpm release` 创建 Release 后自动触发：构建 → 上传 NSIS 安装包 / 更新包 / 签名 / `SHA256SUMS-windows.txt` 到该 Release → 下载已有 `latest.json`、合并 `windows-x86_64` 条目（保留 macOS 条目与 `notes` / `pub_date`）→ 最后覆盖上传 `latest.json` |
+
+产物（Windows 构建机 `target/release/bundle/`，不入库）：
+
+- `nsis/Note_<version>_x64-setup.exe`（NSIS 安装包，`bundle.windows.nsis.installMode = currentUser`：装到用户目录、免管理员权限，应用内更新免 UAC）
+- `nsis/Note_<version>_x64-setup.nsis.zip` 与 `.nsis.zip.sig`（应用内更新包与 minisign 签名；`plugins.updater.windows.installMode = quiet` 静默安装）
+- `windows/SHA256SUMS-windows.txt`（安装包 / 更新包 / 签名的 SHA-256）
+- `windows/latest-windows.json`（Windows 更新清单片段，`platforms.windows-x86_64`）
+
+本地可验证的链路（macOS 上，不联网、不发布）：
+
+```bash
+pnpm test:release                     # 纯函数 + CLI 端到端单测（prepare / merge / chain / publish 计划）
+# 演练全链路：真实 latest.json 合并 + prepare 落盘，publish 只打印计划（不调 gh、不联网）：
+#   用临时目录模拟 Windows 产物（各放一份空文件即可）后执行：
+pnpm desktop:release:win chain --bundle-dir <bundle-dir> --existing <已有 latest.json> --out <out-dir>
+# 只打印计划（不写盘、不依赖产物）：
+pnpm desktop:release:win chain --dry-run --bundle-dir <bundle-dir> --existing <已有 latest.json>
+# 真实上传（CI 或本地 gh 已登录时）：
+pnpm desktop:release:win publish --bundle-dir target/release/bundle --version <x.y.z> --tag v<x.y.z>
+```
+
+`publish` 顺序：先上传安装包 / 更新包 / 签名 / 校验和，最后覆盖上传合并后的 `latest.json`，避免清单先于产物可见；Release 必须由 macOS 发布先行创建且版本一致（版本不一致直接失败，不写清单）。
+
+分发说明（无开发者账号）：安装包为未签名的 NSIS `.exe`，首次运行会被 SmartScreen 提示「Windows 已保护你的电脑」——点「更多信息 → 仍要运行」即可（对应 macOS 的 Gatekeeper 放行）。应用内更新校验的是 Tauri updater 的 minisign 签名，不依赖 Authenticode 代码签名证书；无需微软开发者账号。系统要求 Windows 10 及以上（WebView2 运行时；NSIS 默认带 bootstrapper，Win11 自带）。
+
 ## 签名与公证：两条路线（**待拍板**）
 
 当前仓库没有配置 Apple Developer 签名身份，`tauri.conf.json` 配了 `bundle.macOS.signingIdentity: "-"` 与 `hardenedRuntime: false`：`tauri build` 产出 **ad-hoc 整包签名、未公证** 的 `.app`/`.dmg`（免费，不需要 Apple 账号）。两点都要保留：
