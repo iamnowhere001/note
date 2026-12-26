@@ -148,5 +148,39 @@ describe('认知地图：本机推演与 AI 解读接缝（M43-01）', () => {
     expect(prompt.user.split('\n').some((line) => line.includes('代表笔记：') && line.trim().length <= 100)).toBe(true);
     if (map.edges.length > 0) expect(prompt.user).toContain('↔');
     expect(buildMapPrompt(map, snippets).user).toBe(prompt.user);
+    expect(prompt.system).toContain('可以接着写');
+    expect(prompt.system).toContain('"next"');
+  });
+
+  it('地图解读 2.0：可以接着写 2 条（各 ≤30 字）可选字段；旧缓存缺字段仍合法且不崩', () => {
+    const id = map.regions[0]!.id;
+    const storage = memStorage();
+    const saved = writeLlmMap(
+      map,
+      {
+        reading: '两片高地互相牵引。',
+        names: { [id]: '读写之间' },
+        next: ['- 多写一页回顾。', '1. 把这周读过的重读一遍。', '第三条应被丢弃'],
+        model: ' m ',
+      },
+      storage,
+    );
+    expect(saved?.next).toEqual(['多写一页回顾。', '把这周读过的重读一遍。']);
+    expect(readLlmMap(map, storage)?.next).toEqual(['多写一页回顾。', '把这周读过的重读一遍。']);
+    const parsed = parseLlmMapResponse(
+      JSON.stringify({ reading: '新解读', names: {}, next: ['太'.repeat(31), 42, '', '接着写一条。', '接着写一条。'] }),
+      map,
+    );
+    expect(parsed?.next).toEqual(['接着写一条。']);
+    const noNext = parseLlmMapResponse(JSON.stringify({ reading: '只有解读', names: {} }), map);
+    expect(noNext).toEqual({ reading: '只有解读', names: {} });
+    expect('next' in (noNext ?? {})).toBe(false);
+
+    // 旧缓存（升级前写入，没有 next 字段）：照常读出，不报错、不带 next
+    const legacyKey = mapAiCacheKey(map);
+    const legacy = readLlmMap(map, memStorage({ [legacyKey]: JSON.stringify({ reading: '旧解读', names: {}, model: 'old' }) }));
+    expect(legacy).toEqual({ reading: '旧解读', names: {}, model: 'old' });
+    expect(legacy?.next).toBeUndefined();
+    expect(readLlmMap(map, memStorage({ [legacyKey]: JSON.stringify({ reading: '旧解读', names: {}, next: '坏字段' }) }))?.next).toBeUndefined();
   });
 });

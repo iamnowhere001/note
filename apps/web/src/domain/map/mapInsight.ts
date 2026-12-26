@@ -34,6 +34,8 @@ export interface MapReading {
 export interface MapAiCache {
   reading?: string;
   names: Record<string, string>;
+  /** 可以接着写的两条短建议（M104-10）；旧缓存没有这个字段，视图不显示该块 */
+  next?: string[];
   model?: string;
 }
 
@@ -47,6 +49,8 @@ const AI_CACHE_PREFIX = 'note.map.ai.';
 export const MAP_PROMPT_VERSION = 'v1';
 const READING_MAX = 600;
 const NAME_MAX = 12;
+const NEXT_MAX_ITEMS = 2;
+const NEXT_ITEM_MAX = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function defaultStorage(): MapStorage | null {
@@ -143,10 +147,29 @@ export function parseLlmMapPayload(
   }
   const readingText = typeof obj.reading === 'string' ? obj.reading.trim() : '';
   const reading = readingText.length > 0 && readingText.length <= READING_MAX ? readingText : undefined;
+  const next = cleanMapNext(obj.next);
   const rawModel = typeof obj.model === 'string' && obj.model.trim().length > 0 ? obj.model.trim() : fallbackModel?.trim();
   const model = rawModel && rawModel.length > 0 ? rawModel : undefined;
   if (!reading && Object.keys(names).length === 0) return null;
-  return model ? { reading, names, model } : { reading, names };
+  const base: MapAiCache = { reading, names, ...(next ? { next } : {}) };
+  return model ? { ...base, model } : base;
+}
+
+/** 「可以接着写」是可选字段：只收 1–2 条、每条 ≤30 字的短建议；缺失或全不合法时不返回该字段（兼容旧缓存） */
+function cleanMapNext(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'string') continue;
+    const text = item
+      .replace(/^\s*(?:[-*•]|\d+[.、)）]|接着写\s*[：:])\s*/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (text.length === 0 || text.length > NEXT_ITEM_MAX || out.includes(text)) continue;
+    out.push(text);
+    if (out.length >= NEXT_MAX_ITEMS) break;
+  }
+  return out.length > 0 ? out : undefined;
 }
 
 /** 解析模型原始输出文本（可含 ```json 包裹或前后说明）：提取 JSON 对象后按地图校验 */
@@ -165,7 +188,13 @@ export function writeLlmMap(
   try {
     storage?.setItem?.(
       mapAiCacheKey(map),
-      JSON.stringify({ reading: valid.reading, names: valid.names, model: valid.model, at: Date.now() }),
+      JSON.stringify({
+        reading: valid.reading,
+        names: valid.names,
+        ...(valid.next ? { next: valid.next } : {}),
+        model: valid.model,
+        at: Date.now(),
+      }),
     );
   } catch {
     // 缓存写入失败不影响本次结果展示

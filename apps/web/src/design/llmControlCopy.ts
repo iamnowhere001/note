@@ -56,9 +56,10 @@ export const LLM_FEATURE_COPY: Record<LlmTaskDisplayId, LlmFeatureCopy> = {
   'doc.polish': { name: '文档润色改写', desc: '选中一段，让它润色、精简、扩写或改写，确认后才替换。' },
   'related.pick': { name: '相关挑选', desc: '从想起的笔记里挑出最相关的三条，各给一句理由。' },
   'tag.suggest': { name: '标签建议', desc: '从已有标签里挑一两个适合这条笔记的，点了才加上。' },
+  'weekly.page': { name: '本周一页', desc: '每周回顾里把这一周收成一页：关键词、三条要点和一个问题。' },
 };
 
-export type LlmCacheCopyId = 'annotation.single' | 'annotation.pair' | 'annotation.weekly' | 'map.insight' | 'doc.selection' | 'doc.digest' | 'related.pick' | 'legacy';
+export type LlmCacheCopyId = 'annotation.single' | 'annotation.pair' | 'annotation.weekly' | 'map.insight' | 'doc.selection' | 'doc.digest' | 'related.pick' | 'weekly.page' | 'legacy';
 
 export const LLM_CACHE_CATEGORY_COPY: Record<LlmCacheCopyId, string> = {
   'annotation.single': '大模型批注',
@@ -68,6 +69,7 @@ export const LLM_CACHE_CATEGORY_COPY: Record<LlmCacheCopyId, string> = {
   'doc.selection': '文档选区',
   'doc.digest': '文档要点',
   'related.pick': '相关挑选',
+  'weekly.page': '本周一页',
   legacy: '旧版漫步',
 };
 
@@ -81,6 +83,7 @@ export const LLM_USAGE_BUCKET_COPY: Record<string, string> = {
   'doc.polish': '文档',
   'related.pick': '联想',
   'tag.suggest': '标签',
+  'weekly.page': '回顾',
   debug: '调试',
 };
 

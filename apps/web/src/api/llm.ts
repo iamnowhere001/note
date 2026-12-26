@@ -21,10 +21,12 @@ import type { DocQaInput, DocQaValue } from '../domain/docs/ai/docQa.ts';
 import type { DocPolishInput, DocPolishValue } from '../domain/docs/ai/polish.ts';
 import type { RelatedPickInput, RelatedPickValue } from '../domain/ai/relatedPick.ts';
 import type { TagSuggestInput, TagSuggestValue } from '../domain/ai/tagSuggest.ts';
+import type { WeeklyPageInput, WeeklyPageLine, WeeklyPageResult as WeeklyPageResultOf } from '../domain/ai/weeklyPage.ts';
 
 export type DocDigestResult = { status: 'ok'; annotation: DocDigestValue } | { status: 'silence' } | { status: 'error'; code: LlmErrorCode };
 export type DocQaResult = { status: 'ok'; annotation: DocQaValue } | { status: 'silence' } | { status: 'error'; code: LlmErrorCode };
 export type DocPolishResult = { status: 'ok'; annotation: DocPolishValue } | { status: 'error'; code: LlmErrorCode };
+export type WeeklyPageResult = WeeklyPageResultOf;
 export type RelatedPickResult = { status: 'ok'; annotation: RelatedPickValue } | { status: 'silence' } | { status: 'error'; code: LlmErrorCode };
 export type TagSuggestResult = { status: 'ok'; annotation: TagSuggestValue } | { status: 'silence' } | { status: 'error'; code: LlmErrorCode };
 import {
@@ -263,6 +265,16 @@ export async function requestWeeklyAnnotation(
 ): Promise<WeeklyAnnotationResult> {
   const res = await runLlmTask('annotation.weekly', input, { ...options, config, refresh: true });
   return toAnnotationResult<WeeklyAnnotationLine>(res);
+}
+
+/** 本周一页（M104-10，洞见层）：经注册表调度 weekly.page；调用即请求（refresh），成功后写 note.weekly.page.v1.* 周快照缓存；不写笔记，存卡由用户确认后另走笔记创建 */
+export async function requestWeeklyPage(
+  config: LlmConfig,
+  input: WeeklyPageInput,
+  options: ChatOptions = {},
+): Promise<WeeklyPageResult> {
+  const res = await runLlmTask('weekly.page', input, { ...options, config, refresh: true });
+  return toAnnotationResult<WeeklyPageLine>(res);
 }
 
 /** 认知地图「用大模型解读」：经注册表调度地图解读任务；保持「调用即请求」（refresh），成功后写本机缓存 */

@@ -68,6 +68,8 @@ import {
   type TagSuggestInput,
   type TagSuggestValue,
 } from './tagSuggest.ts';
+import { weeklyPageSpec } from './weeklyPageSpec.ts';
+import type { WeeklyPageInput, WeeklyPageLine } from './weeklyPage.ts';
 import type { CognitiveMap } from '../map/cognitiveMap.ts';
 
 /** 三层能力模型（已审定）：旁注 / 洞见 / 起草；本批只有旁注与洞见任务，起草留给文档写回任务 */
@@ -95,6 +97,7 @@ export interface LlmTaskInputMap {
   'doc.polish': DocPolishInput;
   'related.pick': RelatedPickInput;
   'tag.suggest': TagSuggestInput;
+  'weekly.page': WeeklyPageInput;
 }
 
 export interface LlmTaskValueMap {
@@ -108,6 +111,7 @@ export interface LlmTaskValueMap {
   'doc.polish': DocPolishValue;
   'related.pick': RelatedPickValue;
   'tag.suggest': TagSuggestValue;
+  'weekly.page': WeeklyPageLine;
 }
 
 export type LlmTaskId = keyof LlmTaskInputMap;
@@ -345,6 +349,7 @@ export const LLM_TASK_IDS: readonly LlmTaskId[] = [
   'doc.polish',
   'related.pick',
   'tag.suggest',
+  'weekly.page',
 ];
 
 const LLM_TASK_SPECS: LlmTaskSpecs = {
@@ -358,6 +363,7 @@ const LLM_TASK_SPECS: LlmTaskSpecs = {
   'doc.polish': docPolishSpec,
   'related.pick': relatedPickSpec,
   'tag.suggest': tagSuggestSpec,
+  'weekly.page': weeklyPageSpec,
 };
 
 /** 是否已登记的任务 id（运行时兜底；TS 调用方直接受 LlmTaskId 约束） */

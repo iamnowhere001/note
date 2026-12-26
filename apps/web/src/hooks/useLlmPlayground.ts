@@ -34,6 +34,7 @@ import type { DocQaInput, DocQaValue } from '../domain/docs/ai/docQa.ts';
 import type { DocPolishInput, DocPolishValue } from '../domain/docs/ai/polish.ts';
 import type { RelatedPickInput, RelatedPickValue } from '../domain/ai/relatedPick.ts';
 import type { TagSuggestInput, TagSuggestValue } from '../domain/ai/tagSuggest.ts';
+import type { WeeklyPageInput, WeeklyPageLine } from '../domain/ai/weeklyPage.ts';
 import type { MapAiCache } from '../domain/map/mapInsight.ts';
 import type { NoteView } from '../domain/notes/view.ts';
 import { readLlmPrefs, subscribeLlmPrefs, writeLlmEnabled, type LlmPrefs } from '../domain/prefs/llmPrefs.ts';
@@ -58,7 +59,8 @@ export type PlaygroundRun =
   | { taskId: 'doc.qa'; input: DocQaInput; result: LlmRunResult<DocQaValue> }
   | { taskId: 'doc.polish'; input: DocPolishInput; result: LlmRunResult<DocPolishValue> }
   | { taskId: 'related.pick'; input: RelatedPickInput; result: LlmRunResult<RelatedPickValue> }
-  | { taskId: 'tag.suggest'; input: TagSuggestInput; result: LlmRunResult<TagSuggestValue> };
+  | { taskId: 'tag.suggest'; input: TagSuggestInput; result: LlmRunResult<TagSuggestValue> }
+  | { taskId: 'weekly.page'; input: WeeklyPageInput; result: LlmRunResult<WeeklyPageLine> };
 
 export interface PlaygroundPrompt {
   system: string;
@@ -106,6 +108,10 @@ async function executeTask(taskId: LlmTaskId, material: PlaygroundMaterial, ctx:
     case 'annotation.weekly': {
       const input = playgroundTaskInput('annotation.weekly', material);
       return { taskId: 'annotation.weekly', input, result: await runLlmTask('annotation.weekly', input, options) };
+    }
+    case 'weekly.page': {
+      const input = playgroundTaskInput('weekly.page', material);
+      return { taskId: 'weekly.page', input, result: await runLlmTask('weekly.page', input, options) };
     }
     case 'doc.selection': {
       const input = playgroundTaskInput('doc.selection', material);

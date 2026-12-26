@@ -26,6 +26,8 @@ import type { LlmTaskId } from '../../domain/ai/taskRegistry.ts';
 import { weeklyAnnotationPlainText } from '../../domain/ai/weeklyAnnotation.ts';
 import type { PlaygroundParams, PlaygroundRun } from '../../hooks/useLlmPlayground.ts';
 import { IconCheck, IconCopy, IconSpark } from '../icons/Icon.tsx';
+import { MapPlayResult } from './MapPlayResult.tsx';
+import { WeeklyPagePlayResult } from './WeeklyPagePlayResult.tsx';
 import { Segmented, SelectField } from './SettingsPrimitives.tsx';
 
 function ContextLine({ context }: { context: PlaygroundContext | null }) {
@@ -200,37 +202,19 @@ export function PlaygroundResultSheet({ taskId, run, busy, copied, onRerun, onRe
       </button>
     );
   } else if (run.taskId === 'map.insight') {
-    const value = run.result.value;
-    const nameRows = Object.entries(value.names).flatMap(([id, to]) => {
-      const from = run.input.map.regions.find((region) => region.id === id)?.name;
-      return from ? [{ id, from, to }] : [];
-    });
     tokensLine = llmTokensLine(run.result.meta.usage);
-    body = (
-      <div className="llm-play-result">
-        <span className="llm-play-badge">
-          <IconSpark size={11} />
-          {LG.playBadgeMap}
-        </span>
-        {value.reading ? <blockquote className="llm-play-annot">{value.reading}</blockquote> : null}
-        {nameRows.length > 0 ? (
-          <div className="llm-play-mapnames">
-            <span className="llm-play-mapnames-label">{LG.playMapNamesLabel}</span>
-            <ul className="llm-play-mapnames-list">
-              {nameRows.map((row) => (
-                <li key={row.id} className="llm-play-mapname">
-                  <span className="llm-play-mapname-from">{row.from}</span>
-                  <span className="llm-play-mapname-arrow" aria-hidden="true">
-                    →
-                  </span>
-                  <span className="llm-play-mapname-to">{row.to}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-      </div>
+    body = <MapPlayResult value={run.result.value} map={run.input.map} />;
+    actions = (
+      <>
+        <button type="button" className="btn btn-line btn-sm" onClick={onRerun}>
+          {LG.playRerun}
+        </button>
+        <CopyButton copied={copied} onCopy={onCopy} />
+      </>
     );
+  } else if (run.taskId === 'weekly.page') {
+    tokensLine = llmTokensLine(run.result.meta.usage);
+    body = <WeeklyPagePlayResult value={run.result.value} />;
     actions = (
       <>
         <button type="button" className="btn btn-line btn-sm" onClick={onRerun}>

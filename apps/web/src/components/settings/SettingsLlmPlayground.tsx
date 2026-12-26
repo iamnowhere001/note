@@ -14,6 +14,7 @@ import {
 import { LLM_TASK_DISPLAY } from '../../design/llmTaskCopy.ts';
 import type { PlaygroundSource } from '../../domain/ai/playground.ts';
 import { weeklyAnnotationPlainText } from '../../domain/ai/weeklyAnnotation.ts';
+import { WEEKLY_PAGE_COPY } from '../../design/weeklyPageCopy.ts';
 import { LLM_TASK_IDS, type LlmTaskId } from '../../domain/ai/taskRegistry.ts';
 import type { NoteView } from '../../domain/notes/view.ts';
 import { useLlmPlayground } from '../../hooks/useLlmPlayground.ts';
@@ -100,10 +101,17 @@ export function SettingsLlmPlayground({ notes = [], now = Date.now() }: Props) {
         const from = run.input.map.regions.find((region) => region.id === id)?.name;
         return from ? [{ from, to }] : [];
       });
-      return { kind: 'map', reading: value.reading ?? '', names };
+      return { kind: 'map', reading: value.reading ?? '', names, ...(value.next ? { next: value.next } : {}) };
     }
     if (run.taskId === 'annotation.weekly') {
       return { kind: 'annotation', text: weeklyAnnotationPlainText(run.result.value) };
+    }
+    if (run.taskId === 'weekly.page') {
+      const v = run.result.value;
+      return {
+        kind: 'lines',
+        lines: [`${WEEKLY_PAGE_COPY.keywordsPrefix}${v.keywords.join(' / ')}`, ...v.points.map((p, i) => `${i + 1}. ${p}`), `${WEEKLY_PAGE_COPY.questionPrefix}${v.question}`],
+      };
     }
     if (run.taskId === 'doc.digest') return { kind: 'lines', lines: run.result.value.points };
     if (run.taskId === 'doc.qa') return { kind: 'annotation', text: run.result.value.answer };

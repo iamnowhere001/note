@@ -129,4 +129,13 @@ describe('校样台素材：示例 / 我的笔记 / 自己写', () => {
     const material = sampleMaterial('life', NOW);
     expect(playgroundContext('annotation.single', material)).toBeNull();
   });
+
+  it('本周一页：与周记批注共用周卡池与上限，上下文给出本周条数', () => {
+    const material = sampleMaterial('reading', NOW);
+    const page = playgroundTaskInput('weekly.page', material);
+    const annot = playgroundTaskInput('annotation.weekly', material);
+    expect(page).toEqual(annot);
+    expect(playgroundContext('weekly.page', material)).toMatchObject({ kind: 'week', cards: 3 });
+    expect(playgroundPrompt('weekly.page', material).system).toContain('三条要点');
+  });
 });

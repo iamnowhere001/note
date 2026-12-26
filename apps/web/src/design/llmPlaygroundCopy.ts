@@ -32,6 +32,8 @@ export const LLM_PLAYGROUND_COPY = {
   playBadgeAnnotation: '大模型批注',
   playBadgeMap: '地图解读',
   playMapNamesLabel: '高地重新命名',
+  playMapNextLabel: '可以接着写',
+  playWeekKeysLabel: '关键词',
   playSampleKicker: '当作一条新笔记',
   playSampleTabsLabel: '示例主题',
   playCustomLabel: '想试的内容',
@@ -175,13 +177,13 @@ export function llmPlayLiveText(elapsedMs: number): string {
 export type LlmPlaygroundCopyPayload =
   | { kind: 'annotation'; text: string }
   | { kind: 'lines'; lines: readonly string[] }
-  | { kind: 'map'; reading: string; names: ReadonlyArray<{ from: string; to: string }> };
+  | { kind: 'map'; reading: string; names: ReadonlyArray<{ from: string; to: string }>; next?: readonly string[] };
 
-/** 「复制」写进剪贴板的纯文本：批注只给正文；地图解读给解读正文 + 每片高地「原名称 → 新名称」 */
+/** 「复制」写进剪贴板的纯文本：批注只给正文；地图解读给解读正文 + 每片高地「原名称 → 新名称」+ 可以接着写 */
 export function llmPlaygroundCopyText(payload: LlmPlaygroundCopyPayload): string {
   if (payload.kind === 'annotation') return payload.text;
   if (payload.kind === 'lines') return payload.lines.join('\n');
-  return [payload.reading, ...payload.names.map((item) => `${item.from} → ${item.to}`)]
-    .filter((line) => line.length > 0)
-    .join('\n');
+  const lines = [payload.reading, ...payload.names.map((item) => `${item.from} → ${item.to}`)];
+  for (const next of payload.next ?? []) lines.push(`接着写：${next}`);
+  return lines.filter((line) => line.length > 0).join('\n');
 }

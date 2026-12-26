@@ -10,6 +10,7 @@ import {
   type WeeklyAnnotationCard,
   type WeeklyAnnotationInput,
 } from './weeklyAnnotation.ts';
+import type { WeeklyPageInput } from './weeklyPage.ts';
 import { llmTaskSpec, type LlmPrompt, type LlmTaskId, type LlmTaskInput, type MapInsightInput } from './taskRegistry.ts';
 import type { DocSelectionInput } from '../docs/ai/selectionAsk.ts';
 import type { DocDigestInput } from '../docs/ai/digest.ts';
@@ -237,6 +238,11 @@ function weeklyInput(material: PlaygroundMaterial): WeeklyAnnotationInput {
   };
 }
 
+/** 本周一页：素材与周记批注同一套周卡池与上限（按时间取 8 条、每条 160 字、常写标签）；不传上一条 */
+function weeklyPageInput(material: PlaygroundMaterial): WeeklyPageInput {
+  return weeklyInput(material);
+}
+
 function mapInput(material: PlaygroundMaterial): MapInsightInput {
   const notes = material.source === 'custom' ? [material.primary] : material.pool;
   const map = buildCognitiveMap(
@@ -319,6 +325,7 @@ const INPUT_BUILDERS: PlaygroundInputBuilders = {
   'doc.polish': docPolishInput,
   'related.pick': relatedPickInput,
   'tag.suggest': tagSuggestInput,
+  'weekly.page': weeklyPageInput,
 };
 
 /** 把当前素材组装成指定任务的输入（与真实入口同一套输入契约） */
@@ -343,7 +350,8 @@ export function playgroundContext(taskId: LlmTaskId, material: PlaygroundMateria
       return null;
     case 'annotation.pair':
       return { kind: 'pair', pairText: pairPick(material).note.content };
-    case 'annotation.weekly': {
+    case 'annotation.weekly':
+    case 'weekly.page': {
       const cards = weeklyNotes(material);
       const snippets = selectWeeklyCardSnippets(toWeeklyCards(cards)).length;
       return { kind: 'week', cards: cards.length, snippets };

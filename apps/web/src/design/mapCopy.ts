@@ -216,7 +216,7 @@ export function mapWalkFromRegionAria(regionName: string): string {
 /** 大模型请求模板（仅供 mapInsight.ts 的 buildMapPrompt 使用；本版本不发送任何请求） */
 export const MAP_AI_PROMPT = {
   system:
-    '你是一位克制、敏锐的认知教练。根据用户的笔记认知地图（高地 id、现有名称、笔记数、线索词、相连关系与少量代表笔记摘录），为每片高地拟一个不超过 8 个字、更贴近用户自己的名字，并写一段 80 字以内的中文地形解读。只依据给出的信息，不编造事实，不评判，不说“作为 AI”。只输出 JSON：{"names":{"高地 id":"名字"},"reading":"解读"}。',
+    '你是一位克制、敏锐的认知教练。根据用户的笔记认知地图（高地 id、现有名称、笔记数、线索词、相连关系与少量代表笔记摘录），为每片高地拟一个不超过 8 个字、更贴近用户自己的名字，写一段 80 字以内的中文地形解读，并另给 2 条「可以接着写」的短建议（每条不超过 30 个字，具体、可执行，指向接下来可以继续写的方向，不重复解读里的话；信息不足时可省去 next 或给空数组）。只依据给出的信息，不编造事实，不评判，不说“作为 AI”。只输出 JSON：{"names":{"高地 id":"名字"},"reading":"解读","next":["接着写一","接着写二"]}。',
   regionsLabel: '高地',
   edgesLabel: '牵引',
   samplesLabel: '代表笔记',
@@ -224,6 +224,15 @@ export const MAP_AI_PROMPT = {
   clueLabel: '线索',
   snippetMax: 80,
 } as const;
+/** 地图解读 2.0「可以接着写」：块标题与复制反馈（M104-10） */
+export const MAP_NEXT_COPY = {
+  title: '可以接着写',
+  copy: '复制',
+  copied: '已复制',
+  itemTitle: '复制这一条',
+  hint: '点一下复制，贴到今天的卡片里接着写。',
+} as const;
+
 /** 设为回顾范围后的就地确认（R7 收尾） */
 export function mapScopeNote(tagName: string): string {
   return `今天回顾只从 #${tagName} 里挑，可在设置 › 回顾里改回。`;

@@ -93,7 +93,7 @@ describe('LLM 任务注册表：文档选区问 AI（M104-06）', () => {
 
 describe('LLM 任务注册表（M104-02）：把现有四个大模型任务登记为纯描述', () => {
   it('覆盖已登记任务：批注 / 对读 / 周记 / 文档选区属旁注，地图解读属洞见；超时与思考策略沿用迁移前', () => {
-    expect([...LLM_TASK_IDS]).toEqual(['annotation.single', 'annotation.pair', 'annotation.weekly', 'map.insight', 'doc.selection', 'doc.digest', 'doc.qa', 'doc.polish', 'related.pick', 'tag.suggest']);
+    expect([...LLM_TASK_IDS]).toEqual(['annotation.single', 'annotation.pair', 'annotation.weekly', 'map.insight', 'doc.selection', 'doc.digest', 'doc.qa', 'doc.polish', 'related.pick', 'tag.suggest', 'weekly.page']);
     expect(llmTaskSpec('doc.selection')).toMatchObject({ id: 'doc.selection', layer: 'sidenote', timeoutMs: 60_000, fastThinking: true });
     expect(llmTaskSpec('annotation.single')).toMatchObject({ id: 'annotation.single', layer: 'sidenote', timeoutMs: 60_000, fastThinking: true });
     expect(llmTaskSpec('annotation.pair')).toMatchObject({ id: 'annotation.pair', layer: 'sidenote', timeoutMs: 60_000, fastThinking: true });
@@ -103,6 +103,7 @@ describe('LLM 任务注册表（M104-02）：把现有四个大模型任务登�
     expect(llmTaskSpec('doc.qa')).toMatchObject({ id: 'doc.qa', layer: 'insight', timeoutMs: 90_000, fastThinking: false });
     expect(llmTaskSpec('related.pick')).toMatchObject({ id: 'related.pick', layer: 'insight', timeoutMs: 90_000, fastThinking: false });
     expect(llmTaskSpec('tag.suggest')).toMatchObject({ id: 'tag.suggest', layer: 'insight', timeoutMs: 90_000, fastThinking: false });
+    expect(llmTaskSpec('weekly.page')).toMatchObject({ id: 'weekly.page', layer: 'insight', timeoutMs: 90_000, fastThinking: false });
     expect(isLlmTaskId('annotation.single')).toBe(true);
     expect(isLlmTaskId('annotation.unknown')).toBe(false);
   });
@@ -282,5 +283,43 @@ describe('LLM 任务注册表：文档要点与文档问答（M104-07）', () =>
     expect(spec.persist).toBeUndefined();
     expect(spec.parse('{"tags":["新造标签"]}', null, input)).toEqual({ status: 'error', code: 'invalid_output' });
     expect(spec.parse('无', null, input)).toEqual({ status: 'silence' });
+  });
+
+  it('weekly.page：洞见层、缓存 note.weekly.page.v1.* 周快照；parse 要求关键词 + 三条要点 + 一个问句，沉默与无效输出透传', () => {
+    const spec = llmTaskSpec('weekly.page');
+    const input = weeklyInput();
+    const payload = {
+      keywords: ['慢', '先跑'],
+      points: ['第一条要点。', '第二条要点。', '第三条要点。'],
+      question: '这周哪一种节奏更像你？',
+    };
+    const ok = spec.parse(JSON.stringify(payload), 'm6', input);
+    expect(ok).toMatchObject({
+      status: 'ok',
+      value: { keywords: payload.keywords, points: payload.points, question: payload.question, model: 'm6', at: expect.any(Number) },
+    });
+    if (ok.status !== 'ok') throw new Error('应当通过');
+    expect(spec.cachedModel?.(ok.value)).toBe('m6');
+    expect(spec.valueChars?.(ok.value)).toBe(payload.keywords.join('').length + payload.points.join('').length + payload.question.length);
+    expect(spec.parse('无', null, input)).toEqual({ status: 'silence' });
+    expect(spec.parse(JSON.stringify({ ...payload, points: payload.points.slice(0, 2) }), null, input)).toEqual({
+      status: 'error',
+      code: 'invalid_output',
+    });
+
+    const map = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      get length() {
+        return map.size;
+      },
+      key: (i: number) => [...map.keys()][i] ?? null,
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => void map.set(k, v),
+      removeItem: (k: string) => void map.delete(k),
+    });
+    expect(spec.readCache?.(input)).toBeNull();
+    expect(spec.persist?.(input, ok.value)).toMatchObject({ keywords: payload.keywords });
+    expect(spec.readCache?.(input)?.question).toBe(payload.question);
+    expect([...map.keys()][0]).toMatch(/^note\.weekly\.page\.v1\./);
   });
 });
