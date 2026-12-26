@@ -176,6 +176,9 @@ test('updateReadmeDownload 重写下载段的版本号、链接与 dmg 文件名
   assert.match(next, /## 下载安装（v0\.2\.0）/);
   assert.match(next, /releases\/tag\/v0\.2\.0/);
   assert.match(next, /Note_0\.2\.0_aarch64\.dmg/);
+  assert.match(next, /Note_0\.2\.0_x64-setup\.exe/);
+  assert.match(next, /SHA256SUMS-windows\.txt/);
+  assert.match(next, /SmartScreen/);
   assert.ok(!next.includes('v0.1.0'));
   assert.match(next, /## 快速开始\n\n正文/);
 });
@@ -215,9 +218,12 @@ test('updateReadmeDownload 支持当前紧凑版 README（首屏下载链接 + �
     '',
   ].join('\n');
   const next = updateReadmeDownload(src, '0.2.0');
-  assert.match(next, /### 下载安装（macOS · v0\.2\.0）/);
+  assert.match(next, /### 下载安装（macOS \/ Windows · v0\.2\.0）/);
   assert.match(next, /releases\/tag\/v0\.2\.0\) 下载/);
   assert.match(next, /`Note_0\.2\.0_aarch64\.dmg`/);
+  assert.match(next, /`Note_0\.2\.0_x64-setup\.exe`/);
+  assert.match(next, /SHA256SUMS-windows\.txt/);
+  assert.match(next, /SmartScreen/);
   assert.match(next, /<a href="https:\/\/github\.com\/iamnowhere001\/note\/releases\/tag\/v0\.2\.0"><strong>下载 macOS 版 v0\.2\.0<\/strong><\/a>/);
   assert.ok(!next.includes('v0.1.1'));
   assert.match(next, /完整变更见 \[`CHANGELOG\.md`\]\(CHANGELOG\.md\)。/);

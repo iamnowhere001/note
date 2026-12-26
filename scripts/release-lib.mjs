@@ -163,23 +163,26 @@ export function manifestNotes(changelogSrc, version) {
   return section && section.length > 0 ? section : `Note v${version}`;
 }
 
-/** README「下载安装」段（固定格式，发版时整体重写版本号、Release 链接与 dmg 文件名） */
+/** README「下载安装」段（固定格式，发版时整体重写版本号、Release 链接与双平台安装包文件名） */
 export function renderDownloadSection(version, repoSlug = REPO_SLUG) {
+  const tag = `https://github.com/${repoSlug}/releases/tag/v${version}`;
   return (
     `## 下载安装（v${version}）\n\n` +
-    `- **macOS（Apple Silicon）**：从 [Releases · v${version}](https://github.com/${repoSlug}/releases/tag/v${version}) 下载 \`Note_${version}_aarch64.dmg\` 与 \`SHA256SUMS.txt\`，校验后把 \`Note.app\` 拖进「应用程序」。\n` +
-    '- 安装包为 ad-hoc 签名、未公证：首次打开若被 Gatekeeper 拦截，右键「打开」或在「系统设置 → 隐私与安全性」点「仍要打开」，也可执行 `xattr -dr com.apple.quarantine /Applications/Note.app`。\n' +
+    `- **macOS（Apple Silicon）**：从 [Releases · v${version}](${tag}) 下载 \`Note_${version}_aarch64.dmg\` 与 \`SHA256SUMS.txt\`，校验后把 \`Note.app\` 拖进「应用程序」。\n` +
+    `- **Windows（x64，Windows 10 及以上）**：从同一 Release 下载 \`Note_${version}_x64-setup.exe\` 与 \`SHA256SUMS-windows.txt\`，校验后运行安装（免管理员权限）。\n` +
+    '- 安装包均未做代码签名：macOS 为 ad-hoc 签名、未公证，首次打开若被 Gatekeeper 拦截，右键「打开」或在「系统设置 → 隐私与安全性」点「仍要打开」，也可执行 `xattr -dr com.apple.quarantine /Applications/Note.app`；Windows 首次运行若被 SmartScreen 拦截，点「更多信息 → 仍要运行」。\n' +
     '- 完整变更见 [`CHANGELOG.md`](CHANGELOG.md)；Web 版请按下文部署到你自己的 Cloudflare 账号，或本地 `pnpm dev:web`。\n\n'
   );
 }
 
-/** README「下载安装（macOS · v…）」紧凑段（当前 README 结构：位于「## 开始使用」之下） */
+/** README「下载安装（macOS / Windows · v…）」紧凑段（当前 README 结构：位于「## 开始使用」之下；段内不出现空行） */
 export function renderDownloadSectionCompact(version, repoSlug = REPO_SLUG) {
+  const tag = `[Releases · v${version}](https://github.com/${repoSlug}/releases/tag/v${version})`;
+  const exe = `Note_${version}_x64-setup.exe`;
   return (
-    `### 下载安装（macOS · v${version}）\n\n` +
-    '适用于 Apple Silicon：\n\n' +
-    `1. 从 [Releases · v${version}](https://github.com/${repoSlug}/releases/tag/v${version}) 下载 \`Note_${version}_aarch64.dmg\` 和 \`SHA256SUMS.txt\`，校验后把 \`Note.app\` 拖进「应用程序」。\n` +
-    '2. 安装包为 ad-hoc 签名、未公证。首次打开若被 Gatekeeper 拦截：右键「打开」，或在「系统设置 → 隐私与安全性」点「仍要打开」；也可以执行 `xattr -dr com.apple.quarantine /Applications/Note.app`。\n'
+    `### 下载安装（macOS / Windows · v${version}）\n\n` +
+    `- **macOS（Apple Silicon）**：从 ${tag} 下载 \`Note_${version}_aarch64.dmg\` 和 \`SHA256SUMS.txt\`，校验后把 \`Note.app\` 拖进「应用程序」。安装包为 ad-hoc 签名、未公证；首次打开若被 Gatekeeper 拦截：右键「打开」，或在「系统设置 → 隐私与安全性」点「仍要打开」；也可以执行 \`xattr -dr com.apple.quarantine /Applications/Note.app\`。\n` +
+    `- **Windows（x64，Windows 10 及以上）**：从同一 Release 下载 \`${exe}\` 和 \`SHA256SUMS-windows.txt\`，校验后运行安装（免管理员权限）。PowerShell 校验：\`(Get-FileHash .\\${exe} -Algorithm SHA256).Hash\` 与 \`Get-Content .\\SHA256SUMS-windows.txt\` 对照。安装包未签名，首次运行若被 SmartScreen 拦截：点「更多信息 → 仍要运行」；ARM 设备经 x64 模拟运行；WebView2 缺失时安装器自动安装；卸载不删除本地数据。\n`
   );
 }
 
@@ -187,11 +190,11 @@ export function updateReadmeDownload(src, version, repoSlug = REPO_SLUG) {
   const section = renderDownloadSection(version, repoSlug);
   const existing = /^## 下载安装（v[^）]*）\n[\s\S]*?(?=^## )/m;
   if (existing.test(src)) return src.replace(existing, section);
-  const compact = /^### 下载安装（macOS · v[^）]*）\n\n适用于 Apple Silicon：\n\n[\s\S]*?(?=\n\n)/m;
+  const compact = /^### 下载安装（[^）]*）\n\n[\s\S]*?(?=\n\n(?:完整变更见|## |### ))/m;
   if (compact.test(src)) {
     const next = src.replace(compact, renderDownloadSectionCompact(version, repoSlug).trimEnd());
     return next.replace(
-      /(<a href="https:\/\/github\.com\/[^"]+\/releases\/tag\/)v\d+\.\d+\.\d+("><strong>下载 macOS 版 )v\d+\.\d+\.\d+(<\/strong><\/a>)/,
+      /(<a href="https:\/\/github\.com\/[^"]+\/releases\/tag\/)v\d+\.\d+\.\d+("><strong>下载[^<]*? )v\d+\.\d+\.\d+(<\/strong><\/a>)/,
       `$1v${version}$2v${version}$3`,
     );
   }

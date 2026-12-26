@@ -6,10 +6,10 @@ export const CLIENT_DOWNLOAD_URL = 'https://github.com/iamnowhere001/note/releas
 
 export const PLATFORM_COPY = {
   clientGroup: '桌面客户端',
-  aboutClientTitle: '下载 macOS 客户端',
-  aboutClientDesc: '独立桌面应用，离线可用；目前提供 macOS（Apple Silicon）版。',
+  aboutClientTitle: '下载桌面客户端',
+  aboutClientDesc: '独立桌面应用，离线可用；支持 macOS（Apple Silicon）与 Windows（x64，Windows 10 及以上），Windows 包未签名，首次运行按 SmartScreen 提示放行。',
   aboutClientAction: '前往下载',
-  scWebGlobalHint: '网页版的快捷键只在当前页面生效；桌面客户端额外支持系统级快捷记录与语音便签。',
+  scWebGlobalHint: '网页版的快捷键只在当前页面生效；桌面客户端额外支持系统级快捷记录（macOS 另支持语音便签）。',
   proxyDescWeb: '网页版沿用浏览器与系统的代理设置；应用不单独保存代理地址。',
   proxyDescDesktop: '桌面端沿用系统网络代理设置；应用不单独保存代理地址。',
   storageUsageHintDesktop: '笔记保存在客户端本机数据库里；这里的估算只包含图片缓存与离线资源，仅供参考。',
