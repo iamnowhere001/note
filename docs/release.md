@@ -101,13 +101,13 @@ Windows 安装包只能在 Windows 上构建（Tauri 不支持从 macOS 交叉�
 
 | 触发 | 行为 |
 |---|---|
-| `workflow_dispatch`（Actions → Windows desktop build → Run workflow） | 构建并上传 workflow artifact（`note-windows-<ref>`：安装包、更新包 `.nsis.zip`、`.sig`、校验和、清单片段）；**不触碰 GitHub Release**；勾选 `upload_to_release` 才上传到已有同名 Release |
+| `workflow_dispatch`（Actions → Windows desktop build → Run workflow） | 构建并上传 workflow artifact（`note-windows-<ref>`：安装包、更新包签名 `.exe.sig`、校验和、清单片段）；**不触碰 GitHub Release**；勾选 `upload_to_release` 才上传到已有同名 Release |
 | `release: published` | macOS `pnpm release` 创建 Release 后自动触发：构建 → 上传 NSIS 安装包 / 更新包 / 签名 / `SHA256SUMS-windows.txt` 到该 Release → 下载已有 `latest.json`、合并 `windows-x86_64` 条目（保留 macOS 条目与 `notes` / `pub_date`）→ 最后覆盖上传 `latest.json` |
 
 产物（Windows 构建机 `target/release/bundle/`，不入库）：
 
 - `nsis/Note_<version>_x64-setup.exe`（NSIS 安装包，`bundle.windows.nsis.installMode = currentUser`：装到用户目录、免管理员权限，应用内更新免 UAC）
-- `nsis/Note_<version>_x64-setup.nsis.zip` 与 `.nsis.zip.sig`（应用内更新包与 minisign 签名；`plugins.updater.windows.installMode = quiet` 静默安装）
+- `nsis/Note_<version>_x64-setup.exe.sig`（Tauri 2 以 NSIS 安装包本身作为应用内更新包，签名为 minisign `.exe.sig`；`plugins.updater.windows.installMode = quiet` 静默安装）
 - `windows/SHA256SUMS-windows.txt`（安装包 / 更新包 / 签名的 SHA-256）
 - `windows/latest-windows.json`（Windows 更新清单片段，`platforms.windows-x86_64`）
 

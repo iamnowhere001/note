@@ -18,7 +18,8 @@ function escapeRegExp(s) {
 /**
  * 从 `bundle/nsis` 的文件名列表里按版本号挑出 Windows 产物：
  *   - 安装包：`Note_<version>_<arch>-setup.exe`
- *   - 更新包：`Note_<version>_<arch>-setup.nsis.zip`（兼容不带 `.nsis` 的命名）
+ *   - 更新包：Tauri 2 真实输出以安装包本身作为 NSIS 更新包（签名为 `-setup.exe.sig`）；
+ *     若未来/旧版产物提供 `-setup.nsis.zip`，则优先使用 zip
  *   - 签名：`<更新包>.sig`
  * 找不到的字段返回 null，由调用方汇总报错。
  */
@@ -29,7 +30,8 @@ export function pickWindowsArtifacts(fileNames, version) {
   const installerRe = new RegExp(`^Note_${v}_.+-setup\\.exe$`);
   const updaterRe = new RegExp(`^Note_${v}_.+-setup\\.(?:nsis\\.)?zip$`);
   const installer = names.find((n) => installerRe.test(n)) ?? null;
-  const updater = names.find((n) => updaterRe.test(n)) ?? null;
+  const zip = names.find((n) => updaterRe.test(n)) ?? null;
+  const updater = zip ?? installer;
   const signature = updater && names.includes(`${updater}.sig`) ? `${updater}.sig` : null;
   return { installer, updater, signature };
 }
@@ -38,8 +40,8 @@ export function pickWindowsArtifacts(fileNames, version) {
 export function missingWindowsArtifacts(picked) {
   const missing = [];
   if (!picked?.installer) missing.push('安装包（Note_<version>_<arch>-setup.exe）');
-  if (!picked?.updater) missing.push('更新包（Note_<version>_<arch>-setup.nsis.zip）');
-  if (!picked?.signature) missing.push('更新包签名（<更新包>.sig）');
+  if (!picked?.updater) missing.push('更新包（Note_<version>_<arch>-setup.exe 或 -setup.nsis.zip）');
+  if (!picked?.signature) missing.push('更新包签名（<更新包>.sig，Tauri 2 为 -setup.exe.sig）');
   return missing;
 }
 

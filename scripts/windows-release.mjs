@@ -90,7 +90,7 @@ function prepare({ bundleDir, version, outDir, pubDate, repoSlug, quiet = false 
   const out = outDir ?? join(bundleDir, 'windows');
   const nsisDir = join(bundleDir, 'nsis');
   if (dryRun) {
-    log(`[prepare][dry-run] 将检查 ${rel(nsisDir)} 下的 Note_${version}_*-setup.exe / *.nsis.zip / *.sig`);
+    log(`[prepare][dry-run] 将检查 ${rel(nsisDir)} 下的 Note_${version}_*-setup.exe 与 *.sig（或 *.nsis.zip + *.sig）`);
     log(`[prepare][dry-run] 将写入 ${rel(out)}/${WINDOWS_SUMS_NAME} 与 ${WINDOWS_FRAGMENT_NAME}（${WINDOWS_PLATFORM_KEY}）`);
     return null;
   }
@@ -98,7 +98,8 @@ function prepare({ bundleDir, version, outDir, pubDate, repoSlug, quiet = false 
   const signature = readFileSync(artifacts.signature, 'utf8').trim();
   if (!signature) fail(`更新包签名为空：${artifacts.signature}`);
   mkdirSync(out, { recursive: true });
-  const sums = [artifacts.installer, artifacts.updater, artifacts.signature]
+  const sumFiles = [...new Set([artifacts.installer, artifacts.updater, artifacts.signature])];
+  const sums = sumFiles
     .map((path) => `${sha256File(path)}  ${relative(artifacts.nsisDir, path)}`)
     .join('\n');
   const sumsPath = join(out, WINDOWS_SUMS_NAME);
@@ -164,8 +165,8 @@ function publish({ bundleDir, version, planOnly = false }) {
   if (dryRun || planOnly) {
     const expected = {
       installer: `Note_${version}_<arch>-setup.exe`,
-      updater: `Note_${version}_<arch>-setup.nsis.zip`,
-      signature: `Note_${version}_<arch>-setup.nsis.zip.sig`,
+      updater: `Note_${version}_<arch>-setup.exe`,
+      signature: `Note_${version}_<arch>-setup.exe.sig`,
     };
     if (existsSync(nsisDir)) {
       const picked = pickWindowsArtifacts(readdirSync(nsisDir), version);
@@ -177,7 +178,8 @@ function publish({ bundleDir, version, planOnly = false }) {
     log(`[publish${planOnly ? '' : ' · dry-run'}] Release ${tag}（${repoSlug}）：`);
     log(`  $ gh release download ${tag} --repo ${repoSlug} --pattern latest.json --dir <tmp>（已有清单必须与 v${version} 同版本）`);
     log(`  node scripts/windows-release.mjs merge --existing <tmp>/latest.json --fragment ${rel(fragmentPath)} --out <tmp>/upload/latest.json`);
-    log(`  $ gh release upload ${tag} --repo ${repoSlug} --clobber ${p(expected.installer)} ${p(expected.updater)} ${p(expected.signature)} ${rel(sumsPath)}`);
+    const planFiles = [...new Set([expected.installer, expected.updater, expected.signature])].map(p).join(' ');
+    log(`  $ gh release upload ${tag} --repo ${repoSlug} --clobber ${planFiles} ${rel(sumsPath)}`);
     log(`  $ gh release upload ${tag} --repo ${repoSlug} --clobber <tmp>/upload/latest.json（最后上传，避免清单先于产物可见）`);
     return null;
   }
@@ -217,7 +219,8 @@ function publish({ bundleDir, version, planOnly = false }) {
     const mergedPath = join(uploadDir, 'latest.json');
     writeFileSync(mergedPath, `${JSON.stringify(merged, null, 2)}\n`);
     log('上传 Windows 产物到 GitHub Release…');
-    const up1 = gh(['release', 'upload', tag, '--repo', repoSlug, '--clobber', artifacts.installer, artifacts.updater, artifacts.signature, sumsPath]);
+    const uploadFiles = [...new Set([artifacts.installer, artifacts.updater, artifacts.signature, sumsPath])];
+    const up1 = gh(['release', 'upload', tag, '--repo', repoSlug, '--clobber', ...uploadFiles]);
     if (up1.status !== 0) fail(`上传 Windows 产物失败：${(up1.stderr || up1.stdout).trim().slice(0, 400)}`);
     const up2 = gh(['release', 'upload', tag, '--repo', repoSlug, '--clobber', mergedPath]);
     if (up2.status !== 0) fail(`上传合并后的 latest.json 失败：${(up2.stderr || up2.stdout).trim().slice(0, 400)}`);

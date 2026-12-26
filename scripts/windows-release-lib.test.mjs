@@ -30,6 +30,16 @@ test('按版本挑选 Windows 安装包、更新包与签名，忽略其它版�
   assert.deepEqual(missingWindowsArtifacts(picked), []);
 });
 
+test('Tauri 2 真实产物：安装包本身作为更新包，签名为 -setup.exe.sig', () => {
+  const picked = pickWindowsArtifacts(['Note_0.2.0_x64-setup.exe', 'Note_0.2.0_x64-setup.exe.sig'], V);
+  assert.deepEqual(picked, {
+    installer: 'Note_0.2.0_x64-setup.exe',
+    updater: 'Note_0.2.0_x64-setup.exe',
+    signature: 'Note_0.2.0_x64-setup.exe.sig',
+  });
+  assert.deepEqual(missingWindowsArtifacts(picked), []);
+});
+
 test('缺件时逐项报出缺失的 Windows 产物', () => {
   const picked = pickWindowsArtifacts(['Note_0.2.0_x64-setup.exe', 'Note_0.2.0_x64-setup.nsis.zip'], V);
   assert.equal(picked.signature, null);

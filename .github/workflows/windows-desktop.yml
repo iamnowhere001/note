@@ -92,8 +92,8 @@ jobs:
           if-no-files-found: error
           path: |
             target/release/bundle/nsis/*.exe
+            target/release/bundle/nsis/*.sig
             target/release/bundle/nsis/*.zip
-            target/release/bundle/nsis/*.zip.sig
             target/release/bundle/windows/SHA256SUMS-windows.txt
             target/release/bundle/windows/latest-windows.json
 
