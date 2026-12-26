@@ -26,6 +26,7 @@ import {
 } from '../domain/ai/llm.ts';
 import { chatCompletionsUrl, normalizeLlmConfig, validateLlmConfig, type LlmConfig } from '../domain/ai/llmConfig.ts';
 import { elapsedSince, makeRunMeta, monotonicMs, promptCharsOf, type LlmRunResult } from '../domain/ai/runMeta.ts';
+import { recordLlmUsage } from '../domain/ai/usageLedger.ts';
 import { isLlmTaskId, llmTaskSpec, type LlmTaskId, type LlmTaskInput, type LlmTaskValue } from '../domain/ai/taskRegistry.ts';
 
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
@@ -191,7 +192,13 @@ export async function runLlmTask<K extends LlmTaskId>(
   );
   const elapsedMs = elapsedSince(started);
   const base = { model: res.ok ? res.model : null, elapsedMs, promptChars };
-  if (!res.ok) return failedRun(taskId, res.code, base);
+  if (!res.ok) {
+    // 配置不完整 / 不可用不记用量；真实发出的请求（含失败响应）记 1 次
+    if (res.code !== 'config' && res.code !== 'off') recordLlmUsage({ taskId, debug, usage: undefined });
+    return failedRun(taskId, res.code, base);
+  }
+  // 每次非缓存运行（含调试）都计入本机用量；没有 usage 只记次数不估算 tokens
+  recordLlmUsage({ taskId, debug, usage: res.usage });
 
   const parsed = spec.parse(res.text, res.model, input);
   if (parsed.status === 'silence') {

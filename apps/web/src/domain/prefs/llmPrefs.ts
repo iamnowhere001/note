@@ -8,12 +8,21 @@ const PROVIDER_KEY = 'note.llm.provider';
 const BASE_URL_KEY = 'note.llm.baseUrl';
 const MODEL_KEY = 'note.llm.model';
 const API_KEY_KEY = 'note.llm.apiKey';
+const TEST_STATUS_KEY = 'note.llm.lastTest';
 
 export type LlmStorage = PrefStorage;
 
 export interface LlmPrefs {
   enabled: boolean;
   config: LlmConfig;
+}
+
+/** 最近一次「测试连接」结果（只存本机，配置一改即失效） */
+export interface LlmTestStatus {
+  ok: boolean;
+  elapsedMs: number;
+  model: string;
+  at: number;
 }
 
 const channel = createPrefChannel();
@@ -50,6 +59,7 @@ export function writeLlmConfig(config: LlmConfig, storage: LlmStorage | null = d
     storage?.setItem?.(BASE_URL_KEY, normalized.baseUrl);
     storage?.setItem?.(MODEL_KEY, normalized.model);
     storage?.setItem?.(API_KEY_KEY, normalized.apiKey);
+    storage?.removeItem?.(TEST_STATUS_KEY);
   } catch {
     // 存储不可用时忽略写入
   }
@@ -64,6 +74,7 @@ export function clearLlmConfig(storage: LlmStorage | null = defaultPrefStorage()
     storage?.removeItem?.(BASE_URL_KEY);
     storage?.removeItem?.(MODEL_KEY);
     storage?.removeItem?.(API_KEY_KEY);
+    storage?.removeItem?.(TEST_STATUS_KEY);
   } catch {
     // 存储不可用时保持原状
   }
@@ -79,6 +90,33 @@ export function readActiveLlmConfig(storage: LlmStorage | null = defaultPrefStor
   if (!readLlmEnabled(storage)) return null;
   const config = readLlmConfig(storage);
   return validateLlmConfig(config).ok ? config : null;
+}
+
+export function readLlmTestStatus(storage: LlmStorage | null = defaultPrefStorage()): LlmTestStatus | null {
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(TEST_STATUS_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    const rec = parsed as Record<string, unknown>;
+    if (typeof rec.ok !== 'boolean' || typeof rec.elapsedMs !== 'number' || !Number.isFinite(rec.elapsedMs) || rec.elapsedMs < 0) return null;
+    if (typeof rec.model !== 'string' || typeof rec.at !== 'number' || !Number.isFinite(rec.at)) return null;
+    return { ok: rec.ok, elapsedMs: Math.round(rec.elapsedMs), model: rec.model, at: rec.at };
+  } catch {
+    return null;
+  }
+}
+
+export function writeLlmTestStatus(status: LlmTestStatus, storage: LlmStorage | null = defaultPrefStorage()): void {
+  try {
+    storage?.setItem?.(
+      TEST_STATUS_KEY,
+      JSON.stringify({ ok: status.ok, elapsedMs: Math.max(0, Math.round(status.elapsedMs)), model: status.model, at: status.at }),
+    );
+  } catch {
+    // 存储不可用时仅本次会话生效
+  }
 }
 
 /** 订阅大模型配置变化（设置页、漫步与地图入口即时响应开关） */

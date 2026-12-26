@@ -1,0 +1,134 @@
+/** 设置 › 智能 · 功能开关与缓存用量文案（M104-04）：配置摘要、任务开关、缓存分类、用量账本与格式化 */
+import type { LlmTaskDisplayId } from './llmTaskCopy.ts';
+import { llmElapsedText } from './llmPlaygroundCopy.ts';
+
+export const LLM_CONTROL_COPY = {
+  editConfig: '修改配置',
+  collapseConfig: '收起配置',
+  summaryLabel: '当前配置',
+  summaryKeyPrefix: '密钥 ',
+  summaryDot: ' · ',
+  testNever: '尚未测试连接',
+  testFailed: '上次连接失败',
+  testOkPrefix: '连接正常',
+  testOkSep: ' · ',
+  featureGroup: '大模型功能',
+  featureGroupHint: '关掉某一项只隐藏它的入口，缓存保留。',
+  featureClosedTag: '已关闭',
+  cacheGroup: '缓存与用量',
+  cacheTitle: '本机缓存',
+  cacheClearAll: '全部清除',
+  cacheClear: '清除',
+  cacheEmpty: '没有可清除的大模型缓存。',
+  cacheCountPrefix: '共 ',
+  cacheCountMid: ' 条 · ',
+  cacheRuleTail: '；正文改了即失效，最多 100 条。',
+  usageTitle: '本月用量',
+  usageBadge: '只在这台设备',
+  usageReset: '重置',
+  usageEmpty: '还没有用量记录。',
+  usageFoot: '用量只是本机记账（服务商返回 token 数时才有明细）：不上传、不进同步与备份。',
+  usageTokensMissing: 'tokens 未提供',
+  usageMissingTail: '次未返回 tokens',
+  timesSuffix: ' 次',
+  tokensSuffix: ' tokens',
+  usageResetDone: '已重置本月用量。',
+  cacheClearedAll: (count: number) => `已清除 ${count} 条大模型缓存。`,
+  cacheClearedCategory: (label: string, count: number) => `已清除 ${count} 条${label}缓存。`,
+  cacheClearedNone: '没有可清除的大模型缓存。',
+  featureOffNote: '已关闭，缓存保留；重新打开即恢复读取。',
+} as const;
+
+export interface LlmFeatureCopy {
+  name: string;
+  desc: string;
+}
+
+/** 功能开关行：名称与一句说明对齐审定设计稿 v2-02；当前只注册四个任务，后续任务在此补行 */
+export const LLM_FEATURE_COPY: Record<LlmTaskDisplayId, LlmFeatureCopy> = {
+  'annotation.single': { name: '大模型批注', desc: '在这条笔记旁留一条行内批注。' },
+  'annotation.pair': { name: '对读批注', desc: '把两条笔记放在一起，说说它们的异同。' },
+  'annotation.weekly': { name: '周记批注', desc: '每周回顾顶部，给这一周写一段观察。' },
+  'map.insight': { name: '认知地图解读', desc: '读懂地图上的高地与连线，给几行解读。' },
+};
+
+export type LlmCacheCopyId = 'annotation.single' | 'annotation.pair' | 'annotation.weekly' | 'map.insight' | 'legacy';
+
+export const LLM_CACHE_CATEGORY_COPY: Record<LlmCacheCopyId, string> = {
+  'annotation.single': '大模型批注',
+  'annotation.pair': '对读',
+  'annotation.weekly': '周记',
+  'map.insight': '地图',
+  legacy: '旧版漫步',
+};
+
+export const LLM_USAGE_BUCKET_COPY: Record<string, string> = {
+  'annotation.single': '批注',
+  'annotation.pair': '对读',
+  'annotation.weekly': '周记',
+  'map.insight': '地图',
+  debug: '调试',
+};
+
+/** 缓存体积：小于 1 KB 用 B，其余保留一位小数 KB；非数或负数按 0 */
+export function llmSizeText(bytes: number): string {
+  const value = Number.isFinite(bytes) && bytes > 0 ? Math.round(bytes) : 0;
+  if (value < 1024) return `${value} B`;
+  const kb = value / 1024;
+  return `${kb >= 100 ? Math.round(kb) : kb.toFixed(1)} KB`;
+}
+
+/** 缓存卡片副标题：共 N 条 · 约 X KB；正文改了即失效，最多 100 条。 */
+export function llmCacheSubtitle(total: number, bytes: number): string {
+  const C = LLM_CONTROL_COPY;
+  const n = Number.isFinite(total) && total > 0 ? Math.round(total) : 0;
+  return `${C.cacheCountPrefix}${n}${C.cacheCountMid}${llmSizeText(bytes)}${C.cacheRuleTail}`;
+}
+
+/** API Key 掩码：固定八个圆点 + 末四位（不足四位只显示圆点，不泄漏长度） */
+export function llmKeyMask(apiKey: string): string {
+  const trimmed = apiKey.trim();
+  const tail = trimmed.length >= 4 ? trimmed.slice(-4) : '';
+  return `••••••••${tail}`;
+}
+
+export interface LlmConnectionSummaryInput {
+  status: { ok: boolean; elapsedMs: number } | null;
+}
+
+/** 摘要行的连接状态：尚未测试 / 上次失败 / 连接正常 · 耗时 */
+export function llmConnectionText(status: LlmConnectionSummaryInput['status']): string {
+  const C = LLM_CONTROL_COPY;
+  if (!status) return C.testNever;
+  if (!status.ok) return C.testFailed;
+  return `${C.testOkPrefix}${C.testOkSep}${llmElapsedText(status.elapsedMs)}`;
+}
+
+function formatCount(n: number): string {
+  return Math.max(0, Math.round(n)).toLocaleString('en-US');
+}
+
+/** 本月用量大字：N 次 · N tokens；一次都没拿到服务商 usage 时显示「tokens 未提供」而不是 0 */
+export function llmUsageBigText(runs: number, tokens: number, missing: number): string {
+  const C = LLM_CONTROL_COPY;
+  const r = Number.isFinite(runs) && runs > 0 ? Math.round(runs) : 0;
+  const t = Number.isFinite(tokens) && tokens > 0 ? Math.round(tokens) : 0;
+  const m = Number.isFinite(missing) && missing > 0 ? Math.round(missing) : 0;
+  if (r === 0) return `0${C.timesSuffix}${C.summaryDot}0${C.tokensSuffix}`;
+  if (m >= r) return `${r}${C.timesSuffix}${C.summaryDot}${C.usageTokensMissing}`;
+  return `${r}${C.timesSuffix}${C.summaryDot}${formatCount(t)}${C.tokensSuffix}`;
+}
+
+export function llmUsageMissingText(missing: number, runs: number): string | null {
+  if (!Number.isFinite(missing) || missing <= 0 || missing >= runs) return null;
+  return `另有 ${Math.round(missing)} ${LLM_CONTROL_COPY.usageMissingTail}`;
+}
+
+export function llmUsageBucketLabel(bucket: string): string {
+  return LLM_USAGE_BUCKET_COPY[bucket] ?? bucket;
+}
+
+export function llmUsageDistributionText(rows: ReadonlyArray<{ bucket: string; runs: number }>): string | null {
+  if (rows.length === 0) return null;
+  return rows.map((row) => `${llmUsageBucketLabel(row.bucket)} ${row.runs}`).join(' · ');
+}

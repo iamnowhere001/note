@@ -9,6 +9,7 @@ import {
 import type { WeeklyAnnotationInput } from '../domain/ai/weeklyAnnotation.ts';
 import { buildCognitiveMap, type MapNoteInput } from '../domain/map/cognitiveMap.ts';
 import type { LlmTaskId } from '../domain/ai/taskRegistry.ts';
+import { readUsageLedger } from '../domain/ai/usageLedger.ts';
 import { requestAnnotation, runLlmTask, type FetchLike } from './llm.ts';
 
 const CONFIG: LlmConfig = {
@@ -66,6 +67,11 @@ const NOTES: MapNoteInput[] = [
   { id: 'a2', content: '#读书 重读笔记：旧笔记愿意回头看才算数。', createdAt: NOW - 9 * DAY, deletedAt: null },
   { id: 'b1', content: '#产品 本地优先意味着点发送就落库。', createdAt: NOW - 3 * DAY, deletedAt: null },
 ];
+
+function storedKeys(): string[] {
+  const s = globalThis.localStorage;
+  return Array.from({ length: s.length }, (_, i) => s.key(i) ?? '');
+}
 
 function memLocalStorage() {
   const data = new Map<string, string>();
@@ -222,7 +228,9 @@ describe('统一大模型任务运行 runLlmTask（M104-02）：注册表调度�
     });
     expect(calls).toHaveLength(1);
     expect(readAnnotationForInput(input)).toEqual(cachedLine);
-    expect(globalThis.localStorage.length).toBe(1);
+    // 调试不写正式缓存，只多出一条本机用量账本
+    expect(storedKeys().filter((key) => key.startsWith('note.annot.'))).toHaveLength(1);
+    expect(storedKeys()).toContain('note.llm.usage.v1');
   });
 
   it('失败、沉默与无效输出都带运行元信息：错误码写进 meta.errorCode，且都不写缓存', async () => {
@@ -256,7 +264,7 @@ describe('统一大模型任务运行 runLlmTask（M104-02）：注册表调度�
       code: 'invalid_output',
       meta: { errorCode: 'invalid_output', replyChars: comment.length },
     });
-    expect(globalThis.localStorage.length).toBe(0);
+    expect(storedKeys()).toEqual(['note.llm.usage.v1']);
   });
 
   it('未知任务 id 不发请求：直接返回带元信息的无效输出', async () => {
@@ -284,5 +292,47 @@ describe('统一大模型任务运行 runLlmTask（M104-02）：注册表调度�
     });
     expect(calls).toHaveLength(1);
     expect(readAnnotationForInput(input)?.text).toBe('新请求得到的这个问题成立吗？');
+  });
+
+  it('每次非缓存运行（含调试、沉默、失败）计入本机用量；缓存命中不重复计', async () => {
+    vi.stubGlobal('localStorage', memLocalStorage());
+    const input = annotationInput();
+    const okFetch = mockFetch(() =>
+      jsonResponse({
+        model: 'ann-model',
+        usage: { prompt_tokens: 40, completion_tokens: 10, total_tokens: 50 },
+        choices: [{ message: { content: '这句反过来也成立吗？' } }],
+      }),
+    );
+    await runLlmTask('annotation.single', input, { config: CONFIG, fetchImpl: okFetch.fetchImpl });
+    expect(readUsageLedger()).toMatchObject({
+      total: { runs: 1, tokens: 50, missing: 0 },
+      tasks: { 'annotation.single': { runs: 1, tokens: 50, missing: 0 } },
+    });
+
+    // 缓存命中不再发请求，也不重复记账
+    await runLlmTask('annotation.single', input, { config: CONFIG, fetchImpl: okFetch.fetchImpl });
+    expect(readUsageLedger().total.runs).toBe(1);
+    expect(okFetch.calls).toHaveLength(1);
+
+    // 调试运行不写缓存，但计入调试桶
+    const debugFetch = mockFetch(() =>
+      jsonResponse({ model: 'ann-model', usage: { total_tokens: 7 }, choices: [{ message: { content: '再问一句成立吗？' } }] }),
+    );
+    await runLlmTask('annotation.single', input, { config: CONFIG, debug: true, fetchImpl: debugFetch.fetchImpl });
+    expect(readUsageLedger().tasks.debug).toEqual({ runs: 1, tokens: 7, missing: 0 });
+
+    // 沉默也记一次；无 usage 计 missing
+    const silenceFetch = mockFetch(() =>
+      jsonResponse({ model: 'ann-model', choices: [{ message: { content: '沉默' } }] }),
+    );
+    await runLlmTask('annotation.single', input, { config: CONFIG, debug: true, fetchImpl: silenceFetch.fetchImpl });
+    expect(readUsageLedger().tasks.debug).toEqual({ runs: 2, tokens: 7, missing: 1 });
+
+    // 真实发出但失败的请求也记次数，不累加 tokens
+    const failFetch = mockFetch(() => jsonResponse({ error: { message: 'boom' } }, 500));
+    const failed = await runLlmTask('annotation.single', input, { config: CONFIG, debug: true, fetchImpl: failFetch.fetchImpl });
+    expect(failed.ok).toBe(false);
+    expect(readUsageLedger().tasks.debug).toEqual({ runs: 3, tokens: 7, missing: 2 });
   });
 });

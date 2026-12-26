@@ -28,7 +28,7 @@ import { readReviewPrefs, withScopeTag, writeReviewPrefs } from '../domain/revie
 import { richToPlain } from '../domain/rich/richText.ts';
 import { downloadBytes } from '../domain/transfer/download.ts';
 import { startWalkFromNote } from '../domain/walk/walkSession.ts';
-import { useLlmReady } from '../hooks/useLlm.ts';
+import { useLlmTaskReady } from '../hooks/useLlm.ts';
 import { RECALL_KICKERS } from '../design/viewLazyCopy.ts';
 import '../styles/map.css';
 import '../styles/page.css';
@@ -59,7 +59,7 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const askSeq = useRef(0);
-  const llmReady = useLlmReady();
+  const llmReady = useLlmTaskReady('map.insight');
   useEffect(() => {
     // 地图重算后作废仍在途的大模型请求，避免旧解读落到新地形上
     askSeq.current += 1;

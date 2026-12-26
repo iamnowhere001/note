@@ -17,7 +17,7 @@ import {
   type WeeklyAnnotationInput,
 } from '../../domain/ai/weeklyAnnotation.ts';
 import { useAnnotationRequest } from '../../hooks/useAnnotationRequest.ts';
-import { useLlmReady } from '../../hooks/useLlm.ts';
+import { useLlmTaskReady } from '../../hooks/useLlm.ts';
 import { annotPreviewTitle, annotWeeklyPreviewBody } from '../../design/annotationCopy.ts';
 import { COPY } from '../../design/copy.ts';
 import { llmProviderPreset } from '../../design/llmCopy.ts';
@@ -30,7 +30,7 @@ export interface WeeklyAnnotationProps {
 }
 
 export function WeeklyAnnotation({ input, className = '' }: WeeklyAnnotationProps) {
-  const llmReady = useLlmReady();
+  const llmReady = useLlmTaskReady('annotation.weekly');
   const stageKey = weeklyAnnotationCacheKey(input);
   const [openKey, setOpenKey] = useState<string | null>(null);
 

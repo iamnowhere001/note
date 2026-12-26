@@ -5,9 +5,11 @@ import {
   readLlmConfig,
   readLlmEnabled,
   readLlmPrefs,
+  readLlmTestStatus,
   subscribeLlmPrefs,
   writeLlmConfig,
   writeLlmEnabled,
+  writeLlmTestStatus,
   type LlmStorage,
 } from './llmPrefs.ts';
 
@@ -91,5 +93,23 @@ describe('大模型配置设备本地存储：默认关闭、可读回、异常�
     off();
     writeLlmEnabled(false, memStorage());
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('最近连接状态只存本机、可读回；改配置或清配置即失效；坏值回退 null', () => {
+    const s = memStorage();
+    expect(readLlmTestStatus(s)).toBeNull();
+    writeLlmTestStatus({ ok: true, elapsedMs: 1234.6, model: 'mock-model', at: 1700000000000 }, s);
+    expect(s.data.get('note.llm.lastTest')).toContain('mock-model');
+    expect(readLlmTestStatus(s)).toEqual({ ok: true, elapsedMs: 1235, model: 'mock-model', at: 1700000000000 });
+    expect(readLlmTestStatus(memStorage({ 'note.llm.lastTest': '{bad' }))).toBeNull();
+    expect(readLlmTestStatus(memStorage({ 'note.llm.lastTest': '{"ok":true,"elapsedMs":-1,"model":"m","at":1}' }))).toBeNull();
+    expect(readLlmTestStatus(memStorage({ 'note.llm.lastTest': '{"ok":"yes","elapsedMs":1,"model":"m","at":1}' }))).toBeNull();
+
+    writeLlmConfig(VALID, s);
+    expect(readLlmTestStatus(s)).toBeNull();
+    writeLlmTestStatus({ ok: false, elapsedMs: 20, model: '', at: 2 }, s);
+    expect(readLlmTestStatus(s)).toEqual({ ok: false, elapsedMs: 20, model: '', at: 2 });
+    clearLlmConfig(s);
+    expect(readLlmTestStatus(s)).toBeNull();
   });
 });

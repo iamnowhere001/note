@@ -14,7 +14,7 @@ import {
 import { pickReviewIds } from '../domain/review/reviewRhythm.ts';
 import { buildReviewReply, reviewEmptyInfo, summarizeReview } from '../domain/review/reviewSession.ts';
 import { readAnnotationQuestions } from '../domain/ai/annotation.ts';
-import { readLlmEnabled } from '../domain/prefs/llmPrefs.ts';
+import { useLlmTaskReady } from '../hooks/useLlm.ts';
 import {
   annotationQuestions,
   markQuestionAnswered,
@@ -100,7 +100,7 @@ export function ReviewView({ notes, now, userKey, onLocate, onCreate, ...actions
   }, [chosenKey]);
 
   // 问句台账（R8）：卡内问句始终收；模型批注一问只在总开关开启时读，关掉后不读不显示
-  const llmEnabled = readLlmEnabled();
+  const llmEnabled = useLlmTaskReady('annotation.single');
   useEffect(() => {
     // 问句扫描按笔记快照缓存：重复进入回顾页不再逐条重扫（取副本，下面还会拼批注问句）
     const incoming = [...memoByNotes(notes, 'questions', () => memoQuestions(notes))];

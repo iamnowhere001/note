@@ -5,7 +5,7 @@ import { annotPairWith } from '../design/annotationCopy.ts';
 import { isAnnotationEligible, type AnnotationInput } from '../domain/ai/annotation.ts';
 import { splitCardTags, type NoteView } from '../domain/notes/view.ts';
 import { findRelatedMatches } from '../domain/notes/related.ts';
-import { useLlmReady } from '../hooks/useLlm.ts';
+import { useLlmTaskReady } from '../hooks/useLlm.ts';
 import { DialogShell } from '../components/ui/DialogShell.tsx';
 import { MemoCard } from '../components/notes/MemoCard.tsx';
 import { IconArrowLeft, IconArrowRight, IconSpark } from '../components/icons/Icon.tsx';
@@ -63,7 +63,7 @@ export function RelatedDialog({ noteId, notes, now, actions, paused = false, onC
   }, []);
 
   const narrow = useNarrow();
-  const llmReady = useLlmReady();
+  const llmReady = useLlmTaskReady('annotation.pair');
   const [currentId, setCurrentId] = useState(noteId);
   const [stack, setStack] = useState<string[]>([]);
   const [pane, setPane] = useState<'current' | 'related'>('current');

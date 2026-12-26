@@ -5,7 +5,7 @@
  */
 import { COPY } from '../../design/copy.ts';
 import { isAnnotationEligible, readAnnotation } from '../../domain/ai/annotation.ts';
-import { useLlmReady } from '../../hooks/useLlm.ts';
+import { useLlmTaskReady } from '../../hooks/useLlm.ts';
 import { IconSparkles } from '../icons/Icon.tsx';
 
 interface Props {
@@ -15,7 +15,7 @@ interface Props {
 }
 
 export function AnnotationMenuItem({ noteId, content, onPick }: Props) {
-  const llmReady = useLlmReady();
+  const llmReady = useLlmTaskReady('annotation.single');
   if (!llmReady || !isAnnotationEligible(content)) return null;
   const cached = readAnnotation(noteId, content) !== null;
   return (

@@ -40,7 +40,7 @@ export const LLM_PLAYGROUND_COPY = {
   playMineSelectLabel: '我的笔记',
   playMineEmpty: '还没有笔记。可以先切到「示例」或「自己写」。',
   playContextPairPrefix: '对读：',
-  playFootHint: '调试不写正式缓存，也不改动你的笔记；耗时与 tokens 只在这次运行里显示。',
+  playFootHint: '调试不写正式缓存，也不改动你的笔记；这次运行照常计入本机用量。',
   playParamsToggle: '本次参数（不改正式配置）',
   playParamsCollapse: '收起本次参数',
   playParamsNote: '只对这次运行生效，不会写回大模型配置。',

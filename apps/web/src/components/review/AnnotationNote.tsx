@@ -1,7 +1,7 @@
 /**
  * 页边朱批：批注共享组件（ADR-0033 / M54-02）。
  * - 同一位置兼容「本机提示」与「大模型批注」：有批注且未切回本机时显示批注，可随时看本机提示/回到批注。
- * - 关闭总开关（useLlmReady 为假）时不读缓存、不显示任何大模型批注（修 G1）。
+ * - 关闭总开关或该项功能开关（useLlmTaskReady 为假）时不读缓存、不显示任何大模型批注（修 G1）。
  * - 首次点击先出「发送预览」（每设备一次）；沉默不报错；失败行内提示 + 再试一次；无成功 Toast。
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -12,6 +12,7 @@ import {
   annotationNoticeSeen,
   annotationSendSummary,
   isAnnotationInputEligible,
+  isPairAnnotationInput,
   markAnnotationNoticeSeen,
   readAnnotationForInput,
   removeAnnotationForInput,
@@ -19,7 +20,7 @@ import {
 } from '../../domain/ai/annotation.ts';
 import type { GuideLine } from '../../domain/walk/guide.ts';
 import { useAnnotationRequest } from '../../hooks/useAnnotationRequest.ts';
-import { useLlmReady } from '../../hooks/useLlm.ts';
+import { useLlmTaskReady } from '../../hooks/useLlm.ts';
 import {
   annotAboutMeta,
   annotPreviewBody,
@@ -50,7 +51,7 @@ export interface AnnotationNoteProps {
 }
 
 export function AnnotationNote({ input, localLines = [], label, className = '', now, autoAsk = false, onCollapse }: AnnotationNoteProps) {
-  const llmReady = useLlmReady();
+  const llmReady = useLlmTaskReady(isPairAnnotationInput(input) ? 'annotation.pair' : 'annotation.single');
   const stageKey = annotationKeyFor(input);
   const canAsk = llmReady && isAnnotationInputEligible(input);
   const rootRef = useRef<HTMLElement>(null);

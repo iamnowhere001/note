@@ -6,7 +6,7 @@
 import { lazy, Suspense, useEffect, useState, type TouchEvent } from 'react';
 import { COPY } from '../../design/copy.ts';
 import { isAnnotationInputEligible, readAnnotationForInput, type AnnotationInput } from '../../domain/ai/annotation.ts';
-import { useLlmReady } from '../../hooks/useLlm.ts';
+import { useLlmTaskReady } from '../../hooks/useLlm.ts';
 
 const AnnotationNoteLazy = lazy(() => import('./AnnotationNote.tsx').then((m) => ({ default: m.AnnotationNote })));
 
@@ -18,7 +18,7 @@ export interface AnnotationEntryProps {
 }
 
 export function AnnotationEntry({ input, now, className = '' }: AnnotationEntryProps) {
-  const llmReady = useLlmReady();
+  const llmReady = useLlmTaskReady('annotation.single');
   const stageKey = `${input.noteId}:${input.content}`;
   const [openKey, setOpenKey] = useState<string | null>(null);
 
