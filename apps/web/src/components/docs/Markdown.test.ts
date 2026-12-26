@@ -127,6 +127,28 @@ describe('行内渲染与安全边界', () => {
     expect(html).toContain('<br/>');
   });
 
+  it('中文标点紧贴强调符号时仍识别为加粗/斜体（与编辑器 cjk-friendly 规则一致）', () => {
+    const sentence = render('**真正的君子，不是秩序的服从者，而是秩序的输出者。**先修炼自己的德行');
+    expect(sentence).toContain('<strong>真正的君子，不是秩序的服从者，而是秩序的输出者。</strong>先修炼自己的德行');
+    expect(sentence).not.toContain('**');
+    const brackets = render('中文**「引号」**后文');
+    expect(brackets).toContain('<p>中文<strong>「引号」</strong>后文</p>');
+    const emphasis = render('*斜体。*后文');
+    expect(emphasis).toContain('<em>斜体。</em>后文');
+    const parsed = parseDoc('# **标题。**接正文\n\n**引言。**后文');
+    expect(parsed.toc[0]?.text).toBe('标题。接正文');
+    expect(parsed.plainText).toContain('引言。后文');
+    expect(parsed.plainText).not.toContain('**');
+  });
+
+  it('行内代码与代码块里的星号和中文标点保持原样', () => {
+    const inline = render('`**代码。**后`');
+    expect(inline).toContain('<code class="docs-inline-code">**代码。**后</code>');
+    const block = render('```\n**代码。**后\n```\n');
+    expect(block).toContain('**代码。**后');
+    expect(block).not.toContain('<strong>');
+  });
+
   it('图片安全：外链图点击前不生成 <img>；data: 拒绝；附件图片给加载占位', () => {
     const external = render('![风景](https://img.example.com/a.png)');
     expect(external).not.toContain('<img');

@@ -86,6 +86,82 @@ export function plainTextOfTree(tree: MdNode): string {
   return out.join('').replace(/\n+/g, '\n').trim();
 }
 
+/** CJK 标点所在区块（符号与标点、竖排 / 兼容 / 小写变体、全半角形式）；只取其中 P/S 类字符 */
+const CJK_PUNCT_RANGES: ReadonlyArray<readonly [number, number]> = [
+  [0x3000, 0x303f],
+  [0xfe10, 0xfe1f],
+  [0xfe30, 0xfe4f],
+  [0xfe50, 0xfe6f],
+  [0xff00, 0xffef],
+];
+const PUNCT_OR_SYMBOL = /[\p{P}\p{S}]/u;
+
+function isCjkPunctuation(ch: string | undefined): boolean {
+  if (!ch) return false;
+  const code = ch.charCodeAt(0);
+  if (!CJK_PUNCT_RANGES.some(([lo, hi]) => code >= lo && code <= hi)) return false;
+  return PUNCT_OR_SYMBOL.test(ch);
+}
+
+interface MaskedSource {
+  source: string;
+  restore: Map<string, string>;
+}
+
+/**
+ * CommonMark 的强调贴边规则把中文标点当标点，导致 `**……。**后文`、`中文**「引号」**` 不识别为强调；
+ * 解析前把紧贴 `*` 的 CJK 标点换成等长 PUA 占位符，解析后再原样还原（文本与偏移长度不变）。
+ */
+function maskCjkEmphasis(source: string): MaskedSource {
+  if (!source.includes('*')) return { source, restore: new Map() };
+  const targets = new Set<number>();
+  for (const match of source.matchAll(/\*+/g)) {
+    const start = match.index ?? 0;
+    const end = start + match[0].length;
+    if (isCjkPunctuation(source[start - 1])) targets.add(start - 1);
+    if (isCjkPunctuation(source[end])) targets.add(end);
+  }
+  if (targets.size === 0) return { source, restore: new Map() };
+  const taken = new Set(source.match(/[\uE000-\uF8FF]/g) ?? []);
+  const restore = new Map<string, string>();
+  const placeholders = new Map<string, string>();
+  let next = 0xe000;
+  const placeholderOf = (ch: string): string => {
+    const existing = placeholders.get(ch);
+    if (existing) return existing;
+    while (next <= 0xf8ff && taken.has(String.fromCharCode(next))) next++;
+    const placeholder = String.fromCharCode(next++);
+    taken.add(placeholder);
+    placeholders.set(ch, placeholder);
+    restore.set(placeholder, ch);
+    return placeholder;
+  };
+  let out = '';
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i] ?? '';
+    out += targets.has(i) ? placeholderOf(ch) : ch;
+  }
+  return { source: out, restore };
+}
+
+function restoreText(text: string, restore: Map<string, string>): string {
+  return text.replace(/[\uE000-\uF8FF]/g, (ch) => restore.get(ch) ?? ch);
+}
+
+function restoreStrings(value: unknown, restore: Map<string, string>): void {
+  if (Array.isArray(value)) {
+    for (const item of value) restoreStrings(item, restore);
+    return;
+  }
+  if (typeof value !== 'object' || value === null) return;
+  const record = value as Record<string, unknown>;
+  for (const key of Object.keys(record)) {
+    const item = record[key];
+    if (typeof item === 'string') record[key] = restoreText(item, restore);
+    else restoreStrings(item, restore);
+  }
+}
+
 /** 兼容旧写法 `@[摘要](note:<id>)`：按行改写成标准链接；代码围栏内原样保留 */
 export function normalizeLegacyNoteRefs(source: string): string {
   // 绝大多数文档不含旧引用语法：整篇仍逐行扫描没有意义，直接原样返回
@@ -131,8 +207,10 @@ export function parseDocCached(docId: string, source: string): ParsedDoc {
 }
 
 export function parseDoc(source: string): ParsedDoc {
-  const raw = processor.runSync(processor.parse(normalizeLegacyNoteRefs(source))) as unknown;
+  const masked = maskCjkEmphasis(normalizeLegacyNoteRefs(source));
+  const raw = processor.runSync(processor.parse(masked.source)) as unknown;
   if (!isNode(raw)) throw new Error('markdown parse failed');
+  if (masked.restore.size > 0) restoreStrings(raw, masked.restore);
   const tree = raw;
   const slug = createSlugger();
   const headingIds = new Map<MdNode, string>();

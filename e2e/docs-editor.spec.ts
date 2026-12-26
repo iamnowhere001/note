@@ -371,4 +371,36 @@ test.describe('文档编辑器（M68-02）', () => {
     await expect(page.locator('.docs-paper .docs-table')).toHaveCount(1);
     await expect(page.locator('.docs-paper .docs-table th')).toHaveCount(3);
   });
+
+  test('紧贴中文标点的加粗 Markdown 在编辑器解析为加粗，回写保留原写法并在阅读态生效', async ({ page }) => {
+    await waitReady(page);
+    await openNewDoc(page, '标点加粗');
+    await page.getByRole('button', { name: DOCS_COPY.docsEdit, exact: true }).click();
+    await page.getByRole('button', { name: DOCS_COPY.docsSourceMode, exact: true }).click();
+    const cm = page.locator('.cm-content');
+    await expect(cm).toBeVisible();
+    await cm.click();
+    const sentence = '**真正的君子，不是秩序的服从者，而是秩序的输出者。**先修炼自己的德行';
+    await page.keyboard.type(sentence);
+    await page.waitForTimeout(700);
+
+    await page.getByRole('button', { name: DOCS_COPY.docsWysiwygMode, exact: true }).click();
+    const strong = page.locator('.ProseMirror strong');
+    await expect(strong).toHaveCount(1);
+    await expect(strong).toContainText('而是秩序的输出者。');
+
+    await page.getByRole('button', { name: DOCS_COPY.docsSourceMode, exact: true }).click();
+    await expect(page.locator('.cm-content')).toContainText(sentence);
+
+    await page.getByRole('button', { name: DOCS_COPY.docsWysiwygMode, exact: true }).click();
+    await page.waitForTimeout(700);
+    await page.keyboard.press('Meta+Enter');
+    await expect(page.locator('[data-docs-editor]')).toHaveCount(0);
+    await expect(page.locator('.docs-paper strong')).toHaveCount(1);
+    await expect(page.locator('.docs-paper strong')).toContainText('而是秩序的输出者。');
+
+    await page.reload();
+    await expect(page.locator('.docs-paper strong')).toHaveCount(1);
+    await expect(page.locator('.docs-paper strong')).toContainText('而是秩序的输出者。');
+  });
 });

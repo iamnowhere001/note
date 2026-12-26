@@ -13,7 +13,8 @@ import {
   nodeViewCtx,
   prosePluginsCtx,
 } from '@milkdown/kit/core';
-import { commonmark, setLinkCommand, removeLinkCommand } from '@milkdown/kit/preset/commonmark';
+import { commonmark, remarkCjkFriendlyPlugin, setLinkCommand, removeLinkCommand } from '@milkdown/kit/preset/commonmark';
+import { remarkCjkNodeGuardPlugin } from './cjkMarkdown.ts';
 import { gfm, taskCheckboxPlugin } from '@milkdown/kit/preset/gfm';
 import { history } from '@milkdown/kit/plugin/history';
 import { listener, listenerCtx, listenerConfigCtx } from '@milkdown/kit/plugin/listener';
@@ -167,6 +168,8 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
     const editor = Editor.make()
       .use(commonmark)
       .use(gfm)
+      .use(remarkCjkFriendlyPlugin)
+      .use(remarkCjkNodeGuardPlugin)
       .use(taskCheckboxPlugin)
       .use(history)
       .use(listener)
