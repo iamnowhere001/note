@@ -22,7 +22,8 @@ enum Job {
         reply: Sender<Result<SnapshotData, String>>,
     },
     Exec {
-        op: StoreOp,
+        // StoreOp 体积较大（clippy::large_enum_variant）：装箱后通道消息更小
+        op: Box<StoreOp>,
         reply: Sender<ExecResponse>,
     },
     ExecBatch {
@@ -119,7 +120,7 @@ impl DbActor {
 
     fn exec(&self, op: StoreOp) -> ExecResponse {
         let (reply_tx, reply_rx) = mpsc::channel();
-        if self.tx.send(Job::Exec { op, reply: reply_tx }).is_err() {
+        if self.tx.send(Job::Exec { op: Box::new(op), reply: reply_tx }).is_err() {
             return ExecResponse {
                 ok: false,
                 storage_full: false,
@@ -290,7 +291,7 @@ pub fn run() {
                 })
                 .build(),
         )
-        .menu(|handle| menu::build(handle))
+        .menu(menu::build)
         .on_menu_event(|app, event| match event.id().as_ref() {
             menu::MENU_MAIN => quick::show_main(app),
             menu::MENU_CAPTURE => quick::toggle_capture(app),
@@ -317,12 +318,12 @@ pub fn run() {
             quick::hide_capture,
             quick::resize_capture,
             quick::show_main_window,
-            quick::reveal_in_finder,
-            quick::show_notification,
+            quick::system::reveal_in_finder,
+            quick::system::show_notification,
             quick::set_capture_shortcut,
-            quick::read_clipboard_text,
-            quick::set_review_status,
-            quick::dictation_control,
+            quick::system::read_clipboard_text,
+            quick::tray::set_review_status,
+            quick::system::dictation_control,
             update::update_check,
             update::update_download,
             update::update_cancel,

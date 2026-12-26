@@ -16,9 +16,11 @@ import {
 
 const ROOT = process.cwd();
 const SKIP_DIRS = new Set(['node_modules', 'dist', '.turbo', '.wrangler', '.git', 'coverage']);
-const CODE_EXT = new Set(['.ts', '.tsx', '.mjs', '.js']);
+const CODE_EXT = new Set(['.ts', '.tsx', '.mjs', '.js', '.rs']);
 const MAX_LINES = 600;
 const LINE_LIMIT_EXEMPT = /\.(test|spec)\./;
+// Rust 集成测试目录（cargo 的 tests/ 约定）与 TS 的 *.test.ts 一样豁免行数上限
+const isRustTestsDir = (name) => name.endsWith('.rs') && /\/tests?\//.test(name);
 // 棘轮：apps/web 新文件 ≤ 400 行；已超 400 的存量文件登记在 allow 清单里，只许减不许增（收紧见治理方案 T1-6）
 const WEB_SOFT_LIMIT = 400;
 const WEB_LINE_ALLOW = JSON.parse(readFileSync(join(ROOT, 'scripts/verify/line-budget-allow.json'), 'utf8'));
@@ -66,9 +68,9 @@ for (const file of files) {
   const name = rel(file);
   const src = readFileSync(file, 'utf8');
   const isGuardSelf = name.startsWith('scripts/verify/');
-  const isTestFile = /\.(test|spec)\./.test(name) || name.includes('/test/');
+  const isTestFile = /\.(test|spec)\./.test(name) || name.includes('/test/') || isRustTestsDir(name);
   const lines = src.split('\n');
-  if (!LINE_LIMIT_EXEMPT.test(name) && lines.length > MAX_LINES) {
+  if (!LINE_LIMIT_EXEMPT.test(name) && !isRustTestsDir(name) && lines.length > MAX_LINES) {
     fail('FILE_TOO_LONG', name, `${lines.length} 行 > ${MAX_LINES} 行`, `按职责拆分为多个小模块（单文件 ≤ ${MAX_LINES} 行）`);
   }
   if (name.startsWith('apps/web/src/') && !isTestFile && lines.length > WEB_SOFT_LIMIT) {
@@ -91,6 +93,9 @@ for (const file of files) {
   if (/\b(describe|it|test)\.(skip|only)\s*\(/.test(src)) {
     fail('NO_SKIPPED_TEST', name, '出现 skip/only', '删除跳过；未完成用例写 fixme 并附 issue 号');
   }
+  if (ext === '.rs' && /#\[ignore\b/.test(src)) {
+    fail('NO_SKIPPED_TEST', name, '出现 #[ignore]（跳过 Rust 测试）', '删除跳过；未完成用例写 fixme 并附 issue 号');
+  }
   // 调试残留：应用/包生产代码不得留下 console.log/debug/trace 或 debugger（Worker 的 console.error 诊断保留）
   if (!isGuardSelf && !isTestFile && !name.includes('/scripts/') && (name.startsWith('apps/') || name.startsWith('packages/'))) {
     if (/\bconsole\.(log|debug|trace)\s*\(/.test(code)) {
@@ -98,6 +103,12 @@ for (const file of files) {
     }
     if (/\bdebugger\b/.test(code)) {
       fail('NO_DEBUGGER', name, '出现 debugger 语句', '删除调试断点');
+    }
+    if (ext === '.rs' && /\bdbg!\s*\(/.test(code)) {
+      fail('NO_CONSOLE', name, 'Rust 生产代码出现 dbg! 调试输出', '删除调试输出；面向用户的反馈走 copy.ts 文案，服务端异常走 console.error');
+    }
+    if (ext === '.rs' && !name.endsWith('build.rs') && /\b(println|eprintln|print|eprint)!\s*\(/.test(code)) {
+      fail('NO_CONSOLE', name, 'Rust 生产代码出现 println!/eprintln! 调试输出', '删除调试输出（build.rs 的 cargo: 指令除外）');
     }
   }
 
@@ -339,4 +350,4 @@ if (failures.length > 0) {
   console.error(`\nGUARDS_FAILED: 共 ${failures.length} 条红线违规，按上面的「修复」逐条处理。`);
   process.exit(1);
 }
-console.log(`GUARDS_OK: 检查了 ${files.length} 个文件与 ${docCount} 份文档（行数 ≤ ${MAX_LINES}，测试文件豁免、无 any/ts-ignore/skip、无密钥、依赖方向与 Web 分层、组件根目录无平铺、服务端无派生表、无裸色值、样式棘轮无新增（零散 px / !important / 手写 select / 裸控件）、无调试残留、源码无控制字符、文档无断链/孤儿、规格索引行号一致）。`);
+console.log(`GUARDS_OK: 检查了 ${files.length} 个文件与 ${docCount} 份文档（行数 ≤ ${MAX_LINES}，TS/JS/Rust 测试豁免、无 any/ts-ignore/skip（Rust 含 #[ignore]）、无密钥、依赖方向与 Web 分层、组件根目录无平铺、服务端无派生表、无裸色值、样式棘轮无新增（零散 px / !important / 手写 select / 裸控件）、无调试残留（含 Rust dbg!/println!）、源码无控制字符、文档无断链/孤儿、规格索引行号一致）。`);

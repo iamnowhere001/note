@@ -46,9 +46,47 @@ jobs:
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
 
-      # verify = 守卫 + 自部署脚本单测 + check（typecheck/单测）+ test:sync + test:contract（无 cargo 自动跳过 Rust）+ build + verify:budget
+      # verify = 守卫 + 自部署脚本单测 + check（typecheck/单测）+ test:sync + test:contract（无 cargo 自动跳过 Rust，Rust 由 rust job 保证）+ build + verify:budget
       - name: Verify (guards · tests · contract · build · budget)
         run: pnpm verify
+
+  rust:
+    name: rust (clippy · test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # 固定工具链：clippy 新版本会新增 lint，固定版本避免 CI 随机变红
+      - name: Install Rust toolchain (1.100.1 + clippy)
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --component clippy
+          rustup default 1.100.1
+          cargo --version
+
+      # 桌面壳（Tauri 2）在 Linux 上编译需要 webkit2gtk 等系统库；deploy/ 已入库，build.rs 可直接读取
+      - name: Install Tauri Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('packages/local-db/rust/Cargo.lock', 'apps/desktop/src-tauri/Cargo.lock') }}
+          restore-keys: |
+            cargo-${{ runner.os }}-
+
+      - name: Clippy + tests (local-db · desktop)
+        run: |
+          cargo clippy --manifest-path packages/local-db/rust/Cargo.toml --all-targets -- -D warnings
+          cargo test --manifest-path packages/local-db/rust/Cargo.toml
+          cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
+          cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
 
   e2e:
     name: e2e (chromium · axe · visual)

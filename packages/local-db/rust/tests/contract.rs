@@ -827,7 +827,7 @@ fn migration_v8_to_v9_rebuilds_doc_indexes_and_backfills_history_bytes() {
     let bytes: i64 = conn
         .query_row("SELECT bytes FROM doc_history WHERE id = 7", [], |r| r.get(0))
         .unwrap();
-    assert_eq!(bytes, ("标题正文一版本".as_bytes().len()) as i64);
+    assert_eq!(bytes, "标题正文一版本".len() as i64);
     let content: String = conn
         .query_row("SELECT content FROM docs WHERE id = 'd1'", [], |r| r.get(0))
         .unwrap();

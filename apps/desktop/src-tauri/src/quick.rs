@@ -1,24 +1,23 @@
 //! 桌面快捷记录（ADR-0010）：菜单栏托盘、无边框小窗、跨窗口队列与 note:// 深链、系统通知。
 //! 小窗本身不持有本地库：提交文本进入 Rust 队列，由主窗口的 `useCaptureInbox` 排空并写入本地库。
+//! 子模块：`tray`（菜单栏与回顾状态）、`deeplink`（note:// 深链）、`system`（剪贴板/通知/听写/访达）。
 
-use std::path::Path;
+pub mod deeplink;
+pub mod system;
+pub mod tray;
+
+pub use deeplink::register_deep_link;
+pub use tray::build_tray;
+
 use std::str::FromStr;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
-use tauri::image::Image;
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, PhysicalSize, State, WebviewWindow};
-use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
 
 const CAPTURE_LABEL: &str = "capture";
-const TRAY_ID: &str = "note-tray";
-const TRAY_REVIEW_STATUS_ID: &str = "review-status";
-/// 无回顾小标记 / 已回顾（菜单栏标题只显示安静的 ✓，不换图标、不加红点）
-const REVIEW_TITLE_DONE: &str = "✓";
 const MAIN_LABEL: &str = "main";
 const CAPTURE_MARGIN: f64 = 16.0;
 /// 快捷记录小窗宽度与高度范围（逻辑像素）；前端按内容溢出请求高度，Rust 侧夹紧并保持右上角锚点
@@ -65,7 +64,7 @@ impl Default for CaptureShortcutState {
 
 impl CaptureShortcutState {
     pub fn is_current(&self, shortcut: &Shortcut) -> bool {
-        self.current.lock().ok().and_then(|c| c.clone()).as_ref() == Some(shortcut)
+        self.current.lock().ok().and_then(|c| *c).as_ref() == Some(shortcut)
     }
 }
 
@@ -81,7 +80,7 @@ pub fn parse_capture_shortcut(accelerator: &str) -> Result<Shortcut, String> {
 pub fn register_capture_shortcut(app: &AppHandle, accelerator: &str) -> Result<(), String> {
     let shortcut = parse_capture_shortcut(accelerator)?;
     app.global_shortcut()
-        .register(shortcut.clone())
+        .register(shortcut)
         .map_err(|e| e.to_string())?;
     let state = app.state::<CaptureShortcutState>();
     state
@@ -100,19 +99,15 @@ pub fn set_capture_shortcut(
     accelerator: String,
 ) -> Result<(), String> {
     let next = parse_capture_shortcut(&accelerator)?;
-    let prev = state
-        .current
-        .lock()
-        .map_err(|_| "快捷键状态不可用".to_string())?
-        .clone();
+    let prev = *state.current.lock().map_err(|_| "快捷键状态不可用".to_string())?;
     if prev.as_ref() == Some(&next) {
         return Ok(());
     }
     let gs = app.global_shortcut();
     if let Some(old) = &prev {
-        let _ = gs.unregister(old.clone());
+        let _ = gs.unregister(*old);
     }
-    match gs.register(next.clone()) {
+    match gs.register(next) {
         Ok(()) => {
             if let Ok(mut current) = state.current.lock() {
                 *current = Some(next);
@@ -140,86 +135,6 @@ pub struct CaptureState {
     tags: Mutex<Vec<TagItem>>,
     /// 失焦自动隐藏的时刻：避免点击托盘导致「失焦隐藏 → 托盘点击又立即显示」的抖动
     last_autohide: Mutex<Option<Instant>>,
-}
-
-/// 纯函数：托盘菜单里的「今日是否已回顾」状态文字（禁用菜单项，只读展示）
-pub fn review_status_text(reviewed: bool) -> &'static str {
-    if reviewed {
-        "今日已回顾"
-    } else {
-        "今日尚未回顾"
-    }
-}
-
-/// 纯函数：菜单栏标题小标记——已回顾显示 ✓，未回顾为空（安静，不制造提醒压力）
-pub fn review_status_title(reviewed: bool) -> Option<&'static str> {
-    if reviewed {
-        Some(REVIEW_TITLE_DONE)
-    } else {
-        None
-    }
-}
-
-/// 纯函数：托盘悬停提示
-pub fn review_status_tooltip(reviewed: bool) -> String {
-    format!("note · {}", review_status_text(reviewed))
-}
-
-/// 托盘菜单：顶部是只读的「今日是否已回顾」状态项，其余与 M4-04 相同
-fn build_tray_menu<R: tauri::Runtime, M: Manager<R>>(manager: &M, reviewed: bool) -> tauri::Result<Menu<R>> {
-    let review_status = MenuItem::with_id(manager, TRAY_REVIEW_STATUS_ID, review_status_text(reviewed), false, None::<&str>)?;
-    let open_main = MenuItem::with_id(manager, "open-main", "打开主窗口", true, None::<&str>)?;
-    let open_capture = MenuItem::with_id(manager, "open-capture", "快捷记录", true, None::<&str>)?;
-    let separator = PredefinedMenuItem::separator(manager)?;
-    let quit = MenuItem::with_id(manager, "quit", "退出 Note", true, None::<&str>)?;
-    Menu::with_items(manager, &[&review_status, &separator, &open_main, &open_capture, &quit])
-}
-
-pub fn build_tray(app: &AppHandle) -> tauri::Result<()> {
-    let menu = build_tray_menu(app, false)?;
-
-    let mut builder = TrayIconBuilder::with_id(TRAY_ID)
-        .menu(&menu)
-        .tooltip(review_status_tooltip(false))
-        .show_menu_on_left_click(false)
-        .on_menu_event(|app, event| match event.id.as_ref() {
-            "open-main" => show_main(app),
-            "open-capture" => toggle_capture(app),
-            "quit" => app.exit(0),
-            _ => {}
-        })
-        .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                ..
-            } = event
-            {
-                toggle_capture(tray.app_handle());
-            }
-        });
-    // 菜单栏用单色模板图标（22pt @2x，随浅/深色菜单栏自动反色），不再复用彩色应用图标
-    match Image::from_bytes(include_bytes!("../icons/tray-template.png")) {
-        Ok(icon) => builder = builder.icon_templated(icon),
-        Err(_) => {
-            if let Some(icon) = app.default_window_icon() {
-                builder = builder.icon(icon.clone());
-            }
-        }
-    }
-    builder.build(app)?;
-    Ok(())
-}
-
-/// 菜单栏「今日是否已回顾」状态（M7-05）：主窗口按本地记录调用；只更新禁用菜单项文字、悬停提示与 macOS 菜单栏标题
-#[tauri::command]
-pub fn set_review_status(app: AppHandle, reviewed: bool) -> Result<(), String> {
-    let tray = app.tray_by_id(TRAY_ID).ok_or_else(|| "托盘尚未就绪".to_string())?;
-    let menu = build_tray_menu(&app, reviewed).map_err(|e| e.to_string())?;
-    tray.set_menu(Some(menu)).map_err(|e| e.to_string())?;
-    tray.set_tooltip(Some(review_status_tooltip(reviewed))).map_err(|e| e.to_string())?;
-    tray.set_title(review_status_title(reviewed)).map_err(|e| e.to_string())?;
-    Ok(())
 }
 
 pub fn show_main(app: &AppHandle) {
@@ -294,62 +209,6 @@ fn position_capture(app: &AppHandle, window: &WebviewWindow) {
     let _ = window.set_position(PhysicalPosition::new(x, y));
 }
 
-/// 处理 `note://` 深链：
-/// - `note://capture?text=...`：显示小窗、存预填文本并通知已打开的小窗；
-/// - `note://note/<id>`：显示主窗口并唤醒前端取走待定位卡片 ID；
-/// - 其他：仅显示主窗口。
-pub fn handle_deep_link(app: &AppHandle, url: &tauri::Url) {
-    if url.scheme() != "note" {
-        return;
-    }
-    let host = url.host_str().unwrap_or("");
-    let path = url.path().trim_matches('/');
-    let note_id = if host == "note" { path.to_string() } else { String::new() };
-    if host == "capture" || path == "capture" {
-        let text = url
-            .query_pairs()
-            .find(|(k, _)| k == "text")
-            .map(|(_, v)| v.to_string())
-            .unwrap_or_default();
-        {
-            let state = app.state::<CaptureState>();
-            if let Ok(mut prefill) = state.prefill.lock() {
-                *prefill = Some(text.clone());
-            };
-        }
-        if let Some(window) = app.get_webview_window(CAPTURE_LABEL) {
-            show_capture(app, &window);
-            let _ = app.emit_to(CAPTURE_LABEL, "capture-prefill", text);
-        }
-        return;
-    }
-    if !note_id.is_empty() {
-        let state = app.state::<CaptureState>();
-        if let Ok(mut pending) = state.pending_note.lock() {
-            *pending = Some(note_id);
-        };
-        show_main(app);
-        // 仅作唤醒信号：主窗口拿到后调用 `take_pending_note` 取走并清空，冷启动时挂载后同样取一次
-        let _ = app.emit_to(MAIN_LABEL, "deep-link-note", ());
-        return;
-    }
-    show_main(app);
-}
-
-pub fn register_deep_link(app: &AppHandle) {
-    // 开发态（未打包）没有 Info.plist 里的 scheme 声明，运行时向系统注册 note://
-    #[cfg(debug_assertions)]
-    {
-        let _ = app.deep_link().register_all();
-    }
-    let handle = app.clone();
-    app.deep_link().on_open_url(move |event| {
-        for url in event.urls() {
-            handle_deep_link(&handle, &url);
-        }
-    });
-}
-
 #[tauri::command]
 pub fn capture_submit(app: AppHandle, text: String, attachment_ids: Option<Vec<String>>) {
     let trimmed = text.trim().to_string();
@@ -385,28 +244,6 @@ pub fn take_capture_texts(state: State<'_, CaptureState>) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// 读取剪贴板纯文本（macOS 用系统自带 pbpaste，不引入新依赖）；空或失败返回 None。
-#[cfg(target_os = "macos")]
-#[tauri::command]
-pub fn read_clipboard_text() -> Option<String> {
-    let out = std::process::Command::new("pbpaste").output().ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    let text = String::from_utf8_lossy(&out.stdout);
-    let trimmed = text.trim();
-    if trimmed.is_empty() {
-        return None;
-    }
-    Some(trimmed.chars().take(5000).collect())
-}
-
-#[cfg(not(target_os = "macos"))]
-#[tauri::command]
-pub fn read_clipboard_text() -> Option<String> {
-    None
-}
-
 #[tauri::command]
 pub fn take_capture_prefill(state: tauri::State<'_, CaptureState>) -> Option<String> {
     state.prefill.lock().ok().and_then(|mut p| p.take())
@@ -429,32 +266,6 @@ pub fn resize_capture(app: AppHandle, height: f64) {
         // macOS 改尺寸时保持左下角原点，显式写回原左上角，避免窗口向上漂移
         let _ = window.set_position(pos);
     }
-}
-
-/// 在访达中显示导出的文件（仅 macOS；只接受存在的绝对路径）。
-#[cfg(target_os = "macos")]
-#[tauri::command]
-pub fn reveal_in_finder(path: String) -> Result<(), String> {
-    let target = Path::new(&path);
-    if !target.is_absolute() || !target.exists() {
-        return Err("文件不存在".to_string());
-    }
-    let status = std::process::Command::new("open")
-        .arg("-R")
-        .arg(target)
-        .status()
-        .map_err(|e| e.to_string())?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err("无法在访达中显示".to_string())
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
-#[tauri::command]
-pub fn reveal_in_finder(_path: String) -> Result<(), String> {
-    Err("当前平台不支持在访达中显示".to_string())
 }
 
 #[tauri::command]
@@ -481,98 +292,6 @@ pub fn show_main_window(app: AppHandle) {
     show_main(&app);
 }
 
-/// 系统通知：macOS 用自带 osascript（参数走 argv，不拼接脚本）；其他平台明确失败由前端回退。
-#[cfg(target_os = "macos")]
-#[tauri::command]
-pub fn show_notification(title: String, body: String) -> Result<(), String> {
-    let script = "on run argv\ndisplay notification (item 2 of argv) with title (item 1 of argv)\nend run";
-    let status = std::process::Command::new("osascript")
-        .arg("-e")
-        .arg(script)
-        .arg(&title)
-        .arg(&body)
-        .status()
-        .map_err(|e| e.to_string())?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err("系统通知发送失败".to_string())
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
-#[tauri::command]
-pub fn show_notification(_title: String, _body: String) -> Result<(), String> {
-    Err("当前平台不支持系统通知".to_string())
-}
-
-/// 语音便签（M7-06 / ADR-0014）：调用 macOS 系统听写（本机识别）。只从菜单栏里点「开始听写/停止听写」，
-/// 不录音、不接触音频；未授权或菜单项不存在时返回错误，由前端提示用户按系统听写快捷键手动开始。
-#[cfg(target_os = "macos")]
-const DICTATION_SCRIPT: &str = r#"on run argv
-  set mode to item 1 of argv
-  tell application "System Events"
-    set frontProc to first application process whose frontmost is true
-    tell frontProc
-      repeat with mbi in menu bar items of menu bar 1
-        try
-          repeat with mi in menu items of menu 1 of mbi
-            set nm to name of mi
-            if nm is missing value then
-              set nm to ""
-            end if
-            if mode is "start" then
-              if nm starts with "开始听写" or nm starts with "Start Dictation" then
-                click mi
-                return "started"
-              end if
-            else
-              if nm starts with "停止听写" or nm starts with "Stop Dictation" then
-                click mi
-                return "stopped"
-              end if
-            end if
-          end repeat
-        end try
-      end repeat
-    end tell
-  end tell
-  return "notfound"
-end run"#;
-
-/// 纯函数：解析 osascript 的标准输出为听写结果（started / stopped / notfound）
-pub fn parse_dictation_outcome(stdout: &str) -> &'static str {
-    match stdout.trim() {
-        "started" => "started",
-        "stopped" => "stopped",
-        _ => "notfound",
-    }
-}
-
-#[cfg(target_os = "macos")]
-#[tauri::command]
-pub fn dictation_control(mode: String) -> Result<String, String> {
-    if mode != "start" && mode != "stop" {
-        return Err("未知的听写操作".to_string());
-    }
-    let output = std::process::Command::new("osascript")
-        .arg("-e")
-        .arg(DICTATION_SCRIPT)
-        .arg(&mode)
-        .output()
-        .map_err(|_| "无法调用系统听写".to_string())?;
-    if !output.status.success() {
-        return Err("系统听写未授权或不可用".to_string());
-    }
-    Ok(parse_dictation_outcome(&String::from_utf8_lossy(&output.stdout)).to_string())
-}
-
-#[cfg(not(target_os = "macos"))]
-#[tauri::command]
-pub fn dictation_control(_mode: String) -> Result<String, String> {
-    Err("当前平台不支持系统听写".to_string())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -584,25 +303,5 @@ mod tests {
         assert_eq!(clamp_capture_height(330.0), 330.0);
         assert_eq!(clamp_capture_height(900.0), 460.0);
         assert_eq!(clamp_capture_height(f64::NAN), 260.0);
-    }
-
-    // 语音便签：只解析系统听写的三种结果，未知输出一律按不可用处理
-    #[test]
-    fn dictation_outcome_is_explicit() {
-        assert_eq!(parse_dictation_outcome("started\n"), "started");
-        assert_eq!(parse_dictation_outcome("stopped"), "stopped");
-        assert_eq!(parse_dictation_outcome("notfound"), "notfound");
-        assert_eq!(parse_dictation_outcome(""), "notfound");
-    }
-
-    // 菜单栏回顾状态：只有安静的小标记（✓ / 空）与状态文字，不是红点、不带数字
-    #[test]
-    fn review_status_is_quiet_mark() {
-        assert_eq!(review_status_text(true), "今日已回顾");
-        assert_eq!(review_status_text(false), "今日尚未回顾");
-        assert_eq!(review_status_title(true), Some("✓"));
-        assert_eq!(review_status_title(false), None);
-        assert_eq!(review_status_tooltip(true), "note · 今日已回顾");
-        assert_eq!(review_status_tooltip(false), "note · 今日尚未回顾");
     }
 }

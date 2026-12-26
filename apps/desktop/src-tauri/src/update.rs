@@ -420,7 +420,7 @@ mod tests {
     fn download_slot_is_exclusive_and_releases_after_end() {
         let state = UpdateState::default();
         let _rx = state.begin_download().expect("首个下载任务应拿到槽位");
-        let busy = state.begin_download().err().expect("第二个下载任务应被拒绝");
+        let busy = state.begin_download().expect_err("第二个下载任务应被拒绝");
         assert_eq!(busy.code, UpdateErrorCode::Busy);
         assert!(state.request_cancel());
         state.end_download();

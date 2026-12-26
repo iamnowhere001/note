@@ -209,7 +209,7 @@ pub struct SearchFilters {
 
 pub fn parse_search_query(query: &str) -> SearchFilters {
     let mut out = SearchFilters::default();
-    for tok in query.trim().split_whitespace() {
+    for tok in query.split_whitespace() {
         if tok.is_empty() {
             continue;
         }

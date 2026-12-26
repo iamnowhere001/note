@@ -21,7 +21,8 @@
 | `pnpm test:sync` | Worker × 同步引擎集成收敛用例（`src/engine.integration.test.ts`） |
 | `pnpm test:worker` | 仅 Worker 测试（排障用；`check` 已含） |
 | `pnpm test:contract` | LocalDb 契约：TS/WASM + Rust（`packages/local-db`）；无 cargo 时 Rust 部分明确跳过，不计为通过 |
-| `pnpm verify:guards` | 红线守卫：文件行数 / `any` / `skip` / 密钥 / 依赖方向与 Web 分层 / 调试残留 / 服务端派生表 / 裸色值 / 样式棘轮（零散 px、`!important`、手写 `select`、裸控件）/ 源码控制字符 / 文档断链与孤儿文档 / 规格索引行号 |
+| Rust clippy + 单测 | `cargo clippy --manifest-path packages/local-db/rust/Cargo.toml --all-targets -- -D warnings` + `cargo test …`，桌面壳同理换 `apps/desktop/src-tauri/Cargo.toml`（CI `rust` job 两工程都跑；Linux 需 webkit2gtk 等 Tauri 系统库） |
+| `pnpm verify:guards` | 红线守卫：文件行数（含 `.rs`）/ `any` / `skip`（Rust 含 `#[ignore]`）/ 密钥 / 依赖方向与 Web 分层 / 调试残留（Rust 含 `dbg!` / `println!`）/ 服务端派生表 / 裸色值 / 样式棘轮（零散 px、`!important`、手写 `select`、裸控件）/ 源码控制字符 / 文档断链与孤儿文档 / 规格索引行号 |
 | `pnpm verify:ux` | 色板对比度 + 文案快照（已并入 `check`，独立复跑用） |
 | `pnpm verify:budget` | 首屏 JS/CSS gzip 预算（需先 `pnpm build`；按 `dist/manifest.json` 入口静态闭包统计，懒加载分块单列参考） |
 | `pnpm verify:docs-facts` | 文档事实守卫：ADR 编号/索引/范围一致、任务卡索引与文件一一对应（活区 ≤ 3）、文档写死的首屏体积与实测一致、活文档体量上限 |

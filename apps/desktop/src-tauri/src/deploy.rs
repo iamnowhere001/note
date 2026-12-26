@@ -117,7 +117,7 @@ fn sha256_hex(data: &[u8]) -> String {
 
 fn base64_encode(data: &[u8]) -> String {
     const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity((data.len() + 2) / 3 * 4);
+    let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
     for chunk in data.chunks(3) {
         let b0 = chunk[0] as u32;
         let b1 = *chunk.get(1).unwrap_or(&0) as u32;
@@ -371,7 +371,10 @@ async fn deploy_inner(token: &str) -> Result<DeployResult, String> {
     if token.is_empty() {
         return Err("请先粘贴 Cloudflare API 令牌".to_string());
     }
-    // 与自动更新插件共用 ring 加密提供者；已安装时忽略重复安装
+    // 与自动更新插件共用 ring 加密提供者；已安装时忽略重复安装。
+    // rustls 0.23.48 起把 ring 的 default_provider 标为 deprecated（ring 不支持后量子算法）；
+    // 保持 ring 是为了不引入 aws-lc-rs 的 C/CMake 构建依赖，切换加密提供者时删掉本 allow。
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     let client = Client::builder()
         .timeout(Duration::from_secs(120))
