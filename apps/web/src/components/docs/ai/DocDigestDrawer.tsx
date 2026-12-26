@@ -1,4 +1,4 @@
-/** 文档要点·旁注抽屉（M104-07）：文档页「⋯」→「用大模型提炼要点」；桌面右侧、移动端底部半屏。
+/** 文档要点·旁注抽屉（M104-07）：文档页「⋯」→「用 AI 提炼要点」；桌面右侧、移动端底部半屏。
  *  - 只在 doc.digest 就绪时渲染；点击即读本机缓存（note.doc.ai.v1.*.digest），未命中按「首次发送预览 → 发送」自动请求；
  *  - 只读：不写文档、不改正文；3–5 条要点按列表展示（非 JSON）；沉默 / 失败行内呈现，不弹 Toast。 */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -18,7 +18,7 @@ import {
 import { markDocAskNoticeSeen } from '../../../domain/docs/ai/selectionAsk.ts';
 import { readActiveLlmConfig } from '../../../domain/prefs/llmPrefs.ts';
 import { useLlmTaskReady } from '../../../hooks/useLlm.ts';
-import { IconSparkles } from '../../icons/Icon.tsx';
+import { IconClose, IconSparkles } from '../../icons/Icon.tsx';
 
 interface Props {
   docId: string;
@@ -127,7 +127,7 @@ export function DocDigestDrawer({ docId, title, content, onClose, onInsert }: Pr
       <div className="doc-ask-head">
         <h2 className="doc-ask-title">{DOC_DIGEST_COPY.drawerLabel}</h2>
         <button type="button" className="doc-ask-close" aria-label={DOC_AI_COPY.docAskClose} onClick={onClose}>
-          ×
+          <IconClose size={14} />
         </button>
       </div>
       {empty ? <p className="doc-ask-hint">{DOC_DIGEST_COPY.empty}</p> : null}

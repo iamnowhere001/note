@@ -3,6 +3,7 @@
    顺序即层叠：阅读页 → 总览 → 知识库左栏/树 → 首页一页纸 → 顶栏/抽屉/回收站 → 编辑器 → 块级编辑。
    各模块职责见 docs/design/visual-system.md「样式文件地图」。 */
 @import './docs/doc-page.css';
+@import './docs/doc-quote.css';
 @import './docs/overview.css';
 @import './docs/kb.css';
 @import './docs/kb-home.css';
@@ -11,3 +12,4 @@
 @import './docs/editor-blocks.css';
 @import './docs/editor-inline.css';
 @import './docs/doc-ai.css';
+@import './docs/doc-ai-draft.css';

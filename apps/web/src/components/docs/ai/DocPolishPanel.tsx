@@ -17,7 +17,7 @@ import {
 } from '../../../domain/docs/ai/polish.ts';
 import { docAskNoticeSeen, markDocAskNoticeSeen } from '../../../domain/docs/ai/selectionAsk.ts';
 import { readActiveLlmConfig } from '../../../domain/prefs/llmPrefs.ts';
-import { IconSparkles } from '../../icons/Icon.tsx';
+import { IconClose, IconSparkles } from '../../icons/Icon.tsx';
 import type { PolishRequest } from './usePolishLayer.tsx';
 
 interface Props {
@@ -209,17 +209,22 @@ export function DocPolishPanel({ view, title, request, onClose }: Props) {
     >
       <div className="doc-polish-head">
         <span className="doc-polish-title">
-          <IconSparkles size={12} />
-          {DOC_POLISH_COPY.badge} · {actionLabel}
+          <IconSparkles size={13} className="doc-polish-glyph" />
+          {DOC_POLISH_COPY.badge}
+          <span className="doc-polish-action">{actionLabel}</span>
         </span>
         <button type="button" className="doc-ask-close" aria-label={DOC_AI_COPY.docAskClose} onClick={onClose}>
-          ×
+          <IconClose size={14} />
         </button>
       </div>
       {busy ? (
-        <p className="doc-polish-status" role="status">
-          {DOC_POLISH_COPY.busy}
-        </p>
+        <>
+          <div className="doc-polish-loading" role="status">
+            <span className="doc-polish-spinner" aria-hidden="true" />
+            <span>{DOC_POLISH_COPY.busy}</span>
+          </div>
+          <p className="doc-polish-hint">{DOC_POLISH_COPY.busyHint}</p>
+        </>
       ) : null}
       {error ? (
         <div className="doc-polish-error" role="alert">

@@ -1,7 +1,8 @@
-/** 阅读态选区问 AI 的浮条入口（M104-06）：在 .docs-paper 里选中一段时，选区上方出现「用大模型看这段」。 */
+/** 阅读态选区问 AI 的浮条入口（M104-06）：在 .docs-paper 里选中一段时，选区上方出现「问 AI」。 */
 import { useEffect, useState } from 'react';
 import { DOC_AI_COPY } from '../../../design/docAiCopy.ts';
 import { isDocSelectionEligible } from '../../../domain/docs/ai/selectionAsk.ts';
+import { IconSparkles } from '../../icons/Icon.tsx';
 
 interface Props {
   onAsk: (text: string) => void;
@@ -72,6 +73,7 @@ export function DocAskLauncher({ onAsk }: Props) {
           onAsk(text);
         }}
       >
+        <IconSparkles size={12} className="docs-sel-ai-glyph" />
         {DOC_AI_COPY.docAskTrigger}
       </button>
     </div>

@@ -5,7 +5,7 @@ import { DOCS_COPY } from '../../../design/docsCopy.ts';
 import { DOC_AI_COPY } from '../../../design/docAiCopy.ts';
 import type { SlashItem, SlashKind } from '../../../design/docsSlashItems.ts';
 import type { InlineFormat, ToolbarBlock, ToolbarState } from '../../../domain/docs/toolbar.ts';
-import { IconChevron } from '../../icons/Icon.tsx';
+import { IconChevron, IconSparkles } from '../../icons/Icon.tsx';
 import { useMenuPopover } from '../../ui/useMenuPopover.ts';
 import { BlockTypeGlyph } from './BlockTypeGlyph.tsx';
 import { IconBold, IconClearFormat, IconInlineCode, IconItalic, IconLink, IconStrike, IconUnderline } from './EditorIcons.tsx';
@@ -71,9 +71,9 @@ interface SelectionToolbarProps {
   onTextBg: (color: string | null) => void;
   onRestoreColors: () => void;
   onClearFormat: () => void;
-  /** 「用大模型看这段」（M104-06）：只在大模型就绪时传入；不传则不渲染该按钮 */
+  /** 「问 AI」（M104-06）：只在 AI 就绪时传入；不传则不渲染该按钮 */
   onAskAi?: () => void;
-  /** 「用大模型改写」四动作（M104-08）：doc.polish 未就绪时不传，入口完全不渲染 */
+  /** 「AI 改写」四动作（M104-08）：doc.polish 未就绪时不传，入口完全不渲染 */
   onPolishAi?: (action: PolishAction) => void;
   /** 样式 / 配色菜单开合上报：计入文档键盘的 overlay 状态（Esc 只关菜单不退出编辑） */
   onStyleMenuChange?: (open: boolean) => void;
@@ -273,6 +273,7 @@ export function SelectionToolbar({
         <>
           <span className="docs-sel-sep" aria-hidden="true" />
           <button type="button" className="docs-sel-ai" onClick={onAskAi}>
+            <IconSparkles size={12} className="docs-sel-ai-glyph" />
             {DOC_AI_COPY.docAskTrigger}
           </button>
         </>

@@ -11,7 +11,7 @@ import type { RelatedCandidate } from '@note/core';
 import { findRelatedMatches, type RelatedMatch } from '../../../domain/notes/related.ts';
 import { readActiveLlmConfig } from '../../../domain/prefs/llmPrefs.ts';
 import { useLlmTaskReady } from '../../../hooks/useLlm.ts';
-import { IconSparkles } from '../../icons/Icon.tsx';
+import { IconClose, IconSparkles } from '../../icons/Icon.tsx';
 
 interface Props {
   docId: string;
@@ -147,10 +147,11 @@ export function DocAskDrawer({ docId, title, selection, candidates, onClose, onO
       <div className="doc-ask-head">
         <h2 className="doc-ask-title">{DOC_AI_COPY.docAskDrawerLabel}</h2>
         <button type="button" className="doc-ask-close" aria-label={DOC_AI_COPY.docAskClose} onClick={onClose}>
-          ×
+          <IconClose size={14} />
         </button>
       </div>
       <blockquote className="doc-ask-quote">{clipDocSelection(selection, 140)}</blockquote>
+      {action === null ? <p className="doc-ask-hint">{DOC_AI_COPY.docAskPickHint}</p> : null}
       <div className="doc-ask-actions" role="group" aria-label={DOC_AI_COPY.docAskDrawerLabel}>
         {ACTIONS.map((a) => (
           <button
@@ -164,7 +165,6 @@ export function DocAskDrawer({ docId, title, selection, candidates, onClose, onO
           </button>
         ))}
       </div>
-      {action === null ? <p className="doc-ask-hint">{DOC_AI_COPY.docAskPickHint}</p> : null}
       {busy ? (
         <p className="doc-ask-status" role="status">
           {DOC_AI_COPY.docAskBusy}

@@ -1,9 +1,9 @@
-/** 选区浮条「用大模型改写」入口与四动作菜单（M104-08，ADR-0058）：弹出菜单复用 docs-sel-menu 版式与定位钩子。 */
+/** 选区浮条「AI 改写」入口与四动作菜单（M104-08，ADR-0058）：弹出菜单复用 docs-sel-menu 版式与定位钩子。 */
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { DOC_POLISH_COPY } from '../../../design/docAiCopy.ts';
 import { POLISH_ACTIONS, polishActionLabel, type PolishAction } from '../../../domain/docs/ai/polish.ts';
-import { IconChevron } from '../../icons/Icon.tsx';
+import { IconChevron, IconSparkles } from '../../icons/Icon.tsx';
 import { useMenuPopover } from '../../ui/useMenuPopover.ts';
 
 const MENU_WIDTH = 136;
@@ -38,6 +38,7 @@ export function PolishMenuButton({ onPick }: { onPick: (action: PolishAction) =>
         title={DOC_POLISH_COPY.menuLabel}
         onClick={() => setOpen((v) => !v)}
       >
+        <IconSparkles size={12} className="docs-sel-ai-glyph" />
         {DOC_POLISH_COPY.trigger}
         <IconChevron size={10} className="docs-sel-color-caret" />
       </button>

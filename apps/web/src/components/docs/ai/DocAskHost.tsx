@@ -19,7 +19,7 @@ export interface DocAskHost {
   open: (text: string) => void;
   /** launcherVisible：阅读态且历史 / 冲突面板未占用时显示选区浮条与要点抽屉 */
   node: (launcherVisible: boolean) => ReactNode;
-  /** 文档页「⋯」菜单里的「用大模型提炼要点」；doc.digest 未就绪时为 null（入口完全不渲染） */
+  /** 文档页「⋯」菜单里的「用 AI 提炼要点」；doc.digest 未就绪时为 null（入口完全不渲染） */
   digestItem: DocsMenuItem | null;
   /** 阅读页文末的「问问这篇文档」；doc.qa 未就绪时为 null */
   qaNode: ReactNode;

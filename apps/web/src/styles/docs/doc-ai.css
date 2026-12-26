@@ -1,8 +1,11 @@
 /* 文档 AI 旁注抽屉与选区入口（M104-06）：纸・墨・金，颜色只取 tokens.css 变量，不写零散 px / !important。 */
 
-/* 选区浮条里的「用大模型看这段」：与其它工具同为小字按钮，右侧以发丝线隔开 */
+/* 选区浮条里的 AI 入口：与格式按钮同高，星徽点金、文字保留墨色，悬停给金色水洗 */
 .docs-sel-ai {
-  height: 1.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.875rem;
   padding: 0 0.5rem;
   border: 0;
   border-radius: var(--radius-chip);
@@ -14,7 +17,12 @@
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease);
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.docs-sel-ai-glyph {
+  flex: none;
+  color: var(--accent-hover);
 }
 
 .docs-sel-ai:hover {
@@ -31,7 +39,7 @@
   position: fixed;
   z-index: var(--z-popover);
   transform: translate(-50%, calc(-100% - 0.5rem));
-  padding: 0.25rem;
+  padding: 0.1875rem;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
@@ -39,8 +47,11 @@
 }
 
 .doc-ask-launcher-btn {
-  height: 1.75rem;
-  padding: 0 0.625rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.875rem;
+  padding: 0 0.625rem 0 0.5rem;
   border: 0;
   border-radius: var(--radius-chip);
   background: transparent;
@@ -51,11 +62,12 @@
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease);
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
 .doc-ask-launcher-btn:hover {
   background: var(--accent-wash);
+  color: var(--accent-hover);
 }
 
 .doc-ask-launcher-btn:focus-visible {
@@ -63,18 +75,18 @@
   outline-offset: 2px;
 }
 
-/* 旁注抽屉：桌面右侧 320px，移动端底部半屏 */
+/* 旁注抽屉：桌面右侧 336px，移动端底部半屏 */
 .doc-ask-drawer {
   position: fixed;
   top: 0;
   right: 0;
   bottom: 0;
-  width: min(20rem, 92vw);
+  width: min(21rem, 92vw);
   z-index: var(--z-drawer);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4);
+  padding: var(--space-5);
   overflow-y: auto;
   background: var(--surface);
   border-left: 1px solid var(--line);
@@ -96,19 +108,25 @@
   font-size: var(--text-title);
   font-weight: 600;
   letter-spacing: 0.08em;
+  line-height: var(--leading-tight);
   color: var(--ink);
 }
 
+/* 关闭：幽灵图标钮，悬停才浮出金色水洗（与抽屉、改写浮层共用） */
 .doc-ask-close {
-  width: var(--control-sm);
-  height: var(--control-sm);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.875rem;
+  height: 1.875rem;
+  border: 0;
+  border-radius: var(--radius-chip);
   background: transparent;
   color: var(--ink-muted-strong);
-  font-size: var(--text-body);
   line-height: 1;
   cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
 .doc-ask-close:hover {
@@ -121,13 +139,15 @@
   outline-offset: 2px;
 }
 
-/* 选区快照：左金线，次色正文，让用户确认问的是哪一段 */
+/* 选区快照：纸底 + 左金线，次色正文，让用户确认问的是哪一段 */
 .doc-ask-quote {
   margin: 0;
-  padding-left: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
   border-left: 2px solid var(--accent);
+  border-radius: 0 var(--radius-chip) var(--radius-chip) 0;
+  background: var(--paper);
   font-size: var(--text-sm);
-  line-height: 1.65;
+  line-height: 1.7;
   color: var(--ink-muted-strong);
   overflow-wrap: anywhere;
 }
@@ -153,13 +173,14 @@
 }
 
 .doc-ask-action:hover {
+  border-color: var(--accent-ring);
   background: var(--accent-wash);
 }
 
 .doc-ask-action.is-active {
   border-color: var(--accent-ring);
   background: var(--accent-wash);
-  color: var(--ink);
+  color: var(--accent-hover);
 }
 
 .doc-ask-action:focus-visible {
@@ -346,9 +367,38 @@
 }
 
 .doc-ask-sent summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   font-size: var(--text-caption);
+  line-height: 1.5;
   color: var(--ink-muted-strong);
+  list-style: none;
   cursor: pointer;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.doc-ask-sent summary::-webkit-details-marker {
+  display: none;
+}
+
+.doc-ask-sent summary::before {
+  content: '';
+  flex: none;
+  width: 0.3125rem;
+  height: 0.3125rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.doc-ask-sent[open] summary::before {
+  transform: rotate(45deg);
+}
+
+.doc-ask-sent summary:hover {
+  color: var(--ink);
 }
 
 .doc-ask-sent summary:focus-visible {
@@ -608,217 +658,4 @@
   .doc-qa-answer {
     animation: none;
   }
-}
-/* ---------- 选区润色 / 改写浮层（M104-08，ADR-0058） ---------- */
-.docs-sel-ai-draft {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.125rem;
-  color: var(--accent-hover);
-}
-
-.docs-sel-ai-draft.is-open {
-  background: var(--accent-wash);
-}
-
-.doc-polish-panel {
-  position: fixed;
-  z-index: var(--z-popover);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  width: min(26rem, calc(100vw - 1.5rem));
-  max-height: min(60vh, 30rem);
-  overflow: auto;
-  padding: var(--space-3) var(--space-4);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-overlay);
-  font-family: var(--font-sans);
-  color: var(--ink);
-  transform-origin: top left;
-}
-
-.doc-polish-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.doc-polish-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  font-size: var(--text-caption);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--accent-hover);
-}
-
-.doc-polish-status {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--ink-muted-strong);
-}
-
-.doc-polish-error {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--danger);
-}
-
-.doc-polish-result {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.doc-polish-diff-label {
-  margin: 0;
-  font-size: var(--text-xs);
-  letter-spacing: 0.04em;
-  color: var(--ink-muted);
-}
-
-.doc-polish-diff {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  max-height: 14rem;
-  overflow: auto;
-  background: var(--paper);
-  border: 1px solid var(--line-hair);
-  border-radius: var(--radius-chip);
-  font-size: var(--text-body);
-  line-height: 1.75;
-  color: var(--ink);
-  word-break: break-word;
-}
-
-.doc-polish-add {
-  border-radius: 0.125rem;
-  background: color-mix(in srgb, var(--diff-add) 14%, transparent);
-  color: var(--diff-add);
-  font-weight: 500;
-}
-
-.doc-polish-del {
-  border-radius: 0.125rem;
-  background: color-mix(in srgb, var(--diff-del) 11%, transparent);
-  color: var(--diff-del);
-  text-decoration: line-through;
-}
-
-.doc-polish-diff.is-lines {
-  padding: var(--space-1) 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  line-height: 1.65;
-}
-
-.doc-polish-line {
-  display: flex;
-  gap: 0.25rem;
-  padding: 0 var(--space-3);
-  white-space: pre-wrap;
-}
-
-.doc-polish-line.is-add {
-  background: color-mix(in srgb, var(--diff-add) 12%, transparent);
-  color: var(--diff-add);
-}
-
-.doc-polish-line.is-del {
-  background: color-mix(in srgb, var(--diff-del) 10%, transparent);
-  color: var(--diff-del);
-  text-decoration: line-through;
-}
-
-.doc-polish-mark {
-  flex: none;
-  width: 0.75rem;
-  text-align: center;
-  opacity: 0.85;
-  user-select: none;
-}
-
-.doc-polish-line-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.doc-polish-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.doc-polish-replace,
-.doc-polish-discard {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.doc-polish-kbd {
-  font-size: var(--text-xs);
-  opacity: 0.78;
-}
-
-.doc-polish-model {
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--ink-muted);
-}
-
-/* ---------- 要点插入文末预览（M104-08） ---------- */
-.doc-ask-insert {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line-hair);
-}
-
-.doc-ask-insert-title {
-  margin: 0;
-  font-size: var(--text-caption);
-  color: var(--ink-muted-strong);
-}
-
-.doc-ask-insert-body {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  max-height: 11rem;
-  overflow: auto;
-  background: var(--paper);
-  border: 1px solid var(--line-hair);
-  border-radius: var(--radius-chip);
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  line-height: 1.7;
-  color: var(--ink);
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.doc-ask-insert-actions {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.docs-append-notice {
-  margin: 0 0 var(--space-2);
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-chip);
-  background: var(--accent-wash);
-  color: var(--accent-hover);
-  font-size: var(--text-caption);
 }

@@ -1,0 +1,281 @@
+/* 文档 AI 起草层浮层（M104-08，ADR-0058）：选区改写浮层、diff 对比与要点插入文末预览；颜色只取 tokens.css 变量，不写零散 px / !important。 */
+
+/* 窄屏选区浮条：宽度不够时换行而非把右端的「问 AI / AI 改写」裁掉（不改 overflow，避免裁切下拉菜单） */
+.docs-selection-toolbar {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.docs-sel-ai-draft.is-open {
+  background: var(--accent-wash);
+  color: var(--accent-hover);
+}
+
+.docs-sel-ai-draft .docs-sel-color-caret {
+  color: var(--ink-muted);
+}
+
+.doc-polish-panel {
+  position: fixed;
+  z-index: var(--z-popover);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(24rem, calc(100vw - 1.5rem));
+  max-height: min(60vh, 30rem);
+  overflow: auto;
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-overlay);
+  font-family: var(--font-sans);
+  color: var(--ink);
+  transform-origin: top left;
+}
+
+.doc-polish-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.doc-polish-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+.doc-polish-glyph {
+  flex: none;
+  color: var(--accent-hover);
+}
+
+/* 动作名做成小胶囊，与「AI 改写」主标题分出层级 */
+.doc-polish-action {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--accent-ring);
+  border-radius: var(--radius-pill);
+  background: var(--accent-wash);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.7;
+  letter-spacing: 0.04em;
+  color: var(--accent-hover);
+}
+
+.doc-polish-loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--ink-muted-strong);
+}
+
+.doc-polish-spinner {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1.5px solid var(--accent-ring);
+  border-top-color: var(--accent);
+  border-radius: var(--radius-pill);
+  animation: doc-polish-spin 0.9s linear infinite;
+}
+
+@keyframes doc-polish-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.doc-polish-hint {
+  margin: calc(var(--space-2) * -1) 0 0;
+  padding-left: 1.25rem;
+  font-size: var(--text-caption);
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+
+.doc-polish-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-chip);
+  background: var(--paper);
+  font-size: var(--text-sm);
+  color: var(--danger);
+}
+
+.doc-polish-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.doc-polish-diff-label {
+  margin: 0;
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.doc-polish-diff {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  max-height: 14rem;
+  overflow: auto;
+  background: var(--paper);
+  border: 1px solid var(--line-hair);
+  border-radius: var(--radius-chip);
+  font-size: var(--text-body);
+  line-height: 1.75;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.doc-polish-add {
+  border-radius: 0.125rem;
+  background: color-mix(in srgb, var(--diff-add) 14%, transparent);
+  color: var(--diff-add);
+  font-weight: 500;
+}
+
+.doc-polish-del {
+  border-radius: 0.125rem;
+  background: color-mix(in srgb, var(--diff-del) 11%, transparent);
+  color: var(--diff-del);
+  text-decoration: line-through;
+}
+
+.doc-polish-diff.is-lines {
+  padding: var(--space-1) 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.65;
+}
+
+.doc-polish-line {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0 var(--space-3);
+  white-space: pre-wrap;
+}
+
+.doc-polish-line.is-add {
+  background: color-mix(in srgb, var(--diff-add) 12%, transparent);
+  color: var(--diff-add);
+}
+
+.doc-polish-line.is-del {
+  background: color-mix(in srgb, var(--diff-del) 10%, transparent);
+  color: var(--diff-del);
+  text-decoration: line-through;
+}
+
+.doc-polish-mark {
+  flex: none;
+  width: 0.75rem;
+  text-align: center;
+  opacity: 0.85;
+  user-select: none;
+}
+
+.doc-polish-line-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.doc-polish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.doc-polish-replace,
+.doc-polish-discard {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.doc-polish-kbd {
+  font-size: var(--text-xs);
+  opacity: 0.78;
+}
+
+.doc-polish-model {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+/* ---------- 要点插入文末预览（M104-08） ---------- */
+.doc-ask-insert {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line-hair);
+}
+
+.doc-ask-insert-title {
+  margin: 0;
+  font-size: var(--text-caption);
+  color: var(--ink-muted-strong);
+}
+
+.doc-ask-insert-body {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  max-height: 11rem;
+  overflow: auto;
+  background: var(--paper);
+  border: 1px solid var(--line-hair);
+  border-radius: var(--radius-chip);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.doc-ask-insert-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.docs-append-notice {
+  margin: 0 0 var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-chip);
+  background: var(--accent-wash);
+  color: var(--accent-hover);
+  font-size: var(--text-caption);
+}
+
+.doc-polish-sent {
+  margin-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doc-polish-spinner {
+    animation: none;
+    border-top-color: var(--accent-ring);
+    background: var(--accent-ring);
+  }
+}
