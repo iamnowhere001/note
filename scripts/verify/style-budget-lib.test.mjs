@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  checkStyleLines,
+  countCssLines,
   countImportant,
   countRawPx,
   countRawSelects,
@@ -68,4 +70,23 @@ test('棘轮只许减不许增：未登记文件基线为 0，超基线报违规
     ],
   );
   assert.equal(ratchetViolations({ 'a.css': 2, 'b.css': 1 }, allow).length, 0);
+});
+test('countCssLines 与 wc -l 一致：按换行计数，末行无换行也计 1 行', () => {
+  assert.equal(countCssLines(''), 0);
+  assert.equal(countCssLines('.a {}\n'), 1);
+  assert.equal(countCssLines('.a {}\n.b {}\n'), 2);
+  assert.equal(countCssLines('.a {}\n.b {}'), 2);
+});
+
+test('checkStyleLines 新文件超 900 行报错，基线文件只许降不许涨，豁免 tokens.css', () => {
+  // 新文件 900 行以内通过，901 行报超限
+  assert.deepEqual(checkStyleLines({ 'new.css': 900 }, {}), []);
+  const over = checkStyleLines({ 'new.css': 901, 'tokens.css': 1200 }, {});
+  assert.equal(over.length, 1);
+  assert.deepEqual(over[0], { file: 'new.css', count: 901, allowed: 900, kind: 'limit' });
+  // 基线文件：持平/下降通过，超过基线报棘轮
+  assert.deepEqual(checkStyleLines({ 'learn.css': 1000 }, { 'learn.css': 1000 }), []);
+  assert.deepEqual(checkStyleLines({ 'learn.css': 800 }, { 'learn.css': 1000 }), []);
+  const up = checkStyleLines({ 'learn.css': 1001 }, { 'learn.css': 1000 });
+  assert.deepEqual(up, [{ file: 'learn.css', count: 1001, allowed: 1000, kind: 'ratchet' }]);
 });

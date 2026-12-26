@@ -11,6 +11,29 @@ export const DOC_LIMITS = {
   'docs/': 200,
 };
 
+/** 活文档总量预算（不含任务卡 / ADR / 归档）：防止上下文无感膨胀，上调需在任务卡写明 */
+export const LIVE_DOC_LIMITS = { lines: 5600, files: 30 };
+
+/** 活文档总量：超行数或文件数预算时报错 */
+export function checkLiveDocBudget(docLines) {
+  const errors = [];
+  let lines = 0;
+  let files = 0;
+  for (const [file, count] of Object.entries(docLines)) {
+    if (!file.endsWith('.md')) continue;
+    if (file.startsWith('docs/tasks/') || file.startsWith('docs/adr/') || file.startsWith('docs/archive/')) continue;
+    lines += count;
+    files += 1;
+  }
+  if (lines > LIVE_DOC_LIMITS.lines) {
+    errors.push(`活文档 ${lines} 行 > ${LIVE_DOC_LIMITS.lines} 行预算（不含任务卡 / ADR / 归档）；合并或删减冗余文档后再新增（上调须在任务卡写明）`);
+  }
+  if (files > LIVE_DOC_LIMITS.files) {
+    errors.push(`活文档 ${files} 个 > ${LIVE_DOC_LIMITS.files} 个预算（不含任务卡 / ADR / 归档）；合并或删除过期文档`);
+  }
+  return errors;
+}
+
 /** 从 docs/adr 文件名提取编号（升序去重） */
 export function adrNumbers(adrFiles) {
   const nums = new Set();

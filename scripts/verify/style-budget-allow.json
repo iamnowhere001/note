@@ -1,5 +1,5 @@
 {
-  "_note": "样式棘轮基线：只许减不许增（同 line-budget-allow.json）。rawPx/important 的 key 相对 apps/web/src/styles（tokens.css 不计，数值 ≤ 2px 豁免）；rawSelect 的 key 相对仓库根（ui/SelectField.tsx 豁免）。调整基线属阈值改动，需人工批准并在任务卡写明。",
+  "_note": "样式棘轮基线：只许减不许增（同 line-budget-allow.json）。rawPx/important/styleLines 的 key 相对 apps/web/src/styles（tokens.css 不计，数值 ≤ 2px 豁免）；rawSelect 的 key 相对仓库根（ui/SelectField.tsx 豁免）。调整基线属阈值改动，需人工批准并在任务卡写明。",
   "rawPx": {
     "annotation.css": 43,
     "base.css": 8,
@@ -45,5 +45,17 @@
   },
   "rawSelect": {
     "apps/web/src/components/docs/DocMoveDialog.tsx": 2
+  },
+  "styleLines": {
+    "learn.css": 1732,
+    "views.css": 1533,
+    "stats.css": 1368,
+    "tools.css": 1088,
+    "sidebar.css": 1067,
+    "map.css": 1041,
+    "walk.css": 1026,
+    "docs/editor-blocks.css": 970,
+    "settings/shortcuts.css": 962,
+    "docs/doc-page.css": 927
   }
 }

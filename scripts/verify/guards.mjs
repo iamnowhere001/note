@@ -7,6 +7,8 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import {
+  checkStyleLines,
+  countCssLines,
   countImportant,
   countRawPx,
   countRawSelects,
@@ -218,6 +220,7 @@ const STYLE_ALLOW = JSON.parse(readFileSync(join(ROOT, 'scripts/verify/style-bud
 const WEB_STYLES_DIR = join(ROOT, 'apps/web/src/styles');
 const pxCounts = {};
 const importantCounts = {};
+const styleLineCounts = {};
 for (const file of walk(WEB_STYLES_DIR)) {
   if (!file.endsWith('.css')) continue;
   const relStyle = relative(WEB_STYLES_DIR, file).split('\\').join('/');
@@ -227,6 +230,21 @@ for (const file of walk(WEB_STYLES_DIR)) {
   if (px > 0) pxCounts[relStyle] = px;
   const important = countImportant(src);
   if (important > 0) importantCounts[relStyle] = important;
+  const lineCount = countCssLines(src);
+  if (lineCount > 0) styleLineCounts[relStyle] = lineCount;
+}
+// 样式单文件行数守卫（新文件 ≤ 900 行；存量超限文件走 styleLines 基线只许降不许涨）
+for (const v of checkStyleLines(styleLineCounts, STYLE_ALLOW.styleLines ?? {})) {
+  fail(
+    'STYLE_SIZE',
+    `apps/web/src/styles/${v.file}`,
+    v.kind === 'ratchet'
+      ? `${v.count} 行 > 基线 ${v.allowed} 行（存量超限样式只许降不许涨）`
+      : `${v.count} 行 > 单文件 ${v.allowed} 行上限`,
+    v.kind === 'ratchet'
+      ? '拆文件或抽公共类，基线 scripts/verify/style-budget-allow.json 只许降'
+      : '按界面区域拆成多个样式文件（新文件 ≤ 900 行）',
+  );
 }
 for (const v of ratchetViolations(pxCounts, STYLE_ALLOW.rawPx ?? {})) {
   fail(
@@ -350,4 +368,4 @@ if (failures.length > 0) {
   console.error(`\nGUARDS_FAILED: 共 ${failures.length} 条红线违规，按上面的「修复」逐条处理。`);
   process.exit(1);
 }
-console.log(`GUARDS_OK: 检查了 ${files.length} 个文件与 ${docCount} 份文档（行数 ≤ ${MAX_LINES}，TS/JS/Rust 测试豁免、无 any/ts-ignore/skip（Rust 含 #[ignore]）、无密钥、依赖方向与 Web 分层、组件根目录无平铺、服务端无派生表、无裸色值、样式棘轮无新增（零散 px / !important / 手写 select / 裸控件）、无调试残留（含 Rust dbg!/println!）、源码无控制字符、文档无断链/孤儿、规格索引行号一致）。`);
+console.log(`GUARDS_OK: 检查了 ${files.length} 个文件与 ${docCount} 份文档（行数 ≤ ${MAX_LINES}，TS/JS/Rust 测试豁免、无 any/ts-ignore/skip（Rust 含 #[ignore]）、无密钥、依赖方向与 Web 分层、组件根目录无平铺、服务端无派生表、无裸色值、样式棘轮无新增（零散 px / !important / 手写 select / 裸控件 / 单文件 ≤ 900 行或基线内）、无调试残留（含 Rust dbg!/println!）、源码无控制字符、文档无断链/孤儿、规格索引行号一致）。`);

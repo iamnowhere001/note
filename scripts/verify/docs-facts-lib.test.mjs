@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { adrNumbers, checkAdrFacts, checkBudgetClaims, checkDocSizes, checkTaskIndex } from './docs-facts-lib.mjs';
+import { adrNumbers, checkAdrFacts, checkBudgetClaims, checkDocSizes, checkLiveDocBudget, checkTaskIndex, LIVE_DOC_LIMITS } from './docs-facts-lib.mjs';
 
 test('adrNumbers 从文件名提取编号并升序', () => {
   assert.deepEqual(adrNumbers(['0037-b.md', '0001-a.md', 'docs/adr/0002-c.md', 'README.md']), [1, 2, 37]);
@@ -68,4 +68,22 @@ test('checkDocSizes 按目录上限检查并跳过任务卡与 ADR', () => {
   assert.doesNotMatch(text, /architecture\/b\.md/);
   assert.match(text, /docs\/ROADMAP\.md 201 行 > 200/);
   assert.doesNotMatch(text, /tasks|adr/);
+});
+
+test('checkLiveDocBudget 统计活文档总量：排除任务卡 / ADR，超行数或文件数报错', () => {
+  const live = LIVE_DOC_LIMITS.lines;
+  const ok = checkLiveDocBudget({
+    'docs/README.md': live,
+    'docs/tasks/README.md': 9999,
+    'docs/tasks/archive/M1-01-x.md': 9999,
+    'docs/adr/0001-a.md': 9999,
+    'docs/tasks/M101-06-x.md': 9999,
+  });
+  assert.deepEqual(ok, []);
+  const overLines = checkLiveDocBudget({ 'docs/README.md': live + 1 });
+  assert.match(overLines.join('\n'), new RegExp(`活文档 ${live + 1} 行 > ${live} 行预算`));
+  const files = {};
+  for (let i = 0; i <= LIVE_DOC_LIMITS.files; i += 1) files[`docs/design/d${i}.md`] = 1;
+  const overFiles = checkLiveDocBudget(files);
+  assert.match(overFiles.join('\n'), new RegExp(`活文档 ${LIVE_DOC_LIMITS.files + 1} 个 > ${LIVE_DOC_LIMITS.files} 个预算`));
 });

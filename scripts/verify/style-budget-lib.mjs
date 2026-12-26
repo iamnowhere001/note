@@ -86,6 +86,34 @@ export function countRawSelects(src) {
  * @param {Record<string, number>} current
  * @param {Record<string, number>} allow
  */
+/** CSS 行数（与 wc -l 一致：按换行计数，末行无换行也算一行） */
+export function countCssLines(css) {
+  if (css === '') return 0;
+  const n = css.split('\n').length;
+  return css.endsWith('\n') ? n - 1 : n;
+}
+
+/**
+ * 样式单文件行数守卫：未登记基线的文件硬上限 maxLines；
+ * 已登记基线的存量超限文件作为棘轮只许降不许涨（tokens.css 由调用方跳过）。
+ * @param {Record<string, number>} lineCounts key 相对 apps/web/src/styles
+ * @param {Record<string, number>} allowLines 基线 styleLines
+ * @param {number} maxLines
+ */
+export function checkStyleLines(lineCounts, allowLines, maxLines = 900) {
+  const violations = [];
+  for (const [file, count] of Object.entries(lineCounts)) {
+    if (file === 'tokens.css') continue; // 令牌定义文件不计
+    const allowed = allowLines[file];
+    if (allowed === undefined) {
+      if (count > maxLines) violations.push({ file, count, allowed: maxLines, kind: 'limit' });
+    } else if (count > allowed) {
+      violations.push({ file, count, allowed, kind: 'ratchet' });
+    }
+  }
+  return violations;
+}
+
 export function ratchetViolations(current, allow) {
   const violations = [];
   for (const [file, count] of Object.entries(current)) {

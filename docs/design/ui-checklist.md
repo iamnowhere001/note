@@ -70,5 +70,6 @@
 | `RAW_PX` | 样式里新写零散 px（数值 ≤ 2px 豁免；`tokens.css` 不计） | 改用 `--space-* / --radius-* / --text-* / --control-*` |
 | `IMPORTANT` | 新增 `!important` | 提高选择器特异性或调整样式层级 |
 | `RAW_SELECT` / `BARE_CONTROL` | 基线外的手写原生 `<select>`、无 `className` 的 `<button>` / `<select>` | 用 `SelectField` / `.btn` / `.icon-btn` 等设计系统类 |
+| `STYLE_SIZE` | 新样式文件 > 900 行，或存量超限文件（`styleLines` 基线）再涨 | 按界面区域拆样式文件；存量只许降 |
 
 棘轮只许减不许增：基线在 `scripts/verify/style-budget-allow.json`，新文件基线为 0；确需放宽属阈值改动，需人工批准并在任务卡写明。守卫只防「变坏 / 变随意」，不防「本来就丑」——不毛坯靠第 1–3 节。

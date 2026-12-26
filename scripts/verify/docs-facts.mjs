@@ -4,13 +4,13 @@
  *   1) ADR 编号连续、overview §7 全收录、README/ROADMAP 的 ADR 范围与最大编号一致
  *   2) 任务卡索引与文件一一对应，活区 ≤ 3 张
  *   3) 文档里写死的首屏体积与 dist 实测一致（不写数字则跳过）
- *   4) 活文档体量上限（防止上下文继续膨胀）
+ *   4) 活文档体量上限 + 活文档总量预算（防止上下文继续膨胀）
  * 纯函数在 docs-facts-lib.mjs（可单测）。
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { BUDGET_ENTRY, budgetFiles, sumGzipBytes } from './budget-lib.mjs';
-import { adrNumbers, checkAdrFacts, checkBudgetClaims, checkDocSizes, checkTaskIndex } from './docs-facts-lib.mjs';
+import { adrNumbers, checkAdrFacts, checkBudgetClaims, checkDocSizes, checkLiveDocBudget, checkTaskIndex } from './docs-facts-lib.mjs';
 
 const ROOT = process.cwd();
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
@@ -65,6 +65,7 @@ const walk = (dir) => {
 };
 walk(join(ROOT, 'docs'));
 errors.push(...checkDocSizes(docLines));
+errors.push(...checkLiveDocBudget(docLines));
 
 if (errors.length > 0) {
   console.error(errors.map((e) => `DOCS_FACTS: ${e}`).join('\n'));
@@ -72,5 +73,5 @@ if (errors.length > 0) {
   process.exit(1);
 }
 console.log(
-  `DOCS_FACTS_OK: ADR ${adrFiles.length} 篇、任务卡 活区 ${rootCards.length} + 归档 ${archiveCards.length}、文档体量上限与首屏声明一致${actualBudget ? '' : '（无 dist，跳过首屏声明核对）'}。`,
+  `DOCS_FACTS_OK: ADR ${adrFiles.length} 篇、任务卡 活区 ${rootCards.length} + 归档 ${archiveCards.length}、文档体量上限 / 活文档总量预算与首屏声明一致${actualBudget ? '' : '（无 dist，跳过首屏声明核对）'}。`,
 );
