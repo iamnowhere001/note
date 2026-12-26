@@ -59,6 +59,7 @@ export function useNoteActions({
       onCreated(createdId);
       refresh();
       scheduleSync();
+      return createdId;
     },
     [engine, guarded, onCreated, refresh, scheduleSync],
   );

@@ -28,6 +28,8 @@ import {
 import { RECALL_KICKERS, weekdayShort } from '../design/viewLazyCopy.ts';
 import { MemoCard } from '../components/notes/MemoCard.tsx';
 import { WeeklyAnnotation } from '../components/review/WeeklyAnnotation.tsx';
+import { WeeklyPage } from '../components/review/WeeklyPage.tsx';
+import { isWeeklyPageCard } from '../domain/ai/weeklyPage.ts';
 import { WeeklyPickerPanel } from '../components/review/WeeklyPickerPanel.tsx';
 import {
   WEEKLY_PICK_COUNT,
@@ -59,6 +61,8 @@ interface Props extends NoteActions {
   onWeek: (key: string | null) => void;
   onDate?: (date: string) => void;
   onLocate: (id: string) => void;
+  /** 把本周一页存为一张卡片；返回新卡片 id（失败抛错） */
+  onCreate: (content: string) => string | undefined;
 }
 
 /** 档位相对 --accent 的混色比例（0 档为淡纸底线） */
@@ -69,7 +73,7 @@ function heatTone(level: number): string {
 }
 
 /** 每周回顾（M6-05 / M22-01 / 体验改版）：一页周记——周签首句、四格数字、七日节律、关键词与重读三张 */
-export function WeeklyView({ notes, now, userKey, weekKey = null, onWeek, onDate, onLocate, onTag, ...actions }: Props) {
+export function WeeklyView({ notes, now, userKey, weekKey = null, onWeek, onDate, onLocate, onCreate, onTag, ...actions }: Props) {
   // 周记按「天」口径：用当天零点代替分钟时钟，停留在页面时分钟跳动不再重算整页（M95-02）
   const dayNow = useMemo(() => startOfLocalDay(now), [now]);
   // 重读三张与每日回顾共用同一份本机已回顾记录：最近三周回顾过的让位给久未重读的（R4）
@@ -102,6 +106,10 @@ export function WeeklyView({ notes, now, userKey, weekKey = null, onWeek, onDate
     }),
     [activeKey, review],
   );
+  const weeklyPageInput = useMemo(() => {
+    const cards = weeklyAnnotInput.cards.filter((c) => !isWeeklyPageCard(c.content));
+    return { ...weeklyAnnotInput, weekNoteCount: cards.length, cards };
+  }, [weeklyAnnotInput]);
   const isCurrent = activeKey === currentKey;
   // 通过箭头翻到空周时，把当前周补进选择面板，保证选中项始终可见
   const pickerOptions = useMemo(() => {
@@ -317,6 +325,7 @@ export function WeeklyView({ notes, now, userKey, weekKey = null, onWeek, onDate
             </div>
 
             <WeeklyAnnotation input={weeklyAnnotInput} />
+            <WeeklyPage input={weeklyPageInput} onCreate={onCreate} onLocate={onLocate} />
 
             <div className="weekly-figures">
               {stats.map((item) => (

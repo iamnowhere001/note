@@ -31,7 +31,7 @@ function defaultReply(body: string): string {
     const matches = [...user.matchAll(/^- \[([^\]]+)\] (.+?)（/gm)];
     const names: Record<string, string> = {};
     if (matches[0]?.[1]) names[matches[0][1]] = '重读与留白';
-    return JSON.stringify({ reading: '这周你在本地优先和卡片方法之间来回。', names });
+    return JSON.stringify({ reading: '这周你在本地优先和卡片方法之间来回。', names, next: ['把卡片方法写进这周回顾。', '给本地优先标出边界。'] });
   }
   if (body.includes('提炼成 3–5 条要点')) {
     return JSON.stringify({ points: ['先写下来', '定期回看', '回看时补一句'] });
@@ -50,6 +50,13 @@ function defaultReply(body: string): string {
   if (body.includes('分块标题')) {
     const heading = /\[分块 1\] 标题：([^\n]+)/.exec(user)?.[1]?.trim() ?? '开头';
     return `这篇文档主要在说：把想法记下来 [§ ${heading}]。`;
+  }
+  if (body.includes('周记整理者')) {
+    return JSON.stringify({
+      keywords: ['慢', '先跑'],
+      points: ['先把一页读完，再谈速度。', '先跑起来比完美计划要紧。', '回头重读才算真的读懂。'],
+      question: '这周的节奏你想怎么排？',
+    });
   }
   if (body.includes('条笔记，写了')) {
     return JSON.stringify({
@@ -124,15 +131,16 @@ test.describe('设置：大模型试一试校样台（M104-03）', () => {
     await expect(group.locator('.llm-play-offbar')).toHaveCount(0);
     await expect(dialog.getByRole('switch', { name: '启用大模型 API' })).toHaveAttribute('aria-checked', 'true');
 
-    // 任务 chips 来自注册表（当前 10 个：M104-06–08 文档四项、M104-09 相关挑选 / 标签建议），默认单卡批注；左页提示词含当前示例
+    // 任务 chips 来自注册表（当前 11 个：M104-06–08 文档四项、M104-09 相关挑选 / 标签建议、M104-10 本周一页），默认单卡批注；左页提示词含当前示例
     const chips = group.locator('.llm-play-chip');
-    await expect(chips).toHaveCount(10);
+    await expect(chips).toHaveCount(11);
     await expect(chips.nth(4)).toContainText('文档选区');
     await expect(chips.nth(5)).toContainText('文档要点');
     await expect(chips.nth(6)).toContainText('文档问答');
     await expect(chips.nth(7)).toContainText('选区润色');
     await expect(chips.nth(8)).toContainText('相关挑选');
     await expect(chips.nth(9)).toContainText('标签建议');
+    await expect(chips.nth(10)).toContainText('本周一页');
     await expect(chips.nth(0)).toContainText('单卡批注');
     await expect(chips.nth(0)).toHaveAttribute('aria-pressed', 'true');
     await expect(group.locator('.llm-play-prompt')).toContainText('读《卡片笔记写作法》');
@@ -216,6 +224,8 @@ test.describe('设置：大模型试一试校样台（M104-03）', () => {
     await expect(group.locator('.llm-play-badge')).toHaveText('地图解读');
     await expect(group.locator('.llm-play-annot')).toContainText('本地优先和卡片方法之间来回');
     await expect(group.locator('.llm-play-mapname-to')).toHaveText('重读与留白');
+    await expect(group.locator('.llm-play-mapnext-item')).toHaveCount(2);
+    await expect(group.locator('.llm-play-mapnext')).toContainText('把卡片方法写进这周回顾');
 
     // 文档要点：结构化要点按列表渲染（非 JSON）
     await chips.nth(5).click();
@@ -248,6 +258,16 @@ test.describe('设置：大模型试一试校样台（M104-03）', () => {
     await group.getByRole('button', { name: /运行/ }).click();
     await expect(group.locator('.llm-play-badge')).toHaveText('标签建议');
     await expect(group.locator('.llm-play-annot')).toContainText('#产品');
+
+    // 本周一页（洞见层）：关键词 chip + 三条要点 + 一个问题，素材卡下复用本周摘要
+    await chips.nth(10).click();
+    await expect(group.locator('.llm-play-context')).toHaveText('本周 3 条笔记，会取 3 条片段');
+    await group.getByRole('button', { name: /运行/ }).click();
+    await expect(group.locator('.llm-play-badge')).toHaveText('本周一页');
+    await expect(group.locator('.llm-play-weekkey')).toHaveText(['慢', '先跑']);
+    await expect(group.locator('.llm-play-points li')).toHaveCount(3);
+    await expect(group.locator('.llm-play-points')).toContainText('回头重读才算真的读懂');
+    await expect(group.locator('.llm-play-annot')).toContainText('这周的节奏你想怎么排');
 
     // 我的笔记：下拉只列真实笔记（2 条），只读展示选中正文
     await group.locator('.llm-play .seg').getByRole('button', { name: '我的笔记', exact: true }).click();

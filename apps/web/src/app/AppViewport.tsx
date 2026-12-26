@@ -184,6 +184,7 @@ export function AppViewport(props: AppViewportProps) {
             onWeek={(key) => navigate(weeklyHash(key))}
             onDate={(date) => onSelectDate(date)}
             onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
+            onCreate={createNote}
             {...actions}
           />
         )}

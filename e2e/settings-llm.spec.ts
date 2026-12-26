@@ -210,6 +210,7 @@ test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0
     await ask.click();
     await expect(page.locator('.map-badge')).toHaveText('大模型解读');
     await expect(page.locator('.map-reading-text')).toHaveText('模型看到的是两片互相牵引的高地。');
+    await expect(page.locator('.map-next')).toHaveCount(0);
     await expect(page.locator('.map-ai-btn')).toHaveCount(0);
     expect(bodies).toHaveLength(1);
     expect(bodies[0]).toContain('只输出 JSON');

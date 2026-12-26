@@ -1,7 +1,8 @@
 /** 认知地图右侧面板（M43-01 / M59-01）：总览态（解读 / 数据 / 之最 / 一览）与选中态（详情 / 牵引 / 代表笔记 / 出发） */
-import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { COPY } from '../../design/copy.ts';
 import {
+  MAP_NEXT_COPY,
   mapEdgePairMeta,
   mapEdgePairName,
   mapRegionLine,
@@ -11,6 +12,7 @@ import { mapAgeDays, type MapAiCache, type MapReading } from '../../domain/map/m
 import { type CognitiveMap, type MapNoteInput, type MapRegion } from '../../domain/map/cognitiveMap.ts';
 import { IconSparkles } from '../icons/Icon.tsx';
 import { MapRegionPanel } from './MapRegionPanel.tsx';
+import '../../styles/map-next.css';
 
 interface Props {
   map: CognitiveMap;
@@ -41,9 +43,55 @@ interface ReadingBlockProps {
   busy: boolean;
   error: string | null;
   onAsk: () => void;
+  /** 大模型解读 2.0 的「可以接着写」（旧缓存没有这一项）；每条点一下复制 */
+  next?: readonly string[];
 }
 
-function ReadingBlock({ reading, canAsk, busy, error, onAsk }: ReadingBlockProps) {
+function NextSteps({ items }: { items: readonly string[] }) {
+  const [copied, setCopied] = useState<string | null>(null);
+  const timer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current !== null) window.clearTimeout(timer.current);
+    },
+    [],
+  );
+  const copy = async (item: string) => {
+    try {
+      await navigator.clipboard.writeText(item);
+      setCopied(item);
+      if (timer.current !== null) window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setCopied(null), 2000);
+    } catch {
+      // 复制失败不弹错，保留按钮可再点
+    }
+  };
+  return (
+    <div className="map-next" aria-label={MAP_NEXT_COPY.title}>
+      <p className="map-next-title">{MAP_NEXT_COPY.title}</p>
+      <ul className="map-next-list">
+        {items.map((item) => (
+          <li key={item}>
+            <button
+              type="button"
+              className="map-next-item"
+              title={MAP_NEXT_COPY.itemTitle}
+              onClick={() => void copy(item)}
+            >
+              <span className="map-next-text">{item}</span>
+              <span className="map-next-copy" aria-live="polite">
+                {copied === item ? MAP_NEXT_COPY.copied : MAP_NEXT_COPY.copy}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="map-next-hint">{MAP_NEXT_COPY.hint}</p>
+    </div>
+  );
+}
+
+function ReadingBlock({ reading, canAsk, busy, error, onAsk, next }: ReadingBlockProps) {
   const isAi = reading.source === 'llm';
   return (
     <section className="map-reading" aria-label={COPY.mapPanelReadingTitle}>
@@ -55,6 +103,7 @@ function ReadingBlock({ reading, canAsk, busy, error, onAsk }: ReadingBlockProps
         </span>
       </div>
       <p className="map-reading-text">{reading.text}</p>
+      {isAi && next && next.length > 0 ? <NextSteps items={next} /> : null}
       {canAsk && !isAi ? (
         <button type="button" className="btn btn-text btn-sm map-ai-btn" disabled={busy} onClick={onAsk}>
           {busy ? COPY.llmMapBusy : COPY.llmMapAsk}
@@ -69,7 +118,7 @@ function ReadingBlock({ reading, canAsk, busy, error, onAsk }: ReadingBlockProps
   );
 }
 
-type OverviewProps = Pick<Props, 'map' | 'names' | 'reading' | 'now' | 'llmReady' | 'aiBusy' | 'aiError' | 'onAskLlm'> & {
+type OverviewProps = Pick<Props, 'map' | 'names' | 'reading' | 'now' | 'ai' | 'llmReady' | 'aiBusy' | 'aiError' | 'onAskLlm'> & {
   onPick: (id: string, triggerKey: string) => void;
 };
 
@@ -78,6 +127,7 @@ function OverviewPanel({
   names,
   reading,
   now,
+  ai,
   llmReady,
   aiBusy,
   aiError,
@@ -146,7 +196,7 @@ function OverviewPanel({
   return (
     <div className="map-panel-body">
       <p className="map-panel-kicker">{COPY.mapPanelOverview}</p>
-      <ReadingBlock reading={reading} canAsk={llmReady} busy={aiBusy} error={aiError} onAsk={onAskLlm} />
+      <ReadingBlock reading={reading} canAsk={llmReady} busy={aiBusy} error={aiError} onAsk={onAskLlm} next={ai?.next} />
 
       <dl className="map-stats">
         <div className="map-stat">
@@ -346,6 +396,7 @@ export function MapDetail(props: Props) {
           names={props.names}
           reading={props.reading}
           now={props.now}
+          ai={props.ai}
           llmReady={props.llmReady}
           aiBusy={props.aiBusy}
           aiError={props.aiError}
