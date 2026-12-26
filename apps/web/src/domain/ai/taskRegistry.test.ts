@@ -93,7 +93,7 @@ describe('LLM 任务注册表：文档选区问 AI（M104-06）', () => {
 
 describe('LLM 任务注册表（M104-02）：把现有四个大模型任务登记为纯描述', () => {
   it('覆盖已登记任务：批注 / 对读 / 周记 / 文档选区属旁注，地图解读属洞见；超时与思考策略沿用迁移前', () => {
-    expect([...LLM_TASK_IDS]).toEqual(['annotation.single', 'annotation.pair', 'annotation.weekly', 'map.insight', 'doc.selection', 'doc.digest', 'doc.qa', 'doc.polish']);
+    expect([...LLM_TASK_IDS]).toEqual(['annotation.single', 'annotation.pair', 'annotation.weekly', 'map.insight', 'doc.selection', 'doc.digest', 'doc.qa', 'doc.polish', 'related.pick', 'tag.suggest']);
     expect(llmTaskSpec('doc.selection')).toMatchObject({ id: 'doc.selection', layer: 'sidenote', timeoutMs: 60_000, fastThinking: true });
     expect(llmTaskSpec('annotation.single')).toMatchObject({ id: 'annotation.single', layer: 'sidenote', timeoutMs: 60_000, fastThinking: true });
     expect(llmTaskSpec('annotation.pair')).toMatchObject({ id: 'annotation.pair', layer: 'sidenote', timeoutMs: 60_000, fastThinking: true });
@@ -101,6 +101,8 @@ describe('LLM 任务注册表（M104-02）：把现有四个大模型任务登�
     expect(llmTaskSpec('map.insight')).toMatchObject({ id: 'map.insight', layer: 'insight', timeoutMs: 90_000, fastThinking: false });
     expect(llmTaskSpec('doc.digest')).toMatchObject({ id: 'doc.digest', layer: 'insight', timeoutMs: 90_000, fastThinking: false });
     expect(llmTaskSpec('doc.qa')).toMatchObject({ id: 'doc.qa', layer: 'insight', timeoutMs: 90_000, fastThinking: false });
+    expect(llmTaskSpec('related.pick')).toMatchObject({ id: 'related.pick', layer: 'insight', timeoutMs: 90_000, fastThinking: false });
+    expect(llmTaskSpec('tag.suggest')).toMatchObject({ id: 'tag.suggest', layer: 'insight', timeoutMs: 90_000, fastThinking: false });
     expect(isLlmTaskId('annotation.single')).toBe(true);
     expect(isLlmTaskId('annotation.unknown')).toBe(false);
   });
@@ -231,5 +233,54 @@ describe('LLM 任务注册表：文档要点与文档问答（M104-07）', () =>
     expect(spec.readCache).toBeUndefined();
     expect(spec.persist).toBeUndefined();
     expect(spec.parse('   ', null, input)).toEqual({ status: 'error', code: 'invalid_output' });
+  });
+
+  it('related.pick：洞见层、缓存 note.related.ai.v1.*；parse 只收候选 id，未知 id 判 invalid_output，沉默透传', () => {
+    const spec = llmTaskSpec('related.pick');
+    const input = {
+      noteId: 'n1',
+      content: '记下来只是开始，愿意回头看才算数。',
+      candidates: [{ id: 'n2', excerpt: '回头看才算数。' }],
+    };
+    const ok = spec.parse('{"picks":[{"id":"n2","reason":"都强调回头看"}]}', 'm4', input);
+    expect(ok).toMatchObject({
+      status: 'ok',
+      value: { picks: [{ id: 'n2', reason: '都强调回头看' }], model: 'm4', at: expect.any(Number) },
+    });
+    expect(spec.parse('{"picks":[{"id":"n9","reason":"乱编"}]}', null, input)).toEqual({ status: 'error', code: 'invalid_output' });
+    expect(spec.parse('无', null, input)).toEqual({ status: 'silence' });
+    if (ok.status !== 'ok') return;
+    expect(spec.cachedModel?.(ok.value)).toBe('m4');
+    expect(spec.valueChars?.(ok.value)).toBe('都强调回头看'.length);
+
+    const map = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      get length() {
+        return map.size;
+      },
+      key: (i: number) => [...map.keys()][i] ?? null,
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => void map.set(k, v),
+      removeItem: (k: string) => void map.delete(k),
+    });
+    expect(spec.readCache?.(input)).toBeNull();
+    const saved = spec.persist?.(input, ok.value);
+    expect(saved?.picks).toEqual([{ id: 'n2', reason: '都强调回头看' }]);
+    expect(spec.readCache?.(input)?.picks).toEqual([{ id: 'n2', reason: '都强调回头看' }]);
+    expect([...map.keys()][0]).toMatch(/^note\.related\.ai\.v1\.n1\.[a-z0-9]+$/);
+  });
+
+  it('tag.suggest：洞见层、无缓存；parse 只收已有标签，新造标签判 invalid_output', () => {
+    const spec = llmTaskSpec('tag.suggest');
+    const input = { noteId: 'n1', content: '#读书 记下来只是开始。', tags: ['读书', '卡片笔记', '产品'] };
+    const ok = spec.parse('{"tags":["卡片笔记"]}', 'm5', input);
+    expect(ok).toMatchObject({ status: 'ok', value: { tags: ['卡片笔记'], model: 'm5', at: expect.any(Number) } });
+    if (ok.status !== 'ok') return;
+    expect(spec.valueChars?.(ok.value)).toBe('卡片笔记'.length);
+    expect(spec.cachedModel).toBeUndefined();
+    expect(spec.readCache).toBeUndefined();
+    expect(spec.persist).toBeUndefined();
+    expect(spec.parse('{"tags":["新造标签"]}', null, input)).toEqual({ status: 'error', code: 'invalid_output' });
+    expect(spec.parse('无', null, input)).toEqual({ status: 'silence' });
   });
 });

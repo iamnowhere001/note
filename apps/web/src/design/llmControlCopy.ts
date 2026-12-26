@@ -54,9 +54,11 @@ export const LLM_FEATURE_COPY: Record<LlmTaskDisplayId, LlmFeatureCopy> = {
   'doc.digest': { name: '文档要点', desc: '把一篇文档提炼成三到五条要点。' },
   'doc.qa': { name: '文档问答', desc: '就这篇文档提问，回答带段落引用。' },
   'doc.polish': { name: '文档润色改写', desc: '选中一段，让它润色、精简、扩写或改写，确认后才替换。' },
+  'related.pick': { name: '相关挑选', desc: '从想起的笔记里挑出最相关的三条，各给一句理由。' },
+  'tag.suggest': { name: '标签建议', desc: '从已有标签里挑一两个适合这条笔记的，点了才加上。' },
 };
 
-export type LlmCacheCopyId = 'annotation.single' | 'annotation.pair' | 'annotation.weekly' | 'map.insight' | 'doc.selection' | 'doc.digest' | 'legacy';
+export type LlmCacheCopyId = 'annotation.single' | 'annotation.pair' | 'annotation.weekly' | 'map.insight' | 'doc.selection' | 'doc.digest' | 'related.pick' | 'legacy';
 
 export const LLM_CACHE_CATEGORY_COPY: Record<LlmCacheCopyId, string> = {
   'annotation.single': '大模型批注',
@@ -65,6 +67,7 @@ export const LLM_CACHE_CATEGORY_COPY: Record<LlmCacheCopyId, string> = {
   'map.insight': '地图',
   'doc.selection': '文档选区',
   'doc.digest': '文档要点',
+  'related.pick': '相关挑选',
   legacy: '旧版漫步',
 };
 
@@ -76,6 +79,8 @@ export const LLM_USAGE_BUCKET_COPY: Record<string, string> = {
   'doc.selection': '文档',
   'doc.digest': '文档',
   'doc.polish': '文档',
+  'related.pick': '联想',
+  'tag.suggest': '标签',
   debug: '调试',
 };
 

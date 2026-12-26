@@ -1,5 +1,5 @@
 /** 大模型任务的展示名与三层能力标签（M104-03 校样台与后续功能开关共用；与 domain/ai/taskRegistry 的任务 id 一一对应） */
-export type LlmTaskDisplayId = 'annotation.single' | 'annotation.pair' | 'annotation.weekly' | 'map.insight' | 'doc.selection' | 'doc.digest' | 'doc.qa' | 'doc.polish';
+export type LlmTaskDisplayId = 'annotation.single' | 'annotation.pair' | 'annotation.weekly' | 'map.insight' | 'doc.selection' | 'doc.digest' | 'doc.qa' | 'doc.polish' | 'related.pick' | 'tag.suggest';
 export type LlmTaskDisplayLayer = 'sidenote' | 'insight' | 'draft';
 
 export interface LlmTaskDisplay {
@@ -18,4 +18,6 @@ export const LLM_TASK_DISPLAY: Record<LlmTaskDisplayId, LlmTaskDisplay> = {
   'doc.digest': { label: '文档要点', layer: 'insight', layerLabel: '洞见', layerClass: 'is-insight' },
   'doc.qa': { label: '文档问答', layer: 'insight', layerLabel: '洞见', layerClass: 'is-insight' },
   'doc.polish': { label: '选区润色', layer: 'draft', layerLabel: '起草', layerClass: 'is-draft' },
+  'related.pick': { label: '相关挑选', layer: 'insight', layerLabel: '洞见', layerClass: 'is-insight' },
+  'tag.suggest': { label: '标签建议', layer: 'insight', layerLabel: '洞见', layerClass: 'is-insight' },
 };

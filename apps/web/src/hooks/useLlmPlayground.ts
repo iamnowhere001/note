@@ -32,6 +32,8 @@ import type { DocSelectionInput, DocSelectionLine } from '../domain/docs/ai/sele
 import type { DocDigestInput, DocDigestValue } from '../domain/docs/ai/digest.ts';
 import type { DocQaInput, DocQaValue } from '../domain/docs/ai/docQa.ts';
 import type { DocPolishInput, DocPolishValue } from '../domain/docs/ai/polish.ts';
+import type { RelatedPickInput, RelatedPickValue } from '../domain/ai/relatedPick.ts';
+import type { TagSuggestInput, TagSuggestValue } from '../domain/ai/tagSuggest.ts';
 import type { MapAiCache } from '../domain/map/mapInsight.ts';
 import type { NoteView } from '../domain/notes/view.ts';
 import { readLlmPrefs, subscribeLlmPrefs, writeLlmEnabled, type LlmPrefs } from '../domain/prefs/llmPrefs.ts';
@@ -54,7 +56,9 @@ export type PlaygroundRun =
   | { taskId: 'doc.selection'; input: DocSelectionInput; result: LlmRunResult<DocSelectionLine> }
   | { taskId: 'doc.digest'; input: DocDigestInput; result: LlmRunResult<DocDigestValue> }
   | { taskId: 'doc.qa'; input: DocQaInput; result: LlmRunResult<DocQaValue> }
-  | { taskId: 'doc.polish'; input: DocPolishInput; result: LlmRunResult<DocPolishValue> };
+  | { taskId: 'doc.polish'; input: DocPolishInput; result: LlmRunResult<DocPolishValue> }
+  | { taskId: 'related.pick'; input: RelatedPickInput; result: LlmRunResult<RelatedPickValue> }
+  | { taskId: 'tag.suggest'; input: TagSuggestInput; result: LlmRunResult<TagSuggestValue> };
 
 export interface PlaygroundPrompt {
   system: string;
@@ -118,6 +122,14 @@ async function executeTask(taskId: LlmTaskId, material: PlaygroundMaterial, ctx:
     case 'doc.polish': {
       const input = playgroundTaskInput('doc.polish', material);
       return { taskId: 'doc.polish', input, result: await runLlmTask('doc.polish', input, options) };
+    }
+    case 'related.pick': {
+      const input = playgroundTaskInput('related.pick', material);
+      return { taskId: 'related.pick', input, result: await runLlmTask('related.pick', input, options) };
+    }
+    case 'tag.suggest': {
+      const input = playgroundTaskInput('tag.suggest', material);
+      return { taskId: 'tag.suggest', input, result: await runLlmTask('tag.suggest', input, options) };
     }
     case 'map.insight': {
       const input = playgroundTaskInput('map.insight', material);

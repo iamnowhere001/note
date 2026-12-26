@@ -272,6 +272,13 @@ export function PlaygroundResultSheet({ taskId, run, busy, copied, onRerun, onRe
     } else if (run.taskId === 'doc.polish') {
       annotationText = run.result.value.text;
       badge = LLM_TASK_DISPLAY['doc.polish'].label;
+    } else if (run.taskId === 'related.pick') {
+      const excerpts = new Map(run.input.candidates.map((c) => [c.id, c.excerpt]));
+      annotationText = run.result.value.picks.map((pick) => `${pick.reason}（${excerpts.get(pick.id) ?? pick.id}）`).join('\n');
+      badge = LLM_TASK_DISPLAY['related.pick'].label;
+    } else if (run.taskId === 'tag.suggest') {
+      annotationText = run.result.value.tags.map((tag) => `#${tag}`).join(' ');
+      badge = LLM_TASK_DISPLAY['tag.suggest'].label;
     } else annotationText = run.result.value.text;
     tokensLine = llmTokensLine(run.result.meta.usage);
     body = (

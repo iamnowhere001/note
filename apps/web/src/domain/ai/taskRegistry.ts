@@ -54,6 +54,20 @@ import {
   type DocPolishInput,
   type DocPolishValue,
 } from '../docs/ai/polish.ts';
+import {
+  buildRelatedPickPrompt,
+  parseRelatedPickReply,
+  readRelatedPick,
+  writeRelatedPick,
+  type RelatedPickInput,
+  type RelatedPickValue,
+} from './relatedPick.ts';
+import {
+  buildTagSuggestPrompt,
+  parseTagSuggestReply,
+  type TagSuggestInput,
+  type TagSuggestValue,
+} from './tagSuggest.ts';
 import type { CognitiveMap } from '../map/cognitiveMap.ts';
 
 /** 三层能力模型（已审定）：旁注 / 洞见 / 起草；本批只有旁注与洞见任务，起草留给文档写回任务 */
@@ -79,6 +93,8 @@ export interface LlmTaskInputMap {
   'doc.digest': DocDigestInput;
   'doc.qa': DocQaInput;
   'doc.polish': DocPolishInput;
+  'related.pick': RelatedPickInput;
+  'tag.suggest': TagSuggestInput;
 }
 
 export interface LlmTaskValueMap {
@@ -90,6 +106,8 @@ export interface LlmTaskValueMap {
   'doc.digest': DocDigestValue;
   'doc.qa': DocQaValue;
   'doc.polish': DocPolishValue;
+  'related.pick': RelatedPickValue;
+  'tag.suggest': TagSuggestValue;
 }
 
 export type LlmTaskId = keyof LlmTaskInputMap;
@@ -280,6 +298,37 @@ const docPolishSpec: LlmTaskSpec<DocPolishInput, DocPolishValue> = {
   valueChars: (value) => value.text.length,
 };
 
+const relatedPickSpec: LlmTaskSpec<RelatedPickInput, RelatedPickValue> = {
+  id: 'related.pick',
+  layer: 'insight',
+  timeoutMs: 90_000,
+  fastThinking: false,
+  buildPrompt: buildRelatedPickPrompt,
+  parse: (raw, model, input) => {
+    const reply = parseRelatedPickReply(raw, model, input.candidates);
+    if (reply.status !== 'ok') return reply;
+    return { status: 'ok', value: { picks: reply.picks, at: Date.now(), ...(reply.model ? { model: reply.model } : {}) } };
+  },
+  readCache: (input) => readRelatedPick(input),
+  persist: (input, value) => writeRelatedPick(input, value) ?? value,
+  cachedModel: (value) => value.model ?? null,
+  valueChars: (value) => value.picks.reduce((sum, pick) => sum + pick.reason.length, 0),
+};
+
+const tagSuggestSpec: LlmTaskSpec<TagSuggestInput, TagSuggestValue> = {
+  id: 'tag.suggest',
+  layer: 'insight',
+  timeoutMs: 90_000,
+  fastThinking: false,
+  buildPrompt: buildTagSuggestPrompt,
+  parse: (raw, model, input) => {
+    const reply = parseTagSuggestReply(raw, model, input.tags);
+    if (reply.status !== 'ok') return reply;
+    return { status: 'ok', value: { tags: reply.tags, at: Date.now(), ...(reply.model ? { model: reply.model } : {}) } };
+  },
+  valueChars: (value) => value.tags.join('').length,
+};
+
 export type LlmTaskSpecs = {
   [K in LlmTaskId]: LlmTaskSpec<LlmTaskInputMap[K], LlmTaskValueMap[K]>;
 };
@@ -294,6 +343,8 @@ export const LLM_TASK_IDS: readonly LlmTaskId[] = [
   'doc.digest',
   'doc.qa',
   'doc.polish',
+  'related.pick',
+  'tag.suggest',
 ];
 
 const LLM_TASK_SPECS: LlmTaskSpecs = {
@@ -305,6 +356,8 @@ const LLM_TASK_SPECS: LlmTaskSpecs = {
   'doc.digest': docDigestSpec,
   'doc.qa': docQaSpec,
   'doc.polish': docPolishSpec,
+  'related.pick': relatedPickSpec,
+  'tag.suggest': tagSuggestSpec,
 };
 
 /** 是否已登记的任务 id（运行时兜底；TS 调用方直接受 LlmTaskId 约束） */

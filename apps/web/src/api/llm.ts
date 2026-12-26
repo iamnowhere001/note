@@ -19,10 +19,14 @@ import type { DocSelectionInput, DocSelectionLine, DocSelectionResult } from '..
 import type { DocDigestInput, DocDigestValue } from '../domain/docs/ai/digest.ts';
 import type { DocQaInput, DocQaValue } from '../domain/docs/ai/docQa.ts';
 import type { DocPolishInput, DocPolishValue } from '../domain/docs/ai/polish.ts';
+import type { RelatedPickInput, RelatedPickValue } from '../domain/ai/relatedPick.ts';
+import type { TagSuggestInput, TagSuggestValue } from '../domain/ai/tagSuggest.ts';
 
 export type DocDigestResult = { status: 'ok'; annotation: DocDigestValue } | { status: 'silence' } | { status: 'error'; code: LlmErrorCode };
 export type DocQaResult = { status: 'ok'; annotation: DocQaValue } | { status: 'silence' } | { status: 'error'; code: LlmErrorCode };
 export type DocPolishResult = { status: 'ok'; annotation: DocPolishValue } | { status: 'error'; code: LlmErrorCode };
+export type RelatedPickResult = { status: 'ok'; annotation: RelatedPickValue } | { status: 'silence' } | { status: 'error'; code: LlmErrorCode };
+export type TagSuggestResult = { status: 'ok'; annotation: TagSuggestValue } | { status: 'silence' } | { status: 'error'; code: LlmErrorCode };
 import {
   buildChatBody,
   llmHttpError,
@@ -313,4 +317,24 @@ export async function requestDocPolish(
   if (!res.ok) return { status: 'error', code: res.code };
   if ('silence' in res) return { status: 'error', code: 'invalid_output' };
   return { status: 'ok', annotation: res.value };
+}
+
+/** 相关挑选（M104-09，洞见层）：经注册表调度 related.pick；调用即请求，成功后写 note.related.ai.v1.* 缓存 */
+export async function requestRelatedPick(
+  config: LlmConfig,
+  input: RelatedPickInput,
+  options: ChatOptions = {},
+): Promise<RelatedPickResult> {
+  const res = await runLlmTask('related.pick', input, { ...options, config, refresh: true });
+  return toAnnotationResult<RelatedPickValue>(res);
+}
+
+/** 标签建议（M104-09，洞见层）：经注册表调度 tag.suggest；调用即请求，不写缓存；点 chip 才写标签 */
+export async function requestTagSuggest(
+  config: LlmConfig,
+  input: TagSuggestInput,
+  options: ChatOptions = {},
+): Promise<TagSuggestResult> {
+  const res = await runLlmTask('tag.suggest', input, { ...options, config, refresh: true });
+  return toAnnotationResult<TagSuggestValue>(res);
 }

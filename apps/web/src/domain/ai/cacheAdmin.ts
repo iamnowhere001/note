@@ -7,8 +7,9 @@ import type { LlmTaskId } from './taskRegistry.ts';
 
 const MAP_AI_CACHE_PREFIX = 'note.map.ai.';
 const DOC_AI_CACHE_PREFIX = 'note.doc.ai.v1.';
+const RELATED_AI_CACHE_PREFIX = 'note.related.ai.v1.';
 
-export type LlmCacheCategory = 'annotation.single' | 'annotation.pair' | 'annotation.weekly' | 'map.insight' | 'doc.selection' | 'doc.digest' | 'legacy';
+export type LlmCacheCategory = 'annotation.single' | 'annotation.pair' | 'annotation.weekly' | 'map.insight' | 'doc.selection' | 'doc.digest' | 'related.pick' | 'legacy';
 
 export const LLM_CACHE_CATEGORIES: readonly LlmCacheCategory[] = [
   'annotation.single',
@@ -17,6 +18,7 @@ export const LLM_CACHE_CATEGORIES: readonly LlmCacheCategory[] = [
   'map.insight',
   'doc.selection',
   'doc.digest',
+  'related.pick',
   'legacy',
 ];
 
@@ -28,6 +30,7 @@ export const LLM_CACHE_CATEGORY_TASK: Record<LlmCacheCategory, LlmTaskId | null>
   'map.insight': 'map.insight',
   'doc.selection': 'doc.selection',
   'doc.digest': 'doc.digest',
+  'related.pick': 'related.pick',
   legacy: null,
 };
 
@@ -62,6 +65,7 @@ export function llmCacheCategoryOf(key: string): LlmCacheCategory | null {
   if (key.startsWith(WEEKLY_ANNOTATION_CACHE_PREFIX)) return 'annotation.weekly';
   if (key.startsWith(MAP_AI_CACHE_PREFIX)) return 'map.insight';
   if (key.startsWith(DOC_AI_CACHE_PREFIX)) return key.endsWith('.digest') ? 'doc.digest' : 'doc.selection';
+  if (key.startsWith(RELATED_AI_CACHE_PREFIX)) return 'related.pick';
   return 'legacy';
 }
 

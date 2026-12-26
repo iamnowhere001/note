@@ -108,6 +108,16 @@ export function SettingsLlmPlayground({ notes = [], now = Date.now() }: Props) {
     if (run.taskId === 'doc.digest') return { kind: 'lines', lines: run.result.value.points };
     if (run.taskId === 'doc.qa') return { kind: 'annotation', text: run.result.value.answer };
     if (run.taskId === 'doc.polish') return { kind: 'annotation', text: run.result.value.text };
+    if (run.taskId === 'related.pick') {
+      const excerpts = new Map(run.input.candidates.map((c) => [c.id, c.excerpt]));
+      return {
+        kind: 'lines',
+        lines: run.result.value.picks.map((pick) => `${excerpts.get(pick.id) ?? pick.id} — ${pick.reason}`),
+      };
+    }
+    if (run.taskId === 'tag.suggest') {
+      return { kind: 'annotation', text: run.result.value.tags.map((tag) => `#${tag}`).join(' ') };
+    }
     return { kind: 'annotation', text: run.result.value.text };
   }, [pg.run]);
 

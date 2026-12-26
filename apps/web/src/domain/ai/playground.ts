@@ -18,6 +18,8 @@ import { toQaChunks, type DocQaInput } from '../docs/ai/docQa.ts';
 import type { DocPolishInput } from '../docs/ai/polish.ts';
 import { buildCognitiveMap } from '../map/cognitiveMap.ts';
 import { findRelatedMatches } from '../notes/related.ts';
+import { buildRelatedCandidates, type RelatedPickInput } from './relatedPick.ts';
+import type { TagSuggestInput } from './tagSuggest.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WEEK_MS = 7 * DAY_MS;
@@ -283,6 +285,25 @@ function docPolishInput(material: PlaygroundMaterial): DocPolishInput {
   return { docId: material.primary.id, title: (text.split(/\r?\n/, 1)[0] ?? text).trim().slice(0, 24) || '未命名文档', selection: text, action: 'polish' };
 }
 
+/** 相关挑选：当前素材为主笔记，同批其它笔记（或固定样片）作候选摘要（内核再截断到 top 8 / 每条 ≤120） */
+function relatedPickInput(material: PlaygroundMaterial): RelatedPickInput {
+  const primary = material.primary;
+  const others = material.source === 'custom' ? [] : material.pool.filter((note) => note.id !== primary.id);
+  const pool = others.length > 0 ? others : [{ ...SAMPLE_PAIR_FALLBACK, createdAt: material.now - 5 * DAY_MS }];
+  return { noteId: primary.id, content: primary.content, candidates: buildRelatedCandidates(pool) };
+}
+
+/** 标签建议：当前素材正文 + 同批其它笔记与示例里出现过的标签名（当前笔记自己的标签代表已写上，不再当候选） */
+function tagSuggestInput(material: PlaygroundMaterial): TagSuggestInput {
+  const notes = material.source === 'custom' ? [] : material.pool.filter((note) => note.id !== material.primary.id);
+  const tags = new Set<string>();
+  for (const note of notes) for (const tag of tagsOf(note)) tags.add(tag);
+  for (const sample of PLAYGROUND_SAMPLES) for (const tag of sample.tags) tags.add(tag);
+  const own = new Set(tagsOf(material.primary));
+  for (const tag of own) tags.delete(tag);
+  return { noteId: material.primary.id, content: material.primary.content, tags: [...tags].slice(0, 60) };
+}
+
 type PlaygroundInputBuilders = {
   [K in LlmTaskId]: (material: PlaygroundMaterial) => LlmTaskInput<K>;
 };
@@ -296,6 +317,8 @@ const INPUT_BUILDERS: PlaygroundInputBuilders = {
   'doc.digest': docDigestInput,
   'doc.qa': docQaInput,
   'doc.polish': docPolishInput,
+  'related.pick': relatedPickInput,
+  'tag.suggest': tagSuggestInput,
 };
 
 /** 把当前素材组装成指定任务的输入（与真实入口同一套输入契约） */
@@ -333,6 +356,8 @@ export function playgroundContext(taskId: LlmTaskId, material: PlaygroundMateria
     case 'doc.digest':
     case 'doc.qa':
     case 'doc.polish':
+    case 'related.pick':
+    case 'tag.suggest':
       return null;
   }
 }
