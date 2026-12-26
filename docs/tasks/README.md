@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M104-09](archive/M104-09-llm-related-pick-tag-suggest.md) | 联想・相关挑选 + 标签建议：相关右栏 top 8 → ≤3 条 + 理由（缓存 `note.related.ai.v1.*`）；标签建议仅已有标签、点 chip 才加且可撤销 | 已完成 |
 | [M104-08](archive/M104-08-doc-ai-draft-polish-insert.md) | 文档 AI 起草：选区润色 / 改写（四动作 + diff 预览确认后替换）+ 要点抽屉插入文末 | 已完成 |
 | [M104-07](archive/M104-07-doc-ai-digest-qa.md) | 文档 AI 只读②：文档要点（3–5 条要点 + `note.doc.ai.v1.*.digest` 缓存）+ 文档问答（本机切块 top 3、可点引用 chip、依据不足固定句） | 已完成 |
 | [M104-06](archive/M104-06-doc-ai-selection.md) | 文档选区问 AI：阅读 / 编辑选区浮条 + 旁注抽屉（解释 / 反问 / 找相关卡片本机召回）+ 缓存 `note.doc.ai.v1.*` | 已完成 |
