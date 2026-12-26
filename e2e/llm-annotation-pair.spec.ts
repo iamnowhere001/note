@@ -56,7 +56,7 @@ async function openRelated(page: Page, text: string): Promise<void> {
 }
 
 const annotKeys = (page: Page) =>
-  page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v2.')));
+  page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v3.')));
 
 test.describe('大模型批注 · 对读（ADR-0033 · M56-01）', () => {
   test('关闭大模型增强：相关笔记弹窗右栏不出现「对读批注」入口', async ({ page }) => {
@@ -98,7 +98,7 @@ test.describe('大模型批注 · 对读（ADR-0033 · M56-01）', () => {
 
     const keys = await annotKeys(page);
     expect(keys).toHaveLength(1);
-    expect(keys[0]).toMatch(/^note\.annot\.v2\.pair\./);
+    expect(keys[0]).toMatch(/^note\.annot\.v3\.pair\./);
 
     // 收起后再次点同一条相关卡：直接显示缓存，不重复请求
     await annot.getByRole('button', { name: COPY.collapse }).click();

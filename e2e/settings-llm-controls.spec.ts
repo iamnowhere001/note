@@ -133,7 +133,7 @@ test.describe('设置 › 智能 · 功能开关、配置摘要与缓存用量�
     await expect(annot.locator('.annot-text')).toHaveText('这条笔记里最想回头补上哪一步？');
     expect(bodies).toHaveLength(1);
     const cacheCount = () =>
-      page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v2.')).length);
+      page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v3.')).length);
     expect(await cacheCount()).toBe(1);
     await annot.getByRole('button', { name: COPY.collapse }).click();
 
@@ -197,9 +197,9 @@ test.describe('设置 › 智能 · 功能开关、配置摘要与缓存用量�
     await mockChatEndpoint(page, '愿意回头看才算数，你最近在反复打磨哪一条？');
     await waitReady(page);
     await page.evaluate(() => {
-      localStorage.setItem('note.annot.v2.n1.aaaa', JSON.stringify({ text: '旧批注', model: 'm', at: 1 }));
-      localStorage.setItem('note.annot.v2.pair.n1.n2.bbbb', JSON.stringify({ text: '旧对读', model: 'm', at: 1 }));
-      localStorage.setItem('note.annot.week.v1.2026-12-21.cccc', JSON.stringify({ text: '旧周记', model: 'm', at: 1 }));
+      localStorage.setItem('note.annot.v3.n1.ask.0.aaaa', JSON.stringify({ text: '旧批注', model: 'm', at: 1 }));
+      localStorage.setItem('note.annot.v3.pair.n1.n2.bbbb', JSON.stringify({ text: '旧对读', model: 'm', at: 1 }));
+      localStorage.setItem('note.annot.week.v2.2026-12-21.cccc', JSON.stringify({ text: '旧周记', model: 'm', at: 1 }));
       localStorage.setItem('note.map.ai.k1', '1');
       localStorage.setItem('note.walk.guide.n1.old', '1');
       localStorage.setItem('note.other.keep', 'keep');
@@ -218,7 +218,7 @@ test.describe('设置 › 智能 · 功能开关、配置摘要与缓存用量�
     await expect(cacheGroup.locator('.llm-cache-feedback')).toHaveText('已清除 1 条对读缓存。');
     await expect(cacheGroup.locator('.llm-cache-chip').filter({ hasText: '对读' })).toHaveCount(0);
     await expect(cacheGroup.locator('.llm-cache-head .settings-row-desc')).toContainText('共 4 条');
-    expect(await page.evaluate(() => localStorage.getItem('note.annot.v2.n1.aaaa'))).not.toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('note.annot.v3.n1.ask.0.aaaa'))).not.toBeNull();
 
     // 校样台调试运行：照常计入本机用量（调试桶）
     const play = dialog.locator('.llm-play');

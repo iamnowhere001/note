@@ -38,7 +38,7 @@ async function setupLlm(page: Page, replies: string[]): Promise<string[]> {
 }
 
 const annotCount = (page: Page) =>
-  page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v2.')).length);
+  page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v3.')).length);
 
 test.describe('大模型批注入口（ADR-0033 · M55-01 / M55-02）', () => {
   test('关闭大模型增强：时间线笔记菜单与回顾页都不出现批注入口', async ({ page }) => {
@@ -163,5 +163,70 @@ test.describe('大模型批注入口（ADR-0033 · M55-01 / M55-02）', () => {
     await expect(entry.getByRole('button', { name: COPY.annotView })).toBeVisible();
     expect(await annotCount(page)).toBe(1);
     expect(bodies).toHaveLength(1);
+  });
+
+  test('换个视角（M104-05）：四个视角各自发取向提示词，缓存按视角分槽；换回提问直接命中；Esc 只关菜单', async ({ page }) => {
+    const bodies = await setupLlm(page, [
+      '这条笔记真正想解决的是什么？',
+      '「先收藏再读」的前提是以后还会回来，你真的会吗？',
+      '今天想先整理哪一条收藏？',
+      '那件事具体卡在哪一步？',
+    ]);
+    await waitReady(page);
+    await sendNote(page, '#读书 换个视角：总是先收藏再读，很少回头整理，得想想办法。');
+    const card = page.locator('.memo-item').first();
+    await card.getByRole('button', { name: COPY.cardMenu }).click();
+    await page.getByRole('menu', { name: COPY.cardMenu }).getByRole('menuitem', { name: COPY.annotAsk }).click();
+    const annot = card.locator('.annot');
+    await annot.getByRole('button', { name: COPY.annotPreviewSend }).click();
+    await expect(annot.locator('.annot-text')).toHaveText('这条笔记真正想解决的是什么？');
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toContain('只做一件事：提问');
+    expect(bodies[0]).not.toContain('视角是「盲点」');
+    await expect(annot.locator('.annot-lens')).toHaveCount(0);
+
+    // 换个视角：菜单四项、当前提问选中；Esc 只关菜单，批注留在原位
+    await annot.getByRole('button', { name: COPY.annotLens }).click();
+    const menu = page.getByRole('menu', { name: COPY.annotLens });
+    await expect(menu.getByRole('menuitemradio')).toHaveCount(4);
+    await expect(menu.getByRole('menuitemradio', { name: COPY.annotLensAsk })).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await expect(annot.locator('.annot-text')).toHaveText('这条笔记真正想解决的是什么？');
+
+    // 选盲点：提示词换成盲点取向，徽标仍是「大模型批注」+ 视角小字；两个视角各占一槽
+    await annot.getByRole('button', { name: COPY.annotLens }).click();
+    await page.getByRole('menu', { name: COPY.annotLens }).getByRole('menuitemradio', { name: COPY.annotLensBlind }).click();
+    await expect(annot.locator('.annot-text')).toHaveText('「先收藏再读」的前提是以后还会回来，你真的会吗？');
+    await expect(annot.locator('.annot-sign.is-ai')).toContainText(COPY.annotBadge);
+    await expect(annot.locator('.annot-lens')).toHaveText(COPY.annotLensBlind);
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]).toContain('视角是「盲点」');
+    expect(bodies[1]).toContain('只输出一句不超过 45 个字的问题');
+    expect(await annotCount(page)).toBe(2);
+
+    // 换回提问：直接命中缓存，不再请求
+    await annot.getByRole('button', { name: COPY.annotLens }).click();
+    await page.getByRole('menu', { name: COPY.annotLens }).getByRole('menuitemradio', { name: COPY.annotLensAsk }).click();
+    await expect(annot.locator('.annot-text')).toHaveText('这条笔记真正想解决的是什么？');
+    await expect(annot.locator('.annot-lens')).toHaveCount(0);
+    expect(bodies).toHaveLength(2);
+
+    // 选行动：首次请求带行动取向；「再问一句」沿用当前视角并附上一句
+    await annot.getByRole('button', { name: COPY.annotLens }).click();
+    await page.getByRole('menu', { name: COPY.annotLens }).getByRole('menuitemradio', { name: COPY.annotLensAction }).click();
+    await expect(annot.locator('.annot-text')).toHaveText('今天想先整理哪一条收藏？');
+    await expect(annot.locator('.annot-lens')).toHaveText(COPY.annotLensAction);
+    expect(bodies).toHaveLength(3);
+    expect(bodies[2]).toContain('视角是「行动」');
+    expect(await annotCount(page)).toBe(3);
+
+    await annot.getByRole('button', { name: COPY.annotAgain }).click();
+    await expect(annot.locator('.annot-text')).toHaveText('那件事具体卡在哪一步？');
+    expect(bodies).toHaveLength(4);
+    expect(bodies[3]).toContain('视角是「行动」');
+    expect(bodies[3]).toContain('上一句批注');
+    expect(bodies[3]).toContain('今天想先整理哪一条收藏？');
+    expect(await annotCount(page)).toBe(3);
   });
 });

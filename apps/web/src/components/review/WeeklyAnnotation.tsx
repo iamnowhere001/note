@@ -13,8 +13,10 @@ import {
   removeWeeklyAnnotation,
   weeklyAnnotationCacheKey,
   weeklyAnnotationNoticeSeen,
+  weeklyAnnotationPlainText,
   weeklyAnnotationSendSummary,
   type WeeklyAnnotationInput,
+  type WeeklyAnnotationLine,
 } from '../../domain/ai/weeklyAnnotation.ts';
 import { useAnnotationRequest } from '../../hooks/useAnnotationRequest.ts';
 import { useLlmTaskReady } from '../../hooks/useLlm.ts';
@@ -73,8 +75,10 @@ function WeeklyNote({ input, onCollapse }: { input: WeeklyAnnotationInput; onCol
     noticeSeen: weeklyAnnotationNoticeSeen,
     markNoticeSeen: markWeeklyAnnotationNoticeSeen,
     request: (config, value, previous) => requestWeeklyAnnotation(config, { ...value, previousAnnotation: previous }),
+    toPrevious: weeklyAnnotationPlainText,
   });
   const { annotation: displayAnnotation, silenced, showPreview, busy, error, notice } = req;
+  const value: WeeklyAnnotationLine | null = displayAnnotation && !showPreview ? displayAnnotation : null;
   const { openAsk, confirmNotice, askAgain, retry } = req;
   const clearOne = () => {
     req.clearOne();
@@ -90,9 +94,7 @@ function WeeklyNote({ input, onCollapse }: { input: WeeklyAnnotationInput; onCol
       ? COPY.annotBusy
       : silenced
         ? COPY.annotWeeklySilence
-        : displayAnnotation
-          ? displayAnnotation.text
-          : '';
+        : '';
 
   const classes = [
     'annot',
@@ -127,6 +129,20 @@ function WeeklyNote({ input, onCollapse }: { input: WeeklyAnnotationInput; onCol
                 {COPY.annotPreviewCancel}
               </button>
             </div>
+          </div>
+        ) : value ? (
+          <div className="annot-weekly-value" aria-live="polite">
+            <div className="annot-weekly-keywords">
+              {value.keywords.map((keyword) => (
+                <span key={keyword} className="annot-weekly-keyword">
+                  {keyword}
+                </span>
+              ))}
+            </div>
+            <p className="annot-text annot-weekly-lines">
+              <span className="annot-weekly-tension">{value.tension}</span>
+              {value.question}
+            </p>
           </div>
         ) : text.length > 0 ? (
           <p className="annot-text" aria-live="polite">

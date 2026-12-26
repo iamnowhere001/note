@@ -249,6 +249,91 @@
   }
 
   /* 只上移不淡入：正文在动画中段透明度不足会触发对比度违规 */
+  /* 批注视角（M104-05）：徽标旁视角小字 + 换个视角菜单 + 周记 v2 关键词 chip */
+  .annot-lens {
+    font-size: var(--text-xs);
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .annot-lens-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .annot-lens-caret {
+    opacity: 0.7;
+  }
+
+  .annot-lens-menu {
+    position: fixed;
+    z-index: 120;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-1);
+    border: 1px solid var(--line-hair);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .annot-lens-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: var(--control-sm);
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-chip);
+    background: none;
+    font-size: var(--text-caption);
+    color: var(--ink-muted-strong);
+    text-align: left;
+  }
+
+  .annot-lens-item:hover,
+  .annot-lens-item.is-active {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+
+  .annot-weekly-value {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .annot-weekly-keywords {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
+  .annot-weekly-keyword {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+    color: var(--ink-muted-strong);
+  }
+
+  .annot-weekly-lines {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .annot-weekly-tension {
+    color: var(--ink-muted-strong);
+  }
+
   @keyframes annot-rise {
     from {
       transform: translateY(2px);
@@ -272,7 +357,8 @@
     .annot-sign,
     .annot-sign.is-ai,
     .annot-action,
-    .annot-about-item {
+    .annot-about-item,
+    .annot-lens-item {
       min-height: 44px;
     }
   }

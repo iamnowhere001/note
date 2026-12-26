@@ -33,7 +33,13 @@ function defaultReply(body: string): string {
     if (matches[0]?.[1]) names[matches[0][1]] = '重读与留白';
     return JSON.stringify({ reading: '这周你在本地优先和卡片方法之间来回。', names });
   }
-  if (body.includes('条笔记，写了')) return '这一周你在三件事之间来回。最想先放下的是哪一件？';
+  if (body.includes('条笔记，写了')) {
+    return JSON.stringify({
+      keywords: ['放下', '三件', '来回'],
+      tension: '这一周你在三件事之间来回。',
+      question: '最想先放下的是哪一件？',
+    });
+  }
   return '愿意回头看才算数，你最近在反复打磨哪一条？';
 }
 
@@ -119,7 +125,7 @@ test.describe('设置：大模型试一试校样台（M104-03）', () => {
     expect(bodies[0]).toContain('读《卡片笔记写作法》');
     // 调试运行不读写正式缓存
     expect(
-      await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v2.')).length),
+      await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v3.')).length),
     ).toBe(0);
 
     // 调试记录：1 条，含任务名、模型名、耗时与总 tokens；再跑一次变 2 条且最新在前

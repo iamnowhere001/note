@@ -84,7 +84,7 @@ test.describe('大模型批注：页边朱批、关于批注、再问一句与�
     expect(bodies).toHaveLength(1);
     expect(bodies[0]).toContain('只做一件事：提问');
     expect(
-      await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v2.')).length),
+      await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v3.')).length),
     ).toBe(1);
 
     // 关于批注浮层：三行信条 + 本次模型/相对时间；Esc 关闭并把焦点还给署名签
@@ -108,7 +108,7 @@ test.describe('大模型批注：页边朱批、关于批注、再问一句与�
     expect(bodies[1]).toContain('上一句批注');
     expect(bodies[1]).toContain('这句话反过来也成立吗？');
     expect(
-      await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v2.')).length),
+      await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v3.')).length),
     ).toBe(1);
 
     // 看本机提示 / 回到批注：切换不删缓存
@@ -155,7 +155,7 @@ test.describe('大模型批注：页边朱批、关于批注、再问一句与�
     await expect(museBack.locator('.annot-sign.is-ai')).toHaveCount(0);
     await expect(museBack.locator('.walk-muse-badge')).toHaveText('本机提示');
     expect(
-      await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v2.')).length),
+      await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v3.')).length),
     ).toBe(0);
 
     // 预览每设备只拦一次：清除后再点「请它批注」直接发送，不再出现预览
@@ -180,7 +180,7 @@ test.describe('大模型批注：页边朱批、关于批注、再问一句与�
     await expect(muse.locator('.annot-error')).toHaveCount(0);
     await expect(muse.locator('.walk-muse-badge')).toHaveCount(0);
     expect(
-      await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v2.')).length),
+      await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v3.')).length),
     ).toBe(0);
     await expect(muse.getByRole('button', { name: '看本机提示' })).toBeVisible();
     expect(errors).toEqual([]);

@@ -121,7 +121,7 @@ test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0
     expect(bodies[1]).toContain('只做一件事：提问');
     expect(bodies[1]).not.toContain('这是第二行解释');
     const cacheCount = await page.evaluate(() =>
-      Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v2.')).length,
+      Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v3.')).length,
     );
     expect(cacheCount).toBe(1);
 
@@ -132,7 +132,7 @@ test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0
     await pane2.getByRole('button', { name: '清除大模型批注' }).click();
     await expect(pane2.locator('.llm-cache-feedback')).toContainText('已清除 1 条大模型批注缓存。');
     expect(
-      await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v2.')).length),
+      await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v3.')).length),
     ).toBe(0);
     expect(await page.evaluate(() => localStorage.getItem('note.llm.apiKey'))).toBe('test-key');
     expect(errors).toEqual([]);

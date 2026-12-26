@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import { requestAnnotation } from '../../api/llm.ts';
 import {
   annotationKeyFor,
+  annotationLensOf,
   annotationNoticeSeen,
   annotationSendSummary,
   isAnnotationInputEligible,
@@ -17,12 +18,15 @@ import {
   readAnnotationForInput,
   removeAnnotationForInput,
   type AnnotationInput,
+  type AnnotationLens,
 } from '../../domain/ai/annotation.ts';
 import type { GuideLine } from '../../domain/walk/guide.ts';
 import { useAnnotationRequest } from '../../hooks/useAnnotationRequest.ts';
 import { useLlmTaskReady } from '../../hooks/useLlm.ts';
 import {
+  ANNOTATION_LENS_LABEL,
   annotAboutMeta,
+  annotLensSuffix,
   annotPreviewBody,
   annotPreviewTitle,
 } from '../../design/annotationCopy.ts';
@@ -30,6 +34,7 @@ import { COPY } from '../../design/copy.ts';
 import { llmProviderPreset } from '../../design/llmCopy.ts';
 import { IconSparkles } from '../icons/Icon.tsx';
 import { useMenuPopover } from '../ui/useMenuPopover.ts';
+import { AnnotationLensMenu } from './AnnotationLensMenu.tsx';
 import '../../styles/annotation.css';
 
 const ABOUT_WIDTH = 288;
@@ -51,8 +56,14 @@ export interface AnnotationNoteProps {
 }
 
 export function AnnotationNote({ input, localLines = [], label, className = '', now, autoAsk = false, onCollapse }: AnnotationNoteProps) {
-  const llmReady = useLlmTaskReady(isPairAnnotationInput(input) ? 'annotation.pair' : 'annotation.single');
-  const stageKey = annotationKeyFor(input);
+  const isPair = isPairAnnotationInput(input);
+  const llmReady = useLlmTaskReady(isPair ? 'annotation.pair' : 'annotation.single');
+  // 视角（M104-05）：单卡可选提问 / 盲点 / 行动 / 连接；对读固定提问；换卡回到默认提问
+  const baseKey = `${input.noteId}:${input.content}`;
+  const [lens, setLens] = useState<AnnotationLens>(() => annotationLensOf(input));
+  const [askLens, setAskLens] = useState<AnnotationLens | null>(null);
+  const effectiveInput = isPair || lens === 'ask' ? input : { ...input, lens };
+  const stageKey = annotationKeyFor(effectiveInput);
   const canAsk = llmReady && isAnnotationInputEligible(input);
   const rootRef = useRef<HTMLElement>(null);
   const aboutBtnRef = useRef<HTMLButtonElement>(null);
@@ -64,7 +75,7 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
   const prevStageRef = useRef(stageKey);
 
   const req = useAnnotationRequest({
-    input,
+    input: effectiveInput,
     stageKey,
     enabled: llmReady,
     canAsk,
@@ -76,9 +87,24 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
     request: (config, value, previous) => requestAnnotation(config, { ...value, previousAnnotation: previous }),
     onBeforeRequest: () => setLocalKey(null),
   });
-  const { annotation, silenced, showPreview, busy, error, notice } = req;
+  const { annotation, silenced, showPreview, busy, error, notice, openAsk } = req;
 
-  // 换卡（同一组件实例复用时）：清掉上一张的本机提示与关于浮层视图；请求状态由 useAnnotationRequest 重置
+  // 换卡（同一组件实例复用时）：回到默认视角，清掉上一张的本机提示与关于浮层视图
+  const prevBaseRef = useRef(baseKey);
+  useEffect(() => {
+    if (prevBaseRef.current === baseKey) return;
+    prevBaseRef.current = baseKey;
+    setLens(annotationLensOf(input));
+    setAskLens(null);
+    prevStageRef.current = stageKey;
+    setLocalKey(null);
+    setTick(0);
+    setAboutOpen(false);
+    // 只在换卡时重置视角；input 其余字段变化不重置
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [baseKey]);
+
+  // 换视角（同一组件实例复用时）：清掉上一视角的本机提示与关于浮层视图；请求状态由 useAnnotationRequest 重置
   useEffect(() => {
     if (prevStageRef.current === stageKey) return;
     prevStageRef.current = stageKey;
@@ -86,6 +112,22 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
     setTick(0);
     setAboutOpen(false);
   }, [stageKey]);
+
+  // 选了一个尚未缓存的视角：等新输入生效后按既有流程发起（首次仍先预览）
+  useEffect(() => {
+    if (!askLens || askLens !== lens) return;
+    setAskLens(null);
+    if (busy || readAnnotationForInput(effectiveInput) !== null) return;
+    openAsk();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askLens, lens, stageKey, busy]);
+
+  const pickLens = (next: AnnotationLens) => {
+    if (busy || next === lens) return;
+    setAboutOpen(false);
+    setLens(next);
+    if (!isPair && readAnnotationForInput({ ...input, lens: next }) === null) setAskLens(next);
+  };
 
   // 关闭总开关：不显示关于浮层
   useEffect(() => {
@@ -110,7 +152,7 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
   const displayAnnotation = annotation && !showLocal ? annotation : null;
   const localLine = localLines.length > 0 ? localLines[tick % localLines.length] : null;
 
-  const { openAsk, confirmNotice, askAgain, retry } = req;
+  const { confirmNotice, askAgain, retry } = req;
   const clearOne = () => {
     req.clearOne();
     setAboutOpen(false);
@@ -123,7 +165,7 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
   };
 
   const annotationText = showPreview && notice
-    ? annotPreviewTitle(llmProviderPreset(notice.provider).label, notice.model)
+    ? annotPreviewTitle(llmProviderPreset(notice.provider).label, notice.model, isPair ? '' : annotLensSuffix(lens))
     : busy && !displayAnnotation
       ? COPY.annotBusy
       : silenced
@@ -191,11 +233,13 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
               <IconSparkles size={10} aria-hidden="true" />
               <span>{COPY.annotBadge}</span>
             </button>
+            {!isPair && lens !== 'ask' ? <span className="annot-lens">{ANNOTATION_LENS_LABEL[lens]}</span> : null}
             {displayAnnotation.model ? <span className="annot-model">{displayAnnotation.model}</span> : null}
             <span className="annot-actions">
               <button type="button" className="btn btn-text btn-sm annot-action" disabled={busy} onClick={askAgain}>
                 {COPY.annotAgain}
               </button>
+              {!isPair ? <AnnotationLensMenu lens={lens} busy={busy} onPick={pickLens} /> : null}
               {localLines.length > 0 ? (
                 <button type="button" className="btn btn-text btn-sm annot-action" onClick={() => setLocalKey(stageKey)}>
                   {COPY.annotShowLocal}

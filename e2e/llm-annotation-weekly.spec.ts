@@ -8,7 +8,20 @@ const CORS = {
   'access-control-allow-methods': 'POST, OPTIONS',
 };
 
-const WEEK_REPLY = '这一周你在「慢」与「先跑」之间来回。哪一个更像你的节奏？';
+const WEEK_REPLY = JSON.stringify({
+  keywords: ['慢', '先跑', '节奏'],
+  tension: '你一边写「慢就是快」，一边又想「先跑起来」。',
+  question: '这两种节奏里，哪一种更像你真正想要的？',
+});
+const WEEK_TEXT = '你一边写「慢就是快」，一边又想「先跑起来」。这两种节奏里，哪一种更像你真正想要的？';
+const WEEK_REPLY_2 = JSON.stringify({
+  keywords: ['读完', '十分钟', '坐下'],
+  tension: '你一边写「先把一页读完」，一边写「今天先做十分钟」。',
+  question: '哪一件更让你愿意坐下来？',
+});
+const WEEK_TEXT_2 = '你一边写「先把一页读完」，一边写「今天先做十分钟」。哪一件更让你愿意坐下来？';
+
+const weeklyLines = (scope: ReturnType<Page['locator']>) => scope.locator('.annot-weekly-lines');
 
 async function setupLlm(page: Page, replies: string[]): Promise<string[]> {
   await page.addInitScript(() => {
@@ -51,11 +64,11 @@ async function seedWeek(page: Page): Promise<void> {
 }
 
 const weeklyKeys = (page: Page) =>
-  page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.week.v1.')));
+  page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.week.v2.')));
 
 const weeklyRow = (page: Page) => page.locator('.weekly-folio .weekly-annot-row');
 
-test.describe('周记批注（ADR-0034 · M56-02）', () => {
+test.describe('周记批注 v2（ADR-0034 · M104-05）', () => {
   test('关闭大模型增强：每周回顾不出现「周记批注」入口', async ({ page }) => {
     await seedWeek(page);
     await expect(weeklyRow(page).getByRole('button', { name: COPY.annotWeekly })).toHaveCount(0);
@@ -63,10 +76,7 @@ test.describe('周记批注（ADR-0034 · M56-02）', () => {
   });
 
   test('每周回顾「周记批注」：首次预览 → 发送 → 收起再看命中缓存 → 换一条替换 → 清除单条', async ({ page }) => {
-    const bodies = await setupLlm(page, [
-      WEEK_REPLY,
-      '这一周你一边写「读完一页」一边写「先做十分钟」。哪一件更让你愿意坐下来？',
-    ]);
+    const bodies = await setupLlm(page, [WEEK_REPLY, WEEK_REPLY_2]);
     await seedWeek(page);
     const row = weeklyRow(page);
     const entry = row.getByRole('button', { name: COPY.annotWeekly });
@@ -82,12 +92,14 @@ test.describe('周记批注（ADR-0034 · M56-02）', () => {
     expect(bodies).toHaveLength(0);
 
     await annot.getByRole('button', { name: COPY.annotPreviewSend }).click();
-    await expect(annot.locator('.annot-text')).toHaveText(WEEK_REPLY);
+    await expect(weeklyLines(annot)).toHaveText(WEEK_TEXT);
+    await expect(annot.locator('.annot-weekly-keyword')).toHaveText(['慢', '先跑', '节奏']);
     await expect(annot.locator('.annot-sign')).toContainText(COPY.annotBadge);
     await expect(annot.locator('.annot-model')).toHaveText('mock-model');
     await expect(annot.locator('.weekly-annot-note')).toHaveText(COPY.annotWeeklyNote);
     expect(bodies).toHaveLength(1);
-    expect(bodies[0]).toContain('看见，然后提问');
+    expect(bodies[0]).toContain('3 个关键词');
+    expect(bodies[0]).toContain('只输出一个 JSON 对象');
     expect(bodies[0]).toContain('这一周（');
     expect(bodies[0]).toContain('慢就是快');
     expect(bodies[0]).toContain('先跑起来');
@@ -96,29 +108,29 @@ test.describe('周记批注（ADR-0034 · M56-02）', () => {
     expect(await page.evaluate(() => localStorage.getItem('note.llm.notice.week.v1'))).toBe('1');
     const keys = await weeklyKeys(page);
     expect(keys).toHaveLength(1);
-    expect(keys[0]).toContain('note.annot.week.v1.');
-    expect(await page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith('note.annot.v2.')))).toBe(false);
+    expect(keys[0]).toContain('note.annot.week.v2.');
+    expect(await page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith('note.annot.v3.')))).toBe(false);
 
     // 收起后再点「周记批注」：只展示缓存，不重复请求
     await annot.getByRole('button', { name: COPY.collapse }).click();
     await expect(row.locator('.annot')).toHaveCount(0);
     await row.getByRole('button', { name: COPY.annotWeekly }).click();
-    await expect(row.locator('.annot .annot-text')).toHaveText(WEEK_REPLY);
+    await expect(weeklyLines(row.locator('.annot'))).toHaveText(WEEK_TEXT);
+    await expect(row.locator('.annot-weekly-keyword')).toHaveText(['慢', '先跑', '节奏']);
     expect(bodies).toHaveLength(1);
 
     // 换一条：附上一条批注，要求换角度；同一周快照仍只有一条缓存
     await row.locator('.annot').getByRole('button', { name: COPY.annotWeeklyAgain }).click();
-    await expect(row.locator('.annot .annot-text')).toHaveText(
-      '这一周你一边写「读完一页」一边写「先做十分钟」。哪一件更让你愿意坐下来？',
-    );
+    await expect(weeklyLines(row.locator('.annot'))).toHaveText(WEEK_TEXT_2);
+    await expect(row.locator('.annot-weekly-keyword')).toHaveText(['读完', '十分钟', '坐下']);
     expect(bodies).toHaveLength(2);
     expect(bodies[1]).toContain('上一条周记批注');
-    expect(bodies[1]).toContain('哪一个更像你的节奏');
+    expect(bodies[1]).toContain('关键词：慢 / 先跑 / 节奏');
     expect(await weeklyKeys(page)).toHaveLength(1);
 
     // 清除这条：只清当前周快照，不弹成功 Toast
     await row.locator('.annot').getByRole('button', { name: COPY.annotClearOne }).click();
-    await expect(row.locator('.annot .annot-text')).toHaveCount(0);
+    await expect(row.locator('.annot .annot-weekly-lines')).toHaveCount(0);
     await expect(row.locator('.annot').getByRole('button', { name: COPY.annotAsk })).toBeVisible();
     expect(await weeklyKeys(page)).toHaveLength(0);
   });
@@ -129,7 +141,7 @@ test.describe('周记批注（ADR-0034 · M56-02）', () => {
     const row = weeklyRow(page);
     await row.getByRole('button', { name: COPY.annotWeekly }).click();
     await row.locator('.annot').getByRole('button', { name: COPY.annotPreviewSend }).click();
-    await expect(row.locator('.annot .annot-text')).toHaveText(WEEK_REPLY);
+    await expect(weeklyLines(row.locator('.annot'))).toHaveText(WEEK_TEXT);
     expect(bodies).toHaveLength(1);
 
     const card = page.locator('.weekly-reads .memo-item').filter({ hasText: '慢就是快' }).first();
@@ -144,7 +156,7 @@ test.describe('周记批注（ADR-0034 · M56-02）', () => {
     expect(bodies).toHaveLength(1);
 
     await row.getByRole('button', { name: COPY.annotWeekly }).click();
-    await expect(row.locator('.annot .annot-text')).toHaveText(WEEK_REPLY);
+    await expect(weeklyLines(row.locator('.annot'))).toHaveText(WEEK_TEXT);
     expect(bodies).toHaveLength(2);
     expect(bodies[1]).toContain('今天补一句');
     expect(await weeklyKeys(page)).toHaveLength(1);
