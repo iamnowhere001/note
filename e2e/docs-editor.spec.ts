@@ -376,7 +376,11 @@ test.describe('文档编辑器（M68-02）', () => {
     await waitReady(page);
     await openNewDoc(page, '标点加粗');
     await page.getByRole('button', { name: DOCS_COPY.docsEdit, exact: true }).click();
+    const editor = page.locator('[data-docs-editor]');
+    await expect(editor).toHaveAttribute('data-mode', 'wysiwyg');
+    await expect(page.locator('.ProseMirror')).toBeVisible();
     await page.getByRole('button', { name: DOCS_COPY.docsSourceMode, exact: true }).click();
+    await expect(editor).toHaveAttribute('data-mode', 'source');
     const cm = page.locator('.cm-content');
     await expect(cm).toBeVisible();
     await cm.click();
@@ -385,11 +389,13 @@ test.describe('文档编辑器（M68-02）', () => {
     await page.waitForTimeout(700);
 
     await page.getByRole('button', { name: DOCS_COPY.docsWysiwygMode, exact: true }).click();
+    await expect(editor).toHaveAttribute('data-mode', 'wysiwyg');
     const strong = page.locator('.ProseMirror strong');
     await expect(strong).toHaveCount(1);
     await expect(strong).toContainText('而是秩序的输出者。');
 
     await page.getByRole('button', { name: DOCS_COPY.docsSourceMode, exact: true }).click();
+    await expect(editor).toHaveAttribute('data-mode', 'source');
     await expect(page.locator('.cm-content')).toContainText(sentence);
 
     await page.getByRole('button', { name: DOCS_COPY.docsWysiwygMode, exact: true }).click();
@@ -408,7 +414,11 @@ test.describe('文档编辑器（M68-02）', () => {
     await waitReady(page);
     await openNewDoc(page, '引用嵌套');
     await page.getByRole('button', { name: DOCS_COPY.docsEdit, exact: true }).click();
+    const editor = page.locator('[data-docs-editor]');
+    await expect(editor).toHaveAttribute('data-mode', 'wysiwyg');
+    await expect(page.locator('.ProseMirror')).toBeVisible();
     await page.getByRole('button', { name: DOCS_COPY.docsSourceMode, exact: true }).click();
+    await expect(editor).toHaveAttribute('data-mode', 'source');
     const cm = page.locator('.cm-content');
     await expect(cm).toBeVisible();
     await cm.click();
