@@ -69,7 +69,7 @@ const weeklyKeys = (page: Page) =>
 const weeklyRow = (page: Page) => page.locator('.weekly-folio .weekly-annot-row');
 
 test.describe('周记批注 v2（ADR-0034 · M104-05）', () => {
-  test('关闭大模型增强：每周回顾不出现「周记批注」入口', async ({ page }) => {
+  test('关闭 AI 增强：每周回顾不出现「周记批注」入口', async ({ page }) => {
     await seedWeek(page);
     await expect(weeklyRow(page).getByRole('button', { name: COPY.annotWeekly })).toHaveCount(0);
     await expect(weeklyRow(page).locator('.annot')).toHaveCount(0);

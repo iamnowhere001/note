@@ -1,9 +1,9 @@
 /** 相关挑选（M104-09）：相关笔记弹窗右栏「让大模型挑一挑」——从候选里挑 ≤3 条，各给一句 ≤20 字理由；
  * 只重排右栏展示，不改笔记；首次发送每台设备预览一次。 */
 export const RELATED_PICK_COPY = {
-  trigger: '让大模型挑一挑',
+  trigger: '让 AI 挑一挑',
   backLocal: '看本机排序',
-  badge: '大模型筛选',
+  badge: 'AI 筛选',
   busy: '正在挑选…',
   retry: '再试一次',
   silence: '这一次没有挑出哪条特别相关。',

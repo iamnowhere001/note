@@ -58,7 +58,7 @@ async function openSmartSettings(page: Page) {
   });
   const dialog = page.getByRole('dialog', { name: '设置' });
   await dialog.locator('.settings-rail').getByRole('button', { name: '智能', exact: true }).click();
-  await expect(dialog.getByRole('heading', { name: '大模型增强（可选）' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'AI 增强（可选）' })).toBeVisible();
   return dialog;
 }
 
@@ -119,7 +119,7 @@ test.describe('设置 › 智能 · 功能开关、配置摘要与缓存用量�
     expect(errors).toEqual([]);
   });
 
-  test('大模型功能开关：关闭某项隐藏正式入口、缓存保留并标已关闭，重开恢复已有缓存；刷新仍生效', async ({ page }) => {
+  test('AI 功能开关：关闭某项隐藏正式入口、缓存保留并标已关闭，重开恢复已有缓存；刷新仍生效', async ({ page }) => {
     const errors = trackErrors(page);
     await seedLlm(page, 'test-key');
     const bodies = await mockChatEndpoint(page, '这条笔记里最想回头补上哪一步？', { prompt_tokens: 40, completion_tokens: 10, total_tokens: 50 });
@@ -140,7 +140,7 @@ test.describe('设置 › 智能 · 功能开关、配置摘要与缓存用量�
     // 功能分组：已注册任务逐项一行、层标签 4 旁注 + 6 洞见 + 1 起草（M104-09 起含相关挑选、标签建议与本周一页），默认全开
     const dialog = await openSmartSettings(page);
     const pane = dialog.locator('#settings-pane');
-    const featureGroup = pane.locator('.settings-group').filter({ hasText: '大模型功能' });
+    const featureGroup = pane.locator('.settings-group').filter({ hasText: 'AI 功能' });
     await expect(featureGroup.locator('.llm-feature-row')).toHaveCount(11);
     await expect(featureGroup.locator('.llm-layer-tag', { hasText: '旁注' })).toHaveCount(4);
     await expect(featureGroup.locator('.llm-layer-tag', { hasText: '洞见' })).toHaveCount(6);
@@ -152,7 +152,7 @@ test.describe('设置 › 智能 · 功能开关、配置摘要与缓存用量�
     await expect(featureGroup.getByRole('switch', { name: '标签建议' })).toHaveAttribute('aria-checked', 'true');
     await expect(featureGroup.getByRole('switch', { name: '本周一页' })).toHaveAttribute('aria-checked', 'true');
     await expect(featureGroup).toContainText('关掉某一项只隐藏它的入口，缓存保留。');
-    const taskSwitch = featureGroup.getByRole('switch', { name: '大模型批注' });
+    const taskSwitch = featureGroup.getByRole('switch', { name: 'AI 批注' });
     await expect(taskSwitch).toHaveAttribute('aria-checked', 'true');
 
     // 关闭：开关落本机；缓存保留并在缓存区标「已关闭」
@@ -160,7 +160,7 @@ test.describe('设置 › 智能 · 功能开关、配置摘要与缓存用量�
     await expect(taskSwitch).toHaveAttribute('aria-checked', 'false');
     expect(await page.evaluate(() => localStorage.getItem('note.llm.taskFlags'))).toContain('"annotation.single":false');
     const cacheGroup = pane.locator('.settings-group').filter({ hasText: '缓存与用量' });
-    const chip = cacheGroup.locator('.llm-cache-chip').filter({ hasText: '大模型批注' });
+    const chip = cacheGroup.locator('.llm-cache-chip').filter({ hasText: 'AI 批注' });
     await expect(chip).toContainText('1');
     await expect(chip).toContainText('已关闭');
     expect(await cacheCount()).toBe(1);
@@ -180,10 +180,10 @@ test.describe('设置 › 智能 · 功能开关、配置摘要与缓存用量�
     // 重开：入口回来，直接读已有缓存，不重新请求
     const dialog2 = await openSmartSettings(page);
     const pane2 = dialog2.locator('#settings-pane');
-    const featureGroup2 = pane2.locator('.settings-group').filter({ hasText: '大模型功能' });
-    const switch2 = featureGroup2.getByRole('switch', { name: '大模型批注' });
+    const featureGroup2 = pane2.locator('.settings-group').filter({ hasText: 'AI 功能' });
+    const switch2 = featureGroup2.getByRole('switch', { name: 'AI 批注' });
     await expect(switch2).toHaveAttribute('aria-checked', 'false');
-    const chip2 = pane2.locator('.llm-cache-chip').filter({ hasText: '大模型批注' });
+    const chip2 = pane2.locator('.llm-cache-chip').filter({ hasText: 'AI 批注' });
     await expect(chip2).toContainText('已关闭');
     await switch2.click();
     await expect(switch2).toHaveAttribute('aria-checked', 'true');
@@ -217,7 +217,7 @@ test.describe('设置 › 智能 · 功能开关、配置摘要与缓存用量�
     const cacheGroup = pane.locator('.settings-group').filter({ hasText: '缓存与用量' });
     await expect(cacheGroup.locator('.llm-cache-head .settings-row-desc')).toContainText('共 5 条');
     await expect(cacheGroup.locator('.llm-cache-chip')).toHaveCount(5);
-    await expect(cacheGroup.locator('.llm-cache-chip').filter({ hasText: '大模型批注' })).toContainText('1');
+    await expect(cacheGroup.locator('.llm-cache-chip').filter({ hasText: 'AI 批注' })).toContainText('1');
     await expect(cacheGroup.locator('.llm-cache-chip').filter({ hasText: '旧版漫步' })).toContainText('1');
 
     // 分类型清除：只清对读，其余保留
@@ -249,10 +249,10 @@ test.describe('设置 › 智能 · 功能开关、配置摘要与缓存用量�
     await expect(cacheGroup2.locator('.llm-usage-feedback')).toHaveText('已重置本月用量。');
     expect(await page.evaluate(() => localStorage.getItem('note.llm.usage.v1'))).toBeNull();
 
-    // 全部清除：只清大模型缓存，其他键与配置保留
+    // 全部清除：只清 AI 缓存，其他键与配置保留
     await cacheGroup2.getByRole('button', { name: '全部清除' }).click();
-    await expect(cacheGroup2.locator('.llm-cache-feedback')).toHaveText('已清除 4 条大模型缓存。');
-    await expect(cacheGroup2.locator('.llm-cache-empty')).toHaveText('没有可清除的大模型缓存。');
+    await expect(cacheGroup2.locator('.llm-cache-feedback')).toHaveText('已清除 4 条 AI 缓存。');
+    await expect(cacheGroup2.locator('.llm-cache-empty')).toHaveText('没有可清除的 AI 缓存。');
     await expect(cacheGroup2.locator('.llm-cache-head .settings-row-desc')).toContainText('共 0 条');
     expect(await page.evaluate(() => localStorage.getItem('note.other.keep'))).toBe('keep');
     expect(await page.evaluate(() => localStorage.getItem('note.llm.apiKey'))).toBe('sk-test-key7c1d');

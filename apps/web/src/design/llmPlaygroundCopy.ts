@@ -1,9 +1,9 @@
-/** 设置 › 智能 ·「大模型试一试」校样台专属文案与格式化（M104-03）：任务 id 标签在 llmTaskCopy.ts，错误文案复用 llmCopy.ts */
+/** 设置 › 智能 ·「AI 试一试」校样台专属文案与格式化（M104-03）：任务 id 标签在 llmTaskCopy.ts，错误文案复用 llmCopy.ts */
 
 export const LLM_PLAY_CUSTOM_MAX = 500;
 
 export const LLM_PLAYGROUND_COPY = {
-  playGroup: '大模型试一试',
+  playGroup: 'AI 试一试',
   playGroupHint: '校样台 · 不写缓存、不动笔记',
   playTasksLabel: '任务',
   playSourceLabel: '素材来源',
@@ -29,7 +29,7 @@ export const LLM_PLAYGROUND_COPY = {
   playIdle: '点「运行」，看看模型怎么回。',
   playSilenceAnnotation: '这一次没有批注。',
   playSilenceMap: '这一次没有解读。',
-  playBadgeAnnotation: '大模型批注',
+  playBadgeAnnotation: 'AI 批注',
   playBadgeMap: '地图解读',
   playMapNamesLabel: '高地重新命名',
   playMapNextLabel: '可以接着写',
@@ -45,7 +45,7 @@ export const LLM_PLAYGROUND_COPY = {
   playFootHint: '调试不写正式缓存，也不改动你的笔记；这次运行照常计入本机用量。',
   playParamsToggle: '本次参数（不改正式配置）',
   playParamsCollapse: '收起本次参数',
-  playParamsNote: '只对这次运行生效，不会写回大模型配置。',
+  playParamsNote: '只对这次运行生效，不会写回 AI 配置。',
   playParamTempLabel: 'temperature',
   playParamTempPlaceholder: '0–2，留空不发送',
   playParamMaxLabel: 'max_tokens',

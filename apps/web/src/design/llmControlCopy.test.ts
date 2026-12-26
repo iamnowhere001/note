@@ -3,6 +3,7 @@ import {
   LLM_CONTROL_COPY,
   LLM_FEATURE_COPY,
   llmCacheSubtitle,
+  llmCacheClearLabel,
   llmConnectionText,
   llmKeyMask,
   llmSizeText,
@@ -47,6 +48,15 @@ describe('设置 › 智能 · 功能开关与缓存用量文案（M104-04）', 
       ]),
     ).toBe('批注 18 · 调试 1');
     expect(llmUsageDistributionText([])).toBeNull();
+  });
+
+  it('缓存清除反馈与读屏名：拉丁字母开头的分类补空格，中文分类不加', () => {
+    expect(LLM_CONTROL_COPY.cacheClearedAll(4)).toBe('已清除 4 条 AI 缓存。');
+    expect(LLM_CONTROL_COPY.cacheClearedCategory('AI 批注', 1)).toBe('已清除 1 条 AI 批注缓存。');
+    expect(LLM_CONTROL_COPY.cacheClearedCategory('对读', 2)).toBe('已清除 2 条对读缓存。');
+    expect(LLM_CONTROL_COPY.cacheClearedNone).toBe('没有可清除的 AI 缓存。');
+    expect(llmCacheClearLabel('AI 批注')).toBe('清除 AI 批注');
+    expect(llmCacheClearLabel('对读')).toBe('清除对读');
   });
 
   it('功能开关文案覆盖全部已注册任务，不遗漏', () => {

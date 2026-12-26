@@ -89,7 +89,7 @@ async function openCardMenu(page: Page, text: string) {
   return menu;
 }
 
-test.describe('联想大模型能力（M104-09）：相关挑选 + 标签建议', () => {
+test.describe('联想 AI 能力（M104-09）：相关挑选 + 标签建议', () => {
   test('相关挑选：首次预览可取消，确认后重排右栏并标理由，切回本机排序，命中缓存不再请求，开关关入口消失', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
@@ -117,7 +117,7 @@ test.describe('联想大模型能力（M104-09）：相关挑选 + 标签建议'
     await expect(pane.locator('.memo-ai-reason')).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('note.llm.notice.related.v1'))).toBeNull();
 
-    // 确认发送：请求带当前笔记与候选 id，出站标明「只当资料」；右栏换为大模型排序并附理由
+    // 确认发送：请求带当前笔记与候选 id，出站标明「只当资料」；右栏换为 AI 排序并附理由
     await trigger.click();
     await panel.getByRole('button', { name: RP.previewSend }).click();
     await expect(pane.locator('.related-pick-badge')).toHaveText(RP.badge);

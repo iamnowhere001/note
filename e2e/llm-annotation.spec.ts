@@ -49,7 +49,7 @@ async function enterWalk(page: Page) {
   return page.locator('.walk-muse');
 }
 
-test.describe('大模型批注：页边朱批、关于批注、再问一句与关闭即消失（ADR-0033）', () => {
+test.describe('AI 批注：页边朱批、关于批注、再问一句与关闭即消失（ADR-0033）', () => {
   test('首次预览只拦一次；再问替换旧批注；关于浮层可 Esc 归还焦点；去设置关开关后缓存批注消失、再开恢复；清除单条', async ({ page }) => {
     const errors = trackErrors(page);
     const bodies = await setupLlm(page, [
@@ -78,7 +78,7 @@ test.describe('大模型批注：页边朱批、关于批注、再问一句与�
     // 确认发送：呈现页边批注（署名签 + 模型名 + 动作），写本机缓存 v2
     await muse.getByRole('button', { name: '请它批注' }).click();
     await muse.getByRole('button', { name: '发送并批注' }).click();
-    await expect(muse.locator('.annot-sign.is-ai')).toHaveText('大模型批注');
+    await expect(muse.locator('.annot-sign.is-ai')).toHaveText('AI 批注');
     await expect(muse).toContainText('这句话反过来也成立吗？');
     await expect(muse.locator('.annot-model')).toHaveText('mock-model');
     expect(bodies).toHaveLength(1);
@@ -94,7 +94,7 @@ test.describe('大模型批注：页边朱批、关于批注、再问一句与�
     await expect(about).toBeVisible();
     await expect(about).toContainText('它只提一句问题，不替你改写、总结或续写。');
     await expect(about).toContainText('它不属于笔记：不会写进正文，不进导出、同步与备份。');
-    await expect(about).toContainText('正文改了就失效，清掉就消失；不需要它时，关掉大模型增强即可。');
+    await expect(about).toContainText('正文改了就失效，清掉就消失；不需要它时，关掉 AI 增强即可。');
     await expect(about.locator('.annot-about-meta')).toContainText('本次：mock-model · 刚刚');
     await page.keyboard.press('Escape');
     await expect(about).toHaveCount(0);
@@ -115,16 +115,16 @@ test.describe('大模型批注：页边朱批、关于批注、再问一句与�
     await muse.getByRole('button', { name: '看本机提示' }).click();
     await expect(muse.locator('.walk-muse-badge')).toHaveText('本机提示');
     await muse.getByRole('button', { name: '回到批注' }).click();
-    await expect(muse.locator('.annot-sign.is-ai')).toHaveText('大模型批注');
+    await expect(muse.locator('.annot-sign.is-ai')).toHaveText('AI 批注');
     await expect(muse).toContainText('如果换一年后再读，你还会这么写吗？');
 
     // 从「关于批注」去设置 › 智能（深链），关闭总开关后回到漫步：缓存批注与署名签都消失、零请求
     await badge.click();
     await page.getByRole('dialog', { name: '关于批注' }).getByRole('button', { name: '去设置 › 智能' }).click();
     const settings = page.getByRole('dialog', { name: '设置' });
-    await expect(settings.getByRole('heading', { name: '大模型增强（可选）' })).toBeVisible();
+    await expect(settings.getByRole('heading', { name: 'AI 增强（可选）' })).toBeVisible();
     await expect(settings).toContainText('接入你自己的 OpenAI 兼容服务，用于笔记、对读与周记批注以及认知地图解读；不开启就不会发出任何外部请求。');
-    const llmSwitch = settings.locator('#settings-pane').getByRole('switch', { name: '启用大模型 API' });
+    const llmSwitch = settings.locator('#settings-pane').getByRole('switch', { name: '启用 AI 增强' });
     await expect(llmSwitch).toHaveAttribute('aria-checked', 'true');
     await llmSwitch.click();
     await expect(llmSwitch).toHaveAttribute('aria-checked', 'false');
@@ -141,13 +141,13 @@ test.describe('大模型批注：页边朱批、关于批注、再问一句与�
     await page.evaluate(() => {
       location.hash = '#/settings/smart';
     });
-    const llmSwitch2 = settings.locator('#settings-pane').getByRole('switch', { name: '启用大模型 API' });
+    const llmSwitch2 = settings.locator('#settings-pane').getByRole('switch', { name: '启用 AI 增强' });
     await expect(llmSwitch2).toHaveAttribute('aria-checked', 'false');
     await llmSwitch2.click();
     await expect(llmSwitch2).toHaveAttribute('aria-checked', 'true');
     await page.keyboard.press('Escape');
     const museBack = page.locator('.walk-muse');
-    await expect(museBack.locator('.annot-sign.is-ai')).toHaveText('大模型批注');
+    await expect(museBack.locator('.annot-sign.is-ai')).toHaveText('AI 批注');
     await expect(museBack).toContainText('如果换一年后再读，你还会这么写吗？');
 
     await museBack.locator('.annot-sign.is-ai').click();

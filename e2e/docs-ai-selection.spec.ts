@@ -153,7 +153,7 @@ test.describe('文档选区问 AI（M104-06）：阅读 / 编辑选区入口 + �
     expect(errors).toEqual([]);
   });
 
-  test('编辑态选区浮条出现「用大模型看这段」；关掉功能开关后入口不再渲染', async ({ page }) => {
+  test('编辑态选区浮条出现「问 AI」；关掉功能开关后入口不再渲染', async ({ page }) => {
     const errors = trackErrors(page);
     await seedLlm(page);
     const bodies = await mockChat(page);

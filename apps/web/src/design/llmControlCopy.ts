@@ -12,14 +12,14 @@ export const LLM_CONTROL_COPY = {
   testFailed: '上次连接失败',
   testOkPrefix: '连接正常',
   testOkSep: ' · ',
-  featureGroup: '大模型功能',
+  featureGroup: 'AI 功能',
   featureGroupHint: '关掉某一项只隐藏它的入口，缓存保留。',
   featureClosedTag: '已关闭',
   cacheGroup: '缓存与用量',
   cacheTitle: '本机缓存',
   cacheClearAll: '全部清除',
   cacheClear: '清除',
-  cacheEmpty: '没有可清除的大模型缓存。',
+  cacheEmpty: '没有可清除的 AI 缓存。',
   cacheCountPrefix: '共 ',
   cacheCountMid: ' 条 · ',
   cacheRuleTail: '；正文改了即失效，最多 100 条。',
@@ -33,11 +33,21 @@ export const LLM_CONTROL_COPY = {
   timesSuffix: ' 次',
   tokensSuffix: ' tokens',
   usageResetDone: '已重置本月用量。',
-  cacheClearedAll: (count: number) => `已清除 ${count} 条大模型缓存。`,
-  cacheClearedCategory: (label: string, count: number) => `已清除 ${count} 条${label}缓存。`,
-  cacheClearedNone: '没有可清除的大模型缓存。',
+  cacheClearedAll: (count: number) => `已清除 ${count} 条 AI 缓存。`,
+  cacheClearedCategory: (label: string, count: number) => `已清除 ${count} 条${zhSpace(label)}${label}缓存。`,
+  cacheClearedNone: '没有可清除的 AI 缓存。',
   featureOffNote: '已关闭，缓存保留；重新打开即恢复读取。',
 } as const;
+
+/** 拉丁字母开头的分类名（如「AI 批注」）与前后中文之间补一格空格 */
+function zhSpace(label: string): string {
+  return /^[A-Za-z]/.test(label) ? ' ' : '';
+}
+
+/** 缓存分类「清除」按钮的读屏名：如「清除 AI 批注」/「清除对读」 */
+export function llmCacheClearLabel(label: string): string {
+  return `${LLM_CONTROL_COPY.cacheClear}${zhSpace(label)}${label}`;
+}
 
 export interface LlmFeatureCopy {
   name: string;
@@ -46,7 +56,7 @@ export interface LlmFeatureCopy {
 
 /** 功能开关行：名称与一句说明对齐审定设计稿 v2-02；当前只注册四个任务，后续任务在此补行 */
 export const LLM_FEATURE_COPY: Record<LlmTaskDisplayId, LlmFeatureCopy> = {
-  'annotation.single': { name: '大模型批注', desc: '在这条笔记旁留一条行内批注。' },
+  'annotation.single': { name: 'AI 批注', desc: '在这条笔记旁留一条行内批注。' },
   'annotation.pair': { name: '对读批注', desc: '把两条笔记放在一起，说说它们的异同。' },
   'annotation.weekly': { name: '周记批注', desc: '每周回顾顶部，给这一周写一段观察。' },
   'map.insight': { name: '认知地图解读', desc: '读懂地图上的高地与连线，给几行解读。' },
@@ -62,7 +72,7 @@ export const LLM_FEATURE_COPY: Record<LlmTaskDisplayId, LlmFeatureCopy> = {
 export type LlmCacheCopyId = 'annotation.single' | 'annotation.pair' | 'annotation.weekly' | 'map.insight' | 'doc.selection' | 'doc.digest' | 'related.pick' | 'weekly.page' | 'legacy';
 
 export const LLM_CACHE_CATEGORY_COPY: Record<LlmCacheCopyId, string> = {
-  'annotation.single': '大模型批注',
+  'annotation.single': 'AI 批注',
   'annotation.pair': '对读',
   'annotation.weekly': '周记',
   'map.insight': '地图',

@@ -86,7 +86,7 @@ test.describe('文档选区润色 + 要点插入（M104-08）：diff 着色、�
     await waitReady(page);
     await openDocInEditor(page, '润色库', ORIGINAL);
 
-    // 选区浮条：「用大模型看这段」旁新增「用大模型改写」下拉，菜单四动作齐全
+    // 选区浮条：「问 AI」旁新增「AI 改写」下拉，菜单四动作齐全
     await page.keyboard.press('Meta+a');
     const toolbar = page.locator('.docs-selection-toolbar');
     await expect(toolbar.getByRole('button', { name: DOC_AI_COPY.docAskTrigger })).toBeVisible();
@@ -198,7 +198,7 @@ test.describe('文档选区润色 + 要点插入（M104-08）：diff 着色、�
     await expect(page.locator('.docs-paper')).toContainText('文档要点');
     await expect(page.locator('.docs-paper')).toContainText('先记下来只是开始');
 
-    // 关掉「文档润色改写」：刷新后选区浮条只留「用大模型看这段」，不渲染润色入口
+    // 关掉「文档润色改写」：刷新后选区浮条只留「问 AI」，不渲染润色入口
     await page.evaluate(() => localStorage.setItem('note.llm.taskFlags', JSON.stringify({ 'doc.polish': false })));
     await page.reload();
     await page.waitForFunction(() => document.documentElement.dataset.noteStore !== undefined, undefined, { timeout: 20_000 });

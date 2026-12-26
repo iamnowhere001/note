@@ -58,8 +58,8 @@ async function openRelated(page: Page, text: string): Promise<void> {
 const annotKeys = (page: Page) =>
   page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v3.')));
 
-test.describe('大模型批注 · 对读（ADR-0033 · M56-01）', () => {
-  test('关闭大模型增强：相关笔记弹窗右栏不出现「对读批注」入口', async ({ page }) => {
+test.describe('AI 批注 · 对读（ADR-0033 · M56-01）', () => {
+  test('关闭 AI 增强：相关笔记弹窗右栏不出现「对读批注」入口', async ({ page }) => {
     await seedPair(page);
     await openRelated(page, '记下来只是开始');
     const related = page.locator('.related-pane.is-related');

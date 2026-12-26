@@ -222,7 +222,7 @@ export const SETTINGS_COPY = {
   settingsRetry: '重试',
   settingsActionFailed: '操作失败，请稍后重试。',
   settingsSecSmart: '智能',
-  settingsSecSmartSub: '本机能力默认开启；也可接入你自己的大模型。',
+  settingsSecSmartSub: '本机能力默认开启；也可接入你自己的 AI 服务。',
   voiceGroup: '语音便签',
   voiceInputLabel: '语音便签（按住说话）',
   voiceInputDesc: '在快捷记录小窗显示「按住说话」按钮：调用系统听写（本机识别），文字直接进笔记，note 不记录、也不保存音频。',

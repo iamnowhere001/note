@@ -1,8 +1,8 @@
 /** 每周回顾「本周一页」（M104-10）：界面文案与提示词模板；只被懒加载的 weeklyPage 内核与组件引用，避免长提示词进首屏 */
 export const WEEKLY_PAGE_COPY = {
-  entry: '用大模型写本周一页',
+  entry: '用 AI 写本周一页',
   cardLabel: '本周一页',
-  badge: '大模型一页',
+  badge: 'AI 整理',
   busy: '正在把这一周收成一页…',
   silence: '这一周还写不成一页，可以多写几条再来。',
   error: '这一次没写出来，可以再试一次。',

@@ -106,7 +106,7 @@ test.describe('文档要点 + 文档问答（M104-07）：只读、引用可点�
     await expect(qa.locator('.doc-qa-chip')).toHaveCount(2);
     await expect(qa.locator('.doc-qa-chip').first()).toHaveText('这篇文档主要在说什么？');
 
-    // 文档「⋯」→「用大模型提炼要点」→ 抽屉；首次发送先出预览（发送对象 + 字数），不直接请求
+    // 文档「⋯」→「用 AI 提炼要点」→ 抽屉；首次发送先出预览（发送对象 + 字数），不直接请求
     await openMoreMenu(page);
     const item = page.getByRole('menu').getByRole('menuitem', { name: DOC_DIGEST_COPY.menu });
     await expect(item).toBeVisible();

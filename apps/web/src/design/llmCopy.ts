@@ -82,8 +82,8 @@ export const LLM_PROVIDER_PRESETS: readonly LlmProviderPreset[] = [
 ] as const;
 
 export const LLM_COPY = {
-  llmGroup: '大模型增强（可选）',
-  llmSwitchLabel: '启用大模型 API',
+  llmGroup: 'AI 增强（可选）',
+  llmSwitchLabel: '启用 AI 增强',
   llmDesc: '接入你自己的 OpenAI 兼容服务，用于笔记、对读与周记批注以及认知地图解读；不开启就不会发出任何外部请求。',
   llmStateOn: '已开启',
   llmStateOff: '已关闭',
@@ -111,11 +111,11 @@ export const LLM_COPY = {
   llmTest: '测试连接',
   llmTesting: '正在连接…',
   llmEnableNow: '立即启用',
-  llmClearCache: '清除大模型缓存',
+  llmClearCache: '清除 AI 缓存',
   llmFootNote: '开关未开启也能先测试，测试只发一条固定短消息、不带笔记内容；批注与解读只缓存在这台设备。',
   llmPrivacyNote:
     '只在点击批注或解读并确认发送预览后，才把最少片段（当前笔记与线索或高地摘录）发给你填写的服务商；密钥与配置只存在这台设备，不同步、不进备份。',
-  llmErrOff: '大模型增强未开启，先到 设置 › 智能 里配置并打开。',
+  llmErrOff: 'AI 增强未开启，先到 设置 › 智能 里配置并打开。',
   llmErrConfig: '配置还不完整，请到 设置 › 智能 检查地址、模型与密钥。',
   llmErrAuth: 'API Key 无效或没有权限，请检查后重试。',
   llmErrRateLimit: '请求太频繁或额度不足，稍后再试。',
@@ -129,7 +129,7 @@ export const LLM_COPY = {
   llmErrTruncated: '模型输出达到长度上限被截断，请再试一次或换一个模型。',
   llmErrEmptyReply: '模型没有返回正文：可能只输出了思考过程，或被服务拦截。请再试一次，或换一个非推理模型。',
   llmErrInvalidOutput: '模型这次没有给出合格的提问，再试一次。',
-  llmMapAsk: '用大模型解读',
+  llmMapAsk: '用 AI 解读',
   llmMapBusy: '正在解读…',
 } as const;
 
@@ -190,9 +190,9 @@ export function llmTestOk(model: string | null, elapsedMs?: number): string {
   return `${base}（${seconds}）`;
 }
 
-/** 清除本机大模型缓存后的行内反馈 */
+/** 清除本机 AI 缓存后的行内反馈 */
 export function llmCacheCleared(count: number): string {
-  return count > 0 ? `已清除 ${count} 条本机大模型缓存。` : '没有可清除的大模型缓存。';
+  return count > 0 ? `已清除 ${count} 条本机 AI 缓存。` : '没有可清除的 AI 缓存。';
 }
 
 /** 未满足开启条件时的具体缺项说明（如「还差：API Key」），让用户一眼知道去哪填 */

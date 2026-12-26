@@ -103,11 +103,11 @@ async function openSmartTab(page: Page) {
 
 function playGroup(dialog: ReturnType<Page['getByRole']>, page: Page) {
   return dialog.locator('.settings-group').filter({
-    has: page.getByRole('heading', { name: '大模型试一试', exact: true }),
+    has: page.getByRole('heading', { name: 'AI 试一试', exact: true }),
   });
 }
 
-test.describe('设置：大模型试一试校样台（M104-03）', () => {
+test.describe('设置：AI 试一试校样台（M104-03）', () => {
   test('空态可跳到缺项字段；总开关关着可调试；对开校样给提示词、结果、tokens 与内存调试记录；不写正式缓存；axe 无 serious', async ({
     page,
   }) => {
@@ -129,7 +129,7 @@ test.describe('设置：大模型试一试校样台（M104-03）', () => {
     await expect(group.locator('.llm-play-offbar-text')).toHaveText('总开关关着：调试可用，正式入口不会出现');
     await group.getByRole('button', { name: '打开总开关' }).click();
     await expect(group.locator('.llm-play-offbar')).toHaveCount(0);
-    await expect(dialog.getByRole('switch', { name: '启用大模型 API' })).toHaveAttribute('aria-checked', 'true');
+    await expect(dialog.getByRole('switch', { name: '启用 AI 增强' })).toHaveAttribute('aria-checked', 'true');
 
     // 任务 chips 来自注册表（当前 11 个：M104-06–08 文档四项、M104-09 相关挑选 / 标签建议、M104-10 本周一页），默认单卡批注；左页提示词含当前示例
     const chips = group.locator('.llm-play-chip');
@@ -149,7 +149,7 @@ test.describe('设置：大模型试一试校样台（M104-03）', () => {
 
     // 运行：右页出批注徽标与正文、耗时、tokens；左页「会发出去」与右页结果同屏
     await group.getByRole('button', { name: /运行/ }).click();
-    await expect(group.locator('.llm-play-badge')).toHaveText('大模型批注');
+    await expect(group.locator('.llm-play-badge')).toHaveText('AI 批注');
     await expect(group.locator('.llm-play-annot')).toContainText('愿意回头看才算数');
     await expect(group.locator('.llm-play-sheet-meta').nth(1)).toContainText('完成 · ');
     await expect(group.locator('.llm-play-meta-strip')).toHaveText('输入 320 · 输出 48 tokens');
@@ -285,7 +285,7 @@ test.describe('设置：大模型试一试校样台（M104-03）', () => {
     await expect(group.locator('.llm-play-context')).toContainText('对读：重读旧笔记时');
     await expect(group.locator('.llm-play-prompt')).toContainText('自己写一条关于睡眠的观察');
 
-    // 本次参数：只改这次运行，不改写大模型配置；Esc 收起不关设置
+    // 本次参数：只改这次运行，不改写 AI 配置；Esc 收起不关设置
     await group.getByRole('button', { name: '本次参数（不改正式配置）' }).click();
     await group.locator('#llm-play-temp').fill('0.3');
     await group.locator('#llm-play-max').fill('256');

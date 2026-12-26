@@ -48,7 +48,7 @@ export const WALK_COPY = {
   walkKeysHint: '← 退回上一步 · → 下一条',
   walkMuseLabel: '沿途一问',
   walkMuseLocal: '本机提示',
-  walkMuseAi: '大模型批注',
+  walkMuseAi: 'AI 批注',
   walkMuseNext: '换一句',
   walkStepAria: '第 ',
   walkGuideSettingTitle: '漫步向导（沿途一问）',

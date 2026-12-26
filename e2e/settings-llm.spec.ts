@@ -33,11 +33,11 @@ async function openSmartSettings(page: Page) {
   });
   const dialog = page.getByRole('dialog', { name: '设置' });
   await dialog.locator('.settings-rail').getByRole('button', { name: '智能', exact: true }).click();
-  await expect(dialog.getByRole('heading', { name: '大模型增强（可选）' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'AI 增强（可选）' })).toBeVisible();
   return dialog;
 }
 
-test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0032）', () => {
+test.describe('设置：AI 增强（可选）入口与基础能力（ADR-0032）', () => {
   test('默认关闭且缺密钥时不能开启；填好密钥后可开启、测试连接、漫步按需批注并清除缓存', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
@@ -51,7 +51,7 @@ test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0
 
     const dialog = await openSmartSettings(page);
     const pane = dialog.locator('#settings-pane');
-    const llmSwitch = pane.getByRole('switch', { name: '启用大模型 API' });
+    const llmSwitch = pane.getByRole('switch', { name: '启用 AI 增强' });
     await expect(pane.locator('.llm-state')).toHaveText('已关闭');
     await expect(llmSwitch).toHaveAttribute('aria-checked', 'false');
     await expect(llmSwitch).toBeDisabled();
@@ -95,7 +95,7 @@ test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0
     expect(bodies).toHaveLength(1);
     expect(bodies[0]).toContain('连接正常');
 
-    // 关闭设置，进入随机漫步：大模型批注按钮出现；点击后请求模板含当前笔记、显示模型批注并写本机缓存
+    // 关闭设置，进入随机漫步：AI 批注按钮出现；点击后请求模板含当前笔记、显示模型批注并写本机缓存
     await page.keyboard.press('Escape');
     await page.evaluate(() => {
       sessionStorage.removeItem('note.walk.session');
@@ -113,7 +113,7 @@ test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0
     await expect(muse).toContainText('这条笔记（约');
     expect(bodies).toHaveLength(1);
     await muse.getByRole('button', { name: '发送并批注' }).click();
-    await expect(muse.locator('.walk-muse-badge')).toHaveText('大模型批注');
+    await expect(muse.locator('.walk-muse-badge')).toHaveText('AI 批注');
     await expect(muse).toContainText('换个角度想：旧笔记为什么值得回头？');
     await expect(muse).not.toContainText('第二行解释');
     expect(bodies).toHaveLength(2);
@@ -125,12 +125,12 @@ test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0
     );
     expect(cacheCount).toBe(1);
 
-    // 回到设置清除缓存：清缓存已迁到「缓存与用量」，只清大模型缓存，配置与 API Key 保留
+    // 回到设置清除缓存：清缓存已迁到「缓存与用量」，只清 AI 缓存，配置与 API Key 保留
     const dialog2 = await openSmartSettings(page);
     const pane2 = dialog2.locator('#settings-pane');
     await expect(pane2.locator('.llm-summary')).toContainText('连接正常');
-    await pane2.getByRole('button', { name: '清除大模型批注' }).click();
-    await expect(pane2.locator('.llm-cache-feedback')).toContainText('已清除 1 条大模型批注缓存。');
+    await pane2.getByRole('button', { name: '清除 AI 批注' }).click();
+    await expect(pane2.locator('.llm-cache-feedback')).toContainText('已清除 1 条 AI 批注缓存。');
     expect(
       await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v3.')).length),
     ).toBe(0);
@@ -175,13 +175,13 @@ test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0
     const enableNow = pane.getByRole('button', { name: '立即启用' });
     await expect(enableNow).toBeVisible();
     await enableNow.click();
-    await expect(pane.getByRole('switch', { name: '启用大模型 API' })).toHaveAttribute('aria-checked', 'true');
+    await expect(pane.getByRole('switch', { name: '启用 AI 增强' })).toHaveAttribute('aria-checked', 'true');
     await expect(pane.locator('.llm-state')).toHaveText('已开启');
     expect(await page.evaluate(() => localStorage.getItem('note.llm.enabled'))).toBe('on');
     expect(errors).toEqual([]);
   });
 
-  test('开启后地图可按需用大模型解读；关掉开关后入口隐藏', async ({ page }) => {
+  test('开启后地图可按需用 AI 解读；关掉开关后入口隐藏', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
     await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数。');
@@ -196,7 +196,7 @@ test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0
     const dialog = await openSmartSettings(page);
     const pane = dialog.locator('#settings-pane');
     await pane.locator('input[aria-label="API Key"]').fill('test-key');
-    await pane.getByRole('switch', { name: '启用大模型 API' }).click();
+    await pane.getByRole('switch', { name: '启用 AI 增强' }).click();
     await expect(pane.locator('.llm-state')).toHaveText('已开启');
     await page.keyboard.press('Escape');
 
@@ -206,9 +206,9 @@ test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0
     await expect(page.locator('.map-layout')).toBeVisible();
     await expect(page.locator('.map-badge')).toHaveText('本机推演');
     const ask = page.locator('.map-ai-btn');
-    await expect(ask).toHaveText('用大模型解读');
+    await expect(ask).toHaveText('用 AI 解读');
     await ask.click();
-    await expect(page.locator('.map-badge')).toHaveText('大模型解读');
+    await expect(page.locator('.map-badge')).toHaveText('AI 解读');
     await expect(page.locator('.map-reading-text')).toHaveText('模型看到的是两片互相牵引的高地。');
     await expect(page.locator('.map-next')).toHaveCount(0);
     await expect(page.locator('.map-ai-btn')).toHaveCount(0);
@@ -218,7 +218,7 @@ test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0
     // 关掉开关：地图入口立即隐藏
     const dialog2 = await openSmartSettings(page);
     const pane2 = dialog2.locator('#settings-pane');
-    await pane2.getByRole('switch', { name: '启用大模型 API' }).click();
+    await pane2.getByRole('switch', { name: '启用 AI 增强' }).click();
     await expect(pane2.locator('.llm-state')).toHaveText('已关闭');
     await page.keyboard.press('Escape');
     await page.evaluate(() => {

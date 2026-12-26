@@ -45,9 +45,9 @@ async function setup(page: Page, content: string): Promise<string[]> {
 
 async function ask(page: Page): Promise<void> {
   const btn = page.locator('.map-ai-btn');
-  await expect(btn).toHaveText('用大模型解读');
+  await expect(btn).toHaveText('用 AI 解读');
   await btn.click();
-  await expect(page.locator('.map-badge')).toHaveText('大模型解读');
+  await expect(page.locator('.map-badge')).toHaveText('AI 解读');
 }
 
 test.describe('地图解读 2.0（M104-10）：可以接着写', () => {

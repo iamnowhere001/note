@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import {
   LLM_CONTROL_COPY,
   LLM_CACHE_CATEGORY_COPY,
+  llmCacheClearLabel,
   llmCacheSubtitle,
   llmUsageBigText,
   llmUsageDistributionText,
@@ -119,7 +120,7 @@ export function SettingsLlmCacheUsage() {
                     <button
                       type="button"
                       className="llm-cache-chip-clear"
-                      aria-label={`${LLM_CONTROL_COPY.cacheClear}${label}`}
+                      aria-label={llmCacheClearLabel(label)}
                       onClick={() => onClearCategory(category)}
                     >
                       {LLM_CONTROL_COPY.cacheClear}
