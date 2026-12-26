@@ -18,9 +18,11 @@ import type { WeeklyAnnotationInput, WeeklyAnnotationLine, WeeklyAnnotationResul
 import type { DocSelectionInput, DocSelectionLine, DocSelectionResult } from '../domain/docs/ai/selectionAsk.ts';
 import type { DocDigestInput, DocDigestValue } from '../domain/docs/ai/digest.ts';
 import type { DocQaInput, DocQaValue } from '../domain/docs/ai/docQa.ts';
+import type { DocPolishInput, DocPolishValue } from '../domain/docs/ai/polish.ts';
 
 export type DocDigestResult = { status: 'ok'; annotation: DocDigestValue } | { status: 'silence' } | { status: 'error'; code: LlmErrorCode };
 export type DocQaResult = { status: 'ok'; annotation: DocQaValue } | { status: 'silence' } | { status: 'error'; code: LlmErrorCode };
+export type DocPolishResult = { status: 'ok'; annotation: DocPolishValue } | { status: 'error'; code: LlmErrorCode };
 import {
   buildChatBody,
   llmHttpError,
@@ -299,4 +301,16 @@ export async function requestDocQa(
 ): Promise<DocQaResult> {
   const res = await runLlmTask('doc.qa', input, { ...options, config, refresh: true });
   return toAnnotationResult<DocQaValue>(res);
+}
+
+/** 选区润色 / 改写（M104-08，起草层，ADR-0058）：经注册表调度 doc.polish；调用即请求，不写缓存，写入只发生在用户确认后 */
+export async function requestDocPolish(
+  config: LlmConfig,
+  input: DocPolishInput,
+  options: ChatOptions = {},
+): Promise<DocPolishResult> {
+  const res = await runLlmTask('doc.polish', input, { ...options, config, refresh: true });
+  if (!res.ok) return { status: 'error', code: res.code };
+  if ('silence' in res) return { status: 'error', code: 'invalid_output' };
+  return { status: 'ok', annotation: res.value };
 }

@@ -269,6 +269,9 @@ export function PlaygroundResultSheet({ taskId, run, busy, copied, onRerun, onRe
     else if (run.taskId === 'doc.qa') {
       annotationText = run.result.value.answer;
       badge = LLM_TASK_DISPLAY['doc.qa'].label;
+    } else if (run.taskId === 'doc.polish') {
+      annotationText = run.result.value.text;
+      badge = LLM_TASK_DISPLAY['doc.polish'].label;
     } else annotationText = run.result.value.text;
     tokensLine = llmTokensLine(run.result.meta.usage);
     body = (

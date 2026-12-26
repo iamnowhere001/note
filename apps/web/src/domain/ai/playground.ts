@@ -15,6 +15,7 @@ import type { DocSelectionInput } from '../docs/ai/selectionAsk.ts';
 import type { DocDigestInput } from '../docs/ai/digest.ts';
 import { pickTopChunks, splitDocChunks } from '../docs/ai/docChunks.ts';
 import { toQaChunks, type DocQaInput } from '../docs/ai/docQa.ts';
+import type { DocPolishInput } from '../docs/ai/polish.ts';
 import { buildCognitiveMap } from '../map/cognitiveMap.ts';
 import { findRelatedMatches } from '../notes/related.ts';
 
@@ -276,6 +277,12 @@ function docQaInput(material: PlaygroundMaterial): DocQaInput {
   return { title: (text.split(/\r?\n/, 1)[0] ?? text).trim().slice(0, 24) || '未命名文档', question, chunks: toQaChunks(picked) };
 }
 
+/** 选区润色：用示例正文当被润色的选区（内核再按 ≤1200 截断），动作默认润色 */
+function docPolishInput(material: PlaygroundMaterial): DocPolishInput {
+  const text = material.primary.content.trim();
+  return { docId: material.primary.id, title: (text.split(/\r?\n/, 1)[0] ?? text).trim().slice(0, 24) || '未命名文档', selection: text, action: 'polish' };
+}
+
 type PlaygroundInputBuilders = {
   [K in LlmTaskId]: (material: PlaygroundMaterial) => LlmTaskInput<K>;
 };
@@ -288,6 +295,7 @@ const INPUT_BUILDERS: PlaygroundInputBuilders = {
   'doc.selection': docInput,
   'doc.digest': docDigestInput,
   'doc.qa': docQaInput,
+  'doc.polish': docPolishInput,
 };
 
 /** 把当前素材组装成指定任务的输入（与真实入口同一套输入契约） */
@@ -324,6 +332,7 @@ export function playgroundContext(taskId: LlmTaskId, material: PlaygroundMateria
     case 'doc.selection':
     case 'doc.digest':
     case 'doc.qa':
+    case 'doc.polish':
       return null;
   }
 }

@@ -31,6 +31,7 @@ import type { WeeklyAnnotationInput, WeeklyAnnotationLine } from '../domain/ai/w
 import type { DocSelectionInput, DocSelectionLine } from '../domain/docs/ai/selectionAsk.ts';
 import type { DocDigestInput, DocDigestValue } from '../domain/docs/ai/digest.ts';
 import type { DocQaInput, DocQaValue } from '../domain/docs/ai/docQa.ts';
+import type { DocPolishInput, DocPolishValue } from '../domain/docs/ai/polish.ts';
 import type { MapAiCache } from '../domain/map/mapInsight.ts';
 import type { NoteView } from '../domain/notes/view.ts';
 import { readLlmPrefs, subscribeLlmPrefs, writeLlmEnabled, type LlmPrefs } from '../domain/prefs/llmPrefs.ts';
@@ -52,7 +53,8 @@ export type PlaygroundRun =
   | { taskId: 'map.insight'; input: MapInsightInput; result: LlmRunResult<MapAiCache> }
   | { taskId: 'doc.selection'; input: DocSelectionInput; result: LlmRunResult<DocSelectionLine> }
   | { taskId: 'doc.digest'; input: DocDigestInput; result: LlmRunResult<DocDigestValue> }
-  | { taskId: 'doc.qa'; input: DocQaInput; result: LlmRunResult<DocQaValue> };
+  | { taskId: 'doc.qa'; input: DocQaInput; result: LlmRunResult<DocQaValue> }
+  | { taskId: 'doc.polish'; input: DocPolishInput; result: LlmRunResult<DocPolishValue> };
 
 export interface PlaygroundPrompt {
   system: string;
@@ -112,6 +114,10 @@ async function executeTask(taskId: LlmTaskId, material: PlaygroundMaterial, ctx:
     case 'doc.qa': {
       const input = playgroundTaskInput('doc.qa', material);
       return { taskId: 'doc.qa', input, result: await runLlmTask('doc.qa', input, options) };
+    }
+    case 'doc.polish': {
+      const input = playgroundTaskInput('doc.polish', material);
+      return { taskId: 'doc.polish', input, result: await runLlmTask('doc.polish', input, options) };
     }
     case 'map.insight': {
       const input = playgroundTaskInput('map.insight', material);

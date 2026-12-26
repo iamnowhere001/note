@@ -4,7 +4,7 @@
  * - 缓存 `note.doc.ai.v1.<docId>.<hash>.digest`（哈希含标题 + 截断正文），命名空间最多 50 条按 at 淘汰。
  * - 输出契约：只收 JSON 对象 `{"points":[...]}`（3–5 条、每条 1–40 字、互不相同）；沉默词合法；其余判 invalid_output。
  */
-import { DOC_DIGEST_COPY, DOC_DIGEST_PROMPT } from '../../../design/docAiCopy.ts';
+import { DOC_DIGEST_COPY, DOC_DIGEST_INSERT_COPY, DOC_DIGEST_PROMPT } from '../../../design/docAiCopy.ts';
 import { stripReasoningText } from '../../ai/llm.ts';
 import {
   buildAnnotationLine,
@@ -164,6 +164,11 @@ export function docDigestNoticeSeen(storage: AnnotationStorage | null = defaultS
 }
 
 export const DOC_DIGEST_NOTICE_KEY = DOC_ASK_NOTICE_KEY;
+
+/** 要点插入文末的 Markdown 块（M104-08，ADR-0058）：二级标题 + 无序列表；前后留空行与原文分开 */
+export function digestInsertMarkdown(points: readonly string[]): string {
+  return `\n\n## ${DOC_DIGEST_INSERT_COPY.heading}\n\n${points.map((point) => `- ${point}`).join('\n')}\n`;
+}
 
 /** 预览里的字数：截断后的实际出站字数 */
 export function docDigestSendChars(input: DocDigestInput): number {

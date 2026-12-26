@@ -103,6 +103,13 @@
     color: var(--ink-muted-strong);
   }
 
+  .llm-layer-tag.is-draft {
+    border-color: var(--accent);
+    background: var(--surface);
+    color: var(--accent-hover);
+    font-weight: 600;
+  }
+
   /* ---------- 缓存与用量 ---------- */
   .llm-cache-body {
     display: flex;

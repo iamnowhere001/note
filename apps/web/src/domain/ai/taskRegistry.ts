@@ -48,6 +48,12 @@ import {
   type DocQaInput,
   type DocQaValue,
 } from '../docs/ai/docQa.ts';
+import {
+  buildDocPolishPrompt,
+  parseDocPolishReply,
+  type DocPolishInput,
+  type DocPolishValue,
+} from '../docs/ai/polish.ts';
 import type { CognitiveMap } from '../map/cognitiveMap.ts';
 
 /** 三层能力模型（已审定）：旁注 / 洞见 / 起草；本批只有旁注与洞见任务，起草留给文档写回任务 */
@@ -72,6 +78,7 @@ export interface LlmTaskInputMap {
   'doc.selection': DocSelectionInput;
   'doc.digest': DocDigestInput;
   'doc.qa': DocQaInput;
+  'doc.polish': DocPolishInput;
 }
 
 export interface LlmTaskValueMap {
@@ -82,6 +89,7 @@ export interface LlmTaskValueMap {
   'doc.selection': DocSelectionLine;
   'doc.digest': DocDigestValue;
   'doc.qa': DocQaValue;
+  'doc.polish': DocPolishValue;
 }
 
 export type LlmTaskId = keyof LlmTaskInputMap;
@@ -255,6 +263,23 @@ const docQaSpec: LlmTaskSpec<DocQaInput, DocQaValue> = {
   valueChars: (value) => value.answer.length,
 };
 
+const docPolishSpec: LlmTaskSpec<DocPolishInput, DocPolishValue> = {
+  id: 'doc.polish',
+  layer: 'draft',
+  timeoutMs: 90_000,
+  fastThinking: false,
+  buildPrompt: buildDocPolishPrompt,
+  parse: (raw, model, input) => {
+    const reply = parseDocPolishReply(raw, model);
+    if (reply.status !== 'ok') return reply;
+    return {
+      status: 'ok',
+      value: { text: reply.text, action: input.action, at: Date.now(), ...(reply.model ? { model: reply.model } : {}) },
+    };
+  },
+  valueChars: (value) => value.text.length,
+};
+
 export type LlmTaskSpecs = {
   [K in LlmTaskId]: LlmTaskSpec<LlmTaskInputMap[K], LlmTaskValueMap[K]>;
 };
@@ -268,6 +293,7 @@ export const LLM_TASK_IDS: readonly LlmTaskId[] = [
   'doc.selection',
   'doc.digest',
   'doc.qa',
+  'doc.polish',
 ];
 
 const LLM_TASK_SPECS: LlmTaskSpecs = {
@@ -278,6 +304,7 @@ const LLM_TASK_SPECS: LlmTaskSpecs = {
   'doc.selection': docSelectionSpec,
   'doc.digest': docDigestSpec,
   'doc.qa': docQaSpec,
+  'doc.polish': docPolishSpec,
 };
 
 /** 是否已登记的任务 id（运行时兜底；TS 调用方直接受 LlmTaskId 约束） */

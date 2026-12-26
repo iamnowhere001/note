@@ -107,6 +107,7 @@ export function SettingsLlmPlayground({ notes = [], now = Date.now() }: Props) {
     }
     if (run.taskId === 'doc.digest') return { kind: 'lines', lines: run.result.value.points };
     if (run.taskId === 'doc.qa') return { kind: 'annotation', text: run.result.value.answer };
+    if (run.taskId === 'doc.polish') return { kind: 'annotation', text: run.result.value.text };
     return { kind: 'annotation', text: run.result.value.text };
   }, [pg.run]);
 

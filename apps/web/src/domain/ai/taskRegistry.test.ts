@@ -93,7 +93,7 @@ describe('LLM 任务注册表：文档选区问 AI（M104-06）', () => {
 
 describe('LLM 任务注册表（M104-02）：把现有四个大模型任务登记为纯描述', () => {
   it('覆盖已登记任务：批注 / 对读 / 周记 / 文档选区属旁注，地图解读属洞见；超时与思考策略沿用迁移前', () => {
-    expect([...LLM_TASK_IDS]).toEqual(['annotation.single', 'annotation.pair', 'annotation.weekly', 'map.insight', 'doc.selection', 'doc.digest', 'doc.qa']);
+    expect([...LLM_TASK_IDS]).toEqual(['annotation.single', 'annotation.pair', 'annotation.weekly', 'map.insight', 'doc.selection', 'doc.digest', 'doc.qa', 'doc.polish']);
     expect(llmTaskSpec('doc.selection')).toMatchObject({ id: 'doc.selection', layer: 'sidenote', timeoutMs: 60_000, fastThinking: true });
     expect(llmTaskSpec('annotation.single')).toMatchObject({ id: 'annotation.single', layer: 'sidenote', timeoutMs: 60_000, fastThinking: true });
     expect(llmTaskSpec('annotation.pair')).toMatchObject({ id: 'annotation.pair', layer: 'sidenote', timeoutMs: 60_000, fastThinking: true });
@@ -217,5 +217,19 @@ describe('LLM 任务注册表：文档要点与文档问答（M104-07）', () =>
     expect(spec.parse('只有结论没有引用。', null, input)).toEqual({ status: 'error', code: 'invalid_output' });
     expect(spec.readCache).toBeUndefined();
     expect(spec.persist).toBeUndefined();
+  });
+
+  it('doc.polish：起草层、无缓存，parse 清洗并带动作落值；空输出判 invalid_output', () => {
+    const spec = llmTaskSpec('doc.polish');
+    expect(spec).toMatchObject({ id: 'doc.polish', layer: 'draft', timeoutMs: 90_000, fastThinking: false });
+    const input = { title: '卡片方法', selection: '写下来只是开始', action: 'condense' as const };
+    const ok = spec.parse('  精简后：写下来是开始。  ', 'm3', input);
+    expect(ok).toMatchObject({ status: 'ok', value: { text: '写下来是开始。', action: 'condense', model: 'm3', at: expect.any(Number) } });
+    if (ok.status !== 'ok') return;
+    expect(spec.valueChars?.(ok.value)).toBe('写下来是开始。'.length);
+    expect(spec.cachedModel).toBeUndefined();
+    expect(spec.readCache).toBeUndefined();
+    expect(spec.persist).toBeUndefined();
+    expect(spec.parse('   ', null, input)).toEqual({ status: 'error', code: 'invalid_output' });
   });
 });
