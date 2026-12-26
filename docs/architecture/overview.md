@@ -81,7 +81,7 @@
 | `prefs/` | `accountSecurity.ts` `deviceOrder.ts` `fontPrefs.ts` `llmPrefs.ts` `networkPrefs.ts` `settingsNav.ts` `shortcutPrefs.ts` `smartPrefs.ts` | 账号安全纯校验、设备排序、字体偏好、大模型配置（只存本机、默认关闭）、网络与隐私偏好、设置分类收敛、全局快捷键偏好、本地智能开关 |
 | `about/` | `changelog.ts` `changelogDigest.ts` `releaseNotes.ts` `update.ts` | 解析 CHANGELOG、更新日志摘要、更新说明分组、桌面端更新纯状态机与移动端版本比较 |
 | `rich/` | `richText.ts` `mention.ts` `editorTagSpans.ts` | 轻标记富文本解析/渲染/纯文本换算、`@memo` 提及标签与候选过滤、编辑器内 `#标签` 区间（见 ADR-0018） |
-| `docs/`（含 `ai/`，M104-06 起） | `paste.ts` `keys.ts` `tree.ts` `historyDiff.ts`；`docs/ai/selectionAsk.ts` | 知识库文档纯逻辑：白名单粘贴转换、链接分类与锚点、键位/IME 意图、树不变量/排序偏好/历史 diff；文档 AI 选区问 AI（解释 / 反问 / 找相关卡片，缓存 `note.doc.ai.v1.*`）；渲染器与编辑器放 `components/docs/`（ADR-0049–0052） |
+| `docs/`（含 `ai/`，M104-06 起） | `paste.ts` `keys.ts` `tree.ts` `historyDiff.ts`；`docs/ai/selectionAsk.ts` `docChunks.ts` `digest.ts` `docQa.ts` | 知识库文档纯逻辑：白名单粘贴转换、链接分类与锚点、键位/IME 意图、树不变量/排序偏好/历史 diff；文档 AI 选区问 AI（解释 / 反问 / 找相关卡片）、文档要点（3–5 条要点，缓存 `note.doc.ai.v1.*.digest`）、文档问答（本机切块 top 3 检索、引用校验与依据不足，不缓存）；渲染器与编辑器放 `components/docs/`（ADR-0049–0052） |
 | `tools/` | `types.ts` `tools.ts` `load.ts` `prefs.ts` `foundation.ts` `sectionAtlas.ts` `atlas/*.ts` | 思维工具目录/编号/相邻篇/已读与折叠偏好、按需加载 JSON 与九讲进度复用；基本世界观地基数据与 `#/learn/diji` 路由；02–09 板块脉络数据（`atlas/<板块>.ts`）与 `#/learn/deep/<板块>` 路由（ADR-0056） |
 
 **主要读写路径**（改功能前先对号入座）：
