@@ -232,9 +232,6 @@ export function WeeklyView({ notes, now, userKey, weekKey = null, onWeek, onDate
                 onClick={() => setPickerOpen((v) => !v)}
               >
                 <span>{relative}</span>
-                <span className="weekly-week-caret" aria-hidden="true">
-                  ▾
-                </span>
               </button>
               <button
                 type="button"

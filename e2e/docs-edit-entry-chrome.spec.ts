@@ -306,4 +306,40 @@ test.describe('文档编辑入口与共享头部（M88-06）', () => {
     await page.waitForTimeout(100);
     expect(Math.abs((await page.evaluate(() => Math.round(window.scrollY))) - entryScroll)).toBeLessThanOrEqual(3);
   });
+
+  test('标题图标与标题同行；无图标时「添加图标」不占布局行', async ({ page }) => {
+    await waitReady(page);
+    await seedDoc(page, '正文。');
+    const measure = () =>
+      page.evaluate(() => {
+        const box = (q: string) => {
+          const el = document.querySelector(q);
+          if (!el) return null;
+          const r = el.getBoundingClientRect();
+          return { x: r.x, y: r.y, w: r.width, h: r.height };
+        };
+        return {
+          head: box('.docs-head'),
+          icon: box('.docs-head .docs-doc-icon-trigger'),
+          title: box('.docs-head h1'),
+          meta: box('.docs-head .docs-meta'),
+        };
+      });
+
+    // 无图标：标题贴头部顶部，不被「添加图标」挤下一行；幽灵按钮浮在头部上方
+    const noIcon = await measure();
+    expect(Math.abs(noIcon.title!.y - noIcon.head!.y)).toBeLessThanOrEqual(2);
+    expect(noIcon.icon!.y + noIcon.icon!.h).toBeLessThanOrEqual(noIcon.head!.y + 1);
+
+    await page.getByRole('button', { name: DOCS_COPY.docsDocIconAdd }).click();
+    await page.getByRole('dialog', { name: DOCS_COPY.docsDocIconLabel }).getByRole('button', { name: '🎯', exact: true }).click();
+    await expect(page.getByRole('button', { name: DOCS_COPY.docsDocIconChange })).toBeVisible();
+
+    // 有图标：图标在标题左侧同一行，头部高度不因图标多出一行
+    const withIcon = await measure();
+    expect(withIcon.icon!.x + withIcon.icon!.w).toBeLessThanOrEqual(withIcon.title!.x);
+    expect(Math.abs(withIcon.icon!.y - withIcon.title!.y)).toBeLessThanOrEqual(8);
+    expect(Math.abs(withIcon.title!.y - withIcon.head!.y)).toBeLessThanOrEqual(2);
+    expect(Math.abs(withIcon.head!.h - noIcon.head!.h)).toBeLessThanOrEqual(2);
+  });
 });

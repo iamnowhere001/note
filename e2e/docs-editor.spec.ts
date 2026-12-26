@@ -403,4 +403,34 @@ test.describe('文档编辑器（M68-02）', () => {
     await expect(page.locator('.docs-paper strong')).toHaveCount(1);
     await expect(page.locator('.docs-paper strong')).toContainText('而是秩序的输出者。');
   });
+
+  test('深层嵌套引用在编辑与阅读态只保留一层引用竖线且不逐层缩进', async ({ page }) => {
+    await waitReady(page);
+    await openNewDoc(page, '引用嵌套');
+    await page.getByRole('button', { name: DOCS_COPY.docsEdit, exact: true }).click();
+    await page.getByRole('button', { name: DOCS_COPY.docsSourceMode, exact: true }).click();
+    const cm = page.locator('.cm-content');
+    await expect(cm).toBeVisible();
+    await cm.click();
+    await page.keyboard.type('>>>>>>>>> 出版时间：2019年3月');
+    await page.waitForTimeout(700);
+    await page.getByRole('button', { name: DOCS_COPY.docsWysiwygMode, exact: true }).click();
+
+    const nestedInEditor = page.locator('.ProseMirror blockquote blockquote').last();
+    await expect(nestedInEditor).toContainText('出版时间：2019年3月');
+    expect(await nestedInEditor.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return [cs.borderLeftWidth, cs.marginLeft, cs.paddingLeft].join('|');
+    })).toBe('0px|0px|0px');
+
+    await page.waitForTimeout(700);
+    await page.keyboard.press('Meta+Enter');
+    await expect(page.locator('[data-docs-editor]')).toHaveCount(0);
+    const nestedInReader = page.locator('.docs-paper blockquote blockquote').last();
+    await expect(nestedInReader).toContainText('出版时间：2019年3月');
+    expect(await nestedInReader.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return [cs.borderLeftWidth, cs.marginLeft, cs.paddingLeft].join('|');
+    })).toBe('0px|0px|0px');
+  });
 });

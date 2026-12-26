@@ -220,7 +220,8 @@
   .docs-toolbar {
     flex-wrap: wrap;
     gap: 4px 12px;
-    margin-bottom: 16px;
+    /* 给无图标时浮在标题上方的「添加图标」留出高度，不与换行后的顶栏相叠 */
+    margin-bottom: var(--space-8);
   }
 }
 

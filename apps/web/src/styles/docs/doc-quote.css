@@ -1,0 +1,58 @@
+/* 文档引用与提示块（从 doc-page.css 按职责拆出）：阅读/编辑共用；颜色只取 tokens.css 变量。 */
+
+.docs-body blockquote {
+  margin: 1.5em 0;
+  padding: 2px 0 2px 1.125rem;
+  border-left: 2px solid var(--line-strong);
+  font-family: var(--font-display);
+  font-size: 1.03125rem;
+  line-height: 1.9;
+  color: var(--ink-muted-strong);
+}
+
+.docs-body blockquote > p:last-child {
+  margin-bottom: 0;
+}
+
+/* 深层嵌套引用（导入 / 粘贴常见）不逐层叠竖线与缩进：嵌套层延续同一引用块排版 */
+.docs-body blockquote blockquote {
+  margin: 0;
+  padding: 0;
+  border-left: none;
+}
+
+.docs-body blockquote blockquote:last-child > p:last-child {
+  margin-bottom: 0;
+}
+
+.docs-callout {
+  margin: 1.4em 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 0.1875rem solid var(--accent);
+  border-radius: var(--radius-control);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.docs-callout-label {
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--accent-hover);
+  margin-bottom: var(--space-1);
+}
+
+.docs-callout-warning,
+.docs-callout-caution {
+  border-left-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+}
+
+.docs-callout-warning .docs-callout-label,
+.docs-callout-caution .docs-callout-label {
+  color: var(--danger);
+}
+
+.docs-callout > p:last-child {
+  margin-bottom: 0;
+}

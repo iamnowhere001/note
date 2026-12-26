@@ -31,13 +31,39 @@
   min-width: 0;
 }
 
-/* 图标独立成行、标题占满正文列：标题与正文左缘对齐，不再被图标和操作按钮挤成窄条 */
+/* 图标与标题同一行：有图标时图标在左、对齐标题首行；无图标时标题贴正文左缘，「添加图标」浮在上方不占行 */
 .docs-head {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 6px;
+  align-items: start;
   margin: 0 0 40px;
+}
+
+.docs-head-title {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+
+/* 无图标：收起图标列，标题回到正文列左缘；幽灵「添加图标」脱离布局浮在标题上方 */
+.docs-head:not(:has(.docs-doc-icon-trigger.has-icon)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.docs-head:not(:has(.docs-doc-icon-trigger.has-icon)) .docs-head-title,
+.docs-head:not(:has(.docs-doc-icon-trigger.has-icon)) .docs-meta {
+  grid-column: 1;
+}
+
+.docs-head:not(:has(.docs-doc-icon-trigger.has-icon)) .docs-doc-icon-wrap {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  grid-column: auto;
+  grid-row: auto;
 }
 
 .docs-paper {
@@ -50,6 +76,8 @@
 
 .docs-doc-icon-wrap {
   position: relative;
+  grid-column: 1;
+  grid-row: 1;
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -75,10 +103,11 @@
   transition:
     border-color var(--dur-fast) ease,
     background-color var(--dur-fast) ease,
-    color var(--dur-fast) ease;
+    color var(--dur-fast) ease,
+    opacity var(--dur-fast) ease;
 }
 
-/* M87-01：有图标时独立成行的 44px 语雀式图标；无图标时是贴左的 12px 幽灵「添加图标」 */
+/* M106-01：有图标时 44px 图标与标题同行并贴首行；无图标时是脱离布局的 12px 幽灵「添加图标」 */
 .docs-doc-icon-trigger.has-icon {
   width: 44px;
   height: 44px;
@@ -143,6 +172,8 @@
 }
 
 .docs-meta {
+  grid-column: 2;
+  grid-row: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -294,52 +325,6 @@
 
 .docs-task-body > p {
   margin: 0;
-}
-
-.docs-body blockquote {
-  margin: 1.5em 0;
-  padding: 2px 0 2px 18px;
-  border-left: 2px solid var(--line-strong);
-  font-family: var(--font-display);
-  font-size: 16.5px;
-  line-height: 1.9;
-  color: var(--ink-muted-strong);
-}
-
-.docs-body blockquote > p:last-child {
-  margin-bottom: 0;
-}
-
-.docs-callout {
-  margin: 1.4em 0;
-  padding: 12px 16px;
-  border-left: 3px solid var(--accent);
-  border-radius: var(--radius-control);
-  background: var(--accent-soft);
-  color: var(--ink);
-}
-
-.docs-callout-label {
-  font-size: var(--text-caption);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: var(--accent-hover);
-  margin-bottom: 4px;
-}
-
-.docs-callout-warning,
-.docs-callout-caution {
-  border-left-color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
-}
-
-.docs-callout-warning .docs-callout-label,
-.docs-callout-caution .docs-callout-label {
-  color: var(--danger);
-}
-
-.docs-callout > p:last-child {
-  margin-bottom: 0;
 }
 
 .docs-body a {

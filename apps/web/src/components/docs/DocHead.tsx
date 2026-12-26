@@ -17,7 +17,7 @@ export function DocHead({ icon, onIconChange, title, words, updatedAt }: Props) 
   return (
     <header className="docs-head">
       <DocIconPicker icon={icon} onChange={onIconChange} />
-      {title}
+      <div className="docs-head-title">{title}</div>
       <div className="docs-meta">
         <span>{DOCS_COPY.docsWordCount(words)}</span>
         <span className="docs-meta-sep" aria-hidden="true">
