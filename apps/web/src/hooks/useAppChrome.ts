@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 
-/** 视图切换回到顶部（定位笔记 #/note/:id 时交给 useFocusNote 居中定位） */
+/** 视图切换回到顶部（定位笔记 #/note/:id 时交给 useFocusNote 居中定位）；用 layout effect 在绘制前复位，
+ * 不依赖被动 effect 的调度时机（M100-02：避免从长列表下方切页时先画一帧旧滚动位置再跳顶） */
 export function useViewScrollReset(key: string, skip: boolean): void {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (skip) return;
     window.scrollTo(0, 0);
   }, [key, skip]);

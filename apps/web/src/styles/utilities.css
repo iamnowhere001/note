@@ -45,13 +45,12 @@
   }
 }
 
+/* 新记下的卡片入场（只位移不透明度，M100-02）：首屏静态卡片不再播放入场动画，避免把 LCP 推迟到动画结束 */
 @keyframes card-in {
   from {
-    opacity: 0;
-    transform: translateY(7px);
+    transform: translateY(6px);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }
@@ -94,6 +93,20 @@
   }
 }
 
+/* 移动端侧栏遮罩：只做透明度淡入，位移交给抽屉自身的 200ms 曲线（M100-02） */
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.scrim-in {
+  animation: scrim-in 140ms ease both;
+}
+
 @keyframes toast-in {
   from {
     opacity: 0;
@@ -109,8 +122,3 @@
   animation: toast-in 220ms var(--ease);
 }
 
-#boot {
-  padding: 24px;
-  color: var(--ink-muted);
-  font-size: 14px;
-}

@@ -168,7 +168,7 @@ export function Sidebar({
   };
   return (
     <>
-      {open && <div className="fixed inset-0 z-30 bg-[var(--scrim)] md:hidden" onClick={onClose} aria-hidden="true" />}
+      {open && <div className="scrim-in fixed inset-0 z-30 bg-[var(--scrim)] md:hidden" onClick={onClose} aria-hidden="true" />}
       <aside
         className={`sidebar fixed inset-y-0 left-0 z-40 flex w-[268px] shrink-0 flex-col overflow-hidden px-4 pt-5 pb-6 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:sticky md:top-0 md:z-auto md:h-screen md:w-[252px] md:translate-x-0 md:self-start ${
           open ? 'translate-x-0 shadow-[var(--shadow-overlay)]' : '-translate-x-full md:translate-x-0'

@@ -6,6 +6,9 @@ import { bootWebStore, type BootPhase, type BootResult } from './app/bootstrap.t
 import { BOOT_COPY } from './design/copy.ts';
 import { guardDesktopInput, markRuntime } from './app/desktop.ts';
 import { initPwaInstall, parseShareText, registerServiceWorker } from './app/pwa.ts';
+import { preloadView } from './app/lazyViews.ts';
+import { viewIdForRoute } from './app/routeView.ts';
+import { parseHash } from './app/router.ts';
 import './styles.css';
 
 type BootStore = BootResult['store'];
@@ -30,6 +33,12 @@ const root = document.getElementById('root');
 if (!root) throw new Error(BOOT_COPY.rootMissing);
 
 const bootEl = document.getElementById('boot');
+const bootTextEl = document.getElementById('boot-text');
+
+function setBootPhase(phase: BootPhase): void {
+  if (bootTextEl) bootTextEl.textContent = BOOT_TEXT[phase];
+  else if (bootEl) bootEl.textContent = BOOT_TEXT[phase];
+}
 
 async function start(): Promise<void> {
   markRuntime();
@@ -49,9 +58,10 @@ async function start(): Promise<void> {
   if (shareText) history.replaceState(null, '', `${location.pathname}${location.hash}`);
   initPwaInstall();
   registerServiceWorker();
-  const result = await bootWebStore((phase) => {
-    if (bootEl) bootEl.textContent = BOOT_TEXT[phase];
-  });
+  // 深链直达懒加载视图（如 #/settings）：分块下载与本地库启动并行，避免首帧挂起后再按约 300ms 重试揭示
+  const initialView = viewIdForRoute(parseHash(location.hash));
+  if (initialView) void preloadView(initialView);
+  const result = await bootWebStore(setBootPhase);
   const html = document.documentElement;
   html.dataset.noteBoot = result.phase;
   html.dataset.noteStore = result.store.kind;

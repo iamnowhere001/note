@@ -67,7 +67,27 @@ const PRELOADERS: Record<PrefetchableView, () => Promise<void>> = {
   onthisday: onThisDay.preload,
 };
 
+const LOADERS: Record<PrefetchableView, () => boolean> = {
+  review: review.isLoaded,
+  weekly: weekly.isLoaded,
+  random: random.isLoaded,
+  map: cognitiveMap.isLoaded,
+  learn: learn.isLoaded,
+  stats: stats.isLoaded,
+  docs: docs.isLoaded,
+  trash: trash.isLoaded,
+  settings: settings.isLoaded,
+  conflicts: conflict.isLoaded,
+  capsules: capsules.isLoaded,
+  onthisday: onThisDay.isLoaded,
+};
+
 /** 预取某个路由视图的分块（幂等；失败静默，点击导航时会再试一次） */
 export function preloadView(id: PrefetchableView): Promise<void> {
   return PRELOADERS[id]().catch(() => undefined);
+}
+
+/** 该视图分块是否已就绪（就绪后渲染同步完成，不再挂起 Suspense） */
+export function isViewLoaded(id: PrefetchableView): boolean {
+  return LOADERS[id]();
 }

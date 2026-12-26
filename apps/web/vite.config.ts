@@ -12,6 +12,12 @@ function sqliteWasmDist(): string {
   return join(dirname(requireFromLocalDb.resolve('@sqlite.org/sqlite-wasm/package.json')), 'dist');
 }
 
+/** 浏览器运行时实际加载的 sqlite-wasm 文件：node.mjs（Node 入口）/ *.d.mts（类型）/ LICENSE.md 不进 dist 与离线壳清单 */
+function isRuntimeWasmAsset(name: string): boolean {
+  if (name === 'node.mjs' || name.endsWith('.d.mts') || name.endsWith('.md')) return false;
+  return /\.(mjs|js|wasm)$/.test(name);
+}
+
 const MIME: Record<string, string> = {
   '.mjs': 'text/javascript; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -48,7 +54,9 @@ function sqliteWasmAssets(): Plugin {
       const dist = sqliteWasmDist();
       const target = join(outDir, 'sqlite-wasm');
       mkdirSync(target, { recursive: true });
-      for (const name of readdirSync(dist)) copyFileSync(join(dist, name), join(target, name));
+      for (const name of readdirSync(dist)) {
+        if (isRuntimeWasmAsset(name)) copyFileSync(join(dist, name), join(target, name));
+      }
     },
   };
 }

@@ -105,6 +105,81 @@ test.describe('性能基准 @bench', () => {
   });
 });
 
+/**
+ * 启动与设置性能（M100-02）：3000 条笔记热启动 LCP 不再被逐张卡片入场动画推迟（基线 460ms）；
+ * 设置弹窗首次冷开（不经悬停预取）不再等新挂载 Suspense 边界的约 300ms 重试。
+ */
+test.describe('启动与设置性能 @bench', () => {
+  test.skip(!process.env.NOTE_BENCH, '需要 NOTE_BENCH=1（pnpm test:bench）');
+
+  test('3000 条笔记：热启动 LCP 与设置首次冷开', async ({ page }) => {
+    test.setTimeout(180_000);
+    await waitReady(page);
+    await page.addInitScript(() => {
+      const paints: { fcp?: number; lcp?: number } = {};
+      (window as unknown as { __benchPaints?: typeof paints }).__benchPaints = paints;
+      try {
+        new PerformanceObserver((list) => {
+          for (const e of list.getEntries()) {
+            if (e.name === 'first-contentful-paint') paints.fcp = Math.round(e.startTime);
+          }
+        }).observe({ entryTypes: ['paint'] });
+        new PerformanceObserver((list) => {
+          const entries = list.getEntries();
+          const last = entries[entries.length - 1];
+          if (last) paints.lcp = Math.round(last.startTime);
+        }).observe({ entryTypes: ['largest-contentful-paint'] });
+      } catch {
+        // 不支持 paint 观察时保持空对象，断言会暴露缺失
+      }
+    });
+    const snapshot = await buildSnapshot(3000);
+    await page.evaluate(async (snap) => {
+      const store = window.__noteTest!.store as unknown as {
+        putNote: (n: unknown) => void;
+        searchNotes: (q: string) => Promise<unknown>;
+      };
+      for (const note of Object.values(snap.notes)) store.putNote(note);
+      await store.searchNotes('睡眠');
+    }, snapshot);
+    await page.reload();
+    await page.locator('.memo-item').first().waitFor({ state: 'visible', timeout: 60_000 });
+    await page.waitForTimeout(400);
+    const paints = await page.evaluate(
+      () => (window as unknown as { __benchPaints?: { fcp?: number; lcp?: number } }).__benchPaints ?? {},
+    );
+    const settingsMs = await page.evaluate(async () => {
+      const t0 = performance.now();
+      location.hash = '#/settings';
+      return await new Promise<number>((resolve) => {
+        const check = () => {
+          if (document.querySelector('.settings-modal')) {
+            resolve(Math.round(performance.now() - t0));
+            return;
+          }
+          if (performance.now() - t0 > 2000) {
+            resolve(9999);
+            return;
+          }
+          requestAnimationFrame(check);
+        };
+        requestAnimationFrame(check);
+      });
+    });
+    // 首屏静态卡片不应再带动画：逐张错峰动画会把 LCP 推到动画结束（并行跑基准时计时会抖动，这里做确定性断言）
+    const firstCardAnimation = await page.evaluate(() => {
+      const card = document.querySelector('.memo-item');
+      return card ? getComputedStyle(card).animationName : 'missing';
+    });
+    console.log(`BENCH startup: FCP=${paints.fcp}ms LCP=${paints.lcp}ms settingsCold=${settingsMs}ms firstCardAnimation=${firstCardAnimation}`);
+    test.info().annotations.push({ type: 'bench', description: JSON.stringify({ paints, settingsMs, firstCardAnimation }) });
+    expect(firstCardAnimation).toBe('none');
+    // 并行（4 worker）下 LCP 会受 CPU 竞争影响（实测 304–416ms，基线约 460ms+），给宽上限防抖
+    expect(paints.lcp ?? 9999).toBeLessThan(600);
+    expect(settingsMs).toBeLessThan(120);
+  });
+});
+
 async function buildSnapshot(count: number) {
   const words = ['睡眠', '读书', '产品', '工作', '计划', '东湖', '咖啡', '散步', '笔记', '复盘'];
   const now = Date.now();

@@ -45,6 +45,16 @@ describe('PWA 清单、离线壳与分享目标', () => {
     expect(sw).toContain('caches.match(SHELL)');
   });
 
+  it('service worker 安装预缓存限并发、核心壳必需、单资源失败不阻塞安装', () => {
+    const sw = readFileSync(join(WEB_ROOT, 'public/sw.js'), 'utf8');
+    expect(sw).not.toContain('cache.addAll');
+    expect(sw).toMatch(/PRECACHE_CONCURRENCY = 4/);
+    expect(sw).toContain('precacheLimited');
+    expect(sw).toContain("const CORE = ['/', SHELL]");
+    expect(sw).toMatch(/if \(required\) throw err/);
+    expect(sw).toContain('self.skipWaiting()');
+  });
+
   it('_headers 不对 service worker 与 manifest 长缓存', () => {
     const headers = readFileSync(join(WEB_ROOT, 'public/_headers'), 'utf8');
     for (const path of ['/sw.js', '/sw-assets.json', '/manifest.webmanifest']) {
