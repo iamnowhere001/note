@@ -96,7 +96,7 @@
 
 | 路径 | 内容 |
 |---|---|
-| `apps/worker/src/` | `app.ts`（Hono 路由装配）、`auth.ts` / `password.ts`（鉴权与口令哈希；Passkey 已下线，ADR-0038）、`push.ts` / `pull.ts` / `adjudicate.ts` / `notes.ts` / `setting.ts`（同步裁决）、`files.ts`（R2 附件）、`backups.ts`、`maintenance.ts`、`usage.ts`、`setup.ts`、`pair.ts`、`types.ts`/`util.ts`（连接令牌与 capture 已下架，ADR-0048）；`test/` 用 `node:sqlite` 模拟 D1 |
+| `apps/worker/src/` | `app.ts`（Hono 路由装配）、`auth.ts` / `password.ts`（鉴权与口令哈希；Passkey 已下线，ADR-0038）、`push.ts` / `push-plan*.ts`（`push-plan.ts` 组合根 + `push-plan-ops.ts` / `push-plan-docs.ts` 对等 planner + `push-plan-base.ts` 共享基座）/ `pull.ts` / `adjudicate.ts` / `notes.ts` / `setting.ts`（同步裁决）、`files.ts`（R2 附件）、`backups.ts`、`maintenance.ts`、`usage.ts`、`setup.ts`、`pair.ts`、`types.ts`/`util.ts`（连接令牌与 capture 已下架，ADR-0048）；`test/` 用 `node:sqlite` 模拟 D1 |
 | `apps/worker/migrations/` | D1 迁移 `0001`–`0007`（只增不改）；`packages/db/src/server.ts` 同步维护 |
 | `packages/local-db/src/` | TS 实现：`local-db.ts`（保存点事务）、`notes-repo.ts` / `tags-index.ts` / `state-repo.ts` / `search.ts` / `history-repo.ts`、`migrations.ts`、`wasm*.ts`、`migrate.ts` |
 | `packages/local-db/rust/` | Rust 实现 `note-local-db`（rusqlite bundled + FTS5），与 TS 共用迁移 SQL（`migrations-parity.test.ts` 锁定） |

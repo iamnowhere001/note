@@ -3,7 +3,8 @@
 职责：Cloudflare Worker（Hono 5）上的 `/api/v1/*`：鉴权/会话、push（CAS + 幂等 + 合并/冲突/冲突副本）、
 pull（`changes` 游标分页）、附件 R2、设备管理、逻辑备份分片、每日维护、`/api/v1/me` 等。
 入口 `src/index.ts`；Hono 装配在 `src/app.ts`；领域逻辑在 `sync.ts`（`POST /api/v1/sync` 单往返，ADR-0035）、
-`push.ts`、`push-plan.ts`（`planBatch`：幂等 + 分发）、`push-plan-ops.ts`（`PLANNERS` 处理器表：`planNotePut` / `planNoteDelete` / `planSettingPut`，ADR-0036）、
+`push.ts`、`push-plan.ts`（组合根：`planBatch` 幂等 + `PLANNERS` 表逐条分发）、`push-plan-ops.ts`（notes / settings 侧 planner：`planNotePut` / `planNoteDelete` / `planSettingPut`，ADR-0036）、
+`push-plan-docs.ts`（文档域 planner：`planDocPut` / `planDocDelete` / `planKbPut` / `planKbDelete`，ADR-0050）、`push-plan-base.ts`（共享类型、批内上下文 `PlanCtx`、回执 `recordResult` 与 `writeChange` 辅助；两侧 planner 互不 import，M101-02）、
 `setting.ts`、`adjudicate.ts`、`pull.ts`、`notes.ts`、`auth.ts`、`files.ts`、`backups.ts`、`maintenance.ts`。
 
 不负责：搜索、标签解析、备份打包、清理编排（全部在客户端；服务端无 FTS/派生数据）。
@@ -24,7 +25,7 @@ pull（`changes` 游标分页）、附件 R2、设备管理、逻辑备份分片
 ## 测试与部署
 
 - `pnpm --filter @note/worker test`（`src/test/harness.ts` + `node-d1.ts`（node:sqlite 适配 D1）+ `fake-r2.ts`）。
-- 测试用例：`sync.test.ts`（裁决/CAS/幂等/pull）、`sync-roundtrip.test.ts`（`/api/v1/sync` 单往返、混合实体、missing、403/400）、
+- 测试用例：`sync.test.ts`（裁决/CAS/幂等/pull）、`push-plan-parity.test.ts`（notes / docs 两侧同场景契约矩阵 + planner 模块边界）、`sync-roundtrip.test.ts`（`/api/v1/sync` 单往返、混合实体、missing、403/400）、
   `api.test.ts`（鉴权/CORS/文件/备份/维护/协议）、`engine.integration.test.ts`（双设备收敛、清理后迟到写、附件 missing 补齐重推、设置同步）。
 - 本地：`pnpm --filter @note/worker exec wrangler d1 migrations apply note-db --local` 后 `pnpm dev:worker`。
 - 坑：`c.req.param()` 可能为 `undefined`；`nodejs_compat` 已开；CORS 在 `app.ts` 中间件统一处理（含原始 Response）。

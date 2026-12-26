@@ -1,22 +1,45 @@
 /**
- * push 批量裁决入口（协议 v3 / ADR-0023、ADR-0036）：纯规划层，不做任何 D1 往返。
- * 负责幂等判定（本请求内重复 / mutation_results 命中）与逐条分发到实体处理器（push-plan-ops.ts），
- * 所有写语句追加到同一个数组，交给外层 1 个 db.batch() 原子提交。
+ * push 批量裁决入口（协议 v3 / ADR-0023、ADR-0036；共享基座归位 M101-02）：纯规划层，不做任何 D1 往返。
+ * 组合根职责：幂等判定（本请求内重复 / mutation_results 命中）+ PLANNERS 表逐条分发到
+ * notes / settings 侧（push-plan-ops.ts）与文档域侧（push-plan-docs.ts）对等 planner；
+ * 共享类型与写语句辅助在 push-plan-base.ts。所有写语句追加到同一个数组，交给外层 1 个 db.batch() 原子提交。
  */
 import type { MutationInput } from '@note/core';
 import type { DocRow, KbRow } from './docs-rows.ts';
 import type { NoteRow, SettingRow } from './notes.ts';
 import {
   duplicateResult,
-  planMutation,
   type PlanContext,
   type PlanCtx,
   type PlanOutcome,
   type PushResultOut,
-} from './push-plan-ops.ts';
+} from './push-plan-base.ts';
+import { planDocDelete, planDocPut, planKbDelete, planKbPut } from './push-plan-docs.ts';
+import { planNoteDelete, planNotePut, planSettingPut } from './push-plan-ops.ts';
 import type { D1PreparedStatement } from './types.ts';
 
-export type { PlanContext, PlanOutcome, Prefetched, PushResultOut } from './push-plan-ops.ts';
+export type { PlanContext, PlanOutcome, Prefetched, PushResultOut } from './push-plan-base.ts';
+
+type Planners = {
+  [K in MutationInput['type']]: (m: Extract<MutationInput, { type: K }>, ctx: PlanCtx) => PushResultOut;
+};
+
+/** 实体处理器表：两侧 planner 在此汇合（表内签名按类型精确收窄，调用处还原为联合入参） */
+const PLANNERS: Planners = {
+  'setting.put': planSettingPut,
+  'note.delete': planNoteDelete,
+  'note.put': planNotePut,
+  'kb.put': planKbPut,
+  'kb.delete': planKbDelete,
+  'doc.put': planDocPut,
+  'doc.delete': planDocDelete,
+};
+
+/** 单点分发：按 mutation.type 选 planner */
+export function planMutation(m: MutationInput, ctx: PlanCtx): PushResultOut {
+  const planner = PLANNERS[m.type] as (mutation: MutationInput, context: PlanCtx) => PushResultOut;
+  return planner(m, ctx);
+}
 
 export function planBatch(mutations: MutationInput[], ctx: PlanContext): PlanOutcome {
   const statements: D1PreparedStatement[] = [];
@@ -76,7 +99,7 @@ export function planBatch(mutations: MutationInput[], ctx: PlanContext): PlanOut
       record(m.mutationId, duplicateResult(m, planCtx));
       continue;
     }
-    // 2) 单点分发到 setting.put / note.delete / note.put 处理器
+    // 2) 单点分发到 PLANNERS 表：setting.put / note.* / kb.* / doc.*
     record(m.mutationId, planMutation(m, planCtx));
   }
 

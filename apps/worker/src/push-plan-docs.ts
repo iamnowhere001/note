@@ -6,23 +6,7 @@
 import { clampCreatedAt, type DocPutPayload, type MutationInput } from '@note/core';
 import { conflictDocTitle, docSnapshotOf, kbSnapshotOf, sameDoc, sameKb, type DocRow, type KbRow } from './docs-rows.ts';
 import { idsOf } from './notes.ts';
-import type { PlanCtx, PushResultOut } from './push-plan-ops.ts';
-
-function recordResult(ctx: PlanCtx, mutationId: string, summary: Record<string, unknown>): void {
-  ctx.statements.push(
-    ctx.db
-      .prepare('INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)')
-      .bind(mutationId, JSON.stringify(summary), ctx.now),
-  );
-}
-
-function writeChange(ctx: PlanCtx, entityType: 'kb' | 'doc', id: string, op: 'upsert' | 'delete', rev: number): void {
-  ctx.statements.push(
-    ctx.db
-      .prepare('INSERT INTO changes (entity_type, entity_id, op, rev, created_at) VALUES (?, ?, ?, ?, ?)')
-      .bind(entityType, id, op, rev, ctx.now),
-  );
-}
+import { recordResult, writeChange, type PlanCtx, type PushResultOut } from './push-plan-base.ts';
 
 function bindDocAttachments(ctx: PlanCtx, docId: string, oldIds: string[], newIds: string[]): void {
   for (const id of oldIds) {

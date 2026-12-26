@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M101-02](archive/M101-02-push-plan-shared-kernel.md) | 同步裁决共享基座归位：push-plan 共享类型 / 写语句辅助 + notes/docs 同场景矩阵 | 已完成 |
 | [M101-01](archive/M101-01-rust-in-guards-and-ci.md) | Rust 纳入守卫与 CI：`.rs` 红线、quick 拆分、clippy/test | 已完成 |
 | [M100-01](archive/M100-01-import-reset-keeps-schema-version.md) | 导入 / 清空本地库保留 schema 版本，重开不再退回空库 | 已完成 |
 | [M100-02](archive/M100-02-startup-switch-craft.md) | 启动与切换手感收尾：LCP、启动占位、设置冷开、滚动复位与离线壳预缓存 | 已完成 |
