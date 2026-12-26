@@ -396,6 +396,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `styles/docs/page-chrome.css` | 文档页顶栏、窄屏抽屉与回收站文档分组 | 文档页外框 |
 | `styles/docs/editor.css` | 编辑器基础：双模式、查找替换、斜杠菜单、链接浮层与块手柄 | 编辑器 |
 | `styles/docs/editor-blocks.css` | 编辑态块对齐（提示块/代码块/表格/引用/内链）、选区浮条、图片上传、写作模式与版本历史 | 块级编辑 |
+| `styles/docs/editor-tooltips.css` | 选区浮条按钮提示气泡（M109-01）：动作名 + 平台键帽 + Markdown 语法 | 编辑态提示 |
 | `styles/utilities.css` | 文本/滚动工具类、`prefers-reduced-motion`、`@keyframes` | 工具类与动效关键帧 |
 | `styles/desktop.css` | macOS Overlay 标题栏留白与拖动区、快捷记录小窗、镜像文本、PWA 安全区 | 桌面壳与 PWA |
 

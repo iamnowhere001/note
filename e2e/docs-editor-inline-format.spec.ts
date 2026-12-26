@@ -241,6 +241,111 @@ test.describe('编辑态行内格式：下划线 / 字体颜色 / 背景颜色 /
   });
 });
 
+test.describe('选区浮条按钮提示（M109-01）', () => {
+  test('悬停显示动作名、平台键帽与 Markdown 语法；mac 与 Windows 键帽区分；390 宽气泡不溢出', async ({
+    page,
+    browser,
+  }) => {
+    const errors = trackErrors(page);
+    await page.addInitScript(() => Object.defineProperty(navigator, 'platform', { get: () => 'MacIntel' }));
+    await waitReady(page);
+    await openNewDoc(page, '浮条提示');
+    await enterEdit(page);
+    const pm = page.locator('.ProseMirror');
+    await pm.click();
+    await page.keyboard.type('提示文字');
+    await page.keyboard.press('Shift+Home');
+    const bar = page.locator('.docs-selection-toolbar');
+    await expect(bar).toBeVisible();
+
+    const underline = bar.getByRole('button', { name: DOCS_COPY.docsUnderline, exact: true });
+    const underlineTip = underline.locator('..').locator('.docs-tip');
+    await expect(underlineTip).toBeHidden();
+    await underline.hover();
+    await expect(underlineTip).toBeVisible();
+    await expect(underlineTip).toHaveCSS('opacity', '1');
+    await expect(underlineTip).toHaveCSS('pointer-events', 'none');
+    await expect(underlineTip.locator('.docs-tip-label')).toHaveText(DOCS_COPY.docsUnderline);
+    await expect(underlineTip.locator('.docs-tip-key')).toHaveText(['⌘', 'U']);
+    await expect(underlineTip.locator('.docs-tip-md')).toContainText(DOCS_COPY.docsToolbarMdUnderline);
+
+    const strike = bar.getByRole('button', { name: DOCS_COPY.docsStrike, exact: true });
+    await strike.hover();
+    const strikeTip = strike.locator('..').locator('.docs-tip');
+    await expect(strikeTip.locator('.docs-tip-key')).toHaveText(['⌘', '⌥', 'X']);
+    await expect(strikeTip.locator('.docs-tip-md')).toContainText(DOCS_COPY.docsToolbarMdStrike);
+
+    const clear = bar.getByRole('button', { name: DOCS_COPY.docsClearFormat, exact: true });
+    await clear.hover();
+    const clearTip = clear.locator('..').locator('.docs-tip');
+    await expect(clearTip.locator('.docs-tip-label')).toHaveText(DOCS_COPY.docsClearFormat);
+    await expect(clearTip.locator('.docs-tip-keys')).toHaveCount(0);
+    await expect(clearTip.locator('.docs-tip-md')).toHaveCount(0);
+
+    // 键盘聚焦（focus-visible）同样显示提示
+    await underline.focus();
+    await expect(underlineTip).toBeVisible();
+    expect(await underline.evaluate((el) => el.matches(':focus-visible'))).toBe(true);
+    expect(errors).toEqual([]);
+
+    const origin = new URL(page.url()).origin;
+    const winContext = await browser.newContext({ baseURL: origin, viewport: { width: 1440, height: 900 } });
+    const winPage = await winContext.newPage();
+    await winPage.addInitScript(() => Object.defineProperty(navigator, 'platform', { get: () => 'Win32' }));
+    await waitReady(winPage);
+    await openNewDoc(winPage, 'Windows 提示');
+    await enterEdit(winPage);
+    const winPm = winPage.locator('.ProseMirror');
+    await winPm.click();
+    await winPage.keyboard.type('键帽区分');
+    await winPage.keyboard.press('Shift+Home');
+    await winPage.setViewportSize({ width: 390, height: 844 });
+    const winBar = winPage.locator('.docs-selection-toolbar');
+    await expect(winBar).toBeVisible();
+    const winBold = winBar.getByRole('button', { name: DOCS_COPY.docsBold, exact: true });
+    await winBold.hover();
+    const winBoldTip = winBold.locator('..').locator('.docs-tip');
+    await expect(winBoldTip).toBeVisible();
+    await expect(winBoldTip.locator('.docs-tip-key')).toHaveText(['Ctrl', 'B']);
+    const winClear = winBar.getByRole('button', { name: DOCS_COPY.docsClearFormat, exact: true });
+    await winClear.hover();
+    const winClearTip = winClear.locator('..').locator('.docs-tip');
+    await expect(winClearTip).toBeVisible();
+    const box = await winClearTip.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+    expect(await winPage.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await winContext.close();
+
+    const touchContext = await browser.newContext({
+      baseURL: origin,
+      viewport: { width: 1440, height: 900 },
+      hasTouch: true,
+    });
+    const touchPage = await touchContext.newPage();
+    await touchPage.addInitScript(() => Object.defineProperty(navigator, 'platform', { get: () => 'MacIntel' }));
+    await waitReady(touchPage);
+    await openNewDoc(touchPage, '触屏提示');
+    await enterEdit(touchPage);
+    const touchPm = touchPage.locator('.ProseMirror');
+    await touchPm.click();
+    await touchPage.keyboard.type('触屏键帽');
+    await touchPage.keyboard.press('Shift+Home');
+    await touchPage.setViewportSize({ width: 390, height: 844 });
+    const touchBar = touchPage.locator('.docs-selection-toolbar');
+    await expect(touchBar).toBeVisible();
+    expect(await touchPage.evaluate(() => matchMedia('(hover: none)').matches)).toBe(true);
+    const touchUnderline = touchBar.getByRole('button', { name: DOCS_COPY.docsUnderline, exact: true });
+    await touchUnderline.focus();
+    const touchTip = touchUnderline.locator('..').locator('.docs-tip');
+    await expect(touchTip).toBeVisible();
+    await expect(touchTip.locator('.docs-tip-keys')).toBeHidden();
+    await expect(touchTip.locator('.docs-tip-md')).toBeVisible();
+    await touchContext.close();
+  });
+});
+
 test.describe('行内格式浮条与配色面板窄屏适配', () => {
   test('390 视口下浮条与配色面板不溢出视口', async ({ page }) => {
     await waitReady(page);

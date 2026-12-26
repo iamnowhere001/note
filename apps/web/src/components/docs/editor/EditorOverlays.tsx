@@ -12,6 +12,9 @@ import { IconBold, IconClearFormat, IconInlineCode, IconItalic, IconLink, IconSt
 import { SELECTION_STYLE_OPTIONS } from './selectionBar.ts';
 import { ColorPanel, COLOR_PANEL_HEIGHT, COLOR_PANEL_WIDTH } from './ColorPanel.tsx';
 import { PolishMenuButton } from './PolishMenuButton.tsx';
+import { ToolbarTip } from './ToolbarTip.tsx';
+import { platformFromNavigator } from '../../../domain/shortcuts/catalog.ts';
+import { toolbarHint, type ToolbarHint, type ToolbarHintId } from '../../../domain/docs/toolbarHints.ts';
 import type { PolishAction } from '../../../domain/docs/ai/polish.ts';
 import { readMyColors, rememberMyColor, type MyColorEntry, type MyColorKind } from '../../../domain/docs/inlineColorPrefs.ts';
 
@@ -82,11 +85,11 @@ interface SelectionToolbarProps {
 }
 
 /** 行内格式按钮顺序对齐飞书截图：B、S、I、U → 链接 → </> → A（字体 / 背景颜色）→ 清除格式 */
-const SEL_FORMATS: readonly { kind: InlineFormat; label: string; icon: ReactNode; mark: 'bold' | 'strike' | 'italic' | 'underline' }[] = [
-  { kind: 'bold', label: DOCS_COPY.docsBold, icon: <IconBold />, mark: 'bold' },
-  { kind: 'strike', label: DOCS_COPY.docsStrike, icon: <IconStrike />, mark: 'strike' },
-  { kind: 'italic', label: DOCS_COPY.docsItalic, icon: <IconItalic />, mark: 'italic' },
-  { kind: 'underline', label: DOCS_COPY.docsUnderline, icon: <IconUnderline />, mark: 'underline' },
+const SEL_FORMATS: readonly { kind: InlineFormat; label: string; icon: ReactNode; mark: 'bold' | 'strike' | 'italic' | 'underline'; tip: ToolbarHintId }[] = [
+  { kind: 'bold', label: DOCS_COPY.docsBold, icon: <IconBold />, mark: 'bold', tip: 'bold' },
+  { kind: 'strike', label: DOCS_COPY.docsStrike, icon: <IconStrike />, mark: 'strike', tip: 'strike' },
+  { kind: 'italic', label: DOCS_COPY.docsItalic, icon: <IconItalic />, mark: 'italic', tip: 'italic' },
+  { kind: 'underline', label: DOCS_COPY.docsUnderline, icon: <IconUnderline />, mark: 'underline', tip: 'underline' },
 ];
 
 const STYLE_MENU_WIDTH = 180;
@@ -118,6 +121,9 @@ export function SelectionToolbar({
   const colorBtnRef = useRef<HTMLButtonElement>(null);
   const colorPanelRef = useRef<HTMLDivElement>(null);
   const current = SELECTION_STYLE_OPTIONS.find((opt) => opt.value === block) ?? SELECTION_STYLE_OPTIONS[0]!;
+  const platform = platformFromNavigator(
+    typeof navigator === 'undefined' ? '' : navigator.platform || navigator.userAgent || '',
+  );
 
   const closeStyle = useCallback((restoreFocus = false) => {
     setStyleOpen(false);
@@ -217,58 +223,73 @@ export function SelectionToolbar({
       style={{ left: x, top: y - 8 }}
       onMouseDown={(e) => e.preventDefault()}
     >
-      <button
-        ref={styleBtnRef}
-        type="button"
-        className={`docs-sel-style${styleOpen ? ' is-open' : ''}`}
-        aria-label={DOCS_COPY.docsToolbarStyleButton(current.label)}
-        aria-haspopup="menu"
-        aria-expanded={styleOpen}
-        onClick={toggleStyle}
-      >
-        <BlockTypeGlyph block={block} size={16} />
-        <IconChevron size={11} className="docs-sel-style-caret" />
-      </button>
+      <ToolbarTip hint={toolbarHint('style', platform)} align="start">
+        <button
+          ref={styleBtnRef}
+          type="button"
+          className={`docs-sel-style${styleOpen ? ' is-open' : ''}`}
+          aria-label={DOCS_COPY.docsToolbarStyleButton(current.label)}
+          aria-haspopup="menu"
+          aria-expanded={styleOpen}
+          onClick={toggleStyle}
+        >
+          <BlockTypeGlyph block={block} size={16} />
+          <IconChevron size={11} className="docs-sel-style-caret" />
+        </button>
+      </ToolbarTip>
       <span className="docs-sel-sep" aria-hidden="true" />
       {SEL_FORMATS.map((item) => (
-        <FormatButton key={item.kind} label={item.label} icon={item.icon} active={marks[item.mark]} onFormat={onFormat} kind={item.kind} />
+        <FormatButton
+          key={item.kind}
+          label={item.label}
+          icon={item.icon}
+          active={marks[item.mark]}
+          onFormat={onFormat}
+          kind={item.kind}
+          hint={toolbarHint(item.tip, platform)}
+        />
       ))}
-      <button type="button" className="docs-sel-btn" aria-label={DOCS_COPY.docsInsertLink} title={DOCS_COPY.docsInsertLink} onClick={onLink}>
-        <IconLink />
-      </button>
+      <ToolbarTip hint={toolbarHint('link', platform)}>
+        <button type="button" className="docs-sel-btn" aria-label={DOCS_COPY.docsInsertLink} onClick={onLink}>
+          <IconLink />
+        </button>
+      </ToolbarTip>
       <FormatButton
         label={DOCS_COPY.docsInlineCode}
         icon={<IconInlineCode />}
         active={marks.inlineCode}
         onFormat={onFormat}
         kind="inline-code"
+        hint={toolbarHint('inline-code', platform)}
       />
-      <button
-        ref={colorBtnRef}
-        type="button"
-        className={`docs-sel-btn docs-sel-color${colorOpen ? ' is-open' : ''}${marks.textBg ? ' has-bg' : ''}`}
-        aria-label={DOCS_COPY.docsColorButtonLabel}
-        aria-haspopup="dialog"
-        aria-expanded={colorOpen}
-        title={DOCS_COPY.docsColorButtonLabel}
-        onClick={toggleColor}
-      >
-        <span className="docs-sel-color-glyph" style={colorGlyphStyle} aria-hidden="true">
-          <span className="docs-sel-color-letter">A</span>
-          <span className="docs-sel-color-bar" />
-        </span>
-        <IconChevron size={10} className="docs-sel-color-caret" />
-      </button>
+      <ToolbarTip hint={toolbarHint('color', platform)}>
+        <button
+          ref={colorBtnRef}
+          type="button"
+          className={`docs-sel-btn docs-sel-color${colorOpen ? ' is-open' : ''}${marks.textBg ? ' has-bg' : ''}`}
+          aria-label={DOCS_COPY.docsColorButtonLabel}
+          aria-haspopup="dialog"
+          aria-expanded={colorOpen}
+          onClick={toggleColor}
+        >
+          <span className="docs-sel-color-glyph" style={colorGlyphStyle} aria-hidden="true">
+            <span className="docs-sel-color-letter">A</span>
+            <span className="docs-sel-color-bar" />
+          </span>
+          <IconChevron size={10} className="docs-sel-color-caret" />
+        </button>
+      </ToolbarTip>
       <span className="docs-sel-sep" aria-hidden="true" />
-      <button
-        type="button"
-        className="docs-sel-btn"
-        aria-label={DOCS_COPY.docsClearFormat}
-        title={DOCS_COPY.docsClearFormat}
-        onClick={onClearFormat}
-      >
-        <IconClearFormat />
-      </button>
+      <ToolbarTip hint={toolbarHint('clear-format', platform)} align="end">
+        <button
+          type="button"
+          className="docs-sel-btn"
+          aria-label={DOCS_COPY.docsClearFormat}
+          onClick={onClearFormat}
+        >
+          <IconClearFormat />
+        </button>
+      </ToolbarTip>
       {onAskAi ? (
         <>
           <span className="docs-sel-sep" aria-hidden="true" />
@@ -351,19 +372,21 @@ interface FormatButtonProps {
   icon: ReactNode;
   active: boolean;
   onFormat: (kind: InlineFormat) => void;
+  hint: ToolbarHint;
 }
 
-function FormatButton({ kind, label, icon, active, onFormat }: FormatButtonProps) {
+function FormatButton({ kind, label, icon, active, onFormat, hint }: FormatButtonProps) {
   return (
-    <button
-      type="button"
-      className={`docs-sel-btn${active ? ' is-active' : ''}`}
-      aria-label={label}
-      aria-pressed={active}
-      title={label}
-      onClick={() => onFormat(kind)}
-    >
-      {icon}
-    </button>
+    <ToolbarTip hint={hint}>
+      <button
+        type="button"
+        className={`docs-sel-btn${active ? ' is-active' : ''}`}
+        aria-label={label}
+        aria-pressed={active}
+        onClick={() => onFormat(kind)}
+      >
+        {icon}
+      </button>
+    </ToolbarTip>
   );
 }

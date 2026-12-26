@@ -1,0 +1,137 @@
+/* 文档选区浮条提示（M109-01）：墨底气泡 + 平台键帽 + Markdown 语法；只用令牌，不写零散 px。 */
+
+.docs-tip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.docs-tip {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  left: 50%;
+  z-index: var(--z-raised);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-chip);
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: var(--shadow-md);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transform: translate(calc(-50% + var(--tip-shift, 0%)), var(--space-1));
+  transition:
+    opacity var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease),
+    visibility var(--dur-fast) var(--ease);
+}
+
+.docs-tip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border: var(--space-1) solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--ink);
+  transform: translateX(-50%);
+}
+
+.docs-tip-wrap-start .docs-tip {
+  left: 0;
+  --tip-shift: -50%;
+}
+
+.docs-tip-wrap-start .docs-tip::after {
+  left: var(--space-4);
+}
+
+.docs-tip-wrap-end .docs-tip {
+  left: auto;
+  right: 0;
+  --tip-shift: 50%;
+}
+
+.docs-tip-wrap-end .docs-tip::after {
+  left: auto;
+  right: var(--space-4);
+  transform: none;
+}
+
+.docs-tip-wrap:hover .docs-tip,
+.docs-tip-wrap:has(:focus-visible) .docs-tip {
+  visibility: visible;
+  opacity: 1;
+  transform: translate(calc(-50% + var(--tip-shift, 0%)), 0);
+}
+
+.docs-tip-head {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.docs-tip-label {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.docs-tip-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.docs-tip-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--space-4);
+  padding: 0 var(--space-1);
+  border: 1px solid color-mix(in srgb, var(--bg) 28%, transparent);
+  border-radius: var(--radius-tiny);
+  background: color-mix(in srgb, var(--bg) 12%, transparent);
+  color: var(--bg);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.docs-tip-md {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: color-mix(in srgb, var(--bg) 76%, transparent);
+}
+
+.docs-tip-md-code {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-tiny);
+  background: color-mix(in srgb, var(--bg) 12%, transparent);
+  color: var(--bg);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+/* 触屏 / 无 hover 设备没有物理快捷键信道，只保留气泡与 Markdown，不展示键帽 */
+@media (hover: none) {
+  .docs-tip-keys {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .docs-tip {
+    transition: none;
+  }
+}
