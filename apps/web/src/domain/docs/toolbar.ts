@@ -1,7 +1,15 @@
 /** 编辑工具条激活态纯函数（P0-5 / M71-03）：从当前块、祖先链与行内标记名推导，不依赖编辑器实例，可单测。 */
 export type ToolbarBlock = 'paragraph' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'bullet' | 'ordered' | 'task' | 'quote' | 'code';
 
-export type InlineFormat = 'bold' | 'italic' | 'strike' | 'inline-code';
+import { normalizeHexColor } from './inlineMarks.ts';
+
+export type InlineFormat = 'bold' | 'italic' | 'strike' | 'inline-code' | 'underline';
+
+/** 当前选区生效的字体颜色 / 背景颜色（#rrggbb 小写；未设置为 null） */
+export type InlineColorState = {
+  textColor: string | null;
+  textBg: string | null;
+};
 
 export interface ToolbarState {
   block: ToolbarBlock;
@@ -9,6 +17,9 @@ export interface ToolbarState {
   italic: boolean;
   strike: boolean;
   inlineCode: boolean;
+  underline: boolean;
+  textColor: string | null;
+  textBg: string | null;
   canUndo: boolean;
   canRedo: boolean;
 }
@@ -19,6 +30,9 @@ export const EMPTY_TOOLBAR_STATE: ToolbarState = {
   italic: false,
   strike: false,
   inlineCode: false,
+  underline: false,
+  textColor: null,
+  textBg: null,
   canUndo: false,
   canRedo: false,
 };
@@ -50,13 +64,25 @@ export function resolveToolbarBlock({ current, level, ancestors, task = false }:
 
 export function resolveToolbarMarks(
   names: readonly string[],
-): Pick<ToolbarState, 'bold' | 'italic' | 'strike' | 'inlineCode'> {
+): Pick<ToolbarState, 'bold' | 'italic' | 'strike' | 'inlineCode' | 'underline'> {
   return {
     bold: names.includes('strong'),
     italic: names.includes('emphasis'),
     strike: names.includes('strike_through'),
     inlineCode: names.includes('inlineCode'),
+    underline: names.includes('underline'),
   };
+}
+
+/** 从行内标记列表取 textColor / textBg 的颜色（非法值视为未设置） */
+export function resolveToolbarColors(
+  marks: readonly { type: { name: string }; attrs: Record<string, unknown> }[],
+): InlineColorState {
+  const colorOf = (name: string): string | null => {
+    const raw = marks.find((m) => m.type.name === name)?.attrs.color;
+    return typeof raw === 'string' ? normalizeHexColor(raw) : null;
+  };
+  return { textColor: colorOf('textColor'), textBg: colorOf('textBg') };
 }
 
 export function sameToolbarState(a: ToolbarState, b: ToolbarState): boolean {
@@ -66,6 +92,9 @@ export function sameToolbarState(a: ToolbarState, b: ToolbarState): boolean {
     a.italic === b.italic &&
     a.strike === b.strike &&
     a.inlineCode === b.inlineCode &&
+    a.underline === b.underline &&
+    a.textColor === b.textColor &&
+    a.textBg === b.textBg &&
     a.canUndo === b.canUndo &&
     a.canRedo === b.canRedo
   );

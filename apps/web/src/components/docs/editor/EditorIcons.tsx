@@ -55,6 +55,26 @@ export function IconStrike() {
   );
 }
 
+export function IconUnderline() {
+  return (
+    <Glyph>
+      <path d="M7 4v7a5 5 0 0 0 10 0V4" />
+      <path d="M5 20h14" />
+    </Glyph>
+  );
+}
+
+/** 清除格式（滚筒）：对齐飞书文档浮条图标语义 */
+export function IconClearFormat() {
+  return (
+    <Glyph>
+      <rect x="3" y="4" width="14" height="5" rx="1.2" />
+      <path d="M17 6.5h3v5h-8v3" />
+      <rect x="10" y="15" width="4" height="5" rx="1" />
+    </Glyph>
+  );
+}
+
 export function IconInlineCode() {
   return (
     <Glyph>

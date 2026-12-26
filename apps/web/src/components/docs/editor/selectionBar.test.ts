@@ -41,8 +41,8 @@ describe('选区浮条文本样式与定位（M88-02 / M93-01）', () => {
     expect(computeSelectionBar(view, { from: 0, to: 1, empty: true }, false)).toBeNull();
   });
 
-  it('焦点在正文、浮条或样式菜单内视为仍在选区交互，其余视为离开', () => {
-    const insideChrome = { closest: (sel: string) => (sel.includes('.docs-sel-menu') ? {} : null) };
+  it('焦点在正文、浮条、样式菜单或配色面板内视为仍在选区交互，其余视为离开', () => {
+    const insideChrome = { closest: (sel: string) => (sel.includes('.docs-color-panel') ? {} : null) };
     vi.stubGlobal('document', { activeElement: insideChrome });
     expect(focusInSelectionChrome()).toBe(true);
     vi.stubGlobal('document', { activeElement: { closest: () => null } });

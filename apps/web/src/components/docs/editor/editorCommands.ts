@@ -9,6 +9,7 @@ import {
 import { insertTableCommand, toggleStrikethroughCommand } from '@milkdown/kit/preset/gfm';
 import type { InlineFormat } from '../../../domain/docs/toolbar.ts';
 import { redoCommand, undoCommand } from '@milkdown/kit/plugin/history';
+import { toggleUnderlineCommand } from './inlineMarkCommands.ts';
 
 export type EditorCommandKind = 'undo' | 'redo' | 'strike' | 'indent' | 'outdent' | 'table';
 
@@ -24,5 +25,6 @@ export function applyInlineFormat(kind: InlineFormat): void {
   if (kind === 'bold') toggleStrongCommand.run();
   else if (kind === 'italic') toggleEmphasisCommand.run();
   else if (kind === 'strike') runEditorCommand('strike');
+  else if (kind === 'underline') toggleUnderlineCommand.run();
   else toggleInlineCodeCommand.run();
 }

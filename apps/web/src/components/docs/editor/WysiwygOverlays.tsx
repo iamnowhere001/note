@@ -8,7 +8,10 @@ import { BlockHandle, type BlockHandleHandle } from './BlockHandle.tsx';
 import { SelectionToolbar, SlashMenu } from './EditorOverlays.tsx';
 import type { SlashState } from './useSlashMenu.ts';
 
-type InlineMarks = Pick<ToolbarState, 'bold' | 'italic' | 'strike' | 'inlineCode'>;
+type InlineMarks = Pick<
+  ToolbarState,
+  'bold' | 'italic' | 'strike' | 'inlineCode' | 'underline' | 'textColor' | 'textBg'
+>;
 
 interface Props {
   view: EditorView | null;
@@ -26,6 +29,10 @@ interface Props {
   onBlock: (kind: ToolbarBlock) => void;
   onFormat: (kind: InlineFormat) => void;
   onLink: () => void;
+  onTextColor: (color: string | null) => void;
+  onTextBg: (color: string | null) => void;
+  onRestoreColors: () => void;
+  onClearFormat: () => void;
   onStyleMenuChange: (open: boolean) => void;
   styleCloseRef: RefObject<(() => void) | null>;
 }
@@ -46,6 +53,10 @@ export function WysiwygOverlays({
   onBlock,
   onFormat,
   onLink,
+  onTextColor,
+  onTextBg,
+  onRestoreColors,
+  onClearFormat,
   onStyleMenuChange,
   styleCloseRef,
 }: Props) {
@@ -69,6 +80,10 @@ export function WysiwygOverlays({
           onBlock={onBlock}
           onFormat={onFormat}
           onLink={onLink}
+          onTextColor={onTextColor}
+          onTextBg={onTextBg}
+          onRestoreColors={onRestoreColors}
+          onClearFormat={onClearFormat}
           onStyleMenuChange={onStyleMenuChange}
           styleCloseRef={styleCloseRef}
         />

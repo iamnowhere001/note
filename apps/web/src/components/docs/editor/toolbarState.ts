@@ -1,7 +1,7 @@
 /** 从 ProseMirror EditorState 派生工具条激活态（P0-5 / M71-03）；推导规则本身在 domain/docs/toolbar.ts。 */
 import { redoDepth, undoDepth } from '@milkdown/kit/prose/history';
 import type { EditorState } from '@milkdown/kit/prose/state';
-import { resolveToolbarBlock, resolveToolbarMarks, type ToolbarState } from '../../../domain/docs/toolbar.ts';
+import { resolveToolbarBlock, resolveToolbarColors, resolveToolbarMarks, type ToolbarState } from '../../../domain/docs/toolbar.ts';
 
 export function deriveToolbarState(state: EditorState): ToolbarState {
   const sel = state.selection;
@@ -20,6 +20,7 @@ export function deriveToolbarState(state: EditorState): ToolbarState {
   return {
     block,
     ...resolveToolbarMarks(marks.map((m) => m.type.name)),
+    ...resolveToolbarColors(marks),
     canUndo: undoDepth(state) > 0,
     canRedo: redoDepth(state) > 0,
   };

@@ -8,8 +8,8 @@ export const SELECTION_STYLE_OPTIONS: readonly { value: ToolbarBlock; label: str
   ({ kind, label }) => ({ value: kind, label }),
 );
 
-/** 浮条半宽估算（类型触发 + 五个格式 / 链接按钮），用于窄屏夹取不溢出视口 */
-export const SELECTION_BAR_HALF = 128;
+/** 浮条半宽估算（类型触发 + 下划线 / 链接 / 行内代码 / 颜色 / 清除格式），用于窄屏夹取不溢出视口 */
+export const SELECTION_BAR_HALF = 176;
 
 export interface BarPosition {
   x: number;

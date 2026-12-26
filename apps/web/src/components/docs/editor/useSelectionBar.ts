@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { computeSelectionBar, SELECTION_BAR_HALF } from './selectionBar.ts';
 
-const SELECTION_CHROME = '.docs-wysiwyg, .docs-selection-toolbar, .docs-sel-menu';
+const SELECTION_CHROME = '.docs-wysiwyg, .docs-selection-toolbar, .docs-sel-menu, .docs-color-panel';
 
 /** 当前焦点是否仍在正文、选区浮条或样式菜单内（失焦延迟判定用） */
 export function focusInSelectionChrome(): boolean {

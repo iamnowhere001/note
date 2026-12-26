@@ -1,5 +1,5 @@
 /** 编辑器浮层（M68-02 / M71-03 / M90-01 / M93-01）：斜杠菜单与选区工具条，自绘并复用设计令牌。 */
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { DOCS_COPY } from '../../../design/docsCopy.ts';
 import type { SlashItem, SlashKind } from '../../../design/docsSlashItems.ts';
@@ -7,8 +7,10 @@ import type { InlineFormat, ToolbarBlock, ToolbarState } from '../../../domain/d
 import { IconChevron } from '../../icons/Icon.tsx';
 import { useMenuPopover } from '../../ui/useMenuPopover.ts';
 import { BlockTypeGlyph } from './BlockTypeGlyph.tsx';
-import { IconBold, IconInlineCode, IconItalic, IconLink, IconStrike } from './EditorIcons.tsx';
+import { IconBold, IconClearFormat, IconInlineCode, IconItalic, IconLink, IconStrike, IconUnderline } from './EditorIcons.tsx';
 import { SELECTION_STYLE_OPTIONS } from './selectionBar.ts';
+import { ColorPanel, COLOR_PANEL_HEIGHT, COLOR_PANEL_WIDTH } from './ColorPanel.tsx';
+import { readMyColors, rememberMyColor, type MyColorEntry, type MyColorKind } from '../../../domain/docs/inlineColorPrefs.ts';
 
 interface SlashMenuProps {
   active: number;
@@ -49,7 +51,10 @@ export function SlashMenu({ active, x, y, items, onPick }: SlashMenuProps) {
   );
 }
 
-type InlineMarks = Pick<ToolbarState, 'bold' | 'italic' | 'strike' | 'inlineCode'>;
+type InlineMarks = Pick<
+  ToolbarState,
+  'bold' | 'italic' | 'strike' | 'inlineCode' | 'underline' | 'textColor' | 'textBg'
+>;
 
 interface SelectionToolbarProps {
   x: number;
@@ -59,18 +64,22 @@ interface SelectionToolbarProps {
   onBlock: (kind: ToolbarBlock) => void;
   onFormat: (kind: InlineFormat) => void;
   onLink: () => void;
-  /** 样式菜单开合上报：计入文档键盘的 overlay 状态（Esc 只关菜单不退出编辑） */
+  onTextColor: (color: string | null) => void;
+  onTextBg: (color: string | null) => void;
+  onRestoreColors: () => void;
+  onClearFormat: () => void;
+  /** 样式 / 配色菜单开合上报：计入文档键盘的 overlay 状态（Esc 只关菜单不退出编辑） */
   onStyleMenuChange?: (open: boolean) => void;
-  /** 供编辑器在 Esc 关闭浮层时收起样式菜单 */
+  /** 供编辑器在 Esc 关闭浮层时收起样式 / 配色菜单 */
   styleCloseRef?: RefObject<(() => void) | null>;
 }
 
-/** 行内格式按钮顺序对齐参考截图：B、S、I、链接、</>；每项带激活态（当前选区已应用该标记） */
-const SEL_FORMATS: readonly { kind: InlineFormat; label: string; icon: ReactNode; mark: keyof InlineMarks }[] = [
+/** 行内格式按钮顺序对齐飞书截图：B、S、I、U → 链接 → </> → A（字体 / 背景颜色）→ 清除格式 */
+const SEL_FORMATS: readonly { kind: InlineFormat; label: string; icon: ReactNode; mark: 'bold' | 'strike' | 'italic' | 'underline' }[] = [
   { kind: 'bold', label: DOCS_COPY.docsBold, icon: <IconBold />, mark: 'bold' },
   { kind: 'strike', label: DOCS_COPY.docsStrike, icon: <IconStrike />, mark: 'strike' },
   { kind: 'italic', label: DOCS_COPY.docsItalic, icon: <IconItalic />, mark: 'italic' },
-  { kind: 'inline-code', label: DOCS_COPY.docsInlineCode, icon: <IconInlineCode />, mark: 'inlineCode' },
+  { kind: 'underline', label: DOCS_COPY.docsUnderline, icon: <IconUnderline />, mark: 'underline' },
 ];
 
 const STYLE_MENU_WIDTH = 180;
@@ -85,20 +94,32 @@ export function SelectionToolbar({
   onBlock,
   onFormat,
   onLink,
+  onTextColor,
+  onTextBg,
+  onRestoreColors,
+  onClearFormat,
   onStyleMenuChange,
   styleCloseRef,
 }: SelectionToolbarProps) {
   const [styleOpen, setStyleOpen] = useState(false);
+  const [colorOpen, setColorOpen] = useState(false);
+  const [myColors, setMyColors] = useState<MyColorEntry[]>(() => readMyColors());
   const styleBtnRef = useRef<HTMLButtonElement>(null);
   const styleMenuRef = useRef<HTMLDivElement>(null);
+  const colorBtnRef = useRef<HTMLButtonElement>(null);
+  const colorPanelRef = useRef<HTMLDivElement>(null);
   const current = SELECTION_STYLE_OPTIONS.find((opt) => opt.value === block) ?? SELECTION_STYLE_OPTIONS[0]!;
 
-  const closeStyle = useCallback(() => {
+  const closeStyle = useCallback((restoreFocus = false) => {
     setStyleOpen(false);
-    styleBtnRef.current?.focus();
+    if (restoreFocus) styleBtnRef.current?.focus();
+  }, []);
+  const closeColor = useCallback((restoreFocus = false) => {
+    setColorOpen(false);
+    if (restoreFocus) colorBtnRef.current?.focus();
   }, []);
 
-  const { pos, onKeyDown } = useMenuPopover({
+  const { pos: stylePos, onKeyDown: styleKeyDown } = useMenuPopover({
     open: styleOpen,
     onClose: closeStyle,
     triggerRef: styleBtnRef,
@@ -107,20 +128,77 @@ export function SelectionToolbar({
     dismiss: true,
   });
 
+  const { pos: colorPos, onKeyDown: colorKeyDown } = useMenuPopover({
+    open: colorOpen,
+    onClose: closeColor,
+    triggerRef: colorBtnRef,
+    menuRef: colorPanelRef,
+    anchor: { width: COLOR_PANEL_WIDTH, height: COLOR_PANEL_HEIGHT, align: 'end', gap: 6 },
+    dismiss: true,
+    keyboard: false,
+    getInitialItem: (menu) => menu.querySelector<HTMLElement>('.docs-color-swatch'),
+  });
+
   useEffect(() => {
     if (!styleCloseRef) return;
-    styleCloseRef.current = () => setStyleOpen(false);
+    styleCloseRef.current = () => {
+      setStyleOpen(false);
+      setColorOpen(false);
+    };
     return () => {
       styleCloseRef.current = null;
     };
   }, [styleCloseRef]);
 
+  const menuOpen = styleOpen || colorOpen;
   useEffect(() => {
-    onStyleMenuChange?.(styleOpen);
+    onStyleMenuChange?.(menuOpen);
     return () => {
-      if (styleOpen) onStyleMenuChange?.(false);
+      if (menuOpen) onStyleMenuChange?.(false);
     };
-  }, [styleOpen, onStyleMenuChange]);
+  }, [menuOpen, onStyleMenuChange]);
+
+  const toggleStyle = () => {
+    setStyleOpen((open) => {
+      if (!open) setColorOpen(false);
+      return !open;
+    });
+  };
+  const toggleColor = () => {
+    setColorOpen((open) => {
+      if (!open) setStyleOpen(false);
+      return !open;
+    });
+  };
+
+  const pickText = (color: string | null) => {
+    setColorOpen(false);
+    onTextColor(color);
+  };
+  const pickBg = (color: string | null) => {
+    setColorOpen(false);
+    onTextBg(color);
+  };
+  const customPick = (kind: MyColorKind, hex: string) => {
+    setMyColors(rememberMyColor(hex, kind));
+    setColorOpen(false);
+    if (kind === 'text') onTextColor(hex);
+    else onTextBg(hex);
+  };
+  const pickMyColor = (entry: MyColorEntry) => {
+    setColorOpen(false);
+    if (entry.kind === 'text') onTextColor(entry.hex);
+    else onTextBg(entry.hex);
+  };
+  const restoreDefault = () => {
+    setColorOpen(false);
+    onRestoreColors();
+  };
+
+  const colorGlyphStyle = {
+    ...(marks.textColor ? { '--sel-color': marks.textColor } : {}),
+    ...(marks.textBg ? { '--sel-bg': marks.textBg } : {}),
+  } as CSSProperties;
 
   return (
     <div
@@ -137,29 +215,61 @@ export function SelectionToolbar({
         aria-label={DOCS_COPY.docsToolbarStyleButton(current.label)}
         aria-haspopup="menu"
         aria-expanded={styleOpen}
-        onClick={() => setStyleOpen((open) => !open)}
+        onClick={toggleStyle}
       >
         <BlockTypeGlyph block={block} size={16} />
         <IconChevron size={11} className="docs-sel-style-caret" />
       </button>
       <span className="docs-sel-sep" aria-hidden="true" />
-      {SEL_FORMATS.slice(0, 3).map((item) => (
-        <FormatButton key={item.kind} item={item} active={marks[item.mark]} onFormat={onFormat} />
+      {SEL_FORMATS.map((item) => (
+        <FormatButton key={item.kind} label={item.label} icon={item.icon} active={marks[item.mark]} onFormat={onFormat} kind={item.kind} />
       ))}
       <button type="button" className="docs-sel-btn" aria-label={DOCS_COPY.docsInsertLink} title={DOCS_COPY.docsInsertLink} onClick={onLink}>
         <IconLink />
       </button>
-      <FormatButton item={SEL_FORMATS[3]!} active={marks.inlineCode} onFormat={onFormat} />
+      <FormatButton
+        label={DOCS_COPY.docsInlineCode}
+        icon={<IconInlineCode />}
+        active={marks.inlineCode}
+        onFormat={onFormat}
+        kind="inline-code"
+      />
+      <button
+        ref={colorBtnRef}
+        type="button"
+        className={`docs-sel-btn docs-sel-color${colorOpen ? ' is-open' : ''}${marks.textBg ? ' has-bg' : ''}`}
+        aria-label={DOCS_COPY.docsColorButtonLabel}
+        aria-haspopup="dialog"
+        aria-expanded={colorOpen}
+        title={DOCS_COPY.docsColorButtonLabel}
+        onClick={toggleColor}
+      >
+        <span className="docs-sel-color-glyph" style={colorGlyphStyle} aria-hidden="true">
+          <span className="docs-sel-color-letter">A</span>
+          <span className="docs-sel-color-bar" />
+        </span>
+        <IconChevron size={10} className="docs-sel-color-caret" />
+      </button>
+      <span className="docs-sel-sep" aria-hidden="true" />
+      <button
+        type="button"
+        className="docs-sel-btn"
+        aria-label={DOCS_COPY.docsClearFormat}
+        title={DOCS_COPY.docsClearFormat}
+        onClick={onClearFormat}
+      >
+        <IconClearFormat />
+      </button>
       {styleOpen &&
-        pos &&
+        stylePos &&
         createPortal(
           <div
             ref={styleMenuRef}
             role="menu"
             aria-label={DOCS_COPY.docsToolbarStyleLabel}
             className="docs-sel-menu pop-in"
-            style={{ left: pos.left, top: pos.top, width: STYLE_MENU_WIDTH }}
-            onKeyDown={onKeyDown}
+            style={{ left: stylePos.left, top: stylePos.top, width: STYLE_MENU_WIDTH }}
+            onKeyDown={styleKeyDown}
             onClick={(e) => e.stopPropagation()}
           >
             {SELECTION_STYLE_OPTIONS.map((opt) => {
@@ -191,27 +301,45 @@ export function SelectionToolbar({
           </div>,
           document.body,
         )}
+      {colorOpen && colorPos && createPortal(
+        <ColorPanel
+          pos={colorPos}
+          panelRef={colorPanelRef}
+          textColor={marks.textColor}
+          textBg={marks.textBg}
+          myColors={myColors}
+          onPickText={pickText}
+          onPickBg={pickBg}
+          onPickMyColor={pickMyColor}
+          onCustomPick={customPick}
+          onRestoreDefault={restoreDefault}
+          onKeyDown={colorKeyDown}
+        />,
+        document.body,
+      )}
     </div>
   );
 }
 
 interface FormatButtonProps {
-  item: (typeof SEL_FORMATS)[number];
+  kind: InlineFormat;
+  label: string;
+  icon: ReactNode;
   active: boolean;
   onFormat: (kind: InlineFormat) => void;
 }
 
-function FormatButton({ item, active, onFormat }: FormatButtonProps) {
+function FormatButton({ kind, label, icon, active, onFormat }: FormatButtonProps) {
   return (
     <button
       type="button"
       className={`docs-sel-btn${active ? ' is-active' : ''}`}
-      aria-label={item.label}
+      aria-label={label}
       aria-pressed={active}
-      title={item.label}
-      onClick={() => onFormat(item.kind)}
+      title={label}
+      onClick={() => onFormat(kind)}
     >
-      {item.icon}
+      {icon}
     </button>
   );
 }

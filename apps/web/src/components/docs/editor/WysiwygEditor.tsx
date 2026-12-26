@@ -1,17 +1,8 @@
 /** Milkdown 所见即所得编辑器（M68-02 / ADR-0052）：preserveSource 开；自绘选区工具条、斜杠菜单与查找。 */
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import {
-  Editor,
-  rootCtx,
-  defaultValueCtx,
-  preserveSourceCtx,
-  editorViewCtx,
-  editorStateCtx,
-  documentSerializerCtx,
-  markdownSourceKey,
-  parserCtx,
-  nodeViewCtx,
-  prosePluginsCtx,
+  Editor, rootCtx, defaultValueCtx, preserveSourceCtx, editorViewCtx, editorStateCtx,
+  documentSerializerCtx, markdownSourceKey, parserCtx, nodeViewCtx, prosePluginsCtx,
 } from '@milkdown/kit/core';
 import { commonmark, remarkCjkFriendlyPlugin, setLinkCommand, removeLinkCommand } from '@milkdown/kit/preset/commonmark';
 import { remarkCjkNodeGuardPlugin } from './cjkMarkdown.ts';
@@ -30,7 +21,10 @@ import {
 } from '../../../domain/docs/toolbar.ts';
 import { runBlockCommand, type BlockCommandKind } from './blockCommands.ts';
 import { runTurnSelection as runTurnSelectionCommand, serializeBlockMarkdown } from './blockSerialize.ts';
-import { applyInlineFormat, runEditorCommand, type EditorCommandKind } from './editorCommands.ts';
+import { runEditorCommand, type EditorCommandKind } from './editorCommands.ts';
+import { useInlineMarks } from './inlineMarkKit.ts';
+import { createInlineMarkActions } from './inlineMarkActions.ts';
+import { createUnderlineKeymapPlugin } from './inlineMarkCommands.ts';
 import { deriveToolbarState } from './toolbarState.ts';
 import type { BlockHandleHandle } from './BlockHandle.tsx';
 import type { RefPickerKind } from '../../../domain/docs/refPicker.ts';
@@ -156,7 +150,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   useImeGuard(composingRef);
 
   const focusView = () => editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());
-  const runFormat = (kind: InlineFormat) => { applyInlineFormat(kind); focusView(); };
+  const markActions = createInlineMarkActions(focusView);
   const runBlock = (kind: BlockCommandKind) => { runBlockCommand(kind); focusView(); };
   const runTurnSelection = (kind: ToolbarBlock) => runTurnSelectionCommand(editorRef.current, kind);
   const serializeBlock = (index: number): string => serializeBlockMarkdown(editorRef.current, index);
@@ -165,9 +159,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
     const host = hostRef.current;
     if (!host) return;
     let disposed = false;
-    const editor = Editor.make()
-      .use(commonmark)
-      .use(gfm)
+    const editor = useInlineMarks(Editor.make().use(commonmark).use(gfm))
       .use(remarkCjkFriendlyPlugin)
       .use(remarkCjkNodeGuardPlugin)
       .use(taskCheckboxPlugin)
@@ -183,6 +175,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
         ctx.update(prosePluginsCtx, (plugins) => [
           linkBridge.plugin,
           createCalloutMarkerPlugin(),
+          createUnderlineKeymapPlugin(),
           ...plugins,
           createParagraphFocusPlugin(assistRef.current!.control),
         ]);
@@ -290,7 +283,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
         return normalizeCalloutMarkers(ctx.get(documentSerializerCtx)(state.doc, markdownSourceKey.getState(state)));
       });
     },
-    format: (kind) => runFormat(kind),
+    format: (kind) => markActions.onFormat(kind),
     block: (kind) => runBlock(kind),
     command: (kind) => {
       runEditorCommand(kind);
@@ -390,7 +383,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
         block={toolbar.block}
         marks={toolbar}
         onBlock={runTurnSelection}
-        onFormat={runFormat}
+        {...markActions}
         onLink={() => linkRef.current?.()}
         onStyleMenuChange={styleOverlayRef.current}
         styleCloseRef={styleMenuCloseRef}

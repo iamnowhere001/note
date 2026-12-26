@@ -425,7 +425,7 @@ test.describe('选区浮条样式菜单（M93-01）', () => {
     const style = bar.locator('.docs-sel-style');
     await expect(style).toHaveAccessibleName(DOCS_COPY.docsToolbarStyleButton(DOCS_COPY.docsToolbarParagraph));
     await expect(style.locator('.docs-type-glyph')).toHaveText('T');
-    // 行内格式顺序 B / S / I / 链接 / </>
+    // 行内格式顺序对齐飞书：B / S / I / U / 链接 / </> / 颜色 / 清除格式（M104-01）
     const buttons = await bar.locator('.docs-sel-btn').evaluateAll((els) =>
       els.map((el) => el.getAttribute('aria-label')),
     );
@@ -433,8 +433,11 @@ test.describe('选区浮条样式菜单（M93-01）', () => {
       DOCS_COPY.docsBold,
       DOCS_COPY.docsStrike,
       DOCS_COPY.docsItalic,
+      DOCS_COPY.docsUnderline,
       DOCS_COPY.docsInsertLink,
       DOCS_COPY.docsInlineCode,
+      DOCS_COPY.docsColorButtonLabel,
+      DOCS_COPY.docsClearFormat,
     ]);
 
     // 样式菜单：11 项带文案，当前项勾选

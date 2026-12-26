@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   EMPTY_TOOLBAR_STATE,
   resolveToolbarBlock,
+  resolveToolbarColors,
   resolveToolbarMarks,
   sameToolbarState,
 } from './toolbar.ts';
@@ -24,14 +25,29 @@ describe('编辑工具条激活态（P0-5 / M71-03）', () => {
     expect(resolveToolbarBlock({ current: 'paragraph', ancestors: ['bullet_list', 'blockquote'] })).toBe('bullet');
   });
 
-  it('行内标记取 strong / emphasis / strike_through / inlineCode 并集', () => {
-    expect(resolveToolbarMarks([])).toEqual({ bold: false, italic: false, strike: false, inlineCode: false });
-    expect(resolveToolbarMarks(['strong', 'link'])).toEqual({ bold: true, italic: false, strike: false, inlineCode: false });
-    expect(resolveToolbarMarks(['emphasis', 'strike_through', 'inlineCode'])).toEqual({
+  it('行内标记取 strong / emphasis / strike_through / inlineCode / underline 并集', () => {
+    const none = { bold: false, italic: false, strike: false, inlineCode: false, underline: false };
+    expect(resolveToolbarMarks([])).toEqual(none);
+    expect(resolveToolbarMarks(['strong', 'link'])).toEqual({ ...none, bold: true });
+    expect(resolveToolbarMarks(['emphasis', 'strike_through', 'inlineCode', 'underline'])).toEqual({
       bold: false,
       italic: true,
       strike: true,
       inlineCode: true,
+      underline: true,
+    });
+  });
+
+  it('行内颜色取 textColor / textBg 并归一 hex，非法属性视为未设置（M104-01）', () => {
+    const mark = (name: string, attrs: Record<string, unknown>) => ({ type: { name }, attrs });
+    expect(resolveToolbarColors([])).toEqual({ textColor: null, textBg: null });
+    expect(resolveToolbarColors([mark('textColor', { color: '#D83931' }), mark('textBg', { color: '#FFF3C4' })])).toEqual({
+      textColor: '#d83931',
+      textBg: '#fff3c4',
+    });
+    expect(resolveToolbarColors([mark('textColor', { color: 'red' }), mark('textBg', { color: 42 })])).toEqual({
+      textColor: null,
+      textBg: null,
     });
   });
 
@@ -40,6 +56,9 @@ describe('编辑工具条激活态（P0-5 / M71-03）', () => {
     expect(sameToolbarState(EMPTY_TOOLBAR_STATE, { ...EMPTY_TOOLBAR_STATE, block: 'h2' })).toBe(false);
     expect(sameToolbarState(EMPTY_TOOLBAR_STATE, { ...EMPTY_TOOLBAR_STATE, bold: true })).toBe(false);
     expect(sameToolbarState(EMPTY_TOOLBAR_STATE, { ...EMPTY_TOOLBAR_STATE, strike: true })).toBe(false);
+    expect(sameToolbarState(EMPTY_TOOLBAR_STATE, { ...EMPTY_TOOLBAR_STATE, underline: true })).toBe(false);
+    expect(sameToolbarState(EMPTY_TOOLBAR_STATE, { ...EMPTY_TOOLBAR_STATE, textColor: '#d83931' })).toBe(false);
+    expect(sameToolbarState(EMPTY_TOOLBAR_STATE, { ...EMPTY_TOOLBAR_STATE, textBg: '#fff3c4' })).toBe(false);
     expect(sameToolbarState(EMPTY_TOOLBAR_STATE, { ...EMPTY_TOOLBAR_STATE, canUndo: true })).toBe(false);
   });
 });
