@@ -110,6 +110,11 @@
 
 > 编辑器迭代序列（2026-12-25，M88-01 收尾后）：先上下文工具 → 块手柄 → 阅读态等价 → 再评估编辑入口合一；共用 `components/docs/editor/*`，按序串行。开工时把卡文件移入 `docs/tasks/` 根、在上表登记并从本节移除。
 
+| 卡 | 内容 | 状态 / 开工前提 |
+|---|---|---|
+| [M103-02](planned/M103-02-windows-runtime-adaptation.md) | Windows 桌面端运行时适配（单实例/深链、导出路径与系统集成、菜单托盘、窗口外观、前端平台文案） | 待开始（L 档；开工前需确认新增 `tauri-plugin-single-instance` 依赖；Windows 实机/VM 验收） |
+| [M103-03](planned/M103-03-windows-download-copy.md) | Windows 下载入口文案与 README 安装说明（首包发布后，双平台下载段 + 发版脚本同步） | 待开始（依赖 M103-02 与首个真实 Windows Release 产物） |
+
 
 ## 归档任务卡（已完成，保留作回归依据与决策追溯）
 
