@@ -14,6 +14,32 @@
     gap: 20px;
   }
 
+  /* 页内分章头（每日回顾并入通用）：衬线标题 + 一句副题，与页面主标题拉开一级 */
+  .settings-chapter-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: 0 var(--space-1);
+  }
+
+  .settings-chapter-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+
+  .settings-chapter-sub {
+    margin: 0;
+    font-size: var(--text-caption);
+    letter-spacing: 0.03em;
+    line-height: 1.6;
+    color: var(--ink-muted);
+  }
+
   @media (max-width: 767px) {
     /* 移动端标题栏吸顶，锚点跳转要多留出标题栏高度 */
     .settings-anchor,

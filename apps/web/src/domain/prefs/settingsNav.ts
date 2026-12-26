@@ -5,7 +5,6 @@ export type SettingsSection =
   | 'shortcuts'
   | 'network'
   | 'sync'
-  | 'review'
   | 'transfer'
   | 'dedupe'
   | 'storage'
@@ -23,9 +22,9 @@ export interface SettingsNavOptions {
 }
 
 export function visibleSettingsSections(_opts: SettingsNavOptions): SettingsNavGroup[] {
-  // 偏好（通用 / 每日回顾 / 智能 / 快捷键）→ 同步与隐私 → 数据 → 更多（更新日志 / 关于）
+  // 偏好（通用，含每日回顾 / 智能 / 快捷键）→ 同步与隐私 → 数据 → 更多（更新日志 / 关于）
   const groups: SettingsNavGroup[] = [
-    { key: 'prefs', items: ['general', 'review', 'smart', 'shortcuts'] },
+    { key: 'prefs', items: ['general', 'smart', 'shortcuts'] },
     { key: 'cloud', items: ['sync', 'network'] },
     { key: 'data', items: ['transfer', 'dedupe', 'storage'] },
     { key: 'info', items: ['changelog', 'about'] },
@@ -62,7 +61,6 @@ const HASH_SECTION_IDS: readonly SettingsSection[] = [
   'shortcuts',
   'network',
   'sync',
-  'review',
   'transfer',
   'dedupe',
   'storage',
@@ -81,7 +79,8 @@ export function settingsSectionFromHash(hash: string): SettingsSection | null {
   } catch {
     return null;
   }
-  // 旧深链 #/settings/account（账号与安全已并入同步）落到 sync
+  // 旧深链兼容：#/settings/account（账号与安全已并入同步）→ sync；#/settings/review（每日回顾已并入通用）→ general
   if (decoded === 'account') return 'sync';
+  if (decoded === 'review') return 'general';
   return (HASH_SECTION_IDS as readonly string[]).includes(decoded) ? (decoded as SettingsSection) : null;
 }

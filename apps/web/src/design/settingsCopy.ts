@@ -8,7 +8,7 @@ export const SETTINGS_COPY = {
   settingsNavGroupData: '数据',
   settingsNavGroupInfo: '更多',
   settingsSecGeneral: '通用',
-  settingsSecGeneralSub: '外观、字体与阅读体验。',
+  settingsSecGeneralSub: '外观、字体与每日回顾。',
   settingsSecShortcuts: '快捷键',
   settingsSecShortcutsSub: '常用操作，手不离键盘。',
   settingsSecSync: '同步',

@@ -29,12 +29,12 @@ test.describe('设置：智能独立分类与本机智能打磨（ADR-0055）', 
 
     await expect(dialog.getByRole('heading', { name: '通用', level: 1 })).toBeVisible();
     await expect(pane).not.toContainText('想起另一条');
-    await expect(pane.getByRole('switch')).toHaveCount(0);
+    await expect(pane.getByRole('switch', { name: '想起另一条' })).toHaveCount(0);
+    await expect(pane.getByRole('switch', { name: '沿途一问' })).toHaveCount(0);
 
     const rail = dialog.locator('.settings-rail');
     await expect(rail.getByRole('button')).toHaveText([
       '通用',
-      '每日回顾',
       '智能',
       '快捷键',
       '同步',

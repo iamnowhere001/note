@@ -8,11 +8,10 @@ import {
 } from './settingsNav.ts';
 
 describe('设置页分类导航（按环境与登录态收敛）', () => {
-  it('Web 未登录：偏好 / 同步与隐私 / 数据 / 更多 四组，每日回顾归入偏好，网络与隐私跟在同步之后', () => {
+  it('Web 未登录：偏好 / 同步与隐私 / 数据 / 更多 四组，每日回顾并入通用不再单独成项，网络与隐私跟在同步之后', () => {
     const groups = visibleSettingsSections({ desktop: false, loggedIn: false });
     expect(groups.flatMap((g) => g.items)).toEqual([
       'general',
-      'review',
       'smart',
       'shortcuts',
       'sync',
@@ -24,7 +23,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
       'about',
     ]);
     expect(groups.map((g) => g.key)).toEqual(['prefs', 'cloud', 'data', 'info']);
-    expect(groups.find((g) => g.key === 'prefs')?.items).toEqual(['general', 'review', 'smart', 'shortcuts']);
+    expect(groups.find((g) => g.key === 'prefs')?.items).toEqual(['general', 'smart', 'shortcuts']);
     expect(groups.find((g) => g.key === 'cloud')?.items).toEqual(['sync', 'network']);
     expect(groups.find((g) => g.key === 'data')?.items).toEqual(['transfer', 'dedupe', 'storage']);
   });
@@ -33,7 +32,6 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     const groups = visibleSettingsSections({ desktop: false, loggedIn: true });
     expect(groups.flatMap((g) => g.items)).toEqual([
       'general',
-      'review',
       'smart',
       'shortcuts',
       'sync',
@@ -51,7 +49,6 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     const groups = visibleSettingsSections({ desktop: true, loggedIn: false });
     expect(groups.flatMap((g) => g.items)).toEqual([
       'general',
-      'review',
       'smart',
       'shortcuts',
       'sync',
@@ -68,7 +65,6 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     const groups = visibleSettingsSections({ desktop: true, loggedIn: true });
     expect(groups.flatMap((g) => g.items)).toEqual([
       'general',
-      'review',
       'smart',
       'shortcuts',
       'sync',
@@ -114,7 +110,6 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     const groups = visibleSettingsSections({ desktop: false, loggedIn: false });
     expect(settingsSectionOrder(groups)).toEqual([
       'general',
-      'review',
       'smart',
       'shortcuts',
       'sync',
@@ -125,8 +120,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
       'changelog',
       'about',
     ]);
-    expect(stepSettingsSection('general', groups, 1)).toBe('review');
-    expect(stepSettingsSection('review', groups, 1)).toBe('smart');
+    expect(stepSettingsSection('general', groups, 1)).toBe('smart');
     expect(stepSettingsSection('smart', groups, 1)).toBe('shortcuts');
     expect(stepSettingsSection('about', groups, 1)).toBe('general');
     expect(stepSettingsSection('general', groups, -1)).toBe('about');
@@ -141,11 +135,11 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
 
   it('深链 #/settings/<section> 解析到对应分区；未知分区或其它哈希返回 null', () => {
     expect(settingsSectionFromHash('#/settings/smart')).toBe('smart');
-    expect(settingsSectionFromHash('#/settings/review')).toBe('review');
     expect(settingsSectionFromHash('/settings/network?from=annot')).toBe('network');
     expect(settingsSectionFromHash('#/settings')).toBeNull();
     expect(settingsSectionFromHash('#/settings/unknown')).toBeNull();
     expect(settingsSectionFromHash('#/settings/account')).toBe('sync');
+    expect(settingsSectionFromHash('#/settings/review')).toBe('general');
     expect(settingsSectionFromHash('#/all')).toBeNull();
     expect(settingsSectionFromHash('')).toBeNull();
   });

@@ -1,9 +1,8 @@
 /** 设置 · 通用：外观与阅读字体（行式下拉 + 实时预览；字体偏好只影响笔记正文） */
 import { useEffect, useState } from 'react';
 import { COPY, fontSizeOption } from '../../design/copy.ts';
-import { CLIENT_DOWNLOAD_URL, PLATFORM_COPY, isWebPlatform, type SettingsPlatform } from '../../design/platformCopy.ts';
+import { isWebPlatform, type SettingsPlatform } from '../../design/platformCopy.ts';
 import { canInstallPwa, promptPwaInstall, subscribePwaInstall } from '../../app/pwa.ts';
-import { isMobileClient } from '../../domain/about/update.ts';
 import {
   FONT_FAMILIES,
   FONT_LEADINGS,
@@ -48,7 +47,7 @@ interface Props {
   onTheme: (mode: ThemeMode) => void;
   font: FontPrefs;
   onFont: (next: FontPrefs) => void;
-  /** 网页版才展示安装到主屏与下载桌面客户端引导 */
+  /** 网页版才展示安装到主屏引导（桌面客户端下载入口只在「关于」页保留） */
   platform: SettingsPlatform;
 }
 
@@ -56,7 +55,6 @@ export function SettingsAppearance({ theme, onTheme, font, onFont, platform }: P
   const [installable, setInstallable] = useState(canInstallPwa);
   useEffect(() => subscribePwaInstall(() => setInstallable(canInstallPwa())), []);
   const web = isWebPlatform(platform);
-  const mobile = web && isMobileClient();
 
   return (
     <>
@@ -125,21 +123,6 @@ export function SettingsAppearance({ theme, onTheme, font, onFont, platform }: P
             {COPY.pwaInstallButton}
           </button>
         </SettingsRow>
-      </SettingsGroup>
-    )}
-    {web && (
-      <SettingsGroup label={PLATFORM_COPY.clientGroup} footnote={mobile ? undefined : PLATFORM_COPY.clientHintWeb}>
-        {mobile ? (
-          <SettingsRow title={PLATFORM_COPY.clientTitleMobile} desc={PLATFORM_COPY.clientDescMobile}>
-            <span className="pill is-muted">{PLATFORM_COPY.clientBadgeMobile}</span>
-          </SettingsRow>
-        ) : (
-          <SettingsRow title={PLATFORM_COPY.clientTitleWeb} desc={PLATFORM_COPY.clientDescWeb}>
-            <a className="btn btn-primary btn-sm" href={CLIENT_DOWNLOAD_URL} target="_blank" rel="noreferrer">
-              {PLATFORM_COPY.clientDownload}
-            </a>
-          </SettingsRow>
-        )}
       </SettingsGroup>
     )}
     </>

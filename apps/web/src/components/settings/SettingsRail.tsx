@@ -12,7 +12,6 @@ import {
 } from '../../domain/prefs/settingsNav.ts';
 import {
   IconArchive,
-  IconBook,
   IconCloud,
   IconCopy,
   IconDatabase,
@@ -37,7 +36,6 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   shortcuts: { label: COPY.settingsSecShortcuts, sub: COPY.settingsSecShortcutsSub, icon: IconKeyboard },
   network: { label: NETWORK_COPY.settingsSecNetwork, sub: NETWORK_COPY.settingsSecNetworkSub, icon: IconGlobe },
   sync: { label: COPY.settingsSecSync, sub: COPY.settingsSecSyncSub, icon: IconCloud },
-  review: { label: COPY.settingsSecReview, sub: COPY.settingsSecReviewSub, icon: IconBook },
   transfer: { label: COPY.settingsSecTransfer, sub: COPY.settingsSecTransferSub, icon: IconArchive },
   dedupe: { label: DEDUPE_COPY.settingsSecDedupe, sub: DEDUPE_COPY.settingsSecDedupeSub, icon: IconCopy },
   storage: { label: COPY.settingsSecStorage, sub: COPY.settingsSecStorageSub, icon: IconDatabase },

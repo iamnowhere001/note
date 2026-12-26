@@ -1,4 +1,4 @@
-/** 设置 · 平台区分与桌面客户端引导文案（仅懒加载设置视图引用；不进入首屏 COPY，也不撑大 settingsCopy 行数） */
+/** 设置 · 平台区分与桌面客户端引导文案（仅懒加载设置视图引用，下载入口只在「关于」页；不进入首屏 COPY，也不撑大 settingsCopy 行数） */
 export type SettingsPlatform = 'web' | 'macos' | 'desktop';
 
 /** 桌面客户端下载入口：GitHub Releases 最新版本页 */
@@ -6,13 +6,6 @@ export const CLIENT_DOWNLOAD_URL = 'https://github.com/iamnowhere001/note/releas
 
 export const PLATFORM_COPY = {
   clientGroup: '桌面客户端',
-  clientTitleWeb: '下载 macOS 客户端',
-  clientDescWeb: '独立桌面应用，离线可用，支持全局快捷键、快捷记录小窗与语音便签；目前提供 macOS（Apple Silicon）版。',
-  clientDownload: '前往下载',
-  clientHintWeb: '下载后可连接同一个服务器同步笔记，也可只在本机使用；网页版保持免安装、刷新即最新。',
-  clientTitleMobile: '桌面客户端（macOS）',
-  clientDescMobile: '桌面客户端目前提供 macOS 版；在电脑上打开本页即可下载安装。',
-  clientBadgeMobile: '仅 macOS',
   aboutClientTitle: '下载 macOS 客户端',
   aboutClientDesc: '独立桌面应用，离线可用；目前提供 macOS（Apple Silicon）版。',
   aboutClientAction: '前往下载',
@@ -23,7 +16,7 @@ export const PLATFORM_COPY = {
   storageUsageUnknownDesktop: '客户端暂不提供存储占用估算。',
 } as const;
 
-/** 网页版（浏览器）才展示安装到主屏与下载客户端引导；客户端不再引导下载自己 */
+/** 网页版（浏览器）才展示安装到主屏引导；客户端不展示 */
 export function isWebPlatform(platform: SettingsPlatform): boolean {
   return platform === 'web';
 }

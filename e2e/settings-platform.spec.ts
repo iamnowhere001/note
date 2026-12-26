@@ -50,7 +50,7 @@ async function installMacDesktopMock(page: Page): Promise<void> {
 const DOWNLOAD_URL = 'https://github.com/iamnowhere001/note/releases/latest';
 
 test.describe('设置：区分网页版与桌面客户端', () => {
-  test('网页版：左栏不标注平台，通用与关于引导下载 macOS 客户端', async ({ page }) => {
+  test('网页版：左栏不标注平台，通用不再引导下载客户端，关于仍引导下载 macOS 客户端', async ({ page }) => {
     await waitReady(page);
     await page.evaluate(() => {
       location.hash = '#/settings';
@@ -59,11 +59,14 @@ test.describe('设置：区分网页版与桌面客户端', () => {
     const pane = dialog.locator('#settings-pane');
     await expect(dialog.locator('.settings-rail-foot')).not.toContainText('网页版');
 
-    // 通用：网页版展示下载客户端引导，主按钮指向 Releases 最新版本页
+    // 通用：不再展示桌面客户端下载引导；每日回顾并入通用，以页内分章呈现
     await expect(pane.getByRole('heading', { name: '通用', level: 1 })).toBeVisible();
-    await expect(pane.getByRole('heading', { name: '桌面客户端' })).toBeVisible();
-    await expect(pane).toContainText('下载 macOS 客户端');
-    await expect(pane.getByRole('link', { name: '前往下载' })).toHaveAttribute('href', DOWNLOAD_URL);
+    await expect(pane.getByRole('heading', { name: '桌面客户端' })).toHaveCount(0);
+    await expect(pane).not.toContainText('下载 macOS 客户端');
+    await expect(pane.getByRole('link', { name: '前往下载' })).toHaveCount(0);
+    await expect(pane.getByRole('heading', { name: '每日回顾' })).toBeVisible();
+    await expect(pane.getByRole('switch', { name: '每日回顾提醒' })).toBeVisible();
+    await expect(pane.getByRole('switch', { name: '回顾节律' })).toBeVisible();
 
     // 快捷键：说明网页版与客户端的能力差异
     await dialog.locator('.settings-rail').getByRole('button', { name: '快捷键', exact: true }).click();
@@ -97,6 +100,7 @@ test.describe('设置：区分网页版与桌面客户端', () => {
     await expect(pane.getByRole('heading', { name: '桌面客户端' })).toHaveCount(0);
     await expect(pane.getByRole('link', { name: '前往下载' })).toHaveCount(0);
     await expect(pane.getByRole('heading', { name: '安装到主屏' })).toHaveCount(0);
+    await expect(pane.getByRole('heading', { name: '每日回顾' })).toBeVisible();
 
     await dialog.locator('.settings-rail').getByRole('button', { name: '关于', exact: true }).click();
     await expect(pane.locator('.settings-about-version')).not.toContainText('macOS 客户端');

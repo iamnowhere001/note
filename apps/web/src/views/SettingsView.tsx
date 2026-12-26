@@ -146,13 +146,16 @@ export function SettingsView({
           </header>
           <div key={active} className={`settings-pane-body animate-in${active === 'sync' ? ' is-sync' : ''}`}>
             {active === 'general' && (
-              <SettingsAppearance
-                theme={theme}
-                font={font}
-                onTheme={cb.setTheme}
-                onFont={onFont}
-                platform={platform}
-              />
+              <>
+                <SettingsAppearance
+                  theme={theme}
+                  font={font}
+                  onTheme={cb.setTheme}
+                  onFont={onFont}
+                  platform={platform}
+                />
+                <SettingsReview tags={tags} />
+              </>
             )}
             {active === 'smart' && <SettingsSmart notes={notes} />}
             {active === 'shortcuts' && <SettingsShortcuts desktop={desktop} />}
@@ -173,7 +176,6 @@ export function SettingsView({
                 )}
               </>
             )}
-            {active === 'review' && <SettingsReview tags={tags} />}
             {active === 'transfer' && <SettingsTransfer cb={cb} summary={summary} />}
             {active === 'dedupe' && <SettingsDedupe cb={cb} summary={summary} />}
             {active === 'storage' && (

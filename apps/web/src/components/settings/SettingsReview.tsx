@@ -1,4 +1,4 @@
-/** 设置 · 每日回顾：提醒开关、通知权限与选卡范围（偏好存设备本地，ADR-0009） */
+/** 设置 · 通用 › 每日回顾分章：提醒开关、通知权限与选卡范围（偏好存设备本地，ADR-0009） */
 import { useEffect, useState } from 'react';
 import { COPY, reviewAgeLabel, reviewCountLabel } from '../../design/copy.ts';
 import { reviewScopeMissingTag } from '../../design/settingsCopy.ts';
@@ -39,95 +39,103 @@ export function SettingsReview({ tags }: { tags: TagCount[] }) {
   const scopeMissing = prefs.scopeTag !== null && !tags.some((t) => t.key === prefs.scopeTag);
 
   return (
-    <>
-      <SettingsGroup label={COPY.reviewReminderGroup} footnote={COPY.reviewPrefsHint}>
-        <SettingsRow title={COPY.reviewReminderLabel} desc={COPY.reviewReminderDesc}>
-          <Switch
-            checked={remindOn}
-            label={COPY.reviewReminderLabel}
-            onChange={(next) => update(setReviewReminder(prefs, next))}
-          />
-        </SettingsRow>
-        {remindOn && (
-          <SettingsRow title={COPY.reviewReminderTime}>
-            <input
-              type="time"
-              className="field field-time"
-              aria-label={COPY.reviewReminderTime}
-              value={prefs.remindAt ?? ''}
-              onChange={(e) => {
-                // 清空时间不等于关闭提醒：开关是唯一的关闭入口；空值触发一次重渲染恢复原时间
-                update(e.target.value ? { ...prefs, remindAt: e.target.value } : { ...prefs });
-              }}
+    <section className="settings-chapter" aria-labelledby="settings-review-title">
+      <header className="settings-chapter-head">
+        <h2 id="settings-review-title" className="settings-chapter-title">
+          {COPY.settingsSecReview}
+        </h2>
+        <p className="settings-chapter-sub">{COPY.settingsSecReviewSub}</p>
+      </header>
+      <div className="settings-chapter-body">
+        <SettingsGroup label={COPY.reviewReminderGroup} footnote={COPY.reviewPrefsHint}>
+          <SettingsRow title={COPY.reviewReminderLabel} desc={COPY.reviewReminderDesc}>
+            <Switch
+              checked={remindOn}
+              label={COPY.reviewReminderLabel}
+              onChange={(next) => update(setReviewReminder(prefs, next))}
             />
           </SettingsRow>
-        )}
-        {remindOn && permission === 'default' && (
-          <SettingsRow title={COPY.reviewNotifyLabel} desc={COPY.reviewNotifyDesc}>
-            <button
-              type="button"
-              className="btn btn-line btn-sm"
-              onClick={() => {
-                void Notification.requestPermission().then(setPermission);
-              }}
-            >
-              {COPY.reviewPrefsNotify}
-            </button>
+          {remindOn && (
+            <SettingsRow title={COPY.reviewReminderTime}>
+              <input
+                type="time"
+                className="field field-time"
+                aria-label={COPY.reviewReminderTime}
+                value={prefs.remindAt ?? ''}
+                onChange={(e) => {
+                  // 清空时间不等于关闭提醒：开关是唯一的关闭入口；空值触发一次重渲染恢复原时间
+                  update(e.target.value ? { ...prefs, remindAt: e.target.value } : { ...prefs });
+                }}
+              />
+            </SettingsRow>
+          )}
+          {remindOn && permission === 'default' && (
+            <SettingsRow title={COPY.reviewNotifyLabel} desc={COPY.reviewNotifyDesc}>
+              <button
+                type="button"
+                className="btn btn-line btn-sm"
+                onClick={() => {
+                  void Notification.requestPermission().then(setPermission);
+                }}
+              >
+                {COPY.reviewPrefsNotify}
+              </button>
+            </SettingsRow>
+          )}
+          {remindOn && permission === 'granted' && (
+            <SettingsRow title={COPY.reviewNotifyLabel} desc={COPY.reviewNotifyDesc} />
+          )}
+          {remindOn && permission === 'denied' && (
+            <SettingsRow title={COPY.reviewNotifyLabel} desc={COPY.reviewNotifyDenied} />
+          )}
+        </SettingsGroup>
+
+        <SettingsGroup label={COPY.reviewRhythmGroup} footnote={COPY.reviewRhythmHint}>
+          <SettingsRow title={COPY.reviewRhythmLabel} desc={COPY.reviewRhythmDesc}>
+            <Switch
+              checked={prefs.rhythm}
+              label={COPY.reviewRhythmLabel}
+              onChange={(next) => update({ ...prefs, rhythm: next })}
+            />
           </SettingsRow>
-        )}
-        {remindOn && permission === 'granted' && (
-          <SettingsRow title={COPY.reviewNotifyLabel} desc={COPY.reviewNotifyDesc} />
-        )}
-        {remindOn && permission === 'denied' && (
-          <SettingsRow title={COPY.reviewNotifyLabel} desc={COPY.reviewNotifyDenied} />
-        )}
-      </SettingsGroup>
+        </SettingsGroup>
 
-      <SettingsGroup label={COPY.reviewRhythmGroup} footnote={COPY.reviewRhythmHint}>
-        <SettingsRow title={COPY.reviewRhythmLabel} desc={COPY.reviewRhythmDesc}>
-          <Switch
-            checked={prefs.rhythm}
-            label={COPY.reviewRhythmLabel}
-            onChange={(next) => update({ ...prefs, rhythm: next })}
-          />
-        </SettingsRow>
-      </SettingsGroup>
-
-      <SettingsGroup label={COPY.reviewScopeGroup}>
-        <SettingsRow stack title={COPY.reviewPrefsScope} desc={COPY.reviewScopeDesc}>
-          <SelectField
-            ariaLabel={COPY.reviewPrefsScope}
-            value={prefs.scopeTag ?? ''}
-            onChange={(value) => update({ ...prefs, scopeTag: value || null })}
-          >
-            <option value="">{COPY.reviewScopeAll}</option>
-            {scopeMissing && prefs.scopeTag && (
-              <option value={prefs.scopeTag}>{reviewScopeMissingTag(prefs.scopeTag)}</option>
-            )}
-            {tags.map((t) => (
-              <option key={t.key} value={t.key}>
-                #{t.name}
-              </option>
-            ))}
-          </SelectField>
-        </SettingsRow>
-        <SettingsRow stack title={COPY.reviewPrefsCount} desc={COPY.reviewCountDesc}>
-          <Segmented<ReviewCount>
-            ariaLabel={COPY.reviewPrefsCount}
-            value={prefs.count}
-            options={REVIEW_COUNTS.map((n) => ({ value: n, label: reviewCountLabel(n) }))}
-            onChange={(count) => update({ ...prefs, count })}
-          />
-        </SettingsRow>
-        <SettingsRow stack title={COPY.reviewPrefsAge} desc={COPY.reviewAgeDesc}>
-          <Segmented<ReviewAge>
-            ariaLabel={COPY.reviewPrefsAge}
-            value={prefs.minAgeDays}
-            options={REVIEW_AGES.map((n) => ({ value: n, label: reviewAgeLabel(n) }))}
-            onChange={(minAgeDays) => update({ ...prefs, minAgeDays })}
-          />
-        </SettingsRow>
-      </SettingsGroup>
-    </>
+        <SettingsGroup label={COPY.reviewScopeGroup}>
+          <SettingsRow stack title={COPY.reviewPrefsScope} desc={COPY.reviewScopeDesc}>
+            <SelectField
+              ariaLabel={COPY.reviewPrefsScope}
+              value={prefs.scopeTag ?? ''}
+              onChange={(value) => update({ ...prefs, scopeTag: value || null })}
+            >
+              <option value="">{COPY.reviewScopeAll}</option>
+              {scopeMissing && prefs.scopeTag && (
+                <option value={prefs.scopeTag}>{reviewScopeMissingTag(prefs.scopeTag)}</option>
+              )}
+              {tags.map((t) => (
+                <option key={t.key} value={t.key}>
+                  #{t.name}
+                </option>
+              ))}
+            </SelectField>
+          </SettingsRow>
+          <SettingsRow stack title={COPY.reviewPrefsCount} desc={COPY.reviewCountDesc}>
+            <Segmented<ReviewCount>
+              ariaLabel={COPY.reviewPrefsCount}
+              value={prefs.count}
+              options={REVIEW_COUNTS.map((n) => ({ value: n, label: reviewCountLabel(n) }))}
+              onChange={(count) => update({ ...prefs, count })}
+            />
+          </SettingsRow>
+          <SettingsRow stack title={COPY.reviewPrefsAge} desc={COPY.reviewAgeDesc}>
+            <Segmented<ReviewAge>
+              ariaLabel={COPY.reviewPrefsAge}
+              value={prefs.minAgeDays}
+              options={REVIEW_AGES.map((n) => ({ value: n, label: reviewAgeLabel(n) }))}
+              onChange={(minAgeDays) => update({ ...prefs, minAgeDays })}
+            />
+          </SettingsRow>
+        </SettingsGroup>
+      </div>
+    </section>
   );
 }
