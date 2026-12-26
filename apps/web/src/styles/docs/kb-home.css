@@ -359,3 +359,86 @@
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* —— 知识库批量导出选择（M102-01） —— */
+.docs-export-bulk {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.docs-export-count {
+  font-size: var(--text-caption);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.docs-export-toggle {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent-hover);
+  font-size: var(--text-caption);
+  cursor: pointer;
+}
+
+.docs-export-toggle:hover,
+.docs-export-toggle:focus-visible {
+  text-decoration: underline;
+}
+
+.docs-export-list {
+  display: grid;
+  gap: 0;
+  max-height: 48vh;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.docs-export-list > li + li {
+  border-top: 1px solid var(--line-hair);
+}
+
+.docs-export-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-1);
+  padding-left: calc(var(--space-1) + var(--docs-export-depth, 0) * var(--space-4));
+  border-radius: var(--radius-chip);
+  cursor: pointer;
+}
+
+.docs-export-row:hover {
+  background: color-mix(in srgb, var(--accent-wash) 50%, transparent);
+}
+
+.docs-export-check {
+  flex: none;
+  width: var(--space-4);
+  height: var(--space-4);
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.docs-export-name {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.docs-export-panel .dialog-actions {
+  margin-top: var(--space-3);
+}
+
+.docs-export-empty {
+  margin: var(--space-3) 0;
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}

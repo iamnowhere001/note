@@ -15,7 +15,7 @@ import { resolveDocsKey } from '../../domain/docs/keys.ts';
 import { ancestorsOf } from '../../domain/docs/tree.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
 import type { WebNoteStore } from '../../store/web-store.ts';
-import { IconHistory, IconKeyboard, IconLink, IconMove, IconTrash } from '../icons/Icon.tsx';
+import { IconDownload, IconHistory, IconKeyboard, IconLink, IconMove, IconTrash } from '../icons/Icon.tsx';
 import { findShortcutRow, platformFromNavigator, shortcutRowText } from '../../domain/shortcuts/catalog.ts';
 import type { DocsMenuItem } from './DocsMenu.tsx';
 import { DocHead } from './DocHead.tsx';
@@ -73,12 +73,9 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
       return next;
     });
   }, [store]);
-  useEffect(
-    () => () => {
-      if (stripTimer.current !== null) window.clearTimeout(stripTimer.current);
-    },
-    [],
-  );
+  useEffect(() => () => {
+    if (stripTimer.current !== null) window.clearTimeout(stripTimer.current);
+  }, []);
   const onStripEnter = () => {
     if (stripTimer.current !== null) window.clearTimeout(stripTimer.current);
     stripTimer.current = window.setTimeout(() => setExitVisible(true), 400);
@@ -251,6 +248,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
       icon: <IconLink size={15} />,
       onSelect: () => void actions.copyDocLink(kb.id, doc.id),
     },
+    { key: 'export', label: DOCS_COPY.docsExportDoc, icon: <IconDownload size={15} />, onSelect: () => { editorRef.current?.flush(); actions.exportDocMarkdown(doc.id); } },
     { key: 'move', label: DOCS_COPY.docsTreeMove, icon: <IconMove size={15} />, onSelect: () => onOpenMove(doc) },
     {
       key: 'history',

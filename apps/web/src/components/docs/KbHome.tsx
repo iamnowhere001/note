@@ -6,11 +6,12 @@ import { docsDocHash } from '../../app/router.ts';
 import { dirRows, kbStats } from '../../domain/docs/kbView.ts';
 import { readDocsHomeCollapsed, writeDocsHomeCollapsed } from '../../domain/docs/prefs.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
-import { IconEdit, IconInfo, IconPin, IconTrash } from '../icons/Icon.tsx';
+import { IconDownload, IconEdit, IconInfo, IconPin, IconTrash } from '../icons/Icon.tsx';
 import { PresetIcon } from '../ui/PresetIcon.tsx';
 import { DocsKbDialog, type KbInfoInput } from './DocsKbDialog.tsx';
 import { DocsMenu, type DocsMenuItem } from './DocsMenu.tsx';
 import { KbDirList } from './KbDirList.tsx';
+import { KbExportDialog } from './KbExportDialog.tsx';
 
 interface Props {
   store: DocsStore;
@@ -23,6 +24,7 @@ interface Props {
 function KbHomeInner({ store, kb, docs, actions, onNavigate }: Props) {
   const [dialog, setDialog] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(readDocsHomeCollapsed(store, kb.id)));
   const stats = useMemo(() => kbStats(docs, kb.id), [docs, kb.id]);
@@ -45,6 +47,13 @@ function KbHomeInner({ store, kb, docs, actions, onNavigate }: Props) {
   };
 
   const kbMenu: DocsMenuItem[] = [
+    {
+      key: 'export',
+      label: DOCS_COPY.docsExportKb,
+      icon: <IconDownload size={15} />,
+      disabled: empty,
+      onSelect: () => setExportOpen(true),
+    },
     { key: 'delete', label: DOCS_COPY.docsDelete, icon: <IconTrash size={15} />, danger: true, onSelect: () => setConfirmOpen(true) },
   ];
 
@@ -156,6 +165,15 @@ function KbHomeInner({ store, kb, docs, actions, onNavigate }: Props) {
           </section>
         )}
       </article>
+
+      {exportOpen ? (
+        <KbExportDialog
+          kb={kb}
+          docs={docs}
+          onClose={() => setExportOpen(false)}
+          onExport={(ids) => actions.exportKbDocs(kb.id, ids)}
+        />
+      ) : null}
 
       {dialog ? (
         <DocsKbDialog

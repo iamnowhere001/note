@@ -125,6 +125,22 @@ export const DOCS_COPY = {
   docsImportSkipEncoding: (n: number): string => `${n} 个不是 UTF-8 编码`,
   docsImportSkipTooLarge: (n: number): string => `${n} 个超过单篇字数上限（10 万字）`,
   docsImportFailed: '导入失败，请重试',
+
+  // —— 文档与知识库导出（M102-01）——
+  docsExportDoc: '导出',
+  docsExportKb: '导出知识库',
+  docsKbExportTitle: '导出知识库',
+  docsKbExportHint: '每篇文档导出为一个 Markdown 文件。',
+  docsKbExportListLabel: '选择要导出的文档',
+  docsKbExportCount: (selected: number, total: number): string => `已选 ${selected} / ${total} 篇`,
+  docsKbExportSelectAll: '全选',
+  docsKbExportClearSelection: '取消全选',
+  docsKbExportConfirm: (n: number): string => `导出 ${n} 篇`,
+  docsKbExportEmpty: '这个知识库还没有文档。',
+  docsKbExportDone: (n: number): string => `已导出 ${n} 篇文档`,
+  docsDocExported: (filename: string): string => `已导出 ${filename}`,
+  docsExportFailed: '导出失败，请稍后再试',
+
   docsNewChildDoc: '新建子文档',
   docsNewRootDoc: '新建顶层文档',
   docsKbNavLabel: '知识库导航',

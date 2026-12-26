@@ -17,6 +17,7 @@ import {
   type StructUndoEntry,
 } from '../domain/docs/treeActions.ts';
 import { docsDocHash } from '../app/router.ts';
+import { exportDocMarkdown as saveDocMarkdown, exportKbDocsZip } from '../app/docsExport.ts';
 import type { WebNoteStore } from '../store/web-store.ts';
 
 export type DocsToast = (message: string, actionLabel?: string, action?: () => void) => void;
@@ -247,6 +248,25 @@ export function useDocsActions(store: WebNoteStore, showToast: DocsToast, refres
     [done, showToast, store],
   );
 
+  const exportDocMarkdown = useCallback(
+    (docId: string) => {
+      const doc = store.getDoc(docId);
+      if (!doc || doc.deletedAt !== null) return;
+      saveDocMarkdown(doc, showToast);
+    },
+    [showToast, store],
+  );
+
+  const exportKbDocs = useCallback(
+    (kbId: string, docIds: readonly string[]) => {
+      const kb = store.listKbs().find((k) => k.id === kbId);
+      if (!kb || kb.deletedAt !== null || docIds.length === 0) return;
+      const docs = store.listDocs().filter((d) => d.kbId === kbId && d.deletedAt === null);
+      exportKbDocsZip(kb, docs, new Set(docIds), showToast);
+    },
+    [showToast, store],
+  );
+
   return useMemo(
     () => ({
       createKbWithInfo,
@@ -257,6 +277,8 @@ export function useDocsActions(store: WebNoteStore, showToast: DocsToast, refres
       deleteKb: undoSofDeleteKb,
       createDocIn,
       importMarkdownFiles,
+      exportDocMarkdown,
+      exportKbDocs,
       renameDoc,
       pinDoc,
       setDocIcon,
@@ -272,6 +294,8 @@ export function useDocsActions(store: WebNoteStore, showToast: DocsToast, refres
       createKbWithInfo,
       deleteDoc,
       dropDoc,
+      exportDocMarkdown,
+      exportKbDocs,
       importMarkdownFiles,
       moveDocTo,
       moveKb,
