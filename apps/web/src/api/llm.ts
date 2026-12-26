@@ -2,30 +2,19 @@
  * 可选大语言模型 API 客户端（ADR-0032）：OpenAI 兼容 Chat Completions。
  * - 只在用户显式开启并主动触发时由客户端直连用户填写的外部端点；不经过自己的 Worker，不把密钥发给其它任何地址。
  * - credentials: 'omit' + no-referrer：不带 Cookie、不带来源页；超时中止；错误只回分类码，不回显密钥或原始报错正文。
+ * - M104-02 起现有四个任务经 taskRegistry 与 runLlmTask 统一调度；requestAnnotation / requestWeeklyAnnotation / requestMapInsight 保留为薄封装。
  */
 import type { LlmErrorCode } from '../design/llmCopy.ts';
 import { LLM_PROBE_PROMPT } from '../design/llmCopy.ts';
 import type { CognitiveMap } from '../domain/map/cognitiveMap.ts';
+import type { MapAiCache } from '../domain/map/mapInsight.ts';
 import {
-  buildMapPrompt,
-  parseLlmMapResponse,
-  writeLlmMap,
-  type MapAiCache,
-} from '../domain/map/mapInsight.ts';
-import {
-  buildAnnotationPrompt,
-  parseAnnotationReply,
-  writeAnnotationForInput,
+  isPairAnnotationInput,
   type AnnotationInput,
+  type AnnotationLine,
   type AnnotationResult,
 } from '../domain/ai/annotation.ts';
-import {
-  buildWeeklyAnnotationPrompt,
-  parseWeeklyAnnotationReply,
-  writeWeeklyAnnotation,
-  type WeeklyAnnotationInput,
-  type WeeklyAnnotationResult,
-} from '../domain/ai/weeklyAnnotation.ts';
+import type { WeeklyAnnotationInput, WeeklyAnnotationResult } from '../domain/ai/weeklyAnnotation.ts';
 import {
   buildChatBody,
   llmHttpError,
@@ -36,6 +25,8 @@ import {
   type LlmResult,
 } from '../domain/ai/llm.ts';
 import { chatCompletionsUrl, normalizeLlmConfig, validateLlmConfig, type LlmConfig } from '../domain/ai/llmConfig.ts';
+import { elapsedSince, makeRunMeta, monotonicMs, promptCharsOf, type LlmRunResult } from '../domain/ai/runMeta.ts';
+import { isLlmTaskId, llmTaskSpec, type LlmTaskId, type LlmTaskInput, type LlmTaskValue } from '../domain/ai/taskRegistry.ts';
 
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
@@ -45,6 +36,15 @@ export interface ChatOptions extends LlmRequestOptions {
 }
 
 export type LlmTaskResult<T> = { ok: true; value: T } | { ok: false; code: LlmErrorCode };
+
+export interface LlmRunOptions extends ChatOptions {
+  /** 本次使用的配置（显式传参，与 requestXxx 一致；不给缺省读取留出绕过总开关的路径） */
+  config: LlmConfig;
+  /** 调试模式（M104-03 校样台）：既不读也不写正式缓存，照常发请求并回传运行元信息 */
+  debug?: boolean;
+  /** 强制重新请求：跳过读缓存，成功后照常写缓存（「再问一句」「再跑一次」） */
+  refresh?: boolean;
+}
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 
@@ -116,73 +116,144 @@ export async function testLlmConnection(
   );
 }
 
-/** 大模型批注（ADR-0033）：用 buildAnnotationPrompt 的最少片段请求 → 输出契约校验 → 写本机缓存 v2
+/** 统一运行选项收敛成 chatCompletion 选项：超时默认取任务配置；快任务在 DeepSeek 上默认关思考（调用方可显式覆盖）；不夹带 config / debug / refresh */
+function chatOptionsFor(options: LlmRunOptions, timeoutMs: number, fastThinking: boolean): ChatOptions {
+  const chat: ChatOptions = { timeoutMs: options.timeoutMs ?? timeoutMs };
+  if (options.fetchImpl) chat.fetchImpl = options.fetchImpl;
+  if (options.temperature !== undefined) chat.temperature = options.temperature;
+  if (options.maxTokens !== undefined) chat.maxTokens = options.maxTokens;
+  if (options.thinking !== undefined) chat.thinking = options.thinking;
+  else if (fastThinking && options.config.provider === 'deepseek') chat.thinking = false;
+  return chat;
+}
+
+function failedRun<K extends LlmTaskId>(
+  taskId: K,
+  code: LlmErrorCode,
+  meta: { model?: string | null; elapsedMs?: number; promptChars?: number; replyChars?: number },
+): LlmRunResult<LlmTaskValue<K>> {
+  return {
+    ok: false,
+    code,
+    meta: makeRunMeta({
+      taskId,
+      model: meta.model ?? null,
+      elapsedMs: meta.elapsedMs ?? 0,
+      promptChars: meta.promptChars ?? 0,
+      replyChars: meta.replyChars ?? 0,
+      errorCode: code,
+    }),
+  };
+}
+
+/** 统一大模型任务运行（M104-02）：注册表取任务描述 → 缓存优先（refresh / debug 可跳过）→ 发请求 → 输出契约 → 写缓存 → 运行元信息
+ *  - 默认缓存优先：命中时直接返回缓存值与 meta.cached=true / elapsedMs=0，不产生任何请求；
+ *  - debug 不读不写正式缓存；refresh 跳过读缓存但成功后仍写缓存；
+ *  - 任何失败 / 沉默 / 无效输出都带 meta（含 errorCode），不抛异常、不自动重试 */
+export async function runLlmTask<K extends LlmTaskId>(
+  taskId: K,
+  input: LlmTaskInput<K>,
+  options: LlmRunOptions,
+): Promise<LlmRunResult<LlmTaskValue<K>>> {
+  if (!isLlmTaskId(taskId)) return failedRun(taskId, 'invalid_output', {});
+  const spec = llmTaskSpec(taskId);
+  const prompt = spec.buildPrompt(input);
+  const promptChars = promptCharsOf(prompt);
+  const debug = options.debug === true;
+  const refresh = options.refresh === true;
+
+  if (!debug && !refresh && spec.readCache) {
+    const cached = spec.readCache(input);
+    if (cached !== null) {
+      return {
+        ok: true,
+        value: cached,
+        meta: makeRunMeta({
+          taskId,
+          model: spec.cachedModel?.(cached) ?? null,
+          elapsedMs: 0,
+          cached: true,
+          promptChars,
+          replyChars: spec.valueChars?.(cached) ?? 0,
+        }),
+      };
+    }
+  }
+
+  const started = monotonicMs();
+  const res = await chatCompletion(
+    options.config,
+    [
+      { role: 'system', content: prompt.system },
+      { role: 'user', content: prompt.user },
+    ],
+    chatOptionsFor(options, spec.timeoutMs, spec.fastThinking),
+  );
+  const elapsedMs = elapsedSince(started);
+  const base = { model: res.ok ? res.model : null, elapsedMs, promptChars };
+  if (!res.ok) return failedRun(taskId, res.code, base);
+
+  const parsed = spec.parse(res.text, res.model, input);
+  if (parsed.status === 'silence') {
+    return {
+      ok: true,
+      silence: true,
+      meta: makeRunMeta({ taskId, ...base, usage: res.usage, replyChars: res.text.length }),
+    };
+  }
+  if (parsed.status === 'error') {
+    return failedRun(taskId, parsed.code, { ...base, replyChars: res.text.length });
+  }
+  let value = parsed.value;
+  if (!debug && spec.persist) {
+    const saved = spec.persist(input, value);
+    if (saved === null) return failedRun(taskId, 'invalid_output', { ...base, replyChars: res.text.length });
+    value = saved;
+  }
+  return {
+    ok: true,
+    value,
+    meta: makeRunMeta({ taskId, ...base, usage: res.usage, replyChars: res.text.length }),
+  };
+}
+
+function toAnnotationResult(res: LlmRunResult<AnnotationLine>): AnnotationResult {
+  if (!res.ok) return { status: 'error', code: res.code };
+  if ('silence' in res) return { status: 'silence' };
+  return { status: 'ok', annotation: res.value };
+}
+
+/** 大模型批注（ADR-0033）：经注册表调度单卡 / 对读批注任务；保持「调用即请求」（refresh），成功后写本机缓存 v2
  *  - 沉默哨兵不写缓存、不算错误；写入失败仍返回本次结果；错误只回分类码 */
 export async function requestAnnotation(
   config: LlmConfig,
   input: AnnotationInput,
   options: ChatOptions = {},
 ): Promise<AnnotationResult> {
-  const prompt = buildAnnotationPrompt(input);
-  const res = await chatCompletion(
-    config,
-    [
-      { role: 'system', content: prompt.system },
-      { role: 'user', content: prompt.user },
-    ],
-    { timeoutMs: 60_000, ...withFastThinking(config, options) },
-  );
-  if (!res.ok) return { status: 'error', code: res.code };
-  const reply = parseAnnotationReply(res.text, res.model);
-  if (reply.status !== 'ok') return reply;
-  const saved = writeAnnotationForInput(input, { text: reply.text, model: reply.model ?? undefined });
-  const annotation = saved ?? { text: reply.text, at: Date.now(), ...(reply.model ? { model: reply.model } : {}) };
-  return { status: 'ok', annotation };
+  const taskId = isPairAnnotationInput(input) ? 'annotation.pair' : 'annotation.single';
+  const res = await runLlmTask(taskId, input, { ...options, config, refresh: true });
+  return toAnnotationResult(res);
 }
 
-/** 周记批注（L2，ADR-0034）：用一周的有限片段与确定性摘要请求 → 独立两句契约校验 → 写周快照缓存
+/** 周记批注（L2，ADR-0034）：经注册表调度周记批注任务；保持「调用即请求」（refresh），成功后写周快照缓存
  *  - 沉默哨兵不写缓存、不算错误；写入失败仍返回本次结果；错误只回分类码 */
 export async function requestWeeklyAnnotation(
   config: LlmConfig,
   input: WeeklyAnnotationInput,
   options: ChatOptions = {},
 ): Promise<WeeklyAnnotationResult> {
-  const prompt = buildWeeklyAnnotationPrompt(input);
-  const res = await chatCompletion(
-    config,
-    [
-      { role: 'system', content: prompt.system },
-      { role: 'user', content: prompt.user },
-    ],
-    { timeoutMs: 60_000, ...withFastThinking(config, options) },
-  );
-  if (!res.ok) return { status: 'error', code: res.code };
-  const reply = parseWeeklyAnnotationReply(res.text, res.model);
-  if (reply.status !== 'ok') return reply;
-  const saved = writeWeeklyAnnotation(input, { text: reply.text, model: reply.model ?? undefined });
-  const annotation = saved ?? { text: reply.text, at: Date.now(), ...(reply.model ? { model: reply.model } : {}) };
-  return { status: 'ok', annotation };
+  const res = await runLlmTask('annotation.weekly', input, { ...options, config, refresh: true });
+  return toAnnotationResult(res);
 }
 
-/** 认知地图「用大模型解读」：用 buildMapPrompt 限定的高地信息与代表笔记摘录请求 → 校验 JSON → 写本机缓存 */
+/** 认知地图「用大模型解读」：经注册表调度地图解读任务；保持「调用即请求」（refresh），成功后写本机缓存 */
 export async function requestMapInsight(
   config: LlmConfig,
   map: CognitiveMap,
   snippets: ReadonlyMap<string, string>,
   options: ChatOptions = {},
 ): Promise<LlmTaskResult<MapAiCache>> {
-  const prompt = buildMapPrompt(map, snippets);
-  const res = await chatCompletion(
-    config,
-    [
-      { role: 'system', content: prompt.system },
-      { role: 'user', content: prompt.user },
-    ],
-    { timeoutMs: 90_000, ...options },
-  );
-  if (!res.ok) return res;
-  const cache = parseLlmMapResponse(res.text, map, res.model);
-  if (!cache) return { ok: false, code: 'invalid_output' };
-  const saved = writeLlmMap(map, cache);
-  return saved ? { ok: true, value: saved } : { ok: false, code: 'invalid_output' };
+  const res = await runLlmTask('map.insight', { map, snippets }, { ...options, config, refresh: true });
+  if (res.ok) return 'silence' in res ? { ok: false, code: 'invalid_output' } : { ok: true, value: res.value };
+  return { ok: false, code: res.code };
 }

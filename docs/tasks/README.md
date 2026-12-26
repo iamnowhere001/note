@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M104-02](archive/M104-02-llm-task-registry.md) | 大模型任务注册表与统一运行：现有四个任务迁入 `runLlmTask`，统一运行元信息（耗时 / usage / 缓存命中） | 已完成 |
 | [M104-01](archive/M104-01-editor-inline-color-toolbar.md) | 编辑态选区浮条对齐飞书：下划线、字体颜色、背景颜色、配色面板与清除格式（内联 HTML 白名单，ADR-0057） | 已完成 |
 | [M103-01](archive/M103-01-windows-build-release-pipeline.md) | Windows 桌面端构建与发布链路：GitHub Actions 构建 NSIS + latest.json 合并 + 本地演练脚本 | 已完成 |
 | [M102-01](archive/M102-01-doc-export.md) | 文档与知识库 Markdown 导出：单篇菜单导出 + 知识库批量选择打包 ZIP（一篇一个 `.md`） | 已完成 |
@@ -113,8 +114,8 @@
 
 | 卡 | 内容 | 状态 / 开工前提 |
 |---|---|---|
-| [M103-02](planned/M103-02-windows-runtime-adaptation.md) | Windows 桌面端运行时适配（单实例/深链、导出路径与系统集成、菜单托盘、窗口外观、前端平台文案） | 待开始（L 档；开工前需确认新增 `tauri-plugin-single-instance` 依赖；Windows 实机/VM 验收） |
-| [M103-03](planned/M103-03-windows-download-copy.md) | Windows 下载入口文案与 README 安装说明（首包发布后，双平台下载段 + 发版脚本同步） | 待开始（依赖 M103-02 与首个真实 Windows Release 产物） |
+| 待排期 · [M103-02](planned/M103-02-windows-runtime-adaptation.md) | Windows 桌面端运行时适配（单实例/深链、导出路径与系统集成、菜单托盘、窗口外观、前端平台文案） | 待开始（L 档；开工前需确认新增 `tauri-plugin-single-instance` 依赖；Windows 实机/VM 验收） |
+| 待排期 · [M103-03](planned/M103-03-windows-download-copy.md) | Windows 下载入口文案与 README 安装说明（首包发布后，双平台下载段 + 发版脚本同步） | 待开始（依赖 M103-02 与首个真实 Windows Release 产物） |
 
 
 ## 归档任务卡（已完成，保留作回归依据与决策追溯）

@@ -1,0 +1,152 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  LLM_TASK_IDS,
+  isLlmTaskId,
+  llmTaskSpec,
+  type MapInsightInput,
+} from './taskRegistry.ts';
+import {
+  buildAnnotationPrompt,
+  type AnnotationInput,
+  type AnnotationLine,
+} from './annotation.ts';
+import {
+  buildWeeklyAnnotationPrompt,
+  type WeeklyAnnotationInput,
+  type WeeklyAnnotationLine,
+} from './weeklyAnnotation.ts';
+import { buildMapPrompt, type MapAiCache } from '../map/mapInsight.ts';
+import { buildCognitiveMap, type MapNoteInput } from '../map/cognitiveMap.ts';
+
+const NOTE_INPUT: AnnotationInput = {
+  noteId: 'n1',
+  content: '今天的笔记正文写了不少东西',
+  ageDays: 3,
+  sharedClues: ['上下文'],
+  sharedTags: ['产品'],
+  prevContent: null,
+};
+
+const PAIR_INPUT: AnnotationInput = {
+  ...NOTE_INPUT,
+  pairNoteId: 'n2',
+  pairContent: '另一张相关笔记的正文内容',
+  pairRelation: 68,
+};
+
+const DAY = 24 * 60 * 60 * 1000;
+const NOW = Date.UTC(2026, 11, 22, 4, 0, 0);
+const NOTES: MapNoteInput[] = [
+  { id: 'a1', content: '#读书 卡片笔记写作法：记下来只是开始。', createdAt: NOW - 20 * DAY, deletedAt: null },
+  { id: 'a2', content: '#读书 重读笔记：旧笔记愿意回头看才算数。', createdAt: NOW - 9 * DAY, deletedAt: null },
+  { id: 'b1', content: '#产品 本地优先意味着点发送就落库。', createdAt: NOW - 3 * DAY, deletedAt: null },
+];
+const MAP_INPUT: MapInsightInput = { map: buildCognitiveMap(NOTES, NOW), snippets: new Map() };
+
+function weeklyInput(): WeeklyAnnotationInput {
+  return {
+    weekKey: '2026-03-16',
+    rangeLabel: '3月16日–3月22日',
+    weekNoteCount: 8,
+    activeDays: 4,
+    tags: ['读书', '写作'],
+    cards: Array.from({ length: 8 }, (_, i) => ({
+      id: `card-${i}`,
+      content: `第 ${i + 1} 条：${'细'.repeat(40)}`,
+      createdAt: new Date(2026, 2, 16 + i, 9).getTime(),
+    })),
+    previousAnnotation: null,
+  };
+}
+
+function memStorage() {
+  const data = new Map<string, string>();
+  return {
+    data,
+    get length() {
+      return data.size;
+    },
+    key: (index: number) => [...data.keys()][index] ?? null,
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => void data.set(key, value),
+    removeItem: (key: string) => void data.delete(key),
+  };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('LLM 任务注册表（M104-02）：把现有四个大模型任务登记为纯描述', () => {
+  it('覆盖四个任务：批注 / 对读 / 周记属旁注，地图解读属洞见；超时与思考策略沿用迁移前', () => {
+    expect([...LLM_TASK_IDS]).toEqual(['annotation.single', 'annotation.pair', 'annotation.weekly', 'map.insight']);
+    expect(llmTaskSpec('annotation.single')).toMatchObject({ id: 'annotation.single', layer: 'sidenote', timeoutMs: 60_000, fastThinking: true });
+    expect(llmTaskSpec('annotation.pair')).toMatchObject({ id: 'annotation.pair', layer: 'sidenote', timeoutMs: 60_000, fastThinking: true });
+    expect(llmTaskSpec('annotation.weekly')).toMatchObject({ id: 'annotation.weekly', layer: 'sidenote', timeoutMs: 60_000, fastThinking: true });
+    expect(llmTaskSpec('map.insight')).toMatchObject({ id: 'map.insight', layer: 'insight', timeoutMs: 90_000, fastThinking: false });
+    expect(isLlmTaskId('annotation.single')).toBe(true);
+    expect(isLlmTaskId('annotation.unknown')).toBe(false);
+  });
+
+  it('单卡与对读批注：提示词与既有内核逐字一致，成功值带模型名与时间戳，沉默与无效输出透传', () => {
+    const single = llmTaskSpec('annotation.single');
+    const pair = llmTaskSpec('annotation.pair');
+    expect(single.buildPrompt(NOTE_INPUT)).toEqual(buildAnnotationPrompt(NOTE_INPUT));
+    expect(pair.buildPrompt(PAIR_INPUT)).toEqual(buildAnnotationPrompt(PAIR_INPUT));
+    expect(pair.buildPrompt(PAIR_INPUT).system).not.toBe(single.buildPrompt(NOTE_INPUT).system);
+
+    const ok = single.parse('「这句话反过来也成立吗？」\n解释：……', 'ann-model', NOTE_INPUT);
+    expect(ok).toMatchObject({ status: 'ok', value: { text: '这句话反过来也成立吗？', model: 'ann-model', at: expect.any(Number) } });
+    expect(single.parse('无', null, NOTE_INPUT)).toEqual({ status: 'silence' });
+    expect(single.parse('这段写得很有洞察力。', null, NOTE_INPUT)).toEqual({ status: 'error', code: 'invalid_output' });
+    expect(pair.parse('两段话哪里互相拉扯？', 'pair-model', PAIR_INPUT)).toMatchObject({
+      status: 'ok',
+      value: { text: '两段话哪里互相拉扯？', model: 'pair-model' },
+    });
+  });
+
+  it('周记批注：提示词与既有内核一致，只接受「看见 + 一问」两句，沉默与单句提问分别处理', () => {
+    const spec = llmTaskSpec('annotation.weekly');
+    const input = weeklyInput();
+    expect(spec.buildPrompt(input)).toEqual(buildWeeklyAnnotationPrompt(input));
+    expect(spec.parse('这一周你在「慢」与「先跑」之间来回。哪一个更像你的节奏？', 'week-model', input)).toMatchObject({
+      status: 'ok',
+      value: { text: '这一周你在「慢」与「先跑」之间来回。哪一个更像你的节奏？', model: 'week-model' },
+    });
+    expect(spec.parse('无', null, input)).toEqual({ status: 'silence' });
+    expect(spec.parse('这周你到底想快还是想慢？', null, input)).toEqual({ status: 'error', code: 'invalid_output' });
+  });
+
+  it('地图解读：提示词与既有内核一致，JSON 校验失败判无效输出，写入沿用双校验', () => {
+    const spec = llmTaskSpec('map.insight');
+    expect(spec.buildPrompt(MAP_INPUT)).toEqual(buildMapPrompt(MAP_INPUT.map, MAP_INPUT.snippets));
+    const regionId = MAP_INPUT.map.regions[0]!.id;
+    expect(
+      spec.parse(JSON.stringify({ names: { [regionId]: '读写之间', 'unknown:id': '丢弃' }, reading: '两片高地。' }), 'map-model', MAP_INPUT),
+    ).toEqual({
+      status: 'ok',
+      value: { reading: '两片高地。', names: { [regionId]: '读写之间' }, model: 'map-model' },
+    });
+    expect(spec.parse('不是 JSON', null, MAP_INPUT)).toEqual({ status: 'error', code: 'invalid_output' });
+
+    const valid: MapAiCache = { reading: '两片高地。', names: { [regionId]: '读写之间' }, model: 'map-model' };
+    expect(spec.persist?.(MAP_INPUT, valid)).toEqual(valid);
+    expect(spec.persist?.(MAP_INPUT, { names: {}, reading: '' })).toBeNull();
+  });
+
+  it('批注任务缓存读写走既有存储：写入后能按同一输入读回，空库返回 null', () => {
+    const single = llmTaskSpec('annotation.single');
+    expect(single.readCache?.(NOTE_INPUT)).toBeNull();
+    vi.stubGlobal('localStorage', memStorage());
+    const line: AnnotationLine = { text: '这句话反过来也成立吗？', model: 'ann-model', at: 123 };
+    expect(single.persist?.(NOTE_INPUT, line)).toEqual(line);
+    expect(single.readCache?.(NOTE_INPUT)).toEqual(line);
+
+    const weekly = llmTaskSpec('annotation.weekly');
+    const input = weeklyInput();
+    expect(weekly.readCache?.(input)).toBeNull();
+    const weeklyLine: WeeklyAnnotationLine = { text: '这一周你在「慢」与「先跑」之间来回。哪一个更像你的节奏？', at: 456 };
+    expect(weekly.persist?.(input, weeklyLine)).toEqual(weeklyLine);
+    expect(weekly.readCache?.(input)).toEqual(weeklyLine);
+  });
+});

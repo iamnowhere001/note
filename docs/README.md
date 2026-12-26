@@ -33,7 +33,7 @@
 | 知识库文档模块设计方案（知识库 · Markdown 文档，对标语雀） | [`design/knowledge-base-docs.md`](design/knowledge-base-docs.md) | 评审或实现知识库 / 文档模块前（已拍板：ADR-0049–0052）：入口（侧栏「记录统计」下）、信息架构、数据模型、同步协议、Markdown 渲染与编辑器选型、里程碑与验收 |
 | 知识库文档 · 粘贴/复制、写作体验与评审修订（子方案，含 Quiet 借鉴映射、语雀对标附录与测试矩阵） | [`design/knowledge-base-docs-experience.md`](design/knowledge-base-docs-experience.md) | 实现文档富文本粘贴/复制、专注/打字机/段落聚焦、本机历史与测试门前，配合主方案阅读 |
 | 知识库功能产品设计优化（对标语雀三屏 · 2026-12-24） | [`design/knowledge-base-optimization.md`](design/knowledge-base-optimization.md) | 评审或实施知识库总览 / 知识库首页 / 文档页的信息层级、卡片减负、格式工具条、文档图标与继续阅读前（增量设计；冲突处以该文为准） |
-| 架构决策记录 | `adr/0001-*.md` … `adr/0056-*.md`（56 篇，逐篇索引见 [`architecture/overview.md`](architecture/overview.md) §7） | 动协议/schema/状态机/搜索/备份/桌面/工程结构/产品边界前必读 |
+| 架构决策记录 | `adr/0001-*.md` … `adr/0057-*.md`（57 篇，逐篇索引见 [`architecture/overview.md`](architecture/overview.md) §7） | 动协议/schema/状态机/搜索/备份/桌面/工程结构/产品边界前必读 |
 | Agent 质量度量 | [`metrics/agent-log-2026-12.md`](metrics/agent-log-2026-12.md) | 2026-12-19 手工记录（历史归档）；月度回顾的机械指标用 `pnpm metrics` 按需生成本地报告 `.metrics/agent-log.md`（不入库） |
 
 ## 关键约定速查

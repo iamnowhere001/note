@@ -73,7 +73,7 @@
 | `search/` | `pinyin.ts` `searchCompletion.ts` `searchPrefs.ts` `savedSearches.ts` | 拼音/首字母派生索引、搜索框补全、最近搜索与排序偏好、主题（保存的搜索） |
 | `tags/` | `tagActions.ts` `tagCompletion.ts` `tagExport.ts` `tagFilter.ts` `tagMeta.ts` `tagRename.ts` `tagSort.ts` `tagTreeState.ts` `tagView.ts` | 标签移动/删除计划、`#` 补全、按标签导出 Markdown、侧栏标签搜索过滤、标签元数据（置顶/图标/同级顺序）、重命名/合并计划、排序纯逻辑、标签树展开状态与本地记忆、标签页排序与来源筛选视图状态 |
 | `review/` | `reviewPrefs.ts` `reviewRhythm.ts` `reviewSession.ts` `reviewStatus.ts` `weekly.ts` | 回顾偏好与本地盐值、回顾节律、回顾会话、托盘回顾态、每周回顾（含跨周回看/选周纯函数） |
-| `ai/` | `llmConfig.ts` `llm.ts` `annotation.ts` `weeklyAnnotation.ts` `llmCache.ts` | 可选大模型 API 配置校验、请求/响应纯函数与错误分类、容错 JSON 提取、批注内核（提示词 v2 + 仅对读变体/沉默哨兵/输出契约/最小片段/缓存 v2 与对读命名空间）、周记批注 L2 内核（独立两句「看见 + 一问」契约/选片段/周快照缓存 `note.annot.week.v1.*`）、本机缓存清理（ADR-0032、ADR-0033、ADR-0034） |
+| `ai/` | `llmConfig.ts` `llm.ts` `annotation.ts` `weeklyAnnotation.ts` `taskRegistry.ts` `runMeta.ts` `llmCache.ts` | 可选大模型 API 配置校验、请求/响应纯函数与错误分类、容错 JSON 提取、批注内核（提示词 v2 + 仅对读变体/沉默哨兵/输出契约/最小片段/缓存 v2 与对读命名空间）、周记批注 L2 内核（独立两句「看见 + 一问」契约/选片段/周快照缓存 `note.annot.week.v1.*`）、LLM 任务注册表（四任务统一的输入/输出、层级、超时、思考策略、提示词、契约与缓存描述）与运行元信息（耗时 / usage / 缓存命中）、本机缓存清理（ADR-0032、ADR-0033、ADR-0034、M104-02） |
 | `walk/` | `walk.ts` `walkSession.ts` `guide.ts` | 循迹候选与相关度、共享线索、足迹会话持久化、本机沿途一问确定性提示（大模型批注已迁 `domain/ai/annotation.ts`）（ADR-0027、ADR-0033） |
 | `map/` | `mapTypes.ts` `mapTerms.ts` `mapNames.ts` `mapLayout.ts` `mapView.ts` `mapExport.ts` `cognitiveMap.ts` `contours.ts` `mapInsight.ts` | 认知地图建图（标签高地/内容高地/零星随记、命名清洗去重与 12 硬上限）、确定性布局与牵引边、等高线高度场、本机地形解读与可选大模型命名/解读缓存读写、画布视口数学、独立 SVG 地形导出（ADR-0028、ADR-0032、M59-01） |
 | `learn/` | `types.ts` `lessons.ts` `lessons-what.ts` `lessons-choose.ts` `lessons-how.ts` `check.ts` `progress.ts` `bridge.ts` | 学习 · 九讲内容（三卷）、学习体检题库与评分、本地已读/已练进度、讲义关键词与用户卡片桥接匹配 |
@@ -110,7 +110,7 @@
 
 | 要做的事 | 落点 | 必做检查 |
 |---|---|---|
-| 新增需调用大模型的功能 | 设置入口与配置复用 `domain/prefs/llmPrefs.ts`（`readActiveLlmConfig()` 闸门）；客户端复用 `api/llm.ts` 的 `chatCompletion`；批注类复用 `domain/ai/annotation.ts`（截断/沉默/契约/缓存 v2）；结果缓存放对应 `domain/<子域>/`；新缓存键前缀登记到 `domain/ai/llmCache.ts` | 默认关闭、显式触发、最少片段、只写本机缓存可清除；关闭总开关不读缓存；补提示模板/解析单测与 ADR |
+| 新增需调用大模型的功能 | 设置入口与配置复用 `domain/prefs/llmPrefs.ts`（`readActiveLlmConfig()` 闸门）；先在 `domain/ai/taskRegistry.ts` 登记任务（提示词 / 输出契约 / 缓存读写 / 超时与思考策略 / 层级），经 `api/llm.ts` 的 `runLlmTask` 统一运行（默认缓存优先，`refresh` 强制重取、`debug` 不读写缓存，返回含耗时 / usage / 缓存命中的 `meta`）；批注类复用 `domain/ai/annotation.ts`（截断/沉默/契约/缓存 v2）；结果缓存放对应 `domain/<子域>/`；新缓存键前缀登记到 `domain/ai/llmCache.ts` | 默认关闭、显式触发、最少片段、只写本机缓存可清除；关闭总开关不读缓存；补提示模板/解析单测与 ADR |
 | 新增纯逻辑 | `apps/web/src/domain/<子域>/xxx.ts` + 同目录 `xxx.test.ts`（中文行为句） | 不 import DOM/React/store；`pnpm check` |
 | 新增界面视图 | `views/XxxView.tsx` + `components/` + `design/copy.ts` 文案 + 对应 `styles/<区域>.css` | 对比度（`tokens.test.ts`）、文案（`copy.test.ts`）、键盘可达、`pnpm screenshot` |
 | 新增副作用编排 | `hooks/useXxx.ts` | 写操作先写本地库；UI 不等网络 |
