@@ -484,8 +484,12 @@
       display: none;
     }
 
-    .related-pane.is-related .related-pane-head {
+    .related-pane.is-related .related-pane-title {
       display: none;
+    }
+
+    .related-pane.is-related .related-pane-head {
+      justify-content: flex-end;
     }
 
     .related-locate,
@@ -509,5 +513,157 @@
     .related-empty {
       padding: 36px 18px;
     }
+  }
+
+  /* ---------- 相关挑选（M104-09）：右栏头部入口、内联预览与理由；只用 rem 不增样式棘轮 ---------- */
+  .related-pick-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .related-pick-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.25rem 0.55rem;
+    border-radius: var(--radius-pill);
+    font-size: 0.72rem;
+    color: var(--ink-muted-strong);
+    white-space: nowrap;
+    transition:
+      background-color var(--dur-fast) ease,
+      color var(--dur-fast) ease;
+  }
+
+  .related-pick-btn:hover {
+    background: var(--accent-wash);
+    color: var(--accent-hover);
+  }
+
+  .related-pick-btn.is-primary {
+    background: var(--accent-wash);
+    font-weight: 600;
+    color: var(--accent-hover);
+  }
+
+  .related-pick-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .related-pick-btn:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .related-pick-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: var(--radius-pill);
+    background: var(--accent-wash);
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--accent-hover);
+    white-space: nowrap;
+  }
+
+  .related-pick-model {
+    max-width: 7rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.68rem;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  .related-pick-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0 0 0.75rem;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    box-shadow: var(--shadow-overlay);
+  }
+
+  .related-pick-panel.is-error {
+    border-color: var(--line-hair);
+    background: var(--paper);
+    box-shadow: none;
+  }
+
+  .related-pick-panel-title {
+    margin: 0;
+    font-size: var(--text-caption);
+    font-weight: 600;
+    color: var(--accent-hover);
+  }
+
+  .related-pick-panel-body {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: 1.65;
+    color: var(--ink-muted-strong);
+  }
+
+  .related-pick-panel-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .related-pick-status {
+    margin: 0 0 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-chip);
+    background: var(--accent-wash);
+    font-size: var(--text-caption);
+    color: var(--accent-hover);
+  }
+
+  .related-pick-sent summary {
+    cursor: pointer;
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+  }
+
+  .related-pick-sent-body {
+    margin: 0.4rem 0 0;
+    padding: 0.5rem 0.6rem;
+    max-height: 9rem;
+    overflow: auto;
+    border: 1px solid var(--line-hair);
+    border-radius: var(--radius-chip);
+    background: var(--paper);
+    font-size: 0.7rem;
+    line-height: 1.6;
+    color: var(--ink-muted-strong);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .memo-ai-reason {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.35rem;
+    margin: 0.35rem 0 0;
+    padding: 0.3rem 0.5rem;
+    border-left: 2px solid var(--accent-ring);
+    border-radius: 0 var(--radius-chip) var(--radius-chip) 0;
+    background: var(--accent-wash);
+    font-size: 0.78rem;
+    line-height: 1.55;
+    color: var(--accent-hover);
+  }
+
+  .memo-ai-reason > svg {
+    flex: none;
+    margin-top: 0.2rem;
   }
 }

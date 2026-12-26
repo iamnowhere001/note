@@ -13,6 +13,7 @@ import type { AnnotationInput } from '../../domain/ai/annotation.ts';
 import type { NoteView } from '../../domain/notes/view.ts';
 import { RichContent } from '../rich/RichContent.tsx';
 import { AttachmentGrid } from './AttachmentGrid.tsx';
+import { IconSpark } from '../icons/Icon.tsx';
 
 // 批注按需加载：时间线在首屏，AnnotationNote / 入口模块都不进入口静态闭包（ADR-0033 §5.2）
 const AnnotationNoteLazy = lazy(() => import('../review/AnnotationNote.tsx').then((m) => ({ default: m.AnnotationNote })));
@@ -36,6 +37,7 @@ interface Props {
   onToggleExpand: () => void;
   selecting: boolean;
   relation?: MemoRelation;
+  aiReason?: string;
   onTag: (name: string) => void;
   onLocate?: (id: string) => void;
   annotationEntry: 'menu' | 'inline' | 'none';
@@ -56,6 +58,7 @@ export function MemoCardBody({
   onToggleExpand,
   selecting,
   relation,
+  aiReason,
   onTag,
   onLocate,
   annotationEntry,
@@ -79,6 +82,12 @@ export function MemoCardBody({
             </button>
           ))}
         </div>
+      )}
+      {aiReason && (
+        <p className="memo-ai-reason">
+          <IconSpark size={11} />
+          {aiReason}
+        </p>
       )}
       {body.length > 0 && (
         <div className={`memo-content memo-body${selecting ? ' is-selectable' : ''}`}>

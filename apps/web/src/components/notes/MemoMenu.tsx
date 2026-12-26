@@ -2,7 +2,8 @@ import { lazy, Suspense, useRef } from 'react';
 import { COPY, wordCountLabel } from '../../design/copy.ts';
 import { formatMonthDayTime, noteCharCount, type NoteView } from '../../domain/notes/view.ts';
 import { openHistoryDialog } from '../../domain/notes/historyOpen.ts';
-import { IconCopy, IconEdit, IconHistory, IconLink, IconPin, IconTrash } from '../icons/Icon.tsx';
+import { IconCopy, IconEdit, IconHistory, IconLink, IconPin, IconTag, IconTrash } from '../icons/Icon.tsx';
+import { TAG_SUGGEST_COPY } from '../../design/tagSuggestCopy.ts';
 import { MenuItem, MenuSeparator, useInlineMenuKeyboard } from '../ui/Menu.tsx';
 
 // 批注入口按需加载：关闭大模型增强时既不渲染菜单项，也不把批注内核带进首屏
@@ -20,6 +21,8 @@ interface Props {
   canCopyLink?: boolean;
   /** 时间线笔记提供：菜单里出现「请它批注 / 查看批注」（只进菜单，不做悬停按钮） */
   onAnnotate?: () => void;
+  /** 标签建议就绪且正文非空时提供：菜单里出现「建议标签」（点了才加到卡片） */
+  onSuggestTags?: () => void;
   onPin: () => void;
   onEdit: () => void;
   onCopyContent: () => void;
@@ -35,6 +38,7 @@ export function MemoMenu({
   copied,
   canCopyLink = false,
   onAnnotate,
+  onSuggestTags,
   onPin,
   onEdit,
   onCopyContent,
@@ -73,6 +77,11 @@ export function MemoMenu({
       {canCopyLink && (
         <MenuItem className="memo-menu-item" icon={<IconLink size={15} />} onClick={onCopyLink}>
           {copied === 'link' ? COPY.copied : COPY.copyLink}
+        </MenuItem>
+      )}
+      {onSuggestTags && (
+        <MenuItem className="memo-menu-item" icon={<IconTag size={15} />} onClick={onSuggestTags}>
+          {TAG_SUGGEST_COPY.menu}
         </MenuItem>
       )}
       {onAnnotate && (

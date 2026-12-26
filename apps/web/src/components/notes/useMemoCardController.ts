@@ -13,6 +13,8 @@ import {
 } from 'react';
 import type { AnnotationInput } from '../../domain/ai/annotation.ts';
 import { openRelatedDialog } from '../../domain/notes/relatedOpen.ts';
+import { openTagSuggest } from '../../domain/tags/tagSuggestOpen.ts';
+import { useLlmTaskReady } from '../../hooks/useLlm.ts';
 import { trashStatus } from '../../domain/notes/trash.ts';
 import { splitCardTags, type NoteView } from '../../domain/notes/view.ts';
 import type { CopiedKind } from './MemoMenu.tsx';
@@ -43,6 +45,7 @@ export function useMemoCardController({
   const [menuOpen, setMenuOpen] = useState(false);
   const [annotOpen, setAnnotOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const tagSuggestOn = useLlmTaskReady('tag.suggest');
   const [copied, setCopied] = useState<CopiedKind>(null);
   // 正文超过 5 行才显示「展开」：折叠态按实际渲染测量是否溢出（不靠字数估算，换行/窄屏/字号都准）
   const [overflows, setOverflows] = useState(false);
@@ -180,6 +183,15 @@ export function useMemoCardController({
     setAnnotOpen(true);
   };
 
+  // 从「…」菜单打开标签建议：入口只在功能就绪且正文非空时出现（开关关完全不渲染）
+  const openSuggestTags = tagSuggestOn && body.trim().length > 0
+    ? () => {
+        setMenuOpen(false);
+        setCopied(null);
+        openTagSuggest(note.id);
+      }
+    : undefined;
+
   const annotInput = useMemo<AnnotationInput>(
     () => ({
       noteId: note.id,
@@ -243,6 +255,7 @@ export function useMemoCardController({
     handleDoubleClick,
     handleRelated,
     openAnnot,
+    openSuggestTags,
     copyText,
     focusMenuButton,
   };

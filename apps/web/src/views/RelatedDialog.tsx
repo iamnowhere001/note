@@ -8,6 +8,8 @@ import { findRelatedMatches } from '../domain/notes/related.ts';
 import { useLlmTaskReady } from '../hooks/useLlm.ts';
 import { DialogShell } from '../components/ui/DialogShell.tsx';
 import { MemoCard } from '../components/notes/MemoCard.tsx';
+import { RelatedPickHeader, RelatedPickNotice } from '../components/notes/RelatedPickControls.tsx';
+import { useRelatedPick } from '../components/notes/useRelatedPick.ts';
 import { IconArrowLeft, IconArrowRight, IconSpark } from '../components/icons/Icon.tsx';
 import relatedCss from '../styles/related.css?inline';
 
@@ -64,6 +66,7 @@ export function RelatedDialog({ noteId, notes, now, actions, paused = false, onC
 
   const narrow = useNarrow();
   const llmReady = useLlmTaskReady('annotation.pair');
+  const relatedPickReady = useLlmTaskReady('related.pick');
   const [currentId, setCurrentId] = useState(noteId);
   const [stack, setStack] = useState<string[]>([]);
   const [pane, setPane] = useState<'current' | 'related'>('current');
@@ -88,6 +91,7 @@ export function RelatedDialog({ noteId, notes, now, actions, paused = false, onC
     });
   }, [current, notes]);
 
+  const pick = useRelatedPick({ current, related, ready: relatedPickReady });
   const hasCurrent = current !== null;
   const stackDepth = stack.length;
 
@@ -342,9 +346,10 @@ export function RelatedDialog({ noteId, notes, now, actions, paused = false, onC
                 {related.length > 0 && <span className="related-count tabular">{relatedCount}</span>}
               </h3>
             </div>
-            {related.length > 0 && <span className="related-sort-hint">{COPY.relatedSortHint}</span>}
+            <RelatedPickHeader pick={pick} ready={relatedPickReady} relatedCount={related.length} />
           </header>
           <div ref={rightScrollRef} className="related-pane-scroll">
+            {related.length > 0 ? <RelatedPickNotice pick={pick} /> : null}
             {related.length === 0 ? (
               <div className="related-empty" role="status">
                 <span className="related-empty-icon" aria-hidden="true">
@@ -355,11 +360,12 @@ export function RelatedDialog({ noteId, notes, now, actions, paused = false, onC
               </div>
             ) : (
               <ul className="memo-list related-list">
-                {related.map(({ match, note }) => (
+                {pick.items.map(({ match, note, reason }) => (
                   <MemoCard
                     key={note.id}
                     note={note}
                     {...shared}
+                    aiReason={reason}
                     relation={{ percent: match.percent, sharedTags: match.sharedTags, clues: match.clues }}
                     onOpenRelated={() => promote(note.id)}
                     relatedLabel={COPY.relatedPromote}

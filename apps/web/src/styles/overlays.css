@@ -209,6 +209,192 @@
   .toast-action:hover {
     opacity: 1;
   }
+
+  /* ---------- 标签建议弹层（M104-09）：只从已有标签挑，点 chip 才加上；只用 rem 不增样式棘轮 ---------- */
+  .tag-suggest-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-overlay);
+    display: grid;
+    place-items: center;
+    padding: 1.25rem 0.75rem;
+    background: var(--scrim);
+  }
+
+  .tag-suggest-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    width: min(24rem, 100%);
+    max-height: min(80dvh, 32rem);
+    overflow: auto;
+    padding: 1rem 1.1rem 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    box-shadow: var(--shadow-overlay);
+  }
+
+  .tag-suggest-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .tag-suggest-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .tag-suggest-title > svg {
+    color: var(--accent);
+  }
+
+  .tag-suggest-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.9rem;
+    min-height: 1.9rem;
+    border-radius: var(--radius-chip);
+    color: var(--ink-muted);
+    transition: background-color var(--dur-fast) ease;
+  }
+
+  .tag-suggest-close:hover {
+    background: var(--accent-wash);
+    color: var(--accent-hover);
+  }
+
+  .tag-suggest-close:focus-visible,
+  .tag-suggest-chip:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .tag-suggest-excerpt {
+    margin: 0;
+    padding: 0.4rem 0.6rem;
+    border-left: 0.15rem solid var(--line-strong);
+    border-radius: 0 var(--radius-chip) var(--radius-chip) 0;
+    background: var(--paper);
+    font-size: var(--text-caption);
+    line-height: 1.6;
+    color: var(--ink-muted-strong);
+    word-break: break-word;
+  }
+
+  .tag-suggest-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--paper);
+  }
+
+  .tag-suggest-preview-title {
+    margin: 0;
+    font-size: var(--text-caption);
+    font-weight: 600;
+    color: var(--accent-hover);
+  }
+
+  .tag-suggest-preview-body,
+  .tag-suggest-status,
+  .tag-suggest-hint {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: 1.65;
+    color: var(--ink-muted-strong);
+  }
+
+  .tag-suggest-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .tag-suggest-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .tag-suggest-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.38rem 0.7rem;
+    border: 1px solid var(--accent-ring);
+    border-radius: var(--radius-pill);
+    background: var(--accent-wash);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--accent-hover);
+    transition:
+      background-color var(--dur-fast) ease,
+      border-color var(--dur-fast) ease;
+  }
+
+  .tag-suggest-chip:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+
+  .tag-suggest-chip.is-added {
+    border-color: var(--line);
+    background: var(--paper);
+    color: var(--ink-muted-strong);
+    cursor: default;
+  }
+
+  .tag-suggest-hash {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .tag-suggest-chip-note {
+    margin-left: 0.15rem;
+    font-size: 0.68rem;
+    color: var(--ink-muted);
+  }
+
+  .tag-suggest-model {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin: 0;
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+  }
+
+  .tag-suggest-sent summary {
+    cursor: pointer;
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+  }
+
+  .tag-suggest-sent-body {
+    margin: 0.4rem 0 0;
+    padding: 0.5rem 0.6rem;
+    max-height: 9rem;
+    overflow: auto;
+    border: 1px solid var(--line-hair);
+    border-radius: var(--radius-chip);
+    background: var(--paper);
+    font-size: 0.7rem;
+    line-height: 1.6;
+    color: var(--ink-muted-strong);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
 }
 
 

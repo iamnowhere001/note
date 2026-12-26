@@ -324,6 +324,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           onDeleteNotesSubmit: tagActions.onDeleteNotesSubmit,
         } : null}
         related={{ notes: visible, now, actions, paused: historyNoteId !== null || searchOpen, onLocate: (id) => navigate(`#/note/${encodeURIComponent(id)}`) }}
+        tagSuggest={{ notes: visible, tags: tags.map((t) => t.name), onAddTag: (id, name) => onAddTagMany([id], name) }}
         search={{
           open: searchOpen,
           search: searchLocal,

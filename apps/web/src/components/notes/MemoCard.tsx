@@ -46,6 +46,8 @@ interface MemoCardProps {
   defaultExpanded?: boolean;
   /** 大模型批注入口：'menu' 只进「…」菜单（时间线默认）；'inline' 笔记底部小字按钮（周回顾重读三张）；'none' 不提供 */
   annotationEntry?: 'menu' | 'inline' | 'none';
+  /** 相关笔记弹窗右栏：大模型挑选理由（只在该右栏的 AI 排序下显示） */
+  aiReason?: string;
   /** 相关笔记弹窗右栏：笔记工具栏追加的按需操作（由弹窗传入，保持笔记入口轻量） */
   toolbarExtra?: ReactNode;
 }
@@ -74,6 +76,7 @@ function MemoCardInner({
   relation,
   defaultExpanded = false,
   annotationEntry = 'menu',
+  aiReason,
   toolbarExtra,
 }: MemoCardProps) {
   const relatedOn = useRelatedEnabled();
@@ -106,6 +109,7 @@ function MemoCardInner({
     handleDoubleClick,
     handleRelated,
     openAnnot,
+    openSuggestTags,
     copyText,
     focusMenuButton,
   } = useMemoCardController({
@@ -265,6 +269,7 @@ function MemoCardInner({
                       copied={copied}
                       canCopyLink={canCopyLink}
                       onAnnotate={annotationEntry === 'menu' ? openAnnot : undefined}
+                      onSuggestTags={openSuggestTags}
                       onPin={() => {
                         setMenuOpen(false);
                         setCopied(null);
@@ -343,6 +348,7 @@ function MemoCardInner({
             onToggleExpand={() => setExpanded((v) => !v)}
             selecting={selecting}
             relation={relation}
+            aiReason={aiReason}
             onTag={onTag}
             onLocate={onLocate}
             annotationEntry={annotationEntry}

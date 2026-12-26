@@ -4,6 +4,7 @@
  */
 import { Suspense, type ComponentProps } from 'react';
 import { RelatedDialogHost } from '../components/notes/RelatedDialogHost.tsx';
+import { TagSuggestHost } from '../components/notes/TagSuggestHost.tsx';
 import { SearchOverlay } from '../components/shell/SearchOverlay.tsx';
 import { ToastView, type ToastState } from '../components/ui/Toast.tsx';
 import { HistoryDialog, SettingsView, TagDialog } from './lazyViews.ts';
@@ -13,13 +14,14 @@ export interface AppOverlaysProps {
   settings: ComponentProps<typeof SettingsView> | null;
   tagDialog: ComponentProps<typeof TagDialog> | null;
   related: ComponentProps<typeof RelatedDialogHost>;
+  tagSuggest: ComponentProps<typeof TagSuggestHost>;
   search: ComponentProps<typeof SearchOverlay>;
   history: ComponentProps<typeof HistoryDialog> | null;
   toast: ToastState | null;
   onDismissToast: () => void;
 }
 
-export function AppOverlays({ settings, tagDialog, related, search, history, toast, onDismissToast }: AppOverlaysProps) {
+export function AppOverlays({ settings, tagDialog, related, tagSuggest, search, history, toast, onDismissToast }: AppOverlaysProps) {
   return (
     <>
       {settings && (
@@ -33,6 +35,7 @@ export function AppOverlays({ settings, tagDialog, related, search, history, toa
         </Suspense>
       )}
       <RelatedDialogHost {...related} />
+      <TagSuggestHost {...tagSuggest} />
       <SearchOverlay {...search} />
       {history && (
         <Suspense fallback={null}>
