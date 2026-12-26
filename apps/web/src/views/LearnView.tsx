@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { COPY } from '../design/copy.ts';
 import { LearnCheck } from '../components/learn/LearnCheck.tsx';
 import { LearnHome } from '../components/learn/LearnHome.tsx';
 import { LearnLesson } from '../components/learn/LearnLesson.tsx';
@@ -23,6 +24,8 @@ import { loadToolsCatalog } from '../domain/tools/load.ts';
 import { numberedRefs } from '../domain/tools/tools.ts';
 import '../styles/learn.css';
 import '../styles/tools.css';
+import '../styles/tools-search.css';
+import '../styles/tools-reader.css';
 import '../styles/worldview.css';
 import '../styles/section-atlas.css';
 import '../styles/page.css';
@@ -39,6 +42,11 @@ interface Props {
 }
 
 const NINE_MAP = 'jiujiang';
+
+/** LearnView 随路由 key 重挂载，来源与滚动恢复要在模块级活过路由切换（M108-01）：
+ *  toolOrigin = 从地基 / 板块脉络页「去读原文」进入阅读页时的返回地址；pendingHomeScroll = 离开首页时的滚动位置。 */
+let toolOrigin: string | null = null;
+let pendingHomeScroll: number | null = null;
 
 /** 思维工具（原「探索利用」）：100 讲知识库首页与阅读、学习 · 九讲子类目、学习体检；进度只存本机 */
 export function LearnView({ learnId, notes, now, onCreate, onLocate, onNavigate }: Props) {
@@ -60,7 +68,25 @@ export function LearnView({ learnId, notes, now, onCreate, onLocate, onNavigate 
     [progress],
   );
 
-  const openTool = useCallback((id: string) => onNavigate(`#/learn/${encodeURIComponent(id)}`), [onNavigate]);
+  const openTool = useCallback(
+    (id: string) => {
+      if (learnId === null) {
+        pendingHomeScroll = typeof window === 'undefined' ? 0 : window.scrollY;
+        toolOrigin = null;
+      } else {
+        const atlas = parseSectionAtlasRoute(learnId);
+        // 返回来路带上刚读的那一讲，回到地基 / 脉络页时定位并展开对应基石或讲次卡
+        if (parseFoundationRoute(learnId)) toolOrigin = foundationHash(id);
+        else if (atlas) toolOrigin = sectionAtlasHash(atlas.sectionId, id);
+        else toolOrigin = null;
+      }
+      onNavigate(`#/learn/${encodeURIComponent(id)}`);
+    },
+    [learnId, onNavigate],
+  );
+  const consumeHomeScroll = useCallback(() => {
+    pendingHomeScroll = null;
+  }, []);
   const openLesson = openTool;
   const openToolsHome = useCallback(() => onNavigate('#/learn'), [onNavigate]);
   const openNineMap = useCallback(() => onNavigate(`#/learn/${NINE_MAP}`), [onNavigate]);
@@ -110,6 +136,8 @@ export function LearnView({ learnId, notes, now, onCreate, onLocate, onNavigate 
         onOpenFoundation={openFoundation}
         onOpenAtlas={openAtlas}
         onRandom={openRandomTool}
+        restoreScroll={pendingHomeScroll}
+        onScrollRestored={consumeHomeScroll}
       />
     );
   }
@@ -136,6 +164,7 @@ export function LearnView({ learnId, notes, now, onCreate, onLocate, onNavigate 
       <FoundationAtlas
         key={foundation.focus ?? 'all'}
         focus={foundation.focus}
+        read={progress.read}
         onOpenTool={openTool}
         onBack={openToolsHome}
       />
@@ -149,6 +178,7 @@ export function LearnView({ learnId, notes, now, onCreate, onLocate, onNavigate 
         key={`${atlas.sectionId}/${atlas.focus ?? 'all'}`}
         sectionId={atlas.sectionId}
         focus={atlas.focus}
+        read={progress.read}
         onOpenTool={openTool}
         onOpenFoundation={openFoundation}
         onOpenSection={openAtlas}
@@ -183,6 +213,13 @@ export function LearnView({ learnId, notes, now, onCreate, onLocate, onNavigate 
     );
   }
 
+  const readerBack = useCallback(() => onNavigate(toolOrigin ?? '#/learn'), [onNavigate]);
+  const readerBackLabel = toolOrigin
+    ? toolOrigin.includes('/diji')
+      ? COPY.toolsBackFoundation
+      : COPY.toolsBackAtlas
+    : COPY.toolsBackHome;
+
   return (
     <ToolReaderRoute
       toolId={learnId}
@@ -192,7 +229,8 @@ export function LearnView({ learnId, notes, now, onCreate, onLocate, onNavigate 
       onToggleRead={toggleRead}
       onMarkRead={markRead}
       onOpenTool={openTool}
-      onBack={openToolsHome}
+      onBack={readerBack}
+      backLabel={readerBackLabel}
       onLocate={onLocate}
       onCreate={onCreate}
       onGoHome={openHome}

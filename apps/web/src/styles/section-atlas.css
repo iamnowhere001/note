@@ -105,6 +105,13 @@
     font-weight: 500;
   }
 
+  .sa-chip-check {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    color: var(--accent);
+  }
+
   /* ---------- 按层深读 ---------- */
   .sa-reading {
     margin-top: var(--space-6);

@@ -1,8 +1,9 @@
-/** 思维工具首页的数据壳：拉取 `/tools/catalog.json`，带加载 / 失败重试状态。 */
+/** 思维工具首页的数据壳：拉取 `/tools/catalog.json`，带加载 / 失败重试状态。
+ *  已解析过的目录同步首帧渲染（M108-01：从阅读页返回不闪加载态）。 */
 import { useEffect, useState } from 'react';
 import { COPY } from '../../design/copy.ts';
 import type { LearnProgress } from '../../domain/learn/progress.ts';
-import { loadToolsCatalog } from '../../domain/tools/load.ts';
+import { loadToolsCatalog, peekToolsCatalog } from '../../domain/tools/load.ts';
 import type { ToolsCatalog } from '../../domain/tools/types.ts';
 import { ToolsHome } from './ToolsHome.tsx';
 
@@ -14,6 +15,8 @@ interface Props {
   onOpenFoundation: (focus?: string) => void;
   onOpenAtlas: (sectionId: string, focus?: string) => void;
   onRandom: () => void;
+  restoreScroll?: number | null;
+  onScrollRestored?: () => void;
 }
 
 export function ToolsHomeView({
@@ -24,12 +27,15 @@ export function ToolsHomeView({
   onOpenFoundation,
   onOpenAtlas,
   onRandom,
+  restoreScroll,
+  onScrollRestored,
 }: Props) {
-  const [catalog, setCatalog] = useState<ToolsCatalog | null>(null);
+  const [catalog, setCatalog] = useState<ToolsCatalog | null>(() => peekToolsCatalog());
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (catalog) return;
     let alive = true;
     setFailed(false);
     loadToolsCatalog()
@@ -42,7 +48,7 @@ export function ToolsHomeView({
     return () => {
       alive = false;
     };
-  }, [attempt]);
+  }, [attempt, catalog]);
 
   if (catalog) {
     return (
@@ -55,6 +61,8 @@ export function ToolsHomeView({
         onOpenFoundation={onOpenFoundation}
         onOpenAtlas={onOpenAtlas}
         onRandom={onRandom}
+        restoreScroll={restoreScroll}
+        onScrollRestored={onScrollRestored}
       />
     );
   }

@@ -8,11 +8,14 @@ import {
   foundationSectionLabel,
 } from '../../design/copy.ts';
 import { FOUNDATION_GROUPS, FOUNDATION_STONES, foundationSections } from '../../domain/tools/foundation.ts';
-import { IconArrowLeft, IconChevron } from '../icons/Icon.tsx';
+import { IconArrowLeft, IconCheck, IconChevron } from '../icons/Icon.tsx';
+import { BackTop } from '../shell/BackTop.tsx';
 
 interface Props {
   /** 从路由带入并展开的基石 id（'001'–'006'）；null 表示全部收起 */
   focus: string | null;
+  /** 已读讲次（与首页 / 阅读页共用本机进度，M108-01 联动已读标记） */
+  read: readonly string[];
   onOpenTool: (id: string) => void;
   onBack: () => void;
 }
@@ -23,7 +26,7 @@ function prefersReducedMotion(): boolean {
     : false;
 }
 
-export function FoundationAtlas({ focus, onOpenTool, onBack }: Props) {
+export function FoundationAtlas({ focus, read, onOpenTool, onBack }: Props) {
   const [expanded, setExpanded] = useState<string | null>(focus);
   const stoneEls = useRef(new Map<string, HTMLElement>());
 
@@ -81,6 +84,7 @@ export function FoundationAtlas({ focus, onOpenTool, onBack }: Props) {
           <ol className="fd-slabs">
             {FOUNDATION_STONES.map((stone) => {
               const active = expanded === stone.toolId;
+              const done = read.includes(stone.toolId);
               return (
                 <li key={stone.toolId} className={`fd-slab is-${stone.tier}`}>
                   <button
@@ -91,7 +95,15 @@ export function FoundationAtlas({ focus, onOpenTool, onBack }: Props) {
                   >
                     <span className="fd-slab-role">{stone.role}</span>
                     <span className="fd-slab-no tabular">{stone.toolId}</span>
-                    <span className="fd-slab-name">{stone.name}</span>
+                    <span className="fd-slab-nameline">
+                      <span className="fd-slab-name">{stone.name}</span>
+                      {done ? (
+                        <span className="fd-read-mark">
+                          <IconCheck size={11} />
+                          <span className="sr-only">{COPY.learnReadDone}</span>
+                        </span>
+                      ) : null}
+                    </span>
                     <span className="fd-slab-q">{stone.question}</span>
                   </button>
                 </li>
@@ -112,6 +124,7 @@ export function FoundationAtlas({ focus, onOpenTool, onBack }: Props) {
         <section className="fd-stones" aria-label={COPY.foundationReadingLabel}>
           {FOUNDATION_STONES.map((stone) => {
             const open = expanded === stone.toolId;
+            const done = read.includes(stone.toolId);
             const bodyId = `fd-body-${stone.toolId}`;
             return (
               <article
@@ -134,6 +147,12 @@ export function FoundationAtlas({ focus, onOpenTool, onBack }: Props) {
                     <span className="fd-stone-no tabular">{stone.toolId}</span>
                     <span className="fd-stone-name">{stone.name}</span>
                     <span className="fd-stone-role">{stone.role}</span>
+                    {done ? (
+                      <span className="fd-read-mark">
+                        <IconCheck size={11} />
+                        <span className="sr-only">{COPY.learnReadDone}</span>
+                      </span>
+                    ) : null}
                     <IconChevron size={14} className={`fd-stone-chevron${open ? ' is-open' : ''}`} />
                   </span>
                   <span className="fd-stone-line">{stone.oneLine}</span>
@@ -243,6 +262,7 @@ export function FoundationAtlas({ focus, onOpenTool, onBack }: Props) {
           <p className="fd-close">{COPY.foundationClose}</p>
         </section>
       </article>
+      <BackTop />
     </div>
   );
 }

@@ -1,10 +1,10 @@
-/** 思维工具首页的板块索引卡与展开面板（M97-01）：卡片对齐知识库总览索引卡；
- *  网格模式点卡片在网格下方展开整行面板，列表模式在行下方原地展开。 */
-import type { ReactNode } from 'react';
+/** 思维工具首页的板块索引卡与展开面板（M97-01 / M108-01）：卡片对齐知识库总览索引卡；
+ *  网格模式点卡片在所在行下方原地展开整行面板（M108-01），列表 / 窄屏在卡片内原地展开。 */
+import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { COPY, toolsGroupCount, toolsSectionRead } from '../../design/copy.ts';
 import { sectionProgress } from '../../domain/tools/tools.ts';
 import type { ToolSection } from '../../domain/tools/types.ts';
-import { IconChevron } from '../icons/Icon.tsx';
+import { IconCheck, IconChevron } from '../icons/Icon.tsx';
 import { PresetIcon } from '../ui/PresetIcon.tsx';
 
 const SECTION_ICONS: Record<string, string> = {
@@ -24,20 +24,27 @@ interface CardProps {
   read: readonly string[];
   open: boolean;
   onToggle: () => void;
-  /** 列表模式展开时渲染在行下方；网格模式不传，交给 ToolsSectionPanel */
+  /** 网格模式展开时面板（ToolsSectionPanel）的 id，用于 aria-controls */
+  panelId?: string;
+  buttonRef?: (el: HTMLButtonElement | null) => void;
+  /** 列表模式 / 窄屏展开时渲染在卡片内；网格模式不传，交给所在行后的 ToolsSectionPanel */
   children?: ReactNode;
 }
 
-export function ToolsSectionCard({ section, read, open, onToggle, children }: CardProps) {
+export function ToolsSectionCard({ section, read, open, onToggle, panelId, buttonRef, children }: CardProps) {
   const progress = sectionProgress(section, read);
   const dirId = `tools-dir-${section.id}`;
+  const pct = progress.total > 0 ? Math.round((progress.read / progress.total) * 100) : 0;
+  const controls = open ? (panelId ?? (children ? dirId : undefined)) : undefined;
+  const meterStyle = { '--tools-meter': `${pct}%` } as CSSProperties;
   return (
-    <article className={`tools-card tools-group${open ? ' is-open' : ''}`}>
+    <article className={`tools-card tools-group${open ? ' is-open' : ''}${progress.next ? '' : ' is-done'}`}>
       <button
+        ref={buttonRef}
         type="button"
         className="tools-card-face tools-group-head"
         aria-expanded={open}
-        aria-controls={open && children ? dirId : undefined}
+        aria-controls={controls}
         onClick={onToggle}
       >
         <span className="tools-card-top">
@@ -55,13 +62,17 @@ export function ToolsSectionCard({ section, read, open, onToggle, children }: Ca
               <span className="tools-card-next-title">{progress.next.lead}</span>
             </>
           ) : (
-            <span className="tools-card-next-label">{COPY.toolsCardDone}</span>
+            <span className="tools-card-next-label tools-card-done">
+              <IconCheck size={12} />
+              {COPY.toolsCardDone}
+            </span>
           )}
         </span>
         <span className="tools-card-meta">
           <span className="tools-group-count tabular">{toolsGroupCount(progress.total)}</span>
           <span className="tools-card-progress tabular">{toolsSectionRead(progress.read, progress.total)}</span>
         </span>
+        <span className="tools-card-meter" style={meterStyle} aria-hidden="true" />
       </button>
       {open && children ? (
         <div id={dirId} className="tools-card-dir">
@@ -82,8 +93,14 @@ interface PanelProps {
 /** 网格模式展开的整行面板：板块头 + 双列讲次与子类目 */
 export function ToolsSectionPanel({ section, read, onClose, children }: PanelProps) {
   const progress = sectionProgress(section, read);
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      onClose();
+    }
+  };
   return (
-    <section id={`tools-detail-${section.id}`} className="tools-panel" aria-label={section.name}>
+    <section id={`tools-detail-${section.id}`} className="tools-panel" aria-label={section.name} onKeyDown={onKeyDown}>
       <header className="tools-panel-head">
         <span className="tools-panel-icon" aria-hidden="true">
           <PresetIcon icon={SECTION_ICONS[section.id] ?? '📘'} size={30} />

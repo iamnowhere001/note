@@ -107,6 +107,156 @@ test.describe('思维工具（原探索利用）', () => {
     expect(errors).toEqual([]);
   });
 
+  test('首页：网格原地展开不滚走卡片、窄栏标题完整、目录检索命中/空态/清空与全读完续读文案', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await page.evaluate(() => {
+      location.hash = '#/learn';
+    });
+    await expect(page.locator('.tools-overview')).toBeVisible();
+    const growthHead = page.locator('.tools-group-head').filter({ has: page.locator('.tools-card-name', { hasText: '成长战略' }) });
+
+    // 网格模式：面板紧跟被点卡片所在行之后，被点卡片仍在视口内，下一行被面板顺延
+    await growthHead.click();
+    await expect(growthHead).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.tools-panel')).toHaveCount(1);
+    await page.waitForTimeout(350);
+    const measure = () =>
+      page.evaluate(() => {
+        const card = [...document.querySelectorAll('.tools-card')].find((el) => el.textContent?.includes('成长战略'));
+        const row2 = [...document.querySelectorAll('.tools-card')][3];
+        const panel = document.querySelector('.tools-panel');
+        if (!card || !row2 || !panel) throw new Error('missing tools layout nodes');
+        const rect = (el: Element) => el.getBoundingClientRect();
+        return {
+          cardTop: rect(card).top,
+          cardBottom: rect(card).bottom,
+          panelTop: rect(panel).top,
+          panelBottom: rect(panel).bottom,
+          row2Top: rect(row2).top,
+          viewportHeight: window.innerHeight,
+        };
+      });
+    const wide = await measure();
+    expect(wide.panelTop).toBeGreaterThanOrEqual(wide.cardBottom - 1);
+    expect(wide.panelTop - wide.cardBottom).toBeLessThan(40);
+    expect(wide.row2Top).toBeGreaterThanOrEqual(wide.panelBottom - 1);
+    expect(wide.cardTop).toBeGreaterThanOrEqual(0);
+    expect(wide.cardBottom).toBeLessThanOrEqual(wide.viewportHeight);
+
+    // 中宽 800：面板仍原地展开，讲次行改为单列且标题不截断
+    await page.setViewportSize({ width: 800, height: 900 });
+    await page.waitForTimeout(300);
+    const mid = await measure();
+    expect(mid.panelTop).toBeGreaterThanOrEqual(mid.cardBottom - 1);
+    expect(mid.panelTop - mid.cardBottom).toBeLessThan(40);
+    expect(
+      await page.evaluate(
+        () => [...document.querySelectorAll('.tools-row-name')].filter((el) => el.scrollWidth > el.clientWidth + 1).length,
+      ),
+    ).toBe(0);
+
+    // 收起后焦点回到被点卡片
+    await page.locator('.tools-panel-close').click();
+    await expect(page.locator('.tools-panel')).toHaveCount(0);
+    await expect(growthHead).toBeFocused();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(200);
+
+    // 目录检索：命中高亮、空态、Esc 清空、Enter 打开首条
+    const search = page.locator('.tools-search-input');
+    await search.fill('贝叶斯');
+    await expect(page.locator('.tools-search-link')).toHaveCount(1);
+    await expect(page.locator('.tools-search-count')).toContainText('找到 1 个工具');
+    await expect(page.locator('.tools-search-link')).toHaveAttribute('href', '#/learn/025');
+    await expect(page.locator('.tools-search-link mark')).toHaveText('贝叶斯');
+    await search.fill('不存在的关键词xyz');
+    await expect(page.locator('.tools-search-empty')).toContainText(COPY.toolsSearchEmpty);
+    await page.locator('.tools-search-empty button').click();
+    await expect(search).toHaveValue('');
+    await expect(page.locator('.tools-grid.is-grid .tools-card')).toHaveCount(9);
+    await search.fill('杠杆');
+    await expect(page.locator('.tools-search-link').first()).toBeVisible();
+    await search.press('Escape');
+    await expect(search).toHaveValue('');
+    await expect(page.locator('.tools-grid.is-grid .tools-card')).toHaveCount(9);
+    await search.fill('贝叶斯');
+    await search.press('Enter');
+    await expect(page).toHaveURL(/#\/learn\/025$/);
+    await expect(page.locator('.tools-reader-title')).toContainText('贝叶斯先验');
+
+    // 全部 99 讲已读：续读变「从头再读」、卡片完成态、卷首/尾声已读印记
+    await page.evaluate(() => {
+      location.hash = '#/learn';
+    });
+    const ids = await page.evaluate(async () => {
+      const res = await fetch('/tools/catalog.json');
+      const catalog = (await res.json()) as {
+        sections: { tools: { id: string }[] }[];
+        bookends: { preface: { id: string }; epilogue: { id: string } };
+      };
+      return [
+        ...catalog.sections.flatMap((section) => section.tools.map((tool) => tool.id)),
+        catalog.bookends.preface.id,
+        catalog.bookends.epilogue.id,
+      ];
+    });
+    await page.evaluate((read) => {
+      localStorage.setItem('note.learn.progress', JSON.stringify({ read, practiced: [] }));
+    }, ids);
+    await page.reload();
+    await expect(page.locator('.tools-overview')).toBeVisible();
+    await expect(page.locator('.tools-home-stats')).toContainText('已读 99 / 99');
+    await expect(page.locator('.tools-continue-label')).toHaveText(COPY.toolsContinueRestart);
+    await expect(page.locator('.tools-card.is-done')).toHaveCount(9);
+    await expect(page.locator('.tools-group-bookend.is-read')).toHaveCount(2);
+    expect(errors).toEqual([]);
+  });
+
+  test('阅读页：滚动进度线、文末标记已读与顶部同步、返回首页恢复滚动位置', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await page.evaluate(() => {
+      location.hash = '#/learn';
+    });
+    await expect(page.locator('.tools-overview')).toBeVisible();
+    await page.locator('.tools-group-head').filter({ has: page.locator('.tools-card-name', { hasText: '成长战略' }) }).click();
+    const row = page.locator('.tools-row[href="#/learn/017"]');
+    await row.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(250);
+    const beforeY = await page.evaluate(() => window.scrollY);
+    await row.click();
+    await expect(page).toHaveURL(/#\/learn\/017$/);
+    await expect(page.locator('.tools-reader-title')).toHaveText('安全感');
+    await expect(page.locator('.learn-back')).toHaveText(COPY.toolsBackHome);
+
+    // 滚动后顶部进度线推进
+    await page.evaluate(() => window.scrollTo(0, 1800));
+    await page.waitForTimeout(350);
+    const scale = await page
+      .locator('.tools-reader-progress-fill')
+      .evaluate((el) => Number(/scaleX\(([^)]+)\)/.exec(el.style.transform)?.[1] ?? '0'));
+    expect(scale).toBeGreaterThan(0.15);
+    expect(scale).toBeLessThan(1);
+
+    // 文末「读完了，标记已读」与顶部开关同步
+    const endBtn = page.locator('.tools-read-end-btn');
+    await endBtn.scrollIntoViewIfNeeded();
+    await endBtn.click();
+    await expect(endBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.learn-read-toggle')).toHaveAttribute('aria-pressed', 'true');
+
+    // 返回首页：回到打开前滚动位置，原板块面板仍在、对应讲次已读
+    await page.locator('.learn-back').click();
+    await expect(page).toHaveURL(/#\/learn$/);
+    await expect(row).toBeVisible();
+    await expect(row).toHaveClass(/is-read/);
+    await expect
+      .poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - beforeY))
+      .toBeLessThanOrEqual(4);
+    expect(errors).toEqual([]);
+  });
+
   test('阅读页：正文只留文本（无配图）、上一讲/下一讲、已读进度、桥接与写笔记（思维工具标签）', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
@@ -223,8 +373,13 @@ test.describe('思维工具（原探索利用）', () => {
     await expect(page.locator('.tools-reader .docs-image-el')).toHaveCount(0);
     await expect(page.locator('.tools-reader .docs-body')).not.toContainText('问答与留言');
     await expect(page.locator('.tools-reader .docs-body')).not.toContainText('核心洞见');
+    // 从地基进入：返回文案为「返回地基」，读后回原地基定位并显示已读印记
+    await expect(page.locator('.learn-back')).toHaveText(COPY.toolsBackFoundation);
+    await page.locator('.learn-read-toggle').click();
     await page.locator('.learn-back').click();
-    await expect(page).toHaveURL(/#\/learn$/);
+    await expect(page).toHaveURL(/#\/learn\/diji\/006$/);
+    await expect(page.locator('.fd-title')).toHaveText(COPY.foundationTitle);
+    await expect(page.locator('#fd-stone-006 .fd-read-mark')).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -269,6 +424,12 @@ test.describe('思维工具（原探索利用）', () => {
     await expect(page.locator('.tools-reader-title')).toHaveText('安全感');
     await expect(page.locator('.tools-reader .docs-image-el')).toHaveCount(0);
     await expect(page.locator('.tools-reader .docs-body')).not.toContainText('问答与留言');
+    // 从脉络页进入：返回文案为「返回板块脉络」，读后回原脉络定位并显示已读印记
+    await expect(page.locator('.learn-back')).toHaveText(COPY.toolsBackAtlas);
+    await page.locator('.learn-read-toggle').click();
+    await page.locator('.learn-back').click();
+    await expect(page).toHaveURL(/#\/learn\/deep\/growth\/017$/);
+    await expect(page.locator('#sa-card-017 .fd-read-mark')).toBeVisible();
 
     // 深链定位：直接进 #/learn/deep/decision/028，「非遍历性」默认展开，去读原文进入 028
     await page.evaluate(() => {
@@ -455,6 +616,13 @@ test.describe('思维工具（原探索利用）', () => {
     await expect(page.locator('.tools-overview')).toBeVisible();
     await page.waitForTimeout(300);
     expect((await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+
+    // 搜索结果态再检查一次
+    await page.locator('.tools-search-input').fill('贝叶斯');
+    await expect(page.locator('.tools-search-link')).toHaveCount(1);
+    await page.waitForTimeout(200);
+    expect((await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    await page.locator('.tools-search-input').fill('');
 
     // 展开一个板块面板后再检查一次
     await page.locator('.tools-group-head').filter({ has: page.locator('.tools-card-name', { hasText: '基本世界观' }) }).click();

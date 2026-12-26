@@ -1,7 +1,8 @@
-/** 思维工具首页（M97-01，对齐知识库总览）：画布页头 + 书签式续读 + 卷首/尾声紧凑条 +
- *  「全部板块 9」网格/列表切换 + 三列板块卡片（网格在网格下展开整行面板，列表在行下原地展开）。 */
-import { useEffect, useState } from 'react';
-import { COPY, learnMinutes, toolsStats } from '../../design/copy.ts';
+/** 思维工具首页（M97-01，对齐知识库总览；M108-01 原地展开 + 目录检索）：
+ *  画布页头 + 书签式续读 + 卷首/尾声紧凑条 + 「全部板块 9」搜索/视图切换 +
+ *  三列板块卡片（网格按当前列数分行，面板紧随被点卡片所在行、整行铺开；列表与窄屏在卡片内原地展开）。 */
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { COPY } from '../../design/copy.ts';
 import type { LearnProgress } from '../../domain/learn/progress.ts';
 import {
   readToolsCollapsed,
@@ -10,13 +11,14 @@ import {
   writeToolsViewMode,
   type ToolsViewMode,
 } from '../../domain/tools/prefs.ts';
+import { searchTools } from '../../domain/tools/search.ts';
 import { sectionAtlasOf, sectionAtlasHash } from '../../domain/tools/sectionAtlas.ts';
-import { epilogueRef, nextToolToRead, prefaceRef, toolReadCount, toolTotals } from '../../domain/tools/tools.ts';
+import { nextToolToRead, toolReadCount, toolTotals } from '../../domain/tools/tools.ts';
 import type { ToolsCatalog, ToolSection } from '../../domain/tools/types.ts';
-import { IconArrowRight, IconBook, IconInfo, IconShuffle } from '../icons/Icon.tsx';
 import { IconGridView, IconListView } from '../icons/IconDocs.tsx';
-import { PresetIcon } from '../ui/PresetIcon.tsx';
 import { DeepSubcategory, FoundationSubcategory, NineSubcategory, SubcatToggle, ToolRow } from './ToolsSubcats.tsx';
+import { ToolsBookends, ToolsContinueBar, ToolsHomeHeader } from './ToolsHomeIntro.tsx';
+import { ToolsSearchBox, ToolsSearchResults } from './ToolsSearch.tsx';
 import { ToolsSectionCard, ToolsSectionPanel } from './ToolsSectionCard.tsx';
 
 interface Props {
@@ -28,6 +30,27 @@ interface Props {
   onOpenFoundation: (focus?: string) => void;
   onOpenAtlas: (sectionId: string, focus?: string) => void;
   onRandom: () => void;
+  /** 从阅读页返回首页时恢复上次滚动位置（M108-01） */
+  restoreScroll?: number | null;
+  onScrollRestored?: () => void;
+}
+
+interface Layout {
+  narrow: boolean;
+  twoCol: boolean;
+}
+
+const NARROW_QUERY = '(max-width: 40em)';
+const TWO_COL_QUERY = '(max-width: 60em)';
+
+function readLayout(): Layout {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return { narrow: false, twoCol: false };
+  }
+  return {
+    narrow: window.matchMedia(NARROW_QUERY).matches,
+    twoCol: window.matchMedia(TWO_COL_QUERY).matches,
+  };
 }
 
 export function ToolsHome({
@@ -39,17 +62,14 @@ export function ToolsHome({
   onOpenFoundation,
   onOpenAtlas,
   onRandom,
+  restoreScroll,
+  onScrollRestored,
 }: Props) {
   const totals = toolTotals(catalog);
   const readCount = toolReadCount(catalog, progress.read);
+  const allRead = totals.tools > 0 && readCount >= totals.tools;
   const next = nextToolToRead(catalog, progress.read);
-  const [infoOpen, setInfoOpen] = useState(false);
-  const [narrow, setNarrow] = useState(
-    () =>
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(max-width: 40em)').matches,
-  );
+  const [layout, setLayout] = useState<Layout>(() => readLayout());
   const [viewMode, setViewMode] = useState<ToolsViewMode>(() => readToolsViewMode());
   const [expanded, setExpanded] = useState<Set<string>>(() => {
     const collapsed = readToolsCollapsed();
@@ -57,35 +77,64 @@ export function ToolsHome({
     const closed = new Set(collapsed);
     return new Set(catalog.sections.filter((section) => !closed.has(section.id)).map((section) => section.id));
   });
-  const [scrollTarget, setScrollTarget] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
   const [nineOpen, setNineOpen] = useState(true);
   const [foundationOpen, setFoundationOpen] = useState(true);
   const [deepOpen, setDeepOpen] = useState<Set<string>>(() => new Set());
+  const cardRefs = useRef(new Map<string, HTMLButtonElement>());
+  const scrollTargetRef = useRef<string | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!scrollTarget) return;
-    const el = document.getElementById(`tools-detail-${scrollTarget}`);
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    if (rect.top > window.innerHeight * 0.72 || rect.bottom < 0) el.scrollIntoView({ block: 'nearest' });
-    setScrollTarget(null);
-  }, [scrollTarget]);
+  const hits = useMemo(() => searchTools(catalog, query), [catalog, query]);
+  const searching = query.trim().length > 0;
+
+  // 窄屏单列 / 列表模式：卡片内原地展开；网格模式：面板紧随被点卡片所在行
+  const inlineExpand = viewMode === 'list' || layout.narrow;
+  const columns = layout.narrow ? 1 : layout.twoCol ? 2 : 3;
+  const rows = useMemo(() => {
+    if (inlineExpand) return [];
+    const out: ToolSection[][] = [];
+    for (let i = 0; i < catalog.sections.length; i += columns) out.push(catalog.sections.slice(i, i + columns));
+    return out;
+  }, [catalog.sections, columns, inlineExpand]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia('(max-width: 40em)');
-    const onChange = () => setNarrow(mq.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
+    const mqNarrow = window.matchMedia(NARROW_QUERY);
+    const mqTwo = window.matchMedia(TWO_COL_QUERY);
+    const onChange = () => setLayout(readLayout());
+    mqNarrow.addEventListener('change', onChange);
+    mqTwo.addEventListener('change', onChange);
+    return () => {
+      mqNarrow.removeEventListener('change', onChange);
+      mqTwo.removeEventListener('change', onChange);
+    };
   }, []);
 
-  // 窄屏单列时网格卡片与列表一样在卡片下方原地展开，不把面板甩到九张卡片之后
-  const inlineExpand = viewMode === 'list' || narrow;
+  // 展开面板后只在面板头掉到视口下方时才轻移，不再把刚点的卡片滚出视口
+  useEffect(() => {
+    const id = scrollTargetRef.current;
+    if (!id) return;
+    scrollTargetRef.current = null;
+    const el = document.getElementById(`tools-detail-${id}`);
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.top > window.innerHeight * 0.62) {
+      const reduce =
+        typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollBy({ top: rect.top - window.innerHeight * 0.22, behavior: reduce ? 'auto' : 'smooth' });
+    }
+  }, [expanded]);
 
   useEffect(() => {
-    // 切到视图模式或收起面板时清掉待滚动目标，避免下一帧误滚
-    if (inlineExpand) setScrollTarget(null);
-  }, [inlineExpand]);
+    if (restoreScroll === null || restoreScroll === undefined) return;
+    const y = restoreScroll;
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo(0, y);
+      onScrollRestored?.();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [restoreScroll, onScrollRestored]);
 
   const persistCollapsed = (open: Set<string>) => {
     const ids = catalog.sections.map((section) => section.id).filter((id) => !open.has(id));
@@ -99,15 +148,38 @@ export function ToolsHome({
     } else {
       if (!inlineExpand) nextSet.clear();
       nextSet.add(id);
-      if (!inlineExpand) setScrollTarget(id);
+      if (!inlineExpand) scrollTargetRef.current = id;
     }
     persistCollapsed(nextSet);
     setExpanded(nextSet);
   };
 
+  const closeFromPanel = (id: string) => {
+    toggle(id);
+    requestAnimationFrame(() => cardRefs.current.get(id)?.focus({ preventScroll: true }));
+  };
+
   const switchMode = (mode: ToolsViewMode) => {
     setViewMode(mode);
     writeToolsViewMode(mode);
+  };
+
+  const clearSearch = () => {
+    setQuery('');
+    searchInputRef.current?.focus();
+  };
+
+  const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === 'Escape' && query.length > 0) {
+      event.preventDefault();
+      setQuery('');
+      return;
+    }
+    if (event.key === 'Enter' && hits.length > 0) {
+      event.preventDefault();
+      onOpenTool(hits[0]!.ref.id);
+    }
   };
 
   const toggleDeep = (sectionId: string) => {
@@ -182,97 +254,33 @@ export function ToolsHome({
     );
   };
 
-  const preface = prefaceRef(catalog);
-  const epilogue = epilogueRef(catalog);
-  const nextHref = `#/learn/${encodeURIComponent(next.id)}`;
-  const openSections = catalog.sections.filter((section) => expanded.has(section.id));
-
-  const bookend = (ref: typeof preface, tag: string, icon: string) => (
-    <a
-      href={`#/learn/${encodeURIComponent(ref.id)}`}
-      className="tools-bookend tools-group tools-group-bookend"
-      onClick={(e) => {
-        e.preventDefault();
-        onOpenTool(ref.id);
-      }}
-    >
-      <PresetIcon icon={icon} size={24} />
-      <span className="tools-bookend-tag">{tag}</span>
-      <span className="tools-bookend-title">{ref.title}</span>
-      <span className="tools-bookend-meta tabular">{learnMinutes(ref.minutes)}</span>
-    </a>
-  );
+  const renderCard = (section: ToolSection) => {
+    const open = expanded.has(section.id);
+    return (
+      <ToolsSectionCard
+        key={section.id}
+        section={section}
+        read={progress.read}
+        open={open}
+        onToggle={() => toggle(section.id)}
+        panelId={inlineExpand ? undefined : `tools-detail-${section.id}`}
+        buttonRef={(el) => {
+          if (el) cardRefs.current.set(section.id, el);
+          else cardRefs.current.delete(section.id);
+        }}
+      >
+        {inlineExpand ? renderSectionRows(section) : undefined}
+      </ToolsSectionCard>
+    );
+  };
 
   return (
     <div className="learn-page tools-page tools-overview">
-      <header className="tools-overview-head">
-        <div className="tools-overview-heading">
-          <h1 className="tools-home-title">{COPY.toolsTitle}</h1>
-          <span
-            className="tools-stats-wrap"
-            onBlur={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setInfoOpen(false);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape' && infoOpen) {
-                e.preventDefault();
-                setInfoOpen(false);
-              }
-            }}
-          >
-            <p className="tools-home-stats tabular">{toolsStats(totals.sections, totals.tools, readCount)}</p>
-            <button
-              type="button"
-              className="tools-info-btn"
-              aria-label={COPY.toolsStatsInfoLabel}
-              aria-expanded={infoOpen}
-              aria-describedby={infoOpen ? 'tools-stats-info' : undefined}
-              onClick={() => setInfoOpen((v) => !v)}
-            >
-              <IconInfo size={13} />
-            </button>
-            {infoOpen ? (
-              <span role="tooltip" id="tools-stats-info" className="tools-info-pop">
-                {COPY.toolsStatsInfo}
-              </span>
-            ) : null}
-          </span>
-        </div>
-        <div className="tools-home-actions">
-          <button type="button" className="btn btn-primary btn-sm" onClick={onRandom}>
-            <IconShuffle size={14} />
-            {COPY.toolsRandom}
-          </button>
-        </div>
-      </header>
+      <ToolsHomeHeader sections={totals.sections} tools={totals.tools} readCount={readCount} onRandom={onRandom} />
 
-      <a
-        className="tools-continue"
-        href={nextHref}
-        onClick={(e) => {
-          e.preventDefault();
-          onOpenTool(next.id);
-        }}
-      >
-        <span className="tools-continue-icon" aria-hidden="true">
-          <IconBook size={17} />
-        </span>
-        <span className="tools-continue-body">
-          <span className="tools-continue-label">{COPY.toolsContinue}</span>
-          <span className="tools-continue-title">{next.title}</span>
-        </span>
-        <span className="tools-continue-side">
-          <span className="tools-continue-section">
-            {next.sectionOrdinal} {next.sectionName}
-          </span>
-          <IconArrowRight size={14} className="tools-continue-arrow" />
-        </span>
-      </a>
+      <ToolsContinueBar next={next} allRead={allRead} onOpen={onOpenTool} />
 
-      <nav className="tools-bookends" aria-label={COPY.toolsBookendsAria}>
-        {bookend(preface, COPY.toolsPrefaceTag, '📖')}
-        {bookend(epilogue, COPY.toolsEpilogueTag, '🔖')}
-      </nav>
+      <ToolsBookends catalog={catalog} read={progress.read} onOpenTool={onOpenTool} />
 
       <section className="tools-dir" aria-label={COPY.toolsSectionAria}>
         <div className="tools-section-head">
@@ -282,61 +290,61 @@ export function ToolsHome({
               {totals.sections}
             </span>
           </div>
-          <div className="tools-view-toggle" role="group" aria-label={COPY.toolsViewToggleLabel}>
-            <button
-              type="button"
-              className={`tools-view-btn${viewMode === 'grid' ? ' is-active' : ''}`}
-              aria-label={COPY.toolsViewGrid}
-              title={COPY.toolsViewGrid}
-              aria-pressed={viewMode === 'grid'}
-              onClick={() => switchMode('grid')}
-            >
-              <IconGridView size={15} />
-            </button>
-            <button
-              type="button"
-              className={`tools-view-btn${viewMode === 'list' ? ' is-active' : ''}`}
-              aria-label={COPY.toolsViewList}
-              title={COPY.toolsViewList}
-              aria-pressed={viewMode === 'list'}
-              onClick={() => switchMode('list')}
-            >
-              <IconListView size={15} />
-            </button>
+          <div className="tools-section-tools">
+            <ToolsSearchBox value={query} onChange={setQuery} onKeyDown={onSearchKeyDown} inputRef={searchInputRef} />
+            {searching ? null : (
+              <div className="tools-view-toggle" role="group" aria-label={COPY.toolsViewToggleLabel}>
+                <button
+                  type="button"
+                  className={`tools-view-btn${viewMode === 'grid' ? ' is-active' : ''}`}
+                  aria-label={COPY.toolsViewGrid}
+                  title={COPY.toolsViewGrid}
+                  aria-pressed={viewMode === 'grid'}
+                  onClick={() => switchMode('grid')}
+                >
+                  <IconGridView size={15} />
+                </button>
+                <button
+                  type="button"
+                  className={`tools-view-btn${viewMode === 'list' ? ' is-active' : ''}`}
+                  aria-label={COPY.toolsViewList}
+                  title={COPY.toolsViewList}
+                  aria-pressed={viewMode === 'list'}
+                  onClick={() => switchMode('list')}
+                >
+                  <IconListView size={15} />
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
-        <div className={`tools-grid is-${viewMode}`}>
-          {catalog.sections.map((section) => {
-            const open = expanded.has(section.id);
-            return (
-              <ToolsSectionCard
-                key={section.id}
-                section={section}
-                read={progress.read}
-                open={open}
-                onToggle={() => toggle(section.id)}
-              >
-                {inlineExpand ? renderSectionRows(section) : undefined}
-              </ToolsSectionCard>
-            );
-          })}
-        </div>
-
-        {!inlineExpand && openSections.length > 0 ? (
-          <div className="tools-details">
-            {openSections.map((section) => (
-              <ToolsSectionPanel
-                key={section.id}
-                section={section}
-                read={progress.read}
-                onClose={() => toggle(section.id)}
-              >
-                {renderSectionRows(section)}
-              </ToolsSectionPanel>
-            ))}
+        {searching ? (
+          <ToolsSearchResults hits={hits} read={progress.read} onOpenTool={onOpenTool} onClear={clearSearch} />
+        ) : (
+          <div className={`tools-grid is-${viewMode}`}>
+            {inlineExpand
+              ? catalog.sections.map((section) => renderCard(section))
+              : rows.map((row) => {
+                  const openHere = row.filter((section) => expanded.has(section.id));
+                  return (
+                    <Fragment key={`row-${row[0]!.id}`}>
+                      {row.map((section) => renderCard(section))}
+                      {openHere.map((section) => (
+                        <ToolsSectionPanel
+                          key={section.id}
+                          section={section}
+                          read={progress.read}
+                          onClose={() => closeFromPanel(section.id)}
+                        >
+                          {renderSectionRows(section)}
+                        </ToolsSectionPanel>
+                      ))}
+                    </Fragment>
+                  );
+                })}
           </div>
-        ) : null}
+        )}
       </section>
     </div>
   );

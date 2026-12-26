@@ -63,7 +63,9 @@ export const LEARN_COPY = {
   toolsStatsInfoLabel: '收录范围与统计口径',
   toolsStatsInfo: '收录《现代思维工具 100 讲》九大板块全部 99 讲，另有发刊词与尾声。已读按本机标记统计，不参与同步。',
   toolsContinue: '继续阅读',
+  toolsContinueRestart: '从头再读',
   toolsRandom: '随机一个',
+  toolsRandomAria: '从没读过的讲次里随机抽一篇',
   toolsSectionAria: '思维工具板块目录',
   toolsAllSections: '全部板块',
   toolsViewToggleLabel: '视图切换',
@@ -72,6 +74,11 @@ export const LEARN_COPY = {
   toolsCardNext: '下一讲',
   toolsCardDone: '已读完',
   toolsCollapse: '收起',
+  toolsSearchLabel: '搜索思维工具',
+  toolsSearchPlaceholder: '搜索标题或关键词',
+  toolsSearchClear: '清空搜索',
+  toolsSearchResultsLabel: '搜索结果',
+  toolsSearchEmpty: '没有找到相关工具，换个关键词试试。',
   toolsBookendsAria: '卷首与尾声',
   toolsNineTag: '子类目',
   toolsNineTitle: '学习 · 九讲',
@@ -88,6 +95,9 @@ export const LEARN_COPY = {
   toolsRetry: '再试一次',
   toolsNotFound: '没有找到这一篇。',
   toolsBackHome: '回到思维工具',
+  toolsBackFoundation: '返回地基',
+  toolsBackAtlas: '返回板块脉络',
+  toolsReadEnd: '读完了，标记已读',
   toolsPrev: '上一篇',
   toolsNext: '下一篇',
   toolsFinish: '读完，回到思维工具',
@@ -210,6 +220,11 @@ export function learnCheckInsight(
 /** 首页统计行：`9 个板块 · 99 个工具 · 已读 3 / 99` */
 export function toolsStats(sections: number, tools: number, read: number): string {
   return `${sections} 个板块 · ${tools} 个工具 · 已读 ${read} / ${tools}`;
+}
+
+/** 首页搜索结果计数：`找到 3 个工具` */
+export function toolsSearchCount(count: number): string {
+  return `找到 ${count} 个工具`;
 }
 
 /** 板块分组数量标签：`6 个工具` */

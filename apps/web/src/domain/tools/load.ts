@@ -4,10 +4,17 @@ import type { RelatedDoc, SectionContent, ToolDoc, ToolMeta, ToolRef, ToolsCatal
 import { locateTool } from './tools.ts';
 
 const cache = new Map<string, Promise<unknown>>();
+const resolved = new Map<string, unknown>();
 
 /** 测试或切换环境时清空内存缓存 */
 export function clearToolsCache(): void {
   cache.clear();
+  resolved.clear();
+}
+
+/** 已解析的目录（同步读）：从阅读页回到首页时首帧即可渲染，不再闪「正在翻开…」 */
+export function peekToolsCatalog(): ToolsCatalog | null {
+  return (resolved.get('catalog.json') as ToolsCatalog | undefined) ?? null;
 }
 
 function contentUrl(relative: string): string {
@@ -23,8 +30,13 @@ function fetchJson<T>(relative: string): Promise<T> {
       if (!res.ok) throw new Error(`tools ${relative}: ${res.status}`);
       return res.json() as Promise<T>;
     })
+    .then((value) => {
+      resolved.set(relative, value);
+      return value;
+    })
     .catch((error: unknown) => {
       cache.delete(relative);
+      resolved.delete(relative);
       throw error;
     });
   cache.set(relative, pending);

@@ -17,6 +17,8 @@ interface Props {
   onMarkRead: (id: string) => void;
   onOpenTool: (id: string) => void;
   onBack: () => void;
+  /** 返回按钮文案：来自地基 / 板块脉络页时为「返回地基 / 返回板块脉络」（M108-01） */
+  backLabel?: string;
   onLocate: (id: string) => void;
   onCreate: (content: string) => void;
   onGoHome: () => void;
@@ -37,6 +39,7 @@ export function ToolReaderRoute({
   onMarkRead,
   onOpenTool,
   onBack,
+  backLabel,
   onLocate,
   onCreate,
   onGoHome,
@@ -77,6 +80,7 @@ export function ToolReaderRoute({
           onMarkRead={() => onMarkRead(id)}
           onOpenTool={onOpenTool}
           onBack={doc.parent ? () => onOpenTool(doc.parent!.id) : onBack}
+          backLabel={backLabel}
           onLocate={onLocate}
           onCreate={onCreate}
           onGoHome={onGoHome}

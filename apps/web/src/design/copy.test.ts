@@ -44,6 +44,7 @@ import {
   toolsRelatedBack,
   toolsSectionRead,
   toolsStats,
+  toolsSearchCount,
   toolsWriteHint,
   updateBytesLabel,
   updateDownloadingBadge,
@@ -632,6 +633,11 @@ describe('学习模块文案模板', () => {
     expect(toolsGroupCount(6)).toBe('6 个工具');
     expect(toolsSectionRead(1, 6)).toBe('已读 1 / 6');
     expect(COPY.toolsContinue).toBe('继续阅读');
+    expect(COPY.toolsContinueRestart).toBe('从头再读');
+    expect(toolsSearchCount(3)).toBe('找到 3 个工具');
+    expect(COPY.toolsSearchEmpty.length).toBeGreaterThan(0);
+    expect(COPY.toolsBackFoundation).toBe('返回地基');
+    expect(COPY.toolsBackAtlas).toBe('返回板块脉络');
     expect(COPY.toolsAllSections).toBe('全部板块');
     expect(COPY.toolsCardNext).toBe('下一讲');
     expect(COPY.toolsCardDone).toBe('已读完');

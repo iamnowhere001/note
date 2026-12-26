@@ -1,4 +1,6 @@
-/** 思维工具阅读页：讲次头 + Markdown 正文（复用文档阅读器）+ 延伸阅读 + 回到你的笔记 + 上一篇/下一篇。 */
+/** 思维工具阅读页：讲次头 + Markdown 正文（复用文档阅读器）+ 延伸阅读 + 回到你的笔记 + 上一篇/下一篇。
+ *  M108-01：顶部阅读进度线、文末「读完了，标记已读」、回顶按钮与来源返回文案。 */
+import { useEffect, useState } from 'react';
 import { Markdown } from '../docs/Markdown.tsx';
 import '../../styles/docs.css';
 import {
@@ -13,6 +15,7 @@ import { toolNeighbors, toolTag } from '../../domain/tools/tools.ts';
 import type { ToolsCatalog } from '../../domain/tools/types.ts';
 import type { NoteView } from '../../domain/notes/view.ts';
 import { IconArrowLeft, IconCheck } from '../icons/Icon.tsx';
+import { BackTop } from '../shell/BackTop.tsx';
 import { ToolBridge } from './ToolBridge.tsx';
 
 interface Props {
@@ -25,6 +28,7 @@ interface Props {
   onMarkRead: () => void;
   onOpenTool: (id: string) => void;
   onBack: () => void;
+  backLabel?: string;
   onLocate: (id: string) => void;
   onCreate: (content: string) => void;
   onGoHome: () => void;
@@ -40,6 +44,7 @@ export function ToolPage({
   onMarkRead,
   onOpenTool,
   onBack,
+  backLabel,
   onLocate,
   onCreate,
   onGoHome,
@@ -55,13 +60,39 @@ export function ToolPage({
   const metaLine = effectiveRef ? toolDocMeta(effectiveRef.minutes, effectiveRef.chars) : '';
   const tag = effectiveRef ? toolTag(effectiveRef) : COPY.toolsTagDefault;
   const draftKey = parent ? `r-${doc.title}` : (ref?.id ?? doc.title);
+  const backText = parent ? toolsRelatedBack(parent.lead) : (backLabel ?? COPY.toolsBackHome);
+  const [readPct, setReadPct] = useState(0);
+
+  useEffect(() => {
+    let raf = 0;
+    const sync = () => {
+      raf = 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      setReadPct(Math.round(ratio * 100));
+    };
+    const onScroll = () => {
+      if (raf === 0) raf = window.requestAnimationFrame(sync);
+    };
+    sync();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      if (raf !== 0) window.cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
 
   return (
     <article className="learn-page tools-page tools-reader-page" aria-labelledby="tool-page-title">
+      <div className="tools-reader-progress" aria-hidden="true">
+        <span className="tools-reader-progress-fill" style={{ transform: `scaleX(${readPct / 100})` }} />
+      </div>
       <div className="learn-lesson-top">
         <button type="button" className="btn-text btn-sm learn-back" onClick={onBack}>
           <IconArrowLeft size={14} />
-          {parent ? toolsRelatedBack(parent.lead) : COPY.toolsBackHome}
+          {backText}
         </button>
         {ref ? (
           <button type="button" className={`learn-read-toggle${read ? ' is-read' : ''}`} aria-pressed={read} onClick={onToggleRead}>
@@ -83,6 +114,20 @@ export function ToolPage({
       <div className="tools-reader">
         <Markdown content={doc.md} />
       </div>
+
+      {ref ? (
+        <div className="tools-read-end">
+          <button
+            type="button"
+            className={`tools-read-end-btn${read ? ' is-read' : ''}`}
+            aria-pressed={read}
+            onClick={onToggleRead}
+          >
+            {read ? <IconCheck size={13} /> : null}
+            {read ? COPY.learnReadDone : COPY.toolsReadEnd}
+          </button>
+        </div>
+      ) : null}
 
       {doc.related.length > 0 ? (
         <section className="tools-related" aria-labelledby="tool-related-title">
@@ -163,10 +208,11 @@ export function ToolPage({
         <footer className="learn-pager">
           <span className="learn-pager-spacer" aria-hidden="true" />
           <button type="button" className="learn-pager-btn is-next" onClick={onBack}>
-            <span className="learn-pager-title">{parent ? toolsRelatedBack(parent.lead) : COPY.toolsBackHome}</span>
+            <span className="learn-pager-title">{backText}</span>
           </button>
         </footer>
       )}
+      <BackTop />
     </article>
   );
 }

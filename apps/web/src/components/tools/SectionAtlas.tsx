@@ -11,12 +11,15 @@ import {
 } from '../../design/copy.ts';
 import { foundationStone } from '../../domain/tools/foundation.ts';
 import { sectionAtlasOf, type AtlasTool, type SectionAtlas } from '../../domain/tools/sectionAtlas.ts';
-import { IconArrowLeft, IconChevron } from '../icons/Icon.tsx';
+import { IconArrowLeft, IconCheck, IconChevron } from '../icons/Icon.tsx';
+import { BackTop } from '../shell/BackTop.tsx';
 
 interface Props {
   sectionId: string;
   /** 从路由带入并展开的讲次 id（如 '009'）；null 表示全部收起 */
   focus: string | null;
+  /** 已读讲次（与首页 / 阅读页共用本机进度，M108-01 联动已读标记） */
+  read: readonly string[];
   onOpenTool: (id: string) => void;
   onOpenFoundation: (stoneId: string) => void;
   onOpenSection: (sectionId: string, focus?: string) => void;
@@ -29,7 +32,7 @@ function prefersReducedMotion(): boolean {
     : false;
 }
 
-export function SectionAtlas({ sectionId, focus, onOpenTool, onOpenFoundation, onOpenSection, onBack }: Props) {
+export function SectionAtlas({ sectionId, focus, read, onOpenTool, onOpenFoundation, onOpenSection, onBack }: Props) {
   const atlas = sectionAtlasOf(sectionId);
   const [expanded, setExpanded] = useState<string | null>(focus);
   const cardEls = useRef(new Map<string, HTMLElement>());
@@ -87,7 +90,7 @@ export function SectionAtlas({ sectionId, focus, onOpenTool, onOpenFoundation, o
           </blockquote>
         </header>
 
-        <Skeleton atlas={atlas} onPick={openToolCard} />
+        <Skeleton atlas={atlas} read={read} onPick={openToolCard} />
         <p className="fd-blueprint-caption">{COPY.sectionDeepSkeletonCaption}</p>
 
         <div className="sa-reading" aria-label={COPY.sectionDeepReadingLabel}>
@@ -106,6 +109,7 @@ export function SectionAtlas({ sectionId, focus, onOpenTool, onOpenFoundation, o
                     key={tool.toolId}
                     tool={tool}
                     open={expanded === tool.toolId}
+                    done={read.includes(tool.toolId)}
                     onToggle={() => setExpanded((current) => (current === tool.toolId ? null : tool.toolId))}
                     onOpenTool={onOpenTool}
                     register={(el) => {
@@ -183,11 +187,20 @@ export function SectionAtlas({ sectionId, focus, onOpenTool, onOpenFoundation, o
           <p className="fd-close">{atlas.close}</p>
         </section>
       </article>
+      <BackTop />
     </div>
   );
 }
 
-function Skeleton({ atlas, onPick }: { atlas: SectionAtlas; onPick: (toolId: string) => void }) {
+function Skeleton({
+  atlas,
+  read,
+  onPick,
+}: {
+  atlas: SectionAtlas;
+  read: readonly string[];
+  onPick: (toolId: string) => void;
+}) {
   const byId = new Map(atlas.tools.map((tool) => [tool.toolId, tool]));
   return (
     <section className="fd-blueprint sa-skeleton" aria-label={COPY.sectionDeepSkeletonLabel}>
@@ -212,6 +225,12 @@ function Skeleton({ atlas, onPick }: { atlas: SectionAtlas; onPick: (toolId: str
                   <button key={toolId} type="button" className="sa-chip" onClick={() => onPick(toolId)}>
                     <span className="sa-chip-no tabular">{tool.toolId}</span>
                     <span className="sa-chip-name">{tool.name}</span>
+                    {read.includes(toolId) ? (
+                      <span className="sa-chip-check">
+                        <IconCheck size={10} />
+                        <span className="sr-only">{COPY.learnReadDone}</span>
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}
@@ -226,12 +245,13 @@ function Skeleton({ atlas, onPick }: { atlas: SectionAtlas; onPick: (toolId: str
 interface CardProps {
   tool: AtlasTool;
   open: boolean;
+  done: boolean;
   onToggle: () => void;
   onOpenTool: (id: string) => void;
   register: (el: HTMLElement | null) => void;
 }
 
-function ToolCard({ tool, open, onToggle, onOpenTool, register }: CardProps) {
+function ToolCard({ tool, open, done, onToggle, onOpenTool, register }: CardProps) {
   const bodyId = `sa-body-${tool.toolId}`;
   return (
     <article id={`sa-card-${tool.toolId}`} ref={register} className={`fd-stone sa-card${open ? ' is-open' : ''}`}>
@@ -246,6 +266,12 @@ function ToolCard({ tool, open, onToggle, onOpenTool, register }: CardProps) {
           <span className="fd-stone-no tabular">{tool.toolId}</span>
           <span className="fd-stone-name">{tool.name}</span>
           <span className="fd-stone-role">{tool.role}</span>
+          {done ? (
+            <span className="fd-read-mark">
+              <IconCheck size={11} />
+              <span className="sr-only">{COPY.learnReadDone}</span>
+            </span>
+          ) : null}
           <IconChevron size={14} className={`fd-stone-chevron${open ? ' is-open' : ''}`} />
         </span>
         <span className="fd-stone-line">{tool.oneLine}</span>
