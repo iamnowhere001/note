@@ -1,0 +1,179 @@
+/** 文档要点·旁注抽屉（M104-07）：文档页「⋯」→「用大模型提炼要点」；桌面右侧、移动端底部半屏。
+ *  - 只在 doc.digest 就绪时渲染；点击即读本机缓存（note.doc.ai.v1.*.digest），未命中按「首次发送预览 → 发送」自动请求；
+ *  - 只读：不写文档、不改正文；3–5 条要点按列表展示（非 JSON）；沉默 / 失败行内呈现，不弹 Toast。 */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { requestDocDigest } from '../../../api/llm.ts';
+import { DOC_AI_COPY, DOC_DIGEST_COPY } from '../../../design/docAiCopy.ts';
+import { llmErrorText, llmProviderPreset } from '../../../design/llmCopy.ts';
+import type { LlmConfig } from '../../../domain/ai/llmConfig.ts';
+import {
+  buildDocDigestPrompt,
+  docDigestNoticeSeen,
+  docDigestSendChars,
+  readDocDigest,
+  type DocDigestInput,
+  type DocDigestValue,
+} from '../../../domain/docs/ai/digest.ts';
+import { markDocAskNoticeSeen } from '../../../domain/docs/ai/selectionAsk.ts';
+import { readActiveLlmConfig } from '../../../domain/prefs/llmPrefs.ts';
+import { useLlmTaskReady } from '../../../hooks/useLlm.ts';
+import { IconSparkles } from '../../icons/Icon.tsx';
+
+interface Props {
+  docId: string;
+  title: string;
+  content: string;
+  onClose: () => void;
+}
+
+export function DocDigestDrawer({ docId, title, content, onClose }: Props) {
+  const ready = useLlmTaskReady('doc.digest');
+  const input = useMemo<DocDigestInput>(() => ({ docId, title, content }), [docId, title, content]);
+  const empty = content.trim().length === 0;
+  const [value, setValue] = useState<DocDigestValue | null>(() => (empty ? null : readDocDigest(input)));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [silenced, setSilenced] = useState(false);
+  const [notice, setNotice] = useState<LlmConfig | null>(null);
+  const seq = useRef(0);
+  const started = useRef(false);
+
+  // 关闭：丢弃在途结果并通知父级卸载
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      seq.current += 1;
+    };
+  }, [onClose]);
+
+  const run = useCallback(
+    async (config: LlmConfig) => {
+      const my = (seq.current += 1);
+      setBusy(true);
+      setError(null);
+      setSilenced(false);
+      const res = await requestDocDigest(config, input);
+      if (my !== seq.current) return;
+      setBusy(false);
+      if (res.status === 'ok') setValue(res.annotation);
+      else if (res.status === 'silence') {
+        setValue(null);
+        setSilenced(true);
+      } else {
+        setError(llmErrorText(res.code));
+      }
+    },
+    [input],
+  );
+
+  // 打开即尝试：有缓存直接展示；否则检查配置与首次发送预览
+  useEffect(() => {
+    if (started.current || empty || value) return;
+    started.current = true;
+    const config = readActiveLlmConfig();
+    if (!config) {
+      setError(llmErrorText('off'));
+      return;
+    }
+    if (!docDigestNoticeSeen()) {
+      setNotice(config);
+      return;
+    }
+    void run(config);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const confirmNotice = () => {
+    if (!notice || busy) return;
+    const config = notice;
+    markDocAskNoticeSeen();
+    setNotice(null);
+    void run(config);
+  };
+
+  const retry = () => {
+    if (busy) return;
+    const config = readActiveLlmConfig();
+    if (!config) {
+      setError(llmErrorText('off'));
+      return;
+    }
+    void run(config);
+  };
+
+  const sentPreview = useMemo(() => (empty ? null : buildDocDigestPrompt(input)), [empty, input]);
+
+  if (!ready) return null;
+
+  return (
+    <aside className="doc-ask-drawer" role="dialog" aria-label={DOC_DIGEST_COPY.drawerLabel}>
+      <div className="doc-ask-head">
+        <h2 className="doc-ask-title">{DOC_DIGEST_COPY.drawerLabel}</h2>
+        <button type="button" className="doc-ask-close" aria-label={DOC_AI_COPY.docAskClose} onClick={onClose}>
+          ×
+        </button>
+      </div>
+      {empty ? <p className="doc-ask-hint">{DOC_DIGEST_COPY.empty}</p> : null}
+      {busy ? (
+        <p className="doc-ask-status" role="status">
+          {DOC_AI_COPY.docAskBusy}
+        </p>
+      ) : null}
+      {error ? (
+        <div className="doc-ask-error" role="alert">
+          <span>{error}</span>
+          <button type="button" className="btn btn-line btn-sm" onClick={retry}>
+            {DOC_AI_COPY.docAskRetry}
+          </button>
+        </div>
+      ) : null}
+      {silenced ? <p className="doc-ask-silence">{DOC_AI_COPY.docAskSilence}</p> : null}
+      {notice && !empty ? (
+        <div className="doc-ask-preview">
+          <p className="doc-ask-preview-title">
+            {DOC_DIGEST_COPY.previewTitle(llmProviderPreset(notice.provider).label, notice.model)}
+          </p>
+          <p className="doc-ask-preview-body">{DOC_DIGEST_COPY.previewBody(docDigestSendChars(input))}</p>
+          <div className="doc-ask-preview-actions">
+            <button type="button" className="btn btn-line btn-sm" onClick={confirmNotice}>
+              {DOC_AI_COPY.docAskPreviewSend}
+            </button>
+            <button type="button" className="btn btn-text btn-sm" onClick={() => setNotice(null)}>
+              {DOC_AI_COPY.docAskPreviewCancel}
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {value && !notice ? (
+        <div className="doc-ask-result">
+          <div className="doc-ask-meta">
+            <span className="doc-ask-badge">
+              <IconSparkles size={11} />
+              {DOC_AI_COPY.docAskBadge}
+            </span>
+            <span className="doc-ask-model">{value.model ?? DOC_AI_COPY.docAskModelUnknown}</span>
+          </div>
+          <ol className="doc-ask-points">
+            {value.points.map((point) => (
+              <li key={point} className="doc-ask-point">
+                {point}
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+      {sentPreview ? (
+        <details className="doc-ask-sent">
+          <summary>{DOC_DIGEST_COPY.sentToggle}</summary>
+          <pre className="doc-ask-sent-body">{sentPreview.user}</pre>
+        </details>
+      ) : null}
+    </aside>
+  );
+}

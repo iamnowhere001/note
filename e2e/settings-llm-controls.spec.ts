@@ -137,13 +137,15 @@ test.describe('设置 › 智能 · 功能开关、配置摘要与缓存用量�
     expect(await cacheCount()).toBe(1);
     await annot.getByRole('button', { name: COPY.collapse }).click();
 
-    // 功能分组：已注册任务逐项一行、层标签 4 旁注 + 1 洞见，默认全开
+    // 功能分组：已注册任务逐项一行、层标签 4 旁注 + 3 洞见（M104-07 起含文档要点 / 文档问答），默认全开
     const dialog = await openSmartSettings(page);
     const pane = dialog.locator('#settings-pane');
     const featureGroup = pane.locator('.settings-group').filter({ hasText: '大模型功能' });
-    await expect(featureGroup.locator('.llm-feature-row')).toHaveCount(5);
+    await expect(featureGroup.locator('.llm-feature-row')).toHaveCount(7);
     await expect(featureGroup.locator('.llm-layer-tag', { hasText: '旁注' })).toHaveCount(4);
-    await expect(featureGroup.locator('.llm-layer-tag', { hasText: '洞见' })).toHaveCount(1);
+    await expect(featureGroup.locator('.llm-layer-tag', { hasText: '洞见' })).toHaveCount(3);
+    await expect(featureGroup.getByRole('switch', { name: '文档要点' })).toHaveAttribute('aria-checked', 'true');
+    await expect(featureGroup.getByRole('switch', { name: '文档问答' })).toHaveAttribute('aria-checked', 'true');
     await expect(featureGroup).toContainText('关掉某一项只隐藏它的入口，缓存保留。');
     const taskSwitch = featureGroup.getByRole('switch', { name: '大模型批注' });
     await expect(taskSwitch).toHaveAttribute('aria-checked', 'true');

@@ -33,6 +33,13 @@ function defaultReply(body: string): string {
     if (matches[0]?.[1]) names[matches[0][1]] = '重读与留白';
     return JSON.stringify({ reading: '这周你在本地优先和卡片方法之间来回。', names });
   }
+  if (body.includes('提炼成 3–5 条要点')) {
+    return JSON.stringify({ points: ['先写下来', '定期回看', '回看时补一句'] });
+  }
+  if (body.includes('分块标题')) {
+    const heading = /\[分块 1\] 标题：([^\n]+)/.exec(user)?.[1]?.trim() ?? '开头';
+    return `这篇文档主要在说：把想法记下来 [§ ${heading}]。`;
+  }
   if (body.includes('条笔记，写了')) {
     return JSON.stringify({
       keywords: ['放下', '三件', '来回'],
@@ -106,10 +113,12 @@ test.describe('设置：大模型试一试校样台（M104-03）', () => {
     await expect(group.locator('.llm-play-offbar')).toHaveCount(0);
     await expect(dialog.getByRole('switch', { name: '启用大模型 API' })).toHaveAttribute('aria-checked', 'true');
 
-    // 任务 chips 来自注册表（当前 5 个：M104-06 起含文档选区），默认单卡批注；左页提示词含当前示例
+    // 任务 chips 来自注册表（当前 7 个：M104-06 起含文档选区、M104-07 起含文档要点 / 文档问答），默认单卡批注；左页提示词含当前示例
     const chips = group.locator('.llm-play-chip');
-    await expect(chips).toHaveCount(5);
+    await expect(chips).toHaveCount(7);
     await expect(chips.nth(4)).toContainText('文档选区');
+    await expect(chips.nth(5)).toContainText('文档要点');
+    await expect(chips.nth(6)).toContainText('文档问答');
     await expect(chips.nth(0)).toContainText('单卡批注');
     await expect(chips.nth(0)).toHaveAttribute('aria-pressed', 'true');
     await expect(group.locator('.llm-play-prompt')).toContainText('读《卡片笔记写作法》');
@@ -193,6 +202,20 @@ test.describe('设置：大模型试一试校样台（M104-03）', () => {
     await expect(group.locator('.llm-play-badge')).toHaveText('地图解读');
     await expect(group.locator('.llm-play-annot')).toContainText('本地优先和卡片方法之间来回');
     await expect(group.locator('.llm-play-mapname-to')).toHaveText('重读与留白');
+
+    // 文档要点：结构化要点按列表渲染（非 JSON）
+    await chips.nth(5).click();
+    await group.getByRole('button', { name: /运行/ }).click();
+    await expect(group.locator('.llm-play-badge')).toHaveText('文档要点');
+    await expect(group.locator('.llm-play-points li')).toHaveCount(3);
+    await expect(group.locator('.llm-play-points')).toContainText('定期回看');
+    await expect(group.locator('.llm-play-points')).not.toContainText('"points"');
+
+    // 文档问答：答案为正文（含引用），徽标标任务名
+    await chips.nth(6).click();
+    await group.getByRole('button', { name: /运行/ }).click();
+    await expect(group.locator('.llm-play-badge')).toHaveText('文档问答');
+    await expect(group.locator('.llm-play-annot')).toContainText('这篇文档主要在说');
 
     // 我的笔记：下拉只列真实笔记（2 条），只读展示选中正文
     await group.locator('.llm-play .seg').getByRole('button', { name: '我的笔记', exact: true }).click();

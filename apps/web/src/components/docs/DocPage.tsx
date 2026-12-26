@@ -51,7 +51,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
   useDocEditorIdlePreload();
   const [outlineOpen, setOutlineOpen] = useState(() => readDocsOutlineOpen(store));
   const [editing, setEditing] = useState(false);
-  const docAsk = useDocAsk(doc.id, doc.title || DOCS_COPY.docsUnnamed, notes, (id) => onNavigate(`#/note/${encodeURIComponent(id)}`));
+  const docAsk = useDocAsk(doc.id, doc.title || DOCS_COPY.docsUnnamed, doc.content, notes, (id) => onNavigate(`#/note/${encodeURIComponent(id)}`));
   const [editorMode, setEditorMode] = useState<'wysiwyg' | 'source'>('wysiwyg');
   const [entryCaret, setEntryCaret] = useState<{ x: number; y: number } | null>(null);
   const [liveToc, setLiveToc] = useState<OutlineEntry[] | null>(null);
@@ -212,7 +212,6 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
   const ancestors = useMemo(() => ancestorsOf(docs, doc.id), [docs, doc.id]);
   const original = doc.conflictOf ? docs.find((d) => d.id === doc.conflictOf) : null;
   const docHrefForSlug = useCallback((slug: string) => docsDocHash(kb.id, doc.id, slug), [kb.id, doc.id]);
-
   // 文档「更多」菜单展示的当前平台键帽（速查目录单一事实来源；Windows 的专注 / 打字机键位与 mac 不同）
   const shortcutPlatform = platformFromNavigator(typeof navigator === 'undefined' ? '' : navigator.platform || navigator.userAgent || '');
   const shortcutHint = (rowId: string): string | undefined => {
@@ -236,6 +235,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
       checked: typewriter,
       onSelect: toggleTypewriter,
     },
+    ...(docAsk.digestItem ? [docAsk.digestItem] : []),
     {
       key: 'shortcuts',
       label: DOCS_COPY.docsShortcuts,
@@ -267,7 +267,6 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
       },
     },
   ];
-
   return (
     <>
       {focusMode ? (
@@ -375,6 +374,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
                       renderNoteEmbed={renderNoteEmbed}
                     />
                   </article>
+                  {docAsk.qaNode}
                 </>
               )}
             </div>
