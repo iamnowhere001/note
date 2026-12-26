@@ -1,4 +1,4 @@
-//! 应用内更新（macOS，Tauri updater）：检查 → 下载并校验签名 → 原地替换 .app → 重启生效。
+//! 应用内更新（桌面端，Tauri updater）：检查 → 下载并校验签名 → 安装更新（macOS 替换 .app / Windows 静默运行 NSIS 更新包）→ 重启生效。
 //! 前端只通过命令交互；更新包真实性由 minisign 公钥校验（`tauri.conf.json > plugins.updater.pubkey`）。
 //! 更新源是 GitHub Releases 的 `latest.json`（字段 `version` / `notes` / `pub_date` /
 //! `platforms.darwin-<arch>.{signature,url}`）。

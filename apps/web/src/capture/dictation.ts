@@ -1,4 +1,5 @@
-/** 语音便签（M7-06 / ADR-0014）：快捷小窗按住说话 → 系统听写（本机识别）→ 纯文本笔记；note 不录、不存音频 */
+/** 语音便签（M7-06 / ADR-0014）：快捷小窗按住说话 → macOS 系统听写（本机识别）→ 纯文本笔记；note 不录、不存音频 */
+import { isMacDesktop } from '../app/desktop.ts';
 import { isTauri, tauriInvoke } from '../app/tauri.ts';
 
 const VOICE_PREF_KEY = 'note.capture.voice';
@@ -33,9 +34,9 @@ export function writeVoiceEnabled(enabled: boolean, storage: VoiceStorage | null
   }
 }
 
-/** 只有桌面端（Tauri）有系统听写桥；Web 端没有该入口（快捷小窗只在桌面端） */
+/** 只有 macOS 桌面端有系统听写桥（Windows 不提供入口，Web 端没有快捷小窗）；Windows 快捷小窗与设置不渲染语音便签 */
 export function dictationAvailable(): boolean {
-  return isTauri();
+  return isTauri() && isMacDesktop();
 }
 
 export interface DictationStartResult {

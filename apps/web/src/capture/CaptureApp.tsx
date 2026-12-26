@@ -1,4 +1,4 @@
-/** 快捷记录小窗（v3.0 §3.9 / ADR-0010）：420×260 无边框紧凑输入，草稿保留、标签补全、⌘ Enter 发送并收起、Esc 收起 */
+/** 快捷记录小窗（v3.0 §3.9 / ADR-0010）：420×260 无边框紧凑输入，草稿保留、标签补全、⌘/Ctrl+Enter 发送并收起、Esc 收起 */
 import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
 import { tagNameKey } from '@note/core';
 import { COPY } from '../design/copy.ts';
@@ -9,6 +9,7 @@ import { CaptureImages } from './CaptureImages.tsx';
 import { CompletionList } from '../components/ui/CompletionList.tsx';
 import { applyTagCompletion, createTagOption, detectTagToken, filterTagCandidates } from '../domain/tags/tagCompletion.ts';
 import { tauriInvoke, tauriListen } from '../app/tauri.ts';
+import { isMacDesktop } from '../app/desktop.ts';
 import { useComposerImages } from '../hooks/useComposerImages.ts';
 import { useTheme } from '../hooks/useTheme.ts';
 import type { CaptureTag } from '../hooks/useCaptureInbox.ts';
@@ -458,7 +459,7 @@ export function CaptureApp() {
               {COPY.savedLocal}
             </span>
           ) : (
-            <span className="truncate text-[11px] tracking-[0.02em]">{COPY.captureHint}</span>
+            <span className="truncate text-[11px] tracking-[0.02em]">{isMacDesktop() ? COPY.captureHint : COPY.captureHintWin}</span>
           )}
         </div>
         <button type="button" onClick={send} disabled={!canSend} aria-label={COPY.captureSubmit} className="btn btn-primary btn-sm">

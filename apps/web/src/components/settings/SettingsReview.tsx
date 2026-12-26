@@ -14,8 +14,11 @@ import {
 } from '../../domain/review/reviewPrefs.ts';
 import type { TagCount } from '../../domain/notes/view.ts';
 import { Segmented, SelectField, SettingsGroup, SettingsRow, Switch } from './SettingsPrimitives.tsx';
+import { isTauri } from '../../app/tauri.ts';
 
 function notificationPermission(): string {
+  // 桌面端提醒走系统通知（macOS）或应用内轻提示（Windows），不依赖浏览器 Notification 权限
+  if (isTauri()) return 'unsupported';
   return typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
 }
 

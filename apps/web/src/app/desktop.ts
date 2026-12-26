@@ -1,17 +1,35 @@
-/** 桌面端运行环境标记与生产态细节（macOS 标题栏留白、快捷小窗、右键菜单与图片拖拽守卫）。 */
+/** 桌面端运行环境标记与生产态细节（平台判定、macOS 标题栏留白、快捷小窗、右键菜单与图片拖拽守卫）。 */
+import { COPY } from '../design/copy.ts';
 import { isTauri } from './tauri.ts';
 
-/** 在首次渲染前写入 html 数据集：`data-platform="macos"` 供 Overlay 标题栏样式使用，`data-window="capture"` 标记小窗。 */
+export type DesktopPlatform = 'macos' | 'windows' | 'other';
+
+/** 纯函数：按 navigator.platform / userAgent 判定桌面平台；Windows WebView2 通常报告 Win32。 */
+export function detectDesktopPlatform(raw: string): DesktopPlatform {
+  if (/Mac/i.test(raw)) return 'macos';
+  if (/Win/i.test(raw)) return 'windows';
+  return 'other';
+}
+
+/** 在首次渲染前写入 html 数据集：`data-platform` 标记 macos / windows / other（macOS Overlay 标题栏样式只认 macos），`data-window="capture"` 标记小窗。 */
 export function markRuntime(): void {
   const html = document.documentElement;
   if (new URLSearchParams(location.search).get('window') === 'capture') html.dataset.window = 'capture';
   if (!isTauri()) return;
-  const isMac = /Mac/i.test(navigator.platform || navigator.userAgent);
-  html.dataset.platform = isMac ? 'macos' : 'other';
+  html.dataset.platform = detectDesktopPlatform(navigator.platform || navigator.userAgent);
 }
 
 export function isMacDesktop(): boolean {
-  return document.documentElement.dataset.platform === 'macos';
+  return typeof document !== 'undefined' && document.documentElement.dataset.platform === 'macos';
+}
+
+export function isWindowsDesktop(): boolean {
+  return typeof document !== 'undefined' && document.documentElement.dataset.platform === 'windows';
+}
+
+/** 导出成功提示里的「打开所在位置」动作文案：macOS 访达，Windows 资源管理器。 */
+export function revealActionLabel(): string {
+  return isMacDesktop() ? COPY.revealInFinder : COPY.revealInExplorer;
 }
 
 /**

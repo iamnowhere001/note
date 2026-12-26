@@ -4,6 +4,7 @@ import { COPY, exportedTo, tagExported } from '../design/copy.ts';
 import { renderNotesMarkdown } from '../domain/tags/tagExport.ts';
 import { downloadBytes } from '../domain/transfer/download.ts';
 import { isTauri, tauriInvoke } from './tauri.ts';
+import { revealActionLabel } from './desktop.ts';
 
 type ShowToast = (message: string, actionLabel?: string, action?: () => void) => void;
 
@@ -15,7 +16,7 @@ export function exportNotesMarkdown(notes: LocalNote[], heading: string, filenam
     if (isTauri()) {
       void tauriInvoke<string>('save_backup', { filename: result.filename, bytes: Array.from(bytes) })
         .then((path) => {
-          showToast(exportedTo(path), COPY.revealInFinder, () => {
+          showToast(exportedTo(path), revealActionLabel(), () => {
             void tauriInvoke('reveal_in_finder', { path }).catch(() => showToast(COPY.tagExportFailed));
           });
         })

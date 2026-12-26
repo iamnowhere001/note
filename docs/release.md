@@ -124,9 +124,13 @@ pnpm desktop:release:win chain --dry-run --bundle-dir <bundle-dir> --existing <�
 pnpm desktop:release:win publish --bundle-dir target/release/bundle --version <x.y.z> --tag v<x.y.z>
 ```
 
+README 的「下载安装（macOS / Windows · v…）」段与顶部下载入口由 `pnpm release` 经 `scripts/release-lib.mjs` 自动重写为双平台版本（文件名、校验命令与 SmartScreen 说明）；发版时无需手改。
+
 `publish` 顺序：先上传安装包 / 更新包 / 签名 / 校验和，最后覆盖上传合并后的 `latest.json`，避免清单先于产物可见；Release 必须由 macOS 发布先行创建且版本一致（版本不一致直接失败，不写清单）。
 
-分发说明（无开发者账号）：安装包为未签名的 NSIS `.exe`，首次运行会被 SmartScreen 提示「Windows 已保护你的电脑」——点「更多信息 → 仍要运行」即可（对应 macOS 的 Gatekeeper 放行）。应用内更新校验的是 Tauri updater 的 minisign 签名，不依赖 Authenticode 代码签名证书；无需微软开发者账号。系统要求 Windows 10 及以上（WebView2 运行时；NSIS 默认带 bootstrapper，Win11 自带）。
+分发说明（无开发者账号）：安装包为未签名的 NSIS `.exe`，首次运行会被 SmartScreen 提示「Windows 已保护你的电脑」——点「更多信息 → 仍要运行」即可（对应 macOS 的 Gatekeeper 放行）。应用内更新校验的是 Tauri updater 的 minisign 签名，不依赖 Authenticode 代码签名证书；无需微软开发者账号。系统要求 Windows 10 及以上 x64（ARM 设备经 x64 模拟运行；WebView2 运行时由 NSIS bootstrapper 按需安装，Win11 自带）。
+
+Windows 运行时行为（M103-02 / ADR-0059）：单实例由 `tauri-plugin-single-instance` 保证，重复启动或打开 `note://` 深链都复用已运行实例；导出 / 备份写入系统 Downloads（重定向时跟随已知文件夹，缺失回退用户目录），导出的成功提示可在资源管理器中定位；菜单为 文件/编辑/视图/窗口，托盘用彩色应用图标（左键打开主窗口、右键菜单）；语音便签与系统 Toast 通知不提供（每日回顾提醒以应用内轻提示呈现），`note://` 协议与更新安装依赖 NSIS 安装包完成注册与替换。
 
 ## 签名与公证：两条路线（**待拍板**）
 

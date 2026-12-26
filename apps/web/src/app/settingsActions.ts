@@ -25,6 +25,7 @@ import { markExported } from '../domain/transfer/exportStamp.ts';
 import { linkAttachmentsToNote } from '../domain/transfer/attachment-registry.ts';
 import { cleanupDuplicateNotes, scanDuplicateNotes, undoDuplicateNotes } from './dedupeActions.ts';
 import { isTauri, tauriInvoke } from './tauri.ts';
+import { revealActionLabel } from './desktop.ts';
 import { desktopMerged } from '../design/settingsCopy.ts';
 import type { SettingsCallbacks, ThemeMode } from '../types.ts';
 import type { WebNoteStore } from '../store/web-store.ts';
@@ -226,7 +227,7 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
         const filename = backupFileName(now, 'zip');
         if (isTauri()) {
           const path = await tauriInvoke<string>('save_backup', { filename, bytes: Array.from(bytes) });
-          d.showToast(exportedTo(path), COPY.revealInFinder, () => {
+          d.showToast(exportedTo(path), revealActionLabel(), () => {
             void tauriInvoke('reveal_in_finder', { path }).catch(() => d.showToast(SETTINGS_ACTION_COPY.revealFailed));
           });
         } else {

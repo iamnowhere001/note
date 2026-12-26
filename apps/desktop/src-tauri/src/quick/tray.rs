@@ -1,4 +1,5 @@
-//! 菜单栏托盘与「今日是否已回顾」状态（M7-05 / ADR-0010）：托盘菜单、状态文字与菜单栏安静小标记。
+//! 系统托盘与「今日是否已回顾」状态（M7-05 / ADR-0010）：托盘菜单、状态文字与安静小标记。
+//! macOS 用单色模板图标 + 菜单栏标题小标记 + 左键呼出快捷记录；Windows 用彩色应用图标 + 左键打开主窗口（右键菜单）。
 
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
@@ -65,15 +66,33 @@ pub fn build_tray(app: &AppHandle) -> tauri::Result<()> {
                 ..
             } = event
             {
+                #[cfg(target_os = "macos")]
                 toggle_capture(tray.app_handle());
+                // Windows 任务栏习惯：左键打开主窗口，右键/菜单键出托盘菜单；快捷记录走托盘菜单或全局快捷键
+                #[cfg(not(target_os = "macos"))]
+                show_main(tray.app_handle());
             }
         });
-    // 菜单栏用单色模板图标（22pt @2x，随浅/深色菜单栏自动反色），不再复用彩色应用图标
-    match Image::from_bytes(include_bytes!("../../icons/tray-template.png")) {
-        Ok(icon) => builder = builder.icon_templated(icon),
-        Err(_) => {
-            if let Some(icon) = app.default_window_icon() {
-                builder = builder.icon(icon.clone());
+    // macOS 菜单栏用单色模板图标（22pt @2x，随浅/深色菜单栏自动反色）；Windows 用彩色应用图标，深色任务栏才看得清
+    #[cfg(target_os = "macos")]
+    {
+        match Image::from_bytes(include_bytes!("../../icons/tray-template.png")) {
+            Ok(icon) => builder = builder.icon_templated(icon),
+            Err(_) => {
+                if let Some(icon) = app.default_window_icon() {
+                    builder = builder.icon(icon.clone());
+                }
+            }
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        match Image::from_bytes(include_bytes!("../../icons/32x32.png")) {
+            Ok(icon) => builder = builder.icon(icon),
+            Err(_) => {
+                if let Some(icon) = app.default_window_icon() {
+                    builder = builder.icon(icon.clone());
+                }
             }
         }
     }
@@ -88,6 +107,8 @@ pub fn set_review_status(app: AppHandle, reviewed: bool) -> Result<(), String> {
     let menu = build_tray_menu(&app, reviewed).map_err(|e| e.to_string())?;
     tray.set_menu(Some(menu)).map_err(|e| e.to_string())?;
     tray.set_tooltip(Some(review_status_tooltip(reviewed))).map_err(|e| e.to_string())?;
+    // 菜单栏标题只在 macOS 生效；Windows 托盘不支持 set_title，调用会报错，状态仍通过菜单项与悬停提示呈现
+    #[cfg(target_os = "macos")]
     tray.set_title(review_status_title(reviewed)).map_err(|e| e.to_string())?;
     Ok(())
 }

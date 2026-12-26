@@ -236,39 +236,56 @@ async fn db_history(state: tauri::State<'_, AppState>, note_id: String) -> Resul
         .map_err(|e| e.to_string())?
 }
 
-/// 导出备份：写入 ~/Downloads（不存在则用户主目录），重名自动加 -1/-2 后缀。
-#[tauri::command]
-fn save_backup(filename: String, bytes: Vec<u8>) -> Result<String, String> {
-    let home = std::env::var_os("HOME").ok_or_else(|| "找不到用户主目录".to_string())?;
-    let downloads = PathBuf::from(&home).join("Downloads");
-    let dir = if downloads.is_dir() { downloads } else { PathBuf::from(&home) };
-    let base = Path::new(&filename)
+/// 备份/导出目录：优先系统 Downloads（macOS/Windows 都由 Tauri 解析，兼容 OneDrive 等重定向），
+/// 缺失时回退用户主目录；不再依赖 macOS/Linux 的 `HOME` 环境变量（Windows 用 USERPROFILE / 已知文件夹）。
+fn resolve_backup_dir(download_dir: Option<PathBuf>, home_dir: Option<PathBuf>) -> Result<PathBuf, String> {
+    if let Some(dir) = download_dir {
+        if dir.is_dir() {
+            return Ok(dir);
+        }
+    }
+    if let Some(home) = home_dir {
+        if home.is_dir() {
+            return Ok(home);
+        }
+    }
+    Err("找不到用户主目录".to_string())
+}
+
+/// 去掉路径分隔符等目录成分，只保留安全文件名；重名时追加 -1/-2 后缀避免覆盖旧备份。
+fn backup_target_path(dir: &Path, filename: &str) -> PathBuf {
+    let base = Path::new(filename)
         .file_name()
         .and_then(|n| n.to_str())
         .filter(|n| !n.is_empty())
-        .unwrap_or("note-backup.zip")
-        .to_string();
-    let mut target = dir.join(&base);
-    if target.exists() {
-        let stem = Path::new(&base)
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .unwrap_or("note-backup")
-            .to_string();
-        let ext = Path::new(&base)
-            .extension()
-            .and_then(|s| s.to_str())
-            .unwrap_or("zip")
-            .to_string();
-        let mut n = 1;
-        loop {
-            target = dir.join(format!("{stem}-{n}.{ext}"));
-            if !target.exists() {
-                break;
-            }
-            n += 1;
-        }
+        .unwrap_or("note-backup.zip");
+    let mut target = dir.join(base);
+    if !target.exists() {
+        return target;
     }
+    let stem = Path::new(base)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("note-backup");
+    let ext = Path::new(base)
+        .extension()
+        .and_then(|s| s.to_str())
+        .unwrap_or("zip");
+    let mut n = 1;
+    loop {
+        target = dir.join(format!("{stem}-{n}.{ext}"));
+        if !target.exists() {
+            return target;
+        }
+        n += 1;
+    }
+}
+
+/// 导出备份：写入系统 Downloads（不存在则用户主目录），重名自动加 -1/-2 后缀。
+#[tauri::command]
+fn save_backup(app: tauri::AppHandle, filename: String, bytes: Vec<u8>) -> Result<String, String> {
+    let dir = resolve_backup_dir(app.path().download_dir().ok(), app.path().home_dir().ok())?;
+    let target = backup_target_path(&dir, &filename);
     std::fs::write(&target, bytes).map_err(|e| e.to_string())?;
     Ok(target.to_string_lossy().to_string())
 }
@@ -276,6 +293,11 @@ fn save_backup(filename: String, bytes: Vec<u8>) -> Result<String, String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default()
+        // ADR-0059：单实例必须先注册；启用 deep-link feature 后，第二实例的参数会先交给深链插件，
+        // 回调只负责把已有主窗口唤到最前（Windows 重复启动 / note:// 唤醒都走这里）。
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            quick::show_main(app);
+        }))
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
@@ -372,4 +394,54 @@ pub fn run() {
         tauri::RunEvent::Exit => window_state::flush(app_handle),
         _ => {}
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn unique_dir(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("note-backup-test-{}-{tag}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    // 备份目录：优先存在的 Downloads，其次用户主目录；两者都不存在才报错
+    #[test]
+    fn backup_dir_prefers_downloads_then_home() {
+        let root = unique_dir("dirs");
+        let downloads = root.join("Downloads");
+        let home = root.join("home");
+        std::fs::create_dir_all(&downloads).unwrap();
+        std::fs::create_dir_all(&home).unwrap();
+        assert_eq!(
+            resolve_backup_dir(Some(downloads.clone()), Some(home.clone())).unwrap(),
+            downloads
+        );
+        assert_eq!(
+            resolve_backup_dir(Some(root.join("missing")), Some(home.clone())).unwrap(),
+            home
+        );
+        assert_eq!(resolve_backup_dir(None, Some(home)).unwrap(), root.join("home"));
+        assert!(resolve_backup_dir(Some(root.join("a")), Some(root.join("b"))).is_err());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    // 导出重名不覆盖：第二次自动加 -1，第三次加 -2；目录成分被剥掉只留文件名
+    #[test]
+    fn backup_target_path_avoids_overwrite() {
+        let dir = unique_dir("targets");
+        let first = backup_target_path(&dir, "../../note-2026.zip");
+        assert_eq!(first.file_name().unwrap(), "note-2026.zip");
+        std::fs::write(&first, b"a").unwrap();
+        let second = backup_target_path(&dir, "note-2026.zip");
+        assert_eq!(second.file_name().unwrap(), "note-2026-1.zip");
+        std::fs::write(&second, b"b").unwrap();
+        let third = backup_target_path(&dir, "note-2026.zip");
+        assert_eq!(third.file_name().unwrap(), "note-2026-2.zip");
+        let fallback = backup_target_path(&dir, "");
+        assert_eq!(fallback.file_name().unwrap(), "note-backup.zip");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

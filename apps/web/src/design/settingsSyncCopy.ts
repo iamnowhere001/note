@@ -7,7 +7,7 @@ export const SETTINGS_ACTION_COPY = {
   pairLinkExpired: '这个连接链接已失效或已被使用，请在原设备上重新生成。',
   setupFailed: '初始化失败',
   switchLocalFailed: '切回本地模式失败，请重启应用后再试',
-  revealFailed: '无法在访达中显示',
+  revealFailed: '无法在文件夹中显示',
 } as const;
 
 export function flomoImportInterrupted(imported: number, reason: string): string {
