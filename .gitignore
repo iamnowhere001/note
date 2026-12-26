@@ -33,3 +33,6 @@ playwright-report/
 
 # TypeScript 增量编译缓存（不入库）
 *.tsbuildinfo
+
+# 本地度量报告（pnpm metrics 按需生成，不入库）
+.metrics/

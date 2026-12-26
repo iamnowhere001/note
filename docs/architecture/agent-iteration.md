@@ -51,7 +51,7 @@ note/
 │  ├─ adr/NNNN-*.md              # 架构决策记录（§7.2）
 │  ├─ tasks/M0-01-*.md ...       # 任务卡（§3.3）；已完成卡保留作回归依据
 │  ├─ runbooks/                  # selfhost、backup-restore、recovery:owner、故障排查
-│  └─ metrics/agent-log.md       # 每任务 token / 首轮通过率 / 返工 / 逃逸缺陷（§8）
+│  └─ metrics/agent-log-2026-12.md  # 2026-12-19 手工质量记录（历史）；机械指标由 pnpm metrics 按需生成到 .metrics/（不入库）
 ├─ apps/
 │  ├─ desktop/  (AGENTS.md)      # Tauri 壳；src-tauri 的 actor、附件、Keychain、托盘、快捷键
 │  ├─ web/      (AGENTS.md)      # React SPA + sqlite-wasm 主标签页 RPC
@@ -297,7 +297,7 @@ packages/core/src/tags.ts、packages/db/.../notes.ts、apps/web/src/settings/、
 
 ## 8. 度量：让「Agent 开发质量」可回看
 
-每条任务卡完成后，在 `docs/metrics/agent-log.md` 追加一行（不超过 1 分钟成本）：
+机械指标（改动规模、单卡提交、验收勾选、7 天内 fix 引用）由 `pnpm metrics` 按需生成到 `.metrics/agent-log.md`（不入库）；token / 首轮通过 / 人工介入不逐卡手填，月度回顾需要时再补记。参考字段：
 
 | 字段 | 用途 | 参考目标（前 3 个月） |
 |---|---|---|
@@ -323,7 +323,7 @@ packages/core/src/tags.ts、packages/db/.../notes.ts、apps/web/src/settings/、
 | UX 守卫 | `tokens.ts` → CSS、对比度脚本、`copy.ts` 与状态表快照骨架、截图快照骨架 | 故意改坏对比度能被 CI 抓到 |
 | 决策固化 | ADR-0001 至 0006 | 6 个文件 |
 | 开源门面 | README 首屏、CONTRIBUTING、PR 模板（DoD）、Issue 模板、CHANGELOG、SECURITY | 新访客 1 分钟知道怎么部署、怎么贡献 |
-| 质量日志 | `docs/metrics/agent-log.md` 表头 + 首条记录 | — |
+| 质量日志 | `docs/metrics/agent-log-2026-12.md` 历史手工记录 + `pnpm metrics` 按需报告 | — |
 
 **M0 Agent 基建的最终验收（可以真的做一次）：** 开一个全新 Agent 会话，只给它仓库和一句「按任务卡 M0-02 实现，直到 `pnpm verify` 通过」，不加任何其他提示，它能在 15 分钟内跑起项目并交付通过 CI 的 M0-02。做不到，修上下文层，而不是加长 prompt。
 

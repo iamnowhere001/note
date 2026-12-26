@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M101-03](archive/M101-03-metrics-on-demand.md) | 度量日志下线入库快照，改为本地按需生成（`.metrics/agent-log.md`） | 已完成 |
 | [M101-02](archive/M101-02-push-plan-shared-kernel.md) | 同步裁决共享基座归位：push-plan 共享类型 / 写语句辅助 + notes/docs 同场景矩阵 | 已完成 |
 | [M101-01](archive/M101-01-rust-in-guards-and-ci.md) | Rust 纳入守卫与 CI：`.rs` 红线、quick 拆分、clippy/test | 已完成 |
 | [M100-01](archive/M100-01-import-reset-keeps-schema-version.md) | 导入 / 清空本地库保留 schema 版本，重开不再退回空库 | 已完成 |
@@ -340,6 +341,6 @@
 ## 提交与尾注
 
 - 提交信息：`<type>(<scope>): <一句话>`（feat | fix | perf | refactor | test | docs | chore | build）。
-- 完成后一条命令收尾：`pnpm close-card <卡ID> --summary "<实际改动与偏差，≤ 3 行>" --changelog "<用户可感知的一句话>"`（更新本表状态、追加卡尾注、在 `CHANGELOG.md` 顶部 Unreleased 追加一条用户语言条目；`--dry-run` 只预览）。验收清单未勾选会拒绝收尾，确需跳过用 `--force`（卡尾自动记偏差）；不写 CHANGELOG 用 `--no-changelog`。`docs/metrics/agent-log.md` 由 `pnpm metrics` 从 git 自动生成，不要手改。
+- 完成后一条命令收尾：`pnpm close-card <卡ID> --summary "<实际改动与偏差，≤ 3 行>" --changelog "<用户可感知的一句话>"`（更新本表状态、追加卡尾注、在 `CHANGELOG.md` 顶部 Unreleased 追加一条用户语言条目；`--dry-run` 只预览）。验收清单未勾选会拒绝收尾，确需跳过用 `--force`（卡尾自动记偏差）；不写 CHANGELOG 用 `--no-changelog`。度量报告按需用 `pnpm metrics` 生成到 `.metrics/agent-log.md`（不入库），不要手填。
 - `CHANGELOG.md` 只读写顶部 `## [Unreleased]`，不整读。
 - 发现范围扩大：可逆、≤ 3 个文件且 ≤ 100 行的顺手改动，自行完成并写进「实际改动与偏差」；涉及红线（依赖 / 协议 / 数据模型 / 删改测试 / 不可逆操作）才追加 `## 发现` 并停下等确认。

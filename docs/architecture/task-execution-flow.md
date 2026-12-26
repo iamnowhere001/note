@@ -1,7 +1,7 @@
 # 任务执行流程（分档 · 拆解 · 证据）
 
 > 何时读我：每次开工先定档（S / M / L）；拆解复杂任务、判断能否走快线、核对验收证据是否齐全时。
-> 本文是任务执行流程的唯一权威；红线见根 `AGENTS.md`，命令见 `docs/commands.md`，任务卡索引与模板见 `docs/tasks/README.md`，度量见 `docs/metrics/agent-log.md`。
+> 本文是任务执行流程的唯一权威；红线见根 `AGENTS.md`，命令见 `docs/commands.md`，任务卡索引与模板见 `docs/tasks/README.md`，度量用 `pnpm metrics` 按需生成本地报告（`.metrics/agent-log.md`，不入库）。
 
 ## 0. 一句话
 
