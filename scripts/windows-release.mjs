@@ -199,9 +199,11 @@ function publish({ bundleDir, version, planOnly = false }) {
   try {
     let existingPath = join(bundleDir, 'latest.json');
     if (!existing) {
-      existingPath = join(tmp, 'existing-latest.json');
+      const downloadDir = join(tmp, 'download');
+      mkdirSync(downloadDir, { recursive: true });
+      existingPath = join(downloadDir, 'latest.json');
       log(`下载 Release ${tag} 上已有 latest.json…`);
-      const dl = gh(['release', 'download', tag, '--repo', repoSlug, '--pattern', 'latest.json', '--dir', tmp, '--clobber']);
+      const dl = gh(['release', 'download', tag, '--repo', repoSlug, '--pattern', 'latest.json', '--dir', downloadDir, '--clobber']);
       if (dl.status !== 0) {
         fail(`下载 latest.json 失败（Release ${tag} 必须已由 macOS 发布创建）：${(dl.stderr || dl.stdout).trim().slice(0, 400)}`);
       }

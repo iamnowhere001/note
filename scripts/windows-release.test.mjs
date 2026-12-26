@@ -150,3 +150,74 @@ test('merge 版本不一致时拒绝写出清单', () => {
     rmSync(f.dir, { recursive: true, force: true });
   }
 });
+
+test('publish 在 CI 无本地 latest.json 时：下载已有清单合并并最后上传 latest.json', () => {
+  const f = fixture();
+  try {
+    // 模拟 Tauri 2 真实产物：安装包本身即更新包，签名为 -setup.exe.sig，且 bundle 根目录没有 latest.json
+    const nsis = join(f.dir, 'win-bundle', 'nsis');
+    mkdirSync(nsis, { recursive: true });
+    writeFileSync(join(nsis, `Note_${V}_x64-setup.exe`), 'fake-installer');
+    writeFileSync(join(nsis, `Note_${V}_x64-setup.exe.sig`), 'sig-content\n');
+    const bundle = join(f.dir, 'win-bundle');
+    const prepare = run(['prepare', '--bundle-dir', bundle, '--version', V, '--pub-date', '2026-12-26T00:00:00Z']);
+    assert.equal(prepare.status, 0, prepare.stderr);
+
+    const bin = join(f.dir, 'bin');
+    mkdirSync(bin);
+    const fakeGh = join(bin, 'gh');
+    writeFileSync(
+      fakeGh,
+      [
+        '#!/bin/sh',
+        'echo "$@" >> "$FAKE_GH_LOG"',
+        'if [ "$1" = "release" ] && [ "$2" = "download" ]; then',
+        '  dir=""',
+        '  prev=""',
+        '  for a in "$@"; do',
+        '    if [ "$prev" = "--dir" ]; then dir="$a"; fi',
+        '    prev="$a"',
+        '  done',
+        '  cp "$FAKE_GH_LATEST" "$dir/latest.json" || exit 1',
+        'fi',
+        'if [ "$1" = "release" ] && [ "$2" = "upload" ]; then',
+        '  last=""',
+        '  for a in "$@"; do last="$a"; done',
+        '  case "$last" in */latest.json) cp "$last" "$FAKE_GH_UPLOADED_LATEST" ;; esac',
+        'fi',
+        'exit 0',
+        '',
+      ].join('\n'),
+      { mode: 0o755 },
+    );
+    const logPath = join(f.dir, 'gh.log');
+    const uploadedPath = join(f.dir, 'uploaded-latest.json');
+    const res = run(['publish', '--bundle-dir', bundle, '--version', V, '--tag', `v${V}`], {
+      env: {
+        ...process.env,
+        PATH: `${bin}:${process.env.PATH}`,
+        FAKE_GH_LOG: logPath,
+        FAKE_GH_LATEST: f.existing,
+        FAKE_GH_UPLOADED_LATEST: uploadedPath,
+      },
+    });
+    assert.equal(res.status, 0, res.stderr || res.stdout);
+
+    const uploaded = JSON.parse(readFileSync(uploadedPath, 'utf8'));
+    assert.equal(uploaded.version, V);
+    assert.equal(uploaded.notes, '已有更新说明');
+    assert.equal(uploaded.pub_date, '2026-12-25T14:59:39Z');
+    assert.deepEqual(uploaded.platforms['darwin-aarch64'], { signature: 'mac-sig', url: 'https://example.com/Note.app.tar.gz' });
+    assert.deepEqual(uploaded.platforms['windows-x86_64'], {
+      signature: 'sig-content',
+      url: `https://github.com/iamnowhere001/note/releases/download/v${V}/Note_${V}_x64-setup.exe`,
+    });
+
+    const calls = readFileSync(logPath, 'utf8').trim().split('\n');
+    assert.match(calls[0], /^release download v0\.2\.0 .*--dir /);
+    assert.match(calls[1], /^release upload v0\.2\.0 .*Note_0\.2\.0_x64-setup\.exe .*SHA256SUMS-windows\.txt/);
+    assert.match(calls[calls.length - 1], /^release upload v0\.2\.0 .*latest\.json$/);
+  } finally {
+    rmSync(f.dir, { recursive: true, force: true });
+  }
+});
