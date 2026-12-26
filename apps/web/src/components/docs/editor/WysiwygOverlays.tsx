@@ -33,6 +33,7 @@ interface Props {
   onTextBg: (color: string | null) => void;
   onRestoreColors: () => void;
   onClearFormat: () => void;
+  onAskAi?: () => void;
   onStyleMenuChange: (open: boolean) => void;
   styleCloseRef: RefObject<(() => void) | null>;
 }
@@ -57,6 +58,7 @@ export function WysiwygOverlays({
   onTextBg,
   onRestoreColors,
   onClearFormat,
+  onAskAi,
   onStyleMenuChange,
   styleCloseRef,
 }: Props) {
@@ -84,6 +86,7 @@ export function WysiwygOverlays({
           onTextBg={onTextBg}
           onRestoreColors={onRestoreColors}
           onClearFormat={onClearFormat}
+          onAskAi={onAskAi}
           onStyleMenuChange={onStyleMenuChange}
           styleCloseRef={styleCloseRef}
         />

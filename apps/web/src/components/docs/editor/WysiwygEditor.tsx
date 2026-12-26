@@ -41,6 +41,7 @@ import { createParagraphFocusPlugin } from './paragraphFocusPlugin.ts';
 import { WritingAssist } from './writingAssist.ts';
 import { useEditorOverlays } from './useEditorOverlays.ts';
 import { focusInSelectionChrome, useSelectionBar } from './useSelectionBar.ts';
+import { askSelectionFromView } from './selectionBar.ts';
 import { ProseFindSession } from './proseFindSession.ts';
 import { useSlashMenu } from './useSlashMenu.ts';
 
@@ -75,6 +76,8 @@ interface Props {
   onRequestLink?: () => void;
   onRequestImage?: () => void;
   onRequestPicker?: (kind: RefPickerKind) => void;
+  /** 选区问 AI（M104-06）：把当前选区纯文本交给文档旁注抽屉；不传则不显示入口 */
+  onAskSelection?: (text: string) => void;
   refLinks?: EditorRefLinks;
   onOverlayChange?: (open: boolean) => void;
   /** 查找条打开时隐藏选区工具条，避免遮挡顶部工具条 */
@@ -97,6 +100,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
     onRequestLink,
     onRequestImage,
     onRequestPicker,
+    onAskSelection,
     refLinks,
     onOverlayChange,
     hideSelectionBar = false,
@@ -385,6 +389,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
         onBlock={runTurnSelection}
         {...markActions}
         onLink={() => linkRef.current?.()}
+        onAskAi={onAskSelection ? () => askSelectionFromView(editorRef.current?.action((c) => c.get(editorViewCtx)) ?? null, clearBar, onAskSelection) : undefined}
         onStyleMenuChange={styleOverlayRef.current}
         styleCloseRef={styleMenuCloseRef}
       />

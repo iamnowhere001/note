@@ -51,3 +51,17 @@ export function computeSelectionBar(
     return null;
   }
 }
+/** 把编辑器当前选区转成纯文本交给「用大模型看这段」（M104-06）；无选区返回 false 且不回调 */
+export function askSelectionFromView(
+  view: { state: { selection: { from: number; to: number }; doc: { textBetween: (from: number, to: number, sep: string) => string } } } | null,
+  clearBar: () => void,
+  onAsk: (text: string) => void,
+): boolean {
+  if (!view) return false;
+  const { from, to } = view.state.selection;
+  const text = view.state.doc.textBetween(from, to, '\n').trim();
+  if (text.length === 0) return false;
+  clearBar();
+  onAsk(text);
+  return true;
+}

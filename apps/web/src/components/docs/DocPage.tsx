@@ -30,6 +30,7 @@ import { useDocEditScroll } from './useDocEditScroll.ts';
 import type { OutlineEntry } from '../../domain/docs/outline.ts';
 import type { EditorRefLinks } from './editor/refLinks.ts';
 import { DocEditor, useDocEditorIdlePreload } from './editor/docEditorLazy.ts';
+import { useDocAsk } from './ai/DocAskHost.tsx';
 interface Props {
   store: WebNoteStore;
   kb: LocalKb;
@@ -50,6 +51,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
   useDocEditorIdlePreload();
   const [outlineOpen, setOutlineOpen] = useState(() => readDocsOutlineOpen(store));
   const [editing, setEditing] = useState(false);
+  const docAsk = useDocAsk(doc.id, doc.title || DOCS_COPY.docsUnnamed, notes, (id) => onNavigate(`#/note/${encodeURIComponent(id)}`));
   const [editorMode, setEditorMode] = useState<'wysiwyg' | 'source'>('wysiwyg');
   const [entryCaret, setEntryCaret] = useState<{ x: number; y: number } | null>(null);
   const [liveToc, setLiveToc] = useState<OutlineEntry[] | null>(null);
@@ -113,7 +115,6 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
     }
     hp.openPanel();
   }, [editing, hp.openPanel]);
-
   const noteById = useMemo(() => new Map(notes.map((n) => [n.id, n])), [notes]);
   const docHref = useCallback(
     (id: string, slug: string | null): string | null => {
@@ -159,7 +160,6 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
     () => ({ notes, docs, noteById, resolveDocHref: docHref, resolveDocTitle, onOpenNote: openNote, onOpenDoc: openDocLink }),
     [notes, docs, noteById, docHref, resolveDocTitle, openNote, openDocLink],
   );
-
   useDocPagePosition({ store, kb, doc, heading, parsed, editing });
   useEffect(() => {
     if (editing) return;
@@ -346,6 +346,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
                     onSetIcon={setDocIcon}
                     onLiveOutline={setLiveToc}
                     initialCaret={entryCaret}
+                    onAskSelection={docAsk.ready ? docAsk.open : undefined}
                   />
                 </Suspense>
               ) : hp.selectedEntry ? (
@@ -385,6 +386,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
             />
           </div>
         </main>
+      {docAsk.node(!editing && !hp.open)}
       {hp.open ? (
         <DocHistoryDrawer entries={hp.entries} loading={hp.loading} selectedId={hp.selectedId} onSelect={hp.select} onRename={hp.rename} onDelete={hp.remove} onClose={hp.close} />
       ) : null}

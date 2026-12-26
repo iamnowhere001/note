@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { DOCS_COPY } from '../../../design/docsCopy.ts';
+import { DOC_AI_COPY } from '../../../design/docAiCopy.ts';
 import type { SlashItem, SlashKind } from '../../../design/docsSlashItems.ts';
 import type { InlineFormat, ToolbarBlock, ToolbarState } from '../../../domain/docs/toolbar.ts';
 import { IconChevron } from '../../icons/Icon.tsx';
@@ -68,6 +69,8 @@ interface SelectionToolbarProps {
   onTextBg: (color: string | null) => void;
   onRestoreColors: () => void;
   onClearFormat: () => void;
+  /** 「用大模型看这段」（M104-06）：只在大模型就绪时传入；不传则不渲染该按钮 */
+  onAskAi?: () => void;
   /** 样式 / 配色菜单开合上报：计入文档键盘的 overlay 状态（Esc 只关菜单不退出编辑） */
   onStyleMenuChange?: (open: boolean) => void;
   /** 供编辑器在 Esc 关闭浮层时收起样式 / 配色菜单 */
@@ -98,6 +101,7 @@ export function SelectionToolbar({
   onTextBg,
   onRestoreColors,
   onClearFormat,
+  onAskAi,
   onStyleMenuChange,
   styleCloseRef,
 }: SelectionToolbarProps) {
@@ -260,6 +264,14 @@ export function SelectionToolbar({
       >
         <IconClearFormat />
       </button>
+      {onAskAi ? (
+        <>
+          <span className="docs-sel-sep" aria-hidden="true" />
+          <button type="button" className="docs-sel-ai" onClick={onAskAi}>
+            {DOC_AI_COPY.docAskTrigger}
+          </button>
+        </>
+      ) : null}
       {styleOpen &&
         stylePos &&
         createPortal(

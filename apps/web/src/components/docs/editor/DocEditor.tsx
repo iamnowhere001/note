@@ -41,6 +41,8 @@ interface Props {
   onSetIcon: (icon: DocIcon | null) => void;
   onLiveOutline?: (toc: OutlineEntry[]) => void;
   initialCaret?: { x: number; y: number } | null;
+  /** 编辑态选区问 AI（M104-06）：只在功能就绪时传入；不传时选区浮条不显示入口 */
+  onAskSelection?: (text: string) => void;
 }
 
 export type EditorMode = 'wysiwyg' | 'source';
@@ -72,6 +74,7 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
   onSetIcon,
   onLiveOutline,
   initialCaret = null,
+  onAskSelection,
 }: Props, ref) {
   const initialSupport = useMemo(() => analyzeWysiwygSupport(doc.content), [doc.id]);
   const [title, setTitle] = useState(doc.title);
@@ -296,6 +299,7 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
             onRequestLink={openLink}
             onRequestImage={images.openPicker}
             onRequestPicker={refPicker.open}
+            onAskSelection={onAskSelection}
             refLinks={refLinks}
             initialCaret={initialCaret}
             onOverlayChange={setSlashOpen}

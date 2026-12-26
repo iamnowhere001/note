@@ -1,0 +1,392 @@
+/* 文档 AI 旁注抽屉与选区入口（M104-06）：纸・墨・金，颜色只取 tokens.css 变量，不写零散 px / !important。 */
+
+/* 选区浮条里的「用大模型看这段」：与其它工具同为小字按钮，右侧以发丝线隔开 */
+.docs-sel-ai {
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.docs-sel-ai:hover {
+  background: var(--accent-wash);
+}
+
+.docs-sel-ai:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* 阅读态选区上方浮条 */
+.doc-ask-launcher {
+  position: fixed;
+  z-index: var(--z-popover);
+  transform: translate(-50%, calc(-100% - 0.5rem));
+  padding: 0.25rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-md);
+}
+
+.doc-ask-launcher-btn {
+  height: 1.75rem;
+  padding: 0 0.625rem;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.doc-ask-launcher-btn:hover {
+  background: var(--accent-wash);
+}
+
+.doc-ask-launcher-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 旁注抽屉：桌面右侧 320px，移动端底部半屏 */
+.doc-ask-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(20rem, 92vw);
+  z-index: var(--z-drawer);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  overflow-y: auto;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+  box-shadow: var(--shadow-overlay);
+  color: var(--ink);
+  animation: note-in var(--dur-base) var(--ease);
+}
+
+.doc-ask-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.doc-ask-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+
+.doc-ask-close {
+  width: var(--control-sm);
+  height: var(--control-sm);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-muted-strong);
+  font-size: var(--text-body);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.doc-ask-close:hover {
+  background: var(--accent-wash);
+  color: var(--ink);
+}
+
+.doc-ask-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 选区快照：左金线，次色正文，让用户确认问的是哪一段 */
+.doc-ask-quote {
+  margin: 0;
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--accent);
+  font-size: var(--text-sm);
+  line-height: 1.65;
+  color: var(--ink-muted-strong);
+  overflow-wrap: anywhere;
+}
+
+.doc-ask-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.doc-ask-action {
+  min-height: var(--control-sm);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.doc-ask-action:hover {
+  background: var(--accent-wash);
+}
+
+.doc-ask-action.is-active {
+  border-color: var(--accent-ring);
+  background: var(--accent-wash);
+  color: var(--ink);
+}
+
+.doc-ask-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.doc-ask-hint,
+.doc-ask-status,
+.doc-ask-silence {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.65;
+  color: var(--ink-muted-strong);
+}
+
+.doc-ask-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--danger);
+}
+
+.doc-ask-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--accent-ring);
+  border-radius: var(--radius-panel);
+  background: var(--accent-wash);
+}
+
+.doc-ask-preview-title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.doc-ask-preview-body {
+  margin: 0;
+  font-size: var(--text-caption);
+  line-height: 1.65;
+  color: var(--ink-muted-strong);
+}
+
+.doc-ask-preview-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.doc-ask-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  animation: note-in var(--dur-base) var(--ease);
+}
+
+.doc-ask-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.doc-ask-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0.0625rem 0.4375rem;
+  border: 1px solid var(--accent-ring);
+  border-radius: var(--radius-pill);
+  background: var(--accent-wash);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+
+.doc-ask-model {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--ink-muted-strong);
+  overflow-wrap: anywhere;
+}
+
+.doc-ask-keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.doc-ask-keyword {
+  padding: 0.0625rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font-size: var(--text-caption);
+  color: var(--ink);
+}
+
+.doc-ask-text {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-body);
+  line-height: 1.85;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.doc-ask-related {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-hair);
+}
+
+.doc-ask-related-label {
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: var(--ink-muted-strong);
+}
+
+.doc-ask-related-empty {
+  margin: 0;
+  font-size: var(--text-caption);
+  line-height: 1.6;
+  color: var(--ink-muted-strong);
+}
+
+.doc-ask-related-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.doc-ask-related-item:hover {
+  background: var(--accent-wash);
+}
+
+.doc-ask-related-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.doc-ask-related-text {
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.doc-ask-related-pct {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--ink-muted-strong);
+}
+
+.doc-ask-sent {
+  margin-top: auto;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-hair);
+}
+
+.doc-ask-sent summary {
+  font-size: var(--text-caption);
+  color: var(--ink-muted-strong);
+  cursor: pointer;
+}
+
+.doc-ask-sent summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.doc-ask-sent-body {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) var(--space-3);
+  max-height: 12rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 48rem) {
+  .doc-ask-drawer {
+    top: auto;
+    left: 0;
+    width: 100%;
+    max-height: 58vh;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doc-ask-drawer,
+  .doc-ask-result {
+    animation: none;
+  }
+}
