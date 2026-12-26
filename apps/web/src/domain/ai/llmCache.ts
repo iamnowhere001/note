@@ -1,6 +1,6 @@
 /** 大模型本机缓存的统一清理入口（ADR-0032 / ADR-0033）：只清大模型批注/解读，不碰笔记与其它本机偏好
  *  - `note.annot.` 覆盖批注缓存 v2 / v3 与周记 v1 / v2 前缀；`note.walk.guide.` 是旧版漫步批注前缀（不再读取，仅保留可清） */
-export const LLM_CACHE_PREFIXES = ['note.annot.', 'note.walk.guide.', 'note.map.ai.'] as const;
+export const LLM_CACHE_PREFIXES = ['note.annot.', 'note.walk.guide.', 'note.map.ai.', 'note.doc.ai.v1.'] as const;
 
 export interface LlmCacheStorage {
   readonly length: number;

@@ -92,9 +92,9 @@ describe('校样台文案与格式化', () => {
     );
   });
 
-  it('注册表里的四个任务都有展示名与层级标签', () => {
+  it('注册表里的每个任务都有展示名与层级标签', () => {
     expect(Object.keys(LLM_TASK_DISPLAY).sort()).toEqual(
-      ['annotation.pair', 'annotation.single', 'annotation.weekly', 'map.insight'].sort(),
+      ['annotation.pair', 'annotation.single', 'annotation.weekly', 'map.insight', 'doc.selection'].sort(),
     );
     for (const id of ['annotation.single', 'annotation.pair', 'annotation.weekly', 'map.insight'] as const) {
       const display = LLM_TASK_DISPLAY[id];

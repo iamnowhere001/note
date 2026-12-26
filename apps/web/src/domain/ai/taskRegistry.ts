@@ -26,6 +26,14 @@ import {
   writeLlmMap,
   type MapAiCache,
 } from '../map/mapInsight.ts';
+import {
+  buildDocSelectionPrompt,
+  parseDocSelectionReply,
+  readDocSelection,
+  writeDocSelection,
+  type DocSelectionInput,
+  type DocSelectionLine,
+} from '../docs/ai/selectionAsk.ts';
 import type { CognitiveMap } from '../map/cognitiveMap.ts';
 
 /** 三层能力模型（已审定）：旁注 / 洞见 / 起草；本批只有旁注与洞见任务，起草留给文档写回任务 */
@@ -47,6 +55,7 @@ export interface LlmTaskInputMap {
   'annotation.pair': AnnotationInput;
   'annotation.weekly': WeeklyAnnotationInput;
   'map.insight': MapInsightInput;
+  'doc.selection': DocSelectionInput;
 }
 
 export interface LlmTaskValueMap {
@@ -54,6 +63,7 @@ export interface LlmTaskValueMap {
   'annotation.pair': AnnotationLine;
   'annotation.weekly': WeeklyAnnotationLine;
   'map.insight': MapAiCache;
+  'doc.selection': DocSelectionLine;
 }
 
 export type LlmTaskId = keyof LlmTaskInputMap;
@@ -157,6 +167,37 @@ const mapInsightSpec: LlmTaskSpec<MapInsightInput, MapAiCache> = {
   valueChars: (cache) => cache.reading?.length ?? 0,
 };
 
+const docSelectionSpec: LlmTaskSpec<DocSelectionInput, DocSelectionLine> = {
+  id: 'doc.selection',
+  layer: 'sidenote',
+  timeoutMs: 60_000,
+  fastThinking: true,
+  buildPrompt: buildDocSelectionPrompt,
+  parse: (raw, model, input) => {
+    const reply = parseDocSelectionReply(raw, model, input.action);
+    if (reply.status !== 'ok') return reply;
+    return {
+      status: 'ok',
+      value: {
+        text: reply.text,
+        ...(reply.keywords ? { keywords: reply.keywords } : {}),
+        at: Date.now(),
+        ...(reply.model ? { model: reply.model } : {}),
+      },
+    };
+  },
+  readCache: (input) => readDocSelection(input),
+  persist: (input, line) =>
+    writeDocSelection(input, {
+      text: line.text,
+      ...(line.keywords ? { keywords: line.keywords } : {}),
+      ...(line.model ? { model: line.model } : {}),
+      at: line.at,
+    }) ?? line,
+  cachedModel: (line) => line.model ?? null,
+  valueChars: (line) => line.text.length + (line.keywords?.join('').length ?? 0),
+};
+
 export type LlmTaskSpecs = {
   [K in LlmTaskId]: LlmTaskSpec<LlmTaskInputMap[K], LlmTaskValueMap[K]>;
 };
@@ -167,6 +208,7 @@ export const LLM_TASK_IDS: readonly LlmTaskId[] = [
   'annotation.pair',
   'annotation.weekly',
   'map.insight',
+  'doc.selection',
 ];
 
 const LLM_TASK_SPECS: LlmTaskSpecs = {
@@ -174,6 +216,7 @@ const LLM_TASK_SPECS: LlmTaskSpecs = {
   'annotation.pair': annotationSpec('annotation.pair'),
   'annotation.weekly': weeklySpec,
   'map.insight': mapInsightSpec,
+  'doc.selection': docSelectionSpec,
 };
 
 /** 是否已登记的任务 id（运行时兜底；TS 调用方直接受 LlmTaskId 约束） */

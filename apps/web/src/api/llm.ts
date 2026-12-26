@@ -16,6 +16,7 @@ import {
   type AnnotationResultOf,
 } from '../domain/ai/annotation.ts';
 import type { WeeklyAnnotationInput, WeeklyAnnotationLine, WeeklyAnnotationResult } from '../domain/ai/weeklyAnnotation.ts';
+import type { DocSelectionInput, DocSelectionLine, DocSelectionResult } from '../domain/docs/ai/selectionAsk.ts';
 import {
   buildChatBody,
   llmHttpError,
@@ -264,4 +265,14 @@ export async function requestMapInsight(
   const res = await runLlmTask('map.insight', { map, snippets }, { ...options, config, refresh: true });
   if (res.ok) return 'silence' in res ? { ok: false, code: 'invalid_output' } : { ok: true, value: res.value };
   return { ok: false, code: res.code };
+}
+/** 文档选区问 AI（M104-06）：经注册表调度 doc.selection；保持「调用即请求」（refresh），成功后写 note.doc.ai.v1 缓存
+ *  - 沉默哨兵不写缓存、不算错误；错误只回分类码 */
+export async function requestDocSelection(
+  config: LlmConfig,
+  input: DocSelectionInput,
+  options: ChatOptions = {},
+): Promise<DocSelectionResult> {
+  const res = await runLlmTask('doc.selection', input, { ...options, config, refresh: true });
+  return toAnnotationResult<DocSelectionLine>(res) satisfies DocSelectionResult;
 }

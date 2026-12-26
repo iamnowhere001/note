@@ -77,9 +77,24 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe('LLM 任务注册表：文档选区问 AI（M104-06）', () => {
+  it('parse 按动作校验并带模型 / 时间戳；沉默与非法输出透传；persist 写入 note.doc.ai.v1 缓存', () => {
+    const spec = llmTaskSpec('doc.selection');
+    const base = { docId: 'd1', title: '卡片笔记', selection: '记下来只是开始，愿意回头看才算数；很多想法写下来的时候并不完整。' };
+    const ok = spec.parse('{"keywords":["重读","笔记","写作"],"text":"想起几张卡"}', 'doc-model', { ...base, action: 'related' });
+    expect(ok).toMatchObject({ status: 'ok', value: { text: '想起几张卡', keywords: ['重读', '笔记', '写作'], model: 'doc-model', at: expect.any(Number) } });
+    expect(spec.parse('无', null, { ...base, action: 'explain' })).toEqual({ status: 'silence' });
+    expect(spec.parse('这是一段陈述句，不是问句。', null, { ...base, action: 'reflect' })).toEqual({ status: 'error', code: 'invalid_output' });
+    if (ok.status !== 'ok') throw new Error('expected ok');
+    expect(spec.cachedModel?.(ok.value)).toBe('doc-model');
+    expect(spec.valueChars?.(ok.value)).toBe(ok.value.text.length + 6);
+  });
+});
+
 describe('LLM 任务注册表（M104-02）：把现有四个大模型任务登记为纯描述', () => {
-  it('覆盖四个任务：批注 / 对读 / 周记属旁注，地图解读属洞见；超时与思考策略沿用迁移前', () => {
-    expect([...LLM_TASK_IDS]).toEqual(['annotation.single', 'annotation.pair', 'annotation.weekly', 'map.insight']);
+  it('覆盖已登记任务：批注 / 对读 / 周记 / 文档选区属旁注，地图解读属洞见；超时与思考策略沿用迁移前', () => {
+    expect([...LLM_TASK_IDS]).toEqual(['annotation.single', 'annotation.pair', 'annotation.weekly', 'map.insight', 'doc.selection']);
+    expect(llmTaskSpec('doc.selection')).toMatchObject({ id: 'doc.selection', layer: 'sidenote', timeoutMs: 60_000, fastThinking: true });
     expect(llmTaskSpec('annotation.single')).toMatchObject({ id: 'annotation.single', layer: 'sidenote', timeoutMs: 60_000, fastThinking: true });
     expect(llmTaskSpec('annotation.pair')).toMatchObject({ id: 'annotation.pair', layer: 'sidenote', timeoutMs: 60_000, fastThinking: true });
     expect(llmTaskSpec('annotation.weekly')).toMatchObject({ id: 'annotation.weekly', layer: 'sidenote', timeoutMs: 60_000, fastThinking: true });

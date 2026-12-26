@@ -11,6 +11,7 @@ import {
   type WeeklyAnnotationInput,
 } from './weeklyAnnotation.ts';
 import { llmTaskSpec, type LlmPrompt, type LlmTaskId, type LlmTaskInput, type MapInsightInput } from './taskRegistry.ts';
+import type { DocSelectionInput } from '../docs/ai/selectionAsk.ts';
 import { buildCognitiveMap } from '../map/cognitiveMap.ts';
 import { findRelatedMatches } from '../notes/related.ts';
 
@@ -246,6 +247,18 @@ function mapInput(material: PlaygroundMaterial): MapInsightInput {
   return { map, snippets };
 }
 
+/** 文档选区：用素材正文当选中的片段，标题取首行（与真实入口同一输入契约） */
+function docInput(material: PlaygroundMaterial): DocSelectionInput {
+  const text = material.primary.content.trim();
+  const firstLine = text.split(/\r?\n/, 1)[0] ?? text;
+  return {
+    docId: material.primary.id,
+    title: firstLine.trim().slice(0, 24) || '未命名文档',
+    selection: text,
+    action: 'explain',
+  };
+}
+
 type PlaygroundInputBuilders = {
   [K in LlmTaskId]: (material: PlaygroundMaterial) => LlmTaskInput<K>;
 };
@@ -255,6 +268,7 @@ const INPUT_BUILDERS: PlaygroundInputBuilders = {
   'annotation.pair': pairInput,
   'annotation.weekly': weeklyInput,
   'map.insight': mapInput,
+  'doc.selection': docInput,
 };
 
 /** 把当前素材组装成指定任务的输入（与真实入口同一套输入契约） */
@@ -288,5 +302,7 @@ export function playgroundContext(taskId: LlmTaskId, material: PlaygroundMateria
       const { map } = mapInput(material);
       return { kind: 'map', notes: map.total, regions: map.regions.length };
     }
+    case 'doc.selection':
+      return null;
   }
 }

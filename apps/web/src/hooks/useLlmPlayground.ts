@@ -28,6 +28,7 @@ import {
 import type { LlmRunResult } from '../domain/ai/runMeta.ts';
 import type { LlmTaskId, MapInsightInput } from '../domain/ai/taskRegistry.ts';
 import type { WeeklyAnnotationInput, WeeklyAnnotationLine } from '../domain/ai/weeklyAnnotation.ts';
+import type { DocSelectionInput, DocSelectionLine } from '../domain/docs/ai/selectionAsk.ts';
 import type { MapAiCache } from '../domain/map/mapInsight.ts';
 import type { NoteView } from '../domain/notes/view.ts';
 import { readLlmPrefs, subscribeLlmPrefs, writeLlmEnabled, type LlmPrefs } from '../domain/prefs/llmPrefs.ts';
@@ -46,7 +47,8 @@ export const DEFAULT_PLAYGROUND_PARAMS: PlaygroundParams = { temperature: '', ma
 export type PlaygroundRun =
   | { taskId: 'annotation.single' | 'annotation.pair'; input: AnnotationInput; result: LlmRunResult<AnnotationLine> }
   | { taskId: 'annotation.weekly'; input: WeeklyAnnotationInput; result: LlmRunResult<WeeklyAnnotationLine> }
-  | { taskId: 'map.insight'; input: MapInsightInput; result: LlmRunResult<MapAiCache> };
+  | { taskId: 'map.insight'; input: MapInsightInput; result: LlmRunResult<MapAiCache> }
+  | { taskId: 'doc.selection'; input: DocSelectionInput; result: LlmRunResult<DocSelectionLine> };
 
 export interface PlaygroundPrompt {
   system: string;
@@ -94,6 +96,10 @@ async function executeTask(taskId: LlmTaskId, material: PlaygroundMaterial, ctx:
     case 'annotation.weekly': {
       const input = playgroundTaskInput('annotation.weekly', material);
       return { taskId: 'annotation.weekly', input, result: await runLlmTask('annotation.weekly', input, options) };
+    }
+    case 'doc.selection': {
+      const input = playgroundTaskInput('doc.selection', material);
+      return { taskId: 'doc.selection', input, result: await runLlmTask('doc.selection', input, options) };
     }
     case 'map.insight': {
       const input = playgroundTaskInput('map.insight', material);
