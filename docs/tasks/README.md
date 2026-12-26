@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M106-01](archive/M106-01-doc-head-icon-inline.md) | 文档页标题图标与标题同行（有图标时在左对齐首行；无图标时「添加图标」浮在上方不占行） | 已完成 |
 | [M105-02](archive/M105-02-ai-copy-and-doc-ai-style.md) | 全应用 AI 文案统一（「大模型」→「AI」等）+ 文档选区浮条 / AI 改写浮层 / 旁注抽屉样式优化 | 已完成 |
 | [M105-01](archive/M105-01-settings-general-merge-review.md) | 设置 › 通用 去掉桌面客户端下载，每日回顾并入通用页内分章（旧深链 `#/settings/review` 落通用） | 已完成 |
 | [M104-10](archive/M104-10-weekly-page-map-next.md) | 回顾・本周一页 + 地图解读 2.0：周回顾可把一周收成一页（关键词 ≤3 + 三条要点 + 一个问题，缓存 `note.weekly.page.v1.*`，预览确认后存卡）；地图解读加「可以接着写」2 条（可选字段，兼容旧缓存） | 已完成 |
