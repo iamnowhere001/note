@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M101-04](archive/M101-04-split-view-domain.md) | 拆分 `domain/notes/view.ts`：格式 / 文本派生 / 标签树 / 搜索四模块 + 稳定出口 | 已完成 |
 | [M101-03](archive/M101-03-metrics-on-demand.md) | 度量日志下线入库快照，改为本地按需生成（`.metrics/agent-log.md`） | 已完成 |
 | [M101-02](archive/M101-02-push-plan-shared-kernel.md) | 同步裁决共享基座归位：push-plan 共享类型 / 写语句辅助 + notes/docs 同场景矩阵 | 已完成 |
 | [M101-01](archive/M101-01-rust-in-guards-and-ci.md) | Rust 纳入守卫与 CI：`.rs` 红线、quick 拆分、clippy/test | 已完成 |

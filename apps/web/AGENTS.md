@@ -9,7 +9,7 @@
 | `app/` | `bootstrap`（Web Locks 主标签 + 回退提示）、`router`（路由与 `NavKey`）、`lazyViews`（非首页视图按需加载，统一导出组件名）、`desktop`（平台标记与生产态输入守卫）、`tauri`（`__TAURI_INTERNALS__` 薄桥，不引入 `@tauri-apps/api`）、`reviewStatusBridge`、`pwa`、`settingsActions`、`dedupeActions`、`desktopMerge`、`noteExport`、`pairLink`、`scroll` |
 | `api/` | `api`（通道入口与设备/备份/附件接口，re-export `http`/`accountApi`）、`http`（Cookie/Bearer、设备信息与 `postJson`）、`accountApi`（健康检查/登录与初始化/登出/改密/删号/用量）、`desktopToken`、`cloudflareDeploy`、`version`。密码哈希在 Worker 端 PBKDF2-SHA256（ADR-0025），Web 只发送邮箱与密码；Passkey 已下线（ADR-0038） |
 | `store/` | `store`（localStorage 回退）、`store-sqlite`、`store-desktop`（`db_init/db_exec/db_search`）、`mirror-store`（内存镜像基类）、`sqlite-worker`（Worker 内 sqlite-wasm + OPFS sahpool）、`sqlite-protocol`、`worker-client`（请求/响应；`close()` 拒绝在途请求）、`web-store`（本地库统一接口）、`attachments`（附件上传/加载队列）、`localSearch`（搜索统一入口）、`backupRunner` |
-| `domain/notes/` | `view`、`heat`、`stats`、`statsInsights`、`related`、`conflicts`、`capsules`、`onThisDay`、`historyOpen`、`relatedOpen`、`trash`、`dedupe`、`categoryFilter`、`homeViewPrefs` |
+| `domain/notes/` | `view`（稳定出口；拆为 `viewBase` 基础类型与时间格式 / `viewText` 字数与标签缓存 / `viewTags` 标签树与筛选 / `viewSearch` 搜索回退）、`heat`、`stats`、`statsInsights`、`related`、`conflicts`、`capsules`、`onThisDay`、`historyOpen`、`relatedOpen`、`trash`、`dedupe`、`categoryFilter`、`homeViewPrefs` |
 | `domain/search/` | `pinyin`（拼音表懒加载不占首屏）、`searchCompletion`、`searchPrefs`、`savedSearches` |
 | `domain/tags/` | `tagActions`、`tagCompletion`、`tagExport`、`tagFilter`、`tagMeta`、`tagRename`、`tagSort`、`tagTreeState`、`tagView` |
 | `domain/review/` | `reviewPrefs`、`reviewRhythm`、`reviewSession`、`reviewStatus`、`weekly` |
