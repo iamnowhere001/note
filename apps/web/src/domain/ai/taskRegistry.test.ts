@@ -105,13 +105,19 @@ describe('LLM 任务注册表（M104-02）：把现有四个大模型任务登�
     });
   });
 
-  it('周记批注：提示词与既有内核一致，只接受「看见 + 一问」两句，沉默与单句提问分别处理', () => {
+  it('周记批注 v2：提示词与既有内核一致，只接受 3 关键词 + 拉扯 + 一问的 JSON，沉默与纯文本分别处理', () => {
     const spec = llmTaskSpec('annotation.weekly');
     const input = weeklyInput();
     expect(spec.buildPrompt(input)).toEqual(buildWeeklyAnnotationPrompt(input));
-    expect(spec.parse('这一周你在「慢」与「先跑」之间来回。哪一个更像你的节奏？', 'week-model', input)).toMatchObject({
+    expect(spec.parse('{"keywords":["慢","先跑","节奏"],"tension":"你在「慢」与「先跑」之间来回。","question":"哪一个更像你的节奏？"}', 'week-model', input)).toMatchObject({
       status: 'ok',
-      value: { text: '这一周你在「慢」与「先跑」之间来回。哪一个更像你的节奏？', model: 'week-model' },
+      value: {
+        keywords: ['慢', '先跑', '节奏'],
+        tension: '你在「慢」与「先跑」之间来回。',
+        question: '哪一个更像你的节奏？',
+        text: '你在「慢」与「先跑」之间来回。哪一个更像你的节奏？',
+        model: 'week-model',
+      },
     });
     expect(spec.parse('无', null, input)).toEqual({ status: 'silence' });
     expect(spec.parse('这周你到底想快还是想慢？', null, input)).toEqual({ status: 'error', code: 'invalid_output' });
@@ -145,7 +151,13 @@ describe('LLM 任务注册表（M104-02）：把现有四个大模型任务登�
     const weekly = llmTaskSpec('annotation.weekly');
     const input = weeklyInput();
     expect(weekly.readCache?.(input)).toBeNull();
-    const weeklyLine: WeeklyAnnotationLine = { text: '这一周你在「慢」与「先跑」之间来回。哪一个更像你的节奏？', at: 456 };
+    const weeklyLine: WeeklyAnnotationLine = {
+      keywords: ['慢', '先跑', '节奏'],
+      tension: '你在「慢」与「先跑」之间来回。',
+      question: '哪一个更像你的节奏？',
+      text: '你在「慢」与「先跑」之间来回。哪一个更像你的节奏？',
+      at: 456,
+    };
     expect(weekly.persist?.(input, weeklyLine)).toEqual(weeklyLine);
     expect(weekly.readCache?.(input)).toEqual(weeklyLine);
   });

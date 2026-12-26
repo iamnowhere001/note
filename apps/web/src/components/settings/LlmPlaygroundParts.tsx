@@ -22,6 +22,7 @@ import {
   type PlaygroundSource,
 } from '../../domain/ai/playground.ts';
 import type { LlmTaskId } from '../../domain/ai/taskRegistry.ts';
+import { weeklyAnnotationPlainText } from '../../domain/ai/weeklyAnnotation.ts';
 import type { PlaygroundParams, PlaygroundRun } from '../../hooks/useLlmPlayground.ts';
 import { IconCheck, IconCopy, IconSpark } from '../icons/Icon.tsx';
 import { Segmented, SelectField } from './SettingsPrimitives.tsx';
@@ -239,6 +240,7 @@ export function PlaygroundResultSheet({ taskId, run, busy, copied, onRerun, onRe
     );
   } else {
     const annotation = run.result.value;
+    const annotationText = run.taskId === 'annotation.weekly' ? weeklyAnnotationPlainText(run.result.value) : annotation.text;
     tokensLine = llmTokensLine(run.result.meta.usage);
     body = (
       <div className="llm-play-result">
@@ -246,7 +248,7 @@ export function PlaygroundResultSheet({ taskId, run, busy, copied, onRerun, onRe
           <IconSpark size={11} />
           {LG.playBadgeAnnotation}
         </span>
-        <blockquote className="llm-play-annot">{annotation.text}</blockquote>
+        <blockquote className="llm-play-annot">{annotationText}</blockquote>
       </div>
     );
     actions = (

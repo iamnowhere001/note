@@ -24,7 +24,7 @@ export interface AnnotationEntryInput {
 
 export interface WriteAnnotationOptions {
   key: string;
-  /** 全局容量统计与清点范围（如单卡 `note.annot.v2.` / 周记 `note.annot.week.v1.`） */
+  /** 全局容量统计与清点范围（如单卡 `note.annot.v3.` / 周记 `note.annot.week.v2.`） */
   namespacePrefix: string;
   /** 同一槽位的旧版本前缀：写入时立即作废旧版本 */
   ownPrefixes: readonly string[];

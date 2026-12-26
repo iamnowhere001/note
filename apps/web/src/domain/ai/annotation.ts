@@ -1,13 +1,24 @@
 /**
- * 「大模型批注」内核（ADR-0033）：提示词 v2（四类问法 + 质量标尺 + 沉默哨兵）、输出契约、
- * 最小片段截断、缓存 v2（含提示词版本 / 同卡旧哈希清理 / 100 条淘汰）与首次发送预览状态。
+ * 「大模型批注」内核（ADR-0033 / M104-05）：提示词 v3（四类问法 + 质量标尺 + 沉默哨兵 + 视角取向段）、输出契约、
+ * 最小片段截断、缓存 v3（键含视角与来路；同槽位旧哈希清理 / 100 条淘汰）与首次发送预览状态。
  * 纯逻辑，不联网、不读 React；实际请求在 api/llm.ts 的 requestAnnotation。
  */
-import { ANNOTATION_PROMPT } from '../../design/annotationCopy.ts';
+import { ANNOTATION_LENS_PROMPT, ANNOTATION_PROMPT } from '../../design/annotationCopy.ts';
 import { ANNOTATION_PAIR_PROMPT } from '../../design/annotationPairPrompt.ts';
 import type { LlmErrorCode } from '../../design/llmCopy.ts';
 import { stripReasoningText } from './llm.ts';
-import { ANNOTATION_CACHE_PREFIX, ANNOTATION_PAIR_CACHE_PREFIX, annotationCacheKey, annotationEdgeCue, annotationKeyFor, isPairAnnotationInput, pairAnnotationCacheKey } from './annotationKeys.ts';
+import {
+  ANNOTATION_CACHE_PREFIX,
+  ANNOTATION_PAIR_CACHE_PREFIX,
+  annotationCacheKey,
+  annotationEdgeCue,
+  annotationKeyFor,
+  annotationLensOf,
+  annotationSlotPrefix,
+  isPairAnnotationInput,
+  pairAnnotationCacheKey,
+  type AnnotationLens,
+} from './annotationKeys.ts';
 import {
   buildAnnotationLine,
   cleanAnnotationLine,
@@ -25,10 +36,24 @@ import {
   type EntryTextValidator,
 } from './annotationStore.ts';
 
-export { ANNOTATION_CACHE_PREFIX, ANNOTATION_PAIR_CACHE_PREFIX, annotationCacheKey, annotationEdgeCue, annotationKeyFor, hashText, isPairAnnotationInput, pairAnnotationCacheKey } from './annotationKeys.ts';
+export {
+  ANNOTATION_CACHE_PREFIX,
+  ANNOTATION_LENSES,
+  ANNOTATION_PAIR_CACHE_PREFIX,
+  annotationCacheKey,
+  annotationEdgeCue,
+  annotationKeyFor,
+  annotationLensOf,
+  annotationSlotPrefix,
+  hashText,
+  isAnnotationLens,
+  isPairAnnotationInput,
+  pairAnnotationCacheKey,
+} from './annotationKeys.ts';
+export type { AnnotationLens } from './annotationKeys.ts';
 export type { AnnotationLine, AnnotationStorage } from './annotationStore.ts';
 
-export const ANNOTATION_PROMPT_VERSION = 2;
+export const ANNOTATION_PROMPT_VERSION = 3;
 /** 对读批注独立命名空间：不覆盖单卡批注，仍以 ANNOTATION_CACHE_PREFIX 开头（计入 100 条上限、可被设置页清除） */
 export const ANNOTATION_CACHE_MAX = 100;
 export const ANNOTATION_CONTENT_MAX = 1200;
@@ -56,6 +81,8 @@ export interface AnnotationInput {
   pairRelation?: number | null;
   /** 「再问一句」时附带的上一句批注：要求模型换一个角度 */
   previousAnnotation?: string | null;
+  /** 批注视角（M104-05）：提问 / 盲点 / 行动 / 连接；只对单卡生效，对读忽略；缺省按提问 */
+  lens?: AnnotationLens;
 }
 
 export interface AnnotationPrompt {
@@ -68,10 +95,12 @@ export type AnnotationReply =
   | { status: 'silence' }
   | { status: 'error'; code: 'invalid_output' };
 
-export type AnnotationResult =
-  | { status: 'ok'; annotation: AnnotationLine }
+export type AnnotationResultOf<Line extends AnnotationLine = AnnotationLine> =
+  | { status: 'ok'; annotation: Line }
   | { status: 'silence' }
   | { status: 'error'; code: LlmErrorCode };
+
+export type AnnotationResult = AnnotationResultOf<AnnotationLine>;
 
 function defaultStorage(): AnnotationStorage | null {
   return defaultAnnotationStorage();
@@ -184,7 +213,9 @@ export function buildAnnotationPrompt(input: AnnotationInput): AnnotationPrompt 
   if (previous.length > 0) {
     lines.push('', ANNOTATION_PROMPT.againLabel, `「${previous}」`);
   }
-  return { system: ANNOTATION_PROMPT.system, user: lines.join('\n') };
+  const lensBlock = ANNOTATION_LENS_PROMPT[annotationLensOf(input)];
+  const system = lensBlock.length > 0 ? `${ANNOTATION_PROMPT.system}\n\n${lensBlock}` : ANNOTATION_PROMPT.system;
+  return { system, user: lines.join('\n') };
 }
 
 const SILENCE_WORDS = new Set(['无', '没有', 'none']);
@@ -279,11 +310,12 @@ export function writeAnnotation(
   content: string,
   entry: { text: string; model?: string; at?: number },
   storage: AnnotationStorage | null = defaultStorage(),
+  lens: AnnotationLens = 'ask',
 ): AnnotationLine | null {
   return writeAnnotationAt(
     storage,
-    annotationCacheKey(noteId, content),
-    [`${ANNOTATION_CACHE_PREFIX}${noteId}.`],
+    annotationCacheKey(noteId, content, '', lens),
+    [annotationSlotPrefix(noteId, '', lens)],
     entry,
   );
 }
@@ -295,10 +327,11 @@ export function writeAnnotationForInput(
   storage: AnnotationStorage | null = defaultStorage(),
 ): AnnotationLine | null {
   if (!isPairAnnotationInput(input)) {
+    const lens = annotationLensOf(input);
     const cue = annotationEdgeCue(input);
-    if (cue.length === 0) return writeAnnotation(input.noteId, input.content, entry, storage);
-    const cueKey = annotationCacheKey(input.noteId, input.content, cue);
-    return writeAnnotationAt(storage, cueKey, [cueKey], entry);
+    // 同卡同视角同来路只留最新正文的批注；不同视角 / 不同来路各自保留（换视角优先命中缓存）
+    const key = annotationCacheKey(input.noteId, input.content, cue, lens);
+    return writeAnnotationAt(storage, key, [annotationSlotPrefix(input.noteId, cue, lens)], entry);
   }
   const pairId = input.pairNoteId ?? '';
   return writeAnnotationAt(

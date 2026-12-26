@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { annotLensSuffix, annotPreviewTitle } from '../../design/annotationCopy.ts';
 import {
   ANNOTATION_CACHE_MAX,
   ANNOTATION_CACHE_PREFIX,
@@ -290,10 +291,10 @@ describe('大模型批注内核：对读批注（M56-01 · 只读类、双卡各
   });
 });
 
-describe('大模型批注内核：缓存 v2（提示词版本、同卡清理、100 条淘汰与单条清除）', () => {
-  it('缓存键含正文哈希与提示词版本前缀；正文变化读不到旧批注', () => {
-    expect(ANNOTATION_CACHE_PREFIX).toBe('note.annot.v2.');
-    expect(annotationCacheKey('n1', '正文一')).toBe(`${ANNOTATION_CACHE_PREFIX}n1.${hashText('正文一').toString(36)}`);
+describe('大模型批注内核：缓存 v3（提示词版本、同卡清理、100 条淘汰与单条清除）', () => {
+  it('缓存键含视角、正文哈希与提示词版本前缀；正文变化读不到旧批注', () => {
+    expect(ANNOTATION_CACHE_PREFIX).toBe('note.annot.v3.');
+    expect(annotationCacheKey('n1', '正文一')).toBe(`${ANNOTATION_CACHE_PREFIX}n1.ask.0.${hashText('正文一').toString(36)}`);
     expect(annotationCacheKey('n1', '正文一')).not.toBe(annotationCacheKey('n1', '正文二'));
     const s = memStorage();
     writeAnnotation('n1', '正文一', { text: '这句能不能反过来写？', model: ' demo-llm ', at: 7 }, s);
@@ -403,5 +404,87 @@ describe('大模型批注内核：缓存 v2（提示词版本、同卡清理、1
     expect(readAnnotationForInput(viaTag, s)).toMatchObject({ text: '从标签来？' });
     expect(readAnnotationForInput(viaClue, s)).toMatchObject({ text: '从线索来？' });
     expect(readAnnotationForInput(plain, s)).toMatchObject({ text: '无来路？' });
+  });
+});
+
+describe('大模型批注内核：视角（M104-05 / ADR-0033 补记）', () => {
+  it('四个视角各自拼进 system 取向段：提问沿用基础提示词，盲点/行动/连接各不相同', () => {
+    const base = buildAnnotationPrompt(input({ noteId: 'n1', content: '正文一' }));
+    const ask = buildAnnotationPrompt({ ...input({ noteId: 'n1', content: '正文一' }), lens: 'ask' });
+    expect(base.system).toBe(ask.system);
+    for (const lens of ['blindspot', 'action', 'connect'] as const) {
+      const prompt = buildAnnotationPrompt({ ...input({ noteId: 'n1', content: '正文一' }), lens });
+      expect(prompt.system).not.toBe(base.system);
+      expect(prompt.system.startsWith(base.system)).toBe(true);
+      expect(prompt.system).toContain('只输出一句不超过 45 个字的问题');
+    }
+    const blind = buildAnnotationPrompt({ ...input({ noteId: 'n1', content: '正文一' }), lens: 'blindspot' });
+    const action = buildAnnotationPrompt({ ...input({ noteId: 'n1', content: '正文一' }), lens: 'action' });
+    const connect = buildAnnotationPrompt({ ...input({ noteId: 'n1', content: '正文一' }), lens: 'connect' });
+    expect(new Set([blind.system, action.system, connect.system]).size).toBe(3);
+    expect(blind.system).toContain('视角是「盲点」');
+    expect(action.system).toContain('视角是「行动」');
+    expect(connect.system).toContain('视角是「连接」');
+    // 对读忽略视角，固定按对读提示词
+    const pair = buildAnnotationPrompt({
+      ...input({ noteId: 'n1', content: '正文一', pairNoteId: 'n2', pairContent: '相关正文二', pairRelation: 70 }),
+      lens: 'action',
+    });
+    expect(pair.system).not.toContain('视角是「行动」');
+    expect(pair.system).toContain('只做「对读」');
+  });
+
+  it('视角参与缓存键：同卡不同视角各占一槽、互不清除；换回已缓存视角直接命中', () => {
+    const s = memStorage();
+    const askInput = input({ noteId: 'n1', content: '正文一' });
+    const blindInput = { ...askInput, lens: 'blindspot' as const };
+    const actionInput = { ...askInput, lens: 'action' as const };
+    expect(annotationKeyFor(askInput)).not.toBe(annotationKeyFor(blindInput));
+    expect(annotationKeyFor(blindInput)).not.toBe(annotationKeyFor(actionInput));
+    // 非法视角回落 ask，键不变
+    expect(annotationKeyFor({ ...askInput, lens: 'bogus' as never })).toBe(annotationKeyFor(askInput));
+    // 对读忽略视角
+    const pair = input({ noteId: 'n1', content: '正文一', pairNoteId: 'n2', pairContent: '相关正文二' });
+    expect(annotationKeyFor({ ...pair, lens: 'blindspot' })).toBe(annotationKeyFor(pair));
+
+    writeAnnotationForInput(askInput, { text: '提问视角的问题？', at: 1 }, s);
+    writeAnnotationForInput(blindInput, { text: '盲点视角的问题？', at: 2 }, s);
+    writeAnnotationForInput(actionInput, { text: '行动视角的问题？', at: 3 }, s);
+    expect(readAnnotationForInput(askInput, s)).toMatchObject({ text: '提问视角的问题？' });
+    expect(readAnnotationForInput(blindInput, s)).toMatchObject({ text: '盲点视角的问题？' });
+    expect(readAnnotationForInput(actionInput, s)).toMatchObject({ text: '行动视角的问题？' });
+    // 同视角换正文只清该视角的旧正文，不动其它视角
+    writeAnnotationForInput({ ...blindInput, content: '正文一改' }, { text: '盲点新问题？', at: 4 }, s);
+    expect(readAnnotationForInput(blindInput, s)).toBeNull();
+    expect(readAnnotationForInput({ ...blindInput, content: '正文一改' }, s)).toMatchObject({ text: '盲点新问题？' });
+    expect(readAnnotationForInput(askInput, s)).not.toBeNull();
+    expect(readAnnotationForInput(actionInput, s)).not.toBeNull();
+    expect(readAnnotation('n1', '正文一', s)).toMatchObject({ text: '提问视角的问题？' });
+    expect(removeAnnotationsForNote('n1', s)).toBe(3);
+  });
+
+  it('视角输出仍守「一句 ≤45 字问句」契约：视角只改取向，不改变拒收与截断规则', () => {
+    expect(parseAnnotationReply('盲点：这个前提真的成立吗？', ' demo-model ')).toEqual({
+      status: 'ok',
+      text: '盲点：这个前提真的成立吗？',
+      model: 'demo-model',
+    });
+    expect(parseAnnotationReply('你可以每天早起半小时试试。', 'demo-model')).toEqual({
+      status: 'error',
+      code: 'invalid_output',
+    });
+    expect(parseAnnotationReply('这是一个很长很长'.repeat(8), 'demo-model')).toMatchObject({ status: 'error' });
+  });
+
+  it('预览标题带视角后缀：默认提问不变，其余视角追加「 · 盲点视角」', () => {
+    expect(annotPreviewTitle('DeepSeek', 'deepseek-flash')).toBe('会发送给 DeepSeek（deepseek-flash）：');
+    expect(annotPreviewTitle('DeepSeek', 'deepseek-flash', annotLensSuffix('ask'))).toBe(
+      '会发送给 DeepSeek（deepseek-flash）：',
+    );
+    expect(annotPreviewTitle('DeepSeek', 'deepseek-flash', annotLensSuffix('blindspot'))).toBe(
+      '会发送给 DeepSeek（deepseek-flash） · 盲点视角：',
+    );
+    expect(annotLensSuffix('action')).toBe(' · 行动视角');
+    expect(annotLensSuffix('connect')).toBe(' · 连接视角');
   });
 });

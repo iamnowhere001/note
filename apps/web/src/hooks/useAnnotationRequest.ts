@@ -3,13 +3,13 @@
  * 再问/重试/清除、换槽位重置与入口自动邀请一次。两个批注组件只保留各自的展示差异。
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { AnnotationResult } from '../domain/ai/annotation.ts';
+import type { AnnotationResultOf } from '../domain/ai/annotation.ts';
 import type { AnnotationLine } from '../domain/ai/annotationStore.ts';
 import type { LlmConfig } from '../domain/ai/llmConfig.ts';
 import { readActiveLlmConfig } from '../domain/prefs/llmPrefs.ts';
 import { llmErrorText } from '../design/llmCopy.ts';
 
-export interface UseAnnotationRequestOptions<Input> {
+export interface UseAnnotationRequestOptions<Input, Line extends AnnotationLine = AnnotationLine> {
   input: Input;
   /** 当前输入槽位键：换卡/换周/正文变化即变化 */
   stageKey: string;
@@ -19,17 +19,19 @@ export interface UseAnnotationRequestOptions<Input> {
   canAsk: boolean;
   /** 进入即自动邀请一次 */
   autoAsk: boolean;
-  readCached: (input: Input) => AnnotationLine | null;
+  readCached: (input: Input) => Line | null;
   removeCached: (input: Input) => void;
   noticeSeen: () => boolean;
   markNoticeSeen: () => void;
-  request: (config: LlmConfig, input: Input, previous: string | null) => Promise<AnnotationResult>;
+  request: (config: LlmConfig, input: Input, previous: string | null) => Promise<AnnotationResultOf<Line>>;
   /** 请求真正发出前（如清回本机提示视图） */
   onBeforeRequest?: () => void;
+  /** 「再问一句 / 重试」时把上一条批注序列化回传给模型（默认取 text） */
+  toPrevious?: (line: Line) => string;
 }
 
-export interface AnnotationRequestState {
-  annotation: AnnotationLine | null;
+export interface AnnotationRequestState<Line extends AnnotationLine = AnnotationLine> {
+  annotation: Line | null;
   silenced: boolean;
   showPreview: boolean;
   busy: boolean;
@@ -43,8 +45,10 @@ export interface AnnotationRequestState {
   cancelPreview: () => void;
 }
 
-export function useAnnotationRequest<Input>(options: UseAnnotationRequestOptions<Input>): AnnotationRequestState {
-  const { input, stageKey, enabled, canAsk, autoAsk, readCached, removeCached, noticeSeen, markNoticeSeen, request, onBeforeRequest } = options;
+export function useAnnotationRequest<Input, Line extends AnnotationLine = AnnotationLine>(
+  options: UseAnnotationRequestOptions<Input, Line>,
+): AnnotationRequestState<Line> {
+  const { input, stageKey, enabled, canAsk, autoAsk, readCached, removeCached, noticeSeen, markNoticeSeen, request, onBeforeRequest, toPrevious } = options;
   const stageKeyRef = useRef(stageKey);
   stageKeyRef.current = stageKey;
   const autoAskedRef = useRef(false);
@@ -55,7 +59,7 @@ export function useAnnotationRequest<Input>(options: UseAnnotationRequestOptions
     () => (enabled && clearedKey !== stageKey ? readCached(input) : null),
     [enabled, clearedKey, stageKey, input, readCached],
   );
-  const [generated, setGenerated] = useState<{ key: string; line: AnnotationLine } | null>(null);
+  const [generated, setGenerated] = useState<{ key: string; line: Line } | null>(null);
   const [silenceKey, setSilenceKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -143,7 +147,7 @@ export function useAnnotationRequest<Input>(options: UseAnnotationRequestOptions
       return;
     }
     setError(null);
-    void runRequest(config, annotation.text);
+    void runRequest(config, toPrevious ? toPrevious(annotation) : annotation.text);
   };
 
   const retry = () => {
@@ -154,7 +158,7 @@ export function useAnnotationRequest<Input>(options: UseAnnotationRequestOptions
       return;
     }
     setError(null);
-    void runRequest(config, annotation ? annotation.text : null);
+    void runRequest(config, annotation ? (toPrevious ? toPrevious(annotation) : annotation.text) : null);
   };
 
   const clearOne = () => {

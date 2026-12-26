@@ -27,7 +27,7 @@ import {
 } from '../domain/ai/playground.ts';
 import type { LlmRunResult } from '../domain/ai/runMeta.ts';
 import type { LlmTaskId, MapInsightInput } from '../domain/ai/taskRegistry.ts';
-import type { WeeklyAnnotationInput } from '../domain/ai/weeklyAnnotation.ts';
+import type { WeeklyAnnotationInput, WeeklyAnnotationLine } from '../domain/ai/weeklyAnnotation.ts';
 import type { MapAiCache } from '../domain/map/mapInsight.ts';
 import type { NoteView } from '../domain/notes/view.ts';
 import { readLlmPrefs, subscribeLlmPrefs, writeLlmEnabled, type LlmPrefs } from '../domain/prefs/llmPrefs.ts';
@@ -45,7 +45,7 @@ export const DEFAULT_PLAYGROUND_PARAMS: PlaygroundParams = { temperature: '', ma
 
 export type PlaygroundRun =
   | { taskId: 'annotation.single' | 'annotation.pair'; input: AnnotationInput; result: LlmRunResult<AnnotationLine> }
-  | { taskId: 'annotation.weekly'; input: WeeklyAnnotationInput; result: LlmRunResult<AnnotationLine> }
+  | { taskId: 'annotation.weekly'; input: WeeklyAnnotationInput; result: LlmRunResult<WeeklyAnnotationLine> }
   | { taskId: 'map.insight'; input: MapInsightInput; result: LlmRunResult<MapAiCache> };
 
 export interface PlaygroundPrompt {

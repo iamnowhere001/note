@@ -115,11 +115,28 @@ const weeklySpec: LlmTaskSpec<WeeklyAnnotationInput, WeeklyAnnotationLine> = {
   buildPrompt: buildWeeklyAnnotationPrompt,
   parse: (raw, model) => {
     const reply = parseWeeklyAnnotationReply(raw, model);
-    if (reply.status === 'ok') return { status: 'ok', value: annotationLineFromReply(reply) };
-    return reply;
+    if (reply.status !== 'ok') return reply;
+    return {
+      status: 'ok',
+      value: {
+        keywords: reply.keywords,
+        tension: reply.tension,
+        question: reply.question,
+        text: reply.text,
+        at: Date.now(),
+        ...(reply.model ? { model: reply.model } : {}),
+      },
+    };
   },
   readCache: readWeeklyAnnotation,
-  persist: (input, line) => writeWeeklyAnnotation(input, line) ?? line,
+  persist: (input, line) =>
+    writeWeeklyAnnotation(input, {
+      keywords: line.keywords,
+      tension: line.tension,
+      question: line.question,
+      ...(line.model ? { model: line.model } : {}),
+      at: line.at,
+    }) ?? line,
   cachedModel: (line) => line.model ?? null,
   valueChars: (line) => line.text.length,
 };

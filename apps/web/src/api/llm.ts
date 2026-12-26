@@ -13,8 +13,9 @@ import {
   type AnnotationInput,
   type AnnotationLine,
   type AnnotationResult,
+  type AnnotationResultOf,
 } from '../domain/ai/annotation.ts';
-import type { WeeklyAnnotationInput, WeeklyAnnotationResult } from '../domain/ai/weeklyAnnotation.ts';
+import type { WeeklyAnnotationInput, WeeklyAnnotationLine, WeeklyAnnotationResult } from '../domain/ai/weeklyAnnotation.ts';
 import {
   buildChatBody,
   llmHttpError,
@@ -224,13 +225,13 @@ export async function runLlmTask<K extends LlmTaskId>(
   };
 }
 
-function toAnnotationResult(res: LlmRunResult<AnnotationLine>): AnnotationResult {
+function toAnnotationResult<Line extends AnnotationLine>(res: LlmRunResult<Line>): AnnotationResultOf<Line> {
   if (!res.ok) return { status: 'error', code: res.code };
   if ('silence' in res) return { status: 'silence' };
   return { status: 'ok', annotation: res.value };
 }
 
-/** 大模型批注（ADR-0033）：经注册表调度单卡 / 对读批注任务；保持「调用即请求」（refresh），成功后写本机缓存 v2
+/** 大模型批注（ADR-0033）：经注册表调度单卡 / 对读批注任务；保持「调用即请求」（refresh），成功后写本机缓存 v3（键含视角 / 来路）
  *  - 沉默哨兵不写缓存、不算错误；写入失败仍返回本次结果；错误只回分类码 */
 export async function requestAnnotation(
   config: LlmConfig,
@@ -250,7 +251,7 @@ export async function requestWeeklyAnnotation(
   options: ChatOptions = {},
 ): Promise<WeeklyAnnotationResult> {
   const res = await runLlmTask('annotation.weekly', input, { ...options, config, refresh: true });
-  return toAnnotationResult(res);
+  return toAnnotationResult<WeeklyAnnotationLine>(res);
 }
 
 /** 认知地图「用大模型解读」：经注册表调度地图解读任务；保持「调用即请求」（refresh），成功后写本机缓存 */

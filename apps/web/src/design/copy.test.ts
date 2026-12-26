@@ -56,7 +56,7 @@ import {
   updateSizeLabel,
   updateSpeedLabel,
 } from './copy.ts';
-import { annotAboutMeta, annotPreviewBody, annotPreviewTitle, annotTimeLabel, annotWeeklyPreviewBody } from './annotationCopy.ts';
+import { annotAboutMeta, annotLensSuffix, annotPreviewBody, annotPreviewTitle, annotTimeLabel, annotWeeklyPreviewBody } from './annotationCopy.ts';
 import {
   statsAvgHint,
   statsBarTip,
@@ -358,6 +358,11 @@ const REQUIRED_KEYS = [
   'annotWeeklyNote',
   'annotWeeklyAgain',
   'annotWeeklySilence',
+  'annotLens',
+  'annotLensAsk',
+  'annotLensBlind',
+  'annotLensAction',
+  'annotLensConnect',
   'annotAboutTitle',
   'annotAbout1',
   'annotAbout2',
@@ -372,6 +377,10 @@ const REQUIRED_KEYS = [
 describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
   it('批注文案模板：预览说清发送对象与片段，关于批注给出模型与相对时间', () => {
     expect(annotPreviewTitle('DeepSeek', 'deepseek-flash')).toBe('会发送给 DeepSeek（deepseek-flash）：');
+    expect(annotPreviewTitle('DeepSeek', 'deepseek-flash', annotLensSuffix('blindspot'))).toBe(
+      '会发送给 DeepSeek（deepseek-flash） · 盲点视角：',
+    );
+    expect(annotLensSuffix('ask')).toBe('');
     expect(annotPreviewBody({ chars: 320, hasPrev: true, clues: 2 })).toBe('这条笔记（约 320 字）、上一条片段、共享线索 2 条');
     expect(annotPreviewBody({ chars: 18, hasPrev: false, clues: 0 })).toBe('这条笔记（约 18 字）');
     expect(annotPreviewBody({ chars: 800, hasPrev: false, clues: 2, pairChars: 640, relation: 68 })).toBe(

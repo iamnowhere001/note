@@ -149,12 +149,17 @@ describe('统一大模型任务运行 runLlmTask（M104-02）：注册表调度�
     const weekly = await runLlmTask('annotation.weekly', weeklyInput(), {
       config: CONFIG,
       fetchImpl: mockFetch(() =>
-        jsonResponse({ model: 'm3', choices: [{ message: { content: '这一周你在「慢」与「先跑」之间来回。哪一个更像你的节奏？' } }] }),
+        jsonResponse({ model: 'm3', choices: [{ message: { content: '{"keywords":["慢","先跑","节奏"],"tension":"你在「慢」与「先跑」之间来回。","question":"哪一个更像你的节奏？"}' } }] }),
       ).fetchImpl,
     });
     expect(weekly).toMatchObject({
       ok: true,
-      value: { text: '这一周你在「慢」与「先跑」之间来回。哪一个更像你的节奏？' },
+      value: {
+        keywords: ['慢', '先跑', '节奏'],
+        tension: '你在「慢」与「先跑」之间来回。',
+        question: '哪一个更像你的节奏？',
+        text: '你在「慢」与「先跑」之间来回。哪一个更像你的节奏？',
+      },
       meta: { taskId: 'annotation.weekly' },
     });
 

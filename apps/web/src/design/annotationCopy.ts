@@ -25,11 +25,16 @@ export const ANNOTATION_COPY = {
   annotWeeklyNote: '只看这一周，指出一处拉扯，再问一句；不替你写周记。',
   annotWeeklyAgain: '换一条',
   annotWeeklySilence: '这一周没有批注。',
+  annotLens: '换个视角',
+  annotLensAsk: '提问',
+  annotLensBlind: '盲点',
+  annotLensAction: '行动',
+  annotLensConnect: '连接',
 } as const;
 
-/** 首次发送前预览：发送对象（服务商 + 模型） */
-export function annotPreviewTitle(providerLabel: string, model: string): string {
-  return `会发送给 ${providerLabel}（${model}）：`;
+/** 首次发送前预览：发送对象（服务商 + 模型）；可选视角后缀（如「 · 盲点视角」，默认不传） */
+export function annotPreviewTitle(providerLabel: string, model: string, lensSuffix = ''): string {
+  return `会发送给 ${providerLabel}（${model}）${lensSuffix}：`;
 }
 
 /** 首次发送前预览：片段清单与约多少字（全部由 buildAnnotationPrompt 的截断规则决定） */
@@ -90,7 +95,7 @@ export function annotTimeLabel(at: number, now: number): string {
   return `${Math.floor(diff / day)} 天前`;
 }
 
-/** 批注提示词 v2（纯文本；由 domain/ai/annotation.ts 的 buildAnnotationPrompt 组装 user 片段） */
+/** 批注提示词 v3（M104-05：基础提问 + 四个视角取向段；纯文本，由 buildAnnotationPrompt 组装 user 片段） */
 export const ANNOTATION_PROMPT = {
   system: [
     '你是一位克制、敏锐的旁注者。你只为下面这条笔记写一句批注：一句具体、开放的问题，帮助作者重新想一下自己写过的话。',
@@ -115,3 +120,34 @@ export const ANNOTATION_PROMPT = {
   clueLabel: '共享线索',
   againLabel: '上一句批注（换一个角度，不要重复它的问法）：',
 } as const;
+
+
+/** 批注视角（M104-05 / ADR-0033 补记）：四个视角共用「一句 ≤45 字问句」契约，仅 system 的取向段不同 */
+export const ANNOTATION_LENS_PROMPT: Record<'ask' | 'blindspot' | 'action' | 'connect', string> = {
+  ask: '',
+  blindspot: [
+    '这一次的视角是「盲点」：只找出作者可能忽略或回避的一面——一个隐含前提、代价、反例或另一种解释。',
+    '- 仍然只输出一句不超过 45 个字的问题，指向这一处盲点；不要评价、说教或给建议。',
+  ].join('\n'),
+  action: [
+    '这一次的视角是「行动」：把这条笔记落到一个今天就能做的小动作上。',
+    '- 仍然只输出一句不超过 45 个字的问题，问对方愿意先试哪一步，或怎么把想法变成今天的动作；不要替对方安排步骤。',
+  ].join('\n'),
+  connect: [
+    '这一次的视角是「连接」：问这条笔记与作者的一处旧经验、另一条笔记或共享线索之间的联系或落差。',
+    '- 仍然只输出一句不超过 45 个字的问题；如果材料里没有旧笔记或线索，就请对方想到一件与它呼应的亲身经历。',
+  ].join('\n'),
+};
+
+/** 批注视角的展示名（徽标旁小字与换个视角菜单共用） */
+export const ANNOTATION_LENS_LABEL: Record<'ask' | 'blindspot' | 'action' | 'connect', string> = {
+  ask: '提问',
+  blindspot: '盲点',
+  action: '行动',
+  connect: '连接',
+};
+
+/** 批注首次发送预览的视角后缀：默认提问返回空串，其余返回「 · 盲点视角」 */
+export function annotLensSuffix(lens: 'ask' | 'blindspot' | 'action' | 'connect'): string {
+  return lens === 'ask' ? '' : ` · ${ANNOTATION_LENS_LABEL[lens]}视角`;
+}

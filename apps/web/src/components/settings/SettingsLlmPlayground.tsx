@@ -13,6 +13,7 @@ import {
 } from '../../design/llmPlaygroundCopy.ts';
 import { LLM_TASK_DISPLAY } from '../../design/llmTaskCopy.ts';
 import type { PlaygroundSource } from '../../domain/ai/playground.ts';
+import { weeklyAnnotationPlainText } from '../../domain/ai/weeklyAnnotation.ts';
 import { LLM_TASK_IDS, type LlmTaskId } from '../../domain/ai/taskRegistry.ts';
 import type { NoteView } from '../../domain/notes/view.ts';
 import { useLlmPlayground } from '../../hooks/useLlmPlayground.ts';
@@ -100,6 +101,9 @@ export function SettingsLlmPlayground({ notes = [], now = Date.now() }: Props) {
         return from ? [{ from, to }] : [];
       });
       return { kind: 'map', reading: value.reading ?? '', names };
+    }
+    if (run.taskId === 'annotation.weekly') {
+      return { kind: 'annotation', text: weeklyAnnotationPlainText(run.result.value) };
     }
     return { kind: 'annotation', text: run.result.value.text };
   }, [pg.run]);

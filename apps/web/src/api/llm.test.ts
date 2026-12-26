@@ -214,7 +214,7 @@ describe('大模型 API 客户端：直连用户端点、脱敏错误与按需�
     expect(user).not.toContain('也不该发送');
   });
 
-  it('周记批注：独立两句契约、只发本周有限片段与摘要，不夹带笔记 id 或整条长卡；沉默与单句提问按契约处理', async () => {
+  it('周记批注 v2：3 关键词 + 拉扯 + 一问的 JSON 契约、只发本周有限片段与摘要，不夹带笔记 id 或整条长卡；沉默与非 JSON 按契约处理', async () => {
     const cards = Array.from({ length: 9 }, (_, i) => ({
       id: `secret-id-${i}`,
       content: `第 ${i + 1} 条：${'细'.repeat(260)}`,
@@ -230,13 +230,16 @@ describe('大模型 API 客户端：直连用户端点、脱敏错误与按需�
       previousAnnotation: '这一周你反复写「慢」。它真的让你更快了吗？',
     };
     const { calls, fetchImpl } = mockFetch(() =>
-      jsonResponse({ model: 'week-model', choices: [{ message: { content: '这一周你在「慢」与「先跑」之间来回。哪一个更像你的节奏？' } }] }),
+      jsonResponse({ model: 'week-model', choices: [{ message: { content: '{"keywords":["慢","先跑","节奏"],"tension":"你在「慢」与「先跑」之间来回。","question":"哪一个更像你的节奏？"}' } }] }),
     );
     const res = await requestWeeklyAnnotation(CONFIG, input, { fetchImpl } as ChatOptions);
     expect(res).toEqual({
       status: 'ok',
       annotation: {
-        text: '这一周你在「慢」与「先跑」之间来回。哪一个更像你的节奏？',
+        keywords: ['慢', '先跑', '节奏'],
+        tension: '你在「慢」与「先跑」之间来回。',
+        question: '哪一个更像你的节奏？',
+        text: '你在「慢」与「先跑」之间来回。哪一个更像你的节奏？',
         model: 'week-model',
         at: expect.any(Number),
       },
@@ -244,7 +247,8 @@ describe('大模型 API 客户端：直连用户端点、脱敏错误与按需�
     const body = JSON.parse(String(calls[0]!.init.body)) as { messages: Array<{ content: string }>; thinking?: unknown };
     const system = body.messages[0]!.content;
     const user = body.messages[1]!.content;
-    expect(system).toContain('看见，然后提问');
+    expect(system).toContain('3 个关键词');
+    expect(system).toContain('只输出一个 JSON 对象');
     expect(system).not.toContain('四类问法');
     expect(user).toContain('这一周（3月16日–3月22日）：共 9 条笔记，写了 4 天');
     expect(user).toContain('共 9 条，按时间取 8 条，每条只取前 160 字');
