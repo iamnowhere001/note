@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M101-07](archive/M101-07-text-pipeline-fixtures.md) | 三套文本管线共享 fixtures：笔记富文本 / 文档阅读 / 编辑器支持门一致性语料 | 已完成 |
 | [M101-06](archive/M101-06-style-docs-ratchet.md) | 样式与文档棘轮守卫：CSS 单文件上限 + 活文档总量预算 | 已完成 |
 | [M101-05](archive/M101-05-split-app-root.md) | 拆分 App.tsx：派生数据 hook + 视口 / 浮层组件，App.tsx 收敛为组合根 | 已完成 |
 | [M101-04](archive/M101-04-split-view-domain.md) | 拆分 `domain/notes/view.ts`：格式 / 文本派生 / 标签树 / 搜索四模块 + 稳定出口 | 已完成 |

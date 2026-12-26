@@ -17,6 +17,7 @@
 | `domain/ai/` | `llmConfig`、`llm`、`annotation`、`weeklyAnnotation`、`llmCache`（只清大模型缓存） |
 | `domain/about/` | `changelog`、`changelogDigest`、`releaseNotes`、`update`（桌面端更新纯状态机与版本比较） |
 | `domain/learn/` `domain/map/` `domain/walk/` | 学习九讲与体检、认知地图地形/布局/导出、随机漫步候选/会话/本机向导 |
+| `domain/text/` | 三套文本管线共享语料 `pipelineFixtures`（笔记富文本 / 文档阅读 / 编辑器支持门；一致性测试在 `app/textPipeline.test.ts`） |
 | `domain/prefs/` | `accountSecurity`、`deviceOrder`、`fontPrefs`、`llmPrefs`、`networkPrefs`、`settingsNav`、`shortcutPrefs`、`smartPrefs` |
 | `domain/rich/` | `richText`、`mention`、`editorTagSpans` |
 | `design/` | `tokens`（色板 TS 副本，测试校验对比度）、`copy`（界面文案统一出口，合并/再导出 `settingsCopy` / `copyTemplates` / `statsCopy` 等，另按区域配 `settingsSyncCopy` / `accountSecurityCopy` / `viewLazyCopy` / `learnFigureCopy` / `settingsSyncViewCopy` / `syncCopy` / `bootCopy` 等分文件）；懒加载视图专用文案 `viewLazyCopy` / `learnFigureCopy` / `settingsSyncViewCopy` 不并入首屏 `COPY`；`copyBoundary.test.ts` 守卫界面层无硬编码中文 |
