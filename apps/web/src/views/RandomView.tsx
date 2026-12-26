@@ -372,7 +372,9 @@ export function RandomView({ notes, now, onBack, onCreate, ...actions }: Props) 
 
       <div ref={stageRef}>
         {pool.length === 0 ? (
-          <p className="empty-state">{scopeTag ? COPY.walkEmptyScope : COPY.randomEmpty}</p>
+          <div className="paper-empty">
+            <p className="empty-state">{scopeTag ? COPY.walkEmptyScope : COPY.randomEmpty}</p>
+          </div>
         ) : (
           stage
         )}

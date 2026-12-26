@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 
 const deepFocusMap = { 'deep-growth': ['growth', '017'], 'deep-decision': ['decision', '028'], 'deep-learning': ['learning', '038'], 'deep-money': ['money', '050'], 'deep-society': ['society', '064'], 'deep-leader': ['leader', '077'], 'deep-evolution': ['evolution', '084'], 'deep-meta': ['meta', '097'] };
-const ALL = ['home', 'tag', 'menu', 'search', 'settings', 'smart', 'network', 'transfer', 'storage', 'changelog', 'stats', 'weekly', 'learn', 'learn-map', 'learn-lesson', 'tool-page', 'diji', 'deep-growth', 'deep-decision', 'deep-learning', 'deep-money', 'deep-society', 'deep-leader', 'deep-evolution', 'deep-meta', 'random', 'walk', 'walk-summary', 'walk-drift', 'map', 'map-detail', 'trash', 'trash-menu', 'trash-clear', 'tagsort', 'related', 'dedupe'];
+const ALL = ['home', 'tag', 'menu', 'search', 'settings', 'smart', 'network', 'transfer', 'storage', 'changelog', 'stats', 'weekly', 'learn', 'learn-map', 'learn-lesson', 'tool-page', 'diji', 'deep-growth', 'deep-decision', 'deep-learning', 'deep-money', 'deep-society', 'deep-leader', 'deep-evolution', 'deep-meta', 'random', 'walk', 'walk-summary', 'walk-drift', 'map', 'map-detail', 'trash', 'trash-menu', 'trash-clear', 'tagsort', 'related', 'dedupe', 'review'];
 const args = process.argv.slice(2);
 const outIdx = args.indexOf('--out');
 const outDir = outIdx >= 0 ? args[outIdx + 1] : '.screenshots/latest';
@@ -172,6 +172,54 @@ async function seedDuplicates(page) {
   await page.evaluate(() => sessionStorage.setItem('shot.dedupe.seeded', '1'));
 }
 
+// 每日回顾场景：导入几张 20 天前的旧笔记，让回顾舞台有卡可选（会覆盖当前本地数据，故放在所有场景最后）
+async function seedReviewNotes(page) {
+  if (await page.evaluate(() => sessionStorage.getItem('shot.review.seeded') === '1')) return;
+  const day = 86_400_000;
+  const now = Date.now();
+  const makeNote = (id, content, createdAt) => ({
+    id,
+    content,
+    createdAt,
+    clientCreatedAt: createdAt,
+    updatedAt: createdAt,
+    pinned: false,
+    deletedAt: null,
+    conflictOf: null,
+    attachmentIds: [],
+    serverRev: 0,
+    dirty: false,
+    localEditSeq: 1,
+    neverSynced: false,
+  });
+  const backup = {
+    app: 'note',
+    version: 1,
+    notes: [
+      makeNote('rev-1', '#读书 读《卡片笔记写作法》的时候，我意识到收藏不等于理解，只有把旧卡片翻出来重写一遍，它才真正属于自己。\n\n#读书', now - 20 * day),
+      makeNote('rev-2', '#产品 本地优先意味着点发送就落库，不等网络。等同步在后台慢慢追上就好。\n\n#产品', now - 26 * day),
+      makeNote('rev-3', '#生活 周末去东湖骑车，风很好，顺手记一条。\n\n#生活', now - 31 * day),
+      makeNote('rev-4', '#投资 定投指数基金十年，最重要的不是择时而是拿得住。', now - 40 * day),
+    ],
+    pending: {},
+    setting: null,
+  };
+  await page.evaluate(() => {
+    location.hash = '#/settings';
+  });
+  await page.waitForTimeout(200);
+  const dialog = page.getByRole('dialog', { name: '设置' });
+  await dialog.getByRole('button', { name: '导入导出' }).click();
+  await dialog.locator('input[type=file][accept*="json"]').setInputFiles({
+    name: 'review.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup)),
+  });
+  await dialog.getByRole('button', { name: '确认导入' }).click();
+  await page.waitForTimeout(350);
+  await page.evaluate(() => sessionStorage.setItem('shot.review.seeded', '1'));
+}
+
 async function runScenario(page, scenario) {
   await page.keyboard.press('Escape');
   if (scenario === 'home') await page.evaluate(() => { location.hash = '#/'; });
@@ -246,6 +294,11 @@ async function runScenario(page, scenario) {
     await page.evaluate(() => { location.hash = '#/settings'; });
     await page.waitForTimeout(200);
     await page.getByRole('dialog', { name: '设置' }).getByRole('button', { name: '笔记去重' }).click();
+  }
+  if (scenario === 'review') {
+    await seedReviewNotes(page);
+    await page.evaluate(() => { location.hash = '#/review'; });
+    await page.waitForTimeout(420);
   }
   if (scenario === 'stats') await page.evaluate(() => { location.hash = '#/stats'; });
   if (scenario === 'weekly') await page.evaluate(() => { location.hash = '#/weekly'; });

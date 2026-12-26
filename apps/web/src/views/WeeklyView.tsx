@@ -265,10 +265,10 @@ export function WeeklyView({ notes, now, userKey, weekKey = null, onWeek, onDate
       </div>
 
       {review.noteCount === 0 ? (
-        <div className="weekly-empty">
+        <div className="paper-empty weekly-empty">
           <p className="empty-state">{isCurrent ? COPY.weeklyEmpty : COPY.weeklyWeekEmpty}</p>
           {(prevActive !== null || nextActive !== null || !isCurrent) && (
-            <div className="weekly-empty-actions">
+            <div className="paper-empty-actions weekly-empty-actions">
               {prevActive !== null && (
                 <button type="button" className="btn btn-line btn-sm" onClick={() => goWeek(prevActive)}>
                   {COPY.weeklyEmptyPrev}
@@ -289,7 +289,7 @@ export function WeeklyView({ notes, now, userKey, weekKey = null, onWeek, onDate
         </div>
       ) : (
         <>
-          <section key={activeKey} className="weekly-folio animate-in" aria-label={COPY.weeklyFolioLabel}>
+          <section key={activeKey} className="paper-sheet weekly-folio animate-in" aria-label={COPY.weeklyFolioLabel}>
             <div className="weekly-folio-top">
               <div className="weekly-slip" aria-hidden="true">
                 <span className="weekly-slip-month">{weeklySlipMonth(slip.month)}</span>

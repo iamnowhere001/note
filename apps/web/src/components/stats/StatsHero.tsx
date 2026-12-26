@@ -42,7 +42,7 @@ export function StatsHero({ streak, longestStreak, firstDate, todayNotes, now, o
   useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), []);
 
   return (
-    <section className="stats-hero" aria-label={COPY.statsKicker}>
+    <section className="paper-sheet stats-hero" aria-label={COPY.statsKicker}>
       <div className="stats-hero-main">
         <div className="stats-hero-top">
           <span className="stats-hero-date-line">

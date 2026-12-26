@@ -279,12 +279,12 @@ export function ReviewView({ notes, now, userKey, onLocate, onCreate, ...actions
 
       <div ref={stageRef} className="review-stage-wrap">
         {chosen.length === 0 ? (
-          <div className="empty-state">
-            <p>{emptyTitle}</p>
+          <div className="paper-empty">
+            <p className="empty-state">{emptyTitle}</p>
             {emptyHint && <p className="empty-state-hint">{emptyHint}</p>}
           </div>
         ) : finished ? (
-          <section ref={doneRef} tabIndex={-1} className="panel review-done outline-none" aria-label={COPY.reviewDoneTitle}>
+          <section ref={doneRef} tabIndex={-1} className="paper-sheet review-done outline-none" aria-label={COPY.reviewDoneTitle}>
             <span className="review-done-mark" aria-hidden="true">
               <IconBook size={20} />
             </span>

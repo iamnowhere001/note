@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   COPY,
   statsAvgHint,
@@ -44,6 +44,20 @@ function scrollToSection(id: string): void {
 /** 吸顶胶囊章节导航：追踪视口当前所在章，点击平滑滚动直达。 */
 function StatsToc({ hasData }: { hasData: boolean }) {
   const [active, setActive] = useState<ChapterKey>('now');
+  const [stuck, setStuck] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined' || !navRef.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setStuck(entry.intersectionRatio < 1);
+      },
+      { rootMargin: '-64px 0px 0px 0px', threshold: [0, 1] },
+    );
+    observer.observe(navRef.current);
+    return () => observer.disconnect();
+  }, []);
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
@@ -64,7 +78,7 @@ function StatsToc({ hasData }: { hasData: boolean }) {
 
   const items = hasData ? CHAPTERS : CHAPTERS.slice(0, 1);
   return (
-    <nav className="stats-toc-wrap" aria-label={STATS_NAV_COPY.tocLabel}>
+    <nav ref={navRef} className={`stats-toc-wrap${stuck ? ' is-stuck' : ''}`} aria-label={STATS_NAV_COPY.tocLabel}>
       <div className="stats-toc">
         {items.map((c) => (
           <button
@@ -164,7 +178,7 @@ export function StatsView({
         </div>
 
         {overview.total === 0 ? (
-          <section className="panel stats-empty-panel" aria-label={COPY.navStats}>
+          <section className="paper-empty stats-empty-panel" aria-label={COPY.navStats}>
             <p className="empty-state">{COPY.statsEmpty}</p>
           </section>
         ) : (

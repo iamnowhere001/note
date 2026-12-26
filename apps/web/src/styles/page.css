@@ -146,6 +146,252 @@
     pointer-events: none;
     transform: rotate(90deg);
   }
+
+  /* ---------- 回看五页共用：同一张纸、同一种分段、标题与空态（M107-01） ---------- */
+  /* 主纸面：周报纸 / 今日签 / 回顾舞台 / 地图面板共用同一张受光纸 */
+  .paper-sheet {
+    border: 1px solid var(--line-hair);
+    border-radius: 1.25rem;
+    background:
+      radial-gradient(110% 85% at 100% 0%, var(--accent-wash), transparent 48%),
+      linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 95%, var(--panel)));
+    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--sheen);
+  }
+
+  /* 空态纸页：虚线留白纸，周空 / 地图空 / 回顾空 / 漫步空共用 */
+  .paper-empty {
+    margin-top: 0.375rem;
+    padding: 2.75rem 1.5rem 2.875rem;
+    border: 1px dashed var(--line);
+    border-radius: 1.25rem;
+    background: color-mix(in srgb, var(--surface) 55%, transparent);
+    text-align: center;
+  }
+
+  .paper-empty .empty-state {
+    padding: 0;
+  }
+
+  .paper-empty .empty-state::before {
+    margin-bottom: 1.125rem;
+  }
+
+  .paper-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 1.125rem;
+  }
+
+  /* 区块标题：周记 / 统计 / 地图 / 小结同一字阶（衬线 14 / 字距 .08em），子区块 13 */
+  .weekly-section-title,
+  .weekly-review-title,
+  .stats-section-title,
+  .map-section-title,
+  .walk-recent-title {
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+  }
+
+  .stats-growth-title,
+  .map-block-title {
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+  }
+
+  /* 居中纸面（漫步封面 / 收步 / 回顾看完）共用同一枚圆标与标题 */
+  .walk-cover-mark,
+  .walk-summary-mark,
+  .review-done-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    margin-bottom: 1rem;
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    color: var(--accent);
+    box-shadow: none;
+  }
+
+  .walk-cover-title,
+  .walk-summary-title,
+  .review-done-title {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.05em;
+    color: var(--ink);
+  }
+
+  /* 页内分段：地图时间窗 / 漫步步法 / 周回顾切换统一为紧凑 .seg */
+  .map-window .seg-btn,
+  .walk-mode-seg .seg-btn,
+  .weekly-tabs .seg-btn {
+    min-height: 1.875rem;
+    padding: 0 0.75rem;
+    font-size: 0.8125rem;
+  }
+
+  .map-window .seg-btn:focus-visible,
+  .walk-mode-seg .seg-btn:focus-visible,
+  .weekly-tabs .seg-btn:focus-visible {
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--accent-ring);
+  }
+
+  /* 页脚注：封面 / 收步 / 看完 / 统计同一行字 */
+  .walk-cover-note,
+  .walk-summary-next,
+  .review-done-next,
+  .stats-footnote {
+    font-size: 0.75rem;
+    line-height: 1.6;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+  }
+
+  /* 漫步小结数字与周记 / 统计同一把尺 */
+  .walk-figure-value {
+    font-size: 1.75rem;
+  }
+
+  .walk-figure-label {
+    font-size: 0.6875rem;
+    letter-spacing: 0.14em;
+    color: var(--ink-muted);
+  }
+
+  /* 收步「最近几程」：原为未分层规则且引用了不存在的令牌，移入组件层并铺满纸面 */
+  .walk-recent {
+    width: 100%;
+    max-width: 35rem;
+    margin-top: 1.125rem;
+    padding-top: 0.875rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .walk-recent-title {
+    margin: 0 0 0.5rem;
+  }
+
+  .walk-recent-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .walk-recent-item {
+    box-sizing: border-box;
+    display: flex;
+    align-items: baseline;
+    gap: 0.625rem;
+    width: 100%;
+    padding: 0.4375rem 0.625rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      border-color var(--dur-fast) ease,
+      background-color var(--dur-fast) ease;
+  }
+
+  .walk-recent-item:hover,
+  .walk-recent-item:focus-visible {
+    border-color: var(--accent-ring);
+    background: var(--accent-wash);
+  }
+
+  .walk-recent-date,
+  .walk-recent-steps {
+    flex: none;
+    font-size: 0.75rem;
+    color: var(--ink-muted);
+  }
+
+  .walk-recent-snippet {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.8125rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 可见的键盘焦点：全局已去 outline，这里用底色 / 内描边补回关键控件 */
+  .stats-toc-btn:focus-visible,
+  .weekly-nav-btn:focus-visible,
+  .weekly-week-btn:focus-visible,
+  .weekly-picker-item:focus-visible,
+  .weekly-day:focus-visible,
+  .review-dot:focus-visible,
+  .map-highlight:focus-visible,
+  .map-region-row:focus-visible,
+  .map-peer:focus-visible,
+  .map-sample:focus-visible,
+  .map-back:focus-visible,
+  .walk-mode:focus-visible,
+  .walk-trail-node:focus-visible,
+  .walk-candidate:focus-visible,
+  .walk-summary-item:focus-visible,
+  .walk-tag-chip:focus-visible {
+    background: var(--accent-wash);
+    box-shadow: inset 0 0 0 1px var(--accent-ring);
+  }
+
+  .weekly-week-btn:focus-visible,
+  .stats-toc-btn:focus-visible {
+    background: var(--surface);
+    box-shadow: var(--shadow-xs), inset 0 0 0 1px var(--accent-ring);
+  }
+
+  .review-reply-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 0.1875rem var(--accent-ring);
+    outline: none;
+  }
+
+  .review-dot:not(.is-current):hover::before {
+    background: var(--ink-muted);
+  }
+
+  /* 统计章节目录：吸顶时用纸色 + 背景模糊渐隐盖住下方内容，不再与正文重叠 */
+  .stats-toc-wrap.is-stuck::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 90%, transparent) 0%, color-mix(in srgb, var(--bg) 90%, transparent) 76%, transparent 100%);
+    -webkit-backdrop-filter: blur(0.625rem);
+    backdrop-filter: blur(0.625rem);
+    -webkit-mask-image: linear-gradient(to bottom, var(--ink) 0%, var(--ink) 78%, transparent 100%);
+    mask-image: linear-gradient(to bottom, var(--ink) 0%, var(--ink) 78%, transparent 100%);
+    pointer-events: none;
+  }
+
+  /* 主行动高度统一 40（触屏 44） */
+  .walk-start {
+    min-height: 2.5rem;
+  }
+
+  .walk-stage .memo-item {
+    border-radius: 1.25rem;
+  }
 }
 
 .animate-in {
@@ -170,5 +416,69 @@
 
   .page-title {
     font-size: 23px;
+  }
+
+  .paper-sheet,
+  .paper-empty {
+    border-radius: 1.125rem;
+  }
+
+  .walk-cover-title,
+  .walk-summary-title,
+  .review-done-title {
+    font-size: 1.25rem;
+  }
+
+  .walk-figure-value {
+    font-size: 1.5rem;
+  }
+
+  .walk-stage .memo-item {
+    border-radius: 1.125rem;
+  }
+
+  /* 地图页头操作换行：时间窗铺满一行，两个按钮等宽并排 */
+  .map-head .page-head-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    margin-left: 0;
+    gap: 0.5rem;
+  }
+
+  .map-head .map-window {
+    flex: 1 1 100%;
+  }
+
+  .map-head .map-window .seg-btn {
+    flex: 1;
+  }
+
+  .map-head .page-head-actions .btn {
+    flex: 1 1 0;
+    min-height: 2.75rem;
+  }
+
+  .map-window .seg-btn,
+  .walk-mode-seg .seg-btn,
+  .weekly-tabs .seg-btn,
+  .stats-toc-btn,
+  .walk-start {
+    min-height: 2.75rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .map-window .seg-btn,
+  .walk-mode-seg .seg-btn,
+  .weekly-tabs .seg-btn,
+  .stats-toc-btn,
+  .walk-start {
+    min-height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-in {
+    animation: none;
   }
 }

@@ -172,12 +172,12 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
           <p className="page-sub map-sub">{mapSubtitle(map.total, map.regions.length)}</p>
         </div>
         <div className="page-head-actions">
-          <div className="map-window" role="group" aria-label={COPY.mapWindowLabel}>
+          <div className="seg map-window" role="group" aria-label={COPY.mapWindowLabel}>
             {MAP_WINDOWS.map((w) => (
               <button
                 key={w}
                 type="button"
-                className={`btn btn-line btn-sm map-window-btn${win === w ? ' is-active' : ''}`}
+                className="seg-btn map-window-btn"
                 aria-pressed={win === w}
                 onClick={() => setWin(w)}
               >
@@ -199,7 +199,7 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
       </div>
 
       {map.regions.length === 0 ? (
-        <div className="map-empty" role="status">
+        <div className="map-empty paper-empty" role="status">
           <div className="map-empty-art" aria-hidden="true">
             <IconMap size={42} />
           </div>

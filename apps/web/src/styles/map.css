@@ -40,7 +40,7 @@
   /* ---------- 地形舞台 ---------- */
   .map-stage {
     overflow: hidden;
-    border-radius: 18px;
+    border-radius: 1.25rem;
     border: 1px solid var(--map-hair);
     background: var(--map-bg);
     box-shadow: var(--shadow-md);
@@ -344,10 +344,6 @@
   /* ---------- 右侧面板 ---------- */
   .map-panel {
     min-width: 0;
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    background: var(--surface);
-    box-shadow: var(--shadow-sm);
   }
 
   @media (min-width: 1240px) {
@@ -364,21 +360,21 @@
   .map-panel-body {
     display: flex;
     flex-direction: column;
-    padding: 16px 16px 18px;
+    padding: 1.125rem 1.125rem 1.25rem;
   }
 
   .map-panel-kicker {
     margin: 0 0 10px;
     color: var(--ink-muted);
     font-size: 11px;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.18em;
   }
 
   .map-reading {
-    padding: 12px 13px;
-    border: 1px solid var(--accent-ring-soft);
-    border-radius: 12px;
-    background: var(--accent-wash);
+    padding: 0.625rem 0.75rem 0.75rem 0.875rem;
+    border-left: 2px solid var(--accent);
+    border-radius: 0 0.625rem 0.625rem 0;
+    background: linear-gradient(90deg, var(--accent-wash), transparent 88%);
   }
 
   .map-reading-head {
@@ -922,11 +918,6 @@
 
   /* ---------- 空态 ---------- */
   .map-empty {
-    margin-top: 16px;
-    padding: 60px 24px 68px;
-    border: 1px dashed var(--line);
-    border-radius: 18px;
-    background: var(--surface);
     text-align: center;
   }
 
@@ -1029,13 +1020,3 @@
   }
 }
 
-/* 时间窗分段（R7）：与导出/漫步按钮同排，选中用强调色描边 */
-.map-window {
-  display: inline-flex;
-  gap: 4px;
-  padding: 3px;
-  border-radius: var(--radius-md, 10px);
-  background: var(--line);
-}
-.map-window-btn { border-color: transparent; background: transparent; }
-.map-window-btn.is-active { background: var(--surface, var(--paper)); border-color: var(--accent); color: var(--accent); }

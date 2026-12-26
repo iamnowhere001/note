@@ -371,6 +371,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `styles/cards.css` | 卡片列表、卡片菜单、标签胶囊、卡片联想 | `MemoCard` / `MemoList` |
 | `styles/touch.css` | 触屏/窄屏（≤767px 或粗指针）：可点区域 ≥44px、输入台「正文 + 发送同排 / 工具行独立」网格（M50-01）、格式条换行 | 新增触控目标时（保持首屏 CSS 预算） |
 | `styles/overlays.css` | 搜索弹层、下拉/补全、Toast、分段控件 `.seg/.seg-btn`（首屏共用） | `SearchOverlay` / `TagMenu` / `Toast` / 设置与标签范围切换 |
+| `styles/page.css` | 懒加载页头、下拉与入场；**回看五页共用基元（M107-01）**：受光纸面 `.paper-sheet`、虚线空态纸页 `.paper-empty`、区块标题 / 圆标 / 脚注字阶、紧凑分段与触屏 44px、统计吸顶目录渐隐遮罩、关键控件 focus-visible；不进 `styles.css`，五页显式 import 且排在各模块 CSS 之后 | `ReviewView` / `WeeklyView` / `RandomView` / `CognitiveMapView` / `StatsView` |
 | `styles/views.css` | 每周回顾（含周记批注入口与哲学小字）、统计基础件（`.stat-card` / 月度柱 / 热力格）、每日回顾舞台（M14-01）；不进 `styles.css`，由懒加载视图各自 `import`，随视图分块按需加载（不占首屏 CSS 预算） | `WeeklyView` / `StatsView` / `ReviewView` |
 | `styles/walk.css` | 随机漫步专属（M41-01）：封面步法卡、线索条、舞台与方向动画、沿途一问、候选/死路、足迹竖轨与横条、收步小结；不进 `styles.css`，仅 `RandomView` import | `views/RandomView` / `components/walk/*` |
 | `styles/annotation.css` | 「大模型批注」页边朱批专属（M54-02 / ADR-0033）：`.annot` 竖线、衬线正文、署名签、预览/错误、关于批注浮层；不进 `styles.css`，由 `AnnotationNote` / `WeeklyAnnotation` 懒加载引入；未来进首屏前须过 `verify:budget` | `components/AnnotationNote.tsx` / `components/WeeklyAnnotation.tsx` |
@@ -422,3 +423,13 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 - [x] 大模型批注「页边朱批」（M54-02）：左竖线 + 衬线正文 + 署名签、关于批注浮层（三行信条/模型名/清除单条/深链设置）、首次发送预览、再问一句替换、沉默中性态、关开关即不读不显示；`e2e/llm-annotation.spec.ts` 与 `e2e/settings-llm.spec.ts` 通过，1440×900 浅/深与 390×844 截图核对，`pnpm verify` 全绿。
 - [x] 相关笔记对读批注（M56-01）：右栏每张相关卡工具栏「对读批注」入口、左栏本笔记下方页边朱批与「与『…』对读」引子、对读预览（双卡字数/共同标签/相关度）、窄屏自动切回本笔记页签；1440×900 浅/深与 390×844 截图核对。
 - [x] 周记批注（L2，M56-02）：每周回顾「首句」与「四格数字」之间「周记批注」入口、展开页边朱批（署名/模型/换一条/清除/收起）、预览范围与哲学小字、沉默中性态、窄屏不溢出；1440×900 浅/深与 390×844 截图核对，`e2e/llm-annotation-weekly.spec.ts` 通过。
+
+## 10. 回看五页一致性精炼（M107-01）
+
+回看五页（每日回顾 / 每周回顾 / 随机漫步 / 认知地图 / 记录统计）保留各自内容骨架，共用同一套「纸 · 墨 · 金」外壳：
+
+- **一张纸**：`.paper-sheet` 统一主纸面（20px 圆角、移动 18px、`--line-hair` 描边、右上淡金晕染、顶部 sheen、`--shadow-sm`），用于周报纸、今日签、回顾舞台卡、看完页；地图面板用 `.panel`；列表卡仍 14px；舞台卡 20px（移动 18px）。
+- **一套控件**：页内分段统一 `.seg` 紧凑 30px（触屏 44px）：地图时间窗、漫步步法、周回顾重读切换；周导航与统计章节目录同为 38px 胶囊；主行动按钮 40px（触屏 44px）。
+- **一种层级**：区块标题衬线 14px / 字距 .08em（子区块 13px）；脚注 12px 次要墨；数值沿用衬线等宽数字；空态统一 `.paper-empty` 虚线纸页；封面 / 收步 / 看完圆标统一 48px `--accent-soft`。
+- **体验修补**：统计吸顶目录仅在 `.is-stuck` 时启用纸色 + 背景模糊渐隐，不压正文也不留色块；地图 390px 页头时间窗独占一行、两个按钮等宽换行；漫步收步「最近几程」移入组件层并修掉裁切；回顾回应框有可见焦点环、进度点可 hover/focus；关键控件补齐 focus-visible；五页入场 / 翻页动画尊重 `prefers-reduced-motion`。
+- **验证**：`pnpm screenshot` 新增 `review` 场景；桌面浅/深、移动浅与空态截图核对；`e2e/map.spec.ts`、`e2e/map-insight-next.spec.ts`、`e2e/stats.spec.ts`、`e2e/walk.spec.ts`、`e2e/weekly.spec.ts`、`e2e/weekly-page.spec.ts` 通过；`pnpm verify` 全绿，`pnpm verify:full` 233 passed / 2 项既有无关失败（设置导航「每日回顾」旧用例、文档表格 390 滚动）。

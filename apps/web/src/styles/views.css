@@ -197,37 +197,12 @@
     background: var(--accent);
   }
 
-  /* 空周：一张留白的纸页 */
-  .weekly-empty {
-    padding: 10px 12px 6px;
-    border: 1px dashed var(--line);
-    border-radius: 20px;
-    background: color-mix(in srgb, var(--surface) 55%, transparent);
-  }
-
-  .weekly-empty .empty-state {
-    padding: 30px 12px 26px;
-  }
-
-  .weekly-empty-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    padding-bottom: 28px;
-  }
-
-  /* 周记扉页：一整张周报纸，而不是一排仪表盘卡片 */
+  /* 空周：纸页与空态共用 .paper-empty（M107-01） */
+  /* 周记扉页：一整张周报纸，而不是一排仪表盘卡片；纸面由 .paper-sheet 提供 */
   .weekly-folio {
     position: relative;
     overflow: hidden;
     padding: 24px 26px 22px;
-    border: 1px solid var(--line-hair);
-    border-radius: 20px;
-    background:
-      radial-gradient(110% 85% at 100% 0%, var(--accent-wash), transparent 48%),
-      linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 94%, var(--panel)));
-    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--sheen);
   }
 
   .weekly-folio-top {
@@ -1130,10 +1105,6 @@
     flex-direction: column;
     min-height: 320px;
     padding: 30px 36px 22px;
-    border: 1px solid var(--line-hair);
-    border-radius: 22px;
-    background: var(--surface);
-    box-shadow: var(--shadow-md), inset 0 1px 0 var(--sheen);
   }
 
   .review-card-head {
@@ -1522,5 +1493,15 @@
       width: 100%;
       justify-content: flex-end;
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .review-card.is-next,
+  .review-card.is-prev,
+  .weekly-seal,
+  .weekly-day-bar,
+  .review-done {
+    animation: none;
   }
 }

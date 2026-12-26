@@ -372,7 +372,7 @@ export function MapDetail(props: Props) {
   return (
     <aside
       ref={setAside}
-      className="map-panel"
+      className="panel map-panel"
       aria-label={selected ? COPY.mapDetailLabel : COPY.mapPanelOverview}
     >
       {selected ? (

@@ -191,7 +191,7 @@ export function ReviewStage({
       <article
         key={note.id}
         ref={cardRef}
-        className={`review-card${direction === 'none' ? ' animate-in' : ` is-${direction}`}`}
+        className={`paper-sheet review-card${direction === 'none' ? ' animate-in' : ` is-${direction}`}`}
       >
         <header className="review-card-head">
           <div className="review-age">
