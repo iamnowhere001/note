@@ -54,5 +54,5 @@ export const STATS_NAV_COPY = {
   tocTheme: '篇幅与主题',
   longestChip: '最长曾连续',
   unitDayShort: '天',
-  tagPanelSub: '点按标签，回到这个话题下的所有笔记',
+  tagPanelSub: '点击标签，回到这个话题下的所有笔记',
 } as const;

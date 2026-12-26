@@ -93,8 +93,8 @@ test.describe('每周回顾（M22-01 跨周回看）', () => {
     await expect(page.locator('.memo-item')).toHaveCount(5);
     await expect(page.getByRole('button', { name: COPY.weeklyPicksTitle })).toHaveAttribute('aria-pressed', 'false');
 
-    // 热力日格可点按：跳到当天时间线筛选（上周一共 3 条）
-    const dayBtn = page.getByRole('button', { name: new RegExp(`${prevMonKey} 周一，点按查看当天笔记`) });
+    // 热力日格可点击：跳到当天时间线筛选（上周一共 3 条）
+    const dayBtn = page.getByRole('button', { name: new RegExp(`${prevMonKey} 周一，点击查看当天笔记`) });
     await dayBtn.click();
     await expect.poll(() => page.url()).toContain(`#/date/${prevMonKey}`);
     await expect(page.locator('.memo-item')).toHaveCount(3);

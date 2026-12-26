@@ -23,7 +23,6 @@ export const SMART_COPY = {
   smartDemoCustomPlaceholder: '写下一句想法，例如：重读以前写下的笔记，常有新发现',
   smartDemoCustomEmpty: '写一句或粘贴一段想法，结果会即时出现在下面；只读试算，不会存成笔记。',
   smartDemoMineLabel: '我最近的一条笔记',
-  smartDemoMineHint: '拿你最近写下的一条，在其余笔记里找相近内容；只在本机读，不改动也不上传。',
   smartDemoMineNeedMoreTitle: '再写几条，就能看到它们之间的联想了',
   smartDemoMineNeedMoreDesc: '「我的笔记」试算需要至少 2 条已写下的笔记；现在可以先用「示例」或「写一句」体验。',
   smartDemoResultLabel: '会想起',
@@ -33,8 +32,6 @@ export const SMART_COPY = {
   smartDemoOffDesc: '笔记底部不再显示入口，也不再做联想计算。',
   smartDemoTurnOn: '重新开启',
   smartClueWordTitle: '两条笔记里都写到了这段文字',
-  smartClueSharedLabel: '共同线索',
-  smartClueTagTitlePrefix: '共同标签 #',
   smartSimilarityLabelPrefix: '相近',
   smartDemoFootnote: '试算只在当前页面内存里运行，不会写入或改动你的任何笔记。',
 } as const;

@@ -111,7 +111,6 @@ export const LLM_COPY = {
   llmTest: '测试连接',
   llmTesting: '正在连接…',
   llmEnableNow: '立即启用',
-  llmClearCache: '清除 AI 缓存',
   llmFootNote: '开关未开启也能先测试，测试只发一条固定短消息、不带笔记内容；批注与解读只缓存在这台设备。',
   llmPrivacyNote:
     '只在点击批注或解读并确认发送预览后，才把最少片段（当前笔记与线索或高地摘录）发给你填写的服务商；密钥与配置只存在这台设备，不同步、不进备份。',

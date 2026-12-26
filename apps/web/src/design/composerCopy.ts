@@ -1,7 +1,6 @@
 /** 输入台与富文本编辑共用的文案（并入 copy.ts 的 COPY，界面仍只从 copy.ts 引用） */
 export const COMPOSER_COPY = {
   composerAddTag: '# 标签',
-  composerTagEdit: '修改将自动加上的标签',
   composerTagAdd: '添加标签',
   composerAddImage: '图片',
   composerHint: '⌘ Enter 记下 · Enter 换行',

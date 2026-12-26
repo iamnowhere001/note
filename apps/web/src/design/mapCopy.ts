@@ -24,7 +24,6 @@ export const MAP_COPY = {
   mapEmptyTitle: '地形还没有隆起',
   mapEmptyDesc: '写下第一条笔记，这里会慢慢长出一片高地。',
   mapEmptyAction: '去写一条',
-  mapEmptyScope: '还没有可汇入地图的笔记。',
   mapPanelReadingTitle: '地形解读',
   mapPanelOverview: '地形总览',
   mapStatNotes: '已汇入',
@@ -61,15 +60,11 @@ export const MAP_COPY = {
   mapScopeReview: '把这片当今天的回顾范围',
   mapScopeReviewDone: '已是今天的回顾范围',
   mapNoteOpen: '在时间线查看这条笔记',
-  mapFootnote: '地图打开时在本机即时推演，不联网、不上传；开启可选 AI 增强后，可点「用 AI 解读」，让 AI 为高地命名并写下更贴合你的地形解读。',
+  mapFootnote: '开启 AI 增强后，可点「用 AI 解读」，让 AI 为高地命名并写下更贴合你的地形解读。',
   mapEdgePrefix: '牵引',
   mapNoPeer: '暂时独立成岛',
   mapDetailLabel: '高地详情',
-  mapModeSwitchLabel: '随机漫步视图',
   mapWalkEntry: '去漫步',
-  mapRefresh: '重新推演',
-  mapShare: '分享地形',
-  mapOpenWalk: '在随机漫步里从这里出发',
 } as const;
 
 /** 页面副题：N 条笔记，正在长成 K 片认知高地 */

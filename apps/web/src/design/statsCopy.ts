@@ -19,7 +19,6 @@ export const STATS_COPY = {
   statsInsightsSub: '数字不只是结果，也是下一次落笔的提示。',
   statsInsightTrend: '月度变化',
   statsInsightRhythm: '记录节律',
-  statsInsightStreak: '持续的力量',
   statsInsightTheme: '主题线索',
   statsInsightThemeEmpty: '还没有标签。在正文里写 #标签，就能看见思考的线索。',
   statsTodayAction: '写一条',
@@ -27,14 +26,13 @@ export const STATS_COPY = {
   statsTodayEmptyBody: '一句话也算数。写下此刻，就是新的台阶。',
   statsTodayDoneBody: '今天已经写过，不必写很多。',
   statsQuestionKicker: '今日一问',
-  statsTrendHint: '点按月份柱，切换到那个月',
+  statsTrendHint: '点击月份柱，切换到那个月',
   statsRhythmHeatTitle: '一周中的 24 小时',
   statsRhythmHeatHint: '颜色越深，那个时段留下的笔记越多。',
   statsHourSummary: '按时段汇总',
   statsWeekdaySummary: '按星期汇总',
-  statsLengthSummaryTitle: '篇幅轮廓',
-  statsDayFilterHint: '点按有记录的日子，查看当天笔记',
-  statsLocalNote: '所有统计只在本机即时计算，不联网、不上传。',
+  statsDayFilterHint: '点击有记录的日子，查看当天笔记',
+  statsLocalNote: '统计按正文与标签即时计算。',
   statsPeriodMorning: '上午',
   statsPeriodAfternoon: '下午',
   statsPeriodEvening: '晚上',
@@ -176,7 +174,7 @@ export function statsRhythmCellTip(weekdayLabel: string, hour: number, count: nu
 }
 
 export function statsDayAction(month: number, day: number, count: number): string {
-  return `${month}月${day}日，${count} 条笔记，点按查看当天笔记`;
+  return `${month}月${day}日，${count} 条笔记，点击查看当天笔记`;
 }
 
 export function statsTrendTip(year: number, month: number, count: number, chars: number): string {

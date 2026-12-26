@@ -12,7 +12,6 @@ export const TRANSFER_COPY = {
   backupModeReplace: '覆盖恢复',
   backupModeReplaceDesc: '用备份替换本机现有笔记与图片，无法撤销。',
   backupModeMerge: '合并导入',
-  backupModeMergeDesc: '保留本机现有笔记，只新增备份中缺少的笔记。',
   backupMergeEmpty: '备份里没有本机缺少的笔记，无需合并。',
   backupExportFirst: '先导出当前备份',
   backupDropHint: '松开即可检查这个备份文件',

@@ -2,7 +2,7 @@
 export const RELATED_COPY = {
     relatedSparkHint: '打开相关笔记：左边是本笔记，右边是它想起的几条，都能直接编辑',
   relatedDialogTitle: '相关笔记',
-  relatedDialogSub: '把这一条和它想起的几条放在一起，两边都能直接编辑；全部在本机计算，不上传。',
+  relatedDialogSub: '把这一条和它想起的几条放在一起，两边都能直接编辑。',
   relatedPaneCurrent: '本笔记',
   relatedPaneRelated: '相关笔记',
   relatedBack: '返回上一条',
@@ -11,8 +11,8 @@ export const RELATED_COPY = {
   relatedPromote: '看看它想起了谁',
   relatedPromoteHint: '切换为当前笔记，从它继续联想',
   relatedSortHint: '按相近程度排序',
-  relatedEmptyHint: '当另一条笔记和这条写到相近的词句或主题时，会出现在这里。全部在本机计算，不会上传，也不会自动改标签或摘要。',
-  relatedMatchHint: '相关度按两条笔记的文字相近程度在本机算出，只作线索',
+  relatedEmptyHint: '当另一条笔记和这条写到相近的词句或主题时，会出现在这里。',
+  relatedMatchHint: '相关度只作线索',
   relatedCluesLabel: '共同线索',
   relatedClueChipHint: '两条笔记里都写到了这段文字',
 } as const;

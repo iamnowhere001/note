@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M110-01](archive/M110-01-app-copy-review-polish.md) | 应用文案审查与收敛优化：去重隐私说明、统一「点击」、清理零引用文案键 | 已完成 |
 | [M103-03](archive/M103-03-windows-download-copy.md) | Windows 下载入口文案与 README 安装说明（双平台下载段 + 发版脚本同步） | 已完成（验收未勾 1 项） |
 | [M103-02](archive/M103-02-windows-runtime-adaptation.md) | Windows 桌面端运行时适配：单实例/深链（ADR-0059）、导出路径与系统集成、菜单托盘、前端平台文案 | 已完成（验收未勾 6 项） |
 | [M108-01](archive/M108-01-tools-deep-review-polish.md) | 思维工具深度审查与体验打磨：网格面板原地展开、99 讲目录检索、阅读进度线与文末已读、来源回链、地基/脉络已读联动 | 已完成 |

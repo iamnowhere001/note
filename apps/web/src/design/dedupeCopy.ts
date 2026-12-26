@@ -19,10 +19,8 @@ export const DEDUPE_COPY = {
   dedupeConfirmButton: '确认清理',
   dedupeWorking: '正在清理…',
   dedupeFailed: '去重未完成，请稍后重试。',
-  dedupeUndo: '撤销',
   dedupeUndoing: '正在恢复…',
   dedupeUndoMetaDone: '已还原保留笔记的合并信息。',
-  dedupeUndoEmpty: '没有可恢复的笔记。',
   dedupeUndoFailed: '撤销未完成，请到回收站手动恢复。',
   dedupeRuleFootnote:
     '判定口径：创建时间与正文都相同（忽略换行风格与首尾空白）。只检查未删除、无冲突的普通笔记，不含时间胶囊。每组保留一条，重复笔记里的图片与置顶状态合并到保留笔记，其余移入回收站。开启同步时，结果会在后台同步到其他设备。',

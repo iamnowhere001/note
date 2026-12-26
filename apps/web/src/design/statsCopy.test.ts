@@ -92,7 +92,7 @@ describe('记录统计文案模板', () => {
     expect(statsHeatInsight(198, 365)).toBe('有记录的日子占 54%');
     expect(statsHeatInsight(0, 365)).toBe('还没有记录');
     expect(statsRhythmCellTip('周三', 22, 5)).toBe('周三 22 点 · 5 条');
-    expect(statsDayAction(12, 18, 5)).toBe('12月18日，5 条笔记，点按查看当天笔记');
+    expect(statsDayAction(12, 18, 5)).toBe('12月18日，5 条笔记，点击查看当天笔记');
     expect(statsTrendTip(2026, 12, 112, 30451)).toBe('2026年12月 · 112 条 · 30,451 字');
     expect(statsTrendAria(2026, 1005, 273846)).toBe('2026 年每月记录柱状图，共 1,005 条、273,846 字');
   });

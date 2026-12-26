@@ -112,5 +112,5 @@ export function weeklyDayFutureLabel(date: string, weekday: string): string {
 }
 
 export function weeklyDayAction(date: string, weekday: string): string {
-  return `${date} ${weekday}，点按查看当天笔记`;
+  return `${date} ${weekday}，点击查看当天笔记`;
 }

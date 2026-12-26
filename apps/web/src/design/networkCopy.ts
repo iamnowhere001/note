@@ -22,7 +22,7 @@ export const NETWORK_COPY = {
   privacyCrashDesc: '应用不会在后台上传错误日志或崩溃报告，笔记内容与文件名也不会外发。',
   privacyCrashBadge: '不发送',
   privacyDataLabel: '数据去向',
-  privacyDataDesc: '笔记与图片只保存在本机和你的服务器；搜索、标签与本机智能都在设备上计算。',
+  privacyDataDesc: '笔记与图片只保存在本机和你的服务器。',
   privacyDataBadge: '本机 + 你的服务器',
   proxyLabel: '网络代理',
   proxyBadge: '跟随系统',

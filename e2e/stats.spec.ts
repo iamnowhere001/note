@@ -44,7 +44,7 @@ test.describe('统计模块（M21-01）', () => {
     await expect(page.locator('.stats-week-grid .stats-week-col')).toHaveCount(7);
     await expect(page.locator('.stats-length-row')).toHaveCount(5);
 
-    // 热力今天格子可点按，跳到当天筛选
+    // 热力今天格子可点击，跳到当天筛选
     const todayCell = page.locator('.stats-heat-btn.is-today');
     await expect(todayCell).toHaveCount(1);
     await todayCell.click();

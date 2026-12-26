@@ -6,7 +6,6 @@ export const LLM_CONTROL_COPY = {
   editConfig: '修改配置',
   collapseConfig: '收起配置',
   summaryLabel: '当前配置',
-  summaryKeyPrefix: '密钥 ',
   summaryDot: ' · ',
   testNever: '尚未测试连接',
   testFailed: '上次连接失败',
@@ -36,7 +35,6 @@ export const LLM_CONTROL_COPY = {
   cacheClearedAll: (count: number) => `已清除 ${count} 条 AI 缓存。`,
   cacheClearedCategory: (label: string, count: number) => `已清除 ${count} 条${zhSpace(label)}${label}缓存。`,
   cacheClearedNone: '没有可清除的 AI 缓存。',
-  featureOffNote: '已关闭，缓存保留；重新打开即恢复读取。',
 } as const;
 
 /** 拉丁字母开头的分类名（如「AI 批注」）与前后中文之间补一格空格 */

@@ -499,7 +499,7 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     expect(weeklyDayLabel('2026-12-21', '周一', 7)).toBe('2026-12-21 周一 · 7 条笔记');
     expect(weeklyDayLabel('2026-12-21', '周一', 0)).toBe('2026-12-21 周一 · 没有记录');
     expect(weeklyDayFutureLabel('2026-12-26', '周六')).toBe('2026-12-26 周六 · 还没到');
-    expect(weeklyDayAction('2026-12-21', '周一')).toBe('2026-12-21 周一，点按查看当天笔记');
+    expect(weeklyDayAction('2026-12-21', '周一')).toBe('2026-12-21 周一，点击查看当天笔记');
   });
 
   it('随机漫步文案模板：封面事实、线索条、相关度、足迹日期与连线、小结与沿途一问', () => {
