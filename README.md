@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://note.quiet-b42a0e04.workers.dev"><strong>在线体验（免安装）</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/iamnowhere001/note/releases/tag/v0.2.0"><strong>下载桌面端 v0.2.0</strong></a>
+  <a href="https://github.com/iamnowhere001/note/releases/tag/v0.2.1"><strong>下载桌面端 v0.2.1</strong></a>
   &nbsp;·&nbsp;
   <a href="docs/deploy.md"><strong>部署到你自己的 Cloudflare</strong></a>
 </p>
@@ -40,10 +40,10 @@
 - 实例是部署者的个人单账号服务器：访客可以打开页面、本地记录，但只有部署者初始化的账号能登录同步。note 不提供注册与托管服务；想要自己的服务器，见下文「自部署与多设备同步」。
 - 国内网络访问 `*.workers.dev` 可能不稳定，可以绑定自己的域名（步骤与提醒见 [`docs/deploy.md`](docs/deploy.md)）。
 
-### 下载安装（macOS / Windows · v0.2.0）
+### 下载安装（macOS / Windows · v0.2.1）
 
-- **macOS（Apple Silicon）**：从 [Releases · v0.2.0](https://github.com/iamnowhere001/note/releases/tag/v0.2.0) 下载 `Note_0.2.0_aarch64.dmg` 和 `SHA256SUMS.txt`，校验后把 `Note.app` 拖进「应用程序」。安装包为 ad-hoc 签名、未公证；首次打开若被 Gatekeeper 拦截：右键「打开」，或在「系统设置 → 隐私与安全性」点「仍要打开」；也可以执行 `xattr -dr com.apple.quarantine /Applications/Note.app`。
-- **Windows（x64，Windows 10 及以上）**：从同一 Release 下载 `Note_0.2.0_x64-setup.exe` 和 `SHA256SUMS-windows.txt`，校验后运行安装（免管理员权限）。PowerShell 校验：`(Get-FileHash .\Note_0.2.0_x64-setup.exe -Algorithm SHA256).Hash` 与 `Get-Content .\SHA256SUMS-windows.txt` 对照。安装包未签名，首次运行若被 SmartScreen 拦截：点「更多信息 → 仍要运行」；ARM 设备经 x64 模拟运行；WebView2 缺失时安装器自动安装；卸载不删除本地数据。
+- **macOS（Apple Silicon）**：从 [Releases · v0.2.1](https://github.com/iamnowhere001/note/releases/tag/v0.2.1) 下载 `Note_0.2.1_aarch64.dmg` 和 `SHA256SUMS.txt`，校验后把 `Note.app` 拖进「应用程序」。安装包为 ad-hoc 签名、未公证；首次打开若被 Gatekeeper 拦截：右键「打开」，或在「系统设置 → 隐私与安全性」点「仍要打开」；也可以执行 `xattr -dr com.apple.quarantine /Applications/Note.app`。
+- **Windows（x64，Windows 10 及以上）**：从同一 Release 下载 `Note_0.2.1_x64-setup.exe` 和 `SHA256SUMS-windows.txt`，校验后运行安装（免管理员权限）。PowerShell 校验：`(Get-FileHash .\Note_0.2.1_x64-setup.exe -Algorithm SHA256).Hash` 与 `Get-Content .\SHA256SUMS-windows.txt` 对照。安装包未签名，首次运行若被 SmartScreen 拦截：点「更多信息 → 仍要运行」；ARM 设备经 x64 模拟运行；WebView2 缺失时安装器自动安装；卸载不删除本地数据。
 
 完整变更见 [`CHANGELOG.md`](CHANGELOG.md)。暂时不想安装的话，可以直接打开[在线入口](https://note.quiet-b42a0e04.workers.dev)，或按下文自部署到你自己的 Cloudflare 账号，或[本地运行](#本地开发)。
 

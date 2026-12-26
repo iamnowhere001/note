@@ -22098,9 +22098,9 @@ __name(mergeUnlockAt, "mergeUnlockAt");
 
 // src/types.ts
 var PROTOCOL = 3;
-var APP_VERSION = "0.2.0";
+var APP_VERSION = "0.2.1";
 var MIN_PROTOCOL = 3;
-var LIMITS = { push: 20, pull: 50 };
+var LIMITS = { push: 2, pull: 30 };
 var MAX_PUSH = 50;
 var SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1e3;
 var TRASH_TTL_MS = 30 * 24 * 60 * 60 * 1e3;
@@ -23889,132 +23889,7 @@ async function handlePull(env, after, requestedLimit, entitiesInput) {
 }
 __name(handlePull, "handlePull");
 
-// src/adjudicate.ts
-function stateOf(note) {
-  return {
-    content: note.content,
-    pinned: note.pinned,
-    deletedAt: note.deletedAt,
-    attachmentIds: note.attachmentIds,
-    unlockAt: note.unlockAt
-  };
-}
-__name(stateOf, "stateOf");
-function sameIds(a, b) {
-  return a.length === b.length && a.every((id, i) => id === b[i]);
-}
-__name(sameIds, "sameIds");
-function sameState(a, b) {
-  return a.content === b.content && a.pinned === b.pinned && a.deletedAt === b.deletedAt && (a.unlockAt ?? null) === (b.unlockAt ?? null) && sameIds(a.attachmentIds, b.attachmentIds);
-}
-__name(sameState, "sameState");
-function makeCopy(local, copyId, originalId, now) {
-  return {
-    id: copyId,
-    rev: 1,
-    content: local.content,
-    pinned: false,
-    deletedAt: null,
-    attachmentIds: local.attachmentIds,
-    unlockAt: local.unlockAt,
-    createdAt: clampCreatedAt(local.createdAt, now),
-    clientCreatedAt: local.createdAt,
-    conflictOf: originalId
-  };
-}
-__name(makeCopy, "makeCopy");
-function adjudicate(input2) {
-  const { remote, base, baseRev, local, now, copyId, originalId } = input2;
-  const localState = {
-    content: local.content,
-    pinned: local.pinned,
-    deletedAt: local.deletedAt,
-    attachmentIds: local.attachmentIds,
-    unlockAt: local.unlockAt
-  };
-  const conflict = /* @__PURE__ */ __name((target, status) => ({
-    kind: "conflict",
-    status,
-    target,
-    copy: makeCopy(local, copyId, originalId, now)
-  }), "conflict");
-  if (baseRev === 0) {
-    if (remote === null) {
-      return { kind: "apply", status: "applied", target: { ...localState, pinned: local.pinned, rev: 1 } };
-    }
-    const same = remote.content === local.content && remote.pinned === local.pinned && remote.deletedAt === null && local.deletedAt === null && (remote.unlockAt ?? null) === (local.unlockAt ?? null) && sameIds(remote.attachmentIds, local.attachmentIds);
-    if (same) return { kind: "duplicate" };
-    return conflict(null, "conflict");
-  }
-  if (remote === null) {
-    return conflict(null, "gone");
-  }
-  if (remote.rev === baseRev) {
-    return { kind: "apply", status: "applied", target: { ...localState, rev: baseRev + 1 } };
-  }
-  if (base === null) {
-    return conflict(null, "conflict");
-  }
-  const remoteState = stateOf(remote);
-  const remoteChanged = !sameState(remoteState, base);
-  const localChanged = !sameState(localState, base);
-  const localDeleted = local.deletedAt !== null;
-  const remoteDeleted = remote.deletedAt !== null;
-  if (remoteDeleted && !localDeleted) {
-    if (!localChanged) {
-      return { kind: "apply", status: "applied", target: { ...remoteState, rev: remote.rev + 1 } };
-    }
-    return conflict(null, "conflict");
-  }
-  if (localDeleted) {
-    if (remoteDeleted) {
-      return {
-        kind: "apply",
-        status: "merged",
-        target: { ...remoteState, deletedAt: local.deletedAt ?? remote.deletedAt, rev: remote.rev + 1 }
-      };
-    }
-    const att2 = mergeAttachments(base.attachmentIds, remote.attachmentIds, local.attachmentIds);
-    return {
-      kind: "apply",
-      status: remoteChanged ? "merged" : "applied",
-      target: {
-        content: remote.content,
-        attachmentIds: att2.ok ? att2.ids : remote.attachmentIds,
-        pinned: remote.pinned,
-        deletedAt: local.deletedAt,
-        unlockAt: remote.unlockAt,
-        rev: remote.rev + 1
-      }
-    };
-  }
-  if (!localChanged) {
-    return { kind: "apply", status: "applied", target: { ...remoteState, rev: remote.rev + 1 } };
-  }
-  if (!remoteChanged) {
-    return { kind: "apply", status: "applied", target: { ...localState, rev: remote.rev + 1 } };
-  }
-  const att = mergeAttachments(base.attachmentIds, remote.attachmentIds, local.attachmentIds);
-  const pinned = local.pinned !== base.pinned ? local.pinned : remote.pinned;
-  const unlockAt = mergeUnlockAt(base.unlockAt ?? null, remote.unlockAt ?? null, local.unlockAt ?? null);
-  if (local.content === remote.content || base.content === remote.content) {
-    const content = local.content === remote.content ? remote.content : local.content;
-    if (!att.ok) return conflict({ ...remoteState, rev: remote.rev + 1 }, "conflict");
-    return { kind: "apply", status: "merged", target: { content, pinned, deletedAt: null, attachmentIds: att.ids, unlockAt, rev: remote.rev + 1 } };
-  }
-  const merged = threeWayMerge(base.content, remote.content, local.content);
-  if (!merged.ok || !att.ok) {
-    return conflict({ ...remoteState, rev: remote.rev + 1 }, "conflict");
-  }
-  return {
-    kind: "apply",
-    status: "merged",
-    target: { content: merged.text, pinned, deletedAt: null, attachmentIds: att.ids, unlockAt, rev: remote.rev + 1 }
-  };
-}
-__name(adjudicate, "adjudicate");
-
-// src/push-plan-docs.ts
+// src/push-plan-base.ts
 function recordResult(ctx, mutationId, summary) {
   ctx.statements.push(
     ctx.db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(mutationId, JSON.stringify(summary), ctx.now)
@@ -24027,6 +23902,39 @@ function writeChange(ctx, entityType, id, op, rev) {
   );
 }
 __name(writeChange, "writeChange");
+function settingValue(row) {
+  if (!row) return null;
+  return { value: JSON.parse(row.value_json), rev: row.rev };
+}
+__name(settingValue, "settingValue");
+function snapshotOrNull(row) {
+  return row ? snapshotOf(row) : null;
+}
+__name(snapshotOrNull, "snapshotOrNull");
+function kbSnapshotOrNull(row) {
+  return row ? { id: row.id, title: row.title, description: row.description, icon: row.icon, sortOrder: row.sort_order, pinned: row.pinned === 1, createdAt: row.created_at, updatedAt: row.updated_at, deletedAt: row.deleted_at, rev: row.rev } : null;
+}
+__name(kbSnapshotOrNull, "kbSnapshotOrNull");
+function docSnapshotOrNull(row) {
+  if (!row) return null;
+  return { id: row.id, kbId: row.kb_id, parentId: row.parent_id, title: row.title, content: row.content, icon: row.icon, sortOrder: row.sort_order, pinned: row.pinned === 1, createdAt: row.created_at, clientCreatedAt: row.client_created_at, updatedAt: row.updated_at, deletedAt: row.deleted_at, conflictOf: row.conflict_of, attachmentIds: idsOf(row.attachments_json), rev: row.rev };
+}
+__name(docSnapshotOrNull, "docSnapshotOrNull");
+function duplicateResult(m, ctx) {
+  if (m.type === "setting.put") {
+    return { mutationId: m.mutationId, status: "duplicate", setting: settingValue(ctx.getSettingState()) };
+  }
+  if (m.type === "kb.put" || m.type === "kb.delete") {
+    return { mutationId: m.mutationId, status: "duplicate", kb: kbSnapshotOrNull(ctx.getKbState(m.kbId)) };
+  }
+  if (m.type === "doc.put" || m.type === "doc.delete") {
+    return { mutationId: m.mutationId, status: "duplicate", doc: docSnapshotOrNull(ctx.getDocState(m.docId)) };
+  }
+  return { mutationId: m.mutationId, status: "duplicate", note: snapshotOrNull(ctx.getNoteState(m.noteId)) };
+}
+__name(duplicateResult, "duplicateResult");
+
+// src/push-plan-docs.ts
 function bindDocAttachments(ctx, docId, oldIds, newIds) {
   for (const id of oldIds) {
     if (!newIds.includes(id)) {
@@ -24348,42 +24256,132 @@ function planKbDelete(m, ctx) {
 }
 __name(planKbDelete, "planKbDelete");
 
+// src/adjudicate.ts
+function stateOf(note) {
+  return {
+    content: note.content,
+    pinned: note.pinned,
+    deletedAt: note.deletedAt,
+    attachmentIds: note.attachmentIds,
+    unlockAt: note.unlockAt
+  };
+}
+__name(stateOf, "stateOf");
+function sameIds(a, b) {
+  return a.length === b.length && a.every((id, i) => id === b[i]);
+}
+__name(sameIds, "sameIds");
+function sameState(a, b) {
+  return a.content === b.content && a.pinned === b.pinned && a.deletedAt === b.deletedAt && (a.unlockAt ?? null) === (b.unlockAt ?? null) && sameIds(a.attachmentIds, b.attachmentIds);
+}
+__name(sameState, "sameState");
+function makeCopy(local, copyId, originalId, now) {
+  return {
+    id: copyId,
+    rev: 1,
+    content: local.content,
+    pinned: false,
+    deletedAt: null,
+    attachmentIds: local.attachmentIds,
+    unlockAt: local.unlockAt,
+    createdAt: clampCreatedAt(local.createdAt, now),
+    clientCreatedAt: local.createdAt,
+    conflictOf: originalId
+  };
+}
+__name(makeCopy, "makeCopy");
+function adjudicate(input2) {
+  const { remote, base, baseRev, local, now, copyId, originalId } = input2;
+  const localState = {
+    content: local.content,
+    pinned: local.pinned,
+    deletedAt: local.deletedAt,
+    attachmentIds: local.attachmentIds,
+    unlockAt: local.unlockAt
+  };
+  const conflict = /* @__PURE__ */ __name((target, status) => ({
+    kind: "conflict",
+    status,
+    target,
+    copy: makeCopy(local, copyId, originalId, now)
+  }), "conflict");
+  if (baseRev === 0) {
+    if (remote === null) {
+      return { kind: "apply", status: "applied", target: { ...localState, pinned: local.pinned, rev: 1 } };
+    }
+    const same = remote.content === local.content && remote.pinned === local.pinned && remote.deletedAt === null && local.deletedAt === null && (remote.unlockAt ?? null) === (local.unlockAt ?? null) && sameIds(remote.attachmentIds, local.attachmentIds);
+    if (same) return { kind: "duplicate" };
+    return conflict(null, "conflict");
+  }
+  if (remote === null) {
+    return conflict(null, "gone");
+  }
+  if (remote.rev === baseRev) {
+    return { kind: "apply", status: "applied", target: { ...localState, rev: baseRev + 1 } };
+  }
+  if (base === null) {
+    return conflict(null, "conflict");
+  }
+  const remoteState = stateOf(remote);
+  const remoteChanged = !sameState(remoteState, base);
+  const localChanged = !sameState(localState, base);
+  const localDeleted = local.deletedAt !== null;
+  const remoteDeleted = remote.deletedAt !== null;
+  if (remoteDeleted && !localDeleted) {
+    if (!localChanged) {
+      return { kind: "apply", status: "applied", target: { ...remoteState, rev: remote.rev + 1 } };
+    }
+    return conflict(null, "conflict");
+  }
+  if (localDeleted) {
+    if (remoteDeleted) {
+      return {
+        kind: "apply",
+        status: "merged",
+        target: { ...remoteState, deletedAt: local.deletedAt ?? remote.deletedAt, rev: remote.rev + 1 }
+      };
+    }
+    const att2 = mergeAttachments(base.attachmentIds, remote.attachmentIds, local.attachmentIds);
+    return {
+      kind: "apply",
+      status: remoteChanged ? "merged" : "applied",
+      target: {
+        content: remote.content,
+        attachmentIds: att2.ok ? att2.ids : remote.attachmentIds,
+        pinned: remote.pinned,
+        deletedAt: local.deletedAt,
+        unlockAt: remote.unlockAt,
+        rev: remote.rev + 1
+      }
+    };
+  }
+  if (!localChanged) {
+    return { kind: "apply", status: "applied", target: { ...remoteState, rev: remote.rev + 1 } };
+  }
+  if (!remoteChanged) {
+    return { kind: "apply", status: "applied", target: { ...localState, rev: remote.rev + 1 } };
+  }
+  const att = mergeAttachments(base.attachmentIds, remote.attachmentIds, local.attachmentIds);
+  const pinned = local.pinned !== base.pinned ? local.pinned : remote.pinned;
+  const unlockAt = mergeUnlockAt(base.unlockAt ?? null, remote.unlockAt ?? null, local.unlockAt ?? null);
+  if (local.content === remote.content || base.content === remote.content) {
+    const content = local.content === remote.content ? remote.content : local.content;
+    if (!att.ok) return conflict({ ...remoteState, rev: remote.rev + 1 }, "conflict");
+    return { kind: "apply", status: "merged", target: { content, pinned, deletedAt: null, attachmentIds: att.ids, unlockAt, rev: remote.rev + 1 } };
+  }
+  const merged = threeWayMerge(base.content, remote.content, local.content);
+  if (!merged.ok || !att.ok) {
+    return conflict({ ...remoteState, rev: remote.rev + 1 }, "conflict");
+  }
+  return {
+    kind: "apply",
+    status: "merged",
+    target: { content: merged.text, pinned, deletedAt: null, attachmentIds: att.ids, unlockAt, rev: remote.rev + 1 }
+  };
+}
+__name(adjudicate, "adjudicate");
+
 // src/push-plan-ops.ts
-function settingValue(row) {
-  if (!row) return null;
-  return { value: JSON.parse(row.value_json), rev: row.rev };
-}
-__name(settingValue, "settingValue");
-function snapshotOrNull(row) {
-  return row ? snapshotOf(row) : null;
-}
-__name(snapshotOrNull, "snapshotOrNull");
-function kbSnapshotOrNull(row) {
-  return row ? { id: row.id, title: row.title, description: row.description, icon: row.icon, sortOrder: row.sort_order, pinned: row.pinned === 1, createdAt: row.created_at, updatedAt: row.updated_at, deletedAt: row.deleted_at, rev: row.rev } : null;
-}
-__name(kbSnapshotOrNull, "kbSnapshotOrNull");
-function docSnapshotOrNull(row) {
-  if (!row) return null;
-  return { id: row.id, kbId: row.kb_id, parentId: row.parent_id, title: row.title, content: row.content, icon: row.icon, sortOrder: row.sort_order, pinned: row.pinned === 1, createdAt: row.created_at, clientCreatedAt: row.client_created_at, updatedAt: row.updated_at, deletedAt: row.deleted_at, conflictOf: row.conflict_of, attachmentIds: idsOf(row.attachments_json), rev: row.rev };
-}
-__name(docSnapshotOrNull, "docSnapshotOrNull");
-function duplicateResult(m, ctx) {
-  if (m.type === "setting.put") {
-    return { mutationId: m.mutationId, status: "duplicate", setting: settingValue(ctx.getSettingState()) };
-  }
-  if (m.type === "kb.put" || m.type === "kb.delete") {
-    return { mutationId: m.mutationId, status: "duplicate", kb: kbSnapshotOrNull(ctx.getKbState(m.kbId)) };
-  }
-  if (m.type === "doc.put" || m.type === "doc.delete") {
-    return { mutationId: m.mutationId, status: "duplicate", doc: docSnapshotOrNull(ctx.getDocState(m.docId)) };
-  }
-  return { mutationId: m.mutationId, status: "duplicate", note: snapshotOrNull(ctx.getNoteState(m.noteId)) };
-}
-__name(duplicateResult, "duplicateResult");
-function summaryJson(r) {
-  return JSON.stringify(r);
-}
-__name(summaryJson, "summaryJson");
 function revisionKey(noteId, rev) {
   return `${noteId}:${rev}`;
 }
@@ -24416,8 +24414,10 @@ function copyToRevision(copy, deviceId, now) {
   };
 }
 __name(copyToRevision, "copyToRevision");
-function noteStatements(st, db, args) {
-  const { existing, noteId, deviceId, now, target, localCreatedAt } = args;
+function noteStatements(ctx, args) {
+  const { db, deviceId, now } = ctx;
+  const st = ctx.statements;
+  const { existing, noteId, target, localCreatedAt } = args;
   const attJson = JSON.stringify(target.attachmentIds);
   const pinnedInt = target.pinned ? 1 : 0;
   const unlockAt = target.unlockAt ?? null;
@@ -24479,9 +24479,7 @@ function noteStatements(st, db, args) {
       )
     );
   }
-  st.push(
-    db.prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, created_at) VALUES ('note', ?, 'upsert', ?, ?)`).bind(noteId, target.rev, now)
-  );
+  writeChange(ctx, "note", noteId, "upsert", target.rev);
   const oldIds = existing ? idsOf(existing.attachments_json) : [];
   for (const id of oldIds) {
     if (!target.attachmentIds.includes(id)) {
@@ -24498,7 +24496,9 @@ function noteStatements(st, db, args) {
   return row;
 }
 __name(noteStatements, "noteStatements");
-function conflictCopyStatements(st, db, copy, deviceId, now) {
+function conflictCopyStatements(ctx, copy) {
+  const { db, deviceId, now } = ctx;
+  const st = ctx.statements;
   const attJson = JSON.stringify(copy.attachmentIds);
   const unlockAt = copy.unlockAt ?? null;
   st.push(
@@ -24513,9 +24513,7 @@ function conflictCopyStatements(st, db, copy, deviceId, now) {
          VALUES (?, ?, ?, ?, ?, 0, NULL, ?, ?, 1, ?, ?)`
     ).bind(copy.id, copy.content, copy.createdAt, copy.clientCreatedAt, now, copy.conflictOf, attJson, deviceId, unlockAt)
   );
-  st.push(
-    db.prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, created_at) VALUES ('note', ?, 'upsert', 1, ?)`).bind(copy.id, now)
-  );
+  writeChange(ctx, "note", copy.id, "upsert", 1);
   for (const id of copy.attachmentIds) {
     st.push(db.prepare("UPDATE attachments SET note_id = ?, detached_at = NULL WHERE id = ?").bind(copy.id, id));
   }
@@ -24526,9 +24524,7 @@ function planSettingPut(m, ctx) {
   const st = ctx.statements;
   const existing = ctx.getSettingState();
   if (existing && existing.rev !== m.baseRev) {
-    st.push(
-      db.prepare("INSERT OR REPLACE INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(m.mutationId, summaryJson({ status: "conflict", rev: existing.rev }), now)
-    );
+    recordResult(ctx, m.mutationId, { status: "conflict", rev: existing.rev });
     return { mutationId: m.mutationId, status: "conflict", setting: settingValue(existing) };
   }
   if (!existing && m.baseRev !== 0) {
@@ -24543,12 +24539,8 @@ function planSettingPut(m, ctx) {
   } else {
     st.push(db.prepare("INSERT INTO settings (id, value_json, rev, updated_at) VALUES (1, ?, 1, ?)").bind(valueJson, now));
   }
-  st.push(
-    db.prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, created_at) VALUES ('setting', 'settings', 'upsert', ?, ?)`).bind(newRev, now)
-  );
-  st.push(
-    db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(m.mutationId, summaryJson({ status: "applied", rev: newRev }), now)
-  );
+  writeChange(ctx, "setting", "settings", "upsert", newRev);
+  recordResult(ctx, m.mutationId, { status: "applied", rev: newRev });
   ctx.setSettingState({ id: 1, value_json: valueJson, rev: newRev, updated_at: now });
   return { mutationId: m.mutationId, status: "applied", setting: { value: m.payload.value, rev: newRev } };
 }
@@ -24569,24 +24561,17 @@ function planNoteDelete(m, ctx) {
       );
     }
     st.push(db.prepare("DELETE FROM notes WHERE id = ?").bind(m.noteId));
-    st.push(
-      db.prepare(`INSERT INTO changes (entity_type, entity_id, op, rev, created_at) VALUES ('note', ?, 'delete', ?, ?)`).bind(m.noteId, rev, now)
-    );
-    st.push(
-      db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(m.mutationId, summaryJson({ status: "applied", noteId: m.noteId, rev }), now)
-    );
+    writeChange(ctx, "note", m.noteId, "delete", rev);
+    recordResult(ctx, m.mutationId, { status: "applied", noteId: m.noteId, rev });
     ctx.setNoteState(m.noteId, null);
     return { mutationId: m.mutationId, status: "applied", note: null };
   }
-  st.push(
-    db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(m.mutationId, summaryJson({ status: "applied", noteId: m.noteId, rev: m.baseRev }), now)
-  );
+  recordResult(ctx, m.mutationId, { status: "applied", noteId: m.noteId, rev: m.baseRev });
   return { mutationId: m.mutationId, status: "applied", note: null };
 }
 __name(planNoteDelete, "planNoteDelete");
 function planNotePut(m, ctx) {
-  const { db, deviceId, now, revisions, attachments, newCopyId } = ctx;
-  const st = ctx.statements;
+  const { deviceId, now, revisions, attachments, newCopyId } = ctx;
   const { mutationId, noteId, baseRev, payload } = m;
   const missing = payload.attachmentIds.filter((id) => !attachments.has(id));
   if (missing.length > 0) {
@@ -24617,29 +24602,23 @@ function planNotePut(m, ctx) {
     return { mutationId, status: "duplicate", note: snapshotOrNull(remoteRow) };
   }
   if (outcome.kind === "apply") {
-    const row = noteStatements(st, db, {
+    const row = noteStatements(ctx, {
       existing: remoteRow,
       noteId,
-      deviceId,
-      now,
       target: outcome.target,
       localCreatedAt: payload.createdAt,
       conflictOf: remote?.conflictOf ?? null
     });
-    st.push(
-      db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(mutationId, summaryJson({ status: outcome.status, noteId, rev: outcome.target.rev }), now)
-    );
+    recordResult(ctx, mutationId, { status: outcome.status, noteId, rev: outcome.target.rev });
     ctx.setNoteState(noteId, row);
     revisions.set(revisionKey(noteId, row.rev), rowToRevision(row));
     return { mutationId, status: outcome.status, note: snapshotOf(row) };
   }
   let noteRow = remoteRow;
   if (outcome.target !== null && remoteRow !== null) {
-    noteRow = noteStatements(st, db, {
+    noteRow = noteStatements(ctx, {
       existing: remoteRow,
       noteId,
-      deviceId,
-      now,
       target: outcome.target,
       localCreatedAt: payload.createdAt,
       conflictOf: remote?.conflictOf ?? null
@@ -24653,7 +24632,7 @@ function planNotePut(m, ctx) {
     attachmentIds: [...outcome.copy.attachmentIds],
     unlockAt: outcome.copy.unlockAt ?? null
   };
-  conflictCopyStatements(st, db, copy, deviceId, now);
+  conflictCopyStatements(ctx, copy);
   revisions.set(revisionKey(copy.id, 1), copyToRevision(copy, deviceId, now));
   ctx.setNoteState(copy.id, {
     id: copy.id,
@@ -24669,13 +24648,7 @@ function planNotePut(m, ctx) {
     last_device_id: deviceId,
     unlock_at: copy.unlockAt ?? null
   });
-  st.push(
-    db.prepare("INSERT INTO mutation_results (mutation_id, response_json, created_at) VALUES (?, ?, ?)").bind(
-      mutationId,
-      summaryJson({ status: outcome.status, noteId, rev: noteRow?.rev ?? null, conflictCopyId: copy.id }),
-      now
-    )
-  );
+  recordResult(ctx, mutationId, { status: outcome.status, noteId, rev: noteRow?.rev ?? null, conflictCopyId: copy.id });
   return {
     mutationId,
     status: outcome.status,
@@ -24684,6 +24657,8 @@ function planNotePut(m, ctx) {
   };
 }
 __name(planNotePut, "planNotePut");
+
+// src/push-plan.ts
 var PLANNERS = {
   "setting.put": planSettingPut,
   "note.delete": planNoteDelete,
@@ -24698,8 +24673,6 @@ function planMutation(m, ctx) {
   return planner(m, ctx);
 }
 __name(planMutation, "planMutation");
-
-// src/push-plan.ts
 function planBatch(mutations, ctx) {
   const statements = [];
   const results = [];

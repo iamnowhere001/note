@@ -6,6 +6,8 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-26
+
 ### Added
 
 - **Windows 桌面端下载说明**：README 与关于页同时给出 macOS 与 Windows 桌面端下载说明，Windows 安装与校验步骤一目了然。
