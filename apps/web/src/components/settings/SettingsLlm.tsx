@@ -4,9 +4,9 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { testLlmConnection } from '../../api/llm.ts';
 import { COPY } from '../../design/copy.ts';
+import { LLM_CONTROL_COPY, llmConnectionText, llmKeyMask } from '../../design/llmControlCopy.ts';
 import {
   LLM_PROVIDER_PRESETS,
-  llmCacheCleared,
   llmErrorText,
   llmIssueText,
   llmMissingHint,
@@ -19,13 +19,15 @@ import {
   type LlmConfig,
   type LlmConfigField,
 } from '../../domain/ai/llmConfig.ts';
-import { clearLlmCaches } from '../../domain/ai/llmCache.ts';
 import {
   readLlmPrefs,
+  readLlmTestStatus,
   subscribeLlmPrefs,
   writeLlmConfig,
   writeLlmEnabled,
+  writeLlmTestStatus,
   type LlmPrefs,
+  type LlmTestStatus,
 } from '../../domain/prefs/llmPrefs.ts';
 import { IconCheck, IconEye, IconEyeOff, IconLink, IconSparkles, IconSync } from '../icons/Icon.tsx';
 import { SelectField, SettingsGroup, Switch } from './SettingsPrimitives.tsx';
@@ -41,6 +43,8 @@ function nowMs(): number {
 
 export function SettingsLlm() {
   const [prefs, setPrefs] = useState<LlmPrefs>(readLlmPrefs);
+  const [testStatus, setTestStatus] = useState<LlmTestStatus | null>(readLlmTestStatus);
+  const [editing, setEditing] = useState(false);
   const [showKey, setShowKey] = useState(false);
   const [testing, setTesting] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -53,6 +57,7 @@ export function SettingsLlm() {
   const validation = validateLlmConfig(config);
   const stateText = enabled ? (validation.ok ? COPY.llmStateOn : COPY.llmStatePending) : COPY.llmStateOff;
   const stateOn = enabled && validation.ok;
+  const showSummary = stateOn && !editing;
   const endpoint = chatCompletionsUrl(config.baseUrl);
   const showIssue = (field: LlmConfigField) => touched.has(field) && validation.issues.includes(field);
   const isMissing = (field: LlmConfigField) => !validation.ok && validation.issues.includes(field);
@@ -69,6 +74,7 @@ export function SettingsLlm() {
       return next;
     });
     writeLlmConfig({ ...config, ...patch });
+    setTestStatus(null);
     setFeedback(null);
   };
 
@@ -77,6 +83,7 @@ export function SettingsLlm() {
     if (next.id === config.provider) return;
     const hadKey = config.apiKey.trim().length > 0;
     writeLlmConfig({ ...config, provider: next.id, baseUrl: next.baseUrl, model: next.model, apiKey: '' });
+    setTestStatus(null);
     setTouched(new Set());
     setFeedback(hadKey ? { kind: 'note', text: COPY.llmProviderSwitched } : null);
   };
@@ -84,6 +91,7 @@ export function SettingsLlm() {
   const onToggle = (next: boolean) => {
     if (next && !validation.ok) return;
     writeLlmEnabled(next);
+    if (next) setEditing(false);
     setFeedback(null);
   };
 
@@ -95,6 +103,14 @@ export function SettingsLlm() {
     const res = await testLlmConnection(config);
     const elapsed = nowMs() - started;
     setTesting(false);
+    const status: LlmTestStatus = {
+      ok: res.ok,
+      elapsedMs: elapsed,
+      model: res.ok ? (res.model ?? config.model) : '',
+      at: Date.now(),
+    };
+    writeLlmTestStatus(status);
+    setTestStatus(status);
     setFeedback(
       res.ok
         ? { kind: 'ok', text: llmTestOk(res.model ?? config.model, elapsed) }
@@ -106,10 +122,6 @@ export function SettingsLlm() {
     if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
     e.preventDefault();
     void onTest();
-  };
-
-  const onClearCache = () => {
-    setFeedback({ kind: 'note', text: llmCacheCleared(clearLlmCaches()) });
   };
 
   return (
@@ -135,7 +147,29 @@ export function SettingsLlm() {
           <Switch checked={enabled} label={COPY.llmSwitchLabel} disabled={!enabled && !validation.ok} onChange={onToggle} />
         </div>
 
-        <div className="llm-form">
+        {showSummary ? (
+          <div className="llm-summary" aria-label={LLM_CONTROL_COPY.summaryLabel}>
+            <div className="llm-fact">
+              <span className="llm-fact-k">{COPY.llmProviderLabel}</span>
+              <span className="llm-fact-v">{preset.label}</span>
+            </div>
+            <div className="llm-fact">
+              <span className="llm-fact-k">{COPY.llmModelLabel}</span>
+              <span className="llm-fact-v is-mono">{config.model}</span>
+            </div>
+            <div className="llm-fact">
+              <span className="llm-fact-k">{COPY.llmKeyLabel}</span>
+              <span className="llm-fact-v is-mono">{llmKeyMask(config.apiKey)}</span>
+            </div>
+            <span className="llm-summary-spacer" />
+            <span className={`llm-conn${testStatus?.ok ? ' is-ok' : ''}`}>{llmConnectionText(testStatus)}</span>
+            <button type="button" className="btn btn-text btn-sm llm-summary-edit" onClick={() => setEditing(true)}>
+              {LLM_CONTROL_COPY.editConfig}
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="llm-form">
           <div className="llm-grid-2">
             <div className="llm-field">
               <span className="llm-label">{COPY.llmProviderLabel}</span>
@@ -302,12 +336,16 @@ export function SettingsLlm() {
                 </p>
               ) : null}
             </div>
-            <button type="button" className="btn btn-text btn-sm llm-clear-cache" onClick={onClearCache}>
-              {COPY.llmClearCache}
-            </button>
+            {stateOn ? (
+              <button type="button" className="btn btn-text btn-sm llm-collapse" onClick={() => setEditing(false)}>
+                {LLM_CONTROL_COPY.collapseConfig}
+              </button>
+            ) : null}
           </div>
           <p className="llm-note">{COPY.llmFootNote}</p>
         </div>
+          </>
+        )}
       </div>
     </SettingsGroup>
   );

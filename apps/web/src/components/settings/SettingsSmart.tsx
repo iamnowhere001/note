@@ -1,4 +1,4 @@
-/** 设置 · 智能：本机能力开关与只读推演说明、「本机试一试」三模式演示、可选大模型增强配置与大模型试一试校样台（ADR-0055 / M104-03） */
+/** 设置 · 智能：本机能力、「本机试一试」、大模型增强配置、大模型试一试校样台、功能开关与缓存用量（ADR-0055 / M104-03 / M104-04） */
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { COPY } from '../../design/copy.ts';
 import {
@@ -12,6 +12,8 @@ import type { NoteView } from '../../domain/notes/view.ts';
 import { SettingsGroup, SettingsRow, Switch } from './SettingsPrimitives.tsx';
 import { SettingsLlm } from './SettingsLlm.tsx';
 import { SettingsLlmPlayground } from './SettingsLlmPlayground.tsx';
+import { SettingsLlmFeatures } from './SettingsLlmFeatures.tsx';
+import { SettingsLlmCacheUsage } from './SettingsLlmCacheUsage.tsx';
 import { SettingsSmartDemo } from './SettingsSmartDemo.tsx';
 import smartSettingsCss from '../../styles/smartSettings.css?inline';
 
@@ -60,6 +62,10 @@ export function SettingsSmart({ notes = [], now = Date.now() }: Props) {
       <SettingsLlm />
 
       <SettingsLlmPlayground notes={notes} now={now} />
+
+      <SettingsLlmFeatures />
+
+      <SettingsLlmCacheUsage />
     </>
   );
 }

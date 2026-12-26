@@ -81,6 +81,13 @@ test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0
     expect(await page.evaluate(() => localStorage.getItem('note.llm.enabled'))).toBe('on');
     expect(await page.evaluate(() => localStorage.getItem('note.llm.apiKey'))).toBe('test-key');
     expect(await page.evaluate(() => localStorage.getItem('note.llm.baseUrl'))).toContain('api.deepseek.com');
+    // 配置有效且已开启：表单收起为一行摘要，点「修改配置」回到表单
+    await expect(pane.locator('.llm-summary')).toContainText('DeepSeek');
+    await expect(pane.locator('.llm-summary')).toContainText('deepseek-flash');
+    await expect(pane.locator('.llm-summary')).toContainText('••••••••');
+    await expect(pane.locator('#llm-model')).toHaveCount(0);
+    await pane.getByRole('button', { name: '修改配置' }).click();
+    await expect(pane.locator('#llm-model')).toHaveValue('deepseek-flash');
 
     // 测试连接：只发固定探针，显示服务回传的模型名
     await pane.getByRole('button', { name: '测试连接' }).click();
@@ -118,11 +125,12 @@ test.describe('设置：大模型增强（可选）入口与基础能力（ADR-0
     );
     expect(cacheCount).toBe(1);
 
-    // 回到设置清除缓存：只清大模型缓存，配置与 API Key 保留
+    // 回到设置清除缓存：清缓存已迁到「缓存与用量」，只清大模型缓存，配置与 API Key 保留
     const dialog2 = await openSmartSettings(page);
     const pane2 = dialog2.locator('#settings-pane');
-    await pane2.getByRole('button', { name: '清除大模型缓存' }).click();
-    await expect(pane2.locator('.llm-feedback')).toContainText('已清除 1 条本机大模型缓存');
+    await expect(pane2.locator('.llm-summary')).toContainText('连接正常');
+    await pane2.getByRole('button', { name: '清除大模型批注' }).click();
+    await expect(pane2.locator('.llm-cache-feedback')).toContainText('已清除 1 条大模型批注缓存。');
     expect(
       await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v2.')).length),
     ).toBe(0);

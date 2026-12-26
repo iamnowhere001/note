@@ -224,7 +224,9 @@ test.describe('设置：大模型试一试校样台（M104-03）', () => {
     await page.keyboard.press('Escape');
     await expect(group.locator('.llm-play-params')).toHaveCount(0);
     await expect(dialog).toBeVisible();
-    // 配置里的模型值未被本次参数改写
+    // 配置里的模型值未被本次参数改写；摘要收起态仍显示原模型，点「修改配置」回到表单
+    await expect(dialog.locator('.llm-summary')).toContainText('deepseek-flash');
+    await dialog.getByRole('button', { name: '修改配置' }).click();
     await expect(dialog.locator('#llm-model')).toHaveValue('deepseek-flash');
     expect(errors).toEqual([]);
   });

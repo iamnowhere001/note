@@ -4,6 +4,7 @@
 @import './settings/dialog.css';
 @import './settings/smart.css';
 @import './settings/llm-playground.css';
+@import './settings/llm-controls.css';
 @import './settings/account.css';
 @import './settings/transfer.css';
 @import './settings/dedupe.css';
