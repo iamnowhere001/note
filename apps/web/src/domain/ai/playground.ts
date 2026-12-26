@@ -1,0 +1,292 @@
+/**
+ * 设置 › 智能 ·「大模型试一试」校样台的纯逻辑（M104-03）：示例素材、三种来源到四个已注册任务的输入组装
+ * 与上下文摘要。不联网、不读存储、不写缓存；真正发送由 api/llm.ts 的 runLlmTask（debug 模式）负责。
+ */
+import { parseTags } from '@note/core';
+import type { AnnotationInput } from './annotation.ts';
+import {
+  selectWeeklyCardSnippets,
+  WEEKLY_ANNOTATION_MAX_CARDS,
+  type WeeklyAnnotationCard,
+  type WeeklyAnnotationInput,
+} from './weeklyAnnotation.ts';
+import { llmTaskSpec, type LlmPrompt, type LlmTaskId, type LlmTaskInput, type MapInsightInput } from './taskRegistry.ts';
+import { buildCognitiveMap } from '../map/cognitiveMap.ts';
+import { findRelatedMatches } from '../notes/related.ts';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const WEEK_MS = 7 * DAY_MS;
+
+export const PLAYGROUND_CUSTOM_ID = 'playground-custom';
+/** 「我的笔记」候选池：最近 30 条（设置页只读展示） */
+export const PLAYGROUND_MINE_LIMIT = 30;
+
+export type PlaygroundSource = 'sample' | 'mine' | 'custom';
+export type PlaygroundSampleId = 'reading' | 'product' | 'life';
+
+export interface PlaygroundNote {
+  id: string;
+  content: string;
+  createdAt: number;
+  tags?: readonly string[];
+}
+
+export interface PlaygroundMaterial {
+  source: PlaygroundSource;
+  primary: PlaygroundNote;
+  /** 同一批可用笔记：示例三张 / 最近笔记 / 自己写只有一条 */
+  pool: readonly PlaygroundNote[];
+  now: number;
+}
+
+export interface PlaygroundSample {
+  id: PlaygroundSampleId;
+  label: string;
+  text: string;
+  tags: readonly string[];
+  ageDays: number;
+}
+
+/** 三条固定示例（读书 / 产品 / 生活），与现有本机示例同源；带标签便于看到批注提示里的共享线索 */
+export const PLAYGROUND_SAMPLES: readonly PlaygroundSample[] = [
+  {
+    id: 'reading',
+    label: '读书',
+    text: '读《卡片笔记写作法》：记下来只是开始，愿意回头看才算数。',
+    tags: ['读书', '卡片笔记'],
+    ageDays: 3,
+  },
+  {
+    id: 'product',
+    label: '产品',
+    text: '本地优先意味着点发送就先落库，不等网络。',
+    tags: ['产品', '本地优先'],
+    ageDays: 5,
+  },
+  {
+    id: 'life',
+    label: '生活',
+    text: '东湖绿道骑了一圈，傍晚的风比早上更舒服。',
+    tags: ['生活', '东湖'],
+    ageDays: 7,
+  },
+] as const;
+
+/** 对读 / 周记需要第二条笔记：自己写只有一条时，用这句固定样片补位（提示词预览里会如实出现） */
+const SAMPLE_PAIR_FALLBACK: PlaygroundNote = {
+  id: 'playground-pair-note',
+  content: '重读旧笔记时，才发现很多想法早就写过。',
+  createdAt: 0,
+  tags: ['读书'],
+};
+
+function sampleNoteId(sampleId: PlaygroundSampleId): string {
+  return `playground-sample-${sampleId}`;
+}
+
+export function sampleMaterial(sampleId: PlaygroundSampleId, now: number): PlaygroundMaterial {
+  const pool: PlaygroundNote[] = PLAYGROUND_SAMPLES.map((sample) => ({
+    id: sampleNoteId(sample.id),
+    content: sample.text,
+    createdAt: now - sample.ageDays * DAY_MS,
+    tags: sample.tags,
+  }));
+  const primary = pool.find((note) => note.id === sampleNoteId(sampleId)) ?? pool[0]!;
+  return { source: 'sample', primary, pool, now };
+}
+
+export function customMaterial(text: string, now: number): PlaygroundMaterial {
+  const primary: PlaygroundNote = { id: PLAYGROUND_CUSTOM_ID, content: text, createdAt: now };
+  return { source: 'custom', primary, pool: [primary], now };
+}
+
+export function mineMaterial(primary: PlaygroundNote, recent: readonly PlaygroundNote[], now: number): PlaygroundMaterial {
+  const pool = recent.some((note) => note.id === primary.id) ? [...recent] : [primary, ...recent];
+  return { source: 'mine', primary, pool, now };
+}
+
+export function ageDaysOf(note: Pick<PlaygroundNote, 'createdAt'>, now: number): number {
+  return Math.max(0, Math.floor((now - note.createdAt) / DAY_MS));
+}
+
+function tagsOf(note: PlaygroundNote): string[] {
+  if (note.tags && note.tags.length > 0) return [...note.tags];
+  return parseTags(note.content).map((tag) => tag.name);
+}
+
+function commonTags(a: readonly string[], b: readonly string[]): string[] {
+  const keys = new Set(b.map((tag) => tag.toLowerCase()));
+  return a.filter((tag) => keys.has(tag.toLowerCase()));
+}
+
+function singleInput(material: PlaygroundMaterial): AnnotationInput {
+  const note = material.primary;
+  const tags = tagsOf(note).slice(0, 3);
+  return {
+    noteId: note.id,
+    content: note.content,
+    ageDays: ageDaysOf(note, material.now),
+    ...(tags.length > 0 ? { sharedTags: tags } : {}),
+  };
+}
+
+interface PairPick {
+  note: PlaygroundNote;
+  relation: number | null;
+}
+
+/** 对读伙伴：同批笔记里相关度最高的一条；自己写只有一条时用固定样片补位（不带相关度） */
+function pairPick(material: PlaygroundMaterial): PairPick {
+  const primary = material.primary;
+  const others = material.pool.filter((note) => note.id !== primary.id);
+  if (others.length > 0) {
+    const [match] = findRelatedMatches(primary, others, { limit: 1 });
+    const note = match ? others.find((item) => item.id === match.id) : undefined;
+    if (match && note) return { note, relation: match.percent };
+    return { note: others[0]!, relation: null };
+  }
+  return {
+    note: { ...SAMPLE_PAIR_FALLBACK, createdAt: material.now - 5 * DAY_MS },
+    relation: null,
+  };
+}
+
+function pairInput(material: PlaygroundMaterial): AnnotationInput {
+  const primary = material.primary;
+  const pick = pairPick(material);
+  const tags = commonTags(tagsOf(primary), tagsOf(pick.note)).slice(0, 3);
+  return {
+    noteId: primary.id,
+    content: primary.content,
+    ageDays: ageDaysOf(primary, material.now),
+    pairNoteId: pick.note.id,
+    pairContent: pick.note.content,
+    ...(pick.relation !== null ? { pairRelation: pick.relation } : {}),
+    ...(tags.length > 0 ? { sharedTags: tags } : {}),
+  };
+}
+
+function byCreatedAsc(a: PlaygroundNote, b: PlaygroundNote): number {
+  return a.createdAt - b.createdAt || a.id.localeCompare(b.id);
+}
+
+/** 周记批注的卡片池：示例全部三张；我的笔记取最近 7 天（不足两条取最近 8 条并保证含当前选中）；自己写只有一条 */
+function weeklyNotes(material: PlaygroundMaterial): PlaygroundNote[] {
+  if (material.source === 'sample') return [...material.pool].sort(byCreatedAsc);
+  if (material.source === 'mine') {
+    const inWeek = material.pool.filter(
+      (note) => note.createdAt >= material.now - WEEK_MS && note.createdAt <= material.now + DAY_MS,
+    );
+    if (inWeek.length >= 2) return [...inWeek].sort(byCreatedAsc);
+    const recent = [...material.pool].sort((a, b) => b.createdAt - a.createdAt).slice(0, WEEKLY_ANNOTATION_MAX_CARDS);
+    if (!recent.some((note) => note.id === material.primary.id)) {
+      if (recent.length >= WEEKLY_ANNOTATION_MAX_CARDS) recent[recent.length - 1] = material.primary;
+      else recent.push(material.primary);
+    }
+    return recent.sort(byCreatedAsc);
+  }
+  return [material.primary];
+}
+
+function toWeeklyCards(notes: readonly PlaygroundNote[]): WeeklyAnnotationCard[] {
+  return notes.map((note) => ({ id: note.id, content: note.content, createdAt: note.createdAt }));
+}
+
+function pad2(value: number): string {
+  return value < 10 ? `0${value}` : `${value}`;
+}
+
+function dayKey(timestamp: number): string {
+  const d = new Date(timestamp);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function monthDay(timestamp: number): string {
+  const d = new Date(timestamp);
+  return `${d.getMonth() + 1}月${d.getDate()}日`;
+}
+
+function weeklyInput(material: PlaygroundMaterial): WeeklyAnnotationInput {
+  const notes = weeklyNotes(material);
+  const timestamps = notes.map((note) => note.createdAt);
+  const start = Math.min(...timestamps);
+  const end = Math.max(...timestamps);
+  const rangeLabel = dayKey(start) === dayKey(end) ? monthDay(start) : `${monthDay(start)}–${monthDay(end)}`;
+  const tagCounts = new Map<string, number>();
+  for (const note of notes) {
+    for (const tag of tagsOf(note)) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+  }
+  const tags = [...tagCounts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'))
+    .slice(0, 5)
+    .map(([name]) => name);
+  return {
+    weekKey: dayKey(start),
+    rangeLabel,
+    weekNoteCount: notes.length,
+    activeDays: new Set(timestamps.map(dayKey)).size,
+    tags,
+    cards: toWeeklyCards(notes),
+  };
+}
+
+function mapInput(material: PlaygroundMaterial): MapInsightInput {
+  const notes = material.source === 'custom' ? [material.primary] : material.pool;
+  const map = buildCognitiveMap(
+    notes.map((note) => ({ id: note.id, content: note.content, createdAt: note.createdAt, deletedAt: null })),
+    material.now,
+  );
+  const textById = new Map(notes.map((note) => [note.id, note.content]));
+  const snippets = new Map<string, string>();
+  for (const region of map.regions) {
+    const sampleId = region.sampleIds[0];
+    const content = sampleId ? textById.get(sampleId) : undefined;
+    if (sampleId && content) snippets.set(sampleId, content);
+  }
+  return { map, snippets };
+}
+
+type PlaygroundInputBuilders = {
+  [K in LlmTaskId]: (material: PlaygroundMaterial) => LlmTaskInput<K>;
+};
+
+const INPUT_BUILDERS: PlaygroundInputBuilders = {
+  'annotation.single': singleInput,
+  'annotation.pair': pairInput,
+  'annotation.weekly': weeklyInput,
+  'map.insight': mapInput,
+};
+
+/** 把当前素材组装成指定任务的输入（与真实入口同一套输入契约） */
+export function playgroundTaskInput<K extends LlmTaskId>(taskId: K, material: PlaygroundMaterial): LlmTaskInput<K> {
+  return INPUT_BUILDERS[taskId](material);
+}
+
+/** 校样台左页「会发出去」：直接取注册表的提示词构造（与真实运行同源，不会漂移） */
+export function playgroundPrompt<K extends LlmTaskId>(taskId: K, material: PlaygroundMaterial): LlmPrompt {
+  return llmTaskSpec(taskId).buildPrompt(playgroundTaskInput(taskId, material));
+}
+
+export type PlaygroundContext =
+  | { kind: 'pair'; pairText: string }
+  | { kind: 'week'; cards: number; snippets: number }
+  | { kind: 'map'; notes: number; regions: number };
+
+/** 素材卡下的一行上下文摘要（对读伙伴 / 本周几条 / 地图几片高地） */
+export function playgroundContext(taskId: LlmTaskId, material: PlaygroundMaterial): PlaygroundContext | null {
+  switch (taskId) {
+    case 'annotation.single':
+      return null;
+    case 'annotation.pair':
+      return { kind: 'pair', pairText: pairPick(material).note.content };
+    case 'annotation.weekly': {
+      const cards = weeklyNotes(material);
+      const snippets = selectWeeklyCardSnippets(toWeeklyCards(cards)).length;
+      return { kind: 'week', cards: cards.length, snippets };
+    }
+    case 'map.insight': {
+      const { map } = mapInput(material);
+      return { kind: 'map', notes: map.total, regions: map.regions.length };
+    }
+  }
+}
