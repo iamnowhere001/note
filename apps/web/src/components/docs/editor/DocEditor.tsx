@@ -3,6 +3,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import { DOC_LIMITS, type DocIcon, uuidv7 } from '@note/core';
 import type { LocalDoc } from '@note/sync';
 import { DOCS_COPY } from '../../../design/docsCopy.ts';
+import { DOC_DIGEST_INSERT_COPY } from '../../../design/docAiCopy.ts';
 import { DocsAutoSaver } from '../../../domain/docs/autosave.ts';
 import { extractAttachmentIds } from '../../../domain/docs/assets.ts';
 import { analyzeWysiwygSupport } from '../../../domain/docs/editorSupport.ts';
@@ -43,6 +44,9 @@ interface Props {
   initialCaret?: { x: number; y: number } | null;
   /** 编辑态选区问 AI（M104-06）：只在功能就绪时传入；不传时选区浮条不显示入口 */
   onAskSelection?: (text: string) => void;
+  /** 进入编辑态时在文末追加的 Markdown 块（M104-08 要点插入）：只追加一次，走事务可 ⌘Z 撤销 */
+  initialAppend?: string | null;
+  onInitialAppend?: () => void;
 }
 
 export type EditorMode = 'wysiwyg' | 'source';
@@ -75,6 +79,8 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
   onLiveOutline,
   initialCaret = null,
   onAskSelection,
+  initialAppend = null,
+  onInitialAppend,
 }: Props, ref) {
   const initialSupport = useMemo(() => analyzeWysiwygSupport(doc.content), [doc.id]);
   const [title, setTitle] = useState(doc.title);
@@ -126,13 +132,22 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
   const [contentLength, setContentLength] = useState(() => doc.content.length);
   const [saveError, setSaveError] = useState('');
   const [titleNotice, setTitleNotice] = useState('');
+  const [appendNotice, setAppendNotice] = useState(false);
   const schedule = useCallback((nextTitle: string, nextContent: string) => {
     saver.current?.schedule({ title: nextTitle, content: nextContent });
   }, []);
   const finish = useCallback(() => {
+    // 事务（替换 / 插入 / ⌘Z）后 listener 回报可能还没到：退出前先取编辑器当前 Markdown，避免保存旧稿
+    if (mode === 'wysiwyg') {
+      const current = wyRef.current?.getMarkdown();
+      if (current !== undefined && current !== contentRef.current) {
+        contentRef.current = current;
+        saver.current?.schedule({ title: titleRef.current, content: current });
+      }
+    }
     saver.current?.flush();
     exitRef.current();
-  }, []);
+  }, [mode]);
   const onTitleChange = (value: string) => {
     titleRef.current = value;
     setTitle(value);
@@ -148,6 +163,26 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
     schedule(titleRef.current, markdown);
     live.schedule(titleRef.current, markdown);
   };
+  // 要点插入：所见即所得由 WysiwygEditor 就绪后追加；源码模式在此兜底追加
+  useEffect(() => {
+    if (!initialAppend || mode !== 'source') return;
+    const base = contentRef.current.replace(/\s+$/, '');
+    const next = `${base}${base.length > 0 ? '\n' : ''}${initialAppend.replace(/^\n+/, '')}`;
+    contentRef.current = next;
+    onContentChange(next);
+    setAppendNotice(true);
+    onInitialAppend?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialAppend, mode]);
+  useEffect(() => {
+    if (!appendNotice) return;
+    const timer = window.setTimeout(() => setAppendNotice(false), 5000);
+    return () => window.clearTimeout(timer);
+  }, [appendNotice]);
+  const handleAppendDone = useCallback(() => {
+    setAppendNotice(true);
+    onInitialAppend?.();
+  }, [onInitialAppend]);
   const findLink = useDocFindLink({ mode, wyRef, srcRef });
   const { findOpen, replaceOpen, query, replacement, total, index, findMsg, linkOpen, linkHref } = findLink;
   const { openFind, closeFind, openLink, closeLink, applyLink, removeLink } = findLink;
@@ -265,6 +300,11 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
         failures={images.failures}
         onRetry={images.retry}
       />
+      {appendNotice ? (
+        <div className="docs-append-notice" role="status">
+          {DOC_DIGEST_INSERT_COPY.done}
+        </div>
+      ) : null}
       <DocEditorPopovers
         find={
           findOpen && mode === 'wysiwyg'
@@ -300,6 +340,8 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
             onRequestImage={images.openPicker}
             onRequestPicker={refPicker.open}
             onAskSelection={onAskSelection}
+            appendOnReady={initialAppend}
+            onAppendDone={handleAppendDone}
             refLinks={refLinks}
             initialCaret={initialCaret}
             onOverlayChange={setSlashOpen}

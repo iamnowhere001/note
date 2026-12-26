@@ -6,6 +6,7 @@ import type { RefPickerKind } from '../../../domain/docs/refPicker.ts';
 import type { InlineFormat, ToolbarBlock, ToolbarState } from '../../../domain/docs/toolbar.ts';
 import { BlockHandle, type BlockHandleHandle } from './BlockHandle.tsx';
 import { SelectionToolbar, SlashMenu } from './EditorOverlays.tsx';
+import { usePolishLayer } from '../ai/usePolishLayer.tsx';
 import type { SlashState } from './useSlashMenu.ts';
 
 type InlineMarks = Pick<
@@ -15,6 +16,7 @@ type InlineMarks = Pick<
 
 interface Props {
   view: EditorView | null;
+  title: string;
   blockHandleRef: RefObject<BlockHandleHandle | null>;
   serializeBlock: (index: number) => string;
   onRequestImage: () => void;
@@ -40,6 +42,7 @@ interface Props {
 
 export function WysiwygOverlays({
   view,
+  title,
   blockHandleRef,
   serializeBlock,
   onRequestImage,
@@ -62,6 +65,7 @@ export function WysiwygOverlays({
   onStyleMenuChange,
   styleCloseRef,
 }: Props) {
+  const polish = usePolishLayer(view, title);
   return (
     <>
       <BlockHandle
@@ -87,10 +91,12 @@ export function WysiwygOverlays({
           onRestoreColors={onRestoreColors}
           onClearFormat={onClearFormat}
           onAskAi={onAskAi}
+          onPolishAi={polish.onPick}
           onStyleMenuChange={onStyleMenuChange}
           styleCloseRef={styleCloseRef}
         />
       ) : null}
+      {polish.node}
     </>
   );
 }

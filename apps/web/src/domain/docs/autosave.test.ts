@@ -65,6 +65,20 @@ describe('自动保存调度（M68-02）', () => {
     expect(saved).toEqual(['x']);
   });
 
+  it('改回已保存内容会丢弃未落库排期：后续 flush 不写旧稿', () => {
+    const saved: string[] = [];
+    const t = manualTimers();
+    const saver = new DocsAutoSaver<string>((v) => { saved.push(v); }, Object.is, 'base', { timers: t.timers });
+    saver.schedule('draft');
+    expect(saver.dirty).toBe(true);
+    saver.schedule('base');
+    expect(saver.dirty).toBe(false);
+    expect(t.size).toBe(0);
+    expect(saver.flush()).toBe(false);
+    t.tick();
+    expect(saved).toEqual([]);
+  });
+
   it('cancel 丢弃未落库编辑', () => {
     const saved: string[] = [];
     const t = manualTimers();

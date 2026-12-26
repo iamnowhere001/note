@@ -43,6 +43,14 @@ export function useEditorKeydown(params: EditorKeydownParams): void {
         { reading: false, editing: true, overlayOpen: p.overlayOpen },
       );
       if (!intent) return;
+      // 选区润色浮层（M104-08）打开时：Esc / ⌘↵ 交给浮层自己处理，不退出编辑、不触发其它快捷键
+      if (document.querySelector('.doc-polish-panel')) {
+        if (intent === 'escape' || intent === 'finish-edit') {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        return;
+      }
       if (intent === 'focus-mode' || intent === 'typewriter' || intent === 'paragraph-focus') {
         e.preventDefault();
         e.stopPropagation();

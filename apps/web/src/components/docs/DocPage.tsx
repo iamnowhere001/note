@@ -45,13 +45,14 @@ interface Props {
   refresh?: () => void;
   version?: number;
 }
-
 function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNavigate, onOpenMove, refresh, version = 0 }: Props) {
   const hp = useDocHistoryPanel(store, doc, version, refresh);
   useDocEditorIdlePreload();
   const [outlineOpen, setOutlineOpen] = useState(() => readDocsOutlineOpen(store));
   const [editing, setEditing] = useState(false);
-  const docAsk = useDocAsk(doc.id, doc.title || DOCS_COPY.docsUnnamed, doc.content, notes, (id) => onNavigate(`#/note/${encodeURIComponent(id)}`));
+  const startEditRef = useRef<(caret?: { x: number; y: number } | null) => void>(() => {});
+  const insertRef = useRef<string | null>(null);
+  const docAsk = useDocAsk(doc.id, doc.title || DOCS_COPY.docsUnnamed, doc.content, notes, (id) => onNavigate(`#/note/${encodeURIComponent(id)}`), (md) => { insertRef.current = md; startEditRef.current(); });
   const [editorMode, setEditorMode] = useState<'wysiwyg' | 'source'>('wysiwyg');
   const [entryCaret, setEntryCaret] = useState<{ x: number; y: number } | null>(null);
   const [liveToc, setLiveToc] = useState<OutlineEntry[] | null>(null);
@@ -98,6 +99,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
     },
     [captureEditScroll],
   );
+  startEditRef.current = startEdit;
   const exitEdit = useCallback(() => {
     setEditing(false);
     setEntryCaret(null);
@@ -197,7 +199,6 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [editing, focusMode, toggleFocus, exitFocus, hp, startEdit]);
-
   const toggleOutline = useCallback(() => {
     setOutlineOpen((prev) => {
       const next = !prev;
@@ -205,7 +206,6 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
       return next;
     });
   }, [store]);
-
   const title = doc.title.trim();
   const displayTitle = title.length > 0 ? title : DOCS_COPY.docsUnnamed;
   const words = countChars(title) + countChars(parsed.plainText);
@@ -317,7 +317,6 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
               ) : null}
             </div>
           ) : null}
-
           <div className="docs-layout">
             <div className="docs-col">
               {editing ? (
@@ -346,6 +345,8 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
                     onLiveOutline={setLiveToc}
                     initialCaret={entryCaret}
                     onAskSelection={docAsk.ready ? docAsk.open : undefined}
+                    initialAppend={insertRef.current}
+                    onInitialAppend={() => { insertRef.current = null; }}
                   />
                 </Suspense>
               ) : hp.selectedEntry ? (
@@ -395,5 +396,4 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
     </>
   );
 }
-
 export const DocPage = memo(DocPageInner);

@@ -36,6 +36,7 @@ import { normalizeCalloutMarkers } from '../../../domain/docs/callout.ts';
 import { createCalloutMarkerPlugin } from './blockquoteCallout.ts';
 import { createWysiwygNodeViews } from './editorNodeViews.ts';
 import { focusEditorAtCoords, focusEditorStart } from './editorCaret.ts';
+import { appendMarkdownAtEnd } from './appendAtEnd.ts';
 import { handleProseCopy } from './editorCopy.ts';
 import { createParagraphFocusPlugin } from './paragraphFocusPlugin.ts';
 import { WritingAssist } from './writingAssist.ts';
@@ -44,9 +45,7 @@ import { focusInSelectionChrome, useSelectionBar } from './useSelectionBar.ts';
 import { askSelectionFromView } from './selectionBar.ts';
 import { ProseFindSession } from './proseFindSession.ts';
 import { useSlashMenu } from './useSlashMenu.ts';
-
 export type { InlineFormat };
-
 export interface WysiwygHandle {
   focus(): void;
   focusStart(): void;
@@ -67,7 +66,6 @@ export interface WysiwygHandle {
   replaceCurrent(replacement: string): { total: number; index: number };
   replaceAll(replacement: string): number;
 }
-
 interface Props {
   initial: string;
   ariaLabel: string;
@@ -82,6 +80,8 @@ interface Props {
   onOverlayChange?: (open: boolean) => void;
   /** 查找条打开时隐藏选区工具条，避免遮挡顶部工具条 */
   hideSelectionBar?: boolean;
+  /** 进入编辑态时在文末追加的 Markdown 块（M104-08 要点插入）；就绪后追加一次 */
+  appendOnReady?: string | null; onAppendDone?: () => void;
   /** 从阅读态点击进入时的视口落点（挂载后定位光标，找不到落文首） */
   initialCaret?: { x: number; y: number } | null;
   /** 查找条是否打开：文档变化时重算命中，避免替换使用过期偏移 */
@@ -90,7 +90,6 @@ interface Props {
   typewriter?: boolean;
   paragraphFocus?: boolean;
 }
-
 export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEditor(
   {
     initial,
@@ -104,6 +103,8 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
     refLinks,
     onOverlayChange,
     hideSelectionBar = false,
+    appendOnReady = null,
+    onAppendDone,
     initialCaret = null,
     findActive = false,
     onFindUpdate,
@@ -117,6 +118,8 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   const changeRef = useRef(onChange);
   const blurRef = useRef(onBlur);
   const linkRef = useRef(onRequestLink);
+  const appendRef = useRef(appendOnReady);
+  const appendDoneRef = useRef(onAppendDone); appendDoneRef.current = onAppendDone;
   const tbRef = useRef<ToolbarState | null>(null);
   const [toolbar, setToolbar] = useState<ToolbarState>(EMPTY_TOOLBAR_STATE);
   const ariaLabelRef = useRef(ariaLabel);
@@ -131,7 +134,6 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   changeRef.current = onChange;
   blurRef.current = onBlur;
   linkRef.current = onRequestLink;
-
   const findRef = useRef<ProseFindSession | null>(null);
   if (findRef.current === null) findRef.current = new ProseFindSession();
   const { bar, reposition, clear: clearBar } = useSelectionBar(hideSelectionBar);
@@ -152,13 +154,11 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   const { slashOverlayRef, blockOverlayRef, styleOverlayRef, styleMenuCloseRef, styleMenuOpenRef } = useEditorOverlays(onOverlayChange);
   const slashMenu = useSlashMenu({ editorRef, overlayRef: slashOverlayRef, requestImageRef, requestPickerRef });
   useImeGuard(composingRef);
-
   const focusView = () => editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());
   const markActions = createInlineMarkActions(focusView);
   const runBlock = (kind: BlockCommandKind) => { runBlockCommand(kind); focusView(); };
   const runTurnSelection = (kind: ToolbarBlock) => runTurnSelectionCommand(editorRef.current, kind);
   const serializeBlock = (index: number): string => serializeBlockMarkdown(editorRef.current, index);
-
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -228,6 +228,12 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
         editorRef.current = created;
         setView(created.action((c) => c.get(editorViewCtx)));
         labelSurface();
+        const pendingAppend = appendRef.current;
+        if (pendingAppend) {
+          appendRef.current = null;
+          appendMarkdownAtEnd(created, pendingAppend);
+          appendDoneRef.current?.();
+        }
         if (initialCaretRef.current) {
           focusEditorAtCoords(created, initialCaretRef.current.x, initialCaretRef.current.y);
           initialCaretRef.current = null;
@@ -243,16 +249,13 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
   useEffect(() => {
     labelSurface();
   }, [ariaLabel]);
-
   // 段落聚焦/打字机开关变化时立即重算；滚动中暂停段落聚焦变淡（停顿后恢复）
   useEffect(() => {
     assistRef.current?.sync(typewriter, paragraphFocus);
   }, [paragraphFocus, typewriter]);
-
   useEffect(() => {
     let raf = 0;
     const onScroll = () => {
@@ -274,7 +277,6 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
   useImperativeHandle(ref, () => ({
     focus: () => editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus()),
     focusStart: () => focusEditorStart(editorRef.current),
@@ -361,7 +363,6 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
     replaceCurrent: (replacement) => findRef.current!.replaceCurrent(editorRef.current, replacement),
     replaceAll: (replacement) => findRef.current!.replaceAll(editorRef.current, replacement),
   }));
-
   return (
     <div
       className="docs-wysiwyg"
@@ -375,6 +376,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
       <div className="docs-wysiwyg-surface docs-body" ref={hostRef} aria-label={ariaLabel} data-docs-wysiwyg />
       <WysiwygOverlays
         view={view}
+        title={ariaLabel}
         blockHandleRef={blockHandleRef}
         serializeBlock={serializeBlock}
         onRequestImage={() => requestImageRef.current?.()}

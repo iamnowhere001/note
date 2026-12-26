@@ -3,13 +3,14 @@
  *  - 只读：不写文档、不改正文；3–5 条要点按列表展示（非 JSON）；沉默 / 失败行内呈现，不弹 Toast。 */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { requestDocDigest } from '../../../api/llm.ts';
-import { DOC_AI_COPY, DOC_DIGEST_COPY } from '../../../design/docAiCopy.ts';
+import { DOC_AI_COPY, DOC_DIGEST_COPY, DOC_DIGEST_INSERT_COPY } from '../../../design/docAiCopy.ts';
 import { llmErrorText, llmProviderPreset } from '../../../design/llmCopy.ts';
 import type { LlmConfig } from '../../../domain/ai/llmConfig.ts';
 import {
   buildDocDigestPrompt,
   docDigestNoticeSeen,
   docDigestSendChars,
+  digestInsertMarkdown,
   readDocDigest,
   type DocDigestInput,
   type DocDigestValue,
@@ -24,9 +25,11 @@ interface Props {
   title: string;
   content: string;
   onClose: () => void;
+  /** 要点插入到文末（M104-08）：确认预览后交给文档页进入编辑态追加；不传则不渲染入口 */
+  onInsert?: (markdown: string) => void;
 }
 
-export function DocDigestDrawer({ docId, title, content, onClose }: Props) {
+export function DocDigestDrawer({ docId, title, content, onClose, onInsert }: Props) {
   const ready = useLlmTaskReady('doc.digest');
   const input = useMemo<DocDigestInput>(() => ({ docId, title, content }), [docId, title, content]);
   const empty = content.trim().length === 0;
@@ -34,6 +37,7 @@ export function DocDigestDrawer({ docId, title, content, onClose }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [silenced, setSilenced] = useState(false);
+  const [insertOpen, setInsertOpen] = useState(false);
   const [notice, setNotice] = useState<LlmConfig | null>(null);
   const seq = useRef(0);
   const started = useRef(false);
@@ -58,6 +62,7 @@ export function DocDigestDrawer({ docId, title, content, onClose }: Props) {
       setBusy(true);
       setError(null);
       setSilenced(false);
+      setInsertOpen(false);
       const res = await requestDocDigest(config, input);
       if (my !== seq.current) return;
       setBusy(false);
@@ -108,6 +113,12 @@ export function DocDigestDrawer({ docId, title, content, onClose }: Props) {
   };
 
   const sentPreview = useMemo(() => (empty ? null : buildDocDigestPrompt(input)), [empty, input]);
+  const insertMarkdown = useMemo(() => (value && !notice ? digestInsertMarkdown(value.points) : ''), [value, notice]);
+  const confirmInsert = () => {
+    if (!onInsert || insertMarkdown.length === 0) return;
+    setInsertOpen(false);
+    onInsert(insertMarkdown);
+  };
 
   if (!ready) return null;
 
@@ -166,6 +177,28 @@ export function DocDigestDrawer({ docId, title, content, onClose }: Props) {
               </li>
             ))}
           </ol>
+          {onInsert ? (
+            <div className="doc-ask-insert">
+              {insertOpen ? (
+                <>
+                  <p className="doc-ask-insert-title">{DOC_DIGEST_INSERT_COPY.previewTitle}</p>
+                  <pre className="doc-ask-insert-body">{insertMarkdown}</pre>
+                  <div className="doc-ask-insert-actions">
+                    <button type="button" className="btn btn-line btn-sm" onClick={confirmInsert}>
+                      {DOC_DIGEST_INSERT_COPY.confirm}
+                    </button>
+                    <button type="button" className="btn btn-text btn-sm" onClick={() => setInsertOpen(false)}>
+                      {DOC_DIGEST_INSERT_COPY.cancel}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <button type="button" className="btn btn-line btn-sm" onClick={() => setInsertOpen(true)}>
+                  {DOC_DIGEST_INSERT_COPY.action}
+                </button>
+              )}
+            </div>
+          ) : null}
         </div>
       ) : null}
       {sentPreview ? (

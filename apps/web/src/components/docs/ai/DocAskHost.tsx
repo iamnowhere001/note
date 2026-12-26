@@ -25,7 +25,14 @@ export interface DocAskHost {
   qaNode: ReactNode;
 }
 
-export function useDocAsk(docId: string, title: string, content: string, notes: readonly LocalNote[], onOpenNote: (id: string) => void): DocAskHost {
+export function useDocAsk(
+  docId: string,
+  title: string,
+  content: string,
+  notes: readonly LocalNote[],
+  onOpenNote: (id: string) => void,
+  onInsertDigest?: (markdown: string) => void,
+): DocAskHost {
   const ready = useLlmTaskReady('doc.selection');
   const digestReady = useLlmTaskReady('doc.digest');
   const qaReady = useLlmTaskReady('doc.qa');
@@ -66,7 +73,14 @@ export function useDocAsk(docId: string, title: string, content: string, notes: 
         ) : null}
         {digestReady && digestSeq !== null && launcherVisible ? (
           <Suspense fallback={null}>
-            <DocDigestDrawer key={`${docId}:${digestSeq}`} docId={docId} title={title} content={content} onClose={closeDigest} />
+            <DocDigestDrawer
+              key={`${docId}:${digestSeq}`}
+              docId={docId}
+              title={title}
+              content={content}
+              onClose={closeDigest}
+              onInsert={onInsertDigest ? (md) => { setDigestSeq(null); onInsertDigest(md); } : undefined}
+            />
           </Suspense>
         ) : null}
       </>

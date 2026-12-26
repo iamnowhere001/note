@@ -36,9 +36,12 @@ export class DocsAutoSaver<T> {
     };
   }
 
-  /** 有新编辑：防抖计时，到期落库；与已保存内容相同则不排期 */
+  /** 有新编辑：防抖计时，到期落库；与已保存内容相同则不排期，并丢弃之前排期但未落库的编辑（如 ⌘Z 改回原样） */
   schedule(value: T): void {
-    if (this.lastSaved !== null && this.equal(this.lastSaved, value)) return;
+    if (this.lastSaved !== null && this.equal(this.lastSaved, value)) {
+      this.cancel();
+      return;
+    }
     this.pending = { value };
     if (this.timer !== null) this.timers.clearTimeout(this.timer);
     this.timer = this.timers.setTimeout(() => {

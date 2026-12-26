@@ -11,6 +11,8 @@ import { BlockTypeGlyph } from './BlockTypeGlyph.tsx';
 import { IconBold, IconClearFormat, IconInlineCode, IconItalic, IconLink, IconStrike, IconUnderline } from './EditorIcons.tsx';
 import { SELECTION_STYLE_OPTIONS } from './selectionBar.ts';
 import { ColorPanel, COLOR_PANEL_HEIGHT, COLOR_PANEL_WIDTH } from './ColorPanel.tsx';
+import { PolishMenuButton } from './PolishMenuButton.tsx';
+import type { PolishAction } from '../../../domain/docs/ai/polish.ts';
 import { readMyColors, rememberMyColor, type MyColorEntry, type MyColorKind } from '../../../domain/docs/inlineColorPrefs.ts';
 
 interface SlashMenuProps {
@@ -71,6 +73,8 @@ interface SelectionToolbarProps {
   onClearFormat: () => void;
   /** 「用大模型看这段」（M104-06）：只在大模型就绪时传入；不传则不渲染该按钮 */
   onAskAi?: () => void;
+  /** 「用大模型改写」四动作（M104-08）：doc.polish 未就绪时不传，入口完全不渲染 */
+  onPolishAi?: (action: PolishAction) => void;
   /** 样式 / 配色菜单开合上报：计入文档键盘的 overlay 状态（Esc 只关菜单不退出编辑） */
   onStyleMenuChange?: (open: boolean) => void;
   /** 供编辑器在 Esc 关闭浮层时收起样式 / 配色菜单 */
@@ -102,6 +106,7 @@ export function SelectionToolbar({
   onRestoreColors,
   onClearFormat,
   onAskAi,
+  onPolishAi,
   onStyleMenuChange,
   styleCloseRef,
 }: SelectionToolbarProps) {
@@ -270,6 +275,12 @@ export function SelectionToolbar({
           <button type="button" className="docs-sel-ai" onClick={onAskAi}>
             {DOC_AI_COPY.docAskTrigger}
           </button>
+        </>
+      ) : null}
+      {onPolishAi ? (
+        <>
+          {onAskAi ? null : <span className="docs-sel-sep" aria-hidden="true" />}
+          <PolishMenuButton onPick={onPolishAi} />
         </>
       ) : null}
       {styleOpen &&
