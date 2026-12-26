@@ -38,3 +38,9 @@ ADR-0032 已接通 L1 可选大模型接缝：漫步「沿途一问」可按需�
 - **提示词与摘要**：`ANNOTATION_PAIR_PROMPT.system` 只保留对读一类；`clipPairContent` 严格取前 800 字；`annotationSendSummary` 增 `pairChars/relation`，`annotPreviewBody` 增对读版式（两张卡、共同标签 N 个、相关度 R%）。
 - **自动邀请**：`AnnotationNote` 的 `autoAsk` 改为**每次挂载只自动发起一次**（不再随 stageKey 变化重发）：保存编辑、后台正文变化或用户取消预览后都不再偷偷计费，符合「被邀请才出现」。
 - **窄屏**：窄屏在相关笔记页签点「对读批注」自动切回本笔记页签，等批注挂载后滚进可视区；弹窗样式与入口样式都在 `related.css`（打开弹窗时内联注入，不占首屏预算）。
+## 补记 · M104-05 批注视角（lens）与提示词 / 缓存 v3（2026-12-26）
+
+- **视角**：单卡批注新增 `lens: 'ask' | 'blindspot' | 'action' | 'connect'`（提问 / 盲点 / 行动 / 连接）；缺省 / 非法值回落 `ask`，对读固定 `ask` 且忽略该字段。四个视角**共用原输出契约**——仍只输出一句 ≤45 字的问题，沉默哨兵 / 注入防护 / 拒收与截断规则都不变；视角只改 system 末尾追加的取向段（`ANNOTATION_LENS_PROMPT`），`ask` 段为空（与 v2 提示词逐字一致）；`ANNOTATION_PROMPT_VERSION` 升到 3。
+- **入口与交互**：批注结果的操作区在「再问一句」右侧新增「换个视角」菜单（`AnnotationLensMenu`，`role=menu` + 四个 `menuitemradio`，当前视角带勾）；徽标仍是「大模型批注」，非提问视角在其右侧追加视角小字（`annot-lens`）。选视角后：命中该视角缓存直接换文案；未命中按既有首次发送预览流程发起（预览标题追加「 · 盲点视角」等后缀，每台设备仅一次的通知标记与单卡共用）；Esc 只关菜单并把焦点还给触发按钮。对读不显示该菜单。
+- **缓存 v3**：前缀升为 `note.annot.v3.`（对读 `note.annot.v3.pair.`）；单卡键 `note.annot.v3.<noteId>.<lens>.<cueToken>.<hash(content)>`（`cueToken` 为边线索哈希，无线索为 `0`）。同卡同视角同来路的槽位共享前缀，写新正文只清同槽旧哈希；**不同视角 / 不同来路各占一槽互不清除**，因此换回已看过的视角直接命中缓存。旧 `v2` 缓存不再读取，但仍在 `note.annot.` 前缀内，可按「旧版缓存」分类或全部清除；周记 v1 同理。
+- **验证**：`annotation.test.ts`（四视角提示词差异 / 对读忽略 / 视角分槽与互不清除 / 输出契约反例 / 预览后缀）、`copy.test.ts`、`cacheAdmin.test.ts`（v3 分类 + 旧 v2 归 legacy 可清）、`e2e/llm-annotation-entries.spec.ts`（换视角 E2E）、`e2e/llm-annotation*.spec.ts`、`e2e/settings-llm*.spec.ts`；`pnpm verify` / `pnpm verify:full` 全绿。

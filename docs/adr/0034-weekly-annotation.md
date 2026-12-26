@@ -60,3 +60,10 @@
 ## 待后续
 
 - L2 的其余能力（主题聚合、回顾追问、找相关卡片、起草卡片）各自独立 ADR；周记批注不自动扩张到这些入口。
+## 补记 · M104-05 周记批注 v2：3 关键词 + 拉扯 + 一问（2026-12-26）
+
+- **形态升级**：由两句自由文本升级为结构化三段——首行 **3 个关键词 chip**（1–8 字、互不相同）、一句「拉扯」（≤60 字、非问句、句末标点）、一句「提问」（≤45 字、须像问句、以问号收尾）；关键词 + 拉扯 + 提问合计 **≤120 字**。提示词改为只输出一个 JSON 对象 `{"keywords":[...],"tension":"…","question":"…"}`，宽松提取（去推理段 / 代码围栏 / 字段前缀）后逐字段校验，不合法判 `invalid_output`；沉默仍以单独「无 / 没有 / NONE」为哨兵。超长、字段缺失、关键词个数不对 / 重复、拉扯写成问句、提问不是问句、注入后不按 JSON 输出均拒收。
+- **展示与换一条**：周记区先渲染关键词 chip 行，再排拉扯（次色）与提问（正文色）；「换一条」把上一条序列化为紧凑文本（`关键词：a / b / c；拉扯：…；提问：…`）回传，「每台设备预览一次」的独立标记不变。
+- **缓存 v2**：前缀升为 `note.annot.week.v2.`，键仍为周键 + 该周全量笔记哈希；旧 `note.annot.week.v1.` 不再读取但可清（`note.annot.` 前缀内，归 legacy）。读取会拒绝旧两句形态的值。
+- **文案量**：只新增菜单与视角相关 5 个短键（`annotLens` / `annotLensAsk` / `annotLensBlind` / `annotLensAction` / `annotLensConnect`），周记结构文案不新增长句，守住首屏 JS 预算。
+- **验证**：`weeklyAnnotation.test.ts`（JSON 契约正反例 / 注入 / 总长 120 / 缓存 v2 与旧条目 / 24 条上限）、`taskRegistry.test.ts`、`api/llm*.test.ts`、`e2e/llm-annotation-weekly.spec.ts`（命中、换一条、编辑失效、沉默、390 窄屏）、`e2e/settings-llm*.spec.ts`；`pnpm verify` / `pnpm verify:full` 全绿。
