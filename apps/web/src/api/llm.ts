@@ -11,12 +11,16 @@ import type { MapAiCache } from '../domain/map/mapInsight.ts';
 import {
   isPairAnnotationInput,
   type AnnotationInput,
-  type AnnotationLine,
   type AnnotationResult,
   type AnnotationResultOf,
 } from '../domain/ai/annotation.ts';
 import type { WeeklyAnnotationInput, WeeklyAnnotationLine, WeeklyAnnotationResult } from '../domain/ai/weeklyAnnotation.ts';
 import type { DocSelectionInput, DocSelectionLine, DocSelectionResult } from '../domain/docs/ai/selectionAsk.ts';
+import type { DocDigestInput, DocDigestValue } from '../domain/docs/ai/digest.ts';
+import type { DocQaInput, DocQaValue } from '../domain/docs/ai/docQa.ts';
+
+export type DocDigestResult = { status: 'ok'; annotation: DocDigestValue } | { status: 'silence' } | { status: 'error'; code: LlmErrorCode };
+export type DocQaResult = { status: 'ok'; annotation: DocQaValue } | { status: 'silence' } | { status: 'error'; code: LlmErrorCode };
 import {
   buildChatBody,
   llmHttpError,
@@ -226,7 +230,7 @@ export async function runLlmTask<K extends LlmTaskId>(
   };
 }
 
-function toAnnotationResult<Line extends AnnotationLine>(res: LlmRunResult<Line>): AnnotationResultOf<Line> {
+function toAnnotationResult<Line>(res: LlmRunResult<Line>): AnnotationResultOf<Line> {
   if (!res.ok) return { status: 'error', code: res.code };
   if ('silence' in res) return { status: 'silence' };
   return { status: 'ok', annotation: res.value };
@@ -275,4 +279,24 @@ export async function requestDocSelection(
 ): Promise<DocSelectionResult> {
   const res = await runLlmTask('doc.selection', input, { ...options, config, refresh: true });
   return toAnnotationResult<DocSelectionLine>(res) satisfies DocSelectionResult;
+}
+
+/** 文档要点（M104-07）：经注册表调度 doc.digest；调用即请求（refresh），成功后写 note.doc.ai.v1.*.digest 缓存 */
+export async function requestDocDigest(
+  config: LlmConfig,
+  input: DocDigestInput,
+  options: ChatOptions = {},
+): Promise<DocDigestResult> {
+  const res = await runLlmTask('doc.digest', input, { ...options, config, refresh: true });
+  return toAnnotationResult<DocDigestValue>(res);
+}
+
+/** 文档问答（M104-07）：经注册表调度 doc.qa；调用即请求，v1 不写缓存；依据不足固定句回 silence */
+export async function requestDocQa(
+  config: LlmConfig,
+  input: DocQaInput,
+  options: ChatOptions = {},
+): Promise<DocQaResult> {
+  const res = await runLlmTask('doc.qa', input, { ...options, config, refresh: true });
+  return toAnnotationResult<DocQaValue>(res);
 }

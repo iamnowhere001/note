@@ -29,6 +29,8 @@ import type { LlmRunResult } from '../domain/ai/runMeta.ts';
 import type { LlmTaskId, MapInsightInput } from '../domain/ai/taskRegistry.ts';
 import type { WeeklyAnnotationInput, WeeklyAnnotationLine } from '../domain/ai/weeklyAnnotation.ts';
 import type { DocSelectionInput, DocSelectionLine } from '../domain/docs/ai/selectionAsk.ts';
+import type { DocDigestInput, DocDigestValue } from '../domain/docs/ai/digest.ts';
+import type { DocQaInput, DocQaValue } from '../domain/docs/ai/docQa.ts';
 import type { MapAiCache } from '../domain/map/mapInsight.ts';
 import type { NoteView } from '../domain/notes/view.ts';
 import { readLlmPrefs, subscribeLlmPrefs, writeLlmEnabled, type LlmPrefs } from '../domain/prefs/llmPrefs.ts';
@@ -48,7 +50,9 @@ export type PlaygroundRun =
   | { taskId: 'annotation.single' | 'annotation.pair'; input: AnnotationInput; result: LlmRunResult<AnnotationLine> }
   | { taskId: 'annotation.weekly'; input: WeeklyAnnotationInput; result: LlmRunResult<WeeklyAnnotationLine> }
   | { taskId: 'map.insight'; input: MapInsightInput; result: LlmRunResult<MapAiCache> }
-  | { taskId: 'doc.selection'; input: DocSelectionInput; result: LlmRunResult<DocSelectionLine> };
+  | { taskId: 'doc.selection'; input: DocSelectionInput; result: LlmRunResult<DocSelectionLine> }
+  | { taskId: 'doc.digest'; input: DocDigestInput; result: LlmRunResult<DocDigestValue> }
+  | { taskId: 'doc.qa'; input: DocQaInput; result: LlmRunResult<DocQaValue> };
 
 export interface PlaygroundPrompt {
   system: string;
@@ -100,6 +104,14 @@ async function executeTask(taskId: LlmTaskId, material: PlaygroundMaterial, ctx:
     case 'doc.selection': {
       const input = playgroundTaskInput('doc.selection', material);
       return { taskId: 'doc.selection', input, result: await runLlmTask('doc.selection', input, options) };
+    }
+    case 'doc.digest': {
+      const input = playgroundTaskInput('doc.digest', material);
+      return { taskId: 'doc.digest', input, result: await runLlmTask('doc.digest', input, options) };
+    }
+    case 'doc.qa': {
+      const input = playgroundTaskInput('doc.qa', material);
+      return { taskId: 'doc.qa', input, result: await runLlmTask('doc.qa', input, options) };
     }
     case 'map.insight': {
       const input = playgroundTaskInput('map.insight', material);

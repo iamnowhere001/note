@@ -14,6 +14,7 @@ import {
   type LlmPlayStatus,
 } from '../../design/llmPlaygroundCopy.ts';
 import { llmErrorText } from '../../design/llmCopy.ts';
+import { LLM_TASK_DISPLAY } from '../../design/llmTaskCopy.ts';
 import {
   PLAYGROUND_SAMPLES,
   type PlaygroundContext,
@@ -238,15 +239,43 @@ export function PlaygroundResultSheet({ taskId, run, busy, copied, onRerun, onRe
         <CopyButton copied={copied} onCopy={onCopy} />
       </>
     );
-  } else {
-    const annotation = run.result.value;
-    const annotationText = run.taskId === 'annotation.weekly' ? weeklyAnnotationPlainText(run.result.value) : annotation.text;
+  } else if (run.taskId === 'doc.digest') {
     tokensLine = llmTokensLine(run.result.meta.usage);
     body = (
       <div className="llm-play-result">
         <span className="llm-play-badge">
           <IconSpark size={11} />
-          {LG.playBadgeAnnotation}
+          {LLM_TASK_DISPLAY['doc.digest'].label}
+        </span>
+        <ol className="llm-play-points">
+          {run.result.value.points.map((point) => (
+            <li key={point}>{point}</li>
+          ))}
+        </ol>
+      </div>
+    );
+    actions = (
+      <>
+        <button type="button" className="btn btn-line btn-sm" onClick={onRerun}>
+          {LG.playRerun}
+        </button>
+        <CopyButton copied={copied} onCopy={onCopy} />
+      </>
+    );
+  } else {
+    let annotationText: string;
+    let badge: string = LG.playBadgeAnnotation;
+    if (run.taskId === 'annotation.weekly') annotationText = weeklyAnnotationPlainText(run.result.value);
+    else if (run.taskId === 'doc.qa') {
+      annotationText = run.result.value.answer;
+      badge = LLM_TASK_DISPLAY['doc.qa'].label;
+    } else annotationText = run.result.value.text;
+    tokensLine = llmTokensLine(run.result.meta.usage);
+    body = (
+      <div className="llm-play-result">
+        <span className="llm-play-badge">
+          <IconSpark size={11} />
+          {badge}
         </span>
         <blockquote className="llm-play-annot">{annotationText}</blockquote>
       </div>

@@ -174,11 +174,13 @@ export function llmPlayLiveText(elapsedMs: number): string {
 
 export type LlmPlaygroundCopyPayload =
   | { kind: 'annotation'; text: string }
+  | { kind: 'lines'; lines: readonly string[] }
   | { kind: 'map'; reading: string; names: ReadonlyArray<{ from: string; to: string }> };
 
 /** 「复制」写进剪贴板的纯文本：批注只给正文；地图解读给解读正文 + 每片高地「原名称 → 新名称」 */
 export function llmPlaygroundCopyText(payload: LlmPlaygroundCopyPayload): string {
   if (payload.kind === 'annotation') return payload.text;
+  if (payload.kind === 'lines') return payload.lines.join('\n');
   return [payload.reading, ...payload.names.map((item) => `${item.from} → ${item.to}`)]
     .filter((line) => line.length > 0)
     .join('\n');

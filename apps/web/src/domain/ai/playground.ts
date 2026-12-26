@@ -12,6 +12,9 @@ import {
 } from './weeklyAnnotation.ts';
 import { llmTaskSpec, type LlmPrompt, type LlmTaskId, type LlmTaskInput, type MapInsightInput } from './taskRegistry.ts';
 import type { DocSelectionInput } from '../docs/ai/selectionAsk.ts';
+import type { DocDigestInput } from '../docs/ai/digest.ts';
+import { pickTopChunks, splitDocChunks } from '../docs/ai/docChunks.ts';
+import { toQaChunks, type DocQaInput } from '../docs/ai/docQa.ts';
 import { buildCognitiveMap } from '../map/cognitiveMap.ts';
 import { findRelatedMatches } from '../notes/related.ts';
 
@@ -259,6 +262,20 @@ function docInput(material: PlaygroundMaterial): DocSelectionInput {
   };
 }
 
+/** 文档要点：整篇正文（内核再按 ≤4000 截断）；标题取首行 */
+function docDigestInput(material: PlaygroundMaterial): DocDigestInput {
+  const text = material.primary.content.trim();
+  return { docId: material.primary.id, title: (text.split(/\r?\n/, 1)[0] ?? text).trim().slice(0, 24) || '未命名文档', content: text };
+}
+
+/** 文档问答：用示例正文切块后取 top 3，配一个固定的通读问题（可改素材重试） */
+function docQaInput(material: PlaygroundMaterial): DocQaInput {
+  const text = material.primary.content.trim();
+  const question = '这篇文档主要在说什么？';
+  const picked = pickTopChunks(splitDocChunks(text), question);
+  return { title: (text.split(/\r?\n/, 1)[0] ?? text).trim().slice(0, 24) || '未命名文档', question, chunks: toQaChunks(picked) };
+}
+
 type PlaygroundInputBuilders = {
   [K in LlmTaskId]: (material: PlaygroundMaterial) => LlmTaskInput<K>;
 };
@@ -269,6 +286,8 @@ const INPUT_BUILDERS: PlaygroundInputBuilders = {
   'annotation.weekly': weeklyInput,
   'map.insight': mapInput,
   'doc.selection': docInput,
+  'doc.digest': docDigestInput,
+  'doc.qa': docQaInput,
 };
 
 /** 把当前素材组装成指定任务的输入（与真实入口同一套输入契约） */
@@ -303,6 +322,8 @@ export function playgroundContext(taskId: LlmTaskId, material: PlaygroundMateria
       return { kind: 'map', notes: map.total, regions: map.regions.length };
     }
     case 'doc.selection':
+    case 'doc.digest':
+    case 'doc.qa':
       return null;
   }
 }

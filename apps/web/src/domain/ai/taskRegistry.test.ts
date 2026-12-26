@@ -93,12 +93,14 @@ describe('LLM 任务注册表：文档选区问 AI（M104-06）', () => {
 
 describe('LLM 任务注册表（M104-02）：把现有四个大模型任务登记为纯描述', () => {
   it('覆盖已登记任务：批注 / 对读 / 周记 / 文档选区属旁注，地图解读属洞见；超时与思考策略沿用迁移前', () => {
-    expect([...LLM_TASK_IDS]).toEqual(['annotation.single', 'annotation.pair', 'annotation.weekly', 'map.insight', 'doc.selection']);
+    expect([...LLM_TASK_IDS]).toEqual(['annotation.single', 'annotation.pair', 'annotation.weekly', 'map.insight', 'doc.selection', 'doc.digest', 'doc.qa']);
     expect(llmTaskSpec('doc.selection')).toMatchObject({ id: 'doc.selection', layer: 'sidenote', timeoutMs: 60_000, fastThinking: true });
     expect(llmTaskSpec('annotation.single')).toMatchObject({ id: 'annotation.single', layer: 'sidenote', timeoutMs: 60_000, fastThinking: true });
     expect(llmTaskSpec('annotation.pair')).toMatchObject({ id: 'annotation.pair', layer: 'sidenote', timeoutMs: 60_000, fastThinking: true });
     expect(llmTaskSpec('annotation.weekly')).toMatchObject({ id: 'annotation.weekly', layer: 'sidenote', timeoutMs: 60_000, fastThinking: true });
     expect(llmTaskSpec('map.insight')).toMatchObject({ id: 'map.insight', layer: 'insight', timeoutMs: 90_000, fastThinking: false });
+    expect(llmTaskSpec('doc.digest')).toMatchObject({ id: 'doc.digest', layer: 'insight', timeoutMs: 90_000, fastThinking: false });
+    expect(llmTaskSpec('doc.qa')).toMatchObject({ id: 'doc.qa', layer: 'insight', timeoutMs: 90_000, fastThinking: false });
     expect(isLlmTaskId('annotation.single')).toBe(true);
     expect(isLlmTaskId('annotation.unknown')).toBe(false);
   });
@@ -175,5 +177,45 @@ describe('LLM 任务注册表（M104-02）：把现有四个大模型任务登�
     };
     expect(weekly.persist?.(input, weeklyLine)).toEqual(weeklyLine);
     expect(weekly.readCache?.(input)).toEqual(weeklyLine);
+  });
+});
+describe('LLM 任务注册表：文档要点与文档问答（M104-07）', () => {
+  it('doc.digest：parse 产出要点并带模型 / 时间戳，persist 写 note.doc.ai.v1 缓存并可读回；沉默与非法输出透传', () => {
+    const spec = llmTaskSpec('doc.digest');
+    const input = { docId: 'd9', title: '卡片方法', content: '# 记下\n写下来只是开始。\n\n# 回看\n回头重读才算数。' };
+    const ok = spec.parse('{"points":["先记下来","定期回看","回看时补充"]}', 'm1', input);
+    expect(ok).toMatchObject({ status: 'ok', value: { points: ['先记下来', '定期回看', '回看时补充'], model: 'm1', at: expect.any(Number) } });
+    expect(spec.parse('无', null, input)).toEqual({ status: 'silence' });
+    expect(spec.parse('{"points":["只有一条"]}', null, input)).toEqual({ status: 'error', code: 'invalid_output' });
+    if (ok.status !== 'ok') throw new Error('expected ok');
+    const map = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      get length() {
+        return map.size;
+      },
+      key: (i: number) => [...map.keys()][i] ?? null,
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => void map.set(k, v),
+      removeItem: (k: string) => void map.delete(k),
+    });
+    expect(spec.readCache?.(input)).toBeNull();
+    const saved = spec.persist?.(input, ok.value);
+    expect(saved).toMatchObject({ points: ['先记下来', '定期回看', '回看时补充'] });
+    expect(spec.readCache?.(input)?.points).toEqual(['先记下来', '定期回看', '回看时补充']);
+    expect([...map.keys()][0]).toMatch(/^note\.doc\.ai\.v1\.d9\.[a-z0-9]+\.digest$/);
+    expect(spec.cachedModel?.(ok.value)).toBe('m1');
+    expect(spec.valueChars?.(ok.value)).toBe(4 + 4 + 5);
+  });
+
+  it('doc.qa：parse 校验引用来自传入分块，依据不足固定句回 silence；不吃缓存', () => {
+    const spec = llmTaskSpec('doc.qa');
+    const input = { title: '卡片方法', question: '为什么要回看？', chunks: [{ heading: '回看', text: '回头重读才算数。' }] };
+    const ok = spec.parse('回看才能把想法变成自己的 [§ 回看]。', 'm2', input);
+    expect(ok).toMatchObject({ status: 'ok', value: { answer: '回看才能把想法变成自己的 [§ 回看]。', refs: ['回看'], model: 'm2', at: expect.any(Number) } });
+    expect(spec.parse('文档里没有提到。', null, input)).toEqual({ status: 'silence' });
+    expect(spec.parse('结论 [§ 伪造标题]', null, input)).toEqual({ status: 'error', code: 'invalid_output' });
+    expect(spec.parse('只有结论没有引用。', null, input)).toEqual({ status: 'error', code: 'invalid_output' });
+    expect(spec.readCache).toBeUndefined();
+    expect(spec.persist).toBeUndefined();
   });
 });

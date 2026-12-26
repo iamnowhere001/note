@@ -51,9 +51,11 @@ export const LLM_FEATURE_COPY: Record<LlmTaskDisplayId, LlmFeatureCopy> = {
   'annotation.weekly': { name: '周记批注', desc: '每周回顾顶部，给这一周写一段观察。' },
   'map.insight': { name: '认知地图解读', desc: '读懂地图上的高地与连线，给几行解读。' },
   'doc.selection': { name: '文档选区问 AI', desc: '选中一段，让它解释、反问或找相关卡片。' },
+  'doc.digest': { name: '文档要点', desc: '把一篇文档提炼成三到五条要点。' },
+  'doc.qa': { name: '文档问答', desc: '就这篇文档提问，回答带段落引用。' },
 };
 
-export type LlmCacheCopyId = 'annotation.single' | 'annotation.pair' | 'annotation.weekly' | 'map.insight' | 'doc.selection' | 'legacy';
+export type LlmCacheCopyId = 'annotation.single' | 'annotation.pair' | 'annotation.weekly' | 'map.insight' | 'doc.selection' | 'doc.digest' | 'legacy';
 
 export const LLM_CACHE_CATEGORY_COPY: Record<LlmCacheCopyId, string> = {
   'annotation.single': '大模型批注',
@@ -61,6 +63,7 @@ export const LLM_CACHE_CATEGORY_COPY: Record<LlmCacheCopyId, string> = {
   'annotation.weekly': '周记',
   'map.insight': '地图',
   'doc.selection': '文档选区',
+  'doc.digest': '文档要点',
   legacy: '旧版漫步',
 };
 
@@ -70,6 +73,7 @@ export const LLM_USAGE_BUCKET_COPY: Record<string, string> = {
   'annotation.weekly': '周记',
   'map.insight': '地图',
   'doc.selection': '文档',
+  'doc.digest': '文档',
   debug: '调试',
 };
 

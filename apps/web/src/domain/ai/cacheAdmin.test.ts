@@ -36,19 +36,21 @@ const SAMPLE: Record<string, string> = {
 };
 
 describe('大模型缓存分类统计与清除（M104-04 / M104-05 缓存 v3）：只动大模型缓存', () => {
-  it('按键前缀归六类：对读优先于单卡，周记 / 地图 / 文档选区独立，旧版 v2 / v1 与旧版漫步归 legacy；其它键返回 null', () => {
+  it('按键前缀归七类：对读优先于单卡，周记 / 地图 / 文档选区独立，旧版 v2 / v1 与旧版漫步归 legacy；其它键返回 null', () => {
     expect(llmCacheCategoryOf('note.annot.v3.pair.n1.n2.cccc')).toBe('annotation.pair');
     expect(llmCacheCategoryOf('note.annot.v3.n1.ask.aaaaaaaa')).toBe('annotation.single');
     expect(llmCacheCategoryOf('note.annot.week.v2.2026-12-21.dddd')).toBe('annotation.weekly');
     expect(llmCacheCategoryOf('note.map.ai.k1')).toBe('map.insight');
     expect(llmCacheCategoryOf('note.doc.ai.v1.d1.abc.explain')).toBe('doc.selection');
+    expect(llmCacheCategoryOf('note.doc.ai.v1.d1.abc.digest')).toBe('doc.digest');
     expect(llmCacheCategoryOf('note.annot.v2.n3.old')).toBe('legacy');
     expect(llmCacheCategoryOf('note.annot.week.v1.2026-12-21.old')).toBe('legacy');
     expect(llmCacheCategoryOf('note.walk.guide.n1.old')).toBe('legacy');
     expect(llmCacheCategoryOf('note.llm.apiKey')).toBeNull();
     expect(llmCacheCategoryOf('note.smart.related')).toBeNull();
-    expect(LLM_CACHE_CATEGORIES).toHaveLength(6);
+    expect(LLM_CACHE_CATEGORIES).toHaveLength(7);
     expect(LLM_CACHE_CATEGORY_TASK['doc.selection']).toBe('doc.selection');
+    expect(LLM_CACHE_CATEGORY_TASK['doc.digest']).toBe('doc.digest');
     expect(LLM_CACHE_CATEGORY_TASK.legacy).toBeNull();
   });
 

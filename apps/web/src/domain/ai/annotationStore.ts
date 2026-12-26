@@ -126,11 +126,11 @@ export function removeStorageKey(storage: AnnotationStorage | null, key: string)
 }
 
 /** 写入缓存：同槽位旧版本立即清理；命名空间超限时按 at 淘汰最旧（保留当前键）；写失败仍返回本次条目 */
-export function writeAnnotationEntry(
+export function writeAnnotationEntry<L extends object>(
   storage: AnnotationStorage | null,
   options: WriteAnnotationOptions,
-  line: AnnotationLine | null,
-): AnnotationLine | null {
+  line: L | null,
+): L | null {
   if (!line) return null;
   if (!storage || typeof storage.setItem !== 'function') return line;
   const { key, namespacePrefix, ownPrefixes, max } = options;

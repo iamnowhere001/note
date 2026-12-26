@@ -95,7 +95,7 @@ export type AnnotationReply =
   | { status: 'silence' }
   | { status: 'error'; code: 'invalid_output' };
 
-export type AnnotationResultOf<Line extends AnnotationLine = AnnotationLine> =
+export type AnnotationResultOf<Line = AnnotationLine> =
   | { status: 'ok'; annotation: Line }
   | { status: 'silence' }
   | { status: 'error'; code: LlmErrorCode };

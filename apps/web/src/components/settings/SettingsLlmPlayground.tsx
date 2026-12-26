@@ -105,6 +105,8 @@ export function SettingsLlmPlayground({ notes = [], now = Date.now() }: Props) {
     if (run.taskId === 'annotation.weekly') {
       return { kind: 'annotation', text: weeklyAnnotationPlainText(run.result.value) };
     }
+    if (run.taskId === 'doc.digest') return { kind: 'lines', lines: run.result.value.points };
+    if (run.taskId === 'doc.qa') return { kind: 'annotation', text: run.result.value.answer };
     return { kind: 'annotation', text: run.result.value.text };
   }, [pg.run]);
 

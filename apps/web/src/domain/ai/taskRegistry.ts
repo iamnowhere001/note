@@ -34,6 +34,20 @@ import {
   type DocSelectionInput,
   type DocSelectionLine,
 } from '../docs/ai/selectionAsk.ts';
+import {
+  buildDocDigestPrompt,
+  parseDocDigestReply,
+  readDocDigest,
+  writeDocDigest,
+  type DocDigestInput,
+  type DocDigestValue,
+} from '../docs/ai/digest.ts';
+import {
+  buildDocQaPrompt,
+  parseDocQaReply,
+  type DocQaInput,
+  type DocQaValue,
+} from '../docs/ai/docQa.ts';
 import type { CognitiveMap } from '../map/cognitiveMap.ts';
 
 /** 三层能力模型（已审定）：旁注 / 洞见 / 起草；本批只有旁注与洞见任务，起草留给文档写回任务 */
@@ -56,6 +70,8 @@ export interface LlmTaskInputMap {
   'annotation.weekly': WeeklyAnnotationInput;
   'map.insight': MapInsightInput;
   'doc.selection': DocSelectionInput;
+  'doc.digest': DocDigestInput;
+  'doc.qa': DocQaInput;
 }
 
 export interface LlmTaskValueMap {
@@ -64,6 +80,8 @@ export interface LlmTaskValueMap {
   'annotation.weekly': WeeklyAnnotationLine;
   'map.insight': MapAiCache;
   'doc.selection': DocSelectionLine;
+  'doc.digest': DocDigestValue;
+  'doc.qa': DocQaValue;
 }
 
 export type LlmTaskId = keyof LlmTaskInputMap;
@@ -198,6 +216,45 @@ const docSelectionSpec: LlmTaskSpec<DocSelectionInput, DocSelectionLine> = {
   valueChars: (line) => line.text.length + (line.keywords?.join('').length ?? 0),
 };
 
+const docDigestSpec: LlmTaskSpec<DocDigestInput, DocDigestValue> = {
+  id: 'doc.digest',
+  layer: 'insight',
+  timeoutMs: 90_000,
+  fastThinking: false,
+  buildPrompt: buildDocDigestPrompt,
+  parse: (raw, model) => {
+    const reply = parseDocDigestReply(raw, model);
+    if (reply.status !== 'ok') return reply;
+    return { status: 'ok', value: reply.model ? { points: reply.points, model: reply.model, at: Date.now() } : { points: reply.points, at: Date.now() } };
+  },
+  readCache: (input) => readDocDigest(input),
+  persist: (input, value) =>
+    writeDocDigest(input, {
+      points: value.points,
+      ...(value.model ? { model: value.model } : {}),
+      at: value.at,
+    }) ?? value,
+  cachedModel: (value) => value.model ?? null,
+  valueChars: (value) => value.points.reduce((sum, point) => sum + point.length, 0),
+};
+
+const docQaSpec: LlmTaskSpec<DocQaInput, DocQaValue> = {
+  id: 'doc.qa',
+  layer: 'insight',
+  timeoutMs: 90_000,
+  fastThinking: false,
+  buildPrompt: buildDocQaPrompt,
+  parse: (raw, model, input) => {
+    const reply = parseDocQaReply(raw, model, input);
+    if (reply.status !== 'ok') return reply;
+    return {
+      status: 'ok',
+      value: { answer: reply.answer, refs: reply.refs, at: Date.now(), ...(reply.model ? { model: reply.model } : {}) },
+    };
+  },
+  valueChars: (value) => value.answer.length,
+};
+
 export type LlmTaskSpecs = {
   [K in LlmTaskId]: LlmTaskSpec<LlmTaskInputMap[K], LlmTaskValueMap[K]>;
 };
@@ -209,6 +266,8 @@ export const LLM_TASK_IDS: readonly LlmTaskId[] = [
   'annotation.weekly',
   'map.insight',
   'doc.selection',
+  'doc.digest',
+  'doc.qa',
 ];
 
 const LLM_TASK_SPECS: LlmTaskSpecs = {
@@ -217,6 +276,8 @@ const LLM_TASK_SPECS: LlmTaskSpecs = {
   'annotation.weekly': weeklySpec,
   'map.insight': mapInsightSpec,
   'doc.selection': docSelectionSpec,
+  'doc.digest': docDigestSpec,
+  'doc.qa': docQaSpec,
 };
 
 /** 是否已登记的任务 id（运行时兜底；TS 调用方直接受 LlmTaskId 约束） */
