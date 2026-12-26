@@ -11,6 +11,11 @@
   margin: 0 auto;
 }
 
+/* M106-02：目录页与首页 / 文档同在一张整纸上，左右内边距对齐正文列 44px */
+.docs-kb-toc {
+  padding: 0 calc(var(--space-10) + var(--space-1));
+}
+
 /* 刊头与目录共用一张白纸：网格排版让描述跨满整行（窄屏不再被右侧操作按钮挤成窄列） */
 .docs-kb-home-head {
   display: grid;
@@ -175,15 +180,9 @@
   overflow-wrap: anywhere;
 }
 
-/* 一页纸：知识库封面放在一张白纸上，内边距对齐语雀的舒展留白 */
+/* 一页纸：与文档页同在一张整纸上（M106-02），只留对齐正文列的舒展内边距，不再套独立卡片 */
 .docs-kb-sheet {
-  background: var(--surface);
-  border: 1px solid var(--line-hair);
-  border-top-color: var(--sheen);
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-sm);
   padding: 40px 44px 32px;
-  overflow: hidden;
 }
 
 .docs-kb-sheet .docs-empty {
@@ -239,21 +238,12 @@
   list-style: none;
   margin: 0;
   padding: 6px 0;
-  border: 1px solid var(--line-hair);
-  border-top-color: var(--sheen);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
 
-/* 首页里目录已在一张纸页内，不再套第二层 */
+/* 首页里目录直接在整纸内，不再加一层内边距 */
 .docs-kb-sheet .docs-kb-toc-list {
   padding: 0;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
 }
 
 .docs-kb-toc-row {

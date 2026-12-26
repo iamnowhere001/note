@@ -184,6 +184,11 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* 窄屏左栏收成抽屉：整页分隔线不再需要，抽屉自身带右描边 */
+  .docs-kb-page::before {
+    display: none;
+  }
+
   .docs-rail {
     position: fixed;
     top: 0;
@@ -323,6 +328,10 @@
 
   .docs-kb-sheet {
     padding: 24px 14px 18px;
+  }
+
+  .docs-kb-toc {
+    padding: 0 14px;
   }
 
   .docs-kb-sheet .docs-kb-dir-list {

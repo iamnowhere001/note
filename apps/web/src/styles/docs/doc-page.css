@@ -1,18 +1,15 @@
 /* 知识库文档阅读样式（M67-01）：按需注入（DocsView 打开时加载，关闭移除），不进首屏 CSS。
    颜色只取 tokens.css 变量；无裸十六进制色值。 */
 
-/* 阅读页 = 暖色桌面上的白纸页（M76-01）：与知识库首页 .docs-kb-sheet 同一纸页语言 */
+/* 阅读页 = 整张知识库白纸的一部分（M106-02，取代 M76-01 的独立白纸卡片）：
+   去掉背景块 / 描边 / 圆角 / 阴影，只剩居中排版的外壳；顶到窗口顶栏下、底到页面底部 */
 /* M87-01：顶栏收口为一行（面包屑 + 操作），标题/图标独占正文列，正文与 224px 大纲双列对齐 */
 .docs-shell {
   display: block;
+  width: 100%;
   max-width: 1120px;
   margin: 0 auto;
   padding: 10px 28px 0 44px;
-  background: var(--surface);
-  border: 1px solid var(--line-hair);
-  border-top-color: var(--sheen);
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-sm);
 }
 
 .docs-main {
@@ -772,7 +769,6 @@
 @media (max-width: 767px) {
   .docs-shell {
     padding: 4px 18px 0;
-    border-radius: 14px;
   }
 
   .docs-paper {

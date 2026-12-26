@@ -1,13 +1,38 @@
 /* —— 知识库页框架 —— */
+/* M106-02：知识库工作区（首页 / 目录 / 文档）是一张铺满窗口的整纸：
+   路由内把首屏纸面底纹固定层换成白纸色（离开即恢复），不再是一张浮在暖底上的圆角卡片 */
+body:has(.docs-kb-page)::before {
+  background: var(--surface);
+}
+
+/* 顶栏滚动后的遮罩跟随白纸，不出现暖色渐隐条 */
+body:has(.docs-kb-page) .topbar::before {
+  background: linear-gradient(to bottom, var(--surface) 0%, var(--surface) 76%, transparent 100%);
+}
+
 .docs-kb-page {
+  position: relative;
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr);
   gap: 32px;
   align-items: start;
+  min-height: calc(100vh - var(--topbar-h, 61px));
   padding-top: 12px;
 }
 
-/* 左栏不套卡片：只用一条发丝右界线，与右侧纸页分开 */
+/* 左栏与正文共用纸面，只以一条发丝线分开：从窗口顶边连续贯穿到页面底部 */
+.docs-kb-page::before {
+  content: '';
+  position: absolute;
+  top: calc(-1 * var(--topbar-h, 61px));
+  bottom: 0;
+  left: 232px;
+  width: 1px;
+  background: var(--line-hair);
+  pointer-events: none;
+}
+
+/* 左栏不套卡片、也不画自结束的边框（整页分隔线由 .docs-kb-page::before 承担） */
 .docs-rail {
   position: sticky;
   top: calc(var(--topbar-h) + 12px);
@@ -16,7 +41,6 @@
   flex-direction: column;
   min-height: 0;
   padding: 11px 16px 8px 2px;
-  border-right: 1px solid var(--line-hair);
 }
 
 .docs-rail-inner {

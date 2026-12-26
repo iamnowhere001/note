@@ -88,8 +88,10 @@ export function AppViewport(props: AppViewportProps) {
   const { pinned, timeline, groups } = home.list;
   const mainWidth = kbChrome ? 'max-w-[1520px]' : base.view === 'docs' || base.view === 'learn' ? 'max-w-[1360px]' : base.view === 'map' ? 'max-w-[1180px]' : 'max-w-[760px]';
   const mainPadding = kbChrome ? 'md:pl-4 md:pr-8' : 'md:px-8';
+  // M106-02：知识库工作区是一张铺满视口的整纸，主列不再留底部暖底空档，纸面直接到底
+  const mainBottom = kbChrome ? 'pb-0' : 'pb-28';
   return (
-    <main className={`mx-auto w-full ${mainWidth} flex-1 px-4 pb-28 ${mainPadding}`}>
+    <main className={`mx-auto w-full ${mainWidth} flex-1 px-4 ${mainBottom} ${mainPadding}`}>
       <Suspense fallback={<p className="empty-state" role="status">{COPY.pageLoading}</p>}><div key={viewKey} className="view-in">
         {base.view === 'all' && (
           <HomeView

@@ -387,11 +387,11 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `styles/settings/shortcuts.css` | 快捷键速查（M85-01）：筛选栏、场景键帽、命中高亮、预设单选 | 快捷键面板 |
 | `styles/settings/account-sync.css` | 账号与安全并入同步后的分章 + 未登录同步次级设置 | 同步账号章节 |
 | `styles/docs.css` | 知识库文档样式入口（M92-07 按屏拆分）：只含说明与 `@import './docs/*.css'`；由 `DocsView` 以 `?inline` 注入、关闭即移除，不进首屏 CSS | 文档/知识库样式入口 |
-| `styles/docs/doc-page.css` | 文档阅读页：外壳、标题与正文排版、大纲、回顶、粘贴降级提示 | 阅读态排版 |
+| `styles/docs/doc-page.css` | 文档阅读页：整页白纸上的排版外壳（无独立卡片）、标题与正文排版、大纲、回顶、粘贴降级提示 | 阅读态排版 |
 | `styles/docs/doc-quote.css` | 文档引用与提示块（阅读/编辑共用），嵌套引用按单层排版 | 引用与提示块 |
 | `styles/docs/overview.css` | 知识库总览：继续阅读、常用紧凑条、知识库卡片网格与列表 | 总览页 |
-| `styles/docs/kb.css` | 知识库页左栏：切换器、搜索、目录行、全部文档与文档树 | 左栏与文档树 |
-| `styles/docs/kb-home.css` | 知识库首页/目录：语雀式一页纸刊头与目录 | 目录页 |
+| `styles/docs/kb.css` | 知识库工作区整页白纸（路由内换白底 + 相对定位）与左栏贯穿整页的发丝分隔线；左栏：切换器、搜索、目录行、全部文档与文档树 | 左栏与文档树 |
+| `styles/docs/kb-home.css` | 知识库首页/目录：整页白纸上的语雀式刊头与目录（无独立纸卡） | 目录页 |
 | `styles/docs/page-chrome.css` | 文档页顶栏、窄屏抽屉与回收站文档分组 | 文档页外框 |
 | `styles/docs/editor.css` | 编辑器基础：双模式、查找替换、斜杠菜单、链接浮层与块手柄 | 编辑器 |
 | `styles/docs/editor-blocks.css` | 编辑态块对齐（提示块/代码块/表格/引用/内链）、选区浮条、图片上传、写作模式与版本历史 | 块级编辑 |

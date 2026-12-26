@@ -215,4 +215,88 @@ test.describe('知识库细节打磨（M75-01）', () => {
     await expect(page.locator('.docs-continue')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
+
+  test('知识库工作区整页一纸：文档页无独立白卡片，白底铺到窗口四边，左栏分隔线贯穿整页（M106-02）', async ({ page }) => {
+    await waitReady(page);
+    await createKb(page, '整纸库');
+    await newRootDoc(page);
+    await writeDoc(page, '短文', '一句话。');
+    await expect(page.locator('.docs-paper')).toContainText('一句话。');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(150);
+
+    const layout = await page.evaluate(() => {
+      const read = (sel: string) => {
+        const el = document.querySelector(sel);
+        if (!el) throw new Error(`缺少 ${sel}`);
+        const cs = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        return { x: r.x, w: r.width, bottom: r.bottom, bg: cs.backgroundColor, border: cs.borderTopWidth, radius: cs.borderTopLeftRadius, shadow: cs.boxShadow };
+      };
+      const probe = document.createElement('div');
+      probe.style.background = 'var(--surface)';
+      document.body.appendChild(probe);
+      const surface = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      const bodyBefore = getComputedStyle(document.body, '::before');
+      const pageEl = document.querySelector('.docs-kb-page');
+      if (!pageEl) throw new Error('缺少 .docs-kb-page');
+      const pageRect = pageEl.getBoundingClientRect();
+      const line = getComputedStyle(pageEl, '::before');
+      return {
+        surface,
+        bodyBg: bodyBefore.backgroundColor,
+        bodyBgImage: bodyBefore.backgroundImage,
+        shell: read('.docs-shell'),
+        rail: read('.docs-rail'),
+        col: read('.docs-col'),
+        outline: read('.docs-outline'),
+        page: { x: pageRect.x, y: pageRect.y, bottom: pageRect.bottom },
+        line: { display: line.display, width: line.width, top: parseFloat(line.top), bottom: line.bottom, left: line.left },
+        viewport: { w: window.innerWidth, h: window.innerHeight },
+        scrollH: document.documentElement.scrollHeight,
+        scrollW: document.documentElement.scrollWidth,
+      };
+    });
+
+    // 白底整页铺满：路由内首屏固定底纹换成 --surface 白纸色（无纹理），纸面直达四边、短文档不出现多余滚动
+    expect(layout.bodyBg).toBe(layout.surface);
+    expect(layout.bodyBgImage).toBe('none');
+    expect(layout.scrollW).toBe(layout.viewport.w);
+    expect(layout.scrollH).toBeLessThanOrEqual(layout.viewport.h + 1);
+    expect(layout.page.bottom).toBeGreaterThanOrEqual(layout.viewport.h - 1);
+
+    // 文档页不再是独立白卡片：无背景块、无描边、无圆角、无投影
+    expect(layout.shell.bg).toBe('rgba(0, 0, 0, 0)');
+    expect(layout.shell.border).toBe('0px');
+    expect(layout.shell.radius).toBe('0px');
+    expect(layout.shell.shadow).toBe('none');
+
+    // 阅读排布不变：正文列 760px、大纲 224px
+    expect(layout.col.w).toBe(760);
+    expect(layout.outline.w).toBe(224);
+
+    // 左栏发丝分隔线从窗口顶边贯穿到整页底部，落在左栏右缘
+    expect(layout.line.display).not.toBe('none');
+    expect(layout.line.width).toBe('1px');
+    expect(layout.line.left).toBe('232px');
+    expect(layout.line.bottom).toBe('0px');
+    expect(layout.page.y + layout.line.top).toBeLessThanOrEqual(1);
+    expect(Math.abs(layout.rail.x + layout.rail.w - (layout.page.x + 232))).toBeLessThanOrEqual(2);
+
+    // 知识库首页同在一张整纸上：不再套独立白卡描边 / 圆角 / 投影
+    await page.locator('.docs-rail-nav-item', { hasText: DOCS_COPY.docsKbNavHome }).click();
+    await expect(page).toHaveURL(/#\/docs\/[^/]+$/);
+    await expect(page.locator('.docs-kb-sheet')).toBeVisible();
+    const sheet = await page.evaluate(() => {
+      const el = document.querySelector('.docs-kb-sheet');
+      if (!el) throw new Error('缺少 .docs-kb-sheet');
+      const cs = getComputedStyle(el);
+      return { bg: cs.backgroundColor, border: cs.borderTopWidth, radius: cs.borderTopLeftRadius, shadow: cs.boxShadow };
+    });
+    expect(sheet.bg).toBe('rgba(0, 0, 0, 0)');
+    expect(sheet.border).toBe('0px');
+    expect(sheet.radius).toBe('0px');
+    expect(sheet.shadow).toBe('none');
+  });
 });
