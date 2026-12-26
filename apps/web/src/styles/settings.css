@@ -3,6 +3,7 @@
    各模块职责见 docs/design/visual-system.md「样式文件地图」。 */
 @import './settings/dialog.css';
 @import './settings/smart.css';
+@import './settings/llm-playground.css';
 @import './settings/account.css';
 @import './settings/transfer.css';
 @import './settings/dedupe.css';

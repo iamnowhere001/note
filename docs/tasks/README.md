@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M104-03](archive/M104-03-llm-playground.md) | 设置 › 智能「大模型试一试」校样台：任务 chips、三来源素材、对开校样、展开全文、再跑 / 复制、调试记录、本次参数与移动端纵向 | 已完成 |
 | [M104-02](archive/M104-02-llm-task-registry.md) | 大模型任务注册表与统一运行：现有四个任务迁入 `runLlmTask`，统一运行元信息（耗时 / usage / 缓存命中） | 已完成 |
 | [M104-01](archive/M104-01-editor-inline-color-toolbar.md) | 编辑态选区浮条对齐飞书：下划线、字体颜色、背景颜色、配色面板与清除格式（内联 HTML 白名单，ADR-0057） | 已完成 |
 | [M103-01](archive/M103-01-windows-build-release-pipeline.md) | Windows 桌面端构建与发布链路：GitHub Actions 构建 NSIS + latest.json 合并 + 本地演练脚本 | 已完成 |

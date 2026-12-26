@@ -13,7 +13,7 @@ async function openSmartTab(page: Page) {
 
 function demoGroup(dialog: ReturnType<Page['getByRole']>, page: Page) {
   return dialog.locator('.settings-group').filter({
-    has: page.getByRole('heading', { name: '试一试', exact: true }),
+    has: page.getByRole('heading', { name: '本机试一试', exact: true }),
   });
 }
 

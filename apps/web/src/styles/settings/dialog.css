@@ -373,6 +373,14 @@
     white-space: nowrap;
   }
 
+  .settings-group-hint {
+    order: 2;
+    font-size: var(--text-xs);
+    line-height: 1.5;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
   /* 分组卡对齐主页面纸卡：上亮下暖的纸面渐变 + 受光边 + 轻投影 */
   .settings-card {
     border-radius: 16px;

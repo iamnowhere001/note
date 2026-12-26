@@ -12,7 +12,7 @@ export const SMART_COPY = {
   smartMapBadge: '本机推演',
   smartLocalFootnote: '以上能力在本机即时计算：参考共同标签、书名与词组相近程度，不下载模型、不联网，也不改写笔记或自动打标签。',
 
-  smartDemoGroup: '试一试',
+  smartDemoGroup: '本机试一试',
   smartDemoModeLabel: '试算来源',
   smartDemoModeSample: '示例',
   smartDemoModeCustom: '写一句',

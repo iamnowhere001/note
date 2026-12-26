@@ -7,6 +7,8 @@ export { SelectField } from '../ui/SelectField.tsx';
 
 interface GroupProps {
   label?: string;
+  /** 标题右侧的一句灰色提示（如「校样台 · 不写缓存、不动笔记」） */
+  hint?: ReactNode;
   /** 分组标题右侧的轻量操作（如刷新设备列表） */
   action?: ReactNode;
   footnote?: ReactNode;
@@ -15,12 +17,13 @@ interface GroupProps {
   children: ReactNode;
 }
 
-export function SettingsGroup({ label, action, footnote, note, children }: GroupProps) {
+export function SettingsGroup({ label, hint, action, footnote, note, children }: GroupProps) {
   return (
     <section className="settings-group">
-      {(label || action) && (
+      {(label || hint || action) && (
         <div className="settings-group-head">
           {label && <h2 className="settings-group-label">{label}</h2>}
+          {hint && <span className="settings-group-hint">{hint}</span>}
           {action}
         </div>
       )}
