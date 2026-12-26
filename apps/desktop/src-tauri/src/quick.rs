@@ -142,7 +142,8 @@ pub fn show_main(app: &AppHandle) {
     if let Some(capture) = app.get_webview_window(CAPTURE_LABEL) {
         let _ = capture.hide();
     }
-    // ⌘H 隐藏应用后，show() 才会取消应用级隐藏，否则窗口 show 了也仍在后台
+    // ⌘H 隐藏应用后，show() 才会取消应用级隐藏，否则窗口 show 了也仍在后台（仅 macOS 有应用级隐藏）
+    #[cfg(target_os = "macos")]
     let _ = app.show();
     if let Some(window) = app.get_webview_window(MAIN_LABEL) {
         let _ = window.show();

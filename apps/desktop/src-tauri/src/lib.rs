@@ -390,6 +390,7 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("启动 Note 失败");
     app.run(|app_handle, event| match event {
+        #[cfg(target_os = "macos")]
         tauri::RunEvent::Reopen { .. } => quick::show_main(app_handle),
         tauri::RunEvent::Exit => window_state::flush(app_handle),
         _ => {}

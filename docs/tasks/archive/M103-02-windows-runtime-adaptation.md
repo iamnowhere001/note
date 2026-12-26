@@ -56,3 +56,4 @@
 - 偏差（未取得）：本机无 Windows 实机/VM，也未在 GitHub Windows runner 上运行，因此以下实际运行项未实测：Windows 安装包上重复启动单实例与 `note://` 冷/热深链、资源管理器定位、PowerShell 剪贴板、托盘浅/深任务栏可见性、快捷小窗透明圆角/DPI/多屏、应用内更新静默安装与重启、卸载保留数据；macOS 仅做 debug 无打包构建与单测，未做完整 `.app` 启动/更新回归。`SettingsReview` 同步隐藏了 macOS 桌面端的浏览器通知授权行（桌面提醒本就不依赖它，改由系统通知/应用内轻提示承担）；其余验收项逻辑与单测已覆盖，Windows GUI 证据留待 v0.2.1 首包与 Windows 环境补验。
 Windows 运行时适配落地：单实例/深链、导出路径与资源管理器定位、剪贴板、菜单/托盘与前端平台文案；Rust 29 测 + vitest + pnpm check + debug 构建 + Windows 目标交叉检查通过。Windows 实机 GUI 与更新未取得，见卡尾偏差。
 偏差：验收未勾 6 项（--force 收尾，未勾项见验收清单）
+- v0.2.1 首次真实 Windows runner 构建补验：`windows-latest` 编译报 `AppHandle::show()`（`quick.rs`）与 `RunEvent::Reopen`（`lib.rs`）在 Windows 不存在，两者均为 macOS 专属 API，已加 `#[cfg(target_os = "macos")]` 门控；本机 `cargo check` 复验通过，并由 GitHub Actions Windows 工作流复跑验证。
