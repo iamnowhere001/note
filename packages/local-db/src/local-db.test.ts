@@ -495,6 +495,30 @@ describe('localStorage 快照一次性迁移', () => {
     expect(db.listNotes().map((n) => n.id).sort()).toEqual(['n1', 'n2']);
   });
 
+  it('importLocalSnapshot 写入后重开本地库不重跑迁移、导入数据与搜索索引仍在', async () => {
+    const exec = await openSqliteWasm(':memory:');
+    const db = new LocalDb(exec);
+    importLocalSnapshot(db, { notes: { n1: note('n1', { content: '导入卡片 睡眠' }) } });
+    const reopened = new LocalDb(exec);
+    expect(reopened.getSchemaVersion()).toBe(LATEST_LOCAL_SCHEMA_VERSION);
+    expect(reopened.listNotes().map((n) => n.id)).toEqual(['n1']);
+    expect(reopened.searchNotes('睡眠').map((h) => h.note.id)).toEqual(['n1']);
+  });
+
+  it('clearAll / resetLocalData 保留 schema 版本，重开本地库不重跑迁移', async () => {
+    const exec = await openSqliteWasm(':memory:');
+    const db = new LocalDb(exec);
+    db.putNote(note('a'));
+    db.clearAll();
+    expect(db.getSchemaVersion()).toBe(LATEST_LOCAL_SCHEMA_VERSION);
+    expect(() => new LocalDb(exec)).not.toThrow();
+    db.resetLocalData();
+    expect(db.getSchemaVersion()).toBe(LATEST_LOCAL_SCHEMA_VERSION);
+    const reopened = new LocalDb(exec);
+    expect(reopened.getSchemaVersion()).toBe(LATEST_LOCAL_SCHEMA_VERSION);
+    expect(reopened.listNotes()).toEqual([]);
+  });
+
   it('importLocalSnapshot 重建搜索与标签索引，清掉旧索引', async () => {
     const db = await openDb();
     db.putNote(note('old', { content: '旧卡片词 #旧标签' }));

@@ -242,5 +242,6 @@ export function clearAllData(exec: SqlExecutor): void {
   ]) {
     exec.exec(`DELETE FROM ${table}`);
   }
-  exec.exec('DELETE FROM local_meta');
+  // 保留 schema_version：清空业务数据后重开本地库不应重跑非幂等迁移（CREATE/ALTER TABLE）
+  exec.exec("DELETE FROM local_meta WHERE key != 'schema_version'");
 }

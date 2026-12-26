@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M100-01](archive/M100-01-import-reset-keeps-schema-version.md) | 导入 / 清空本地库保留 schema 版本，重开不再退回空库 | 已完成 |
 | [M98-02](archive/M98-02-section-atlas-rename-row-redesign.md) | 思维工具：板块「深读」改称「板块脉络」并重排首页入口行 | 已完成 |
 | [M97-02](archive/M97-02-docs-outline-hierarchy.md) | 文档大纲对标语雀重排：四级标题入大纲、清晰层级缩进、左竖轨与头部图标 | 已完成 |
 | [M98-01](archive/M98-01-remove-growth-extras.md) | 思维工具：移除成长战略 2 篇「延伸」与 extras 机制 | 已完成 |

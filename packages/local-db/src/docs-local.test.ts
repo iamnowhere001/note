@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { DocPendingMutation, LocalDoc, LocalKb } from '@note/sync';
+import { LATEST_LOCAL_SCHEMA_VERSION } from '@note/db';
+import { DEFAULT_META, type DocPendingMutation, type LocalDoc, type LocalKb } from '@note/sync';
 import { openSqliteWasm } from './wasm.ts';
 import { LocalDb } from './local-db.ts';
 
@@ -159,7 +160,9 @@ describe('LocalDb 文档域存储（DocsStore）', () => {
   });
 
   it('local_meta 偏好键读写；resetDocsData 只清文档域；clearAll 连文档域与历史一起清空', async () => {
-    const db = await openDb();
+    const exec = await openSqliteWasm(':memory:');
+    const db = new LocalDb(exec);
+    db.putMeta(DEFAULT_META);
     db.putLocalMeta('docs_view_mode', 'tree');
     db.putLocalMeta('docs_tree_state:k1', '{"expanded":["d1"]}');
     expect(db.getLocalMeta('docs_view_mode')).toBe('tree');
@@ -188,6 +191,9 @@ describe('LocalDb 文档域存储（DocsStore）', () => {
     expect(db.listDocs()).toEqual([]);
     expect(db.listDocPending()).toEqual([]);
     expect(db.getLocalMeta('docs_view_mode')).toBeNull();
+    expect(db.getLocalMeta('schema_version')).toBe(String(LATEST_LOCAL_SCHEMA_VERSION));
+    expect(db.getLocalMeta('sync_meta')).not.toBeNull();
+    expect(() => new LocalDb(exec)).not.toThrow();
     expect(db.listDocHistory('d1')).toEqual([]);
     expect(db.listNotes().map((n) => n.id)).toEqual(['n1']);
 

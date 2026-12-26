@@ -324,7 +324,7 @@ export class LocalDb implements NoteStore, DocsStore {
       this.exec.exec('DELETE FROM knowledge_bases');
       this.exec.exec('DELETE FROM doc_history');
       this.exec.exec("DELETE FROM pending_mutations WHERE entity_type IN ('kb', 'doc')");
-      this.exec.run('DELETE FROM local_meta WHERE key != ?', ['sync_meta']);
+      this.exec.run('DELETE FROM local_meta WHERE key NOT IN (?, ?)', ['sync_meta', 'schema_version']);
     });
   }
 
