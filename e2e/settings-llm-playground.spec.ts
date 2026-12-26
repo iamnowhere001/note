@@ -106,9 +106,10 @@ test.describe('设置：大模型试一试校样台（M104-03）', () => {
     await expect(group.locator('.llm-play-offbar')).toHaveCount(0);
     await expect(dialog.getByRole('switch', { name: '启用大模型 API' })).toHaveAttribute('aria-checked', 'true');
 
-    // 任务 chips 来自注册表（当前 4 个），默认单卡批注；左页提示词含当前示例
+    // 任务 chips 来自注册表（当前 5 个：M104-06 起含文档选区），默认单卡批注；左页提示词含当前示例
     const chips = group.locator('.llm-play-chip');
-    await expect(chips).toHaveCount(4);
+    await expect(chips).toHaveCount(5);
+    await expect(chips.nth(4)).toContainText('文档选区');
     await expect(chips.nth(0)).toContainText('单卡批注');
     await expect(chips.nth(0)).toHaveAttribute('aria-pressed', 'true');
     await expect(group.locator('.llm-play-prompt')).toContainText('读《卡片笔记写作法》');
