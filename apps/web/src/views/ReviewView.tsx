@@ -9,6 +9,7 @@ import {
   readReviewSalt,
   recordReviewed,
   subscribeReviewPrefs,
+  writeReviewPrefs,
   type ReviewPrefs,
 } from '../domain/review/reviewPrefs.ts';
 import { pickReviewIds } from '../domain/review/reviewRhythm.ts';
@@ -39,12 +40,14 @@ interface Props extends NoteActions {
   now: number;
   userKey: string;
   onLocate: (id: string) => void;
+  /** 空态「去写一条」：回首页输入台 */
+  onWrite: () => void;
   /** 写一句回应 / 完成页写一句：落成一条新的本机笔记 */
   onCreate: (content: string, attachmentIds?: string[]) => void;
 }
 
 /** 每日回顾（v3.0 §3.6 / ADR-0009 / ADR-0039）：确定性选卡 + 一次一张的回顾舞台 + 明确回看动作（看过 / 跳过 / 回应） */
-export function ReviewView({ notes, now, userKey, onLocate, onCreate, ...actions }: Props) {
+export function ReviewView({ notes, now, userKey, onLocate, onWrite, onCreate, ...actions }: Props) {
   // 选卡与汇总按「天」口径：分钟时钟只用于事件时间与相对时间展示，不再驱动选卡重算（M95-02）
   const dayNow = useMemo(() => startOfLocalDay(now), [now]);
   const date = dateKey(dayNow);
@@ -263,6 +266,11 @@ export function ReviewView({ notes, now, userKey, onLocate, onCreate, ...actions
   const emptyTitle =
     emptyInfo.total === 0 ? (prefs.scopeTag ? COPY.reviewEmptyScope : COPY.reviewEmptyNoNotes) : COPY.reviewEmpty;
   const emptyHint = emptyInfo.waitDays !== null ? reviewEmptyWait(emptyInfo.waitDays) : null;
+  /** 只在「一点可看的都没有」时给出路：还有笔记只是没到日子（等待期）不催、不提供按钮 */
+  const emptyOut = emptyInfo.total === 0;
+  // 范围内没有、库里有：先给「看全部笔记」清掉范围；库里本来就是空的：只给「去写一条」
+  const canClearScope = emptyOut && prefs.scopeTag !== null && notes.length > 0;
+  const clearScope = () => writeReviewPrefs({ ...readReviewPrefs(), scopeTag: null });
 
   return (
     <div className="review-page pb-10">
@@ -282,6 +290,18 @@ export function ReviewView({ notes, now, userKey, onLocate, onCreate, ...actions
           <div className="paper-empty">
             <p className="empty-state">{emptyTitle}</p>
             {emptyHint && <p className="empty-state-hint">{emptyHint}</p>}
+            {emptyOut && (
+              <div className="paper-empty-actions">
+                {canClearScope && (
+                  <button type="button" className="btn btn-primary" onClick={clearScope}>
+                    {COPY.reviewEmptyAll}
+                  </button>
+                )}
+                <button type="button" className={`btn ${canClearScope ? 'btn-line' : 'btn-primary'}`} onClick={onWrite}>
+                  {COPY.emptyWriteAction}
+                </button>
+              </div>
+            )}
           </div>
         ) : finished ? (
           <section ref={doneRef} tabIndex={-1} className="paper-sheet review-done outline-none" aria-label={COPY.reviewDoneTitle}>

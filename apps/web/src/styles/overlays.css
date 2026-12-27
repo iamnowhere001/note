@@ -157,6 +157,57 @@
     color: var(--accent);
   }
 
+  /* 零结果：与 .search-hint 同留白的标题 + 说明 + 一行动作（放宽 / 写一张 / 清空） */
+  .search-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2.25rem 0.875rem 2.5rem;
+    text-align: center;
+  }
+
+  .search-empty-title {
+    margin: 0;
+    color: var(--ink);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.6;
+  }
+
+  .search-empty-hint {
+    margin: 0.25rem 0 0;
+    color: var(--ink-muted);
+    font-size: 0.8125rem;
+    line-height: 1.7;
+  }
+
+  .search-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    max-width: 100%;
+    margin-top: 0.875rem;
+  }
+
+  .search-empty-write {
+    max-width: 100%;
+  }
+
+  .search-empty-write-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 触屏上关闭键显示文字「关闭」而非 Esc 键帽，字体回到界面字体 */
+  .search-esc-text {
+    padding: 0 0.625rem;
+    font-family: var(--font-sans);
+    letter-spacing: 0;
+  }
+
   .result-item {
     display: block;
     width: 100%;

@@ -173,6 +173,7 @@ export function AppViewport(props: AppViewportProps) {
             now={now}
             userKey={userKey}
             onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
+            onWrite={() => navigate('#/')}
             onCreate={createNote}
             {...actions}
           />
@@ -186,6 +187,7 @@ export function AppViewport(props: AppViewportProps) {
             onWeek={(key) => navigate(weeklyHash(key))}
             onDate={(date) => onSelectDate(date)}
             onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
+            onWrite={() => navigate('#/')}
             onCreate={createNote}
             {...actions}
           />

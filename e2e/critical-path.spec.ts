@@ -27,7 +27,7 @@ test.describe('关键路径：记录 → 编辑 → 标签 → 搜索 → 回顾
 
     // 3) 搜索：⌘K 打开搜索，输入 2 字中文命中
     await page.keyboard.press('Meta+k');
-    const search = page.getByRole('textbox', { name: '搜索' });
+    const search = page.getByRole('combobox', { name: '搜索' });
     await search.waitFor({ state: 'visible' });
     const dialog = page.getByRole('dialog', { name: '搜索笔记' });
     await search.fill('睡眠');

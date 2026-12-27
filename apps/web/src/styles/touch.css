@@ -8,7 +8,10 @@
     .memo-edit-actions .btn,
     .btn-text,
     .composer-tool,
-    .composer-submit {
+    .composer-submit,
+    .paper-empty-actions .btn,
+    .map-empty .btn,
+    .search-empty-actions .btn {
       min-height: 44px;
     }
 

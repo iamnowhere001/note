@@ -28,7 +28,7 @@ export const COPY = {
   appName: 'note',
   emptyFirst: '这里还很安静。写下第一条笔记，它会留在这里。',
   emptyFirstHint: '可以是一句话、一个刚冒出的念头，或今天学到的东西。',
-  searchEmpty: '没有找到。试试更短的关键词，或只搜一个标签。',
+  searchEmpty: '没有找到匹配的笔记。',
   reviewEmpty: '还没有足够旧的笔记。过几天再来看看。',
   reviewEmptyNoNotes: '还没有笔记。写下第一条，过些天它会回到这里。',
   reviewEmptyScope: '这个标签下还没有笔记。换个范围，或者先去记一条。',
@@ -101,6 +101,10 @@ export const COPY = {
   randomTitle: '随机漫步',
   randomAll: '全部',
   randomEmpty: '还没有笔记。先去时间线写一条吧。',
+  randomEmptyAll: '看全部',
+  /** 回看空态（回顾 / 周回顾 / 漫步）共用的写一条出口；地图 / 统计 / 学习各有既有文案键 */
+  emptyWriteAction: '去写一条',
+  reviewEmptyAll: '看全部笔记',
   randomNext: '下一条',
   randomBack: '回到时间线',
   randomScopeLabel: '限定标签',
@@ -199,6 +203,10 @@ export const COPY = {
   searchLocalHint: '搜索只在本地进行，不会把关键词发给服务器。',
   searchPinyinTip: '支持拼音或首字母，如 shuijiao / sj 找「睡觉」。',
   searchTipPrefix: '支持',
+  searchEmptyHint: '试试更短的关键词，或只搜一个标签。',
+  searchRecoverRelax: '去掉筛选条件',
+  searchRecoverClear: '清空搜索',
+  searchRecoverActionsLabel: '没有结果时的下一步',
   searchRecent: '最近搜索',
   searchClearRecent: '清除记录',
   searchSortLabel: '结果排序',
@@ -489,6 +497,11 @@ export function sideHeatSummary(activeDays: number): string {
 
 export function placeholderAt(index: number): string {
   return PLACEHOLDERS[index % PLACEHOLDERS.length]!;
+}
+
+/** 搜索零结果：把当前查询写成一张新卡片（只带纯文字，不含 has:/is:/after: 语法） */
+export function searchRecoverWrite(query: string): string {
+  return `用「${query}」写一张`;
 }
 
 export function tagSearchCount(count: number): string {

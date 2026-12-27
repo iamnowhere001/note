@@ -80,6 +80,8 @@ export function RandomView({ notes, now, onBack, onCreate, ...actions }: Props) 
 
   const tags = useMemo(() => tagCounts(notes), [notes]);
   const pool = useMemo(() => filterReviewScope(notes, scopeTag), [notes, scopeTag]);
+  // 范围标签下没有、但库里有笔记：先给「看全部」清掉范围；整库为空时只给「去写一条」
+  const scopedEmpty = pool.length === 0 && scopeTag !== null && notes.length > 0;
   const poolById = useMemo(() => new Map(pool.map((note) => [note.id, note])), [pool]);
 
   // 足迹与候选池对齐：被删除、换了范围或断链的步骤自动截断为合法前缀
@@ -374,6 +376,16 @@ export function RandomView({ notes, now, onBack, onCreate, ...actions }: Props) 
         {pool.length === 0 ? (
           <div className="paper-empty">
             <p className="empty-state">{scopeTag ? COPY.walkEmptyScope : COPY.randomEmpty}</p>
+            <div className="paper-empty-actions">
+              {scopedEmpty && (
+                <button type="button" className="btn btn-primary" onClick={() => changeScope('')}>
+                  {COPY.randomEmptyAll}
+                </button>
+              )}
+              <button type="button" className={`btn ${scopedEmpty ? 'btn-line' : 'btn-primary'}`} onClick={onBack}>
+                {COPY.emptyWriteAction}
+              </button>
+            </div>
           </div>
         ) : (
           stage

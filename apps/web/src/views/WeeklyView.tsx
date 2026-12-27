@@ -61,6 +61,8 @@ interface Props extends NoteActions {
   onWeek: (key: string | null) => void;
   onDate?: (date: string) => void;
   onLocate: (id: string) => void;
+  /** 本周空态「去写一条」：回首页输入台（过往空周不出现，免得写了也填不进那一周） */
+  onWrite: () => void;
   /** 把本周一页存为一张卡片；返回新卡片 id（失败抛错） */
   onCreate: (content: string) => string | undefined;
 }
@@ -73,7 +75,7 @@ function heatTone(level: number): string {
 }
 
 /** 每周回顾（M6-05 / M22-01 / 体验改版）：一页周记——周签首句、四格数字、七日节律、关键词与重读三张 */
-export function WeeklyView({ notes, now, userKey, weekKey = null, onWeek, onDate, onLocate, onCreate, onTag, ...actions }: Props) {
+export function WeeklyView({ notes, now, userKey, weekKey = null, onWeek, onDate, onLocate, onWrite, onCreate, onTag, ...actions }: Props) {
   // 周记按「天」口径：用当天零点代替分钟时钟，停留在页面时分钟跳动不再重算整页（M95-02）
   const dayNow = useMemo(() => startOfLocalDay(now), [now]);
   // 重读三张与每日回顾共用同一份本机已回顾记录：最近三周回顾过的让位给久未重读的（R4）
@@ -267,25 +269,28 @@ export function WeeklyView({ notes, now, userKey, weekKey = null, onWeek, onDate
       {review.noteCount === 0 ? (
         <div className="paper-empty weekly-empty">
           <p className="empty-state">{isCurrent ? COPY.weeklyEmpty : COPY.weeklyWeekEmpty}</p>
-          {(prevActive !== null || nextActive !== null || !isCurrent) && (
-            <div className="paper-empty-actions weekly-empty-actions">
-              {prevActive !== null && (
-                <button type="button" className="btn btn-line btn-sm" onClick={() => goWeek(prevActive)}>
-                  {COPY.weeklyEmptyPrev}
-                </button>
-              )}
-              {nextActive !== null && (
-                <button type="button" className="btn btn-line btn-sm" onClick={() => goWeek(nextActive)}>
-                  {COPY.weeklyEmptyNext}
-                </button>
-              )}
-              {!isCurrent && (
-                <button type="button" className="btn btn-text btn-sm" onClick={() => onWeek(null)}>
-                  {COPY.weeklyBackCurrent}
-                </button>
-              )}
-            </div>
-          )}
+          <div className="paper-empty-actions weekly-empty-actions">
+            {isCurrent && (
+              <button type="button" className="btn btn-primary" onClick={onWrite}>
+                {COPY.emptyWriteAction}
+              </button>
+            )}
+            {prevActive !== null && (
+              <button type="button" className="btn btn-line btn-sm" onClick={() => goWeek(prevActive)}>
+                {COPY.weeklyEmptyPrev}
+              </button>
+            )}
+            {nextActive !== null && (
+              <button type="button" className="btn btn-line btn-sm" onClick={() => goWeek(nextActive)}>
+                {COPY.weeklyEmptyNext}
+              </button>
+            )}
+            {!isCurrent && (
+              <button type="button" className="btn btn-text btn-sm" onClick={() => onWeek(null)}>
+                {COPY.weeklyBackCurrent}
+              </button>
+            )}
+          </div>
         </div>
       ) : (
         <>

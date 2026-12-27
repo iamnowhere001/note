@@ -17,6 +17,8 @@ import type { TopicMutationResult } from '../../types.ts';
 import { IconSearch } from '../icons/Icon.tsx';
 import { CompletionList } from '../ui/CompletionList.tsx';
 import { useDialogA11y } from '../ui/useDialogA11y.ts';
+import { SearchCloseButton } from './SearchCloseButton.tsx';
+import { SearchEmpty } from './SearchEmpty.tsx';
 import { Highlighted } from './SearchHighlighted.tsx';
 import { SearchSaveForm } from './SearchSaveForm.tsx';
 
@@ -31,9 +33,11 @@ interface Props {
   onSaveSearch: (name: string, query: string) => TopicMutationResult;
   onClose: () => void;
   onOpenNote: (id: string) => void;
+  /** 零结果时「用关键词写一张」：关闭搜索，由应用层把纯文字预填进首页输入台 */
+  onCreateFromQuery: (text: string) => void;
 }
 
-export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSearch, onClose, onOpenNote }: Props) {
+export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSearch, onClose, onOpenNote, onCreateFromQuery }: Props) {
   const [query, setQuery] = useState(initialQuery);
   const [debounced, setDebounced] = useState(initialQuery);
   const [prefs, setPrefs] = useState<SearchPrefs>(readSearchPrefs);
@@ -105,6 +109,17 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
 
   const sortedHits = useMemo(() => sortSearchHits(hits, prefs.sort), [hits, prefs.sort]);
   const resultCount = Math.min(sortedHits.length, 60);
+  /** 改写查询并把光标放回输入框末尾；rememberIt 只给「最近搜索」芯片用，恢复动作不记忆 */
+  const replaceQuery = (next: string, rememberIt = false) => {
+    setSaveOpen(false);
+    setQuery(next);
+    setCaret(next.length);
+    if (rememberIt) remember(next);
+    window.requestAnimationFrame(() => {
+      inputRef.current?.focus();
+      inputRef.current?.setSelectionRange(next.length, next.length);
+    });
+  };
   const activeResult = resultCount > 0 ? Math.min(resultIndex, resultCount - 1) : -1;
 
   useEffect(() => {
@@ -237,10 +252,11 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
                   }
                 }}
                 placeholder={COPY.searchPlaceholder}
+                role="combobox"
                 aria-label={COPY.searchFieldLabel}
                 aria-autocomplete="list"
                 aria-expanded={showCompletion}
-                aria-controls={showCompletion ? 'search-completion-listbox' : resultCount > 0 ? 'search-result-list' : undefined}
+                aria-controls={showCompletion ? 'search-completion-listbox' : undefined}
                 className="search-input"
               />
               {showCompletion && completion && (
@@ -293,9 +309,7 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
               />
             )}
           </div>
-          <button type="button" onClick={onClose} className="kbd search-esc mt-0.5 cursor-pointer" aria-label={COPY.close}>
-            Esc
-          </button>
+          <SearchCloseButton onClose={onClose} />
         </div>
         <div className="flex-1 overflow-y-auto px-2.5 py-2.5">
           {tokens.length === 0 ? (
@@ -317,16 +331,7 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
                       <button
                         key={q}
                         type="button"
-                        onClick={() => {
-                          setSaveOpen(false);
-                          setQuery(q);
-                          setCaret(q.length);
-                          remember(q);
-                          window.requestAnimationFrame(() => {
-                            inputRef.current?.focus();
-                            inputRef.current?.setSelectionRange(q.length, q.length);
-                          });
-                        }}
+                        onClick={() => replaceQuery(q, true)}
                         className="chip cursor-pointer transition-colors hover:bg-[var(--accent-soft)]"
                       >
                         {q}
@@ -348,9 +353,14 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
               </div>
             </div>
           ) : hits.length === 0 ? (
-            <p className="px-4 py-10 text-center text-[13px] leading-relaxed text-[var(--ink-muted)]" role="status">
-              {COPY.searchEmpty}
-            </p>
+            <SearchEmpty
+              query={debounced}
+              onReplaceQuery={replaceQuery}
+              onWrite={(text) => {
+                onClose();
+                onCreateFromQuery(text);
+              }}
+            />
           ) : (
             <>
               <div className="flex items-center justify-between gap-2 px-3.5 pb-1.5">

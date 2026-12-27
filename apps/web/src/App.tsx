@@ -337,6 +337,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           },
           onClose: () => setSearchOpen(false),
           onOpenNote: (id) => navigate(`#/note/${encodeURIComponent(id)}`),
+          onCreateFromQuery: (text) => { setSharePrefill(text); navigate('#/'); },
         }}
         history={historyNote ? {
           note: historyNote,

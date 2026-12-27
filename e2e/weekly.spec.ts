@@ -112,6 +112,8 @@ test.describe('每周回顾（M22-01 跨周回看）', () => {
     const emptyKey = mondayKey(-2);
     await expect.poll(() => page.url()).toContain(`#/weekly/${emptyKey}`);
     await expect(page.locator('.weekly-empty .empty-state')).toHaveText(COPY.weeklyWeekEmpty);
+    // 过往空周只给有记录的周跳转，不出现「去写一条」（现在写也填不进那一周）
+    await expect(page.locator('.weekly-empty-actions').getByRole('button', { name: COPY.emptyWriteAction })).toHaveCount(0);
     await page.getByRole('button', { name: COPY.weeklyEmptyPrev }).click();
     await expect.poll(() => page.url()).toContain(`#/weekly/${olderKey}`);
     await expect(page.locator('.weekly-stat-card').first()).toContainText('1');
@@ -122,7 +124,7 @@ test.describe('每周回顾（M22-01 跨周回看）', () => {
     await expect(page.locator('.weekly-stat-card').first()).toContainText(COPY.weeklyStatNotes);
   });
 
-  test('没有任何笔记时展示安静空态，周导航不可翻', async ({ page }) => {
+  test('没有任何笔记时展示安静空态与「去写一条」出口，周导航不可翻', async ({ page }) => {
     await waitReady(page);
     await page.evaluate(() => {
       location.hash = '#/weekly';
@@ -131,6 +133,10 @@ test.describe('每周回顾（M22-01 跨周回看）', () => {
     await expect(page.locator('.weekly-empty .empty-state')).toHaveText(COPY.weeklyEmpty);
     await expect(page.getByRole('button', { name: COPY.weeklyPrev })).toBeDisabled();
     await expect(page.getByRole('button', { name: COPY.weeklyNext })).toBeDisabled();
-    await expect(page.locator('.weekly-empty-actions')).toHaveCount(0);
+    const actions = page.locator('.weekly-empty-actions');
+    await expect(actions.getByRole('button')).toHaveCount(1);
+    await actions.getByRole('button', { name: COPY.emptyWriteAction }).click();
+    await expect(page).toHaveURL(/#\/$/);
+    await expect(page.locator('[aria-label="笔记内容"][contenteditable]')).toBeVisible();
   });
 });
