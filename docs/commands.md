@@ -25,7 +25,7 @@
 | `pnpm verify:guards` | 红线守卫：文件行数（含 `.rs`）/ `any` / `skip`（Rust 含 `#[ignore]`）/ 密钥 / 依赖方向与 Web 分层 / 调试残留（Rust 含 `dbg!` / `println!`）/ 服务端派生表 / 裸色值 / 样式棘轮（零散 px、`!important`、手写 `select`、裸控件、单文件 ≤ 900 行）/ 源码控制字符 / 文档断链与孤儿文档 / 规格索引行号 |
 | `pnpm verify:ux` | 色板对比度 + 文案快照（已并入 `check`，独立复跑用） |
 | `pnpm verify:budget` | 首屏 JS/CSS gzip 预算（需先 `pnpm build`；按 `dist/manifest.json` 入口静态闭包统计，懒加载分块单列参考） |
-| `pnpm verify:docs-facts` | 文档事实守卫：ADR 编号/索引/范围一致、任务卡索引与文件一一对应（活区 ≤ 3）、文档写死的首屏体积与实测一致、活文档体量上限与总量预算（≤ 5600 行 / ≤ 30 个，不含任务卡 / ADR / 归档） |
+| `pnpm verify:docs-facts` | 文档事实守卫：ADR 编号/索引/范围一致、任务卡索引与文件一一对应（活区 ≤ 3）、文档写死的首屏体积与实测一致、活文档体量上限与总量预算（≤ 7200 行 / ≤ 30 个，不含任务卡 / ADR / 归档） |
 | `pnpm test:coverage` | 覆盖率阈值（v8）：`@note/core` 与 `apps/web/src/domain/**`；阈值低于基线，防止回退（`test:coverage:core` / `test:coverage:web` 可单跑） |
 | `pnpm test:selfhost` | 自部署脚本纯函数单测 |
 | `pnpm test:release` | 发版脚本纯函数单测（版本递增、五处版本号替换、CHANGELOG 归档、README 下载段）+ Windows 产物发现 / `latest.json` 合并 / `windows-release.mjs` CLI 端到端 |

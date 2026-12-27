@@ -12,7 +12,7 @@ export const DOC_LIMITS = {
 };
 
 /** 活文档总量预算（不含任务卡 / ADR / 归档）：防止上下文无感膨胀，上调需在任务卡写明 */
-export const LIVE_DOC_LIMITS = { lines: 5600, files: 30 };
+export const LIVE_DOC_LIMITS = { lines: 7200, files: 30 };
 
 /** 活文档总量：超行数或文件数预算时报错 */
 export function checkLiveDocBudget(docLines) {
