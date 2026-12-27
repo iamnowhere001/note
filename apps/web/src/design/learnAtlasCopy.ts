@@ -7,7 +7,7 @@ export const LEARN_ATLAS_COPY = {
   toolsOverviewBandAria: '九板块总览',
   toolsOverviewBandOpen: '打开总图',
   toolsBookendOpen: '看拆解',
-  toolsBookendRead: '读原文',
+  toolsBookendReadDone: '已读原文',
   toolsCardAtlas: '看脉络',
   sectionDeepPreviewMore: '…',
   sectionAtlasTabSkeleton: '骨架',
@@ -114,9 +114,9 @@ export const LEARN_ATLAS_COPY = {
   toolsBackEpilogue: '返回尾声拆解',
 } as const;
 
-/** 首页书挡卡：`已读 · 拆解` / `未读 · 拆解` */
-export function toolsBookendMeta(read: boolean): string {
-  return `${read ? '已读' : '未读'} · 拆解`;
+/** 首页书挡卡：`总纲 · 4 章` / `出口 · 5 章` */
+export function toolsBookendMeta(kind: 'preface' | 'epilogue', chapters: number): string {
+  return `${kind === 'preface' ? '总纲' : '出口'} · ${chapters} 章`;
 }
 
 /** 首页九板块总览格：可见文本为「01 基本世界观 0/6」，无障碍标签在其后补出口 */

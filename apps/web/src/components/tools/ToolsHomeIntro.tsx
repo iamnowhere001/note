@@ -104,7 +104,7 @@ interface BandProps {
 
 /** 首页三栏叙事带：左「卷首」、中「九板块总览带」、右「尾声」。
  *  两张书挡卡点主区进拆解页，右侧小链接直达原文；九格点格进入总图并选中该板块。 */
-export function ToolsHomeBand({ catalog, read, onOpenTool, onOpenOverview, onOpenBookend }: BandProps) {
+export function ToolsHomeBand({ catalog, read, onOpenOverview, onOpenBookend }: BandProps) {
   const preface = prefaceRef(catalog);
   const epilogue = epilogueRef(catalog);
 
@@ -119,16 +119,19 @@ export function ToolsHomeBand({ catalog, read, onOpenTool, onOpenOverview, onOpe
           className="tools-band-bookend-main"
           onClick={() => onOpenBookend(kind)}
         >
-          <span className="tools-band-tag">{tag}</span>
+          <span className="tools-band-tags">
+            <span className="tools-band-tag">{tag}</span>
+            {isRead ? <span className="tools-band-read-state">{COPY.toolsBookendReadDone}</span> : null}
+          </span>
           <span className="tools-band-bookend-title">{atlas.title}</span>
-          <span className="tools-band-bookend-meta tabular">{toolsBookendMeta(isRead)}</span>
-        </button>
-        <button
-          type="button"
-          className="tools-band-read"
-          onClick={() => onOpenTool(ref.id)}
-        >
-          {COPY.toolsBookendRead}
+          <span className="tools-band-bookend-sub">{atlas.subtitle}</span>
+          <span className="tools-band-bookend-foot">
+            <span className="tools-band-bookend-go">
+              {COPY.toolsBookendOpen}
+              <IconArrowRight size={13} />
+            </span>
+            <span className="tools-band-bookend-meta tabular">{toolsBookendMeta(kind, atlas.chapters.length)}</span>
+          </span>
         </button>
       </article>
     );

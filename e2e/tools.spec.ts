@@ -43,6 +43,11 @@ test.describe('思维工具（脉络版）', () => {
     await expect(page.locator('.tools-band-bookend')).toHaveCount(2);
     await expect(page.locator('.tools-band-bookend').first()).toContainText(COPY.toolsPrefaceTag);
     await expect(page.locator('.tools-band-bookend').last()).toContainText(COPY.toolsEpilogueTag);
+    // 卷首 / 尾声已拆解：卡片直接给「看拆解」入口与章节数，不再显示「未读 · 拆解 / 读原文」
+    await expect(page.locator('.tools-band-bookend').first()).toContainText(COPY.toolsBookendOpen);
+    await expect(page.locator('.tools-band-bookend').first()).toContainText('总纲 · 4 章');
+    await expect(page.locator('.tools-band-bookend').last()).toContainText('出口 · 5 章');
+    await expect(page.locator('.tools-band-bookend').first()).not.toContainText('未读');
     await expect(page.locator('.tools-band-title')).toHaveText(COPY.toolsOverviewBandTitle);
     await expect(page.locator('.tools-band-cell')).toHaveCount(9);
     await expect(page.locator('.tools-band-open')).toHaveText(`${COPY.toolsOverviewBandOpen} →`);
