@@ -125,7 +125,7 @@ test.describe('设置：AI 增强（可选）入口与基础能力（ADR-0032）
     );
     expect(cacheCount).toBe(1);
 
-    // 回到设置清除缓存：清缓存已迁到「缓存与用量」，只清 AI 缓存，配置与 API Key 保留
+    // 回到设置清除缓存：清缓存已迁到「AI 缓存与用量」，只清 AI 缓存，配置与 API Key 保留
     const dialog2 = await openSmartSettings(page);
     const pane2 = dialog2.locator('#settings-pane');
     await expect(pane2.locator('.llm-summary')).toContainText('连接正常');

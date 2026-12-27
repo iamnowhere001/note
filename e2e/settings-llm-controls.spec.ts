@@ -159,7 +159,7 @@ test.describe('设置 › 智能 · 功能开关、配置摘要与缓存用量�
     await taskSwitch.click();
     await expect(taskSwitch).toHaveAttribute('aria-checked', 'false');
     expect(await page.evaluate(() => localStorage.getItem('note.llm.taskFlags'))).toContain('"annotation.single":false');
-    const cacheGroup = pane.locator('.settings-group').filter({ hasText: '缓存与用量' });
+    const cacheGroup = pane.locator('.settings-group').filter({ hasText: 'AI 缓存与用量' });
     const chip = cacheGroup.locator('.llm-cache-chip').filter({ hasText: 'AI 批注' });
     await expect(chip).toContainText('1');
     await expect(chip).toContainText('已关闭');
@@ -214,7 +214,7 @@ test.describe('设置 › 智能 · 功能开关、配置摘要与缓存用量�
 
     const dialog = await openSmartSettings(page);
     const pane = dialog.locator('#settings-pane');
-    const cacheGroup = pane.locator('.settings-group').filter({ hasText: '缓存与用量' });
+    const cacheGroup = pane.locator('.settings-group').filter({ hasText: 'AI 缓存与用量' });
     await expect(cacheGroup.locator('.llm-cache-head .settings-row-desc')).toContainText('共 5 条');
     await expect(cacheGroup.locator('.llm-cache-chip')).toHaveCount(5);
     await expect(cacheGroup.locator('.llm-cache-chip').filter({ hasText: 'AI 批注' })).toContainText('1');
@@ -241,7 +241,7 @@ test.describe('设置 › 智能 · 功能开关、配置摘要与缓存用量�
     await waitReady(page);
     const dialog2 = await openSmartSettings(page);
     const pane2 = dialog2.locator('#settings-pane');
-    const cacheGroup2 = pane2.locator('.settings-group').filter({ hasText: '缓存与用量' });
+    const cacheGroup2 = pane2.locator('.settings-group').filter({ hasText: 'AI 缓存与用量' });
     await expect(cacheGroup2.locator('.llm-usage-big')).toHaveText('1 次 · 368 tokens');
     await cacheGroup2.getByRole('button', { name: '重置' }).click();
     await expect(cacheGroup2.locator('.llm-usage-big')).toHaveText('0 次 · 0 tokens');

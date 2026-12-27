@@ -80,9 +80,9 @@ test.describe('设置：导入导出与缓存两个页签', () => {
     await expect(dialog.getByRole('alert')).toContainText('不是有效的 note 备份文件');
     await expect(stage).toHaveCount(0);
 
-    // 切到缓存页：占用进度、笔记数与图片缓存
-    await dialog.getByRole('button', { name: '缓存' }).click();
-    await expect(dialog.getByRole('heading', { name: '缓存' })).toBeVisible();
+    // 切到存储与缓存页：占用进度、笔记数与图片缓存
+    await dialog.getByRole('button', { name: '存储与缓存' }).click();
+    await expect(dialog.getByRole('heading', { name: '存储与缓存' })).toBeVisible();
     await expect(dialog.getByRole('progressbar', { name: '本机存储占用比例' })).toBeVisible();
     await expect(dialog).toContainText('笔记 1 条');
     await expect(dialog).toContainText('图片缓存');

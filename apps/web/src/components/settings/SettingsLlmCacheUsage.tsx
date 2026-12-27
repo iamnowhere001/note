@@ -1,4 +1,4 @@
-/** 设置 › 智能 · 缓存与用量（M104-04）：本机大模型缓存分类型统计 / 清除 + 本月本机用量账本与重置 */
+/** 设置 › 智能 · AI 缓存与用量（M104-04）：本机大模型缓存分类型统计 / 清除 + 本月本机用量账本与重置 */
 import { useEffect, useState } from 'react';
 import {
   LLM_CONTROL_COPY,
