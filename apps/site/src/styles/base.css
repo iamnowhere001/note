@@ -161,7 +161,22 @@ button {
 }
 
 .btn:active {
-  transform: translateY(0);
+  transform: translateY(0) scale(0.985);
+}
+
+.btn span[aria-hidden='true'],
+.text-link span[aria-hidden='true'] {
+  display: inline-block;
+  transition: transform 0.18s var(--ease);
+}
+
+.btn:hover span[aria-hidden='true'],
+.text-link:hover span[aria-hidden='true'] {
+  transform: translate(2px, -2px);
+}
+
+.hero-actions .text-link:hover span[aria-hidden='true'] {
+  transform: translateY(2px);
 }
 
 .btn--primary {
@@ -226,6 +241,20 @@ button {
   letter-spacing: 0.02em;
 }
 
+.reveal-ready [data-reveal] {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 0.5s var(--ease),
+    transform 0.5s var(--ease);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.reveal-ready [data-reveal].is-inview {
+  opacity: 1;
+  transform: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -233,7 +262,20 @@ button {
 
   .skip-link,
   .btn,
-  .text-link {
+  .text-link,
+  .btn span[aria-hidden='true'],
+  .text-link span[aria-hidden='true'] {
+    transition: none;
+  }
+
+  .btn:hover span[aria-hidden='true'],
+  .text-link:hover span[aria-hidden='true'] {
+    transform: none;
+  }
+
+  .reveal-ready [data-reveal] {
+    opacity: 1;
+    transform: none;
     transition: none;
   }
 }

@@ -140,9 +140,34 @@
   stroke-dashoffset: 180;
 }
 
+.js .trust-diagram .route-box,
+.js .trust-diagram .route-line,
+.js .trust-diagram .route-label,
+.js .trust-diagram .route-sub,
+.js .trust-diagram .route-note {
+  opacity: 0;
+  transition: opacity 0.42s var(--ease) 0.12s;
+}
+
+.js .trust-diagram .route-arrow {
+  opacity: 0;
+  transition: opacity 0.28s var(--ease) 0.58s;
+}
+
+.js .trust-diagram.is-visible .route-box,
+.js .trust-diagram.is-visible .route-line,
+.js .trust-diagram.is-visible .route-label,
+.js .trust-diagram.is-visible .route-sub,
+.js .trust-diagram.is-visible .route-note,
+.js .trust-diagram.is-visible .route-arrow {
+  opacity: 1;
+}
+
 .js .trust-diagram.is-visible .route-draw {
   stroke-dashoffset: 0;
-  transition: stroke-dashoffset 0.72s var(--ease);
+  transition:
+    stroke-dashoffset 0.72s var(--ease),
+    opacity 0.42s var(--ease) 0.12s;
 }
 
 .route-mobile {
@@ -574,6 +599,11 @@
   line-height: 1.55;
   cursor: pointer;
   list-style: none;
+  transition: color 0.18s var(--ease);
+}
+
+.faq-item summary:hover {
+  color: var(--gold);
 }
 
 .faq-item summary::-webkit-details-marker {
@@ -608,6 +638,21 @@
   font-size: 15px;
   line-height: 1.85;
   text-wrap: pretty;
+}
+
+.faq-item[open] .faq-answer {
+  animation: faq-answer-in 0.24s var(--ease) both;
+}
+
+@keyframes faq-answer-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Footer */
@@ -957,14 +1002,29 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .faq-item summary,
   .faq-item summary::after,
   .footer-col a {
     transition: none;
   }
 
+  .faq-item[open] .faq-answer {
+    animation: none;
+  }
+
   .js .route-draw {
     stroke-dasharray: none;
     stroke-dashoffset: 0;
+    transition: none;
+  }
+
+  .js .trust-diagram .route-box,
+  .js .trust-diagram .route-line,
+  .js .trust-diagram .route-label,
+  .js .trust-diagram .route-sub,
+  .js .trust-diagram .route-note,
+  .js .trust-diagram .route-arrow {
+    opacity: 1;
     transition: none;
   }
 }

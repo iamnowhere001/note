@@ -110,11 +110,48 @@ async function run() {
         },
         [selector, offset],
       );
-      await page.waitForTimeout(420);
+      await page.waitForTimeout(680);
     };
 
     await shot('hero');
     await scanA11y(page, `${vp.name}-top`);
+
+    if (vp.name === 'desktop') {
+      await page.mouse.move(0, 0);
+      const heroBox = await page.locator('.hero-visual').boundingBox();
+      if (!heroBox) {
+        problems.push('desktop 未找到 .hero-visual，无法检查指针微倾');
+      } else {
+        await page.mouse.move(heroBox.x + heroBox.width * 0.16, heroBox.y + heroBox.height * 0.26);
+        await page.mouse.move(heroBox.x + heroBox.width * 0.86, heroBox.y + heroBox.height * 0.74, { steps: 5 });
+        await page.waitForTimeout(140);
+        const tilt = await page.evaluate(() => {
+          const visual = document.querySelector('.hero-visual');
+          return {
+            tilting: visual?.classList.contains('is-tilting') ?? false,
+            tiltR: visual?.style.getPropertyValue('--tilt-r') ?? '',
+            sheetTransform: visual ? getComputedStyle(visual.querySelector('.hero-sheet') ?? visual).transform : null,
+            stampTransform: visual ? getComputedStyle(visual.querySelector('.hero-stamp') ?? visual).transform : null,
+          };
+        });
+        if (!tilt.tilting || !tilt.tiltR || tilt.tiltR === '0.00deg') {
+          problems.push(`desktop Hero 纸面指针微倾未生效: ${JSON.stringify(tilt)}`);
+        }
+        await page.mouse.move(4, 4);
+        await page.waitForTimeout(160);
+        const reset = await page.evaluate(() => {
+          const visual = document.querySelector('.hero-visual');
+          return {
+            tilting: visual?.classList.contains('is-tilting') ?? false,
+            tiltR: visual?.style.getPropertyValue('--tilt-r') ?? '',
+          };
+        });
+        if (reset.tilting || reset.tiltR !== '') {
+          problems.push(`desktop Hero 指针离开后未复位: ${JSON.stringify(reset)}`);
+        }
+      }
+      await blurActive(page);
+    }
 
     if (vp.name === 'mobile') {
       await page.locator('.mobile-nav summary').focus();
@@ -122,11 +159,21 @@ async function run() {
       await page.waitForTimeout(250);
       const opened = await page.evaluate(() => {
         const details = document.querySelector('.mobile-nav');
-        if (!(details instanceof HTMLDetailsElement)) return { open: false, focusInside: false };
-        return { open: details.open, focusInside: details.contains(document.activeElement) };
+        const panel = details?.querySelector('.mobile-panel');
+        if (!(details instanceof HTMLDetailsElement)) {
+          return { open: false, focusInside: false, panelAnimation: null };
+        }
+        return {
+          open: details.open,
+          focusInside: details.contains(document.activeElement),
+          panelAnimation: panel ? getComputedStyle(panel).animationName : null,
+        };
       });
       if (!opened.open || !opened.focusInside) {
         problems.push(`mobile 键盘打开菜单失败: ${JSON.stringify(opened)}`);
+      }
+      if (opened.panelAnimation === 'none' || opened.panelAnimation === null) {
+        problems.push(`mobile 菜单面板缺少展开动效: ${JSON.stringify(opened)}`);
       }
       await shot('menu');
       await scanA11y(page, 'mobile-menu-open');
@@ -146,12 +193,30 @@ async function run() {
 
     await scrollTo('#chapter-capture', 84);
     await shot('loop-capture');
-    const captureState = await page.evaluate(() => ({
-      activeIndex: document.querySelector('.index-link.is-active')?.textContent?.trim() ?? null,
-      activePanel: document.querySelector('.loop-paper .paper-panel.is-active')?.getAttribute('data-panel') ?? null,
-    }));
+    const captureState = await page.evaluate(() => {
+      const list = document.querySelector('.index-list');
+      const copy = document.querySelector('#chapter-capture .chapter-copy');
+      const shot = document.querySelector('#chapter-capture .chapter-shot');
+      return {
+        activeIndex: document.querySelector('.index-link.is-active')?.textContent?.trim() ?? null,
+        activePanel: document.querySelector('.loop-paper .paper-panel.is-active')?.getAttribute('data-panel') ?? null,
+        copyOpacity: copy ? getComputedStyle(copy).opacity : null,
+        shotOpacity: shot ? getComputedStyle(shot).opacity : null,
+        marker: list?.classList.contains('has-marker') ?? false,
+        markerY: list?.style.getPropertyValue('--marker-y') ?? '',
+      };
+    });
     if (vp.name === 'desktop' && captureState.activePanel !== 'chapter-capture') {
       problems.push(`desktop 首章纸面未激活: ${JSON.stringify(captureState)}`);
+    }
+    if (captureState.copyOpacity !== '1') {
+      problems.push(`${vp.name} 首章文案滚动揭示后仍隐藏: ${JSON.stringify(captureState)}`);
+    }
+    if (vp.name !== 'desktop' && captureState.shotOpacity !== '1') {
+      problems.push(`${vp.name} 章内截图滚动揭示后仍隐藏: ${JSON.stringify(captureState)}`);
+    }
+    if (vp.name === 'desktop' && (!captureState.marker || !captureState.markerY)) {
+      problems.push(`desktop 章节索引金线未就位: ${JSON.stringify(captureState)}`);
     }
 
     await scrollTo('#chapter-find', 84);
@@ -167,8 +232,28 @@ async function run() {
     await shot('loop-look');
 
     await scrollTo('#trust', 64);
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(1050);
     await shot('trust');
+    const trustState = await page.evaluate(() => {
+      const box = document.querySelector('.trust-diagram .route-box');
+      const arrow = document.querySelector('.trust-diagram .route-arrow');
+      const lead = document.querySelector('.trust-lead');
+      return {
+        boxOpacity: box ? getComputedStyle(box).opacity : null,
+        arrowOpacity: arrow ? getComputedStyle(arrow).opacity : null,
+        leadOpacity: lead ? getComputedStyle(lead).opacity : null,
+        currentNav: document.querySelector('.nav-primary .nav-link.is-current')?.textContent?.trim() ?? null,
+      };
+    });
+    if (trustState.boxOpacity !== '1' || trustState.arrowOpacity !== '1') {
+      problems.push(`${vp.name} 路线图分层显现未完成: ${JSON.stringify(trustState)}`);
+    }
+    if (trustState.leadOpacity !== '1') {
+      problems.push(`${vp.name} 守章文案滚动揭示后仍隐藏: ${JSON.stringify(trustState)}`);
+    }
+    if (vp.name === 'desktop' && trustState.currentNav !== '数据与部署') {
+      problems.push(`desktop 滚动到守章时导航当前项错误: ${JSON.stringify(trustState)}`);
+    }
 
     await scrollTo('.trust-aside', 200);
     await page.waitForTimeout(300);
@@ -176,9 +261,48 @@ async function run() {
 
     await scrollTo('#start', 64);
     await shot('start');
+    if (vp.name === 'desktop') {
+      const startCurrent = await page.evaluate(
+        () => document.querySelector('.nav-primary .nav-link.is-current')?.textContent?.trim() ?? null,
+      );
+      if (startCurrent !== null) problems.push(`desktop 滚动到开始章时导航当前项未清除: ${startCurrent}`);
+    }
 
     await scrollTo('#updates', 64);
+    await page.waitForTimeout(80);
     await shot('updates');
+    const updatesState = await page.evaluate(() => {
+      const cols = [...document.querySelectorAll('.updates-col, .faq-col')];
+      return {
+        colOpacities: cols.map((col) => getComputedStyle(col).opacity),
+        currentNav: document.querySelector('.nav-primary .nav-link.is-current')?.textContent?.trim() ?? null,
+      };
+    });
+    if (updatesState.colOpacities.length !== 2 || updatesState.colOpacities.some((value) => value !== '1')) {
+      problems.push(`${vp.name} 更新/FAQ 列滚动揭示后仍隐藏: ${JSON.stringify(updatesState)}`);
+    }
+    if (vp.name === 'desktop' && updatesState.currentNav !== '更新') {
+      problems.push(`desktop 滚动到更新区时导航当前项错误: ${JSON.stringify(updatesState)}`);
+    }
+    if (vp.name === 'desktop') {
+      const firstFaq = page.locator('.faq-item').first();
+      await firstFaq.locator('summary').click();
+      await page.waitForTimeout(320);
+      const faqState = await page.evaluate(() => {
+        const item = document.querySelector('.faq-item');
+        const answer = item?.querySelector('.faq-answer');
+        return {
+          open: item instanceof HTMLDetailsElement ? item.open : false,
+          opacity: answer ? getComputedStyle(answer).opacity : null,
+          animation: answer ? getComputedStyle(answer).animationName : null,
+        };
+      });
+      if (!faqState.open || faqState.opacity !== '1' || faqState.animation === 'none') {
+        problems.push(`desktop FAQ 展开动效异常: ${JSON.stringify(faqState)}`);
+      }
+      await firstFaq.locator('summary').click();
+      await blurActive(page);
+    }
 
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
     await page.waitForTimeout(300);
@@ -219,6 +343,10 @@ async function run() {
   const noJsState = await noJsPage.evaluate(() => {
     const panels = [...document.querySelectorAll('.loop-paper .paper-panel')];
     const route = document.querySelector('.route-draw');
+    const routeBox = document.querySelector('.trust-diagram .route-box');
+    const routeArrow = document.querySelector('.trust-diagram .route-arrow');
+    const stance = document.querySelector('.stance-title');
+    const chapterCopy = document.querySelector('.chapter-copy');
     return {
       panelCount: panels.length,
       visiblePanels: panels.filter((panel) => {
@@ -226,6 +354,12 @@ async function run() {
         return style.visibility !== 'hidden' && style.opacity !== '0' && style.position !== 'absolute';
       }).length,
       routeDash: route ? getComputedStyle(route).strokeDashoffset : null,
+      routeBoxOpacity: routeBox ? getComputedStyle(routeBox).opacity : null,
+      routeArrowOpacity: routeArrow ? getComputedStyle(routeArrow).opacity : null,
+      stanceOpacity: stance ? getComputedStyle(stance).opacity : null,
+      chapterCopyOpacity: chapterCopy ? getComputedStyle(chapterCopy).opacity : null,
+      revealReady: document.documentElement.classList.contains('reveal-ready'),
+      revealCount: document.querySelectorAll('[data-reveal]').length,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
   });
@@ -234,6 +368,16 @@ async function run() {
   }
   if (noJsState.routeDash !== null && noJsState.routeDash !== '0px') {
     problems.push(`无 JS 时可选同步线被隐藏: ${noJsState.routeDash}`);
+  }
+  if (
+    noJsState.routeBoxOpacity !== '1' ||
+    noJsState.routeArrowOpacity !== '1' ||
+    noJsState.stanceOpacity !== '1' ||
+    noJsState.chapterCopyOpacity !== '1' ||
+    noJsState.revealReady ||
+    noJsState.revealCount !== 0
+  ) {
+    problems.push(`无 JS 时新增动效不应隐藏内容: ${JSON.stringify(noJsState)}`);
   }
   if (noJsState.overflow > 1) problems.push(`无 JS 时横向溢出: ${noJsState.overflow}`);
   await noJsContext.close();
@@ -247,9 +391,30 @@ async function run() {
   await reducedPage.goto(base, { waitUntil: 'networkidle' });
   const reducedHero = await reducedPage.evaluate(() => {
     const line = document.querySelector('.hero-title .line');
-    return line ? getComputedStyle(line).animationName : null;
+    const stamp = document.querySelector('.hero-stamp');
+    const stance = document.querySelector('.stance-title');
+    const routeBox = document.querySelector('.trust-diagram .route-box');
+    const routeArrow = document.querySelector('.trust-diagram .route-arrow');
+    return {
+      line: line ? getComputedStyle(line).animationName : null,
+      stamp: stamp ? getComputedStyle(stamp).animationName : null,
+      stanceOpacity: stance ? getComputedStyle(stance).opacity : null,
+      routeBoxOpacity: routeBox ? getComputedStyle(routeBox).opacity : null,
+      routeArrowOpacity: routeArrow ? getComputedStyle(routeArrow).opacity : null,
+      revealReady: document.documentElement.classList.contains('reveal-ready'),
+    };
   });
-  if (reducedHero !== 'none') problems.push(`reduced-motion 下 Hero 标题仍有动画: ${reducedHero}`);
+  if (reducedHero.line !== 'none' || reducedHero.stamp !== 'none') {
+    problems.push(`reduced-motion 下 Hero 仍有动画: ${JSON.stringify(reducedHero)}`);
+  }
+  if (
+    reducedHero.stanceOpacity !== '1' ||
+    reducedHero.routeBoxOpacity !== '1' ||
+    reducedHero.routeArrowOpacity !== '1' ||
+    reducedHero.revealReady
+  ) {
+    problems.push(`reduced-motion 下新增元素不应隐藏: ${JSON.stringify(reducedHero)}`);
+  }
   await reducedPage.evaluate(() => {
     const el = document.querySelector('#chapter-look');
     if (el) window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 84, behavior: 'instant' });
@@ -257,15 +422,20 @@ async function run() {
   await reducedPage.waitForTimeout(200);
   const reducedState = await reducedPage.evaluate(() => {
     const panel = document.querySelector('.loop-paper .paper-panel.is-active');
+    const caption = panel?.querySelector('.paper-caption');
     const route = document.querySelector('.route-draw');
     return {
       activePanel: panel?.getAttribute('data-panel') ?? null,
       transition: panel ? getComputedStyle(panel).transitionDuration : null,
+      captionOpacity: caption ? getComputedStyle(caption).opacity : null,
       routeDash: route ? getComputedStyle(route).strokeDashoffset : null,
     };
   });
   if (reducedState.activePanel !== 'chapter-look') {
     problems.push(`reduced-motion 下纸面切换异常: ${JSON.stringify(reducedState)}`);
+  }
+  if (reducedState.transition !== '0s' || reducedState.captionOpacity !== '1') {
+    problems.push(`reduced-motion 下纸面/图注仍隐藏或过渡: ${JSON.stringify(reducedState)}`);
   }
   if (reducedState.routeDash !== '0px') {
     problems.push(`reduced-motion 下路线图未完整显示: ${reducedState.routeDash}`);

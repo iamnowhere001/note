@@ -84,6 +84,15 @@
   transform: scaleX(1);
 }
 
+.nav-link.is-current {
+  color: var(--ink);
+}
+
+.nav-primary .nav-link.is-current::after {
+  transform: scaleX(1);
+  background: var(--gold);
+}
+
 .nav-actions {
   display: flex;
   align-items: center;
@@ -200,6 +209,14 @@
   display: none;
 }
 
+.mobile-panel .nav-link.is-current {
+  color: var(--gold);
+}
+
+.mobile-nav[open] .mobile-panel {
+  animation: mobile-panel-in 0.22s var(--ease) both;
+}
+
 .mobile-panel-actions {
   display: grid;
   gap: 10px;
@@ -244,13 +261,17 @@
   letter-spacing: -0.045em;
 }
 
+.hero-copy .eyebrow {
+  animation: hero-rise 0.5s var(--ease) 0.02s both;
+}
+
 .hero-title .line {
   display: block;
-  animation: hero-rise 0.55s var(--ease) both;
+  animation: hero-rise 0.52s var(--ease) 0.06s both;
 }
 
 .hero-title .line + .line {
-  animation-delay: 0.08s;
+  animation-delay: 0.12s;
 }
 
 .hero-body {
@@ -260,6 +281,7 @@
   font-size: 17px;
   line-height: 1.9;
   text-wrap: pretty;
+  animation: hero-rise 0.52s var(--ease) 0.18s both;
 }
 
 .hero-actions {
@@ -268,6 +290,7 @@
   align-items: center;
   gap: 18px 26px;
   margin-top: 30px;
+  animation: hero-rise 0.52s var(--ease) 0.24s both;
 }
 
 .hero-actions .btn {
@@ -291,6 +314,7 @@
   font-size: 11.5px;
   line-height: 1.6;
   letter-spacing: 0.04em;
+  animation: hero-rise 0.5s var(--ease) 0.29s both;
 }
 
 .hero-meta span + span::before {
@@ -304,7 +328,7 @@
   min-width: 0;
   margin-right: -68px;
   padding: 12px 0 6px;
-  animation: hero-paper-in 0.62s var(--ease) 0.22s both;
+  animation: hero-paper-in 0.58s var(--ease) 0.18s both;
 }
 
 .hero-sheet {
@@ -314,7 +338,15 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-shot);
   box-shadow: var(--shadow-paper);
-  transform: rotate(0.9deg);
+  transform: rotate(calc(0.9deg + var(--tilt-r, 0deg))) translate3d(var(--tilt-x, 0px), var(--tilt-y, 0px), 0);
+  transition: transform 0.5s var(--ease);
+  will-change: transform;
+}
+
+.hero-visual.is-tilting .hero-sheet,
+.hero-visual.is-tilting .hero-stamp {
+  transition-duration: 0.08s;
+  transition-timing-function: linear;
 }
 
 .hero-sheet::after {
@@ -328,6 +360,14 @@
   clip-path: polygon(100% 0, 100% 100%, 0 0);
   border-top-right-radius: var(--radius-shot);
   pointer-events: none;
+  transform-origin: top right;
+  transition: transform 0.22s var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hero-visual:hover .hero-sheet::after {
+    transform: scale(1.12);
+  }
 }
 
 .hero-shot {
@@ -353,7 +393,9 @@
   border-radius: 10px;
   box-shadow: var(--shadow-soft);
   text-align: center;
-  transform: rotate(-2.5deg);
+  transform: rotate(-2.5deg) translate3d(var(--stamp-x, 0px), var(--stamp-y, 0px), 0);
+  transition: transform 0.5s var(--ease);
+  animation: stamp-in 0.42s var(--ease) 0.36s both;
 }
 
 .hero-stamp .month {
@@ -464,6 +506,27 @@
   background: var(--line);
 }
 
+.index-list::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 0;
+  width: 1px;
+  height: var(--marker-h, 16px);
+  background: var(--gold);
+  opacity: 0;
+  transform: translateY(calc(var(--marker-y, 22px) - var(--marker-h, 16px) / 2));
+  transition:
+    transform 0.32s var(--ease),
+    height 0.32s var(--ease),
+    opacity 0.22s var(--ease);
+  pointer-events: none;
+}
+
+.index-list.has-marker::after {
+  opacity: 1;
+}
+
 .index-link {
   position: relative;
   display: grid;
@@ -506,6 +569,11 @@
   background: var(--gold);
   border-color: var(--gold);
   box-shadow: 0 0 0 4px rgba(156, 94, 18, 0.12);
+}
+
+.index-link.is-active .index-num {
+  color: var(--gold);
+  transition: color 0.18s var(--ease);
 }
 
 .index-num {
@@ -676,17 +744,31 @@
   margin: 0;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(8px);
+  transform: translateY(10px) scale(0.988);
   transition:
-    opacity 0.22s var(--ease),
-    transform 0.22s var(--ease),
-    visibility 0.22s linear;
+    opacity 0.26s var(--ease),
+    transform 0.3s var(--ease),
+    visibility 0.3s linear;
 }
 
 .paper-ready .paper-stage .paper-panel.is-active {
   opacity: 1;
   visibility: visible;
-  transform: translateY(0);
+  transform: none;
+}
+
+.paper-ready .paper-panel .paper-caption {
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.24s var(--ease),
+    transform 0.3s var(--ease);
+}
+
+.paper-ready .paper-panel.is-active .paper-caption {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.06s;
 }
 
 .chapter-shot {
@@ -712,6 +794,28 @@
   from {
     opacity: 0;
     transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes stamp-in {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes mobile-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
   }
   to {
     opacity: 1;
@@ -781,7 +885,8 @@
     gap: 2px 20px;
   }
 
-  .index-list::before {
+  .index-list::before,
+  .index-list::after {
     display: none;
   }
 
@@ -962,10 +1067,20 @@
   .mobile-nav summary,
   .menu-icon::before,
   .menu-icon::after,
+  .hero-copy .eyebrow,
   .hero-title .line,
+  .hero-body,
+  .hero-actions,
+  .hero-meta,
   .hero-visual,
+  .hero-sheet,
+  .hero-sheet::after,
+  .hero-stamp,
+  .mobile-nav[open] .mobile-panel,
   .index-link,
-  .index-link::before {
+  .index-link::before,
+  .index-link.is-active .index-num,
+  .index-list::after {
     animation: none;
     transition: none;
   }
@@ -977,5 +1092,11 @@
 
   .paper-ready .paper-stage .paper-panel.is-active {
     transform: none;
+  }
+
+  .paper-ready .paper-panel .paper-caption {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 }
