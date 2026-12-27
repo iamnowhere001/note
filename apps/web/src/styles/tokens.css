@@ -92,6 +92,17 @@
   --space-10: 40px;
   --space-12: 48px;
 
+  /* 桌面版心与侧栏（M143-01）：默认档面向 13 寸笔记本（1440–1479 逻辑宽）与 1101–1679 桌面；
+     紧凑档 768–1100 与大屏两档 ≥1680 / ≥2080 的覆盖见本文件尾部 @media，断点与 layout-responsive.css 一致 */
+  --col-reading: 760px; /* 全部笔记 / 标签 / 回顾 / 随机 / 回收站等单列阅读页 */
+  --col-stats: 760px; /* 记录统计 */
+  --col-map: 1180px; /* 认知地图 */
+  --col-tools: 1360px; /* 思维工具 / 板块脉络 / 知识库总览 */
+  --col-kb: 1520px; /* 知识库工作区（≥1680 铺满窗口 none） */
+  --sidebar-w: 252px; /* 桌面侧栏；移动抽屉 268px 写在 layout-responsive.css */
+  --sidebar-drawer-w: 268px;
+  --main-gutter: 32px; /* 桌面主列左右留白 */
+
   /* 圆角阶梯（--radius-sm: 10px 为历史别名，等同 --radius-control） */
   --radius-tiny: 6px;
   --radius-chip: 8px;
@@ -239,4 +250,36 @@
   --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.3), 0 18px 40px -20px rgba(0, 0, 0, 0.6);
   --shadow-hover: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 34px -18px rgba(0, 0, 0, 0.66), 0 0 0 1px rgba(238, 233, 223, 0.07);
   --shadow-overlay: 0 32px 80px -28px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(238, 233, 223, 0.06);
+}
+
+/* ---------- 桌面视口分档（M143-01）：断点用 rem，与 styles/layout-responsive.css 共用同一组刻度 ---------- */
+/* 紧凑桌面 768–1100（48rem–68.75rem）：侧栏收窄、主列留白收紧 */
+@media (min-width: 48rem) and (max-width: 68.75rem) {
+  :root {
+    --sidebar-w: 232px;
+    --main-gutter: 24px;
+  }
+}
+
+/* 大屏一档 ≥1680（105rem，含 1680×1050 / 1920×1080 / 2560×1440）：版心分级放宽、知识库白纸铺满 */
+@media (min-width: 105rem) {
+  :root {
+    --col-reading: 840px;
+    --col-stats: 920px;
+    --col-map: 1380px;
+    --col-tools: 1520px;
+    --col-kb: none;
+    --sidebar-w: 272px;
+  }
+}
+
+/* 大屏二档 ≥2080（130rem）：27 寸及以上 / 2K·4K 外接屏 */
+@media (min-width: 130rem) {
+  :root {
+    --col-reading: 880px;
+    --col-stats: 1000px;
+    --col-map: 1500px;
+    --col-tools: 1640px;
+    --sidebar-w: 288px;
+  }
 }

@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M143-01](archive/M143-01-desktop-viewport-adaptation.md) | 桌面分辨率适配：三档版心令牌、弹窗矮视口兜底、多视口 E2E 守卫 | 已完成 |
 | [M142-01](archive/M142-01-reader-return-e2e.md) | 阅读页脉络回接、首页三栏带与思维工具全链路 E2E / 首屏预算收口 | 已完成 |
 | [M141-01](archive/M141-01-bookend-atlas.md) | 卷首 / 尾声拆解：逐章导航、原生模块、九板块关联与总表 | 已完成 |
 | [M140-02](archive/M140-02-atlas-overview-map.md) | 九板块总图：4×2 板块 + 6 基石基座 + 卷首/尾声门 + 右栏详情 | 已完成 |

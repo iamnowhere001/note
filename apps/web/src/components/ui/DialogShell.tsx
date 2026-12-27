@@ -26,7 +26,7 @@ export function DialogShell({ title, subtitle, onClose, children, panelClassName
 
   return createPortal(
     <div
-      className={`overlay${overlayClassName ? ` ${overlayClassName}` : ''}`}
+      className={`overlay dialog-overlay${overlayClassName ? ` ${overlayClassName}` : ''}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}

@@ -58,7 +58,7 @@
 | `#/note/<id>` | 卡片 | 文档内引用/嵌入跳转沿用，既有路由全部不变 |
 
 - `router.ts` 的 `Route` 增加 `docsKbId / docsDocId / docsHeading`（均可空），`parseHash` 在 `/docs` 前缀内解析；`NavKey` 增加 `'docs'`；`viewKeyOf` 返回 `docs:<kbId>:<docId>` 保证切换文档重置滚动；非法/未知 id 不静默回首页，由视图给「文档不存在 / 已删除」态。
-- `lazyViews.ts` 新增懒加载 `DocsView`；`App.tsx` 对 `docs` 路由使用宽版主区（参考现有 `map` 的 `max-w-[1180px]` 写法，改为 `max-w-[1360px]`）并保留全局 `TopBar`（移动端菜单、搜索触发器、同步状态不丢）。
+- `lazyViews.ts` 新增懒加载 `DocsView`；`AppViewport.tsx` 对 `docs` 路由的 `<main>` 标 `data-width="tools"`（版心取 `--col-tools`：1360 / ≥1680 1520 / ≥2080 1640；知识库工作区另标 `docs-kb` 取 `--col-kb`）并保留全局 `TopBar`（移动端菜单、搜索触发器、同步状态不丢）。
 
 ### 1.4 版面骨架与响应式
 
@@ -66,12 +66,12 @@
 
 | 断点 | 版面 |
 |---|---|
-| ≥ 1360px | 三栏：左栏 232px ｜ 整页白纸（`.docs-shell` 宽 1120px）内的正文列 max 760px ＋ 右「大纲」max 224px（列距 40px） |
+| ≥ 1360px | 三栏：左栏 232px ｜ 整页白纸（`.docs-shell` 宽 1120px）内的正文列 max 760px ＋ 右「大纲」max 224px（列距 40px）；≥1680 时工作区 `--col-kb` 放开为 `none`，主区宽度 = 视口宽、白纸铺满整窗（M143-01） |
 | 1024–1359px | 两栏：左栏 232px ｜ 整页白纸内仅正文列 max 760px 居中（大纲收起） |
 | 768–1023px | 单栏：左树收为左侧抽屉（工具条「目录」按钮/面包屑打开）；大纲折叠在文首，可展开 |
 | < 768px（移动） | 单栏：抽屉全高滑入（44px 触控命中 = `--control-touch`、焦点陷阱、Esc 关闭、关闭后焦点归还触发按钮）；编辑工具条横向滚动；**不提供专注模式**（TopBar 已是移动端导航） |
 
-- 正文列不沿用卡片流 760px 白卡形态：知识库工作区（`.docs-kb-page`：左栏 + 知识库首页 / 目录 / 文档）整页是一张铺满窗口的 `--surface` 白纸（M106-02，路由内以 `body:has(.docs-kb-page)::before` 把首屏纸面底纹换成白纸色，`main` 不留底部空档）；文档路由内为 `.docs-shell`（居中的排版外壳，无背景 / 描边 / 圆角 / 阴影）+ `.docs-layout` 三块：顶栏 `.docs-toolbar`（独占一行）→ 左侧 `.docs-col`（图标/标题＋正文或编辑器）＋ 右侧 `.docs-outline`；左栏与正文之间只留一条贯穿整页高度的发丝线（`.docs-kb-page::before`，顶到窗口顶边、底到页面底部）；全局 `TopBar` 在文档路由为空壳且滚动遮罩跟随白纸，粘性偏移统一用 `var(--topbar-h)`。
+- 正文列不沿用卡片流 760px 白卡形态：知识库工作区（`.docs-kb-page`：左栏 + 知识库首页 / 目录 / 文档）整页是一张铺满窗口的 `--surface` 白纸（M106-02，路由内以 `body:has(.docs-kb-page)::before` 把首屏纸面底纹换成白纸色，`main` 不留底部空档；主区版心 `--col-kb` 为 1520px，窗口 ≥1680 时放开为 `none`、主区宽度 = 视口宽，不再在大屏两侧留白边）；文档路由内为 `.docs-shell`（居中的排版外壳，无背景 / 描边 / 圆角 / 阴影）+ `.docs-layout` 三块：顶栏 `.docs-toolbar`（独占一行）→ 左侧 `.docs-col`（图标/标题＋正文或编辑器）＋ 右侧 `.docs-outline`；左栏与正文之间只留一条贯穿整页高度的发丝线（`.docs-kb-page::before`，顶到窗口顶边、底到页面底部）；全局 `TopBar` 在文档路由为空壳且滚动遮罩跟随白纸，粘性偏移统一用 `var(--topbar-h)`。
 - 所有仅悬停出现的操作（树节点「…」、置顶/编辑）在键盘 focus 与触屏常显。
 
 ## 2. 对标语雀：借鉴、改造与明确不照搬

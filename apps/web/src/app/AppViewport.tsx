@@ -86,12 +86,10 @@ export function AppViewport(props: AppViewportProps) {
     isEmpty, trashedCount, onThisDay, onThisDayTotal,
   } = derived;
   const { pinned, timeline, groups } = home.list;
-  const mainWidth = kbChrome ? 'max-w-[1520px]' : base.view === 'docs' || base.view === 'learn' ? 'max-w-[1360px]' : base.view === 'map' ? 'max-w-[1180px]' : 'max-w-[760px]';
-  const mainPadding = kbChrome ? 'md:pl-4 md:pr-8' : 'md:px-8';
-  // M106-02：知识库工作区是一张铺满视口的整纸，主列不再留底部暖底空档，纸面直接到底
-  const mainBottom = kbChrome ? 'pb-0' : 'pb-28';
+  // M143-01：主列版心与留白统一由 styles/layout-responsive.css 的 .app-main + tokens.css 版心令牌接管（按桌面宽度分档）
+  const mainWidth = kbChrome ? 'docs-kb' : base.view === 'stats' ? 'stats' : base.view === 'map' ? 'map' : base.view === 'docs' || base.view === 'learn' ? 'tools' : 'reading';
   return (
-    <main className={`mx-auto w-full ${mainWidth} flex-1 px-4 ${mainBottom} ${mainPadding}`}>
+    <main data-width={mainWidth} className="app-main mx-auto w-full flex-1">
       <Suspense fallback={<p className="empty-state" role="status">{COPY.pageLoading}</p>}><div key={viewKey} className="view-in">
         {base.view === 'all' && (
           <HomeView

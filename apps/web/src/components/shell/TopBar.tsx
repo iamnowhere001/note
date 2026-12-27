@@ -89,7 +89,8 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
     };
   }, []);
   const dot = syncError && showError ? 'bg-[var(--danger)]' : statusText === COPY.syncDone ? 'bg-[var(--accent)]' : 'bg-[var(--ink-muted)] opacity-60';
-  const width = wide ? 'max-w-[1080px]' : 'max-w-[760px]';
+  // M143-01：顶栏内宽 / 左右留白跟随版心令牌与桌面分档（styles/layout-responsive.css）
+  const width = wide ? 'topbar-inner is-wide' : 'topbar-inner';
   const hasCrumbs = !!crumbs && crumbs.length > 0;
   const mod = modifierKeyLabel(typeof navigator === 'undefined' ? '' : navigator.platform);
   return (
@@ -98,7 +99,7 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
       data-tauri-drag-region
       className={`topbar sticky top-0${scrolled ? ' is-scrolled' : ''}`}
     >
-      <div data-tauri-drag-region className={`mx-auto flex w-full ${width} items-center justify-between gap-3 px-4 py-2.5 md:px-8 md:pt-6 md:pb-0`}>
+      <div data-tauri-drag-region className={`${width} flex items-center justify-between gap-3 py-2.5 md:pt-6 md:pb-0`}>
         <div className="flex min-w-0 items-center gap-1 md:hidden">
           {!hideMenu && (
             <button type="button" onClick={onOpenSidebar} aria-label={COPY.navOpen} className="icon-btn -ml-2">
@@ -155,7 +156,7 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
         )}
       </div>
       {!minimal && syncError && showError && (
-        <div className={`mx-auto w-full ${width} px-4 md:px-8`}>
+        <div className="notice-banner">
           <div className="mt-2 rounded-[10px] border border-[var(--danger)]/45 bg-[var(--surface)] px-3.5 py-2 text-[12px] text-[var(--danger)] shadow-[var(--shadow-xs)]">
             {syncError}
           </div>

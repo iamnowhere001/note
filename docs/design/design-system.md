@@ -84,17 +84,18 @@
 
 | 区域 | 规范 |
 |---|---|
-| 主内容列 | `max-w-[760px]`，左右内边距 16（移动）/ 32（`md`）；地图视图 `max-w-[1180px]` |
-| 侧栏 | 桌面 252px 固定，移动端为 268px 抽屉；`--z-drawer` 层级 |
-| 顶栏 | 随主列 760px（宽屏 1080px） |
+| 主内容列 | `max-width` 走 `tokens.css` 版心令牌（M143-01）：阅读 / 统计 / 地图 / 思维工具·知识库总览 / 知识库工作区分别取 `--col-reading`（760 / ≥1680 840 / ≥2080 880）、`--col-stats`（760 / 920 / 1000）、`--col-map`（1180 / 1380 / 1500）、`--col-tools`（1360 / 1520 / 1640）、`--col-kb`（1520；≥1680 `none` 白纸铺满窗口）；`<main data-width>` 选档，`.app-main` 负责对齐与 `padding-bottom: 7rem`；左右内边距 16（移动）/ 24（紧凑 768–1100）/ 32（其余桌面） |
+| 侧栏 | 桌面 `--sidebar-w`：默认 252、紧凑（768–1100）232、大屏 ≥1680 为 272、≥2080 为 288；移动端为 268px 抽屉（`--sidebar-drawer-w`）；`--z-drawer` 层级 |
+| 顶栏 | `.topbar-inner` 与 `.notice-banner` 随所在阅读列取 `--col-reading`（思维工具加宽 `.is-wide` 取 `--col-tools`），左右内边距同主列 `--main-gutter` |
+| 弹窗 | 通用 `.dialog-overlay` 顶部留白 `clamp(1rem, 8vh, 3rem)`、遮罩可纵向滚；通用 `.dialog-panel` 限高 `100%` 内滚，矮视口（1024×665 / 720×520）底部操作滚动可达；`.tag-sort-panel`（82vh + 列表内滚）与 `.related-dialog` 自带内滚不套用 |
 | 设置弹窗 | `min(1000px, 100%)` × `min(760px, 100vh - 48px)`，左栏 216px；`<1024` 单列 |
-| 断点 | 767px（移动）、1023px（设置收栏）、1240px（地图双栏） |
+| 断点 | 767px（移动）、1023px（设置收栏）、1240px（地图双栏）；版心分档 768（紧凑起）/ 1101（默认）/ 1680（大屏一档）/ 2080（大屏二档），覆盖写在 `tokens.css` 尾部，规则在 `styles/layout-responsive.css` |
 | 触屏 | `@media (max-width: 767px), (pointer: coarse)`：按钮、图标按钮、输入、下拉、侧栏工具至少 44px（`--control-touch`） |
 | 页面节奏 | 页头 `padding: 34px 0 14px`；日签分组 `padding-top: 18px`；列表项间距 10；卡片内边距 18–22 |
 
 ## 6. 样式分层与文件地图
 
-- **首屏（计入 15KB CSS 预算）**：`styles.css` → `tokens` → `base` → `foundation` → `sidebar` → `composer` → `rich` → `cards` → `touch` → `overlays` → `utilities` → `desktop`。
+- **首屏（计入 15KB CSS 预算）**：`styles.css` → `tokens` → `base` → `foundation` → `sidebar` → `composer` → `rich` → `cards` → `touch` → `overlays` → `layout-responsive`（桌面版心 / 顶栏 / 侧栏宽度 / 弹窗兜底，必须在 `utilities` 前以压过属性工具类）→ `utilities` → `desktop`。
 - **懒加载（不计入首屏）**：
   - `views.css`（每周/统计/回收站/每日回顾）、`stats.css`（含 `.panel-pad`）、`learn.css`、`map.css`、`map-layout.css`（地图总览版式，排在 `page.css` 之后）、`walk.css`、`conflicts.css`（`?inline` 注入）、`settings.css`（`?inline`）、`lightbox.css`（`?inline`）；
   - `page.css`（页面头部、`.eyebrow`、`.topic-title-icon`、`.select-wrap/.field-select`、`.history-*`、`.animate-in`；回看五页共用 `.paper-sheet` / `.paper-empty` / 区块标题 / 圆标 / 紧凑分段 / 触屏 44px / 统计目录遮罩，须排在各模块 CSS 之后）——所有用到页头/下拉的懒加载视图显式 import；
