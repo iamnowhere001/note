@@ -40,6 +40,14 @@
     max-width: var(--col-tools);
   }
 
+  /* 极简顶栏在桌面端没有可见内容（页题与搜索由页面自带），滚动时不需要纸色遮罩，
+     否则顶部会出现一条没有内容的浅色带；移动端仍保留菜单按钮下方的遮罩 */
+  @media (min-width: 48rem) {
+    .topbar.is-minimal::before {
+      opacity: 0;
+    }
+  }
+
   /* ---------- 侧栏：桌面宽度走令牌（252 / 紧凑 232 / 大屏 272·288），移动端抽屉保持 268 ---------- */
   .sidebar {
     width: var(--sidebar-drawer-w);

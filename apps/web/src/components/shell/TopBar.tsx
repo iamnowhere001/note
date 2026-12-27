@@ -97,7 +97,7 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
     <header
       ref={headerRef}
       data-tauri-drag-region
-      className={`topbar sticky top-0${scrolled ? ' is-scrolled' : ''}`}
+      className={`topbar sticky top-0${minimal ? ' is-minimal' : ''}${scrolled ? ' is-scrolled' : ''}`}
     >
       <div data-tauri-drag-region className={`${width} flex items-center justify-between gap-3 py-2.5 md:pt-6 md:pb-0`}>
         <div className="flex min-w-0 items-center gap-1 md:hidden">
