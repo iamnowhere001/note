@@ -45,7 +45,7 @@ import {
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 
 const REPO_URL = 'https://github.com/iamnowhere001/note';
-const README_URL = `${REPO_URL}/blob/main/README.md`;
+const SITE_URL = 'https://note-site-13x.pages.dev/';
 /** 更新说明默认折叠展示的条数 */
 const NOTES_PREVIEW_COUNT = 3;
 
@@ -88,7 +88,6 @@ interface Props {
   desktop: boolean;
   /** 当前运行环境：网页版才展示下载客户端引导 */
   platform: SettingsPlatform;
-  onOpenChangelog: () => void;
 }
 
 function DesktopUpdateRow({ autoCheck }: { autoCheck: boolean }) {
@@ -237,7 +236,7 @@ function DesktopUpdateRow({ autoCheck }: { autoCheck: boolean }) {
   );
 }
 
-export function SettingsAbout({ desktop, platform, onOpenChangelog }: Props) {
+export function SettingsAbout({ desktop, platform }: Props) {
   const mobile = isMobileClient();
   const web = isWebPlatform(platform);
   const canCheckMobile = !desktop && mobile;
@@ -332,13 +331,8 @@ export function SettingsAbout({ desktop, platform, onOpenChangelog }: Props) {
       )}
 
       <SettingsGroup label={COPY.aboutLinksGroup}>
-        <SettingsRow title={COPY.aboutChangelogTitle} desc={COPY.aboutChangelogDesc}>
-          <button type="button" className="btn btn-line btn-sm" onClick={onOpenChangelog}>
-            {COPY.aboutChangelogOpen}
-          </button>
-        </SettingsRow>
-        <SettingsRow title={COPY.aboutGuideTitle} desc={COPY.aboutGuideDesc}>
-          <a className="btn btn-line btn-sm" href={README_URL} target="_blank" rel="noreferrer">
+        <SettingsRow title={COPY.aboutSiteTitle} desc={COPY.aboutSiteDesc}>
+          <a className="btn btn-line btn-sm" href={SITE_URL} target="_blank" rel="noreferrer">
             {COPY.aboutOpen}
           </a>
         </SettingsRow>

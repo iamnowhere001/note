@@ -187,7 +187,6 @@ export function SettingsLlmPlayground({ notes = [], now = Date.now() }: Props) {
                 >
                   {pg.busy ? <IconSync size={14} className="sync-spin" /> : null}
                   {pg.busy ? LG.playRunning : LG.playRun}
-                  {!pg.busy ? <span className="kbd">⌘↵</span> : null}
                 </button>
               </div>
 

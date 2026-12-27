@@ -5,6 +5,11 @@ html[data-platform='macos'] .sidebar {
   padding-top: 46px;
 }
 
+/* 交通灯留白已占住侧栏顶部，滚动容器内不再叠加 20px 上留白 */
+html[data-platform='macos'] .side-scroll {
+  padding-top: 0;
+}
+
 .macos-drag-strip {
   position: fixed;
   top: 0;
@@ -111,8 +116,8 @@ html[data-window='capture'] body {
     }
 
     .sidebar {
-      padding-top: calc(1.25rem + env(safe-area-inset-top, 0px));
-      padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 
     .overlay {

@@ -183,7 +183,7 @@ export function SettingsView({
             )}
             {active === 'changelog' && <SettingsChangelog />}
             {active === 'about' && (
-              <SettingsAbout desktop={desktop} platform={platform} onOpenChangelog={() => setSection('changelog')} />
+              <SettingsAbout desktop={desktop} platform={platform} />
             )}
           </div>
         </section>
