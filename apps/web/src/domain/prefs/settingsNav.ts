@@ -1,4 +1,4 @@
-/** 设置页分类导航（纯函数）：按运行环境与登录态收敛可见分类，并在当前分类失效时回退 */
+/** 设置页分类导航（纯函数）：分类分组常量，并在当前分类失效时回退 */
 export type SettingsSection =
   | 'general'
   | 'smart'
@@ -21,6 +21,10 @@ export interface SettingsNavOptions {
   loggedIn: boolean;
 }
 
+/**
+ * 当前 Web / 桌面、本地 / 已登录都显示同一套 4 组 10 区（设置按内容分支表达环境差异，不隐藏分类）。
+ * `_opts` 保留给调用方与测试显式表达环境，不在本函数过滤；`settingsNav.test.ts` 锁定各环境一致。
+ */
 export function visibleSettingsSections(_opts: SettingsNavOptions): SettingsNavGroup[] {
   // 偏好（通用，含每日回顾 / 智能 / 快捷键）→ 同步与隐私 → 数据 → 更多（更新日志 / 关于）
   const groups: SettingsNavGroup[] = [
