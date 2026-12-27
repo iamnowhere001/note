@@ -147,6 +147,7 @@ async function createKnowledgeBaseDoc(page) {
 
 async function renderOg(browser, heroPath) {
   const heroBase64 = readFileSync(heroPath).toString('base64');
+  const logoBase64 = readFileSync(join(root, 'docs/design/logo/note-logo-horizontal.svg')).toString('base64');
   const html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><style>
     *{box-sizing:border-box}body{margin:0;width:1200px;height:630px;background:#FAF8F3;color:#241F19;
       font-family:'Songti SC','Noto Serif SC',Georgia,serif;overflow:hidden;position:relative}
@@ -157,9 +158,8 @@ async function renderOg(browser, heroPath) {
     .copy{width:650px}.eyebrow{font:500 12px/1 'SF Mono',Menlo,monospace;letter-spacing:.2em;color:#756D61;margin-bottom:44px}
     h1{margin:0;font-size:66px;line-height:1.2;font-weight:600;letter-spacing:-.02em}
     p{margin:30px 0 0;font:400 19px/1.8 'PingFang SC',sans-serif;color:#655D53;max-width:560px}
-    .brand{margin-top:58px;display:flex;align-items:center;gap:16px;font:400 14px/1 'PingFang SC',sans-serif;color:#756D61}
-    .brand b{font:700 31px/1 Georgia,serif;color:#241F19;letter-spacing:-1px}
-    .brand i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#C98A3A;margin-left:3px}
+    .brand{margin-top:52px;display:flex;align-items:center;gap:14px;font:400 14px/1 'PingFang SC',sans-serif;color:#756D61}
+    .brand img{height:38px;width:auto;display:block}
     .shot{position:absolute;right:-36px;top:116px;width:500px;height:400px;border-radius:18px;overflow:hidden;
       background:#FDFCF9;border:1px solid rgba(36,31,25,.12);box-shadow:0 28px 64px rgba(36,31,25,.16)}
     .shot img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
@@ -172,7 +172,7 @@ async function renderOg(browser, heroPath) {
     <div class="copy"><div class="eyebrow">本地优先 · 你自己的云 · 可选 AI</div>
       <h1>一张安静的纸，<br>装得下你所有的想法。</h1>
       <p>note 是卡片笔记，也是知识库。数据先落在本机；多设备同步，放进你自己的 Cloudflare。</p>
-      <div class="brand"><b>note<i></i></b><span>本地优先的卡片笔记与知识库</span></div>
+      <div class="brand"><img src="data:image/svg+xml;base64,${logoBase64}" alt=""><span>本地优先的卡片笔记与知识库</span></div>
     </div>
     <div class="stamp"><small>12 月</small><b>27</b><span>今天</span></div>
     <div class="shot"><img src="data:image/png;base64,${heroBase64}" alt=""></div>

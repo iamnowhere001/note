@@ -28,11 +28,14 @@ describe('PWA 清单、离线壳与分享目标', () => {
     expect(pngSize(join(WEB_ROOT, 'public/icons/apple-touch-icon.png'))).toEqual({ width: 180, height: 180 });
   });
 
-  it('index.html 引用 manifest 与 Apple 主屏元信息', () => {
+  it('index.html 引用 manifest、SVG/PNG 图标与 Apple 主屏元信息', () => {
     const html = readFileSync(join(WEB_ROOT, 'index.html'), 'utf8');
     expect(html).toContain('rel="manifest" href="/manifest.webmanifest"');
+    expect(html).toContain('rel="icon" type="image/svg+xml" href="/icons/favicon.svg"');
+    expect(html).toContain('rel="icon" type="image/png" href="/icons/icon-192.png"');
     expect(html).toContain('rel="apple-touch-icon" href="/icons/apple-touch-icon.png"');
     expect(html).toContain('name="apple-mobile-web-app-capable"');
+    expect(readFileSync(join(WEB_ROOT, 'public/icons/favicon.svg'), 'utf8')).toContain('aria-label="note 应用图标"');
   });
 
   it('service worker 提供安装预缓存、离线导航回退与构建版本占位', () => {

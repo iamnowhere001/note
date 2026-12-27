@@ -1,21 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="96 126 320 260" width="320" height="260" role="img" aria-label="note 标识（深色底）">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="112 94 296 320" width="296" height="320" role="img" aria-label="note 标识（深色底）">
   <defs>
-    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFDF8"/>
-      <stop offset="1" stop-color="#F1EADD"/>
+    <linearGradient id="paper" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#FFFEFB"/>
+      <stop offset="0.6" stop-color="#FBF6EC"/>
+      <stop offset="1" stop-color="#EFE7D8"/>
     </linearGradient>
-    <linearGradient id="gold" x1="328" y1="136" x2="406" y2="214" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#F4CF8B"/>
-      <stop offset="1" stop-color="#D0913F"/>
-    </linearGradient>
-    <linearGradient id="dot" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#EFBE70"/>
+    <linearGradient id="fold" x1="300" y1="106" x2="396" y2="202" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F8D99C"/>
+      <stop offset="0.5" stop-color="#E7B468"/>
       <stop offset="1" stop-color="#C98A3A"/>
     </linearGradient>
+    <linearGradient id="dot" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#F7D489"/>
+      <stop offset="0.55" stop-color="#E6B566"/>
+      <stop offset="1" stop-color="#C98832"/>
+    </linearGradient>
+    <filter id="foldShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="-2" dy="2" stdDeviation="3" flood-color="#5A3A12" flood-opacity="0.32"/>
+    </filter>
   </defs>
-  <path d="M150 136 H328 L406 214 V332 A44 44 0 0 1 362 376 H150 A44 44 0 0 1 106 332 V180 A44 44 0 0 1 150 136 Z" fill="url(#paper)"/>
-  <path d="M328 136 L406 214 H342 Q328 214 328 200 Z" fill="url(#gold)"/>
-  <rect x="158" y="228" width="142" height="22" rx="11" fill="#241F19"/>
-  <rect x="158" y="268" width="98" height="22" rx="11" fill="#241F19"/>
-  <circle cx="338" cy="322" r="23" fill="url(#dot)"/>
+
+  <!-- 纸页（浅色底带发丝描边） -->
+  <path d="M170 106 H300 L396 202 V356 A46 46 0 0 1 350 402 H170 A46 46 0 0 1 124 356 V152 A46 46 0 0 1 170 106 Z" fill="url(#paper)"/>
+
+  <!-- 金色折角 -->
+  <path d="M300 106 L396 202 H340 Q300 202 300 162 Z" fill="url(#fold)" filter="url(#foldShadow)"/>
+
+  <!-- 墨色字线 -->
+    <rect x="168" y="226" width="168" height="30" rx="15" fill="#241F19"/>
+    <rect x="168" y="280" width="104" height="30" rx="15" fill="#241F19"/>
+
+  <!-- 琥珀金句点 -->
+  <circle cx="344" cy="348" r="34" fill="url(#dot)"/>
 </svg>

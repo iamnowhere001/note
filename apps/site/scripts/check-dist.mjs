@@ -16,7 +16,7 @@ const notes = [];
 const fail = (message) => errors.push(message);
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)}KB`;
 
-const required = ['index.html', '404.html', 'favicon.svg', 'og.png', 'robots.txt', 'sitemap.xml', '_headers'];
+const required = ['index.html', '404.html', 'favicon.svg', 'apple-touch-icon.png', 'og.png', 'robots.txt', 'sitemap.xml', '_headers'];
 for (const file of required) {
   if (!existsSync(join(dist, file))) fail(`缺少 dist/${file}`);
 }

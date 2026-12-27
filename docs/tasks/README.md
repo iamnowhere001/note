@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M124-01](archive/M124-01-brand-logo-refresh.md) | 应用标志焕新：墨玉底大纸页（金折角 + 金句点），适配 Web PWA / 桌面端 icns·ico·托盘 / 官网字标·favicon·og | 已完成 |
 | [M123-01](archive/M123-01-empty-state-recovery.md) | 空态出口与搜索零结果恢复：搜索零结果给放宽 / 写一张 / 清空，回顾 / 周回顾 / 漫步空态给「去写一条」或「看全部」，触屏关搜索显示「关闭」 | 已完成 |
 | [M122-01](archive/M122-01-readme-github-homepage.md) | GitHub 项目主页 README 改版：官网入口置顶、五个时刻真实截图、守住发版重写结构 | 已完成 |
 | [M121-01](archive/M121-01-site-motion-polish.md) | 官网动效与交互细节打磨：首屏成组落位、纸面指针微倾、滚动揭示、索引金线与当前导航、FAQ/路线图/移动菜单细节 | 已完成 |
