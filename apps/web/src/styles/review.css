@@ -1,0 +1,537 @@
+/* 每日回顾（M14-01 / 每日回顾改版）：懒加载视图样式，不进首屏 CSS 预算。颜色只用 tokens 变量，浅/深主题自动适配。 */
+@layer components {
+  /* ---------- 每日回顾（M14-01）：一次一张的回顾舞台 · 「一叠旧笺」牌堆 ---------- */
+  .review-stage {
+    touch-action: pan-y;
+  }
+
+  .review-card.is-next {
+    animation: review-in-next 240ms var(--ease);
+  }
+
+  .review-card.is-prev {
+    animation: review-in-prev 240ms var(--ease);
+  }
+
+  @keyframes review-in-next {
+    from {
+      opacity: 0;
+      transform: translateX(1.75rem) rotate(0.6deg);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes review-in-prev {
+    from {
+      opacity: 0;
+      transform: translateX(-1.75rem) rotate(-0.6deg);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .review-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.875rem;
+    padding: 0 0.25rem;
+  }
+
+  .review-progress {
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+  }
+
+  .review-progress > span {
+    margin: 0 0.125rem;
+    font-weight: 400;
+    color: var(--accent);
+    opacity: 0.55;
+  }
+
+  .review-dots {
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+  }
+
+  .review-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.375rem;
+    height: 1.875rem;
+    padding: 0;
+    border-radius: var(--radius-pill);
+  }
+
+  .review-dot::before {
+    content: '';
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: var(--radius-pill);
+    background: var(--line);
+    transition:
+      width var(--dur-base) var(--ease),
+      background-color var(--dur-fast) ease;
+  }
+
+  .review-dot.is-seen::before {
+    background: var(--accent);
+    opacity: 0.38;
+  }
+
+  .review-dot.is-current::before {
+    width: 1.25rem;
+    background: var(--accent);
+  }
+
+  .review-dot:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 0;
+  }
+
+  /* 牌堆：当前这一张下面压着今天还没翻的几张纸边；翻到最后一张时纸边收尽 */
+  .review-deck {
+    position: relative;
+  }
+
+  .review-deck-sheet {
+    position: relative;
+    z-index: 0;
+  }
+
+  .review-deck-sheet::before,
+  .review-deck-sheet::after {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-panel);
+    background: var(--surface-2);
+    box-shadow: var(--shadow-xs);
+    pointer-events: none;
+    opacity: 0;
+    transition:
+      opacity var(--dur-base) var(--ease),
+      transform var(--dur-base) var(--ease);
+  }
+
+  .review-deck-sheet::before {
+    inset: 0.75rem 0.75rem -0.4375rem;
+    transform: rotate(-0.6deg);
+  }
+
+  .review-deck-sheet::after {
+    inset: 1.125rem 1.25rem -0.875rem;
+    transform: rotate(0.9deg);
+  }
+
+  .review-deck:not([data-stack='0']) .review-deck-sheet::before {
+    opacity: 1;
+  }
+
+  .review-deck[data-stack='2'] .review-deck-sheet::after {
+    opacity: 0.8;
+  }
+
+  /* 左右圆形翻页钮：平时隐身，鼠标靠近牌堆或键盘聚焦时才浮现 */
+  .review-nav {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--ink-muted-strong);
+    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--sheen);
+    cursor: pointer;
+    opacity: 0;
+    transition:
+      opacity var(--dur-base) var(--ease),
+      transform var(--dur-base) var(--ease),
+      background-color var(--dur-fast) ease,
+      border-color var(--dur-fast) ease,
+      color var(--dur-fast) ease,
+      box-shadow var(--dur-fast) ease;
+  }
+
+  .review-nav-prev {
+    left: -1.375rem;
+    transform: translate(-0.375rem, -50%);
+  }
+
+  .review-nav-next {
+    right: -1.375rem;
+    border-color: transparent;
+    background: var(--ink);
+    color: var(--bg);
+    box-shadow: var(--shadow-sm), inset 0 1px 0 color-mix(in srgb, var(--bg) 10%, transparent);
+    transform: translate(0.375rem, -50%);
+  }
+
+  .review-deck:hover .review-nav,
+  .review-nav:focus-visible {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+
+  .review-deck:hover .review-nav:disabled {
+    opacity: 0.28;
+    box-shadow: none;
+  }
+
+  .review-nav-prev:hover:not(:disabled) {
+    border-color: var(--accent-ring);
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: var(--shadow-hover), inset 0 1px 0 var(--sheen);
+  }
+
+  .review-nav-next:hover {
+    background: color-mix(in srgb, var(--ink) 88%, var(--bg));
+    box-shadow: var(--shadow-hover), inset 0 1px 0 color-mix(in srgb, var(--bg) 10%, transparent);
+  }
+
+  .review-deck:hover .review-nav:active,
+  .review-nav:active:focus-visible {
+    transform: translate(0, -50%) scale(0.95);
+  }
+
+  .review-nav:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
+
+  .review-nav:disabled {
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .review-card {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 17rem;
+    padding: 1.875rem 2.25rem 1.375rem;
+  }
+
+  .review-card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.375rem 1rem;
+  }
+
+  .review-age {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.625rem;
+  }
+
+  .review-age-main {
+    font-family: var(--font-display);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+  }
+
+  .review-age-date,
+  .review-chars {
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    color: var(--ink-muted);
+  }
+
+  .review-body {
+    flex: 1;
+    margin-top: 1.125rem;
+    font-family: var(--reading-font);
+    font-size: calc(var(--reading-size) + 1px);
+    line-height: 1.95;
+    letter-spacing: 0.015em;
+    color: var(--ink);
+    text-wrap: pretty;
+  }
+
+  .review-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 1.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line-hair);
+  }
+
+  /* 回顾卡下方的按需批注入口（ADR-0033 · M55-02）：收起只占一行小字，展开为页边朱批 */
+  .review-annot {
+    margin: 0.75rem 0.25rem 0;
+  }
+
+  /* 写一句回应（ADR-0039）：默认收起，避免打断「一次一张」的阅读 */
+  .review-old-question {
+    margin: 0.75rem 0.25rem 0;
+    color: var(--ink-muted);
+    font-size: 0.78rem;
+    line-height: 1.6;
+  }
+
+  .review-old-question-text {
+    color: var(--ink);
+  }
+
+  .review-reply {
+    margin: 0.75rem 0.25rem 0;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+  }
+
+  .review-reply-input {
+    display: block;
+    width: 100%;
+    min-height: 3.5rem;
+    padding: 0.5rem 0.625rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 0.84rem;
+    line-height: 1.7;
+    resize: vertical;
+  }
+
+  .review-reply-input::placeholder {
+    color: var(--ink-muted);
+  }
+
+  .review-reply-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .review-done-reply {
+    max-width: 26.25rem;
+    margin: 1.375rem auto 0;
+    text-align: left;
+  }
+
+  .review-done-reply-title {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+    text-align: center;
+  }
+
+  .review-done-reply-actions {
+    display: flex;
+    justify-content: center;
+    margin-top: 0.5rem;
+  }
+
+  .review-done-reply-done {
+    margin: 0;
+    font-size: 0.78rem;
+    letter-spacing: 0.03em;
+    color: var(--ink-muted);
+    text-align: center;
+  }
+
+  /* 看完后的完成页 */
+  .review-done {
+    margin-top: 0.625rem;
+    padding: 2.875rem 2rem 2.125rem;
+    text-align: center;
+    animation: note-in 280ms var(--ease);
+  }
+
+  .review-done-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    margin-bottom: 1rem;
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .review-done-title {
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--ink);
+  }
+
+  .review-done-summary {
+    margin-top: 0.625rem;
+    font-size: 0.8125rem;
+    line-height: 1.8;
+    letter-spacing: 0.03em;
+    color: var(--ink-muted);
+  }
+
+  .review-done-tags {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.375rem;
+    margin-top: 1rem;
+  }
+
+  .review-done-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.625rem;
+    margin-top: 1.625rem;
+  }
+
+  .review-done-next {
+    margin-top: 1.125rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+  }
+
+  /* 触屏（无悬停）：左右翻页钮常显 */
+  @media (hover: none), (pointer: coarse) {
+    .review-nav {
+      opacity: 1;
+      transform: translate(0, -50%);
+    }
+
+    .review-nav:disabled,
+    .review-deck:hover .review-nav:disabled {
+      opacity: 0;
+    }
+  }
+
+  @media (max-width: 47.9375rem) {
+    .review-deck {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1.125rem 0.75rem;
+    }
+
+    .review-deck-sheet {
+      flex: 1 0 100%;
+    }
+
+    .review-nav,
+    .review-deck:hover .review-nav,
+    .review-nav:focus-visible {
+      position: static;
+      opacity: 1;
+      transform: none;
+    }
+
+    .review-nav-prev {
+      order: 2;
+    }
+
+    .review-nav-next {
+      order: 3;
+      margin-left: auto;
+    }
+
+    .review-nav:disabled {
+      display: none;
+    }
+
+    .review-nav:active,
+    .review-nav:active:focus-visible {
+      transform: scale(0.95);
+    }
+
+    .review-card {
+      min-height: 15.625rem;
+      padding: 1.375rem 1.25rem 1rem;
+      border-radius: var(--radius-panel);
+    }
+
+    .review-card-head {
+      gap: 0.25rem 0.75rem;
+    }
+
+    .review-age {
+      gap: 0.25rem 0.5rem;
+    }
+
+    .review-age-main {
+      font-size: 1rem;
+    }
+
+    .review-age-date,
+    .review-chars {
+      font-size: 0.7rem;
+    }
+
+    .review-body {
+      margin-top: 0.75rem;
+      font-size: var(--reading-size);
+      line-height: 1.88;
+    }
+
+    .review-card-foot {
+      margin-top: 1.125rem;
+    }
+
+    .review-done {
+      padding: 2.25rem 1.25rem 1.625rem;
+    }
+
+    .review-done-title {
+      font-size: 1.25rem;
+    }
+  }
+
+  @media (max-width: 47.9375rem), (pointer: coarse) {
+    .review-dot {
+      width: 1.75rem;
+      height: 2.5rem;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .review-card.is-next,
+  .review-card.is-prev,
+  .review-done {
+    animation: none;
+  }
+
+  .review-nav,
+  .review-deck-sheet::before,
+  .review-deck-sheet::after {
+    transition: none;
+  }
+}

@@ -34,6 +34,7 @@ import { RECALL_KICKERS } from '../design/viewLazyCopy.ts';
 import type { NoteActions } from '../types.ts';
 import '../styles/views.css';
 import '../styles/page.css';
+import '../styles/review.css';
 
 interface Props extends NoteActions {
   notes: NoteView[];
@@ -165,18 +166,6 @@ export function ReviewView({ notes, now, userKey, onLocate, onWrite, onCreate, .
     }
     scrollToStage();
   }, [chosen.length, currentId, index, markSeen, scrollToStage]);
-
-  /** 跳过：只记一条跳过事件，不写已回顾日期、不点「今日已回顾」、不影响节律 */
-  const skip = useCallback(() => {
-    if (chosen.length === 0) return;
-    if (currentId !== null) appendRecallEvent(makeRecallEvent('review_skip', now, { noteId: currentId }));
-    if (index >= chosen.length - 1) setFinished(true);
-    else {
-      setDirection('next');
-      setIndex(index + 1);
-    }
-    scrollToStage();
-  }, [chosen.length, currentId, index, now, scrollToStage]);
 
   /** 写一句回应：落成带原卡 @提及 的新笔记，并记为已看过 + 回应 */
   const reply = useCallback(
@@ -381,7 +370,6 @@ export function ReviewView({ notes, now, userKey, onLocate, onWrite, onCreate, .
             direction={direction}
             onPrev={goPrev}
             onNext={goNext}
-            onSkip={skip}
             onReply={reply}
             oldQuestion={currentQuestion?.text ?? null}
             onJump={jump}

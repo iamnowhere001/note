@@ -5,7 +5,7 @@ import { formatFullDate, splitCardTags, type NoteView } from '../../domain/notes
 import { richVisibleLength } from '../../domain/rich/richText.ts';
 import { AttachmentGrid } from '../notes/AttachmentGrid.tsx';
 import { AnnotationEntry } from './AnnotationEntry.tsx';
-import { IconArrowRight } from '../icons/Icon.tsx';
+import { IconArrowLeft, IconArrowRight, IconCheck } from '../icons/Icon.tsx';
 import { RichContent } from '../rich/RichContent.tsx';
 
 export type ReviewDirection = 'next' | 'prev' | 'none';
@@ -18,8 +18,6 @@ interface Props {
   direction: ReviewDirection;
   onPrev: () => void;
   onNext: () => void;
-  /** 跳过这张：不计入已回顾，也不记入节律 */
-  onSkip: () => void;
   /** 写一句回应：由上层落成带 @ 提及的新笔记并记为已回顾 */
   onReply: (text: string) => void;
   /** 这张卡上一条还没回应的旧问句（R8 问句台账；关总开关时上层只给卡内问句） */
@@ -47,7 +45,6 @@ export function ReviewStage({
   direction,
   onPrev,
   onNext,
-  onSkip,
   onReply,
   oldQuestion,
   onJump,
@@ -61,6 +58,9 @@ export function ReviewStage({
   const { body, tags } = splitCardTags(note.content);
   const ageDays = reviewAgeDays(note.createdAt, now);
   const trimmedReply = replyText.trim();
+  const isLast = index === total - 1;
+  /** 牌堆：当前卡下面还压着几张（最多露两层纸边），翻到最后一张时露出消失 */
+  const stack = Math.min(2, total - index - 1);
 
   // 翻到另一张时收起未提交的回应草稿，避免把对上一张的回应写给下一张
   useEffect(() => {
@@ -170,11 +170,11 @@ export function ReviewStage({
     >
       <div className="review-bar">
         <span className="review-progress tabular" role="status" aria-live="polite" aria-label={reviewProgressLabel(index, total)}>
-          {index + 1}
+          {String(index + 1).padStart(2, '0')}
           <span aria-hidden="true"> / </span>
-          {total}
+          {String(total).padStart(2, '0')}
         </span>
-        <div className="flex items-center gap-0.5">
+        <div className="review-dots">
           {Array.from({ length: total }, (_, i) => (
             <button
               key={i}
@@ -188,53 +188,78 @@ export function ReviewStage({
         </div>
       </div>
 
-      <article
-        key={note.id}
-        ref={cardRef}
-        className={`paper-sheet review-card${direction === 'none' ? ' animate-in' : ` is-${direction}`}`}
-      >
-        <header className="review-card-head">
-          <div className="review-age">
-            <span className="review-age-main">{reviewAgeText(ageDays)}</span>
-            <time className="review-age-date tabular" dateTime={new Date(note.createdAt).toISOString()}>
-              {formatFullDate(note.createdAt)}
-            </time>
-          </div>
-          <span className="review-chars tabular">{reviewCharsLabel(richVisibleLength(note.content))}</span>
-        </header>
+      <div className="review-deck" data-stack={stack}>
+        <button
+          type="button"
+          className="review-nav review-nav-prev"
+          aria-label={COPY.reviewPrev}
+          title={COPY.reviewPrev}
+          onClick={onPrev}
+          disabled={index === 0}
+        >
+          <IconArrowLeft size={18} />
+        </button>
 
-        {tags.length > 0 && (
-          <div className="memo-tags">
-            {tags.map((t) => (
-              <button key={t.key} type="button" className="tag-inline" title={tagLinkTitle(t.name)} onClick={() => onTag(t.name)}>
-                {t.text}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {body.length > 0 && (
-          <div className="review-body memo-content">
-            <RichContent content={body} />
-          </div>
-        )}
-        {note.attachmentIds.length > 0 && <AttachmentGrid ids={note.attachmentIds} />}
-
-        <footer className="review-card-foot">
-          <button type="button" className="btn btn-text btn-sm -ml-2" onClick={() => onLocate(note.id)}>
-            {COPY.reviewLocate}
-            <IconArrowRight size={13} />
-          </button>
-          <button
-            type="button"
-            className="btn btn-text btn-sm -mr-2"
-            aria-expanded={replyOpen}
-            onClick={() => setReplyOpen((open) => !open)}
+        <div className="review-deck-sheet">
+          <article
+            key={note.id}
+            ref={cardRef}
+            className={`paper-sheet review-card${direction === 'none' ? ' animate-in' : ` is-${direction}`}`}
           >
-            {replyOpen ? COPY.reviewReplyCancel : COPY.reviewReply}
-          </button>
-        </footer>
-      </article>
+            <header className="review-card-head">
+              <div className="review-age">
+                <span className="review-age-main">{reviewAgeText(ageDays)}</span>
+                <time className="review-age-date tabular" dateTime={new Date(note.createdAt).toISOString()}>
+                  {formatFullDate(note.createdAt)}
+                </time>
+              </div>
+              <span className="review-chars tabular">{reviewCharsLabel(richVisibleLength(note.content))}</span>
+            </header>
+
+            {tags.length > 0 && (
+              <div className="memo-tags">
+                {tags.map((t) => (
+                  <button key={t.key} type="button" className="tag-inline" title={tagLinkTitle(t.name)} onClick={() => onTag(t.name)}>
+                    {t.text}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {body.length > 0 && (
+              <div className="review-body memo-content">
+                <RichContent content={body} />
+              </div>
+            )}
+            {note.attachmentIds.length > 0 && <AttachmentGrid ids={note.attachmentIds} />}
+
+            <footer className="review-card-foot">
+              <button type="button" className="btn btn-text btn-sm -ml-2" onClick={() => onLocate(note.id)}>
+                {COPY.reviewLocate}
+                <IconArrowRight size={13} />
+              </button>
+              <button
+                type="button"
+                className="btn btn-text btn-sm -mr-2"
+                aria-expanded={replyOpen}
+                onClick={() => setReplyOpen((open) => !open)}
+              >
+                {replyOpen ? COPY.reviewReplyCancel : COPY.reviewReply}
+              </button>
+            </footer>
+          </article>
+        </div>
+
+        <button
+          type="button"
+          className="review-nav review-nav-next"
+          aria-label={isLast ? COPY.reviewFinish : COPY.reviewNext}
+          title={isLast ? COPY.reviewFinish : COPY.reviewNext}
+          onClick={onNext}
+        >
+          {isLast ? <IconCheck size={18} /> : <IconArrowRight size={18} />}
+        </button>
+      </div>
 
       {oldQuestion ? (
         <p className="review-old-question">
@@ -283,26 +308,6 @@ export function ReviewStage({
         now={now}
         className="review-annot"
       />
-
-      <div className="review-controls">
-        <button type="button" className="btn btn-line review-prev" onClick={onPrev} disabled={index === 0}>
-          {COPY.reviewPrev}
-        </button>
-        <button type="button" className="btn btn-primary review-next" onClick={onNext}>
-          {index === total - 1 ? COPY.reviewFinish : COPY.reviewNext}
-        </button>
-      </div>
-
-      <button type="button" className="review-skip btn btn-text btn-sm" onClick={onSkip}>
-        {COPY.reviewSkip}
-      </button>
-
-      <p
-        className="review-keys mt-3 text-center text-[11.5px] tracking-[0.08em] text-[var(--ink-muted)]"
-        aria-hidden="true"
-      >
-        <kbd className="kbd">←</kbd> <kbd className="kbd">→</kbd> {COPY.reviewKeysHint}
-      </p>
     </section>
   );
 }
