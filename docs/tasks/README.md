@@ -7,6 +7,12 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M142-01](archive/M142-01-reader-return-e2e.md) | 阅读页脉络回接、首页三栏带与思维工具全链路 E2E / 首屏预算收口 | 已完成 |
+| [M141-01](archive/M141-01-bookend-atlas.md) | 卷首 / 尾声拆解：逐章导航、原生模块、九板块关联与总表 | 已完成 |
+| [M140-02](archive/M140-02-atlas-overview-map.md) | 九板块总图：4×2 板块 + 6 基石基座 + 卷首/尾声门 + 右栏详情 | 已完成 |
+| [M140-01](archive/M140-01-section-atlas-layout.md) | 板块脉络页「左图右读」重做：骨架、读法、接线与移动层条 | 已完成 |
+| [M139-02](archive/M139-02-atlas-data-worldview.md) | 01 基本世界观并入统一脉络与九板块双向关系数据 | 已完成 |
+| [M139-01](archive/M139-01-atlas-naming-entry.md) | 思维工具脉络命名与首页入口统一（九板块同一套「板块脉络」入口） | 已完成 |
 | [M137-01](archive/M137-01-ci-gate.md) | CI 门禁归位（rust 平台门控、windows clippy、Linux e2e 稳定子集）+ 桌面壳 cargo clippy/test 进本地 verify | 已完成 |
 | [M137-02](archive/M137-02-release-draft-flow.md) | 发布双阶段 draft-first：草稿 Release → Windows 构建等待 → 双平台核对转正；HEAD CI 门禁、doctor 版本判等与验收 | 已完成 |
 | [M136-01](archive/M136-01-code-review-dedupe.md) | 代码审查：领域共享存储 / JSON 提取 / 周记内核，剪贴板与 AI 状态行组件，多选复用，死代码清理 | 已完成 |

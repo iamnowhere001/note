@@ -1,0 +1,1263 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>思维工具 · 脉络交互设计效果图</title>
+<style>
+  :root {
+    --bg: #faf8f3;
+    --surface: #ffffff;
+    --paper: #fdfcf9;
+    --panel: #f4f0e8;
+    --ink: #241f19;
+    --ink-muted: #756d61;
+    --ink-muted-strong: #655d53;
+    --line: #e8e1d5;
+    --line-soft: rgba(36, 31, 25, .1);
+    --line-hair: rgba(36, 31, 25, .06);
+    --accent: #9c5e12;
+    --accent-hover: #7e4a0c;
+    --accent-soft: #f4e6d0;
+    --accent-wash: rgba(156, 94, 18, .075);
+    --accent-ring: rgba(156, 94, 18, .2);
+    --highlight: #f3d9ae;
+    --radius-chip: 8px;
+    --radius-control: 10px;
+    --radius-card: 14px;
+    --radius-panel: 18px;
+    --shadow-sm: 0 1px 2px rgba(52, 38, 16, .04), 0 6px 18px -10px rgba(52, 38, 16, .14);
+    --shadow-md: 0 2px 4px rgba(52, 38, 16, .05), 0 18px 40px -20px rgba(52, 38, 16, .22);
+    --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", system-ui, sans-serif;
+    --font-display: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", Georgia, serif;
+    --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #ded8cd; color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  button, a { font-family: inherit; }
+  button { cursor: pointer; }
+
+  /* 原型切换栏（不在效果图截图内） */
+  .proto-nav {
+    width: 1440px; margin: 14px auto 10px; display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--ink-muted); padding: 0 4px;
+  }
+  .proto-nav strong { font-family: var(--font-display); font-size: 15px; color: var(--ink); margin-right: 12px; font-weight: 600; }
+  .proto-nav button {
+    border: 1px solid var(--line); background: var(--paper); color: var(--ink-muted);
+    padding: 6px 12px; border-radius: 999px; font-size: 12px;
+  }
+  .proto-nav button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .proto-nav .hint { margin-left: auto; font-size: 12px; opacity: .72; }
+
+  .screen {
+    width: 1440px; height: 900px; background: var(--bg); position: relative; overflow: hidden;
+    margin: 0 auto 26px; color: var(--ink);
+    background-image:
+      radial-gradient(900px 360px at 16% -10%, rgba(255, 255, 255, .9), transparent 70%),
+      radial-gradient(700px 420px at 100% 0%, rgba(244, 230, 208, .35), transparent 72%);
+  }
+  .screen + .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* 通用顶栏 */
+  .appbar {
+    height: 52px; padding: 0 44px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--line-hair); color: var(--ink-muted); font-size: 12.5px;
+  }
+  .appbar-left { display: flex; align-items: center; gap: 10px; }
+  .brand { font-family: var(--font-display); font-weight: 700; font-size: 18px; color: var(--ink); letter-spacing: -.3px; }
+  .brand-mark {
+    width: 24px; height: 24px; border-radius: 7px; background: var(--ink); color: #f8f3e9;
+    display: grid; place-items: center; font-family: var(--font-display); font-size: 14px; font-weight: 700;
+  }
+  .appbar .slash { color: var(--line); }
+  .appbar-left .where { color: var(--ink-muted-strong); }
+  .appbar-right { display: flex; align-items: center; gap: 16px; }
+  .pill-btn {
+    border: 1px solid var(--line); background: var(--paper); color: var(--ink-muted-strong);
+    border-radius: 999px; height: 28px; padding: 0 12px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .page { padding: 16px 44px 22px; }
+
+  /* 通用图标 */
+  .ico { width: 16px; height: 16px; display: inline-block; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .ico-sm { width: 13px; height: 13px; }
+  .ico-lg { width: 18px; height: 18px; }
+
+  /* 色板化 icon badge */
+  .badge {
+    width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none;
+    border: 1px solid rgba(36, 31, 25, .05);
+  }
+  .badge.sm { width: 28px; height: 28px; border-radius: 8px; }
+  .c-wv { background: #f2e5d1; color: #8f5d1d; }
+  .c-growth { background: #e5eee5; color: #3f7356; }
+  .c-decision { background: #e7ebf3; color: #4c6794; }
+  .c-learning { background: #f1ead9; color: #88682c; }
+  .c-money { background: #f3e4dd; color: #a1573c; }
+  .c-society { background: #e8efe8; color: #52745d; }
+  .c-leader { background: #ece7f1; color: #6c5982; }
+  .c-evolution { background: #e2eeef; color: #4c777b; }
+  .c-meta { background: #ecebe5; color: #6b6252; }
+
+  .link-accent { color: var(--accent); text-decoration: none; font-size: 12.5px; display: inline-flex; align-items: center; gap: 4px; }
+  .link-accent:hover { color: var(--accent-hover); }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .muted { color: var(--ink-muted); }
+  .muted-strong { color: var(--ink-muted-strong); }
+
+  /* ============ 01 首页 ============ */
+  .home-head { display: flex; align-items: flex-end; justify-content: space-between; margin: 2px 0 14px; }
+  .home-head h1 { font-family: var(--font-display); font-size: 40px; line-height: 1.1; margin: 0 0 8px; letter-spacing: .01em; font-weight: 700; }
+  .home-head p { margin: 0; font-size: 13.5px; color: var(--ink-muted); }
+  .home-stats { display: flex; gap: 16px; font-size: 12.5px; color: var(--ink-muted); align-items: center; padding-bottom: 4px; }
+  .home-stats b { color: var(--ink); font-weight: 600; }
+
+  .continue-bar {
+    height: 50px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-card);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 16px 0 14px; box-shadow: var(--shadow-sm);
+  }
+  .continue-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .continue-tag {
+    font-size: 11px; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 3px 9px; letter-spacing: .04em;
+  }
+  .continue-title { font-size: 13px; color: var(--ink); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .continue-title .sep { color: var(--line); }
+  .continue-title .muted { font-weight: 400; }
+  .continue-go { font-size: 12.5px; color: var(--accent); display: inline-flex; align-items: center; gap: 4px; }
+
+  .band { display: grid; grid-template-columns: 1fr 1.34fr 1fr; gap: 14px; margin-top: 14px; }
+  .band-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 14px 18px;
+    min-height: 120px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden;
+  }
+  .band-card .kicker { font-size: 11px; letter-spacing: .05em; color: var(--ink-muted); margin-bottom: 5px; }
+  .band-card h3 { font-family: var(--font-display); font-size: 18px; margin: 0 0 5px; font-weight: 700; line-height: 1.3; }
+  .band-card p { margin: 0; font-size: 12px; line-height: 1.6; color: var(--ink-muted); }
+  .band-card .foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 12px; }
+  .band-card.center {
+    border-color: var(--accent-ring); background: linear-gradient(135deg, #fffdf8 0%, #fbf6ec 100%);
+    display: grid; grid-template-columns: 1fr 176px; align-items: center; padding: 14px 16px 14px 20px; box-shadow: 0 6px 24px -18px rgba(156, 94, 18, .45);
+  }
+  .band-card.center h3 { font-size: 21px; margin-bottom: 3px; }
+  .band-card.center .kicker { color: var(--accent); }
+  .band-card.center .desc { font-size: 12px; color: var(--ink-muted); line-height: 1.55; }
+  .band-card.center .foot { justify-content: flex-start; gap: 14px; }
+  .mini-map { width: 176px; height: 92px; }
+
+  .section-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+  .sec-card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 13px 14px 11px;
+    height: 126px; display: flex; flex-direction: column; justify-content: space-between; position: relative;
+    transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease; cursor: pointer;
+  }
+  .sec-card:hover, .sec-card.on { border-color: var(--accent-ring); box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+  .sec-card.on { background: linear-gradient(180deg, #fffdf9 0%, #fbf7ef 100%); }
+  .sec-top { display: flex; align-items: center; gap: 10px; }
+  .sec-top .ordinal { font-size: 11px; color: var(--ink-muted); font-family: var(--font-mono); margin-bottom: 1px; }
+  .sec-top h4 { font-family: var(--font-display); font-size: 18px; margin: 0; font-weight: 700; line-height: 1.2; }
+  .sec-chev { margin-left: auto; color: #a59a8b; align-self: flex-start; margin-top: 4px; }
+  .sec-card p { margin: 6px 0 0; font-size: 12px; line-height: 1.55; color: var(--ink-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .sec-foot { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--ink-muted); padding-top: 2px; }
+  .sec-foot .go { color: var(--accent); font-size: 12px; opacity: .86; transition: opacity 120ms ease; }
+  .sec-card:hover .go, .sec-card.on .go { opacity: 1; }
+  .sec-chev { transform: rotate(180deg); }
+  .progress-dots { display: inline-flex; gap: 3px; vertical-align: -1px; margin-left: 4px; }
+  .progress-dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--line); display: inline-block; }
+  .progress-dots i.on { background: var(--accent); }
+
+  /* ============ 02 总图 ============ */
+  .crumbs { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--ink-muted); margin-bottom: 10px; }
+  .crumbs .path { display: flex; align-items: center; gap: 7px; }
+  .crumbs a { color: var(--ink-muted); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+  .atlas-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 12px; }
+  .atlas-head h1 { font-family: var(--font-display); font-size: 32px; margin: 0 0 5px; line-height: 1.1; font-weight: 700; }
+  .atlas-head p { margin: 0; font-size: 13px; color: var(--ink-muted); }
+  .atlas-meta { font-size: 12px; color: var(--ink-muted); padding-bottom: 4px; }
+  .atlas-meta b { color: var(--ink); font-weight: 600; }
+
+  .atlas-wrap {
+    height: 702px; background: var(--paper); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow-sm);
+    display: grid; grid-template-columns: minmax(0, 1fr) 324px; overflow: hidden;
+  }
+  .map-stage { position: relative; padding: 20px 24px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+    background-image: radial-gradient(rgba(36, 31, 25, .055) .8px, transparent .8px); background-size: 18px 18px; }
+  .map-stack { width: 920px; height: 652px; position: relative; flex: none; }
+  .map-svg { position: absolute; inset: 0; width: 920px; height: 652px; pointer-events: none; z-index: 1; }
+  .map-svg .edge { fill: none; stroke: rgba(117, 109, 97, .2); stroke-width: 1.1; transition: stroke 180ms ease, opacity 180ms ease, stroke-width 180ms ease; }
+  .map-svg .edge.on { stroke: var(--accent); stroke-width: 1.7; opacity: .88; }
+  .map-svg .edge.tether { stroke: rgba(156, 94, 18, .22); stroke-dasharray: 2 5; }
+  .map-svg .edge.tether.on { stroke: rgba(156, 94, 18, .65); stroke-dasharray: none; }
+
+  .node {
+    position: absolute; z-index: 2; width: 190px; height: 86px; background: var(--paper); border: 1px solid var(--line);
+    border-radius: 13px; padding: 11px 12px 10px; display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 1px 2px rgba(52, 38, 16, .03); transition: opacity 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease, background 160ms ease;
+    text-align: left; color: var(--ink);
+  }
+  .node:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+  .node .n-body { min-width: 0; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .node .n-ord { display: block; font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-muted); line-height: 1; margin-bottom: 5px; }
+  .node .n-name { font-family: var(--font-display); font-size: 17px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+  .node .n-sub { font-size: 10.5px; color: var(--ink-muted); margin-top: 5px; display: flex; align-items: center; gap: 5px; }
+  .node .n-sub i { display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); opacity: .55; }
+  .map-stack.selecting .node:not(.sel):not(.nb) { opacity: .52; }
+  .node.sel { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash), 0 10px 22px -16px rgba(156, 94, 18, .55); transform: translateY(-1px); background: #fffdf8; }
+  .node.nb { opacity: 1; border-color: rgba(156, 94, 18, .35); }
+  .node.sel .n-name { color: var(--accent-hover); }
+
+  .gate {
+    position: absolute; z-index: 3; width: 190px; height: 46px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--paper); box-shadow: 0 1px 2px rgba(52, 38, 16, .04); display: flex; align-items: center; gap: 8px; padding: 0 12px; color: var(--ink-muted-strong);
+    font-size: 11.5px; transition: opacity 160ms ease, border-color 160ms ease, background 160ms ease;
+  }
+  .gate b { font-family: var(--font-display); font-size: 13.5px; color: var(--ink); font-weight: 700; }
+  .gate .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: .7; }
+  .map-stack.selecting .gate { opacity: .55; }
+  .gate.sel { opacity: 1; border-style: solid; border-color: var(--accent); background: var(--accent-wash); }
+  .gate:hover { border-color: var(--accent); }
+
+  .base-band {
+    position: absolute; z-index: 2; left: 44px; top: 414px; width: 832px; height: 152px;
+    background: linear-gradient(180deg, #f7f3eb 0%, #f2ede3 100%); border: 1px solid var(--line); border-radius: 16px;
+    padding: 13px 20px 12px; transition: opacity 160ms ease, border-color 160ms ease;
+  }
+  .base-band.sel { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); }
+  .base-band.dim { opacity: 1; }
+  .base-head { display: flex; align-items: baseline; justify-content: space-between; }
+  .base-head button { all: unset; cursor: pointer; display: flex; align-items: baseline; gap: 8px; }
+  .base-head .b-ord { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+  .base-head .b-name { font-family: var(--font-display); font-size: 18px; font-weight: 700; }
+  .base-head .b-note { font-size: 11px; color: var(--ink-muted); }
+  .stones { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-top: 13px; }
+  .stone {
+    height: 74px; border: 1px solid var(--line); background: rgba(253, 252, 249, .86); border-radius: 11px; padding: 9px 9px 8px;
+    display: flex; flex-direction: column; justify-content: center; align-items: flex-start; transition: opacity 160ms ease, border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+    color: var(--ink); text-align: left;
+  }
+  .stone .s-no { font-family: var(--font-mono); font-size: 10px; color: var(--ink-muted); line-height: 1; margin-bottom: 6px; }
+  .stone .s-name { font-family: var(--font-display); font-size: 15px; font-weight: 700; line-height: 1.15; }
+  .stone .s-role { font-size: 10px; color: var(--ink-muted); margin-top: 4px; white-space: nowrap; }
+  .base-band.selecting .stone:not(.on) { opacity: .5; }
+  .stone.on { border-color: var(--accent); background: #fffdf8; box-shadow: 0 0 0 2px var(--accent-wash); }
+  .stone:hover { border-color: var(--accent); }
+
+  .map-legend { position: absolute; z-index: 3; left: 46px; top: 596px; display: flex; align-items: center; gap: 16px; font-size: 10.5px; color: var(--ink-muted); }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .lg-line { width: 22px; height: 1px; background: rgba(117, 109, 97, .45); }
+  .lg-line.gold { background: var(--accent); height: 1.5px; }
+  .lg-box { width: 16px; height: 9px; border-radius: 2px; background: #efe8dc; border: 1px solid var(--line); }
+
+  .map-side { border-left: 1px solid var(--line); padding: 26px 24px 22px; display: flex; flex-direction: column; background: #fcfaf6; }
+  .side-kicker { font-family: var(--font-mono); font-size: 11px; color: var(--accent); letter-spacing: .02em; margin-bottom: 8px; }
+  .side-title { font-family: var(--font-display); font-size: 27px; font-weight: 700; line-height: 1.15; margin: 0 0 7px; }
+  .side-blurb { font-size: 12.5px; line-height: 1.75; color: var(--ink-muted-strong); margin: 0 0 16px; min-height: 44px; }
+  .side-label { font-size: 10.5px; letter-spacing: .04em; color: var(--ink-muted); margin: 0 0 7px; }
+  .layer-chain { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 15px; }
+  .layer-chip { font-size: 11px; padding: 4px 8px; border-radius: 7px; background: var(--panel); color: var(--ink-muted-strong); border: 1px solid transparent; }
+  .layer-chip i { font-style: normal; color: var(--accent); font-family: var(--font-mono); margin-right: 4px; font-size: 10px; }
+  .side-relations { border-top: 1px solid var(--line-hair); padding-top: 13px; display: grid; gap: 8px; margin-bottom: 14px; }
+  .rel-row { display: flex; align-items: center; gap: 9px; font-size: 12.5px; color: var(--ink-muted-strong); }
+  .rel-row b { color: var(--ink); font-weight: 600; font-family: var(--font-mono); }
+  .rel-ico { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; background: var(--panel); color: var(--ink-muted); flex: none; }
+  .side-progress { display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--ink-muted); margin-bottom: 14px; }
+  .bar { flex: 1; height: 4px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0%; background: var(--accent); border-radius: 99px; }
+  .side-nb { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+  .side-nb button { border: 1px solid var(--line); background: var(--paper); border-radius: 8px; padding: 6px 8px; font-size: 11px; color: var(--ink-muted-strong); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .side-nb button:hover { border-color: var(--accent-ring); color: var(--accent-hover); }
+  .side-cta { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+  .btn-primary {
+    height: 42px; border-radius: 11px; border: 1px solid var(--accent); background: var(--accent); color: #fffaf2;
+    font-size: 13px; letter-spacing: .02em; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 8px 20px -14px rgba(156, 94, 18, .7);
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-quiet {
+    height: 34px; border: 0; background: transparent; color: var(--ink-muted-strong); font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .side-quote { margin-top: 15px; border-top: 1px solid var(--line-hair); padding-top: 12px; font-family: var(--font-display); font-size: 12.5px; line-height: 1.75; color: var(--ink-muted-strong); }
+
+  /* ============ 03 板块脉络 ============ */
+  .sec-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 12px; }
+  .sec-head h1 { font-family: var(--font-display); font-size: 30px; margin: 0 0 5px; line-height: 1.15; font-weight: 700; }
+  .sec-head .lead { margin: 0; font-size: 12.5px; color: var(--ink-muted); max-width: 900px; line-height: 1.6; }
+  .read-count { font-size: 12px; color: var(--ink-muted); padding-bottom: 4px; white-space: nowrap; }
+
+  .spread { display: grid; grid-template-columns: 356px minmax(0, 1fr); gap: 16px; height: 638px; }
+  .map-panel {
+    background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-panel); box-shadow: var(--shadow-sm);
+    padding: 13px 12px 10px; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .tabs { display: flex; align-items: center; gap: 16px; padding: 0 6px 10px; border-bottom: 1px solid var(--line-hair); flex: none; }
+  .tab { all: unset; cursor: pointer; font-size: 12.5px; color: var(--ink-muted); padding-bottom: 7px; margin-bottom: -11px; border-bottom: 1.5px solid transparent; }
+  .tab.on { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
+  .pane { flex: 1; overflow: hidden; padding-top: 10px; position: relative; }
+  .pane.hidden { display: none; }
+  .pane-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; background: linear-gradient(180deg, rgba(253,252,249,0), var(--paper) 78%); pointer-events: none; z-index: 2; }
+  .layer-block { padding: 0 4px; }
+  .layer-head { display: flex; align-items: center; justify-content: space-between; padding: 7px 4px 6px; }
+  .layer-head .lh-name { font-family: var(--font-display); font-size: 13.5px; font-weight: 700; color: var(--ink); letter-spacing: .01em; }
+  .layer-head .lh-name span { font-family: var(--font-mono); font-size: 10px; color: var(--accent); font-weight: 400; margin-right: 5px; }
+  .layer-head .lh-count { font-family: var(--font-mono); font-size: 10px; color: var(--ink-muted); }
+  .nodes-rail { position: relative; padding-left: 12px; margin-left: 3px; }
+  .nodes-rail::before { content: ""; position: absolute; left: 3px; top: 8px; bottom: 8px; width: 1px; background: var(--line); }
+  .talk-row {
+    position: relative; width: 100%; display: flex; align-items: center; gap: 8px; height: 29px; padding: 0 8px 0 10px; border-radius: 8px;
+    border: 1px solid transparent; background: transparent; color: var(--ink-muted-strong); font-size: 12px; text-align: left; transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+  }
+  .talk-row::before { content: ""; position: absolute; left: -12px; top: 50%; width: 8px; height: 1px; background: var(--line); }
+  .talk-row .tno { font-family: var(--font-mono); font-size: 10px; color: #9d9385; width: 22px; flex: none; }
+  .talk-row .tname { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .talk-row .tcheck { width: 12px; height: 12px; color: var(--accent); opacity: 0; }
+  .talk-row.read .tcheck { opacity: .65; }
+  .talk-row:hover { background: rgba(36, 31, 25, .035); color: var(--ink); }
+  .talk-row.sel { background: var(--accent-soft); border-color: var(--accent-ring); color: var(--ink); font-weight: 600; }
+  .talk-row.sel .tno { color: var(--accent); }
+  .talk-row.sel .tcheck { opacity: 1; }
+  .handoff { display: flex; align-items: center; gap: 8px; padding: 5px 4px 5px 18px; font-size: 10.5px; color: var(--ink-muted); line-height: 1.45; }
+  .handoff::before { content: ""; width: 1px; height: 18px; background: var(--line); margin-right: 2px; }
+  .handoff b { font-weight: 500; color: var(--accent); font-size: 11px; }
+  .map-foot { border-top: 1px solid var(--line-hair); padding: 9px 6px 1px; display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--ink-muted); flex: none; }
+  .map-foot button { all: unset; cursor: pointer; color: var(--accent); font-size: 11px; display: inline-flex; gap: 3px; align-items: center; }
+
+  .wiring-pane { padding: 4px 4px 0; }
+  .wire-group { margin-bottom: 13px; }
+  .wire-title { font-size: 10.5px; color: var(--ink-muted); letter-spacing: .04em; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+  .wire-item { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; border-radius: 9px; background: rgba(244, 240, 232, .62); margin-bottom: 5px; font-size: 11px; line-height: 1.5; color: var(--ink-muted-strong); }
+  .wire-item b { font-size: 11.5px; color: var(--ink); font-weight: 600; }
+  .wire-item small { font-size: 10.5px; color: var(--ink-muted); }
+  .pane-wiring .wire-short { display: flex; flex-wrap: wrap; gap: 4px; }
+  .wire-chip { font-size: 10.5px; border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; background: var(--paper); }
+
+  .reading-panel {
+    background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-panel); box-shadow: var(--shadow-sm);
+    padding: 24px 30px 18px; display: flex; flex-direction: column; overflow: hidden; position: relative;
+  }
+  .r-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; }
+  .r-head { display: flex; align-items: center; gap: 11px; }
+  .r-no { font-family: var(--font-mono); font-size: 13px; color: var(--accent); letter-spacing: .02em; }
+  .r-title { font-family: var(--font-display); font-size: 29px; font-weight: 700; line-height: 1; margin: 0; }
+  .r-role { font-size: 10.5px; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-hover); white-space: nowrap; }
+  .r-state { font-size: 11px; color: var(--ink-muted); display: inline-flex; align-items: center; gap: 4px; }
+  .r-state.read { color: var(--accent); }
+  .r-question { font-family: var(--font-display); font-size: 16.5px; color: var(--ink); margin: 0 0 9px; line-height: 1.4; }
+  .r-question span { color: var(--accent); margin-right: 5px; }
+  .r-rule { height: 1px; background: var(--line-hair); margin-bottom: 12px; }
+  .r-oneline { font-size: 15px; font-weight: 600; margin: 0 0 12px; line-height: 1.5; }
+  .r-body p { font-size: 13px; line-height: 1.88; color: var(--ink-muted-strong); margin: 0 0 8px; }
+  .r-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin: 6px 0 11px; }
+  .r-card { border: 1px solid var(--line); background: rgba(250, 247, 240, .75); border-radius: 12px; padding: 10px 12px 9px; }
+  .r-card .rc-head { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; margin-bottom: 5px; }
+  .r-card .rc-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .r-card .rc-dot.red { background: #c7745f; }
+  .r-card .rc-dot.green { background: #6e9570; }
+  .r-card p { margin: 0; font-size: 11.5px; line-height: 1.65; color: var(--ink-muted-strong); }
+  .r-ask { border-top: 1px solid var(--line-hair); padding-top: 9px; font-size: 11.5px; color: var(--ink-muted-strong); line-height: 1.6; }
+  .r-ask b { color: var(--accent); font-weight: 600; margin-right: 6px; }
+  .r-next { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line-hair); display: flex; align-items: baseline; gap: 8px; font-size: 11px; color: var(--ink-muted); line-height: 1.55; }
+  .r-next b { color: var(--accent); font-weight: 600; white-space: nowrap; }
+  .r-next span { flex: 1; }
+  .r-next em { font-style: normal; color: var(--ink-muted-strong); white-space: nowrap; }
+  .r-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding-top: 8px; }
+  .r-open { color: var(--accent); font-size: 12.5px; display: inline-flex; align-items: center; gap: 5px; text-decoration: none; border-bottom: 1px solid var(--accent-ring); padding-bottom: 2px; }
+  .r-nav { display: flex; gap: 12px; color: var(--ink-muted); font-size: 11.5px; }
+  .r-nav span { display: inline-flex; align-items: center; gap: 3px; }
+  .self-check { margin-top: 13px; display: flex; align-items: center; gap: 16px; height: 46px; }
+  .self-check h3 { font-family: var(--font-display); font-size: 18px; margin: 0; white-space: nowrap; font-weight: 700; }
+  .sc-list { display: flex; gap: 8px; flex: 1; overflow: hidden; }
+  .sc-chip { font-size: 11.5px; color: var(--ink-muted-strong); border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 6px 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 290px; }
+  .sc-chip:hover { border-color: var(--accent-ring); color: var(--accent-hover); }
+
+  /* ============ 04 发刊词拆解 ============ */
+  .book-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 14px; }
+  .book-head h1 { font-family: var(--font-display); font-size: 32px; line-height: 1.12; margin: 0 0 6px; font-weight: 700; }
+  .book-head p { margin: 0; font-size: 13px; color: var(--ink-muted); }
+  .book-actions { display: flex; gap: 10px; align-items: center; padding-bottom: 3px; }
+  .book-wrap { display: grid; grid-template-columns: 218px minmax(0, 1fr); gap: 16px; height: 676px; }
+  .toc-panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: 18px 12px 14px; display: flex; flex-direction: column; box-shadow: var(--shadow-sm); }
+  .toc-kicker { font-size: 10.5px; letter-spacing: .06em; color: var(--ink-muted); padding: 0 10px 10px; border-bottom: 1px solid var(--line-hair); margin-bottom: 8px; }
+  .toc-item {
+    display: flex; align-items: flex-start; gap: 9px; padding: 10px 10px 10px 9px; border-radius: 9px; color: var(--ink-muted-strong);
+    font-size: 12px; line-height: 1.5; border: 0; border-left: 2px solid transparent; background: transparent; text-align: left; margin-bottom: 2px; width: 100%;
+  }
+  .toc-item .no { font-family: var(--font-mono); font-size: 10px; color: #9d9385; margin-top: 2px; }
+  .toc-item:hover { background: rgba(36, 31, 25, .035); }
+  .toc-item.on { background: var(--accent-soft); color: var(--ink); border-left-color: var(--accent); font-weight: 600; }
+  .toc-item.on .no { color: var(--accent); }
+  .toc-foot { margin-top: auto; border-top: 1px solid var(--line-hair); padding: 12px 10px 0; font-size: 11.5px; }
+  .toc-foot a { color: var(--accent); text-decoration: none; }
+
+  .book-panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-panel); box-shadow: var(--shadow-sm); padding: 24px 30px 18px; display: flex; flex-direction: column; overflow: hidden; }
+  .bk-kicker { font-size: 11px; letter-spacing: .05em; color: var(--accent); margin-bottom: 7px; }
+  .bk-title { font-family: var(--font-display); font-size: 25px; margin: 0 0 7px; font-weight: 700; line-height: 1.25; }
+  .bk-lead { font-size: 13px; line-height: 1.8; color: var(--ink-muted-strong); margin: 0 0 14px; max-width: 920px; }
+  .four-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+  .four-card { border: 1px solid var(--line); border-radius: 13px; padding: 12px 14px 10px; background: linear-gradient(180deg, #fffdf9 0%, #fbf7f0 100%); position: relative; overflow: hidden; min-height: 151px; }
+  .four-card::after { content: ""; position: absolute; right: -20px; top: -20px; width: 68px; height: 68px; border-radius: 50%; background: var(--accent-wash); }
+  .fc-head { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .fc-head .fc-ico { width: 25px; height: 25px; border-radius: 8px; background: var(--panel); display: grid; place-items: center; color: var(--accent); }
+  .fc-head h4 { font-family: var(--font-display); font-size: 16px; margin: 0; font-weight: 700; }
+  .fc-head .fc-role { font-size: 10.5px; color: var(--accent); margin-left: auto; background: var(--accent-soft); padding: 2px 7px; border-radius: 999px; }
+  .four-card p { font-size: 11.5px; line-height: 1.65; color: var(--ink-muted-strong); margin: 0 0 8px; }
+  .fc-links { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .fc-links span { font-size: 10px; color: var(--ink-muted); }
+  .fc-ask { font-size: 10.5px; color: var(--ink-muted); margin-top: 7px; padding-top: 6px; border-top: 1px dashed var(--line); line-height: 1.5; }
+  .fc-ask b { color: var(--accent); font-weight: 500; margin-right: 3px; }
+  .bk-quote { margin-top: 12px; padding: 11px 14px; border-left: 2px solid var(--accent); background: rgba(244, 230, 208, .28); border-radius: 0 10px 10px 0; }
+  .bk-quote p { margin: 0; font-family: var(--font-display); font-size: 12.5px; line-height: 1.7; color: var(--ink-muted-strong); }
+  .bk-quote small { display: block; margin-top: 4px; font-size: 10px; color: var(--ink-muted); letter-spacing: .03em; }
+  .fc-chip { font-size: 10.5px; padding: 3px 7px; border-radius: 6px; background: var(--panel); color: var(--ink-muted-strong); }
+  .fc-chip.gold { background: var(--accent-soft); color: var(--accent-hover); }
+  .bk-foot { margin-top: auto; border-top: 1px solid var(--line-hair); padding-top: 11px; display: flex; align-items: center; gap: 10px; }
+  .bk-foot .label { font-size: 11px; color: var(--ink-muted); white-space: nowrap; }
+  .bk-chip { font-size: 11px; padding: 5px 9px; border-radius: 7px; border: 1px solid var(--line); background: #fffdf9; color: var(--ink-muted-strong); }
+  .bk-chip:hover { border-color: var(--accent-ring); color: var(--accent-hover); }
+  .bk-foot .more { margin-left: auto; color: var(--accent); font-size: 11.5px; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<nav class="proto-nav" aria-label="原型页面切换">
+  <strong>思维工具 · 交互效果图</strong>
+  <button class="on" data-screen="home">01 首页</button>
+  <button data-screen="atlas">02 九板块总图</button>
+  <button data-screen="section">03 板块脉络</button>
+  <button data-screen="preface">04 发刊词拆解</button>
+  <span class="hint">点击页面内节点 / 标签可切换状态 · 截图不含此栏</span>
+</nav>
+
+<!-- 共用 SVG 图标定义 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-star" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 5.5v13M5.5 12h13M8.2 8.2l7.6 7.6M15.8 8.2l-7.6 7.6"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-growth" viewBox="0 0 24 24"><path d="M12 20V9"/><path d="M12 12.5c0-3 2-5 5-5 0 3-2 5-5 5Z"/><path d="M12 16c0-2-2-4-5-4 0 2 2 4 5 4Z"/></symbol>
+  <symbol id="i-decision" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="18" cy="17" r="2"/><path d="M8 6h4a3 3 0 0 1 3 3v0a3 3 0 0 0 1 2.8M8 18h5a3 3 0 0 0 3-3v0"/></symbol>
+  <symbol id="i-learning" viewBox="0 0 24 24"><path d="M4 5.5c3-1 5-.8 8 .7 3-1.5 5-1.7 8-.7v12.6c-3-1-5-.8-8 .7-3-1.5-5-1.7-8-.7V5.5Z"/><path d="M12 6.2v12.7"/></symbol>
+  <symbol id="i-money" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.2v9.6M9.6 9.5c0-.9.9-1.5 2.4-1.5s2.4.6 2.4 1.5-1 1.4-2.4 1.9-2.4 1-2.4 1.9.9 1.5 2.4 1.5 2.4-.6 2.4-1.5"/></symbol>
+  <symbol id="i-society" viewBox="0 0 24 24"><circle cx="8" cy="9" r="2.3"/><circle cx="16" cy="9" r="2.3"/><path d="M4 18c.2-2.7 1.8-4.2 4-4.2s3.8 1.5 4 4.2M12 18c.2-2.7 1.8-4.2 4-4.2s3.8 1.5 4 4.2"/></symbol>
+  <symbol id="i-leader" viewBox="0 0 24 24"><path d="M6 20V4.5M6 5.5h11l-2.4 3.8L17 13H6"/></symbol>
+  <symbol id="i-evolution" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 0 1 12.7-5.4M17.2 3.8v3.5h-3.5M19.5 12a7.5 7.5 0 0 1-12.7 5.4M6.8 20.2v-3.5h3.5"/></symbol>
+  <symbol id="i-meta" viewBox="0 0 24 24"><path d="M3.5 12s3.3-5.5 8.5-5.5S20.5 12 20.5 12s-3.3 5.5-8.5 5.5S3.5 12 3.5 12Z"/><circle cx="12" cy="12" r="2.4"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 14 6-6 6 6"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.3 4.3L19 6.8"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 4 8 4.2-8 4.2-8-4.2L12 4Z"/><path d="m4 12.2 8 4.2 8-4.2M4 16.2l8 4.2 8-4.2"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m15.3 8.7-2 4.6-4.6 2 2-4.6 4.6-2Z"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M4 6.5 9 4l6 2.5L20 4v13.5L15 20l-6-2.5L4 20V6.5Z"/><path d="M9 4v13.5M15 6.5V20"/></symbol>
+  <symbol id="i-engine" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></symbol>
+  <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M5 20V5.5A1.5 1.5 0 0 1 6.5 4h6A1.5 1.5 0 0 1 14 5.5V20M4 20h11M14 8h2.2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8.5L19 6.5"/><path d="M8 8h3"/></symbol>
+  <symbol id="i-wire" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="7" cy="18" r="2"/><path d="m7.8 6.8 8.4 4.2M16.5 13.3 8 17.2"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M6 4h9l4 4v12H6V4Z"/><path d="M15 4v4h4M9 12h6M9 16h4"/></symbol>
+</svg>
+
+<!-- ======================= 屏幕 01 · 首页 ======================= -->
+<section class="screen active" id="screen-home" aria-label="思维工具首页效果图">
+  <header class="appbar">
+    <div class="appbar-left">
+      <span class="brand-mark">n</span><span class="brand">note</span><span class="slash">/</span><span class="where">思维工具</span>
+    </div>
+    <div class="appbar-right"><span>已读 12 / 99</span><span class="pill-btn">随机一讲 <svg class="ico ico-sm"><use href="#i-arrow"/></svg></span></div>
+  </header>
+
+  <main class="page">
+    <div class="home-head">
+      <div>
+        <h1>思维工具</h1>
+        <p>99 个心智工具，按九个板块排好。</p>
+      </div>
+      <div class="home-stats"><span><b>9</b> 个板块</span><span><b>99</b> 讲</span><span><b>12</b> 讲已读</span></div>
+    </div>
+
+    <div class="continue-bar">
+      <div class="continue-left">
+        <span class="continue-tag">继续阅读</span>
+        <span class="continue-title"><span class="badge sm c-growth" style="width:22px;height:22px;border-radius:6px"><svg class="ico ico-sm"><use href="#i-growth"/></svg></span><b>02 成长战略</b><span class="sep">/</span><span class="muted">009 复利 · 别只靠利率，靠时间和不爆仓</span></span>
+      </div>
+      <span class="continue-go">继续 <svg class="ico ico-sm"><use href="#i-arrow"/></svg></span>
+    </div>
+
+    <div class="band">
+      <button class="band-card" data-goto="preface" style="text-align:left">
+        <div>
+          <div class="kicker">卷首 · 发刊词</div>
+          <h3>现代精英的思维武器库</h3>
+          <p>世界奖赏用对工具的人。先把地图与工具装进生活系统。</p>
+        </div>
+        <div class="foot"><span class="link-accent">看拆解 <svg class="ico ico-sm"><use href="#i-arrow"/></svg></span><span class="muted" style="font-size:11px">总纲 · 4 章</span></div>
+      </button>
+
+      <button class="band-card center" data-goto="atlas" style="text-align:left">
+        <div>
+          <div class="kicker">总图 · 九板块脉络</div>
+          <h3>九板块脉络</h3>
+          <div class="desc">从一条第一性原理，到八个行动域，<br/>最后回到一种人生意义。</div>
+          <div class="foot"><span class="link-accent" style="font-size:12.5px">看总图 <svg class="ico ico-sm"><use href="#i-arrow"/></svg></span><span class="muted" style="font-size:11px">01 托起 02–09 · 16 对互接</span></div>
+        </div>
+        <svg class="mini-map" viewBox="0 0 176 92" aria-hidden="true">
+          <g fill="none" stroke="#c9bda9" stroke-width="1" opacity=".85">
+            <path d="M34 26 C58 26 64 26 88 26 M34 26 C42 44 38 50 38 58 M88 26 C84 44 86 48 86 58 M142 26 C120 42 118 48 120 58"/>
+            <path d="M26 68 H152" stroke="#9c5e12" stroke-opacity=".35" stroke-dasharray="2 4"/>
+          </g>
+          <g fill="#fdfcf9" stroke="#d9cfbf">
+            <circle cx="34" cy="26" r="6"/><circle cx="88" cy="26" r="6"/><circle cx="142" cy="26" r="6"/>
+            <circle cx="38" cy="58" r="5"/><circle cx="86" cy="58" r="5"/><circle cx="120" cy="58" r="5"/><circle cx="152" cy="58" r="5"/>
+          </g>
+          <g fill="#9c5e12"><circle cx="34" cy="26" r="2.6"/><circle cx="88" cy="26" r="2.6"/><circle cx="142" cy="26" r="2.6"/><circle cx="38" cy="58" r="2.2"/><circle cx="86" cy="58" r="2.2"/><circle cx="120" cy="58" r="2.2"/><circle cx="152" cy="58" r="2.2"/></g>
+          <rect x="56" y="76" width="64" height="4" rx="2" fill="#eadfce"/>
+          <text x="88" y="90" text-anchor="middle" font-size="7.5" fill="#9c8b74" font-family="PingFang SC">01 基座 · 6 块基石</text>
+        </svg>
+      </button>
+
+      <button class="band-card" data-goto="preface" style="text-align:left">
+        <div>
+          <div class="kicker">尾声 · 探索和生发</div>
+          <h3>一种人生意义</h3>
+          <p>把意义设为创造新的可能性：探索，然后让它立得住。</p>
+        </div>
+        <div class="foot"><span class="link-accent">看拆解 <svg class="ico ico-sm"><use href="#i-arrow"/></svg></span><span class="muted" style="font-size:11px">出口 · 5 章</span></div>
+      </button>
+    </div>
+
+    <div class="section-grid">
+      <article class="sec-card" data-goto="atlas">
+        <div class="sec-top">
+          <span class="badge c-wv"><svg class="ico ico-lg"><use href="#i-star"/></svg></span>
+          <div><div class="ordinal">01</div><h4>基本世界观</h4></div>
+          <svg class="ico sec-chev"><use href="#i-chev"/></svg>
+        </div>
+        <p>先看清世界的底层设定：叙事、重尾、能动、约束、可能与三个「自我」。</p>
+        <div class="sec-foot"><span>6 个工具 · 已读 1/6</span><span class="go">看脉络 →</span></div>
+      </article>
+
+      <article class="sec-card on" data-goto="section">
+        <div class="sec-top">
+          <span class="badge c-growth"><svg class="ico ico-lg"><use href="#i-growth"/></svg></span>
+          <div><div class="ordinal">02</div><h4>成长战略</h4></div>
+          <svg class="ico sec-chev"><use href="#i-chev"/></svg>
+        </div>
+        <p>把力气用在对的地方：复利、自我决定、探索与利用、场域与共鸣。</p>
+        <div class="sec-foot"><span>15 个工具 · 已读 3/15</span><span class="go">看脉络 →</span></div>
+      </article>
+
+      <article class="sec-card" data-goto="atlas">
+        <div class="sec-top">
+          <span class="badge c-decision"><svg class="ico ico-lg"><use href="#i-decision"/></svg></span>
+          <div><div class="ordinal">03</div><h4>决策判断</h4></div>
+          <svg class="ico sec-chev"><use href="#i-chev"/></svg>
+        </div>
+        <p>在不确定中下注：概率、贝叶斯、非遍历性、凯利公式与 OODA 环。</p>
+        <div class="sec-foot"><span>16 个工具 · 已读 2/16</span><span class="go">看脉络 →</span></div>
+      </article>
+
+      <article class="sec-card" data-goto="atlas">
+        <div class="sec-top">
+          <span class="badge c-learning"><svg class="ico ico-lg"><use href="#i-learning"/></svg></span>
+          <div><div class="ordinal">04</div><h4>学习教育</h4></div>
+          <svg class="ico sec-chev"><use href="#i-chev"/></svg>
+        </div>
+        <p>学习如何发生、学什么、怎样高效地学：从认知负荷到知识迁移。</p>
+        <div class="sec-foot"><span>10 个工具 · 已读 1/10</span><span class="go">看脉络 →</span></div>
+      </article>
+
+      <article class="sec-card" data-goto="atlas">
+        <div class="sec-top">
+          <span class="badge c-money"><svg class="ico ico-lg"><use href="#i-money"/></svg></span>
+          <div><div class="ordinal">05</div><h4>赚钱逻辑</h4></div>
+          <svg class="ico sec-chev"><use href="#i-chev"/></svg>
+        </div>
+        <p>理解价值与杠杆：经济租、阿尔法、平台、机会窗口与商业模式。</p>
+        <div class="sec-foot"><span>10 个工具 · 已读 0/10</span><span class="go">看脉络 →</span></div>
+      </article>
+
+      <article class="sec-card" data-goto="atlas">
+        <div class="sec-top">
+          <span class="badge c-society"><svg class="ico ico-lg"><use href="#i-society"/></svg></span>
+          <div><div class="ordinal">06</div><h4>参与者</h4></div>
+          <svg class="ico sec-chev"><use href="#i-chev"/></svg>
+        </div>
+        <p>看懂社会博弈：地位、礼、激励相容、柠檬市场与公共契约。</p>
+        <div class="sec-foot"><span>14 个工具 · 已读 1/14</span><span class="go">看脉络 →</span></div>
+      </article>
+
+      <article class="sec-card" data-goto="atlas">
+        <div class="sec-top">
+          <span class="badge c-leader"><svg class="ico ico-lg"><use href="#i-leader"/></svg></span>
+          <div><div class="ordinal">07</div><h4>领导者</h4></div>
+          <svg class="ico sec-chev"><use href="#i-chev"/></svg>
+        </div>
+        <p>如何组织协作：叙事权、委托—代理、指挥官意图与制度设计。</p>
+        <div class="sec-foot"><span>10 个工具 · 已读 0/10</span><span class="go">看脉络 →</span></div>
+      </article>
+
+      <article class="sec-card" data-goto="atlas">
+        <div class="sec-top">
+          <span class="badge c-evolution"><svg class="ico ico-lg"><use href="#i-evolution"/></svg></span>
+          <div><div class="ordinal">08</div><h4>演化者</h4></div>
+          <svg class="ico sec-chev"><use href="#i-chev"/></svg>
+        </div>
+        <p>与复杂系统共舞：生成、反馈回路、邻近可能、路径创造与适应性循环。</p>
+        <div class="sec-foot"><span>8 个工具 · 已读 0/8</span><span class="go">看脉络 →</span></div>
+      </article>
+
+      <article class="sec-card" data-goto="atlas">
+        <div class="sec-top">
+          <span class="badge c-meta"><svg class="ico ico-lg"><use href="#i-meta"/></svg></span>
+          <div><div class="ordinal">09</div><h4>高观点</h4></div>
+          <svg class="ico sec-chev"><use href="#i-chev"/></svg>
+        </div>
+        <p>把镜头拉高：目标函数、二阶意愿、副产品、自我约束与立题。</p>
+        <div class="sec-foot"><span>10 个工具 · 已读 1/10</span><span class="go">看脉络 →</span></div>
+      </article>
+    </div>
+  </main>
+</section>
+
+<!-- ======================= 屏幕 02 · 九板块总图 ======================= -->
+<section class="screen" id="screen-atlas" aria-label="九板块总图效果图">
+  <header class="appbar">
+    <div class="appbar-left">
+      <span class="brand-mark">n</span><span class="brand">note</span><span class="slash">/</span><span class="where">思维工具</span>
+    </div>
+    <div class="appbar-right"><span>已读 12 / 99</span><span class="pill-btn"><svg class="ico ico-sm"><use href="#i-note"/></svg> 回到笔记</span></div>
+  </header>
+
+  <main class="page">
+    <div class="crumbs">
+      <div class="path"><a href="javascript:void(0)" data-goto="home"><svg class="ico ico-sm"><use href="#i-back"/></svg> 思维工具</a><span>/</span><span>九板块脉络</span></div>
+      <span>9 个板块 · 99 讲 · 16 对互接</span>
+    </div>
+    <div class="atlas-head">
+      <div>
+        <h1>九板块脉络</h1>
+        <p>从一条第一性原理，到八个行动域，最后回到一种人生意义。</p>
+      </div>
+      <div class="atlas-meta">当前主线：<b>02 成长战略</b> · 已读 3 / 15</div>
+    </div>
+
+    <div class="atlas-wrap">
+      <div class="map-stage">
+        <div class="map-stack selecting" id="mapStack">
+          <svg class="map-svg" id="mapEdges" viewBox="0 0 920 652" aria-hidden="true">
+            <!-- 默认细线（按真实板块互接的示意） -->
+            <g id="edgesBase">
+              <path class="edge" data-a="growth" data-b="decision" d="M139 144 C220 128 272 128 353 144"/>
+              <path class="edge" data-a="growth" data-b="learning" d="M139 144 C250 104 452 104 567 144"/>
+              <path class="edge" data-a="growth" data-b="money" d="M139 144 C360 92 590 96 781 144"/>
+              <path class="edge" data-a="growth" data-b="evolution" d="M139 144 C230 262 430 282 567 270"/>
+              <path class="edge" data-a="decision" data-b="money" d="M353 144 C450 130 610 130 781 144"/>
+              <path class="edge" data-a="decision" data-b="leader" d="M353 144 C372 182 344 214 353 270"/>
+              <path class="edge" data-a="decision" data-b="evolution" d="M353 144 C380 232 470 266 567 270"/>
+              <path class="edge" data-a="decision" data-b="meta" d="M353 144 C470 200 640 242 781 270"/>
+              <path class="edge" data-a="money" data-b="society" d="M781 144 C680 196 250 198 139 270"/>
+              <path class="edge" data-a="society" data-b="leader" d="M139 270 C205 252 286 252 353 270"/>
+              <path class="edge" data-a="society" data-b="evolution" d="M139 270 C250 306 450 306 567 270"/>
+              <path class="edge" data-a="society" data-b="meta" d="M139 270 C330 330 590 330 781 270"/>
+              <path class="edge" data-a="leader" data-b="meta" d="M353 270 C450 290 620 290 781 270"/>
+              <path class="edge" data-a="leader" data-b="evolution" d="M353 270 C400 258 470 258 567 270"/>
+              <path class="edge" data-a="evolution" data-b="meta" d="M567 270 C620 286 700 286 781 270"/>
+              <path class="edge" data-a="learning" data-b="meta" d="M567 144 C650 190 710 230 781 270"/>
+            </g>
+            <!-- 基座托举虚线：选中板块时亮起对应基石 -->
+            <g id="edgesGrounds">
+              <path class="edge tether" data-stone="002" data-sec="growth" d="M139 192 C162 340 214 396 259 466"/>
+              <path class="edge tether" data-stone="003" data-sec="growth" d="M139 192 C190 320 330 390 392 466"/>
+              <path class="edge tether" data-stone="005" data-sec="growth" d="M139 192 C260 340 560 396 658 466"/>
+              <path class="edge tether" data-stone="006" data-sec="growth" d="M139 192 C300 350 700 396 791 466"/>
+              <path class="edge tether" data-stone="001" data-sec="learning" d="M567 192 C500 330 190 390 126 466"/>
+              <path class="edge tether" data-stone="002" data-sec="decision" d="M353 192 C330 340 290 396 259 466"/>
+              <path class="edge tether" data-stone="004" data-sec="decision" d="M353 192 C390 340 460 396 525 466"/>
+              <path class="edge tether" data-stone="005" data-sec="decision" d="M353 192 C430 320 610 390 658 466"/>
+              <path class="edge tether" data-stone="002" data-sec="money" d="M781 192 C650 340 260 396 259 466"/>
+              <path class="edge tether" data-stone="004" data-sec="money" d="M781 192 C680 340 550 396 525 466"/>
+              <path class="edge tether" data-stone="005" data-sec="money" d="M781 192 C730 340 680 396 658 466"/>
+              <path class="edge tether" data-stone="001" data-sec="society" d="M139 318 C150 390 136 420 126 466"/>
+              <path class="edge tether" data-stone="003" data-sec="society" d="M139 318 C220 390 320 410 392 466"/>
+              <path class="edge tether" data-stone="001" data-sec="leader" d="M353 318 C330 390 190 410 126 466"/>
+              <path class="edge tether" data-stone="003" data-sec="leader" d="M353 318 C370 390 380 410 392 466"/>
+              <path class="edge tether" data-stone="004" data-sec="leader" d="M353 318 C410 390 500 400 525 466"/>
+              <path class="edge tether" data-stone="002" data-sec="evolution" d="M567 318 C560 390 310 410 259 466"/>
+              <path class="edge tether" data-stone="004" data-sec="evolution" d="M567 318 C570 390 540 420 525 466"/>
+              <path class="edge tether" data-stone="005" data-sec="evolution" d="M567 318 C600 390 650 400 658 466"/>
+              <path class="edge tether" data-stone="006" data-sec="evolution" d="M567 318 C640 380 760 400 791 466"/>
+              <path class="edge tether" data-stone="001" data-sec="meta" d="M781 318 C700 380 190 420 126 466"/>
+              <path class="edge tether" data-stone="006" data-sec="meta" d="M781 318 C800 380 800 420 791 466"/>
+            </g>
+          </svg>
+
+          <button class="gate" data-gate="preface" style="left:16px;top:16px"><span class="dot"></span><span><b>卷首 · 发刊词</b> · 总纲</span></button>
+          <button class="gate" data-gate="epilogue" style="left:686px;top:584px"><span class="dot"></span><span><b>尾声</b> · 探索和生发</span></button>
+
+          <button class="node sel" data-id="growth" style="left:44px;top:100px">
+            <span class="badge c-growth"><svg class="ico ico-lg"><use href="#i-growth"/></svg></span>
+            <span class="n-body"><span class="n-ord">02</span><span class="n-name">成长战略</span><span class="n-sub"><i></i>15 讲 · 已读 3/15</span></span>
+          </button>
+          <button class="node nb" data-id="decision" style="left:258px;top:100px">
+            <span class="badge c-decision"><svg class="ico ico-lg"><use href="#i-decision"/></svg></span>
+            <span class="n-body"><span class="n-ord">03</span><span class="n-name">决策判断</span><span class="n-sub"><i></i>16 讲 · 已读 2/16</span></span>
+          </button>
+          <button class="node nb" data-id="learning" style="left:472px;top:100px">
+            <span class="badge c-learning"><svg class="ico ico-lg"><use href="#i-learning"/></svg></span>
+            <span class="n-body"><span class="n-ord">04</span><span class="n-name">学习教育</span><span class="n-sub"><i></i>10 讲 · 已读 1/10</span></span>
+          </button>
+          <button class="node nb" data-id="money" style="left:686px;top:100px">
+            <span class="badge c-money"><svg class="ico ico-lg"><use href="#i-money"/></svg></span>
+            <span class="n-body"><span class="n-ord">05</span><span class="n-name">赚钱逻辑</span><span class="n-sub"><i></i>10 讲 · 已读 0/10</span></span>
+          </button>
+
+          <button class="node" data-id="society" style="left:44px;top:226px">
+            <span class="badge c-society"><svg class="ico ico-lg"><use href="#i-society"/></svg></span>
+            <span class="n-body"><span class="n-ord">06</span><span class="n-name">参与者</span><span class="n-sub"><i></i>14 讲 · 已读 1/14</span></span>
+          </button>
+          <button class="node" data-id="leader" style="left:258px;top:226px">
+            <span class="badge c-leader"><svg class="ico ico-lg"><use href="#i-leader"/></svg></span>
+            <span class="n-body"><span class="n-ord">07</span><span class="n-name">领导者</span><span class="n-sub"><i></i>10 讲 · 已读 0/10</span></span>
+          </button>
+          <button class="node nb" data-id="evolution" style="left:472px;top:226px">
+            <span class="badge c-evolution"><svg class="ico ico-lg"><use href="#i-evolution"/></svg></span>
+            <span class="n-body"><span class="n-ord">08</span><span class="n-name">演化者</span><span class="n-sub"><i></i>8 讲 · 已读 0/8</span></span>
+          </button>
+          <button class="node" data-id="meta" style="left:686px;top:226px">
+            <span class="badge c-meta"><svg class="ico ico-lg"><use href="#i-meta"/></svg></span>
+            <span class="n-body"><span class="n-ord">09</span><span class="n-name">高观点</span><span class="n-sub"><i></i>10 讲 · 已读 1/10</span></span>
+          </button>
+
+          <div class="base-band selecting" id="baseBand">
+            <div class="base-head">
+              <button data-id="worldview"><span class="b-ord">01</span><span class="b-name">基本世界观</span><span class="b-note">6 块基石 · 托起 8 个板块</span></button>
+              <span class="b-note">点基石看它托起谁</span>
+            </div>
+            <div class="stones">
+              <button class="stone" data-stone="001"><span class="s-no">001</span><span class="s-name">叙事</span><span class="s-role">世界靠什么组织</span></button>
+              <button class="stone on" data-stone="002"><span class="s-no">002</span><span class="s-name">重尾</span><span class="s-role">回报怎么分布</span></button>
+              <button class="stone on" data-stone="003"><span class="s-no">003</span><span class="s-name">能动</span><span class="s-role">现在是什么时代</span></button>
+              <button class="stone" data-stone="004"><span class="s-no">004</span><span class="s-name">约束</span><span class="s-role">行动的边界</span></button>
+              <button class="stone on" data-stone="005"><span class="s-no">005</span><span class="s-name">可能</span><span class="s-role">未来可以确定吗</span></button>
+              <button class="stone on" data-stone="006"><span class="s-no">006</span><span class="s-name">内核</span><span class="s-role">是谁在看世界</span></button>
+            </div>
+          </div>
+
+          <div class="map-legend">
+            <span class="legend-item"><i class="lg-line"></i>板块互接</span>
+            <span class="legend-item"><i class="lg-line gold"></i>当前关系</span>
+            <span class="legend-item"><i class="lg-box"></i>01 托举 02–09</span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="map-side" id="mapSide">
+        <!-- 由 JS 渲染默认 02 成长战略 -->
+      </aside>
+    </div>
+  </main>
+</section>
+
+<!-- ======================= 屏幕 03 · 板块脉络 ======================= -->
+<section class="screen" id="screen-section" aria-label="板块脉络双栏效果图">
+  <header class="appbar">
+    <div class="appbar-left">
+      <span class="brand-mark">n</span><span class="brand">note</span><span class="slash">/</span><span class="where">思维工具</span>
+    </div>
+    <div class="appbar-right"><span class="pill-btn" data-goto="atlas"><svg class="ico ico-sm"><use href="#i-back"/></svg> 九板块脉络</span></div>
+  </header>
+
+  <main class="page">
+    <div class="crumbs">
+      <div class="path"><a href="javascript:void(0)" data-goto="atlas"><svg class="ico ico-sm"><use href="#i-back"/></svg> 九板块脉络</a><span>/</span><span>02 成长战略 · 板块脉络</span></div>
+      <span class="read-count">已读 3 / 15</span>
+    </div>
+    <div class="sec-head">
+      <div>
+        <h1>成长战略：把力气放在会复利的地方</h1>
+        <p class="lead">这个板块回答的不是「怎么更努力」，而是「力气该往哪儿放」：先修好发动机，再攒会生息的存量，然后挑对游戏与位置——最后，永远给未来留一条探索的路。</p>
+      </div>
+    </div>
+
+    <div class="spread">
+      <aside class="map-panel">
+        <div class="tabs">
+          <button class="tab on" data-tab="skeleton">骨架</button>
+          <button class="tab" data-tab="wiring">接线</button>
+          <span style="margin-left:auto;font-size:10.5px;color:var(--ink-muted);padding-bottom:6px">4 层 · 15 讲</span>
+        </div>
+
+        <div class="pane pane-skeleton" id="paneSkeleton">
+          <div class="layer-block">
+            <div class="layer-head"><span class="lh-name"><span>01</span>第一层 · 动力（引擎）</span><span class="lh-count">3 / 5</span></div>
+            <div class="nodes-rail">
+              <button class="talk-row sel read" data-tool="017"><span class="tno">017</span><span class="tname">安全感</span><svg class="ico ico-sm tcheck"><use href="#i-check"/></svg></button>
+              <button class="talk-row read" data-tool="010"><span class="tno">010</span><span class="tname">自我决定理论</span><svg class="ico ico-sm tcheck"><use href="#i-check"/></svg></button>
+              <button class="talk-row read" data-tool="011"><span class="tno">011</span><span class="tname">自由能原理</span><svg class="ico ico-sm tcheck"><use href="#i-check"/></svg></button>
+              <button class="talk-row" data-tool="015"><span class="tno">015</span><span class="tname">认知解耦</span><svg class="ico ico-sm tcheck"><use href="#i-check"/></svg></button>
+              <button class="talk-row" data-tool="016"><span class="tno">016</span><span class="tname">身份认同</span><svg class="ico ico-sm tcheck"><use href="#i-check"/></svg></button>
+            </div>
+            <div class="handoff"><b>↓</b><span>有电之后，才谈得上把动作变成会被下一次乘上的本钱。</span></div>
+            <div class="layer-head"><span class="lh-name"><span>02</span>第二层 · 积累（存量）</span><span class="lh-count">0 / 5</span></div>
+            <div class="nodes-rail">
+              <button class="talk-row" data-tool="007"><span class="tno">007</span><span class="tname">能耐寻求定理</span><svg class="ico ico-sm tcheck"><use href="#i-check"/></svg></button>
+              <button class="talk-row" data-tool="008"><span class="tno">008</span><span class="tname">供给侧心态</span><svg class="ico ico-sm tcheck"><use href="#i-check"/></svg></button>
+              <button class="talk-row" data-tool="009"><span class="tno">009</span><span class="tname">复利</span><svg class="ico ico-sm tcheck"><use href="#i-check"/></svg></button>
+              <button class="talk-row" data-tool="012"><span class="tno">012</span><span class="tname">主动高认知负荷</span><svg class="ico ico-sm tcheck"><use href="#i-check"/></svg></button>
+              <button class="talk-row" data-tool="013"><span class="tno">013</span><span class="tname">WOOP</span><svg class="ico ico-sm tcheck"><use href="#i-check"/></svg></button>
+            </div>
+            <div class="handoff"><b>↓</b><span>有了存量，还要选对能放大它的场，否则存量只是原地打转。</span></div>
+            <div class="layer-head"><span class="lh-name"><span>03</span>第三层 · 位置（场）</span><span class="lh-count">0 / 4</span></div>
+            <div class="nodes-rail">
+              <button class="talk-row" data-tool="018"><span class="tno">018</span><span class="tname">赛道选择</span><svg class="ico ico-sm tcheck"><use href="#i-check"/></svg></button>
+            </div>
+          </div>
+          <div class="pane-fade"></div>
+        </div>
+
+        <div class="pane pane-wiring hidden" id="paneWiring">
+          <div class="wiring-pane">
+            <div class="wire-group">
+              <div class="wire-title"><svg class="ico ico-sm"><use href="#i-layers"/></svg> 踩 4 块基石</div>
+              <div class="wire-item"><b>002 重尾</b><small>复利、赛道选择、探索与利用，都是去找能做乘法的长板。</small></div>
+              <div class="wire-item"><b>003 能动</b><small>自我决定、身份认同与安全感：先做自己的能动者。</small></div>
+              <div class="wire-item"><b>005 可能</b><small>探索与利用：总得留一块地，去试还没长出来的可能。</small></div>
+              <div class="wire-item"><b>006 内核</b><small>自我决定、自由能原理与认知解耦：从内部换引擎。</small></div>
+            </div>
+            <div class="wire-group">
+              <div class="wire-title"><svg class="ico ico-sm"><use href="#i-wire"/></svg> 板块互接 · 出 4 / 入 4</div>
+              <div class="wire-item"><b>03 决策判断 ↔</b><small>用概率与期望值给探索预算定仓位。</small></div>
+              <div class="wire-item"><b>04 学习教育 ↔</b><small>复利要落到每天的动作，靠刻意练习与自主支持。</small></div>
+              <div class="wire-item"><b>08 演化者 ↔</b><small>探索、反馈与周期，是成长在系统里的另一张脸。</small></div>
+            </div>
+            <div class="wire-group">
+              <div class="wire-title"><svg class="ico ico-sm"><use href="#i-note"/></svg> 卷首 / 尾声</div>
+              <div class="wire-short"><span class="wire-chip">发刊词 · 复利与探索—利用</span><span class="wire-chip">尾声 · 探索生发回路</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="map-foot">
+          <span>踩 4 块基石 · 出 4 · 入 4</span>
+          <button data-tab="wiring">看接线 <svg class="ico ico-sm"><use href="#i-arrow"/></svg></button>
+        </div>
+      </aside>
+
+      <article class="reading-panel" id="readingPanel">
+        <!-- 由 JS 渲染默认 017 -->
+      </article>
+    </div>
+
+    <div class="self-check">
+      <h3>板块自检</h3>
+      <div class="sc-list">
+        <button class="sc-chip" data-tool="017">我此刻的犹豫，是没安全感在拦路，还是这件事真的不值得？</button>
+        <button class="sc-chip" data-tool="010">我现在拼的这件事，有多少是我自己选的？</button>
+        <button class="sc-chip" data-tool="018">我是喜欢这个游戏本身，还是只是舍不得它的奖赏？</button>
+        <span class="muted" style="font-size:11px;white-space:nowrap;align-self:center">点一问 → 回到对应节点</span>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- ======================= 屏幕 04 · 发刊词拆解 ======================= -->
+<section class="screen" id="screen-preface" aria-label="发刊词拆解效果图">
+  <header class="appbar">
+    <div class="appbar-left">
+      <span class="brand-mark">n</span><span class="brand">note</span><span class="slash">/</span><span class="where">思维工具</span>
+    </div>
+    <div class="appbar-right"><span class="pill-btn" data-goto="atlas"><svg class="ico ico-sm"><use href="#i-back"/></svg> 九板块脉络</span></div>
+  </header>
+
+  <main class="page">
+    <div class="crumbs">
+      <div class="path"><a href="javascript:void(0)" data-goto="atlas"><svg class="ico ico-sm"><use href="#i-back"/></svg> 九板块脉络</a><span>/</span><span>卷首 · 发刊词 · 总纲</span></div>
+      <span>原文约 12 分钟 · 拆解 4 章</span>
+    </div>
+    <div class="book-head">
+      <div>
+        <h1>现代精英的思维武器库</h1>
+        <p>先有地图，再谈走路：从一套可操作的生活系统，走向九个行动板块。</p>
+      </div>
+      <div class="book-actions">
+        <span class="pill-btn" style="height:32px;padding:0 13px">读原文 <svg class="ico ico-sm"><use href="#i-arrow"/></svg></span>
+      </div>
+    </div>
+
+    <div class="book-wrap">
+      <aside class="toc-panel">
+        <div class="toc-kicker">发刊词 · 拆解目录</div>
+        <button class="toc-item" data-chapter="1"><span class="no">01</span><span>为什么需要一套工具</span></button>
+        <button class="toc-item on" data-chapter="2"><span class="no">02</span><span>一个可操作的生活系统</span></button>
+        <button class="toc-item" data-chapter="3"><span class="no">03</span><span>九大板块的路线</span></button>
+        <button class="toc-item" data-chapter="4"><span class="no">04</span><span>从小乘到大乘</span></button>
+        <div class="toc-foot"><a href="javascript:void(0)" data-goto="atlas">进入九板块脉络 <svg class="ico ico-sm"><use href="#i-arrow"/></svg></a></div>
+      </aside>
+
+      <article class="book-panel" id="bookPanel">
+        <div class="bk-kicker" id="bkKicker">第 2 章 · 四件套系统</div>
+        <h2 class="bk-title" id="bkTitle">把生活当成一个可操作的系统</h2>
+        <p class="bk-lead" id="bkLead">目标函数是方向，世界模型是地图，反馈回路是引擎，预算带宽是油箱。四样东西合起来，才是一套能自我纠错、持续迭代的生活系统。</p>
+
+        <div class="four-grid">
+          <div class="four-card">
+            <div class="fc-head"><span class="fc-ico"><svg class="ico"><use href="#i-compass"/></svg></span><h4>目标函数</h4><span class="fc-role">指南针</span></div>
+            <p>你到底要把什么最大化。先分清「我想要的」和「值得我要的」，再谈效率。</p>
+            <div class="fc-ask"><b>自检</b>我现在优化的目标，是我真正想要的吗？</div>
+            <div class="fc-links" style="margin-top:8px"><span>接到</span><span class="fc-chip gold">09 高观点</span><span class="fc-chip">03 决策判断</span></div>
+          </div>
+          <div class="four-card">
+            <div class="fc-head"><span class="fc-ico"><svg class="ico"><use href="#i-map"/></svg></span><h4>世界模型</h4><span class="fc-role">地图</span></div>
+            <p>世界如何运行、如何更新。模型不怕粗，怕的是不能纠错。</p>
+            <div class="fc-ask"><b>自检</b>我最近一次改模型，是因为什么证据？</div>
+            <div class="fc-links" style="margin-top:8px"><span>接到</span><span class="fc-chip gold">01 基本世界观</span><span class="fc-chip">04 学习教育</span></div>
+          </div>
+          <div class="four-card">
+            <div class="fc-head"><span class="fc-ico"><svg class="ico"><use href="#i-engine"/></svg></span><h4>反馈回路</h4><span class="fc-role">引擎</span></div>
+            <p>什么在放大你，什么在拉回你。行动之后，要让世界给你回信。</p>
+            <div class="fc-ask"><b>自检</b>我有没有让行动得到真实回音？</div>
+            <div class="fc-links" style="margin-top:8px"><span>接到</span><span class="fc-chip gold">02 成长战略</span><span class="fc-chip">08 演化者</span></div>
+          </div>
+          <div class="four-card">
+            <div class="fc-head"><span class="fc-ico"><svg class="ico"><use href="#i-fuel"/></svg></span><h4>预算带宽</h4><span class="fc-role">油箱</span></div>
+            <p>注意力、时间和精力先花在哪。最稀缺的资源，决定系统的上限。</p>
+            <div class="fc-ask"><b>自检</b>这周最稀缺的注意力，花在了哪儿？</div>
+            <div class="fc-links" style="margin-top:8px"><span>接到</span><span class="fc-chip gold">04 学习教育</span><span class="fc-chip">02 成长战略</span></div>
+          </div>
+        </div>
+
+        <div class="bk-quote">
+          <p>「目标函数、世界模型、反馈回路、预算带宽——四样东西合起来，才是一套能自我迭代的生活系统。」</p>
+          <small>发刊词 · 四件套系统 · 编者拆解</small>
+        </div>
+
+        <div class="bk-foot">
+          <span class="label">这一章接到哪</span>
+          <span class="bk-chip">09 高观点</span>
+          <span class="bk-chip">03 决策判断</span>
+          <span class="bk-chip">01 基本世界观</span>
+          <a class="more" href="javascript:void(0)" data-goto="atlas">进入板块脉络 →</a>
+        </div>
+      </article>
+    </div>
+  </main>
+</section>
+
+<script>
+  // ---------- 原型切换 ----------
+  const screens = document.querySelectorAll('.screen');
+  const navBtns = document.querySelectorAll('.proto-nav [data-screen]');
+  function showScreen(id) {
+    screens.forEach(s => s.classList.toggle('active', s.id === 'screen-' + id));
+    navBtns.forEach(b => b.classList.toggle('on', b.dataset.screen === id));
+    window.scrollTo({ top: 0 });
+  }
+  navBtns.forEach(b => b.addEventListener('click', () => showScreen(b.dataset.screen)));
+  document.querySelectorAll('[data-goto]').forEach(el => el.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation(); showScreen(el.dataset.goto);
+  }));
+
+  // ---------- 总图数据 ----------
+  const sectionData = {
+    worldview: {
+      ord: '01', name: '基本世界观', cls: 'c-wv', count: '6', read: '1 / 6',
+      blurb: '先看清世界的底层设定：叙事、重尾、能动、约束、可能与三个「自我」。',
+      layers: ['一条第一性原理', '四块世界设定', '一个行动者'],
+      kind: 'wv', grounds: 0, out: 8, in: 0,
+      quote: '六块基石不是六句金句，而是后面八个板块都在用的底层设定。',
+      cta: '进入板块脉络 →'
+    },
+    growth: {
+      ord: '02', name: '成长战略', cls: 'c-growth', count: '15', read: '3 / 15',
+      blurb: '把力气用在对的地方：复利、自我决定、探索与利用、场域与共鸣。',
+      layers: ['动力', '积累', '位置', '探索'],
+      kind: 'section', grounds: 4, out: 4, in: 4,
+      quote: '成长不是把力气使大，而是把力气放在能复利的地方。',
+      cta: '进入板块脉络 →'
+    },
+    decision: {
+      ord: '03', name: '决策判断', cls: 'c-decision', count: '16', read: '2 / 16',
+      blurb: '在不确定中下注：概率、贝叶斯、非遍历性、凯利公式与 OODA 环。',
+      layers: ['概率', '下注', '模型', '回路'],
+      kind: 'section', grounds: 3, out: 6, in: 5,
+      quote: '决策不是猜结果，而是在不确定里决定怎么下注。',
+      cta: '进入板块脉络 →'
+    },
+    learning: {
+      ord: '04', name: '学习教育', cls: 'c-learning', count: '10', read: '1 / 10',
+      blurb: '学习如何发生、学什么、怎样高效地学：从认知负荷到知识迁移。',
+      layers: ['进门', '压缩', '练成', '迁移'],
+      kind: 'section', grounds: 3, out: 3, in: 3,
+      quote: '学习不是存知识，而是改自己用来理解世界的模型。',
+      cta: '进入板块脉络 →'
+    },
+    money: {
+      ord: '05', name: '赚钱逻辑', cls: 'c-money', count: '10', read: '0 / 10',
+      blurb: '理解价值与杠杆：经济租、阿尔法、平台、机会窗口与商业模式。',
+      layers: ['凭什么', '什么时候', '水流', '交给谁'],
+      kind: 'section', grounds: 3, out: 3, in: 3,
+      quote: '赚钱不是追风口，是找到能持续放大的结构。',
+      cta: '进入板块脉络 →'
+    },
+    society: {
+      ord: '06', name: '参与者', cls: 'c-society', count: '14', read: '1 / 14',
+      blurb: '看懂社会博弈：地位、礼、激励相容、柠檬市场与公共契约。',
+      layers: ['人心', '制度', '变形', '破局'],
+      kind: 'section', grounds: 2, out: 4, in: 4,
+      quote: '社会靠合作做大，靠规则做稳，靠意义坚持长期投入。',
+      cta: '进入板块脉络 →'
+    },
+    leader: {
+      ord: '07', name: '领导者', cls: 'c-leader', count: '10', read: '0 / 10',
+      blurb: '如何组织协作：叙事权、委托—代理、指挥官意图与制度设计。',
+      layers: ['权力', '组织', '守正', '成为'],
+      kind: 'section', grounds: 3, out: 4, in: 4,
+      quote: '领导不是替别人做决定，而是设计一个能让判断发生的位置。',
+      cta: '进入板块脉络 →'
+    },
+    evolution: {
+      ord: '08', name: '演化者', cls: 'c-evolution', count: '8', read: '0 / 8',
+      blurb: '与复杂系统共舞：生成、反馈回路、邻近可能、路径创造与适应性循环。',
+      layers: ['长出来', '运转', '转弯'],
+      kind: 'section', grounds: 4, out: 4, in: 3,
+      quote: '别把系统当机器，当有输入、有回路、会自己长的活物。',
+      cta: '进入板块脉络 →'
+    },
+    meta: {
+      ord: '09', name: '高观点', cls: 'c-meta', count: '10', read: '1 / 10',
+      blurb: '把镜头拉高：目标函数、二阶意愿、副产品、自我约束与立题。',
+      layers: ['看对问题', '不被反噬', '自己立题', '什么不变'],
+      kind: 'section', grounds: 2, out: 4, in: 4,
+      quote: '把镜头拉高，不是为了俯视别人，是为了看清自己在优化什么。',
+      cta: '进入板块脉络 →'
+    }
+  };
+  const stoneSections = {
+    '001': ['learning', 'society', 'leader', 'meta'],
+    '002': ['growth', 'decision', 'money', 'evolution'],
+    '003': ['growth', 'learning', 'society', 'leader'],
+    '004': ['decision', 'money', 'leader', 'evolution'],
+    '005': ['growth', 'decision', 'money', 'evolution'],
+    '006': ['growth', 'learning', 'evolution', 'meta']
+  };
+  const sectionStones = { worldview: ['001','002','003','004','005','006'] };
+  Object.entries(stoneSections).forEach(([s, secs]) => secs.forEach(sec => { (sectionStones[sec] ||= []).push(s); }));
+  const peers = {};
+  document.querySelectorAll('#edgesBase .edge').forEach(e => {
+    const { a, b } = e.dataset; (peers[a] ||= new Set()).add(b); (peers[b] ||= new Set()).add(a);
+  });
+
+  const mapStack = document.getElementById('mapStack');
+  const mapSide = document.getElementById('mapSide');
+  const baseBand = document.getElementById('baseBand');
+
+  function renderSide(id) {
+    const d = sectionData[id];
+    if (!d) return;
+    if (d.kind === 'wv') {
+      mapSide.innerHTML = `
+        <div class="side-kicker">${d.ord} · 地基</div>
+        <h2 class="side-title">基本世界观</h2>
+        <p class="side-blurb">${d.blurb}</p>
+        <div class="side-label">板块脉络 · 3 层</div>
+        <div class="layer-chain">${d.layers.map((l,i)=>`<span class="layer-chip"><i>0${i+1}</i>${l}</span>`).join('')}</div>
+        <div class="side-relations">
+          <div class="rel-row"><span class="rel-ico"><svg class="ico ico-sm"><use href="#i-layers"/></svg></span>托起 <b>8</b> 个板块</div>
+          <div class="rel-row"><span class="rel-ico"><svg class="ico ico-sm"><use href="#i-wire"/></svg></span><b>6</b> 块基石 · 24 条托举</div>
+        </div>
+        <div class="side-progress"><span>已读 ${d.read}</span><span class="bar"><i style="width:17%"></i></span></div>
+        <div class="side-cta"><button class="btn-primary" data-goto="section">${d.cta}</button><button class="btn-quiet">继续下一讲 <svg class="ico ico-sm"><use href="#i-arrow"/></svg></button></div>
+        <div class="side-quote">${d.quote}</div>`;
+    } else {
+      const pct = Math.round((parseInt(d.read) / parseInt(d.count)) * 100);
+      mapSide.innerHTML = `
+        <div class="side-kicker">${d.ord} · 板块</div>
+        <h2 class="side-title">${d.name}</h2>
+        <p class="side-blurb">${d.blurb}</p>
+        <div class="side-label">板块脉络 · ${d.layers.length} 层</div>
+        <div class="layer-chain">${d.layers.map((l,i)=>`<span class="layer-chip"><i>0${i+1}</i>${l}</span>`).join('')}</div>
+        <div class="side-relations">
+          <div class="rel-row"><span class="rel-ico"><svg class="ico ico-sm"><use href="#i-layers"/></svg></span>踩 <b>${d.grounds}</b> 块基石</div>
+          <div class="rel-row"><span class="rel-ico"><svg class="ico ico-sm"><use href="#i-wire"/></svg></span>通向 <b>${d.out}</b> 个板块</div>
+          <div class="rel-row"><span class="rel-ico"><svg class="ico ico-sm"><use href="#i-evolution"/></svg></span>被 <b>${d.in}</b> 个板块提到</div>
+        </div>
+        <div class="side-progress"><span>已读 ${d.read}</span><span class="bar"><i style="width:${pct}%"></i></span></div>
+        <div class="side-label">主要接线</div>
+        <div class="side-nb">${[...(peers[id] || [])].slice(0, 4).map(pid => `<button data-peer="${pid}">${sectionData[pid].ord} ${sectionData[pid].name} →</button>`).join('')}</div>
+        <div class="side-cta"><button class="btn-primary" data-goto="section">${d.cta}</button><button class="btn-quiet">继续下一讲 <svg class="ico ico-sm"><use href="#i-arrow"/></svg></button></div>
+        <div class="side-quote">${d.quote}</div>`;
+    }
+    mapSide.querySelectorAll('[data-goto]').forEach(el => el.addEventListener('click', (e) => {
+      e.preventDefault(); showScreen(el.dataset.goto);
+    }));
+    mapSide.querySelectorAll('[data-peer]').forEach(el => el.addEventListener('click', () => selectMap(el.dataset.peer)));
+  }
+
+  function selectMap(id, stone) {
+    const isWv = id === 'worldview';
+    const connected = new Set();
+    if (isWv) {
+      Object.keys(sectionData).forEach(k => { if (k !== 'worldview') connected.add(k); });
+    } else if (!stone) {
+      (peers[id] || new Set()).forEach(p => connected.add(p));
+    } else {
+      (stoneSections[stone] || []).forEach(s => connected.add(s));
+    }
+    const connectedStones = new Set(isWv ? [] : (stone ? [stone] : (sectionStones[id] || [])));
+    const connectedPeers = new Set(isWv ? [] : (stone ? [] : [...(peers[id] || [])]));
+
+    mapStack.classList.add('selecting');
+    document.querySelectorAll('#mapStack .node').forEach(n => {
+      const nid = n.dataset.id;
+      const sel = !isWv && !stone && nid === id;
+      const nb = !isWv && !stone && connectedPeers.has(nid);
+      n.classList.toggle('sel', sel); n.classList.toggle('nb', nb);
+    });
+    baseBand.classList.toggle('sel', isWv && !stone);
+    baseBand.classList.toggle('dim', !isWv && !stone);
+    baseBand.classList.toggle('selecting', true);
+    document.querySelectorAll('.stone').forEach(st => {
+      st.classList.toggle('on', connectedStones.has(st.dataset.stone));
+    });
+    document.querySelectorAll('#edgesBase .edge').forEach(e => {
+      const on = !isWv && !stone && (e.dataset.a === id || e.dataset.b === id);
+      e.classList.toggle('on', on);
+      e.style.opacity = isWv || stone ? .22 : '';
+    });
+    document.querySelectorAll('#edgesGrounds .edge').forEach(e => {
+      const on = (!isWv && !stone && e.dataset.sec === id) || (stone && e.dataset.stone === stone) || (isWv && !stone);
+      e.classList.toggle('on', on);
+      e.style.opacity = (!isWv && !stone && e.dataset.sec !== id) || (stone && e.dataset.stone !== stone) ? .18 : '';
+    });
+    document.querySelectorAll('.gate').forEach(g => g.classList.remove('sel'));
+    renderSide(id);
+  }
+
+  document.querySelectorAll('#mapStack .node').forEach(n => n.addEventListener('click', () => selectMap(n.dataset.id)));
+  baseBand.querySelector('[data-id="worldview"]').addEventListener('click', (e) => { e.stopPropagation(); selectMap('worldview'); });
+  document.querySelectorAll('.stone').forEach(st => st.addEventListener('click', (e) => { e.stopPropagation(); selectMap('worldview', st.dataset.stone); }));
+  document.querySelectorAll('.gate').forEach(g => g.addEventListener('click', () => {
+    document.querySelectorAll('.gate').forEach(x => x.classList.remove('sel')); g.classList.add('sel');
+    showScreen('preface');
+  }));
+  selectMap('growth');
+
+  // ---------- 板块脉络数据 ----------
+  const talkData = {
+    '017': { role: '情绪底座', layer: '第 1 层 · 动力（引擎）', question: '什么让人敢冒险？', oneLine: '敢闯，是因为知道不会突然塌方。',
+      reading: ['安全感大致等于你内心确信自己处在一个「不会突然塌方」的系统里：环境可预期、资源可控、不会突然遭难，就算出事也有人兜底。', '它不是懦弱：有兜底的人才付得起探索与承担的成本；没有安全感时，人会把大量带宽花在防御上。所以安全感要主动经营——底线资产、可信关系、可退可进的余地。'],
+      misread: '读成「求稳、别冒险」。恰恰相反：安全感是冒险的本钱。', lever: '给自己设一条底线：最坏情况发生时，我的缓冲和退路是什么？', ask: '我此刻的犹豫，是没安全感在拦路，还是这件事真的不值得？', read: true },
+    '010': { role: '动机引擎', layer: '第 1 层 · 动力（引擎）', question: '什么让人一直想干？', oneLine: '内驱不是打鸡血，是自主、胜任、联结。',
+      reading: ['动机质量比动机强度更重要：从外部控制能买来服从，买不到投入。高质量动机不但让人愿意长期动下去，而且动得更健康。', '内驱来自三样基本心理需要：自主（我发起的）、胜任（我做得到、在变强）、联结（这件事把我跟人连在一起）。'],
+      misread: '读成「靠奖励和惩罚就能催人上进」。外在控制越强，内在动机越容易被挤出。', lever: '把手头一件抵触的事改写成「我选择做」，并找出它满足了你哪条需要。', ask: '我现在拼的这件事，有多少是我自己选的？', read: true },
+    '011': { role: '与环境对齐', layer: '第 1 层 · 动力（引擎）', question: '活着是什么状态？', oneLine: '活着就是和环境的双向对齐。',
+      reading: ['自由能原理把「活着」说成持续让自己与环境的预测误差保持可承受：要么改自己，让模型更能适应环境；要么改环境、换环境，让环境更有秩序。', '这不是消极适应，而是双向的：既能更新自己的先验假设（学），也能动手改造外部（做）。'],
+      misread: '读成「忍一忍就适应了」。自由能原理有两手：改自己和改/换环境都算对齐。', lever: '列出让你反复内耗的那件事：是改自己的假设，还是该换个环境？', ask: '我现在是在适应环境，还是只是在硬撑一个不匹配的环境？', read: true },
+    '015': { role: '情绪调节', layer: '第 1 层 · 动力（引擎）', question: '怎样不被情绪带走？', oneLine: '把心中的叙事和眼前的事实拆开。',
+      reading: ['认知解耦是把「心中的叙事」与「眼前的事实」拆开：情绪往往由我们对事件的解读触发，而不是事件本身。', '解离是看见「我有个想法」而不是「这就是事实」；换视角是问「别人、或一年后的我会怎么看」。'],
+      misread: '读成「压住情绪、告诉自己别想」。解耦不是否认感受，而是不把感受直接当结论。', lever: '下一次发火前，把「发生了什么」和「我脑补了什么」写成两行。', ask: '我现在抓住的，是事实还是我对事实的解释？', read: false },
+    '016': { role: '自我定义', layer: '第 1 层 · 动力（引擎）', question: '我是谁？', oneLine: '身份是元认知黑魔法：主动用它，别被它用。',
+      reading: ['身份认同就是「我是谁」，往深了说是「对人的定义权」：你给自己贴什么定义，就会无意识地按那个定义去选择、去解释、去行动。', '目标是用身份认同而不被身份所用：可以把「我做不到」换成「我是会练的人」。'],
+      misread: '读成「给自己贴个好听的人设」。身份是工具，若变成死标签，反而把你锁死。', lever: '把一个目标改写成一句身份宣言：「我是一个……的人」。', ask: '我现在的行为，是被哪个身份定义推着走？', read: false },
+    '007': { role: '底层目标', layer: '第 2 层 · 积累（存量）', question: '成长到底攒什么？', oneLine: '把「未来的选项」当回报。',
+      reading: ['能耐寻求定理来自对 AI 智能体的研究：在未知环境里，最优策略不是追眼前奖励，而是始终选择能增加未来选项的行动。', '人也一样：本事、健康、信用、关系，本质都是选项。稀缺感会收窄视野，让人为眼前一口饭卖掉长远选项。'],
+      misread: '读成「永远准备、从不兑现」。它是攒选项，不是拒绝兑现选项。', lever: '做一个决定前问：这个选择是在增加还是减少我未来的选项？', ask: '我今天忙的事，是在攒选项还是在透支选项？', read: false },
+    '008': { role: '协作方式', layer: '第 2 层 · 积累（存量）', question: '怎样被人需要？', oneLine: '把自己当成可验证的价值模块。',
+      reading: ['供给侧心态不是「我要什么」，而是「我能稳定提供什么」：把自己当成一个可验证价值的模块，主动降低别人与你协作的摩擦。', '它偏爱的结构是长期重复博弈加网络效应：你给出的东西会被反复调用、被更多人转介。'],
+      misread: '读成无底线讨好或免费劳动。供给侧是提供可验证的价值，不是无条件付出。', lever: '写下你最近能交付的一件「别人一眼能验证」的小成果，交给对的人。', ask: '别人要我时，能清楚说出我提供了什么可验证的价值？', read: false },
+    '009': { role: '积累方式', layer: '第 2 层 · 积累（存量）', question: '怎么滚雪球？', oneLine: '别只靠利率，靠时间和不爆仓。',
+      reading: ['复利是乘法世界：利息也生利息，关键是早开始、活得久，而不是单年收益率多高。', '真正值得积累的资本不止钱：人力、健康、社会、声望、心理、体验——它们互相转化、彼此叠加。'],
+      misread: '读成「每天进步 1% 就能财务自由」的鸡汤算术。复利要的是长期在场的系统。', lever: '找出这周做的一件事：一年后它还在替你生利息吗？', ask: '我存下的是会生息的本钱，还是只换了一份工资？', read: false },
+    '012': { role: '注意力模式', layer: '第 2 层 · 积累（存量）', question: '怎样真正专注？', oneLine: '用难题挤走走神，不等世界出题。',
+      reading: ['真正的专注不是靠意志力压住走神，而是用高难度任务「挤走」走神。', '低认知负荷会让大脑滑进反刍、担忧的默认网络；主动把任务变成难题，就是手动开启注意力的 Pro 模式。'],
+      misread: '读成「越累越专注」。高认知负荷不是苦熬，而是把脑力花在真正的加工上。', lever: '开始学习前给内容加一道自己的问题，把输入变成「必须回答」。', ask: '此刻我的注意力是在深度加工，还是在低负荷空转？', read: false },
+    '013': { role: '行动转化', layer: '第 2 层 · 积累（存量）', question: '怎样从愿望走到行动？', oneLine: '把愿望和障碍一起预演。',
+      reading: ['WOOP 是四步：Wish（愿望）→ Outcome（最好结果）→ Obstacle（内在障碍）→ Plan（如果障碍出现，我就怎么做）。', '它最值钱的是后半段：帮你诚实看见「为什么做不到」，再给那个具体的障碍配一条执行意图。'],
+      misread: '读成写愿望清单或积极心理暗示。WOOP 的重点恰恰是预演障碍与应对。', lever: '挑一个愿望，写出最可能卡住你的那个内在障碍和一条「如果……就……」。', ask: '我许下的愿，有没有配一条遇到障碍时具体怎么做的计划？', read: false },
+    '018': { role: '选游戏', layer: '第 3 层 · 位置（场）', question: '入哪一局？', oneLine: '先选游戏，再谈最优策略。',
+      reading: ['赛道选择选的不是岗位，而是人生叙事权：你打算进入什么结构、和谁一起、被什么力量放大。', '危险的是错配：用天兵天将的心智在重尾赛道上求稳，或用孙悟空的性格在科层体系里求自由。'],
+      misread: '读成「追热门专业、找捷径」。赛道选择是选结构和力量，不是猜下一个热点。', lever: '问自己：我现在玩的游戏，规则奖励的是我的长板还是短处？', ask: '我是喜欢这个游戏本身，还是只是舍不得它的奖赏？', read: false },
+    '019': { role: '规则与位置', layer: '第 3 层 · 位置（场）', question: '这个场由谁说了算？', oneLine: '胜负由场域自己的规则决定。',
+      reading: ['场域是一个由位置组成的关系网络，也是一场游戏：每个赛场有自己的默认规则、筹码与评价标准。', '识时务者是先看清规则和筹码怎么分，再决定是进场争位置、换位置，还是换一个场。'],
+      misread: '读成「同流合污、学会圆滑」。看懂场域规则是为了选择位置，不是放弃判断。', lever: '写下你所在场域的 3 条隐形规则，再判断它们值不值得你玩。', ask: '我现在拿到的评价，是这个场的标准，还是这件事真实的价值？', read: false },
+    '014': { role: '位置与关系', layer: '第 3 层 · 位置（场）', question: '谁的机会更多？', oneLine: '跨圈层的连接最值钱。',
+      reading: ['社交资本是你从关系网络里能调动的资源；结构洞是网络里尚未被连接的缝隙。', '跨圈层的连接者能把两边接起来，机会往往来自这里。'],
+      misread: '读成「多认识人就行」。关键不是联系人数量，而是你能不能连接不同的圈层。', lever: '列出你最近连接的两个不同圈子，想想你替谁省了摩擦。', ask: '我手里最值钱的连接，连接了哪两个原本不相通的世界？', read: false },
+    '021': { role: '关系的回响', layer: '第 3 层 · 位置（场）', question: '什么让生活值得？', oneLine: '你有动作，别人有回应。',
+      reading: ['共鸣不是被所有人喜欢，而是你的动作在别人那里得到真实回应。', '它要求你先发出动作，也要求你处在能接住回应的关系里。'],
+      misread: '读成「讨好别人、获得认可」。共鸣是双向的回应，不是单向表演。', lever: '想想最近一次让你觉得「这件事值得」的回应，它来自谁？', ask: '我最近一次感到「生活值得」，是因为什么回应？', read: false },
+    '020': { role: '留出余地', layer: '第 4 层 · 探索（余地）', question: '什么时候该试新的？', oneLine: '先探索，再利用，别太早收手。',
+      reading: ['探索与利用是一对永恒张力：只利用会困在局部最优，只探索会永远从零开始。', '好的策略是先用小成本探索，再在验证后加大投入。'],
+      misread: '读成「永远追新、不肯沉淀」。探索是为了找到更值得利用的方向。', lever: '给未来留一块不被眼前最优解占满的预算：时间、钱或注意力。', ask: '我现在是探索得太少，还是利用得太早？', read: false }
+  };
+
+  const readingPanel = document.getElementById('readingPanel');
+  function renderReading(id) {
+    const t = talkData[id]; if (!t) return;
+    readingPanel.innerHTML = `
+      <div class="r-top">
+        <div class="r-head"><span class="r-no">${id}</span><h2 class="r-title">${sectionData.growth ? '' : ''}${{
+          '017':'安全感','010':'自我决定理论','011':'自由能原理','015':'认知解耦','016':'身份认同','007':'能耐寻求定理','008':'供给侧心态','009':'复利','012':'主动高认知负荷','013':'WOOP','018':'赛道选择','019':'场域','014':'社交资本、结构洞','021':'共鸣','020':'探索与利用'
+        }[id]}</h2><span class="r-role">${t.role}</span></div>
+        <span class="r-state ${t.read ? 'read' : ''}">${t.read ? '已读' : '未读'} <svg class="ico ico-sm" style="opacity:${t.read ? 1 : .25}"><use href="#i-check"/></svg></span>
+      </div>
+      <div class="r-question"><span>它回答：</span>${t.question}</div>
+      <div class="r-rule"></div>
+      <div class="r-oneline">${t.oneLine}</div>
+      <div class="r-body">${t.reading.map(p => `<p>${p}</p>`).join('')}</div>
+      <div class="r-cards">
+        <div class="r-card"><div class="rc-head"><i class="rc-dot red"></i>容易读偏</div><p>${t.misread}</p></div>
+        <div class="r-card"><div class="rc-head"><i class="rc-dot green"></i>怎么用</div><p>${t.lever}</p></div>
+      </div>
+      <div class="r-ask"><b>自检一问</b>${t.ask}</div>
+      <div class="r-next"><b>接下来</b><span>${t.layer.includes('第 1 层') ? '有电之后，才谈得上把动作变成会被下一次乘上的本钱。' : t.layer.includes('第 2 层') ? '有了存量，还要选对能放大它的场，否则存量只是原地打转。' : t.layer.includes('第 3 层') ? '站对位置之后，仍要给未来留一块不被眼前最优解占满的余地。' : '回到自己的生活里，把这一讲用一次。'}</span><em>${t.layer.includes('第 4 层') ? '板块收束' : '下一层 →'}</em></div>
+      <div class="r-foot">
+        <a class="r-open" href="javascript:void(0)">去读原文 · ${id} ${{
+          '017':'安全感','010':'自我决定理论','011':'自由能原理','015':'认知解耦','016':'身份认同','007':'能耐寻求定理','008':'供给侧心态','009':'复利','012':'主动高认知负荷','013':'WOOP','018':'赛道选择','019':'场域','014':'社交资本、结构洞','021':'共鸣','020':'探索与利用'
+        }[id]} <svg class="ico ico-sm"><use href="#i-arrow"/></svg></a>
+        <div class="r-nav"><span>⟨ 上一讲</span><span>下一讲 ⟩</span></div>
+      </div>`;
+    // 注入标题（保持模板干净）
+    readingPanel.querySelector('.r-title').textContent = ({
+      '017':'安全感','010':'自我决定理论','011':'自由能原理','015':'认知解耦','016':'身份认同','007':'能耐寻求定理','008':'供给侧心态','009':'复利','012':'主动高认知负荷','013':'WOOP','018':'赛道选择','019':'场域','014':'社交资本、结构洞','021':'共鸣','020':'探索与利用'
+    })[id];
+  }
+  function selectTalk(id) {
+    document.querySelectorAll('#paneSkeleton .talk-row').forEach(r => r.classList.toggle('sel', r.dataset.tool === id));
+    renderReading(id);
+    // 若节点不在当前可见层，滚动左侧到它
+    const row = document.querySelector(`#paneSkeleton .talk-row[data-tool="${id}"]`);
+    if (row) {
+      const pane = document.getElementById('paneSkeleton');
+      row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+  document.querySelectorAll('#paneSkeleton .talk-row').forEach(r => r.addEventListener('click', () => selectTalk(r.dataset.tool)));
+  document.querySelectorAll('.sc-chip').forEach(c => c.addEventListener('click', () => {
+    if (talkData[c.dataset.tool]) selectTalk(c.dataset.tool);
+  }));
+  document.querySelectorAll('.map-panel [data-tab]').forEach(t => t.addEventListener('click', () => {
+    const tab = t.dataset.tab;
+    document.querySelectorAll('.map-panel .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    document.getElementById('paneSkeleton').classList.toggle('hidden', tab !== 'skeleton');
+    document.getElementById('paneWiring').classList.toggle('hidden', tab !== 'wiring');
+  }));
+  renderReading('017');
+
+  // ---------- 发刊词目录（原型只演示第 2 章，其余章节做轻量切换） ----------
+  const chapterInfo = {
+    '1': { k: '第 1 章 · 为什么需要工具', t: '工具，是头脑里的倍增器', l: '传统观念、市侩哲学与精英解法，差别不在道德姿态，而在有没有一套能解释世界、指导行动的思维模型。' },
+    '2': { k: '第 2 章 · 四件套系统', t: '把生活当成一个可操作的系统', l: '目标函数是方向，世界模型是地图，反馈回路是引擎，预算带宽是油箱。四样东西合起来，才是一套能自我纠错、持续迭代的生活系统。' },
+    '3': { k: '第 3 章 · 九板块路线', t: '先站上地基，再走进八个行动域', l: '从基本世界观出发，按成长、决策、学习、赚钱、参与者、领导者、演化者、高观点，一路把工具放回真实处境。' },
+    '4': { k: '第 4 章 · 小乘到大乘', t: '从改造自己，到重写耦合边界', l: '先把自己这台机器修好，再理解更大图景、改变环境，最后承担超越自我的责任。' }
+  };
+  document.querySelectorAll('.toc-item').forEach(item => item.addEventListener('click', () => {
+    document.querySelectorAll('.toc-item').forEach(x => x.classList.toggle('on', x === item));
+    const c = chapterInfo[item.dataset.chapter];
+    document.getElementById('bkKicker').textContent = c.k;
+    document.getElementById('bkTitle').textContent = c.t;
+    document.getElementById('bkLead').textContent = c.l;
+  }));
+
+  // 支持 ?screen=atlas&shot=1
+  const params = new URLSearchParams(location.search);
+  if (params.get('screen')) showScreen(params.get('screen'));
+  if (params.get('shot') === '1') document.querySelector('.proto-nav').style.display = 'none';
+</script>
+</body>
+</html>
