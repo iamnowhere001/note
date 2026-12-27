@@ -171,3 +171,22 @@ test('promote：latest.json 双平台核验失败时拒绝转正，不调用 rel
   assert.throws(() => remote.promote(), /latest\.json 双平台核验失败/);
   assert.equal(edited, false);
 });
+test('verifyDraft：草稿不在 tags 接口（404）时回退发布列表按 tag 核对', () => {
+  const gh = (args) => {
+    if (args[0] === 'api' && args[1].includes('/releases/tags/')) {
+      return { status: 1, stdout: '', stderr: 'gh: Not Found (HTTP 404)' };
+    }
+    if (args[0] === 'api' && args[1].includes('/releases?per_page=')) {
+      const releases = [
+        makeRelease([], { draft: true, tag_name: TAG }),
+        makeRelease(MAC_ASSETS, { draft: true, tag_name: TAG }),
+        makeRelease(MAC_ASSETS, { draft: false, tag_name: 'v0.2.1' }),
+      ];
+      return { status: 0, stdout: JSON.stringify(releases), stderr: '' };
+    }
+    throw new Error(`unexpected gh args: ${args.join(' ')}`);
+  };
+  const { remote, logs } = harness(gh);
+  remote.verifyDraft();
+  assert.ok(logs.some((l) => l.includes('草稿 Release') && l.includes('5 个 macOS 产物齐全')));
+});

@@ -208,6 +208,19 @@ if (publish) {
       existing = null;
     }
   }
+  if (!existing) {
+    // 草稿不会出现在 tags 接口（404）：回退到发布列表按 tag 查，避免重复创建草稿
+    const listRes = run('gh', ['api', `repos/${REPO_SLUG}/releases?per_page=50`]);
+    if (listRes.status === 0) {
+      try {
+        const matches = (JSON.parse(listRes.stdout) ?? []).filter((r) => r.tag_name === `v${version}`);
+        matches.sort((a, b) => (b.assets?.length ?? 0) - (a.assets?.length ?? 0));
+        existing = matches[0] ?? null;
+      } catch {
+        existing = null;
+      }
+    }
+  }
   if (existing && existing.draft === false) {
     console.log(`⑥ GitHub Release v${version} 已正式发布，跳过重复上传（幂等保护：不覆盖合并后的 latest.json）`);
   } else {
@@ -237,7 +250,7 @@ if (publish) {
     if (uploaded.status !== 0) fail(`上传 Release 产物失败：${(uploaded.stderr || uploaded.stdout).trim().slice(0, 400)}`);
     const urlMatch = /https:\/\/github\.com\/\S+\/releases\/tag\/\S+/.exec(`${uploaded.stdout}\n${uploaded.stderr}`);
     if (urlMatch) releaseUrl = urlMatch[0];
-    if (draft) console.log(`⑦ macOS 产物已上传到草稿 Release ${tag}：${releaseUrl}（未公开；由 pnpm release 的 windows / promote 阶段补齐 Windows 产物后转正）`);
+    if (draft) console.log(`⑦ macOS 产物已上传到草稿 Release v${version}：${releaseUrl}（未公开；由 pnpm release 的 windows / promote 阶段补齐 Windows 产物后转正）`);
     else console.log(`⑦ 已发布到 GitHub Release：${releaseUrl}`);
   }
 }

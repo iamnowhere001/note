@@ -42,7 +42,17 @@ export function createReleaseRemote({
     }
   }
 
-  const getRelease = () => ghJson([`repos/${repo}/releases/tags/${tag}`]);
+  const getRelease = () => {
+    const rel = ghJson([`repos/${repo}/releases/tags/${tag}`]);
+    if (rel.ok) return rel;
+    // 草稿 Release 不会出现在 tags 接口（404）：回退到发布列表按 tag 查，重复草稿时取资产最多的一个
+    const list = ghJson([`repos/${repo}/releases?per_page=50`]);
+    if (!list.ok || !Array.isArray(list.data)) return rel;
+    const matches = list.data.filter((r) => r.tag_name === tag);
+    if (!matches.length) return rel;
+    matches.sort((a, b) => (b.assets?.length ?? 0) - (a.assets?.length ?? 0));
+    return { ok: true, data: matches[0] };
+  };
   const namesOf = (release) => (release?.assets ?? []).map((a) => a.name);
 
   /** publish 之后的草稿核对：必须是 draft 且含 macOS 5 个产物（已正式发布则跳过，避免覆盖合并后的清单） */
