@@ -170,3 +170,31 @@
     }
   }
 }
+
+/* ---------- 首启轻提示：输入台下方一行、可关闭；不铺满、不遮挡 ---------- */
+@layer components {
+  .first-run-hint {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+    flex-wrap: wrap;
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+    background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  }
+
+  .first-run-hint-text {
+    margin: 0;
+    flex: 1 1 14rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--ink-muted);
+  }
+
+  .first-run-hint-dismiss {
+    flex-shrink: 0;
+  }
+}

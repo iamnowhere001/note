@@ -4,8 +4,10 @@ import type { DayGroup, NoteView } from '../domain/notes/view.ts';
 import type { NoteCategory } from '../domain/notes/categoryFilter.ts';
 import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
 import { richToPlain } from '../domain/rich/richText.ts';
+import { dismissFirstRunHint } from '../domain/prefs/firstRunHint.ts';
 import { BatchTagDialog } from '../components/tags/BatchTagDialog.tsx';
 import { MemoList } from '../components/notes/MemoList.tsx';
+import { FirstRunHint } from '../components/notes/FirstRunHint.tsx';
 import { IconCheck, IconCopy, IconLock, IconTag, IconTrash } from '../components/icons/Icon.tsx';
 
 export interface HomeActions {
@@ -104,6 +106,11 @@ export function HomeView({
     return () => window.removeEventListener('keydown', onKey);
   }, [multiSelect, onMultiSelectChange]);
 
+  // 已经写过笔记（含同步拉回 / 老用户）：首启轻提示直接记为已关闭，之后删光笔记也不再回来
+  useEffect(() => {
+    if (!isEmpty) dismissFirstRunHint();
+  }, [isEmpty]);
+
   const listedIds = useMemo(() => [...pinned, ...timeline].map((n) => n.id), [pinned, timeline]);
   const selectedIds = useMemo(() => listedIds.filter((id) => selected.has(id)), [listedIds, selected]);
   const allSelected = listedIds.length > 0 && selectedIds.length === listedIds.length;
@@ -166,6 +173,7 @@ export function HomeView({
         </div>
       )}
       {!multiSelect && (activeDate === null || activeDate === todayKey) && composer}
+      {!multiSelect && activeDate === null && isEmpty && trashedCount === 0 && <FirstRunHint />}
       {!multiSelect && activeDate === null && activeCategory === null && !isEmpty && (sealedCount > 0 || onThisDayTotal > 0) && (
         <div className="mt-3 flex flex-wrap gap-2">
           {sealedCount > 0 && (
