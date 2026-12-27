@@ -1,9 +1,11 @@
 //! 平台系统集成：剪贴板读取、资源管理器/访达显示、系统通知与 macOS 系统听写。
 //! Windows 上没有原生等价物的能力（系统通知、听写）明确失败或由前端按平台回退，不暴露坏入口。
 
+#[cfg(any(target_os = "macos", windows))]
 use std::path::Path;
 
 /// 纯函数：归一化剪贴板文本——去首尾空白、空串返回 None、最多保留 5000 字符。
+#[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
 pub fn normalize_clipboard_text(text: &str) -> Option<String> {
     let trimmed = text.trim();
     if trimmed.is_empty() {
@@ -150,6 +152,7 @@ const DICTATION_SCRIPT: &str = r#"on run argv
 end run"#;
 
 /// 纯函数：解析 osascript 的标准输出为听写结果（started / stopped / notfound）
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn parse_dictation_outcome(stdout: &str) -> &'static str {
     match stdout.trim() {
         "started" => "started",

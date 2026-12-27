@@ -218,10 +218,12 @@ export function useMenuPopover<SubmenuId extends string = string>({
 
   const toggleSub = useCallback(
     (id: SubmenuId, trigger: HTMLElement) => {
-      if (subRef.current === id) closeSub();
-      else openSub(id, trigger);
+      // 悬停（onMouseEnter）已展开的子菜单，点击触发器时保持展开：
+      // 否则鼠标移入触发 hoverSub 后再 click 会立刻 closeSub，真实点击与 E2E 都会偶发「点开即关闭」
+      if (subRef.current === id) return;
+      openSub(id, trigger);
     },
-    [closeSub, openSub],
+    [openSub],
   );
 
   const hoverSub = useCallback(

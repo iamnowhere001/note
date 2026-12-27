@@ -150,5 +150,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
+    // CI 2 核 runner 上 check 与其他校验任务并发时会有 CPU 抢占，5s 默认值出现过纯内存用例偶发超时
+    testTimeout: 20_000,
   },
 });

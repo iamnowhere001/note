@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M137-01](archive/M137-01-ci-gate.md) | CI 门禁归位（rust 平台门控、windows clippy、Linux e2e 稳定子集）+ 桌面壳 cargo clippy/test 进本地 verify | 已完成 |
 | [M135-01](archive/M135-01-ai-request-stop.md) | AI 请求中可停止（11 入口）：停止等待、后台照常记用量写缓存、重试优先命中缓存（ADR-0060） | 已完成 |
 | [M134-01](archive/M134-01-first-run-hint.md) | 首启轻引导：直接聚焦输入框 + 输入台下方一行可关闭轻提示（本机记忆，不写用户数据） | 已完成 |
 | [M133-01](archive/M133-01-live-doc-files-50.md) | 活文档文件数预算 30 → 50（用户明确批准）；行数上限仍 7200 | 已完成 |

@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -19,6 +20,8 @@ jobs:
     timeout-minutes: 20
     env:
       TURBO_TELEMETRY_DISABLED: '1'
+      # 桌面壳 clippy/test 由下方独立 rust job 负责；这里跳过以免 Linux 上重复装 WebKit 依赖
+      NOTE_VERIFY_SKIP_DESKTOP: '1'
     steps:
       - uses: actions/checkout@v4
 
@@ -40,14 +43,14 @@ jobs:
           restore-keys: |
             turbo-${{ runner.os }}-
 
-      # playwright 浏览器只在 test:e2e 时需要，verify 不跑 e2e，故设置跳过下载
+      # playwright 浏览器只在 e2e 子集 job 需要，verify 不跑 e2e，故设置跳过下载
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
 
-      # verify = 守卫 + 自部署脚本单测 + check（typecheck/单测）+ test:sync + test:contract（无 cargo 自动跳过 Rust，Rust 由 rust job 保证）+ build + verify:budget
-      - name: Verify (guards · tests · contract · build · budget)
+      # verify = 守卫 + 自部署/发版脚本单测 + check（typecheck/单测）+ test:sync + test:contract（local-db）→ build → verify:budget；test:desktop 由 rust job 覆盖
+      - name: Verify (guards · tests · contract · desktop · build · budget)
         run: pnpm verify
 
   rust:
@@ -88,8 +91,38 @@ jobs:
           cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
           cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
 
+  rust-windows:
+    name: rust windows (clippy)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # Windows 安装包只能在 Windows 上构建；这里先用一次轻量 clippy 提前拦住「只在 Windows 上编不过」的桌面壳改动
+      - name: Install Rust toolchain (1.100.1 + clippy)
+        shell: bash
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --component clippy
+          rustup default 1.100.1
+          cargo --version
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-windows-clippy-${{ hashFiles('packages/local-db/rust/Cargo.lock', 'apps/desktop/src-tauri/Cargo.lock') }}
+          restore-keys: |
+            cargo-windows-clippy-
+
+      - name: Clippy desktop shell (windows)
+        shell: bash
+        run: cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
+
   e2e:
-    name: e2e (chromium · axe · visual)
+    name: e2e (chromium · ci 稳定子集)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -112,6 +145,7 @@ jobs:
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
 
-      # E2E 不在快门的 pnpm verify 里（保持 ≤ 60s），由本 job 保证合入前全绿
-      - name: E2E (Playwright)
-        run: pnpm test:e2e
+      # Linux 上只跑跨平台稳定子集（关键路径 / axe / 跨浏览器 / 同步 / 设置 / 更新 / 快捷键等）。
+      # 全量 E2E（含视觉快照基线与文档编辑器快捷键用例）依赖 macOS 环境，由本地 `pnpm verify:full` 与 `pnpm release` 的 e2e 阶段保证。
+      - name: E2E (Playwright · ci 稳定子集)
+        run: pnpm test:e2e:ci

@@ -11,6 +11,7 @@ use super::{show_main, toggle_capture};
 const TRAY_ID: &str = "note-tray";
 const TRAY_REVIEW_STATUS_ID: &str = "review-status";
 /// 无回顾小标记 / 已回顾（菜单栏标题只显示安静的 ✓，不换图标、不加红点）
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 const REVIEW_TITLE_DONE: &str = "✓";
 
 /// 纯函数：托盘菜单里的「今日是否已回顾」状态文字（禁用菜单项，只读展示）
@@ -23,6 +24,7 @@ pub fn review_status_text(reviewed: bool) -> &'static str {
 }
 
 /// 纯函数：菜单栏标题小标记——已回顾显示 ✓，未回顾为空（安静，不制造提醒压力）
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn review_status_title(reviewed: bool) -> Option<&'static str> {
     if reviewed {
         Some(REVIEW_TITLE_DONE)

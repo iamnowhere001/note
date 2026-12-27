@@ -2,14 +2,16 @@
 /**
  * 并行质量门（pnpm verify）：等价于原串行链，但把互不依赖的步骤并发执行以缩短反馈时间。
  *   1) verify:guards（秒级、快速失败，先串行跑完）
- *   2) 并行：test:selfhost / test:release / test:verify / check / test:sync / test:contract / build
+ *   2) 并行：test:selfhost / test:release / test:verify / check / test:sync / test:contract / test:desktop / build
  *   3) verify:budget（需要 build 产物，最后跑）
  * 输出静音：只在失败时打印该步骤末尾日志；结束时打印每步耗时表。
  * 排障可设 NOTE_VERIFY_SERIAL=1 退回逐个串行执行。
+ * CI 的 verify job 可设 NOTE_VERIFY_SKIP_DESKTOP=1 跳过 test:desktop（桌面壳 clippy/test 由独立 rust job 覆盖，Linux 无需重复装 WebKit 依赖）。
  */
 import { spawn } from 'node:child_process';
 
 const SERIAL = process.env.NOTE_VERIFY_SERIAL === '1';
+const SKIP_DESKTOP = process.env.NOTE_VERIFY_SKIP_DESKTOP === '1';
 const FAIL_TAIL_LINES = 80;
 
 function runStep(name, args) {
@@ -72,6 +74,8 @@ async function main() {
     ['check', ['check']],
     ['test:sync', ['test:sync']],
     ['test:contract', ['test:contract']],
+    // 桌面壳（note-desktop）的 cargo clippy + 单测：此前只存在于 GitHub CI，本地质量门不再漏检
+    ...(SKIP_DESKTOP ? [] : [['test:desktop', ['test:desktop']]]),
     ['build', ['build']],
   ];
 

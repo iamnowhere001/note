@@ -7,8 +7,8 @@
 
 | 命令 | 作用 | 大约耗时 |
 |---|---|---|
-| `pnpm verify` | 并行质量门：`verify:guards`（先跑快速失败）→ 并行 `test:selfhost` / `test:release` / `test:verify` / `test:close-card` / `test:hooks` / `test:metrics` / `test:docs-facts` / `check` / `test:sync` / `test:contract` / `build` → `test:coverage` → `verify:budget`，全部通过才算完成（`NOTE_VERIFY_SERIAL=1` 可退回串行排障） | 首次约 1–2 分钟，缓存命中后约 5–15 秒 |
-| `pnpm verify:full` | 全量门：`verify`（含覆盖率）+ `test:e2e`（含 axe / 视觉快照）；`--bench` 一并跑基准；合入 main / 发版前必跑（CI 有独立 e2e job）。本机若受沙箱批量删除限制（`safe-delete`），改用 `pnpm test:e2e --trace=off` 或分 spec 跑 | 约 3–6 分钟 |
+| `pnpm verify` | 并行质量门：`verify:guards`（先跑快速失败）→ 并行 `test:selfhost` / `test:release` / `test:verify` / `test:close-card` / `test:hooks` / `test:metrics` / `test:docs-facts` / `check` / `test:sync` / `test:contract` / `test:desktop` / `build` → `test:coverage` → `verify:budget`，全部通过才算完成（`NOTE_VERIFY_SERIAL=1` 可退回串行排障；CI 的 verify job 设 `NOTE_VERIFY_SKIP_DESKTOP=1` 跳过 `test:desktop`，桌面壳由独立 `rust` job 覆盖） | 首次约 1–2 分钟，缓存命中后约 5–15 秒 |
+| `pnpm verify:full` | 全量门：`verify`（含覆盖率）+ `test:e2e`（含 axe / 视觉快照）；`--bench` 一并跑基准；合入 main / 发版前必跑。CI 只跑 Linux 跨平台稳定子集（`test:e2e:ci`），全量 E2E 以本机 macOS 为准。本机若受沙箱批量删除限制（`safe-delete`），改用 `pnpm test:e2e --trace=off` 或分 spec 跑 | 约 3–6 分钟 |
 
 ## 质量门拆开跑
 
@@ -21,7 +21,8 @@
 | `pnpm test:sync` | Worker × 同步引擎集成收敛用例（`src/engine.integration.test.ts`） |
 | `pnpm test:worker` | 仅 Worker 测试（排障用；`check` 已含） |
 | `pnpm test:contract` | LocalDb 契约：TS/WASM + Rust（`packages/local-db`）；无 cargo 时 Rust 部分明确跳过，不计为通过 |
-| Rust clippy + 单测 | `cargo clippy --manifest-path packages/local-db/rust/Cargo.toml --all-targets -- -D warnings` + `cargo test …`，桌面壳同理换 `apps/desktop/src-tauri/Cargo.toml`（CI `rust` job 两工程都跑；Linux 需 webkit2gtk 等 Tauri 系统库） |
+| Rust clippy + 单测 | `cargo clippy --manifest-path packages/local-db/rust/Cargo.toml --all-targets -- -D warnings` + `cargo test …`，桌面壳同理换 `apps/desktop/src-tauri/Cargo.toml`（本地由 `test:desktop` 跑桌面壳；CI `rust` job 在 Linux 两工程都跑，`rust-windows` job 在 windows-latest 只跑桌面壳 clippy —— Windows 安装包只能在 Windows 上编，提前拦住平台专属编译错误） |
+| `pnpm test:desktop` | 桌面壳（note-desktop）`cargo clippy --all-targets -- -D warnings` + `cargo test`，已并入 `pnpm verify` 并行批次 |
 | `pnpm verify:guards` | 红线守卫：文件行数（含 `.rs`）/ `any` / `skip`（Rust 含 `#[ignore]`）/ 密钥 / 依赖方向与 Web 分层 / 调试残留（Rust 含 `dbg!` / `println!`）/ 服务端派生表 / 裸色值 / 样式棘轮（零散 px、`!important`、手写 `select`、裸控件、单文件 ≤ 900 行）/ 源码控制字符 / 文档断链与孤儿文档 / 规格索引行号 |
 | `pnpm verify:ux` | 色板对比度 + 文案快照（已并入 `check`，独立复跑用） |
 | `pnpm verify:budget` | 首屏 JS/CSS gzip 预算（需先 `pnpm build`；按 `dist/manifest.json` 入口静态闭包统计，懒加载分块单列参考） |
@@ -31,6 +32,7 @@
 | `pnpm test:release` | 发版脚本纯函数单测（版本递增、五处版本号替换、CHANGELOG 归档、README 下载段）+ Windows 产物发现 / `latest.json` 合并 / `windows-release.mjs` CLI 端到端 |
 | `pnpm test:verify` | verify 纯函数单测：首屏预算（入口静态闭包/懒加载分块/缺产物报错）与样式棘轮（零散 px 豁免口径 / `!important` / 裸控件 / 逐文件基线） |
 | `pnpm test:e2e` | Playwright 关键路径 / 无障碍 / 视觉快照；自动用 turbo 构建产物 + `vite preview` 启动服务并按核数多 worker 并行（`E2E_WORKERS=<n>` 可覆盖） |
+| `pnpm test:e2e:ci` | CI 用的 Linux 跨平台稳定子集（critical-path / a11y / cross-browser / capture-window / sync-simplify / settings-network / first-run-hint / desktop-update / shortcuts / home-menu）；全量仍在本地 |
 | `pnpm test:bench` | 2 万张搜索与 1 万张滚动基准（`NOTE_BENCH=1`） |
 | `pnpm test:e2e:browsers` | 跨浏览器用例（Chromium / WebKit / Firefox） |
 | `pnpm screenshot [场景…]` | headless Chromium 截图到 `.screenshots/<run>/`（home/menu/search/settings/stats/weekly/review/random/walk/walk-summary/walk-drift/map/map-detail/tag 等，默认全部） |
