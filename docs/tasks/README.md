@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M133-01](archive/M133-01-live-doc-files-50.md) | 活文档文件数预算 30 → 50（用户明确批准）；行数上限仍 7200 | 已完成 |
 | [M132-01](archive/M132-01-ai-error-state-align.md) | AI 错误态对齐：文档四面板错误行改 `role=status`、通用 invalid_output 文案中立化、本周一页显示真实失败原因 | 已完成 |
 | [M131-01](archive/M131-01-map-insight-preview.md) | 地图解读补首次发送预览（每设备一次，确认才发）与错误行「再试一次」 | 已完成 |
 | [M130-01](archive/M130-01-settings-copy-ia-fix.md) | 设置文案收口：数据区「缓存」→「存储与缓存」、智能区「AI 缓存与用量 / AI 结果缓存」、导入导出脚注补云端备份互指 | 已完成 |
