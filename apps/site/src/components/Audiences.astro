@@ -1,0 +1,29 @@
+---
+import { audiences } from '../data/site';
+---
+
+<section class="audiences" aria-labelledby="audiences-title">
+  <div class="container">
+    <p class="eyebrow">写给谁</p>
+    <h2 class="audiences-title" id="audiences-title">写给谁，不写给谁。</h2>
+
+    <div class="audiences-grid">
+      <div class="audience-col">
+        <h3>{audiences.suitableTitle}<span>适合</span></h3>
+        <ul class="audience-list">
+          {audiences.suitable.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+      </div>
+      <div class="audience-col audience-col--not">
+        <h3>{audiences.notForTitle}<span>不打算</span></h3>
+        <ul class="audience-list">
+          {audiences.notFor.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>

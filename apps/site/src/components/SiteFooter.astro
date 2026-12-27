@@ -1,0 +1,43 @@
+---
+import logo from '../assets/note-logo-horizontal.svg';
+import { footer } from '../data/site';
+import releases from '../data/releases.json';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <img src={logo.src} alt="note." width="88" height="28" />
+        <p>{footer.tagline}</p>
+      </div>
+
+      {footer.columns.map((column) => (
+        <div class="footer-col">
+          <h3>{column.title}</h3>
+          <ul>
+            {column.items.map((item) => (
+              <li>
+                <a
+                  href={item.href}
+                  target={item.external ? '_blank' : undefined}
+                  rel={item.external ? 'noopener noreferrer' : undefined}
+                >
+                  {item.label}
+                  {item.external && <span aria-hidden="true">&nbsp;↗</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+
+    <div class="footer-bottom">
+      <p>{footer.privacy}</p>
+      <p>© {year} note. · v{releases.version}</p>
+    </div>
+  </div>
+</footer>

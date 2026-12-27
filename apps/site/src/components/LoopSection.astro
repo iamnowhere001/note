@@ -1,0 +1,89 @@
+---
+import type { ImageMetadata } from 'astro';
+import Shot from './Shot.astro';
+import PaperStack from './PaperStack.astro';
+import { chapters, chapterVisualMeta, loopIndex } from '../data/site';
+import type { VisualKey } from '../data/site';
+import captureShot from '../assets/shots/hero.png';
+import findShot from '../assets/shots/search.png';
+import lookShot from '../assets/shots/map.png';
+import writeShot from '../assets/shots/doc.png';
+
+const shots: Record<VisualKey, ImageMetadata> = {
+  capture: captureShot,
+  find: findShot,
+  look: lookShot,
+  write: writeShot,
+};
+---
+
+<section class="loop" aria-labelledby="loop-title">
+  <h2 class="sr-only" id="loop-title">一张纸的五个时刻：记、找、看、写、守</h2>
+  <div class="container loop-grid">
+    <aside class="loop-index">
+      <p class="loop-index-label">五个时刻</p>
+      <nav aria-label="五个时刻">
+        <ol class="index-list">
+          {chapters.map((chapter) => (
+            <li>
+              <a class="index-link" data-chapter={chapter.id} href={`#${chapter.id}`}>
+                <span class="index-num">{chapter.index}</span>
+                <span>{chapter.verb}</span>
+              </a>
+            </li>
+          ))}
+          <li>
+            <a class="index-link" href={loopIndex.href}>
+              <span class="index-num">{loopIndex.index}</span>
+              <span>{loopIndex.verb}</span>
+            </a>
+          </li>
+        </ol>
+      </nav>
+    </aside>
+
+    <div class="loop-chapters">
+      {chapters.map((chapter) => {
+        const visual = chapterVisualMeta[chapter.visualKey];
+        return (
+          <article class="chapter" id={chapter.id}>
+            <div class="chapter-copy">
+              <div class="chapter-head">
+                <span class="chapter-index">{chapter.index}</span>
+                <span class="chapter-verb">{chapter.verb}</span>
+              </div>
+              <h3 class="chapter-title">{chapter.title}</h3>
+              <p class="chapter-body">{chapter.body}</p>
+              <ul class="chapter-proofs">
+                {chapter.proofs.map((proof) => (
+                  <li>{proof}</li>
+                ))}
+              </ul>
+            </div>
+            <div class="chapter-shot">
+              <figure class={`paper-panel paper-panel--${visual.tone}`}>
+                <div class="paper-sheet">
+                  <div class="paper-shot">
+                    <Shot
+                      src={shots[chapter.visualKey]}
+                      alt={visual.alt}
+                      sizes="(max-width: 767px) calc(100vw - 40px), 44vw"
+                    />
+                  </div>
+                </div>
+                <figcaption class="paper-caption">
+                  <span class="cap-index">{chapter.index}</span>
+                  <span>{visual.caption}</span>
+                </figcaption>
+              </figure>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+
+    <div class="loop-paper">
+      <PaperStack />
+    </div>
+  </div>
+</section>

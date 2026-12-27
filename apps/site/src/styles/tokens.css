@@ -1,0 +1,53 @@
+:root {
+  color-scheme: light;
+
+  /* 与应用一致的品牌 6 色（site.test.ts 校验） */
+  --paper: #faf8f3;
+  --paper-deep: #f4f0e8;
+  --ink: #241f19;
+  --ink-muted: #756d61;
+  --gold: #9c5e12;
+  --night: #171512;
+
+  --ink-muted-strong: #655d53;
+  --gold-light: #e6b566;
+  --sheet: #fdfcf9;
+  --line: rgba(36, 31, 25, 0.09);
+  --line-strong: rgba(36, 31, 25, 0.16);
+  --control-border: rgba(142, 131, 114, 0.55);
+  --line-inverse: rgba(250, 248, 243, 0.14);
+  --line-inverse-strong: rgba(250, 248, 243, 0.26);
+  --night-muted: rgba(250, 248, 243, 0.68);
+  --header-bg: rgba(250, 248, 243, 0.88);
+
+  --shadow-paper: 0 28px 70px rgba(36, 31, 25, 0.12), 0 2px 6px rgba(36, 31, 25, 0.05);
+  --shadow-soft: 0 12px 28px rgba(36, 31, 25, 0.09);
+  --shadow-button: 0 8px 22px rgba(36, 31, 25, 0.18);
+
+  --container: 1200px;
+  --gutter: 32px;
+  --nav-h: 64px;
+  --section-y: 120px;
+  --radius-shot: 18px;
+  --radius-btn: 10px;
+  --radius-kbd: 6px;
+
+  --font-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', Georgia, 'Times New Roman', serif;
+  --font-sans: 'PingFang SC', 'HarmonyOS Sans SC', 'Noto Sans SC', 'Source Han Sans SC', system-ui, sans-serif;
+  --font-mono: 'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --gutter: 24px;
+    --section-y: 96px;
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --gutter: 20px;
+    --section-y: 76px;
+  }
+}

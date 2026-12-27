@@ -1,0 +1,40 @@
+---
+import { faqs, links } from '../data/site';
+import releases from '../data/releases.json';
+
+const releaseDate = releases.date.replaceAll('-', '.');
+---
+
+<section class="updates" id="updates" aria-labelledby="updates-title">
+  <div class="container updates-grid">
+    <div class="updates-col">
+      <p class="section-label">RELEASE</p>
+      <h2 id="updates-title">最近更新</h2>
+      <div class="release-head">
+        <span class="release-version">v{releases.version}</span>
+        <time datetime={releases.date}>{releaseDate}</time>
+      </div>
+      <ul class="release-list">
+        {releases.highlights.slice(0, 3).map((highlight) => (
+          <li>{highlight}</li>
+        ))}
+      </ul>
+      <a class="text-link release-link" href={links.changelog} target="_blank" rel="noopener noreferrer">
+        完整更新日志 <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+
+    <div class="faq-col">
+      <p class="section-label">FAQ</p>
+      <h2>常见问题</h2>
+      <div class="faq-list">
+        {faqs.map((faq, index) => (
+          <details class="faq-item" id={`faq-${index + 1}`}>
+            <summary>{faq.question}</summary>
+            <p class="faq-answer">{faq.answer}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 240" width="750" height="240" role="img" aria-label="note 横向标志">
+  <defs>
+    <linearGradient id="ink" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2C261F"/>
+      <stop offset="1" stop-color="#1D1914"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="328" y1="136" x2="406" y2="214" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F4CF8B"/>
+      <stop offset="1" stop-color="#D0913F"/>
+    </linearGradient>
+    <linearGradient id="dot" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EFBE70"/>
+      <stop offset="1" stop-color="#C98A3A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 标识 -->
+  <g transform="translate(-69.12 -64.72) scale(0.72)">
+    <path d="M150 136 H328 L406 214 V332 A44 44 0 0 1 362 376 H150 A44 44 0 0 1 106 332 V180 A44 44 0 0 1 150 136 Z" fill="url(#ink)"/>
+    <path d="M328 136 L406 214 H342 Q328 214 328 200 Z" fill="url(#gold)"/>
+    <rect x="158" y="228" width="142" height="22" rx="11" fill="#F7F2E8"/>
+    <rect x="158" y="268" width="98" height="22" rx="11" fill="#F7F2E8"/>
+    <circle cx="338" cy="322" r="23" fill="url(#dot)"/>
+  </g>
+
+  <!-- 字标 note + 琥珀金句点 -->
+  <text x="262" y="168" font-family="Georgia, 'Songti SC', 'Noto Serif SC', serif" font-weight="700" font-size="156" letter-spacing="-3" fill="#241F19">note</text>
+  <circle cx="628" cy="152" r="16" fill="url(#dot)"/>
+</svg>

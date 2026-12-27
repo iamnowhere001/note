@@ -1,0 +1,52 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteNav from '../components/SiteNav.astro';
+import HeroPaper from '../components/HeroPaper.astro';
+import StanceBand from '../components/StanceBand.astro';
+import LoopSection from '../components/LoopSection.astro';
+import TrustSection from '../components/TrustSection.astro';
+import Audiences from '../components/Audiences.astro';
+import StartHere from '../components/StartHere.astro';
+import UpdatesFaq from '../components/UpdatesFaq.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { hero, links } from '../data/site';
+---
+
+<BaseLayout>
+  <SiteNav />
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">{hero.eyebrow}</p>
+          <h1 class="hero-title" id="hero-title">
+            {hero.titleLines.map((line) => <span class="line">{line}</span>)}
+          </h1>
+          <p class="hero-body">{hero.body}</p>
+          <div class="hero-actions">
+            <a class="btn btn--primary" href={links.webApp} target="_blank" rel="noopener noreferrer">
+              {hero.primaryCta}
+            </a>
+            <a class="text-link" href="#start">
+              {hero.secondaryCta} <span aria-hidden="true">↓</span>
+            </a>
+          </div>
+          <p class="hero-meta">
+            {hero.metaParts.map((part) => (
+              <span>{part}</span>
+            ))}
+          </p>
+        </div>
+        <HeroPaper />
+      </div>
+    </section>
+
+    <StanceBand />
+    <LoopSection />
+    <TrustSection />
+    <Audiences />
+    <StartHere />
+    <UpdatesFaq />
+  </main>
+  <SiteFooter />
+</BaseLayout>

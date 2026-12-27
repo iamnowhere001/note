@@ -1,0 +1,22 @@
+{
+  "name": "@note/site",
+  "version": "0.2.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && node scripts/check-dist.mjs",
+    "preview": "astro preview",
+    "typecheck": "tsc --noEmit -p tsconfig.check.json",
+    "test": "vitest run",
+    "shots": "node scripts/shoot-shots.mjs",
+    "shots:site": "node scripts/shoot-site.mjs",
+    "release:sync": "node scripts/sync-release.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "astro": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

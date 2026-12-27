@@ -1,0 +1,29 @@
+---
+import Shot from './Shot.astro';
+import { chapterVisualMeta } from '../data/site';
+import captureShot from '../assets/shots/hero.png';
+
+const now = new Date();
+const month = now.getMonth() + 1;
+const day = now.getDate();
+const visual = chapterVisualMeta.capture;
+---
+
+<div class="hero-visual">
+  <div class="hero-sheet">
+    <div class="hero-shot">
+      <Shot
+        src={captureShot}
+        alt={visual.alt}
+        sizes="(max-width: 900px) calc(100vw - 40px), (max-width: 1279px) 40vw, 520px"
+        loading="eager"
+        fetchpriority="high"
+      />
+    </div>
+  </div>
+  <div class="hero-stamp" aria-hidden="true">
+    <span class="month">{month} 月</span>
+    <span class="day">{day}</span>
+    <span class="today">今天</span>
+  </div>
+</div>

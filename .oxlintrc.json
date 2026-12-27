@@ -12,5 +12,5 @@
     "unicorn/no-new-array": "off",
     "unicorn/prefer-string-starts-ends-with": "off"
   },
-  "ignorePatterns": ["**/dist/**", "**/node_modules/**", "**/target/**", "deploy/**", "e2e/**/*-snapshots/**"]
+  "ignorePatterns": ["**/dist/**", "**/.astro/**", "**/node_modules/**", "**/target/**", "deploy/**", "e2e/**/*-snapshots/**"]
 }

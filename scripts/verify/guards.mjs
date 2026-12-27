@@ -17,7 +17,7 @@ import {
 } from './style-budget-lib.mjs';
 
 const ROOT = process.cwd();
-const SKIP_DIRS = new Set(['node_modules', 'dist', '.turbo', '.wrangler', '.git', 'coverage']);
+const SKIP_DIRS = new Set(['node_modules', 'dist', '.astro', '.turbo', '.wrangler', '.git', 'coverage']);
 const CODE_EXT = new Set(['.ts', '.tsx', '.mjs', '.js', '.rs']);
 const MAX_LINES = 600;
 const LINE_LIMIT_EXEMPT = /\.(test|spec)\./;

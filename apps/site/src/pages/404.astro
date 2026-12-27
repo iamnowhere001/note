@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import logo from '../assets/note-logo-horizontal.svg';
+---
+
+<BaseLayout title="页面不存在 — note." description="这一页没有写上来。" noindex>
+  <main id="main" class="not-found">
+    <div class="container not-found-inner">
+      <a class="nav-brand" href="/" aria-label="note 首页">
+        <img src={logo.src} alt="note." width="94" height="30" />
+      </a>
+      <p class="eyebrow">404</p>
+      <h1>这一页没有写上来。</h1>
+      <p class="not-found-body">也许链接旧了，或者这张纸已经翻过去。</p>
+      <a class="btn btn--primary" href="/">回到首页</a>
+    </div>
+  </main>
+</BaseLayout>

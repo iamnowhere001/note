@@ -1,0 +1,86 @@
+---
+import { hero, links, startFootnote, startPaths, startTitle } from '../data/site';
+import releases from '../data/releases.json';
+---
+
+<section class="start" id="start" aria-labelledby="start-title">
+  <div class="container">
+    <div class="start-head">
+      <p class="eyebrow">开始</p>
+      <h2 class="start-title" id="start-title">{startTitle}</h2>
+    </div>
+
+    <div class="start-paths">
+      {startPaths.map((path) => (
+        <div class="start-row">
+          <div class="start-info">
+            <h3 class="start-name">
+              {path.title}
+              <span class="start-step">{path.step}</span>
+            </h3>
+            <p class="start-tag">{path.tag}</p>
+          </div>
+
+          <div class="start-desc">
+            <p>{path.body}</p>
+            {path.key === 'desktop' && (
+              <div class="start-checks">
+                <span>SHA-256 校验</span>
+                <a href={releases.checksums.macos} target="_blank" rel="noopener noreferrer">macOS</a>
+                <span aria-hidden="true">·</span>
+                <a href={releases.checksums.windows} target="_blank" rel="noopener noreferrer">Windows</a>
+                <span aria-hidden="true">·</span>
+                <a href="#faq-5">首次打开说明</a>
+              </div>
+            )}
+          </div>
+
+          <div class="start-actions">
+            {path.key === 'web' && (
+              <a class="btn btn--primary" href={links.webApp} target="_blank" rel="noopener noreferrer">
+                {hero.primaryCta}
+              </a>
+            )}
+            {path.key === 'desktop' && (
+              <>
+                <a
+                  class="btn btn--outline"
+                  href={releases.downloads.macos}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  下载 macOS
+                </a>
+                <a
+                  class="btn btn--outline"
+                  href={releases.downloads.windows}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  下载 Windows
+                </a>
+              </>
+            )}
+            {path.key === 'selfhost' && (
+              <>
+                <a
+                  class="btn btn--outline"
+                  href={releases.deployUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Deploy to Cloudflare <span aria-hidden="true">↗</span>
+                </a>
+                <a class="text-link" href={links.deployDocs} target="_blank" rel="noopener noreferrer">
+                  部署文档 <span aria-hidden="true">↗</span>
+                </a>
+              </>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+
+    <p class="start-footnote">{startFootnote}</p>
+  </div>
+</section>

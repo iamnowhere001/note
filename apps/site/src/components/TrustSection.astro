@@ -1,0 +1,118 @@
+---
+import { trust } from '../data/site';
+
+const aiNote = `${trust.aiLead}${trust.aiBody}`;
+---
+
+<section class="trust" id="trust" aria-labelledby="trust-title">
+  <div class="container">
+    <p class="trust-kicker">
+      <span>{trust.index}</span>
+      <span>{trust.verb}</span>
+    </p>
+    <h2 class="trust-title" id="trust-title">{trust.title}</h2>
+    <p class="trust-lead">{trust.localLead}</p>
+    <p class="trust-lead">{trust.localBody}</p>
+
+    <div class="trust-grid">
+      <div class="trust-diagram">
+        <div class="route-frame">
+          <svg
+            class="route-svg route-desktop"
+            viewBox="0 0 820 332"
+            role="img"
+            aria-labelledby="route-title route-desc"
+          >
+            <title id="route-title">note 的数据路线</title>
+            <desc id="route-desc">
+              笔记先写入这台设备上的本机 SQLite 或 OPFS；开启可选同步后，经你自己的 Cloudflare Worker 与 D1，再出现在另一台设备上。
+            </desc>
+            <defs>
+              <marker id="route-arrow" markerWidth="9" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+                <path d="M 0 0 L 9 4 L 0 8 Z" class="route-arrow"></path>
+              </marker>
+              <marker id="route-arrow-optional" markerWidth="9" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+                <path d="M 0 0 L 9 4 L 0 8 Z" class="route-arrow route-arrow--optional"></path>
+              </marker>
+            </defs>
+
+            <rect class="route-box" x="16" y="86" width="154" height="80" rx="12"></rect>
+            <text class="route-label" x="93" y="120" text-anchor="middle">这台设备</text>
+            <text class="route-sub" x="93" y="142" text-anchor="middle">浏览器 / 桌面端</text>
+
+            <path class="route-line" d="M 178 126 H 266" marker-end="url(#route-arrow)"></path>
+            <text class="route-sub" x="222" y="112" text-anchor="middle">先写这里</text>
+
+            <rect class="route-box" x="274" y="68" width="208" height="116" rx="14"></rect>
+            <text class="route-note" x="294" y="94">默认路径</text>
+            <text class="route-label" x="378" y="124" text-anchor="middle">本机 SQLite / OPFS</text>
+            <text class="route-sub" x="378" y="148" text-anchor="middle">先落盘，再谈同步</text>
+
+            <path
+              class="route-line route-line--optional route-draw"
+              d="M 490 126 H 588"
+              marker-end="url(#route-arrow-optional)"
+            ></path>
+            <text class="route-note route-note--optional" x="539" y="112" text-anchor="middle">可选同步</text>
+
+            <rect class="route-box route-box--optional" x="596" y="78" width="208" height="96" rx="14"></rect>
+            <text class="route-label" x="700" y="112" text-anchor="middle">你的 Cloudflare</text>
+            <text class="route-sub" x="700" y="136" text-anchor="middle">Worker + D1</text>
+            <text class="route-sub" x="700" y="156" text-anchor="middle">你自己的账号</text>
+
+            <path class="route-line" d="M 700 174 V 238 Q 700 250 688 250 H 562" marker-end="url(#route-arrow)"></path>
+            <text class="route-sub" x="628" y="230" text-anchor="middle">同步之后</text>
+
+            <rect class="route-box" x="344" y="212" width="212" height="76" rx="12"></rect>
+            <text class="route-label" x="450" y="244" text-anchor="middle">另一台设备</text>
+            <text class="route-sub" x="450" y="266" text-anchor="middle">打开，接着写</text>
+          </svg>
+
+          <ol class="route-mobile">
+            <li>
+              <span class="route-mobile-label">这台设备</span>
+              <span class="route-mobile-sub">浏览器 / 桌面端</span>
+            </li>
+            <li>
+              <span class="route-mobile-label">本机 SQLite / OPFS</span>
+              <span class="route-mobile-sub">先落盘，再谈同步</span>
+            </li>
+            <li class="is-optional">
+              <span class="route-mobile-label">
+                你的 Cloudflare<span class="route-mobile-note">可选同步</span>
+              </span>
+              <span class="route-mobile-sub">Worker + D1 · 你自己的账号</span>
+            </li>
+            <li>
+              <span class="route-mobile-label">另一台设备</span>
+              <span class="route-mobile-sub">打开，接着写</span>
+            </li>
+          </ol>
+        </div>
+
+        <ul class="trust-facts" aria-label="部署事实">
+          {trust.facts.map((fact) => (
+            <li>{fact}</li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="trust-aside">
+        {trust.blocks.map((block, index) => {
+          const note = block.note || (index === 1 ? aiNote : '');
+          return (
+            <div class="trust-block">
+              <h3>{block.title}</h3>
+              <ul>
+                {block.lines.map((line) => (
+                  <li>{line}</li>
+                ))}
+              </ul>
+              {note && <p class="trust-block-note">{note}</p>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </div>
+</section>

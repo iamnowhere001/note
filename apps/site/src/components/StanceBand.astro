@@ -1,0 +1,13 @@
+---
+import { stance } from '../data/site';
+---
+
+<section class="stance" aria-labelledby="stance-title">
+  <div class="container">
+    <h2 class="stance-title" id="stance-title">
+      <span class="stance-lead">{stance.lines[0]}</span>
+      <span class="stance-main">{stance.lines[1]}</span>
+    </h2>
+    <p class="stance-sub">{stance.sub}</p>
+  </div>
+</section>

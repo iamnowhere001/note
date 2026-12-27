@@ -1,0 +1,52 @@
+---
+import logo from '../assets/note-logo-horizontal.svg';
+import { links, nav } from '../data/site';
+---
+
+<header class="site-header" data-header>
+  <div class="container nav-inner">
+    <a class="nav-brand" href="#top" aria-label="note 首页">
+      <img src={logo.src} alt="note." width="94" height="30" />
+    </a>
+
+    <nav class="nav-primary" aria-label="主导航">
+      <ul class="nav-links">
+        {nav.map((item) => (
+          <li>
+            <a class="nav-link" href={item.href}>{item.label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="nav-actions">
+      <a class="nav-github" href={links.repo} target="_blank" rel="noopener noreferrer">
+        GitHub <span aria-hidden="true">↗</span>
+      </a>
+      <a class="btn btn--outline btn--small" href={links.webApp} target="_blank" rel="noopener noreferrer">
+        在线打开
+      </a>
+    </div>
+
+    <details class="mobile-nav">
+      <summary aria-label="菜单">
+        <span class="menu-icon" aria-hidden="true"></span>
+      </summary>
+      <div class="mobile-panel">
+        <nav aria-label="移动导航">
+          {nav.map((item) => (
+            <a class="nav-link" href={item.href}>{item.label}</a>
+          ))}
+        </nav>
+        <div class="mobile-panel-actions">
+          <a class="nav-github" href={links.repo} target="_blank" rel="noopener noreferrer">
+            GitHub <span aria-hidden="true">↗</span>
+          </a>
+          <a class="btn btn--outline" href={links.webApp} target="_blank" rel="noopener noreferrer">
+            在线打开
+          </a>
+        </div>
+      </div>
+    </details>
+  </div>
+</header>
