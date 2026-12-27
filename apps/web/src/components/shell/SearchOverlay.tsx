@@ -5,6 +5,7 @@ import { applySearchCompletion, detectSearchCompletion, searchTokenLabel, type S
 import {
   clearRecentSearches,
   readSearchPrefs,
+  removeRecentSearch,
   sortSearchHits,
   withRecentSearch,
   withSearchSort,
@@ -20,6 +21,7 @@ import { useDialogA11y } from '../ui/useDialogA11y.ts';
 import { SearchCloseButton } from './SearchCloseButton.tsx';
 import { SearchEmpty } from './SearchEmpty.tsx';
 import { Highlighted } from './SearchHighlighted.tsx';
+import { SearchRecentList } from './SearchRecentList.tsx';
 import { SearchSaveForm } from './SearchSaveForm.tsx';
 
 interface Props {
@@ -314,32 +316,12 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
         <div className="flex-1 overflow-y-auto px-2.5 py-2.5">
           {tokens.length === 0 ? (
             <div className="px-3.5 py-2">
-              {prefs.recent.length > 0 && (
-                <section aria-label={COPY.searchRecent} className="mb-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="side-label !px-0">{COPY.searchRecent}</p>
-                    <button
-                      type="button"
-                      onClick={() => updatePrefs(clearRecentSearches(prefs))}
-                      className="btn btn-text btn-sm"
-                    >
-                      {COPY.searchClearRecent}
-                    </button>
-                  </div>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {prefs.recent.map((q) => (
-                      <button
-                        key={q}
-                        type="button"
-                        onClick={() => replaceQuery(q, true)}
-                        className="chip cursor-pointer transition-colors hover:bg-[var(--accent-soft)]"
-                      >
-                        {q}
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              )}
+              <SearchRecentList
+                prefs={prefs}
+                onPick={(q) => replaceQuery(q, true)}
+                onRemove={(q) => updatePrefs(removeRecentSearch(prefs, q))}
+                onClear={() => updatePrefs(clearRecentSearches(prefs))}
+              />
               <div className="search-hint">
                 <p>{COPY.searchLocalHint}</p>
                 <p className="mt-1">{COPY.searchPinyinTip}</p>

@@ -4,6 +4,7 @@ import {
   clearRecentSearches,
   normalizeSearchPrefs,
   readSearchPrefs,
+  removeRecentSearch,
   sortSearchHits,
   withRecentSearch,
   withSearchSort,
@@ -44,6 +45,24 @@ describe('搜索偏好与结果排序', () => {
     prefs = clearRecentSearches(prefs);
     expect(prefs.recent).toEqual([]);
     expect(withRecentSearch(prefs, '   ')).toBe(prefs);
+  });
+
+  it('最近搜索可单条移除：只删指定词条、保留其余顺序，不存在或空白时原样返回', () => {
+    let prefs = normalizeSearchPrefs(null);
+    for (const q of ['睡眠', '卡片笔记', '东湖']) prefs = withRecentSearch(prefs, q);
+    expect(prefs.recent).toEqual(['东湖', '卡片笔记', '睡眠']);
+    const once = removeRecentSearch(prefs, '卡片笔记');
+    expect(once.recent).toEqual(['东湖', '睡眠']);
+    // 未命中或空白：返回原引用，不触发无意义写入
+    expect(removeRecentSearch(once, '不存在')).toBe(once);
+    expect(removeRecentSearch(once, '   ')).toBe(once);
+    expect(removeRecentSearch(once, '')).toBe(once);
+    // 删掉的词再次搜索会重新记入最前
+    expect(withRecentSearch(once, '卡片笔记').recent).toEqual(['卡片笔记', '东湖', '睡眠']);
+    // 移除最后一条得到空数组
+    let single = withRecentSearch(normalizeSearchPrefs(null), '仅此一条');
+    single = removeRecentSearch(single, '仅此一条');
+    expect(single.recent).toEqual([]);
   });
 
   it('排序偏好与历史可写入并读回', () => {

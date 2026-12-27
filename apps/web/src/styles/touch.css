@@ -15,6 +15,22 @@
       min-height: 44px;
     }
 
+    /* 最近搜索：词条与移除键放大到 44px 命中区；加 .search-recent-list 前缀压过 overlays.css 的默认尺寸 */
+    .search-recent-list .search-recent-item {
+      height: auto;
+      min-height: var(--control-touch);
+    }
+
+    .search-recent-list .search-recent-term {
+      min-height: var(--control-touch);
+      padding-inline: var(--space-3) var(--space-2);
+    }
+
+    .search-recent-list .search-recent-remove {
+      width: var(--control-touch);
+      height: var(--control-touch);
+    }
+
     .memo-more,
     .memo-spark {
       width: 44px;

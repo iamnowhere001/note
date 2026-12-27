@@ -504,6 +504,11 @@ export function searchRecoverWrite(query: string): string {
   return `用「${query}」写一张`;
 }
 
+/** 最近搜索词条的移除按钮可访问名（含词条原文，读屏知道删的是哪一条） */
+export function searchRecentRemove(query: string): string {
+  return `移除最近搜索「${query}」`;
+}
+
 export function tagSearchCount(count: number): string {
   return `找到 ${count} 个标签`;
 }

@@ -157,6 +157,71 @@
     color: var(--accent);
   }
 
+  /* 最近搜索：胶囊词条 + 紧邻移除键（只删这一条，其它词条顺序不变） */
+  .search-recent-item {
+    display: inline-flex;
+    align-items: center;
+    height: 1.375rem;
+    border-radius: var(--radius-pill);
+    background: var(--accent-wash);
+    color: var(--accent);
+    font-size: var(--text-xs);
+    line-height: 1;
+  }
+
+  .search-recent-term {
+    display: inline-flex;
+    align-items: center;
+    height: 100%;
+    padding: 0 var(--space-1) 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--dur-fast) ease;
+  }
+
+  .search-recent-term:hover {
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
+  }
+
+  .search-recent-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--ink-muted);
+    cursor: pointer;
+    transition:
+      color var(--dur-fast) ease,
+      background-color var(--dur-fast) ease;
+  }
+
+  .search-recent-remove:hover {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+
+  /* 全局 :focus-visible 把 outline 置为 none !important，这里用 box-shadow 画 2px 焦点环 */
+  .search-recent-term:focus-visible {
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
+    box-shadow: 0 0 0 0.125rem var(--accent);
+  }
+
+  .search-recent-remove:focus-visible {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    box-shadow: 0 0 0 0.125rem var(--accent);
+  }
+
   /* 零结果：与 .search-hint 同留白的标题 + 说明 + 一行动作（放宽 / 写一张 / 清空） */
   .search-empty {
     display: flex;

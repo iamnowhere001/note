@@ -1,4 +1,4 @@
-/** 搜索偏好（设备本地）：最近搜索（只存本机、可一键清除）与结果排序方式。纯函数，无 IO。 */
+/** 搜索偏好（设备本地）：最近搜索（只存本机、可整批清除或单条移除）与结果排序方式。纯函数，无 IO。 */
 import { createLocalJsonPref, defaultPrefStorage, type PrefStorage } from '../prefs/localPref.ts';
 
 export type SearchSort = 'relevance' | 'time';
@@ -62,6 +62,13 @@ export function withSearchSort(prefs: SearchPrefs, sort: SearchSort): SearchPref
 
 export function clearRecentSearches(prefs: SearchPrefs): SearchPrefs {
   return prefs.recent.length === 0 ? prefs : { ...prefs, recent: [] };
+}
+
+/** 移除一条最近搜索：只删命中词条并保留其余顺序；未命中或空白返回原引用（不触发写入） */
+export function removeRecentSearch(prefs: SearchPrefs, query: string): SearchPrefs {
+  const q = cleanQuery(query);
+  if (!q || !prefs.recent.includes(q)) return prefs;
+  return { ...prefs, recent: prefs.recent.filter((item) => item !== q) };
 }
 
 interface SortableHit {
