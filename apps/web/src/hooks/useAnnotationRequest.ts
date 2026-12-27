@@ -35,12 +35,15 @@ export interface AnnotationRequestState<Line extends AnnotationLine = Annotation
   silenced: boolean;
   showPreview: boolean;
   busy: boolean;
+  /** 点了「停止」：不再等待本次请求；请求在后台跑完后照常写缓存并记用量，UI 不再被迟到结果改动 */
+  stopped: boolean;
   error: string | null;
   notice: LlmConfig | null;
   openAsk: () => void;
   confirmNotice: () => void;
   askAgain: () => void;
   retry: () => void;
+  stop: () => void;
   clearOne: () => void;
   cancelPreview: () => void;
 }
@@ -62,7 +65,9 @@ export function useAnnotationRequest<Input, Line extends AnnotationLine = Annota
   const [generated, setGenerated] = useState<{ key: string; line: Line } | null>(null);
   const [silenceKey, setSilenceKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [stopped, setStopped] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const runSeq = useRef(0);
   const [notice, setNotice] = useState<LlmConfig | null>(null);
 
   const annotation = enabled ? (generated?.key === stageKey ? generated.line : cached) : null;
@@ -73,10 +78,12 @@ export function useAnnotationRequest<Input, Line extends AnnotationLine = Annota
   useEffect(() => {
     if (prevStageRef.current === stageKey) return;
     prevStageRef.current = stageKey;
+    runSeq.current += 1;
     setGenerated(null);
     setSilenceKey(null);
     setClearedKey(null);
     setBusy(false);
+    setStopped(false);
     setError(null);
     setNotice(null);
   }, [stageKey]);
@@ -89,11 +96,13 @@ export function useAnnotationRequest<Input, Line extends AnnotationLine = Annota
   const runRequest = async (config: LlmConfig, previous: string | null) => {
     if (busy) return;
     const reqKey = stageKey;
+    const my = (runSeq.current += 1);
     setBusy(true);
+    setStopped(false);
     setError(null);
     onBeforeRequest?.();
     const res = await request(config, input, previous);
-    if (stageKeyRef.current !== reqKey) return;
+    if (my !== runSeq.current || stageKeyRef.current !== reqKey) return;
     setBusy(false);
     if (res.status === 'ok') {
       setGenerated({ key: reqKey, line: res.annotation });
@@ -106,8 +115,21 @@ export function useAnnotationRequest<Input, Line extends AnnotationLine = Annota
     }
   };
 
+  // 停止等待后后台可能已把结果写进本机缓存：再次主动打开 / 重试优先直接展示，不重复请求
+  const showCachedIfAny = (): boolean => {
+    if (clearedKey === stageKey) return false;
+    const cachedNow = readCached(input);
+    if (!cachedNow) return false;
+    setGenerated({ key: stageKey, line: cachedNow });
+    setSilenceKey(null);
+    setStopped(false);
+    setError(null);
+    return true;
+  };
+
   const openAsk = () => {
     if (busy) return;
+    if (showCachedIfAny()) return;
     const config = readActiveLlmConfig();
     if (!config) {
       setError(llmErrorText('off'));
@@ -152,6 +174,8 @@ export function useAnnotationRequest<Input, Line extends AnnotationLine = Annota
 
   const retry = () => {
     if (busy) return;
+    // 仅「停止等待」后的重试优先看后台已写回的缓存；普通失败重试仍重新请求
+    if (stopped && showCachedIfAny()) return;
     const config = readActiveLlmConfig();
     if (!config) {
       setError(llmErrorText('off'));
@@ -159,6 +183,13 @@ export function useAnnotationRequest<Input, Line extends AnnotationLine = Annota
     }
     setError(null);
     void runRequest(config, annotation ? (toPrevious ? toPrevious(annotation) : annotation.text) : null);
+  };
+
+  const stop = () => {
+    if (!busy) return;
+    runSeq.current += 1;
+    setBusy(false);
+    setStopped(true);
   };
 
   const clearOne = () => {
@@ -176,12 +207,14 @@ export function useAnnotationRequest<Input, Line extends AnnotationLine = Annota
     silenced,
     showPreview,
     busy,
+    stopped,
     error,
     notice,
     openAsk,
     confirmNotice,
     askAgain,
     retry,
+    stop,
     clearOne,
     cancelPreview,
   };

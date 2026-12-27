@@ -26,7 +26,7 @@ export interface RelatedPickItem {
   note: NoteView;
 }
 
-export type RelatedPickPhase = 'idle' | 'preview' | 'busy' | 'ok' | 'error' | 'silence';
+export type RelatedPickPhase = 'idle' | 'preview' | 'busy' | 'stopped' | 'ok' | 'error' | 'silence';
 
 export interface RelatedPickState {
   input: RelatedPickInput | null;
@@ -43,6 +43,7 @@ export interface RelatedPickState {
   confirm: () => void;
   cancelPreview: () => void;
   retry: () => void;
+  stop: () => void;
 }
 
 interface Params {
@@ -144,12 +145,31 @@ export function useRelatedPick({ current, related, ready }: Params): RelatedPick
     setPhase('idle');
   }, []);
 
+  const stop = useCallback(() => {
+    if (phase !== 'busy') return;
+    seq.current += 1;
+    setMode('local');
+    setError(null);
+    setPhase('stopped');
+  }, [phase]);
+
   const retry = useCallback(() => {
     if (!input || !ready) return;
+    // 停止等待后后台可能已写回本机缓存：重试优先直接展示，不重复请求
+    if (phase === 'stopped') {
+      const cached = readRelatedPick(input);
+      if (cached) {
+        setValue(cached);
+        setMode('ai');
+        setError(null);
+        setPhase('ok');
+        return;
+      }
+    }
     const config = readActiveLlmConfig();
     if (!config) return;
     void run(config, input);
-  }, [input, ready, run]);
+  }, [input, ready, run, phase]);
 
   const items = useMemo(() => {
     if (mode === 'ai' && value) {
@@ -177,5 +197,6 @@ export function useRelatedPick({ current, related, ready }: Params): RelatedPick
     confirm,
     cancelPreview,
     retry,
+    stop,
   };
 }

@@ -5,6 +5,7 @@
  * - 全屏弹层 + Esc / 点遮罩关闭；按需 lazy 加载（首屏不带它）。
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { COPY } from '../../design/copy.ts';
 import { llmErrorText, llmProviderPreset } from '../../design/llmCopy.ts';
 import { TAG_SUGGEST_COPY as TS } from '../../design/tagSuggestCopy.ts';
 import { requestTagSuggest } from '../../api/llm.ts';
@@ -25,7 +26,7 @@ import { splitCardTags } from '../../domain/notes/view.ts';
 import { readActiveLlmConfig } from '../../domain/prefs/llmPrefs.ts';
 import { IconCheck, IconClose, IconSpark, IconTag } from '../icons/Icon.tsx';
 
-type Phase = 'preview' | 'busy' | 'ok' | 'error' | 'silence' | 'empty';
+type Phase = 'preview' | 'busy' | 'stopped' | 'ok' | 'error' | 'silence' | 'empty';
 
 interface Props {
   note: NoteView;
@@ -96,6 +97,12 @@ export default function TagSuggestPanel({ note, allTags, onAddTag, onClose }: Pr
     return () => window.removeEventListener('keydown', onKey, true);
   }, [onClose]);
 
+  const stop = () => {
+    if (phase !== 'busy') return;
+    seq.current += 1;
+    setPhase('stopped');
+  };
+
   const confirm = () => {
     if (!notice) return;
     markTagSuggestNoticeSeen();
@@ -158,6 +165,9 @@ export default function TagSuggestPanel({ note, allTags, onAddTag, onClose }: Pr
         {phase === 'busy' && (
           <p className="tag-suggest-status" role="status">
             {TS.busy}
+            <button type="button" className="btn btn-text btn-sm" onClick={stop}>
+              {COPY.llmStop}
+            </button>
           </p>
         )}
 
@@ -167,9 +177,9 @@ export default function TagSuggestPanel({ note, allTags, onAddTag, onClose }: Pr
           </p>
         )}
 
-        {(phase === 'error' || phase === 'silence') && (
-          <div className="tag-suggest-fallback" role="status">
-            <p className="tag-suggest-status">{message}</p>
+        {(phase === 'error' || phase === 'silence' || phase === 'stopped') && (
+          <div className="tag-suggest-fallback" role="status" aria-live="polite">
+            <p className="tag-suggest-status">{phase === 'stopped' ? COPY.llmStopped : message}</p>
             <div className="tag-suggest-actions">
               <button type="button" className="btn btn-line btn-sm" onClick={retry}>
                 {TS.retry}
@@ -207,7 +217,7 @@ export default function TagSuggestPanel({ note, allTags, onAddTag, onClose }: Pr
           </>
         )}
 
-        {(phase === 'preview' || phase === 'ok' || phase === 'error' || phase === 'silence') && (
+        {(phase === 'preview' || phase === 'ok' || phase === 'error' || phase === 'silence' || phase === 'stopped') && (
           <details className="tag-suggest-sent">
             <summary>{TS.sentToggle}</summary>
             <pre className="tag-suggest-sent-body">{buildTagSuggestPrompt(input).user}</pre>

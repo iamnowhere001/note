@@ -3,6 +3,7 @@
  *  - 答案按 [§ 标题] 拆成可点引用 chip，点击滚动到正文对应小节；依据不足显示固定句；答案下注实际检索段数。 */
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { requestDocQa } from '../../../api/llm.ts';
+import { COPY } from '../../../design/copy.ts';
 import { DOC_AI_COPY, DOC_QA_COPY } from '../../../design/docAiCopy.ts';
 import { llmErrorText, llmProviderPreset } from '../../../design/llmCopy.ts';
 import type { LlmConfig } from '../../../domain/ai/llmConfig.ts';
@@ -63,6 +64,7 @@ export function DocQaPanel({ title, content }: Props) {
   const [result, setResult] = useState<DocQaValue | null>(null);
   const [silenced, setSilenced] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [stopped, setStopped] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ config: LlmConfig; input: DocQaInput } | null>(null);
   const seq = useRef(0);
@@ -70,6 +72,7 @@ export function DocQaPanel({ title, content }: Props) {
   const run = useCallback(async (config: LlmConfig, input: DocQaInput, question: string, picked: DocChunk[]) => {
     const my = (seq.current += 1);
     setBusy(true);
+    setStopped(false);
     setError(null);
     setSilenced(false);
     setResult(null);
@@ -82,9 +85,18 @@ export function DocQaPanel({ title, content }: Props) {
     else setError(llmErrorText(res.code));
   }, []);
 
+  const stop = () => {
+    if (!busy) return;
+    seq.current += 1;
+    setBusy(false);
+    setStopped(true);
+    setError(null);
+  };
+
   const ask = useCallback(
     (raw: string) => {
       if (busy) return;
+      setStopped(false);
       const question = raw.trim();
       if (question.length === 0 || chunks.length === 0) return;
       const picked = pickTopChunks(chunks, question);
@@ -107,6 +119,7 @@ export function DocQaPanel({ title, content }: Props) {
 
   const confirmNotice = () => {
     if (!notice || busy) return;
+    setStopped(false);
     markDocAskNoticeSeen();
     setNotice(null);
     void run(notice.config, notice.input, notice.input.question, pickTopChunks(chunks, notice.input.question));
@@ -163,6 +176,16 @@ export function DocQaPanel({ title, content }: Props) {
           {busy ? (
             <p className="doc-qa-status" role="status">
               {DOC_QA_COPY.busy}
+              <button type="button" className="btn btn-text btn-sm" onClick={stop}>
+                {COPY.llmStop}
+              </button>
+            </p>
+          ) : stopped ? (
+            <p className="doc-qa-status" role="status" aria-live="polite">
+              <span>{COPY.llmStopped}</span>
+              <button type="button" className="btn btn-text btn-sm" onClick={retry}>
+                {DOC_QA_COPY.retry}
+              </button>
             </p>
           ) : null}
           {error ? (

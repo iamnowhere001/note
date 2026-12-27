@@ -369,3 +369,16 @@
     }
   }
 }
+/* 停止等待 / 已停止：不再用错误色（没有出错），只保留一行轻量操作 */
+@layer components {
+  .annot-stopped {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.125rem 0.5rem;
+    margin: 0;
+    font-size: 0.71875rem;
+    line-height: 1.6;
+    color: var(--ink-muted);
+  }
+}

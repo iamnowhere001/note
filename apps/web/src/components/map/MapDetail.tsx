@@ -36,8 +36,11 @@ interface Props {
   /** 大模型增强已开启且配置完整（未开启时不渲染任何大模型入口） */
   llmReady: boolean;
   aiBusy: boolean;
+  /** 点了「停止」：不再等待本次解读；后台跑完后写本机缓存并记用量 */
+  aiStopped: boolean;
   aiError: string | null;
   onAskLlm: () => void;
+  onStopLlm: () => void;
   /** 首次发送预览（M131-01）：未确认前不发请求；null 表示未打开预览 */
   aiNotice: MapAiNotice | null;
   onConfirmLlm: () => void;
@@ -55,8 +58,10 @@ interface ReadingBlockProps {
   reading: MapReading;
   canAsk: boolean;
   busy: boolean;
+  stopped: boolean;
   error: string | null;
   onAsk: () => void;
+  onStop: () => void;
   /** 大模型解读 2.0 的「可以接着写」（旧缓存没有这一项）；每条点一下复制 */
   next?: readonly string[];
   /** 首次发送预览（M131-01）：先看发给谁、发多少，确认后才会请求 */
@@ -109,7 +114,7 @@ function NextSteps({ items }: { items: readonly string[] }) {
   );
 }
 
-function ReadingBlock({ reading, canAsk, busy, error, onAsk, next, notice, onConfirmNotice, onCancelNotice }: ReadingBlockProps) {
+function ReadingBlock({ reading, canAsk, busy, stopped, error, onAsk, onStop, next, notice, onConfirmNotice, onCancelNotice }: ReadingBlockProps) {
   const isAi = reading.source === 'llm';
   return (
     <section className="map-reading" aria-label={COPY.mapPanelReadingTitle}>
@@ -141,6 +146,21 @@ function ReadingBlock({ reading, canAsk, busy, error, onAsk, next, notice, onCon
           {busy ? COPY.llmMapBusy : COPY.llmMapAsk}
         </button>
       ) : null}
+      {busy ? (
+        <button type="button" className="btn btn-text btn-sm map-ai-btn" onClick={onStop}>
+          {COPY.llmStop}
+        </button>
+      ) : null}
+      {stopped && !busy && !error ? (
+        <p className="map-ai-error" role="status" aria-live="polite">
+          <span>{COPY.llmStopped}</span>
+          {canAsk && !isAi ? (
+            <button type="button" className="btn btn-text btn-sm map-ai-retry" onClick={onAsk}>
+              {MAP_AI_NOTICE_COPY.retry}
+            </button>
+          ) : null}
+        </p>
+      ) : null}
       {error ? (
         <p className="map-ai-error" role="status" aria-live="polite">
           <span>{error}</span>
@@ -155,7 +175,7 @@ function ReadingBlock({ reading, canAsk, busy, error, onAsk, next, notice, onCon
   );
 }
 
-type OverviewProps = Pick<Props, 'map' | 'names' | 'reading' | 'now' | 'ai' | 'llmReady' | 'aiBusy' | 'aiError' | 'onAskLlm' | 'aiNotice' | 'onConfirmLlm' | 'onCancelLlm'> & {
+type OverviewProps = Pick<Props, 'map' | 'names' | 'reading' | 'now' | 'ai' | 'llmReady' | 'aiBusy' | 'aiStopped' | 'aiError' | 'onAskLlm' | 'onStopLlm' | 'aiNotice' | 'onConfirmLlm' | 'onCancelLlm'> & {
   onPick: (id: string, triggerKey: string) => void;
 };
 
@@ -167,8 +187,10 @@ function OverviewPanel({
   ai,
   llmReady,
   aiBusy,
+  aiStopped,
   aiError,
   onAskLlm,
+  onStopLlm,
   aiNotice,
   onConfirmLlm,
   onCancelLlm,
@@ -240,8 +262,10 @@ function OverviewPanel({
         reading={reading}
         canAsk={llmReady}
         busy={aiBusy}
+        stopped={aiStopped}
         error={aiError}
         onAsk={onAskLlm}
+        onStop={onStopLlm}
         next={ai?.next}
         notice={aiNotice}
         onConfirmNotice={onConfirmLlm}
@@ -449,8 +473,10 @@ export function MapDetail(props: Props) {
           ai={props.ai}
           llmReady={props.llmReady}
           aiBusy={props.aiBusy}
+          aiStopped={props.aiStopped}
           aiError={props.aiError}
           onAskLlm={props.onAskLlm}
+          onStopLlm={props.onStopLlm}
           aiNotice={props.aiNotice}
           onConfirmLlm={props.onConfirmLlm}
           onCancelLlm={props.onCancelLlm}

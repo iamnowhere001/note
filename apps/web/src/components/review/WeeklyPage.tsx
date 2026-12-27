@@ -90,7 +90,7 @@ function WeeklyPageSheet({
     request: (config, value, previous) => requestWeeklyPage(config, { ...value, previousPage: previous }),
     toPrevious: weeklyPagePlainText,
   });
-  const { annotation: displayAnnotation, silenced, showPreview, busy, error, notice } = req;
+  const { annotation: displayAnnotation, silenced, showPreview, busy, stopped, error, notice, stop } = req;
   const value: WeeklyPageLine | null = displayAnnotation && !showPreview ? displayAnnotation : null;
   const { confirmNotice, askAgain, retry } = req;
 
@@ -200,6 +200,16 @@ function WeeklyPageSheet({
       ) : busy ? (
         <p className="weekly-page-status" aria-live="polite">
           {WP.busy}
+          <button type="button" className="btn btn-text btn-sm" onClick={stop}>
+            {COPY.llmStop}
+          </button>
+        </p>
+      ) : stopped ? (
+        <p className="weekly-page-status" role="status" aria-live="polite">
+          <span>{COPY.llmStopped}</span>
+          <button type="button" className="btn btn-text btn-sm" disabled={busy} onClick={retry}>
+            {WP.retry}
+          </button>
         </p>
       ) : silenced ? (
         <p className="weekly-page-status" aria-live="polite">

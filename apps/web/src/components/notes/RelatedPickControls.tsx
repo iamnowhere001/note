@@ -70,11 +70,21 @@ export function RelatedPickNotice({ pick }: { pick: RelatedPickState }) {
     return (
       <p className="related-pick-status" role="status">
         {RP.busy}
+        <button type="button" className="btn btn-text btn-sm" onClick={pick.stop}>
+          {COPY.llmStop}
+        </button>
       </p>
     );
   }
-  if (pick.phase === 'silence' || pick.phase === 'error') {
-    const message = pick.phase === 'silence' ? RP.silence : pick.error === 'invalid_output' || !pick.error ? RP.error : llmErrorText(pick.error);
+  if (pick.phase === 'silence' || pick.phase === 'error' || pick.phase === 'stopped') {
+    const message =
+      pick.phase === 'stopped'
+        ? COPY.llmStopped
+        : pick.phase === 'silence'
+          ? RP.silence
+          : pick.error === 'invalid_output' || !pick.error
+            ? RP.error
+            : llmErrorText(pick.error);
     return (
       <div className="related-pick-panel is-error" role="status">
         <p className="related-pick-panel-body">{message}</p>

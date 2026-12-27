@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import type { EditorView } from '@milkdown/kit/prose/view';
 import type { Node as ProseNode } from '@milkdown/kit/prose/model';
 import { requestDocPolish } from '../../../api/llm.ts';
+import { COPY } from '../../../design/copy.ts';
 import { DOC_AI_COPY, DOC_POLISH_COPY } from '../../../design/docAiCopy.ts';
 import { llmErrorText, llmProviderPreset } from '../../../design/llmCopy.ts';
 import type { LlmConfig } from '../../../domain/ai/llmConfig.ts';
@@ -85,6 +86,7 @@ export function DocPolishPanel({ view, title, request, onClose }: Props) {
   const actionLabel = polishActionLabel(request.action);
   const [value, setValue] = useState<{ text: string; model: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [stopped, setStopped] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<LlmConfig | null>(null);
   const [style, setStyle] = useState<CSSProperties>(() => ({
@@ -102,6 +104,7 @@ export function DocPolishPanel({ view, title, request, onClose }: Props) {
     async (config: LlmConfig) => {
       const my = (seq.current += 1);
       setBusy(true);
+      setStopped(false);
       setError(null);
       const res = await requestDocPolish(config, input);
       if (my !== seq.current) return;
@@ -129,6 +132,14 @@ export function DocPolishPanel({ view, title, request, onClose }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const stop = useCallback(() => {
+    if (!busy) return;
+    seq.current += 1;
+    setBusy(false);
+    setStopped(true);
+    setError(null);
+  }, [busy]);
+
   const retry = useCallback(() => {
     if (busy) return;
     const config = readActiveLlmConfig();
@@ -137,6 +148,7 @@ export function DocPolishPanel({ view, title, request, onClose }: Props) {
       return;
     }
     setValue(null);
+    setStopped(false);
     void run(config);
   }, [busy, run]);
 
@@ -222,9 +234,19 @@ export function DocPolishPanel({ view, title, request, onClose }: Props) {
           <div className="doc-polish-loading" role="status">
             <span className="doc-polish-spinner" aria-hidden="true" />
             <span>{DOC_POLISH_COPY.busy}</span>
+            <button type="button" className="btn btn-text btn-sm" onClick={stop}>
+              {COPY.llmStop}
+            </button>
           </div>
           <p className="doc-polish-hint">{DOC_POLISH_COPY.busyHint}</p>
         </>
+      ) : stopped ? (
+        <div className="doc-ask-status" role="status" aria-live="polite">
+          <span>{COPY.llmStopped}</span>
+          <button type="button" className="btn btn-text btn-sm" onClick={retry}>
+            {DOC_POLISH_COPY.retry}
+          </button>
+        </div>
       ) : null}
       {error ? (
         <div className="doc-polish-error" role="status" aria-live="polite">

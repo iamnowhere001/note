@@ -3,6 +3,7 @@
  *  - 先读本机缓存（note.doc.ai.v1.*）；未命中按「首次发送预览（每设备一次）→ 发送」；沉默 / 失败均行内呈现，不弹 Toast。 */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { requestDocSelection } from '../../../api/llm.ts';
+import { COPY } from '../../../design/copy.ts';
 import { DOC_AI_COPY } from '../../../design/docAiCopy.ts';
 import { llmErrorText, llmProviderPreset } from '../../../design/llmCopy.ts';
 import { docAskNoticeSeen, isDocSelectionEligible, clipDocSelection, readDocSelection, markDocAskNoticeSeen, docSelectionSendSummary, buildDocSelectionPrompt, type DocAskAction, type DocSelectionInput, type DocSelectionLine } from '../../../domain/docs/ai/selectionAsk.ts';
@@ -42,6 +43,7 @@ export function DocAskDrawer({ docId, title, selection, candidates, onClose, onO
   const [action, setAction] = useState<DocAskAction | null>(null);
   const [result, setResult] = useState<DocSelectionLine | null>(null);
   const [busy, setBusy] = useState(false);
+  const [stopped, setStopped] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [silenced, setSilenced] = useState(false);
   const [notice, setNotice] = useState<LlmConfig | null>(null);
@@ -70,6 +72,7 @@ export function DocAskDrawer({ docId, title, selection, candidates, onClose, onO
     async (config: LlmConfig, a: DocAskAction) => {
       const my = (seq.current += 1);
       setBusy(true);
+      setStopped(false);
       setError(null);
       setSilenced(false);
       const res = await requestDocSelection(config, inputFor(a));
@@ -86,10 +89,19 @@ export function DocAskDrawer({ docId, title, selection, candidates, onClose, onO
     [inputFor],
   );
 
+  const stop = () => {
+    if (!busy) return;
+    seq.current += 1;
+    setBusy(false);
+    setStopped(true);
+    setError(null);
+  };
+
   const pickAction = (a: DocAskAction) => {
     if (busy) return;
     seq.current += 1;
     setAction(a);
+    setStopped(false);
     setError(null);
     setSilenced(false);
     setNotice(null);
@@ -122,6 +134,15 @@ export function DocAskDrawer({ docId, title, selection, candidates, onClose, onO
 
   const retry = () => {
     if (!action || busy) return;
+    // 停止等待后后台可能已写回本机缓存：重试优先直接展示，不重复请求
+    const cached = readDocSelection(inputFor(action));
+    if (stopped && cached) {
+      setResult(cached);
+      setSilenced(false);
+      setStopped(false);
+      setError(null);
+      return;
+    }
     const config = readActiveLlmConfig();
     if (!config) {
       setError(llmErrorText('off'));
@@ -168,6 +189,16 @@ export function DocAskDrawer({ docId, title, selection, candidates, onClose, onO
       {busy ? (
         <p className="doc-ask-status" role="status">
           {DOC_AI_COPY.docAskBusy}
+          <button type="button" className="btn btn-text btn-sm" onClick={stop}>
+            {COPY.llmStop}
+          </button>
+        </p>
+      ) : stopped ? (
+        <p className="doc-ask-status" role="status" aria-live="polite">
+          <span>{COPY.llmStopped}</span>
+          <button type="button" className="btn btn-text btn-sm" onClick={retry}>
+            {DOC_AI_COPY.docAskRetry}
+          </button>
         </p>
       ) : null}
       {error ? (

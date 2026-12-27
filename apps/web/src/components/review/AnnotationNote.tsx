@@ -87,7 +87,7 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
     request: (config, value, previous) => requestAnnotation(config, { ...value, previousAnnotation: previous }),
     onBeforeRequest: () => setLocalKey(null),
   });
-  const { annotation, silenced, showPreview, busy, error, notice, openAsk } = req;
+  const { annotation, silenced, showPreview, busy, stopped, error, notice, openAsk, stop } = req;
 
   // 换卡（同一组件实例复用时）：回到默认视角，清掉上一张的本机提示与关于浮层视图
   const prevBaseRef = useRef(baseKey);
@@ -302,7 +302,22 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
           </div>
         ) : null}
 
-        {error ? (
+        {busy ? (
+          <p className="annot-stopped" role="status">
+            <button type="button" className="btn btn-text btn-sm annot-action" onClick={stop}>
+              {COPY.llmStop}
+            </button>
+          </p>
+        ) : stopped ? (
+          <p className="annot-error annot-stopped" role="status" aria-live="polite">
+            <span>{COPY.llmStopped}</span>
+            {llmReady ? (
+              <button type="button" className="btn btn-text btn-sm annot-action" disabled={busy} onClick={retry}>
+                {COPY.annotRetry}
+              </button>
+            ) : null}
+          </p>
+        ) : error ? (
           <p className="annot-error walk-muse-error" role="status" aria-live="polite">
             <span>{error}</span>
             {llmReady ? (

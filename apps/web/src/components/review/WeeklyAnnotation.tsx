@@ -77,7 +77,7 @@ function WeeklyNote({ input, onCollapse }: { input: WeeklyAnnotationInput; onCol
     request: (config, value, previous) => requestWeeklyAnnotation(config, { ...value, previousAnnotation: previous }),
     toPrevious: weeklyAnnotationPlainText,
   });
-  const { annotation: displayAnnotation, silenced, showPreview, busy, error, notice } = req;
+  const { annotation: displayAnnotation, silenced, showPreview, busy, stopped, error, notice, stop } = req;
   const value: WeeklyAnnotationLine | null = displayAnnotation && !showPreview ? displayAnnotation : null;
   const { openAsk, confirmNotice, askAgain, retry } = req;
   const clearOne = () => {
@@ -198,7 +198,20 @@ function WeeklyNote({ input, onCollapse }: { input: WeeklyAnnotationInput; onCol
           </div>
         ) : null}
 
-        {error ? (
+        {busy ? (
+          <p className="annot-stopped" role="status">
+            <button type="button" className="btn btn-text btn-sm annot-action" onClick={stop}>
+              {COPY.llmStop}
+            </button>
+          </p>
+        ) : stopped ? (
+          <p className="annot-error annot-stopped" role="status" aria-live="polite">
+            <span>{COPY.llmStopped}</span>
+            <button type="button" className="btn btn-text btn-sm annot-action" disabled={busy} onClick={retry}>
+              {COPY.annotRetry}
+            </button>
+          </p>
+        ) : error ? (
           <p className="annot-error" role="status" aria-live="polite">
             <span>{error}</span>
             <button type="button" className="btn btn-text btn-sm annot-action" disabled={busy} onClick={retry}>

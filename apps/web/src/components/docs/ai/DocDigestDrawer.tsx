@@ -3,6 +3,7 @@
  *  - 只读：不写文档、不改正文；3–5 条要点按列表展示（非 JSON）；沉默 / 失败行内呈现，不弹 Toast。 */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { requestDocDigest } from '../../../api/llm.ts';
+import { COPY } from '../../../design/copy.ts';
 import { DOC_AI_COPY, DOC_DIGEST_COPY, DOC_DIGEST_INSERT_COPY } from '../../../design/docAiCopy.ts';
 import { llmErrorText, llmProviderPreset } from '../../../design/llmCopy.ts';
 import type { LlmConfig } from '../../../domain/ai/llmConfig.ts';
@@ -35,6 +36,7 @@ export function DocDigestDrawer({ docId, title, content, onClose, onInsert }: Pr
   const empty = content.trim().length === 0;
   const [value, setValue] = useState<DocDigestValue | null>(() => (empty ? null : readDocDigest(input)));
   const [busy, setBusy] = useState(false);
+  const [stopped, setStopped] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [silenced, setSilenced] = useState(false);
   const [insertOpen, setInsertOpen] = useState(false);
@@ -60,6 +62,7 @@ export function DocDigestDrawer({ docId, title, content, onClose, onInsert }: Pr
     async (config: LlmConfig) => {
       const my = (seq.current += 1);
       setBusy(true);
+      setStopped(false);
       setError(null);
       setSilenced(false);
       setInsertOpen(false);
@@ -102,8 +105,25 @@ export function DocDigestDrawer({ docId, title, content, onClose, onInsert }: Pr
     void run(config);
   };
 
+  const stop = () => {
+    if (!busy) return;
+    seq.current += 1;
+    setBusy(false);
+    setStopped(true);
+    setError(null);
+  };
+
   const retry = () => {
     if (busy) return;
+    // 停止等待后后台可能已写回本机缓存：重试优先直接展示，不重复请求
+    const cached = readDocDigest(input);
+    if (stopped && cached) {
+      setValue(cached);
+      setSilenced(false);
+      setStopped(false);
+      setError(null);
+      return;
+    }
     const config = readActiveLlmConfig();
     if (!config) {
       setError(llmErrorText('off'));
@@ -134,6 +154,16 @@ export function DocDigestDrawer({ docId, title, content, onClose, onInsert }: Pr
       {busy ? (
         <p className="doc-ask-status" role="status">
           {DOC_AI_COPY.docAskBusy}
+          <button type="button" className="btn btn-text btn-sm" onClick={stop}>
+            {COPY.llmStop}
+          </button>
+        </p>
+      ) : stopped ? (
+        <p className="doc-ask-status" role="status" aria-live="polite">
+          <span>{COPY.llmStopped}</span>
+          <button type="button" className="btn btn-text btn-sm" onClick={retry}>
+            {DOC_AI_COPY.docAskRetry}
+          </button>
         </p>
       ) : null}
       {error ? (

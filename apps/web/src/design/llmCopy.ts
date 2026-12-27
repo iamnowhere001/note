@@ -130,6 +130,9 @@ export const LLM_COPY = {
   llmErrInvalidOutput: '模型这次没给出合格的结果，再试一次。',
   llmMapAsk: '用 AI 解读',
   llmMapBusy: '正在解读…',
+  /** 请求进行中的停止动作：只停止等待，请求在后台跑完后照常记用量、可缓存的写缓存 */
+  llmStop: '停止',
+  llmStopped: '已停止等待，后台会跑完这一次（照常计入用量）。',
 } as const;
 
 /** 连接测试请求模板：只发送一句固定探针，不带任何笔记内容 */

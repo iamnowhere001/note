@@ -60,6 +60,7 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
 
   const [ai, setAi] = useState<MapAiCache | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
+  const [aiStopped, setAiStopped] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiNotice, setAiNotice] = useState<MapAiNotice | null>(null);
   const askSeq = useRef(0);
@@ -69,6 +70,7 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
     askSeq.current += 1;
     setAi(readLlmMap(map));
     setAiBusy(false);
+    setAiStopped(false);
     setAiError(null);
     setAiNotice(null);
   }, [map]);
@@ -134,6 +136,7 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
     const seq = askSeq.current + 1;
     askSeq.current = seq;
     setAiBusy(true);
+    setAiStopped(false);
     setAiError(null);
     const res = await requestMapInsight(config, map, collectMapSnippets(map, notesById));
     if (askSeq.current !== seq) return;
@@ -142,9 +145,28 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
     else setAiError(llmErrorText(res.code));
   }, [aiBusy, map, notesById]);
 
+  // 停止等待：不等本次请求，后台跑完后照常写本机缓存并记用量；迟到的结果不再改动界面
+  const stopInsight = useCallback(() => {
+    if (!aiBusy) return;
+    askSeq.current += 1;
+    setAiBusy(false);
+    setAiStopped(true);
+    setAiError(null);
+  }, [aiBusy]);
+
   // 首次点按先出送前预览（每设备一次，M131-01）；确认后才真正发请求，取消不发也不标记
   const askLlm = useCallback(() => {
     if (aiBusy) return;
+    // 停止等待后后台可能已把解读写回本机缓存：再点优先直接展示，不重复请求
+    if (aiStopped) {
+      const cached = readLlmMap(map);
+      if (cached) {
+        setAi(cached);
+        setAiStopped(false);
+        setAiError(null);
+        return;
+      }
+    }
     const config = readActiveLlmConfig();
     if (!config) return;
     if (!mapNoticeSeen()) {
@@ -157,9 +179,10 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
       return;
     }
     void runInsight();
-  }, [aiBusy, map, notesById, runInsight]);
+  }, [aiBusy, aiStopped, map, notesById, runInsight]);
 
   const confirmLlm = useCallback(() => {
+    setAiStopped(false);
     markMapNoticeSeen();
     setAiNotice(null);
     void runInsight();
@@ -283,8 +306,10 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
               scopeNotice={scopeNotice}
               llmReady={llmReady}
               aiBusy={aiBusy}
+              aiStopped={aiStopped}
               aiError={aiError}
               onAskLlm={askLlm}
+              onStopLlm={stopInsight}
               aiNotice={aiNotice}
               onConfirmLlm={confirmLlm}
               onCancelLlm={cancelLlm}
