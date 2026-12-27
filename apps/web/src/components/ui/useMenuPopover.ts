@@ -95,6 +95,8 @@ export function useMenuPopover<SubmenuId extends string = string>({
   posRef.current = pos;
   const subRef = useRef(sub);
   subRef.current = sub;
+  /** 悬停展开的子菜单与展开时刻：紧随其后的同一次点击视为确认展开，不立刻收起 */
+  const hoverOpenedRef = useRef<{ id: SubmenuId; at: number } | null>(null);
 
   const anchored = anchor !== undefined;
   const width = anchor?.width ?? 0;
@@ -139,6 +141,7 @@ export function useMenuPopover<SubmenuId extends string = string>({
   // 关闭后清空子菜单状态，避免下次打开残留
   useEffect(() => {
     if (open) return;
+    hoverOpenedRef.current = null;
     setSub(null);
     setSubPos(null);
     setCompact(false);
@@ -167,6 +170,7 @@ export function useMenuPopover<SubmenuId extends string = string>({
   const closeSub = useCallback(
     (restoreFocus = false) => {
       const id = subRef.current;
+      hoverOpenedRef.current = null;
       setSub(null);
       setSubPos(null);
       if (restoreFocus && id) {
@@ -218,18 +222,29 @@ export function useMenuPopover<SubmenuId extends string = string>({
 
   const toggleSub = useCallback(
     (id: SubmenuId, trigger: HTMLElement) => {
-      // 悬停（onMouseEnter）已展开的子菜单，点击触发器时保持展开：
-      // 否则鼠标移入触发 hoverSub 后再 click 会立刻 closeSub，真实点击与 E2E 都会偶发「点开即关闭」
-      if (subRef.current === id) return;
+      if (subRef.current === id) {
+        // 鼠标移入触发 hoverSub 后紧跟的 click 属于「点开」同一次操作，保持展开；
+        // 其余情况点击已展开的触发器视为收起（窄屏内联开关与手点收起都靠它）。
+        const hovered = hoverOpenedRef.current;
+        if (hovered && hovered.id === id && Date.now() - hovered.at < 400) {
+          hoverOpenedRef.current = null;
+          return;
+        }
+        hoverOpenedRef.current = null;
+        closeSub();
+        return;
+      }
+      hoverOpenedRef.current = null;
       openSub(id, trigger);
     },
-    [openSub],
+    [closeSub, openSub],
   );
 
   const hoverSub = useCallback(
     (id: SubmenuId, trigger: HTMLElement) => {
       if (!hasSubmenu) return;
       if (submenuCompact(window.innerWidth, compactWidth) || subRef.current === id) return;
+      hoverOpenedRef.current = { id, at: Date.now() };
       openSub(id, trigger);
     },
     [hasSubmenu, compactWidth, openSub],
