@@ -781,7 +781,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  height: var(--topbar-h, 61px);
+  height: max(var(--topbar-h, 61px), var(--space-10));
   padding: 0 16px;
   box-sizing: border-box;
 }

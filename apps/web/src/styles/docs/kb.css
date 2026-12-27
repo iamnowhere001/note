@@ -17,7 +17,15 @@ body:has(.docs-kb-page) .topbar::before {
   gap: 32px;
   align-items: start;
   min-height: calc(100vh - var(--topbar-h, 61px));
-  padding-top: 12px;
+  padding-top: var(--space-1);
+}
+
+/* 文档路由桌面端顶栏是空壳（无页题 / 搜索）：收紧它的顶部占位，避免页面顶部多出一条空白带。
+   专注模式浮条按 --topbar-h 定高，另在 editor-blocks.css 保底最小高度。 */
+@media (min-width: 768px) {
+  body:has(.docs-kb-page) .topbar-inner {
+    padding-top: var(--space-2);
+  }
 }
 
 /* 左栏与正文共用纸面，只以一条发丝线分开：从窗口顶边连续贯穿到页面底部 */
@@ -35,12 +43,12 @@ body:has(.docs-kb-page) .topbar::before {
 /* 左栏不套卡片、也不画自结束的边框（整页分隔线由 .docs-kb-page::before 承担） */
 .docs-rail {
   position: sticky;
-  top: calc(var(--topbar-h) + 12px);
-  max-height: calc(100vh - var(--topbar-h) - 24px);
+  top: calc(var(--topbar-h) + var(--space-1));
+  max-height: calc(100vh - var(--topbar-h) - var(--space-2));
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 11px 16px 8px 2px;
+  padding: var(--space-1) var(--space-4) var(--space-2) 2px;
 }
 
 .docs-rail-inner {

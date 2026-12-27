@@ -9,7 +9,7 @@
   width: 100%;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 10px 28px 0 44px;
+  padding: 0 28px 0 44px;
 }
 
 .docs-main {
@@ -36,7 +36,7 @@
   column-gap: 12px;
   row-gap: 6px;
   align-items: start;
-  margin: 0 0 40px;
+  margin: 0 0 var(--space-5);
 }
 
 .docs-head-title {
