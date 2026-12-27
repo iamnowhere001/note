@@ -3,8 +3,6 @@
  * 数据全部来自 git 与任务卡当前内容，不手工填写；不采集 token（无法自动获得）。
  */
 
-import { LIMITS } from './git-hooks-lib.mjs';
-
 const DOC_LIKE = /^(docs\/|\.screenshots\/|deploy\/|test-results\/|playwright-report\/)|\.md$|-snapshots\/|^pnpm-lock\.yaml$/;
 
 export function isEffectiveFile(path) {
@@ -100,7 +98,6 @@ export function summarize(commits, rows) {
   const perCommit = commits.map((c) => ({ ...c, ...effectiveChanges(c.files), cardIds: extractCardIds(c.subject) }));
   const sized = perCommit.filter((c) => c.files > 0);
   const multiCard = sized.filter((c) => c.cardIds.length > 1).length;
-  const overLimit = perCommit.filter((c) => c.files > LIMITS.maxFiles || c.lines > LIMITS.maxLines).length;
   const release = perCommit.filter((c) => /^chore\(release\)/.test(c.subject)).length;
   return {
     commits: sized.length,
@@ -108,7 +105,6 @@ export function summarize(commits, rows) {
     medianFiles: median(sized.map((c) => c.files)),
     medianLines: median(sized.map((c) => c.lines)),
     multiCard,
-    overLimit,
     release,
     cards: rows.length,
     escaped: rows.reduce((n, r) => n + r.escaped, 0),
@@ -141,7 +137,6 @@ export function renderMarkdown({ rows, summary, latestDate }) {
   lines.push(`| 有效改动中位（文件 / 行） | ${summary.medianFiles} / ${summary.medianLines} |`);
   lines.push(`| 单卡提交的卡（主提交只引用本卡） | ${summary.singleCardRate}/${summary.cards}（未标卡号 ${summary.unmarked}） |`);
   lines.push(`| 多卡同提交 | ${summary.multiCard} |`);
-  lines.push(`| 超过 ${LIMITS.maxFiles} 文件 / ${LIMITS.maxLines} 行的提交 | ${summary.overLimit} |`);
   lines.push(`| 发版提交 | ${summary.release} |`);
   lines.push(`| 合入后 7 天内被 fix 引用（逃逸缺陷） | ${summary.escaped} |`);
   lines.push('');

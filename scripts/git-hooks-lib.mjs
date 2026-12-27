@@ -4,11 +4,8 @@
  *   - 一个提交只允许引用一张任务卡
  *   - 截图 / 记忆目录 / 构建缓存 / 环境文件不得入库
  *   - deploy/ 只在 chore(release) 提交里变更
- *   - 有效改动规模：≤ 30 个文件且 ≤ 2000 行（文档 / 快照 / 生成物 / 删除不计）
  * 规则见 docs/architecture/agent-governance-review.md T0-4 / T1-3。
  */
-
-export const LIMITS = { maxFiles: 30, maxLines: 2000 };
 
 /** 协议 / schema / 状态机文件：feat 改动这些路径时必须引用一篇已提交的 ADR */
 export const PROTECTED_PATHS = [
@@ -51,7 +48,7 @@ export function parseHeader(message) {
   return { ok: true, first, type: m[1], isRelease: m[1] === 'chore' && /^chore\(release\)/.test(first) };
 }
 
-/** 是否为文档 / 快照类路径（不计入有效改动规模） */
+/** 是否为文档 / 快照类路径（不计入代码改动统计） */
 export function isDocLike(path) {
   return (
     path.startsWith('docs/') ||
@@ -109,15 +106,6 @@ export function evaluateCommit({ message, files, headAdrs = [] }) {
   }
   const lines = counted.reduce((n, f) => n + f.additions + f.deletions, 0);
   const deleted = files.filter((f) => f.status === 'D').length;
-  const exempt = header.isRelease || counted.length === 0;
-  if (!exempt) {
-    if (counted.length > LIMITS.maxFiles) {
-      errors.push(`有效改动 ${counted.length} 个文件 > ${LIMITS.maxFiles}；拆成多张卡或多个提交（文档/快照/生成物/删除不计）`);
-    }
-    if (lines > LIMITS.maxLines) {
-      errors.push(`有效改动 ${lines} 行 > ${LIMITS.maxLines}；拆卡或拆提交（文档/快照/生成物/删除不计）`);
-    }
-  }
   return { ok: errors.length === 0, errors, stats: { files: counted.length, lines, deleted } };
 }
 

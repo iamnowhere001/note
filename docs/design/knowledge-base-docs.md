@@ -465,7 +465,7 @@ Markdown → remark-parse → mdast → remark-gfm(含脚注) → remark-math �
 | ADR-0051 | 渲染管线与安全边界：`unified/remark → mdast → React`、无 `dangerouslySetInnerHTML`、URL 白名单、原始 HTML 降级、外链图片点击加载、代码高亮（v1 lowlight，二期评估 Shiki）、KaTeX/Mermaid 懒加载与预算、a11y；**新增 §4.1–4.2 粘贴/复制管线**：DOMParser 惰性解析 + 元素白名单映射 + 丢弃全部 style/class/事件属性 + `data:` 图片转本地附件 + `⌘⇧V` 纯文本 + 复制写语义 HTML/站内 MIME，恶意样本回归门 |
 | ADR-0052 | 编辑器选型与保真契约：Milkdown 核心自绘 UI + CodeMirror 6 源码、新增运行时依赖清单与体积实测（人工批准）、`preserveSource` 与 golden 语料、不支持语法强制源码、自动保存/同步节奏与 `⌘K`/`⌘F` 作用域；**写作模式与历史**：专注 `⌘.` / 打字机 `⌃⌘T` / 段落聚焦 `⌘⇧F` 的规则与边界（点击不滚、选区/IME 不居中、专注不持久）、查找替换、本机历史就地 diff/命名/恢复、树结构操作撤销与排序偏好、快捷键作用域与冲突清单（`⌘/` 仍为新笔记） |
 
-### 12.2 实施卡（编号自 M65 起；一卡一提交，diff ≤ 30 文件 / ≤ 2000 行）
+### 12.2 实施卡（编号自 M65 起；一卡一提交）
 
 | 卡 | 内容 | 关键验收 |
 |---|---|---|

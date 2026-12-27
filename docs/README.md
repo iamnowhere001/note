@@ -18,7 +18,7 @@
 | Agent 部署指南（首次安装） | [`AGENT-INSTALL.md`](AGENT-INSTALL.md) | 让 Agent 从零部署自己的 note 服务器、验证 health 与交付初始化地址时 |
 | Agent 升级指南（含协议 v3） | [`AGENT-UPGRADE.md`](AGENT-UPGRADE.md) | 让 Agent 升级已有部署、执行迁移/重置账号与保留回滚点时 |
 | 发布与签名策略 | [`release.md`](release.md) | 打桌面安装包、自签/公证与版本回滚 |
-| 迭代路线图（现状 · 待办 · 里程碑） | [`ROADMAP.md`](ROADMAP.md) | 决定下一步做什么、核对哪些还待真实验证 |
+| 迭代路线图（第三阶段定位 · 场景 · 并行轨道 · 里程碑） | [`ROADMAP.md`](ROADMAP.md) | 决定下一步做什么、分派多 Agent 并行轨道、核对真实环境欠账 |
 | M8 开发规划（审慎评估） | [`M8-plan.md`](M8-plan.md) | 追溯 M8 立项与否决依据 |
 | M5 报告（E2E/基准/跨浏览器/发布/7 天网络表） | [`reports/M5.md`](reports/M5.md) | 核对 M5 实测数字与待账号清单 |
 | M0 报告（真实账号 CPU/D1 实测与部署冒烟） | [`reports/M0.md`](reports/M0.md) | 核对真实账号 CPU P50/P95、D1 行读写与 `LIMITS` 锁定 |

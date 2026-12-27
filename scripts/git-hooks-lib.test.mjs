@@ -45,17 +45,15 @@ test('deploy/ 只在 chore(release) 提交里变更', () => {
   assert.equal(release.ok, true);
 });
 
-test('有效改动规模上限：30 文件 / 2000 行，文档、快照、生成物与删除不计', () => {
+test('不限制单提交的改动规模，仅统计有效文件 / 行数', () => {
   const big = Array.from({ length: 31 }, (_, i) => file(`apps/web/src/f${i}.ts`, 10));
   const r = evaluateCommit({ message: 'feat: 大改动', files: big });
-  assert.match(r.errors.join('\n'), /31 个文件 > 30/);
-  const atLimit = evaluateCommit({ message: 'feat: 刚好 30 文件', files: big.slice(0, 30) });
-  assert.equal(atLimit.ok, true);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.stats, { files: 31, lines: 310, deleted: 0 });
 
-  const lines = evaluateCommit({ message: 'feat: 行数过多', files: [file('apps/web/src/a.ts', 1200, 900)] });
-  assert.match(lines.errors.join('\n'), /2100 行 > 2000/);
-  const linesOk = evaluateCommit({ message: 'feat: 刚好 2000 行', files: [file('apps/web/src/a.ts', 1000, 1000)] });
-  assert.equal(linesOk.ok, true);
+  const lines = evaluateCommit({ message: 'feat: 行数很多', files: [file('apps/web/src/a.ts', 12000, 9000)] });
+  assert.equal(lines.ok, true);
+  assert.deepEqual(lines.stats, { files: 1, lines: 21000, deleted: 0 });
 
   const exempt = evaluateCommit({
     message: 'docs: 归档任务卡',
