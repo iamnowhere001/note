@@ -166,7 +166,7 @@ export function DocQaPanel({ title, content }: Props) {
             </p>
           ) : null}
           {error ? (
-            <div className="doc-ask-error" role="alert">
+            <div className="doc-ask-error" role="status" aria-live="polite">
               <span>{error}</span>
               <button type="button" className="btn btn-line btn-sm" onClick={retry}>
                 {DOC_QA_COPY.retry}

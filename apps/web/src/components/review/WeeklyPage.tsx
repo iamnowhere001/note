@@ -209,7 +209,7 @@ function WeeklyPageSheet({
 
       {error ? (
         <p className="weekly-page-status" role="status" aria-live="polite">
-          <span>{WP.error}</span>
+          <span>{error}</span>
           <button type="button" className="btn btn-text btn-sm" disabled={busy} onClick={retry}>
             {WP.retry}
           </button>

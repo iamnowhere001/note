@@ -5,7 +5,6 @@ export const WEEKLY_PAGE_COPY = {
   badge: 'AI 整理',
   busy: '正在把这一周收成一页…',
   silence: '这一周还写不成一页，可以多写几条再来。',
-  error: '这一次没写出来，可以再试一次。',
   retry: '再试一次',
   previewSend: '发送并生成',
   previewCancel: '取消',

@@ -227,7 +227,7 @@ export function DocPolishPanel({ view, title, request, onClose }: Props) {
         </>
       ) : null}
       {error ? (
-        <div className="doc-polish-error" role="alert">
+        <div className="doc-polish-error" role="status" aria-live="polite">
           <span>{error}</span>
           <button type="button" className="btn btn-line btn-sm" onClick={retry}>
             {DOC_POLISH_COPY.retry}

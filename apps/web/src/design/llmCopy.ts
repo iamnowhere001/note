@@ -127,7 +127,7 @@ export const LLM_COPY = {
   llmErrBadResponse: '模型服务返回的不是 OpenAI 兼容的接口数据，请检查 API 地址是否填错。',
   llmErrTruncated: '模型输出达到长度上限被截断，请再试一次或换一个模型。',
   llmErrEmptyReply: '模型没有返回正文：可能只输出了思考过程，或被服务拦截。请再试一次，或换一个非推理模型。',
-  llmErrInvalidOutput: '模型这次没有给出合格的提问，再试一次。',
+  llmErrInvalidOutput: '模型这次没给出合格的结果，再试一次。',
   llmMapAsk: '用 AI 解读',
   llmMapBusy: '正在解读…',
 } as const;
