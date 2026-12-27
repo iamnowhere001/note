@@ -30,6 +30,7 @@
 | UI 交付自检清单（开工有图 · 交卷看图 · 毛坯 10 条 · 版式配方） | [`design/ui-checklist.md`](design/ui-checklist.md) | 做界面 / 布局 / 样式卡前与交付前；对照截图逐条自评时 |
 | 多端同步简化与同步设置页方案（对标 yaf） | [`design/sync-friendliness-plan.md`](design/sync-friendliness-plan.md) | 评审同步设置页产品化、配对链接、协议 v3 简化与部署/初始化体验前 |
 | 「大模型批注」探索与深度设计（含设计哲学与页面落点） | [`design/llm-annotation.md`](design/llm-annotation.md) | 评审或实现大模型批注的定位、交互/视觉、提示词、缓存与分阶段落地前 |
+| AI 交互壳审计（11 个任务 × 7 个交互维度，M127-01） | [`design/ai-shell-audit.md`](design/ai-shell-audit.md) | 规划大模型交互统一、新增 AI 任务或评估抽共享请求壳前 |
 | 回看回路功能审查与迭代方案（每日回顾 / 每周回顾 / 随机漫步 / 认知地图 / 探索利用 / 统计 的关联与下一阶段） | [`design/recall-loop-review.md`](design/recall-loop-review.md) | 评审或规划六个「看」的入口的职责边界、相互连接、AI 分层与迭代顺序前 |
 | 知识库文档模块设计方案（知识库 · Markdown 文档，对标语雀） | [`design/knowledge-base-docs.md`](design/knowledge-base-docs.md) | 评审或实现知识库 / 文档模块前（已拍板：ADR-0049–0052）：入口（侧栏「记录统计」下）、信息架构、数据模型、同步协议、Markdown 渲染与编辑器选型、里程碑与验收 |
 | 知识库文档 · 粘贴/复制、写作体验与评审修订（子方案，含 Quiet 借鉴映射、语雀对标附录与测试矩阵） | [`design/knowledge-base-docs-experience.md`](design/knowledge-base-docs-experience.md) | 实现文档富文本粘贴/复制、专注/打字机/段落聚焦、本机历史与测试门前，配合主方案阅读 |
