@@ -15,8 +15,10 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { manifestNotes } from './release-lib.mjs';
 import { ensureGhAuth, ghAuthHint } from './gh-auth.mjs';
+import { applyProxyEnv, runRetry } from './release-net.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const proxyInfo = applyProxyEnv();
 const BUNDLE_DIR = join(ROOT, 'target/release/bundle');
 const DMG_DIR = join(BUNDLE_DIR, 'dmg');
 const MACOS_DIR = join(BUNDLE_DIR, 'macos');
@@ -45,11 +47,23 @@ function run(bin, args, opts = {}) {
     process.stdout.write(`[dry-run] $ ${bin} ${args.join(' ')}\n`);
     return { status: 0, stdout: '', stderr: '' };
   }
+  if (opts.net) {
+    return runRetry(bin, args, {
+      cwd: opts.cwd ?? ROOT,
+      env: opts.env ?? process.env,
+      timeoutMs: opts.timeoutMs ?? 60000,
+      attempts: opts.attempts ?? 3,
+      delayMs: 2500,
+      onRetry: ({ attempt, nextDelayMs }) =>
+        console.log(`  ⚠ ${bin} ${args[0] ?? ''} 网络抖动（第 ${attempt} 次失败），${Math.round(nextDelayMs / 1000)}s 后重试…`),
+    });
+  }
   const res = spawnSync(bin, args, {
     cwd: opts.cwd ?? ROOT,
     encoding: 'utf8',
     stdio: opts.inherit ? 'inherit' : ['ignore', 'pipe', 'pipe'],
     env: opts.env ?? process.env,
+    ...(opts.timeoutMs ? { timeout: opts.timeoutMs } : {}),
   });
   if (res.error) return { status: 1, stdout: '', stderr: String(res.error.message ?? res.error) };
   return { status: res.status ?? 1, stdout: res.stdout ?? '', stderr: res.stderr ?? '' };
@@ -89,6 +103,7 @@ if (workerVersion !== version) {
   fail(`apps/worker/src/types.ts 的 APP_VERSION=${workerVersion ?? '缺失'} 与 package.json=${version} 不一致，请同步后重试。`);
 }
 console.log(`note 桌面端发布 v${version}${dryRun ? '（dry-run）' : ''}`);
+if (proxyInfo && !dryRun) console.log(`网络代理：${proxyInfo.source} → ${proxyInfo.url}`);
 
 // 2) 构建（带 updater 签名密钥：createUpdaterArtifacts 会产出 Note.app.tar.gz + .sig）
 const buildEnv = dryRun ? process.env : signingEnv();
@@ -199,7 +214,7 @@ if (publish) {
     manifestPath,
   ];
   // 已有 Release 用 REST 查（gh release view 对草稿不可靠）：draft=false 表示已正式发布
-  const existingRes = run('gh', ['api', `repos/${REPO_SLUG}/releases/tags/v${version}`]);
+  const existingRes = run('gh', ['api', `repos/${REPO_SLUG}/releases/tags/v${version}`], { net: true, timeoutMs: 30000, attempts: 3 });
   let existing = null;
   if (existingRes.status === 0) {
     try {
@@ -210,7 +225,7 @@ if (publish) {
   }
   if (!existing) {
     // 草稿不会出现在 tags 接口（404）：回退到发布列表按 tag 查，避免重复创建草稿
-    const listRes = run('gh', ['api', `repos/${REPO_SLUG}/releases?per_page=50`]);
+    const listRes = run('gh', ['api', `repos/${REPO_SLUG}/releases?per_page=50`], { net: true, timeoutMs: 30000, attempts: 3 });
     if (listRes.status === 0) {
       try {
         const matches = (JSON.parse(listRes.stdout) ?? []).filter((r) => r.tag_name === `v${version}`);
@@ -229,24 +244,28 @@ if (publish) {
       const editArgs = ['release', 'edit', `v${version}`, '--repo', REPO_SLUG];
       if (!draft) editArgs.push('--draft=false', '--latest');
       if (notesPath) editArgs.push('--notes-file', notesPath);
-      const edited = run('gh', editArgs);
+      const edited = run('gh', editArgs, { net: true, timeoutMs: 60000, attempts: 3 });
       if (edited.status !== 0) fail(`更新 GitHub Release 失败：${(edited.stderr || edited.stdout).trim().slice(0, 400)}`);
     } else if (draft) {
       console.log(`⑥ 创建草稿 GitHub Release v${version}（--draft：不公开、不影响更新器）…`);
       const createArgs = ['release', 'create', `v${version}`, '--repo', REPO_SLUG, '--title', `Note v${version}`, '--draft'];
       if (notesPath) createArgs.push('--notes-file', notesPath);
       else createArgs.push('--notes', `Note v${version}`);
-      const created = run('gh', createArgs);
+      const created = run('gh', createArgs, { net: true, timeoutMs: 60000, attempts: 3 });
       if (created.status !== 0) fail(`创建草稿 GitHub Release 失败：${(created.stderr || created.stdout).trim().slice(0, 400)}`);
     } else {
       console.log(`⑥ 创建 GitHub Release v${version}（Latest 正式版）…`);
       const createArgs = ['release', 'create', `v${version}`, '--repo', REPO_SLUG, '--title', `Note v${version}`, '--latest'];
       if (notesPath) createArgs.push('--notes-file', notesPath);
       else createArgs.push('--notes', `Note v${version}`);
-      const created = run('gh', createArgs);
+      const created = run('gh', createArgs, { net: true, timeoutMs: 60000, attempts: 3 });
       if (created.status !== 0) fail(`创建 GitHub Release 失败：${(created.stderr || created.stdout).trim().slice(0, 400)}`);
     }
-    const uploaded = run('gh', ['release', 'upload', `v${version}`, ...assets, '--repo', REPO_SLUG, '--clobber']);
+    const uploaded = run('gh', ['release', 'upload', `v${version}`, ...assets, '--repo', REPO_SLUG, '--clobber'], {
+      net: true,
+      timeoutMs: 300000,
+      attempts: 2,
+    });
     if (uploaded.status !== 0) fail(`上传 Release 产物失败：${(uploaded.stderr || uploaded.stdout).trim().slice(0, 400)}`);
     const urlMatch = /https:\/\/github\.com\/\S+\/releases\/tag\/\S+/.exec(`${uploaded.stdout}\n${uploaded.stderr}`);
     if (urlMatch) releaseUrl = urlMatch[0];

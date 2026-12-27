@@ -115,7 +115,8 @@ export function parseBookmark(output) {
   const text = String(output ?? '');
   const jsonMatch = /"bookmark"\s*:\s*"([^"]+)"/.exec(text);
   if (jsonMatch) return jsonMatch[1];
-  const textMatch = /bookmark[:\s]+([A-Za-z0-9+/=_-]{8,})/i.exec(text);
+  // 兼容 wrangler 4 文案：⚠️ The current bookmark is '0000032f-...'
+  const textMatch = /bookmark(?:\s+is)?[:\s]+['"]?([A-Za-z0-9+/=_-]{8,})/i.exec(text);
   return textMatch ? textMatch[1] : null;
 }
 

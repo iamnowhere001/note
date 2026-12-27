@@ -30,8 +30,10 @@ import {
   renderSelfhostConfig,
   summarizeDoctor,
 } from './selfhost-lib.mjs';
+import { applyProxyEnv, isTransientNetworkError } from './release-net.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const proxyInfo = applyProxyEnv();
 const WORKER_DIR = join(ROOT, 'apps/worker');
 const WEB_DIR = join(ROOT, 'apps/web');
 const CONFIG_REL = 'wrangler.selfhost.toml';
@@ -72,21 +74,40 @@ function writeEnv(updates) {
   return merged;
 }
 
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
 function run(bin, args, opts = {}) {
   const pretty = [bin, ...args].join(' ');
   if (dryRun) {
     log(`  [dry-run] $ ${pretty}${opts.cwd && opts.cwd !== ROOT ? `  (cwd: ${opts.cwd.replace(ROOT + '/', '')})` : ''}`);
     return { status: 0, stdout: '', stderr: '' };
   }
-  const res = spawnSync(bin, args, {
-    cwd: opts.cwd ?? ROOT,
-    encoding: 'utf8',
-    input: opts.input,
-    stdio: opts.inherit ? ['inherit', 'inherit', 'inherit'] : ['pipe', 'pipe', 'pipe'],
-    env: process.env,
-  });
-  if (res.error) return { status: 1, stdout: '', stderr: String(res.error.message ?? res.error) };
-  return { status: res.status ?? 1, stdout: res.stdout ?? '', stderr: res.stderr ?? '' };
+  const attempts = opts.attempts ?? 1;
+  const timeoutMs = opts.timeoutMs ?? (opts.inherit ? 0 : 180000);
+  let out = { status: 1, stdout: '', stderr: '' };
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    const res = spawnSync(bin, args, {
+      cwd: opts.cwd ?? ROOT,
+      encoding: 'utf8',
+      input: opts.input,
+      stdio: opts.inherit ? ['inherit', 'inherit', 'inherit'] : ['pipe', 'pipe', 'pipe'],
+      env: process.env,
+      ...(timeoutMs ? { timeout: timeoutMs } : {}),
+    });
+    const errText = res.error ? String(res.error.message ?? res.error) : '';
+    out = {
+      status: res.status ?? 1,
+      stdout: res.stdout ?? '',
+      stderr: `${res.stderr ?? ''}${errText ? `\n${errText}` : ''}`.trim(),
+    };
+    if (out.status === 0 || attempt >= attempts) return out;
+    if (!res.error && !isTransientNetworkError(`${out.stderr}\n${out.stdout}`)) return out;
+    log(`  ⚠ ${bin} ${args[0] ?? ''} 网络抖动（第 ${attempt} 次失败），${attempt * 2}s 后重试…`);
+    sleepSync(attempt * 2000);
+  }
+  return out;
 }
 
 function wrangler(args, opts = {}) {
@@ -99,17 +120,20 @@ function ensureLoggedIn() {
     log('  [dry-run] $ wrangler whoami（未登录时会打开浏览器执行 wrangler login）');
     return;
   }
-  const who = wrangler(['whoami']);
+  const who = wrangler(['whoami'], { attempts: 2, timeoutMs: 30000 });
   const whoText = `${who.stdout}\n${who.stderr}`;
   // wrangler 4 未登录时 whoami 仍可能退出码 0，只打印 not authenticated；必须看输出而不是只看状态码
   if (who.status === 0 && !/not authenticated|not logged in|please run [`'"]?wrangler login/i.test(whoText)) {
     log('  已登录 Cloudflare。');
     return;
   }
+  if (!process.stdin.isTTY) {
+    fail('Cloudflare 未登录且当前不是交互终端，无法打开浏览器授权。请先在终端运行 `pnpm --filter @note/worker exec wrangler login` 后重试。');
+  }
   log('  尚未登录，马上打开浏览器让你授权 Cloudflare（首次约 1 分钟）…');
   const login = wrangler(['login'], { inherit: true });
   if (login.status !== 0) fail('Cloudflare 登录失败。请在终端手动运行 `pnpm --filter @note/worker exec wrangler login` 后重试。');
-  if (wrangler(['whoami']).status !== 0) fail('登录后仍无法确认身份，请手动运行 wrangler whoami 检查。');
+  if (wrangler(['whoami'], { attempts: 2, timeoutMs: 30000 }).status !== 0) fail('登录后仍无法确认身份，请手动运行 wrangler whoami 检查。');
 }
 
 function ensureD1(existingConfig) {
@@ -123,13 +147,13 @@ function ensureD1(existingConfig) {
     log(`  [dry-run] $ wrangler d1 create ${dbName}（已存在则改用 d1 list --json 查 id）`);
     return '00000000-0000-0000-0000-000000000000';
   }
-  const created = wrangler(['d1', 'create', dbName]);
+  const created = wrangler(['d1', 'create', dbName], { attempts: 2, timeoutMs: 60000 });
   let id = parseD1ListOutput(created.stdout).find((r) => r.name === dbName)?.id ?? null;
   if (created.status !== 0 && !isAlreadyExistsError(`${created.stdout}\n${created.stderr}`)) {
     fail(`创建 D1 失败：${(created.stderr || created.stdout).trim().slice(0, 400)}`);
   }
   if (!id) {
-    const list = wrangler(['d1', 'list', '--json']);
+    const list = wrangler(['d1', 'list', '--json'], { attempts: 2, timeoutMs: 30000 });
     if (list.status !== 0) fail(`查询 D1 列表失败：${(list.stderr || list.stdout).trim().slice(0, 400)}`);
     id = findD1IdByName(list.stdout, dbName);
   }
@@ -159,7 +183,17 @@ function healthProxy() {
   return process.env.HTTPS_PROXY || process.env.https_proxy || process.env.HTTP_PROXY || process.env.http_proxy || '';
 }
 
-async function fetchHealth(workerUrl) {
+async function fetchHealth(workerUrl, { attempts = 2 } = {}) {
+  let last = { ok: false, error: '未请求', protocol: 1 };
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    last = await fetchHealthOnce(workerUrl);
+    if (last.ok) return last;
+    if (attempt < attempts) await new Promise((resolve) => setTimeout(resolve, 1200));
+  }
+  return last;
+}
+
+async function fetchHealthOnce(workerUrl) {
   const protocol = existsSync(join(ROOT, 'apps/worker/src/types.ts'))
     ? parseProcedureVersion(readFileSync(join(ROOT, 'apps/worker/src/types.ts'), 'utf8')) ?? 1
     : 1;
@@ -211,13 +245,22 @@ async function cmdUp() {
   writeEnv({ SETUP_TOKEN: token, D1_DATABASE_ID: databaseId });
 
   log('⑤ 写入 Worker 密钥 SETUP_TOKEN…');
-  const secret = wrangler(['secret', 'put', 'SETUP_TOKEN', '--config', CONFIG_REL], { cwd: WORKER_DIR, input: `${token}\n` });
+  const secret = wrangler(['secret', 'put', 'SETUP_TOKEN', '--config', CONFIG_REL], {
+    cwd: WORKER_DIR,
+    input: `${token}\n`,
+    attempts: 2,
+    timeoutMs: 60000,
+  });
   if (secret.status !== 0) {
     log(`  ⚠ 写入密钥失败（可在 Cloudflare 控制台手动添加 SETUP_TOKEN）：${(secret.stderr || secret.stdout).trim().slice(0, 300)}`);
   }
 
   log('⑥ 应用 D1 迁移…');
-  const mig = wrangler(['d1', 'migrations', 'apply', cfg.databaseName, '--remote', '--config', CONFIG_REL], { cwd: WORKER_DIR });
+  const mig = wrangler(['d1', 'migrations', 'apply', cfg.databaseName, '--remote', '--config', CONFIG_REL], {
+    cwd: WORKER_DIR,
+    attempts: 2,
+    timeoutMs: 180000,
+  });
   if (mig.status !== 0) fail(`D1 迁移失败：${(mig.stderr || mig.stdout).trim().slice(0, 500)}`);
 
   log('⑦ 构建 Web 静态资源…');
@@ -225,7 +268,7 @@ async function cmdUp() {
   if (build.status !== 0) fail(`Web 构建失败：${(build.stderr || build.stdout).trim().slice(0, 500)}`);
 
   log('⑧ 部署 Worker（含静态资源）…');
-  const deploy = wrangler(['deploy', '--config', CONFIG_REL], { cwd: WORKER_DIR });
+  const deploy = wrangler(['deploy', '--config', CONFIG_REL], { cwd: WORKER_DIR, attempts: 2, timeoutMs: 300000 });
   if (deploy.status !== 0) fail(`部署失败：${(deploy.stderr || deploy.stdout).trim().slice(0, 500)}`);
   const url = parseDeployUrl(`${deploy.stdout}\n${deploy.stderr}`) ?? existingEnv.WORKER_URL ?? '';
   if (url) writeEnv({ WORKER_URL: url });
@@ -250,7 +293,11 @@ async function cmdUpgrade() {
   if (dryRun) {
     log(`  [dry-run] $ wrangler d1 time-travel info ${cfg.databaseName} --config ${CONFIG_REL}`);
   } else {
-    const info = wrangler(['d1', 'time-travel', 'info', cfg.databaseName, '--config', CONFIG_REL], { cwd: WORKER_DIR });
+    const info = wrangler(['d1', 'time-travel', 'info', cfg.databaseName, '--config', CONFIG_REL], {
+      cwd: WORKER_DIR,
+      attempts: 2,
+      timeoutMs: 30000,
+    });
     bookmark = info.status === 0 ? parseBookmark(`${info.stdout}\n${info.stderr}`) : null;
     if (bookmark) log(`  回滚点 bookmark：${bookmark}`);
     else log('  ⚠ 未取到 bookmark（新库或接口变更）；继续升级，但失败时只能靠本机备份恢复。');
@@ -261,7 +308,11 @@ async function cmdUpgrade() {
       : '  未记录到 bookmark；请使用备份文件恢复（设置 → 数据 → 导出）。';
 
   log('② 只跑新增迁移（不修改历史迁移）…');
-  const mig = wrangler(['d1', 'migrations', 'apply', cfg.databaseName, '--remote', '--config', CONFIG_REL], { cwd: WORKER_DIR });
+  const mig = wrangler(['d1', 'migrations', 'apply', cfg.databaseName, '--remote', '--config', CONFIG_REL], {
+    cwd: WORKER_DIR,
+    attempts: 2,
+    timeoutMs: 180000,
+  });
   if (mig.status !== 0) {
     log(`\n✗ 迁移失败：${(mig.stderr || mig.stdout).trim().slice(0, 400)}`);
     log(`回滚命令：\n${rollbackHint()}`);
@@ -284,7 +335,7 @@ async function cmdUpgrade() {
     const build = run('pnpm', ['--filter', '@note/web', 'build']);
     if (build.status !== 0) fail(`Web 构建失败（尚未部署，线上不受影响）：${(build.stderr || build.stdout).trim().slice(0, 400)}`);
   }
-  const deploy = wrangler(['deploy', '--config', CONFIG_REL], { cwd: WORKER_DIR });
+  const deploy = wrangler(['deploy', '--config', CONFIG_REL], { cwd: WORKER_DIR, attempts: 2, timeoutMs: 300000 });
   if (deploy.status !== 0) {
     log(`\n✗ 部署失败：${(deploy.stderr || deploy.stdout).trim().slice(0, 400)}`);
     log(`回滚命令：\n${rollbackHint()}`);
@@ -341,22 +392,30 @@ async function cmdDoctor() {
     return;
   }
 
-  const who = wrangler(['whoami']);
+  const who = wrangler(['whoami'], { attempts: 2, timeoutMs: 30000 });
   push('Cloudflare 登录', who.status === 0 ? 'pass' : 'fail', who.status === 0 ? '已登录' : '未登录或令牌失效，运行 pnpm selfhost 重新登录');
 
   if (cfg && isRealDatabaseId(cfg.databaseId)) {
-    const list = wrangler(['d1', 'list', '--json']);
+    const list = wrangler(['d1', 'list', '--json'], { attempts: 2, timeoutMs: 30000 });
     const found = list.status === 0 && findD1IdByName(list.stdout, cfg.databaseName) === cfg.databaseId;
     push('D1 数据库', found ? 'pass' : 'fail', found ? `${cfg.databaseName} 与配置一致` : 'Cloudflare 上找不到配置里的 D1（或 id 不一致）');
 
-    const migList = wrangler(['d1', 'migrations', 'list', cfg.databaseName, '--remote', '--config', CONFIG_REL], { cwd: WORKER_DIR });
+    const migList = wrangler(['d1', 'migrations', 'list', cfg.databaseName, '--remote', '--config', CONFIG_REL], {
+      cwd: WORKER_DIR,
+      attempts: 2,
+      timeoutMs: 60000,
+    });
     if (migList.status !== 0) push('D1 迁移', 'warn', '无法读取远程迁移列表（可先跑 pnpm selfhost:upgrade）');
     else {
       const pending = migrationsPendingCount(`${migList.stdout}\n${migList.stderr}`);
       push('D1 迁移', pending === 0 ? 'pass' : 'warn', pending === 0 ? '没有待应用的迁移' : `有 ${pending} 条待应用迁移，运行 pnpm selfhost:upgrade`);
     }
 
-    const secrets = wrangler(['secret', 'list', '--config', CONFIG_REL], { cwd: WORKER_DIR });
+    const secrets = wrangler(['secret', 'list', '--config', CONFIG_REL], {
+      cwd: WORKER_DIR,
+      attempts: 2,
+      timeoutMs: 30000,
+    });
     const secretOk = secrets.status === 0 && secrets.stdout.includes('SETUP_TOKEN');
     push('Worker 密钥', secretOk ? 'pass' : 'warn', secretOk ? 'SETUP_TOKEN 已配置' : '未能确认 SETUP_TOKEN（可到 Cloudflare 控制台 Worker → 设置 → 变量和机密 查看）');
   }
@@ -385,6 +444,7 @@ async function cmdDoctor() {
 }
 
 if (command === 'up' || command === 'upgrade' || command === 'doctor') {
+  if (proxyInfo && !dryRun) log(`网络代理：${proxyInfo.source} → ${proxyInfo.url}（wrangler / 健康检查自动使用）`);
   const fn = command === 'up' ? cmdUp : command === 'upgrade' ? cmdUpgrade : cmdDoctor;
   fn().catch((err) => fail(err instanceof Error ? err.message : String(err)));
 } else {

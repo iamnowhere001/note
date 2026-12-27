@@ -58,6 +58,10 @@ test('幂等判定与输出解析', () => {
   assert.equal(parseDeployUrl('no url here'), null);
   assert.equal(parseBookmark('{"bookmark":"abc123def456"}'), 'abc123def456');
   assert.equal(parseBookmark('bookmark: xyz987uvw654'), 'xyz987uvw654');
+  assert.equal(
+    parseBookmark("⚠️ The current bookmark is '0000032f-00000000-0000514e-5e370ad009a84500f31211d7bc2b085b'"),
+    '0000032f-00000000-0000514e-5e370ad009a84500f31211d7bc2b085b',
+  );
   assert.equal(parseBookmark('none'), null);
   assert.equal(parseProcedureVersion('export const PROTOCOL = 1;'), 1);
   assert.equal(parseProcedureVersion('nope'), null);

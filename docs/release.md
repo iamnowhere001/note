@@ -45,6 +45,8 @@ pnpm release 0.2.0 --no-e2e    # 显式版本号，并跳过默认的 Playwright
 
 CI 门禁：`preflight` 用 `gh run list --workflow ci.yml --commit <HEAD>` 检查 HEAD 的 CI 结论，非 `success` 拒绝正式发版（`--allow-red-ci` 明确跳过；`--dry-run` 只告警）。本地领先 origin 时 HEAD 还没有 CI 记录，只提示，push 后 CI 对发布提交运行。
 
+**网络代理与重试**：发版脚本启动时自动探测网络代理——优先 `HTTPS_PROXY`/`HTTP_PROXY`（大小写均可），否则读取 macOS 系统代理（`scutil --proxy`）——注入 `git` / `gh` / `wrangler` / `curl` 子进程；`NO_PROXY` 始终含 `localhost,127.0.0.1,::1`，本地预览与 E2E 不受影响。所有网络调用带超时，`git push`、`gh api` / 幂等写、`wrangler` 调用与健康检查遇到 curl 28/52/408、HTTP 5xx、连接中断等瞬时失败会按退避自动重试（404 / 逻辑错误不重试）。启动日志会打印识别到的代理来源；失败退出同样回显各阶段耗时与失败阶段。若仍不稳，可显式 `export HTTPS_PROXY=http://127.0.0.1:7890` 后再执行。
+
 常用选项：
 
 ```bash

@@ -12,10 +12,11 @@ import {
   releaseAssetPaths,
   releaseManifestIssues,
 } from './release-lib.mjs';
+import { isTransientNetworkError } from './release-net.mjs';
 
-/** 默认 gh 执行器（同步、安静输出；调用方已通过 gh-auth 注入 GH_TOKEN） */
+/** 默认 gh 执行器（同步、安静输出；调用方已通过 gh-auth 注入 GH_TOKEN；60s 超时避免网络卡死） */
 export function ghExec(args) {
-  const res = spawnSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const res = spawnSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60000 });
   if (res.error) return { status: 1, stdout: '', stderr: String(res.error.message ?? res.error) };
   return { status: res.status ?? 1, stdout: res.stdout ?? '', stderr: res.stderr ?? '' };
 }
@@ -32,8 +33,20 @@ export function createReleaseRemote({
   fail,
   timeoutMin = 20,
 }) {
+  /** 网络抖动重试（仅用于只读 / 幂等调用；404 等逻辑失败不重试） */
+  function ghCall(args, attempts = 1) {
+    let res = gh(args);
+    for (let i = 1; i < attempts && res.status !== 0; i += 1) {
+      if (!isTransientNetworkError(`${res.stderr ?? ''}\n${res.stdout ?? ''}`)) break;
+      log(`  ⚠ gh ${args[0] ?? ''} 网络抖动（第 ${i} 次失败），重试…`);
+      sleep(2000 * i);
+      res = gh(args);
+    }
+    return res;
+  }
+
   function ghJson(args) {
-    const r = gh(['api', ...args]);
+    const r = ghCall(['api', ...args], 3);
     if (r.status !== 0) return { ok: false, error: (r.stderr || r.stdout).trim().slice(0, 300) };
     try {
       return { ok: true, data: JSON.parse(r.stdout) };
@@ -163,7 +176,7 @@ export function createReleaseRemote({
     if (!manifestAsset) fail(`Release ${tag} 缺少 latest.json，不能转正。`);
     // 尝试下载草稿里的 latest.json 做双平台内容核验；本机网络取不到资产时不阻断（Windows 作业内 verify 步骤已强制校验）
     let manifestChecked = false;
-    const dl = gh(['api', `repos/${repo}/releases/assets/${manifestAsset.id}`, '-H', 'Accept: application/octet-stream']);
+    const dl = ghCall(['api', `repos/${repo}/releases/assets/${manifestAsset.id}`, '-H', 'Accept: application/octet-stream'], 2);
     if (dl.status === 0) {
       let manifest;
       try {
@@ -178,7 +191,7 @@ export function createReleaseRemote({
       log('  ⚠ 本机未能下载 latest.json 复核（网络受限）；以 Windows 作业内 verify 步骤的校验为准');
     }
     if (rel.data.draft === true) {
-      const edit = gh(['release', 'edit', tag, '--repo', repo, '--draft=false', '--latest']);
+      const edit = ghCall(['release', 'edit', tag, '--repo', repo, '--draft=false', '--latest'], 3);
       if (edit.status !== 0) {
         fail(`Release ${tag} 转正失败：${(edit.stderr || edit.stdout).trim().slice(0, 400)}\n修复后运行 \`pnpm release --from promote\` 重试（幂等）。`);
       }

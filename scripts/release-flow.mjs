@@ -46,9 +46,12 @@ import {
   updateReadmeDownload,
 } from './release-lib.mjs';
 import { ensureGhAuth, ghAuthHint } from './gh-auth.mjs';
+import { applyProxyEnv, runRetry } from './release-net.mjs';
 import { createReleaseRemote } from './release-remote.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+// 系统代理（macOS scutil）或环境变量自动注入：git / gh / wrangler / curl 子进程都走代理，避免直连超时
+const proxyInfo = applyProxyEnv();
 const argv = process.argv.slice(2);
 const dryRun = argv.includes('--dry-run');
 const withE2e = !argv.includes('--no-e2e');
@@ -83,6 +86,8 @@ try {
 const { active, groups } = plan;
 const activeSet = new Set(active);
 const timings = [];
+let currentStep = null;
+let timingsPrinted = false;
 const warnings = [];
 // publish / windows / promote 都需要 gh（建草稿、查 Release、触发并等待 Windows workflow、转正 Latest）：尽早解析凭据并注入 GH_TOKEN
 const needsGh = ['publish', 'windows', 'promote'].some((s) => activeSet.has(s));
@@ -96,6 +101,18 @@ function fail(msg) {
 function log(msg) {
   process.stdout.write(`${msg}\n`);
 }
+
+function printTimings() {
+  if (timingsPrinted || !timings.length) return;
+  timingsPrinted = true;
+  log('\n阶段耗时：');
+  for (const t of timings) log(`  ${t.ok === false ? '✗' : '✓'} ${t.name.padEnd(10)} ${(t.ms / 1000).toFixed(1)}s`);
+}
+// 失败退出也回显耗时：当前进行中的阶段记为其失败耗时，方便定位卡在哪一步
+process.on('exit', (code) => {
+  if (code !== 0 && currentStep) timings.push({ name: currentStep.name, ms: Date.now() - currentStep.started, ok: false });
+  printTimings();
+});
 
 function run(bin, args, opts = {}) {
   const res = spawnSync(bin, args, {
@@ -111,6 +128,11 @@ function run(bin, args, opts = {}) {
 
 function git(args) {
   return run('git', args);
+}
+
+function gitRetry(args, label) {
+  const onRetry = ({ attempt, nextDelayMs }) => log(`  ⚠ git ${label} 网络抖动（第 ${attempt} 次失败），${Math.round(nextDelayMs / 1000)}s 后重试…`);
+  return runRetry('git', args, { cwd: ROOT, env: process.env, timeoutMs: 120000, attempts: 3, delayMs: 3000, onRetry });
 }
 
 /** 并发阶段：同时启动两个子进程，按标签前缀输出日志，返回 { name, status, ms } */
@@ -194,14 +216,17 @@ if (bumpActive) {
 const tag = `v${version}`;
 log(`note 发版 v${pkgVersion} → v${version}${dryRun ? '（dry-run：只打印计划，不写盘、不构建、不推送）' : ''}`);
 log(`阶段：${active.join(' → ')}`);
+if (proxyInfo) log(`网络代理：${proxyInfo.source} → ${proxyInfo.url}（子进程 git/gh/wrangler/curl 自动使用）`);
 if (plan.impliedSkips?.length) log(`（--skip 连带跳过依赖它的阶段：${plan.impliedSkips.join('、')}）`);
 
 function step(name, fn) {
   const started = Date.now();
   log(`\n[${name}]`);
+  currentStep = { name, started };
   fn();
+  currentStep = null;
   const ms = Date.now() - started;
-  timings.push({ name, ms });
+  timings.push({ name, ms, ok: true });
   log(`[${name}] 完成（${(ms / 1000).toFixed(1)}s）`);
 }
 
@@ -286,7 +311,7 @@ function preflight() {
   // 本地不得落后/分叉于 origin（否则 push 阶段才失败）；用 ls-remote 只读检查，不改 .git；网络卡住 15s 超时不阻塞发版
   let aheadOfRemote = 0;
   if (git(['remote', 'get-url', 'origin']).status === 0) {
-    const ls = run('git', ['ls-remote', 'origin', `refs/heads/${branch}`], { timeout: 15000 });
+    const ls = runRetry('git', ['ls-remote', 'origin', `refs/heads/${branch}`], { cwd: ROOT, env: process.env, timeoutMs: 15000, attempts: 2, delayMs: 1500 });
     const remoteSha = ls.status === 0 ? ls.stdout.trim().split(/\s+/)[0] : '';
     if (!remoteSha) {
       if (!dryRun) warnings.push(`无法读取 origin/${branch} 的远端状态（网络或凭据问题），push 阶段可能失败`);
@@ -341,7 +366,7 @@ function preflight() {
     }
   }
   if (activeSet.has('deploy') && hasSelfhostConfig()) {
-    const who = run(wranglerBin(), ['whoami'], { timeout: 30000 });
+    const who = runRetry(wranglerBin(), ['whoami'], { cwd: ROOT, env: process.env, timeoutMs: 30000, attempts: 2, delayMs: 1500 });
     const text = `${who.stdout}\n${who.stderr}`;
     const loggedIn = who.status === 0 && !/not authenticated|not logged in|please run .*wrangler login/i.test(text);
     if (!loggedIn) {
@@ -460,12 +485,15 @@ const remote = createReleaseRemote({
 
 // ── publish（git push + 草稿 GitHub Release + 上传 macOS 产物） ──
 function publish() {
-  const pushBranch = git(['push', 'origin', `HEAD:${branch}`]);
+  const pushBranch = gitRetry(['push', 'origin', `HEAD:${branch}`], 'push origin');
   if (pushBranch.status !== 0) {
-    fail(`git push 失败：${(pushBranch.stderr || pushBranch.stdout).trim().slice(0, 400)}\n其余产物已生成，可修复凭据后运行 \`pnpm release --from publish\` 续跑。`);
+    fail(
+      `git push 失败：${(pushBranch.stderr || pushBranch.stdout || pushBranch.error || '').trim().slice(0, 400)}\n` +
+        '其余产物已生成，可修复网络/凭据后运行 `pnpm release --from publish` 续跑。',
+    );
   }
-  const pushTag = git(['push', 'origin', `refs/tags/${tag}`]);
-  if (pushTag.status !== 0) fail(`git push tag 失败：${(pushTag.stderr || pushTag.stdout).trim().slice(0, 400)}`);
+  const pushTag = gitRetry(['push', 'origin', `refs/tags/${tag}`], 'push tag');
+  if (pushTag.status !== 0) fail(`git push tag 失败：${(pushTag.stderr || pushTag.stdout || pushTag.error || '').trim().slice(0, 400)}`);
 
   const notesDir = join(ROOT, 'target/release/bundle');
   mkdirSync(notesDir, { recursive: true });
@@ -535,14 +563,16 @@ for (const group of groups) {
 }
 
 log('\n发版流程完成 ✅');
-for (const t of timings) log(`  ${t.name.padEnd(10)} ${(t.ms / 1000).toFixed(1)}s`);
+printTimings();
 log(`  版本：v${version}；tag：${tag}`);
 if (activeSet.has('promote')) {
   log(`  GitHub Release：https://github.com/${REPO}/releases/tag/${tag}（Latest 正式版，双平台产物齐全）`);
 } else if (activeSet.has('publish')) {
   log(`  草稿 Release（未公开）：https://github.com/${REPO}/releases/tag/${tag}；补齐 Windows 并转正：pnpm release --from windows`);
-} else {
+} else if (activeSet.has('windows')) {
   log('  尚未推送到 GitHub Release；补跑：pnpm release --from publish');
+} else {
+  log('  本次未包含 publish / windows / promote 阶段（GitHub Release 状态未改动）');
 }
 const dirtyAfter = git(['status', '--porcelain']).stdout.trim();
 if (dirtyAfter) log(`  ⚠ 工作区仍有未提交改动：\n${dirtyAfter.split('\n').slice(0, 8).join('\n')}`);
