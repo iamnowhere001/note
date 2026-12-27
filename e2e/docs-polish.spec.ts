@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { COPY } from '../apps/web/src/design/copy.ts';
 import { DOCS_COPY } from '../apps/web/src/design/docsCopy.ts';
 import { trackErrors, waitReady } from './helpers.ts';
 
@@ -103,15 +104,15 @@ test.describe('知识库细节打磨（M75-01）', () => {
     await outline.getByRole('button', { name: DOCS_COPY.docsExpandAll }).click();
     await expect(items).toHaveCount(5);
 
-    // 未滚动一屏不出现回到顶部；滚动后出现并可回顶
+    // 未滚动一屏不出现回到顶部；滚动后出现并可回顶（与全站共享的纸片圆钮 .back-top 一致）
     await page.evaluate(() => window.scrollTo(0, 0));
-    await expect(page.locator('.docs-outline-backtop')).toHaveCount(0);
+    await expect(page.locator('.back-top')).toHaveCount(0);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    const backTop = page.getByRole('button', { name: DOCS_COPY.docsOutlineBackTop });
+    const backTop = page.getByRole('button', { name: COPY.backTop });
     await expect(backTop).toBeVisible();
     await backTop.click();
     await expect.poll(() => page.evaluate(() => Math.round(window.scrollY)), { timeout: 4000 }).toBeLessThan(5);
-    await expect(page.locator('.docs-outline-backtop')).toHaveCount(0);
+    await expect(page.locator('.back-top')).toHaveCount(0);
 
     // 折叠按钮为箭头图标且 aria-expanded 同步
     const toggle = page.getByRole('button', { name: DOCS_COPY.outlineCollapse });

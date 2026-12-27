@@ -1,8 +1,8 @@
-/** 文档大纲（M67-02 / M75-01 / M87-01 / M97-02）：嵌套分组可折叠、滚动高亮当前标题、点击平滑滚动与回到顶部；折叠状态不持久化。 */
+/** 文档大纲（M67-02 / M75-01 / M87-01 / M97-02）：嵌套分组可折叠、滚动高亮当前标题与点击平滑滚动；折叠状态不持久化。回到顶部走全局共享的 BackTop 圆钮。 */
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { buildOutlineTree, outlineAncestors, outlineGroupIds, pickActiveHeading, type OutlineEntry, type OutlineNode } from '../../domain/docs/outline.ts';
-import { IconCaret, IconChevron, IconEye, IconEyeOff } from '../icons/Icon.tsx';
+import { IconCaret, IconEye, IconEyeOff } from '../icons/Icon.tsx';
 
 /** 全部折叠 / 展开图标：两行「小三角 + 横线」，对齐参考图的列表折叠图标 */
 function OutlineFoldIcon() {
@@ -96,7 +96,6 @@ function OutlineGroup({ nodes, active, collapsed, onToggleGroup, onJump, docHref
 
 export function DocsOutline({ toc, open, onToggle, docHrefForSlug }: Props) {
   const [active, setActive] = useState<string | null>(toc[0]?.id ?? null);
-  const [showBackTop, setShowBackTop] = useState(false);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const tree = useMemo(() => buildOutlineTree(toc), [toc]);
   const groupIds = useMemo(() => outlineGroupIds(toc), [toc]);
@@ -147,21 +146,6 @@ export function DocsOutline({ toc, open, onToggle, docHrefForSlug }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 
-  // 回到顶部（P1-2）：滚动超过一屏才出现
-  useEffect(() => {
-    const update = () => {
-      const next = window.scrollY > window.innerHeight;
-      setShowBackTop((prev) => (prev === next ? prev : next));
-    };
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    return () => {
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-    };
-  }, []);
-
   const jump = useCallback((e: MouseEvent<HTMLAnchorElement>, id: string) => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -178,10 +162,6 @@ export function DocsOutline({ toc, open, onToggle, docHrefForSlug }: Props) {
       return next;
     });
   }, []);
-
-  const backToTop = () => {
-    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-  };
 
   return (
     <aside className="docs-outline" aria-label={DOCS_COPY.outlineTitle}>
@@ -215,26 +195,18 @@ export function DocsOutline({ toc, open, onToggle, docHrefForSlug }: Props) {
         <div className="docs-outline-empty">{DOCS_COPY.outlineEmpty}</div>
       ) : (
         open && (
-          <>
-            <nav className="docs-outline-nav" aria-label={DOCS_COPY.outlineTitle}>
-              <ul className="docs-outline-list">
-                <OutlineGroup
-                  nodes={tree}
-                  active={active}
-                  collapsed={collapsed}
-                  onToggleGroup={toggleGroup}
-                  onJump={jump}
-                  docHrefForSlug={docHrefForSlug}
-                />
-              </ul>
-            </nav>
-            {showBackTop ? (
-              <button type="button" className="docs-outline-backtop" onClick={backToTop}>
-                <IconChevron size={11} className="docs-outline-backtop-icon" />
-                {DOCS_COPY.docsOutlineBackTop}
-              </button>
-            ) : null}
-          </>
+          <nav className="docs-outline-nav" aria-label={DOCS_COPY.outlineTitle}>
+            <ul className="docs-outline-list">
+              <OutlineGroup
+                nodes={tree}
+                active={active}
+                collapsed={collapsed}
+                onToggleGroup={toggleGroup}
+                onJump={jump}
+                docHrefForSlug={docHrefForSlug}
+              />
+            </ul>
+          </nav>
         )
       )}
     </aside>

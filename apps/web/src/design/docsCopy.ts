@@ -166,7 +166,6 @@ export const DOCS_COPY = {
   docsKbHomeStats: (docs: number, words: number): string =>
     `${docs.toLocaleString('zh-CN')} 篇文档 · ${words.toLocaleString('zh-CN')} 字`,
   docsKbWordsInfoLabel: '字数统计说明',
-  docsOutlineBackTop: '回到顶部',
   docsKbWordsInfo: '按标题与正文的非空白字符统计，不含 Markdown 标记。',
   docsKbDirExpand: (title: string): string => `展开「${title}」`,
   docsKbDirCollapse: (title: string): string => `折叠「${title}」`,

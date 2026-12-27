@@ -133,7 +133,6 @@ const REQUIRED = [
   'docsDocIconChange',
   'docsViewToggleLabel',
   'docsKbContinueReadingLabel',
-  'docsOutlineBackTop',
   'docsEditorPlaceholder',
   'trashDocsSection',
   'trashDocsKbCount',

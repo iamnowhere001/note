@@ -20,6 +20,7 @@ import { findShortcutRow, platformFromNavigator, shortcutRowText } from '../../d
 import type { DocsMenuItem } from './DocsMenu.tsx';
 import { DocHead } from './DocHead.tsx';
 import { DocToolbar } from './DocToolbar.tsx';
+import { BackTop } from '../shell/BackTop.tsx';
 import { DocsOutline } from './DocsOutline.tsx';
 import { Markdown } from './Markdown.tsx';
 import { NoteEmbed } from './NoteEmbed.tsx';
@@ -378,6 +379,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
                   {docAsk.qaNode}
                 </>
               )}
+              <BackTop />
             </div>
             <DocsOutline
               toc={editing && liveToc !== null ? liveToc : parsed.toc}
@@ -388,9 +390,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
           </div>
         </main>
       {docAsk.node(!editing && !hp.open)}
-      {hp.open ? (
-        <DocHistoryDrawer entries={hp.entries} loading={hp.loading} selectedId={hp.selectedId} onSelect={hp.select} onRename={hp.rename} onDelete={hp.remove} onClose={hp.close} />
-      ) : null}
+      {hp.open ? <DocHistoryDrawer entries={hp.entries} loading={hp.loading} selectedId={hp.selectedId} onSelect={hp.select} onRename={hp.rename} onDelete={hp.remove} onClose={hp.close} /> : null}
       {hp.selectedEntry ? <DocHistoryActions entry={hp.selectedEntry} onRestore={hp.restore} onBack={() => hp.select(null)} /> : null}
       </div>
     </>

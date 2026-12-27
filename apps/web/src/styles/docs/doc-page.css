@@ -852,35 +852,9 @@
   transition: background 0.2s ease;
 }
 
-/* 回到顶部（P1-2）：滚动超过一屏后出现，安静文字按钮，与条目文字左缘对齐 */
-.docs-outline-backtop {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin: var(--space-3) 0 0 calc(var(--outline-rail-pad) + var(--outline-caret-w));
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid transparent;
-  border-radius: var(--radius-chip);
-  background: transparent;
-  color: var(--ink-muted-strong);
-  font-family: var(--font-sans);
-  font-size: var(--text-caption);
-  cursor: pointer;
-  transition:
-    color var(--dur-fast) var(--ease),
-    background-color var(--dur-fast) var(--ease),
-    border-color var(--dur-fast) var(--ease);
-}
-
-.docs-outline-backtop-icon {
-  transform: rotate(-90deg);
-}
-
-.docs-outline-backtop:hover,
-.docs-outline-backtop:focus-visible {
-  color: var(--ink);
-  background: var(--accent-wash);
-  border-color: var(--line-hair);
+/* 专注模式只留正文：隐藏共享的回到顶部圆钮 */
+body[data-docs-focus='true'] .back-top-wrap {
+  display: none;
 }
 
 /* M67-03：粘贴降级/丢弃提示 */
