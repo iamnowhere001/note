@@ -1,0 +1,36 @@
+/** 认知地图 · 地形解读首次发送预览与失败重试（M131-01）：独立小文件，守住 map.css 行数基线 */
+.map-ai-preview {
+  margin-top: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.625rem;
+  background: var(--surface);
+}
+
+.map-ai-preview-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.map-ai-preview-body {
+  margin: 0.25rem 0 0.5rem;
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+
+.map-ai-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.map-ai-retry {
+  min-height: 1.5rem;
+  margin-left: 0.375rem;
+  padding: 0 0.125rem;
+  font-size: 0.75rem;
+}

@@ -208,6 +208,8 @@ test.describe('设置：AI 增强（可选）入口与基础能力（ADR-0032）
     const ask = page.locator('.map-ai-btn');
     await expect(ask).toHaveText('用 AI 解读');
     await ask.click();
+    await expect(page.locator('.map-ai-preview')).toBeVisible();
+    await page.locator('.map-ai-preview').getByRole('button', { name: '发送并解读' }).click();
     await expect(page.locator('.map-badge')).toHaveText('AI 解读');
     await expect(page.locator('.map-reading-text')).toHaveText('模型看到的是两片互相牵引的高地。');
     await expect(page.locator('.map-next')).toHaveCount(0);

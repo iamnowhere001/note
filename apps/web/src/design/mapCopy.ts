@@ -232,3 +232,20 @@ export const MAP_NEXT_COPY = {
 export function mapScopeNote(tagName: string): string {
   return `今天回顾只从 #${tagName} 里挑，可在设置 › 回顾里改回。`;
 }
+
+/** 地图解读首次发送预览与失败重试（M131-01） */
+export const MAP_AI_NOTICE_COPY = {
+  groupLabel: '发送前确认',
+  send: '发送并解读',
+  cancel: '取消',
+  retry: '再试一次',
+} as const;
+
+export function mapAiPreviewTitle(providerLabel: string, model: string): string {
+  return `会发送给 ${providerLabel}（${model}）· 地形解读：`;
+}
+
+export function mapAiPreviewBody(summary: { regions: number; samples: number; chars: number }): string {
+  const samples = summary.samples > 0 ? `${summary.samples} 段代表摘录` : '不含摘录';
+  return `高地 ${summary.regions} 片的名称与线索、${samples}（约 ${summary.chars} 字）与高地之间的连线`;
+}

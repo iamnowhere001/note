@@ -4,9 +4,11 @@
  * 才把提示模板限定的片段发给所选服务，写回 `note.map.ai.<键>`，视图按 source 显示「大模型解读」并采用新名字。
  */
 import { extractJsonObject } from '../ai/llm.ts';
+import { markAnnotationNotice, readAnnotationNotice } from '../ai/annotationStore.ts';
+import { richToPlain } from '../rich/richText.ts';
 import { isRecord } from '../common/guards.ts';
 import { hashText } from '../common/text.ts';
-import type { CognitiveMap, MapRegion } from './cognitiveMap.ts';
+import type { CognitiveMap, MapNoteInput, MapRegion } from './cognitiveMap.ts';
 import { regionPeers } from './cognitiveMap.ts';
 import {
   MAP_AI_PROMPT,
@@ -249,4 +251,45 @@ export function buildMapPrompt(map: CognitiveMap, snippets: ReadonlyMap<string, 
     for (const e of map.edges) lines.push(`- ${e.a} ↔ ${e.b}（${e.percent}%${e.clues.length > 0 ? `，${e.clues.join('、')}` : ''}）`);
   }
   return { system: MAP_AI_PROMPT.system, user: lines.join('\n') };
+}
+/** 地图解读首次发送预览标记（每设备一次）：与其它 AI 任务同一套 localStorage 约定（M131-01） */
+export const MAP_NOTICE_KEY = 'note.llm.notice.map.v1';
+
+export function mapNoticeSeen(storage: MapStorage | null = defaultStorage()): boolean {
+  return readAnnotationNotice(storage, MAP_NOTICE_KEY);
+}
+
+export function markMapNoticeSeen(storage: MapStorage | null = defaultStorage()): void {
+  markAnnotationNotice(storage, MAP_NOTICE_KEY);
+}
+
+/** 收集地图解读要发送的代表笔记摘录：每片高地取 sampleIds[0]，与 buildMapPrompt 的截断规则一致 */
+export function collectMapSnippets(
+  map: CognitiveMap,
+  notesById: ReadonlyMap<string, MapNoteInput>,
+): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const region of map.regions) {
+    const id = region.sampleIds[0];
+    const note = id ? notesById.get(id) : undefined;
+    if (id && note) out.set(id, richToPlain(note.content));
+  }
+  return out;
+}
+
+export interface MapSendSummary {
+  regions: number;
+  samples: number;
+  chars: number;
+}
+
+/** 首次发送预览的规模摘要：高地片数、实际带出的摘录段数与提示词里用户消息的约字数 */
+export function mapSendSummary(map: CognitiveMap, snippets: ReadonlyMap<string, string>): MapSendSummary {
+  let samples = 0;
+  for (const region of map.regions) {
+    const id = region.sampleIds[0];
+    const snippet = id ? snippets.get(id) : undefined;
+    if (snippet && snippet.trim().slice(0, MAP_AI_PROMPT.snippetMax).length > 0) samples += 1;
+  }
+  return { regions: map.regions.length, samples, chars: buildMapPrompt(map, snippets).user.length };
 }

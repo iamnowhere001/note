@@ -2,17 +2,21 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { COPY } from '../../design/copy.ts';
 import {
+  MAP_AI_NOTICE_COPY,
   MAP_NEXT_COPY,
+  mapAiPreviewBody,
+  mapAiPreviewTitle,
   mapEdgePairMeta,
   mapEdgePairName,
   mapRegionLine,
   mapRegionRiseLabel,
 } from '../../design/mapCopy.ts';
-import { mapAgeDays, type MapAiCache, type MapReading } from '../../domain/map/mapInsight.ts';
+import { mapAgeDays, type MapAiCache, type MapReading, type MapSendSummary } from '../../domain/map/mapInsight.ts';
 import { type CognitiveMap, type MapNoteInput, type MapRegion } from '../../domain/map/cognitiveMap.ts';
 import { IconSparkles } from '../icons/Icon.tsx';
 import { MapRegionPanel } from './MapRegionPanel.tsx';
 import '../../styles/map-next.css';
+import '../../styles/map-ai-preview.css';
 
 interface Props {
   map: CognitiveMap;
@@ -34,7 +38,17 @@ interface Props {
   aiBusy: boolean;
   aiError: string | null;
   onAskLlm: () => void;
+  /** 首次发送预览（M131-01）：未确认前不发请求；null 表示未打开预览 */
+  aiNotice: MapAiNotice | null;
+  onConfirmLlm: () => void;
+  onCancelLlm: () => void;
   panelRef?: RefObject<HTMLElement | null>;
+}
+
+export interface MapAiNotice {
+  providerLabel: string;
+  model: string;
+  summary: MapSendSummary;
 }
 
 interface ReadingBlockProps {
@@ -45,6 +59,10 @@ interface ReadingBlockProps {
   onAsk: () => void;
   /** 大模型解读 2.0 的「可以接着写」（旧缓存没有这一项）；每条点一下复制 */
   next?: readonly string[];
+  /** 首次发送预览（M131-01）：先看发给谁、发多少，确认后才会请求 */
+  notice: MapAiNotice | null;
+  onConfirmNotice: () => void;
+  onCancelNotice: () => void;
 }
 
 function NextSteps({ items }: { items: readonly string[] }) {
@@ -91,7 +109,7 @@ function NextSteps({ items }: { items: readonly string[] }) {
   );
 }
 
-function ReadingBlock({ reading, canAsk, busy, error, onAsk, next }: ReadingBlockProps) {
+function ReadingBlock({ reading, canAsk, busy, error, onAsk, next, notice, onConfirmNotice, onCancelNotice }: ReadingBlockProps) {
   const isAi = reading.source === 'llm';
   return (
     <section className="map-reading" aria-label={COPY.mapPanelReadingTitle}>
@@ -104,21 +122,40 @@ function ReadingBlock({ reading, canAsk, busy, error, onAsk, next }: ReadingBloc
       </div>
       <p className="map-reading-text">{reading.text}</p>
       {isAi && next && next.length > 0 ? <NextSteps items={next} /> : null}
-      {canAsk && !isAi ? (
+      {notice ? (
+        <div className="map-ai-preview pop-in" role="group" aria-label={MAP_AI_NOTICE_COPY.groupLabel}>
+          <p className="map-ai-preview-title">{mapAiPreviewTitle(notice.providerLabel, notice.model)}</p>
+          <p className="map-ai-preview-body">{mapAiPreviewBody(notice.summary)}</p>
+          <div className="map-ai-actions">
+            <button type="button" className="btn btn-line btn-sm" onClick={onConfirmNotice}>
+              {MAP_AI_NOTICE_COPY.send}
+            </button>
+            <button type="button" className="btn btn-text btn-sm" onClick={onCancelNotice}>
+              {MAP_AI_NOTICE_COPY.cancel}
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {canAsk && !isAi && !notice ? (
         <button type="button" className="btn btn-text btn-sm map-ai-btn" disabled={busy} onClick={onAsk}>
           {busy ? COPY.llmMapBusy : COPY.llmMapAsk}
         </button>
       ) : null}
       {error ? (
         <p className="map-ai-error" role="status" aria-live="polite">
-          {error}
+          <span>{error}</span>
+          {canAsk && !isAi ? (
+            <button type="button" className="btn btn-text btn-sm map-ai-retry" disabled={busy} onClick={onAsk}>
+              {MAP_AI_NOTICE_COPY.retry}
+            </button>
+          ) : null}
         </p>
       ) : null}
     </section>
   );
 }
 
-type OverviewProps = Pick<Props, 'map' | 'names' | 'reading' | 'now' | 'ai' | 'llmReady' | 'aiBusy' | 'aiError' | 'onAskLlm'> & {
+type OverviewProps = Pick<Props, 'map' | 'names' | 'reading' | 'now' | 'ai' | 'llmReady' | 'aiBusy' | 'aiError' | 'onAskLlm' | 'aiNotice' | 'onConfirmLlm' | 'onCancelLlm'> & {
   onPick: (id: string, triggerKey: string) => void;
 };
 
@@ -132,6 +169,9 @@ function OverviewPanel({
   aiBusy,
   aiError,
   onAskLlm,
+  aiNotice,
+  onConfirmLlm,
+  onCancelLlm,
   onPick,
 }: OverviewProps) {
   const nameOf = (region: MapRegion) => names.get(region.id) ?? region.name;
@@ -196,7 +236,17 @@ function OverviewPanel({
   return (
     <div className="map-panel-body">
       <p className="map-panel-kicker">{COPY.mapPanelOverview}</p>
-      <ReadingBlock reading={reading} canAsk={llmReady} busy={aiBusy} error={aiError} onAsk={onAskLlm} next={ai?.next} />
+      <ReadingBlock
+        reading={reading}
+        canAsk={llmReady}
+        busy={aiBusy}
+        error={aiError}
+        onAsk={onAskLlm}
+        next={ai?.next}
+        notice={aiNotice}
+        onConfirmNotice={onConfirmLlm}
+        onCancelNotice={onCancelLlm}
+      />
 
       <dl className="map-stats">
         <div className="map-stat">
@@ -401,6 +451,9 @@ export function MapDetail(props: Props) {
           aiBusy={props.aiBusy}
           aiError={props.aiError}
           onAskLlm={props.onAskLlm}
+          aiNotice={props.aiNotice}
+          onConfirmLlm={props.onConfirmLlm}
+          onCancelLlm={props.onCancelLlm}
           onPick={choose}
         />
       )}

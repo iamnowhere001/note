@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { buildCognitiveMap, type MapNoteInput } from './cognitiveMap.ts';
+import { richToPlain } from '../rich/richText.ts';
 import {
   buildMapPrompt,
+  collectMapSnippets,
   localMapReading,
   localRegionReading,
   mapAiCacheKey,
   mapCacheKey,
+  mapNoticeSeen,
   mapReadingFor,
+  mapSendSummary,
+  markMapNoticeSeen,
+  MAP_NOTICE_KEY,
   parseLlmMapResponse,
   readLlmMap,
   regionDisplayName,
@@ -182,5 +188,36 @@ describe('认知地图：本机推演与 AI 解读接缝（M43-01）', () => {
     expect(legacy).toEqual({ reading: '旧解读', names: {}, model: 'old' });
     expect(legacy?.next).toBeUndefined();
     expect(readLlmMap(map, memStorage({ [legacyKey]: JSON.stringify({ reading: '旧解读', names: {}, next: '坏字段' }) }))?.next).toBeUndefined();
+  });
+
+  it('首次发送预览摘要与每设备一次标记（M131-01）：高地数、摘录段数与约字数按实际提示词统计', () => {
+    const snippets = new Map<string, string>();
+    for (const r of map.regions) {
+      const id = r.sampleIds[0];
+      const note = id ? NOTES.find((n) => n.id === id) : undefined;
+      if (id && note) snippets.set(id, note.content);
+    }
+    const summary = mapSendSummary(map, snippets);
+    expect(summary.regions).toBe(map.regions.length);
+    expect(summary.samples).toBeGreaterThan(0);
+    expect(summary.samples).toBeLessThanOrEqual(summary.regions);
+    expect(summary.chars).toBe(buildMapPrompt(map, snippets).user.length);
+    expect(mapSendSummary(map, new Map()).samples).toBe(0);
+
+    const storage = memStorage();
+    expect(mapNoticeSeen(storage)).toBe(false);
+    markMapNoticeSeen(storage);
+    expect(storage.data[MAP_NOTICE_KEY]).toBe('1');
+    expect(mapNoticeSeen(storage)).toBe(true);
+  });
+
+  it('collectMapSnippets 每片高地只带第一条代表笔记，并转成纯文本（M131-01）', () => {
+    const byId = new Map(NOTES.map((n) => [n.id, n]));
+    const snippets = collectMapSnippets(map, byId);
+    for (const r of map.regions) {
+      const id = r.sampleIds[0];
+      if (id) expect(snippets.get(id)).toBe(richToPlain(byId.get(id)!.content));
+    }
+    expect([...snippets.keys()].length).toBeLessThanOrEqual(map.regions.length);
   });
 });

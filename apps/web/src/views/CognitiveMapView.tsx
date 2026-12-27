@@ -6,18 +6,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { requestMapInsight } from '../api/llm.ts';
 import { COPY } from '../design/copy.ts';
-import { llmErrorText } from '../design/llmCopy.ts';
+import { llmErrorText, llmProviderPreset } from '../design/llmCopy.ts';
 import { mapExportDate, mapExportSubtitle, mapRegionFacts, mapSubtitle } from '../design/mapCopy.ts';
 import { IconDownload, IconMap, IconShuffle, IconSparkles } from '../components/icons/Icon.tsx';
 import { MapCanvas } from '../components/map/MapCanvas.tsx';
-import { MapDetail } from '../components/map/MapDetail.tsx';
+import { MapDetail, type MapAiNotice } from '../components/map/MapDetail.tsx';
 import { cachedCognitiveMap } from '../domain/map/cognitiveMapCache.ts';
 import type { MapNoteInput } from '../domain/map/cognitiveMap.ts';
 import { MAP_WINDOWS, type MapWindow } from '../domain/map/mapWindow.ts';
 import { buildMapPosterSvg, mapPosterFilename, readMapPosterPalette } from '../domain/map/mapExport.ts';
 import {
+  collectMapSnippets,
   mapAgeDays,
+  mapNoticeSeen,
   mapReadingFor,
+  mapSendSummary,
+  markMapNoticeSeen,
   readLlmMap,
   regionDisplayName,
   type MapAiCache,
@@ -25,7 +29,6 @@ import {
 import { startOfLocalDay, type NoteView } from '../domain/notes/view.ts';
 import { readActiveLlmConfig } from '../domain/prefs/llmPrefs.ts';
 import { readReviewPrefs, withScopeTag, writeReviewPrefs } from '../domain/review/reviewPrefs.ts';
-import { richToPlain } from '../domain/rich/richText.ts';
 import { downloadBytes } from '../domain/transfer/download.ts';
 import { startWalkFromNote } from '../domain/walk/walkSession.ts';
 import { useLlmTaskReady } from '../hooks/useLlm.ts';
@@ -58,6 +61,7 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
   const [ai, setAi] = useState<MapAiCache | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [aiNotice, setAiNotice] = useState<MapAiNotice | null>(null);
   const askSeq = useRef(0);
   const llmReady = useLlmTaskReady('map.insight');
   useEffect(() => {
@@ -66,6 +70,7 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
     setAi(readLlmMap(map));
     setAiBusy(false);
     setAiError(null);
+    setAiNotice(null);
   }, [map]);
 
   const [selectedRaw, setSelectedRaw] = useState<string | null>(null);
@@ -123,25 +128,44 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
   }, [map, names, now]);
 
   // 按需请求大模型解读：只发提示模板限定的高地信息与代表笔记摘录，结果写回本机缓存
-  const askLlm = useCallback(async () => {
+  const runInsight = useCallback(async () => {
     const config = readActiveLlmConfig();
     if (!config || aiBusy) return;
     const seq = askSeq.current + 1;
     askSeq.current = seq;
     setAiBusy(true);
     setAiError(null);
-    const snippets = new Map<string, string>();
-    for (const region of map.regions) {
-      const id = region.sampleIds[0];
-      const note = id ? notesById.get(id) : undefined;
-      if (id && note) snippets.set(id, richToPlain(note.content));
-    }
-    const res = await requestMapInsight(config, map, snippets);
+    const res = await requestMapInsight(config, map, collectMapSnippets(map, notesById));
     if (askSeq.current !== seq) return;
     setAiBusy(false);
     if (res.ok) setAi(res.value);
     else setAiError(llmErrorText(res.code));
   }, [aiBusy, map, notesById]);
+
+  // 首次点按先出送前预览（每设备一次，M131-01）；确认后才真正发请求，取消不发也不标记
+  const askLlm = useCallback(() => {
+    if (aiBusy) return;
+    const config = readActiveLlmConfig();
+    if (!config) return;
+    if (!mapNoticeSeen()) {
+      setAiError(null);
+      setAiNotice({
+        providerLabel: llmProviderPreset(config.provider).label,
+        model: config.model,
+        summary: mapSendSummary(map, collectMapSnippets(map, notesById)),
+      });
+      return;
+    }
+    void runInsight();
+  }, [aiBusy, map, notesById, runInsight]);
+
+  const confirmLlm = useCallback(() => {
+    markMapNoticeSeen();
+    setAiNotice(null);
+    void runInsight();
+  }, [runInsight]);
+
+  const cancelLlm = useCallback(() => setAiNotice(null), []);
 
   // Esc 退出当前高地，回到地形总览
   useEffect(() => {
@@ -260,7 +284,10 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
               llmReady={llmReady}
               aiBusy={aiBusy}
               aiError={aiError}
-              onAskLlm={() => void askLlm()}
+              onAskLlm={askLlm}
+              aiNotice={aiNotice}
+              onConfirmLlm={confirmLlm}
+              onCancelLlm={cancelLlm}
               panelRef={panelRef}
             />
           </div>
