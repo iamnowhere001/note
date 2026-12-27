@@ -673,8 +673,8 @@ describe('学习模块文案模板', () => {
     expect(COPY.sectionDeepSkeletonLabel).toBe('板块骨架');
     expect(COPY.sectionDeepReadingLabel).toBe('按层读法');
     expect(COPY.sectionDeepQuestionsTitle).toBe('板块自检');
-    expect(sectionDeepKicker('02', '成长战略')).toBe('02 成长战略 · 脉络');
-    expect(sectionDeepTitle('成长战略')).toBe('成长战略 · 脉络');
+    expect(sectionDeepKicker('02', '成长战略')).toBe('02 成长战略 · 板块脉络');
+    expect(sectionDeepTitle('成长战略')).toBe('成长战略 · 板块脉络');
     expect(sectionDeepCount(15)).toBe('15 讲 · 一张图');
     expect(sectionDeepLayerNo(0)).toBe('第 1 层');
   });

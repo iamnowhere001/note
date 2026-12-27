@@ -247,7 +247,8 @@ export function parseFoundationRoute(learnId: string | null): { focus: string | 
   return STONE_BY_ID.has(focus) ? { focus } : { focus: null };
 }
 
+/** 01 板块脉络的规范地址（`#/learn/diji` 仅保留旧链接兼容解析） */
 export function foundationHash(focusToolId?: string | null): string {
-  const base = `#/learn/${FOUNDATION_ID}`;
+  const base = '#/learn/deep/worldview';
   return focusToolId && STONE_BY_ID.has(focusToolId) ? `${base}/${focusToolId}` : base;
 }

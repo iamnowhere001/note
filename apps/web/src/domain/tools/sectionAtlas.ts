@@ -8,6 +8,7 @@ import { LEARNING_ATLAS } from './atlas/learning.ts';
 import { META_ATLAS } from './atlas/meta.ts';
 import { MONEY_ATLAS } from './atlas/money.ts';
 import { SOCIETY_ATLAS } from './atlas/society.ts';
+import { WORLDVIEW_ATLAS } from './atlas/worldview.ts';
 
 export interface AtlasTool {
   /** 对应原文讲次 id（'007'–'099'） */
@@ -22,6 +23,8 @@ export interface AtlasTool {
   oneLine: string;
   /** 读法：这一讲到底在说什么、为什么成立（2 段） */
   reading: readonly string[];
+  /** 它推翻的旧默认（01 六块基石有；02–09 可缺省） */
+  overturns?: string;
   /** 容易读偏成什么 */
   misread: string;
   /** 怎么用：一个可执行的动作 */
@@ -37,18 +40,8 @@ export interface AtlasGroup {
   /** 这一层解决什么 */
   hint: string;
   toolIds: readonly string[];
-}
-
-export interface AtlasGround {
-  /** 地基基石 id：'001'–'006' */
-  stoneId: string;
-  reason: string;
-}
-
-export interface AtlasBridge {
-  /** 另一板块的 sectionId（growth / decision / … / meta） */
-  sectionId: string;
-  reason: string;
+  /** 这一层走完、交给下一层的转折句 */
+  handoff?: string;
 }
 
 export interface SectionAtlas {
@@ -64,14 +57,13 @@ export interface SectionAtlas {
   groups: readonly AtlasGroup[];
   /** 板块内全部讲次的读法（按讲次顺序） */
   tools: readonly AtlasTool[];
-  grounds: readonly AtlasGround[];
-  bridges: readonly AtlasBridge[];
   /** 自检问题的 toolId（问题正文用该讲的 ask） */
   questions: readonly string[];
   close: string;
 }
 
 export const SECTION_ATLAS_LIST: readonly SectionAtlas[] = [
+  WORLDVIEW_ATLAS,
   GROWTH_ATLAS,
   DECISION_ATLAS,
   LEARNING_ATLAS,
@@ -103,6 +95,12 @@ export function atlasTool(sectionId: string, toolId: string): AtlasTool | null {
 /** 深读页路由：`#/learn/deep/<sectionId>` 或 `#/learn/deep/<sectionId>/<toolId>`；不是深读页返回 null */
 export function parseSectionAtlasRoute(learnId: string | null): { sectionId: string; focus: string | null } | null {
   if (!learnId) return null;
+  // `#/learn/diji` 是 01 板块脉络的旧入口，解析到与 `deep/worldview` 等价的状态
+  const legacy = /^diji(?:\/([0-9a-z-]+))?$/.exec(learnId);
+  if (legacy) {
+    const focus = legacy[1] && atlasHasTool('worldview', legacy[1]) ? legacy[1] : null;
+    return { sectionId: 'worldview', focus };
+  }
   const match = /^deep\/([a-z]+)(?:\/([0-9a-z-]+))?$/.exec(learnId);
   if (!match) return null;
   const atlas = ATLAS_BY_SECTION.get(match[1]!);

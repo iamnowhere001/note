@@ -136,6 +136,7 @@ export const LEARN_COPY = {
   sectionDeepBridgesSub: '一个板块的出口，往往是另一个板块的入口。',
   sectionDeepQuestionsTitle: '板块自检',
   sectionDeepQuestionsSub: '不用背，卡住的时候回来问一问；点一行展开对应那一讲。',
+
 } as const;
 
 export function learnReadMeta(read: number, total: number): string {
@@ -280,12 +281,12 @@ export function foundationSectionLabel(ordinal: string, name: string): string {
 
 /** 板块脉络页眉标：`02 成长战略 · 脉络` */
 export function sectionDeepKicker(ordinal: string, name: string): string {
-  return `${ordinal} ${name} · 脉络`;
+  return `${ordinal} ${name} · 板块脉络`;
 }
 
 /** 板块互接 chip：`成长战略 · 脉络` */
 export function sectionDeepTitle(name: string): string {
-  return `${name} · 脉络`;
+  return `${name} · 板块脉络`;
 }
 
 /** 板块脉络说明：`15 讲 · 一张图` */

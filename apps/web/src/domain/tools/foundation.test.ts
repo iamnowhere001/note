@@ -58,9 +58,9 @@ describe('基本世界观 · 地基数据', () => {
     expect(parseFoundationRoute('diji/001')).toEqual({ focus: '001' });
     expect(parseFoundationRoute('diji/006')).toEqual({ focus: '006' });
     expect(parseFoundationRoute('diji/999')).toEqual({ focus: null });
-    expect(foundationHash()).toBe('#/learn/diji');
-    expect(foundationHash('003')).toBe('#/learn/diji/003');
-    expect(foundationHash('999')).toBe('#/learn/diji');
+    expect(foundationHash()).toBe('#/learn/deep/worldview');
+    expect(foundationHash('003')).toBe('#/learn/deep/worldview/003');
+    expect(foundationHash('999')).toBe('#/learn/deep/worldview');
     expect(foundationStone('001')?.name).toBe('叙事');
     expect(foundationStone('038')).toBeNull();
   });
