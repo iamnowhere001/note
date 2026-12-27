@@ -1,7 +1,7 @@
 # note 工程架构总览（当前实现）
 
 > 何时读我：第一次接触仓库、调整目录与依赖边界、新增一个功能或评审结构改动时。
-> 本文件描述**仓库现状**（2026-12-23 更新）。规则以 `docs/spec/Note-产品与技术方案-v3.0.md` 为准，历史设计理念见 `docs/architecture/agent-iteration.md`，开工流程见根 `AGENTS.md` 与 [`task-execution-flow.md`](task-execution-flow.md)。
+> 本文件描述**仓库现状**（2026-12-27 更新）。规则以 `docs/spec/Note-产品与技术方案-v3.0.md` 为准，历史设计理念见 `docs/architecture/agent-iteration.md`，开工流程见根 `AGENTS.md` 与 [`task-execution-flow.md`](task-execution-flow.md)。
 
 ## 1. 一图看懂
 
@@ -33,6 +33,7 @@
 | `apps/worker` | Hono Worker：`/api/v1/*`、鉴权、push/pull 裁决、附件转存、备份分片、维护 | core / db（dev: sync） |
 | `apps/web` | React 客户端（分层见 §2） | core / local-db / sync |
 | `apps/desktop` | Tauri 2 壳 + Rust LocalDb + 托盘/快捷键/小窗，复用 `apps/web/dist` | — |
+| `apps/site` | note. 官网（Astro 静态站，独立部署 Cloudflare Pages；构建只读 `src/data/releases.json`，不请求 GitHub） | —（独立包，不引共享包） |
 
 **不变量**：搜索、标签解析、备份打包、清理编排只在客户端；Worker 不存任何派生数据（无 FTS、无标签表、无 `user_id`）。
 
@@ -97,14 +98,14 @@
 | 路径 | 内容 |
 |---|---|
 | `apps/worker/src/` | `app.ts`（Hono 路由装配）、`auth.ts` / `password.ts`（鉴权与口令哈希；Passkey 已下线，ADR-0038）、`push.ts` / `push-plan*.ts`（`push-plan.ts` 组合根 + `push-plan-ops.ts` / `push-plan-docs.ts` 对等 planner + `push-plan-base.ts` 共享基座）/ `pull.ts` / `adjudicate.ts` / `notes.ts` / `setting.ts`（同步裁决）、`files.ts`（R2 附件）、`backups.ts`、`maintenance.ts`、`usage.ts`、`setup.ts`、`pair.ts`、`types.ts`/`util.ts`（连接令牌与 capture 已下架，ADR-0048）；`test/` 用 `node:sqlite` 模拟 D1 |
-| `apps/worker/migrations/` | D1 迁移 `0001`–`0007`（只增不改）；`packages/db/src/server.ts` 同步维护 |
+| `apps/worker/migrations/` | D1 迁移 `0001`–`0009`（只增不改）；`packages/db/src/server.ts` 同步维护 |
 | `packages/local-db/src/` | TS 实现：`local-db.ts`（保存点事务）、`notes-repo.ts` / `tags-index.ts` / `state-repo.ts` / `search.ts` / `history-repo.ts`、`migrations.ts`、`wasm*.ts`、`migrate.ts` |
 | `packages/local-db/rust/` | Rust 实现 `note-local-db`（rusqlite bundled + FTS5），与 TS 共用迁移 SQL（`migrations-parity.test.ts` 锁定） |
 | `apps/desktop/src-tauri/src/` | `lib.rs`（`DbActor` 与命令）、`quick.rs`（托盘/快捷键/深链/听写）、`menu.rs`、`window_state.rs` |
 | `apps/web/public/` | `sw.js`（离线壳）、`manifest.webmanifest`、`_headers`、`pinyin.json`、`icons/` |
 | `deploy/` | **生成物**：`pnpm selfhost:bundle` 产出的 Deploy to Cloudflare 独立部署包，不要手改 |
-| `e2e/` | Playwright：`critical-path` / `a11y` / `visual` / `bench` / `cross-browser` / `rich-editor` 等 31 个 spec；**不在 `verify` 快链**，由 `pnpm verify:full` 与 CI 的 e2e job 跑 |
-| `scripts/` | 运维与流程脚本（`selfhost*`、`release`、`backup-restore`、`close-card` + `close-card-lib`、`metrics` + `metrics-lib`、`git-hooks*`、`verify-full`、`screenshot`、`measure-limits`）+ `verify/`（`guards.mjs`、`budget.mjs`、`docs-facts.mjs` 及各自 `-lib`/测试） |
+| `e2e/` | Playwright：`critical-path` / `a11y` / `visual` / `bench` / `cross-browser` / `rich-editor` 等 64 个 spec；**不在 `verify` 快链**，由 `pnpm verify:full` 与 CI 的 e2e job 跑 |
+| `scripts/` | 运维与流程脚本（`selfhost*`、`release*`（`release-net` / `release-remote` / `release-flow`）、`windows-release*`、`backup-restore`、`close-card` + `close-card-lib`、`metrics` + `metrics-lib`、`git-hooks*`、`verify-full` / `verify-parallel`、`screenshot`、`measure-limits`）+ `verify/`（`guards.mjs`、`budget.mjs`、`docs-facts.mjs` 及各自 `-lib`/测试） |
 
 ## 4. 扩展指南（改哪里）
 

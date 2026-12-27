@@ -1,19 +1,19 @@
 {
-  "version": "0.2.1",
-  "date": "2026-12-26",
+  "version": "0.2.2",
+  "date": "2026-12-27",
   "highlights": [
-    "知识库文档一纸到底，长文写起来更安静。",
-    "思维工具扩到 9 个板块 99 讲，支持目录检索与原地展开。",
-    "Windows 桌面端补齐单实例、深链唤醒与系统托盘。"
+    "桌面分辨率适配",
+    "阅读页回接与思维工具全链路打磨",
+    "卷首 / 尾声拆解与九模块关联"
   ],
   "downloads": {
-    "macos": "https://github.com/iamnowhere001/note/releases/download/v0.2.1/Note_0.2.1_aarch64.dmg",
-    "windows": "https://github.com/iamnowhere001/note/releases/download/v0.2.1/Note_0.2.1_x64-setup.exe"
+    "macos": "https://github.com/iamnowhere001/note/releases/download/v0.2.2/Note_0.2.2_aarch64.dmg",
+    "windows": "https://github.com/iamnowhere001/note/releases/download/v0.2.2/Note_0.2.2_x64-setup.exe"
   },
   "checksums": {
-    "macos": "https://github.com/iamnowhere001/note/releases/download/v0.2.1/SHA256SUMS.txt",
-    "windows": "https://github.com/iamnowhere001/note/releases/download/v0.2.1/SHA256SUMS-windows.txt"
+    "macos": "https://github.com/iamnowhere001/note/releases/download/v0.2.2/SHA256SUMS.txt",
+    "windows": "https://github.com/iamnowhere001/note/releases/download/v0.2.2/SHA256SUMS-windows.txt"
   },
-  "releaseUrl": "https://github.com/iamnowhere001/note/releases/tag/v0.2.1",
+  "releaseUrl": "https://github.com/iamnowhere001/note/releases/tag/v0.2.2",
   "deployUrl": "https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note"
 }
