@@ -1,20 +1,13 @@
 /** 语音便签（M7-06 / ADR-0014）：快捷小窗按住说话 → macOS 系统听写（本机识别）→ 纯文本笔记；note 不录、不存音频 */
 import { isMacDesktop } from '../app/desktop.ts';
 import { isTauri, tauriInvoke } from '../app/tauri.ts';
+import { defaultStorage } from '../domain/common/storage.ts';
 
 const VOICE_PREF_KEY = 'note.capture.voice';
 
 export interface VoiceStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
-}
-
-function defaultStorage(): VoiceStorage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
 }
 
 /** 语音便签开关（默认开启；关闭后小窗不显示「按住说话」，其余不变） */

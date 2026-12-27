@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createLowlight, type LanguageFn } from 'lowlight';
 import type { Root as HastRoot } from 'hast';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
+import { copyText } from '../../app/clipboard.ts';
 import { hastToReact } from './hast.ts';
 
 const lowlight = createLowlight();
@@ -93,27 +94,9 @@ export async function highlightCode(lang: string, code: string): Promise<HastRoo
   }
 }
 
+/** 复制代码文本；写入失败时 reject，供调用方显示未复制态 */
 export async function copyCodeText(text: string): Promise<void> {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return;
-    }
-  } catch {
-    // 退到 execCommand
-  }
-  const area = document.createElement('textarea');
-  area.value = text;
-  area.setAttribute('readonly', '');
-  area.style.position = 'fixed';
-  area.style.opacity = '0';
-  document.body.appendChild(area);
-  area.select();
-  try {
-    document.execCommand('copy');
-  } finally {
-    area.remove();
-  }
+  if (!(await copyText(text))) throw new Error('copy failed');
 }
 
 interface Props {

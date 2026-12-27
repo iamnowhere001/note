@@ -157,15 +157,6 @@ export function IconSort({ size = 16, className }: IconProps) {
   );
 }
 
-/** 漏斗：笔记来源筛选 */
-export function IconFilter({ size = 16, className }: IconProps) {
-  return (
-    <svg {...base(size)} className={className}>
-      <path d="M4.5 5.5h15l-5.6 6.7v5.3l-3.8 1.5v-6.8L4.5 5.5Z" />
-    </svg>
-  );
-}
-
 /** 圆圈勾选：多选笔记 */
 export function IconCheckCircle({ size = 16, className }: IconProps) {
   return (
@@ -357,15 +348,6 @@ export function IconEyeOff({ size = 16, className }: IconProps) {
   );
 }
 
-/** 钥匙：个人 API Token */
-export function IconKey({ size = 16, className }: IconProps) {
-  return (
-    <svg {...base(size)} className={className}>
-      <circle cx="8" cy="15.5" r="3.5" />
-      <path d="m10.6 13 8.4-8.4M16 7.6l2.6 2.6M13.2 10.4l2 2" />
-    </svg>
-  );
-}
 export function IconImage({ size = 16, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>

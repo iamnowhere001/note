@@ -23,13 +23,7 @@ export function normalizeOrigin(input: string): string {
 const TOKEN_PREFIX = 'note.desktopToken.';
 export const SERVER_BASE_KEY = 'note.serverBase';
 
-function storage(): Storage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
-}
+import { defaultStorage as storage } from '../domain/common/storage.ts';
 
 export function readDesktopToken(baseUrl: string): string | null {
   const origin = normalizeOrigin(baseUrl);

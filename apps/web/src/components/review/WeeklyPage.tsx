@@ -5,6 +5,7 @@
  * - 不自动写入笔记：底部「存为一张卡片」→ 预览正文 → 确认后走既有笔记创建通道，保存后可定位到这张卡片或复制正文。
  */
 import { useEffect, useRef, useState } from 'react';
+import { copyText } from '../../app/clipboard.ts';
 import { requestWeeklyPage } from '../../api/llm.ts';
 import {
   isWeeklyPageEligible,
@@ -25,6 +26,7 @@ import { WEEKLY_PAGE_COPY as WP, weeklyPagePreviewBody, weeklyPagePreviewTitle }
 import { COPY } from '../../design/copy.ts';
 import { llmProviderPreset } from '../../design/llmCopy.ts';
 import { IconSparkles } from '../icons/Icon.tsx';
+import { LlmBusyRow, LlmRetryRow } from '../ui/LlmStatusRow.tsx';
 import '../../styles/weekly-page.css';
 
 export interface WeeklyPageProps {
@@ -119,14 +121,13 @@ function WeeklyPageSheet({
   const body = value ? weeklyPageCardBody(value, input.rangeLabel) : '';
   const copyBody = async () => {
     if (!body) return;
-    try {
-      await navigator.clipboard.writeText(body);
-      setCopyState('done');
-      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
-      copyTimer.current = window.setTimeout(() => setCopyState('idle'), 2000);
-    } catch {
+    if (!(await copyText(body))) {
       setCopyState('failed');
+      return;
     }
+    setCopyState('done');
+    if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+    copyTimer.current = window.setTimeout(() => setCopyState('idle'), 2000);
   };
   const confirmSave = () => {
     if (!body || savedBody !== null) return;
@@ -198,19 +199,9 @@ function WeeklyPageSheet({
           <blockquote className="weekly-page-question">{value.question}</blockquote>
         </div>
       ) : busy ? (
-        <p className="weekly-page-status" aria-live="polite">
-          {WP.busy}
-          <button type="button" className="btn btn-text btn-sm" onClick={stop}>
-            {COPY.llmStop}
-          </button>
-        </p>
+        <LlmBusyRow className="weekly-page-status" text={WP.busy} onStop={stop} />
       ) : stopped ? (
-        <p className="weekly-page-status" role="status" aria-live="polite">
-          <span>{COPY.llmStopped}</span>
-          <button type="button" className="btn btn-text btn-sm" disabled={busy} onClick={retry}>
-            {WP.retry}
-          </button>
-        </p>
+        <LlmRetryRow className="weekly-page-status" text={COPY.llmStopped} retryLabel={WP.retry} buttonDisabled={busy} onRetry={retry} />
       ) : silenced ? (
         <p className="weekly-page-status" aria-live="polite">
           {WP.silence}
@@ -218,12 +209,7 @@ function WeeklyPageSheet({
       ) : null}
 
       {error ? (
-        <p className="weekly-page-status" role="status" aria-live="polite">
-          <span>{error}</span>
-          <button type="button" className="btn btn-text btn-sm" disabled={busy} onClick={retry}>
-            {WP.retry}
-          </button>
-        </p>
+        <LlmRetryRow className="weekly-page-status" text={error} retryLabel={WP.retry} buttonDisabled={busy} onRetry={retry} />
       ) : null}
 
       {value ? (

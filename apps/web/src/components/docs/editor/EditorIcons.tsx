@@ -19,15 +19,6 @@ export function IconUndo() {
   );
 }
 
-export function IconRedo() {
-  return (
-    <Glyph>
-      <path d="m15 14 5-5-5-5" />
-      <path d="M20 9H10a6 6 0 0 0 0 12h3" />
-    </Glyph>
-  );
-}
-
 export function IconBold() {
   return (
     <Glyph>
@@ -135,14 +126,6 @@ export function IconCodeBlock() {
   );
 }
 
-export function IconMinus() {
-  return (
-    <Glyph>
-      <path d="M4 12h16" />
-    </Glyph>
-  );
-}
-
 export function IconLink() {
   return (
     <Glyph>
@@ -158,15 +141,6 @@ export function IconImage() {
       <rect x="3" y="4" width="18" height="16" rx="2" />
       <circle cx="8.5" cy="9.5" r="1.5" />
       <path d="m21 15-5-5L5 20" />
-    </Glyph>
-  );
-}
-
-export function IconTable() {
-  return (
-    <Glyph>
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="M3 10h18M9 5v14" />
     </Glyph>
   );
 }

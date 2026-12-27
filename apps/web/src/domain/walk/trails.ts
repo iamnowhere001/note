@@ -1,4 +1,5 @@
 /** 漫步留痕：最近 10 程存在本机，关掉标签页再回来仍可回看（R6，纯函数 + 本机存储）。 */
+import { defaultStorage } from '../common/storage.ts';
 import { driftStep, startStep, type WalkStep } from './walk.ts';
 export const WALK_TRAILS_KEY = 'note.walk.trails';
 export const WALK_TRAIL_LIMIT = 10;
@@ -20,14 +21,6 @@ export interface WalkTrailRecord {
   noteIds: string[];
   /** 途经标签名（去重，≤16 个） */
   tags: string[];
-}
-
-function local(): WalkStorage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
 }
 
 function cleanIds(raw: unknown): string[] {
@@ -64,7 +57,7 @@ export function normalizeWalkTrail(raw: unknown): WalkTrailRecord | null {
   return { endedAt, mode, steps, noteIds, tags: cleanTags(src.tags) };
 }
 
-export function readWalkTrails(storage: WalkStorage | null = local()): WalkTrailRecord[] {
+export function readWalkTrails(storage: WalkStorage | null = defaultStorage()): WalkTrailRecord[] {
   const raw = storage?.getItem(WALK_TRAILS_KEY) ?? null;
   if (!raw) return [];
   try {
@@ -85,7 +78,7 @@ export function readWalkTrails(storage: WalkStorage | null = local()): WalkTrail
 /** 追加一程留痕：最新在前、最多保留 WALK_TRAIL_LIMIT 条，返回写入后的列表 */
 export function recordWalkTrail(
   input: Omit<WalkTrailRecord, 'tags'> & { tags?: readonly string[] },
-  storage: WalkStorage | null = local(),
+  storage: WalkStorage | null = defaultStorage(),
 ): WalkTrailRecord[] {
   const rec = normalizeWalkTrail({ ...input, tags: input.tags ?? [] });
   if (!rec) return readWalkTrails(storage);

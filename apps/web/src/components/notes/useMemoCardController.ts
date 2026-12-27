@@ -11,6 +11,7 @@ import {
   useState,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
+import { copyText as copyToClipboard } from '../../app/clipboard.ts';
 import type { AnnotationInput } from '../../domain/ai/annotation.ts';
 import { openRelatedDialog } from '../../domain/notes/relatedOpen.ts';
 import { openTagSuggest } from '../../domain/tags/tagSuggestOpen.ts';
@@ -216,14 +217,13 @@ export function useMemoCardController({
   }, [collapsed, body]);
 
   const copyText = async (text: string, kind: Exclude<CopiedKind, null>) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(kind);
-      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
-      copyTimer.current = window.setTimeout(() => setCopied(null), 1400);
-    } catch {
+    if (!(await copyToClipboard(text))) {
       setCopied(null);
+      return;
     }
+    setCopied(kind);
+    if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+    copyTimer.current = window.setTimeout(() => setCopied(null), 1400);
   };
 
   return {

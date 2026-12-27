@@ -1,6 +1,7 @@
 /** 标签页视图偏好与纯逻辑：排序方式与设备本地记忆。无 DOM 依赖，存储可注入。 */
 import { isValidTagName, parseTags, tagNameKey } from '@note/core';
 import { appendTagIfMissing, dateKey, dayFolioOf, dayLabel, type DayGroup, type NoteView } from '../notes/view.ts';
+import { defaultStorage } from '../common/storage.ts';
 
 export type TagSort = 'created-desc' | 'created-asc' | 'updated-desc' | 'updated-asc';
 
@@ -15,14 +16,6 @@ export const TAG_VIEW_PREFS_KEY = 'note.tagView.prefs';
 interface PrefsStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
-}
-
-function defaultStorage(): PrefsStorage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
 }
 
 function isSort(v: unknown): v is TagSort {

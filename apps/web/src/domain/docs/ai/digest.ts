@@ -9,7 +9,6 @@ import { stripReasoningText } from '../../ai/llm.ts';
 import {
   buildAnnotationLine,
   cleanAnnotationLine,
-  defaultAnnotationStorage,
   normalizeModelName,
   stripWrappingQuotes,
   writeAnnotationEntry,
@@ -18,6 +17,7 @@ import {
 import { hashText } from '../../common/text.ts';
 import { clipDocForDigest, DOC_DIGEST_MAX } from './docChunks.ts';
 import { docAskNoticeSeen, DOC_AI_CACHE_MAX, DOC_AI_CACHE_PREFIX, DOC_ASK_NOTICE_KEY, isDocSilenceReply } from './selectionAsk.ts';
+import { defaultStorage } from '../../common/storage.ts';
 
 export const DOC_DIGEST_POINTS_MIN = 3;
 export const DOC_DIGEST_POINTS_MAX = 5;
@@ -44,10 +44,6 @@ export type DocDigestReply =
 export interface DocDigestPrompt {
   system: string;
   user: string;
-}
-
-function defaultStorage(): AnnotationStorage | null {
-  return defaultAnnotationStorage();
 }
 
 function digestHash(input: Pick<DocDigestInput, 'title' | 'content'>): string {

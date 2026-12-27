@@ -1,5 +1,6 @@
 /** 认知地图右侧面板（M43-01 / M59-01）：总览态（解读 / 数据 / 之最 / 一览）与选中态（详情 / 牵引 / 代表笔记 / 出发） */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { copyText } from '../../app/clipboard.ts';
 import { COPY } from '../../design/copy.ts';
 import {
   MAP_AI_NOTICE_COPY,
@@ -80,14 +81,11 @@ function NextSteps({ items }: { items: readonly string[] }) {
     [],
   );
   const copy = async (item: string) => {
-    try {
-      await navigator.clipboard.writeText(item);
-      setCopied(item);
-      if (timer.current !== null) window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setCopied(null), 2000);
-    } catch {
-      // 复制失败不弹错，保留按钮可再点
-    }
+    // 复制失败不弹错，保留按钮可再点
+    if (!(await copyText(item))) return;
+    setCopied(item);
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setCopied(null), 2000);
   };
   return (
     <div className="map-next" aria-label={MAP_NEXT_COPY.title}>

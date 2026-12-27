@@ -1,5 +1,6 @@
 /** 侧栏标签树展开状态：手动覆盖优先于自动展开；激活链变化时重新展开；覆盖集合持久化到 localStorage。 */
 import { tagAncestors } from '../notes/view.ts';
+import { defaultStorage } from '../common/storage.ts';
 
 export type TagOverrides = ReadonlyMap<string, boolean>;
 
@@ -11,14 +12,6 @@ const MAX_ENTRIES = 500;
 interface StorageLike {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
-}
-
-function defaultStorage(): StorageLike | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
 }
 
 export function parseTagOverrides(raw: string | null): Map<string, boolean> {

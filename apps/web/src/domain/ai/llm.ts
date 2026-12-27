@@ -97,6 +97,13 @@ export function stripReasoningText(text: string): string {
   return text.replace(/<think(?:ing)?>[\s\S]*?(?:<\/think(?:ing)?>|$)/gi, '').trim();
 }
 
+const SILENCE_WORDS = new Set(['无', '没有', 'none']);
+
+/** 模型以沉默词作答（无 / 没有 / none，忽略空白与句末标点） */
+export function isSilenceReply(reply: string): boolean {
+  return SILENCE_WORDS.has(reply.replace(/[\s。.!！~～]/g, '').toLowerCase());
+}
+
 /** 解析响应正文：标准 JSON → SSE `data:` 分片（有些网关忽略 stream:false）→ 夹在说明文字里的 JSON 对象；全失败返回 null */
 export function parseChatPayload(raw: string): unknown | null {
   const trimmed = raw.replace(/^\uFEFF/, '').trim();
@@ -210,4 +217,9 @@ export function extractJsonObject(text: string): Record<string, unknown> | null 
     }
   }
   return null;
+}
+
+/** 从模型回复提取并解析第一个 JSON 对象：先去思考块与代码围栏，再按括号配对（字符串内的花括号不打断） */
+export function parseLlmJsonObject(raw: string): Record<string, unknown> | null {
+  return extractJsonObject(stripReasoningText(raw).replace(/```(?:json)?/gi, ''));
 }

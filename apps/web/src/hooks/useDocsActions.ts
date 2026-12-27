@@ -17,6 +17,7 @@ import {
   type StructUndoEntry,
 } from '../domain/docs/treeActions.ts';
 import { docsDocHash } from '../app/router.ts';
+import { copyText } from '../app/clipboard.ts';
 import { exportDocMarkdown as saveDocMarkdown, exportKbDocsZip } from '../app/docsExport.ts';
 import type { WebNoteStore } from '../store/web-store.ts';
 
@@ -32,15 +33,6 @@ export interface KbInfoInput {
   title: string;
   description: string;
   icon?: DocIcon | null;
-}
-
-async function writeClipboard(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 export function useDocsActions(store: WebNoteStore, showToast: DocsToast, refresh?: () => void) {
@@ -213,7 +205,7 @@ export function useDocsActions(store: WebNoteStore, showToast: DocsToast, refres
   const copyDocLink = useCallback(
     async (kbId: string, docId: string) => {
       const url = `${location.origin}${location.pathname}${docsDocHash(kbId, docId)}`;
-      const ok = await writeClipboard(url);
+      const ok = await copyText(url);
       showToast(ok ? DOCS_COPY.docsLinkCopied : DOCS_COPY.docsLinkCopyFailed);
     },
     [showToast],

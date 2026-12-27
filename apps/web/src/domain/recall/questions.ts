@@ -1,6 +1,7 @@
 /** 问句台账（R8 / ADR-0046）：把卡里的问号、批注里的一问汇成本机「未回答的一问」；只存本机，不上报、不联网 */
 import { hashText } from '../ai/annotationKeys.ts';
 import { richToPlain } from '../rich/richText.ts';
+import { defaultStorage } from '../common/storage.ts';
 
 export const QUESTIONS_KEY = 'note.recall.questions';
 export const QUESTION_LIMIT = 200;
@@ -22,14 +23,6 @@ export interface QuestionStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
-}
-
-function defaultStorage(): QuestionStorage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
 }
 
 const SOURCES: readonly QuestionSource[] = ['memo', 'annotation', 'weekly'];

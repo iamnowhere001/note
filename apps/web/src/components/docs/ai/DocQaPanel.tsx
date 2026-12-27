@@ -20,6 +20,7 @@ import { docAskNoticeSeen, markDocAskNoticeSeen } from '../../../domain/docs/ai/
 import { readActiveLlmConfig } from '../../../domain/prefs/llmPrefs.ts';
 import { useLlmTaskReady } from '../../../hooks/useLlm.ts';
 import { IconSparkles } from '../../icons/Icon.tsx';
+import { LlmBusyRow, LlmRetryRow } from '../../ui/LlmStatusRow.tsx';
 
 interface Props {
   title: string;
@@ -174,27 +175,12 @@ export function DocQaPanel({ title, content }: Props) {
             </button>
           </form>
           {busy ? (
-            <p className="doc-qa-status" role="status">
-              {DOC_QA_COPY.busy}
-              <button type="button" className="btn btn-text btn-sm" onClick={stop}>
-                {COPY.llmStop}
-              </button>
-            </p>
+            <LlmBusyRow className="doc-qa-status" text={DOC_QA_COPY.busy} onStop={stop} />
           ) : stopped ? (
-            <p className="doc-qa-status" role="status" aria-live="polite">
-              <span>{COPY.llmStopped}</span>
-              <button type="button" className="btn btn-text btn-sm" onClick={retry}>
-                {DOC_QA_COPY.retry}
-              </button>
-            </p>
+            <LlmRetryRow className="doc-qa-status" text={COPY.llmStopped} retryLabel={DOC_QA_COPY.retry} onRetry={retry} />
           ) : null}
           {error ? (
-            <div className="doc-ask-error" role="status" aria-live="polite">
-              <span>{error}</span>
-              <button type="button" className="btn btn-line btn-sm" onClick={retry}>
-                {DOC_QA_COPY.retry}
-              </button>
-            </div>
+            <LlmRetryRow as="div" className="doc-ask-error" retryVariant="line" text={error} retryLabel={DOC_QA_COPY.retry} onRetry={retry} />
           ) : null}
           {notice && noticeSummary ? (
             <div className="doc-ask-preview">

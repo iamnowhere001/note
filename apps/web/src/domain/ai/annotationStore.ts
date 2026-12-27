@@ -2,6 +2,7 @@
  * 批注存储共享内核：单卡批注与周记批注共用的读写校验、模型名清洗、同槽位清理、
  * 按时间淘汰与首次发送提示标记。纯逻辑，无 React / 网络依赖。
  */
+import { defaultStorage } from '../common/storage.ts';
 export interface AnnotationLine {
   text: string;
   model?: string;
@@ -37,11 +38,7 @@ export type EntryTextValidator = (value: unknown) => string | null;
 const MODEL_MAX = 40;
 
 export function defaultAnnotationStorage(): AnnotationStorage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
+  return defaultStorage();
 }
 
 /** 模型名清洗：去首尾空白、按 40 字截断；空串视为未提供 */

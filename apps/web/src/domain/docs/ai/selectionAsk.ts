@@ -11,11 +11,10 @@ import {
   DOC_ASK_RULES,
   DOC_ASK_USER_LABELS,
 } from '../../../design/docAiCopy.ts';
-import { stripReasoningText } from '../../ai/llm.ts';
+import { parseLlmJsonObject, stripReasoningText } from '../../ai/llm.ts';
 import {
   buildAnnotationLine,
   cleanAnnotationLine,
-  defaultAnnotationStorage,
   markAnnotationNotice,
   normalizeModelName,
   readAnnotationNotice,
@@ -26,6 +25,7 @@ import {
   type EntryTextValidator,
 } from '../../ai/annotationStore.ts';
 import { hashText } from '../../common/text.ts';
+import { defaultStorage } from '../../common/storage.ts';
 
 export const DOC_AI_CACHE_PREFIX = 'note.doc.ai.v1.';
 export const DOC_AI_CACHE_MAX = 50;
@@ -76,10 +76,6 @@ export type DocSelectionResult =
   | { status: 'ok'; annotation: DocSelectionLine }
   | { status: 'silence' }
   | { status: 'error'; code: import('../../../design/llmCopy.ts').LlmErrorCode };
-
-function defaultStorage(): AnnotationStorage | null {
-  return defaultAnnotationStorage();
-}
 
 export function isDocAskAction(value: unknown): value is DocAskAction {
   return typeof value === 'string' && (DOC_ASK_ACTIONS as readonly string[]).includes(value);
@@ -144,15 +140,6 @@ function looksLikeQuestion(text: string): boolean {
   return /[？?]\s*$/.test(text.trim());
 }
 
-/** 找第一个 JSON 对象的起止（容忍代码围栏与前后说明，只取最外层大括号之间的内容） */
-function extractJsonObject(raw: string): string | null {
-  const text = stripReasoningText(raw).replace(/```(?:json)?/gi, '');
-  const start = text.indexOf('{');
-  const end = text.lastIndexOf('}');
-  if (start < 0 || end <= start) return null;
-  return text.slice(start, end + 1);
-}
-
 function validKeywords(value: unknown): string[] | null {
   if (!Array.isArray(value) || value.length !== DOC_ASK_KEYWORD_COUNT) return null;
   const out: string[] = [];
@@ -180,18 +167,8 @@ export function parseDocSelectionReply(
   const cleaned = stripReasoningText(raw).trim();
   if (cleaned.length === 0) return { status: 'error', code: 'invalid_output' };
   if (action === 'related' && cleaned.includes('{')) {
-    const jsonText = extractJsonObject(cleaned);
-    if (!jsonText) return { status: 'error', code: 'invalid_output' };
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(jsonText);
-    } catch {
-      return { status: 'error', code: 'invalid_output' };
-    }
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-      return { status: 'error', code: 'invalid_output' };
-    }
-    const record = parsed as Record<string, unknown>;
+    const record = parseLlmJsonObject(cleaned);
+    if (!record) return { status: 'error', code: 'invalid_output' };
     const keywords = validKeywords(record.keywords);
     const text = typeof record.text === 'string' ? record.text.trim() : '';
     if (!keywords || text.length === 0 || text.length > DOC_ASK_RELATED_TEXT_MAX) {

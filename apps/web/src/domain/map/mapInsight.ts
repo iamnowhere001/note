@@ -24,6 +24,7 @@ import {
   mapRegionSoloSentence,
   mapRegionTagIntro,
 } from '../../design/mapCopy.ts';
+import { defaultStorage } from '../common/storage.ts';
 
 export type MapReadingSource = 'local' | 'llm';
 
@@ -54,14 +55,6 @@ const NAME_MAX = 12;
 const NEXT_MAX_ITEMS = 2;
 const NEXT_ITEM_MAX = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-function defaultStorage(): MapStorage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
-}
 
 /** 高地年龄（整天向下取整；异常时钟按 0） */
 export function mapAgeDays(createdAt: number, now: number): number {

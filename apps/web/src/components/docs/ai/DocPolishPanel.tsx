@@ -19,6 +19,7 @@ import {
 import { docAskNoticeSeen, markDocAskNoticeSeen } from '../../../domain/docs/ai/selectionAsk.ts';
 import { readActiveLlmConfig } from '../../../domain/prefs/llmPrefs.ts';
 import { IconClose, IconSparkles } from '../../icons/Icon.tsx';
+import { LlmBusyRow, LlmRetryRow } from '../../ui/LlmStatusRow.tsx';
 import type { PolishRequest } from './usePolishLayer.tsx';
 
 interface Props {
@@ -231,30 +232,20 @@ export function DocPolishPanel({ view, title, request, onClose }: Props) {
       </div>
       {busy ? (
         <>
-          <div className="doc-polish-loading" role="status">
-            <span className="doc-polish-spinner" aria-hidden="true" />
-            <span>{DOC_POLISH_COPY.busy}</span>
-            <button type="button" className="btn btn-text btn-sm" onClick={stop}>
-              {COPY.llmStop}
-            </button>
-          </div>
+          <LlmBusyRow
+            as="div"
+            className="doc-polish-loading"
+            text={DOC_POLISH_COPY.busy}
+            leading={<span className="doc-polish-spinner" aria-hidden="true" />}
+            onStop={stop}
+          />
           <p className="doc-polish-hint">{DOC_POLISH_COPY.busyHint}</p>
         </>
       ) : stopped ? (
-        <div className="doc-ask-status" role="status" aria-live="polite">
-          <span>{COPY.llmStopped}</span>
-          <button type="button" className="btn btn-text btn-sm" onClick={retry}>
-            {DOC_POLISH_COPY.retry}
-          </button>
-        </div>
+        <LlmRetryRow as="div" className="doc-ask-status" text={COPY.llmStopped} retryLabel={DOC_POLISH_COPY.retry} onRetry={retry} />
       ) : null}
       {error ? (
-        <div className="doc-polish-error" role="status" aria-live="polite">
-          <span>{error}</span>
-          <button type="button" className="btn btn-line btn-sm" onClick={retry}>
-            {DOC_POLISH_COPY.retry}
-          </button>
-        </div>
+        <LlmRetryRow as="div" className="doc-polish-error" retryVariant="line" text={error} retryLabel={DOC_POLISH_COPY.retry} onRetry={retry} />
       ) : null}
       {notice ? (
         <div className="doc-ask-preview doc-polish-preview">

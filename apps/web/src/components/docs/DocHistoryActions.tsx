@@ -1,6 +1,7 @@
 /** 选中历史版本后的操作条（M68-05）：恢复此版本 / 复制 Markdown 源 / 返回当前文档。 */
 import type { DocHistoryEntry } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
+import { copyText } from '../../app/clipboard.ts';
 
 interface Props {
   entry: DocHistoryEntry;
@@ -18,7 +19,7 @@ export function DocHistoryActions({ entry, onRestore, onBack }: Props) {
         type="button"
         className="docs-history-copy"
         onClick={() => {
-          void navigator.clipboard?.writeText(entry.content).catch(() => undefined);
+          void copyText(entry.content);
         }}
       >
         {DOCS_COPY.docsHistoryCopy}

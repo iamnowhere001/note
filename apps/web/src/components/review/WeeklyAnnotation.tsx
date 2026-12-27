@@ -24,6 +24,7 @@ import { annotPreviewTitle, annotWeeklyPreviewBody } from '../../design/annotati
 import { COPY } from '../../design/copy.ts';
 import { llmProviderPreset } from '../../design/llmCopy.ts';
 import { IconSparkles } from '../icons/Icon.tsx';
+import { LlmBusyRow, LlmRetryRow } from '../ui/LlmStatusRow.tsx';
 import '../../styles/annotation.css';
 
 export interface WeeklyAnnotationProps {
@@ -199,25 +200,25 @@ function WeeklyNote({ input, onCollapse }: { input: WeeklyAnnotationInput; onCol
         ) : null}
 
         {busy ? (
-          <p className="annot-stopped" role="status">
-            <button type="button" className="btn btn-text btn-sm annot-action" onClick={stop}>
-              {COPY.llmStop}
-            </button>
-          </p>
+          <LlmBusyRow className="annot-stopped" buttonClass="btn btn-text btn-sm annot-action" onStop={stop} />
         ) : stopped ? (
-          <p className="annot-error annot-stopped" role="status" aria-live="polite">
-            <span>{COPY.llmStopped}</span>
-            <button type="button" className="btn btn-text btn-sm annot-action" disabled={busy} onClick={retry}>
-              {COPY.annotRetry}
-            </button>
-          </p>
+          <LlmRetryRow
+            className="annot-error annot-stopped"
+            text={COPY.llmStopped}
+            retryLabel={COPY.annotRetry}
+            buttonClass="btn btn-text btn-sm annot-action"
+            buttonDisabled={busy}
+            onRetry={retry}
+          />
         ) : error ? (
-          <p className="annot-error" role="status" aria-live="polite">
-            <span>{error}</span>
-            <button type="button" className="btn btn-text btn-sm annot-action" disabled={busy} onClick={retry}>
-              {COPY.annotRetry}
-            </button>
-          </p>
+          <LlmRetryRow
+            className="annot-error"
+            text={error}
+            retryLabel={COPY.annotRetry}
+            buttonClass="btn btn-text btn-sm annot-action"
+            buttonDisabled={busy}
+            onRetry={retry}
+          />
         ) : null}
 
         <p className="weekly-annot-note">{COPY.annotWeeklyNote}</p>

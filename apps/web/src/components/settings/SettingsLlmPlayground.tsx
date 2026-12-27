@@ -1,6 +1,7 @@
 /** 设置 › 智能 ·「大模型试一试」校样台（M104-03）：任务 chips、三来源素材、对开校样（会发出去 / 模型回的）、
  * 调试记录（只在内存）与本次参数；运行走 runLlmTask(debug: true)，不读写正式缓存、不改动笔记。 */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { copyText } from '../../app/clipboard.ts';
 import {
   LLM_PLAYGROUND_COPY as LG,
   llmClockText,
@@ -27,31 +28,6 @@ const SOURCE_OPTIONS: Array<{ value: PlaygroundSource; label: string }> = [
   { value: 'mine', label: LG.playSourceMine },
   { value: 'custom', label: LG.playSourceCustom },
 ];
-
-/** 写剪贴板：优先 Clipboard API，非安全上下文或权限被拒时退回隐藏 textarea + execCommand */
-async function writeClipboard(text: string): Promise<void> {
-  try {
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return;
-    }
-  } catch {
-    // 退回下方 execCommand
-  }
-  if (typeof document === 'undefined') return;
-  const area = document.createElement('textarea');
-  area.value = text;
-  area.setAttribute('readonly', '');
-  area.style.position = 'fixed';
-  area.style.opacity = '0';
-  document.body.appendChild(area);
-  area.select();
-  try {
-    document.execCommand('copy');
-  } finally {
-    area.remove();
-  }
-}
 
 interface Props {
   notes?: readonly NoteView[];
@@ -131,7 +107,7 @@ export function SettingsLlmPlayground({ notes = [], now = Date.now() }: Props) {
 
   const onCopy = () => {
     if (!copyPayload) return;
-    void writeClipboard(llmPlaygroundCopyText(copyPayload));
+    void copyText(llmPlaygroundCopyText(copyPayload));
     setCopied(true);
     if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
     copyTimer.current = window.setTimeout(() => setCopied(false), 2000);

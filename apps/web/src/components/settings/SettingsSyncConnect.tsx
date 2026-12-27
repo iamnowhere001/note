@@ -1,5 +1,6 @@
 /** 设置 · 同步（未登录）：登录 / 创建 note 账号为主路径；连接链接、服务地址与自助部署收进可展开的连接设置 */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { copyText } from '../../app/clipboard.ts';
 import { COPY } from '../../design/copy.ts';
 import { fetchHealth, MIN_PASSWORD_LENGTH, type HealthInfo } from '../../api/api.ts';
 import { CloudflareDeploy } from './CloudflareDeploy.tsx';
@@ -101,13 +102,10 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
   };
 
   const copyCommand = async () => {
-    try {
-      await navigator.clipboard.writeText('pnpm selfhost');
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
-    } catch {
-      // 剪贴板不可用时命令已显示在上方提示里
-    }
+    // 剪贴板不可用时命令已显示在上方提示里
+    if (!(await copyText('pnpm selfhost'))) return;
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1600);
   };
 
   const pairForm = (

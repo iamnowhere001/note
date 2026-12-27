@@ -1,4 +1,5 @@
 /** 设备本地偏好存储内核（M92-02）：安全访问 localStorage、'on'/'off' 开关与 JSON 归一化读写，供各本机偏好模块复用 */
+import { defaultStorage } from '../common/storage.ts';
 
 export interface PrefStorage {
   getItem(key: string): string | null;
@@ -8,11 +9,7 @@ export interface PrefStorage {
 
 /** 取 localStorage；不存在（SSR / 测试 / Worker）或被禁用时返回 null */
 export function defaultPrefStorage(): PrefStorage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
+  return defaultStorage();
 }
 
 /** 变更通知频道：同组开关共用一个频道时，任一开关写入都会通知订阅者 */

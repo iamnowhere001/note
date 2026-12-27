@@ -1,4 +1,5 @@
 /** 学习进度（已读 / 已练）：设备本地持久化，不进入同步 settings、不写服务器（与回顾偏好同一原则）。 */
+import { defaultStorage } from '../common/storage.ts';
 
 export type LearnFlagKind = 'read' | 'practiced';
 
@@ -15,15 +16,6 @@ export interface LearnProgressStorage {
 
 const PROGRESS_KEY = 'note.learn.progress';
 const DRAFT_PREFIX = 'note.learn.draft.';
-
-function defaultStorage(): LearnProgressStorage | null {
-  try {
-    if (typeof localStorage === 'undefined') return null;
-    return localStorage;
-  } catch {
-    return null;
-  }
-}
 
 function cleanIds(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];

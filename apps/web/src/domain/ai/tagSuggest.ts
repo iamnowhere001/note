@@ -6,9 +6,8 @@
  */
 import { parseTags } from '@note/core';
 import { TAG_SUGGEST_PROMPT, TAG_SUGGEST_ROLE, TAG_SUGGEST_RULES } from '../../design/tagSuggestCopy.ts';
-import { stripReasoningText } from './llm.ts';
+import { isSilenceReply, parseLlmJsonObject, stripReasoningText } from './llm.ts';
 import {
-  defaultAnnotationStorage,
   markAnnotationNotice,
   normalizeModelName,
   readAnnotationNotice,
@@ -16,6 +15,7 @@ import {
   type AnnotationStorage,
 } from './annotationStore.ts';
 import { clipAnnotationContent } from './annotation.ts';
+import { defaultStorage } from '../common/storage.ts';
 
 export const TAG_SUGGEST_NOTICE_KEY = 'note.llm.notice.tags.v1';
 export const TAG_SUGGEST_TAGS_MAX = 60;
@@ -44,10 +44,6 @@ export type TagSuggestReply =
 export interface TagSuggestPrompt {
   system: string;
   user: string;
-}
-
-function defaultStorage(): AnnotationStorage | null {
-  return defaultAnnotationStorage();
 }
 
 /** 已有标签里排除这条笔记已经带上的，去重、最多 60 个（保持原有顺序） */
@@ -93,20 +89,6 @@ export function buildTagSuggestPrompt(input: TagSuggestInput): TagSuggestPrompt 
   return { system: `${TAG_SUGGEST_ROLE}\n\n${TAG_SUGGEST_RULES}`, user };
 }
 
-function extractJsonObject(raw: string): string | null {
-  const text = stripReasoningText(raw).replace(/```(?:json)?/gi, '');
-  const start = text.indexOf('{');
-  const end = text.lastIndexOf('}');
-  if (start < 0 || end <= start) return null;
-  return text.slice(start, end + 1);
-}
-
-const SILENCE_WORDS = new Set(['无', '没有', 'none']);
-
-function isSilence(reply: string): boolean {
-  return SILENCE_WORDS.has(reply.replace(/[\s。.!！~～]/g, '').toLowerCase());
-}
-
 function validTags(value: unknown, allowed: readonly string[]): string[] | null {
   if (!Array.isArray(value) || value.length < 1 || value.length > TAG_SUGGEST_MAX) return null;
   const byKey = new Map(allowed.map((name) => [name.toLowerCase(), name]));
@@ -133,20 +115,11 @@ export function parseTagSuggestReply(
   if (cleaned.length === 0) return { status: 'error', code: 'invalid_output' };
   const allowed = suggestableTags('', existing);
   if (!cleaned.includes('{')) {
-    return isSilence(cleaned) ? { status: 'silence' } : { status: 'error', code: 'invalid_output' };
+    return isSilenceReply(cleaned) ? { status: 'silence' } : { status: 'error', code: 'invalid_output' };
   }
-  const jsonText = extractJsonObject(cleaned);
-  if (!jsonText) return { status: 'error', code: 'invalid_output' };
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(jsonText);
-  } catch {
-    return { status: 'error', code: 'invalid_output' };
-  }
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    return { status: 'error', code: 'invalid_output' };
-  }
-  const tags = validTags((parsed as Record<string, unknown>).tags, allowed);
+  const record = parseLlmJsonObject(cleaned);
+  if (!record) return { status: 'error', code: 'invalid_output' };
+  const tags = validTags(record.tags, allowed);
   if (!tags) return { status: 'error', code: 'invalid_output' };
   return { status: 'ok', tags, model: normalizeModelName(model) };
 }

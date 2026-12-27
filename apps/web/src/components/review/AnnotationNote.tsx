@@ -33,6 +33,7 @@ import {
 import { COPY } from '../../design/copy.ts';
 import { llmProviderPreset } from '../../design/llmCopy.ts';
 import { IconSparkles } from '../icons/Icon.tsx';
+import { LlmBusyRow, LlmRetryRow } from '../ui/LlmStatusRow.tsx';
 import { useMenuPopover } from '../ui/useMenuPopover.ts';
 import { AnnotationLensMenu } from './AnnotationLensMenu.tsx';
 import '../../styles/annotation.css';
@@ -303,29 +304,25 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
         ) : null}
 
         {busy ? (
-          <p className="annot-stopped" role="status">
-            <button type="button" className="btn btn-text btn-sm annot-action" onClick={stop}>
-              {COPY.llmStop}
-            </button>
-          </p>
+          <LlmBusyRow className="annot-stopped" buttonClass="btn btn-text btn-sm annot-action" onStop={stop} />
         ) : stopped ? (
-          <p className="annot-error annot-stopped" role="status" aria-live="polite">
-            <span>{COPY.llmStopped}</span>
-            {llmReady ? (
-              <button type="button" className="btn btn-text btn-sm annot-action" disabled={busy} onClick={retry}>
-                {COPY.annotRetry}
-              </button>
-            ) : null}
-          </p>
+          <LlmRetryRow
+            className="annot-error annot-stopped"
+            text={COPY.llmStopped}
+            retryLabel={llmReady ? COPY.annotRetry : null}
+            buttonClass="btn btn-text btn-sm annot-action"
+            buttonDisabled={busy}
+            onRetry={retry}
+          />
         ) : error ? (
-          <p className="annot-error walk-muse-error" role="status" aria-live="polite">
-            <span>{error}</span>
-            {llmReady ? (
-              <button type="button" className="btn btn-text btn-sm annot-action" disabled={busy} onClick={retry}>
-                {COPY.annotRetry}
-              </button>
-            ) : null}
-          </p>
+          <LlmRetryRow
+            className="annot-error walk-muse-error"
+            text={error}
+            retryLabel={llmReady ? COPY.annotRetry : null}
+            buttonClass="btn btn-text btn-sm annot-action"
+            buttonDisabled={busy}
+            onRetry={retry}
+          />
         ) : null}
 
         {onCollapse ? (

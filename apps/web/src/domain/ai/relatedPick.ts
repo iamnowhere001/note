@@ -6,9 +6,8 @@
  * 纯逻辑，不联网、不读 React；实际请求在 api/llm.ts 的 requestRelatedPick。
  */
 import { RELATED_PICK_PROMPT, RELATED_PICK_ROLE, RELATED_PICK_RULES } from '../../design/relatedAiCopy.ts';
-import { stripReasoningText } from './llm.ts';
+import { isSilenceReply, parseLlmJsonObject, stripReasoningText } from './llm.ts';
 import {
-  defaultAnnotationStorage,
   markAnnotationNotice,
   normalizeModelName,
   readAnnotationNotice,
@@ -18,6 +17,7 @@ import {
 } from './annotationStore.ts';
 import { hashText } from '../common/text.ts';
 import { splitCardTags } from '../notes/view.ts';
+import { defaultStorage } from '../common/storage.ts';
 
 export const RELATED_PICK_CACHE_PREFIX = 'note.related.ai.v1.';
 export const RELATED_PICK_CACHE_MAX = 50;
@@ -59,10 +59,6 @@ export type RelatedPickReply =
 export interface RelatedPickPrompt {
   system: string;
   user: string;
-}
-
-function defaultStorage(): AnnotationStorage | null {
-  return defaultAnnotationStorage();
 }
 
 /** 当前笔记最小片段：只取前 800 字（严格 ≤ 800，不拼中略） */
@@ -145,20 +141,6 @@ export function isRelatedPickEligible(input: Pick<RelatedPickInput, 'content' | 
   return input.content.replace(/\s+/g, '').length > 0 && normalizeRelatedCandidates(input.candidates).length > 0;
 }
 
-function extractJsonObject(raw: string): string | null {
-  const text = stripReasoningText(raw).replace(/```(?:json)?/gi, '');
-  const start = text.indexOf('{');
-  const end = text.lastIndexOf('}');
-  if (start < 0 || end <= start) return null;
-  return text.slice(start, end + 1);
-}
-
-const SILENCE_WORDS = new Set(['无', '没有', 'none']);
-
-function isSilence(reply: string): boolean {
-  return SILENCE_WORDS.has(reply.replace(/[\s。.!！~～]/g, '').toLowerCase());
-}
-
 function validPicks(value: unknown, allowedIds: ReadonlySet<string>): RelatedPick[] | null {
   if (!Array.isArray(value) || value.length < 1 || value.length > RELATED_PICK_MAX) return null;
   const out: RelatedPick[] = [];
@@ -186,20 +168,11 @@ export function parseRelatedPickReply(
   if (cleaned.length === 0) return { status: 'error', code: 'invalid_output' };
   const allowedIds = new Set(normalizeRelatedCandidates(candidates).map((c) => c.id));
   if (!cleaned.includes('{')) {
-    return isSilence(cleaned) ? { status: 'silence' } : { status: 'error', code: 'invalid_output' };
+    return isSilenceReply(cleaned) ? { status: 'silence' } : { status: 'error', code: 'invalid_output' };
   }
-  const jsonText = extractJsonObject(cleaned);
-  if (!jsonText) return { status: 'error', code: 'invalid_output' };
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(jsonText);
-  } catch {
-    return { status: 'error', code: 'invalid_output' };
-  }
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    return { status: 'error', code: 'invalid_output' };
-  }
-  const picks = validPicks((parsed as Record<string, unknown>).picks, allowedIds);
+  const record = parseLlmJsonObject(cleaned);
+  if (!record) return { status: 'error', code: 'invalid_output' };
+  const picks = validPicks(record.picks, allowedIds);
   if (!picks) return { status: 'error', code: 'invalid_output' };
   return { status: 'ok', picks, model: normalizeModelName(model) };
 }

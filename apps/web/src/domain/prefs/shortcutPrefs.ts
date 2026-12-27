@@ -1,4 +1,5 @@
 /** 桌面全局快捷键偏好（设备本地 localStorage）：预设列表 + 安全归一化，默认 ⌘⇧Space。 */
+import { defaultStorage } from '../common/storage.ts';
 interface PrefsStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -18,14 +19,6 @@ export const CAPTURE_SHORTCUT_PRESETS: readonly CaptureShortcutPreset[] = [
 
 export const DEFAULT_CAPTURE_SHORTCUT = CAPTURE_SHORTCUT_PRESETS[0]!.accelerator;
 export const CAPTURE_SHORTCUT_KEY = 'note.capture.shortcut';
-
-function defaultStorage(): PrefsStorage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
-}
 
 export function isCaptureShortcutPreset(value: string): boolean {
   return CAPTURE_SHORTCUT_PRESETS.some((p) => p.accelerator === value);

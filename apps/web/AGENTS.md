@@ -6,7 +6,7 @@
 
 | 目录 | 内容 |
 |---|---|
-| `app/` | `bootstrap`（Web Locks 主标签 + 回退提示）、`router`（路由与 `NavKey`）、`lazyViews`（非首页视图按需加载，统一导出组件名）、`desktop`（平台标记与生产态输入守卫）、`tauri`（`__TAURI_INTERNALS__` 薄桥，不引入 `@tauri-apps/api`）、`reviewStatusBridge`、`pwa`、`settingsActions`、`dedupeActions`、`desktopMerge`、`noteExport`、`pairLink`、`scroll`；App 组合根拆分：`useAppDerived`（笔记派生）、`useAppSession`（同步/设置接线）、`useAppViewData`（主视图筛选与首页分页）、`AppViewport`（主视口与路由视图分派）、`AppOverlays`（设置/标签/搜索/历史/Toast 浮层） |
+| `app/` | `bootstrap`（Web Locks 主标签 + 回退提示）、`router`（路由与 `NavKey`）、`lazyViews`（非首页视图按需加载，统一导出组件名）、`desktop`（平台标记与生产态输入守卫）、`tauri`（`__TAURI_INTERNALS__` 薄桥，不引入 `@tauri-apps/api`）、`reviewStatusBridge`、`pwa`、`settingsActions`、`dedupeActions`、`desktopMerge`、`noteExport`、`pairLink`、`scroll`、`clipboard`（剪贴板写入统一入口）；App 组合根拆分：`useAppDerived`（笔记派生）、`useAppSession`（同步/设置接线）、`useAppViewData`（主视图筛选与首页分页）、`AppViewport`（主视口与路由视图分派）、`AppOverlays`（设置/标签/搜索/历史/Toast 浮层） |
 | `api/` | `api`（通道入口与设备/备份/附件接口，re-export `http`/`accountApi`）、`http`（Cookie/Bearer、设备信息与 `postJson`）、`accountApi`（健康检查/登录与初始化/登出/改密/删号/用量）、`desktopToken`、`cloudflareDeploy`、`version`。密码哈希在 Worker 端 PBKDF2-SHA256（ADR-0025），Web 只发送邮箱与密码；Passkey 已下线（ADR-0038） |
 | `store/` | `store`（localStorage 回退）、`store-sqlite`、`store-desktop`（`db_init/db_exec/db_search`）、`mirror-store`（内存镜像基类）、`sqlite-worker`（Worker 内 sqlite-wasm + OPFS sahpool）、`sqlite-protocol`、`worker-client`（请求/响应；`close()` 拒绝在途请求）、`web-store`（本地库统一接口）、`attachments`（附件上传/加载队列）、`localSearch`（搜索统一入口）、`backupRunner` |
 | `domain/notes/` | `view`（稳定出口；拆为 `viewBase` 基础类型与时间格式 / `viewText` 字数与标签缓存 / `viewTags` 标签树与筛选 / `viewSearch` 搜索回退）、`heat`、`stats`、`statsInsights`、`related`、`conflicts`、`capsules`、`onThisDay`、`historyOpen`、`relatedOpen`、`trash`、`dedupe`、`categoryFilter`、`homeViewPrefs` |
@@ -14,14 +14,15 @@
 | `domain/tags/` | `tagActions`、`tagCompletion`、`tagExport`、`tagFilter`、`tagMeta`、`tagRename`、`tagSort`、`tagTreeState`、`tagView` |
 | `domain/review/` | `reviewPrefs`、`reviewRhythm`、`reviewSession`、`reviewStatus`、`weekly` |
 | `domain/transfer/` | `export`、`backupImport`、`download`、`zip`、`flomo` / `flomo-html` / `flomo-parse`、`backup`、`snapshot`、`attachment-blobs` / `attachment-format` / `attachment-registry`、`image-process`、`exportStamp`、`hash`、`storage-facts` |
-| `domain/ai/` | `llmConfig`、`llm`、`annotation`、`weeklyAnnotation`、`llmCache`（只清大模型缓存） |
+| `domain/ai/` | `llmConfig`、`llm`、`annotation`、`weeklyAnnotation`、`weeklyPage`、`weeklyShared`（周记/本周一页共用内核）、`llmCache`（只清大模型缓存） |
+| `domain/common/` | 共享纯工具：`text`（FNV 哈希/截断）、`guards`（`isRecord`）、`storage`（`defaultStorage` 唯一安全访问入口） |
 | `domain/about/` | `changelog`、`changelogDigest`、`releaseNotes`、`update`（桌面端更新纯状态机与版本比较） |
 | `domain/learn/` `domain/map/` `domain/walk/` | 学习九讲与体检、认知地图地形/布局/导出、随机漫步候选/会话/本机向导 |
 | `domain/text/` | 三套文本管线共享语料 `pipelineFixtures`（笔记富文本 / 文档阅读 / 编辑器支持门；一致性测试在 `app/textPipeline.test.ts`） |
 | `domain/prefs/` | `accountSecurity`、`deviceOrder`、`fontPrefs`、`llmPrefs`、`networkPrefs`、`settingsNav`、`shortcutPrefs`、`smartPrefs` |
 | `domain/rich/` | `richText`、`mention`、`editorTagSpans` |
 | `design/` | `tokens`（色板 TS 副本，测试校验对比度）、`copy`（界面文案统一出口，合并/再导出 `settingsCopy` / `copyTemplates` / `statsCopy` 等，另按区域配 `settingsSyncCopy` / `accountSecurityCopy` / `viewLazyCopy` / `learnFigureCopy` / `settingsSyncViewCopy` / `syncCopy` / `bootCopy` 等分文件）；懒加载视图专用文案 `viewLazyCopy` / `learnFigureCopy` / `settingsSyncViewCopy` 不并入首屏 `COPY`；`copyBoundary.test.ts` 守卫界面层无硬编码中文 |
-| `hooks/` | `useNoteActions` `useTagActions` `useSync` `useTheme` `useFontPrefs` `useLlm` `useShortcuts` `useReviewReminder` `useCaptureInbox` `useCaptureShortcut` `useComposerImages` `useDesktopLinks` `useDesktopUpdate` `useTopics` `useAppChrome` `useNow` 等副作用编排 |
+| `hooks/` | `useNoteActions` `useTagActions` `useSync` `useTheme` `useFontPrefs` `useLlm` `useShortcuts` `useReviewReminder` `useCaptureInbox` `useCaptureShortcut` `useComposerImages` `useDesktopLinks` `useDesktopUpdate` `useTopics` `useAppChrome` `useNow` `useNoteMultiSelect`（笔记多选状态机） 等副作用编排 |
 | `components/` `views/` `capture/` | 通用组件（含 `rich/` `learn/` `map/` `stats/` `ui/` `walk/` 子目录）、路由视图、快捷记录小窗（`?window=capture`） |
 | `styles/` | CSS 模块，由 `styles.css` 按序 `@import`（地图见 `docs/design/visual-system.md`）；设置/冲突/相关/灯箱/批注/标签排序按需加载 |
 

@@ -4,6 +4,7 @@ import { llmErrorText, llmProviderPreset } from '../../design/llmCopy.ts';
 import { RELATED_PICK_COPY as RP } from '../../design/relatedAiCopy.ts';
 import { buildRelatedPickPrompt, relatedPickSendSummary } from '../../domain/ai/relatedPick.ts';
 import { IconSpark } from '../icons/Icon.tsx';
+import { LlmBusyRow } from '../ui/LlmStatusRow.tsx';
 import type { RelatedPickState } from './useRelatedPick.ts';
 
 interface HeaderProps {
@@ -67,14 +68,7 @@ export function RelatedPickNotice({ pick }: { pick: RelatedPickState }) {
     );
   }
   if (pick.phase === 'busy') {
-    return (
-      <p className="related-pick-status" role="status">
-        {RP.busy}
-        <button type="button" className="btn btn-text btn-sm" onClick={pick.stop}>
-          {COPY.llmStop}
-        </button>
-      </p>
-    );
+    return <LlmBusyRow className="related-pick-status" text={RP.busy} onStop={pick.stop} />;
   }
   if (pick.phase === 'silence' || pick.phase === 'error' || pick.phase === 'stopped') {
     const message =

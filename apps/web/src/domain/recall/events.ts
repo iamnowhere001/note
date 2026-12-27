@@ -1,5 +1,6 @@
 /** 回看事件账本（ADR-0039 / R2）：只在本机记录「看」的动作，上限截断、可整体清空，不进入同步、不发网络请求。 */
 import { dateKey } from '../notes/view.ts';
+import { defaultStorage } from '../common/storage.ts';
 
 export const RECALL_EVENTS_KEY = 'note.recall.events';
 /** 账本上限：超出时丢最旧的，保证本机存储有界 */
@@ -52,15 +53,6 @@ export interface RecallCounts {
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MAX_META_KEYS = 8;
 const MAX_META_TEXT = 80;
-
-function defaultStorage(): RecallStorage | null {
-  try {
-    if (typeof localStorage === 'undefined') return null;
-    return localStorage;
-  } catch {
-    return null;
-  }
-}
 
 function isDateKey(value: unknown): value is string {
   if (typeof value !== 'string') return false;

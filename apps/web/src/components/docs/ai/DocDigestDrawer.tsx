@@ -20,6 +20,7 @@ import { markDocAskNoticeSeen } from '../../../domain/docs/ai/selectionAsk.ts';
 import { readActiveLlmConfig } from '../../../domain/prefs/llmPrefs.ts';
 import { useLlmTaskReady } from '../../../hooks/useLlm.ts';
 import { IconClose, IconSparkles } from '../../icons/Icon.tsx';
+import { LlmBusyRow, LlmRetryRow } from '../../ui/LlmStatusRow.tsx';
 
 interface Props {
   docId: string;
@@ -152,27 +153,12 @@ export function DocDigestDrawer({ docId, title, content, onClose, onInsert }: Pr
       </div>
       {empty ? <p className="doc-ask-hint">{DOC_DIGEST_COPY.empty}</p> : null}
       {busy ? (
-        <p className="doc-ask-status" role="status">
-          {DOC_AI_COPY.docAskBusy}
-          <button type="button" className="btn btn-text btn-sm" onClick={stop}>
-            {COPY.llmStop}
-          </button>
-        </p>
+        <LlmBusyRow className="doc-ask-status" text={DOC_AI_COPY.docAskBusy} onStop={stop} />
       ) : stopped ? (
-        <p className="doc-ask-status" role="status" aria-live="polite">
-          <span>{COPY.llmStopped}</span>
-          <button type="button" className="btn btn-text btn-sm" onClick={retry}>
-            {DOC_AI_COPY.docAskRetry}
-          </button>
-        </p>
+        <LlmRetryRow className="doc-ask-status" text={COPY.llmStopped} retryLabel={DOC_AI_COPY.docAskRetry} onRetry={retry} />
       ) : null}
       {error ? (
-        <div className="doc-ask-error" role="status" aria-live="polite">
-          <span>{error}</span>
-          <button type="button" className="btn btn-line btn-sm" onClick={retry}>
-            {DOC_AI_COPY.docAskRetry}
-          </button>
-        </div>
+        <LlmRetryRow as="div" className="doc-ask-error" retryVariant="line" text={error} retryLabel={DOC_AI_COPY.docAskRetry} onRetry={retry} />
       ) : null}
       {silenced ? <p className="doc-ask-silence">{DOC_AI_COPY.docAskSilence}</p> : null}
       {notice && !empty ? (

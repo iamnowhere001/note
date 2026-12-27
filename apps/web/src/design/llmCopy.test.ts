@@ -3,7 +3,6 @@ import {
   LLM_COPY,
   LLM_PROBE_PROMPT,
   LLM_PROVIDER_PRESETS,
-  llmCacheCleared,
   llmErrorText,
   llmIssueText,
   llmMissingHint,
@@ -55,7 +54,7 @@ describe('可选大模型增强文案（ADR-0032）', () => {
     expect(llmErrorText('auth')).toBe(LLM_COPY.llmErrAuth);
   });
 
-  it('表单提示、测试结果与清理反馈拼装正确', () => {
+  it('表单提示与测试结果拼装正确', () => {
     expect(llmIssueText('baseUrl')).toContain('https://');
     expect(llmIssueText('model')).toContain('模型');
     expect(llmIssueText('apiKey')).toContain('API Key');
@@ -63,8 +62,6 @@ describe('可选大模型增强文案（ADR-0032）', () => {
     expect(llmTestOk(null)).toBe('连接正常。');
     expect(llmTestOk('deepseek-flash', 420)).toBe('连接正常：deepseek-flash（420 毫秒）');
     expect(llmTestOk('deepseek-flash', 1250)).toBe('连接正常：deepseek-flash（1.3 秒）');
-    expect(llmCacheCleared(2)).toContain('2 条');
-    expect(llmCacheCleared(0)).toContain('没有');
     expect(LLM_PROBE_PROMPT.user).toContain('连接正常');
   });
 

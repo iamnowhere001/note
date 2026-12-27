@@ -192,11 +192,6 @@ export function llmTestOk(model: string | null, elapsedMs?: number): string {
   return `${base}（${seconds}）`;
 }
 
-/** 清除本机 AI 缓存后的行内反馈 */
-export function llmCacheCleared(count: number): string {
-  return count > 0 ? `已清除 ${count} 条本机 AI 缓存。` : '没有可清除的 AI 缓存。';
-}
-
 /** 未满足开启条件时的具体缺项说明（如「还差：API Key」），让用户一眼知道去哪填 */
 export function llmMissingHint(labels: readonly string[]): string {
   return labels.length > 0 ? `还差：${labels.join('、')}。填好后即可打开开关。` : LLM_COPY.llmEnableHint;

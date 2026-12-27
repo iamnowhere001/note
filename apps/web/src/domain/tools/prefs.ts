@@ -1,4 +1,5 @@
 /** 思维工具首页偏好（折叠状态 / 视图模式）：只存本机 localStorage，不同步。 */
+import { defaultStorage } from '../common/storage.ts';
 export interface ToolsStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -8,15 +9,6 @@ export type ToolsViewMode = 'grid' | 'list';
 
 const COLLAPSED_KEY = 'note.tools.collapsed.v1';
 const VIEW_KEY = 'note.tools.view.v1';
-
-function defaultStorage(): ToolsStorage | null {
-  try {
-    if (typeof localStorage === 'undefined') return null;
-    return localStorage;
-  } catch {
-    return null;
-  }
-}
 
 export function normalizeToolsCollapsed(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];

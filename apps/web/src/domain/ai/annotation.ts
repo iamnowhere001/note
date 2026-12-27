@@ -22,7 +22,6 @@ import {
 import {
   buildAnnotationLine,
   cleanAnnotationLine,
-  defaultAnnotationStorage,
   eachStorageKeys,
   markAnnotationNotice,
   normalizeModelName,
@@ -35,6 +34,7 @@ import {
   type AnnotationStorage,
   type EntryTextValidator,
 } from './annotationStore.ts';
+import { defaultStorage } from '../common/storage.ts';
 
 export {
   ANNOTATION_CACHE_PREFIX,
@@ -101,10 +101,6 @@ export type AnnotationResultOf<Line = AnnotationLine> =
   | { status: 'error'; code: LlmErrorCode };
 
 export type AnnotationResult = AnnotationResultOf<AnnotationLine>;
-
-function defaultStorage(): AnnotationStorage | null {
-  return defaultAnnotationStorage();
-}
 
 /** 去空白后是否够长到值得批注（太短的笔记不显示入口，也不发请求） */
 export function isAnnotationEligible(content: string): boolean {

@@ -25,6 +25,7 @@ import type { NoteView } from '../../domain/notes/view.ts';
 import { splitCardTags } from '../../domain/notes/view.ts';
 import { readActiveLlmConfig } from '../../domain/prefs/llmPrefs.ts';
 import { IconCheck, IconClose, IconSpark, IconTag } from '../icons/Icon.tsx';
+import { LlmBusyRow } from '../ui/LlmStatusRow.tsx';
 
 type Phase = 'preview' | 'busy' | 'stopped' | 'ok' | 'error' | 'silence' | 'empty';
 
@@ -162,14 +163,7 @@ export default function TagSuggestPanel({ note, allTags, onAddTag, onClose }: Pr
           </div>
         )}
 
-        {phase === 'busy' && (
-          <p className="tag-suggest-status" role="status">
-            {TS.busy}
-            <button type="button" className="btn btn-text btn-sm" onClick={stop}>
-              {COPY.llmStop}
-            </button>
-          </p>
-        )}
+        {phase === 'busy' && <LlmBusyRow className="tag-suggest-status" text={TS.busy} onStop={stop} />}
 
         {phase === 'empty' && (
           <p className="tag-suggest-status" role="status">

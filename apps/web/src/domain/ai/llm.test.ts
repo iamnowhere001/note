@@ -5,6 +5,7 @@ import {
   llmHttpError,
   parseChatPayload,
   parseChatResponse,
+  parseLlmJsonObject,
   stripReasoningText,
   type LlmMessage,
 } from './llm.ts';
@@ -124,6 +125,14 @@ describe('大模型客户端纯逻辑：请求体、响应解析、错误分类�
     expect(extractJsonObject('{bad json}')).toBeNull();
     expect(extractJsonObject('[1,2,3]')).toBeNull();
     expect(extractJsonObject('{"unclosed": 1')).toBeNull();
+  });
+
+  it('模型回复 JSON 解析先去思考块与代码围栏，再取第一个配对对象', () => {
+    const raw = '<think>先想想 {不要选这个}</think>\n```json\n{"ok":true,"note":"引号里 } 与 { 不打断"}\n```\n以上';
+    expect(parseLlmJsonObject(raw)).toEqual({ ok: true, note: '引号里 } 与 { 不打断' });
+    expect(parseLlmJsonObject('前面没有对象')).toBeNull();
+    expect(parseLlmJsonObject('[1,2,3]')).toBeNull();
+    expect(parseLlmJsonObject('{"unclosed": 1')).toBeNull();
   });
 
   });

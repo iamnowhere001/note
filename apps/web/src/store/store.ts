@@ -6,16 +6,8 @@ import { cloneNote, clonePending, DEFAULT_META, type DocHistoryEntry, type DocPe
 import { LocalDocsStore } from './local-storage-docs.ts';
 import { emptySnapshot, parseBackupJson, serializeSnapshot, type StoreSnapshot } from '../domain/transfer/snapshot.ts';
 import { searchNotes as searchNotesView } from '../domain/notes/view.ts';
+import { defaultStorage } from '../domain/common/storage.ts';
 import type { SearchResult, WebNoteStore } from './web-store.ts';
-
-function storageOrNull(): Storage | null {
-  try {
-    if (typeof localStorage === 'undefined') return null;
-    return localStorage;
-  } catch {
-    return null;
-  }
-}
 
 function isQuotaError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
@@ -38,7 +30,7 @@ export class LocalStorageNoteStore implements WebNoteStore {
   constructor(namespace = 'note.local.v1') {
     this.key = namespace;
     this.historyKey = `${namespace}.history`;
-    this.storage = storageOrNull();
+    this.storage = defaultStorage();
     this.state = this.load();
     this.history = this.loadHistory();
     this.docs = new LocalDocsStore(namespace, this.storage);

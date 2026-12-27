@@ -1,5 +1,6 @@
 /** 学习体检：九道情境题（一题对应一讲）+ 三问维度评分 + 本地保存（仅本机，不参与同步）。 */
 import type { ChapterId } from './types.ts';
+import { defaultStorage } from '../common/storage.ts';
 
 export interface CheckOption {
   text: string;
@@ -238,15 +239,6 @@ export interface CheckRecord {
 }
 
 const CHECK_KEY = 'note.learn.check';
-
-function defaultStorage(): CheckStorage | null {
-  try {
-    if (typeof localStorage === 'undefined') return null;
-    return localStorage;
-  } catch {
-    return null;
-  }
-}
 
 /** 只接受完整的九题答案（整数 0–3），否则视为未测 */
 export function normalizeCheckAnswers(raw: unknown): number[] | null {

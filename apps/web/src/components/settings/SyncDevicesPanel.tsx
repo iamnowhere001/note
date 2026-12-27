@@ -13,7 +13,7 @@ import { orderDevices } from '../../domain/prefs/deviceOrder.ts';
 import { useInlineConfirm } from '../../hooks/useInlineConfirm.ts';
 import { useNow } from '../../hooks/useNow.ts';
 import { IconMonitor, IconSync } from '../icons/Icon.tsx';
-import { SettingsGroup, SettingsInlineConfirm, SettingsLoadError, SettingsRow } from './SettingsPrimitives.tsx';
+import { SettingsGroup, SettingsInlineConfirm, SettingsLoadError, SettingsRow, SettingsSkeleton } from './SettingsPrimitives.tsx';
 
 interface Props {
   label?: string;
@@ -26,20 +26,6 @@ interface Props {
   extraAction?: ReactNode;
   /** 卡片顶部展开条（配对链接 / 生成失败提示） */
   banner?: ReactNode;
-}
-
-function DeviceSkeleton() {
-  return (
-    <div className="settings-skeleton" role="status">
-      <span className="sr-only">{COPY.syncDevicesLoading}</span>
-      {[0, 1].map((i) => (
-        <div key={i} className="settings-skeleton-row" aria-hidden="true">
-          <span className="settings-skeleton-line is-title" />
-          <span className="settings-skeleton-line is-desc" />
-        </div>
-      ))}
-    </div>
-  );
 }
 
 export function SyncDevicesPanel({ label, devices, loading, error, onRefresh, onRevoke, extraAction, banner }: Props) {
@@ -87,7 +73,7 @@ export function SyncDevicesPanel({ label, devices, loading, error, onRefresh, on
       {error && <SettingsLoadError message={COPY.settingsActionFailed} retryLabel={COPY.settingsRetry} onRetry={refresh} />}
       {ordered.length === 0 ? (
         error ? null : loading ? (
-          <DeviceSkeleton />
+          <SettingsSkeleton label={COPY.syncDevicesLoading} />
         ) : (
           <div className="settings-empty flex flex-wrap items-center justify-between gap-2">
             <span>{COPY.syncDevicesEmpty}</span>

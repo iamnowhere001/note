@@ -1,5 +1,6 @@
 /** 设置 · 同步（已登录）：云同步总开关 → 账号卡 → 设备（分组头添加新设备 + 登录设备列表）→ 云端备份（含恢复文件提示）→ 服务器状态 */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { copyText } from '../../app/clipboard.ts';
 import { startPairLink, type DeviceInfo } from '../../api/api.ts';
 import { COPY } from '../../design/copy.ts';
 import {
@@ -125,14 +126,11 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
   }, [refreshDevices]);
 
   const copyUrl = async () => {
-    try {
-      await navigator.clipboard.writeText(serverUrl);
-      setCopiedUrl(true);
-      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
-      copyTimer.current = window.setTimeout(() => setCopiedUrl(false), 1600);
-    } catch {
-      // 剪贴板不可用：地址仍显示在笔记标题中，可手动选中复制
-    }
+    // 剪贴板不可用：地址仍显示在笔记标题中，可手动选中复制
+    if (!(await copyText(serverUrl))) return;
+    setCopiedUrl(true);
+    if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+    copyTimer.current = window.setTimeout(() => setCopiedUrl(false), 1600);
   };
 
   const saveConnFile = () => {
@@ -160,13 +158,10 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
 
   const copyPair = async () => {
     if (!pair) return;
-    try {
-      await navigator.clipboard.writeText(pair.link);
-      setPairCopied(true);
-      window.setTimeout(() => setPairCopied(false), 1600);
-    } catch {
-      // 链接仍显示在下方，可手动复制
-    }
+    // 链接仍显示在下方，可手动复制
+    if (!(await copyText(pair.link))) return;
+    setPairCopied(true);
+    window.setTimeout(() => setPairCopied(false), 1600);
   };
 
   const dismissNudge = () => {

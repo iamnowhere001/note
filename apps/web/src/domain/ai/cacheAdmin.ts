@@ -5,6 +5,7 @@ import { clearLlmCaches, isLlmCacheKey, type LlmCacheStorage } from './llmCache.
 import { WEEKLY_ANNOTATION_CACHE_PREFIX } from './weeklyAnnotation.ts';
 import { WEEKLY_PAGE_CACHE_PREFIX } from './weeklyPage.ts';
 import type { LlmTaskId } from './taskRegistry.ts';
+import { defaultStorage } from '../common/storage.ts';
 
 const MAP_AI_CACHE_PREFIX = 'note.map.ai.';
 const DOC_AI_CACHE_PREFIX = 'note.doc.ai.v1.';
@@ -50,14 +51,6 @@ export interface LlmCacheStats {
 
 export interface LlmCacheAdminStorage extends LlmCacheStorage {
   getItem(key: string): string | null;
-}
-
-function defaultStorage(): LlmCacheAdminStorage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage;
-  } catch {
-    return null;
-  }
 }
 
 /** 缓存键归到哪一类；不是大模型缓存返回 null（顺序：对读 → 单卡 → 周记 → 地图 → 旧版） */

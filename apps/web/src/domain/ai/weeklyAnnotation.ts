@@ -6,8 +6,15 @@
  * 纯逻辑，不联网、不读 React；实际请求在 api/llm.ts 的 requestWeeklyAnnotation。
  */
 import { WEEKLY_ANNOTATION_PROMPT } from '../../design/weeklyAnnotationPrompt.ts';
-import { hashText } from '../common/text.ts';
-import { stripReasoningText } from './llm.ts';
+import { parseLlmJsonObject } from './llm.ts';
+import {
+  byTimeThenId,
+  cleanWeeklyKeyword,
+  dedupeWeeklyTags,
+  looksLikeWeeklySilence,
+  weeklyCardsHash,
+  writeWeeklyCache,
+} from './weeklyShared.ts';
 import {
   looksLikeQuestion,
   type AnnotationLine,
@@ -15,16 +22,13 @@ import {
   type AnnotationResultOf,
 } from './annotation.ts';
 import {
-  cleanAnnotationLine,
-  defaultAnnotationStorage,
-  eachStorageKeys,
   markAnnotationNotice,
   normalizeModelName,
   readAnnotationNotice,
   removeAnnotationEntry,
-  removeStorageKey,
   type AnnotationStorage,
 } from './annotationStore.ts';
+import { defaultStorage } from '../common/storage.ts';
 
 export const WEEKLY_ANNOTATION_CACHE_PREFIX = 'note.annot.week.v2.';
 export const WEEKLY_ANNOTATION_CACHE_MAX = 24;
@@ -92,14 +96,6 @@ export type WeeklyAnnotationParse =
 
 const WEEKDAY_LABELS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
 
-function defaultStorage(): AnnotationStorage | null {
-  return defaultAnnotationStorage();
-}
-
-function byTimeThenId(a: WeeklyAnnotationCard, b: WeeklyAnnotationCard): number {
-  return a.createdAt - b.createdAt || a.id.localeCompare(b.id);
-}
-
 /** 选片段：按时间升序，最多 8 条；超过时等距取首尾与中段；每条只取前 160 字 */
 export function selectWeeklyCardSnippets(cards: readonly WeeklyAnnotationCard[]): WeeklyCardSnippet[] {
   const sorted = [...cards].filter((c) => c.content.trim().length > 0).sort(byTimeThenId);
@@ -128,26 +124,9 @@ export function clipWeeklyCard(content: string, max = WEEKLY_ANNOTATION_CARD_MAX
   return `${text.slice(0, Math.max(1, max - 1)).trimEnd()}…`;
 }
 
-function weeklyTags(tags: readonly string[]): string[] {
-  const out: string[] = [];
-  for (const tag of tags) {
-    const name = tag.trim();
-    if (name.length > 0 && !out.includes(name)) out.push(name);
-    if (out.length >= WEEKLY_ANNOTATION_TAG_MAX) break;
-  }
-  return out;
-}
-
-function sortedCards(cards: readonly WeeklyAnnotationCard[]): WeeklyAnnotationCard[] {
-  return [...cards].sort(byTimeThenId);
-}
-
 /** 周记批注缓存键：周键 + 该周全量笔记（id 与正文）哈希；编辑 / 删卡 / 换周自然失配 */
 export function weeklyAnnotationCacheKey(input: WeeklyAnnotationInput): string {
-  const body = sortedCards(input.cards)
-    .map((c) => `${c.id}:${c.content}`)
-    .join('\n');
-  return `${WEEKLY_ANNOTATION_CACHE_PREFIX}${input.weekKey}.${hashText(body).toString(36)}`;
+  return `${WEEKLY_ANNOTATION_CACHE_PREFIX}${input.weekKey}.${weeklyCardsHash(input.cards)}`;
 }
 
 /** 资格：至少 2 条正文去空白 ≥8 字的笔记；空周 / 单卡周请用笔记自身批注 */
@@ -165,7 +144,7 @@ export function weeklyAnnotationSendSummary(input: WeeklyAnnotationInput): {
   return {
     total: input.weekNoteCount,
     cards: selectWeeklyCardSnippets(input.cards).length,
-    tags: weeklyTags(input.tags).length,
+    tags: dedupeWeeklyTags(input.tags, WEEKLY_ANNOTATION_TAG_MAX).length,
     cardMax: WEEKLY_ANNOTATION_CARD_MAX,
   };
 }
@@ -180,7 +159,7 @@ export function weeklyAnnotationPlainText(value: { keywords: readonly string[]; 
 export function buildWeeklyAnnotationPrompt(input: WeeklyAnnotationInput): WeeklyAnnotationPrompt {
   const P = WEEKLY_ANNOTATION_PROMPT;
   const snippets = selectWeeklyCardSnippets(input.cards);
-  const tags = weeklyTags(input.tags);
+  const tags = dedupeWeeklyTags(input.tags, WEEKLY_ANNOTATION_TAG_MAX);
   const lines: string[] = [
     `${P.weekLabel}（${input.rangeLabel}）：共 ${input.weekNoteCount} 条笔记，写了 ${input.activeDays} 天`,
   ];
@@ -201,17 +180,6 @@ export function buildWeeklyAnnotationPrompt(input: WeeklyAnnotationInput): Weekl
   return { system: P.system, user: lines.join('\n') };
 }
 
-function cleanKeyword(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  const kw = value
-    .replace(/^[#《「『（(]+/, '')
-    .replace(/[《」』）)]+$/, '')
-    .replace(/[，,。.；;？?！!、\s]+/g, '')
-    .trim();
-  if (kw.length === 0 || kw.length > WEEKLY_ANNOTATION_KEYWORD_MAX) return null;
-  return kw;
-}
-
 export interface ValidWeeklyValue {
   keywords: string[];
   tension: string;
@@ -224,7 +192,7 @@ export function validateWeeklyValue(rawKeywords: unknown, rawTension: unknown, r
   if (!Array.isArray(rawKeywords) || rawKeywords.length !== WEEKLY_ANNOTATION_KEYWORDS) return null;
   const keywords: string[] = [];
   for (const raw of rawKeywords) {
-    const kw = cleanKeyword(raw);
+    const kw = cleanWeeklyKeyword(raw, WEEKLY_ANNOTATION_KEYWORD_MAX);
     if (kw === null || keywords.includes(kw)) return null;
     keywords.push(kw);
   }
@@ -243,35 +211,11 @@ export function validateWeeklyValue(rawKeywords: unknown, rawTension: unknown, r
   return { keywords, tension, question, text };
 }
 
-function extractJsonObject(raw: string): unknown {
-  const cleaned = stripReasoningText(raw).trim();
-  const fenced = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/```$/i, '').trim();
-  const start = fenced.indexOf('{');
-  const end = fenced.lastIndexOf('}');
-  if (start < 0 || end <= start) return null;
-  try {
-    return JSON.parse(fenced.slice(start, end + 1));
-  } catch {
-    return null;
-  }
-}
-
-function looksLikeSilenceRaw(raw: string): boolean {
-  const cleaned = stripReasoningText(raw)
-    .split(/\r?\n/)
-    .map((line) => cleanAnnotationLine(line, true))
-    .find((line) => line.length > 0);
-  if (!cleaned) return false;
-  const normalized = cleaned.replace(/[\s。.!！~～]/g, '').toLowerCase();
-  return normalized === '无' || normalized === '没有' || normalized === 'none';
-}
-
 /** 输出契约：沉默词 → 宽松提取 JSON 对象 → keywords / tension / question 校验；不通过判 invalid_output */
 export function parseWeeklyAnnotationReply(raw: string, fallbackModel: string | null = null): WeeklyAnnotationParse {
-  if (looksLikeSilenceRaw(raw)) return { status: 'silence' };
-  const parsed = extractJsonObject(raw);
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { status: 'error', code: 'invalid_output' };
-  const obj = parsed as Record<string, unknown>;
+  if (looksLikeWeeklySilence(raw)) return { status: 'silence' };
+  const obj = parseLlmJsonObject(raw);
+  if (!obj) return { status: 'error', code: 'invalid_output' };
   const valid = validateWeeklyValue(obj.keywords, obj.tension, obj.question);
   if (!valid) return { status: 'error', code: 'invalid_output' };
   return { status: 'ok', ...valid, model: normalizeModelName(fallbackModel) };
@@ -320,40 +264,14 @@ export function writeWeeklyAnnotation(
 ): WeeklyAnnotationLine | null {
   const line = buildWeeklyLine(entry);
   if (!line) return null;
-  const key = weeklyAnnotationCacheKey(input);
-  if (!storage || typeof storage.setItem !== 'function') return line;
-  const ownPrefix = `${WEEKLY_ANNOTATION_CACHE_PREFIX}${input.weekKey}.`;
-  const existing = eachStorageKeys(storage, WEEKLY_ANNOTATION_CACHE_PREFIX);
-  for (const other of existing) {
-    if (other !== key && other.startsWith(ownPrefix)) removeStorageKey(storage, other);
-  }
-  const others = existing.filter((k) => k !== key && !k.startsWith(ownPrefix));
-  if (others.length >= WEEKLY_ANNOTATION_CACHE_MAX) {
-    const sorted = others
-      .map((k) => ({ key: k, at: entryAt(storage, k) }))
-      .sort((a, b) => a.at - b.at);
-    const overflow = sorted.length - (WEEKLY_ANNOTATION_CACHE_MAX - 1);
-    for (let i = 0; i < overflow; i += 1) removeStorageKey(storage, sorted[i]!.key);
-  }
-  try {
-    storage.setItem(key, JSON.stringify(line));
-  } catch {
-    // 写入失败不影响本次展示
-  }
+  writeWeeklyCache(storage, {
+    key: weeklyAnnotationCacheKey(input),
+    prefix: WEEKLY_ANNOTATION_CACHE_PREFIX,
+    ownPrefix: `${WEEKLY_ANNOTATION_CACHE_PREFIX}${input.weekKey}.`,
+    max: WEEKLY_ANNOTATION_CACHE_MAX,
+    value: line,
+  });
   return line;
-}
-
-function entryAt(storage: AnnotationStorage, key: string): number {
-  try {
-    const raw = storage.getItem(key);
-    if (!raw) return 0;
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== 'object' || parsed === null) return 0;
-    const at = (parsed as Record<string, unknown>).at;
-    return typeof at === 'number' && Number.isFinite(at) ? at : 0;
-  } catch {
-    return 0;
-  }
 }
 
 /** 清除当前周快照的那一条周记批注 */
