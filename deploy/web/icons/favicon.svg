@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="note 应用图标">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#332C23"/>
+      <stop offset="0.55" stop-color="#211C17"/>
+      <stop offset="1" stop-color="#14110E"/>
+    </linearGradient>
+    <radialGradient id="sheen" cx="0.24" cy="0.1" r="0.85">
+      <stop offset="0" stop-color="#E6B566" stop-opacity="0.22"/>
+      <stop offset="0.55" stop-color="#E6B566" stop-opacity="0.04"/>
+      <stop offset="1" stop-color="#E6B566" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FAF8F3" stop-opacity="0.26"/>
+      <stop offset="0.5" stop-color="#FAF8F3" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#FAF8F3" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#FFFEFB"/>
+      <stop offset="0.6" stop-color="#FBF6EC"/>
+      <stop offset="1" stop-color="#EFE7D8"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="300" y1="106" x2="396" y2="202" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F8D99C"/>
+      <stop offset="0.5" stop-color="#E7B468"/>
+      <stop offset="1" stop-color="#C98A3A"/>
+    </linearGradient>
+    <linearGradient id="dot" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#F7D489"/>
+      <stop offset="0.55" stop-color="#E6B566"/>
+      <stop offset="1" stop-color="#C98832"/>
+    </linearGradient>
+    <filter id="pageShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="9" stdDeviation="11" flood-color="#050403" flood-opacity="0.44"/>
+    </filter>
+    <filter id="foldShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="-2" dy="2" stdDeviation="3" flood-color="#5A3A12" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+
+  <!-- 墨玉圆角底 -->
+  <rect x="0" y="0" width="512" height="512" rx="118" fill="url(#tile)"/>
+  <rect x="0" y="0" width="512" height="512" rx="118" fill="url(#sheen)"/>
+  <rect x="1.5" y="1.5" width="509" height="509" rx="116.5" fill="none" stroke="url(#edge)" stroke-width="3"/>
+
+  <!-- 大纸页（右上折角） -->
+  <path d="M170 106 H300 L396 202 V356 A46 46 0 0 1 350 402 H170 A46 46 0 0 1 124 356 V152 A46 46 0 0 1 170 106 Z" fill="url(#paper)" filter="url(#pageShadow)"/>
+
+  <!-- 金色折角 -->
+  <path d="M300 106 L396 202 H340 Q300 202 300 162 Z" fill="url(#fold)" filter="url(#foldShadow)"/>
+
+  <!-- 墨色字线 -->
+    <rect x="168" y="226" width="168" height="30" rx="15" fill="#241F19"/>
+    <rect x="168" y="280" width="104" height="30" rx="15" fill="#241F19"/>
+
+  <!-- 琥珀金句点 -->
+  <circle cx="344" cy="348" r="34" fill="url(#dot)"/>
+</svg>

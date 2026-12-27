@@ -22098,7 +22098,7 @@ __name(mergeUnlockAt, "mergeUnlockAt");
 
 // src/types.ts
 var PROTOCOL = 3;
-var APP_VERSION = "0.2.1";
+var APP_VERSION = "0.2.2";
 var MIN_PROTOCOL = 3;
 var LIMITS = { push: 2, pull: 30 };
 var MAX_PUSH = 50;
