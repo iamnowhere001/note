@@ -96,7 +96,7 @@
 
 - **首屏（计入 15KB CSS 预算）**：`styles.css` → `tokens` → `base` → `foundation` → `sidebar` → `composer` → `rich` → `cards` → `touch` → `overlays` → `utilities` → `desktop`。
 - **懒加载（不计入首屏）**：
-  - `views.css`（每周/统计/回收站/每日回顾）、`stats.css`（含 `.panel-pad`）、`learn.css`、`map.css`、`walk.css`、`conflicts.css`（`?inline` 注入）、`settings.css`（`?inline`）、`lightbox.css`（`?inline`）；
+  - `views.css`（每周/统计/回收站/每日回顾）、`stats.css`（含 `.panel-pad`）、`learn.css`、`map.css`、`map-layout.css`（地图总览版式，排在 `page.css` 之后）、`walk.css`、`conflicts.css`（`?inline` 注入）、`settings.css`（`?inline`）、`lightbox.css`（`?inline`）；
   - `page.css`（页面头部、`.eyebrow`、`.topic-title-icon`、`.select-wrap/.field-select`、`.history-*`、`.animate-in`；回看五页共用 `.paper-sheet` / `.paper-empty` / 区块标题 / 圆标 / 紧凑分段 / 触屏 44px / 统计目录遮罩，须排在各模块 CSS 之后）——所有用到页头/下拉的懒加载视图显式 import；
   - `tagsort.css`（标签排序弹窗，打开时 `import()` 按需加载）。
 - **规则**：只给懒加载视图用的样式不要放进首屏文件；把首屏规则搬到懒加载文件时，记得在对应懒加载模块里 import。改动后跑 `pnpm verify:budget`。

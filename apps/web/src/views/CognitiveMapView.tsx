@@ -11,6 +11,7 @@ import { mapExportDate, mapExportSubtitle, mapRegionFacts, mapSubtitle } from '.
 import { IconDownload, IconMap, IconShuffle, IconSparkles } from '../components/icons/Icon.tsx';
 import { MapCanvas } from '../components/map/MapCanvas.tsx';
 import { MapDetail, type MapAiNotice } from '../components/map/MapDetail.tsx';
+import { MapRegionList } from '../components/map/MapRegionList.tsx';
 import { cachedCognitiveMap } from '../domain/map/cognitiveMapCache.ts';
 import type { MapNoteInput } from '../domain/map/cognitiveMap.ts';
 import { MAP_WINDOWS, type MapWindow } from '../domain/map/mapWindow.ts';
@@ -35,6 +36,7 @@ import { useLlmTaskReady } from '../hooks/useLlm.ts';
 import { RECALL_KICKERS } from '../design/viewLazyCopy.ts';
 import '../styles/map.css';
 import '../styles/page.css';
+import '../styles/map-layout.css';
 
 interface Props {
   notes: NoteView[];
@@ -78,15 +80,26 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
   const [selectedRaw, setSelectedRaw] = useState<string | null>(null);
   const selectedId = selectedRaw && map.regions.some((r) => r.id === selectedRaw) ? selectedRaw : null;
   const panelRef = useRef<HTMLElement | null>(null);
+  const triggerRef = useRef<string | null>(null);
   const [scopeNotice, setScopeNotice] = useState<string | null>(null);
 
-  // 窄屏上下堆叠：在地图上点了一片高地，把下方的详情面板带进视野
+  const pickRegion = useCallback((id: string, key: string) => {
+    triggerRef.current = key;
+    setSelectedRaw(id);
+  }, []);
+
+  const selectFromCanvas = useCallback((id: string) => {
+    triggerRef.current = null;
+    setSelectedRaw(id);
+  }, []);
+
+  // 窄屏上下堆叠：在地图上点了一片高地，把下方的详情面板从顶部（返回按钮）带进视野
   useEffect(() => {
     if (selectedId === null) return;
     if (!window.matchMedia?.('(max-width: 1239px)').matches) return;
     const frame = window.requestAnimationFrame(() => {
       const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-      panelRef.current?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+      panelRef.current?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [selectedId]);
@@ -258,7 +271,7 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
         </div>
       ) : (
         <>
-          <div className="map-layout">
+          <div className={`map-layout${selectedId ? ' is-detail' : ''}`}>
             <section className="map-stage" aria-label={COPY.mapStageLabel}>
               <div className="map-stage-bar">
                 <span className="map-stage-name">
@@ -276,7 +289,7 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
                   edges={map.edges}
                   names={names}
                   selectedId={selectedId}
-                  onSelect={setSelectedRaw}
+                  onSelect={selectFromCanvas}
                   onClear={() => setSelectedRaw(null)}
                 />
                 <ul className="map-legend" aria-hidden="true">
@@ -314,7 +327,11 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
               onConfirmLlm={confirmLlm}
               onCancelLlm={cancelLlm}
               panelRef={panelRef}
+              triggerRef={triggerRef}
             />
+            {selectedId === null ? (
+              <MapRegionList regions={map.regions} names={names} onPick={pickRegion} />
+            ) : null}
           </div>
           <p className="map-footnote">
             <IconSparkles size={12} />

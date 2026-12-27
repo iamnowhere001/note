@@ -139,6 +139,9 @@ test.describe('认知地图：把笔记汇成一片等高线地形（M43-01）',
 
     await openMap(page);
     await expect(page.locator('.map-node')).toHaveCount(2);
+    // 总览：高地一览在舞台下方通栏索引，不再塞进右侧旁白面板
+    await expect(page.locator('.map-panel .map-region-list')).toHaveCount(0);
+    await expect(page.locator('.map-layout > .map-index')).toBeVisible();
     const row = page.locator('.map-region-row').first();
     await expect(row.locator('.map-region-rise')).toHaveText(/^\+\d+$/);
     await expect(row).toHaveAccessibleName(/近 30 天 \+\d+/);

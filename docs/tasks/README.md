@@ -13,6 +13,7 @@
 | [M140-01](archive/M140-01-section-atlas-layout.md) | 板块脉络页「左图右读」重做：骨架、读法、接线与移动层条 | 已完成 |
 | [M139-02](archive/M139-02-atlas-data-worldview.md) | 01 基本世界观并入统一脉络与九板块双向关系数据 | 已完成 |
 | [M139-01](archive/M139-01-atlas-naming-entry.md) | 思维工具脉络命名与首页入口统一（九板块同一套「板块脉络」入口） | 已完成 |
+| [M138-01](archive/M138-01-map-layout.md) | 认知地图总览版式重排：地形为主、旁白收口、高地一览通栏索引 | 已完成 |
 | [M137-01](archive/M137-01-ci-gate.md) | CI 门禁归位（rust 平台门控、windows clippy、Linux e2e 稳定子集）+ 桌面壳 cargo clippy/test 进本地 verify | 已完成 |
 | [M137-02](archive/M137-02-release-draft-flow.md) | 发布双阶段 draft-first：草稿 Release → Windows 构建等待 → 双平台核对转正；HEAD CI 门禁、doctor 版本判等与验收 | 已完成 |
 | [M136-01](archive/M136-01-code-review-dedupe.md) | 代码审查：领域共享存储 / JSON 提取 / 周记内核，剪贴板与 AI 状态行组件，多选复用，死代码清理 | 已完成 |

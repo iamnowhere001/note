@@ -10,7 +10,6 @@ import {
   mapEdgePairMeta,
   mapEdgePairName,
   mapRegionLine,
-  mapRegionRiseLabel,
 } from '../../design/mapCopy.ts';
 import { mapAgeDays, type MapAiCache, type MapReading, type MapSendSummary } from '../../domain/map/mapInsight.ts';
 import { type CognitiveMap, type MapNoteInput, type MapRegion } from '../../domain/map/cognitiveMap.ts';
@@ -47,6 +46,8 @@ interface Props {
   onConfirmLlm: () => void;
   onCancelLlm: () => void;
   panelRef?: RefObject<HTMLElement | null>;
+  /** 记录进入详情的触发项（面板内地形之最，或面板外的高地一览行），返回总览时还焦点 */
+  triggerRef?: RefObject<string | null>;
 }
 
 export interface MapAiNotice {
@@ -255,7 +256,6 @@ function OverviewPanel({
 
   return (
     <div className="map-panel-body">
-      <p className="map-panel-kicker">{COPY.mapPanelOverview}</p>
       <ReadingBlock
         reading={reading}
         canAsk={llmReady}
@@ -327,55 +327,6 @@ function OverviewPanel({
           </div>
         </section>
       ) : null}
-
-      <section className="map-block" aria-label={COPY.mapRegionListLabel}>
-        <h3 className="map-block-title">{COPY.mapRegionListTitle}</h3>
-        <ul className="map-region-list">
-          {map.regions.map((region) => {
-            const pct = Math.max(4, Math.round(region.share * 100));
-            const sharePct = Math.round(region.share * 100);
-            return (
-              <li key={region.id}>
-                <button
-                  type="button"
-                  className="map-region-row"
-                  data-map-trigger={`row:${region.id}`}
-                  onClick={() => onPick(region.id, `row:${region.id}`)}
-                >
-                  <span className="map-region-row-main">
-                    <span className="map-region-row-lead">
-                      <span className="map-region-row-name">{nameOf(region)}</span>
-                      {region.recentCount > 0 ? (
-                        <>
-                          <span
-                            className="map-region-rise tabular"
-                            title={mapRegionRiseLabel(region.recentCount)}
-                            aria-hidden="true"
-                          >
-                            +{region.recentCount}
-                          </span>
-                          <span className="sr-only">{mapRegionRiseLabel(region.recentCount)}</span>
-                        </>
-                      ) : (
-                        <span className="map-region-fallow" title={COPY.mapRegionFallowHint}>
-                          {COPY.mapRegionFallow}
-                        </span>
-                      )}
-                    </span>
-                    <span className="map-region-row-meta tabular">
-                      {mapRegionLine(region.count, sharePct)}
-                    </span>
-                  </span>
-                  <span className="map-region-bar" aria-hidden="true">
-                    <span className="map-region-bar-fill" style={{ width: `${pct}%` }} />
-                  </span>
-                  <span className="sr-only">{COPY.mapRegionOpenDetail}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
     </div>
   );
 }
@@ -385,7 +336,8 @@ export function MapDetail(props: Props) {
   const internalRef = useRef<HTMLElement | null>(null);
   const prevSelected = useRef<string | null>(null);
   const overviewScroll = useRef(0);
-  const triggerKey = useRef<string | null>(null);
+  const localTrigger = useRef<string | null>(null);
+  const triggerKey = props.triggerRef ?? localTrigger;
   const pickedFromPanel = useRef(false);
   const { panelRef, selectedId, onSelect } = props;
 
@@ -411,6 +363,7 @@ export function MapDetail(props: Props) {
   // 总览 ↔ 详情切换：重置/恢复面板滚动位置，并把焦点交还给返回按钮或原触发项
   useLayoutEffect(() => {
     const panel = panelRef?.current ?? internalRef.current;
+    const root = (panel?.closest('.map-layout') as HTMLElement | null) ?? panel;
     const prev = prevSelected.current;
     const next = selectedId;
     if (prev === null && next !== null) {
@@ -418,19 +371,19 @@ export function MapDetail(props: Props) {
         overviewScroll.current = panel.scrollTop;
         panel.scrollTop = 0;
       }
-      if (pickedFromPanel.current) {
+      if (pickedFromPanel.current || triggerKey.current !== null) {
         panel?.querySelector<HTMLButtonElement>('.map-back')?.focus({ preventScroll: true });
       }
     } else if (prev !== null && next !== null && prev !== next) {
       if (panel) panel.scrollTop = 0;
-      if (pickedFromPanel.current) {
+      if (pickedFromPanel.current || triggerKey.current !== null) {
         panel?.querySelector<HTMLButtonElement>('.map-back')?.focus({ preventScroll: true });
       }
     } else if (prev !== null && next === null) {
       if (panel) panel.scrollTop = overviewScroll.current;
       const key = triggerKey.current;
-      if (key && panel) {
-        const target = Array.from(panel.querySelectorAll<HTMLElement>('[data-map-trigger]')).find(
+      if (key && root) {
+        const target = Array.from(root.querySelectorAll<HTMLElement>('[data-map-trigger]')).find(
           (el) => el.dataset.mapTrigger === key,
         );
         target?.focus({ preventScroll: true });
@@ -439,12 +392,12 @@ export function MapDetail(props: Props) {
     }
     pickedFromPanel.current = false;
     prevSelected.current = next;
-  }, [panelRef, selectedId]);
+  }, [panelRef, selectedId, triggerKey]);
 
   return (
     <aside
       ref={setAside}
-      className="panel map-panel"
+      className={`panel map-panel${selected ? ' is-detail' : ''}`}
       aria-label={selected ? COPY.mapDetailLabel : COPY.mapPanelOverview}
     >
       {selected ? (
