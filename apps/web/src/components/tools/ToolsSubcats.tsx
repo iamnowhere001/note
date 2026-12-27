@@ -1,10 +1,11 @@
-/** 思维工具首页的行与子类目：讲次行、内嵌「学习 · 九讲」、01「基本世界观 · 地基」与 02–09 各板块的「板块脉络」折叠行。
+/** 思维工具首页的行与子类目：讲次行、内嵌「学习 · 九讲」与 01–09 统一的「板块脉络」层链预览。
  *  从 ToolsHome 拆出，保持首页组件在 400 行内（M96-03）。 */
-import { COPY, learnMinutes } from '../../design/copy.ts';
+import { learnMinutes, sectionDeepLayerNo } from '../../design/copy.ts';
+import { ATLAS_COPY as COPY, sectionDeepPreviewCount } from '../../design/learnAtlasCopy.ts';
 import { CHAPTERS, lessonsByChapter } from '../../domain/learn/lessons.ts';
 import type { LearnProgress } from '../../domain/learn/progress.ts';
-import { FOUNDATION_GROUPS, foundationHash, stonesOfTier } from '../../domain/tools/foundation.ts';
-import { sectionAtlasOf, sectionAtlasHash } from '../../domain/tools/sectionAtlas.ts';
+import { layerName } from '../../domain/tools/atlasGraph.ts';
+import { sectionAtlasOf } from '../../domain/tools/sectionAtlas.ts';
 import type { ToolRef } from '../../domain/tools/types.ts';
 import { IconCheck, IconChevron } from '../icons/Icon.tsx';
 
@@ -88,87 +89,34 @@ export function NineSubcategory({
   );
 }
 
-export function FoundationSubcategory({ onOpenFoundation }: { onOpenFoundation: (focus?: string) => void }) {
-  return (
-    <li className="tools-subcat">
-      <div className="fd-subcat-tools">
-        <button type="button" className="btn-text btn-sm" onClick={() => onOpenFoundation()}>
-          {COPY.foundationOpen} →
-        </button>
-      </div>
-      <div className="fd-chapters">
-        {FOUNDATION_GROUPS.map((group) => (
-          <div key={group.key} className="fd-chapter">
-            <p className="fd-chapter-name">{group.label}</p>
-            <ul className="tools-rows tools-rows-sub">
-              {stonesOfTier(group.key).map((stone) => (
-                <li key={stone.toolId} className="tools-row-item">
-                  <a
-                    href={foundationHash(stone.toolId)}
-                    className="tools-row tools-foundation-row"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      onOpenFoundation(stone.toolId);
-                    }}
-                  >
-                    <span className="tools-row-no tabular">{stone.toolId}</span>
-                    <span className="tools-row-name">{stone.name}</span>
-                    <span className="tools-row-dots" aria-hidden="true" />
-                    <span className="tools-row-meta fd-subcat-q">{stone.question}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-    </li>
-  );
-}
-
-/** 02–09 各板块内嵌的「板块脉络」展开区：按层列出讲次（每行右侧是它在骨架里的职能）；进图入口在折叠行右侧。 */
-export function DeepSubcategory({
-  sectionId,
-  onOpenAtlas,
-}: {
-  sectionId: string;
-  onOpenAtlas: (sectionId: string, focus?: string) => void;
-}) {
+/** 01–09 各板块内嵌的「板块脉络」展开区：只给层链预览（层名 · 讲数 · 前三讲），不再把全部讲次塞进面板。 */
+export function DeepSubcategory({ sectionId }: { sectionId: string }) {
   const atlas = sectionAtlasOf(sectionId);
   if (!atlas) return null;
   const byId = new Map(atlas.tools.map((tool) => [tool.toolId, tool]));
   return (
     <li className="tools-subcat">
-      <div className="fd-chapters sa-subcat-groups">
-        {atlas.groups.map((group) => (
-          <div key={group.key} className="fd-chapter">
-            <p className="fd-chapter-name">{group.label}</p>
-            <ul className="tools-rows tools-rows-sub">
-              {group.toolIds.map((toolId) => {
-                const tool = byId.get(toolId);
-                if (!tool) return null;
-                return (
-                  <li key={toolId} className="tools-row-item">
-                    <a
-                      href={sectionAtlasHash(sectionId, toolId)}
-                      className="tools-row sa-subcat-row"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        onOpenAtlas(sectionId, toolId);
-                      }}
-                    >
-                      <span className="tools-row-no tabular">{tool.toolId}</span>
-                      <span className="tools-row-name">{tool.name}</span>
-                      <span className="tools-row-dots" aria-hidden="true" />
-                      <span className="tools-row-meta fd-subcat-q">{tool.role}</span>
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </div>
+      <ol className="sa-preview">
+        {atlas.groups.map((group, index) => {
+          const names = group.toolIds
+            .map((toolId) => byId.get(toolId)?.name)
+            .filter((name): name is string => Boolean(name));
+          const shown = names.slice(0, 3).join('、');
+          return (
+            <li key={group.key} className="sa-preview-row">
+              <span className="sa-preview-layer">
+                <span className="sa-preview-no tabular">{sectionDeepLayerNo(index)}</span>
+                {layerName(group.label)}
+              </span>
+              <span className="sa-preview-count tabular">{sectionDeepPreviewCount(group.toolIds.length)}</span>
+              <span className="sa-preview-names">
+                {shown}
+                {names.length > 3 ? COPY.sectionDeepPreviewMore : ''}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
     </li>
   );
 }

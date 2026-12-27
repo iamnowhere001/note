@@ -3,13 +3,11 @@
 import { useEffect, useState } from 'react';
 import { Markdown } from '../docs/Markdown.tsx';
 import '../../styles/docs.css';
-import {
-  COPY,
-  toolDocMeta,
-  toolKicker,
-  toolsRelatedBack,
-} from '../../design/copy.ts';
+import { toolDocMeta, toolKicker, toolsRelatedBack } from '../../design/copy.ts';
+import { ATLAS_COPY as COPY, toolsPathLine } from '../../design/learnAtlasCopy.ts';
 import type { LearnProgress } from '../../domain/learn/progress.ts';
+import { findToolContext, layerName, sectionLabelOf } from '../../domain/tools/atlasGraph.ts';
+import type { BookendKind } from '../../domain/tools/atlas/bookends.ts';
 import type { LoadedToolDoc } from '../../domain/tools/load.ts';
 import { toolNeighbors, toolTag } from '../../domain/tools/tools.ts';
 import type { ToolsCatalog } from '../../domain/tools/types.ts';
@@ -27,6 +25,8 @@ interface Props {
   onToggleRead: () => void;
   onMarkRead: () => void;
   onOpenTool: (id: string) => void;
+  onOpenAtlas: (sectionId: string, focus?: string | null) => void;
+  onOpenBookend: (kind: BookendKind, chapterKey?: string | null) => void;
   onBack: () => void;
   backLabel?: string;
   onLocate: (id: string) => void;
@@ -43,6 +43,8 @@ export function ToolPage({
   onToggleRead,
   onMarkRead,
   onOpenTool,
+  onOpenAtlas,
+  onOpenBookend,
   onBack,
   backLabel,
   onLocate,
@@ -61,6 +63,19 @@ export function ToolPage({
   const tag = effectiveRef ? toolTag(effectiveRef) : COPY.toolsTagDefault;
   const draftKey = parent ? `r-${doc.title}` : (ref?.id ?? doc.title);
   const backText = parent ? toolsRelatedBack(parent.lead) : (backLabel ?? COPY.toolsBackHome);
+  const isBookend = ref?.kind === 'preface' || ref?.kind === 'epilogue';
+  const pathRef = parent ?? ref;
+  const pathContext = pathRef ? findToolContext(pathRef.sectionId, pathRef.id) : null;
+  const pathText =
+    pathContext && pathRef
+      ? toolsPathLine(
+          sectionLabelOf(pathRef.sectionId),
+          pathContext.groupIndex + 1,
+          layerName(pathContext.group.label),
+          pathContext.indexInGroup + 1,
+          pathContext.group.toolIds.length,
+        )
+      : '';
   const [readPct, setReadPct] = useState(0);
 
   useEffect(() => {
@@ -109,6 +124,32 @@ export function ToolPage({
         </h1>
         {doc.sub.length > 0 ? <p className="tools-reader-sub">{doc.sub}</p> : null}
         {metaLine.length > 0 ? <p className="tools-reader-meta tabular">{metaLine}</p> : null}
+        {isBookend && ref ? (
+          <div className="tools-reader-pathbar">
+            <span className="tools-reader-path-label">{COPY.toolsPathLabel}</span>
+            <button
+              type="button"
+              className="tools-reader-path-link"
+              onClick={() => onOpenBookend(ref.kind as BookendKind, null)}
+            >
+              {kicker}
+              <span aria-hidden="true"> · {COPY.toolsBookendAtlasOpen} →</span>
+            </button>
+          </div>
+        ) : pathContext && pathRef ? (
+          <div className="tools-reader-pathbar">
+            <button
+              type="button"
+              className="tools-reader-path-link"
+              aria-label={`${COPY.toolsPathLabel}：${pathText} · ${COPY.toolsPathOpen}`}
+              onClick={() => onOpenAtlas(pathRef.sectionId, pathRef.id)}
+            >
+              <span className="tools-reader-path-label">{COPY.toolsPathLabel}</span>
+              <span>{pathText}</span>
+              <span aria-hidden="true"> →</span>
+            </button>
+          </div>
+        ) : null}
       </header>
 
       <div className="tools-reader">

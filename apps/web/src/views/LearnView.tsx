@@ -1,9 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
-import { COPY } from '../design/copy.ts';
+import { ATLAS_COPY as COPY } from '../design/learnAtlasCopy.ts';
 import { LearnCheck } from '../components/learn/LearnCheck.tsx';
 import { LearnHome } from '../components/learn/LearnHome.tsx';
 import { LearnLesson } from '../components/learn/LearnLesson.tsx';
-import { FoundationAtlas } from '../components/tools/FoundationAtlas.tsx';
+import { AtlasOverviewView } from '../components/tools/AtlasOverview.tsx';
+import { BookendAtlasView } from '../components/tools/BookendAtlas.tsx';
 import { SectionAtlas } from '../components/tools/SectionAtlas.tsx';
 import { ToolReaderRoute } from '../components/tools/ToolReaderRoute.tsx';
 import { ToolsHomeView } from '../components/tools/ToolsHomeView.tsx';
@@ -18,7 +19,8 @@ import {
 } from '../domain/learn/progress.ts';
 import type { NoteView } from '../domain/notes/view.ts';
 import { appendRecallEvent, makeRecallEvent } from '../domain/recall/events.ts';
-import { foundationHash, parseFoundationRoute } from '../domain/tools/foundation.ts';
+import type { BookendKind } from '../domain/tools/atlas/bookends.ts';
+import { atlasOverviewHash, bookendHash, parseAtlasRoute } from '../domain/tools/atlasRoutes.ts';
 import { parseSectionAtlasRoute, sectionAtlasHash } from '../domain/tools/sectionAtlas.ts';
 import { loadToolsCatalog } from '../domain/tools/load.ts';
 import { numberedRefs } from '../domain/tools/tools.ts';
@@ -28,6 +30,10 @@ import '../styles/tools-search.css';
 import '../styles/tools-reader.css';
 import '../styles/worldview.css';
 import '../styles/section-atlas.css';
+import '../styles/atlas-home.css';
+import '../styles/atlas-graph.css';
+import '../styles/atlas-wiring.css';
+import '../styles/atlas-bookend.css';
 import '../styles/page.css';
 
 interface Props {
@@ -44,9 +50,15 @@ interface Props {
 const NINE_MAP = 'jiujiang';
 
 /** LearnView 随路由 key 重挂载，来源与滚动恢复要在模块级活过路由切换（M108-01）：
- *  toolOrigin = 从地基 / 板块脉络页「去读原文」进入阅读页时的返回地址；pendingHomeScroll = 离开首页时的滚动位置。 */
-let toolOrigin: string | null = null;
+ *  toolOrigin = 进入阅读页时的来路（对象：地址 + 返回文案）；pendingHomeScroll = 离开首页时的滚动位置；
+ *  lastAtlasSection = 从总图进入分图再返回时仍选中的节点。 */
+interface ToolOrigin {
+  hash: string;
+  label: string;
+}
+let toolOrigin: ToolOrigin | null = null;
 let pendingHomeScroll: number | null = null;
+let lastAtlasSection: string | null = null;
 
 /** 思维工具（原「探索利用」）：100 讲知识库首页与阅读、学习 · 九讲子类目、学习体检；进度只存本机 */
 export function LearnView({ learnId, notes, now, onCreate, onLocate, onNavigate }: Props) {
@@ -74,11 +86,23 @@ export function LearnView({ learnId, notes, now, onCreate, onLocate, onNavigate 
         pendingHomeScroll = typeof window === 'undefined' ? 0 : window.scrollY;
         toolOrigin = null;
       } else {
-        const atlas = parseSectionAtlasRoute(learnId);
-        // 返回来路带上刚读的那一讲，回到地基 / 脉络页时定位并展开对应基石或讲次卡
-        if (parseFoundationRoute(learnId)) toolOrigin = foundationHash(id);
-        else if (atlas) toolOrigin = sectionAtlasHash(atlas.sectionId, id);
-        else toolOrigin = null;
+        const atlasRoute = parseAtlasRoute(learnId);
+        const bookend = atlasRoute?.kind === 'bookend' ? atlasRoute : null;
+        const sectionAtlas = parseSectionAtlasRoute(learnId);
+        if (bookend) {
+          toolOrigin = {
+            hash: bookendHash(bookend.bookend, bookend.chapter),
+            label: bookend.bookend === 'preface' ? COPY.toolsBackPreface : COPY.toolsBackEpilogue,
+          };
+        } else if (atlasRoute?.kind === 'overview') {
+          toolOrigin = { hash: atlasOverviewHash(), label: COPY.toolsBackOverview };
+        } else if (sectionAtlas) {
+          // 返回来路带上刚读的那一讲，回到板块脉络时定位并展开对应讲次
+          toolOrigin = { hash: sectionAtlasHash(sectionAtlas.sectionId, id), label: COPY.toolsBackAtlas };
+        } else if (getLesson(learnId) || learnId === NINE_MAP || learnId === 'check') {
+          toolOrigin = null;
+        }
+        // 已在阅读页（含上一篇 / 下一篇 / 延伸阅读）时保留原来源，返回仍回最初入口
       }
       onNavigate(`#/learn/${encodeURIComponent(id)}`);
     },
@@ -91,9 +115,22 @@ export function LearnView({ learnId, notes, now, onCreate, onLocate, onNavigate 
   const openToolsHome = useCallback(() => onNavigate('#/learn'), [onNavigate]);
   const openNineMap = useCallback(() => onNavigate(`#/learn/${NINE_MAP}`), [onNavigate]);
   const openCheck = useCallback(() => onNavigate('#/learn/check'), [onNavigate]);
-  const openFoundation = useCallback((focus?: string) => onNavigate(foundationHash(focus ?? null)), [onNavigate]);
   const openAtlas = useCallback(
-    (sectionId: string, focus?: string) => onNavigate(sectionAtlasHash(sectionId, focus ?? null)),
+    (sectionId: string, focus?: string | null) => {
+      lastAtlasSection = sectionId;
+      onNavigate(sectionAtlasHash(sectionId, focus ?? null));
+    },
+    [onNavigate],
+  );
+  const openOverview = useCallback(
+    (sectionId?: string | null) => {
+      if (sectionId) lastAtlasSection = sectionId;
+      onNavigate(atlasOverviewHash());
+    },
+    [onNavigate],
+  );
+  const openBookend = useCallback(
+    (kind: BookendKind, chapterKey?: string | null) => onNavigate(bookendHash(kind, chapterKey)),
     [onNavigate],
   );
   const openHome = useCallback(() => onNavigate('#/'), [onNavigate]);
@@ -133,8 +170,9 @@ export function LearnView({ learnId, notes, now, onCreate, onLocate, onNavigate 
         onOpenTool={openTool}
         onOpenLesson={openLesson}
         onOpenNineMap={openNineMap}
-        onOpenFoundation={openFoundation}
         onOpenAtlas={openAtlas}
+        onOpenOverview={openOverview}
+        onOpenBookend={openBookend}
         onRandom={openRandomTool}
         restoreScroll={pendingHomeScroll}
         onScrollRestored={consumeHomeScroll}
@@ -158,15 +196,29 @@ export function LearnView({ learnId, notes, now, onCreate, onLocate, onNavigate 
     );
   }
 
-  const foundation = parseFoundationRoute(learnId);
-  if (foundation) {
+  const atlasRoute = parseAtlasRoute(learnId);
+  if (atlasRoute?.kind === 'overview') {
     return (
-      <FoundationAtlas
-        key={foundation.focus ?? 'all'}
-        focus={foundation.focus}
+      <AtlasOverviewView
         read={progress.read}
-        onOpenTool={openTool}
+        initialSection={lastAtlasSection}
         onBack={openToolsHome}
+        onOpenSection={openAtlas}
+        onOpenTool={openTool}
+        onOpenBookend={openBookend}
+      />
+    );
+  }
+  if (atlasRoute?.kind === 'bookend') {
+    return (
+      <BookendAtlasView
+        key={`${atlasRoute.bookend}/${atlasRoute.chapter ?? 'first'}`}
+        kind={atlasRoute.bookend}
+        chapterKey={atlasRoute.chapter}
+        onOpenTool={openTool}
+        onOpenSection={openAtlas}
+        onOpenBookend={openBookend}
+        onOpenOverview={() => onNavigate(atlasOverviewHash())}
       />
     );
   }
@@ -180,9 +232,10 @@ export function LearnView({ learnId, notes, now, onCreate, onLocate, onNavigate 
         focus={atlas.focus}
         read={progress.read}
         onOpenTool={openTool}
-        onOpenFoundation={openFoundation}
         onOpenSection={openAtlas}
-        onBack={openToolsHome}
+        onOpenBookend={openBookend}
+        onOpenOverview={openOverview}
+        onOpenHome={openToolsHome}
       />
     );
   }
@@ -213,12 +266,8 @@ export function LearnView({ learnId, notes, now, onCreate, onLocate, onNavigate 
     );
   }
 
-  const readerBack = useCallback(() => onNavigate(toolOrigin ?? '#/learn'), [onNavigate]);
-  const readerBackLabel = toolOrigin
-    ? toolOrigin.includes('/diji')
-      ? COPY.toolsBackFoundation
-      : COPY.toolsBackAtlas
-    : COPY.toolsBackHome;
+  const readerBack = useCallback(() => onNavigate(toolOrigin?.hash ?? '#/learn'), [onNavigate]);
+  const readerBackLabel = toolOrigin?.label ?? COPY.toolsBackHome;
 
   return (
     <ToolReaderRoute
@@ -229,6 +278,8 @@ export function LearnView({ learnId, notes, now, onCreate, onLocate, onNavigate 
       onToggleRead={toggleRead}
       onMarkRead={markRead}
       onOpenTool={openTool}
+      onOpenAtlas={openAtlas}
+      onOpenBookend={openBookend}
       onBack={readerBack}
       backLabel={readerBackLabel}
       onLocate={onLocate}

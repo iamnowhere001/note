@@ -1,11 +1,12 @@
-/** 思维工具首页的页头、续读条与卷首/尾声紧凑条（M108-01 从 ToolsHome 拆出，保持单文件短小）。 */
+/** 思维工具首页的页头、续读条与三栏叙事带（M108-01 拆出；本卡改版：卷首 — 九板块总览带 — 尾声）。 */
 import { useState } from 'react';
-import { COPY, learnMinutes, toolsStats } from '../../design/copy.ts';
+import { toolsStats } from '../../design/copy.ts';
+import { ATLAS_COPY as COPY, toolsBookendMeta, toolsOverviewCellAria } from '../../design/learnAtlasCopy.ts';
 import type { LearnProgress } from '../../domain/learn/progress.ts';
-import { epilogueRef, prefaceRef } from '../../domain/tools/tools.ts';
+import { bookendAtlas, type BookendKind } from '../../domain/tools/atlas/bookends.ts';
+import { epilogueRef, prefaceRef, sectionProgress } from '../../domain/tools/tools.ts';
 import type { ToolRef, ToolsCatalog } from '../../domain/tools/types.ts';
-import { IconArrowRight, IconBook, IconCheck, IconInfo, IconShuffle } from '../icons/Icon.tsx';
-import { PresetIcon } from '../ui/PresetIcon.tsx';
+import { IconArrowRight, IconBook, IconInfo, IconShuffle } from '../icons/Icon.tsx';
 
 interface HeaderProps {
   sections: number;
@@ -93,45 +94,86 @@ export function ToolsContinueBar({ next, allRead, onOpen }: ContinueProps) {
   );
 }
 
-interface BookendsProps {
+interface BandProps {
   catalog: ToolsCatalog;
   read: LearnProgress['read'];
   onOpenTool: (id: string) => void;
+  onOpenOverview: (sectionId?: string | null) => void;
+  onOpenBookend: (kind: BookendKind, chapterKey?: string | null) => void;
 }
 
-export function ToolsBookends({ catalog, read, onOpenTool }: BookendsProps) {
-  const bookend = (ref: ToolRef, tag: string, icon: string) => {
+/** 首页三栏叙事带：左「卷首」、中「九板块总览带」、右「尾声」。
+ *  两张书挡卡点主区进拆解页，右侧小链接直达原文；九格点格进入总图并选中该板块。 */
+export function ToolsHomeBand({ catalog, read, onOpenTool, onOpenOverview, onOpenBookend }: BandProps) {
+  const preface = prefaceRef(catalog);
+  const epilogue = epilogueRef(catalog);
+
+  const bookendCard = (kind: BookendKind, ref: ToolRef) => {
     const isRead = read.includes(ref.id);
+    const atlas = bookendAtlas(kind);
+    const tag = kind === 'preface' ? COPY.toolsPrefaceTag : COPY.toolsEpilogueTag;
     return (
-      <a
-        href={`#/learn/${encodeURIComponent(ref.id)}`}
-        className={`tools-bookend tools-group tools-group-bookend${isRead ? ' is-read' : ''}`}
-        onClick={(e) => {
-          e.preventDefault();
-          onOpenTool(ref.id);
-        }}
-      >
-        <PresetIcon icon={icon} size={24} />
-        <span className="tools-bookend-tag">{tag}</span>
-        <span className="tools-bookend-title">{ref.title}</span>
-        <span className="tools-bookend-meta tabular">
-          {isRead ? (
-            <>
-              <IconCheck size={12} />
-              <span className="sr-only">{COPY.learnReadDone}</span>
-            </>
-          ) : (
-            learnMinutes(ref.minutes)
-          )}
-        </span>
-      </a>
+      <article className={`tools-band-bookend tools-band-bookend--${kind}${isRead ? ' is-read' : ''}`}>
+        <button
+          type="button"
+          className="tools-band-bookend-main"
+          onClick={() => onOpenBookend(kind)}
+        >
+          <span className="tools-band-tag">{tag}</span>
+          <span className="tools-band-bookend-title">{atlas.title}</span>
+          <span className="tools-band-bookend-meta tabular">{toolsBookendMeta(isRead)}</span>
+        </button>
+        <button
+          type="button"
+          className="tools-band-read"
+          onClick={() => onOpenTool(ref.id)}
+        >
+          {COPY.toolsBookendRead}
+        </button>
+      </article>
     );
   };
 
   return (
-    <nav className="tools-bookends" aria-label={COPY.toolsBookendsAria}>
-      {bookend(prefaceRef(catalog), COPY.toolsPrefaceTag, '📖')}
-      {bookend(epilogueRef(catalog), COPY.toolsEpilogueTag, '🔖')}
-    </nav>
+    <section className="tools-home-band" aria-label={COPY.toolsOverviewBandAria}>
+      {bookendCard('preface', preface)}
+      <div className="tools-band-overview">
+        <div className="tools-band-overview-head">
+          <div>
+            <h2 className="tools-band-title">{COPY.toolsOverviewBandTitle}</h2>
+            <p className="tools-band-hint">{COPY.toolsOverviewBandHint}</p>
+          </div>
+          <button
+            type="button"
+            className="tools-band-open"
+            onClick={() => onOpenOverview(null)}
+          >
+            {COPY.toolsOverviewBandOpen} →
+          </button>
+        </div>
+        <ul className="tools-band-grid">
+          {catalog.sections.map((section) => {
+            const progress = sectionProgress(section, read);
+            return (
+              <li key={section.id}>
+                <button
+                  type="button"
+                  className="tools-band-cell"
+                  aria-label={toolsOverviewCellAria(section.ordinal, section.name, progress.read, progress.total)}
+                  onClick={() => onOpenOverview(section.id)}
+                >
+                  <span className="tools-band-cell-ord tabular">{section.ordinal}</span>
+                  <span className="tools-band-cell-name">{section.name}</span>
+                  <span className="tools-band-cell-pct tabular">
+                    {progress.read}/{progress.total}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      {bookendCard('epilogue', epilogue)}
+    </section>
   );
 }

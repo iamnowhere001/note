@@ -2,6 +2,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { COPY } from '../../design/copy.ts';
 import type { LearnProgress } from '../../domain/learn/progress.ts';
+import type { BookendKind } from '../../domain/tools/atlas/bookends.ts';
 import { loadToolDoc, loadToolsCatalog, type LoadedToolDoc } from '../../domain/tools/load.ts';
 import type { ToolsCatalog } from '../../domain/tools/types.ts';
 import type { NoteView } from '../../domain/notes/view.ts';
@@ -16,6 +17,8 @@ interface Props {
   onToggleRead: (id: string) => void;
   onMarkRead: (id: string) => void;
   onOpenTool: (id: string) => void;
+  onOpenAtlas: (sectionId: string, focus?: string | null) => void;
+  onOpenBookend: (kind: BookendKind, chapterKey?: string | null) => void;
   onBack: () => void;
   /** 返回按钮文案：来自地基 / 板块脉络页时为「返回地基 / 返回板块脉络」（M108-01） */
   backLabel?: string;
@@ -38,6 +41,8 @@ export function ToolReaderRoute({
   onToggleRead,
   onMarkRead,
   onOpenTool,
+  onOpenAtlas,
+  onOpenBookend,
   onBack,
   backLabel,
   onLocate,
@@ -79,6 +84,8 @@ export function ToolReaderRoute({
           onToggleRead={() => onToggleRead(id)}
           onMarkRead={() => onMarkRead(id)}
           onOpenTool={onOpenTool}
+          onOpenAtlas={onOpenAtlas}
+          onOpenBookend={onOpenBookend}
           onBack={doc.parent ? () => onOpenTool(doc.parent!.id) : onBack}
           backLabel={backLabel}
           onLocate={onLocate}

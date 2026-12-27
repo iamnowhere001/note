@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { COPY } from '../../design/copy.ts';
 import type { LearnProgress } from '../../domain/learn/progress.ts';
 import { loadToolsCatalog, peekToolsCatalog } from '../../domain/tools/load.ts';
+import type { BookendKind } from '../../domain/tools/atlas/bookends.ts';
 import type { ToolsCatalog } from '../../domain/tools/types.ts';
 import { ToolsHome } from './ToolsHome.tsx';
 
@@ -12,8 +13,9 @@ interface Props {
   onOpenTool: (id: string) => void;
   onOpenLesson: (id: string) => void;
   onOpenNineMap: () => void;
-  onOpenFoundation: (focus?: string) => void;
   onOpenAtlas: (sectionId: string, focus?: string) => void;
+  onOpenOverview: (sectionId?: string | null) => void;
+  onOpenBookend: (kind: BookendKind, chapterKey?: string | null) => void;
   onRandom: () => void;
   restoreScroll?: number | null;
   onScrollRestored?: () => void;
@@ -24,8 +26,9 @@ export function ToolsHomeView({
   onOpenTool,
   onOpenLesson,
   onOpenNineMap,
-  onOpenFoundation,
   onOpenAtlas,
+  onOpenOverview,
+  onOpenBookend,
   onRandom,
   restoreScroll,
   onScrollRestored,
@@ -58,8 +61,9 @@ export function ToolsHomeView({
         onOpenTool={onOpenTool}
         onOpenLesson={onOpenLesson}
         onOpenNineMap={onOpenNineMap}
-        onOpenFoundation={onOpenFoundation}
         onOpenAtlas={onOpenAtlas}
+        onOpenOverview={onOpenOverview}
+        onOpenBookend={onOpenBookend}
         onRandom={onRandom}
         restoreScroll={restoreScroll}
         onScrollRestored={onScrollRestored}

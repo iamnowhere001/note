@@ -12,12 +12,13 @@ import {
   type ToolsViewMode,
 } from '../../domain/tools/prefs.ts';
 import { searchTools } from '../../domain/tools/search.ts';
+import type { BookendKind } from '../../domain/tools/atlas/bookends.ts';
 import { sectionAtlasOf, sectionAtlasHash } from '../../domain/tools/sectionAtlas.ts';
 import { nextToolToRead, toolReadCount, toolTotals } from '../../domain/tools/tools.ts';
 import type { ToolsCatalog, ToolSection } from '../../domain/tools/types.ts';
 import { IconGridView, IconListView } from '../icons/IconDocs.tsx';
-import { DeepSubcategory, FoundationSubcategory, NineSubcategory, SubcatToggle, ToolRow } from './ToolsSubcats.tsx';
-import { ToolsBookends, ToolsContinueBar, ToolsHomeHeader } from './ToolsHomeIntro.tsx';
+import { DeepSubcategory, NineSubcategory, SubcatToggle, ToolRow } from './ToolsSubcats.tsx';
+import { ToolsContinueBar, ToolsHomeBand, ToolsHomeHeader } from './ToolsHomeIntro.tsx';
 import { ToolsSearchBox, ToolsSearchResults } from './ToolsSearch.tsx';
 import { ToolsSectionCard, ToolsSectionPanel } from './ToolsSectionCard.tsx';
 
@@ -27,8 +28,9 @@ interface Props {
   onOpenTool: (id: string) => void;
   onOpenLesson: (id: string) => void;
   onOpenNineMap: () => void;
-  onOpenFoundation: (focus?: string) => void;
   onOpenAtlas: (sectionId: string, focus?: string) => void;
+  onOpenOverview: (sectionId?: string | null) => void;
+  onOpenBookend: (kind: BookendKind, chapterKey?: string | null) => void;
   onRandom: () => void;
   /** 从阅读页返回首页时恢复上次滚动位置（M108-01） */
   restoreScroll?: number | null;
@@ -59,8 +61,9 @@ export function ToolsHome({
   onOpenTool,
   onOpenLesson,
   onOpenNineMap,
-  onOpenFoundation,
   onOpenAtlas,
+  onOpenOverview,
+  onOpenBookend,
   onRandom,
   restoreScroll,
   onScrollRestored,
@@ -79,7 +82,6 @@ export function ToolsHome({
   });
   const [query, setQuery] = useState('');
   const [nineOpen, setNineOpen] = useState(true);
-  const [foundationOpen, setFoundationOpen] = useState(true);
   const [deepOpen, setDeepOpen] = useState<Set<string>>(() => new Set());
   const cardRefs = useRef(new Map<string, HTMLButtonElement>());
   const scrollTargetRef = useRef<string | null>(null);
@@ -193,7 +195,6 @@ export function ToolsHome({
 
   const renderSectionRows = (section: ToolSection) => {
     const eleven = section.id === 'learning';
-    const worldview = section.id === 'worldview';
     const atlas = sectionAtlasOf(section.id);
     return (
       <>
@@ -206,18 +207,6 @@ export function ToolsHome({
             onOpen={onOpenTool}
           />
         ))}
-        {worldview ? (
-          <>
-            <SubcatToggle
-              open={foundationOpen}
-              tag={COPY.foundationTag}
-              title={COPY.foundationTitle}
-              desc={COPY.foundationDesc}
-              onToggle={() => setFoundationOpen((v) => !v)}
-            />
-            {foundationOpen ? <FoundationSubcategory onOpenFoundation={onOpenFoundation} /> : null}
-          </>
-        ) : null}
         {eleven ? (
           <>
             <SubcatToggle
@@ -245,9 +234,7 @@ export function ToolsHome({
               }}
               onToggle={() => toggleDeep(section.id)}
             />
-            {deepOpen.has(section.id) ? (
-              <DeepSubcategory sectionId={section.id} onOpenAtlas={onOpenAtlas} />
-            ) : null}
+            {deepOpen.has(section.id) ? <DeepSubcategory sectionId={section.id} /> : null}
           </>
         ) : null}
       </>
@@ -263,6 +250,8 @@ export function ToolsHome({
         read={progress.read}
         open={open}
         onToggle={() => toggle(section.id)}
+        atlasHref={sectionAtlasHash(section.id)}
+        onOpenAtlas={() => onOpenAtlas(section.id)}
         panelId={inlineExpand ? undefined : `tools-detail-${section.id}`}
         buttonRef={(el) => {
           if (el) cardRefs.current.set(section.id, el);
@@ -280,7 +269,13 @@ export function ToolsHome({
 
       <ToolsContinueBar next={next} allRead={allRead} onOpen={onOpenTool} />
 
-      <ToolsBookends catalog={catalog} read={progress.read} onOpenTool={onOpenTool} />
+      <ToolsHomeBand
+        catalog={catalog}
+        read={progress.read}
+        onOpenTool={onOpenTool}
+        onOpenOverview={onOpenOverview}
+        onOpenBookend={onOpenBookend}
+      />
 
       <section className="tools-dir" aria-label={COPY.toolsSectionAria}>
         <div className="tools-section-head">
@@ -336,6 +331,8 @@ export function ToolsHome({
                           section={section}
                           read={progress.read}
                           onClose={() => closeFromPanel(section.id)}
+                          atlasHref={sectionAtlasHash(section.id)}
+                          onOpenAtlas={() => onOpenAtlas(section.id)}
                         >
                           {renderSectionRows(section)}
                         </ToolsSectionPanel>

@@ -1,7 +1,8 @@
 /** 思维工具首页的板块索引卡与展开面板（M97-01 / M108-01）：卡片对齐知识库总览索引卡；
  *  网格模式点卡片在所在行下方原地展开整行面板（M108-01），列表 / 窄屏在卡片内原地展开。 */
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
-import { COPY, toolsGroupCount, toolsSectionRead } from '../../design/copy.ts';
+import { toolsGroupCount, toolsSectionRead } from '../../design/copy.ts';
+import { ATLAS_COPY as COPY } from '../../design/learnAtlasCopy.ts';
 import { sectionProgress } from '../../domain/tools/tools.ts';
 import type { ToolSection } from '../../domain/tools/types.ts';
 import { IconCheck, IconChevron } from '../icons/Icon.tsx';
@@ -24,6 +25,9 @@ interface CardProps {
   read: readonly string[];
   open: boolean;
   onToggle: () => void;
+  /** 板块脉络直达地址与处理器（卡片直接露出「看脉络 →」） */
+  atlasHref: string;
+  onOpenAtlas: () => void;
   /** 网格模式展开时面板（ToolsSectionPanel）的 id，用于 aria-controls */
   panelId?: string;
   buttonRef?: (el: HTMLButtonElement | null) => void;
@@ -31,7 +35,7 @@ interface CardProps {
   children?: ReactNode;
 }
 
-export function ToolsSectionCard({ section, read, open, onToggle, panelId, buttonRef, children }: CardProps) {
+export function ToolsSectionCard({ section, read, open, onToggle, atlasHref, onOpenAtlas, panelId, buttonRef, children }: CardProps) {
   const progress = sectionProgress(section, read);
   const dirId = `tools-dir-${section.id}`;
   const pct = progress.total > 0 ? Math.round((progress.read / progress.total) * 100) : 0;
@@ -74,6 +78,16 @@ export function ToolsSectionCard({ section, read, open, onToggle, panelId, butto
         </span>
         <span className="tools-card-meter" style={meterStyle} aria-hidden="true" />
       </button>
+      <a
+        className="tools-card-atlas"
+        href={atlasHref}
+        onClick={(e) => {
+          e.preventDefault();
+          onOpenAtlas();
+        }}
+      >
+        {COPY.toolsCardAtlas} →
+      </a>
       {open && children ? (
         <div id={dirId} className="tools-card-dir">
           <ul className="tools-rows">{children}</ul>
@@ -87,11 +101,13 @@ interface PanelProps {
   section: ToolSection;
   read: readonly string[];
   onClose: () => void;
+  atlasHref: string;
+  onOpenAtlas: () => void;
   children: ReactNode;
 }
 
 /** 网格模式展开的整行面板：板块头 + 双列讲次与子类目 */
-export function ToolsSectionPanel({ section, read, onClose, children }: PanelProps) {
+export function ToolsSectionPanel({ section, read, onClose, atlasHref, onOpenAtlas, children }: PanelProps) {
   const progress = sectionProgress(section, read);
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === 'Escape') {
@@ -116,6 +132,16 @@ export function ToolsSectionPanel({ section, read, onClose, children }: PanelPro
           <span>{toolsGroupCount(progress.total)}</span>
           <span>{toolsSectionRead(progress.read, progress.total)}</span>
         </span>
+        <a
+          className="btn btn-text btn-sm tools-panel-atlas"
+          href={atlasHref}
+          onClick={(e) => {
+            e.preventDefault();
+            onOpenAtlas();
+          }}
+        >
+          {COPY.sectionDeepOpen} →
+        </a>
         <button type="button" className="btn btn-text btn-sm tools-panel-close" onClick={onClose}>
           {COPY.toolsCollapse}
         </button>
