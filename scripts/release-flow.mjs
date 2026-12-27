@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * 一键发版编排器（pnpm release <patch|minor|major|x.y.z> [选项]）。
- * 阶段：preflight → bump → verify → [e2e ‖ desktop] → bundle → commit → publish → deploy
+ * 阶段：preflight → bump → verify → [e2e ‖ desktop] → bundle → commit → publish → windows → promote → deploy
  *   bump    五处版本号同步（package.json / desktop package.json / tauri.conf.json / Cargo.toml+Cargo.lock / worker APP_VERSION）
  *           + CHANGELOG Unreleased 归档 + README「下载安装」段更新
  *   verify  并行质量门（scripts/verify-parallel.mjs）
@@ -9,16 +9,20 @@
  *   desktop tauri build → SHA256SUMS.txt / latest.json / Note.app.tar.gz(.sig)
  *   bundle  复用 dist 重新生成 deploy/（--reuse-dist）
  *   commit  release commit + 附注 tag v<version>
- *   publish git push + GitHub Release（gh，幂等）+ 上传全部产物
+ *   publish git push + GitHub「草稿 Release」（--draft，不公开、不影响更新器）+ 上传 macOS 5 个产物
+ *   windows 触发 windows-desktop.yml（workflow_dispatch，tag=v<version>，upload_to_release=true）并等待完成（约 10 分钟）
+ *   promote 核对 8 个产物（macOS 5 + Windows 3）与 latest.json 双平台条目 → 草稿转正为 Latest
  *   deploy  推送 deploy/ 到 note-deploy；本机已配置自部署时顺带 selfhost:upgrade --reuse-dist
  * 选项：
  *   --dry-run            只打印计划与将改动的内容，不写盘、不构建、不推送
- *   --from <step>        从某阶段续跑（失败修复后不必重跑前面）
- *   --skip <a,b>         跳过阶段（如 --skip publish,deploy 只做本地发布）
+ *   --from <step>        从某阶段续跑（失败修复后不必重跑前面，如 --from windows 只重等 Windows、--from promote 只转正）
+ *   --skip <a,b>         跳过阶段（如 --skip publish,deploy 只做本地发布；skip publish 会连带跳过 windows、promote）
  *   --no-e2e             跳过 Playwright e2e 阶段（默认包含：发版前跑全量 E2E，含 axe / 视觉）
  *   --reuse-bundle       桌面阶段加 --skip-build，复用已有 target/release/bundle 产物
  *   --notes-file <md>    GitHub Release 说明（默认从 CHANGELOG 该版本段提取）
  *   --branch <name>      要求当前分支（默认 main）
+ *   --allow-red-ci       HEAD 的 CI 结论不是 success 时仍继续（默认拒绝）
+ *   --windows-timeout <分>  windows 阶段等待 Windows 构建的最长分钟数（默认 20）
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -34,15 +38,15 @@ import {
   bumpJsonVersion,
   bumpWorkerTypes,
   extractVersionNotes,
+  evaluateHeadCiResult,
   localDateStamp,
-  missingReleaseAssets,
   nextVersion,
   parseVersion,
   planReleaseSteps,
-  releaseAssetPaths,
   updateReadmeDownload,
 } from './release-lib.mjs';
 import { ensureGhAuth, ghAuthHint } from './gh-auth.mjs';
+import { createReleaseRemote } from './release-remote.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -60,6 +64,14 @@ const skipList = (optionValue('--skip') ?? '')
 const from = optionValue('--from');
 const branch = optionValue('--branch') ?? 'main';
 const notesFileArg = optionValue('--notes-file');
+const allowRedCi = argv.includes('--allow-red-ci');
+const windowsTimeoutMin = (() => {
+  const raw = optionValue('--windows-timeout');
+  if (!raw) return 20;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) fail(`--windows-timeout 需要正数分钟，收到：${raw}`);
+  return n;
+})();
 const specArg = argv.find((a, i) => !a.startsWith('--') && argv[i - 1] !== '--from' && argv[i - 1] !== '--skip' && argv[i - 1] !== '--branch' && argv[i - 1] !== '--notes-file');
 
 let plan;
@@ -72,8 +84,9 @@ const { active, groups } = plan;
 const activeSet = new Set(active);
 const timings = [];
 const warnings = [];
-// publish 阶段（含 --from publish 续跑）依赖 gh：尽早解析凭据并注入 GH_TOKEN，供 preflight / 回查 / 子进程共用
-const ghAuth = activeSet.has('publish') ? ensureGhAuth() : null;
+// publish / windows / promote 都需要 gh（建草稿、查 Release、触发并等待 Windows workflow、转正 Latest）：尽早解析凭据并注入 GH_TOKEN
+const needsGh = ['publish', 'windows', 'promote'].some((s) => activeSet.has(s));
+const ghAuth = needsGh ? ensureGhAuth() : null;
 
 function fail(msg) {
   process.stderr.write(`\n✗ ${msg}\n`);
@@ -181,6 +194,7 @@ if (bumpActive) {
 const tag = `v${version}`;
 log(`note 发版 v${pkgVersion} → v${version}${dryRun ? '（dry-run：只打印计划，不写盘、不构建、不推送）' : ''}`);
 log(`阶段：${active.join(' → ')}`);
+if (plan.impliedSkips?.length) log(`（--skip 连带跳过依赖它的阶段：${plan.impliedSkips.join('、')}）`);
 
 function step(name, fn) {
   const started = Date.now();
@@ -270,6 +284,7 @@ function preflight() {
     else fail(`tag ${tag} 已存在；如需重发请换版本号或先删除本地/远端 tag。`);
   }
   // 本地不得落后/分叉于 origin（否则 push 阶段才失败）；用 ls-remote 只读检查，不改 .git；网络卡住 15s 超时不阻塞发版
+  let aheadOfRemote = 0;
   if (git(['remote', 'get-url', 'origin']).status === 0) {
     const ls = run('git', ['ls-remote', 'origin', `refs/heads/${branch}`], { timeout: 15000 });
     const remoteSha = ls.status === 0 ? ls.stdout.trim().split(/\s+/)[0] : '';
@@ -280,8 +295,8 @@ function preflight() {
       if (dryRun) warnings.push(msg);
       else fail(msg);
     } else {
-      const ahead = git(['rev-list', '--count', `${remoteSha}..HEAD`]).stdout.trim();
-      if (ahead && ahead !== '0') log(`  远端同步：将推送 ${ahead} 个本地提交到 origin/${branch}`);
+      aheadOfRemote = Number(git(['rev-list', '--count', `${remoteSha}..HEAD`]).stdout.trim()) || 0;
+      if (aheadOfRemote > 0) log(`  远端同步：将推送 ${aheadOfRemote} 个本地提交到 origin/${branch}`);
     }
   }
   if (activeSet.has('desktop')) {
@@ -290,7 +305,7 @@ function preflight() {
       fail(`找不到 updater 签名私钥：${keyPath}\n生成命令见 docs/release.md；或 --skip desktop 只发 Web。`);
     }
   }
-  if (activeSet.has('publish')) {
+  if (needsGh) {
     const auth = ghAuth ?? ensureGhAuth();
     if (!auth.ok) {
       if (dryRun) warnings.push('gh 未登录且钥匙串中无 GitHub 凭据：正式发版前需 gh auth login / 设置 GH_TOKEN');
@@ -299,6 +314,30 @@ function preflight() {
       log(`  gh 凭据：使用 macOS 钥匙串「${auth.service}」`);
     } else if (auth.source === 'gh') {
       log('  gh 凭据：使用 gh 已登录配置');
+    }
+    // CI 门禁：HEAD 的 CI 结论不是 success 就拒绝发布（--allow-red-ci 跳过）。
+    // 本地领先 origin（HEAD 尚未推送）时没有 CI 记录，只提示不拦截 —— push 后 CI 会对发布提交运行。
+    if (aheadOfRemote > 0) {
+      log(`  CI：本地领先 origin ${aheadOfRemote} 个提交，HEAD 尚无 CI 记录（push 后 CI 将对发布提交运行）`);
+    } else {
+      const headSha = git(['rev-parse', 'HEAD']).stdout.trim();
+      const list = run('gh', ['run', 'list', '--workflow', 'ci.yml', '--commit', headSha, '--limit', '1', '--json', 'status,conclusion,url'], {
+        timeout: 15000,
+      });
+      let ciRun = null;
+      if (list.status === 0) {
+        try {
+          ciRun = JSON.parse(list.stdout || '[]')[0] ?? null;
+        } catch {
+          ciRun = null;
+        }
+      }
+      const verdict = evaluateHeadCiResult(ciRun);
+      if (verdict.ok) log(`  CI：${verdict.reason}`);
+      else if (!verdict.known) log(`  CI：${verdict.reason}`);
+      else if (allowRedCi) warnings.push(`${verdict.reason}（已用 --allow-red-ci 继续）`);
+      else if (dryRun) warnings.push(`${verdict.reason}；正式发版会拒绝（修复后重试，或加 --allow-red-ci 明确跳过）`);
+      else fail(`${verdict.reason}\n先等 CI 修绿再发版，或加 --allow-red-ci 明确跳过。`);
     }
   }
   if (activeSet.has('deploy') && hasSelfhostConfig()) {
@@ -401,7 +440,25 @@ function desktop() {
   if (r.status !== 0) fail('桌面端发布产物生成失败；修复后运行 `pnpm release --from desktop` 续跑。');
 }
 
-// ── publish（git push + GitHub Release） ──
+// ── 远端阶段（publish 草稿 / windows 等待 / promote 转正）──
+const REPO = process.env.NOTE_RELEASE_REPO ?? REPO_SLUG;
+
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+const remote = createReleaseRemote({
+  repo: REPO,
+  tag,
+  version,
+  git,
+  sleep: sleepSync,
+  log,
+  fail,
+  timeoutMin: windowsTimeoutMin,
+});
+
+// ── publish（git push + 草稿 GitHub Release + 上传 macOS 产物） ──
 function publish() {
   const pushBranch = git(['push', 'origin', `HEAD:${branch}`]);
   if (pushBranch.status !== 0) {
@@ -418,27 +475,22 @@ function publish() {
     notesPath = join(notesDir, 'RELEASE_NOTES.md');
     writeFileSync(notesPath, `${notes}\n`);
   }
-  const args = ['scripts/release.mjs', '--skip-build', '--publish', '--notes-file', notesPath];
+  const args = ['scripts/release.mjs', '--skip-build', '--publish', '--draft', '--notes-file', notesPath];
   const r = run('node', args, { inherit: true });
-  if (r.status !== 0) fail('GitHub Release 发布失败；修复后运行 `pnpm release --from publish` 续跑（幂等）。');
-
-  const repo = process.env.NOTE_RELEASE_REPO ?? REPO_SLUG;
-  const view = run('gh', ['release', 'view', tag, '--repo', repo, '--json', 'assets']);
-  if (view.status !== 0) fail(`核对 GitHub Release 失败：${(view.stderr || view.stdout).trim().slice(0, 300)}`);
-  let actualNames = [];
-  try {
-    actualNames = (JSON.parse(view.stdout || '{}').assets ?? []).map((a) => a.name);
-  } catch {
-    fail('核对 GitHub Release 失败：无法解析 gh 输出');
-  }
-  const missing = missingReleaseAssets(releaseAssetPaths(version), actualNames);
-  if (missing.length) fail(`GitHub Release ${tag} 缺少产物：${missing.join('、')}（可运行 \`pnpm release --from publish\` 补传）`);
-  const latest = run('gh', ['api', `repos/${repo}/releases/latest`, '--jq', '.tag_name']);
-  if (latest.status !== 0 || latest.stdout.trim() !== tag) {
-    fail(`GitHub Release ${tag} 未设为 Latest（当前：${latest.stdout.trim() || '未知'}）`);
-  }
-  log(`  已校验 GitHub Release：${actualNames.length} 个产物齐全，${tag} 为 Latest`);
+  if (r.status !== 0) fail('创建草稿 GitHub Release 失败；修复后运行 `pnpm release --from publish` 续跑（幂等）。');
+  remote.verifyDraft();
 }
+
+// ── windows（触发并等待 Windows 构建，完成后确认双平台产物） ──
+function windows() {
+  remote.waitWindows();
+}
+
+// ── promote（核对双平台产物与 latest.json → 草稿转正为 Latest） ──
+function promote() {
+  remote.promote();
+}
+
 
 // ── deploy（note-deploy 仓库 + 已配置的自部署实例） ──
 function deploy() {
@@ -468,13 +520,15 @@ if (dryRun) {
   if (activeSet.has('desktop')) {
     log(`  桌面产物：Note_${version}_<arch>.dmg、Note.app.tar.gz(.sig)、SHA256SUMS.txt、latest.json`);
   }
-  if (activeSet.has('publish')) log(`  GitHub Release：${tag}（Latest 正式版，上传 dmg/SHA256SUMS.txt/Note.app.tar.gz(.sig)/latest.json）`);
+  if (activeSet.has('publish')) log(`  GitHub Release：创建草稿 ${tag}（不公开、不设 Latest）并上传 dmg/SHA256SUMS.txt/Note.app.tar.gz(.sig)/latest.json`);
+  if (activeSet.has('windows')) log(`  触发 windows-desktop.yml 构建 Windows 产物（等待最长 ${windowsTimeoutMin} 分钟；期间可 Ctrl-C，稍后 --from windows 续等）`);
+  if (activeSet.has('promote')) log(`  核对双平台 8 个产物 + latest.json 含 darwin-aarch64 / windows-x86_64 → 草稿转正为 Latest`);
   if (activeSet.has('deploy')) log('  deploy/：推送 note-deploy；本机已配置自部署时顺带 selfhost:upgrade --reuse-dist');
   log('\ndry-run 未写入任何文件。正式执行：pnpm release <版本>（去掉 --dry-run）');
   process.exit(0);
 }
 
-const runners = { preflight, bump, verify, e2e, bundle, commit, desktop, publish, deploy };
+const runners = { preflight, bump, verify, e2e, bundle, commit, desktop, publish, windows, promote, deploy };
 for (const group of groups) {
   if (group.length > 1) await runParallel(group);
   else step(group[0], runners[group[0]]);
@@ -483,8 +537,10 @@ for (const group of groups) {
 log('\n发版流程完成 ✅');
 for (const t of timings) log(`  ${t.name.padEnd(10)} ${(t.ms / 1000).toFixed(1)}s`);
 log(`  版本：v${version}；tag：${tag}`);
-if (activeSet.has('publish')) {
-  log(`  GitHub Release：https://github.com/iamnowhere001/note/releases/tag/${tag}`);
+if (activeSet.has('promote')) {
+  log(`  GitHub Release：https://github.com/${REPO}/releases/tag/${tag}（Latest 正式版，双平台产物齐全）`);
+} else if (activeSet.has('publish')) {
+  log(`  草稿 Release（未公开）：https://github.com/${REPO}/releases/tag/${tag}；补齐 Windows 并转正：pnpm release --from windows`);
 } else {
   log('  尚未推送到 GitHub Release；补跑：pnpm release --from publish');
 }

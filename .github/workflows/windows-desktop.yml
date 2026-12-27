@@ -1,19 +1,23 @@
 name: Windows desktop build
 
 # Windows 安装包只能在 Windows 上构建（Tauri 不支持从 macOS 交叉编译）：
-#   - workflow_dispatch：只构建并上传 workflow artifact，不触碰 GitHub Release（默认 upload_to_release=false）
-#   - release: published：macOS 发版创建 Release 后自动构建，上传 NSIS 安装包 / 更新包 / 签名 / 校验和，
-#     并把 windows-x86_64 条目合并进已有 latest.json（保留 darwin 条目与 notes / pub_date）
+#   只由 `pnpm release` 的 windows 阶段经 workflow_dispatch 触发（不再监听 release: published）：
+#   发布流程先建「草稿 Release」并上传 macOS 产物，再触发本 workflow 构建 Windows 产物、上传到该草稿 Release，
+#   并把 windows-x86_64 条目合并进已有 latest.json（保留 darwin 条目与 notes / pub_date）→ 最后作业内校验清单双平台齐全；
+#   发布流程核对 8 个产物齐全后才把草稿转正为 Latest，所以用户/更新器不会看到只有 macOS 的半成品版本。
 # 需要仓库 Secret：TAURI_SIGNING_PRIVATE_KEY（与 macOS 同一把 minisign 私钥 ~/.tauri/note.key 内容）、
 # TAURI_SIGNING_PRIVATE_KEY_PASSWORD（如有）。详见 docs/release.md「Windows 桌面端构建与发布」。
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
+      tag:
+        description: '要构建的版本 tag（如 v0.2.2）；空则用当前 ref'
+        type: string
+        required: false
+        default: ''
       upload_to_release:
-        description: '上传产物到已有 GitHub Release 并合并 latest.json（需先有 v<version> 的 Release）'
+        description: '构建后上传到该 tag 的 Release（可为草稿）并合并 latest.json；不勾选只产出 workflow artifact'
         type: boolean
         default: false
 
@@ -21,7 +25,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: windows-desktop-${{ github.event.release.tag_name || github.ref }}
+  group: windows-desktop-${{ inputs.tag || github.ref }}
   cancel-in-progress: false
 
 env:
@@ -38,7 +42,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || github.ref }}
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Require updater signing secret
         if: env.TAURI_SIGNING_PRIVATE_KEY == ''
@@ -88,7 +92,7 @@ jobs:
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: note-windows-${{ github.event.release.tag_name || github.ref_name }}
+          name: note-windows-${{ inputs.tag || github.ref_name }}
           if-no-files-found: error
           path: |
             target/release/bundle/nsis/*.exe
@@ -98,12 +102,25 @@ jobs:
             target/release/bundle/windows/latest-windows.json
 
       - name: Publish to GitHub Release and merge latest.json
-        if: github.event_name == 'release' || inputs.upload_to_release
+        if: inputs.upload_to_release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
           VERSION=$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")
           TAG="${RELEASE_TAG:-v$VERSION}"
           node scripts/windows-release.mjs publish --bundle-dir target/release/bundle --version "$VERSION" --tag "$TAG"
+
+      # 作业内校验合并后的 latest.json：必须同时含 darwin-aarch64 与 windows-x86_64 且版本一致。
+      # 发布流程的 windows 阶段等到本作业 success 才继续，因此失败会拦住「转正 Latest」。
+      - name: Verify merged latest.json (both platforms)
+        if: inputs.upload_to_release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          VERSION=$(node -p "require('./apps/desktop/src-tauri/tauri.conf.json').version")
+          TAG="${RELEASE_TAG:-v$VERSION}"
+          node scripts/windows-release.mjs verify --version "$VERSION" --tag "$TAG"

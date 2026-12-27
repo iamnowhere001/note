@@ -10,6 +10,12 @@
 
 export const REPO_SLUG = 'iamnowhere001/note';
 
+/** macOS 更新清单平台键（当前只发布 Apple Silicon 包，与 release.mjs 的 darwin-${arch} 一致） */
+export const DARWIN_PLATFORM_KEY = 'darwin-aarch64';
+
+/** 需要同时出现在 latest.json 的两个平台键（双平台发布验收用，与运行脚本的机器架构无关） */
+export const RELEASE_PLATFORM_KEYS = [DARWIN_PLATFORM_KEY, 'windows-x86_64'];
+
 /** macOS 钥匙串里可能保存 GitHub token 的 service 名（GitHub 桌面端/VS Code 等写入的服务名在前） */
 export const GH_KEYCHAIN_SERVICES = ['GitHub - https://api.github.com', 'gh:github.com'];
 
@@ -23,19 +29,47 @@ export const VERSION_TARGETS = [
 ];
 
 /**
- * 发版阶段编排：e2e 与 desktop 互不依赖（都只依赖 verify 产出的 dist 与 bump 后的版本文件），
- * 同时启用时合并为并发组；失败仍会阻断后续 bundle / commit / publish / deploy。
+ * 发版阶段编排：
+ *   - e2e 与 desktop 互不依赖（都只依赖 verify 产出的 dist 与 bump 后的版本文件），同时启用时合并为并发组
+ *   - publish 只创建草稿 Release 并上传 macOS 产物；windows 触发并等待 Windows 构建；promote 核对双平台后转正 Latest
+ *   - 跳过前置阶段时自动跳过依赖它的阶段：skip publish → 同时跳过 windows、promote；skip windows → 同时跳过 promote
+ *   - --from 只保留其后的阶段；失败后按提示 --from <阶段> 续跑
  */
+const STAGE_DEPENDENTS = { publish: ['windows', 'promote'], windows: ['promote'] };
+
 export function planReleaseSteps({ withE2e = true, skip = [], from = null } = {}) {
-  const all = ['preflight', 'bump', 'verify', ...(withE2e ? ['e2e'] : []), 'desktop', 'bundle', 'commit', 'publish', 'deploy'];
+  const all = [
+    'preflight',
+    'bump',
+    'verify',
+    ...(withE2e ? ['e2e'] : []),
+    'desktop',
+    'bundle',
+    'commit',
+    'publish',
+    'windows',
+    'promote',
+    'deploy',
+  ];
   for (const s of skip) {
     if (!all.includes(s)) throw new Error(`未知阶段：${s}（可用：${all.join(' / ')}）`);
   }
   if (from && !all.includes(from)) {
     throw new Error(`未知 --from 阶段：${from}（可用：${all.join(' / ')}）`);
   }
+  const skipped = new Set(skip);
+  const impliedSkips = [];
+  for (const stage of ['publish', 'windows']) {
+    if (!skipped.has(stage)) continue;
+    for (const dep of STAGE_DEPENDENTS[stage]) {
+      if (!skipped.has(dep)) {
+        skipped.add(dep);
+        impliedSkips.push(dep);
+      }
+    }
+  }
   const fromIdx = from ? all.indexOf(from) : 0;
-  const active = all.filter((s, i) => i >= fromIdx && !skip.includes(s));
+  const active = all.filter((s, i) => i >= fromIdx && !skipped.has(s));
   const activeSet = new Set(active);
   const parallel = withE2e && activeSet.has('e2e') && activeSet.has('desktop') ? ['e2e', 'desktop'] : [];
   const groups = [];
@@ -46,7 +80,7 @@ export function planReleaseSteps({ withE2e = true, skip = [], from = null } = {}
     }
     groups.push([s]);
   }
-  return { all, active, groups, parallel };
+  return { all, active, groups, parallel, impliedSkips };
 }
 
 export function parseVersion(raw) {
@@ -242,7 +276,7 @@ export function assetArch(arch = process.arch) {
   return arch === 'arm64' ? 'aarch64' : arch === 'x64' ? 'x86_64' : arch;
 }
 
-/** 需要上传到 GitHub Release 的产物（相对仓库根） */
+/** 需要上传到 GitHub Release 的 macOS 产物（相对仓库根） */
 export function releaseAssetPaths(version, arch = assetArch()) {
   return [
     `target/release/bundle/dmg/Note_${version}_${arch}.dmg`,
@@ -251,4 +285,60 @@ export function releaseAssetPaths(version, arch = assetArch()) {
     'target/release/bundle/macos/Note.app.tar.gz.sig',
     'target/release/bundle/latest.json',
   ];
+}
+
+/**
+ * 双平台发布核对（只比对 Release 资产文件名，不联网）：
+ *   - macOS 5 个产物（沿用 releaseAssetPaths，arch 为发布机架构）
+ *   - Windows 3 个独占产物（安装包 / `.exe.sig` 更新包签名 / SHA256SUMS-windows.txt；latest.json 与 macOS 共用）
+ * 返回缺失的资产名/模式；空数组表示双平台产物齐全。
+ */
+export function missingDualPlatformAssets(version, actualNames, arch = assetArch()) {
+  const names = (actualNames ?? []).map((n) => String(n ?? '').trim()).filter(Boolean);
+  const missing = missingReleaseAssets(releaseAssetPaths(version, arch), names);
+  const have = new Set(names);
+  const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const installer = names.find((n) => new RegExp(`^Note_${escaped}_.+-setup\\.exe$`).test(n));
+  if (!installer) missing.push(`Note_${version}_x64-setup.exe`);
+  else if (!have.has(`${installer}.sig`)) missing.push(`${installer}.sig`);
+  if (!have.has('SHA256SUMS-windows.txt')) missing.push('SHA256SUMS-windows.txt');
+  return missing;
+}
+
+/**
+ * 校验 latest.json（应用内更新清单）是否可供双平台客户端使用：
+ *   - 顶层 version 与目标版本一致
+ *   - 每个期望平台键都有非空 signature 与指向 `releases/download/v<version>/` 的 url
+ * 返回问题列表；空数组表示通过。
+ */
+export function releaseManifestIssues(manifest, version, platformKeys = RELEASE_PLATFORM_KEYS) {
+  const issues = [];
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) return ['latest.json 不是合法对象'];
+  const declared = String(manifest.version ?? '').trim();
+  if (declared !== version) issues.push(`latest.json 的 version=${declared || '缺失'} 与 v${version} 不一致`);
+  const platforms = manifest.platforms && typeof manifest.platforms === 'object' && !Array.isArray(manifest.platforms) ? manifest.platforms : {};
+  for (const key of platformKeys) {
+    const entry = platforms[key];
+    const signature = String(entry?.signature ?? '').trim();
+    const url = String(entry?.url ?? '').trim();
+    if (!signature) issues.push(`latest.json 缺少 platforms.${key}.signature`);
+    if (!url) issues.push(`latest.json 缺少 platforms.${key}.url`);
+    else if (!url.includes(`/releases/download/v${version}/`)) issues.push(`latest.json 的 platforms.${key}.url 不是 v${version}：${url}`);
+  }
+  return issues;
+}
+
+/**
+ * 发布前置检查：HEAD 的 CI 运行结论。
+ *   run 为 null → 未知（尚未推送 / 没有记录，只告警不拦截）；status 未完成 → 不通过；conclusion=success 才通过。
+ * 返回 { ok, known, reason }。
+ */
+export function evaluateHeadCiResult(run) {
+  if (!run) return { ok: false, known: false, reason: '未找到 HEAD 的 CI 运行记录（提交可能尚未推送）' };
+  const status = String(run.status ?? '').trim();
+  const conclusion = String(run.conclusion ?? '').trim();
+  const url = String(run.url ?? '').trim();
+  if (status && status !== 'completed') return { ok: false, known: true, reason: `CI 仍在运行（${status}）${url ? `：${url}` : ''}` };
+  if (conclusion === 'success') return { ok: true, known: true, reason: 'CI 通过' };
+  return { ok: false, known: true, reason: `CI 未通过（${conclusion || 'unknown'}）${url ? `：${url}` : ''}` };
 }

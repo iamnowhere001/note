@@ -2,8 +2,9 @@
 /**
  * 桌面端发布脚本：校验版本号一致 → `tauri build`（release，产物在仓库根 target/release/bundle/）
  * → 检查签名状态 → 生成 SHA256SUMS.txt、latest.json（应用内更新清单）与更新包签名
- * →（可选 `--publish`）创建/更新 GitHub Release 并上传全部产物（幂等，可重复运行）。
- * 用法：pnpm desktop:release [--dry-run] [--skip-build] [--publish] [--notes-file <md>]
+ * →（可选 `--publish`）创建/更新 GitHub Release 并上传全部产物（幂等，可重复运行；加 `--draft` 只建草稿、不公开、不设 Latest，
+ *   由 `pnpm release` 的 windows / promote 阶段补齐 Windows 产物并转正）。
+ * 用法：pnpm desktop:release [--dry-run] [--skip-build] [--publish] [--draft] [--notes-file <md>]
  * 签名/公证策略、updater 密钥与 GitHub Release 发布步骤见 docs/release.md。
  */
 import { spawnSync } from 'node:child_process';
@@ -25,6 +26,8 @@ const REPO_SLUG = process.env.NOTE_RELEASE_REPO ?? 'iamnowhere001/note';
 const dryRun = process.argv.includes('--dry-run');
 const skipBuild = process.argv.includes('--skip-build');
 const publish = process.argv.includes('--publish');
+/** 草稿模式（仅 --publish 时生效）：创建 Release 用 --draft，不带 --latest；已正式发布则跳过重复上传 */
+const draft = process.argv.includes('--draft');
 const notesIdx = process.argv.indexOf('--notes-file');
 const notesFileArg = notesIdx >= 0 ? process.argv[notesIdx + 1] : null;
 
@@ -101,7 +104,8 @@ if (dryRun) {
   console.log(`[dry-run] 将检查 ${APP_PATH.replace(ROOT + '/', '')} 签名状态，计算 ${DMG_DIR.replace(ROOT + '/', '')}/*.dmg 的 SHA-256 并写入 SHA256SUMS.txt`);
   console.log(`[dry-run] 将读取 ${MACOS_DIR.replace(ROOT + '/', '')}/Note.app.tar.gz.sig，生成 ${BUNDLE_DIR.replace(ROOT + '/', '')}/latest.json`);
   if (publish) {
-    console.log(`[dry-run] 将用 gh 创建或更新 GitHub Release v${version}（--latest）并上传：dmg、SHA256SUMS.txt、Note.app.tar.gz(.sig)、latest.json`);
+    const mode = draft ? '草稿（--draft，不公开、不设为 Latest）' : '（--latest 正式版）';
+    console.log(`[dry-run] 将用 gh 创建或更新 GitHub Release v${version}${mode} 并上传：dmg、SHA256SUMS.txt、Note.app.tar.gz(.sig)、latest.json`);
   }
   console.log('发布说明：docs/release.md');
   process.exit(0);
@@ -194,26 +198,48 @@ if (publish) {
     sigPath,
     manifestPath,
   ];
-  const view = run('gh', ['release', 'view', `v${version}`, '--repo', REPO_SLUG]);
-  if (view.status === 0) {
-    console.log(`⑥ GitHub Release v${version} 已存在，更新说明并覆盖上传产物…`);
-    const editArgs = ['release', 'edit', `v${version}`, '--repo', REPO_SLUG, '--latest'];
-    if (notesPath) editArgs.push('--notes-file', notesPath);
-    const edited = run('gh', editArgs);
-    if (edited.status !== 0) fail(`更新 GitHub Release 失败：${(edited.stderr || edited.stdout).trim().slice(0, 400)}`);
-  } else {
-    console.log(`⑥ 创建 GitHub Release v${version}（Latest 正式版）…`);
-    const createArgs = ['release', 'create', `v${version}`, '--repo', REPO_SLUG, '--title', `Note v${version}`, '--latest'];
-    if (notesPath) createArgs.push('--notes-file', notesPath);
-    else createArgs.push('--notes', `Note v${version}`);
-    const created = run('gh', createArgs);
-    if (created.status !== 0) fail(`创建 GitHub Release 失败：${(created.stderr || created.stdout).trim().slice(0, 400)}`);
+  // 已有 Release 用 REST 查（gh release view 对草稿不可靠）：draft=false 表示已正式发布
+  const existingRes = run('gh', ['api', `repos/${REPO_SLUG}/releases/tags/v${version}`]);
+  let existing = null;
+  if (existingRes.status === 0) {
+    try {
+      existing = JSON.parse(existingRes.stdout);
+    } catch {
+      existing = null;
+    }
   }
-  const uploaded = run('gh', ['release', 'upload', `v${version}`, ...assets, '--repo', REPO_SLUG, '--clobber']);
-  if (uploaded.status !== 0) fail(`上传 Release 产物失败：${(uploaded.stderr || uploaded.stdout).trim().slice(0, 400)}`);
-  const urlMatch = /https:\/\/github\.com\/\S+\/releases\/tag\/\S+/.exec(`${uploaded.stdout}\n${uploaded.stderr}`);
-  if (urlMatch) releaseUrl = urlMatch[0];
-  console.log(`⑦ 已发布到 GitHub Release：${releaseUrl}`);
+  if (existing && existing.draft === false) {
+    console.log(`⑥ GitHub Release v${version} 已正式发布，跳过重复上传（幂等保护：不覆盖合并后的 latest.json）`);
+  } else {
+    if (existing) {
+      console.log(`⑥ 更新草稿 GitHub Release v${version} 的说明并覆盖上传 macOS 产物…`);
+      const editArgs = ['release', 'edit', `v${version}`, '--repo', REPO_SLUG];
+      if (!draft) editArgs.push('--draft=false', '--latest');
+      if (notesPath) editArgs.push('--notes-file', notesPath);
+      const edited = run('gh', editArgs);
+      if (edited.status !== 0) fail(`更新 GitHub Release 失败：${(edited.stderr || edited.stdout).trim().slice(0, 400)}`);
+    } else if (draft) {
+      console.log(`⑥ 创建草稿 GitHub Release v${version}（--draft：不公开、不影响更新器）…`);
+      const createArgs = ['release', 'create', `v${version}`, '--repo', REPO_SLUG, '--title', `Note v${version}`, '--draft'];
+      if (notesPath) createArgs.push('--notes-file', notesPath);
+      else createArgs.push('--notes', `Note v${version}`);
+      const created = run('gh', createArgs);
+      if (created.status !== 0) fail(`创建草稿 GitHub Release 失败：${(created.stderr || created.stdout).trim().slice(0, 400)}`);
+    } else {
+      console.log(`⑥ 创建 GitHub Release v${version}（Latest 正式版）…`);
+      const createArgs = ['release', 'create', `v${version}`, '--repo', REPO_SLUG, '--title', `Note v${version}`, '--latest'];
+      if (notesPath) createArgs.push('--notes-file', notesPath);
+      else createArgs.push('--notes', `Note v${version}`);
+      const created = run('gh', createArgs);
+      if (created.status !== 0) fail(`创建 GitHub Release 失败：${(created.stderr || created.stdout).trim().slice(0, 400)}`);
+    }
+    const uploaded = run('gh', ['release', 'upload', `v${version}`, ...assets, '--repo', REPO_SLUG, '--clobber']);
+    if (uploaded.status !== 0) fail(`上传 Release 产物失败：${(uploaded.stderr || uploaded.stdout).trim().slice(0, 400)}`);
+    const urlMatch = /https:\/\/github\.com\/\S+\/releases\/tag\/\S+/.exec(`${uploaded.stdout}\n${uploaded.stderr}`);
+    if (urlMatch) releaseUrl = urlMatch[0];
+    if (draft) console.log(`⑦ macOS 产物已上传到草稿 Release ${tag}：${releaseUrl}（未公开；由 pnpm release 的 windows / promote 阶段补齐 Windows 产物后转正）`);
+    else console.log(`⑦ 已发布到 GitHub Release：${releaseUrl}`);
+  }
 }
 
 console.log('\n发布完成 ✅');

@@ -6,6 +6,7 @@
  *   merge    把 Windows 片段合并进已有 latest.json（保留 macOS 条目与 notes / pub_date）
  *   publish  下载 Release 上已有 latest.json → 合并 → 上传 Windows 产物与合并后的 latest.json（--dry-run 只打印计划）
  *   chain    本地全链路演练：prepare → merge（对给定已有 latest.json）→ publish 计划
+ *   verify   从 Release（可为草稿）下载 latest.json，校验 version 与 darwin-aarch64 / windows-x86_64 两个平台齐全（CI 作业内兜底）
  * 选项：--dry-run · --bundle-dir <dir>（默认 target/release/bundle）· --version <x.y.z>（默认读 tauri.conf.json）
  *       --out <dir|file> · --existing <latest.json> · --fragment <file> · --pub-date <iso> · --tag <v…> · --repo <slug>
  */
@@ -15,7 +16,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { manifestNotes } from './release-lib.mjs';
+import { RELEASE_PLATFORM_KEYS, manifestNotes, releaseManifestIssues } from './release-lib.mjs';
 import {
   REPO_SLUG,
   WINDOWS_FRAGMENT_NAME,
@@ -216,6 +217,9 @@ function publish({ bundleDir, version, planOnly = false }) {
     } catch (err) {
       fail(err.message);
     }
+    // 上传前先自检：合并后的清单必须同时含 macOS 与 Windows 两个平台且版本一致（缺 macOS 条目说明先传的不是本版本的清单）
+    const issues = releaseManifestIssues(merged, version);
+    if (issues.length) fail(`合并后的 latest.json 不完整，拒绝上传：\n - ${issues.join('\n - ')}`);
     const uploadDir = join(tmp, 'upload');
     mkdirSync(uploadDir, { recursive: true });
     const mergedPath = join(uploadDir, 'latest.json');
@@ -228,6 +232,30 @@ function publish({ bundleDir, version, planOnly = false }) {
     if (up2.status !== 0) fail(`上传合并后的 latest.json 失败：${(up2.stderr || up2.stdout).trim().slice(0, 400)}`);
     log(`已发布 Windows 产物到 Release ${tag}：${artifacts.names.installer}、${artifacts.names.updater}、${artifacts.names.signature}、${WINDOWS_SUMS_NAME}、latest.json`);
     return merged;
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+/** 从 Release（可为草稿）下载 latest.json 并校验双平台清单；CI 在合并上传后执行，失败即拦住发布流程转正 */
+function verifyRelease({ version }) {
+  const tag = valueOf('--tag') ?? `v${version}`;
+  const repoSlug = valueOf('--repo') ?? REPO_SLUG;
+  const tmp = mkdtempSync(join(tmpdir(), 'note-win-verify-'));
+  try {
+    const dl = gh(['release', 'download', tag, '--repo', repoSlug, '--pattern', 'latest.json', '--dir', tmp, '--clobber']);
+    if (dl.status !== 0) fail(`下载 latest.json 失败（Release ${tag}）：${(dl.stderr || dl.stdout).trim().slice(0, 400)}`);
+    const file = join(tmp, 'latest.json');
+    if (!existsSync(file)) fail(`Release ${tag} 上找不到 latest.json`);
+    let manifest;
+    try {
+      manifest = JSON.parse(readFileSync(file, 'utf8'));
+    } catch {
+      fail(`Release ${tag} 的 latest.json 不是合法 JSON`);
+    }
+    const issues = releaseManifestIssues(manifest, version);
+    if (issues.length) fail(`更新清单核验失败（${tag}）：\n - ${issues.join('\n - ')}`);
+    log(`更新清单核验通过（${tag}）：version=${version}，平台 ${RELEASE_PLATFORM_KEYS.join('、')} 齐全`);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
@@ -256,6 +284,8 @@ if (command === 'prepare') {
   publish({ bundleDir, version });
 } else if (command === 'chain') {
   chain(bundleDir, version);
+} else if (command === 'verify') {
+  verifyRelease({ version });
 } else {
-  fail('用法：node scripts/windows-release.mjs <prepare|merge|publish|chain> [选项]（见脚本顶部注释）');
+  fail('用法：node scripts/windows-release.mjs <prepare|merge|publish|chain|verify> [选项]（见脚本顶部注释）');
 }

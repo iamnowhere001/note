@@ -368,7 +368,14 @@ async function cmdDoctor() {
     if (!health.ok) push('健康检查', 'fail', `${healthUrl(workerUrl)} 不可达：${health.error ?? '非 200 响应'}`);
     else if (health.info.protocol !== health.protocol) push('健康检查', 'fail', `协议不一致：服务器 ${health.info.protocol}，客户端 ${health.protocol}`);
     else if (health.info.needsSetup) push('健康检查', 'warn', `服务器在线（protocol=${health.info.protocol}），但尚未初始化：打开站点完成首次设置`);
-    else push('健康检查', 'pass', `在线 · protocol=${health.info.protocol} · version=${health.info.version ?? '未知'}`);
+    else {
+      const repoVersion = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
+      const serverVersion = health.info.version;
+      if (!serverVersion) push('健康检查', 'warn', `在线 · protocol=${health.info.protocol} · 服务器未返回 version（旧版 Worker？）· 仓库 v${repoVersion}`);
+      else if (serverVersion !== repoVersion) {
+        push('健康检查', 'fail', `服务端版本 ${serverVersion} 与仓库 ${repoVersion} 不一致：升级可能未生效，重跑 pnpm selfhost:upgrade`);
+      } else push('健康检查', 'pass', `在线 · protocol=${health.info.protocol} · v${serverVersion}（与仓库一致）`);
+    }
   }
 
   log(formatDoctorTable(checks));

@@ -3,21 +3,25 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   GH_KEYCHAIN_SERVICES,
+  RELEASE_PLATFORM_KEYS,
   archiveChangelog,
   bumpCargoLock,
   bumpCargoToml,
   bumpJsonVersion,
   bumpWorkerTypes,
   compareVersions,
+  evaluateHeadCiResult,
   extractVersionNotes,
   localDateStamp,
   manifestNotes,
+  missingDualPlatformAssets,
   missingReleaseAssets,
   nextVersion,
   normalizeGhToken,
   parseVersion,
   planReleaseSteps,
   releaseAssetPaths,
+  releaseManifestIssues,
   resolveGhAuth,
   updateReadmeDownload,
 } from './release-lib.mjs';
@@ -37,41 +41,77 @@ test('nextVersion 按 SemVer 递增并拒绝不高于当前或非法的版本', 
   assert.equal(compareVersions('1.0.0', '1.0.0'), 0);
 });
 
-test('planReleaseSteps 编排发版阶段：e2e 与 desktop 并发，--from/--skip/--no-e2e 语义稳定', () => {
+test('planReleaseSteps 编排发版阶段：e2e 与 desktop 并发，publish→windows→promote 串行，跳过连带生效', () => {
   const base = planReleaseSteps({});
-  assert.deepEqual(base.active, ['preflight', 'bump', 'verify', 'e2e', 'desktop', 'bundle', 'commit', 'publish', 'deploy']);
+  assert.deepEqual(base.active, [
+    'preflight',
+    'bump',
+    'verify',
+    'e2e',
+    'desktop',
+    'bundle',
+    'commit',
+    'publish',
+    'windows',
+    'promote',
+    'deploy',
+  ]);
   assert.deepEqual(base.parallel, ['e2e', 'desktop']);
+  assert.deepEqual(base.impliedSkips, []);
   assert.deepEqual(
     base.groups.map((g) => g.join('+')),
-    ['preflight', 'bump', 'verify', 'e2e+desktop', 'bundle', 'commit', 'publish', 'deploy'],
+    ['preflight', 'bump', 'verify', 'e2e+desktop', 'bundle', 'commit', 'publish', 'windows', 'promote', 'deploy'],
   );
 
   const noE2e = planReleaseSteps({ withE2e: false });
   assert.deepEqual(noE2e.parallel, []);
   assert.deepEqual(
     noE2e.groups.map((g) => g.join('+')),
-    ['preflight', 'bump', 'verify', 'desktop', 'bundle', 'commit', 'publish', 'deploy'],
+    ['preflight', 'bump', 'verify', 'desktop', 'bundle', 'commit', 'publish', 'windows', 'promote', 'deploy'],
   );
 
   const skipDesktop = planReleaseSteps({ skip: ['desktop'] });
   assert.deepEqual(skipDesktop.parallel, []);
-  assert.deepEqual(
-    skipDesktop.active,
-    ['preflight', 'bump', 'verify', 'e2e', 'bundle', 'commit', 'publish', 'deploy'],
-  );
+  assert.deepEqual(skipDesktop.active, [
+    'preflight',
+    'bump',
+    'verify',
+    'e2e',
+    'bundle',
+    'commit',
+    'publish',
+    'windows',
+    'promote',
+    'deploy',
+  ]);
 
   const fromDesktop = planReleaseSteps({ from: 'desktop' });
-  assert.deepEqual(fromDesktop.active, ['desktop', 'bundle', 'commit', 'publish', 'deploy']);
+  assert.deepEqual(fromDesktop.active, ['desktop', 'bundle', 'commit', 'publish', 'windows', 'promote', 'deploy']);
   assert.deepEqual(fromDesktop.parallel, []);
-  assert.deepEqual(planReleaseSteps({ from: 'publish' }).active, ['publish', 'deploy']);
+  assert.deepEqual(planReleaseSteps({ from: 'publish' }).active, ['publish', 'windows', 'promote', 'deploy']);
+  assert.deepEqual(planReleaseSteps({ from: 'windows' }).active, ['windows', 'promote', 'deploy']);
   assert.deepEqual(planReleaseSteps({ from: 'verify', skip: ['e2e'] }).active, [
     'verify',
     'desktop',
     'bundle',
     'commit',
     'publish',
+    'windows',
+    'promote',
     'deploy',
   ]);
+
+  const skipPublish = planReleaseSteps({ skip: ['publish'] });
+  assert.deepEqual(skipPublish.active, ['preflight', 'bump', 'verify', 'e2e', 'desktop', 'bundle', 'commit', 'deploy']);
+  assert.deepEqual(skipPublish.impliedSkips, ['windows', 'promote']);
+
+  const skipWindows = planReleaseSteps({ skip: ['windows'] });
+  assert.deepEqual(skipWindows.active, ['preflight', 'bump', 'verify', 'e2e', 'desktop', 'bundle', 'commit', 'publish', 'deploy']);
+  assert.deepEqual(skipWindows.impliedSkips, ['promote']);
+
+  const skipBoth = planReleaseSteps({ skip: ['windows', 'promote'] });
+  assert.deepEqual(skipBoth.impliedSkips, []);
+  assert.ok(!skipBoth.active.includes('windows'));
 
   assert.throws(() => planReleaseSteps({ skip: ['nope'] }), /未知阶段：nope/);
   assert.throws(() => planReleaseSteps({ from: 'nope' }), /未知 --from 阶段：nope/);
@@ -289,4 +329,69 @@ test('missingReleaseAssets 找出未上传到 Release 的产物名', () => {
     missingReleaseAssets(expected, names.filter((n) => n !== 'latest.json')),
     ['latest.json'],
   );
+});
+
+test('missingDualPlatformAssets 核对 macOS 5 项与 Windows 3 项独占产物', () => {
+  const names = [
+    'Note_0.2.2_aarch64.dmg',
+    'SHA256SUMS.txt',
+    'Note.app.tar.gz',
+    'Note.app.tar.gz.sig',
+    'latest.json',
+    'Note_0.2.2_x64-setup.exe',
+    'Note_0.2.2_x64-setup.exe.sig',
+    'SHA256SUMS-windows.txt',
+  ];
+  assert.deepEqual(missingDualPlatformAssets('0.2.2', names, 'aarch64'), []);
+  assert.deepEqual(missingDualPlatformAssets('0.2.2', names.slice(0, 5), 'aarch64'), [
+    'Note_0.2.2_x64-setup.exe',
+    'SHA256SUMS-windows.txt',
+  ]);
+  const noWinSig = names.filter((n) => !n.endsWith('.exe.sig'));
+  assert.deepEqual(missingDualPlatformAssets('0.2.2', noWinSig, 'aarch64'), ['Note_0.2.2_x64-setup.exe.sig']);
+  const wrongVersion = names.map((n) => n.replaceAll('0.2.2', '0.2.1'));
+  assert.ok(missingDualPlatformAssets('0.2.2', wrongVersion, 'aarch64').includes('Note_0.2.2_x64-setup.exe'));
+});
+
+test('releaseManifestIssues 校验 latest.json 的版本与双平台条目', () => {
+  assert.deepEqual(RELEASE_PLATFORM_KEYS, ['darwin-aarch64', 'windows-x86_64']);
+  const ok = {
+    version: '0.2.2',
+    platforms: {
+      'darwin-aarch64': {
+        signature: 'sig-mac',
+        url: 'https://github.com/iamnowhere001/note/releases/download/v0.2.2/Note.app.tar.gz',
+      },
+      'windows-x86_64': {
+        signature: 'sig-win',
+        url: 'https://github.com/iamnowhere001/note/releases/download/v0.2.2/Note_0.2.2_x64-setup.exe',
+      },
+    },
+  };
+  assert.deepEqual(releaseManifestIssues(ok, '0.2.2'), []);
+  assert.match(releaseManifestIssues(ok, '0.2.3').join('|'), /version=0\.2\.2 与 v0\.2\.3 不一致/);
+  const macOnly = { version: '0.2.2', platforms: { 'darwin-aarch64': ok.platforms['darwin-aarch64'] } };
+  const issues = releaseManifestIssues(macOnly, '0.2.2');
+  assert.ok(issues.some((i) => i.includes('windows-x86_64.signature')));
+  assert.ok(issues.some((i) => i.includes('windows-x86_64.url')));
+  const staleUrl = structuredClone(ok);
+  staleUrl.platforms['windows-x86_64'].url = staleUrl.platforms['windows-x86_64'].url.replace('v0.2.2', 'v0.2.1');
+  assert.ok(releaseManifestIssues(staleUrl, '0.2.2').some((i) => i.includes('不是 v0.2.2')));
+  assert.deepEqual(releaseManifestIssues(null, '0.2.2'), ['latest.json 不是合法对象']);
+});
+
+test('evaluateHeadCiResult 区分未知、进行中、成功与失败', () => {
+  assert.deepEqual(evaluateHeadCiResult(null).known, false);
+  assert.equal(evaluateHeadCiResult(null).ok, false);
+  const running = { status: 'in_progress', conclusion: '', url: 'https://example.test/run/1' };
+  const r = evaluateHeadCiResult(running);
+  assert.equal(r.ok, false);
+  assert.equal(r.known, true);
+  assert.match(r.reason, /仍在运行/);
+  assert.equal(evaluateHeadCiResult({ status: 'completed', conclusion: 'success' }).ok, true);
+  const failed = evaluateHeadCiResult({ status: 'completed', conclusion: 'failure', url: 'https://example.test/run/2' });
+  assert.equal(failed.ok, false);
+  assert.equal(failed.known, true);
+  assert.match(failed.reason, /failure/);
+  assert.equal(evaluateHeadCiResult({ status: 'completed', conclusion: '' }).ok, false);
 });

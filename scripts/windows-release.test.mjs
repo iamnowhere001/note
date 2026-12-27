@@ -34,7 +34,7 @@ function fixture() {
         version: V,
         notes: '已有更新说明',
         pub_date: '2026-12-25T14:59:39Z',
-        platforms: { 'darwin-aarch64': { signature: 'mac-sig', url: 'https://example.com/Note.app.tar.gz' } },
+        platforms: { 'darwin-aarch64': { signature: 'mac-sig', url: `https://github.com/iamnowhere001/note/releases/download/v${V}/Note.app.tar.gz` } },
       },
       null,
       2,
@@ -76,7 +76,7 @@ test('prepare → merge → publish 计划：本地模拟 Windows 产物整理�
     const merged = JSON.parse(readFileSync(mergedPath, 'utf8'));
     assert.equal(merged.notes, '已有更新说明');
     assert.equal(merged.pub_date, '2026-12-25T14:59:39Z');
-    assert.deepEqual(merged.platforms['darwin-aarch64'], { signature: 'mac-sig', url: 'https://example.com/Note.app.tar.gz' });
+    assert.deepEqual(merged.platforms['darwin-aarch64'], { signature: 'mac-sig', url: `https://github.com/iamnowhere001/note/releases/download/v${V}/Note.app.tar.gz` });
     assert.equal(merged.platforms['windows-x86_64'].signature, 'sig-content');
 
     const publish = run(['publish', '--dry-run', '--bundle-dir', f.bundle, '--version', V]);
@@ -207,7 +207,7 @@ test('publish 在 CI 无本地 latest.json 时：下载已有清单合并并最�
     assert.equal(uploaded.version, V);
     assert.equal(uploaded.notes, '已有更新说明');
     assert.equal(uploaded.pub_date, '2026-12-25T14:59:39Z');
-    assert.deepEqual(uploaded.platforms['darwin-aarch64'], { signature: 'mac-sig', url: 'https://example.com/Note.app.tar.gz' });
+    assert.deepEqual(uploaded.platforms['darwin-aarch64'], { signature: 'mac-sig', url: `https://github.com/iamnowhere001/note/releases/download/v${V}/Note.app.tar.gz` });
     assert.deepEqual(uploaded.platforms['windows-x86_64'], {
       signature: 'sig-content',
       url: `https://github.com/iamnowhere001/note/releases/download/v${V}/Note_${V}_x64-setup.exe`,
