@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   GH_KEYCHAIN_SERVICES,
   archiveChangelog,
@@ -229,6 +230,20 @@ test('updateReadmeDownload 支持当前紧凑版 README（首屏下载链接 + �
   assert.match(next, /完整变更见 \[`CHANGELOG\.md`\]\(CHANGELOG\.md\)。/);
   assert.match(next, /## 自部署与多设备同步（BYOC）/);
   assert.match(next, /### 在线体验（Web 版）/);
+});
+
+test('当前 README 的下载入口可被发版脚本重写且保留官网入口与正文', () => {
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  const next = updateReadmeDownload(readme, '9.9.9');
+  assert.match(next, /^### 下载安装（macOS \/ Windows · v9\.9\.9）$/m);
+  assert.match(next, /releases\/tag\/v9\.9\.9"><strong>下载桌面端 v9\.9\.9<\/strong><\/a>/);
+  assert.match(next, /`Note_9\.9\.9_aarch64\.dmg`/);
+  assert.match(next, /`Note_9\.9\.9_x64-setup\.exe`/);
+  assert.ok(!next.includes('v0.2.1'));
+  assert.ok(!next.includes('Note_0.2.1'));
+  assert.match(next, /note-site-13x\.pages\.dev/);
+  assert.match(next, /## 一张纸的五个时刻/);
+  assert.match(next, /## 开始使用\n\n### 官网/);
 });
 
 test('releaseAssetPaths 列出 GitHub Release 需要的五个产物', () => {

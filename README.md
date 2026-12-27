@@ -5,32 +5,87 @@
 <h1 align="center">note.</h1>
 
 <p align="center">
+  <strong>一张安静的纸，装得下你所有的想法。</strong><br>
   本地优先、单账号、BYOC（自带云账号）的卡片笔记与知识库。<br>
   数据先写在本机，离线也能完整记录、搜索与回顾；需要多设备时，部署到你自己的 Cloudflare 免费账号。
 </p>
 
 <p align="center">
-  <a href="https://note.quiet-b42a0e04.workers.dev"><strong>在线体验（免安装）</strong></a>
+  <a href="https://note-site-13x.pages.dev/"><strong>打开官网</strong></a>
   &nbsp;·&nbsp;
+  <a href="https://note.quiet-b42a0e04.workers.dev">在线打开 note</a><br>
   <a href="https://github.com/iamnowhere001/note/releases/tag/v0.2.1"><strong>下载桌面端 v0.2.1</strong></a>
-  &nbsp;·&nbsp;
-  <a href="docs/deploy.md"><strong>部署到你自己的 Cloudflare</strong></a>
 </p>
 
-> 一间安静的纸本工作室：温润的纸、克制的墨、点睛的金。
-> 没有红点、没有运营弹窗、没有签到与排行——打开就是一页等你落笔的纸。
+<p align="center">
+  <sub>macOS · Windows · Web&nbsp;｜&nbsp;无需注册</sub>
+</p>
 
-## 能做的事
+> **不是第二大脑。是一张你愿意每天回来的书桌。**
+>
+> 没有红点、没有签到、没有排行榜——打开，就是一页等你落笔的纸。
 
-- **记** —— 打开就是输入框，`⌘Enter` 记下。支持轻标记（加粗、列表、`@` 提及某张卡片）、`#标签`、文末最多 9 张图；桌面端（macOS 菜单栏 / Windows 托盘）用 `⌘⇧Space`（Windows 为 `Ctrl+Shift+Space`）唤出快捷小窗，不打断手头的事。
-- **找** —— 本机全文搜索，中文一两个字也能搜到，支持拼音与首字母；`#标签`、`has:`、`is:`、`after:` 等筛选，多级标签树、主题视图与卡片联想。
-- **看** —— 每日回顾、每周回顾（一页周记）、随机漫步（循迹 / 随缘）、认知地图、学习 · 九讲、热力图与统计、那年今日、时间胶囊。全部在本机计算，可一键关闭。
-- **写** —— 知识库与 Markdown 文档：所见即所得与源码双模式、斜杠命令与查找替换、批量导入 Markdown、专注 / 打字机 / 段落聚焦、本机版本历史；文档里可以引用卡片，文档之间可以互链。
-- **同步** —— 不注册 note 账号，部署到你自己的 Cloudflare 免费账号（Worker + D1，不需要 R2、不绑信用卡）。显式 CAS + 冲突副本，任何编辑都不会被静默覆盖；Web 端用 sqlite-wasm + OPFS，桌面端（Tauri）用本机 SQLite，按服务器地址分库、可切回本地模式。
-- **智能（可选）** —— 默认只在本机做确定性计算，不联网、不下载模型；在「设置 › 智能」里显式配置 OpenAI 兼容模型后，才可在漫步、认知地图、相关笔记与回顾里按需批注：只发送当前卡片附近的最少片段，结果只缓存本机，服务端不托管模型、不落库。
-- **带走** —— 导出 JSON / ZIP（Markdown + 图片 + manifest），导入 JSON / ZIP 或 flomo，随时还原备份。数据始终在你手里。
+## 一张纸的五个时刻
+
+记 → 找 → 看 → 写 → 守。不是五组并列的功能，而是一条完整的回路；下面截图均来自真实应用与固定演示数据。
+
+### 01 记 · 打开就是一张纸
+
+<p align="center">
+  <a href="https://note-site-13x.pages.dev/#chapter-capture">
+    <img src="docs/design/readme/hero.webp" width="560" alt="note 首页：顶部输入台与今天写下的三张卡片">
+  </a>
+</p>
+
+不用先选分类，也不用等网络。打开就能写，`⌘Enter` 记下；桌面端按 `⌘⇧Space`（Windows 为 `Ctrl+Shift+Space`）从任何地方唤出快捷小窗。离线照写，联网后同步在后台追。
+
+### 02 找 · 想得起来，才算真的记下
+
+<p align="center">
+  <a href="https://note-site-13x.pages.dev/#chapter-find">
+    <img src="docs/design/readme/search.webp" width="560" alt="note 搜索浮层：搜索「卡片」命中三条笔记并高亮关键词">
+  </a>
+</p>
+
+中文一两个字也能搜到，支持拼音与首字母。`#标签`、`has:`、`is:`、`after:` 这些条件，像问自己一个问题那样找旧想法；多级标签树、主题视图与卡片联想，让旧卡片重新被看见。
+
+### 03 看 · 记过的东西，会回来找你
+
+<p align="center">
+  <a href="https://note-site-13x.pages.dev/#chapter-look">
+    <img src="docs/design/readme/map.webp" width="560" alt="note 认知地图：墨色等高线地形上亮起读书、产品、投资、生活等认知高地">
+  </a>
+</p>
+
+每日回顾、每周回顾、随机漫步、认知地图、思维工具与统计，把散落的卡片连成一条回来的路。全部在本机计算，可一键关闭；那年今日与时间胶囊也在。
+
+### 04 写 · 从一张卡片，写成一篇文章
+
+<p align="center">
+  <a href="https://note-site-13x.pages.dev/#chapter-write">
+    <img src="docs/design/readme/doc.webp" width="560" alt="note 知识库文档页：左侧目录与《把想法写成一页纸》正文里的卡片引用">
+  </a>
+</p>
+
+知识库与 Markdown 文档，所见即所得与源码双模式。文档能引用卡片，卡片能提到文档，共用同一套搜索、同步与备份；支持斜杠命令、专注 / 打字机模式、本机版本历史与批量导入 Markdown。
+
+### 05 守 · 你的数据，走你自己的路
+
+```text
+这台设备  →  本机 SQLite / OPFS  ⇢ 可选同步 ⇢  你的 Cloudflare Worker + D1  →  另一台设备
+```
+
+先写进本机；要多设备，就部署到你自己的 Cloudflare 免费账号（Worker + D1，不需要 R2，不绑信用卡）。没有 note 账号，没有一台替你保管笔记的服务器。冲突保留双方副本，随时可导出 JSON / ZIP（Markdown + 图片 + manifest），也能导入 flomo 备份。
+
+**AI 是可选件，不是发动机。** 默认关闭；在「设置 › 智能」里显式配置 OpenAI 兼容模型后才工作，只发送当前卡片附近的最少片段，结果只缓存本机，服务端零 AI。
 
 ## 开始使用
+
+### 官网
+
+**入口：[note-site-13x.pages.dev](https://note-site-13x.pages.dev/)**
+
+官方介绍、五个时刻的完整演示、下载与常见问题都在这张页面上；官网本身不加载第三方脚本，不设 Cookie，也不收集阅读行为。
 
 ### 在线体验（Web 版）
 
@@ -80,17 +135,18 @@ pnpm recovery:owner     # 忘记密码：清空凭据并撤销全部会话，再
 
 ```bash
 pnpm install
-pnpm dev             # 一条命令同时起 Web（Vite :5173）与本地 Worker（wrangler :8787）
-pnpm dev:web         # 只起 Web 客户端（Vite :5173，代理 /api → 127.0.0.1:8787）
-pnpm dev:worker      # 只起本地 Worker（wrangler dev，D1 本地模拟）
-pnpm desktop:dev     # 桌面端（Tauri）
-pnpm verify          # 提交前质量门：守卫 + 自部署脚本单测 + 类型检查/单测 + 覆盖率 + 同步集成 + 本地库契约 + 构建 + 预算 + 文档事实
-pnpm verify:full     # 合入/发版前全量门：verify + Playwright E2E（含 axe / 视觉）
+pnpm dev                       # 同时起 Web（Vite :5173）与本地 Worker（wrangler :8787）
+pnpm dev:web                   # 只起 Web 客户端（Vite :5173，代理 /api → 127.0.0.1:8787）
+pnpm dev:worker                # 只起本地 Worker（wrangler dev，D1 本地模拟）
+pnpm desktop:dev               # 桌面端（Tauri）
+pnpm --filter @note/site dev   # 官网本地预览（Astro，:4321）
+pnpm verify                    # 提交前质量门：守卫 + 全部测试 + 覆盖率 + 构建 + 预算 + 文档事实
+pnpm verify:full               # 合入/发版前全量门：verify + Playwright E2E（含 axe / 视觉）
 ```
 
-开发时请打开 **http://localhost:5173**（源码改动经 Vite 热更新/自动刷新；同一浏览器只保留一个 5173 标签页，多开时非主标签页会停在「另一个标签页正在使用本地数据…」）。**http://localhost:8787** 由 wrangler 托管上一次 `pnpm build` 产出的 `apps/web/dist`，只用于联调 API / 自部署流程，源码改动要重新构建后才会出现在那里。
+开发时请打开 <strong>http://localhost:5173</strong>（源码改动经 Vite 热更新/自动刷新；同一浏览器只保留一个 5173 标签页，多开时非主标签页会停在「另一个标签页正在使用本地数据…」）。<strong>http://localhost:8787</strong> 由 wrangler 托管上一次 `pnpm build` 产出的 `apps/web/dist`，只用于联调 API / 自部署流程，源码改动要重新构建后才会出现在那里。
 
-不连接服务器也能使用：Web 端用 sqlite-wasm + OPFS 持久化（不支持 OPFS 时回退 localStorage 并明确提示），桌面端用本机 SQLite；顶栏显示「仅本机」。
+不连接服务器也能使用：Web 端用 sqlite-wasm + OPFS 持久化（不支持 OPFS 时回退 localStorage 并明确提示），桌面端用本机 SQLite；顶栏显示「仅本机」。官网是独立静态站（`apps/site`，Astro，零运行时依赖）。
 
 ## 常见命令
 
@@ -103,6 +159,7 @@ pnpm verify:full     # 合入/发版前全量门：verify + Playwright E2E（含
 | 跑端到端测试 | `pnpm test:e2e` | Playwright 关键路径 / 无障碍 / 视觉快照 / 基准 |
 | 发版 | `pnpm release <版本>` | 版本号 / CHANGELOG / verify / deploy / commit / tag / 桌面构建 / GitHub Release（`--dry-run` 预览，见 [`docs/release.md`](docs/release.md)） |
 | 构建桌面安装包 | `pnpm desktop:release` | macOS release `.app` + `.dmg` + `SHA256SUMS.txt` + `latest.json`（`--publish` 同时发 GitHub Release） |
+| 官网预览 / 构建 | `pnpm --filter @note/site dev` · `pnpm --filter @note/site build` | Astro 静态站，构建时执行预算 / 链接 / CSP 自检 |
 | 刷新自部署包 | `pnpm selfhost:bundle` | 重新生成 `deploy/` 独立部署包 |
 | 任务卡收尾 | `pnpm close-card <卡ID>` | 尾注 + 索引状态 + CHANGELOG Unreleased |
 | 截图核对 | `pnpm screenshot [场景…]` | headless Chromium 截图到 `.screenshots/latest/`（浅色 / 深色 / 移动三份，`--out` 可改目录） |
@@ -111,16 +168,7 @@ pnpm verify:full     # 合入/发版前全量门：verify + Playwright E2E（含
 
 ## 项目状态
 
-| 里程碑 | 主题 | 状态 |
-|---|---|---|
-| M0–M4 | monorepo 骨架 · 本地优先 Web · 同步与云 · 回顾与统计 · 桌面快捷记录 · 设置弹窗与视觉精修 | ✅ 已完成 |
-| M5 | 可信赖与发布：BYOC 自部署、release dmg、E2E/axe/视觉/基准、跨浏览器与配额 | ✅ 本地可复现部分已完成 |
-| M6–M8 | 日常回路（PWA、搜索记忆与拼音、主题视图、每周回顾、冲突处理台、版本历史与那年今日）· 本地智能与开放（卡片联想、回顾节律、托盘回顾态、语音便签）· 时间胶囊 | ✅ 已完成 |
-| 工程整理 | Web 分层目录、样式模块化、文档信息架构、守卫与 CI | ✅ 已完成 |
-| M34–M39 | 同步设置页产品化 · 一次性配对链接 · `/setup` 单页初始化 · 协议 v3 · 维护 Cron · 服务端 PBKDF2 | ✅ 已完成（真实账号 CPU 待复核） |
-| M40–M64 | 学习 · 九讲 · 随机漫步双步法 · 一页周记 · 认知地图 · 大模型批注与相关笔记对读 · 回收站彻底删除 · 回看回路 · 同步去技术化与体验收敛 | ✅ 已完成 |
-| M65–M75 | 知识库文档：数据与同步 · 阅读渲染 · 粘贴与复制 · 编辑器与写作模式 · 本机历史 · 文档树与图标 · 批量导入 Markdown · 细节打磨 | 🚚 已在 `main`，随下个版本发布 |
-| M69 | 记录统计页体验重构（纸面叙事、年 → 月下钻） | 🚧 进行中 |
+当前已落地：Web、macOS / Windows 桌面端、BYOC 自部署同步（协议 v3）、知识库文档、可选 AI 能力、思维工具、回看闭环与 [note. 官网](https://note-site-13x.pages.dev/)。
 
 仍待真实环境验证（不影响本地使用）：
 
@@ -128,11 +176,12 @@ pnpm verify:full     # 合入/发版前全量门：verify + Playwright E2E（含
 - Apple 签名 / 公证（待拍板，见 [`docs/release.md`](docs/release.md)）；macOS 应用内更新已接入（启动自动检查 → 应用内下载校验 → 重启即更新，见 [ADR-0019](docs/adr/0019-macos-in-app-update.md)）；
 - Firefox / 真实 Safari 17 的 OPFS 与移动端触屏真机复核。
 
-路线与待办优先级见 [`docs/ROADMAP.md`](docs/ROADMAP.md)，任务卡状态见 [`docs/tasks/README.md`](docs/tasks/README.md)。设计主张与视觉规范见 [`docs/design/visual-system.md`](docs/design/visual-system.md)。
+路线与待办优先级见 [`docs/ROADMAP.md`](docs/ROADMAP.md)，任务卡状态见 [`docs/tasks/README.md`](docs/tasks/README.md)，设计主张与视觉规范见 [`docs/design/visual-system.md`](docs/design/visual-system.md)。
 
 ## 文档
 
 - **第一次读仓库**：架构总览与代码地图 → [`docs/architecture/overview.md`](docs/architecture/overview.md)
+- **官网**：设计方案与页面结构 → [`docs/design/official-site.md`](docs/design/official-site.md)（源码在 `apps/site`）
 - **命令总表**：全部脚本与守卫 → [`docs/commands.md`](docs/commands.md)
 - **部署与发布**：部署到自己的 Cloudflare → [`docs/deploy.md`](docs/deploy.md) · Agent 部署/升级 → [`docs/AGENT-INSTALL.md`](docs/AGENT-INSTALL.md)、[`docs/AGENT-UPGRADE.md`](docs/AGENT-UPGRADE.md) · 发布与签名 → [`docs/release.md`](docs/release.md)
 - **产品与技术主规格**：主文档 → [`docs/spec/Note-产品与技术方案-v3.0.md`](docs/spec/Note-产品与技术方案-v3.0.md)（查章节先看 [`docs/spec-index.md`](docs/spec-index.md)）
@@ -141,4 +190,4 @@ pnpm verify:full     # 合入/发版前全量门：verify + Playwright E2E（含
 
 ## 许可
 
-开源（许可证待在首个公开版本前确定并补充 `LICENSE` 文件；在此之前请勿直接再分发）。
+源码公开；许可证待首个公开版本前确定并补充 `LICENSE` 文件，在此之前请勿直接再分发。
