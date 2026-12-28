@@ -2,12 +2,16 @@
  * 每周逻辑备份（v3.0 §7 / ADR-0004）：客户端把当前状态按实体去重导出为 JSONL，逐片 gzip（≤ 4MB）。
  * 备份格式只含当前快照（不重放 changes 历史）；恢复方向由 scripts/backup-restore.mjs 读取同一格式。
  */
-import type { NoteStore, SyncMeta } from '@note/sync';
+import type { DocsStore, NoteStore } from '@note/sync';
 import { sha256Hex } from './hash.ts';
+import { activeDocsAttachmentIds, collectDocsBundle } from './docs-bundle.ts';
+import { BACKUP_EVERY_MS, backupDateOf, shouldRunWeeklyBackup } from './backup-schedule.ts';
+import { buildDocBackupLines, docAttachmentOwners, type BackupDocLine, type BackupKbLine } from './backup-docs.ts';
+
+export { BACKUP_EVERY_MS, backupDateOf, shouldRunWeeklyBackup };
 
 export const BACKUP_VERSION = 1;
 export const MAX_PART_BYTES = 4 * 1024 * 1024;
-export const BACKUP_EVERY_MS = 7 * 24 * 60 * 60 * 1000;
 const TARGET_CHUNK_BYTES = 512 * 1024;
 
 export interface BackupAttachmentMeta {
@@ -17,6 +21,8 @@ export interface BackupAttachmentMeta {
   sha256: string;
   thumbSha256: string | null;
   noteId: string | null;
+  /** 文档附件归属（ADR-0061；旧备份缺省为 null） */
+  docId?: string | null;
 }
 
 export interface BackupMetaLine {
@@ -81,13 +87,17 @@ export type BackupLine =
   | BackupRevisionLine
   | BackupSettingLine
   | BackupAttachmentLine
-  | BackupChangeLine;
+  | BackupChangeLine
+  | BackupKbLine
+  | BackupDocLine;
 
 export interface BackupCounts {
   notes: number;
   words: number;
   attachments: number;
   lastSeq: number;
+  knowledgeBases: number;
+  docs: number;
 }
 
 export interface BackupManifest {
@@ -109,6 +119,8 @@ export interface ParsedBackup {
   settings: BackupSettingLine[];
   attachments: BackupAttachmentLine[];
   changes: BackupChangeLine[];
+  kbs: BackupKbLine[];
+  docs: BackupDocLine[];
 }
 
 export type AttachmentMetaResolver = (id: string) => Omit<BackupAttachmentMeta, 'id' | 'noteId'> | null;
@@ -123,33 +135,25 @@ async function gunzipBytes(bytes: Uint8Array): Promise<Uint8Array> {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-export function backupDateOf(now: number): string {
-  const d = new Date(now);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
-
-export function shouldRunWeeklyBackup(meta: SyncMeta, now: number): boolean {
-  if (meta.lastBackupAt === null) return true;
-  return now - meta.lastBackupAt >= BACKUP_EVERY_MS;
-}
-
 export function wordCountOf(content: string): number {
   return [...content.replace(/\s+/gu, '')].length;
 }
 
 /** 从本地 store 构建备份行（按实体最新快照去重，不重放历史） */
 export function buildBackupLines(
-  store: NoteStore,
+  store: NoteStore & Partial<Pick<DocsStore, 'listKbs' | 'listDocs'>>,
   opts: { exportedAt: string; attachmentMeta?: AttachmentMetaResolver },
 ): BackupLine[] {
   const notes = store.listNotes().sort((a, b) => a.id.localeCompare(b.id));
+  const bundle = collectDocsBundle(store);
+  const docLines = buildDocBackupLines(bundle);
   const setting = store.getSetting();
   const meta = store.getMeta();
   const lines: BackupLine[] = [{ type: 'meta', version: BACKUP_VERSION, exportedAt: opts.exportedAt, cursor: meta.cursor }];
 
   const attachmentNote = new Map<string, string>();
   for (const n of notes) for (const id of n.attachmentIds) if (!attachmentNote.has(id)) attachmentNote.set(id, n.id);
+  const attachmentDoc = docAttachmentOwners(bundle);
 
   for (const n of notes) {
     const rev = n.serverRev > 0 ? n.serverRev : 1;
@@ -181,7 +185,8 @@ export function buildBackupLines(
     }
   }
 
-  for (const [id, noteId] of attachmentNote) {
+  const attachmentIds = new Set<string>([...attachmentNote.keys(), ...activeDocsAttachmentIds(bundle)]);
+  for (const id of attachmentIds) {
     const info = opts.attachmentMeta?.(id) ?? null;
     lines.push({
       type: 'attachment',
@@ -190,9 +195,12 @@ export function buildBackupLines(
       bytes: info?.bytes ?? 0,
       sha256: info?.sha256 ?? '',
       thumbSha256: info?.thumbSha256 ?? null,
-      noteId,
+      noteId: attachmentNote.get(id) ?? null,
+      docId: attachmentDoc.get(id) ?? null,
     });
   }
+
+  for (const line of [...docLines.kbs, ...docLines.docs]) lines.push(line);
 
   if (setting) {
     lines.push({
@@ -233,11 +241,20 @@ export function buildBackupLines(
   return lines;
 }
 
-export function computeBackupCounts(parsed: Pick<ParsedBackup, 'notes' | 'attachments' | 'changes'>): BackupCounts {
+export function computeBackupCounts(
+  parsed: Pick<ParsedBackup, 'notes' | 'attachments' | 'changes' | 'kbs' | 'docs'>,
+): BackupCounts {
   let words = 0;
   for (const n of parsed.notes) if (n.deletedAt === null) words += wordCountOf(n.content);
   const lastSeq = parsed.changes.reduce((max, c) => Math.max(max, c.seq), 0);
-  return { notes: parsed.notes.length, words, attachments: parsed.attachments.length, lastSeq };
+  return {
+    notes: parsed.notes.length,
+    words,
+    attachments: parsed.attachments.length,
+    lastSeq,
+    knowledgeBases: parsed.kbs.length,
+    docs: parsed.docs.length,
+  };
 }
 
 function splitChunks(lines: string[]): string[][] {
@@ -277,7 +294,7 @@ async function emitParts(lines: string[], out: Uint8Array[]): Promise<void> {
 }
 
 export async function buildBackupParts(
-  store: NoteStore,
+  store: NoteStore & Partial<Pick<DocsStore, 'listKbs' | 'listDocs'>>,
   opts: { exportedAt?: string; attachmentMeta?: AttachmentMetaResolver } = {},
 ): Promise<{ parts: BackupPart[]; manifest: BackupManifest; lines: BackupLine[] }> {
   const exportedAt = opts.exportedAt ?? new Date().toISOString();
@@ -306,6 +323,8 @@ function parseLines(textLines: string[]): ParsedBackup {
   const settings: BackupSettingLine[] = [];
   const attachments: BackupAttachmentLine[] = [];
   const changes: BackupChangeLine[] = [];
+  const kbs: BackupKbLine[] = [];
+  const docs: BackupDocLine[] = [];
   for (const raw of textLines) {
     if (raw.trim().length === 0) continue;
     const line = JSON.parse(raw) as BackupLine;
@@ -315,10 +334,12 @@ function parseLines(textLines: string[]): ParsedBackup {
     else if (line.type === 'setting') settings.push(line);
     else if (line.type === 'attachment') attachments.push(line);
     else if (line.type === 'change') changes.push(line);
+    else if (line.type === 'kb') kbs.push(line);
+    else if (line.type === 'doc') docs.push(line);
   }
   if (!meta) throw new Error('备份缺少 meta 行');
   if (meta.version !== BACKUP_VERSION) throw new Error(`不支持的备份版本：${meta.version}`);
-  return { meta, notes, revisions, settings, attachments, changes };
+  return { meta, notes, revisions, settings, attachments, changes, kbs, docs };
 }
 
 /** 解压并校验分片；manifest 可选，提供时核对每片哈希与字节数 */
@@ -345,8 +366,11 @@ export async function parseBackupParts(parts: Uint8Array[], manifest?: BackupMan
 export function verifyBackupCounts(parsed: ParsedBackup, manifest: BackupManifest): { ok: boolean; counts: BackupCounts; mismatches: string[] } {
   const counts = computeBackupCounts(parsed);
   const mismatches: string[] = [];
-  for (const key of ['notes', 'words', 'attachments', 'lastSeq'] as const) {
-    if (counts[key] !== manifest.counts[key]) mismatches.push(`${key}: 实际 ${counts[key]} ≠ manifest ${manifest.counts[key]}`);
+  for (const key of ['notes', 'words', 'attachments', 'lastSeq', 'knowledgeBases', 'docs'] as const) {
+    const declared = manifest.counts[key];
+    // 旧备份（ADR-0061 之前）没有文档计数字段：缺省不判失败
+    if (declared === undefined) continue;
+    if (counts[key] !== declared) mismatches.push(`${key}: 实际 ${counts[key]} ≠ manifest ${declared}`);
   }
   return { ok: mismatches.length === 0, counts, mismatches };
 }

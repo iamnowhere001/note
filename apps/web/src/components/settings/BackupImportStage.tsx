@@ -7,6 +7,7 @@ import {
   backupAttachmentsChip,
   backupCardImagesLabel,
   backupCharsChip,
+  backupDocsChip,
   backupExportedAtLabel,
   backupFileMeta,
   backupIntegrityLabel,
@@ -99,6 +100,11 @@ export function BackupImportStage({
         {inspection.tags > 0 && (
           <span role="listitem" className="settings-pack-chip tabular">
             {backupTagsChip(inspection.tags)}
+          </span>
+        )}
+        {(inspection.knowledgeBases > 0 || inspection.docs > 0) && (
+          <span role="listitem" className="settings-pack-chip tabular">
+            {backupDocsChip(inspection.knowledgeBases, inspection.docs)}
           </span>
         )}
         <span role="listitem" className="settings-pack-chip tabular">

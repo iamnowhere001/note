@@ -223,7 +223,8 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
       try {
         const now = Date.now();
         const { backupFileName, exportZip } = await import('../domain/transfer/export.ts');
-        const bytes = await exportZip(d.store.exportSnapshot(), now);
+        const { collectDocsBundle } = await import('../domain/transfer/docs-bundle.ts');
+        const bytes = await exportZip(d.store.exportSnapshot(), now, collectDocsBundle(d.store));
         const filename = backupFileName(now, 'zip');
         if (isTauri()) {
           const path = await tauriInvoke<string>('save_backup', { filename, bytes: Array.from(bytes) });

@@ -86,6 +86,10 @@ export function backupNotesChip(active: number, trashed: number): string {
   return trashed > 0 ? `笔记 ${active} 条 · 回收站 ${trashed} 条` : `笔记 ${active} 条`;
 }
 
+export function backupDocsChip(knowledgeBases: number, docs: number): string {
+  return `知识库 ${Math.max(0, knowledgeBases)} 个 · 文档 ${Math.max(0, docs)} 篇`;
+}
+
 export function backupCharsChip(chars: number): string {
   return `正文 ${Math.max(0, Math.round(chars)).toLocaleString('zh-CN')} 字`;
 }

@@ -161,15 +161,16 @@ export const SETTINGS_COPY = {
   reviewAgeDesc: '只挑选写于这么多天前的笔记。',
   dataBackupGroup: '备份与迁移',
   dataExportTitle: '导出全部数据',
-  dataExportDesc: '打包为 ZIP（notes.json、按月 Markdown、附件与校验和），在本机离线完成。',
+  dataExportDesc: '打包为 ZIP（notes.json、知识库与文档、按月 Markdown、附件与校验和），在本机离线完成。',
   dataExportButton: '导出 ZIP',
   dataExporting: '正在打包…',
   dataExportFailed: '导出失败，请稍后重试。',
   dataPackLabel: '导出包包含',
   dataPackJson: 'notes.json',
   dataPackMarkdown: '按月 Markdown',
+  dataPackDocs: '知识库与文档',
   dataPackManifest: 'manifest.json 校验和',
-  dataBackupFootnote: '备份文件只包含你的笔记与附件，不包含账号密码；请保存在自己信任的位置。自动云端备份见「同步 › 云端备份」。',
+  dataBackupFootnote: '备份文件包含你的笔记、知识库文档与图片，不包含账号密码；请保存在自己信任的位置。自动云端备份见「同步 › 云端备份」。',
   dataImportTitle: '导入备份',
   dataImportDesc: '支持 JSON / ZIP；选择后先预览内容与校验结果，再选择覆盖恢复或合并导入。',
   dataImportButton: '选择文件',
@@ -201,9 +202,9 @@ export const SETTINGS_COPY = {
   storageCacheFailed: '清理图片缓存失败，请稍后重试。',
   dataLocalTitle: '本地数据',
   dataClearLocalDesc: '清空这台设备上的本地数据；云端数据不受影响，重新同步会重新拉取。',
-  dataClearLocalDescLocal: '清空全部笔记与附件；这台设备是唯一副本，清空后无法恢复，建议先导出备份。',
+  dataClearLocalDescLocal: '清空全部笔记、知识库文档与附件；这台设备是唯一副本，清空后无法恢复，建议先导出备份。',
   dataClearConfirmCloud: '确认清空这台设备上的本地数据？云端数据不受影响，重新同步会重新拉取。',
-  dataClearConfirmLocal: '确认清空全部笔记与附件？这台设备没有云端副本，清空后无法恢复。',
+  dataClearConfirmLocal: '确认清空全部笔记、知识库文档与附件？这台设备没有云端副本，清空后无法恢复。',
   dataClearBackupFirst: '先导出备份',
   dataClearConfirmButton: '确认清空',
   dataClearing: '正在清空…',
@@ -322,7 +323,13 @@ export function dataExportedFile(filename: string): string {
   return `已导出 ${filename}`;
 }
 
-export function dataImportedLabel(count: number): string {
+export function dataImportedLabel(
+  count: number,
+  docs?: { knowledgeBases: number; documents: number } | null,
+): string {
+  if (docs && (docs.knowledgeBases > 0 || docs.documents > 0)) {
+    return `已导入 ${count} 条笔记、${docs.knowledgeBases} 个知识库与 ${docs.documents} 篇文档。`;
+  }
   return `已导入 ${count} 条笔记。`;
 }
 

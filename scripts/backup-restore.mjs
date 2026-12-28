@@ -93,6 +93,8 @@ function parseBackup(loaded) {
   const settings = [];
   const attachments = [];
   const changes = [];
+  const kbs = [];
+  const docs = [];
   for (const part of loaded.parts) {
     const text = gunzipSync(part.data).toString('utf8');
     for (const line of text.split('\n')) {
@@ -104,22 +106,31 @@ function parseBackup(loaded) {
       else if (row.type === 'setting') settings.push(row);
       else if (row.type === 'attachment') attachments.push(row);
       else if (row.type === 'change') changes.push(row);
+      else if (row.type === 'kb') kbs.push(row);
+      else if (row.type === 'doc') docs.push(row);
     }
   }
   if (meta.version !== 1) throw new Error(`不支持的备份版本：${meta.version}`);
-  return { meta, notes, revisions, settings, attachments, changes };
+  return { meta, notes, revisions, settings, attachments, changes, kbs, docs };
 }
 
 function computeCounts(parsed) {
   let words = 0;
   for (const n of parsed.notes) if (n.deletedAt === null) words += wordCountOf(n.content);
   const lastSeq = parsed.changes.reduce((m, c) => Math.max(m, c.seq), 0);
-  return { notes: parsed.notes.length, words, attachments: parsed.attachments.length, lastSeq };
+  return {
+    notes: parsed.notes.length,
+    words,
+    attachments: parsed.attachments.length,
+    lastSeq,
+    knowledgeBases: parsed.kbs.length,
+    docs: parsed.docs.length,
+  };
 }
 
 function verifyCounts(counts, manifest) {
   const mismatches = [];
-  for (const key of ['notes', 'words', 'attachments', 'lastSeq']) {
+  for (const key of ['notes', 'words', 'attachments', 'lastSeq', 'knowledgeBases', 'docs']) {
     const declared = manifest.counts?.[key];
     if (declared !== undefined && declared !== counts[key]) {
       mismatches.push(`${key}: 实际 ${counts[key]} ≠ manifest ${declared}`);
@@ -173,11 +184,51 @@ function buildRestoreSql(parsed) {
       `INSERT OR REPLACE INTO settings (id, value_json, rev, updated_at) VALUES (1, ${sqlValue(JSON.stringify(s.value))}, ${sqlValue(s.rev)}, ${sqlValue(s.updatedAt)});`,
     );
   }
+  for (const kb of parsed.kbs) {
+    lines.push(
+      `INSERT OR REPLACE INTO knowledge_bases (id, title, description, icon, sort_order, pinned, created_at, updated_at, deleted_at, rev, last_device_id) VALUES (${[
+        sqlValue(kb.id),
+        sqlValue(kb.title),
+        sqlValue(kb.description ?? ''),
+        sqlValue(kb.icon ?? null),
+        sqlValue(kb.sortOrder ?? 0),
+        kb.pinned ? 1 : 0,
+        sqlValue(kb.createdAt),
+        sqlValue(kb.updatedAt),
+        sqlValue(kb.deletedAt),
+        sqlValue(kb.rev ?? 1),
+        sqlValue('restore'),
+      ].join(', ')});`,
+    );
+  }
+  for (const d of parsed.docs) {
+    lines.push(
+      `INSERT OR REPLACE INTO docs (id, kb_id, parent_id, title, content, icon, attachments_json, sort_order, pinned, created_at, client_created_at, updated_at, deleted_at, conflict_of, rev, last_device_id) VALUES (${[
+        sqlValue(d.id),
+        sqlValue(d.kbId),
+        sqlValue(d.parentId),
+        sqlValue(d.title ?? ''),
+        sqlValue(d.content ?? ''),
+        sqlValue(d.icon ?? null),
+        sqlValue(JSON.stringify(d.attachmentIds ?? [])),
+        sqlValue(d.sortOrder ?? 0),
+        d.pinned ? 1 : 0,
+        sqlValue(d.createdAt),
+        sqlValue(d.clientCreatedAt ?? d.createdAt),
+        sqlValue(d.updatedAt),
+        sqlValue(d.deletedAt),
+        sqlValue(d.conflictOf ?? null),
+        sqlValue(d.rev ?? 1),
+        sqlValue('restore'),
+      ].join(', ')});`,
+    );
+  }
   for (const a of parsed.attachments) {
     lines.push(
-      `INSERT OR REPLACE INTO attachments (id, note_id, mime, bytes, sha256, thumb_sha256, created_at, detached_at) VALUES (${[
+      `INSERT OR REPLACE INTO attachments (id, note_id, doc_id, mime, bytes, sha256, thumb_sha256, created_at, detached_at) VALUES (${[
         sqlValue(a.id),
         sqlValue(a.noteId),
+        sqlValue(a.docId ?? null),
         sqlValue(a.mime),
         sqlValue(a.bytes),
         sqlValue(a.sha256),

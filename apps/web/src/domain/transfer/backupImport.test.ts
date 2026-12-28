@@ -1,6 +1,6 @@
 import { deflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_META, type LocalNote } from '@note/sync';
+import { DEFAULT_META, InMemoryStore, type LocalNote } from '@note/sync';
 import {
   importBackupIntoStore,
   inspectBackup,
@@ -286,7 +286,7 @@ describe('备份导入：覆盖 / 合并与图片恢复', () => {
       engine: fakeEngine(created),
       saver,
     });
-    expect(res).toEqual({ mode: 'replace', notes: 2, restoredImages: 1, missingImages: 1, skipped: 0 });
+    expect(res).toEqual({ mode: 'replace', notes: 2, restoredImages: 1, missingImages: 1, skipped: 0, knowledgeBases: 0, documents: 0 });
     expect(store.listNotes().map((n) => n.id).sort()).toEqual(['a', 'b']);
     expect(created).toHaveLength(0);
     expect(puts).toEqual([
@@ -326,7 +326,7 @@ describe('备份导入：覆盖 / 合并与图片恢复', () => {
       engine: fakeEngine(created),
       saver,
     });
-    expect(res).toEqual({ mode: 'merge', notes: 1, restoredImages: 1, missingImages: 0, skipped: 2 });
+    expect(res).toEqual({ mode: 'merge', notes: 1, restoredImages: 1, missingImages: 0, skipped: 2, knowledgeBases: 0, documents: 0 });
     expect(store.listNotes().map((n) => n.id).sort()).toEqual(['a', 'dup']);
     expect(created).toEqual([
       {
@@ -349,5 +349,103 @@ describe('备份导入：覆盖 / 合并与图片恢复', () => {
     expect(parseBackupJson(raw).notes['cap']?.unlockAt).toBe(capsule.unlockAt);
     const legacy = JSON.stringify({ v: 1, notes: { a: { id: 'a', content: '旧笔记', createdAt: 1 } }, pending: {}, setting: null, meta: {} });
     expect(parseBackupJson(legacy).notes['a']?.unlockAt).toBeUndefined();
+  });
+});
+
+describe('备份导入：知识库与文档段（ADR-0061）', () => {
+  const kbJson = JSON.stringify({
+    knowledgeBases: [
+      { id: 'kb1', title: '研发', description: '', icon: '📘', sortOrder: 0, pinned: false, createdAt: 100, updatedAt: 100, deletedAt: null, serverRev: 4, dirty: false, localEditSeq: 3, neverSynced: false },
+      { id: 'kb2', title: '产品', description: '', icon: null, sortOrder: 1, pinned: false, createdAt: 200, updatedAt: 200, deletedAt: null, serverRev: 1, dirty: false, localEditSeq: 0, neverSynced: false },
+    ],
+  });
+  const docsJson = JSON.stringify({
+    docs: [
+      { id: 'd1', kbId: 'kb1', parentId: null, title: '总览', content: '正文', icon: null, sortOrder: 0, pinned: false, createdAt: 300, clientCreatedAt: 300, updatedAt: 350, deletedAt: null, conflictOf: null, attachmentIds: ['doc-img'], serverRev: 5, dirty: false, localEditSeq: 2, neverSynced: false },
+      { id: 'd2', kbId: 'kb1', parentId: 'd1', title: '子文档', content: '子正文', icon: null, sortOrder: 1, pinned: false, createdAt: 400, clientCreatedAt: 400, updatedAt: 450, deletedAt: null, conflictOf: null, attachmentIds: [], serverRev: 2, dirty: false, localEditSeq: 0, neverSynced: false },
+    ],
+  });
+
+  function makeDocsZip(notes: LocalNote[]): Uint8Array {
+    return makeZip([
+      { path: 'notes.json', text: notesJsonText(notes) },
+      { path: 'knowledge-bases.json', text: kbJson },
+      { path: 'docs.json', text: docsJson },
+      { path: 'attachments/doc-img', bytes: PNG_BYTES },
+    ]);
+  }
+
+  it('预览统计知识库 / 文档数，旧包（无文档段）为 0', async () => {
+    const zip = makeDocsZip([note('a')]);
+    const inspection = await inspectBackup(zip);
+    expect(inspection.knowledgeBases).toBe(2);
+    expect(inspection.docs).toBe(2);
+    expect(inspection.attachments).toEqual({ referenced: 1, bundled: 1, missing: 0 });
+    const legacy = await inspectBackup(notesJsonText([note('a')]));
+    expect(legacy.knowledgeBases).toBe(0);
+    expect(legacy.docs).toBe(0);
+  });
+
+  function makeDocsStore() {
+    const inner = new InMemoryStore();
+    return {
+      importSnapshot: (snap: StoreSnapshot) => {
+        for (const n of Object.values(snap.notes)) inner.putNote(n);
+        return { notes: Object.keys(snap.notes).length };
+      },
+      listNotes: () => inner.listNotes(),
+      listKbs: () => inner.listKbs(),
+      listDocs: () => inner.listDocs(),
+      resetDocsData: () => inner.resetDocsData(),
+      putKb: (kb: Parameters<InMemoryStore['putKb']>[0]) => inner.putKb(kb),
+      putDoc: (doc: Parameters<InMemoryStore['putDoc']>[0]) => inner.putDoc(doc),
+      getKb: (id: string) => inner.getKb(id),
+      getDoc: (id: string) => inner.getDoc(id),
+    };
+  }
+
+  it('覆盖导入：清空旧文档并还原树与文档附件，标记为待同步新实体', async () => {
+    const store = makeDocsStore();
+    store.putKb({ id: 'old-kb', title: '旧库', description: '', icon: null, sortOrder: 0, pinned: false, createdAt: 1, updatedAt: 1, deletedAt: null, serverRev: 1, dirty: false, localEditSeq: 0, neverSynced: false });
+    store.putDoc({ id: 'old-d', kbId: 'old-kb', parentId: null, title: '旧文档', content: '', icon: null, sortOrder: 0, pinned: false, createdAt: 1, clientCreatedAt: 1, updatedAt: 1, deletedAt: null, conflictOf: null, attachmentIds: [], serverRev: 1, dirty: false, localEditSeq: 0, neverSynced: false });
+    const puts: string[] = [];
+    const saver: AttachmentSaver = {
+      putBlob: async (id) => {
+        puts.push(id);
+      },
+      getBlob: async () => null,
+    };
+    const res = await importBackupIntoStore({
+      data: makeDocsZip([note('a')]),
+      mode: 'replace',
+      store,
+      engine: { createNote: () => note('x') },
+      saver,
+    });
+    expect(res).toMatchObject({ mode: 'replace', notes: 1, knowledgeBases: 2, documents: 2, restoredImages: 1, missingImages: 0 });
+    expect(store.listKbs().map((k) => k.id).sort()).toEqual(['kb1', 'kb2']);
+    expect(store.listDocs().map((d) => d.id).sort()).toEqual(['d1', 'd2']);
+    const d1 = store.getDoc('d1')!;
+    expect(d1).toMatchObject({ serverRev: 0, dirty: true, neverSynced: true, localEditSeq: 0, parentId: null, attachmentIds: ['doc-img'] });
+    expect(store.getDoc('d2')!.parentId).toBe('d1');
+    expect(puts).toContain('doc-img');
+  });
+
+  it('合并导入：只补缺失知识库与文档，已存在的跳过且不改本地内容', async () => {
+    const store = makeDocsStore();
+    store.putKb({ id: 'kb1', title: '本机标题', description: '', icon: null, sortOrder: 0, pinned: false, createdAt: 1, updatedAt: 999, deletedAt: null, serverRev: 9, dirty: false, localEditSeq: 7, neverSynced: false });
+    const saver: AttachmentSaver = { putBlob: async () => {}, getBlob: async () => null };
+    const res = await importBackupIntoStore({
+      data: makeDocsZip([note('a', { attachmentIds: ['img-1'] })]),
+      mode: 'merge',
+      store,
+      engine: { createNote: () => note('x') },
+      saver,
+    });
+    expect(res).toMatchObject({ mode: 'merge', notes: 1, knowledgeBases: 1, documents: 2, restoredImages: 1 });
+    expect(store.getKb('kb1')!.title).toBe('本机标题');
+    expect(store.listKbs().map((k) => k.id).sort()).toEqual(['kb1', 'kb2']);
+    const d2 = store.getDoc('d2')!;
+    expect(d2.parentId).toBe('d1');
   });
 });

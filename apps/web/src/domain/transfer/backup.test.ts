@@ -62,6 +62,8 @@ describe('每周逻辑备份：JSONL + gzip 分片与恢复校验', () => {
       words: wordCountOf('第一条笔记 内容'),
       attachments: 1,
       lastSeq: 3,
+      knowledgeBases: 0,
+      docs: 0,
     });
     const parsed = await parseBackupParts(
       built.parts.map((p) => p.data),
@@ -99,5 +101,38 @@ describe('每周逻辑备份：JSONL + gzip 分片与恢复校验', () => {
     expect(shouldRunWeeklyBackup({ ...base, lastBackupAt: 1000 }, 1000 + BACKUP_EVERY_MS - 1)).toBe(false);
     expect(shouldRunWeeklyBackup({ ...base, lastBackupAt: 1000 }, 1000 + BACKUP_EVERY_MS)).toBe(true);
     expect(backupDateOf(new Date(2026, 11, 19, 10).getTime())).toBe('2026-12-19');
+  });
+});
+
+describe('每周逻辑备份：知识库与文档行（ADR-0061）', () => {
+  it('快照包含 kb / doc 行、文档附件归属 docId，旧 manifest 缺计数字段仍兼容', async () => {
+    const store = makeStore();
+    store.putKb({
+      id: 'kb1', title: '研发', description: '', icon: '📘', sortOrder: 0, pinned: false,
+      createdAt: 100, updatedAt: 150, deletedAt: null, serverRev: 2, dirty: false, localEditSeq: 0, neverSynced: false,
+    });
+    store.putDoc({
+      id: 'd1', kbId: 'kb1', parentId: null, title: '总览', content: '正文', icon: null, sortOrder: 0,
+      pinned: false, createdAt: 200, clientCreatedAt: 200, updatedAt: 300, deletedAt: null, conflictOf: null,
+      attachmentIds: ['doc-img'], serverRev: 1, dirty: false, localEditSeq: 0, neverSynced: false,
+    });
+    const built = await buildBackupParts(store, {
+      exportedAt: '2026-12-19T00:00:00.000Z',
+      attachmentMeta: (id) =>
+        id === 'doc-img'
+          ? { mime: 'image/png', bytes: 9, sha256: 'b'.repeat(64), thumbSha256: null }
+          : { mime: 'image/png', bytes: 12, sha256: 'f'.repeat(64), thumbSha256: null },
+    });
+    expect(built.manifest.counts).toMatchObject({ attachments: 2, knowledgeBases: 1, docs: 1 });
+    const parsed = await parseBackupParts(built.parts.map((p) => p.data), built.manifest);
+    expect(parsed.kbs).toHaveLength(1);
+    expect(parsed.kbs[0]).toMatchObject({ id: 'kb1', title: '研发', rev: 2 });
+    expect(parsed.docs).toHaveLength(1);
+    expect(parsed.docs[0]).toMatchObject({ id: 'd1', kbId: 'kb1', parentId: null, attachmentIds: ['doc-img'], rev: 1 });
+    expect(parsed.attachments.find((a) => a.id === 'doc-img')).toMatchObject({ noteId: null, docId: 'd1' });
+    expect(verifyBackupCounts(parsed, built.manifest).ok).toBe(true);
+
+    const legacy = { ...built.manifest, counts: { notes: 2, words: wordCountOf('第一条笔记 内容'), attachments: 2, lastSeq: 3 } } as unknown as typeof built.manifest;
+    expect(verifyBackupCounts(parsed, legacy).ok).toBe(true);
   });
 });

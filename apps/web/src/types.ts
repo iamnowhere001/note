@@ -74,6 +74,8 @@ export type ImportResult =
       mode?: BackupImportMode;
       skipped?: number;
       restoredImages?: number;
+      knowledgeBases?: number;
+      documents?: number;
       missingImages?: number;
     }
   | { ok: false; message: string };

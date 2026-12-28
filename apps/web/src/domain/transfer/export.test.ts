@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_META, type LocalNote } from '@note/sync';
+import { DEFAULT_META, type LocalDoc, type LocalKb, type LocalNote } from '@note/sync';
 import { backupFileName, buildExportFiles, exportCounts, exportZip, importBackup, monthKeyOf, renderMarkdownFiles } from './export.ts';
 import { parseBackupJson, type StoreSnapshot } from './snapshot.ts';
 import { LocalStorageNoteStore } from '../../store/store.ts';
@@ -154,5 +154,44 @@ describe('导入 JSON / ZIP 与导出→导入计数一致', () => {
     expect(res.notes).toBe(2);
     expect(fresh.listNotes()).toHaveLength(2);
     expect(fresh.listNotes().filter((n) => n.deletedAt === null)).toHaveLength(1);
+  });
+});
+
+describe('导出 ZIP：知识库与文档（ADR-0061）', () => {
+  const kb: LocalKb = {
+    id: 'kb1', title: '研发', description: '', icon: null, sortOrder: 0, pinned: false,
+    createdAt: NOW, updatedAt: NOW, deletedAt: null, serverRev: 2, dirty: false, localEditSeq: 0, neverSynced: false,
+  };
+  const root: LocalDoc = {
+    id: 'd1', kbId: 'kb1', parentId: null, title: '架构', content: '# 架构', icon: null, sortOrder: 0,
+    pinned: false, createdAt: NOW, clientCreatedAt: NOW, updatedAt: NOW, deletedAt: null, conflictOf: null,
+    attachmentIds: [], serverRev: 1, dirty: false, localEditSeq: 0, neverSynced: false,
+  };
+  const child: LocalDoc = {
+    ...root, id: 'd2', parentId: 'd1', title: '设计', content: '设计正文', attachmentIds: ['doc-img'],
+  };
+
+  it('包含 knowledge-bases.json / docs.json / 文档 Markdown 与文档附件，manifest 记录计数与哈希', async () => {
+    const snapshot = snapshotOf([note('a', { attachmentIds: ['img-1'] })]);
+    const files = await buildExportFiles(snapshot, NOW, async (id) => {
+      if (id === 'doc-img') return new Uint8Array([1, 2, 3]);
+      if (id === 'img-1') return new Uint8Array([4, 5]);
+      return null;
+    }, { kbs: [kb], docs: [root, child] });
+    const paths = files.map((f) => f.path);
+    expect(paths[0]).toBe('manifest.json');
+    expect(paths).toContain('notes.json');
+    expect(paths).toContain('knowledge-bases.json');
+    expect(paths).toContain('docs.json');
+    expect(paths).toContain('docs/研发/架构.md');
+    expect(paths).toContain('docs/研发/架构/设计.md');
+    expect(paths).toContain('attachments/doc-img');
+    const manifest = JSON.parse(new TextDecoder().decode(files[0]!.data)) as {
+      counts: Record<string, number>;
+      sha256: Record<string, string>;
+    };
+    expect(manifest.counts).toMatchObject({ notes: 1, attachments: 2, knowledgeBases: 1, docs: 2 });
+    expect(manifest.sha256['knowledge-bases.json']).toMatch(/[0-9a-f]{64}/);
+    expect(manifest.sha256['docs/研发/架构/设计.md']).toMatch(/[0-9a-f]{64}/);
   });
 });

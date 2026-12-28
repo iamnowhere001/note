@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M145-01](archive/M145-01-docs-backup-export.md) | 知识库与文档纳入导出 ZIP、每周 R2 逻辑备份、`backup:restore` 与导入 / 清空文案（ADR-0061） | 已完成 |
 | [M144-01](archive/M144-01-release-network-resilience.md) | 发版网络韧性：系统代理自动探测、网络调用超时与瞬时重试、失败阶段耗时可观测 | 已完成 |
 | [M143-01](archive/M143-01-desktop-viewport-adaptation.md) | 桌面分辨率适配：三档版心令牌、弹窗矮视口兜底、多视口 E2E 守卫 | 已完成 |
 | [M142-01](archive/M142-01-reader-return-e2e.md) | 阅读页脉络回接、首页三栏带与思维工具全链路 E2E / 首屏预算收口 | 已完成 |

@@ -1,6 +1,30 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { DOCS_COPY } from '../apps/web/src/design/docsCopy.ts';
+import { readZip } from '../apps/web/src/domain/transfer/zip.ts';
 import { sendNote, trackErrors, waitReady } from './helpers.ts';
+
+async function createKbAndDoc(page: import('@playwright/test').Page, kbTitle: string, docTitle: string, body: string) {
+  await page.getByRole('button', { name: '知识库', exact: true }).click();
+  await expect(page).toHaveURL(/#\/docs$/);
+  await page.getByRole('button', { name: DOCS_COPY.docsNewKb }).first().click();
+  const kbDialog = page.getByRole('dialog');
+  await kbDialog.getByLabel(DOCS_COPY.docsKbNameLabel).fill(kbTitle);
+  await kbDialog.getByRole('button', { name: DOCS_COPY.docsCreate }).click();
+  await expect(page.getByRole('heading', { name: kbTitle })).toBeVisible();
+  await page.locator('.docs-rail-new').click();
+  await page.getByRole('menu').getByRole('menuitem', { name: DOCS_COPY.docsNewDoc }).click();
+  await expect(page).toHaveURL(/#\/docs\/[^/]+\/[^/]+$/);
+  await page.getByRole('button', { name: DOCS_COPY.docsEdit, exact: true }).click();
+  await expect(page.locator('[data-docs-editor]')).toBeVisible();
+  await page.locator('.docs-editor-title').fill(docTitle);
+  await page.getByRole('button', { name: DOCS_COPY.docsSourceMode, exact: true }).click();
+  await page.locator('.cm-content').click();
+  await page.keyboard.insertText(body);
+  await page.waitForTimeout(700);
+  await page.keyboard.press('Meta+Enter');
+  await expect(page.locator('[data-docs-editor]')).toHaveCount(0);
+}
 
 test.describe('设置：导入导出与缓存两个页签', () => {
   test('导入导出：打包概况、导出结果、选中备份后行内确认导入', async ({ page }) => {
@@ -93,7 +117,7 @@ test.describe('设置：导入导出与缓存两个页签', () => {
 
     // 清空本地数据：行内二次确认，本机模式提供「先导出备份」，Esc 可取消
     await dialog.getByRole('button', { name: '清空本地数据' }).click();
-    await expect(dialog.getByText('确认清空全部笔记与附件？')).toBeVisible();
+    await expect(dialog.getByText('确认清空全部笔记、知识库文档与附件？')).toBeVisible();
     await expect(dialog.getByRole('button', { name: '先导出备份' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog.getByRole('button', { name: '清空本地数据' })).toBeVisible();
@@ -143,6 +167,66 @@ test.describe('设置：导入导出与缓存两个页签', () => {
     await stage.getByRole('button', { name: '确认导入' }).click();
     await expect(stage).toHaveCount(0);
     await expect(dialog.getByRole('status').filter({ hasText: '已合并导入 1 条笔记。' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});
+test.describe('导入导出：知识库与文档（ADR-0061）', () => {
+  test('导出 ZIP 含知识库 / 文档，清空本地数据后导入还原', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await sendNote(page, '文档备份测试笔记');
+    await createKbAndDoc(page, '备份知识库', '备份文档', '备份正文内容');
+    await page.evaluate(() => {
+      location.hash = '#/settings';
+    });
+    const dialog = page.getByRole('dialog', { name: '设置' });
+    await dialog.getByRole('button', { name: '导入导出' }).click();
+    await expect(dialog).toContainText('知识库与文档');
+    await expect(dialog).toContainText('将打包 1 条笔记');
+
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      dialog.getByRole('button', { name: '导出 ZIP' }).click(),
+    ]);
+    const zipBytes = readFileSync((await download.path()) as string);
+    const files = readZip(new Uint8Array(zipBytes));
+    const paths = files.map((f) => f.path);
+    expect(paths).toContain('knowledge-bases.json');
+    expect(paths).toContain('docs.json');
+    expect(paths).toContain('docs/备份知识库/备份文档.md');
+    const dec = new TextDecoder();
+    const manifest = JSON.parse(dec.decode(files.find((f) => f.path === 'manifest.json')!.data)) as {
+      counts: Record<string, number>;
+    };
+    expect(manifest.counts).toMatchObject({ notes: 1, knowledgeBases: 1, docs: 1 });
+
+    // 清空本机数据（含知识库与文档）
+    await dialog.getByRole('button', { name: '存储与缓存' }).click();
+    await dialog.getByRole('button', { name: '清空本地数据' }).click();
+    await dialog.getByRole('button', { name: '确认清空' }).click();
+    await expect(dialog.getByRole('status').filter({ hasText: '已清空 1 条笔记与本地数据。' })).toBeVisible();
+
+    // 再导入刚导出的 ZIP：文档树与知识库恢复
+    await dialog.getByRole('button', { name: '导入导出' }).click();
+    await dialog.locator('input[type=file][accept*="json"]').setInputFiles({
+      name: 'note-backup-docs.zip',
+      mimeType: 'application/zip',
+      buffer: zipBytes,
+    });
+    const stage = dialog.getByRole('region', { name: '已选择的备份文件' });
+    await expect(stage).toContainText('知识库 1 个 · 文档 1 篇');
+    await stage.getByRole('button', { name: '确认导入' }).click();
+    await expect(dialog.getByRole('status').filter({ hasText: '已导入 1 条笔记、1 个知识库与 1 篇文档。' })).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => {
+      location.hash = '#/docs';
+    });
+    const kbLink = page.locator('.docs-kb-card-link', { hasText: '备份知识库' });
+    await expect(kbLink).toBeVisible();
+    await kbLink.click();
+    await expect(page.getByRole('heading', { name: '备份知识库' })).toBeVisible();
+    await expect(page.getByText('备份文档').first()).toBeVisible();
     expect(errors).toEqual([]);
   });
 });

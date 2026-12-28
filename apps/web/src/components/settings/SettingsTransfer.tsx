@@ -147,7 +147,13 @@ export function SettingsTransfer({ cb, summary }: Props) {
         try {
           const res = await cb.importData(data, mode);
           if (res.ok) {
-            const base = mode === 'merge' ? dataMergedLabel(res.notes, res.skipped ?? 0) : dataImportedLabel(res.notes);
+            const base =
+              mode === 'merge'
+                ? dataMergedLabel(res.notes, res.skipped ?? 0)
+                : dataImportedLabel(res.notes, {
+                    knowledgeBases: res.knowledgeBases ?? 0,
+                    documents: res.documents ?? 0,
+                  });
             const extra = dataRestoredImagesLabel(res.restoredImages ?? 0, res.missingImages ?? 0);
             setImportNote(extra ? `${base} ${extra}` : base);
             closeStage();
@@ -179,6 +185,7 @@ export function SettingsTransfer({ cb, summary }: Props) {
         <div className="settings-pack-chips" role="list" aria-label={COPY.dataPackLabel}>
           <span role="listitem" className="settings-pack-chip">{COPY.dataPackJson}</span>
           <span role="listitem" className="settings-pack-chip">{COPY.dataPackMarkdown}</span>
+          <span role="listitem" className="settings-pack-chip">{COPY.dataPackDocs}</span>
           <span role="listitem" className="settings-pack-chip">{COPY.dataPackManifest}</span>
           {summary.trashed > 0 && (
             <span role="listitem" className="settings-pack-chip tabular">{dataPackTrashChip(summary.trashed)}</span>

@@ -6,6 +6,7 @@ import { uniqueTags } from '@note/core';
 import type { LocalNote } from '@note/sync';
 import { getCachedBlob, getLocalBlob } from './attachment-blobs.ts';
 import { getKnownAttachmentSha } from './attachment-registry.ts';
+import { activeDocsAttachmentIds, buildDocsBundleFiles, type DocsBundle } from './docs-bundle.ts';
 import { parseBackupJson, type StoreSnapshot } from './snapshot.ts';
 import { readZip, writeZip, type ZipFile } from './zip.ts';
 import { sha256Hex } from './hash.ts';
@@ -60,12 +61,20 @@ export interface ExportManifest {
   app: 'note';
   schemaVersion: number;
   exportedAt: string;
-  counts: { notes: number; active: number; deleted: number; chars: number; attachments: number };
+  counts: {
+    notes: number;
+    active: number;
+    deleted: number;
+    chars: number;
+    attachments: number;
+    knowledgeBases?: number;
+    docs?: number;
+  };
   files: string[];
   sha256: Record<string, string>;
 }
 
-export function exportCounts(notes: LocalNote[]): ExportManifest['counts'] {
+export function exportCounts(notes: LocalNote[], docs?: DocsBundle | null): ExportManifest['counts'] {
   const active = notes.filter((n) => n.deletedAt === null);
   let chars = 0;
   const attachmentIds = new Set<string>();
@@ -73,13 +82,19 @@ export function exportCounts(notes: LocalNote[]): ExportManifest['counts'] {
     chars += [...n.content.replace(/\s+/gu, '')].length;
     for (const id of n.attachmentIds) attachmentIds.add(id);
   }
-  return {
+  for (const id of activeDocsAttachmentIds(docs)) attachmentIds.add(id);
+  const base: ExportManifest['counts'] = {
     notes: notes.length,
     active: active.length,
     deleted: notes.length - active.length,
     chars,
     attachments: attachmentIds.size,
   };
+  if (docs) {
+    base.knowledgeBases = docs.kbs.length;
+    base.docs = docs.docs.length;
+  }
+  return base;
 }
 
 export type AttachmentLoader = (id: string) => Promise<Uint8Array | null>;
@@ -98,6 +113,7 @@ export async function buildExportFiles(
   snapshot: StoreSnapshot,
   now = Date.now(),
   loadAttachment: AttachmentLoader = loadLocalAttachment,
+  docs?: DocsBundle | null,
 ): Promise<ZipFile[]> {
   const exportedAt = new Date(now).toISOString();
   const notes = Object.values(snapshot.notes).sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
@@ -116,10 +132,13 @@ export async function buildExportFiles(
   );
   const notesJson = enc.encode(notesJsonText);
   const mdFiles = renderMarkdownFiles(notes);
+  const docsFiles = docs ? buildDocsBundleFiles(docs, exportedAt).files : [];
   const attachmentIds = new Set<string>();
   for (const n of notes) if (n.deletedAt === null) for (const id of n.attachmentIds) attachmentIds.add(id);
+  for (const id of activeDocsAttachmentIds(docs)) attachmentIds.add(id);
   const attachmentFiles: ZipFile[] = [];
   const sha256: Record<string, string> = { 'notes.json': await sha256Hex(notesJson) };
+  for (const f of docsFiles) sha256[f.path] = await sha256Hex(f.data);
   for (const id of attachmentIds) {
     const data = await loadAttachment(id).catch(() => null);
     if (!data) continue;
@@ -131,20 +150,27 @@ export async function buildExportFiles(
     app: 'note',
     schemaVersion: EXPORT_SCHEMA_VERSION,
     exportedAt,
-    counts: exportCounts(notes),
-    files: ['manifest.json', 'notes.json', ...mdFiles.map((f) => f.path), ...attachmentFiles.map((f) => f.path)],
+    counts: exportCounts(notes, docs),
+    files: [
+      'manifest.json',
+      'notes.json',
+      ...mdFiles.map((f) => f.path),
+      ...docsFiles.map((f) => f.path),
+      ...attachmentFiles.map((f) => f.path),
+    ],
     sha256,
   };
   return [
     { path: 'manifest.json', data: enc.encode(JSON.stringify(manifest, null, 2)) },
     { path: 'notes.json', data: notesJson },
     ...mdFiles,
+    ...docsFiles,
     ...attachmentFiles,
   ];
 }
 
-export async function exportZip(snapshot: StoreSnapshot, now = Date.now()): Promise<Uint8Array> {
-  const files = await buildExportFiles(snapshot, now);
+export async function exportZip(snapshot: StoreSnapshot, now = Date.now(), docs?: DocsBundle | null): Promise<Uint8Array> {
+  const files = await buildExportFiles(snapshot, now, loadLocalAttachment, docs);
   return writeZip(files, new Date(now));
 }
 

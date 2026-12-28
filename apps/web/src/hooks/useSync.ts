@@ -6,7 +6,8 @@ import { COPY, syncInterruptedCopy, syncInvalidToast } from '../design/copy.ts';
 import { readStored } from '../app/router.ts';
 import { fetchBackups, fetchMe, makeTransport, type BackupInfo, type DeviceInfo } from '../api/api.ts';
 import { deviceIdOf } from '../api/api.ts';
-import { shouldRunWeeklyBackup, type AttachmentMetaResolver } from '../domain/transfer/backup.ts';
+import { shouldRunWeeklyBackup } from '../domain/transfer/backup-schedule.ts';
+import type { AttachmentMetaResolver } from '../domain/transfer/backup.ts';
 import { runLogicalBackup } from '../store/backupRunner.ts';
 import type { WebNoteStore } from '../store/web-store.ts';
 

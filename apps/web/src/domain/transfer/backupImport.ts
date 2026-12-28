@@ -2,7 +2,6 @@
  * 备份导入增强：解析 JSON / ZIP（含 deflate）、核对 manifest 校验与计数、生成预览与合并计划，
  * 并在导入时把 ZIP 内的图片恢复为本机原图/缩略图。全部在客户端完成，不改协议与服务端。
  */
-import { uniqueTags } from '@note/core';
 import type { LocalNote } from '@note/sync';
 import { sniffImageMime } from './attachment-format.ts';
 import { putLocalBlob } from './attachment-blobs.ts';
@@ -10,17 +9,19 @@ import { sha256Hex } from './hash.ts';
 import { parseBackupJson, type StoreSnapshot } from './snapshot.ts';
 import { isRecord } from '../common/guards.ts';
 import { isZipBytes, readZipAsync } from './zip.ts';
+import {
+  DOCS_DOCS_FILE,
+  DOCS_KB_FILE,
+  activeDocsAttachmentIds,
+  parseDocsBundleFromZip,
+  type DocsBundle,
+} from './docs-bundle.ts';
+import { applyDocsImport } from './backup-docs-import.ts';
+import { summarizeSnapshot, type BackupNotePreview } from './backup-summary.ts';
 
 export type BackupContainer = 'zip' | 'json';
 export type BackupIntegrity = 'ok' | 'mismatch' | 'none';
 export type BackupImportMode = 'replace' | 'merge';
-
-export interface BackupNotePreview {
-  createdAt: number;
-  content: string;
-  pinned: boolean;
-  attachmentCount: number;
-}
 
 export interface BackupInspection {
   container: BackupContainer;
@@ -37,6 +38,9 @@ export interface BackupInspection {
   newestAt: number | null;
   /** 最近 3 张未删除笔记，用于导入前确认选对了文件 */
   preview: BackupNotePreview[];
+  /** 备份内的活跃知识库 / 文档数（旧备份为 0） */
+  knowledgeBases: number;
+  docs: number;
 }
 
 export interface BackupMergePlan {
@@ -64,6 +68,8 @@ export interface ParsedBackupBundle {
   inspection: BackupInspection;
   /** 归档内可识别的图片附件（键为附件 id） */
   attachments: Map<string, Uint8Array>;
+  /** 归档内的知识库 / 文档段；旧备份或 JSON 为 null */
+  docs: DocsBundle | null;
 }
 
 export interface BackupImportStoreResult {
@@ -72,6 +78,8 @@ export interface BackupImportStoreResult {
   restoredImages: number;
   missingImages: number;
   skipped: number;
+  knowledgeBases: number;
+  documents: number;
 }
 
 export interface AttachmentSaver {
@@ -82,6 +90,11 @@ export interface AttachmentSaver {
 interface ImportStoreLike {
   importSnapshot: (snapshot: StoreSnapshot) => { notes: number };
   listNotes: () => LocalNote[];
+  listKbs?: () => import('@note/sync').LocalKb[];
+  listDocs?: () => import('@note/sync').LocalDoc[];
+  resetDocsData?: () => void;
+  putKb?: (kb: import('@note/sync').LocalKb) => void;
+  putDoc?: (doc: import('@note/sync').LocalDoc) => void;
 }
 
 interface ImportEngineLike {
@@ -94,14 +107,6 @@ interface ImportEngineLike {
   }) => LocalNote;
 }
 
-interface ManifestCountsLike {
-  notes: number;
-  active: number;
-  deleted: number;
-  chars: number;
-  attachments: number;
-}
-
 interface ManifestLike {
   app: string;
   schemaVersion: number;
@@ -110,9 +115,18 @@ interface ManifestLike {
   sha256: Record<string, string>;
 }
 
+interface ManifestCountsLike {
+  notes: number;
+  active: number;
+  deleted: number;
+  chars: number;
+  attachments: number;
+  knowledgeBases?: number;
+  docs?: number;
+}
+
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
-const PREVIEW_LIMIT = 3;
 
 function parseJsonObject(text: string): Record<string, unknown> | null {
   try {
@@ -152,6 +166,8 @@ function parseManifest(text: string): ManifestLike | null {
       deleted: counts.deleted as number,
       chars: counts.chars as number,
       attachments: counts.attachments as number,
+      ...(typeof counts.knowledgeBases === 'number' ? { knowledgeBases: counts.knowledgeBases } : {}),
+      ...(typeof counts.docs === 'number' ? { docs: counts.docs } : {}),
     },
     sha256: sha,
   };
@@ -159,53 +175,6 @@ function parseManifest(text: string): ManifestLike | null {
 
 function mergeKey(createdAt: number, content: string): string {
   return `${createdAt}\u0000${content.replace(/\r\n?/g, '\n').trim()}`;
-}
-
-function summarizeSnapshot(snapshot: StoreSnapshot): {
-  counts: { total: number; active: number; trashed: number; chars: number; tags: number; attachmentRefs: number };
-  oldestAt: number | null;
-  newestAt: number | null;
-  preview: BackupNotePreview[];
-  referencedIds: Set<string>;
-} {
-  const notes = Object.values(snapshot.notes);
-  const referencedIds = new Set<string>();
-  const tagNames = new Set<string>();
-  let active = 0;
-  let chars = 0;
-  let oldestAt: number | null = null;
-  let newestAt: number | null = null;
-  const activeNotes: LocalNote[] = [];
-  for (const note of notes) {
-    if (note.deletedAt !== null) continue;
-    active += 1;
-    activeNotes.push(note);
-    chars += [...note.content.replace(/\s+/gu, '')].length;
-    for (const tag of uniqueTags(note.content)) tagNames.add(tag.name);
-    for (const id of note.attachmentIds) referencedIds.add(id);
-    if (oldestAt === null || note.createdAt < oldestAt) oldestAt = note.createdAt;
-    if (newestAt === null || note.createdAt > newestAt) newestAt = note.createdAt;
-  }
-  activeNotes.sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return {
-    counts: {
-      total: notes.length,
-      active,
-      trashed: notes.length - active,
-      chars,
-      tags: tagNames.size,
-      attachmentRefs: referencedIds.size,
-    },
-    oldestAt,
-    newestAt,
-    referencedIds,
-    preview: activeNotes.slice(0, PREVIEW_LIMIT).map((n) => ({
-      createdAt: n.createdAt,
-      content: n.content,
-      pinned: n.pinned,
-      attachmentCount: n.attachmentIds.length,
-    })),
-  };
 }
 
 /** 读取并校验备份文件，返回快照、预览信息与归档内可恢复的图片字节 */
@@ -216,10 +185,14 @@ export async function readBackupBundle(data: string | Uint8Array): Promise<Parse
   let manifestText: string | null = null;
   let manifestBroken = false;
   const attachments = new Map<string, Uint8Array>();
+  let docs: DocsBundle | null = null;
+  let docsEntries: Array<{ path: string; data: Uint8Array }> = [];
 
   if (typeof data !== 'string' && isZipBytes(data)) {
     container = 'zip';
     const files = await readZipAsync(data);
+    docs = parseDocsBundleFromZip(files);
+    docsEntries = files.filter((f) => f.path === DOCS_KB_FILE || f.path === DOCS_DOCS_FILE);
     const notesEntry = files.find((f) => f.path === 'notes.json');
     if (!notesEntry) throw new Error('压缩包里找不到 notes.json');
     notesText = decoder.decode(notesEntry.data);
@@ -239,7 +212,7 @@ export async function readBackupBundle(data: string | Uint8Array): Promise<Parse
 
   const snapshot = parseBackupJson(notesText);
   const rawNotes = parseJsonObject(notesText);
-  const stats = summarizeSnapshot(snapshot);
+  const stats = summarizeSnapshot(snapshot, docs);
 
   let manifest: ManifestLike | null = null;
   if (manifestText !== null) {
@@ -271,10 +244,18 @@ export async function readBackupBundle(data: string | Uint8Array): Promise<Parse
       expectedCounts.active === manifest.counts.active &&
       expectedCounts.deleted === manifest.counts.deleted &&
       expectedCounts.chars === manifest.counts.chars &&
-      expectedCounts.attachments === manifest.counts.attachments;
+      expectedCounts.attachments === manifest.counts.attachments &&
+      (manifest.counts.knowledgeBases === undefined ||
+        manifest.counts.knowledgeBases === stats.counts.knowledgeBases) &&
+      (manifest.counts.docs === undefined || manifest.counts.docs === stats.counts.docs);
     const declared = manifest.sha256['notes.json']?.toLowerCase() ?? null;
     const actual = notesBytes ? await sha256Hex(notesBytes) : await sha256Hex(encoder.encode(notesText));
-    integrity = declared !== null && declared === actual && countsMatch ? 'ok' : 'mismatch';
+    let docsMatch = true;
+    for (const entry of docsEntries) {
+      const hash = manifest.sha256[entry.path]?.toLowerCase();
+      if (hash && (await sha256Hex(entry.data)) !== hash) docsMatch = false;
+    }
+    integrity = declared !== null && declared === actual && countsMatch && docsMatch ? 'ok' : 'mismatch';
   } else if (manifestBroken) {
     integrity = 'mismatch';
   }
@@ -292,8 +273,10 @@ export async function readBackupBundle(data: string | Uint8Array): Promise<Parse
     oldestAt: stats.oldestAt,
     newestAt: stats.newestAt,
     preview: stats.preview,
+    knowledgeBases: stats.counts.knowledgeBases,
+    docs: stats.counts.docs,
   };
-  return { snapshot, container, inspection, attachments };
+  return { snapshot, container, inspection, attachments, docs };
 }
 
 export async function inspectBackup(data: string | Uint8Array): Promise<BackupInspection> {
@@ -418,8 +401,18 @@ export async function importBackupIntoStore(input: {
       for (const id of note.attachmentIds) targetIds.add(id);
     }
   }
+  for (const id of activeDocsAttachmentIds(bundle.docs)) targetIds.add(id);
+  const docsRes = applyDocsImport(input.store, bundle.docs, input.mode);
   let missingImages = 0;
   for (const id of targetIds) if (!bundle.attachments.has(id)) missingImages += 1;
   const restoredImages = await restoreAttachmentBlobs(bundle.attachments, targetIds, input.saver ?? defaultSaver);
-  return { mode: input.mode, notes, restoredImages, missingImages, skipped };
+  return {
+    mode: input.mode,
+    notes,
+    restoredImages,
+    missingImages,
+    skipped,
+    knowledgeBases: docsRes.knowledgeBases,
+    documents: docsRes.docs,
+  };
 }

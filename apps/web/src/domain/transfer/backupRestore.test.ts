@@ -103,3 +103,48 @@ describe('pnpm backup:restore 演练（dir 来源）', () => {
     ).toThrow(/计数核对失败/);
   });
 });
+
+describe('pnpm backup:restore：知识库 / 文档与文档附件还原（ADR-0061）', () => {
+  it('生成 SQL 写入 knowledge_bases / docs / attachments.doc_id，计数与备份一致', async () => {
+    const store = new InMemoryStore();
+    store.putKb({
+      id: 'kb1', title: '研发', description: '', icon: null, sortOrder: 0, pinned: false,
+      createdAt: 100, updatedAt: 150, deletedAt: null, serverRev: 2, dirty: false, localEditSeq: 0, neverSynced: false,
+    });
+    store.putDoc({
+      id: 'd1', kbId: 'kb1', parentId: null, title: '总览', content: '正文', icon: null, sortOrder: 0,
+      pinned: false, createdAt: 200, clientCreatedAt: 200, updatedAt: 300, deletedAt: null, conflictOf: null,
+      attachmentIds: ['doc-att'], serverRev: 1, dirty: false, localEditSeq: 0, neverSynced: false,
+    });
+    const built = await buildBackupParts(store, {
+      exportedAt: '2026-12-19T00:00:00.000Z',
+      attachmentMeta: () => ({ mime: 'image/png', bytes: 9, sha256: 'c'.repeat(64), thumbSha256: null }),
+    });
+    const dir = mkdtempSync(join(tmpdir(), 'note-backup-docs-test-'));
+    mkdirSync(join(dir, 'parts'), { recursive: true });
+    writeFileSync(join(dir, 'manifest.json'), JSON.stringify(built.manifest));
+    for (const p of built.parts) writeFileSync(join(dir, 'parts', `${p.n}.gz`), p.data);
+    const sqlOut = join(dir, 'restore.sql');
+    const out = execFileSync(
+      process.execPath,
+      [SCRIPT, '--from', 'dir', '--dir', dir, '--date', '2026-12-19', '--sql-out', sqlOut],
+      { cwd: ROOT, encoding: 'utf8' },
+    );
+    const summary = JSON.parse(out.trim()) as { ok: boolean; counts: Record<string, number> };
+    expect(summary.ok).toBe(true);
+    expect(summary.counts).toMatchObject({ knowledgeBases: 1, docs: 1, attachments: 1 });
+
+    const db = new DatabaseSync(':memory:');
+    for (const m of SERVER_MIGRATIONS) db.exec(m.sql);
+    db.exec(readFileSync(sqlOut, 'utf8'));
+    expect((db.prepare('SELECT COUNT(*) AS n FROM knowledge_bases').get() as { n: number }).n).toBe(1);
+    expect((db.prepare('SELECT COUNT(*) AS n FROM docs').get() as { n: number }).n).toBe(1);
+    const att = db.prepare('SELECT note_id, doc_id FROM attachments WHERE id = ?').get('doc-att') as {
+      note_id: string | null;
+      doc_id: string | null;
+    };
+    expect(att).toEqual({ note_id: null, doc_id: 'd1' });
+    const doc = db.prepare('SELECT kb_id, content FROM docs WHERE id = ?').get('d1') as { kb_id: string; content: string };
+    expect(doc).toEqual({ kb_id: 'kb1', content: '正文' });
+  });
+});
