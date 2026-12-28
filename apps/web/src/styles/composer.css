@@ -1,33 +1,33 @@
 @layer components {
-  /* ---------- 输入台停靠：滚动时顶部输入框吸附在吸顶顶栏下方 ---------- */
+  /* ---------- 输入台停靠：固定在顶栏下方，卡片区从它的下缘开始独立滚动 ---------- */
   .composer-dock {
-    position: sticky;
-    top: var(--topbar-h, 61px);
+    position: relative;
     z-index: 15;
+    flex: none;
     margin: 0 -16px;
-    padding: 16px 16px 12px;
+    padding: 10px 16px 12px;
   }
 
   /* 吸顶状态（is-stuck）不铺设底色：只留输入台纸片本身，避免滚动时出现一圈矩形背景框 */
 
   .composer-dock-tag {
-    padding-top: 20px;
+    padding-top: 14px;
   }
 
   @media (min-width: 768px) {
     .composer-dock {
       margin: 0 -32px;
-      padding: 16px 32px 12px;
+      padding: 10px 32px 12px;
     }
   }
 
   @media (max-width: 767px) {
     .composer-dock {
-      padding: 10px 16px 8px;
+      padding: 8px 16px 8px;
     }
 
     .composer-dock-tag {
-      padding-top: 20px;
+      padding-top: 14px;
     }
   }
 

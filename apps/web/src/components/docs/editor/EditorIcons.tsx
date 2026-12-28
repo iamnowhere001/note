@@ -74,7 +74,6 @@ export function IconInlineCode() {
   );
 }
 
-
 /** 对齐方式图标（ADR-0063）：左 / 居中 / 右 / 两端 */
 export function IconAlignLeft() {
   return (
@@ -165,6 +164,38 @@ export function IconLink() {
     <Glyph>
       <path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2" />
       <path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2" />
+    </Glyph>
+  );
+}
+
+/** 链接浮条：编辑链接（铅笔） */
+export function IconPencil() {
+  return (
+    <Glyph>
+      <path d="M4 20h4L19 9l-4-4L4 16v4z" />
+      <path d="m13.5 6.5 4 4" />
+    </Glyph>
+  );
+}
+
+/** 链接浮条：取消链接（断开链环） */
+export function IconUnlink() {
+  return (
+    <Glyph>
+      <path d="M9.5 14.5 7 17a3.5 3.5 0 0 1-5-5l2.5-2.5" />
+      <path d="M14.5 9.5 17 7a3.5 3.5 0 0 1 5 5l-2.5 2.5" />
+      <path d="m5 5 14 14" />
+    </Glyph>
+  );
+}
+
+/** 链接浮条：打开链接（外链） */
+export function IconOpenLink() {
+  return (
+    <Glyph>
+      <path d="M14 4h6v6" />
+      <path d="M20 4 11 13" />
+      <path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5" />
     </Glyph>
   );
 }

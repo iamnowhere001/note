@@ -8,7 +8,6 @@ import {
   parserCtx,
   type Editor,
 } from '@milkdown/kit/core';
-import { removeLinkCommand, setLinkCommand } from '@milkdown/kit/preset/commonmark';
 import { Slice } from '@milkdown/kit/prose/model';
 import { normalizeCalloutMarkers } from '../../../domain/docs/callout.ts';
 import type { BlockAlign } from '../../../domain/docs/blockAlign.ts';
@@ -20,6 +19,8 @@ import { runEditorCommand, type EditorCommandKind } from './editorCommands.ts';
 import { focusEditorAtCoords, focusEditorStart } from './editorCaret.ts';
 import type { InlineMarkActions } from './inlineMarkActions.ts';
 import type { ProseFindSession } from './proseFindSession.ts';
+import { setLinkEditCommand, type LinkEditPayload } from './linkCommands.ts';
+import { readLinkTarget, type LinkTarget } from './linkTarget.ts';
 import type { WritingAssist } from './writingAssist.ts';
 import type { useSlashMenu } from './useSlashMenu.ts';
 
@@ -32,9 +33,8 @@ export interface WysiwygHandle {
   align(align: BlockAlign): void;
   block(kind: BlockCommandKind): void;
   command(kind: EditorCommandKind): void;
-  setLink(href: string): void;
-  removeLink(): void;
-  getActiveLink(): string;
+  getLinkTarget(): LinkTarget | null;
+  applyLinkEdit(value: LinkEditPayload): boolean;
   isInCodeBlock(): boolean;
   insertMarkdown(markdown: string): void;
   insertPlainText(text: string): void;
@@ -94,24 +94,15 @@ export function useWysiwygHandle(ref: ForwardedRef<WysiwygHandle>, deps: HandleD
       runEditorCommand(kind);
       editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());
     },
-    setLink: (href) => {
-      setLinkCommand.run({ href });
-      editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());
-    },
-    removeLink: () => {
-      removeLinkCommand.run();
-      editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());
-    },
-    getActiveLink: () => {
+    getLinkTarget: () => {
       const editor = editorRef.current;
-      if (!editor) return '';
-      return editor.action((ctx) => {
-        const state = ctx.get(editorStateCtx);
-        const marks = state.selection.$from.marks();
-        const mark = marks.find((m) => m.type.name === 'link') ?? state.storedMarks?.find((m) => m.type.name === 'link');
-        const href = mark?.attrs.href;
-        return typeof href === 'string' ? href : '';
-      });
+      if (!editor) return null;
+      return editor.action((ctx) => readLinkTarget(ctx.get(editorViewCtx)));
+    },
+    applyLinkEdit: (value) => {
+      const ok = setLinkEditCommand.run(value);
+      editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());
+      return ok;
     },
     isInCodeBlock: () => {
       const editor = editorRef.current;

@@ -63,3 +63,19 @@ export function makeNote(id: string, content: string, createdAt: number) {
     neverSynced: false,
   };
 }
+
+/** 笔记流卡片区是独立滚动容器（.feed-scroll），滚到底部并返回 scrollTop */
+export async function scrollFeedTo(page: Page, top: 'top' | 'bottom' | number = 'bottom', smooth = false): Promise<number> {
+  return page.evaluate(({ top, smooth }) => {
+    const el = document.querySelector<HTMLElement>('.feed-scroll');
+    if (!el) throw new Error('missing .feed-scroll');
+    const y = top === 'top' ? 0 : top === 'bottom' ? el.scrollHeight : top;
+    el.scrollTo({ top: y, behavior: smooth ? 'smooth' : 'auto' });
+    return el.scrollTop;
+  }, { top, smooth });
+}
+
+/** 读取笔记流卡片区当前 scrollTop */
+export async function feedScrollTop(page: Page): Promise<number> {
+  return page.evaluate(() => Math.round(document.querySelector<HTMLElement>('.feed-scroll')?.scrollTop ?? -1));
+}

@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { COPY } from '../apps/web/src/design/copy.ts';
-import { SEND_KEY, sendNote, trackErrors, waitReady } from './helpers.ts';
+import { SEND_KEY, feedScrollTop, scrollFeedTo, sendNote, trackErrors, waitReady } from './helpers.ts';
 
 const COMPOSER = '[aria-label="笔记内容"][contenteditable]';
 const EDITOR = '[aria-label="编辑笔记"][contenteditable]';
@@ -151,14 +151,14 @@ test.describe('主页面核心体验细节（M50-01）', () => {
     const errors = trackErrors(page);
     await waitReady(page);
     await seedScrollable(page);
-    await page.evaluate(() => window.scrollTo(0, 700));
-    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBeGreaterThan(500);
+    await scrollFeedTo(page, 700);
+    await expect.poll(() => feedScrollTop(page)).toBeGreaterThan(500);
 
     const composer = page.locator(COMPOSER);
     await composer.click();
     await composer.fill('滚到下方记下的新笔记');
     await composer.press(SEND_KEY);
-    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(0);
+    await expect.poll(() => feedScrollTop(page)).toBe(0);
     const fresh = page.locator('.memo-item.is-fresh');
     await expect(fresh).toHaveCount(1);
     await expect(fresh).toContainText('滚到下方记下的新笔记');
@@ -171,19 +171,19 @@ test.describe('主页面核心体验细节（M50-01）', () => {
     await seedScrollable(page);
     await expect(page.locator('.back-top')).toHaveCount(0);
 
-    await page.evaluate(() => window.scrollTo(0, 900));
+    await scrollFeedTo(page, 900);
     const backTop = page.locator('.back-top');
     await expect(backTop).toBeVisible();
     await expect(backTop).toHaveAttribute('aria-label', COPY.backTop);
     await backTop.click();
-    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(0);
+    await expect.poll(() => feedScrollTop(page)).toBe(0);
     await expect(page.locator('.back-top')).toHaveCount(0);
 
     // 再次点击当前已激活的侧栏品牌名：回到顶部（不切换视图）
-    await page.evaluate(() => window.scrollTo(0, 900));
-    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBeGreaterThan(700);
+    await scrollFeedTo(page, 900);
+    await expect.poll(() => feedScrollTop(page)).toBeGreaterThan(700);
     await page.locator('aside .brand-word').click();
-    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(0);
+    await expect.poll(() => feedScrollTop(page)).toBe(0);
     await expect(page.locator('.memo-item')).not.toHaveCount(0);
   });
 });

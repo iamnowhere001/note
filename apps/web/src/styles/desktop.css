@@ -127,5 +127,10 @@ html[data-window='capture'] body {
     main {
       padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
     }
+
+    /* 笔记流主列本身是锁高容器，底部留白交给内部滚动区（.feed-scroll） */
+    .feed-shell main.app-main {
+      padding-bottom: 0;
+    }
   }
 }

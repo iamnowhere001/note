@@ -83,7 +83,7 @@ export function TagView({
   });
 
   return (
-    <div className={multiSelect ? 'pb-28' : 'pb-10'}>
+    <div className="feed-view">
       {multiSelect ? (
         <NoteSelectHead
           count={select.selectedIds.length}
@@ -95,7 +95,7 @@ export function TagView({
       ) : (
         <>
           {hasChildren && (
-            <section aria-label={COPY.tagSubtabs} className="mt-4">
+            <section aria-label={COPY.tagSubtabs} className="mt-4 shrink-0">
               <div className="side-label !px-0">{COPY.tagSubtabs}</div>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {children.map((c) => (
@@ -124,25 +124,27 @@ export function TagView({
         </>
       )}
 
-      {shownNotes.length === 0 ? (
-        <p className="empty-state">{COPY.tagEmpty}</p>
-      ) : (
-        <MemoList
-          pinned={pinned}
-          timeline={timeline}
-          groups={groups}
-          now={now}
-          onPin={onPin}
-          onEdit={onEdit}
-          onDelete={onDelete}
-          onTag={onTag}
-          canCopyLink={canCopyLink}
-          focusId={focusId}
-          selecting={multiSelect}
-          selectedIds={select.selected}
-          onToggleSelect={select.toggleSelect}
-        />
-      )}
+      <div className="feed-scroll" data-feed-scroll>
+        {shownNotes.length === 0 ? (
+          <p className="empty-state">{COPY.tagEmpty}</p>
+        ) : (
+          <MemoList
+            pinned={pinned}
+            timeline={timeline}
+            groups={groups}
+            now={now}
+            onPin={onPin}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            onTag={onTag}
+            canCopyLink={canCopyLink}
+            focusId={focusId}
+            selecting={multiSelect}
+            selectedIds={select.selected}
+            onToggleSelect={select.toggleSelect}
+          />
+        )}
+      </div>
 
       {multiSelect && (
         <NoteSelectBar

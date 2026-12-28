@@ -1,0 +1,157 @@
+/* 链接浮条与双字段弹层（M153-01）：光标落进链接时的操作条，⌘K / 选区浮条共用的「文本 + 链接」弹层。 */
+.docs-link-bubble {
+  position: fixed;
+  z-index: var(--z-popover);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: calc(100vw - var(--space-4));
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-md);
+  transform: translate(-50%, -100%);
+  transform-origin: bottom center;
+  animation: docs-link-bubble-in 160ms var(--ease);
+}
+
+@keyframes docs-link-bubble-in {
+  from {
+    transform: translate(-50%, -100%) translateY(var(--space-1));
+  }
+  to {
+    transform: translate(-50%, -100%);
+  }
+}
+
+.docs-link-bubble-url {
+  max-width: 15rem;
+  padding: 0 var(--space-1);
+  overflow: hidden;
+  color: var(--ink-muted-strong);
+  font-size: var(--text-caption);
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.docs-link-bubble-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--space-8);
+  height: var(--space-8);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.docs-link-bubble-btn:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.docs-link-bubble-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.docs-link-bubble-sep {
+  flex: none;
+  width: 1px;
+  height: var(--space-4);
+  margin: 0 var(--space-1);
+  background: var(--line);
+}
+
+/* 弹层：fixed 定位由 placeLinkDialog 写入 left / top，未定位前先隐藏避免闪跳 */
+.docs-link-dialog {
+  position: fixed;
+  z-index: var(--z-popover);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(26rem, calc(100vw - var(--space-4)));
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-md);
+  transform-origin: top left;
+  animation: pop-in 160ms var(--ease);
+}
+
+.docs-link-dialog.is-placing {
+  visibility: hidden;
+}
+
+.docs-link-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-2);
+  row-gap: var(--space-2);
+}
+
+.docs-link-label {
+  color: var(--ink-muted-strong);
+  font-size: var(--text-caption);
+  white-space: nowrap;
+}
+
+.docs-link-input {
+  width: 100%;
+  min-width: 0;
+  height: 2.25rem;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--text-sm);
+}
+
+.docs-link-input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.docs-link-input[readonly] {
+  background: var(--surface-2);
+  color: var(--ink-muted-strong);
+}
+
+.docs-link-input[readonly]:focus-visible {
+  border-color: var(--line);
+  box-shadow: none;
+}
+
+.docs-link-dialog .docs-link-submit {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: center;
+  flex: none;
+  height: 2.25rem;
+  padding: 0 var(--space-4);
+}
+
+.docs-link-hint,
+.docs-link-error {
+  margin: 0;
+  font-size: var(--text-caption);
+}
+
+.docs-link-hint {
+  color: var(--ink-muted-strong);
+}
+
+.docs-link-error {
+  color: var(--danger);
+}

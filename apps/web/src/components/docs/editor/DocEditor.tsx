@@ -184,8 +184,8 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
     onInitialAppend?.();
   }, [onInitialAppend]);
   const findLink = useDocFindLink({ mode, wyRef, srcRef });
-  const { findOpen, replaceOpen, query, replacement, total, index, findMsg, linkOpen, linkHref } = findLink;
-  const { openFind, closeFind, openLink, closeLink, applyLink, removeLink } = findLink;
+  const { findOpen, replaceOpen, query, replacement, total, index, findMsg, linkOpen, linkTarget } = findLink;
+  const { openFind, closeFind, openLink, closeLink, applyLink } = findLink;
   const { onFindUpdate, onQueryChange, onNext, onPrev, onReplaceOne, onReplaceAll } = findLink;
 
   const switchMode = useCallback((next: EditorMode) => {
@@ -320,7 +320,18 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
               }
             : null
         }
-        link={linkOpen ? { initialHref: linkHref, onApply: applyLink, onRemove: removeLink, onClose: closeLink } : null}
+        link={
+          linkOpen && linkTarget
+            ? {
+                initialText: linkTarget.text,
+                initialHref: linkTarget.href,
+                readOnlyText: linkTarget.readOnlyText,
+                anchor: linkTarget.anchor,
+                onApply: applyLink,
+                onClose: closeLink,
+              }
+            : null
+        }
       />
       {refPicker.node}
       <div className="docs-editor-body">
@@ -346,7 +357,7 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
             refLinks={refLinks}
             initialCaret={initialCaret}
             onOverlayChange={setSlashOpen}
-            hideSelectionBar={findOpen}
+            hideSelectionBar={findOpen || linkOpen}
             findActive={findOpen}
             onFindUpdate={onFindUpdate}
             typewriter={typewriter}

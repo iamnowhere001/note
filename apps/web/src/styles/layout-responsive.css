@@ -85,4 +85,76 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+
+
+  /* ---------- 笔记流壳（全部笔记 / 标签页）：顶栏与输入台固定，卡片区独立滚动，容器顶边不到页面顶部 ---------- */
+  .feed-shell {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .feed-column {
+    min-height: 0;
+  }
+
+  .feed-shell .topbar {
+    flex: none;
+  }
+
+  /* 卡片区从输入台下方才开始滚动，顶栏下缘不再需要纸色遮罩（去掉滚动时的顶部白条） */
+  .feed-shell .topbar::before {
+    display: none;
+  }
+
+  .feed-shell .app-main {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-bottom: 0;
+  }
+
+  .feed-shell .view-in {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .feed-view {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .feed-scroll {
+    flex: 1;
+    min-height: 0;
+    margin-inline: calc(-1 * var(--space-4));
+    padding-inline: var(--space-4);
+    padding-bottom: 7rem;
+    padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* 与日签头实底同色，滚动卡片在容器顶边被硬裁切，不渗到日签头下方 */
+    background-color: var(--bg);
+  }
+
+  @media (min-width: 48rem) {
+    .feed-scroll {
+      margin-inline: calc(-1 * var(--main-gutter));
+      padding-inline: var(--main-gutter);
+    }
+  }
+
+  /* 日期分组 / 多选头吸顶到卡片滚动区顶边（输入台下方），实底盖住滚动卡片，不再用页面顶栏偏移 */
+  .feed-shell .day-head,
+  .feed-shell .tag-select-head {
+    top: 0;
+  }
+
+  .feed-shell .day-head {
+    background: var(--bg);
+  }
 }

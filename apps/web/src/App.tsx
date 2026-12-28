@@ -204,7 +204,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   useSidebarDrawer(sidebarOpen, setSidebarOpen);
   const kbChrome = base.view === 'docs' && typeof base.docsKbId === 'string';
   return (
-    <SmartPrefsProvider><RichCandidatesProvider tags={tags} mentionNotes={mentionNotes}><div className="flex min-h-screen">
+    <SmartPrefsProvider><RichCandidatesProvider tags={tags} mentionNotes={mentionNotes}><div className={base.view === 'all' || base.view === 'tag' ? 'feed-shell flex' : 'flex min-h-screen'}>
       {macDesktop && <div className="macos-drag-strip" data-tauri-drag-region aria-hidden="true" />}
       {!kbChrome && <Sidebar
         nav={route.view}
@@ -233,7 +233,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
         onTopicDelete={topicState.deleteTopic}
       />}
 
-      <div className="flex min-w-0 flex-1 flex-col" inert={settingsOpen || undefined}>
+      <div className="feed-column flex min-w-0 flex-1 flex-col" inert={settingsOpen || undefined}>
         <TopBar
           statusText={statusText}
           syncError={syncError}

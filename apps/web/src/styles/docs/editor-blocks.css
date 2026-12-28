@@ -667,62 +667,6 @@
   outline-offset: -2px;
 }
 
-.docs-link-dialog {
-  position: relative;
-  z-index: var(--z-popover);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: min(360px, 100%);
-  padding: 14px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-overlay);
-}
-
-.docs-link-label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: var(--text-xs);
-  color: var(--ink-muted-strong);
-}
-
-.docs-link-input {
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--control-field);
-  color: var(--ink);
-  font-size: var(--text-sm);
-}
-
-.docs-link-input:focus-visible {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: var(--focus-ring);
-}
-
-.docs-link-error {
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--danger);
-}
-
-.docs-link-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.docs-link-actions .btn:disabled {
-  opacity: 0.42;
-  cursor: default;
-  pointer-events: none;
-}
-
 /* —— M68-03 图片粘贴/上传失败重试 —— */
 .docs-editor-processing,
 .docs-editor-notice {

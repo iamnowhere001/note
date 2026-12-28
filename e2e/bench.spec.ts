@@ -74,10 +74,15 @@ test.describe('性能基准 @bench', () => {
         if (running) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
-      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const scroller = document.querySelector<HTMLElement>('.feed-scroll');
+      const maxScroll = scroller
+        ? Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+        : Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
       const steps = 90;
       for (let i = 1; i <= steps; i += 1) {
-        window.scrollTo(0, Math.round((maxScroll * i) / steps));
+        const y = Math.round((maxScroll * i) / steps);
+        if (scroller) scroller.scrollTop = y;
+        else window.scrollTo(0, y);
         await sleep(16);
       }
       running = false;

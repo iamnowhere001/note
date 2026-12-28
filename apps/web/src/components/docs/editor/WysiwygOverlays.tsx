@@ -5,6 +5,8 @@ import type { SlashItem, SlashKind } from '../../../design/docsSlashItems.ts';
 import type { RefPickerKind } from '../../../domain/docs/refPicker.ts';
 import type { BlockAlign } from '../../../domain/docs/blockAlign.ts';
 import type { InlineFormat, ToolbarBlock, ToolbarState } from '../../../domain/docs/toolbar.ts';
+import { LinkBubble } from './LinkBubble.tsx';
+import type { LinkBubbleInfo } from './linkBubble.ts';
 import { BlockHandle, type BlockHandleHandle } from './BlockHandle.tsx';
 import { SelectionToolbar } from './EditorOverlays.tsx';
 import { SlashMenu } from './SlashMenu.tsx';
@@ -34,6 +36,11 @@ interface Props {
   onFormat: (kind: InlineFormat) => void;
   onAlign: (align: BlockAlign) => void;
   onLink: () => void;
+  linkBubble: LinkBubbleInfo | null;
+  linkCanOpen: boolean;
+  onLinkEdit: () => void;
+  onLinkRemove: () => void;
+  onLinkOpen: () => void;
   onTextColor: (color: string | null) => void;
   onTextBg: (color: string | null) => void;
   onRestoreColors: () => void;
@@ -61,6 +68,11 @@ export function WysiwygOverlays({
   onFormat,
   onAlign,
   onLink,
+  linkBubble,
+  linkCanOpen,
+  onLinkEdit,
+  onLinkRemove,
+  onLinkOpen,
   onTextColor,
   onTextBg,
   onRestoreColors,
@@ -99,6 +111,17 @@ export function WysiwygOverlays({
           onPolishAi={polish.onPick}
           onStyleMenuChange={onStyleMenuChange}
           styleCloseRef={styleCloseRef}
+        />
+      ) : null}
+      {linkBubble ? (
+        <LinkBubble
+          x={linkBubble.x}
+          y={linkBubble.y}
+          href={linkBubble.href}
+          canOpen={linkCanOpen}
+          onEdit={onLinkEdit}
+          onRemove={onLinkRemove}
+          onOpen={onLinkOpen}
         />
       ) : null}
       {polish.node}

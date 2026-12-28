@@ -1,18 +1,18 @@
 import { expect, test } from '@playwright/test';
 import { COPY } from '../apps/web/src/design/copy.ts';
-import { sendNote, waitReady } from './helpers.ts';
+import { scrollFeedTo, sendNote, waitReady } from './helpers.ts';
 
 test.describe('全部笔记顶栏：透明吸顶 + 页题下拉菜单', () => {
-  test('顶栏本身不铺底色；滚动后页题与搜索框下的笔记被渐变遮罩盖住', async ({ page }) => {
+  test('顶栏本身不铺底色；卡片区独立滚动后顶部不出现白条遮罩', async ({ page }) => {
     await waitReady(page);
     for (let i = 0; i < 8; i++) await sendNote(page, `透明顶栏测试第 ${i + 1} 条：${'内容'.repeat(20)}`);
     const header = page.locator('header');
     expect(await header.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
     expect(await header.evaluate((el) => getComputedStyle(el, '::before').opacity)).toBe('0');
     expect(await header.evaluate((el) => getComputedStyle(el).borderBottomWidth)).toBe('0px');
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await expect(header).toHaveClass(/is-scrolled/);
-    await expect.poll(() => header.evaluate((el) => getComputedStyle(el, '::before').opacity)).toBe('1');
+    await scrollFeedTo(page, 'bottom');
+    await expect(header).not.toHaveClass(/is-scrolled/);
+    expect(await header.evaluate((el) => getComputedStyle(el, '::before').display)).toBe('none');
     expect((await header.boundingBox())!.y).toBe(0);
     await expect(page.locator('header .search-trigger')).toBeInViewport();
     await expect(page.locator('.top-heading')).toBeInViewport();

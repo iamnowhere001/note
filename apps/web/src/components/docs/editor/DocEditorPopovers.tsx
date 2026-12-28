@@ -1,6 +1,6 @@
-/** 文档编辑器浮层容器（M88-01）：查找条与链接弹层共用粘性定位，长文滚动后依然停在视口内。 */
+/** 文档编辑器浮层容器（M88-01 / M153-01）：查找条沿用粘性定位；链接弹层按锚点视口定位由 LinkDialog 自行计算。 */
 import { FindBar } from './FindBar.tsx';
-import { LinkDialog } from './LinkDialog.tsx';
+import { LinkDialog, type LinkDialogProps } from './LinkDialog.tsx';
 
 interface FindProps {
   replaceOpen: boolean;
@@ -20,16 +20,9 @@ interface FindProps {
   onToggleReplace: () => void;
 }
 
-interface LinkProps {
-  initialHref: string;
-  onApply: (href: string) => void;
-  onRemove: () => void;
-  onClose: (refocus?: boolean) => void;
-}
-
 interface Props {
   find: FindProps | null;
-  link: LinkProps | null;
+  link: LinkDialogProps | null;
 }
 
 export function DocEditorPopovers({ find, link }: Props) {
@@ -40,11 +33,7 @@ export function DocEditorPopovers({ find, link }: Props) {
           <FindBar {...find} />
         </div>
       ) : null}
-      {link ? (
-        <div className="docs-editor-popover docs-link-anchor">
-          <LinkDialog {...link} />
-        </div>
-      ) : null}
+      {link ? <LinkDialog {...link} /> : null}
     </>
   );
 }

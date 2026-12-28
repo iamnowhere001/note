@@ -99,65 +99,67 @@ export function HomeView({
         />
       )}
       {!multiSelect && (activeDate === null || activeDate === todayKey) && composer}
-      {!multiSelect && activeDate === null && isEmpty && trashedCount === 0 && <FirstRunHint />}
-      {!multiSelect && activeDate === null && activeCategory === null && !isEmpty && (sealedCount > 0 || onThisDayTotal > 0) && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {sealedCount > 0 && (
-            <button type="button" className="btn btn-line" data-view-prefetch="capsules" onClick={() => onNavigate('#/capsules')}>
-              <IconLock size={14} />
-              {capsulesHint(sealedCount)}
+      <div className="feed-scroll" data-feed-scroll>
+        {!multiSelect && activeDate === null && isEmpty && trashedCount === 0 && <FirstRunHint />}
+        {!multiSelect && activeDate === null && activeCategory === null && !isEmpty && (sealedCount > 0 || onThisDayTotal > 0) && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {sealedCount > 0 && (
+              <button type="button" className="btn btn-line" data-view-prefetch="capsules" onClick={() => onNavigate('#/capsules')}>
+                <IconLock size={14} />
+                {capsulesHint(sealedCount)}
+              </button>
+            )}
+            {onThisDayTotal > 0 && (
+              <button type="button" className="btn btn-line" data-view-prefetch="onthisday" onClick={() => onNavigate('#/onthisday')}>
+                {onThisDayHint(onThisDayTotal)}
+              </button>
+            )}
+          </div>
+        )}
+        {activeDate !== null && shownCount === 0 ? (
+          <div className="empty-state">
+            <p>{COPY.dateFilterEmpty}</p>
+            <p className="empty-state-hint">{COPY.dateFilterEmptyHint}</p>
+            <button type="button" className="btn btn-line mt-3" onClick={() => onNavigate('#/')}>
+              {COPY.dateFilterBack}
             </button>
-          )}
-          {onThisDayTotal > 0 && (
-            <button type="button" className="btn btn-line" data-view-prefetch="onthisday" onClick={() => onNavigate('#/onthisday')}>
-              {onThisDayHint(onThisDayTotal)}
+          </div>
+        ) : activeCategory !== null && shownCount === 0 ? (
+          <div className="empty-state">
+            <p>{COPY.categoryEmpty}</p>
+            <p className="empty-state-hint">{COPY.categoryEmptyHint}</p>
+            <button type="button" className="btn btn-line mt-3" onClick={() => onNavigate('#/')}>
+              {COPY.categoryBack}
             </button>
-          )}
-        </div>
-      )}
-      {activeDate !== null && shownCount === 0 ? (
-        <div className="empty-state">
-          <p>{COPY.dateFilterEmpty}</p>
-          <p className="empty-state-hint">{COPY.dateFilterEmptyHint}</p>
-          <button type="button" className="btn btn-line mt-3" onClick={() => onNavigate('#/')}>
-            {COPY.dateFilterBack}
-          </button>
-        </div>
-      ) : activeCategory !== null && shownCount === 0 ? (
-        <div className="empty-state">
-          <p>{COPY.categoryEmpty}</p>
-          <p className="empty-state-hint">{COPY.categoryEmptyHint}</p>
-          <button type="button" className="btn btn-line mt-3" onClick={() => onNavigate('#/')}>
-            {COPY.categoryBack}
-          </button>
-        </div>
-      ) : isEmpty ? (
-        <div className="empty-state">
-          <p>{trashedCount > 0 ? trashOnlyHome(trashedCount) : COPY.emptyFirst}</p>
-          {trashedCount > 0 ? (
-            <button type="button" className="btn btn-line mt-3" onClick={() => onNavigate('#/trash')}>
-              {COPY.trashLink}
-            </button>
-          ) : (
-            <p className="empty-state-hint">{COPY.emptyFirstHint}</p>
-          )}
-        </div>
-      ) : visibleActiveCount === 0 ? (
-        <p className="empty-state">{COPY.allSealedHome}</p>
-      ) : (
-        <MemoList
-          pinned={pinned}
-          timeline={timeline}
-          groups={groups}
-          now={dayNow}
-          freshId={freshId}
-          focusId={focusId}
-          selecting={multiSelect}
-          selectedIds={select.selected}
-          onToggleSelect={select.toggleSelect}
-          {...actions}
-        />
-      )}
+          </div>
+        ) : isEmpty ? (
+          <div className="empty-state">
+            <p>{trashedCount > 0 ? trashOnlyHome(trashedCount) : COPY.emptyFirst}</p>
+            {trashedCount > 0 ? (
+              <button type="button" className="btn btn-line mt-3" onClick={() => onNavigate('#/trash')}>
+                {COPY.trashLink}
+              </button>
+            ) : (
+              <p className="empty-state-hint">{COPY.emptyFirstHint}</p>
+            )}
+          </div>
+        ) : visibleActiveCount === 0 ? (
+          <p className="empty-state">{COPY.allSealedHome}</p>
+        ) : (
+          <MemoList
+            pinned={pinned}
+            timeline={timeline}
+            groups={groups}
+            now={dayNow}
+            freshId={freshId}
+            focusId={focusId}
+            selecting={multiSelect}
+            selectedIds={select.selected}
+            onToggleSelect={select.toggleSelect}
+            {...actions}
+          />
+        )}
+      </div>
       {multiSelect && (
         <NoteSelectBar
           hasSelection={select.hasSelection}

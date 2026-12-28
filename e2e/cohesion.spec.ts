@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { COPY } from '../apps/web/src/design/copy.ts';
-import { sendNote, waitReady } from './helpers.ts';
+import { feedScrollTop, scrollFeedTo, sendNote, waitReady } from './helpers.ts';
 
 const SEARCH_KEY = process.platform === 'darwin' ? 'Meta+k' : 'Control+k';
 
@@ -15,8 +15,8 @@ test.describe('体验一致性（M12-02）', () => {
   test('视图切换回到顶部；设置开合保留原视图滚动位置', async ({ page }) => {
     await waitReady(page);
     for (let i = 0; i < 12; i++) await sendNote(page, `第 ${i + 1} 条滚动测试笔记：${'内容'.repeat(20)}`);
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    const homeY = await page.evaluate(() => window.scrollY);
+    await scrollFeedTo(page, 'bottom');
+    const homeY = await feedScrollTop(page);
     expect(homeY).toBeGreaterThan(200);
 
     // 打开并关闭设置：不改变首页滚动位置
@@ -27,21 +27,21 @@ test.describe('体验一致性（M12-02）', () => {
     await expect(dialog).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
-    expect(await page.evaluate(() => window.scrollY)).toBe(homeY);
+    expect(await feedScrollTop(page)).toBe(homeY);
 
-    // 切到其他视图：回到顶部
+    // 切到其他视图：窗口回到顶部
     await page.evaluate(() => {
       location.hash = '#/stats';
     });
     await expect(page.locator('.page-title')).toHaveText(COPY.navStats);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 
-    // 从其他视图回到首页：同样回到顶部
+    // 从其他视图回到首页：卡片滚动容器重新挂载在顶部
     await page.evaluate(() => {
       location.hash = '#/';
     });
     await expect(page.locator('.page-title')).toHaveCount(0);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expect.poll(() => feedScrollTop(page)).toBe(0);
   });
 
   test('笔记头部星标打开双栏相关笔记弹窗，不再有内联列表或重复文字页脚', async ({ page }) => {
@@ -80,12 +80,12 @@ test.describe('体验一致性（M12-02）', () => {
     await expect(page.locator('.memo-item.is-located')).toHaveCount(1);
   });
 
-  test('滚动时顶部输入框吸顶可见，回到顶部后恢复为普通纸片', async ({ page }) => {
+  test('滚动时顶部输入框固定在顶栏下方，卡片区在输入台下方独立滚动', async ({ page }) => {
     await waitReady(page);
     for (let i = 0; i < 12; i++) await sendNote(page, `吸顶测试第 ${i + 1} 条：${'内容'.repeat(20)}`);
     const dock = page.locator('.composer-dock');
     await expect(dock).not.toHaveClass(/is-stuck/);
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await scrollFeedTo(page, 'bottom');
     await expect(dock).toHaveClass(/is-stuck/);
     const header = await page.locator('header').boundingBox();
     expect(header!.y).toBe(0);
@@ -94,7 +94,10 @@ test.describe('体验一致性（M12-02）', () => {
     expect(box!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
     expect(box!.y).toBeLessThan(header!.y + header!.height + 40);
     expect(box!.y + box!.height).toBeLessThan(900);
-    await page.evaluate(() => window.scrollTo(0, 0));
+    // 卡片区容器从输入台下缘开始，不顶到页面顶部
+    const feedTop = await page.locator('.feed-scroll').evaluate((el) => el.getBoundingClientRect().top);
+    expect(feedTop).toBeGreaterThanOrEqual(box!.y + box!.height - 1);
+    await scrollFeedTo(page, 'top');
     await expect(dock).not.toHaveClass(/is-stuck/);
   });
 
@@ -114,7 +117,7 @@ test.describe('体验一致性（M12-02）', () => {
     // 标签页滚动后：顶栏面包屑与搜索框仍吸顶可见，输入台贴在顶栏下方
     await sendNote(page, '#读书 标签页滚动时顶栏吸顶测试：' + '内容'.repeat(20));
     for (let i = 0; i < 10; i++) await sendNote(page, `#读书 标签页滚动第 ${i + 1} 条：` + '内容'.repeat(20));
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await scrollFeedTo(page, 'bottom');
     const header = await page.locator('header').boundingBox();
     expect(header!.y).toBe(0);
     await expect(page.locator('.top-crumbs:visible')).toBeInViewport();
@@ -187,7 +190,7 @@ test.describe('体验一致性（M12-02）', () => {
   test('390px：滚动时输入台贴在顶栏下方，不被顶栏或笔记遮挡', async ({ browser }) => {
     const page = await openMobile(browser);
     for (let i = 0; i < 8; i++) await sendNote(page, `移动吸顶第 ${i + 1} 条：${'内容'.repeat(20)}`);
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await scrollFeedTo(page, 'bottom');
     const dock = page.locator('.composer-dock');
     await expect(dock).toHaveClass(/is-stuck/);
     const header = await page.locator('header').boundingBox();

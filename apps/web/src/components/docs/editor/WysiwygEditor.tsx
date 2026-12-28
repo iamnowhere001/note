@@ -4,7 +4,7 @@ import {
   Editor, rootCtx, defaultValueCtx, preserveSourceCtx, editorViewCtx,
   nodeViewCtx, prosePluginsCtx,
 } from '@milkdown/kit/core';
-import { commonmark, remarkCjkFriendlyPlugin } from '@milkdown/kit/preset/commonmark';
+import { commonmark, remarkCjkFriendlyPlugin, removeLinkCommand } from '@milkdown/kit/preset/commonmark';
 import { remarkCjkNodeGuardPlugin } from './cjkMarkdown.ts';
 import { gfm, taskCheckboxPlugin } from '@milkdown/kit/preset/gfm';
 import { history } from '@milkdown/kit/plugin/history';
@@ -45,6 +45,9 @@ import { focusInSelectionChrome, useSelectionBar } from './useSelectionBar.ts';
 import { askSelectionFromView } from './selectionBar.ts';
 import { ProseFindSession } from './proseFindSession.ts';
 import { useSlashMenu } from './useSlashMenu.ts';
+import { useLinkBubble } from './useLinkBubble.ts';
+import { setLinkEditCommand } from './linkCommands.ts';
+import { canOpenLink, openLinkHref } from './linkTarget.ts';
 import { useWysiwygHandle, type WysiwygHandle } from './wysiwygHandle.ts';
 export type { WysiwygHandle } from './wysiwygHandle.ts';
 export type { InlineFormat };
@@ -119,6 +122,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   const findRef = useRef<ProseFindSession | null>(null);
   if (findRef.current === null) findRef.current = new ProseFindSession();
   const { bar, reposition, clear: clearBar } = useSelectionBar(hideSelectionBar);
+  const { bubble: linkBubble, reposition: repositionLinkBubble, clear: clearLinkBubble } = useLinkBubble(hideSelectionBar);
   const initialCaretRef = useRef(initialCaret);
   const composingRef = useRef(false);
   const findActiveRef = useRef(findActive);
@@ -147,6 +151,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
     if (!host) return;
     let disposed = false;
     const editor = useBlockAlign(useInlineMarks(Editor.make().use(commonmark).use(gfm)))
+      .use(setLinkEditCommand)
       .use(remarkCjkFriendlyPlugin)
       .use(remarkCjkNodeGuardPlugin)
       .use(taskCheckboxPlugin)
@@ -182,6 +187,10 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
                 const res = findRef.current?.onDocChanged(state.doc);
                 if (res) findUpdateRef.current?.(res);
               }
+              queueMicrotask(() => {
+                const view = editorRef.current?.action((c) => c.get(editorViewCtx));
+                repositionLinkBubble(view);
+              });
             }
             const nextTb = deriveToolbarState(state);
             const prevTb = tbRef.current;
@@ -197,6 +206,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
             queueMicrotask(() => {
               const view = editorRef.current?.action((c) => c.get(editorViewCtx));
               reposition(view);
+              repositionLinkBubble(view);
             });
           });
       });
@@ -247,7 +257,10 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
       raf = window.requestAnimationFrame(() => {
         raf = 0;
         const view = editorRef.current?.action((c) => c.get(editorViewCtx));
-        if (view) reposition(view);
+        if (view) {
+          reposition(view);
+          repositionLinkBubble(view);
+        }
       });
     };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -303,6 +316,17 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
         {...markActions}
         {...alignActions}
         onLink={() => linkRef.current?.()}
+        linkBubble={linkBubble}
+        linkCanOpen={linkBubble ? canOpenLink(linkBubble.href, linkBridge.ctx) : false}
+        onLinkEdit={() => linkRef.current?.()}
+        onLinkRemove={() => {
+          removeLinkCommand.run();
+          focusView();
+          clearLinkBubble();
+        }}
+        onLinkOpen={() => {
+          if (linkBubble) openLinkHref(linkBubble.href, linkBridge.ctx);
+        }}
         onAskAi={onAskSelection ? () => askSelectionFromView(editorRef.current?.action((c) => c.get(editorViewCtx)) ?? null, clearBar, onAskSelection) : undefined}
         onStyleMenuChange={styleOverlayRef.current}
         styleCloseRef={styleMenuCloseRef}

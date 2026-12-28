@@ -118,8 +118,9 @@ test.describe('文档编辑器打磨（M88-01）', () => {
     await expect(dialog).toBeVisible();
     const linkBox = await dialog.boundingBox();
     expect(linkBox).not.toBeNull();
-    expect(linkBox!.y).toBeGreaterThan(0);
-    expect(linkBox!.y).toBeLessThan(300);
+    const vh = await page.evaluate(() => window.innerHeight);
+    expect(linkBox!.y).toBeGreaterThanOrEqual(0);
+    expect(linkBox!.y + linkBox!.height).toBeLessThanOrEqual(vh);
     expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(1200);
     // Esc 先关浮层，再按才退出编辑
     await page.keyboard.press('Escape');
@@ -130,33 +131,48 @@ test.describe('文档编辑器打磨（M88-01）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('链接浮层预填原地址、移除按钮可用、点击外部关闭', async ({ page }) => {
+  test('选区插入链接、链接浮条出现并可取消、⌘K 预填文本与地址、外点关闭', async ({ page }) => {
     await waitReady(page);
     await openNewDoc(page, '链接浮层');
     await enterEditor(page);
     const pm = page.locator('.ProseMirror');
     await pm.click();
-    await page.keyboard.type('链接词 普通');
+    await page.keyboard.type('链接词');
     await page.keyboard.press('Meta+a');
     const selBar = page.locator('.docs-selection-toolbar');
     await expect(selBar).toBeVisible();
     await selBar.getByRole('button', { name: DOCS_COPY.docsInsertLink, exact: true }).click();
     const dialog = page.locator('.docs-link-dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('button', { name: DOCS_COPY.docsLinkRemove })).toBeDisabled();
-    await dialog.getByRole('textbox').fill('https://example.com');
+    const textInput = dialog.getByRole('textbox', { name: DOCS_COPY.docsLinkTextLabel });
+    const hrefInput = dialog.getByRole('textbox', { name: DOCS_COPY.docsLinkTitle });
+    await expect(textInput).toHaveValue('链接词');
+    await expect(hrefInput).toHaveValue('');
+    await hrefInput.fill('https://example.com');
     await dialog.getByRole('button', { name: DOCS_COPY.docsLinkApply }).click();
-    await expect(pm.locator('a[href="https://example.com"]')).toHaveCount(1);
+    await expect(pm.locator('a[href="https://example.com"]')).toHaveText('链接词');
 
-    await pm.locator('a').click();
+    // 光标落进链接出现浮条；⌘K 预填文本与地址；点击外部关闭不退出编辑
+    await pm.locator('p').first().click();
+    await page.keyboard.press('Home');
+    const bubble = page.locator('.docs-link-bubble');
+    await expect(bubble).toBeVisible();
+    await expect(bubble).toContainText('https://example.com');
     await page.keyboard.press('Meta+k');
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('textbox')).toHaveValue('https://example.com');
-    await expect(dialog.getByRole('button', { name: DOCS_COPY.docsLinkRemove })).toBeEnabled();
-    // 点击浮层外关闭，不退出编辑
+    await expect(textInput).toHaveValue('链接词');
+    await expect(hrefInput).toHaveValue('https://example.com');
     await page.locator('.docs-editor-title').click();
     await expect(dialog).toHaveCount(0);
     await expect(page.locator('[data-docs-editor]')).toHaveCount(1);
+
+    // 浮条「取消链接」只去链接保留文字
+    await pm.locator('p').first().click();
+    await page.keyboard.press('Home');
+    await expect(bubble).toBeVisible();
+    await bubble.getByRole('button', { name: DOCS_COPY.docsLinkRemove }).click();
+    await expect(pm.locator('a')).toHaveCount(0);
+    await expect(pm).toHaveText('链接词');
   });
 
   test('斜杠菜单：按查询过滤、空态、Esc 只关菜单不退出编辑、底部不溢出视口', async ({ page }) => {

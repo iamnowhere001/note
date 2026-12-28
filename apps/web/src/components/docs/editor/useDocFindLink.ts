@@ -3,12 +3,21 @@ import { useCallback, useEffect, useState, type RefObject } from 'react';
 import { DOCS_COPY } from '../../../design/docsCopy.ts';
 import type { SourceEditorHandle } from './SourceEditor.tsx';
 import type { WysiwygHandle } from './WysiwygEditor.tsx';
+import { LINK_DIALOG_MARGIN } from '../../../domain/docs/linkEdit.ts';
+import type { LinkTarget } from './linkTarget.ts';
 
 interface Args {
   mode: 'wysiwyg' | 'source';
   wyRef: RefObject<WysiwygHandle | null>;
   srcRef: RefObject<SourceEditorHandle | null>;
 }
+
+const FALLBACK_TARGET: LinkTarget = {
+  text: '',
+  href: '',
+  readOnlyText: false,
+  anchor: { left: LINK_DIALOG_MARGIN, top: 96, bottom: 96 },
+};
 
 export function useDocFindLink({ mode, wyRef, srcRef }: Args) {
   const [findOpen, setFindOpen] = useState(false);
@@ -19,7 +28,7 @@ export function useDocFindLink({ mode, wyRef, srcRef }: Args) {
   const [index, setIndex] = useState(-1);
   const [findMsg, setFindMsg] = useState('');
   const [linkOpen, setLinkOpen] = useState(false);
-  const [linkHref, setLinkHref] = useState('');
+  const [linkTarget, setLinkTarget] = useState<LinkTarget | null>(null);
 
   const openFind = useCallback(
     (withReplace: boolean) => {
@@ -43,7 +52,7 @@ export function useDocFindLink({ mode, wyRef, srcRef }: Args) {
 
   const openLink = useCallback(() => {
     setFindOpen(false);
-    setLinkHref(mode === 'wysiwyg' ? wyRef.current?.getActiveLink() ?? '' : '');
+    setLinkTarget(mode === 'wysiwyg' ? wyRef.current?.getLinkTarget() ?? FALLBACK_TARGET : FALLBACK_TARGET);
     setLinkOpen(true);
   }, [mode, wyRef]);
 
@@ -52,13 +61,8 @@ export function useDocFindLink({ mode, wyRef, srcRef }: Args) {
     if (refocus) wyRef.current?.focus();
   }, [wyRef]);
 
-  const applyLink = useCallback((href: string) => {
-    wyRef.current?.setLink(href);
-    closeLink();
-  }, [closeLink, wyRef]);
-
-  const removeLink = useCallback(() => {
-    wyRef.current?.removeLink();
+  const applyLink = useCallback((value: { text: string; href: string }) => {
+    wyRef.current?.applyLinkEdit(value);
     closeLink();
   }, [closeLink, wyRef]);
 
@@ -134,13 +138,12 @@ export function useDocFindLink({ mode, wyRef, srcRef }: Args) {
     index,
     findMsg,
     linkOpen,
-    linkHref,
+    linkTarget,
     openFind,
     closeFind,
     openLink,
     closeLink,
     applyLink,
-    removeLink,
     onFindUpdate,
     onQueryChange,
     onNext,
