@@ -220,6 +220,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 | [0058](../adr/0058-doc-ai-draft-write-boundary.md) | 文档 AI 起草（写入类）边界：入口就绪才渲染、首次预览、diff 预览后显式替换 / 追加、只作用于选区或文末、进编辑器撤销栈可 ⌘Z、不缓存结果、不改协议与服务端 |
 | [0059](../adr/0059-desktop-single-instance-windows.md) | Windows 单实例与深链唤醒：新增 Rust 依赖 `tauri-plugin-single-instance`（`deep-link` feature，注册在最前），第二实例参数交给现有深链处理并聚焦主窗；不进入 Web 产物、不改协议与数据库 |
 | [0060](../adr/0060-ai-request-stop-waiting.md) | AI 请求「停止」= 停止等待：界面退出等待并作废在途回调，网络请求在后台跑完照常记用量并写缓存；停止后再次动作优先命中缓存，不新增错误码、不改协议 |
+| [0061](../adr/0061-docs-export-backup-restore.md) | 知识库与文档纳入本地导出 ZIP、每周 R2 备份与恢复：格式只增不改（`knowledge-bases.json` / `docs.json` / `kb`·`doc` 备份行），旧备份兼容，清空文案与导入预览如实 |
 
 ## 8. 工程配置与依赖治理
 
