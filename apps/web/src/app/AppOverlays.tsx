@@ -2,12 +2,13 @@
  * 浮层宿主（M101-05 自 App.tsx 拆出）：设置弹窗、标签操作弹窗、相关笔记对读、搜索浮层、历史版本弹窗与 Toast。
  * 只负责开关与透传 props；每块 props 用组件自身的 `ComponentProps` 推导，数据与回调整理仍在 App.tsx 完成。
  */
-import { Suspense, type ComponentProps } from 'react';
+import { lazy, Suspense, type ComponentProps } from 'react';
 import { RelatedDialogHost } from '../components/notes/RelatedDialogHost.tsx';
 import { TagSuggestHost } from '../components/notes/TagSuggestHost.tsx';
-import { SearchOverlay } from '../components/shell/SearchOverlay.tsx';
 import { ToastView, type ToastState } from '../components/ui/Toast.tsx';
 import { HistoryDialog, SettingsView, TagDialog } from './lazyViews.ts';
+
+const SearchOverlay = lazy(() => import('../components/shell/SearchOverlay.tsx').then((m) => ({ default: m.SearchOverlay })));
 
 export interface AppOverlaysProps {
   /** null = 设置弹窗未打开；打开时由 App.tsx 组装完整 props */
@@ -36,7 +37,11 @@ export function AppOverlays({ settings, tagDialog, related, tagSuggest, search, 
       )}
       <RelatedDialogHost {...related} />
       <TagSuggestHost {...tagSuggest} />
-      <SearchOverlay {...search} />
+      {search.open && (
+        <Suspense fallback={null}>
+          <SearchOverlay {...search} />
+        </Suspense>
+      )}
       {history && (
         <Suspense fallback={null}>
           <HistoryDialog {...history} />

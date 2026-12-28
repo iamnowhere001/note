@@ -1,6 +1,7 @@
 /** 本地搜索统一入口：直接搜索（FTS / 暴力）+ 拼音派生匹配（拼音表按需加载，不占首屏） */
 import type { NoteView } from '../domain/notes/view.ts';
 import type { DocSearchHit, WebNoteStore } from './web-store.ts';
+import { docSnippet, parseDocSearchQuery } from '@note/core';
 import { hasPinyinQuery, loadPinyinTable, searchWithPinyin } from '../domain/search/pinyin.ts';
 
 // 可见笔记 id 集合按 notes 数组身份缓存：输入框每次按键搜索不必重建上万条目的 Set；
@@ -34,14 +35,18 @@ export async function searchLocalNotes(
 export async function searchLocalDocs(
   store: WebNoteStore,
   query: string,
-): Promise<Array<{ doc: DocSearchHit['doc']; kb: NonNullable<ReturnType<WebNoteStore['getKb']>>; score: number }>> {
+): Promise<Array<{ doc: DocSearchHit['doc']; kb: NonNullable<ReturnType<WebNoteStore['getKb']>>; score: number; snippet: string }>> {
   const hits = await store.searchDocs(query);
+  const terms = parseDocSearchQuery(query);
+  if (terms === null) return [];
   const kbMap = new Map<string, NonNullable<ReturnType<WebNoteStore['getKb']>>>();
   for (const kb of store.listKbs()) if (kb.deletedAt === null) kbMap.set(kb.id, kb);
-  const out: Array<{ doc: DocSearchHit['doc']; kb: NonNullable<ReturnType<WebNoteStore['getKb']>>; score: number }> = [];
+  const out: Array<{ doc: DocSearchHit['doc']; kb: NonNullable<ReturnType<WebNoteStore['getKb']>>; score: number; snippet: string }> = [];
   for (const hit of hits) {
     const kb = kbMap.get(hit.doc.kbId);
-    if (hit.doc.deletedAt === null && kb) out.push({ doc: hit.doc, kb, score: hit.score });
+    if (hit.doc.deletedAt === null && kb) {
+      out.push({ doc: hit.doc, kb, score: hit.score, snippet: docSnippet(hit.doc.content, terms) });
+    }
   }
   return out;
 }

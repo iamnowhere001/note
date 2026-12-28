@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M149-01](archive/M149-01-first-screen-budget-margin.md) | 首屏预算余量：搜索浮层懒加载（239.8→236.1 KB），文档分组片段预计算 | 已完成 |
 | [M148-01](archive/M148-01-docs-fts-search.md) | 文档全文搜索接入搜索浮层：`docs_fts` 查询、文档分组、1–2 字可搜与筛选语法隐藏（ADR-0050） | 已完成 |
 | [M147-01](archive/M147-01-security-headers-error-boundary.md) | 安全响应头 / CSP（主题脚本外移）与全局渲染 ErrorBoundary | 已完成 |
 | [M146-01](archive/M146-01-login-rate-limit.md) | 登录失败按 IP 限流（15 分钟 10 次）+ PBKDF2 迭代决策落 ADR-0062 + SECURITY.md 回写现行实现 | 已完成 |
