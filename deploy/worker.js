@@ -22098,7 +22098,7 @@ __name(mergeUnlockAt, "mergeUnlockAt");
 
 // src/types.ts
 var PROTOCOL = 3;
-var APP_VERSION = "0.2.2";
+var APP_VERSION = "0.2.3";
 var MIN_PROTOCOL = 3;
 var LIMITS = { push: 2, pull: 30 };
 var MAX_PUSH = 50;
@@ -22113,6 +22113,8 @@ var PAIR_TTL_DEFAULT_MS = 10 * 60 * 1e3;
 var PAIR_TTL_MIN_MS = 5 * 60 * 1e3;
 var PAIR_TTL_MAX_MS = 60 * 60 * 1e3;
 var PAIR_CLAIM_PER_MIN = 20;
+var LOGIN_FAILURE_LIMIT = 10;
+var LOGIN_FAILURE_WINDOW_MS = 15 * 60 * 1e3;
 function nowOf(env) {
   return env.now ? env.now() : Date.now();
 }
@@ -23572,6 +23574,47 @@ async function verifyPassword(password, stored) {
 }
 __name(verifyPassword, "verifyPassword");
 
+// src/login-guard.ts
+var KEY_PREFIX = "login_rl:";
+function keyOf(request) {
+  const ip = request.headers.get("cf-connecting-ip") ?? "local";
+  return `${KEY_PREFIX}${ip}`;
+}
+__name(keyOf, "keyOf");
+function parseState(raw2, now) {
+  if (!raw2) return { windowStart: now, count: 0 };
+  const [ws, c] = raw2.split(":").map(Number);
+  const windowStart = Number.isFinite(ws) ? ws : 0;
+  const count2 = Number.isFinite(c) ? c : 0;
+  if (windowStart > now || now - windowStart >= LOGIN_FAILURE_WINDOW_MS) return { windowStart: now, count: 0 };
+  return { windowStart, count: count2 };
+}
+__name(parseState, "parseState");
+async function readState(env, key, now) {
+  const row = await env.DB.prepare("SELECT v FROM setup_state WHERE k = ?").bind(key).first();
+  return parseState(row?.v, now);
+}
+__name(readState, "readState");
+async function loginGate(env, request, now) {
+  const state = await readState(env, keyOf(request), now);
+  if (state.count < LOGIN_FAILURE_LIMIT) return { ok: true };
+  return {
+    ok: false,
+    retryAfter: Math.max(1, Math.ceil((state.windowStart + LOGIN_FAILURE_WINDOW_MS - now) / 1e3))
+  };
+}
+__name(loginGate, "loginGate");
+async function recordLoginFailure(env, request, now) {
+  const key = keyOf(request);
+  const state = await readState(env, key, now);
+  await env.DB.prepare("INSERT OR REPLACE INTO setup_state (k, v) VALUES (?, ?)").bind(key, `${state.windowStart}:${state.count + 1}`).run();
+}
+__name(recordLoginFailure, "recordLoginFailure");
+async function clearLoginFailures(env, request) {
+  await env.DB.prepare("DELETE FROM setup_state WHERE k = ?").bind(keyOf(request)).run();
+}
+__name(clearLoginFailures, "clearLoginFailures");
+
 // src/bytes.ts
 var encoder = new TextEncoder();
 function jsonBytes(value) {
@@ -24957,6 +25000,14 @@ function regionOf(request) {
 __name(regionOf, "regionOf");
 function createApp() {
   const app2 = new Hono3();
+  app2.use("*", async (c, next) => {
+    await next();
+    const headers = c.res.headers;
+    if (!headers.has("x-content-type-options")) headers.set("x-content-type-options", "nosniff");
+    if (!headers.has("referrer-policy")) headers.set("referrer-policy", "strict-origin-when-cross-origin");
+    if (!headers.has("x-frame-options")) headers.set("x-frame-options", "DENY");
+    if (!headers.has("permissions-policy")) headers.set("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=()");
+  });
   app2.use("/api/v1/*", async (c, next) => {
     await ensureSchema(c.env.DB);
     await next();
@@ -25073,11 +25124,23 @@ function createApp() {
     const parsed = loginSchema.safeParse(body);
     if (!parsed.success) return errorJson(400, "bad_request", "\u767B\u5F55\u4FE1\u606F\u4E0D\u5B8C\u6574");
     const input2 = parsed.data;
+    const now = nowOf(c.env);
+    const gate = await loginGate(c.env, c.req.raw, now);
+    if (!gate.ok) {
+      return json2(
+        { error: "rate_limited", message: "\u5C1D\u8BD5\u6B21\u6570\u8FC7\u591A\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5\u3002", retryAfter: gate.retryAfter },
+        429,
+        { "retry-after": String(gate.retryAfter) }
+      );
+    }
     const account = await getAccount(c.env.DB);
     const emailOk = account !== null && account.email === input2.email.toLowerCase();
     const passwordOk = emailOk && account !== null && await verifyPassword(input2.password, account.auth_key_hash);
-    if (!account || !emailOk || !passwordOk) return errorJson(401, "invalid_credentials", "\u90AE\u7BB1\u6216\u5BC6\u7801\u4E0D\u6B63\u786E");
-    const now = nowOf(c.env);
+    if (!account || !emailOk || !passwordOk) {
+      await recordLoginFailure(c.env, c.req.raw, now);
+      return errorJson(401, "invalid_credentials", "\u90AE\u7BB1\u6216\u5BC6\u7801\u4E0D\u6B63\u786E");
+    }
+    await clearLoginFailures(c.env, c.req.raw);
     await upsertDevice(c.env.DB, input2.device, now);
     const session = await createSession(c.env.DB, input2.device.id, now);
     return sessionResponse(input2.channel, session.token, { ok: true, deviceId: input2.device.id, expiresAt: session.expiresAt });

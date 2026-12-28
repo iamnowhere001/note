@@ -14,7 +14,7 @@
   <a href="https://note-site-13x.pages.dev/"><strong>Visit the website</strong></a>
   &nbsp;·&nbsp;
   <a href="https://note.quiet-b42a0e04.workers.dev">Open note online</a><br>
-  <a href="https://github.com/iamnowhere001/note/releases/tag/v0.2.2"><strong>Download for desktop v0.2.2</strong></a>
+  <a href="https://github.com/iamnowhere001/note/releases/tag/v0.2.3"><strong>Download for desktop v0.2.3</strong></a>
 </p>
 
 <p align="center">
@@ -95,10 +95,10 @@ The official introduction, full demos of the five moments, downloads and FAQ all
 - The instance is the deployer's personal single-account server: visitors can open the page and write locally, but only the account the deployer initialized can sign in to sync. note offers no registration and no hosted service; for your own server, see "Self-hosting and multi-device sync" below.
 - `*.workers.dev` may be unstable from mainland China; you can bind your own domain (steps and notes in [`docs/deploy.md`](docs/deploy.md), in Chinese).
 
-### Download (macOS / Windows · v0.2.2)
+### Download (macOS / Windows · v0.2.3)
 
-- **macOS (Apple Silicon)**: download `Note_0.2.2_aarch64.dmg` and `SHA256SUMS.txt` from [Releases · v0.2.2](https://github.com/iamnowhere001/note/releases/tag/v0.2.2), verify and drag `Note.app` into Applications. The app is ad-hoc signed and not notarized; if Gatekeeper blocks the first launch: right-click → Open, or go to System Settings → Privacy & Security → Open Anyway; alternatively run `xattr -dr com.apple.quarantine /Applications/Note.app`.
-- **Windows (x64, Windows 10 or later)**: download `Note_0.2.2_x64-setup.exe` and `SHA256SUMS-windows.txt` from the same release, verify and run the installer (no admin rights required). PowerShell check: `(Get-FileHash .\Note_0.2.2_x64-setup.exe -Algorithm SHA256).Hash` against the hashes in `Get-Content .\SHA256SUMS-windows.txt`. The installer is unsigned; if SmartScreen blocks the first run, click "More info → Run anyway". ARM devices run it via x64 emulation; the installer adds WebView2 automatically when missing; uninstalling keeps your local data.
+- **macOS (Apple Silicon)**: download `note-0.2.3-macos-arm64.dmg` and `note-0.2.3-macos-arm64.dmg.sha256` from [Releases · v0.2.3](https://github.com/iamnowhere001/note/releases/tag/v0.2.3), run `shasum -a 256 -c note-0.2.3-macos-arm64.dmg.sha256` in the downloads folder to verify, then drag `Note.app` into Applications. The app is ad-hoc signed and not notarized; if Gatekeeper blocks the first launch: right-click → Open, or go to System Settings → Privacy & Security → Open Anyway; alternatively run `xattr -dr com.apple.quarantine /Applications/Note.app`.
+- **Windows (x64, Windows 10 or later)**: download `note-0.2.3-windows-x64-setup.exe` and `note-0.2.3-windows-x64-setup.exe.sha256` from the same release, verify and run the installer (no admin rights required). PowerShell check: `(Get-FileHash .\note-0.2.3-windows-x64-setup.exe -Algorithm SHA256).Hash` against the hash in `Get-Content .\note-0.2.3-windows-x64-setup.exe.sha256`. The installer is unsigned; if SmartScreen blocks the first run, click "More info → Run anyway". ARM devices run it via x64 emulation; the installer adds WebView2 automatically when missing; uninstalling keeps your local data.
 
 Full changelog: [`CHANGELOG.md`](CHANGELOG.md) (in Chinese). Not ready to install yet? Open the [online instance](https://note.quiet-b42a0e04.workers.dev), self-host to your own Cloudflare account as described below, or [run it locally](#local-development).
 
