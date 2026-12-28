@@ -51,6 +51,11 @@ export interface SearchHitData {
   score: number;
 }
 
+export interface DocSearchHitData {
+  doc: LocalDoc;
+  score: number;
+}
+
 /** 批量写入中单条操作的结果（与逐条 Worker 响应语义一致） */
 export type StoreOpOutcome =
   | { ok: true; cleared?: number }
@@ -61,6 +66,7 @@ export type WorkerRequest =
   | { id: number; type: 'op'; op: StoreOp }
   | { id: number; type: 'batch'; ops: StoreOp[] }
   | { id: number; type: 'search'; query: string }
+  | { id: number; type: 'searchDocs'; query: string }
   | { id: number; type: 'history'; noteId: string }
   | { id: number; type: 'docHistory'; docId: string }
   | { id: number; type: 'addCapacity'; entries: number }
@@ -77,6 +83,7 @@ export type WorkerResponse =
       snapshot?: SnapshotData;
       migrated?: boolean;
       hits?: SearchHitData[];
+      docHits?: DocSearchHitData[];
       history?: NoteHistoryEntry[];
       docHistory?: DocHistoryEntry[];
       capacity?: number;

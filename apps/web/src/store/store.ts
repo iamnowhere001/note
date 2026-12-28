@@ -2,12 +2,13 @@
  * Web 端 localStorage 适配器（M0 过渡实现 / 不支持 OPFS 时的明确回退）。
  * 数据 shape 与 @note/sync 的 NoteStore 完全一致：notes / pending / setting / meta。
  */
+import { searchDocsInMemory } from '@note/core';
 import { cloneNote, clonePending, DEFAULT_META, type DocHistoryEntry, type DocPendingMutation, type LocalDoc, type LocalKb, type LocalNote, type LocalSetting, type NoteHistoryEntry, type PendingMutation, type SyncMeta } from '@note/sync';
 import { LocalDocsStore } from './local-storage-docs.ts';
 import { emptySnapshot, parseBackupJson, serializeSnapshot, type StoreSnapshot } from '../domain/transfer/snapshot.ts';
 import { searchNotes as searchNotesView } from '../domain/notes/view.ts';
 import { defaultStorage } from '../domain/common/storage.ts';
-import type { SearchResult, WebNoteStore } from './web-store.ts';
+import type { DocSearchHit, SearchResult, WebNoteStore } from './web-store.ts';
 
 function isQuotaError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
@@ -261,6 +262,10 @@ export class LocalStorageNoteStore implements WebNoteStore {
 
   searchNotes(query: string): Promise<SearchResult[]> {
     return Promise.resolve(searchNotesView(this.listNotes(), query));
+  }
+
+  searchDocs(query: string): Promise<DocSearchHit[]> {
+    return Promise.resolve(searchDocsInMemory(this.docs.listDocs(), this.docs.listKbs(), query));
   }
 
   /** 清空本地缓存（不删云端）；重拉前游标归零、保留服务器地址设置 */

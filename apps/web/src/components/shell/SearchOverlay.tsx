@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { COPY, searchResultSummary } from '../../design/copy.ts';
+import { COPY } from '../../design/copy.ts';
 import { parseQuery, type NoteView } from '../../domain/notes/view.ts';
 import { applySearchCompletion, detectSearchCompletion, searchTokenLabel, type SearchCompletionOption } from '../../domain/search/searchCompletion.ts';
 import {
@@ -19,8 +19,10 @@ import { IconSearch } from '../icons/Icon.tsx';
 import { CompletionList } from '../ui/CompletionList.tsx';
 import { useDialogA11y } from '../ui/useDialogA11y.ts';
 import { SearchCloseButton } from './SearchCloseButton.tsx';
+import { SearchDocsGroup, type DocSearchHitView } from './SearchDocsGroup.tsx';
+import { SearchNoteResults } from './SearchNoteResults.tsx';
+import { useDocSearch } from './useDocSearch.ts';
 import { SearchEmpty } from './SearchEmpty.tsx';
-import { Highlighted } from './SearchHighlighted.tsx';
 import { SearchRecentList } from './SearchRecentList.tsx';
 import { SearchSaveForm } from './SearchSaveForm.tsx';
 
@@ -28,6 +30,10 @@ interface Props {
   open: boolean;
   /** 本地搜索实现：sqlite 走 Worker 内 FTS + 精确后过滤，localStorage 回退走暴力匹配 */
   search: (query: string) => Promise<Array<{ note: NoteView; score: number }>>;
+  /** 文档搜索（ADR-0050）：documents 分组；带卡片筛选语法时返回空 */
+  searchDocs?: (query: string) => Promise<DocSearchHitView[]>;
+  /** 点击文档结果：关闭浮层并打开对应知识库文档 */
+  onOpenDoc?: (kbId: string, docId: string) => void;
   initialQuery: string;
   /** 标签补全候选 */
   tags?: TagCandidate[];
@@ -39,7 +45,7 @@ interface Props {
   onCreateFromQuery: (text: string) => void;
 }
 
-export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSearch, onClose, onOpenNote, onCreateFromQuery }: Props) {
+export function SearchOverlay({ open, search, searchDocs, onOpenDoc, initialQuery, tags = [], onSaveSearch, onClose, onOpenNote, onCreateFromQuery }: Props) {
   const [query, setQuery] = useState(initialQuery);
   const [debounced, setDebounced] = useState(initialQuery);
   const [prefs, setPrefs] = useState<SearchPrefs>(readSearchPrefs);
@@ -109,6 +115,7 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
     };
   }, [open, debounced, search]);
 
+  const docHits = useDocSearch(open, debounced, searchDocs);
   const sortedHits = useMemo(() => sortSearchHits(hits, prefs.sort), [hits, prefs.sort]);
   const resultCount = Math.min(sortedHits.length, 60);
   /** 改写查询并把光标放回输入框末尾；rememberIt 只给「最近搜索」芯片用，恢复动作不记忆 */
@@ -250,6 +257,13 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
                       }
                       return;
                     }
+                    const docHit = docHits[0];
+                    if (docHit && onOpenDoc) {
+                      remember(query);
+                      onClose();
+                      onOpenDoc(docHit.kb.id, docHit.doc.id);
+                      return;
+                    }
                     if (query.trim()) remember(query);
                   }
                 }}
@@ -334,7 +348,7 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
                 </p>
               </div>
             </div>
-          ) : hits.length === 0 ? (
+          ) : hits.length === 0 && docHits.length === 0 ? (
             <SearchEmpty
               query={debounced}
               onReplaceQuery={replaceQuery}
@@ -345,44 +359,33 @@ export function SearchOverlay({ open, search, initialQuery, tags = [], onSaveSea
             />
           ) : (
             <>
-              <div className="flex items-center justify-between gap-2 px-3.5 pb-1.5">
-                <p className="text-[11px] tracking-[0.12em] text-[var(--ink-muted)]" role="status">
-                  {searchResultSummary(hits.length, parsed.tag)}
-                </p>
-                <div className="seg shrink-0" role="group" aria-label={COPY.searchSortLabel}>
-                  {sortOptions.map((o) => (
-                    <button
-                      key={o.mode}
-                      type="button"
-                      className="seg-btn"
-                      aria-pressed={prefs.sort === o.mode}
-                      onClick={() => updatePrefs(withSearchSort(prefs, o.mode))}
-                    >
-                      {o.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <ul ref={resultListRef} id="search-result-list">
-                {sortedHits.slice(0, 60).map(({ note }, i) => (
-                  <li key={note.id}>
-                    <button
-                      type="button"
-                      onMouseEnter={() => setResultIndex(i)}
-                      onClick={() => {
-                        remember(debounced);
-                        onClose();
-                        onOpenNote(note.id);
-                      }}
-                      className={`result-item memo-content${i === activeResult ? ' is-active' : ''}`}
-                    >
-                      <span className="line-clamp-3">
-                        <Highlighted content={note.content} terms={parsed.terms} />
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <SearchDocsGroup
+                hits={docHits}
+                terms={parsed.terms}
+                onOpen={(kbId, docId) => {
+                  remember(debounced);
+                  onClose();
+                  onOpenDoc?.(kbId, docId);
+                }}
+              />
+              {hits.length > 0 && (
+                <SearchNoteResults
+                  hits={sortedHits}
+                  activeResult={activeResult}
+                  listRef={resultListRef}
+                  terms={parsed.terms}
+                  tag={parsed.tag}
+                  sort={prefs.sort}
+                  sortOptions={sortOptions}
+                  onSort={(mode) => updatePrefs(withSearchSort(prefs, mode))}
+                  onHover={setResultIndex}
+                  onOpen={(noteId) => {
+                    remember(debounced);
+                    onClose();
+                    onOpenNote(noteId);
+                  }}
+                />
+              )}
             </>
           )}
         </div>

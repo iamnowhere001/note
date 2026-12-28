@@ -129,6 +129,29 @@ describe('LocalDb 文档域存储（DocsStore）', () => {
     expect(rows[0]?.count).toBe(0);
   });
 
+  it('searchDocs 走 docs_fts + 后过滤：中文 1–2 字、标题与去 Markdown 正文可搜，已删文档/知识库与卡片筛选语法被排除', async () => {
+    const db = await openDb();
+    db.putKb(kb('k1', { title: '健康' }));
+    db.putKb(kb('k2', { title: '已删库', deletedAt: T }));
+    db.putDoc(doc('d1', 'k1', { title: '睡眠记录', content: '# 昨晚\n今天**深度睡眠**不错，睡眠 8 小时', updatedAt: 100 }));
+    db.putDoc(doc('d2', 'k1', { title: '运动计划', content: '跑步 5 公里', updatedAt: 200 }));
+    db.putDoc(doc('d3', 'k1', { title: '已删文档', content: '睡眠', deletedAt: T }));
+    db.putDoc(doc('d4', 'k2', { title: '已删库文档', content: '睡眠' }));
+
+    expect(db.searchDocs('眠').map((h) => h.doc.id)).toEqual(['d1']);
+    expect(db.searchDocs('睡眠').map((h) => h.doc.id)).toEqual(['d1']);
+    expect(db.searchDocs('深度睡眠').map((h) => h.doc.id)).toEqual(['d1']);
+    expect(db.searchDocs('跑步').map((h) => h.doc.id)).toEqual(['d2']);
+    expect(db.searchDocs('睡眠 跑步')).toEqual([]);
+    expect(db.searchDocs('睡眠 #标签')).toEqual([]);
+    expect(db.searchDocs('has:image 睡眠')).toEqual([]);
+    expect(db.searchDocs('')).toEqual([]);
+
+    db.putDoc(doc('d1', 'k1', { title: '睡眠记录', content: '改为运动与饮食', updatedAt: 300 }));
+    expect(db.searchDocs('深度睡眠')).toEqual([]);
+    expect(db.searchDocs('饮食').map((h) => h.doc.id)).toEqual(['d1']);
+  });
+
   it('待发队列隔离 note 与 kb/doc 实体，delete 类型与 payload 往返保留', async () => {
     const db = await openDb();
     db.putPending({

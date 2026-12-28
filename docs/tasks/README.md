@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M148-01](archive/M148-01-docs-fts-search.md) | 文档全文搜索接入搜索浮层：`docs_fts` 查询、文档分组、1–2 字可搜与筛选语法隐藏（ADR-0050） | 已完成 |
 | [M147-01](archive/M147-01-security-headers-error-boundary.md) | 安全响应头 / CSP（主题脚本外移）与全局渲染 ErrorBoundary | 已完成 |
 | [M146-01](archive/M146-01-login-rate-limit.md) | 登录失败按 IP 限流（15 分钟 10 次）+ PBKDF2 迭代决策落 ADR-0062 + SECURITY.md 回写现行实现 | 已完成 |
 | [M145-01](archive/M145-01-docs-backup-export.md) | 知识库与文档纳入导出 ZIP、每周 R2 逻辑备份、`backup:restore` 与导入 / 清空文案（ADR-0061） | 已完成 |

@@ -34,7 +34,7 @@ import { isTauri } from './app/tauri.ts';
 import type { SettingsPlatform } from './design/platformCopy.ts';
 import { useTagPage } from './hooks/useTagPage.ts';
 import { useFocusNote } from './hooks/useFocusNote.ts';
-import { searchLocalNotes } from './store/localSearch.ts';
+import { searchLocalDocs, searchLocalNotes } from './store/localSearch.ts';
 import { useTopics } from './hooks/useTopics.ts';
 import type { BootPhase } from './app/bootstrap.ts';
 import type { WebNoteStore } from './store/web-store.ts';
@@ -328,6 +328,8 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
         search={{
           open: searchOpen,
           search: searchLocal,
+          searchDocs: (query) => searchLocalDocs(store, query),
+          onOpenDoc: (kbId, docId) => navigate(`#/docs/${encodeURIComponent(kbId)}/${encodeURIComponent(docId)}`),
           initialQuery: '',
           tags,
           onSaveSearch: (name, query) => {

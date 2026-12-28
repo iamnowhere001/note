@@ -199,6 +199,7 @@ export const COPY = {
   today: '今天',
   yesterday: '昨天',
   searchTitle: '搜索笔记',
+  searchDocsGroup: '文档',
   searchPlaceholder: '搜索笔记、#标签或条件…',
   searchLocalHint: '搜索只在本地进行，不会把关键词发给服务器。',
   searchPinyinTip: '支持拼音或首字母，如 shuijiao / sj 找「睡觉」。',

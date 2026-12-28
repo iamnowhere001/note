@@ -2,6 +2,7 @@
  * 内存镜像本地库：主线程同步 NoteStore（供 UI/同步引擎无等待读写）+ 异步持久化传输。
  * Web 用 SQLite Worker（store-sqlite.ts），桌面端用 Tauri 命令（store-desktop.ts）。
  */
+import { searchDocsInMemory } from '@note/core';
 import { cloneNote, clonePending, DEFAULT_META, InMemoryStore } from '@note/sync';
 import type {
   DocHistoryEntry,
@@ -16,11 +17,12 @@ import type {
 } from '@note/sync';
 import type { SnapshotData, StoreOp } from './sqlite-protocol.ts';
 import { parseBackupJson, serializeSnapshot, type StoreSnapshot } from '../domain/transfer/snapshot.ts';
-import type { SearchResult, WebNoteStore } from './web-store.ts';
+import type { DocSearchHit, SearchResult, WebNoteStore } from './web-store.ts';
 
 export interface MirrorTransport {
   sendOp(op: StoreOp): void;
   search(query: string): Promise<SearchResult[]>;
+  searchDocs?(query: string): Promise<DocSearchHit[]>;
   listHistory(noteId: string): Promise<NoteHistoryEntry[]>;
   docHistory?(docId: string): Promise<DocHistoryEntry[]>;
 }
@@ -180,6 +182,11 @@ export abstract class MirrorNoteStore implements WebNoteStore {
   searchNotes(query: string): Promise<SearchResult[]> {
     if (!this.transport) return Promise.resolve([]);
     return this.transport.search(query);
+  }
+
+  searchDocs(query: string): Promise<DocSearchHit[]> {
+    if (this.transport?.searchDocs) return this.transport.searchDocs(query);
+    return Promise.resolve(searchDocsInMemory(this.listDocs(), this.listKbs(), query));
   }
 
   recordHistory(noteId: string, content: string, savedAt: number): void {

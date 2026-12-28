@@ -173,6 +173,8 @@ ctx.onmessage = (ev) => {
       ctx.postMessage({ id: req.id, ok: true, results: applyBatch(local, req.ops) });
     } else if (req.type === 'search') {
       ctx.postMessage({ id: req.id, ok: true, hits: local.searchNotes(req.query) });
+    } else if (req.type === 'searchDocs') {
+      ctx.postMessage({ id: req.id, ok: true, docHits: local.searchDocs(req.query) });
     } else if (req.type === 'history') {
       ctx.postMessage({ id: req.id, ok: true, history: db?.listHistoryEntries(req.noteId) ?? [] });
     } else if (req.type === 'docHistory') {

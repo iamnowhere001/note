@@ -38,6 +38,7 @@ import {
   upsertNoteRowWithRowId,
 } from './notes-repo.ts';
 import { searchNotesInDb, type SearchHit } from './search.ts';
+import { searchDocsInDb, type DocSearchHit } from './docs-search.ts';
 import {
   clearAllData,
   deleteDraft,
@@ -192,6 +193,10 @@ export class LocalDb implements NoteStore, DocsStore {
 
   searchNotes(query: string): SearchHit[] {
     return searchNotesInDb(this.exec, query);
+  }
+
+  searchDocs(query: string): DocSearchHit[] {
+    return searchDocsInDb(this.exec, query);
   }
 
   listTags(): Array<{ key: string; name: string; count: number }> {
