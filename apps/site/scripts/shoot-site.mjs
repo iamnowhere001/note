@@ -231,6 +231,40 @@ async function run() {
     await scrollTo('#chapter-look', 84);
     await shot('loop-look');
 
+    await scrollTo('#thinking-tools', 64);
+    await page.waitForTimeout(720);
+    await shot('book');
+    const bookState = await page.evaluate(() => {
+      const copy = document.querySelector('.book-copy');
+      const sheet = document.querySelector('.book-sheet');
+      const rows = [...document.querySelectorAll('.book-toc-item')];
+      return {
+        copyOpacity: copy ? getComputedStyle(copy).opacity : null,
+        sheetOpacity: sheet ? getComputedStyle(sheet).opacity : null,
+        rows: rows.length,
+        firstRow: rows[0]?.textContent?.replace(/\s+/g, ' ').trim().slice(0, 28) ?? null,
+        lessonSum: rows.reduce((sum, row) => {
+          const count = Number.parseInt(row.querySelector('.book-toc-count')?.textContent ?? '', 10);
+          return sum + (Number.isFinite(count) ? count : 0);
+        }, 0),
+        ctaRel: document.querySelector('.book-link')?.getAttribute('rel') ?? null,
+        ctaHref: document.querySelector('.book-link')?.getAttribute('href') ?? null,
+        currentNav: document.querySelector('.nav-primary .nav-link.is-current')?.textContent?.trim() ?? null,
+      };
+    });
+    if (bookState.rows !== 9 || bookState.lessonSum !== 99) {
+      problems.push(`${vp.name} 别册目录行数或讲数异常: ${JSON.stringify(bookState)}`);
+    }
+    if (bookState.copyOpacity !== '1' || bookState.sheetOpacity !== '1') {
+      problems.push(`${vp.name} 别册滚动揭示后仍隐藏: ${JSON.stringify(bookState)}`);
+    }
+    if (bookState.ctaRel !== 'noopener noreferrer' || !bookState.ctaHref.endsWith('/#/learn')) {
+      problems.push(`${vp.name} 别册在线入口属性异常: ${JSON.stringify(bookState)}`);
+    }
+    if (vp.name === 'desktop' && bookState.currentNav !== '思维工具') {
+      problems.push(`desktop 滚动到别册时导航当前项错误: ${JSON.stringify(bookState)}`);
+    }
+
     await scrollTo('#trust', 64);
     await page.waitForTimeout(1050);
     await shot('trust');
@@ -347,6 +381,8 @@ async function run() {
     const routeArrow = document.querySelector('.trust-diagram .route-arrow');
     const stance = document.querySelector('.stance-title');
     const chapterCopy = document.querySelector('.chapter-copy');
+    const bookCopy = document.querySelector('.book-copy');
+    const bookSheet = document.querySelector('.book-sheet');
     return {
       panelCount: panels.length,
       visiblePanels: panels.filter((panel) => {
@@ -358,6 +394,9 @@ async function run() {
       routeArrowOpacity: routeArrow ? getComputedStyle(routeArrow).opacity : null,
       stanceOpacity: stance ? getComputedStyle(stance).opacity : null,
       chapterCopyOpacity: chapterCopy ? getComputedStyle(chapterCopy).opacity : null,
+      bookCopyOpacity: bookCopy ? getComputedStyle(bookCopy).opacity : null,
+      bookSheetOpacity: bookSheet ? getComputedStyle(bookSheet).opacity : null,
+      bookRows: document.querySelectorAll('.book-toc-item').length,
       revealReady: document.documentElement.classList.contains('reveal-ready'),
       revealCount: document.querySelectorAll('[data-reveal]').length,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -374,6 +413,9 @@ async function run() {
     noJsState.routeArrowOpacity !== '1' ||
     noJsState.stanceOpacity !== '1' ||
     noJsState.chapterCopyOpacity !== '1' ||
+    noJsState.bookCopyOpacity !== '1' ||
+    noJsState.bookSheetOpacity !== '1' ||
+    noJsState.bookRows !== 9 ||
     noJsState.revealReady ||
     noJsState.revealCount !== 0
   ) {
@@ -395,12 +437,16 @@ async function run() {
     const stance = document.querySelector('.stance-title');
     const routeBox = document.querySelector('.trust-diagram .route-box');
     const routeArrow = document.querySelector('.trust-diagram .route-arrow');
+    const bookCopy = document.querySelector('.book-copy');
+    const bookSheet = document.querySelector('.book-sheet');
     return {
       line: line ? getComputedStyle(line).animationName : null,
       stamp: stamp ? getComputedStyle(stamp).animationName : null,
       stanceOpacity: stance ? getComputedStyle(stance).opacity : null,
       routeBoxOpacity: routeBox ? getComputedStyle(routeBox).opacity : null,
       routeArrowOpacity: routeArrow ? getComputedStyle(routeArrow).opacity : null,
+      bookCopyOpacity: bookCopy ? getComputedStyle(bookCopy).opacity : null,
+      bookSheetOpacity: bookSheet ? getComputedStyle(bookSheet).opacity : null,
       revealReady: document.documentElement.classList.contains('reveal-ready'),
     };
   });
@@ -411,6 +457,8 @@ async function run() {
     reducedHero.stanceOpacity !== '1' ||
     reducedHero.routeBoxOpacity !== '1' ||
     reducedHero.routeArrowOpacity !== '1' ||
+    reducedHero.bookCopyOpacity !== '1' ||
+    reducedHero.bookSheetOpacity !== '1' ||
     reducedHero.revealReady
   ) {
     problems.push(`reduced-motion 下新增元素不应隐藏: ${JSON.stringify(reducedHero)}`);

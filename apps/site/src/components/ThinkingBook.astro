@@ -1,0 +1,49 @@
+---
+import { links, thinkingBook } from '../data/site';
+---
+
+<section class="book" id={thinkingBook.id} aria-labelledby="book-title">
+  <div class="container">
+    <div class="book-grid">
+      <div class="book-copy">
+        <p class="eyebrow">{thinkingBook.eyebrow}</p>
+        <h2 class="book-title" id="book-title">
+          {thinkingBook.titleLines.map((line) => <span class="line">{line}</span>)}
+        </h2>
+        {thinkingBook.body.map((paragraph) => <p class="book-body">{paragraph}</p>)}
+        <ul class="chapter-proofs book-proofs">
+          {thinkingBook.proofs.map((proof) => (
+            <li>{proof}</li>
+          ))}
+        </ul>
+        <a class="text-link book-link" href={links.toolsApp} target="_blank" rel="noopener noreferrer">
+          {thinkingBook.cta} <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+
+      <div class="book-sheet">
+        <div class="book-sheet-head">
+          <span>{thinkingBook.tocLabel}</span>
+          <span>{thinkingBook.tocMeta}</span>
+        </div>
+        <ol class="book-toc" aria-label="思维工具九板块目录">
+          {thinkingBook.sections.map((section) => (
+            <li class="book-toc-item">
+              <span class="book-toc-num">{section.ordinal}</span>
+              <span class="book-toc-name">
+                {section.name}
+                {section.tag && <em class="book-toc-tag">{section.tag}</em>}
+              </span>
+              <span class="book-toc-count">{section.count} 讲</span>
+              <span class="book-toc-blurb">{section.blurb}</span>
+            </li>
+          ))}
+        </ol>
+        <div class="book-sheet-foot">
+          <p class="book-quote">{thinkingBook.quote}</p>
+          <p class="book-quote-source">{thinkingBook.quoteSource}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

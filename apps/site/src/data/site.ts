@@ -13,12 +13,17 @@ export type Chapter = {
 
 export type FaqItem = { question: string; answer: string };
 
+export type BookSection = { ordinal: string; name: string; count: number; blurb: string; tag?: string };
+
 export type StartKey = 'web' | 'desktop' | 'selfhost';
 export type StartPath = { key: StartKey; step: string; title: string; tag: string; body: string };
 
+const webAppUrl = 'https://note.quiet-b42a0e04.workers.dev';
+
 export const links = {
   repo: 'https://github.com/iamnowhere001/note',
-  webApp: 'https://note.quiet-b42a0e04.workers.dev',
+  webApp: webAppUrl,
+  toolsApp: `${webAppUrl}/#/learn`,
   releases: 'https://github.com/iamnowhere001/note/releases',
   changelog: 'https://github.com/iamnowhere001/note/blob/main/CHANGELOG.md',
   deployDocs: 'https://github.com/iamnowhere001/note/blob/main/docs/deploy.md',
@@ -30,7 +35,7 @@ export const links = {
 export const meta = {
   title: 'note. — 一张安静的纸，装得下你所有的想法。',
   description:
-    'note 是本地优先的卡片笔记与知识库。随手记、找得到、愿意回看，也写得了长文。数据先落在本机，可选同步到你自己的 Cloudflare 免费账号。',
+    'note 是本地优先的卡片笔记与知识库，也夹着一本九大板块、九十九讲的思维工具别册。随手记、找得到、愿意回看，也写得了长文；数据先落在本机，可选同步到你自己的 Cloudflare 免费账号。',
   ogAlt: 'note. 官网：一张安静的纸，装得下你所有的想法。',
   themeColor: '#FAF8F3',
 } as const;
@@ -39,6 +44,7 @@ export const nav: NavItem[] = [
   { label: '记与找', href: '#chapter-capture' },
   { label: '回看', href: '#chapter-look' },
   { label: '知识库', href: '#chapter-write' },
+  { label: '思维工具', href: '#thinking-tools' },
   { label: '数据与部署', href: '#trust' },
   { label: '更新', href: '#updates' },
 ];
@@ -55,6 +61,12 @@ export const hero = {
 export const stance = {
   lines: ['不是第二大脑。', '是一张你愿意每天回来的书桌。'],
   sub: '没有红点，没有签到，没有排行榜。打开，就是一页等你落笔的纸。',
+  noteLabel: '作者手记',
+  note: [
+    '做 note，是因为想要一个不催我、也不替我拿主意的本子。',
+    '打开就能写，断网也能找；回看由我决定，数据放在自己手里。功能可以少一点，但每天用它的时候，要顺手、安静、不打扰。',
+  ],
+  sign: '—— note 的作者',
 } as const;
 
 export const chapters: Chapter[] = [
@@ -81,7 +93,7 @@ export const chapters: Chapter[] = [
     index: '03',
     verb: '看',
     title: '记过的东西，会回来找你。',
-    body: '每日回顾、每周回顾、随机漫步、认知地图、思维工具与统计，把散落的卡片连成一条回来的路。全部在本机计算，可一键关闭。',
+    body: '每日回顾、每周回顾、随机漫步、认知地图与统计，把散落的卡片连成一条回来的路。全部在本机计算，可一键关闭。',
     proofs: ['每日 5 张回顾', '循迹 / 随缘漫步', '本机认知地图'],
     visualKey: 'look',
   },
@@ -119,6 +131,39 @@ export const chapterVisualMeta: Record<VisualKey, { alt: string; caption: string
   },
 };
 
+export const thinkingBook = {
+  id: 'thinking-tools',
+  eyebrow: '别册 · 思维工具',
+  titleLines: ['笔记本里，', '夹着一本别册。'],
+  body: [
+    '别册是 note 里的思维工具：收录《现代思维工具 100 讲》九大板块、九十九讲，另有一篇发刊词与一篇尾声。01 基本世界观是六块基石，02 到 09 的八个方法板块都踩在它上面。',
+    '每个板块都把零散的讲次接成一张「板块脉络」：每一讲踩在哪些地基上、和别的板块怎么接，一眼看得见。读完一讲，还能带着它回看你写过的卡片；阅读进度只记在这台设备上。',
+  ],
+  proofs: ['01 地基 + 8 个方法板块', '每板块一张「板块脉络」', '读完回看自己的卡片'],
+  cta: '翻开在线思维工具',
+  tocLabel: '别册目录',
+  tocMeta: '九大板块 · 99 讲',
+  quote: '先有世界观，才能谈方法论。',
+  quoteSource: '——《现代思维工具 100 讲》发刊词',
+  sections: [
+    {
+      ordinal: '01',
+      name: '基本世界观',
+      count: 6,
+      tag: '地基',
+      blurb: '先看清世界的底层设定：叙事、重尾、能动、约束、可能与三个「自我」。',
+    },
+    { ordinal: '02', name: '成长战略', count: 15, blurb: '把力气用在对的地方：复利、自我决定、探索与利用、场域与共鸣。' },
+    { ordinal: '03', name: '决策判断', count: 16, blurb: '在不确定中下注：概率、贝叶斯、非遍历性、凯利公式与 OODA 环。' },
+    { ordinal: '04', name: '学习教育', count: 10, blurb: '学习如何发生、学什么、怎样高效地学：从认知负荷到知识迁移。' },
+    { ordinal: '05', name: '赚钱逻辑', count: 10, blurb: '理解价值与杠杆：经济租、阿尔法、平台、机会窗口与商业模式。' },
+    { ordinal: '06', name: '参与者', count: 14, blurb: '看懂社会博弈：地位、礼、激励相容、柠檬市场与公共契约。' },
+    { ordinal: '07', name: '领导者', count: 10, blurb: '如何组织协作：叙事权、委托—代理、指挥官意图与制度设计。' },
+    { ordinal: '08', name: '演化者', count: 8, blurb: '与复杂系统共舞：生成、反馈回路、邻近可能、路径创造与适应性循环。' },
+    { ordinal: '09', name: '高观点', count: 10, blurb: '把镜头拉高：目标函数、二阶意愿、副产品、自我约束与立题。' },
+  ] satisfies BookSection[],
+} as const;
+
 export const loopIndex: NavItem & { index: string; verb: string } = {
   label: '守',
   href: '#trust',
@@ -142,6 +187,7 @@ export const trust = {
 } as const;
 
 export const audiences = {
+  lead: '做笔记的工具已经很多，note 不打算把功能清单拉得更长。先把「记、找、看、写、守」这条回路做顺，其余的事宁可不做。',
   suitableTitle: '它适合',
   notForTitle: '它不打算',
   suitable: [
@@ -219,7 +265,7 @@ export const faqs: FaqItem[] = [
 ];
 
 export const footer = {
-  tagline: '本地优先的卡片笔记与知识库。',
+  tagline: '个人作品 · 本地优先的卡片笔记与知识库。',
   privacy: '这个页面不加载第三方脚本，不设 Cookie，也不收集你的阅读行为。',
   columns: [
     {

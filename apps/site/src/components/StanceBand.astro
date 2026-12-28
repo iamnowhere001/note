@@ -3,11 +3,18 @@ import { stance } from '../data/site';
 ---
 
 <section class="stance" aria-labelledby="stance-title">
-  <div class="container">
-    <h2 class="stance-title" id="stance-title">
-      <span class="stance-lead">{stance.lines[0]}</span>
-      <span class="stance-main">{stance.lines[1]}</span>
-    </h2>
-    <p class="stance-sub">{stance.sub}</p>
+  <div class="container stance-grid">
+    <div class="stance-copy">
+      <h2 class="stance-title" id="stance-title">
+        <span class="stance-lead">{stance.lines[0]}</span>
+        <span class="stance-main">{stance.lines[1]}</span>
+      </h2>
+      <p class="stance-sub">{stance.sub}</p>
+    </div>
+    <aside class="stance-note" aria-label={stance.noteLabel}>
+      <p class="stance-note-label">{stance.noteLabel}</p>
+      {stance.note.map((paragraph) => <p class="stance-note-body">{paragraph}</p>)}
+      <p class="stance-note-sign">{stance.sign}</p>
+    </aside>
   </div>
 </section>

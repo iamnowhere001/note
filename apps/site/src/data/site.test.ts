@@ -17,6 +17,7 @@ import {
   startFootnote,
   startPaths,
   startTitle,
+  thinkingBook,
   trust,
 } from './site';
 import releases from './releases.json';
@@ -109,7 +110,11 @@ describe('内容数据与文案', () => {
     expect(hero.titleLines).toHaveLength(2);
     expect(hero.metaParts.length).toBeGreaterThan(0);
     expect(stance.lines).toHaveLength(2);
-    expect(nav).toHaveLength(5);
+    expect(stance.note.length).toBeGreaterThan(0);
+    expect(stance.noteLabel.length).toBeGreaterThan(2);
+    expect(stance.sign.length).toBeGreaterThan(2);
+    expect(nav).toHaveLength(6);
+    expect(nav.map((item) => item.href)).toContain('#thinking-tools');
     for (const chapter of chapters) {
       expect(chapter.title.length).toBeGreaterThan(3);
       expect(chapter.body.length).toBeGreaterThan(20);
@@ -122,12 +127,55 @@ describe('内容数据与文案', () => {
     }
     expect(trust.facts).toHaveLength(4);
     expect(trust.blocks).toHaveLength(2);
+    expect(audiences.lead.length).toBeGreaterThan(20);
     expect(audiences.suitable.length).toBeGreaterThan(0);
     expect(audiences.notFor.length).toBeGreaterThan(0);
     expect(startPaths.map((path) => path.key)).toEqual(['web', 'desktop', 'selfhost']);
     expect(startTitle.length).toBeGreaterThan(4);
     expect(startFootnote.length).toBeGreaterThan(6);
     expect(footer.columns).toHaveLength(3);
+  });
+
+  it('别册九个板块与应用的思维工具目录逐项一致', () => {
+    const catalog = JSON.parse(
+      readFileSync(join(repoRoot, 'apps/web/public/tools/catalog.json'), 'utf8'),
+    ) as {
+      sections: Array<{ ordinal: string; name: string; count: number; blurb: string }>;
+      bookends: Record<string, unknown>;
+    };
+    expect(thinkingBook.sections).toHaveLength(9);
+    expect(thinkingBook.sections.map((section) => section.ordinal)).toEqual(
+      ['01', '02', '03', '04', '05', '06', '07', '08', '09'],
+    );
+    expect(thinkingBook.sections.map((section) => section.ordinal)).toEqual(
+      catalog.sections.map((section) => section.ordinal),
+    );
+    expect(thinkingBook.sections.map((section) => section.name)).toEqual(
+      catalog.sections.map((section) => section.name),
+    );
+    expect(thinkingBook.sections.map((section) => section.count)).toEqual(
+      catalog.sections.map((section) => section.count),
+    );
+    expect(thinkingBook.sections.map((section) => section.blurb)).toEqual(
+      catalog.sections.map((section) => section.blurb),
+    );
+    expect(thinkingBook.sections.reduce((sum, section) => sum + section.count, 0)).toBe(99);
+    expect(thinkingBook.sections[0]?.tag).toBe('地基');
+    expect(thinkingBook.sections.slice(1).every((section) => section.tag === undefined)).toBe(true);
+    expect(Object.keys(catalog.bookends)).toEqual(['preface', 'epilogue']);
+    expect(thinkingBook.id).toBe('thinking-tools');
+    expect(thinkingBook.titleLines).toHaveLength(2);
+    expect(thinkingBook.body).toHaveLength(2);
+    expect(thinkingBook.body.every((paragraph) => paragraph.length > 40)).toBe(true);
+    expect(thinkingBook.proofs).toHaveLength(3);
+    expect(thinkingBook.quote.length).toBeGreaterThan(6);
+    for (const key of ['eyebrow', 'cta', 'tocLabel', 'tocMeta', 'quoteSource'] as const) {
+      expect(thinkingBook[key].length).toBeGreaterThan(2);
+    }
+  });
+
+  it('思维工具入口指向在线体验的思维工具页', () => {
+    expect(links.toolsApp).toBe(`${links.webApp}/#/learn`);
   });
 
   it('版本与发布数据形态合法', () => {

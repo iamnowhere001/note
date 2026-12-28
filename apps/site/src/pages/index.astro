@@ -4,12 +4,15 @@ import SiteNav from '../components/SiteNav.astro';
 import HeroPaper from '../components/HeroPaper.astro';
 import StanceBand from '../components/StanceBand.astro';
 import LoopSection from '../components/LoopSection.astro';
+import ThinkingBook from '../components/ThinkingBook.astro';
 import TrustSection from '../components/TrustSection.astro';
 import Audiences from '../components/Audiences.astro';
 import StartHere from '../components/StartHere.astro';
 import UpdatesFaq from '../components/UpdatesFaq.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import { hero, links } from '../data/site';
+import releases from '../data/releases.json';
+const heroMeta = [...hero.metaParts, `v${releases.version}`];
 ---
 
 <BaseLayout>
@@ -32,7 +35,7 @@ import { hero, links } from '../data/site';
             </a>
           </div>
           <p class="hero-meta">
-            {hero.metaParts.map((part) => (
+            {heroMeta.map((part) => (
               <span>{part}</span>
             ))}
           </p>
@@ -43,6 +46,7 @@ import { hero, links } from '../data/site';
 
     <StanceBand />
     <LoopSection />
+    <ThinkingBook />
     <TrustSection />
     <Audiences />
     <StartHere />

@@ -70,6 +70,7 @@ const navTargetDefs: Array<{ selector: string; href: string | null }> = [
   { selector: '#chapter-find', href: '#chapter-capture' },
   { selector: '#chapter-look', href: '#chapter-look' },
   { selector: '#chapter-write', href: '#chapter-write' },
+  { selector: '#thinking-tools', href: '#thinking-tools' },
   { selector: '#trust', href: '#trust' },
   { selector: '#start', href: null },
   { selector: '#updates', href: '#updates' },
@@ -298,11 +299,13 @@ const addRevealGroup = (selector: string, step: number, maxStep = 2): void => {
   });
 };
 
-addRevealGroup('.stance-title, .stance-sub', 70, 1);
+addRevealGroup('.stance-title, .stance-sub, .stance-note', 60, 2);
 for (const chapter of document.querySelectorAll<HTMLElement>('.chapter')) {
   addReveal(chapter.querySelector('.chapter-copy'), 0);
   addReveal(chapter.querySelector('.chapter-shot'), 60);
 }
+addReveal(document.querySelector('.book-copy'), 0);
+addReveal(document.querySelector('.book-sheet'), 80);
 addRevealGroup('.trust-title, .trust-lead, .trust-grid', 55, 2);
 addRevealGroup('.audiences .eyebrow, .audiences-title, .audience-col', 65, 2);
 addRevealGroup('.start-head, .start-row, .start-footnote', 55, 2);
