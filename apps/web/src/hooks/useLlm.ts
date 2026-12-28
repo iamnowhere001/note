@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from 'react';
 import { readActiveLlmConfig, subscribeLlmPrefs } from '../domain/prefs/llmPrefs.ts';
 import { isLlmTaskEnabled, subscribeLlmTaskFlags } from '../domain/ai/taskFlags.ts';
-import type { LlmTaskId } from '../domain/ai/taskRegistry.ts';
+import type { LlmTaskId } from '../domain/ai/taskIds.ts';
 
 function subscribeLlmAll(listener: () => void): () => void {
   const offPrefs = subscribeLlmPrefs(listener);

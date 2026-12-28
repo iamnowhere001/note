@@ -431,6 +431,23 @@ describe('备份导入：知识库与文档段（ADR-0061）', () => {
     expect(puts).toContain('doc-img');
   });
 
+  it('覆盖导入旧包（无文档段）保留本机知识库与文档，只替换笔记（ADR-0061）', async () => {
+    const store = makeDocsStore();
+    store.putKb({ id: 'old-kb', title: '本机库', description: '', icon: null, sortOrder: 0, pinned: false, createdAt: 1, updatedAt: 1, deletedAt: null, serverRev: 1, dirty: false, localEditSeq: 0, neverSynced: false });
+    store.putDoc({ id: 'old-d', kbId: 'old-kb', parentId: null, title: '本机文档', content: '本机内容', icon: null, sortOrder: 0, pinned: false, createdAt: 1, clientCreatedAt: 1, updatedAt: 1, deletedAt: null, conflictOf: null, attachmentIds: [], serverRev: 1, dirty: false, localEditSeq: 0, neverSynced: false });
+    const res = await importBackupIntoStore({
+      data: notesJsonText([note('a')]),
+      mode: 'replace',
+      store,
+      engine: { createNote: () => note('x') },
+      saver: { putBlob: async () => {}, getBlob: async () => null },
+    });
+    expect(res).toMatchObject({ mode: 'replace', notes: 1, knowledgeBases: 0, documents: 0 });
+    expect(store.listNotes().map((n) => n.id)).toEqual(['a']);
+    expect(store.getKb('old-kb')?.title).toBe('本机库');
+    expect(store.getDoc('old-d')?.content).toBe('本机内容');
+  });
+
   it('合并导入：只补缺失知识库与文档，已存在的跳过且不改本地内容', async () => {
     const store = makeDocsStore();
     store.putKb({ id: 'kb1', title: '本机标题', description: '', icon: null, sortOrder: 0, pinned: false, createdAt: 1, updatedAt: 999, deletedAt: null, serverRev: 9, dirty: false, localEditSeq: 7, neverSynced: false });

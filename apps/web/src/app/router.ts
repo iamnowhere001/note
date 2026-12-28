@@ -1,6 +1,6 @@
 /** Hash 路由与本地偏好读取（纯函数，无 React 依赖） */
 import { isDateKey } from '../domain/notes/heat.ts';
-import { weekKeyFromDate } from '../domain/review/weekly.ts';
+import { weekKeyFromDate } from '../domain/review/weekKey.ts';
 import { isNoteCategory, type NoteCategory } from '../domain/notes/categoryFilter.ts';
 
 /** 顶层导航键：路由与侧栏/托盘共用，定义在 app 层避免路由反向依赖界面组件 */

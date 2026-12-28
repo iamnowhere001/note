@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { COPY, conflictGroupLabel, tagCountLabel, tagSearchCount } from '../../design/copy.ts';
 import type { TagMenuAction, TopicMutationResult } from '../../types.ts';
 import type { SavedSearch, TopicWithCount } from '../../domain/search/savedSearches.ts';
@@ -12,8 +12,10 @@ import { CategoryNav } from './CategoryNav.tsx';
 import { SideNav } from './SideNav.tsx';
 import { TagAllBar } from '../tags/TagAllBar.tsx';
 import { TagPinned } from '../tags/TagPinned.tsx';
-import { TagSortDialog } from '../tags/TagSortDialog.tsx';
 import { TagTree } from '../tags/TagTree.tsx';
+
+// 标签排序弹窗按需加载：只在点击排序时下载，不占首屏包
+const TagSortDialog = lazy(() => import('../tags/TagSortDialog.tsx').then((m) => ({ default: m.TagSortDialog })));
 import type { TopicMenuAction } from './TopicMenu.tsx';
 import { TopicRenameDialog } from './TopicRenameDialog.tsx';
 import { IconChevron, IconClose, IconCopy, IconList, IconSearch, IconSliders, IconSync } from '../icons/Icon.tsx';
@@ -380,7 +382,7 @@ export function Sidebar({
           </div>
         )}
       </aside>
-      {sortOpen && <TagSortDialog nodes={tagTree} onClose={closeSort} onSave={onSortSave} />}
+      {sortOpen && (<Suspense fallback={null}><TagSortDialog nodes={tagTree} onClose={closeSort} onSave={onSortSave} /></Suspense>)}
       {renaming && (
         <TopicRenameDialog
           key={renaming.id}

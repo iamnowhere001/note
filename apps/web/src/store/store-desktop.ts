@@ -3,7 +3,7 @@
  * 写后队列立即 invoke('db_exec')，搜索走 invoke('db_search')；默认 origin = 'local'（离线本地模式）。
  */
 import { MirrorNoteStore } from './mirror-store.ts';
-import type { NoteHistoryEntry } from '@note/sync';
+import type { DocHistoryEntry, NoteHistoryEntry } from '@note/sync';
 import type { WebNoteStore } from './web-store.ts';
 import type { SearchResult } from './web-store.ts';
 import type { SnapshotData, StoreOp } from './sqlite-protocol.ts';
@@ -37,6 +37,7 @@ export class DesktopNoteStore extends MirrorNoteStore {
       },
       search: (query) => tauriInvoke<SearchResult[]>('db_search', { query }),
       listHistory: (noteId) => tauriInvoke<NoteHistoryEntry[]>('db_history', { noteId }),
+      docHistory: (docId) => tauriInvoke<DocHistoryEntry[]>('db_doc_history', { docId }),
     });
   }
 

@@ -225,6 +225,15 @@ export function putLocalMeta(exec: SqlExecutor, key: string, value: string): voi
   );
 }
 
+/** 仅清笔记域（备份/快照导入）：保留文档域表、文档待发与文档同步/本地偏好元数据（ADR-0061） */
+export function clearNoteDomainData(exec: SqlExecutor): void {
+  for (const table of ['notes_fts', 'note_tags', 'tags', 'notes', 'note_history', 'settings', 'drafts']) {
+    exec.exec(`DELETE FROM ${table}`);
+  }
+  exec.exec("DELETE FROM pending_mutations WHERE entity_type = 'note'");
+  exec.run('DELETE FROM local_meta WHERE key = ?', ['sync_meta']);
+}
+
 export function clearAllData(exec: SqlExecutor): void {
   for (const table of [
     'notes_fts',

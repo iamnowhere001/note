@@ -111,6 +111,95 @@ impl Default for SyncMeta {
     }
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalKb {
+    pub id: String,
+    pub title: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub icon: Option<String>,
+    #[serde(default)]
+    pub sort_order: i64,
+    #[serde(default)]
+    pub pinned: bool,
+    pub created_at: i64,
+    pub updated_at: i64,
+    #[serde(default)]
+    pub deleted_at: Option<i64>,
+    #[serde(default)]
+    pub server_rev: i64,
+    #[serde(default)]
+    pub dirty: bool,
+    #[serde(default)]
+    pub local_edit_seq: i64,
+    #[serde(default)]
+    pub never_synced: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalDoc {
+    pub id: String,
+    pub kb_id: String,
+    #[serde(default)]
+    pub parent_id: Option<String>,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub content: String,
+    #[serde(default)]
+    pub icon: Option<String>,
+    #[serde(default)]
+    pub sort_order: i64,
+    #[serde(default)]
+    pub pinned: bool,
+    pub created_at: i64,
+    #[serde(default)]
+    pub client_created_at: i64,
+    pub updated_at: i64,
+    #[serde(default)]
+    pub deleted_at: Option<i64>,
+    #[serde(default)]
+    pub conflict_of: Option<String>,
+    #[serde(default)]
+    pub attachment_ids: Vec<String>,
+    #[serde(default)]
+    pub server_rev: i64,
+    #[serde(default)]
+    pub dirty: bool,
+    #[serde(default)]
+    pub local_edit_seq: i64,
+    #[serde(default)]
+    pub never_synced: bool,
+}
+
+/// 文档域待发 mutation（payload 原样保留 KbPutPayload / DocPutPayload 的 JSON 字段）
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct DocPendingMutation {
+    pub mutation_id: String,
+    pub entity_type: String,
+    pub entity_id: String,
+    pub base_rev: i64,
+    pub edit_seq: i64,
+    pub kind: String,
+    pub payload: Value,
+    pub created_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct DocHistoryEntry {
+    pub id: i64,
+    pub doc_id: String,
+    pub title: String,
+    pub content: String,
+    pub saved_at: i64,
+    pub name: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SnapshotData {
@@ -118,6 +207,14 @@ pub struct SnapshotData {
     pub pending: HashMap<String, PendingMutation>,
     pub setting: Option<LocalSetting>,
     pub meta: SyncMeta,
+    #[serde(default)]
+    pub kbs: HashMap<String, LocalKb>,
+    #[serde(default)]
+    pub docs: HashMap<String, LocalDoc>,
+    #[serde(default)]
+    pub doc_pending: HashMap<String, DocPendingMutation>,
+    #[serde(default)]
+    pub local_meta: HashMap<String, String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -133,6 +230,24 @@ pub enum StoreOp {
     ClearImageCache,
     ImportSnapshot { snapshot: SnapshotData },
     PutHistory { note_id: String, content: String, saved_at: i64 },
+    PutKb { kb: LocalKb },
+    DeleteKb { id: String },
+    PutDoc { doc: LocalDoc },
+    DeleteDoc { id: String },
+    PutDocPending { pending: DocPendingMutation },
+    DeleteDocPending { entity_id: String },
+    PutLocalMeta { key: String, value: String },
+    PutDocHistory {
+        doc_id: String,
+        title: String,
+        content: String,
+        saved_at: i64,
+        #[serde(default)]
+        force_new: bool,
+    },
+    RenameDocHistory { id: i64, name: Option<String> },
+    DeleteDocHistory { id: i64 },
+    ResetDocsData,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

@@ -5,7 +5,10 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Sender};
 use std::thread;
 
-use note_local_db::{hash_origin, ExecResponse, LocalDb, NoteHistoryEntry, SearchHit, SnapshotData, StoreOp};
+use note_local_db::{
+    hash_origin, DocHistoryEntry, ExecResponse, LocalDb, NoteHistoryEntry, SearchHit, SnapshotData,
+    StoreOp,
+};
 use tauri::Manager;
 use tauri_plugin_global_shortcut::ShortcutState;
 
@@ -37,6 +40,10 @@ enum Job {
     History {
         note_id: String,
         reply: Sender<Result<Vec<NoteHistoryEntry>, String>>,
+    },
+    DocHistory {
+        doc_id: String,
+        reply: Sender<Result<Vec<DocHistoryEntry>, String>>,
     },
 }
 
@@ -100,6 +107,15 @@ impl DbActor {
                     Job::History { note_id, reply } => {
                         let res = match db.as_ref() {
                             Some(local) => local.list_history(&note_id).map_err(|e| e.to_string()),
+                            None => Err("本地库尚未初始化".to_string()),
+                        };
+                        let _ = reply.send(res);
+                    }
+                    Job::DocHistory { doc_id, reply } => {
+                        let res = match db.as_ref() {
+                            Some(local) => local
+                                .list_doc_history(&doc_id, 30)
+                                .map_err(|e| e.to_string()),
                             None => Err("本地库尚未初始化".to_string()),
                         };
                         let _ = reply.send(res);
@@ -176,6 +192,14 @@ impl DbActor {
             .map_err(|e| e.to_string())?;
         reply_rx.recv().map_err(|e| e.to_string())?
     }
+
+    fn doc_history(&self, doc_id: String) -> Result<Vec<DocHistoryEntry>, String> {
+        let (reply_tx, reply_rx) = mpsc::channel();
+        self.tx
+            .send(Job::DocHistory { doc_id, reply: reply_tx })
+            .map_err(|e| e.to_string())?;
+        reply_rx.recv().map_err(|e| e.to_string())?
+    }
 }
 
 /// 数据库位置：<app_data_dir>/db/<hash(origin)>/note.db；local 模式固定目录 local。
@@ -232,6 +256,17 @@ async fn db_search(state: tauri::State<'_, AppState>, query: String) -> Result<V
 async fn db_history(state: tauri::State<'_, AppState>, note_id: String) -> Result<Vec<NoteHistoryEntry>, String> {
     let actor = state.actor.clone();
     tauri::async_runtime::spawn_blocking(move || actor.history(note_id))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn db_doc_history(
+    state: tauri::State<'_, AppState>,
+    doc_id: String,
+) -> Result<Vec<DocHistoryEntry>, String> {
+    let actor = state.actor.clone();
+    tauri::async_runtime::spawn_blocking(move || actor.doc_history(doc_id))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -329,6 +364,7 @@ pub fn run() {
             db_exec_batch,
             db_search,
             db_history,
+            db_doc_history,
             save_backup,
             quick::capture_submit,
             quick::take_capture_items,

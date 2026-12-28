@@ -1,6 +1,8 @@
 //! Note 桌面端本地库：rusqlite 单写者 LocalDb（与 Web sqlite-wasm 实现同一契约）。
 
 pub mod db;
+pub mod doc_history;
+pub mod docs;
 pub mod migrations;
 pub mod rows;
 pub mod search;

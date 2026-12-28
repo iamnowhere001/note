@@ -2,7 +2,7 @@
 import { DEFAULT_META, type LocalNote, type LocalSetting, type PendingMutation, type SyncMeta } from '@note/sync';
 import type { LocalDb } from './local-db.ts';
 import { upsertNoteRowWithRowId } from './notes-repo.ts';
-import { clearAllData, putMeta, putPending, putSetting } from './state-repo.ts';
+import { clearNoteDomainData, putMeta, putPending, putSetting } from './state-repo.ts';
 import { reindexNote } from './tags-index.ts';
 
 export interface LocalSnapshot {
@@ -19,7 +19,8 @@ export function importLocalSnapshot(db: LocalDb, snapshot: LocalSnapshot): { not
   const exec = db.exec;
   const knownTagNames = new Map<string, string>();
   db.transaction(() => {
-    clearAllData(exec);
+    // 只清笔记域：文档域与文档待发/快照元数据原样保留（ADR-0061：旧备份无文档段不动本机文档）
+    clearNoteDomainData(exec);
     // 批量导入共用外层事务：跳过逐条 SAVEPOINT/RELEASE 与孤儿标签全表扫描
     for (const note of notes) {
       const rowid = upsertNoteRowWithRowId(exec, note);

@@ -2,7 +2,6 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import { ErrorBoundary } from './app/ErrorBoundary.tsx';
-import { CaptureApp } from './capture/CaptureApp.tsx';
 import { bootWebStore, type BootPhase, type BootResult } from './app/bootstrap.ts';
 import { BOOT_COPY } from './design/copy.ts';
 import { guardDesktopInput, markRuntime } from './app/desktop.ts';
@@ -47,6 +46,8 @@ async function start(): Promise<void> {
   // 快捷记录小窗（Tauri 第二窗口，ADR-0010）：轻量界面，不启动本地库
   if (new URLSearchParams(location.search).get('window') === 'capture') {
     bootEl?.remove();
+    // 快捷记录小窗按需加载：主窗口首屏不解析抓取界面的组件与文案
+    const { CaptureApp } = await import('./capture/CaptureApp.tsx');
     createRoot(root as HTMLElement).render(
       <StrictMode>
         <ErrorBoundary>

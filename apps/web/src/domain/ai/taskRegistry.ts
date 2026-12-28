@@ -3,6 +3,11 @@
  * 「任务 id → 输入 / 输出类型、层级、超时、思考策略、提示词、输出契约与本机缓存读写」的唯一描述。
  * 纯描述与纯函数，不联网、不读 React；统一执行在 api/llm.ts 的 runLlmTask。
  */
+import { LLM_TASK_IDS, isLlmTaskId, type LlmTaskId } from './taskIds.ts';
+
+export { LLM_TASK_IDS, isLlmTaskId };
+export type { LlmTaskId };
+
 import {
   buildAnnotationPrompt,
   parseAnnotationReply,
@@ -114,7 +119,6 @@ export interface LlmTaskValueMap {
   'weekly.page': WeeklyPageLine;
 }
 
-export type LlmTaskId = keyof LlmTaskInputMap;
 export type LlmTaskInput<K extends LlmTaskId> = LlmTaskInputMap[K];
 export type LlmTaskValue<K extends LlmTaskId> = LlmTaskValueMap[K];
 
@@ -337,21 +341,6 @@ export type LlmTaskSpecs = {
   [K in LlmTaskId]: LlmTaskSpec<LlmTaskInputMap[K], LlmTaskValueMap[K]>;
 };
 
-/** 已登记的任务 id（顺序即未来校样台任务 chips 的默认顺序，M104-03 可沿用） */
-export const LLM_TASK_IDS: readonly LlmTaskId[] = [
-  'annotation.single',
-  'annotation.pair',
-  'annotation.weekly',
-  'map.insight',
-  'doc.selection',
-  'doc.digest',
-  'doc.qa',
-  'doc.polish',
-  'related.pick',
-  'tag.suggest',
-  'weekly.page',
-];
-
 const LLM_TASK_SPECS: LlmTaskSpecs = {
   'annotation.single': annotationSpec('annotation.single'),
   'annotation.pair': annotationSpec('annotation.pair'),
@@ -365,11 +354,6 @@ const LLM_TASK_SPECS: LlmTaskSpecs = {
   'tag.suggest': tagSuggestSpec,
   'weekly.page': weeklyPageSpec,
 };
-
-/** 是否已登记的任务 id（运行时兜底；TS 调用方直接受 LlmTaskId 约束） */
-export function isLlmTaskId(value: string): value is LlmTaskId {
-  return Object.prototype.hasOwnProperty.call(LLM_TASK_SPECS, value);
-}
 
 /** 取任务描述（输入 / 输出类型与任务 id 绑定） */
 export function llmTaskSpec<K extends LlmTaskId>(taskId: K): LlmTaskSpecs[K] {

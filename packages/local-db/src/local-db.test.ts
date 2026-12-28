@@ -8,7 +8,7 @@ import {
   tagNameKey,
   type SearchFilters,
 } from '@note/core';
-import { DEFAULT_META, type LocalNote, type PendingMutation } from '@note/sync';
+import { DEFAULT_META, type DocPendingMutation, type LocalDoc, type LocalKb, type LocalNote, type PendingMutation } from '@note/sync';
 import { LocalDb } from './local-db.ts';
 import { applyMigrations, schemaVersion, type LocalMigration } from './migrations.ts';
 import { importLocalSnapshot, migrateFromLocalStorageRaw } from './migrate.ts';
@@ -545,6 +545,50 @@ describe('localStorage 快照一次性迁移', () => {
     });
     expect(db.listTags().find((t) => t.key === 'work')?.name).toBe('work');
     expect(db.listTags().find((t) => t.key === 'home')?.count).toBe(1);
+  });
+
+  it('importLocalSnapshot 只清笔记域：文档、文档待发与文档同步元数据保留（ADR-0061）', async () => {
+    const db = await openDb();
+    const T = 1_700_000_000_000;
+    const kb: LocalKb = {
+      id: 'kb1', title: '知识库', description: '', icon: null, sortOrder: 0, pinned: false,
+      createdAt: T, updatedAt: T, deletedAt: null, serverRev: 1, dirty: false, localEditSeq: 0, neverSynced: false,
+    };
+    const doc: LocalDoc = {
+      id: 'd1', kbId: 'kb1', parentId: null, title: '标题', content: '正文', icon: null, sortOrder: 0,
+      pinned: false, createdAt: T, clientCreatedAt: T, updatedAt: T, deletedAt: null, conflictOf: null,
+      attachmentIds: [], serverRev: 1, dirty: false, localEditSeq: 0, neverSynced: false,
+    };
+    const pending: DocPendingMutation = {
+      mutationId: 'm-d1', entityType: 'doc', entityId: 'd1', baseRev: 1, editSeq: 1, kind: 'put',
+      payload: {
+        kbId: 'kb1', parentId: null, title: '标题', content: '正文', icon: null, sortOrder: 0,
+        pinned: false, createdAt: T, deletedAt: null, conflictOf: null, attachmentIds: [],
+      },
+      createdAt: T,
+    };
+    db.putKb(kb);
+    db.putDoc(doc);
+    db.putDocPending(pending);
+    db.putLocalMeta('docs_snapshot_done', '1');
+    db.recordDocHistory('d1', '标题', '正文', T);
+    db.putNote(note('old'));
+    db.putMeta({ ...DEFAULT_META, cursor: 5 });
+
+    importLocalSnapshot(db, { notes: { n1: note('n1') }, meta: { ...DEFAULT_META, cursor: 9 } });
+
+    expect(db.listNotes().map((n) => n.id)).toEqual(['n1']);
+    expect(db.getKb('kb1')).toEqual(kb);
+    expect(db.getDoc('d1')).toEqual(doc);
+    expect(db.getDocPending('d1')).toEqual(pending);
+    expect(db.getLocalMeta('docs_snapshot_done')).toBe('1');
+    expect(db.listDocHistory('d1')).toHaveLength(1);
+    expect(db.getMeta().cursor).toBe(9);
+
+    db.clearAll();
+    expect(db.listKbs()).toEqual([]);
+    expect(db.listDocs()).toEqual([]);
+    expect(db.getLocalMeta('docs_snapshot_done')).toBeNull();
   });
 
   it('更新卡片只清理自己旧标签，不误删其他卡片共享的标签', async () => {

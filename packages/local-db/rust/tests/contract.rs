@@ -382,6 +382,7 @@ fn import_snapshot_rebuilds_search_and_tags() {
             pending: std::collections::HashMap::new(),
             setting: None,
             meta: SyncMeta::default(),
+            ..Default::default()
         },
     })
     .unwrap();

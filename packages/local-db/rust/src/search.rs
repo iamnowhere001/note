@@ -6,7 +6,7 @@ use unicode_general_category::{get_general_category, GeneralCategory};
 use unicode_normalization::UnicodeNormalization;
 use unicode_script::{Script, UnicodeScript};
 
-use crate::rows::{prefixed_columns, row_to_note, NOTE_COLUMNS};
+use crate::rows::{prefixed_columns, row_to_note};
 use crate::tags::{parse_tags, tag_name_key};
 use crate::types::{LocalDbError, LocalNote, SearchHit};
 
@@ -269,14 +269,6 @@ fn has_tag(content: &str, filter: &TagFilter) -> bool {
     })
 }
 
-fn score_of(content: &str, terms: &[String]) -> i64 {
-    if terms.is_empty() {
-        return 0;
-    }
-    let lower = fold_lower(content);
-    terms.iter().map(|t| lower.matches(t.as_str()).count() as i64).sum()
-}
-
 fn is_empty_filters(f: &SearchFilters) -> bool {
     f.terms.is_empty()
         && f.tag.is_none()
@@ -286,14 +278,22 @@ fn is_empty_filters(f: &SearchFilters) -> bool {
         && f.before.is_none()
 }
 
-fn filter_and_score(pool: Vec<LocalNote>, f: &SearchFilters) -> Vec<SearchHit> {
+fn filter_and_score(
+    pool: Vec<LocalNote>,
+    f: &SearchFilters,
+    plan: &QueryPlan,
+    tag_already_filtered: bool,
+) -> Vec<SearchHit> {
     let tag_filter = f.tag.as_deref().map(compile_tag_filter);
     let has_terms = !f.terms.is_empty();
+    let folded_terms: Vec<String> = f.terms.iter().map(|t| fold_lower(t)).collect();
     let mut hits: Vec<SearchHit> = Vec::new();
     for note in pool {
-        if let Some(tag_filter) = &tag_filter {
-            if !has_tag(&note.content, tag_filter) {
-                continue;
+        if !tag_already_filtered {
+            if let Some(tag_filter) = &tag_filter {
+                if !has_tag(&note.content, tag_filter) {
+                    continue;
+                }
             }
         }
         if f.has_image && note.attachment_ids.is_empty() {
@@ -312,10 +312,14 @@ fn filter_and_score(pool: Vec<LocalNote>, f: &SearchFilters) -> Vec<SearchHit> {
                 continue;
             }
         }
-        if has_terms && !matches_post_filter(&normalize_text(&note.content), &f.terms) {
-            continue;
+        let mut score = 0;
+        if has_terms {
+            if !matches_post_filter(&normalize_text(&note.content), &plan.terms) {
+                continue;
+            }
+            let folded = fold_lower(&note.content);
+            score = score_of_folded(&folded, &folded_terms);
         }
-        let score = score_of(&note.content, &f.terms);
         hits.push(SearchHit { note, score });
     }
     hits.sort_by(|a, b| {
@@ -327,10 +331,78 @@ fn filter_and_score(pool: Vec<LocalNote>, f: &SearchFilters) -> Vec<SearchHit> {
     hits
 }
 
-fn active_notes(conn: &Connection) -> Result<Vec<LocalNote>, LocalDbError> {
-    let sql = format!("SELECT {NOTE_COLUMNS} FROM notes WHERE deleted_at IS NULL ORDER BY created_at DESC, id ASC");
-    let mut stmt = conn.prepare(&sql)?;
-    let rows = stmt.query_map([], row_to_note)?;
+fn score_of_folded(lower: &str, folded_terms: &[String]) -> i64 {
+    if folded_terms.is_empty() {
+        return 0;
+    }
+    folded_terms.iter().map(|t| lower.matches(t.as_str()).count() as i64).sum()
+}
+
+/// 把无词项也能下推的过滤条件（删除态 / 标签 / 图片 / 置顶）写进 SQL，
+/// 避免先加载整表再逐条 parse_tags。标签前缀用 substr 精确匹配，避免 tag 含 % _ 时 LIKE 误匹配。
+fn pushdown_filters(
+    f: &SearchFilters,
+    start_idx: usize,
+    correlated: bool,
+) -> (String, Vec<rusqlite::types::Value>) {
+    let mut clauses: Vec<String> = vec!["n.deleted_at IS NULL".to_string()];
+    let mut params: Vec<rusqlite::types::Value> = Vec::new();
+    let mut idx = start_idx;
+    if let Some(tag) = f.tag.as_deref() {
+        let tf = compile_tag_filter(tag);
+        match tf.child_prefix {
+            Some(prefix) => {
+                let plen = prefix.chars().count() as i64;
+                clauses.push(if correlated {
+                    format!(
+                        "EXISTS (SELECT 1 FROM note_tags nt WHERE nt.note_id = n.id AND (nt.tag_id = ?{idx} OR substr(nt.tag_id, 1, ?{len}) = ?{pidx}))",
+                        idx = idx,
+                        len = idx + 1,
+                        pidx = idx + 2
+                    )
+                } else {
+                    format!(
+                        "n.id IN (SELECT note_id FROM note_tags WHERE tag_id = ?{idx} OR substr(tag_id, 1, ?{len}) = ?{pidx})",
+                        idx = idx,
+                        len = idx + 1,
+                        pidx = idx + 2
+                    )
+                });
+                params.push(rusqlite::types::Value::Text(tf.key));
+                params.push(rusqlite::types::Value::Integer(plen));
+                params.push(rusqlite::types::Value::Text(prefix));
+                idx += 3;
+            }
+            None => {
+                clauses.push(if correlated {
+                    format!(
+                        "EXISTS (SELECT 1 FROM note_tags nt WHERE nt.note_id = n.id AND nt.tag_id = ?{idx})"
+                    )
+                } else {
+                    format!("n.id IN (SELECT note_id FROM note_tags WHERE tag_id = ?{idx})")
+                });
+                params.push(rusqlite::types::Value::Text(tf.key));
+                idx += 1;
+            }
+        }
+    }
+    if f.has_image {
+        clauses.push("(n.attachments_json <> '[]' AND n.attachments_json <> '')".to_string());
+    }
+    if f.pinned_only {
+        clauses.push("n.pinned = 1".to_string());
+    }
+    let _ = idx;
+    (clauses.join(" AND "), params)
+}
+
+fn query_notes(
+    conn: &Connection,
+    sql: &str,
+    params: Vec<rusqlite::types::Value>,
+) -> Result<Vec<LocalNote>, LocalDbError> {
+    let mut stmt = conn.prepare_cached(sql)?;
+    let rows = stmt.query_map(rusqlite::params_from_iter(params), row_to_note)?;
     let mut out = Vec::new();
     for row in rows {
         out.push(row?);
@@ -338,30 +410,35 @@ fn active_notes(conn: &Connection) -> Result<Vec<LocalNote>, LocalDbError> {
     Ok(out)
 }
 
-/// 在本地库执行搜索（FTS 召回 + 精确后过滤）
+/// 在本地库执行搜索（FTS 召回 + 精确后过滤；无词项查询下推 SQL 过滤）
 pub fn search_notes(conn: &Connection, query: &str) -> Result<Vec<SearchHit>, LocalDbError> {
     let f = parse_search_query(query);
     if is_empty_filters(&f) {
         return Ok(Vec::new());
     }
     let plan = plan_query(&f.terms.join(" "));
-    let pool = match (&plan.fts, f.terms.is_empty()) {
-        (Some(match_expr), false) => {
-            let sql = format!(
-                "SELECT {} FROM notes_fts JOIN notes n ON n.rowid = notes_fts.rowid WHERE notes_fts MATCH ?1 AND n.deleted_at IS NULL",
-                prefixed_columns("n")
-            );
-            let mut stmt = conn.prepare(&sql)?;
-            let rows = stmt.query_map([match_expr], row_to_note)?;
-            let mut out = Vec::new();
-            for row in rows {
-                out.push(row?);
-            }
-            out
-        }
-        _ => active_notes(conn)?,
+    let use_fts = !f.terms.is_empty() && plan.fts.is_some();
+    let pool = if use_fts {
+        let (clauses, filter_params) = pushdown_filters(&f, 2, true);
+        let sql = format!(
+            "SELECT {} FROM notes_fts JOIN notes n ON n.rowid = notes_fts.rowid WHERE notes_fts MATCH ?1 AND {}",
+            prefixed_columns("n"),
+            clauses
+        );
+        let mut params: Vec<rusqlite::types::Value> = Vec::with_capacity(filter_params.len() + 1);
+        params.push(rusqlite::types::Value::Text(plan.fts.clone().unwrap_or_default()));
+        params.extend(filter_params);
+        query_notes(conn, &sql, params)?
+    } else {
+        let (clauses, filter_params) = pushdown_filters(&f, 1, false);
+        let sql = format!(
+            "SELECT {} FROM notes n WHERE {}",
+            prefixed_columns("n"),
+            clauses
+        );
+        query_notes(conn, &sql, filter_params)?
     };
-    Ok(filter_and_score(pool, &f))
+    Ok(filter_and_score(pool, &f, &plan, true))
 }
 
 /// 暴力匹配（仅测试对拍/回退用）：与 FTS 路径使用同一后处理
@@ -370,8 +447,9 @@ pub fn brute_search(notes: &[LocalNote], query: &str) -> Vec<SearchHit> {
     if is_empty_filters(&f) {
         return Vec::new();
     }
+    let plan = plan_query(&f.terms.join(" "));
     let pool: Vec<LocalNote> = notes.iter().filter(|n| n.deleted_at.is_none()).cloned().collect();
-    filter_and_score(pool, &f)
+    filter_and_score(pool, &f, &plan, false)
 }
 
 /// 供测试验证：确保日期解析按本地午夜（忽略时区细节差异）

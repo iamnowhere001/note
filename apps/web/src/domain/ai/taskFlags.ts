@@ -1,7 +1,7 @@
 /** 大模型功能开关（M104-04）：按注册任务粒度控制「正式入口是否渲染」，只存本机、默认全开；关闭不删缓存，
  * 重开后入口按原有缓存键恢复读取。独立频道供入口 hook 与设置页即时订阅。 */
 import { defaultPrefStorage, createPrefChannel, type PrefStorage } from '../prefs/localPref.ts';
-import { LLM_TASK_IDS, type LlmTaskId } from './taskRegistry.ts';
+import { LLM_TASK_IDS, type LlmTaskId } from './taskIds.ts';
 
 export const LLM_TASK_FLAGS_KEY = 'note.llm.taskFlags';
 
