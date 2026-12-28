@@ -123,7 +123,9 @@ test.describe('AI 批注：页边朱批、关于批注、再问一句与关闭�
     await page.getByRole('dialog', { name: '关于批注' }).getByRole('button', { name: '去设置 › 智能' }).click();
     const settings = page.getByRole('dialog', { name: '设置' });
     await expect(settings.getByRole('heading', { name: 'AI 增强（可选）' })).toBeVisible();
-    await expect(settings).toContainText('接入你自己的 OpenAI 兼容服务，用于笔记、对读与周记批注以及认知地图解读；不开启就不会发出任何外部请求。');
+    await expect(settings).toContainText(
+      '接入你自己的 OpenAI 兼容服务，用于单卡与对读批注、周记批注、认知地图解读、文档 AI、相关笔记挑选、标签建议与本周一页；不开启就不会发出任何外部请求。',
+    );
     const llmSwitch = settings.locator('#settings-pane').getByRole('switch', { name: '启用 AI 增强' });
     await expect(llmSwitch).toHaveAttribute('aria-checked', 'true');
     await llmSwitch.click();

@@ -82,7 +82,7 @@ describe('记录统计文案模板', () => {
     expect(statsStreakText(1, 5)).toBe('当前连续 1 天，历史最长 5 天。');
     expect(statsTopTagHeadline('清晰思考')).toBe('#清晰思考');
     expect(statsTopTagText('清晰思考', 207, 16)).toBe('#清晰思考 出现 207 次，占全部标签的 16%。点开看看这条思考线索。');
-    expect(statsLengthSummaryText('151–300 字', 2452, 48)).toBe('最常写 151–300 字，2452 条，占 48%。');
+    expect(statsLengthSummaryText('151–300 字', 2452, 48)).toBe('最常写 151–300 字，2,452 条，占 48%。');
     expect(statsLengthSummaryText('151–300 字', 0, 0)).toBe('还没有可分析的篇幅。');
   });
 

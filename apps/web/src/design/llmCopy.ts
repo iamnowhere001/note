@@ -84,7 +84,8 @@ export const LLM_PROVIDER_PRESETS: readonly LlmProviderPreset[] = [
 export const LLM_COPY = {
   llmGroup: 'AI 增强（可选）',
   llmSwitchLabel: '启用 AI 增强',
-  llmDesc: '接入你自己的 OpenAI 兼容服务，用于笔记、对读与周记批注以及认知地图解读；不开启就不会发出任何外部请求。',
+  llmDesc:
+    '接入你自己的 OpenAI 兼容服务，用于单卡与对读批注、周记批注、认知地图解读、文档 AI、相关笔记挑选、标签建议与本周一页；不开启就不会发出任何外部请求。',
   llmStateOn: '已开启',
   llmStateOff: '已关闭',
   llmStatePending: '待完成配置',
@@ -111,9 +112,9 @@ export const LLM_COPY = {
   llmTest: '测试连接',
   llmTesting: '正在连接…',
   llmEnableNow: '立即启用',
-  llmFootNote: '开关未开启也能先测试，测试只发一条固定短消息、不带笔记内容；批注与解读只缓存在这台设备。',
+  llmFootNote: '开关未开启也能先测试：测试只发一条固定短消息，不带笔记内容；AI 结果只缓存在这台设备。',
   llmPrivacyNote:
-    '只在点击批注或解读并确认发送预览后，才把最少片段（当前笔记与线索或高地摘录）发给你填写的服务商；密钥与配置只存在这台设备，不同步、不进备份。',
+    '只在点击某项 AI 能力并确认发送预览后，才把完成该次功能所需的最少片段发给你填写的服务商；密钥与配置只存在这台设备，不同步、不进备份。',
   llmErrOff: 'AI 增强未开启，先到 设置 › 智能 里配置并打开。',
   llmErrConfig: '配置还不完整，请到 设置 › 智能 检查地址、模型与密钥。',
   llmErrAuth: 'API Key 无效或没有权限，请检查后重试。',

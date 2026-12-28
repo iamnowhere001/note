@@ -492,7 +492,7 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     expect(weeklyNotesHint(4, false)).toBe('前一周 4 条');
     expect(weeklyNotesHint(0, false)).toBe('前一周没有记录');
     expect(weeklyCharsHint(1280)).toBe('平均每条 1,280 字');
-    expect(weeklyPeakDayHint('周三', 4)).toBe('最多 周三 · 4 条');
+    expect(weeklyPeakDayHint('周三', 4)).toBe('周三最多 · 4 条');
     expect(weeklyTopTagHint('读书')).toBe('最常用 #读书');
     expect(weeklyTagsMeta(8, 5)).toBe('共 8 个标签，显示前 5 个');
     expect(weeklyTagsMeta(3, 3)).toBe('共 3 个标签');
@@ -533,12 +533,12 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
 
   it('每周回顾周记模板：人话首句覆盖满勤/单日/多日，留白提示温和，周签支持跨月', () => {
     expect(weeklyStory(0, null)).toBe('这一周还没有动笔。');
-    expect(weeklyStory(7, '周一')).toBe('这一周，你每天都动笔，周一写得最多。');
-    expect(weeklyStory(7, null)).toBe('这一周，你每天都动笔。');
-    expect(weeklyStory(1, '周二')).toBe('这一周，你在周二动了笔。');
-    expect(weeklyStory(1, null)).toBe('这一周，你动了一次笔。');
-    expect(weeklyStory(4, '周四')).toBe('这一周，你在 4 天里动笔，周四写得最多。');
-    expect(weeklyStory(4, null)).toBe('这一周，你在 4 天里动笔。');
+    expect(weeklyStory(7, '周一')).toBe('这一周你每天都动笔，周一写得最多。');
+    expect(weeklyStory(7, null)).toBe('这一周你每天都动笔。');
+    expect(weeklyStory(1, '周二')).toBe('这一周你只在周二动笔。');
+    expect(weeklyStory(1, null)).toBe('这一周只有一天动笔。');
+    expect(weeklyStory(4, '周四')).toBe('这一周你有 4 天动笔，周四写得最多。');
+    expect(weeklyStory(4, null)).toBe('这一周你有 4 天动笔。');
     expect(weeklyRestNote(1)).toBe('另一天留白，也没关系。');
     expect(weeklyRestNote(3)).toBe('另外 3 天留白，也没关系。');
     expect(weeklySlipMonth(12)).toBe('12月');

@@ -156,7 +156,7 @@ export function statsTopTagText(name: string, count: number, sharePct: number): 
 }
 
 export function statsLengthSummaryText(label: string, count: number, sharePct: number): string {
-  return count > 0 ? `最常写 ${label}，${count} 条，占 ${sharePct}%。` : '还没有可分析的篇幅。';
+  return count > 0 ? `最常写 ${label}，${count.toLocaleString('zh-CN')} 条，占 ${sharePct}%。` : '还没有可分析的篇幅。';
 }
 
 export function statsMonthInsight(month: number, activeDays: number, totalDays: number, maxDay: number, maxDayCount: number): string {

@@ -59,7 +59,7 @@ export function weeklyCharsHint(avgChars: number): string {
 }
 
 export function weeklyPeakDayHint(weekday: string, count: number): string {
-  return `最多 ${weekday} · ${count} 条`;
+  return `${weekday}最多 · ${count} 条`;
 }
 
 export function weeklyTopTagHint(name: string): string {
@@ -70,10 +70,10 @@ export function weeklyTopTagHint(name: string): string {
 export function weeklyStory(activeDays: number, peakWeekday: string | null): string {
   if (activeDays <= 0) return '这一周还没有动笔。';
   if (activeDays >= 7) {
-    return peakWeekday ? `这一周，你每天都动笔，${peakWeekday}写得最多。` : '这一周，你每天都动笔。';
+    return peakWeekday ? `这一周你每天都动笔，${peakWeekday}写得最多。` : '这一周你每天都动笔。';
   }
-  if (activeDays === 1) return peakWeekday ? `这一周，你在${peakWeekday}动了笔。` : '这一周，你动了一次笔。';
-  return peakWeekday ? `这一周，你在 ${activeDays} 天里动笔，${peakWeekday}写得最多。` : `这一周，你在 ${activeDays} 天里动笔。`;
+  if (activeDays === 1) return peakWeekday ? `这一周你只在${peakWeekday}动笔。` : '这一周只有一天动笔。';
+  return peakWeekday ? `这一周你有 ${activeDays} 天动笔，${peakWeekday}写得最多。` : `这一周你有 ${activeDays} 天动笔。`;
 }
 
 /** 留白日的温和提示（只在确实有过去的日子没写时出现） */

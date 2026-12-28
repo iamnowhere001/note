@@ -1,6 +1,6 @@
 /** 相关笔记弹窗专属文案与模板（并入 copy.ts 的 COPY，避免 copy.ts 触达 600 行红线） */
 export const RELATED_COPY = {
-    relatedSparkHint: '打开相关笔记：左边是本笔记，右边是它想起的几条，都能直接编辑',
+  relatedSparkHint: '打开相关笔记：看看它想起了哪几条',
   relatedDialogTitle: '相关笔记',
   relatedDialogSub: '把这一条和它想起的几条放在一起，两边都能直接编辑。',
   relatedPaneCurrent: '本笔记',
