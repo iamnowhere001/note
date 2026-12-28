@@ -12,6 +12,7 @@
 | 产品与技术主规格（1100 行） | [`spec/Note-产品与技术方案-v3.0.md`](spec/Note-产品与技术方案-v3.0.md) | 只按 `spec-index.md` 跳读对应章节 |
 | Agent 协作与迭代架构（设计理念） | [`architecture/agent-iteration.md`](architecture/agent-iteration.md) | 理解上下文层、守卫、Token 效率、DoD 的由来；现状以 `architecture/overview.md` 为准 |
 | AI Agent 工程治理审查与优化方案（2026-12-23） | [`architecture/agent-governance-review.md`](architecture/agent-governance-review.md) | 规划下一阶段（尤其文档模块）的治理、调整任务卡/ADR/质量门/度量流程前 |
+| Agent 开发治理与工程效能优化方案（2026-12-28 · 面向 2027） | [`architecture/agent-governance-2027.md`](architecture/agent-governance-2027.md) | 规划下一阶段治理、调整任务卡/质量门/度量/上下文预算、评估 Agent 自治边界与 2027 路线前 |
 | 任务执行流程（分档 · 快线 · 复杂任务拆解与验收证据） | [`architecture/task-execution-flow.md`](architecture/task-execution-flow.md) | 每次开工先定档（S / M / L）；拆复杂任务、判断能否走快线、核对验收证据时 |
 | 历史归档（v1 / v2 / 审查意见） | [`archive/`](archive/) | 只在追溯 v3.0 决策依据时读；规则以 v3.0 + ADR + 测试为准 |
 | 部署到自己的 Cloudflare（BYOC） | [`deploy.md`](deploy.md) | 部署/升级/自检自己的 note 服务器、Deploy to Cloudflare 与排障 |
