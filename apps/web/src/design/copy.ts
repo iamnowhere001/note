@@ -25,6 +25,9 @@ export const PLACEHOLDERS = ['此刻在想什么？', '一句也值得记下。'
 
 export const COPY = {
   appName: 'note',
+  appCrashTitle: '页面遇到了意外，内容还在本地。',
+  appCrashDesc: '刷新页面即可重新打开；如果反复出现，先别清空本地数据，可在设置里导出备份。',
+  appCrashReload: '刷新页面',
   emptyFirst: '这里还很安静。写下第一条笔记，它会留在这里。',
   emptyFirstHint: '可以是一句话、一个刚冒出的念头，或今天学到的东西。',
   searchEmpty: '没有找到匹配的笔记。',

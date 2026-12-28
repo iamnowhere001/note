@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
+import { ErrorBoundary } from './app/ErrorBoundary.tsx';
 import { CaptureApp } from './capture/CaptureApp.tsx';
 import { bootWebStore, type BootPhase, type BootResult } from './app/bootstrap.ts';
 import { BOOT_COPY } from './design/copy.ts';
@@ -48,7 +49,9 @@ async function start(): Promise<void> {
     bootEl?.remove();
     createRoot(root as HTMLElement).render(
       <StrictMode>
-        <CaptureApp />
+        <ErrorBoundary>
+          <CaptureApp />
+        </ErrorBoundary>
       </StrictMode>,
     );
     return;
@@ -73,7 +76,9 @@ async function start(): Promise<void> {
   bootEl?.remove();
   createRoot(root as HTMLElement).render(
     <StrictMode>
-      <App store={result.store} bootPhase={result.phase} bootReason={result.reason} shareText={shareText || undefined} />
+      <ErrorBoundary>
+        <App store={result.store} bootPhase={result.phase} bootReason={result.reason} shareText={shareText || undefined} />
+      </ErrorBoundary>
     </StrictMode>,
   );
 }

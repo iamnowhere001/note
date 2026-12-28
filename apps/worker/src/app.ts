@@ -76,6 +76,16 @@ function regionOf(request: Request): string {
 export function createApp() {
   const app = new Hono<AppEnv>();
 
+  // 基础安全响应头：Worker 直出的 /setup、/pair、/api 与重定向也带上（静态资源由 apps/web/public/_headers 配置）
+  app.use('*', async (c, next) => {
+    await next();
+    const headers = c.res.headers;
+    if (!headers.has('x-content-type-options')) headers.set('x-content-type-options', 'nosniff');
+    if (!headers.has('referrer-policy')) headers.set('referrer-policy', 'strict-origin-when-cross-origin');
+    if (!headers.has('x-frame-options')) headers.set('x-frame-options', 'DENY');
+    if (!headers.has('permissions-policy')) headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  });
+
   // 首次请求自动建表/迁移（Deploy to Cloudflare 一键部署不依赖外部迁移命令）
   app.use('/api/v1/*', async (c, next) => {
     await ensureSchema(c.env.DB);
