@@ -1,19 +1,19 @@
 {
-  "version": "0.2.2",
-  "date": "2026-12-27",
+  "version": "0.2.3",
+  "date": "2026-12-28",
   "highlights": [
-    "桌面分辨率适配",
-    "阅读页回接与思维工具全链路打磨",
-    "卷首 / 尾声拆解与九模块关联"
+    "发版流程可靠性修复",
+    "note. 官网产品体验优化",
+    "功能视角体验打磨"
   ],
   "downloads": {
-    "macos": "https://github.com/iamnowhere001/note/releases/download/v0.2.2/Note_0.2.2_aarch64.dmg",
-    "windows": "https://github.com/iamnowhere001/note/releases/download/v0.2.2/Note_0.2.2_x64-setup.exe"
+    "macos": "https://github.com/iamnowhere001/note/releases/download/v0.2.3/note-0.2.3-macos-arm64.dmg",
+    "windows": "https://github.com/iamnowhere001/note/releases/download/v0.2.3/note-0.2.3-windows-x64-setup.exe"
   },
   "checksums": {
-    "macos": "https://github.com/iamnowhere001/note/releases/download/v0.2.2/SHA256SUMS.txt",
-    "windows": "https://github.com/iamnowhere001/note/releases/download/v0.2.2/SHA256SUMS-windows.txt"
+    "macos": "https://github.com/iamnowhere001/note/releases/download/v0.2.3/note-0.2.3-macos-arm64.dmg.sha256",
+    "windows": "https://github.com/iamnowhere001/note/releases/download/v0.2.3/note-0.2.3-windows-x64-setup.exe.sha256"
   },
-  "releaseUrl": "https://github.com/iamnowhere001/note/releases/tag/v0.2.2",
+  "releaseUrl": "https://github.com/iamnowhere001/note/releases/tag/v0.2.3",
   "deployUrl": "https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note"
 }
