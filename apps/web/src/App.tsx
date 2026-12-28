@@ -222,6 +222,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
         syncing={syncing}
         syncDisabled={syncDisabled}
         syncHint={syncHint} statusText={statusText} statusError={syncError !== null && email !== null}
+        updateEntry={isDesktop ? <Suspense fallback={null}><UpdateIndicator /></Suspense> : null}
         inert={settingsOpen}
         onNavigate={navigate}
         onSync={() => void runSync()}
@@ -242,7 +243,6 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           title={base.view === 'all' && crumbs === undefined ? COPY.navAll : undefined}
           titleMenu={base.view === 'all' && crumbs === undefined ? <HomePageMenu sort={home.sort} {...home.menu} exportDisabled={home.menu.exportCount === 0} /> : null}
           crumbMenu={base.view === 'tag' ? <TagCrumbMenu node={activeTagNode} prefs={tagPage.tagPrefs} menu={tagPage.menu} onAction={tagActions.onOpen} /> : null}
-          updateEntry={isDesktop ? <Suspense fallback={null}><UpdateIndicator /></Suspense> : null}
           minimal={base.view !== 'all' && base.view !== 'tag'}
           hideMenu={kbChrome}
           onOpenSidebar={() => setSidebarOpen(true)}

@@ -13,7 +13,7 @@
 | E6 | 状态覆盖完整 | 视图实现空时间线、仅本机、离线、待同步、同步中、协议过旧、搜索为空、回顾/随机/回收站空态；`ReviewView` 无候选文案与回顾偏好/提醒；`SettingsView` 冲突/失败提示；`e2e/visual.spec.ts`（首页/设置 浅色/深色/移动基线）；`e2e/cross-browser.spec.ts`（配额横幅 + 导出）；`store-sqlite.test.ts`（storageFull → true → 恢复 false） | 新状态裸样式或复用错误弹窗 | ✅ 视觉快照与状态单测已落地 |
 | E7 | 快 | `verify:budget`（首屏 JS gzip ≤ 200KB、CSS ≤ 15KB，sqlite-wasm 走静态资源不进首屏）；本地搜索 SQLite Worker 走 `notes_fts` bigram 召回 + 精确后过滤（与暴力匹配 120 组对拍）；`e2e/bench.spec.ts`（`pnpm test:bench`：2 万张搜索 P50/P95、1 万张时间线渲染与滚动帧率；数字见 `docs/reports/M5.md`） | 新增运行时依赖导致首屏暴涨 | ✅ 预算守卫、FTS 对拍与基准已落地（1 万张未上虚拟列表，结论见报告） |
 | E8 | 无障碍 | `tokens.test.ts` 对比度；弹层 `role="dialog" aria-modal`、状态区 `role="status" aria-live="polite"`、图标按钮 `aria-label`、焦点环 `styles.css`；`e2e/a11y.spec.ts`（@axe-core/playwright 扫描首页与设置，0 serious/critical） | 弹层无 aria-modal / 焦点不归还 | ✅ axe 扫描已落地 |
-| E9 | 不打扰 | `copy.test.ts` 禁止「保存成功/同步成功/已同步到云端」类文案；同步只更新顶栏文字，不弹 Toast；Toast 仅用于可撤销删除/导入导出结果 | 每次同步弹「同步成功」 | ✅ 已落地 |
+| E9 | 不打扰 | `copy.test.ts` 禁止「保存成功/同步成功/已同步到云端」类文案；同步只更新状态图标/文字，不弹 Toast；Toast 仅用于可撤销删除/导入导出结果 | 每次同步弹「同步成功」 | ✅ 已落地 |
 | E10 | 可恢复 | 设置页「导出全部数据（ZIP，含 notes.json + 按月 Markdown + manifest 校验和）→ 清空本地缓存 → 导入备份（JSON / ZIP）」；配额不足横幅提供导出与清理图片缓存；每周 R2 逻辑备份（Worker `backups.ts`）；`e2e/critical-path.spec.ts`（导出 ZIP 内含新卡片内容）；`e2e/cross-browser.spec.ts`（配额横幅下导出可用）；R2 `backup:restore --from r2` 实跑见 M5-01 待账号 | 导出漏附件元数据 | 本地导出/导入与 E2E 已落地；真实 R2 恢复演练待账号（M5-01） |
 
 ## 视觉与状态更新规则

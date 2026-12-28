@@ -3,7 +3,7 @@ import { COPY, relatedPercentLabel, trashDaysLeftText } from '../../design/copy.
 import { formatCardTime, formatDateTimeSec, formatFullDate, type NoteView } from '../../domain/notes/view.ts';
 import { noteLink } from '../../app/tauri.ts';
 import { richToPlain } from '../../domain/rich/richText.ts';
-import { IconCheck, IconMore, IconPin, IconSpark } from '../icons/Icon.tsx';
+import { IconCheck, IconMore, IconPin, IconRestore, IconSpark } from '../icons/Icon.tsx';
 import { MemoMenu } from './MemoMenu.tsx';
 import { TrashMenu } from './TrashMenu.tsx';
 import { MemoEditFields } from './MemoEditFields.tsx';
@@ -212,6 +212,20 @@ function MemoCardInner({
               {trashMode ? (
                 !confirmDelete && (
                   <>
+                    {onRestore && (
+                      <button
+                        type="button"
+                        className="memo-restore"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          setConfirmDelete(false);
+                          onRestore(note.id);
+                        }}
+                      >
+                        <IconRestore size={14} />
+                        {COPY.restore}
+                      </button>
+                    )}
                     <button
                       ref={moreRef}
                       type="button"

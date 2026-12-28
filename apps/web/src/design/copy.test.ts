@@ -54,6 +54,7 @@ import {
   updateNotesMore,
   updateProgressAria,
   updateProgressSummary,
+  updateRestartTip,
   updateSizeLabel,
   updateSpeedLabel,
 } from './copy.ts';
@@ -571,6 +572,7 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     expect(updateDownloadingBadge(42)).toBe('下载中 42%');
     expect(updateDownloadingBadge(0)).toBe('下载中 0%');
     expect(updateDownloadingTitle('0.2.0')).toBe('正在下载新版本 v0.2.0');
+    expect(updateRestartTip('0.2.18')).toBe('重启以升级到 0.2.18');
     expect(updateErrorDesc('check', 'network')).toBe(COPY.aboutCheckUnknownDesc);
     expect(updateErrorDesc('check', 'unsupported')).toBe(COPY.updateErrUnsupported);
     expect(updateErrorDesc('download', 'permission')).toBe(COPY.updateErrPermission);

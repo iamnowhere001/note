@@ -187,19 +187,24 @@ const FOUND = {
 };
 
 function updateButton(page: Page) {
-  return page.locator('header').getByRole('button', { name: /^应用更新：/ });
+  return page.getByRole('button', { name: /^应用更新：/ });
 }
 
 function updateDialog(page: Page) {
   return page.getByRole('dialog', { name: '应用更新' });
 }
 
-test('发现新版本：顶栏按钮提示，点击弹层查看更新内容；关于页列出更新内容并可展开', async ({ page }) => {
+test('发现新版本：侧栏图标气泡提示，点击弹层查看更新内容；关于页列出更新内容并可展开', async ({ page }) => {
   await installDesktopMock(page, { check: FOUND });
   await bootDesktop(page);
   const button = updateButton(page);
   await expect(button).toBeVisible();
-  await expect(button).toContainText('有新版本');
+  await expect(button).toHaveAttribute('aria-label', '应用更新：发现新版本 v9.9.0');
+  const tip = button.locator('.side-tip');
+  await expect(tip).toHaveText('发现新版本 v9.9.0');
+  await expect(tip).toHaveCSS('opacity', '0');
+  await button.hover();
+  await expect(tip).toHaveCSS('opacity', '1');
   await expect(page.locator('[aria-label="应用更新"]')).toHaveCount(0);
   await button.click();
   const dialog = updateDialog(page);
@@ -227,11 +232,11 @@ test('发现新版本：顶栏按钮提示，点击弹层查看更新内容；�
   await expect(pane.locator('li')).toHaveCount(3);
 });
 
-test('下载全流程：顶栏进度 → 收起弹层后台继续 → 取消 → 重试 → 安装中 → 已就绪 → 立即重启', async ({ page }) => {
+test('下载全流程：侧栏图标进度 → 收起弹层后台继续 → 取消 → 重试 → 安装中 → 就绪 → 点击重启', async ({ page }) => {
   await installDesktopMock(page, { check: FOUND });
   await bootDesktop(page);
   const button = updateButton(page);
-  await expect(button).toContainText('有新版本');
+  await expect(button).toContainText('发现新版本 v9.9.0');
   await button.click();
   const dialog = updateDialog(page);
   await expect(dialog).toContainText('发现新版本 v9.9.0');
@@ -278,7 +283,7 @@ test('下载全流程：顶栏进度 → 收起弹层后台继续 → 取消 →
   // 取消下载：等待后端中止任务后回到可下载状态
   await dialog.getByRole('button', { name: '取消下载' }).click();
   await expect(dialog).toContainText('发现新版本 v9.9.0');
-  await expect(button).toContainText('有新版本');
+  await expect(button).toContainText('发现新版本 v9.9.0');
   await expect(dialog.getByRole('button', { name: '下载更新' })).toBeVisible();
   await expect(dialog.getByRole('progressbar')).toHaveCount(0);
 
@@ -307,16 +312,14 @@ test('下载全流程：顶栏进度 → 收起弹层后台继续 → 取消 →
     const host = window as unknown as { __updateMock: { resolveDownload: (outcome: unknown) => void } };
     host.__updateMock.resolveDownload({ status: 'installed', version: '9.9.0' });
   });
-  await expect(button).toContainText('重启更新');
-  await button.click();
-  await expect(dialog).toContainText('新版本 v9.9.0 已就绪');
-  await expect(dialog.getByRole('button', { name: '立即重启' })).toBeVisible();
-  await expect(dialog.getByRole('button', { name: '下次启动生效' })).toBeVisible();
-  await shot(page, '05-ready-popover');
+  await expect(button).toHaveAttribute('aria-label', '应用更新：重启以升级到 9.9.0');
+  await expect(button.locator('.side-tip')).toHaveText('重启以升级到 9.9.0');
+  await shot(page, '05-ready-icon');
   const marker = await page.evaluate(() => localStorage.getItem('note.update.pending'));
   expect(marker).not.toBeNull();
   expect(JSON.parse(marker as string)).toMatchObject({ version: '9.9.0', from: CURRENT_VERSION });
-  await dialog.getByRole('button', { name: '立即重启' }).click();
+  await button.click();
+  await expect(dialog).toHaveCount(0);
   await expect
     .poll(() =>
       page.evaluate(() => (window as unknown as { __updateMock: { restarts: number } }).__updateMock.restarts),
@@ -324,11 +327,11 @@ test('下载全流程：顶栏进度 → 收起弹层后台继续 → 取消 →
     .toBe(1);
 });
 
-test('下载失败：顶栏按钮提示失败，弹层按错误分类给出建议，可重试或稍后', async ({ page }) => {
+test('下载失败：侧栏图标气泡提示失败，弹层按错误分类给出建议，可重试或稍后', async ({ page }) => {
   await installDesktopMock(page, { check: FOUND, downloadError: { code: 'permission' } });
   await bootDesktop(page);
   const button = updateButton(page);
-  await expect(button).toContainText('有新版本');
+  await expect(button).toContainText('发现新版本 v9.9.0');
   await button.click();
   const dialog = updateDialog(page);
   await dialog.getByRole('button', { name: '下载更新' }).click();
@@ -368,7 +371,7 @@ test('安装过程中失败（如系统授权被取消）也能给出原因并�
   await expect(dialog.getByRole('button', { name: '重试下载' })).toBeVisible();
 });
 
-test('已是最新版本：顶栏不出现更新按钮，关于页显示上次检查时间；检查失败不打扰且可手动重试', async ({ page }) => {
+test('已是最新版本：侧栏不出现更新图标，关于页显示上次检查时间；检查失败不打扰且可手动重试', async ({ page }) => {
   await installDesktopMock(page, { check: null });
   await bootDesktop(page);
   await expect(updateButton(page)).toHaveCount(0);
@@ -396,7 +399,7 @@ test('已是最新版本：顶栏不出现更新按钮，关于页显示上次�
   await pane.getByRole('button', { name: '检查更新' }).click();
   await expect(pane).toContainText('发现新版本 v9.9.0');
   await expect(pane).toContainText('更新内容');
-  await expect(updateButton(page)).toContainText('有新版本');
+  await expect(updateButton(page)).toContainText('发现新版本 v9.9.0');
 });
 
 test('关闭自动检查更新：启动与打开关于页都不请求更新源，仍可手动检查', async ({ page }) => {
@@ -455,7 +458,7 @@ test('关于页下载中：显示进度条与取消按钮，取消后回到可�
   await expect(pane.getByRole('progressbar')).toHaveCount(0);
 });
 
-test('重启后的「已更新到 vX」确认：顶栏按钮提示，弹层展示更新内容，点知道了关闭', async ({ page }) => {
+test('重启后的「已更新到 vX」确认：侧栏图标气泡提示，弹层展示更新内容，点知道了关闭', async ({ page }) => {
   await installDesktopMock(page, {
     check: null,
     pendingMarker: { version: CURRENT_VERSION, from: '0.1.0', notes: SAMPLE_NOTES },

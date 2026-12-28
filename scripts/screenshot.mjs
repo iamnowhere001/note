@@ -52,7 +52,7 @@ async function waitServer() {
   throw new Error('vite 启动超时（30s）');
 }
 
-// 标签放在句中：句尾的 #标签 会唤起补全浮层并吃掉 ⌘Enter（会被当成「接受补全」）
+// 标签放在句中：和 README 截图里的叙述节奏一致（句尾 #标签 的补全浮层交互由 E2E 覆盖）
 const SEED = [
   '#读书 今天读完了《卡片笔记写作法》：记下来只是开始，愿意回头看才算数。',
   '#产品 想法：本地优先意味着点发送就落库，不等网络。',
@@ -366,7 +366,7 @@ async function runScenario(page, scenario) {
     await page.evaluate(() => { location.hash = '#/'; });
     await page.waitForTimeout(200);
     await page.locator('.memo-item').first().hover();
-    await page.locator('button[aria-label="卡片操作"]').first().click();
+    await page.locator('.memo-item .memo-more').first().click();
   }
   if (scenario === 'trash' || scenario === 'trash-menu' || scenario === 'trash-clear') {
     await page.evaluate(() => { location.hash = '#/'; });
@@ -374,7 +374,7 @@ async function runScenario(page, scenario) {
     // 把前两张种子卡片移到回收站（同一 profile 内只做一次，三个回收站场景共用）
     if (!(await page.evaluate(() => sessionStorage.getItem('shot.trash.seeded') === '1'))) {
       for (let i = 0; i < 2; i += 1) {
-        await page.locator('.memo-item button[aria-label="卡片操作"]').first().click();
+        await page.locator('.memo-item .memo-more').first().click();
         await page.getByRole('menu').getByRole('menuitem', { name: '删除' }).click();
         await page.waitForTimeout(200);
       }

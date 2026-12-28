@@ -1,6 +1,7 @@
 /** 视图预取（M95-01）：意图预取（指针 / 聚焦 / 触摸带 data-view-prefetch 的入口）+ 就绪后按平台策略空闲预取。 */
 import { useEffect } from 'react';
 import { preloadView, type PrefetchableView } from './lazyViews.ts';
+import { preloadSearchOverlay } from './searchPreload.ts';
 import { browserIdleSchedule, prefetchPlan, scheduleIdlePrefetch } from './viewPrefetch.ts';
 
 export function useViewPrefetch(ready: boolean, desktop: boolean): void {
@@ -27,6 +28,15 @@ export function useViewPrefetch(ready: boolean, desktop: boolean): void {
     if (!ready) return;
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
     const saveData = Boolean(conn?.saveData) || conn?.effectiveType === 'slow-2g' || conn?.effectiveType === '2g';
-    return scheduleIdlePrefetch(prefetchPlan({ desktop, saveData }), { preload: preloadView, idle: browserIdleSchedule });
+    if (saveData) return;
+    // 搜索浮层最常用（⌘K）：先于其它视图预热一个空闲槽，打开后立刻聚焦输入框；失败不影响正常懒加载
+    const cancelSearch = browserIdleSchedule(() => {
+      void preloadSearchOverlay().catch(() => undefined);
+    });
+    const cancelViews = scheduleIdlePrefetch(prefetchPlan({ desktop, saveData }), { preload: preloadView, idle: browserIdleSchedule });
+    return () => {
+      cancelSearch();
+      cancelViews();
+    };
   }, [ready, desktop]);
 }

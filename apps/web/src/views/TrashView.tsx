@@ -12,6 +12,7 @@ import type { LocalNote } from '@note/sync';
 import type { WebNoteStore } from '../store/web-store.ts';
 import type { NoteActions } from '../types.ts';
 import '../styles/views.css';
+import '../styles/trash-actions.css';
 import '../styles/page.css';
 
 interface Props extends Pick<NoteActions, 'onTag'> {

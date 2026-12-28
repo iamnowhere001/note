@@ -1,10 +1,10 @@
 /**
- * 桌面端应用内更新入口：顶栏右侧的紧凑按钮，点击展开浮层。
- * 有新版本 → 下载中（按钮底边与文案同步显示进度）→ 正在安装 → 重启更新；
- * 失败在按钮上提示「更新失败」，浮层给出原因与重试；关闭浮层不打断下载。
- * 重启后一次性确认「已更新到 vX」，可在浮层展开查看更新内容并关闭。
- * 更新是罕见事件，仅桌面端渲染；样式见 styles/desktop.css 的 .update-* 区块。
- * 浮层面板在 UpdatePanels.tsx，内联样式表在 updateIndicatorStyles.ts。
+ * 桌面端应用内更新入口：侧栏品牌行图标组里的圆形更新徽标，悬停墨色气泡给出提示。
+ * 有新版本（金底箭头）→ 下载中（进度环）→ 正在安装（旋转）→ 就绪（绿底白箭头，悬停「重启以升级到 X」，点击直接重启）；
+ * 下载失败（警示色）点击展开浮层给出原因与重试；关闭浮层不打断下载。
+ * 重启后一次性确认「已更新到 vX」，点击展开浮层查看更新内容并关闭。
+ * 更新是罕见事件，仅桌面端渲染；徽标样式见 updateIndicatorStyles.ts（内联，避免进入首屏 CSS 预算）。
+ * 浮层面板在 UpdatePanels.tsx。
  */
 import {
   useCallback,
@@ -26,15 +26,29 @@ import {
   updateInstallingTitle,
   updateProgressSummary,
   updateReadyTitle,
+  updateRestartTip,
 } from '../../design/copy.ts';
 import {
   updateEtaSeconds,
   updateProgressPercent,
   type DesktopUpdateState,
 } from '../../domain/about/update.ts';
-import { dismissInstalledNotice, useDesktopUpdate } from '../../hooks/useDesktopUpdate.ts';
+import { dismissInstalledNotice, restartDesktopUpdate, useDesktopUpdate } from '../../hooks/useDesktopUpdate.ts';
+import { IconArrowUp, IconCheck, IconSync } from '../icons/Icon.tsx';
 import { InstalledPanel, UpdateStatePanel } from './UpdatePanels.tsx';
-import { POP_GAP, POP_WIDTH, VIEWPORT_MARGIN, dotStyle, pillStyle, popStyle, srOnly } from './updateIndicatorStyles.ts';
+import {
+  POP_GAP,
+  POP_WIDTH,
+  VIEWPORT_MARGIN,
+  badgeCoreStyle,
+  badgeErrorStyle,
+  badgeReadyStyle,
+  badgeRingStyle,
+  badgeSoftStyle,
+  badgeStyle,
+  popStyle,
+  srOnly,
+} from './updateIndicatorStyles.ts';
 
 interface PopPosition {
   left: number;
@@ -129,42 +143,46 @@ export function UpdateIndicator() {
   const progressText = updateProgressSummary(percent, update.downloaded, update.total, update.speedBps, etaSeconds);
   const hasProgress = update.downloaded > 0 || update.total !== null;
 
-  let label = '';
-  let tone = '';
-  let dot = false;
+  let tip = '';
   let liveText = '';
   if (actionable && version) {
     if (phase === 'available') {
-      label = COPY.updateIndicatorAvailable;
-      dot = true;
-      liveText = updateAvailableTitle(version);
+      tip = updateAvailableTitle(version);
+      liveText = tip;
     } else if (phase === 'downloading') {
-      label = updateDownloadingBadge(percent);
+      tip = updateDownloadingBadge(percent);
       liveText = updateDownloadingTitle(version);
     } else if (phase === 'installing') {
-      label = COPY.updateIndicatorInstalling;
+      tip = COPY.updateIndicatorInstalling;
       liveText = updateInstallingTitle(version);
     } else if (phase === 'ready') {
-      label = COPY.updateIndicatorReady;
+      tip = updateRestartTip(version);
       liveText = updateReadyTitle(version);
     } else if (failed) {
-      label = COPY.updateIndicatorFailed;
-      tone = 'failed';
-      dot = true;
+      tip = COPY.updateIndicatorFailed;
       liveText = `${COPY.updateFailedTitle}：${updateErrorDesc('download', errorCode)}`;
     }
   } else if (installed) {
-    label = updateInstalledTitle(installed.version);
-    dot = true;
-    liveText = label;
+    tip = updateInstalledTitle(installed.version);
+    liveText = tip;
   }
 
   if (!visible) return null;
   const downloading = actionable && phase === 'downloading';
   const installing = actionable && phase === 'installing';
-  const indeterminate = installing || percent === null;
   const ready = actionable && phase === 'ready';
+  const done = !actionable && installed !== null;
   const showPanel = open && pos !== null;
+  const toneStyle = failed ? badgeErrorStyle : ready ? badgeReadyStyle : badgeSoftStyle;
+  const glyph = downloading ? (
+    <IconArrowUp size={11} />
+  ) : installing ? (
+    <IconSync size={13} className="animate-spin motion-reduce:animate-none" />
+  ) : done ? (
+    <IconCheck size={13} />
+  ) : (
+    <IconArrowUp size={13} />
+  );
 
   const onPanelKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'Escape') return;
@@ -181,36 +199,31 @@ export function UpdateIndicator() {
       <button
         ref={btnRef}
         type="button"
-        className={`btn ${ready ? 'btn-primary' : 'btn-line'} btn-sm`}
-        style={{ ...pillStyle, ...(tone === 'failed' ? { color: 'var(--danger)' } : undefined) }}
-        aria-label={`${COPY.updateRegionLabel}：${label}`}
-        aria-haspopup="dialog"
-        aria-expanded={open}
+        className="icon-btn sidebar-icon side-tip-host"
+        aria-label={`${COPY.updateRegionLabel}：${tip}`}
+        aria-haspopup={ready ? undefined : 'dialog'}
+        aria-expanded={ready ? undefined : open}
         aria-controls={showPanel ? panelId : undefined}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          if (ready) {
+            restartDesktopUpdate();
+            return;
+          }
+          setOpen((value) => !value);
+        }}
       >
-        {dot && (
-          <span
-            style={{ ...dotStyle, ...(tone === 'failed' ? { background: 'var(--danger)' } : undefined) }}
-            aria-hidden="true"
-          />
-        )}
-        <span>{label}</span>
-        {(downloading || installing) && (
-          <span
-            style={{
-              position: 'absolute',
-              left: 0,
-              bottom: 0,
-              height: 2,
-              background: 'var(--accent)',
-              width: indeterminate ? '35%' : `${percent ?? 0}%`,
-              opacity: indeterminate ? 0.35 : 1,
-              transition: 'width 160ms var(--ease)',
-            }}
-            aria-hidden="true"
-          />
-        )}
+        <span style={{ ...badgeStyle, ...(downloading ? undefined : toneStyle) }} aria-hidden="true">
+          {downloading && (
+            <span
+              className={percent === null ? 'animate-spin motion-reduce:animate-none' : undefined}
+              style={badgeRingStyle(percent)}
+            />
+          )}
+          {downloading ? <span style={badgeCoreStyle}>{glyph}</span> : glyph}
+        </span>
+        <span className="side-tip" aria-hidden="true">
+          {tip}
+        </span>
       </button>
       {showPanel &&
         createPortal(

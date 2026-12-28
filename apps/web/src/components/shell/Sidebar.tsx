@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { COPY, conflictGroupLabel, tagCountLabel, tagSearchCount } from '../../design/copy.ts';
 import type { TagMenuAction, TopicMutationResult } from '../../types.ts';
 import type { SavedSearch, TopicWithCount } from '../../domain/search/savedSearches.ts';
@@ -48,6 +48,8 @@ interface Props {
   statusText: string;
   /** 同步出错时状态点用警示色 */
   statusError: boolean;
+  /** 桌面端应用内更新入口（与状态 / 同步 / 设置同一组图标） */
+  updateEntry?: ReactNode;
   onNavigate: (route: string) => void;
   onSync: () => void;
   onClose: () => void;
@@ -79,6 +81,7 @@ export function Sidebar({
   syncHint,
   statusText,
   statusError,
+  updateEntry,
   onNavigate,
   onSync,
   onClose,
@@ -189,8 +192,9 @@ export function Sidebar({
             {COPY.appName}
             <span className="brand-dot">.</span>
           </button>
-          <SyncStatusButton statusText={statusText} statusError={statusError} syncing={syncing} onOpenSyncSettings={() => go('#/settings/sync')} />
           <div className="ml-auto flex shrink-0 items-center gap-0.5">
+            {updateEntry}
+            <SyncStatusButton statusText={statusText} statusError={statusError} syncing={syncing} onOpenSyncSettings={() => go('#/settings/sync')} />
             <button
               type="button"
               onClick={onSync}

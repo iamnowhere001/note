@@ -7,8 +7,9 @@ import { RelatedDialogHost } from '../components/notes/RelatedDialogHost.tsx';
 import { TagSuggestHost } from '../components/notes/TagSuggestHost.tsx';
 import { ToastView, type ToastState } from '../components/ui/Toast.tsx';
 import { HistoryDialog, SettingsView, TagDialog } from './lazyViews.ts';
+import { loadSearchOverlay } from './searchPreload.ts';
 
-const SearchOverlay = lazy(() => import('../components/shell/SearchOverlay.tsx').then((m) => ({ default: m.SearchOverlay })));
+const SearchOverlay = lazy(() => loadSearchOverlay().then((m) => ({ default: m.SearchOverlay })));
 
 export interface AppOverlaysProps {
   /** null = 设置弹窗未打开；打开时由 App.tsx 组装完整 props */

@@ -208,6 +208,10 @@ export const DOCS_COPY = {
   docsFinishEdit: '完成编辑',
   docsEditTitleLabel: '文档标题',
   docsTitlePlaceholder: '未命名文档',
+  // —— 空文档引导（M154-01）——
+  docsEmptyTitle: '这篇文档还是空白的',
+  docsEmptyHint: '点击任意位置或按 E 开始写，也可以粘贴一段现成内容。',
+  docsEmptyAction: '开始写',
   docsSourceMode: '源码',
   docsWysiwygMode: '所见即所得',
   docsEditorLoading: '编辑器加载中…',

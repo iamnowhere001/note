@@ -1,0 +1,36 @@
+/* 回收站卡片直接「恢复」（M154-01）：主操作不再藏在「…」菜单里，与「…」并排常显；
+   颜色 / 尺寸走令牌，不写零散 px。 */
+
+.trash-view .memo-restore {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: calc(var(--control-sm) - var(--space-1));
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-chip);
+  font-size: var(--text-caption);
+  color: var(--ink-muted-strong);
+  white-space: nowrap;
+  transition:
+    color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease;
+}
+
+.trash-view .memo-restore:hover,
+.trash-view .memo-restore:focus-visible {
+  color: var(--ink);
+  background: var(--accent-wash);
+}
+
+.trash-view .trash-deleted-at {
+  white-space: nowrap;
+}
+
+/* 窄屏头部多出「恢复」后，删除时间会被挤成两行残句：改成左侧竖排「删除于 / 还剩」，右侧操作保持一行 */
+@media (max-width: 47.9375rem) {
+  .trash-view .memo-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+  }
+}

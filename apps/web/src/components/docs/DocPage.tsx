@@ -18,6 +18,7 @@ import type { WebNoteStore } from '../../store/web-store.ts';
 import { IconDownload, IconHistory, IconKeyboard, IconLink, IconMove, IconTrash } from '../icons/Icon.tsx';
 import { findShortcutRow, platformFromNavigator, shortcutRowText } from '../../domain/shortcuts/catalog.ts';
 import type { DocsMenuItem } from './DocsMenu.tsx';
+import { DocBlank } from './DocBlank.tsx';
 import { DocHead } from './DocHead.tsx';
 import { DocToolbar } from './DocToolbar.tsx';
 import { BackTop } from '../shell/BackTop.tsx';
@@ -200,13 +201,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [editing, focusMode, toggleFocus, exitFocus, hp, startEdit]);
-  const toggleOutline = useCallback(() => {
-    setOutlineOpen((prev) => {
-      const next = !prev;
-      writeDocsOutlineOpen(store, next);
-      return next;
-    });
-  }, [store]);
+  const toggleOutline = useCallback(() => setOutlineOpen((prev) => { const next = !prev; writeDocsOutlineOpen(store, next); return next; }), [store]);
   const title = doc.title.trim();
   const displayTitle = title.length > 0 ? title : DOCS_COPY.docsUnnamed;
   const words = countChars(title) + countChars(parsed.plainText);
@@ -375,6 +370,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
                       noteRefState={noteRefState}
                       renderNoteEmbed={renderNoteEmbed}
                     />
+                    {doc.content.trim().length === 0 && <DocBlank onStart={() => startEdit()} />}
                   </article>
                   {docAsk.qaNode}
                 </>

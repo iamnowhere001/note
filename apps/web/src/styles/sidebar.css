@@ -1062,6 +1062,6 @@
 }
 
 .icon-btn.sidebar-icon {
-  min-width: 36px;
-  min-height: 36px;
+  min-width: var(--space-8);
+  min-height: var(--space-8);
 }

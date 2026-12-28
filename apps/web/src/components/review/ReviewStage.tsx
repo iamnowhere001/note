@@ -53,6 +53,7 @@ export function ReviewStage({
 }: Props) {
   const touch = useRef<SwipeStart | null>(null);
   const cardRef = useRef<HTMLElement>(null);
+  const replyRef = useRef<HTMLTextAreaElement>(null);
   const [replyOpen, setReplyOpen] = useState(false);
   const [replyText, setReplyText] = useState('');
   const { body, tags } = splitCardTags(note.content);
@@ -67,6 +68,15 @@ export function ReviewStage({
     setReplyOpen(false);
     setReplyText('');
   }, [note.id]);
+
+  // 展开回应框即聚焦（先聚焦再滚到可见）：点开就能直接打字，不必再点一次输入框
+  useEffect(() => {
+    if (!replyOpen) return;
+    const el = replyRef.current;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: 'nearest' });
+  }, [replyOpen]);
 
   const submitReply = () => {
     if (trimmedReply.length === 0) return;
@@ -271,6 +281,7 @@ export function ReviewStage({
       {replyOpen && (
         <div className="review-reply">
           <textarea
+            ref={replyRef}
             className="review-reply-input"
             rows={2}
             value={replyText}

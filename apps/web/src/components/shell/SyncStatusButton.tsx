@@ -12,7 +12,7 @@ export interface SyncStatusButtonProps {
   onOpenSyncSettings: () => void;
 }
 
-/** 侧栏品牌旁的同步状态图标：悬停提示当前状态与入口，点击进入同步设置 */
+/** 侧栏品牌行里的同步状态图标：悬停气泡提示当前状态与入口，点击进入同步设置 */
 export function SyncStatusButton({ statusText, statusError, syncing, onOpenSyncSettings }: SyncStatusButtonProps) {
   if (!statusText) return null;
   const tone = statusError ? 'text-[var(--danger)]' : statusText === COPY.syncDone ? 'text-[var(--accent)]' : '';
@@ -23,15 +23,17 @@ export function SyncStatusButton({ statusText, statusError, syncing, onOpenSyncS
         type="button"
         onClick={onOpenSyncSettings}
         data-view-prefetch="settings"
-        title={hint}
         aria-label={hint}
-        className={`icon-btn sidebar-icon ${tone}`}
+        className={`icon-btn sidebar-icon side-tip-host ${tone}`}
       >
         {statusText === COPY.localOnly ? (
           <IconCloudOff />
         ) : (
           <IconCloud className={syncing ? 'animate-pulse motion-reduce:animate-none' : undefined} />
         )}
+        <span className="side-tip" aria-hidden="true">
+          {hint}
+        </span>
       </button>
       <span className="sr-only" role="status" aria-live="polite">
         {statusText}

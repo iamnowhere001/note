@@ -461,7 +461,8 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
         setActiveIndex((i) => (i - 1 + options.length) % options.length);
         return;
       }
-      if (e.key === 'Enter' || e.key === 'Tab') {
+      // ⌘/Ctrl+Enter 永远走发送 / 保存（句尾 #标签 补全浮层打开时也不能吞掉）
+      if ((e.key === 'Enter' || e.key === 'Tab') && !e.metaKey && !e.ctrlKey) {
         e.preventDefault();
         const opt = options[activeIndex] ?? options[0];
         if (opt) accept(opt);

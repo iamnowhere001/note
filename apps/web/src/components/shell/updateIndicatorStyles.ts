@@ -20,27 +20,56 @@ export const srOnly: CSSProperties = {
   border: 0,
 };
 
-// 样式用内联值，避免进入首屏 CSS 预算
-export const pillStyle: CSSProperties = {
+// 侧栏更新图标：24px 圆徽（与同步 / 设置图标同一行），阶段只换底色与内部图形
+export const badgeStyle: CSSProperties = {
   position: 'relative',
-  flex: 'none',
-  gap: 6,
-  minHeight: 30,
-  height: 30,
-  padding: '0 11px',
-  overflow: 'hidden',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: 24,
+  height: 24,
   borderRadius: 999,
-  fontSize: 12,
-  letterSpacing: '0.02em',
-  whiteSpace: 'nowrap',
+  flex: 'none',
 };
 
-export const dotStyle: CSSProperties = {
-  flex: 'none',
-  width: 5,
-  height: 5,
+export const badgeSoftStyle: CSSProperties = {
+  background: 'var(--accent-soft)',
+  color: 'var(--accent)',
+};
+
+/** 就绪（可重启）：绿底白箭头，最醒目的一次性动作入口 */
+export const badgeReadyStyle: CSSProperties = {
+  background: 'var(--icon-tone-green)',
+  color: 'var(--icon-glyph)',
+};
+
+export const badgeErrorStyle: CSSProperties = {
+  background: 'var(--surface)',
+  color: 'var(--danger)',
+  boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--danger) 55%, transparent)',
+};
+
+/** 下载中：外圈进度环（percent 为 null 时是不确定态弧段） */
+export const badgeRingStyle = (percent: number | null): CSSProperties => ({
+  position: 'absolute',
+  inset: 0,
   borderRadius: 999,
-  background: 'var(--accent)',
+  background:
+    percent === null
+      ? 'conic-gradient(var(--accent) 0 28%, var(--line) 28% 100%)'
+      : `conic-gradient(var(--accent) ${Math.max(0, Math.min(100, percent))}%, var(--line) 0)`,
+});
+
+export const badgeCoreStyle: CSSProperties = {
+  position: 'relative',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: 18,
+  height: 18,
+  borderRadius: 999,
+  background: 'var(--panel)',
+  color: 'var(--accent)',
 };
 
 export const popStyle: CSSProperties = {

@@ -309,6 +309,12 @@ export function updateReadyTitle(version: string): string {
   return `新版本 v${version} 已就绪`;
 }
 
+/** 侧栏更新图标在就绪态的悬停提示：重启以升级到 0.2.18 */
+
+export function updateRestartTip(version: string): string {
+  return `重启以升级到 ${version}`;
+}
+
 /** 桌面端更新横幅标题：正在下载新版本 vX（百分比放在进度摘要里，避免读屏反复播报） */
 
 export function updateDownloadingTitle(version: string): string {

@@ -394,6 +394,11 @@ export function IconArrowRight({ size = 14, className }: IconProps) {
   );
 }
 
+/** 向上箭头：应用更新入口（有新版 / 下载中 / 重启以升级） */
+export function IconArrowUp({ size = 14, className }: IconProps) {
+  return <svg {...base(size)} className={className} strokeWidth={2.2}><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5" /></svg>;
+}
+
 export function IconHome({ size = 15, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>
