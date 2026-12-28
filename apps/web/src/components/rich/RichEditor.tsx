@@ -450,6 +450,17 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (composingRef.current || e.nativeEvent.isComposing) return;
+    // 笔记流独立滚动容器会吃掉 macOS 浏览器的 End / Home 默认光标移动（变成滚动容器），这里显式按行首尾移动
+    if (!e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'End' || e.key === 'Home')) {
+      const root = rootRef.current;
+      const sel = window.getSelection();
+      if (root && sel && selectionInside(root) && typeof sel.modify === 'function') {
+        e.preventDefault();
+        sel.modify(e.shiftKey ? 'extend' : 'move', e.key === 'End' ? 'forward' : 'backward', 'lineboundary');
+        syncSelection();
+      }
+      return;
+    }
     if (popoverOpen && token) {
       if (e.key === 'ArrowDown') {
         e.preventDefault();
