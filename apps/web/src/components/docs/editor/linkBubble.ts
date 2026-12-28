@@ -19,8 +19,9 @@ export interface BubbleRect {
   bottom: number;
 }
 
-/** 浮条半宽估算（地址省略 + 三个图标按钮），窄屏夹取不溢出视口 */
-export const LINK_BUBBLE_HALF = 168;
+/** 浮条半宽上限（地址 15rem + 三个图标按钮 + 分隔线 + 内边距 ≈ 377px），窄屏按视口收窄后夹取，保证不裁切地址 */
+export const LINK_BUBBLE_HALF = 190;
+const EDGE = 8;
 const TOP_SAFE = 52;
 const TOP_MIN = 64;
 const BOTTOM_PAD = 16;
@@ -31,8 +32,10 @@ export function positionLinkBubble(
   half = LINK_BUBBLE_HALF,
 ): { x: number; y: number } | null {
   if (rect.bottom < TOP_SAFE || rect.top > viewport.height - BOTTOM_PAD) return null;
-  const halfW = Math.min(half, Math.max(24, viewport.width / 2 - 8));
-  const x = Math.min(Math.max((rect.left + rect.right) / 2, halfW), viewport.width - halfW);
+  const halfW = Math.min(half, Math.max(24, viewport.width / 2 - EDGE));
+  const lo = Math.min(halfW + EDGE, viewport.width / 2);
+  const hi = Math.max(viewport.width - halfW - EDGE, viewport.width / 2);
+  const x = Math.min(Math.max((rect.left + rect.right) / 2, lo), hi);
   const y = Math.min(Math.max(rect.top, TOP_MIN), viewport.height - 8);
   return { x, y };
 }

@@ -221,7 +221,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
         open={sidebarOpen}
         syncing={syncing}
         syncDisabled={syncDisabled}
-        syncHint={syncHint}
+        syncHint={syncHint} statusText={statusText} statusError={syncError !== null && email !== null}
         inert={settingsOpen}
         onNavigate={navigate}
         onSync={() => void runSync()}

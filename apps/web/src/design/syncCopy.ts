@@ -13,6 +13,11 @@ export function syncInvalidToast(reason: string): string {
   return `有一条修改暂时无法同步到云端：${reason}`;
 }
 
+/** 侧栏同步状态图标的提示与无障碍名称：「状态 · 点击进入同步设置」 */
+export function syncStatusHint(text: string): string {
+  return `${text} · 点击进入同步设置`;
+}
+
 /** 同步未收敛时给用户看的原因（ADR-0047）：网络 / 服务端 / 附件未补齐 / 其他中断 */
 export function syncInterruptedCopy(kind: 'network' | 'server' | 'retry' | 'missing' | 'snapshot' | null): string {
   switch (kind) {

@@ -146,7 +146,7 @@ pnpm verify:full               # 合入/发版前全量门：verify + Playwright
 
 开发时请打开 <strong>http://localhost:5173</strong>（源码改动经 Vite 热更新/自动刷新；同一浏览器只保留一个 5173 标签页，多开时非主标签页会停在「另一个标签页正在使用本地数据…」）。<strong>http://localhost:8787</strong> 由 wrangler 托管上一次 `pnpm build` 产出的 `apps/web/dist`，只用于联调 API / 自部署流程，源码改动要重新构建后才会出现在那里。
 
-不连接服务器也能使用：Web 端用 sqlite-wasm + OPFS 持久化（不支持 OPFS 时回退 localStorage 并明确提示），桌面端用本机 SQLite；顶栏显示「仅本机」。官网是独立静态站（`apps/site`，Astro，零运行时依赖）。
+不连接服务器也能使用：Web 端用 sqlite-wasm + OPFS 持久化（不支持 OPFS 时回退 localStorage 并明确提示），桌面端用本机 SQLite；侧栏品牌旁显示同步状态图标（悬停提示、点击进入同步设置；移动端在顶栏显示「仅本机」）。官网是独立静态站（`apps/site`，Astro，零运行时依赖）。
 
 ## 常见命令
 

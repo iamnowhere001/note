@@ -137,7 +137,7 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
               </span>
             </button>
             <span
-              className="flex max-w-[340px] items-center gap-2 text-[11.5px] tracking-[0.04em] text-[var(--ink-muted)]"
+              className="flex max-w-[340px] items-center gap-2 text-[11.5px] tracking-[0.04em] text-[var(--ink-muted)] md:hidden"
               role="status"
               aria-live="polite"
             >

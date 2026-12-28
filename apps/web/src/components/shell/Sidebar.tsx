@@ -20,6 +20,7 @@ import { IconChevron, IconClose, IconCopy, IconList, IconSearch, IconSliders, Ic
 import type { NavKey } from '../../app/router.ts';
 import { MiniHeatmap, Stat } from './SidebarHeat.tsx';
 import { SidebarTopics } from './SidebarTopics.tsx';
+import { SyncStatusButton } from './SyncStatusButton.tsx';
 export type { NavKey } from '../../app/router.ts';
 
 interface Props {
@@ -43,6 +44,10 @@ interface Props {
   syncing: boolean;
   syncDisabled: boolean;
   syncHint: string;
+  /** 同步状态文案（仅本机 / 离线 · N 条待同步 / 同步中… / 已同步）：显示在品牌名后 */
+  statusText: string;
+  /** 同步出错时状态点用警示色 */
+  statusError: boolean;
   onNavigate: (route: string) => void;
   onSync: () => void;
   onClose: () => void;
@@ -72,6 +77,8 @@ export function Sidebar({
   syncing,
   syncDisabled,
   syncHint,
+  statusText,
+  statusError,
   onNavigate,
   onSync,
   onClose,
@@ -177,12 +184,13 @@ export function Sidebar({
         inert={inert || (narrow && !open) || undefined}
       >
         <div className="side-scroll flex min-h-0 flex-1 flex-col">
-        <div className="flex items-center justify-between gap-2 px-1.5">
-          <button type="button" onClick={() => go('#/')} className="brand-word" aria-label={COPY.appName}>
+        <div className="flex items-center gap-2 px-1.5">
+          <button type="button" onClick={() => go('#/')} className="brand-word shrink-0" aria-label={COPY.appName}>
             {COPY.appName}
             <span className="brand-dot">.</span>
           </button>
-          <div className="flex items-center gap-0.5">
+          <SyncStatusButton statusText={statusText} statusError={statusError} syncing={syncing} onOpenSyncSettings={() => go('#/settings/sync')} />
+          <div className="ml-auto flex shrink-0 items-center gap-0.5">
             <button
               type="button"
               onClick={onSync}

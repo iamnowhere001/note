@@ -281,6 +281,16 @@ export function IconCloud({ size = 16, className }: IconProps) {
   );
 }
 
+/** 斜线划过的云：仅本机 / 未连接云端（同步状态图标） */
+export function IconCloudOff({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M7.5 18.5h9.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6 9.5a4.5 4.5 0 0 0 1.5 9Z" />
+      <path d="M4.5 4.5l15 15" />
+    </svg>
+  );
+}
+
 export function IconArchive({ size = 16, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>

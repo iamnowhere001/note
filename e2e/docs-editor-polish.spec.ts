@@ -154,7 +154,7 @@ test.describe('文档编辑器打磨（M88-01）', () => {
 
     // 光标落进链接出现浮条；⌘K 预填文本与地址；点击外部关闭不退出编辑
     await pm.locator('p').first().click();
-    await page.keyboard.press('Home');
+    for (let i = 0; i < 10; i += 1) await page.keyboard.press('ArrowLeft');
     const bubble = page.locator('.docs-link-bubble');
     await expect(bubble).toBeVisible();
     await expect(bubble).toContainText('https://example.com');
@@ -168,7 +168,7 @@ test.describe('文档编辑器打磨（M88-01）', () => {
 
     // 浮条「取消链接」只去链接保留文字
     await pm.locator('p').first().click();
-    await page.keyboard.press('Home');
+    for (let i = 0; i < 10; i += 1) await page.keyboard.press('ArrowLeft');
     await expect(bubble).toBeVisible();
     await bubble.getByRole('button', { name: DOCS_COPY.docsLinkRemove }).click();
     await expect(pm.locator('a')).toHaveCount(0);
