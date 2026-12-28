@@ -4,7 +4,7 @@ name: Windows desktop build
 #   只由 `pnpm release` 的 windows 阶段经 workflow_dispatch 触发（不再监听 release: published）：
 #   发布流程先建「草稿 Release」并上传 macOS 产物，再触发本 workflow 构建 Windows 产物、上传到该草稿 Release，
 #   并把 windows-x86_64 条目合并进已有 latest.json（保留 darwin 条目与 notes / pub_date）→ 最后作业内校验清单双平台齐全；
-#   发布流程核对 8 个产物齐全后才把草稿转正为 Latest，所以用户/更新器不会看到只有 macOS 的半成品版本。
+#   发布流程核对 9 个产物齐全后才把草稿转正为 Latest，所以用户/更新器不会看到只有 macOS 的半成品版本。
 # 需要仓库 Secret：TAURI_SIGNING_PRIVATE_KEY（与 macOS 同一把 minisign 私钥 ~/.tauri/note.key 内容）、
 # TAURI_SIGNING_PRIVATE_KEY_PASSWORD（如有）。详见 docs/release.md「Windows 桌面端构建与发布」。
 
@@ -86,7 +86,7 @@ jobs:
       - name: Build Windows NSIS installer (with signed updater artifacts)
         run: pnpm --filter @note/desktop desktop:build:win
 
-      - name: Prepare Windows release artifacts (checksums + latest-windows.json)
+      - name: Prepare Windows release artifacts (staged normalized names + .sha256 + latest-windows.json)
         run: node scripts/windows-release.mjs prepare --bundle-dir target/release/bundle
 
       - name: Upload workflow artifact
@@ -95,10 +95,11 @@ jobs:
           name: note-windows-${{ inputs.tag || github.ref_name }}
           if-no-files-found: error
           path: |
-            target/release/bundle/nsis/*.exe
-            target/release/bundle/nsis/*.sig
-            target/release/bundle/nsis/*.zip
-            target/release/bundle/windows/SHA256SUMS-windows.txt
+            target/release/bundle/windows/note-*-setup.exe
+            target/release/bundle/windows/note-*-setup.exe.sig
+            target/release/bundle/windows/note-*-setup.exe.sha256
+            target/release/bundle/windows/note-*-setup.nsis.zip
+            target/release/bundle/windows/note-*-setup.nsis.zip.sig
             target/release/bundle/windows/latest-windows.json
 
       - name: Publish to GitHub Release and merge latest.json

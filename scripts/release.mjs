@@ -1,19 +1,20 @@
 #!/usr/bin/env node
 /**
  * 桌面端发布脚本：校验版本号一致 → `tauri build`（release，产物在仓库根 target/release/bundle/）
- * → 检查签名状态 → 生成 SHA256SUMS.txt、latest.json（应用内更新清单）与更新包签名
- * →（可选 `--publish`）创建/更新 GitHub Release 并上传全部产物（幂等，可重复运行；加 `--draft` 只建草稿、不公开、不设 Latest，
+ * → 检查签名状态 → 按规范名把产物暂存到 target/release/bundle/release-assets/（note-<version>-macos-<arch>.{dmg,dmg.sha256,app.tar.gz,app.tar.gz.sha256,app.tar.gz.sig}）
+ * → 生成 latest.json（应用内更新清单，url 指向规范更新包名）
+ * →（可选 `--publish`）创建/更新 GitHub Release 并上传暂存目录全部产物（幂等，可重复运行；加 `--draft` 只建草稿、不公开、不设 Latest，
  *   由 `pnpm release` 的 windows / promote 阶段补齐 Windows 产物并转正）。
  * 用法：pnpm desktop:release [--dry-run] [--skip-build] [--publish] [--draft] [--notes-file <md>]
  * 签名/公证策略、updater 密钥与 GitHub Release 发布步骤见 docs/release.md。
  */
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { manifestNotes } from './release-lib.mjs';
+import { MACOS_STAGE_REL, macosAssetNames, manifestNotes, releaseAssetPaths } from './release-lib.mjs';
+import { copyManifestToStage, stageMacosAssets } from './release-stage.mjs';
 import { ensureGhAuth, ghAuthHint } from './gh-auth.mjs';
 import { applyProxyEnv, runRetry } from './release-net.mjs';
 
@@ -116,11 +117,12 @@ if (skipBuild) {
 }
 
 if (dryRun) {
-  console.log(`[dry-run] 将检查 ${APP_PATH.replace(ROOT + '/', '')} 签名状态，计算 ${DMG_DIR.replace(ROOT + '/', '')}/*.dmg 的 SHA-256 并写入 SHA256SUMS.txt`);
-  console.log(`[dry-run] 将读取 ${MACOS_DIR.replace(ROOT + '/', '')}/Note.app.tar.gz.sig，生成 ${BUNDLE_DIR.replace(ROOT + '/', '')}/latest.json`);
+  const preview = macosAssetNames(version, process.arch);
+  console.log(`[dry-run] 将检查 ${APP_PATH.replace(ROOT + '/', '')} 签名状态，把 dmg / 更新包 / 签名按规范名暂存到 ${MACOS_STAGE_REL}/（并写入 .sha256）`);
+  console.log(`[dry-run] 将生成 ${BUNDLE_DIR.replace(ROOT + '/', '')}/latest.json，macOS 更新地址指向 ${preview.updater}`);
   if (publish) {
     const mode = draft ? '草稿（--draft，不公开、不设为 Latest）' : '（--latest 正式版）';
-    console.log(`[dry-run] 将用 gh 创建或更新 GitHub Release v${version}${mode} 并上传：dmg、SHA256SUMS.txt、Note.app.tar.gz(.sig)、latest.json`);
+    console.log(`[dry-run] 将用 gh 创建或更新 GitHub Release v${version}${mode} 并上传：${preview.dmg}、${preview.dmgSha256}、${preview.updater}、${preview.updaterSha256}、${preview.updaterSig}、${preview.manifest}`);
   }
   console.log('发布说明：docs/release.md');
   process.exit(0);
@@ -156,19 +158,9 @@ if (existsSync(APP_PATH)) {
   signState = '未找到 Note.app（只打包了 dmg，无法校验整包签名）';
 }
 
-// 5) 校验和
-const lines = [];
-for (const file of latest) {
-  const full = join(DMG_DIR, file);
-  const hash = createHash('sha256');
-  hash.update(readFileSync(full));
-  const sizeMb = (statSync(full).size / 1024 / 1024).toFixed(1);
-  lines.push(`${hash.digest('hex')}  ${file}`);
-  console.log(`③ 产物：${full.replace(ROOT + '/', '')}（${sizeMb} MB）· ${signState}`);
-}
-const sumsPath = join(BUNDLE_DIR, 'SHA256SUMS.txt');
-writeFileSync(sumsPath, `${lines.join('\n')}\n`);
-console.log(`④ 校验和已写入：${sumsPath.replace(ROOT + '/', '')}`);
+// 5) 发布资产整理：对齐 Quiet 形式 note-<version>-macos-<arch>.<ext>（+ .sha256 / .sig），上传只取暂存目录
+const arch = process.arch === 'arm64' ? 'aarch64' : process.arch === 'x64' ? 'x86_64' : process.arch;
+const dmgFile = latest.find((f) => f.includes(`Note_${version}_${arch}`)) ?? latest[0];
 
 // 6) 应用内更新清单 latest.json（Tauri updater）：需要 macOS 更新包 Note.app.tar.gz 与同名 .sig
 const tarballs = existsSync(MACOS_DIR) ? readdirSync(MACOS_DIR).filter((f) => f.endsWith('.app.tar.gz')).sort() : [];
@@ -180,8 +172,19 @@ const sigPath = join(MACOS_DIR, `${tarball}.sig`);
 if (!existsSync(sigPath)) fail(`没有找到更新包签名：${sigPath.replace(ROOT + '/', '')}；构建时未带 TAURI_SIGNING_PRIVATE_KEY 或签名失败。`);
 const signature = readFileSync(sigPath, 'utf8').trim();
 if (!signature) fail(`更新包签名为空：${sigPath.replace(ROOT + '/', '')}`);
-const arch = process.arch === 'arm64' ? 'aarch64' : process.arch === 'x64' ? 'x86_64' : process.arch;
-const assetUrl = `https://github.com/${REPO_SLUG}/releases/download/v${version}/${tarball}`;
+const staged = stageMacosAssets({
+  bundleDir: BUNDLE_DIR,
+  dmgDir: DMG_DIR,
+  macosDir: MACOS_DIR,
+  version,
+  arch: process.arch,
+  dmgFile,
+  tarball,
+  sigFile: `${tarball}.sig`,
+});
+const { names: assetNames } = staged;
+console.log(`③ 产物：${MACOS_STAGE_REL}/${assetNames.dmg}（${(statSync(staged.dmgPath).size / 1024 / 1024).toFixed(1)} MB）· ${signState}`);
+const assetUrl = `https://github.com/${REPO_SLUG}/releases/download/v${version}/${assetNames.updater}`;
 // notes 写入该版本 CHANGELOG 段：应用内「更新内容」直接读取展示（缺失时回退一行版本说明）
 const changelogSrc = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8');
 const manifest = {
@@ -194,7 +197,9 @@ const manifest = {
 };
 const manifestPath = join(BUNDLE_DIR, 'latest.json');
 writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
-console.log(`⑤ 更新清单已写入：${manifestPath.replace(ROOT + '/', '')}（darwin-${arch} → ${assetUrl}）`);
+copyManifestToStage({ stageDir: staged.stageDir, manifestPath, names: assetNames });
+console.log(`④ 更新清单已写入：${manifestPath.replace(ROOT + '/', '')}（darwin-${arch} → ${assetUrl}）`);
+console.log(`⑤ 发布资产已暂存：${MACOS_STAGE_REL}/（${assetNames.dmg}、${assetNames.dmgSha256}、${assetNames.updater}、${assetNames.updaterSha256}、${assetNames.updaterSig}、${assetNames.manifest}）`);
 
 // 7) 可选：发布到 GitHub Release（幂等：已存在则更新说明并覆盖上传产物；应用内更新读取 releases/latest/download/latest.json）
 let releaseUrl = `https://github.com/${REPO_SLUG}/releases/tag/v${version}`;
@@ -206,13 +211,7 @@ if (publish) {
   if (auth.source === 'keychain') console.log(`   gh 凭据：使用 macOS 钥匙串「${auth.service}」`);
   const defaultNotes = join(BUNDLE_DIR, 'RELEASE_NOTES.md');
   const notesPath = notesFileArg ?? (existsSync(defaultNotes) ? defaultNotes : null);
-  const assets = [
-    ...latest.map((f) => join(DMG_DIR, f)),
-    sumsPath,
-    join(MACOS_DIR, tarball),
-    sigPath,
-    manifestPath,
-  ];
+  const assets = releaseAssetPaths(version, process.arch).map((p) => join(ROOT, p));
   // 已有 Release 用 REST 查（gh release view 对草稿不可靠）：draft=false 表示已正式发布
   const existingRes = run('gh', ['api', `repos/${REPO_SLUG}/releases/tags/v${version}`], { net: true, timeoutMs: 30000, attempts: 3 });
   let existing = null;
@@ -275,15 +274,16 @@ if (publish) {
 }
 
 console.log('\n发布完成 ✅');
-console.log('  校验：cd target/release/bundle/dmg && shasum -a 256 -c ../SHA256SUMS.txt');
+console.log(`  校验：cd ${MACOS_STAGE_REL} && shasum -a 256 -c ${assetNames.dmgSha256}`);
 console.log('  首次打开放行（未公证，macOS 15 起）：双击尝试打开 → 系统设置 → 隐私与安全性 → 仍要打开');
 console.log('  若仍提示「已损坏」：sudo xattr -dr com.apple.quarantine /Applications/Note.app');
 if (!publish) {
   console.log('  发布到 GitHub Release（应用内更新读取 releases/latest/download/latest.json，需设为 Latest 正式版）：');
   console.log(`    pnpm desktop:release --skip-build --publish`);
   console.log(
-    `    # 等价手动命令：gh release upload v${version} target/release/bundle/dmg/${latest[0]} target/release/bundle/SHA256SUMS.txt ` +
-      `target/release/bundle/macos/${tarball} target/release/bundle/macos/${tarball}.sig target/release/bundle/latest.json --clobber`,
+    `    # 等价手动命令：gh release upload v${version} ` +
+      releaseAssetPaths(version, process.arch).join(' ') +
+      ' --clobber',
   );
 }
 console.log('  更多说明：docs/release.md');

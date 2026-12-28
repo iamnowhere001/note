@@ -10,7 +10,7 @@
 |---|---|
 | `package.json` | Web 构建注入 `__NOTE_VERSION__` 与 `dist/version.json`；根包版本 |
 | `apps/desktop/package.json` | 桌面包版本 |
-| `apps/desktop/src-tauri/tauri.conf.json` | 安装包版本（dmg 文件名 `Note_<version>_<arch>.dmg`） |
+| `apps/desktop/src-tauri/tauri.conf.json` | 安装包版本（Tauri 原始 dmg `Note_<version>_<arch>.dmg`，发布时暂存为 `note-<version>-macos-<arch>.dmg`） |
 | `apps/desktop/src-tauri/Cargo.toml`（+ `Cargo.lock` 的 `note-desktop`） | Rust crate 版本；提前同步 lock，避免构建后才弄脏工作区 |
 | `apps/worker/src/types.ts` 的 `APP_VERSION` | `GET /api/v1/health` 返回的 `version`（只增可选字段，旧客户端不受影响） |
 
@@ -30,15 +30,15 @@ pnpm release 0.2.0 --no-e2e    # 显式版本号，并跳过默认的 Playwright
 | 阶段 | 做什么 | 对应手动命令 |
 |---|---|---|
 | `preflight` | 工作区干净、分支为 `main`、tag 不存在、本地不落后/分叉于 `origin/main`、updater 私钥存在、gh 凭据可用（环境变量 / `gh auth status` / macOS 钥匙串）、HEAD 的 `ci.yml` 结论须 `success`（本地领先 origin 时只提示、`--allow-red-ci` 可放行，见下）、本机配置了自部署时 wrangler 已登录 | — |
-| `bump` | 五处版本号同步（含 `Cargo.lock`）+ `CHANGELOG.md` 的 Unreleased 归档为 `[x.y.z] - 日期` 并保留空 Unreleased + `README.md`「下载安装」段更新 | 手工改 8 个文件 |
+| `bump` | 五处版本号同步（含 `Cargo.lock`）+ `CHANGELOG.md` 的 Unreleased 归档为 `[x.y.z] - 日期` 并保留空 Unreleased + `README.md` / `README_EN.md`「下载安装」段更新 | 手工改 9 个文件 |
 | `verify` | 并行质量门（守卫 → 并行测试/构建 → 覆盖率与预算；含桌面壳 `test:desktop`） | `pnpm verify` |
 | `e2e` | 默认包含（`--no-e2e` 跳过）：Playwright 全量 E2E（关键路径 / 无障碍 / 视觉快照）；用生产构建产物 + `vite preview`，默认多 worker（`E2E_WORKERS` 可覆盖）；与 `desktop` 并发 | `pnpm test:e2e` |
-| `desktop` | `tauri build`（复用 turbo 缓存的 Web 构建）→ `SHA256SUMS.txt` / `latest.json` / `Note.app.tar.gz(.sig)`；与 `e2e` 并发 | `pnpm desktop:release` |
+| `desktop` | `tauri build`（复用 turbo 缓存的 Web 构建）→ 按规范名暂存 `note-<v>-macos-<arch>.{dmg,dmg.sha256,app.tar.gz,app.tar.gz.sha256,app.tar.gz.sig}` + `latest.json`；与 `e2e` 并发 | `pnpm desktop:release` |
 | `bundle` | 复用已构建的 `apps/web/dist` 重新生成 `deploy/`（校验 `dist/version.json` 与版本一致） | `pnpm selfhost:bundle --reuse-dist` |
-| `commit` | `chore(release): v<version>` 提交（版本文件 + CHANGELOG + README + `deploy/`）+ 附注 tag `v<version>` | `git commit` + `git tag -a` |
-| `publish` | `git push` 分支与 tag + 创建**草稿** Release（`--draft`，不公开、不设 Latest）+ 上传 macOS 5 个产物 + 回查草稿资产齐全（幂等：草稿复用、正式已发布则跳过上传） | `gh release create --draft` + `gh release upload` |
+| `commit` | `chore(release): v<version>` 提交（版本文件 + CHANGELOG + README.md / README_EN.md + `deploy/`）+ 附注 tag `v<version>` | `git commit` + `git tag -a` |
+| `publish` | `git push` 分支与 tag + 创建**草稿** Release（`--draft`，不公开、不设 Latest；说明为「## 中文 + ## English」双语，校验 `release-notes/v<version>.en.md`）+ 上传 macOS 6 个产物 + 回查草稿资产齐全（幂等：草稿复用、正式已发布则跳过上传） | `gh release create --draft` + `gh release upload` |
 | `windows` | 触发 `windows-desktop.yml`（`tag=v<version>`、`upload_to_release=true`）并等待（默认最长 20 分钟，`--windows-timeout <分钟>` 可调）；复用同 tag 进行中的运行，成功且产物齐则跳过，失败/缺产物时重发；完成后回查 Release 双平台资产 | Actions → Windows desktop build（Run workflow） |
-| `promote` | 核对 8 个产物（macOS 5 + Windows 3 独占，`latest.json` 共用）+ 尝试下载 `latest.json` 校验 `darwin-aarch64` / `windows-x86_64` 与版本一致 → `gh release edit --draft=false --latest` → 回查 Latest 与资产 | `gh release edit v<version> --draft=false --latest` |
+| `promote` | 核对 9 个产物（macOS 6 + Windows 3 独占，`latest.json` 共用）+ 尝试下载 `latest.json` 校验 `darwin-aarch64` / `windows-x86_64` 版本一致且 url 指向规范更新包名 → `gh release edit --draft=false --latest` → 回查 Latest 与资产 | `gh release edit v<version> --draft=false --latest` |
 | `deploy` | 推送 `deploy/` 到 `note-deploy`；本机已配置自部署（`wrangler.selfhost.toml` + `.env.selfhost`）时顺带 `selfhost:upgrade --reuse-dist`，随后跑 `selfhost:doctor` 自检 | `pnpm selfhost:publish`（+ `pnpm selfhost:upgrade` + `pnpm selfhost:doctor`） |
 
 `e2e` 与 `desktop` 互不依赖（都只依赖 `verify` 产出的 `apps/web/dist` 与 `bump` 后的版本文件）：同时启用时并发跑，任一失败都不会进入 `bundle` / `commit` / 后续阶段。`publish` → `windows` → `promote` 串行：**草稿 Release 不设 Latest，用户与更新器看不到**；任何一步失败都停在草稿，线上仍是上一正式版。`--skip publish` 连带跳过 `windows` 与 `promote`，`--skip windows` 连带跳过 `promote`（日志会说明）。
@@ -57,11 +57,24 @@ pnpm release --from promote        # 续跑：双平台产物齐了，只做核�
 pnpm release minor --skip publish,deploy   # 只做本地发布（commit + tag + 桌面产物），不推远端
 pnpm release minor --skip desktop          # 只发 Web / 部署包（不构建桌面端）
 pnpm release minor --reuse-bundle          # 复用已有 target/release/bundle 产物（--skip-build）
-pnpm release minor --notes-file notes.md   # 自定义 GitHub Release 说明（默认取 CHANGELOG 该版本段）
+pnpm release minor --notes-file notes.md   # 整份覆盖 GitHub Release 说明（默认双语：中文取 CHANGELOG，英文取 release-notes/v<version>.en.md）
 pnpm release minor --windows-timeout 40    # Windows 构建等待上限（分钟，默认 20）
 ```
 
-发版前唯一要人工确认的：`CHANGELOG.md` 的 Unreleased 已写好本次变更（`pnpm close-card` 会自动追加）、`gh` 凭据可用、`~/.tauri/note.key` 存在（首次生成见 [`release-app-update.md`](release-app-update.md)）、HEAD 的 CI 为绿。`pnpm release --dry-run` 会一次性把这些检查结果显示出来。
+发版前唯一要人工确认的：`CHANGELOG.md` 的 Unreleased 已写好本次变更（`pnpm close-card` 会自动追加）、英文发布说明 `release-notes/v<version>.en.md` 已按 CHANGELOG 条目逐条翻译、`gh` 凭据可用、`~/.tauri/note.key` 存在（首次生成见 [`release-app-update.md`](release-app-update.md)）、HEAD 的 CI 为绿。`pnpm release --dry-run` 会一次性把这些检查结果显示出来。
+
+### GitHub Release 中英双语说明与发布资产
+
+Release 正文固定为「`## 中文` + `## English`」两段列表：中文段直接取 `CHANGELOG.md` 该版本段的 `- ` 条目（去掉 `### Added` 小标题，`**主题**：说明` → `**主题** 说明`），英文段取仓库根 `release-notes/v<version>.en.md`（与中文条目逐条对应，每行 `- **Topic** description`，条数必须一致）。缺英文文件、非列表行或条数不一致时 `preflight` 拒绝正式发版（`--dry-run` 只告警），`publish` 写出 `target/release/bundle/RELEASE_NOTES.md`；`--notes-file` 可整份覆盖。
+
+发布资产按 `note-<version>-<platform>-<arch>` 规范命名，只覆盖当前支持的 macOS（Apple Silicon）与 Windows x64；脚本把 Tauri 原始产物按规范名复制到暂存目录后上传（原名产物保留在本地）：
+
+| 资产 | 来源 / 说明 |
+|---|---|
+| `note-<v>-macos-arm64.dmg` + `.dmg.sha256` | 安装包；sha256 文件可 `shasum -a 256 -c` 直接校验 |
+| `note-<v>-macos-arm64.app.tar.gz` + `.sha256` + `.sig` | 应用内更新包、校验和、minisign 签名（签名内容同时写入 `latest.json`） |
+| `note-<v>-windows-x64-setup.exe` + `.exe.sig` + `.exe.sha256` | NSIS 安装包（同时是更新包）、签名、校验和 |
+| `latest.json` | 应用内更新清单：`darwin-aarch64` 指向规范更新包名，`windows-x86_64` 指向规范安装包名 |
 
 **GitHub 凭据来源（按顺序）**：环境变量 `GH_TOKEN` / `GITHUB_TOKEN` → `gh auth status` 已登录 → macOS 钥匙串。钥匙串读取由 `scripts/gh-auth.mjs` 完成，依次尝试 service `GitHub - https://api.github.com` 与 `gh:github.com`（`security find-generic-password -s <service> -w`），命中后仅注入当前发布进程的 `GH_TOKEN`，不会写入仓库或打印 token。可用下面的命令存入钥匙串：
 
@@ -72,8 +85,8 @@ security add-generic-password -s "GitHub - https://api.github.com" -a <GitHub �
 ## 桌面端发布（`pnpm desktop:release`）
 
 ```bash
-pnpm desktop:release                    # 校验版本一致 → tauri build（带 updater 签名）→ 检查签名 → SHA256SUMS.txt + latest.json
-pnpm desktop:release --skip-build       # 复用已有 target/release/bundle 产物重新算校验和与 latest.json
+pnpm desktop:release                    # 校验版本一致 → tauri build（带 updater 签名）→ 检查签名 → 按规范名暂存产物 + .sha256 + latest.json
+pnpm desktop:release --skip-build       # 复用已有 target/release/bundle 产物重新暂存、算校验和与 latest.json
 pnpm desktop:release --publish --draft  # 创建/更新草稿 Release 并上传产物（--draft 不公开；不带 --draft 则直接设 Latest）
 pnpm desktop:release --skip-build --publish --notes-file target/release/bundle/RELEASE_NOTES.md
 pnpm desktop:release --dry-run          # 只打印计划
@@ -81,16 +94,14 @@ pnpm desktop:release --dry-run          # 只打印计划
 
 产物（均在仓库根 `target/`，已 gitignore）：
 
-- `target/release/bundle/macos/Note.app`
-- `target/release/bundle/macos/Note.app.tar.gz` 与 `Note.app.tar.gz.sig`（应用内更新包与 minisign 签名）
-- `target/release/bundle/dmg/Note_<version>_<arch>.dmg`
-- `target/release/bundle/SHA256SUMS.txt`
-- `target/release/bundle/latest.json`（应用内更新清单，字段 `version` / `pub_date` / `notes` / `platforms.darwin-<arch>.{signature,url}`；`notes` 自动取 `CHANGELOG.md` 对应版本段，缺失时回退 `Note vX`，应用内按小标题分组展示更新内容）
+- Tauri 原始产物：`target/release/bundle/macos/Note.app`、`Note.app.tar.gz` + `.sig`、`dmg/Note_<version>_<arch>.dmg`
+- 发布暂存目录 `target/release/bundle/release-assets/`（上传只取这里）：`note-<version>-macos-<arch>.dmg` + `.dmg.sha256`、`note-<version>-macos-<arch>.app.tar.gz` + `.sha256` + `.sig`、`latest.json`
+- `target/release/bundle/latest.json`（应用内更新清单，字段 `version` / `pub_date` / `notes` / `platforms.darwin-<arch>.{signature,url}`；`url` 指向规范更新包名；`notes` 自动取 `CHANGELOG.md` 对应版本段，缺失时回退 `Note vX`，应用内按小标题分组展示更新内容）
 
 校验与安装：
 
 ```bash
-cd target/release/bundle/dmg && shasum -a 256 -c ../SHA256SUMS.txt
+cd target/release/bundle/release-assets && shasum -a 256 -c note-<version>-macos-arm64.dmg.sha256
 codesign --verify --deep --strict ../macos/Note.app   # 整包签名自洽（ad-hoc 也必须是整包签名）
 # 把 Note.app 拖到「应用程序」后首次打开（macOS 15 Sequoia 及更新系统）：
 # 1) 双击 Note，弹「Apple 无法验证…」时点「完成」（不要拖进废纸篓）
@@ -110,15 +121,13 @@ Windows 安装包只能在 Windows 上构建（Tauri 不支持从 macOS 交叉�
 
 | 触发 | 行为 |
 |---|---|
-| `pnpm release` 的 `windows` 阶段（自动） | `gh workflow run windows-desktop.yml --ref v<version> -f tag=v<version> -f upload_to_release=true`：构建 → 上传产物到**同名草稿 Release** → 合并 `latest.json`（保留 macOS 条目与 `notes` / `pub_date`）→ 作业内 `windows-release.mjs verify` 下载合并后的 `latest.json` 强制校验双平台 → 终检 8 个资产 |
-| `workflow_dispatch`（Actions → Windows desktop build → Run workflow） | 手动填 `tag`（留空取当前 ref）与 `upload_to_release`；不勾只产 workflow artifact（`note-windows-<tag>`：安装包、更新包签名 `.exe.sig`、校验和、清单片段），**不触碰 GitHub Release** |
+| `pnpm release` 的 `windows` 阶段（自动） | `gh workflow run windows-desktop.yml --ref v<version> -f tag=v<version> -f upload_to_release=true`：构建 → 上传产物到**同名草稿 Release** → 合并 `latest.json`（保留 macOS 条目与 `notes` / `pub_date`）→ 作业内 `windows-release.mjs verify` 下载合并后的 `latest.json` 强制校验双平台 → 终检 9 个资产 |
+| `workflow_dispatch`（Actions → Windows desktop build → Run workflow） | 手动填 `tag`（留空取当前 ref）与 `upload_to_release`；不勾只产 workflow artifact（`note-windows-<tag>`：规范名安装包、`.exe.sig`、`.exe.sha256`、清单片段），**不触碰 GitHub Release** |
 
 产物（Windows 构建机 `target/release/bundle/`，不入库）：
 
-- `nsis/Note_<version>_x64-setup.exe`（NSIS 安装包，`bundle.windows.nsis.installMode = currentUser`：装到用户目录、免管理员权限，应用内更新免 UAC）
-- `nsis/Note_<version>_x64-setup.exe.sig`（Tauri 2 以 NSIS 安装包本身作为应用内更新包，签名为 minisign `.exe.sig`；`plugins.updater.windows.installMode = quiet` 静默安装）
-- `windows/SHA256SUMS-windows.txt`（安装包 / 更新包 / 签名的 SHA-256）
-- `windows/latest-windows.json`（Windows 更新清单片段，`platforms.windows-x86_64`）
+- 原始产物 `nsis/Note_<version>_x64-setup.exe`（NSIS 安装包，`bundle.windows.nsis.installMode = currentUser`：装到用户目录、免管理员权限，应用内更新免 UAC）与 `.exe.sig`（Tauri 2 以安装包本身作为应用内更新包，minisign 签名为 `.exe.sig`；`plugins.updater.windows.installMode = quiet` 静默安装）
+- `prepare` 暂存到 `windows/`：`note-<version>-windows-x64-setup.exe`（副本）、`.exe.sig`、`.exe.sha256`（`<sha256>  <文件名>`，可 `shasum -a 256 -c` 校验）与 `latest-windows.json`（`platforms.windows-x86_64`，url 指向规范安装包名）
 
 本地可验证的链路（macOS 上，不联网、不发布）：
 
@@ -133,9 +142,9 @@ pnpm desktop:release:win publish --bundle-dir target/release/bundle --version <x
 pnpm desktop:release:win verify --version <x.y.z> --tag v<x.y.z>
 ```
 
-README 的「下载安装（macOS / Windows · v…）」段与顶部下载入口由 `pnpm release` 经 `scripts/release-lib.mjs` 自动重写为双平台版本（文件名、校验命令与 SmartScreen 说明）；发版时无需手改。
+`README.md` 与 `README_EN.md` 的「下载安装 / Download」段及顶部下载入口由 `pnpm release` 经 `scripts/release-lib.mjs` 自动重写为双平台规范文件名、校验命令与 SmartScreen 说明；v0.2.2 及更早 Release 仍保留旧文件名（`Note_<v>_<arch>.dmg` / `SHA256SUMS*.txt`），不要改线上旧资产。
 
-`publish` 顺序：先上传安装包 / 更新包 / 签名 / 校验和，最后覆盖上传合并后的 `latest.json`；上传前校验合并清单含双平台且版本一致（不一致直接失败，不写清单）。Release 必须由 macOS `publish` 阶段先建好草稿且版本一致。
+`publish` 顺序：先上传规范名安装包 / 签名 / `.sha256`（旧版 zip 为更新包 + 签名），最后覆盖上传合并后的 `latest.json`；上传前校验合并清单含双平台、版本一致且 url 指向规范更新包名（不一致直接失败，不写清单）。Release 必须由 macOS `publish` 阶段先建好草稿且版本一致。官网 `apps/site/scripts/sync-release.mjs` 按规范名挑 `.dmg` / `setup.exe` 与对应 `.sha256`。
 
 分发说明（无开发者账号）：安装包为未签名的 NSIS `.exe`，首次运行会被 SmartScreen 提示「Windows 已保护你的电脑」——点「更多信息 → 仍要运行」即可（对应 macOS 的 Gatekeeper 放行）。应用内更新校验的是 Tauri updater 的 minisign 签名，不依赖 Authenticode 代码签名证书；无需微软开发者账号。系统要求 Windows 10 及以上 x64（ARM 设备经 x64 模拟运行；WebView2 运行时由 NSIS bootstrapper 按需安装，Win11 自带）。
 
@@ -143,10 +152,10 @@ Windows 运行时行为（M103-02 / ADR-0059）：单实例由 `tauri-plugin-sin
 
 ## 发布后验收与失败语义
 
-- **自动核对**：`publish` 回查草稿含 macOS 5 个产物；Windows 作业内 `windows-release.mjs verify` 校验合并后的 `latest.json` 同时含 `darwin-aarch64` 与 `windows-x86_64` 且版本一致；`promote` 再核对 8 个产物与 `latest.json`（本机网络取不到资产时告警、以作业内校验为准），转正后回查 `/releases/latest` 指向该 tag 且资产齐全。
+- **自动核对**：`publish` 回查草稿含 macOS 6 个产物；Windows 作业内 `windows-release.mjs verify` 校验合并后的 `latest.json` 同时含 `darwin-aarch64` 与 `windows-x86_64` 且版本、更新包名一致；`promote` 再核对 9 个产物与 `latest.json`（本机网络取不到资产时告警、以作业内校验为准），转正后回查 `/releases/latest` 指向该 tag 且资产齐全。
 - **失败停在草稿**：草稿不设 Latest，更新器只读 `releases/latest/download/latest.json`，因此 `windows` 超时/失败或 `promote` 报错都不会影响线上用户；草稿可留在 GitHub 上稍后续跑或手动删除。
 - **续跑**：`publish` 失败/中断 → `pnpm release --from publish`（草稿已存在则复用，不覆盖已合并清单；若 Release 已正式发布则跳过上传）；`windows` 超时/失败 → `pnpm release --from windows`（复用进行中的运行，已失败则重新触发；旧 run 日志用 `gh run view <id> --log-failed`）；`promote` 失败 → `pnpm release --from promote`（幂等）。
-- **人工复核**：`gh release view v<version>` 应显示 Latest 且含 8 个资产；`gh api repos/iamnowhere001/note/releases/latest --jq .tag_name` 应为 `v<version>`。
+- **人工复核**：`gh release view v<version>` 应显示 Latest 且含 9 个资产，正文为「## 中文 / ## English」双语；`gh api repos/iamnowhere001/note/releases/latest --jq .tag_name` 应为 `v<version>`。
 - **自部署版本判等**：`pnpm selfhost:doctor` 现在比对服务端 `/api/v1/health` 的 `version` 与仓库 `package.json`：不一致直接失败并提示重跑 `selfhost:upgrade`（旧版 Worker 不返回 version 时告警）。
 
 ## Web 静态资源版本与 426 联动
@@ -166,9 +175,9 @@ Windows 运行时行为（M103-02 / ADR-0059）：单实例由 `tauri-plugin-sin
 - [x] `pnpm verify` 全绿（`verify` 阶段：守卫 → 并行测试/构建 → 预算；含桌面壳）
 - [ ] `pnpm test:e2e` 通过（默认包含在 `pnpm release` 的 e2e 阶段；也可 `pnpm verify:full` 单独跑）
 - [x] 若改了 Web/Worker/迁移：`bundle` 阶段复用 dist 重新生成并提交 `deploy/`
-- [x] 桌面端：`desktop` 阶段产出 dmg + `SHA256SUMS.txt` + `latest.json` + `Note.app.tar.gz(.sig)`，记录签名状态
-- [x] macOS 产物先上传到草稿 Release（`publish` 阶段，未公开）；Windows 构建补齐双平台产物（`windows` 阶段）
-- [x] 双平台 8 个产物 + `latest.json` 双平台核验通过后转正为 Latest（`promote` 阶段，幂等）
-- [x] `CHANGELOG.md` Unreleased 归档为 `[x.y.z] - 日期`（本地日期）、`README.md` 下载安装段更新（`bump` 阶段）
+- [x] 桌面端：`desktop` 阶段暂存规范名 dmg（+ `.sha256`）+ 更新包（+ `.sha256` / `.sig`）+ `latest.json`，记录签名状态
+- [x] macOS 产物先上传到草稿 Release（`publish` 阶段，未公开；正文为双语，英文来自 `release-notes/v<version>.en.md`）；Windows 构建补齐双平台产物（`windows` 阶段）
+- [x] 双平台 9 个产物 + `latest.json` 双平台核验通过后转正为 Latest（`promote` 阶段，幂等）
+- [x] `CHANGELOG.md` Unreleased 归档为 `[x.y.z] - 日期`（本地日期）、`README.md` / `README_EN.md` 下载安装段更新（`bump` 阶段）
 - [ ] 若改了协议/schema：ADR + `PROTOCOL` 升版 + 旧客户端 426 提示验证（人工确认，脚本不代劳）
 - [x] 自部署实例升级后 `pnpm selfhost:doctor` 通过且服务端版本与仓库一致（本机已配置时 `deploy` 阶段自动执行）

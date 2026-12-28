@@ -16,6 +16,45 @@ export const DARWIN_PLATFORM_KEY = 'darwin-aarch64';
 /** 需要同时出现在 latest.json 的两个平台键（双平台发布验收用，与运行脚本的机器架构无关） */
 export const RELEASE_PLATFORM_KEYS = [DARWIN_PLATFORM_KEY, 'windows-x86_64'];
 
+/** 仓库根下的发布资产暂存目录（macOS 侧按规范名复制副本，上传只取这里） */
+export const MACOS_STAGE_REL = 'target/release/bundle/release-assets';
+
+/** 发布资产命名（对齐 Quiet 的 product-version-platform-arch 形式，当前只覆盖 macOS Apple Silicon 与 Windows x64） */
+export const PRODUCT_SLUG = 'note';
+export const WINDOWS_ASSET_ARCH = 'x64';
+
+/** 资产名里的 macOS 架构 token：arm64 / x86_64（同时接受 node 架构名与 Tauri bundle 的 aarch64 / x86_64） */
+export function macosAssetArch(arch = process.arch) {
+  const raw = String(arch);
+  if (raw === 'arm64' || raw === 'aarch64') return 'arm64';
+  if (raw === 'x64' || raw === 'x86_64') return 'x86_64';
+  return raw;
+}
+
+/** macOS 发布资产名：note-<version>-macos-<arch>.{dmg,dmg.sha256,app.tar.gz,app.tar.gz.sha256,app.tar.gz.sig} + latest.json */
+export function macosAssetNames(version, arch = process.arch) {
+  const base = `${PRODUCT_SLUG}-${version}-macos-${macosAssetArch(arch)}`;
+  return {
+    dmg: `${base}.dmg`,
+    dmgSha256: `${base}.dmg.sha256`,
+    updater: `${base}.app.tar.gz`,
+    updaterSha256: `${base}.app.tar.gz.sha256`,
+    updaterSig: `${base}.app.tar.gz.sig`,
+    manifest: 'latest.json',
+  };
+}
+
+/** Windows 发布资产名：note-<version>-windows-x64-setup.exe（安装包同时是更新包）+ .sig + .sha256 */
+export function windowsAssetNames(version, arch = WINDOWS_ASSET_ARCH) {
+  const installer = `${PRODUCT_SLUG}-${version}-windows-${arch}-setup.exe`;
+  return {
+    installer,
+    updater: installer,
+    signature: `${installer}.sig`,
+    sha256: `${installer}.sha256`,
+  };
+}
+
 /** macOS 钥匙串里可能保存 GitHub token 的 service 名（GitHub 桌面端/VS Code 等写入的服务名在前） */
 export const GH_KEYCHAIN_SERVICES = ['GitHub - https://api.github.com', 'gh:github.com'];
 
@@ -197,13 +236,65 @@ export function manifestNotes(changelogSrc, version) {
   return section && section.length > 0 ? section : `Note v${version}`;
 }
 
+/**
+ * GitHub Release 中英双语说明（格式对齐 Quiet 发布页：`## 中文` + `## English` 两段列表）：
+ *   - 中文段直接取 CHANGELOG 该版本段（单源）：只留 `- ` 条目，去掉 `### Added` 小标题，`**主题**：说明` → `**主题** 说明`
+ *   - 英文段取 release-notes/v<version>.en.md：只允许 `- ` 列表项，与中文条目逐条对应（条数必须一致）
+ */
+export const RELEASE_NOTES_DIR = 'release-notes';
+
+export function releaseNotesTranslationPath(version) {
+  return `${RELEASE_NOTES_DIR}/v${version}.en.md`;
+}
+
+export function releaseNoteBullets(markdown) {
+  const bullets = [];
+  for (const raw of String(markdown ?? '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!/^-\s+/.test(line)) continue;
+    bullets.push(line.replace(/^-\s+/, '- ').replace(/^(-\s+\*\*[^*]+\*\*)\s*[：:]\s*/, '$1 '));
+  }
+  return bullets;
+}
+
+export function parseReleaseNotesTranslation(src) {
+  const issues = [];
+  const bullets = [];
+  const lines = String(src ?? '').split(/\r?\n/);
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    if (!/^-\s+\S/.test(line)) {
+      issues.push(`第 ${i + 1} 行不是列表项：${line.slice(0, 40)}`);
+      continue;
+    }
+    bullets.push(`- ${line.slice(1).trim()}`);
+  }
+  return { bullets, issues };
+}
+
+export function buildBilingualReleaseNotes({ zhSection, enSource }) {
+  const zh = releaseNoteBullets(zhSection);
+  const { bullets: en, issues } = parseReleaseNotesTranslation(enSource);
+  const all = [...issues];
+  if (!zh.length) all.push('中文段没有条目（CHANGELOG 该版本段缺少 `- ` 列表项）');
+  if (!en.length) all.push('英文段没有条目（每行一条 `- **Topic** description`）');
+  if (zh.length && en.length && zh.length !== en.length) {
+    all.push(`中英条目数不一致：中文 ${zh.length} 条 / 英文 ${en.length} 条（英文需与 CHANGELOG 条目逐条对应）`);
+  }
+  const content = `## 中文\n\n${zh.join('\n')}\n\n## English\n\n${en.join('\n')}\n`;
+  return { ok: all.length === 0, issues: all, content, zhCount: zh.length, enCount: en.length };
+}
+
 /** README「下载安装」段（固定格式，发版时整体重写版本号、Release 链接与双平台安装包文件名） */
 export function renderDownloadSection(version, repoSlug = REPO_SLUG) {
   const tag = `https://github.com/${repoSlug}/releases/tag/v${version}`;
+  const mac = macosAssetNames(version, 'arm64');
+  const win = windowsAssetNames(version);
   return (
     `## 下载安装（v${version}）\n\n` +
-    `- **macOS（Apple Silicon）**：从 [Releases · v${version}](${tag}) 下载 \`Note_${version}_aarch64.dmg\` 与 \`SHA256SUMS.txt\`，校验后把 \`Note.app\` 拖进「应用程序」。\n` +
-    `- **Windows（x64，Windows 10 及以上）**：从同一 Release 下载 \`Note_${version}_x64-setup.exe\` 与 \`SHA256SUMS-windows.txt\`，校验后运行安装（免管理员权限）。\n` +
+    `- **macOS（Apple Silicon）**：从 [Releases · v${version}](${tag}) 下载 \`${mac.dmg}\` 与 \`${mac.dmgSha256}\`，在下载目录执行 \`shasum -a 256 -c ${mac.dmgSha256}\` 校验后把 \`Note.app\` 拖进「应用程序」。\n` +
+    `- **Windows（x64，Windows 10 及以上）**：从同一 Release 下载 \`${win.installer}\` 与 \`${win.sha256}\`，校验后运行安装（免管理员权限）。\n` +
     '- 安装包均未做代码签名：macOS 为 ad-hoc 签名、未公证，首次打开若被 Gatekeeper 拦截，右键「打开」或在「系统设置 → 隐私与安全性」点「仍要打开」，也可执行 `xattr -dr com.apple.quarantine /Applications/Note.app`；Windows 首次运行若被 SmartScreen 拦截，点「更多信息 → 仍要运行」。\n' +
     '- 完整变更见 [`CHANGELOG.md`](CHANGELOG.md)；Web 版请按下文部署到你自己的 Cloudflare 账号，或本地 `pnpm dev:web`。\n\n'
   );
@@ -212,11 +303,24 @@ export function renderDownloadSection(version, repoSlug = REPO_SLUG) {
 /** README「下载安装（macOS / Windows · v…）」紧凑段（当前 README 结构：位于「## 开始使用」之下；段内不出现空行） */
 export function renderDownloadSectionCompact(version, repoSlug = REPO_SLUG) {
   const tag = `[Releases · v${version}](https://github.com/${repoSlug}/releases/tag/v${version})`;
-  const exe = `Note_${version}_x64-setup.exe`;
+  const mac = macosAssetNames(version, 'arm64');
+  const win = windowsAssetNames(version);
   return (
     `### 下载安装（macOS / Windows · v${version}）\n\n` +
-    `- **macOS（Apple Silicon）**：从 ${tag} 下载 \`Note_${version}_aarch64.dmg\` 和 \`SHA256SUMS.txt\`，校验后把 \`Note.app\` 拖进「应用程序」。安装包为 ad-hoc 签名、未公证；首次打开若被 Gatekeeper 拦截：右键「打开」，或在「系统设置 → 隐私与安全性」点「仍要打开」；也可以执行 \`xattr -dr com.apple.quarantine /Applications/Note.app\`。\n` +
-    `- **Windows（x64，Windows 10 及以上）**：从同一 Release 下载 \`${exe}\` 和 \`SHA256SUMS-windows.txt\`，校验后运行安装（免管理员权限）。PowerShell 校验：\`(Get-FileHash .\\${exe} -Algorithm SHA256).Hash\` 与 \`Get-Content .\\SHA256SUMS-windows.txt\` 对照。安装包未签名，首次运行若被 SmartScreen 拦截：点「更多信息 → 仍要运行」；ARM 设备经 x64 模拟运行；WebView2 缺失时安装器自动安装；卸载不删除本地数据。\n`
+    `- **macOS（Apple Silicon）**：从 ${tag} 下载 \`${mac.dmg}\` 和 \`${mac.dmgSha256}\`，在下载目录执行 \`shasum -a 256 -c ${mac.dmgSha256}\` 校验后把 \`Note.app\` 拖进「应用程序」。安装包为 ad-hoc 签名、未公证；首次打开若被 Gatekeeper 拦截：右键「打开」，或在「系统设置 → 隐私与安全性」点「仍要打开」；也可以执行 \`xattr -dr com.apple.quarantine /Applications/Note.app\`。\n` +
+    `- **Windows（x64，Windows 10 及以上）**：从同一 Release 下载 \`${win.installer}\` 和 \`${win.sha256}\`，校验后运行安装（免管理员权限）。PowerShell 校验：\`(Get-FileHash .\\${win.installer} -Algorithm SHA256).Hash\` 与 \`Get-Content .\\${win.sha256}\` 里的哈希对照。安装包未签名，首次运行若被 SmartScreen 拦截：点「更多信息 → 仍要运行」；ARM 设备经 x64 模拟运行；WebView2 缺失时安装器自动安装；卸载不删除本地数据。\n`
+  );
+}
+
+/** 英文 README 的下载段（`README_EN.md`，结构与中文紧凑段一一对应） */
+export function renderDownloadSectionCompactEn(version, repoSlug = REPO_SLUG) {
+  const tag = `[Releases · v${version}](https://github.com/${repoSlug}/releases/tag/v${version})`;
+  const mac = macosAssetNames(version, 'arm64');
+  const win = windowsAssetNames(version);
+  return (
+    `### Download (macOS / Windows · v${version})\n\n` +
+    `- **macOS (Apple Silicon)**: download \`${mac.dmg}\` and \`${mac.dmgSha256}\` from ${tag}, run \`shasum -a 256 -c ${mac.dmgSha256}\` in the downloads folder to verify, then drag \`Note.app\` into Applications. The app is ad-hoc signed and not notarized; if Gatekeeper blocks the first launch: right-click → Open, or go to System Settings → Privacy & Security → Open Anyway; alternatively run \`xattr -dr com.apple.quarantine /Applications/Note.app\`.\n` +
+    `- **Windows (x64, Windows 10 or later)**: download \`${win.installer}\` and \`${win.sha256}\` from the same release, verify and run the installer (no admin rights required). PowerShell check: \`(Get-FileHash .\\${win.installer} -Algorithm SHA256).Hash\` against the hash in \`Get-Content .\\${win.sha256}\`. The installer is unsigned; if SmartScreen blocks the first run, click "More info → Run anyway". ARM devices run it via x64 emulation; the installer adds WebView2 automatically when missing; uninstalling keeps your local data.\n`
   );
 }
 
@@ -235,6 +339,16 @@ export function updateReadmeDownload(src, version, repoSlug = REPO_SLUG) {
   const quickStart = src.indexOf('## 快速开始');
   if (quickStart < 0) throw new Error('README.md 里找不到「## 快速开始」段，无法插入「下载安装」段');
   return `${src.slice(0, quickStart)}${section}${src.slice(quickStart)}`;
+}
+
+export function updateReadmeDownloadEn(src, version, repoSlug = REPO_SLUG) {
+  const compact = /^### Download \(macOS \/ Windows · [^)]*\)\n\n[\s\S]*?(?=\n\n(?:Full changelog|## |### ))/m;
+  if (!compact.test(src)) throw new Error('README_EN.md 里找不到「### Download (macOS / Windows · v…)」段');
+  const next = src.replace(compact, renderDownloadSectionCompactEn(version, repoSlug).trimEnd());
+  return next.replace(
+    /(<a href="https:\/\/github\.com\/[^"]+\/releases\/tag\/)v\d+\.\d+\.\d+("><strong>Download for desktop )v\d+\.\d+\.\d+(<\/strong><\/a>)/,
+    `$1v${version}$2v${version}$3`,
+  );
 }
 
 /** 本地日期 YYYY-MM-DD（CHANGELOG 归档日期用本地时区，避免 UTC 跨日） */
@@ -277,31 +391,41 @@ export function assetArch(arch = process.arch) {
 }
 
 /** 需要上传到 GitHub Release 的 macOS 产物（相对仓库根） */
+/** 发布资产清单（9 个：macOS 6 含 latest.json + Windows 3 独占），供 dry-run 预览与核对共用 */
+export function releaseAssetList(version, arch = process.arch) {
+  const mac = macosAssetNames(version, arch);
+  const win = windowsAssetNames(version);
+  return [mac.dmg, mac.dmgSha256, mac.updater, mac.updaterSha256, mac.updaterSig, win.installer, win.signature, win.sha256, mac.manifest];
+}
+
 export function releaseAssetPaths(version, arch = assetArch()) {
+  const names = macosAssetNames(version, arch);
   return [
-    `target/release/bundle/dmg/Note_${version}_${arch}.dmg`,
-    'target/release/bundle/SHA256SUMS.txt',
-    'target/release/bundle/macos/Note.app.tar.gz',
-    'target/release/bundle/macos/Note.app.tar.gz.sig',
-    'target/release/bundle/latest.json',
+    `${MACOS_STAGE_REL}/${names.dmg}`,
+    `${MACOS_STAGE_REL}/${names.dmgSha256}`,
+    `${MACOS_STAGE_REL}/${names.updater}`,
+    `${MACOS_STAGE_REL}/${names.updaterSha256}`,
+    `${MACOS_STAGE_REL}/${names.updaterSig}`,
+    `${MACOS_STAGE_REL}/${names.manifest}`,
   ];
 }
 
 /**
  * 双平台发布核对（只比对 Release 资产文件名，不联网）：
- *   - macOS 5 个产物（沿用 releaseAssetPaths，arch 为发布机架构）
- *   - Windows 3 个独占产物（安装包 / `.exe.sig` 更新包签名 / SHA256SUMS-windows.txt；latest.json 与 macOS 共用）
- * 返回缺失的资产名/模式；空数组表示双平台产物齐全。
+ *   - macOS 6 个产物（releaseAssetPaths：dmg / .dmg.sha256 / 更新包 / .sha256 / .sig / latest.json）
+ *   - Windows 3 个独占产物（note-<v>-windows-x64-setup.exe / .sig / .sha256；latest.json 与 macOS 共用）
+ * 返回缺失的资产名；空数组表示双平台产物齐全。
  */
 export function missingDualPlatformAssets(version, actualNames, arch = assetArch()) {
   const names = (actualNames ?? []).map((n) => String(n ?? '').trim()).filter(Boolean);
   const missing = missingReleaseAssets(releaseAssetPaths(version, arch), names);
   const have = new Set(names);
-  const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const installer = names.find((n) => new RegExp(`^Note_${escaped}_.+-setup\\.exe$`).test(n));
-  if (!installer) missing.push(`Note_${version}_x64-setup.exe`);
-  else if (!have.has(`${installer}.sig`)) missing.push(`${installer}.sig`);
-  if (!have.has('SHA256SUMS-windows.txt')) missing.push('SHA256SUMS-windows.txt');
+  const win = windowsAssetNames(version);
+  if (!have.has(win.installer)) missing.push(win.installer);
+  // Tauri 2 的更新包就是安装包（.exe.sig）；旧版 nsis.zip 更新包接受 .nsis.zip.sig
+  const zipSig = `${win.installer.replace(/\.exe$/, '.nsis.zip')}.sig`;
+  if (!have.has(win.signature) && !have.has(zipSig)) missing.push(win.signature);
+  if (!have.has(win.sha256)) missing.push(win.sha256);
   return missing;
 }
 
@@ -309,6 +433,7 @@ export function missingDualPlatformAssets(version, actualNames, arch = assetArch
  * 校验 latest.json（应用内更新清单）是否可供双平台客户端使用：
  *   - 顶层 version 与目标版本一致
  *   - 每个期望平台键都有非空 signature 与指向 `releases/download/v<version>/` 的 url
+ *   - url 的文件名必须是规范化后的更新包名（darwin-aarch64 → note-<v>-macos-arm64.app.tar.gz，windows-x86_64 → note-<v>-windows-x64-setup.exe）
  * 返回问题列表；空数组表示通过。
  */
 export function releaseManifestIssues(manifest, version, platformKeys = RELEASE_PLATFORM_KEYS) {
@@ -317,13 +442,21 @@ export function releaseManifestIssues(manifest, version, platformKeys = RELEASE_
   const declared = String(manifest.version ?? '').trim();
   if (declared !== version) issues.push(`latest.json 的 version=${declared || '缺失'} 与 v${version} 不一致`);
   const platforms = manifest.platforms && typeof manifest.platforms === 'object' && !Array.isArray(manifest.platforms) ? manifest.platforms : {};
+  const expectedAsset = {
+    [DARWIN_PLATFORM_KEY]: macosAssetNames(version, 'arm64').updater,
+    'windows-x86_64': windowsAssetNames(version).updater,
+  };
   for (const key of platformKeys) {
     const entry = platforms[key];
     const signature = String(entry?.signature ?? '').trim();
     const url = String(entry?.url ?? '').trim();
     if (!signature) issues.push(`latest.json 缺少 platforms.${key}.signature`);
     if (!url) issues.push(`latest.json 缺少 platforms.${key}.url`);
-    else if (!url.includes(`/releases/download/v${version}/`)) issues.push(`latest.json 的 platforms.${key}.url 不是 v${version}：${url}`);
+    else {
+      if (!url.includes(`/releases/download/v${version}/`)) issues.push(`latest.json 的 platforms.${key}.url 不是 v${version}：${url}`);
+      const expected = expectedAsset[key];
+      if (expected && !url.endsWith(`/${expected}`)) issues.push(`latest.json 的 platforms.${key}.url 应指向 ${expected}：${url}`);
+    }
   }
   return issues;
 }

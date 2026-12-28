@@ -7,6 +7,7 @@ import {
   missingWindowsArtifacts,
   pickWindowsArtifacts,
   windowsAssetUrl,
+  windowsStagedNames,
 } from './windows-release-lib.mjs';
 
 const V = '0.2.0';
@@ -48,6 +49,23 @@ test('缺件时逐项报出缺失的 Windows 产物', () => {
   assert.match(missing[0], /签名/);
   assert.equal(missingWindowsArtifacts({}).length, 3);
   assert.equal(missingWindowsArtifacts(pickWindowsArtifacts([], V)).length, 3);
+});
+
+test('windowsStagedNames 把 Tauri 产物映射为 note-<版本>-windows-x64 规范发布名', () => {
+  const tauri2 = { installer: 'Note_0.2.0_x64-setup.exe', updater: 'Note_0.2.0_x64-setup.exe', signature: 'Note_0.2.0_x64-setup.exe.sig' };
+  assert.deepEqual(windowsStagedNames(V, tauri2), {
+    installer: 'note-0.2.0-windows-x64-setup.exe',
+    updater: 'note-0.2.0-windows-x64-setup.exe',
+    signature: 'note-0.2.0-windows-x64-setup.exe.sig',
+    sha256: 'note-0.2.0-windows-x64-setup.exe.sha256',
+  });
+  const legacyZip = { installer: 'Note_0.2.0_x64-setup.exe', updater: 'Note_0.2.0_x64-setup.nsis.zip', signature: 'Note_0.2.0_x64-setup.nsis.zip.sig' };
+  assert.deepEqual(windowsStagedNames(V, legacyZip), {
+    installer: 'note-0.2.0-windows-x64-setup.exe',
+    updater: 'note-0.2.0-windows-x64-setup.nsis.zip',
+    signature: 'note-0.2.0-windows-x64-setup.nsis.zip.sig',
+    sha256: 'note-0.2.0-windows-x64-setup.exe.sha256',
+  });
 });
 
 test('Windows 更新包下载 URL 指向对应 tag 的 Release 资产', () => {

@@ -47,9 +47,9 @@
 | `pnpm build` | Turbo 构建（Web `dist/` 等） |
 | `pnpm desktop:dev` | 桌面端开发（Tauri，复用 `apps/web`；5173 已有本项目 Vite dev server 时直接复用） |
 | `pnpm desktop:build` | 桌面端构建 |
-| `pnpm desktop:release` | macOS release `.app` + `.dmg` + `SHA256SUMS.txt` + `latest.json`（`--publish --draft` 建草稿 Release；不带 `--draft` 直接设 Latest，见 `docs/release.md`） |
+| `pnpm desktop:release` | macOS release `.app` + 规范名暂存产物（`note-<v>-macos-<arch>.dmg` / `.dmg.sha256` / `.app.tar.gz` + `.sha256` + `.sig`）+ `latest.json`（`--publish --draft` 建草稿 Release；不带 `--draft` 直接设 Latest，见 `docs/release.md`） |
 | `pnpm desktop:release:win <prepare\|merge\|publish\|verify\|chain>` | Windows 产物整理 / 清单合并 / 上传前双平台校验 / 下载草稿 `latest.json` 复核 / 本地全链路演练（`--dry-run` 只打印计划；真实打包由 `.github/workflows/windows-desktop.yml` 仅 `workflow_dispatch` 在 Windows runner 上执行，见 `docs/release.md`） |
-| `pnpm release <patch\|minor\|major\|x.y.z>` | 一键发版：preflight（含 HEAD 的 CI 门禁）→ 版本号五处同步 + CHANGELOG 归档 → verify → 桌面构建与 E2E 并发（`--no-e2e` 跳过）→ 刷新 deploy → commit/tag → 草稿 Release（macOS）→ 触发并等待 Windows 构建 → 双平台核对后转正 Latest → 推送 note-deploy（`--dry-run` 预览、`--from` 续跑、`--skip` 连带跳过、`--allow-red-ci`、`--windows-timeout`，见 `docs/release.md`） |
+| `pnpm release <patch\|minor\|major\|x.y.z>` | 一键发版：preflight（含 HEAD 的 CI 门禁与 `release-notes/v<version>.en.md` 双语说明校验）→ 版本号五处同步 + CHANGELOG 归档 + README.md / README_EN.md 下载段 → verify → 桌面构建与 E2E 并发（`--no-e2e` 跳过）→ 刷新 deploy → commit/tag → 草稿 Release（macOS）→ 触发并等待 Windows 构建 → 双平台核对后转正 Latest → 推送 note-deploy（`--dry-run` 预览、`--from` 续跑、`--skip` 连带跳过、`--allow-red-ci`、`--windows-timeout`，见 `docs/release.md`） |
 
 ## 部署与运维（BYOC 自己的 Cloudflare）
 

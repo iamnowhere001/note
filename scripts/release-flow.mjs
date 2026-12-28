@@ -3,15 +3,15 @@
  * 一键发版编排器（pnpm release <patch|minor|major|x.y.z> [选项]）。
  * 阶段：preflight → bump → verify → [e2e ‖ desktop] → bundle → commit → publish → windows → promote → deploy
  *   bump    五处版本号同步（package.json / desktop package.json / tauri.conf.json / Cargo.toml+Cargo.lock / worker APP_VERSION）
- *           + CHANGELOG Unreleased 归档 + README「下载安装」段更新
+ *           + CHANGELOG Unreleased 归档 + README.md / README_EN.md「下载安装」段更新
  *   verify  并行质量门（scripts/verify-parallel.mjs）
  *   e2e     Playwright 全量 E2E（生产预览 + 多 worker）；与 desktop 互不依赖，同时启用时并发执行
- *   desktop tauri build → SHA256SUMS.txt / latest.json / Note.app.tar.gz(.sig)
+ *   desktop tauri build → 按规范名暂存 note-<version>-macos-<arch>.{dmg,dmg.sha256,app.tar.gz,app.tar.gz.sha256,app.tar.gz.sig} + latest.json
  *   bundle  复用 dist 重新生成 deploy/（--reuse-dist）
  *   commit  release commit + 附注 tag v<version>
- *   publish git push + GitHub「草稿 Release」（--draft，不公开、不影响更新器）+ 上传 macOS 5 个产物
+ *   publish git push + GitHub「草稿 Release」（--draft，不公开、不影响更新器；说明为「## 中文 + ## English」双语）+ 上传 macOS 6 个产物
  *   windows 触发 windows-desktop.yml（workflow_dispatch，tag=v<version>，upload_to_release=true）并等待完成（约 10 分钟）
- *   promote 核对 8 个产物（macOS 5 + Windows 3）与 latest.json 双平台条目 → 草稿转正为 Latest
+ *   promote 核对 9 个产物（macOS 6 + Windows 3，latest.json 共用）与 latest.json 双平台条目 → 草稿转正为 Latest
  *   deploy  推送 deploy/ 到 note-deploy；本机已配置自部署时顺带 selfhost:upgrade --reuse-dist
  * 选项：
  *   --dry-run            只打印计划与将改动的内容，不写盘、不构建、不推送
@@ -19,7 +19,7 @@
  *   --skip <a,b>         跳过阶段（如 --skip publish,deploy 只做本地发布；skip publish 会连带跳过 windows、promote）
  *   --no-e2e             跳过 Playwright e2e 阶段（默认包含：发版前跑全量 E2E，含 axe / 视觉）
  *   --reuse-bundle       桌面阶段加 --skip-build，复用已有 target/release/bundle 产物
- *   --notes-file <md>    GitHub Release 说明（默认从 CHANGELOG 该版本段提取）
+ *   --notes-file <md>    GitHub Release 说明整份覆盖（默认双语：中文取 CHANGELOG 该版本段，英文取 release-notes/v<version>.en.md）
  *   --branch <name>      要求当前分支（默认 main）
  *   --allow-red-ci       HEAD 的 CI 结论不是 success 时仍继续（默认拒绝）
  *   --windows-timeout <分>  windows 阶段等待 Windows 构建的最长分钟数（默认 20）
@@ -37,14 +37,17 @@ import {
   bumpCargoToml,
   bumpJsonVersion,
   bumpWorkerTypes,
-  extractVersionNotes,
   evaluateHeadCiResult,
   localDateStamp,
   nextVersion,
   parseVersion,
   planReleaseSteps,
+  releaseAssetList,
+  releaseNotesTranslationPath,
   updateReadmeDownload,
+  updateReadmeDownloadEn,
 } from './release-lib.mjs';
+import { resolveReleaseNotes } from './release-notes.mjs';
 import { ensureGhAuth, ghAuthHint } from './gh-auth.mjs';
 import { applyProxyEnv, runRetry } from './release-net.mjs';
 import { createReleaseRemote } from './release-remote.mjs';
@@ -274,6 +277,16 @@ function computeBump() {
     fail(err.message);
   }
   set('README.md', readmeNext);
+  const readmeEnPath = join(ROOT, 'README_EN.md');
+  if (existsSync(readmeEnPath)) {
+    let readmeEnNext;
+    try {
+      readmeEnNext = updateReadmeDownloadEn(readFileSync(readmeEnPath, 'utf8'), version);
+    } catch (err) {
+      fail(err.message);
+    }
+    set('README_EN.md', readmeEnNext);
+  }
   return { files: next, entries: archived.entries, notes: archived.notes };
 }
 
@@ -380,11 +393,18 @@ function preflight() {
   if (activeSet.has('bundle') && !existsSync(join(ROOT, 'apps/worker/package.json'))) {
     fail('仓库结构异常：找不到 apps/worker/package.json');
   }
+  if (activeSet.has('publish') && !notesFileArg) {
+    const draft = resolveReleaseNotes({ root: ROOT, version, zhSection: planned?.notes ?? null });
+    if (draft.ok) {
+      log(`  发布说明：中英双语（中文取自 CHANGELOG 的 v${version} 条目，英文 ${draft.file}，${draft.zhCount} 条）`);
+    } else if (dryRun) warnings.push(`发布说明不完整：${draft.issues.join('；')}；正式发版会拒绝`);
+    else fail(`发布说明不完整：${draft.issues.join('；')}\n格式见 docs/release.md「GitHub Release 中英双语说明」，或用 --notes-file <md> 提供整份说明。`);
+  }
   log(`  版本 v${pkgVersion} → v${version}；tag ${tag}；分支 ${branch}`);
   if (planned) {
     log(`  将同步版本号：${VERSION_TARGETS.join('、')}（+ Cargo.lock）`);
     log(`  CHANGELOG：Unreleased 归档为 [${version}]（${planned.entries} 条）并保留空 Unreleased`);
-    log('  README：更新「下载安装」段的版本号、Release 链接与 dmg 文件名');
+    log('  README：更新「下载安装」段的版本号、Release 链接与规范资产文件名（README.md + README_EN.md）');
   }
   for (const w of warnings) log(`  ⚠ ${w}`);
 }
@@ -399,7 +419,7 @@ function bump() {
     changed += 1;
     log(`  ✎ ${rel}`);
   }
-  log(`  已写入 ${changed} 个文件（CHANGELOG 归档 ${planned.entries} 条，README 下载段已更新）`);
+  log(`  已写入 ${changed} 个文件（CHANGELOG 归档 ${planned.entries} 条，README / README_EN.md 下载段已更新）`);
 }
 
 // ── verify / e2e ──
@@ -435,6 +455,7 @@ function commit() {
     'apps/desktop/src-tauri/Cargo.lock',
     'CHANGELOG.md',
     'README.md',
+    ...(existsSync(join(ROOT, 'README_EN.md')) ? ['README_EN.md'] : []),
     ...(existsSync(join(ROOT, 'deploy')) ? ['deploy'] : []),
   ];
   if (headSubject === message) {
@@ -499,9 +520,11 @@ function publish() {
   mkdirSync(notesDir, { recursive: true });
   let notesPath = notesFileArg;
   if (!notesPath) {
-    const notes = extractVersionNotes(readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8'), version) ?? `Note v${version}`;
+    const draft = resolveReleaseNotes({ root: ROOT, version });
+    if (!draft.ok) fail(`发布说明不完整，无法创建 GitHub Release：\n - ${draft.issues.join('\n - ')}`);
     notesPath = join(notesDir, 'RELEASE_NOTES.md');
-    writeFileSync(notesPath, `${notes}\n`);
+    writeFileSync(notesPath, draft.content);
+    log(`  发布说明：中英双语 ${draft.zhCount} 条（中文取自 CHANGELOG，英文 ${draft.file}）`);
   }
   const args = ['scripts/release.mjs', '--skip-build', '--publish', '--draft', '--notes-file', notesPath];
   const r = run('node', args, { inherit: true });
@@ -518,7 +541,6 @@ function windows() {
 function promote() {
   remote.promote();
 }
-
 
 // ── deploy（note-deploy 仓库 + 已配置的自部署实例） ──
 function deploy() {
@@ -545,12 +567,10 @@ if (dryRun) {
     log(`  CHANGELOG 归档条目数：${planned.entries}`);
     log(`  commit：chore(release): ${tag}；tag：${tag}（附注）`);
   }
-  if (activeSet.has('desktop')) {
-    log(`  桌面产物：Note_${version}_<arch>.dmg、Note.app.tar.gz(.sig)、SHA256SUMS.txt、latest.json`);
-  }
-  if (activeSet.has('publish')) log(`  GitHub Release：创建草稿 ${tag}（不公开、不设 Latest）并上传 dmg/SHA256SUMS.txt/Note.app.tar.gz(.sig)/latest.json`);
+  if (activeSet.has('desktop') || activeSet.has('publish')) log(`  发布资产：${releaseAssetList(version, process.arch).join('、')}`);
+  if (activeSet.has('publish')) log(`  GitHub Release：创建草稿 ${tag}（不公开、不设 Latest），说明为「## 中文 + ## English」双语（英文取 ${releaseNotesTranslationPath(version)}），上传 macOS 6 个产物`);
   if (activeSet.has('windows')) log(`  触发 windows-desktop.yml 构建 Windows 产物（等待最长 ${windowsTimeoutMin} 分钟；期间可 Ctrl-C，稍后 --from windows 续等）`);
-  if (activeSet.has('promote')) log(`  核对双平台 8 个产物 + latest.json 含 darwin-aarch64 / windows-x86_64 → 草稿转正为 Latest`);
+  if (activeSet.has('promote')) log(`  核对双平台 9 个产物（macOS 6 + Windows 3，latest.json 共用）+ latest.json 含 darwin-aarch64 / windows-x86_64 且 url 为规范更新包名 → 草稿转正为 Latest`);
   if (activeSet.has('deploy')) log('  deploy/：推送 note-deploy；本机已配置自部署时顺带 selfhost:upgrade --reuse-dist');
   log('\ndry-run 未写入任何文件。正式执行：pnpm release <版本>（去掉 --dry-run）');
   process.exit(0);

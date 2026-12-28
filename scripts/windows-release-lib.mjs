@@ -6,10 +6,28 @@
  * 纯函数、不读写文件、不联网。
  */
 
+import { PRODUCT_SLUG, WINDOWS_ASSET_ARCH, windowsAssetNames } from './release-lib.mjs';
+
 export const WINDOWS_PLATFORM_KEY = 'windows-x86_64';
-export const WINDOWS_SUMS_NAME = 'SHA256SUMS-windows.txt';
 export const WINDOWS_FRAGMENT_NAME = 'latest-windows.json';
 export const REPO_SLUG = 'iamnowhere001/note';
+
+/**
+ * 暂存发布名（与 macOS 侧对齐：note-<version>-windows-x64-setup.exe + .sig + .sha256）：
+ *   - Tauri 2 安装包本身即更新包 → 安装包、更新包、签名都落到同一个规范名上
+ *   - 旧版 nsis.zip 更新包 → 安装包用 .exe 规范名，更新包与签名用 .nsis.zip 规范名
+ */
+export function windowsStagedNames(version, picked) {
+  const names = windowsAssetNames(version, WINDOWS_ASSET_ARCH);
+  const legacyZip = Boolean(picked?.updater && /\.zip$/i.test(picked.updater) && picked.updater !== picked.installer);
+  const updater = legacyZip ? `${PRODUCT_SLUG}-${version}-windows-${WINDOWS_ASSET_ARCH}-setup.nsis.zip` : names.installer;
+  return {
+    installer: names.installer,
+    updater,
+    signature: `${updater}.sig`,
+    sha256: names.sha256,
+  };
+}
 
 function escapeRegExp(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

@@ -55,11 +55,12 @@ async function main() {
   const release = await res.json();
   const assets = Array.isArray(release.assets) ? release.assets : [];
   const pick = (pattern) => assets.find((asset) => pattern.test(asset.name));
-  const mac = pick(/\.dmg$/i);
-  const win = pick(/setup\.exe$/i);
-  const sumsMac = pick(/^SHA256SUMS\.txt$/i);
-  const sumsWin = pick(/^SHA256SUMS-windows\.txt$/i);
-  if (!mac || !win || !sumsMac || !sumsWin) throw new Error(`Release ${tag} 缺少桌面安装包或 SHA-256 校验文件`);
+  // 发布资产规范名：note-<version>-macos-<arch>.dmg(.sha256) / note-<version>-windows-x64-setup.exe(.sha256)
+  const mac = pick(/^note-.*-macos-.*\.dmg$/i);
+  const win = pick(/^note-.*-windows-.*-setup\.exe$/i);
+  const sumsMac = pick(/^note-.*-macos-.*\.dmg\.sha256$/i);
+  const sumsWin = pick(/^note-.*-windows-.*-setup\.exe\.sha256$/i);
+  if (!mac || !win || !sumsMac || !sumsWin) throw new Error(`Release ${tag} 缺少规范命名的桌面安装包或 .sha256 校验文件`);
   const previous = readExisting();
   const preserved = previous?.version === version && Array.isArray(previous.highlights) && previous.highlights.length > 0
     ? previous.highlights.slice(0, 3)

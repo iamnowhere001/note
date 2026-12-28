@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <sub>macOS · Windows · Web&nbsp;｜&nbsp;无需注册</sub>
+  <sub>macOS · Windows · Web&nbsp;｜&nbsp;无需注册&nbsp;｜&nbsp;<a href="README_EN.md">English</a></sub>
 </p>
 
 > **不是第二大脑。是一张你愿意每天回来的书桌。**
@@ -158,7 +158,7 @@ pnpm verify:full               # 合入/发版前全量门：verify + Playwright
 | 单跑集成 / 契约测试 | `pnpm test:sync` · `pnpm test:contract` | 同步收敛集成用例 / LocalDb TS+WASM 与 Rust 契约 |
 | 跑端到端测试 | `pnpm test:e2e` | Playwright 关键路径 / 无障碍 / 视觉快照 / 基准 |
 | 发版 | `pnpm release <版本>` | 版本号 / CHANGELOG / verify / deploy / commit / tag / 桌面构建 / GitHub Release（`--dry-run` 预览，见 [`docs/release.md`](docs/release.md)） |
-| 构建桌面安装包 | `pnpm desktop:release` | macOS release `.app` + `.dmg` + `SHA256SUMS.txt` + `latest.json`（`--publish` 同时发 GitHub Release） |
+| 构建桌面安装包 | `pnpm desktop:release` | macOS release `.app` + 规范命名安装包与更新包（`.dmg` / `.dmg.sha256` / `.app.tar.gz` + `.sha256` + `.sig`）+ `latest.json`（`--publish` 同时发 GitHub Release） |
 | 官网预览 / 构建 | `pnpm --filter @note/site dev` · `pnpm --filter @note/site build` | Astro 静态站，构建时执行预算 / 链接 / CSP 自检 |
 | 刷新自部署包 | `pnpm selfhost:bundle` | 重新生成 `deploy/` 独立部署包 |
 | 任务卡收尾 | `pnpm close-card <卡ID>` | 尾注 + 索引状态 + CHANGELOG Unreleased |

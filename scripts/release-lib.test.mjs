@@ -5,6 +5,7 @@ import {
   GH_KEYCHAIN_SERVICES,
   RELEASE_PLATFORM_KEYS,
   archiveChangelog,
+  buildBilingualReleaseNotes,
   bumpCargoLock,
   bumpCargoToml,
   bumpJsonVersion,
@@ -13,6 +14,7 @@ import {
   evaluateHeadCiResult,
   extractVersionNotes,
   localDateStamp,
+  macosAssetNames,
   manifestNotes,
   missingDualPlatformAssets,
   missingReleaseAssets,
@@ -22,8 +24,11 @@ import {
   planReleaseSteps,
   releaseAssetPaths,
   releaseManifestIssues,
+  releaseNotesTranslationPath,
   resolveGhAuth,
   updateReadmeDownload,
+  updateReadmeDownloadEn,
+  windowsAssetNames,
 } from './release-lib.mjs';
 
 test('nextVersion 按 SemVer 递增并拒绝不高于当前或非法的版本', () => {
@@ -211,14 +216,15 @@ test('archiveChangelog 拒绝空 Unreleased、缺少段与已存在的版本段'
   );
 });
 
-test('updateReadmeDownload 重写下载段的版本号、链接与 dmg 文件名', () => {
+test('updateReadmeDownload 重写下载段的版本号、链接与规范化资产文件名', () => {
   const src = '# note\n\n## 当前状态\n\nx\n\n## 下载安装（v0.1.0）\n\n- 旧链接 v0.1.0\n\n## 快速开始\n\n正文\n';
   const next = updateReadmeDownload(src, '0.2.0');
   assert.match(next, /## 下载安装（v0\.2\.0）/);
   assert.match(next, /releases\/tag\/v0\.2\.0/);
-  assert.match(next, /Note_0\.2\.0_aarch64\.dmg/);
-  assert.match(next, /Note_0\.2\.0_x64-setup\.exe/);
-  assert.match(next, /SHA256SUMS-windows\.txt/);
+  assert.match(next, /note-0\.2\.0-macos-arm64\.dmg/);
+  assert.match(next, /note-0\.2\.0-macos-arm64\.dmg\.sha256/);
+  assert.match(next, /note-0\.2\.0-windows-x64-setup\.exe/);
+  assert.match(next, /note-0\.2\.0-windows-x64-setup\.exe\.sha256/);
   assert.match(next, /SmartScreen/);
   assert.ok(!next.includes('v0.1.0'));
   assert.match(next, /## 快速开始\n\n正文/);
@@ -261,12 +267,13 @@ test('updateReadmeDownload 支持当前紧凑版 README（首屏下载链接 + �
   const next = updateReadmeDownload(src, '0.2.0');
   assert.match(next, /### 下载安装（macOS \/ Windows · v0\.2\.0）/);
   assert.match(next, /releases\/tag\/v0\.2\.0\) 下载/);
-  assert.match(next, /`Note_0\.2\.0_aarch64\.dmg`/);
-  assert.match(next, /`Note_0\.2\.0_x64-setup\.exe`/);
-  assert.match(next, /SHA256SUMS-windows\.txt/);
+  assert.match(next, /`note-0\.2\.0-macos-arm64\.dmg`/);
+  assert.match(next, /`note-0\.2\.0-windows-x64-setup\.exe`/);
+  assert.match(next, /`note-0\.2\.0-windows-x64-setup\.exe\.sha256`/);
   assert.match(next, /SmartScreen/);
   assert.match(next, /<a href="https:\/\/github\.com\/iamnowhere001\/note\/releases\/tag\/v0\.2\.0"><strong>下载 macOS 版 v0\.2\.0<\/strong><\/a>/);
   assert.ok(!next.includes('v0.1.1'));
+  assert.ok(!next.includes('Note_0.1.1'));
   assert.match(next, /完整变更见 \[`CHANGELOG\.md`\]\(CHANGELOG\.md\)。/);
   assert.match(next, /## 自部署与多设备同步（BYOC）/);
   assert.match(next, /### 在线体验（Web 版）/);
@@ -277,24 +284,86 @@ test('当前 README 的下载入口可被发版脚本重写且保留官网入口
   const next = updateReadmeDownload(readme, '9.9.9');
   assert.match(next, /^### 下载安装（macOS \/ Windows · v9\.9\.9）$/m);
   assert.match(next, /releases\/tag\/v9\.9\.9"><strong>下载桌面端 v9\.9\.9<\/strong><\/a>/);
-  assert.match(next, /`Note_9\.9\.9_aarch64\.dmg`/);
-  assert.match(next, /`Note_9\.9\.9_x64-setup\.exe`/);
-  assert.ok(!next.includes('v0.2.1'));
-  assert.ok(!next.includes('Note_0.2.1'));
+  assert.match(next, /`note-9\.9\.9-macos-arm64\.dmg`/);
+  assert.match(next, /`note-9\.9\.9-macos-arm64\.dmg\.sha256`/);
+  assert.match(next, /`note-9\.9\.9-windows-x64-setup\.exe`/);
+  assert.match(next, /`note-9\.9\.9-windows-x64-setup\.exe\.sha256`/);
+  assert.ok(!next.includes('v0.2.2'));
+  assert.ok(!next.includes('Note_0.2.2'));
   assert.match(next, /note-site-13x\.pages\.dev/);
   assert.match(next, /## 一张纸的五个时刻/);
   assert.match(next, /## 开始使用\n\n### 官网/);
 });
 
-test('releaseAssetPaths 列出 GitHub Release 需要的五个产物', () => {
-  const assets = releaseAssetPaths('0.2.0', 'aarch64');
+test('updateReadmeDownloadEn 重写英文 README 的下载段并将当前 README_EN 全量替换', () => {
+  const readme = readFileSync(new URL('../README_EN.md', import.meta.url), 'utf8');
+  const next = updateReadmeDownloadEn(readme, '9.9.9');
+  assert.match(next, /^### Download \(macOS \/ Windows · v9\.9\.9\)$/m);
+  assert.match(next, /releases\/tag\/v9\.9\.9"><strong>Download for desktop v9\.9\.9<\/strong><\/a>/);
+  assert.match(next, /`note-9\.9\.9-macos-arm64\.dmg`/);
+  assert.match(next, /`note-9\.9\.9-macos-arm64\.dmg\.sha256`/);
+  assert.match(next, /`note-9\.9\.9-windows-x64-setup\.exe`/);
+  assert.match(next, /`note-9\.9\.9-windows-x64-setup\.exe\.sha256`/);
+  assert.match(next, /SmartScreen/);
+  assert.ok(!next.includes('v0.2.2'));
+  assert.ok(!next.includes('Note_0.2.2'));
+  assert.match(next, /## Local development/);
+  assert.match(next, /Full changelog/);
+});
+
+test('macosAssetNames / windowsAssetNames 生成 note-<版本>-<平台>-<架构> 规范资产名', () => {
+  const mac = macosAssetNames('0.2.0', 'aarch64');
+  assert.equal(mac.dmg, 'note-0.2.0-macos-arm64.dmg');
+  assert.equal(mac.dmgSha256, 'note-0.2.0-macos-arm64.dmg.sha256');
+  assert.equal(mac.updater, 'note-0.2.0-macos-arm64.app.tar.gz');
+  assert.equal(mac.updaterSha256, 'note-0.2.0-macos-arm64.app.tar.gz.sha256');
+  assert.equal(mac.updaterSig, 'note-0.2.0-macos-arm64.app.tar.gz.sig');
+  assert.equal(macosAssetNames('0.2.0', 'x64').dmg, 'note-0.2.0-macos-x86_64.dmg');
+  const win = windowsAssetNames('0.2.0');
+  assert.equal(win.installer, 'note-0.2.0-windows-x64-setup.exe');
+  assert.equal(win.updater, 'note-0.2.0-windows-x64-setup.exe');
+  assert.equal(win.signature, 'note-0.2.0-windows-x64-setup.exe.sig');
+  assert.equal(win.sha256, 'note-0.2.0-windows-x64-setup.exe.sha256');
+});
+
+test('releaseAssetPaths 列出 macOS 规范名六项产物（含校验与签名）', () => {
+  const assets = releaseAssetPaths('0.2.0', 'arm64');
   assert.deepEqual(assets, [
-    'target/release/bundle/dmg/Note_0.2.0_aarch64.dmg',
-    'target/release/bundle/SHA256SUMS.txt',
-    'target/release/bundle/macos/Note.app.tar.gz',
-    'target/release/bundle/macos/Note.app.tar.gz.sig',
-    'target/release/bundle/latest.json',
+    'target/release/bundle/release-assets/note-0.2.0-macos-arm64.dmg',
+    'target/release/bundle/release-assets/note-0.2.0-macos-arm64.dmg.sha256',
+    'target/release/bundle/release-assets/note-0.2.0-macos-arm64.app.tar.gz',
+    'target/release/bundle/release-assets/note-0.2.0-macos-arm64.app.tar.gz.sha256',
+    'target/release/bundle/release-assets/note-0.2.0-macos-arm64.app.tar.gz.sig',
+    'target/release/bundle/release-assets/latest.json',
   ]);
+});
+
+test('buildBilingualReleaseNotes 组合中文（CHANGELOG 条目）与英文两段说明', () => {
+  const zh = '### Added\n\n- **三栏布局**：在桌面端设置里选择三栏。\n- **图片**：修复多图粘贴卡住。\n';
+  const en = '- **Three columns** Choose Three columns in desktop settings.\n- **Images** Fix pasted images getting stuck.\n';
+  const built = buildBilingualReleaseNotes({ zhSection: zh, enSource: en });
+  assert.equal(built.ok, true);
+  assert.equal(built.zhCount, 2);
+  assert.equal(built.enCount, 2);
+  assert.equal(
+    built.content,
+    '## 中文\n\n- **三栏布局** 在桌面端设置里选择三栏。\n- **图片** 修复多图粘贴卡住。\n\n## English\n\n- **Three columns** Choose Three columns in desktop settings.\n- **Images** Fix pasted images getting stuck.\n',
+  );
+  assert.equal(releaseNotesTranslationPath('0.3.0'), 'release-notes/v0.3.0.en.md');
+});
+
+test('buildBilingualReleaseNotes 拒绝条数不一致、缺条目或非列表行', () => {
+  const zh = '- **主题**：说明\n';
+  const mismatch = buildBilingualReleaseNotes({ zhSection: zh, enSource: '- **Topic** One.\n- **Extra** Two.\n' });
+  assert.equal(mismatch.ok, false);
+  assert.match(mismatch.issues.join('|'), /不一致/);
+  const stray = buildBilingualReleaseNotes({ zhSection: zh, enSource: 'Topic without dash\n- **Topic** One.\n' });
+  assert.equal(stray.ok, false);
+  assert.match(stray.issues.join('|'), /第 1 行不是列表项/);
+  const empty = buildBilingualReleaseNotes({ zhSection: '### Added\n', enSource: '' });
+  assert.equal(empty.ok, false);
+  assert.ok(empty.issues.some((i) => i.includes('中文')));
+  assert.ok(empty.issues.some((i) => i.includes('英文')));
 });
 
 test('localDateStamp 按本地日期输出，不随 UTC 跨日', () => {
@@ -322,7 +391,7 @@ test('resolveGhAuth 依次使用环境变量、gh 登录与 macOS 钥匙串', ()
 });
 
 test('missingReleaseAssets 找出未上传到 Release 的产物名', () => {
-  const expected = releaseAssetPaths('0.2.0', 'aarch64');
+  const expected = releaseAssetPaths('0.2.0', 'arm64');
   const names = expected.map((p) => p.split('/').pop());
   assert.deepEqual(missingReleaseAssets(expected, names), []);
   assert.deepEqual(
@@ -331,40 +400,47 @@ test('missingReleaseAssets 找出未上传到 Release 的产物名', () => {
   );
 });
 
-test('missingDualPlatformAssets 核对 macOS 5 项与 Windows 3 项独占产物', () => {
+test('missingDualPlatformAssets 核对 macOS 6 项与 Windows 3 项独占产物', () => {
+  const V = '0.2.2';
   const names = [
-    'Note_0.2.2_aarch64.dmg',
-    'SHA256SUMS.txt',
-    'Note.app.tar.gz',
-    'Note.app.tar.gz.sig',
+    `note-${V}-macos-arm64.dmg`,
+    `note-${V}-macos-arm64.dmg.sha256`,
+    `note-${V}-macos-arm64.app.tar.gz`,
+    `note-${V}-macos-arm64.app.tar.gz.sha256`,
+    `note-${V}-macos-arm64.app.tar.gz.sig`,
     'latest.json',
-    'Note_0.2.2_x64-setup.exe',
-    'Note_0.2.2_x64-setup.exe.sig',
-    'SHA256SUMS-windows.txt',
+    `note-${V}-windows-x64-setup.exe`,
+    `note-${V}-windows-x64-setup.exe.sig`,
+    `note-${V}-windows-x64-setup.exe.sha256`,
   ];
-  assert.deepEqual(missingDualPlatformAssets('0.2.2', names, 'aarch64'), []);
-  assert.deepEqual(missingDualPlatformAssets('0.2.2', names.slice(0, 5), 'aarch64'), [
-    'Note_0.2.2_x64-setup.exe',
-    'SHA256SUMS-windows.txt',
+  assert.deepEqual(missingDualPlatformAssets(V, names, 'arm64'), []);
+  assert.deepEqual(missingDualPlatformAssets(V, names.slice(0, 6), 'arm64'), [
+    `note-${V}-windows-x64-setup.exe`,
+    `note-${V}-windows-x64-setup.exe.sig`,
+    `note-${V}-windows-x64-setup.exe.sha256`,
   ]);
   const noWinSig = names.filter((n) => !n.endsWith('.exe.sig'));
-  assert.deepEqual(missingDualPlatformAssets('0.2.2', noWinSig, 'aarch64'), ['Note_0.2.2_x64-setup.exe.sig']);
-  const wrongVersion = names.map((n) => n.replaceAll('0.2.2', '0.2.1'));
-  assert.ok(missingDualPlatformAssets('0.2.2', wrongVersion, 'aarch64').includes('Note_0.2.2_x64-setup.exe'));
+  assert.deepEqual(missingDualPlatformAssets(V, noWinSig, 'arm64'), [`note-${V}-windows-x64-setup.exe.sig`]);
+  const legacyZipSig = noWinSig.concat(`note-${V}-windows-x64-setup.nsis.zip.sig`);
+  assert.deepEqual(missingDualPlatformAssets(V, legacyZipSig, 'arm64'), []);
+  const wrongVersion = names.map((n) => n.replaceAll(V, '0.2.1'));
+  const missing = missingDualPlatformAssets(V, wrongVersion, 'arm64');
+  assert.ok(missing.includes(`note-${V}-macos-arm64.dmg`));
+  assert.ok(missing.includes(`note-${V}-windows-x64-setup.exe`));
 });
 
-test('releaseManifestIssues 校验 latest.json 的版本与双平台条目', () => {
+test('releaseManifestIssues 校验 latest.json 的版本、双平台条目与规范更新包名', () => {
   assert.deepEqual(RELEASE_PLATFORM_KEYS, ['darwin-aarch64', 'windows-x86_64']);
   const ok = {
     version: '0.2.2',
     platforms: {
       'darwin-aarch64': {
         signature: 'sig-mac',
-        url: 'https://github.com/iamnowhere001/note/releases/download/v0.2.2/Note.app.tar.gz',
+        url: 'https://github.com/iamnowhere001/note/releases/download/v0.2.2/note-0.2.2-macos-arm64.app.tar.gz',
       },
       'windows-x86_64': {
         signature: 'sig-win',
-        url: 'https://github.com/iamnowhere001/note/releases/download/v0.2.2/Note_0.2.2_x64-setup.exe',
+        url: 'https://github.com/iamnowhere001/note/releases/download/v0.2.2/note-0.2.2-windows-x64-setup.exe',
       },
     },
   };
@@ -377,6 +453,9 @@ test('releaseManifestIssues 校验 latest.json 的版本与双平台条目', () 
   const staleUrl = structuredClone(ok);
   staleUrl.platforms['windows-x86_64'].url = staleUrl.platforms['windows-x86_64'].url.replace('v0.2.2', 'v0.2.1');
   assert.ok(releaseManifestIssues(staleUrl, '0.2.2').some((i) => i.includes('不是 v0.2.2')));
+  const legacyName = structuredClone(ok);
+  legacyName.platforms['darwin-aarch64'].url = 'https://github.com/iamnowhere001/note/releases/download/v0.2.2/Note.app.tar.gz';
+  assert.ok(releaseManifestIssues(legacyName, '0.2.2').some((i) => i.includes('note-0.2.2-macos-arm64.app.tar.gz')));
   assert.deepEqual(releaseManifestIssues(null, '0.2.2'), ['latest.json 不是合法对象']);
 });
 
@@ -394,4 +473,85 @@ test('evaluateHeadCiResult 区分未知、进行中、成功与失败', () => {
   assert.equal(failed.known, true);
   assert.match(failed.reason, /failure/);
   assert.equal(evaluateHeadCiResult({ status: 'completed', conclusion: '' }).ok, false);
+});
+
+test('stageMacosAssets 按规范名暂存 dmg / 更新包 / 签名与 .sha256，并把 latest.json 复制进暂存目录', async () => {
+  const { mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { createHash } = await import('node:crypto');
+  const { stageMacosAssets, copyManifestToStage } = await import('./release-stage.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'note-stage-test-'));
+  try {
+    const bundleDir = join(dir, 'bundle');
+    const dmgDir = join(bundleDir, 'dmg');
+    const macosDir = join(bundleDir, 'macos');
+    mkdirSync(dmgDir, { recursive: true });
+    mkdirSync(macosDir, { recursive: true });
+    writeFileSync(join(dmgDir, 'Note_0.2.0_aarch64.dmg'), 'fake-dmg');
+    writeFileSync(join(macosDir, 'Note.app.tar.gz'), 'fake-updater');
+    writeFileSync(join(macosDir, 'Note.app.tar.gz.sig'), 'sig-text\n');
+    const manifestPath = join(bundleDir, 'latest.json');
+    writeFileSync(manifestPath, '{"version":"0.2.0"}\n');
+    const staged = stageMacosAssets({
+      bundleDir,
+      dmgDir,
+      macosDir,
+      version: '0.2.0',
+      arch: 'arm64',
+      dmgFile: 'Note_0.2.0_aarch64.dmg',
+      tarball: 'Note.app.tar.gz',
+      sigFile: 'Note.app.tar.gz.sig',
+    });
+    copyManifestToStage({ stageDir: staged.stageDir, manifestPath, names: staged.names });
+    const stageDir = join(bundleDir, 'release-assets');
+    assert.deepEqual(readdirSync(stageDir).sort(), [
+      'latest.json',
+      'note-0.2.0-macos-arm64.app.tar.gz',
+      'note-0.2.0-macos-arm64.app.tar.gz.sha256',
+      'note-0.2.0-macos-arm64.app.tar.gz.sig',
+      'note-0.2.0-macos-arm64.dmg',
+      'note-0.2.0-macos-arm64.dmg.sha256',
+    ]);
+    assert.equal(readFileSync(join(stageDir, 'note-0.2.0-macos-arm64.dmg'), 'utf8'), 'fake-dmg');
+    assert.equal(readFileSync(join(stageDir, 'note-0.2.0-macos-arm64.app.tar.gz.sig'), 'utf8'), 'sig-text\n');
+    const sha = (text) => createHash('sha256').update(text).digest('hex');
+    assert.equal(
+      readFileSync(join(stageDir, 'note-0.2.0-macos-arm64.dmg.sha256'), 'utf8'),
+      `${sha('fake-dmg')}  note-0.2.0-macos-arm64.dmg\n`,
+    );
+    assert.equal(
+      readFileSync(join(stageDir, 'note-0.2.0-macos-arm64.app.tar.gz.sha256'), 'utf8'),
+      `${sha('fake-updater')}  note-0.2.0-macos-arm64.app.tar.gz\n`,
+    );
+    assert.deepEqual(releaseAssetPaths('0.2.0', 'arm64').map((p) => p.split('/').pop()).sort(), readdirSync(stageDir).sort());
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('resolveReleaseNotes：缺英文文件或条数不一致时给出问题，齐全时产出双语正文', async () => {
+  const { mkdtempSync, mkdirSync, rmSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { resolveReleaseNotes } = await import('./release-notes.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'note-notes-test-'));
+  try {
+    writeFileSync(join(dir, 'CHANGELOG.md'), '# CHANGELOG\n\n## [0.3.0] - 2026-12-28\n\n### Added\n\n- **主题一**：说明一。\n- **主题二**：说明二。\n');
+    const missing = resolveReleaseNotes({ root: dir, version: '0.3.0' });
+    assert.equal(missing.ok, false);
+    assert.match(missing.issues.join('|'), /release-notes\/v0\.3\.0\.en\.md/);
+    mkdirSync(join(dir, 'release-notes'));
+    writeFileSync(join(dir, 'release-notes/v0.3.0.en.md'), '- **Topic one** First note.\n');
+    const mismatch = resolveReleaseNotes({ root: dir, version: '0.3.0' });
+    assert.equal(mismatch.ok, false);
+    assert.match(mismatch.issues.join('|'), /不一致/);
+    writeFileSync(join(dir, 'release-notes/v0.3.0.en.md'), '- **Topic one** First note.\n- **Topic two** Second note.\n');
+    const ok = resolveReleaseNotes({ root: dir, version: '0.3.0' });
+    assert.equal(ok.ok, true);
+    assert.equal(ok.zhCount, 2);
+    assert.match(ok.content, /^## 中文\n\n- \*\*主题一\*\* 说明一。\n- \*\*主题二\*\* 说明二。\n\n## English\n\n- \*\*Topic one\*\* First note\./);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

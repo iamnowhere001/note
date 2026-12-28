@@ -5,18 +5,29 @@ import { createReleaseRemote } from './release-remote.mjs';
 const VERSION = '0.2.2';
 const TAG = `v${VERSION}`;
 const MAC_ASSETS = [
-  `Note_${VERSION}_aarch64.dmg`,
-  'SHA256SUMS.txt',
-  'Note.app.tar.gz',
-  'Note.app.tar.gz.sig',
+  `note-${VERSION}-macos-arm64.dmg`,
+  `note-${VERSION}-macos-arm64.dmg.sha256`,
+  `note-${VERSION}-macos-arm64.app.tar.gz`,
+  `note-${VERSION}-macos-arm64.app.tar.gz.sha256`,
+  `note-${VERSION}-macos-arm64.app.tar.gz.sig`,
   'latest.json',
 ];
-const WIN_ASSETS = [`Note_${VERSION}_x64-setup.exe`, `Note_${VERSION}_x64-setup.exe.sig`, 'SHA256SUMS-windows.txt'];
+const WIN_ASSETS = [
+  `note-${VERSION}-windows-x64-setup.exe`,
+  `note-${VERSION}-windows-x64-setup.exe.sig`,
+  `note-${VERSION}-windows-x64-setup.exe.sha256`,
+];
 const MANIFEST = {
   version: VERSION,
   platforms: {
-    'darwin-aarch64': { signature: 'sig-mac', url: `https://github.com/o/r/releases/download/${TAG}/Note.app.tar.gz` },
-    'windows-x86_64': { signature: 'sig-win', url: `https://github.com/o/r/releases/download/${TAG}/Note_${VERSION}_x64-setup.exe` },
+    'darwin-aarch64': {
+      signature: 'sig-mac',
+      url: `https://github.com/o/r/releases/download/${TAG}/note-${VERSION}-macos-arm64.app.tar.gz`,
+    },
+    'windows-x86_64': {
+      signature: 'sig-win',
+      url: `https://github.com/o/r/releases/download/${TAG}/note-${VERSION}-windows-x64-setup.exe`,
+    },
   },
 };
 
@@ -54,7 +65,7 @@ test('verifyDraft：草稿缺 macOS 产物时报错，已正式发布时跳过�
     assert.match(args[1], /releases\/tags\/v0\.2\.2$/);
     return { status: 0, stdout: JSON.stringify(makeRelease(MAC_ASSETS.slice(1))), stderr: '' };
   });
-  assert.throws(() => missing.remote.verifyDraft(), /缺少 macOS 产物：.*aarch64\.dmg/);
+  assert.throws(() => missing.remote.verifyDraft(), /缺少 macOS 产物：.*note-0\.2\.2-macos-arm64\.dmg/);
 
   const published = harness(() => ({
     status: 0,
@@ -95,7 +106,7 @@ test('waitWindows：无运行记录时 workflow_dispatch，轮询到成功并核
   assert.equal(dispatched, 1);
   assert.equal(polls, 2);
   assert.ok(logs.some((l) => l.includes('已触发 Windows 构建 #7')));
-  assert.ok(logs.some((l) => l.includes('8 个产物') || l.includes('现有 8 个产物')));
+  assert.ok(logs.some((l) => l.includes('9 个产物') || l.includes('现有 9 个产物')));
 });
 
 test('waitWindows：连续两次超时直接报错并提示 --from windows，不触发 dispatch', () => {
@@ -188,5 +199,5 @@ test('verifyDraft：草稿不在 tags 接口（404）时回退发布列表按 ta
   };
   const { remote, logs } = harness(gh);
   remote.verifyDraft();
-  assert.ok(logs.some((l) => l.includes('草稿 Release') && l.includes('5 个 macOS 产物齐全')));
+  assert.ok(logs.some((l) => l.includes('草稿 Release') && l.includes('6 个 macOS 产物齐全')));
 });
