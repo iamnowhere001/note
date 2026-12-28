@@ -30,6 +30,7 @@ import { renderSetupPage } from './setup-page.ts';
 import { renderPairPage } from './pair-page.ts';
 import { handlePairClaim, handlePairStart } from './pair.ts';
 import { hashPassword, verifyPassword } from './password.ts';
+import { clearLoginFailures, loginGate, recordLoginFailure } from './login-guard.ts';
 import { handleSnapshot } from './snapshot.ts';
 import { handleUsage } from './usage.ts';
 import { handlePull } from './pull.ts';
@@ -214,11 +215,23 @@ export function createApp() {
     const parsed = loginSchema.safeParse(body);
     if (!parsed.success) return errorJson(400, 'bad_request', '登录信息不完整');
     const input = parsed.data;
+    const now = nowOf(c.env);
+    const gate = await loginGate(c.env, c.req.raw, now);
+    if (!gate.ok) {
+      return json(
+        { error: 'rate_limited', message: '尝试次数过多，请稍后再试。', retryAfter: gate.retryAfter },
+        429,
+        { 'retry-after': String(gate.retryAfter) },
+      );
+    }
     const account = await getAccount(c.env.DB);
     const emailOk = account !== null && account.email === input.email.toLowerCase();
     const passwordOk = emailOk && account !== null && (await verifyPassword(input.password, account.auth_key_hash));
-    if (!account || !emailOk || !passwordOk) return errorJson(401, 'invalid_credentials', '邮箱或密码不正确');
-    const now = nowOf(c.env);
+    if (!account || !emailOk || !passwordOk) {
+      await recordLoginFailure(c.env, c.req.raw, now);
+      return errorJson(401, 'invalid_credentials', '邮箱或密码不正确');
+    }
+    await clearLoginFailures(c.env, c.req.raw);
     await upsertDevice(c.env.DB, input.device, now);
     const session = await createSession(c.env.DB, input.device.id, now);
     return sessionResponse(input.channel, session.token, { ok: true, deviceId: input.device.id, expiresAt: session.expiresAt });

@@ -77,6 +77,9 @@ export const PAIR_TTL_MAX_MS = 60 * 60 * 1000;
 export const PAIR_START_PER_MIN = 1;
 /** 免鉴权 claim 限流：每 IP 每分钟最多尝试次数 */
 export const PAIR_CLAIM_PER_MIN = 20;
+/** 登录失败限流（ADR-0062）：每 IP 15 分钟内最多失败 10 次，成功后清零 */
+export const LOGIN_FAILURE_LIMIT = 10;
+export const LOGIN_FAILURE_WINDOW_MS = 15 * 60 * 1000;
 
 export function nowOf(env: Env): number {
   return env.now ? env.now() : Date.now();
