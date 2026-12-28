@@ -195,16 +195,18 @@ export function Sidebar({
           <div className="ml-auto flex shrink-0 items-center gap-0.5">
             {updateEntry}
             <SyncStatusButton statusText={statusText} statusError={statusError} syncing={syncing} onOpenSyncSettings={() => go('#/settings/sync')} />
-            <button
-              type="button"
-              onClick={onSync}
-              disabled={syncDisabled}
-              title={syncHint}
-              aria-label={COPY.syncNow}
-              className="icon-btn sidebar-icon disabled:cursor-default disabled:opacity-45"
-            >
-              <IconSync className={syncing ? 'animate-spin motion-reduce:animate-none' : undefined} />
-            </button>
+            <span className="side-tip-host">
+              <button
+                type="button"
+                onClick={onSync}
+                disabled={syncDisabled}
+                aria-label={COPY.syncNow}
+                className="icon-btn sidebar-icon disabled:cursor-default disabled:opacity-45"
+              >
+                <IconSync className={syncing ? 'animate-spin motion-reduce:animate-none' : undefined} />
+              </button>
+              <span className="side-tip" aria-hidden="true">{syncHint}</span>
+            </span>
             <button
               type="button"
               onClick={() => go('#/settings')}
@@ -212,9 +214,10 @@ export function Sidebar({
               data-settings-trigger
               data-view-prefetch="settings"
               aria-current={nav === 'settings' ? 'page' : undefined}
-              className={`icon-btn sidebar-icon ${nav === 'settings' ? 'is-active' : ''}`}
+              className={`icon-btn sidebar-icon side-tip-host ${nav === 'settings' ? 'is-active' : ''}`}
             >
               <IconSliders />
+              <span className="side-tip" aria-hidden="true">{COPY.navSettings}</span>
             </button>
             <button
               type="button"
