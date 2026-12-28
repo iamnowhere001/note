@@ -22,9 +22,11 @@ export const MACOS_STAGE_REL = 'target/release/bundle/release-assets';
 /** 发布资产命名（对齐 Quiet 的 product-version-platform-arch 形式，当前只覆盖 macOS Apple Silicon 与 Windows x64） */
 export const PRODUCT_SLUG = 'note';
 export const WINDOWS_ASSET_ARCH = 'x64';
+/** 发布目标 macOS 架构（只发布 Apple Silicon）：固定常量，不随运行发版脚本的机器架构（process.arch）变化 */
+export const MACOS_ASSET_ARCH = 'arm64';
 
 /** 资产名里的 macOS 架构 token：arm64 / x86_64（同时接受 node 架构名与 Tauri bundle 的 aarch64 / x86_64） */
-export function macosAssetArch(arch = process.arch) {
+export function macosAssetArch(arch = MACOS_ASSET_ARCH) {
   const raw = String(arch);
   if (raw === 'arm64' || raw === 'aarch64') return 'arm64';
   if (raw === 'x64' || raw === 'x86_64') return 'x86_64';
@@ -32,7 +34,7 @@ export function macosAssetArch(arch = process.arch) {
 }
 
 /** macOS 发布资产名：note-<version>-macos-<arch>.{dmg,dmg.sha256,app.tar.gz,app.tar.gz.sha256,app.tar.gz.sig} + latest.json */
-export function macosAssetNames(version, arch = process.arch) {
+export function macosAssetNames(version, arch = MACOS_ASSET_ARCH) {
   const base = `${PRODUCT_SLUG}-${version}-macos-${macosAssetArch(arch)}`;
   return {
     dmg: `${base}.dmg`,
@@ -386,19 +388,19 @@ export function missingReleaseAssets(expectedPaths, actualNames) {
   return expectedPaths.map((p) => p.split('/').pop()).filter((name) => !have.has(name));
 }
 
-export function assetArch(arch = process.arch) {
+export function assetArch(arch = MACOS_ASSET_ARCH) {
   return arch === 'arm64' ? 'aarch64' : arch === 'x64' ? 'x86_64' : arch;
 }
 
 /** 需要上传到 GitHub Release 的 macOS 产物（相对仓库根） */
 /** 发布资产清单（9 个：macOS 6 含 latest.json + Windows 3 独占），供 dry-run 预览与核对共用 */
-export function releaseAssetList(version, arch = process.arch) {
+export function releaseAssetList(version, arch = MACOS_ASSET_ARCH) {
   const mac = macosAssetNames(version, arch);
   const win = windowsAssetNames(version);
   return [mac.dmg, mac.dmgSha256, mac.updater, mac.updaterSha256, mac.updaterSig, win.installer, win.signature, win.sha256, mac.manifest];
 }
 
-export function releaseAssetPaths(version, arch = assetArch()) {
+export function releaseAssetPaths(version, arch = MACOS_ASSET_ARCH) {
   const names = macosAssetNames(version, arch);
   return [
     `${MACOS_STAGE_REL}/${names.dmg}`,
@@ -416,7 +418,7 @@ export function releaseAssetPaths(version, arch = assetArch()) {
  *   - Windows 3 个独占产物（note-<v>-windows-x64-setup.exe / .sig / .sha256；latest.json 与 macOS 共用）
  * 返回缺失的资产名；空数组表示双平台产物齐全。
  */
-export function missingDualPlatformAssets(version, actualNames, arch = assetArch()) {
+export function missingDualPlatformAssets(version, actualNames, arch = MACOS_ASSET_ARCH) {
   const names = (actualNames ?? []).map((n) => String(n ?? '').trim()).filter(Boolean);
   const missing = missingReleaseAssets(releaseAssetPaths(version, arch), names);
   const have = new Set(names);
@@ -474,4 +476,33 @@ export function evaluateHeadCiResult(run) {
   if (status && status !== 'completed') return { ok: false, known: true, reason: `CI 仍在运行（${status}）${url ? `：${url}` : ''}` };
   if (conclusion === 'success') return { ok: true, known: true, reason: 'CI 通过' };
   return { ok: false, known: true, reason: `CI 未通过（${conclusion || 'unknown'}）${url ? `：${url}` : ''}` };
+}
+
+/**
+ * 发布前置检查：同一 HEAD 可能有多条 ci.yml 运行（push / PR / 重跑 / 被并发取消）。
+ *   - 任一 success → 通过
+ *   - 否则任一未完成 → pending（调用方决定是否等待）
+ *   - 否则失败（取最新一条失败 run 的原因与链接）
+ *   - 空列表 → known=false（尚未推送 / 无记录）
+ */
+export function evaluateHeadCiRuns(runs) {
+  const list = (Array.isArray(runs) ? runs : []).filter((r) => r && typeof r === 'object');
+  if (!list.length) return { ok: false, known: false, pending: false, reason: '未找到 HEAD 的 CI 运行记录（提交可能尚未推送）' };
+  const success = list.find((r) => String(r.conclusion ?? '') === 'success');
+  if (success) return { ok: true, known: true, pending: false, reason: 'CI 通过', url: String(success.url ?? '') };
+  const running = list.find((r) => String(r.status ?? '') !== 'completed');
+  if (running) {
+    const status = String(running.status ?? '').trim();
+    const url = String(running.url ?? '').trim();
+    return { ok: false, known: true, pending: true, reason: `CI 仍在运行（${status}）${url ? `：${url}` : ''}`, url };
+  }
+  const failed = list.find((r) => String(r.conclusion ?? '').trim() !== '') ?? list[0];
+  const conclusion = String(failed.conclusion ?? '').trim() || 'unknown';
+  const url = String(failed.url ?? '').trim();
+  return { ok: false, known: true, pending: false, reason: `CI 未通过（${conclusion}）${url ? `：${url}` : ''}`, url };
+}
+
+/** publish 阶段一次原子推送分支与 tag（避免两次网络往返与「分支已推、tag 没推」的半成功态） */
+export function releasePushArgs(branch, tag) {
+  return ['push', '--atomic', 'origin', `HEAD:${branch}`, `refs/tags/${tag}`];
 }

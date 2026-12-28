@@ -140,7 +140,7 @@ export function createReleaseRemote({
             '草稿 Release 未公开、不影响用户；稍后运行 `pnpm release --from windows` 继续等待（会复用本次运行）。',
         );
       }
-      sleep(15000);
+      sleep(10000);
       const poll = ghJson([`repos/${repo}/actions/runs/${run.id}`]);
       if (!poll.ok) continue; // 网络抖动：下一轮继续轮询
       run = poll.data;

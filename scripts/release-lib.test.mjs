@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import {
   GH_KEYCHAIN_SERVICES,
+  MACOS_ASSET_ARCH,
   RELEASE_PLATFORM_KEYS,
   archiveChangelog,
   buildBilingualReleaseNotes,
@@ -12,6 +14,7 @@ import {
   bumpWorkerTypes,
   compareVersions,
   evaluateHeadCiResult,
+  evaluateHeadCiRuns,
   extractVersionNotes,
   localDateStamp,
   macosAssetNames,
@@ -25,6 +28,7 @@ import {
   releaseAssetPaths,
   releaseManifestIssues,
   releaseNotesTranslationPath,
+  releasePushArgs,
   resolveGhAuth,
   updateReadmeDownload,
   updateReadmeDownloadEn,
@@ -473,6 +477,65 @@ test('evaluateHeadCiResult 区分未知、进行中、成功与失败', () => {
   assert.equal(failed.known, true);
   assert.match(failed.reason, /failure/);
   assert.equal(evaluateHeadCiResult({ status: 'completed', conclusion: '' }).ok, false);
+});
+
+test('发布资产默认按 arm64 生成与核对，不受运行机器架构（process.arch）影响', () => {
+  assert.equal(MACOS_ASSET_ARCH, 'arm64');
+  const libUrl = new URL('./release-lib.mjs', import.meta.url).href;
+  const probe = `
+    Object.defineProperty(process, 'arch', { value: 'x64' });
+    const m = await import(${JSON.stringify(libUrl)});
+    const names = [
+      'note-0.2.0-macos-arm64.dmg',
+      'note-0.2.0-macos-arm64.dmg.sha256',
+      'note-0.2.0-macos-arm64.app.tar.gz',
+      'note-0.2.0-macos-arm64.app.tar.gz.sha256',
+      'note-0.2.0-macos-arm64.app.tar.gz.sig',
+      'latest.json',
+      'note-0.2.0-windows-x64-setup.exe',
+      'note-0.2.0-windows-x64-setup.exe.sig',
+      'note-0.2.0-windows-x64-setup.exe.sha256',
+    ];
+    console.log(JSON.stringify({
+      arch: process.arch,
+      dmg: m.macosAssetNames('0.2.0').dmg,
+      list: m.releaseAssetList('0.2.0'),
+      paths: m.releaseAssetPaths('0.2.0'),
+      missing: m.missingDualPlatformAssets('0.2.0', names),
+    }));
+  `;
+  const res = spawnSync(process.execPath, ['--input-type=module', '-e', probe], { encoding: 'utf8' });
+  assert.equal(res.status, 0, res.stderr);
+  const out = JSON.parse(res.stdout);
+  assert.equal(out.arch, 'x64');
+  assert.equal(out.dmg, 'note-0.2.0-macos-arm64.dmg');
+  assert.ok(out.list.includes('note-0.2.0-macos-arm64.dmg'));
+  assert.ok(!out.list.some((n) => n.includes('x86_64')));
+  assert.ok(out.paths.filter((p) => !p.endsWith('/latest.json')).every((p) => p.includes('note-0.2.0-macos-arm64')));
+  assert.ok(out.paths.some((p) => p.endsWith('/latest.json')));
+  assert.deepEqual(out.missing, []);
+});
+
+test('evaluateHeadCiRuns 汇总同一 HEAD 的多次 CI 运行：任一成功即通过，进行中等待，否则失败', () => {
+  const running = { status: 'in_progress', conclusion: '', url: 'https://example.test/run/3' };
+  const failed = { status: 'completed', conclusion: 'failure', url: 'https://example.test/run/2' };
+  const ok = { status: 'completed', conclusion: 'success', url: 'https://example.test/run/1' };
+  assert.equal(evaluateHeadCiRuns([failed, ok]).ok, true);
+  const wait = evaluateHeadCiRuns([failed, running]);
+  assert.equal(wait.ok, false);
+  assert.equal(wait.pending, true);
+  assert.match(wait.reason, /仍在运行/);
+  const bad = evaluateHeadCiRuns([failed]);
+  assert.equal(bad.ok, false);
+  assert.equal(bad.pending, false);
+  assert.match(bad.reason, /failure/);
+  const empty = evaluateHeadCiRuns([]);
+  assert.equal(empty.ok, false);
+  assert.equal(empty.known, false);
+});
+
+test('releasePushArgs 一次原子推送分支与 tag', () => {
+  assert.deepEqual(releasePushArgs('main', 'v0.3.0'), ['push', '--atomic', 'origin', 'HEAD:main', 'refs/tags/v0.3.0']);
 });
 
 test('stageMacosAssets 按规范名暂存 dmg / 更新包 / 签名与 .sha256，并把 latest.json 复制进暂存目录', async () => {

@@ -29,21 +29,21 @@ pnpm release 0.2.0 --no-e2e    # 显式版本号，并跳过默认的 Playwright
 
 | 阶段 | 做什么 | 对应手动命令 |
 |---|---|---|
-| `preflight` | 工作区干净、分支为 `main`、tag 不存在、本地不落后/分叉于 `origin/main`、updater 私钥存在、gh 凭据可用（环境变量 / `gh auth status` / macOS 钥匙串）、HEAD 的 `ci.yml` 结论须 `success`（本地领先 origin 时只提示、`--allow-red-ci` 可放行，见下）、本机配置了自部署时 wrangler 已登录 | — |
+| `preflight` | 工作区干净、分支为 `main`、tag 不存在、本地不落后/分叉于 `origin/main`、updater 私钥存在、gh 凭据可用（环境变量 / `gh auth status` / macOS 钥匙串）、HEAD 的 `ci.yml` 任一运行 `success` 即通过（仍在运行则等待，见下）、本机配置了自部署时 wrangler 已登录 | — |
 | `bump` | 五处版本号同步（含 `Cargo.lock`）+ `CHANGELOG.md` 的 Unreleased 归档为 `[x.y.z] - 日期` 并保留空 Unreleased + `README.md` / `README_EN.md`「下载安装」段更新 | 手工改 9 个文件 |
 | `verify` | 并行质量门（守卫 → 并行测试/构建 → 覆盖率与预算；含桌面壳 `test:desktop`） | `pnpm verify` |
 | `e2e` | 默认包含（`--no-e2e` 跳过）：Playwright 全量 E2E（关键路径 / 无障碍 / 视觉快照）；用生产构建产物 + `vite preview`，默认多 worker（`E2E_WORKERS` 可覆盖）；与 `desktop` 并发 | `pnpm test:e2e` |
 | `desktop` | `tauri build`（复用 turbo 缓存的 Web 构建）→ 按规范名暂存 `note-<v>-macos-<arch>.{dmg,dmg.sha256,app.tar.gz,app.tar.gz.sha256,app.tar.gz.sig}` + `latest.json`；与 `e2e` 并发 | `pnpm desktop:release` |
 | `bundle` | 复用已构建的 `apps/web/dist` 重新生成 `deploy/`（校验 `dist/version.json` 与版本一致） | `pnpm selfhost:bundle --reuse-dist` |
 | `commit` | `chore(release): v<version>` 提交（版本文件 + CHANGELOG + README.md / README_EN.md + `deploy/`）+ 附注 tag `v<version>` | `git commit` + `git tag -a` |
-| `publish` | `git push` 分支与 tag + 创建**草稿** Release（`--draft`，不公开、不设 Latest；说明为「## 中文 + ## English」双语，校验 `release-notes/v<version>.en.md`）+ 上传 macOS 6 个产物 + 回查草稿资产齐全（幂等：草稿复用、正式已发布则跳过上传） | `gh release create --draft` + `gh release upload` |
+| `publish` | `git push --atomic` 一次推送分支与 tag + 创建**草稿** Release（`--draft`，不公开、不设 Latest；说明为「## 中文 + ## English」双语，校验 `release-notes/v<version>.en.md`）+ 上传 macOS 6 个产物 + 回查草稿资产齐全（幂等：草稿复用、正式已发布则跳过上传） | `gh release create --draft` + `gh release upload` |
 | `windows` | 触发 `windows-desktop.yml`（`tag=v<version>`、`upload_to_release=true`）并等待（默认最长 20 分钟，`--windows-timeout <分钟>` 可调）；复用同 tag 进行中的运行，成功且产物齐则跳过，失败/缺产物时重发；完成后回查 Release 双平台资产 | Actions → Windows desktop build（Run workflow） |
 | `promote` | 核对 9 个产物（macOS 6 + Windows 3 独占，`latest.json` 共用）+ 尝试下载 `latest.json` 校验 `darwin-aarch64` / `windows-x86_64` 版本一致且 url 指向规范更新包名 → `gh release edit --draft=false --latest` → 回查 Latest 与资产 | `gh release edit v<version> --draft=false --latest` |
 | `deploy` | 推送 `deploy/` 到 `note-deploy`；本机已配置自部署（`wrangler.selfhost.toml` + `.env.selfhost`）时顺带 `selfhost:upgrade --reuse-dist`，随后跑 `selfhost:doctor` 自检 | `pnpm selfhost:publish`（+ `pnpm selfhost:upgrade` + `pnpm selfhost:doctor`） |
 
 `e2e` 与 `desktop` 互不依赖（都只依赖 `verify` 产出的 `apps/web/dist` 与 `bump` 后的版本文件）：同时启用时并发跑，任一失败都不会进入 `bundle` / `commit` / 后续阶段。`publish` → `windows` → `promote` 串行：**草稿 Release 不设 Latest，用户与更新器看不到**；任何一步失败都停在草稿，线上仍是上一正式版。`--skip publish` 连带跳过 `windows` 与 `promote`，`--skip windows` 连带跳过 `promote`（日志会说明）。
 
-CI 门禁：`preflight` 用 `gh run list --workflow ci.yml --commit <HEAD>` 检查 HEAD 的 CI 结论，非 `success` 拒绝正式发版（`--allow-red-ci` 明确跳过；`--dry-run` 只告警）。本地领先 origin 时 HEAD 还没有 CI 记录，只提示，push 后 CI 对发布提交运行。
+CI 门禁：`preflight` 用 `gh run list --workflow ci.yml --commit <HEAD>` 查询同一 HEAD 的全部运行（最多 10 条）：任一 `success` 通过；否则只要还有运行未完成，每 10 秒轮询等待（默认最多 180 秒，`--ci-wait <秒>` 可调，0 关闭等待）；都失败才拒绝正式发版（`--allow-red-ci` 明确跳过；`--dry-run` 只告警不等待）。本地领先 origin 时 HEAD 还没有 CI 记录，只提示，push 后 CI 对发布提交运行。资产清单与核对固定按发布目标 `arm64`（`MACOS_ASSET_ARCH`，不随运行机器架构变化），因此 Linux x64 CI 上也与发布产物一致。
 
 **网络代理与重试**：发版脚本启动时自动探测网络代理——优先 `HTTPS_PROXY`/`HTTP_PROXY`（大小写均可），否则读取 macOS 系统代理（`scutil --proxy`）——注入 `git` / `gh` / `wrangler` / `curl` 子进程；`NO_PROXY` 始终含 `localhost,127.0.0.1,::1`，本地预览与 E2E 不受影响。所有网络调用带超时，`git push`、`gh api` / 幂等写、`wrangler` 调用与健康检查遇到 curl 28/52/408、HTTP 5xx、连接中断等瞬时失败会按退避自动重试（404 / 逻辑错误不重试）。启动日志会打印识别到的代理来源；失败退出同样回显各阶段耗时与失败阶段。若仍不稳，可显式 `export HTTPS_PROXY=http://127.0.0.1:7890` 后再执行。
 
@@ -59,6 +59,7 @@ pnpm release minor --skip desktop          # 只发 Web / 部署包（不构建�
 pnpm release minor --reuse-bundle          # 复用已有 target/release/bundle 产物（--skip-build）
 pnpm release minor --notes-file notes.md   # 整份覆盖 GitHub Release 说明（默认双语：中文取 CHANGELOG，英文取 release-notes/v<version>.en.md）
 pnpm release minor --windows-timeout 40    # Windows 构建等待上限（分钟，默认 20）
+pnpm release minor --ci-wait 30            # CI 仍在运行时最多等 30 秒（默认 180；0 关闭等待）
 ```
 
 发版前唯一要人工确认的：`CHANGELOG.md` 的 Unreleased 已写好本次变更（`pnpm close-card` 会自动追加）、英文发布说明 `release-notes/v<version>.en.md` 已按 CHANGELOG 条目逐条翻译、`gh` 凭据可用、`~/.tauri/note.key` 存在（首次生成见 [`release-app-update.md`](release-app-update.md)）、HEAD 的 CI 为绿。`pnpm release --dry-run` 会一次性把这些检查结果显示出来。
@@ -156,6 +157,7 @@ Windows 运行时行为（M103-02 / ADR-0059）：单实例由 `tauri-plugin-sin
 - **失败停在草稿**：草稿不设 Latest，更新器只读 `releases/latest/download/latest.json`，因此 `windows` 超时/失败或 `promote` 报错都不会影响线上用户；草稿可留在 GitHub 上稍后续跑或手动删除。
 - **续跑**：`publish` 失败/中断 → `pnpm release --from publish`（草稿已存在则复用，不覆盖已合并清单；若 Release 已正式发布则跳过上传）；`windows` 超时/失败 → `pnpm release --from windows`（复用进行中的运行，已失败则重新触发；旧 run 日志用 `gh run view <id> --log-failed`）；`promote` 失败 → `pnpm release --from promote`（幂等）。
 - **人工复核**：`gh release view v<version>` 应显示 Latest 且含 9 个资产，正文为「## 中文 / ## English」双语；`gh api repos/iamnowhere001/note/releases/latest --jq .tag_name` 应为 `v<version>`。
+- **官网数据同步**：`promote` 完成后在仓库根运行 `pnpm --filter @note/site release:sync`（需要 GitHub API 可访问；只认规范命名资产，v0.3.0 起生效）更新 `apps/site/src/data/releases.json`，检查后提交推送。
 - **自部署版本判等**：`pnpm selfhost:doctor` 现在比对服务端 `/api/v1/health` 的 `version` 与仓库 `package.json`：不一致直接失败并提示重跑 `selfhost:upgrade`（旧版 Worker 不返回 version 时告警）。
 
 ## Web 静态资源版本与 426 联动

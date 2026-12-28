@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M156-01](archive/M156-01-release-flow-reliability.md) | 发版流程可靠性：发布资产默认固定 macOS arm64（与宿主架构无关）、preflight 多 run CI 判定与等待、分支与 tag 原子推送、官网 release:sync 提示 | 已完成 |
 | [M155-01](archive/M155-01-site-experience-design.md) | 官网产品体验优化：立场条「作者手记」、新增「别册 · 思维工具」区块（九板块目录纸 + 在线入口）、导航第 4 项、取舍引导句、中文眉题与页脚署名 | 已完成（验收未勾 1 项） |
 | [M154-01](archive/M154-01-usability-polish.md) | 功能视角体验打磨：输入台 `⌘Enter` 不被补全吞、回顾回应聚焦、搜索浮层空闲预取、空文档开始写入口、回收站一键恢复、截图脚本选择器 | 已完成 |
 | [M151-01](archive/M151-01-color-a-glyph-and-block-align.md) | 字体颜色 A 字形色块 + 段落 / 标题对齐（左 / 中 / 右 / 两端，`⌘⇧L/E/R/J`，块尾隐藏标记，ADR-0063） | 已完成 |

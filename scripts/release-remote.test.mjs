@@ -42,6 +42,7 @@ function makeRelease(names, over = {}) {
 
 function harness(gh, { timeoutMin = 20 } = {}) {
   const logs = [];
+  const sleeps = [];
   const fail = (msg) => {
     throw new Error(msg);
   };
@@ -51,13 +52,13 @@ function harness(gh, { timeoutMin = 20 } = {}) {
     version: VERSION,
     gh,
     git: () => ({ status: 0, stdout: 'abc123\n', stderr: '' }),
-    sleep: () => {},
+    sleep: (ms) => sleeps.push(ms),
     now: () => Date.parse('2026-12-27T00:05:00Z'),
     log: (m) => logs.push(m),
     fail,
     timeoutMin,
   });
-  return { remote, logs };
+  return { remote, logs, sleeps };
 }
 
 test('verifyDraft：草稿缺 macOS 产物时报错，已正式发布时跳过不覆盖', () => {
@@ -101,10 +102,12 @@ test('waitWindows：无运行记录时 workflow_dispatch，轮询到成功并核
     }
     throw new Error(`unexpected gh args: ${args.join(' ')}`);
   };
-  const { remote, logs } = harness(gh);
+  const { remote, logs, sleeps } = harness(gh);
   remote.waitWindows();
   assert.equal(dispatched, 1);
   assert.equal(polls, 2);
+  assert.ok(sleeps.includes(10000), 'Windows 构建轮询间隔应为 10s');
+  assert.ok(!sleeps.includes(15000), '不应再使用 15s 轮询');
   assert.ok(logs.some((l) => l.includes('已触发 Windows 构建 #7')));
   assert.ok(logs.some((l) => l.includes('9 个产物') || l.includes('现有 9 个产物')));
 });

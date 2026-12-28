@@ -2,8 +2,7 @@
 /**
  * 一键发版编排器（pnpm release <patch|minor|major|x.y.z> [选项]）。
  * 阶段：preflight → bump → verify → [e2e ‖ desktop] → bundle → commit → publish → windows → promote → deploy
- *   bump    五处版本号同步（package.json / desktop package.json / tauri.conf.json / Cargo.toml+Cargo.lock / worker APP_VERSION）
- *           + CHANGELOG Unreleased 归档 + README.md / README_EN.md「下载安装」段更新
+ *   bump    五处版本号同步（含 Cargo.lock）+ CHANGELOG Unreleased 归档 + README.md / README_EN.md「下载安装」段更新
  *   verify  并行质量门（scripts/verify-parallel.mjs）
  *   e2e     Playwright 全量 E2E（生产预览 + 多 worker）；与 desktop 互不依赖，同时启用时并发执行
  *   desktop tauri build → 按规范名暂存 note-<version>-macos-<arch>.{dmg,dmg.sha256,app.tar.gz,app.tar.gz.sha256,app.tar.gz.sig} + latest.json
@@ -22,6 +21,7 @@
  *   --notes-file <md>    GitHub Release 说明整份覆盖（默认双语：中文取 CHANGELOG 该版本段，英文取 release-notes/v<version>.en.md）
  *   --branch <name>      要求当前分支（默认 main）
  *   --allow-red-ci       HEAD 的 CI 结论不是 success 时仍继续（默认拒绝）
+ *   --ci-wait <秒>        CI 仍在运行时等待完成的最长秒数（默认 180，0 关闭；任一 ci.yml 运行 success 即通过）
  *   --windows-timeout <分>  windows 阶段等待 Windows 构建的最长分钟数（默认 20）
  */
 import { spawn, spawnSync } from 'node:child_process';
@@ -37,13 +37,13 @@ import {
   bumpCargoToml,
   bumpJsonVersion,
   bumpWorkerTypes,
-  evaluateHeadCiResult,
   localDateStamp,
   nextVersion,
   parseVersion,
   planReleaseSteps,
   releaseAssetList,
   releaseNotesTranslationPath,
+  releasePushArgs,
   updateReadmeDownload,
   updateReadmeDownloadEn,
 } from './release-lib.mjs';
@@ -51,6 +51,7 @@ import { resolveReleaseNotes } from './release-notes.mjs';
 import { ensureGhAuth, ghAuthHint } from './gh-auth.mjs';
 import { applyProxyEnv, runRetry } from './release-net.mjs';
 import { createReleaseRemote } from './release-remote.mjs';
+import { runCiGate } from './release-ci.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // 系统代理（macOS scutil）或环境变量自动注入：git / gh / wrangler / curl 子进程都走代理，避免直连超时
@@ -78,8 +79,15 @@ const windowsTimeoutMin = (() => {
   if (!Number.isFinite(n) || n <= 0) fail(`--windows-timeout 需要正数分钟，收到：${raw}`);
   return n;
 })();
-const specArg = argv.find((a, i) => !a.startsWith('--') && argv[i - 1] !== '--from' && argv[i - 1] !== '--skip' && argv[i - 1] !== '--branch' && argv[i - 1] !== '--notes-file');
-
+const ciWaitSec = (() => {
+  const raw = optionValue('--ci-wait');
+  if (!raw) return 180;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0) fail(`--ci-wait 需要非负秒数，收到：${raw}`);
+  return n;
+})();
+const valueFlags = new Set(['--from', '--skip', '--branch', '--notes-file', '--windows-timeout', '--ci-wait']);
+const specArg = argv.find((a, i) => !a.startsWith('--') && !valueFlags.has(argv[i - 1]));
 let plan;
 try {
   plan = planReleaseSteps({ withE2e, skip: skipList, from });
@@ -95,12 +103,10 @@ const warnings = [];
 // publish / windows / promote 都需要 gh（建草稿、查 Release、触发并等待 Windows workflow、转正 Latest）：尽早解析凭据并注入 GH_TOKEN
 const needsGh = ['publish', 'windows', 'promote'].some((s) => activeSet.has(s));
 const ghAuth = needsGh ? ensureGhAuth() : null;
-
 function fail(msg) {
   process.stderr.write(`\n✗ ${msg}\n`);
   process.exit(1);
 }
-
 function log(msg) {
   process.stdout.write(`${msg}\n`);
 }
@@ -359,18 +365,13 @@ function preflight() {
       log(`  CI：本地领先 origin ${aheadOfRemote} 个提交，HEAD 尚无 CI 记录（push 后 CI 将对发布提交运行）`);
     } else {
       const headSha = git(['rev-parse', 'HEAD']).stdout.trim();
-      const list = run('gh', ['run', 'list', '--workflow', 'ci.yml', '--commit', headSha, '--limit', '1', '--json', 'status,conclusion,url'], {
-        timeout: 15000,
+      const verdict = runCiGate({
+        headSha,
+        gh: (args) => run('gh', args, { timeout: 15000 }),
+        sleep: sleepSync,
+        waitSec: dryRun ? 0 : ciWaitSec,
+        log,
       });
-      let ciRun = null;
-      if (list.status === 0) {
-        try {
-          ciRun = JSON.parse(list.stdout || '[]')[0] ?? null;
-        } catch {
-          ciRun = null;
-        }
-      }
-      const verdict = evaluateHeadCiResult(ciRun);
       if (verdict.ok) log(`  CI：${verdict.reason}`);
       else if (!verdict.known) log(`  CI：${verdict.reason}`);
       else if (allowRedCi) warnings.push(`${verdict.reason}（已用 --allow-red-ci 继续）`);
@@ -506,15 +507,13 @@ const remote = createReleaseRemote({
 
 // ── publish（git push + 草稿 GitHub Release + 上传 macOS 产物） ──
 function publish() {
-  const pushBranch = gitRetry(['push', 'origin', `HEAD:${branch}`], 'push origin');
-  if (pushBranch.status !== 0) {
+  const pushed = gitRetry(releasePushArgs(branch, tag), 'push origin（分支 + tag）');
+  if (pushed.status !== 0) {
     fail(
-      `git push 失败：${(pushBranch.stderr || pushBranch.stdout || pushBranch.error || '').trim().slice(0, 400)}\n` +
+      `git push 失败：${(pushed.stderr || pushed.stdout || pushed.error || '').trim().slice(0, 400)}\n` +
         '其余产物已生成，可修复网络/凭据后运行 `pnpm release --from publish` 续跑。',
     );
   }
-  const pushTag = gitRetry(['push', 'origin', `refs/tags/${tag}`], 'push tag');
-  if (pushTag.status !== 0) fail(`git push tag 失败：${(pushTag.stderr || pushTag.stdout || pushTag.error || '').trim().slice(0, 400)}`);
 
   const notesDir = join(ROOT, 'target/release/bundle');
   mkdirSync(notesDir, { recursive: true });
@@ -567,7 +566,7 @@ if (dryRun) {
     log(`  CHANGELOG 归档条目数：${planned.entries}`);
     log(`  commit：chore(release): ${tag}；tag：${tag}（附注）`);
   }
-  if (activeSet.has('desktop') || activeSet.has('publish')) log(`  发布资产：${releaseAssetList(version, process.arch).join('、')}`);
+  if (activeSet.has('desktop') || activeSet.has('publish')) log(`  发布资产：${releaseAssetList(version).join('、')}`);
   if (activeSet.has('publish')) log(`  GitHub Release：创建草稿 ${tag}（不公开、不设 Latest），说明为「## 中文 + ## English」双语（英文取 ${releaseNotesTranslationPath(version)}），上传 macOS 6 个产物`);
   if (activeSet.has('windows')) log(`  触发 windows-desktop.yml 构建 Windows 产物（等待最长 ${windowsTimeoutMin} 分钟；期间可 Ctrl-C，稍后 --from windows 续等）`);
   if (activeSet.has('promote')) log(`  核对双平台 9 个产物（macOS 6 + Windows 3，latest.json 共用）+ latest.json 含 darwin-aarch64 / windows-x86_64 且 url 为规范更新包名 → 草稿转正为 Latest`);
@@ -587,6 +586,7 @@ printTimings();
 log(`  版本：v${version}；tag：${tag}`);
 if (activeSet.has('promote')) {
   log(`  GitHub Release：https://github.com/${REPO}/releases/tag/${tag}（Latest 正式版，双平台产物齐全）`);
+  log('  官网 Release 数据同步：pnpm --filter @note/site release:sync（更新 apps/site/src/data/releases.json 后提交推送）');
 } else if (activeSet.has('publish')) {
   log(`  草稿 Release（未公开）：https://github.com/${REPO}/releases/tag/${tag}；补齐 Windows 并转正：pnpm release --from windows`);
 } else if (activeSet.has('windows')) {

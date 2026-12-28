@@ -84,6 +84,7 @@ function signingEnv() {
 }
 
 if (process.platform !== 'darwin') fail('当前发布脚本只支持 macOS（dmg / .app）。');
+if (process.arch !== 'arm64') fail('当前发布资产只发布 macOS Apple Silicon（arm64）；请在 arm64 Mac 上构建，或用 `--skip desktop` 跳过桌面端。');
 
 // 1) 版本号一致性：root package.json = desktop package.json = tauri.conf.json = Cargo.toml（Cargo.lock 由 bump 同步）
 const cargoToml = readFileSync(join(ROOT, 'apps/desktop/src-tauri/Cargo.toml'), 'utf8');
