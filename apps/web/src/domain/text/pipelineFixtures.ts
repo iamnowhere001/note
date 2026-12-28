@@ -225,6 +225,14 @@ export const PIPELINE_FIXTURES: readonly PipelineFixture[] = [
     editing: PLAIN,
   },
   {
+    id: 'block-align',
+    why: '块级对齐标记（ADR-0063）：阅读剥离为块属性并进入支持子集，纯文本不含标记',
+    source: '居中段落<!--align:center-->',
+    shared: false,
+    reading: { plain: '居中段落', blocks: ['paragraph'] },
+    editing: PLAIN,
+  },
+  {
     id: 'raw-html',
     why: '原始 HTML 强制源码模式（保真契约）',
     source: '<div class="x">原始 HTML</div>\n',

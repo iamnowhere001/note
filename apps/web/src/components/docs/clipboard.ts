@@ -13,7 +13,7 @@ export interface DocCopyRefs {
 export interface DocCopyPayload {
   /** Markdown 源（含 note:/doc: 引用，不含文档标题） */
   plain: string;
-  /** 语义等价 HTML（无 class/data-*，仅 ADR-0057 行内白名单允许 style 的 color / background-color） */
+  /** 语义等价 HTML（无 class/data-*，仅 ADR-0057 / ADR-0063 白名单允许 style 的 color / background-color / text-align） */
   html: string;
   /** application/x-note-doc+json 字符串 */
   json: string;
@@ -126,16 +126,20 @@ function inlineHtml(nodes: MdNode[], definitions: ParsedDoc['definitions']): str
     .join('');
 }
 
+function blockAlignAttr(node: MdNode): string {
+  return node.blockAlign ? ` style="text-align:${node.blockAlign}"` : '';
+}
+
 function blocksHtml(nodes: MdNode[], definitions: ParsedDoc['definitions']): string {
   return nodes
     .map((node) => {
       switch (node.type) {
         case 'paragraph':
-          return `<p>${inlineHtml(children(node), definitions)}</p>`;
+          return `<p${blockAlignAttr(node)}>${inlineHtml(children(node), definitions)}</p>`;
         case 'heading': {
           const depth = Math.max(1, Math.min(6, node.depth ?? 1));
           const tag = `h${Math.min(6, depth + 1)}`;
-          return `<${tag}>${inlineHtml(children(node), definitions)}</${tag}>`;
+          return `<${tag}${blockAlignAttr(node)}>${inlineHtml(children(node), definitions)}</${tag}>`;
         }
         case 'blockquote':
           return `<blockquote>${blocksHtml(children(node), definitions)}</blockquote>`;
@@ -154,7 +158,7 @@ function blocksHtml(nodes: MdNode[], definitions: ParsedDoc['definitions']): str
                 typeof item.checked === 'boolean'
                   ? `<input type="checkbox" disabled${item.checked ? ' checked' : ''}> `
                   : '';
-              return `<li>${box}${body}${rest}</li>`;
+              return `<li${isP ? blockAlignAttr(first) : ''}>${box}${body}${rest}</li>`;
             })
             .join('');
           return `<${tag}>${items}</${tag}>`;

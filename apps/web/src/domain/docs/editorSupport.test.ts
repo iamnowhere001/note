@@ -47,4 +47,12 @@ describe('WYSIWYG 支持子集与降级判定（M68-02 / ADR-0052 #3）', () => 
     expect(analyzeWysiwygSupport('<u class="x">下划线</u>').reasons).toContain('raw-html');
     expect(analyzeWysiwygSupport('<div class="x">块</div>').reasons).toContain('raw-html');
   });
+
+  it('块级对齐标记放行（ADR-0063），不误判为原始 HTML', () => {
+    expect(analyzeWysiwygSupport('居中段落<!--align:center-->')).toEqual({ supported: true, reasons: [] });
+    expect(analyzeWysiwygSupport('## 标题<!--align:justify-->\n\n<!--align:right-->')).toEqual({
+      supported: true,
+      reasons: [],
+    });
+  });
 });

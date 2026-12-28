@@ -7,6 +7,11 @@ import type { RenderCtx } from './context.ts';
 import { Inlines } from './MarkdownInline.tsx';
 import type { MdNode } from './parse.ts';
 
+/** 块级对齐样式（ADR-0063）：仅段落 / 标题使用，默认左对齐不写 style */
+function alignStyleOf(node: MdNode): CSSProperties | undefined {
+  return node.blockAlign ? { textAlign: node.blockAlign } : undefined;
+}
+
 /** 识别独占段落的卡片嵌入 `![标题](note:<id>)`；周围空白文本忽略，其他内容存在则不算嵌入 */
 export function extractNoteEmbed(node: MdNode): { id: string; label: string } | null {
   const meaningful = (node.children ?? []).filter((c) => c.type !== 'text' || (c.value ?? '').trim().length > 0);
@@ -26,7 +31,7 @@ function Heading({ node, ctx }: { node: MdNode; ctx: RenderCtx }) {
   const id = ctx.headingIds.get(node);
   return createElement(
     tag,
-    { id, className: 'docs-heading', 'data-depth': depth, tabIndex: -1 },
+    { id, className: 'docs-heading', 'data-depth': depth, tabIndex: -1, style: alignStyleOf(node) },
     <Inlines nodes={node.children ?? []} ctx={ctx} />,
   );
 }
@@ -45,7 +50,7 @@ function ListItem({ node, ctx }: { node: MdNode; ctx: RenderCtx }) {
           readOnly
           aria-label={node.checked ? DOCS_COPY.taskChecked : DOCS_COPY.taskUnchecked}
         />
-        <div className="docs-task-body">
+        <div className="docs-task-body" style={alignStyleOf(first ?? node)}>
           {firstIsParagraph ? <Inlines nodes={first.children ?? []} ctx={ctx} /> : null}
           <Blocks nodes={firstIsParagraph ? children.slice(1) : children} ctx={ctx} />
         </div>
@@ -119,7 +124,7 @@ export function Block({ node, ctx }: { node: MdNode; ctx: RenderCtx }): ReactNod
         if (rendered !== undefined && rendered !== null) return rendered;
       }
       return (
-        <p>
+        <p style={alignStyleOf(node)}>
           <Inlines nodes={node.children ?? []} ctx={ctx} />
         </p>
       );

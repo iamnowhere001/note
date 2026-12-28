@@ -45,6 +45,15 @@ describe('结构白名单：标题、段落、强调与行内代码', () => {
     const html = '<p class=MsoNormal>第一段</p><p class=MsoNormal>&nbsp;</p><p class=MsoNormal>第二段</p>';
     expect(md(html)).toBe('第一段\n\n第二段');
   });
+
+  it('段落与标题保留 text-align / align 对齐为块尾标记（ADR-0063）', () => {
+    const html =
+      '<p style="text-align:center">居中</p><p align="right">右对齐</p><h2 style="text-align:justify">两端</h2>' +
+      '<p style="text-align:left" align="center">左优先</p>';
+    expect(md(html)).toBe(
+      '居中<!--align:center-->\n\n右对齐<!--align:right-->\n\n## 两端<!--align:justify-->\n\n左优先',
+    );
+  });
 });
 
 describe('代码块与行内代码', () => {

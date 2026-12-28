@@ -430,6 +430,7 @@ test.describe('选区浮条样式菜单（M93-01）', () => {
       els.map((el) => el.getAttribute('aria-label')),
     );
     expect(buttons).toEqual([
+      DOCS_COPY.docsAlignButtonLabel,
       DOCS_COPY.docsBold,
       DOCS_COPY.docsStrike,
       DOCS_COPY.docsItalic,

@@ -31,6 +31,10 @@ export type DocsKeyIntent =
   | 'bold'
   | 'italic'
   | 'inline-code'
+  | 'align-left'
+  | 'align-center'
+  | 'align-right'
+  | 'align-justify'
   | 'kb-search'
   | 'escape'
   | null;
@@ -73,6 +77,13 @@ export function resolveDocsKey(e: DocsKeyInput, scope: DocsKeyScope): DocsKeyInt
   if (primary && !e.shiftKey && !e.altKey && key === 'b') return 'bold';
   if (primary && !e.shiftKey && !e.altKey && key === 'i') return 'italic';
   if (primary && !e.shiftKey && !e.altKey && key === 'e') return 'inline-code';
+  // 对齐（ADR-0063）：⌘⇧L / E / R / J
+  if (primary && e.shiftKey && !e.altKey) {
+    if (key === 'l') return 'align-left';
+    if (key === 'e') return 'align-center';
+    if (key === 'r') return 'align-right';
+    if (key === 'j') return 'align-justify';
+  }
   // 完成编辑：⌘Enter
   if (primary && !e.shiftKey && !e.altKey && key === 'Enter') return 'finish-edit';
   return null;

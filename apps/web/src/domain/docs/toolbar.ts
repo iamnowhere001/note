@@ -2,6 +2,7 @@
 export type ToolbarBlock = 'paragraph' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'bullet' | 'ordered' | 'task' | 'quote' | 'code';
 
 import { normalizeHexColor } from './inlineMarks.ts';
+import type { BlockAlign } from './blockAlign.ts';
 
 export type InlineFormat = 'bold' | 'italic' | 'strike' | 'inline-code' | 'underline';
 
@@ -13,6 +14,8 @@ export type InlineColorState = {
 
 export interface ToolbarState {
   block: ToolbarBlock;
+  /** 当前块对齐（ADR-0063）：默认左对齐 */
+  align: BlockAlign;
   bold: boolean;
   italic: boolean;
   strike: boolean;
@@ -26,6 +29,7 @@ export interface ToolbarState {
 
 export const EMPTY_TOOLBAR_STATE: ToolbarState = {
   block: 'paragraph',
+  align: 'left',
   bold: false,
   italic: false,
   strike: false,
@@ -88,6 +92,7 @@ export function resolveToolbarColors(
 export function sameToolbarState(a: ToolbarState, b: ToolbarState): boolean {
   return (
     a.block === b.block &&
+    a.align === b.align &&
     a.bold === b.bold &&
     a.italic === b.italic &&
     a.strike === b.strike &&

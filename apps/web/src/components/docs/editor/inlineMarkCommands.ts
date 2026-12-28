@@ -26,12 +26,29 @@ function removeMarkType(type: MarkType): Command {
   };
 }
 
+/** 设置 mark（已有同类型 mark 时替换而不是被 toggleMark 整体移除） */
+function setMarkType(type: MarkType, attrs: Record<string, unknown>): Command {
+  return (state: EditorState, dispatch?: (tr: Transaction) => void): boolean => {
+    const { from, to, empty } = state.selection;
+    if (empty) {
+      const current = state.storedMarks ?? state.selection.$from.marks();
+      const next = [...current.filter((m) => m.type !== type), type.create(attrs)];
+      if (dispatch) dispatch(state.tr.setStoredMarks(next));
+      return true;
+    }
+    if (dispatch) {
+      dispatch(state.tr.removeMark(from, to, type).addMark(from, to, type.create(attrs)));
+    }
+    return true;
+  };
+}
+
 function colorCommand(name: 'SetTextColor' | 'SetTextBg', schema: typeof textColorSchema | typeof textBgSchema) {
   return $command<ColorPayload, string>(name, (ctx) => (payload = { color: null }) => {
     const type = schema.type(ctx);
     const hex = payload.color ? normalizeHexColor(payload.color) : null;
     if (!hex) return removeMarkType(type);
-    return toggleMark(type, { color: hex });
+    return setMarkType(type, { color: hex });
   });
 }
 

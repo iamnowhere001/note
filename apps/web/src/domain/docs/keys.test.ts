@@ -37,6 +37,17 @@ describe('文档内快捷键意图（M68-02）', () => {
     expect(resolveDocsKey(key('i', { metaKey: true }), editing)).toBe('italic');
   });
 
+  it('对齐快捷键 ⌘⇧L / E / R / J 仅编辑态生效，带 Alt 不触发', () => {
+    const editing = { reading: false, editing: true };
+    expect(resolveDocsKey(key('L', { metaKey: true, shiftKey: true }), editing)).toBe('align-left');
+    expect(resolveDocsKey(key('E', { metaKey: true, shiftKey: true }), editing)).toBe('align-center');
+    expect(resolveDocsKey(key('R', { metaKey: true, shiftKey: true }), editing)).toBe('align-right');
+    expect(resolveDocsKey(key('J', { metaKey: true, shiftKey: true }), editing)).toBe('align-justify');
+    expect(resolveDocsKey(key('e', { ctrlKey: true, shiftKey: true }), editing)).toBe('align-center');
+    expect(resolveDocsKey(key('e', { metaKey: true, shiftKey: true, altKey: true }), editing)).toBeNull();
+    expect(resolveDocsKey(key('e', { metaKey: true, shiftKey: true }), { reading: true, editing: false })).toBeNull();
+  });
+
   it('IME 组合输入期间全部让出；浮层打开时仅 Esc', () => {
     expect(resolveDocsKey(key('e', { composing: true }), { reading: true, editing: false })).toBeNull();
     expect(resolveDocsKey(key('enter', { metaKey: true, composing: true }), { reading: false, editing: true })).toBeNull();

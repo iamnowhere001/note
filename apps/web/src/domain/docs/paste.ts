@@ -1,5 +1,6 @@
 /** HTML → Markdown 粘贴转换（M67-03）：白名单结构保真、安全降级、超限回退纯文本并提示。 */
 import { DEFAULT_MAX_HTML_NODES, parseHtml, textContent, type HtmlElement, type HtmlNode } from './html.ts';
+import { alignAttribute, alignMarker, cssTextAlign, type StoredBlockAlign } from './blockAlign.ts';
 import { collapseWs, escapeText, fenceFor, languageOf, renderInline, SKIP_TAGS, type PasteCtx } from './paste-inline.ts';
 import { renderList } from './paste-list.ts';
 import { renderTable } from './paste-table.ts';
@@ -58,17 +59,26 @@ function renderBlocks(nodes: HtmlNode[], ctx: PasteCtx): string[] {
   return blocks.filter((b) => b.trim().length > 0);
 }
 
+/** 粘贴对齐（ADR-0063）：style 里出现 text-align 时以 style 为准（left 清空），否则读 align 属性 */
+function alignOfElement(el: HtmlElement): StoredBlockAlign | null {
+  const style = el.attrs.style ?? '';
+  if (/(?:^|;)\s*text-align\s*:/i.test(style)) return cssTextAlign(style);
+  return alignAttribute(el.attrs.align);
+}
+
 function renderBlock(el: HtmlElement, ctx: PasteCtx, depth: number): string[] {
   const tag = el.tag;
   if (SKIP_TAGS.has(tag)) return [];
   const hMatch = /^h([1-6])$/.exec(tag);
   if (hMatch) {
     const text = renderInline(el.children, ctx).replace(/\n+/g, ' ').trim();
-    return text.length > 0 ? [`${'#'.repeat(Number(hMatch[1]))} ${text}`] : [];
+    const align = alignOfElement(el);
+    return text.length > 0 ? [`${'#'.repeat(Number(hMatch[1]))} ${text}${align ? alignMarker(align) : ''}`] : [];
   }
   if (tag === 'p') {
     const text = renderInline(el.children, ctx).trim();
-    return text.length > 0 ? [text] : [];
+    const align = alignOfElement(el);
+    return text.length > 0 ? [`${text}${align ? alignMarker(align) : ''}`] : [];
   }
   if (tag === 'hr') return ['---'];
   if (tag === 'pre') {

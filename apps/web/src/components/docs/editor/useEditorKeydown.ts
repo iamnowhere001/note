@@ -1,6 +1,7 @@
 /** 编辑器全局键盘（捕获阶段，M68-02/M68-04 拆出）：编辑态拦截文档快捷键，Esc 按浮层→专注→退出编辑的顺序处理。 */
 import { useEffect, useRef } from 'react';
 import { resolveDocsKey } from '../../../domain/docs/keys.ts';
+import type { BlockAlign } from '../../../domain/docs/blockAlign.ts';
 import type { InlineFormat } from './WysiwygEditor.tsx';
 
 export interface EditorKeydownParams {
@@ -19,6 +20,7 @@ export interface EditorKeydownParams {
   openFind: (withReplace: boolean) => void;
   openLink: () => void;
   format: (intent: InlineFormat) => void;
+  align: (align: BlockAlign) => void;
   toggleFocus: () => void;
   toggleTypewriter: () => void;
   toggleParagraphFocus: () => void;
@@ -114,6 +116,13 @@ export function useEditorKeydown(params: EditorKeydownParams): void {
         e.preventDefault();
         e.stopPropagation();
         p.format(intent);
+        return;
+      }
+      if (intent === 'align-left' || intent === 'align-center' || intent === 'align-right' || intent === 'align-justify') {
+        if (p.mode !== 'wysiwyg') return;
+        e.preventDefault();
+        e.stopPropagation();
+        p.align(intent === 'align-left' ? 'left' : intent === 'align-center' ? 'center' : intent === 'align-right' ? 'right' : 'justify');
       }
     };
     window.addEventListener('keydown', onKey, true);

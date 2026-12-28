@@ -21,6 +21,7 @@ describe('文档选区浮条提示（M109-01）', () => {
     expect(toolbarHint('strike', 'win').markdown).toBe('~~文本~~');
     expect(toolbarHint('style', 'mac')).toEqual({ label: '段落样式', keys: [], markdown: null });
     expect(toolbarHint('color', 'win')).toEqual({ label: '字体颜色与背景颜色', keys: [], markdown: null });
+    expect(toolbarHint('align', 'mac')).toEqual({ label: '对齐方式', keys: [], markdown: null });
     expect(toolbarHint('clear-format', 'mac')).toEqual({ label: '清除格式', keys: [], markdown: null });
   });
 });

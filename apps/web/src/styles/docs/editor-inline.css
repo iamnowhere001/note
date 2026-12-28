@@ -79,15 +79,30 @@
   background: color-mix(in srgb, var(--sel-color, var(--ink-muted)) var(--docs-inline-text-mix), var(--ink));
 }
 
-.docs-sel-color-caret {
+.docs-sel-color-caret,
+.docs-sel-align-caret {
   flex: none;
   color: var(--ink-muted);
   transform: rotate(90deg);
   transition: transform var(--dur-fast) var(--ease);
 }
 
-.docs-sel-color.is-open .docs-sel-color-caret {
+.docs-sel-color.is-open .docs-sel-color-caret,
+.docs-sel-align.is-open .docs-sel-align-caret {
   transform: rotate(-90deg);
+}
+
+.docs-sel-menu-keys {
+  flex: none;
+  color: var(--ink-muted);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.docs-sel-align {
+  gap: 0.125rem;
+  padding: 0 0.25rem;
 }
 
 /* 配色面板（飞书式：字体颜色 / 背景颜色 / 我的配色 / 恢复默认） */
@@ -162,6 +177,22 @@
 .docs-color-auto {
   background: var(--surface);
   border-color: var(--line);
+}
+
+/* 字体颜色色块（ADR-0063）：白底描边 + 对应颜色的 A 字形，主题混合保证深浅可读 */
+.docs-color-swatch.is-letter {
+  background: var(--surface);
+}
+
+.docs-color-letter {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1;
+  color: color-mix(in srgb, var(--swatch-color, var(--ink)) var(--docs-inline-text-mix), var(--ink));
+}
+
+.docs-color-auto .docs-color-letter {
+  color: var(--ink);
 }
 
 .docs-color-none {

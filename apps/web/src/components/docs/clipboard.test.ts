@@ -88,6 +88,14 @@ describe('三载荷构建', () => {
     expect(fmt.plain).toContain('<span style="color:#d83931">红字</span>');
   });
 
+  it('块级对齐标记还原为 style="text-align:…"（ADR-0063），正文不残留标记', () => {
+    const aligned = buildDocCopyPayload('居中<!--align:center-->\n\n## 右<!--align:right-->\n\n- 项<!--align:justify-->\n');
+    expect(aligned.html).toBe(
+      '<p style="text-align:center">居中</p><h3 style="text-align:right">右</h3><ul><li style="text-align:justify">项</li></ul>',
+    );
+    expect(aligned.html).not.toContain('<!--');
+  });
+
   it('json 载荷为 note+doc 结构化引用清单', () => {
     expect(JSON.parse(payload.json)).toEqual({
       kind: 'doc-selection',

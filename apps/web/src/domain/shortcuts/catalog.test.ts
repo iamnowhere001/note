@@ -34,6 +34,10 @@ const REQUIRED_DOC_INTENTS: Record<Exclude<DocsKeyIntent, null>, true> = {
   bold: true,
   italic: true,
   'inline-code': true,
+  'align-left': true,
+  'align-center': true,
+  'align-right': true,
+  'align-justify': true,
   'kb-search': true,
   escape: true,
 };

@@ -222,6 +222,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 | [0060](../adr/0060-ai-request-stop-waiting.md) | AI 请求「停止」= 停止等待：界面退出等待并作废在途回调，网络请求在后台跑完照常记用量并写缓存；停止后再次动作优先命中缓存，不新增错误码、不改协议 |
 | [0061](../adr/0061-docs-export-backup-restore.md) | 知识库与文档纳入本地导出 ZIP、每周 R2 备份与恢复：格式只增不改（`knowledge-bases.json` / `docs.json` / `kb`·`doc` 备份行），旧备份兼容，清空文案与导入预览如实 |
 | [0062](../adr/0062-login-rate-limit-pbkdf2-decision.md) | 登录失败按 IP 限流（15 分钟 10 次，复用 `setup_state`），保持服务端 PBKDF2-SHA256 100k 迭代，SECURITY.md 回写现行实现 |
+| [0063](../adr/0063-block-alignment.md) | 段落 / 标题对齐：块尾隐藏标记 `<!--align:center|right|justify-->`，阅读 / 编辑 / 粘贴 / 复制同源；字体颜色色板改为 A 字形色块 |
 
 ## 8. 工程配置与依赖治理
 

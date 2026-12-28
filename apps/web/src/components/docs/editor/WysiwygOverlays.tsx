@@ -3,15 +3,17 @@ import type { RefObject } from 'react';
 import type { EditorView } from '@milkdown/kit/prose/view';
 import type { SlashItem, SlashKind } from '../../../design/docsSlashItems.ts';
 import type { RefPickerKind } from '../../../domain/docs/refPicker.ts';
+import type { BlockAlign } from '../../../domain/docs/blockAlign.ts';
 import type { InlineFormat, ToolbarBlock, ToolbarState } from '../../../domain/docs/toolbar.ts';
 import { BlockHandle, type BlockHandleHandle } from './BlockHandle.tsx';
-import { SelectionToolbar, SlashMenu } from './EditorOverlays.tsx';
+import { SelectionToolbar } from './EditorOverlays.tsx';
+import { SlashMenu } from './SlashMenu.tsx';
 import { usePolishLayer } from '../ai/usePolishLayer.tsx';
 import type { SlashState } from './useSlashMenu.ts';
 
 type InlineMarks = Pick<
   ToolbarState,
-  'bold' | 'italic' | 'strike' | 'inlineCode' | 'underline' | 'textColor' | 'textBg'
+  'align' | 'bold' | 'italic' | 'strike' | 'inlineCode' | 'underline' | 'textColor' | 'textBg'
 >;
 
 interface Props {
@@ -30,6 +32,7 @@ interface Props {
   marks: InlineMarks;
   onBlock: (kind: ToolbarBlock) => void;
   onFormat: (kind: InlineFormat) => void;
+  onAlign: (align: BlockAlign) => void;
   onLink: () => void;
   onTextColor: (color: string | null) => void;
   onTextBg: (color: string | null) => void;
@@ -56,6 +59,7 @@ export function WysiwygOverlays({
   marks,
   onBlock,
   onFormat,
+  onAlign,
   onLink,
   onTextColor,
   onTextBg,
@@ -85,6 +89,7 @@ export function WysiwygOverlays({
           marks={marks}
           onBlock={onBlock}
           onFormat={onFormat}
+          onAlign={onAlign}
           onLink={onLink}
           onTextColor={onTextColor}
           onTextBg={onTextBg}

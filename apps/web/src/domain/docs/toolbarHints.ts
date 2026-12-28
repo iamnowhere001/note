@@ -11,6 +11,7 @@ export type ToolbarHintId =
   | 'link'
   | 'inline-code'
   | 'color'
+  | 'align'
   | 'clear-format';
 
 export interface ToolbarHint {
@@ -40,6 +41,7 @@ const HINTS: Record<ToolbarHintId, HintSpec> = {
     markdown: DOCS_COPY.docsToolbarMdCode,
   },
   color: { label: DOCS_COPY.docsColorButtonLabel },
+  align: { label: DOCS_COPY.docsAlignButtonLabel },
   'clear-format': { label: DOCS_COPY.docsClearFormat },
 };
 

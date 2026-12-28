@@ -225,6 +225,7 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
     openFind,
     openLink,
     format: (intent) => wyRef.current?.format(intent),
+    align: (align) => wyRef.current?.align(align),
     toggleFocus: onToggleFocus,
     toggleTypewriter: onToggleTypewriter,
     toggleParagraphFocus: onToggleParagraphFocus,

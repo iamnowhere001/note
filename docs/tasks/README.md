@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M151-01](archive/M151-01-color-a-glyph-and-block-align.md) | 字体颜色 A 字形色块 + 段落 / 标题对齐（左 / 中 / 右 / 两端，`⌘⇧L/E/R/J`，块尾隐藏标记，ADR-0063） | 已完成 |
 | [M152-01](archive/M152-01-app-copy-deep-review.md) | 应用文案深度审查与精修：错字 / 重复 / 过期能力范围 / 格式统一，同步单测与 E2E 断言 | 已完成（验收未勾 1 项） |
 | [M150-01](archive/M150-01-release-bilingual-assets.md) | GitHub Release 中英双语说明 + 资产规范化命名（macOS / Windows）+ 英文 README | 已完成 |
 | [M149-01](archive/M149-01-first-screen-budget-margin.md) | 首屏预算余量：搜索浮层懒加载（239.8→236.1 KB），文档分组片段预计算 | 已完成 |

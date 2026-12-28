@@ -1,65 +1,37 @@
-/** 编辑器浮层（M68-02 / M71-03 / M90-01 / M93-01）：斜杠菜单与选区工具条，自绘并复用设计令牌。 */
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+/** 编辑器浮层（M68-02 / M71-03 / M90-01 / M93-01）：选区工具条，自绘并复用设计令牌。 */
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { DOCS_COPY } from '../../../design/docsCopy.ts';
 import { DOC_AI_COPY } from '../../../design/docAiCopy.ts';
-import type { SlashItem, SlashKind } from '../../../design/docsSlashItems.ts';
+import type { BlockAlign } from '../../../domain/docs/blockAlign.ts';
 import type { InlineFormat, ToolbarBlock, ToolbarState } from '../../../domain/docs/toolbar.ts';
 import { IconChevron, IconSparkles } from '../../icons/Icon.tsx';
 import { useMenuPopover } from '../../ui/useMenuPopover.ts';
 import { BlockTypeGlyph } from './BlockTypeGlyph.tsx';
-import { IconBold, IconClearFormat, IconInlineCode, IconItalic, IconLink, IconStrike, IconUnderline } from './EditorIcons.tsx';
+import { IconClearFormat, IconInlineCode, IconLink } from './EditorIcons.tsx';
+import {
+  ALIGN_MENU_HEIGHT,
+  ALIGN_MENU_WIDTH,
+  ALIGN_OPTIONS,
+  AlignMenu,
+  FormatButton,
+  SEL_FORMATS,
+  STYLE_MENU_HEIGHT,
+  STYLE_MENU_WIDTH,
+  StyleMenu,
+} from './SelectionMenus.tsx';
 import { SELECTION_STYLE_OPTIONS } from './selectionBar.ts';
 import { ColorPanel, COLOR_PANEL_HEIGHT, COLOR_PANEL_WIDTH } from './ColorPanel.tsx';
 import { PolishMenuButton } from './PolishMenuButton.tsx';
 import { ToolbarTip } from './ToolbarTip.tsx';
 import { platformFromNavigator } from '../../../domain/shortcuts/catalog.ts';
-import { toolbarHint, type ToolbarHint, type ToolbarHintId } from '../../../domain/docs/toolbarHints.ts';
+import { toolbarHint } from '../../../domain/docs/toolbarHints.ts';
 import type { PolishAction } from '../../../domain/docs/ai/polish.ts';
 import { readMyColors, rememberMyColor, type MyColorEntry, type MyColorKind } from '../../../domain/docs/inlineColorPrefs.ts';
 
-interface SlashMenuProps {
-  active: number;
-  x: number;
-  y: number;
-  items: readonly SlashItem[];
-  onPick: (kind: SlashKind) => void;
-}
-
-export function SlashMenu({ active, x, y, items, onPick }: SlashMenuProps) {
-  return (
-    <div
-      className="docs-slash-menu"
-      role="listbox"
-      aria-label={DOCS_COPY.docsSlashMenuLabel}
-      style={{ left: x, top: y }}
-    >
-      {items.length === 0 ? (
-        <div className="docs-slash-empty" role="presentation">
-          {DOCS_COPY.docsSlashEmpty}
-        </div>
-      ) : (
-        items.map((item, i) => (
-          <button
-            key={item.kind}
-            type="button"
-            role="option"
-            aria-selected={i === active}
-            className={`docs-slash-item${i === active ? ' is-active' : ''}`}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => onPick(item.kind)}
-          >
-            {item.label}
-          </button>
-        ))
-      )}
-    </div>
-  );
-}
-
 type InlineMarks = Pick<
   ToolbarState,
-  'bold' | 'italic' | 'strike' | 'inlineCode' | 'underline' | 'textColor' | 'textBg'
+  'align' | 'bold' | 'italic' | 'strike' | 'inlineCode' | 'underline' | 'textColor' | 'textBg'
 >;
 
 interface SelectionToolbarProps {
@@ -69,6 +41,7 @@ interface SelectionToolbarProps {
   marks: InlineMarks;
   onBlock: (kind: ToolbarBlock) => void;
   onFormat: (kind: InlineFormat) => void;
+  onAlign: (align: BlockAlign) => void;
   onLink: () => void;
   onTextColor: (color: string | null) => void;
   onTextBg: (color: string | null) => void;
@@ -84,18 +57,7 @@ interface SelectionToolbarProps {
   styleCloseRef?: RefObject<(() => void) | null>;
 }
 
-/** 行内格式按钮顺序对齐飞书截图：B、S、I、U → 链接 → </> → A（字体 / 背景颜色）→ 清除格式 */
-const SEL_FORMATS: readonly { kind: InlineFormat; label: string; icon: ReactNode; mark: 'bold' | 'strike' | 'italic' | 'underline'; tip: ToolbarHintId }[] = [
-  { kind: 'bold', label: DOCS_COPY.docsBold, icon: <IconBold />, mark: 'bold', tip: 'bold' },
-  { kind: 'strike', label: DOCS_COPY.docsStrike, icon: <IconStrike />, mark: 'strike', tip: 'strike' },
-  { kind: 'italic', label: DOCS_COPY.docsItalic, icon: <IconItalic />, mark: 'italic', tip: 'italic' },
-  { kind: 'underline', label: DOCS_COPY.docsUnderline, icon: <IconUnderline />, mark: 'underline', tip: 'underline' },
-];
-
-const STYLE_MENU_WIDTH = 180;
-const STYLE_MENU_ROW = 32;
-const STYLE_MENU_HEIGHT = SELECTION_STYLE_OPTIONS.length * STYLE_MENU_ROW + 12;
-
+/** 选区工具条：块类型 / 对齐 / 行内格式 / 链接 / 颜色 / 清除格式（+ 可选 AI 入口） */
 export function SelectionToolbar({
   x,
   y,
@@ -103,6 +65,7 @@ export function SelectionToolbar({
   marks,
   onBlock,
   onFormat,
+  onAlign,
   onLink,
   onTextColor,
   onTextBg,
@@ -114,13 +77,17 @@ export function SelectionToolbar({
   styleCloseRef,
 }: SelectionToolbarProps) {
   const [styleOpen, setStyleOpen] = useState(false);
+  const [alignOpen, setAlignOpen] = useState(false);
   const [colorOpen, setColorOpen] = useState(false);
   const [myColors, setMyColors] = useState<MyColorEntry[]>(() => readMyColors());
   const styleBtnRef = useRef<HTMLButtonElement>(null);
   const styleMenuRef = useRef<HTMLDivElement>(null);
+  const alignBtnRef = useRef<HTMLButtonElement>(null);
+  const alignMenuRef = useRef<HTMLDivElement>(null);
   const colorBtnRef = useRef<HTMLButtonElement>(null);
   const colorPanelRef = useRef<HTMLDivElement>(null);
   const current = SELECTION_STYLE_OPTIONS.find((opt) => opt.value === block) ?? SELECTION_STYLE_OPTIONS[0]!;
+  const currentAlign = ALIGN_OPTIONS.find((opt) => opt.value === marks.align) ?? ALIGN_OPTIONS[0]!;
   const platform = platformFromNavigator(
     typeof navigator === 'undefined' ? '' : navigator.platform || navigator.userAgent || '',
   );
@@ -128,6 +95,10 @@ export function SelectionToolbar({
   const closeStyle = useCallback((restoreFocus = false) => {
     setStyleOpen(false);
     if (restoreFocus) styleBtnRef.current?.focus();
+  }, []);
+  const closeAlign = useCallback((restoreFocus = false) => {
+    setAlignOpen(false);
+    if (restoreFocus) alignBtnRef.current?.focus();
   }, []);
   const closeColor = useCallback((restoreFocus = false) => {
     setColorOpen(false);
@@ -140,6 +111,15 @@ export function SelectionToolbar({
     triggerRef: styleBtnRef,
     menuRef: styleMenuRef,
     anchor: { width: STYLE_MENU_WIDTH, height: STYLE_MENU_HEIGHT, align: 'start', gap: 6 },
+    dismiss: true,
+  });
+
+  const { pos: alignPos, onKeyDown: alignKeyDown } = useMenuPopover({
+    open: alignOpen,
+    onClose: closeAlign,
+    triggerRef: alignBtnRef,
+    menuRef: alignMenuRef,
+    anchor: { width: ALIGN_MENU_WIDTH, height: ALIGN_MENU_HEIGHT, align: 'start', gap: 6 },
     dismiss: true,
   });
 
@@ -158,6 +138,7 @@ export function SelectionToolbar({
     if (!styleCloseRef) return;
     styleCloseRef.current = () => {
       setStyleOpen(false);
+      setAlignOpen(false);
       setColorOpen(false);
     };
     return () => {
@@ -165,7 +146,7 @@ export function SelectionToolbar({
     };
   }, [styleCloseRef]);
 
-  const menuOpen = styleOpen || colorOpen;
+  const menuOpen = styleOpen || alignOpen || colorOpen;
   useEffect(() => {
     onStyleMenuChange?.(menuOpen);
     return () => {
@@ -175,15 +156,35 @@ export function SelectionToolbar({
 
   const toggleStyle = () => {
     setStyleOpen((open) => {
-      if (!open) setColorOpen(false);
+      if (!open) {
+        setAlignOpen(false);
+        setColorOpen(false);
+      }
+      return !open;
+    });
+  };
+  const toggleAlign = () => {
+    setAlignOpen((open) => {
+      if (!open) {
+        setStyleOpen(false);
+        setColorOpen(false);
+      }
       return !open;
     });
   };
   const toggleColor = () => {
     setColorOpen((open) => {
-      if (!open) setStyleOpen(false);
+      if (!open) {
+        setStyleOpen(false);
+        setAlignOpen(false);
+      }
       return !open;
     });
+  };
+
+  const pickAlign = (align: BlockAlign) => {
+    setAlignOpen(false);
+    onAlign(align);
   };
 
   const pickText = (color: string | null) => {
@@ -238,6 +239,20 @@ export function SelectionToolbar({
         </button>
       </ToolbarTip>
       <span className="docs-sel-sep" aria-hidden="true" />
+      <ToolbarTip hint={toolbarHint('align', platform)} align="start">
+        <button
+          ref={alignBtnRef}
+          type="button"
+          className={`docs-sel-btn docs-sel-align${alignOpen ? ' is-open' : ''}`}
+          aria-label={DOCS_COPY.docsAlignButtonLabel}
+          aria-haspopup="menu"
+          aria-expanded={alignOpen}
+          onClick={toggleAlign}
+        >
+          {currentAlign.icon}
+          <IconChevron size={10} className="docs-sel-align-caret" />
+        </button>
+      </ToolbarTip>
       {SEL_FORMATS.map((item) => (
         <FormatButton
           key={item.kind}
@@ -305,47 +320,28 @@ export function SelectionToolbar({
           <PolishMenuButton onPick={onPolishAi} />
         </>
       ) : null}
-      {styleOpen &&
-        stylePos &&
-        createPortal(
-          <div
-            ref={styleMenuRef}
-            role="menu"
-            aria-label={DOCS_COPY.docsToolbarStyleLabel}
-            className="docs-sel-menu pop-in"
-            style={{ left: stylePos.left, top: stylePos.top, width: STYLE_MENU_WIDTH }}
-            onKeyDown={styleKeyDown}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {SELECTION_STYLE_OPTIONS.map((opt) => {
-              const active = opt.value === block;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={active}
-                  className={`docs-sel-menu-item${active ? ' is-checked' : ''}`}
-                  onClick={() => {
-                    setStyleOpen(false);
-                    onBlock(opt.value);
-                  }}
-                >
-                  <span className="docs-sel-menu-glyph" aria-hidden="true">
-                    <BlockTypeGlyph block={opt.value} size={16} />
-                  </span>
-                  <span className="docs-sel-menu-label">{opt.label}</span>
-                  {active ? (
-                    <span className="docs-sel-menu-check" aria-hidden="true">
-                      ✓
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>,
-          document.body,
-        )}
+      {styleOpen && stylePos ? (
+        <StyleMenu
+          pos={stylePos}
+          menuRef={styleMenuRef}
+          onKeyDown={styleKeyDown}
+          block={block}
+          onPick={(value) => {
+            setStyleOpen(false);
+            onBlock(value);
+          }}
+        />
+      ) : null}
+      {alignOpen && alignPos ? (
+        <AlignMenu
+          pos={alignPos}
+          menuRef={alignMenuRef}
+          onKeyDown={alignKeyDown}
+          align={marks.align}
+          platform={platform}
+          onPick={pickAlign}
+        />
+      ) : null}
       {colorOpen && colorPos && createPortal(
         <ColorPanel
           pos={colorPos}
@@ -363,30 +359,5 @@ export function SelectionToolbar({
         document.body,
       )}
     </div>
-  );
-}
-
-interface FormatButtonProps {
-  kind: InlineFormat;
-  label: string;
-  icon: ReactNode;
-  active: boolean;
-  onFormat: (kind: InlineFormat) => void;
-  hint: ToolbarHint;
-}
-
-function FormatButton({ kind, label, icon, active, onFormat, hint }: FormatButtonProps) {
-  return (
-    <ToolbarTip hint={hint}>
-      <button
-        type="button"
-        className={`docs-sel-btn${active ? ' is-active' : ''}`}
-        aria-label={label}
-        aria-pressed={active}
-        onClick={() => onFormat(kind)}
-      >
-        {icon}
-      </button>
-    </ToolbarTip>
   );
 }

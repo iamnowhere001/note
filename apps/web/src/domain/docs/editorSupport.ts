@@ -37,6 +37,7 @@ export const FIDELITY_CORPUS_SUPPORTED: readonly string[] = [
   '- [ ] 待办\n- [x] 已完成\n',
   '\n   \n\n',
   '下划线 <u>文字</u>、<span style="color:#d83931">红字</span> 与 <span style="background-color:#fff3a3">底色</span>\n',
+  '居中段落<!--align:center-->\n\n## 右对齐标题<!--align:right-->\n',
 ];
 
 export const FIDELITY_CORPUS_UNSUPPORTED: readonly string[] = [

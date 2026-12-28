@@ -1,17 +1,16 @@
 /** Milkdown 所见即所得编辑器（M68-02 / ADR-0052）：preserveSource 开；自绘选区工具条、斜杠菜单与查找。 */
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useEffect, useRef, useState } from 'react';
 import {
-  Editor, rootCtx, defaultValueCtx, preserveSourceCtx, editorViewCtx, editorStateCtx,
-  documentSerializerCtx, markdownSourceKey, parserCtx, nodeViewCtx, prosePluginsCtx,
+  Editor, rootCtx, defaultValueCtx, preserveSourceCtx, editorViewCtx,
+  nodeViewCtx, prosePluginsCtx,
 } from '@milkdown/kit/core';
-import { commonmark, remarkCjkFriendlyPlugin, setLinkCommand, removeLinkCommand } from '@milkdown/kit/preset/commonmark';
+import { commonmark, remarkCjkFriendlyPlugin } from '@milkdown/kit/preset/commonmark';
 import { remarkCjkNodeGuardPlugin } from './cjkMarkdown.ts';
 import { gfm, taskCheckboxPlugin } from '@milkdown/kit/preset/gfm';
 import { history } from '@milkdown/kit/plugin/history';
 import { listener, listenerCtx, listenerConfigCtx } from '@milkdown/kit/plugin/listener';
-import { Slice, type Node as ProseNode } from '@milkdown/kit/prose/model';
+import type { Node as ProseNode } from '@milkdown/kit/prose/model';
 import type { EditorView } from '@milkdown/kit/prose/view';
-import type { FindOptions } from '../../../domain/docs/findReplace.ts';
 import {
   EMPTY_TOOLBAR_STATE,
   sameToolbarState,
@@ -21,9 +20,10 @@ import {
 } from '../../../domain/docs/toolbar.ts';
 import { runBlockCommand, type BlockCommandKind } from './blockCommands.ts';
 import { runTurnSelection as runTurnSelectionCommand, serializeBlockMarkdown } from './blockSerialize.ts';
-import { runEditorCommand, type EditorCommandKind } from './editorCommands.ts';
 import { useInlineMarks } from './inlineMarkKit.ts';
 import { createInlineMarkActions } from './inlineMarkActions.ts';
+import { useBlockAlign } from './blockAlignKit.ts';
+import { createBlockAlignActions } from './blockAlignCommands.ts';
 import { createUnderlineKeymapPlugin } from './inlineMarkCommands.ts';
 import { deriveToolbarState } from './toolbarState.ts';
 import type { BlockHandleHandle } from './BlockHandle.tsx';
@@ -35,7 +35,7 @@ import { WysiwygOverlays } from './WysiwygOverlays.tsx';
 import { normalizeCalloutMarkers } from '../../../domain/docs/callout.ts';
 import { createCalloutMarkerPlugin } from './blockquoteCallout.ts';
 import { createWysiwygNodeViews } from './editorNodeViews.ts';
-import { focusEditorAtCoords, focusEditorStart } from './editorCaret.ts';
+import { focusEditorAtCoords } from './editorCaret.ts';
 import { appendMarkdownAtEnd } from './appendAtEnd.ts';
 import { handleProseCopy } from './editorCopy.ts';
 import { createParagraphFocusPlugin } from './paragraphFocusPlugin.ts';
@@ -45,27 +45,9 @@ import { focusInSelectionChrome, useSelectionBar } from './useSelectionBar.ts';
 import { askSelectionFromView } from './selectionBar.ts';
 import { ProseFindSession } from './proseFindSession.ts';
 import { useSlashMenu } from './useSlashMenu.ts';
+import { useWysiwygHandle, type WysiwygHandle } from './wysiwygHandle.ts';
+export type { WysiwygHandle } from './wysiwygHandle.ts';
 export type { InlineFormat };
-export interface WysiwygHandle {
-  focus(): void;
-  focusStart(): void;
-  focusAtCoords(x: number, y: number): void;
-  getMarkdown(): string;
-  format(kind: InlineFormat): void;
-  block(kind: BlockCommandKind): void;
-  command(kind: EditorCommandKind): void;
-  setLink(href: string): void;
-  removeLink(): void;
-  getActiveLink(): string;
-  isInCodeBlock(): boolean;
-  insertMarkdown(markdown: string): void;
-  insertPlainText(text: string): void;
-  closeSlash(): void;
-  search(query: string, opts?: FindOptions): { total: number; index: number };
-  next(direction: 1 | -1): { total: number; index: number };
-  replaceCurrent(replacement: string): { total: number; index: number };
-  replaceAll(replacement: string): number;
-}
 interface Props {
   initial: string;
   ariaLabel: string;
@@ -156,6 +138,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
   useImeGuard(composingRef);
   const focusView = () => editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());
   const markActions = createInlineMarkActions(focusView);
+  const alignActions = createBlockAlignActions(focusView);
   const runBlock = (kind: BlockCommandKind) => { runBlockCommand(kind); focusView(); };
   const runTurnSelection = (kind: ToolbarBlock) => runTurnSelectionCommand(editorRef.current, kind);
   const serializeBlock = (index: number): string => serializeBlockMarkdown(editorRef.current, index);
@@ -163,7 +146,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
     const host = hostRef.current;
     if (!host) return;
     let disposed = false;
-    const editor = useInlineMarks(Editor.make().use(commonmark).use(gfm))
+    const editor = useBlockAlign(useInlineMarks(Editor.make().use(commonmark).use(gfm)))
       .use(remarkCjkFriendlyPlugin)
       .use(remarkCjkNodeGuardPlugin)
       .use(taskCheckboxPlugin)
@@ -277,92 +260,20 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useImperativeHandle(ref, () => ({
-    focus: () => editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus()),
-    focusStart: () => focusEditorStart(editorRef.current),
-    focusAtCoords: (x, y) => focusEditorAtCoords(editorRef.current, x, y),
-    getMarkdown: () => {
-      const editor = editorRef.current;
-      if (!editor) return initial;
-      return editor.action((ctx) => {
-        const state = ctx.get(editorStateCtx);
-        return normalizeCalloutMarkers(ctx.get(documentSerializerCtx)(state.doc, markdownSourceKey.getState(state)));
-      });
-    },
-    format: (kind) => markActions.onFormat(kind),
-    block: (kind) => runBlock(kind),
-    command: (kind) => {
-      runEditorCommand(kind);
-      editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());
-    },
-    setLink: (href) => {
-      setLinkCommand.run({ href });
-      editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());
-    },
-    removeLink: () => {
-      removeLinkCommand.run();
-      editorRef.current?.action((ctx) => ctx.get(editorViewCtx).focus());
-    },
-    getActiveLink: () => {
-      const editor = editorRef.current;
-      if (!editor) return '';
-      return editor.action((ctx) => {
-        const state = ctx.get(editorStateCtx);
-        const marks = state.selection.$from.marks();
-        const mark = marks.find((m) => m.type.name === 'link') ?? state.storedMarks?.find((m) => m.type.name === 'link');
-        const href = mark?.attrs.href;
-        return typeof href === 'string' ? href : '';
-      });
-    },
-    isInCodeBlock: () => {
-      const editor = editorRef.current;
-      if (!editor) return false;
-      return editor.action((ctx) => ctx.get(editorStateCtx).selection.$from.parent.type.name === 'code_block');
-    },
-    insertMarkdown: (markdown) => {
-      const editor = editorRef.current;
-      if (!editor || markdown.length === 0) return;
-      editor.action((ctx) => {
-        const view = ctx.get(editorViewCtx);
-        const parsed = ctx.get(parserCtx)(markdown);
-        const slice = new Slice(parsed.content, 0, 0);
-        view.dispatch(view.state.tr.replaceSelection(slice));
-        view.focus();
-        assistRef.current?.schedule();
-      });
-    },
-    insertPlainText: (text) => {
-      const editor = editorRef.current;
-      if (!editor || text.length === 0) return;
-      editor.action((ctx) => {
-        const view = ctx.get(editorViewCtx);
-        view.focus();
-        view.pasteText(text);
-        assistRef.current?.schedule();
-      });
-    },
-    closeSlash: () => {
-      slashMenu.close(true);
-      const hadStyleMenu = styleMenuOpenRef.current;
-      styleMenuCloseRef.current?.();
-      blockHandleRef.current?.close();
-      if (hadStyleMenu) focusView();
-    },
-    search: (query, opts) => {
-      const session = findRef.current!;
-      if (!editorRef.current) return session.search(null, query, opts);
-      const res = session.search(editorRef.current, query, opts);
-      assistRef.current?.schedule();
-      return res;
-    },
-    next: (direction) => {
-      const res = findRef.current!.next(editorRef.current, direction);
-      if (res.total > 0) assistRef.current?.schedule();
-      return res;
-    },
-    replaceCurrent: (replacement) => findRef.current!.replaceCurrent(editorRef.current, replacement),
-    replaceAll: (replacement) => findRef.current!.replaceAll(editorRef.current, replacement),
-  }));
+  useWysiwygHandle(ref, {
+    editorRef,
+    initial,
+    markActions,
+    alignActions,
+    runBlock,
+    slashMenu,
+    styleMenuCloseRef,
+    styleMenuOpenRef,
+    blockHandleRef,
+    findRef,
+    assistRef,
+    focusView,
+  });
   return (
     <div
       className="docs-wysiwyg"
@@ -390,6 +301,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
         marks={toolbar}
         onBlock={runTurnSelection}
         {...markActions}
+        {...alignActions}
         onLink={() => linkRef.current?.()}
         onAskAi={onAskSelection ? () => askSelectionFromView(editorRef.current?.action((c) => c.get(editorViewCtx)) ?? null, clearBar, onAskSelection) : undefined}
         onStyleMenuChange={styleOverlayRef.current}

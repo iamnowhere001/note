@@ -1,5 +1,5 @@
 /** 配色面板（M104-01 / ADR-0057）：字体颜色 / 背景颜色 / 我的配色 / 恢复默认，交互对齐飞书文档配色弹层。 */
-import type { KeyboardEventHandler, RefObject } from 'react';
+import type { CSSProperties, KeyboardEventHandler, RefObject } from 'react';
 import { DOCS_COPY } from '../../../design/docsCopy.ts';
 import {
   BG_COLOR_SWATCHES_LIGHT,
@@ -35,21 +35,33 @@ function SwatchButton({
   group,
   active,
   onPick,
+  letter = false,
 }: {
   swatch: ColorSwatch;
   group: string;
   active: boolean;
   onPick: (hex: string) => void;
+  /** 字体颜色用白底 A 字形（ADR-0063），背景颜色保持实心色块 */
+  letter?: boolean;
 }) {
+  const style = letter
+    ? ({ '--swatch-color': swatch.hex } as CSSProperties)
+    : { backgroundColor: swatch.hex };
   return (
     <button
       type="button"
-      className={`docs-color-swatch${active ? ' is-active' : ''}`}
-      style={{ backgroundColor: swatch.hex }}
+      className={`docs-color-swatch${letter ? ' is-letter' : ''}${active ? ' is-active' : ''}`}
+      style={style}
       aria-label={DOCS_COPY.docsColorSwatch(group, swatch.label)}
       aria-pressed={active}
       onClick={() => onPick(swatch.hex)}
-    />
+    >
+      {letter ? (
+        <span className="docs-color-letter" aria-hidden="true">
+          A
+        </span>
+      ) : null}
+    </button>
   );
 }
 
@@ -113,7 +125,7 @@ export function ColorPanel({
             aria-pressed={textColor === null}
             onClick={() => onPickText(null)}
           >
-            <span aria-hidden="true">A</span>
+            <span className="docs-color-letter" aria-hidden="true">A</span>
           </button>
           {TEXT_COLOR_SWATCHES.map((swatch) => (
             <SwatchButton
@@ -122,6 +134,7 @@ export function ColorPanel({
               group={DOCS_COPY.docsTextColor}
               active={textPresetActive(swatch.hex)}
               onPick={(hex) => onPickText(hex)}
+              letter
             />
           ))}
         </div>
@@ -183,6 +196,7 @@ export function ColorPanel({
                 group={DOCS_COPY.docsMyColors}
                 active={active}
                 onPick={() => onPickMyColor(entry)}
+                letter={entry.kind === 'text'}
               />
             );
           })}

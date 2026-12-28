@@ -74,6 +74,40 @@ export function IconInlineCode() {
   );
 }
 
+
+/** 对齐方式图标（ADR-0063）：左 / 居中 / 右 / 两端 */
+export function IconAlignLeft() {
+  return (
+    <Glyph>
+      <path d="M4 6h16M4 12h11M4 18h14" />
+    </Glyph>
+  );
+}
+
+export function IconAlignCenter() {
+  return (
+    <Glyph>
+      <path d="M4 6h16M6.5 12h11M5 18h14" />
+    </Glyph>
+  );
+}
+
+export function IconAlignRight() {
+  return (
+    <Glyph>
+      <path d="M4 6h16M9 12h11M6 18h14" />
+    </Glyph>
+  );
+}
+
+export function IconAlignJustify() {
+  return (
+    <Glyph>
+      <path d="M4 5h16M4 9.5h16M4 14.5h16M4 19h16" />
+    </Glyph>
+  );
+}
+
 export function IconBulletList() {
   return (
     <Glyph>

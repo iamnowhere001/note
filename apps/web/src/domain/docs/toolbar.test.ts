@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { resolveBlockAlign } from './blockAlign.ts';
 import {
   EMPTY_TOOLBAR_STATE,
   resolveToolbarBlock,
@@ -51,9 +52,19 @@ describe('编辑工具条激活态（P0-5 / M71-03）', () => {
     });
   });
 
+  it('块级对齐激活态：非默认对齐原样返回，其余回落左对齐（M151-01）', () => {
+    expect(resolveBlockAlign('center')).toBe('center');
+    expect(resolveBlockAlign('right')).toBe('right');
+    expect(resolveBlockAlign('justify')).toBe('justify');
+    expect(resolveBlockAlign(null)).toBe('left');
+    expect(resolveBlockAlign('left')).toBe('left');
+    expect(resolveBlockAlign('unknown')).toBe('left');
+  });
+
   it('同值比较用于避免无意义重渲染', () => {
     expect(sameToolbarState(EMPTY_TOOLBAR_STATE, { ...EMPTY_TOOLBAR_STATE })).toBe(true);
     expect(sameToolbarState(EMPTY_TOOLBAR_STATE, { ...EMPTY_TOOLBAR_STATE, block: 'h2' })).toBe(false);
+    expect(sameToolbarState(EMPTY_TOOLBAR_STATE, { ...EMPTY_TOOLBAR_STATE, align: 'center' })).toBe(false);
     expect(sameToolbarState(EMPTY_TOOLBAR_STATE, { ...EMPTY_TOOLBAR_STATE, bold: true })).toBe(false);
     expect(sameToolbarState(EMPTY_TOOLBAR_STATE, { ...EMPTY_TOOLBAR_STATE, strike: true })).toBe(false);
     expect(sameToolbarState(EMPTY_TOOLBAR_STATE, { ...EMPTY_TOOLBAR_STATE, underline: true })).toBe(false);
