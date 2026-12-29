@@ -79,6 +79,13 @@ export function isTestPath(path) {
   return TEST_FILE.test(path) || /^e2e\/(?!.*(?:config|fixtures?)\.[cm]?[jt]sx?$).*\.[cm]?[jt]sx?$/.test(path);
 }
 
+const FORMATTABLE = /\.[cm]?[jt]sx?$|\.(?:json|css|html|md|ya?ml)$/i;
+
+/** 暂存改动里可交给 Prettier 检查的文件（排除删除；忽略规则交给 Prettier 的 .prettierignore） */
+export function formattableFiles(files) {
+  return files.filter((f) => f.status !== 'D' && FORMATTABLE.test(f.path)).map((f) => f.path);
+}
+
 export function evaluateCommit({ message, files, headAdrs = [] }) {
   const errors = [];
   const header = parseHeader(message);

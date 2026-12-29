@@ -33,6 +33,7 @@
 | `pnpm close-card <卡ID>` | 收尾：任务卡尾注 + 索引状态 + CHANGELOG 用户语言条目（未勾验收会拒绝，`--force` 记偏差；`--dry-run` 预览） |
 | `pnpm metrics` / `pnpm hooks:install` | 自动生成度量日志（`--week` 生成近 7 天摘要）/ 启用 commit-msg 钩子 |
 | `pnpm screenshot [场景…]` | headless Chromium 截图到 `.screenshots/<run>/`（home/menu/search/settings/stats/tag，默认全部） |
+| `pnpm format:changed` | 只对本次改动文件跑 Prettier `--write`（不整仓格式化） |
 | `pnpm dev` / `pnpm dev:web` / `pnpm dev:worker` | 本地开发（写代码开 Vite `http://localhost:5173`，代理 `/api` → `127.0.0.1:8787`；8787 托管的是 `apps/web/dist` 构建产物） |
 
 ## 目录导航
@@ -55,6 +56,7 @@
 - **不把计算搬进 Worker**：搜索、标签、备份打包、清理编排只在客户端；服务端没有 FTS/`search_text`/`tags`/`note_tags`/`user_id`。
 - **不改历史迁移**；改表必须带迁移与测试；协议只增可选字段，破坏性变更升版本并让旧客户端得到 426。
 - **不加 `any`、`@ts-ignore`、`skip`/`only`**；不删/不改测试凑绿。
+- **格式棘轮**：新增文件与原本已符合 Prettier 的文件（commit-msg 钩子拦截），改动后必须 `prettier --check` 通过；存量未格式化文件不强制一次改完，可用 `pnpm format:changed` 只格式化本次改动。
 - **不新增运行时依赖**（先在 PR 写明 KB 与 CPU 影响）；lockfile 已锁定精确版本。
 - **依赖版本单一来源 + 包自包含**：多包共用的第三方依赖只在 `pnpm-workspace.yaml` 的 `catalog` 锁定精确版本，包内写 `catalog:`；每个包显式声明自己用到的 `devDependencies`（`typescript` / `vitest` / `@types/node`），不依赖根提升；`*.tsbuildinfo` 不入库。
 - **依赖方向**：`core ← db ← sync ← apps`；`core`/`sync` 禁止 import DOM、React、Hono、Tauri、Cloudflare SDK 或 `node:*`。`apps/web` 内部只允许「外层 → 内层」：`app/components/views/capture → hooks → store/api/domain/design`。

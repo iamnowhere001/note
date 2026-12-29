@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateCommit, extractCardIds, parseHeader, parseStagedChanges } from './git-hooks-lib.mjs';
+import { evaluateCommit, extractCardIds, formattableFiles, parseHeader, parseStagedChanges } from './git-hooks-lib.mjs';
 
 const file = (path, additions = 10, deletions = 0, status = 'M') => ({ path, status, additions, deletions });
 
@@ -180,4 +180,17 @@ test('fix 提交需带回归测试改动或写明「无需回归: 原因」', ()
   assert.equal(sBare.ok, false, 'S 快线 fix 同样要回归测试或说明');
   const sExplained = evaluateCommit({ message: 'fix(web): [S] 改错字\n\n无需回归: 仅文案', files: src });
   assert.equal(sExplained.ok, true);
+});
+
+test('formattableFiles 只保留存在且可格式化的改动文件', () => {
+  const files = [
+    { path: 'scripts/a.ts', status: 'M' },
+    { path: 'scripts/b.md', status: 'D' },
+    { path: 'scripts/c.json', status: 'A' },
+    { path: 'docs/x.md', status: 'M' },
+    { path: 'apps/desktop/src-tauri/src/a.rs', status: 'M' },
+    { path: 'e2e/a.spec.tsx', status: 'M' },
+    { path: 'apps/web/src/style.css', status: 'A' },
+  ];
+  assert.deepEqual(formattableFiles(files), ['scripts/a.ts', 'scripts/c.json', 'docs/x.md', 'e2e/a.spec.tsx', 'apps/web/src/style.css']);
 });

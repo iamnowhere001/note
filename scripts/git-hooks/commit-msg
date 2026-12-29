@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 /**
  * git commit-msg 钩子（通过 `pnpm hooks:install` 设置 core.hooksPath=scripts/git-hooks 启用）。
- * 校验：Conventional Commits、单卡、提交归因（feat/fix/perf/refactor 带卡号或 [S]）、A2 审批痕迹、禁入库路径、deploy/ 仅发版提交、ADR 先于实现。
+ * 校验：Conventional Commits、单卡、提交归因（feat/fix/perf/refactor 带卡号或 [S]，fix 带回归测试或无需回归说明）、
+ * A2 审批痕迹、禁入库路径、deploy/ 仅发版提交、ADR 先于实现、Prettier（新增 / 原干净文件改动必须已格式化，存量脏文件跳过）。
  * 规则见 docs/architecture/agent-governance-2027.md F1 / G2 与 agent-governance-review.md T0-4 / T1-3；确需跳过用 `git commit --no-verify` 并在提交说明里写原因。
  */
-import { readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
-import { evaluateCommit, parseStagedChanges } from '../git-hooks-lib.mjs';
+import { existsSync, readFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { resolve } from 'node:path';
+import { evaluateCommit, formattableFiles, parseStagedChanges } from '../git-hooks-lib.mjs';
 
 const msgFile = process.argv[2];
 if (!msgFile) process.exit(0);
@@ -39,9 +41,67 @@ try {
   headAdrs = [];
 }
 
-const result = evaluateCommit({ message, files: parseStagedChanges(numstat, nameStatus), headAdrs });
+const files = parseStagedChanges(numstat, nameStatus);
+
+/** Prettier 棘轮：只查暂存改动文件；新增文件、在 HEAD 原本干净的被改乱 → 拦截；原本就脏 → 跳过 */
+function checkFormatting() {
+  const candidates = formattableFiles(files);
+  if (candidates.length === 0) return { errors: [], legacy: [] };
+  let root = '';
+  try {
+    root = git(['rev-parse', '--show-toplevel']).trim();
+  } catch {
+    return { errors: [], legacy: [] };
+  }
+  const bin = resolve(root, 'node_modules/prettier/bin/prettier.cjs');
+  if (!existsSync(bin)) return { errors: [], legacy: [] };
+  const prettier = (args, opts = {}) =>
+    spawnSync(process.execPath, [bin, ...args], { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, ...opts });
+  const listed = prettier(['--list-different', '--ignore-unknown', ...candidates]);
+  if (listed.status !== 0 && !listed.stdout) return { errors: [], legacy: [] };
+  const dirty = listed.stdout
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const errors = [];
+  const legacy = [];
+  for (const path of dirty) {
+    const status = files.find((f) => f.path === path)?.status;
+    if (status === 'A') {
+      errors.push(`${path}：新增文件未按 Prettier 格式化（运行 pnpm format:changed）`);
+      continue;
+    }
+    let head = null;
+    try {
+      head = execFileSync('git', ['show', `HEAD:${path}`], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    } catch {
+      head = null;
+    }
+    if (head === null) {
+      errors.push(`${path}：未按 Prettier 格式化（运行 pnpm format:changed）`);
+      continue;
+    }
+    const formatted = prettier(['--stdin-filepath', path], { input: head });
+    if (formatted.status === 0 && formatted.stdout === head) {
+      errors.push(`${path}：本次改动后未按 Prettier 格式化（运行 pnpm format:changed）`);
+    } else {
+      legacy.push(path);
+    }
+  }
+  return { errors, legacy };
+}
+
+const result = evaluateCommit({ message, files, headAdrs });
 if (result.ok) {
-  process.stderr.write(`[commit-msg] OK：有效改动 ${result.stats.files} 文件 / ${result.stats.lines} 行\n`);
+  const fmt = checkFormatting();
+  if (fmt.errors.length > 0) {
+    process.stderr.write('\n[commit-msg] 提交被拦截（Prettier）：\n');
+    for (const err of fmt.errors) process.stderr.write(`  - ${err}\n`);
+    process.stderr.write('处理：运行 `pnpm format:changed` 后重新提交；确需跳过用 `git commit --no-verify` 并说明理由。\n\n');
+    process.exit(1);
+  }
+  const note = fmt.legacy.length > 0 ? `；存量未格式化跳过 ${fmt.legacy.length} 个` : '';
+  process.stderr.write(`[commit-msg] OK：有效改动 ${result.stats.files} 文件 / ${result.stats.lines} 行${note}\n`);
   process.exit(0);
 }
 process.stderr.write('\n[commit-msg] 提交被拦截：\n');

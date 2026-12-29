@@ -71,7 +71,8 @@
 | `pnpm close-card --clear-deviation <卡ID> --note "<处理说明>"` | 清零偏差账本里某张卡的未清零偏差（补齐证据或转已知缺口卡后执行；缺 `--note` 拒绝） |
 | `pnpm docs:budget` | 活文档预算体检：总量 / 预算占比、最大 10 篇、90 天未改文档、缺「最近复核」与超过 6 个月未复核清单（口径同 `verify:docs-facts`，不含任务卡 / ADR / 归档）；≥ 90% 禁止上调，只能归档 / 合并 / 删减 |
 | `pnpm metrics` / `pnpm metrics --week` | 按需从 git、任务卡与偏差账本生成本地度量报告 `.metrics/agent-log.md`（改动规模 / 单卡提交 / 验收勾选 / 7 天内 fix 引用 / S 快线段 / 大卡清单 / 逃逸清单（是否带回归测试）/ 偏差账本）/ 近 7 天周报 `.metrics/week.md`（提交 / 卡 / S 档 / 返工 / 大提交 / 无卡提交 / 文档预算 + 三问）；已 gitignore，不入库 |
-| `pnpm hooks:install` | 启用仓库自带 git 钩子（`core.hooksPath=scripts/git-hooks`）：commit-msg 校验单卡、提交归因（卡号或 `[S]`）、`fix` 带回归测试或 `无需回归:` 说明、`A2-approved:` 痕迹（`scripts/verify/*`、`docs/spec/*`）、禁入库路径、deploy 仅发版、ADR 先于实现（不限制文件数 / 行数） |
+| `pnpm hooks:install` | 启用仓库自带 git 钩子（`core.hooksPath=scripts/git-hooks`）：commit-msg 校验单卡、提交归因（卡号或 `[S]`）、`fix` 带回归测试或 `无需回归:` 说明、`A2-approved:` 痕迹（`scripts/verify/*`、`docs/spec/*`）、禁入库路径、deploy 仅发版、ADR 先于实现、Prettier（暂存改动文件棘轮：新增 / 原干净文件被改乱拦截，存量脏文件跳过） |
+| `pnpm format:changed` | 只对本次改动的文件（对比 HEAD + 未跟踪）跑 Prettier `--write`；不整仓格式化 |
 | `pnpm lint` / `pnpm format` | oxlint（correctness，已并入 `check`）/ Prettier 格式化（配置见 `.prettierrc.json`，全量格式化待 T1） |
 | `pnpm release <版本>` | 一条命令发版（阶段与选项见 `docs/release.md`）；`pnpm release:dry <版本>` 等价于加 `--dry-run` |
 

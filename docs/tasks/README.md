@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M164-01](archive/M164-01-prettier-changed.md) | Prettier 改动文件检查：钩子查暂存改动文件（新增 / 原干净文件被改乱时拦截，存量脏文件跳过）；`pnpm format:changed` | 已完成 |
 | [M163-01](archive/M163-01-doc-review-archive.md) | 文档复核标记：活文档内联 `最近复核：YYYY-MM`；`docs/design/official-site.md` 归档改链；`docs:budget` 列缺复核 / 超 6 个月未复核 | 已完成 |
 | [M162-01](archive/M162-01-escape-loop.md) | 逃逸闭环：`fix` 提交需带回归测试或 `无需回归:` 说明；`metrics` 输出逃逸清单（是否带回归测试）；卡模板加逃逸闭环 | 已完成 |
 | [M161-01](archive/M161-01-big-card-note.md) | 大卡说明：模板增「规模说明」，预估 > 25 文件或 > 1500 行缺三段时 `close-card` 拒绝；`metrics` 输出大卡清单 | 已完成 |
