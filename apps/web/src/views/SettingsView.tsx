@@ -132,7 +132,7 @@ export function SettingsView({
           <header className="settings-pane-head">
             <div className="min-w-0">
               <h1 id="settings-pane-title" className="settings-pane-title">{meta.label}</h1>
-              <p className="settings-pane-sub">{meta.sub}</p>
+              {meta.sub && <p className="settings-pane-sub">{meta.sub}</p>}
             </div>
             <button
               type="button"

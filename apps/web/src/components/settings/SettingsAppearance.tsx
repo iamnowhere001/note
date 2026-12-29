@@ -1,4 +1,4 @@
-/** 设置 · 通用：外观与阅读字体（行式下拉 + 实时预览；字体偏好只影响笔记正文） */
+/** 设置 · 通用：外观与阅读字体（行式下拉；字体偏好只影响笔记正文） */
 import { useEffect, useState } from 'react';
 import { COPY, fontSizeOption } from '../../design/copy.ts';
 import { isWebPlatform, type SettingsPlatform } from '../../design/platformCopy.ts';
@@ -111,10 +111,6 @@ export function SettingsAppearance({ theme, onTheme, font, onFont, platform }: P
         </SelectField>
       </SettingsRow>
 
-      <div className="font-preview" aria-live="polite">
-        <span className="font-preview-label">{COPY.fontPreviewLabel}</span>
-        <p className="font-preview-text">{COPY.fontPreviewText}</p>
-      </div>
     </SettingsGroup>
     {installable && web && (
       <SettingsGroup label={COPY.pwaInstallGroup} footnote={COPY.pwaInstallHint}>

@@ -52,6 +52,21 @@ describe('标签解析', () => {
     expect(parseTags('#工作（a（b）） 后面').map((t) => t.name)).toEqual(['工作（a（b））']);
   });
 
+  it('圆括号内含书名号 / 尖括号时整段算标签的一部分', () => {
+    const name = '得到/课程/万维钢·高手修炼手册（《精英日课6》福利专享）';
+    expect(parseTags(`#${name}\n正文`)).toMatchObject([{ name, start: 0, end: 1 + [...name].length }]);
+    expect(parseTags('#读书《认知》 与 #资料〈摘录〉').map((t) => t.name)).toEqual([
+      '读书《认知》',
+      '资料〈摘录〉',
+    ]);
+  });
+
+  it('书名号未闭合或括号交叉时结束标签', () => {
+    expect(parseTags('#工作（《精英日课6》福利专享 后面').map((t) => t.name)).toEqual(['工作']);
+    expect(parseTags('#工作（《精英日课6）福利专享》').map((t) => t.name)).toEqual(['工作']);
+    expect(parseTags('#读书《认知 后面').map((t) => t.name)).toEqual(['读书']);
+  });
+
   it('重复标签按 NFKC + 小写去重，保留首次写法', () => {
     const content = '#Work 一段 #work #Ｗｏｒｋ';
     const uniq = uniqueTags(content);
@@ -82,8 +97,10 @@ describe('标签边界与合法名（补全/重命名共用）', () => {
     expect(isValidTagName('标签：')).toBe(false);
     expect(isValidTagName('带 空格')).toBe(false);
     expect(isValidTagName('年度日更（第6季）')).toBe(true);
+    expect(isValidTagName('年度日更（《精英日课6》福利专享）')).toBe(true);
     expect(isValidTagName('年度日更（第6季')).toBe(false);
     expect(isValidTagName('年度日更第6季）')).toBe(false);
+    expect(isValidTagName('年度日更（《第6季）')).toBe(false);
     expect(isValidTagName('#带井号')).toBe(false);
     expect(isValidTagName('')).toBe(false);
     expect(isValidTagName('12345678901234567890123456789012')).toBe(true);

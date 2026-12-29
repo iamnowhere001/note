@@ -190,7 +190,6 @@ const REQUIRED_KEYS = [
   'fontFamilyLabel',
   'fontSizeLabel',
   'fontLeadingLabel',
-  'fontPreviewText',
   'fontHint',
   'themeLabel',
   'reviewReminderLabel',

@@ -1,7 +1,8 @@
 /**
  * 标签解析：纯函数，无 IO。
  * 规则（v3.0 §3.3）：`#` 位于开头或空白/开括号/标点之后；主体为字母、数字、组合标记、符号与不用于断句的标点
- * （如 `%`、`·`、`：`、`.`），成对的全角括号 `（…）` 也属于主体（如 `#课程（年度日更）`，未闭合或落单的括号结束标签）；
+ * （如 `%`、`·`、`：`、`.`），成对的全角括号 `（…）`、`《…》`、`〈…〉` 也属于主体
+ * （如 `#课程（年度日更）`、`#课程（《精英日课6》福利专享）`，未闭合、落单或交叉的括号结束标签）；
  * 遇到空白、ASCII 括号、引号或句读标点结束；最多 4 层、32 字（按码点）；
  * URL 片段不算标签；重复标签按 nameKey 去重（NFKC + 小写）。
  */
@@ -22,10 +23,11 @@ export interface TagRef {
 const MAX_LEVELS = 4;
 const MAX_CHARS = 32;
 
-/** 标签主体中不允许出现的字符：空白、控制字符、`#`、括号、引号与句读标点（其余符号如 `%` `·` `：` 均可留在标签内；全角括号由 scanTagBody 按成对规则单独处理） */
-const TAG_STOP = /[\s\p{Cc}#()[\]{}<>（）【】｛｝「」『』《》〈〉"'“”‘’＂＇,，。；;！!？?、…—]/u;
-const PAREN_OPEN = '（';
-const PAREN_CLOSE = '）';
+/** 标签主体中不允许出现的字符：空白、控制字符、`#`、括号、引号与句读标点（其余符号如 `%` `·` `：` 均可留在标签内；成对全角括号由 scanTagBody 按配对规则单独处理） */
+const TAG_STOP = /[\s\p{Cc}#()[\]{}<>（）【】｛｝「」『』"'“”‘’＂＇,，。；;！!？?、…—]/u;
+/** 可作为标签主体一部分的成对括号：须严格嵌套闭合，未闭合 / 落单 / 交叉则结束标签 */
+const PAIR_OPEN: Record<string, string> = { '（': '）', '《': '》', '〈': '〉' };
+const PAIR_CLOSE = new Map<string, string>(Object.entries(PAIR_OPEN).map(([open, close]) => [close, open]));
 /** 标签末尾会被去掉的分隔符（不构成层/装饰） */
 const TRIM_TAIL = /[/\-.:：·・]+$/u;
 /** 匹配 token 末尾出现的完整 URL（允许 URL 前紧跟中文等非 scheme 字符，如“看https://x.com/#a”） */
@@ -47,7 +49,7 @@ export function isTagBoundary(prevChar: string): boolean {
   return prevChar === '' || ALLOWED_BEFORE.test(prevChar);
 }
 
-/** 标签名（不含 `#`）是否合法：1–4 层、每层非空、≤ 32 码点、只含允许字符（全角括号须成对闭合） */
+/** 标签名（不含 `#`）是否合法：1–4 层、每层非空、≤ 32 码点、只含允许字符（成对括号须严格嵌套闭合） */
 export function isValidTagName(name: string): boolean {
   if (name.length === 0 || TRIM_TAIL.test(name)) return false;
   const levels = name.split('/');
@@ -58,41 +60,40 @@ export function isValidTagName(name: string): boolean {
 }
 
 function hasValidTagChars(name: string): boolean {
-  let depth = 0;
+  const stack: string[] = [];
   for (const ch of name) {
-    if (ch === PAREN_OPEN) depth += 1;
-    else if (ch === PAREN_CLOSE) {
-      if (depth === 0) return false;
-      depth -= 1;
+    if (PAIR_OPEN[ch]) stack.push(ch);
+    else if (PAIR_CLOSE.has(ch)) {
+      if (stack.pop() !== PAIR_CLOSE.get(ch)) return false;
     } else if (!isTagChar(ch)) return false;
   }
-  return depth === 0;
+  return stack.length === 0;
 }
 
-/** 从 start 开始扫描标签主体，返回结束下标；全角括号须成对，未闭合的 `（` 及其后内容不计入标签 */
+/** 从 start 开始扫描标签主体，返回结束下标；成对括号须严格嵌套，未闭合 / 落单 / 交叉的括号及其后内容不计入标签 */
 function scanTagBody(content: string, start: number): number {
   let j = start;
-  let depth = 0;
+  const stack: string[] = [];
   let openAt = -1;
   while (j < content.length) {
     const ch = descent(content, j);
-    if (ch === PAREN_OPEN) {
-      if (depth === 0) openAt = j;
-      depth += 1;
+    if (PAIR_OPEN[ch]) {
+      if (stack.length === 0) openAt = j;
+      stack.push(ch);
       j += ch.length;
       continue;
     }
-    if (ch === PAREN_CLOSE) {
-      if (depth === 0) break;
-      depth -= 1;
-      if (depth === 0) openAt = -1;
+    if (PAIR_CLOSE.has(ch)) {
+      if (stack.length === 0 || stack[stack.length - 1] !== PAIR_CLOSE.get(ch)) break;
+      stack.pop();
+      if (stack.length === 0) openAt = -1;
       j += ch.length;
       continue;
     }
     if (!isTagChar(ch)) break;
     j += ch.length;
   }
-  return depth > 0 && openAt >= 0 ? openAt : j;
+  return stack.length > 0 && openAt >= 0 ? openAt : j;
 }
 
 function codePointLength(s: string): number {

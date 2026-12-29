@@ -26,7 +26,7 @@ import {
 
 export interface SectionMeta {
   label: string;
-  sub: string;
+  sub?: string;
   icon: typeof IconSliders;
 }
 
@@ -39,8 +39,8 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   transfer: { label: COPY.settingsSecTransfer, sub: COPY.settingsSecTransferSub, icon: IconArchive },
   dedupe: { label: DEDUPE_COPY.settingsSecDedupe, sub: DEDUPE_COPY.settingsSecDedupeSub, icon: IconCopy },
   storage: { label: COPY.settingsSecStorage, sub: COPY.settingsSecStorageSub, icon: IconDatabase },
-  changelog: { label: COPY.settingsSecChangelog, sub: COPY.settingsSecChangelogSub, icon: IconHistory },
-  about: { label: COPY.settingsSecAbout, sub: COPY.settingsSecAboutSub, icon: IconInfo },
+  changelog: { label: COPY.settingsSecChangelog, icon: IconHistory },
+  about: { label: COPY.settingsSecAbout, icon: IconInfo },
 };
 
 export type RailStatus = 'local' | 'cloud' | 'desktop';
