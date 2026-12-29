@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M170-01](archive/M170-01-cost-ledger.md) | 任务卡成本自报台账（E3）：卡头「成本自报：轮次 / 返工 / 模型」软提示；`pnpm metrics` 成本台账 + 最贵 3 类卡；AGENTS 模型分层 | 已完成 |
 | [M169-01](archive/M169-01-ui-audit.md) | UI 体验机检骨架（Q2）：`pnpm ui:audit <路由…>` 两视口输出 axe serious/critical、横向溢出（错误）与命中区 / reduced-motion（提示）；`ui-checklist.md` / `commands.md` / `AGENTS.md` 接入 | 已完成 |
 | [M168-01](archive/M168-01-design-long-docs.md) | design 长文瘦身：知识库 / 大模型批注设计文档的历史落地计划、开放问题与对照表移入 `docs/archive/*-history.md`，两篇均 ≤ 450 行 | 已完成 |
 | [M167-01](archive/M167-01-copy-feature-split.md) | copy 文案按 feature 重组：review/weekly 键抽到 `reviewCopy.ts`，搜索/标签模板抽到 `searchCopy.ts`，`copy.ts` 汇入再导出 | 已完成 |
@@ -356,6 +357,7 @@
 ```markdown
 # M?-?? · <一句话标题>
 档位：M / L
+成本自报：轮次 <总轮次> / 返工 <返工轮次> / 模型 <强|中|便宜>
 何时读我：实现/评审此卡时。上游：<设计文档章节>；依赖：<前置卡>。
 
 ## 目标

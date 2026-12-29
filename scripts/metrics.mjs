@@ -11,6 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hasBigCardNote, parseChecklist } from './close-card-lib.mjs';
+import { parseCostLine } from './cost-ledger-lib.mjs';
 import { normalizeLedger } from './deviation-ledger-lib.mjs';
 import { parseHeader } from './git-hooks-lib.mjs';
 import { buildCardRows, renderMarkdown, renderWeeklyMarkdown, summarize } from './metrics-lib.mjs';
@@ -77,6 +78,7 @@ function readCards() {
       checked,
       unchecked: unchecked.length,
       bigNote: hasBigCardNote(src),
+      cost: parseCostLine(src),
     });
   }
   return cards;
@@ -122,7 +124,9 @@ if (week) {
   const outPath = join(root, '.metrics', 'week.md');
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, out);
-  console.log(`METRICS_OK（周报）：最近 7 天摘要（截至 ${today}）写入 .metrics/week.md（不入库；活文档 ${docBudget.lines}/${docBudget.budget} 行）。`);
+  console.log(
+    `METRICS_OK（周报）：最近 7 天摘要（截至 ${today}）写入 .metrics/week.md（不入库；活文档 ${docBudget.lines}/${docBudget.budget} 行）。`,
+  );
 } else {
   const summary = summarize(commits, rows);
   const latestDate = commits.at(-1)?.date ?? '—';

@@ -13,6 +13,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { hasCostLine } from './cost-ledger-lib.mjs';
 import {
   appendCardTail,
   evaluateGate,
@@ -26,7 +27,14 @@ import {
   validateChangelogLine,
   validateTierArtifacts,
 } from './close-card-lib.mjs';
-import { addDeviation, clearDeviation, emptyLedger, evaluateDeviationBlock, normalizeLedger, pendingDeviations } from './deviation-ledger-lib.mjs';
+import {
+  addDeviation,
+  clearDeviation,
+  emptyLedger,
+  evaluateDeviationBlock,
+  normalizeLedger,
+  pendingDeviations,
+} from './deviation-ledger-lib.mjs';
 
 const localDate = (d = new Date()) => {
   const pad = (n) => String(n).padStart(2, '0');
@@ -85,13 +93,16 @@ if (clearCard !== null) {
 }
 
 if (!id) {
-  console.error('用法：pnpm close-card <卡ID> --summary "<卡尾注，≤ 3 行>" --changelog "<用户可感知一句话>" [--force] [--no-changelog] [--dry-run]');
+  console.error(
+    '用法：pnpm close-card <卡ID> --summary "<卡尾注，≤ 3 行>" --changelog "<用户可感知一句话>" [--force] [--no-changelog] [--dry-run]',
+  );
   console.error('清零偏差：pnpm close-card --clear-deviation <卡ID> --note "<处理说明>"');
   process.exit(1);
 }
 const tasksDir = join(root, 'docs', 'tasks');
 const archiveDir = join(tasksDir, 'archive');
-const findCard = (dir) => (existsSync(dir) ? readdirSync(dir).find((f) => f.toLowerCase().startsWith(`${id.toLowerCase()}-`)) : undefined);
+const findCard = (dir) =>
+  existsSync(dir) ? readdirSync(dir).find((f) => f.toLowerCase().startsWith(`${id.toLowerCase()}-`)) : undefined;
 const fileName = findCard(tasksDir) ?? findCard(archiveDir);
 if (!fileName) {
   console.error(`找不到任务卡：docs/tasks/${id}-*.md（含 archive/）`);
@@ -107,7 +118,9 @@ const title = titleMatch ? titleMatch[1].trim() : fileName.replace(/\.md$/, '');
 const tierIssue = validateTierArtifacts(cardSrc);
 if (tierIssue && !force) {
   console.error(`CLOSE_CARD_BLOCKED：${tierIssue}`);
-  console.error('处理：补齐后重跑；确需跳过用 --force（卡尾记偏差）；流程见 docs/architecture/task-execution-flow.md。');
+  console.error(
+    '处理：补齐后重跑；确需跳过用 --force（卡尾记偏差）；流程见 docs/architecture/task-execution-flow.md。',
+  );
   process.exit(1);
 }
 
@@ -124,7 +137,9 @@ const { checked, unchecked } = parseChecklist(cardSrc);
 if (unchecked.length > 0 && !force) {
   console.error(`CLOSE_CARD_BLOCKED：任务卡还有 ${unchecked.length} 项验收未勾选（已勾 ${checked} 项）：`);
   for (const item of unchecked) console.error(`  - [ ] ${item}`);
-  console.error('处理：逐项勾选后重跑；确需带未勾项收尾用 --force（卡尾会记偏差，索引标「已完成（验收未勾 N 项）」）。');
+  console.error(
+    '处理：逐项勾选后重跑；确需带未勾项收尾用 --force（卡尾会记偏差，索引标「已完成（验收未勾 N 项）」）。',
+  );
   process.exit(1);
 }
 
@@ -132,9 +147,14 @@ if (unchecked.length > 0 && !force) {
 const ledger = readLedger();
 const devBlock = evaluateDeviationBlock(ledger);
 if (devBlock.blocked) {
-  console.error(`CLOSE_CARD_BLOCKED：偏差账本还有 ${devBlock.pending.length} 项未清零（${devBlock.pending.map((p) => p.card).join('、')}）：`);
-  for (const p of devBlock.pending) console.error(`  - ${p.card}（${p.date}，${p.kind}）：${p.items.join('；') || '—'}`);
-  console.error('处理：补齐验收 / 转成「已知缺口」卡后，用 `pnpm close-card --clear-deviation <卡ID> --note "<处理说明>"` 清零，再收尾本卡。');
+  console.error(
+    `CLOSE_CARD_BLOCKED：偏差账本还有 ${devBlock.pending.length} 项未清零（${devBlock.pending.map((p) => p.card).join('、')}）：`,
+  );
+  for (const p of devBlock.pending)
+    console.error(`  - ${p.card}（${p.date}，${p.kind}）：${p.items.join('；') || '—'}`);
+  console.error(
+    '处理：补齐验收 / 转成「已知缺口」卡后，用 `pnpm close-card --clear-deviation <卡ID> --note "<处理说明>"` 清零，再收尾本卡。',
+  );
   process.exit(1);
 }
 
@@ -154,17 +174,25 @@ try {
 }
 const gateCheck = evaluateGate({ tier, gate, head });
 if (gateCheck.warning) process.stderr.write(`GATE_WARN：${gateCheck.warning}\n`);
+const costHint = hasCostLine(cardSrc)
+  ? ''
+  : 'COST_HINT：卡头缺「成本自报：轮次 N / 返工 N / 模型 强|中|便宜」（E3 软提示，不拦截；补上后 metrics 才能统计哪类卡最贵）\n';
+if (costHint) process.stderr.write(costHint);
 
 // 2) CHANGELOG 条目校验（用户语言）
 let changelogLine = '';
 if (!noChangelog) {
   if (changelogArg === null) {
-    console.error('CLOSE_CARD_BLOCKED：缺少 --changelog "<用户可感知的一句话>"（≤ 2 行）；不写 CHANGELOG 请显式加 --no-changelog。');
+    console.error(
+      'CLOSE_CARD_BLOCKED：缺少 --changelog "<用户可感知的一句话>"（≤ 2 行）；不写 CHANGELOG 请显式加 --no-changelog。',
+    );
     process.exit(1);
   }
   const invalid = validateChangelogLine(changelogArg);
   if (invalid) {
-    console.error(`CLOSE_CARD_BLOCKED：${invalid}\n示例：--changelog "设置里可以按标签导出 Markdown，导出前可预览范围。"`);
+    console.error(
+      `CLOSE_CARD_BLOCKED：${invalid}\n示例：--changelog "设置里可以按标签导出 Markdown，导出前可预览范围。"`,
+    );
     process.exit(1);
   }
   changelogLine = changelogArg.trim();
@@ -187,7 +215,15 @@ const changelogResult = noChangelog
   : upsertChangelog(changelogSrc, { id, title, line: changelogLine });
 
 // 1.8) 偏差记账（G3）：--force 收尾（未勾验收 / 缺 L 产物）自动记入本地账本
-const forceKind = force ? (unchecked.length > 0 ? 'unchecked' : tierIssue ? 'tier' : bigIssue ? 'bigcard' : null) : null;
+const forceKind = force
+  ? unchecked.length > 0
+    ? 'unchecked'
+    : tierIssue
+      ? 'tier'
+      : bigIssue
+        ? 'bigcard'
+        : null
+  : null;
 let nextLedger = ledger;
 let ledgerNote = '无新增偏差';
 if (forceKind) {
@@ -198,7 +234,9 @@ if (forceKind) {
     items: forceKind === 'unchecked' ? unchecked : [forceKind === 'tier' ? (tierIssue ?? '') : (bigIssue ?? '')],
   });
   nextLedger = added.ledger;
-  ledgerNote = added.added ? `已记入偏差账本（${forceKind}，未清零 ${pendingDeviations(nextLedger).length} 项）` : '偏差账本已有本卡记录';
+  ledgerNote = added.added
+    ? `已记入偏差账本（${forceKind}，未清零 ${pendingDeviations(nextLedger).length} 项）`
+    : '偏差账本已有本卡记录';
 }
 
 const finalStatus = indexResult.status ?? '';
@@ -209,8 +247,16 @@ if (dryRun) {
   console.log(`  索引：${indexResult.note}`);
   console.log(`  偏差账本：${ledgerNote}`);
   console.log(`  CHANGELOG：${changelogResult.note}`);
-  if (finalStatus.startsWith('已完成')) console.log(`  归档：${archivedAlready ? '已在 archive/' : `将移入 docs/tasks/archive/${fileName}`}`);
-  if (summary) console.log(`  尾注内容：\n${summary.trim().split('\n').map((l) => `    ${l}`).join('\n')}`);
+  if (finalStatus.startsWith('已完成'))
+    console.log(`  归档：${archivedAlready ? '已在 archive/' : `将移入 docs/tasks/archive/${fileName}`}`);
+  if (summary)
+    console.log(
+      `  尾注内容：\n${summary
+        .trim()
+        .split('\n')
+        .map((l) => `    ${l}`)
+        .join('\n')}`,
+    );
   if (changelogLine) console.log(`  CHANGELOG 条目：${changelogLine.replace(/\n/g, '；')}`);
   process.exit(0);
 }
@@ -228,7 +274,8 @@ if (finalStatus.startsWith('已完成') && !archivedAlready) {
 } else if (archivedAlready) {
   archiveNote = '已在 archive/';
 }
-if (cardResult.changed || archiveNote.startsWith('已移入')) writeFileSync(join(archiveNote.startsWith('已移入') ? archiveDir : cardPath, fileName), finalCard);
+if (cardResult.changed || archiveNote.startsWith('已移入'))
+  writeFileSync(join(archiveNote.startsWith('已移入') ? archiveDir : cardPath, fileName), finalCard);
 if (finalIndex !== indexSrc) writeFileSync(indexPath, finalIndex);
 if (changelogResult.content !== changelogSrc) writeFileSync(changelogPath, changelogResult.content);
 if (nextLedger !== ledger) writeLedger(nextLedger);
