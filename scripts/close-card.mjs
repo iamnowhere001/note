@@ -7,6 +7,8 @@
  *   - CHANGELOG 只写用户可感知的一句话（≤ 2 行，校验见 close-card-lib.validateChangelogLine）；
  *     工程细节（验证/偏差/文件路径）只进任务卡尾注。不写 CHANGELOG 时显式传 --no-changelog。
  *   - 幂等：重复运行不会重复追加；只动 Unreleased 段，不整读/整写 CHANGELOG 其它部分。
+ *   - 偏差账本（治理方案 G3）：--force 收尾（未勾验收 / 缺 L 产物）自动记入本地 .metrics/deviations.json；
+ *     未清零 ≥ 2 项时拒绝下一张卡收尾。清零：pnpm close-card --clear-deviation <卡ID> --note "<处理说明>"。
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
@@ -23,6 +25,12 @@ import {
   validateChangelogLine,
   validateTierArtifacts,
 } from './close-card-lib.mjs';
+import { addDeviation, clearDeviation, emptyLedger, evaluateDeviationBlock, normalizeLedger, pendingDeviations } from './deviation-ledger-lib.mjs';
+
+const localDate = (d = new Date()) => {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
 
 const argv = process.argv.slice(2);
 const dryRun = argv.includes('--dry-run');
@@ -34,14 +42,52 @@ const valueOf = (name) => {
 };
 const summary = valueOf('--summary') ?? '';
 const changelogArg = valueOf('--changelog');
-const id = argv.find((a, i) => !a.startsWith('--') && argv[i - 1] !== '--summary' && argv[i - 1] !== '--changelog');
+const clearCard = valueOf('--clear-deviation');
+const clearNote = valueOf('--note');
+const VALUE_FLAGS = new Set(['--summary', '--changelog', '--clear-deviation', '--note']);
+const id = argv.find((a, i) => !a.startsWith('--') && !VALUE_FLAGS.has(argv[i - 1]));
+
+const root = process.cwd();
+const ledgerPath = join(root, '.metrics', 'deviations.json');
+const readLedger = () => {
+  if (!existsSync(ledgerPath)) return emptyLedger();
+  try {
+    return normalizeLedger(JSON.parse(readFileSync(ledgerPath, 'utf8')));
+  } catch {
+    return emptyLedger();
+  }
+};
+const writeLedger = (ledger) => {
+  mkdirSync(join(root, '.metrics'), { recursive: true });
+  writeFileSync(ledgerPath, `${JSON.stringify(ledger, null, 2)}\n`);
+};
+
+// 偏差清零模式：pnpm close-card --clear-deviation <卡ID> --note "<处理说明>"
+if (clearCard !== null) {
+  const note = (clearNote ?? '').trim();
+  if (!note) {
+    console.error('CLOSE_CARD_BLOCKED：清零偏差必须带 --note "<处理说明：补齐证据 / 转已知缺口卡 Mxxx>"');
+    process.exit(1);
+  }
+  const cleared = clearDeviation(readLedger(), clearCard, { note, date: localDate() });
+  if (!cleared.changed) {
+    console.log(`偏差账本：${clearCard} 无未清零条目（无变化）`);
+    process.exit(0);
+  }
+  if (dryRun) {
+    console.log(`[dry-run] 偏差账本：将清零 ${clearCard}（${note}）`);
+    process.exit(0);
+  }
+  writeLedger(cleared.ledger);
+  console.log(`DEVIATION_CLEARED ${clearCard}：${note}（剩余未清零 ${pendingDeviations(cleared.ledger).length} 项）`);
+  process.exit(0);
+}
 
 if (!id) {
   console.error('用法：pnpm close-card <卡ID> --summary "<卡尾注，≤ 3 行>" --changelog "<用户可感知一句话>" [--force] [--no-changelog] [--dry-run]');
+  console.error('清零偏差：pnpm close-card --clear-deviation <卡ID> --note "<处理说明>"');
   process.exit(1);
 }
-
-const root = process.cwd();
 const tasksDir = join(root, 'docs', 'tasks');
 const archiveDir = join(tasksDir, 'archive');
 const findCard = (dir) => (existsSync(dir) ? readdirSync(dir).find((f) => f.toLowerCase().startsWith(`${id.toLowerCase()}-`)) : undefined);
@@ -70,6 +116,16 @@ if (unchecked.length > 0 && !force) {
   console.error(`CLOSE_CARD_BLOCKED：任务卡还有 ${unchecked.length} 项验收未勾选（已勾 ${checked} 项）：`);
   for (const item of unchecked) console.error(`  - [ ] ${item}`);
   console.error('处理：逐项勾选后重跑；确需带未勾项收尾用 --force（卡尾会记偏差，索引标「已完成（验收未勾 N 项）」）。');
+  process.exit(1);
+}
+
+// 1.2) 偏差账本门（G3）：未清零偏差 ≥ 2（连续 2 卡未勾）时拒绝下一张卡收尾，先清零再收尾
+const ledger = readLedger();
+const devBlock = evaluateDeviationBlock(ledger);
+if (devBlock.blocked) {
+  console.error(`CLOSE_CARD_BLOCKED：偏差账本还有 ${devBlock.pending.length} 项未清零（${devBlock.pending.map((p) => p.card).join('、')}）：`);
+  for (const p of devBlock.pending) console.error(`  - ${p.card}（${p.date}，${p.kind}）：${p.items.join('；') || '—'}`);
+  console.error('处理：补齐验收 / 转成「已知缺口」卡后，用 `pnpm close-card --clear-deviation <卡ID> --note "<处理说明>"` 清零，再收尾本卡。');
   process.exit(1);
 }
 
@@ -121,12 +177,28 @@ const changelogResult = noChangelog
   ? { content: changelogSrc, note: '跳过（--no-changelog）' }
   : upsertChangelog(changelogSrc, { id, title, line: changelogLine });
 
+// 1.8) 偏差记账（G3）：--force 收尾（未勾验收 / 缺 L 产物）自动记入本地账本
+const forceKind = force ? (unchecked.length > 0 ? 'unchecked' : tierIssue ? 'tier' : null) : null;
+let nextLedger = ledger;
+let ledgerNote = '无新增偏差';
+if (forceKind) {
+  const added = addDeviation(ledger, {
+    card: id,
+    date: localDate(),
+    kind: forceKind,
+    items: forceKind === 'unchecked' ? unchecked : [tierIssue ?? ''],
+  });
+  nextLedger = added.ledger;
+  ledgerNote = added.added ? `已记入偏差账本（${forceKind}，未清零 ${pendingDeviations(nextLedger).length} 项）` : '偏差账本已有本卡记录';
+}
+
 const finalStatus = indexResult.status ?? '';
 if (dryRun) {
   console.log(`[dry-run] ${id} ${title}（验收：已勾 ${checked} / 未勾 ${unchecked.length}）`);
   console.log(`  证据门（软）：${gateCheck.status}${gateCheck.warning ? ` — ${gateCheck.warning}` : ''}`);
   console.log(`  任务卡：${cardResult.changed ? '将追加尾注' : '无变化'}（${fileName}）`);
   console.log(`  索引：${indexResult.note}`);
+  console.log(`  偏差账本：${ledgerNote}`);
   console.log(`  CHANGELOG：${changelogResult.note}`);
   if (finalStatus.startsWith('已完成')) console.log(`  归档：${archivedAlready ? '已在 archive/' : `将移入 docs/tasks/archive/${fileName}`}`);
   if (summary) console.log(`  尾注内容：\n${summary.trim().split('\n').map((l) => `    ${l}`).join('\n')}`);
@@ -150,7 +222,8 @@ if (finalStatus.startsWith('已完成') && !archivedAlready) {
 if (cardResult.changed || archiveNote.startsWith('已移入')) writeFileSync(join(archiveNote.startsWith('已移入') ? archiveDir : cardPath, fileName), finalCard);
 if (finalIndex !== indexSrc) writeFileSync(indexPath, finalIndex);
 if (changelogResult.content !== changelogSrc) writeFileSync(changelogPath, changelogResult.content);
+if (nextLedger !== ledger) writeLedger(nextLedger);
 
 console.log(
-  `CLOSE_CARD_OK ${id}：验收 ${checked} 勾 / ${unchecked.length} 未勾；任务卡${cardResult.changed ? '已追加尾注' : '无变化'}；索引${indexResult.note}；${archiveNote}；CHANGELOG ${changelogResult.note}。`,
+  `CLOSE_CARD_OK ${id}：验收 ${checked} 勾 / ${unchecked.length} 未勾；任务卡${cardResult.changed ? '已追加尾注' : '无变化'}；索引${indexResult.note}；${archiveNote}；CHANGELOG ${changelogResult.note}；偏差账本${ledgerNote}。`,
 );

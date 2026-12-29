@@ -53,6 +53,7 @@
 
 - [ ] 逐条对照验收：每项都有证据；偏差与已知缺口如实写进卡尾
 - [ ] 红即停：`verify` / `verify:full` 任一失败不得收尾（确需带偏差用 `--force` 并在卡尾写明）；`verify:full` 结束会写 `.metrics/gate.json`，`close-card` 对 M/L 卡做证据门软校验（缺失 / 过期 / 未过打印 `GATE_WARN`，当前不拦截）
+- [ ] 偏差账本：`--force` 收尾自动记入本地 `.metrics/deviations.json`；未清零 ≥ 2 项时下一张卡 `close-card` 拒绝，先补齐验收或转已知缺口卡，再 `pnpm close-card --clear-deviation <卡ID> --note "<处理说明>"` 清零
 - [ ] `git diff --stat` 与卡内「涉及文件」对照：无无关改动、无死代码 / 调试残留 / 占位
 - [ ] 受影响回归范围已实跑（写明命令与结果）；L / UI 已跑 `pnpm verify:full`
 - [ ] 用户可感知变化已写入 CHANGELOG（用户语言，≤ 2 行）
@@ -73,6 +74,7 @@
 - 不写任务卡、不写 ADR、不跑 `close-card`；提交信息必须带 `[S]` 标记（commit-msg 钩子对 `feat` / `fix` / `perf` / `refactor` 要求卡号或 `[S]`）；用户可感知的小修可在 `CHANGELOG.md` 顶部 Unreleased 补一行用户语言。
 - 升档即停：一旦超过 3 文件 / 100 行，或碰到协议 / schema / 状态机 / 迁移 / 依赖 / 新状态 / 要改测试语义，立即停下建 M 卡再继续。
 - 不逐步请示：可逆小改直接做完，报告改了什么、跑了什么验证即可。
+- 超阈值（> 3 文件或 > 100 行）的 `[S]` 提交由 `pnpm metrics` 的「S 快线段」列出并提示补卡（不硬拦）。
 
 ## 6. 失败模式与防线
 
@@ -89,6 +91,6 @@
 
 - 分档只决定流程产物与验证范围，**不放宽**任何红线、守卫、ADR 前置、迁移只增不改与体验不变量 E1–E10。
 - 快线改动仍受 `verify:guards` 与 commit-msg 守卫约束；S 档只是免去卡片仪式，不是免检。
-- `pnpm metrics` 按任务卡统计改动规模与返工；某档反复返工或长期无卡时，回到本文调整判定阈值。
+- `pnpm metrics` 按任务卡统计改动规模、返工与偏差账本；`pnpm metrics --week` 生成近 7 天周报（提交 / 卡 / S 档 / 返工 / 大提交 / 无卡提交 / 文档预算 + 三问），每周花 15 分钟复盘一次；某档反复返工或长期无卡时，回到本文调整判定阈值。
 - 修改本流程需同步更新：根 `AGENTS.md`（速查）、`docs/tasks/README.md`（模板与规则）、`scripts/close-card*.mjs`（L 档校验）。
 - 自治分级见根 `AGENTS.md`：A0 自主 / A1 执行后知会 / A2 先停等人批（预算与阈值上调、发布与部署都在 A2）；`scripts/verify/*` 与 `docs/spec/*` 改动须在提交信息写 `A2-approved: <批准说明>`。

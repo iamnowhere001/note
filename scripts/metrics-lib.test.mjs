@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCardRows, effectiveChanges, extractCardIds, median, renderMarkdown, summarize } from './metrics-lib.mjs';
+import { buildCardRows, effectiveChanges, extractCardIds, median, renderMarkdown, renderWeeklyMarkdown, summarize } from './metrics-lib.mjs';
 
 const f = (path, additions = 10, deletions = 0) => ({ path, additions, deletions });
 
@@ -74,4 +74,53 @@ test('renderMarkdown 标注自动生成并输出确定性表格', () => {
   assert.match(md, /agent-log-2026-12\.md/);
   assert.match(md, /\| 2026-12-20 \| M1-01 \| 功能 \\\| 一 \| aaa1111 \| 1 \| 3 \| 120 \| 是 \| 2\/3 \| — \|/);
   assert.equal(renderMarkdown({ rows, summary, latestDate: '2026-12-20' }), md);
+});
+
+test('summarize 统计 S 快线段、超阈值 S 提交与无卡号提交', () => {
+  const commits = [
+    { hash: 'a1', date: '2026-12-20', subject: 'fix(web): [S] 小改', files: [f('apps/web/src/a.ts', 20, 0)], type: 'fix' },
+    { hash: 'b2', date: '2026-12-21', subject: 'refactor(web): [S] 大改', files: [f('apps/web/src/b.ts', 200, 0), f('apps/web/src/c.ts', 10, 0)], type: 'refactor' },
+    { hash: 'c3', date: '2026-12-21', subject: 'fix(web): 无卡修复', files: [f('apps/web/src/d.ts', 5, 0)], type: 'fix' },
+    { hash: 'd4', date: '2026-12-21', subject: 'chore: 发版', files: [f('apps/web/src/e.ts', 5, 0)], type: 'chore' },
+  ];
+  const s = summarize(commits, []);
+  assert.equal(s.sCommits.length, 2);
+  assert.equal(s.sOverLimit.length, 1);
+  assert.equal(s.sOverLimit[0].hash, 'b2');
+  assert.equal(s.uncarded.length, 1);
+  assert.equal(s.uncarded[0].hash, 'c3');
+});
+
+test('renderMarkdown 输出偏差账本段与 S 快线超阈值清单', () => {
+  const rows = [{ id: 'M1-01', title: '旧卡', date: '2026-12-20', hash: 'aaa', commitCount: 1, files: 2, lines: 50, singleCard: true, checked: 2, unchecked: 1, escaped: 0 }];
+  const commits = [{ hash: 'bbb2222', date: '2026-12-21', subject: 'refactor(web): [S] 大改', files: [f('apps/web/src/b.ts', 200, 0)], type: 'refactor' }];
+  const summary = summarize(commits, rows);
+  const ledger = { version: 1, items: [{ card: 'M1-02', date: '2026-12-22', kind: 'unchecked', items: ['缺一条'], cleared: false, clearedAt: '', clearNote: '' }] };
+  const md = renderMarkdown({ rows, summary, latestDate: '2026-12-22', ledger });
+  assert.match(md, /## 偏差账本/);
+  assert.match(md, /M1-02/);
+  assert.match(md, /未清零/);
+  assert.match(md, /## S 快线段/);
+  assert.match(md, /提示补卡/);
+  assert.match(md, /bbb2222/);
+});
+
+test('renderWeeklyMarkdown 汇总近 7 天窗口并带三问模板', () => {
+  const commits = [
+    { hash: 'a1', date: '2026-12-20', subject: 'fix: 太早（M1-01）', files: [f('apps/web/src/a.ts', 10, 0)], type: 'fix' },
+    { hash: 'b2', date: '2026-12-26', subject: 'feat: 做功能（M1-02）', files: [f('apps/web/src/b.ts', 30, 0)], type: 'feat' },
+    { hash: 'c3', date: '2026-12-28', subject: 'fix(web): [S] 小改', files: [f('apps/web/src/c.ts', 10, 0)], type: 'fix' },
+    { hash: 'd4', date: '2026-12-28', subject: 'refactor: [S] 大改', files: [f('apps/web/src/d.ts', 300, 0)], type: 'refactor' },
+    { hash: 'e5', date: '2026-12-28', subject: 'fix: 无卡修', files: [f('apps/web/src/e.ts', 5, 0)], type: 'fix' },
+  ];
+  const rows = [{ id: 'M1-02', title: '功能', date: '2026-12-26', hash: 'b2', commitCount: 1, files: 1, lines: 30, singleCard: true, checked: 2, unchecked: 0, escaped: 0 }];
+  const md = renderWeeklyMarkdown({ commits, rows, ledger: { version: 1, items: [] }, today: '2026-12-29', docBudget: { lines: 5760, budget: 7200 } });
+  assert.match(md, /2026-12-23 → 2026-12-29/);
+  assert.match(md, /近 7 天提交/);
+  assert.match(md, /S 快线/);
+  assert.match(md, /d4/);
+  assert.match(md, /e5/);
+  assert.match(md, /5760\/7200/);
+  assert.match(md, /哪条规则被绕过/);
+  assert.doesNotMatch(md, /a1/, '窗口外的提交不计入周报明细');
 });

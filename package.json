@@ -57,7 +57,7 @@
     "test:bench": "NOTE_BENCH=1 playwright test --config e2e/playwright.config.ts bench.spec.ts",
     "test:close-card": "node --test scripts/close-card-lib.test.mjs",
     "test:hooks": "node --test scripts/git-hooks-lib.test.mjs",
-    "test:metrics": "node --test scripts/metrics-lib.test.mjs",
+    "test:metrics": "node --test scripts/metrics-lib.test.mjs scripts/deviation-ledger-lib.test.mjs",
     "metrics": "node scripts/metrics.mjs",
     "hooks:install": "node scripts/hooks-install.mjs",
     "test:e2e:browsers": "playwright test --config e2e/playwright.browsers.config.ts"
