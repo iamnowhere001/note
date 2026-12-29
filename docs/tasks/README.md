@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M168-01](archive/M168-01-design-long-docs.md) | design 长文瘦身：知识库 / 大模型批注设计文档的历史落地计划、开放问题与对照表移入 `docs/archive/*-history.md`，两篇均 ≤ 450 行 | 已完成 |
 | [M167-01](archive/M167-01-copy-feature-split.md) | copy 文案按 feature 重组：review/weekly 键抽到 `reviewCopy.ts`，搜索/标签模板抽到 `searchCopy.ts`，`copy.ts` 汇入再导出 | 已完成 |
 | [M166-01](archive/M166-01-e2e-affected.md) | E2E 受影响用例选择（E2）：`pnpm test:e2e:affected` 由 diff 映射到 spec + 冒烟（critical-path / a11y），`--list` 只列不跑 | 已完成 |
 | [M165-01](archive/M165-01-adr-review.md) | ADR 复审机制（G4）：ADR 头部 `复审：YYYY-MM（触发：…）` / `保护：路径`；`pnpm adr:review` 输出到期 / 90 天未改 / 保护文件热点清单到 `.metrics/adr-review.md` | 已完成 |
