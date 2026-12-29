@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M171-01](archive/M171-01-q5-real-env-check.md) | Q5 真实环境验账第一份记录：本机 `verify:full --bench` 实测 + R2/真机/7 天网络待用户环境清单 | 已完成 |
 | [M170-01](archive/M170-01-cost-ledger.md) | 任务卡成本自报台账（E3）：卡头「成本自报：轮次 / 返工 / 模型」软提示；`pnpm metrics` 成本台账 + 最贵 3 类卡；AGENTS 模型分层 | 已完成 |
 | [M169-01](archive/M169-01-ui-audit.md) | UI 体验机检骨架（Q2）：`pnpm ui:audit <路由…>` 两视口输出 axe serious/critical、横向溢出（错误）与命中区 / reduced-motion（提示）；`ui-checklist.md` / `commands.md` / `AGENTS.md` 接入 | 已完成 |
 | [M168-01](archive/M168-01-design-long-docs.md) | design 长文瘦身：知识库 / 大模型批注设计文档的历史落地计划、开放问题与对照表移入 `docs/archive/*-history.md`，两篇均 ≤ 450 行 | 已完成 |
