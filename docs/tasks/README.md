@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M169-01](archive/M169-01-ui-audit.md) | UI 体验机检骨架（Q2）：`pnpm ui:audit <路由…>` 两视口输出 axe serious/critical、横向溢出（错误）与命中区 / reduced-motion（提示）；`ui-checklist.md` / `commands.md` / `AGENTS.md` 接入 | 已完成 |
 | [M168-01](archive/M168-01-design-long-docs.md) | design 长文瘦身：知识库 / 大模型批注设计文档的历史落地计划、开放问题与对照表移入 `docs/archive/*-history.md`，两篇均 ≤ 450 行 | 已完成 |
 | [M167-01](archive/M167-01-copy-feature-split.md) | copy 文案按 feature 重组：review/weekly 键抽到 `reviewCopy.ts`，搜索/标签模板抽到 `searchCopy.ts`，`copy.ts` 汇入再导出 | 已完成 |
 | [M166-01](archive/M166-01-e2e-affected.md) | E2E 受影响用例选择（E2）：`pnpm test:e2e:affected` 由 diff 映射到 spec + 冒烟（critical-path / a11y），`--list` 只列不跑 | 已完成 |

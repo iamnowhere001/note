@@ -33,6 +33,7 @@
 | `pnpm release <patch\|minor\|major\|x.y.z>` | 一键发版（版本号/CHANGELOG/verify/deploy/commit/tag/桌面构建/GitHub Release，`--dry-run` 预览，见 `docs/release.md`） |
 | `pnpm close-card <卡ID>` | 收尾：任务卡尾注 + 索引状态 + CHANGELOG 用户语言条目（未勾验收会拒绝，`--force` 记偏差；`--dry-run` 预览） |
 | `pnpm metrics` / `pnpm hooks:install` | 自动生成度量日志（`--week` 生成近 7 天摘要）/ 启用 commit-msg 钩子 |
+| `pnpm ui:audit [路由…] [--list]` | UI 体验机检（桌面 + 移动）：axe serious/critical、横向溢出非零退出；命中区 / reduced-motion 提示；新 UI 卡附输出摘要 |
 | `pnpm screenshot [场景…]` | headless Chromium 截图到 `.screenshots/<run>/`（home/menu/search/settings/stats/tag，默认全部） |
 | `pnpm format:changed` | 只对本次改动文件跑 Prettier `--write`（不整仓格式化） |
 | `pnpm adr:review` | 月度 ADR 复审清单（缺复审 / 到期 / 90 天未改 / 保护文件热点）→ `.metrics/adr-review.md`，结论三选一：保留 / 更新 / 废弃 |
@@ -68,7 +69,7 @@
 - **文案只从 `apps/web/src/design/copy.ts` 取**（设置专属在 `settingsCopy.ts`），不用技术错误码；不弹「保存成功/同步成功」类 Toast（E9）。
 - **文案克制、去废话**：界面上已经看得见的信息（运行平台、当前页面 / 状态标题、按钮本身）不再用文字重复；同一条说明只出现一处；说明句只补用户看不到的差异或下一步，不写解释性套话与自我说明（E4）。
 - **颜色只从 `apps/web/src/design/tokens.ts` 同步生成的 `styles/tokens.css` CSS 变量取**；组件/视图里禁止裸十六进制色；样式按界面区域写在 `apps/web/src/styles/*.css`。
-- **不新增零散样式**：样式不新写零散 px（≤ 2px 豁免）与 `!important`，不手写裸 `<select>`，无 `className` 的 `<button>` / `<select>` 禁止（`verify:guards` 棘轮，基线 `scripts/verify/style-budget-allow.json` 只许减）。**UI 卡先写视觉目标（参考图 + 3 个具体点），交付前 `pnpm screenshot` 看图自评并附截图证据**（`docs/design/ui-checklist.md`）。
+- **不新增零散样式**：样式不新写零散 px（≤ 2px 豁免）与 `!important`，不手写裸 `<select>`，无 `className` 的 `<button>` / `<select>` 禁止（`verify:guards` 棘轮，基线 `scripts/verify/style-budget-allow.json` 只许减）。**UI 卡先写视觉目标（参考图 + 3 个具体点），交付前 `pnpm screenshot` 看图自评并附截图证据，同时附 `pnpm ui:audit` 输出摘要**（`docs/design/ui-checklist.md`）。
 - **文本源文件不得出现控制字符 / NUL 字节**（`verify:guards` 拦截，避免 Git 把源码当二进制）；文档相对链接必须有效、`spec-index.md` 行号必须指向对应章节。
 - **协议、schema、状态机语义改动**：先写 ADR + 先改测试，再改实现（commit-msg 守卫校验：新 ADR 必须独立 `docs(adr):` 提交并先于引用它的实现提交）。
 

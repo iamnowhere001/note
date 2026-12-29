@@ -36,6 +36,7 @@
 
 1. `pnpm screenshot <场景>` 出图（桌面浅 1440×900 / 桌面深 / 移动浅 390×844；场景表见 `scripts/screenshot.mjs`，或 `pnpm screenshot home settings` 只截相关场景）。
 2. 逐张 Read 图，对照下面 10 条逐条写「看到什么」（不是写「符合」），写进任务卡「截图证据」。
+3. 跑 `pnpm ui:audit <路由…>`（如 `pnpm ui:audit home settings`）：桌面 1440×900 + 移动 390×844 两视口输出 axe serious/critical、横向溢出（错误项非零退出）与命中区 < 44px、reduced-motion 动画（提示项）。新 UI 卡把输出摘要附进任务卡；机检不替代第 2 步看图。
 3. 不达标就自己改，改完再截再看；通过后才勾验收。
 
 ### 毛坯自检 10 条（每条都能在截图上一眼判断）

@@ -37,6 +37,7 @@
 | `pnpm test:bench` | 2 万张搜索与 1 万张滚动基准（`NOTE_BENCH=1`） |
 | `pnpm test:e2e:browsers` | 跨浏览器用例（Chromium / WebKit / Firefox） |
 | `pnpm screenshot [场景…]` | headless Chromium 截图到 `.screenshots/<run>/`（home/menu/search/settings/stats/weekly/review/random/walk/walk-summary/walk-drift/map/map-detail/tag 等，默认全部） |
+| `pnpm ui:audit [路由…] [--list]` | UI 体验机检（桌面 1440×900 + 移动 390×844）：axe serious/critical、横向溢出为错误（非零退出）；命中区 < 44px、reduced-motion 动画为提示；自启 Vite 独立端口 5393，不进 `verify` |
 
 ## 开发与构建
 

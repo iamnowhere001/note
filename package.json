@@ -65,7 +65,7 @@
     "docs:budget": "node scripts/docs-budget.mjs",
     "format:changed": "node scripts/format-changed.mjs",
     "adr:review": "node scripts/adr-review.mjs",
-    "adr:review": "node scripts/adr-review.mjs"
+    "ui:audit": "node scripts/ui-audit.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
