@@ -1,6 +1,6 @@
 # docs 索引
 
-> 何时读我：开工前 10 秒；按「主题 → 文件 → 何时读」进入，不要整读 docs。
+> 何时读我：开工前 10 秒；按「主题 → 文件 → 何时读」进入，不要整读 docs。（最近复核：2026-12）
 > 孤儿文档禁止：新增文档必须在这里登记一行；新增文档首行写「> 何时读我：…」。
 > 每份文档都有唯一职责，**同一个事实只写一处**：规则看规格/ADR，现状看 `architecture/overview.md` 与 `ROADMAP.md`，命令看 `commands.md`。
 
@@ -28,7 +28,7 @@
 | 体验不变量 E1–E10 | [`product/invariants.md`](product/invariants.md) | 加界面状态/文案/交互/性能相关改动时 |
 | 视觉系统「纸 · 墨 · 金」 | [`design/visual-system.md`](design/visual-system.md) | 改 `styles/tokens.css` 令牌、组件观感、样式模块或新增视图前 |
 | 设计系统规范（令牌 / 组件 / 状态 / 布局） | [`design/design-system.md`](design/design-system.md) | 写或改任何界面、样式、弹窗/菜单交互，或新增组件前 |
-| 官网设计方案（v1.2 实现回填 · 定位 · 页面 · 免费部署） | [`design/official-site.md`](design/official-site.md) | 设计、评审或实现官网前，确认定位、文案、版式、Astro 工程约定与 Cloudflare Pages 部署路径 |
+| 官网设计方案（定位 · 页面 · 免费部署，已归档） | [`archive/official-site.md`](archive/official-site.md) | 追溯官网定位、文案、版式与 Astro / Cloudflare Pages 设计依据时（现状以 `apps/site` 与 README 为准） |
 | UI 交付自检清单（开工有图 · 交卷看图 · 毛坯 10 条 · 版式配方） | [`design/ui-checklist.md`](design/ui-checklist.md) | 做界面 / 布局 / 样式卡前与交付前；对照截图逐条自评时 |
 | 多端同步简化与同步设置页方案（对标 yaf，已归档） | [`archive/sync-friendliness-plan.md`](archive/sync-friendliness-plan.md) | 追溯同步协议 v3 / 配对链接 / 部署初始化体验的设计依据时（规则以 ADR 与代码为准） |
 | 「大模型批注」探索与深度设计（含设计哲学与页面落点） | [`design/llm-annotation.md`](design/llm-annotation.md) | 评审或实现大模型批注的定位、交互/视觉、提示词、缓存与分阶段落地前 |
@@ -42,7 +42,7 @@
 | Agent 质量度量（历史手工记录） | [`archive/agent-log-2026-12.md`](archive/agent-log-2026-12.md) | 2026-12-19 手工记录；月度回顾的机械指标用 `pnpm metrics` 按需生成本地报告 `.metrics/agent-log.md`（不入库） |
 
 ## 关键约定
-- **活文档预算**：`docs/` 活文档上限 7200 行（`scripts/verify/docs-facts-lib.mjs`，不含 `tasks/`、`adr/`、`archive/`）；**达到 90%（> 6480 行）后禁止再上调，只能归档 / 合并 / 删减**。完成历史使命的设计 / 审计文档移入 `docs/archive/` 并从本索引改链；`pnpm docs:budget` 查看最大 10 篇与 90 天未改文档。速查
+- **活文档预算**：`docs/` 活文档上限 7200 行（`scripts/verify/docs-facts-lib.mjs`，不含 `tasks/`、`adr/`、`archive/`）；**达到 90%（> 6480 行）后禁止再上调，只能归档 / 合并 / 删减**。完成历史使命的设计 / 审计文档移入 `docs/archive/` 并从本索引改链；活文档首部用 `> 何时读我：…（最近复核：YYYY-MM）` 标出最近复核；`pnpm docs:budget` 查看最大 10 篇、90 天未改、缺复核 / 超过 6 个月未复核清单。速查
 
 - 权威顺序：`v3.0` 主规格（产品边界与架构原则）与 ADR（已拍板的范围与实现决策）同级互证 > 本索引；两者必须同步更新，只写 ADR 不回写规格视为文档缺陷。文档与代码不一致时以代码+测试为准并回写规格/ADR（只有涉及不可逆决策时才停下来问人）。
 - 测试是行为规格：先找 `*.test.ts` 的中文用例名，再读实现。

@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M163-01](archive/M163-01-doc-review-archive.md) | 文档复核标记：活文档内联 `最近复核：YYYY-MM`；`docs/design/official-site.md` 归档改链；`docs:budget` 列缺复核 / 超 6 个月未复核 | 已完成 |
 | [M162-01](archive/M162-01-escape-loop.md) | 逃逸闭环：`fix` 提交需带回归测试或 `无需回归:` 说明；`metrics` 输出逃逸清单（是否带回归测试）；卡模板加逃逸闭环 | 已完成 |
 | [M161-01](archive/M161-01-big-card-note.md) | 大卡说明：模板增「规模说明」，预估 > 25 文件或 > 1500 行缺三段时 `close-card` 拒绝；`metrics` 输出大卡清单 | 已完成 |
 | [M160-01](archive/M160-01-doc-budget-archive.md) | 文档预算归档瘦身：6 篇旧设计 / 审计移入 `docs/archive/`、活文档 ≤ 5800 行、`pnpm docs:budget`、≥ 90% 禁上调规则 | 已完成 |

@@ -1,6 +1,6 @@
 # 应用内更新与签名策略
 
-> 何时读我：排查应用内更新、改 updater 更新源/签名密钥、或评估 macOS 签名与公证路线（ad-hoc / Developer ID）前。发版流程与检查清单见 [`release.md`](release.md)。
+> 何时读我：排查应用内更新、改 updater 更新源/签名密钥、或评估 macOS 签名与公证路线（ad-hoc / Developer ID）前。发版流程与检查清单见 [`release.md`](release.md)。（最近复核：2026-12）
 
 ## 签名与公证：两条路线（**待拍板**）
 

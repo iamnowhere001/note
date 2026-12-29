@@ -1,4 +1,4 @@
-> 何时读我：让 Agent 替你从零部署一台自己的 note 服务器（Cloudflare Workers + D1，免费层）时；按步骤执行并把结果报告给用户。
+> 何时读我：让 Agent 替你从零部署一台自己的 note 服务器（Cloudflare Workers + D1，免费层）时；按步骤执行并把结果报告给用户。（最近复核：2026-12）
 
 # Agent 部署指南（首次安装）
 

@@ -1,7 +1,7 @@
 # M121-01 · 官网动效与交互细节打磨
 
 档位：M（单站点 UI 增量，7 个站点/文档文件，约 300 行；需三档截图目检）
-何时读我：维护 `apps/site` 官网动效、滚动节奏、导航与索引反馈时。上游：[官网设计方案](../../design/official-site.md)、[视觉系统](../../design/visual-system.md)、[UI 交付自检](../../design/ui-checklist.md)。
+何时读我：维护 `apps/site` 官网动效、滚动节奏、导航与索引反馈时。上游：[官网设计方案](../../archive/official-site.md)、[视觉系统](../../design/visual-system.md)、[UI 交付自检](../../design/ui-checklist.md)。
 
 ## 目标
 - 在「一张安静的纸」上补一层克制的纸张感动效：首屏成组落位、纸面指针微倾、章节进入轻抬、索引金线随章移动、导航当前栏目反馈。
@@ -27,7 +27,7 @@
 | 1 | 建卡并登记索引 | `docs/tasks/{README,M121-01-site-motion-polish.md}` | 任务卡可被 `close-card` 识别 | 无 |
 | 2 | 行为与样式：入场/滚动揭示/指针微倾/索引金线/导航当前栏目 | `src/scripts/paper.ts`、`styles/{base,site,sections}.css` | 站点构建 + 三档截图 | 1 |
 | 3 | 体检脚本补新交互断言与等待时长 | `scripts/shoot-site.mjs` | `shoot-site.mjs` 通过 | 2 |
-| 4 | 截图目检、axe、Lighthouse、质量门与设计文档回填 | `docs/design/official-site.md`、截图产物 | `pnpm check`、`pnpm verify`、Lighthouse | 3 |
+| 4 | 截图目检、axe、Lighthouse、质量门与设计文档回填 | `docs/archive/official-site.md`、截图产物 | `pnpm check`、`pnpm verify`、Lighthouse | 3 |
 | 5 | 重建并部署 Pages、线上复核、close-card 与提交 | `apps/site/dist`、任务卡、CHANGELOG | 线上 CSP/console + `close-card` | 4 |
 
 ## 实际改动与偏差
@@ -37,7 +37,7 @@
 - **脚本（`paper.ts` 353 行）**：新增导航当前项映射（记/找→记与找、看→回看、写→知识库、守→数据与部署、开始区清除、更新→更新；rAF 节流、`aria-current="location"`）；章节索引金线 `--marker-y / --marker-h`；桌面精细指针 Hero 纸面微倾（rAF、离开/失焦/媒体查询变化复位）；`IntersectionObserver` 滚动揭示（错峰延迟封顶 130ms，仅 JS 且非 reduced-motion 时加 `reveal-ready`）；保留纸面切换、菜单键盘与路线图观察器。
 - **样式**：`base.css` 补箭头 hover 位移、按钮按压缩放与 revealing 基础态；`site.css` 补首屏整组错落入场与日签 `scale` 独立属性入场、纸面 tilt 变量叠在 0.9° 旋转上、折角 hover、索引金线、导航金下划线/移动项金、菜单面板滑入、纸面切换加 scale 与图注延迟 60ms、reduced-motion 全覆盖；`sections.css` 补路线图框线/文字/箭头分层显现（仅 `.js` 下隐藏）、FAQ 标题 hover 与展开淡入、reduced-motion 静态化。
 - **偏差**：日签用独立 `scale` 属性动画而非 `transform`，避免覆盖纸面倾斜的 `translate3d` 变量；滚动揭示的目标不是所有历史 DOM 节点，只覆盖 stance / 章节文案与截图 / trust / audiences / start / updates 六组；无新增依赖、无文案和链接变更。首轮线上 Lighthouse 出现无头环境未归因 2s 长任务（性能 66），同环境复跑恢复 98/100/100/100（LCP 0.9s、CLS 0、TBT 20ms）。
-- **文档与体检**：`docs/design/official-site.md` §7.1 动效表与 §7.2 渐进增强说明回填；`shoot-site.mjs` 滚动等待 420→680ms、trust 等待 1050ms，并新增指针微倾/复位、揭示可见、索引金线、导航当前项、路线图分层、FAQ 展开、移动菜单面板动画、无 JS 与 reduced-motion 静态可见断言。
+- **文档与体检**：`docs/archive/official-site.md` §7.1 动效表与 §7.2 渐进增强说明回填；`shoot-site.mjs` 滚动等待 420→680ms、trust 等待 1050ms，并新增指针微倾/复位、揭示可见、索引金线、导航当前项、路线图分层、FAQ 展开、移动菜单面板动画、无 JS 与 reduced-motion 静态可见断言。
 
 ## 验收证据
 

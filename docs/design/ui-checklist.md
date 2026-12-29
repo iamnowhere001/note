@@ -1,6 +1,6 @@
 # UI 交付自检清单 · 开工有图，交卷看图
 
-> 何时读我：做任何界面 / 布局 / 样式改动之前与交付之前（S / M / L 都适用）；配合 [`design-system.md`](design-system.md)（可执行规范）与 [`visual-system.md`](visual-system.md)（审美主张）使用。
+> 何时读我：做任何界面 / 布局 / 样式改动之前与交付之前（S / M / L 都适用）；配合 [`design-system.md`](design-system.md)（可执行规范）与 [`visual-system.md`](visual-system.md)（审美主张）使用。（最近复核：2026-12）
 > 解决的问题：反复改还是毛坯。办法是把「现代、精致」从形容词变成**开工前的一两张图**和**交卷前一眼可判的 10 条**。
 
 ## 0. 先认清毛坯的四个来源

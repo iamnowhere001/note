@@ -1,7 +1,7 @@
 # M120-01 · note. 官网（Astro 静态站）
 
 档位：L（> 12 文件、跨站点与部署、主观视觉验收；设计已定稿，用户已批准新增 Astro 构建依赖）
-何时读我：实现、验收或维护 `apps/site` 官网时。上游：[官网设计方案 v1.1](../../design/official-site.md)、[视觉系统](../../design/visual-system.md)、[UI 交付自检](../../design/ui-checklist.md)、[部署指南](../../deploy.md)。
+何时读我：实现、验收或维护 `apps/site` 官网时。上游：[官网设计方案 v1.1](../../archive/official-site.md)、[视觉系统](../../design/visual-system.md)、[UI 交付自检](../../design/ui-checklist.md)、[部署指南](../../deploy.md)。
 
 ## 目标
 - 按 v1.1 方案上线「一张纸的五个时刻」官网：Hero → 立场条 → 五章回路 → 墨色「守」→ 写给谁 → 现在开始 → 更新 + FAQ → 页脚。
@@ -22,7 +22,7 @@
 - [x] 部署：Cloudflare Pages 生产地址可访问，回填 `SITE_URL` 后重建；无第三方脚本 / Cookie，CSP 无报错；任务卡与 CHANGELOG 收尾。
 
 ## 涉及文件（预期）
-`apps/site/**`、`pnpm-workspace.yaml`、`pnpm-lock.yaml`、`docs/tasks/{README,M120-01-official-site.md}`、`docs/design/official-site.md`、`CHANGELOG.md`。
+`apps/site/**`、`pnpm-workspace.yaml`、`pnpm-lock.yaml`、`docs/tasks/{README,M120-01-official-site.md}`、`docs/archive/official-site.md`、`CHANGELOG.md`。
 
 ## 拆解与依赖
 

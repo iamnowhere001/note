@@ -1,6 +1,6 @@
 # 发布与更新
 
-何时读我：打桌面安装包、发 Web 新版本、处理客户端协议不兼容或准备上自动更新前。应用内更新机制与 macOS 签名/公证路线见 [`release-app-update.md`](release-app-update.md)。
+何时读我：打桌面安装包、发 Web 新版本、处理客户端协议不兼容或准备上自动更新前。应用内更新机制与 macOS 签名/公证路线见 [`release-app-update.md`](release-app-update.md)。（最近复核：2026-12）
 
 ## 版本号规则
 

@@ -2,7 +2,7 @@
 
 > 何时读我：设计、评审或实现官网前；需要确认官网定位、页面结构、视觉方向、Astro 工程约定与 Cloudflare Pages 免费部署时。
 > 基线：2026-12-28，v0.2.2。状态：**P0–P2 已实施并上线**，生产地址 `https://note-site-13x.pages.dev/`；v1.3 增补「作者手记」与「别册 · 思维工具」（任务卡 `M155-01`），实现偏差见 `M120-01` 与本文第 8、9 节回填。
-> 参考：[Sip](https://sip.qiaomu.ai/)、[quiet.md](https://quiet.md/)；相关规范：[视觉系统](visual-system.md)、[UI 交付自检](ui-checklist.md)、[部署指南](../deploy.md)。
+> 参考：[Sip](https://sip.qiaomu.ai/)、[quiet.md](https://quiet.md/)；相关规范：[视觉系统](../design/visual-system.md)、[UI 交付自检](../design/ui-checklist.md)、[部署指南](../deploy.md)。
 
 ## 1. 结论与已拍板 
 
@@ -69,7 +69,7 @@
 
 **边界**：不做滚动劫持，不锁滚动；正常滚轮阅读，视觉只是跟随。移动端不启用 sticky 长滚动，把五张「纸」分别放进对应章节；`prefers-reduced-motion` 下直接全部静态展示；无 JS 时内容完整可读。
 
-**首版视觉目标（按 [ui-checklist.md](ui-checklist.md) 验收）**
+**首版视觉目标（按 [ui-checklist.md](../design/ui-checklist.md) 验收）**
 
 1. **首屏 1440×900**：标题 2 行、字号 `clamp(48px, 6.6vw, 92px)`；文案占 7 列、纸面占 5 列且右溢 ≤ 96px；首屏内同时看见主张、主 CTA 和纸面主体，不出现「大标题 + 空荡一屏」。
 2. **五章区**：中间正文宽约 400–440px、右侧纸面最大宽约 560px；切换章节时纸面外框位置不跳动（CLS 0）；纸面只出现一个视觉焦点，不叠加浮夸投影。

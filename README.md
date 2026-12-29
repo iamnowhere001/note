@@ -181,7 +181,7 @@ pnpm verify:full               # 合入/发版前全量门：verify + Playwright
 ## 文档
 
 - **第一次读仓库**：架构总览与代码地图 → [`docs/architecture/overview.md`](docs/architecture/overview.md)
-- **官网**：设计方案与页面结构 → [`docs/design/official-site.md`](docs/design/official-site.md)（源码在 `apps/site`）
+- **官网**：设计方案与页面结构 → [`docs/archive/official-site.md`](docs/archive/official-site.md)（源码在 `apps/site`）
 - **命令总表**：全部脚本与守卫 → [`docs/commands.md`](docs/commands.md)
 - **部署与发布**：部署到自己的 Cloudflare → [`docs/deploy.md`](docs/deploy.md) · Agent 部署/升级 → [`docs/AGENT-INSTALL.md`](docs/AGENT-INSTALL.md)、[`docs/AGENT-UPGRADE.md`](docs/AGENT-UPGRADE.md) · 发布与签名 → [`docs/release.md`](docs/release.md)
 - **产品与技术主规格**：主文档 → [`docs/spec/Note-产品与技术方案-v3.0.md`](docs/spec/Note-产品与技术方案-v3.0.md)（查章节先看 [`docs/spec-index.md`](docs/spec-index.md)）

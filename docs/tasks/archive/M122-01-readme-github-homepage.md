@@ -1,7 +1,7 @@
 # M122-01 · GitHub 项目主页 README 改版（对齐官网）
 
 档位：M（README 重写 + 4 张 README 用 webp + 回归测试 + 任务卡 / 索引；约 330 行）
-何时读我：维护 `README.md` 的 GitHub 主页版式、官网入口或首屏截图素材时。上游：[官网设计方案](../../design/official-site.md)、[视觉系统](../../design/visual-system.md)。
+何时读我：维护 `README.md` 的 GitHub 主页版式、官网入口或首屏截图素材时。上游：[官网设计方案](../../archive/official-site.md)、[视觉系统](../../design/visual-system.md)。
 
 ## 目标
 - 把 README 从「说明文档」改成 GitHub 项目主页：先讲清 note 是什么与「官网 / 在线体验 / 下载桌面端」三个入口，再用官网「一张纸的五个时刻」的真实截图展开记、找、看、写、守，最后才是部署、本地开发与文档。

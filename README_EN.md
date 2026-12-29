@@ -181,7 +181,7 @@ Roadmap and priorities live in [`docs/ROADMAP.md`](docs/ROADMAP.md), task-card s
 ## Documentation
 
 - **First time in the repo**: architecture overview and code map → [`docs/architecture/overview.md`](docs/architecture/overview.md)
-- **Website**: design and page structure → [`docs/design/official-site.md`](docs/design/official-site.md) (source in `apps/site`)
+- **Website**: design and page structure → [`docs/archive/official-site.md`](docs/archive/official-site.md) (source in `apps/site`)
 - **Command reference**: every script and guard → [`docs/commands.md`](docs/commands.md)
 - **Deployment and release**: deploy to your own Cloudflare → [`docs/deploy.md`](docs/deploy.md) · agent deploy/upgrade → [`docs/AGENT-INSTALL.md`](docs/AGENT-INSTALL.md), [`docs/AGENT-UPGRADE.md`](docs/AGENT-UPGRADE.md) · release and signing → [`docs/release.md`](docs/release.md)
 - **Product and technical spec**: main document → [`docs/spec/Note-产品与技术方案-v3.0.md`](docs/spec/Note-产品与技术方案-v3.0.md) (look up chapters via [`docs/spec-index.md`](docs/spec-index.md))

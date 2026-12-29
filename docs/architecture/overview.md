@@ -1,6 +1,6 @@
 # note 工程架构总览（当前实现）
 
-> 何时读我：第一次接触仓库、调整目录与依赖边界、新增一个功能或评审结构改动时。
+> 何时读我：第一次接触仓库、调整目录与依赖边界、新增一个功能或评审结构改动时。（最近复核：2026-12）
 > 本文件描述**仓库现状**（2026-12-27 更新）。规则以 `docs/spec/Note-产品与技术方案-v3.0.md` 为准，历史设计理念见 `docs/architecture/agent-iteration.md`，开工流程见根 `AGENTS.md` 与 [`task-execution-flow.md`](task-execution-flow.md)。
 
 ## 1. 一图看懂

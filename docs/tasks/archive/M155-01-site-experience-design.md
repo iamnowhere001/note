@@ -1,7 +1,7 @@
 # M155-01 · note. 官网产品体验优化：作者手记 + 思维工具别册 + 取舍与细节
 
 档位：L（主观视觉验收 + 跨官网数据 / 组件 / 样式 / 脚本 / 测试 / 文档）
-何时读我：验收、维护或继续打磨 `apps/site` 官网个人作品介绍与思维工具「别册」前。上游：`docs/design/official-site.md`（v1.3）、`docs/design/ui-checklist.md`、`docs/design/visual-system.md`。
+何时读我：验收、维护或继续打磨 `apps/site` 官网个人作品介绍与思维工具「别册」前。上游：`docs/archive/official-site.md`（v1.3）、`docs/design/ui-checklist.md`、`docs/design/visual-system.md`。
 
 ## 目标
 - 保持「纸 · 墨 · 金」与一张纸五个时刻不变，把官网打磨成更有作者气质的个人作品介绍页：立场条下加一段「作者手记」，取舍区加引导句并去重，更新 / FAQ 眉题与全站中文眉题一致，页脚写明个人作品。
@@ -36,7 +36,7 @@
 | 3 | 组件：立场条手记、别册目录纸、取舍区、更新眉题、页脚 | `src/components/*`、`src/pages/index.astro` | 构建 | 2 |
 | 4 | 样式：别册双栏 / 缝线目录纸 / 移动端；手记右栏；取舍区 | `src/styles/sections.css`、`site.css` | 三档截图 | 3 |
 | 5 | 渐进增强与体检：导航当前项、滚动揭示、截图脚本 | `src/scripts/paper.ts`、`scripts/shoot-site.mjs` | `shoot-site` | 4 |
-| 6 | 测试 / 文档 / 收尾：站点单测、设计方案回填、CHANGELOG、close-card | `site.test.ts`、`docs/design/official-site.md`、`docs/tasks/README.md` | `pnpm verify`、`verify:full`、`close-card` | 5 |
+| 6 | 测试 / 文档 / 收尾：站点单测、设计方案回填、CHANGELOG、close-card | `site.test.ts`、`docs/archive/official-site.md`、`docs/tasks/README.md` | `pnpm verify`、`verify:full`、`close-card` | 5 |
 
 ## 规模 / 风险
 约 12 文件 / 约 500 行（含测试与文档）。风险：别册目录纸在 768 / 390 宽度下的换行与溢出；新导航项在 1024 宽度下的平衡；新增滚动揭示需兼容无 JS 与 reduced-motion；文案不能夸大思维工具与 AI 能力。
@@ -47,7 +47,7 @@
 
 - **新增别册**：`ThinkingBook.astro` + `thinkingBook` 数据（`titleLines / body / proofs / toc / quote / sections`，`toolsApp = ${webApp}/#/learn`）；九板块的编号、名称、讲数、简介逐项对齐 `apps/web/public/tools/catalog.json`；目录纸含缝线、书脊暗影、01「地基」标签与页脚引文；`paper.ts` 增加 `#thinking-tools` 导航当前项与 `.book-copy / .book-sheet` 揭示（0 / 80ms）。
 - **既有区块打磨**：立场条右栏加「作者手记」（`stance.note / noteLabel / sign`）；03 看正文移出思维工具；取舍区加 `audiences.lead`、去掉 h3 重复小字；更新 / FAQ 改用 `.eyebrow` 中文眉题；页脚改为「个人作品 · 本地优先的卡片笔记与知识库。」并加 `text-wrap: balance`；Hero 小字由 `releases.json` 拼 `v0.2.2`；导航新增 `思维工具`（共 6 项，1024 宽度实测不重叠）。
-- **测试 / 文档 / 偏差**：`site.test.ts` 17 例（新增目录对齐、工具入口 2 例，更新导航 6 项与作者手记断言）；`shoot-site.mjs` 增别册截图 / 当前项 / 9 行 99 讲 / rel / 无 JS / reduced-motion 断言；`docs/design/official-site.md` 回填 v1.3（5.5 别册，后续小节顺延）。偏差：`verify:full` 中 1 条无关既有 E2E 失败（`e2e/experience.spec.ts` 列表切换 `YZ第二行正文X`，单独复跑同样失败，未改 `apps/web` 编辑逻辑）；官网未部署，线上仍是旧版本。
+- **测试 / 文档 / 偏差**：`site.test.ts` 17 例（新增目录对齐、工具入口 2 例，更新导航 6 项与作者手记断言）；`shoot-site.mjs` 增别册截图 / 当前项 / 9 行 99 讲 / rel / 无 JS / reduced-motion 断言；`docs/archive/official-site.md` 回填 v1.3（5.5 别册，后续小节顺延）。偏差：`verify:full` 中 1 条无关既有 E2E 失败（`e2e/experience.spec.ts` 列表切换 `YZ第二行正文X`，单独复跑同样失败，未改 `apps/web` 编辑逻辑）；官网未部署，线上仍是旧版本。
 
 ## 验收证据
 
