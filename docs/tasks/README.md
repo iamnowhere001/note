@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M165-01](archive/M165-01-adr-review.md) | ADR 复审机制（G4）：ADR 头部 `复审：YYYY-MM（触发：…）` / `保护：路径`；`pnpm adr:review` 输出到期 / 90 天未改 / 保护文件热点清单到 `.metrics/adr-review.md` | 已完成 |
 | [M164-01](archive/M164-01-prettier-changed.md) | Prettier 改动文件检查：钩子查暂存改动文件（新增 / 原干净文件被改乱时拦截，存量脏文件跳过）；`pnpm format:changed` | 已完成 |
 | [M163-01](archive/M163-01-doc-review-archive.md) | 文档复核标记：活文档内联 `最近复核：YYYY-MM`；`docs/design/official-site.md` 归档改链；`docs:budget` 列缺复核 / 超 6 个月未复核 | 已完成 |
 | [M162-01](archive/M162-01-escape-loop.md) | 逃逸闭环：`fix` 提交需带回归测试或 `无需回归:` 说明；`metrics` 输出逃逸清单（是否带回归测试）；卡模板加逃逸闭环 | 已完成 |
@@ -398,6 +399,10 @@
 ```
 
 ## 决策卡（ADR / 宪章变更，先于实现提交）
+
+> ADR 头部写 `复审：YYYY-MM（触发：…）`，可选 `保护：<路径…>`；每月跑 `pnpm adr:review` 生成 `.metrics/adr-review.md` 复审清单，逐条结论三选一：保留 / 更新 / 废弃。
+
+> ADR 头部写 `复审：YYYY-MM（触发：…）`，可选 `保护：<路径…>`；每月跑 `pnpm adr:review` 生成 `.metrics/adr-review.md` 复审清单，逐条结论三选一：保留 / 更新 / 废弃。
 
 > 触发：协议 / schema / 状态机语义、产品边界（v3.0 §1.1）、数据模型、新增运行时依赖。
 > 规则：决策以 ADR 承载，**必须先于实现独立提交**（`docs(adr): 0038 <标题>`）；commit-msg 守卫会拒绝「新 ADR 与代码同 commit」「引用不存在的 ADR」「feat 改协议 / schema / 状态机却没引用已提交 ADR」。实现卡在「上游」里写 `ADR-0038`。

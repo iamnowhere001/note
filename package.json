@@ -62,7 +62,9 @@
     "hooks:install": "node scripts/hooks-install.mjs",
     "test:e2e:browsers": "playwright test --config e2e/playwright.browsers.config.ts",
     "docs:budget": "node scripts/docs-budget.mjs",
-    "format:changed": "node scripts/format-changed.mjs"
+    "format:changed": "node scripts/format-changed.mjs",
+    "adr:review": "node scripts/adr-review.mjs",
+    "adr:review": "node scripts/adr-review.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

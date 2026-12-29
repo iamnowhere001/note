@@ -338,6 +338,10 @@ packages/core/src/tags.ts、packages/db/.../notes.ts、apps/web/src/settings/、
 ```markdown
 # ADR-0007 · <决策标题>
 状态：提议 | 采纳（2026-12-19）| 废弃（被 ADR-XXXX 取代）
+复审：2027-03（触发：<协议 / 数据模型 / 相关范围变更时提前复审>）
+保护：packages/sync/, apps/worker/src/   # 可选：所保护文件 / 目录；近 30 天改动 > 5 次会进月审清单
+复审：2027-03（触发：<协议 / 数据模型 / 相关范围变更时提前复审>）
+保护：packages/sync/, apps/worker/src/   # 可选：所保护文件 / 目录；近 30 天改动 > 5 次会进月审清单
 
 ## 背景
 （触发问题、约束、相关事实与来源）

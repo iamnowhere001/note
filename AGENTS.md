@@ -34,6 +34,8 @@
 | `pnpm metrics` / `pnpm hooks:install` | 自动生成度量日志（`--week` 生成近 7 天摘要）/ 启用 commit-msg 钩子 |
 | `pnpm screenshot [场景…]` | headless Chromium 截图到 `.screenshots/<run>/`（home/menu/search/settings/stats/tag，默认全部） |
 | `pnpm format:changed` | 只对本次改动文件跑 Prettier `--write`（不整仓格式化） |
+| `pnpm adr:review` | 月度 ADR 复审清单（缺复审 / 到期 / 90 天未改 / 保护文件热点）→ `.metrics/adr-review.md`，结论三选一：保留 / 更新 / 废弃 |
+| `pnpm adr:review` | 月度 ADR 复审清单（缺复审 / 到期 / 90 天未改 / 保护文件热点）→ `.metrics/adr-review.md`，结论三选一：保留 / 更新 / 废弃 |
 | `pnpm dev` / `pnpm dev:web` / `pnpm dev:worker` | 本地开发（写代码开 Vite `http://localhost:5173`，代理 `/api` → `127.0.0.1:8787`；8787 托管的是 `apps/web/dist` 构建产物） |
 
 ## 目录导航
