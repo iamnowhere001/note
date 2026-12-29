@@ -13,6 +13,7 @@ import { ANNOTATION_COPY } from './annotationCopy.ts';
 import { SYNC_COPY, SYNC_SETTINGS_COPY } from './syncCopy.ts';
 import { BOOT_COPY } from './bootCopy.ts';
 import { TAG_DELETE_COPY } from './tagDeleteCopy.ts';
+import { REVIEW_COPY, WEEKLY_COPY } from './reviewCopy.ts';
 export * from './syncCopy.ts';
 export * from './bootCopy.ts';
 export { fontSizeOption } from './settingsCopy.ts';
@@ -20,6 +21,8 @@ export * from './copyTemplates.ts'; export * from './weeklyCopy.ts'; export * fr
 export * from './relatedCopy.ts';
 export * from './learnCopy.ts';
 export { categoryLabel } from './categoryCopy.ts';
+export * from './reviewCopy.ts';
+export * from './searchCopy.ts';
 
 export const PLACEHOLDERS = ['此刻在想什么？', '一句也值得记下。', '写给三个月后的自己。'] as const;
 
@@ -31,69 +34,6 @@ export const COPY = {
   emptyFirst: '这里还很安静。写下第一条笔记，它会留在这里。',
   emptyFirstHint: '可以是一句话、一个刚冒出的念头，或今天学到的东西。',
   searchEmpty: '没有找到匹配的笔记。',
-  reviewEmpty: '还没有足够旧的笔记。过几天再来看看。',
-  reviewEmptyNoNotes: '还没有笔记。写下第一条，过些天它会回到这里。',
-  reviewEmptyScope: '这个标签下还没有笔记。换个范围，或者先去记一条。',
-  reviewTitle: '今天的回顾',
-  reviewShuffle: '换一批',
-  reviewScopeAll: '全部',
-  reviewLocate: '在原时间线查看',
-  reviewStageLabel: '回顾笔记',
-  reviewPrev: '上一条',
-  reviewNext: '下一条',
-  reviewFinish: '看完了',
-  reviewReplay: '再看一遍',
-  reviewReply: '写一句回应',
-  reviewReplyPlaceholder: '写一句此刻想到的……',
-  reviewReplySubmit: '记下',
-  reviewReplyCancel: '收起',
-  reviewOldQuestionPrefix: '上次你在这里问过：',
-  reviewDoneReplyTitle: '为今天这批写一句',
-  reviewDoneReplyDone: '已记下。它会留在你的时间线里。',
-  reviewDoneTitle: '今天的回顾看完了',
-  reviewDoneNext: '明天再回来，会有另一批。',
-  reviewDoneTags: '这一批出现的标签',
-  reviewPrefsScope: '范围标签',
-  reviewPrefsCount: '每日数量',
-  reviewPrefsAge: '最短笔记年龄',
-  reviewPrefsHint: '桌面端应用运行时到点提醒；网页端仅在页面打开时提醒。',
-  reviewPrefsNotify: '允许系统通知',
-  reviewReminderTitle: '今天的回顾',
-  reviewReminderBody: '旧笔记里挑了几条，回来看看。',
-  reviewReminderToast: '今天的回顾已经准备好了。',
-  reviewGo: '去回顾',
-  reviewRhythmGroup: '挑选节律',
-  reviewRhythmLabel: '回顾节律',
-  reviewRhythmDesc: '久未回顾的笔记权重更高；刚看过的笔记隔几天再出现；同一天选出的笔记保持不变，也可以换一批。',
-  reviewRhythmHint: '关闭后与原来的挑选方式完全一致；已回顾记录只保存在这台设备上。',
-  weeklyTitle: '每周回顾',
-  weeklyFolioLabel: '这一周概览',
-  weeklyStoryKicker: '周记',
-  weeklySealLabel: '常写',
-  weeklyPicksStable: '同一周每次来，都是这三条。',
-  weeklyEmpty: '这一周还没有写下笔记。什么时候想记，都可以回来。',
-  weeklyWeekEmpty: '这一周没有写下笔记。',
-  weeklyStatNotes: '本周笔记',
-  weeklyStatNotesPast: '这一周笔记',
-  weeklyStatChars: '写下字数',
-  weeklyStatDays: '活跃天数',
-  weeklyStatTags: '活跃标签',
-  weeklyHeatTitle: '这一周的热力',
-  weeklyHeatHint: '点击日期，查看当天笔记',
-  weeklyTagsTitle: '活跃标签',
-  weeklyTagsEmpty: '这一周还没有标签。',
-  weeklyPicksTitle: '重读三条',
-  weeklyAllTitle: '这一周全部笔记',
-  weeklyReviewLabel: '回顾笔记',
-  weeklyPrev: '上一周',
-  weeklyNext: '下一周',
-  weeklyBackCurrent: '回到本周',
-  weeklyPicker: '选择周',
-  weeklyPickerHint: '选一个想回看的周',
-  weeklyNavLabel: '切换周',
-  weeklyEmptyPrev: '看上一个有记录的周',
-  weeklyEmptyNext: '看下一个有记录的周',
-  weeklyDayNone: '没有记录',
   unitNotes: '条',
   unitChars: '字',
   unitDays: '天',
@@ -104,7 +44,6 @@ export const COPY = {
   randomEmptyAll: '看全部',
   /** 回看空态（回顾 / 周回顾 / 漫步）共用的写一条出口；地图 / 统计 / 学习各有既有文案键 */
   emptyWriteAction: '去写一条',
-  reviewEmptyAll: '看全部笔记',
   randomNext: '下一条',
   randomBack: '回到时间线',
   randomScopeLabel: '限定标签',
@@ -487,6 +426,8 @@ export const COPY = {
   ...VIEWER_COPY, ...LEARN_COPY, ...WALK_COPY, ...MAP_COPY,
 ...TRASH_COPY, ...STATS_COPY, ...RELATED_COPY, ...HOME_COPY, ...LLM_COPY, ...SMART_COPY, ...ANNOTATION_COPY,
   ...SYNC_COPY, ...SYNC_SETTINGS_COPY, ...BOOT_COPY,
+  ...REVIEW_COPY,
+  ...WEEKLY_COPY,
   ...TAG_DELETE_COPY,
 } as const;
 
@@ -498,32 +439,6 @@ export function sideHeatSummary(activeDays: number): string {
 
 export function placeholderAt(index: number): string {
   return PLACEHOLDERS[index % PLACEHOLDERS.length]!;
-}
-
-/** 搜索零结果：把当前查询写成一张新卡片（只带纯文字，不含 has:/is:/after: 语法） */
-export function searchRecoverWrite(query: string): string {
-  return `用「${query}」写一张`;
-}
-
-/** 最近搜索词条的移除按钮可访问名（含词条原文，读屏知道删的是哪一条） */
-export function searchRecentRemove(query: string): string {
-  return `移除最近搜索「${query}」`;
-}
-
-export function tagSearchCount(count: number): string {
-  return `找到 ${count} 个标签`;
-}
-
-export function tagCountLabel(count: number): string {
-  return `共 ${count} 个标签`;
-}
-
-export function tagSortMoved(name: string, index: number): string {
-  return `已将 ${name} 移到第 ${index} 位`;
-}
-
-export function notesMovedToTrash(count: number): string {
-  return `已移入回收站 ${count} 条笔记`;
 }
 
 export function flomoConfirmLabel(count: number): string {
