@@ -103,7 +103,12 @@ export function evaluateCommit({ message, files, headAdrs = [] }) {
 
   // ADR 时序：新 ADR 必须独立提交；引用 ADR-N 时必须已在 HEAD（即先于本次实现提交），但本次新增的 ADR 自身可在说明里写编号
   const headSet = new Set(headAdrs.map(Number));
-  const newAdrFiles = files.filter((f) => f.status !== 'D' && ADR_FILE.test(f.path));
+  // 只有 HEAD 里还不存在的 ADR 编号才算「新 ADR」；修改已有 ADR（如修链接）不算
+  const newAdrFiles = files.filter((f) => {
+    if (f.status === 'D') return false;
+    const m = ADR_FILE.exec(f.path);
+    return Boolean(m) && !headSet.has(Number(m[1]));
+  });
   const newAdrIds = new Set(newAdrFiles.map((f) => Number(ADR_FILE.exec(f.path)?.[1])).filter(Boolean));
   const messageAdrs = extractAdrIds(message);
   for (const n of messageAdrs) {

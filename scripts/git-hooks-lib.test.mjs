@@ -148,3 +148,18 @@ test('改动 scripts/verify/* 或 docs/spec/* 需在提交信息带 A2-approved 
   const other = evaluateCommit({ message: 'docs: 改其他文档（M160-01）', files: [file('docs/README.md')] });
   assert.equal(other.ok, true);
 });
+
+test('修改已有 ADR 不算新 ADR，可随文档提交放行；HEAD 中不存在的新 ADR 仍须独立提交', () => {
+  const modified = evaluateCommit({
+    message: 'docs: 归档后修正 ADR 链接（M160-01）',
+    files: [file('docs/adr/0039-recall-events-and-review-feedback.md', 1, 1), file('docs/README.md', 2, 1)],
+    headAdrs: [39],
+  });
+  assert.equal(modified.ok, true);
+  const fresh = evaluateCommit({
+    message: 'docs: 新增 ADR（ADR-0040）',
+    files: [file('docs/adr/0040-new.md'), file('apps/web/src/a.ts')],
+    headAdrs: [39],
+  });
+  assert.match(fresh.errors.join('\n'), /必须独立提交/);
+});
