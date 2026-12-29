@@ -1,7 +1,7 @@
 # M94-01 · UI 交付闭环：自检清单、任务卡视觉字段与样式棘轮守卫
 
 档位：M
-何时读我：实现或调整 UI 交付流程、样式守卫与任务卡模板时。上游：[design-system.md](../../design/design-system.md)、[visual-system.md](../../design/visual-system.md)；参考：[agent-governance-review.md](../../architecture/agent-governance-review.md)「视觉卡验收靠目检」条目。
+何时读我：实现或调整 UI 交付流程、样式守卫与任务卡模板时。上游：[design-system.md](../../design/design-system.md)、[visual-system.md](../../design/visual-system.md)；参考：[agent-governance-review.md](../../archive/agent-governance-review.md)「视觉卡验收靠目检」条目。
 
 ## 目标
 把「反复改还是毛坯」的三处缺口补成可执行流程：视觉目标前置（参考图 + 3 个具体点）、交付前截图自评（`pnpm screenshot` + 10 条毛坯自检）、组件样式漂移由守卫棘轮拦住（零散 px / `!important` / 手写裸 `<select>` / 无类名裸控件）。

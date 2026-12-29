@@ -3,7 +3,7 @@
 状态：采纳（2026-12-24）
 
 ## 背景
-[设计审查](../design/recall-loop-review.md) 发现六个「看」的入口各自计算、各自把状态存在本机，彼此没有共同事实：每日回顾在卡片出现时就写「已看过」，节律优化的只是曝光；每周重读是纯哈希；漫步与学习不留痕；统计只量「写」。同时 v3.0 §3.6 仍承诺「各设备回顾组一致」，与默认开启的节律（输入是本机 `note.review.seen`）不一致；§3.8 写「不强调连续」，界面却有「连续记录就能续到 N 天」的损失框架文案。本次先落地第 1 波（口径对齐 + 事件账本 + 每日回顾反馈闭环），不动同步协议、数据库与统计页视图。
+[设计审查](../archive/recall-loop-review.md) 发现六个「看」的入口各自计算、各自把状态存在本机，彼此没有共同事实：每日回顾在卡片出现时就写「已看过」，节律优化的只是曝光；每周重读是纯哈希；漫步与学习不留痕；统计只量「写」。同时 v3.0 §3.6 仍承诺「各设备回顾组一致」，与默认开启的节律（输入是本机 `note.review.seen`）不一致；§3.8 写「不强调连续」，界面却有「连续记录就能续到 N 天」的损失框架文案。本次先落地第 1 波（口径对齐 + 事件账本 + 每日回顾反馈闭环），不动同步协议、数据库与统计页视图。
 
 ## 决策
 - **回看事件账本（`apps/web/src/domain/recall/events.ts`）**：本机 `localStorage`（`note.recall.events`）记录最小事件 `{ type, date, at, noteId?, meta? }`，`type` 取 `review_seen | review_skip | review_reply | walk_done | map_start_walk | lesson_practice`；保留最近 2000 条，超出丢最旧；可整体清空；不进入同步 settings，不写服务器，不随备份导出。先接入 `review_seen / review_skip / review_reply / walk_done / lesson_practice`。

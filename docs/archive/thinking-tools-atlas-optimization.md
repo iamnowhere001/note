@@ -1,7 +1,7 @@
 # 思维工具「脉络」深度优化方案：从长文深读页到可读的思维导图（2026-12-27）
 
 > 何时读我：实施思维工具首页、九板块脉络总图、板块脉络页、卷首/尾声拆解与阅读页回接之前。
-> 上位事实：内容资产与既有决策见 [ADR-0056](../adr/0056-thinking-tools-library.md)；当前页面实现见 `apps/web/src/components/tools/` 与 `apps/web/src/domain/tools/`；视觉规范见 [visual-system.md](visual-system.md) / [design-system.md](design-system.md) / [ui-checklist.md](ui-checklist.md)。
+> 上位事实：内容资产与既有决策见 [ADR-0056](../adr/0056-thinking-tools-library.md)；当前页面实现见 `apps/web/src/components/tools/` 与 `apps/web/src/domain/tools/`；视觉规范见 [visual-system.md](../design/visual-system.md) / [design-system.md](../design/design-system.md) / [ui-checklist.md](../design/ui-checklist.md)。
 > 本文是**增量产品设计与实施方案**，不重复原文内容的版权边界：不新增协议、表结构、同步实体或运行时依赖；原文正文不改。
 
 ## 0. 一页结论

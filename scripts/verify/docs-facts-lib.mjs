@@ -11,8 +11,9 @@ export const DOC_LIMITS = {
   'docs/': 200,
 };
 
-/** 活文档总量预算（不含任务卡 / ADR / 归档）：防止上下文无感膨胀，上调需在任务卡写明 */
+/** 活文档总量预算（不含任务卡 / ADR / 归档）：防止上下文无感膨胀；达到 90%（> 6480 行）后禁止再上调，只能归档 / 合并 / 删减（治理方案 E1）；上调属 A2，须在任务卡写明并经用户批准 */
 export const LIVE_DOC_LIMITS = { lines: 7200, files: 50 };
+export const LIVE_DOC_ARCHIVE_RATIO = 0.9;
 
 /** 活文档总量：超行数或文件数预算时报错 */
 export function checkLiveDocBudget(docLines) {
@@ -26,7 +27,7 @@ export function checkLiveDocBudget(docLines) {
     files += 1;
   }
   if (lines > LIVE_DOC_LIMITS.lines) {
-    errors.push(`活文档 ${lines} 行 > ${LIVE_DOC_LIMITS.lines} 行预算（不含任务卡 / ADR / 归档）；合并或删减冗余文档后再新增（上调须在任务卡写明）`);
+    errors.push(`活文档 ${lines} 行 > ${LIVE_DOC_LIMITS.lines} 行预算（不含任务卡 / ADR / 归档）；合并或删减冗余文档后再新增（达 90% 后禁止上调，只能归档 / 合并 / 删减）`);
   }
   if (files > LIVE_DOC_LIMITS.files) {
     errors.push(`活文档 ${files} 个 > ${LIVE_DOC_LIMITS.files} 个预算（不含任务卡 / ADR / 归档）；合并或删除过期文档`);

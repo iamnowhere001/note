@@ -169,7 +169,7 @@ export function renderMarkdown({ rows, summary, latestDate, ledger = null, docBu
   lines.push('');
   lines.push('> 何时读我：月度回顾、判断哪类卡最贵或返工最多时。本报告由 `pnpm metrics` 从 git 与任务卡重算到 `.metrics/agent-log.md`（已 gitignore），');
   lines.push('> 只覆盖可机检事实（改动规模、单卡提交、验收勾选、7 天内 fix 引用、S 快线、偏差账本）；token 与人工介入原因不采集。');
-  lines.push('> 2026-12-19 的手工记录已归档到 [`agent-log-2026-12.md`](agent-log-2026-12.md)。');
+  lines.push('> 2026-12-19 的手工记录已归档到 `docs/archive/agent-log-2026-12.md`。');
   lines.push('');
   lines.push(`## 汇总（截至 ${latestDate}）`);
   lines.push('');
