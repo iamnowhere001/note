@@ -105,6 +105,7 @@ export function summarize(commits, rows) {
   const release = perCommit.filter((c) => /^chore\(release\)/.test(c.subject)).length;
   const attributed = perCommit.filter((c) => ATTRIBUTED_TYPES.has(c.type));
   const sCommits = attributed.filter((c) => isShortMark(c.subject));
+  const bigCards = rows.filter((r) => r.files > 25 || r.lines > 1500);
   return {
     commits: sized.length,
     otherCommits: perCommit.length - sized.length,
@@ -120,6 +121,8 @@ export function summarize(commits, rows) {
     sOverLimit: sCommits.filter((c) => c.files > 3 || c.lines > 100),
     uncarded: attributed.filter((c) => !isShortMark(c.subject) && c.cardIds.length === 0),
     bigCommits: sized.filter((c) => c.files > 25 || c.lines > 1500).length,
+    bigCards: bigCards.length,
+    bigCardsNoNote: bigCards.filter((r) => !r.bigNote).length,
   };
 }
 
@@ -185,6 +188,7 @@ export function renderMarkdown({ rows, summary, latestDate, ledger = null, docBu
   lines.push(`| S 快线提交（[S]） | ${(summary.sCommits ?? []).length}（超阈值 ${(summary.sOverLimit ?? []).length}） |`);
   lines.push(`| 无卡号提交（feat/fix/perf/refactor，含历史） | ${(summary.uncarded ?? []).length} |`);
   lines.push(`| 大提交（> 25 文件或 > 1500 行） | ${summary.bigCommits ?? 0} |`);
+  lines.push(`| 大卡（> 25 文件或 > 1500 行） | ${summary.bigCards ?? 0}（缺「规模说明」${summary.bigCardsNoNote ?? 0}） |`);
   if (docBudget) lines.push(`| 活文档行数 / 预算 | ${docBudget.lines}/${docBudget.budget}（${Math.round((docBudget.lines / docBudget.budget) * 100)}%） |`);
   lines.push('');
   lines.push('## S 快线段（F1）');
@@ -197,6 +201,21 @@ export function renderMarkdown({ rows, summary, latestDate, ledger = null, docBu
     lines.push('| 日期 | 提交 | 说明 | 有效文件 | 有效行 |');
     lines.push('|---|---|---|---|---|');
     for (const c of sOver) lines.push(commitLine(c));
+  }
+  lines.push('');
+  lines.push('## 大卡清单（> 25 文件或 > 1500 行）');
+  lines.push('');
+  lines.push(`实际规模超阈值 ${summary.bigCards ?? 0} 张（缺「规模说明」${summary.bigCardsNoNote ?? 0} 张；F2 要求新大卡写清为何不拆 / 回滚顺序 / 每步验证）：`);
+  lines.push('');
+  const bigCards = rows.filter((r) => r.files > 25 || r.lines > 1500);
+  if (bigCards.length === 0) lines.push('- 无');
+  else {
+    lines.push('| 日期 | 任务卡 | 标题 | 有效文件 | 有效行 | 规模说明 |');
+    lines.push('|---|---|---|---|---|---|');
+    for (const r of [...bigCards].sort((a, b) => b.lines - a.lines).slice(0, 20)) {
+      lines.push(`| ${r.date} | ${r.id} | ${cell(r.title)} | ${r.files} | ${r.lines} | ${r.bigNote ? '有' : '缺'} |`);
+    }
+    if (bigCards.length > 20) lines.push(`\n只列有效行最多的 20 张；另有 ${bigCards.length - 20} 张见任务卡清单。`);
   }
   lines.push('');
   lines.push('## 每张任务卡');

@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M161-01](archive/M161-01-big-card-note.md) | 大卡说明：模板增「规模说明」，预估 > 25 文件或 > 1500 行缺三段时 `close-card` 拒绝；`metrics` 输出大卡清单 | 已完成 |
 | [M160-01](archive/M160-01-doc-budget-archive.md) | 文档预算归档瘦身：6 篇旧设计 / 审计移入 `docs/archive/`、活文档 ≤ 5800 行、`pnpm docs:budget`、≥ 90% 禁上调规则 | 已完成 |
 | [M159-01](archive/M159-01-deviation-ledger-weekly.md) | 偏差账本与周报：`--force` 自动记账 + 未清零 ≥ 2 阻塞收尾 + `--clear-deviation`；`metrics` 偏差账本 / S 快线段 / `--week` 周报 | 已完成 |
 | [M158-01](archive/M158-01-evidence-gate-soft.md) | 证据门软记录与止红进 CI：`verify:full` 写 `.metrics/gate.json`、`close-card` 软提示、`experience.spec.ts` 进 CI 子集、红即停 | 已完成 |
@@ -355,6 +356,11 @@
 ## 非目标
 <明确不做什么，防止范围漂移。>
 
+## 规模说明（大卡必填：预计 > 25 文件或 > 1500 行，或跨 ≥ 2 模块；非大卡删掉本节）
+- 为何不拆：<拆开会破坏什么中间态，或同一职责为什么不能独立验证>
+- 回滚顺序：<出问题先撤哪一步 / 哪个提交>
+- 每步验证：<每步怎么证明没坏；大卡缺本节或留占位 close-card 会拒绝>
+
 ## 视觉目标（UI / 样式卡必填，非 UI 卡删掉本节）
 - 参考图：<2–3 张对标产品同类页面截图 + 要抄的 3 个具体点；不写「要精致 / 有呼吸感」>
 - 版式草图：<区块 → 层级 → 对齐与留白；或 1440×900 静态稿路径；大改先确认再写代码>
@@ -413,6 +419,7 @@
 ## 提交与尾注
 
 - 提交信息：`<type>(<scope>): <一句话>`（feat | fix | perf | refactor | test | docs | chore | build）。`feat` / `fix` / `perf` / `refactor` 必须带 `M\d+-\d+` 卡号或 `[S]` 快线标记（S 档专用）；改动 `scripts/verify/*` 或 `docs/spec/*` 必须带 `A2-approved: <批准说明>`。
+- 大卡（预计 > 25 文件或 > 1500 行，或跨 ≥ 2 模块）必须在卡内写「## 规模说明」（为何不拆 / 回滚顺序 / 每步验证），声明超阈值而缺失时 `close-card` 拒绝（`--force` 记偏差）；`pnpm metrics` 的「大卡清单」标出实际大卡带没带说明。
 - 完成后一条命令收尾：`pnpm close-card <卡ID> --summary "<实际改动与偏差，≤ 3 行>" --changelog "<用户可感知的一句话>"`（更新本表状态、追加卡尾注、在 `CHANGELOG.md` 顶部 Unreleased 追加一条用户语言条目；`--dry-run` 只预览）。验收清单未勾选会拒绝收尾，确需跳过用 `--force`（卡尾自动记偏差）；不写 CHANGELOG 用 `--no-changelog`。度量报告按需用 `pnpm metrics` 生成到 `.metrics/agent-log.md`（不入库），不要手填。
 - `CHANGELOG.md` 只读写顶部 `## [Unreleased]`，不整读。
 - 发现范围扩大：可逆、≤ 3 个文件且 ≤ 100 行的顺手改动，自行完成并写进「实际改动与偏差」；涉及红线（依赖 / 协议 / 数据模型 / 删改测试 / 不可逆操作）才追加 `## 发现` 并停下等确认。

@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseChecklist } from './close-card-lib.mjs';
+import { hasBigCardNote, parseChecklist } from './close-card-lib.mjs';
 import { normalizeLedger } from './deviation-ledger-lib.mjs';
 import { parseHeader } from './git-hooks-lib.mjs';
 import { buildCardRows, renderMarkdown, renderWeeklyMarkdown, summarize } from './metrics-lib.mjs';
@@ -76,6 +76,7 @@ function readCards() {
       title: titleMatch ? titleMatch[1].trim() : file.replace(/\.md$/, ''),
       checked,
       unchecked: unchecked.length,
+      bigNote: hasBigCardNote(src),
     });
   }
   return cards;

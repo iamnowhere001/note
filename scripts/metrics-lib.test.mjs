@@ -124,3 +124,15 @@ test('renderWeeklyMarkdown 汇总近 7 天窗口并带三问模板', () => {
   assert.match(md, /哪条规则被绕过/);
   assert.doesNotMatch(md, /a1/, '窗口外的提交不计入周报明细');
 });
+
+test('renderMarkdown 输出大卡清单并标出规模说明有无', () => {
+  const rows = [
+    { id: 'M1-01', title: '大卡', date: '2026-12-20', hash: 'aaa', commitCount: 1, files: 30, lines: 2000, singleCard: true, checked: 2, unchecked: 0, escaped: 0, bigNote: false },
+    { id: 'M1-02', title: '小卡', date: '2026-12-21', hash: 'bbb', commitCount: 1, files: 4, lines: 100, singleCard: true, checked: 2, unchecked: 0, escaped: 0, bigNote: false },
+  ];
+  const summary = { ...summarize([], rows), bigCards: 1, bigCardsNoNote: 1 };
+  const md = renderMarkdown({ rows, summary, latestDate: '2026-12-21' });
+  assert.match(md, /## 大卡清单/);
+  assert.match(md, /\| 2026-12-20 \| M1-01 \| 大卡 \| 30 \| 2000 \| 缺 \|/);
+  assert.doesNotMatch(md, /\| M1-02 \| 小卡 \| 4 \| 100 \|/);
+});

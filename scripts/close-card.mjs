@@ -22,6 +22,7 @@ import {
   rewriteLinksForArchive,
   updateIndexStatus,
   upsertChangelog,
+  validateBigCardArtifacts,
   validateChangelogLine,
   validateTierArtifacts,
 } from './close-card-lib.mjs';
@@ -110,6 +111,14 @@ if (tierIssue && !force) {
   process.exit(1);
 }
 
+// 0.5) F2 大卡说明校验（预计 > 25 文件或 > 1500 行 / 跨 ≥ 2 模块须写清为何不拆、回滚顺序、每步验证）
+const bigIssue = validateBigCardArtifacts(cardSrc);
+if (bigIssue && !force) {
+  console.error(`CLOSE_CARD_BLOCKED：${bigIssue}`);
+  console.error('处理：补齐「## 规模说明」后重跑；确需跳过用 --force（卡尾与偏差账本记偏差）。');
+  process.exit(1);
+}
+
 // 1) 验收清单校验（未勾选拒绝收尾）
 const { checked, unchecked } = parseChecklist(cardSrc);
 if (unchecked.length > 0 && !force) {
@@ -178,7 +187,7 @@ const changelogResult = noChangelog
   : upsertChangelog(changelogSrc, { id, title, line: changelogLine });
 
 // 1.8) 偏差记账（G3）：--force 收尾（未勾验收 / 缺 L 产物）自动记入本地账本
-const forceKind = force ? (unchecked.length > 0 ? 'unchecked' : tierIssue ? 'tier' : null) : null;
+const forceKind = force ? (unchecked.length > 0 ? 'unchecked' : tierIssue ? 'tier' : bigIssue ? 'bigcard' : null) : null;
 let nextLedger = ledger;
 let ledgerNote = '无新增偏差';
 if (forceKind) {
@@ -186,7 +195,7 @@ if (forceKind) {
     card: id,
     date: localDate(),
     kind: forceKind,
-    items: forceKind === 'unchecked' ? unchecked : [tierIssue ?? ''],
+    items: forceKind === 'unchecked' ? unchecked : [forceKind === 'tier' ? (tierIssue ?? '') : (bigIssue ?? '')],
   });
   nextLedger = added.ledger;
   ledgerNote = added.added ? `已记入偏差账本（${forceKind}，未清零 ${pendingDeviations(nextLedger).length} 项）` : '偏差账本已有本卡记录';

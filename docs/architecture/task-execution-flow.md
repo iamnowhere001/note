@@ -53,6 +53,7 @@
 
 - [ ] 逐条对照验收：每项都有证据；偏差与已知缺口如实写进卡尾
 - [ ] 红即停：`verify` / `verify:full` 任一失败不得收尾（确需带偏差用 `--force` 并在卡尾写明）；`verify:full` 结束会写 `.metrics/gate.json`，`close-card` 对 M/L 卡做证据门软校验（缺失 / 过期 / 未过打印 `GATE_WARN`，当前不拦截）
+- [ ] 大卡（预计 > 25 文件或 > 1500 行，或跨 ≥ 2 模块）：已写「## 规模说明」（为何不拆 / 回滚顺序 / 每步验证）；声明超阈值而缺失时 `close-card` 拒绝（`--force` 记偏差）
 - [ ] 偏差账本：`--force` 收尾自动记入本地 `.metrics/deviations.json`；未清零 ≥ 2 项时下一张卡 `close-card` 拒绝，先补齐验收或转已知缺口卡，再 `pnpm close-card --clear-deviation <卡ID> --note "<处理说明>"` 清零
 - [ ] `git diff --stat` 与卡内「涉及文件」对照：无无关改动、无死代码 / 调试残留 / 占位
 - [ ] 受影响回归范围已实跑（写明命令与结果）；L / UI 已跑 `pnpm verify:full`

@@ -45,6 +45,52 @@ export function validateTierArtifacts(card) {
   return null;
 }
 
+const BIG_CARD_LIMITS = { files: 25, lines: 1500 };
+const BIG_NOTE_FIELDS = ['为何不拆', '回滚顺序', '每步验证'];
+
+/** 解析「## 规模 / 风险」里声明的预估规模（文件数 / 行数）；未写或解析不到为 null */
+export function parseDeclaredScale(card) {
+  const body = sectionBody(card, '规模\\s*[\\/／]\\s*风险');
+  if (!body) return null;
+  const files = /(\d+)\s*(?:个)?\s*文件/.exec(body);
+  const lines = /(\d+)\s*行/.exec(body);
+  return { files: files ? Number(files[1]) : null, lines: lines ? Number(lines[1]) : null };
+}
+
+function bigNoteValue(body, label) {
+  const m = new RegExp(`^[-*]?\\s*${label}\\s*[:：]\\s*(.+)$`, 'm').exec(body);
+  return m ? m[1].trim() : '';
+}
+
+function bigNoteMissing(body) {
+  return BIG_NOTE_FIELDS.filter((label) => {
+    const v = bigNoteValue(body, label);
+    return !v || isPlaceholder(v) || v === '—' || v === '-' || v === '无';
+  });
+}
+
+/** 「## 规模说明」三段（为何不拆 / 回滚顺序 / 每步验证）是否齐全且非占位；metrics 用来标「有 / 缺」 */
+export function hasBigCardNote(card) {
+  const body = sectionBody(card, '规模说明');
+  return Boolean(body) && bigNoteMissing(body).length === 0;
+}
+
+/** F2 大卡说明：声明预估 > 25 文件或 > 1500 行、或写了「## 规模说明」但三段不齐时拒绝收尾 */
+export function validateBigCardArtifacts(card) {
+  const scale = parseDeclaredScale(card);
+  const implied = Boolean(scale && ((scale.files ?? 0) > BIG_CARD_LIMITS.files || (scale.lines ?? 0) > BIG_CARD_LIMITS.lines));
+  const body = sectionBody(card, '规模说明');
+  if (!implied && !body) return null;
+  if (!body) {
+    return `预计规模超过大卡阈值（> ${BIG_CARD_LIMITS.files} 文件或 > ${BIG_CARD_LIMITS.lines} 行，或跨 ≥ 2 模块）：补「## 规模说明」写清 ${BIG_NOTE_FIELDS.join(' / ')} 后再收尾`;
+  }
+  const missing = bigNoteMissing(body);
+  if (missing.length > 0) {
+    return `大卡「## 规模说明」缺字段或仍是占位：${missing.join('、')}（写清为何不拆 / 回滚顺序 / 每步验证）`;
+  }
+  return null;
+}
+
 /**
  * 证据门软校验（治理方案 G1；用户 2026-12-29 拍板先软记录不拦截）：
  * M / L 卡收尾时对 .metrics/gate.json 给出提示——缺失 / 最近一次 verify:full 未过 / 记录不属于当前 HEAD。

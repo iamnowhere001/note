@@ -11,6 +11,9 @@ import {
   parseTier,
   validateTierArtifacts,
   evaluateGate,
+  hasBigCardNote,
+  parseDeclaredScale,
+  validateBigCardArtifacts,
 } from './close-card-lib.mjs';
 
 test('parseChecklist 区分已勾与未勾的验收项', () => {
@@ -140,4 +143,26 @@ test('evaluateGate 对 M/L 卡做证据门软校验：缺失 / 过期 / 未过�
   assert.equal(failed.status, 'failed');
   assert.match(failed.warning, /未通过/);
   assert.match(failed.warning, /experience\.spec\.ts:36/);
+});
+
+test('大卡说明：声明超阈值缺「## 规模说明」或字段为占位时拒绝，三段齐全放行', () => {
+  const small = '# M1-01 · 小卡\n档位：M\n\n## 规模 / 风险\n约 8 文件 / 200 行；风险：无\n';
+  assert.deepEqual(parseDeclaredScale(small), { files: 8, lines: 200 });
+  assert.equal(validateBigCardArtifacts(small), null);
+  assert.equal(hasBigCardNote(small), false);
+
+  const bigMissing = small.replace('约 8 文件 / 200 行', '约 30 文件 / 2000 行');
+  const missing = validateBigCardArtifacts(bigMissing);
+  assert.match(missing, /规模说明/);
+
+  const bigPlaceholder = `${bigMissing}\n## 规模说明\n- 为何不拆：<理由>\n- 回滚顺序：先回滚 B 再 A\n- 每步验证：单测 + verify\n`;
+  assert.match(validateBigCardArtifacts(bigPlaceholder), /为何不拆/);
+  assert.equal(hasBigCardNote(bigPlaceholder), false);
+
+  const bigOk = `${bigMissing}\n## 规模说明\n- 为何不拆：同一张表与同步协议需一起改，拆开会破坏中间态\n- 回滚顺序：先撤 3 再撤 2\n- 每步验证：每步单测 + pnpm check\n`;
+  assert.equal(validateBigCardArtifacts(bigOk), null);
+  assert.equal(hasBigCardNote(bigOk), true);
+
+  const smallWithNote = `${small}\n## 规模说明\n- 为何不拆：<待填>\n- 回滚顺序：—\n- 每步验证：—\n`;
+  assert.ok(validateBigCardArtifacts(smallWithNote), '写了规模说明但没填完整也要拒绝');
 });
