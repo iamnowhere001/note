@@ -8,7 +8,7 @@
 | 命令 | 作用 | 大约耗时 |
 |---|---|---|
 | `pnpm verify` | 并行质量门：`verify:guards`（先跑快速失败）→ 并行 `test:selfhost` / `test:release` / `test:verify` / `test:close-card` / `test:hooks` / `test:metrics` / `test:docs-facts` / `check` / `test:sync` / `test:contract` / `test:desktop` / `build` → `test:coverage` → `verify:budget`，全部通过才算完成（`NOTE_VERIFY_SERIAL=1` 可退回串行排障；CI 的 verify job 设 `NOTE_VERIFY_SKIP_DESKTOP=1` 跳过 `test:desktop`，桌面壳由独立 `rust` job 覆盖） | 首次约 1–2 分钟，缓存命中后约 5–15 秒 |
-| `pnpm verify:full` | 全量门：`verify`（含覆盖率）+ `test:e2e`（含 axe / 视觉快照）；`--bench` 一并跑基准；合入 main / 发版前必跑。CI 只跑 Linux 跨平台稳定子集（`test:e2e:ci`），全量 E2E 以本机 macOS 为准。本机若受沙箱批量删除限制（`safe-delete`），改用 `pnpm test:e2e --trace=off` 或分 spec 跑 | 约 3–6 分钟 |
+| `pnpm verify:full` | 全量门：`verify`（含覆盖率）+ `test:e2e`（含 axe / 视觉快照）；`--bench` 一并跑基准；合入 main / 发版前必跑；结束无论成败写 `.metrics/gate.json`（head / ok / 失败步骤 / 失败用例 / bench，本地不入库），`close-card` 对 M/L 卡做软校验（`GATE_WARN` 不拦截）。CI 只跑 Linux 跨平台稳定子集（`test:e2e:ci`），全量 E2E 以本机 macOS 为准。本机若受沙箱批量删除限制（`safe-delete`），改用 `pnpm test:e2e --trace=off` 或分 spec 跑 | 约 3–6 分钟 |
 
 ## 质量门拆开跑
 
@@ -32,7 +32,7 @@
 | `pnpm test:release` | 发版脚本单测：纯函数（版本递增、五处版本号替换、CHANGELOG 归档、README 下载段、阶段编排与连带跳过、双平台资产与 `latest.json` 校验、HEAD CI 判定）+ `release-net` 网络代理探测 / 瞬时失败判定 / 重试退避 + `release-remote` 远端阶段（假 gh）+ Windows 产物发现 / `latest.json` 合并 / `windows-release.mjs` CLI 端到端 |
 | `pnpm test:verify` | verify 纯函数单测：首屏预算（入口静态闭包/懒加载分块/缺产物报错）与样式棘轮（零散 px 豁免口径 / `!important` / 裸控件 / 逐文件基线） |
 | `pnpm test:e2e` | Playwright 关键路径 / 无障碍 / 视觉快照；自动用 turbo 构建产物 + `vite preview` 启动服务并按核数多 worker 并行（`E2E_WORKERS=<n>` 可覆盖） |
-| `pnpm test:e2e:ci` | CI 用的 Linux 跨平台稳定子集（critical-path / a11y / cross-browser / capture-window / sync-simplify / settings-network / first-run-hint / desktop-update / shortcuts / home-menu）；全量仍在本地 |
+| `pnpm test:e2e:ci` | CI 用的 Linux 跨平台稳定子集（critical-path / a11y / cross-browser / capture-window / sync-simplify / settings-network / first-run-hint / desktop-update / shortcuts / home-menu / experience）；全量仍在本地 |
 | `pnpm test:bench` | 2 万张搜索与 1 万张滚动基准（`NOTE_BENCH=1`） |
 | `pnpm test:e2e:browsers` | 跨浏览器用例（Chromium / WebKit / Firefox） |
 | `pnpm screenshot [场景…]` | headless Chromium 截图到 `.screenshots/<run>/`（home/menu/search/settings/stats/weekly/review/random/walk/walk-summary/walk-drift/map/map-detail/tag 等，默认全部） |

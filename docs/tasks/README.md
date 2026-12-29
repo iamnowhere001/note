@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M158-01](archive/M158-01-evidence-gate-soft.md) | 证据门软记录与止红进 CI：`verify:full` 写 `.metrics/gate.json`、`close-card` 软提示、`experience.spec.ts` 进 CI 子集、红即停 | 已完成 |
 | [M157-01](archive/M157-01-commit-attribution-a2.md) | 提交归因与 A2 审批痕迹：feat/fix/perf/refactor 需带卡号或 `[S]`；`scripts/verify/*` 与 `docs/spec/*` 改动需 `A2-approved:` | 已完成 |
 | [M156-01](archive/M156-01-release-flow-reliability.md) | 发版流程可靠性：发布资产默认固定 macOS arm64（与宿主架构无关）、preflight 多 run CI 判定与等待、分支与 tag 原子推送、官网 release:sync 提示 | 已完成 |
 | [M155-01](archive/M155-01-site-experience-design.md) | 官网产品体验优化：立场条「作者手记」、新增「别册 · 思维工具」区块（九板块目录纸 + 在线入口）、导航第 4 项、取舍引导句、中文眉题与页脚署名 | 已完成（验收未勾 1 项） |

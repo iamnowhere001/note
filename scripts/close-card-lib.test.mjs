@@ -10,6 +10,7 @@ import {
   validateChangelogLine,
   parseTier,
   validateTierArtifacts,
+  evaluateGate,
 } from './close-card-lib.mjs';
 
 test('parseChecklist 区分已勾与未勾的验收项', () => {
@@ -122,4 +123,21 @@ test('归档时链接多退一层、索引链接改到 archive/', () => {
   assert.match(out.content, /\| \[M9-01\]\(archive\/M9-01-x\.md\) \| 某卡 \| 已完成 \|/);
   assert.match(out.content, /\| \[M9-02\]\(M9-02-y\.md\) \| 另一张 \| 进行中 \|/);
   assert.equal(pointIndexToArchive(out.content, 'M9-01', 'M9-01-x.md').changed, false);
+});
+
+test('evaluateGate 对 M/L 卡做证据门软校验：缺失 / 过期 / 未过都只给提示', () => {
+  assert.equal(evaluateGate({ tier: 'S', gate: null, head: 'aaa' }).status, 'skip');
+  const missing = evaluateGate({ tier: 'M', gate: null, head: 'aaa' });
+  assert.equal(missing.status, 'missing');
+  assert.match(missing.warning, /verify:full/);
+  const ok = evaluateGate({ tier: 'L', gate: { head: 'aaa', ok: true }, head: 'aaa' });
+  assert.equal(ok.status, 'ok');
+  assert.equal(ok.warning, null);
+  const stale = evaluateGate({ tier: 'M', gate: { head: 'old1234', ok: true }, head: 'new5678' });
+  assert.equal(stale.status, 'stale');
+  assert.match(stale.warning, /重跑 pnpm verify:full/);
+  const failed = evaluateGate({ tier: 'M', gate: { head: 'aaa', ok: false, failedSteps: ['test:e2e'], failedCases: ['chromium e2e/experience.spec.ts:36:3'] }, head: 'aaa' });
+  assert.equal(failed.status, 'failed');
+  assert.match(failed.warning, /未通过/);
+  assert.match(failed.warning, /experience\.spec\.ts:36/);
 });

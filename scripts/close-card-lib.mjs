@@ -45,6 +45,26 @@ export function validateTierArtifacts(card) {
   return null;
 }
 
+/**
+ * 证据门软校验（治理方案 G1；用户 2026-12-29 拍板先软记录不拦截）：
+ * M / L 卡收尾时对 .metrics/gate.json 给出提示——缺失 / 最近一次 verify:full 未过 / 记录不属于当前 HEAD。
+ */
+export function evaluateGate({ tier, gate, head }) {
+  if (tier !== 'M' && tier !== 'L') return { status: 'skip', warning: null };
+  if (!gate || typeof gate !== 'object' || typeof gate.ok !== 'boolean') {
+    return { status: 'missing', warning: '未找到 .metrics/gate.json：本卡未跑过 pnpm verify:full；收尾前建议跑一次（软提示，不拦截）' };
+  }
+  if (!gate.ok) {
+    const steps = (gate.failedSteps ?? []).join('、') || '未知';
+    const cases = (gate.failedCases ?? []).slice(0, 3).join('；');
+    return { status: 'failed', warning: `最近一次 verify:full 未通过（失败步骤：${steps}${cases ? `；失败用例：${cases}` : ''}）；红即停，修绿再收尾` };
+  }
+  if (gate.head && head && gate.head !== head) {
+    return { status: 'stale', warning: `gate 记录属于 ${String(gate.head).slice(0, 7)}，当前 HEAD ${String(head).slice(0, 7)}：收尾前请重跑 pnpm verify:full` };
+  }
+  return { status: 'ok', warning: null };
+}
+
 /** 解析任务卡验收清单的勾选情况（`- [ ]` / `- [x]`） */
 export function parseChecklist(card) {
   const unchecked = [];

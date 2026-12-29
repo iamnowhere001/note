@@ -8,11 +8,14 @@
  *     工程细节（验证/偏差/文件路径）只进任务卡尾注。不写 CHANGELOG 时显式传 --no-changelog。
  *   - 幂等：重复运行不会重复追加；只动 Unreleased 段，不整读/整写 CHANGELOG 其它部分。
  */
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   appendCardTail,
+  evaluateGate,
   parseChecklist,
+  parseTier,
   pointIndexToArchive,
   rewriteLinksForArchive,
   updateIndexStatus,
@@ -70,6 +73,23 @@ if (unchecked.length > 0 && !force) {
   process.exit(1);
 }
 
+// 1.5) 证据门软校验（G1；只提示不拦截）：M/L 卡对照 .metrics/gate.json 与当前 HEAD
+const tier = parseTier(cardSrc);
+let gate = null;
+try {
+  gate = JSON.parse(readFileSync(join(root, '.metrics', 'gate.json'), 'utf8'));
+} catch {
+  gate = null;
+}
+let head = '';
+try {
+  head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+} catch {
+  head = '';
+}
+const gateCheck = evaluateGate({ tier, gate, head });
+if (gateCheck.warning) process.stderr.write(`GATE_WARN：${gateCheck.warning}\n`);
+
 // 2) CHANGELOG 条目校验（用户语言）
 let changelogLine = '';
 if (!noChangelog) {
@@ -104,6 +124,7 @@ const changelogResult = noChangelog
 const finalStatus = indexResult.status ?? '';
 if (dryRun) {
   console.log(`[dry-run] ${id} ${title}（验收：已勾 ${checked} / 未勾 ${unchecked.length}）`);
+  console.log(`  证据门（软）：${gateCheck.status}${gateCheck.warning ? ` — ${gateCheck.warning}` : ''}`);
   console.log(`  任务卡：${cardResult.changed ? '将追加尾注' : '无变化'}（${fileName}）`);
   console.log(`  索引：${indexResult.note}`);
   console.log(`  CHANGELOG：${changelogResult.note}`);
