@@ -3,6 +3,7 @@
  * 数据全部来自 git、任务卡当前内容与本地偏差账本（.metrics/deviations.json），不手工填写；不采集 token（无法自动获得）。
  */
 import { pendingDeviations } from './deviation-ledger-lib.mjs';
+import { isTestPath } from './git-hooks-lib.mjs';
 
 const ATTRIBUTED_TYPES = new Set(['feat', 'fix', 'perf', 'refactor']);
 const isShortMark = (subject) => /\[S\]/.test(subject ?? '');
@@ -164,7 +165,30 @@ export function renderDeviationSection({ ledger, rows }) {
 }
 
 /** 渲染 agent-log.md（确定性输出：同一 git 历史、任务卡与账本得到同一文本；只写本地 .metrics/，不入库） */
-export function renderMarkdown({ rows, summary, latestDate, ledger = null, docBudget = null }) {
+/** 逃逸清单（Q3）：卡合入后 7 天内被 fix 引用卡号的提交，并标出该 fix 是否带回归测试 */
+export function buildEscapeList({ rows, commits }) {
+  const out = [];
+  for (const r of rows) {
+    if (!r.escaped || r.date === '—') continue;
+    for (const c of commits) {
+      const short = c.hash.slice(0, 7);
+      if (c.type !== 'fix' || short === r.hash) continue;
+      if (!(c.date >= r.date && daysBetween(r.date, c.date) <= 7)) continue;
+      if (!extractCardIds(c.subject).includes(r.id)) continue;
+      out.push({
+        card: r.id,
+        title: r.title,
+        hash: short,
+        date: c.date,
+        subject: c.subject,
+        hasTest: c.files.some((f) => isTestPath(f.path)),
+      });
+    }
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.hash.localeCompare(b.hash));
+}
+
+export function renderMarkdown({ rows, summary, latestDate, ledger = null, docBudget = null, commits = [] }) {
   const lines = [];
   lines.push('# Agent 质量度量日志');
   lines.push('');
@@ -216,6 +240,17 @@ export function renderMarkdown({ rows, summary, latestDate, ledger = null, docBu
       lines.push(`| ${r.date} | ${r.id} | ${cell(r.title)} | ${r.files} | ${r.lines} | ${r.bigNote ? '有' : '缺'} |`);
     }
     if (bigCards.length > 20) lines.push(`\n只列有效行最多的 20 张；另有 ${bigCards.length - 20} 张见任务卡清单。`);
+  }
+  lines.push('');
+  lines.push('## 逃逸清单（7 天内 fix 引用卡号）');
+  lines.push('');
+  const escapes = buildEscapeList({ rows, commits });
+  if (escapes.length === 0) lines.push('- 无');
+  else {
+    lines.push('| 任务卡 | fix 提交 | 日期 | 说明 | 回归测试 |');
+    lines.push('|---|---|---|---|---|');
+    for (const e of escapes) lines.push(`| ${e.card} | ${e.hash} | ${e.date} | ${cell(e.subject)} | ${e.hasTest ? '有' : '缺'} |`);
+    lines.push('', '缺回归测试的 fix 应补用例，或在提交信息写明「无需回归: 原因」；每月清零逃逸。');
   }
   lines.push('');
   lines.push('## 每张任务卡');

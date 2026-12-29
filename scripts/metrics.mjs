@@ -126,7 +126,7 @@ if (week) {
 } else {
   const summary = summarize(commits, rows);
   const latestDate = commits.at(-1)?.date ?? '—';
-  const out = renderMarkdown({ rows, summary, latestDate, ledger, docBudget });
+  const out = renderMarkdown({ rows, summary, latestDate, ledger, docBudget, commits });
   const outPath = join(root, '.metrics', 'agent-log.md');
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, out);

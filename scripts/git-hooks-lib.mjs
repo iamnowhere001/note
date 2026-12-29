@@ -71,6 +71,14 @@ export function isDocLike(path) {
  * @param {{ message: string, files: Array<{ path: string, status: string, additions: number, deletions: number }> }} input
  * @returns {{ ok: boolean, errors: string[], stats: { files: number, lines: number, deleted: number } }}
  */
+const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/i;
+const NO_TEST_NOTE = /(?:无需回归|no-test)\s*[:：]\s*\S/i;
+
+/** 回归测试文件：单测（*.test.* / *.spec.*）或 e2e 下任何非配置 JS/TS 文件 */
+export function isTestPath(path) {
+  return TEST_FILE.test(path) || /^e2e\/(?!.*(?:config|fixtures?)\.[cm]?[jt]sx?$).*\.[cm]?[jt]sx?$/.test(path);
+}
+
 export function evaluateCommit({ message, files, headAdrs = [] }) {
   const errors = [];
   const header = parseHeader(message);
@@ -84,6 +92,14 @@ export function evaluateCommit({ message, files, headAdrs = [] }) {
   }
   if (ATTRIBUTED_TYPES.has(header.type) && cardIds.length === 0 && !S_MARKER.test(header.first)) {
     errors.push(`${header.type} 提交需带任务卡号（如 M157-01）或 [S] 快线标记：${header.first}（S 快线仅限 ≤ 3 文件且 ≤ 100 行的可逆小改）`);
+  }
+  if (header.type === 'fix') {
+    const hasTest = files.some((f) => f.status !== 'D' && isTestPath(f.path));
+    if (!hasTest && !NO_TEST_NOTE.test(message)) {
+      errors.push(
+        `fix 提交需带回归测试改动（*.test.* / *.spec.* / e2e）或在提交信息写明「无需回归: <原因>」：${header.first}`,
+      );
+    }
   }
   const a2Touched = files.filter((f) => A2_PATHS.some((re) => re.test(f.path)));
   if (a2Touched.length > 0 && !A2_APPROVAL.test(message)) {

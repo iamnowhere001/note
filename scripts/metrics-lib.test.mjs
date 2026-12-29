@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCardRows, effectiveChanges, extractCardIds, median, renderMarkdown, renderWeeklyMarkdown, summarize } from './metrics-lib.mjs';
+import { buildCardRows, buildEscapeList, effectiveChanges, extractCardIds, median, renderMarkdown, renderWeeklyMarkdown, summarize } from './metrics-lib.mjs';
 
 const f = (path, additions = 10, deletions = 0) => ({ path, additions, deletions });
 
@@ -135,4 +135,22 @@ test('renderMarkdown 输出大卡清单并标出规模说明有无', () => {
   assert.match(md, /## 大卡清单/);
   assert.match(md, /\| 2026-12-20 \| M1-01 \| 大卡 \| 30 \| 2000 \| 缺 \|/);
   assert.doesNotMatch(md, /\| M1-02 \| 小卡 \| 4 \| 100 \|/);
+});
+
+test('buildEscapeList 列出 7 天内引用卡号的 fix 并标出是否带回归测试', () => {
+  const commits = [
+    { hash: 'aaa1111', date: '2026-12-20', subject: 'feat: 做功能（M1-01）', type: 'feat', files: [f('apps/web/src/a.ts')] },
+    { hash: 'bbb2222', date: '2026-12-22', subject: 'fix: 修边界（M1-01）', type: 'fix', files: [f('apps/web/src/a.ts'), f('apps/web/src/a.test.ts')] },
+    { hash: 'ccc3333', date: '2026-12-23', subject: 'fix: 再修边界（M1-01）', type: 'fix', files: [f('apps/web/src/a.ts')] },
+    { hash: 'ddd4444', date: '2026-12-30', subject: 'fix: 超 7 天（M1-01）', type: 'fix', files: [f('apps/web/src/a.ts')] },
+  ];
+  const rows = buildCardRows({ cards: [{ id: 'M1-01', title: '功能', checked: 2, unchecked: 0 }], commits, addedCards: {} });
+  const list = buildEscapeList({ rows, commits });
+  assert.deepEqual(list.map((e) => e.hash), ['bbb2222', 'ccc3333']);
+  assert.equal(list[0].hasTest, true);
+  assert.equal(list[1].hasTest, false);
+  const md = renderMarkdown({ rows, summary: summarize(commits, rows), latestDate: '2026-12-30', commits });
+  assert.match(md, /## 逃逸清单/);
+  assert.match(md, /\| M1-01 \| bbb2222 \| 2026-12-22 \| fix: 修边界（M1-01） \| 有 \|/);
+  assert.match(md, /\| M1-01 \| ccc3333 \| 2026-12-23 \| fix: 再修边界（M1-01） \| 缺 \|/);
 });

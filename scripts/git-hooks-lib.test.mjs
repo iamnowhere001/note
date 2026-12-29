@@ -111,7 +111,7 @@ test('改协议 / schema / 状态机的 feat 必须引用已提交的 ADR', () =
   assert.match(noAdr.errors.join('\n'), /必须在提交信息里引用已提交的 ADR/);
   const withAdr = evaluateCommit({ message: 'feat: 改同步状态机（M10-01，ADR-0037）', files, headAdrs: [37] });
   assert.equal(withAdr.ok, true);
-  const fix = evaluateCommit({ message: 'fix: 修同步状态机（M10-01）', files, headAdrs: [37] });
+  const fix = evaluateCommit({ message: 'fix: 修同步状态机（M10-01）\n\n无需回归：仅内部路由调整', files, headAdrs: [37] });
   assert.equal(fix.ok, true, 'fix 不强制引用 ADR');
 });
 
@@ -121,9 +121,10 @@ test('feat / fix / perf / refactor 提交需带卡号或 [S] 快线标记', () =
     const bare = evaluateCommit({ message: `${type}: 无卡无标记`, files });
     assert.equal(bare.ok, false, `${type} 无卡号应被拦截`);
     assert.match(bare.errors.join('\n'), /任务卡号.*或 \[S\]/);
-    const card = evaluateCommit({ message: `${type}(web): 带卡号（M157-01）`, files });
+    const note = type === 'fix' ? '\n\n无需回归：仅测试夹具' : '';
+    const card = evaluateCommit({ message: `${type}(web): 带卡号（M157-01）${note}`, files });
     assert.equal(card.ok, true, `${type} 带卡号应放行`);
-    const s = evaluateCommit({ message: `${type}(web): [S] 快线小改`, files });
+    const s = evaluateCommit({ message: `${type}(web): [S] 快线小改${note}`, files });
     assert.equal(s.ok, true, `${type} 带 [S] 应放行`);
   }
   assert.equal(evaluateCommit({ message: 'docs: 更新文档', files: [file('docs/README.md')] }).ok, true);
@@ -136,7 +137,7 @@ test('改动 scripts/verify/* 或 docs/spec/* 需在提交信息带 A2-approved 
   const denied = evaluateCommit({ message: 'fix: 调整阈值（M160-01）', files: verifyFile });
   assert.equal(denied.ok, false);
   assert.match(denied.errors.join('\n'), /A2-approved/);
-  const approved = evaluateCommit({ message: 'fix: 调整阈值（M160-01）\n\nA2-approved: 用户 2026-12-29 批准', files: verifyFile });
+  const approved = evaluateCommit({ message: 'fix: 调整阈值（M160-01）\n\n无需回归: 守卫规则单测已同步覆盖\nA2-approved: 用户 2026-12-29 批准', files: verifyFile });
   assert.equal(approved.ok, true);
 
   const specFile = [file('docs/spec/Note-产品与技术方案-v3.0.md', 2, 2)];
@@ -162,4 +163,21 @@ test('修改已有 ADR 不算新 ADR，可随文档提交放行；HEAD 中不存
     headAdrs: [39],
   });
   assert.match(fresh.errors.join('\n'), /必须独立提交/);
+});
+
+test('fix 提交需带回归测试改动或写明「无需回归: 原因」', () => {
+  const src = [file('apps/web/src/a.ts')];
+  const bare = evaluateCommit({ message: 'fix(web): 修一个 bug（M162-01）', files: src });
+  assert.equal(bare.ok, false);
+  assert.match(bare.errors.join('\n'), /无需回归/);
+  const withTest = evaluateCommit({ message: 'fix(web): 修一个 bug（M162-01）', files: [...src, file('apps/web/src/a.test.ts')] });
+  assert.equal(withTest.ok, true);
+  const withSpec = evaluateCommit({ message: 'fix(web): 修一个 bug（M162-01）', files: [...src, file('e2e/a.spec.ts')] });
+  assert.equal(withSpec.ok, true);
+  const explained = evaluateCommit({ message: 'fix(web): 改文案（M162-01）\n\n无需回归: 仅文案', files: src });
+  assert.equal(explained.ok, true);
+  const sBare = evaluateCommit({ message: 'fix(web): [S] 改错字', files: src });
+  assert.equal(sBare.ok, false, 'S 快线 fix 同样要回归测试或说明');
+  const sExplained = evaluateCommit({ message: 'fix(web): [S] 改错字\n\n无需回归: 仅文案', files: src });
+  assert.equal(sExplained.ok, true);
 });

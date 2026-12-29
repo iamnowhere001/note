@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M162-01](archive/M162-01-escape-loop.md) | 逃逸闭环：`fix` 提交需带回归测试或 `无需回归:` 说明；`metrics` 输出逃逸清单（是否带回归测试）；卡模板加逃逸闭环 | 已完成 |
 | [M161-01](archive/M161-01-big-card-note.md) | 大卡说明：模板增「规模说明」，预估 > 25 文件或 > 1500 行缺三段时 `close-card` 拒绝；`metrics` 输出大卡清单 | 已完成 |
 | [M160-01](archive/M160-01-doc-budget-archive.md) | 文档预算归档瘦身：6 篇旧设计 / 审计移入 `docs/archive/`、活文档 ≤ 5800 行、`pnpm docs:budget`、≥ 90% 禁上调规则 | 已完成 |
 | [M159-01](archive/M159-01-deviation-ledger-weekly.md) | 偏差账本与周报：`--force` 自动记账 + 未清零 ≥ 2 阻塞收尾 + `--clear-deviation`；`metrics` 偏差账本 / S 快线段 / `--week` 周报 | 已完成 |
@@ -389,6 +390,9 @@
 
 ## 实际改动与偏差
 （完成后追加 ≤ 3 行）
+
+## 逃逸闭环
+（合入后 7 天内若有 `fix` 提交引用本卡，补一行：现象 → 缺的验收 → 新增守卫 / 用例；没有就删掉本节）
 ```
 
 ## 决策卡（ADR / 宪章变更，先于实现提交）
@@ -420,6 +424,7 @@
 
 - 提交信息：`<type>(<scope>): <一句话>`（feat | fix | perf | refactor | test | docs | chore | build）。`feat` / `fix` / `perf` / `refactor` 必须带 `M\d+-\d+` 卡号或 `[S]` 快线标记（S 档专用）；改动 `scripts/verify/*` 或 `docs/spec/*` 必须带 `A2-approved: <批准说明>`。
 - 大卡（预计 > 25 文件或 > 1500 行，或跨 ≥ 2 模块）必须在卡内写「## 规模说明」（为何不拆 / 回滚顺序 / 每步验证），声明超阈值而缺失时 `close-card` 拒绝（`--force` 记偏差）；`pnpm metrics` 的「大卡清单」标出实际大卡带没带说明。
+- 逃逸闭环：`fix` 提交必须带回归测试改动（`*.test.*` / `*.spec.*` / `e2e`），或在提交信息写明 `无需回归: <原因>`，否则 commit-msg 钩子拦截；卡合入后 7 天内有 `fix` 引用本卡号，就在卡内「## 逃逸闭环」补一行并每月对照 `pnpm metrics` 的「逃逸清单」清零。
 - 完成后一条命令收尾：`pnpm close-card <卡ID> --summary "<实际改动与偏差，≤ 3 行>" --changelog "<用户可感知的一句话>"`（更新本表状态、追加卡尾注、在 `CHANGELOG.md` 顶部 Unreleased 追加一条用户语言条目；`--dry-run` 只预览）。验收清单未勾选会拒绝收尾，确需跳过用 `--force`（卡尾自动记偏差）；不写 CHANGELOG 用 `--no-changelog`。度量报告按需用 `pnpm metrics` 生成到 `.metrics/agent-log.md`（不入库），不要手填。
 - `CHANGELOG.md` 只读写顶部 `## [Unreleased]`，不整读。
 - 发现范围扩大：可逆、≤ 3 个文件且 ≤ 100 行的顺手改动，自行完成并写进「实际改动与偏差」；涉及红线（依赖 / 协议 / 数据模型 / 删改测试 / 不可逆操作）才追加 `## 发现` 并停下等确认。
