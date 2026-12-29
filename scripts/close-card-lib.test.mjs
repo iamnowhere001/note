@@ -159,6 +159,10 @@ test('大卡说明：声明超阈值缺「## 规模说明」或字段为占位�
   assert.match(validateBigCardArtifacts(bigPlaceholder), /为何不拆/);
   assert.equal(hasBigCardNote(bigPlaceholder), false);
 
+  const boldLabels = `${bigMissing}\n## 规模说明\n- **为何不拆**：粒度一致\n- **回滚顺序**：整体 revert\n- **每步验证**：单测 + verify\n`;
+  assert.equal(validateBigCardArtifacts(boldLabels), null);
+  assert.equal(hasBigCardNote(boldLabels), true);
+
   const bigOk = `${bigMissing}\n## 规模说明\n- 为何不拆：同一张表与同步协议需一起改，拆开会破坏中间态\n- 回滚顺序：先撤 3 再撤 2\n- 每步验证：每步单测 + pnpm check\n`;
   assert.equal(validateBigCardArtifacts(bigOk), null);
   assert.equal(hasBigCardNote(bigOk), true);

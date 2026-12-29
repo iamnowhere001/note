@@ -58,7 +58,7 @@ export function parseDeclaredScale(card) {
 }
 
 function bigNoteValue(body, label) {
-  const m = new RegExp(`^[-*]?\\s*${label}\\s*[:：]\\s*(.+)$`, 'm').exec(body);
+  const m = new RegExp('^[-*]?\\s*(?:\\*\\*|`)?' + label + '(?:\\*\\*|`)?\\s*[:：]\\s*(.+)$', 'm').exec(body);
   return m ? m[1].trim() : '';
 }
 
