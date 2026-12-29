@@ -22,6 +22,7 @@
     "test:contract": "pnpm --filter @note/local-db test:rust",
     "test:desktop": "cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml",
     "test:e2e": "playwright test --config e2e/playwright.config.ts",
+    "test:e2e:affected": "node scripts/e2e-affected.mjs",
     "test:e2e:ci": "playwright test --config e2e/playwright.config.ts critical-path.spec.ts a11y.spec.ts cross-browser.spec.ts capture-window.spec.ts sync-simplify.spec.ts settings-network.spec.ts first-run-hint.spec.ts desktop-update.spec.ts shortcuts.spec.ts home-menu.spec.ts experience.spec.ts",
     "verify:guards": "node scripts/verify/guards.mjs",
     "verify:ux": "pnpm --filter @note/web exec vitest run src/design/tokens.test.ts src/design/copy.test.ts",

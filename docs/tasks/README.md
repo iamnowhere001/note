@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M166-01](archive/M166-01-e2e-affected.md) | E2E 受影响用例选择（E2）：`pnpm test:e2e:affected` 由 diff 映射到 spec + 冒烟（critical-path / a11y），`--list` 只列不跑 | 已完成 |
 | [M165-01](archive/M165-01-adr-review.md) | ADR 复审机制（G4）：ADR 头部 `复审：YYYY-MM（触发：…）` / `保护：路径`；`pnpm adr:review` 输出到期 / 90 天未改 / 保护文件热点清单到 `.metrics/adr-review.md` | 已完成 |
 | [M164-01](archive/M164-01-prettier-changed.md) | Prettier 改动文件检查：钩子查暂存改动文件（新增 / 原干净文件被改乱时拦截，存量脏文件跳过）；`pnpm format:changed` | 已完成 |
 | [M163-01](archive/M163-01-doc-review-archive.md) | 文档复核标记：活文档内联 `最近复核：YYYY-MM`；`docs/design/official-site.md` 归档改链；`docs:budget` 列缺复核 / 超 6 个月未复核 | 已完成 |

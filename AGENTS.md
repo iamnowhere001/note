@@ -29,6 +29,7 @@
 | `pnpm verify:budget` | 首屏 JS/CSS gzip 预算（需先 `pnpm build`） |
 | `pnpm verify` | 守卫 + 全部测试 + 构建 + 预算 + 文档事实（并行质量门）；**提交前完成标准** |
 | `pnpm verify:full` | `verify` + E2E（含 axe / 视觉）；`--bench` 加基准；**合入 main / 发版前必跑**（CI 有独立 e2e job；发版默认含 E2E） |
+| `pnpm test:e2e:affected [--list]` | 只跑受本次改动影响的 E2E（diff → 规则映射 + 冒烟 critical-path / a11y）；全量 `test:e2e` 仍是发版前兜底 |
 | `pnpm release <patch\|minor\|major\|x.y.z>` | 一键发版（版本号/CHANGELOG/verify/deploy/commit/tag/桌面构建/GitHub Release，`--dry-run` 预览，见 `docs/release.md`） |
 | `pnpm close-card <卡ID>` | 收尾：任务卡尾注 + 索引状态 + CHANGELOG 用户语言条目（未勾验收会拒绝，`--force` 记偏差；`--dry-run` 预览） |
 | `pnpm metrics` / `pnpm hooks:install` | 自动生成度量日志（`--week` 生成近 7 天摘要）/ 启用 commit-msg 钩子 |
