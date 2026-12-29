@@ -39,7 +39,7 @@ test('截图 / 记忆目录 / 环境文件 / 构建缓存不得入库', () => {
 
 test('deploy/ 只在 chore(release) 提交里变更', () => {
   const files = [file('deploy/web/index.html')];
-  const normal = evaluateCommit({ message: 'feat: 新功能', files });
+  const normal = evaluateCommit({ message: 'feat: 新功能（M10-01）', files });
   assert.match(normal.errors.join('\n'), /deploy\/ 是生成物/);
   const release = evaluateCommit({ message: 'chore(release): v0.1.6', files });
   assert.equal(release.ok, true);
@@ -47,11 +47,11 @@ test('deploy/ 只在 chore(release) 提交里变更', () => {
 
 test('不限制单提交的改动规模，仅统计有效文件 / 行数', () => {
   const big = Array.from({ length: 31 }, (_, i) => file(`apps/web/src/f${i}.ts`, 10));
-  const r = evaluateCommit({ message: 'feat: 大改动', files: big });
+  const r = evaluateCommit({ message: 'feat: 大改动（M10-01）', files: big });
   assert.equal(r.ok, true);
   assert.deepEqual(r.stats, { files: 31, lines: 310, deleted: 0 });
 
-  const lines = evaluateCommit({ message: 'feat: 行数很多', files: [file('apps/web/src/a.ts', 12000, 9000)] });
+  const lines = evaluateCommit({ message: 'feat: 行数很多（M10-01）', files: [file('apps/web/src/a.ts', 12000, 9000)] });
   assert.equal(lines.ok, true);
   assert.deepEqual(lines.stats, { files: 1, lines: 21000, deleted: 0 });
 
@@ -83,7 +83,7 @@ test('新 ADR 必须独立提交，不能与代码同 commit', () => {
     { path: 'docs/adr/0038-doc-model.md', status: 'A', additions: 30, deletions: 0 },
     { path: 'apps/web/src/domain/docs/model.ts', status: 'A', additions: 100, deletions: 0 },
   ];
-  const r = evaluateCommit({ message: 'feat(docs): 文档模型（ADR-0038）', files, headAdrs: [] });
+  const r = evaluateCommit({ message: 'feat(docs): 文档模型（M10-01，ADR-0038）', files, headAdrs: [] });
   assert.equal(r.ok, false);
   assert.match(r.errors.join('\n'), /必须独立提交/);
 });
@@ -99,18 +99,52 @@ test('新 ADR 的独立提交可在说明里写自己的 ADR 编号，不计入�
 
 test('引用 ADR-N 时该 ADR 必须已在 HEAD（先于实现提交）', () => {
   const files = [{ path: 'apps/web/src/a.ts', status: 'M', additions: 5, deletions: 0 }];
-  const missing = evaluateCommit({ message: 'feat: 实现（ADR-0038）', files, headAdrs: [37] });
+  const missing = evaluateCommit({ message: 'feat: 实现（M10-01，ADR-0038）', files, headAdrs: [37] });
   assert.match(missing.errors.join('\n'), /ADR-0038 不在 HEAD/);
-  const ok = evaluateCommit({ message: 'feat: 实现（ADR-0038）', files, headAdrs: [37, 38] });
+  const ok = evaluateCommit({ message: 'feat: 实现（M10-01，ADR-0038）', files, headAdrs: [37, 38] });
   assert.equal(ok.ok, true);
 });
 
 test('改协议 / schema / 状态机的 feat 必须引用已提交的 ADR', () => {
   const files = [{ path: 'packages/sync/src/engine.ts', status: 'M', additions: 20, deletions: 3 }];
-  const noAdr = evaluateCommit({ message: 'feat: 改同步状态机', files, headAdrs: [37] });
+  const noAdr = evaluateCommit({ message: 'feat: 改同步状态机（M10-01）', files, headAdrs: [37] });
   assert.match(noAdr.errors.join('\n'), /必须在提交信息里引用已提交的 ADR/);
-  const withAdr = evaluateCommit({ message: 'feat: 改同步状态机（ADR-0037）', files, headAdrs: [37] });
+  const withAdr = evaluateCommit({ message: 'feat: 改同步状态机（M10-01，ADR-0037）', files, headAdrs: [37] });
   assert.equal(withAdr.ok, true);
-  const fix = evaluateCommit({ message: 'fix: 修同步状态机', files, headAdrs: [37] });
+  const fix = evaluateCommit({ message: 'fix: 修同步状态机（M10-01）', files, headAdrs: [37] });
   assert.equal(fix.ok, true, 'fix 不强制引用 ADR');
+});
+
+test('feat / fix / perf / refactor 提交需带卡号或 [S] 快线标记', () => {
+  const files = [file('apps/web/src/a.ts')];
+  for (const type of ['feat', 'fix', 'perf', 'refactor']) {
+    const bare = evaluateCommit({ message: `${type}: 无卡无标记`, files });
+    assert.equal(bare.ok, false, `${type} 无卡号应被拦截`);
+    assert.match(bare.errors.join('\n'), /任务卡号.*或 \[S\]/);
+    const card = evaluateCommit({ message: `${type}(web): 带卡号（M157-01）`, files });
+    assert.equal(card.ok, true, `${type} 带卡号应放行`);
+    const s = evaluateCommit({ message: `${type}(web): [S] 快线小改`, files });
+    assert.equal(s.ok, true, `${type} 带 [S] 应放行`);
+  }
+  assert.equal(evaluateCommit({ message: 'docs: 更新文档', files: [file('docs/README.md')] }).ok, true);
+  assert.equal(evaluateCommit({ message: 'chore: 收尾杂务', files }).ok, true);
+  assert.equal(evaluateCommit({ message: 'test: 补用例', files }).ok, true);
+});
+
+test('改动 scripts/verify/* 或 docs/spec/* 需在提交信息带 A2-approved 痕迹', () => {
+  const verifyFile = [file('scripts/verify/docs-facts-lib.mjs', 3, 1)];
+  const denied = evaluateCommit({ message: 'fix: 调整阈值（M160-01）', files: verifyFile });
+  assert.equal(denied.ok, false);
+  assert.match(denied.errors.join('\n'), /A2-approved/);
+  const approved = evaluateCommit({ message: 'fix: 调整阈值（M160-01）\n\nA2-approved: 用户 2026-12-29 批准', files: verifyFile });
+  assert.equal(approved.ok, true);
+
+  const specFile = [file('docs/spec/Note-产品与技术方案-v3.0.md', 2, 2)];
+  const specDenied = evaluateCommit({ message: 'docs: 改规格（M160-01）', files: specFile });
+  assert.match(specDenied.errors.join('\n'), /A2-approved/);
+  const specOk = evaluateCommit({ message: 'docs: 改规格（M160-01）\n\nA2-approved: 用户批准', files: specFile });
+  assert.equal(specOk.ok, true);
+
+  const other = evaluateCommit({ message: 'docs: 改其他文档（M160-01）', files: [file('docs/README.md')] });
+  assert.equal(other.ok, true);
 });

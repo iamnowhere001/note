@@ -31,7 +31,7 @@
 | `pnpm verify:full` | `verify` + E2E（含 axe / 视觉）；`--bench` 加基准；**合入 main / 发版前必跑**（CI 有独立 e2e job；发版默认含 E2E） |
 | `pnpm release <patch\|minor\|major\|x.y.z>` | 一键发版（版本号/CHANGELOG/verify/deploy/commit/tag/桌面构建/GitHub Release，`--dry-run` 预览，见 `docs/release.md`） |
 | `pnpm close-card <卡ID>` | 收尾：任务卡尾注 + 索引状态 + CHANGELOG 用户语言条目（未勾验收会拒绝，`--force` 记偏差；`--dry-run` 预览） |
-| `pnpm metrics` / `pnpm hooks:install` | 自动生成度量日志 / 启用 commit-msg 钩子 |
+| `pnpm metrics` / `pnpm hooks:install` | 自动生成度量日志（`--week` 生成近 7 天摘要）/ 启用 commit-msg 钩子 |
 | `pnpm screenshot [场景…]` | headless Chromium 截图到 `.screenshots/<run>/`（home/menu/search/settings/stats/tag，默认全部） |
 | `pnpm dev` / `pnpm dev:web` / `pnpm dev:worker` | 本地开发（写代码开 Vite `http://localhost:5173`，代理 `/api` → `127.0.0.1:8787`；8787 托管的是 `apps/web/dist` 构建产物） |
 
@@ -59,7 +59,8 @@
 - **依赖版本单一来源 + 包自包含**：多包共用的第三方依赖只在 `pnpm-workspace.yaml` 的 `catalog` 锁定精确版本，包内写 `catalog:`；每个包显式声明自己用到的 `devDependencies`（`typescript` / `vitest` / `@types/node`），不依赖根提升；`*.tsbuildinfo` 不入库。
 - **依赖方向**：`core ← db ← sync ← apps`；`core`/`sync` 禁止 import DOM、React、Hono、Tauri、Cloudflare SDK 或 `node:*`。`apps/web` 内部只允许「外层 → 内层」：`app/components/views/capture → hooks → store/api/domain/design`。
 - **UI 不等网络**：发送/编辑/置顶/删除只写本地库，同步在后台追；同步失败不打断输入。
-- **流程产物可验证**：`CHANGELOG.md` 的 Unreleased 只写用户可感知的一句话（`pnpm close-card --changelog` 校验，不写路径 / 测试 / 验证 / 偏差）；工程细节只进任务卡尾注。提交前先 `pnpm hooks:install`（commit-msg 守卫：单卡、禁入库路径、`deploy/` 仅发版、ADR 先于实现；不限制单提交的文件数 / 行数）。
+- **流程产物可验证**：`CHANGELOG.md` 的 Unreleased 只写用户可感知的一句话（`pnpm close-card --changelog` 校验，不写路径 / 测试 / 验证 / 偏差）；工程细节只进任务卡尾注。提交前先 `pnpm hooks:install`（commit-msg 守卫：单卡、提交归因、A2 审批痕迹、禁入库路径、`deploy/` 仅发版、ADR 先于实现；不限制单提交的文件数 / 行数）。
+- **提交归因**：`feat` / `fix` / `perf` / `refactor` 提交信息必须带任务卡号（`M\d+-\d+`）或 `[S]` 快线标记（仅 ≤ 3 文件且 ≤ 100 行的可逆小改）；改动 `scripts/verify/*` 或 `docs/spec/*` 必须带 `A2-approved: <批准说明>`。
 - **文案只从 `apps/web/src/design/copy.ts` 取**（设置专属在 `settingsCopy.ts`），不用技术错误码；不弹「保存成功/同步成功」类 Toast（E9）。
 - **文案克制、去废话**：界面上已经看得见的信息（运行平台、当前页面 / 状态标题、按钮本身）不再用文字重复；同一条说明只出现一处；说明句只补用户看不到的差异或下一步，不写解释性套话与自我说明（E4）。
 - **颜色只从 `apps/web/src/design/tokens.ts` 同步生成的 `styles/tokens.css` CSS 变量取**；组件/视图里禁止裸十六进制色；样式按界面区域写在 `apps/web/src/styles/*.css`。
@@ -71,10 +72,16 @@
 
 完整表见 `docs/product/invariants.md`；每条都有守卫位置。新增状态必须同时补：文案、空/错误/离线态、对比度、键盘可达。
 
-## 何时停下来问人
+## 自治分级（何时停下来问人）
 
-- **必须停**：新增运行时依赖；产品范围变化；协议/数据模型/状态机语义变更；需要删除或放宽测试、改 `scripts/verify/*` 阈值；不可逆的数据操作；L 档任务动手前的关键设计取舍（先给拆解与方案）。
-- **不必停（自行决策并写进任务卡「实际改动与偏差」）**：S 快线内可逆小改直接做完，不逐步请示；文件拆分/同层目录整理、同页面顺手修的样式/文案、≤ 3 个文件且 ≤ 100 行的可逆小扩展、文档与代码不一致时以代码+测试为准。
+| 级 | 含义 | 范围 |
+|---|---|---|
+| **A0 自主** | 直接做完、事后汇报 | S 快线可逆小改：文案、样式、测试、文档、内部重构（≤ 3 文件且 ≤ 100 行） |
+| **A1 执行后知会** | 建卡 / 记录后自行完成 | M 档单模块增量、L 档仓内可回滚重构（带任务卡、验收证据与 `verify` / `verify:full`） |
+| **A2 先停等人批** | 提交信息写 `A2-approved: <批准说明>` 才放行 | 协议 / schema / 状态机 / 迁移、新运行时依赖、删改测试或放宽阈值、**预算 / 阈值上调**、**发布 / 部署 / 对外动作**、不可逆数据操作、产品边界与宪章、L 档动工前的关键设计取舍 |
+
+- 钩子强制：`scripts/verify/*` 与 `docs/spec/*` 改动缺 `A2-approved:` 会被 commit-msg 拦截；发布 / 部署 / 删除等 A2 动作即使在全访问模式下也要先问人。
+- 不必停（A0 / A1，写进任务卡「实际改动与偏差」）：文件拆分/同层目录整理、同页面顺手修的样式/文案、文档与代码不一致时以代码+测试为准。
 
 ## 环境与工具
 

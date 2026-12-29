@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M157-01](archive/M157-01-commit-attribution-a2.md) | 提交归因与 A2 审批痕迹：feat/fix/perf/refactor 需带卡号或 `[S]`；`scripts/verify/*` 与 `docs/spec/*` 改动需 `A2-approved:` | 已完成 |
 | [M156-01](archive/M156-01-release-flow-reliability.md) | 发版流程可靠性：发布资产默认固定 macOS arm64（与宿主架构无关）、preflight 多 run CI 判定与等待、分支与 tag 原子推送、官网 release:sync 提示 | 已完成 |
 | [M155-01](archive/M155-01-site-experience-design.md) | 官网产品体验优化：立场条「作者手记」、新增「别册 · 思维工具」区块（九板块目录纸 + 在线入口）、导航第 4 项、取舍引导句、中文眉题与页脚署名 | 已完成（验收未勾 1 项） |
 | [M154-01](archive/M154-01-usability-polish.md) | 功能视角体验打磨：输入台 `⌘Enter` 不被补全吞、回顾回应聚焦、搜索浮层空闲预取、空文档开始写入口、回收站一键恢复、截图脚本选择器 | 已完成 |
@@ -408,7 +409,7 @@
 
 ## 提交与尾注
 
-- 提交信息：`<type>(<scope>): <一句话>`（feat | fix | perf | refactor | test | docs | chore | build）。
+- 提交信息：`<type>(<scope>): <一句话>`（feat | fix | perf | refactor | test | docs | chore | build）。`feat` / `fix` / `perf` / `refactor` 必须带 `M\d+-\d+` 卡号或 `[S]` 快线标记（S 档专用）；改动 `scripts/verify/*` 或 `docs/spec/*` 必须带 `A2-approved: <批准说明>`。
 - 完成后一条命令收尾：`pnpm close-card <卡ID> --summary "<实际改动与偏差，≤ 3 行>" --changelog "<用户可感知的一句话>"`（更新本表状态、追加卡尾注、在 `CHANGELOG.md` 顶部 Unreleased 追加一条用户语言条目；`--dry-run` 只预览）。验收清单未勾选会拒绝收尾，确需跳过用 `--force`（卡尾自动记偏差）；不写 CHANGELOG 用 `--no-changelog`。度量报告按需用 `pnpm metrics` 生成到 `.metrics/agent-log.md`（不入库），不要手填。
 - `CHANGELOG.md` 只读写顶部 `## [Unreleased]`，不整读。
 - 发现范围扩大：可逆、≤ 3 个文件且 ≤ 100 行的顺手改动，自行完成并写进「实际改动与偏差」；涉及红线（依赖 / 协议 / 数据模型 / 删改测试 / 不可逆操作）才追加 `## 发现` 并停下等确认。

@@ -17,6 +17,14 @@ export const PROTECTED_PATHS = [
 ];
 const ADR_FILE = /^docs\/adr\/(\d{4})-[^/]+\.md$/;
 
+/** 需要提交归因的类型：必须带任务卡号或 [S] 快线标记（治理方案 F1） */
+const ATTRIBUTED_TYPES = new Set(['feat', 'fix', 'perf', 'refactor']);
+const S_MARKER = /\[S\]/;
+
+/** A2 决策门路径：改动这些文件需在提交信息里带「A2-approved: <批准说明>」（治理方案 G2） */
+export const A2_PATHS = [/^scripts\/verify\//, /^docs\/spec\//];
+const A2_APPROVAL = /A2-approved[:：]\s*\S/;
+
 /** 从提交信息里提取 ADR 编号（去重、升序） */
 export function extractAdrIds(message) {
   const ids = new Set();
@@ -73,6 +81,15 @@ export function evaluateCommit({ message, files, headAdrs = [] }) {
   const cardIds = extractCardIds(header.first);
   if (cardIds.length > 1) {
     errors.push(`一个提交只允许一张任务卡（当前引用 ${cardIds.join('、')}）；请拆成多个提交`);
+  }
+  if (ATTRIBUTED_TYPES.has(header.type) && cardIds.length === 0 && !S_MARKER.test(header.first)) {
+    errors.push(`${header.type} 提交需带任务卡号（如 M157-01）或 [S] 快线标记：${header.first}（S 快线仅限 ≤ 3 文件且 ≤ 100 行的可逆小改）`);
+  }
+  const a2Touched = files.filter((f) => A2_PATHS.some((re) => re.test(f.path)));
+  if (a2Touched.length > 0 && !A2_APPROVAL.test(message)) {
+    errors.push(
+      `改动 A2 决策门路径（${a2Touched.map((f) => f.path).join('、')}）需在提交信息里写明「A2-approved: <批准说明>」（预算 / 阈值 / 规格只能由人拍板）`,
+    );
   }
 
   for (const f of files) {

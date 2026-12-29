@@ -69,7 +69,7 @@
 |---|---|
 | `pnpm close-card <卡ID> --summary "…" --changelog "…"` | 任务卡收尾：卡尾注 + `docs/tasks/README.md` 状态 + `CHANGELOG.md` Unreleased 用户语言条目；完成后自动移入 `docs/tasks/archive/` 并改写索引链接；验收清单有未勾项会拒绝（`--force` 记偏差），不写 CHANGELOG 用 `--no-changelog`；`--dry-run` 预览 |
 | `pnpm metrics` | 按需从 git 与任务卡生成本地度量报告 `.metrics/agent-log.md`（已 gitignore，不入库；改动规模 / 单卡提交 / 验收勾选 / 7 天内 fix 引用） |
-| `pnpm hooks:install` | 启用仓库自带 git 钩子（`core.hooksPath=scripts/git-hooks`）：commit-msg 校验单卡、禁入库路径、deploy 仅发版、ADR 先于实现（不限制文件数 / 行数） |
+| `pnpm hooks:install` | 启用仓库自带 git 钩子（`core.hooksPath=scripts/git-hooks`）：commit-msg 校验单卡、提交归因（卡号或 `[S]`）、`A2-approved:` 痕迹（`scripts/verify/*`、`docs/spec/*`）、禁入库路径、deploy 仅发版、ADR 先于实现（不限制文件数 / 行数） |
 | `pnpm lint` / `pnpm format` | oxlint（correctness，已并入 `check`）/ Prettier 格式化（配置见 `.prettierrc.json`，全量格式化待 T1） |
 | `pnpm release <版本>` | 一条命令发版（阶段与选项见 `docs/release.md`）；`pnpm release:dry <版本>` 等价于加 `--dry-run` |
 
