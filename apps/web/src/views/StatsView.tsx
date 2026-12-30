@@ -11,6 +11,8 @@ import {
 import { RECALL_KICKERS, STATS_NAV_COPY } from '../design/viewLazyCopy.ts';
 import { startOfLocalDay, type NoteView } from '../domain/notes/view.ts';
 import { statsDerived } from '../domain/notes/statsDerived.ts';
+import { readRecallEvents } from '../domain/recall/events.ts';
+import { buildRecallReport, summarizeRecall } from '../domain/recall/recallReport.ts';
 import { heatTone, StatsHeatmap } from '../components/stats/StatsHeatmap.tsx';
 import { StatsOverviewCards, type StatsOverviewCard } from '../components/stats/StatsOverviewCards.tsx';
 import { StatsGrowth } from '../components/stats/StatsGrowth.tsx';
@@ -23,6 +25,7 @@ import { StatsFormPanels } from '../components/stats/StatsFormPanels.tsx';
 import { DeferMount } from '../components/ui/DeferMount.tsx';
 import '../styles/views.css';
 import '../styles/stats.css';
+import '../styles/stats-look.css';
 import '../styles/page.css';
 
 type ChapterKey = 'now' | 'time' | 'rhythm' | 'theme';
@@ -62,7 +65,9 @@ function StatsToc({ hasData }: { hasData: boolean }) {
     if (typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
       (entries) => {
-        const hit = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        const hit = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
         if (!hit) return;
         const found = CHAPTERS.find((c) => c.id === hit.target.id);
         if (found) setActive(found.key);
@@ -116,6 +121,10 @@ export function StatsView({
   const dayNow = useMemo(() => startOfLocalDay(now), [now]);
   const derived = useMemo(() => statsDerived(notes, dayNow), [notes, dayNow]);
   const { overview, cells, hours, weekdays, lengths, tags, matrix, pulse, rhythm, todayNotes, topTag } = derived;
+  const recall = useMemo(() => {
+    const events = readRecallEvents();
+    return { report: buildRecallReport(events, dayNow), todayLook: summarizeRecall(events, dayNow) };
+  }, [dayNow]);
 
   const recentTotal = cells.reduce((sum, c) => sum + c.count, 0);
   const recentDays = cells.filter((c) => c.count > 0).length;
@@ -129,7 +138,12 @@ export function StatsView({
       value: overview.total,
       unit: COPY.unitNotes,
       hint: COPY.statsNotesHint,
-      onSelect: overview.total > 0 ? () => { window.location.hash = '#/'; } : undefined,
+      onSelect:
+        overview.total > 0
+          ? () => {
+              window.location.hash = '#/';
+            }
+          : undefined,
     },
     { label: COPY.statsChars, value: overview.chars, unit: COPY.unitChars, hint: COPY.statsCharsHint },
     {
@@ -139,7 +153,12 @@ export function StatsView({
       hint: statsDaysHint(overview.firstDate, dayNow),
       onSelect: overview.days > 0 ? () => scrollToSection('stats-year-heat') : undefined,
     },
-    { label: COPY.statsStreak, value: overview.currentStreak, unit: COPY.unitDays, hint: statsStreakHint(overview.longestStreak) },
+    {
+      label: COPY.statsStreak,
+      value: overview.currentStreak,
+      unit: COPY.unitDays,
+      hint: statsStreakHint(overview.longestStreak),
+    },
     {
       label: COPY.statsMaxDay,
       value: overview.maxDayCount,
@@ -168,9 +187,16 @@ export function StatsView({
           longestStreak={overview.longestStreak}
           firstDate={overview.firstDate}
           todayNotes={todayNotes}
+          todayLook={recall.todayLook}
           now={dayNow}
           onWrite={onWrite}
         />
+
+        {overview.total > 0 && (
+          <div className="stats-recall-now">
+            <StatsRecallSection report={recall.report} />
+          </div>
+        )}
 
         <div className="stats-ledger panel">
           <StatsOverviewCards cards={cards} />
@@ -190,25 +216,25 @@ export function StatsView({
         <>
           <section id="stats-sec-time" className="stats-chapter" aria-label={STATS_NAV_COPY.tocTime}>
             <DeferMount minHeight={1040}>
-            <StatsMonthlyPanel notes={notes} now={dayNow} onDate={onDate} />
-            <section id="stats-year-heat" className="panel stats-heat-panel" aria-label={COPY.statsHeatmap}>
-              <div className="stats-panel-head !mb-0">
-                <h2 className="stats-section-title">{COPY.statsHeatmap}</h2>
-                <p className="stats-panel-meta !mb-0 tabular">
-                  {statsHeatSummary(recentTotal, recentDays)} · {statsHeatInsight(recentDays, cells.length)}
-                </p>
-              </div>
-              <div className="stats-year-heat mt-4">
-                <StatsHeatmap cells={cells} onDate={onDate} />
-              </div>
-              <div className="stats-heat-legend">
-                <span>{COPY.heatLow}</span>
-                {[0, 1, 2, 3, 4].map((level) => (
-                  <span key={level} className="heat-box" style={{ background: heatTone(level) }} />
-                ))}
-                <span>{COPY.heatHigh}</span>
-              </div>
-            </section>
+              <StatsMonthlyPanel notes={notes} now={dayNow} onDate={onDate} />
+              <section id="stats-year-heat" className="panel stats-heat-panel" aria-label={COPY.statsHeatmap}>
+                <div className="stats-panel-head !mb-0">
+                  <h2 className="stats-section-title">{COPY.statsHeatmap}</h2>
+                  <p className="stats-panel-meta !mb-0 tabular">
+                    {statsHeatSummary(recentTotal, recentDays)} · {statsHeatInsight(recentDays, cells.length)}
+                  </p>
+                </div>
+                <div className="stats-year-heat mt-4">
+                  <StatsHeatmap cells={cells} onDate={onDate} />
+                </div>
+                <div className="stats-heat-legend">
+                  <span>{COPY.heatLow}</span>
+                  {[0, 1, 2, 3, 4].map((level) => (
+                    <span key={level} className="heat-box" style={{ background: heatTone(level) }} />
+                  ))}
+                  <span>{COPY.heatHigh}</span>
+                </div>
+              </section>
             </DeferMount>
           </section>
 
@@ -220,17 +246,14 @@ export function StatsView({
 
           <section id="stats-sec-theme" className="stats-chapter" aria-label={STATS_NAV_COPY.tocTheme}>
             <DeferMount minHeight={980}>
-            <StatsFormPanels
-              lengths={lengths}
-              total={overview.total}
-              topTags={topTags}
-              allTagTotal={allTagTotal}
-              onTag={onTag}
-            />
-            <div className="mt-4">
-              <StatsRecallSection now={dayNow} />
-            </div>
-            <p className="stats-footnote tabular">{COPY.statsLocalNote}</p>
+              <StatsFormPanels
+                lengths={lengths}
+                total={overview.total}
+                topTags={topTags}
+                allTagTotal={allTagTotal}
+                onTag={onTag}
+              />
+              <p className="stats-footnote tabular">{COPY.statsLocalNote}</p>
             </DeferMount>
           </section>
         </>

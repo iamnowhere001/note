@@ -1,0 +1,156 @@
+@layer components {
+  /* ---------- 记录统计 · 今日签「写 / 看」两面与折叠成长轴 ---------- */
+  .stats-hero-faces {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-top: var(--space-4);
+    padding: var(--space-1);
+    background: var(--accent-wash);
+    border-radius: var(--radius-pill);
+  }
+
+  .stats-face-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--space-8);
+    padding: 0 var(--space-3);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--ink-muted-strong);
+    font-size: var(--text-caption);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition:
+      background 160ms var(--ease),
+      color 160ms var(--ease),
+      border-color 160ms var(--ease);
+  }
+
+  .stats-face-tab:hover {
+    color: var(--ink);
+  }
+
+  .stats-face-tab.is-active {
+    color: var(--accent);
+    background: var(--surface);
+    border-color: color-mix(in srgb, var(--accent) 26%, transparent);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+
+  .stats-face-tab:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .stats-face-count {
+    font-size: var(--text-sm);
+    font-weight: 500;
+    letter-spacing: 0;
+    opacity: 0.68;
+  }
+
+  .stats-face-tab.is-active .stats-face-count {
+    opacity: 1;
+  }
+
+  .stats-hero-face {
+    animation: stats-face-in 180ms var(--ease) both;
+  }
+
+  .stats-hero-face .stats-hero-title {
+    margin-top: var(--space-3);
+  }
+
+  @keyframes stats-face-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-1));
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .stats-hero-now {
+    font-size: var(--text-xs);
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  .stats-recall-now {
+    margin-top: var(--space-3);
+  }
+
+  .stats-recall-now .stats-recall-panel {
+    padding: var(--space-4) var(--space-6);
+  }
+
+  .stats-growth-head {
+    width: 100%;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+  }
+
+  .stats-growth-head::-webkit-details-marker {
+    display: none;
+  }
+
+  .stats-growth-head-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    min-width: 0;
+  }
+
+  .stats-growth-head:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: var(--space-1);
+    border-radius: var(--radius-chip);
+  }
+
+  .stats-growth-caret {
+    flex: none;
+    width: 0.44em;
+    height: 0.44em;
+    margin-right: var(--space-2);
+    border-right: 1.5px solid var(--ink-muted);
+    border-bottom: 1.5px solid var(--ink-muted);
+    transform: rotate(45deg);
+    transition: transform 160ms var(--ease);
+  }
+
+  .stats-growth[open] .stats-growth-caret {
+    transform: rotate(-135deg);
+  }
+
+  @media (max-width: 48rem) {
+    .stats-hero-faces {
+      margin-top: var(--space-3);
+    }
+
+    .stats-recall-now .stats-recall-panel {
+      padding: var(--space-4);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stats-hero-face {
+      animation: none;
+    }
+
+    .stats-face-tab,
+    .stats-growth-caret {
+      transition: none;
+    }
+  }
+}

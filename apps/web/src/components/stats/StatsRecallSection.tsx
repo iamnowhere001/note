@@ -1,15 +1,9 @@
 /** 回看分区（R9）：从本机回看事件账本聚合本周 / 本月的回看量，只读本机、不上报。 */
-import { useMemo } from 'react';
 import { COPY } from '../../design/copy.ts';
-import {
-  buildRecallReport,
-  isRecallSliceEmpty,
-  type RecallSlice,
-} from '../../domain/recall/recallReport.ts';
-import { readRecallEvents } from '../../domain/recall/events.ts';
+import { isRecallSliceEmpty, type RecallReport, type RecallSlice } from '../../domain/recall/recallReport.ts';
 
 interface Props {
-  now: number;
+  report: RecallReport;
 }
 
 function figures(slice: RecallSlice): Array<{ key: string; label: string; value: number }> {
@@ -22,8 +16,7 @@ function figures(slice: RecallSlice): Array<{ key: string; label: string; value:
   ];
 }
 
-export function StatsRecallSection({ now }: Props) {
-  const report = useMemo(() => buildRecallReport(readRecallEvents(), now), [now]);
+export function StatsRecallSection({ report }: Props) {
   const empty = isRecallSliceEmpty(report.month) && isRecallSliceEmpty(report.week);
   return (
     <section className="panel stats-recall-panel" aria-label={COPY.statsRecallTitle}>

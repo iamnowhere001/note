@@ -22,8 +22,15 @@ export const STATS_COPY = {
   statsInsightTheme: '主题线索',
   statsInsightThemeEmpty: '还没有标签。在正文里写 #标签，就能看见思考的线索。',
   statsTodayAction: '写一条',
+  statsFaceWrite: '写',
+  statsFaceLook: '看',
+  statsFaceGroupLabel: '今日签两面',
+  statsTodayLookAction: '去回顾',
+  statsTodaySeenEmpty: '今天还没有回看',
+  statsTodaySeenDoneBody: '回头看过，也算数。',
+  statsTodaySeenEmptyBody: '去每日回顾翻一张旧卡，重遇会记在这里。',
   statsTodayEmptyHeadline: '今天还没有落笔',
-  statsTodayEmptyBody: '一句话也算数。写下此刻，就是新的台阶。',
+  statsTodayEmptyBody: '一句话也算数。此刻写下的，会留给以后的自己。',
   statsTodayDoneBody: '今天已经写过，不必写很多。',
   statsQuestionKicker: '今日一问',
   statsTrendHint: '点击月份柱，切换到那个月',
@@ -63,9 +70,39 @@ export function statsTodayHeadline(count: number): string {
   return count > 0 ? `今天已留下 ${count} 条` : STATS_COPY.statsTodayEmptyHeadline;
 }
 
-export function statsTodayBody(count: number, streak: number): string {
-  if (count > 0) return streak > 1 ? `连续记录 ${streak} 天，节奏正在延续。` : STATS_COPY.statsTodayDoneBody;
-  return STATS_COPY.statsTodayEmptyBody;
+export function statsTodayBody(count: number): string {
+  return count > 0 ? STATS_COPY.statsTodayDoneBody : STATS_COPY.statsTodayEmptyBody;
+}
+
+export interface StatsLookSummary {
+  reviewedNotes: number;
+  replies: number;
+  walkSteps: number;
+  practices: number;
+}
+
+export function hasStatsLook(look: StatsLookSummary): boolean {
+  return look.reviewedNotes > 0 || look.replies > 0 || look.walkSteps > 0 || look.practices > 0;
+}
+
+const lookNum = (n: number): string => Math.max(0, Math.round(n)).toLocaleString('zh-CN');
+
+/** 「看」的一面：按重遇、回应、漫步、练习的顺序点出今天做过的事 */
+export function statsTodayLookHeadline(look: StatsLookSummary): string {
+  if (look.reviewedNotes > 0) return `今天重遇了 ${lookNum(look.reviewedNotes)} 张旧卡`;
+  if (look.replies > 0) return `今天写下 ${lookNum(look.replies)} 条回应`;
+  if (look.walkSteps > 0) return `今天漫步了 ${lookNum(look.walkSteps)} 步`;
+  if (look.practices > 0) return `今天练了 ${lookNum(look.practices)} 次`;
+  return STATS_COPY.statsTodaySeenEmpty;
+}
+
+export function statsTodayLookBody(look: StatsLookSummary): string {
+  return hasStatsLook(look) ? STATS_COPY.statsTodaySeenDoneBody : STATS_COPY.statsTodaySeenEmptyBody;
+}
+
+/** 连续记录从徽章降为一行现状小字；没有连续记录时不必强调 */
+export function statsHeroNowText(streak: number): string | null {
+  return streak > 0 ? `已连续记录 ${streak.toLocaleString('zh-CN')} 天` : null;
 }
 
 export function statsGrowthMilestone(days: number): string {
@@ -159,7 +196,13 @@ export function statsLengthSummaryText(label: string, count: number, sharePct: n
   return count > 0 ? `最常写 ${label}，${count.toLocaleString('zh-CN')} 条，占 ${sharePct}%。` : '还没有可分析的篇幅。';
 }
 
-export function statsMonthInsight(month: number, activeDays: number, totalDays: number, maxDay: number, maxDayCount: number): string {
+export function statsMonthInsight(
+  month: number,
+  activeDays: number,
+  totalDays: number,
+  maxDay: number,
+  maxDayCount: number,
+): string {
   if (activeDays <= 0) return '';
   const pct = Math.round((activeDays / totalDays) * 100);
   return `本月有 ${activeDays} / ${totalDays} 天留下记录（${pct}%）；${month}月${maxDay}日写得最多，共 ${maxDayCount} 条。`;

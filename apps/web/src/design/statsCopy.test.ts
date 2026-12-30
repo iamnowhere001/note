@@ -16,7 +16,11 @@ import {
   statsRhythmText,
   statsStreakHeadline,
   statsStreakText,
+  hasStatsLook,
+  statsHeroNowText,
   statsTodayBody,
+  statsTodayLookBody,
+  statsTodayLookHeadline,
   statsTodayHeadline,
   statsTopTagHeadline,
   statsTopTagText,
@@ -25,13 +29,28 @@ import {
 } from './statsCopy.ts';
 
 describe('记录统计文案模板', () => {
-  it('今日文案区分已记录与未落笔，连续天数会给出续接提示', () => {
+  it('今日「写」面弱化连续与台阶，只如实说明今天是否落笔', () => {
     expect(statsTodayHeadline(0)).toBe('今天还没有落笔');
     expect(statsTodayHeadline(3)).toBe('今天已留下 3 条');
-    expect(statsTodayBody(0, 0)).toBe('一句话也算数。写下此刻，就是新的台阶。');
-    expect(statsTodayBody(0, 8)).toBe('一句话也算数。写下此刻，就是新的台阶。');
-    expect(statsTodayBody(2, 9)).toBe('连续记录 9 天，节奏正在延续。');
-    expect(statsTodayBody(1, 1)).toBe('今天已经写过，不必写很多。');
+    expect(statsTodayBody(0)).toBe('一句话也算数。此刻写下的，会留给以后的自己。');
+    expect(statsTodayBody(1)).toBe('今天已经写过，不必写很多。');
+    expect(statsTodayBody(9)).toBe('今天已经写过，不必写很多。');
+    expect(statsHeroNowText(0)).toBeNull();
+    expect(statsHeroNowText(9)).toBe('已连续记录 9 天');
+  });
+
+  it('今日「看」面按重遇、回应、漫步、练习的顺序报出今天做过的事', () => {
+    const none = { reviewedNotes: 0, replies: 0, walkSteps: 0, practices: 0 };
+    expect(hasStatsLook(none)).toBe(false);
+    expect(statsTodayLookHeadline(none)).toBe('今天还没有回看');
+    expect(statsTodayLookBody(none)).toBe('去每日回顾翻一张旧卡，重遇会记在这里。');
+    const seen = { reviewedNotes: 3, replies: 1, walkSteps: 12, practices: 2 };
+    expect(hasStatsLook(seen)).toBe(true);
+    expect(statsTodayLookHeadline(seen)).toBe('今天重遇了 3 张旧卡');
+    expect(statsTodayLookBody(seen)).toBe('回头看过，也算数。');
+    expect(statsTodayLookHeadline({ ...none, replies: 2 })).toBe('今天写下 2 条回应');
+    expect(statsTodayLookHeadline({ ...none, walkSteps: 1200 })).toBe('今天漫步了 1,200 步');
+    expect(statsTodayLookHeadline({ ...none, practices: 1 })).toBe('今天练了 1 次');
   });
 
   it('今日一问按日期轮换且同一天稳定', () => {
@@ -70,7 +89,9 @@ describe('记录统计文案模板', () => {
     expect(statsPeriodLabel('night')).toBe('深夜');
     expect(statsRhythmHeadline(21, 30)).toBe('最常在 21 点');
     expect(statsRhythmHeadline(null, 0)).toBe('节律正在形成');
-    expect(statsRhythmText('night', 38, '周三', 12)).toBe('深夜是你最常落笔的时段，占全部记录的 38%。周三写得最多，共 12 条。');
+    expect(statsRhythmText('night', 38, '周三', 12)).toBe(
+      '深夜是你最常落笔的时段，占全部记录的 38%。周三写得最多，共 12 条。',
+    );
     expect(statsRhythmText(null, 0, null, 0)).toBe('多写几条，这里会慢慢显出你的记录节律。');
     expect(statsStreakHeadline(9)).toBe('连续 9 天');
     expect(statsStreakHeadline(0)).toBe('从今天开始');
@@ -81,7 +102,9 @@ describe('记录统计文案模板', () => {
     expect(statsStreakText(1, 1)).toBe('今天是连续的第 1 天。');
     expect(statsStreakText(1, 5)).toBe('当前连续 1 天，历史最长 5 天。');
     expect(statsTopTagHeadline('清晰思考')).toBe('#清晰思考');
-    expect(statsTopTagText('清晰思考', 207, 16)).toBe('#清晰思考 出现 207 次，占全部标签的 16%。点开看看这条思考线索。');
+    expect(statsTopTagText('清晰思考', 207, 16)).toBe(
+      '#清晰思考 出现 207 次，占全部标签的 16%。点开看看这条思考线索。',
+    );
     expect(statsLengthSummaryText('151–300 字', 2452, 48)).toBe('最常写 151–300 字，2,452 条，占 48%。');
     expect(statsLengthSummaryText('151–300 字', 0, 0)).toBe('还没有可分析的篇幅。');
   });

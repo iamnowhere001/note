@@ -90,4 +90,65 @@ test.describe('统计模块（M21-01）', () => {
     await expect.poll(() => page.url()).toContain('#/stats');
     await expect(page.locator('.page-title')).toHaveText(COPY.navStats);
   });
+
+  test('首屏：今日签写 / 看双面切换，回看提到总账之前，成长台阶默认折叠', async ({ page }) => {
+    await waitReady(page);
+    await page.evaluate(() => {
+      const d = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      const now = Date.now();
+      localStorage.setItem(
+        'note.recall.events',
+        JSON.stringify([
+          { type: 'review_seen', date, at: now - 2000, noteId: 'old-1' },
+          { type: 'review_seen', date, at: now - 1000, noteId: 'old-2' },
+        ]),
+      );
+    });
+    await page.reload();
+    await waitReady(page);
+    await page.evaluate(() => {
+      location.hash = '#/stats';
+    });
+    const tabWrite = page.getByRole('tab', { name: /写/ });
+    const tabLook = page.getByRole('tab', { name: /看/ });
+    await expect(page.locator('.page-title')).toHaveText(COPY.navStats);
+    // 今天没写但有过回看：今日签自动翻到「看」的一面
+    await expect(tabLook).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.stats-hero-title')).toHaveText('今天重遇了 2 张旧卡');
+    await expect(page.locator('.stats-hero-body')).toHaveText('回头看过，也算数。');
+    await expect(page.getByRole('link', { name: '去回顾' })).toHaveAttribute('href', '#/review');
+    // 键盘左右键切面并把焦点带到另一面
+    await tabLook.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(tabWrite).toBeFocused();
+    await expect(tabWrite).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.stats-hero-title')).toHaveText('今天还没有落笔');
+    await expect(page.locator('.stats-hero-body')).toHaveText('一句话也算数。此刻写下的，会留给以后的自己。');
+
+    // 写一条后回到统计：写面在前，回看面板位于总账之前，成长台阶默认折叠
+    await page.evaluate(() => {
+      location.hash = '#/';
+    });
+    await sendNote(page, '首屏结构测试笔记');
+    await page.evaluate(() => {
+      location.hash = '#/stats';
+    });
+    await expect(page.locator('.stats-hero-title')).toHaveText('今天已留下 1 条');
+    await expect(page.locator('.stats-ledger')).toBeVisible();
+    await expect(page.locator('.stats-recall-panel')).toBeVisible();
+    const recallBeforeLedger = await page.evaluate(() => {
+      const a = document.querySelector('.stats-recall-panel');
+      const b = document.querySelector('.stats-ledger');
+      return !!a && !!b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    });
+    expect(recallBeforeLedger).toBe(true);
+    const growth = page.locator('details.stats-growth');
+    await expect(growth).not.toHaveAttribute('open', '');
+    await expect(page.locator('.stats-ladder-wrap')).toBeHidden();
+    await growth.locator('summary').click();
+    await expect(page.locator('.stats-ladder-wrap')).toBeVisible();
+    await expect(growth).toHaveAttribute('open', '');
+  });
 });

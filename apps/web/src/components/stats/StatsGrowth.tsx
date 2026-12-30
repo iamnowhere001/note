@@ -12,15 +12,22 @@ export function StatsGrowth({ days }: { days: number }) {
   // 节点按 0%…100% 等距定位（首尾由容器左右内边距留白），游标在当前→下一阶区间内按 progress 插值
   const segProgress = ladder.nextDays === null ? 1 : ladder.steps[nextIndex]!.progress;
   const markerPct =
-    ladder.reached < 0 ? (ladder.steps[0]!.progress / lastIndex) * 100 : ((activeIndex + segProgress) / lastIndex) * 100;
+    ladder.reached < 0
+      ? (ladder.steps[0]!.progress / lastIndex) * 100
+      : ((activeIndex + segProgress) / lastIndex) * 100;
   const clampedPct = Math.min(100, Math.max(0, markerPct));
 
   return (
-    <section className="stats-growth" aria-label={COPY.statsGrowthTitle}>
-      <div className="stats-growth-head">
-        <h2 className="stats-growth-title">{COPY.statsGrowthTitle}</h2>
-        <p className="stats-growth-summary tabular">{statsGrowthSummary(days, ladder.nextDays, ladder.remaining)}</p>
-      </div>
+    <details className="stats-growth">
+      <summary className="stats-growth-head">
+        <span className="stats-growth-head-text">
+          <span className="stats-growth-title">{COPY.statsGrowthTitle}</span>
+          <span className="stats-growth-summary tabular">
+            {statsGrowthSummary(days, ladder.nextDays, ladder.remaining)}
+          </span>
+        </span>
+        <span className="stats-growth-caret" aria-hidden="true" />
+      </summary>
       <div className="stats-ladder-wrap">
         <div className="stats-ladder-rail" aria-hidden="true">
           <span className="stats-ladder-rail-fill" style={{ width: `${clampedPct}%` }} />
@@ -52,6 +59,6 @@ export function StatsGrowth({ days }: { days: number }) {
           </span>
         )}
       </div>
-    </section>
+    </details>
   );
 }
