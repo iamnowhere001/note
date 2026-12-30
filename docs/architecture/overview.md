@@ -224,6 +224,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
 | [0062](../adr/0062-login-rate-limit-pbkdf2-decision.md) | 登录失败按 IP 限流（15 分钟 10 次，复用 `setup_state`），保持服务端 PBKDF2-SHA256 100k 迭代，SECURITY.md 回写现行实现 |
 | [0063](../adr/0063-block-alignment.md) | 段落 / 标题对齐：块尾隐藏标记 `<!--align:center|right|justify-->`，阅读 / 编辑 / 粘贴 / 复制同源；字体颜色色板改为 A 字形色块 |
 | [0064](../adr/0064-card-doc-bridge-local-progress-stats.md) | 2026-12 体验调整：卡片 `doc:` 回链与摘卡 / 从卡片起文；本机进度随导出备份 ZIP（不进同步）；统计回看前置、今日签双面、连续与成长降权 |
+| [0065](../adr/0065-recall-hub-four-nav-groups.md) | 回看台与一级导航四组收敛（记录 / 回看 / 书写 / 思考，分组可折叠）；五个回看路由共用页顶时间镜头条，旧路由与深链全部保留 |
 
 ## 8. 工程配置与依赖治理
 
