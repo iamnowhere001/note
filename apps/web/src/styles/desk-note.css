@@ -1,0 +1,146 @@
+/* 首页「桌边旧笺」（M173-05 / 提案 B）：输入台下方一条无框窄笺——金短横 + 衬线年龄自明来路，发丝线与时间线隔开 */
+@layer components {
+  .desk-note {
+    padding: 0.375rem 0 0.875rem;
+    border-bottom: 1px solid var(--line-hair);
+  }
+
+  .desk-note-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.125rem 0.75rem;
+  }
+
+  .desk-note-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted-strong);
+  }
+
+  .desk-note-mark {
+    flex: none;
+    width: 1.125rem;
+    height: 0.125rem;
+    border-radius: 0.125rem;
+    background: var(--accent);
+    opacity: 0.75;
+  }
+
+  .desk-note-age {
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .desk-note-dot {
+    color: var(--ink-muted);
+  }
+
+  .desk-note-tag {
+    font-size: 0.8125rem;
+    letter-spacing: 0.03em;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .desk-note-actions {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+    margin-right: -0.5625rem;
+  }
+
+  .desk-note-act.is-strong {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .desk-note-act.is-strong:hover:not(:disabled) {
+    color: var(--ink);
+  }
+
+  .desk-note-act.is-quiet {
+    color: var(--ink-muted);
+  }
+
+  .desk-note-body {
+    display: -webkit-box;
+    margin: 0.3125rem 0 0;
+    overflow: hidden;
+    font-family: var(--reading-font);
+    font-size: 0.9375rem;
+    line-height: 1.8;
+    letter-spacing: 0.015em;
+    color: var(--ink);
+    text-wrap: pretty;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .desk-note-reply {
+    margin: 0.625rem 0 0.125rem;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+  }
+
+  .desk-note-input {
+    display: block;
+    width: 100%;
+    min-height: 3.5rem;
+    padding: 0.5rem 0.625rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 0.84rem;
+    line-height: 1.7;
+    resize: vertical;
+  }
+
+  .desk-note-input::placeholder {
+    color: var(--ink-muted);
+  }
+
+  .desk-note-reply-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .desk-note-done {
+    margin: 0.5rem 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.7;
+    letter-spacing: 0.03em;
+    color: var(--ink-muted-strong);
+  }
+
+  @media (max-width: 47.9375rem) {
+    .desk-note {
+      padding: 0.25rem 0 0.75rem;
+    }
+
+    /* 窄屏：动作行折到摘要上方独占一行、左对齐，和元信息同一视觉节奏 */
+    .desk-note-actions {
+      flex: 1 1 100%;
+      margin-left: -0.5625rem;
+      margin-right: 0;
+      justify-content: space-between;
+    }
+  }
+}

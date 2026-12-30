@@ -39,6 +39,15 @@ export function reviewReasonWeeklyTag(tag: string): string {
   return `和本周 #${tag} 相邻`;
 }
 
+/** 首页桌边旧笺的「多久之前」（M173-05）：60 天内按天，一年内按月，再往上按年 */
+export function deskAgeLabel(days: number): string {
+  const d = Math.max(0, Math.floor(days));
+  if (d === 0) return '今天';
+  if (d < 60) return `${d} 天前`;
+  if (d < 365) return `${Math.floor(d / 30)} 个月前`;
+  return `${Math.floor(d / 365)} 年前`;
+}
+
 export function reviewAgeLabel(days: number): string {
   return `${days} 天`;
 }

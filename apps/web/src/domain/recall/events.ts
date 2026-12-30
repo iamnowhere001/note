@@ -13,6 +13,9 @@ export const RECALL_EVENT_TYPES = [
   'walk_done',
   'map_start_walk',
   'lesson_practice',
+  /** 首页「桌边旧笺」：读一读 / 写一句（M173-05）；只用于旧笺自己的计数，不算回顾天数 */
+  'desk_open',
+  'desk_reply',
 ] as const;
 
 export type RecallEventType = (typeof RECALL_EVENT_TYPES)[number];
@@ -44,6 +47,9 @@ export interface RecallCounts {
   walkSteps: number;
   mapStartWalk: number;
   lessonPractice: number;
+  /** 首页桌边旧笺：读一读次数 / 写一句次数（M173-05，不计入 activeDays） */
+  deskOpen: number;
+  deskReply: number;
   /** 至少有过一次 review_seen 的不同笔记数 */
   reviewedNotes: number;
   /** 发生过任意回看事件的本地日期数 */
@@ -121,10 +127,7 @@ export function readRecallEvents(storage: RecallStorage | null = defaultStorage(
 }
 
 /** 追加一条事件并落盘；存储不可用或配额不足时静默忽略，不影响笔记数据 */
-export function appendRecallEvent(
-  event: RecallEvent,
-  storage: RecallStorage | null = defaultStorage(),
-): RecallEvent[] {
+export function appendRecallEvent(event: RecallEvent, storage: RecallStorage | null = defaultStorage()): RecallEvent[] {
   const existing = readRecallEvents(storage);
   const clean = normalizeRecallEvent(event);
   if (!storage || !clean) return existing;
@@ -146,11 +149,7 @@ export function clearRecallEvents(storage: RecallStorage | null = defaultStorage
 }
 
 /** 按时间戳区间筛选事件（since 含、until 不含；缺省表示不设界） */
-export function filterRecallEvents(
-  events: readonly RecallEvent[],
-  since?: number,
-  until?: number,
-): RecallEvent[] {
+export function filterRecallEvents(events: readonly RecallEvent[], since?: number, until?: number): RecallEvent[] {
   return events.filter((e) => (since === undefined || e.at >= since) && (until === undefined || e.at < until));
 }
 
@@ -164,8 +163,11 @@ export function countRecall(events: readonly RecallEvent[]): RecallCounts {
   let walkSteps = 0;
   let mapStartWalk = 0;
   let lessonPractice = 0;
+  let deskOpen = 0;
+  let deskReply = 0;
   for (const e of events) {
-    days.add(e.date);
+    // 首页旧笺事件不算回看「活跃日」：回顾天数 / 回看足迹只认回顾、漫步、练习等原有动作
+    if (e.type !== 'desk_open' && e.type !== 'desk_reply') days.add(e.date);
     switch (e.type) {
       case 'review_seen':
         reviewSeen += 1;
@@ -189,6 +191,12 @@ export function countRecall(events: readonly RecallEvent[]): RecallCounts {
       case 'lesson_practice':
         lessonPractice += 1;
         break;
+      case 'desk_open':
+        deskOpen += 1;
+        break;
+      case 'desk_reply':
+        deskReply += 1;
+        break;
     }
   }
   return {
@@ -199,6 +207,8 @@ export function countRecall(events: readonly RecallEvent[]): RecallCounts {
     walkSteps,
     mapStartWalk,
     lessonPractice,
+    deskOpen,
+    deskReply,
     reviewedNotes: notes.size,
     activeDays: days.size,
   };

@@ -59,6 +59,7 @@ import {
   updateSpeedLabel,
   reviewReasonAbsence,
   reviewReasonWeeklyTag,
+  deskAgeLabel,
 } from './copy.ts';
 import {
   annotAboutMeta,
@@ -551,6 +552,17 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     for (const key of ['reviewDoneReencounter', 'reviewDoneReplied', 'reviewDoneQuestions'] as const) {
       expect(COPY[key].length).toBeGreaterThan(0);
     }
+  });
+
+  it('桌边旧笺年龄文案：60 天内按天、一年内按月、再往上按年；今天与负数兜底', () => {
+    expect(deskAgeLabel(0)).toBe('今天');
+    expect(deskAgeLabel(-3)).toBe('今天');
+    expect(deskAgeLabel(7)).toBe('7 天前');
+    expect(deskAgeLabel(59)).toBe('59 天前');
+    expect(deskAgeLabel(60)).toBe('2 个月前');
+    expect(deskAgeLabel(364)).toBe('12 个月前');
+    expect(deskAgeLabel(365)).toBe('1 年前');
+    expect(deskAgeLabel(730)).toBe('2 年前');
   });
 
   it('每周回顾周记模板：人话首句覆盖满勤/单日/多日，留白提示温和，周签支持跨月', () => {

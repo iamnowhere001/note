@@ -106,6 +106,9 @@ describe('回看事件账本（ADR-0039 / R2）', () => {
       makeRecallEvent('walk_done', JAN_1 + 6000, { meta: { steps: 2, mode: 'drift' } }),
       makeRecallEvent('lesson_practice', new Date(2026, 0, 2, 10, 0, 0).getTime(), { meta: { lessonId: 'L1' } }),
       makeRecallEvent('map_start_walk', JAN_1 + 7000, { noteId: 'a' }),
+      makeRecallEvent('desk_open', new Date(2026, 0, 3, 10, 0, 0).getTime(), { noteId: 'a' }),
+      makeRecallEvent('desk_reply', new Date(2026, 0, 3, 10, 5, 0).getTime(), { noteId: 'b' }),
+      makeRecallEvent('desk_open', new Date(2026, 0, 3, 11, 0, 0).getTime(), { noteId: 'b' }),
     ];
     expect(countRecall(events)).toEqual({
       reviewSeen: 3,
@@ -115,6 +118,8 @@ describe('回看事件账本（ADR-0039 / R2）', () => {
       walkSteps: 6,
       mapStartWalk: 1,
       lessonPractice: 1,
+      deskOpen: 2,
+      deskReply: 1,
       reviewedNotes: 2,
       activeDays: 2,
     });
@@ -126,9 +131,25 @@ describe('回看事件账本（ADR-0039 / R2）', () => {
       walkSteps: 0,
       mapStartWalk: 0,
       lessonPractice: 0,
+      deskOpen: 0,
+      deskReply: 0,
       reviewedNotes: 0,
       activeDays: 0,
     });
+  });
+
+  it('首页旧笺的读一读 / 写一句计自己的数，但不算回顾天数与看过的笔记', () => {
+    const events: RecallEvent[] = [
+      makeRecallEvent('desk_open', new Date(2026, 0, 5, 10, 0, 0).getTime(), { noteId: 'a' }),
+      makeRecallEvent('desk_reply', new Date(2026, 0, 5, 10, 1, 0).getTime(), { noteId: 'a' }),
+    ];
+    const counts = countRecall(events);
+    expect(counts.deskOpen).toBe(1);
+    expect(counts.deskReply).toBe(1);
+    expect(counts.activeDays).toBe(0);
+    expect(counts.reviewedNotes).toBe(0);
+    expect(counts.reviewSeen).toBe(0);
+    expect(normalizeRecallEvent(events[0])).toEqual(events[0]);
   });
 
   it('makeRecallEvent 用 at 的本地日期生成 date，并省略空的可选字段', () => {

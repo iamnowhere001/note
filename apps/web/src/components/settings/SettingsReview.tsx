@@ -12,6 +12,7 @@ import {
   type ReviewCount,
   type ReviewPrefs,
 } from '../../domain/review/reviewPrefs.ts';
+import { readDeskEnabled, writeDeskEnabled } from '../../domain/home/deskNotePrefs.ts';
 import type { TagCount } from '../../domain/notes/view.ts';
 import { Segmented, SelectField, SettingsGroup, SettingsRow, Switch } from './SettingsPrimitives.tsx';
 import { isTauri } from '../../app/tauri.ts';
@@ -24,6 +25,7 @@ function notificationPermission(): string {
 
 export function SettingsReview({ tags }: { tags: TagCount[] }) {
   const [prefs, setPrefs] = useState<ReviewPrefs>(() => readReviewPrefs());
+  const [deskOn, setDeskOn] = useState(() => readDeskEnabled());
   const [permission, setPermission] = useState<string>(notificationPermission);
 
   // 用户可能在浏览器地址栏改过通知权限：回到窗口时重新同步
@@ -135,6 +137,19 @@ export function SettingsReview({ tags }: { tags: TagCount[] }) {
               value={prefs.minAgeDays}
               options={REVIEW_AGES.map((n) => ({ value: n, label: reviewAgeLabel(n) }))}
               onChange={(minAgeDays) => update({ ...prefs, minAgeDays })}
+            />
+          </SettingsRow>
+        </SettingsGroup>
+
+        <SettingsGroup label={COPY.deskGroup}>
+          <SettingsRow title={COPY.deskSettingLabel} desc={COPY.deskSettingDesc}>
+            <Switch
+              checked={deskOn}
+              label={COPY.deskSettingLabel}
+              onChange={(next) => {
+                setDeskOn(next);
+                writeDeskEnabled(next);
+              }}
             />
           </SettingsRow>
         </SettingsGroup>

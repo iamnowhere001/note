@@ -38,6 +38,8 @@ interface Props {
   sealedCount: number;
   onThisDayTotal: number;
   composer: ReactNode;
+  /** 桌边旧笺（M173-05）：输入台下方、时间线上方的一条旧卡窄笺（由 AppViewport 装配） */
+  deskNote?: ReactNode;
   actions: HomeActions;
   onNavigate: (hash: string) => void;
   multiSelect: boolean;
@@ -65,6 +67,7 @@ export function HomeView({
   sealedCount,
   onThisDayTotal,
   composer,
+  deskNote,
   actions,
   onNavigate,
   multiSelect,
@@ -100,6 +103,7 @@ export function HomeView({
       )}
       {!multiSelect && (activeDate === null || activeDate === todayKey) && composer}
       <div className="feed-scroll" data-feed-scroll>
+        {!multiSelect && activeDate === null && activeCategory === null && !isEmpty && deskNote}
         {!multiSelect && activeDate === null && isEmpty && trashedCount === 0 && <FirstRunHint />}
         {!multiSelect && activeDate === null && activeCategory === null && !isEmpty && (sealedCount > 0 || onThisDayTotal > 0) && (
           <div className="mt-3 flex flex-wrap gap-2">

@@ -28,6 +28,7 @@ import type { NoteCategory } from '../domain/notes/categoryFilter.ts';
 import type { NoteView, TagNode } from '../domain/notes/view.ts';
 import type { WebNoteStore } from '../store/web-store.ts';
 import { Composer } from '../components/notes/Composer.tsx';
+import { DeskNote } from '../components/home/DeskNote.tsx';
 import { ComposerDock } from '../components/notes/ComposerDock.tsx';
 import { RecallLens } from '../components/review/RecallLens.tsx';
 import { HomeView } from '../views/HomeView.tsx';
@@ -115,6 +116,15 @@ export function AppViewport(props: AppViewportProps) {
             onNavigate={navigate}
             {...home.view}
             tags={tags}
+            deskNote={
+              <DeskNote
+                notes={visible}
+                now={now}
+                date={todayKey}
+                onCreate={createNote}
+                onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
+              />
+            }
             composer={
               (activeDate === null || activeDate === todayKey) && (
                 <ComposerDock>
