@@ -1,11 +1,13 @@
 /** 侧栏主导航（ADR-0065）：记录 / 回看 / 书写 / 思考四组，分组标题可折叠（只存本机）；单独成文件避免 Sidebar 触达 600 行红线 */
 import { useCallback, useState, type ReactNode } from 'react';
 import { COPY } from '../../design/copy.ts';
-import { IconBook, IconCalendar, IconChart, IconChevron, IconLearn, IconMap, IconShuffle } from '../icons/Icon.tsx';
+import { IconBook, IconChevron, IconLearn } from '../icons/Icon.tsx';
 import { IconDocs } from '../icons/IconDocs.tsx';
 import { DOCS_NAV_COPY } from '../../design/docsNavCopy.ts';
+import { RECALL_NAV_COPY } from '../../design/recallCopy.ts';
 import type { NavKey } from '../../app/router.ts';
 import {
+  isRecallView,
   loadNavGroups,
   navGroupOf,
   saveNavGroups,
@@ -29,14 +31,15 @@ interface NavGroupDef {
   items: NavItemDef[];
 }
 
-/** 回看组先行版（M174-02）：五个回看页仍列在组内；M174-03 收敛为「回看台」单入口 + 页内时间镜头条 */
+/** 回看组（M174-03 / ADR-0065）：收敛为「回看台」单入口（→ #/review 今日）；第二级时间尺度只在五个回看页顶的镜头条里 */
 const RECALL_ITEMS: NavItemDef[] = [
-  { key: 'review', route: '#/review', label: COPY.navReview, icon: IconBook },
-  { key: 'weekly', route: '#/weekly', label: COPY.navWeekly, icon: IconCalendar },
-  { key: 'random', route: '#/random', label: COPY.navRandom, icon: IconShuffle },
-  { key: 'map', route: '#/map', label: COPY.navCognitiveMap, icon: IconMap },
-  { key: 'stats', route: '#/stats', label: COPY.navStats, icon: IconChart },
+  { key: 'review', route: '#/review', label: RECALL_NAV_COPY.navHub, icon: IconBook },
 ];
+
+/** 回看台单入口在五个回看路由上都算当前页（本周 / 漫步 / 地图 / 统计由页内镜头条表达） */
+function isNavItemActive(item: NavItemDef, nav: NavKey): boolean {
+  return item.key === 'review' ? isRecallView(nav) : nav === item.key;
+}
 
 const NAV_GROUPS: readonly NavGroupDef[] = [
   { id: 'record', label: COPY.navGroupRecord, items: [] },
@@ -110,7 +113,7 @@ export function SideNav({ nav, onGo, record }: Props) {
                 {group.id === 'record'
                   ? record
                   : group.items.map((item) => (
-                      <NavItemButton key={item.key} item={item} active={nav === item.key} onGo={onGo} />
+                      <NavItemButton key={item.key} item={item} active={isNavItemActive(item, nav)} onGo={onGo} />
                     ))}
               </div>
             )}

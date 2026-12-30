@@ -29,6 +29,7 @@ import type { NoteView, TagNode } from '../domain/notes/view.ts';
 import type { WebNoteStore } from '../store/web-store.ts';
 import { Composer } from '../components/notes/Composer.tsx';
 import { ComposerDock } from '../components/notes/ComposerDock.tsx';
+import { RecallLens } from '../components/review/RecallLens.tsx';
 import { HomeView } from '../views/HomeView.tsx';
 import { TagView } from '../views/TagView.tsx';
 
@@ -90,6 +91,8 @@ export function AppViewport(props: AppViewportProps) {
   const mainWidth = kbChrome ? 'docs-kb' : base.view === 'stats' ? 'stats' : base.view === 'map' ? 'map' : base.view === 'docs' || base.view === 'learn' ? 'tools' : 'reading';
   return (
     <main data-width={mainWidth} className="app-main mx-auto w-full flex-1">
+      {/* 回看台时间镜头条（ADR-0065）：只挂在五个回看页上，与视图同宽；非回看页不渲染 */}
+      <RecallLens view={base.view} />
       <Suspense fallback={<p className="empty-state" role="status">{COPY.pageLoading}</p>}><div key={viewKey} className="view-in">
         {base.view === 'all' && (
           <HomeView

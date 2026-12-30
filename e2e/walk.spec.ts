@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { COPY } from '../apps/web/src/design/copy.ts';
-import { sendNote, trackErrors, waitReady } from './helpers.ts';
+import { openRecallLens, sendNote, trackErrors, waitReady } from './helpers.ts';
 
 async function seriousViolations(page: Page) {
   // 等 view-in 入场动画（120ms）走完，避免把半透明中间帧当成对比度缺陷
@@ -18,7 +18,7 @@ async function openRandom(page: Page): Promise<void> {
     location.hash = '#/';
   });
   await page.waitForTimeout(160);
-  await page.getByRole('button', { name: COPY.navRandom, exact: true }).click();
+  await openRecallLens(page, '漫步');
   await expect(page).toHaveURL(/#\/random$/);
   await expect(page.locator('.walk-cover')).toBeVisible();
 }

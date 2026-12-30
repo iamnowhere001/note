@@ -373,6 +373,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `styles/touch.css` | 触屏/窄屏（≤767px 或粗指针）：可点区域 ≥44px、输入台「正文 + 发送同排 / 工具行独立」网格（M50-01）、格式条换行 | 新增触控目标时（保持首屏 CSS 预算） |
 | `styles/overlays.css` | 搜索弹层、下拉/补全、Toast、分段控件 `.seg/.seg-btn`（首屏共用） | `SearchOverlay` / `TagMenu` / `Toast` / 设置与标签范围切换 |
 | `styles/page.css` | 懒加载页头、下拉与入场；**回看五页共用基元（M107-01）**：受光纸面 `.paper-sheet`、虚线空态纸页 `.paper-empty`、区块标题 / 圆标 / 脚注字阶、紧凑分段与触屏 44px、统计吸顶目录渐隐遮罩、关键控件 focus-visible；不进 `styles.css`，五页显式 import 且排在各模块 CSS 之后 | `ReviewView` / `WeeklyView` / `RandomView` / `CognitiveMapView` / `StatsView` |
+| `styles/recall-lens.css` | 回看台时间镜头条（M174-03 / ADR-0065）：五枚纸签（等高于页头、选中签轻凸起 + 底缘金线、横向可滑不换行、触控 44px）与页头收紧留白；不进 `styles.css`，由五个回看视图在各模块 CSS 之后 import，随懒加载分块 | `components/review/RecallLens` |
 | `styles/views.css` | 每周回顾（含周记批注入口与哲学小字）、统计基础件（`.stat-card` / 月度柱 / 热力格）、每日回顾舞台（M14-01）；不进 `styles.css`，由懒加载视图各自 `import`，随视图分块按需加载（不占首屏 CSS 预算） | `WeeklyView` / `StatsView` / `ReviewView` |
 | `styles/walk.css` | 随机漫步专属（M41-01）：封面步法卡、线索条、舞台与方向动画、沿途一问、候选/死路、足迹竖轨与横条、收步小结；不进 `styles.css`，仅 `RandomView` import | `views/RandomView` / `components/walk/*` |
 | `styles/annotation.css` | 「大模型批注」页边朱批专属（M54-02 / ADR-0033）：`.annot` 竖线、衬线正文、署名签、预览/错误、关于批注浮层；不进 `styles.css`，由 `AnnotationNote` / `WeeklyAnnotation` 懒加载引入；未来进首屏前须过 `verify:budget` | `components/AnnotationNote.tsx` / `components/WeeklyAnnotation.tsx` |

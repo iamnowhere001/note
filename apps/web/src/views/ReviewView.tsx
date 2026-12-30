@@ -35,6 +35,7 @@ import type { NoteActions } from '../types.ts';
 import '../styles/views.css';
 import '../styles/page.css';
 import '../styles/review.css';
+import '../styles/recall-lens.css';
 
 interface Props extends NoteActions {
   notes: NoteView[];

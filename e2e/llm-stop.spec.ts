@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { COPY } from '../apps/web/src/design/copy.ts';
 import { RELATED_PICK_COPY as RP } from '../apps/web/src/design/relatedAiCopy.ts';
-import { sendNote, trackErrors, waitReady } from './helpers.ts';
+import { openRecallLens, sendNote, trackErrors, waitReady } from './helpers.ts';
 
 const CORS = {
   'access-control-allow-origin': '*',
@@ -67,7 +67,7 @@ test.describe('AI 请求中可停止（M135-01）：停止等待，后台照常�
       location.hash = '#/';
     });
     await page.waitForTimeout(160);
-    await page.getByRole('button', { name: '随机漫步', exact: true }).click();
+    await openRecallLens(page, '漫步');
     await page.getByRole('button', { name: '开始漫步', exact: true }).click();
     const muse = page.locator('.walk-muse');
 

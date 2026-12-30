@@ -51,6 +51,7 @@ import type { NoteActions } from '../types.ts';
 import '../styles/views.css';
 import { useMenuPopover } from '../components/ui/useMenuPopover.ts';
 import '../styles/page.css';
+import '../styles/recall-lens.css';
 
 interface Props extends NoteActions {
   notes: NoteView[];

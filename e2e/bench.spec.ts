@@ -220,12 +220,26 @@ test.describe('页面切换性能 @bench', () => {
     await page.locator('.memo-item').first().waitFor({ state: 'visible', timeout: 60_000 });
     await page.waitForTimeout(1200); // 等空闲预取跑完
 
-    const labels = ['每日回顾', '每周回顾', '随机漫步', '认知地图', '思维工具', '记录统计', '知识库', '回收站'];
-    const goHome = async () => {
-      await page.evaluate(() => {
-        location.hash = '#/';
-      });
-      await page.locator('[aria-label="笔记内容"][contenteditable]').waitFor({ state: 'visible', timeout: 20_000 });
+    // 回看台（ADR-0065）：侧栏「回看台」进今日，其余四个时间尺度由页顶镜头条切换
+    const steps = [
+      { label: '回看台', from: 'home' },
+      { label: '思维工具', from: 'home' },
+      { label: '知识库', from: 'home' },
+      { label: '回收站', from: 'home' },
+      { label: '本周', from: 'recall' },
+      { label: '漫步', from: 'recall' },
+      { label: '地图', from: 'recall' },
+      { label: '统计', from: 'recall' },
+    ] as const;
+    const goHome = async (from: 'home' | 'recall') => {
+      await page.evaluate((target) => {
+        location.hash = target;
+      }, from === 'home' ? '#/' : '#/review');
+      if (from === 'home') {
+        await page.locator('[aria-label="笔记内容"][contenteditable]').waitFor({ state: 'visible', timeout: 20_000 });
+      } else {
+        await page.locator('.recall-lens').waitFor({ state: 'visible', timeout: 20_000 });
+      }
       await page.waitForTimeout(120);
     };
     const switchTo = async (label: string) => {
@@ -239,7 +253,7 @@ test.describe('页面切换性能 @bench', () => {
         });
         if (main) mo.observe(main, { childList: true, subtree: true });
         const t0 = performance.now();
-        const btn = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === text);
+        const btn = [...document.querySelectorAll('button, a')].find((b) => b.textContent?.trim() === text);
         btn?.click();
         await new Promise<void>((resolve) => {
           const check = () => {
@@ -261,14 +275,14 @@ test.describe('页面切换性能 @bench', () => {
 
     const cold: Array<{ label: string; ms: number; sawFallback: boolean }> = [];
     const warm: Array<{ label: string; ms: number; sawFallback: boolean }> = [];
-    for (const label of labels) {
-      await goHome();
+    for (const { label, from } of steps) {
+      await goHome(from);
       const r = await switchTo(label);
       expect(r.found, `找不到入口：${label}`).toBe(true);
       cold.push({ label, ms: r.ms, sawFallback: r.sawFallback });
     }
-    for (const label of labels) {
-      await goHome();
+    for (const { label, from } of steps) {
+      await goHome(from);
       const r = await switchTo(label);
       warm.push({ label, ms: r.ms, sawFallback: r.sawFallback });
     }
@@ -279,11 +293,11 @@ test.describe('页面切换性能 @bench', () => {
     // 切换不应再闪「正在载入…」占位（预取 + 过渡更新后首开也直接呈现）
     expect([...cold, ...warm].filter((x) => x.sawFallback)).toEqual([]);
     // 复开的轻量视图应稳定在百毫秒量级以内（地图 / 统计的挂载计算另见 M95-02）
-    const lightWarm = warm.filter((x) => x.label !== '认知地图' && x.label !== '记录统计').map((x) => x.ms);
+    const lightWarm = warm.filter((x) => x.label !== '地图' && x.label !== '统计').map((x) => x.ms);
     lightWarm.sort((a, b) => a - b);
     expect(lightWarm[Math.floor(lightWarm.length / 2)]!).toBeLessThan(200);
     // 认知地图复开应命中建图缓存（M95-02：不再每次重算整张地形，此前 4x 降速下约 320ms）
-    expect(warm.find((x) => x.label === '认知地图')!.ms).toBeLessThan(200);
+    expect(warm.find((x) => x.label === '地图')!.ms).toBeLessThan(200);
   });
 
   test('知识库分层加载：总览 → 知识库 → 文档 → 编辑均不闪加载占位', async ({ page }) => {

@@ -10,12 +10,7 @@ import { SelectField } from '../components/ui/SelectField.tsx';
 import { WalkCover } from '../components/walk/WalkCover.tsx';
 import { WalkStage, type WalkDirection } from '../components/walk/WalkStage.tsx';
 import { WalkSummary } from '../components/walk/WalkSummary.tsx';
-import {
-  filterReviewScope,
-  formatCardTime,
-  tagCounts,
-  type NoteView,
-} from '../domain/notes/view.ts';
+import { filterReviewScope, formatCardTime, tagCounts, type NoteView } from '../domain/notes/view.ts';
 import { readWalkGuideEnabled, subscribeSmartPrefs } from '../domain/prefs/smartPrefs.ts';
 import { appendRecallEvent, makeRecallEvent } from '../domain/recall/events.ts';
 import { readWalkTrails, recordWalkTrail, trailFromRecord, type WalkTrailRecord } from '../domain/walk/trails.ts';
@@ -50,6 +45,7 @@ import { RECALL_KICKERS } from '../design/viewLazyCopy.ts';
 import type { NoteActions } from '../types.ts';
 import '../styles/walk.css';
 import '../styles/page.css';
+import '../styles/recall-lens.css';
 
 interface Props extends NoteActions {
   notes: NoteView[];

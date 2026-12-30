@@ -1,29 +1,15 @@
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
-} from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { COPY, conflictGroupLabel, tagCountLabel } from '../../design/copy.ts';
 import type { TagMenuAction, TopicMutationResult } from '../../types.ts';
 import type { SavedSearch, TopicWithCount } from '../../domain/search/savedSearches.ts';
 import type { TagNode } from '../../domain/notes/view.ts';
 import type { NoteCategory } from '../../domain/notes/categoryFilter.ts';
-import { countTagTree, filterTagTree, firstMatchedTag } from '../../domain/tags/tagFilter.ts';
+import { countTagTree } from '../../domain/tags/tagFilter.ts';
 import { loadAllGroupOpen, saveAllGroupOpen } from '../../domain/tags/tagTreeState.ts';
 import type { HeatCell } from '../../domain/notes/heat.ts';
-import { pinnedTagList } from '../../domain/notes/view.ts';
 import { CategoryNav } from './CategoryNav.tsx';
 import { SideNav } from './SideNav.tsx';
-import { SidebarTagSearch } from './SidebarTagSearch.tsx';
-import { TagAllBar } from '../tags/TagAllBar.tsx';
-import { TagPinned } from '../tags/TagPinned.tsx';
-import { TagTree } from '../tags/TagTree.tsx';
+import { SidebarTags } from './SidebarTags.tsx';
 
 // 标签排序弹窗按需加载：只在点击排序时下载，不占首屏包
 const TagSortDialog = lazy(() => import('../tags/TagSortDialog.tsx').then((m) => ({ default: m.TagSortDialog })));
@@ -129,10 +115,6 @@ export function Sidebar({
     searchRef.current?.focus({ preventScroll: true });
   }, [searchOpen]);
   const tagTotal = useMemo(() => countTagTree(tagTree), [tagTree]);
-  const pinnedList = useMemo(() => pinnedTagList(tagTree), [tagTree]);
-  const filter = useMemo(() => filterTagTree(tagTree, query), [tagTree, query]);
-  // 标签列表实际渲染条件（供 aria-controls 与列表渲染共用，避免指向不存在的节点）
-  const tagListShown = tagTree.length > 0 && (allOpen || !!filter) && !(filter && filter.count === 0);
   const closeSearch = useCallback(() => {
     setSearchOpen(false);
     setQuery('');
@@ -168,17 +150,6 @@ export function Sidebar({
     [onNavigate, onClose, closeSearch],
   );
   const onSelectTag = useCallback((key: string) => go(`#/tags/${encodeURIComponent(key)}`), [go]);
-  const onSearchKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      if (query) setQuery('');
-      else closeSearch();
-    } else if (e.key === 'Enter' && filter && filter.count > 0) {
-      const first = firstMatchedTag(filter);
-      if (first) go(`#/tags/${encodeURIComponent(first)}`);
-    }
-  };
   const onTopicAction = (id: string, action: TopicMenuAction) => {
     if (action === 'delete') {
       onTopicDelete(id);
@@ -311,51 +282,21 @@ export function Sidebar({
                   </>
                 )}
 
-                <div className="mt-3 px-1.5">
-                  {/* 置顶标签单独一块：没有置顶或正在搜索时不显示 */}
-                  {!filter && (
-                    <TagPinned
-                      nodes={pinnedList}
-                      activeTag={activeTag}
-                      onSelect={onSelectTag}
-                      onTagAction={onTagAction}
-                    />
-                  )}
-                  <TagAllBar
-                    total={tagTotal}
-                    open={allOpen || !!filter}
-                    onToggle={toggleAll}
-                    searchOpen={searchOpen}
-                    onToggleSearch={toggleSearch}
-                    onOpenSort={() => setSortOpen(true)}
-                    controls={tagListShown ? 'tag-all-list' : undefined}
-                  />
-                  {searchOpen && tagTree.length > 0 && (
-                    <SidebarTagSearch
-                      inputRef={searchRef}
-                      query={query}
-                      matchCount={filter ? filter.count : null}
-                      onChange={setQuery}
-                      onKeyDown={onSearchKey}
-                    />
-                  )}
-                  {tagTree.length === 0 ? (
-                    <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--ink-muted-strong)]">
-                      {COPY.sideTagsHint}
-                    </p>
-                  ) : tagListShown ? (
-                    <div id="tag-all-list" className="mt-2">
-                      <TagTree
-                        nodes={filter ? filter.nodes : tagTree}
-                        activeTag={activeTag}
-                        query={filter ? query : undefined}
-                        matched={filter?.matched}
-                        onSelect={onSelectTag}
-                        onTagAction={onTagAction}
-                      />
-                    </div>
-                  ) : null}
-                </div>
+                <SidebarTags
+                  tagTree={tagTree}
+                  activeTag={activeTag}
+                  allOpen={allOpen}
+                  searchOpen={searchOpen}
+                  query={query}
+                  searchRef={searchRef}
+                  onQuery={setQuery}
+                  onToggleAll={toggleAll}
+                  onToggleSearch={toggleSearch}
+                  onCloseSearch={closeSearch}
+                  onOpenSort={() => setSortOpen(true)}
+                  onSelectTag={onSelectTag}
+                  onTagAction={onTagAction}
+                />
 
                 <SidebarTopics
                   topics={topics}

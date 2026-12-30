@@ -65,22 +65,18 @@ describe('侧栏主导航四组（ADR-0065）', () => {
     expect(html).toContain('aria-label="主导航"');
   });
 
-  it('组内顺序：全部笔记（记录）→ 五个回看页（回看）→ 知识库（书写）→ 思维工具（思考）', () => {
+  it('组内顺序：全部笔记（记录）→ 回看台（回看）→ 知识库（书写）→ 思维工具（思考）', () => {
     const html = render('');
     const navHtml = html.slice(html.indexOf('aria-label="主导航"'));
-    const order = [
-      COPY.navAll,
-      COPY.navReview,
-      COPY.navWeekly,
-      COPY.navRandom,
-      COPY.navCognitiveMap,
-      COPY.navStats,
-      '知识库',
-      COPY.navLearn,
-    ];
+    const order = [COPY.navAll, '回看台', '知识库', COPY.navLearn];
     const positions = order.map((label) => navHtml.indexOf(`>${label}<`));
     expect(positions.every((p) => p >= 0)).toBe(true);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    // 回看组只剩「回看台」一个入口，第二级时间尺度不再进侧栏树
+    expect(navHtml).not.toContain(`>${COPY.navWeekly}<`);
+    expect(navHtml).not.toContain(`>${COPY.navRandom}<`);
+    expect(navHtml).not.toContain(`>${COPY.navCognitiveMap}<`);
+    expect(navHtml).not.toContain(`>${COPY.navStats}<`);
   });
 
   it('当前页所在组标为 is-current（决定折叠时的金点与标题色）', () => {
@@ -93,5 +89,15 @@ describe('侧栏主导航四组（ADR-0065）', () => {
       /class="nav-group is-current"><button[^>]*aria-expanded="true"[^>]*><span class="nav-group-label">回看</,
     );
     expect(recall).toContain(`aria-current="page" class="nav-item is-active">`);
+  });
+  it('回看台单入口在五个回看路由上都高亮（第二级由页内镜头条表达），离开回看页不再高亮', () => {
+    for (const view of ['review', 'weekly', 'random', 'map', 'stats'] as NavKey[]) {
+      const html = render('', view);
+      expect(html).toMatch(/aria-current="page" class="nav-item is-active">[\s\S]*?回看台</);
+      expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+    }
+    const docs = render('', 'docs');
+    expect(docs).not.toMatch(/aria-current="page" class="nav-item is-active">[\s\S]*?回看台</);
+    expect(docs).toMatch(/aria-current="page" class="nav-item is-active">[\s\S]*?知识库</);
   });
 });
