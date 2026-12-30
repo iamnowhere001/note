@@ -10,9 +10,11 @@ import { useDocsActions } from '../hooks/useDocsActions.ts';
 import { DocsOverview } from '../components/docs/DocsOverview.tsx';
 import type { WebNoteStore } from '../store/web-store.ts';
 
-const kbPage = createLazyView(() => import('../components/docs/KbPage.tsx').then((m) => ({ default: m.KbPage })), 'KbPage');
+const kbPage = createLazyView(
+  () => import('../components/docs/KbPage.tsx').then((m) => ({ default: m.KbPage })),
+  'KbPage',
+);
 const KbPageView = kbPage.View;
-
 
 interface Props {
   store: WebNoteStore;
@@ -24,23 +26,56 @@ interface Props {
   showToast: (message: string, actionLabel?: string, action?: () => void) => void;
   onNavigate: (hash: string) => void;
   refresh?: () => void;
+  createNote: (content: string) => string;
 }
 
-export function DocsView({ store, version, kbId, docId, heading, docsToc = false, showToast, onNavigate, refresh }: Props) {
+export function DocsView({
+  store,
+  version,
+  kbId,
+  docId,
+  heading,
+  docsToc = false,
+  showToast,
+  onNavigate,
+  refresh,
+  createNote,
+}: Props) {
   const snap = useDocsSnapshot(store, version);
   const actions = useDocsActions(store, showToast, refresh);
 
+  const overview = kbId === null && docId === null;
   // 停留在总览页时空闲预热知识库页分块（文档树/首页/文档页），点进知识库不再等分块（省流量模式跳过）
-  useIdlePreload(kbPage, kbId === null);
+  useIdlePreload(kbPage, overview);
 
-  const kb = kbId === null ? null : (snap.kbs.find((k) => k.id === kbId) ?? null);
+  // 卡片回链直达 `#/doc/<docId>`：不带 kbId，按 docId 反查所属知识库；找不到则给出明确缺失态
+  const directDoc = kbId === null && docId !== null ? (snap.docs.find((d) => d.id === docId) ?? null) : null;
+  const effectiveKbId = kbId ?? (directDoc ? directDoc.kbId : null);
+  const kb = effectiveKbId === null ? null : (snap.kbs.find((k) => k.id === effectiveKbId) ?? null);
+  const directGone = kbId === null && docId !== null && (directDoc === null || directDoc.deletedAt !== null);
 
   return (
     <div className="docs-page">
-      <Suspense fallback={<p className="empty-state" role="status">{COPY.pageLoading}</p>}>
-        {kbId === null ? (
+      <Suspense
+        fallback={
+          <p className="empty-state" role="status">
+            {COPY.pageLoading}
+          </p>
+        }
+      >
+        {overview ? (
           <DocsOverview store={store} snap={snap} actions={actions} onNavigate={onNavigate} />
-        ) : !kb || kb.deletedAt !== null ? (
+        ) : directGone ? (
+          <div className="docs-state" role="status">
+            <div className="docs-state-title">
+              {directDoc ? DOCS_COPY.docsDeletedTitle : DOCS_COPY.docsMissingTitle}
+            </div>
+            <p>{directDoc ? DOCS_COPY.docsDeletedBody : DOCS_COPY.docsMissingBody}</p>
+            <button type="button" className="btn" onClick={() => onNavigate('#/docs')}>
+              {DOCS_COPY.docsBackToOverview}
+            </button>
+          </div>
+        ) : !kb || kb.deletedAt !== null || effectiveKbId === null ? (
           <div className="docs-state" role="status">
             <div className="docs-state-title">{DOCS_COPY.docsKbMissingTitle}</div>
             <p>{DOCS_COPY.docsKbMissingBody}</p>
@@ -50,17 +85,19 @@ export function DocsView({ store, version, kbId, docId, heading, docsToc = false
           </div>
         ) : (
           <KbPageView
-            key={kbId}
+            key={effectiveKbId}
             store={store}
             snap={snap}
             version={version}
-            kbId={kbId}
+            kbId={effectiveKbId}
             docId={docId}
             heading={heading}
             view={docId === null ? (docsToc ? 'toc' : 'home') : 'doc'}
             actions={actions}
             onNavigate={onNavigate}
             refresh={refresh}
+            createNote={createNote}
+            showToast={showToast}
           />
         )}
       </Suspense>

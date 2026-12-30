@@ -58,7 +58,14 @@ import {
   updateSizeLabel,
   updateSpeedLabel,
 } from './copy.ts';
-import { annotAboutMeta, annotLensSuffix, annotPreviewBody, annotPreviewTitle, annotTimeLabel, annotWeeklyPreviewBody } from './annotationCopy.ts';
+import {
+  annotAboutMeta,
+  annotLensSuffix,
+  annotPreviewBody,
+  annotPreviewTitle,
+  annotTimeLabel,
+  annotWeeklyPreviewBody,
+} from './annotationCopy.ts';
 import {
   statsAvgHint,
   statsBarTip,
@@ -155,6 +162,9 @@ const REQUIRED_KEYS = [
   'mentionPickerLabel',
   'mentionOpen',
   'mentionUntitled',
+  'docMentionOpen',
+  'docMentionUntitled',
+  'docMentionMissing',
   'loginFailed',
   'trashEmpty',
   'tagMore',
@@ -382,7 +392,9 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
       '会发送给 DeepSeek（deepseek-flash） · 盲点视角：',
     );
     expect(annotLensSuffix('ask')).toBe('');
-    expect(annotPreviewBody({ chars: 320, hasPrev: true, clues: 2 })).toBe('这条笔记（约 320 字）、上一条片段、共享线索 2 条');
+    expect(annotPreviewBody({ chars: 320, hasPrev: true, clues: 2 })).toBe(
+      '这条笔记（约 320 字）、上一条片段、共享线索 2 条',
+    );
     expect(annotPreviewBody({ chars: 18, hasPrev: false, clues: 0 })).toBe('这条笔记（约 18 字）');
     expect(annotPreviewBody({ chars: 800, hasPrev: false, clues: 2, pairChars: 640, relation: 68 })).toBe(
       '这条笔记（约 800 字）、另一条笔记（约 640 字）、共同标签 2 个、相关度 68%',
@@ -644,7 +656,9 @@ describe('学习模块文案模板', () => {
     expect(COPY.toolsCardDone).toBe('已读完');
     expect(COPY.toolsCollapse).toBe('收起');
     expect(COPY.toolsBookendsAria).toBe('卷首与尾声');
-    expect(toolKicker({ kind: 'tool', no: 38, sectionOrdinal: '04', sectionName: '学习教育' })).toBe('04 学习教育 · 第 38 讲');
+    expect(toolKicker({ kind: 'tool', no: 38, sectionOrdinal: '04', sectionName: '学习教育' })).toBe(
+      '04 学习教育 · 第 38 讲',
+    );
     expect(toolKicker({ kind: 'preface', no: 0, sectionOrdinal: '卷首', sectionName: '发刊词' })).toBe('卷首 · 发刊词');
     expect(toolKicker({ kind: 'epilogue', no: 100, sectionOrdinal: '卷尾', sectionName: '尾声' })).toBe('卷尾 · 尾声');
     expect(toolDocMeta(16, 6200)).toBe('约 16 分钟 · 约 6,200 字');

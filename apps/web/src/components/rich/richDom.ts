@@ -1,6 +1,15 @@
 /** 轻标记富文本与 contentEditable DOM 的双向转换（只用 DOM API 构建节点，不拼 HTML 字符串），以及编辑器内 #标签 的 CSS Highlight 注册。 */
 import { parseTags } from '@note/core';
-import { escapeRichText, mentionMarkup, parseRich, type InlineNode, type RichBlock, type RichMark } from '../../domain/rich/richText.ts';
+import { COPY } from '../../design/copy.ts';
+import {
+  docMentionMarkup,
+  escapeRichText,
+  mentionMarkup,
+  parseRich,
+  type InlineNode,
+  type RichBlock,
+  type RichMark,
+} from '../../domain/rich/richText.ts';
 import { flattenEditorText, type EditorTextToken } from '../../domain/rich/editorTagSpans.ts';
 
 const BLOCK_TAGS = new Set(['DIV', 'P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'PRE', 'SECTION', 'ARTICLE']);
@@ -10,13 +19,14 @@ function isElement(node: Node): node is HTMLElement {
   return node.nodeType === 1;
 }
 
-/** 生成不可编辑的 @提及 胶囊节点 */
-export function createMentionNode(doc: Document, id: string, label: string): HTMLElement {
+/** 生成不可编辑的提及胶囊节点；target='doc' 为文档回链胶囊（不带 @ 前缀） */
+export function createMentionNode(doc: Document, id: string, label: string, target?: 'doc'): HTMLElement {
   const span = doc.createElement('span');
-  span.className = 'rich-mention';
+  span.className = target === 'doc' ? 'rich-mention rich-mention--doc' : 'rich-mention';
   span.dataset.mentionId = id;
+  if (target === 'doc') span.dataset.mentionTarget = 'doc';
   span.setAttribute('contenteditable', 'false');
-  span.textContent = label.length > 0 ? `@${label}` : '@';
+  span.textContent = target === 'doc' ? label || COPY.docMentionUntitled : label.length > 0 ? `@${label}` : '@';
   return span;
 }
 
@@ -25,7 +35,7 @@ function appendInline(parent: Node, nodes: InlineNode[], doc: Document): void {
     if (node.kind === 'text') {
       parent.appendChild(doc.createTextNode(node.text));
     } else if (node.kind === 'mention') {
-      parent.appendChild(createMentionNode(doc, node.id, node.label));
+      parent.appendChild(createMentionNode(doc, node.id, node.label, node.target));
     } else {
       const tag = node.mark === 'bold' ? 'strong' : node.mark === 'underline' ? 'u' : 's';
       const el = doc.createElement(tag);
@@ -123,14 +133,21 @@ function wrapMark(el: HTMLElement, inner: string): string {
 function inlineNodeString(node: Node): string {
   if (node.nodeType === 3) return escapeText((node as Text).data);
   if (!isElement(node)) return '';
-  if (node.dataset.mentionId) return mentionMarkup(node.dataset.mentionId, (node.textContent ?? '').replace(/^@/, ''));
+  if (node.dataset.mentionId) {
+    const raw = node.textContent ?? '';
+    return node.dataset.mentionTarget === 'doc'
+      ? docMentionMarkup(node.dataset.mentionId, raw)
+      : mentionMarkup(node.dataset.mentionId, raw.replace(/^@/, ''));
+  }
   if (node.tagName === 'BR') return '\n';
   const inner = Array.from(node.childNodes).map(inlineNodeString).join('');
   return wrapMark(node, inner);
 }
 
 function hasOnlyBr(el: HTMLElement): boolean {
-  const kids = Array.from(el.childNodes).filter((n) => !(n.nodeType === 3 && ((n as Text).data === '' || (n as Text).data === '\n')));
+  const kids = Array.from(el.childNodes).filter(
+    (n) => !(n.nodeType === 3 && ((n as Text).data === '' || (n as Text).data === '\n')),
+  );
   const first = kids[0];
   return kids.length === 1 && first !== undefined && isElement(first) && first.tagName === 'BR';
 }
@@ -270,7 +287,8 @@ function tagRanges(root: HTMLElement): Range[] {
       breakToken();
       return;
     }
-    const block = node !== root && (BLOCK_TAGS.has(node.tagName) || LIST_TAGS.has(node.tagName) || node.tagName === 'LI');
+    const block =
+      node !== root && (BLOCK_TAGS.has(node.tagName) || LIST_TAGS.has(node.tagName) || node.tagName === 'LI');
     if (block) breakToken();
     for (const child of Array.from(node.childNodes)) walk(child);
     if (block) breakToken();

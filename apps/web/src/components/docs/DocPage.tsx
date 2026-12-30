@@ -15,10 +15,10 @@ import { resolveDocsKey } from '../../domain/docs/keys.ts';
 import { ancestorsOf } from '../../domain/docs/tree.ts';
 import type { DocsActions } from '../../hooks/useDocsActions.ts';
 import type { WebNoteStore } from '../../store/web-store.ts';
-import { IconDownload, IconHistory, IconKeyboard, IconLink, IconMove, IconTrash } from '../icons/Icon.tsx';
-import { findShortcutRow, platformFromNavigator, shortcutRowText } from '../../domain/shortcuts/catalog.ts';
-import type { DocsMenuItem } from './DocsMenu.tsx';
 import { DocBlank } from './DocBlank.tsx';
+import { CardPickDialog } from './CardPickDialog.tsx';
+import { useDocCardBridge } from './useDocCardBridge.ts';
+import { buildDocMenuItems } from './docMenuItems.tsx';
 import { DocHead } from './DocHead.tsx';
 import { DocToolbar } from './DocToolbar.tsx';
 import { BackTop } from '../shell/BackTop.tsx';
@@ -46,8 +46,10 @@ interface Props {
   onOpenMove: (doc: LocalDoc) => void;
   refresh?: () => void;
   version?: number;
+  showToast?: (message: string, actionLabel?: string, action?: () => void) => void;
+  createNote?: (content: string) => string;
 }
-function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNavigate, onOpenMove, refresh, version = 0 }: Props) {
+function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNavigate, onOpenMove, refresh, version = 0, showToast, createNote }: Props) {
   const hp = useDocHistoryPanel(store, doc, version, refresh);
   useDocEditorIdlePreload();
   const [outlineOpen, setOutlineOpen] = useState(() => readDocsOutlineOpen(store));
@@ -204,65 +206,38 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
   const toggleOutline = useCallback(() => setOutlineOpen((prev) => { const next = !prev; writeDocsOutlineOpen(store, next); return next; }), [store]);
   const title = doc.title.trim();
   const displayTitle = title.length > 0 ? title : DOCS_COPY.docsUnnamed;
+  const cardBridge = useDocCardBridge({
+    docId: doc.id,
+    docTitle: displayTitle,
+    createNote,
+    showToast,
+    onNavigate,
+    onStartEdit: startEdit,
+    insertRef,
+  });
   const words = countChars(title) + countChars(parsed.plainText);
   const ancestors = useMemo(() => ancestorsOf(docs, doc.id), [docs, doc.id]);
   const original = doc.conflictOf ? docs.find((d) => d.id === doc.conflictOf) : null;
   const docHrefForSlug = useCallback((slug: string) => docsDocHash(kb.id, doc.id, slug), [kb.id, doc.id]);
-  // 文档「更多」菜单展示的当前平台键帽（速查目录单一事实来源；Windows 的专注 / 打字机键位与 mac 不同）
-  const shortcutPlatform = platformFromNavigator(typeof navigator === 'undefined' ? '' : navigator.platform || navigator.userAgent || '');
-  const shortcutHint = (rowId: string): string | undefined => {
-    const row = findShortcutRow(rowId);
-    return row ? shortcutRowText(row, shortcutPlatform) : undefined;
-  };
-  const moveItems: DocsMenuItem[] = [
-    {
-      key: 'focus',
-      meta: shortcutHint('docs-focus'),
-      label: DOCS_COPY.docsFocusMode,
-      radio: true,
-      checked: focusMode,
-      onSelect: toggleFocus,
+  const moveItems = buildDocMenuItems({
+    focusMode,
+    onToggleFocus: toggleFocus,
+    typewriter,
+    onToggleTypewriter: toggleTypewriter,
+    digestItem: docAsk.digestItem,
+    onShortcuts: () => onNavigate('#/settings/shortcuts'),
+    onCopyLink: () => void actions.copyDocLink(kb.id, doc.id),
+    onExport: () => {
+      editorRef.current?.flush();
+      actions.exportDocMarkdown(doc.id);
     },
-    {
-      key: 'typewriter',
-      meta: shortcutHint('docs-typewriter'),
-      label: DOCS_COPY.docsTypewriter,
-      radio: true,
-      checked: typewriter,
-      onSelect: toggleTypewriter,
+    onMove: () => onOpenMove(doc),
+    onHistory: openHistory,
+    onDelete: () => {
+      actions.deleteDoc(doc.id);
+      onNavigate(docsKbHash(kb.id));
     },
-    ...(docAsk.digestItem ? [docAsk.digestItem] : []),
-    {
-      key: 'shortcuts',
-      label: DOCS_COPY.docsShortcuts,
-      icon: <IconKeyboard size={15} />,
-      onSelect: () => onNavigate('#/settings/shortcuts'),
-    },
-    {
-      key: 'copy',
-      label: DOCS_COPY.docsTreeCopyLink,
-      icon: <IconLink size={15} />,
-      onSelect: () => void actions.copyDocLink(kb.id, doc.id),
-    },
-    { key: 'export', label: DOCS_COPY.docsExportDoc, icon: <IconDownload size={15} />, onSelect: () => { editorRef.current?.flush(); actions.exportDocMarkdown(doc.id); } },
-    { key: 'move', label: DOCS_COPY.docsTreeMove, icon: <IconMove size={15} />, onSelect: () => onOpenMove(doc) },
-    {
-      key: 'history',
-      label: DOCS_COPY.docsHistoryTitle,
-      icon: <IconHistory size={15} />,
-      onSelect: openHistory,
-    },
-    {
-      key: 'delete',
-      label: DOCS_COPY.docsDelete,
-      icon: <IconTrash size={15} />,
-      danger: true,
-      onSelect: () => {
-        actions.deleteDoc(doc.id);
-        onNavigate(docsKbHash(kb.id));
-      },
-    },
-  ];
+  });
   return (
     <>
       {focusMode ? (
@@ -341,6 +316,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
                     onLiveOutline={setLiveToc}
                     initialCaret={entryCaret}
                     onAskSelection={docAsk.ready ? docAsk.open : undefined}
+                    onExtractCard={createNote ? cardBridge.extractCard : undefined}
                     initialAppend={insertRef.current}
                     onInitialAppend={() => { insertRef.current = null; }}
                   />
@@ -370,7 +346,9 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
                       noteRefState={noteRefState}
                       renderNoteEmbed={renderNoteEmbed}
                     />
-                    {doc.content.trim().length === 0 && <DocBlank onStart={() => startEdit()} />}
+                    {doc.content.trim().length === 0 && (
+                      <DocBlank onStart={() => startEdit()} onFromCards={cardBridge.openPickCards} />
+                    )}
                   </article>
                   {docAsk.qaNode}
                 </>
@@ -385,6 +363,9 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
             />
           </div>
         </main>
+      {cardBridge.pickCardsOpen ? (
+        <CardPickDialog notes={notes} onConfirm={cardBridge.startFromCards} onClose={cardBridge.closePickCards} />
+      ) : null}
       {docAsk.node(!editing && !hp.open)}
       {hp.open ? <DocHistoryDrawer entries={hp.entries} loading={hp.loading} selectedId={hp.selectedId} onSelect={hp.select} onRename={hp.rename} onDelete={hp.remove} onClose={hp.close} /> : null}
       {hp.selectedEntry ? <DocHistoryActions entry={hp.selectedEntry} onRestore={hp.restore} onBack={() => hp.select(null)} /> : null}

@@ -50,6 +50,23 @@
     cursor: pointer;
   }
 
+  /* 文档回链（M172-01）：无 @ 前缀，浅底细框与卡片提及区分；文档已删除时降级为纯文本 */
+  .rich-mention--doc {
+    border: 1px solid var(--line-hair);
+    background: var(--surface);
+    color: var(--ink-muted-strong);
+    font-weight: 500;
+  }
+
+  .rich-mention--doc:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .rich-mention-missing {
+    color: var(--ink-muted);
+  }
+
   .rich-editor .rich-mention {
     cursor: default;
     user-select: none;

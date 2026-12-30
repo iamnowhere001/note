@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  docMentionMarkup,
   escapeRichText,
   isRichEmpty,
   mentionMarkup,
@@ -98,5 +99,29 @@ describe('轻标记富文本解析', () => {
 
   it('生成 @提及 标记时清理标签里的方括号与空白', () => {
     expect(mentionMarkup('abc', ' 昨天 [草稿]\n 内容 ')).toBe('@[昨天 草稿 内容](note:abc)');
+  });
+});
+describe('文档回链提及（doc:）', () => {
+  it('解析 @[标题](doc:id) 为带 target 的提及，纯文本不带 @ 前缀', () => {
+    expect(parseInline('摘录 @[年度计划](doc:doc-01) 的做法')).toEqual([
+      { kind: 'text', text: '摘录 ' },
+      { kind: 'mention', id: 'doc-01', label: '年度计划', target: 'doc' },
+      { kind: 'text', text: ' 的做法' },
+    ]);
+    expect(richToPlain('摘录 @[年度计划](doc:doc-01) 的做法')).toBe('摘录 年度计划 的做法');
+    expect(richVisibleLength('@[年度计划](doc:doc-01)')).toBe(4);
+  });
+
+  it('docMentionMarkup 清洗标签并可与解析互逆；非法 id 不生成提及', () => {
+    const markup = docMentionMarkup('doc_9', ' 年度 [计划]\\ ');
+    expect(markup).toBe('@[年度 计划](doc:doc_9)');
+    expect(parseInline(markup)).toEqual([{ kind: 'mention', id: 'doc_9', label: '年度 计划', target: 'doc' }]);
+    expect(parseInline('@[标题](doc:has space)')).toEqual([{ kind: 'text', text: '@[标题](doc:has space)' }]);
+    expect(parseInline('@[标题](note:n1)')).toEqual([{ kind: 'mention', id: 'n1', label: '标题' }]);
+  });
+
+  it('摘录文本里的 @[ 被转义后按字面显示', () => {
+    const escaped = escapeRichText('@[伪](doc:x)');
+    expect(parseInline(escaped)).toEqual([{ kind: 'text', text: '@[伪](doc:x)' }]);
   });
 });

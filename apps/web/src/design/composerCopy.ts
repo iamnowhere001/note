@@ -19,4 +19,7 @@ export const COMPOSER_COPY = {
   mentionPickerLabel: '提及一条笔记',
   mentionOpen: '查看被提及的笔记',
   mentionUntitled: '无标题笔记',
+  docMentionOpen: '打开文档',
+  docMentionUntitled: '未命名文档',
+  docMentionMissing: '文档已删除',
 } as const;

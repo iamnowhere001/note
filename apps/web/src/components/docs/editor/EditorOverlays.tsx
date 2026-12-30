@@ -49,6 +49,8 @@ interface SelectionToolbarProps {
   onClearFormat: () => void;
   /** 「问 AI」（M104-06）：只在 AI 就绪时传入；不传则不渲染该按钮 */
   onAskAi?: () => void;
+  /** 摘成卡片（M172-01）：把当前选区交给文档页生成卡片；不传则不渲染入口 */
+  onExtractCard?: () => void;
   /** 「AI 改写」四动作（M104-08）：doc.polish 未就绪时不传，入口完全不渲染 */
   onPolishAi?: (action: PolishAction) => void;
   /** 样式 / 配色菜单开合上报：计入文档键盘的 overlay 状态（Esc 只关菜单不退出编辑） */
@@ -72,6 +74,7 @@ export function SelectionToolbar({
   onRestoreColors,
   onClearFormat,
   onAskAi,
+  onExtractCard,
   onPolishAi,
   onStyleMenuChange,
   styleCloseRef,
@@ -305,6 +308,14 @@ export function SelectionToolbar({
           <IconClearFormat />
         </button>
       </ToolbarTip>
+      {onExtractCard ? (
+        <>
+          <span className="docs-sel-sep" aria-hidden="true" />
+          <button type="button" className="docs-sel-ai docs-sel-card" onClick={onExtractCard}>
+            {DOCS_COPY.docsExtractCard}
+          </button>
+        </>
+      ) : null}
       {onAskAi ? (
         <>
           <span className="docs-sel-sep" aria-hidden="true" />

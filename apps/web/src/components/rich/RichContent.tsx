@@ -1,6 +1,7 @@
 import { Fragment, memo, type MouseEvent, type ReactNode } from 'react';
 import { parseRich, type InlineNode } from '../../domain/rich/richText.ts';
 import { COPY } from '../../design/copy.ts';
+import { useDocDirectory, type DocDirectory } from './DocDirectory.tsx';
 
 const URL_RE = /https?:\/\/[^\s<>"'）】]+/g;
 
@@ -37,11 +38,38 @@ function openNote(id: string, e: MouseEvent) {
   window.location.hash = `#/note/${encodeURIComponent(id)}`;
 }
 
-function renderInline(nodes: InlineNode[], prefix: string): ReactNode[] {
+function openDoc(id: string, e: MouseEvent) {
+  e.stopPropagation();
+  window.location.hash = `#/doc/${encodeURIComponent(id)}`;
+}
+
+function renderInline(nodes: InlineNode[], prefix: string, docDir: DocDirectory | null): ReactNode[] {
   return nodes.map((node, i) => {
     const key = `${prefix}-${i}`;
     if (node.kind === 'text') return <Fragment key={key}>{linkify(node.text, key)}</Fragment>;
     if (node.kind === 'mention') {
+      if (node.target === 'doc') {
+        const label = node.label.length > 0 ? node.label : COPY.docMentionUntitled;
+        if (docDir !== null && !docDir.has(node.id)) {
+          return (
+            <span key={key} className="rich-mention-missing" title={COPY.docMentionMissing}>
+              {label}
+            </span>
+          );
+        }
+        return (
+          <button
+            key={key}
+            type="button"
+            className="rich-mention rich-mention--doc"
+            data-doc-id={node.id}
+            title={COPY.docMentionOpen}
+            onClick={(e) => openDoc(node.id, e)}
+          >
+            {label}
+          </button>
+        );
+      }
       return (
         <button
           key={key}
@@ -55,7 +83,7 @@ function renderInline(nodes: InlineNode[], prefix: string): ReactNode[] {
         </button>
       );
     }
-    const children = renderInline(node.children, key);
+    const children = renderInline(node.children, key, docDir);
     if (node.mark === 'bold') return <strong key={key}>{children}</strong>;
     if (node.mark === 'underline') return <u key={key}>{children}</u>;
     return <s key={key}>{children}</s>;
@@ -64,6 +92,7 @@ function renderInline(nodes: InlineNode[], prefix: string): ReactNode[] {
 
 /** 笔记正文富文本渲染：加粗 / 下划线 / 删除线 / 无序与有序列表 / `---` 分割线 / @提及 / 安全链接 */
 function RichContentInner({ content, className }: { content: string; className?: string }) {
+  const docDir = useDocDirectory();
   const blocks = parseRich(content);
   if (blocks.length === 0) return null;
   return (
@@ -75,14 +104,14 @@ function RichContentInner({ content, className }: { content: string; className?:
               {block.lines.map((line, li) => (
                 <Fragment key={li}>
                   {li > 0 && <br />}
-                  {renderInline(line, `${bi}-${li}`)}
+                  {renderInline(line, `${bi}-${li}`, docDir)}
                 </Fragment>
               ))}
             </span>
           );
         }
         if (block.kind === 'divider') return <hr key={bi} className="rich-divider" />;
-        const items = block.items.map((item, ii) => <li key={ii}>{renderInline(item, `${bi}-${ii}`)}</li>);
+        const items = block.items.map((item, ii) => <li key={ii}>{renderInline(item, `${bi}-${ii}`, docDir)}</li>);
         return block.ordered ? (
           <ol key={bi} className="rich-list" start={block.start}>
             {items}

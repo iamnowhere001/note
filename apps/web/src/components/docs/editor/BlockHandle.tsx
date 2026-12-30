@@ -18,6 +18,7 @@ interface Props {
   view: EditorView | null;
   onRequestImage?: () => void;
   onRequestPicker?: (kind: RefPickerKind) => void;
+  onExtractCard?: (text: string) => void;
   onOverlayChange?: (open: boolean) => void;
   /** 单块 Markdown 序列化（复制 / 剪切块用） */
   serializeBlock?: (index: number) => string;
@@ -42,7 +43,7 @@ const HIDE_DELAY = 160;
 const noopSerialize = () => '';
 
 export const BlockHandle = forwardRef<BlockHandleHandle, Props>(function BlockHandle(
-  { view, onRequestImage, onRequestPicker, onOverlayChange, serializeBlock },
+  { view, onRequestImage, onRequestPicker, onExtractCard, onOverlayChange, serializeBlock },
   ref,
 ) {
   const [active, setActive] = useState<Active | null>(null);
@@ -300,6 +301,7 @@ export const BlockHandle = forwardRef<BlockHandleHandle, Props>(function BlockHa
           serializeBlock={serializeRef.current}
           onRequestImage={() => requestImageRef.current?.()}
           onRequestPicker={(kind) => requestPickerRef.current?.(kind)}
+          onExtractCard={onExtractCard}
           onOpenChange={onMenuOpenChange}
           onAfterAction={afterAction}
         />

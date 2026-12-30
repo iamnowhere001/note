@@ -10,9 +10,10 @@ interface Props {
   showToast: (message: string, actionLabel?: string, action?: () => void) => void;
   onNavigate: (hash: string) => void;
   refresh: () => void;
+  createNote: (content: string) => string;
 }
 
-export function DocsRoute({ store, version, route, showToast, onNavigate, refresh }: Props) {
+export function DocsRoute({ store, version, route, showToast, onNavigate, refresh, createNote }: Props) {
   return (
     <DocsView
       store={store}
@@ -24,6 +25,7 @@ export function DocsRoute({ store, version, route, showToast, onNavigate, refres
       showToast={showToast}
       onNavigate={onNavigate}
       refresh={refresh}
+      createNote={createNote}
     />
   );
 }

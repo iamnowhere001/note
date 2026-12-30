@@ -2,8 +2,16 @@ import { describe, expect, it } from 'vitest';
 import type { NavKey } from './router.ts';
 import { categoryHash, dateHash, docsDocHash, docsKbHash, parseHash, viewKeyOf, weeklyHash } from './router.ts';
 
-const plain = (view: NavKey) => ({ view, tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null, categoryKey: null, learnId: null });
-
+const plain = (view: NavKey) => ({
+  view,
+  tagKey: null,
+  focusId: null,
+  topicId: null,
+  dateKey: null,
+  weekKey: null,
+  categoryKey: null,
+  learnId: null,
+});
 
 describe('hash 路由解析', () => {
   it('识别各视图与带编码的标签 / 主题 / 定位笔记', () => {
@@ -101,15 +109,31 @@ describe('hash 路由解析', () => {
     expect(parseHash('#/docs')).toEqual(plain('docs'));
     expect(parseHash('#/docs/')).toEqual(plain('docs'));
     expect(parseHash('#/docs/kb1')).toEqual({ ...plain('docs'), docsKbId: 'kb1', docsDocId: null, docsHeading: null });
-    expect(parseHash('#/docs/kb1/toc')).toEqual({ ...plain('docs'), docsKbId: 'kb1', docsDocId: null, docsHeading: null, docsToc: true });
-    expect(parseHash('#/docs/kb1/doc1')).toEqual({ ...plain('docs'), docsKbId: 'kb1', docsDocId: 'doc1', docsHeading: null });
+    expect(parseHash('#/docs/kb1/toc')).toEqual({
+      ...plain('docs'),
+      docsKbId: 'kb1',
+      docsDocId: null,
+      docsHeading: null,
+      docsToc: true,
+    });
+    expect(parseHash('#/docs/kb1/doc1')).toEqual({
+      ...plain('docs'),
+      docsKbId: 'kb1',
+      docsDocId: 'doc1',
+      docsHeading: null,
+    });
     expect(parseHash('#/docs/kb1/doc1/%E7%AC%AC%E4%B8%80%E8%8A%82')).toEqual({
       ...plain('docs'),
       docsKbId: 'kb1',
       docsDocId: 'doc1',
       docsHeading: '第一节',
     });
-    expect(parseHash('#/docs/%zz/%zz')).toEqual({ ...plain('docs'), docsKbId: '%zz', docsDocId: '%zz', docsHeading: null });
+    expect(parseHash('#/docs/%zz/%zz')).toEqual({
+      ...plain('docs'),
+      docsKbId: '%zz',
+      docsDocId: '%zz',
+      docsHeading: null,
+    });
     expect(viewKeyOf({ ...plain('docs'), docsKbId: 'kb1', docsDocId: 'd1' })).toBe('docs:kb1:d1');
     expect(viewKeyOf(plain('docs'))).toBe('docs:overview');
     expect(viewKeyOf({ ...plain('docs'), docsKbId: 'kb1' })).toBe('docs:kb1:home');
@@ -119,5 +143,18 @@ describe('hash 路由解析', () => {
     expect(docsDocHash('kb1', 'd1')).toBe('#/docs/kb1/d1');
     expect(docsDocHash('kb1', 'd1', '第一节')).toBe('#/docs/kb1/d1/%E7%AC%AC%E4%B8%80%E8%8A%82');
     expect(parseHash(docsDocHash('kb1', 'd1', '第一节')).docsHeading).toBe('第一节');
+  });
+});
+
+describe('文档回链直达路由 #/doc/<id>', () => {
+  it('解析为 docs 视图且不带知识库 id，视图键独立', () => {
+    const route = parseHash('#/doc/d-123');
+    expect(route.view).toBe('docs');
+    expect(route.docsKbId).toBeNull();
+    expect(route.docsDocId).toBe('d-123');
+    expect(viewKeyOf(route)).toBe('docs:doc:d-123');
+    expect(parseHash('#/doc/%E4%B8%AD%E6%96%87').docsDocId).toBe('中文');
+    expect(parseHash('#/doc/').view).toBe('all');
+    expect(viewKeyOf(parseHash('#/docs'))).toBe('docs:overview');
   });
 });

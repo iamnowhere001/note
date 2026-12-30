@@ -51,7 +51,16 @@ function safeDecode(text: string): string {
   }
 }
 
-const empty = (view: NavKey = 'all'): Route => ({ view, tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null, categoryKey: null, learnId: null });
+const empty = (view: NavKey = 'all'): Route => ({
+  view,
+  tagKey: null,
+  focusId: null,
+  topicId: null,
+  dateKey: null,
+  weekKey: null,
+  categoryKey: null,
+  learnId: null,
+});
 
 export function dateHash(date: string): string {
   return `#/date/${date}`;
@@ -92,8 +101,17 @@ export function parseHash(hash: string): Route {
     }
     return empty('learn');
   }
+  // 卡片里的文档回链 `#/doc/<docId>`：不带知识库 id，由文档视图按 docId 反查所属库
+  if (h.startsWith('/doc/')) {
+    const id = safeDecode(h.slice('/doc/'.length).split('/')[0] ?? '');
+    if (id.length > 0) return { ...empty('docs'), docsKbId: null, docsDocId: id, docsHeading: null };
+  }
   if (h === '/docs' || h.startsWith('/docs/')) {
-    const segs = h.slice('/docs'.length).split('/').filter((seg) => seg.length > 0).map(safeDecode);
+    const segs = h
+      .slice('/docs'.length)
+      .split('/')
+      .filter((seg) => seg.length > 0)
+      .map(safeDecode);
     const [kbId, docId, heading] = segs;
     if (!kbId) return empty('docs');
     if (!docId) return { ...empty('docs'), docsKbId: kbId, docsDocId: null, docsHeading: null };
@@ -139,7 +157,7 @@ export function viewKeyOf(route: Route): string {
   if (route.view === 'weekly') return `weekly:${route.weekKey ?? 'current'}`;
   if (route.view === 'learn') return `learn:${route.learnId ?? 'map'}`;
   if (route.view === 'docs') {
-    if (!route.docsKbId) return 'docs:overview';
+    if (!route.docsKbId) return route.docsDocId ? `docs:doc:${route.docsDocId}` : 'docs:overview';
     if (route.docsDocId) return `docs:${route.docsKbId}:${route.docsDocId}`;
     return route.docsToc ? `docs:${route.docsKbId}:toc` : `docs:${route.docsKbId}:home`;
   }

@@ -367,6 +367,23 @@ export const DOCS_COPY = {
   docsDocIconAdd: '添加图标',
   docsDocIconChange: '更换图标',
 
+  // —— 卡片与文档互生（M172-01）——
+  docsExtractCard: '摘成卡片',
+  docsExtractCardDone: '已摘成卡片',
+  docsExtractCardView: '查看',
+  docsExtractCardFailed: '摘录失败，请重试',
+  docsEmptyFromCards: '从卡片起文',
+  docsCardPickTitle: '从卡片起文',
+  docsCardPickSearch: '搜索卡片',
+  docsCardPickPlaceholder: '输入关键词筛选…',
+  docsCardPickEmpty: '没有找到匹配的卡片',
+  docsCardPickHint: '选 1–8 张，卡片会作为素材附在文首。',
+  docsCardPickConfirm: (n: number): string => `带入 ${n} 张`,
+  docsCardPickLimit: (n: number): string => `最多选 ${n} 张`,
+  docsCardPickCount: (n: number, max: number): string => `已选 ${n} / ${max}`,
+  docsCardPickClear: '清空选择',
+  docsCardPickClose: '关闭',
+  docsStarterHeading: '素材 · 来自你的卡片',
 } as const;
 
 export type DocsCopy = typeof DOCS_COPY;

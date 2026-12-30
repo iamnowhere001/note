@@ -210,7 +210,7 @@ export function AppViewport(props: AppViewportProps) {
             onNavigate={navigate}
           />
         )}
-        {base.view === 'docs' && <DocsRoute store={store} version={version} route={base} showToast={showToast} onNavigate={navigate} refresh={refresh} />}
+        {base.view === 'docs' && <DocsRoute store={store} version={version} route={base} showToast={showToast} onNavigate={navigate} refresh={refresh} createNote={createNote} />}
         {base.view === 'stats' && <StatsView notes={visible} now={now} onTag={actions.onTag} onDate={onSelectDate} onWrite={() => navigate('#/')} />}
         {base.view === 'capsules' && (
           <CapsulesView

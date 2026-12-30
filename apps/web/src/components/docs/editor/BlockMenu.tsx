@@ -31,6 +31,8 @@ interface Props {
   serializeBlock: (index: number) => string;
   onRequestImage?: () => void;
   onRequestPicker?: (kind: RefPickerKind) => void;
+  /** 摘成卡片（M172-01）：把当前块纯文本交给文档页生成卡片 */
+  onExtractCard?: (text: string) => void;
   /** 菜单开合上报：计入编辑器 overlay 状态（Esc 只关菜单不退出编辑） */
   onOpenChange: (open: boolean) => void;
   /** 菜单操作后更新块柄高亮：null 表示当前块已删除或不存在 */
@@ -39,13 +41,13 @@ interface Props {
 
 type SubId = 'indent' | 'below';
 const ROOT_WIDTH = 268;
-const ROOT_HEIGHT = 312;
+const ROOT_HEIGHT = 344;
 const SUB_WIDTH = 188;
 
 const EMPTY_INFO = { kind: 'other' as const, canTurn: false, isList: false };
 
 export const BlockMenu = forwardRef<BlockMenuHandle, Props>(function BlockMenu(
-  { view, index, triggerRef, serializeBlock, onRequestImage, onRequestPicker, onOpenChange, onAfterAction },
+  { view, index, triggerRef, serializeBlock, onRequestImage, onRequestPicker, onExtractCard, onOpenChange, onAfterAction },
   ref,
 ) {
   const [open, setOpen] = useState(false);
@@ -114,6 +116,17 @@ export const BlockMenu = forwardRef<BlockMenuHandle, Props>(function BlockMenu(
       const target = Math.min(index, view.state.doc.childCount - 1);
       if (deleteBlock(view, target)) onAfterAction(null);
     });
+  };
+  const runExtractCard = () => {
+    close();
+    if (!view || !onExtractCard || index >= view.state.doc.childCount) return;
+    const node = view.state.doc.child(index);
+    const text = node.textBetween(0, node.content.size, '\n', '\n').trim();
+    if (text.length === 0) {
+      view.focus();
+      return;
+    }
+    onExtractCard(text);
   };
   const runDelete = () => {
     close();
@@ -217,6 +230,7 @@ export const BlockMenu = forwardRef<BlockMenuHandle, Props>(function BlockMenu(
         <div className="docs-block-actions">
           <MenuAction label={DOCS_COPY.docsBlockCut} icon={<IconCut />} onClick={() => runCopy(true)} />
           <MenuAction label={DOCS_COPY.docsBlockCopy} icon={<IconCopy />} onClick={() => runCopy(false)} />
+          {onExtractCard ? <MenuAction label={DOCS_COPY.docsExtractCard} onClick={runExtractCard} /> : null}
           <MenuAction label={DOCS_COPY.docsDelete} icon={<IconTrash />} danger onClick={runDelete} />
         </div>
         <MenuSeparator className="docs-block-sep" />

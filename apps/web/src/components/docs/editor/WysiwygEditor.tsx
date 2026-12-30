@@ -61,6 +61,8 @@ interface Props {
   onRequestPicker?: (kind: RefPickerKind) => void;
   /** 选区问 AI（M104-06）：把当前选区纯文本交给文档旁注抽屉；不传则不显示入口 */
   onAskSelection?: (text: string) => void;
+  /** 摘成卡片（M172-01）：选区或块纯文本回调；不传则不显示入口 */
+  onExtractCard?: (text: string) => void;
   refLinks?: EditorRefLinks;
   onOverlayChange?: (open: boolean) => void;
   /** 查找条打开时隐藏选区工具条，避免遮挡顶部工具条 */
@@ -85,6 +87,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
     onRequestImage,
     onRequestPicker,
     onAskSelection,
+    onExtractCard,
     refLinks,
     onOverlayChange,
     hideSelectionBar = false,
@@ -328,6 +331,7 @@ export const WysiwygEditor = forwardRef<WysiwygHandle, Props>(function WysiwygEd
           if (linkBubble) openLinkHref(linkBubble.href, linkBridge.ctx);
         }}
         onAskAi={onAskSelection ? () => askSelectionFromView(editorRef.current?.action((c) => c.get(editorViewCtx)) ?? null, clearBar, onAskSelection) : undefined}
+        onExtractCard={onExtractCard}
         onStyleMenuChange={styleOverlayRef.current}
         styleCloseRef={styleMenuCloseRef}
       />

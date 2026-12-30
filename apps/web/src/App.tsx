@@ -9,8 +9,7 @@ import { TopBar } from './components/shell/TopBar.tsx';
 import { TagCrumbMenu } from './components/tags/TagCrumbMenu.tsx';
 import { HomePageMenu } from './components/notes/HomePageMenu.tsx';
 import { scrollPageTop } from './app/scroll.ts';
-import { SmartPrefsProvider } from './components/notes/SmartPrefs.tsx';
-import { RichCandidatesProvider } from './components/rich/RichCandidates.tsx';
+import { AppScope } from './app/AppScope.tsx';
 import { FallbackNotice, StorageFullBanner } from './components/shell/NoticeBanners.tsx';
 import type { ToastState } from './components/ui/Toast.tsx';
 import { dateHash, parseHash, viewKeyOf, type Route } from './app/router.ts';
@@ -204,7 +203,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   useSidebarDrawer(sidebarOpen, setSidebarOpen);
   const kbChrome = base.view === 'docs' && typeof base.docsKbId === 'string';
   return (
-    <SmartPrefsProvider><RichCandidatesProvider tags={tags} mentionNotes={mentionNotes}><div className={base.view === 'all' || base.view === 'tag' ? 'feed-shell flex' : 'flex min-h-screen'}>
+    <AppScope store={store} version={version} tags={tags} mentionNotes={mentionNotes}><div className={base.view === 'all' || base.view === 'tag' ? 'feed-shell flex' : 'flex min-h-screen'}>
       {macDesktop && <div className="macos-drag-strip" data-tauri-drag-region aria-hidden="true" />}
       {!kbChrome && <Sidebar
         nav={route.view}
@@ -355,6 +354,6 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
         toast={toast}
         onDismissToast={() => setToast(null)}
       />
-    </div></RichCandidatesProvider></SmartPrefsProvider>
+    </div></AppScope>
   );
 }

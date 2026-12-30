@@ -44,6 +44,8 @@ interface Props {
   initialCaret?: { x: number; y: number } | null;
   /** 编辑态选区问 AI（M104-06）：只在功能就绪时传入；不传时选区浮条不显示入口 */
   onAskSelection?: (text: string) => void;
+  /** 摘成卡片：把选区或整块纯文本交给文档页生成带 doc: 回链的卡片 */
+  onExtractCard?: (text: string) => void;
   /** 进入编辑态时在文末追加的 Markdown 块（M104-08 要点插入）：只追加一次，走事务可 ⌘Z 撤销 */
   initialAppend?: string | null;
   onInitialAppend?: () => void;
@@ -79,6 +81,7 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
   onLiveOutline,
   initialCaret = null,
   onAskSelection,
+  onExtractCard,
   initialAppend = null,
   onInitialAppend,
 }: Props, ref) {
@@ -352,6 +355,7 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(function DocEditor({
             onRequestImage={images.openPicker}
             onRequestPicker={refPicker.open}
             onAskSelection={onAskSelection}
+            onExtractCard={onExtractCard}
             appendOnReady={initialAppend}
             onAppendDone={handleAppendDone}
             refLinks={refLinks}

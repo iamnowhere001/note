@@ -46,6 +46,7 @@ interface Props {
   onRestoreColors: () => void;
   onClearFormat: () => void;
   onAskAi?: () => void;
+  onExtractCard?: (text: string) => void;
   onStyleMenuChange: (open: boolean) => void;
   styleCloseRef: RefObject<(() => void) | null>;
 }
@@ -78,10 +79,17 @@ export function WysiwygOverlays({
   onRestoreColors,
   onClearFormat,
   onAskAi,
+  onExtractCard,
   onStyleMenuChange,
   styleCloseRef,
 }: Props) {
   const polish = usePolishLayer(view, title);
+  const extractSelection = (): void => {
+    if (!onExtractCard || !view) return;
+    const { from, to } = view.state.selection;
+    const text = view.state.doc.textBetween(from, to, '\n', '\n').trim();
+    if (text.length > 0) onExtractCard(text);
+  };
   return (
     <>
       <BlockHandle
@@ -90,6 +98,7 @@ export function WysiwygOverlays({
         serializeBlock={serializeBlock}
         onRequestImage={onRequestImage}
         onRequestPicker={onRequestPicker}
+        onExtractCard={onExtractCard}
         onOverlayChange={onOverlayChange}
       />
       {slash ? <SlashMenu active={slash.active} x={slash.x} y={slash.y} items={slashItems} onPick={onSlashPick} /> : null}
@@ -108,6 +117,7 @@ export function WysiwygOverlays({
           onRestoreColors={onRestoreColors}
           onClearFormat={onClearFormat}
           onAskAi={onAskAi}
+          onExtractCard={onExtractCard ? extractSelection : undefined}
           onPolishAi={polish.onPick}
           onStyleMenuChange={onStyleMenuChange}
           styleCloseRef={styleCloseRef}
