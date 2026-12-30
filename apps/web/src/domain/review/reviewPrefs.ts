@@ -18,7 +18,13 @@ export interface ReviewPrefs {
   rhythm: boolean;
 }
 
-export const DEFAULT_REVIEW_PREFS: ReviewPrefs = { scopeTag: null, count: 5, minAgeDays: 7, remindAt: null, rhythm: true };
+export const DEFAULT_REVIEW_PREFS: ReviewPrefs = {
+  scopeTag: null,
+  count: 5,
+  minAgeDays: 7,
+  remindAt: null,
+  rhythm: true,
+};
 /** 打开回顾提醒开关时使用的默认时刻 */
 export const DEFAULT_REMIND_AT = '21:00';
 
@@ -34,7 +40,8 @@ const PREFS_KEY = 'note.review.prefs';
 const SALT_PREFIX = 'note.review.salt.';
 const REMINDED_PREFIX = 'note.review.reminded.';
 const DONE_PREFIX = 'note.review.done.';
-const SEEN_KEY = 'note.review.seen';
+export const REVIEW_SEEN_KEY = 'note.review.seen';
+const SEEN_KEY = REVIEW_SEEN_KEY;
 /** 每张笔记最多保留的已回顾日期数（只用于节律加权，旧日期影响很小） */
 export const MAX_SEEN_DATES = 8;
 export const MAX_SEEN_NOTES = 5000;
@@ -43,7 +50,9 @@ const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 export function normalizeReviewPrefs(raw: unknown): ReviewPrefs {
   if (!raw || typeof raw !== 'object') return { ...DEFAULT_REVIEW_PREFS };
   const obj = raw as Record<string, unknown>;
-  const count = REVIEW_COUNTS.includes(obj.count as ReviewCount) ? (obj.count as ReviewCount) : DEFAULT_REVIEW_PREFS.count;
+  const count = REVIEW_COUNTS.includes(obj.count as ReviewCount)
+    ? (obj.count as ReviewCount)
+    : DEFAULT_REVIEW_PREFS.count;
   const age = REVIEW_AGES.includes(obj.minAgeDays as ReviewAge)
     ? (obj.minAgeDays as ReviewAge)
     : DEFAULT_REVIEW_PREFS.minAgeDays;
@@ -53,7 +62,9 @@ export function normalizeReviewPrefs(raw: unknown): ReviewPrefs {
   return { scopeTag, count, minAgeDays: age, remindAt, rhythm };
 }
 
-const reviewPref = createLocalJsonPref<ReviewPrefs>(PREFS_KEY, normalizeReviewPrefs, () => ({ ...DEFAULT_REVIEW_PREFS }));
+const reviewPref = createLocalJsonPref<ReviewPrefs>(PREFS_KEY, normalizeReviewPrefs, () => ({
+  ...DEFAULT_REVIEW_PREFS,
+}));
 
 export function readReviewPrefs(storage: PrefsStorage | null = defaultPrefStorage()): ReviewPrefs {
   return reviewPref.read(storage);
@@ -147,21 +158,29 @@ function isDateKey(value: unknown): value is string {
   return d.getFullYear() === Number(m[1]) && d.getMonth() === Number(m[2]) - 1 && d.getDate() === Number(m[3]);
 }
 
+/** 校验并收敛已回顾记录：noteId → 最近回顾过的本地日期（升序，最多 MAX_SEEN_DATES 个） */
+export function normalizeReviewedDates(raw: unknown): Record<string, string[]> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: Record<string, string[]> = {};
+  let kept = 0;
+  for (const [id, dates] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof id !== 'string' || id.length === 0 || id.length > 128 || !Array.isArray(dates)) continue;
+    const clean = [...new Set(dates.filter(isDateKey))].sort().slice(-MAX_SEEN_DATES);
+    if (clean.length > 0 && kept < MAX_SEEN_NOTES) {
+      out[id] = clean;
+      kept += 1;
+    }
+  }
+  return out;
+}
+
 /** 已回顾记录（M7-02）：noteId → 最近回顾过的本地日期（升序，最多 MAX_SEEN_DATES 个），只存设备本地 */
 export function readReviewedDates(storage: PrefsStorage | null = defaultPrefStorage()): Record<string, string[]> {
   if (!storage) return {};
   try {
     const raw = storage.getItem(SEEN_KEY);
     if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    const out: Record<string, string[]> = {};
-    for (const [id, dates] of Object.entries(parsed as Record<string, unknown>)) {
-      if (!Array.isArray(dates)) continue;
-      const clean = [...new Set(dates.filter(isDateKey))].sort().slice(-MAX_SEEN_DATES);
-      if (clean.length > 0) out[id] = clean;
-    }
-    return out;
+    return normalizeReviewedDates(JSON.parse(raw) as unknown);
   } catch {
     return {};
   }

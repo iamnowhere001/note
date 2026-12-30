@@ -18,6 +18,9 @@ export const TRANSFER_COPY = {
   backupImportMore: '预览只显示最近 3 条未删除笔记；完整内容以导入后为准。',
   backupMergeNote: '保留本机现有笔记与设置；新增笔记会进入同步队列，不会删除或改写本机已有内容。',
   backupPinnedLabel: '置顶',
+  backupProgressIncluded:
+    '备份包含本机进度（学习、回顾、问句、漫步）：覆盖恢复会一并替换本机进度，合并导入只并入本机尚未有的部分；不含 AI 缓存与大模型密钥。',
+  backupProgressMissing: '这份备份不含本机进度（学习、回顾、问句、漫步）；导入不会改动本机现有进度。',
   flomoDropHint: '松开即可解析 flomo 导出包',
   flomoCollapse: '收起预览',
   flomoSelectAll: '全选',
@@ -88,6 +91,10 @@ export function backupNotesChip(active: number, trashed: number): string {
 
 export function backupDocsChip(knowledgeBases: number, docs: number): string {
   return `知识库 ${Math.max(0, knowledgeBases)} 个 · 文档 ${Math.max(0, docs)} 篇`;
+}
+
+export function backupProgressChip(count: number): string {
+  return `本机进度 ${Math.max(0, Math.round(count))} 项`;
 }
 
 export function backupCharsChip(chars: number): string {

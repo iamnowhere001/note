@@ -39,6 +39,7 @@ export function SettingsTransfer({ cb, summary }: Props) {
   const confirmRef = useRef<HTMLButtonElement>(null);
   const now = useNow(30_000);
   const [exporting, setExporting] = useState(false);
+  const [includeProgress, setIncludeProgress] = useState(true);
   const [exportNote, setExportNote] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [lastExport, setLastExport] = useState<LastExportInfo | null>(() => readLastExportInfo());
@@ -59,7 +60,7 @@ export function SettingsTransfer({ cb, summary }: Props) {
 
   const performExport = async (): Promise<ExportResult> => {
     try {
-      const res = await cb.exportData();
+      const res = await cb.exportData({ includeProgress });
       if (res.ok) {
         const info = readLastExportInfo();
         setLastExport((prev) => ({
@@ -181,14 +182,33 @@ export function SettingsTransfer({ cb, summary }: Props) {
       </SettingsRow>
 
       <div className="settings-data-pack">
+        <label className="settings-pack-option">
+          <input type="checkbox" checked={includeProgress} onChange={(e) => setIncludeProgress(e.target.checked)} />
+          <span>{COPY.dataExportIncludeProgress}</span>
+        </label>
         <p className="settings-data-pack-title">{dataPackCounts(summary.notes, summary.attachments)}</p>
         <div className="settings-pack-chips" role="list" aria-label={COPY.dataPackLabel}>
-          <span role="listitem" className="settings-pack-chip">{COPY.dataPackJson}</span>
-          <span role="listitem" className="settings-pack-chip">{COPY.dataPackMarkdown}</span>
-          <span role="listitem" className="settings-pack-chip">{COPY.dataPackDocs}</span>
-          <span role="listitem" className="settings-pack-chip">{COPY.dataPackManifest}</span>
+          <span role="listitem" className="settings-pack-chip">
+            {COPY.dataPackJson}
+          </span>
+          <span role="listitem" className="settings-pack-chip">
+            {COPY.dataPackMarkdown}
+          </span>
+          <span role="listitem" className="settings-pack-chip">
+            {COPY.dataPackDocs}
+          </span>
+          {includeProgress && (
+            <span role="listitem" className="settings-pack-chip">
+              {COPY.dataPackProgress}
+            </span>
+          )}
+          <span role="listitem" className="settings-pack-chip">
+            {COPY.dataPackManifest}
+          </span>
           {summary.trashed > 0 && (
-            <span role="listitem" className="settings-pack-chip tabular">{dataPackTrashChip(summary.trashed)}</span>
+            <span role="listitem" className="settings-pack-chip tabular">
+              {dataPackTrashChip(summary.trashed)}
+            </span>
           )}
         </div>
         <p className="settings-pack-time tabular" aria-live="polite">
@@ -199,15 +219,27 @@ export function SettingsTransfer({ cb, summary }: Props) {
 
       {(exportNote || exportError) && (
         <div className="settings-form-foot">
-          {exportNote && <p className="settings-form-note" role="status">{exportNote}</p>}
-          {exportError && <p className="settings-form-error" role="alert">{exportError}</p>}
+          {exportNote && (
+            <p className="settings-form-note" role="status">
+              {exportNote}
+            </p>
+          )}
+          {exportError && (
+            <p className="settings-form-error" role="alert">
+              {exportError}
+            </p>
+          )}
         </div>
       )}
 
       <SettingsRow
         title={COPY.dataImportTitle}
         desc={COPY.dataImportDesc}
-        drop={{ onFile: (file) => void pickFile(file), disabled: reading || importing, hint: TRANSFER_COPY.backupDropHint }}
+        drop={{
+          onFile: (file) => void pickFile(file),
+          disabled: reading || importing,
+          hint: TRANSFER_COPY.backupDropHint,
+        }}
       >
         <button
           ref={chooseRef}
@@ -259,8 +291,16 @@ export function SettingsTransfer({ cb, summary }: Props) {
 
       {(importNote || importError) && (
         <div className="settings-form-foot">
-          {importNote && <p className="settings-form-note" role="status">{importNote}</p>}
-          {importError && <p className="settings-form-error" role="alert">{importError}</p>}
+          {importNote && (
+            <p className="settings-form-note" role="status">
+              {importNote}
+            </p>
+          )}
+          {importError && (
+            <p className="settings-form-error" role="alert">
+              {importError}
+            </p>
+          )}
         </div>
       )}
 

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { COPY } from '../apps/web/src/design/copy.ts';
 import { DOCS_COPY } from '../apps/web/src/design/docsCopy.ts';
 import { readZip } from '../apps/web/src/domain/transfer/zip.ts';
 import { sendNote, trackErrors, waitReady } from './helpers.ts';
@@ -40,6 +41,9 @@ test.describe('设置：导入导出与缓存两个页签', () => {
     await expect(dialog.getByRole('heading', { name: '导入导出' })).toBeVisible();
     await expect(dialog).toContainText('将打包 2 条笔记、0 张图片');
     await expect(dialog).toContainText('尚未在这台设备导出过备份');
+    // 本机进度默认随备份导出，也可取消勾选
+    await expect(dialog.getByLabel(COPY.dataExportIncludeProgress)).toBeChecked();
+    await expect(dialog).toContainText(COPY.dataPackProgress);
 
     const [download] = await Promise.all([
       page.waitForEvent('download'),
@@ -48,6 +52,7 @@ test.describe('设置：导入导出与缓存两个页签', () => {
     const zipPath = await download.path();
     expect(zipPath).toBeTruthy();
     const zipBytes = readFileSync(zipPath!);
+    expect(readZip(new Uint8Array(zipBytes)).some((f) => f.path === 'progress.json')).toBe(true);
     await expect(dialog.getByRole('status').filter({ hasText: '已导出 note-backup-' })).toBeVisible();
     await expect(dialog).toContainText('上次导出：刚刚');
 
@@ -63,6 +68,8 @@ test.describe('设置：导入导出与缓存两个页签', () => {
     await expect(stage).toContainText('ZIP 备份');
     await expect(stage).toContainText('完整性校验通过');
     await expect(stage).toContainText('笔记 2 条');
+    await expect(stage).toContainText('本机进度');
+    await expect(stage).toContainText('备份包含本机进度');
     await expect(stage).toContainText('导入会覆盖这台设备上的本地数据');
     await expect(stage.getByRole('button', { name: '确认导入' })).toBeFocused();
 
@@ -146,7 +153,13 @@ test.describe('设置：导入导出与缓存两个页签', () => {
       exportedAt: new Date().toISOString(),
       notes: [
         { id: 'merged-1', content: '合并新增笔记', createdAt: 1700000000000, attachmentIds: [] },
-        { id: 'merged-trash', content: '回收站笔记', createdAt: 1700000001000, deletedAt: 1700000002000, attachmentIds: [] },
+        {
+          id: 'merged-trash',
+          content: '回收站笔记',
+          createdAt: 1700000001000,
+          deletedAt: 1700000002000,
+          attachmentIds: [],
+        },
       ],
       pending: {},
       setting: null,
@@ -161,6 +174,7 @@ test.describe('设置：导入导出与缓存两个页签', () => {
     await expect(stage).toBeVisible();
     await expect(stage).toContainText('JSON 备份不含校验和');
     await expect(stage).toContainText('笔记 1 条 · 回收站 1 条');
+    await expect(stage).toContainText('这份备份不含本机进度');
     await stage.getByRole('radio', { name: /合并导入/ }).check();
     await expect(stage).toContainText('将新增 1 条笔记');
     await expect(stage).toContainText('忽略回收站 1 条');
@@ -216,7 +230,9 @@ test.describe('导入导出：知识库与文档（ADR-0061）', () => {
     const stage = dialog.getByRole('region', { name: '已选择的备份文件' });
     await expect(stage).toContainText('知识库 1 个 · 文档 1 篇');
     await stage.getByRole('button', { name: '确认导入' }).click();
-    await expect(dialog.getByRole('status').filter({ hasText: '已导入 1 条笔记、1 个知识库与 1 篇文档。' })).toBeVisible();
+    await expect(
+      dialog.getByRole('status').filter({ hasText: '已导入 1 条笔记、1 个知识库与 1 篇文档。' }),
+    ).toBeVisible();
 
     await page.keyboard.press('Escape');
     await page.evaluate(() => {

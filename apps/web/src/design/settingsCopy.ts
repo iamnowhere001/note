@@ -136,7 +136,8 @@ export const SETTINGS_COPY = {
   syncDesktopNeedServer: '填入你的同步服务地址（如 https://note.example.workers.dev）。',
   desktopDisconnect: '断开并切回本地模式',
   connInfoTitle: '保存服务器地址',
-  connInfoDesc: '其他设备在「设置 → 同步 → 连接设置」里填入这个地址，再用邮箱和密码登录。地址不是密钥，请勿把密码发给别人。',
+  connInfoDesc:
+    '其他设备在「设置 → 同步 → 连接设置」里填入这个地址，再用邮箱和密码登录。地址不是密钥，请勿把密码发给别人。',
   connCopyUrl: '复制地址',
   connSaveFile: '存成文件…',
   nudgeTitle: '备一份恢复文件（可选）',
@@ -163,7 +164,7 @@ export const SETTINGS_COPY = {
   reviewAgeDesc: '只挑选写于这么多天前的笔记。',
   dataBackupGroup: '备份与迁移',
   dataExportTitle: '导出全部数据',
-  dataExportDesc: '打包为 ZIP（notes.json、知识库与文档、按月 Markdown、附件与校验和），在本机离线完成。',
+  dataExportDesc: '打包为 ZIP（笔记、知识库与文档、按月 Markdown、本机进度、附件与校验和），在本机离线完成。',
   dataExportButton: '导出 ZIP',
   dataExporting: '正在打包…',
   dataExportFailed: '导出失败，请稍后重试。',
@@ -171,8 +172,11 @@ export const SETTINGS_COPY = {
   dataPackJson: 'notes.json',
   dataPackMarkdown: '按月 Markdown',
   dataPackDocs: '知识库与文档',
+  dataPackProgress: '本机进度（学习 / 回顾 / 问句 / 漫步）',
+  dataExportIncludeProgress: '包含本机进度（学习、回顾、问句、漫步）',
   dataPackManifest: 'manifest.json 校验和',
-  dataBackupFootnote: '备份文件包含你的笔记、知识库文档与图片，不包含账号密码；请保存在自己信任的位置。自动云端备份见「同步 › 云端备份」。',
+  dataBackupFootnote:
+    '备份文件包含你的笔记、知识库文档、图片与本机进度（学习、回顾、问句、漫步），不包含账号密码、AI 缓存与大模型密钥；请保存在自己信任的位置。自动云端备份见「同步 › 云端备份」。',
   dataImportTitle: '导入备份',
   dataImportDesc: '支持 JSON / ZIP；选择后先预览内容与校验结果，再选择覆盖恢复或合并导入。',
   dataImportButton: '选择文件',
@@ -182,7 +186,8 @@ export const SETTINGS_COPY = {
   dataImporting: '正在导入…',
   dataImportFailed: '导入失败：文件可能已损坏或格式不受支持。',
   dataFlomoTitle: '从 flomo 导入',
-  dataFlomoDesc: '解析 flomo 导出的 HTML / ZIP，可逐条勾选并预览，按创建时间与内容去重；ZIP 内能对应到的图片会随笔记一起导入。',
+  dataFlomoDesc:
+    '解析 flomo 导出的 HTML / ZIP，可逐条勾选并预览，按创建时间与内容去重；ZIP 内能对应到的图片会随笔记一起导入。',
   dataFlomoButton: '选择导出包',
   flomoImporting: '正在写入…',
   dataStorageGroup: '本机存储',
@@ -221,7 +226,8 @@ export const SETTINGS_COPY = {
   voiceGroup: '语音便签',
   voiceInputLabel: '语音便签（按住说话）',
   voiceInputDesc: '用系统听写把说的话写进笔记；note 不记录、也不保存音频。',
-  voiceInputHint: '需要系统已开启「键盘 → 听写」；如果未能自动启动，小窗会提示用 🌐 键两次手动开始。关闭后小窗回到纯键盘输入。',
+  voiceInputHint:
+    '需要系统已开启「键盘 → 听写」；如果未能自动启动，小窗会提示用 🌐 键两次手动开始。关闭后小窗回到纯键盘输入。',
   accountSecurityGroupLabel: '密码与登录',
   accountPasswordGroup: '修改密码',
   accountDangerGroup: '账号与数据',
@@ -323,10 +329,7 @@ export function dataExportedFile(filename: string): string {
   return `已导出 ${filename}`;
 }
 
-export function dataImportedLabel(
-  count: number,
-  docs?: { knowledgeBases: number; documents: number } | null,
-): string {
+export function dataImportedLabel(count: number, docs?: { knowledgeBases: number; documents: number } | null): string {
   if (docs && (docs.knowledgeBases > 0 || docs.documents > 0)) {
     return `已导入 ${count} 条笔记、${docs.knowledgeBases} 个知识库与 ${docs.documents} 篇文档。`;
   }

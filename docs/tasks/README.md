@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M172-02](archive/M172-02-local-progress-backup.md) | 本机进度（学习 / 回顾 / 问句 / 漫步）随导出与备份，且不进同步 | 已完成 |
 | [M172-01](archive/M172-01-doc-card-bridge.md) | 卡片与文档互生：doc: 回链渲染、文档「摘成卡片」、空白文档「从卡片起文」 | 已完成 |
 | [M171-01](archive/M171-01-q5-real-env-check.md) | Q5 真实环境验账第一份记录：本机 `verify:full --bench` 实测 + R2/真机/7 天网络待用户环境清单 | 已完成 |
 | [M170-01](archive/M170-01-cost-ledger.md) | 任务卡成本自报台账（E3）：卡头「成本自报：轮次 / 返工 / 模型」软提示；`pnpm metrics` 成本台账 + 最贵 3 类卡；AGENTS 模型分层 | 已完成 |

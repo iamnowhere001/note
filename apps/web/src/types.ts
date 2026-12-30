@@ -96,7 +96,7 @@ export interface SettingsCallbacks {
   backupNow: () => void;
   refreshBackups: () => void;
   clearImageCache: () => Promise<number>;
-  exportData: () => Promise<ExportResult>;
+  exportData: (options?: { includeProgress?: boolean }) => Promise<ExportResult>;
   inspectBackupImport: (data: string | Uint8Array) => Promise<BackupImportPreview>;
   importData: (data: string | Uint8Array, mode?: BackupImportMode) => Promise<ImportResult>;
   previewFlomoImport: (data: Uint8Array) => Promise<FlomoImportPreview>;

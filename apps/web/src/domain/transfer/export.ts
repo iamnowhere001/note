@@ -10,6 +10,7 @@ import { activeDocsAttachmentIds, buildDocsBundleFiles, type DocsBundle } from '
 import { parseBackupJson, type StoreSnapshot } from './snapshot.ts';
 import { readZip, writeZip, type ZipFile } from './zip.ts';
 import { sha256Hex } from './hash.ts';
+import { PROGRESS_FILE, progressItemCount, type ProgressBundle } from './progressBundle.ts';
 
 export { downloadBytes } from './download.ts';
 
@@ -33,7 +34,9 @@ const enc = new TextEncoder();
 
 /** 人类可读的 Markdown：按本地月份分文件，含时间、正文、标签、图片相对路径 */
 export function renderMarkdownFiles(notes: LocalNote[]): ZipFile[] {
-  const active = notes.filter((n) => n.deletedAt === null).sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
+  const active = notes
+    .filter((n) => n.deletedAt === null)
+    .sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
   const byMonth = new Map<string, LocalNote[]>();
   for (const note of active) {
     const key = monthKeyOf(note.createdAt);
@@ -69,6 +72,7 @@ export interface ExportManifest {
     attachments: number;
     knowledgeBases?: number;
     docs?: number;
+    progress?: number;
   };
   files: string[];
   sha256: Record<string, string>;
@@ -114,6 +118,7 @@ export async function buildExportFiles(
   now = Date.now(),
   loadAttachment: AttachmentLoader = loadLocalAttachment,
   docs?: DocsBundle | null,
+  progress?: ProgressBundle | null,
 ): Promise<ZipFile[]> {
   const exportedAt = new Date(now).toISOString();
   const notes = Object.values(snapshot.notes).sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
@@ -131,6 +136,7 @@ export async function buildExportFiles(
     2,
   );
   const notesJson = enc.encode(notesJsonText);
+  const progressJson = progress ? enc.encode(JSON.stringify(progress, null, 2)) : null;
   const mdFiles = renderMarkdownFiles(notes);
   const docsFiles = docs ? buildDocsBundleFiles(docs, exportedAt).files : [];
   const attachmentIds = new Set<string>();
@@ -138,6 +144,7 @@ export async function buildExportFiles(
   for (const id of activeDocsAttachmentIds(docs)) attachmentIds.add(id);
   const attachmentFiles: ZipFile[] = [];
   const sha256: Record<string, string> = { 'notes.json': await sha256Hex(notesJson) };
+  if (progressJson) sha256[PROGRESS_FILE] = await sha256Hex(progressJson);
   for (const f of docsFiles) sha256[f.path] = await sha256Hex(f.data);
   for (const id of attachmentIds) {
     const data = await loadAttachment(id).catch(() => null);
@@ -146,14 +153,17 @@ export async function buildExportFiles(
     attachmentFiles.push({ path, data });
     sha256[path] = await sha256Hex(data);
   }
+  const counts = exportCounts(notes, docs);
+  if (progress) counts.progress = progressItemCount(progress);
   const manifest: ExportManifest = {
     app: 'note',
     schemaVersion: EXPORT_SCHEMA_VERSION,
     exportedAt,
-    counts: exportCounts(notes, docs),
+    counts,
     files: [
       'manifest.json',
       'notes.json',
+      ...(progressJson ? [PROGRESS_FILE] : []),
       ...mdFiles.map((f) => f.path),
       ...docsFiles.map((f) => f.path),
       ...attachmentFiles.map((f) => f.path),
@@ -163,14 +173,20 @@ export async function buildExportFiles(
   return [
     { path: 'manifest.json', data: enc.encode(JSON.stringify(manifest, null, 2)) },
     { path: 'notes.json', data: notesJson },
+    ...(progressJson ? [{ path: PROGRESS_FILE, data: progressJson }] : []),
     ...mdFiles,
     ...docsFiles,
     ...attachmentFiles,
   ];
 }
 
-export async function exportZip(snapshot: StoreSnapshot, now = Date.now(), docs?: DocsBundle | null): Promise<Uint8Array> {
-  const files = await buildExportFiles(snapshot, now, loadLocalAttachment, docs);
+export async function exportZip(
+  snapshot: StoreSnapshot,
+  now = Date.now(),
+  docs?: DocsBundle | null,
+  progress?: ProgressBundle | null,
+): Promise<Uint8Array> {
+  const files = await buildExportFiles(snapshot, now, loadLocalAttachment, docs, progress);
   return writeZip(files, new Date(now));
 }
 

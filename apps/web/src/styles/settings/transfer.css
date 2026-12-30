@@ -441,4 +441,33 @@
   .settings-storage-tip {
     margin: 0;
   }
+
+  .settings-pack-option {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    font-size: var(--text-xs);
+    line-height: 1.55;
+    color: var(--ink-muted-strong);
+    cursor: pointer;
+  }
+
+  .settings-pack-option input {
+    flex: none;
+    margin-top: 0.2em;
+    accent-color: var(--accent);
+  }
+
+  .settings-pack-option:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+    border-radius: var(--radius-chip);
+  }
+
+  .settings-import-progress-note {
+    margin: 0;
+    font-size: var(--text-xs);
+    line-height: 1.65;
+    color: var(--ink-muted-strong);
+  }
 }

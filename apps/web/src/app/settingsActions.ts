@@ -13,10 +13,7 @@ import {
 } from '../api/api.ts';
 import { parsePairLink } from './pairLink.ts';
 import { COPY, exportedTo, flomoImported } from '../design/copy.ts';
-import {
-  SETTINGS_ACTION_COPY,
-  flomoImportInterrupted,
-} from '../design/settingsSyncCopy.ts';
+import { SETTINGS_ACTION_COPY, flomoImportInterrupted } from '../design/settingsSyncCopy.ts';
 import { switchDesktopStore } from './bootstrap.ts';
 import { isDesktopStore } from '../store/store-desktop.ts';
 import { normalizeOrigin } from '../api/desktopToken.ts';
@@ -219,12 +216,19 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
     clearImageCache() {
       return d.clearImageCache();
     },
-    async exportData() {
+    async exportData(options) {
       try {
         const now = Date.now();
+        const includeProgress = options?.includeProgress !== false;
         const { backupFileName, exportZip } = await import('../domain/transfer/export.ts');
         const { collectDocsBundle } = await import('../domain/transfer/docs-bundle.ts');
-        const bytes = await exportZip(d.store.exportSnapshot(), now, collectDocsBundle(d.store));
+        const progress = includeProgress
+          ? (await import('../domain/transfer/progressBundle.ts')).collectProgressBundle(
+              undefined,
+              new Date(now).toISOString(),
+            )
+          : null;
+        const bytes = await exportZip(d.store.exportSnapshot(), now, collectDocsBundle(d.store), progress);
         const filename = backupFileName(now, 'zip');
         if (isTauri()) {
           const path = await tauriInvoke<string>('save_backup', { filename, bytes: Array.from(bytes) });

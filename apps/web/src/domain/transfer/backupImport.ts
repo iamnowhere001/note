@@ -18,6 +18,7 @@ import {
 } from './docs-bundle.ts';
 import { applyDocsImport } from './backup-docs-import.ts';
 import { summarizeSnapshot, type BackupNotePreview } from './backup-summary.ts';
+import * as bp from './backup-progress.ts';
 
 export type BackupContainer = 'zip' | 'json';
 export type BackupIntegrity = 'ok' | 'mismatch' | 'none';
@@ -41,6 +42,7 @@ export interface BackupInspection {
   /** 备份内的活跃知识库 / 文档数（旧备份为 0） */
   knowledgeBases: number;
   docs: number;
+  progress: { count: number } | null;
 }
 
 export interface BackupMergePlan {
@@ -70,6 +72,7 @@ export interface ParsedBackupBundle {
   attachments: Map<string, Uint8Array>;
   /** 归档内的知识库 / 文档段；旧备份或 JSON 为 null */
   docs: DocsBundle | null;
+  progress: bp.ProgressBundle | null;
 }
 
 export interface BackupImportStoreResult {
@@ -123,6 +126,7 @@ interface ManifestCountsLike {
   attachments: number;
   knowledgeBases?: number;
   docs?: number;
+  progress?: number;
 }
 
 const decoder = new TextDecoder();
@@ -168,6 +172,7 @@ function parseManifest(text: string): ManifestLike | null {
       attachments: counts.attachments as number,
       ...(typeof counts.knowledgeBases === 'number' ? { knowledgeBases: counts.knowledgeBases } : {}),
       ...(typeof counts.docs === 'number' ? { docs: counts.docs } : {}),
+      ...(typeof counts.progress === 'number' ? { progress: counts.progress } : {}),
     },
     sha256: sha,
   };
@@ -176,7 +181,6 @@ function parseManifest(text: string): ManifestLike | null {
 function mergeKey(createdAt: number, content: string): string {
   return `${createdAt}\u0000${content.replace(/\r\n?/g, '\n').trim()}`;
 }
-
 /** 读取并校验备份文件，返回快照、预览信息与归档内可恢复的图片字节 */
 export async function readBackupBundle(data: string | Uint8Array): Promise<ParsedBackupBundle> {
   let container: BackupContainer = 'json';
@@ -187,7 +191,7 @@ export async function readBackupBundle(data: string | Uint8Array): Promise<Parse
   const attachments = new Map<string, Uint8Array>();
   let docs: DocsBundle | null = null;
   let docsEntries: Array<{ path: string; data: Uint8Array }> = [];
-
+  let progressSeg: bp.ProgressSegment | null = null;
   if (typeof data !== 'string' && isZipBytes(data)) {
     container = 'zip';
     const files = await readZipAsync(data);
@@ -199,6 +203,7 @@ export async function readBackupBundle(data: string | Uint8Array): Promise<Parse
     notesBytes = notesEntry.data;
     const manifestEntry = files.find((f) => f.path === 'manifest.json');
     if (manifestEntry) manifestText = decoder.decode(manifestEntry.data);
+    progressSeg = bp.readProgressSegment(files);
     for (const f of files) {
       if (!f.path.startsWith('attachments/')) continue;
       const id = f.path.slice('attachments/'.length);
@@ -247,7 +252,8 @@ export async function readBackupBundle(data: string | Uint8Array): Promise<Parse
       expectedCounts.attachments === manifest.counts.attachments &&
       (manifest.counts.knowledgeBases === undefined ||
         manifest.counts.knowledgeBases === stats.counts.knowledgeBases) &&
-      (manifest.counts.docs === undefined || manifest.counts.docs === stats.counts.docs);
+      (manifest.counts.docs === undefined || manifest.counts.docs === stats.counts.docs) &&
+      bp.progressDeclaredOk(progressSeg, manifest.counts.progress);
     const declared = manifest.sha256['notes.json']?.toLowerCase() ?? null;
     const actual = notesBytes ? await sha256Hex(notesBytes) : await sha256Hex(encoder.encode(notesText));
     let docsMatch = true;
@@ -255,7 +261,9 @@ export async function readBackupBundle(data: string | Uint8Array): Promise<Parse
       const hash = manifest.sha256[entry.path]?.toLowerCase();
       if (hash && (await sha256Hex(entry.data)) !== hash) docsMatch = false;
     }
-    integrity = declared !== null && declared === actual && countsMatch && docsMatch ? 'ok' : 'mismatch';
+    const progressMatch = await bp.progressHashOk(progressSeg, manifest.sha256);
+    integrity =
+      declared !== null && declared === actual && countsMatch && docsMatch && progressMatch ? 'ok' : 'mismatch';
   } else if (manifestBroken) {
     integrity = 'mismatch';
   }
@@ -275,10 +283,10 @@ export async function readBackupBundle(data: string | Uint8Array): Promise<Parse
     preview: stats.preview,
     knowledgeBases: stats.counts.knowledgeBases,
     docs: stats.counts.docs,
+    progress: progressSeg && progressSeg.progress ? { count: progressSeg.count } : null,
   };
-  return { snapshot, container, inspection, attachments, docs };
+  return { snapshot, container, inspection, attachments, docs, progress: progressSeg?.progress ?? null };
 }
-
 export async function inspectBackup(data: string | Uint8Array): Promise<BackupInspection> {
   const bundle = await readBackupBundle(data);
   return bundle.inspection;
@@ -372,6 +380,7 @@ export async function importBackupIntoStore(input: {
   store: ImportStoreLike;
   engine: ImportEngineLike;
   saver?: AttachmentSaver;
+  progressStorage?: bp.ProgressStorage | null;
 }): Promise<BackupImportStoreResult> {
   const bundle = await readBackupBundle(input.data);
   let notes: number;
@@ -403,6 +412,7 @@ export async function importBackupIntoStore(input: {
   }
   for (const id of activeDocsAttachmentIds(bundle.docs)) targetIds.add(id);
   const docsRes = applyDocsImport(input.store, bundle.docs, input.mode);
+  bp.applyBackupProgress(bundle.progress, input.mode, input.progressStorage);
   let missingImages = 0;
   for (const id of targetIds) if (!bundle.attachments.has(id)) missingImages += 1;
   const restoredImages = await restoreAttachmentBlobs(bundle.attachments, targetIds, input.saver ?? defaultSaver);

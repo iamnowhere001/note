@@ -14,8 +14,10 @@ export interface LearnProgressStorage {
   removeItem(key: string): void;
 }
 
-const PROGRESS_KEY = 'note.learn.progress';
-const DRAFT_PREFIX = 'note.learn.draft.';
+export const LEARN_PROGRESS_KEY = 'note.learn.progress';
+const PROGRESS_KEY = LEARN_PROGRESS_KEY;
+export const LEARN_DRAFT_PREFIX = 'note.learn.draft.';
+const DRAFT_PREFIX = LEARN_DRAFT_PREFIX;
 
 function cleanIds(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
@@ -46,7 +48,10 @@ export function readLearnProgress(storage: LearnProgressStorage | null = default
   }
 }
 
-export function saveLearnProgress(progress: LearnProgress, storage: LearnProgressStorage | null = defaultStorage()): void {
+export function saveLearnProgress(
+  progress: LearnProgress,
+  storage: LearnProgressStorage | null = defaultStorage(),
+): void {
   if (!storage) return;
   try {
     storage.setItem(PROGRESS_KEY, JSON.stringify(normalizeLearnProgress(progress)));
@@ -55,7 +60,12 @@ export function saveLearnProgress(progress: LearnProgress, storage: LearnProgres
   }
 }
 
-export function setLearnFlag(progress: LearnProgress, kind: LearnFlagKind, lessonId: string, on: boolean): LearnProgress {
+export function setLearnFlag(
+  progress: LearnProgress,
+  kind: LearnFlagKind,
+  lessonId: string,
+  on: boolean,
+): LearnProgress {
   const current = progress[kind];
   const has = current.includes(lessonId);
   if (on === has) return progress;
@@ -77,7 +87,11 @@ export function readLessonDraft(lessonId: string, storage: LearnProgressStorage 
   }
 }
 
-export function saveLessonDraft(lessonId: string, text: string, storage: LearnProgressStorage | null = defaultStorage()): void {
+export function saveLessonDraft(
+  lessonId: string,
+  text: string,
+  storage: LearnProgressStorage | null = defaultStorage(),
+): void {
   if (!storage) return;
   try {
     if (text.length === 0) storage.removeItem(DRAFT_PREFIX + lessonId);

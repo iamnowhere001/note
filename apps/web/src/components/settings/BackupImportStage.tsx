@@ -13,6 +13,7 @@ import {
   backupIntegrityLabel,
   backupMergeImpact,
   backupNotesChip,
+  backupProgressChip,
   backupRangeLabel,
   backupReplaceImpact,
   backupSchemaLabel,
@@ -107,6 +108,11 @@ export function BackupImportStage({
             {backupDocsChip(inspection.knowledgeBases, inspection.docs)}
           </span>
         )}
+        {inspection.progress && (
+          <span role="listitem" className="settings-pack-chip tabular">
+            {backupProgressChip(inspection.progress.count)}
+          </span>
+        )}
         <span role="listitem" className="settings-pack-chip tabular">
           {backupAttachmentsChip(
             inspection.attachments.referenced,
@@ -121,6 +127,10 @@ export function BackupImportStage({
           </span>
         )}
       </div>
+
+      <p className="settings-import-progress-note">
+        {inspection.progress ? TRANSFER_COPY.backupProgressIncluded : TRANSFER_COPY.backupProgressMissing}
+      </p>
 
       {inspection.preview.length > 0 ? (
         <div className="settings-import-preview">
