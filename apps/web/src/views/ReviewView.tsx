@@ -1,19 +1,27 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { COPY, reviewDoneSummary, reviewEmptyWait, reviewSubtitle, tagLinkTitle } from '../design/copy.ts';
-import { IconBook, IconShuffle } from '../components/icons/Icon.tsx';
+import { COPY, reviewEmptyWait, reviewSubtitle } from '../design/copy.ts';
 import { ReviewStage, type ReviewDirection } from '../components/review/ReviewStage.tsx';
+import { ReviewDone } from '../components/review/ReviewDone.tsx';
 import {
   bumpReviewSalt,
   markReviewDone,
   readReviewPrefs,
   readReviewSalt,
+  readReviewedDates,
   recordReviewed,
   subscribeReviewPrefs,
   writeReviewPrefs,
   type ReviewPrefs,
 } from '../domain/review/reviewPrefs.ts';
 import { pickReviewIds } from '../domain/review/reviewRhythm.ts';
-import { buildReviewReply, reviewEmptyInfo, summarizeReview } from '../domain/review/reviewSession.ts';
+import {
+  buildReviewReply,
+  countBatchQuestions,
+  countReencounters,
+  reviewEmptyInfo,
+  summarizeReview,
+} from '../domain/review/reviewSession.ts';
+import { reviewReasonFor, weeklyTagRanking, type ReviewReason } from '../domain/review/reviewReason.ts';
 import { readAnnotationQuestions } from '../domain/ai/annotation.ts';
 import { useLlmTaskReady } from '../hooks/useLlm.ts';
 import {
@@ -58,8 +66,8 @@ export function ReviewView({ notes, now, userKey, onLocate, onWrite, onCreate, .
   const [index, setIndex] = useState(0);
   const [finished, setFinished] = useState(false);
   const [direction, setDirection] = useState<ReviewDirection>('none');
-  const [doneReply, setDoneReply] = useState('');
-  const [doneReplied, setDoneReplied] = useState(false);
+  /** 这一遍里对卡片写下的回应句数（完成页「回应」格；再看一遍 / 换一批归零） */
+  const [repliedCount, setRepliedCount] = useState(0);
   const [questions, setQuestions] = useState<RecallQuestion[]>([]);
   const stageRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef<HTMLElement>(null);
@@ -99,8 +107,7 @@ export function ReviewView({ notes, now, userKey, onLocate, onWrite, onCreate, .
     setIndex(0);
     setFinished(false);
     setDirection('none');
-    setDoneReply('');
-    setDoneReplied(false);
+    setRepliedCount(0);
     seenRef.current = new Set();
   }, [chosenKey]);
 
@@ -121,6 +128,31 @@ export function ReviewView({ notes, now, userKey, onLocate, onWrite, onCreate, .
   const currentId = current?.id ?? null;
   const currentQuestion = currentId ? unansweredForNote(visibleQuestions(questions, llmEnabled), currentId) : null;
   const summary = useMemo(() => summarizeReview(chosen, dayNow), [chosen, dayNow]);
+
+  // 来由（M173-04）：已回顾记录 + 问句台账 + 本周标签，纯本机确定性，只解释不参与选卡
+  const reviewedDates = useMemo(() => readReviewedDates(), [chosenKey]);
+  const weekTags = useMemo(() => weeklyTagRanking(notes, now, currentId), [notes, now, currentId]);
+  const reason: ReviewReason | null = useMemo(() => {
+    if (!current || !currentId) return null;
+    return reviewReasonFor({
+      note: current,
+      today: date,
+      reviewedDates: reviewedDates[currentId],
+      openQuestion: currentQuestion?.text ?? null,
+      weekTags,
+    });
+  }, [current, currentId, date, reviewedDates, currentQuestion, weekTags]);
+
+  // 完成页关系小结：重遇（之前看过几张）/ 回应（这一遍写了几句，状态机）/ 问题（这批仍未回应的一问）
+  const chosenIds = useMemo(() => chosen.map((n) => n.id), [chosen]);
+  const reencounters = useMemo(
+    () => countReencounters(chosenIds, reviewedDates, date),
+    [chosenIds, reviewedDates, date],
+  );
+  const batchQuestions = useMemo(
+    () => countBatchQuestions(chosenIds, questions, llmEnabled),
+    [chosenIds, questions, llmEnabled],
+  );
 
   // 明确回看才算「已看过」（ADR-0039）：翻到卡片本身不再记录；按下一张 / 写完回应才记节律与今日已回顾
   const markSeen = useCallback(
@@ -175,6 +207,7 @@ export function ReviewView({ notes, now, userKey, onLocate, onWrite, onCreate, .
       const content = buildReviewReply(current, text);
       if (content.length === 0) return;
       onCreate(content);
+      setRepliedCount((n) => n + 1);
       markSeen(current.id);
       appendRecallEvent(makeRecallEvent('review_reply', now, { noteId: current.id }));
       if (currentQuestion) {
@@ -194,15 +227,6 @@ export function ReviewView({ notes, now, userKey, onLocate, onWrite, onCreate, .
     [chosen.length, current, currentQuestion, index, markSeen, now, onCreate, scrollToStage],
   );
 
-  const submitDoneReply = useCallback(() => {
-    const text = doneReply.trim();
-    if (text.length === 0) return;
-    onCreate(text);
-    appendRecallEvent(makeRecallEvent('review_reply', now, { meta: { batch: summary.count } }));
-    setDoneReply('');
-    setDoneReplied(true);
-  }, [doneReply, now, onCreate, summary.count]);
-
   const jump = useCallback(
     (target: number) => {
       if (target < 0 || target >= chosen.length || target === index) return;
@@ -217,6 +241,7 @@ export function ReviewView({ notes, now, userKey, onLocate, onWrite, onCreate, .
     setIndex(0);
     setFinished(false);
     setDirection('none');
+    setRepliedCount(0);
     setSalt(bumpReviewSalt(date));
     scrollToStage();
   }, [date, scrollToStage]);
@@ -225,8 +250,7 @@ export function ReviewView({ notes, now, userKey, onLocate, onWrite, onCreate, .
     setIndex(0);
     setFinished(false);
     setDirection('none');
-    setDoneReply('');
-    setDoneReplied(false);
+    setRepliedCount(0);
     scrollToStage();
   }, [scrollToStage]);
 
@@ -252,7 +276,10 @@ export function ReviewView({ notes, now, userKey, onLocate, onWrite, onCreate, .
     return () => window.removeEventListener('keydown', onKey);
   }, [chosen.length, finished, goNext, goPrev, index]);
 
-  const emptyInfo = useMemo(() => reviewEmptyInfo(candidates, prefs.minAgeDays, now), [candidates, prefs.minAgeDays, now]);
+  const emptyInfo = useMemo(
+    () => reviewEmptyInfo(candidates, prefs.minAgeDays, now),
+    [candidates, prefs.minAgeDays, now],
+  );
   const emptyTitle =
     emptyInfo.total === 0 ? (prefs.scopeTag ? COPY.reviewEmptyScope : COPY.reviewEmptyNoNotes) : COPY.reviewEmpty;
   const emptyHint = emptyInfo.waitDays !== null ? reviewEmptyWait(emptyInfo.waitDays) : null;
@@ -294,74 +321,19 @@ export function ReviewView({ notes, now, userKey, onLocate, onWrite, onCreate, .
             )}
           </div>
         ) : finished ? (
-          <section ref={doneRef} tabIndex={-1} className="paper-sheet review-done outline-none" aria-label={COPY.reviewDoneTitle}>
-            <span className="review-done-mark" aria-hidden="true">
-              <IconBook size={20} />
-            </span>
-            <h2 className="review-done-title">{COPY.reviewDoneTitle}</h2>
-            <p className="review-done-summary tabular">
-              {reviewDoneSummary(summary.count, summary.chars, summary.oldestDays)}
-            </p>
-            {summary.tags.length > 0 && (
-              <div className="review-done-tags" role="group" aria-label={COPY.reviewDoneTags}>
-                {summary.tags.map((t) => (
-                  <button
-                    key={t.key}
-                    type="button"
-                    className="tag-inline"
-                    title={tagLinkTitle(t.name)}
-                    onClick={() => actions.onTag(t.name)}
-                  >
-                    #{t.name}{' '}
-                    <span className="tabular text-[11px] text-[var(--ink-muted)]">{t.count}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="review-done-actions">
-              {canShuffle && (
-                <button type="button" className="btn btn-primary" onClick={shuffle}>
-                  <IconShuffle size={14} />
-                  {COPY.reviewShuffle}
-                </button>
-              )}
-              <button type="button" className={canShuffle ? 'btn btn-line' : 'btn btn-primary'} onClick={replay}>
-                {COPY.reviewReplay}
-              </button>
-            </div>
-            <div className="review-done-reply">
-              {doneReplied ? (
-                <p className="review-done-reply-done" role="status">
-                  {COPY.reviewDoneReplyDone}
-                </p>
-              ) : (
-                <>
-                  <label className="review-done-reply-title" htmlFor="review-done-reply-input">
-                    {COPY.reviewDoneReplyTitle}
-                  </label>
-                  <textarea
-                    id="review-done-reply-input"
-                    className="review-reply-input"
-                    rows={2}
-                    value={doneReply}
-                    placeholder={COPY.reviewReplyPlaceholder}
-                    onChange={(e) => setDoneReply(e.target.value)}
-                  />
-                  <div className="review-done-reply-actions">
-                    <button
-                      type="button"
-                      className="btn btn-line btn-sm"
-                      disabled={doneReply.trim().length === 0}
-                      onClick={submitDoneReply}
-                    >
-                      {COPY.reviewReplySubmit}
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-            <p className="review-done-next">{COPY.reviewDoneNext}</p>
-          </section>
+          <ReviewDone
+            sheetRef={doneRef}
+            summary={summary}
+            reencounters={reencounters}
+            repliedCount={repliedCount}
+            batchQuestions={batchQuestions}
+            canShuffle={canShuffle}
+            now={now}
+            onTag={actions.onTag}
+            onShuffle={shuffle}
+            onReplay={replay}
+            onCreate={onCreate}
+          />
         ) : current ? (
           <ReviewStage
             note={current}
@@ -372,7 +344,7 @@ export function ReviewView({ notes, now, userKey, onLocate, onWrite, onCreate, .
             onPrev={goPrev}
             onNext={goNext}
             onReply={reply}
-            oldQuestion={currentQuestion?.text ?? null}
+            reason={reason}
             onJump={jump}
             onLocate={onLocate}
             onTag={actions.onTag}

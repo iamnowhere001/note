@@ -57,6 +57,8 @@ import {
   updateRestartTip,
   updateSizeLabel,
   updateSpeedLabel,
+  reviewReasonAbsence,
+  reviewReasonWeeklyTag,
 } from './copy.ts';
 import {
   annotAboutMeta,
@@ -541,6 +543,14 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     expect(walkMuseNumber()).toContain('数字');
     expect(walkMusePair()).toContain('前后两条');
     expect(walkMuseDefaults().length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('回顾来由与完成页关系小结文案：来由一行说人话，完成页三格标签齐全', () => {
+    expect(reviewReasonAbsence(46)).toBe('46 天没见');
+    expect(reviewReasonWeeklyTag('思考')).toBe('和本周 #思考 相邻');
+    for (const key of ['reviewDoneReencounter', 'reviewDoneReplied', 'reviewDoneQuestions'] as const) {
+      expect(COPY[key].length).toBeGreaterThan(0);
+    }
   });
 
   it('每周回顾周记模板：人话首句覆盖满勤/单日/多日，留白提示温和，周签支持跨月', () => {

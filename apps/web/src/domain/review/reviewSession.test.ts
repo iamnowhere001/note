@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { buildReviewReply, reviewAgeDays, reviewEmptyInfo, summarizeReview } from './reviewSession.ts';
+import {
+  buildReviewReply,
+  countBatchQuestions,
+  countReencounters,
+  reviewAgeDays,
+  reviewEmptyInfo,
+  summarizeReview,
+} from './reviewSession.ts';
+import type { RecallQuestion } from '../recall/questions.ts';
 
 const NOW = new Date(2026, 11, 21, 12, 0, 0).getTime();
 const DAY = 24 * 60 * 60 * 1000;
@@ -62,10 +70,51 @@ describe('回顾舞台的纯视图计算（M14-01）', () => {
 
   it('空态等待：范围内无笔记返回 null；最早一条未满年龄给向上取整的等待天数；已满足返回 null', () => {
     expect(reviewEmptyInfo([], 7, NOW)).toEqual({ total: 0, waitDays: null });
-    expect(reviewEmptyInfo([{ createdAt: NOW - 6 * DAY }, { createdAt: NOW - 1 * DAY }], 7, NOW)).toEqual({ total: 2, waitDays: 1 });
+    expect(reviewEmptyInfo([{ createdAt: NOW - 6 * DAY }, { createdAt: NOW - 1 * DAY }], 7, NOW)).toEqual({
+      total: 2,
+      waitDays: 1,
+    });
     expect(reviewEmptyInfo([{ createdAt: NOW - 6.5 * DAY }], 7, NOW)).toEqual({ total: 1, waitDays: 1 });
     expect(reviewEmptyInfo([{ createdAt: NOW - 5 * DAY }], 7, NOW)).toEqual({ total: 1, waitDays: 2 });
     expect(reviewEmptyInfo([{ createdAt: NOW + DAY }], 7, NOW)).toEqual({ total: 1, waitDays: 7 });
     expect(reviewEmptyInfo([{ createdAt: NOW - 10 * DAY }], 7, NOW)).toEqual({ total: 1, waitDays: null });
+  });
+
+  it('完成页「重遇」：只数之前（严格早于今天）已经看过的卡片，今天刚记的不算', () => {
+    const reviewed = {
+      a: ['2026-11-20', '2026-12-01'],
+      b: ['2026-12-21'],
+      c: ['2026-12-22'],
+    };
+    expect(countReencounters(['a', 'b', 'c', 'd'], reviewed, '2026-12-23')).toBe(3);
+    expect(countReencounters(['a', 'b', 'c', 'd'], reviewed, '2026-12-21')).toBe(1);
+    expect(countReencounters(['b'], reviewed, '2026-12-21')).toBe(0);
+    expect(countReencounters([], reviewed, '2026-12-21')).toBe(0);
+  });
+
+  it('完成页「问题」：只数本批笔记、还没回应的一问；总开关关掉时模型来源不算', () => {
+    const q = (
+      id: string,
+      noteId: string,
+      source: RecallQuestion['source'],
+      answeredAt: number | null = null,
+    ): RecallQuestion => ({
+      id,
+      noteId,
+      text: '为什么？',
+      source,
+      createdAt: 1,
+      answeredAt,
+    });
+    const questions = [
+      q('q1', 'a', 'memo'),
+      q('q2', 'a', 'annotation'),
+      q('q3', 'b', 'memo', 2),
+      q('q4', 'other', 'memo'),
+      q('q5', 'b', 'weekly'),
+    ];
+    expect(countBatchQuestions(['a', 'b'], questions, true)).toBe(3);
+    expect(countBatchQuestions(['a', 'b'], questions, false)).toBe(1);
+    expect(countBatchQuestions([], questions, true)).toBe(0);
   });
 });

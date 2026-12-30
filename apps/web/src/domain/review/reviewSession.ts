@@ -1,5 +1,6 @@
 /** 每日回顾舞台的纯视图计算（M14-01）：笔记年龄、整批汇总与空态等待提示，全部无 DOM 依赖可单测 */
 import { splitCardTags } from '../notes/view.ts';
+import { visibleQuestions, type RecallQuestion } from '../recall/questions.ts';
 import { mentionLabel } from '../rich/mention.ts';
 import { mentionMarkup, richVisibleLength } from '../rich/richText.ts';
 
@@ -57,6 +58,34 @@ export function buildReviewReply(note: { id: string; content: string }, reply: s
   if (text.length === 0) return '';
   const label = mentionLabel(note.content) || '…';
   return `${text}\n\n${mentionMarkup(note.id, label)}`;
+}
+
+/** 完成页「重遇」：这批里之前（严格早于今天）已经看过几次的卡片数；今天刚看的卡不算 */
+export function countReencounters(
+  ids: readonly string[],
+  reviewedDates: Record<string, readonly string[]>,
+  today: string,
+): number {
+  let n = 0;
+  for (const id of ids) {
+    const dates = reviewedDates[id];
+    if (dates && dates.some((d) => d < today)) n += 1;
+  }
+  return n;
+}
+
+/** 完成页「问题」：这批里仍未回应的问句条数；总开关关掉时模型来源（批注 / 周记）不算 */
+export function countBatchQuestions(
+  ids: readonly string[],
+  questions: readonly RecallQuestion[],
+  llmEnabled: boolean,
+): number {
+  const batch = new Set(ids);
+  let n = 0;
+  for (const q of visibleQuestions(questions, llmEnabled)) {
+    if (q.answeredAt === null && batch.has(q.noteId)) n += 1;
+  }
+  return n;
 }
 
 export interface ReviewEmptyInfo {

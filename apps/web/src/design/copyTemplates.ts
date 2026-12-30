@@ -29,6 +29,16 @@ export function reviewDoneSummary(count: number, chars: number, oldestDays: numb
   return `看了 ${count} 条，共 ${chars} 字 · 最早的一条写于 ${oldestDays} 天前`;
 }
 
+/** 回顾卡来由：上次看过它已满若干天（M173-04） */
+export function reviewReasonAbsence(days: number): string {
+  return `${days} 天没见`;
+}
+
+/** 回顾卡来由：这张卡的标签本周在别的笔记里也出现过（M173-04） */
+export function reviewReasonWeeklyTag(tag: string): string {
+  return `和本周 #${tag} 相邻`;
+}
+
 export function reviewAgeLabel(days: number): string {
   return `${days} 天`;
 }
@@ -262,7 +272,9 @@ export function topicSummary(count: number): string {
 /** 顶栏同步状态文案：协议过旧 / 仅本机 / 离线待同步 / 同步中 / 待同步 / 已同步 */
 
 export function lengthLimitOver(current?: number): string {
-  return typeof current === 'number' ? `正文最多 ${HARD_LENGTH_LIMIT} 字，当前 ${current} 字。` : `正文最多 ${HARD_LENGTH_LIMIT} 字。`;
+  return typeof current === 'number'
+    ? `正文最多 ${HARD_LENGTH_LIMIT} 字，当前 ${current} 字。`
+    : `正文最多 ${HARD_LENGTH_LIMIT} 字。`;
 }
 
 /** 笔记标签跳转按钮的 title */
@@ -404,9 +416,7 @@ export function updateDownloadingBadge(percent: number | null): string {
 
 export function updateProgressAria(percent: number | null, downloaded: number, total: number | null): string {
   const head =
-    percent === null
-      ? `已下载 ${updateBytesLabel(downloaded)}`
-      : `${percent}%，已下载 ${updateBytesLabel(downloaded)}`;
+    percent === null ? `已下载 ${updateBytesLabel(downloaded)}` : `${percent}%，已下载 ${updateBytesLabel(downloaded)}`;
   return total !== null && total > 0 ? `${head}，共 ${updateBytesLabel(total)}` : head;
 }
 

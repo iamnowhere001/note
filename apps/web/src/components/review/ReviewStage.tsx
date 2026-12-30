@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState, type TouchEvent } from 'react';
-import { COPY, reviewAgeText, reviewCharsLabel, reviewProgressLabel, tagLinkTitle } from '../../design/copy.ts';
+import {
+  COPY,
+  reviewAgeText,
+  reviewCharsLabel,
+  reviewProgressLabel,
+  reviewReasonAbsence,
+  reviewReasonWeeklyTag,
+  tagLinkTitle,
+} from '../../design/copy.ts';
 import { reviewAgeDays } from '../../domain/review/reviewSession.ts';
+import type { ReviewReason } from '../../domain/review/reviewReason.ts';
 import { formatFullDate, splitCardTags, type NoteView } from '../../domain/notes/view.ts';
 import { richVisibleLength } from '../../domain/rich/richText.ts';
 import { AttachmentGrid } from '../notes/AttachmentGrid.tsx';
@@ -20,8 +29,8 @@ interface Props {
   onNext: () => void;
   /** 写一句回应：由上层落成带 @ 提及的新笔记并记为已回顾 */
   onReply: (text: string) => void;
-  /** 这张卡上一条还没回应的旧问句（R8 问句台账；关总开关时上层只给卡内问句） */
-  oldQuestion?: string | null;
+  /** 为什么是这张卡（M173-04）：未回应的一问 / N 天没见 / 和本周某标签相邻；上层判定，可能没有 */
+  reason?: ReviewReason | null;
   onJump: (index: number) => void;
   onLocate: (id: string) => void;
   onTag: (name: string) => void;
@@ -46,7 +55,7 @@ export function ReviewStage({
   onPrev,
   onNext,
   onReply,
-  oldQuestion,
+  reason,
   onJump,
   onLocate,
   onTag,
@@ -179,7 +188,12 @@ export function ReviewStage({
       onTouchCancel={onTouchCancel}
     >
       <div className="review-bar">
-        <span className="review-progress tabular" role="status" aria-live="polite" aria-label={reviewProgressLabel(index, total)}>
+        <span
+          className="review-progress tabular"
+          role="status"
+          aria-live="polite"
+          aria-label={reviewProgressLabel(index, total)}
+        >
           {String(index + 1).padStart(2, '0')}
           <span aria-hidden="true"> / </span>
           {String(total).padStart(2, '0')}
@@ -226,10 +240,32 @@ export function ReviewStage({
               <span className="review-chars tabular">{reviewCharsLabel(richVisibleLength(note.content))}</span>
             </header>
 
+            {reason && (
+              <p className={`review-reason${reason.kind === 'question' ? ' is-question' : ''}`}>
+                <span className="review-reason-mark" aria-hidden="true" />
+                <span className="review-reason-text">
+                  {reason.kind === 'question' && (
+                    <>
+                      {COPY.reviewOldQuestionPrefix}
+                      <span className="review-reason-quote">{reason.text}</span>
+                    </>
+                  )}
+                  {reason.kind === 'absence' && reviewReasonAbsence(reason.days)}
+                  {reason.kind === 'weeklyTag' && reviewReasonWeeklyTag(reason.tag)}
+                </span>
+              </p>
+            )}
+
             {tags.length > 0 && (
               <div className="memo-tags">
                 {tags.map((t) => (
-                  <button key={t.key} type="button" className="tag-inline" title={tagLinkTitle(t.name)} onClick={() => onTag(t.name)}>
+                  <button
+                    key={t.key}
+                    type="button"
+                    className="tag-inline"
+                    title={tagLinkTitle(t.name)}
+                    onClick={() => onTag(t.name)}
+                  >
                     {t.text}
                   </button>
                 ))}
@@ -271,13 +307,6 @@ export function ReviewStage({
         </button>
       </div>
 
-      {oldQuestion ? (
-        <p className="review-old-question">
-          {COPY.reviewOldQuestionPrefix}
-          <span className="review-old-question-text">{oldQuestion}</span>
-        </p>
-      ) : null}
-
       {replyOpen && (
         <div className="review-reply">
           <textarea
@@ -296,7 +325,12 @@ export function ReviewStage({
             }}
           />
           <div className="review-reply-actions">
-            <button type="button" className="btn btn-primary btn-sm" disabled={trimmedReply.length === 0} onClick={submitReply}>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={trimmedReply.length === 0}
+              onClick={submitReply}
+            >
               {COPY.reviewReplySubmit}
             </button>
             <button
@@ -314,11 +348,7 @@ export function ReviewStage({
       )}
 
       {/* 回顾入口（ADR-0033 · M55-02）：收起只占一行小字按钮，点开才按需批注；不自动发请求 */}
-      <AnnotationEntry
-        input={{ noteId: note.id, content: note.content, ageDays }}
-        now={now}
-        className="review-annot"
-      />
+      <AnnotationEntry input={{ noteId: note.id, content: note.content, ageDays }} now={now} className="review-annot" />
     </section>
   );
 }
