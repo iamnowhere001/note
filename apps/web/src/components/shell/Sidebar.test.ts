@@ -3,12 +3,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { COPY } from '../../design/copy.ts';
 import { Sidebar } from './Sidebar.tsx';
+import type { NavKey } from '../../app/router.ts';
 
 const noop = () => undefined;
-const render = (syncHint: string) =>
+const render = (syncHint: string, nav: NavKey = 'all') =>
   renderToStaticMarkup(
     createElement(Sidebar, {
-      nav: 'all',
+      nav,
       activeTag: null,
       activeTopicId: null,
       topics: [],
@@ -50,5 +51,47 @@ describe('侧栏品牌行图标提示', () => {
     expect(html).toContain('data-settings-trigger');
     expect(html).toContain(`<span class="side-tip" aria-hidden="true">${COPY.navSettings}</span>`);
     expect(html).toContain(`<span class="side-tip" aria-hidden="true">${COPY.syncNow}</span>`);
+  });
+});
+
+describe('侧栏主导航四组（ADR-0065）', () => {
+  it('按 记录 / 回看 / 书写 / 思考 四组渲染，分组标题默认展开且可折叠', () => {
+    const html = render('');
+    const labels = [...html.matchAll(/class="nav-group-label">([^<]+)</g)].map((m) => m[1]);
+    expect(labels).toEqual([COPY.navGroupRecord, COPY.navGroupRecall, COPY.navGroupWrite, COPY.navGroupThink]);
+    expect(html.match(/class="nav-group-toggle"/g)).toHaveLength(4);
+    expect(html).not.toContain('aria-expanded="false"');
+    expect(html).not.toContain('nav-group-dot');
+    expect(html).toContain('aria-label="主导航"');
+  });
+
+  it('组内顺序：全部笔记（记录）→ 五个回看页（回看）→ 知识库（书写）→ 思维工具（思考）', () => {
+    const html = render('');
+    const navHtml = html.slice(html.indexOf('aria-label="主导航"'));
+    const order = [
+      COPY.navAll,
+      COPY.navReview,
+      COPY.navWeekly,
+      COPY.navRandom,
+      COPY.navCognitiveMap,
+      COPY.navStats,
+      '知识库',
+      COPY.navLearn,
+    ];
+    const positions = order.map((label) => navHtml.indexOf(`>${label}<`));
+    expect(positions.every((p) => p >= 0)).toBe(true);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+  });
+
+  it('当前页所在组标为 is-current（决定折叠时的金点与标题色）', () => {
+    const record = render('', 'all');
+    expect(record).toMatch(
+      /class="nav-group is-current"><button[^>]*aria-expanded="true"[^>]*><span class="nav-group-label">记录</,
+    );
+    const recall = render('', 'weekly');
+    expect(recall).toMatch(
+      /class="nav-group is-current"><button[^>]*aria-expanded="true"[^>]*><span class="nav-group-label">回看</,
+    );
+    expect(recall).toContain(`aria-current="page" class="nav-item is-active">`);
   });
 });

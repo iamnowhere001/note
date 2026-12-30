@@ -18,6 +18,9 @@ test.describe('思维工具（脉络版）', () => {
   test('首页：三栏叙事带、九张板块卡、脉络入口、学习九讲内嵌与视图偏好', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
+    // 一串四组（ADR-0065）：记录 / 回看 / 书写 / 思考；知识库归「书写」、思维工具归「思考」
+    const groupLabels = (await page.locator('.nav-group-label').allTextContents()).map((text) => text.trim());
+    expect(groupLabels).toEqual(['记录', '回看', '书写', '思考']);
     const navTexts = (await page.locator('.nav-item').allTextContents()).map((text) => text.trim());
     expect(navTexts).toEqual([
       '全部笔记',
@@ -26,8 +29,8 @@ test.describe('思维工具（脉络版）', () => {
       COPY.navRandom,
       COPY.navCognitiveMap,
       COPY.navStats,
-      COPY.navLearn,
       '知识库',
+      COPY.navLearn,
     ]);
     await page.getByRole('button', { name: COPY.navLearn, exact: true }).click();
     await expect(page).toHaveURL(/#\/learn$/);
@@ -61,7 +64,9 @@ test.describe('思维工具（脉络版）', () => {
     await expect(page.locator('.tools-group')).toHaveCount(9);
     await expect(page.locator('.tools-group-head')).toHaveCount(9);
     await expect(page.locator('.tools-card-atlas')).toHaveCount(9);
-    const growthCard = page.locator('.tools-card').filter({ has: page.locator('.tools-card-name', { hasText: '成长战略' }) });
+    const growthCard = page
+      .locator('.tools-card')
+      .filter({ has: page.locator('.tools-card-name', { hasText: '成长战略' }) });
     await expect(growthCard.locator('.tools-card-atlas')).toHaveAttribute('href', '#/learn/deep/growth');
     await expect(page.locator('.tools-row[href="#/learn/038"]')).toHaveCount(0);
     await expect(page.locator('.tools-panel')).toHaveCount(0);
@@ -128,7 +133,9 @@ test.describe('思维工具（脉络版）', () => {
     await waitReady(page);
     await goHash(page, '#/learn');
     await expect(page.locator('.tools-overview')).toBeVisible();
-    const growthHead = page.locator('.tools-group-head').filter({ has: page.locator('.tools-card-name', { hasText: '成长战略' }) });
+    const growthHead = page
+      .locator('.tools-group-head')
+      .filter({ has: page.locator('.tools-card-name', { hasText: '成长战略' }) });
     await page.locator('.tools-grid').evaluate((el) => el.scrollIntoView({ block: 'start' }));
     await growthHead.click();
     await expect(growthHead).toHaveAttribute('aria-expanded', 'true');
@@ -164,7 +171,8 @@ test.describe('思维工具（脉络版）', () => {
     expect(mid.panelTop - mid.cardBottom).toBeLessThan(40);
     expect(
       await page.evaluate(
-        () => [...document.querySelectorAll('.tools-row-name')].filter((el) => el.scrollWidth > el.clientWidth + 1).length,
+        () =>
+          [...document.querySelectorAll('.tools-row-name')].filter((el) => el.scrollWidth > el.clientWidth + 1).length,
       ),
     ).toBe(0);
 
@@ -223,7 +231,10 @@ test.describe('思维工具（脉络版）', () => {
     await waitReady(page);
     await goHash(page, '#/learn');
     await expect(page.locator('.tools-overview')).toBeVisible();
-    await page.locator('.tools-group-head').filter({ has: page.locator('.tools-card-name', { hasText: '成长战略' }) }).click();
+    await page
+      .locator('.tools-group-head')
+      .filter({ has: page.locator('.tools-card-name', { hasText: '成长战略' }) })
+      .click();
     const row = page.locator('.tools-row[href="#/learn/017"]');
     await row.scrollIntoViewIfNeeded();
     await page.waitForTimeout(250);
@@ -450,7 +461,10 @@ test.describe('思维工具（脉络版）', () => {
     await expect(page.locator('.tools-overview')).toBeVisible();
 
     // 首页：成长战略展开层链预览（4 层）+ 看脉络直达
-    await page.locator('.tools-group-head').filter({ has: page.locator('.tools-card-name', { hasText: '成长战略' }) }).click();
+    await page
+      .locator('.tools-group-head')
+      .filter({ has: page.locator('.tools-card-name', { hasText: '成长战略' }) })
+      .click();
     const deepToggle = page.locator('.tools-subcat-toggle-btn').filter({ hasText: '板块脉络' });
     await expect(deepToggle).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('.sa-preview-row')).toHaveCount(0);
@@ -503,8 +517,12 @@ test.describe('思维工具（脉络版）', () => {
     await expect(page.locator('.sa-wire-row')).toHaveCount(6);
     await expect(page.locator('.sa-relation-item')).toHaveCount(4);
     await expect(page.locator('.sa-wire-block').filter({ hasText: COPY.sectionAtlasWiringGroundsTitle })).toBeVisible();
-    await expect(page.locator('.sa-wire-block').filter({ hasText: COPY.sectionAtlasWiringRelationsTitle })).toBeVisible();
-    await expect(page.locator('.sa-wire-block').filter({ hasText: COPY.sectionAtlasWiringBookendsTitle })).toBeVisible();
+    await expect(
+      page.locator('.sa-wire-block').filter({ hasText: COPY.sectionAtlasWiringRelationsTitle }),
+    ).toBeVisible();
+    await expect(
+      page.locator('.sa-wire-block').filter({ hasText: COPY.sectionAtlasWiringBookendsTitle }),
+    ).toBeVisible();
     await page.locator('.sa-wire-row .sa-wire-target').filter({ hasText: '006' }).click();
     await expect(page).toHaveURL(/#\/learn\/deep\/worldview\/006$/);
     await goHash(page, '#/learn/deep/growth');
@@ -657,7 +675,10 @@ test.describe('思维工具（脉络版）', () => {
     await page.waitForTimeout(200);
     expect((await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`)).toEqual([]);
     await page.locator('.tools-search-input').fill('');
-    await page.locator('.tools-group-head').filter({ has: page.locator('.tools-card-name', { hasText: '基本世界观' }) }).click();
+    await page
+      .locator('.tools-group-head')
+      .filter({ has: page.locator('.tools-card-name', { hasText: '基本世界观' }) })
+      .click();
     await expect(page.locator('.tools-panel')).toBeVisible();
     await page.waitForTimeout(200);
     expect((await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`)).toEqual([]);
@@ -667,10 +688,19 @@ test.describe('思维工具（脉络版）', () => {
     await page.waitForTimeout(400);
     expect((await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 
-    for (const hash of ['#/learn/atlas', '#/learn/atlas/preface', '#/learn/atlas/epilogue', '#/learn/deep/worldview/006', '#/learn/deep/growth/009']) {
+    for (const hash of [
+      '#/learn/atlas',
+      '#/learn/atlas/preface',
+      '#/learn/atlas/epilogue',
+      '#/learn/deep/worldview/006',
+      '#/learn/deep/growth/009',
+    ]) {
       await goHash(page, hash);
       await page.waitForTimeout(300);
-      expect((await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`), hash).toEqual([]);
+      expect(
+        (await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`),
+        hash,
+      ).toEqual([]);
     }
 
     await page.evaluate(() => localStorage.setItem('note.theme', 'dark'));
@@ -679,10 +709,19 @@ test.describe('思维工具（脉络版）', () => {
     await expect(page.locator('.tools-overview')).toBeVisible();
     await page.waitForTimeout(300);
     expect((await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`)).toEqual([]);
-    for (const hash of ['#/learn/atlas', '#/learn/atlas/preface', '#/learn/deep/growth/009', '#/learn/deep/society/064', '#/learn/deep/meta/097']) {
+    for (const hash of [
+      '#/learn/atlas',
+      '#/learn/atlas/preface',
+      '#/learn/deep/growth/009',
+      '#/learn/deep/society/064',
+      '#/learn/deep/meta/097',
+    ]) {
       await goHash(page, hash);
       await page.waitForTimeout(300);
-      expect((await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`), hash).toEqual([]);
+      expect(
+        (await seriousViolations(page)).map((v) => `${v.id}: ${v.help}`),
+        hash,
+      ).toEqual([]);
     }
     expect(errors).toEqual([]);
   });

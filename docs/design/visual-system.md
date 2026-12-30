@@ -365,6 +365,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `styles/base.css` | `@layer base`：reset、`html/body` 纸面与光晕、滚动条、选区、焦点 | 全局基础样式 |
 | `styles/foundation.css` | 字体与标题、统一页面头部、表面与分隔、按钮、表单控件 | 通用组件类 |
 | `styles/sidebar.css` | 侧栏、12 周热力、标签树、顶栏面包屑、主题分组、计数/更多同位互换 | 侧栏与导航 |
+| `styles/nav-groups.css` | 侧栏一级导航四组（M174-02 / ADR-0065）：分组标题（可折叠）、当前组金点、组体入场与触控高度 | 侧栏分组导航 |
 | `styles/composer.css` | 输入台、空态、标签页输入台顶部、共用主行动键（记下 / 保存） | `Composer` / `RichComposerField` / `RichSubmitButton` |
 | `styles/rich.css` | 轻标记富文本排版（`strong`/`u`/`s`/列表）、`@memo` 胶囊、格式工具条、`#`/`@` 补全弹层 | `components/rich/*`（ADR-0018） |
 | `styles/conflicts.css` | 冲突副本处理台；不进 `styles.css`，由 `ConflictView` 打开时以 `?inline` 注入、离开即移除（不占首屏 CSS 预算） | `ConflictView` |

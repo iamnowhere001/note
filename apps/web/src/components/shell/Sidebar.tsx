@@ -1,5 +1,15 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
-import { COPY, conflictGroupLabel, tagCountLabel, tagSearchCount } from '../../design/copy.ts';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from 'react';
+import { COPY, conflictGroupLabel, tagCountLabel } from '../../design/copy.ts';
 import type { TagMenuAction, TopicMutationResult } from '../../types.ts';
 import type { SavedSearch, TopicWithCount } from '../../domain/search/savedSearches.ts';
 import type { TagNode } from '../../domain/notes/view.ts';
@@ -10,6 +20,7 @@ import type { HeatCell } from '../../domain/notes/heat.ts';
 import { pinnedTagList } from '../../domain/notes/view.ts';
 import { CategoryNav } from './CategoryNav.tsx';
 import { SideNav } from './SideNav.tsx';
+import { SidebarTagSearch } from './SidebarTagSearch.tsx';
 import { TagAllBar } from '../tags/TagAllBar.tsx';
 import { TagPinned } from '../tags/TagPinned.tsx';
 import { TagTree } from '../tags/TagTree.tsx';
@@ -18,7 +29,7 @@ import { TagTree } from '../tags/TagTree.tsx';
 const TagSortDialog = lazy(() => import('../tags/TagSortDialog.tsx').then((m) => ({ default: m.TagSortDialog })));
 import type { TopicMenuAction } from './TopicMenu.tsx';
 import { TopicRenameDialog } from './TopicRenameDialog.tsx';
-import { IconChevron, IconClose, IconCopy, IconList, IconSearch, IconSliders, IconSync } from '../icons/Icon.tsx';
+import { IconChevron, IconClose, IconCopy, IconList, IconSliders, IconSync } from '../icons/Icon.tsx';
 import type { NavKey } from '../../app/router.ts';
 import { MiniHeatmap, Stat } from './SidebarHeat.tsx';
 import { SidebarTopics } from './SidebarTopics.tsx';
@@ -63,7 +74,6 @@ interface Props {
   onTopicDelete: (id: string) => void;
 }
 
-
 export function Sidebar({
   nav,
   activeTag,
@@ -101,7 +111,9 @@ export function Sidebar({
   const [allOpen, setAllOpen] = useState(() => loadAllGroupOpen());
   const searchRef = useRef<HTMLInputElement>(null);
   // 窄屏抽屉关闭时移出焦点顺序（桌面端侧栏常驻，不能 inert）
-  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
+  const [narrow, setNarrow] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches,
+  );
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 767px)');
     const onChange = () => setNarrow(mq.matches);
@@ -155,10 +167,7 @@ export function Sidebar({
     },
     [onNavigate, onClose, closeSearch],
   );
-  const onSelectTag = useCallback(
-    (key: string) => go(`#/tags/${encodeURIComponent(key)}`),
-    [go],
-  );
+  const onSelectTag = useCallback((key: string) => go(`#/tags/${encodeURIComponent(key)}`), [go]);
   const onSearchKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -180,7 +189,9 @@ export function Sidebar({
   };
   return (
     <>
-      {open && <div className="scrim-in fixed inset-0 z-30 bg-[var(--scrim)] md:hidden" onClick={onClose} aria-hidden="true" />}
+      {open && (
+        <div className="scrim-in fixed inset-0 z-30 bg-[var(--scrim)] md:hidden" onClick={onClose} aria-hidden="true" />
+      )}
       <aside
         className={`sidebar fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col overflow-hidden px-4 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] md:sticky md:top-0 md:z-auto md:h-screen md:translate-x-0 md:self-start ${
           open ? 'translate-x-0 shadow-[var(--shadow-overlay)]' : '-translate-x-full md:translate-x-0'
@@ -189,179 +200,173 @@ export function Sidebar({
         inert={inert || (narrow && !open) || undefined}
       >
         <div className="side-scroll flex min-h-0 flex-1 flex-col">
-        <div className="flex items-center gap-2 px-1.5">
-          <button type="button" onClick={() => go('#/')} className="brand-word shrink-0" aria-label={COPY.appName}>
-            {COPY.appName}
-            <span className="brand-dot">.</span>
-          </button>
-          <div className="ml-auto flex shrink-0 items-center gap-0.5">
-            {updateEntry}
-            <SyncStatusButton statusText={statusText} statusError={statusError} syncing={syncing} onOpenSyncSettings={() => go('#/settings/sync')} />
-            <span className="side-tip-host">
+          <div className="flex items-center gap-2 px-1.5">
+            <button type="button" onClick={() => go('#/')} className="brand-word shrink-0" aria-label={COPY.appName}>
+              {COPY.appName}
+              <span className="brand-dot">.</span>
+            </button>
+            <div className="ml-auto flex shrink-0 items-center gap-0.5">
+              {updateEntry}
+              <SyncStatusButton
+                statusText={statusText}
+                statusError={statusError}
+                syncing={syncing}
+                onOpenSyncSettings={() => go('#/settings/sync')}
+              />
+              <span className="side-tip-host">
+                <button
+                  type="button"
+                  onClick={onSync}
+                  disabled={syncDisabled}
+                  aria-label={COPY.syncNow}
+                  className="icon-btn sidebar-icon disabled:cursor-default disabled:opacity-45"
+                >
+                  <IconSync className={syncing ? 'animate-spin motion-reduce:animate-none' : undefined} />
+                </button>
+                <span className="side-tip" aria-hidden="true">
+                  {syncHint}
+                </span>
+              </span>
               <button
                 type="button"
-                onClick={onSync}
-                disabled={syncDisabled}
-                aria-label={COPY.syncNow}
-                className="icon-btn sidebar-icon disabled:cursor-default disabled:opacity-45"
+                onClick={() => go('#/settings')}
+                aria-label={COPY.navSettings}
+                data-settings-trigger
+                data-view-prefetch="settings"
+                aria-current={nav === 'settings' ? 'page' : undefined}
+                className={`icon-btn sidebar-icon side-tip-host ${nav === 'settings' ? 'is-active' : ''}`}
               >
-                <IconSync className={syncing ? 'animate-spin motion-reduce:animate-none' : undefined} />
+                <IconSliders />
+                <span className="side-tip" aria-hidden="true">
+                  {COPY.navSettings}
+                </span>
               </button>
-              <span className="side-tip" aria-hidden="true">{syncHint}</span>
-            </span>
-            <button
-              type="button"
-              onClick={() => go('#/settings')}
-              aria-label={COPY.navSettings}
-              data-settings-trigger
-              data-view-prefetch="settings"
-              aria-current={nav === 'settings' ? 'page' : undefined}
-              className={`icon-btn sidebar-icon side-tip-host ${nav === 'settings' ? 'is-active' : ''}`}
-            >
-              <IconSliders />
-              <span className="side-tip" aria-hidden="true">{COPY.navSettings}</span>
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={COPY.close}
-              title={COPY.close}
-              className="icon-btn sidebar-icon md:hidden"
-            >
-              <IconClose size={16} />
-            </button>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={COPY.close}
+                title={COPY.close}
+                className="icon-btn sidebar-icon md:hidden"
+              >
+                <IconClose size={16} />
+              </button>
+            </div>
           </div>
-        </div>
 
-        <div className="side-rule" aria-hidden="true" />
+          <div className="side-rule" aria-hidden="true" />
 
-        <button type="button" onClick={() => go('#/stats')} data-view-prefetch="stats" title={COPY.navStats} className="side-stats -mx-1.5 mt-2">
-          <Stat value={String(stats.total)} label={COPY.statCards} />
-          <Stat value={String(tagTotal)} label={COPY.tagsTitle} title={tagCountLabel(tagTotal)} />
-          <Stat value={String(stats.days)} label={COPY.statDays} />
-          <span className="sr-only">{COPY.navStats}</span>
-        </button>
-
-        <div className="mt-3 px-1.5">
-          <MiniHeatmap
-            cells={heat}
-            activeDate={activeDate}
-            onSelect={(date) => {
-              onSelectDate(date === activeDate ? null : date);
-              onClose();
-            }}
-          />
-        </div>
-
-        <nav className="mt-6 flex flex-col gap-0.5" aria-label={COPY.navMainLabel}>
           <button
             type="button"
-            onClick={() => {
-              // 整行可点：切换分类子项的展开/收起，同时回到全部笔记
-              setCatOpen((v) => !v);
-              go('#/');
-            }}
-            aria-current={nav === 'all' ? 'page' : undefined}
-            aria-expanded={catOpen}
-            aria-controls="nav-category-list"
-            title={catOpen ? COPY.categoryCollapse : COPY.categoryExpand}
-            className={`nav-item min-w-0 flex-1 ${nav === 'all' ? 'is-active' : ''}`}
+            onClick={() => go('#/stats')}
+            data-view-prefetch="stats"
+            title={COPY.navStats}
+            className="side-stats -mx-1.5 mt-2"
           >
-            <IconList className="nav-icon" />
-            <span className="min-w-0 flex-1 truncate text-left">{COPY.navAll}</span>
-            <IconChevron
-              size={13}
-              className={`nav-icon transition-transform duration-200 ${catOpen ? 'rotate-90' : ''}`}
-            />
+            <Stat value={String(stats.total)} label={COPY.statCards} />
+            <Stat value={String(tagTotal)} label={COPY.tagsTitle} title={tagCountLabel(tagTotal)} />
+            <Stat value={String(stats.days)} label={COPY.statDays} />
+            <span className="sr-only">{COPY.navStats}</span>
           </button>
-          {catOpen && (
-            <>
-              <CategoryNav counts={categoryCounts} activeCategory={activeCategory} onSelect={go} />
-              <div className="side-rule my-2" aria-hidden="true" />
-            </>
-          )}
-          <SideNav nav={nav} onGo={go} />
-        </nav>
 
-        <div className="mt-6 px-1.5">
-          {/* 置顶标签单独一块：没有置顶或正在搜索时不显示 */}
-          {!filter && (
-            <TagPinned
-              nodes={pinnedList}
-              activeTag={activeTag}
-              onSelect={onSelectTag}
-              onTagAction={onTagAction}
+          <div className="mt-3 px-1.5">
+            <MiniHeatmap
+              cells={heat}
+              activeDate={activeDate}
+              onSelect={(date) => {
+                onSelectDate(date === activeDate ? null : date);
+                onClose();
+              }}
             />
-          )}
-          <TagAllBar
-            total={tagTotal}
-            open={allOpen || !!filter}
-            onToggle={toggleAll}
-            searchOpen={searchOpen}
-            onToggleSearch={toggleSearch}
-            onOpenSort={() => setSortOpen(true)}
-            controls={tagListShown ? 'tag-all-list' : undefined}
-          />
-          {searchOpen && tagTree.length > 0 && (
-            <>
-              <div className="tag-search">
-                <IconSearch size={13} className="tag-search-icon" />
-                <input
-                  ref={searchRef}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={onSearchKey}
-                  placeholder={COPY.tagSearchPlaceholder}
-                  aria-label={COPY.tagSearch}
-                  enterKeyHint="search"
-                  className="tag-search-input"
-                />
-                {query && (
-                  <button
-                    type="button"
-                    className="tag-search-clear"
-                    aria-label={COPY.tagSearchClear}
-                    onClick={() => {
-                      setQuery('');
-                      searchRef.current?.focus();
-                    }}
-                  >
-                    <IconClose size={11} />
-                  </button>
-                )}
-              </div>
-              {filter && (
-                <p className="tag-search-meta" role="status">
-                  {filter.count > 0 ? tagSearchCount(filter.count) : COPY.tagSearchEmpty}
-                </p>
-              )}
-            </>
-          )}
-          {tagTree.length === 0 ? (
-            <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--ink-muted-strong)]">
-              {COPY.sideTagsHint}
-            </p>
-          ) : tagListShown ? (
-            <div id="tag-all-list" className="mt-2">
-              <TagTree
-                nodes={filter ? filter.nodes : tagTree}
-                activeTag={activeTag}
-                query={filter ? query : undefined}
-                matched={filter?.matched}
-                onSelect={onSelectTag}
-                onTagAction={onTagAction}
-              />
-            </div>
-          ) : null}
-        </div>
+          </div>
 
-        <SidebarTopics
-          topics={topics}
-          activeTopicId={activeTopicId}
-          nav={nav}
-          onGo={go}
-          onTopicAction={onTopicAction}
-        />
+          <SideNav
+            nav={nav}
+            onGo={go}
+            record={
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    // 整行可点：切换分类子项的展开/收起，同时回到全部笔记
+                    setCatOpen((v) => !v);
+                    go('#/');
+                  }}
+                  aria-current={nav === 'all' ? 'page' : undefined}
+                  aria-expanded={catOpen}
+                  aria-controls="nav-category-list"
+                  title={catOpen ? COPY.categoryCollapse : COPY.categoryExpand}
+                  className={`nav-item min-w-0 flex-1 ${nav === 'all' ? 'is-active' : ''}`}
+                >
+                  <IconList className="nav-icon" />
+                  <span className="min-w-0 flex-1 truncate text-left">{COPY.navAll}</span>
+                  <IconChevron
+                    size={13}
+                    className={`nav-icon transition-transform duration-200 ${catOpen ? 'rotate-90' : ''}`}
+                  />
+                </button>
+                {catOpen && (
+                  <>
+                    <CategoryNav counts={categoryCounts} activeCategory={activeCategory} onSelect={go} />
+                    <div className="side-rule my-2" aria-hidden="true" />
+                  </>
+                )}
+
+                <div className="mt-3 px-1.5">
+                  {/* 置顶标签单独一块：没有置顶或正在搜索时不显示 */}
+                  {!filter && (
+                    <TagPinned
+                      nodes={pinnedList}
+                      activeTag={activeTag}
+                      onSelect={onSelectTag}
+                      onTagAction={onTagAction}
+                    />
+                  )}
+                  <TagAllBar
+                    total={tagTotal}
+                    open={allOpen || !!filter}
+                    onToggle={toggleAll}
+                    searchOpen={searchOpen}
+                    onToggleSearch={toggleSearch}
+                    onOpenSort={() => setSortOpen(true)}
+                    controls={tagListShown ? 'tag-all-list' : undefined}
+                  />
+                  {searchOpen && tagTree.length > 0 && (
+                    <SidebarTagSearch
+                      inputRef={searchRef}
+                      query={query}
+                      matchCount={filter ? filter.count : null}
+                      onChange={setQuery}
+                      onKeyDown={onSearchKey}
+                    />
+                  )}
+                  {tagTree.length === 0 ? (
+                    <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--ink-muted-strong)]">
+                      {COPY.sideTagsHint}
+                    </p>
+                  ) : tagListShown ? (
+                    <div id="tag-all-list" className="mt-2">
+                      <TagTree
+                        nodes={filter ? filter.nodes : tagTree}
+                        activeTag={activeTag}
+                        query={filter ? query : undefined}
+                        matched={filter?.matched}
+                        onSelect={onSelectTag}
+                        onTagAction={onTagAction}
+                      />
+                    </div>
+                  ) : null}
+                </div>
+
+                <SidebarTopics
+                  topics={topics}
+                  activeTopicId={activeTopicId}
+                  nav={nav}
+                  onGo={go}
+                  onTopicAction={onTopicAction}
+                />
+              </>
+            }
+          />
         </div>
 
         {conflictCount > 0 && (
@@ -382,7 +387,11 @@ export function Sidebar({
           </div>
         )}
       </aside>
-      {sortOpen && (<Suspense fallback={null}><TagSortDialog nodes={tagTree} onClose={closeSort} onSave={onSortSave} /></Suspense>)}
+      {sortOpen && (
+        <Suspense fallback={null}>
+          <TagSortDialog nodes={tagTree} onClose={closeSort} onSave={onSortSave} />
+        </Suspense>
+      )}
       {renaming && (
         <TopicRenameDialog
           key={renaming.id}

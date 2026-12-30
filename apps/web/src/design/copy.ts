@@ -3,12 +3,16 @@ import { HARD_LENGTH_LIMIT, MAX_ATTACHMENTS } from '@note/core';
 import { SETTINGS_COPY } from './settingsCopy.ts';
 import { CATEGORY_COPY } from './categoryCopy.ts';
 import { COMPOSER_COPY } from './composerCopy.ts';
-import { VIEWER_COPY } from './viewerCopy.ts'; import { LEARN_COPY } from './learnCopy.ts'; import { WALK_COPY } from './walkCopy.ts';
+import { VIEWER_COPY } from './viewerCopy.ts';
+import { LEARN_COPY } from './learnCopy.ts';
+import { WALK_COPY } from './walkCopy.ts';
 import { MAP_COPY } from './mapCopy.ts';
-import { TRASH_COPY } from './trashCopy.ts'; import { STATS_COPY } from './statsCopy.ts';
+import { TRASH_COPY } from './trashCopy.ts';
+import { STATS_COPY } from './statsCopy.ts';
 import { RELATED_COPY } from './relatedCopy.ts';
 import { HOME_COPY } from './homeCopy.ts';
-import { LLM_COPY } from './llmCopy.ts'; import { SMART_COPY } from './smartCopy.ts';
+import { LLM_COPY } from './llmCopy.ts';
+import { SMART_COPY } from './smartCopy.ts';
 import { ANNOTATION_COPY } from './annotationCopy.ts';
 import { SYNC_COPY, SYNC_SETTINGS_COPY } from './syncCopy.ts';
 import { BOOT_COPY } from './bootCopy.ts';
@@ -17,7 +21,10 @@ import { REVIEW_COPY, WEEKLY_COPY } from './reviewCopy.ts';
 export * from './syncCopy.ts';
 export * from './bootCopy.ts';
 export { fontSizeOption } from './settingsCopy.ts';
-export * from './copyTemplates.ts'; export * from './weeklyCopy.ts'; export * from './statsCopy.ts'; export * from './tagDeleteCopy.ts';
+export * from './copyTemplates.ts';
+export * from './weeklyCopy.ts';
+export * from './statsCopy.ts';
+export * from './tagDeleteCopy.ts';
 export * from './relatedCopy.ts';
 export * from './learnCopy.ts';
 export { categoryLabel } from './categoryCopy.ts';
@@ -73,7 +80,8 @@ export const COPY = {
   conflictHint: '另一台设备也修改过这条笔记。保留了冲突副本，去查看。',
   navConflicts: '冲突副本',
   conflictTitle: '冲突副本',
-  conflictSub: '同一条笔记在两处被修改时会保留一份副本。并排看清差异，选一边保留，或合并成新版本；处理完的副本会移到回收站。',
+  conflictSub:
+    '同一条笔记在两处被修改时会保留一份副本。并排看清差异，选一边保留，或合并成新版本；处理完的副本会移到回收站。',
   conflictEmpty: '没有需要处理的冲突副本。',
   conflictOpen: '去处理',
   conflictChip: '冲突副本',
@@ -124,6 +132,10 @@ export const COPY = {
   revealInExplorer: '在资源管理器中显示',
   more: '更多',
   navAll: '全部笔记',
+  navGroupRecord: '记录',
+  navGroupRecall: '回看',
+  navGroupWrite: '书写',
+  navGroupThink: '思考',
   backTop: '回到顶部',
   navReview: '每日回顾',
   navWeekly: '每周回顾',
@@ -423,9 +435,20 @@ export const COPY = {
   ...SETTINGS_COPY,
   ...CATEGORY_COPY,
   ...COMPOSER_COPY,
-  ...VIEWER_COPY, ...LEARN_COPY, ...WALK_COPY, ...MAP_COPY,
-...TRASH_COPY, ...STATS_COPY, ...RELATED_COPY, ...HOME_COPY, ...LLM_COPY, ...SMART_COPY, ...ANNOTATION_COPY,
-  ...SYNC_COPY, ...SYNC_SETTINGS_COPY, ...BOOT_COPY,
+  ...VIEWER_COPY,
+  ...LEARN_COPY,
+  ...WALK_COPY,
+  ...MAP_COPY,
+  ...TRASH_COPY,
+  ...STATS_COPY,
+  ...RELATED_COPY,
+  ...HOME_COPY,
+  ...LLM_COPY,
+  ...SMART_COPY,
+  ...ANNOTATION_COPY,
+  ...SYNC_COPY,
+  ...SYNC_SETTINGS_COPY,
+  ...BOOT_COPY,
   ...REVIEW_COPY,
   ...WEEKLY_COPY,
   ...TAG_DELETE_COPY,
@@ -495,4 +518,3 @@ export function updateErrorDesc(stage: 'check' | 'download', code: string): stri
 export function updateNotesMore(hidden: number): string {
   return `展开其余 ${hidden} 条`;
 }
-

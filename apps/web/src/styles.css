@@ -6,6 +6,7 @@
 @import './styles/base.css';
 @import './styles/foundation.css';
 @import './styles/sidebar.css';
+@import './styles/nav-groups.css';
 @import './styles/composer.css';
 @import './styles/rich.css';
 @import './styles/cards.css';
