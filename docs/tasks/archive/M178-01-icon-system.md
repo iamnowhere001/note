@@ -1,6 +1,6 @@
 # M178-01 · 图标系统审查与设计优化：一套「纸墨细线」图标
 
-> 何时读我：改 `components/icons/*`、编辑器图标、图标尺寸或图标规范前。上游：[视觉规范](../design/visual-system.md) §5.1、[图标系统](../design/icon-system.md)、[UI 自检清单](../design/ui-checklist.md)。
+> 何时读我：改 `components/icons/*`、编辑器图标、图标尺寸或图标规范前。上游：[视觉规范](../../design/visual-system.md) §5.1、[图标系统](../../design/icon-system.md)、[UI 自检清单](../../design/ui-checklist.md)。
 
 档位：L
 成本自报：轮次 1 / 返工 0 / 模型 强
