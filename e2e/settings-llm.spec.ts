@@ -33,15 +33,18 @@ async function openSmartSettings(page: Page) {
   });
   const dialog = page.getByRole('dialog', { name: '设置' });
   await dialog.locator('.settings-rail').getByRole('button', { name: '智能', exact: true }).click();
-  await expect(dialog.getByRole('heading', { name: 'AI 增强（可选）' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'AI 配置' })).toBeVisible();
   return dialog;
 }
 
-test.describe('设置：AI 增强（可选）入口与基础能力（ADR-0032）', () => {
+test.describe('设置：AI 配置入口与基础能力（ADR-0032 / M182-01）', () => {
   test('默认关闭且缺密钥时不能开启；填好密钥后可开启、测试连接、漫步按需批注并清除缓存', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
-    await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧笔记时才发现很多想法早就写过。');
+    await sendNote(
+      page,
+      '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧笔记时才发现很多想法早就写过。',
+    );
     await sendNote(page, '#读书 重读《卡片笔记写作法》：旧笔记愿意回头看才算数，记下来只是开始。');
 
     const bodies = await mockChatEndpoint(page, (body) => {
@@ -62,7 +65,10 @@ test.describe('设置：AI 增强（可选）入口与基础能力（ADR-0032）
     await expect(pane.locator('input[aria-label="API 地址"]')).toHaveValue('https://api.deepseek.com');
     await expect(pane.locator('input[aria-label="模型"]')).toHaveValue('deepseek-flash');
     await expect(pane.locator('.llm-endpoint')).toContainText('https://api.deepseek.com/chat/completions');
-    await expect(pane.getByRole('button', { name: 'deepseek-flash', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(pane.getByRole('button', { name: 'deepseek-flash', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     // 未开启时任何外部请求都不会发出
     expect(bodies).toEqual([]);
 
@@ -120,8 +126,8 @@ test.describe('设置：AI 增强（可选）入口与基础能力（ADR-0032）
     expect(bodies[1]).toContain('卡片笔记写作法');
     expect(bodies[1]).toContain('只做一件事：提问');
     expect(bodies[1]).not.toContain('这是第二行解释');
-    const cacheCount = await page.evaluate(() =>
-      Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v3.')).length,
+    const cacheCount = await page.evaluate(
+      () => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v3.')).length,
     );
     expect(cacheCount).toBe(1);
 
@@ -135,6 +141,67 @@ test.describe('设置：AI 增强（可选）入口与基础能力（ADR-0032）
       await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('note.annot.v3.')).length),
     ).toBe(0);
     expect(await page.evaluate(() => localStorage.getItem('note.llm.apiKey'))).toBe('test-key');
+    expect(errors).toEqual([]);
+  });
+
+  test('AI 配置：可保存多个模型并切换，各自地址与密钥互不覆盖；刷新保留，删除当前配置回落到其余模型', async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    const dialog = await openSmartSettings(page);
+    const pane = dialog.locator('#settings-pane');
+
+    // 默认只有一个预填 DeepSeek 的配置；只有一个模型时不提供删除
+    await expect(pane.locator('.llm-profile')).toHaveCount(1);
+    await expect(pane.getByRole('button', { name: 'DeepSeek · deepseek-flash' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(pane.getByRole('button', { name: '删除当前配置' })).toHaveCount(0);
+    await pane.locator('input[aria-label="API Key"]').fill('deepseek-key');
+
+    // 添加第二个模型：默认预填 DeepSeek，切换服务商到智谱并填自己的密钥
+    await pane.getByRole('button', { name: '添加模型' }).click();
+    await expect(pane.locator('.llm-profile')).toHaveCount(2);
+    await pane.getByRole('combobox', { name: '服务商' }).selectOption('zhipu');
+    await pane.locator('input[aria-label="模型"]').fill('glm-5.4');
+    await pane.locator('input[aria-label="API Key"]').fill('zhipu-key');
+    await expect(pane.getByRole('button', { name: '智谱 GLM · glm-5.4' })).toHaveAttribute('aria-pressed', 'true');
+
+    // 切回第一个模型：地址、模型与密钥仍是它自己的
+    await pane.getByRole('button', { name: 'DeepSeek · deepseek-flash' }).click();
+    await expect(pane.locator('input[aria-label="模型"]')).toHaveValue('deepseek-flash');
+    await expect(pane.locator('input[aria-label="API 地址"]')).toHaveValue('https://api.deepseek.com');
+    await expect(pane.locator('input[aria-label="API Key"]')).toHaveValue('deepseek-key');
+
+    // 刷新后两个模型都还在，当前仍是 DeepSeek
+    await page.reload();
+    await waitReady(page);
+    const dialog2 = await openSmartSettings(page);
+    const pane2 = dialog2.locator('#settings-pane');
+    await expect(pane2.locator('.llm-profile')).toHaveCount(2);
+    await expect(pane2.getByRole('button', { name: 'DeepSeek · deepseek-flash' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    // 切到智谱：当前配置镜像到旧键，供所有 AI 功能读取
+    await pane2.getByRole('button', { name: '智谱 GLM · glm-5.4' }).click();
+    await expect(pane2.locator('input[aria-label="API Key"]')).toHaveValue('zhipu-key');
+    expect(await page.evaluate(() => localStorage.getItem('note.llm.provider'))).toBe('zhipu');
+    expect(await page.evaluate(() => localStorage.getItem('note.llm.apiKey'))).toBe('zhipu-key');
+
+    // 删除当前配置需行内确认；确认后回落到 DeepSeek
+    await pane2.getByRole('button', { name: '删除当前配置' }).click();
+    await expect(pane2.locator('.settings-revoke-text')).toHaveText(
+      '删除「智谱 GLM · glm-5.4」？已填的 API Key 也会一起清除。',
+    );
+    await pane2.getByRole('button', { name: '删除', exact: true }).click();
+    await expect(pane2.locator('.llm-profile')).toHaveCount(1);
+    await expect(pane2.locator('input[aria-label="API Key"]')).toHaveValue('deepseek-key');
+    expect(await page.evaluate(() => localStorage.getItem('note.llm.provider'))).toBe('deepseek');
+    await expect(pane2.getByRole('button', { name: '删除当前配置' })).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

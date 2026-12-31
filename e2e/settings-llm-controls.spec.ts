@@ -58,7 +58,7 @@ async function openSmartSettings(page: Page) {
   });
   const dialog = page.getByRole('dialog', { name: '设置' });
   await dialog.locator('.settings-rail').getByRole('button', { name: '智能', exact: true }).click();
-  await expect(dialog.getByRole('heading', { name: 'AI 增强（可选）' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'AI 配置' })).toBeVisible();
   return dialog;
 }
 
@@ -115,14 +115,20 @@ test.describe('设置 › 智能 · 功能开关、配置摘要与缓存用量�
 
     const axe = await new AxeBuilder({ page }).include('.llm-summary').include('.llm-summary-edit').analyze();
     const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-    expect(serious, JSON.stringify(serious.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) })))).toEqual([]);
+    expect(serious, JSON.stringify(serious.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) })))).toEqual(
+      [],
+    );
     expect(errors).toEqual([]);
   });
 
   test('AI 功能开关：关闭某项隐藏正式入口、缓存保留并标已关闭，重开恢复已有缓存；刷新仍生效', async ({ page }) => {
     const errors = trackErrors(page);
     await seedLlm(page, 'test-key');
-    const bodies = await mockChatEndpoint(page, '这条笔记里最想回头补上哪一步？', { prompt_tokens: 40, completion_tokens: 10, total_tokens: 50 });
+    const bodies = await mockChatEndpoint(page, '这条笔记里最想回头补上哪一步？', {
+      prompt_tokens: 40,
+      completion_tokens: 10,
+      total_tokens: 50,
+    });
     await waitReady(page);
     await sendNote(page, '#读书 开关门控：今天整理旧笔记，发现自己总是先收藏再读，很少回头整理。');
     const card = page.locator('.memo-item').first();
@@ -158,7 +164,9 @@ test.describe('设置 › 智能 · 功能开关、配置摘要与缓存用量�
     // 关闭：开关落本机；缓存保留并在缓存区标「已关闭」
     await taskSwitch.click();
     await expect(taskSwitch).toHaveAttribute('aria-checked', 'false');
-    expect(await page.evaluate(() => localStorage.getItem('note.llm.taskFlags'))).toContain('"annotation.single":false');
+    expect(await page.evaluate(() => localStorage.getItem('note.llm.taskFlags'))).toContain(
+      '"annotation.single":false',
+    );
     const cacheGroup = pane.locator('.settings-group').filter({ hasText: 'AI 缓存与用量' });
     const chip = cacheGroup.locator('.llm-cache-chip').filter({ hasText: 'AI 批注' });
     await expect(chip).toContainText('1');
@@ -198,7 +206,9 @@ test.describe('设置 › 智能 · 功能开关、配置摘要与缓存用量�
     expect(errors).toEqual([]);
   });
 
-  test('缓存与用量：按类型统计与清除、全部清除不碰其他键；调试运行记入用量账本，刷新仍在，重置后清空', async ({ page }) => {
+  test('缓存与用量：按类型统计与清除、全部清除不碰其他键；调试运行记入用量账本，刷新仍在，重置后清空', async ({
+    page,
+  }) => {
     const errors = trackErrors(page);
     await seedLlm(page);
     await mockChatEndpoint(page, '愿意回头看才算数，你最近在反复打磨哪一条？');
@@ -263,7 +273,9 @@ test.describe('设置 › 智能 · 功能开关、配置摘要与缓存用量�
       .include('.llm-feature-row')
       .analyze();
     const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-    expect(serious, JSON.stringify(serious.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) })))).toEqual([]);
+    expect(serious, JSON.stringify(serious.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) })))).toEqual(
+      [],
+    );
     expect(errors).toEqual([]);
   });
 });

@@ -20,8 +20,11 @@ import {
   type LlmConfigField,
 } from '../../domain/ai/llmConfig.ts';
 import {
+  addLlmProfile,
   readLlmPrefs,
   readLlmTestStatus,
+  removeLlmProfile,
+  selectLlmProfile,
   subscribeLlmPrefs,
   writeLlmConfig,
   writeLlmEnabled,
@@ -30,6 +33,7 @@ import {
   type LlmTestStatus,
 } from '../../domain/prefs/llmPrefs.ts';
 import { IconCheck, IconEye, IconEyeOff, IconLink, IconSparkles, IconSync } from '../icons/Icon.tsx';
+import { LlmProfiles } from './LlmProfiles.tsx';
 import { SelectField, SettingsGroup, Switch } from './SettingsPrimitives.tsx';
 
 interface Feedback {
@@ -52,7 +56,7 @@ export function SettingsLlm() {
 
   useEffect(() => subscribeLlmPrefs(() => setPrefs(readLlmPrefs())), []);
 
-  const { enabled, config } = prefs;
+  const { enabled, config, profiles, activeProfileId } = prefs;
   const preset = llmProviderPreset(config.provider);
   const validation = validateLlmConfig(config);
   const stateText = enabled ? (validation.ok ? COPY.llmStateOn : COPY.llmStatePending) : COPY.llmStateOff;
@@ -63,7 +67,9 @@ export function SettingsLlm() {
   const isMissing = (field: LlmConfigField) => !validation.ok && validation.issues.includes(field);
   const missingLabels = (['baseUrl', 'model', 'apiKey'] as const)
     .filter(isMissing)
-    .map((field) => (field === 'baseUrl' ? COPY.llmBaseUrlLabel : field === 'model' ? COPY.llmModelLabel : COPY.llmKeyLabel));
+    .map((field) =>
+      field === 'baseUrl' ? COPY.llmBaseUrlLabel : field === 'model' ? COPY.llmModelLabel : COPY.llmKeyLabel,
+    );
 
   const update = (patch: Partial<LlmConfig>) => {
     setTouched((prev) => {
@@ -86,6 +92,30 @@ export function SettingsLlm() {
     setTestStatus(null);
     setTouched(new Set());
     setFeedback(hadKey ? { kind: 'note', text: COPY.llmProviderSwitched } : null);
+  };
+
+  const resetTransient = () => {
+    setTouched(new Set());
+    setFeedback(null);
+    setTestStatus(null);
+  };
+
+  const onSelectProfile = (id: string) => {
+    if (id === activeProfileId || !selectLlmProfile(id)) return;
+    setEditing(false);
+    resetTransient();
+  };
+
+  const onAddProfile = () => {
+    if (!addLlmProfile()) return;
+    setEditing(true);
+    resetTransient();
+  };
+
+  const onRemoveProfile = () => {
+    if (!removeLlmProfile(activeProfileId)) return;
+    setEditing(false);
+    resetTransient();
   };
 
   const onToggle = (next: boolean) => {
@@ -125,10 +155,7 @@ export function SettingsLlm() {
   };
 
   return (
-    <SettingsGroup
-      label={COPY.llmGroup}
-      footnote={COPY.llmPrivacyNote}
-    >
+    <SettingsGroup label={COPY.llmGroup} footnote={COPY.llmPrivacyNote}>
       <div className={`llm-card${stateOn ? ' is-on' : ''}`}>
         <div className="llm-head">
           <div className="llm-head-main">
@@ -144,8 +171,21 @@ export function SettingsLlm() {
               {!validation.ok ? <p className="llm-enable-hint">{llmMissingHint(missingLabels)}</p> : null}
             </div>
           </div>
-          <Switch checked={enabled} label={COPY.llmSwitchLabel} disabled={!enabled && !validation.ok} onChange={onToggle} />
+          <Switch
+            checked={enabled}
+            label={COPY.llmSwitchLabel}
+            disabled={!enabled && !validation.ok}
+            onChange={onToggle}
+          />
         </div>
+
+        <LlmProfiles
+          profiles={profiles}
+          activeProfileId={activeProfileId}
+          onSelect={onSelectProfile}
+          onAdd={onAddProfile}
+          onRemove={onRemoveProfile}
+        />
 
         {showSummary ? (
           <div className="llm-summary" aria-label={LLM_CONTROL_COPY.summaryLabel}>
@@ -170,180 +210,180 @@ export function SettingsLlm() {
         ) : (
           <>
             <div className="llm-form">
-          <div className="llm-grid-2">
-            <div className="llm-field">
-              <span className="llm-label">{COPY.llmProviderLabel}</span>
-              <SelectField value={config.provider} onChange={onProvider} ariaLabel={COPY.llmProviderLabel}>
-                {LLM_PROVIDER_PRESETS.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.label}
-                  </option>
-                ))}
-              </SelectField>
-            </div>
-
-            <div className="llm-field">
-              <div className="llm-label-row">
-                <label className="llm-label" htmlFor="llm-model">
-                  {COPY.llmModelLabel}
-                </label>
-                {isMissing('model') ? <span className="llm-missing-pill">{COPY.llmMissingBadge}</span> : null}
-              </div>
-              <input
-                id="llm-model"
-                type="text"
-                className="field llm-input"
-                aria-label={COPY.llmModelLabel}
-                aria-invalid={showIssue('model') || undefined}
-                aria-describedby={showIssue('model') ? 'llm-model-error' : undefined}
-                placeholder={COPY.llmModelPlaceholder}
-                value={config.model}
-                onChange={(e) => update({ model: e.target.value })}
-                onKeyDown={onFieldKeyDown}
-                spellCheck={false}
-                autoComplete="off"
-              />
-              {preset.models.length > 0 ? (
-                <div className="llm-model-quick" role="group" aria-label={COPY.llmModelQuickLabel}>
-                  <span className="llm-quick-label">{COPY.llmModelQuickLabel}</span>
-                  {preset.models.map((name) => (
-                    <button
-                      key={name}
-                      type="button"
-                      className="llm-model-chip"
-                      aria-pressed={config.model === name}
-                      onClick={() => update({ model: name })}
-                    >
-                      {name}
-                    </button>
-                  ))}
+              <div className="llm-grid-2">
+                <div className="llm-field">
+                  <span className="llm-label">{COPY.llmProviderLabel}</span>
+                  <SelectField value={config.provider} onChange={onProvider} ariaLabel={COPY.llmProviderLabel}>
+                    {LLM_PROVIDER_PRESETS.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </SelectField>
                 </div>
-              ) : null}
-              {showIssue('model') ? (
-                <p className="llm-field-error" id="llm-model-error">
-                  {llmIssueText('model')}
-                </p>
-              ) : null}
-            </div>
-          </div>
 
-          <div className="llm-field">
-            <div className="llm-label-row">
-              <label className="llm-label" htmlFor="llm-base-url">
-                {COPY.llmBaseUrlLabel}
-              </label>
-              {isMissing('baseUrl') ? <span className="llm-missing-pill">{COPY.llmMissingBadge}</span> : null}
-            </div>
-            <input
-              id="llm-base-url"
-              type="url"
-              className="field llm-input"
-              aria-label={COPY.llmBaseUrlLabel}
-              aria-invalid={showIssue('baseUrl') || undefined}
-              aria-describedby={showIssue('baseUrl') ? 'llm-base-url-error' : undefined}
-              placeholder={COPY.llmBaseUrlPlaceholder}
-              value={config.baseUrl}
-              onChange={(e) => update({ baseUrl: e.target.value })}
-              onKeyDown={onFieldKeyDown}
-              spellCheck={false}
-              autoComplete="off"
-              inputMode="url"
-            />
-            {showIssue('baseUrl') ? (
-              <p className="llm-field-error" id="llm-base-url-error">
-                {llmIssueText('baseUrl')}
-              </p>
-            ) : endpoint ? (
-              <p className="llm-endpoint">
-                {COPY.llmEndpointPrefix}
-                <span className="llm-endpoint-url">{endpoint}</span>
-              </p>
-            ) : (
-              <p className="llm-hint">{COPY.llmBaseUrlDesc}</p>
-            )}
-          </div>
-
-          <div className="llm-field">
-            <div className="llm-label-row">
-              <label className="llm-label" htmlFor="llm-api-key">
-                {COPY.llmKeyLabel}
-              </label>
-              {isMissing('apiKey') ? <span className="llm-missing-pill">{COPY.llmMissingBadge}</span> : null}
-              {preset.keyUrl ? (
-                <a className="llm-key-link" href={preset.keyUrl} target="_blank" rel="noopener noreferrer">
-                  {COPY.llmGetKey}
-                  <IconLink size={12} />
-                </a>
-              ) : null}
-            </div>
-            <div className="settings-pw-wrap">
-              <input
-                id="llm-api-key"
-                type={showKey ? 'text' : 'password'}
-                className="field"
-                aria-label={COPY.llmKeyLabel}
-                aria-invalid={showIssue('apiKey') || undefined}
-                aria-describedby={showIssue('apiKey') ? 'llm-key-error' : undefined}
-                placeholder={COPY.llmKeyPlaceholder}
-                value={config.apiKey}
-                onChange={(e) => update({ apiKey: e.target.value })}
-                onKeyDown={onFieldKeyDown}
-                spellCheck={false}
-                autoComplete="off"
-              />
-              <button
-                type="button"
-                className="settings-pw-toggle"
-                aria-label={showKey ? COPY.llmHideKey : COPY.llmShowKey}
-                title={showKey ? COPY.llmHideKey : COPY.llmShowKey}
-                aria-pressed={showKey}
-                onClick={() => setShowKey((value) => !value)}
-              >
-                {showKey ? <IconEyeOff size={16} /> : <IconEye size={16} />}
-              </button>
-            </div>
-            {showIssue('apiKey') ? (
-              <p className="llm-field-error" id="llm-key-error">
-                {llmIssueText('apiKey')}
-              </p>
-            ) : (
-              <p className="llm-hint">{COPY.llmKeyDesc}</p>
-            )}
-          </div>
-        </div>
-
-        <div className="llm-foot">
-          <div className="llm-foot-top">
-            <button
-              type="button"
-              className="btn btn-line btn-sm"
-              disabled={!validation.ok || testing}
-              onClick={() => void onTest()}
-            >
-              {testing ? <IconSync size={14} className="sync-spin" /> : null}
-              {testing ? COPY.llmTesting : COPY.llmTest}
-            </button>
-            <div className="llm-feedback-slot">
-              {feedback ? (
-                <p className={`llm-feedback is-${feedback.kind}`} role="status" aria-live="polite">
-                  {feedback.kind === 'ok' ? <IconCheck size={12} /> : null}
-                  <span>{feedback.text}</span>
-                  {feedback.kind === 'ok' && !enabled && validation.ok ? (
-                    <button type="button" className="llm-inline-enable" onClick={() => onToggle(true)}>
-                      {COPY.llmEnableNow}
-                    </button>
+                <div className="llm-field">
+                  <div className="llm-label-row">
+                    <label className="llm-label" htmlFor="llm-model">
+                      {COPY.llmModelLabel}
+                    </label>
+                    {isMissing('model') ? <span className="llm-missing-pill">{COPY.llmMissingBadge}</span> : null}
+                  </div>
+                  <input
+                    id="llm-model"
+                    type="text"
+                    className="field llm-input"
+                    aria-label={COPY.llmModelLabel}
+                    aria-invalid={showIssue('model') || undefined}
+                    aria-describedby={showIssue('model') ? 'llm-model-error' : undefined}
+                    placeholder={COPY.llmModelPlaceholder}
+                    value={config.model}
+                    onChange={(e) => update({ model: e.target.value })}
+                    onKeyDown={onFieldKeyDown}
+                    spellCheck={false}
+                    autoComplete="off"
+                  />
+                  {preset.models.length > 0 ? (
+                    <div className="llm-model-quick" role="group" aria-label={COPY.llmModelQuickLabel}>
+                      <span className="llm-quick-label">{COPY.llmModelQuickLabel}</span>
+                      {preset.models.map((name) => (
+                        <button
+                          key={name}
+                          type="button"
+                          className="llm-model-chip"
+                          aria-pressed={config.model === name}
+                          onClick={() => update({ model: name })}
+                        >
+                          {name}
+                        </button>
+                      ))}
+                    </div>
                   ) : null}
-                </p>
-              ) : null}
+                  {showIssue('model') ? (
+                    <p className="llm-field-error" id="llm-model-error">
+                      {llmIssueText('model')}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="llm-field">
+                <div className="llm-label-row">
+                  <label className="llm-label" htmlFor="llm-base-url">
+                    {COPY.llmBaseUrlLabel}
+                  </label>
+                  {isMissing('baseUrl') ? <span className="llm-missing-pill">{COPY.llmMissingBadge}</span> : null}
+                </div>
+                <input
+                  id="llm-base-url"
+                  type="url"
+                  className="field llm-input"
+                  aria-label={COPY.llmBaseUrlLabel}
+                  aria-invalid={showIssue('baseUrl') || undefined}
+                  aria-describedby={showIssue('baseUrl') ? 'llm-base-url-error' : undefined}
+                  placeholder={COPY.llmBaseUrlPlaceholder}
+                  value={config.baseUrl}
+                  onChange={(e) => update({ baseUrl: e.target.value })}
+                  onKeyDown={onFieldKeyDown}
+                  spellCheck={false}
+                  autoComplete="off"
+                  inputMode="url"
+                />
+                {showIssue('baseUrl') ? (
+                  <p className="llm-field-error" id="llm-base-url-error">
+                    {llmIssueText('baseUrl')}
+                  </p>
+                ) : endpoint ? (
+                  <p className="llm-endpoint">
+                    {COPY.llmEndpointPrefix}
+                    <span className="llm-endpoint-url">{endpoint}</span>
+                  </p>
+                ) : (
+                  <p className="llm-hint">{COPY.llmBaseUrlDesc}</p>
+                )}
+              </div>
+
+              <div className="llm-field">
+                <div className="llm-label-row">
+                  <label className="llm-label" htmlFor="llm-api-key">
+                    {COPY.llmKeyLabel}
+                  </label>
+                  {isMissing('apiKey') ? <span className="llm-missing-pill">{COPY.llmMissingBadge}</span> : null}
+                  {preset.keyUrl ? (
+                    <a className="llm-key-link" href={preset.keyUrl} target="_blank" rel="noopener noreferrer">
+                      {COPY.llmGetKey}
+                      <IconLink size={12} />
+                    </a>
+                  ) : null}
+                </div>
+                <div className="settings-pw-wrap">
+                  <input
+                    id="llm-api-key"
+                    type={showKey ? 'text' : 'password'}
+                    className="field"
+                    aria-label={COPY.llmKeyLabel}
+                    aria-invalid={showIssue('apiKey') || undefined}
+                    aria-describedby={showIssue('apiKey') ? 'llm-key-error' : undefined}
+                    placeholder={COPY.llmKeyPlaceholder}
+                    value={config.apiKey}
+                    onChange={(e) => update({ apiKey: e.target.value })}
+                    onKeyDown={onFieldKeyDown}
+                    spellCheck={false}
+                    autoComplete="off"
+                  />
+                  <button
+                    type="button"
+                    className="settings-pw-toggle"
+                    aria-label={showKey ? COPY.llmHideKey : COPY.llmShowKey}
+                    title={showKey ? COPY.llmHideKey : COPY.llmShowKey}
+                    aria-pressed={showKey}
+                    onClick={() => setShowKey((value) => !value)}
+                  >
+                    {showKey ? <IconEyeOff size={16} /> : <IconEye size={16} />}
+                  </button>
+                </div>
+                {showIssue('apiKey') ? (
+                  <p className="llm-field-error" id="llm-key-error">
+                    {llmIssueText('apiKey')}
+                  </p>
+                ) : (
+                  <p className="llm-hint">{COPY.llmKeyDesc}</p>
+                )}
+              </div>
             </div>
-            {stateOn ? (
-              <button type="button" className="btn btn-text btn-sm llm-collapse" onClick={() => setEditing(false)}>
-                {LLM_CONTROL_COPY.collapseConfig}
-              </button>
-            ) : null}
-          </div>
-          <p className="llm-note">{COPY.llmFootNote}</p>
-        </div>
+
+            <div className="llm-foot">
+              <div className="llm-foot-top">
+                <button
+                  type="button"
+                  className="btn btn-line btn-sm"
+                  disabled={!validation.ok || testing}
+                  onClick={() => void onTest()}
+                >
+                  {testing ? <IconSync size={14} className="sync-spin" /> : null}
+                  {testing ? COPY.llmTesting : COPY.llmTest}
+                </button>
+                <div className="llm-feedback-slot">
+                  {feedback ? (
+                    <p className={`llm-feedback is-${feedback.kind}`} role="status" aria-live="polite">
+                      {feedback.kind === 'ok' ? <IconCheck size={12} /> : null}
+                      <span>{feedback.text}</span>
+                      {feedback.kind === 'ok' && !enabled && validation.ok ? (
+                        <button type="button" className="llm-inline-enable" onClick={() => onToggle(true)}>
+                          {COPY.llmEnableNow}
+                        </button>
+                      ) : null}
+                    </p>
+                  ) : null}
+                </div>
+                {stateOn ? (
+                  <button type="button" className="btn btn-text btn-sm llm-collapse" onClick={() => setEditing(false)}>
+                    {LLM_CONTROL_COPY.collapseConfig}
+                  </button>
+                ) : null}
+              </div>
+              <p className="llm-note">{COPY.llmFootNote}</p>
+            </div>
           </>
         )}
       </div>

@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M182-01](archive/M182-01-ai-config-multi-models.md) | 设置 › 智能：AI 增强（可选）更名 AI 配置，支持保存多个模型并切换 | 已完成 |
 | [M181-01](archive/M181-01-recall-five-entries.md) | 回看改回侧栏「回看」组五项入口，移除回看台单入口与时间镜头条 | 已完成 |
 | [M180-01](archive/M180-01-sync-settings-experience.md) | 同步设置已登录页体验优化：设备清单降噪、账号状态可读、文案去行话 | 已完成 |
 | [M179-01](archive/M179-01-sync-trust-safety.md) | 同步信任与数据安全优化：重置不丢本地改动、登录失效显式提示、分阶段进度 | 已完成 |

@@ -66,6 +66,8 @@ describe('可选大模型增强文案（ADR-0032）', () => {
   });
 
   it('文案只描述默认关闭与最少片段，不出现成功类 Toast', () => {
+    expect(LLM_COPY.llmGroup).toBe('AI 配置');
+    expect(LLM_COPY.llmProfilesLabel).toBe('已保存的模型');
     for (const text of Object.values(LLM_COPY)) {
       expect(text).not.toMatch(/保存成功|同步成功/);
     }

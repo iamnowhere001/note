@@ -1,4 +1,5 @@
 /** 设置 › 智能 · 功能开关与缓存用量文案（M104-04）：配置摘要、任务开关、缓存分类、用量账本与格式化 */
+import { LLM_COPY, llmProviderPreset, type LlmProviderId } from './llmCopy.ts';
 import type { LlmTaskDisplayId } from './llmTaskCopy.ts';
 import { llmElapsedText } from './llmPlaygroundCopy.ts';
 
@@ -7,6 +8,7 @@ export const LLM_CONTROL_COPY = {
   collapseConfig: '收起配置',
   summaryLabel: '当前配置',
   summaryDot: ' · ',
+  profileDeleteConfirm: (title: string) => `删除「${title}」？已填的 API Key 也会一起清除。`,
   testNever: '尚未测试连接',
   testFailed: '上次连接失败',
   testOkPrefix: '连接正常',
@@ -36,6 +38,13 @@ export const LLM_CONTROL_COPY = {
   cacheClearedCategory: (label: string, count: number) => `已清除 ${count} 条${zhSpace(label)}${label}缓存。`,
   cacheClearedNone: '没有可清除的 AI 缓存。',
 } as const;
+
+/** 已保存模型的可读名称：服务商 · 模型（模型为空时用「未填模型」占位） */
+export function llmProfileLabel(profile: { provider: LlmProviderId; model: string }): string {
+  const provider = llmProviderPreset(profile.provider).label;
+  const model = profile.model.trim();
+  return `${provider} · ${model.length > 0 ? model : LLM_COPY.llmProfileUntitled}`;
+}
 
 /** 拉丁字母开头的分类名（如「AI 批注」）与前后中文之间补一格空格 */
 function zhSpace(label: string): string {
@@ -67,7 +76,16 @@ export const LLM_FEATURE_COPY: Record<LlmTaskDisplayId, LlmFeatureCopy> = {
   'weekly.page': { name: '本周一页', desc: '每周回顾里把这一周收成一页：关键词、三条要点和一个问题。' },
 };
 
-export type LlmCacheCopyId = 'annotation.single' | 'annotation.pair' | 'annotation.weekly' | 'map.insight' | 'doc.selection' | 'doc.digest' | 'related.pick' | 'weekly.page' | 'legacy';
+export type LlmCacheCopyId =
+  | 'annotation.single'
+  | 'annotation.pair'
+  | 'annotation.weekly'
+  | 'map.insight'
+  | 'doc.selection'
+  | 'doc.digest'
+  | 'related.pick'
+  | 'weekly.page'
+  | 'legacy';
 
 export const LLM_CACHE_CATEGORY_COPY: Record<LlmCacheCopyId, string> = {
   'annotation.single': 'AI 批注',

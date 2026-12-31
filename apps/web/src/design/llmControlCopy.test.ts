@@ -6,6 +6,7 @@ import {
   llmCacheClearLabel,
   llmConnectionText,
   llmKeyMask,
+  llmProfileLabel,
   llmSizeText,
   llmUsageBigText,
   llmUsageDistributionText,
@@ -57,6 +58,14 @@ describe('设置 › 智能 · 功能开关与缓存用量文案（M104-04）', 
     expect(LLM_CONTROL_COPY.cacheClearedNone).toBe('没有可清除的 AI 缓存。');
     expect(llmCacheClearLabel('AI 批注')).toBe('清除 AI 批注');
     expect(llmCacheClearLabel('对读')).toBe('清除对读');
+  });
+
+  it('已保存模型名称：服务商 · 模型，空模型用占位；删除确认带上名称与密钥提示', () => {
+    expect(llmProfileLabel({ provider: 'deepseek', model: 'deepseek-flash' })).toBe('DeepSeek · deepseek-flash');
+    expect(llmProfileLabel({ provider: 'custom', model: '  ' })).toBe('自定义（OpenAI 兼容） · 未填模型');
+    expect(LLM_CONTROL_COPY.profileDeleteConfirm('DeepSeek · deepseek-flash')).toBe(
+      '删除「DeepSeek · deepseek-flash」？已填的 API Key 也会一起清除。',
+    );
   });
 
   it('功能开关文案覆盖全部已注册任务，不遗漏', () => {

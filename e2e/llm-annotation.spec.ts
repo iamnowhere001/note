@@ -50,7 +50,9 @@ async function enterWalk(page: Page) {
 }
 
 test.describe('AI 批注：页边朱批、关于批注、再问一句与关闭即消失（ADR-0033）', () => {
-  test('首次预览只拦一次；再问替换旧批注；关于浮层可 Esc 归还焦点；去设置关开关后缓存批注消失、再开恢复；清除单条', async ({ page }) => {
+  test('首次预览只拦一次；再问替换旧批注；关于浮层可 Esc 归还焦点；去设置关开关后缓存批注消失、再开恢复；清除单条', async ({
+    page,
+  }) => {
     const errors = trackErrors(page);
     const bodies = await setupLlm(page, [
       '「这句话反过来也成立吗？」',
@@ -58,7 +60,10 @@ test.describe('AI 批注：页边朱批、关于批注、再问一句与关闭�
       '「这次直接问，不再预览吗？」',
     ]);
     await waitReady(page);
-    await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧笔记时才发现很多想法早就写过。');
+    await sendNote(
+      page,
+      '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧笔记时才发现很多想法早就写过。',
+    );
     await sendNote(page, '#读书 重读《卡片笔记写作法》：旧笔记愿意回头看才算数，记下来只是开始。');
 
     const muse = await enterWalk(page);
@@ -122,7 +127,7 @@ test.describe('AI 批注：页边朱批、关于批注、再问一句与关闭�
     await badge.click();
     await page.getByRole('dialog', { name: '关于批注' }).getByRole('button', { name: '去设置 › 智能' }).click();
     const settings = page.getByRole('dialog', { name: '设置' });
-    await expect(settings.getByRole('heading', { name: 'AI 增强（可选）' })).toBeVisible();
+    await expect(settings.getByRole('heading', { name: 'AI 配置' })).toBeVisible();
     await expect(settings).toContainText(
       '接入你自己的 OpenAI 兼容服务，用于单卡与对读批注、周记批注、认知地图解读、文档 AI、相关笔记挑选、标签建议与本周一页；不开启就不会发出任何外部请求。',
     );

@@ -1,6 +1,8 @@
 /** 可选大模型增强专属文案与预设（并入 copy.ts，守住单文件 ≤ 600 行；ADR-0032）
  *  只描述 L1 可选大模型：默认关闭、只存本机、只在用户主动点击时发送提示模板限定的最少片段。 */
 export type LlmProviderId = 'deepseek' | 'qwen' | 'ark' | 'zhipu' | 'moonshot' | 'openai' | 'custom';
+/** 最多保存的模型配置数（设置页「AI 配置」多模型列表上限） */
+export const MAX_LLM_PROFILES = 12;
 export type LlmErrorCode =
   | 'off'
   | 'config'
@@ -82,10 +84,16 @@ export const LLM_PROVIDER_PRESETS: readonly LlmProviderPreset[] = [
 ] as const;
 
 export const LLM_COPY = {
-  llmGroup: 'AI 增强（可选）',
+  llmGroup: 'AI 配置',
   llmSwitchLabel: '启用 AI 增强',
   llmDesc:
     '接入你自己的 OpenAI 兼容服务，用于单卡与对读批注、周记批注、认知地图解读、文档 AI、相关笔记挑选、标签建议与本周一页；不开启就不会发出任何外部请求。',
+  llmProfilesLabel: '已保存的模型',
+  llmProfileAdd: '添加模型',
+  llmProfileUntitled: '未填模型',
+  llmProfileDelete: '删除当前配置',
+  llmProfileDeleteAction: '删除',
+  llmProfileLimit: '最多保存 12 个模型，先删除一个再添加。',
   llmStateOn: '已开启',
   llmStateOff: '已关闭',
   llmStatePending: '待完成配置',
@@ -106,7 +114,8 @@ export const LLM_COPY = {
   llmProviderSwitched: '已切换服务商，并清空原来的 API Key；请填写新服务商的密钥。',
   llmShowKey: '显示 API Key',
   llmHideKey: '隐藏 API Key',
-  llmIssueBaseUrl: 'API 地址需要是 https:// 开头的完整地址（本机地址可用 http://localhost 或 http://127.0.0.1 加端口）。',
+  llmIssueBaseUrl:
+    'API 地址需要是 https:// 开头的完整地址（本机地址可用 http://localhost 或 http://127.0.0.1 加端口）。',
   llmIssueModel: '请填写模型名称。',
   llmIssueKey: '远程服务需要填写 API Key；只有本机地址可以留空。',
   llmTest: '测试连接',
@@ -143,7 +152,9 @@ export const LLM_PROBE_PROMPT = {
 } as const;
 
 export function llmProviderPreset(id: string): LlmProviderPreset {
-  return LLM_PROVIDER_PRESETS.find((preset) => preset.id === id) ?? LLM_PROVIDER_PRESETS[LLM_PROVIDER_PRESETS.length - 1]!;
+  return (
+    LLM_PROVIDER_PRESETS.find((preset) => preset.id === id) ?? LLM_PROVIDER_PRESETS[LLM_PROVIDER_PRESETS.length - 1]!
+  );
 }
 
 export function llmErrorText(code: LlmErrorCode): string {
@@ -189,7 +200,8 @@ export function llmIssueText(field: 'baseUrl' | 'model' | 'apiKey'): string {
 export function llmTestOk(model: string | null, elapsedMs?: number): string {
   const base = model && model.trim().length > 0 ? `连接正常：${model.trim()}` : '连接正常';
   if (elapsedMs === undefined || !Number.isFinite(elapsedMs) || elapsedMs < 0) return `${base}。`;
-  const seconds = elapsedMs < 1000 ? `${Math.max(1, Math.round(elapsedMs))} 毫秒` : `${(elapsedMs / 1000).toFixed(1)} 秒`;
+  const seconds =
+    elapsedMs < 1000 ? `${Math.max(1, Math.round(elapsedMs))} 毫秒` : `${(elapsedMs / 1000).toFixed(1)} 秒`;
   return `${base}（${seconds}）`;
 }
 
