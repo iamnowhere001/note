@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M184-01](archive/M184-01-page-switch-continuity.md) | 页面切换手感深度优化：交叉淡出转场、同页筛选免重挂、地图复开缓存、滚动记忆与冷分块反馈 | 已完成 |
 | [M182-01](archive/M182-01-ai-config-multi-models.md) | 设置 › 智能：AI 增强（可选）更名 AI 配置，支持保存多个模型并切换 | 已完成 |
 | [M183-01](archive/M183-01-walk-remove-tag-scope.md) | 随机漫步去掉页头标签范围下拉，候选池恒为全部未删笔记 | 已完成 |
 | [M181-01](archive/M181-01-recall-five-entries.md) | 回看改回侧栏「回看」组五项入口，移除回看台单入口与时间镜头条 | 已完成 |

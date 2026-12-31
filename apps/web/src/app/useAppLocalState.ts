@@ -9,7 +9,9 @@ import { useReviewReminder } from '../hooks/useReviewReminder.ts';
 import { subscribeHistoryDialog } from '../domain/notes/historyOpen.ts';
 import { watchTodayReview } from '../domain/review/reviewStatus.ts';
 import type { SettingsPlatform } from '../design/platformCopy.ts';
-import { dateHash, parseHash, type Route } from './router.ts';
+import { dateHash, parseHash, type NavKey, type Route } from './router.ts';
+import { isViewLoaded, preloadView } from './lazyViews.ts';
+import { viewIdForRoute } from './routeView.ts';
 import { scrollPageTop } from './scroll.ts';
 import { useHashRoute } from './useHashRoute.ts';
 import { useViewPrefetch } from './useViewPrefetch.ts';
@@ -33,6 +35,8 @@ export function useAppLocalState({ store, bootPhase, shareText }: Options) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [route, setRoute] = useHashRoute(() => setSidebarOpen(false));
+  // 冷分块导航的乐观高亮：目标入口先亮起，路由提交（分块就绪）后清掉（M184-01）
+  const [pendingNav, setPendingNav] = useState<NavKey | null>(null);
   const [focusTick, setFocusTick] = useState(0);
   const { placeholderIndex, freshId, onNoteCreated } = useFreshNote();
   // 桌面指针设备：打开首页即把光标放进输入台（触屏不自动聚焦，避免一进页面就弹键盘）
@@ -71,8 +75,23 @@ export function useAppLocalState({ store, bootPhase, shareText }: Options) {
       // 再次点击当前已激活的导航（品牌名 / 全部笔记 / 当前标签）：回到页面顶部
       setRoute(parseHash(hash));
       scrollPageTop();
-    } else location.hash = hash;
+      return;
+    }
+    const next = parseHash(hash);
+    const viewId = viewIdForRoute(next);
+    if (viewId !== null && !isViewLoaded(viewId)) {
+      // 目标分块还没就绪（键盘快捷键 / 程序化导航 / 未悬停直接点）：立刻开取并先高亮入口
+      setPendingNav(next.view);
+      void preloadView(viewId);
+    } else {
+      setPendingNav(null);
+    }
+    location.hash = hash;
   }, []);
+  // 路由对象每次提交都换新引用：任何一次路由提交后都清掉等待中的乐观高亮
+  useEffect(() => {
+    setPendingNav(null);
+  }, [route]);
 
   // 设置是覆盖在应用之上的弹窗：记住打开前的视图与 hash，关闭后原样回到那里
   const settingsOpen = route.view === 'settings';
@@ -120,6 +139,7 @@ export function useAppLocalState({ store, bootPhase, shareText }: Options) {
     sidebarOpen,
     setSidebarOpen,
     route,
+    nav: pendingNav ?? route.view,
     focusTick,
     setFocusTick,
     placeholderIndex,

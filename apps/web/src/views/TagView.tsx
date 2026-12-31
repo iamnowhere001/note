@@ -7,12 +7,7 @@ import { ComposerDock } from '../components/notes/ComposerDock.tsx';
 import { MemoList } from '../components/notes/MemoList.tsx';
 import { NoteSelectBar, NoteSelectHead } from '../components/notes/NoteSelect.tsx';
 import type { TagCandidate } from '../domain/tags/tagCompletion.ts';
-import {
-  filterTagNotes,
-  groupNotesBySort,
-  splitPinnedBySort,
-  type TagViewPrefs,
-} from '../domain/tags/tagView.ts';
+import { filterTagNotes, groupNotesBySort, splitPinnedBySort, type TagViewPrefs } from '../domain/tags/tagView.ts';
 import type { MentionTarget } from '../domain/rich/mention.ts';
 import type { NoteActions } from '../types.ts';
 import type { TagNode } from '../domain/notes/view.ts';
@@ -99,8 +94,18 @@ export function TagView({
               <div className="side-label !px-0">{COPY.tagSubtabs}</div>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {children.map((c) => (
-                  <button key={c.key} type="button" onClick={() => onOpenTag(c.key)} title={`#${c.name}`} className="tag-chip">
-                    {c.icon ? <span aria-hidden="true">{c.icon}</span> : <span className="text-[var(--accent)] opacity-80">#</span>}
+                  <button
+                    key={c.key}
+                    type="button"
+                    onClick={() => onOpenTag(c.key)}
+                    title={`#${c.name}`}
+                    className="tag-chip"
+                  >
+                    {c.icon ? (
+                      <span aria-hidden="true">{c.icon}</span>
+                    ) : (
+                      <span className="text-[var(--accent)] opacity-80">#</span>
+                    )}
                     {c.segment}
                     <span className="tabular text-[11px] text-[var(--ink-muted)]">{c.totalCount}</span>
                   </button>
@@ -111,6 +116,7 @@ export function TagView({
 
           <ComposerDock className="composer-dock-tag">
             <Composer
+              key={tagKey}
               onSubmit={onCreate}
               onError={onError}
               placeholderIndex={placeholderIndex}

@@ -17,7 +17,7 @@ import {
   TopicView,
   WeeklyView,
 } from './lazyViews.ts';
-import { weeklyHash, type Route } from './router.ts';
+import { remountKeyOf, weeklyHash, type Route } from './router.ts';
 import type { AppDerived } from './useAppDerived.ts';
 import type { useHomePage } from '../hooks/useHomePage.ts';
 import type { useNoteActions } from '../hooks/useNoteActions.ts';
@@ -37,7 +37,6 @@ type NoteActionsHook = ReturnType<typeof useNoteActions>;
 export interface AppViewportProps {
   base: Route;
   route: Route;
-  viewKey: string;
   kbChrome: boolean;
   now: number;
   /** 当前登录/本机用户键（回顾按人隔离节奏记录） */
@@ -77,7 +76,6 @@ export function AppViewport(props: AppViewportProps) {
   const {
     base,
     route,
-    viewKey,
     kbChrome,
     now,
     userKey,
@@ -123,6 +121,8 @@ export function AppViewport(props: AppViewportProps) {
     onThisDayTotal,
   } = derived;
   const { pinned, timeline, groups } = home.list;
+  // 同页筛选（日期 / 分类）与标签↔标签只换数据不重挂：只有顶层视图切换才重建主视口子树（M184-01）
+  const remountKey = remountKeyOf(base);
   // M143-01：主列版心与留白统一由 styles/layout-responsive.css 的 .app-main + tokens.css 版心令牌接管（按桌面宽度分档）
   const mainWidth = kbChrome
     ? 'docs-kb'
@@ -137,7 +137,7 @@ export function AppViewport(props: AppViewportProps) {
   return (
     // prettier-ignore
     <main data-width={mainWidth} className="app-main mx-auto w-full flex-1">
-      <Suspense fallback={<p className="empty-state" role="status">{COPY.pageLoading}</p>}><div key={viewKey} className="view-in">
+      <Suspense fallback={<p className="empty-state" role="status">{COPY.pageLoading}</p>}><div key={remountKey} className="view-in">
         {base.view === 'all' && (
           <HomeView
             activeDate={activeDate}
@@ -191,7 +191,6 @@ export function AppViewport(props: AppViewportProps) {
 
         {base.view === 'tag' && base.tagKey !== null && (
           <TagView
-            key={base.tagKey}
             tagKey={base.tagKey}
             tagName={activeTagName ?? base.tagKey}
             node={activeTagNode}

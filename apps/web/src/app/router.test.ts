@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { NavKey } from './router.ts';
-import { categoryHash, dateHash, docsDocHash, docsKbHash, parseHash, viewKeyOf, weeklyHash } from './router.ts';
+import {
+  categoryHash,
+  dateHash,
+  docsDocHash,
+  docsKbHash,
+  parseHash,
+  remountKeyOf,
+  viewKeyOf,
+  weeklyHash,
+} from './router.ts';
 
 const plain = (view: NavKey) => ({
   view,
@@ -95,6 +104,18 @@ describe('hash 路由解析', () => {
     expect(viewKeyOf(plain('learn'))).toBe('learn:map');
     expect(viewKeyOf({ ...plain('learn'), learnId: 'check' })).toBe('learn:check');
     expect(viewKeyOf({ ...plain('review'), dateKey: '2026-12-21', categoryKey: 'untagged' })).toBe('review');
+  });
+
+  it('视图重挂 key：首页日期 / 分类与标签↔标签归并（不重挂），其余沿用视图切换 key（M184-01）', () => {
+    expect(remountKeyOf(plain('all'))).toBe('all');
+    expect(remountKeyOf({ ...plain('all'), dateKey: '2026-12-21' })).toBe('all');
+    expect(remountKeyOf({ ...plain('all'), categoryKey: 'has-link' })).toBe('all');
+    expect(remountKeyOf({ ...plain('tag'), tagKey: '读书' })).toBe('tag');
+    expect(remountKeyOf({ ...plain('tag'), tagKey: '工作/记录' })).toBe('tag');
+    expect(remountKeyOf(plain('stats'))).toBe('stats');
+    expect(remountKeyOf({ ...plain('weekly'), weekKey: '2026-12-14' })).toBe('weekly:2026-12-14');
+    expect(remountKeyOf({ ...plain('learn'), learnId: 'check' })).toBe('learn:check');
+    expect(remountKeyOf({ ...plain('docs'), docsKbId: 'kb1', docsDocId: 'd1' })).toBe('docs:kb1:d1');
   });
 
   it('每周回顾周路由：任意该周日期归一化到周一，非法或未来格式回落本周', () => {

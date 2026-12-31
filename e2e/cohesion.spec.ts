@@ -12,7 +12,7 @@ async function openMobile(browser: Browser): Promise<Page> {
 }
 
 test.describe('体验一致性（M12-02）', () => {
-  test('视图切换回到顶部；设置开合保留原视图滚动位置', async ({ page }) => {
+  test('新视图回到顶部、回到看过的笔记流恢复位置；设置开合保留原视图滚动位置', async ({ page }) => {
     await waitReady(page);
     for (let i = 0; i < 12; i++) await sendNote(page, `第 ${i + 1} 条滚动测试笔记：${'内容'.repeat(20)}`);
     await scrollFeedTo(page, 'bottom');
@@ -36,12 +36,12 @@ test.describe('体验一致性（M12-02）', () => {
     await expect(page.locator('.page-title')).toHaveText(COPY.navStats);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 
-    // 从其他视图回到首页：卡片滚动容器重新挂载在顶部
+    // 从其他视图回到首页：笔记流恢复上次位置（M184-01；此前为重新挂载回顶）
     await page.evaluate(() => {
       location.hash = '#/';
     });
     await expect(page.locator('.page-title')).toHaveCount(0);
-    await expect.poll(() => feedScrollTop(page)).toBe(0);
+    await expect.poll(() => feedScrollTop(page)).toBe(homeY);
   });
 
   test('笔记头部星标打开双栏相关笔记弹窗，不再有内联列表或重复文字页脚', async ({ page }) => {
@@ -135,7 +135,14 @@ test.describe('体验一致性（M12-02）', () => {
     const bar = card.locator('.memo-edit-bar');
     const tools = bar.locator('.composer-tools .composer-tool');
     await expect(tools).toHaveCount(6);
-    for (const name of [COPY.composerAddTag, COPY.composerAddImage, COPY.composerFormat, COPY.composerBulletList, COPY.composerOrderedList, COPY.composerMention]) {
+    for (const name of [
+      COPY.composerAddTag,
+      COPY.composerAddImage,
+      COPY.composerFormat,
+      COPY.composerBulletList,
+      COPY.composerOrderedList,
+      COPY.composerMention,
+    ]) {
       await expect(bar.getByRole('button', { name })).toBeVisible();
     }
     await bar.getByRole('button', { name: COPY.composerFormat }).click();
@@ -208,7 +215,9 @@ test.describe('体验一致性（M12-02）', () => {
     const dialog = page.getByRole('dialog', { name: COPY.settingsTitle });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: COPY.settingsSecGeneral, exact: true }).click();
-    const navHeights = await dialog.locator('.settings-nav-item').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
+    const navHeights = await dialog
+      .locator('.settings-nav-item')
+      .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
     for (const h of navHeights) expect(h).toBeGreaterThanOrEqual(44);
     await dialog.locator('.settings-pane').evaluate((el) => {
       el.scrollTop = el.scrollHeight;

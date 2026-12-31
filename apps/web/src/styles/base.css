@@ -5,6 +5,11 @@
     height: 100%;
   }
 
+  /* 首页（内部滚动、无页面滚动条）与其他页（window 滚动）切换时，经典滚动条平台不再因滚动条占位横向抖动（M184-01） */
+  html {
+    scrollbar-gutter: stable;
+  }
+
   /* 纸面底纹放在独立的固定层：不用 background-attachment: fixed（WebKit 滚动时会逐帧重绘整页背景）。
      固定层只在主题切换时重绘，滚动时完全交给合成器。 */
   body::before {
@@ -14,7 +19,8 @@
     z-index: -1;
     pointer-events: none;
     background-color: var(--bg);
-    background-image: var(--grain), radial-gradient(1100px 520px at 18% -8%, var(--glow), transparent 66%),
+    background-image:
+      var(--grain), radial-gradient(1100px 520px at 18% -8%, var(--glow), transparent 66%),
       radial-gradient(900px 460px at 92% -4%, var(--glow-2), transparent 72%);
     transition: background-color var(--dur-base) ease;
   }
@@ -30,7 +36,9 @@
     text-rendering: optimizeLegibility;
     font-feature-settings: 'kern';
     -webkit-tap-highlight-color: transparent;
-    transition: background-color var(--dur-base) ease, color var(--dur-base) ease;
+    transition:
+      background-color var(--dur-base) ease,
+      color var(--dur-base) ease;
   }
 
   h1,

@@ -22,7 +22,7 @@ import { searchLocalNotes } from './store/localSearch.ts';
 import { useTopics } from './hooks/useTopics.ts';
 import type { BootPhase } from './app/bootstrap.ts';
 import type { WebNoteStore } from './store/web-store.ts';
-import { useSidebarDrawer, useViewScrollReset } from './hooks/useAppChrome.ts';
+import { useSidebarDrawer, useViewScrollMemory } from './hooks/useAppChrome.ts';
 import { useNoteHistory } from './hooks/useNoteHistory.ts';
 import { useAppDerived } from './app/useAppDerived.ts';
 import { useAppViewData } from './app/useAppViewData.ts';
@@ -74,6 +74,7 @@ function AppInner({
     sidebarOpen,
     setSidebarOpen,
     route,
+    nav,
     focusTick,
     setFocusTick,
     placeholderIndex,
@@ -194,7 +195,7 @@ function AppInner({
   const syncChrome = buildSyncChrome(syncView, pending, { navigate, runSync });
   const actions = { onPin, onEdit, onDelete, onTag, canCopyLink: email !== null };
   const viewKey = viewKeyOf(base);
-  useViewScrollReset(viewKey, base.view === 'all' && base.focusId !== null);
+  useViewScrollMemory(viewKey, base.view === 'all' && base.focusId !== null);
   useSidebarDrawer(sidebarOpen, setSidebarOpen);
   const kbChrome = base.view === 'docs' && typeof base.docsKbId === 'string';
   const overlays = buildAppOverlaysProps({
@@ -247,7 +248,7 @@ function AppInner({
         {macDesktop && <div className="macos-drag-strip" data-tauri-drag-region aria-hidden="true" />}
         {!kbChrome && (
           <Sidebar
-            nav={route.view}
+            nav={nav}
             activeTag={base.view === 'tag' ? base.tagKey : null}
             activeTopicId={base.view === 'topic' ? base.topicId : null}
             topics={topicState.topics}
@@ -320,7 +321,6 @@ function AppInner({
           <AppViewport
             base={base}
             route={route}
-            viewKey={viewKey}
             kbChrome={kbChrome}
             now={now}
             userKey={email ?? 'local'}

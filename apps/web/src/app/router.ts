@@ -164,6 +164,17 @@ export function viewKeyOf(route: Route): string {
   return route.view;
 }
 
+/**
+ * 视图重挂 key（M184-01）：决定主视口子树何时整棵卸载重建。
+ * 首页内的日期 / 分类筛选、标签↔标签只换数据不重挂（输入台不丢焦点、不重播入场动画）；其余视图沿用 viewKeyOf。
+ */
+export function remountKeyOf(route: Route): string {
+  if (route.view === 'all') return 'all';
+  if (route.view === 'tag') return 'tag';
+  if (route.view === 'settings') return 'settings';
+  return viewKeyOf(route);
+}
+
 /** 知识库首页/目录链接：`#/docs/<kbId>` 或 `#/docs/<kbId>/toc` */
 export function docsKbHash(kbId: string, tab: 'home' | 'toc' = 'home'): string {
   const base = `#/docs/${encodeURIComponent(kbId)}`;

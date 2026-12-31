@@ -2,6 +2,7 @@
  * 认知地图的等高线与星点（M43-01）：在 1000×620 的画布上，把每片高地当作一座高斯山丘叠加，
  * 再用确定性 value noise 让线条略有手绘起伏；全部是纯函数（同一组高地永远得到同一张图）。
  */
+import { memoByNotes } from '../notes/derivedCache.ts';
 import { MAP_HEIGHT, MAP_WIDTH } from './mapTypes.ts';
 
 export interface ContourRegion {
@@ -78,7 +79,14 @@ export function contourHeightAt(x: number, y: number, regions: readonly ContourR
 
 type Point = readonly [number, number];
 
-function marchingSegments(values: Float32Array, cols: number, rows: number, level: number, dx: number, dy: number): Point[][] {
+function marchingSegments(
+  values: Float32Array,
+  cols: number,
+  rows: number,
+  level: number,
+  dx: number,
+  dy: number,
+): Point[][] {
   const segments: Point[][] = [];
   for (let gy = 0; gy < rows - 1; gy += 1) {
     for (let gx = 0; gx < cols - 1; gx += 1) {
@@ -94,10 +102,10 @@ function marchingSegments(values: Float32Array, cols: number, rows: number, leve
       const x1 = x0 + dx;
       const y1 = y0 + dy;
       const pts: Point[] = [];
-      if ((tl > level) !== (tr > level)) pts.push([x0 + (dx * (level - tl)) / (tr - tl), y0]);
-      if ((tr > level) !== (br > level)) pts.push([x1, y0 + (dy * (level - tr)) / (br - tr)]);
-      if ((bl > level) !== (br > level)) pts.push([x0 + (dx * (level - bl)) / (br - bl), y1]);
-      if ((tl > level) !== (bl > level)) pts.push([x0, y0 + (dy * (level - tl)) / (bl - tl)]);
+      if (tl > level !== tr > level) pts.push([x0 + (dx * (level - tl)) / (tr - tl), y0]);
+      if (tr > level !== br > level) pts.push([x1, y0 + (dy * (level - tr)) / (br - tr)]);
+      if (bl > level !== br > level) pts.push([x0 + (dx * (level - bl)) / (br - bl), y1]);
+      if (tl > level !== bl > level) pts.push([x0, y0 + (dy * (level - tl)) / (bl - tl)]);
       if (pts.length === 2) segments.push(pts);
       else if (pts.length === 4) {
         segments.push([pts[0]!, pts[1]!]);
@@ -156,8 +164,8 @@ export function buildContourField(regions: readonly ContourRegion[], seed = 7): 
         const jitterX = hash2(gx, gy, seed + 71);
         const jitterY = hash2(gx, gy, seed + 97);
         stars.push({
-          x: Math.round(((gx + jitterX - 0.5) * dx) * 10) / 10,
-          y: Math.round(((gy + jitterY - 0.5) * dy) * 10) / 10,
+          x: Math.round((gx + jitterX - 0.5) * dx * 10) / 10,
+          y: Math.round((gy + jitterY - 0.5) * dy * 10) / 10,
           r: Math.round((0.6 + hash2(gx, gy, seed + 113) * 1.1) * 100) / 100,
           opacity: Math.round((0.16 + 0.5 * hNorm) * 100) / 100,
         });
@@ -165,4 +173,12 @@ export function buildContourField(regions: readonly ContourRegion[], seed = 7): 
     }
   }
   return { levels, stars };
+}
+/**
+ * 按高地数组引用缓存等高线场（M184-01）：认知地图每次进入都会重挂 MapCanvas，高地数组来自建图缓存（同一引用），
+ * 直接复用上次算好的等高线路径与星点，避免复开时重算 86×54 网格 × 8 层。
+ */
+export function cachedContourField(regions: readonly ContourRegion[], seed = 7): ContourField {
+  if (seed !== 7) return buildContourField(regions, seed);
+  return memoByNotes(regions, 'contour', () => buildContourField(regions, seed));
 }

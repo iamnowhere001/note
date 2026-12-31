@@ -31,17 +31,60 @@
   }
 }
 
-/* 路由视图切换：纯淡入 120ms（M95-05：原 220ms 上移缩到 120ms 并去掉位移，切换更跟手） */
+/* 路由视图切换（M184-01）：主视口参与 View Transitions，新旧页面交叉淡出（旧页 140ms 淡出 / 新页 180ms 淡入同时进行）；
+   侧栏与顶栏即时更新不跟着淡入。只给主视口命名，root 不加动画。 */
 .view-in {
-  animation: view-in 120ms var(--ease) backwards;
+  view-transition-name: app-view;
 }
 
-@keyframes view-in {
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-old(app-view) {
+  animation: view-fade-out 140ms ease both;
+}
+
+::view-transition-new(app-view) {
+  animation: view-fade-in 180ms var(--ease) both;
+}
+
+@keyframes view-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes view-fade-in {
   from {
     opacity: 0;
   }
   to {
     opacity: 1;
+  }
+}
+
+/* 不支持 View Transitions 的环境退回 120ms 轻淡入：从 0.4 起（不再闪一帧全透明），减少动效时由上方全局规则收束 */
+@supports not (view-transition-name: app-view) {
+  .view-in {
+    animation: view-in 120ms var(--ease) backwards;
+  }
+
+  @keyframes view-in {
+    from {
+      opacity: 0.4;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(app-view),
+  ::view-transition-new(app-view) {
+    animation: none;
   }
 }
 
@@ -71,10 +114,16 @@
 
 @keyframes fresh-glow {
   0% {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent), var(--shadow-md), inset 0 1px 0 var(--sheen);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent),
+      var(--shadow-md),
+      inset 0 1px 0 var(--sheen);
   }
   100% {
-    box-shadow: 0 0 0 0 transparent, var(--shadow-sm), inset 0 1px 0 var(--sheen);
+    box-shadow:
+      0 0 0 0 transparent,
+      var(--shadow-sm),
+      inset 0 1px 0 var(--sheen);
   }
 }
 
@@ -121,4 +170,3 @@
 .toast-in {
   animation: toast-in 220ms var(--ease);
 }
-

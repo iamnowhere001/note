@@ -14,10 +14,12 @@ export function useViewPrefetch(ready: boolean, desktop: boolean): void {
       if (id) void preloadView(id as PrefetchableView);
     };
     document.addEventListener('pointerover', onIntent, { capture: true, passive: true });
+    document.addEventListener('pointerdown', onIntent, { capture: true, passive: true });
     document.addEventListener('focusin', onIntent, true);
     document.addEventListener('touchstart', onIntent, { capture: true, passive: true });
     return () => {
       document.removeEventListener('pointerover', onIntent, true);
+      document.removeEventListener('pointerdown', onIntent, true);
       document.removeEventListener('focusin', onIntent, true);
       document.removeEventListener('touchstart', onIntent, true);
     };
@@ -33,7 +35,10 @@ export function useViewPrefetch(ready: boolean, desktop: boolean): void {
     const cancelSearch = browserIdleSchedule(() => {
       void preloadSearchOverlay().catch(() => undefined);
     });
-    const cancelViews = scheduleIdlePrefetch(prefetchPlan({ desktop, saveData }), { preload: preloadView, idle: browserIdleSchedule });
+    const cancelViews = scheduleIdlePrefetch(prefetchPlan({ desktop, saveData }), {
+      preload: preloadView,
+      idle: browserIdleSchedule,
+    });
     return () => {
       cancelSearch();
       cancelViews();

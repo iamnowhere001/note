@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildContourField, contourHeightAt, type ContourRegion } from './contours.ts';
+import { buildContourField, cachedContourField, contourHeightAt, type ContourRegion } from './contours.ts';
 
 const HILLS: ContourRegion[] = [
   { id: 'a', x: 320, y: 280, radius: 110, height: 1 },
@@ -38,8 +38,20 @@ describe('认知地图：等高线与星点（M43-01）', () => {
     const one = buildContourField([HILLS[0]!]);
     const two = buildContourField(HILLS);
     const twoAgain = buildContourField(HILLS);
-    expect(two.levels.reduce((n, l) => n + l.d.length, 0)).toBeGreaterThan(one.levels.reduce((n, l) => n + l.d.length, 0));
+    expect(two.levels.reduce((n, l) => n + l.d.length, 0)).toBeGreaterThan(
+      one.levels.reduce((n, l) => n + l.d.length, 0),
+    );
     expect(JSON.stringify(twoAgain)).toBe(JSON.stringify(two));
+  });
+
+  it('等高线场按高地数组引用缓存：同引用复用同一结果，新数组重算（M184-01）', () => {
+    const hills: ContourRegion[] = HILLS.map((h) => ({ ...h }));
+    const first = cachedContourField(hills);
+    expect(cachedContourField(hills)).toBe(first);
+    expect(first).toEqual(buildContourField(hills));
+    const next: ContourRegion[] = HILLS.map((h) => ({ ...h }));
+    expect(cachedContourField(next)).not.toBe(first);
+    expect(cachedContourField(next)).toEqual(buildContourField(next));
   });
 
   it('高度场在高地中心最高、远离高地后回落，且噪声只做轻微起伏', () => {

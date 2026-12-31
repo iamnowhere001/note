@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { COPY } from '../../design/copy.ts';
 import { mapEdgeLabel, mapNodeAria, mapNodeCount, shortMapName } from '../../design/mapCopy.ts';
-import { buildContourField } from '../../domain/map/contours.ts';
+import { cachedContourField } from '../../domain/map/contours.ts';
 import { edgeGeometry } from '../../domain/map/mapLayout.ts';
 import {
   MAP_MAX_SCALE,
@@ -53,10 +53,8 @@ export function MapCanvas({ regions, edges, names, selectedId, onSelect, onClear
   const pointersRef = useRef(new Map<number, ViewPoint>());
   const gestureRef = useRef<Gesture | null>(null);
 
-  const field = useMemo(
-    () => buildContourField(regions.map((r) => ({ id: r.id, x: r.x, y: r.y, radius: r.radius, height: r.height }))),
-    [regions],
-  );
+  // 等高线场按高地数组引用缓存（M184-01）：地图视图重挂时直接复用，不再重算网格
+  const field = useMemo(() => cachedContourField(regions), [regions]);
   const byId = useMemo(() => new Map(regions.map((r) => [r.id, r])), [regions]);
   const edgeLines = useMemo(
     () =>
@@ -280,14 +278,7 @@ export function MapCanvas({ regions, edges, names, selectedId, onSelect, onClear
 
           <g>
             {field.stars.map((star, index) => (
-              <circle
-                key={index}
-                cx={star.x}
-                cy={star.y}
-                r={star.r}
-                fill="var(--map-star)"
-                opacity={star.opacity}
-              />
+              <circle key={index} cx={star.x} cy={star.y} r={star.r} fill="var(--map-star)" opacity={star.opacity} />
             ))}
           </g>
 
@@ -330,7 +321,15 @@ export function MapCanvas({ regions, edges, names, selectedId, onSelect, onClear
             return (
               <g key={region.id} opacity={dim ? 0.32 : 1} className={selected ? 'map-peak is-selected' : 'map-peak'}>
                 <circle cx={region.x} cy={region.y} r={glowR} fill="url(#map-glow)" />
-                <circle cx={region.x} cy={region.y} r={selected ? 10.5 : 8} fill="none" stroke="var(--map-node)" strokeWidth="1" opacity={selected ? 0.95 : 0.34} />
+                <circle
+                  cx={region.x}
+                  cy={region.y}
+                  r={selected ? 10.5 : 8}
+                  fill="none"
+                  stroke="var(--map-node)"
+                  strokeWidth="1"
+                  opacity={selected ? 0.95 : 0.34}
+                />
                 <circle cx={region.x} cy={region.y} r={selected ? 5.4 : 4} fill="var(--map-node-core)" />
               </g>
             );
