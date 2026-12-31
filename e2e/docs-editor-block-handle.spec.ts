@@ -39,9 +39,9 @@ function blockMenu(page: Page) {
 async function openBlockMenu(page: Page, target: Locator): Promise<void> {
   await target.hover();
   await expect(capsule(page)).toBeVisible();
-  await expectActiveBg(page, target);
   await capsule(page).click();
   await expect(blockMenu(page)).toBeVisible();
+  await expectActiveBg(page, target);
 }
 
 async function pickBlockType(page: Page, label: string): Promise<void> {
@@ -90,7 +90,7 @@ async function seriousViolations(page: Page): Promise<string[]> {
 }
 
 test.describe('编辑态块首胶囊与块菜单（M93-01）', () => {
-  test('悬停块显示「类型图标 + 六点柄」胶囊并浅底高亮当前块；移出与滚动后隐藏', async ({ page }) => {
+  test('悬停块只显示胶囊不高亮，点按胶囊打开块菜单才浅底高亮；移出与滚动后隐藏', async ({ page }) => {
     const errors = trackErrors(page);
     await openEditor(page, '块首胶囊');
     const pm = page.locator('.ProseMirror');
@@ -108,12 +108,20 @@ test.describe('编辑态块首胶囊与块菜单（M93-01）', () => {
     await expect(capsule(page).locator('.docs-block-handle-type')).toHaveText('T');
     await expect(capsule(page).locator('.docs-block-handle-dots svg')).toBeVisible();
     const bg = page.locator('.docs-block-active-bg');
-    await expect(bg).toBeVisible();
-    await expectActiveBg(page, pm.locator(':scope > p'));
+    // 悬停不高亮当前块
+    await expect(bg).toHaveCount(0);
 
     await pm.locator('h1').hover();
     await expect(capsule(page).locator('.docs-block-handle-type')).toHaveText('H1');
+    await expect(bg).toHaveCount(0);
+
+    // 点按胶囊打开块菜单才浅底高亮当前块；关闭菜单撤掉高亮
+    await capsule(page).click();
+    await expect(blockMenu(page)).toBeVisible();
     await expectActiveBg(page, pm.locator('h1'));
+    await page.keyboard.press('Escape');
+    await expect(blockMenu(page)).toHaveCount(0);
+    await expect(bg).toHaveCount(0);
 
     // 移出正文后隐藏并撤掉高亮
     await page.mouse.move(8, 600);
@@ -127,7 +135,9 @@ test.describe('编辑态块首胶囊与块菜单（M93-01）', () => {
     await cm.click();
     await page.keyboard.press('Meta+a');
     await page.keyboard.press('Backspace');
-    await page.keyboard.insertText(Array.from({ length: 40 }, (_, i) => `第 ${i + 1} 段长文，用于滚动隐藏胶囊。`).join('\n\n'));
+    await page.keyboard.insertText(
+      Array.from({ length: 40 }, (_, i) => `第 ${i + 1} 段长文，用于滚动隐藏胶囊。`).join('\n\n'),
+    );
     await page.waitForTimeout(300);
     await page.getByRole('button', { name: DOCS_COPY.docsWysiwygMode, exact: true }).click();
     await expect(pm).toBeVisible();
@@ -151,10 +161,9 @@ test.describe('编辑态块首胶囊与块菜单（M93-01）', () => {
     for (const item of BLOCK_PALETTE) {
       await expect(menu.getByRole('menuitemradio', { name: item.label, exact: true })).toBeVisible();
     }
-    await expect(menu.getByRole('menuitemradio', { name: DOCS_COPY.docsToolbarParagraph, exact: true })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
+    await expect(
+      menu.getByRole('menuitemradio', { name: DOCS_COPY.docsToolbarParagraph, exact: true }),
+    ).toHaveAttribute('aria-checked', 'true');
     // 非列表块「缩进」不可用
     await expect(menu.getByRole('menuitem', { name: DOCS_COPY.docsBlockIndentMenu, exact: true })).toBeDisabled();
     // 菜单项未遮挡、无 serious 无障碍问题
@@ -426,9 +435,9 @@ test.describe('选区浮条样式菜单（M93-01）', () => {
     await expect(style).toHaveAccessibleName(DOCS_COPY.docsToolbarStyleButton(DOCS_COPY.docsToolbarParagraph));
     await expect(style.locator('.docs-type-glyph')).toHaveText('T');
     // 行内格式顺序对齐飞书：B / S / I / U / 链接 / </> / 颜色 / 清除格式（M104-01）
-    const buttons = await bar.locator('.docs-sel-btn').evaluateAll((els) =>
-      els.map((el) => el.getAttribute('aria-label')),
-    );
+    const buttons = await bar
+      .locator('.docs-sel-btn')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
     expect(buttons).toEqual([
       DOCS_COPY.docsAlignButtonLabel,
       DOCS_COPY.docsBold,
@@ -449,10 +458,9 @@ test.describe('选区浮条样式菜单（M93-01）', () => {
     for (const item of BLOCK_PALETTE) {
       await expect(menu.getByRole('menuitemradio', { name: item.label, exact: true })).toBeVisible();
     }
-    await expect(menu.getByRole('menuitemradio', { name: DOCS_COPY.docsToolbarParagraph, exact: true })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
+    await expect(
+      menu.getByRole('menuitemradio', { name: DOCS_COPY.docsToolbarParagraph, exact: true }),
+    ).toHaveAttribute('aria-checked', 'true');
     await menu.getByRole('menuitemradio', { name: DOCS_COPY.docsSlashBulletList, exact: true }).click();
     await expect(pm.locator('ul > li')).toHaveText('样式文字');
     await expect(bar).toBeVisible();

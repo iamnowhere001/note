@@ -1,4 +1,4 @@
-/** 块首胶囊（M88-03 / M93-01）：当前块左侧呈现「类型图标 + 六点拖拽柄」单个圆角胶囊并浅底高亮当前块；点按打开块菜单，拖拽重排（落点线、一步撤销）。 */
+/** 块首胶囊（M88-03 / M93-01）：当前块左侧呈现「类型图标 + 六点拖拽柄」单个圆角胶囊，点按打开块菜单时才浅底高亮当前块（悬停不高亮）；点按打开块菜单，拖拽重排（落点线、一步撤销）。 */
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { EditorView } from '@milkdown/kit/prose/view';
 import { DOCS_COPY } from '../../../design/docsCopy.ts';
@@ -252,7 +252,7 @@ export const BlockHandle = forwardRef<BlockHandleHandle, Props>(function BlockHa
 
   return (
     <>
-      {active ? (
+      {active && (menuOpen || drag) ? (
         <div
           className="docs-block-active-bg"
           aria-hidden="true"
