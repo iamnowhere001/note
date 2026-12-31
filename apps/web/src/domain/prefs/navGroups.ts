@@ -15,7 +15,7 @@ export interface NavGroupsStorage {
 
 export const NAV_GROUPS_KEY = 'note.sidebar.groups.v1';
 
-/** 回看台的五个时间尺度（各自已有路由，ADR-0065） */
+/** 回看组的五个页面（各自已有路由，ADR-0065） */
 export const RECALL_NAV_KEYS = ['review', 'weekly', 'random', 'map', 'stats'] as const;
 export type RecallNavKey = (typeof RECALL_NAV_KEYS)[number];
 

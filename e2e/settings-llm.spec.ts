@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openRecallLens, sendNote, trackErrors, waitReady } from './helpers.ts';
+import { sendNote, trackErrors, waitReady } from './helpers.ts';
 
 const CORS = {
   'access-control-allow-origin': '*',
@@ -102,7 +102,7 @@ test.describe('设置：AI 增强（可选）入口与基础能力（ADR-0032）
       location.hash = '#/';
     });
     await page.waitForTimeout(160);
-    await openRecallLens(page, '漫步');
+    await page.getByRole('button', { name: '随机漫步', exact: true }).click();
     await expect(page).toHaveURL(/#\/random$/);
     await page.getByRole('button', { name: '开始漫步', exact: true }).click();
     const muse = page.locator('.walk-muse');

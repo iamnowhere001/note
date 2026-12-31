@@ -27,7 +27,6 @@ import '../styles/views.css';
 import '../styles/stats.css';
 import '../styles/stats-look.css';
 import '../styles/page.css';
-import '../styles/recall-lens.css';
 
 type ChapterKey = 'now' | 'time' | 'rhythm' | 'theme';
 

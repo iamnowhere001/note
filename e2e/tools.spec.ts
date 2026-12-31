@@ -21,9 +21,18 @@ test.describe('思维工具（脉络版）', () => {
     // 一串四组（ADR-0065）：记录 / 回看 / 书写 / 思考；知识库归「书写」、思维工具归「思考」
     const groupLabels = (await page.locator('.nav-group-label').allTextContents()).map((text) => text.trim());
     expect(groupLabels).toEqual(['记录', '回看', '书写', '思考']);
-    // 回看组收敛为「回看台」单入口（ADR-0065），第二级时间尺度只在五个回看页顶的镜头条里
+    // 回看组列出五个回看页入口（每日回顾 / 每周回顾 / 随机漫步 / 认知地图 / 记录统计）
     const navTexts = (await page.locator('.nav-item').allTextContents()).map((text) => text.trim());
-    expect(navTexts).toEqual(['全部笔记', '回看台', '知识库', COPY.navLearn]);
+    expect(navTexts).toEqual([
+      '全部笔记',
+      COPY.navReview,
+      COPY.navWeekly,
+      COPY.navRandom,
+      COPY.navCognitiveMap,
+      COPY.navStats,
+      '知识库',
+      COPY.navLearn,
+    ]);
     await page.getByRole('button', { name: COPY.navLearn, exact: true }).click();
     await expect(page).toHaveURL(/#\/learn$/);
     await expect(page.locator('.tools-overview')).toBeVisible();

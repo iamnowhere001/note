@@ -16,16 +16,25 @@ describe('PWA 清单、离线壳与分享目标', () => {
     const manifest = JSON.parse(readFileSync(join(WEB_ROOT, 'public/manifest.webmanifest'), 'utf8'));
     expect(manifest.display).toBe('standalone');
     expect(manifest.start_url).toBe('/');
-    expect(manifest.icons.map((i: { sizes: string }) => i.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']));
-    expect(manifest.share_target).toMatchObject({ action: '/', method: 'GET', params: { text: 'text', title: 'title', url: 'url' } });
-    // M173-02：长按图标快捷方式——写一条（首页输入台）与每日回顾（回看台默认 tab）
+    expect(manifest.icons.map((i: { sizes: string }) => i.sizes)).toEqual(
+      expect.arrayContaining(['192x192', '512x512']),
+    );
+    expect(manifest.share_target).toMatchObject({
+      action: '/',
+      method: 'GET',
+      params: { text: 'text', title: 'title', url: 'url' },
+    });
+    // M173-02：长按图标快捷方式——写一条（首页输入台）与每日回顾
     expect(manifest.shortcuts).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ name: '写一条', url: '/' }),
         expect.objectContaining({ name: '每日回顾', url: '/#/review' }),
       ]),
     );
-    for (const shortcut of manifest.shortcuts as Array<{ url: string; icons?: Array<{ src: string; sizes: string }> }>) {
+    for (const shortcut of manifest.shortcuts as Array<{
+      url: string;
+      icons?: Array<{ src: string; sizes: string }>;
+    }>) {
       expect(shortcut.url.startsWith('/')).toBe(true);
       expect(shortcut.icons?.[0]).toMatchObject({ src: '/icons/icon-192.png', sizes: '192x192' });
     }
@@ -80,7 +89,9 @@ describe('PWA 清单、离线壳与分享目标', () => {
     expect(parseShareText('?text=%E4%B8%80%E5%8F%A5%E8%AF%9D&url=https%3A%2F%2Fexample.com')).toBe(
       '一句话\nhttps://example.com',
     );
-    expect(parseShareText('?text=看%20https%3A%2F%2Fexample.com&url=https%3A%2F%2Fexample.com')).toBe('看 https://example.com');
+    expect(parseShareText('?text=看%20https%3A%2F%2Fexample.com&url=https%3A%2F%2Fexample.com')).toBe(
+      '看 https://example.com',
+    );
     expect(parseShareText('?title=%E6%A0%87%E9%A2%98&url=https%3A%2F%2Fexample.com')).toBe('标题\nhttps://example.com');
     expect(parseShareText('?title=%E6%A0%87%E9%A2%98')).toBe('标题');
     expect(parseShareText('?url=https%3A%2F%2Fexample.com')).toBe('https://example.com');

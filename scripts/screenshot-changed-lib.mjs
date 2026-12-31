@@ -39,7 +39,7 @@ const RULES = [
   },
   {
     name: 'review',
-    test: /^apps\/web\/src\/(views\/ReviewView|styles\/review\.css|design\/recallCopy)/,
+    test: /^apps\/web\/src\/(views\/ReviewView|styles\/review\.css)/,
     scenarios: ['review'],
   },
   {

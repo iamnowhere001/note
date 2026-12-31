@@ -45,7 +45,6 @@ import { RECALL_KICKERS } from '../design/viewLazyCopy.ts';
 import type { NoteActions } from '../types.ts';
 import '../styles/walk.css';
 import '../styles/page.css';
-import '../styles/recall-lens.css';
 
 interface Props extends NoteActions {
   notes: NoteView[];

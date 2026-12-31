@@ -37,7 +37,6 @@ import { RECALL_KICKERS } from '../design/viewLazyCopy.ts';
 import '../styles/map.css';
 import '../styles/page.css';
 import '../styles/map-layout.css';
-import '../styles/recall-lens.css';
 
 interface Props {
   notes: NoteView[];

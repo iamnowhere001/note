@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { COPY } from '../apps/web/src/design/copy.ts';
-import { openRecallLens, sendNote, trackErrors, waitReady } from './helpers.ts';
+import { sendNote, trackErrors, waitReady } from './helpers.ts';
 
 async function seriousViolations(page: Page) {
   // 等 view-in 入场动画（120ms）走完，避免把半透明中间帧当成对比度缺陷
@@ -44,8 +44,11 @@ test.describe('认知地图：把笔记汇成一片等高线地形（M43-01）',
     await sendNote(page, '#产品 随机漫步应该沿着内容线索走，每一步都说明两条笔记为什么相近。');
     await sendNote(page, '#产品 #读书 把产品设计写成可以复查的笔记，读书时也顺手记下能用的方法。');
 
-    // 主入口：侧栏「回看台」→ 页顶时间镜头条「地图」（ADR-0065）
-    await openRecallLens(page, '地图');
+    // 主入口：侧栏「回看」组「认知地图」
+    await page
+      .getByRole('navigation', { name: COPY.navMainLabel })
+      .getByRole('button', { name: COPY.navCognitiveMap, exact: true })
+      .click();
     await expect(page).toHaveURL(/#\/map$/);
     await expect(page.locator('.map-node')).toHaveCount(2);
     await expect(page.locator('.map-stage-name')).toContainText(COPY.mapStageKicker);
@@ -86,8 +89,11 @@ test.describe('认知地图：把笔记汇成一片等高线地形（M43-01）',
     await expect(page).toHaveURL(/#\/note\//);
     await expect(page.locator('.memo-item', { hasText: sampleText.slice(0, 8) }).first()).toBeVisible();
 
-    // 回看台镜头条也能回到认知地图，并可从标签高地跳到标签页
-    await openRecallLens(page, '地图');
+    // 侧栏回看组入口也能回到认知地图，并可从标签高地跳到标签页
+    await page
+      .getByRole('navigation', { name: COPY.navMainLabel })
+      .getByRole('button', { name: COPY.navCognitiveMap, exact: true })
+      .click();
     await expect(page).toHaveURL(/#\/map$/);
     await page.locator('.map-node').first().click();
     await page.getByRole('button', { name: COPY.mapOpenTag }).click();

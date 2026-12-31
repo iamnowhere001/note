@@ -65,18 +65,22 @@ describe('侧栏主导航四组（ADR-0065）', () => {
     expect(html).toContain('aria-label="主导航"');
   });
 
-  it('组内顺序：全部笔记（记录）→ 回看台（回看）→ 知识库（书写）→ 思维工具（思考）', () => {
+  it('组内顺序：全部笔记（记录）→ 五个回看页（回看）→ 知识库（书写）→ 思维工具（思考）', () => {
     const html = render('');
     const navHtml = html.slice(html.indexOf('aria-label="主导航"'));
-    const order = [COPY.navAll, '回看台', '知识库', COPY.navLearn];
+    const order = [
+      COPY.navAll,
+      COPY.navReview,
+      COPY.navWeekly,
+      COPY.navRandom,
+      COPY.navCognitiveMap,
+      COPY.navStats,
+      '知识库',
+      COPY.navLearn,
+    ];
     const positions = order.map((label) => navHtml.indexOf(`>${label}<`));
     expect(positions.every((p) => p >= 0)).toBe(true);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
-    // 回看组只剩「回看台」一个入口，第二级时间尺度不再进侧栏树
-    expect(navHtml).not.toContain(`>${COPY.navWeekly}<`);
-    expect(navHtml).not.toContain(`>${COPY.navRandom}<`);
-    expect(navHtml).not.toContain(`>${COPY.navCognitiveMap}<`);
-    expect(navHtml).not.toContain(`>${COPY.navStats}<`);
     // 回收站已并入设置 › 数据，不再占侧栏入口
     expect(html).not.toContain(`>${COPY.navTrash}<`);
   });
@@ -92,14 +96,21 @@ describe('侧栏主导航四组（ADR-0065）', () => {
     );
     expect(recall).toContain(`aria-current="page" class="nav-item is-active">`);
   });
-  it('回看台单入口在五个回看路由上都高亮（第二级由页内镜头条表达），离开回看页不再高亮', () => {
-    for (const view of ['review', 'weekly', 'random', 'map', 'stats'] as NavKey[]) {
+  it('回看五个入口各自只高亮当前路由，离开回看页不再高亮', () => {
+    const active: Array<[NavKey, string]> = [
+      ['review', COPY.navReview],
+      ['weekly', COPY.navWeekly],
+      ['random', COPY.navRandom],
+      ['map', COPY.navCognitiveMap],
+      ['stats', COPY.navStats],
+    ];
+    for (const [view, label] of active) {
       const html = render('', view);
-      expect(html).toMatch(/aria-current="page" class="nav-item is-active">[\s\S]*?回看台</);
       expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+      expect(html).toMatch(new RegExp(`aria-current="page" class="nav-item is-active">[\\s\\S]*?${label}<`));
     }
     const docs = render('', 'docs');
-    expect(docs).not.toMatch(/aria-current="page" class="nav-item is-active">[\s\S]*?回看台</);
+    expect(docs).not.toMatch(/aria-current="page" class="nav-item is-active">[\s\S]*?每日回顾</);
     expect(docs).toMatch(/aria-current="page" class="nav-item is-active">[\s\S]*?知识库</);
   });
 });

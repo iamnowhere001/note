@@ -1,5 +1,4 @@
 import type { Page } from '@playwright/test';
-import { RECALL_NAV_COPY } from '../apps/web/src/design/recallCopy.ts';
 
 export const SEND_KEY = process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter';
 
@@ -79,16 +78,4 @@ export async function scrollFeedTo(page: Page, top: 'top' | 'bottom' | number = 
 /** 读取笔记流卡片区当前 scrollTop */
 export async function feedScrollTop(page: Page): Promise<number> {
   return page.evaluate(() => Math.round(document.querySelector<HTMLElement>('.feed-scroll')?.scrollTop ?? -1));
-}
-
-/** 回看台（ADR-0065）：侧栏「回看台」单入口 → 页顶时间镜头条的五枚纸签之一（今日 / 本周 / 漫步 / 地图 / 统计） */
-export async function openRecallLens(page: Page, tab: string): Promise<void> {
-  const lens = page.getByRole('navigation', { name: RECALL_NAV_COPY.lensLabel });
-  if ((await lens.count()) === 0) {
-    await page
-      .getByRole('navigation', { name: '主导航' })
-      .getByRole('button', { name: RECALL_NAV_COPY.navHub, exact: true })
-      .click();
-  }
-  await lens.getByRole('link', { name: tab, exact: true }).click();
 }

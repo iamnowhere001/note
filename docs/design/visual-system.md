@@ -364,7 +364,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `styles/base.css` | `@layer base`：reset、`html/body` 纸面与光晕、滚动条、选区、焦点 | 全局基础样式 |
 | `styles/foundation.css` | 字体与标题、统一页面头部、表面与分隔、按钮、表单控件 | 通用组件类 |
 | `styles/sidebar.css` | 侧栏、12 周热力、标签树、顶栏面包屑、主题分组、计数/更多同位互换 | 侧栏与导航 |
-| `styles/nav-groups.css` | 侧栏一级导航四组（M174-02 / ADR-0065）：分组标题（可折叠）、当前组金点、组体入场与触控高度 | 侧栏分组导航 |
+| `styles/nav-groups.css` | 侧栏一级导航四组（M174-02 / ADR-0065）：分组标题（可折叠）、当前组金点、组体入场与触控高度；回看组内为五个平级入口（回看台已回退） | 侧栏分组导航 |
 | `styles/composer.css` | 输入台、空态、标签页输入台顶部、共用主行动键（记下 / 保存） | `Composer` / `RichComposerField` / `RichSubmitButton` |
 | `styles/desk-note.css` | 首页「桌边旧笺」（M173-05 / 提案 B）：输入台下方无框窄笺——金短横 + 衬线年龄与首标签、两行摘要、动作行（读一读 / 写一句 / 换一张 / 收起今日）与回应框；窄屏动作行折行；首屏样式，随 `styles.css` 加载 | `components/home/DeskNote` |
 | `styles/rich.css` | 轻标记富文本排版（`strong`/`u`/`s`/列表）、`@memo` 胶囊、格式工具条、`#`/`@` 补全弹层 | `components/rich/*`（ADR-0018） |
@@ -373,7 +373,6 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `styles/touch.css` | 触屏/窄屏（≤767px 或粗指针）：可点区域 ≥44px、输入台「正文 + 发送同排 / 工具行独立」网格（M50-01）、格式条换行 | 新增触控目标时（保持首屏 CSS 预算） |
 | `styles/overlays.css` | 搜索弹层、下拉/补全、Toast、分段控件 `.seg/.seg-btn`（首屏共用） | `SearchOverlay` / `TagMenu` / `Toast` / 设置与标签范围切换 |
 | `styles/page.css` | 懒加载页头、下拉与入场；**回看五页共用基元（M107-01）**：受光纸面 `.paper-sheet`、虚线空态纸页 `.paper-empty`、区块标题 / 圆标 / 脚注字阶、紧凑分段与触屏 44px、统计吸顶目录渐隐遮罩、关键控件 focus-visible；不进 `styles.css`，五页显式 import 且排在各模块 CSS 之后 | `ReviewView` / `WeeklyView` / `RandomView` / `CognitiveMapView` / `StatsView` |
-| `styles/recall-lens.css` | 回看台时间镜头条（M174-03 / ADR-0065）：五枚纸签（等高于页头、选中签轻凸起 + 底缘金线、横向可滑不换行、触控 44px）与页头收紧留白；不进 `styles.css`，由五个回看视图在各模块 CSS 之后 import，随懒加载分块 | `components/review/RecallLens` |
 | `styles/question-inbox.css` | 每日回顾页头下的「问句信箱」（M173-06 / 提案 D）：收起一行（金短横 + 衬线标题 + 未答计数 + 箭头）；展开为发丝线隔开的问题窄笺（来源小字 + 问句）、行内回应框与今日一问「去输入台写」；窄屏来源折到问句上方、触控 44px；不进 `styles.css`，仅 `ReviewView` import | `components/review/QuestionInbox` |
 | `styles/search-recovery.css` | 搜索零结果第二条路（M173-03 / 提案 E）：翻一张旧笺窄笺（金短横 + 衬线年龄与首标签、两行摘要、动作行与回应框）与标签 / 主题 chips；窄屏动作行折行、触控 44px；不进 `styles.css`，仅 `SearchZeroResult` import，随搜索分块懒加载 | `components/shell/SearchOldNote` / `SearchSuggestions` |
 | `styles/views.css` | 每周回顾（含周记批注入口与哲学小字）、统计基础件（`.stat-card` / 月度柱 / 热力格）、每日回顾舞台（M14-01）；不进 `styles.css`，由懒加载视图各自 `import`，随视图分块按需加载（不占首屏 CSS 预算） | `WeeklyView` / `StatsView` / `ReviewView` |
