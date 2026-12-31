@@ -118,7 +118,7 @@ export const DOCS_COPY = {
   docsImportSkippedPrefix: '已跳过：',
   docsImportSkipType: (n: number): string => `${n} 个不是 Markdown 文件`,
   docsImportSkipEncoding: (n: number): string => `${n} 个不是 UTF-8 编码`,
-  docsImportSkipTooLarge: (n: number): string => `${n} 个超过单篇字数上限（10 万字）`,
+  docsImportSkipTooLarge: (n: number): string => `${n} 个超过单篇字数上限（30 万字）`,
   docsImportFailed: '导入失败，请重试',
 
   // —— 文档与知识库导出（M102-01）——
@@ -217,8 +217,8 @@ export const DOCS_COPY = {
   docsEditorLoading: '编辑器加载中…',
   docsEditorPlaceholder: '输入正文，或键入 / 唤起插入菜单',
   docsSourceFallbackHint: '当前文档包含复杂语法，已改用源码模式编辑。',
-  docsContentNearLimit: (n: number): string => `正文已接近 10 万字上限（${n} / 100,000 字）`,
-  docsContentTooLong: '正文超过 10 万字上限，超出部分尚未保存，请删减内容后再继续。',
+  docsContentNearLimit: (n: number): string => `正文已接近 30 万字上限（${n} / 300,000 字）`,
+  docsContentTooLong: '正文超过 30 万字上限，超出部分尚未保存，请删减内容后再继续。',
   docsSaveFailed: '本地保存失败，编辑内容仍保留在当前页面；请检查存储空间后重试。',
   docsTitleTooLong: (n: number): string => `标题最多 ${n} 个字，本次粘贴未写入。`,
   docsEditorToolbarLabel: '格式工具条',
@@ -356,7 +356,7 @@ export const DOCS_COPY = {
   docsImageProcessing: '图片处理中…',
   docsImageUploadFailed: '图片上传失败 · 重试',
   docsImageRetry: '重试',
-  docsImageTooLarge: (name: string): string => `「${name}」超过 5MB，已跳过`,
+  docsImageTooLarge: (name: string): string => `「${name}」超过 10MB，已跳过`,
   docsImageUnsupported: (name: string): string => `「${name}」不是支持的图片类型，已跳过`,
   docsImageBatchLimit: (n: number): string => `单次最多插入 ${n} 张图片，多余已跳过`,
   docsImageTotalTooLarge: '本次图片合计超过 20MB，超出部分已跳过',

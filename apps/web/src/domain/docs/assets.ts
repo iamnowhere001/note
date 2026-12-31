@@ -2,7 +2,7 @@
 import { DOC_LIMITS } from '@note/core';
 
 export const DOCS_IMAGE_LIMITS = {
-  maxSingleBytes: 5 * 1024 * 1024,
+  maxSingleBytes: 10 * 1024 * 1024,
   maxPerBatch: 20,
   maxTotalBytes: 20 * 1024 * 1024,
   maxDocAttachments: DOC_LIMITS.attachmentIds,
@@ -36,7 +36,7 @@ export interface ImageBatchPlan<T extends CandidateFile = CandidateFile> {
 }
 
 /**
- * 规划一次图片批量导入：单张 ≤5MB、单次 ≤20 张、合计 ≤20MB、剩余附件名额 ≤30。
+ * 规划一次图片批量导入：单张 ≤10MB、单次 ≤20 张、合计 ≤20MB、剩余附件名额 ≤30。
  * 按顺序接收，超出预算的跳过并给出原因，不静默截断。
  */
 export function planImageBatch<T extends CandidateFile>(files: readonly T[], existingAttachments: number): ImageBatchPlan<T> {

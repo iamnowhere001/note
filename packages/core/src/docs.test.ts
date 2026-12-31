@@ -52,8 +52,8 @@ describe('知识库文档限额初值与图标白名单（ADR-0050 / 设计 §5.
       kbTitle: 120,
       kbDescription: 500,
       docTitle: 200,
-      docContent: 100_000,
-      docContentWarnAt: 80_000,
+      docContent: 300_000,
+      docContentWarnAt: 240_000,
       attachmentIds: 30,
       treeDepth: 8,
       pushTextWeight: 200_000,
@@ -74,7 +74,28 @@ describe('知识库文档限额初值与图标白名单（ADR-0050 / 设计 §5.
     for (const icon of DOC_ICONS) {
       expect(icon.length).toBeGreaterThan(0);
     }
-    const formerTagIcons = ['📌', '⭐', '📚', '💡', '✍️', '🧠', '📥', '🎯', '🌱', '🔥', '🗂', '❤️', '🧭', '✅', '💼', '💰', '📅', '🏠', '✈️', '🎓'];
+    const formerTagIcons = [
+      '📌',
+      '⭐',
+      '📚',
+      '💡',
+      '✍️',
+      '🧠',
+      '📥',
+      '🎯',
+      '🌱',
+      '🔥',
+      '🗂',
+      '❤️',
+      '🧭',
+      '✅',
+      '💼',
+      '💰',
+      '📅',
+      '🏠',
+      '✈️',
+      '🎓',
+    ];
     for (const icon of formerTagIcons) {
       expect(DOC_ICONS, `缺少标签原预设 ${icon}`).toContain(icon);
     }
@@ -122,14 +143,14 @@ describe('文档 doc.put payload 校验', () => {
     expect(docPutPayloadSchema.safeParse(docPayload({ icon: '🚀' })).success).toBe(false);
   });
 
-  it('标题 ≤200 码元、正文 ≤100 000 UTF-16 码元（按码元而非字素计数）', () => {
+  it('标题 ≤200 码元、正文 ≤300 000 UTF-16 码元（按码元而非字素计数）', () => {
     expect(docPutPayloadSchema.safeParse(docPayload({ title: 'a'.repeat(200) })).success).toBe(true);
     expect(docPutPayloadSchema.safeParse(docPayload({ title: 'a'.repeat(201) })).success).toBe(false);
-    expect(docPutPayloadSchema.safeParse(docPayload({ content: 'a'.repeat(100_000) })).success).toBe(true);
-    expect(docPutPayloadSchema.safeParse(docPayload({ content: 'a'.repeat(100_001) })).success).toBe(false);
-    // 😀 是代理对（UTF-16 2 码元）：50 000 个 = 100 000 码元通过，50 001 个超限
-    expect(docPutPayloadSchema.safeParse(docPayload({ content: '😀'.repeat(50_000) })).success).toBe(true);
-    expect(docPutPayloadSchema.safeParse(docPayload({ content: '😀'.repeat(50_001) })).success).toBe(false);
+    expect(docPutPayloadSchema.safeParse(docPayload({ content: 'a'.repeat(300_000) })).success).toBe(true);
+    expect(docPutPayloadSchema.safeParse(docPayload({ content: 'a'.repeat(300_001) })).success).toBe(false);
+    // 😀 是代理对（UTF-16 2 码元）：150 000 个 = 300 000 码元通过，150 001 个超限
+    expect(docPutPayloadSchema.safeParse(docPayload({ content: '😀'.repeat(150_000) })).success).toBe(true);
+    expect(docPutPayloadSchema.safeParse(docPayload({ content: '😀'.repeat(150_001) })).success).toBe(false);
   });
 
   it('attachmentIds ≤30 且每项必须是 UUID；kbId 必须是 UUID', () => {
@@ -170,10 +191,18 @@ describe('文档域 mutation schema（kb.put / doc.put / doc.delete / kb.delete�
   });
 
   it('doc.delete / kb.delete 无 payload，带 baseRev', () => {
-    expect(docDeleteMutationSchema.safeParse({ mutationId: UUID, type: 'doc.delete', docId: UUID_B, baseRev: 2 }).success).toBe(true);
-    expect(kbDeleteMutationSchema.safeParse({ mutationId: UUID, type: 'kb.delete', kbId: UUID_B, baseRev: 2 }).success).toBe(true);
-    expect(docDeleteMutationSchema.safeParse({ mutationId: UUID, type: 'doc.delete', docId: UUID_B }).success).toBe(false);
-    expect(kbDeleteMutationSchema.safeParse({ mutationId: UUID, type: 'kb.delete', kbId: 'k1', baseRev: 2 }).success).toBe(false);
+    expect(
+      docDeleteMutationSchema.safeParse({ mutationId: UUID, type: 'doc.delete', docId: UUID_B, baseRev: 2 }).success,
+    ).toBe(true);
+    expect(
+      kbDeleteMutationSchema.safeParse({ mutationId: UUID, type: 'kb.delete', kbId: UUID_B, baseRev: 2 }).success,
+    ).toBe(true);
+    expect(docDeleteMutationSchema.safeParse({ mutationId: UUID, type: 'doc.delete', docId: UUID_B }).success).toBe(
+      false,
+    );
+    expect(
+      kbDeleteMutationSchema.safeParse({ mutationId: UUID, type: 'kb.delete', kbId: 'k1', baseRev: 2 }).success,
+    ).toBe(false);
   });
 
   it('docMutationSchema 只接受四种文档域 mutation', () => {
@@ -186,15 +215,26 @@ describe('文档域 mutation schema（kb.put / doc.put / doc.delete / kb.delete�
     for (const m of samples) {
       expect(docMutationSchema.safeParse(m).success, m.type).toBe(true);
     }
-    expect(docMutationSchema.safeParse({ mutationId: UUID, type: 'note.put', noteId: UUID_B, baseRev: 0, payload: {} }).success).toBe(false);
-    expect(docMutationSchema.safeParse({ mutationId: UUID, type: 'doc.unknown', docId: UUID_B, baseRev: 0 }).success).toBe(false);
+    expect(
+      docMutationSchema.safeParse({ mutationId: UUID, type: 'note.put', noteId: UUID_B, baseRev: 0, payload: {} })
+        .success,
+    ).toBe(false);
+    expect(
+      docMutationSchema.safeParse({ mutationId: UUID, type: 'doc.unknown', docId: UUID_B, baseRev: 0 }).success,
+    ).toBe(false);
   });
 });
 
 describe('主协议 mutationSchema 接入文档域（M66-02 / ADR-0050）', () => {
   it('note/setting 与四种文档 mutation 均可通过主 mutationSchema', () => {
     const samples = [
-      { mutationId: UUID, type: 'note.put', noteId: UUID_B, baseRev: 0, payload: { content: 'a', createdAt: NOW, pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] } },
+      {
+        mutationId: UUID,
+        type: 'note.put',
+        noteId: UUID_B,
+        baseRev: 0,
+        payload: { content: 'a', createdAt: NOW, pinned: false, deletedAt: null, conflictOf: null, attachmentIds: [] },
+      },
       { mutationId: UUID, type: 'setting.put', noteId: 'settings', baseRev: 0, payload: { value: {} } },
       { mutationId: UUID, type: 'note.delete', noteId: UUID_B, baseRev: 1 },
       { mutationId: UUID, type: 'kb.put', kbId: UUID_B, baseRev: 0, payload: kbPayload() },
@@ -208,10 +248,42 @@ describe('主协议 mutationSchema 接入文档域（M66-02 / ADR-0050）', () =
   });
 
   it('非法文档 mutation 被主 mutationSchema 拒绝（长度/图标/缺字段）', () => {
-    expect(mutationSchema.safeParse({ mutationId: UUID, type: 'doc.put', docId: UUID_B, baseRev: 0, payload: docPayload({ content: 'a'.repeat(100_001) }) }).success).toBe(false);
-    expect(mutationSchema.safeParse({ mutationId: UUID, type: 'doc.put', docId: UUID_B, baseRev: 0, payload: docPayload({ icon: '🚀' }) }).success).toBe(false);
-    expect(mutationSchema.safeParse({ mutationId: UUID, type: 'kb.put', kbId: UUID_B, baseRev: 0, payload: kbPayload({ title: 'a'.repeat(121) }) }).success).toBe(false);
+    expect(
+      mutationSchema.safeParse({
+        mutationId: UUID,
+        type: 'doc.put',
+        docId: UUID_B,
+        baseRev: 0,
+        payload: docPayload({ content: 'a'.repeat(300_001) }),
+      }).success,
+    ).toBe(false);
+    expect(
+      mutationSchema.safeParse({
+        mutationId: UUID,
+        type: 'doc.put',
+        docId: UUID_B,
+        baseRev: 0,
+        payload: docPayload({ icon: '🚀' }),
+      }).success,
+    ).toBe(false);
+    expect(
+      mutationSchema.safeParse({
+        mutationId: UUID,
+        type: 'kb.put',
+        kbId: UUID_B,
+        baseRev: 0,
+        payload: kbPayload({ title: 'a'.repeat(121) }),
+      }).success,
+    ).toBe(false);
     expect(mutationSchema.safeParse({ mutationId: UUID, type: 'kb.delete', kbId: UUID_B }).success).toBe(false);
-    expect(mutationSchema.safeParse({ mutationId: UUID, type: 'doc.put', docId: 'not-uuid', baseRev: 0, payload: docPayload() }).success).toBe(false);
+    expect(
+      mutationSchema.safeParse({
+        mutationId: UUID,
+        type: 'doc.put',
+        docId: 'not-uuid',
+        baseRev: 0,
+        payload: docPayload(),
+      }).success,
+    ).toBe(false);
   });
 });

@@ -59,7 +59,8 @@ async function synthPaste(page: Page, html: string, text: string, shift = false)
       const dt = new DataTransfer();
       dt.setData('text/html', html);
       dt.setData('text/plain', text);
-      if (shift) el.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', metaKey: true, shiftKey: true, bubbles: true }));
+      if (shift)
+        el.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', metaKey: true, shiftKey: true, bubbles: true }));
       el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
     },
     { html, text, shift },
@@ -88,7 +89,11 @@ test.describe('文档编辑器打磨（M88-01）', () => {
     await page.keyboard.type('ZZ ');
     await bar.getByRole('button', { name: DOCS_COPY.docsReplaceOne, exact: true }).click();
     await bar.getByRole('textbox', { name: DOCS_COPY.docsReplacePlaceholder }).fill('X');
-    await bar.locator('.docs-find-row').nth(1).getByRole('button', { name: DOCS_COPY.docsReplaceOne, exact: true }).click();
+    await bar
+      .locator('.docs-find-row')
+      .nth(1)
+      .getByRole('button', { name: DOCS_COPY.docsReplaceOne, exact: true })
+      .click();
     await expect(pm).toHaveText('ZZ X bb AA cc AA');
     await expect(bar.locator('.docs-find-count')).toContainText('1/2');
     await page.keyboard.press('Escape');
@@ -288,7 +293,10 @@ test.describe('文档编辑器打磨（M88-01）', () => {
     await pm.click();
     await page.keyboard.type('加粗词 与普通文字');
     await page.keyboard.press('Meta+a');
-    await page.locator('.docs-selection-toolbar').getByRole('button', { name: DOCS_COPY.docsBold, exact: true }).click();
+    await page
+      .locator('.docs-selection-toolbar')
+      .getByRole('button', { name: DOCS_COPY.docsBold, exact: true })
+      .click();
     await expect(pm.locator('strong')).toHaveCount(1);
     await pm.locator('strong').click();
     await page.keyboard.press('Shift+Home');
@@ -380,15 +388,15 @@ test.describe('文档编辑器打磨（M88-01）', () => {
     await page.evaluate(() => {
       const el = document.querySelector('.cm-content')!;
       const dt = new DataTransfer();
-      dt.setData('text/plain', '字'.repeat(81_000));
+      dt.setData('text/plain', '字'.repeat(241_000));
       el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
     });
-    await expect(page.locator('.docs-editor-save-notice')).toContainText('正文已接近 10 万字上限', { timeout: 5000 });
+    await expect(page.locator('.docs-editor-save-notice')).toContainText('正文已接近 30 万字上限', { timeout: 5000 });
     await page.locator('.cm-content').click();
     await page.evaluate(() => {
       const el = document.querySelector('.cm-content')!;
       const dt = new DataTransfer();
-      dt.setData('text/plain', '字'.repeat(25_000));
+      dt.setData('text/plain', '字'.repeat(60_000));
       el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
     });
     await expect(page.locator('.docs-editor-save-error')).toHaveText(DOCS_COPY.docsContentTooLong, { timeout: 5000 });

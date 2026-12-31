@@ -34,9 +34,7 @@ test.describe('文档图片粘贴上传与附件归属（M68-03）', () => {
     await page.locator('.ProseMirror').click();
     await page.keyboard.type('图片上文');
 
-    await page
-      .locator('.docs-file-input')
-      .setInputFiles({ name: '截图.png', mimeType: 'image/png', buffer: PNG_1X1 });
+    await page.locator('.docs-file-input').setInputFiles({ name: '截图.png', mimeType: 'image/png', buffer: PNG_1X1 });
     const img = page.locator('.ProseMirror img.docs-image-el');
     await expect(img).toBeVisible();
     await expect(img).toHaveAttribute('alt', '截图');
@@ -55,7 +53,7 @@ test.describe('文档图片粘贴上传与附件归属（M68-03）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('无法解码的图片显示失败占位可重试；超过 5MB 的图片提示并跳过', async ({ page }) => {
+  test('无法解码的图片显示失败占位可重试；超过 10MB 的图片提示并跳过', async ({ page }) => {
     await waitReady(page);
     await openNewDoc(page, '图片限额');
     await page.getByRole('button', { name: DOCS_COPY.docsEdit, exact: true }).click();
@@ -69,9 +67,9 @@ test.describe('文档图片粘贴上传与附件归属（M68-03）', () => {
     await retryBtn.click();
     await expect(retryBtn).toBeVisible();
 
-    const big = Buffer.alloc(5 * 1024 * 1024 + 1, 1);
+    const big = Buffer.alloc(10 * 1024 * 1024 + 1, 1);
     await page.locator('.docs-file-input').setInputFiles({ name: '大图.png', mimeType: 'image/png', buffer: big });
-    await expect(page.locator('.docs-editor-notice')).toContainText('超过 5MB');
+    await expect(page.locator('.docs-editor-notice')).toContainText('超过 10MB');
     await expect(page.locator('.ProseMirror img.docs-image-el')).toHaveCount(0);
   });
 });

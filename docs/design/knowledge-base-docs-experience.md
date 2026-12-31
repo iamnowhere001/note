@@ -60,7 +60,7 @@ Quiet（[s1dashu/quiet-md](https://github.com/s1dashu/quiet-md)）是 Rust + GPU
 
 **图片策略**
 
-- `data:image/*`（网页复制、Word 粘贴常见）：按 `base64 → Blob` → 既有 `image-process` 压缩 → 附件上传 → 插入 `attachment:<id>`；单张 ≤ 5MB、单次 ≤ 20 张、合计 ≤ 20MB，超出跳过该图并保留 `![alt]` 占位 + 一行提示（不阻塞其余内容）。
+- `data:image/*`（网页复制、Word 粘贴常见）：按 `base64 → Blob` → 既有 `image-process` 压缩 → 附件上传 → 插入 `attachment:<id>`；单张 ≤ 10MB、单次 ≤ 20 张、合计 ≤ 20MB，超出跳过该图并保留 `![alt]` 占位 + 一行提示（不阻塞其余内容）。
 - `http(s)` 外链图片：**不自动下载**（防打开即泄露与追踪），保留 `![alt](https://…)`，阅读态按 主方案 §7.2 点击后加载并显示域名占位；粘贴后图片位置给「图片链接已保留 · 可在阅读时点击加载」的弱提示（仅一次）。
 - 其它 scheme（`file:`、`javascript:`、`blob:` 跨源）：只留 `alt` 文本。
 - 粘贴的文件非图片（PDF / zip 等）：不处理为嵌入，按文件名纯文本插入（避免把大文件悄悄传上去）；用户可用工具条附件入口显式上传。

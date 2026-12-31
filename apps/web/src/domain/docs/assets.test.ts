@@ -20,7 +20,8 @@ describe('文档图片附件规则（M68-03）', () => {
     expect(extractAttachmentIds('无图')).toEqual([]);
   });
 
-  it('单张 >5MB、非图片、超 20 张、超 20MB、超 30 附件名额都会被拒绝并给出原因', () => {
+  it('单张 >10MB、非图片、超 20 张、超 20MB、超 30 附件名额都会被拒绝并给出原因', () => {
+    expect(DOCS_IMAGE_LIMITS.maxSingleBytes).toBe(10 * 1024 * 1024);
     const huge = planImageBatch([file('huge.png', DOCS_IMAGE_LIMITS.maxSingleBytes + 1)], 0);
     expect(huge.accepted).toEqual([]);
     expect(huge.rejected[0]?.reason).toBe('too_large');
