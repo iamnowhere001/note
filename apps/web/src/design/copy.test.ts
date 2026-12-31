@@ -369,7 +369,6 @@ const REQUIRED_KEYS = [
   'walkMuseLocal',
   'walkMuseAi',
   'walkDeadEnd',
-  'walkEmptyScope',
   'walkGuideSettingTitle',
   'annotAsk',
   'annotView',

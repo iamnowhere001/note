@@ -31,7 +31,6 @@ function memStorage(initial: Record<string, string> = {}): WalkStorage & { data:
 
 const session: WalkSessionState = {
   mode: 'trace',
-  scopeTag: '读书',
   trail: [startStep('a'), traceStep('a', { id: 'b', score: 0.42, percent: 42, sharedTags: ['读书'], clues: ['认知'] })],
   usedEdges: ['a>b'],
 };
@@ -74,23 +73,36 @@ describe('随机漫步：会话与偏好持久化（M41-01）', () => {
     expect(parseWalkSession('not-json')).toBeNull();
     expect(parseWalkSession('[]')).toBeNull();
     expect(parseWalkSession('{"trail":"x"}')).toBeNull();
-    expect(parseWalkSession('{"trail":[{"noteId":"a","via":"trace","fromId":null,"score":null,"sharedTags":[],"clues":[]}]}')).toBeNull();
-    expect(parseWalkSession('{"trail":[{"noteId":"a","via":"start","fromId":null,"score":null,"sharedTags":"x","clues":[]}]}')).toBeNull();
-    expect(parseWalkSession('{"trail":[{"noteId":"a","via":"weird","fromId":null,"score":null,"sharedTags":[],"clues":[]}]}')).toBeNull();
+    expect(
+      parseWalkSession(
+        '{"trail":[{"noteId":"a","via":"trace","fromId":null,"score":null,"sharedTags":[],"clues":[]}]}',
+      ),
+    ).toBeNull();
+    expect(
+      parseWalkSession(
+        '{"trail":[{"noteId":"a","via":"start","fromId":null,"score":null,"sharedTags":"x","clues":[]}]}',
+      ),
+    ).toBeNull();
+    expect(
+      parseWalkSession(
+        '{"trail":[{"noteId":"a","via":"weird","fromId":null,"score":null,"sharedTags":[],"clues":[]}]}',
+      ),
+    ).toBeNull();
   });
 
-  it('缺省字段按默认补齐：mode 缺失按循迹、scope 空串按全部、usedEdges 过滤非法边', () => {
+  it('缺省字段按默认补齐：mode 缺失按循迹、usedEdges 过滤非法边；旧会话的 scopeTag 被忽略不写回', () => {
     const raw = JSON.stringify({
       trail: [{ noteId: 'a', via: 'start', fromId: null, score: null, sharedTags: [], clues: [] }],
-      scopeTag: '   ',
+      scopeTag: '读书',
       usedEdges: ['a>b', 'bad', 'c>d'],
     });
-    expect(parseWalkSession(raw)).toEqual({
+    const parsed = parseWalkSession(raw);
+    expect(parsed).toEqual({
       mode: 'trace',
-      scopeTag: null,
       trail: [{ noteId: 'a', via: 'start', fromId: null, score: null, sharedTags: [], clues: [] }],
       usedEdges: ['a>b', 'c>d'],
     });
+    expect(parsed && 'scopeTag' in parsed).toBe(false);
   });
 
   it('最近 20 条沿用 note.random.recent：坏值回落空数组、写入截断到 20 条', () => {

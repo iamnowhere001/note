@@ -21,7 +21,8 @@ async function openSearch(page: Page, text: string) {
 async function seedOld(page: Page, id: string, content: string, daysAgo: number) {
   const note = makeNote(id, content, Date.now() - daysAgo * 24 * 3600_000);
   await page.evaluate((n) => {
-    const store = (window as unknown as { __noteTest?: { store: { putNote: (x: unknown) => void } } }).__noteTest?.store;
+    const store = (window as unknown as { __noteTest?: { store: { putNote: (x: unknown) => void } } }).__noteTest
+      ?.store;
     store?.putNote(n);
   }, note);
 }
@@ -115,7 +116,7 @@ test.describe('空态出口与搜索零结果恢复（M123-01）', () => {
     await expect(page.locator('.paper-empty')).toHaveCount(0);
   });
 
-  test('随机漫步空态：无笔记去写一条；范围标签筛空可看全部回到封面', async ({ page }) => {
+  test('随机漫步空态：库里没有笔记只给「去写一条」并回时间线', async ({ page }) => {
     await waitReady(page);
     await page.evaluate(() => {
       location.hash = '#/random';
@@ -123,27 +124,9 @@ test.describe('空态出口与搜索零结果恢复（M123-01）', () => {
     await expect(page.getByRole('heading', { name: COPY.randomTitle })).toBeVisible();
     const empty = page.locator('.paper-empty');
     await expect(empty.locator('.empty-state')).toHaveText(COPY.randomEmpty);
-    await expect(empty.getByRole('button', { name: COPY.emptyWriteAction })).toBeVisible();
-    await expect(empty.getByRole('button', { name: COPY.randomEmptyAll })).toHaveCount(0);
+    await expect(empty.locator('.paper-empty-actions button')).toHaveCount(1);
     await empty.getByRole('button', { name: COPY.emptyWriteAction }).click();
     await expect(page).toHaveURL(/#\/$/);
-
-    // 已保存范围标签下没有笔记：可「看全部」清掉范围并回到封面
-    await page.waitForTimeout(200);
-    await seedOld(page, '44444444-4444-4444-8444-000000000001', '#读书 只在读书标签下的一条。', 1);
-    await waitReady(page);
-    await expect(page.locator('.memo-item')).toHaveCount(1);
-    await page.evaluate(() => {
-      sessionStorage.setItem('note.walk.session', JSON.stringify({ mode: 'trace', scopeTag: '工作', trail: [], usedEdges: [] }));
-    });
-    await page.goto('/#/random');
-    await page.waitForFunction(() => document.documentElement.dataset.noteStore !== undefined, undefined, { timeout: 20_000 });
-    const scoped = page.locator('.paper-empty');
-    await expect(scoped.locator('.empty-state')).toHaveText(COPY.walkEmptyScope);
-    await expect(scoped.getByRole('button', { name: COPY.emptyWriteAction })).toBeVisible();
-    await scoped.getByRole('button', { name: COPY.randomEmptyAll }).click();
-    await expect(page.locator('.walk-cover')).toBeVisible();
-    await expect(page.locator('.paper-empty')).toHaveCount(0);
   });
 });
 

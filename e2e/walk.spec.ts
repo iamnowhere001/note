@@ -27,7 +27,10 @@ test.describe('随机漫步：循迹 / 随缘双步法（M41-01）', () => {
   test('封面步法、循迹走动、候选与相关度、回退后不走回头路、死路、收步小结与再走一程', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
-    await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧笔记时才发现很多想法早就写过。');
+    await sendNote(
+      page,
+      '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧笔记时才发现很多想法早就写过。',
+    );
     await sendNote(page, '#读书 重读《卡片笔记写作法》：旧笔记愿意回头看才算数，记下来只是开始。');
     await sendNote(page, '#产品 随机漫步应该沿着内容线索走，每一步都说明两篇文字为什么相近，以及相关度是多少。');
     await sendNote(page, '#产品 随机漫步的线索来自共享标签与共同短语；循迹时按相关度走向下一站，随缘时纯随机。');
@@ -104,7 +107,7 @@ test.describe('随机漫步：循迹 / 随缘双步法（M41-01）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('范围筛选：单条笔记的标签范围给出单卡死路；刷新后按会话续走；随缘步法照常翻牌', async ({ page }) => {
+  test('页头不再有标签范围下拉，候选池为全部未删笔记；刷新后按会话续走；随缘步法照常翻牌', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
     await sendNote(page, '#漫步测试 重复的力量：每天写一点，隔一个月回看才知道走了多远。');
@@ -112,16 +115,8 @@ test.describe('随机漫步：循迹 / 随缘双步法（M41-01）', () => {
     await sendNote(page, '#孤岛 荒岛求生清单：淡水、火种与一把小刀。');
 
     await openRandom(page);
-    const scope = page.getByLabel(COPY.randomScopeLabel);
-    await scope.selectOption({ label: '#孤岛' });
-    await expect(page.locator('.walk-cover-facts')).toContainText('可漫步 1 条');
-    await page.getByRole('button', { name: COPY.walkCoverStart }).click();
-    await expect(page.locator('.walk-deadend')).toContainText(COPY.walkDeadEndSingle);
-    await expect(page.getByRole('button', { name: COPY.randomNext })).toHaveCount(0);
-
-    // 换回全部：足迹清空回到封面
-    await scope.selectOption('');
-    await expect(page.locator('.walk-cover')).toBeVisible();
+    await expect(page.locator('.walk-page .page-head-actions')).toHaveCount(0);
+    await expect(page.locator('.walk-page select')).toHaveCount(0);
     await expect(page.locator('.walk-cover-facts')).toContainText('可漫步 3 条');
 
     // 循迹走两步后刷新：sessionStorage 里的会话让漫步原地续上
@@ -130,7 +125,9 @@ test.describe('随机漫步：循迹 / 随缘双步法（M41-01）', () => {
     await expect(page.locator(RAIL_ITEMS)).toHaveCount(2);
     const stageText = (await page.locator('.walk-stage .memo-item').innerText()).trim();
     await page.reload();
-    await page.waitForFunction(() => document.documentElement.dataset.noteStore !== undefined, undefined, { timeout: 20_000 });
+    await page.waitForFunction(() => document.documentElement.dataset.noteStore !== undefined, undefined, {
+      timeout: 20_000,
+    });
     await expect(page.locator('.walk-stage .memo-item')).toContainText(stageText.slice(0, 10));
     await expect(page.locator(RAIL_ITEMS)).toHaveCount(2);
     await expect(page.locator('.walk-page .page-sub')).toContainText('第 2 步');
@@ -140,14 +137,19 @@ test.describe('随机漫步：循迹 / 随缘双步法（M41-01）', () => {
     await page.getByRole('button', { name: COPY.randomNext }).click();
     await expect(page.locator(RAIL_ITEMS)).toHaveCount(3);
     expect(await page.evaluate(() => sessionStorage.getItem('note.walk.session') ?? '')).toContain('"via":"drift"');
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('note.random.recent') ?? '[]').length)).toBeGreaterThanOrEqual(3);
+    expect(
+      await page.evaluate(() => JSON.parse(localStorage.getItem('note.random.recent') ?? '[]').length),
+    ).toBeGreaterThanOrEqual(3);
     expect(errors).toEqual([]);
   });
 
   test('设置 › 智能的漫步向导开关即时控制沿途一问；默认开启并标注本机提示', async ({ page }) => {
     const errors = trackErrors(page);
     await waitReady(page);
-    await sendNote(page, '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧笔记时才发现很多想法早就写过。');
+    await sendNote(
+      page,
+      '#读书 卡片笔记写作法：记下来只是开始，愿意回头看才算数，重读旧笔记时才发现很多想法早就写过。',
+    );
     await sendNote(page, '#读书 重读《卡片笔记写作法》：旧笔记愿意回头看才算数，记下来只是开始。');
 
     await page.evaluate(() => {

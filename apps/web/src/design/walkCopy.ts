@@ -4,7 +4,7 @@ export const WALK_COPY = {
   walkModeTrace: '循迹',
   walkModeDrift: '随缘',
   walkModeTraceDesc: '从一条旧笔记出发，沿着内容与标签的线索，走向和它相近的另一条；每一步都说明为什么走到这里。',
-  walkModeDriftDesc: '不按任何算法，从范围里随机翻开一条；翻到哪条，就看哪条。',
+  walkModeDriftDesc: '不按任何算法，从全部旧笔记里随机翻开一条；翻到哪条，就看哪条。',
   walkCoverTitle: '旧笔记里，还有没走完的线索',
   walkCoverSub: '不设终点。一步一条旧笔记，循着线索走，或者随缘翻。',
   walkCoverNote: '相关度与线索按正文与标签计算。',
@@ -36,10 +36,9 @@ export const WALK_COPY = {
   walkNextLabel: '下一步的候选笔记',
   walkDeadEnd: '这里的线索走到头了',
   walkDeadEndHint: '没有找到还没走过的相关笔记。可以随缘再翻一条，或者收步看看这一程。',
-  walkDeadEndSingle: '这个范围里只有这一条笔记，没有别的线索可以延伸。',
+  walkDeadEndSingle: '库里只有这一条笔记，没有别的线索可以延伸。',
   walkClueStart: '起点',
   walkNoClue: '内容相近',
-  walkEmptyScope: '这个标签下还没有笔记。换个范围，或者先去记一条。',
   walkImageOnly: '只有图片，没有正文',
   walkKeysHint: '← 退回上一步 · → 下一条',
   walkMuseLabel: '沿途一问',
@@ -111,7 +110,9 @@ export function walkMuseSharedTag(tag: string): string {
 }
 
 export function walkMuseQuestion(ageDays: number): string {
-  return ageDays >= 30 ? `这条笔记当时留下的问题，隔了 ${ageDays} 天，有答案了吗？` : '这条笔记当时留下的问题，现在有答案了吗？';
+  return ageDays >= 30
+    ? `这条笔记当时留下的问题，隔了 ${ageDays} 天，有答案了吗？`
+    : '这条笔记当时留下的问题，现在有答案了吗？';
 }
 
 export function walkMuseOldNote(ageDays: number): string {

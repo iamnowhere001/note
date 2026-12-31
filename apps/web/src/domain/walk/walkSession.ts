@@ -20,7 +20,6 @@ export interface WalkStorage {
 
 export interface WalkSessionState {
   mode: WalkMode;
-  scopeTag: string | null;
   trail: WalkStep[];
   usedEdges: string[];
 }
@@ -105,8 +104,7 @@ export function parseWalkSession(raw: string | null): WalkSessionState | null {
   const edgesRaw = obj.usedEdges;
   if (edgesRaw !== undefined && !isStringList(edgesRaw)) return null;
   const usedEdges = (edgesRaw ?? []).filter((edge) => /^[^>]+>[^>]+$/.test(edge)).slice(-EDGE_LIMIT);
-  const scopeTag = typeof obj.scopeTag === 'string' && obj.scopeTag.trim().length > 0 ? obj.scopeTag.trim() : null;
-  return { mode: parseWalkMode(typeof obj.mode === 'string' ? obj.mode : null), scopeTag, trail, usedEdges };
+  return { mode: parseWalkMode(typeof obj.mode === 'string' ? obj.mode : null), trail, usedEdges };
 }
 
 export function readWalkSession(storage: WalkStorage | null = defaultStorage('session')): WalkSessionState | null {
@@ -117,11 +115,13 @@ export function readWalkSession(storage: WalkStorage | null = defaultStorage('se
   }
 }
 
-export function writeWalkSession(state: WalkSessionState, storage: WalkStorage | null = defaultStorage('session')): void {
+export function writeWalkSession(
+  state: WalkSessionState,
+  storage: WalkStorage | null = defaultStorage('session'),
+): void {
   try {
     const payload: WalkSessionState = {
       mode: state.mode,
-      scopeTag: state.scopeTag,
       trail: state.trail.slice(-TRAIL_LIMIT),
       usedEdges: state.usedEdges.slice(-EDGE_LIMIT),
     };
@@ -164,5 +164,5 @@ export function pushRecentId(ids: readonly string[], id: string): string[] {
 }
 /** 从指定笔记开始一程循迹漫步（认知地图「从这里开始漫步」入口）：只写本窗口会话，不丢其它偏好 */
 export function startWalkFromNote(noteId: string, storage: WalkStorage | null = defaultStorage('session')): void {
-  writeWalkSession({ mode: 'trace', scopeTag: null, trail: [startStep(noteId)], usedEdges: [] }, storage);
+  writeWalkSession({ mode: 'trace', trail: [startStep(noteId)], usedEdges: [] }, storage);
 }

@@ -6,11 +6,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { COPY } from '../design/copy.ts';
 import { walkStepLabel } from '../design/walkCopy.ts';
-import { SelectField } from '../components/ui/SelectField.tsx';
 import { WalkCover } from '../components/walk/WalkCover.tsx';
 import { WalkStage, type WalkDirection } from '../components/walk/WalkStage.tsx';
 import { WalkSummary } from '../components/walk/WalkSummary.tsx';
-import { filterReviewScope, formatCardTime, tagCounts, type NoteView } from '../domain/notes/view.ts';
+import { activeNotes, formatCardTime, type NoteView } from '../domain/notes/view.ts';
 import { readWalkGuideEnabled, subscribeSmartPrefs } from '../domain/prefs/smartPrefs.ts';
 import { appendRecallEvent, makeRecallEvent } from '../domain/recall/events.ts';
 import { readWalkTrails, recordWalkTrail, trailFromRecord, type WalkTrailRecord } from '../domain/walk/trails.ts';
@@ -61,7 +60,6 @@ function modeLabel(mode: WalkMode): string {
 export function RandomView({ notes, now, onBack, onCreate, ...actions }: Props) {
   const [initial] = useState(() => readWalkSession());
   const [mode, setMode] = useState<WalkMode>(() => initial?.mode ?? readWalkMode());
-  const [scopeTag, setScopeTag] = useState<string | null>(() => initial?.scopeTag ?? null);
   const [trailRaw, setTrailRaw] = useState<WalkStep[]>(() => initial?.trail ?? []);
   const [usedEdges, setUsedEdges] = useState<string[]>(() => initial?.usedEdges ?? []);
   const [recent, setRecent] = useState<string[]>(() => loadRecentWalk());
@@ -73,16 +71,14 @@ export function RandomView({ notes, now, onBack, onCreate, ...actions }: Props) 
 
   useEffect(() => subscribeSmartPrefs(() => setGuideOn(readWalkGuideEnabled())), []);
 
-  const tags = useMemo(() => tagCounts(notes), [notes]);
-  const pool = useMemo(() => filterReviewScope(notes, scopeTag), [notes, scopeTag]);
-  // 范围标签下没有、但库里有笔记：先给「看全部」清掉范围；整库为空时只给「去写一条」
-  const scopedEmpty = pool.length === 0 && scopeTag !== null && notes.length > 0;
+  // 候选池恒为全部未删笔记：随机漫步不限定标签范围
+  const pool = useMemo(() => activeNotes(notes), [notes]);
   const poolById = useMemo(() => new Map(pool.map((note) => [note.id, note])), [pool]);
 
-  // 足迹与候选池对齐：被删除、换了范围或断链的步骤自动截断为合法前缀
+  // 足迹与候选池对齐：被删除或断链的步骤自动截断为合法前缀
   const trail = useMemo(() => pruneTrail(trailRaw, new Set(poolById.keys())), [trailRaw, poolById]);
   const lastStep: WalkStep | null = trail.length > 0 ? trail[trail.length - 1]! : null;
-  const current = lastStep ? poolById.get(lastStep.noteId) ?? null : null;
+  const current = lastStep ? (poolById.get(lastStep.noteId) ?? null) : null;
   const visitedIds = useMemo(() => trail.map((step) => step.noteId), [trail]);
   const visitedSet = useMemo(() => new Set(visitedIds), [visitedIds]);
   const candidates = useMemo(() => {
@@ -102,8 +98,8 @@ export function RandomView({ notes, now, onBack, onCreate, ...actions }: Props) 
 
   // 会话持久化（本窗口 sessionStorage）：刷新或从标签页返回后可续走
   useEffect(() => {
-    writeWalkSession({ mode, scopeTag, trail, usedEdges: pruneEdges(usedEdges, trail) });
-  }, [mode, scopeTag, trail, usedEdges]);
+    writeWalkSession({ mode, trail, usedEdges: pruneEdges(usedEdges, trail) });
+  }, [mode, trail, usedEdges]);
 
   const remember = useCallback((id: string) => {
     setRecent((prev) => {
@@ -116,15 +112,6 @@ export function RandomView({ notes, now, onBack, onCreate, ...actions }: Props) 
   const changeMode = useCallback((next: WalkMode) => {
     setMode(next);
     writeWalkMode(next);
-  }, []);
-
-  const changeScope = useCallback((value: string) => {
-    const tag = value || null;
-    setScopeTag(tag);
-    setTrailRaw([]);
-    setUsedEdges([]);
-    setSummaryOpen(false);
-    setDirection('none');
   }, []);
 
   const start = useCallback(() => {
@@ -355,29 +342,14 @@ export function RandomView({ notes, now, onBack, onCreate, ...actions }: Props) 
             </p>
           ) : null}
         </div>
-        <div className="page-head-actions">
-          <SelectField ariaLabel={COPY.randomScopeLabel} value={scopeTag ?? ''} onChange={changeScope} size="sm">
-            <option value="">{COPY.randomAll}</option>
-            {tags.map((tag) => (
-              <option key={tag.key} value={tag.key}>
-                #{tag.name}
-              </option>
-            ))}
-          </SelectField>
-        </div>
       </div>
 
       <div ref={stageRef}>
         {pool.length === 0 ? (
           <div className="paper-empty">
-            <p className="empty-state">{scopeTag ? COPY.walkEmptyScope : COPY.randomEmpty}</p>
+            <p className="empty-state">{COPY.randomEmpty}</p>
             <div className="paper-empty-actions">
-              {scopedEmpty && (
-                <button type="button" className="btn btn-primary" onClick={() => changeScope('')}>
-                  {COPY.randomEmptyAll}
-                </button>
-              )}
-              <button type="button" className={`btn ${scopedEmpty ? 'btn-line' : 'btn-primary'}`} onClick={onBack}>
+              <button type="button" className="btn btn-primary" onClick={onBack}>
                 {COPY.emptyWriteAction}
               </button>
             </div>
