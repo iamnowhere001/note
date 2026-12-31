@@ -56,7 +56,11 @@ function AccountStatus({
   return (
     <span className="settings-account-status tabular" aria-live="polite">
       {syncing && <IconSync size={12} className="sync-spin" />}
-      <span>{syncing ? syncProgressLabel(progress?.pushed ?? 0, progress?.remaining ?? 0, progress) : syncLastLabel(lastSyncAt, now)}</span>
+      <span>
+        {syncing
+          ? syncProgressLabel(progress?.pushed ?? 0, progress?.remaining ?? 0, progress)
+          : syncLastLabel(lastSyncAt, now)}
+      </span>
       {!syncing && pending > 0 && <span className="settings-pending">{`${pending}${COPY.pendingSuffix}`}</span>}
     </span>
   );
@@ -183,7 +187,13 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
     : health.status === 'checking'
       ? COPY.connStatusChecking
       : COPY.connStatusFail;
-  const dotClass = healthOk ? (outdated ? ' is-warn' : ' is-ok') : health.status === 'fail' ? ' is-fail' : ' is-checking';
+  const dotClass = healthOk
+    ? outdated
+      ? ' is-warn'
+      : ' is-ok'
+    : health.status === 'fail'
+      ? ' is-fail'
+      : ' is-checking';
   const detailParts: string[] = [];
   if (healthOk) {
     detailParts.push(serverStackLabel(health.runtime, health.region));
@@ -198,6 +208,15 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
     : (health.message ?? (health.status === 'checking' ? COPY.syncConnecting : COPY.syncOffline));
   const email = sync.email ?? '';
   const initial = email.slice(0, 1).toUpperCase();
+  const accountTone = sync.error
+    ? 'error'
+    : sync.syncing
+      ? 'syncing'
+      : sync.pending > 0
+        ? 'pending'
+        : sync.lastSyncAt !== null
+          ? 'ok'
+          : 'idle';
   const pairExpired = pair !== null && pair.expiresAt <= now;
 
   const addDeviceAction = (
@@ -279,10 +298,16 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
             <span className="settings-account">
               <span className="settings-avatar" aria-hidden="true">
                 {initial}
+                <span className={`settings-avatar-dot is-${accountTone}`} />
               </span>
               <span className="min-w-0">
                 <span className="settings-account-email">{email}</span>
-                <AccountStatus syncing={sync.syncing} lastSyncAt={sync.lastSyncAt} pending={sync.pending} progress={sync.progress} />
+                <AccountStatus
+                  syncing={sync.syncing}
+                  lastSyncAt={sync.lastSyncAt}
+                  pending={sync.pending}
+                  progress={sync.progress}
+                />
               </span>
             </span>
           }
@@ -304,7 +329,7 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
                 {COPY.syncAccountManage}
               </button>
             )}
-            <button type="button" className="btn btn-line btn-sm" onClick={() => void cb.logout()}>
+            <button type="button" className="btn btn-text btn-sm" onClick={() => void cb.logout()}>
               {desktop ? COPY.desktopDisconnect : COPY.logout}
             </button>
           </div>
@@ -347,7 +372,7 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
           </button>
         </SettingsRow>
         <SyncSpaceRow serverUrl={serverUrl} />
-        <SettingsRow title={COPY.connInfoTitle} desc={COPY.connInfoDesc}>
+        <SettingsRow stack title={COPY.connInfoTitle} desc={COPY.connInfoDesc}>
           <div className="settings-deploy-actions">
             <button type="button" className="btn btn-line btn-sm" onClick={() => void copyUrl()}>
               {copiedUrl ? <IconCheck size={14} /> : <IconCopy size={14} />}

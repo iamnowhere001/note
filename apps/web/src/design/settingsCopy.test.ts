@@ -13,6 +13,7 @@ import {
   dataLastExportLabel,
   dataPackCounts,
   desktopMerged,
+  deviceMetaLabel,
   devicePlatformLabel,
   deviceSeenLabel,
   formatLatencyMs,
@@ -28,9 +29,12 @@ import {
   storageTrashChip,
   storageUsedLabel,
   storageUsedPercent,
+  SETTINGS_COPY,
   syncProgressLabel,
+  syncRevokeConfirm,
   syncRevokeCurrentConfirm,
 } from './settingsCopy.ts';
+import { COPY } from './copy.ts';
 import { passwordNeedMore } from './accountSecurityCopy.ts';
 
 describe('设置文案辅助', () => {
@@ -56,10 +60,33 @@ describe('设置文案辅助', () => {
     expect(isServerOutdated(undefined, '0.2.0')).toBe(false);
   });
 
-  it('撤销当前设备的确认文案提示会退出登录', () => {
-    const confirm = syncRevokeCurrentConfirm('Mac 桌面端');
-    expect(confirm).toContain('Mac 桌面端');
-    expect(confirm).toContain('退出登录');
+  it('移除设备确认文案：普通设备说明会退出登录，当前设备强调立即退出', () => {
+    const other = syncRevokeConfirm('Mac 浏览器');
+    expect(other).toContain('Mac 浏览器');
+    expect(other).toContain('退出登录');
+    expect(other).not.toContain('立即');
+    const current = syncRevokeCurrentConfirm('Mac 桌面端');
+    expect(current).toContain('Mac 桌面端');
+    expect(current).toContain('立即退出登录');
+    expect(current).toContain('确定移除');
+  });
+
+  it('设备行元信息：设备名已写明平台时不重复平台，通用名保留平台再拼最近活跃', () => {
+    const seen = '最近活跃：6 天前';
+    expect(deviceMetaLabel('Mac 浏览器', 'web', seen)).toBe(seen);
+    expect(deviceMetaLabel('Mac 桌面端', 'desktop', seen)).toBe(seen);
+    expect(deviceMetaLabel('这台 Mac', 'desktop', seen)).toBe(`桌面端 · ${seen}`);
+    expect(deviceMetaLabel('iPad', 'web', seen)).toBe(`网页端 · ${seen}`);
+    expect(deviceMetaLabel('自定义设备', 'custom', seen)).toBe(`custom · ${seen}`);
+  });
+
+  it('同步页文案去行话：已登录副标题、自动备份、连接信息与移除动作', () => {
+    expect(SETTINGS_COPY.settingsSecSyncConnectedSub).toBe('管理登录设备、云端备份与账号安全。');
+    expect(COPY.cloudBackup).toBe('自动备份');
+    expect(COPY.cloudBackupLast).toBe('最近备份：');
+    expect(SETTINGS_COPY.connInfoTitle).toBe('连接信息');
+    expect(COPY.revokeDevice).toBe('移除');
+    expect(SETTINGS_COPY.syncDeviceRevoked).toBe('已移除');
   });
 
   it('回顾范围标签已不存在时仍保留选项并明确标注', () => {
@@ -128,8 +155,6 @@ describe('设置文案辅助', () => {
     expect(dataClearedLabel(0)).toBe('本地数据已清空。');
     expect(dataClearedLabel(5)).toBe('已清空 5 条笔记与本地数据。');
   });
-
-
 
   it('关于页更新状态：上次检查相对时间、发布时间与下载/安装/就绪文案', () => {
     const now = new Date(2026, 11, 21, 10, 0, 0).getTime();

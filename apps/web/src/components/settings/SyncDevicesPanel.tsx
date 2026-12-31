@@ -4,7 +4,7 @@ import type { DeviceInfo } from '../../api/api.ts';
 import { deviceIdOf } from '../../api/api.ts';
 import { COPY } from '../../design/copy.ts';
 import {
-  devicePlatformLabel,
+  deviceMetaLabel,
   deviceSeenLabel,
   syncRevokeConfirm,
   syncRevokeCurrentConfirm,
@@ -13,7 +13,14 @@ import { orderDevices } from '../../domain/prefs/deviceOrder.ts';
 import { useInlineConfirm } from '../../hooks/useInlineConfirm.ts';
 import { useNow } from '../../hooks/useNow.ts';
 import { IconMonitor, IconSync } from '../icons/Icon.tsx';
-import { SettingsGroup, SettingsInlineConfirm, SettingsLoadError, SettingsRow, SettingsSkeleton } from './SettingsPrimitives.tsx';
+import { IconGlobe } from '../icons/IconGlobe.tsx';
+import {
+  SettingsGroup,
+  SettingsInlineConfirm,
+  SettingsLoadError,
+  SettingsRow,
+  SettingsSkeleton,
+} from './SettingsPrimitives.tsx';
 
 interface Props {
   label?: string;
@@ -70,7 +77,9 @@ export function SyncDevicesPanel({ label, devices, loading, error, onRefresh, on
       }
     >
       {banner}
-      {error && <SettingsLoadError message={COPY.settingsActionFailed} retryLabel={COPY.settingsRetry} onRetry={refresh} />}
+      {error && (
+        <SettingsLoadError message={COPY.settingsActionFailed} retryLabel={COPY.settingsRetry} onRetry={refresh} />
+      )}
       {ordered.length === 0 ? (
         error ? null : loading ? (
           <SettingsSkeleton label={COPY.syncDevicesLoading} />
@@ -87,21 +96,28 @@ export function SyncDevicesPanel({ label, devices, loading, error, onRefresh, on
           const isCurrent = d.id === currentDeviceId && !d.revoked_at;
           const confirming = confirmId === d.id;
           const seen = deviceSeenLabel(d.last_seen_at, now);
+          const meta = deviceMetaLabel(d.name, d.platform, seen);
+          const DeviceIcon = d.platform === 'web' ? IconGlobe : IconMonitor;
           return (
             <SettingsRow
               key={d.id}
               stack={confirming}
               className="settings-device-row"
               title={
-                <span className={`settings-device${d.revoked_at ? ' is-revoked' : ''}`}>
+                <span
+                  className={`settings-device${d.revoked_at ? ' is-revoked' : ''}${isCurrent ? ' is-current' : ''}`}
+                >
                   <span className="settings-device-badge" aria-hidden="true">
-                    <IconMonitor size={16} />
+                    <DeviceIcon size={16} />
                   </span>
-                  <span className="settings-device-name">{d.name}</span>
-                  <span className="settings-device-platform">· {devicePlatformLabel(d.platform)}</span>
-                  <span className="settings-device-meta">{seen}</span>
-                  {isCurrent && <span className="pill">{COPY.syncDeviceCurrent}</span>}
-                  {d.revoked_at && <span className="pill is-muted">{COPY.syncDeviceRevoked}</span>}
+                  <span className="settings-device-body">
+                    <span className="settings-device-head">
+                      <span className="settings-device-name">{d.name}</span>
+                      {isCurrent && <span className="pill">{COPY.syncDeviceCurrent}</span>}
+                      {d.revoked_at && <span className="pill is-muted">{COPY.syncDeviceRevoked}</span>}
+                    </span>
+                    <span className="settings-device-meta">{meta}</span>
+                  </span>
                 </span>
               }
             >
@@ -118,7 +134,7 @@ export function SyncDevicesPanel({ label, devices, loading, error, onRefresh, on
                 <button
                   ref={bindTrigger(d.id)}
                   type="button"
-                  className="btn btn-line btn-sm"
+                  className="btn btn-text btn-sm settings-device-remove"
                   disabled={revokingId !== null}
                   onClick={() => request(d.id)}
                 >

@@ -347,6 +347,7 @@
   }
 
   .settings-avatar {
+    position: relative;
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -361,10 +362,40 @@
     font-weight: 600;
   }
 
+  /* 头像右下角同步状态点：已同步 / 待同步为金，同步中呼吸，出错为警示色 */
+  .settings-avatar-dot {
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    width: var(--space-2);
+    height: var(--space-2);
+    border: 2px solid var(--surface);
+    border-radius: var(--radius-pill);
+    background: var(--line-strong);
+  }
+
+  .settings-avatar-dot.is-ok,
+  .settings-avatar-dot.is-pending {
+    background: var(--accent);
+  }
+
+  .settings-avatar-dot.is-syncing {
+    background: var(--accent);
+    animation: sync-pulse 1.2s ease-in-out infinite;
+  }
+
+  .settings-avatar-dot.is-error {
+    background: var(--danger);
+  }
+
+  /* 账号邮箱做本页报头：与品牌、页题同一衬线字族 */
   .settings-account-email {
     display: block;
-    font-size: 14px;
-    font-weight: 500;
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1.35;
     color: var(--ink);
     overflow-wrap: anywhere;
   }
@@ -398,10 +429,10 @@
   }
 
   .settings-device {
-    display: inline-flex;
-    flex-wrap: wrap;
+    display: flex;
     align-items: center;
-    gap: 4px 8px;
+    gap: var(--space-3);
+    min-width: 0;
   }
 
   .settings-device-badge {
@@ -416,27 +447,35 @@
     color: var(--ink-muted);
   }
 
+  .settings-device.is-current .settings-device-badge {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .settings-device-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .settings-device-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+
   .settings-device-name {
     font-weight: 500;
     overflow-wrap: anywhere;
   }
 
-  .settings-device-platform {
-    font-size: 12px;
-    font-weight: 400;
-    color: var(--ink-muted);
-  }
-
   .settings-device-meta {
-    font-size: 12px;
+    font-size: var(--text-caption);
+    line-height: 1.5;
     font-weight: 400;
     font-variant-numeric: tabular-nums;
-    color: var(--ink-muted);
-  }
-
-  .settings-device-meta::before {
-    content: '·';
-    margin-right: 8px;
     color: var(--ink-muted);
   }
 
@@ -449,8 +488,18 @@
     opacity: 0.55;
   }
 
-  .settings-device.is-revoked .settings-device-platform {
+  .settings-device.is-revoked .settings-device-meta {
     opacity: 0.75;
+  }
+
+  /* 移除设备：低频破坏性操作降为文字按钮，悬停才露出警示色 */
+  .settings-device-remove {
+    color: var(--ink-muted);
+  }
+
+  .settings-device-remove:hover:not(:disabled) {
+    color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 8%, transparent);
   }
 
   .settings-revoke {

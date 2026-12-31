@@ -126,7 +126,24 @@ test.describe('同步 · 简化账号与设置', () => {
       if (path === '/api/v1/devices') {
         return json(route, {
           devices: [
-            { id: 'dev-1', name: '这台 Mac', platform: 'desktop', last_seen_at: now, last_cursor: 12, created_at: now, revoked_at: null },
+            {
+              id: 'dev-1',
+              name: '这台 Mac',
+              platform: 'desktop',
+              last_seen_at: now,
+              last_cursor: 12,
+              created_at: now,
+              revoked_at: null,
+            },
+            {
+              id: 'dev-2',
+              name: 'Mac 浏览器',
+              platform: 'web',
+              last_seen_at: now - 3 * 86_400_000,
+              last_cursor: 8,
+              created_at: now - 86_400_000,
+              revoked_at: null,
+            },
           ],
         });
       }
@@ -142,18 +159,36 @@ test.describe('同步 · 简化账号与设置', () => {
         });
       }
       if (path === '/api/v1/sync/pull') {
-        return json(route, { changes: [], nextCursor: 0, hasMore: false, minCursor: 0, limits: { push: 50, pull: 50 } });
+        return json(route, {
+          changes: [],
+          nextCursor: 0,
+          hasMore: false,
+          minCursor: 0,
+          limits: { push: 50, pull: 50 },
+        });
       }
       if (path === '/api/v1/pair/start') {
-        return json(route, { link: 'https://note.example.workers.dev/pair#note_pair_test', token: 'pair-token', expiresAt: now + 600_000 });
+        return json(route, {
+          link: 'https://note.example.workers.dev/pair#note_pair_test',
+          token: 'pair-token',
+          expiresAt: now + 600_000,
+        });
       }
       if (path === '/api/v1/sync/push') return json(route, { results: [], cursor: 0, limits: { push: 50, pull: 50 } });
       if (path === '/api/v1/sync/snapshot') {
-        return json(route, { notes: [], setting: null, nextAfter: null, hasMore: false, snapshotCursor: 0, limits: { push: 50, pull: 50 } });
+        return json(route, {
+          notes: [],
+          setting: null,
+          nextAfter: null,
+          hasMore: false,
+          snapshotCursor: 0,
+          limits: { push: 50, pull: 50 },
+        });
       }
       return json(route, { ok: true });
     });
     const dialog = await openSyncSettings(page);
+    await expect(dialog.getByText('管理登录设备、云端备份与账号安全。')).toBeVisible();
     await expect(dialog.getByText('owner@example.com')).toBeVisible();
     await expect(dialog.getByRole('button', { name: '立即同步' })).toBeVisible();
     const accountRow = dialog.locator('.settings-row').filter({ hasText: 'owner@example.com' });
@@ -177,6 +212,13 @@ test.describe('同步 · 简化账号与设置', () => {
     const devices = dialog.locator('#settings-sync-devices');
     const backup = dialog.locator('#settings-sync-backup');
     await expect(devices.getByRole('button', { name: '添加新设备' })).toBeVisible();
+    // 设备行：名称已写明平台时不再重复平台；通用名保留平台；移除为文字按钮
+    const webDevice = devices.locator('.settings-row').filter({ hasText: 'Mac 浏览器' });
+    await expect(webDevice).toContainText('最近活跃：');
+    await expect(webDevice).not.toContainText('网页端');
+    await expect(webDevice.getByRole('button', { name: '移除', exact: true })).toBeVisible();
+    const desktopDevice = devices.locator('.settings-row').filter({ hasText: '这台 Mac' });
+    await expect(desktopDevice).toContainText('桌面端 · 最近活跃：');
     await expect(backup.getByText('备一份恢复文件（可选）')).toBeVisible();
     await expect(dialog.locator('.settings-nudge')).toHaveCount(0);
 

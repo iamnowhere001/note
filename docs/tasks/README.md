@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M180-01](archive/M180-01-sync-settings-experience.md) | 同步设置已登录页体验优化：设备清单降噪、账号状态可读、文案去行话 | 已完成 |
 | [M179-01](archive/M179-01-sync-trust-safety.md) | 同步信任与数据安全优化：重置不丢本地改动、登录失效显式提示、分阶段进度 | 已完成 |
 | [M178-01](archive/M178-01-icon-system.md) | 图标系统审查与设计优化：统一 24 网格 / 1.75 描边、重绘薄弱图标、合并重复包、收束尺寸阶梯并加守卫 | 已完成 |
 | [M177-01](archive/M177-01-flow-verification-scope.md) | 任务执行流程验证裁剪落地：`pnpm verify:scoped` 按 git diff 跳过无关质量门步骤 + `pnpm screenshot --changed` 按 diff 选截图场景 | 已完成 |

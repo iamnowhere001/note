@@ -1,4 +1,4 @@
-/** 设置 · 同步与设备：云端逻辑备份状态、最近备份日期与手动备份；恢复文件提示贴在同一张卡底部 */
+/** 设置 · 同步与设备：自动备份状态、最近备份日期与手动备份；恢复文件提示贴在同一张卡底部 */
 import type { ReactNode } from 'react';
 import { COPY } from '../../design/copy.ts';
 import { cloudBackupCountLabel, syncAgoLabel } from '../../design/settingsCopy.ts';

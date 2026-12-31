@@ -13,6 +13,7 @@ export const SETTINGS_COPY = {
   settingsSecShortcutsSub: '常用操作，手不离键盘。',
   settingsSecSync: '同步',
   settingsSecSyncSub: '登录 note 账号，在多台设备之间自动同步笔记。',
+  settingsSecSyncConnectedSub: '管理登录设备、云端备份与账号安全。',
   settingsSecReview: '每日回顾',
   settingsSecReviewSub: '从旧笔记里挑几条，每天重逢一次。',
   settingsSecTransfer: '导入导出',
@@ -127,17 +128,17 @@ export const SETTINGS_COPY = {
   syncDevicesLoading: '正在读取设备…',
   syncDevicesEmpty: '还没有登录的设备。',
   syncDeviceCurrent: '当前设备',
-  syncDeviceRevoked: '已撤销',
+  syncDeviceRevoked: '已移除',
   devicesRefresh: '刷新设备列表',
   devicePlatformDesktop: '桌面端',
   devicePlatformWeb: '网页端',
   deviceSeenNever: '尚未活跃',
   deviceSeenPrefix: '最近活跃：',
-  deviceRevokeConfirm: '确认撤销',
-  deviceRevoking: '撤销中…',
+  deviceRevokeConfirm: '确认移除',
+  deviceRevoking: '移除中…',
   syncDesktopNeedServer: '填入你的同步服务地址（如 https://note.example.workers.dev）。',
   desktopDisconnect: '断开并切回本地模式',
-  connInfoTitle: '保存服务器地址',
+  connInfoTitle: '连接信息',
   connInfoDesc:
     '其他设备在「设置 → 同步 → 连接设置」里填入这个地址，再用邮箱和密码登录。地址不是密钥，请勿把密码发给别人。',
   connCopyUrl: '复制地址',
@@ -381,6 +382,18 @@ export function devicePlatformLabel(platform: string): string {
   return platform;
 }
 
+/** 设备行次要信息：设备名已写明平台时不再重复（如「Mac 浏览器」省略「网页端」），再拼上最近活跃 */
+export function deviceMetaLabel(name: string, platform: string, seen: string): string {
+  const platformText = devicePlatformLabel(platform);
+  const implied =
+    platform === 'web'
+      ? /浏览器|网页|Safari|Chrome|Firefox|Edge/i.test(name)
+      : platform === 'desktop'
+        ? /桌面端|客户端|桌面/i.test(name)
+        : name.includes(platformText);
+  return (implied ? [seen] : [platformText, seen]).join(' · ');
+}
+
 /** 云端备份总数后缀（只有 1 份时不展示，避免冗余） */
 export function cloudBackupCountLabel(count: number): string {
   return count > 1 ? ` · 共 ${count} 份` : '';
@@ -397,11 +410,11 @@ export function syncHasAccount(email: string): string {
 }
 
 export function syncRevokeConfirm(name: string): string {
-  return `撤销设备「${name}」的会话？`;
+  return `移除设备「${name}」？该设备会退出登录，之后需要重新登录。`;
 }
 
 export function syncRevokeCurrentConfirm(name: string): string {
-  return `撤销当前设备「${name}」会立即退出登录，之后需要重新登录。确定撤销吗？`;
+  return `移除当前设备「${name}」会立即退出登录，之后需要重新登录。确定移除吗？`;
 }
 
 export function reviewScopeMissingTag(key: string): string {
