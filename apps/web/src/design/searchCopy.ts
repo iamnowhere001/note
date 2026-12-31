@@ -5,6 +5,20 @@ export function searchRecoverWrite(query: string): string {
   return `用「${query}」写一张`;
 }
 
+/** 搜索零结果「翻一张旧笺」（M173-03 / 提案 E）文案：与桌边旧笺同一套动作词 */
+export const SEARCH_OLD_COPY = {
+  label: '翻到的旧笺',
+  read: '读一读',
+  reply: '写一句',
+  shuffle: '换一张',
+  replyDone: '已记下，留在你的时间线里了。',
+} as const;
+
+/** 标签 / 主题 chips 上的标签文字 */
+export function searchTagChip(name: string): string {
+  return `#${name}`;
+}
+
 /** 最近搜索词条的移除按钮可访问名（含词条原文，读屏知道删的是哪一条） */
 export function searchRecentRemove(query: string): string {
   return `移除最近搜索「${query}」`;

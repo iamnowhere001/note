@@ -61,6 +61,8 @@ import {
   reviewReasonAbsence,
   reviewReasonWeeklyTag,
   deskAgeLabel,
+  SEARCH_OLD_COPY,
+  searchTagChip,
   INBOX_COPY,
   inboxCountLabel,
   inboxMoreLabel,
@@ -569,6 +571,16 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     expect(reviewReasonWeeklyTag('思考')).toBe('和本周 #思考 相邻');
     for (const key of ['reviewDoneReencounter', 'reviewDoneReplied', 'reviewDoneQuestions'] as const) {
       expect(COPY[key].length).toBeGreaterThan(0);
+    }
+  });
+
+  it('搜索第二条路文案：翻一张旧笺、标签 / 主题出口与旧笺动作齐备', () => {
+    expect(COPY.searchRecoverOld).toBe('翻一张旧笺');
+    expect(COPY.searchRecoverTags).toBe('从标签里找');
+    expect(COPY.searchRecoverTopics).toBe('从主题里找');
+    expect(searchTagChip('读书')).toBe('#读书');
+    for (const key of ['label', 'read', 'reply', 'shuffle', 'replyDone'] as const) {
+      expect(SEARCH_OLD_COPY[key].length).toBeGreaterThan(0);
     }
   });
 

@@ -1,6 +1,9 @@
-/** 搜索零结果：一条说明 + 按当前查询给出的出路（去掉筛选条件 / 用关键词写一张 / 清空） */
+/** 搜索零结果：一条说明 + 按当前查询给出的出路（去掉筛选条件 / 用关键词写一张 / 翻一张旧笺 / 清空）+ 标签与主题 chips */
 import { COPY, searchRecoverWrite } from '../../design/copy.ts';
+import type { SavedSearch } from '../../domain/search/savedSearches.ts';
 import { searchRecovery } from '../../domain/search/searchRecovery.ts';
+import type { TagCandidate } from '../../domain/tags/tagCompletion.ts';
+import { SearchSuggestions } from './SearchSuggestions.tsx';
 
 interface Props {
   /** 生效中的查询（去抖后的原文），用于判断能否放宽为只搜关键词、能否写成一张 */
@@ -9,9 +12,15 @@ interface Props {
   onReplaceQuery: (next: string) => void;
   /** 用去掉语法片段后的纯文字写一张（由应用层关闭浮层并预填输入台） */
   onWrite: (text: string) => void;
+  /** 约束内可翻的旧笺张数（0 时隐藏「翻一张旧笺」） */
+  oldCount: number;
+  /** 翻一张旧笺：由浮层在约束池里确定性抽一张并展示 */
+  onPickOld: () => void;
+  tags: TagCandidate[];
+  topics: SavedSearch[];
 }
 
-export function SearchEmpty({ query, onReplaceQuery, onWrite }: Props) {
+export function SearchEmpty({ query, onReplaceQuery, onWrite, oldCount, onPickOld, tags, topics }: Props) {
   const recovery = searchRecovery(query);
   return (
     <div className="search-empty">
@@ -35,6 +44,11 @@ export function SearchEmpty({ query, onReplaceQuery, onWrite }: Props) {
             <span className="search-empty-write-label">{searchRecoverWrite(recovery.writeText)}</span>
           </button>
         )}
+        {oldCount > 0 && (
+          <button type="button" className="btn btn-line btn-sm" onClick={onPickOld}>
+            {COPY.searchRecoverOld}
+          </button>
+        )}
         <button
           type="button"
           className={`btn btn-sm ${recovery.writeText === null ? 'btn-line' : 'btn-text'}`}
@@ -43,6 +57,7 @@ export function SearchEmpty({ query, onReplaceQuery, onWrite }: Props) {
           {COPY.searchRecoverClear}
         </button>
       </div>
+      <SearchSuggestions tags={tags} topics={topics} onPick={onReplaceQuery} />
     </div>
   );
 }

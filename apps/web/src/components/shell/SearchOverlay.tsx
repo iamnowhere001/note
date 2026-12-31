@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { COPY } from '../../design/copy.ts';
 import { parseQuery, type NoteView } from '../../domain/notes/view.ts';
-import { applySearchCompletion, detectSearchCompletion, searchTokenLabel, type SearchCompletionOption } from '../../domain/search/searchCompletion.ts';
+import { applySearchCompletion, detectSearchCompletion, type SearchCompletionOption } from '../../domain/search/searchCompletion.ts';
+import type { SavedSearch } from '../../domain/search/savedSearches.ts';
 import {
   clearRecentSearches,
   readSearchPrefs,
@@ -20,11 +21,11 @@ import { CompletionList } from '../ui/CompletionList.tsx';
 import { useDialogA11y } from '../ui/useDialogA11y.ts';
 import { SearchCloseButton } from './SearchCloseButton.tsx';
 import { SearchDocsGroup, type DocSearchHitView } from './SearchDocsGroup.tsx';
+import { SearchIdle } from './SearchIdle.tsx';
 import { SearchNoteResults } from './SearchNoteResults.tsx';
+import { SearchTokenBar } from './SearchTokenBar.tsx';
+import { SearchZeroResult } from './SearchZeroResult.tsx';
 import { useDocSearch } from './useDocSearch.ts';
-import { SearchEmpty } from './SearchEmpty.tsx';
-import { SearchRecentList } from './SearchRecentList.tsx';
-import { SearchSaveForm } from './SearchSaveForm.tsx';
 
 interface Props {
   open: boolean;
@@ -37,15 +38,38 @@ interface Props {
   initialQuery: string;
   /** 标签补全候选 */
   tags?: TagCandidate[];
+  /** 当前可见笔记：零结果时在约束内翻一张旧笺（M173-03） */
+  notes: NoteView[];
+  /** 保存的搜索：零结果 / 空态给「从主题里找」chips */
+  topics: SavedSearch[];
+  /** 当前时间（旧笺年龄文案用） */
+  now: number;
   /** 把当前查询存为主题 */
   onSaveSearch: (name: string, query: string) => TopicMutationResult;
   onClose: () => void;
   onOpenNote: (id: string) => void;
   /** 零结果时「用关键词写一张」：关闭搜索，由应用层把纯文字预填进首页输入台 */
   onCreateFromQuery: (text: string) => void;
+  /** 零结果旧笺「写一句」：直接落成一条新笔记（带原卡 @提及） */
+  onCreateNote: (content: string) => void;
 }
 
-export function SearchOverlay({ open, search, searchDocs, onOpenDoc, initialQuery, tags = [], onSaveSearch, onClose, onOpenNote, onCreateFromQuery }: Props) {
+export function SearchOverlay({
+  open,
+  search,
+  searchDocs,
+  onOpenDoc,
+  initialQuery,
+  tags = [],
+  notes,
+  topics,
+  now,
+  onSaveSearch,
+  onClose,
+  onOpenNote,
+  onCreateFromQuery,
+  onCreateNote,
+}: Props) {
   const [query, setQuery] = useState(initialQuery);
   const [debounced, setDebounced] = useState(initialQuery);
   const [prefs, setPrefs] = useState<SearchPrefs>(readSearchPrefs);
@@ -290,72 +314,50 @@ export function SearchOverlay({ open, search, searchDocs, onOpenDoc, initialQuer
                 />
               )}
             </div>
-            {tokens.length > 0 && (
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                {tokens.map((t, i) => (
-                  <button
-                    key={`${t}-${i}`}
-                    type="button"
-                    onClick={() => {
-                      setSaveOpen(false);
-                      setQuery(tokens.filter((_, j) => j !== i).join(' '));
-                    }}
-                    className="chip cursor-pointer transition-colors hover:bg-[var(--accent-soft)]"
-                    title={COPY.searchRemoveCondition}
-                  >
-                    {searchTokenLabel(t)} ×
-                  </button>
-                ))}
-                {!saveOpen && (
-                  <button type="button" onClick={() => setSaveOpen(true)} className="btn btn-text btn-sm ml-auto">
-                    {COPY.topicSave}
-                  </button>
-                )}
-              </div>
-            )}
-            {saveOpen && tokens.length > 0 && (
-              <SearchSaveForm
-                query={debounced.trim()}
-                onSave={(name) => {
-                  const res = onSaveSearch(name, debounced.trim());
-                  if (res.ok) onClose();
-                  return res;
-                }}
-                onCancel={() => setSaveOpen(false)}
-              />
-            )}
+            <SearchTokenBar
+              tokens={tokens}
+              query={debounced.trim()}
+              saveOpen={saveOpen}
+              onSaveOpen={setSaveOpen}
+              onRemove={(next) => {
+                setSaveOpen(false);
+                setQuery(next);
+              }}
+              onSave={(name) => {
+                const res = onSaveSearch(name, debounced.trim());
+                if (res.ok) onClose();
+                return res;
+              }}
+            />
           </div>
           <SearchCloseButton onClose={onClose} />
         </div>
         <div className="flex-1 overflow-y-auto px-2.5 py-2.5">
           {tokens.length === 0 ? (
-            <div className="px-3.5 py-2">
-              <SearchRecentList
-                prefs={prefs}
-                onPick={(q) => replaceQuery(q, true)}
-                onRemove={(q) => updatePrefs(removeRecentSearch(prefs, q))}
-                onClear={() => updatePrefs(clearRecentSearches(prefs))}
-              />
-              <div className="search-hint">
-                <p>{COPY.searchLocalHint}</p>
-                <p className="mt-1">{COPY.searchPinyinTip}</p>
-                <p className="mt-1 flex flex-wrap items-center justify-center gap-1.5">
-                  <span>{COPY.searchTipPrefix}</span>
-                  <code className="search-hint-key">{COPY.searchTagToken}</code>
-                  <code className="search-hint-key">has:image</code>
-                  <code className="search-hint-key">is:pinned</code>
-                  <code className="search-hint-key">after:2026-01-01</code>
-                </p>
-              </div>
-            </div>
+            <SearchIdle
+              prefs={prefs}
+              tags={tags}
+              topics={topics}
+              onPick={(q) => replaceQuery(q, true)}
+              onRemove={(q) => updatePrefs(removeRecentSearch(prefs, q))}
+              onClear={() => updatePrefs(clearRecentSearches(prefs))}
+            />
           ) : hits.length === 0 && docHits.length === 0 ? (
-            <SearchEmpty
+            <SearchZeroResult
               query={debounced}
+              notes={notes}
+              tags={tags}
+              topics={topics}
+              now={now}
               onReplaceQuery={replaceQuery}
               onWrite={(text) => {
                 onClose();
                 onCreateFromQuery(text);
               }}
+              onClose={onClose}
+              onOpenNote={onOpenNote}
+              remember={remember}
+              onCreateNote={onCreateNote}
             />
           ) : (
             <>

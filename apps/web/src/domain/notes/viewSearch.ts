@@ -13,19 +13,9 @@ export interface SearchHit<T extends NoteView> {
   score: number;
 }
 
-export function searchNotes<T extends NoteView>(notes: T[], query: string): SearchHit<T>[] {
-  const f = parseQuery(query);
-  if (
-    f.terms.length === 0 &&
-    f.tag === null &&
-    !f.hasImage &&
-    !f.pinnedOnly &&
-    f.after === null &&
-    f.before === null
-  ) {
-    return [];
-  }
-  let pool = activeNotes(notes);
+/** 只按查询的筛选条件（标签 / 有图 / 置顶 / 时间）过滤未删除笔记；关键词匹配留给调用方 */
+export function filterSearchConstraints<T extends NoteView>(notes: readonly T[], f: SearchFilters): T[] {
+  let pool = activeNotes([...notes]);
   if (f.tag) pool = filterByTag(pool, f.tag);
   if (f.hasImage) pool = pool.filter((n) => n.attachmentIds.length > 0);
   if (f.pinnedOnly) pool = pool.filter((n) => n.pinned);
@@ -40,6 +30,22 @@ export function searchNotes<T extends NoteView>(notes: T[], query: string): Sear
     const before = nextDay.getTime();
     pool = pool.filter((n) => startOfLocalDay(n.createdAt) < before);
   }
+  return pool;
+}
+
+export function searchNotes<T extends NoteView>(notes: T[], query: string): SearchHit<T>[] {
+  const f = parseQuery(query);
+  if (
+    f.terms.length === 0 &&
+    f.tag === null &&
+    !f.hasImage &&
+    !f.pinnedOnly &&
+    f.after === null &&
+    f.before === null
+  ) {
+    return [];
+  }
+  const pool = filterSearchConstraints(notes, f);
   const normalizedTerms = f.terms.map(normalizeText);
   const regexes = f.terms.map((t) => new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu'));
   const hits: SearchHit<T>[] = [];

@@ -330,8 +330,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           search: searchLocal,
           searchDocs: (query) => searchLocalDocs(store, query),
           onOpenDoc: (kbId, docId) => navigate(`#/docs/${encodeURIComponent(kbId)}/${encodeURIComponent(docId)}`),
-          initialQuery: '',
-          tags,
+          initialQuery: '', tags, notes: visible, topics: topicState.topics, now,
           onSaveSearch: (name, query) => {
             const res = topicState.saveTopic(name, query);
             if (res.ok && res.id) navigate(`#/topic/${encodeURIComponent(res.id)}`);
@@ -339,7 +338,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           },
           onClose: () => setSearchOpen(false),
           onOpenNote: (id) => navigate(`#/note/${encodeURIComponent(id)}`),
-          onCreateFromQuery: (text) => { setSharePrefill(text); navigate('#/'); },
+          onCreateFromQuery: (text) => { setSharePrefill(text); navigate('#/'); }, onCreateNote: (content) => createNote(content),
         }}
         history={historyNote ? {
           note: historyNote,

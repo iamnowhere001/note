@@ -27,7 +27,7 @@ export { noteCharCount, cachedParseTags, cachedUniqueTags, splitCardTags } from 
 export type { TagCount, TagNode } from './viewTags.ts';
 export { tagCounts, buildTagTree, findTagNode, pinnedTagList, tagAncestors, filterByTag, notesOnDate, appendTagIfMissing } from './viewTags.ts';
 export type { SearchHit } from './viewSearch.ts';
-export { parseQuery, searchNotes } from './viewSearch.ts';
+export { parseQuery, searchNotes, filterSearchConstraints } from './viewSearch.ts';
 
 export function splitPinned<T extends NoteView>(notes: T[]): { pinned: T[]; timeline: T[] } {
   const active = activeNotes(notes);

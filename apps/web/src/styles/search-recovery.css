@@ -1,0 +1,193 @@
+/* 搜索零结果第二条路（M173-03 / 提案 E）：翻一张旧笺、标签 / 主题 chips；随搜索浮层懒加载，不进首屏 */
+@layer components {
+  .search-suggest {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-width: 100%;
+    margin: 0.25rem auto 0;
+    padding: 0 0.875rem;
+  }
+
+  .search-suggest-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+  }
+
+  .search-suggest-label {
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+  }
+
+  .search-suggest-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.75rem;
+    padding: 0 0.625rem;
+    border: 0.0625rem solid var(--line-hair);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--accent);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) ease,
+      border-color var(--dur-fast) ease;
+  }
+
+  .search-suggest-chip:hover {
+    border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+    background: var(--accent-wash);
+  }
+
+  .search-old-note {
+    margin: 0.25rem 0.875rem 0;
+    padding: 0.875rem 0 0.25rem;
+    border-top: 0.0625rem solid var(--line-hair);
+    text-align: left;
+  }
+
+  .search-old-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.125rem 0.75rem;
+  }
+
+  .search-old-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted-strong);
+  }
+
+  .search-old-mark {
+    flex: none;
+    width: 1.125rem;
+    height: 0.125rem;
+    border-radius: 0.125rem;
+    background: var(--accent);
+    opacity: 0.75;
+  }
+
+  .search-old-age {
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .search-old-dot {
+    color: var(--ink-muted);
+  }
+
+  .search-old-tag {
+    font-size: 0.8125rem;
+    letter-spacing: 0.03em;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .search-old-actions {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+    margin-right: -0.5625rem;
+  }
+
+  .search-old-act.is-strong {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .search-old-act.is-strong:hover:not(:disabled) {
+    color: var(--ink);
+  }
+
+  .search-old-body {
+    display: -webkit-box;
+    margin: 0.3125rem 0 0;
+    overflow: hidden;
+    font-family: var(--reading-font);
+    font-size: 0.9375rem;
+    line-height: 1.8;
+    letter-spacing: 0.015em;
+    color: var(--ink);
+    text-wrap: pretty;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .search-old-reply {
+    margin: 0.625rem 0 0.125rem;
+    padding: 0.625rem 0.75rem;
+    border: 0.0625rem solid var(--line-soft);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+  }
+
+  .search-old-input {
+    display: block;
+    width: 100%;
+    min-height: 3.5rem;
+    padding: 0.5rem 0.625rem;
+    border: 0.0625rem solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 0.84rem;
+    line-height: 1.7;
+    resize: vertical;
+  }
+
+  .search-old-input::placeholder {
+    color: var(--ink-muted);
+  }
+
+  .search-old-reply-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .search-old-done {
+    margin: 0.5rem 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.7;
+    letter-spacing: 0.03em;
+    color: var(--ink-muted-strong);
+  }
+
+  @media (max-width: 47.9375rem), (pointer: coarse) {
+    .search-suggest-chip {
+      min-height: var(--control-touch);
+    }
+
+    .search-old-actions {
+      flex: 1 1 100%;
+      justify-content: space-between;
+      margin-right: 0;
+      margin-left: -0.5625rem;
+    }
+
+    .search-old-reply-actions .btn {
+      min-height: var(--control-touch);
+    }
+  }
+}
