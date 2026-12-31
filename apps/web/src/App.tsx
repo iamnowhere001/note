@@ -63,10 +63,24 @@ export default function App(props: Props) {
     setCurrent(next);
     setEpoch((e) => e + 1);
   }, []);
-  return <AppInner key={epoch} store={current} bootPhase={props.bootPhase} bootReason={props.bootReason} shareText={props.shareText} onStoreSwitch={onStoreSwitch} />;
+  return (
+    <AppInner
+      key={epoch}
+      store={current}
+      bootPhase={props.bootPhase}
+      bootReason={props.bootReason}
+      shareText={props.shareText}
+      onStoreSwitch={onStoreSwitch}
+    />
+  );
 }
 
-function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onStoreSwitch: (next: WebNoteStore) => void }) {
+function AppInner({
+  store,
+  bootPhase,
+  shareText,
+  onStoreSwitch,
+}: Props & { onStoreSwitch: (next: WebNoteStore) => void }) {
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
   const [now, setNow] = useState(() => Date.now());
@@ -76,7 +90,9 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const [focusTick, setFocusTick] = useState(0);
   const { placeholderIndex, freshId, onNoteCreated } = useFreshNote();
   // 桌面指针设备：打开首页即把光标放进输入台（触屏不自动聚焦，避免一进页面就弹键盘）
-  const [finePointer] = useState(() => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+  const [finePointer] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches,
+  );
   const [sharePrefill, setSharePrefill] = useState<string | null>(shareText ?? null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [historyNoteId, setHistoryNoteId] = useState<string | null>(null);
@@ -113,16 +129,46 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   }, []);
 
   const { engine, syncView, runSync, scheduleSync, settingsCb, onClearImageCache } = useAppSession({
-    store, refresh, showToast, navigate, setTheme: setThemeState, onStoreSwitch,
+    store,
+    refresh,
+    showToast,
+    navigate,
+    setTheme: setThemeState,
+    onStoreSwitch,
   });
   const { email, online, syncing, error: syncError, protocolTooOld, lastSyncAt } = syncView;
 
   const derived = useAppDerived({ store, version, now });
-  const { notes, visible, tags, dataSummary, mentionNotes, tagTree, stats, categoryCounts, conflictCount, heat, pending, dayNow } = derived;
+  const {
+    notes,
+    visible,
+    tags,
+    dataSummary,
+    mentionNotes,
+    tagTree,
+    stats,
+    categoryCounts,
+    conflictCount,
+    heat,
+    pending,
+    dayNow,
+  } = derived;
 
   // 设置是覆盖在应用之上的弹窗：记住打开前的视图与 hash，关闭后原样回到那里
   const settingsOpen = route.view === 'settings';
-  const lastView = useRef<{ route: Route; hash: string }>({ route: { view: 'all', tagKey: null, focusId: null, topicId: null, dateKey: null, weekKey: null, categoryKey: null, learnId: null }, hash: '#/' });
+  const lastView = useRef<{ route: Route; hash: string }>({
+    route: {
+      view: 'all',
+      tagKey: null,
+      focusId: null,
+      topicId: null,
+      dateKey: null,
+      weekKey: null,
+      categoryKey: null,
+      learnId: null,
+    },
+    hash: '#/',
+  });
   useEffect(() => {
     if (route.view !== 'settings') lastView.current = { route, hash: location.hash || '#/' };
   }, [route]);
@@ -145,7 +191,19 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   useFocusNote({ focusId: route.focusId, version, showToast });
 
   // —— 本地写操作（永远先写本地，云端在后台追）——
-  const { createNote, onPin, onEdit, onDelete, onDeleteMany, onAddTagMany, onRestore, onDeleteForever, onEmptyTrash, onResolveConflict, onTag } = useNoteActions({
+  const {
+    createNote,
+    onPin,
+    onEdit,
+    onDelete,
+    onDeleteMany,
+    onAddTagMany,
+    onRestore,
+    onDeleteForever,
+    onEmptyTrash,
+    onResolveConflict,
+    onTag,
+  } = useNoteActions({
     engine,
     store,
     refresh,
@@ -156,7 +214,10 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   });
   const onPrefillConsumed = useCallback(() => setSharePrefill(null), []);
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
-  const onSelectDate = useCallback((date: string | null) => navigate(date === null ? '#/' : dateHash(date)), [navigate]);
+  const onSelectDate = useCallback(
+    (date: string | null) => navigate(date === null ? '#/' : dateHash(date)),
+    [navigate],
+  );
 
   useShortcuts({ navigate, setSearchOpen, setFocusTick });
   useCaptureInbox({ createNote, tags });
@@ -178,7 +239,17 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   const { entries: historyEntries, loading: historyLoading } = useNoteHistory(store, historyNoteId, version);
 
   const searchLocal = useCallback((query: string) => searchLocalNotes(store, visible, query), [store, visible]);
-  const topicState = useTopics({ engine, store, version, refresh, scheduleSync, showToast, navigate, activeTopicId: base.view === 'topic' ? base.topicId : null, search: searchLocal });
+  const topicState = useTopics({
+    engine,
+    store,
+    version,
+    refresh,
+    scheduleSync,
+    showToast,
+    navigate,
+    activeTopicId: base.view === 'topic' ? base.topicId : null,
+    search: searchLocal,
+  });
   // 标签操作（置顶/图标/改名/移动/删除）：正文改写与元数据副作用统一在 hook 内，可中断续传
   const tagActions = useTagActions({
     engine,
@@ -203,157 +274,207 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
   useSidebarDrawer(sidebarOpen, setSidebarOpen);
   const kbChrome = base.view === 'docs' && typeof base.docsKbId === 'string';
   return (
-    <AppScope store={store} version={version} tags={tags} mentionNotes={mentionNotes}><div className={base.view === 'all' || base.view === 'tag' ? 'feed-shell flex' : 'flex min-h-screen'}>
-      {macDesktop && <div className="macos-drag-strip" data-tauri-drag-region aria-hidden="true" />}
-      {!kbChrome && <Sidebar
-        nav={route.view}
-        activeTag={base.view === 'tag' ? base.tagKey : null}
-        activeTopicId={base.view === 'topic' ? base.topicId : null}
-        topics={topicState.topics}
-        conflictCount={conflictCount}
-        stats={stats}
-        tagTree={tagTree}
-        heat={heat}
-        activeDate={activeDate}
-        activeCategory={activeCategory}
-        categoryCounts={categoryCounts}
-        open={sidebarOpen}
-        syncing={syncing}
-        syncDisabled={syncDisabled}
-        syncHint={syncHint} statusText={statusText} statusError={syncError !== null && email !== null}
-        updateEntry={isDesktop ? <Suspense fallback={null}><UpdateIndicator /></Suspense> : null}
-        inert={settingsOpen}
-        onNavigate={navigate}
-        onSync={() => void runSync()}
-        onClose={closeSidebar}
-        onSelectDate={onSelectDate}
-        onTagAction={tagActions.onOpen}
-        onSortSave={tagActions.onSortSave}
-        onTopicRename={topicState.renameTopic}
-        onTopicDelete={topicState.deleteTopic}
-      />}
-
-      <div className="feed-column flex min-w-0 flex-1 flex-col" inert={settingsOpen || undefined}>
-        <TopBar
-          statusText={statusText}
-          syncError={syncError}
-          showError={email !== null}
-          crumbs={crumbs}
-          title={base.view === 'all' && crumbs === undefined ? COPY.navAll : undefined}
-          titleMenu={base.view === 'all' && crumbs === undefined ? <HomePageMenu sort={home.sort} {...home.menu} exportDisabled={home.menu.exportCount === 0} /> : null}
-          crumbMenu={base.view === 'tag' ? <TagCrumbMenu node={activeTagNode} prefs={tagPage.tagPrefs} menu={tagPage.menu} onAction={tagActions.onOpen} /> : null}
-          minimal={base.view !== 'all' && base.view !== 'tag'}
-          hideMenu={kbChrome}
-          onOpenSidebar={() => setSidebarOpen(true)}
-          onHome={() => navigate('#/')}
-          onCrumb={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}
-          onSearch={() => setSearchOpen(true)}
-        />
-
-        {bootPhase === 'fallback' && <FallbackNotice />}
-        {storageFull && (
-          <StorageFullBanner
-            onExport={() => void settingsCb.exportData()}
-            onClearCache={onClearImageCache}
+    <AppScope store={store} version={version} tags={tags} mentionNotes={mentionNotes}>
+      <div className={base.view === 'all' || base.view === 'tag' ? 'feed-shell flex' : 'flex min-h-screen'}>
+        {macDesktop && <div className="macos-drag-strip" data-tauri-drag-region aria-hidden="true" />}
+        {!kbChrome && (
+          <Sidebar
+            nav={route.view}
+            activeTag={base.view === 'tag' ? base.tagKey : null}
+            activeTopicId={base.view === 'topic' ? base.topicId : null}
+            topics={topicState.topics}
+            conflictCount={conflictCount}
+            stats={stats}
+            tagTree={tagTree}
+            heat={heat}
+            activeDate={activeDate}
+            activeCategory={activeCategory}
+            categoryCounts={categoryCounts}
+            open={sidebarOpen}
+            syncing={syncing}
+            syncDisabled={syncDisabled}
+            syncHint={syncHint}
+            statusText={statusText}
+            statusError={syncError !== null && email !== null}
+            updateEntry={
+              isDesktop ? (
+                <Suspense fallback={null}>
+                  <UpdateIndicator />
+                </Suspense>
+              ) : null
+            }
+            inert={settingsOpen}
+            onNavigate={navigate}
+            onSync={() => void runSync()}
+            onClose={closeSidebar}
+            onSelectDate={onSelectDate}
+            onTagAction={tagActions.onOpen}
+            onSortSave={tagActions.onSortSave}
+            onTopicRename={topicState.renameTopic}
+            onTopicDelete={topicState.deleteTopic}
           />
         )}
 
-        <AppViewport
-          base={base}
-          route={route}
-          viewKey={viewKey}
-          kbChrome={kbChrome}
-          now={now}
-          userKey={email ?? 'local'}
-          activeDate={activeDate}
-          activeCategory={activeCategory}
-          activeTagName={activeTagName}
-          activeTagNode={activeTagNode}
-          derived={derived}
-          shownNotes={shownNotes}
-          freshId={freshId}
-          placeholderIndex={placeholderIndex}
-          focusTick={focusTick}
-          sharePrefill={sharePrefill}
-          finePointer={finePointer}
-          store={store}
-          version={version}
-          refresh={refresh}
-          createNote={createNote}
-          actions={actions}
-          showToast={showToast}
-          navigate={navigate}
-          onSelectDate={onSelectDate}
-          onPrefillConsumed={onPrefillConsumed}
-          onPrefill={setSharePrefill}
-          onAddTagMany={onAddTagMany}
-          onRestore={onRestore}
-          onDeleteForever={onDeleteForever}
-          onEmptyTrash={onEmptyTrash}
-          onResolveConflict={onResolveConflict}
-          home={home}
-          tagPage={tagPage}
-          topics={topicState.topics}
-          searchLocal={searchLocal}
+        <div className="feed-column flex min-w-0 flex-1 flex-col" inert={settingsOpen || undefined}>
+          <TopBar
+            statusText={statusText}
+            syncError={syncError}
+            showError={email !== null}
+            crumbs={crumbs}
+            title={base.view === 'all' && crumbs === undefined ? COPY.navAll : undefined}
+            titleMenu={
+              base.view === 'all' && crumbs === undefined ? (
+                <HomePageMenu sort={home.sort} {...home.menu} exportDisabled={home.menu.exportCount === 0} />
+              ) : null
+            }
+            crumbMenu={
+              base.view === 'tag' ? (
+                <TagCrumbMenu
+                  node={activeTagNode}
+                  prefs={tagPage.tagPrefs}
+                  menu={tagPage.menu}
+                  onAction={tagActions.onOpen}
+                />
+              ) : null
+            }
+            minimal={base.view !== 'all' && base.view !== 'tag'}
+            hideMenu={kbChrome}
+            onOpenSidebar={() => setSidebarOpen(true)}
+            onHome={() => navigate('#/')}
+            onCrumb={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}
+            onSearch={() => setSearchOpen(true)}
+          />
+
+          {bootPhase === 'fallback' && <FallbackNotice />}
+          {storageFull && (
+            <StorageFullBanner onExport={() => void settingsCb.exportData()} onClearCache={onClearImageCache} />
+          )}
+
+          <AppViewport
+            base={base}
+            route={route}
+            viewKey={viewKey}
+            kbChrome={kbChrome}
+            now={now}
+            userKey={email ?? 'local'}
+            activeDate={activeDate}
+            activeCategory={activeCategory}
+            activeTagName={activeTagName}
+            activeTagNode={activeTagNode}
+            derived={derived}
+            shownNotes={shownNotes}
+            freshId={freshId}
+            placeholderIndex={placeholderIndex}
+            focusTick={focusTick}
+            sharePrefill={sharePrefill}
+            finePointer={finePointer}
+            store={store}
+            version={version}
+            refresh={refresh}
+            createNote={createNote}
+            actions={actions}
+            showToast={showToast}
+            navigate={navigate}
+            onSelectDate={onSelectDate}
+            onPrefillConsumed={onPrefillConsumed}
+            onPrefill={setSharePrefill}
+            onAddTagMany={onAddTagMany}
+            onResolveConflict={onResolveConflict}
+            home={home}
+            tagPage={tagPage}
+            topics={topicState.topics}
+            searchLocal={searchLocal}
+          />
+        </div>
+
+        <AppOverlays
+          settings={
+            settingsOpen
+              ? {
+                  theme,
+                  font,
+                  onFont: setFont,
+                  desktop: isDesktop,
+                  platform,
+                  tags,
+                  summary: dataSummary,
+                  notes,
+                  trash: { now, store, version, onRestore, onDeleteForever, onEmptyTrash, onTag, refresh },
+                  paused: searchOpen,
+                  onClose: closeSettings,
+                  sync: { ...syncView, pending },
+                  cb: settingsCb,
+                }
+              : null
+          }
+          tagDialog={
+            tagActions.dialog
+              ? {
+                  request: tagActions.dialog,
+                  nodes: tagTree,
+                  notes: visible,
+                  onClose: tagActions.onClose,
+                  onEditSubmit: tagActions.onEditSubmit,
+                  onMoveSubmit: tagActions.onMoveSubmit,
+                  onDeleteSubmit: tagActions.onDeleteSubmit,
+                  onDeleteNotesSubmit: tagActions.onDeleteNotesSubmit,
+                }
+              : null
+          }
+          related={{
+            notes: visible,
+            now,
+            actions,
+            paused: historyNoteId !== null || searchOpen,
+            onLocate: (id) => navigate(`#/note/${encodeURIComponent(id)}`),
+          }}
+          tagSuggest={{
+            notes: visible,
+            tags: tags.map((t) => t.name),
+            onAddTag: (id, name) => onAddTagMany([id], name),
+          }}
+          search={{
+            open: searchOpen,
+            search: searchLocal,
+            searchDocs: (query) => searchLocalDocs(store, query),
+            onOpenDoc: (kbId, docId) => navigate(`#/docs/${encodeURIComponent(kbId)}/${encodeURIComponent(docId)}`),
+            initialQuery: '',
+            tags,
+            notes: visible,
+            topics: topicState.topics,
+            now,
+            onSaveSearch: (name, query) => {
+              const res = topicState.saveTopic(name, query);
+              if (res.ok && res.id) navigate(`#/topic/${encodeURIComponent(res.id)}`);
+              return res;
+            },
+            onClose: () => setSearchOpen(false),
+            onOpenNote: (id) => navigate(`#/note/${encodeURIComponent(id)}`),
+            onCreateFromQuery: (text) => {
+              setSharePrefill(text);
+              navigate('#/');
+            },
+            onCreateNote: (content) => createNote(content),
+          }}
+          history={
+            historyNote
+              ? {
+                  note: historyNote,
+                  entries: historyEntries,
+                  loading: historyLoading,
+                  onRestore: (content) => {
+                    onEdit(historyNote.id, content);
+                    setHistoryNoteId(null);
+                    showToast(COPY.historyRestored);
+                  },
+                  onClose: () => setHistoryNoteId(null),
+                }
+              : null
+          }
+          toast={toast}
+          onDismissToast={() => setToast(null)}
         />
       </div>
-
-      <AppOverlays
-        settings={settingsOpen ? {
-          theme,
-          font,
-          onFont: setFont,
-          desktop: isDesktop,
-          platform,
-          tags,
-          summary: dataSummary,
-          notes,
-          paused: searchOpen,
-          onClose: closeSettings,
-          sync: { ...syncView, pending },
-          cb: settingsCb,
-        } : null}
-        tagDialog={tagActions.dialog ? {
-          request: tagActions.dialog,
-          nodes: tagTree,
-          notes: visible,
-          onClose: tagActions.onClose,
-          onEditSubmit: tagActions.onEditSubmit,
-          onMoveSubmit: tagActions.onMoveSubmit,
-          onDeleteSubmit: tagActions.onDeleteSubmit,
-          onDeleteNotesSubmit: tagActions.onDeleteNotesSubmit,
-        } : null}
-        related={{ notes: visible, now, actions, paused: historyNoteId !== null || searchOpen, onLocate: (id) => navigate(`#/note/${encodeURIComponent(id)}`) }}
-        tagSuggest={{ notes: visible, tags: tags.map((t) => t.name), onAddTag: (id, name) => onAddTagMany([id], name) }}
-        search={{
-          open: searchOpen,
-          search: searchLocal,
-          searchDocs: (query) => searchLocalDocs(store, query),
-          onOpenDoc: (kbId, docId) => navigate(`#/docs/${encodeURIComponent(kbId)}/${encodeURIComponent(docId)}`),
-          initialQuery: '', tags, notes: visible, topics: topicState.topics, now,
-          onSaveSearch: (name, query) => {
-            const res = topicState.saveTopic(name, query);
-            if (res.ok && res.id) navigate(`#/topic/${encodeURIComponent(res.id)}`);
-            return res;
-          },
-          onClose: () => setSearchOpen(false),
-          onOpenNote: (id) => navigate(`#/note/${encodeURIComponent(id)}`),
-          onCreateFromQuery: (text) => { setSharePrefill(text); navigate('#/'); }, onCreateNote: (content) => createNote(content),
-        }}
-        history={historyNote ? {
-          note: historyNote,
-          entries: historyEntries,
-          loading: historyLoading,
-          onRestore: (content) => {
-            onEdit(historyNote.id, content);
-            setHistoryNoteId(null);
-            showToast(COPY.historyRestored);
-          },
-          onClose: () => setHistoryNoteId(null),
-        } : null}
-        toast={toast}
-        onDismissToast={() => setToast(null)}
-      />
-    </div></AppScope>
+    </AppScope>
   );
 }

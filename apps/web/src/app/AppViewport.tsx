@@ -15,7 +15,6 @@ import {
   ReviewView,
   StatsView,
   TopicView,
-  TrashView,
   WeeklyView,
 } from './lazyViews.ts';
 import { weeklyHash, type Route } from './router.ts';
@@ -68,9 +67,6 @@ export interface AppViewportProps {
   /** 其它页面把一段话送进首页输入台（如每日回顾的今日一问「去输入台写」） */
   onPrefill: (text: string) => void;
   onAddTagMany: NoteActionsHook['onAddTagMany'];
-  onRestore: NoteActionsHook['onRestore'];
-  onDeleteForever: NoteActionsHook['onDeleteForever'];
-  onEmptyTrash: NoteActionsHook['onEmptyTrash'];
   onResolveConflict: NoteActionsHook['onResolveConflict'];
   home: ReturnType<typeof useHomePage>;
   tagPage: ReturnType<typeof useTagPage>;
@@ -80,179 +76,248 @@ export interface AppViewportProps {
 
 export function AppViewport(props: AppViewportProps) {
   const {
-    base, route, viewKey, kbChrome, now, userKey, activeDate, activeCategory, activeTagName, activeTagNode,
-    derived, shownNotes, freshId, placeholderIndex, focusTick, sharePrefill, finePointer,
-    store, version, refresh, createNote, actions, showToast, navigate, onSelectDate, onPrefillConsumed,
+    base,
+    route,
+    viewKey,
+    kbChrome,
+    now,
+    userKey,
+    activeDate,
+    activeCategory,
+    activeTagName,
+    activeTagNode,
+    derived,
+    shownNotes,
+    freshId,
+    placeholderIndex,
+    focusTick,
+    sharePrefill,
+    finePointer,
+    store,
+    version,
+    refresh,
+    createNote,
+    actions,
+    showToast,
+    navigate,
+    onSelectDate,
+    onPrefillConsumed,
     onPrefill,
-    onAddTagMany, onRestore, onDeleteForever, onEmptyTrash, onResolveConflict, home, tagPage, topics, searchLocal,
+    onAddTagMany,
+    onResolveConflict,
+    home,
+    tagPage,
+    topics,
+    searchLocal,
   } = props;
   const {
-    notes, visible, sealedActive, visibleActiveCount, tags, mentionNotes, dayNow, todayKey,
-    isEmpty, trashedCount, onThisDay, onThisDayTotal,
+    visible,
+    sealedActive,
+    visibleActiveCount,
+    tags,
+    mentionNotes,
+    dayNow,
+    todayKey,
+    isEmpty,
+    trashedCount,
+    onThisDay,
+    onThisDayTotal,
   } = derived;
   const { pinned, timeline, groups } = home.list;
   // M143-01：主列版心与留白统一由 styles/layout-responsive.css 的 .app-main + tokens.css 版心令牌接管（按桌面宽度分档）
-  const mainWidth = kbChrome ? 'docs-kb' : base.view === 'stats' ? 'stats' : base.view === 'map' ? 'map' : base.view === 'docs' || base.view === 'learn' ? 'tools' : 'reading';
+  const mainWidth = kbChrome
+    ? 'docs-kb'
+    : base.view === 'stats'
+      ? 'stats'
+      : base.view === 'map'
+        ? 'map'
+        : base.view === 'docs' || base.view === 'learn'
+          ? 'tools'
+          : 'reading';
   return (
     <main data-width={mainWidth} className="app-main mx-auto w-full flex-1">
       {/* 回看台时间镜头条（ADR-0065）：只挂在五个回看页上，与视图同宽；非回看页不渲染 */}
       <RecallLens view={base.view} />
-      <Suspense fallback={<p className="empty-state" role="status">{COPY.pageLoading}</p>}><div key={viewKey} className="view-in">
-        {base.view === 'all' && (
-          <HomeView
-            activeDate={activeDate}
-            activeCategory={activeCategory}
-            todayKey={todayKey}
-            shownCount={shownNotes.length}
-            pinned={pinned}
-            timeline={timeline}
-            groups={groups}
-            dayNow={dayNow}
-            freshId={freshId}
-            focusId={route.focusId}
-            isEmpty={isEmpty}
-            trashedCount={trashedCount}
-            visibleActiveCount={visibleActiveCount}
-            sealedCount={sealedActive.length}
-            onThisDayTotal={onThisDayTotal}
-            actions={actions}
-            onNavigate={navigate}
-            {...home.view}
-            tags={tags}
-            deskNote={
-              <DeskNote
-                notes={visible}
-                now={now}
-                date={todayKey}
-                onCreate={createNote}
-                onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
-              />
-            }
-            composer={
-              (activeDate === null || activeDate === todayKey) && (
-                <ComposerDock>
-                  <Composer
-                    onSubmit={createNote}
-                    onError={showToast}
-                    placeholderIndex={placeholderIndex}
-                    focusTick={focusTick}
-                    tags={tags}
-                    mentionNotes={mentionNotes}
-                    prefill={sharePrefill}
-                    onPrefillConsumed={onPrefillConsumed}
-                    dailyQuestion={statsDailyQuestion(now)}
-                    autoFocus={finePointer}
-                  />
-                </ComposerDock>
-              )
-            }
-          />
-        )}
+      <Suspense
+        fallback={
+          <p className="empty-state" role="status">
+            {COPY.pageLoading}
+          </p>
+        }
+      >
+        <div key={viewKey} className="view-in">
+          {base.view === 'all' && (
+            <HomeView
+              activeDate={activeDate}
+              activeCategory={activeCategory}
+              todayKey={todayKey}
+              shownCount={shownNotes.length}
+              pinned={pinned}
+              timeline={timeline}
+              groups={groups}
+              dayNow={dayNow}
+              freshId={freshId}
+              focusId={route.focusId}
+              isEmpty={isEmpty}
+              trashedCount={trashedCount}
+              visibleActiveCount={visibleActiveCount}
+              sealedCount={sealedActive.length}
+              onThisDayTotal={onThisDayTotal}
+              actions={actions}
+              onNavigate={navigate}
+              {...home.view}
+              tags={tags}
+              deskNote={
+                <DeskNote
+                  notes={visible}
+                  now={now}
+                  date={todayKey}
+                  onCreate={createNote}
+                  onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
+                />
+              }
+              composer={
+                (activeDate === null || activeDate === todayKey) && (
+                  <ComposerDock>
+                    <Composer
+                      onSubmit={createNote}
+                      onError={showToast}
+                      placeholderIndex={placeholderIndex}
+                      focusTick={focusTick}
+                      tags={tags}
+                      mentionNotes={mentionNotes}
+                      prefill={sharePrefill}
+                      onPrefillConsumed={onPrefillConsumed}
+                      dailyQuestion={statsDailyQuestion(now)}
+                      autoFocus={finePointer}
+                    />
+                  </ComposerDock>
+                )
+              }
+            />
+          )}
 
-        {base.view === 'tag' && base.tagKey !== null && (
-          <TagView
-            key={base.tagKey}
-            tagKey={base.tagKey}
-            tagName={activeTagName ?? base.tagKey}
-            node={activeTagNode}
-            allNotes={visible}
-            now={now}
-            {...tagPage.view}
-            onCreate={createNote}
-            onError={showToast}
-            tags={tags}
-            mentionNotes={mentionNotes}
-            placeholderIndex={placeholderIndex}
-            focusTick={focusTick}
-            onOpenTag={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}
-            focusId={route.focusId}
-            onAddTagMany={onAddTagMany}
-            {...actions}
-          />
-        )}
+          {base.view === 'tag' && base.tagKey !== null && (
+            <TagView
+              key={base.tagKey}
+              tagKey={base.tagKey}
+              tagName={activeTagName ?? base.tagKey}
+              node={activeTagNode}
+              allNotes={visible}
+              now={now}
+              {...tagPage.view}
+              onCreate={createNote}
+              onError={showToast}
+              tags={tags}
+              mentionNotes={mentionNotes}
+              placeholderIndex={placeholderIndex}
+              focusTick={focusTick}
+              onOpenTag={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}
+              focusId={route.focusId}
+              onAddTagMany={onAddTagMany}
+              {...actions}
+            />
+          )}
 
-        {base.view === 'topic' && base.topicId !== null && (
-          <TopicView
-            topicId={base.topicId}
-            topics={topics}
-            search={searchLocal}
-            now={now}
-            onTag={actions.onTag}
-            onBack={() => navigate('#/')}
-          />
-        )}
+          {base.view === 'topic' && base.topicId !== null && (
+            <TopicView
+              topicId={base.topicId}
+              topics={topics}
+              search={searchLocal}
+              now={now}
+              onTag={actions.onTag}
+              onBack={() => navigate('#/')}
+            />
+          )}
 
-        {base.view === 'review' && (
-          <ReviewView
-            notes={shownNotes}
-            now={now}
-            userKey={userKey}
-            onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
-            onWrite={() => navigate('#/')}
-            onCreate={createNote}
-            onPrefill={(text) => {
-              onPrefill(text);
-              navigate('#/');
-            }}
-            {...actions}
-          />
-        )}
-        {base.view === 'weekly' && (
-          <WeeklyView
-            notes={visible}
-            now={now}
-            userKey={userKey}
-            weekKey={base.weekKey}
-            onWeek={(key) => navigate(weeklyHash(key))}
-            onDate={(date) => onSelectDate(date)}
-            onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
-            onWrite={() => navigate('#/')}
-            onCreate={createNote}
-            {...actions}
-          />
-        )}
-        {base.view === 'conflicts' && (
-          <ConflictView
-            notes={visible}
-            onResolve={onResolveConflict}
-            onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
-            onBack={() => navigate('#/')}
-          />
-        )}
-        {base.view === 'random' && <RandomView notes={shownNotes} now={now} onBack={() => navigate('#/')} onCreate={createNote} {...actions} />}
-        {base.view === 'map' && <CognitiveMapView notes={visible} now={now} onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)} onWalk={() => navigate('#/random')} onBack={() => navigate('#/')} onTag={actions.onTag} />}
-        {base.view === 'learn' && (
-          <LearnView
-            learnId={base.learnId}
-            notes={visible}
-            now={now}
-            onCreate={createNote}
-            onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
-            onNavigate={navigate}
-          />
-        )}
-        {base.view === 'docs' && <DocsRoute store={store} version={version} route={base} showToast={showToast} onNavigate={navigate} refresh={refresh} createNote={createNote} />}
-        {base.view === 'stats' && <StatsView notes={visible} now={now} onTag={actions.onTag} onDate={onSelectDate} onWrite={() => navigate('#/')} />}
-        {base.view === 'capsules' && (
-          <CapsulesView
-            notes={sealedActive}
-            now={now}
-            onDelete={actions.onDelete}
-            onBack={() => navigate('#/')}
-          />
-        )}
-        {base.view === 'onthisday' && (
-          <OnThisDayView
-            groups={onThisDay}
-            now={now}
-            onBack={() => navigate('#/')}
-            {...actions}
-          />
-        )}
-        {base.view === 'trash' && (
-          <TrashView notes={notes} now={now} store={store} version={version} onRestore={onRestore} onDeleteForever={onDeleteForever} onEmptyTrash={onEmptyTrash} onTag={actions.onTag} refresh={refresh} />
-        )}
-      </div></Suspense>
+          {base.view === 'review' && (
+            <ReviewView
+              notes={shownNotes}
+              now={now}
+              userKey={userKey}
+              onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
+              onWrite={() => navigate('#/')}
+              onCreate={createNote}
+              onPrefill={(text) => {
+                onPrefill(text);
+                navigate('#/');
+              }}
+              {...actions}
+            />
+          )}
+          {base.view === 'weekly' && (
+            <WeeklyView
+              notes={visible}
+              now={now}
+              userKey={userKey}
+              weekKey={base.weekKey}
+              onWeek={(key) => navigate(weeklyHash(key))}
+              onDate={(date) => onSelectDate(date)}
+              onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
+              onWrite={() => navigate('#/')}
+              onCreate={createNote}
+              {...actions}
+            />
+          )}
+          {base.view === 'conflicts' && (
+            <ConflictView
+              notes={visible}
+              onResolve={onResolveConflict}
+              onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
+              onBack={() => navigate('#/')}
+            />
+          )}
+          {base.view === 'random' && (
+            <RandomView notes={shownNotes} now={now} onBack={() => navigate('#/')} onCreate={createNote} {...actions} />
+          )}
+          {base.view === 'map' && (
+            <CognitiveMapView
+              notes={visible}
+              now={now}
+              onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
+              onWalk={() => navigate('#/random')}
+              onBack={() => navigate('#/')}
+              onTag={actions.onTag}
+            />
+          )}
+          {base.view === 'learn' && (
+            <LearnView
+              learnId={base.learnId}
+              notes={visible}
+              now={now}
+              onCreate={createNote}
+              onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
+              onNavigate={navigate}
+            />
+          )}
+          {base.view === 'docs' && (
+            <DocsRoute
+              store={store}
+              version={version}
+              route={base}
+              showToast={showToast}
+              onNavigate={navigate}
+              refresh={refresh}
+              createNote={createNote}
+            />
+          )}
+          {base.view === 'stats' && (
+            <StatsView
+              notes={visible}
+              now={now}
+              onTag={actions.onTag}
+              onDate={onSelectDate}
+              onWrite={() => navigate('#/')}
+            />
+          )}
+          {base.view === 'capsules' && (
+            <CapsulesView notes={sealedActive} now={now} onDelete={actions.onDelete} onBack={() => navigate('#/')} />
+          )}
+          {base.view === 'onthisday' && (
+            <OnThisDayView groups={onThisDay} now={now} onBack={() => navigate('#/')} {...actions} />
+          )}
+        </div>
+      </Suspense>
     </main>
   );
 }

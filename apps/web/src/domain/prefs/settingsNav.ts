@@ -8,6 +8,7 @@ export type SettingsSection =
   | 'transfer'
   | 'dedupe'
   | 'storage'
+  | 'trash'
   | 'changelog'
   | 'about';
 
@@ -22,7 +23,7 @@ export interface SettingsNavOptions {
 }
 
 /**
- * 当前 Web / 桌面、本地 / 已登录都显示同一套 4 组 10 区（设置按内容分支表达环境差异，不隐藏分类）。
+ * 当前 Web / 桌面、本地 / 已登录都显示同一套 4 组 11 区（设置按内容分支表达环境差异，不隐藏分类）。
  * `_opts` 保留给调用方与测试显式表达环境，不在本函数过滤；`settingsNav.test.ts` 锁定各环境一致。
  */
 export function visibleSettingsSections(_opts: SettingsNavOptions): SettingsNavGroup[] {
@@ -30,7 +31,7 @@ export function visibleSettingsSections(_opts: SettingsNavOptions): SettingsNavG
   const groups: SettingsNavGroup[] = [
     { key: 'prefs', items: ['general', 'smart', 'shortcuts'] },
     { key: 'cloud', items: ['sync', 'network'] },
-    { key: 'data', items: ['transfer', 'dedupe', 'storage'] },
+    { key: 'data', items: ['transfer', 'dedupe', 'storage', 'trash'] },
     { key: 'info', items: ['changelog', 'about'] },
   ];
   return groups.filter((g) => g.items.length > 0);
@@ -68,13 +69,16 @@ const HASH_SECTION_IDS: readonly SettingsSection[] = [
   'transfer',
   'dedupe',
   'storage',
+  'trash',
   'changelog',
   'about',
 ];
 
-/** 深链 `#/settings/<section>` → 设置分区（如「去设置 › 智能」落到 smart）；其它哈希返回 null */
+/** 深链 `#/settings/<section>` → 设置分区（如「去设置 › 智能」落到 smart）；旧 `#/trash` 落到 trash；其它哈希返回 null */
 export function settingsSectionFromHash(hash: string): SettingsSection | null {
   const clean = hash.replace(/^#/, '');
+  // 旧深链兼容：回收站已并入设置 › 数据 › 回收站，#/trash 仍直接打开该分区
+  if (clean === '/trash' || clean.startsWith('/trash/') || clean.startsWith('/trash?')) return 'trash';
   if (!clean.startsWith('/settings/')) return null;
   const raw = clean.slice('/settings/'.length).split(/[/?#]/)[0] ?? '';
   let decoded: string;

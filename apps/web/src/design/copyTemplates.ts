@@ -249,8 +249,31 @@ export function trashDaysLeftText(days: number): string {
   return `还有 ${days} 天到期`;
 }
 
-export function trashClearConfirmText(count: number): string {
-  return `确定清空回收站中的 ${count} 条笔记吗？清空后不可恢复。`;
+export interface TrashCounts {
+  notes: number;
+  docs?: number;
+  kbs?: number;
+}
+
+/** 回收站待清理数量的中文列表：1 条笔记、2 篇文档、1 个知识库 */
+function trashCountParts(counts: number | TrashCounts): string[] {
+  const notes = typeof counts === 'number' ? counts : counts.notes;
+  const docs = typeof counts === 'number' ? 0 : (counts.docs ?? 0);
+  const kbs = typeof counts === 'number' ? 0 : (counts.kbs ?? 0);
+  const parts: string[] = [];
+  if (notes > 0) parts.push(`${notes} 条笔记`);
+  if (docs > 0) parts.push(`${docs} 篇文档`);
+  if (kbs > 0) parts.push(`${kbs} 个知识库`);
+  return parts;
+}
+
+/** 回收站顶部合计行：笔记 / 文档 / 知识库统一口径 */
+export function trashLedgerText(counts: TrashCounts): string {
+  return `待清理：${trashCountParts(counts).join('、')}`;
+}
+
+export function trashClearConfirmText(counts: number | TrashCounts): string {
+  return `确定清空回收站中的 ${trashCountParts(counts).join('、')}吗？清空后不可恢复。`;
 }
 
 export function tagExported(filename: string): string {

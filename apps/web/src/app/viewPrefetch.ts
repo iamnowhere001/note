@@ -2,7 +2,7 @@
 import type { PrefetchableView } from './lazyViews.ts';
 
 /** Web 端空闲时预取的轻量视图（不含统计 / 知识库 / 设置这些大分块，它们在悬停意图或点击时才取） */
-export const LIGHT_PREFETCH_VIEWS: readonly PrefetchableView[] = ['review', 'weekly', 'random', 'map', 'learn', 'trash'];
+export const LIGHT_PREFETCH_VIEWS: readonly PrefetchableView[] = ['review', 'weekly', 'random', 'map', 'learn'];
 /** 桌面端资源在本地，空闲时全量预取 */
 export const FULL_PREFETCH_VIEWS: readonly PrefetchableView[] = [
   ...LIGHT_PREFETCH_VIEWS,

@@ -1,0 +1,337 @@
+@layer components {
+  /* ---------- 设置 › 数据 › 回收站（M176-01：自独立页面迁入设置；笔记 / 知识库 / 文档共用） ---------- */
+  .trash-view {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  .trash-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: var(--control-sm);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .trash-bar-count {
+    margin: 0;
+    font-size: var(--text-caption);
+    letter-spacing: 0.04em;
+    color: var(--ink-muted-strong);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .trash-clear-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    flex-shrink: 0;
+    color: var(--danger);
+  }
+
+  .trash-clear-trigger:hover:not(:disabled),
+  .trash-clear-trigger[aria-expanded='true'] {
+    color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 10%, transparent);
+  }
+
+  .trash-clear-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid color-mix(in srgb, var(--danger) 30%, var(--line-hair));
+    border-radius: var(--radius-card);
+    background: color-mix(in srgb, var(--danger) 6%, var(--surface));
+    font-size: var(--text-caption);
+    line-height: 1.55;
+    color: var(--ink);
+  }
+
+  .trash-clear-bar > svg {
+    flex-shrink: 0;
+    color: var(--danger);
+  }
+
+  .trash-clear-bar-text {
+    flex: 1;
+    min-width: 0;
+    letter-spacing: 0.02em;
+    text-wrap: pretty;
+  }
+
+  .trash-clear-bar-actions {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .trash-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: var(--space-12) var(--space-4);
+    text-align: center;
+  }
+
+  .trash-empty-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-10);
+    height: var(--space-10);
+    margin-bottom: var(--space-3);
+    border: 1px solid var(--line-hair);
+    border-radius: var(--radius-pill);
+    background: var(--accent-wash);
+    color: var(--ink-muted-strong);
+    box-shadow: inset 0 1px 0 var(--sheen);
+  }
+
+  .trash-empty .empty-state {
+    padding: 0;
+  }
+
+  .trash-empty .empty-state-hint {
+    max-width: 26rem;
+    margin-top: var(--space-2);
+  }
+
+  .trash-group {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .trash-view .settings-group-head {
+    margin-bottom: var(--space-3);
+  }
+
+  /* 回收站里「…」是唯一入口：桌面端也常显，不再等悬停才出现 */
+  .trash-view .memo-more {
+    opacity: 0.85;
+  }
+
+  .trash-view .memo-more:hover,
+  .trash-view .memo-more:focus-visible {
+    opacity: 1;
+  }
+
+  /* 设置面板比时间线窄：卡片留白略微收紧，仍保留纸面与丝光 */
+  .trash-view .memo-item {
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .trash-notes {
+    gap: var(--space-3);
+  }
+
+  .trash-deleted-at {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+  }
+
+  .trash-view .trash-deleted-at {
+    white-space: nowrap;
+  }
+
+  .trash-expiry {
+    white-space: nowrap;
+  }
+
+  .trash-expiry.is-soon {
+    font-weight: 500;
+    color: var(--danger);
+  }
+
+  .trash-menu {
+    width: 10.5rem;
+  }
+
+  /* 卡片直接「恢复」：主操作与「…」并排常显（M154-01） */
+  .trash-view .memo-restore {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    height: calc(var(--control-sm) - var(--space-1));
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-chip);
+    font-size: var(--text-caption);
+    color: var(--ink-muted-strong);
+    white-space: nowrap;
+    transition:
+      color var(--dur-fast) ease,
+      background-color var(--dur-fast) ease;
+  }
+
+  .trash-view .memo-restore:hover,
+  .trash-view .memo-restore:focus-visible {
+    color: var(--ink);
+    background: var(--accent-wash);
+  }
+
+  .trash-confirm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-2);
+    margin-top: var(--space-2);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+    border: 1px solid color-mix(in srgb, var(--danger) 24%, transparent);
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--danger) 7%, transparent);
+  }
+
+  .trash-confirm-text {
+    font-size: var(--text-caption);
+    letter-spacing: 0.02em;
+    color: var(--danger);
+  }
+
+  .trash-confirm-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-left: auto;
+  }
+
+  .memo-act.trash-confirm-danger {
+    font-weight: 600;
+    color: var(--danger);
+  }
+
+  .memo-act.trash-confirm-danger:hover:not(:disabled),
+  .memo-act.trash-confirm-danger:focus-visible {
+    color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 12%, transparent);
+  }
+
+  /* ---------- 回收站 › 知识库与文档（M68-01，自文档样式迁入，设置内首屏即生效） ---------- */
+  .trash-docs-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .trash-docs-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--line-hair);
+    border-radius: var(--radius-card);
+    background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 95%, var(--panel)));
+    box-shadow:
+      var(--shadow-xs),
+      inset 0 1px 0 var(--sheen);
+  }
+
+  .trash-docs-kind {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: var(--space-8);
+    height: var(--space-8);
+    border-radius: var(--radius-control);
+    font-family: var(--font-display);
+    font-size: var(--text-caption);
+    font-weight: 600;
+    line-height: 1;
+    background: var(--accent-soft);
+    color: var(--accent-hover);
+  }
+
+  .trash-docs-kind.is-doc {
+    border: 1px solid var(--line-hair);
+    background: var(--surface-2);
+    color: var(--ink-muted-strong);
+  }
+
+  .trash-docs-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1 1 12rem;
+  }
+
+  .trash-docs-title {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+
+  .trash-docs-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    flex-wrap: wrap;
+    font-size: var(--text-caption);
+    color: var(--ink-muted-strong);
+  }
+
+  .trash-docs-actions,
+  .trash-docs-confirm-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-shrink: 0;
+  }
+
+  .trash-docs-confirm {
+    display: flex;
+    flex: 1 1 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+    border: 1px solid color-mix(in srgb, var(--danger) 24%, transparent);
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--danger) 7%, transparent);
+    font-size: var(--text-caption);
+    color: var(--danger);
+  }
+
+  @media (max-width: 47.9375rem) {
+    .trash-bar {
+      flex-wrap: wrap;
+    }
+
+    .trash-clear-bar {
+      flex-wrap: wrap;
+    }
+
+    .trash-clear-bar-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+
+    /* 窄屏头部多出「恢复」后，删除时间会被挤成两行残句：改成左侧竖排「删除于 / 还剩」，右侧操作保持一行 */
+    .trash-view .memo-meta {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-1);
+    }
+
+    .trash-docs-row {
+      align-items: flex-start;
+    }
+
+    .trash-docs-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
+}

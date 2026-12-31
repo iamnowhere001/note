@@ -19,13 +19,14 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
       'transfer',
       'dedupe',
       'storage',
+      'trash',
       'changelog',
       'about',
     ]);
     expect(groups.map((g) => g.key)).toEqual(['prefs', 'cloud', 'data', 'info']);
     expect(groups.find((g) => g.key === 'prefs')?.items).toEqual(['general', 'smart', 'shortcuts']);
     expect(groups.find((g) => g.key === 'cloud')?.items).toEqual(['sync', 'network']);
-    expect(groups.find((g) => g.key === 'data')?.items).toEqual(['transfer', 'dedupe', 'storage']);
+    expect(groups.find((g) => g.key === 'data')?.items).toEqual(['transfer', 'dedupe', 'storage', 'trash']);
   });
 
   it('Web 已登录：分类与未登录一致（账号与安全已并入同步，不再单独成项）', () => {
@@ -39,6 +40,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
       'transfer',
       'dedupe',
       'storage',
+      'trash',
       'changelog',
       'about',
     ]);
@@ -56,6 +58,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
       'transfer',
       'dedupe',
       'storage',
+      'trash',
       'changelog',
       'about',
     ]);
@@ -72,6 +75,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
       'transfer',
       'dedupe',
       'storage',
+      'trash',
       'changelog',
       'about',
     ]);
@@ -83,6 +87,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     expect(resolveSettingsSection('transfer', groups)).toBe('transfer');
     expect(resolveSettingsSection('dedupe', groups)).toBe('dedupe');
     expect(resolveSettingsSection('storage', groups)).toBe('storage');
+    expect(resolveSettingsSection('trash', groups)).toBe('trash');
     expect(resolveSettingsSection('general', [])).toBe('general');
   });
 
@@ -117,6 +122,7 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
       'transfer',
       'dedupe',
       'storage',
+      'trash',
       'changelog',
       'about',
     ]);
@@ -129,7 +135,8 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     expect(stepSettingsSection('network', groups, 1)).toBe('transfer');
     expect(stepSettingsSection('transfer', groups, 1)).toBe('dedupe');
     expect(stepSettingsSection('dedupe', groups, 1)).toBe('storage');
-    expect(stepSettingsSection('storage', groups, 1)).toBe('changelog');
+    expect(stepSettingsSection('storage', groups, 1)).toBe('trash');
+    expect(stepSettingsSection('trash', groups, 1)).toBe('changelog');
     expect(stepSettingsSection('general', [], 1)).toBe('general');
   });
 
@@ -140,6 +147,10 @@ describe('设置页分类导航（按环境与登录态收敛）', () => {
     expect(settingsSectionFromHash('#/settings/unknown')).toBeNull();
     expect(settingsSectionFromHash('#/settings/account')).toBe('sync');
     expect(settingsSectionFromHash('#/settings/review')).toBe('general');
+    expect(settingsSectionFromHash('#/settings/trash')).toBe('trash');
+    // 旧深链：#/trash 并入设置 › 数据 › 回收站
+    expect(settingsSectionFromHash('#/trash')).toBe('trash');
+    expect(settingsSectionFromHash('/trash?from=home')).toBe('trash');
     expect(settingsSectionFromHash('#/all')).toBeNull();
     expect(settingsSectionFromHash('')).toBeNull();
   });

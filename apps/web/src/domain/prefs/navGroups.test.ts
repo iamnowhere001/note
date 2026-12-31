@@ -27,15 +27,15 @@ describe('侧栏四组（记录 / 回看 / 书写 / 思考）', () => {
     expect(defaultNavGroups()).toEqual({ record: true, recall: true, write: true, think: true });
   });
 
-  it('当前页归属组：全部笔记 / 标签 / 主题 / 回收站归记录，五个回看路由归回看，知识库归书写，思维工具归思考', () => {
-    for (const view of ['all', 'tag', 'topic', 'trash']) expect(navGroupOf(view)).toBe('record');
+  it('当前页归属组：全部笔记 / 标签 / 主题归记录，五个回看路由归回看，知识库归书写，思维工具归思考', () => {
+    for (const view of ['all', 'tag', 'topic']) expect(navGroupOf(view)).toBe('record');
     for (const view of ['review', 'weekly', 'random', 'map', 'stats']) expect(navGroupOf(view)).toBe('recall');
     expect(navGroupOf('docs')).toBe('write');
     expect(navGroupOf('learn')).toBe('think');
   });
 
   it('四组之外的页面不归属任何组（不误亮折叠金点）', () => {
-    for (const view of ['settings', 'conflicts', 'capsules', 'onthisday', 'unknown']) {
+    for (const view of ['settings', 'trash', 'conflicts', 'capsules', 'onthisday', 'unknown']) {
       expect(navGroupOf(view)).toBeNull();
     }
   });

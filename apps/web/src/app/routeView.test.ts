@@ -12,7 +12,7 @@ describe('路由 → 可预取视图映射', () => {
     ['#/learn/01', 'learn'],
     ['#/stats', 'stats'],
     ['#/docs/kb1/doc1', 'docs'],
-    ['#/trash', 'trash'],
+    ['#/trash', 'settings'],
     ['#/settings', 'settings'],
     ['#/conflicts', 'conflicts'],
     ['#/capsules', 'capsules'],

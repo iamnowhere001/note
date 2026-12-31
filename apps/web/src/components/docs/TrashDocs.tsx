@@ -9,6 +9,7 @@ import { trashStatus } from '../../domain/notes/trash.ts';
 import { useDocsSnapshot } from '../../hooks/useDocsStore.ts';
 import { useInlineConfirm } from '../../hooks/useInlineConfirm.ts';
 import type { WebNoteStore } from '../../store/web-store.ts';
+import { IconBook, IconList } from '../icons/Icon.tsx';
 
 interface Props {
   store: WebNoteStore;
@@ -81,18 +82,20 @@ export function TrashDocs({ store, version, now, onRefresh }: Props) {
 
   return (
     <section className="trash-docs" aria-label={DOCS_COPY.trashDocsSection}>
-      <h2 className="docs-section-title">{DOCS_COPY.trashDocsSection}</h2>
+      <div className="settings-group-head">
+        <h2 className="settings-group-label">{DOCS_COPY.trashDocsSection}</h2>
+      </div>
       <ul className="trash-docs-list">
         {rows.map((row) => {
           const status = trashStatus(row.deletedAt, now);
           const confirming = confirm === row.key;
           return (
             <li key={row.key} className="trash-docs-row">
+              <span className={`trash-docs-kind is-${row.kind}`} aria-hidden="true">
+                {row.kind === 'kb' ? <IconBook size={15} /> : <IconList size={15} />}
+              </span>
               <div className="trash-docs-main">
-                <span className="trash-docs-title">
-                  {row.kind === 'kb' ? '📘 ' : '📄 '}
-                  {row.title}
-                </span>
+                <span className="trash-docs-title">{row.title}</span>
                 <span className="trash-docs-meta">
                   <span>{row.meta}</span>
                   <span className="docs-meta-sep" aria-hidden="true">
@@ -121,7 +124,16 @@ export function TrashDocs({ store, version, now, onRefresh }: Props) {
                   </button>
                 </div>
               ) : (
-                <div className="trash-docs-confirm" role="alert">
+                <div
+                  className="trash-docs-confirm"
+                  role="alert"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      e.preventDefault();
+                      cancel(row.key);
+                    }
+                  }}
+                >
                   <span>
                     {row.kind === 'kb' ? DOCS_COPY.trashDocsConfirmKb(row.title) : COPY.confirmDeleteForever}
                   </span>

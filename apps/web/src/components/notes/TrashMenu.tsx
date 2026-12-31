@@ -12,7 +12,7 @@ interface TrashMenuProps {
 /** 回收站笔记「…」菜单：恢复 / 彻底删除（ADR-0029） */
 export function TrashMenu({ onRestore, onDeleteForever, onClose }: TrashMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
-  // 内嵌在回收站笔记里：定位与外部点击由 TrashView 托管，这里只管焦点与键盘
+  // 内嵌在回收站笔记里：定位与外部点击由外层回收站面板托管，这里只管焦点与键盘
   const onKeyDown = useInlineMenuKeyboard(ref, () => onClose());
 
   return (

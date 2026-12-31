@@ -14,7 +14,6 @@ export type NavKey =
   | 'learn'
   | 'docs'
   | 'stats'
-  | 'trash'
   | 'settings'
   | 'tag'
   | 'topic'
@@ -126,7 +125,8 @@ export function parseHash(hash: string): Route {
   if (h.startsWith('/stats')) return empty('stats');
   if (h.startsWith('/capsules')) return empty('capsules');
   if (h.startsWith('/onthisday')) return empty('onthisday');
-  if (h.startsWith('/trash')) return empty('trash');
+  // 回收站已并入设置 › 数据 › 回收站；旧深链 #/trash 仍打开设置弹窗（SettingsView 按 settingsSectionFromHash 落到 trash 分区）
+  if (h.startsWith('/trash')) return empty('settings');
   if (h.startsWith('/settings')) return empty('settings');
   if (h.startsWith('/topic/')) {
     const id = safeDecode(h.slice(7));

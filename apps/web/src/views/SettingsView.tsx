@@ -2,10 +2,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { COPY } from '../design/copy.ts';
 import { ACCOUNT_SECURITY_HEADING } from '../design/accountSecurityCopy.ts';
-import { resolveSettingsSection, settingsSectionFromHash, visibleSettingsSections, type SettingsSection } from '../domain/prefs/settingsNav.ts';
+import {
+  resolveSettingsSection,
+  settingsSectionFromHash,
+  visibleSettingsSections,
+  type SettingsSection,
+} from '../domain/prefs/settingsNav.ts';
 import type { FontPrefs } from '../domain/prefs/fontPrefs.ts';
 import type { SettingsPlatform } from '../design/platformCopy.ts';
 import type { NoteView, TagCount } from '../domain/notes/view.ts';
+import type { WebNoteStore } from '../store/web-store.ts';
 import type { DataSummary, SettingsCallbacks, SyncUiState, ThemeMode } from '../types.ts';
 import { AccountSecurityPanel } from '../components/settings/AccountSecurityPanel.tsx';
 import { IconClose } from '../components/icons/Icon.tsx';
@@ -20,6 +26,7 @@ import { SettingsShortcuts } from '../components/settings/SettingsShortcuts.tsx'
 import { SettingsSmart } from '../components/settings/SettingsSmart.tsx';
 import { SettingsStorage } from '../components/settings/SettingsStorage.tsx';
 import { SettingsSync } from '../components/settings/SettingsSync.tsx';
+import { SettingsTrash } from '../components/settings/SettingsTrash.tsx';
 import { SettingsTransfer } from '../components/settings/SettingsTransfer.tsx';
 import settingsCss from '../styles/settings.css?inline';
 import '../styles/page.css';
@@ -41,8 +48,19 @@ interface Props {
   tags?: TagCount[];
   /** 导入导出 / 缓存页共用的本机笔记与附件数量 */
   summary?: DataSummary;
-  /** 智能页「我的笔记」试算用的真实笔记列表（只读） */
+  /** 智能页「我的笔记」试算与回收站共用的真实笔记列表（只读） */
   notes?: readonly NoteView[];
+  /** 设置 › 数据 › 回收站：本机笔记 / 知识库 / 文档的恢复与彻底删除 */
+  trash: {
+    now: number;
+    store: WebNoteStore;
+    version: number;
+    onRestore: (id: string) => void;
+    onDeleteForever: (id: string) => void;
+    onEmptyTrash: (ids: string[]) => void;
+    onTag: (name: string) => void;
+    refresh?: () => void;
+  };
   /** 关闭弹窗（回到打开设置前的视图） */
   onClose: () => void;
   /** 上层还有搜索弹层时暂停 Esc 关闭，避免一次 Esc 关掉两层 */
@@ -60,6 +78,7 @@ export function SettingsView({
   tags = [],
   summary = EMPTY_SUMMARY,
   notes = [],
+  trash,
   onClose,
   paused = false,
 }: Props) {
@@ -116,22 +135,13 @@ export function SettingsView({
         aria-label={COPY.settingsTitle}
         tabIndex={-1}
       >
-        <SettingsRail
-          groups={groups}
-          active={active}
-          status={status}
-          onSelect={setSection}
-          paneId="settings-pane"
-        />
-        <section
-          ref={paneRef}
-          id="settings-pane"
-          className="settings-pane"
-          aria-labelledby="settings-pane-title"
-        >
+        <SettingsRail groups={groups} active={active} status={status} onSelect={setSection} paneId="settings-pane" />
+        <section ref={paneRef} id="settings-pane" className="settings-pane" aria-labelledby="settings-pane-title">
           <header className="settings-pane-head">
             <div className="min-w-0">
-              <h1 id="settings-pane-title" className="settings-pane-title">{meta.label}</h1>
+              <h1 id="settings-pane-title" className="settings-pane-title">
+                {meta.label}
+              </h1>
               {meta.sub && <p className="settings-pane-sub">{meta.sub}</p>}
             </div>
             <button
@@ -164,7 +174,11 @@ export function SettingsView({
               <>
                 <SettingsSync sync={sync} cb={cb} desktop={desktop} onOpenAccount={openAccount} />
                 {loggedIn && (
-                  <section id="settings-account-security" className="settings-chapter" aria-label={ACCOUNT_SECURITY_HEADING.title}>
+                  <section
+                    id="settings-account-security"
+                    className="settings-chapter"
+                    aria-label={ACCOUNT_SECURITY_HEADING.title}
+                  >
                     <div className="settings-chapter-body">
                       <AccountSecurityPanel
                         onChangePassword={cb.changePassword}
@@ -178,13 +192,10 @@ export function SettingsView({
             )}
             {active === 'transfer' && <SettingsTransfer cb={cb} summary={summary} />}
             {active === 'dedupe' && <SettingsDedupe cb={cb} summary={summary} />}
-            {active === 'storage' && (
-              <SettingsStorage cb={cb} summary={summary} cloud={loggedIn} platform={platform} />
-            )}
+            {active === 'storage' && <SettingsStorage cb={cb} summary={summary} cloud={loggedIn} platform={platform} />}
+            {active === 'trash' && <SettingsTrash {...trash} notes={notes} />}
             {active === 'changelog' && <SettingsChangelog />}
-            {active === 'about' && (
-              <SettingsAbout desktop={desktop} platform={platform} />
-            )}
+            {active === 'about' && <SettingsAbout desktop={desktop} platform={platform} />}
           </div>
         </section>
       </div>

@@ -28,9 +28,9 @@ export function isRecallView(view: string): view is RecallNavKey {
   return (RECALL_NAV_KEYS as readonly string[]).includes(view);
 }
 
-/** 当前路由键归属的一级组；四组之外的页面（回收站之外的设置 / 冲突 / 时间胶囊 / 那年今日）返回 null */
+/** 当前路由键归属的一级组；四组之外的页面（设置 / 冲突 / 时间胶囊 / 那年今日）返回 null */
 export function navGroupOf(view: string): NavGroupId | null {
-  if (view === 'all' || view === 'tag' || view === 'topic' || view === 'trash') return 'record';
+  if (view === 'all' || view === 'tag' || view === 'topic') return 'record';
   if (isRecallView(view)) return 'recall';
   if (view === 'docs') return 'write';
   if (view === 'learn') return 'think';

@@ -10,6 +10,7 @@ const REQUIRED = [
   'docsDeletedTitle',
   'docsKbMissingTitle',
   'docsBackHome',
+  'docsGoTrash',
   'docsOverviewTitle',
   'docsSectionCountLabel',
   'docsLatestLabel',

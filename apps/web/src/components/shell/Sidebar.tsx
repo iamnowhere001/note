@@ -298,13 +298,7 @@ export function Sidebar({
                   onTagAction={onTagAction}
                 />
 
-                <SidebarTopics
-                  topics={topics}
-                  activeTopicId={activeTopicId}
-                  nav={nav}
-                  onGo={go}
-                  onTopicAction={onTopicAction}
-                />
+                <SidebarTopics topics={topics} activeTopicId={activeTopicId} onGo={go} onTopicAction={onTopicAction} />
               </>
             }
           />

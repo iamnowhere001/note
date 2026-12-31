@@ -107,9 +107,16 @@ export function KbPage({ store, snap, version, kbId, docId, heading, view, actio
         <div className="docs-state" role="status">
           <div className="docs-state-title">{deleted ? DOCS_COPY.docsDeletedTitle : DOCS_COPY.docsMissingTitle}</div>
           <p>{deleted ? DOCS_COPY.docsDeletedBody : DOCS_COPY.docsMissingBody}</p>
-          <button type="button" className="btn" onClick={() => onNavigate(docsKbHash(kb.id))}>
-            {DOCS_COPY.docsBackHome}
-          </button>
+          <div className="docs-state-actions">
+            {deleted && (
+              <button type="button" className="btn btn-line" onClick={() => onNavigate('#/settings/trash')}>
+                {DOCS_COPY.docsGoTrash}
+              </button>
+            )}
+            <button type="button" className="btn" onClick={() => onNavigate(docsKbHash(kb.id))}>
+              {DOCS_COPY.docsBackHome}
+            </button>
+          </div>
         </div>
       );
     }

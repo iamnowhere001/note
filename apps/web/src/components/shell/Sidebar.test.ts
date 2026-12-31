@@ -77,6 +77,8 @@ describe('侧栏主导航四组（ADR-0065）', () => {
     expect(navHtml).not.toContain(`>${COPY.navRandom}<`);
     expect(navHtml).not.toContain(`>${COPY.navCognitiveMap}<`);
     expect(navHtml).not.toContain(`>${COPY.navStats}<`);
+    // 回收站已并入设置 › 数据，不再占侧栏入口
+    expect(html).not.toContain(`>${COPY.navTrash}<`);
   });
 
   it('当前页所在组标为 is-current（决定折叠时的金点与标题色）', () => {

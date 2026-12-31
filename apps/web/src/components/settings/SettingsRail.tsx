@@ -22,6 +22,7 @@ import {
   IconMonitor,
   IconSliders,
   IconSparkles,
+  IconTrash,
 } from '../icons/Icon.tsx';
 
 export interface SectionMeta {
@@ -39,6 +40,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   transfer: { label: COPY.settingsSecTransfer, sub: COPY.settingsSecTransferSub, icon: IconArchive },
   dedupe: { label: DEDUPE_COPY.settingsSecDedupe, sub: DEDUPE_COPY.settingsSecDedupeSub, icon: IconCopy },
   storage: { label: COPY.settingsSecStorage, sub: COPY.settingsSecStorageSub, icon: IconDatabase },
+  trash: { label: COPY.navTrash, sub: COPY.trashSub, icon: IconTrash },
   changelog: { label: COPY.settingsSecChangelog, icon: IconHistory },
   about: { label: COPY.settingsSecAbout, icon: IconInfo },
 };
@@ -91,7 +93,8 @@ export function SettingsRail({ groups, active, status, onSelect, paneId }: Props
       if (last) moveTo(last);
       return;
     }
-    const delta = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
+    const delta =
+      e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
     if (delta === 0) return;
     e.preventDefault();
     moveTo(stepSettingsSection(active, groups, delta));

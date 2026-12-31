@@ -1,7 +1,32 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { COPY } from '../apps/web/src/design/copy.ts';
+import { DOCS_COPY } from '../apps/web/src/design/docsCopy.ts';
 import { sendNote, waitReady } from './helpers.ts';
+
+/** 新建知识库与一篇文档，返回文档标题 */
+async function createKbWithDoc(
+  page: import('@playwright/test').Page,
+  kbTitle: string,
+  docTitle: string,
+): Promise<void> {
+  await page.getByRole('button', { name: '知识库', exact: true }).click();
+  await expect(page).toHaveURL(/#\/docs$/);
+  await page.getByRole('button', { name: DOCS_COPY.docsNewKb }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel(DOCS_COPY.docsKbNameLabel).fill(kbTitle);
+  await dialog.getByRole('button', { name: DOCS_COPY.docsCreate }).click();
+  await expect(page.getByRole('heading', { name: kbTitle })).toBeVisible();
+  await page.locator('.docs-rail-new').click();
+  await page.getByRole('menu').getByRole('menuitem', { name: DOCS_COPY.docsNewDoc }).click();
+  await expect(page).toHaveURL(/#\/docs\/[^/]+\/[^/]+$/);
+  await page.getByRole('button', { name: DOCS_COPY.docsNodeMenuLabel(DOCS_COPY.docsUnnamed) }).click();
+  await page.getByRole('menu').getByRole('menuitem', { name: DOCS_COPY.docsRename }).click();
+  const input = page.locator('.docs-tree-rename');
+  await input.fill(docTitle);
+  await input.press('Enter');
+  await expect(page.locator('.docs-tree-row', { hasText: docTitle })).toBeVisible();
+}
 
 test.describe('回收站：删除时间、单卡彻底删除与清空回收站（ADR-0029）', () => {
   test('笔记显示删除于精确时间；菜单二次确认可取消/确认；清空回收站需确认并回到空态', async ({ page }) => {
@@ -44,7 +69,10 @@ test.describe('回收站：删除时间、单卡彻底删除与清空回收站�
 
     // 再次确认彻底删除：本机笔记立即消失，不再有确认条残留
     await victim.locator('.memo-more').click();
-    await page.getByRole('menu', { name: COPY.trashMenuLabel }).getByRole('menuitem', { name: COPY.deleteForever }).click();
+    await page
+      .getByRole('menu', { name: COPY.trashMenuLabel })
+      .getByRole('menuitem', { name: COPY.deleteForever })
+      .click();
     await victim.locator('.trash-confirm').getByRole('button', { name: COPY.confirmDeleteYes }).click();
     await expect(items).toHaveCount(1);
     await expect(page.locator('.trash-view .memo-item', { hasText: '第二条单独彻底删除' })).toHaveCount(0);
@@ -91,6 +119,52 @@ test.describe('回收站：删除时间、单卡彻底删除与清空回收站�
     });
     await expect(page.locator('.memo-item', { hasText: '误删的笔记' })).toHaveCount(1);
   });
+
+  test('回收站收进设置 › 数据：侧栏不再占入口，清空同时覆盖笔记与知识库文档（M176-01）', async ({ page }) => {
+    await waitReady(page);
+    // 侧栏不再有回收站入口
+    await expect(
+      page.getByRole('navigation', { name: '主导航' }).getByRole('button', { name: COPY.navTrash, exact: true }),
+    ).toHaveCount(0);
+
+    // 准备一条待清理文档与一条待清理笔记
+    await createKbWithDoc(page, '库甲', '待清理文档');
+    const tree = page.getByRole('tree', { name: DOCS_COPY.docsTreeLabel });
+    await tree.locator('[data-doc-row]', { hasText: '待清理文档' }).focus();
+    await page.keyboard.press('Delete');
+    await page.locator('.docs-tree-confirm').getByRole('button', { name: DOCS_COPY.docsConfirmDelete }).click();
+    await page.goto('/#/');
+    await sendNote(page, '待清理笔记 #整理');
+    const card = page.locator('.memo-item', { hasText: '待清理笔记' });
+    await card.locator('.memo-more').click();
+    await page.getByRole('menu').getByRole('menuitem', { name: COPY.deleteNote }).click();
+
+    // 设置 › 数据 › 回收站：同一处汇总笔记与文档
+    await page.getByRole('button', { name: COPY.navSettings, exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: '设置' });
+    await dialog.getByRole('button', { name: COPY.navTrash, exact: true }).click();
+    await expect(dialog.getByRole('heading', { name: COPY.navTrash })).toBeVisible();
+    await expect(dialog.locator('.trash-bar-count')).toHaveText('待清理：1 条笔记、1 篇文档');
+    const docsRegion = dialog.getByRole('region', { name: DOCS_COPY.trashDocsSection });
+    await expect(docsRegion.locator('.trash-docs-row', { hasText: '待清理文档' })).toContainText('库甲');
+
+    // 清空回收站：确认文案列出笔记与文档，一次清空两类
+    await dialog.getByRole('button', { name: COPY.trashClear }).click();
+    const clearBar = dialog.locator('.trash-clear-bar');
+    await expect(clearBar).toContainText('确定清空回收站中的 1 条笔记、1 篇文档吗？清空后不可恢复。');
+    await clearBar.getByRole('button', { name: COPY.trashClearYes }).click();
+    await expect(dialog.locator('.trash-empty .empty-state')).toHaveText(COPY.trashEmpty);
+    await expect(docsRegion).toHaveCount(0);
+
+    // 旧深链 #/trash 仍直达设置 › 数据 › 回收站
+    await page.goto('/#/trash');
+    const dialog2 = page.getByRole('dialog', { name: '设置' });
+    await expect(dialog2.getByRole('button', { name: COPY.navTrash, exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await expect(dialog2.locator('.trash-empty')).toBeVisible();
+  });
 });
 
 test('回收站菜单、单卡确认条与清空确认条无 serious / critical 无障碍违规', async ({ page }) => {
@@ -110,18 +184,32 @@ test('回收站菜单、单卡确认条与清空确认条无 serious / critical 
   await page.waitForTimeout(400);
   const withMenu = await new AxeBuilder({ page }).analyze();
   const menuBad = withMenu.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  if (menuBad.length) console.log('TRASH_MENU_VIOLATIONS', JSON.stringify(menuBad.map((v) => ({ id: v.id, help: v.help, nodes: v.nodes.slice(0, 2).map((n) => ({ html: n.html, target: n.target, data: n.any.map((x) => x.data) })) }))));
+  if (menuBad.length)
+    console.log(
+      'TRASH_MENU_VIOLATIONS',
+      JSON.stringify(
+        menuBad.map((v) => ({
+          id: v.id,
+          help: v.help,
+          nodes: v.nodes.slice(0, 2).map((n) => ({ html: n.html, target: n.target, data: n.any.map((x) => x.data) })),
+        })),
+      ),
+    );
   expect(menuBad.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   await page.keyboard.press('Escape');
 
   await item.locator('.memo-more').click();
-  await page.getByRole('menu', { name: COPY.trashMenuLabel }).getByRole('menuitem', { name: COPY.deleteForever }).click();
+  await page
+    .getByRole('menu', { name: COPY.trashMenuLabel })
+    .getByRole('menuitem', { name: COPY.deleteForever })
+    .click();
   await expect(item.locator('.trash-confirm')).toBeVisible();
   await page.getByRole('button', { name: COPY.trashClear }).click();
   await expect(page.locator('.trash-clear-bar')).toBeVisible();
   const withConfirm = await new AxeBuilder({ page }).analyze();
   const confirmBad = withConfirm.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-  if (confirmBad.length) console.log('TRASH_CONFIRM_VIOLATIONS', JSON.stringify(confirmBad.map((v) => ({ id: v.id, help: v.help }))));
+  if (confirmBad.length)
+    console.log('TRASH_CONFIRM_VIOLATIONS', JSON.stringify(confirmBad.map((v) => ({ id: v.id, help: v.help }))));
   expect(confirmBad.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');

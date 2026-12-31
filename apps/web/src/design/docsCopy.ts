@@ -8,6 +8,7 @@ export const DOCS_COPY = {
   docsMissingBody: '这篇文档可能已被彻底删除，或者链接里的地址有误。',
   docsDeletedTitle: '文档已删除',
   docsDeletedBody: '这篇文档在回收站里。恢复后可以继续阅读。',
+  docsGoTrash: '去回收站',
   docsKbMissingTitle: '知识库不存在',
   docsKbMissingBody: '所属知识库已被删除或不存在。',
   docsBackHome: '回到首页',

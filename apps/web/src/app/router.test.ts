@@ -20,6 +20,9 @@ describe('hash 路由解析', () => {
     expect(parseHash('#/weekly')).toEqual(plain('weekly'));
     expect(parseHash('#/conflicts')).toEqual(plain('conflicts'));
     expect(parseHash('#/settings')).toEqual(plain('settings'));
+    // 旧深链 #/trash 并入设置弹窗（SettingsView 按 hash 落到回收站分区）
+    expect(parseHash('#/trash')).toEqual(plain('settings'));
+    expect(parseHash('#/trash?from=home')).toEqual(plain('settings'));
     expect(parseHash('#/capsules')).toEqual(plain('capsules'));
     expect(parseHash('#/onthisday')).toEqual(plain('onthisday'));
     expect(parseHash('#/tags/%E5%B7%A5%E4%BD%9C%2F%E8%AE%B0%E5%BD%95')).toEqual({

@@ -64,8 +64,14 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     // 目录行整行点击打开「目录 / 全部文档」菜单，选「目录」进入目录页
     await page.getByRole('button', { name: DOCS_COPY.docsKbNavToc, exact: true }).click();
     const dirMenu = page.getByRole('menu', { name: DOCS_COPY.docsKbNavToc });
-    await expect(dirMenu.getByRole('menuitemradio', { name: DOCS_COPY.docsKbNavToc })).toHaveAttribute('aria-checked', 'true');
-    await expect(dirMenu.getByRole('menuitemradio', { name: DOCS_COPY.docsAllDocs })).toHaveAttribute('aria-checked', 'false');
+    await expect(dirMenu.getByRole('menuitemradio', { name: DOCS_COPY.docsKbNavToc })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await expect(dirMenu.getByRole('menuitemradio', { name: DOCS_COPY.docsAllDocs })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
     await dirMenu.getByRole('menuitemradio', { name: DOCS_COPY.docsKbNavToc }).click();
     await expect(page).toHaveURL(/\/toc$/);
     await expect(page.getByRole('button', { name: DOCS_COPY.docsLocateCurrent })).toHaveCount(0);
@@ -89,14 +95,24 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
 
     // 目录行切到「全部文档」：左栏平铺全部文档，不再显示折叠按钮；切回目录后进入目录页
     await page.getByRole('button', { name: DOCS_COPY.docsKbNavToc, exact: true }).click();
-    await page.getByRole('menu', { name: DOCS_COPY.docsKbNavToc }).getByRole('menuitemradio', { name: DOCS_COPY.docsAllDocs }).click();
+    await page
+      .getByRole('menu', { name: DOCS_COPY.docsKbNavToc })
+      .getByRole('menuitemradio', { name: DOCS_COPY.docsAllDocs })
+      .click();
     const flat = page.locator('.docs-flat-list');
     await expect(flat.locator('.docs-flat-row')).toHaveCount(2);
     await expect(page.getByRole('tree', { name: DOCS_COPY.docsTreeLabel })).toHaveCount(0);
     await expect(page.getByRole('button', { name: DOCS_COPY.docsCollapseAll })).toHaveCount(0);
     await page.getByRole('button', { name: DOCS_COPY.docsAllDocs, exact: true }).click();
-    await expect(page.getByRole('menu', { name: DOCS_COPY.docsKbNavToc }).getByRole('menuitemradio', { name: DOCS_COPY.docsAllDocs })).toHaveAttribute('aria-checked', 'true');
-    await page.getByRole('menu', { name: DOCS_COPY.docsKbNavToc }).getByRole('menuitemradio', { name: DOCS_COPY.docsKbNavToc }).click();
+    await expect(
+      page
+        .getByRole('menu', { name: DOCS_COPY.docsKbNavToc })
+        .getByRole('menuitemradio', { name: DOCS_COPY.docsAllDocs }),
+    ).toHaveAttribute('aria-checked', 'true');
+    await page
+      .getByRole('menu', { name: DOCS_COPY.docsKbNavToc })
+      .getByRole('menuitemradio', { name: DOCS_COPY.docsKbNavToc })
+      .click();
     await expect(page).toHaveURL(/\/toc$/);
     await expect(page.getByRole('tree', { name: DOCS_COPY.docsTreeLabel })).toContainText('第一章');
     expect(errors).toEqual([]);
@@ -131,12 +147,17 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     await expect(confirm).toHaveCount(0);
     await expect(tree.locator('[data-doc-row]')).toHaveCount(2);
 
-    // 确认移入回收站 → 回收站分组恢复
+    // 确认移入回收站 → 重新打开这篇已删文档，给出「去回收站」入口 → 回收站分组恢复
+    const deletedDocUrl = page.url();
     await row.focus();
     await page.keyboard.press('Delete');
     await confirm.getByRole('button', { name: DOCS_COPY.docsConfirmDelete }).click();
     await expect(tree.locator('[data-doc-row]')).toHaveCount(1);
-    await page.goto('/#/trash');
+    await page.goto(deletedDocUrl);
+    await expect(page.locator('.docs-state-title')).toHaveText(DOCS_COPY.docsDeletedTitle);
+    await page.getByRole('button', { name: DOCS_COPY.docsGoTrash }).click();
+    await expect(page.getByRole('dialog', { name: '设置' })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => location.hash)).toContain('#/settings/trash');
     const section = page.getByRole('region', { name: DOCS_COPY.trashDocsSection });
     await expect(section).toBeVisible();
     const trashRow = section.locator('.trash-docs-row', { hasText: '第二' });
@@ -185,7 +206,10 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     const pinBtn = page.getByRole('button', { name: DOCS_COPY.docsPin, exact: true });
     await expect(pinBtn).toHaveAttribute('aria-pressed', 'false');
     await pinBtn.click();
-    await expect(page.getByRole('button', { name: DOCS_COPY.docsUnpin, exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: DOCS_COPY.docsUnpin, exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
 
     await page.getByRole('button', { name: DOCS_COPY.docsBackToOverview }).click();
     await expect(page).toHaveURL(/#\/docs$/);
@@ -203,7 +227,10 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     await toggle.click();
     await expect(page.locator('#docs-pinned-strip')).toBeHidden();
     await page.reload();
-    await expect(page.getByRole('button', { name: DOCS_COPY.docsKbPinnedToggle(true) })).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('button', { name: DOCS_COPY.docsKbPinnedToggle(true) })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
     await expect(page.locator('#docs-pinned-strip')).toBeHidden();
     await page.getByRole('button', { name: DOCS_COPY.docsKbPinnedToggle(true) }).click();
     await expect(strip.locator('.docs-kb-strip-item')).toHaveCount(1);
@@ -244,7 +271,7 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     await waitReady(page);
     await createKb(page, '目录库');
     await page.locator('.docs-rail-new').click();
-  await page.getByRole('menu').getByRole('menuitem', { name: DOCS_COPY.docsNewDoc }).click();
+    await page.getByRole('menu').getByRole('menuitem', { name: DOCS_COPY.docsNewDoc }).click();
     const tree = page.getByRole('tree', { name: DOCS_COPY.docsTreeLabel });
     await renameDoc(page, DOCS_COPY.docsUnnamed, '父文档');
     await page.getByRole('button', { name: DOCS_COPY.docsNodeMenuLabel('父文档') }).click();
@@ -270,17 +297,26 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     await expect(caret).toHaveAttribute('aria-expanded', 'true');
     await caret.click();
     await expect(dir.locator('.docs-kb-toc-row')).toHaveCount(1);
-    await expect(dir.getByRole('button', { name: DOCS_COPY.docsKbDirExpand('父文档') })).toHaveAttribute('aria-expanded', 'false');
+    await expect(dir.getByRole('button', { name: DOCS_COPY.docsKbDirExpand('父文档') })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
 
     // 折叠状态按库记本机：刷新后仍折叠
     await page.reload();
     await expect(page.locator('.docs-kb-dir .docs-kb-toc-row')).toHaveCount(1);
-    await page.locator('.docs-kb-dir').getByRole('button', { name: DOCS_COPY.docsKbDirExpand('父文档') }).click();
+    await page
+      .locator('.docs-kb-dir')
+      .getByRole('button', { name: DOCS_COPY.docsKbDirExpand('父文档') })
+      .click();
     await expect(page.locator('.docs-kb-dir .docs-kb-toc-row')).toHaveCount(2);
 
     // 目录页保持平铺全展开（无折叠按钮）
     await page.getByRole('button', { name: DOCS_COPY.docsKbNavToc, exact: true }).click();
-    await page.getByRole('menu', { name: DOCS_COPY.docsKbNavToc }).getByRole('menuitemradio', { name: DOCS_COPY.docsKbNavToc }).click();
+    await page
+      .getByRole('menu', { name: DOCS_COPY.docsKbNavToc })
+      .getByRole('menuitemradio', { name: DOCS_COPY.docsKbNavToc })
+      .click();
     await expect(page).toHaveURL(/\/toc$/);
     await expect(page.locator('.docs-kb-dir-list .docs-kb-toc-row')).toHaveCount(2);
     await expect(page.locator('.docs-kb-dir-caret:not(.is-spacer)')).toHaveCount(0);
@@ -319,7 +355,11 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     await expect(rowA).toHaveClass(/is-drop-inside/);
     // 悬停 500ms 后自动展开 A，A1 出现
     await expect(tree.locator('[data-doc-row]')).toHaveCount(3, { timeout: 3000 });
-    await rowA.dispatchEvent('drop', { dataTransfer, clientX: boxA.x + boxA.width / 2, clientY: boxA.y + boxA.height / 2 });
+    await rowA.dispatchEvent('drop', {
+      dataTransfer,
+      clientX: boxA.x + boxA.width / 2,
+      clientY: boxA.y + boxA.height / 2,
+    });
     await rowB.dispatchEvent('dragend', { dataTransfer });
 
     await expect(tree.locator('[data-doc-row][aria-level="2"]')).toHaveCount(2);
@@ -376,7 +416,10 @@ test.describe('知识库总览与知识库页（M68-01）', () => {
     await expect(page.getByRole('tree', { name: DOCS_COPY.docsTreeLabel }).locator('.docs-tree-icon')).toHaveText('🎯');
 
     await page.getByRole('button', { name: DOCS_COPY.docsDocIconChange }).click();
-    await page.getByRole('dialog', { name: DOCS_COPY.docsDocIconLabel }).getByRole('button', { name: DOCS_COPY.docsKbIconNone }).click();
+    await page
+      .getByRole('dialog', { name: DOCS_COPY.docsDocIconLabel })
+      .getByRole('button', { name: DOCS_COPY.docsKbIconNone })
+      .click();
     await expect(page.getByRole('button', { name: DOCS_COPY.docsDocIconAdd })).toBeVisible();
     await expect(page.getByRole('tree', { name: DOCS_COPY.docsTreeLabel }).locator('.docs-tree-icon')).toHaveCount(0);
     expect(errors).toEqual([]);
@@ -408,7 +451,10 @@ test.describe('文档树拖动排序（M74-01）', () => {
     if (!boxA || !boxC) throw new Error('文档树行不可见');
     const cdp = await ctx.newCDPSession(page);
     const x = boxC.x + boxC.width / 2;
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: boxC.y + boxC.height / 2, id: 1 }] });
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x, y: boxC.y + boxC.height / 2, id: 1 }],
+    });
     await page.waitForTimeout(360);
     await expect(rowOf('C')).toHaveClass(/is-dragging/);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: boxA.y + 6, id: 1 }] });
@@ -442,15 +488,25 @@ test.describe('文档树拖动排序（M74-01）', () => {
     if (!boxA) throw new Error('A 不可见');
     const dataTransfer = await page.evaluateHandle(() => new DataTransfer());
     await rowC.dispatchEvent('dragstart', { dataTransfer });
-    await rowA.dispatchEvent('dragover', { dataTransfer, clientX: boxA.x + boxA.width / 2, clientY: boxA.y + boxA.height * 0.15 });
+    await rowA.dispatchEvent('dragover', {
+      dataTransfer,
+      clientX: boxA.x + boxA.width / 2,
+      clientY: boxA.y + boxA.height * 0.15,
+    });
     await expect(rowA).toHaveClass(/is-drop-before/);
-    await rowA.dispatchEvent('drop', { dataTransfer, clientX: boxA.x + boxA.width / 2, clientY: boxA.y + boxA.height * 0.15 });
+    await rowA.dispatchEvent('drop', {
+      dataTransfer,
+      clientX: boxA.x + boxA.width / 2,
+      clientY: boxA.y + boxA.height * 0.15,
+    });
     await rowC.dispatchEvent('dragend', { dataTransfer });
     // 手动顺序 B, A, C 中把 C 拖到 A 前 → B, C, A
     await expect(tree.locator('.docs-tree-title-text')).toHaveText(['B', 'C', 'A']);
 
     await page.reload();
-    await expect(page.getByRole('tree', { name: DOCS_COPY.docsTreeLabel }).locator('.docs-tree-title-text')).toHaveText(['B', 'C', 'A']);
+    await expect(page.getByRole('tree', { name: DOCS_COPY.docsTreeLabel }).locator('.docs-tree-title-text')).toHaveText(
+      ['B', 'C', 'A'],
+    );
     expect(errors).toEqual([]);
   });
 });

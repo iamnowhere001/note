@@ -10,7 +10,6 @@ const ROUTE_VIEWS: Partial<Record<Route['view'], PrefetchableView>> = {
   learn: 'learn',
   stats: 'stats',
   docs: 'docs',
-  trash: 'trash',
   settings: 'settings',
   conflicts: 'conflicts',
   capsules: 'capsules',

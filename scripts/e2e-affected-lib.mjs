@@ -53,12 +53,18 @@ const RULES = [
   },
   {
     name: 'settings',
-    test: /^(apps\/web\/src\/views\/SettingsView|apps\/web\/src\/design\/settingsCopy|apps\/web\/src\/domain\/prefs\/)/,
-    specs: ['settings-*.spec.ts', 'account-security.spec.ts', 'shortcuts.spec.ts'],
+    test: /^(apps\/web\/src\/views\/SettingsView|apps\/web\/src\/components\/settings\/|apps\/web\/src\/design\/settingsCopy|apps\/web\/src\/domain\/prefs\/)/,
+    specs: [
+      'settings-*.spec.ts',
+      'account-security.spec.ts',
+      'shortcuts.spec.ts',
+      'trash.spec.ts',
+      'docs-tree.spec.ts',
+    ],
   },
   {
     name: 'notes',
-    test: /^(apps\/web\/src\/domain\/notes\/|apps\/web\/src\/views\/(HomeView|TrashView)|apps\/web\/src\/design\/(copy|homeCopy|trashCopy|composerCopy)\.ts)/,
+    test: /^(apps\/web\/src\/domain\/notes\/|apps\/web\/src\/views\/HomeView|apps\/web\/src\/design\/(copy|homeCopy|trashCopy|composerCopy)\.ts)/,
     specs: [
       'experience.spec.ts',
       'rich-editor.spec.ts',
