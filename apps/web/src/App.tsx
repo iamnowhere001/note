@@ -285,6 +285,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: Props & { onSt
           navigate={navigate}
           onSelectDate={onSelectDate}
           onPrefillConsumed={onPrefillConsumed}
+          onPrefill={setSharePrefill}
           onAddTagMany={onAddTagMany}
           onRestore={onRestore}
           onDeleteForever={onDeleteForever}

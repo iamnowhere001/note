@@ -12,6 +12,7 @@ import {
   readQuestions,
   unansweredForNote,
   visibleQuestions,
+  weeklyQuestions,
   writeQuestions,
   type QuestionStorage,
 } from './questions.ts';
@@ -47,6 +48,15 @@ describe('问句台账（R8）', () => {
     expect(list[0]?.source).toBe('memo');
   });
 
+  it('回应卡里的 @提及 不算新问句：引用的问题标题不会被当成本卡的一问', () => {
+    const reply =
+      '现在回头看，节奏比工具更要紧。\n\n@[这本书里哪一句最让你意外？](note:33333333-3333-4333-8333-000000000001)';
+    expect(memoQuestionOf(reply)).toBeNull();
+    const docReply = '写完再回来看。\n\n@[为什么旧笔记想不起来？](doc:abc)';
+    expect(memoQuestionOf(docReply)).toBeNull();
+    expect(memoQuestionOf('先记一句 @[旧卡](note:n1)，那下一步怎么办？')).toBe('先记一句 ，那下一步怎么办？');
+  });
+
   it('读写与合并：同 id 不重置已回应状态，超上限截断最新，清空回到零', () => {
     const s = memStorage();
     const memo = memoQuestions([{ id: 'a', content: '为什么旧笔记想不起来？', createdAt: 10 }]);
@@ -64,6 +74,26 @@ describe('问句台账（R8）', () => {
     expect(s.data.has(QUESTIONS_KEY)).toBe(false);
   });
 
+  it('weeklyQuestions 把周记的一问记为 weekly 来源：noteId 用周键占位，空白跳过，id 稳定', () => {
+    const list = weeklyQuestions([
+      { noteId: 'week:2026-12-21', text: ' 这一周为什么总是晚睡？ ', at: 20 },
+      { noteId: 'week:2026-12-14', text: '   ', at: 10 },
+    ]);
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({
+      noteId: 'week:2026-12-21',
+      text: '这一周为什么总是晚睡？',
+      source: 'weekly',
+      createdAt: 20,
+      answeredAt: null,
+    });
+    expect(list[0]?.id).toBe(
+      weeklyQuestions([{ noteId: 'week:2026-12-21', text: '这一周为什么总是晚睡？', at: 99 }])[0]?.id,
+    );
+    expect(visibleQuestions(list, false)).toEqual([]);
+    expect(visibleQuestions(list, true)).toHaveLength(1);
+  });
+
   it('总开关关闭时可见列表只留卡内问句；坏数据与超上限读回安全', () => {
     const memo = memoQuestions([{ id: 'a', content: '卡内的一问吗？', createdAt: 1 }]);
     const ann = annotationQuestions([{ noteId: 'a', text: '模型问的一问吗？', at: 2 }]);
@@ -73,8 +103,9 @@ describe('问句台账（R8）', () => {
     const s = memStorage();
     s.setItem(QUESTIONS_KEY, '{not json');
     expect(readQuestions(s)).toEqual([]);
-    const many = Array.from({ length: QUESTION_LIMIT + 5 }, (_, i) =>
-      memoQuestions([{ id: `n${i}`, content: `第 ${i} 条问句吗？`, createdAt: i }])[0]!,
+    const many = Array.from(
+      { length: QUESTION_LIMIT + 5 },
+      (_, i) => memoQuestions([{ id: `n${i}`, content: `第 ${i} 条问句吗？`, createdAt: i }])[0]!,
     );
     writeQuestions(many, s);
     const read = readQuestions(s);

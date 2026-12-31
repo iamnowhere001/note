@@ -48,6 +48,16 @@ export function deskAgeLabel(days: number): string {
   return `${Math.floor(d / 365)} 年前`;
 }
 
+/** 问句信箱收起行的未答计数（M173-06） */
+export function inboxCountLabel(count: number): string {
+  return `未答 ${Math.max(0, Math.floor(count))} 问`;
+}
+
+/** 问句信箱超过一次展示上限时的提示（M173-06） */
+export function inboxMoreLabel(count: number): string {
+  return `还有 ${Math.max(0, Math.floor(count))} 问，先处理眼前这几条。`;
+}
+
 export function reviewAgeLabel(days: number): string {
   return `${days} 天`;
 }

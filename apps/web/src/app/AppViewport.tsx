@@ -65,6 +65,8 @@ export interface AppViewportProps {
   navigate: (hash: string) => void;
   onSelectDate: (date: string | null) => void;
   onPrefillConsumed: () => void;
+  /** 其它页面把一段话送进首页输入台（如每日回顾的今日一问「去输入台写」） */
+  onPrefill: (text: string) => void;
   onAddTagMany: NoteActionsHook['onAddTagMany'];
   onRestore: NoteActionsHook['onRestore'];
   onDeleteForever: NoteActionsHook['onDeleteForever'];
@@ -81,6 +83,7 @@ export function AppViewport(props: AppViewportProps) {
     base, route, viewKey, kbChrome, now, userKey, activeDate, activeCategory, activeTagName, activeTagNode,
     derived, shownNotes, freshId, placeholderIndex, focusTick, sharePrefill, finePointer,
     store, version, refresh, createNote, actions, showToast, navigate, onSelectDate, onPrefillConsumed,
+    onPrefill,
     onAddTagMany, onRestore, onDeleteForever, onEmptyTrash, onResolveConflict, home, tagPage, topics, searchLocal,
   } = props;
   const {
@@ -186,6 +189,10 @@ export function AppViewport(props: AppViewportProps) {
             onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
             onWrite={() => navigate('#/')}
             onCreate={createNote}
+            onPrefill={(text) => {
+              onPrefill(text);
+              navigate('#/');
+            }}
             {...actions}
           />
         )}

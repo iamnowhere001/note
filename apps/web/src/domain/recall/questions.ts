@@ -33,15 +33,23 @@ export function extractQuestion(raw: string): string | null {
   if (text.length === 0) return null;
   const last = text[text.length - 1];
   if (last !== '?' && last !== '？') return null;
-  const parts = text.split(/(?<=[。！？!?\n])/).map((p) => p.trim()).filter((p) => p.length > 0);
+  const parts = text
+    .split(/(?<=[。！？!?\n])/)
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0);
   const tail = parts.length > 0 ? (parts[parts.length - 1] as string) : text;
   if (tail.length < QUESTION_MIN || tail.length > QUESTION_MAX) return null;
   return tail;
 }
 
-/** 笔记正文里的问句（先去富文本标记；标签行不算） */
+/** @提及 标记：回应里引用的原卡标题（可能本身是问句）不算这张卡自己的问句 */
+const MENTION_MARKUP_RE = /@\[[^[\]\\]*\]\((?:note|doc):[^()[\]\s]+\)/g;
+
+/** 笔记正文里的问句（先去富文本标记与 @提及；标签行不算） */
 export function memoQuestionOf(content: string): string | null {
-  const plain = richToPlain(content).replace(/(^|\s)#[^\s#]+/g, ' ').trim();
+  const plain = richToPlain(content.replace(MENTION_MARKUP_RE, ''))
+    .replace(/(^|\s)#[^\s#]+/g, ' ')
+    .trim();
   return extractQuestion(plain);
 }
 
@@ -57,8 +65,7 @@ export function normalizeQuestion(raw: unknown): RecallQuestion | null {
   const source = SOURCES.includes(o.source as QuestionSource) ? (o.source as QuestionSource) : null;
   if (!noteId || !text || !source) return null;
   const createdAt = typeof o.createdAt === 'number' && Number.isFinite(o.createdAt) ? o.createdAt : 0;
-  const answeredAt =
-    typeof o.answeredAt === 'number' && Number.isFinite(o.answeredAt) ? o.answeredAt : null;
+  const answeredAt = typeof o.answeredAt === 'number' && Number.isFinite(o.answeredAt) ? o.answeredAt : null;
   return { id: questionId(noteId, source, text), noteId, text, source, createdAt, answeredAt };
 }
 
@@ -84,7 +91,10 @@ export function readQuestions(storage: QuestionStorage | null = defaultStorage()
   }
 }
 
-export function writeQuestions(list: readonly RecallQuestion[], storage: QuestionStorage | null = defaultStorage()): void {
+export function writeQuestions(
+  list: readonly RecallQuestion[],
+  storage: QuestionStorage | null = defaultStorage(),
+): void {
   if (!storage) return;
   try {
     const clean = [...list].sort((a, b) => b.createdAt - a.createdAt).slice(0, QUESTION_LIMIT);
@@ -103,7 +113,10 @@ export function clearQuestions(storage: QuestionStorage | null = defaultStorage(
 }
 
 /** 合并：同 id 保留已有（不重置 answeredAt），新问句追加；结果按时间倒序截断 */
-export function mergeQuestions(existing: readonly RecallQuestion[], incoming: readonly RecallQuestion[]): RecallQuestion[] {
+export function mergeQuestions(
+  existing: readonly RecallQuestion[],
+  incoming: readonly RecallQuestion[],
+): RecallQuestion[] {
   const byId = new Map<string, RecallQuestion>();
   for (const q of existing) byId.set(q.id, q);
   for (const q of incoming) if (!byId.has(q.id)) byId.set(q.id, q);
@@ -153,6 +166,31 @@ export function annotationQuestions(entries: readonly AnnotationQuestionLike[]):
       noteId: e.noteId,
       text,
       source: 'annotation',
+      createdAt: e.at,
+      answeredAt: null,
+    });
+  }
+  return out;
+}
+
+export interface WeeklyQuestionLike {
+  noteId: string;
+  text: string;
+  at: number;
+}
+
+/** 从周记的一问生成台账条目（source = weekly，属于模型来源；noteId 为周键占位） */
+export function weeklyQuestions(entries: readonly WeeklyQuestionLike[]): RecallQuestion[] {
+  const out: RecallQuestion[] = [];
+  for (const e of entries) {
+    const noteId = e.noteId.trim();
+    const text = e.text.trim().slice(0, 120);
+    if (!noteId || !text) continue;
+    out.push({
+      id: questionId(noteId, 'weekly', text),
+      noteId,
+      text,
+      source: 'weekly',
       createdAt: e.at,
       answeredAt: null,
     });

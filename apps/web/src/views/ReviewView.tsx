@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { COPY, reviewEmptyWait, reviewSubtitle } from '../design/copy.ts';
 import { ReviewStage, type ReviewDirection } from '../components/review/ReviewStage.tsx';
 import { ReviewDone } from '../components/review/ReviewDone.tsx';
+import { QuestionInbox } from '../components/review/QuestionInbox.tsx';
 import {
   bumpReviewSalt,
   markReviewDone,
@@ -22,28 +23,25 @@ import {
   summarizeReview,
 } from '../domain/review/reviewSession.ts';
 import { reviewReasonFor, weeklyTagRanking, type ReviewReason } from '../domain/review/reviewReason.ts';
-import { readAnnotationQuestions } from '../domain/ai/annotation.ts';
-import { useLlmTaskReady } from '../hooks/useLlm.ts';
+import { useLlmReady } from '../hooks/useLlm.ts';
+import { useRecallQuestions } from '../hooks/useRecallQuestions.ts';
+import { unansweredForNote, visibleQuestions } from '../domain/recall/questions.ts';
 import {
-  annotationQuestions,
-  markQuestionAnswered,
-  memoQuestions,
-  mergeQuestions,
-  readQuestions,
-  unansweredForNote,
-  visibleQuestions,
-  writeQuestions,
-  type RecallQuestion,
-} from '../domain/recall/questions.ts';
+  isDailyAnswered,
+  markDailyAnswered,
+  questionInboxView,
+  type InboxItem,
+} from '../domain/recall/questionInbox.ts';
 import { appendRecallEvent, makeRecallEvent } from '../domain/recall/events.ts';
 import { dateKey, filterReviewScope, startOfLocalDay, type NoteView } from '../domain/notes/view.ts';
-import { memoByNotes } from '../domain/notes/derivedCache.ts';
+import { statsDailyQuestion } from '../design/statsCopy.ts';
 import { RECALL_KICKERS } from '../design/viewLazyCopy.ts';
 import type { NoteActions } from '../types.ts';
 import '../styles/views.css';
 import '../styles/page.css';
 import '../styles/review.css';
 import '../styles/recall-lens.css';
+import '../styles/question-inbox.css';
 
 interface Props extends NoteActions {
   notes: NoteView[];
@@ -54,10 +52,12 @@ interface Props extends NoteActions {
   onWrite: () => void;
   /** 写一句回应 / 完成页写一句：落成一条新的本机笔记 */
   onCreate: (content: string, attachmentIds?: string[]) => void;
+  /** 今日一问「去输入台写」：把问题预填进首页输入台 */
+  onPrefill: (text: string) => void;
 }
 
 /** 每日回顾（v3.0 §3.6 / ADR-0009 / ADR-0039）：确定性选卡 + 一次一张的回顾舞台 + 明确回看动作（看过 / 跳过 / 回应） */
-export function ReviewView({ notes, now, userKey, onLocate, onWrite, onCreate, ...actions }: Props) {
+export function ReviewView({ notes, now, userKey, onLocate, onWrite, onCreate, onPrefill, ...actions }: Props) {
   // 选卡与汇总按「天」口径：分钟时钟只用于事件时间与相对时间展示，不再驱动选卡重算（M95-02）
   const dayNow = useMemo(() => startOfLocalDay(now), [now]);
   const date = dateKey(dayNow);
@@ -68,7 +68,7 @@ export function ReviewView({ notes, now, userKey, onLocate, onWrite, onCreate, .
   const [direction, setDirection] = useState<ReviewDirection>('none');
   /** 这一遍里对卡片写下的回应句数（完成页「回应」格；再看一遍 / 换一批归零） */
   const [repliedCount, setRepliedCount] = useState(0);
-  const [questions, setQuestions] = useState<RecallQuestion[]>([]);
+  const [dailyAnswered, setDailyAnswered] = useState(() => isDailyAnswered(date));
   const stageRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef<HTMLElement>(null);
   /** 本次进入页面已记过「看过」的卡片（同一张在同一天不重复写事件与已回顾日期） */
@@ -111,18 +111,21 @@ export function ReviewView({ notes, now, userKey, onLocate, onWrite, onCreate, .
     seenRef.current = new Set();
   }, [chosenKey]);
 
-  // 问句台账（R8）：卡内问句始终收；模型批注一问只在总开关开启时读，关掉后不读不显示
-  const llmEnabled = useLlmTaskReady('annotation.single');
+  // 问句台账（R8 / M173-06）：卡内问句始终收；模型来源（批注 / 周记）只在总开关开启时读，关掉后不读不显示
+  const llmEnabled = useLlmReady();
+  const { questions, answer: answerQuestion } = useRecallQuestions(notes, llmEnabled, chosenKey);
+
+  // 今天的一问是否已回应（跨天重新读）
   useEffect(() => {
-    // 问句扫描按笔记快照缓存：重复进入回顾页不再逐条重扫（取副本，下面还会拼批注问句）
-    const incoming = [...memoByNotes(notes, 'questions', () => memoQuestions(notes))];
-    if (llmEnabled) incoming.push(...annotationQuestions(readAnnotationQuestions()));
-    setQuestions((prev) => {
-      const merged = mergeQuestions(prev.length > 0 ? prev : readQuestions(), incoming);
-      writeQuestions(merged);
-      return merged;
-    });
-  }, [notes, chosenKey, llmEnabled]);
+    setDailyAnswered(isDailyAnswered(date));
+  }, [date]);
+
+  // 问句信箱（M173-06 / 提案 D）：台账未答 + 今日一问同池，今日一问排最前
+  const dailyQuestion = useMemo(() => statsDailyQuestion(dayNow), [dayNow]);
+  const inbox = useMemo(
+    () => questionInboxView({ ledger: questions, llmEnabled, now: dayNow, date, dailyQuestion, dailyAnswered }),
+    [questions, llmEnabled, dayNow, date, dailyQuestion, dailyAnswered],
+  );
 
   const current = chosen.length === 0 ? null : (chosen[Math.min(index, chosen.length - 1)] ?? null);
   const currentId = current?.id ?? null;
@@ -210,13 +213,7 @@ export function ReviewView({ notes, now, userKey, onLocate, onWrite, onCreate, .
       setRepliedCount((n) => n + 1);
       markSeen(current.id);
       appendRecallEvent(makeRecallEvent('review_reply', now, { noteId: current.id }));
-      if (currentQuestion) {
-        setQuestions((prev) => {
-          const next = markQuestionAnswered(prev, currentQuestion.id, now);
-          writeQuestions(next);
-          return next;
-        });
-      }
+      if (currentQuestion) answerQuestion(currentQuestion.id, now);
       if (index >= chosen.length - 1) setFinished(true);
       else {
         setDirection('next');
@@ -224,7 +221,29 @@ export function ReviewView({ notes, now, userKey, onLocate, onWrite, onCreate, .
       }
       scrollToStage();
     },
-    [chosen.length, current, currentQuestion, index, markSeen, now, onCreate, scrollToStage],
+    [answerQuestion, chosen.length, current, currentQuestion, index, markSeen, now, onCreate, scrollToStage],
+  );
+
+  /** 信箱里点一句写回应：有原卡（卡里 / 批注）走 @提及，周记 / 今日一问落纯文本；今日一问记当天已答 */
+  const answerInbox = useCallback(
+    (item: InboxItem, text: string) => {
+      const body = text.trim();
+      if (body.length === 0) return;
+      const target = item.noteId ? (notes.find((n) => n.id === item.noteId) ?? null) : null;
+      const content = target ? buildReviewReply(target, body) : body;
+      if (content.length === 0) return;
+      onCreate(content);
+      appendRecallEvent(
+        makeRecallEvent('review_reply', now, target ? { noteId: target.id } : { meta: { source: item.source } }),
+      );
+      if (item.source === 'daily') {
+        markDailyAnswered(date);
+        setDailyAnswered(true);
+      } else {
+        answerQuestion(item.id, now);
+      }
+    },
+    [answerQuestion, date, notes, now, onCreate],
   );
 
   const jump = useCallback(
@@ -301,6 +320,8 @@ export function ReviewView({ notes, now, userKey, onLocate, onWrite, onCreate, .
           </p>
         </div>
       </div>
+
+      <QuestionInbox items={inbox.items} openCount={inbox.openCount} onReply={answerInbox} onPrefill={onPrefill} />
 
       <div ref={stageRef} className="review-stage-wrap">
         {chosen.length === 0 ? (

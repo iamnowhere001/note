@@ -1,0 +1,202 @@
+/* 问句信箱（M173-06 / 提案 D）：每日回顾页头下一条可收起的入口——金短横 + 衬线标题；展开为发丝线隔开的问题窄笺与行内回应框 */
+@layer components {
+  .question-inbox {
+    margin: 0 0 1.125rem;
+  }
+
+  .inbox-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 2.25rem;
+    margin: 0;
+    padding: 0.25rem 0.25rem;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--ink-muted-strong);
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--dur-fast) var(--ease);
+  }
+
+  .inbox-toggle:hover {
+    background: var(--accent-wash);
+  }
+
+  .inbox-mark {
+    flex: none;
+    width: 1.125rem;
+    height: 0.125rem;
+    border-radius: 0.125rem;
+    background: var(--accent);
+    opacity: 0.75;
+  }
+
+  .inbox-title {
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+  }
+
+  .inbox-count {
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+  }
+
+  .inbox-chevron {
+    margin-left: auto;
+    color: var(--ink-muted);
+    transform: rotate(90deg);
+    transition: transform var(--dur-fast) var(--ease);
+  }
+
+  .question-inbox.is-open .inbox-chevron {
+    transform: rotate(-90deg);
+  }
+
+  .inbox-panel {
+    margin-top: 0.25rem;
+    padding: 0.25rem 0 0.125rem;
+    border-top: 1px solid var(--line-hair);
+  }
+
+  .inbox-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .inbox-item + .inbox-item {
+    border-top: 1px solid var(--line-hair);
+  }
+
+  .inbox-question {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    width: 100%;
+    margin: 0;
+    padding: 0.625rem 0.25rem;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--dur-fast) var(--ease);
+  }
+
+  .inbox-question:hover,
+  .inbox-item.is-active .inbox-question {
+    background: var(--accent-wash);
+  }
+
+  .inbox-source {
+    flex: none;
+    min-width: 3.25rem;
+    font-size: 0.6875rem;
+    line-height: 1.7;
+    letter-spacing: 0.12em;
+    color: var(--ink-muted);
+  }
+
+  .inbox-source.is-daily {
+    color: var(--accent);
+  }
+
+  .inbox-text {
+    min-width: 0;
+    font-family: var(--reading-font);
+    font-size: 0.9375rem;
+    line-height: 1.75;
+    letter-spacing: 0.015em;
+    color: var(--ink);
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
+
+  .inbox-reply {
+    margin: 0 0.25rem 0.75rem 4.25rem;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    animation: note-in 200ms var(--ease);
+  }
+
+  .inbox-input {
+    display: block;
+    width: 100%;
+    min-height: 3.5rem;
+    padding: 0.5rem 0.625rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 0.84rem;
+    line-height: 1.7;
+    resize: vertical;
+  }
+
+  .inbox-input::placeholder {
+    color: var(--ink-muted);
+  }
+
+  .inbox-reply-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .inbox-empty,
+  .inbox-more,
+  .inbox-done {
+    margin: 0.5rem 0.25rem 0;
+    font-size: 0.8125rem;
+    line-height: 1.7;
+    letter-spacing: 0.03em;
+    color: var(--ink-muted-strong);
+  }
+
+  .inbox-done {
+    margin-top: 0.625rem;
+    color: var(--ink-muted-strong);
+  }
+
+  @media (max-width: 47.9375rem) {
+    .inbox-toggle {
+      min-height: var(--control-touch);
+      padding-inline: 0;
+    }
+
+    .inbox-question {
+      flex-direction: column;
+      gap: 0.125rem;
+      min-height: var(--control-touch);
+      padding: 0.625rem 0.5rem;
+    }
+
+    .inbox-source {
+      min-width: 0;
+    }
+
+    .inbox-reply {
+      margin-left: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inbox-chevron,
+  .inbox-reply {
+    transition: none;
+    animation: none;
+  }
+}

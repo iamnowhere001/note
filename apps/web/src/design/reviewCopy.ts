@@ -42,6 +42,19 @@ export const REVIEW_COPY = {
   reviewEmptyAll: '看全部笔记',
 } as const;
 
+/** 每日回顾页头下的「问句信箱」（M173-06 / 提案 D）：收起一行，展开是未答问题与今日一问 */
+export const INBOX_COPY = {
+  label: '问句信箱',
+  title: '问句信箱',
+  sourceMemo: '卡里',
+  sourceAnnotation: '批注',
+  sourceWeekly: '周记',
+  sourceDaily: '今日一问',
+  empty: '信箱是空的。在卡里写下一句问号，它会留在这里。',
+  prefill: '去输入台写',
+  replied: '已记下，留在你的时间线里了。',
+} as const;
+
 export const WEEKLY_COPY = {
   weeklyTitle: '每周回顾',
   weeklyFolioLabel: '这一周概览',

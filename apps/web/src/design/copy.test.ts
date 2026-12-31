@@ -60,6 +60,9 @@ import {
   reviewReasonAbsence,
   reviewReasonWeeklyTag,
   deskAgeLabel,
+  INBOX_COPY,
+  inboxCountLabel,
+  inboxMoreLabel,
 } from './copy.ts';
 import {
   annotAboutMeta,
@@ -552,6 +555,29 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
     for (const key of ['reviewDoneReencounter', 'reviewDoneReplied', 'reviewDoneQuestions'] as const) {
       expect(COPY[key].length).toBeGreaterThan(0);
     }
+  });
+
+  it('问句信箱：收起行与展开后的计数模板、四种来源标签齐全', () => {
+    expect(inboxCountLabel(3)).toBe('未答 3 问');
+    expect(inboxCountLabel(12)).toBe('未答 12 问');
+    expect(inboxMoreLabel(4)).toContain('4');
+    expect(inboxMoreLabel(4)).toContain('还有');
+    for (const key of [
+      'title',
+      'sourceMemo',
+      'sourceAnnotation',
+      'sourceWeekly',
+      'sourceDaily',
+      'empty',
+      'prefill',
+      'replied',
+    ] as const) {
+      expect(INBOX_COPY[key].length).toBeGreaterThan(0);
+    }
+    expect(
+      new Set([INBOX_COPY.sourceMemo, INBOX_COPY.sourceAnnotation, INBOX_COPY.sourceWeekly, INBOX_COPY.sourceDaily])
+        .size,
+    ).toBe(4);
   });
 
   it('桌边旧笺年龄文案：60 天内按天、一年内按月、再往上按年；今天与负数兜底', () => {
