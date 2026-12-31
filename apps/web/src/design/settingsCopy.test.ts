@@ -156,6 +156,13 @@ describe('设置文案辅助', () => {
     expect(syncProgressLabel(10, -1)).toBe('已推 10 条 · 剩余 0 条');
   });
 
+  it('同步进度文案：快照取回与增量拉取显示已取回条数（ADR-0066）', () => {
+    expect(syncProgressLabel(0, 3, { phase: 'snapshot', pulled: 0 })).toBe('正在取回云端内容…');
+    expect(syncProgressLabel(0, 3, { phase: 'snapshot', pulled: 40 })).toBe('正在取回云端内容 · 已取回 40 条');
+    expect(syncProgressLabel(0, 3, { phase: 'pull', pulled: 8 })).toBe('正在从云端取回 · 已取回 8 条');
+    expect(syncProgressLabel(2, 1, { phase: 'push', pulled: 8 })).toBe('已推 2 条 · 剩余 1 条');
+  });
+
   it('账号与安全：密码还差位数提示', () => {
     expect(passwordNeedMore(4)).toBe('还差 4 位（至少 12 位）');
   });

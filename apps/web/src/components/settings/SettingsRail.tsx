@@ -45,7 +45,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   about: { label: COPY.settingsSecAbout, icon: IconInfo },
 };
 
-export type RailStatus = 'local' | 'cloud' | 'desktop';
+export type RailStatus = 'local' | 'cloud' | 'expired' | 'desktop';
 
 interface Props {
   groups: SettingsNavGroup[];
@@ -65,6 +65,7 @@ const GROUP_LABEL: Record<SettingsNavGroup['key'], string> = {
 
 const FOOT: Record<RailStatus, { title: string; desc: string; icon: typeof IconSliders }> = {
   local: { title: COPY.railLocalTitle, desc: COPY.railLocalDesc, icon: IconLock },
+  expired: { title: COPY.railExpiredTitle, desc: COPY.railExpiredDesc, icon: IconCloud },
   cloud: { title: COPY.railCloudTitle, desc: COPY.railCloudDesc, icon: IconCloud },
   desktop: { title: COPY.railDesktopTitle, desc: COPY.railDesktopDesc, icon: IconMonitor },
 };

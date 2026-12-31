@@ -7,6 +7,8 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M179-01](M179-01-sync-trust-safety.md) | 同步信任与数据安全优化：重置不丢本地改动、登录失效显式提示、分阶段进度 | 进行中 |
+| [M178-01](M178-01-icon-system.md) | 图标系统审查与设计优化：统一 24 网格 / 1.75 描边、重绘薄弱图标、合并重复包、收束尺寸阶梯并加守卫 | 进行中 |
 | [M177-01](archive/M177-01-flow-verification-scope.md) | 任务执行流程验证裁剪落地：`pnpm verify:scoped` 按 git diff 跳过无关质量门步骤 + `pnpm screenshot --changed` 按 diff 选截图场景 | 已完成 |
 | [M176-01](archive/M176-01-trash-in-settings.md) | 回收站并入设置 › 数据：笔记、知识库与文档共用一处回收，侧栏不再单列 | 已完成 |
 | [M173-03](archive/M173-03-search-second-path.md) | 搜索零结果「翻一张旧笺」+ 标签 / 主题 chips（提案 E · W1） | 已完成 |

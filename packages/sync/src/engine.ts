@@ -25,7 +25,8 @@ import { type ApplyContext, type SyncNotice } from './apply.ts';
 import { DOCS_SNAPSHOT_CURSOR, DOCS_SNAPSHOT_DONE, type DocsStore } from './docs-store.ts';
 import { applyDocsChange, runDocsSnapshot, type DocsSyncContext, type SnapshotRequestOptions } from './docs-sync.ts';
 import { halveLimit, rampUpLimit } from './limits.ts';
-import { hasOutgoing, selectOutbox, type OutboxItem } from './outbox.ts';
+import { hasOutgoing, pendingCount, selectOutbox, type OutboxItem } from './outbox.ts';
+import { reconcileDocs, reconcileNotes, resetDocsSnapshotProgress } from './reconcile.ts';
 import { noteFromSnapshot, payloadOf, type LocalNote, type LocalSetting, type NoteStore, type PendingMutation } from './store.ts';
 
 export { AuthError, ProtocolError } from './errors.ts';
@@ -57,15 +58,16 @@ const MAX_SYNC_ROUNDS = 400;
 export const BACKLOG_BOOST_MIN = 100;
 
 export type { SyncNotice } from './apply.ts';
-
 /** 同步未完全收敛的原因类别（ADR-0047）；网络异常 / 非 200 / retry 回执 / 附件未补齐 / 快照失败 */
 export type SyncInterruption = 'network' | 'server' | 'retry' | 'missing' | 'snapshot';
 
 export interface SyncProgress {
-  /** 本次 syncOnce 已成功推送的卡片数 */
+  /** 本次 syncOnce 已成功推送的卡片数；remaining 为当前仍未送达的本地改动条数（与 remainingDirty 同口径） */
   pushed: number;
-  /** 当前仍未送达的本地改动条数（与 remainingDirty 同口径） */
   remaining: number;
+  /** 当前阶段（ADR-0066）：snapshot=正在取回云端快照；push / pull=增量往返；pulled=本次已从云端取回并应用的条数 */
+  phase?: 'push' | 'pull' | 'snapshot';
+  pulled?: number;
 }
 
 export interface EngineOptions {
@@ -77,10 +79,7 @@ export interface EngineOptions {
   now?: () => number;
   newId: () => string;
   onNotice?: (notice: SyncNotice) => void;
-  /**
-   * 服务端回执 status=missing（卡片引用的附件尚未上传，ADR-0037）时调用：上传/补齐这些附件。
-   * 返回 true 表示已补齐（下一轮用同一 mutationId 重推）；false/抛错/未注入则暂停出站并标记 needsRetry。
-   */
+  /** 附件缺失回执（ADR-0037）时补齐这些附件；未注入 / false / 抛错则暂停出站并标记 needsRetry */
   onMissingAttachments?: (attachmentIds: string[]) => Promise<boolean> | boolean;
   /** 每轮结束与收尾时的进度回调（ADR-0047）：已推卡片数与剩余待同步条数 */
   onProgress?: (progress: SyncProgress) => void;
@@ -98,21 +97,7 @@ export interface SyncSummary {
   interrupted: SyncInterruption | null;
 }
 
-/** 未送达的本地改动条数：dirty 卡片/文档/知识库 + 待发彻底删除 + 未同步设置（remainingDirty 与进度的统一口径） */
-export function pendingCount(store: NoteStore, docsStore?: DocsStore): number {
-  const docs = docsStore
-    ? docsStore.listDirtyKbs().length +
-      docsStore.listDirtyDocs().length +
-      docsStore.listDocPending().filter((p) => p.kind === 'delete').length
-    : 0;
-  return (
-    store.listDirtyNotes().length +
-    store.listPending().filter((p) => p.kind === 'delete').length +
-    (store.getSetting()?.dirty ? 1 : 0) +
-    docs
-  );
-}
-
+export { pendingCount } from './outbox.ts';
 export class SyncEngine {
   readonly store: NoteStore;
   private readonly docsStore?: DocsStore;
@@ -125,6 +110,8 @@ export class SyncEngine {
   private readonly onProgress?: (progress: SyncProgress) => void;
   /** 本次运行中校验失败（invalid）的卡片，跳过直到内容再次变化 */
   private readonly blocked = new Set<string>();
+  /** 服务端要求重置后待完成对账（ADR-0066）：快照全部成功前不清理本地，失败保留标记下次重试 */
+  private resetPending = false;
   private readonly applyCtx: ApplyContext;
 
   constructor(opts: EngineOptions) {
@@ -272,7 +259,7 @@ export class SyncEngine {
 
     for (let round = 0; round < MAX_SYNC_ROUNDS; round += 1) {
       if (needSnapshot) {
-        const snapOutcome = await this.runSnapshot();
+        const snapOutcome = await this.runSnapshot((n) => this.emitProgress(pushed, 'snapshot', pulled + n));
         if (snapOutcome === 'retry') {
           needsRetry = true;
           interrupted ??= 'snapshot';
@@ -284,7 +271,7 @@ export class SyncEngine {
         continue;
       }
       if (needDocsSnapshot && this.docsStore) {
-        const docsOutcome = await runDocsSnapshot(this.docsCtx(), this.transport);
+        const docsOutcome = await runDocsSnapshot(this.docsCtx(), this.transport, (n) => this.emitProgress(pushed, 'snapshot', pulled + n));
         if (docsOutcome === 'retry') {
           halveLimit(this.store, 'pull');
           needsRetry = true;
@@ -350,7 +337,7 @@ export class SyncEngine {
 
       const page = this.applyPullPage(body);
       pulled += page.pulled;
-      this.emitProgress(pushed);
+      this.emitProgress(pushed, pushed > 0 ? 'push' : 'pull', pulled);
       if (page.reset) {
         reset = true;
         needSnapshot = true;
@@ -383,9 +370,12 @@ export class SyncEngine {
     };
   }
 
-  private emitProgress(pushed: number): void {
+  private emitProgress(pushed: number, phase?: SyncProgress['phase'], pulled?: number): void {
     if (!this.onProgress) return;
-    this.onProgress({ pushed, remaining: pendingCount(this.store, this.docsStore) });
+    const next: SyncProgress = { pushed, remaining: pendingCount(this.store, this.docsStore) };
+    if (phase) next.phase = phase;
+    if (pulled !== undefined) next.pulled = pulled;
+    this.onProgress(next);
   }
 
   /** 出站筛选口径：invalid 屏蔽（selectOutbox 与 hasOutgoing 共用） */
@@ -457,13 +447,14 @@ export class SyncEngine {
     return { pushed, conflicts, retry, handled, missing: [...missing] };
   }
 
-  /** 应用一页拉取；游标落后于服务端保留下限时清空本地并回快照 */
+  /** 应用一页拉取；游标落后于服务端保留下限时回到快照（不清本地数据，见 ADR-0066） */
   private applyPullPage(body: PullResponse): { pulled: number; reset: boolean } {
     const meta = this.store.getMeta();
     if (body.reset === true || (body.minCursor > meta.cursor && meta.cursor > 0)) {
-      this.store.resetLocalData?.();
-      this.docsStore?.resetDocsData?.();
-      this.store.putMeta({ ...this.store.getMeta(), cursor: 0 });
+      // 只归零游标并重跑文档快照进度；本地 dirty / 待发保留，快照完整落地后再对账清理
+      this.resetPending = true;
+      if (this.docsStore) resetDocsSnapshotProgress(this.docsStore);
+      this.store.putMeta({ ...meta, cursor: 0 });
       return { pulled: 0, reset: true };
     }
     let pulled = 0;
@@ -483,20 +474,20 @@ export class SyncEngine {
     }
   }
 
-  /** 快照重建：按 id 游标翻页应用全量快照；完成后游标设为服务端 snapshotCursor，后续继续增量拉取 */
-  private async runSnapshot(): Promise<{ pulled: number } | 'retry'> {
+  /** 快照重建：按 id 游标翻页应用全量快照；完整成功后才对账并推进游标（ADR-0066），失败本地不动 */
+  private async runSnapshot(onPage?: (pulled: number) => void): Promise<{ pulled: number } | 'retry'> {
     let after: string | null = null;
     let pulled = 0;
-    let cursorSet = false;
     let docsCursor: number | null = null;
     if (this.docsStore) {
       if (this.docsStore.getLocalMeta(DOCS_SNAPSHOT_DONE) !== '1') {
-        const r = await runDocsSnapshot(this.docsCtx(), this.transport);
+        const r = await runDocsSnapshot(this.docsCtx(), this.transport, (n) => onPage?.(pulled + n));
         if (r === 'retry') {
           halveLimit(this.store, 'pull');
           return 'retry';
         }
         pulled += r.pulled;
+        if (this.resetPending) reconcileDocs(this.docsCtx(), r);
       }
       const saved = this.docsStore.getLocalMeta(DOCS_SNAPSHOT_CURSOR);
       if (saved !== null && saved !== '') {
@@ -504,6 +495,9 @@ export class SyncEngine {
         if (Number.isFinite(n)) docsCursor = n;
       }
     }
+    const seenNotes = new Set<string>();
+    let snapshotCursor = 0;
+    let complete = false;
     for (let round = 0; round < 500; round += 1) {
       let res: HttpResult<SnapshotResponse | { error: string; message: string }>;
       try {
@@ -519,16 +513,31 @@ export class SyncEngine {
         return 'retry';
       }
       const body = res.body as SnapshotResponse;
-      for (const snap of body.notes) pulled += this.applyNoteSnapshot(snap);
-      if (body.setting) pulled += this.applySettingSnapshot(body.setting);
-      if (!cursorSet) {
-        const base = body.snapshotCursor;
-        this.store.putMeta({ ...this.store.getMeta(), cursor: docsCursor !== null ? Math.min(base, docsCursor) : base });
-        cursorSet = true;
+      for (const snap of body.notes) {
+        seenNotes.add(snap.id);
+        pulled += this.applyNoteSnapshot(snap);
       }
-      if (!body.hasMore || !body.nextAfter) break;
+      if (body.setting) pulled += this.applySettingSnapshot(body.setting);
+      snapshotCursor = body.snapshotCursor;
+      onPage?.(pulled);
+      if (!body.hasMore || !body.nextAfter) {
+        complete = true;
+        break;
+      }
       after = body.nextAfter;
     }
+    if (!complete) {
+      halveLimit(this.store, 'pull');
+      return 'retry';
+    }
+    if (this.resetPending) {
+      reconcileNotes(this.store, seenNotes);
+      this.resetPending = false;
+    }
+    this.store.putMeta({
+      ...this.store.getMeta(),
+      cursor: docsCursor !== null ? Math.min(snapshotCursor, docsCursor) : snapshotCursor,
+    });
     return { pulled };
   }
 
@@ -585,8 +594,3 @@ export class SyncEngine {
   }
 }
 
-export function settingToState(s: LocalSetting): SettingState {
-  return { value: s.value, rev: s.serverRev };
-}
-
-export type { LocalNote, LocalSetting, NoteStore };

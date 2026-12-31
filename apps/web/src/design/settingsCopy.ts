@@ -21,6 +21,8 @@ export const SETTINGS_COPY = {
   settingsSecStorageSub: '本机存储占用、图片缓存与本地数据。',
   railLocalTitle: '仅保存在本机',
   railLocalDesc: '登录 note 账号后，可在多台设备间同步。',
+  railExpiredTitle: '登录已失效',
+  railExpiredDesc: '本机笔记都在，重新登录后会自动继续同步。',
   railCloudTitle: '云端同步已开启',
   railCloudDesc: '笔记先写本机，联网后自动同步。',
   railDesktopTitle: '桌面本地模式',
@@ -283,10 +285,19 @@ export function syncLastLabel(ts: number | null, now: number): string {
   return `最近同步：${syncAgoLabel(ts, now)}`;
 }
 
-/** 大批量同步进行中的进度：已推 / 剩余；尚无进展时回落到通用「同步中…」（ADR-0047） */
-export function syncProgressLabel(pushed: number, remaining: number): string {
-  if (pushed <= 0) return '同步中…';
-  return `已推 ${pushed} 条 · 剩余 ${Math.max(0, remaining)} 条`;
+/** 同步进行中的进度（ADR-0047 / ADR-0066）：快照取回 / 增量拉取 / 已推与剩余；尚无进展回落到「同步中…」 */
+export function syncProgressLabel(
+  pushed: number,
+  remaining: number,
+  progress?: { phase?: 'push' | 'pull' | 'snapshot'; pulled?: number } | null,
+): string {
+  const pulled = Math.max(0, progress?.pulled ?? 0);
+  if (progress?.phase === 'snapshot') {
+    return pulled > 0 ? `正在取回云端内容 · 已取回 ${pulled} 条` : '正在取回云端内容…';
+  }
+  if (pushed > 0) return `已推 ${pushed} 条 · 剩余 ${Math.max(0, remaining)} 条`;
+  if (pulled > 0) return `正在从云端取回 · 已取回 ${pulled} 条`;
+  return '同步中…';
 }
 
 /** 已用配额百分比（0–100 的整数）；数据缺失或非法时返回 0 */

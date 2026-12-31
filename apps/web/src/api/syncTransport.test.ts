@@ -26,6 +26,22 @@ describe('httpTransport：单往返同步端点', () => {
     expect(JSON.parse(String(calls[0]!.init?.body))).toMatchObject({ deviceId: 'dev-12345678', after: 3, limit: 50, mutations: [] });
   });
 
+  it('文档域能力协商：sync 透传 entities，snapshot 带 entities / kbAfter / docsAfter（ADR-0066 修复对账前提）', async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(input), init });
+      return jsonResponse({ results: [], changes: [], nextCursor: 3, hasMore: false, minCursor: 0, limits: LIMITS });
+    });
+    const http = httpTransport('https://note.test');
+    await http.sync('dev-12345678', [], 3, 50, ['note', 'setting', 'kb', 'doc']);
+    expect(JSON.parse(String(calls[0]!.init?.body))).toMatchObject({ entities: ['note', 'setting', 'kb', 'doc'] });
+
+    await http.snapshot(null, 100, { entities: ['kb', 'doc'], kbAfter: 'kb-1', docsAfter: 'doc-2' });
+    expect(calls[1]!.url).toBe('https://note.test/api/v1/sync/snapshot?limit=100&entities=kb%2Cdoc&kbAfter=kb-1&docsAfter=doc-2');
+    await http.snapshot('doc-9', 100);
+    expect(calls[2]!.url).toBe('https://note.test/api/v1/sync/snapshot?limit=100&after=doc-9');
+  });
+
   it('未升级的 Worker 没有 /api/v1/sync（404）→ 回退为旧 push + pull 并合并响应', async () => {
     const urls: string[] = [];
     const mutation = {

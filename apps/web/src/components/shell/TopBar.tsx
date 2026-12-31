@@ -12,6 +12,9 @@ export interface TopBarProps {
   statusText: string;
   syncError: string | null;
   showError: boolean;
+  /** 错误横幅右侧的下一步动作（重新登录 / 重试 / 重新加载） */
+  errorActionLabel?: string;
+  onErrorAction?: () => void;
   /** 设置页等宽版面：与主内容列同宽对齐 */
   wide?: boolean;
   /** 标签页面包屑（参考 flomo）：主页图标 / 各级标签 */
@@ -63,7 +66,7 @@ function Crumbs({ crumbs, onHome, onCrumb, crumbMenu, className }: { crumbs: Top
 }
 
 /** 顶栏：与正文列同宽对齐；移动端导航入口 + 同步状态（不打断用户，不用弹窗） */
-export function TopBar({ statusText, syncError, showError, wide = false, crumbs, title, titleMenu, crumbMenu, minimal = false, hideMenu = false, onOpenSidebar, onHome, onCrumb, onSearch }: TopBarProps) {
+export function TopBar({ statusText, syncError, showError, errorActionLabel, onErrorAction, wide = false, crumbs, title, titleMenu, crumbMenu, minimal = false, hideMenu = false, onOpenSidebar, onHome, onCrumb, onSearch }: TopBarProps) {
   const headerRef = useRef<HTMLElement>(null);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -154,8 +157,16 @@ export function TopBar({ statusText, syncError, showError, wide = false, crumbs,
       </div>
       {!minimal && syncError && showError && (
         <div className="notice-banner">
-          <div className="mt-2 rounded-[10px] border border-[var(--danger)]/45 bg-[var(--surface)] px-3.5 py-2 text-[12px] text-[var(--danger)] shadow-[var(--shadow-xs)]">
-            {syncError}
+          <div
+            role="alert"
+            className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[10px] border border-[var(--danger)]/45 bg-[var(--surface)] px-3.5 py-2 text-[12px] text-[var(--danger)] shadow-[var(--shadow-xs)]"
+          >
+            <span className="min-w-0 flex-1 leading-relaxed">{syncError}</span>
+            {errorActionLabel && onErrorAction && (
+              <button type="button" onClick={onErrorAction} className="btn btn-line btn-sm shrink-0">
+                {errorActionLabel}
+              </button>
+            )}
           </div>
         </div>
       )}

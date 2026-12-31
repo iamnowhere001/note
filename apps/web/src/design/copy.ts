@@ -14,7 +14,7 @@ import { HOME_COPY } from './homeCopy.ts';
 import { LLM_COPY } from './llmCopy.ts';
 import { SMART_COPY } from './smartCopy.ts';
 import { ANNOTATION_COPY } from './annotationCopy.ts';
-import { SYNC_COPY, SYNC_SETTINGS_COPY } from './syncCopy.ts';
+import { SYNC_COPY, SYNC_SETTINGS_COPY, syncExpiredStatus } from './syncCopy.ts';
 import { BOOT_COPY } from './bootCopy.ts';
 import { TAG_DELETE_COPY } from './tagDeleteCopy.ts';
 import { REVIEW_COPY, WEEKLY_COPY } from './reviewCopy.ts';
@@ -478,8 +478,10 @@ export function syncStatusText(state: {
   syncing: boolean;
   pending: number;
   lastSyncAt: number | null;
+  sessionExpired?: boolean;
 }): string {
   if (state.protocolTooOld) return COPY.syncOldClient;
+  if (state.sessionExpired) return syncExpiredStatus(state.pending);
   if (!state.email) return COPY.localOnly;
   if (!state.online) return `${COPY.offline} · ${state.pending} 条待同步`;
   if (state.syncing) return COPY.syncSyncing;

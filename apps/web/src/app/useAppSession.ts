@@ -34,7 +34,7 @@ export function useAppSession({ store, refresh, showToast, navigate, setTheme, o
   const {
     engine, baseUrl, setBaseUrl, syncEnabled, setSyncEnabled, sessionChecked, refreshSession,
     email, setEmail, online, syncing, progress: syncProgress, lastSyncAt, setLastSyncAt,
-    protocolTooOld, setProtocolTooOld, syncError, setSyncError, devices, setDevices,
+    protocolTooOld, setProtocolTooOld, syncError, setSyncError, sessionExpired, devices, setDevices,
     lastBackupAt, backups, backupRunning, refreshBackups, backupNow, runSync, scheduleSync,
   } = sync;
 
@@ -68,7 +68,7 @@ export function useAppSession({ store, refresh, showToast, navigate, setTheme, o
 
   const syncView = {
     baseUrl, syncEnabled, sessionChecked, email, online, syncing,
-    progress: syncProgress, lastSyncAt, protocolTooOld, error: syncError,
+    progress: syncProgress, lastSyncAt, protocolTooOld, sessionExpired, error: syncError,
     devices, lastBackupAt, backups, backupRunning,
   };
   return { engine, syncView, runSync, scheduleSync, settingsCb, onClearImageCache };

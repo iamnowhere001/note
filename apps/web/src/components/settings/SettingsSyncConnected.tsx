@@ -55,8 +55,8 @@ function AccountStatus({
   const now = useNow();
   return (
     <span className="settings-account-status tabular" aria-live="polite">
-      {syncing && <IconSync size={13} className="sync-spin" />}
-      <span>{syncing ? syncProgressLabel(progress?.pushed ?? 0, progress?.remaining ?? 0) : syncLastLabel(lastSyncAt, now)}</span>
+      {syncing && <IconSync size={12} className="sync-spin" />}
+      <span>{syncing ? syncProgressLabel(progress?.pushed ?? 0, progress?.remaining ?? 0, progress) : syncLastLabel(lastSyncAt, now)}</span>
       {!syncing && pending > 0 && <span className="settings-pending">{`${pending}${COPY.pendingSuffix}`}</span>}
     </span>
   );
@@ -202,7 +202,7 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
 
   const addDeviceAction = (
     <button type="button" className="settings-head-link" onClick={() => void createPair()} disabled={pairBusy}>
-      {pairBusy ? <IconSync size={13} className="sync-spin" /> : <IconPlus size={13} />}
+      {pairBusy ? <IconSync size={12} className="sync-spin" /> : <IconPlus size={14} />}
       {pairBusy ? COPY.syncAddDeviceWorking : COPY.syncAddDevice}
     </button>
   );
@@ -238,7 +238,7 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
   const recoveryNode = nudgeHidden ? undefined : (
     <div className="settings-recovery">
       <span className="settings-recovery-icon" aria-hidden="true">
-        <IconShield size={15} />
+        <IconShield size={16} />
       </span>
       <div className="settings-recovery-main">
         <p className="settings-recovery-title">{COPY.nudgeTitle}</p>
@@ -271,7 +271,7 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
         </p>
       )}
 
-      <SettingsGroup label={COPY.syncAccountGroup}>
+      <SettingsGroup label={COPY.syncAccountGroup} note={COPY.syncSafetyNote}>
         <SettingsRow
           stack
           className="settings-account-row"

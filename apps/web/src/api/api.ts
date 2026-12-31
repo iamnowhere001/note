@@ -200,12 +200,18 @@ export function httpTransport(baseUrl: string): SyncTransport {
     return { status: 200, body: { results, ...(pulled.body as PullResponse) } };
   };
   return {
-    async sync(deviceId, mutations, after, limit) {
+    async sync(deviceId, mutations, after, limit, entities) {
       const res = await fetch(`${baseUrl}/api/v1/sync`, {
         method: 'POST',
         credentials: credentialsFor(),
         headers: authHeaders(baseUrl, { ...protocol, 'content-type': 'application/json' }),
-        body: JSON.stringify({ deviceId, after, limit, mutations }),
+        body: JSON.stringify({
+          deviceId,
+          after,
+          limit,
+          mutations,
+          ...(entities && entities.length > 0 ? { entities: [...entities] } : {}),
+        }),
       });
       if (res.status === 404) return legacySync(deviceId, mutations, after, limit);
       const body = (await res.json().catch(() => ({ error: 'bad_response', message: '服务端返回了无法解析的内容' }))) as
@@ -213,9 +219,12 @@ export function httpTransport(baseUrl: string): SyncTransport {
         | { error: string; message: string };
       return { status: res.status, body };
     },
-    async snapshot(after, limit) {
+    async snapshot(after, limit, opts) {
       const q = new URLSearchParams({ limit: String(limit) });
       if (after !== null) q.set('after', after);
+      if (opts?.entities && opts.entities.length > 0) q.set('entities', opts.entities.join(','));
+      if (opts?.kbAfter) q.set('kbAfter', opts.kbAfter);
+      if (opts?.docsAfter) q.set('docsAfter', opts.docsAfter);
       const res = await fetch(`${baseUrl}/api/v1/sync/snapshot?${q.toString()}`, {
         credentials: credentialsFor(),
         headers: authHeaders(baseUrl, protocol),
@@ -231,7 +240,8 @@ export function httpTransport(baseUrl: string): SyncTransport {
 /** 同步引擎传输：baseUrl 每次现取（设置页可在运行时修改服务器地址） */
 export function makeTransport(getBase: () => string): SyncTransport {
   return {
-    sync: (deviceId, mutations, after, limit) => httpTransport(getBase()).sync(deviceId, mutations, after, limit),
-    snapshot: (after, limit) => httpTransport(getBase()).snapshot(after, limit),
+    sync: (deviceId, mutations, after, limit, entities) =>
+      httpTransport(getBase()).sync(deviceId, mutations, after, limit, entities),
+    snapshot: (after, limit, opts) => httpTransport(getBase()).snapshot(after, limit, opts),
   };
 }

@@ -52,6 +52,55 @@ test.describe('同步 · 简化账号与设置', () => {
     expect(errors).toEqual([]);
   });
 
+  test('登录失效：登录区顶部说明本机笔记仍在与待同步条数，重新登录后自动继续', async ({ page }) => {
+    const errors = trackErrors(page);
+    await page.addInitScript(() => {
+      localStorage.setItem('note.syncEnabled', '1');
+      localStorage.setItem('note.syncSessionExpired', '1');
+    });
+    await page.route('**/api/v1/**', async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === '/api/v1/health') return json(route, HEALTH);
+      if (path === '/api/v1/me') return json(route, { message: '未登录' }, 401);
+      return json(route, { ok: true });
+    });
+    await waitReady(page);
+    await page.evaluate(() => {
+      location.hash = '#/settings';
+    });
+    const dialog = page.getByRole('dialog', { name: '设置' });
+    await dialog.getByRole('button', { name: '同步', exact: true }).click();
+    await expect(dialog.getByRole('heading', { name: '登录 note 账号', level: 2 })).toBeVisible();
+    const alert = dialog.getByRole('alert');
+    await expect(alert).toContainText('登录已失效');
+    await expect(alert).toContainText('本机笔记都还在');
+    await expect(alert).toContainText('重新登录后会自动继续');
+    expect(errors).toEqual([]);
+  });
+
+  test('登录失效：顶栏错误横幅不隐藏，提供「重新登录」动作并进入同步设置', async ({ page }) => {
+    const errors = trackErrors(page);
+    await page.addInitScript(() => localStorage.setItem('note.syncEnabled', '1'));
+    await page.route('**/api/v1/**', async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === '/api/v1/health') return json(route, HEALTH);
+      if (path === '/api/v1/me') return json(route, { email: 'owner@example.com' });
+      if (path === '/api/v1/sync' || path.startsWith('/api/v1/sync/')) {
+        return json(route, { error: 'unauthorized', message: '登录已失效' }, 401);
+      }
+      if (path === '/api/v1/devices') return json(route, { devices: [] });
+      return json(route, { ok: true });
+    });
+    await waitReady(page);
+    const alert = page.getByRole('alert').first();
+    await expect(alert).toContainText('登录已失效');
+    await page.getByRole('button', { name: '重新登录', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: '设置' });
+    await expect(dialog.getByRole('heading', { name: '同步', level: 1 })).toBeVisible();
+    await expect(dialog.getByRole('alert')).toContainText('本机笔记都还在');
+    expect(errors).toEqual([]);
+  });
+
   test('未初始化：直接引导「创建 note 账号」，部署口令默认收起', async ({ page }) => {
     await page.route('**/api/v1/**', async (route) => {
       const path = new URL(route.request().url()).pathname;

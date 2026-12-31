@@ -31,6 +31,21 @@ export interface OutboxState {
   blocked: ReadonlySet<string>;
 }
 
+/** 未送达的本地改动条数：dirty 卡片/文档/知识库 + 待发彻底删除 + 未同步设置（remainingDirty 与进度的统一口径） */
+export function pendingCount(store: NoteStore, docsStore?: DocsStore): number {
+  const docs = docsStore
+    ? docsStore.listDirtyKbs().length +
+      docsStore.listDirtyDocs().length +
+      docsStore.listDocPending().filter((p) => p.kind === 'delete').length
+    : 0;
+  return (
+    store.listDirtyNotes().length +
+    store.listPending().filter((p) => p.kind === 'delete').length +
+    (store.getSetting()?.dirty ? 1 : 0) +
+    docs
+  );
+}
+
 type PendingSetting = NonNullable<LocalSetting['pending']>;
 
 function pendingItem(pending: PendingMutation): OutboxItem {

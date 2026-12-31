@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { copyText } from '../../app/clipboard.ts';
 import { COPY } from '../../design/copy.ts';
+import { syncExpiredNotice } from '../../design/syncCopy.ts';
 import { fetchHealth, MIN_PASSWORD_LENGTH, type HealthInfo } from '../../api/api.ts';
 import { CloudflareDeploy } from './CloudflareDeploy.tsx';
 import { normalizeOrigin } from '../../api/desktopToken.ts';
@@ -235,6 +236,11 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
   if (!server) {
     return (
       <>
+        {sync.sessionExpired && (
+          <p className="settings-alert" role="alert">
+            {syncExpiredNotice(sync.pending)}
+          </p>
+        )}
         <SettingsGroup label={COPY.syncLoginGroup}>
           <SettingsRow title={COPY.syncOffline}>
             <button type="button" className="btn btn-line btn-sm" onClick={() => void probe(effectiveBase)} disabled={checking}>
@@ -259,6 +265,11 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
 
   return (
     <>
+      {sync.sessionExpired && (
+        <p className="settings-alert" role="alert">
+          {syncExpiredNotice(sync.pending)}
+        </p>
+      )}
       <SettingsGroup label={needsSetup ? COPY.syncSetupGroup : COPY.syncLoginGroup} note={needsSetup ? COPY.syncSetupDesc : COPY.syncLoginDesc}>
         <SettingsRow stack title={COPY.loginEmail}>
           <input

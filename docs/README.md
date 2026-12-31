@@ -28,6 +28,7 @@
 | 当前任务卡（活区 ≤ 3 张）、归档索引与模板 | [`tasks/README.md`](tasks/README.md) | 每次开工：找任务卡、复制验收清单；查历史决策看 `tasks/archive/` |
 | 体验不变量 E1–E10 | [`product/invariants.md`](product/invariants.md) | 加界面状态/文案/交互/性能相关改动时 |
 | 视觉系统「纸 · 墨 · 金」 | [`design/visual-system.md`](design/visual-system.md) | 改 `styles/tokens.css` 令牌、组件观感、样式模块或新增视图前 |
+| 图标系统（纸墨细线） | [`design/icon-system.md`](design/icon-system.md) | 新增 / 修改图标、编辑器工具条图标、调整图标尺寸或描边前 |
 | 设计系统规范（令牌 / 组件 / 状态 / 布局） | [`design/design-system.md`](design/design-system.md) | 写或改任何界面、样式、弹窗/菜单交互，或新增组件前 |
 | 官网设计方案（定位 · 页面 · 免费部署，已归档） | [`archive/official-site.md`](archive/official-site.md) | 追溯官网定位、文案、版式与 Astro / Cloudflare Pages 设计依据时（现状以 `apps/site` 与 README 为准） |
 | UI 交付自检清单（开工有图 · 交卷看图 · 毛坯 10 条 · 版式配方） | [`design/ui-checklist.md`](design/ui-checklist.md) | 做界面 / 布局 / 样式卡前与交付前；对照截图逐条自评时 |
@@ -40,7 +41,7 @@
 | 知识库文档 · 粘贴/复制、写作体验与评审修订（子方案，含 Quiet 借鉴映射、语雀对标附录与测试矩阵） | [`design/knowledge-base-docs-experience.md`](design/knowledge-base-docs-experience.md) | 实现文档富文本粘贴/复制、专注/打字机/段落聚焦、本机历史与测试门前，配合主方案阅读 |
 | 知识库功能产品设计优化（对标语雀三屏 · 2026-12-24） | [`design/knowledge-base-optimization.md`](design/knowledge-base-optimization.md) | 评审或实施知识库总览 / 知识库首页 / 文档页的信息层级、卡片减负、格式工具条、文档图标与继续阅读前（增量设计；冲突处以该文为准） |
 | 产品体验诊断与下一阶段迭代方案（2026-12-30 修订二 · M172 后 · 0.3.0 前） | [`design/product-ux-plan-2026-12.md`](design/product-ux-plan-2026-12.md) | 决定下一阶段体验迭代优先级、评审问题清单与待拍板事项（回看台 / 回顾来由 / 桌边旧笺 / AI 可见性；M172 三项已落地）时 |
-| 架构决策记录 | `adr/0001-*.md` … `adr/0065-*.md`（65 篇，逐篇索引见 [`architecture/overview.md`](architecture/overview.md) §7） | 动协议/schema/状态机/搜索/备份/桌面/工程结构/产品边界前必读 |
+| 架构决策记录 | `adr/0001-*.md` … `adr/0066-*.md`（66 篇，逐篇索引见 [`architecture/overview.md`](architecture/overview.md) §7） | 动协议/schema/状态机/搜索/备份/桌面/工程结构/产品边界前必读 |
 | Agent 质量度量（历史手工记录） | [`archive/agent-log-2026-12.md`](archive/agent-log-2026-12.md) | 2026-12-19 手工记录；月度回顾的机械指标用 `pnpm metrics` 按需生成本地报告 `.metrics/agent-log.md`（不入库） |
 
 ## 关键约定

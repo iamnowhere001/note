@@ -2,6 +2,7 @@
 export const SYNC_COPY = {
   syncGoneCopy: '这条笔记已在其他设备上被删除并清理；本地修改已保存为冲突副本。',
   syncAuthExpired: '登录已失效，请重新登录',
+  syncRelogin: '重新登录',
   syncNetworkRetry: '网络异常，稍后会自动重试',
   syncServerBusy: '同步服务暂时不可用，稍后会自动重试',
   syncMissingAttachments: '图片附件还没传完，稍后会自动继续同步',
@@ -11,6 +12,18 @@ export const SYNC_COPY = {
 
 export function syncInvalidToast(reason: string): string {
   return `有一条修改暂时无法同步到云端：${reason}`;
+}
+
+/** 登录失效时的顶栏 / 侧栏状态：带待同步条数，提示下一步（ADR-0066） */
+export function syncExpiredStatus(pending: number): string {
+  return pending > 0 ? `登录已失效 · ${pending} 条待同步` : SYNC_COPY.syncAuthExpired;
+}
+
+/** 登录失效时登录区顶部说明：本机笔记仍在、重新登录后自动继续（ADR-0066） */
+export function syncExpiredNotice(pending: number): string {
+  return pending > 0
+    ? `登录已失效。本机笔记都还在，还有 ${pending} 条待同步，重新登录后会自动继续。`
+    : '登录已失效。本机笔记都还在，重新登录后会自动继续同步。';
 }
 
 /** 侧栏同步状态图标的提示与无障碍名称：「状态 · 点击进入同步设置」 */
@@ -36,6 +49,7 @@ export function syncInterruptedCopy(kind: 'network' | 'server' | 'retry' | 'miss
 export const SYNC_SETTINGS_COPY = {
   syncCloudTitle: '云同步',
   syncCloudDesc: '笔记先写到本机，联网后自动同步到登录同一账号的设备。',
+  syncSafetyNote: '两台设备同时修改同一张卡片时，两份内容都会保留：一份是原文，另一份存为冲突副本，不会互相覆盖。',
   syncBetaPill: 'Beta',
   syncBetaNote: '同步仍在公测，可能偶尔不稳定；重要内容建议另外备份。',
   syncSwitchLabel: '打开云同步',

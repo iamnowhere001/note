@@ -26,10 +26,19 @@ export interface SyncHookOptions {
 }
 
 const SYNC_ENABLED_KEY = 'note.syncEnabled';
+const SESSION_EXPIRED_KEY = 'note.syncSessionExpired';
 
 function readSyncEnabled(): boolean {
   try {
     return localStorage.getItem(SYNC_ENABLED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function readSessionExpired(): boolean {
+  try {
+    return localStorage.getItem(SESSION_EXPIRED_KEY) === '1';
   } catch {
     return false;
   }
@@ -51,6 +60,7 @@ export function useSync(opts: SyncHookOptions) {
   const [lastSyncAt, setLastSyncAt] = useState<number | null>(() => store.getMeta().lastSyncAt);
   const [protocolTooOld, setProtocolTooOld] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [sessionExpired, setSessionExpired] = useState<boolean>(readSessionExpired);
   const [devices, setDevices] = useState<DeviceInfo[]>([]);
   const [lastBackupAt, setLastBackupAt] = useState<number | null>(() => store.getMeta().lastBackupAt);
   const [backups, setBackups] = useState<BackupInfo[]>([]);
@@ -77,8 +87,32 @@ export function useSync(opts: SyncHookOptions) {
       setDevices([]);
       setSyncError(null);
       setProtocolTooOld(false);
+      setSessionExpired(false);
     }
   }, []);
+
+  useEffect(() => {
+    try {
+      if (sessionExpired) localStorage.setItem(SESSION_EXPIRED_KEY, '1');
+      else localStorage.removeItem(SESSION_EXPIRED_KEY);
+    } catch {
+      // ignore
+    }
+  }, [sessionExpired]);
+
+  // 登录 / 会话恢复成功（email 重新有值）即清除失效标记
+  useEffect(() => {
+    if (email) setSessionExpired(false);
+  }, [email]);
+
+  const baseUrlFirstRef = useRef(true);
+  useEffect(() => {
+    if (baseUrlFirstRef.current) {
+      baseUrlFirstRef.current = false;
+      return;
+    }
+    setSessionExpired(false);
+  }, [baseUrl]);
 
   const noticeRef = useRef<(n: SyncNotice) => void>(() => undefined);
   noticeRef.current = (n) => {
@@ -176,7 +210,9 @@ export function useSync(opts: SyncHookOptions) {
       if (!summary.needsRetry && hasData && shouldRunWeeklyBackup(meta, Date.now())) void backupNowRef.current(true);
     } catch (err) {
       if (err instanceof AuthError) {
+        // 登录失效：清掉会话但显式保留失效标记，让状态文案 / 顶栏 / 登录区都能说明下一步
         setEmail(null);
+        setSessionExpired(true);
         setSyncError(COPY.syncAuthExpired);
       } else if (err instanceof ProtocolError) {
         setProtocolTooOld(true);
@@ -287,6 +323,7 @@ export function useSync(opts: SyncHookOptions) {
     syncing,
     progress: syncProgress,
     lastSyncAt,
+    sessionExpired,
     setLastSyncAt,
     protocolTooOld,
     setProtocolTooOld,

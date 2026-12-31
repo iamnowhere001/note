@@ -43,11 +43,13 @@ export interface SyncUiState {
   sessionChecked: boolean;
   email: string | null;
   syncing: boolean;
-  /** 同步进行中的进度（已推 / 剩余）；未在同步时为 null（ADR-0047） */
+  /** 同步进行中的进度（已推 / 剩余 / 阶段与已取回）；未在同步时为 null（ADR-0047） */
   progress: SyncProgress | null;
   lastSyncAt: number | null;
   pending: number;
   protocolTooOld: boolean;
+  /** 登录已失效（401）：本机内容仍在，重新登录后自动继续（ADR-0066） */
+  sessionExpired: boolean;
   error: string | null;
   devices: import('./api/api.ts').DeviceInfo[];
   lastBackupAt: number | null;

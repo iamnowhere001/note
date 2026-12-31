@@ -143,12 +143,25 @@ export function applyDocsChange(ctx: DocsSyncContext, change: PullChange): numbe
   return 0;
 }
 
+export interface DocsSnapshotOutcome {
+  pulled: number;
+  /** 快照完整成功时包含的远端知识库 / 文档 id（供重置后对账，ADR-0066） */
+  kbIds: Set<string>;
+  docIds: Set<string>;
+}
+
 /** 一次性文档快照：分页持久化 kb/docs 游标与首值 snapshotCursor，全部页完成后写 docs_snapshot_done='1' */
-export async function runDocsSnapshot(ctx: DocsSyncContext, transport: DocsSnapshotTransport): Promise<{ pulled: number } | 'retry'> {
+export async function runDocsSnapshot(
+  ctx: DocsSyncContext,
+  transport: DocsSnapshotTransport,
+  onPage?: (pulled: number) => void,
+): Promise<DocsSnapshotOutcome | 'retry'> {
   const docs = ctx.docs;
   let kbAfter = docs.getLocalMeta(DOCS_SNAPSHOT_KB_AFTER) || null;
   let docsAfter = docs.getLocalMeta(DOCS_SNAPSHOT_DOCS_AFTER) || null;
   let pulled = 0;
+  const kbIds = new Set<string>();
+  const docIds = new Set<string>();
   for (let round = 0; round < 500; round += 1) {
     let res: { status: number; body: SnapshotResponse | { error: string; message: string } };
     try {
@@ -160,8 +173,15 @@ export async function runDocsSnapshot(ctx: DocsSyncContext, transport: DocsSnaps
     if (res.status === 426) throw new ProtocolError();
     if (res.status !== 200) return 'retry';
     const body = res.body as SnapshotResponse;
-    for (const kb of body.knowledgeBases ?? []) pulled += applyKbSnapshot(docs, kb);
-    for (const d of body.docs ?? []) pulled += applyDocSnapshot(docs, d);
+    for (const kb of body.knowledgeBases ?? []) {
+      kbIds.add(kb.id);
+      pulled += applyKbSnapshot(docs, kb);
+    }
+    for (const d of body.docs ?? []) {
+      docIds.add(d.id);
+      pulled += applyDocSnapshot(docs, d);
+    }
+    onPage?.(pulled);
     const saved = docs.getLocalMeta(DOCS_SNAPSHOT_CURSOR);
     if (saved === null || saved === '') docs.putLocalMeta(DOCS_SNAPSHOT_CURSOR, String(body.snapshotCursor));
     const hasKb = body.hasMoreKb === true && !!body.kbNextAfter;
@@ -172,7 +192,7 @@ export async function runDocsSnapshot(ctx: DocsSyncContext, transport: DocsSnaps
     docs.putLocalMeta(DOCS_SNAPSHOT_DOCS_AFTER, docsAfter ?? '');
     if (!hasKb && !hasDocs) {
       docs.putLocalMeta(DOCS_SNAPSHOT_DONE, '1');
-      return { pulled };
+      return { pulled, kbIds, docIds };
     }
   }
   return 'retry';
