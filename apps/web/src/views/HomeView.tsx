@@ -144,7 +144,14 @@ export function HomeView({
                 {COPY.trashLink}
               </button>
             ) : (
-              <p className="empty-state-hint">{COPY.emptyFirstHint}</p>
+              <>
+                <p className="empty-state-hint">{COPY.emptyFirstHint}</p>
+                <p className="mt-1">
+                  <button type="button" className="btn btn-text btn-sm" onClick={() => onNavigate('#/settings/transfer')}>
+                    {COPY.emptyImportLink}
+                  </button>
+                </p>
+              </>
             )}
           </div>
         ) : visibleActiveCount === 0 ? (

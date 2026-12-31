@@ -459,3 +459,8 @@ export function tagSelectTagHint(count: number): string {
 export function imageCounterLabel(index: number, total: number): string {
   return `${index} / ${total}`;
 }
+
+/** 输入台今日一问芯片的无障碍说明：把问题原文与动作一起读出（M173-02） */
+export function composerDailyAria(question: string): string {
+  return `今日一问：${question}，填入输入台`;
+}

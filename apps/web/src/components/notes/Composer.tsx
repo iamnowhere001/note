@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { HARD_LENGTH_LIMIT, SOFT_LENGTH_HINT } from '@note/core';
-import { composerCountLabel, composerCountShort, composerHintFor, COPY, lengthLimitOver, placeholderAt } from '../../design/copy.ts';
+import { composerCountLabel, composerCountShort, composerDailyAria, composerHintFor, COPY, lengthLimitOver, placeholderAt } from '../../design/copy.ts';
 import { modifierKeyLabel } from '../../domain/prefs/shortcutPrefs.ts';
 import type { TagCandidate } from '../../domain/tags/tagCompletion.ts';
 import type { MentionTarget } from '../../domain/rich/mention.ts';
@@ -12,6 +12,7 @@ import { RichComposerField, type RichComposerFieldHandle } from '../rich/RichCom
 import { RichSubmitButton } from '../rich/RichSubmitButton.tsx';
 import { IconLock } from '../icons/Icon.tsx';
 import { ImageRemoveButton } from '../ui/ImageRemoveButton.tsx';
+import { dictationAvailable, readVoiceEnabled, startSystemDictation, stopSystemDictation } from '../../capture/dictation.ts';
 
 interface Props {
   onSubmit: (content: string, attachmentIds?: string[], unlockAt?: number | null) => void;
@@ -30,6 +31,8 @@ interface Props {
   /** PWA share target 预填文本：写入草稿与输入框并聚焦 */
   prefill?: string | null;
   onPrefillConsumed?: () => void;
+  /** 今日一问芯片（M173-02）：首页输入台传入当日问题；点击填入草稿，草稿已有即隐藏 */
+  dailyQuestion?: string | null;
 }
 
 const DRAFT_PREFIX = 'note.draft.';
@@ -46,10 +49,14 @@ export function Composer({
   mentionNotes = [],
   prefill = null,
   onPrefillConsumed,
+  dailyQuestion = null,
 }: Props) {
   const { images, processing, addFiles, removeImage, clearImages } = useComposerImages(onError ?? (() => undefined));
   const editorRef = useRef<RichEditorHandle>(null);
   const fieldRef = useRef<RichComposerFieldHandle>(null);
+  const [voiceOn] = useState(() => dictationAvailable() && readVoiceEnabled());
+  const [dictating, setDictating] = useState(false);
+  const holdingRef = useRef(false);
   const seedValue = defaultTag ? `${escapeRichText(`#${defaultTag}`)}\n` : '';
   const [value, setValue] = useState<string>(() => {
     try {
@@ -66,6 +73,7 @@ export function Composer({
   const [dragOver, setDragOver] = useState(false);
   const mod = modifierKeyLabel(typeof navigator === 'undefined' ? '' : navigator.platform);
   const seedOnly = seedValue.length > 0 && value.trim() === seedValue.trim();
+  const daily = dailyQuestion?.trim() ? dailyQuestion.trim() : null;
 
   // 草稿落盘防抖：每次按键同步写 localStorage 会在 WKWebView 主线程触发磁盘写；停顿后再写，清空/仅剩默认标签草稿立即生效
   const draftRef = useRef({ key: draftKey, value, seed: seedValue });
@@ -170,11 +178,41 @@ export function Composer({
     if (files.length > 0) void addFiles(files);
   };
 
+  // 今日一问（M173-02）：把问题追加进草稿并聚焦末尾，不自动发出；已有草稿不覆盖
+  const fillDaily = () => {
+    if (!daily) return;
+    const escaped = escapeRichText(daily);
+    setValue((prev) => (prev.trim().length > 0 ? `${prev}\n${escaped}` : escaped));
+    window.requestAnimationFrame(() => editorRef.current?.focusEnd());
+  };
+
+  // 输入台语音（M173-02）：复用桌面端系统听写，按住说话、松开结束；Web / Windows 不渲染按钮
+  const beginDictation = () => {
+    if (holdingRef.current) return;
+    holdingRef.current = true;
+    setDictating(true);
+    editorRef.current?.focusEnd();
+    void startSystemDictation().then((res) => {
+      if (holdingRef.current && (!res.ok || !res.started)) {
+        holdingRef.current = false;
+        setDictating(false);
+        onError?.(COPY.captureVoiceFallback);
+      }
+    });
+  };
+  const endDictation = () => {
+    if (!holdingRef.current) return;
+    holdingRef.current = false;
+    setDictating(false);
+    void stopSystemDictation();
+  };
+
   const hasHints = length > SOFT_LENGTH_HINT || tooLong || capsuleOn;
 
   return (
-    <section
-      className="composer"
+    <>
+      <section
+        className="composer"
       aria-label={COPY.composerRegion}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
@@ -208,6 +246,26 @@ export function Composer({
         imageDisabled={processing > 0}
         toolExtras={
           <>
+            {voiceOn && (
+              <button
+                type="button"
+                className={`composer-tool composer-voice${dictating ? ' is-active' : ''}`}
+                title={COPY.captureVoiceHint}
+                aria-label={COPY.captureVoiceButton}
+                aria-pressed={dictating}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                  beginDictation();
+                }}
+                onPointerUp={endDictation}
+                onPointerCancel={endDictation}
+                onLostPointerCapture={endDictation}
+                onContextMenu={(e) => e.preventDefault()}
+              >
+                <span aria-hidden="true">{dictating ? COPY.captureVoiceListening : COPY.captureVoiceButton}</span>
+              </button>
+            )}
             <span className="composer-tool-sep mx-1.5 h-4 w-px shrink-0 bg-[var(--line-soft)]" aria-hidden="true" />
             <button
               type="button"
@@ -292,6 +350,21 @@ export function Composer({
           )}
         </div>
       )}
-    </section>
+      </section>
+      {daily && (
+        <button
+          type="button"
+          className={`composer-qod${value.includes(daily) ? ' is-used' : ''}`}
+          aria-label={composerDailyAria(daily)}
+          disabled={value.includes(daily)}
+          onClick={fillDaily}
+        >
+          <span className="composer-qod-mark" aria-hidden="true" />
+          <span className="composer-qod-kicker" aria-hidden="true">{COPY.composerDailyKicker}</span>
+          <span className="composer-qod-text">{daily}</span>
+          <span className="composer-qod-fill" aria-hidden="true">{value.includes(daily) ? COPY.composerDailyUsed : COPY.composerDailyFill}</span>
+        </button>
+      )}
+    </>
   );
 }

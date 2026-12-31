@@ -3,7 +3,7 @@
  * 不自持业务状态、不调 store / engine。
  */
 import { Suspense } from 'react';
-import { COPY } from '../design/copy.ts';
+import { COPY, statsDailyQuestion } from '../design/copy.ts';
 import { DocsRoute } from './DocsRoute.tsx';
 import {
   CapsulesView,
@@ -140,6 +140,7 @@ export function AppViewport(props: AppViewportProps) {
                     mentionNotes={mentionNotes}
                     prefill={sharePrefill}
                     onPrefillConsumed={onPrefillConsumed}
+                    dailyQuestion={statsDailyQuestion(now)}
                     autoFocus={finePointer}
                   />
                 </ComposerDock>

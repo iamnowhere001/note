@@ -18,6 +18,17 @@ describe('PWA 清单、离线壳与分享目标', () => {
     expect(manifest.start_url).toBe('/');
     expect(manifest.icons.map((i: { sizes: string }) => i.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']));
     expect(manifest.share_target).toMatchObject({ action: '/', method: 'GET', params: { text: 'text', title: 'title', url: 'url' } });
+    // M173-02：长按图标快捷方式——写一条（首页输入台）与每日回顾（回看台默认 tab）
+    expect(manifest.shortcuts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: '写一条', url: '/' }),
+        expect.objectContaining({ name: '每日回顾', url: '/#/review' }),
+      ]),
+    );
+    for (const shortcut of manifest.shortcuts as Array<{ url: string; icons?: Array<{ src: string; sizes: string }> }>) {
+      expect(shortcut.url.startsWith('/')).toBe(true);
+      expect(shortcut.icons?.[0]).toMatchObject({ src: '/icons/icon-192.png', sizes: '192x192' });
+    }
     const sizes = manifest.icons.map((i: { src: string }) => [i.src, pngSize(join(WEB_ROOT, 'public', i.src))]);
     expect(sizes).toEqual(
       expect.arrayContaining([

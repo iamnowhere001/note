@@ -5,6 +5,7 @@ import {
   PLACEHOLDERS,
   categoryLabel,
   composerCountShort,
+  composerDailyAria,
   composerHintFor,
   imageCounterLabel,
   dateFilterSummary,
@@ -134,6 +135,7 @@ import {
 const REQUIRED_KEYS = [
   'appName',
   'emptyFirst',
+  'emptyImportLink',
   'searchEmpty',
   'reviewEmpty',
   'randomEmpty',
@@ -165,6 +167,9 @@ const REQUIRED_KEYS = [
   'composerCreateTag',
   'composerCreateTagMeta',
   'composerTagCompletion',
+  'composerDailyKicker',
+  'composerDailyFill',
+  'composerDailyUsed',
   'mentionPickerLabel',
   'mentionOpen',
   'mentionUntitled',
@@ -436,6 +441,16 @@ describe('文案快照（copy.ts 是界面文案唯一来源）', () => {
 
   it('回收站清空确认文案带数量且说明不可恢复', () => {
     expect(trashClearConfirmText(3)).toBe('确定清空回收站中的 3 条笔记吗？清空后不可恢复。');
+  });
+
+  it('输入台今日一问：芯片文案与无障碍说明包含问题原文', () => {
+    expect(COPY.composerDailyKicker).toBe('今日一问');
+    expect(COPY.composerDailyFill).toBe('填入');
+    expect(COPY.composerDailyUsed).toBe('已填入');
+    expect(COPY.emptyImportLink).toBe('已有 flomo / 备份？去导入');
+    expect(composerDailyAria('今天哪一刻，让你停下来想了一会儿？')).toBe(
+      '今日一问：今天哪一刻，让你停下来想了一会儿？，填入输入台',
+    );
   });
 
   it('E9 不打扰：不存在「保存成功 / 同步成功」类成功提示文案', () => {

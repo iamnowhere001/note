@@ -31,5 +31,33 @@
       "text": "text",
       "url": "url"
     }
-  }
+  },
+  "shortcuts": [
+    {
+      "name": "写一条",
+      "short_name": "写一条",
+      "description": "打开输入台，直接写一条",
+      "url": "/",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "每日回顾",
+      "short_name": "每日回顾",
+      "description": "翻开今天的一张回顾卡",
+      "url": "/#/review",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
 }
