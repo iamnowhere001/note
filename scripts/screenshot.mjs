@@ -5,10 +5,11 @@
  * desktop-light（1440×900）、desktop-dark、mobile-light（390×844）。
  * 自启 Vite 开发服务器（独立端口 5391），结束自动关闭；控制台只打印汇总与失败项（≤ 10 行）。
  */
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
+import { selectScreenshotScenarios } from './screenshot-changed-lib.mjs';
 
 const deepFocusMap = { 'deep-growth': ['growth', '017'], 'deep-decision': ['decision', '028'], 'deep-learning': ['learning', '038'], 'deep-money': ['money', '050'], 'deep-society': ['society', '064'], 'deep-leader': ['leader', '077'], 'deep-evolution': ['evolution', '084'], 'deep-meta': ['meta', '097'] };
 const ALL = ['home', 'tag', 'menu', 'search', 'settings', 'smart', 'network', 'transfer', 'storage', 'changelog', 'stats', 'weekly', 'learn', 'learn-map', 'learn-lesson', 'tool-page', 'diji', 'deep-growth', 'deep-decision', 'deep-learning', 'deep-money', 'deep-society', 'deep-leader', 'deep-evolution', 'deep-meta', 'random', 'walk', 'walk-summary', 'walk-drift', 'map', 'map-detail', 'trash', 'trash-menu', 'trash-clear', 'tagsort', 'related', 'dedupe', 'review'];
@@ -18,7 +19,42 @@ const outDir = outIdx >= 0 ? args[outIdx + 1] : '.screenshots/latest';
 const picked = outIdx >= 0
   ? args.filter((a, i) => !a.startsWith('--') && i !== outIdx && i !== outIdx + 1)
   : args.filter((a) => !a.startsWith('--'));
-const scenarios = picked.length ? picked : ALL;
+
+function gitLines(gitArgs) {
+  try {
+    return execFileSync('git', gitArgs, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+/** --changed：按 git diff（相对 HEAD + 未跟踪新文件）自动选相关截图场景 */
+function scenariosFromChanges() {
+  const changed = [
+    ...new Set([...gitLines(['diff', '--name-only', 'HEAD']), ...gitLines(['ls-files', '--others', '--exclude-standard'])]),
+  ];
+  const res = selectScreenshotScenarios({ changedPaths: changed, allScenarios: ALL });
+  if (res.scenarios.length === 0) {
+    const unmapped = res.unmapped.length > 0 ? `；未映射：${res.unmapped.slice(0, 5).join('、')}` : '';
+    console.log(
+      `SCREENSHOT_CHANGED：未匹配到截图场景（改动 ${changed.length} 个文件${unmapped}）；请手动指定 pnpm screenshot <场景>`,
+    );
+    process.exit(0);
+  }
+  const extra = [
+    res.broad ? '共享样式改动，已给代表页，建议加跑主要场景' : '',
+    res.unmapped.length > 0 ? `未映射：${res.unmapped.slice(0, 5).join('、')}` : '',
+  ].filter(Boolean);
+  console.log(
+    `SCREENSHOT_CHANGED：按改动选 ${res.scenarios.length}/${ALL.length} 个场景（${res.scenarios.join('、')}）${extra.length ? `；${extra.join('；')}` : ''}`,
+  );
+  return res.scenarios;
+}
+
+const scenarios = picked.length ? picked : args.includes('--changed') ? scenariosFromChanges() : ALL;
 const unknown = scenarios.filter((s) => !ALL.includes(s));
 if (unknown.length > 0) {
   console.error(`SCREENSHOT_FAIL：未知场景 ${unknown.join(', ')}；可选：${ALL.join(' / ')}`);

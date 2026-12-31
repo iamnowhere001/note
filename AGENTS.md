@@ -9,13 +9,15 @@
 
 | 档位 | 何时用 | 必须做 | 不必做 |
 |---|---|---|---|
-| **S 快线** | ≤ 3 文件且 ≤ 100 行、单一目的、可逆；不碰协议 / schema / 状态机 / 迁移 / 依赖 / 新路由 / 新界面状态 | 相关测试或复跑相关用例 + `pnpm check`；UI 附截图或相关 E2E | 任务卡、ADR、`close-card`、全量 `verify` |
-| **M 标准**（默认） | 单个可验收增量，预计 4–12 文件、100–500 行 | 建卡（3–6 条可测验收）→ 红→绿 → `pnpm verify` → `close-card` | — |
-| **L 复杂** | 触碰协议 / schema / 迁移 / 同步 / 鉴权 / 备份 / 首屏预算；跨 ≥ 2 模块或层；≥ 3 个独立目标；> 12 文件或 > 500 行；需主观视觉验收或设计取舍 | 先写 ADR（如需）+ 卡内「拆解与依赖」→ 逐子目标实现与验证 → 状态矩阵与相关 E2E 实跑 → `pnpm verify:full` → 每条验收写「验收证据」→ `close-card` | — |
+| **S 快修** | ≤ 3 文件且 ≤ 100 行、单一目的、可逆；**或**同类机械改动（文案键值 / 注释 / token 数值 / 样式数值 / 格式化 / 图标路径）≤ 10 文件且 ≤ 150 行、零逻辑变更；不碰协议 / schema / 状态机 / 迁移 / 依赖 / 新路由 / 新界面状态 / 共享层单点 | 按改动类型跑最小验证集（流程 §3，`verify:guards` 必跑）；UI 按 §4 U1 取证 | 任务卡、ADR、`close-card`、`pnpm verify`、`pnpm check`（纯文档 / 纯 `.css` / 纯文案未新增键） |
+| **M 标准**（默认） | 单个可验收增量，预计 4–12 文件、100–500 行；改了共享层单点（`design/tokens.ts` / `store/` / `api/` / `domain/*` 公共导出 / `copy.ts` 公共键 / `App.tsx`）即使 ≤ 3 文件也走 M；机械批量改动即使超 12 文件也留 M | 建卡（3–6 条可测验收）→ 红→绿 → 按 §3 选验证集 → `pnpm verify`（T2–T4 未碰共享层可裁剪并记一行）→ `close-card` | 无关领域门（不碰 Rust 不跑 `test:desktop` / `test:contract`，不碰同步不跑 `test:sync`） |
+| **L 复杂** | 触碰协议 / schema / 迁移 / 同步 / 鉴权 / 备份 / 首屏预算；跨 ≥ 2 模块或层；≥ 3 个独立目标；> 12 文件或 > 500 行；需主观视觉验收或设计取舍 | 先写 ADR（如需）+ 卡内「拆解与依赖」→ 逐子目标实现与验证 → 状态矩阵与相关 E2E 实跑 → `pnpm verify` + `pnpm verify:full` → 每条验收写「验收证据」→ `close-card` | 裁剪验证（L 不裁） |
+
+**验证按改动类型裁剪**（流程 §3–§4）：文档 → `verify:docs-facts`；文案 → `verify:ux`；样式微调 → 相关场景截图（U1，2–3 张）；版式 / 协调性 → 全 3 profile 截图 + `ui:audit`（U2）；逻辑 → 红绿单测 + `check` + `test:e2e:affected`。裁剪不免除红线，裁掉的步骤写一行记录。
 
 1. 读本文件 → 按上表定档 → 只加载当前档位需要的上下文：S 读目标文件与相邻测试；M 读任务卡 + 包/应用 `AGENTS.md`；L 再加设计文档对应章节、相关 ADR、`docs/architecture/overview.md` 对应层。查规格先看 `docs/spec-index.md` 按章节跳读。
 2. M / L 把任务卡的验收清单与拆解复制进计划；一次只做一张卡，不顺手改无关模块。卡完成后 `pnpm close-card` 自动移入 `docs/tasks/archive/`（活区 ≤ 3 张）；S 不建卡。
-3. 测试分级：`core` / `sync` / `worker` / 协议与状态机改动先写失败测试（红）→ 最小实现（绿）；纯 UI 样式、文案、视觉、桌面布局卡允许先实现后补测试/截图，但 UI 改动必须有截图或 E2E 证据，L 档 UI 必须实跑相关 E2E。迭代中只跑单文件测试（`pnpm --filter @note/web exec vitest run <路径>`）与 `pnpm check`，提交前跑 `pnpm verify`，L 档 / UI 合入前跑 `pnpm verify:full`。
+3. 测试分级：`core` / `sync` / `worker` / 协议与状态机改动先写失败测试（红）→ 最小实现（绿）；纯 UI 样式、文案、视觉、桌面布局卡允许先实现后补测试/截图，但 UI 改动必须有截图或 E2E 证据（按 §4 U1/U2/U3 取证），L 档 UI 必须实跑相关 E2E。迭代中只跑单文件测试（`pnpm --filter @note/web exec vitest run <路径>`）与 `pnpm check`；收尾按 §3 选验证集（S 不跑 `verify`；M 跑 `verify` 或按 §3 裁剪；L 跑 `verify` + `verify:full`）。
 4. 升档与收尾：范围涨过当前档位（S 超 3 文件 / 100 行、M 超 12 文件 / 500 行或出现 ≥ 3 个独立目标）先停下补卡 / 补拆解再继续；每条验收必须有可复现证据（测试名 / E2E 用例 / 截图 + 视口主题 / 命令结果），无证据不勾选；偏差与已知缺口如实写卡尾。
 
 ## 命令（提交前必须全绿；完整总表见 `docs/commands.md`）
@@ -28,6 +30,7 @@
 | `pnpm verify:ux` | 色板对比度 + 文案快照（已并入 `check`，独立复跑用） |
 | `pnpm verify:budget` | 首屏 JS/CSS gzip 预算（需先 `pnpm build`） |
 | `pnpm verify` | 守卫 + 全部测试 + 构建 + 预算 + 文档事实（并行质量门）；**提交前完成标准** |
+| `pnpm verify:scoped` | 按 git diff 裁剪的质量门（`--scope auto`）：跳过与改动无关的步骤并打印裁剪记录，`--list` 只预览；默认 `verify` 仍全量 |
 | `pnpm verify:full` | `verify` + E2E（含 axe / 视觉）；`--bench` 加基准；**合入 main / 发版前必跑**（CI 有独立 e2e job；发版默认含 E2E） |
 | `pnpm test:e2e:affected [--list]` | 只跑受本次改动影响的 E2E（diff → 规则映射 + 冒烟 critical-path / a11y）；全量 `test:e2e` 仍是发版前兜底 |
 | `pnpm release <patch\|minor\|major\|x.y.z>` | 一键发版（版本号/CHANGELOG/verify/deploy/commit/tag/桌面构建/GitHub Release，`--dry-run` 预览，见 `docs/release.md`） |

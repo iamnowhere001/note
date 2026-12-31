@@ -5,9 +5,12 @@
 
 ## 提交前唯一完成标准
 
+> 不知道本次改动该跑哪些门？先按改动类型查 [`architecture/task-execution-flow.md`](architecture/task-execution-flow.md) §3（最小验证集 + 裁剪规则）；下表是全量门与各拆件命令。
+
 | 命令 | 作用 | 大约耗时 |
 |---|---|---|
 | `pnpm verify` | 并行质量门：`verify:guards`（先跑快速失败）→ 并行 `test:selfhost` / `test:release` / `test:verify` / `test:close-card` / `test:hooks` / `test:metrics` / `test:docs-facts` / `check` / `test:sync` / `test:contract` / `test:desktop` / `build` → `test:coverage` → `verify:budget`，全部通过才算完成（`NOTE_VERIFY_SERIAL=1` 可退回串行排障；CI 的 verify job 设 `NOTE_VERIFY_SKIP_DESKTOP=1` 跳过 `test:desktop`，桌面壳由独立 `rust` job 覆盖） | 首次约 1–2 分钟，缓存命中后约 5–15 秒 |
+| `pnpm verify:scoped` | 按改动裁剪的并行质量门（= `verify-parallel.mjs --scope auto`，也可 `NOTE_VERIFY_SCOPE=auto`）：按 git diff 跳过与本次改动无关的步骤并打印「裁剪记录」；`--list` 只预览计划、`--base <ref>` 指定基线；空 diff / 根配置 / 未映射路径一律全量。规则见 `task-execution-flow.md` §3 | 视裁剪结果，通常只跑 `guards` + 相关步骤 |
 | `pnpm verify:full` | 全量门：`verify`（含覆盖率）+ `test:e2e`（含 axe / 视觉快照）；`--bench` 一并跑基准；合入 main / 发版前必跑；结束无论成败写 `.metrics/gate.json`（head / ok / 失败步骤 / 失败用例 / bench，本地不入库），`close-card` 对 M/L 卡做软校验（`GATE_WARN` 不拦截）。CI 只跑 Linux 跨平台稳定子集（`test:e2e:ci`），全量 E2E 以本机 macOS 为准。本机若受沙箱批量删除限制（`safe-delete`），改用 `pnpm test:e2e --trace=off` 或分 spec 跑 | 约 3–6 分钟 |
 
 ## 质量门拆开跑
@@ -36,7 +39,7 @@
 | `pnpm test:e2e:ci` | CI 用的 Linux 跨平台稳定子集（critical-path / a11y / cross-browser / capture-window / sync-simplify / settings-network / first-run-hint / desktop-update / shortcuts / home-menu / experience）；全量仍在本地 |
 | `pnpm test:bench` | 2 万张搜索与 1 万张滚动基准（`NOTE_BENCH=1`） |
 | `pnpm test:e2e:browsers` | 跨浏览器用例（Chromium / WebKit / Firefox） |
-| `pnpm screenshot [场景…]` | headless Chromium 截图到 `.screenshots/<run>/`（home/menu/search/settings/stats/weekly/review/random/walk/walk-summary/walk-drift/map/map-detail/tag 等，默认全部） |
+| `pnpm screenshot [场景…]` | headless Chromium 截图到 `.screenshots/<run>/`（home/menu/search/settings/stats/weekly/review/random/walk/walk-summary/walk-drift/map/map-detail/tag 等，默认全部）；`--changed` 按 git diff 自动选相关场景（规则见 `task-execution-flow.md` §4） |
 | `pnpm ui:audit [路由…] [--list]` | UI 体验机检（桌面 1440×900 + 移动 390×844）：axe serious/critical、横向溢出为错误（非零退出）；命中区 < 44px、reduced-motion 动画为提示；自启 Vite 独立端口 5393，不进 `verify` |
 
 ## 开发与构建

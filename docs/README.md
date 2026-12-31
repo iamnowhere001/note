@@ -48,7 +48,7 @@
 
 - 权威顺序：`v3.0` 主规格（产品边界与架构原则）与 ADR（已拍板的范围与实现决策）同级互证 > 本索引；两者必须同步更新，只写 ADR 不回写规格视为文档缺陷。文档与代码不一致时以代码+测试为准并回写规格/ADR（只有涉及不可逆决策时才停下来问人）。
 - 测试是行为规格：先找 `*.test.ts` 的中文用例名，再读实现。
-- 完成标准按任务档位（见 [`architecture/task-execution-flow.md`](architecture/task-execution-flow.md)）：S 快线跑相关测试 + `pnpm check`；M / L 还需 `pnpm verify`（L / UI 加 `pnpm verify:full`）并跑一次 `pnpm close-card <卡ID>`（任务卡尾注、索引状态、CHANGELOG 顶部 Unreleased 一次写完）。
+- 完成标准按任务档位与改动类型（见 [`architecture/task-execution-flow.md`](architecture/task-execution-flow.md) §1–§4）：先按改动类型跑最小验证集（文档 → `verify:docs-facts`；文案 → `verify:ux`；样式微调 → 相关场景截图 U1；版式 / 协调性 → 截图 + `ui:audit` U2；逻辑 → 红绿 + `check` + `test:e2e:affected`）；S 快线不跑 `pnpm verify`，M 跑 `pnpm verify`（T2–T4 未碰共享层可裁剪并记录），L 加 `pnpm verify:full`；M / L 跑一次 `pnpm close-card <卡ID>`（任务卡尾注、索引状态、CHANGELOG 顶部 Unreleased 一次写完）。
 - `CHANGELOG.md` 只读/只改顶部 `## [Unreleased]` 段，不整读。
 - 目录职责见根 `AGENTS.md`、`docs/architecture/overview.md` 与各包/应用 `AGENTS.md`（≤ 60 行，就近加载）。
 - 文档守卫：`pnpm verify:guards` 会检查文档相对链接是否有效、活文档是否都能从本索引到达（孤儿文档禁止）、`spec-index.md` 的行号是否仍指向对应章节标题。
