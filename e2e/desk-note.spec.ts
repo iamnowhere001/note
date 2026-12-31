@@ -72,7 +72,9 @@ test.describe('首页桌边旧笺（M173-05）', () => {
 
     const desk = page.locator('.desk-note');
     await expect(desk).toBeVisible();
-    await expect(desk.locator('.desk-note-age')).toHaveText('1 年前');
+    // 去年同月同日：周年时刻（中午）之前还差几小时满一年，天数向下取整是 364 天 → 「12 个月前」
+    const fullYear = now - lastYearToday() >= 365 * DAY;
+    await expect(desk.locator('.desk-note-age')).toHaveText(fullYear ? '1 年前' : '12 个月前');
     await expect(desk.locator('.desk-note-tag')).toHaveText('#读书');
     await expect(desk.locator('.desk-note-body')).toContainText(BODY.onThisDay);
 
