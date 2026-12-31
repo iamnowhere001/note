@@ -13,6 +13,7 @@ wrangler.selfhost.toml
 # Agent 会话记忆（私域，不入库；已入库历史见 git rm --cached 的提交）
 .workbuddy-ai/
 .workbuddy/
+.quiet
 
 # Rust / Tauri 构建产物
 target/
