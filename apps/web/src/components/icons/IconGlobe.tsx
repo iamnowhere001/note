@@ -1,10 +1,5 @@
-import { base } from './Icon.tsx';
-
-/** 地球图标（设置 · 网络与隐私）：与 Icon.tsx 同规格的 1.75px 线性图标，单独成文件以守住 600 行红线 */
-interface IconProps {
-  size?: number;
-  className?: string;
-}
+/** 地球图标（设置 · 网络与隐私）：24 网格 / 1.75 描边 / currentColor，统一走图标基座。 */
+import { base, type IconProps } from './base.ts';
 
 export function IconGlobe({ size = 16, className }: IconProps) {
   return (

@@ -95,7 +95,7 @@ export function SyncDevicesPanel({ label, devices, loading, error, onRefresh, on
               title={
                 <span className={`settings-device${d.revoked_at ? ' is-revoked' : ''}`}>
                   <span className="settings-device-badge" aria-hidden="true">
-                    <IconMonitor size={15} />
+                    <IconMonitor size={16} />
                   </span>
                   <span className="settings-device-name">{d.name}</span>
                   <span className="settings-device-platform">· {devicePlatformLabel(d.platform)}</span>

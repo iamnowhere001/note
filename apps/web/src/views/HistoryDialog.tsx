@@ -40,7 +40,7 @@ export function HistoryDialog({ note, entries, loading, onRestore, onClose }: Pr
             <section key={entry.id} aria-label={historySavedAtLabel(entry.savedAt)} className="history-card">
               <div className="history-card-head">
                 <span className="history-card-time">
-                  <IconHistory size={13} />
+                  <IconHistory size={14} />
                   {historySavedAtLabel(entry.savedAt)}
                 </span>
                 <button

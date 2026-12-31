@@ -40,7 +40,7 @@ export function PolishMenuButton({ onPick }: { onPick: (action: PolishAction) =>
       >
         <IconSparkles size={12} className="docs-sel-ai-glyph" />
         {DOC_POLISH_COPY.trigger}
-        <IconChevron size={10} className="docs-sel-color-caret" />
+        <IconChevron size={12} className="docs-sel-color-caret" />
       </button>
       {open &&
         pos &&

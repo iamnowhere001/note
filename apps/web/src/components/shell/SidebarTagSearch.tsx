@@ -16,7 +16,7 @@ export function SidebarTagSearch({ inputRef, query, matchCount, onChange, onKeyD
   return (
     <>
       <div className="tag-search">
-        <IconSearch size={13} className="tag-search-icon" />
+        <IconSearch size={14} className="tag-search-icon" />
         <input
           ref={inputRef}
           value={query}
@@ -37,7 +37,7 @@ export function SidebarTagSearch({ inputRef, query, matchCount, onChange, onKeyD
               inputRef.current?.focus();
             }}
           >
-            <IconClose size={11} />
+            <IconClose size={12} />
           </button>
         )}
       </div>

@@ -38,7 +38,7 @@ export function CapsulesView({ notes, onDelete, onBack }: Props) {
               <li key={n.id} className="memo-item">
                 <div className="flex items-center justify-between gap-3">
                   <span className="inline-flex items-center gap-2 text-[13.5px] text-[var(--ink)]">
-                    <IconLock size={15} />
+                    <IconLock size={16} />
                     {COPY.trashCapsuleLocked}
                   </span>
                   <button
@@ -48,7 +48,7 @@ export function CapsulesView({ notes, onDelete, onBack }: Props) {
                     title={COPY.deleteNote}
                     onClick={() => onDelete(n.id)}
                   >
-                    <IconTrash size={15} />
+                    <IconTrash size={16} />
                   </button>
                 </div>
                 <p className="mt-1.5 text-[12px] text-[var(--ink-muted)]">

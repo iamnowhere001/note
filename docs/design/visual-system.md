@@ -127,7 +127,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `.search-trigger` | 顶栏搜索触发器：200×36 胶囊描边 + 放大镜 + 「搜索卡片」+ ⌘K 键帽；桌面端可见，移动端用图标按钮 |
 | `.field` | 输入框：40px 高、`--line-strong` 边界、聚焦 3px 琥珀光环；textarea 变体 1.8 行高 |
 | `.composer` | 纸片输入台：纸面渐变 + 18px 圆角 + `--shadow-sm` + 顶部受光边 + 左上 40×2px 金签（`::before`，呼应置顶卡片书签条）；`:focus-within` 时 42% 琥珀描边 + 4px 柔光环（`--accent-ring-soft`）+ `--shadow-md`，并去掉 textarea 默认方框；空态占位用衬线邀请句；正文与卡片 / 编辑态同字，跟随阅读字体偏好（字体族 / 字号 / 行高）；底栏工具按「标签/图片 · 格式/列表 · 提及 · 胶囊」以发丝竖线分组 |
-| `.composer-tool` | 输入台工具按钮（如「# 标签」）：36px 高（图标按钮 36px 宽）、图标 17px、组内间距 4px，点击在光标处插入 `#`，悬停水洗，`aria-pressed` 带内描边 |
+| `.composer-tool` | 输入台工具按钮（如「# 标签」）：36px 高（图标按钮 36px 宽）、图标 18px、组内间距 4px，点击在光标处插入 `#`，悬停水洗，`aria-pressed` 带内描边 |
 | `.composer-submit` | 输入台与编辑态共用的主题色主行动键：`.composer-submit-pill` 为「图标 + 记下」长条胶囊（40px 高，`--accent` 底 + `--bg` 字），`.composer-submit-icon` 为 36px 方形图标键（编辑态保存）；空态 / 不可保存时退为 `--panel` 74% 安静纸片；触屏 ≥44px |
 | `.nav-item` / `.tag-item` | 侧栏导航：默认仅图标+灰字；激活 = 白色药丸 + 微阴影 + 图标变金；悬停 = 7.5% 琥珀水洗 |
 | `.memo-list` / `.memo-item` | 独立纸卡流（参考 flomo）：`gap: 14px`；每张卡片纸面渐变（白 → 5% 面板）+ 14px 圆角 + 发丝描边 + `--shadow-sm` + 顶部受光边，内边距 17/22/18，悬停上浮 1px 升 `--shadow-hover`；置顶卡左侧 3px 金色书签条；移动端 14px 圆角、内边距 15/16 |
@@ -145,7 +145,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `.empty-state` | 空态：居中衬线文案，上方一枚 62% 金点 + 两侧 17px 短线作为落款；首页空态追加 `.empty-state-hint` 一句引导 |
 | `.day-head` / `.day-cal` / `.section-head` / `.eyebrow` | 吸顶日签头（M26-01：日历撕页 `.day-cal-month/.day-cal-day` + `.day-head-title/.day-head-sub` + `sr-only` 完整日期标签；无 `folio` 时回退 `.day-head-plain`）/ 区块标题 / 眉题 |
 | `.side-rule` | 侧栏品牌行下渐变发丝线 |
-| `Icon.tsx` | 11 个 1.75px 描边线性图标（列表/书/随机/统计/回收/设置/搜索/菜单/置顶/关闭/星标 `IconSpark`），`currentColor`，零依赖 |
+| `Icon.tsx` / `IconDocs.tsx` / `IconGlobe.tsx` / `IconRich.tsx` / `EditorIcons.tsx` | 全站线性图标：24 网格、1.75 描边、`currentColor`、零依赖；编辑器与主库共用同一套图标。规则、光学例外与尺寸阶梯见 [`icon-system.md`](icon-system.md) |
 
 ### 5.1 卡片流与标签页输入台（M1-08）
 

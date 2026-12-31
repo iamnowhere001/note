@@ -91,7 +91,7 @@ function ConflictCard({ pair, onResolve, onLocate }: CardProps) {
       <div className="conflict-card-head">
         <div className="flex flex-wrap items-center gap-2">
           <span className="chip">
-            <IconCopy size={11} />
+            <IconCopy size={12} />
             {COPY.conflictChip}
           </span>
           <span className="tabular text-[11.5px] tracking-[0.03em] text-[var(--ink-muted)]">

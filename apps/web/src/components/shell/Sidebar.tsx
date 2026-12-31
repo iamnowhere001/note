@@ -271,7 +271,7 @@ export function Sidebar({
                   <IconList className="nav-icon" />
                   <span className="min-w-0 flex-1 truncate text-left">{COPY.navAll}</span>
                   <IconChevron
-                    size={13}
+                    size={12}
                     className={`nav-icon transition-transform duration-200 ${catOpen ? 'rotate-90' : ''}`}
                   />
                 </button>
@@ -313,7 +313,7 @@ export function Sidebar({
               aria-current={nav === 'conflicts' ? 'page' : undefined}
               className={`nav-item text-[13px] ${nav === 'conflicts' ? 'is-active' : ''}`}
             >
-              <IconCopy className="nav-icon" size={15} />
+              <IconCopy className="nav-icon" size={16} />
               {COPY.navConflicts}
               <span className="nav-count tabular" title={conflictGroupLabel(conflictCount)}>
                 {conflictCount}

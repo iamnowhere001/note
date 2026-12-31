@@ -68,7 +68,7 @@ export function HomePageMenu({ sort, onSort, onMultiSelect, onExport, exportDisa
         />
         <MenuItem
           className="tag-menu-item"
-          icon={<IconCheckCircle size={15} className="tag-menu-icon" />}
+          icon={<IconCheckCircle size={16} className="tag-menu-icon" />}
           onClick={() => {
             close(true);
             onMultiSelect();
@@ -78,7 +78,7 @@ export function HomePageMenu({ sort, onSort, onMultiSelect, onExport, exportDisa
         </MenuItem>
         <MenuItem
           className="tag-menu-item"
-          icon={<IconDownload size={15} className="tag-menu-icon" />}
+          icon={<IconDownload size={16} className="tag-menu-icon" />}
           disabled={exportDisabled}
           onClick={() => {
             close(true);

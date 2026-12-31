@@ -1,6 +1,7 @@
 /** 搜索浮层「文档」分组：知识库图标 + 名称、文档标题、去 Markdown 命中片段（ADR-0050）。 */
 import type { LocalDoc, LocalKb } from '@note/sync';
 import { COPY } from '../../design/copy.ts';
+import { PresetIcon } from '../ui/PresetIcon.tsx';
 import { Highlighted } from './SearchHighlighted.tsx';
 
 export interface DocSearchHitView {
@@ -31,7 +32,7 @@ export function SearchDocsGroup({ hits, terms, onOpen }: Props) {
                 className="result-item"
               >
                 <span className="block text-[11.5px] leading-5 text-[var(--ink-muted)]">
-                  {kb.icon ?? '📄'} {kb.title}
+                  <PresetIcon icon={kb.icon ?? '📄'} size={16} /> {kb.title}
                 </span>
                 <span className="block font-medium text-[var(--ink)]">{doc.title}</span>
                 {snippet.length > 0 && (

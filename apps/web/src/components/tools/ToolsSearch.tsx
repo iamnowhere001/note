@@ -127,7 +127,7 @@ export function ToolsSearchResults({ hits, read, onOpenTool, onClear }: ResultsP
                     )}
                   </span>
                 </span>
-                <IconChevron size={13} className="tools-search-arrow" />
+                <IconChevron size={12} className="tools-search-arrow" />
               </a>
             </li>
           );

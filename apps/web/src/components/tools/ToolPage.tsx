@@ -12,7 +12,7 @@ import type { LoadedToolDoc } from '../../domain/tools/load.ts';
 import { toolNeighbors, toolTag } from '../../domain/tools/tools.ts';
 import type { ToolsCatalog } from '../../domain/tools/types.ts';
 import type { NoteView } from '../../domain/notes/view.ts';
-import { IconArrowLeft, IconCheck } from '../icons/Icon.tsx';
+import { IconArrowLeft, IconArrowRight, IconCheck } from '../icons/Icon.tsx';
 import { BackTop } from '../shell/BackTop.tsx';
 import { ToolBridge } from './ToolBridge.tsx';
 
@@ -111,7 +111,7 @@ export function ToolPage({
         </button>
         {ref ? (
           <button type="button" className={`learn-read-toggle${read ? ' is-read' : ''}`} aria-pressed={read} onClick={onToggleRead}>
-            {read && <IconCheck size={13} />}
+            {read && <IconCheck size={12} />}
             {read ? COPY.learnReadDone : COPY.learnReadToggle}
           </button>
         ) : null}
@@ -164,7 +164,7 @@ export function ToolPage({
             aria-pressed={read}
             onClick={onToggleRead}
           >
-            {read ? <IconCheck size={13} /> : null}
+            {read ? <IconCheck size={12} /> : null}
             {read ? COPY.learnReadDone : COPY.toolsReadEnd}
           </button>
         </div>
@@ -213,7 +213,7 @@ export function ToolPage({
         <footer className="learn-pager">
           {prev ? (
             <button type="button" className="learn-pager-btn" onClick={() => onOpenTool(prev.id)}>
-              <span className="learn-pager-label">← {COPY.toolsPrev}</span>
+              <span className="learn-pager-label"><IconArrowLeft size={14} />{COPY.toolsPrev}</span>
               <span className="learn-pager-title">{prev.lead}</span>
             </button>
           ) : (
@@ -228,7 +228,7 @@ export function ToolPage({
                 onOpenTool(next.id);
               }}
             >
-              <span className="learn-pager-label">{COPY.toolsNext} →</span>
+              <span className="learn-pager-label">{COPY.toolsNext}<IconArrowRight size={14} /></span>
               <span className="learn-pager-title">{next.lead}</span>
             </button>
           ) : (

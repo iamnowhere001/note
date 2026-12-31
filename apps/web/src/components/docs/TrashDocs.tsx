@@ -92,7 +92,7 @@ export function TrashDocs({ store, version, now, onRefresh }: Props) {
           return (
             <li key={row.key} className="trash-docs-row">
               <span className={`trash-docs-kind is-${row.kind}`} aria-hidden="true">
-                {row.kind === 'kb' ? <IconBook size={15} /> : <IconList size={15} />}
+                {row.kind === 'kb' ? <IconBook size={16} /> : <IconList size={16} />}
               </span>
               <div className="trash-docs-main">
                 <span className="trash-docs-title">{row.title}</span>

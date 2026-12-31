@@ -15,7 +15,7 @@ import type { LearnProgress } from '../../domain/learn/progress.ts';
 import { readLessonDraft, saveLessonDraft } from '../../domain/learn/progress.ts';
 import type { NoteView } from '../../domain/notes/view.ts';
 import { formatMonthDayTime } from '../../domain/notes/view.ts';
-import { IconArrowLeft, IconCheck, IconChevron, IconSparkles } from '../icons/Icon.tsx';
+import { IconArrowLeft, IconArrowRight, IconCheck, IconChevron, IconSparkles } from '../icons/Icon.tsx';
 import { LearnFigure } from './LearnFigure.tsx';
 
 interface Props {
@@ -136,7 +136,7 @@ export function LearnLesson({
             aria-pressed={read}
             onClick={onToggleRead}
           >
-            {read && <IconCheck size={13} />}
+            {read && <IconCheck size={12} />}
             {read ? COPY.learnReadDone : COPY.learnReadToggle}
           </button>
         </div>
@@ -185,7 +185,7 @@ export function LearnLesson({
 
       <aside className="learn-toolnote">
         <span className="learn-toolnote-label">
-          <IconSparkles size={13} />
+          <IconSparkles size={12} />
           {COPY.learnToolNote}
         </span>
         <p>{lesson.toolNote}</p>
@@ -310,7 +310,7 @@ export function LearnLesson({
       <footer className="learn-pager">
         {prev ? (
           <button type="button" className="learn-pager-btn" onClick={() => onOpenLesson(prev.id)}>
-            <span className="learn-pager-label">← {COPY.learnPrev}</span>
+            <span className="learn-pager-label"><IconArrowLeft size={14} />{COPY.learnPrev}</span>
             <span className="learn-pager-title">{prev.title}</span>
           </button>
         ) : (
@@ -325,7 +325,7 @@ export function LearnLesson({
               onOpenLesson(next.id);
             }}
           >
-            <span className="learn-pager-label">{COPY.learnNext} →</span>
+            <span className="learn-pager-label">{COPY.learnNext}<IconArrowRight size={14} /></span>
             <span className="learn-pager-title">{next.title}</span>
           </button>
         ) : (

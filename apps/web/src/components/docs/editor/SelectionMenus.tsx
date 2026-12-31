@@ -11,6 +11,7 @@ import {
   type ShortcutChord,
   type ShortcutPlatform,
 } from '../../../domain/shortcuts/catalog.ts';
+import { IconCheck } from '../../icons/Icon.tsx';
 import { BlockTypeGlyph } from './BlockTypeGlyph.tsx';
 import {
   IconAlignCenter,
@@ -99,7 +100,7 @@ export function StyleMenu({ pos, menuRef, onKeyDown, block, onPick }: StyleMenuP
             <span className="docs-sel-menu-label">{opt.label}</span>
             {active ? (
               <span className="docs-sel-menu-check" aria-hidden="true">
-                ✓
+                <IconCheck size={14} />
               </span>
             ) : null}
           </button>
@@ -151,7 +152,7 @@ export function AlignMenu({ pos, menuRef, onKeyDown, align, platform, onPick }: 
               {chordLabel(keys, platform)}
             </span>
             <span className="docs-sel-menu-check" aria-hidden="true">
-              {active ? '✓' : ''}
+              {active ? <IconCheck size={14} /> : null}
             </span>
           </button>
         );

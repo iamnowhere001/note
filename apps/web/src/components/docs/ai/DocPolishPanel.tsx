@@ -222,7 +222,7 @@ export function DocPolishPanel({ view, title, request, onClose }: Props) {
     >
       <div className="doc-polish-head">
         <span className="doc-polish-title">
-          <IconSparkles size={13} className="doc-polish-glyph" />
+          <IconSparkles size={12} className="doc-polish-glyph" />
           {DOC_POLISH_COPY.badge}
           <span className="doc-polish-action">{actionLabel}</span>
         </span>

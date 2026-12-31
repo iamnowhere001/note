@@ -152,7 +152,7 @@ interface ResultProps {
 function CopyButton({ copied, onCopy }: { copied: boolean; onCopy: () => void }) {
   return (
     <button type="button" className="btn btn-text btn-sm" onClick={onCopy}>
-      {copied ? <IconCheck size={13} /> : <IconCopy size={13} />}
+      {copied ? <IconCheck size={12} /> : <IconCopy size={14} />}
       {copied ? LG.playCopied : LG.playCopy}
     </button>
   );
@@ -228,7 +228,7 @@ export function PlaygroundResultSheet({ taskId, run, busy, copied, onRerun, onRe
     body = (
       <div className="llm-play-result">
         <span className="llm-play-badge">
-          <IconSpark size={11} />
+          <IconSpark size={12} />
           {LLM_TASK_DISPLAY['doc.digest'].label}
         </span>
         <ol className="llm-play-points">
@@ -268,7 +268,7 @@ export function PlaygroundResultSheet({ taskId, run, busy, copied, onRerun, onRe
     body = (
       <div className="llm-play-result">
         <span className="llm-play-badge">
-          <IconSpark size={11} />
+          <IconSpark size={12} />
           {badge}
         </span>
         <blockquote className="llm-play-annot">{annotationText}</blockquote>

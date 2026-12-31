@@ -231,7 +231,7 @@ export function AnnotationNote({ input, localLines = [], label, className = '', 
                 else setAboutOpen(true);
               }}
             >
-              <IconSparkles size={10} aria-hidden="true" />
+              <IconSparkles size={12} aria-hidden="true" />
               <span>{COPY.annotBadge}</span>
             </button>
             {!isPair && lens !== 'ask' ? <span className="annot-lens">{ANNOTATION_LENS_LABEL[lens]}</span> : null}

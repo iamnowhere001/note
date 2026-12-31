@@ -50,11 +50,11 @@ function KbHomeInner({ store, kb, docs, actions, onNavigate }: Props) {
     {
       key: 'export',
       label: DOCS_COPY.docsExportKb,
-      icon: <IconDownload size={15} />,
+      icon: <IconDownload size={16} />,
       disabled: empty,
       onSelect: () => setExportOpen(true),
     },
-    { key: 'delete', label: DOCS_COPY.docsDelete, icon: <IconTrash size={15} />, danger: true, onSelect: () => setConfirmOpen(true) },
+    { key: 'delete', label: DOCS_COPY.docsDelete, icon: <IconTrash size={16} />, danger: true, onSelect: () => setConfirmOpen(true) },
   ];
 
   return (
@@ -88,7 +88,7 @@ function KbHomeInner({ store, kb, docs, actions, onNavigate }: Props) {
                 aria-describedby={infoOpen ? 'docs-kb-words-info' : undefined}
                 onClick={() => setInfoOpen((v) => !v)}
               >
-                <IconInfo size={13} />
+                <IconInfo size={14} />
               </button>
               {infoOpen ? (
                 <span role="tooltip" id="docs-kb-words-info" className="docs-kb-info-pop">

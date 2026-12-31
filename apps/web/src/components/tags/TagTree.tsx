@@ -217,7 +217,7 @@ function TagTreeInner({ nodes, activeTag, onSelect, onTagAction, query, matched,
                   </span>
                 </span>
                 <span className="tag-row-meta">
-                  {node.pinned && !hidePin && <IconPin size={11} className="tag-pin" />}
+                  {node.pinned && !hidePin && <IconPin size={12} className="tag-pin" />}
                   <span className="tag-count tabular">{node.totalCount}</span>
                 </span>
               </button>

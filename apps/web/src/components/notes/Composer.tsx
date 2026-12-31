@@ -281,7 +281,7 @@ export function Composer({
               title={COPY.composerCapsuleHint}
               aria-label={COPY.composerCapsule}
             >
-              <IconLock size={19} />
+              <IconLock size={18} />
             </button>
             {capsuleOn && (
               <input

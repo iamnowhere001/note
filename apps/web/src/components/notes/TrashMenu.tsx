@@ -19,7 +19,7 @@ export function TrashMenu({ onRestore, onDeleteForever, onClose }: TrashMenuProp
     <div ref={ref} role="menu" aria-label={COPY.trashMenuLabel} className="memo-menu trash-menu" onKeyDown={onKeyDown}>
       <MenuItem
         className="memo-menu-item"
-        icon={<IconRestore size={15} />}
+        icon={<IconRestore size={16} />}
         onClick={(e) => {
           e.stopPropagation();
           onRestore();
@@ -33,7 +33,7 @@ export function TrashMenu({ onRestore, onDeleteForever, onClose }: TrashMenuProp
           <MenuItem
             className="memo-menu-item"
             danger
-            icon={<IconTrash size={15} />}
+            icon={<IconTrash size={16} />}
             onClick={(e) => {
               e.stopPropagation();
               onDeleteForever();

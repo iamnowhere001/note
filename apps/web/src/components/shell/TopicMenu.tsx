@@ -28,7 +28,7 @@ export function TopicMenu({ topic, onAction }: Props) {
   return (
     <>
       <MenuTrigger buttonRef={triggerRef} open={open} onClick={toggle} className="tag-more" label={label}>
-        <IconMore size={15} />
+        <IconMore size={16} />
       </MenuTrigger>
       <MenuPortal
         open={open}
@@ -41,7 +41,7 @@ export function TopicMenu({ topic, onAction }: Props) {
       >
         <MenuItem
           className="tag-menu-item"
-          icon={<IconEdit size={15} className="tag-menu-icon" />}
+          icon={<IconEdit size={16} className="tag-menu-icon" />}
           onClick={() => run('rename')}
         >
           {COPY.topicRename}
@@ -50,7 +50,7 @@ export function TopicMenu({ topic, onAction }: Props) {
         <MenuItem
           className="tag-menu-item"
           danger
-          icon={<IconTrash size={15} className="tag-menu-icon" />}
+          icon={<IconTrash size={16} className="tag-menu-icon" />}
           onClick={() => run('delete')}
         >
           {COPY.topicDelete}

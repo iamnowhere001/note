@@ -284,7 +284,7 @@ export const BlockHandle = forwardRef<BlockHandleHandle, Props>(function BlockHa
             onPointerCancel={onGripCancel}
           >
             <span className="docs-block-handle-type">
-              <BlockTypeGlyph block={blockKind} size={15} />
+              <BlockTypeGlyph block={blockKind} size={16} />
             </span>
             <span className="docs-block-handle-dots">
               <IconGrip />

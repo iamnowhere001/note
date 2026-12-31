@@ -53,7 +53,7 @@ export function useDocAsk(
   const digestItem = useMemo<DocsMenuItem | null>(
     () =>
       digestReady
-        ? { key: 'digest', label: DOC_DIGEST_COPY.menu, icon: <IconSparkles size={15} />, onSelect: openDigest }
+        ? { key: 'digest', label: DOC_DIGEST_COPY.menu, icon: <IconSparkles size={16} />, onSelect: openDigest }
         : null,
     [digestReady, openDigest],
   );

@@ -154,7 +154,7 @@ function WeeklyNote({ input, onCollapse }: { input: WeeklyAnnotationInput; onCol
         {displayAnnotation && !showPreview ? (
           <div className="annot-meta">
             <span className="annot-sign weekly-annot-sign">
-              <IconSparkles size={10} aria-hidden="true" />
+              <IconSparkles size={12} aria-hidden="true" />
               <span>{COPY.annotBadge}</span>
             </span>
             {displayAnnotation.model ? <span className="annot-model">{displayAnnotation.model}</span> : null}

@@ -94,7 +94,7 @@ export function SettingsChangelog() {
                   {digest.tagline && <span className="changelog-tagline">{digest.tagline}</span>}
                 </span>
                 <span className="changelog-chevron" aria-hidden="true">
-                  <IconChevron size={15} />
+                  <IconChevron size={16} />
                 </span>
               </button>
               {expanded && (

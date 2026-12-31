@@ -174,7 +174,7 @@ function MemoCardInner({
               )}
               {note.pinned && !trashMode && (
                 <span className="chip">
-                  <IconPin size={11} />
+                  <IconPin size={12} />
                   {COPY.pinnedBadge}
                 </span>
               )}
@@ -206,7 +206,7 @@ function MemoCardInner({
                   aria-haspopup={onOpenRelated ? undefined : 'dialog'}
                   onClick={handleRelated}
                 >
-                  <IconSpark size={15} />
+                  <IconSpark size={16} />
                 </button>
               )}
               {trashMode ? (
@@ -235,7 +235,7 @@ function MemoCardInner({
                       aria-expanded={menuOpen}
                       onClick={() => setMenuOpen((v) => !v)}
                     >
-                      <IconMore size={17} />
+                      <IconMore size={16} />
                     </button>
                     {menuOpen && (
                       <TrashMenu
@@ -274,7 +274,7 @@ function MemoCardInner({
                       setMenuOpen((v) => !v);
                     }}
                   >
-                    <IconMore size={17} />
+                    <IconMore size={16} />
                   </button>
                   {menuOpen && (
                     <MemoMenu

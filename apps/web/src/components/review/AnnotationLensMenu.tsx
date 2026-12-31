@@ -51,7 +51,7 @@ export function AnnotationLensMenu({ lens, busy, onPick }: AnnotationLensMenuPro
         }}
       >
         {COPY.annotLens}
-        <IconChevron size={10} className="annot-lens-caret" />
+        <IconChevron size={12} className="annot-lens-caret" />
       </button>
       {open && pos
         ? createPortal(

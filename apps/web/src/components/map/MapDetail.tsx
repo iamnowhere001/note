@@ -120,7 +120,7 @@ function ReadingBlock({ reading, canAsk, busy, stopped, error, onAsk, onStop, ne
       <div className="map-reading-head">
         <h2 className="map-section-title">{COPY.mapPanelReadingTitle}</h2>
         <span className={`map-badge${isAi ? ' is-ai' : ''}`} title={isAi ? reading.model : undefined}>
-          <IconSparkles size={11} />
+          <IconSparkles size={12} />
           {isAi ? COPY.mapBadgeAi : COPY.mapBadgeLocal}
         </span>
       </div>

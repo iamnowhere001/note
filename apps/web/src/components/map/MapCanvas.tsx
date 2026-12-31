@@ -401,7 +401,7 @@ export function MapCanvas({ regions, edges, names, selectedId, onSelect, onClear
           title={COPY.mapZoomReset}
           disabled={!canReset}
         >
-          <IconFit size={15} />
+          <IconFit size={16} />
         </button>
       </div>
     </div>

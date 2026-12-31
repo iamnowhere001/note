@@ -617,9 +617,11 @@
 }
 
 .docs-sel-menu-check {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
   color: var(--accent);
-  font-size: var(--text-caption);
 }
 
 .docs-sel-sep {

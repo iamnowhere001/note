@@ -33,7 +33,7 @@ export function WalkSummary({ trail, poolById, summary, onResume, onAgain, onBac
   return (
     <section className="panel walk-summary" aria-labelledby="walk-summary-title">
       <span className="walk-summary-mark" aria-hidden="true">
-        <IconCompass size={22} />
+        <IconCompass size={24} />
       </span>
       <p className="eyebrow walk-summary-kicker">{COPY.walkSummaryKicker}</p>
       <h2 id="walk-summary-title" className="walk-summary-title">

@@ -292,12 +292,12 @@ export function RelatedDialog({ noteId, notes, now, actions, paused = false, onC
             <div className="related-pane-head-main">
               {stackDepth > 0 && (
                 <button type="button" className="related-back" onClick={goBack} title={COPY.relatedBackHint}>
-                  <IconArrowLeft size={13} />
+                  <IconArrowLeft size={14} />
                   {COPY.relatedBack}
                 </button>
               )}
               <h3 ref={currentTitleRef} tabIndex={-1} className="related-pane-title">
-                <IconSpark size={13} />
+                <IconSpark size={12} />
                 {COPY.relatedPaneCurrent}
               </h3>
             </div>
@@ -308,7 +308,7 @@ export function RelatedDialog({ noteId, notes, now, actions, paused = false, onC
               title={COPY.relatedLocate}
             >
               {COPY.relatedLocate}
-              <IconArrowRight size={13} />
+              <IconArrowRight size={14} />
             </button>
           </header>
           <div ref={leftScrollRef} className="related-pane-scroll">
@@ -341,7 +341,7 @@ export function RelatedDialog({ noteId, notes, now, actions, paused = false, onC
           <header className="related-pane-head">
             <div className="related-pane-head-main">
               <h3 className="related-pane-title">
-                <IconSpark size={13} />
+                <IconSpark size={12} />
                 {COPY.relatedPaneRelated}
                 {related.length > 0 && <span className="related-count tabular">{relatedCount}</span>}
               </h3>

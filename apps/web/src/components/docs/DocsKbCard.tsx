@@ -67,11 +67,11 @@ export function DocsKbCard({
   onDrop,
 }: Props) {
   const items: DocsMenuItem[] = [
-    { key: 'pin', label: kb.pinned ? DOCS_COPY.docsUnpin : DOCS_COPY.docsPin, icon: <IconPin size={15} />, onSelect: onTogglePin },
-    { key: 'edit', label: DOCS_COPY.docsEditInfo, icon: <IconEdit size={15} />, onSelect: onEdit },
+    { key: 'pin', label: kb.pinned ? DOCS_COPY.docsUnpin : DOCS_COPY.docsPin, icon: <IconPin size={16} />, onSelect: onTogglePin },
+    { key: 'edit', label: DOCS_COPY.docsEditInfo, icon: <IconEdit size={16} />, onSelect: onEdit },
     { key: 'up', label: DOCS_COPY.docsMoveUp, disabled: !canMoveUp, onSelect: () => onMove(-1) },
     { key: 'down', label: DOCS_COPY.docsMoveDown, disabled: !canMoveDown, onSelect: () => onMove(1) },
-    { key: 'delete', label: DOCS_COPY.docsDelete, icon: <IconTrash size={15} />, danger: true, onSelect: onAskDelete },
+    { key: 'delete', label: DOCS_COPY.docsDelete, icon: <IconTrash size={16} />, danger: true, onSelect: onAskDelete },
   ];
   const latestTitle = summary.docCount > 0 ? summary.latestTitle?.trim() || DOCS_COPY.docsUnnamed : null;
   const updatedLabel = summary.updatedAt === null ? null : kbFreshnessLabel(docFreshness(summary.updatedAt, Date.now()));

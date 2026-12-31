@@ -203,7 +203,7 @@ export function DocQaPanel({ title, content }: Props) {
             <div className="doc-qa-answer">
               <div className="doc-ask-meta">
                 <span className="doc-ask-badge">
-                  <IconSparkles size={11} />
+                  <IconSparkles size={12} />
                   {DOC_AI_COPY.docAskBadge}
                 </span>
                 <span className="doc-ask-model">{result.model ?? DOC_AI_COPY.docAskModelUnknown}</span>

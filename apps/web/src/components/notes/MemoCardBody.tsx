@@ -85,7 +85,7 @@ export function MemoCardBody({
       )}
       {aiReason && (
         <p className="memo-ai-reason">
-          <IconSpark size={11} />
+          <IconSpark size={12} />
           {aiReason}
         </p>
       )}

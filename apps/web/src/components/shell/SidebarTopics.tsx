@@ -33,7 +33,7 @@ export function SidebarTopics({ topics, activeTopicId, onGo, onTopicAction }: Pr
                       <span className="tag-item-label">
                         <span className="tag-lead">
                           <span className="topic-glyph" aria-hidden="true">
-                            <IconBook size={13} />
+                            <IconBook size={12} />
                           </span>
                         </span>
                         <span className="tag-name">{t.name}</span>

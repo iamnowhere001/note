@@ -218,23 +218,23 @@ function DocsTreeInner({ kbId, docs, currentDocId, visibleIds, treeState, action
         // 菜单项仅在「…」真正展开时构建，行渲染不再为每个节点预建图标与闭包
         const items = (): DocsMenuItem[] => [
           { key: 'child', label: DOCS_COPY.docsNewChildDoc, icon: <IconPlus size={14} />, onSelect: () => createChild(doc) },
-          { key: 'rename', label: DOCS_COPY.docsRename, icon: <IconEdit size={15} />, onSelect: () => startRename(doc) },
+          { key: 'rename', label: DOCS_COPY.docsRename, icon: <IconEdit size={16} />, onSelect: () => startRename(doc) },
           {
             key: 'pin',
             label: doc.pinned ? DOCS_COPY.docsUnpin : DOCS_COPY.docsPin,
-            icon: <IconPin size={15} />,
+            icon: <IconPin size={16} />,
             onSelect: () => actions.pinDoc(doc.id, !doc.pinned),
           },
-          { key: 'move', label: DOCS_COPY.docsTreeMove, icon: <IconMove size={15} />, onSelect: () => onOpenMove(doc) },
+          { key: 'move', label: DOCS_COPY.docsTreeMove, icon: <IconMove size={16} />, onSelect: () => onOpenMove(doc) },
           {
             key: 'copy',
             label: DOCS_COPY.docsTreeCopyLink,
-            icon: <IconLink size={15} />,
+            icon: <IconLink size={16} />,
             onSelect: () => void actions.copyDocLink(kbId, doc.id),
           },
           { key: 'up', label: DOCS_COPY.docsMoveUp, disabled: idx === 0 || bounds?.first === doc.id, onSelect: () => moveBySibling(doc, -1) },
           { key: 'down', label: DOCS_COPY.docsMoveDown, disabled: bounds?.last === doc.id, onSelect: () => moveBySibling(doc, 1) },
-          { key: 'delete', label: DOCS_COPY.docsDelete, icon: <IconTrash size={15} />, danger: true, onSelect: () => setConfirmingId(doc.id) },
+          { key: 'delete', label: DOCS_COPY.docsDelete, icon: <IconTrash size={16} />, danger: true, onSelect: () => setConfirmingId(doc.id) },
         ];
         const pointerTarget = pointerDrag.target?.id === doc.id ? pointerDrag.target.position : null;
         const target = dropTarget?.id === doc.id ? dropTarget.position : pointerTarget;
@@ -331,7 +331,7 @@ function DocsTreeInner({ kbId, docs, currentDocId, visibleIds, treeState, action
                 items={items}
                 label={DOCS_COPY.docsNodeMenuLabel(doc.title || DOCS_COPY.docsUnnamed)}
                 menuLabel={DOCS_COPY.docsNodeMenuLabel(doc.title || DOCS_COPY.docsUnnamed)}
-                trigger={<IconMore size={15} />}
+                trigger={<IconMore size={16} />}
                 triggerClassName="docs-icon-btn docs-tree-more"
                 className="docs-tree-menu-wrap"
               />

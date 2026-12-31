@@ -60,7 +60,7 @@ export function MapRegionPanel({
   return (
     <div className="map-panel-body map-detail" aria-label={COPY.mapDetailLabel}>
       <button type="button" className="map-back" onClick={onBack}>
-        <IconChevron size={11} className="map-back-icon" />
+        <IconChevron size={12} className="map-back-icon" />
         {COPY.mapBackOverview}
       </button>
 

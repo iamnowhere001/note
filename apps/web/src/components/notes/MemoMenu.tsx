@@ -55,15 +55,15 @@ export function MemoMenu({
 
   return (
     <div ref={ref} role="menu" aria-label={COPY.cardMenu} className="memo-menu pop-in" onKeyDown={onKeyDown}>
-      <MenuItem className="memo-menu-item" icon={<IconPin size={15} />} onClick={onPin}>
+      <MenuItem className="memo-menu-item" icon={<IconPin size={16} />} onClick={onPin}>
         {note.pinned ? COPY.unpin : COPY.pin}
       </MenuItem>
-      <MenuItem className="memo-menu-item" icon={<IconEdit size={15} />} onClick={onEdit}>
+      <MenuItem className="memo-menu-item" icon={<IconEdit size={16} />} onClick={onEdit}>
         {COPY.edit}
       </MenuItem>
       <MenuItem
         className="memo-menu-item"
-        icon={<IconHistory size={15} />}
+        icon={<IconHistory size={16} />}
         onClick={() => {
           onClose();
           openHistoryDialog(note.id);
@@ -71,16 +71,16 @@ export function MemoMenu({
       >
         {COPY.historyTitle}
       </MenuItem>
-      <MenuItem className="memo-menu-item" icon={<IconCopy size={15} />} onClick={onCopyContent}>
+      <MenuItem className="memo-menu-item" icon={<IconCopy size={16} />} onClick={onCopyContent}>
         {copied === 'content' ? COPY.copied : COPY.copyContent}
       </MenuItem>
       {canCopyLink && (
-        <MenuItem className="memo-menu-item" icon={<IconLink size={15} />} onClick={onCopyLink}>
+        <MenuItem className="memo-menu-item" icon={<IconLink size={16} />} onClick={onCopyLink}>
           {copied === 'link' ? COPY.copied : COPY.copyLink}
         </MenuItem>
       )}
       {onSuggestTags && (
-        <MenuItem className="memo-menu-item" icon={<IconTag size={15} />} onClick={onSuggestTags}>
+        <MenuItem className="memo-menu-item" icon={<IconTag size={16} />} onClick={onSuggestTags}>
           {TAG_SUGGEST_COPY.menu}
         </MenuItem>
       )}
@@ -90,7 +90,7 @@ export function MemoMenu({
         </Suspense>
       )}
       <MenuSeparator className="memo-menu-sep" />
-      <MenuItem className="memo-menu-item" danger icon={<IconTrash size={15} />} onClick={onDelete}>
+      <MenuItem className="memo-menu-item" danger icon={<IconTrash size={16} />} onClick={onDelete}>
         {COPY.deleteNote}
       </MenuItem>
       <div className="memo-menu-meta">

@@ -1,7 +1,6 @@
 /** 块首胶囊几何（M88-03 / M93-01）：顶层块矩形、胶囊定位与六点柄图标。 */
 import type { EditorView } from '@milkdown/kit/prose/view';
 import type { BlockRect } from '../../../domain/docs/blockAnchor.ts';
-import { SvgIcon } from '../../ui/SvgIcon.tsx';
 
 export interface Active {
   index: number;
@@ -15,18 +14,8 @@ export interface Active {
 const HANDLE_W = 54;
 const NARROW_W = 34;
 
-export function IconGrip() {
-  return (
-    <SvgIcon width={14} height={14} fill="currentColor" stroke="none">
-      <circle cx="9" cy="6" r="1.5" />
-      <circle cx="15" cy="6" r="1.5" />
-      <circle cx="9" cy="12" r="1.5" />
-      <circle cx="15" cy="12" r="1.5" />
-      <circle cx="9" cy="18" r="1.5" />
-      <circle cx="15" cy="18" r="1.5" />
-    </SvgIcon>
-  );
-}
+/** 六点柄与标签排序共用同一枚图标（M178-01） */
+export { IconGrip } from '../../icons/Icon.tsx';
 
 export function blockRects(view: EditorView): Array<BlockRect & { left: number; right: number }> {
   const out: Array<BlockRect & { left: number; right: number }> = [];

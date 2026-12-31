@@ -1,5 +1,6 @@
 /** 块类型图标（M93-01）：文本类用 T / H1–H5 字形，列表 / 代码块 / 引用用与工具条一致的线性图标；纯装饰，可访问名称由外层按钮提供。 */
-import type { ReactElement } from 'react';
+import type { ComponentType } from 'react';
+import type { IconProps } from '../../icons/base.ts';
 import type { TopBlockKind } from '../../../domain/docs/blockKind.ts';
 import { IconBulletList, IconCodeBlock, IconOrderedList, IconQuote, IconTaskList } from './EditorIcons.tsx';
 
@@ -13,7 +14,7 @@ const TEXT_GLYPH: Partial<Record<TopBlockKind, string>> = {
   other: 'T',
 };
 
-const ICONS: Partial<Record<TopBlockKind, () => ReactElement>> = {
+const ICONS: Partial<Record<TopBlockKind, ComponentType<IconProps>>> = {
   bullet: IconBulletList,
   ordered: IconOrderedList,
   task: IconTaskList,
@@ -39,7 +40,7 @@ export function BlockTypeGlyph({ block, size = 16 }: Props) {
   const Icon = ICONS[block] ?? IconBulletList;
   return (
     <span className="docs-type-glyph docs-type-glyph-icon" style={{ width: size, height: size }} aria-hidden="true">
-      <Icon />
+      <Icon size={size} />
     </span>
   );
 }

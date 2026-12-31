@@ -4,7 +4,7 @@ import type { LocalDoc } from '@note/sync';
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { docsDocHash } from '../../app/router.ts';
 import { formatDocTime } from '../../domain/docs/markdown.ts';
-import { IconChevron } from '../icons/Icon.tsx';
+import { IconChevron, IconPin } from '../icons/Icon.tsx';
 
 export interface KbDirRow {
   doc: LocalDoc;
@@ -58,7 +58,7 @@ export function KbDirList({ kbId, rows, collapsed, onToggle, onNavigate }: Props
               }}
             >
               <span className="docs-kb-toc-name">
-                {doc.pinned ? <span aria-hidden="true">📌 </span> : null}
+                {doc.pinned ? <span className="docs-kb-toc-pin" aria-hidden="true"><IconPin size={12} /></span> : null}
                 {title}
               </span>
               <span className="docs-kb-toc-dots" aria-hidden="true" />

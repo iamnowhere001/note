@@ -8,7 +8,7 @@ export function WeeklyPagePlayResult({ value }: { value: WeeklyPageLine }) {
   return (
     <div className="llm-play-result">
       <span className="llm-play-badge">
-        <IconSpark size={11} />
+        <IconSpark size={12} />
         {LLM_TASK_DISPLAY['weekly.page'].label}
       </span>
       <div className="llm-play-weekkeys" aria-label={LG.playWeekKeysLabel}>

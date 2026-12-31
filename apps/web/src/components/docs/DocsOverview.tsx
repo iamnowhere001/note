@@ -143,7 +143,7 @@ export function DocsOverview({ store, snap, actions, onNavigate }: Props) {
           }}
         >
           <span className="docs-continue-icon" aria-hidden="true">
-            <IconBook size={17} />
+            <IconBook size={18} />
           </span>
           <span className="docs-continue-body">
             <span className="docs-continue-label">{DOCS_COPY.docsKbContinueReadingLabel}</span>
@@ -159,7 +159,7 @@ export function DocsOverview({ store, snap, actions, onNavigate }: Props) {
       {empty ? (
         <div className="docs-empty">
           <span className="docs-empty-mark" aria-hidden="true">
-            <IconBook size={22} />
+            <IconBook size={24} />
           </span>
           <div className="docs-empty-title">{DOCS_COPY.docsKbEmptyTitle}</div>
           <p>{DOCS_COPY.docsKbEmptyBody}</p>
@@ -221,7 +221,7 @@ export function DocsOverview({ store, snap, actions, onNavigate }: Props) {
                   aria-pressed={viewMode === 'grid'}
                   onClick={() => switchMode('grid')}
                 >
-                  <IconGridView size={15} />
+                  <IconGridView size={16} />
                 </button>
                 <button
                   type="button"
@@ -231,7 +231,7 @@ export function DocsOverview({ store, snap, actions, onNavigate }: Props) {
                   aria-pressed={viewMode === 'list'}
                   onClick={() => switchMode('list')}
                 >
-                  <IconListView size={15} />
+                  <IconListView size={16} />
                 </button>
               </div>
             </div>

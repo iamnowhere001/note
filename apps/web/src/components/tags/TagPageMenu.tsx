@@ -90,14 +90,14 @@ export function TagPageMenu({ node, prefs, onAction, onSort, onMultiSelect, onEx
       >
         <MenuItem
           className="tag-menu-item"
-          icon={<IconPin size={15} className="tag-menu-icon" />}
+          icon={<IconPin size={16} className="tag-menu-icon" />}
           onClick={() => runAction('pin')}
         >
           {node.pinned ? COPY.tagUnpin : COPY.tagPin}
         </MenuItem>
         <MenuItem
           className="tag-menu-item"
-          icon={<IconEdit size={15} className="tag-menu-icon" />}
+          icon={<IconEdit size={16} className="tag-menu-icon" />}
           onClick={() => runAction('edit')}
         >
           {COPY.tagPageEdit}
@@ -110,7 +110,7 @@ export function TagPageMenu({ node, prefs, onAction, onSort, onMultiSelect, onEx
         />
         <MenuItem
           className="tag-menu-item"
-          icon={<IconCheckCircle size={15} className="tag-menu-icon" />}
+          icon={<IconCheckCircle size={16} className="tag-menu-icon" />}
           onClick={() => {
             close(true);
             onMultiSelect();
@@ -120,7 +120,7 @@ export function TagPageMenu({ node, prefs, onAction, onSort, onMultiSelect, onEx
         </MenuItem>
         <MenuItem
           className="tag-menu-item"
-          icon={<IconDownload size={15} className="tag-menu-icon" />}
+          icon={<IconDownload size={16} className="tag-menu-icon" />}
           disabled={exportDisabled}
           onClick={() => {
             close(true);
@@ -134,7 +134,7 @@ export function TagPageMenu({ node, prefs, onAction, onSort, onMultiSelect, onEx
           id="delete"
           expanded={sub === 'delete'}
           danger
-          icon={<IconTrash size={15} className="tag-menu-icon" />}
+          icon={<IconTrash size={16} className="tag-menu-icon" />}
           onActivate={(el) => {
             if (compact) toggleSub('delete', el);
             else openSub('delete', el);

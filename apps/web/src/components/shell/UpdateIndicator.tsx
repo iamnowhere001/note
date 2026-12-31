@@ -175,13 +175,13 @@ export function UpdateIndicator() {
   const showPanel = open && pos !== null;
   const toneStyle = failed ? badgeErrorStyle : ready ? badgeReadyStyle : badgeSoftStyle;
   const glyph = downloading ? (
-    <IconArrowUp size={11} />
+    <IconArrowUp size={12} />
   ) : installing ? (
-    <IconSync size={13} className="animate-spin motion-reduce:animate-none" />
+    <IconSync size={12} className="animate-spin motion-reduce:animate-none" />
   ) : done ? (
-    <IconCheck size={13} />
+    <IconCheck size={12} />
   ) : (
-    <IconArrowUp size={13} />
+    <IconArrowUp size={12} />
   );
 
   const onPanelKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {

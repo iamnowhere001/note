@@ -50,7 +50,7 @@ export function DocToolbar({
         </a>
         {crumbs.map((c, i) => (
           <span key={c.id} className="docs-crumb-seg">
-            <IconChevron size={11} className="docs-crumb-chevron" />
+            <IconChevron size={12} className="docs-crumb-chevron" />
             {ancestors.length > 2 && i === 1 ? (
               <span className="docs-crumb-more" title={ancestors.map((a) => a.title).join(' / ')} aria-hidden="true">
                 …

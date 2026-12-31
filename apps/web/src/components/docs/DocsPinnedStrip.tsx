@@ -19,11 +19,11 @@ interface Props {
 
 export function KbPinnedItem({ kb, canMoveUp, canMoveDown, onOpen, onEdit, onAskDelete, onTogglePin, onMove }: Props) {
   const items: DocsMenuItem[] = [
-    { key: 'pin', label: DOCS_COPY.docsUnpin, icon: <IconPin size={15} />, onSelect: onTogglePin },
-    { key: 'edit', label: DOCS_COPY.docsEditInfo, icon: <IconEdit size={15} />, onSelect: onEdit },
+    { key: 'pin', label: DOCS_COPY.docsUnpin, icon: <IconPin size={16} />, onSelect: onTogglePin },
+    { key: 'edit', label: DOCS_COPY.docsEditInfo, icon: <IconEdit size={16} />, onSelect: onEdit },
     { key: 'up', label: DOCS_COPY.docsMoveUp, disabled: !canMoveUp, onSelect: () => onMove(-1) },
     { key: 'down', label: DOCS_COPY.docsMoveDown, disabled: !canMoveDown, onSelect: () => onMove(1) },
-    { key: 'delete', label: DOCS_COPY.docsDelete, icon: <IconTrash size={15} />, danger: true, onSelect: onAskDelete },
+    { key: 'delete', label: DOCS_COPY.docsDelete, icon: <IconTrash size={16} />, danger: true, onSelect: onAskDelete },
   ];
   return (
     <div className="docs-kb-strip-item">

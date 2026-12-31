@@ -180,7 +180,7 @@ export function SettingsShortcuts({ desktop }: { desktop: boolean }) {
         <div className="sc-filter-row">
           <label className="sc-search">
             <span className="sr-only">{COPY.scFilterLabel}</span>
-            <IconSearch size={15} className="sc-search-icon" />
+            <IconSearch size={16} className="sc-search-icon" />
             <input
               type="search"
               className="field sc-search-input"
@@ -217,7 +217,7 @@ export function SettingsShortcuts({ desktop }: { desktop: boolean }) {
             aria-pressed={listening}
             onClick={toggleProbe}
           >
-            <IconKeyboard size={15} />
+            <IconKeyboard size={16} />
             <span>{listening ? COPY.scTryListening : COPY.scTryStart}</span>
           </button>
         </div>

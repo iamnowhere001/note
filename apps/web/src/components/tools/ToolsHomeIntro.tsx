@@ -42,7 +42,7 @@ export function ToolsHomeHeader({ sections, tools, readCount, onRandom }: Header
             aria-describedby={infoOpen ? 'tools-stats-info' : undefined}
             onClick={() => setInfoOpen((v) => !v)}
           >
-            <IconInfo size={13} />
+            <IconInfo size={14} />
           </button>
           {infoOpen ? (
             <span role="tooltip" id="tools-stats-info" className="tools-info-pop">
@@ -78,7 +78,7 @@ export function ToolsContinueBar({ next, allRead, onOpen }: ContinueProps) {
       }}
     >
       <span className="tools-continue-icon" aria-hidden="true">
-        <IconBook size={17} />
+        <IconBook size={18} />
       </span>
       <span className="tools-continue-body">
         <span className="tools-continue-label">{allRead ? COPY.toolsContinueRestart : COPY.toolsContinue}</span>
@@ -128,7 +128,7 @@ export function ToolsHomeBand({ catalog, read, onOpenOverview, onOpenBookend }: 
           <span className="tools-band-bookend-foot">
             <span className="tools-band-bookend-go">
               {COPY.toolsBookendOpen}
-              <IconArrowRight size={13} />
+              <IconArrowRight size={14} />
             </span>
             <span className="tools-band-bookend-meta tabular">{toolsBookendMeta(kind, atlas.chapters.length)}</span>
           </span>

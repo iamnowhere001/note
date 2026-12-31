@@ -5,13 +5,13 @@ import { IconUndo } from '../docs/editor/EditorIcons.tsx';
 import { PresetIcon } from './PresetIcon.tsx';
 
 describe('共享 SVG 图标包装', () => {
-  it('编辑器图标保留 16px 尺寸、1.7 描边与 focusable=false', () => {
+  it('编辑器图标保留 16px 尺寸、全站统一 1.75 描边与 focusable=false', () => {
     const html = renderToStaticMarkup(createElement(IconUndo));
     expect(html).toContain('width="16"');
     expect(html).toContain('height="16"');
     expect(html).toContain('viewBox="0 0 24 24"');
     expect(html).toContain('stroke="currentColor"');
-    expect(html).toContain('stroke-width="1.7"');
+    expect(html).toContain('stroke-width="1.75"');
     expect(html).toContain('stroke-linecap="round"');
     expect(html).toContain('stroke-linejoin="round"');
     expect(html).toContain('aria-hidden="true"');

@@ -36,7 +36,7 @@ export function TagPinned({ nodes, activeTag, onSelect, onTagAction }: Props) {
         onClick={toggle}
       >
         <span>{COPY.pinnedTagsTitle}</span>
-        <IconChevron size={13} className={`tag-all-caret${open ? ' is-open' : ''}`} />
+        <IconChevron size={12} className={`tag-all-caret${open ? ' is-open' : ''}`} />
       </button>
       {open && (
         <div id="tag-pinned-list" className="tag-pinned-list">

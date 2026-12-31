@@ -24,7 +24,7 @@ export function SelectField({ value, onChange, ariaLabel, size = 'md', autoFocus
       >
         {children}
       </select>
-      <IconChevron size={13} className="select-chevron" />
+      <IconChevron size={12} className="select-chevron" />
     </span>
   );
 }

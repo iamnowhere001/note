@@ -21,7 +21,7 @@ export function RelatedPickHeader({ pick, ready, relatedCount }: HeaderProps) {
     return (
       <div className="related-pick-head">
         <span className="related-pick-badge">
-          <IconSpark size={11} />
+          <IconSpark size={12} />
           {RP.badge}
         </span>
         <span className="related-pick-model" title={model}>
@@ -37,7 +37,7 @@ export function RelatedPickHeader({ pick, ready, relatedCount }: HeaderProps) {
     <div className="related-pick-head">
       <span className="related-sort-hint">{COPY.relatedSortHint}</span>
       <button type="button" className="related-pick-btn is-primary" onClick={pick.open} disabled={pick.phase === 'busy'}>
-        <IconSpark size={11} />
+        <IconSpark size={12} />
         {pick.phase === 'busy' ? RP.busy : RP.trigger}
       </button>
     </div>

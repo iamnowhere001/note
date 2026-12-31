@@ -20,7 +20,7 @@ export function AnnotationMenuItem({ noteId, content, onPick }: Props) {
   const cached = readAnnotation(noteId, content) !== null;
   return (
     <button type="button" role="menuitem" className="memo-menu-item" onClick={onPick}>
-      <IconSparkles size={15} />
+      <IconSparkles size={16} />
       {cached ? COPY.annotView : COPY.annotAsk}
     </button>
   );

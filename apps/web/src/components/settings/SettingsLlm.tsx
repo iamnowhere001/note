@@ -326,7 +326,7 @@ export function SettingsLlm() {
             <div className="llm-feedback-slot">
               {feedback ? (
                 <p className={`llm-feedback is-${feedback.kind}`} role="status" aria-live="polite">
-                  {feedback.kind === 'ok' ? <IconCheck size={13} /> : null}
+                  {feedback.kind === 'ok' ? <IconCheck size={12} /> : null}
                   <span>{feedback.text}</span>
                   {feedback.kind === 'ok' && !enabled && validation.ok ? (
                     <button type="button" className="llm-inline-enable" onClick={() => onToggle(true)}>

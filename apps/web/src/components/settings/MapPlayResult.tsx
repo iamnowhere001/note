@@ -12,7 +12,7 @@ export function MapPlayResult({ value, map }: { value: MapAiCache; map: Cognitiv
   return (
     <div className="llm-play-result">
       <span className="llm-play-badge">
-        <IconSpark size={11} />
+        <IconSpark size={12} />
         {LG.playBadgeMap}
       </span>
       {value.reading ? <blockquote className="llm-play-annot">{value.reading}</blockquote> : null}

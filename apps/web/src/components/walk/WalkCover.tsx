@@ -22,7 +22,7 @@ export function WalkCover({ total, oldestDays, mode, onMode, onStart, onBack }: 
   return (
     <section className="panel walk-cover" aria-labelledby="walk-cover-title">
       <span className="walk-cover-mark" aria-hidden="true">
-        <IconCompass size={26} />
+        <IconCompass size={24} />
       </span>
       <h2 id="walk-cover-title" className="walk-cover-title">
         {COPY.walkCoverTitle}
@@ -54,7 +54,7 @@ export function WalkCover({ total, oldestDays, mode, onMode, onStart, onBack }: 
       <div className="walk-cover-actions">
         <button type="button" className="btn btn-primary walk-start" onClick={onStart}>
           {COPY.walkCoverStart}
-          <IconArrowRight size={15} />
+          <IconArrowRight size={16} />
         </button>
         <button type="button" className="btn btn-text" onClick={onBack}>
           {COPY.randomBack}

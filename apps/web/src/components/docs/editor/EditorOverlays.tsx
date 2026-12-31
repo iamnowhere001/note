@@ -238,7 +238,7 @@ export function SelectionToolbar({
           onClick={toggleStyle}
         >
           <BlockTypeGlyph block={block} size={16} />
-          <IconChevron size={11} className="docs-sel-style-caret" />
+          <IconChevron size={12} className="docs-sel-style-caret" />
         </button>
       </ToolbarTip>
       <span className="docs-sel-sep" aria-hidden="true" />
@@ -253,7 +253,7 @@ export function SelectionToolbar({
           onClick={toggleAlign}
         >
           {currentAlign.icon}
-          <IconChevron size={10} className="docs-sel-align-caret" />
+          <IconChevron size={12} className="docs-sel-align-caret" />
         </button>
       </ToolbarTip>
       {SEL_FORMATS.map((item) => (
@@ -294,7 +294,7 @@ export function SelectionToolbar({
             <span className="docs-sel-color-letter">A</span>
             <span className="docs-sel-color-bar" />
           </span>
-          <IconChevron size={10} className="docs-sel-color-caret" />
+          <IconChevron size={12} className="docs-sel-color-caret" />
         </button>
       </ToolbarTip>
       <span className="docs-sel-sep" aria-hidden="true" />

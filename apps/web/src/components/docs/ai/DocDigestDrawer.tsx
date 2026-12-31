@@ -181,7 +181,7 @@ export function DocDigestDrawer({ docId, title, content, onClose, onInsert }: Pr
         <div className="doc-ask-result">
           <div className="doc-ask-meta">
             <span className="doc-ask-badge">
-              <IconSparkles size={11} />
+              <IconSparkles size={12} />
               {DOC_AI_COPY.docAskBadge}
             </span>
             <span className="doc-ask-model">{value.model ?? DOC_AI_COPY.docAskModelUnknown}</span>

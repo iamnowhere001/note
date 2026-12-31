@@ -297,7 +297,7 @@ export function ToolsHome({
                   aria-pressed={viewMode === 'grid'}
                   onClick={() => switchMode('grid')}
                 >
-                  <IconGridView size={15} />
+                  <IconGridView size={16} />
                 </button>
                 <button
                   type="button"
@@ -307,7 +307,7 @@ export function ToolsHome({
                   aria-pressed={viewMode === 'list'}
                   onClick={() => switchMode('list')}
                 >
-                  <IconListView size={15} />
+                  <IconListView size={16} />
                 </button>
               </div>
             )}

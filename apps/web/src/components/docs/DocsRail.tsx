@@ -183,7 +183,7 @@ function DocsRailInner({ kbs, docs, kb, view, currentDocId, treeState, actions, 
           title={DOCS_COPY.docsBackToOverview}
           onClick={() => onNavigate('#/docs')}
         >
-          <IconArrowLeft size={15} />
+          <IconArrowLeft size={16} />
         </button>
         <DocsMenu
           items={kbItems}
@@ -260,7 +260,7 @@ function DocsRailInner({ kbs, docs, kb, view, currentDocId, treeState, actions, 
             onNavigate(docsKbHash(kb.id));
           }}
         >
-          <IconHome size={15} />
+          <IconHome size={16} />
           {DOCS_COPY.docsKbNavHome}
         </a>
         <div className="docs-rail-nav-row">
@@ -276,7 +276,7 @@ function DocsRailInner({ kbs, docs, kb, view, currentDocId, treeState, actions, 
             triggerClassName={`docs-rail-nav-item docs-rail-dir-trigger${railMode === 'tree' && view === 'toc' ? ' is-active' : ''}${hasActions ? ' has-actions' : ''}`}
             trigger={
               <>
-                {railMode === 'flat' ? <IconDocs size={15} /> : <IconList size={15} />}
+                {railMode === 'flat' ? <IconDocs size={16} /> : <IconList size={16} />}
                 <span className="docs-rail-dir-label">{railMode === 'flat' ? DOCS_COPY.docsAllDocs : DOCS_COPY.docsKbNavToc}</span>
               </>
             }
@@ -291,7 +291,7 @@ function DocsRailInner({ kbs, docs, kb, view, currentDocId, treeState, actions, 
                   title={DOCS_COPY.docsLocateCurrent}
                   onClick={locateCurrent}
                 >
-                  <IconLocate size={15} />
+                  <IconLocate size={16} />
                 </button>
               ) : null}
               {showFold ? (
@@ -302,7 +302,7 @@ function DocsRailInner({ kbs, docs, kb, view, currentDocId, treeState, actions, 
                   title={allCollapsed ? DOCS_COPY.docsExpandAll : DOCS_COPY.docsCollapseAll}
                   onClick={toggleFoldAll}
                 >
-                  <IconFold size={15} />
+                  <IconFold size={16} />
                 </button>
               ) : null}
             </div>

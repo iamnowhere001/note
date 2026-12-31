@@ -202,7 +202,7 @@ export function TagSortDialog({ nodes, onClose, onSave }: Props) {
               <span className="tag-name">{node.segment}</span>
             </span>
             <span className="tag-row-meta">
-              {node.pinned && <IconPin size={11} className="tag-pin" />}
+              {node.pinned && <IconPin size={12} className="tag-pin" />}
               <span className="tag-count tabular">{node.totalCount}</span>
             </span>
             <span className="sort-moves">

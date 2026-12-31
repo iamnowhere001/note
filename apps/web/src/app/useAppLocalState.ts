@@ -1,0 +1,150 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ToastState } from '../components/ui/Toast.tsx';
+import { useFontPrefs } from '../hooks/useFontPrefs.ts';
+import { useTheme } from '../hooks/useTheme.ts';
+import { useFreshNote } from '../hooks/useFreshNote.ts';
+import { useDesktopLinks } from '../hooks/useDesktopLinks.ts';
+import { useDesktopUpdateStartup } from '../hooks/useDesktopUpdate.ts';
+import { useReviewReminder } from '../hooks/useReviewReminder.ts';
+import { subscribeHistoryDialog } from '../domain/notes/historyOpen.ts';
+import { watchTodayReview } from '../domain/review/reviewStatus.ts';
+import type { SettingsPlatform } from '../design/platformCopy.ts';
+import { dateHash, parseHash, type Route } from './router.ts';
+import { scrollPageTop } from './scroll.ts';
+import { useHashRoute } from './useHashRoute.ts';
+import { useViewPrefetch } from './useViewPrefetch.ts';
+import { isMacDesktop } from './desktop.ts';
+import { isTauri } from './tauri.ts';
+import { pushReviewStatus } from './reviewStatusBridge.ts';
+import type { WebNoteStore } from '../store/web-store.ts';
+import type { BootPhase } from './bootstrap.ts';
+
+interface Options {
+  store: WebNoteStore;
+  bootPhase: BootPhase;
+  shareText?: string;
+}
+
+/** 组合根的本地外壳状态：路由记忆、深浅主题与字体、Toast、抽屉、版本历史弹窗与桌面端壳钩子 */
+export function useAppLocalState({ store, bootPhase, shareText }: Options) {
+  const [version, setVersion] = useState(0);
+  const refresh = useCallback(() => setVersion((v) => v + 1), []);
+  const [now, setNow] = useState(() => Date.now());
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [route, setRoute] = useHashRoute(() => setSidebarOpen(false));
+  const [focusTick, setFocusTick] = useState(0);
+  const { placeholderIndex, freshId, onNoteCreated } = useFreshNote();
+  // 桌面指针设备：打开首页即把光标放进输入台（触屏不自动聚焦，避免一进页面就弹键盘）
+  const [finePointer] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches,
+  );
+  const [sharePrefill, setSharePrefill] = useState<string | null>(shareText ?? null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [historyNoteId, setHistoryNoteId] = useState<string | null>(null);
+  const [storageFull, setStorageFull] = useState(false);
+  const toastTimer = useRef<number | null>(null);
+  const isDesktop = store.kind === 'desktop';
+  useViewPrefetch(bootPhase === 'ready', isDesktop);
+  // 设置页按运行环境区分展示：Tauri 壳为客户端（macOS 单独标明），浏览器为网页版
+  const platform: SettingsPlatform = isTauri() ? (isMacDesktop() ? 'macos' : 'desktop') : 'web';
+  useEffect(() => store.subscribeStorage(setStorageFull), [store]);
+  useEffect(() => subscribeHistoryDialog(setHistoryNoteId), []);
+  // 菜单栏「今日是否已回顾」小标记（M7-05）：桌面端把本地记录同步到托盘；Web 端无托盘不做事
+  useEffect(() => {
+    if (!isTauri()) return;
+    return watchTodayReview((done) => {
+      void pushReviewStatus(done);
+    });
+  }, []);
+  const [theme, setThemeState] = useTheme();
+  const [font, setFont] = useFontPrefs();
+
+  const showToast = useCallback((message: string, actionLabel?: string, action?: () => void) => {
+    setToast({ message, actionLabel, action });
+    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), actionLabel ? 6000 : 3600);
+  }, []);
+
+  const navigate = useCallback((hash: string) => {
+    if ((location.hash || '#/') === hash) {
+      // 再次点击当前已激活的导航（品牌名 / 全部笔记 / 当前标签）：回到页面顶部
+      setRoute(parseHash(hash));
+      scrollPageTop();
+    } else location.hash = hash;
+  }, []);
+
+  // 设置是覆盖在应用之上的弹窗：记住打开前的视图与 hash，关闭后原样回到那里
+  const settingsOpen = route.view === 'settings';
+  const lastView = useRef<{ route: Route; hash: string }>({
+    route: {
+      view: 'all',
+      tagKey: null,
+      focusId: null,
+      topicId: null,
+      dateKey: null,
+      weekKey: null,
+      categoryKey: null,
+      learnId: null,
+    },
+    hash: '#/',
+  });
+  useEffect(() => {
+    if (route.view !== 'settings') lastView.current = { route, hash: location.hash || '#/' };
+  }, [route]);
+  const base = settingsOpen ? lastView.current.route : route;
+  const closeSettings = useCallback(() => navigate(lastView.current.hash), [navigate]);
+  useDesktopLinks(navigate);
+  useDesktopUpdateStartup();
+  const macDesktop = isMacDesktop();
+
+  useReviewReminder({ navigate, showToast });
+
+  // 时钟（每 60 秒刷新「今天/昨天」与相对时间）
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const onSelectDate = useCallback(
+    (date: string | null) => navigate(date === null ? '#/' : dateHash(date)),
+    [navigate],
+  );
+
+  return {
+    version,
+    refresh,
+    now,
+    searchOpen,
+    setSearchOpen,
+    sidebarOpen,
+    setSidebarOpen,
+    route,
+    focusTick,
+    setFocusTick,
+    placeholderIndex,
+    freshId,
+    onNoteCreated,
+    finePointer,
+    sharePrefill,
+    setSharePrefill,
+    toast,
+    setToast,
+    showToast,
+    historyNoteId,
+    setHistoryNoteId,
+    storageFull,
+    isDesktop,
+    platform,
+    theme,
+    setThemeState,
+    font,
+    setFont,
+    navigate,
+    settingsOpen,
+    base,
+    closeSettings,
+    macDesktop,
+    onSelectDate,
+  };
+}

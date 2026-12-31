@@ -99,7 +99,7 @@ export function FoundationAtlas({ focus, read, onOpenTool, onBack }: Props) {
                       <span className="fd-slab-name">{stone.name}</span>
                       {done ? (
                         <span className="fd-read-mark">
-                          <IconCheck size={11} />
+                          <IconCheck size={12} />
                           <span className="sr-only">{COPY.learnReadDone}</span>
                         </span>
                       ) : null}
@@ -149,7 +149,7 @@ export function FoundationAtlas({ focus, read, onOpenTool, onBack }: Props) {
                     <span className="fd-stone-role">{stone.role}</span>
                     {done ? (
                       <span className="fd-read-mark">
-                        <IconCheck size={11} />
+                        <IconCheck size={12} />
                         <span className="sr-only">{COPY.learnReadDone}</span>
                       </span>
                     ) : null}

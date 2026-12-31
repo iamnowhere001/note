@@ -77,7 +77,7 @@ export function BackupImportStage({
     >
       <div className="settings-import-file">
         <span className="settings-import-badge" aria-hidden="true">
-          <IconArchive size={15} />
+          <IconArchive size={16} />
         </span>
         <div className="min-w-0">
           <p className="settings-import-name">{fileName}</p>

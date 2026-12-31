@@ -3,16 +3,7 @@ import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'reac
 import { DOCS_COPY } from '../../design/docsCopy.ts';
 import { buildOutlineTree, outlineAncestors, outlineGroupIds, pickActiveHeading, type OutlineEntry, type OutlineNode } from '../../domain/docs/outline.ts';
 import { IconCaret, IconEye, IconEyeOff } from '../icons/Icon.tsx';
-
-/** 全部折叠 / 展开图标：两行「小三角 + 横线」，对齐参考图的列表折叠图标 */
-function OutlineFoldIcon() {
-  return (
-    <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M5 6.5 9 9l-4 2.5zM5 14.5 9 17l-4 2.5z" fill="currentColor" stroke="none" />
-      <path d="M12 9h7M12 17h7" />
-    </svg>
-  );
-}
+import { IconFold } from '../icons/IconDocs.tsx';
 
 interface Props {
   toc: OutlineEntry[];
@@ -61,7 +52,7 @@ function OutlineGroup({ nodes, active, collapsed, onToggleGroup, onJump, docHref
                   title={expanded ? DOCS_COPY.outlineGroupCollapse(entry.text) : DOCS_COPY.outlineGroupExpand(entry.text)}
                   onClick={() => onToggleGroup(entry.id)}
                 >
-                  <IconCaret size={9} className={expanded ? undefined : 'is-collapsed'} />
+                  <IconCaret size={10} className={expanded ? undefined : 'is-collapsed'} />
                 </button>
               ) : (
                 <span className="docs-outline-caret-space" aria-hidden="true" />
@@ -186,7 +177,7 @@ export function DocsOutline({ toc, open, onToggle, docHrefForSlug }: Props) {
               title={allCollapsed ? DOCS_COPY.docsExpandAll : DOCS_COPY.docsCollapseAll}
               onClick={toggleAllGroups}
             >
-              <OutlineFoldIcon />
+              <IconFold />
             </button>
           ) : null}
         </div>

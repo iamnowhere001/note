@@ -282,7 +282,7 @@ export function ReviewStage({
             <footer className="review-card-foot">
               <button type="button" className="btn btn-text btn-sm -ml-2" onClick={() => onLocate(note.id)}>
                 {COPY.reviewLocate}
-                <IconArrowRight size={13} />
+                <IconArrowRight size={14} />
               </button>
               <button
                 type="button"

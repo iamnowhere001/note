@@ -1,22 +1,18 @@
-import { base } from './Icon.tsx';
+/** 知识库图标（M178-01）：24 网格 / 1.75 描边 / currentColor，统一走图标基座；独立文件守住 Icon.tsx 行数。 */
+import { base, type IconProps } from './base.ts';
 
-/** 知识库入口图标（M68-01）：与 Icon.tsx 同风格（1.75px 描边、currentColor）；独立文件避免 Icon.tsx 触达行数基线。 */
-interface IconDocsProps {
-  size?: number;
-  className?: string;
-}
-
-export function IconDocs({ size = 16, className }: IconDocsProps) {
+/** 折角文档页 + 两条正文线：知识库入口 */
+export function IconDocs({ size = 16, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>
-      <path d="M5 4.5h7.5a2.5 2.5 0 0 1 2.5 2.5v12.5H7a2 2 0 0 1-2-2V4.5Z" />
-      <path d="M5 16.5a2 2 0 0 1 2-2h8" />
-      <path d="M15 8.5h4M15 12h4" />
+      <path d="M6 3.5h7l4 4V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2Z" />
+      <path d="M13 3.5V8h4" />
+      <path d="M7 12h7M7 15.5h4.5" />
     </svg>
   );
 }
 
-export function IconPlus({ size = 14, className }: IconDocsProps) {
+export function IconPlus({ size = 14, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>
       <path d="M12 5v14M5 12h14" />
@@ -24,7 +20,7 @@ export function IconPlus({ size = 14, className }: IconDocsProps) {
   );
 }
 
-export function IconGridView({ size = 15, className }: IconDocsProps) {
+export function IconGridView({ size = 16, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>
       <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
@@ -35,17 +31,19 @@ export function IconGridView({ size = 15, className }: IconDocsProps) {
   );
 }
 
-export function IconListView({ size = 15, className }: IconDocsProps) {
+export function IconListView({ size = 16, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>
       <path d="M9 6h11M9 12h11M9 18h11" />
-      <path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" strokeWidth="2.8" />
+      <circle cx="4.5" cy="6" r="1.35" fill="currentColor" stroke="none" />
+      <circle cx="4.5" cy="12" r="1.35" fill="currentColor" stroke="none" />
+      <circle cx="4.5" cy="18" r="1.35" fill="currentColor" stroke="none" />
     </svg>
   );
 }
 
 /** 定位当前文档（准星） */
-export function IconLocate({ size = 15, className }: IconDocsProps) {
+export function IconLocate({ size = 16, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>
       <circle cx="12" cy="12" r="5.5" />
@@ -55,12 +53,12 @@ export function IconLocate({ size = 15, className }: IconDocsProps) {
   );
 }
 
-/** 全部折叠 / 全部展开（列表 + 折叠箭头） */
-export function IconFold({ size = 15, className }: IconDocsProps) {
+/** 全部折叠 / 全部展开（两枚三角 + 两行，与大纲折叠共用） */
+export function IconFold({ size = 16, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>
-      <path d="M4 6.5h16M4 12h9M4 17.5h16" />
-      <path d="m17 9.5 2.5 2.5-2.5 2.5" />
+      <path d="M5 6.5 9 9l-4 2.5zM5 14.5 9 17l-4 2.5z" fill="currentColor" stroke="none" />
+      <path d="M12 9h7M12 17h7" />
     </svg>
   );
 }

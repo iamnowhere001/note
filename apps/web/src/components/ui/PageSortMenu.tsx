@@ -27,7 +27,7 @@ export function SortMenuTrigger({ sort, expanded, onActivate, onHover }: Trigger
       expanded={expanded}
       onActivate={onActivate}
       onHover={onHover}
-      icon={<IconSort size={15} className="tag-menu-icon" />}
+      icon={<IconSort size={16} className="tag-menu-icon" />}
     >
       <span className="tag-menu-labels">
         <span>{COPY.tagPageSort}</span>

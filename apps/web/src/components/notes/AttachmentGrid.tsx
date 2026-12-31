@@ -209,7 +209,7 @@ function Lightbox({ ids, index, onNavigate, onClose }: LightboxProps) {
             navigate(index - 1);
           }}
         >
-          <IconChevron size={22} className="rotate-180" />
+          <IconChevron size={24} className="rotate-180" />
         </button>
       )}
 
@@ -260,7 +260,7 @@ function Lightbox({ ids, index, onNavigate, onClose }: LightboxProps) {
             navigate(index + 1);
           }}
         >
-          <IconChevron size={22} />
+          <IconChevron size={24} />
         </button>
       )}
 

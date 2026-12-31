@@ -205,7 +205,7 @@ export default function TagSuggestPanel({ note, allTags, onAddTag, onClose }: Pr
               })}
             </div>
             <p className="tag-suggest-model">
-              <IconSpark size={11} />
+              <IconSpark size={12} />
               {value.model ?? TS.modelUnknown}
             </p>
           </>

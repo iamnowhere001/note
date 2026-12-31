@@ -154,7 +154,7 @@ function WeeklyPageSheet({
         {value ? (
           <>
             <span className="weekly-page-badge">
-              <IconSparkles size={10} aria-hidden="true" />
+              <IconSparkles size={12} aria-hidden="true" />
               <span>{WP.badge}</span>
             </span>
             {value.model ? <span className="weekly-page-model">{value.model}</span> : null}

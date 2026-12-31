@@ -262,7 +262,7 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
       {map.regions.length === 0 ? (
         <div className="map-empty paper-empty" role="status">
           <div className="map-empty-art" aria-hidden="true">
-            <IconMap size={42} />
+            <IconMap size={40} />
           </div>
           <h2 className="map-empty-title">{COPY.mapEmptyTitle}</h2>
           <p className="map-empty-desc">{COPY.mapEmptyDesc}</p>
@@ -276,7 +276,7 @@ export function CognitiveMapView({ notes, now, onLocate, onWalk, onBack, onTag }
             <section className="map-stage" aria-label={COPY.mapStageLabel}>
               <div className="map-stage-bar">
                 <span className="map-stage-name">
-                  <IconMap size={13} />
+                  <IconMap size={14} />
                   {COPY.mapStageKicker}
                 </span>
                 <span className="map-stage-hint">

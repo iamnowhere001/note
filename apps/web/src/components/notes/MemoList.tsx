@@ -104,7 +104,7 @@ function MemoListInner({
       {shownPinned.length > 0 && (
         <section aria-label={COPY.pinnedTitle}>
           <h2 className="section-head">
-            <IconPin size={13} className="text-[var(--accent)]" />
+            <IconPin size={12} className="text-[var(--accent)]" />
             {COPY.pinnedTitle}
           </h2>
           <ul className="memo-list">

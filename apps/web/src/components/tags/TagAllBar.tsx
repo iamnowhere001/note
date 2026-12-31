@@ -27,7 +27,7 @@ export function TagAllBar({ total, open, onToggle, searchOpen, onToggleSearch, o
         onClick={onToggle}
       >
         <span>{COPY.allTagsTitle}</span>
-        <IconChevron size={13} className={`tag-all-caret${open ? ' is-open' : ''}`} />
+        <IconChevron size={12} className={`tag-all-caret${open ? ' is-open' : ''}`} />
       </button>
       {total > 0 && (
         <div className="side-tools">
@@ -39,7 +39,7 @@ export function TagAllBar({ total, open, onToggle, searchOpen, onToggleSearch, o
             title={COPY.tagSearch}
             onClick={onToggleSearch}
           >
-            <IconSearch size={13} />
+            <IconSearch size={14} />
           </button>
           <button
             type="button"

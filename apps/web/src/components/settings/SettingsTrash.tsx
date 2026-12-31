@@ -89,7 +89,7 @@ function SealedTrashCard({ note, now, onRestore, onDeleteForever }: SealedProps)
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((v) => !v)}
             >
-              <IconMore size={17} />
+              <IconMore size={16} />
             </button>
             {menuOpen && (
               <TrashMenu
@@ -150,7 +150,7 @@ function SealedTrashCard({ note, now, onRestore, onDeleteForever }: SealedProps)
         </div>
       )}
       <div className="mt-2 flex items-center gap-2 text-[13.5px] text-[var(--ink)]">
-        <IconLock size={15} />
+        <IconLock size={16} />
         {COPY.trashCapsuleLocked}
       </div>
       <p className="mt-1.5 text-[12px] text-[var(--ink-muted)]">
@@ -248,7 +248,7 @@ export function SettingsTrash({
             }
           }}
         >
-          <IconInfo size={15} />
+          <IconInfo size={16} />
           <span role="alert" className="trash-clear-bar-text">
             {trashClearConfirmText({ notes: trashed.length, docs: docsCount.docs, kbs: docsCount.kbs })}
           </span>

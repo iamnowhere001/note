@@ -161,11 +161,11 @@ export function WalkStage({
         <div className="walk-bar">
           <div className="seg walk-mode-seg" role="group" aria-label={COPY.walkModeLabel}>
             <button type="button" className="seg-btn" aria-pressed={mode === 'trace'} onClick={() => onMode('trace')}>
-              <IconRoute size={13} />
+              <IconRoute size={14} />
               {COPY.walkModeTrace}
             </button>
             <button type="button" className="seg-btn" aria-pressed={mode === 'drift'} onClick={() => onMode('drift')}>
-              <IconShuffle size={13} />
+              <IconShuffle size={14} />
               {COPY.walkModeDrift}
             </button>
           </div>

@@ -221,6 +221,14 @@
   white-space: nowrap;
 }
 
+.docs-kb-toc-pin {
+  display: inline-flex;
+  align-items: center;
+  margin-right: var(--space-1);
+  color: var(--accent);
+  vertical-align: -0.12em;
+}
+
 .docs-kb-toc-time {
   flex-shrink: 0;
   font-size: var(--text-sm);

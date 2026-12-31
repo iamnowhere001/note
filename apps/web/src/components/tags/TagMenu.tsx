@@ -97,7 +97,7 @@ export function TagMenu({ node, onAction, variant = 'row' }: Props) {
           expanded={sub === 'delete'}
           danger
           stopClick
-          icon={<IconTrash size={15} className="tag-menu-icon" />}
+          icon={<IconTrash size={16} className="tag-menu-icon" />}
           onActivate={(el) => {
             if (compact) toggleSub('delete', el);
             else openSub('delete', el);
