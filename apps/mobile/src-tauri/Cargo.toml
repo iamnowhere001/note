@@ -1,0 +1,25 @@
+[package]
+name = "note-mobile"
+version = "0.2.3"
+edition = "2021"
+description = "Note Android 客户端本地模式（Tauri 2 + rusqlite 单写者 actor）"
+
+[lib]
+name = "note_mobile_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+note-local-db = { path = "../../../packages/local-db/rust" }
+
+# 发布包以启动速度与运行时响应为先：单 codegen unit + thin LTO + 去符号
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

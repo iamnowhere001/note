@@ -1,0 +1,156 @@
+name: Android build
+
+# Android APK 构建（ADR-0067 / docs/design/android-mobile-plan.md C0–C4）：
+#   - 只出 arm64-v8a（个人自用小米手机），不走应用商店；
+#   - build_type=debug 不需要任何签名 Secret；release 需要仓库 Secrets：
+#       ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD
+#   - upload_to_release=true 时把 APK 与 SHA256SUMS.txt 追加到 tag 对应的 Release（可先建草稿 Release）。
+# 说明：本工作流为 C0 脚手架产物，release 签名与草稿 Release 并入 pnpm release 在 C4 之后再做（需先取 A2 批准）。
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '要构建的版本 tag（如 v0.2.4）；空则用当前 ref'
+        type: string
+        required: false
+        default: ''
+      build_type:
+        description: '构建类型：debug（免签名）或 release（需签名 Secrets）'
+        type: choice
+        options: ['debug', 'release']
+        default: 'debug'
+      upload_to_release:
+        description: '构建后上传到该 tag 的 Release（可先建草稿 Release）；不勾选只产出 workflow artifact'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  android:
+    name: android (arm64-v8a apk)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.30.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Rust toolchain + Android target
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup default 1.100.1
+          rustup target add aarch64-linux-android
+          rustc --version
+
+      - name: Setup Android SDK + NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0 ndk;27.3.13750724'
+
+      - name: Export Android environment
+        run: |
+          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          echo "NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.3.13750724" >> "$GITHUB_ENV"
+
+      - name: Cache cargo + gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: android-${{ runner.os }}-${{ hashFiles('apps/mobile/src-tauri/Cargo.lock') }}
+          restore-keys: |
+            android-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Decode release keystore
+        if: inputs.build_type == 'release'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "::error::release 构建缺少仓库 Secret ANDROID_KEYSTORE_BASE64（以及密码 / 别名三个 Secret）"
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/note-android.jks"
+          echo "NOTE_ANDROID_KEYSTORE=$RUNNER_TEMP/note-android.jks" >> "$GITHUB_ENV"
+
+      - name: Build APK (release)
+        if: inputs.build_type == 'release'
+        env:
+          NOTE_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          NOTE_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          NOTE_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: pnpm --filter @note/mobile run android:build
+
+      - name: Build APK (debug)
+        if: inputs.build_type != 'release'
+        run: pnpm --filter @note/mobile run android:build:debug
+
+      - name: Collect artifacts
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          apk=$(find apps/mobile/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -n 1)
+          test -n "$apk"
+          mkdir -p dist-apk
+          if [ "${{ inputs.build_type }}" = "release" ]; then
+            name="Note_${version}_arm64-v8a.apk"
+          else
+            name="Note_${version}_arm64-v8a-debug.apk"
+          fi
+          cp "$apk" "dist-apk/$name"
+          (cd dist-apk && sha256sum "$name" >> SHA256SUMS.txt)
+          ls -lh dist-apk
+          echo "APK_NAME=$name" >> "$GITHUB_ENV"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: note-android-${{ inputs.build_type }}
+          path: dist-apk/*
+
+      - name: Upload to Release
+        if: inputs.upload_to_release && inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "${{ inputs.tag }}" >/dev/null
+          gh release upload "${{ inputs.tag }}" dist-apk/* --clobber
+
+      - name: Verify APK metadata
+        run: |
+          set -euo pipefail
+          ls -lh "dist-apk/$APK_NAME"
+          aapt=$(find "${ANDROID_SDK_ROOT}/build-tools" -name aapt2 | sort | tail -n 1)
+          "$aapt" dump badging "dist-apk/$APK_NAME" | grep -E "^(package|sdkVersion|targetSdkVersion|native-code)" || true
