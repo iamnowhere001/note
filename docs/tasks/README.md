@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M185-02](M185-02-android-safe-area.md) | Android 真机安全区修复：edge-to-edge insets 桥、`--inset-*` 变量与设置页顶部留白 | 进行中 |
 | [M185-01](M185-01-android-shell.md) | Android 空壳跑通：apps/mobile 独立 Tauri 2 移动壳、本地库命令与 APK 构建 | 进行中 |
 | [M184-01](archive/M184-01-page-switch-continuity.md) | 页面切换手感深度优化：交叉淡出转场、同页筛选免重挂、地图复开缓存、滚动记忆与冷分块反馈 | 已完成 |
 | [M182-01](archive/M182-01-ai-config-multi-models.md) | 设置 › 智能：AI 增强（可选）更名 AI 配置，支持保存多个模型并切换 | 已完成 |
