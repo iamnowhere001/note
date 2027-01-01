@@ -1,7 +1,7 @@
 # note 工程架构总览（当前实现）
 
-> 何时读我：第一次接触仓库、调整目录与依赖边界、新增一个功能或评审结构改动时。（最近复核：2026-12）
-> 本文件描述**仓库现状**（2026-12-27 更新）。规则以 `docs/spec/Note-产品与技术方案-v3.0.md` 为准，历史设计理念见 `docs/architecture/agent-iteration.md`，开工流程见根 `AGENTS.md` 与 [`task-execution-flow.md`](task-execution-flow.md)。
+> 何时读我：第一次接触仓库、调整目录与依赖边界、新增一个功能或评审结构改动时。（最近复核：2027-01）
+> 本文件描述**仓库现状**（2027-01-01 更新）。规则以 `docs/spec/Note-产品与技术方案-v3.0.md` 为准，历史设计理念见 `docs/architecture/agent-iteration.md`，开工流程见根 `AGENTS.md` 与 [`task-execution-flow.md`](task-execution-flow.md)。
 
 ## 1. 一图看懂
 
@@ -15,6 +15,7 @@
 └───────────────────────────────────┼───────────────────────────────────┼────────────────────────┘
                                     │ Tauri IPC（db_init / db_exec / db_search）
                          apps/desktop（Tauri 2 · Rust LocalDb）
+                         apps/mobile（Tauri 2 Android · Rust LocalDb，复用 apps/web/dist，ADR-0067）
                                     │
                                  （可选）HTTPS /api/v1/*
                                     ▼
@@ -22,7 +23,7 @@
                                                              └─► R2（附件原图/缩略图、每周逻辑备份）
 ```
 
-共享包依赖方向固定为 **`packages/core ← packages/db ← packages/sync ← apps/*`**（另有 `packages/local-db` 实现 `NoteStore` 端口，被 `apps/web` 与桌面契约测试使用）：
+共享包依赖方向固定为 **`packages/core ← packages/db ← packages/sync ← apps/*`**（另有 `packages/local-db` 实现 `NoteStore` 端口，被 `apps/web` 与桌面 / 移动契约测试使用）：
 
 | 包 | 职责 | 允许依赖 |
 |---|---|---|
@@ -33,6 +34,7 @@
 | `apps/worker` | Hono Worker：`/api/v1/*`、鉴权、push/pull 裁决、附件转存、备份分片、维护 | core / db（dev: sync） |
 | `apps/web` | React 客户端（分层见 §2） | core / local-db / sync |
 | `apps/desktop` | Tauri 2 壳 + Rust LocalDb + 托盘/快捷键/小窗，复用 `apps/web/dist` | — |
+| `apps/mobile` | Tauri 2 Android 移动壳（`com.note.mobile`）：复用 `apps/web/dist` 与 `packages/local-db/rust`，`db_*` 契约同桌面端，另含备份 MediaStore、分享 intent、快捷方式 / 通知路由、系统栏与触感；自签名 APK 经 GitHub Release 分发（ADR-0067） | — |
 | `apps/site` | note. 官网（Astro 静态站，独立部署 Cloudflare Pages；构建只读 `src/data/releases.json`，不请求 GitHub） | —（独立包，不引共享包） |
 
 **不变量**：搜索、标签解析、备份打包、清理编排只在客户端；Worker 不存任何派生数据（无 FTS、无标签表、无 `user_id`）。
@@ -43,7 +45,7 @@
 
 | 目录 | 层 | 职责 | 依赖允许 |
 |---|---|---|---|
-| `app/` | 装配层 | 启动引导、路由、`lazyViews` 按需视图、平台适配（桌面桥/深链/PWA/设置回调与托盘桥编排） | 任意内层 |
+| `app/` | 装配层 | 启动引导、路由、`lazyViews` 按需视图、平台适配（桌面桥/深链/PWA/设置回调与托盘桥编排；`runtime.ts` 运行时能力层区分 web / desktop / android，Android 手机壳另有底部输入坞与返回键栈，ADR-0067） | 任意内层 |
 | `api/` | 通道层 | Worker HTTP 通道、登录参数校验、桌面端 Token、可选大模型客户端 `llm.ts`（OpenAI 兼容；`requestAnnotation` / `requestWeeklyAnnotation` / `requestMapInsight`，ADR-0032/ADR-0033/ADR-0034） | core / sync / domain / design |
 | `store/` | 持久层 | `NoteStore` 的 Web/桌面适配、SQLite Worker 协议、内存镜像、本地搜索入口、附件上传下载队列、每周备份执行器 | core / local-db / sync / api / domain / design / app/tauri（平台桥） |
 | `domain/` | 纯逻辑层 | 无 React/网络/持久层依赖的领域逻辑与类型；浏览器标准 API（Blob/Storage/编解码）集中在 `transfer/` 与 `prefs/`；按子域分目录（见下表） | 同层 / design / core / sync |
@@ -92,6 +94,7 @@
 - **附件**：`hooks/useComposerImages` 选图 → `domain/transfer/image-process`（动态加载）缩放/缩略图/SHA-256 → `domain/transfer/attachments` 先传 R2 再推卡片 → 本地 Blob 缓存（IndexedDB）。
 - **导出/备份**：`domain/transfer/export`（ZIP）与 `domain/transfer/backup` + `store/backupRunner`（每周 R2 逻辑备份）。
 - **桌面壳**：`app/bootstrap` 检测 Tauri → `store/store-desktop`；`app/tauri` 与 `app/desktop` 只做薄桥接，不引入 `@tauri-apps/api` 运行时依赖。
+- **手机壳**：`app/bootstrap` 检测 Tauri → 复用 `store/store-desktop`；`apps/mobile` 提供 `db_*` 与系统能力命令（分享 intent、快捷方式、每日回顾通知、安全区 insets、返回键栈）；Android 专属样式收在 `html[data-platform='android']`，桌面与 PWA 不受影响（ADR-0067）。
 
 ## 3. 其余目录地图
 
@@ -102,10 +105,11 @@
 | `packages/local-db/src/` | TS 实现：`local-db.ts`（保存点事务）、`notes-repo.ts` / `tags-index.ts` / `state-repo.ts` / `search.ts` / `history-repo.ts`、`migrations.ts`、`wasm*.ts`、`migrate.ts` |
 | `packages/local-db/rust/` | Rust 实现 `note-local-db`（rusqlite bundled + FTS5），与 TS 共用迁移 SQL（`migrations-parity.test.ts` 锁定） |
 | `apps/desktop/src-tauri/src/` | `lib.rs`（`DbActor` 与命令）、`quick.rs`（托盘/快捷键/深链/听写）、`menu.rs`、`window_state.rs` |
+| `apps/mobile/src-tauri/src/` | `lib.rs`（命令注册 + 移动入口）、`db.rs`（`DbActor` 单写者 + `db_*` 命令）、`mobile.rs`（备份保存、分享 intent、快捷方式路由、通知、系统栏、触感）；Android 侧 `MainActivity.kt`（返回键栈 / `NoteStoragePlugin`）、`ReviewReminderReceiver.kt`、`res/xml/shortcuts.xml` |
 | `apps/web/public/` | `sw.js`（离线壳）、`manifest.webmanifest`、`_headers`、`pinyin.json`、`icons/` |
 | `deploy/` | **生成物**：`pnpm selfhost:bundle` 产出的 Deploy to Cloudflare 独立部署包，不要手改 |
-| `e2e/` | Playwright：`critical-path` / `a11y` / `visual` / `bench` / `cross-browser` / `rich-editor` 等 64 个 spec；**不在 `verify` 快链**，由 `pnpm verify:full` 与 CI 的 e2e job 跑 |
-| `scripts/` | 运维与流程脚本（`selfhost*`、`release*`（`release-net` / `release-remote` / `release-flow`）、`windows-release*`、`backup-restore`、`close-card` + `close-card-lib`、`metrics` + `metrics-lib`、`git-hooks*`、`verify-full` / `verify-parallel`、`screenshot`、`measure-limits`）+ `verify/`（`guards.mjs`、`budget.mjs`、`docs-facts.mjs` 及各自 `-lib`/测试） |
+| `e2e/` | Playwright：`critical-path` / `a11y` / `visual` / `bench` / `cross-browser` / `rich-editor` 等 77 个 spec；**不在 `verify` 快链**，由 `pnpm verify:full` 与 CI 的 e2e job 跑 |
+| `scripts/` | 运维与流程脚本（`selfhost*`、`release*`（`release-net` / `release-remote` / `release-flow`）、`windows-release*`、`android-release*`、`backup-restore`、`close-card` + `close-card-lib`、`metrics` + `metrics-lib`、`git-hooks*`、`verify-full` / `verify-parallel`、`screenshot`、`measure-limits`）+ `verify/`（`guards.mjs`、`budget.mjs`、`docs-facts.mjs` 及各自 `-lib`/测试） |
 
 ## 4. 扩展指南（改哪里）
 
@@ -121,14 +125,14 @@
 | 新增文案 | `apps/web/src/design/copy.ts`（设置/账号/同步/启动/统计等按职责拆 `design/*Copy.ts`，统一并入/再导出 `COPY`） | `copy.test.ts` 键快照、`copyBoundary.test.ts` 界面层不硬编码中文 |
 | 新增设计令牌 | `apps/web/src/styles/tokens.css` + `design/tokens.ts` 同步 | `tokens.test.ts` 对比度；不得改 11 个不变量色值 |
 | 新增文档 | 放到 `docs/` 对应子目录并在 `docs/README.md` 登记一行 | `pnpm verify:guards`（断链/索引行号） |
-| 新决策 | `docs/adr/0046-*.md`（下一号 `0047`） + `docs/README.md` 登记 | 协议/schema/状态机语义或产品边界变更必须先有 ADR，并同步回写 v3.0；新 ADR 必须独立 `docs(adr):` 提交并先于引用它的实现（commit-msg 守卫校验） |
+| 新决策 | `docs/adr/0067-*.md`（下一号 `0068`） + `docs/README.md` 登记 | 协议/schema/状态机语义或产品边界变更必须先有 ADR，并同步回写 v3.0；新 ADR 必须独立 `docs(adr):` 提交并先于引用它的实现（commit-msg 守卫校验） |
 
 ## 5. 质量门（一条命令：`pnpm verify`）
 
 完整命令表见 `docs/commands.md`。`verify` 依次执行：
 
 1. `verify:guards` — 源码红线：单文件 ≤ 600 行（TS/JS 测试与 Rust `tests/` 目录豁免，扫描含 `.rs`）、**`apps/web` 新文件 ≤ 400 行且存量 400+ 文件只许减不许增（棘轮，基线 `scripts/verify/line-budget-allow.json`）**、无 `any` / `@ts-ignore` / `skip`（Rust 含 `#[ignore]`）、无密钥、依赖方向与 **Web 分层（`WEB_LAYER`）**、**组件根目录无平铺（`COMPONENT_FLAT`）**、**无调试残留（`NO_CONSOLE` / `NO_DEBUGGER`，Rust 含 `dbg!` / `println!`）**、服务端无派生表、组件/视图无裸色值、**源码无控制字符（防二进制污染）**、**文档相对链接有效且无孤儿文档（`ORPHAN_DOC`）**、**`spec-index.md` 行号与规格标题一致**。
-2. 并行：`test:selfhost` / `test:release` / `test:verify` / `test:close-card` / `test:hooks` / `test:metrics` / `test:docs-facts`（各脚本纯函数单测）、`test:coverage`（v8 覆盖率阈值：core 与 web domain）、`check`（Turbo：7 个包 `typecheck` + 单测 + oxlint，含 `tokens` / `copy` / `copyBoundary` 体验守卫）、`test:sync`（Worker × 同步引擎集成收敛）、`test:contract`（LocalDb TS/WASM 与 Rust 契约，无 cargo 时 Rust 部分明确跳过）、`build`（Web / Worker 构建）。
+2. 并行：`test:selfhost` / `test:release` / `test:verify` / `test:close-card` / `test:hooks` / `test:metrics` / `test:docs-facts`（各脚本纯函数单测）、`test:coverage`（v8 覆盖率阈值：core 与 web domain）、`check`（Turbo：9 个包 `typecheck` + 单测 + oxlint，含 `tokens` / `copy` / `copyBoundary` 体验守卫）、`test:sync`（Worker × 同步引擎集成收敛）、`test:contract`（LocalDb TS/WASM 与 Rust 契约，无 cargo 时 Rust 部分明确跳过）、`build`（Web / Worker 构建）。
 3. `verify:budget` — 按 `dist/manifest.json` 的入口静态闭包统计首屏 JS gzip ≤ 240KB、CSS ≤ 30KB（懒加载分块单列参考；2026-12-24 为文档模块调高阈值，原 200KB/15KB）。
 4. `verify:docs-facts` — 文档事实：ADR 编号/索引/范围一致、任务卡索引与文件一一对应（活区 ≤ 3）、文档写死的首屏体积与实测一致、活文档体量上限。
 
@@ -149,7 +153,7 @@ AGENTS.md（根）── 命令 · 红线 · 导航（Agent 与新人入口）
   │   ├─ deploy.md / release.md          部署与发布
   │   ├─ product/invariants.md           体验不变量 E1–E10 与守卫位置
   │   ├─ design/visual-system.md         视觉系统「纸 · 墨 · 金」与样式文件地图
-  │   ├─ adr/0001…0046                   架构决策记录
+  │   ├─ adr/0001…0067                   架构决策记录
   │   ├─ tasks/README.md + tasks/*.md    任务卡索引（活区 ≤ 3 张）、模板与 `tasks/archive/*.md` 归档
   │   ├─ reports/ · metrics/ · M8-plan.md · ROADMAP.md
   │   └─ archive/                        历史归档（只读）

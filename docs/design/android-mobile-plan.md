@@ -150,7 +150,7 @@ keytool -genkeypair -v -keystore ~/.tauri/note-android.jks -alias note \
 
 - keystore 不进仓库（与 `~/.tauri/note.key` 同级保管）；离线备份一份——**丢失后新包无法覆盖升级，只能卸载重装（本地数据丢，云端不受影响）**。
 - GitHub Secrets：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
-- Gradle 注入 `versionName`（根 `package.json` 版本）与单调递增 `versionCode`；C0 时确认 Tauri 2.13 生成 `versionCode` 的默认规则并固定下来（不满足单调递增就在 `tauri.conf.json` 的 `bundle.android` 或生成脚本里显式写成 `major*10000 + minor*100 + patch`），写入 `docs/release.md`，发版前校验。
+- Gradle 注入 `versionName`（根 `package.json` 版本）与单调递增 `versionCode`；C0 时确认 Tauri 2.13 生成 `versionCode` 的默认规则并固定下来（不满足单调递增就在 `tauri.conf.json` 的 `bundle.android` 或生成脚本里显式写成 `major*10000 + minor*100 + patch`），写入 `docs/release-android.md`，发版前校验。
 - 必须 v2 及以上签名（Android 11+ 安装要求；Gradle 默认启用）。
 
 **CI（新增 `.github/workflows/android.yml`，参照 `windows-desktop.yml` 的 `workflow_dispatch` 模式）**：
@@ -160,7 +160,7 @@ keytool -genkeypair -v -keystore ~/.tauri/note-android.jks -alias note \
 3. 产物重命名 `Note_<version>_arm64-v8a.apk` + `SHA256SUMS.txt`；输入 tag 且勾选上传时 `gh release upload --clobber` 到该 tag 的 Release（与 Windows 一致：只往既有草稿 Release 追加，不另起 Release）。
 4. 首期不改 `scripts/release-flow.mjs`（改发布脚本属 A2，先人工 `workflow_dispatch`）；稳定后在 C4 把 Android 并入 `pnpm release`：草稿 Release 阶段触发 android workflow → 资产清单加 `Note_<version>_arm64-v8a.apk` 与 SHA256 → 资产齐全才转正 Latest（同步改 `release-lib` 期望清单与测试，先取 A2 批准）。
 
-**小米 / HyperOS 安装与升级**（写进 README「下载安装 · Android」与 `docs/release.md`）：
+**小米 / HyperOS 安装与升级**（写进 README「下载安装 · Android」与 `docs/release-android.md`）：
 
 1. 浏览器打开 Release 下载 `Note_<version>_arm64-v8a.apk`；
 2. 首次提示「禁止安装未知应用」→ 设置里给浏览器/文件管理「安装未知应用」授权；HyperOS 若开启「纯净模式」需先关闭或安装时选「仍要安装」；部分版本会二次确认「继续安装」；
@@ -291,7 +291,7 @@ keytool -genkeypair -v -keystore ~/.tauri/note-android.jks -alias note \
 - **C1**：设置 › 关于显示「Android 客户端 · vX」；本地模式文案「数据只保存在这台手机」；设置 › 同步填 Worker 地址 → 测通 → 登录后与 Mac 双向同步，首次连接把本机卡片并入并上传；关闭 VPN 时显示离线/待同步、恢复后自动追平；导出备份落到「下载/note」并提示正确；单测覆盖 `detectRuntimePlatform` 与每个被门控的桌面 hook。
 - **C2**：390×844 / 412×915 / 430×932 × 浅色 / 深色 + 空态 / 有数据截图自评（U3）；`pnpm ui:audit home` 移动视口 0 serious、无横向溢出；`e2e` 新增移动壳 spec（输入坞→面板→发送→连续发→`完成` 回列表→卡片出现、返回键逐级收起、抽屉 ≥ 44px、草稿摘要、标签页默认 `#tag`、回顾页预填自动展开面板）；快速连写 20 条后立刻杀进程重开全在。
 - **C3**：微信 / 浏览器分享文字到 Note → 输入面板已预填；长按图标出现 3 个快捷方式直达；每日回顾通知到点弹出、点按进 `#/review`；有新 Release 时关于页出现「发现新版本」，点按跳浏览器（VPN 下）。
-- **C4**：GitHub Release 出现 `Note_<v>_arm64-v8a.apk` + `SHA256SUMS.txt`；在旧版上覆盖安装成功、数据保留；README 中文 + 英文安装段更新；`docs/release.md` 记录签名密钥位置、versionCode 规则与丢失后果。
+- **C4**：GitHub Release 出现 `Note_<v>_arm64-v8a.apk` + `SHA256SUMS.txt`；在旧版上覆盖安装成功、数据保留；README 中文 + 英文安装段更新；`docs/release-android.md` 记录签名密钥位置、versionCode 规则与丢失后果。
 - **C5**：桌面添加「快速记录」「每日回顾」小部件可用（HyperOS 开启桌面快捷方式权限后）；应用内下载 APK 可拉起系统安装器；冷启动 ≤ 1.5s、长列表滚动无明显掉帧。
 
 ---
