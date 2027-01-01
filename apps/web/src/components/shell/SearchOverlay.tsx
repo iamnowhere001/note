@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useBackHandler } from '../../app/useBackHandler.ts';
+import { BACK_PRIORITY } from '../../app/backStack.ts';
 import { COPY } from '../../design/copy.ts';
 import { parseQuery, type NoteView } from '../../domain/notes/view.ts';
-import { applySearchCompletion, detectSearchCompletion, type SearchCompletionOption } from '../../domain/search/searchCompletion.ts';
+import {
+  applySearchCompletion,
+  detectSearchCompletion,
+  type SearchCompletionOption,
+} from '../../domain/search/searchCompletion.ts';
 import type { SavedSearch } from '../../domain/search/savedSearches.ts';
 import {
   clearRecentSearches,
@@ -117,6 +123,7 @@ export function SearchOverlay({
 
   // Esc 关闭、Tab 圈定在弹层内、锁背景滚动、关闭时归还焦点（输入框聚焦由上面的 effect 负责）
   useDialogA11y(overlayRef, { active: open, onEscape: onClose, initialFocus: 'none' });
+  useBackHandler('search', BACK_PRIORITY.overlay, open, onClose);
 
   const parsed = parseQuery(debounced);
   const [hits, setHits] = useState<Array<{ note: NoteView; score: number }>>([]);
@@ -191,7 +198,10 @@ export function SearchOverlay({
 
   if (!open) return null;
 
-  const tokens = debounced.trim().split(/\s+/u).filter((t) => t.length > 0);
+  const tokens = debounced
+    .trim()
+    .split(/\s+/u)
+    .filter((t) => t.length > 0);
   const sortOptions: Array<{ mode: SearchSort; label: string }> = [
     { mode: 'relevance', label: COPY.searchSortRelevance },
     { mode: 'time', label: COPY.searchSortTime },

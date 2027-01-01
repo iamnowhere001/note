@@ -17,6 +17,9 @@ import { useHashRoute } from './useHashRoute.ts';
 import { useViewPrefetch } from './useViewPrefetch.ts';
 import { isMacDesktop } from './desktop.ts';
 import { runtimePlatform } from './runtime.ts';
+import { syncSystemBars, watchSystemBars } from './systemBars.ts';
+import { useBackHandler } from './useBackHandler.ts';
+import { BACK_PRIORITY } from './backStack.ts';
 import type { WebNoteStore } from '../store/web-store.ts';
 import type { BootPhase } from './bootstrap.ts';
 
@@ -58,6 +61,11 @@ export function useAppLocalState({ store, bootPhase, shareText }: Options) {
   // 菜单栏「今日是否已回顾」小标记（M7-05）：桌面端把本地记录同步到托盘；Web 端无托盘不做事
   useEffect(() => startReviewTraySync(), []);
   const [theme, setThemeState] = useTheme();
+  // Android 壳：状态栏 / 导航栏图标亮暗跟随主题（M185-04）
+  useEffect(() => {
+    syncSystemBars();
+  }, [theme]);
+  useEffect(() => watchSystemBars(), []);
   const [font, setFont] = useFontPrefs();
 
   const showToast = useCallback((message: string, actionLabel?: string, action?: () => void) => {
@@ -109,6 +117,8 @@ export function useAppLocalState({ store, bootPhase, shareText }: Options) {
   }, [route]);
   const base = settingsOpen ? lastView.current.route : route;
   const closeSettings = useCallback(() => navigate(lastView.current.hash), [navigate]);
+  // Android 返回键分级栈最低层：非首页子路由回到首页（M185-04）
+  useBackHandler('route', BACK_PRIORITY.route, base.view !== 'all', () => navigate('#/'));
   useDesktopLinks(navigate);
   useDesktopUpdateStartup();
   const macDesktop = isMacDesktop();

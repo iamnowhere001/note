@@ -11,6 +11,8 @@ import {
   useState,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
+import { useBackHandler } from '../../app/useBackHandler.ts';
+import { BACK_PRIORITY } from '../../app/backStack.ts';
 import { copyText as copyToClipboard } from '../../app/clipboard.ts';
 import type { AnnotationInput } from '../../domain/ai/annotation.ts';
 import { openRelatedDialog } from '../../domain/notes/relatedOpen.ts';
@@ -155,12 +157,19 @@ export function useMemoCardController({
     leaveEdit();
   };
   const cancelEdit = () => leaveEdit();
+  // Android 返回键：编辑态先退出编辑（保留原文，不保存）
+  useBackHandler(`edit:${note.id}`, BACK_PRIORITY.edit, editing && !readOnly, cancelEdit);
 
   // 双击整张笔记任意非交互区域进入编辑（按钮/标签/菜单/输入控件除外）
   const handleDoubleClick = (e: ReactMouseEvent<HTMLLIElement>) => {
     if (editing || readOnly || selecting) return;
     const target = e.target instanceof Element ? e.target : null;
-    if (target?.closest('button, a, input, textarea, select, [contenteditable="true"], [role="menu"], [role="option"], .annot')) return;
+    if (
+      target?.closest(
+        'button, a, input, textarea, select, [contenteditable="true"], [role="menu"], [role="option"], .annot',
+      )
+    )
+      return;
     startEdit();
   };
 
@@ -185,13 +194,14 @@ export function useMemoCardController({
   };
 
   // 从「…」菜单打开标签建议：入口只在功能就绪且正文非空时出现（开关关完全不渲染）
-  const openSuggestTags = tagSuggestOn && body.trim().length > 0
-    ? () => {
-        setMenuOpen(false);
-        setCopied(null);
-        openTagSuggest(note.id);
-      }
-    : undefined;
+  const openSuggestTags =
+    tagSuggestOn && body.trim().length > 0
+      ? () => {
+          setMenuOpen(false);
+          setCopied(null);
+          openTagSuggest(note.id);
+        }
+      : undefined;
 
   const annotInput = useMemo<AnnotationInput>(
     () => ({

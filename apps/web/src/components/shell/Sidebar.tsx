@@ -20,6 +20,10 @@ import type { NavKey } from '../../app/router.ts';
 import { MiniHeatmap, Stat } from './SidebarHeat.tsx';
 import { SidebarTopics } from './SidebarTopics.tsx';
 import { SyncStatusButton } from './SyncStatusButton.tsx';
+import { isAndroidShell } from '../../app/runtime.ts';
+import { haptic } from '../../app/haptics.ts';
+import { useBackHandler } from '../../app/useBackHandler.ts';
+import { BACK_PRIORITY } from '../../app/backStack.ts';
 export type { NavKey } from '../../app/router.ts';
 
 interface Props {
@@ -141,13 +145,17 @@ export function Sidebar({
     });
     setSearchOpen(true);
   }, [searchOpen]);
+  const androidShell = isAndroidShell();
+  // Android 返回键：抽屉打开时先收起
+  useBackHandler('drawer', BACK_PRIORITY.drawer, androidShell && open, onClose);
   const go = useCallback(
     (route: string) => {
+      if (androidShell) haptic('selection');
       onNavigate(route);
       onClose();
       closeSearch();
     },
-    [onNavigate, onClose, closeSearch],
+    [androidShell, onNavigate, onClose, closeSearch],
   );
   const onSelectTag = useCallback((key: string) => go(`#/tags/${encodeURIComponent(key)}`), [go]);
   const onTopicAction = (id: string, action: TopicMenuAction) => {
@@ -198,20 +206,22 @@ export function Sidebar({
                   {syncHint}
                 </span>
               </span>
-              <button
-                type="button"
-                onClick={() => go('#/settings')}
-                aria-label={COPY.navSettings}
-                data-settings-trigger
-                data-view-prefetch="settings"
-                aria-current={nav === 'settings' ? 'page' : undefined}
-                className={`icon-btn sidebar-icon side-tip-host ${nav === 'settings' ? 'is-active' : ''}`}
-              >
-                <IconSliders />
-                <span className="side-tip" aria-hidden="true">
-                  {COPY.navSettings}
-                </span>
-              </button>
+              {!androidShell && (
+                <button
+                  type="button"
+                  onClick={() => go('#/settings')}
+                  aria-label={COPY.navSettings}
+                  data-settings-trigger
+                  data-view-prefetch="settings"
+                  aria-current={nav === 'settings' ? 'page' : undefined}
+                  className={`icon-btn sidebar-icon side-tip-host ${nav === 'settings' ? 'is-active' : ''}`}
+                >
+                  <IconSliders />
+                  <span className="side-tip" aria-hidden="true">
+                    {COPY.navSettings}
+                  </span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onClose}
@@ -320,6 +330,19 @@ export function Sidebar({
               </span>
             </button>
           </div>
+        )}
+        {androidShell && (
+          <button
+            type="button"
+            className="side-settings-row"
+            data-settings-trigger
+            data-view-prefetch="settings"
+            aria-label={COPY.navSettings}
+            onClick={() => go('#/settings')}
+          >
+            <IconSliders size={18} />
+            <span>{COPY.navSettings}</span>
+          </button>
         )}
       </aside>
       {sortOpen && (

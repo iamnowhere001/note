@@ -12,6 +12,11 @@ import type { MentionTarget } from '../domain/rich/mention.ts';
 import type { NoteActions } from '../types.ts';
 import type { TagNode } from '../domain/notes/view.ts';
 import { useNoteMultiSelect } from '../hooks/useNoteMultiSelect.ts';
+import { useBackHandler } from '../app/useBackHandler.ts';
+import { BACK_PRIORITY } from '../app/backStack.ts';
+import { isAndroidShell } from '../app/runtime.ts';
+import { haptic } from '../app/haptics.ts';
+import { MobileComposer } from '../components/composer/MobileComposer.tsx';
 
 interface Props extends NoteActions {
   tagKey: string;
@@ -76,6 +81,17 @@ export function TagView({
     onDeleteMany,
     onCopyFailure: onError,
   });
+  const androidShell = isAndroidShell();
+  // Android 返回键：多选态先退出多选
+  useBackHandler('multi-select', BACK_PRIORITY.edit, multiSelect, () => onMultiSelectChange(false));
+  const handleLongPress =
+    androidShell && !multiSelect
+      ? (id: string) => {
+          haptic('impact');
+          onMultiSelectChange(true);
+          select.toggleSelect(id);
+        }
+      : undefined;
 
   return (
     <div className="feed-view">
@@ -114,19 +130,21 @@ export function TagView({
             </section>
           )}
 
-          <ComposerDock className="composer-dock-tag">
-            <Composer
-              key={tagKey}
-              onSubmit={onCreate}
-              onError={onError}
-              placeholderIndex={placeholderIndex}
-              defaultTag={tagName}
-              focusTick={focusTick}
-              draftKey={`tag:${tagKey}`}
-              tags={tags}
-              mentionNotes={mentionNotes}
-            />
-          </ComposerDock>
+          {!androidShell && (
+            <ComposerDock className="composer-dock-tag">
+              <Composer
+                key={tagKey}
+                onSubmit={onCreate}
+                onError={onError}
+                placeholderIndex={placeholderIndex}
+                defaultTag={tagName}
+                focusTick={focusTick}
+                draftKey={`tag:${tagKey}`}
+                tags={tags}
+                mentionNotes={mentionNotes}
+              />
+            </ComposerDock>
+          )}
         </>
       )}
 
@@ -148,9 +166,22 @@ export function TagView({
             selecting={multiSelect}
             selectedIds={select.selected}
             onToggleSelect={select.toggleSelect}
+            onLongPress={handleLongPress}
           />
         )}
       </div>
+
+      {!multiSelect && androidShell && (
+        <MobileComposer
+          draftKey={`tag:${tagKey}`}
+          defaultTag={tagName}
+          onSubmit={onCreate}
+          onError={onError}
+          placeholderIndex={placeholderIndex}
+          tags={tags}
+          mentionNotes={mentionNotes}
+        />
+      )}
 
       {multiSelect && (
         <NoteSelectBar

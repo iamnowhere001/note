@@ -10,6 +10,7 @@ import { MemoEditFields } from './MemoEditFields.tsx';
 import { useRelatedEnabled } from './SmartPrefs.tsx';
 import { MemoCardBody, type MemoRelation } from './MemoCardBody.tsx';
 import { useMemoCardController } from './useMemoCardController.ts';
+import { useCardLongPress } from '../../hooks/useCardLongPress.ts';
 
 interface MemoCardProps {
   note: NoteView;
@@ -34,6 +35,8 @@ interface MemoCardProps {
   selecting?: boolean;
   selected?: boolean;
   onToggleSelect?: (id: string) => void;
+  /** Android 触屏长按卡片：进入多选并勾中该条（M185-04） */
+  onLongPress?: (id: string) => void;
   /** 相关笔记弹窗 · 本笔记栏：不再显示联想入口 */
   hideRelated?: boolean;
   /** 覆盖联想入口行为（相关笔记弹窗右栏：切换为当前笔记） */
@@ -69,6 +72,7 @@ function MemoCardInner({
   selecting = false,
   selected = false,
   onToggleSelect,
+  onLongPress,
   hideRelated = false,
   onOpenRelated,
   relatedLabel,
@@ -122,6 +126,10 @@ function MemoCardInner({
     onOpenRelated,
     trashMode: Boolean(trashMode),
   });
+  const longPress = useCardLongPress(
+    Boolean(onLongPress) && !editing && !readOnly && !selecting && !trashMode,
+    onLongPress ? () => onLongPress(note.id) : undefined,
+  );
 
   return (
     <li
@@ -131,6 +139,7 @@ function MemoCardInner({
       data-note-state={editing ? 'editing' : menuOpen ? 'menu' : 'idle'}
       onClick={selecting ? () => onToggleSelect?.(note.id) : undefined}
       onDoubleClick={handleDoubleClick}
+      {...longPress}
     >
       {editing ? (
         <MemoEditFields
@@ -168,7 +177,11 @@ function MemoCardInner({
                   {COPY.trashDeletedPrefix} {formatDateTimeSec(note.deletedAt)}
                 </time>
               ) : (
-                <time className="tabular" dateTime={new Date(note.createdAt).toISOString()} title={formatFullDate(note.createdAt)}>
+                <time
+                  className="tabular"
+                  dateTime={new Date(note.createdAt).toISOString()}
+                  title={formatFullDate(note.createdAt)}
+                >
                   {formatCardTime(note.createdAt)}
                 </time>
               )}
@@ -196,117 +209,117 @@ function MemoCardInner({
             <div ref={wrapRef} className="relative flex items-center gap-0.5">
               {!selecting && (
                 <>
-              {toolbarExtra}
-              {relatedOn && !hideRelated && !trashMode && !readOnly && body.trim().length > 0 && (
-                <button
-                  type="button"
-                  className="memo-spark"
-                  aria-label={relatedLabel ?? COPY.relatedButton}
-                  title={relatedTitle ?? COPY.relatedSparkHint}
-                  aria-haspopup={onOpenRelated ? undefined : 'dialog'}
-                  onClick={handleRelated}
-                >
-                  <IconSpark size={16} />
-                </button>
-              )}
-              {trashMode ? (
-                !confirmDelete && (
-                  <>
-                    {onRestore && (
+                  {toolbarExtra}
+                  {relatedOn && !hideRelated && !trashMode && !readOnly && body.trim().length > 0 && (
+                    <button
+                      type="button"
+                      className="memo-spark"
+                      aria-label={relatedLabel ?? COPY.relatedButton}
+                      title={relatedTitle ?? COPY.relatedSparkHint}
+                      aria-haspopup={onOpenRelated ? undefined : 'dialog'}
+                      onClick={handleRelated}
+                    >
+                      <IconSpark size={16} />
+                    </button>
+                  )}
+                  {trashMode ? (
+                    !confirmDelete && (
+                      <>
+                        {onRestore && (
+                          <button
+                            type="button"
+                            className="memo-restore"
+                            onClick={() => {
+                              setMenuOpen(false);
+                              setConfirmDelete(false);
+                              onRestore(note.id);
+                            }}
+                          >
+                            <IconRestore size={14} />
+                            {COPY.restore}
+                          </button>
+                        )}
+                        <button
+                          ref={moreRef}
+                          type="button"
+                          className="memo-more"
+                          aria-label={COPY.trashMenuLabel}
+                          aria-haspopup="menu"
+                          aria-expanded={menuOpen}
+                          onClick={() => setMenuOpen((v) => !v)}
+                        >
+                          <IconMore size={16} />
+                        </button>
+                        {menuOpen && (
+                          <TrashMenu
+                            onRestore={() => {
+                              setMenuOpen(false);
+                              setConfirmDelete(false);
+                              onRestore?.(note.id);
+                            }}
+                            onDeleteForever={
+                              onDeleteForever
+                                ? () => {
+                                    setMenuOpen(false);
+                                    setConfirmDelete(true);
+                                  }
+                                : undefined
+                            }
+                            onClose={() => {
+                              setMenuOpen(false);
+                              focusMenuButton();
+                            }}
+                          />
+                        )}
+                      </>
+                    )
+                  ) : readOnly ? null : (
+                    <>
                       <button
+                        ref={moreRef}
                         type="button"
-                        className="memo-restore"
+                        className="memo-more"
+                        aria-label={COPY.cardMenu}
+                        aria-haspopup="menu"
+                        aria-expanded={menuOpen}
                         onClick={() => {
-                          setMenuOpen(false);
-                          setConfirmDelete(false);
-                          onRestore(note.id);
+                          setCopied(null);
+                          setMenuOpen((v) => !v);
                         }}
                       >
-                        <IconRestore size={14} />
-                        {COPY.restore}
+                        <IconMore size={16} />
                       </button>
-                    )}
-                    <button
-                      ref={moreRef}
-                      type="button"
-                      className="memo-more"
-                      aria-label={COPY.trashMenuLabel}
-                      aria-haspopup="menu"
-                      aria-expanded={menuOpen}
-                      onClick={() => setMenuOpen((v) => !v)}
-                    >
-                      <IconMore size={16} />
-                    </button>
-                    {menuOpen && (
-                      <TrashMenu
-                        onRestore={() => {
-                          setMenuOpen(false);
-                          setConfirmDelete(false);
-                          onRestore?.(note.id);
-                        }}
-                        onDeleteForever={
-                          onDeleteForever
-                            ? () => {
-                                setMenuOpen(false);
-                                setConfirmDelete(true);
-                              }
-                            : undefined
-                        }
-                        onClose={() => {
-                          setMenuOpen(false);
-                          focusMenuButton();
-                        }}
-                      />
-                    )}
-                  </>
-                )
-              ) : readOnly ? null : (
-                <>
-                  <button
-                    ref={moreRef}
-                    type="button"
-                    className="memo-more"
-                    aria-label={COPY.cardMenu}
-                    aria-haspopup="menu"
-                    aria-expanded={menuOpen}
-                    onClick={() => {
-                      setCopied(null);
-                      setMenuOpen((v) => !v);
-                    }}
-                  >
-                    <IconMore size={16} />
-                  </button>
-                  {menuOpen && (
-                    <MemoMenu
-                      note={note}
-                      now={now}
-                      copied={copied}
-                      canCopyLink={canCopyLink}
-                      onAnnotate={annotationEntry === 'menu' ? openAnnot : undefined}
-                      onSuggestTags={openSuggestTags}
-                      onPin={() => {
-                        setMenuOpen(false);
-                        setCopied(null);
-                        onPin(note.id);
-                        focusMenuButton();
-                      }}
-                      onEdit={startEdit}
-                      onCopyContent={() => void copyText(richToPlain(note.content), 'content')}
-                      onCopyLink={() => void copyText(noteLink(note.id), 'link')}
-                      onDelete={() => {
-                        setMenuOpen(false);
-                        setCopied(null);
-                        onDelete(note.id);
-                      }}
-                      onClose={() => {
-                        setMenuOpen(false);
-                        setCopied(null);
-                        focusMenuButton();
-                      }}
-                    />
+                      {menuOpen && (
+                        <MemoMenu
+                          note={note}
+                          now={now}
+                          copied={copied}
+                          canCopyLink={canCopyLink}
+                          onAnnotate={annotationEntry === 'menu' ? openAnnot : undefined}
+                          onSuggestTags={openSuggestTags}
+                          onPin={() => {
+                            setMenuOpen(false);
+                            setCopied(null);
+                            onPin(note.id);
+                            focusMenuButton();
+                          }}
+                          onEdit={startEdit}
+                          onCopyContent={() => void copyText(richToPlain(note.content), 'content')}
+                          onCopyLink={() => void copyText(noteLink(note.id), 'link')}
+                          onDelete={() => {
+                            setMenuOpen(false);
+                            setCopied(null);
+                            onDelete(note.id);
+                          }}
+                          onClose={() => {
+                            setMenuOpen(false);
+                            setCopied(null);
+                            focusMenuButton();
+                          }}
+                        />
+                      )}
+                    </>
                   )}
-                </>
-              )}
                 </>
               )}
             </div>
@@ -323,7 +336,9 @@ function MemoCardInner({
                 }
               }}
             >
-              <span role="alert" className="trash-confirm-text">{COPY.confirmDeleteForever}</span>
+              <span role="alert" className="trash-confirm-text">
+                {COPY.confirmDeleteForever}
+              </span>
               <span className="trash-confirm-actions">
                 <button
                   ref={confirmCancelRef}

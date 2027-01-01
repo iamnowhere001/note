@@ -24,6 +24,8 @@ interface ListProps {
   selecting?: boolean;
   selectedIds?: ReadonlySet<string>;
   onToggleSelect?: (id: string) => void;
+  /** Android 触屏长按卡片：进入多选并勾中该条（M185-04） */
+  onLongPress?: (id: string) => void;
   /** 透传笔记批注入口：'none' 用于「那年今日」等观察视图（不进首版） */
   annotationEntry?: 'menu' | 'none';
 }
@@ -48,6 +50,7 @@ function MemoListInner({
   selecting = false,
   selectedIds,
   onToggleSelect,
+  onLongPress,
   annotationEntry = 'menu',
 }: ListProps) {
   const total = pinned.length + timeline.length;
@@ -97,7 +100,19 @@ function MemoListInner({
     return out;
   }, [groups, timelineBudget, timeline.length]);
 
-  const shared = { now, onPin, onEdit, onDelete, onTag, canCopyLink, readOnly, selecting, onToggleSelect, annotationEntry };
+  const shared = {
+    now,
+    onPin,
+    onEdit,
+    onDelete,
+    onTag,
+    canCopyLink,
+    readOnly,
+    selecting,
+    onToggleSelect,
+    onLongPress,
+    annotationEntry,
+  };
   const selected = selectedIds ?? EMPTY_SELECTION;
   return (
     <div className="pb-6">

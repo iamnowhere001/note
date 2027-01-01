@@ -8,7 +8,7 @@
 | 卡 | 内容 | 状态 |
 |---|---|---|
 | [M185-03](archive/M185-03-android-runtime-sync.md) | Android 运行时能力层 + 同步接入（C1）：平台能力表、桌面 hook 门控、MediaStore 导出、设备名与文案 | 已完成 |
-| [M185-04](M185-04-android-mobile-shell.md) | Android 手机骨架（C2）：底部输入坞 + 全屏输入面板 + 抽屉移动化 + 返回键分级栈 + insets/haptics | 进行中 |
+| [M185-04](archive/M185-04-android-mobile-shell.md) | Android 手机骨架（C2）：底部输入坞 + 全屏输入面板 + 抽屉移动化 + 返回键分级栈 + insets/haptics | 已完成 |
 | [M185-02](archive/M185-02-android-safe-area.md) | Android 真机安全区修复：edge-to-edge insets 桥、`--inset-*` 变量与设置页顶部留白 | 已完成 |
 | [M185-01](archive/M185-01-android-shell.md) | Android 空壳跑通：apps/mobile 独立 Tauri 2 移动壳、本地库命令与 APK 构建 | 已完成 |
 | [M184-01](archive/M184-01-page-switch-continuity.md) | 页面切换手感深度优化：交叉淡出转场、同页筛选免重挂、地图复开缓存、滚动记忆与冷分块反馈 | 已完成 |

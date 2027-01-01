@@ -16,6 +16,14 @@ import { readDeskEnabled, writeDeskEnabled } from '../../domain/home/deskNotePre
 import type { TagCount } from '../../domain/notes/view.ts';
 import { Segmented, SelectField, SettingsGroup, SettingsRow, Switch } from './SettingsPrimitives.tsx';
 import { isTauri } from '../../app/tauri.ts';
+import { isAndroidShell } from '../../app/runtime.ts';
+import { haptic } from '../../app/haptics.ts';
+import {
+  readHapticsEnabled,
+  readRecapChipsEnabled,
+  writeHapticsEnabled,
+  writeRecapChipsEnabled,
+} from '../../domain/prefs/androidPrefs.ts';
 
 function notificationPermission(): string {
   // 桌面端提醒走系统通知（macOS）或应用内轻提示（Windows），不依赖浏览器 Notification 权限
@@ -27,6 +35,9 @@ export function SettingsReview({ tags }: { tags: TagCount[] }) {
   const [prefs, setPrefs] = useState<ReviewPrefs>(() => readReviewPrefs());
   const [deskOn, setDeskOn] = useState(() => readDeskEnabled());
   const [permission, setPermission] = useState<string>(notificationPermission);
+  const androidShell = isAndroidShell();
+  const [hapticsOn, setHapticsOn] = useState(() => readHapticsEnabled());
+  const [recapOn, setRecapOn] = useState(() => readRecapChipsEnabled());
 
   // 用户可能在浏览器地址栏改过通知权限：回到窗口时重新同步
   useEffect(() => {
@@ -153,6 +164,32 @@ export function SettingsReview({ tags }: { tags: TagCount[] }) {
             />
           </SettingsRow>
         </SettingsGroup>
+
+        {androidShell && (
+          <SettingsGroup label={COPY.androidGroup}>
+            <SettingsRow title={COPY.androidRecapTitle} desc={COPY.androidRecapDesc}>
+              <Switch
+                checked={recapOn}
+                label={COPY.androidRecapTitle}
+                onChange={(next) => {
+                  setRecapOn(next);
+                  writeRecapChipsEnabled(next);
+                }}
+              />
+            </SettingsRow>
+            <SettingsRow title={COPY.androidHapticsTitle} desc={COPY.androidHapticsDesc}>
+              <Switch
+                checked={hapticsOn}
+                label={COPY.androidHapticsTitle}
+                onChange={(next) => {
+                  setHapticsOn(next);
+                  writeHapticsEnabled(next);
+                  if (next) haptic('selection');
+                }}
+              />
+            </SettingsRow>
+          </SettingsGroup>
+        )}
       </div>
     </section>
   );

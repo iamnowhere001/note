@@ -150,6 +150,20 @@ pub fn save_backup_via_mediastore<R: tauri::Runtime>(
         .map_err(|e| e.to_string())
 }
 
+/// 调 Android 移动插件（系统栏亮暗 / 触感）：命令面与 MediaStore 共用同一个 Kotlin 插件。
+#[cfg(target_os = "android")]
+pub fn call_system_plugin<R: tauri::Runtime>(
+    storage: &StoragePlugin<R>,
+    command: &str,
+    payload: serde_json::Value,
+) -> Result<(), String> {
+    storage
+        .0
+        .run_mobile_plugin::<serde_json::Value>(command, payload)
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
 /// 分享 intent 暂存：写入（Kotlin 侧以后调用同一契约，C0 先提供命令面）。
 pub fn store_share_text(share: &ShareState, text: Option<String>) -> Result<(), String> {
     let mut guard = share.0.lock().map_err(|e| e.to_string())?;

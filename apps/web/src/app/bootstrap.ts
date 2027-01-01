@@ -8,8 +8,7 @@
  */
 import { DesktopNoteStore } from '../store/store-desktop.ts';
 import { SqliteNoteStore } from '../store/store-sqlite.ts';
-import { tauriInvoke } from './tauri.ts';
-import { runtimeCapabilities } from './runtime.ts';
+import { isTauri, tauriInvoke } from './tauri.ts';
 import { normalizeOrigin, readDesktopToken, readSavedServer } from '../api/desktopToken.ts';
 import { mergeLocalIntoRemote } from './desktopMerge.ts';
 import type { SnapshotData } from '../store/sqlite-protocol.ts';
@@ -197,7 +196,8 @@ export async function switchDesktopStore(
 /** 启动本地库；失败时回退 localStorage（reason 用于界面提示，不静默） */
 export async function bootWebStore(onPhase?: (p: BootPhase) => void): Promise<BootResult> {
   const started = Date.now();
-  if (runtimeCapabilities().localIpc) return bootDesktopStore(onPhase);
+  // 按是否有本地 IPC 桥选择：真机 Android 壳（Tauri）与桌面壳走 Rust 本地库；浏览器（含 Android 浏览器）走 OPFS SQLite
+  if (isTauri()) return bootDesktopStore(onPhase);
   const meta: BootMeta = { waited: false, attempts: 0, durationMs: 0, capacityEntries: 0, capacity: 0 };
   if (!supportsOpfsSahpool()) {
     meta.durationMs = Date.now() - started;

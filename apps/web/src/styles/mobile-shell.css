@@ -1,0 +1,243 @@
+/* Android 手机骨架（M185-04）：底部输入坞 + 全屏输入面板 + 回看 chips + 抽屉移动化。
+   全部收在 html[data-platform='android'] 下，桌面端与 PWA（浏览器）零变化。 */
+@layer components {
+  /* 身体滚动锁：面板打开时背后时间线不跟着手指晃 */
+  html.mobile-sheet-open,
+  html.mobile-sheet-open body {
+    overflow: hidden;
+  }
+
+  /* ---------- 底部输入坞（.feed-shell 内、.feed-scroll 之外贴底） ---------- */
+  html[data-platform='android'] .feed-scroll {
+    padding-bottom: calc(var(--compose-dock-h, 3.5rem) + var(--inset-bottom, 0px) + var(--space-3));
+  }
+
+  html[data-platform='android'] .mobile-dock-wrap {
+    flex: none;
+    padding: var(--space-2) var(--space-4) calc(var(--space-2) + var(--inset-bottom, 0px));
+    background: var(--bg);
+  }
+
+  html[data-platform='android'] .mobile-dock {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: 3.5rem;
+    padding: 0 var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 92%, var(--panel)));
+    box-shadow: var(--shadow-sm);
+    color: var(--ink-muted);
+    text-align: left;
+    transition: transform var(--dur-fast) var(--ease);
+  }
+
+  html[data-platform='android'] .mobile-dock:active {
+    transform: scale(0.985);
+  }
+
+  html[data-platform='android'] .mobile-dock-icon {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+  }
+
+  html[data-platform='android'] .mobile-dock-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-body);
+    line-height: 1.4;
+  }
+
+  html[data-platform='android'] .mobile-dock-text.has-draft {
+    color: var(--ink);
+  }
+
+  html[data-platform='android'] .mobile-dock-action {
+    flex: none;
+    color: var(--accent);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  /* ---------- 全屏输入面板（fixed，键盘弹起时按 --kb-h 顶起） ---------- */
+  html[data-platform='android'] .mobile-sheet {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: var(--z-top);
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--kb-h, 0px));
+    padding-top: var(--inset-top, 0px);
+    background: var(--bg);
+    animation: mobile-sheet-in var(--dur-base) var(--ease);
+  }
+
+  @keyframes mobile-sheet-in {
+    from {
+      transform: translateY(1rem);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html[data-platform='android'] .mobile-sheet {
+      animation: none;
+    }
+  }
+
+  html[data-platform='android'] .mobile-sheet-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: var(--control-touch);
+    padding: var(--space-1) var(--space-4);
+    border-bottom: 1px solid var(--line-hair);
+  }
+
+  html[data-platform='android'] .mobile-sheet-done {
+    min-height: var(--control-touch);
+    padding: 0 var(--space-2);
+    color: var(--accent);
+    font-size: var(--text-body);
+    font-weight: 600;
+  }
+
+  html[data-platform='android'] .mobile-sheet-title {
+    color: var(--ink);
+    font-size: var(--text-body);
+    font-weight: 600;
+  }
+
+  html[data-platform='android'] .mobile-sheet-spacer {
+    width: var(--control-touch);
+  }
+
+  html[data-platform='android'] .mobile-sheet-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: var(--space-2) var(--space-4) calc(var(--space-2) + var(--inset-bottom, 0px));
+  }
+
+  /* 面板内复用现有 Composer：去掉卡片外壳，编辑器占满键盘上方，工具条与「记下」贴底 */
+  html[data-platform='android'] .mobile-sheet-body .composer {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  html[data-platform='android'] .mobile-sheet-body .composer > .rich-editor-wrap {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 0;
+  }
+
+  html[data-platform='android'] .mobile-sheet-body .rich-editor-wrap .rich-editor {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 8rem;
+    overflow-y: auto;
+    padding: var(--space-3) var(--space-1);
+    font-size: var(--text-lg);
+    line-height: var(--reading-leading);
+  }
+
+  html[data-platform='android'] .mobile-sheet-body .composer-footer {
+    flex: none;
+    margin-top: auto;
+    padding-top: var(--space-2);
+  }
+
+  html[data-platform='android'] .mobile-sheet-body .composer-qod {
+    flex: none;
+    margin-top: var(--space-2);
+  }
+
+  /* ---------- 首页回看 chips（日签下、随内容滚走） ---------- */
+  html[data-platform='android'] .recap-chips {
+    display: flex;
+    gap: var(--space-2);
+    overflow-x: auto;
+    padding: var(--space-2) 0;
+    margin-bottom: var(--space-1);
+    scrollbar-width: none;
+  }
+
+  html[data-platform='android'] .recap-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  html[data-platform='android'] .recap-chip {
+    flex: none;
+    min-height: var(--control-touch);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+
+  html[data-platform='android'] .recap-chip:active {
+    background: var(--accent-soft);
+  }
+
+  /* ---------- 抽屉移动化：宽 min(84vw, 320px)、行高 ≥48px、顶/底 inset、底部设置整行 ---------- */
+  html[data-platform='android'] .sidebar {
+    width: min(84vw, 20rem);
+    padding-top: calc(var(--space-3) + var(--inset-top, 0px));
+    padding-bottom: var(--inset-bottom, 0px);
+  }
+
+  html[data-platform='android'] .nav-item,
+  html[data-platform='android'] .tag-row,
+  html[data-platform='android'] .tag-item {
+    min-height: 3rem;
+  }
+
+  html[data-platform='android'] .side-settings-row {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: 3rem;
+    margin-top: var(--space-2);
+    padding: var(--space-3) var(--space-2);
+    border-top: 1px solid var(--line-hair);
+    color: var(--ink);
+    font-size: var(--text-body);
+    text-align: left;
+  }
+
+  html[data-platform='android'] .side-settings-row:active {
+    background: var(--accent-soft);
+  }
+}

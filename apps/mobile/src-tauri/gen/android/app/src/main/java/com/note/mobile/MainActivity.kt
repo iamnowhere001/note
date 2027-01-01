@@ -9,11 +9,13 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Looper
 import android.provider.MediaStore
+import android.view.HapticFeedbackConstants
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.RequiresApi
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
@@ -32,6 +34,8 @@ class MainActivity : TauriActivity() {
   @Volatile private var insetBottom: Float = 0f
   @Volatile private var insetLeft: Float = 0f
   @Volatile private var kbHeight: Float = 0f
+  // 返回键桥：onBackPressed 调页面 window.__noteHandleBack() 逐级收起（M185-04）
+  @Volatile private var webViewRef: WebView? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
@@ -42,6 +46,7 @@ class MainActivity : TauriActivity() {
   @SuppressLint("JavascriptInterface")
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
+    webViewRef = webView
     val setup = {
       webView.addJavascriptInterface(InsetsBridge(), "__noteInsets")
       ViewCompat.setOnApplyWindowInsetsListener(webView) { view, windowInsets ->
@@ -69,6 +74,23 @@ class MainActivity : TauriActivity() {
 
   private fun cssPx(physicalPx: Int, density: Float): Float =
     Math.round(physicalPx / density * 100f) / 100f
+
+  // Android 15+ 强制 predictive back 默认会绕过 onBackPressed：清单设 enableOnBackInvokedCallback=false，
+  // 手势 / 三键统一走这里；页面返回 'handled' 表示已收起一层，'exit' 才真正退出应用（M185-04）
+  @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+  override fun onBackPressed() {
+    val view = webViewRef
+    if (view == null) {
+      super.onBackPressed()
+      return
+    }
+    view.evaluateJavascript(
+      "(function(){try{return window.__noteHandleBack?window.__noteHandleBack():'exit'}catch(e){return 'exit'}})()"
+    ) { raw ->
+      val handled = raw != null && raw.trim().trim('"') == "handled"
+      if (!handled) finish()
+    }
+  }
 
   // 把 insets 写入 html 根元素行内 CSS 变量，并广播事件；页面重载后由 safeArea.ts 通过 JS 桥回填
   private fun pushInsets(webView: WebView) {
@@ -109,8 +131,54 @@ class SaveBackupArgs {
  * 移动壳原生插件（Tauri 移动插件，identifier com.note.mobile / 类名 NoteStoragePlugin，Rust 侧
  * `register_android_plugin` 注册；C2 的系统栏与触感命令也挂在这里）：导出备份落 MediaStore。
  */
+@InvokeArg
+class SetSystemBarsArgs {
+  lateinit var theme: String
+}
+
+@InvokeArg
+class HapticArgs {
+  lateinit var kind: String
+}
+
 @TauriPlugin
 class NoteStoragePlugin(private val activity: Activity) : Plugin(activity) {
+  // 状态栏 / 导航栏图标亮暗与容器底色跟随主题（M185-04）
+  @Command
+  fun setSystemBars(invoke: Invoke) {
+    try {
+      val args = invoke.parseArgs(SetSystemBarsArgs::class.java)
+      val dark = args.theme == "dark"
+      activity.runOnUiThread {
+        val window = activity.window
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightStatusBars = !dark
+        controller.isAppearanceLightNavigationBars = !dark
+        window.decorView.setBackgroundColor(if (dark) 0xFF141210.toInt() else 0xFFFAF8F3.toInt())
+      }
+      invoke.resolve()
+    } catch (e: Exception) {
+      invoke.reject(e.message ?: "设置系统栏失败", e)
+    }
+  }
+
+  // 触感反馈：发送 / 保存 impact，切换 selection，撤销 / 危险操作 warning（M185-04）
+  @Command
+  fun haptic(invoke: Invoke) {
+    try {
+      val args = invoke.parseArgs(HapticArgs::class.java)
+      val feedback = when (args.kind) {
+        "impact" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY
+        "warning" -> HapticFeedbackConstants.LONG_PRESS
+        else -> HapticFeedbackConstants.KEYBOARD_TAP
+      }
+      activity.runOnUiThread { activity.window.decorView.performHapticFeedback(feedback) }
+      invoke.resolve()
+    } catch (e: Exception) {
+      invoke.reject(e.message ?: "触感反馈失败", e)
+    }
+  }
+
   @Command
   fun saveBackup(invoke: Invoke) {
     try {

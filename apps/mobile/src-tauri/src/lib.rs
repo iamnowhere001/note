@@ -116,10 +116,42 @@ fn set_share_intent(share: tauri::State<'_, ShareState>, text: Option<String>) -
     mobile::store_share_text(&share, text)
 }
 
-/// 系统栏亮暗切换（C2 接 Kotlin `WindowInsetsControllerCompat`）；C0 先保留命令面。
+/// 系统栏亮暗切换（M185-04）：Android 经 Kotlin 插件调 `WindowInsetsControllerCompat`；其他平台安静返回。
 #[tauri::command]
-fn set_system_bars(_theme: String) -> Result<(), String> {
-    Ok(())
+async fn set_system_bars(app: tauri::AppHandle, theme: String) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        let storage = app.state::<StoragePlugin<tauri::Wry>>().inner().clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            mobile::call_system_plugin(&storage, "setSystemBars", serde_json::json!({ "theme": theme }))
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, theme);
+        Ok(())
+    }
+}
+
+/// 触感反馈（M185-04）：Android 经 Kotlin 插件 `performHapticFeedback`；其他平台安静返回。
+#[tauri::command]
+async fn haptic(app: tauri::AppHandle, kind: String) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        let storage = app.state::<StoragePlugin<tauri::Wry>>().inner().clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            mobile::call_system_plugin(&storage, "haptic", serde_json::json!({ "kind": kind }))
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, kind);
+        Ok(())
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -151,6 +183,7 @@ pub fn run() {
             take_share_intent,
             set_share_intent,
             set_system_bars,
+            haptic,
         ])
         .run(tauri::generate_context!())
         .expect("启动 Note Android 失败");

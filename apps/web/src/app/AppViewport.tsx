@@ -3,7 +3,7 @@
  * 不自持业务状态、不调 store / engine。
  */
 import { Suspense } from 'react';
-import { COPY, statsDailyQuestion } from '../design/copy.ts';
+import { COPY } from '../design/copy.ts';
 import { DocsRoute } from './DocsRoute.tsx';
 import {
   CapsulesView,
@@ -26,9 +26,9 @@ import type { useTopics } from '../hooks/useTopics.ts';
 import type { NoteCategory } from '../domain/notes/categoryFilter.ts';
 import type { NoteView, TagNode } from '../domain/notes/view.ts';
 import type { WebNoteStore } from '../store/web-store.ts';
-import { Composer } from '../components/notes/Composer.tsx';
 import { DeskNote } from '../components/home/DeskNote.tsx';
-import { ComposerDock } from '../components/notes/ComposerDock.tsx';
+import { renderDesktopComposer, renderHomeMobileComposer } from './mobileComposers.tsx';
+import { isAndroidShell } from './runtime.ts';
 import { HomeView } from '../views/HomeView.tsx';
 import { TagView } from '../views/TagView.tsx';
 
@@ -121,6 +121,21 @@ export function AppViewport(props: AppViewportProps) {
     onThisDayTotal,
   } = derived;
   const { pinned, timeline, groups } = home.list;
+  // Android 手机壳（M185-04）：入口台改为底部输入坞 + 全屏输入面板；桌面与 PWA 保持顶部输入台
+  const androidShell = isAndroidShell();
+  const desktopComposer = renderDesktopComposer({
+    enabled: !androidShell && (activeDate === null || activeDate === todayKey),
+    onCreate: createNote,
+    showToast,
+    placeholderIndex,
+    focusTick,
+    tags,
+    mentionNotes,
+    sharePrefill,
+    onPrefillConsumed,
+    now,
+    autoFocus: finePointer,
+  });
   // 同页筛选（日期 / 分类）与标签↔标签只换数据不重挂：只有顶层视图切换才重建主视口子树（M184-01）
   const remountKey = remountKeyOf(base);
   // M143-01：主列版心与留白统一由 styles/layout-responsive.css 的 .app-main + tokens.css 版心令牌接管（按桌面宽度分档）
@@ -168,23 +183,11 @@ export function AppViewport(props: AppViewportProps) {
                 onLocate={(id) => navigate(`#/note/${encodeURIComponent(id)}`)}
               />
             }
-            composer={
-              (activeDate === null || activeDate === todayKey) && (
-                <ComposerDock>
-                  <Composer
-                    onSubmit={createNote}
-                    onError={showToast}
-                    placeholderIndex={placeholderIndex}
-                    focusTick={focusTick}
-                    tags={tags}
-                    mentionNotes={mentionNotes}
-                    prefill={sharePrefill}
-                    onPrefillConsumed={onPrefillConsumed}
-                    dailyQuestion={statsDailyQuestion(now)}
-                    autoFocus={finePointer}
-                  />
-                </ComposerDock>
-              )
+            composer={desktopComposer}
+            mobileComposer={
+              androidShell && (activeDate === null || activeDate === todayKey)
+                ? renderHomeMobileComposer({ onCreate: createNote, showToast, placeholderIndex, tags, mentionNotes, sharePrefill, onPrefillConsumed, now })
+                : null
             }
           />
         )}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { COPY, capsulesHint, onThisDayHint, trashOnlyHome } from '../design/copy.ts';
 import type { DayGroup, NoteView } from '../domain/notes/view.ts';
 import type { NoteCategory } from '../domain/notes/categoryFilter.ts';
@@ -10,6 +10,11 @@ import { FirstRunHint } from '../components/notes/FirstRunHint.tsx';
 import { NoteSelectBar, NoteSelectHead } from '../components/notes/NoteSelect.tsx';
 import { IconLock } from '../components/icons/Icon.tsx';
 import { useNoteMultiSelect } from '../hooks/useNoteMultiSelect.ts';
+import { isAndroidShell } from '../app/runtime.ts';
+import { haptic } from '../app/haptics.ts';
+import { readRecapChipsEnabled, subscribeAndroidPrefs } from '../domain/prefs/androidPrefs.ts';
+import { useBackHandler } from '../app/useBackHandler.ts';
+import { BACK_PRIORITY } from '../app/backStack.ts';
 
 export interface HomeActions {
   onPin: (id: string) => void;
@@ -40,6 +45,8 @@ interface Props {
   composer: ReactNode;
   /** 桌边旧笺（M173-05）：输入台下方、时间线上方的一条旧卡窄笺（由 AppViewport 装配） */
   deskNote?: ReactNode;
+  /** Android 手机壳底部输入坞 + 全屏输入面板（由 AppViewport 装配） */
+  mobileComposer?: ReactNode;
   actions: HomeActions;
   onNavigate: (hash: string) => void;
   multiSelect: boolean;
@@ -68,6 +75,7 @@ export function HomeView({
   onThisDayTotal,
   composer,
   deskNote,
+  mobileComposer,
   actions,
   onNavigate,
   multiSelect,
@@ -84,6 +92,19 @@ export function HomeView({
     onAddTagMany,
     onDeleteMany,
   });
+  const androidShell = isAndroidShell();
+  useBackHandler('multi-select', BACK_PRIORITY.edit, multiSelect, () => onMultiSelectChange(false));
+  const [recapOn, setRecapOn] = useState(() => readRecapChipsEnabled());
+  useEffect(() => subscribeAndroidPrefs(() => setRecapOn(readRecapChipsEnabled())), []);
+  // Android：长按卡片直接进入多选并勾中该条（复用现有多选状态机）
+  const handleLongPress =
+    androidShell && !multiSelect
+      ? (id: string) => {
+          haptic('impact');
+          onMultiSelectChange(true);
+          select.toggleSelect(id);
+        }
+      : undefined;
 
   // 已经写过笔记（含同步拉回 / 老用户）：首启轻提示直接记为已关闭，之后删光笔记也不再回来
   useEffect(() => {
@@ -103,23 +124,73 @@ export function HomeView({
       )}
       {!multiSelect && (activeDate === null || activeDate === todayKey) && composer}
       <div className="feed-scroll" data-feed-scroll>
-        {!multiSelect && activeDate === null && activeCategory === null && !isEmpty && deskNote}
-        {!multiSelect && activeDate === null && isEmpty && trashedCount === 0 && <FirstRunHint />}
-        {!multiSelect && activeDate === null && activeCategory === null && !isEmpty && (sealedCount > 0 || onThisDayTotal > 0) && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {sealedCount > 0 && (
-              <button type="button" className="btn btn-line" data-view-prefetch="capsules" onClick={() => onNavigate('#/capsules')}>
-                <IconLock size={14} />
-                {capsulesHint(sealedCount)}
-              </button>
-            )}
+        {androidShell && recapOn && !multiSelect && activeDate === null && activeCategory === null && !isEmpty && (
+          <nav className="recap-chips" aria-label={COPY.recapChipsLabel}>
+            <button
+              type="button"
+              className="recap-chip"
+              onClick={() => {
+                haptic('selection');
+                onNavigate('#/review');
+              }}
+            >
+              {COPY.navReview}
+            </button>
+            <button
+              type="button"
+              className="recap-chip"
+              onClick={() => {
+                haptic('selection');
+                onNavigate('#/random');
+              }}
+            >
+              {COPY.navRandom}
+            </button>
             {onThisDayTotal > 0 && (
-              <button type="button" className="btn btn-line" data-view-prefetch="onthisday" onClick={() => onNavigate('#/onthisday')}>
+              <button
+                type="button"
+                className="recap-chip"
+                onClick={() => {
+                  haptic('selection');
+                  onNavigate('#/onthisday');
+                }}
+              >
                 {onThisDayHint(onThisDayTotal)}
               </button>
             )}
-          </div>
+          </nav>
         )}
+        {!multiSelect && activeDate === null && activeCategory === null && !isEmpty && deskNote}
+        {!multiSelect && activeDate === null && isEmpty && trashedCount === 0 && <FirstRunHint />}
+        {!multiSelect &&
+          activeDate === null &&
+          activeCategory === null &&
+          !isEmpty &&
+          (sealedCount > 0 || onThisDayTotal > 0) && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {sealedCount > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-line"
+                  data-view-prefetch="capsules"
+                  onClick={() => onNavigate('#/capsules')}
+                >
+                  <IconLock size={14} />
+                  {capsulesHint(sealedCount)}
+                </button>
+              )}
+              {onThisDayTotal > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-line"
+                  data-view-prefetch="onthisday"
+                  onClick={() => onNavigate('#/onthisday')}
+                >
+                  {onThisDayHint(onThisDayTotal)}
+                </button>
+              )}
+            </div>
+          )}
         {activeDate !== null && shownCount === 0 ? (
           <div className="empty-state">
             <p>{COPY.dateFilterEmpty}</p>
@@ -147,7 +218,11 @@ export function HomeView({
               <>
                 <p className="empty-state-hint">{COPY.emptyFirstHint}</p>
                 <p className="mt-1">
-                  <button type="button" className="btn btn-text btn-sm" onClick={() => onNavigate('#/settings/transfer')}>
+                  <button
+                    type="button"
+                    className="btn btn-text btn-sm"
+                    onClick={() => onNavigate('#/settings/transfer')}
+                  >
                     {COPY.emptyImportLink}
                   </button>
                 </p>
@@ -164,6 +239,7 @@ export function HomeView({
             now={dayNow}
             freshId={freshId}
             focusId={focusId}
+            onLongPress={handleLongPress}
             selecting={multiSelect}
             selectedIds={select.selected}
             onToggleSelect={select.toggleSelect}
@@ -171,6 +247,7 @@ export function HomeView({
           />
         )}
       </div>
+      {!multiSelect && mobileComposer}
       {multiSelect && (
         <NoteSelectBar
           hasSelection={select.hasSelection}

@@ -241,6 +241,15 @@ export function savedToDownloads(name: string): string {
   return `已保存到「下载/note」：${name}`;
 }
 
+/** 底部输入坞草稿摘要（M185-04）：只展示首行前 24 个字，空草稿返回空串 */
+export function mobileDockDraftPreview(plain: string): string {
+  const line = plain.replace(/\s+/g, ' ').trim();
+  if (!line) return '';
+  const chars = [...line];
+  const head = chars.slice(0, 24).join('');
+  return `继续写：${head}${chars.length > 24 ? '…' : ''}`;
+}
+
 export function flomoPreviewSummary(p: {
   parsedCount: number;
   newCount: number;

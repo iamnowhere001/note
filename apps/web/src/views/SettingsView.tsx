@@ -31,6 +31,8 @@ import { SettingsTransfer } from '../components/settings/SettingsTransfer.tsx';
 import settingsCss from '../styles/settings.css?inline';
 import '../styles/page.css';
 import { useDialogA11y } from '../components/ui/useDialogA11y.ts';
+import { useBackHandler } from '../app/useBackHandler.ts';
+import { BACK_PRIORITY } from '../app/backStack.ts';
 
 const EMPTY_SUMMARY: DataSummary = { notes: 0, trashed: 0, attachments: 0 };
 
@@ -122,6 +124,8 @@ export function SettingsView({
     return () => style.remove();
   }, []);
 
+  // Android 返回键：设置弹窗优先关闭
+  useBackHandler('settings', BACK_PRIORITY.settings, true, onClose);
   // 锁滚动、聚焦弹窗、Tab 圈定、Esc 关闭；关闭时把焦点还给触发按钮（输入法组合期间不接管键盘）
   useDialogA11y(dialogRef, {
     onEscape: onClose,
