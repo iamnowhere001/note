@@ -236,6 +236,11 @@ export function exportedTo(path: string): string {
   return `已导出到 ${path}`;
 }
 
+/** Android 导出落到系统「下载/note」目录（M185-03）：不展示应用私有路径，只给文件名 */
+export function savedToDownloads(name: string): string {
+  return `已保存到「下载/note」：${name}`;
+}
+
 export function flomoPreviewSummary(p: {
   parsedCount: number;
   newCount: number;

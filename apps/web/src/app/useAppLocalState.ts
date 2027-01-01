@@ -7,7 +7,7 @@ import { useDesktopLinks } from '../hooks/useDesktopLinks.ts';
 import { useDesktopUpdateStartup } from '../hooks/useDesktopUpdate.ts';
 import { useReviewReminder } from '../hooks/useReviewReminder.ts';
 import { subscribeHistoryDialog } from '../domain/notes/historyOpen.ts';
-import { watchTodayReview } from '../domain/review/reviewStatus.ts';
+import { startReviewTraySync } from './reviewStatusBridge.ts';
 import type { SettingsPlatform } from '../design/platformCopy.ts';
 import { dateHash, parseHash, type NavKey, type Route } from './router.ts';
 import { isViewLoaded, preloadView } from './lazyViews.ts';
@@ -16,8 +16,7 @@ import { scrollPageTop } from './scroll.ts';
 import { useHashRoute } from './useHashRoute.ts';
 import { useViewPrefetch } from './useViewPrefetch.ts';
 import { isMacDesktop } from './desktop.ts';
-import { isTauri } from './tauri.ts';
-import { pushReviewStatus } from './reviewStatusBridge.ts';
+import { runtimePlatform } from './runtime.ts';
 import type { WebNoteStore } from '../store/web-store.ts';
 import type { BootPhase } from './bootstrap.ts';
 
@@ -51,16 +50,13 @@ export function useAppLocalState({ store, bootPhase, shareText }: Options) {
   const isDesktop = store.kind === 'desktop';
   useViewPrefetch(bootPhase === 'ready', isDesktop);
   // 设置页按运行环境区分展示：Tauri 壳为客户端（macOS 单独标明），浏览器为网页版
-  const platform: SettingsPlatform = isTauri() ? (isMacDesktop() ? 'macos' : 'desktop') : 'web';
+  const runtime = runtimePlatform();
+  const platform: SettingsPlatform =
+    runtime === 'web' ? 'web' : runtime === 'macos' ? 'macos' : runtime === 'android' ? 'android' : 'desktop';
   useEffect(() => store.subscribeStorage(setStorageFull), [store]);
   useEffect(() => subscribeHistoryDialog(setHistoryNoteId), []);
   // 菜单栏「今日是否已回顾」小标记（M7-05）：桌面端把本地记录同步到托盘；Web 端无托盘不做事
-  useEffect(() => {
-    if (!isTauri()) return;
-    return watchTodayReview((done) => {
-      void pushReviewStatus(done);
-    });
-  }, []);
+  useEffect(() => startReviewTraySync(), []);
   const [theme, setThemeState] = useTheme();
   const [font, setFont] = useFontPrefs();
 

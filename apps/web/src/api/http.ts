@@ -1,16 +1,16 @@
 /** 共享 HTTP 小工具：凭据模式、鉴权头、设备信息与轻量 POST（Web 端 / 桌面端共用）。 */
 import { PROTOCOL_VERSION, uuidv7 } from '@note/core';
 import { readDesktopToken } from './desktopToken.ts';
-import { isTauri } from '../app/tauri.ts';
+import { hasLocalIpc, runtimePlatform, type RuntimePlatform } from '../app/tauri.ts';
 
 /** Web 同源依赖 HttpOnly Cookie；桌面端跨源用 Authorization: Bearer（不携带 Cookie） */
 export function credentialsFor(): RequestCredentials {
-  return isTauri() ? 'omit' : 'include';
+  return hasLocalIpc() ? 'omit' : 'include';
 }
 
 export function authHeaders(baseUrl: string, extra: Record<string, string> = {}): Record<string, string> {
   const headers: Record<string, string> = { ...extra };
-  if (isTauri()) {
+  if (hasLocalIpc()) {
     const token = readDesktopToken(baseUrl);
     if (token) headers.authorization = `Bearer ${token}`;
   }
@@ -18,7 +18,7 @@ export function authHeaders(baseUrl: string, extra: Record<string, string> = {})
 }
 
 export function hasDesktopToken(baseUrl: string): boolean {
-  return !isTauri() || readDesktopToken(baseUrl) !== null;
+  return !hasLocalIpc() || readDesktopToken(baseUrl) !== null;
 }
 
 export async function postJson<T>(baseUrl: string, path: string, body: unknown): Promise<{ status: number; body: T }> {
@@ -49,31 +49,41 @@ export function deviceIdOf(): string {
   return id;
 }
 
-export function deviceName(): string {
-  try {
-    const ua = navigator.userAgent;
-    if (isTauri()) {
-      if (/Macintosh|Mac OS X/.test(ua)) return 'Mac 桌面端';
-      if (/Windows/.test(ua)) return 'Windows 桌面端';
-      return '桌面端';
-    }
-    if (/iPhone|iPad/.test(ua)) return 'iOS Safari';
-    if (/Android/.test(ua)) return 'Android 浏览器';
-    if (/Macintosh/.test(ua)) return 'Mac 浏览器';
-    if (/Windows/.test(ua)) return 'Windows 浏览器';
-  } catch {
-    // ignore
+/** 纯函数：按运行平台与 UA 生成设备名（多端设备列表里可辨认） */
+export function deviceNameOf(platform: RuntimePlatform, ua: string): string {
+  if (platform === 'android') return 'Android 手机';
+  if (platform !== 'web') {
+    if (platform === 'macos' || /Macintosh|Mac OS X/.test(ua)) return 'Mac 桌面端';
+    if (platform === 'windows' || /Windows/.test(ua)) return 'Windows 桌面端';
+    return '桌面端';
   }
+  if (/iPhone|iPad/.test(ua)) return 'iOS Safari';
+  if (/Android/.test(ua)) return 'Android 浏览器';
+  if (/Macintosh/.test(ua)) return 'Mac 浏览器';
+  if (/Windows/.test(ua)) return 'Windows 浏览器';
   return 'Web 浏览器';
 }
 
+/** 纯函数：设备上报平台（Android 壳报 `android`，设备列表归手机组） */
+export function devicePlatformOf(platform: RuntimePlatform): 'web' | 'desktop' | 'android' {
+  if (platform === 'web') return 'web';
+  return platform === 'android' ? 'android' : 'desktop';
+}
+
+export function deviceName(): string {
+  try {
+    return deviceNameOf(runtimePlatform(), navigator.userAgent);
+  } catch {
+    return 'Web 浏览器';
+  }
+}
+
 export function devicePayload(): { id: string; name: string; platform: string } {
-  return { id: deviceIdOf(), name: deviceName(), platform: isTauri() ? 'desktop' : 'web' };
+  return { id: deviceIdOf(), name: deviceName(), platform: devicePlatformOf(runtimePlatform()) };
 }
 
 export function deviceChannel(): 'web' | 'desktop' {
-  return isTauri() ? 'desktop' : 'web';
+  return hasLocalIpc() ? 'desktop' : 'web';
 }
-
 
 export const QUICK_TIMEOUT_MS = 8_000; // 健康检测/设备/备份轻请求超时，避免无响应时一直转圈

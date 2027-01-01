@@ -2,16 +2,20 @@
 import { useEffect } from 'react';
 import { COPY } from '../design/copy.ts';
 import { markReviewReminded, readReviewPrefs, reviewReminderDue } from '../domain/review/reviewPrefs.ts';
-import { isTauri, tauriInvoke } from '../app/tauri.ts';
-import { isMacDesktop } from '../app/desktop.ts';
+import { tauriInvoke } from '../app/tauri.ts';
+import { runtimePlatform, type RuntimePlatform } from '../app/runtime.ts';
 import { dateKey } from '../domain/notes/view.ts';
 
 const CHECK_INTERVAL_MS = 30_000;
 
-/** 纯函数：提醒通道——macOS 桌面走系统通知；Windows 桌面没有原生通知桥，直接走应用内轻提示；Web 按浏览器 Notification 权限 */
-export function reminderChannel(desktop: boolean, mac: boolean): 'native' | 'web' | 'toast' {
-  if (desktop) return mac ? 'native' : 'toast';
-  return 'web';
+/**
+ * 纯函数：提醒通道——macOS 桌面走系统通知；Windows / 其他桌面与 Android 壳没有原生通知桥（Android 本地通知在 C3），
+ * 先走应用内轻提示；Web 按浏览器 Notification 权限。
+ */
+export function reminderChannel(platform: RuntimePlatform): 'native' | 'web' | 'toast' {
+  if (platform === 'web') return 'web';
+  if (platform === 'macos') return 'native';
+  return 'toast';
 }
 
 interface Deps {
@@ -28,7 +32,7 @@ export function useReviewReminder({ navigate, showToast }: Deps): void {
       const title = COPY.reviewReminderTitle;
       const body = COPY.reviewReminderBody;
       const fallback = () => showToast(COPY.reviewReminderToast, COPY.reviewGo, () => navigate('#/review'));
-      const channel = reminderChannel(isTauri(), isMacDesktop());
+      const channel = reminderChannel(runtimePlatform());
       if (channel === 'native') {
         void tauriInvoke('show_notification', { title, body }).catch(fallback);
         return;

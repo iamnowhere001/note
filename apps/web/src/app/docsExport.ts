@@ -1,22 +1,24 @@
 /** 文档 / 知识库 Markdown 导出落地：桌面端经 save_backup 落盘并在访达显示，Web 端直接下载（离线可用）。 */
 import type { LocalDoc, LocalKb } from '@note/sync';
-import { exportedTo } from '../design/copy.ts';
 import { DOCS_COPY } from '../design/docsCopy.ts';
 import { buildKbExportZip, docExportFileName, renderDocMarkdown } from '../domain/docs/export.ts';
 import { downloadBytes } from '../domain/transfer/download.ts';
-import { isTauri, tauriInvoke } from './tauri.ts';
-import { revealActionLabel } from './desktop.ts';
+import { tauriInvoke } from './tauri.ts';
+import { hasLocalIpc } from './runtime.ts';
+import { showSavedExport } from './exportToast.ts';
 
 type ShowToast = (message: string, actionLabel?: string, action?: () => void) => void;
 
-function saveExport(bytes: Uint8Array, filename: string, mime: string, doneMessage: string, showToast: ShowToast): void {
-  if (isTauri()) {
+function saveExport(
+  bytes: Uint8Array,
+  filename: string,
+  mime: string,
+  doneMessage: string,
+  showToast: ShowToast,
+): void {
+  if (hasLocalIpc()) {
     void tauriInvoke<string>('save_backup', { filename, bytes: Array.from(bytes) })
-      .then((path) => {
-        showToast(exportedTo(path), revealActionLabel(), () => {
-          void tauriInvoke('reveal_in_finder', { path }).catch(() => showToast(DOCS_COPY.docsExportFailed));
-        });
-      })
+      .then((path) => showSavedExport(path, showToast, DOCS_COPY.docsExportFailed))
       .catch(() => showToast(DOCS_COPY.docsExportFailed));
     return;
   }

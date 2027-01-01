@@ -334,6 +334,16 @@ export function IconMonitor({ size = 16, className }: IconProps) {
   );
 }
 
+/** 手机：同步设备列表的移动端设备 / 设置左栏 Android 本地模式 */
+export function IconPhone({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <rect x="7" y="3" width="10" height="18" rx="2" />
+      <path d="M11 18h2" />
+    </svg>
+  );
+}
+
 /** 眼睛：显示密码 */
 export function IconEye({ size = 16, className }: IconProps) {
   return (

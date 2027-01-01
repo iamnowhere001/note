@@ -9,10 +9,10 @@ import {
   syncRevokeConfirm,
   syncRevokeCurrentConfirm,
 } from '../../design/settingsCopy.ts';
-import { orderDevices } from '../../domain/prefs/deviceOrder.ts';
+import { deviceKindOf, orderDevices } from '../../domain/prefs/deviceOrder.ts';
 import { useInlineConfirm } from '../../hooks/useInlineConfirm.ts';
 import { useNow } from '../../hooks/useNow.ts';
-import { IconMonitor, IconSync } from '../icons/Icon.tsx';
+import { IconMonitor, IconPhone, IconSync } from '../icons/Icon.tsx';
 import { IconGlobe } from '../icons/IconGlobe.tsx';
 import {
   SettingsGroup,
@@ -97,7 +97,8 @@ export function SyncDevicesPanel({ label, devices, loading, error, onRefresh, on
           const confirming = confirmId === d.id;
           const seen = deviceSeenLabel(d.last_seen_at, now);
           const meta = deviceMetaLabel(d.name, d.platform, seen);
-          const DeviceIcon = d.platform === 'web' ? IconGlobe : IconMonitor;
+          const kind = deviceKindOf(d.platform);
+          const DeviceIcon = kind === 'web' ? IconGlobe : kind === 'phone' ? IconPhone : IconMonitor;
           return (
             <SettingsRow
               key={d.id}

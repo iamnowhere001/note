@@ -52,6 +52,7 @@ export function SettingsStorage({ cb, summary, cloud, platform }: Props) {
   const [backupError, setBackupError] = useState<string | null>(null);
 
   const web = isWebPlatform(platform);
+  const android = platform === 'android';
   const percent = storageUsedPercent(facts.usage, facts.quota);
   const usageKnown = facts.usage !== null;
   const quotaKnown = facts.quota !== null && facts.quota > 0;
@@ -152,10 +153,14 @@ export function SettingsStorage({ cb, summary, cloud, platform }: Props) {
                   ? storageUsedLabel(formatStorageBytes(usedBytes))
                   : web
                     ? COPY.storageUsageUnknown
-                    : PLATFORM_COPY.storageUsageUnknownDesktop}
+                    : android
+                      ? PLATFORM_COPY.storageUsageUnknownAndroid
+                      : PLATFORM_COPY.storageUsageUnknownDesktop}
               </div>
               {quotaKnown && (
-                <div className="settings-storage-sub tabular">{storageQuotaLabel(formatStorageBytes(facts.quota ?? 0))}</div>
+                <div className="settings-storage-sub tabular">
+                  {storageQuotaLabel(formatStorageBytes(facts.quota ?? 0))}
+                </div>
               )}
             </div>
             {usageKnown && quotaKnown && (
@@ -176,13 +181,19 @@ export function SettingsStorage({ cb, summary, cloud, platform }: Props) {
           )}
           <div className="settings-storage-chips">
             <span className="settings-pack-chip tabular">{storageCardChip(summary.notes)}</span>
-            {summary.trashed > 0 && <span className="settings-pack-chip tabular">{storageTrashChip(summary.trashed)}</span>}
+            {summary.trashed > 0 && (
+              <span className="settings-pack-chip tabular">{storageTrashChip(summary.trashed)}</span>
+            )}
             <span className="settings-pack-chip tabular">
               {storageImageChip(facts.imageCount, formatStorageBytes(facts.imageBytes ?? 0))}
             </span>
           </div>
           <p className="settings-footnote settings-storage-tip">
-            {web ? COPY.storageUsageHint : PLATFORM_COPY.storageUsageHintDesktop}
+            {web
+              ? COPY.storageUsageHint
+              : android
+                ? PLATFORM_COPY.storageUsageHintAndroid
+                : PLATFORM_COPY.storageUsageHintDesktop}
           </p>
         </div>
 
@@ -222,7 +233,12 @@ export function SettingsStorage({ cb, summary, cloud, platform }: Props) {
               : imageCacheDesc(facts.imageCount, formatStorageBytes(facts.imageBytes ?? 0))
           }
         >
-          <button type="button" className="btn btn-line btn-sm" disabled={clearingCache} onClick={() => void clearImageCache()}>
+          <button
+            type="button"
+            className="btn btn-line btn-sm"
+            disabled={clearingCache}
+            onClick={() => void clearImageCache()}
+          >
             {clearingCache && <IconSync size={14} className="sync-spin" />}
             {clearingCache ? COPY.storageCacheClearing : COPY.storageClearCache}
           </button>
@@ -243,10 +259,7 @@ export function SettingsStorage({ cb, summary, cloud, platform }: Props) {
         )}
       </SettingsGroup>
 
-      <SettingsGroup
-        label={COPY.dataDangerGroup}
-        footnote={cloud ? COPY.dataDangerFootnoteCloud : undefined}
-      >
+      <SettingsGroup label={COPY.dataDangerGroup} footnote={cloud ? COPY.dataDangerFootnoteCloud : undefined}>
         <SettingsRow
           danger
           stack={confirmClear}
@@ -275,7 +288,12 @@ export function SettingsStorage({ cb, summary, cloud, platform }: Props) {
                     {backingUp ? COPY.dataExporting : COPY.dataClearBackupFirst}
                   </button>
                 )}
-                <button type="button" className="btn btn-danger btn-sm" disabled={clearingLocal || backingUp} onClick={clearLocal}>
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  disabled={clearingLocal || backingUp}
+                  onClick={clearLocal}
+                >
                   {clearingLocal && <IconSync size={14} className="sync-spin" />}
                   {clearingLocal ? COPY.dataClearing : COPY.dataClearConfirmButton}
                 </button>

@@ -20,6 +20,7 @@ import {
   IconKeyboard,
   IconLock,
   IconMonitor,
+  IconPhone,
   IconSliders,
   IconSparkles,
   IconTrash,
@@ -45,7 +46,7 @@ export const SECTION_META: Record<SettingsSection, SectionMeta> = {
   about: { label: COPY.settingsSecAbout, icon: IconInfo },
 };
 
-export type RailStatus = 'local' | 'cloud' | 'expired' | 'desktop';
+export type RailStatus = 'local' | 'cloud' | 'expired' | 'desktop' | 'android';
 
 interface Props {
   groups: SettingsNavGroup[];
@@ -68,6 +69,7 @@ const FOOT: Record<RailStatus, { title: string; desc: string; icon: typeof IconS
   expired: { title: COPY.railExpiredTitle, desc: COPY.railExpiredDesc, icon: IconCloud },
   cloud: { title: COPY.railCloudTitle, desc: COPY.railCloudDesc, icon: IconCloud },
   desktop: { title: COPY.railDesktopTitle, desc: COPY.railDesktopDesc, icon: IconMonitor },
+  android: { title: COPY.railAndroidTitle, desc: COPY.railAndroidDesc, icon: IconPhone },
 };
 
 export function SettingsRail({ groups, active, status, onSelect, paneId }: Props) {

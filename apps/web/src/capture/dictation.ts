@@ -1,6 +1,6 @@
 /** 语音便签（M7-06 / ADR-0014）：快捷小窗按住说话 → macOS 系统听写（本机识别）→ 纯文本笔记；note 不录、不存音频 */
-import { isMacDesktop } from '../app/desktop.ts';
-import { isTauri, tauriInvoke } from '../app/tauri.ts';
+import { tauriInvoke } from '../app/tauri.ts';
+import { runtimeCapabilities } from '../app/runtime.ts';
 import { defaultStorage } from '../domain/common/storage.ts';
 
 const VOICE_PREF_KEY = 'note.capture.voice';
@@ -29,7 +29,7 @@ export function writeVoiceEnabled(enabled: boolean, storage: VoiceStorage | null
 
 /** 只有 macOS 桌面端有系统听写桥（Windows 不提供入口，Web 端没有快捷小窗）；Windows 快捷小窗与设置不渲染语音便签 */
 export function dictationAvailable(): boolean {
-  return isTauri() && isMacDesktop();
+  return runtimeCapabilities().dictation;
 }
 
 export interface DictationStartResult {
@@ -39,7 +39,7 @@ export interface DictationStartResult {
 
 /** 让桌面壳尝试启动 macOS 系统听写；未授权/找不到菜单项返回 { ok:false } 或 { ok:true, started:false }，由界面给出快捷键提示 */
 export async function startSystemDictation(): Promise<DictationStartResult> {
-  if (!isTauri()) return { ok: false, started: false };
+  if (!runtimeCapabilities().dictation) return { ok: false, started: false };
   try {
     const outcome = await tauriInvoke<string>('dictation_control', { mode: 'start' });
     return { ok: outcome === 'started', started: outcome === 'started' };
@@ -50,7 +50,7 @@ export async function startSystemDictation(): Promise<DictationStartResult> {
 
 /** 松开时尝试结束系统听写；没启动过或已自动结束都安静忽略 */
 export async function stopSystemDictation(): Promise<void> {
-  if (!isTauri()) return;
+  if (!runtimeCapabilities().dictation) return;
   try {
     await tauriInvoke('dictation_control', { mode: 'stop' });
   } catch {

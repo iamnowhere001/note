@@ -92,7 +92,15 @@ export function SettingsView({
   const active = resolveSettingsSection(section, groups);
   const meta = SECTION_META[active];
   const sub = active === 'sync' && loggedIn ? COPY.settingsSecSyncConnectedSub : meta.sub;
-  const status: RailStatus = loggedIn ? 'cloud' : sync.sessionExpired ? 'expired' : desktop ? 'desktop' : 'local';
+  const status: RailStatus = loggedIn
+    ? 'cloud'
+    : sync.sessionExpired
+      ? 'expired'
+      : platform === 'android'
+        ? 'android'
+        : desktop
+          ? 'desktop'
+          : 'local';
   const [openPasswordTick, setOpenPasswordTick] = useState(0);
   // 账号与安全并入「同步」分类：账号卡的「账号与安全」滚到页内账号区并展开修改密码
   const openAccount = () => {

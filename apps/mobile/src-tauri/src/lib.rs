@@ -10,6 +10,8 @@ mod db;
 mod mobile;
 
 use db::DbActor;
+#[cfg(target_os = "android")]
+use mobile::StoragePlugin;
 use mobile::{AppInfo, ShareState};
 
 struct AppState {
@@ -72,16 +74,29 @@ async fn db_doc_history(
         .map_err(|e| e.to_string())?
 }
 
-/// 导出备份：C0 落系统 Downloads → 主目录 → 应用数据 exports；MediaStore 改造在 C1。
+/// 导出备份：Android 走 Kotlin 插件落 `MediaStore.Downloads/note`（返回 `Download/note/<file>`）；
+/// 其他平台（单元测试 / 桌面壳复用）落 Downloads → 主目录 → 应用数据 exports。
 #[tauri::command]
-fn save_backup(app: tauri::AppHandle, filename: String, bytes: Vec<u8>) -> Result<String, String> {
-    let dir = mobile::resolve_backup_dir(
-        app.path().download_dir().ok(),
-        app.path().home_dir().ok(),
-        app.path().app_data_dir().ok(),
-    )?;
-    let target = mobile::backup_target_path(&dir, &filename);
-    mobile::write_backup(&target, &bytes)
+async fn save_backup(app: tauri::AppHandle, filename: String, bytes: Vec<u8>) -> Result<String, String> {
+    #[cfg(target_os = "android")]
+    {
+        let storage = app.state::<StoragePlugin<tauri::Wry>>().inner().clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            mobile::save_backup_via_mediastore(&storage, &filename, &bytes)
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let dir = mobile::resolve_backup_dir(
+            app.path().download_dir().ok(),
+            app.path().home_dir().ok(),
+            app.path().app_data_dir().ok(),
+        )?;
+        let target = mobile::backup_target_path(&dir, &filename);
+        mobile::write_backup(&target, &bytes)
+    }
 }
 
 #[tauri::command]
@@ -109,9 +124,21 @@ fn set_system_bars(_theme: String) -> Result<(), String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .manage(AppState { actor: DbActor::spawn() })
-        .manage(ShareState(Mutex::new(None)))
+        .manage(ShareState(Mutex::new(None)));
+    // Android 专属移动插件（MediaStore 导出 / 系统能力）：Kotlin `NoteStoragePlugin` 在 com.note.mobile
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(
+        tauri::plugin::Builder::<tauri::Wry, ()>::new("note-storage")
+            .setup(|app, api| {
+                let handle = api.register_android_plugin("com.note.mobile", "NoteStoragePlugin")?;
+                app.manage(StoragePlugin(handle));
+                Ok(())
+            })
+            .build(),
+    );
+    builder
         .invoke_handler(tauri::generate_handler![
             db_init,
             db_exec,

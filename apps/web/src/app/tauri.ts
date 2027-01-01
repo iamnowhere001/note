@@ -11,6 +11,9 @@ declare global {
   }
 }
 
+// api 层（http / accountApi）按分层守卫只允许依赖平台桥 `app/tauri.ts`，能力层查询从这里转出（M185-03）
+export { hasLocalIpc, runtimePlatform, type RuntimePlatform } from './runtime.ts';
+
 export function isTauri(): boolean {
   return typeof window !== 'undefined' && typeof window.__TAURI_INTERNALS__?.invoke === 'function';
 }

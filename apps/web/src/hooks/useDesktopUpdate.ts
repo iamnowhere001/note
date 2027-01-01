@@ -3,7 +3,8 @@
  * 状态放在模块级 store，横幅与设置页共享；所有中文文案由组件从 copy 取，这里只做 IPC 与状态流转。
  */
 import { useEffect, useSyncExternalStore } from 'react';
-import { isTauri, tauriInvoke, tauriListen } from '../app/tauri.ts';
+import { tauriInvoke, tauriListen } from '../app/tauri.ts';
+import { runtimeCapabilities } from '../app/runtime.ts';
 import { readAutoCheckUpdates } from '../domain/prefs/networkPrefs.ts';
 import {
   initialUpdateState,
@@ -119,7 +120,7 @@ function getSnapshot(): DesktopUpdateState {
  * 已是 available 时重新检查不会清空已发现的版本（失败自动回退 available）。
  */
 export async function checkDesktopUpdate(force = false): Promise<void> {
-  if (!isTauri()) return;
+  if (!runtimeCapabilities().updater) return;
   if (
     state.phase === 'checking' ||
     state.phase === 'downloading' ||
@@ -148,7 +149,7 @@ export async function checkDesktopUpdate(force = false): Promise<void> {
 
 /** 下载并安装更新：进度事件驱动 downloading/installing，成功后进入 ready 等待重启；失败按错误分类进入 error */
 export async function downloadDesktopUpdate(): Promise<void> {
-  if (!isTauri()) return;
+  if (!runtimeCapabilities().updater) return;
   const retryable = state.phase === 'available' || (state.phase === 'error' && state.error?.stage === 'download');
   if (!retryable || !state.version) return;
   const version = state.version;
@@ -189,7 +190,7 @@ export async function downloadDesktopUpdate(): Promise<void> {
 
 /** 请求取消下载：不立即改阶段，等后端中止任务并返回 cancelled 后再回到 available（避免与完成竞态） */
 export function cancelDesktopUpdate(): void {
-  if (!isTauri() || state.phase !== 'downloading' || state.cancelling) return;
+  if (!runtimeCapabilities().updater || state.phase !== 'downloading' || state.cancelling) return;
   dispatch({ type: 'cancel-request' });
   void tauriInvoke<boolean>('update_cancel').catch(() => {
     if (state.phase === 'downloading') dispatch({ type: 'cancel-reset' });
@@ -228,36 +229,37 @@ export function useDesktopUpdate(): DesktopUpdateState {
  * StrictMode 双调用由 cleanup 与状态机去重。
  */
 export function useDesktopUpdateStartup(): void {
-  useEffect(() => {
-    if (!isTauri()) return;
-    consumeInstalledNotice();
-    let disposed = false;
-    const recheckIfDue = () => {
-      if (disposed || !readAutoCheckUpdates()) return;
-      const last = readStoredNumber(LAST_CHECK_KEY);
-      if (last !== null && Date.now() - last < RECHECK_INTERVAL_MS) return;
-      void checkDesktopUpdate(true);
-    };
-    const canAutoRecheck = () =>
-      state.phase === 'idle' ||
-      state.phase === 'latest' ||
-      (state.phase === 'error' && state.error?.stage === 'check');
-    // 设置 › 网络与隐私 关闭「自动检查更新」后：启动、回到前台与定时复查都不再请求更新源（手动检查仍可用）
-    const startupTimer = window.setTimeout(() => {
-      if (!disposed && readAutoCheckUpdates()) void checkDesktopUpdate();
-    }, STARTUP_CHECK_DELAY_MS);
-    const interval = window.setInterval(() => {
-      if (canAutoRecheck()) recheckIfDue();
-    }, RECHECK_INTERVAL_MS);
-    const onVisible = () => {
-      if (document.visibilityState === 'visible' && canAutoRecheck()) recheckIfDue();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      disposed = true;
-      window.clearTimeout(startupTimer);
-      window.clearInterval(interval);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, []);
+  useEffect(() => startDesktopUpdateWatcher(), []);
+}
+
+/** 启动更新监听（无更新能力的环境返回空清理函数；抽出便于单测 Android 门控） */
+export function startDesktopUpdateWatcher(): () => void {
+  if (!runtimeCapabilities().updater) return () => undefined;
+  consumeInstalledNotice();
+  let disposed = false;
+  const recheckIfDue = () => {
+    if (disposed || !readAutoCheckUpdates()) return;
+    const last = readStoredNumber(LAST_CHECK_KEY);
+    if (last !== null && Date.now() - last < RECHECK_INTERVAL_MS) return;
+    void checkDesktopUpdate(true);
+  };
+  const canAutoRecheck = () =>
+    state.phase === 'idle' || state.phase === 'latest' || (state.phase === 'error' && state.error?.stage === 'check');
+  // 设置 › 网络与隐私 关闭「自动检查更新」后：启动、回到前台与定时复查都不再请求更新源（手动检查仍可用）
+  const startupTimer = window.setTimeout(() => {
+    if (!disposed && readAutoCheckUpdates()) void checkDesktopUpdate();
+  }, STARTUP_CHECK_DELAY_MS);
+  const interval = window.setInterval(() => {
+    if (canAutoRecheck()) recheckIfDue();
+  }, RECHECK_INTERVAL_MS);
+  const onVisible = () => {
+    if (document.visibilityState === 'visible' && canAutoRecheck()) recheckIfDue();
+  };
+  document.addEventListener('visibilitychange', onVisible);
+  return () => {
+    disposed = true;
+    window.clearTimeout(startupTimer);
+    window.clearInterval(interval);
+    document.removeEventListener('visibilitychange', onVisible);
+  };
 }

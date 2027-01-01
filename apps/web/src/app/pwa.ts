@@ -1,8 +1,8 @@
 /** PWA：Service Worker 注册、分享目标文本解析与安装提示管理（非 Tauri 环境生效） */
-import { isTauri } from './tauri.ts';
+import { runtimeCapabilities } from './runtime.ts';
 
 export function registerServiceWorker(): void {
-  if (!import.meta.env.PROD || isTauri()) return;
+  if (!import.meta.env.PROD || runtimeCapabilities().localIpc) return;
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
   void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => undefined);
 }

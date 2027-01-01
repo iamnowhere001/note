@@ -1,7 +1,7 @@
 /** 账号、健康检查、配对链接与用量：设置页登录/初始化/改密/删号与服务器笔记使用的接口。 */
 import { PROTOCOL_VERSION } from '@note/core';
 import { clearDesktopToken, saveDesktopToken } from './desktopToken.ts';
-import { isTauri } from '../app/tauri.ts';
+import { hasLocalIpc } from '../app/tauri.ts';
 import {
   QUICK_TIMEOUT_MS,
   authHeaders,
@@ -59,12 +59,23 @@ export async function fetchHealth(baseUrl: string): Promise<HealthResult> {
     });
     const info = (await res.json().catch(() => null)) as HealthInfo | null;
     if (!res.ok || !info || typeof info.protocol !== 'number') {
-      return { ok: false, compatible: false, status: res.status, message: `服务器返回了无法识别的结果（${res.status}）` };
+      return {
+        ok: false,
+        compatible: false,
+        status: res.status,
+        message: `服务器返回了无法识别的结果（${res.status}）`,
+      };
     }
     const compatible = info.protocol === PROTOCOL_VERSION;
     return compatible
       ? { ok: true, compatible: true, status: res.status, info }
-      : { ok: true, compatible: false, status: res.status, info, message: '服务器与本机客户端的同步协议版本不一致，请把两边都升级到最新版。' };
+      : {
+          ok: true,
+          compatible: false,
+          status: res.status,
+          info,
+          message: '服务器与本机客户端的同步协议版本不一致，请把两边都升级到最新版。',
+        };
   } catch {
     return { ok: false, compatible: false, status: 0, message: '无法连接服务器，请检查地址与网络。' };
   }
@@ -118,7 +129,7 @@ export async function rememberDesktopToken(
   res: { status: number; body: Record<string, unknown> | null },
 ): Promise<AuthResult> {
   const result = await finishAuth(res);
-  if (result.ok && isTauri()) {
+  if (result.ok && hasLocalIpc()) {
     const token = typeof res.body?.token === 'string' ? res.body.token : '';
     if (token) saveDesktopToken(baseUrl, token);
   }
@@ -226,4 +237,3 @@ export async function claimPairLink(baseUrl: string, token: string): Promise<Aut
   });
   return rememberDesktopToken(baseUrl, res);
 }
-

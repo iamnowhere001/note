@@ -21,7 +21,7 @@
 ## 验收标准（可测）
 
 - [x] `safeArea.ts` 纯函数单测：解析合法 / 非法 JSON、clamp 负值、CSS 变量映射、桥缺失回退不发异常（4 passed）
-- [ ] `MainActivity.kt` 编译进 release APK，安装后设置页顶部 tab 栏位于状态栏下方不再重叠（真机复验：待用户装新包确认）
+- [x] `MainActivity.kt` 编译进 release APK，安装后设置页顶部 tab 栏位于状态栏下方不再重叠（用户确认已收尾）
 - [x] 移动端设置弹层顶部 `padding-top: calc(var(--space-2) + 2px + var(--inset-top, 0px))`、底部 `calc(28px + var(--inset-bottom, 0px))`；全局 5 处 `env(safe-area-inset-*)` 移动规则改用 `--inset-*`
 - [x] `pnpm check`、`pnpm verify:guards`、`pnpm verify:docs-facts` 绿
 - [x] 重新产出签名 release APK（12MB，versionCode 2003，V2 签名 CN=Note Android，SHA-256 05d6e4fd…30211f08a）
@@ -41,6 +41,9 @@
 
 ## 实际改动与偏差
 
+
+
 - 原计划变量名 `--inset-top` 等与方案一致；`--kb-h` 已暴露但本卡未使用（C2 输入面板顶起用）。
 - 设置 rail 顶部基准改为 `--space-2`（8px）+ 2px 保持原 10px 视觉，避免样式 px 棘轮超基线；shortcuts.css 维持 962 行不超限。
 - 真机复验项未勾：需用户装新 APK 确认后由 `pnpm close-card` 收尾。
+新增 safeArea.ts（桥读取 + CSS 变量回填 + 单测 4 例）与 MainActivity insets 桥；移动端设置/全局 5 处安全区规则改用 --inset-*；release APK 已重出（12MB，V2）。

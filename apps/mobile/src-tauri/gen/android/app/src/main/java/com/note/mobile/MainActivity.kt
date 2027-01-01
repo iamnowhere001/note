@@ -1,14 +1,29 @@
 package com.note.mobile
 
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ContentValues
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.Looper
+import android.provider.MediaStore
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.RequiresApi
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import app.tauri.annotation.Command
+import app.tauri.annotation.InvokeArg
+import app.tauri.annotation.TauriPlugin
+import app.tauri.plugin.Invoke
+import app.tauri.plugin.JSObject
+import app.tauri.plugin.Plugin
 import org.json.JSONObject
+import java.io.File
+import java.util.Base64
 
 class MainActivity : TauriActivity() {
   // 当前安全区与输入法高度（CSS px）；由 insets 监听在 UI 线程写入、JS 桥线程读取（M185-02）
@@ -81,5 +96,101 @@ class MainActivity : TauriActivity() {
       json.put("kb", kbHeight.toDouble())
       return json.toString()
     }
+  }
+}
+
+@InvokeArg
+class SaveBackupArgs {
+  lateinit var filename: String
+  lateinit var base64: String
+}
+
+/**
+ * 移动壳原生插件（Tauri 移动插件，identifier com.note.mobile / 类名 NoteStoragePlugin，Rust 侧
+ * `register_android_plugin` 注册；C2 的系统栏与触感命令也挂在这里）：导出备份落 MediaStore。
+ */
+@TauriPlugin
+class NoteStoragePlugin(private val activity: Activity) : Plugin(activity) {
+  @Command
+  fun saveBackup(invoke: Invoke) {
+    try {
+      val args = invoke.parseArgs(SaveBackupArgs::class.java)
+      val bytes = Base64.getDecoder().decode(args.base64)
+      val path = writeToDownloads(args.filename, bytes)
+      val result = JSObject()
+      result.put("path", path)
+      invoke.resolve(result)
+    } catch (e: Exception) {
+      invoke.reject(e.message ?: "保存失败", e)
+    }
+  }
+
+  // 去掉路径分隔符与控制字符，只保留安全文件名（与 Rust safe_backup_file_name 同口径兜底）
+  private fun sanitizeFileName(raw: String): String {
+    val base = raw.substringAfterLast('/').substringAfterLast('\\').trim()
+    val cleaned = base.filter { it.code >= 32 && it != '/' && it != '\\' }
+    return cleaned.ifEmpty { "note-backup.zip" }
+  }
+
+  private fun mimeTypeOf(fileName: String): String =
+    when {
+      fileName.endsWith(".zip", ignoreCase = true) -> "application/zip"
+      fileName.endsWith(".md", ignoreCase = true) -> "text/markdown"
+      else -> "application/octet-stream"
+    }
+
+  private fun writeToDownloads(rawName: String, bytes: ByteArray): String {
+    val fileName = sanitizeFileName(rawName)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      return writeToMediaStore(fileName, bytes)
+    }
+    // Android 8/9（minSdk 26）：没开分区存储，写应用专属下载目录免存储权限
+    val baseDir = activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+      ?: throw IllegalStateException("找不到可写的导出目录")
+    val dir = File(baseDir, "note")
+    if (!dir.exists() && !dir.mkdirs()) throw IllegalStateException("无法创建导出目录")
+    var target = File(dir, fileName)
+    if (target.exists()) {
+      val dot = fileName.lastIndexOf('.')
+      val stem = if (dot > 0) fileName.substring(0, dot) else fileName
+      val ext = if (dot > 0) fileName.substring(dot) else ""
+      var n = 1
+      while (target.exists()) {
+        target = File(dir, "$stem-$n$ext")
+        n += 1
+      }
+    }
+    target.writeBytes(bytes)
+    return target.absolutePath
+  }
+
+  // Android 10+ 写 MediaStore.Downloads 的 note/ 目录（免存储权限），返回「Download/note/实际文件名」
+  @RequiresApi(Build.VERSION_CODES.Q)
+  private fun writeToMediaStore(fileName: String, bytes: ByteArray): String {
+    val resolver = activity.applicationContext.contentResolver
+    val values = ContentValues().apply {
+      put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+      put(MediaStore.Downloads.MIME_TYPE, mimeTypeOf(fileName))
+      put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/note")
+      put(MediaStore.Downloads.IS_PENDING, 1)
+    }
+    val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+    val uri: Uri = resolver.insert(collection, values) ?: throw IllegalStateException("无法创建下载文件")
+    try {
+      val out = resolver.openOutputStream(uri) ?: throw IllegalStateException("无法写入下载文件")
+      out.use { it.write(bytes) }
+      val done = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
+      resolver.update(uri, done, null, null)
+    } catch (e: Exception) {
+      resolver.delete(uri, null, null)
+      throw e
+    }
+    var actual = fileName
+    resolver.query(uri, arrayOf(MediaStore.Downloads.DISPLAY_NAME), null, null, null)?.use { cursor ->
+      if (cursor.moveToFirst()) {
+        cursor.getString(0)?.takeIf { it.isNotEmpty() }?.let { actual = it }
+      }
+    }
+    return "${Environment.DIRECTORY_DOWNLOADS}/note/$actual"
   }
 }

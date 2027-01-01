@@ -2,12 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { fetchLatestVersion } from '../../api/version.ts';
 import { NETWORK_COPY } from '../../design/networkCopy.ts';
-import {
-  CLIENT_DOWNLOAD_URL,
-  PLATFORM_COPY,
-  isWebPlatform,
-  type SettingsPlatform,
-} from '../../design/platformCopy.ts';
+import { CLIENT_DOWNLOAD_URL, PLATFORM_COPY, isWebPlatform, type SettingsPlatform } from '../../design/platformCopy.ts';
 import { readAutoCheckUpdates } from '../../domain/prefs/networkPrefs.ts';
 import { useAutoCheckUpdates } from '../../hooks/useNetworkPrefs.ts';
 import {
@@ -29,12 +24,7 @@ import {
   updateProgressSummary,
 } from '../../design/copy.ts';
 import { parseReleaseNotes } from '../../domain/about/releaseNotes.ts';
-import {
-  isMobileClient,
-  judgeUpdate,
-  updateEtaSeconds,
-  updateProgressPercent,
-} from '../../domain/about/update.ts';
+import { isMobileClient, judgeUpdate, updateEtaSeconds, updateProgressPercent } from '../../domain/about/update.ts';
 import {
   cancelDesktopUpdate,
   checkDesktopUpdate,
@@ -155,10 +145,8 @@ function DesktopUpdateRow({ autoCheck }: { autoCheck: boolean }) {
           aria-label={installing ? undefined : title}
           aria-valuemin={installing ? undefined : 0}
           aria-valuemax={installing ? undefined : 100}
-          aria-valuenow={installing ? undefined : percent ?? undefined}
-          aria-valuetext={
-            installing ? undefined : updateProgressAria(percent, update.downloaded, update.total)
-          }
+          aria-valuenow={installing ? undefined : (percent ?? undefined)}
+          aria-valuetext={installing ? undefined : updateProgressAria(percent, update.downloaded, update.total)}
           style={trackStyle}
         >
           <span style={progressBarStyle(percent, installing)} />
@@ -239,7 +227,10 @@ function DesktopUpdateRow({ autoCheck }: { autoCheck: boolean }) {
 export function SettingsAbout({ desktop, platform }: Props) {
   const mobile = isMobileClient();
   const web = isWebPlatform(platform);
-  const canCheckMobile = !desktop && mobile;
+  const android = platform === 'android';
+  // Android 壳走独立 APK 更新（C3 GitHub Release 横幅），既不显示桌面应用内更新也不走 PWA 刷新
+  const showDesktopUpdate = desktop && !android;
+  const canCheckMobile = !desktop && mobile && !android;
   const autoCheck = useAutoCheckUpdates();
   const [state, setState] = useState<MobileCheckState>(canCheckMobile && readAutoCheckUpdates() ? 'checking' : 'idle');
   const [latest, setLatest] = useState('');
@@ -272,8 +263,8 @@ export function SettingsAbout({ desktop, platform }: Props) {
 
   // 打开设置页只在尚未检查过（idle）时补一次检查；已有结果时保留现状，由按钮手动复查，避免每次打开都请求更新源
   useEffect(() => {
-    if (desktop && autoCheck) void checkDesktopUpdate();
-  }, [desktop, autoCheck]);
+    if (showDesktopUpdate && autoCheck) void checkDesktopUpdate();
+  }, [showDesktopUpdate, autoCheck]);
 
   const mobileStatus =
     state === 'checking'
@@ -294,11 +285,11 @@ export function SettingsAbout({ desktop, platform }: Props) {
           {COPY.appName}
           <span className="settings-about-dot">.</span>
         </div>
-        <div className="settings-about-version">{aboutVersionLabel(__NOTE_VERSION__)}</div>
+        <div className="settings-about-version">{aboutVersionLabel(__NOTE_VERSION__, platform)}</div>
         <p className="settings-about-tagline">{COPY.aboutTagline}</p>
       </div>
 
-      {desktop && <DesktopUpdateRow autoCheck={autoCheck} />}
+      {showDesktopUpdate && <DesktopUpdateRow autoCheck={autoCheck} />}
 
       {canCheckMobile && (
         <SettingsGroup>

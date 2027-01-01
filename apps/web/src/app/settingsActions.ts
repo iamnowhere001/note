@@ -12,7 +12,7 @@ import {
   type DeviceInfo,
 } from '../api/api.ts';
 import { parsePairLink } from './pairLink.ts';
-import { COPY, exportedTo, flomoImported } from '../design/copy.ts';
+import { COPY, flomoImported } from '../design/copy.ts';
 import { SETTINGS_ACTION_COPY, flomoImportInterrupted } from '../design/settingsSyncCopy.ts';
 import { switchDesktopStore } from './bootstrap.ts';
 import { isDesktopStore } from '../store/store-desktop.ts';
@@ -21,8 +21,9 @@ import { downloadBytes } from '../domain/transfer/download.ts';
 import { markExported } from '../domain/transfer/exportStamp.ts';
 import { linkAttachmentsToNote } from '../domain/transfer/attachment-registry.ts';
 import { cleanupDuplicateNotes, scanDuplicateNotes, undoDuplicateNotes } from './dedupeActions.ts';
-import { isTauri, tauriInvoke } from './tauri.ts';
-import { revealActionLabel } from './desktop.ts';
+import { tauriInvoke } from './tauri.ts';
+import { hasLocalIpc } from './runtime.ts';
+import { showSavedExport } from './exportToast.ts';
 import { desktopMerged } from '../design/settingsCopy.ts';
 import type { SettingsCallbacks, ThemeMode } from '../types.ts';
 import type { WebNoteStore } from '../store/web-store.ts';
@@ -59,7 +60,7 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
 
   /** 桌面端：登录/初始化成功后切到该服务器 origin 的本地库；从 local 首次带入时合并本机笔记 */
   const activateDesktopOrigin = async (rawBase: string): Promise<string | null> => {
-    if (!isTauri()) return null;
+    if (!hasLocalIpc()) return null;
     const origin = normalizeOrigin(rawBase);
     if (!origin) return SETTINGS_ACTION_COPY.originRequired;
     const current = d.store;
@@ -148,7 +149,7 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
       d.setDevices([]);
       d.setSyncError(null);
       d.setSyncEnabled(false);
-      if (isTauri() && isDesktopStore(d.store) && d.store.origin !== 'local') {
+      if (hasLocalIpc() && isDesktopStore(d.store) && d.store.origin !== 'local') {
         try {
           const { store: next } = await switchDesktopStore('local');
           d.onStoreSwitch(next);
@@ -194,7 +195,7 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
         d.setLastSyncAt(null);
         d.refresh();
         d.showToast(COPY.deleteAccountDone);
-        if (isTauri() && isDesktopStore(d.store)) {
+        if (hasLocalIpc() && isDesktopStore(d.store)) {
           try {
             const { store: next } = await switchDesktopStore('local');
             d.onStoreSwitch(next);
@@ -230,11 +231,9 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
           : null;
         const bytes = await exportZip(d.store.exportSnapshot(), now, collectDocsBundle(d.store), progress);
         const filename = backupFileName(now, 'zip');
-        if (isTauri()) {
+        if (hasLocalIpc()) {
           const path = await tauriInvoke<string>('save_backup', { filename, bytes: Array.from(bytes) });
-          d.showToast(exportedTo(path), revealActionLabel(), () => {
-            void tauriInvoke('reveal_in_finder', { path }).catch(() => d.showToast(SETTINGS_ACTION_COPY.revealFailed));
-          });
+          showSavedExport(path, d.showToast, SETTINGS_ACTION_COPY.revealFailed);
         } else {
           downloadBytes(bytes, filename, 'application/zip');
         }

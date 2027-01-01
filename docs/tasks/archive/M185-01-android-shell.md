@@ -64,4 +64,4 @@ Android 客户端从零起步：没有移动壳工程，`isTauri()` 语义仍混
 
 ## 实际改动与偏差
 
-（完成后追加 ≤ 3 行）
+已交付 apps/mobile 空壳、db_* 契约、gen/android 入库与 debug/release 构建；三项真机 spike 留待真机连接后回填。C1 能力层卡按顺延编号 M185-03。

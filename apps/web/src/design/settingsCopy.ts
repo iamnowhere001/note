@@ -28,6 +28,8 @@ export const SETTINGS_COPY = {
   railCloudDesc: '笔记先写本机，联网后自动同步。',
   railDesktopTitle: '桌面本地模式',
   railDesktopDesc: '数据只保存在这台电脑上。',
+  railAndroidTitle: '手机本地模式',
+  railAndroidDesc: '数据只保存在这台手机上。',
   themeLabel: '外观',
   themeDesc: '选择界面的明暗外观；跟随系统会随设备自动切换。',
   themeHint: '外观偏好只影响这台设备。',
@@ -132,6 +134,7 @@ export const SETTINGS_COPY = {
   devicesRefresh: '刷新设备列表',
   devicePlatformDesktop: '桌面端',
   devicePlatformWeb: '网页端',
+  devicePlatformAndroid: '手机端',
   deviceSeenNever: '尚未活跃',
   deviceSeenPrefix: '最近活跃：',
   deviceRevokeConfirm: '确认移除',
@@ -379,6 +382,7 @@ export function deviceSeenLabel(ts: number | null, now: number): string {
 export function devicePlatformLabel(platform: string): string {
   if (platform === 'desktop') return SETTINGS_COPY.devicePlatformDesktop;
   if (platform === 'web') return SETTINGS_COPY.devicePlatformWeb;
+  if (platform === 'android') return SETTINGS_COPY.devicePlatformAndroid;
   return platform;
 }
 
@@ -390,7 +394,9 @@ export function deviceMetaLabel(name: string, platform: string, seen: string): s
       ? /浏览器|网页|Safari|Chrome|Firefox|Edge/i.test(name)
       : platform === 'desktop'
         ? /桌面端|客户端|桌面/i.test(name)
-        : name.includes(platformText);
+        : platform === 'android'
+          ? /手机|Android/i.test(name)
+          : name.includes(platformText);
   return (implied ? [seen] : [platformText, seen]).join(' · ');
 }
 
@@ -457,7 +463,8 @@ export function isServerOutdated(serverVersion: string | undefined, clientVersio
   return compareVersions(serverVersion, clientVersion) < 0;
 }
 
-export function aboutVersionLabel(version: string): string {
+export function aboutVersionLabel(version: string, platform?: 'web' | 'macos' | 'desktop' | 'android'): string {
+  if (platform === 'android') return `Android 客户端 · v${version}`;
   return `版本 ${version}`;
 }
 
