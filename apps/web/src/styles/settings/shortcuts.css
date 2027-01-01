@@ -734,7 +734,7 @@
       flex-direction: row;
       align-items: center;
       gap: 6px;
-      padding: 10px 12px;
+      padding: calc(var(--space-2) + 2px + var(--inset-top, env(safe-area-inset-top, 0px))) var(--space-3) calc(var(--space-2) + 2px) var(--space-3);
       overflow-x: auto;
       overflow-y: hidden;
       border-right: 0;
@@ -772,7 +772,7 @@
     }
 
     .settings-pane {
-      padding: 18px 16px 28px;
+      padding: 18px 16px calc(28px + var(--inset-bottom, env(safe-area-inset-bottom, 0px)));
     }
 
     /* 移动端内容滚动时标题与关闭按钮保持可见（全屏弹层没有遮罩可点） */

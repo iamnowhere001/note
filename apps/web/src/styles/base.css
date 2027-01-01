@@ -1,4 +1,13 @@
 @layer base {
+  :root {
+    /* 系统安全区（M185-02）：Android 壳由原生 insets 桥写行内变量覆盖；Web/PWA/桌面回退 env() */
+    --inset-top: env(safe-area-inset-top, 0px);
+    --inset-right: env(safe-area-inset-right, 0px);
+    --inset-bottom: env(safe-area-inset-bottom, 0px);
+    --inset-left: env(safe-area-inset-left, 0px);
+    --kb-h: 0px;
+  }
+
   html,
   body,
   #root {

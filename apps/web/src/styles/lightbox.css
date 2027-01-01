@@ -25,7 +25,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: max(10px, env(safe-area-inset-top, 0px)) 12px 0;
+    padding: max(10px, var(--inset-top, env(safe-area-inset-top, 0px))) 12px 0;
     pointer-events: none;
   }
 
@@ -155,7 +155,7 @@
   .lightbox-bar {
     position: absolute;
     left: 50%;
-    bottom: max(18px, env(safe-area-inset-bottom, 0px));
+    bottom: max(18px, var(--inset-bottom, env(safe-area-inset-bottom, 0px)));
     z-index: 3;
     display: flex;
     align-items: center;

@@ -86,7 +86,6 @@
     overscroll-behavior: contain;
   }
 
-
   /* ---------- 笔记流壳（全部笔记 / 标签页）：顶栏与输入台固定，卡片区独立滚动，容器顶边不到页面顶部 ---------- */
   .feed-shell {
     height: 100vh;
@@ -134,7 +133,7 @@
     margin-inline: calc(-1 * var(--space-4));
     padding-inline: var(--space-4);
     padding-bottom: 7rem;
-    padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(7rem + var(--inset-bottom, env(safe-area-inset-bottom, 0px)));
     overflow-y: auto;
     overscroll-behavior: contain;
     /* 与日签头实底同色，滚动卡片在容器顶边被硬裁切，不渗到日签头下方 */

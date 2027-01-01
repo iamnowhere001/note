@@ -5,6 +5,7 @@ import { ErrorBoundary } from './app/ErrorBoundary.tsx';
 import { bootWebStore, type BootPhase, type BootResult } from './app/bootstrap.ts';
 import { BOOT_COPY } from './design/copy.ts';
 import { guardDesktopInput, markRuntime } from './app/desktop.ts';
+import { initSafeArea } from './app/safeArea.ts';
 import { initPwaInstall, parseShareText, registerServiceWorker } from './app/pwa.ts';
 import { preloadView } from './app/lazyViews.ts';
 import { viewIdForRoute } from './app/routeView.ts';
@@ -42,6 +43,7 @@ function setBootPhase(phase: BootPhase): void {
 
 async function start(): Promise<void> {
   markRuntime();
+  initSafeArea();
   guardDesktopInput();
   // 快捷记录小窗（Tauri 第二窗口，ADR-0010）：轻量界面，不启动本地库
   if (new URLSearchParams(location.search).get('window') === 'capture') {
@@ -78,7 +80,12 @@ async function start(): Promise<void> {
   createRoot(root as HTMLElement).render(
     <StrictMode>
       <ErrorBoundary>
-        <App store={result.store} bootPhase={result.phase} bootReason={result.reason} shareText={shareText || undefined} />
+        <App
+          store={result.store}
+          bootPhase={result.phase}
+          bootReason={result.reason}
+          shareText={shareText || undefined}
+        />
       </ErrorBoundary>
     </StrictMode>,
   );
