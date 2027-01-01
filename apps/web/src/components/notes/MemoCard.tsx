@@ -1,6 +1,7 @@
 import { memo, type ReactNode } from 'react';
 import { COPY, relatedPercentLabel, trashDaysLeftText } from '../../design/copy.ts';
-import { formatCardTime, formatDateTimeSec, formatFullDate, type NoteView } from '../../domain/notes/view.ts';
+import { formatDateTimeSec, formatFullDate, type NoteView } from '../../domain/notes/view.ts';
+import { cardTimeText } from './cardTime.ts';
 import { noteLink } from '../../app/tauri.ts';
 import { richToPlain } from '../../domain/rich/richText.ts';
 import { IconCheck, IconMore, IconPin, IconRestore, IconSpark } from '../icons/Icon.tsx';
@@ -182,7 +183,7 @@ function MemoCardInner({
                   dateTime={new Date(note.createdAt).toISOString()}
                   title={formatFullDate(note.createdAt)}
                 >
-                  {formatCardTime(note.createdAt)}
+                  {cardTimeText(note.createdAt, now)}
                 </time>
               )}
               {note.pinned && !trashMode && (

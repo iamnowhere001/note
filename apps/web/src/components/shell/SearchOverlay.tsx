@@ -210,7 +210,7 @@ export function SearchOverlay({
   return (
     <div
       ref={overlayRef}
-      className="overlay"
+      className="overlay search-overlay"
       role="dialog"
       aria-modal="true"
       aria-label={COPY.searchTitle}
@@ -219,7 +219,7 @@ export function SearchOverlay({
       }}
     >
       <div className="overlay-panel pop-in">
-        <div className="flex items-start gap-3 border-b border-[var(--line-hair)] px-5 pt-4 pb-3.5">
+        <div className="search-head flex items-start gap-3 border-b border-[var(--line-hair)] px-5 pt-4 pb-3.5">
           <IconSearch size={18} className="mt-1.5 shrink-0 text-[var(--ink-muted)]" />
           <div className="min-w-0 flex-1">
             <div className="relative">
@@ -342,7 +342,7 @@ export function SearchOverlay({
           </div>
           <SearchCloseButton onClose={onClose} />
         </div>
-        <div className="flex-1 overflow-y-auto px-2.5 py-2.5">
+        <div className="search-body flex-1 overflow-y-auto px-2.5 py-2.5">
           {tokens.length === 0 ? (
             <SearchIdle
               prefs={prefs}

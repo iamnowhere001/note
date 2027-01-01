@@ -85,6 +85,19 @@ export function formatCardTime(ts: number): string {
   return `${dateKey(ts)} ${formatTime(ts)}`;
 }
 
+/** Android 手机壳卡片时间（M187-01）：当天只显示 HH:mm（日签分组已给日期），同年 MM-DD HH:mm，跨年保留完整 */
+export function formatCardTimeCompact(ts: number, now: number): string {
+  const d = new Date(ts);
+  const n = new Date(now);
+  if (d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate()) {
+    return formatTime(ts);
+  }
+  if (d.getFullYear() !== n.getFullYear()) return formatCardTime(ts);
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${mm}-${dd} ${formatTime(ts)}`;
+}
+
 /** 回收站「删除于」：精确到秒 YYYY-MM-DD HH:mm:ss（同一分钟内反复删除也能分辨先后） */
 export function formatDateTimeSec(ts: number): string {
   return `${dateKey(ts)} ${formatTime(ts)}:${String(new Date(ts).getSeconds()).padStart(2, '0')}`;

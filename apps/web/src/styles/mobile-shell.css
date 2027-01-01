@@ -67,7 +67,7 @@
     font-weight: 600;
   }
 
-  /* ---------- 全屏输入面板（fixed，键盘弹起时按 --kb-h 顶起） ---------- */
+  /* ---------- 全屏输入面板（fixed，键盘弹起时按 --kb-h 顶起；M187-01 自底滑入 + 头部下滑收起） ---------- */
   html[data-platform='android'] .mobile-sheet {
     position: fixed;
     top: 0;
@@ -79,24 +79,30 @@
     height: calc(100dvh - var(--kb-h, 0px));
     padding-top: var(--inset-top, 0px);
     background: var(--bg);
-    animation: mobile-sheet-in var(--dur-base) var(--ease);
+    animation: mobile-sheet-in 280ms var(--ease);
+    transition: transform var(--dur-base) var(--ease);
+    will-change: transform;
   }
 
   @keyframes mobile-sheet-in {
     from {
-      transform: translateY(1rem);
-      opacity: 0;
+      transform: translateY(100%);
     }
     to {
       transform: translateY(0);
-      opacity: 1;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     html[data-platform='android'] .mobile-sheet {
       animation: none;
+      transition: none;
     }
+  }
+
+  html[data-platform='android'] .mobile-sheet.is-dragging {
+    animation: none;
+    transition: none;
   }
 
   html[data-platform='android'] .mobile-sheet-head {
@@ -108,6 +114,8 @@
     min-height: var(--control-touch);
     padding: var(--space-1) var(--space-4);
     border-bottom: 1px solid var(--line-hair);
+    touch-action: none;
+    user-select: none;
   }
 
   html[data-platform='android'] .mobile-sheet-done {
@@ -137,11 +145,21 @@
     padding: var(--space-2) var(--space-4) calc(var(--space-2) + var(--inset-bottom, 0px));
   }
 
-  /* 面板内复用现有 Composer：去掉卡片外壳，编辑器占满键盘上方，工具条与「记下」贴底 */
+  /* 面板内复用现有 Composer（M187-01 改为显式网格）：编辑器 1fr 吃掉剩余高度，格式条 / 待发图 / 工具行 / 发送行 / 提示行依次贴底。
+     此前用 flex 列 + display:contents，工具行吃到 flex-grow 被纵向拉伸到 ~190px、发送键掉到下一行、今日一问压在最底部。 */
   html[data-platform='android'] .mobile-sheet-body .composer {
     flex: 1 1 auto;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto auto auto auto auto;
+    grid-template-areas:
+      'edit edit'
+      'format format'
+      'pending pending'
+      'tools tools'
+      'actions actions'
+      'hints hints';
+    align-items: end;
     min-height: 0;
     padding: 0;
     border: 0;
@@ -151,7 +169,8 @@
   }
 
   html[data-platform='android'] .mobile-sheet-body .composer > .rich-editor-wrap {
-    flex: 1 1 auto;
+    grid-area: edit;
+    align-self: stretch;
     display: flex;
     flex-direction: column;
     width: 100%;
@@ -161,7 +180,7 @@
   html[data-platform='android'] .mobile-sheet-body .rich-editor-wrap .rich-editor {
     flex: 1 1 auto;
     width: 100%;
-    min-height: 8rem;
+    min-height: 7rem;
     overflow-y: auto;
     padding: var(--space-3) var(--space-1);
     font-size: var(--text-lg);
@@ -169,14 +188,94 @@
   }
 
   html[data-platform='android'] .mobile-sheet-body .composer-footer {
-    flex: none;
-    margin-top: auto;
-    padding-top: var(--space-2);
+    display: contents;
   }
 
-  html[data-platform='android'] .mobile-sheet-body .composer-qod {
+  html[data-platform='android'] .mobile-sheet-body .composer-format-bar {
+    grid-area: format;
+    justify-self: start;
+  }
+
+  html[data-platform='android'] .mobile-sheet-body .composer-pending {
+    grid-area: pending;
+  }
+
+  html[data-platform='android'] .mobile-sheet-body .composer-hints {
+    grid-area: hints;
+  }
+
+  /* 工具行：7 个图标左右均布占满整行（每个仍是 44px 触控块），不再纵向拉伸 */
+  html[data-platform='android'] .mobile-sheet-body .composer-tools {
+    grid-area: tools;
     flex: none;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0;
+    width: 100%;
     margin-top: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--line-hair);
+  }
+
+  html[data-platform='android'] .mobile-sheet-body .composer-tool {
+    flex: none;
+    width: var(--control-touch);
+    height: var(--control-touch);
+    justify-content: center;
+    padding: 0;
+  }
+
+  html[data-platform='android'] .mobile-sheet-body .composer-tool-sep {
+    display: none;
+  }
+
+  /* 发送行：草稿字数隐藏，主按钮独立一行右对齐、44px 高方便拇指够到 */
+  html[data-platform='android'] .mobile-sheet-body .composer-actions {
+    grid-area: actions;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+
+  html[data-platform='android'] .mobile-sheet-body .composer-actions .tabular {
+    display: none;
+  }
+
+  html[data-platform='android'] .mobile-sheet-body .composer-actions .composer-submit {
+    min-height: var(--control-touch);
+    padding: 0 var(--space-6) 0 var(--space-5);
+    font-size: var(--text-body);
+  }
+
+  /* 今日一问（M187-01）：从发送键下方移到编辑器上方，压成单行 44px 提示条（不再占两行、不再挡主按钮） */
+  html[data-platform='android'] .mobile-sheet-body .composer-qod {
+    order: -1;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    min-height: var(--control-touch);
+    margin: 0 0 var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    text-align: left;
+  }
+
+  html[data-platform='android'] .mobile-sheet-body .composer-qod-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-sm);
+    line-height: 1.5;
   }
 
   /* ---------- 首页回看 chips（日签下、随内容滚走） ---------- */
@@ -209,11 +308,14 @@
     background: var(--accent-soft);
   }
 
-  /* ---------- 抽屉移动化：宽 min(84vw, 320px)、行高 ≥48px、顶/底 inset、底部设置整行 ---------- */
+  /* ---------- 抽屉移动化：宽 min(84vw, 320px)、行高 ≥48px、顶/底 inset、底部设置整行、实底纸面（M187-01 不再透出时间线） ---------- */
   html[data-platform='android'] .sidebar {
     width: min(84vw, 20rem);
     padding-top: calc(var(--space-3) + var(--inset-top, 0px));
     padding-bottom: var(--inset-bottom, 0px);
+    background: var(--panel);
+    border-right: 1px solid var(--line-hair);
+    box-shadow: var(--shadow-md);
   }
 
   html[data-platform='android'] .nav-item,
@@ -252,4 +354,82 @@
   html[data-platform='android'] aside.sidebar[inert] {
     content-visibility: hidden;
   }
+
+  /* ---------- Android 触屏手感（M187-01）：去掉双点缩放延迟（桌面与 PWA 不动） ---------- */
+  html[data-platform='android'] button,
+  html[data-platform='android'] [role='button'],
+  html[data-platform='android'] a,
+  html[data-platform='android'] label {
+    touch-action: manipulation;
+  }
+}
+
+/* ---------- 搜索全屏化（M187-01）----------
+   这一段故意放在 @layer 之外：desktop.css 的移动安全区补丁（.overlay 的 padding-top）与 SearchOverlay 上的 Tailwind 工具类
+   （px-5 pt-4 / px-2.5 py-2.5）都不在 components 层里，分层规则会被它们压住；未分层 + 更高选择器才能稳定覆盖。 */
+html[data-platform='android'] .overlay.search-overlay {
+  bottom: auto;
+  z-index: var(--z-top);
+  align-items: stretch;
+  height: calc(100dvh - var(--kb-h, 0px));
+  padding: calc(var(--inset-top, 0px)) 0 0;
+  background: var(--bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-platform='android'] .search-overlay .overlay-panel {
+  max-width: none;
+  max-height: none;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: var(--bg);
+  box-shadow: none;
+  animation: none;
+}
+
+html[data-platform='android'] .search-overlay .search-head {
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: 3.5rem;
+  padding: var(--space-2) var(--space-4);
+}
+
+/* 放大镜与 44px 输入行居中对齐（输入行 44 / 图标 20 → 上偏移 12） */
+html[data-platform='android'] .search-overlay .search-head > svg {
+  margin-top: var(--space-3);
+}
+
+html[data-platform='android'] .search-overlay .search-input {
+  min-height: var(--control-touch);
+  padding: 0;
+  font-size: 1.0625rem;
+}
+
+/* 关闭键：触屏下本来就是文字「关闭」，这里去掉 Esc 键帽的边框 / 底色 / 等宽字，变成纸面上的金色文字按钮 */
+html[data-platform='android'] .search-overlay .search-esc,
+html[data-platform='android'] .search-overlay .search-esc-text {
+  min-width: var(--control-touch);
+  height: var(--control-touch);
+  margin-top: 0;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--accent);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+html[data-platform='android'] .search-overlay .search-body {
+  padding: var(--space-2) var(--space-3) calc(var(--space-6) + var(--inset-bottom, 0px));
+  overscroll-behavior: contain;
+}
+
+/* ---------- 子页页头（M187-01）：收掉移动端 26px 顶部留白，回到汉堡栏下方 8px ----------
+   page.css 的移动媒体查询在 @layer 之外，分层规则压不过它，这条同样放未分层区。 */
+html[data-platform='android'] .page-head {
+  padding: var(--space-2) 0 var(--space-3);
 }

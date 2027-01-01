@@ -28,7 +28,7 @@ describe('M101-04 domain/notes/view 模块边界', () => {
 
   it('view.ts 再导出覆盖原有公共能力（导入方无需改路径）', () => {
     const expected = [
-      'startOfLocalDay', 'dateKey', 'formatTime', 'formatMonthDayTime', 'formatFullDate', 'formatCardTime', 'formatDateTimeSec',
+      'startOfLocalDay', 'dateKey', 'formatTime', 'formatMonthDayTime', 'formatFullDate', 'formatCardTime', 'formatCardTimeCompact', 'formatDateTimeSec',
       'dayLabel', 'dayFolioOf', 'activeNotes', 'sortByCreatedDesc', 'splitPinned', 'groupByDay',
       'noteCharCount', 'cachedParseTags', 'cachedUniqueTags', 'splitCardTags',
       'computeStats', 'sideCharStat', 'tagCounts', 'buildTagTree', 'findTagNode', 'pinnedTagList', 'tagAncestors',

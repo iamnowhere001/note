@@ -19,6 +19,7 @@ export {
   formatMonthDayTime,
   formatFullDate,
   formatCardTime,
+  formatCardTimeCompact,
   formatDateTimeSec,
   dayLabel,
   dayFolioOf,
