@@ -14,7 +14,7 @@
   <a href="https://note-site-13x.pages.dev/"><strong>打开官网</strong></a>
   &nbsp;·&nbsp;
   <a href="https://note.quiet-b42a0e04.workers.dev">在线打开 note</a><br>
-  <a href="https://github.com/iamnowhere001/note/releases/tag/v0.2.3"><strong>下载桌面端 v0.2.3</strong></a>
+  <a href="https://github.com/iamnowhere001/note/releases/tag/v0.2.4"><strong>下载桌面端 v0.2.4</strong></a>
 </p>
 
 <p align="center">
@@ -95,11 +95,11 @@
 - 实例是部署者的个人单账号服务器：访客可以打开页面、本地记录，但只有部署者初始化的账号能登录同步。note 不提供注册与托管服务；想要自己的服务器，见下文「自部署与多设备同步」。
 - 国内网络访问 `*.workers.dev` 可能不稳定，可以绑定自己的域名（步骤与提醒见 [`docs/deploy.md`](docs/deploy.md)）。
 
-### 下载安装（macOS / Windows / Android · v0.2.3）
+### 下载安装（macOS / Windows / Android · v0.2.4）
 
-- **macOS（Apple Silicon）**：从 [Releases · v0.2.3](https://github.com/iamnowhere001/note/releases/tag/v0.2.3) 下载 `note-0.2.3-macos-arm64.dmg` 和 `note-0.2.3-macos-arm64.dmg.sha256`，在下载目录执行 `shasum -a 256 -c note-0.2.3-macos-arm64.dmg.sha256` 校验后把 `Note.app` 拖进「应用程序」。安装包为 ad-hoc 签名、未公证；首次打开若被 Gatekeeper 拦截：右键「打开」，或在「系统设置 → 隐私与安全性」点「仍要打开」；也可以执行 `xattr -dr com.apple.quarantine /Applications/Note.app`。
-- **Windows（x64，Windows 10 及以上）**：从同一 Release 下载 `note-0.2.3-windows-x64-setup.exe` 和 `note-0.2.3-windows-x64-setup.exe.sha256`，校验后运行安装（免管理员权限）。PowerShell 校验：`(Get-FileHash .\note-0.2.3-windows-x64-setup.exe -Algorithm SHA256).Hash` 与 `Get-Content .\note-0.2.3-windows-x64-setup.exe.sha256` 里的哈希对照。安装包未签名，首次运行若被 SmartScreen 拦截：点「更多信息 → 仍要运行」；ARM 设备经 x64 模拟运行；WebView2 缺失时安装器自动安装；卸载不删除本地数据。
-- **Android（arm64-v8a，Android 8 及以上，小米 / HyperOS 等国产 ROM）**：从同一 Release 下载 `Note_0.2.3_arm64-v8a.apk` 和 `SHA256SUMS.txt`，核对哈希后安装（浏览器下载安装包直装，不走应用商店）。首次提示「禁止安装未知应用」时给浏览器 / 文件管理授权「安装未知应用」；HyperOS 若开启「纯净模式」需先关闭或安装时选「仍要安装」，部分版本会二次确认「继续安装」。之后覆盖安装即可保留本地数据（同签名 + 递增 versionCode）；要在后台及时同步与到点提醒，可在「设置 → 应用管理 → Note」把省电策略设为「无限制」并允许自启动（自愿）。
+- **macOS（Apple Silicon）**：从 [Releases · v0.2.4](https://github.com/iamnowhere001/note/releases/tag/v0.2.4) 下载 `note-0.2.4-macos-arm64.dmg` 和 `note-0.2.4-macos-arm64.dmg.sha256`，在下载目录执行 `shasum -a 256 -c note-0.2.4-macos-arm64.dmg.sha256` 校验后把 `Note.app` 拖进「应用程序」。安装包为 ad-hoc 签名、未公证；首次打开若被 Gatekeeper 拦截：右键「打开」，或在「系统设置 → 隐私与安全性」点「仍要打开」；也可以执行 `xattr -dr com.apple.quarantine /Applications/Note.app`。
+- **Windows（x64，Windows 10 及以上）**：从同一 Release 下载 `note-0.2.4-windows-x64-setup.exe` 和 `note-0.2.4-windows-x64-setup.exe.sha256`，校验后运行安装（免管理员权限）。PowerShell 校验：`(Get-FileHash .\note-0.2.4-windows-x64-setup.exe -Algorithm SHA256).Hash` 与 `Get-Content .\note-0.2.4-windows-x64-setup.exe.sha256` 里的哈希对照。安装包未签名，首次运行若被 SmartScreen 拦截：点「更多信息 → 仍要运行」；ARM 设备经 x64 模拟运行；WebView2 缺失时安装器自动安装；卸载不删除本地数据。
+- **Android（arm64-v8a，Android 8 及以上，小米 / HyperOS 等国产 ROM）**：从同一 Release 下载 `Note_0.2.4_arm64-v8a.apk` 和 `SHA256SUMS.txt`，核对哈希后安装（浏览器下载安装包直装，不走应用商店）。首次提示「禁止安装未知应用」时给浏览器 / 文件管理授权「安装未知应用」；HyperOS 若开启「纯净模式」需先关闭或安装时选「仍要安装」，部分版本会二次确认「继续安装」。之后覆盖安装即可保留本地数据（同签名 + 递增 versionCode）；要在后台及时同步与到点提醒，可在「设置 → 应用管理 → Note」把省电策略设为「无限制」并允许自启动（自愿）。
 
 完整变更见 [`CHANGELOG.md`](CHANGELOG.md)。暂时不想安装的话，可以直接打开[在线入口](https://note.quiet-b42a0e04.workers.dev)，或按下文自部署到你自己的 Cloudflare 账号，或[本地运行](#本地开发)。
 

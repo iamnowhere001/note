@@ -1,6 +1,6 @@
 {
   "name": "@note/mobile",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "description": "Note Android 客户端（Tauri 2 移动壳，复用 apps/web 界面，默认本地模式）",
   "scripts": {

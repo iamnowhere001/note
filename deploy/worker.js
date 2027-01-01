@@ -21883,8 +21883,8 @@ var DOC_LIMITS = {
   kbTitle: 120,
   kbDescription: 500,
   docTitle: 200,
-  docContent: 1e5,
-  docContentWarnAt: 8e4,
+  docContent: 3e5,
+  docContentWarnAt: 24e4,
   attachmentIds: 30,
   treeDepth: 8,
   pushTextWeight: 2e5,
@@ -22098,7 +22098,7 @@ __name(mergeUnlockAt, "mergeUnlockAt");
 
 // src/types.ts
 var PROTOCOL = 3;
-var APP_VERSION = "0.2.3";
+var APP_VERSION = "0.2.4";
 var MIN_PROTOCOL = 3;
 var LIMITS = { push: 2, pull: 30 };
 var MAX_PUSH = 50;
