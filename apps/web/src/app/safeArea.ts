@@ -1,6 +1,6 @@
 /**
  * Android 壳安全区桥（M185-02）：`MainActivity` 在 edge-to-edge 下把 `systemBars | displayCutout` 与 `ime`
- * 换算成 CSS px，写入 html 行内 CSS 变量（`--inset-top/right/bottom/left`、`--kb-h`），同时暴露
+ * 换算成 CSS px，写入 html 行内 CSS 变量（`--inset-top/right/bottom/left`、`--kb-h`，M186-01 起只增量写变化项），同时暴露
  * `window.__noteInsets.get()` 供页面重载 / 旋转后回填。Web、PWA 与桌面端没有该桥，CSS 默认回退 `env(safe-area-inset-*)`。
  */
 
@@ -115,12 +115,12 @@ export function syncSafeArea(): void {
   applySafeArea(readNativeInsets());
 }
 
-/** 页面启动时调用：同步一次并订阅原生事件 / 旋转 / 切回前台；非 Android 壳为空操作 */
+/** 页面启动时调用：同步一次并订阅旋转 / 切回前台；非 Android 壳为空操作。
+ *  M186-01：原生只增量写变化变量并按帧合并，不再广播 note:insets 触发整组回读重写。 */
 export function initSafeArea(): void {
   if (typeof window === 'undefined') return;
   syncSafeArea();
   if (!window.__noteInsets || typeof window.addEventListener !== 'function') return;
-  window.addEventListener('note:insets', syncSafeArea);
   window.addEventListener('resize', syncSafeArea);
   window.addEventListener('orientationchange', syncSafeArea);
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {

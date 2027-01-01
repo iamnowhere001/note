@@ -2,9 +2,15 @@
 import { useEffect } from 'react';
 import { preloadView, type PrefetchableView } from './lazyViews.ts';
 import { preloadSearchOverlay } from './searchPreload.ts';
-import { browserIdleSchedule, prefetchPlan, scheduleIdlePrefetch } from './viewPrefetch.ts';
+import { ANDROID_IDLE_TIMEOUT_MS, browserIdleSchedule, prefetchPlan, scheduleIdlePrefetch } from './viewPrefetch.ts';
 
-export function useViewPrefetch(ready: boolean, desktop: boolean): void {
+export interface ViewPrefetchPlatform {
+  desktop: boolean;
+  android: boolean;
+}
+
+export function useViewPrefetch(ready: boolean, platform: ViewPrefetchPlatform): void {
+  const { desktop, android } = platform;
   // 意图预取：悬停 / 聚焦 / 触摸入口时立即加载对应视图分块（调用是幂等的）
   useEffect(() => {
     const onIntent = (e: Event) => {
@@ -35,13 +41,14 @@ export function useViewPrefetch(ready: boolean, desktop: boolean): void {
     const cancelSearch = browserIdleSchedule(() => {
       void preloadSearchOverlay().catch(() => undefined);
     });
-    const cancelViews = scheduleIdlePrefetch(prefetchPlan({ desktop, saveData }), {
+    const cancelViews = scheduleIdlePrefetch(prefetchPlan({ desktop, saveData, android }), {
       preload: preloadView,
-      idle: browserIdleSchedule,
+      // Android 壳把空闲槽再往后放：首屏交互 / 输入优先，避免启动后立刻解析视图分块（M186-01）
+      idle: (task) => browserIdleSchedule(task, android ? ANDROID_IDLE_TIMEOUT_MS : 3000),
     });
     return () => {
       cancelSearch();
       cancelViews();
     };
-  }, [ready, desktop]);
+  }, [ready, desktop, android]);
 }

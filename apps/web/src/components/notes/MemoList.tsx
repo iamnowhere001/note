@@ -4,6 +4,8 @@ import type { DayGroup, NoteView } from '../../domain/notes/view.ts';
 import { BackTop } from '../shell/BackTop.tsx';
 import { MemoCard } from './MemoCard.tsx';
 import { IconPin } from '../icons/Icon.tsx';
+import { isAndroidShell } from '../../app/runtime.ts';
+import { cardRenderChunk, initialCardLimit } from './feedPaging.ts';
 
 interface ListProps {
   pinned: NoteView[];
@@ -30,8 +32,6 @@ interface ListProps {
   annotationEntry?: 'menu' | 'none';
 }
 
-const INITIAL_CARDS = 60;
-const RENDER_CHUNK = 60;
 const EMPTY_SELECTION: ReadonlySet<string> = new Set();
 
 function MemoListInner({
@@ -54,7 +54,8 @@ function MemoListInner({
   annotationEntry = 'menu',
 }: ListProps) {
   const total = pinned.length + timeline.length;
-  const [limit, setLimit] = useState(INITIAL_CARDS);
+  const androidShell = isAndroidShell();
+  const [limit, setLimit] = useState(() => initialCardLimit(androidShell));
   const sentinelRef = useRef<HTMLDivElement>(null);
   const focusLimit = useMemo(() => {
     if (!focusId) return 0;
@@ -73,13 +74,13 @@ function MemoListInner({
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((e) => e.isIntersecting)) return;
-        setLimit((prev) => Math.min(total, Math.max(prev, effectiveLimit) + RENDER_CHUNK));
+        setLimit((prev) => Math.min(total, Math.max(prev, effectiveLimit) + cardRenderChunk(androidShell)));
       },
       { rootMargin: '200px 0px' },
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [effectiveLimit, total]);
+  }, [androidShell, effectiveLimit, total]);
 
   const shownPinned = effectiveLimit >= pinned.length ? pinned : pinned.slice(0, effectiveLimit);
   const timelineBudget = Math.max(0, effectiveLimit - shownPinned.length);

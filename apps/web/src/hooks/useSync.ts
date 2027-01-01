@@ -1,9 +1,19 @@
 /** 同步生命周期 hook：引擎、Cookie 会话恢复、轮询/聚焦触发、自动备份与附件刷新编排 */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { SyncEngine, AuthError, ProtocolError, pendingCount, type SyncNotice, type SyncProgress, type SyncTransport } from '@note/sync';
+import {
+  SyncEngine,
+  AuthError,
+  ProtocolError,
+  pendingCount,
+  type SyncNotice,
+  type SyncProgress,
+  type SyncTransport,
+} from '@note/sync';
 import { uuidv7 } from '@note/core';
 import { COPY, syncInterruptedCopy, syncInvalidToast } from '../design/copy.ts';
 import { readStored } from '../app/router.ts';
+import { initialAutoSyncDelay, shouldSkipPollSync } from '../app/pacing.ts';
+import { runtimePlatform } from '../app/runtime.ts';
 import { fetchBackups, fetchMe, makeTransport, type BackupInfo, type DeviceInfo } from '../api/api.ts';
 import { deviceIdOf } from '../api/api.ts';
 import { shouldRunWeeklyBackup } from '../domain/transfer/backup-schedule.ts';
@@ -119,8 +129,7 @@ export function useSync(opts: SyncHookOptions) {
     if (n.type === 'conflict') {
       const open = optsRef.current.openConflicts;
       showToast(COPY.conflictHint, open ? COPY.conflictOpen : undefined, open);
-    }
-    else if (n.type === 'gone') showToast(COPY.syncGoneCopy);
+    } else if (n.type === 'gone') showToast(COPY.syncGoneCopy);
     else if (n.type === 'restored') showToast(COPY.trashRestoredRemote);
     else if (n.type === 'purgeUnsupported') showToast(COPY.trashPurgeUnsupported);
     else if (n.type === 'invalid') showToast(syncInvalidToast(n.reason));
@@ -155,7 +164,9 @@ export function useSync(opts: SyncHookOptions) {
 
   const refreshBackups = useCallback(() => {
     if (!syncEnabledRef.current || !navigator.onLine || !emailRef.current) return;
-    void fetchBackups(baseUrlRef.current).then(setBackups).catch(() => setBackups([]));
+    void fetchBackups(baseUrlRef.current)
+      .then(setBackups)
+      .catch(() => setBackups([]));
   }, []);
 
   const backupNow = useCallback(
@@ -279,8 +290,21 @@ export function useSync(opts: SyncHookOptions) {
     return null;
   }, [store]);
 
+  // 首轮自动同步：Android 壳先让首屏卡片落地，再延迟拉取；Web / 桌面保持立即（M186-01）
+  const initialSyncScheduledRef = useRef(false);
   useEffect(() => {
-    if (email) void runSync();
+    if (!email) {
+      initialSyncScheduledRef.current = false;
+      return;
+    }
+    const delay = initialSyncScheduledRef.current ? 0 : initialAutoSyncDelay(runtimePlatform());
+    initialSyncScheduledRef.current = true;
+    if (delay <= 0) {
+      void runSync();
+      return;
+    }
+    const id = window.setTimeout(() => void runSync(), delay);
+    return () => window.clearTimeout(id);
   }, [email, runSync]);
 
   useEffect(() => {
@@ -288,7 +312,15 @@ export function useSync(opts: SyncHookOptions) {
     const tick = () => {
       if (document.visibilityState === 'visible') void runSync();
     };
-    const id = window.setInterval(tick, 15_000);
+    // Android 15s 轮询落在用户输入中时让到下一轮，避免远程拉取 + 全页派生打断书写（M186-01）
+    const poll = () => {
+      if (document.visibilityState !== 'visible') return;
+      const active = document.activeElement as HTMLElement | null;
+      if (active && shouldSkipPollSync(runtimePlatform(), active.tagName ?? '', Boolean(active.isContentEditable)))
+        return;
+      void runSync();
+    };
+    const id = window.setInterval(poll, 15_000);
     window.addEventListener('online', tick);
     document.addEventListener('visibilitychange', tick);
     return () => {

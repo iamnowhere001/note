@@ -50,7 +50,13 @@ export abstract class MirrorNoteStore implements WebNoteStore {
   declare listDocPending: () => DocPendingMutation[];
   declare getLocalMeta: (key: string) => string | null;
   declare putLocalMeta: (key: string, value: string) => void;
-  declare recordDocHistory: (docId: string, title: string, content: string, savedAt: number, opts?: { forceNew?: boolean }) => void;
+  declare recordDocHistory: (
+    docId: string,
+    title: string,
+    content: string,
+    savedAt: number,
+    opts?: { forceNew?: boolean },
+  ) => void;
   declare listDocHistory: (docId: string) => DocHistoryEntry[];
   declare fetchDocHistory: (docId: string) => Promise<DocHistoryEntry[]>;
   declare renameDocHistory: (id: number, name: string | null) => void;
@@ -66,12 +72,17 @@ export abstract class MirrorNoteStore implements WebNoteStore {
   /** 刚记录、尚未从持久层读回的旧版本（负数临时 id）；打开历史面板时与查询结果合并 */
   private readonly recentHistory = new Map<string, NoteHistoryEntry[]>();
   private historySeq = 1;
-  /** 文档域首屏快照，由 mirror-docs 懒模块挂载时装载 */
-  readonly docSnapshot: SnapshotData;
+  /** 文档域首屏快照，由 mirror-docs 懒模块挂载时装载；只保留文档域字段，不再滞留整份笔记快照（M186-01 省内存） */
+  readonly docSnapshot: Pick<SnapshotData, 'kbs' | 'docs' | 'docPending' | 'localMeta'>;
   clearDocs: (() => void) | null = null;
 
   constructor(snapshot: SnapshotData) {
-    this.docSnapshot = snapshot;
+    this.docSnapshot = {
+      kbs: snapshot.kbs,
+      docs: snapshot.docs,
+      docPending: snapshot.docPending,
+      localMeta: snapshot.localMeta,
+    };
     this.load(snapshot);
   }
 

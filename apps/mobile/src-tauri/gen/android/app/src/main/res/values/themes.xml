@@ -1,6 +1,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Theme.note_mobile" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your theme here. -->
+        <!-- 启动窗口先铺纸/墨底色，避免 WebView 首帧前白闪（M186-01） -->
+        <item name="android:windowBackground">@color/boot_bg</item>
     </style>
 </resources>

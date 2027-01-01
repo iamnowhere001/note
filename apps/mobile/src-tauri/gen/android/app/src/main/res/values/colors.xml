@@ -7,4 +7,6 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <!-- 冷启 / 启动窗底色（M186-01）：与 Web 首帧纸色一致，夜间资源目录换成墨色 -->
+    <color name="boot_bg">#FFFAF8F3</color>
 </resources>

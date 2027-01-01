@@ -1,0 +1,7 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Android 12+ 系统启动画面跟随纸/墨底色（M186-01）；@color/boot_bg 的夜间值在 values-night/colors.xml -->
+    <style name="Theme.note_mobile" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/boot_bg</item>
+        <item name="android:windowSplashScreenBackground">@color/boot_bg</item>
+    </style>
+</resources>

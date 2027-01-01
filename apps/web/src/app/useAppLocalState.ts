@@ -51,9 +51,11 @@ export function useAppLocalState({ store, bootPhase, shareText }: Options) {
   const [storageFull, setStorageFull] = useState(false);
   const toastTimer = useRef<number | null>(null);
   const isDesktop = store.kind === 'desktop';
-  useViewPrefetch(bootPhase === 'ready', isDesktop);
   // 设置页按运行环境区分展示：Tauri 壳为客户端（macOS 单独标明），浏览器为网页版
   const runtime = runtimePlatform();
+  // 预取策略按运行平台而非「是否有本地库」：Android 壳虽走本地 IPC，也不能按桌面全量预取（M186-01）
+  const desktopShell = runtime === 'macos' || runtime === 'windows' || runtime === 'other';
+  useViewPrefetch(bootPhase === 'ready', { desktop: desktopShell, android: runtime === 'android' });
   const platform: SettingsPlatform =
     runtime === 'web' ? 'web' : runtime === 'macos' ? 'macos' : runtime === 'android' ? 'android' : 'desktop';
   useEffect(() => store.subscribeStorage(setStorageFull), [store]);

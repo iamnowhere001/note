@@ -3,6 +3,7 @@ import type { PrefetchableView } from './lazyViews.ts';
 import {
   FULL_PREFETCH_VIEWS,
   LIGHT_PREFETCH_VIEWS,
+  MOBILE_PREFETCH_VIEWS,
   prefetchPlan,
   scheduleIdlePrefetch,
   type IdleSchedule,
@@ -38,9 +39,20 @@ describe('视图预取计划', () => {
     expect(FULL_PREFETCH_VIEWS).toEqual(expect.arrayContaining(['stats', 'docs', 'settings']));
   });
 
+  it('Android 壳只预取小分块（复盘/随机/周回顾），不走桌面全量也不带思维工具', () => {
+    const plan = prefetchPlan({ desktop: true, saveData: false, android: true });
+    expect(plan).toEqual(MOBILE_PREFETCH_VIEWS);
+    expect(plan).toEqual(['review', 'random', 'weekly']);
+    expect(plan).not.toContain('learn');
+    expect(plan).not.toContain('stats');
+    expect(plan).not.toContain('docs');
+    expect(plan).not.toContain('settings');
+  });
+
   it('省流量模式不空闲预取', () => {
     expect(prefetchPlan({ desktop: true, saveData: true })).toEqual([]);
     expect(prefetchPlan({ desktop: false, saveData: true })).toEqual([]);
+    expect(prefetchPlan({ desktop: true, saveData: true, android: true })).toEqual([]);
   });
 });
 

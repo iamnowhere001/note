@@ -246,6 +246,59 @@ describe('AI 配置 · 多模型本地存储（M182-01）', () => {
     expect(readLlmPrefs(empty).profiles[0]?.apiKey).toBe('old');
   });
 
+  it('同一原始串只解析一次；写入与外部变更都能立即反映，不污染缓存', () => {
+    const raw = JSON.stringify({
+      activeId: 'default',
+      profiles: [
+        {
+          id: 'default',
+          provider: 'deepseek',
+          baseUrl: 'https://api.deepseek.com',
+          model: 'cache-probe-1',
+          apiKey: 'k',
+        },
+      ],
+    });
+    const s = memStorage({ 'note.llm.profiles': raw });
+    const spy = vi.spyOn(JSON, 'parse');
+    try {
+      expect(readLlmConfig(s).model).toBe('cache-probe-1');
+      const first = spy.mock.calls.length;
+      expect(first).toBeGreaterThan(0);
+      for (let i = 0; i < 100; i += 1) expect(readLlmConfig(s).model).toBe('cache-probe-1');
+      expect(spy.mock.calls.length).toBe(first);
+
+      writeLlmConfig(
+        { provider: 'deepseek', baseUrl: 'https://api.deepseek.com', model: 'cache-probe-2', apiKey: 'k2' },
+        s,
+      );
+      expect(readLlmConfig(s).model).toBe('cache-probe-2');
+      expect(spy.mock.calls.length).toBeGreaterThan(first);
+
+      const raw2 = JSON.stringify({
+        activeId: 'default',
+        profiles: [
+          {
+            id: 'default',
+            provider: 'deepseek',
+            baseUrl: 'https://api.deepseek.com',
+            model: 'cache-probe-3',
+            apiKey: 'k3',
+          },
+        ],
+      });
+      s.data.set('note.llm.profiles', raw2);
+      expect(readLlmConfig(s).model).toBe('cache-probe-3');
+
+      // 返回的对象是副本：调用方改返回值不会影响下次读取
+      const firstRead = readLlmPrefs(s);
+      (firstRead.profiles[0] as { model: string }).model = 'mutated';
+      expect(readLlmPrefs(s).profiles[0]?.model).toBe('cache-probe-3');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('清空配置会移除全部模型；增删切换都会通知订阅者', () => {
     const s = memStorage();
     const listener = vi.fn();

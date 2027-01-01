@@ -289,4 +289,31 @@ test.describe('Android 手机壳：底部输入坞 + 全屏输入面板', () => 
     await expect(page.locator('.mobile-dock')).toHaveCount(0);
     await expect(page.locator('.mobile-sheet')).toHaveCount(0);
   });
+
+  test('Android 卡片离屏跳过布局：长文靠近视口才测溢出（展开可用），菜单打开解除裁切', async ({ page }) => {
+    const errors = await openAndroid(page);
+    const longText = Array.from({ length: 40 }, (_, i) => `第${i + 1}句测试长文展开与离屏布局。`).join('');
+    await writeNote(page, longText);
+    await sheet(page).getByRole('button', { name: '完成' }).click();
+    const card = page.locator('.memo-item').first();
+    await expect(card).toBeVisible();
+    // 共享 IntersectionObserver 靠近后实测溢出，迟一帧出现「展开」按钮
+    const expand = card.getByRole('button', { name: '展开' });
+    await expect(expand).toBeVisible();
+    await expect(expand).toHaveAttribute('aria-expanded', 'false');
+    expect(await card.evaluate((el) => getComputedStyle(el).contentVisibility)).toBe('auto');
+
+    // 菜单向下溢出卡片边界：打开态解除 containment，菜单项可命中可点击
+    await card.getByRole('button', { name: '笔记操作' }).click();
+    await expect(card).toHaveClass(/is-menu-open/);
+    expect(await card.evaluate((el) => getComputedStyle(el).contentVisibility)).toBe('visible');
+    const menu = page.locator('.memo-menu');
+    await expect(menu).toBeVisible();
+    const firstItem = menu.getByRole('menuitem').first();
+    await expect(firstItem).toBeVisible();
+    await firstItem.click();
+    await expect(menu).toHaveCount(0);
+    await expect(card).not.toHaveClass(/is-menu-open/);
+    expect(errors).toEqual([]);
+  });
 });

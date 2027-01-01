@@ -12,6 +12,7 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from 'react';
 import { useBackHandler } from '../../app/useBackHandler.ts';
+import { runtimePlatform } from '../../app/runtime.ts';
 import { BACK_PRIORITY } from '../../app/backStack.ts';
 import { copyText as copyToClipboard } from '../../app/clipboard.ts';
 import type { AnnotationInput } from '../../domain/ai/annotation.ts';
@@ -21,6 +22,7 @@ import { useLlmTaskReady } from '../../hooks/useLlm.ts';
 import { trashStatus } from '../../domain/notes/trash.ts';
 import { splitCardTags, type NoteView } from '../../domain/notes/view.ts';
 import type { CopiedKind } from './MemoMenu.tsx';
+import { observeNearViewport } from './nearViewport.ts';
 
 interface Params {
   note: NoteView;
@@ -220,9 +222,25 @@ export function useMemoCardController({
     const el = bodyClampRef.current;
     if (!el || !collapsed) return;
     const measure = () => setOverflows(el.scrollHeight > el.clientHeight + 1);
+    const observeResize = () => {
+      const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+      ro?.observe(el);
+      return ro;
+    };
+    // Android 壳配 content-visibility：离屏卡片不读 scrollHeight（读一次就会强制布局整张卡），靠近视口再测（M186-01）
+    if (runtimePlatform() === 'android') {
+      let ro: ResizeObserver | null = null;
+      const cancel = observeNearViewport(el, () => {
+        measure();
+        ro = observeResize();
+      });
+      return () => {
+        cancel();
+        ro?.disconnect();
+      };
+    }
     measure();
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
-    ro?.observe(el);
+    const ro = observeResize();
     return () => ro?.disconnect();
   }, [collapsed, body]);
 

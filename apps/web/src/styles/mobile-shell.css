@@ -240,4 +240,16 @@
   html[data-platform='android'] .side-settings-row:active {
     background: var(--accent-soft);
   }
+
+  /* 卡片流离屏跳过布局/绘制（M186-01）：长列表滚动只渲染视口附近卡片。
+     菜单 / 编辑态解除 containment（菜单向下溢出卡片边界，不能被 paint containment 裁切）。 */
+  html[data-platform='android'] .memo-item:not(.is-menu-open):not(.is-editing) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 8.25rem;
+  }
+
+  /* 关闭态抽屉整块跳过布局/绘制（M186-01）：卡片流首帧不再为离屏的统计、365 格热力图与标签树排版 */
+  html[data-platform='android'] aside.sidebar[inert] {
+    content-visibility: hidden;
+  }
 }

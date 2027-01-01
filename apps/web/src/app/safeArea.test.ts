@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   applySafeArea,
+  initSafeArea,
   insetsToCssVars,
   parseInsets,
   readNativeInsets,
@@ -76,5 +77,37 @@ describe('Android 安全区 insets 桥（M185-02）', () => {
       }),
     ).toBeNull();
     expect(() => applySafeArea({ top: 10, right: 0, bottom: 8, left: 0, kb: 0 }, null)).not.toThrow();
+  });
+
+  it('initSafeArea 启动回填并监听 resize/orientation，不再订阅 note:insets 全量回读（M186-01）', () => {
+    const winListeners: Record<string, number> = {};
+    const docListeners: Record<string, number> = {};
+    const props = new Map<string, string>();
+    vi.stubGlobal('window', {
+      __noteInsets: { get: () => '{"top":12,"right":0,"bottom":8,"left":0,"kb":0}' },
+      addEventListener: (name: string) => {
+        winListeners[name] = (winListeners[name] ?? 0) + 1;
+      },
+    });
+    vi.stubGlobal('document', {
+      hidden: false,
+      documentElement: {
+        style: {
+          setProperty: (name: string, value: string) => void props.set(name, value),
+          removeProperty: (name: string) => void props.delete(name),
+        },
+      },
+      addEventListener: (name: string) => {
+        docListeners[name] = (docListeners[name] ?? 0) + 1;
+      },
+    });
+    initSafeArea();
+    expect(props.get('--inset-top')).toBe('12px');
+    expect(props.get('--inset-bottom')).toBe('8px');
+    expect(winListeners['note:insets']).toBeUndefined();
+    expect(winListeners.resize).toBe(1);
+    expect(winListeners.orientationchange).toBe(1);
+    expect(docListeners.visibilitychange).toBe(1);
+    vi.unstubAllGlobals();
   });
 });

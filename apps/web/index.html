@@ -18,7 +18,25 @@
     <script src="/theme-init.js"></script>
     <style>
       /* 启动占位的内联关键样式：在 JS/CSS 到达前就居中成纸感字标 + 呼吸点缀，避免左上角纯文本毛坯 */
-      html, body { margin: 0; }
+      html,
+      body {
+        margin: 0;
+      }
+      /* 首帧底色（M186-01）：WebView / 浏览器在外部 CSS 到达前就按纸/墨底铺满，避免白闪与深色错闪 */
+      html {
+        background: #faf8f3;
+        color: #241f19;
+      }
+      @media (prefers-color-scheme: dark) {
+        html:not([data-theme='light']) {
+          background: #141210;
+          color: #eee9df;
+        }
+      }
+      html[data-theme='dark'] {
+        background: #141210;
+        color: #eee9df;
+      }
       #boot {
         position: fixed;
         inset: 0;
@@ -29,7 +47,14 @@
         gap: 14px;
         padding: 24px;
         text-align: center;
-        font: 14px/1.6 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+        font:
+          14px/1.6 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          'PingFang SC',
+          'Hiragino Sans GB',
+          'Microsoft YaHei',
+          sans-serif;
         letter-spacing: 0.02em;
         color: color-mix(in srgb, currentColor 58%, transparent);
       }
@@ -41,10 +66,28 @@
         line-height: 1;
         color: color-mix(in srgb, currentColor 88%, transparent);
       }
-      .boot-dot { display: inline-block; margin-left: 1px; animation: boot-breath 1.4s ease-in-out infinite; }
-      .boot-text { max-width: 32ch; }
-      @keyframes boot-breath { 0%, 100% { opacity: 0.22; } 50% { opacity: 1; } }
-      @media (prefers-reduced-motion: reduce) { .boot-dot { animation: none; } }
+      .boot-dot {
+        display: inline-block;
+        margin-left: 1px;
+        animation: boot-breath 1.4s ease-in-out infinite;
+      }
+      .boot-text {
+        max-width: 32ch;
+      }
+      @keyframes boot-breath {
+        0%,
+        100% {
+          opacity: 0.22;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-dot {
+          animation: none;
+        }
+      }
     </style>
   </head>
   <body>

@@ -15,23 +15,37 @@ export function defaultLlmTaskFlags(): LlmTaskFlagMap {
   return flags;
 }
 
+// 每张卡片挂载都会读一次：按原始串缓存解析结果，同 raw 不重复 JSON.parse（M186-01）
+let cachedFlagsRaw: string | null = null;
+let cachedFlags: LlmTaskFlagMap | null = null;
+
 /** 读取开关表：缺省、坏 JSON、存储异常一律按默认全开；只保留已注册任务，值为 false 才算关闭 */
 export function readLlmTaskFlags(storage: PrefStorage | null = defaultPrefStorage()): LlmTaskFlagMap {
-  const flags = defaultLlmTaskFlags();
-  if (!storage) return flags;
+  if (!storage) return defaultLlmTaskFlags();
+  let raw: string | null = null;
   try {
-    const raw = storage.getItem(LLM_TASK_FLAGS_KEY);
-    if (!raw) return flags;
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return flags;
-    const record = parsed as Record<string, unknown>;
-    for (const id of LLM_TASK_IDS) {
-      if (record[id] === false) flags[id] = false;
-    }
+    raw = storage.getItem(LLM_TASK_FLAGS_KEY);
   } catch {
     return defaultLlmTaskFlags();
   }
-  return flags;
+  if (cachedFlagsRaw === raw && cachedFlags) return { ...cachedFlags };
+  const flags = defaultLlmTaskFlags();
+  if (raw) {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        const record = parsed as Record<string, unknown>;
+        for (const id of LLM_TASK_IDS) {
+          if (record[id] === false) flags[id] = false;
+        }
+      }
+    } catch {
+      // 坏 JSON 按默认全开，并缓存该 raw 的结果避免反复解析失败
+    }
+  }
+  cachedFlagsRaw = raw;
+  cachedFlags = flags;
+  return { ...flags };
 }
 
 export function isLlmTaskEnabled(taskId: LlmTaskId, storage: PrefStorage | null = defaultPrefStorage()): boolean {
@@ -45,10 +59,10 @@ export function writeLlmTaskFlag(
   storage: PrefStorage | null = defaultPrefStorage(),
 ): void {
   const flags = readLlmTaskFlags(storage);
-  flags[taskId] = enabled;
+  const next: LlmTaskFlagMap = { ...flags, [taskId]: enabled };
   const trimmed: Partial<Record<LlmTaskId, false>> = {};
   for (const id of LLM_TASK_IDS) {
-    if (!flags[id]) trimmed[id] = false;
+    if (!next[id]) trimmed[id] = false;
   }
   try {
     storage?.setItem?.(LLM_TASK_FLAGS_KEY, JSON.stringify(trimmed));

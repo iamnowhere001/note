@@ -117,15 +117,29 @@ function readLegacyProfile(storage: LlmStorage | null): LlmProfile {
   }
 }
 
+// 首屏每张卡片都会经 useSyncExternalStore 反复读配置：同 raw 只解析一次（M186-01）
+let cachedProfilesRaw: string | null = null;
+let cachedProfilesStore: LlmProfileStore | null = null;
+
+function cloneStore(store: LlmProfileStore): LlmProfileStore {
+  return { activeId: store.activeId, profiles: store.profiles.map((profile) => ({ ...profile })) };
+}
+
 function readStore(storage: LlmStorage | null): LlmProfileStore {
+  let raw: string | null = null;
   try {
-    const raw = storage?.getItem(PROFILES_KEY);
-    if (raw) {
-      const parsed = parseProfiles(raw);
-      if (parsed) return parsed;
-    }
+    raw = storage?.getItem(PROFILES_KEY) ?? null;
   } catch {
     // 读失败回退旧键 / 默认配置
+  }
+  if (raw) {
+    if (raw === cachedProfilesRaw && cachedProfilesStore) return cloneStore(cachedProfilesStore);
+    const parsed = parseProfiles(raw);
+    if (parsed) {
+      cachedProfilesRaw = raw;
+      cachedProfilesStore = parsed;
+      return cloneStore(parsed);
+    }
   }
   const legacy = readLegacyProfile(storage);
   return { profiles: [legacy], activeId: legacy.id };

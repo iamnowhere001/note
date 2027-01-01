@@ -31,7 +31,9 @@ describe('大模型功能开关（M104-04）：默认全开、只存关闭项、
   });
 
   it('写入关闭只落该任务 false，重开恢复默认全开；未知字段忽略', () => {
-    const s = memStorage({ [LLM_TASK_FLAGS_KEY]: JSON.stringify({ 'annotation.weekly': false, 'unknown.task': false }) });
+    const s = memStorage({
+      [LLM_TASK_FLAGS_KEY]: JSON.stringify({ 'annotation.weekly': false, 'unknown.task': false }),
+    });
     expect(readLlmTaskFlags(s)).toEqual({ ...defaultLlmTaskFlags(), 'annotation.weekly': false });
     expect(isLlmTaskEnabled('annotation.weekly', s)).toBe(false);
     expect(isLlmTaskEnabled('annotation.single', s)).toBe(true);
@@ -46,6 +48,32 @@ describe('大模型功能开关（M104-04）：默认全开、只存关闭项、
     writeLlmTaskFlag('annotation.pair', true, s);
     expect(JSON.parse(s.data.get(LLM_TASK_FLAGS_KEY) ?? 'null')).toEqual({});
     expect(isLlmTaskEnabled('annotation.weekly', s)).toBe(true);
+  });
+
+  it('同一原始串只解析一次，写入与外部修改都实时生效', () => {
+    const s = memStorage({ [LLM_TASK_FLAGS_KEY]: JSON.stringify({ 'annotation.weekly': false }) });
+    const spy = vi.spyOn(JSON, 'parse');
+    try {
+      expect(isLlmTaskEnabled('annotation.weekly', s)).toBe(false);
+      const first = spy.mock.calls.length;
+      expect(first).toBeGreaterThan(0);
+      for (let i = 0; i < 100; i += 1) expect(isLlmTaskEnabled('annotation.weekly', s)).toBe(false);
+      expect(spy.mock.calls.length).toBe(first);
+
+      writeLlmTaskFlag('annotation.weekly', true, s);
+      expect(isLlmTaskEnabled('annotation.weekly', s)).toBe(true);
+      expect(spy.mock.calls.length).toBeGreaterThan(first);
+
+      s.data.set(LLM_TASK_FLAGS_KEY, JSON.stringify({ 'map.insight': false }));
+      expect(isLlmTaskEnabled('map.insight', s)).toBe(false);
+      expect(isLlmTaskEnabled('annotation.weekly', s)).toBe(true);
+
+      const snapshot = readLlmTaskFlags(s);
+      snapshot['map.insight'] = true;
+      expect(readLlmTaskFlags(s)['map.insight']).toBe(false);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('存储不可用不抛出；每次写入都会通知订阅者，退订后不再通知', () => {

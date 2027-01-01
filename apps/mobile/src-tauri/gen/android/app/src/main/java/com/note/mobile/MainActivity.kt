@@ -3,6 +3,8 @@ package com.note.mobile
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ContentValues
+import android.content.Context
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -28,6 +30,13 @@ import java.io.File
 import java.util.Base64
 
 class MainActivity : TauriActivity() {
+  companion object {
+    private const val UI_PREFS = "note_ui"
+    private const val KEY_THEME = "theme"
+    private val LIGHT_BG = 0xFFFAF8F3.toInt()
+    private val DARK_BG = 0xFF141210.toInt()
+  }
+
   // 当前安全区与输入法高度（CSS px）；由 insets 监听在 UI 线程写入、JS 桥线程读取（M185-02）
   @Volatile private var insetTop: Float = 0f
   @Volatile private var insetRight: Float = 0f
@@ -36,10 +45,49 @@ class MainActivity : TauriActivity() {
   @Volatile private var kbHeight: Float = 0f
   // 返回键桥：onBackPressed 调页面 window.__noteHandleBack() 逐级收起（M185-04）
   @Volatile private var webViewRef: WebView? = null
+  // insets 按帧合并与按变量去重（M186-01）：只记录 UI 线程最近一次实际写进页面的值
+  private var pushedTop: Float = Float.NaN
+  private var pushedRight: Float = Float.NaN
+  private var pushedBottom: Float = Float.NaN
+  private var pushedLeft: Float = Float.NaN
+  private var pushedKb: Float = Float.NaN
+  private var pushScheduled = false
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    applyBootBackground(savedDarkMode())
+  }
+
+  // 上次显式选择的主题（set_system_bars 落盘）；冷启在 Web 到达前就铺对底色 / 状态栏图标，消除白闪与深色错闪
+  private fun savedDarkMode(): Boolean {
+    val saved = getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).getString(KEY_THEME, null)
+    if (saved == "dark") return true
+    if (saved == "light") return false
+    return (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+  }
+
+  private fun bootBackground(dark: Boolean): Int = if (dark) DARK_BG else LIGHT_BG
+
+  private fun persistTheme(dark: Boolean) {
+    getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).edit()
+      .putString(KEY_THEME, if (dark) "dark" else "light")
+      .apply()
+  }
+
+  // 窗口 / WebView 底色一起切换：WebView 的底色会在页面首帧前透出，避免白闪
+  fun applyBootBackground(dark: Boolean) {
+    val bg = bootBackground(dark)
+    window.decorView.setBackgroundColor(bg)
+    webViewRef?.setBackgroundColor(bg)
+    val controller = WindowCompat.getInsetsController(window, window.decorView)
+    controller.isAppearanceLightStatusBars = !dark
+    controller.isAppearanceLightNavigationBars = !dark
+  }
+
+  fun syncSystemTheme(dark: Boolean) {
+    persistTheme(dark)
+    applyBootBackground(dark)
   }
 
   // wry 在 setWebView 时同步回调（早于 loadUrl），此时注册桥可让页面首帧就读到 insets
@@ -48,6 +96,8 @@ class MainActivity : TauriActivity() {
     super.onWebViewCreate(webView)
     webViewRef = webView
     val setup = {
+      // WebView 首帧前的默认底色：按上次主题预热，避免白闪 / 深色错闪（M186-01）
+      webView.setBackgroundColor(bootBackground(savedDarkMode()))
       webView.addJavascriptInterface(InsetsBridge(), "__noteInsets")
       ViewCompat.setOnApplyWindowInsetsListener(webView) { view, windowInsets ->
         val bars = windowInsets.getInsets(
@@ -55,12 +105,20 @@ class MainActivity : TauriActivity() {
         )
         val ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
         val density = view.resources.displayMetrics.density.takeIf { it > 0f } ?: 1f
-        insetTop = cssPx(bars.top, density)
-        insetRight = cssPx(bars.right, density)
-        insetBottom = cssPx(bars.bottom, density)
-        insetLeft = cssPx(bars.left, density)
-        kbHeight = cssPx(ime.bottom, density)
-        pushInsets(view as WebView)
+        val nextTop = cssPx(bars.top, density)
+        val nextRight = cssPx(bars.right, density)
+        val nextBottom = cssPx(bars.bottom, density)
+        val nextLeft = cssPx(bars.left, density)
+        val nextKb = cssPx(ime.bottom, density)
+        if (nextTop != insetTop || nextRight != insetRight || nextBottom != insetBottom ||
+          nextLeft != insetLeft || nextKb != kbHeight) {
+          insetTop = nextTop
+          insetRight = nextRight
+          insetBottom = nextBottom
+          insetLeft = nextLeft
+          kbHeight = nextKb
+          scheduleInsetsPush(view as WebView)
+        }
         windowInsets
       }
       ViewCompat.requestApplyInsets(webView)
@@ -92,19 +150,43 @@ class MainActivity : TauriActivity() {
     }
   }
 
-  // 把 insets 写入 html 根元素行内 CSS 变量，并广播事件；页面重载后由 safeArea.ts 通过 JS 桥回填
-  private fun pushInsets(webView: WebView) {
+  // 键盘动画会连续派发 insets：按帧合并（postOnAnimation）后再写，且只写发生变化的 CSS 变量（M186-01）。
+  // 不再 dispatch 回读事件：页面重载 / 旋转由 safeArea.ts 的 JS 桥回填，避免每帧两次全量写 5 个变量。
+  private fun scheduleInsetsPush(webView: WebView) {
+    if (pushScheduled) return
+    pushScheduled = true
+    webView.postOnAnimation {
+      pushScheduled = false
+      pushInsetsChanged(webView)
+    }
+  }
+
+  private fun pushInsetsChanged(webView: WebView) {
+    val top = insetTop
+    val right = insetRight
+    val bottom = insetBottom
+    val left = insetLeft
+    val kb = kbHeight
+    val changes = ArrayList<Pair<String, Float>>(5)
+    if (top != pushedTop) changes.add("--inset-top" to top)
+    if (right != pushedRight) changes.add("--inset-right" to right)
+    if (bottom != pushedBottom) changes.add("--inset-bottom" to bottom)
+    if (left != pushedLeft) changes.add("--inset-left" to left)
+    if (kb != pushedKb) changes.add("--kb-h" to kb)
+    if (changes.isEmpty()) return
+    pushedTop = top
+    pushedRight = right
+    pushedBottom = bottom
+    pushedLeft = left
+    pushedKb = kb
     val js = buildString {
       append("(function(){var s=document.documentElement.style;")
-      append("s.setProperty('--inset-top','").append(insetTop).append("px');")
-      append("s.setProperty('--inset-right','").append(insetRight).append("px');")
-      append("s.setProperty('--inset-bottom','").append(insetBottom).append("px');")
-      append("s.setProperty('--inset-left','").append(insetLeft).append("px');")
-      append("s.setProperty('--kb-h','").append(kbHeight).append("px');")
-      append("window.dispatchEvent(new CustomEvent('note:insets'));")
+      for ((name, value) in changes) {
+        append("s.setProperty('").append(name).append("','").append(value).append("px');")
+      }
       append("})()")
     }
-    webView.post { webView.evaluateJavascript(js, null) }
+    webView.evaluateJavascript(js, null)
   }
 
   private inner class InsetsBridge {
@@ -150,11 +232,13 @@ class NoteStoragePlugin(private val activity: Activity) : Plugin(activity) {
       val args = invoke.parseArgs(SetSystemBarsArgs::class.java)
       val dark = args.theme == "dark"
       activity.runOnUiThread {
-        val window = activity.window
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        controller.isAppearanceLightStatusBars = !dark
-        controller.isAppearanceLightNavigationBars = !dark
-        window.decorView.setBackgroundColor(if (dark) 0xFF141210.toInt() else 0xFFFAF8F3.toInt())
+        (activity as? MainActivity)?.syncSystemTheme(dark) ?: run {
+          val window = activity.window
+          val controller = WindowCompat.getInsetsController(window, window.decorView)
+          controller.isAppearanceLightStatusBars = !dark
+          controller.isAppearanceLightNavigationBars = !dark
+          window.decorView.setBackgroundColor(if (dark) 0xFF141210.toInt() else 0xFFFAF8F3.toInt())
+        }
       }
       invoke.resolve()
     } catch (e: Exception) {
