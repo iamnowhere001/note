@@ -3,6 +3,8 @@
   .settings-overlay {
     position: fixed;
     inset: 0;
+    /* 经典滚动条平台（Windows / Linux）html 预留了滚动条槽，inset: 0 只覆盖到槽左侧；100vw 铺满整窗 */
+    width: 100vw;
     z-index: 50;
     display: flex;
     align-items: center;
