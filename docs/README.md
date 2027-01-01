@@ -42,7 +42,7 @@
 | 知识库功能产品设计优化（对标语雀三屏 · 2026-12-24） | [`design/knowledge-base-optimization.md`](design/knowledge-base-optimization.md) | 评审或实施知识库总览 / 知识库首页 / 文档页的信息层级、卡片减负、格式工具条、文档图标与继续阅读前（增量设计；冲突处以该文为准） |
 | 产品体验诊断与下一阶段迭代方案（2026-12-30 修订二 · M172 后 · 0.3.0 前） | [`design/product-ux-plan-2026-12.md`](design/product-ux-plan-2026-12.md) | 决定下一阶段体验迭代优先级、评审问题清单与待拍板事项（回看台 / 回顾来由 / 桌边旧笺 / AI 可见性；M172 三项已落地）时 |
 | Android 版方案（路线 C：Tauri 2 Android · 小米手机个人自用 · flomo 移动端对标） | [`design/android-mobile-plan.md`](design/android-mobile-plan.md) | 立项、评审或动手实现 Android 客户端前：技术架构、移动端体验设计、任务卡拆解、验收与风险 |
-| 架构决策记录 | `adr/0001-*.md` … `adr/0066-*.md`（66 篇，逐篇索引见 [`architecture/overview.md`](architecture/overview.md) §7） | 动协议/schema/状态机/搜索/备份/桌面/工程结构/产品边界前必读 |
+| 架构决策记录 | `adr/0001-*.md` … `adr/0067-*.md`（67 篇，逐篇索引见 [`architecture/overview.md`](architecture/overview.md) §7） | 动协议/schema/状态机/搜索/备份/桌面/工程结构/产品边界前必读 |
 | Agent 质量度量（历史手工记录） | [`archive/agent-log-2026-12.md`](archive/agent-log-2026-12.md) | 2026-12-19 手工记录；月度回顾的机械指标用 `pnpm metrics` 按需生成本地报告 `.metrics/agent-log.md`（不入库） |
 
 ## 关键约定
