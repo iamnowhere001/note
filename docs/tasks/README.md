@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M189-01](archive/M189-01-agent-iteration-2027.md) | Agent 协作与可持续迭代架构（2027）重构：基于 13 天迭代证据的批判性修订与四层架构 | 已完成 |
 | [M188-01](archive/M188-01-android-adaptation-polish.md) | Android 横屏 / 宽屏适配与触屏细节打磨：宽屏保持手机骨架、矮视口面板收紧、安全区补全、长按不选中 | 已完成 |
 | [M187-01](archive/M187-01-android-mobile-polish.md) | Android 移动端体验精修：全屏搜索、输入面板底栏与下滑收起、卡片时间与页头留白 | 已完成 |
 | [M185-06](archive/M185-06-android-release.md) | Android 发布闭环（C4）：签名发布 CI、草稿 Release 追加、versionCode 校验、并入 `pnpm release` 与小米安装指引 | 已完成 |

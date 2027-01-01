@@ -10,7 +10,7 @@
 | 命令总表 | [`commands.md`](commands.md) | 忘了某个脚本做什么、或要跑完整质量门时 |
 | 规格速查索引（先读这个） | [`spec-index.md`](spec-index.md) | 查 v3.0 任意章节前：按表跳到章节/行号，**不要整读 v3.0** |
 | 产品与技术主规格（1100 行） | [`spec/Note-产品与技术方案-v3.0.md`](spec/Note-产品与技术方案-v3.0.md) | 只按 `spec-index.md` 跳读对应章节 |
-| Agent 协作与迭代架构（设计理念） | [`architecture/agent-iteration.md`](architecture/agent-iteration.md) | 理解上下文层、守卫、Token 效率、DoD 的由来；现状以 `architecture/overview.md` 为准 |
+| Agent 协作与可持续迭代架构（2027 · 为什么） | [`architecture/agent-iteration.md`](architecture/agent-iteration.md) | 要改协作流程、加/删规则与守卫、评估自治边界或多 Agent 并行前；理解四层架构、七条批判与 2027 三条演进线时 |
 | Agent 工程治理审查与优化方案（2026-12-23，已归档） | [`archive/agent-governance-review.md`](archive/agent-governance-review.md) | 追溯 T0/T1 治理项由来时；现行方案见上行 2027 版 |
 | Agent 开发治理与工程效能优化方案（2026-12-28 · 面向 2027） | [`architecture/agent-governance-2027.md`](architecture/agent-governance-2027.md) | 规划下一阶段治理、调整任务卡/质量门/度量/上下文预算、评估 Agent 自治边界与 2027 路线前 |
 | 任务执行流程（分档 · 快线 · 复杂任务拆解与验收证据） | [`architecture/task-execution-flow.md`](architecture/task-execution-flow.md) | 每次开工先定档（S / M / L）；拆复杂任务、判断能否走快线、核对验收证据时 |
