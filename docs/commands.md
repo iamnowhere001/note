@@ -32,7 +32,7 @@
 | `pnpm verify:docs-facts` | 文档事实守卫：ADR 编号/索引/范围一致、任务卡索引与文件一一对应（活区 ≤ 3）、文档写死的首屏体积与实测一致、活文档体量上限与总量预算（≤ 7200 行 / ≤ 50 个，不含任务卡 / ADR / 归档） |
 | `pnpm test:coverage` | 覆盖率阈值（v8）：`@note/core` 与 `apps/web/src/domain/**`；阈值低于基线，防止回退（`test:coverage:core` / `test:coverage:web` 可单跑） |
 | `pnpm test:selfhost` | 自部署脚本纯函数单测 |
-| `pnpm test:release` | 发版脚本单测：纯函数（版本递增、五处版本号替换、CHANGELOG 归档、README 下载段、阶段编排与连带跳过、双平台资产与 `latest.json` 校验、HEAD CI 判定）+ `release-net` 网络代理探测 / 瞬时失败判定 / 重试退避 + `release-remote` 远端阶段（假 gh）+ Windows 产物发现 / `latest.json` 合并 / `windows-release.mjs` CLI 端到端 |
+| `pnpm test:release` | 发版脚本单测：纯函数（版本递增、八处版本号替换、CHANGELOG 归档、README 下载段含 Android、阶段编排与连带跳过、三平台 11 资产与 `latest.json` 校验、HEAD CI 判定、Android versionCode / APK 元数据与暂存校验）+ `release-net` 网络代理探测 / 瞬时失败判定 / 重试退避 + `release-remote` 远端阶段（假 gh，含 `waitAndroid`）+ Windows 产物发现 / `latest.json` 合并 / `windows-release.mjs` CLI 端到端 + `android-release.mjs` stage / verify-assets / version-code 端到端 |
 | `pnpm test:verify` | verify 纯函数单测：首屏预算（入口静态闭包/懒加载分块/缺产物报错）与样式棘轮（零散 px 豁免口径 / `!important` / 裸控件 / 逐文件基线） |
 | `pnpm test:e2e` | Playwright 关键路径 / 无障碍 / 视觉快照；自动用 turbo 构建产物 + `vite preview` 启动服务并按核数多 worker 并行（`E2E_WORKERS=<n>` 可覆盖） |
 | `pnpm test:e2e:affected [--list] [--base <ref>]` | 只跑受本次改动影响的 E2E（diff → 规则映射 spec + 冒烟 critical-path / a11y）；`--list` 只列不跑；共享层改动会提示补跑全量；全量 `test:e2e` 仍是发版前与每日兜底 |
@@ -54,7 +54,8 @@
 | `pnpm desktop:build` | 桌面端构建 |
 | `pnpm desktop:release` | macOS release `.app` + 规范名暂存产物（`note-<v>-macos-<arch>.dmg` / `.dmg.sha256` / `.app.tar.gz` + `.sha256` + `.sig`）+ `latest.json`（`--publish --draft` 建草稿 Release；不带 `--draft` 直接设 Latest，见 `docs/release.md`） |
 | `pnpm desktop:release:win <prepare\|merge\|publish\|verify\|chain>` | Windows 产物整理 / 清单合并 / 上传前双平台校验 / 下载草稿 `latest.json` 复核 / 本地全链路演练（`--dry-run` 只打印计划；真实打包由 `.github/workflows/windows-desktop.yml` 仅 `workflow_dispatch` 在 Windows runner 上执行，见 `docs/release.md`） |
-| `pnpm release <patch\|minor\|major\|x.y.z>` | 一键发版：preflight（含 HEAD 的 CI 门禁与 `release-notes/v<version>.en.md` 双语说明校验）→ 版本号五处同步 + CHANGELOG 归档 + README.md / README_EN.md 下载段 → verify → 桌面构建与 E2E 并发（`--no-e2e` 跳过）→ 刷新 deploy → commit/tag → 草稿 Release（macOS）→ 触发并等待 Windows 构建 → 双平台核对后转正 Latest → 推送 note-deploy（`--dry-run` 预览、`--from` 续跑、`--skip` 连带跳过、`--allow-red-ci`、`--windows-timeout`，见 `docs/release.md`） |
+| `node scripts/android-release.mjs <version-code\|stage\|verify-assets\|verify-apk>` | Android 发布产物工具：打印 versionCode、暂存 `Note_<v>_arm64-v8a.apk` + `SHA256SUMS.txt`、校验暂存资产哈希、用 aapt2 / apksigner 核对包名 / versionName / versionCode / arm64-v8a / v2+ 签名（真实打包由 `.github/workflows/android.yml` 的 `workflow_dispatch` 或 `pnpm release` 的 `android` 阶段执行，本地构建 `pnpm --filter @note/mobile run android:build`，见 `docs/release.md`） |
+| `pnpm release <patch\|minor\|major\|x.y.z>` | 一键发版：preflight（含 HEAD 的 CI 门禁与 `release-notes/v<version>.en.md` 双语说明校验）→ 版本号八处同步（含 Android 三文件）+ CHANGELOG 归档 + README.md / README_EN.md 下载段 → verify → 桌面构建与 E2E 并发（`--no-e2e` 跳过）→ 刷新 deploy → commit/tag → 草稿 Release（macOS）→ 触发并等待 Windows 构建 → 触发并等待 Android 签名构建 → 三平台 11 个产物核对后转正 Latest → 推送 note-deploy（`--dry-run` 预览、`--from` 续跑、`--skip` 连带跳过、`--allow-red-ci`、`--windows-timeout`、`--android-timeout`，见 `docs/release.md`） |
 
 ## 部署与运维（BYOC 自己的 Cloudflare）
 

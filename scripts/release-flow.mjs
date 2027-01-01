@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * 一键发版编排器（pnpm release <patch|minor|major|x.y.z> [选项]）。
- * 阶段：preflight → bump → verify → [e2e ‖ desktop] → bundle → commit → publish → windows → promote → deploy
- *   bump    五处版本号同步（含 Cargo.lock）+ CHANGELOG Unreleased 归档 + README.md / README_EN.md「下载安装」段更新
+ * 阶段：preflight → bump → verify → [e2e ‖ desktop] → bundle → commit → publish → windows → android → promote → deploy
+ *   bump    八处版本号同步（含桌面 / Android 的 Cargo.lock）+ CHANGELOG Unreleased 归档 + README.md / README_EN.md「下载安装」段更新
  *   verify  并行质量门（scripts/verify-parallel.mjs）
  *   e2e     Playwright 全量 E2E（生产预览 + 多 worker）；与 desktop 互不依赖，同时启用时并发执行
  *   desktop tauri build → 按规范名暂存 note-<version>-macos-<arch>.{dmg,dmg.sha256,app.tar.gz,app.tar.gz.sha256,app.tar.gz.sig} + latest.json
@@ -10,19 +10,12 @@
  *   commit  release commit + 附注 tag v<version>
  *   publish git push + GitHub「草稿 Release」（--draft，不公开、不影响更新器；说明为「## 中文 + ## English」双语）+ 上传 macOS 6 个产物
  *   windows 触发 windows-desktop.yml（workflow_dispatch，tag=v<version>，upload_to_release=true）并等待完成（约 10 分钟）
- *   promote 核对 9 个产物（macOS 6 + Windows 3，latest.json 共用）与 latest.json 双平台条目 → 草稿转正为 Latest
+ *   android 触发 android.yml（workflow_dispatch，tag=v<version>，build_type=release，upload_to_release=true）并等待完成（约 10 分钟）
+ *   promote 核对 11 个产物（macOS 6 + Windows 3 + Android 2 独占，共 11）+ latest.json 双平台条目 → 草稿转正为 Latest
  *   deploy  推送 deploy/ 到 note-deploy；本机已配置自部署时顺带 selfhost:upgrade --reuse-dist
- * 选项：
- *   --dry-run            只打印计划与将改动的内容，不写盘、不构建、不推送
- *   --from <step>        从某阶段续跑（失败修复后不必重跑前面，如 --from windows 只重等 Windows、--from promote 只转正）
- *   --skip <a,b>         跳过阶段（如 --skip publish,deploy 只做本地发布；skip publish 会连带跳过 windows、promote）
- *   --no-e2e             跳过 Playwright e2e 阶段（默认包含：发版前跑全量 E2E，含 axe / 视觉）
- *   --reuse-bundle       桌面阶段加 --skip-build，复用已有 target/release/bundle 产物
- *   --notes-file <md>    GitHub Release 说明整份覆盖（默认双语：中文取 CHANGELOG 该版本段，英文取 release-notes/v<version>.en.md）
- *   --branch <name>      要求当前分支（默认 main）
- *   --allow-red-ci       HEAD 的 CI 结论不是 success 时仍继续（默认拒绝）
- *   --ci-wait <秒>        CI 仍在运行时等待完成的最长秒数（默认 180，0 关闭；任一 ci.yml 运行 success 即通过）
- *   --windows-timeout <分>  windows 阶段等待 Windows 构建的最长分钟数（默认 20）
+ * 选项：--dry-run 只打印计划不写盘；--from <step> 从某阶段续跑；--skip a,b 跳过阶段（skip publish 连带跳过 windows / android / promote）
+ *   --no-e2e 跳过 Playwright e2e；--reuse-bundle 复用桌面产物；--notes-file <md> 覆盖发布说明（默认双语）；--branch <name> 要求分支
+ *   --allow-red-ci 跳过 CI 门禁；--ci-wait <秒> 等 CI 最长秒数（默认 180）；--windows-timeout / --android-timeout <分>（默认 20 / 30）
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -32,21 +25,14 @@ import { fileURLToPath } from 'node:url';
 import {
   REPO_SLUG,
   VERSION_TARGETS,
-  archiveChangelog,
-  bumpCargoLock,
-  bumpCargoToml,
-  bumpJsonVersion,
-  bumpWorkerTypes,
-  localDateStamp,
   nextVersion,
   parseVersion,
   planReleaseSteps,
   releaseAssetList,
   releaseNotesTranslationPath,
   releasePushArgs,
-  updateReadmeDownload,
-  updateReadmeDownloadEn,
 } from './release-lib.mjs';
+import { computeBumpPlan } from './release-bump.mjs';
 import { resolveReleaseNotes } from './release-notes.mjs';
 import { ensureGhAuth, ghAuthHint } from './gh-auth.mjs';
 import { applyProxyEnv, runRetry } from './release-net.mjs';
@@ -72,13 +58,15 @@ const from = optionValue('--from');
 const branch = optionValue('--branch') ?? 'main';
 const notesFileArg = optionValue('--notes-file');
 const allowRedCi = argv.includes('--allow-red-ci');
-const windowsTimeoutMin = (() => {
-  const raw = optionValue('--windows-timeout');
-  if (!raw) return 20;
+function positiveMinutes(name, fallback) {
+  const raw = optionValue(name);
+  if (!raw) return fallback;
   const n = Number(raw);
-  if (!Number.isFinite(n) || n <= 0) fail(`--windows-timeout 需要正数分钟，收到：${raw}`);
+  if (!Number.isFinite(n) || n <= 0) fail(`${name} 需要正数分钟，收到：${raw}`);
   return n;
-})();
+}
+const windowsTimeoutMin = positiveMinutes('--windows-timeout', 20);
+const androidTimeoutMin = positiveMinutes('--android-timeout', 30);
 const ciWaitSec = (() => {
   const raw = optionValue('--ci-wait');
   if (!raw) return 180;
@@ -86,7 +74,15 @@ const ciWaitSec = (() => {
   if (!Number.isFinite(n) || n < 0) fail(`--ci-wait 需要非负秒数，收到：${raw}`);
   return n;
 })();
-const valueFlags = new Set(['--from', '--skip', '--branch', '--notes-file', '--windows-timeout', '--ci-wait']);
+const valueFlags = new Set([
+  '--from',
+  '--skip',
+  '--branch',
+  '--notes-file',
+  '--windows-timeout',
+  '--android-timeout',
+  '--ci-wait',
+]);
 const specArg = argv.find((a, i) => !a.startsWith('--') && !valueFlags.has(argv[i - 1]));
 let plan;
 try {
@@ -100,8 +96,8 @@ const timings = [];
 let currentStep = null;
 let timingsPrinted = false;
 const warnings = [];
-// publish / windows / promote 都需要 gh（建草稿、查 Release、触发并等待 Windows workflow、转正 Latest）：尽早解析凭据并注入 GH_TOKEN
-const needsGh = ['publish', 'windows', 'promote'].some((s) => activeSet.has(s));
+// publish / windows / android / promote 都需要 gh（建草稿、查 Release、触发并等待平台 workflow、转正 Latest）：尽早解析凭据并注入 GH_TOKEN
+const needsGh = ['publish', 'windows', 'android', 'promote'].some((s) => activeSet.has(s));
 const ghAuth = needsGh ? ensureGhAuth() : null;
 function fail(msg) {
   process.stderr.write(`\n✗ ${msg}\n`);
@@ -119,7 +115,8 @@ function printTimings() {
 }
 // 失败退出也回显耗时：当前进行中的阶段记为其失败耗时，方便定位卡在哪一步
 process.on('exit', (code) => {
-  if (code !== 0 && currentStep) timings.push({ name: currentStep.name, ms: Date.now() - currentStep.started, ok: false });
+  if (code !== 0 && currentStep)
+    timings.push({ name: currentStep.name, ms: Date.now() - currentStep.started, ok: false });
   printTimings();
 });
 
@@ -140,7 +137,8 @@ function git(args) {
 }
 
 function gitRetry(args, label) {
-  const onRetry = ({ attempt, nextDelayMs }) => log(`  ⚠ git ${label} 网络抖动（第 ${attempt} 次失败），${Math.round(nextDelayMs / 1000)}s 后重试…`);
+  const onRetry = ({ attempt, nextDelayMs }) =>
+    log(`  ⚠ git ${label} 网络抖动（第 ${attempt} 次失败），${Math.round(nextDelayMs / 1000)}s 后重试…`);
   return runRetry('git', args, { cwd: ROOT, env: process.env, timeoutMs: 120000, attempts: 3, delayMs: 3000, onRetry });
 }
 
@@ -239,61 +237,12 @@ function step(name, fn) {
   log(`[${name}] 完成（${(ms / 1000).toFixed(1)}s）`);
 }
 
-// ── 版本号与文案的内存预演（dry-run 与 bump 共用，保证预览与真实写入一致） ──
 function computeBump() {
-  const next = {};
-  const set = (rel, content) => {
-    next[rel] = content;
-  };
-  const files = {
-    'package.json': bumpJsonVersion(readFileSync(join(ROOT, 'package.json'), 'utf8'), version),
-    'apps/desktop/package.json': bumpJsonVersion(readFileSync(join(ROOT, 'apps/desktop/package.json'), 'utf8'), version),
-    'apps/desktop/src-tauri/tauri.conf.json': bumpJsonVersion(
-      readFileSync(join(ROOT, 'apps/desktop/src-tauri/tauri.conf.json'), 'utf8'),
-      version,
-    ),
-    'apps/desktop/src-tauri/Cargo.toml': bumpCargoToml(readFileSync(join(ROOT, 'apps/desktop/src-tauri/Cargo.toml'), 'utf8'), version),
-    'apps/worker/src/types.ts': bumpWorkerTypes(readFileSync(join(ROOT, 'apps/worker/src/types.ts'), 'utf8'), version),
-  };
-  const lockPath = 'apps/desktop/src-tauri/Cargo.lock';
-  if (existsSync(join(ROOT, lockPath))) {
-    const before = readFileSync(join(ROOT, lockPath), 'utf8');
-    const after = bumpCargoLock(before, 'note-desktop', version);
-    if (after !== before) set(lockPath, after);
-  }
-  for (const [rel, content] of Object.entries(files)) set(rel, content);
-
-  const today = localDateStamp();
-  const changelogPath = join(ROOT, 'CHANGELOG.md');
-  const changelogSrc = readFileSync(changelogPath, 'utf8');
-  let archived;
   try {
-    archived = archiveChangelog(changelogSrc, version, today);
-  } catch (err) {
-    fail(`${err.message}\n请先把待发布内容写进 CHANGELOG.md 的 Unreleased（pnpm close-card 会自动追加）。`);
-  }
-  set('CHANGELOG.md', archived.content);
-
-  const readmePath = join(ROOT, 'README.md');
-  const readmeSrc = readFileSync(readmePath, 'utf8');
-  let readmeNext;
-  try {
-    readmeNext = updateReadmeDownload(readmeSrc, version);
+    return computeBumpPlan({ root: ROOT, version });
   } catch (err) {
     fail(err.message);
   }
-  set('README.md', readmeNext);
-  const readmeEnPath = join(ROOT, 'README_EN.md');
-  if (existsSync(readmeEnPath)) {
-    let readmeEnNext;
-    try {
-      readmeEnNext = updateReadmeDownloadEn(readFileSync(readmeEnPath, 'utf8'), version);
-    } catch (err) {
-      fail(err.message);
-    }
-    set('README_EN.md', readmeEnNext);
-  }
-  return { files: next, entries: archived.entries, notes: archived.notes };
 }
 
 const planned = bumpActive ? computeBump() : null;
@@ -305,8 +254,9 @@ function hasSelfhostConfig() {
 
 function wranglerBin() {
   return (
-    [join(ROOT, 'apps/worker/node_modules/.bin/wrangler'), join(ROOT, 'node_modules/.bin/wrangler')].find((p) => existsSync(p)) ??
-    'wrangler'
+    [join(ROOT, 'apps/worker/node_modules/.bin/wrangler'), join(ROOT, 'node_modules/.bin/wrangler')].find((p) =>
+      existsSync(p),
+    ) ?? 'wrangler'
   );
 }
 
@@ -330,7 +280,13 @@ function preflight() {
   // 本地不得落后/分叉于 origin（否则 push 阶段才失败）；用 ls-remote 只读检查，不改 .git；网络卡住 15s 超时不阻塞发版
   let aheadOfRemote = 0;
   if (git(['remote', 'get-url', 'origin']).status === 0) {
-    const ls = runRetry('git', ['ls-remote', 'origin', `refs/heads/${branch}`], { cwd: ROOT, env: process.env, timeoutMs: 15000, attempts: 2, delayMs: 1500 });
+    const ls = runRetry('git', ['ls-remote', 'origin', `refs/heads/${branch}`], {
+      cwd: ROOT,
+      env: process.env,
+      timeoutMs: 15000,
+      attempts: 2,
+      delayMs: 1500,
+    });
     const remoteSha = ls.status === 0 ? ls.stdout.trim().split(/\s+/)[0] : '';
     if (!remoteSha) {
       if (!dryRun) warnings.push(`无法读取 origin/${branch} 的远端状态（网络或凭据问题），push 阶段可能失败`);
@@ -380,7 +336,13 @@ function preflight() {
     }
   }
   if (activeSet.has('deploy') && hasSelfhostConfig()) {
-    const who = runRetry(wranglerBin(), ['whoami'], { cwd: ROOT, env: process.env, timeoutMs: 30000, attempts: 2, delayMs: 1500 });
+    const who = runRetry(wranglerBin(), ['whoami'], {
+      cwd: ROOT,
+      env: process.env,
+      timeoutMs: 30000,
+      attempts: 2,
+      delayMs: 1500,
+    });
     const text = `${who.stdout}\n${who.stderr}`;
     const loggedIn = who.status === 0 && !/not authenticated|not logged in|please run .*wrangler login/i.test(text);
     if (!loggedIn) {
@@ -399,11 +361,14 @@ function preflight() {
     if (draft.ok) {
       log(`  发布说明：中英双语（中文取自 CHANGELOG 的 v${version} 条目，英文 ${draft.file}，${draft.zhCount} 条）`);
     } else if (dryRun) warnings.push(`发布说明不完整：${draft.issues.join('；')}；正式发版会拒绝`);
-    else fail(`发布说明不完整：${draft.issues.join('；')}\n格式见 docs/release.md「GitHub Release 中英双语说明」，或用 --notes-file <md> 提供整份说明。`);
+    else
+      fail(
+        `发布说明不完整：${draft.issues.join('；')}\n格式见 docs/release.md「GitHub Release 中英双语说明」，或用 --notes-file <md> 提供整份说明。`,
+      );
   }
   log(`  版本 v${pkgVersion} → v${version}；tag ${tag}；分支 ${branch}`);
   if (planned) {
-    log(`  将同步版本号：${VERSION_TARGETS.join('、')}（+ Cargo.lock）`);
+    log(`  将同步版本号：${VERSION_TARGETS.join('、')}（+ 桌面 / Android 的 Cargo.lock）`);
     log(`  CHANGELOG：Unreleased 归档为 [${version}]（${planned.entries} 条）并保留空 Unreleased`);
     log('  README：更新「下载安装」段的版本号、Release 链接与规范资产文件名（README.md + README_EN.md）');
   }
@@ -454,6 +419,7 @@ function commit() {
   const releasePaths = [
     ...VERSION_TARGETS,
     'apps/desktop/src-tauri/Cargo.lock',
+    'apps/mobile/src-tauri/Cargo.lock',
     'CHANGELOG.md',
     'README.md',
     ...(existsSync(join(ROOT, 'README_EN.md')) ? ['README_EN.md'] : []),
@@ -503,6 +469,7 @@ const remote = createReleaseRemote({
   log,
   fail,
   timeoutMin: windowsTimeoutMin,
+  androidTimeoutMin,
 });
 
 // ── publish（git push + 草稿 GitHub Release + 上传 macOS 产物） ──
@@ -536,7 +503,12 @@ function windows() {
   remote.waitWindows();
 }
 
-// ── promote（核对双平台产物与 latest.json → 草稿转正为 Latest） ──
+// ── android（触发并等待 Android 签名发布构建，完成后确认三平台产物） ──
+function android() {
+  remote.waitAndroid();
+}
+
+// ── promote（核对三平台产物与 latest.json → 草稿转正为 Latest） ──
 function promote() {
   remote.promote();
 }
@@ -546,7 +518,9 @@ function deploy() {
   const pub = run('node', ['scripts/selfhost-publish.mjs'], { inherit: true });
   if (pub.status !== 0) fail('推送 note-deploy 失败；其余已发布，可单独重跑 `pnpm selfhost:publish`。');
   if (!hasSelfhostConfig()) {
-    log('  本机未配置自部署实例（缺 apps/worker/wrangler.selfhost.toml 或 .env.selfhost），跳过 selfhost:upgrade；需要时运行 `pnpm selfhost:upgrade`。');
+    log(
+      '  本机未配置自部署实例（缺 apps/worker/wrangler.selfhost.toml 或 .env.selfhost），跳过 selfhost:upgrade；需要时运行 `pnpm selfhost:upgrade`。',
+    );
     return;
   }
   const up = run('node', ['scripts/selfhost.mjs', 'upgrade', '--reuse-dist'], { inherit: true });
@@ -567,15 +541,26 @@ if (dryRun) {
     log(`  commit：chore(release): ${tag}；tag：${tag}（附注）`);
   }
   if (activeSet.has('desktop') || activeSet.has('publish')) log(`  发布资产：${releaseAssetList(version).join('、')}`);
-  if (activeSet.has('publish')) log(`  GitHub Release：创建草稿 ${tag}（不公开、不设 Latest），说明为「## 中文 + ## English」双语（英文取 ${releaseNotesTranslationPath(version)}），上传 macOS 6 个产物`);
-  if (activeSet.has('windows')) log(`  触发 windows-desktop.yml 构建 Windows 产物（等待最长 ${windowsTimeoutMin} 分钟；期间可 Ctrl-C，稍后 --from windows 续等）`);
-  if (activeSet.has('promote')) log(`  核对双平台 9 个产物（macOS 6 + Windows 3，latest.json 共用）+ latest.json 含 darwin-aarch64 / windows-x86_64 且 url 为规范更新包名 → 草稿转正为 Latest`);
+  if (activeSet.has('publish'))
+    log(
+      `  GitHub Release：创建草稿 ${tag}（不公开、不设 Latest），说明为「## 中文 + ## English」双语（英文取 ${releaseNotesTranslationPath(version)}），上传 macOS 6 个产物`,
+    );
+  if (activeSet.has('windows'))
+    log(
+      `  触发 windows-desktop.yml 构建 Windows 产物（等待最长 ${windowsTimeoutMin} 分钟；期间可 Ctrl-C，稍后 --from windows 续等）`,
+    );
+  if (activeSet.has('android'))
+    log(`  触发 android.yml 构建 Android 签名 APK（等待最长 ${androidTimeoutMin} 分钟；稍后 --from android 续等）`);
+  if (activeSet.has('promote'))
+    log(
+      '  核对三平台 11 个产物（macOS 6 + Windows 3 + Android 2 独占，latest.json 共用）+ latest.json 含 darwin-aarch64 / windows-x86_64 且 url 为规范更新包名 → 草稿转正为 Latest',
+    );
   if (activeSet.has('deploy')) log('  deploy/：推送 note-deploy；本机已配置自部署时顺带 selfhost:upgrade --reuse-dist');
   log('\ndry-run 未写入任何文件。正式执行：pnpm release <版本>（去掉 --dry-run）');
   process.exit(0);
 }
 
-const runners = { preflight, bump, verify, e2e, bundle, commit, desktop, publish, windows, promote, deploy };
+const runners = { preflight, bump, verify, e2e, bundle, commit, desktop, publish, windows, android, promote, deploy };
 for (const group of groups) {
   if (group.length > 1) await runParallel(group);
   else step(group[0], runners[group[0]]);
@@ -585,11 +570,17 @@ log('\n发版流程完成 ✅');
 printTimings();
 log(`  版本：v${version}；tag：${tag}`);
 if (activeSet.has('promote')) {
-  log(`  GitHub Release：https://github.com/${REPO}/releases/tag/${tag}（Latest 正式版，双平台产物齐全）`);
-  log('  官网 Release 数据同步：pnpm --filter @note/site release:sync（更新 apps/site/src/data/releases.json 后提交推送）');
+  log(
+    `  GitHub Release：https://github.com/${REPO}/releases/tag/${tag}（Latest 正式版，macOS / Windows / Android 三平台 11 个产物齐全）`,
+  );
+  log(
+    '  官网 Release 数据同步：pnpm --filter @note/site release:sync（更新 apps/site/src/data/releases.json 后提交推送）',
+  );
 } else if (activeSet.has('publish')) {
-  log(`  草稿 Release（未公开）：https://github.com/${REPO}/releases/tag/${tag}；补齐 Windows 并转正：pnpm release --from windows`);
-} else if (activeSet.has('windows')) {
+  log(
+    `  草稿 Release（未公开）：https://github.com/${REPO}/releases/tag/${tag}；补齐 Windows / Android 并转正：pnpm release --from windows / --from android`,
+  );
+} else if (activeSet.has('windows') || activeSet.has('android')) {
   log('  尚未推送到 GitHub Release；补跑：pnpm release --from publish');
 } else {
   log('  本次未包含 publish / windows / promote 阶段（GitHub Release 状态未改动）');

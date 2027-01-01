@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <sub>macOS · Windows · Web&nbsp;｜&nbsp;No sign-up required&nbsp;｜&nbsp;<a href="README.md">中文</a></sub>
+  <sub>macOS · Windows · Android · Web&nbsp;｜&nbsp;No sign-up required&nbsp;｜&nbsp;<a href="README.md">中文</a></sub>
 </p>
 
 > **Not a second brain. A desk you actually want to come back to.**
@@ -95,10 +95,11 @@ The official introduction, full demos of the five moments, downloads and FAQ all
 - The instance is the deployer's personal single-account server: visitors can open the page and write locally, but only the account the deployer initialized can sign in to sync. note offers no registration and no hosted service; for your own server, see "Self-hosting and multi-device sync" below.
 - `*.workers.dev` may be unstable from mainland China; you can bind your own domain (steps and notes in [`docs/deploy.md`](docs/deploy.md), in Chinese).
 
-### Download (macOS / Windows · v0.2.3)
+### Download (macOS / Windows / Android · v0.2.3)
 
 - **macOS (Apple Silicon)**: download `note-0.2.3-macos-arm64.dmg` and `note-0.2.3-macos-arm64.dmg.sha256` from [Releases · v0.2.3](https://github.com/iamnowhere001/note/releases/tag/v0.2.3), run `shasum -a 256 -c note-0.2.3-macos-arm64.dmg.sha256` in the downloads folder to verify, then drag `Note.app` into Applications. The app is ad-hoc signed and not notarized; if Gatekeeper blocks the first launch: right-click → Open, or go to System Settings → Privacy & Security → Open Anyway; alternatively run `xattr -dr com.apple.quarantine /Applications/Note.app`.
 - **Windows (x64, Windows 10 or later)**: download `note-0.2.3-windows-x64-setup.exe` and `note-0.2.3-windows-x64-setup.exe.sha256` from the same release, verify and run the installer (no admin rights required). PowerShell check: `(Get-FileHash .\note-0.2.3-windows-x64-setup.exe -Algorithm SHA256).Hash` against the hash in `Get-Content .\note-0.2.3-windows-x64-setup.exe.sha256`. The installer is unsigned; if SmartScreen blocks the first run, click "More info → Run anyway". ARM devices run it via x64 emulation; the installer adds WebView2 automatically when missing; uninstalling keeps your local data.
+- **Android (arm64-v8a, Android 8 or later, Xiaomi / HyperOS and other Chinese ROMs)**: download `Note_0.2.3_arm64-v8a.apk` and `SHA256SUMS.txt` from the same release, check the hash and install it directly (no app store). The first install asks you to allow "Install unknown apps" for the browser / file manager; if HyperOS "Pure Mode" is on, turn it off or choose "Install anyway", then confirm "Continue installing" if prompted. Later versions install over the existing app and keep local data (same signing key + higher versionCode). To sync and receive reminders reliably in the background, set Note's battery saver to "No restrictions" and allow autostart in Settings → Apps → Note (optional).
 
 Full changelog: [`CHANGELOG.md`](CHANGELOG.md) (in Chinese). Not ready to install yet? Open the [online instance](https://note.quiet-b42a0e04.workers.dev), self-host to your own Cloudflare account as described below, or [run it locally](#local-development).
 
@@ -150,25 +151,26 @@ It works without any server: the web app persists with sqlite-wasm + OPFS (falls
 
 ## Common commands
 
-| Scenario | Command | Notes |
-|---|---|---|
-| Quick local check | `pnpm check` | Typecheck + unit tests for every package (failures only) |
-| Full pre-commit verification | `pnpm verify` | Pre-commit bar: guards + all tests + coverage + build + budgets + doc facts |
-| Full gate before merge / release | `pnpm verify:full` | `verify` + Playwright E2E (with axe / visual snapshots); included in releases by default |
-| Integration / contract tests only | `pnpm test:sync` · `pnpm test:contract` | Sync convergence integration / LocalDb TS+WASM and Rust contracts |
-| End-to-end tests | `pnpm test:e2e` | Playwright critical paths / accessibility / visual snapshots / benchmarks |
-| Release | `pnpm release <version>` | Version bump / CHANGELOG / verify / deploy / commit / tag / desktop build / GitHub Release (`--dry-run` previews, see [`docs/release.md`](docs/release.md)) |
-| Build desktop installers | `pnpm desktop:release` | macOS release `.app` + `.dmg` + `.sha256` + `latest.json` (`--publish` also publishes the GitHub Release) |
-| Website preview / build | `pnpm --filter @note/site dev` · `pnpm --filter @note/site build` | Astro static site, with budget / link / CSP self-checks at build time |
-| Refresh the self-host bundle | `pnpm selfhost:bundle` | Regenerate the standalone `deploy/` bundle |
-| Close a task card | `pnpm close-card <card-id>` | Footer note + index status + CHANGELOG Unreleased |
-| Screenshot check | `pnpm screenshot [scenes…]` | headless Chromium screenshots to `.screenshots/latest/` (light / dark / mobile; `--out` changes the directory) |
+| Scenario                          | Command                                                           | Notes                                                                                                                                                                                              |
+| --------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Quick local check                 | `pnpm check`                                                      | Typecheck + unit tests for every package (failures only)                                                                                                                                           |
+| Full pre-commit verification      | `pnpm verify`                                                     | Pre-commit bar: guards + all tests + coverage + build + budgets + doc facts                                                                                                                        |
+| Full gate before merge / release  | `pnpm verify:full`                                                | `verify` + Playwright E2E (with axe / visual snapshots); included in releases by default                                                                                                           |
+| Integration / contract tests only | `pnpm test:sync` · `pnpm test:contract`                           | Sync convergence integration / LocalDb TS+WASM and Rust contracts                                                                                                                                  |
+| End-to-end tests                  | `pnpm test:e2e`                                                   | Playwright critical paths / accessibility / visual snapshots / benchmarks                                                                                                                          |
+| Release                           | `pnpm release <version>`                                          | Version bump / CHANGELOG / verify / deploy / commit / tag / desktop build / GitHub Release (`--dry-run` previews, see [`docs/release.md`](docs/release.md))                                        |
+| Build desktop installers          | `pnpm desktop:release`                                            | macOS release `.app` + `.dmg` + `.sha256` + `latest.json` (`--publish` also publishes the GitHub Release)                                                                                          |
+| Build Android APK                 | `pnpm --filter @note/mobile run android:build`                    | Signed release APK (arm64-v8a; needs JDK 17+, Android SDK / NDK and `~/.tauri/note-android.properties`); CI is `.github/workflows/android.yml`, triggered by the `android` stage of `pnpm release` |
+| Website preview / build           | `pnpm --filter @note/site dev` · `pnpm --filter @note/site build` | Astro static site, with budget / link / CSP self-checks at build time                                                                                                                              |
+| Refresh the self-host bundle      | `pnpm selfhost:bundle`                                            | Regenerate the standalone `deploy/` bundle                                                                                                                                                         |
+| Close a task card                 | `pnpm close-card <card-id>`                                       | Footer note + index status + CHANGELOG Unreleased                                                                                                                                                  |
+| Screenshot check                  | `pnpm screenshot [scenes…]`                                       | headless Chromium screenshots to `.screenshots/latest/` (light / dark / mobile; `--out` changes the directory)                                                                                     |
 
 All scripts (including sub-packages and standalone guards) are listed in [`docs/commands.md`](docs/commands.md) (in Chinese).
 
 ## Project status
 
-Shipped so far: Web, macOS / Windows desktop apps, BYOC self-hosted sync (protocol v3), knowledge-base documents, optional AI features, thinking tools, the review loop, and the [note. website](https://note-site-13x.pages.dev/).
+Shipped so far: Web, macOS / Windows desktop apps, Android app (direct APK install), BYOC self-hosted sync (protocol v3), knowledge-base documents, optional AI features, thinking tools, the review loop, and the [note. website](https://note-site-13x.pages.dev/).
 
 Still to be verified in real environments (does not affect local use):
 

@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <sub>macOS · Windows · Web&nbsp;｜&nbsp;无需注册&nbsp;｜&nbsp;<a href="README_EN.md">English</a></sub>
+  <sub>macOS · Windows · Android · Web&nbsp;｜&nbsp;无需注册&nbsp;｜&nbsp;<a href="README_EN.md">English</a></sub>
 </p>
 
 > **不是第二大脑。是一张你愿意每天回来的书桌。**
@@ -95,10 +95,11 @@
 - 实例是部署者的个人单账号服务器：访客可以打开页面、本地记录，但只有部署者初始化的账号能登录同步。note 不提供注册与托管服务；想要自己的服务器，见下文「自部署与多设备同步」。
 - 国内网络访问 `*.workers.dev` 可能不稳定，可以绑定自己的域名（步骤与提醒见 [`docs/deploy.md`](docs/deploy.md)）。
 
-### 下载安装（macOS / Windows · v0.2.3）
+### 下载安装（macOS / Windows / Android · v0.2.3）
 
 - **macOS（Apple Silicon）**：从 [Releases · v0.2.3](https://github.com/iamnowhere001/note/releases/tag/v0.2.3) 下载 `note-0.2.3-macos-arm64.dmg` 和 `note-0.2.3-macos-arm64.dmg.sha256`，在下载目录执行 `shasum -a 256 -c note-0.2.3-macos-arm64.dmg.sha256` 校验后把 `Note.app` 拖进「应用程序」。安装包为 ad-hoc 签名、未公证；首次打开若被 Gatekeeper 拦截：右键「打开」，或在「系统设置 → 隐私与安全性」点「仍要打开」；也可以执行 `xattr -dr com.apple.quarantine /Applications/Note.app`。
 - **Windows（x64，Windows 10 及以上）**：从同一 Release 下载 `note-0.2.3-windows-x64-setup.exe` 和 `note-0.2.3-windows-x64-setup.exe.sha256`，校验后运行安装（免管理员权限）。PowerShell 校验：`(Get-FileHash .\note-0.2.3-windows-x64-setup.exe -Algorithm SHA256).Hash` 与 `Get-Content .\note-0.2.3-windows-x64-setup.exe.sha256` 里的哈希对照。安装包未签名，首次运行若被 SmartScreen 拦截：点「更多信息 → 仍要运行」；ARM 设备经 x64 模拟运行；WebView2 缺失时安装器自动安装；卸载不删除本地数据。
+- **Android（arm64-v8a，Android 8 及以上，小米 / HyperOS 等国产 ROM）**：从同一 Release 下载 `Note_0.2.3_arm64-v8a.apk` 和 `SHA256SUMS.txt`，核对哈希后安装（浏览器下载安装包直装，不走应用商店）。首次提示「禁止安装未知应用」时给浏览器 / 文件管理授权「安装未知应用」；HyperOS 若开启「纯净模式」需先关闭或安装时选「仍要安装」，部分版本会二次确认「继续安装」。之后覆盖安装即可保留本地数据（同签名 + 递增 versionCode）；要在后台及时同步与到点提醒，可在「设置 → 应用管理 → Note」把省电策略设为「无限制」并允许自启动（自愿）。
 
 完整变更见 [`CHANGELOG.md`](CHANGELOG.md)。暂时不想安装的话，可以直接打开[在线入口](https://note.quiet-b42a0e04.workers.dev)，或按下文自部署到你自己的 Cloudflare 账号，或[本地运行](#本地开发)。
 
@@ -150,25 +151,26 @@ pnpm verify:full               # 合入/发版前全量门：verify + Playwright
 
 ## 常见命令
 
-| 场景 | 命令 | 说明 |
-|---|---|---|
-| 本地改动快速自检 | `pnpm check` | 全部包 typecheck + 单测（只显失败） |
-| 提交前完整验证 | `pnpm verify` | 提交前完成标准：守卫 + 全部测试 + 覆盖率 + 构建 + 预算 + 文档事实 |
-| 合入 / 发版前全量验证 | `pnpm verify:full` | `verify` + Playwright E2E（含 axe / 视觉快照）；发版默认包含 |
-| 单跑集成 / 契约测试 | `pnpm test:sync` · `pnpm test:contract` | 同步收敛集成用例 / LocalDb TS+WASM 与 Rust 契约 |
-| 跑端到端测试 | `pnpm test:e2e` | Playwright 关键路径 / 无障碍 / 视觉快照 / 基准 |
-| 发版 | `pnpm release <版本>` | 版本号 / CHANGELOG / verify / deploy / commit / tag / 桌面构建 / GitHub Release（`--dry-run` 预览，见 [`docs/release.md`](docs/release.md)） |
-| 构建桌面安装包 | `pnpm desktop:release` | macOS release `.app` + 规范命名安装包与更新包（`.dmg` / `.dmg.sha256` / `.app.tar.gz` + `.sha256` + `.sig`）+ `latest.json`（`--publish` 同时发 GitHub Release） |
-| 官网预览 / 构建 | `pnpm --filter @note/site dev` · `pnpm --filter @note/site build` | Astro 静态站，构建时执行预算 / 链接 / CSP 自检 |
-| 刷新自部署包 | `pnpm selfhost:bundle` | 重新生成 `deploy/` 独立部署包 |
-| 任务卡收尾 | `pnpm close-card <卡ID>` | 尾注 + 索引状态 + CHANGELOG Unreleased |
-| 截图核对 | `pnpm screenshot [场景…]` | headless Chromium 截图到 `.screenshots/latest/`（浅色 / 深色 / 移动三份，`--out` 可改目录） |
+| 场景                  | 命令                                                              | 说明                                                                                                                                                                                    |
+| --------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 本地改动快速自检      | `pnpm check`                                                      | 全部包 typecheck + 单测（只显失败）                                                                                                                                                     |
+| 提交前完整验证        | `pnpm verify`                                                     | 提交前完成标准：守卫 + 全部测试 + 覆盖率 + 构建 + 预算 + 文档事实                                                                                                                       |
+| 合入 / 发版前全量验证 | `pnpm verify:full`                                                | `verify` + Playwright E2E（含 axe / 视觉快照）；发版默认包含                                                                                                                            |
+| 单跑集成 / 契约测试   | `pnpm test:sync` · `pnpm test:contract`                           | 同步收敛集成用例 / LocalDb TS+WASM 与 Rust 契约                                                                                                                                         |
+| 跑端到端测试          | `pnpm test:e2e`                                                   | Playwright 关键路径 / 无障碍 / 视觉快照 / 基准                                                                                                                                          |
+| 发版                  | `pnpm release <版本>`                                             | 版本号 / CHANGELOG / verify / deploy / commit / tag / 桌面构建 / GitHub Release（`--dry-run` 预览，见 [`docs/release.md`](docs/release.md)）                                            |
+| 构建桌面安装包        | `pnpm desktop:release`                                            | macOS release `.app` + 规范命名安装包与更新包（`.dmg` / `.dmg.sha256` / `.app.tar.gz` + `.sha256` + `.sig`）+ `latest.json`（`--publish` 同时发 GitHub Release）                        |
+| 构建 Android 安装包   | `pnpm --filter @note/mobile run android:build`                    | release 签名 APK（arm64-v8a，需 JDK 17+ / Android SDK / NDK 与 `~/.tauri/note-android.properties`）；CI 见 `.github/workflows/android.yml`，发版由 `pnpm release` 的 `android` 阶段触发 |
+| 官网预览 / 构建       | `pnpm --filter @note/site dev` · `pnpm --filter @note/site build` | Astro 静态站，构建时执行预算 / 链接 / CSP 自检                                                                                                                                          |
+| 刷新自部署包          | `pnpm selfhost:bundle`                                            | 重新生成 `deploy/` 独立部署包                                                                                                                                                           |
+| 任务卡收尾            | `pnpm close-card <卡ID>`                                          | 尾注 + 索引状态 + CHANGELOG Unreleased                                                                                                                                                  |
+| 截图核对              | `pnpm screenshot [场景…]`                                         | headless Chromium 截图到 `.screenshots/latest/`（浅色 / 深色 / 移动三份，`--out` 可改目录）                                                                                             |
 
 全部脚本（含各子包与独立守卫）见 [`docs/commands.md`](docs/commands.md)。
 
 ## 项目状态
 
-当前已落地：Web、macOS / Windows 桌面端、BYOC 自部署同步（协议 v3）、知识库文档、可选 AI 能力、思维工具、回看闭环与 [note. 官网](https://note-site-13x.pages.dev/)。
+当前已落地：Web、macOS / Windows 桌面端、Android 客户端（APK 直装）、BYOC 自部署同步（协议 v3）、知识库文档、可选 AI 能力、思维工具、回看闭环与 [note. 官网](https://note-site-13x.pages.dev/)。
 
 仍待真实环境验证（不影响本地使用）：
 

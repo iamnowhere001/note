@@ -57,26 +57,51 @@ export function windowsAssetNames(version, arch = WINDOWS_ASSET_ARCH) {
   };
 }
 
+/** Android 包名与发布架构（只出 arm64-v8a，个人自用） */
+export const ANDROID_APPLICATION_ID = 'com.note.mobile';
+export const ANDROID_ASSET_ARCH = 'arm64-v8a';
+
+/** Android 发布资产名：Note_<version>_arm64-v8a.apk + SHA256SUMS.txt（与 android.yml 产物名一致） */
+export function androidAssetNames(version) {
+  return { apk: `Note_${version}_${ANDROID_ASSET_ARCH}.apk`, sha256: 'SHA256SUMS.txt' };
+}
+
+/**
+ * Android versionCode：Tauri CLI 生成规则 `major*1_000_000 + minor*1_000 + patch`（0.2.3 → 2003）。
+ * 单调递增才能覆盖升级；minor / patch 必须 < 1000（否则进位串号）。
+ */
+export function androidVersionCode(version) {
+  const v = parseVersion(version);
+  if (!v) throw new Error(`无效版本号：${version}`);
+  if (v.minor >= 1000 || v.patch >= 1000) {
+    throw new Error(`Android versionCode 规则要求 minor / patch < 1000：${version}`);
+  }
+  return v.major * 1_000_000 + v.minor * 1_000 + v.patch;
+}
+
 /** macOS 钥匙串里可能保存 GitHub token 的 service 名（GitHub 桌面端/VS Code 等写入的服务名在前） */
 export const GH_KEYCHAIN_SERVICES = ['GitHub - https://api.github.com', 'gh:github.com'];
 
-/** 需要保持版本号一致的仓库文件（相对仓库根） */
+/** 需要保持版本号一致的仓库文件（相对仓库根；含 Android 移动壳的三处） */
 export const VERSION_TARGETS = [
   'package.json',
   'apps/desktop/package.json',
   'apps/desktop/src-tauri/tauri.conf.json',
   'apps/desktop/src-tauri/Cargo.toml',
+  'apps/mobile/package.json',
+  'apps/mobile/src-tauri/tauri.conf.json',
+  'apps/mobile/src-tauri/Cargo.toml',
   'apps/worker/src/types.ts',
 ];
 
 /**
  * 发版阶段编排：
  *   - e2e 与 desktop 互不依赖（都只依赖 verify 产出的 dist 与 bump 后的版本文件），同时启用时合并为并发组
- *   - publish 只创建草稿 Release 并上传 macOS 产物；windows 触发并等待 Windows 构建；promote 核对双平台后转正 Latest
- *   - 跳过前置阶段时自动跳过依赖它的阶段：skip publish → 同时跳过 windows、promote；skip windows → 同时跳过 promote
+ *   - publish 只创建草稿 Release 并上传 macOS 产物；windows 触发并等待 Windows 构建；android 触发并等待 Android 构建；promote 核对三平台后转正 Latest
+ *   - 跳过前置阶段时自动跳过依赖它的阶段：skip publish → 同时跳过 windows、android、promote；skip windows / skip android → 跳过 promote
  *   - --from 只保留其后的阶段；失败后按提示 --from <阶段> 续跑
  */
-const STAGE_DEPENDENTS = { publish: ['windows', 'promote'], windows: ['promote'] };
+const STAGE_DEPENDENTS = { publish: ['windows', 'android', 'promote'], windows: ['promote'], android: ['promote'] };
 
 export function planReleaseSteps({ withE2e = true, skip = [], from = null } = {}) {
   const all = [
@@ -89,6 +114,7 @@ export function planReleaseSteps({ withE2e = true, skip = [], from = null } = {}
     'commit',
     'publish',
     'windows',
+    'android',
     'promote',
     'deploy',
   ];
@@ -100,7 +126,7 @@ export function planReleaseSteps({ withE2e = true, skip = [], from = null } = {}
   }
   const skipped = new Set(skip);
   const impliedSkips = [];
-  for (const stage of ['publish', 'windows']) {
+  for (const stage of ['publish', 'windows', 'android']) {
     if (!skipped.has(stage)) continue;
     for (const dep of STAGE_DEPENDENTS[stage]) {
       if (!skipped.has(dep)) {
@@ -293,24 +319,28 @@ export function renderDownloadSection(version, repoSlug = REPO_SLUG) {
   const tag = `https://github.com/${repoSlug}/releases/tag/v${version}`;
   const mac = macosAssetNames(version, 'arm64');
   const win = windowsAssetNames(version);
+  const android = androidAssetNames(version);
   return (
     `## 下载安装（v${version}）\n\n` +
     `- **macOS（Apple Silicon）**：从 [Releases · v${version}](${tag}) 下载 \`${mac.dmg}\` 与 \`${mac.dmgSha256}\`，在下载目录执行 \`shasum -a 256 -c ${mac.dmgSha256}\` 校验后把 \`Note.app\` 拖进「应用程序」。\n` +
     `- **Windows（x64，Windows 10 及以上）**：从同一 Release 下载 \`${win.installer}\` 与 \`${win.sha256}\`，校验后运行安装（免管理员权限）。\n` +
-    '- 安装包均未做代码签名：macOS 为 ad-hoc 签名、未公证，首次打开若被 Gatekeeper 拦截，右键「打开」或在「系统设置 → 隐私与安全性」点「仍要打开」，也可执行 `xattr -dr com.apple.quarantine /Applications/Note.app`；Windows 首次运行若被 SmartScreen 拦截，点「更多信息 → 仍要运行」。\n' +
+    `- **Android（arm64-v8a，Android 8 及以上）**：从同一 Release 下载 \`${android.apk}\` 与 \`${android.sha256}\`，校验后安装（不走应用商店）。\n` +
+    '- 安装包均未做代码签名：macOS 为 ad-hoc 签名、未公证，首次打开若被 Gatekeeper 拦截，右键「打开」或在「系统设置 → 隐私与安全性」点「仍要打开」，也可执行 `xattr -dr com.apple.quarantine /Applications/Note.app`；Windows 首次运行若被 SmartScreen 拦截，点「更多信息 → 仍要运行」；Android 首次安装需允许「安装未知应用」，HyperOS 如开启「纯净模式」需关闭或安装时选「仍要安装」。\n' +
     '- 完整变更见 [`CHANGELOG.md`](CHANGELOG.md)；Web 版请按下文部署到你自己的 Cloudflare 账号，或本地 `pnpm dev:web`。\n\n'
   );
 }
 
-/** README「下载安装（macOS / Windows · v…）」紧凑段（当前 README 结构：位于「## 开始使用」之下；段内不出现空行） */
+/** README「下载安装（macOS / Windows / Android · v…）」紧凑段（当前 README 结构：位于「## 开始使用」之下；段内不出现空行） */
 export function renderDownloadSectionCompact(version, repoSlug = REPO_SLUG) {
   const tag = `[Releases · v${version}](https://github.com/${repoSlug}/releases/tag/v${version})`;
   const mac = macosAssetNames(version, 'arm64');
   const win = windowsAssetNames(version);
+  const android = androidAssetNames(version);
   return (
-    `### 下载安装（macOS / Windows · v${version}）\n\n` +
+    `### 下载安装（macOS / Windows / Android · v${version}）\n\n` +
     `- **macOS（Apple Silicon）**：从 ${tag} 下载 \`${mac.dmg}\` 和 \`${mac.dmgSha256}\`，在下载目录执行 \`shasum -a 256 -c ${mac.dmgSha256}\` 校验后把 \`Note.app\` 拖进「应用程序」。安装包为 ad-hoc 签名、未公证；首次打开若被 Gatekeeper 拦截：右键「打开」，或在「系统设置 → 隐私与安全性」点「仍要打开」；也可以执行 \`xattr -dr com.apple.quarantine /Applications/Note.app\`。\n` +
-    `- **Windows（x64，Windows 10 及以上）**：从同一 Release 下载 \`${win.installer}\` 和 \`${win.sha256}\`，校验后运行安装（免管理员权限）。PowerShell 校验：\`(Get-FileHash .\\${win.installer} -Algorithm SHA256).Hash\` 与 \`Get-Content .\\${win.sha256}\` 里的哈希对照。安装包未签名，首次运行若被 SmartScreen 拦截：点「更多信息 → 仍要运行」；ARM 设备经 x64 模拟运行；WebView2 缺失时安装器自动安装；卸载不删除本地数据。\n`
+    `- **Windows（x64，Windows 10 及以上）**：从同一 Release 下载 \`${win.installer}\` 和 \`${win.sha256}\`，校验后运行安装（免管理员权限）。PowerShell 校验：\`(Get-FileHash .\\${win.installer} -Algorithm SHA256).Hash\` 与 \`Get-Content .\\${win.sha256}\` 里的哈希对照。安装包未签名，首次运行若被 SmartScreen 拦截：点「更多信息 → 仍要运行」；ARM 设备经 x64 模拟运行；WebView2 缺失时安装器自动安装；卸载不删除本地数据。\n` +
+    `- **Android（arm64-v8a，Android 8 及以上，小米 / HyperOS 等国产 ROM）**：从同一 Release 下载 \`${android.apk}\` 和 \`${android.sha256}\`，核对哈希后安装（浏览器下载安装包直装，不走应用商店）。首次提示「禁止安装未知应用」时给浏览器 / 文件管理授权「安装未知应用」；HyperOS 若开启「纯净模式」需先关闭或安装时选「仍要安装」，部分版本会二次确认「继续安装」。之后覆盖安装即可保留本地数据（同签名 + 递增 versionCode）；要在后台及时同步与到点提醒，可在「设置 → 应用管理 → Note」把省电策略设为「无限制」并允许自启动（自愿）。\n`
   );
 }
 
@@ -319,10 +349,12 @@ export function renderDownloadSectionCompactEn(version, repoSlug = REPO_SLUG) {
   const tag = `[Releases · v${version}](https://github.com/${repoSlug}/releases/tag/v${version})`;
   const mac = macosAssetNames(version, 'arm64');
   const win = windowsAssetNames(version);
+  const android = androidAssetNames(version);
   return (
-    `### Download (macOS / Windows · v${version})\n\n` +
+    `### Download (macOS / Windows / Android · v${version})\n\n` +
     `- **macOS (Apple Silicon)**: download \`${mac.dmg}\` and \`${mac.dmgSha256}\` from ${tag}, run \`shasum -a 256 -c ${mac.dmgSha256}\` in the downloads folder to verify, then drag \`Note.app\` into Applications. The app is ad-hoc signed and not notarized; if Gatekeeper blocks the first launch: right-click → Open, or go to System Settings → Privacy & Security → Open Anyway; alternatively run \`xattr -dr com.apple.quarantine /Applications/Note.app\`.\n` +
-    `- **Windows (x64, Windows 10 or later)**: download \`${win.installer}\` and \`${win.sha256}\` from the same release, verify and run the installer (no admin rights required). PowerShell check: \`(Get-FileHash .\\${win.installer} -Algorithm SHA256).Hash\` against the hash in \`Get-Content .\\${win.sha256}\`. The installer is unsigned; if SmartScreen blocks the first run, click "More info → Run anyway". ARM devices run it via x64 emulation; the installer adds WebView2 automatically when missing; uninstalling keeps your local data.\n`
+    `- **Windows (x64, Windows 10 or later)**: download \`${win.installer}\` and \`${win.sha256}\` from the same release, verify and run the installer (no admin rights required). PowerShell check: \`(Get-FileHash .\\${win.installer} -Algorithm SHA256).Hash\` against the hash in \`Get-Content .\\${win.sha256}\`. The installer is unsigned; if SmartScreen blocks the first run, click "More info → Run anyway". ARM devices run it via x64 emulation; the installer adds WebView2 automatically when missing; uninstalling keeps your local data.\n` +
+    `- **Android (arm64-v8a, Android 8 or later, Xiaomi / HyperOS and other Chinese ROMs)**: download \`${android.apk}\` and \`${android.sha256}\` from the same release, check the hash and install it directly (no app store). The first install asks you to allow "Install unknown apps" for the browser / file manager; if HyperOS "Pure Mode" is on, turn it off or choose "Install anyway", then confirm "Continue installing" if prompted. Later versions install over the existing app and keep local data (same signing key + higher versionCode). To sync and receive reminders reliably in the background, set Note's battery saver to "No restrictions" and allow autostart in Settings → Apps → Note (optional).\n`
   );
 }
 
@@ -344,8 +376,8 @@ export function updateReadmeDownload(src, version, repoSlug = REPO_SLUG) {
 }
 
 export function updateReadmeDownloadEn(src, version, repoSlug = REPO_SLUG) {
-  const compact = /^### Download \(macOS \/ Windows · [^)]*\)\n\n[\s\S]*?(?=\n\n(?:Full changelog|## |### ))/m;
-  if (!compact.test(src)) throw new Error('README_EN.md 里找不到「### Download (macOS / Windows · v…)」段');
+  const compact = /^### Download \([^)]*\)\n\n[\s\S]*?(?=\n\n(?:Full changelog|## |### ))/m;
+  if (!compact.test(src)) throw new Error('README_EN.md 里找不到「### Download (macOS / Windows / Android · v…)」段');
   const next = src.replace(compact, renderDownloadSectionCompactEn(version, repoSlug).trimEnd());
   return next.replace(
     /(<a href="https:\/\/github\.com\/[^"]+\/releases\/tag\/)v\d+\.\d+\.\d+("><strong>Download for desktop )v\d+\.\d+\.\d+(<\/strong><\/a>)/,
@@ -369,7 +401,12 @@ export function normalizeGhToken(raw) {
  * 解析 gh 凭据：环境变量 GH_TOKEN/GITHUB_TOKEN → 已登录的 gh → macOS 钥匙串。
  * 返回 { ok, source: 'env' | 'gh' | 'keychain' | 'none', env, service? }；纯函数，便于单测。
  */
-export function resolveGhAuth({ env = {}, platform = process.platform, ghStatusOk = () => false, keychainLookup = () => null } = {}) {
+export function resolveGhAuth({
+  env = {},
+  platform = process.platform,
+  ghStatusOk = () => false,
+  keychainLookup = () => null,
+} = {}) {
   const existing = (env.GH_TOKEN ?? '').trim() || (env.GITHUB_TOKEN ?? '').trim();
   if (existing) return { ok: true, source: 'env', env };
   if (ghStatusOk()) return { ok: true, source: 'gh', env };
@@ -393,11 +430,24 @@ export function assetArch(arch = MACOS_ASSET_ARCH) {
 }
 
 /** 需要上传到 GitHub Release 的 macOS 产物（相对仓库根） */
-/** 发布资产清单（9 个：macOS 6 含 latest.json + Windows 3 独占），供 dry-run 预览与核对共用 */
+/** 发布资产清单（11 个：macOS 6 含 latest.json + Windows 3 独占 + Android 2 独占），供 dry-run 预览与核对共用 */
 export function releaseAssetList(version, arch = MACOS_ASSET_ARCH) {
   const mac = macosAssetNames(version, arch);
   const win = windowsAssetNames(version);
-  return [mac.dmg, mac.dmgSha256, mac.updater, mac.updaterSha256, mac.updaterSig, win.installer, win.signature, win.sha256, mac.manifest];
+  const android = androidAssetNames(version);
+  return [
+    mac.dmg,
+    mac.dmgSha256,
+    mac.updater,
+    mac.updaterSha256,
+    mac.updaterSig,
+    win.installer,
+    win.signature,
+    win.sha256,
+    android.apk,
+    android.sha256,
+    mac.manifest,
+  ];
 }
 
 export function releaseAssetPaths(version, arch = MACOS_ASSET_ARCH) {
@@ -432,6 +482,19 @@ export function missingDualPlatformAssets(version, actualNames, arch = MACOS_ASS
 }
 
 /**
+ * 三平台发布核对：在双平台产物之外再要求 Android 的 2 个独占产物
+ * （Note_<v>_arm64-v8a.apk + SHA256SUMS.txt）。用于 promote 转正前的终检。
+ */
+export function missingAllPlatformAssets(version, actualNames, arch = MACOS_ASSET_ARCH) {
+  const missing = missingDualPlatformAssets(version, actualNames, arch);
+  const have = new Set((actualNames ?? []).map((n) => String(n ?? '').trim()).filter(Boolean));
+  const android = androidAssetNames(version);
+  if (!have.has(android.apk)) missing.push(android.apk);
+  if (!have.has(android.sha256)) missing.push(android.sha256);
+  return missing;
+}
+
+/**
  * 校验 latest.json（应用内更新清单）是否可供双平台客户端使用：
  *   - 顶层 version 与目标版本一致
  *   - 每个期望平台键都有非空 signature 与指向 `releases/download/v<version>/` 的 url
@@ -443,7 +506,10 @@ export function releaseManifestIssues(manifest, version, platformKeys = RELEASE_
   if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) return ['latest.json 不是合法对象'];
   const declared = String(manifest.version ?? '').trim();
   if (declared !== version) issues.push(`latest.json 的 version=${declared || '缺失'} 与 v${version} 不一致`);
-  const platforms = manifest.platforms && typeof manifest.platforms === 'object' && !Array.isArray(manifest.platforms) ? manifest.platforms : {};
+  const platforms =
+    manifest.platforms && typeof manifest.platforms === 'object' && !Array.isArray(manifest.platforms)
+      ? manifest.platforms
+      : {};
   const expectedAsset = {
     [DARWIN_PLATFORM_KEY]: macosAssetNames(version, 'arm64').updater,
     'windows-x86_64': windowsAssetNames(version).updater,
@@ -455,9 +521,11 @@ export function releaseManifestIssues(manifest, version, platformKeys = RELEASE_
     if (!signature) issues.push(`latest.json 缺少 platforms.${key}.signature`);
     if (!url) issues.push(`latest.json 缺少 platforms.${key}.url`);
     else {
-      if (!url.includes(`/releases/download/v${version}/`)) issues.push(`latest.json 的 platforms.${key}.url 不是 v${version}：${url}`);
+      if (!url.includes(`/releases/download/v${version}/`))
+        issues.push(`latest.json 的 platforms.${key}.url 不是 v${version}：${url}`);
       const expected = expectedAsset[key];
-      if (expected && !url.endsWith(`/${expected}`)) issues.push(`latest.json 的 platforms.${key}.url 应指向 ${expected}：${url}`);
+      if (expected && !url.endsWith(`/${expected}`))
+        issues.push(`latest.json 的 platforms.${key}.url 应指向 ${expected}：${url}`);
     }
   }
   return issues;
@@ -473,7 +541,8 @@ export function evaluateHeadCiResult(run) {
   const status = String(run.status ?? '').trim();
   const conclusion = String(run.conclusion ?? '').trim();
   const url = String(run.url ?? '').trim();
-  if (status && status !== 'completed') return { ok: false, known: true, reason: `CI 仍在运行（${status}）${url ? `：${url}` : ''}` };
+  if (status && status !== 'completed')
+    return { ok: false, known: true, reason: `CI 仍在运行（${status}）${url ? `：${url}` : ''}` };
   if (conclusion === 'success') return { ok: true, known: true, reason: 'CI 通过' };
   return { ok: false, known: true, reason: `CI 未通过（${conclusion || 'unknown'}）${url ? `：${url}` : ''}` };
 }
@@ -487,7 +556,8 @@ export function evaluateHeadCiResult(run) {
  */
 export function evaluateHeadCiRuns(runs) {
   const list = (Array.isArray(runs) ? runs : []).filter((r) => r && typeof r === 'object');
-  if (!list.length) return { ok: false, known: false, pending: false, reason: '未找到 HEAD 的 CI 运行记录（提交可能尚未推送）' };
+  if (!list.length)
+    return { ok: false, known: false, pending: false, reason: '未找到 HEAD 的 CI 运行记录（提交可能尚未推送）' };
   const success = list.find((r) => String(r.conclusion ?? '') === 'success');
   if (success) return { ok: true, known: true, pending: false, reason: 'CI 通过', url: String(success.url ?? '') };
   const running = list.find((r) => String(r.status ?? '') !== 'completed');

@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { computeBumpPlan } from './release-bump.mjs';
 import {
   GH_KEYCHAIN_SERVICES,
   MACOS_ASSET_ARCH,
@@ -17,14 +20,18 @@ import {
   evaluateHeadCiRuns,
   extractVersionNotes,
   localDateStamp,
+  androidAssetNames,
+  androidVersionCode,
   macosAssetNames,
   manifestNotes,
+  missingAllPlatformAssets,
   missingDualPlatformAssets,
   missingReleaseAssets,
   nextVersion,
   normalizeGhToken,
   parseVersion,
   planReleaseSteps,
+  releaseAssetList,
   releaseAssetPaths,
   releaseManifestIssues,
   releaseNotesTranslationPath,
@@ -32,6 +39,7 @@ import {
   resolveGhAuth,
   updateReadmeDownload,
   updateReadmeDownloadEn,
+  VERSION_TARGETS,
   windowsAssetNames,
 } from './release-lib.mjs';
 
@@ -62,6 +70,7 @@ test('planReleaseSteps 编排发版阶段：e2e 与 desktop 并发，publish→w
     'commit',
     'publish',
     'windows',
+    'android',
     'promote',
     'deploy',
   ]);
@@ -69,14 +78,38 @@ test('planReleaseSteps 编排发版阶段：e2e 与 desktop 并发，publish→w
   assert.deepEqual(base.impliedSkips, []);
   assert.deepEqual(
     base.groups.map((g) => g.join('+')),
-    ['preflight', 'bump', 'verify', 'e2e+desktop', 'bundle', 'commit', 'publish', 'windows', 'promote', 'deploy'],
+    [
+      'preflight',
+      'bump',
+      'verify',
+      'e2e+desktop',
+      'bundle',
+      'commit',
+      'publish',
+      'windows',
+      'android',
+      'promote',
+      'deploy',
+    ],
   );
 
   const noE2e = planReleaseSteps({ withE2e: false });
   assert.deepEqual(noE2e.parallel, []);
   assert.deepEqual(
     noE2e.groups.map((g) => g.join('+')),
-    ['preflight', 'bump', 'verify', 'desktop', 'bundle', 'commit', 'publish', 'windows', 'promote', 'deploy'],
+    [
+      'preflight',
+      'bump',
+      'verify',
+      'desktop',
+      'bundle',
+      'commit',
+      'publish',
+      'windows',
+      'android',
+      'promote',
+      'deploy',
+    ],
   );
 
   const skipDesktop = planReleaseSteps({ skip: ['desktop'] });
@@ -90,15 +123,32 @@ test('planReleaseSteps 编排发版阶段：e2e 与 desktop 并发，publish→w
     'commit',
     'publish',
     'windows',
+    'android',
     'promote',
     'deploy',
   ]);
 
   const fromDesktop = planReleaseSteps({ from: 'desktop' });
-  assert.deepEqual(fromDesktop.active, ['desktop', 'bundle', 'commit', 'publish', 'windows', 'promote', 'deploy']);
+  assert.deepEqual(fromDesktop.active, [
+    'desktop',
+    'bundle',
+    'commit',
+    'publish',
+    'windows',
+    'android',
+    'promote',
+    'deploy',
+  ]);
   assert.deepEqual(fromDesktop.parallel, []);
-  assert.deepEqual(planReleaseSteps({ from: 'publish' }).active, ['publish', 'windows', 'promote', 'deploy']);
-  assert.deepEqual(planReleaseSteps({ from: 'windows' }).active, ['windows', 'promote', 'deploy']);
+  assert.deepEqual(planReleaseSteps({ from: 'publish' }).active, [
+    'publish',
+    'windows',
+    'android',
+    'promote',
+    'deploy',
+  ]);
+  assert.deepEqual(planReleaseSteps({ from: 'windows' }).active, ['windows', 'android', 'promote', 'deploy']);
+  assert.deepEqual(planReleaseSteps({ from: 'android' }).active, ['android', 'promote', 'deploy']);
   assert.deepEqual(planReleaseSteps({ from: 'verify', skip: ['e2e'] }).active, [
     'verify',
     'desktop',
@@ -106,17 +156,44 @@ test('planReleaseSteps 编排发版阶段：e2e 与 desktop 并发，publish→w
     'commit',
     'publish',
     'windows',
+    'android',
     'promote',
     'deploy',
   ]);
 
   const skipPublish = planReleaseSteps({ skip: ['publish'] });
   assert.deepEqual(skipPublish.active, ['preflight', 'bump', 'verify', 'e2e', 'desktop', 'bundle', 'commit', 'deploy']);
-  assert.deepEqual(skipPublish.impliedSkips, ['windows', 'promote']);
+  assert.deepEqual(skipPublish.impliedSkips, ['windows', 'android', 'promote']);
 
   const skipWindows = planReleaseSteps({ skip: ['windows'] });
-  assert.deepEqual(skipWindows.active, ['preflight', 'bump', 'verify', 'e2e', 'desktop', 'bundle', 'commit', 'publish', 'deploy']);
+  assert.deepEqual(skipWindows.active, [
+    'preflight',
+    'bump',
+    'verify',
+    'e2e',
+    'desktop',
+    'bundle',
+    'commit',
+    'publish',
+    'android',
+    'deploy',
+  ]);
   assert.deepEqual(skipWindows.impliedSkips, ['promote']);
+
+  const skipAndroid = planReleaseSteps({ skip: ['android'] });
+  assert.deepEqual(skipAndroid.active, [
+    'preflight',
+    'bump',
+    'verify',
+    'e2e',
+    'desktop',
+    'bundle',
+    'commit',
+    'publish',
+    'windows',
+    'deploy',
+  ]);
+  assert.deepEqual(skipAndroid.impliedSkips, ['promote']);
 
   const skipBoth = planReleaseSteps({ skip: ['windows', 'promote'] });
   assert.deepEqual(skipBoth.impliedSkips, []);
@@ -124,6 +201,26 @@ test('planReleaseSteps 编排发版阶段：e2e 与 desktop 并发，publish→w
 
   assert.throws(() => planReleaseSteps({ skip: ['nope'] }), /未知阶段：nope/);
   assert.throws(() => planReleaseSteps({ from: 'nope' }), /未知 --from 阶段：nope/);
+});
+
+test('VERSION_TARGETS 覆盖 Android 三文件，bump 函数作用到 mobile 文件后版本一致', () => {
+  for (const rel of [
+    'apps/mobile/package.json',
+    'apps/mobile/src-tauri/tauri.conf.json',
+    'apps/mobile/src-tauri/Cargo.toml',
+  ]) {
+    assert.ok(VERSION_TARGETS.includes(rel), `VERSION_TARGETS 缺少 ${rel}`);
+  }
+  const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
+  const pkg = bumpJsonVersion(read('apps/mobile/package.json'), '9.9.9');
+  assert.equal(JSON.parse(pkg).version, '9.9.9');
+  const conf = bumpJsonVersion(read('apps/mobile/src-tauri/tauri.conf.json'), '9.9.9');
+  assert.equal(JSON.parse(conf).version, '9.9.9');
+  assert.equal(JSON.parse(conf).identifier, 'com.note.mobile');
+  const toml = bumpCargoToml(read('apps/mobile/src-tauri/Cargo.toml'), '9.9.9');
+  assert.match(toml, /^version = "9\.9\.9"$/m);
+  const lock = bumpCargoLock(read('apps/mobile/src-tauri/Cargo.lock'), 'note-mobile', '9.9.9');
+  assert.match(lock, /name = "note-mobile"\nversion = "9\.9\.9"/);
 });
 
 test('bumpJsonVersion 只改 version 并保持两空格缩进与末尾换行', () => {
@@ -144,7 +241,8 @@ test('bumpWorkerTypes 只改 APP_VERSION 不动 PROTOCOL', () => {
 });
 
 test('bumpCargoToml 只改 [package] 段的 version 不误改依赖', () => {
-  const src = '[package]\nname = "note-desktop"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]\ntauri = { version = "2", features = [] }\n';
+  const src =
+    '[package]\nname = "note-desktop"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]\ntauri = { version = "2", features = [] }\n';
   const next = bumpCargoToml(src, '0.2.0');
   assert.match(next, /\[package\][\s\S]*version = "0\.2\.0"/);
   assert.match(next, /tauri = \{ version = "2"/);
@@ -152,7 +250,8 @@ test('bumpCargoToml 只改 [package] 段的 version 不误改依赖', () => {
 });
 
 test('bumpCargoLock 只改目标 crate 的 version，找不到时原样返回', () => {
-  const src = '[[package]]\nname = "note-desktop"\nversion = "0.1.0"\n\n[[package]]\nname = "serde"\nversion = "1.0.0"\n';
+  const src =
+    '[[package]]\nname = "note-desktop"\nversion = "0.1.0"\n\n[[package]]\nname = "serde"\nversion = "1.0.0"\n';
   const next = bumpCargoLock(src, 'note-desktop', '0.2.0');
   assert.match(next, /name = "note-desktop"\nversion = "0\.2\.0"/);
   assert.match(next, /name = "serde"\nversion = "1\.0\.0"/);
@@ -180,7 +279,10 @@ test('archiveChangelog 把 Unreleased 正文归档为新版本段并保留空 Un
   const { content, notes, entries } = archiveChangelog(src, '0.2.0', '2026-12-21');
   assert.equal(entries, 2);
   assert.equal(notes, '### Added\n\n- 条目一\n- 条目二');
-  assert.match(content, /^# Changelog\n\n## \[Unreleased\]\n\n## \[0\.2\.0\] - 2026-12-21\n\n### Added\n\n- 条目一\n- 条目二\n\n## \[0\.1\.0\] - 2026-12-20/);
+  assert.match(
+    content,
+    /^# Changelog\n\n## \[Unreleased\]\n\n## \[0\.2\.0\] - 2026-12-21\n\n### Added\n\n- 条目一\n- 条目二\n\n## \[0\.1\.0\] - 2026-12-20/,
+  );
   assert.equal(extractVersionNotes(content, '0.2.0'), '### Added\n\n- 条目一\n- 条目二');
   assert.equal(extractVersionNotes(content, '0.1.0'), '### Added\n\n- 旧条目');
   assert.equal(extractVersionNotes(content, '9.9.9'), null);
@@ -208,12 +310,21 @@ test('archiveChangelog 忽略引用中反引号提到的 ## [Unreleased]，只�
   ].join('\n');
   const { content, entries } = archiveChangelog(src, '0.2.0', '2026-12-21');
   assert.equal(entries, 1);
-  assert.match(content, /^# Changelog\n\n> 写作规则：`## \[Unreleased\]` 只写用户可感知的变化。\n\n## \[Unreleased\]\n\n## \[0\.2\.0\] - 2026-12-21\n\n### Added\n\n- 条目一\n\n## \[0\.1\.0\]/);
+  assert.match(
+    content,
+    /^# Changelog\n\n> 写作规则：`## \[Unreleased\]` 只写用户可感知的变化。\n\n## \[Unreleased\]\n\n## \[0\.2\.0\] - 2026-12-21\n\n### Added\n\n- 条目一\n\n## \[0\.1\.0\]/,
+  );
 });
 
 test('archiveChangelog 拒绝空 Unreleased、缺少段与已存在的版本段', () => {
-  assert.throws(() => archiveChangelog('# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-12-20\n', '0.2.0', '2026-12-21'), /为空/);
-  assert.throws(() => archiveChangelog('# Changelog\n\n## [0.1.0] - 2026-12-20\n\n- x\n', '0.2.0', '2026-12-21'), /Unreleased/);
+  assert.throws(
+    () => archiveChangelog('# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-12-20\n', '0.2.0', '2026-12-21'),
+    /为空/,
+  );
+  assert.throws(
+    () => archiveChangelog('# Changelog\n\n## [0.1.0] - 2026-12-20\n\n- x\n', '0.2.0', '2026-12-21'),
+    /Unreleased/,
+  );
   assert.throws(
     () => archiveChangelog('## [Unreleased]\n\n- x\n\n## [0.2.0] - 2026-12-20\n\n- y\n', '0.2.0', '2026-12-21'),
     /已存在/,
@@ -269,13 +380,19 @@ test('updateReadmeDownload 支持当前紧凑版 README（首屏下载链接 + �
     '',
   ].join('\n');
   const next = updateReadmeDownload(src, '0.2.0');
-  assert.match(next, /### 下载安装（macOS \/ Windows · v0\.2\.0）/);
+  assert.match(next, /### 下载安装（macOS \/ Windows \/ Android · v0\.2\.0）/);
   assert.match(next, /releases\/tag\/v0\.2\.0\) 下载/);
   assert.match(next, /`note-0\.2\.0-macos-arm64\.dmg`/);
   assert.match(next, /`note-0\.2\.0-windows-x64-setup\.exe`/);
   assert.match(next, /`note-0\.2\.0-windows-x64-setup\.exe\.sha256`/);
+  assert.match(next, /`Note_0\.2\.0_arm64-v8a\.apk`/);
+  assert.match(next, /`SHA256SUMS\.txt`/);
+  assert.match(next, /纯净模式/);
   assert.match(next, /SmartScreen/);
-  assert.match(next, /<a href="https:\/\/github\.com\/iamnowhere001\/note\/releases\/tag\/v0\.2\.0"><strong>下载 macOS 版 v0\.2\.0<\/strong><\/a>/);
+  assert.match(
+    next,
+    /<a href="https:\/\/github\.com\/iamnowhere001\/note\/releases\/tag\/v0\.2\.0"><strong>下载 macOS 版 v0\.2\.0<\/strong><\/a>/,
+  );
   assert.ok(!next.includes('v0.1.1'));
   assert.ok(!next.includes('Note_0.1.1'));
   assert.match(next, /完整变更见 \[`CHANGELOG\.md`\]\(CHANGELOG\.md\)。/);
@@ -286,12 +403,15 @@ test('updateReadmeDownload 支持当前紧凑版 README（首屏下载链接 + �
 test('当前 README 的下载入口可被发版脚本重写且保留官网入口与正文', () => {
   const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
   const next = updateReadmeDownload(readme, '9.9.9');
-  assert.match(next, /^### 下载安装（macOS \/ Windows · v9\.9\.9）$/m);
+  assert.match(next, /^### 下载安装（macOS \/ Windows \/ Android · v9\.9\.9）$/m);
   assert.match(next, /releases\/tag\/v9\.9\.9"><strong>下载桌面端 v9\.9\.9<\/strong><\/a>/);
   assert.match(next, /`note-9\.9\.9-macos-arm64\.dmg`/);
   assert.match(next, /`note-9\.9\.9-macos-arm64\.dmg\.sha256`/);
   assert.match(next, /`note-9\.9\.9-windows-x64-setup\.exe`/);
   assert.match(next, /`note-9\.9\.9-windows-x64-setup\.exe\.sha256`/);
+  assert.match(next, /`Note_9\.9\.9_arm64-v8a\.apk`/);
+  assert.match(next, /`SHA256SUMS\.txt`/);
+  assert.match(next, /HyperOS/);
   assert.ok(!next.includes('v0.2.2'));
   assert.ok(!next.includes('Note_0.2.2'));
   assert.match(next, /note-site-13x\.pages\.dev/);
@@ -302,12 +422,14 @@ test('当前 README 的下载入口可被发版脚本重写且保留官网入口
 test('updateReadmeDownloadEn 重写英文 README 的下载段并将当前 README_EN 全量替换', () => {
   const readme = readFileSync(new URL('../README_EN.md', import.meta.url), 'utf8');
   const next = updateReadmeDownloadEn(readme, '9.9.9');
-  assert.match(next, /^### Download \(macOS \/ Windows · v9\.9\.9\)$/m);
+  assert.match(next, /^### Download \(macOS \/ Windows \/ Android · v9\.9\.9\)$/m);
   assert.match(next, /releases\/tag\/v9\.9\.9"><strong>Download for desktop v9\.9\.9<\/strong><\/a>/);
   assert.match(next, /`note-9\.9\.9-macos-arm64\.dmg`/);
   assert.match(next, /`note-9\.9\.9-macos-arm64\.dmg\.sha256`/);
   assert.match(next, /`note-9\.9\.9-windows-x64-setup\.exe`/);
   assert.match(next, /`note-9\.9\.9-windows-x64-setup\.exe\.sha256`/);
+  assert.match(next, /`Note_9\.9\.9_arm64-v8a\.apk`/);
+  assert.match(next, /HyperOS/);
   assert.match(next, /SmartScreen/);
   assert.ok(!next.includes('v0.2.2'));
   assert.ok(!next.includes('Note_0.2.2'));
@@ -344,7 +466,8 @@ test('releaseAssetPaths 列出 macOS 规范名六项产物（含校验与签名�
 
 test('buildBilingualReleaseNotes 组合中文（CHANGELOG 条目）与英文两段说明', () => {
   const zh = '### Added\n\n- **三栏布局**：在桌面端设置里选择三栏。\n- **图片**：修复多图粘贴卡住。\n';
-  const en = '- **Three columns** Choose Three columns in desktop settings.\n- **Images** Fix pasted images getting stuck.\n';
+  const en =
+    '- **Three columns** Choose Three columns in desktop settings.\n- **Images** Fix pasted images getting stuck.\n';
   const built = buildBilingualReleaseNotes({ zhSection: zh, enSource: en });
   assert.equal(built.ok, true);
   assert.equal(built.zhCount, 2);
@@ -399,7 +522,10 @@ test('missingReleaseAssets 找出未上传到 Release 的产物名', () => {
   const names = expected.map((p) => p.split('/').pop());
   assert.deepEqual(missingReleaseAssets(expected, names), []);
   assert.deepEqual(
-    missingReleaseAssets(expected, names.filter((n) => n !== 'latest.json')),
+    missingReleaseAssets(
+      expected,
+      names.filter((n) => n !== 'latest.json'),
+    ),
     ['latest.json'],
   );
 });
@@ -433,6 +559,49 @@ test('missingDualPlatformAssets 核对 macOS 6 项与 Windows 3 项独占产物'
   assert.ok(missing.includes(`note-${V}-windows-x64-setup.exe`));
 });
 
+test('androidVersionCode / androidAssetNames 与三平台资产清单（11 项）', () => {
+  assert.equal(androidVersionCode('0.2.3'), 2003);
+  assert.equal(androidVersionCode('1.2.3'), 1002003);
+  assert.throws(() => androidVersionCode('0.2.1000'), /minor \/ patch < 1000/);
+  assert.deepEqual(androidAssetNames('0.2.3'), { apk: 'Note_0.2.3_arm64-v8a.apk', sha256: 'SHA256SUMS.txt' });
+
+  const list = releaseAssetList('0.2.3');
+  assert.equal(list.length, 11);
+  assert.ok(list.includes('Note_0.2.3_arm64-v8a.apk'));
+  assert.ok(list.includes('SHA256SUMS.txt'));
+  assert.ok(list.includes('latest.json'));
+
+  const V = '0.2.3';
+  const full = [
+    `note-${V}-macos-arm64.dmg`,
+    `note-${V}-macos-arm64.dmg.sha256`,
+    `note-${V}-macos-arm64.app.tar.gz`,
+    `note-${V}-macos-arm64.app.tar.gz.sha256`,
+    `note-${V}-macos-arm64.app.tar.gz.sig`,
+    'latest.json',
+    `note-${V}-windows-x64-setup.exe`,
+    `note-${V}-windows-x64-setup.exe.sig`,
+    `note-${V}-windows-x64-setup.exe.sha256`,
+    `Note_${V}_arm64-v8a.apk`,
+    'SHA256SUMS.txt',
+  ];
+  assert.deepEqual(missingAllPlatformAssets(V, full, 'arm64'), []);
+  // 只剩双平台资产时：三平台核对应报缺 Android 2 项，双平台核对仍通过
+  assert.deepEqual(missingDualPlatformAssets(V, full.slice(0, 9), 'arm64'), []);
+  assert.deepEqual(missingAllPlatformAssets(V, full.slice(0, 9), 'arm64'), [
+    `Note_${V}_arm64-v8a.apk`,
+    'SHA256SUMS.txt',
+  ]);
+  assert.deepEqual(
+    missingAllPlatformAssets(
+      V,
+      full.filter((n) => n !== `Note_${V}_arm64-v8a.apk`),
+      'arm64',
+    ),
+    [`Note_${V}_arm64-v8a.apk`],
+  );
+});
+
 test('releaseManifestIssues 校验 latest.json 的版本、双平台条目与规范更新包名', () => {
   assert.deepEqual(RELEASE_PLATFORM_KEYS, ['darwin-aarch64', 'windows-x86_64']);
   const ok = {
@@ -458,7 +627,8 @@ test('releaseManifestIssues 校验 latest.json 的版本、双平台条目与规
   staleUrl.platforms['windows-x86_64'].url = staleUrl.platforms['windows-x86_64'].url.replace('v0.2.2', 'v0.2.1');
   assert.ok(releaseManifestIssues(staleUrl, '0.2.2').some((i) => i.includes('不是 v0.2.2')));
   const legacyName = structuredClone(ok);
-  legacyName.platforms['darwin-aarch64'].url = 'https://github.com/iamnowhere001/note/releases/download/v0.2.2/Note.app.tar.gz';
+  legacyName.platforms['darwin-aarch64'].url =
+    'https://github.com/iamnowhere001/note/releases/download/v0.2.2/Note.app.tar.gz';
   assert.ok(releaseManifestIssues(legacyName, '0.2.2').some((i) => i.includes('note-0.2.2-macos-arm64.app.tar.gz')));
   assert.deepEqual(releaseManifestIssues(null, '0.2.2'), ['latest.json 不是合法对象']);
 });
@@ -472,7 +642,11 @@ test('evaluateHeadCiResult 区分未知、进行中、成功与失败', () => {
   assert.equal(r.known, true);
   assert.match(r.reason, /仍在运行/);
   assert.equal(evaluateHeadCiResult({ status: 'completed', conclusion: 'success' }).ok, true);
-  const failed = evaluateHeadCiResult({ status: 'completed', conclusion: 'failure', url: 'https://example.test/run/2' });
+  const failed = evaluateHeadCiResult({
+    status: 'completed',
+    conclusion: 'failure',
+    url: 'https://example.test/run/2',
+  });
   assert.equal(failed.ok, false);
   assert.equal(failed.known, true);
   assert.match(failed.reason, /failure/);
@@ -587,7 +761,12 @@ test('stageMacosAssets 按规范名暂存 dmg / 更新包 / 签名与 .sha256，
       readFileSync(join(stageDir, 'note-0.2.0-macos-arm64.app.tar.gz.sha256'), 'utf8'),
       `${sha('fake-updater')}  note-0.2.0-macos-arm64.app.tar.gz\n`,
     );
-    assert.deepEqual(releaseAssetPaths('0.2.0', 'arm64').map((p) => p.split('/').pop()).sort(), readdirSync(stageDir).sort());
+    assert.deepEqual(
+      releaseAssetPaths('0.2.0', 'arm64')
+        .map((p) => p.split('/').pop())
+        .sort(),
+      readdirSync(stageDir).sort(),
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -600,7 +779,10 @@ test('resolveReleaseNotes：缺英文文件或条数不一致时给出问题，�
   const { resolveReleaseNotes } = await import('./release-notes.mjs');
   const dir = mkdtempSync(join(tmpdir(), 'note-notes-test-'));
   try {
-    writeFileSync(join(dir, 'CHANGELOG.md'), '# CHANGELOG\n\n## [0.3.0] - 2026-12-28\n\n### Added\n\n- **主题一**：说明一。\n- **主题二**：说明二。\n');
+    writeFileSync(
+      join(dir, 'CHANGELOG.md'),
+      '# CHANGELOG\n\n## [0.3.0] - 2026-12-28\n\n### Added\n\n- **主题一**：说明一。\n- **主题二**：说明二。\n',
+    );
     const missing = resolveReleaseNotes({ root: dir, version: '0.3.0' });
     assert.equal(missing.ok, false);
     assert.match(missing.issues.join('|'), /release-notes\/v0\.3\.0\.en\.md/);
@@ -609,12 +791,54 @@ test('resolveReleaseNotes：缺英文文件或条数不一致时给出问题，�
     const mismatch = resolveReleaseNotes({ root: dir, version: '0.3.0' });
     assert.equal(mismatch.ok, false);
     assert.match(mismatch.issues.join('|'), /不一致/);
-    writeFileSync(join(dir, 'release-notes/v0.3.0.en.md'), '- **Topic one** First note.\n- **Topic two** Second note.\n');
+    writeFileSync(
+      join(dir, 'release-notes/v0.3.0.en.md'),
+      '- **Topic one** First note.\n- **Topic two** Second note.\n',
+    );
     const ok = resolveReleaseNotes({ root: dir, version: '0.3.0' });
     assert.equal(ok.ok, true);
     assert.equal(ok.zhCount, 2);
-    assert.match(ok.content, /^## 中文\n\n- \*\*主题一\*\* 说明一。\n- \*\*主题二\*\* 说明二。\n\n## English\n\n- \*\*Topic one\*\* First note\./);
+    assert.match(
+      ok.content,
+      /^## 中文\n\n- \*\*主题一\*\* 说明一。\n- \*\*主题二\*\* 说明二。\n\n## English\n\n- \*\*Topic one\*\* First note\./,
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('computeBumpPlan 同步八处版本号（含 Android 三文件与 note-mobile Cargo.lock）并归档 CHANGELOG', () => {
+  const root = mkdtempSync(join(tmpdir(), 'note-bump-plan-'));
+  const write = (rel, content) => {
+    mkdirSync(dirname(join(root, rel)), { recursive: true });
+    writeFileSync(join(root, rel), content);
+  };
+  try {
+    const json = (name, extra = {}) => JSON.stringify({ name, version: '0.2.3', ...extra }, null, 2) + '\n';
+    write('package.json', json('note'));
+    write('apps/desktop/package.json', json('@note/desktop'));
+    write('apps/desktop/src-tauri/tauri.conf.json', json('note', { identifier: 'com.note.desktop' }));
+    write('apps/desktop/src-tauri/Cargo.toml', '[package]\nname = "note-desktop"\nversion = "0.2.3"\n');
+    write('apps/mobile/package.json', json('@note/mobile'));
+    write('apps/mobile/src-tauri/tauri.conf.json', json('note', { identifier: 'com.note.mobile' }));
+    write('apps/mobile/src-tauri/Cargo.toml', '[package]\nname = "note-mobile"\nversion = "0.2.3"\n');
+    write('apps/worker/src/types.ts', "export const APP_VERSION = '0.2.3';\n");
+    write('apps/desktop/src-tauri/Cargo.lock', '[[package]]\nname = "note-desktop"\nversion = "0.2.3"\n');
+    write('apps/mobile/src-tauri/Cargo.lock', '[[package]]\nname = "note-mobile"\nversion = "0.2.3"\n');
+    write('CHANGELOG.md', '# Changelog\n\n## [Unreleased]\n\n- 新功能\n');
+    write('README.md', '# note\n\n## 快速开始\n\n正文\n');
+    const plan = computeBumpPlan({ root, version: '0.3.0', today: '2027-01-01' });
+    assert.equal(JSON.parse(plan.files['apps/mobile/package.json']).version, '0.3.0');
+    assert.equal(JSON.parse(plan.files['apps/mobile/src-tauri/tauri.conf.json']).version, '0.3.0');
+    assert.match(plan.files['apps/mobile/src-tauri/Cargo.toml'], /^version = "0\.3\.0"$/m);
+    assert.match(plan.files['apps/mobile/src-tauri/Cargo.lock'], /name = "note-mobile"\nversion = "0\.3\.0"/);
+    assert.match(plan.files['apps/desktop/src-tauri/Cargo.lock'], /name = "note-desktop"\nversion = "0\.3\.0"/);
+    assert.match(plan.files['CHANGELOG.md'], /## \[0\.3\.0\] - 2027-01-01/);
+    assert.match(plan.files['README.md'], /note-0\.3\.0-macos-arm64\.dmg/);
+    assert.match(plan.files['README.md'], /Note_0\.3\.0_arm64-v8a\.apk/);
+    assert.equal(plan.entries, 1);
+    assert.equal(plan.files['README_EN.md'], undefined);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

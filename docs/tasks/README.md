@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M185-06](archive/M185-06-android-release.md) | Android 发布闭环（C4）：签名发布 CI、草稿 Release 追加、versionCode 校验、并入 `pnpm release` 与小米安装指引 | 已完成 |
 | [M185-05](archive/M185-05-android-system-integration.md) | Android 系统集成（C3）：分享 intent、静态快捷方式、每日回顾通知、外链与 GitHub 更新检查 | 已完成 |
 | [M186-01](archive/M186-01-android-performance.md) | Android 极致性能优化：冷启动降载、卡片离屏跳过布局与懒测溢出、insets 按帧合并、首帧底色/字体预写 | 已完成 |
 | [M185-03](archive/M185-03-android-runtime-sync.md) | Android 运行时能力层 + 同步接入（C1）：平台能力表、桌面 hook 门控、MediaStore 导出、设备名与文案 | 已完成 |

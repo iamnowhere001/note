@@ -17,6 +17,7 @@ const WIN_ASSETS = [
   `note-${VERSION}-windows-x64-setup.exe.sig`,
   `note-${VERSION}-windows-x64-setup.exe.sha256`,
 ];
+const ANDROID_ASSETS = [`Note_${VERSION}_arm64-v8a.apk`, 'SHA256SUMS.txt'];
 const MANIFEST = {
   version: VERSION,
   platforms: {
@@ -40,7 +41,7 @@ function makeRelease(names, over = {}) {
   };
 }
 
-function harness(gh, { timeoutMin = 20 } = {}) {
+function harness(gh, { timeoutMin = 20, androidTimeoutMin = 30 } = {}) {
   const logs = [];
   const sleeps = [];
   const fail = (msg) => {
@@ -57,6 +58,7 @@ function harness(gh, { timeoutMin = 20 } = {}) {
     log: (m) => logs.push(m),
     fail,
     timeoutMin,
+    androidTimeoutMin,
   });
   return { remote, logs, sleeps };
 }
@@ -83,7 +85,8 @@ test('waitWindows：无运行记录时 workflow_dispatch，轮询到成功并核
   let polls = 0;
   let dispatched = 0;
   const gh = (args) => {
-    if (args[0] === 'api' && args[1].includes('/releases/tags/')) return { status: 0, stdout: JSON.stringify(release), stderr: '' };
+    if (args[0] === 'api' && args[1].includes('/releases/tags/'))
+      return { status: 0, stdout: JSON.stringify(release), stderr: '' };
     if (args[0] === 'api' && args[1].includes('/actions/workflows/windows-desktop.yml/runs')) {
       return { status: 0, stdout: JSON.stringify({ workflow_runs: runs }), stderr: '' };
     }
@@ -91,14 +94,27 @@ test('waitWindows：无运行记录时 workflow_dispatch，轮询到成功并核
       dispatched += 1;
       assert.ok(args.includes(`tag=${TAG}`));
       assert.ok(args.includes('upload_to_release=true'));
-      runs = [{ id: 7, run_number: 7, status: 'queued', conclusion: '', created_at: '2026-12-27T00:05:01Z', html_url: 'https://x/run/7' }];
+      runs = [
+        {
+          id: 7,
+          run_number: 7,
+          status: 'queued',
+          conclusion: '',
+          created_at: '2026-12-27T00:05:01Z',
+          html_url: 'https://x/run/7',
+        },
+      ];
       return { status: 0, stdout: '', stderr: '' };
     }
     if (args[0] === 'api' && args[1] === 'repos/o/r/actions/runs/7') {
       polls += 1;
       if (polls === 1) return { status: 0, stdout: JSON.stringify({ ...runs[0], status: 'in_progress' }), stderr: '' };
       release = makeRelease([...MAC_ASSETS, ...WIN_ASSETS]);
-      return { status: 0, stdout: JSON.stringify({ ...runs[0], status: 'completed', conclusion: 'success' }), stderr: '' };
+      return {
+        status: 0,
+        stdout: JSON.stringify({ ...runs[0], status: 'completed', conclusion: 'success' }),
+        stderr: '',
+      };
     }
     throw new Error(`unexpected gh args: ${args.join(' ')}`);
   };
@@ -124,7 +140,14 @@ test('waitWindows：连续两次超时直接报错并提示 --from windows，不
         status: 0,
         stdout: JSON.stringify({
           workflow_runs: [
-            { id: 9, run_number: 9, status: 'in_progress', conclusion: '', created_at: '2026-12-27T00:01:00Z', html_url: 'https://x/run/9' },
+            {
+              id: 9,
+              run_number: 9,
+              status: 'in_progress',
+              conclusion: '',
+              created_at: '2026-12-27T00:01:00Z',
+              html_url: 'https://x/run/9',
+            },
           ],
         }),
         stderr: '',
@@ -146,12 +169,14 @@ test('promote：缺 Windows 产物拒绝转正；齐全且清单通过后转正�
   }));
   assert.throws(() => incomplete.remote.promote(), /还不能转正，缺少产物/);
 
-  let release = makeRelease([...MAC_ASSETS, ...WIN_ASSETS]);
+  let release = makeRelease([...MAC_ASSETS, ...WIN_ASSETS, ...ANDROID_ASSETS]);
   const calls = [];
   const gh = (args) => {
     calls.push(args);
-    if (args[0] === 'api' && args[1].includes('/releases/tags/')) return { status: 0, stdout: JSON.stringify(release), stderr: '' };
-    if (args[0] === 'api' && args[1].includes('/releases/assets/')) return { status: 0, stdout: JSON.stringify(MANIFEST), stderr: '' };
+    if (args[0] === 'api' && args[1].includes('/releases/tags/'))
+      return { status: 0, stdout: JSON.stringify(release), stderr: '' };
+    if (args[0] === 'api' && args[1].includes('/releases/assets/'))
+      return { status: 0, stdout: JSON.stringify(MANIFEST), stderr: '' };
     if (args[0] === 'release' && args[1] === 'edit') {
       assert.ok(args.includes('--draft=false'));
       assert.ok(args.includes('--latest'));
@@ -170,13 +195,33 @@ test('promote：缺 Windows 产物拒绝转正；齐全且清单通过后转正�
   assert.ok(logs.some((l) => l.includes('latest.json 含 darwin-aarch64 与 windows-x86_64')));
 });
 
+test('promote：缺 Android 产物拒绝转正并提示 --from android', () => {
+  const incomplete = harness(() => ({
+    status: 0,
+    stdout: JSON.stringify(makeRelease([...MAC_ASSETS, ...WIN_ASSETS])),
+    stderr: '',
+  }));
+  assert.throws(
+    () => incomplete.remote.promote(),
+    /缺少产物：Note_0\.2\.2_arm64-v8a\.apk、SHA256SUMS\.txt.*--from android/s,
+  );
+});
+
 test('promote：latest.json 双平台核验失败时拒绝转正，不调用 release edit', () => {
-  const release = makeRelease([...MAC_ASSETS, ...WIN_ASSETS]);
+  const release = makeRelease([...MAC_ASSETS, ...WIN_ASSETS, ...ANDROID_ASSETS]);
   let edited = false;
   const gh = (args) => {
-    if (args[0] === 'api' && args[1].includes('/releases/tags/')) return { status: 0, stdout: JSON.stringify(release), stderr: '' };
+    if (args[0] === 'api' && args[1].includes('/releases/tags/'))
+      return { status: 0, stdout: JSON.stringify(release), stderr: '' };
     if (args[0] === 'api' && args[1].includes('/releases/assets/')) {
-      return { status: 0, stdout: JSON.stringify({ version: VERSION, platforms: { 'darwin-aarch64': MANIFEST.platforms['darwin-aarch64'] } }), stderr: '' };
+      return {
+        status: 0,
+        stdout: JSON.stringify({
+          version: VERSION,
+          platforms: { 'darwin-aarch64': MANIFEST.platforms['darwin-aarch64'] },
+        }),
+        stderr: '',
+      };
     }
     if (args[0] === 'release' && args[1] === 'edit') edited = true;
     return { status: 0, stdout: '{}', stderr: '' };
@@ -185,6 +230,93 @@ test('promote：latest.json 双平台核验失败时拒绝转正，不调用 rel
   assert.throws(() => remote.promote(), /latest\.json 双平台核验失败/);
   assert.equal(edited, false);
 });
+test('waitAndroid：触发 android.yml（release 签名 + 上传），完成后核对三平台 11 个产物', () => {
+  let release = makeRelease([...MAC_ASSETS, ...WIN_ASSETS]);
+  let runs = [];
+  let polls = 0;
+  let dispatched = 0;
+  const gh = (args) => {
+    if (args[0] === 'api' && args[1].includes('/releases/tags/'))
+      return { status: 0, stdout: JSON.stringify(release), stderr: '' };
+    if (args[0] === 'api' && args[1].includes('/actions/workflows/android.yml/runs')) {
+      return { status: 0, stdout: JSON.stringify({ workflow_runs: runs }), stderr: '' };
+    }
+    if (args[0] === 'workflow' && args[1] === 'run') {
+      dispatched += 1;
+      assert.equal(args[2], 'android.yml');
+      assert.ok(args.includes(`tag=${TAG}`));
+      assert.ok(args.includes('build_type=release'));
+      assert.ok(args.includes('upload_to_release=true'));
+      runs = [
+        {
+          id: 8,
+          run_number: 8,
+          status: 'queued',
+          conclusion: '',
+          created_at: '2026-12-27T00:05:01Z',
+          html_url: 'https://x/run/8',
+        },
+      ];
+      return { status: 0, stdout: '', stderr: '' };
+    }
+    if (args[0] === 'api' && args[1] === 'repos/o/r/actions/runs/8') {
+      polls += 1;
+      if (polls === 1) return { status: 0, stdout: JSON.stringify({ ...runs[0], status: 'in_progress' }), stderr: '' };
+      release = makeRelease([...MAC_ASSETS, ...WIN_ASSETS, ...ANDROID_ASSETS]);
+      return {
+        status: 0,
+        stdout: JSON.stringify({ ...runs[0], status: 'completed', conclusion: 'success' }),
+        stderr: '',
+      };
+    }
+    throw new Error(`unexpected gh args: ${args.join(' ')}`);
+  };
+  const { remote, logs } = harness(gh);
+  remote.waitAndroid();
+  assert.equal(dispatched, 1);
+  assert.equal(polls, 2);
+  assert.ok(logs.some((l) => l.includes('已触发 Android 构建 #8')));
+  assert.ok(logs.some((l) => l.includes('Android 产物已上传') && l.includes('11 个产物')));
+});
+
+test('waitAndroid：已含 Android 产物时跳过触发；超时提示 --from android', () => {
+  const complete = harness(() => ({
+    status: 0,
+    stdout: JSON.stringify(makeRelease([...MAC_ASSETS, ...WIN_ASSETS, ...ANDROID_ASSETS])),
+    stderr: '',
+  }));
+  complete.remote.waitAndroid();
+  assert.ok(complete.logs.some((l) => l.includes('跳过 Android 构建')));
+
+  const timeout = harness(
+    (args) => {
+      if (args[0] === 'api' && args[1].includes('/releases/tags/'))
+        return { status: 0, stdout: JSON.stringify(makeRelease([...MAC_ASSETS, ...WIN_ASSETS])), stderr: '' };
+      if (args[0] === 'api' && args[1].includes('/actions/workflows/android.yml/runs')) {
+        return {
+          status: 0,
+          stdout: JSON.stringify({
+            workflow_runs: [
+              {
+                id: 10,
+                run_number: 10,
+                status: 'in_progress',
+                conclusion: '',
+                created_at: '2026-12-27T00:01:00Z',
+                html_url: 'https://x/run/10',
+              },
+            ],
+          }),
+          stderr: '',
+        };
+      }
+      throw new Error(`unexpected gh args: ${args.join(' ')}`);
+    },
+    { androidTimeoutMin: 0 },
+  );
+  assert.throws(() => timeout.remote.waitAndroid(), /等待 Android 构建超时.*pnpm release --from android/s);
+});
+
 test('verifyDraft：草稿不在 tags 接口（404）时回退发布列表按 tag 核对', () => {
   const gh = (args) => {
     if (args[0] === 'api' && args[1].includes('/releases/tags/')) {
