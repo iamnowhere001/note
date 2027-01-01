@@ -1,19 +1,19 @@
 {
-  "version": "0.2.3",
-  "date": "2026-12-28",
+  "version": "0.2.4",
+  "date": "2027-01-01",
   "highlights": [
-    "发版流程可靠性修复",
-    "note. 官网产品体验优化",
-    "功能视角体验打磨"
+    "Android 端设置页顶部不再与状态栏重叠",
+    "Android 移动端体验精修",
+    "Android 发布闭环"
   ],
   "downloads": {
-    "macos": "https://github.com/iamnowhere001/note/releases/download/v0.2.3/note-0.2.3-macos-arm64.dmg",
-    "windows": "https://github.com/iamnowhere001/note/releases/download/v0.2.3/note-0.2.3-windows-x64-setup.exe"
+    "macos": "https://github.com/iamnowhere001/note/releases/download/v0.2.4/note-0.2.4-macos-arm64.dmg",
+    "windows": "https://github.com/iamnowhere001/note/releases/download/v0.2.4/note-0.2.4-windows-x64-setup.exe"
   },
   "checksums": {
-    "macos": "https://github.com/iamnowhere001/note/releases/download/v0.2.3/note-0.2.3-macos-arm64.dmg.sha256",
-    "windows": "https://github.com/iamnowhere001/note/releases/download/v0.2.3/note-0.2.3-windows-x64-setup.exe.sha256"
+    "macos": "https://github.com/iamnowhere001/note/releases/download/v0.2.4/note-0.2.4-macos-arm64.dmg.sha256",
+    "windows": "https://github.com/iamnowhere001/note/releases/download/v0.2.4/note-0.2.4-windows-x64-setup.exe.sha256"
   },
-  "releaseUrl": "https://github.com/iamnowhere001/note/releases/tag/v0.2.3",
+  "releaseUrl": "https://github.com/iamnowhere001/note/releases/tag/v0.2.4",
   "deployUrl": "https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note"
 }
