@@ -82,14 +82,15 @@ async function installAndroidMock(page: Page, options: AndroidMockOptions = {}):
   }, options);
 }
 
-async function waitAndroidReady(page: Page): Promise<string[]> {
+async function waitAndroidReady(page: Page, { dock = true }: { dock?: boolean } = {}): Promise<string[]> {
   const errors = trackErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.waitForFunction(() => document.documentElement.dataset.noteStore !== undefined, undefined, {
     timeout: 20_000,
   });
-  await page.locator('.mobile-dock').waitFor({ state: 'visible', timeout: 20_000 });
+  // 输入坞只在首页 / 标签页渲染；直达 #/review 等子页时不能等它出现
+  if (dock) await page.locator('.mobile-dock').waitFor({ state: 'visible', timeout: 20_000 });
   return errors;
 }
 
@@ -125,7 +126,7 @@ test.describe('Android 系统集成（C3）', () => {
 
   test('快捷方式「每日回顾」直达 #/review', async ({ page }) => {
     await installAndroidMock(page, { route: 'review' });
-    const errors = await waitAndroidReady(page);
+    const errors = await waitAndroidReady(page, { dock: false });
     await expect(page).toHaveURL(/#\/review$/);
     await expect(page.getByRole('heading', { name: '今天的回顾' })).toBeVisible({ timeout: 10_000 });
     expect(errors).toEqual([]);
