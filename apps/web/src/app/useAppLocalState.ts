@@ -6,6 +6,9 @@ import { useFreshNote } from '../hooks/useFreshNote.ts';
 import { useDesktopLinks } from '../hooks/useDesktopLinks.ts';
 import { useDesktopUpdateStartup } from '../hooks/useDesktopUpdate.ts';
 import { useReviewReminder } from '../hooks/useReviewReminder.ts';
+import { useNativeIntents } from '../hooks/useNativeIntents.ts';
+import { useAndroidReviewSchedule } from '../hooks/useAndroidReviewSchedule.ts';
+import { useAndroidUpdateStartup } from '../hooks/useAndroidUpdate.ts';
 import { subscribeHistoryDialog } from '../domain/notes/historyOpen.ts';
 import { startReviewTraySync } from './reviewStatusBridge.ts';
 import type { SettingsPlatform } from '../design/platformCopy.ts';
@@ -123,6 +126,10 @@ export function useAppLocalState({ store, bootPhase, shareText }: Options) {
   useBackHandler('route', BACK_PRIORITY.route, base.view !== 'all', () => navigate('#/'));
   useDesktopLinks(navigate);
   useDesktopUpdateStartup();
+  // Android 原生入口（分享 / 快捷方式 / 通知点按）、回顾提醒闹钟同步与 GitHub 更新检查（M185-05；均有 androidShell 门控）
+  useNativeIntents({ navigate, setPrefill: setSharePrefill });
+  useAndroidReviewSchedule();
+  useAndroidUpdateStartup();
   const macDesktop = isMacDesktop();
 
   useReviewReminder({ navigate, showToast });

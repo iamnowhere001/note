@@ -104,16 +104,138 @@ fn app_info(app: tauri::AppHandle) -> AppInfo {
     AppInfo { version: app.package_info().version.to_string(), platform: "android" }
 }
 
-/// 前端启动后取走待处理分享文本（取一次即清空）；C3 由 Kotlin `ACTION_SEND` 写入。
+/// 前端启动 / 回到前台后取走待处理分享文本（取一次即清空）：Android 走 Kotlin 暂存，其余平台走内存 ShareState。
 #[tauri::command]
-fn take_share_intent(share: tauri::State<'_, ShareState>) -> Result<Option<String>, String> {
-    mobile::take_share_text(&share)
+async fn take_share_intent(
+    app: tauri::AppHandle,
+    share: tauri::State<'_, ShareState>,
+) -> Result<Option<String>, String> {
+    #[cfg(target_os = "android")]
+    {
+        let _ = &share;
+        let storage = app.state::<StoragePlugin<tauri::Wry>>().inner().clone();
+        tauri::async_runtime::spawn_blocking(move || mobile::take_share_via_plugin(&storage))
+            .await
+            .map_err(|e| e.to_string())?
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Ok(mobile::truncate_share_text(mobile::take_share_text(&share)?))
+    }
 }
 
-/// 写入待处理分享文本（C3 由 Kotlin / 原生桥在收到 `ACTION_SEND` 时调用）。
+/// 取走原生启动路由（快捷方式 / 通知点按）：compose / review / random；取一次即清空。
+#[tauri::command]
+async fn take_launch_route(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    #[cfg(target_os = "android")]
+    {
+        let storage = app.state::<StoragePlugin<tauri::Wry>>().inner().clone();
+        tauri::async_runtime::spawn_blocking(move || mobile::take_route_via_plugin(&storage))
+            .await
+            .map_err(|e| e.to_string())?
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Ok(None)
+    }
+}
+
+/// 写一条暂存（C3 由 Kotlin / 原生桥在收到 `ACTION_SEND` 时调用；Android 真机走 Kotlin 暂存，这里保留命令面）。
 #[tauri::command]
 fn set_share_intent(share: tauri::State<'_, ShareState>, text: Option<String>) -> Result<(), String> {
     mobile::store_share_text(&share, text)
+}
+
+/// 打开外链：只放行 https://，Android 经 Kotlin Intent 拉起系统浏览器；其他平台安静返回。
+#[tauri::command]
+async fn open_url(app: tauri::AppHandle, url: String) -> Result<(), String> {
+    if !mobile::is_allowed_external_url(&url) {
+        return Err("只允许打开 https 链接".to_string());
+    }
+    #[cfg(target_os = "android")]
+    {
+        let storage = app.state::<StoragePlugin<tauri::Wry>>().inner().clone();
+        tauri::async_runtime::spawn_blocking(move || mobile::open_url_via_plugin(&storage, &url))
+            .await
+            .map_err(|e| e.to_string())?
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Ok(())
+    }
+}
+
+/// 通知权限状态（Android 13+ 运行时权限：granted / denied / default；非 Android 为 unsupported）。
+#[tauri::command]
+async fn notification_permission_state(app: tauri::AppHandle) -> Result<String, String> {
+    #[cfg(target_os = "android")]
+    {
+        let storage = app.state::<StoragePlugin<tauri::Wry>>().inner().clone();
+        tauri::async_runtime::spawn_blocking(move || mobile::notification_permission_via_plugin(&storage, false))
+            .await
+            .map_err(|e| e.to_string())?
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Ok("unsupported".to_string())
+    }
+}
+
+/// 请求通知权限（Android 13+ 弹系统授权框；返回请求前状态，页面回到前台后再查一次）。
+#[tauri::command]
+async fn request_notification_permission(app: tauri::AppHandle) -> Result<String, String> {
+    #[cfg(target_os = "android")]
+    {
+        let storage = app.state::<StoragePlugin<tauri::Wry>>().inner().clone();
+        tauri::async_runtime::spawn_blocking(move || mobile::notification_permission_via_plugin(&storage, true))
+            .await
+            .map_err(|e| e.to_string())?
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Ok("unsupported".to_string())
+    }
+}
+
+/// 每日回顾本地通知：把开关 / 时刻 / 标题正文 / 渠道名交给原生排闹钟（关闭时撤销并清掉通知）。
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+async fn schedule_review_reminder(
+    app: tauri::AppHandle,
+    enabled: bool,
+    hour: i64,
+    minute: i64,
+    title: String,
+    body: String,
+    channel_name: String,
+) -> Result<(), String> {
+    let (hour, minute) = mobile::validate_reminder_time(hour, minute)?;
+    #[cfg(target_os = "android")]
+    {
+        let _ = &app;
+        let storage = app.state::<StoragePlugin<tauri::Wry>>().inner().clone();
+        let payload = serde_json::json!({
+            "enabled": enabled,
+            "hour": hour,
+            "minute": minute,
+            "title": title,
+            "body": body,
+            "channelName": channel_name,
+        });
+        tauri::async_runtime::spawn_blocking(move || mobile::schedule_reminder_via_plugin(&storage, payload))
+            .await
+            .map_err(|e| e.to_string())?
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, enabled, hour, minute, title, body, channel_name);
+        Ok(())
+    }
 }
 
 /// 系统栏亮暗切换（M185-04）：Android 经 Kotlin 插件调 `WindowInsetsControllerCompat`；其他平台安静返回。
@@ -181,7 +303,12 @@ pub fn run() {
             save_backup,
             app_info,
             take_share_intent,
+            take_launch_route,
             set_share_intent,
+            open_url,
+            notification_permission_state,
+            request_notification_permission,
+            schedule_review_reminder,
             set_system_bars,
             haptic,
         ])

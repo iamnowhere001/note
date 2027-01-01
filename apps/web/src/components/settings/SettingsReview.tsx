@@ -17,6 +17,7 @@ import type { TagCount } from '../../domain/notes/view.ts';
 import { Segmented, SelectField, SettingsGroup, SettingsRow, Switch } from './SettingsPrimitives.tsx';
 import { isTauri } from '../../app/tauri.ts';
 import { isAndroidShell } from '../../app/runtime.ts';
+import { getAndroidNotificationPermission, requestAndroidNotificationPermission } from '../../app/androidReview.ts';
 import { haptic } from '../../app/haptics.ts';
 import {
   readHapticsEnabled,
@@ -34,17 +35,46 @@ function notificationPermission(): string {
 export function SettingsReview({ tags }: { tags: TagCount[] }) {
   const [prefs, setPrefs] = useState<ReviewPrefs>(() => readReviewPrefs());
   const [deskOn, setDeskOn] = useState(() => readDeskEnabled());
-  const [permission, setPermission] = useState<string>(notificationPermission);
   const androidShell = isAndroidShell();
+  const [permission, setPermission] = useState<string>(() => (androidShell ? 'default' : notificationPermission()));
   const [hapticsOn, setHapticsOn] = useState(() => readHapticsEnabled());
   const [recapOn, setRecapOn] = useState(() => readRecapChipsEnabled());
 
-  // 用户可能在浏览器地址栏改过通知权限：回到窗口时重新同步
+  // 通知权限状态：网页版读浏览器 Notification；Android 壳向原生查（系统弹窗关闭 / 授权回来时刷新）
   useEffect(() => {
+    if (androidShell) {
+      let alive = true;
+      const sync = () => {
+        void getAndroidNotificationPermission().then((state) => {
+          if (alive) setPermission(state);
+        });
+      };
+      sync();
+      const onVisible = () => {
+        if (document.visibilityState === 'visible') sync();
+      };
+      window.addEventListener('focus', sync);
+      document.addEventListener('visibilitychange', onVisible);
+      return () => {
+        alive = false;
+        window.removeEventListener('focus', sync);
+        document.removeEventListener('visibilitychange', onVisible);
+      };
+    }
     const sync = () => setPermission(notificationPermission());
     window.addEventListener('focus', sync);
     return () => window.removeEventListener('focus', sync);
-  }, []);
+  }, [androidShell]);
+
+  const askNotification = () => {
+    if (androidShell) {
+      void requestAndroidNotificationPermission().then(setPermission);
+      return;
+    }
+    void Notification.requestPermission().then(setPermission);
+  };
+  const notifyDesc = androidShell ? COPY.androidReviewNotifyDesc : COPY.reviewNotifyDesc;
+  const notifyDenied = androidShell ? COPY.androidReviewNotifyDenied : COPY.reviewNotifyDenied;
 
   const update = (next: ReviewPrefs) => {
     setPrefs(next);
@@ -68,7 +98,10 @@ export function SettingsReview({ tags }: { tags: TagCount[] }) {
             <Switch
               checked={remindOn}
               label={COPY.reviewReminderLabel}
-              onChange={(next) => update(setReviewReminder(prefs, next))}
+              onChange={(next) => {
+                update(setReviewReminder(prefs, next));
+                if (next && androidShell) void requestAndroidNotificationPermission().then(setPermission);
+              }}
             />
           </SettingsRow>
           {remindOn && (
@@ -86,24 +119,14 @@ export function SettingsReview({ tags }: { tags: TagCount[] }) {
             </SettingsRow>
           )}
           {remindOn && permission === 'default' && (
-            <SettingsRow title={COPY.reviewNotifyLabel} desc={COPY.reviewNotifyDesc}>
-              <button
-                type="button"
-                className="btn btn-line btn-sm"
-                onClick={() => {
-                  void Notification.requestPermission().then(setPermission);
-                }}
-              >
+            <SettingsRow title={COPY.reviewNotifyLabel} desc={notifyDesc}>
+              <button type="button" className="btn btn-line btn-sm" onClick={askNotification}>
                 {COPY.reviewPrefsNotify}
               </button>
             </SettingsRow>
           )}
-          {remindOn && permission === 'granted' && (
-            <SettingsRow title={COPY.reviewNotifyLabel} desc={COPY.reviewNotifyDesc} />
-          )}
-          {remindOn && permission === 'denied' && (
-            <SettingsRow title={COPY.reviewNotifyLabel} desc={COPY.reviewNotifyDenied} />
-          )}
+          {remindOn && permission === 'granted' && <SettingsRow title={COPY.reviewNotifyLabel} desc={notifyDesc} />}
+          {remindOn && permission === 'denied' && <SettingsRow title={COPY.reviewNotifyLabel} desc={notifyDenied} />}
         </SettingsGroup>
 
         <SettingsGroup label={COPY.reviewRhythmGroup} footnote={COPY.reviewRhythmHint}>

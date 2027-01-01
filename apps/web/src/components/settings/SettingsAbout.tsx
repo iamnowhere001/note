@@ -1,5 +1,12 @@
 /** 设置 · 关于：版本、检查更新（桌面端应用内更新 / 移动端刷新）与项目链接 */
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
+} from 'react';
 import { fetchLatestVersion } from '../../api/version.ts';
 import { NETWORK_COPY } from '../../design/networkCopy.ts';
 import { CLIENT_DOWNLOAD_URL, PLATFORM_COPY, isWebPlatform, type SettingsPlatform } from '../../design/platformCopy.ts';
@@ -32,6 +39,9 @@ import {
   restartDesktopUpdate,
   useDesktopUpdate,
 } from '../../hooks/useDesktopUpdate.ts';
+import { checkAndroidUpdate } from '../../hooks/useAndroidUpdate.ts';
+import { openExternalUrl } from '../../app/externalLink.ts';
+import { SettingsAndroidUpdate } from './SettingsAndroidUpdate.tsx';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 
 const REPO_URL = 'https://github.com/iamnowhere001/note';
@@ -266,6 +276,23 @@ export function SettingsAbout({ desktop, platform }: Props) {
     if (showDesktopUpdate && autoCheck) void checkDesktopUpdate();
   }, [showDesktopUpdate, autoCheck]);
 
+  // Android 壳：打开关于页时若自动检查开启且尚未查过则补查一次（启动检查由 useAndroidUpdateStartup 负责）
+  useEffect(() => {
+    if (android && autoCheck) void checkAndroidUpdate();
+  }, [android, autoCheck]);
+
+  // Android WebView 里 target=_blank 不会拉起系统浏览器：改走 open_url（仅 https）
+  const externalLink = (url: string) =>
+    android
+      ? {
+          href: url,
+          onClick: (event: ReactMouseEvent<HTMLAnchorElement>) => {
+            event.preventDefault();
+            openExternalUrl(url);
+          },
+        }
+      : { href: url, target: '_blank', rel: 'noreferrer' };
+
   const mobileStatus =
     state === 'checking'
       ? { title: COPY.aboutCheckChecking }
@@ -290,6 +317,8 @@ export function SettingsAbout({ desktop, platform }: Props) {
       </div>
 
       {showDesktopUpdate && <DesktopUpdateRow autoCheck={autoCheck} />}
+
+      {android && <SettingsAndroidUpdate autoCheck={autoCheck} />}
 
       {canCheckMobile && (
         <SettingsGroup>
@@ -323,12 +352,12 @@ export function SettingsAbout({ desktop, platform }: Props) {
 
       <SettingsGroup label={COPY.aboutLinksGroup}>
         <SettingsRow title={COPY.aboutSiteTitle} desc={COPY.aboutSiteDesc}>
-          <a className="btn btn-line btn-sm" href={SITE_URL} target="_blank" rel="noreferrer">
+          <a className="btn btn-line btn-sm" {...externalLink(SITE_URL)}>
             {COPY.aboutOpen}
           </a>
         </SettingsRow>
         <SettingsRow title={COPY.aboutHomepageTitle} desc={COPY.aboutHomepageDesc}>
-          <a className="btn btn-line btn-sm" href={REPO_URL} target="_blank" rel="noreferrer">
+          <a className="btn btn-line btn-sm" {...externalLink(REPO_URL)}>
             {COPY.aboutOpen}
           </a>
         </SettingsRow>

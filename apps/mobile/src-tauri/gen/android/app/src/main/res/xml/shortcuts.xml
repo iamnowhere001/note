@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 静态快捷方式（M185-05）：与 PWA manifest shortcuts 对齐——写一条 / 每日回顾 / 随机漫步；
+     note.route 由 MainActivity.captureIntent 读取并交给前端落地 -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:exported="true"
+        android:shortcutId="compose"
+        android:shortcutLongLabel="@string/shortcut_compose"
+        android:shortcutShortLabel="@string/shortcut_compose">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="com.note.mobile.MainActivity"
+            android:targetPackage="com.note.mobile">
+            <extra
+                android:name="note.route"
+                android:value="compose" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:exported="true"
+        android:shortcutId="review"
+        android:shortcutLongLabel="@string/shortcut_review"
+        android:shortcutShortLabel="@string/shortcut_review">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="com.note.mobile.MainActivity"
+            android:targetPackage="com.note.mobile">
+            <extra
+                android:name="note.route"
+                android:value="review" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:exported="true"
+        android:shortcutId="random"
+        android:shortcutLongLabel="@string/shortcut_random"
+        android:shortcutShortLabel="@string/shortcut_random">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="com.note.mobile.MainActivity"
+            android:targetPackage="com.note.mobile">
+            <extra
+                android:name="note.route"
+                android:value="random" />
+        </intent>
+    </shortcut>
+</shortcuts>

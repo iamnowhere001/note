@@ -171,10 +171,122 @@ pub fn store_share_text(share: &ShareState, text: Option<String>) -> Result<(), 
     Ok(())
 }
 
-/// 前端启动后取走待处理分享文本（取一次即清空）。
+/// 前端启动后取走待处理分享文本（取一次即清空）；Android 真机走 Kotlin 暂存，此函数供非 Android 平台与单测。
+#[cfg_attr(not(any(test, not(target_os = "android"))), allow(dead_code))]
 pub fn take_share_text(share: &ShareState) -> Result<Option<String>, String> {
     let mut guard = share.0.lock().map_err(|e| e.to_string())?;
     Ok(guard.take())
+}
+
+/// 分享文本上限：与前端 `parseShareText` / `MAX_SHARE_TEXT` 一致（1 万字）。
+pub const MAX_SHARE_CHARS: usize = 10000;
+
+/// 去首尾空白；空串视为没有分享内容。
+pub fn non_empty(raw: Option<String>) -> Option<String> {
+    raw.and_then(|text| {
+        let trimmed = text.trim();
+        if trimmed.is_empty() {
+            None
+        } else {
+            Some(trimmed.to_string())
+        }
+    })
+}
+
+/// 分享文本清洗：去空白并按字符截断到 1 万字（与前端同口径，防止超长分享内容撑爆输入面板）。
+pub fn truncate_share_text(raw: Option<String>) -> Option<String> {
+    non_empty(raw).map(|text| text.chars().take(MAX_SHARE_CHARS).collect())
+}
+
+/// 原生启动路由收敛：只认 compose / review / random（快捷方式与通知点按），其余忽略。
+#[cfg_attr(not(any(test, target_os = "android")), allow(dead_code))]
+pub fn normalize_launch_route(raw: &str) -> Option<&'static str> {
+    match raw.trim() {
+        "compose" => Some("compose"),
+        "review" => Some("review"),
+        "random" => Some("random"),
+        _ => None,
+    }
+}
+
+/// 外链白名单：只允许 https:// 且有主机名、无空白 / 控制字符（避免 javascript: / intent: 等 scheme 注入）。
+pub fn is_allowed_external_url(url: &str) -> bool {
+    let rest = match url.strip_prefix("https://") {
+        Some(rest) => rest,
+        None => return false,
+    };
+    !rest.is_empty() && !url.chars().any(|c| c.is_whitespace() || c.is_control())
+}
+
+/// 每日回顾提醒时刻校验：0..24 时 / 0..60 分。
+pub fn validate_reminder_time(hour: i64, minute: i64) -> Result<(u32, u32), String> {
+    if !(0..24).contains(&hour) || !(0..60).contains(&minute) {
+        return Err(format!("提醒时间不合法：{hour}:{minute}"));
+    }
+    Ok((hour as u32, minute as u32))
+}
+
+#[cfg(target_os = "android")]
+fn call_mobile_plugin<R: tauri::Runtime, T: serde::de::DeserializeOwned>(
+    storage: &StoragePlugin<R>,
+    command: &str,
+    payload: serde_json::Value,
+) -> Result<T, String> {
+    storage.0.run_mobile_plugin::<T>(command, payload).map_err(|e| e.to_string())
+}
+
+/// Android：取走 Kotlin `MainActivity` 暂存的分享文本（取一次即清空）。
+#[cfg(target_os = "android")]
+pub fn take_share_via_plugin<R: tauri::Runtime>(storage: &StoragePlugin<R>) -> Result<Option<String>, String> {
+    #[derive(serde::Deserialize)]
+    struct ShareText {
+        text: String,
+    }
+    let res: ShareText = call_mobile_plugin(storage, "takeShareIntent", serde_json::json!({}))?;
+    Ok(truncate_share_text(non_empty(Some(res.text))))
+}
+
+/// Android：取走 Kotlin 暂存的启动路由（快捷方式 / 通知点按），并收敛为合法值。
+#[cfg(target_os = "android")]
+pub fn take_route_via_plugin<R: tauri::Runtime>(storage: &StoragePlugin<R>) -> Result<Option<String>, String> {
+    #[derive(serde::Deserialize)]
+    struct Route {
+        route: String,
+    }
+    let res: Route = call_mobile_plugin(storage, "takeLaunchRoute", serde_json::json!({}))?;
+    Ok(normalize_launch_route(&res.route).map(|route| route.to_string()))
+}
+
+/// Android：拉起系统浏览器打开 https 外链（白名单在命令入口已校验）。
+#[cfg(target_os = "android")]
+pub fn open_url_via_plugin<R: tauri::Runtime>(storage: &StoragePlugin<R>, url: &str) -> Result<(), String> {
+    let _: serde_json::Value = call_mobile_plugin(storage, "openUrl", serde_json::json!({ "url": url }))?;
+    Ok(())
+}
+
+/// Android：查询或请求通知权限（Android 13+ 运行时权限；低版本恒为 granted）。
+#[cfg(target_os = "android")]
+pub fn notification_permission_via_plugin<R: tauri::Runtime>(
+    storage: &StoragePlugin<R>,
+    request: bool,
+) -> Result<String, String> {
+    #[derive(serde::Deserialize)]
+    struct PermState {
+        state: String,
+    }
+    let command = if request { "requestNotificationPermission" } else { "notificationPermission" };
+    let res: PermState = call_mobile_plugin(storage, command, serde_json::json!({}))?;
+    Ok(res.state)
+}
+
+/// Android：把每日回顾提醒的开关 / 时刻 / 文案交给 Kotlin 排闹钟与建通知渠道。
+#[cfg(target_os = "android")]
+pub fn schedule_reminder_via_plugin<R: tauri::Runtime>(
+    storage: &StoragePlugin<R>,
+    payload: serde_json::Value,
+) -> Result<(), String> {
+    let _: serde_json::Value = call_mobile_plugin(storage, "scheduleReviewReminder", payload)?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -259,5 +371,53 @@ mod tests {
         store_share_text(&share, Some("旧".to_string())).unwrap();
         store_share_text(&share, Some("新".to_string())).unwrap();
         assert_eq!(take_share_text(&share).unwrap().as_deref(), Some("新"));
+    }
+
+    // 分享文本清洗：去首尾空白，空白串视为无内容；超长按字符截断到 1 万字（中文安全）
+    #[test]
+    fn share_text_trims_and_truncates() {
+        assert_eq!(truncate_share_text(None), None);
+        assert_eq!(truncate_share_text(Some("   \n\t ".to_string())), None);
+        assert_eq!(truncate_share_text(Some("  看这条 https://example.com  ".to_string())).as_deref(), Some("看这条 https://example.com"));
+        let long = "字".repeat(MAX_SHARE_CHARS + 500);
+        let cut = truncate_share_text(Some(long)).unwrap();
+        assert_eq!(cut.chars().count(), MAX_SHARE_CHARS);
+        let ascii = "a".repeat(MAX_SHARE_CHARS + 1);
+        assert_eq!(truncate_share_text(Some(ascii)).unwrap().len(), MAX_SHARE_CHARS);
+    }
+
+    // 启动路由只认 compose / review / random，未知值忽略
+    #[test]
+    fn launch_route_only_accepts_known_entries() {
+        assert_eq!(normalize_launch_route("compose"), Some("compose"));
+        assert_eq!(normalize_launch_route(" review "), Some("review"));
+        assert_eq!(normalize_launch_route("random"), Some("random"));
+        assert_eq!(normalize_launch_route("settings"), None);
+        assert_eq!(normalize_launch_route(""), None);
+        assert_eq!(normalize_launch_route("javascript:alert(1)"), None);
+    }
+
+    // 外链白名单：只放行 https://，拒绝 http / javascript / 空白 / 控制字符 / 空主机
+    #[test]
+    fn external_url_only_allows_https() {
+        assert!(is_allowed_external_url("https://github.com/iamnowhere001/note/releases/latest"));
+        assert!(!is_allowed_external_url("http://github.com/iamnowhere001/note"));
+        assert!(!is_allowed_external_url("javascript:alert(1)"));
+        assert!(!is_allowed_external_url("intent://scan/#Intent;scheme=zxing;end"));
+        assert!(!is_allowed_external_url("https://"));
+        assert!(!is_allowed_external_url("https://example.com/a b"));
+        assert!(!is_allowed_external_url("https://example.com/\n"));
+        assert!(!is_allowed_external_url("https://example.com/\u{0007}"));
+    }
+
+    // 提醒时刻校验：0..23 时 / 0..59 分合法，越界报错
+    #[test]
+    fn reminder_time_is_validated() {
+        assert_eq!(validate_reminder_time(21, 0).unwrap(), (21, 0));
+        assert_eq!(validate_reminder_time(0, 59).unwrap(), (0, 59));
+        assert_eq!(validate_reminder_time(23, 30).unwrap(), (23, 30));
+        assert!(validate_reminder_time(24, 0).is_err());
+        assert!(validate_reminder_time(-1, 0).is_err());
+        assert!(validate_reminder_time(12, 60).is_err());
     }
 }

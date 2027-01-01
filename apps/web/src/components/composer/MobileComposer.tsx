@@ -8,6 +8,7 @@ import type { TagCandidate } from '../../domain/tags/tagCompletion.ts';
 import type { MentionTarget } from '../../domain/rich/mention.ts';
 import { mobileDraftPreview } from '../../domain/notes/mobileDraft.ts';
 import { haptic } from '../../app/haptics.ts';
+import { consumeComposeOpen, subscribeComposeOpen } from '../../app/composeOpenBus.ts';
 import { Composer } from '../notes/Composer.tsx';
 import { MobileComposerDock } from './MobileComposerDock.tsx';
 import { MobileComposeSheet } from './MobileComposeSheet.tsx';
@@ -60,6 +61,13 @@ export function MobileComposer({
     if (!prefill) return;
     setOpen(true);
   }, [prefill]);
+
+  // 原生「写一条」快捷方式（M185-05）：只由首页输入坞消费，挂载时补取挂起标记避免导航空档漏掉
+  useEffect(() => {
+    if (draftKey !== 'main') return;
+    if (consumeComposeOpen()) setOpen(true);
+    return subscribeComposeOpen(() => setOpen(true));
+  }, [draftKey]);
 
   const openSheet = useCallback(() => {
     setOpen(true);

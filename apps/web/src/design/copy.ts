@@ -18,6 +18,7 @@ import { SYNC_COPY, SYNC_SETTINGS_COPY, syncExpiredStatus } from './syncCopy.ts'
 import { BOOT_COPY } from './bootCopy.ts';
 import { TAG_DELETE_COPY } from './tagDeleteCopy.ts';
 import { REVIEW_COPY, WEEKLY_COPY } from './reviewCopy.ts';
+import { ANDROID_COPY } from './androidCopy.ts';
 export * from './syncCopy.ts';
 export * from './bootCopy.ts';
 export { fontSizeOption } from './settingsCopy.ts';
@@ -29,6 +30,7 @@ export * from './relatedCopy.ts';
 export * from './learnCopy.ts';
 export { categoryLabel } from './categoryCopy.ts';
 export * from './reviewCopy.ts';
+export * from './androidCopy.ts';
 export * from './searchCopy.ts';
 
 export const PLACEHOLDERS = ['此刻在想什么？', '一句也值得记下。', '写给三个月后的自己。'] as const;
@@ -452,6 +454,7 @@ export const COPY = {
   ...REVIEW_COPY,
   ...WEEKLY_COPY,
   ...TAG_DELETE_COPY,
+  ...ANDROID_COPY,
 } as const;
 
 export const WEEKDAY_SHORT = ['一', '二', '三', '四', '五', '六', '日'] as const;

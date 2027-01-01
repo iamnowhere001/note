@@ -1,9 +1,14 @@
 package com.note.mobile
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
@@ -16,6 +21,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.RequiresApi
+import androidx.core.app.ActivityCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -35,6 +41,8 @@ class MainActivity : TauriActivity() {
     private const val KEY_THEME = "theme"
     private val LIGHT_BG = 0xFFFAF8F3.toInt()
     private val DARK_BG = 0xFF141210.toInt()
+    const val EXTRA_ROUTE = "note.route"
+    const val MAX_SHARE_CHARS = 10000
   }
 
   // 当前安全区与输入法高度（CSS px）；由 insets 监听在 UI 线程写入、JS 桥线程读取（M185-02）
@@ -45,6 +53,9 @@ class MainActivity : TauriActivity() {
   @Volatile private var kbHeight: Float = 0f
   // 返回键桥：onBackPressed 调页面 window.__noteHandleBack() 逐级收起（M185-04）
   @Volatile private var webViewRef: WebView? = null
+  // 原生入口暂存（M185-05）：分享文本与启动路由（快捷方式 / 通知点按）各取一次即清空
+  @Volatile private var pendingShareText: String? = null
+  @Volatile private var pendingRoute: String? = null
   // insets 按帧合并与按变量去重（M186-01）：只记录 UI 线程最近一次实际写进页面的值
   private var pushedTop: Float = Float.NaN
   private var pushedRight: Float = Float.NaN
@@ -57,6 +68,53 @@ class MainActivity : TauriActivity() {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
     applyBootBackground(savedDarkMode())
+    captureIntent(intent)
+  }
+
+  // 应用在前台时来分享 / 点通知 / 点快捷方式：singleTask 走这里，暂存后通知页面立刻取走（M185-05）
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    captureIntent(intent)
+  }
+
+  // 原生入口统一入口：ACTION_SEND 文本（截断 1 万字）与 note.route（compose / review / random）
+  private fun captureIntent(intent: Intent?) {
+    if (intent == null) return
+    var captured = false
+    val route = intent.getStringExtra(EXTRA_ROUTE)
+    if (!route.isNullOrBlank()) {
+      pendingRoute = route.trim()
+      intent.removeExtra(EXTRA_ROUTE)
+      captured = true
+    }
+    if (intent.action == Intent.ACTION_SEND && intent.type?.startsWith("text/") == true) {
+      val raw = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim().orEmpty()
+      if (raw.isNotEmpty()) {
+        pendingShareText = if (raw.length > MAX_SHARE_CHARS) raw.substring(0, MAX_SHARE_CHARS) else raw
+        intent.action = null
+        captured = true
+      }
+    }
+    if (captured) notifyNativeResume()
+  }
+
+  // 页面已加载时立刻回调；冷启时 WebView 还没建好，前端启动后会主动 take（M185-05）
+  private fun notifyNativeResume() {
+    val view = webViewRef ?: return
+    view.post { view.evaluateJavascript("window.__noteNativeResume&&window.__noteNativeResume()", null) }
+  }
+
+  fun takePendingShareText(): String? {
+    val text = pendingShareText
+    pendingShareText = null
+    return text
+  }
+
+  fun takePendingRoute(): String? {
+    val route = pendingRoute
+    pendingRoute = null
+    return route
   }
 
   // 上次显式选择的主题（set_system_bars 落盘）；冷启在 Web 到达前就铺对底色 / 状态栏图标，消除白闪与深色错闪
@@ -223,8 +281,28 @@ class HapticArgs {
   lateinit var kind: String
 }
 
+@InvokeArg
+class OpenUrlArgs {
+  lateinit var url: String
+}
+
+@InvokeArg
+class ReminderArgs {
+  var enabled: Boolean = false
+  var hour: Int = 21
+  var minute: Int = 0
+  var title: String = ""
+  var body: String = ""
+  var channelName: String = ""
+}
+
 @TauriPlugin
 class NoteStoragePlugin(private val activity: Activity) : Plugin(activity) {
+  companion object {
+    private const val UI_PREFS = "note_ui"
+    private const val KEY_NOTIF_ASKED = "notifAsked"
+    private const val REQUEST_NOTIFICATIONS = 4001
+  }
   // 状态栏 / 导航栏图标亮暗与容器底色跟随主题（M185-04）
   @Command
   fun setSystemBars(invoke: Invoke) {
@@ -260,6 +338,124 @@ class NoteStoragePlugin(private val activity: Activity) : Plugin(activity) {
       invoke.resolve()
     } catch (e: Exception) {
       invoke.reject(e.message ?: "触感反馈失败", e)
+    }
+  }
+
+  // 分享文本（ACTION_SEND）：取一次即清空（M185-05）
+  @Command
+  fun takeShareIntent(invoke: Invoke) {
+    try {
+      val result = JSObject()
+      result.put("text", (activity as? MainActivity)?.takePendingShareText() ?: "")
+      invoke.resolve(result)
+    } catch (e: Exception) {
+      invoke.reject(e.message ?: "读取分享内容失败", e)
+    }
+  }
+
+  // 启动路由（快捷方式 / 通知点按）：取一次即清空（M185-05）
+  @Command
+  fun takeLaunchRoute(invoke: Invoke) {
+    try {
+      val result = JSObject()
+      result.put("route", (activity as? MainActivity)?.takePendingRoute() ?: "")
+      invoke.resolve(result)
+    } catch (e: Exception) {
+      invoke.reject(e.message ?: "读取启动入口失败", e)
+    }
+  }
+
+  // 打开 https 外链（Rust open_url 已做白名单；这里再校验一次，交给系统浏览器）（M185-05）
+  @Command
+  fun openUrl(invoke: Invoke) {
+    try {
+      val args = invoke.parseArgs(OpenUrlArgs::class.java)
+      val url = args.url
+      if (!url.startsWith("https://") || url.any { it.isWhitespace() }) {
+        invoke.reject("只允许打开 https 链接", IllegalArgumentException("url"))
+        return
+      }
+      activity.runOnUiThread {
+        try {
+          activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+          invoke.resolve()
+        } catch (e: Exception) {
+          invoke.reject(e.message ?: "没有可打开链接的应用", e)
+        }
+      }
+    } catch (e: Exception) {
+      invoke.reject(e.message ?: "打开链接失败", e)
+    }
+  }
+
+  private fun notificationState(): String {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return "granted"
+    val granted = activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    if (granted) return "granted"
+    val asked = activity.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).getBoolean(KEY_NOTIF_ASKED, false)
+    return if (asked) "denied" else "default"
+  }
+
+  // 查询通知权限（Android 13+）：granted / denied / default（还没问过）（M185-05）
+  @Command
+  fun notificationPermission(invoke: Invoke) {
+    val result = JSObject()
+    result.put("state", notificationState())
+    invoke.resolve(result)
+  }
+
+  // 请求通知权限：系统弹窗异步返回，页面回到前台后再查一次状态（M185-05）
+  @Command
+  fun requestNotificationPermission(invoke: Invoke) {
+    try {
+      val stateBefore = notificationState()
+      activity.runOnUiThread {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+          activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+          activity.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_NOTIF_ASKED, true).apply()
+          ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
+        }
+      }
+      val result = JSObject()
+      result.put("state", stateBefore)
+      invoke.resolve(result)
+    } catch (e: Exception) {
+      invoke.reject(e.message ?: "请求通知权限失败", e)
+    }
+  }
+
+  // 每日回顾本地通知：写偏好 + 建渠道 + 排下一次闹钟；关闭时撤闹钟并清掉已显示的通知（M185-05）
+  @Command
+  fun scheduleReviewReminder(invoke: Invoke) {
+    try {
+      val args = invoke.parseArgs(ReminderArgs::class.java)
+      val ctx = activity.applicationContext
+      val hour = args.hour.coerceIn(0, 23)
+      val minute = args.minute.coerceIn(0, 59)
+      ReviewReminderReceiver.prefs(ctx).edit()
+        .putBoolean("enabled", args.enabled)
+        .putInt("hour", hour)
+        .putInt("minute", minute)
+        .putString("title", args.title)
+        .putString("body", args.body)
+        .putString("channelName", args.channelName)
+        .apply()
+      val manager = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+      if (args.enabled) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+          val name = args.channelName.ifBlank { "每日回顾" }
+          manager?.createNotificationChannel(
+            NotificationChannel(ReviewReminderReceiver.CHANNEL_ID, name, NotificationManager.IMPORTANCE_DEFAULT)
+          )
+        }
+        ReviewReminderReceiver.schedule(ctx, hour, minute)
+      } else {
+        ReviewReminderReceiver.cancel(ctx)
+        manager?.cancel(ReviewReminderReceiver.NOTIFICATION_ID)
+      }
+      invoke.resolve()
+    } catch (e: Exception) {
+      invoke.reject(e.message ?: "设置回顾提醒失败", e)
     }
   }
 

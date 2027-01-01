@@ -1,4 +1,7 @@
 <resources>
     <string name="app_name">"Note"</string>
     <string name="main_activity_title">"Note"</string>
+    <string name="shortcut_compose">"写一条"</string>
+    <string name="shortcut_review">"每日回顾"</string>
+    <string name="shortcut_random">"随机漫步"</string>
 </resources>

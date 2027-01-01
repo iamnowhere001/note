@@ -28,6 +28,7 @@ import type { NoteView, TagNode } from '../domain/notes/view.ts';
 import type { WebNoteStore } from '../store/web-store.ts';
 import { DeskNote } from '../components/home/DeskNote.tsx';
 import { renderDesktopComposer, renderHomeMobileComposer } from './mobileComposers.tsx';
+import { AndroidUpdateBanner } from '../components/shell/AndroidUpdateBanner.tsx';
 import { isAndroidShell } from './runtime.ts';
 import { HomeView } from '../views/HomeView.tsx';
 import { TagView } from '../views/TagView.tsx';
@@ -152,6 +153,7 @@ export function AppViewport(props: AppViewportProps) {
   return (
     // prettier-ignore
     <main data-width={mainWidth} className="app-main mx-auto w-full flex-1">
+      {androidShell && <AndroidUpdateBanner />}
       <Suspense fallback={<p className="empty-state" role="status">{COPY.pageLoading}</p>}><div key={remountKey} className="view-in">
         {base.view === 'all' && (
           <HomeView

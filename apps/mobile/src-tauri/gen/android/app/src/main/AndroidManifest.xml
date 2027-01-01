@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 每日回顾本地通知（Android 13+ 运行时申请，M185-05） -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- AndroidTV support -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
@@ -23,7 +25,22 @@
                 <!-- AndroidTV support -->
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
+            <!-- 长按图标快捷方式：写一条 / 每日回顾 / 随机漫步（M185-05） -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+            <!-- 分享文字到 Note（ACTION_SEND text/plain，M185-05） -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
+
+        <!-- 每日回顾本地通知（M185-05）：AlarmManager 触发后发通知并续排下一天 -->
+        <receiver
+            android:name=".ReviewReminderReceiver"
+            android:exported="false" />
 
         <provider
           android:name="androidx.core.content.FileProvider"
