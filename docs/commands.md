@@ -34,7 +34,7 @@
 | `pnpm test:selfhost` | 自部署脚本纯函数单测 |
 | `pnpm test:release` | 发版脚本单测：纯函数（版本递增、八处版本号替换、CHANGELOG 归档、README 下载段含 Android、阶段编排与连带跳过、三平台 11 资产与 `latest.json` 校验、HEAD CI 判定、Android versionCode / APK 元数据与暂存校验）+ `release-net` 网络代理探测 / 瞬时失败判定 / 重试退避 + `release-remote` 远端阶段（假 gh，含 `waitAndroid`）+ Windows 产物发现 / `latest.json` 合并 / `windows-release.mjs` CLI 端到端 + `android-release.mjs` stage / verify-assets / version-code 端到端 |
 | `pnpm test:verify` | verify 纯函数单测：首屏预算（入口静态闭包/懒加载分块/缺产物报错）与样式棘轮（零散 px 豁免口径 / `!important` / 裸控件 / 逐文件基线） |
-| `pnpm test:e2e` | Playwright 关键路径 / 无障碍 / 视觉快照；自动用 turbo 构建产物 + `vite preview` 启动服务并按核数多 worker 并行（`E2E_WORKERS=<n>` 可覆盖） |
+| `pnpm test:e2e` | Playwright 关键路径 / 无障碍 / 视觉快照；自动用 turbo 构建产物 + `vite preview` 启动服务并按核数多 worker 并行（`E2E_WORKERS=<n>` 可覆盖）；含 `chromium`（1440×900）与 `mobile`（Pixel 7：412×839 / `isMobile` / `hasTouch`）两个 project，`mobile` 只跑手机宽度下成立的子集（critical-path / a11y / ux-empty-recovery / mobile-shell / mobile-system，桌面专属断言不进） |
 | `pnpm test:e2e:affected [--list] [--base <ref>]` | 只跑受本次改动影响的 E2E（diff → 规则映射 spec + 冒烟 critical-path / a11y）；`--list` 只列不跑；共享层改动会提示补跑全量；全量 `test:e2e` 仍是发版前与每日兜底 |
 | `pnpm test:e2e:ci` | CI 用的 Linux 跨平台稳定子集（critical-path / a11y / cross-browser / capture-window / sync-simplify / settings-network / first-run-hint / desktop-update / shortcuts / home-menu / experience）；全量仍在本地 |
 | `pnpm test:bench` | 2 万张搜索与 1 万张滚动基准（`NOTE_BENCH=1`） |

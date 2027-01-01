@@ -37,5 +37,18 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
+    // 移动视口（Pixel 7：412×839 · isMobile · hasTouch）：只收手机宽度下语义成立的子集；
+    // 桌面专属断言（侧栏、⌘K 键帽、hover）的 spec 不在其中，Android 壳布局由 mobile-shell / mobile-system 覆盖。
+    {
+      name: 'mobile',
+      testMatch: [
+        '**/critical-path.spec.ts',
+        '**/a11y.spec.ts',
+        '**/ux-empty-recovery.spec.ts',
+        '**/mobile-shell.spec.ts',
+        '**/mobile-system.spec.ts',
+      ],
+      use: { ...devices['Pixel 7'] },
+    },
   ],
 });
