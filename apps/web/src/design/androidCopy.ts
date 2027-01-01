@@ -4,6 +4,7 @@ export const ANDROID_COPY = {
   androidReviewChannelName: '每日回顾',
   androidReviewNotifyDesc: '到点由系统通知栏提醒，点按直达每日回顾。',
   androidReviewNotifyDenied: '系统通知已关闭，请在系统设置 › 应用管理 › Note 里允许通知。',
+  androidReviewReminderHint: '到点由系统通知提醒；需允许通知权限，息屏也会提醒。',
   androidUpdateDownload: '去下载',
   androidUpdateDismiss: '先不用',
   androidUpdateTitle: '发现新版本',

@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M188-01](archive/M188-01-android-adaptation-polish.md) | Android 横屏 / 宽屏适配与触屏细节打磨：宽屏保持手机骨架、矮视口面板收紧、安全区补全、长按不选中 | 已完成 |
 | [M187-01](archive/M187-01-android-mobile-polish.md) | Android 移动端体验精修：全屏搜索、输入面板底栏与下滑收起、卡片时间与页头留白 | 已完成 |
 | [M185-06](archive/M185-06-android-release.md) | Android 发布闭环（C4）：签名发布 CI、草稿 Release 追加、versionCode 校验、并入 `pnpm release` 与小米安装指引 | 已完成 |
 | [M185-05](archive/M185-05-android-system-integration.md) | Android 系统集成（C3）：分享 intent、静态快捷方式、每日回顾通知、外链与 GitHub 更新检查 | 已完成 |

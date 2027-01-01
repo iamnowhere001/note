@@ -372,7 +372,7 @@ html[data-platform='android'] .overlay.search-overlay {
   z-index: var(--z-top);
   align-items: stretch;
   height: calc(100dvh - var(--kb-h, 0px));
-  padding: calc(var(--inset-top, 0px)) 0 0;
+  padding: calc(var(--inset-top, 0px)) var(--inset-right, 0px) 0 var(--inset-left, 0px);
   background: var(--bg);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -432,4 +432,286 @@ html[data-platform='android'] .search-overlay .search-body {
    page.css 的移动媒体查询在 @layer 之外，分层规则压不过它，这条同样放未分层区。 */
 html[data-platform='android'] .page-head {
   padding: var(--space-2) 0 var(--space-3);
+}
+
+/* =====================================================================================
+   M188-01 · Android 横屏 / 宽屏适配 + 触屏细节（全部收在 html[data-platform='android'] 下，桌面与 PWA 零变化）
+   原则：Android 壳恒为「手机骨架」——抽屉 + 底部输入坞 + 全屏输入面板 + 全屏设置，
+   不因横屏 / 折叠屏 / 平板宽度退回桌面双栏；版心统一 40rem 居中；矮视口面板收紧。
+   这一段必须在未分层区：要压过 Tailwind 的 md: 工具类（utilities 层）与 desktop.css 的移动补丁。
+   ===================================================================================== */
+html[data-platform='android'] {
+  /* 关掉 WebView 字体自放大（font boosting）：不同卡片宽度下字号忽大忽小 */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  --android-col: 40rem;
+}
+
+/* 横屏 / 宽屏下的安全区：左右切口与侧边手势条（竖屏下为 0，不产生任何视觉变化） */
+html[data-platform='android'] header.topbar.sticky {
+  padding-top: var(--inset-top, 0px);
+}
+
+html[data-platform='android'] .topbar > .topbar-inner {
+  padding: var(--space-2) calc(var(--space-4) + var(--inset-right, 0px)) var(--space-2)
+    calc(var(--space-4) + var(--inset-left, 0px));
+}
+
+html[data-platform='android'] main.app-main {
+  padding-left: calc(var(--space-4) + var(--inset-left, 0px));
+  padding-right: calc(var(--space-4) + var(--inset-right, 0px));
+  padding-bottom: calc(7rem + var(--inset-bottom, 0px));
+}
+
+html[data-platform='android'] .feed-shell main.app-main,
+html[data-platform='android'] main.app-main[data-width='docs-kb'] {
+  padding-bottom: 0;
+}
+
+html[data-platform='android'] .mobile-dock-wrap {
+  padding-left: calc(var(--space-4) + var(--inset-left, 0px));
+  padding-right: calc(var(--space-4) + var(--inset-right, 0px));
+}
+
+html[data-platform='android'] .mobile-sheet {
+  padding-right: var(--inset-right, 0px);
+  padding-left: var(--inset-left, 0px);
+}
+
+html[data-platform='android'] .sidebar {
+  padding-left: calc(var(--space-4) + var(--inset-left, 0px));
+}
+
+html[data-platform='android'] .settings-modal {
+  padding-right: var(--inset-right, 0px);
+  padding-left: var(--inset-left, 0px);
+}
+
+/* 顶栏恒为手机版：左组（汉堡 + 品牌/面包屑）与右侧状态点 / 搜索图标显示，桌面标题、桌面面包屑与 ⌘K 搜索框隐藏。
+   Tailwind v4 的 md:hidden / md:flex / md:inline-flex 在 utilities 层，未分层规则直接压过。 */
+html[data-platform='android'] .topbar [class~='md:hidden'] {
+  display: flex;
+}
+
+html[data-platform='android'] .topbar button[class~='md:hidden'] {
+  display: inline-flex;
+}
+
+html[data-platform='android'] .topbar [class~='md:flex'],
+html[data-platform='android'] .topbar [class~='md:inline-flex'] {
+  display: none;
+}
+
+/* 抽屉遮罩：md:hidden 在 ≥768 会让遮罩消失，Android 壳任意宽度都保留 */
+html[data-platform='android'] .scrim-in {
+  display: block;
+}
+
+/* Toast 避让输入坞与底部手势条；多选底条避让手势条 */
+html[data-platform='android'] .toast {
+  bottom: calc(var(--compose-dock-h, calc(var(--inset-bottom, 0px) + var(--space-4))) + var(--space-3));
+}
+
+html[data-platform='android'] .tag-select-bar {
+  bottom: calc(var(--space-5) + var(--inset-bottom, 0px));
+}
+
+/* 长按 = 多选：界面 chrome 与卡片正文不参与系统文本选择（编辑态与输入框仍可选） */
+html[data-platform='android'] .topbar,
+html[data-platform='android'] .sidebar,
+html[data-platform='android'] .mobile-dock-wrap,
+html[data-platform='android'] .mobile-sheet-head,
+html[data-platform='android'] .recap-chips,
+html[data-platform='android'] .settings-rail,
+html[data-platform='android'] .tag-select-head,
+html[data-platform='android'] .memo-item:not(.is-editing) .memo-content {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ---------- 矮视口输入面板（is-compact：面板实测高度 < 420px，横屏或键盘弹起时） ---------- */
+html[data-platform='android'] .mobile-sheet.is-compact .composer-qod,
+html[data-platform='android'] .mobile-sheet.is-compact .composer-hints {
+  display: none;
+}
+
+html[data-platform='android'] .mobile-sheet.is-compact .mobile-sheet-body .composer {
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  grid-template-areas:
+    'edit edit'
+    'format format'
+    'pending pending'
+    'tools actions';
+}
+
+html[data-platform='android'] .mobile-sheet.is-compact .mobile-sheet-body .composer-tools {
+  justify-content: flex-start;
+  min-width: 0;
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+}
+
+html[data-platform='android'] .mobile-sheet.is-compact .mobile-sheet-body .composer-tool {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 2.25rem;
+}
+
+html[data-platform='android'] .mobile-sheet.is-compact .mobile-sheet-body .composer-actions {
+  align-self: end;
+  margin-top: var(--space-1);
+  margin-left: var(--space-2);
+}
+
+html[data-platform='android'] .mobile-sheet.is-compact .mobile-sheet-body .composer-actions .composer-submit {
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+}
+
+html[data-platform='android'] .mobile-sheet.is-compact .mobile-sheet-body .rich-editor {
+  min-height: 2.5rem;
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+
+/* ---------- 宽屏 / 横屏（≥48rem：横屏手机 844、折叠屏展开 717 以上、平板）仍走手机版式 ---------- */
+@media (min-width: 48rem) {
+  /* 版心令牌切回单列阅读宽度：主列 / 统计 / 地图 / 工具统一 40rem 居中（覆盖 tokens.css 的 48rem 紧凑档） */
+  html[data-platform='android'] {
+    --col-reading: var(--android-col);
+    --col-stats: var(--android-col);
+    --col-map: var(--android-col);
+    --col-tools: var(--android-col);
+    --col-kb: 60rem;
+    --main-gutter: var(--space-4);
+  }
+
+  /* 侧栏恒为离屏抽屉：贴近左缘、整屏高、盖在主列上（md:sticky / md:translate-x-0 被压过） */
+  html[data-platform='android'] .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    height: 100dvh;
+    align-self: auto;
+    translate: -100% 0;
+  }
+
+  html[data-platform='android'] .sidebar.translate-x-0 {
+    translate: 0 0;
+  }
+
+  /* 输入坞 / 输入面板 / 搜索内容与主列同宽居中 */
+  html[data-platform='android'] .mobile-dock-wrap,
+  html[data-platform='android'] .mobile-sheet-head,
+  html[data-platform='android'] .mobile-sheet-body,
+  html[data-platform='android'] .search-overlay .search-head,
+  html[data-platform='android'] .search-overlay .search-body {
+    width: 100%;
+    max-width: var(--android-col);
+    margin-inline: auto;
+  }
+
+  /* 设置弹层：Android 任意宽度都用全屏移动版式（顶部横滑分类条 + sticky 标题 + 单列正文），
+     不退回桌面双栏。下列结构规则与 settings/shortcuts.css 的 @media (max-width: 767px) 块同值。 */
+  html[data-platform='android'] .settings-overlay {
+    padding: 0;
+  }
+
+  html[data-platform='android'] .settings-modal {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    width: 100%;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+
+  html[data-platform='android'] .settings-rail {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
+    padding: calc(var(--space-2) + 0.125rem + var(--inset-top, 0px))
+      max(var(--space-3), calc((100% - var(--android-col)) / 2)) calc(var(--space-2) + 0.125rem);
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-right: 0;
+    border-bottom: 1px solid var(--line-hair);
+    scrollbar-width: none;
+  }
+
+  html[data-platform='android'] .settings-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  html[data-platform='android'] .settings-rail-head,
+  html[data-platform='android'] .settings-rail-foot,
+  html[data-platform='android'] .settings-nav-caption {
+    display: none;
+  }
+
+  html[data-platform='android'] .settings-nav,
+  html[data-platform='android'] .settings-nav-group {
+    flex-direction: row;
+    gap: var(--space-1);
+  }
+
+  html[data-platform='android'] .settings-nav-group {
+    flex: none;
+  }
+
+  html[data-platform='android'] .settings-nav-item {
+    width: auto;
+    min-height: var(--control-touch);
+    gap: 0.4375rem;
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-sm);
+  }
+
+  html[data-platform='android'] .settings-pane {
+    width: 100%;
+    max-width: var(--android-col);
+    margin-inline: auto;
+    padding: var(--space-4) var(--space-4) calc(var(--space-6) + var(--inset-bottom, 0px));
+  }
+
+  html[data-platform='android'] .settings-pane-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin: 0 calc(var(--space-4) * -1) var(--space-8);
+    padding: var(--space-3) var(--space-4) var(--space-2);
+    border-bottom: 1px solid var(--line-hair);
+    background: var(--bg);
+  }
+
+  html[data-platform='android'] .settings-close {
+    width: var(--control-touch);
+    height: var(--control-touch);
+    margin: calc(var(--space-2) * -1) calc(var(--space-2) * -1) 0 0;
+  }
+
+  html[data-platform='android'] .settings-pane-title {
+    font-size: var(--text-title);
+  }
+
+  html[data-platform='android'] .settings-row {
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  html[data-platform='android'] .settings-row.is-stack,
+  html[data-platform='android'] .settings-row.is-mobile-stack {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+  }
+
+  html[data-platform='android'] .settings-row.is-stack .settings-row-control,
+  html[data-platform='android'] .settings-row.is-mobile-stack .settings-row-control {
+    flex: 1 1 auto;
+    justify-content: flex-start;
+    width: 100%;
+    margin-left: 0;
+  }
 }

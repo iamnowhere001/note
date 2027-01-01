@@ -178,7 +178,11 @@ test.describe('Android 手机壳：底部输入坞 + 全屏输入面板', () => 
     );
     expect(rowHeights.length).toBeGreaterThan(0);
     for (const h of rowHeights) expect(h).toBeGreaterThanOrEqual(44);
-    await page.locator('.sidebar .scrim-in, .scrim-in').first().click();
+    // 点遮罩右侧露出的区域关闭抽屉（遮罩中心被 320px 宽的抽屉盖住，点中心会命中抽屉）
+    await page
+      .locator('.scrim-in')
+      .first()
+      .click({ position: { x: 370, y: 400 } });
 
     // 回看 chips：每日回顾 / 随机漫步可见
     await expect(page.locator('.recap-chips')).toContainText('每日回顾');
@@ -530,6 +534,201 @@ test.describe('Android 移动端体验精修（M187-01）', () => {
     expect(times).toContain('09:05');
     expect(times).toContain('01-05 00:03');
     expect(times).toContain('2026-12-31 08:00');
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('Android 横屏 / 宽屏适配与触屏细节（M188-01）', () => {
+  test.use({ hasTouch: true });
+
+  test('844×390 横屏仍是手机骨架：抽屉离屏可开、无桌面搜索框/标题、主列与输入坞同宽居中', async ({ page }) => {
+    const errors = await openAndroid(page, 844, 390);
+    // 侧栏离屏、固定定位（不再在宽屏变 sticky 侧栏）
+    const side = await page.locator('.sidebar').boundingBox();
+    expect((side?.x ?? 0) + (side?.width ?? 0)).toBeLessThanOrEqual(1);
+    expect(await page.locator('.sidebar').evaluate((el) => getComputedStyle(el).position)).toBe('fixed');
+    // 桌面专属控件隐藏，手机汉堡可见
+    await expect(page.locator('.search-trigger')).toBeHidden();
+    await expect(page.locator('.top-heading')).toBeHidden();
+    const menuBtn = page.getByRole('button', { name: '打开导航' });
+    await expect(menuBtn).toBeVisible();
+    // 主列与输入坞限宽 640 且水平居中
+    const m = await page.evaluate(() => {
+      const box = (sel: string) => {
+        const r = document.querySelector<HTMLElement>(sel)!.getBoundingClientRect();
+        return { w: r.width, left: r.left, right: r.right };
+      };
+      return { main: box('.app-main'), dock: box('.mobile-dock'), vw: window.innerWidth };
+    });
+    expect(m.main.w).toBeLessThanOrEqual(640);
+    expect(Math.abs(m.main.left - (m.vw - m.main.right))).toBeLessThanOrEqual(2);
+    expect(m.dock.w).toBeLessThanOrEqual(640);
+    expect(Math.abs(m.dock.left - (m.vw - m.dock.right))).toBeLessThanOrEqual(2);
+    // 抽屉可开：遮罩显示、侧栏滑回屏内；返回键收起后回到离屏
+    await menuBtn.click();
+    await expect(page.locator('.sidebar')).toHaveClass(/translate-x-0/);
+    await expect(page.locator('.scrim-in')).toBeVisible();
+    await expect
+      .poll(async () => Math.round((await page.locator('.sidebar').boundingBox())!.x))
+      .toBeGreaterThanOrEqual(-1);
+    expect(await back(page)).toBe('handled');
+    await expect(page.locator('.sidebar')).toHaveClass(/-translate-x-full/);
+    await expect
+      .poll(async () => Math.round((await page.locator('.sidebar').boundingBox())!.x))
+      .toBeLessThanOrEqual(-300);
+    expect(errors).toEqual([]);
+  });
+
+  test('844×390 设置弹层用全屏移动版式：单列全屏 + 顶部横滑分类条', async ({ page }) => {
+    const errors = await openAndroid(page, 844, 390);
+    await page.evaluate(() => {
+      location.hash = '#/settings';
+    });
+    await expect(page.locator('.settings-modal')).toBeVisible();
+    const s = await page.evaluate(() => {
+      const modal = document.querySelector<HTMLElement>('.settings-modal')!;
+      const rail = document.querySelector<HTMLElement>('.settings-rail')!;
+      const head = document.querySelector<HTMLElement>('.settings-rail-head')!;
+      const pane = document.querySelector<HTMLElement>('.settings-pane')!;
+      const r = modal.getBoundingClientRect();
+      const rc = getComputedStyle(rail);
+      return {
+        cols: getComputedStyle(modal).gridTemplateColumns.split(' ').length,
+        w: Math.round(r.width),
+        h: Math.round(r.height),
+        vw: window.innerWidth,
+        vh: window.innerHeight,
+        railDir: rc.flexDirection,
+        railOverflow: rc.overflowX,
+        headDisplay: getComputedStyle(head).display,
+        paneW: pane.getBoundingClientRect().width,
+      };
+    });
+    expect(s.cols).toBe(1);
+    // 全屏：几乎铺满视口（经典滚动条槽 / 动态视口取整留 20px 容差）
+    expect(s.w).toBeGreaterThanOrEqual(s.vw - 20);
+    expect(s.h).toBeGreaterThanOrEqual(s.vh - 10);
+    expect(s.railDir).toBe('row');
+    expect(s.railOverflow).toBe('auto');
+    expect(s.headDisplay).toBe('none');
+    expect(s.paneW).toBeLessThanOrEqual(640);
+    expect(errors).toEqual([]);
+  });
+
+  test('844×390 输入面板收紧为矮布局：隐藏今日一问、工具与发送同行；键盘弹起仍全部可见', async ({ page }) => {
+    const errors = await openAndroid(page, 844, 390);
+    await page.locator('.mobile-dock').click();
+    await expect(sheet(page)).toBeVisible();
+    const sheetEl = page.locator('.mobile-sheet');
+    await expect(sheetEl).toHaveClass(/is-compact/);
+    await expect(page.locator('.mobile-sheet .composer-qod')).toBeHidden();
+    const measure = () =>
+      page.evaluate(() => {
+        const r = (sel: string) => {
+          const el = document.querySelector<HTMLElement>(sel);
+          if (!el) return null;
+          const b = el.getBoundingClientRect();
+          return { top: b.top, bottom: b.bottom, height: b.height };
+        };
+        return {
+          sheet: r('.mobile-sheet'),
+          send: r('.mobile-sheet .composer-actions .composer-submit'),
+          tools: r('.mobile-sheet .composer-tools'),
+          editor: r('.mobile-sheet .rich-editor'),
+        };
+      });
+    const full = await measure();
+    expect(full.sheet!.height).toBeLessThanOrEqual(391);
+    expect(full.send!.height).toBeGreaterThanOrEqual(36);
+    expect(full.send!.bottom).toBeLessThanOrEqual(full.sheet!.bottom + 1);
+    // 工具条与发送同一行（横向并排），且整行在面板内
+    expect(full.tools!.bottom).toBeLessThanOrEqual(full.sheet!.bottom + 1);
+    expect(Math.abs(full.tools!.top - full.send!.top)).toBeLessThanOrEqual(full.send!.height);
+    expect(full.tools!.top).toBeLessThanOrEqual(full.send!.top + 1);
+    expect(full.editor!.height).toBeGreaterThanOrEqual(32);
+    // 键盘弹起 170px：面板只剩 220px 高，发送键与工具条仍在可视区内、编辑器还有输入高度
+    await page.evaluate(() => document.documentElement.style.setProperty('--kb-h', '170px'));
+    await expect.poll(async () => (await measure()).sheet!.height).toBeLessThanOrEqual(221);
+    const short = await measure();
+    expect(short.sheet!.height).toBeLessThanOrEqual(221.5);
+    expect(short.send!.bottom).toBeLessThanOrEqual(short.sheet!.bottom + 1);
+    expect(short.tools!.bottom).toBeLessThanOrEqual(short.sheet!.bottom + 1);
+    expect(short.editor!.height).toBeGreaterThanOrEqual(32);
+    expect(errors).toEqual([]);
+  });
+
+  test('横屏安全区：顶栏 / 主列 / 输入坞 / 输入面板 / 搜索吃 --inset-top/left/right/bottom', async ({ page }) => {
+    const errors = await openAndroid(page, 844, 390);
+    await page.evaluate(() => {
+      const s = document.documentElement.style;
+      s.setProperty('--inset-top', '36px');
+      s.setProperty('--inset-left', '20px');
+      s.setProperty('--inset-bottom', '24px');
+    });
+    const m = await page.evaluate(() => {
+      const pad = (sel: string) => {
+        const el = document.querySelector<HTMLElement>(sel);
+        if (!el) return null;
+        const cs = getComputedStyle(el);
+        return { top: cs.paddingTop, left: cs.paddingLeft, bottom: cs.paddingBottom };
+      };
+      return { header: pad('header.topbar'), main: pad('main.app-main'), dock: pad('.mobile-dock-wrap') };
+    });
+    expect(m.header!.top).toBe('36px');
+    expect(m.main!.left).toBe('36px'); // 16px 页边 + 20px 左侧切口
+    expect(m.main!.bottom).toBe('0px'); // 首页主列底部留白交给滚动区
+    expect(parseFloat(m.dock!.bottom)).toBeGreaterThanOrEqual(24);
+    await page.locator('.mobile-dock').click();
+    await expect(sheet(page)).toBeVisible();
+    await page.waitForTimeout(350);
+    const sheetPad = await page.locator('.mobile-sheet').evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { top: cs.paddingTop, left: cs.paddingLeft };
+    });
+    expect(sheetPad.top).toBe('36px');
+    expect(sheetPad.left).toBe('20px');
+    await sheet(page).getByRole('button', { name: '完成' }).click();
+    await page.getByRole('button', { name: '搜索', exact: true }).click();
+    await expect(page.locator('.search-overlay')).toBeVisible();
+    const searchPad = await page.locator('.search-overlay').evaluate((el) => getComputedStyle(el).paddingLeft);
+    expect(searchPad).toBe('20px');
+    expect(errors).toEqual([]);
+  });
+
+  test('长按不选中界面与卡片正文、编辑态仍可选；每日回顾提示为系统通知口径', async ({ page }) => {
+    const errors = await openAndroid(page);
+    await writeNote(page, '长按不选中测试');
+    await sheet(page).getByRole('button', { name: '完成' }).click();
+    const sel = await page.evaluate(() => {
+      const us = (el: Element | null) => (el ? getComputedStyle(el).userSelect : null);
+      return {
+        content: us(document.querySelector('.memo-content')),
+        dock: us(document.querySelector('.mobile-dock')),
+        topbar: us(document.querySelector('.topbar')),
+      };
+    });
+    expect(sel.content).toBe('none');
+    expect(sel.dock).toBe('none');
+    expect(sel.topbar).toBe('none');
+    // 进入卡片编辑：正文编辑区恢复可选
+    const item = page.locator('.memo-item').first();
+    await item.locator('.memo-content').dblclick();
+    await expect(item.locator('[aria-label="编辑笔记"]')).toBeVisible();
+    const editing = await item.evaluate((el) => {
+      const editable = el.querySelector<HTMLElement>('[aria-label="编辑笔记"]');
+      return editable ? getComputedStyle(editable).userSelect : null;
+    });
+    expect(editing).not.toBe('none');
+    // 设置 › 每日回顾提示：Android 用系统通知口径，不出现桌面 / 网页说明
+    await page.evaluate(() => {
+      window.__noteHandleBack?.();
+    });
+    await page.evaluate(() => {
+      location.hash = '#/settings';
+    });
+    await expect(page.locator('.settings-modal')).toBeVisible();
+    await expect(page.getByText('到点由系统通知提醒；需允许通知权限，息屏也会提醒。')).toBeVisible();
+    await expect(page.getByText('桌面端应用运行时到点提醒；网页端仅在页面打开时提醒。')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 });

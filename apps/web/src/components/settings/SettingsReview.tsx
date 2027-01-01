@@ -93,7 +93,10 @@ export function SettingsReview({ tags }: { tags: TagCount[] }) {
         <p className="settings-chapter-sub">{COPY.settingsSecReviewSub}</p>
       </header>
       <div className="settings-chapter-body">
-        <SettingsGroup label={COPY.reviewReminderGroup} footnote={COPY.reviewPrefsHint}>
+        <SettingsGroup
+          label={COPY.reviewReminderGroup}
+          footnote={androidShell ? COPY.androidReviewReminderHint : COPY.reviewPrefsHint}
+        >
           <SettingsRow title={COPY.reviewReminderLabel} desc={COPY.reviewReminderDesc}>
             <Switch
               checked={remindOn}

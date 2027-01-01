@@ -14,11 +14,14 @@ interface Props {
 /** 下滑收起阈值：位移 ≥ 96px 或快速下滑（> 0.6 px/ms 且已下滑 > 24px） */
 const DISMISS_DISTANCE = 96;
 const DISMISS_VELOCITY = 0.6;
+/** 矮视口阈值（M188-01）：面板实测高度低于此值（横屏 390、或键盘弹起）切紧凑布局，工具条与发送合并一行 */
+const COMPACT_HEIGHT = 420;
 
 export function MobileComposeSheet({ open, onClose, children }: Props) {
   const sheetRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ id: number; startY: number; startT: number; dy: number } | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [compact, setCompact] = useState(false);
   useBackHandler('compose-sheet', BACK_PRIORITY.sheet, open, onClose);
 
   // 面板打开时锁页面滚动，避免背后时间线跟着手指晃
@@ -27,6 +30,22 @@ export function MobileComposeSheet({ open, onClose, children }: Props) {
     const root = document.documentElement;
     root.classList.add('mobile-sheet-open');
     return () => root.classList.remove('mobile-sheet-open');
+  }, [open]);
+
+  // 面板高度随键盘（--kb-h）与旋转变化：实测高度低于阈值即切紧凑布局
+  useEffect(() => {
+    if (!open) return;
+    const el = sheetRef.current;
+    if (!el) return;
+    const measure = () => {
+      const height = el.getBoundingClientRect().height;
+      if (height > 0) setCompact(height < COMPACT_HEIGHT);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [open]);
 
   const onPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
@@ -60,7 +79,7 @@ export function MobileComposeSheet({ open, onClose, children }: Props) {
   return createPortal(
     <div
       ref={sheetRef}
-      className={`mobile-sheet${dragging ? ' is-dragging' : ''}`}
+      className={`mobile-sheet${dragging ? ' is-dragging' : ''}${compact ? ' is-compact' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={COPY.mobileComposeTitle}
