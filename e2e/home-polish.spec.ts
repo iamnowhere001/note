@@ -4,8 +4,7 @@ import { SEND_KEY, feedScrollTop, scrollFeedTo, sendNote, trackErrors, waitReady
 
 const COMPOSER = '[aria-label="笔记内容"][contenteditable]';
 const EDITOR = '[aria-label="编辑笔记"][contenteditable]';
-const PNG_1PX =
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lV3oWQAAAABJRU5ErkJggg==';
+const PNG_1PX = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lV3oWQAAAABJRU5ErkJggg==';
 
 async function openMobile(browser: Browser, width: number, height: number): Promise<Page> {
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
@@ -135,7 +134,7 @@ test.describe('主页面核心体验细节（M50-01）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('桌面键帽随平台显示，字数带单位', async ({ page }) => {
+  test('桌面键帽随平台显示，字数只显数字', async ({ page }) => {
     await waitReady(page);
     const mod = await page.evaluate(() => (/Mac|iPhone|iPad|iPod/i.test(navigator.platform) ? '⌘' : 'Ctrl'));
     await expect(page.locator('.search-trigger .kbd')).toHaveText(`${mod}K`);
@@ -143,7 +142,7 @@ test.describe('主页面核心体验细节（M50-01）', () => {
     await expect(page.locator('.composer-send')).toHaveAttribute('title', `${mod} Enter 记下 · Enter 换行`);
     await page.locator(COMPOSER).click();
     await page.keyboard.type('十二个字测试文案一二');
-    await expect(page.locator('.composer-actions .tabular')).toHaveText('10 字');
+    await expect(page.locator('.composer-actions .tabular')).toHaveText('10');
     await expect(page.locator('.composer-actions .tabular')).toHaveAttribute('aria-label', '已输入 10 字');
   });
 

@@ -776,9 +776,9 @@ describe('学习模块文案模板', () => {
     expect(sectionDeepLayerNo(0)).toBe('第 1 层');
   });
 
-  it('主页面细节文案：字数带单位、快捷键随平台、回到顶部与拖图提示', () => {
-    expect(composerCountShort(12)).toBe('12 字');
-    expect(composerCountShort(0)).toBe('0 字');
+  it('主页面细节文案：字数只显数字、快捷键随平台、回到顶部与拖图提示', () => {
+    expect(composerCountShort(12)).toBe('12');
+    expect(composerCountShort(0)).toBe('0');
     expect(composerHintFor('⌘')).toBe('⌘ Enter 记下 · Enter 换行');
     expect(composerHintFor('Ctrl')).toBe('Ctrl Enter 记下 · Enter 换行');
     expect(COPY.composerHint).toBe(composerHintFor('⌘'));

@@ -129,7 +129,7 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `.field` | 输入框：40px 高、`--line-strong` 边界、聚焦 3px 琥珀光环；textarea 变体 1.8 行高 |
 | `.composer` | 纸片输入台：纸面渐变 + 18px 圆角 + `--shadow-sm` + 顶部受光边 + 左上 40×2px 金签（`::before`，呼应置顶卡片书签条）；`:focus-within` 时 42% 琥珀描边 + 4px 柔光环（`--accent-ring-soft`）+ `--shadow-md`，并去掉 textarea 默认方框；空态占位用衬线邀请句；正文与卡片 / 编辑态同字，跟随阅读字体偏好（字体族 / 字号 / 行高）；底栏工具按「标签/图片 · 格式/列表 · 提及 · 胶囊」以发丝竖线分组 |
 | `.composer-tool` | 输入台工具按钮（如「# 标签」）：36px 高（图标按钮 36px 宽）、图标 18px、组内间距 4px，点击在光标处插入 `#`，悬停水洗，`aria-pressed` 带内描边 |
-| `.composer-submit` | 输入台与编辑态共用的主题色主行动键：`.composer-submit-pill` 为「图标 + 记下」长条胶囊（40px 高，`--accent` 底 + `--bg` 字），`.composer-submit-icon` 为 36px 方形图标键（编辑态保存）；空态 / 不可保存时退为 `--panel` 74% 安静纸片；触屏 ≥44px |
+| `.composer-submit` | 输入台与编辑态共用的主题色主行动键：`.composer-submit-pill` 为 40px 圆形图标键（纸飞机，`--accent` 底 + `--bg` 字，无障碍名称「记下」），`.composer-submit-icon` 为 36px 方形图标键（编辑态保存）；空态 / 不可保存时退为 `--panel` 74% 安静纸片；触屏 ≥44px |
 | `.nav-item` / `.tag-item` | 侧栏导航：默认仅图标+灰字；激活 = 白色药丸 + 微阴影 + 图标变金；悬停 = 7.5% 琥珀水洗 |
 | `.memo-list` / `.memo-item` | 独立纸卡流（参考 flomo）：`gap: 14px`；每张卡片纸面渐变（白 → 5% 面板）+ 14px 圆角 + 发丝描边 + `--shadow-sm` + 顶部受光边，内边距 17/22/18，悬停上浮 1px 升 `--shadow-hover`；置顶卡左侧 3px 金色书签条；移动端 14px 圆角、内边距 15/16 |
 | `.memo-meta` / `.memo-tags` / `.memo-body` / `.memo-act` | 卡片时间（完整 `YYYY-MM-DD HH:mm`，10.5px 疏排 `.1em`）与状态 chip、顶部标签胶囊行、正文 16px/1.85（`text-wrap: pretty`）、回收站文字按钮；置顶/冲突使用 `.chip` 胶囊 |

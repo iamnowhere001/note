@@ -156,7 +156,7 @@ test.describe('体验一致性（M12-02）', () => {
     await expect(card.locator('.memo-body')).toContainText('编辑态底栏测试笔记');
   });
 
-  test('主行动键统一主题色：输入台「记下」为长条，编辑态「保存」为同图标方形键', async ({ page }) => {
+  test('主行动键统一主题色：输入台「记下」为圆形图标键，编辑态「保存」为同图标方形键', async ({ page }) => {
     await waitReady(page);
     const composer = page.locator('.composer [aria-label="笔记内容"][contenteditable]');
     await composer.click();
@@ -173,10 +173,11 @@ test.describe('体验一致性（M12-02）', () => {
 
     const pill = page.locator('.composer-send');
     await expect(pill).toHaveCSS('background-color', accent);
-    await expect(pill).toContainText(COPY.send);
+    await expect(pill).toHaveText('');
+    await expect(pill).toHaveAttribute('aria-label', COPY.send);
     await expect(pill.locator('svg')).toHaveCount(1);
     const pillBox = (await pill.boundingBox())!;
-    expect(pillBox.width).toBeGreaterThan(pillBox.height + 20);
+    expect(Math.abs(pillBox.width - pillBox.height)).toBeLessThanOrEqual(1);
 
     // 发送后内联格式条一并收起（与共享输入壳改造前一致）
     await page.locator('.composer').getByRole('button', { name: COPY.composerFormat }).click();

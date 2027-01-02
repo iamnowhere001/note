@@ -38,7 +38,9 @@
     border-radius: 18px;
     border: 1px solid var(--line);
     background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 94%, var(--panel)));
-    box-shadow: var(--shadow-sm), inset 0 1px 0 var(--sheen);
+    box-shadow:
+      var(--shadow-sm),
+      inset 0 1px 0 var(--sheen);
     transition:
       border-color var(--dur-base) ease,
       box-shadow 260ms var(--ease);
@@ -47,7 +49,10 @@
   /* 聚焦：柔和的琥珀光环代替粗金双边，像纸面被一束暖光照到 */
   .composer:focus-within {
     border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
-    box-shadow: 0 0 0 4px var(--accent-ring-soft), var(--shadow-md), inset 0 1px 0 var(--sheen);
+    box-shadow:
+      0 0 0 4px var(--accent-ring-soft),
+      var(--shadow-md),
+      inset 0 1px 0 var(--sheen);
   }
 
   .composer-tools {
@@ -100,15 +105,15 @@
     color-scheme: light dark;
   }
 
-  /* 输入台「记下」长条与编辑态「保存」方形键共用主题色主行动键：
+  /* 输入台圆形与编辑态方形键共用主题色主行动键：
      空态退为安静纸片，有内容 / 可保存时亮起主题色；发送瞬间轻微回弹 */
   .composer-submit {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    width: 40px;
     min-height: 40px;
-    padding: 0 18px 0 15px;
+    padding: 0;
     border: 1px solid transparent;
     border-radius: var(--radius-pill);
     background: var(--accent);
@@ -118,7 +123,9 @@
     letter-spacing: 0.03em;
     line-height: 1;
     white-space: nowrap;
-    box-shadow: var(--shadow-xs), inset 0 1px 0 color-mix(in srgb, var(--bg) 14%, transparent);
+    box-shadow:
+      var(--shadow-xs),
+      inset 0 1px 0 color-mix(in srgb, var(--bg) 14%, transparent);
     transition:
       background-color var(--dur-fast) ease,
       box-shadow var(--dur-fast) ease,
@@ -136,7 +143,9 @@
 
   .composer-submit:hover:not(:disabled) {
     background: var(--accent-hover);
-    box-shadow: var(--shadow-sm), inset 0 1px 0 color-mix(in srgb, var(--bg) 14%, transparent);
+    box-shadow:
+      var(--shadow-sm),
+      inset 0 1px 0 color-mix(in srgb, var(--bg) 14%, transparent);
   }
 
   .composer-submit-pill:hover:not(:disabled) {

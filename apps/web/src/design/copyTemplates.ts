@@ -118,9 +118,9 @@ export function composerCountLabel(count: number): string {
   return `已输入 ${count} 字`;
 }
 
-/** 输入台可见字数：带单位，避免只看到一个孤零零的数字 */
+/** 输入台可见字数：只留数字，单位由 aria 说明补上 */
 export function composerCountShort(count: number): string {
-  return `${count} 字`;
+  return `${count}`;
 }
 
 /** 发送键快捷键提示：按平台显示 ⌘ / Ctrl */

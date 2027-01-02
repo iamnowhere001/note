@@ -1,10 +1,10 @@
 /** 输入台「记下」与笔记编辑态「保存」共用的主题色主行动键：
- *  输入台为带图标与文案的长条胶囊，编辑态为同图标的方形键；禁用时退为安静纸片。 */
+ *  仅显示纸飞机图标，label 用作无障碍名称与悬停提示；禁用时退为安静纸片。 */
 import { IconSend } from '../icons/Icon.tsx';
 
 interface Props {
   shape: 'pill' | 'icon';
-  /** 按钮文案（长条可见；方形仅作 aria-label 与 title） */
+  /** 按钮的无障碍名称（可见区只有图标） */
   label: string;
   onClick: () => void;
   disabled?: boolean;
@@ -29,7 +29,6 @@ export function RichSubmitButton({ shape, label, onClick, disabled = false, titl
       className={classes.join(' ')}
     >
       <IconSend size={shape === 'pill' ? 18 : 17} />
-      {shape === 'pill' && <span className="composer-submit-label">{label}</span>}
     </button>
   );
 }

@@ -255,10 +255,6 @@ html[data-platform='android'] .mobile-sheet-body .composer-actions .composer-sub
   font-size: var(--text-body);
 }
 
-html[data-platform='android'] .mobile-sheet-body .composer-submit-label {
-  display: none;
-}
-
 /* 今日一问（M187-01）：编辑器上方单行 44px 提示条 */
 html[data-platform='android'] .mobile-sheet-body .composer-qod {
   order: -1;
