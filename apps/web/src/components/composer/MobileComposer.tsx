@@ -49,12 +49,15 @@ export function MobileComposer({
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState('');
   const [sentTick, setSentTick] = useState(0);
+  const [closedTick, setClosedTick] = useState(0);
 
   // 面板收起后刷新坞上的草稿摘要（Composer 卸载时已把未落盘草稿同步写入 localStorage）
   useEffect(() => {
     if (open) return;
     setPreview(mobileDraftPreview(draftKey, defaultTag, readDraft));
-  }, [open, draftKey, defaultTag, sentTick]);
+  }, [open, draftKey, defaultTag, sentTick, closedTick]);
+  // 面板退场动画结束、Composer 真正卸载后再补刷一次，拿到最后几个字的草稿
+  const handleSheetClosed = useCallback(() => setClosedTick((n) => n + 1), []);
 
   // 预填（分享 / 回顾页「去输入台写」/ 搜索零结果写一张）：自动展开面板并聚焦
   useEffect(() => {
@@ -86,7 +89,7 @@ export function MobileComposer({
   return (
     <>
       <MobileComposerDock preview={preview} onOpen={openSheet} />
-      <MobileComposeSheet open={open} onClose={closeSheet}>
+      <MobileComposeSheet open={open} onClose={closeSheet} onClosed={handleSheetClosed}>
         <Composer
           key={draftKey}
           onSubmit={handleSubmit}

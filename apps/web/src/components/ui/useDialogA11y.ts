@@ -18,6 +18,8 @@ interface Options {
   fallbackFocusSelector?: string;
   /** 是否锁住 body 滚动（默认锁） */
   lockScroll?: boolean;
+  /** 关闭后是否自动归还焦点（默认归还；调用方自行管理焦点时传 false） */
+  restoreFocus?: boolean;
 }
 
 /**
@@ -34,6 +36,7 @@ export function useDialogA11y(
     capture = false,
     fallbackFocusSelector,
     lockScroll = true,
+    restoreFocus = true,
   }: Options = {},
 ): void {
   const onEscapeRef = useRef(onEscape);
@@ -94,8 +97,9 @@ export function useDialogA11y(
     return () => {
       window.removeEventListener('keydown', onKey, capture);
       if (lockScroll) document.body.style.overflow = prevOverflow;
+      if (!restoreFocus) return;
       if (origin && origin !== document.body && origin.isConnected) origin.focus({ preventScroll: true });
       else if (fallbackFocusSelector) document.querySelector<HTMLElement>(fallbackFocusSelector)?.focus();
     };
-  }, [active, ref, initialFocus, capture, lockScroll, fallbackFocusSelector]);
+  }, [active, ref, initialFocus, capture, lockScroll, fallbackFocusSelector, restoreFocus]);
 }

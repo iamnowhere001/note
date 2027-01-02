@@ -176,7 +176,7 @@ export function Sidebar({
           open ? 'translate-x-0 shadow-[var(--shadow-overlay)]' : '-translate-x-full md:translate-x-0'
         }`}
         aria-label={COPY.sidebarLabel}
-        inert={inert || (narrow && !open) || undefined}
+        inert={inert || ((narrow || androidShell) && !open) || undefined}
       >
         <div className="side-scroll flex min-h-0 flex-1 flex-col">
           <div className="flex items-center gap-2 px-1.5">

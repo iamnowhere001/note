@@ -79,9 +79,21 @@
     height: calc(100dvh - var(--kb-h, 0px));
     padding-top: var(--inset-top, 0px);
     background: var(--bg);
-    animation: mobile-sheet-in 280ms var(--ease);
     transition: transform var(--dur-base) var(--ease);
     will-change: transform;
+  }
+
+  /* 入场动画只在挂载后首播一次（M193-01）：状态类随计时器/手势撤掉，回弹不会重播 */
+  html[data-platform='android'] .mobile-sheet.is-entering {
+    animation: mobile-sheet-in 280ms var(--ease);
+  }
+
+  /* 退场：下滑 200ms 后再卸载（耗时与 MobileComposeSheet 的 EXIT_MS 对齐） */
+  html[data-platform='android'] .mobile-sheet.is-closing {
+    transform: translateY(100%);
+    transition: transform 200ms var(--ease);
+    pointer-events: none;
+    animation: none;
   }
 
   @keyframes mobile-sheet-in {
@@ -94,7 +106,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    html[data-platform='android'] .mobile-sheet {
+    html[data-platform='android'] .mobile-sheet,
+    html[data-platform='android'] .mobile-sheet.is-entering,
+    html[data-platform='android'] .mobile-sheet.is-closing {
       animation: none;
       transition: none;
     }
@@ -106,16 +120,31 @@
   }
 
   html[data-platform='android'] .mobile-sheet-head {
+    position: relative;
     flex: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
     min-height: var(--control-touch);
-    padding: var(--space-1) var(--space-4);
+    padding: 0.625rem var(--space-4) 0;
     border-bottom: 1px solid var(--line-hair);
     touch-action: none;
     user-select: none;
+  }
+
+  /* 顶部抓条（M193-01）：提示「可下滑收起」，不额外撑高头部（视觉高 4px，落在顶部留白内） */
+  html[data-platform='android'] .mobile-sheet-grabber {
+    position: absolute;
+    top: var(--space-1);
+    left: 50%;
+    width: 2.25rem;
+    height: 0.25rem;
+    border-radius: var(--radius-pill);
+    background: var(--line-strong);
+    opacity: 0.45;
+    translate: -50% 0;
+    pointer-events: none;
   }
 
   html[data-platform='android'] .mobile-sheet-done {
@@ -714,4 +743,64 @@ html[data-platform='android'] .mobile-sheet.is-compact .mobile-sheet-body .rich-
     width: 100%;
     margin-left: 0;
   }
+}
+
+/* =====================================================================================
+   M193-01 · Android 体验深度打磨：卡片菜单避让视口 / 抽屉标签搜索 / 周报与标签触控命中
+   全部收在 html[data-platform='android'] 下，桌面与 PWA 零变化。
+   ===================================================================================== */
+/* 卡片「…」菜单空间不足时向上翻转（useMenuViewportPlacement 在 Android 下加 .is-up，并可由内联 max-height 限高滚动） */
+html[data-platform='android'] .memo-menu.is-up {
+  top: auto;
+  bottom: calc(100% + 0.25rem);
+  transform-origin: bottom right;
+}
+
+html[data-platform='android'] .memo-menu {
+  overscroll-behavior: contain;
+}
+
+/* 抽屉标签搜索：输入行与清空键升到 44px，清空键贴右且给正文留出右边距 */
+html[data-platform='android'] .tag-search-input {
+  height: var(--control-touch);
+  padding-right: calc(var(--control-touch) + var(--space-2));
+  font-size: var(--text-body);
+}
+
+html[data-platform='android'] .tag-search-clear {
+  top: 0;
+  right: 0;
+  width: var(--control-touch);
+  height: var(--control-touch);
+  border-radius: var(--radius-control);
+}
+
+/* 周报：翻周 / 选周 / 回本周 44px；七日柱列间距收紧（2px）让 390 宽下每柱仍 ≥44px */
+html[data-platform='android'] .weekly-nav-btn {
+  min-width: var(--control-touch);
+  min-height: var(--control-touch);
+}
+
+html[data-platform='android'] .weekly-week-btn,
+html[data-platform='android'] .weekly-back-current {
+  min-height: var(--control-touch);
+}
+
+html[data-platform='android'] .weekly-heat {
+  gap: 2px;
+}
+
+html[data-platform='android'] .weekly-day {
+  min-height: var(--control-touch);
+}
+
+/* 卡片内 #标签：视觉尺寸不变（22px 高），伪元素上下各外扩 11px 凑满 44px 命中区 */
+html[data-platform='android'] .tag-inline {
+  position: relative;
+}
+
+html[data-platform='android'] .tag-inline::after {
+  content: '';
+  position: absolute;
+  inset: -0.6875rem 0;
 }

@@ -5,6 +5,7 @@ import { openHistoryDialog } from '../../domain/notes/historyOpen.ts';
 import { IconCopy, IconEdit, IconHistory, IconLink, IconPin, IconTag, IconTrash } from '../icons/Icon.tsx';
 import { TAG_SUGGEST_COPY } from '../../design/tagSuggestCopy.ts';
 import { MenuItem, MenuSeparator, useInlineMenuKeyboard } from '../ui/Menu.tsx';
+import { useMenuViewportPlacement } from '../../hooks/useMenuViewportPlacement.ts';
 
 // 批注入口按需加载：关闭大模型增强时既不渲染菜单项，也不把批注内核带进首屏
 const AnnotationMenuItemLazy = lazy(() =>
@@ -47,6 +48,7 @@ export function MemoMenu({
   onClose,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  const placement = useMenuViewportPlacement(ref);
   // 内嵌在笔记右上角：定位与外部点击由 MemoCard 托管，这里只管焦点与键盘
   const onKeyDown = useInlineMenuKeyboard(ref, () => onClose(), false);
 
@@ -54,7 +56,14 @@ export function MemoMenu({
   const ts = edited ? (note.updatedAt ?? note.createdAt) : note.createdAt;
 
   return (
-    <div ref={ref} role="menu" aria-label={COPY.cardMenu} className="memo-menu pop-in" onKeyDown={onKeyDown}>
+    <div
+      ref={ref}
+      role="menu"
+      aria-label={COPY.cardMenu}
+      className={`memo-menu pop-in${placement.up ? ' is-up' : ''}`}
+      style={placement.maxHeight !== undefined ? { maxHeight: placement.maxHeight, overflowY: 'auto' } : undefined}
+      onKeyDown={onKeyDown}
+    >
       <MenuItem className="memo-menu-item" icon={<IconPin size={16} />} onClick={onPin}>
         {note.pinned ? COPY.unpin : COPY.pin}
       </MenuItem>

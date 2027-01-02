@@ -734,3 +734,325 @@ test.describe('Android 横屏 / 宽屏适配与触屏细节（M188-01）', () =>
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('Android 移动端体验深度打磨（M193-01）', () => {
+  test.use({ hasTouch: true });
+
+  async function seedNotes(page: Page, count: number): Promise<void> {
+    await page.evaluate((n) => {
+      const store = (window as unknown as { __noteTest?: { store: { putNote: (note: unknown) => void } } }).__noteTest
+        ?.store;
+      const base = {
+        pinned: false,
+        deletedAt: null,
+        conflictOf: null,
+        attachmentIds: [],
+        serverRev: 0,
+        dirty: false,
+        localEditSeq: 1,
+        neverSynced: false,
+      };
+      const now = Date.now();
+      for (let i = 1; i <= n; i += 1) {
+        const ts = now - (n - i) * 60_000;
+        store?.putNote({
+          ...base,
+          id: `71000000-0000-4000-8000-0000000000${String(i).padStart(2, '0')}`,
+          content: `第${i}条卡片 #读书 #产品`,
+          createdAt: ts,
+          clientCreatedAt: ts,
+          updatedAt: ts,
+        });
+      }
+    }, count);
+    await page.reload();
+    await waitShellReady(page);
+  }
+
+  test('输入面板：抓条可见、回弹不重播入场、pointercancel 不误关、200ms 退场且焦点归还输入坞', async ({ page }) => {
+    const errors = await openAndroid(page);
+    const sheetEl = page.locator('.mobile-sheet');
+    const pointer = (type: string, y: number): Promise<void> =>
+      page.evaluate(
+        ({ t, cy }) => {
+          const head = document.querySelector<HTMLElement>('.mobile-sheet-head');
+          if (!head) throw new Error('missing sheet head');
+          head.dispatchEvent(
+            new PointerEvent(t, {
+              bubbles: true,
+              pointerId: 3,
+              pointerType: 'touch',
+              clientX: 120,
+              clientY: cy,
+              button: 0,
+            }),
+          );
+        },
+        { t: type, cy: y },
+      );
+
+    await page.locator('.mobile-dock').click();
+    await expect(sheet(page)).toBeVisible();
+    // 顶部抓条：位于头部上方留白内、不额外撑高头部
+    const grab = await page.evaluate(() => {
+      const g = document.querySelector<HTMLElement>('.mobile-sheet-grabber')!;
+      const h = document.querySelector<HTMLElement>('.mobile-sheet-head')!;
+      const gr = g.getBoundingClientRect();
+      const hr = h.getBoundingClientRect();
+      return { w: gr.width, h: gr.height, top: gr.top, headBottom: hr.bottom, headTop: hr.top };
+    });
+    expect(grab.w).toBeGreaterThanOrEqual(30);
+    expect(grab.w).toBeLessThanOrEqual(48);
+    expect(grab.h).toBeGreaterThanOrEqual(3);
+    expect(grab.h).toBeLessThanOrEqual(5);
+    expect(grab.top).toBeGreaterThanOrEqual(grab.headTop);
+    expect(grab.top).toBeLessThan(grab.headBottom);
+    // 面板打开时背景 #root inert，焦点在编辑器
+    await expect(page.locator('#root')).toHaveAttribute('inert', '');
+    await expect(sheetEditor(page)).toBeFocused();
+    await page.waitForTimeout(400);
+
+    // 慢速下滑 40px 回弹：不重播入场动画，内联位移清空
+    await pointer('pointerdown', 60);
+    await pointer('pointermove', 100);
+    await expect(sheetEl).toHaveClass(/is-dragging/);
+    await page.waitForTimeout(250);
+    await pointer('pointerup', 100);
+    await expect(sheet(page)).toBeVisible();
+    await expect(sheetEl).not.toHaveClass(/is-dragging/);
+    expect(await sheetEl.evaluate((el) => (el as HTMLElement).style.transform)).toBe('');
+    await expect
+      .poll(() =>
+        sheetEl.evaluate((el) =>
+          el
+            .getAnimations()
+            .some((a) => (a as Animation & { animationName?: string }).animationName === 'mobile-sheet-in'),
+        ),
+      )
+      .toBe(false);
+
+    // pointercancel（即使已下滑 140px）不关闭面板
+    await pointer('pointerdown', 60);
+    await pointer('pointermove', 200);
+    await pointer('pointercancel', 200);
+    await page.waitForTimeout(250);
+    await expect(sheet(page)).toBeVisible();
+    await expect(sheetEl).not.toHaveClass(/is-dragging/);
+    expect(await sheetEl.evaluate((el) => (el as HTMLElement).style.transform)).toBe('');
+
+    // 完成：先进 is-closing 退场，约 200ms 后卸载，焦点回到底部输入坞
+    await sheet(page).getByRole('button', { name: '完成' }).click();
+    await expect(sheetEl).toHaveClass(/is-closing/);
+    await expect(sheet(page)).toHaveCount(0, { timeout: 2000 });
+    expect(await page.locator('#root').getAttribute('inert')).toBeNull();
+    await expect(page.locator('.mobile-dock')).toBeFocused();
+
+    // 拖拽 140px 收起：同样走 is-closing 退场，草稿摘要留在坞上
+    await page.locator('.mobile-dock').click();
+    await expect(sheet(page)).toBeVisible();
+    await sheetEditor(page).fill('拖拽收起的草稿');
+    await page.waitForTimeout(400);
+    await pointer('pointerdown', 60);
+    await pointer('pointermove', 200);
+    await pointer('pointerup', 200);
+    await expect(sheetEl).toHaveClass(/is-closing/);
+    await expect(sheet(page)).toHaveCount(0, { timeout: 2000 });
+    await expect(page.locator('.mobile-dock')).toContainText('继续写：拖拽收起的草稿');
+    await expect(page.locator('.mobile-dock')).toBeFocused();
+
+    // 减少动态偏好：无入场/退场动画，关闭即时卸载
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.locator('.mobile-dock').click();
+    await expect(sheet(page)).toBeVisible();
+    expect(await sheetEl.evaluate((el) => el.getAnimations().length)).toBe(0);
+    await sheet(page).getByRole('button', { name: '完成' }).click();
+    await expect(sheet(page)).toHaveCount(0);
+    expect(await page.locator('#root').getAttribute('inert')).toBeNull();
+    await expect(page.locator('.mobile-dock')).toBeFocused();
+    expect(errors).toEqual([]);
+  });
+
+  test('卡片菜单避让视口：顶部向下、底部自动向上翻转并完整落在滚动区可视范围内', async ({ page }) => {
+    const errors = await openAndroid(page);
+    await seedNotes(page, 10);
+    const menu = page.locator('.memo-menu');
+
+    // 第一张卡靠近顶部：保持默认向下
+    const first = page.locator('.memo-item').first();
+    await first.scrollIntoViewIfNeeded();
+    await first.getByRole('button', { name: '笔记操作' }).click();
+    await expect(menu).toBeVisible();
+    await expect(menu).not.toHaveClass(/is-up/);
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+
+    // 最后一张卡贴底：菜单向上翻转，整体落在 .feed-scroll 可视区内
+    const last = page.locator('.memo-item').last();
+    await last.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(200);
+    await last.getByRole('button', { name: '笔记操作' }).click();
+    await expect(menu).toBeVisible();
+    await expect(menu).toHaveClass(/is-up/);
+    const m = await page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>('.memo-menu')!;
+      const feed = document.querySelector<HTMLElement>('.feed-scroll')!;
+      const mr = el.getBoundingClientRect();
+      const fr = feed.getBoundingClientRect();
+      return {
+        top: mr.top,
+        bottom: mr.bottom,
+        left: mr.left,
+        right: mr.right,
+        feedTop: fr.top,
+        feedBottom: fr.bottom,
+        vw: window.innerWidth,
+      };
+    });
+    expect(m.top).toBeGreaterThanOrEqual(m.feedTop - 1);
+    expect(m.bottom).toBeLessThanOrEqual(m.feedBottom + 1);
+    expect(m.left).toBeGreaterThanOrEqual(0);
+    expect(m.right).toBeLessThanOrEqual(m.vw + 1);
+    // 菜单项仍可点：进入编辑态
+    await menu.getByRole('menuitem', { name: '编辑' }).click();
+    await expect(last.locator('[aria-label="编辑笔记"]')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('触控命中补齐：卡片标签伪元素 44px 命中、抽屉搜索 44px、周报七日柱与翻周 ≥44px；抽屉开合联动 inert', async ({
+    page,
+  }) => {
+    const errors = await openAndroid(page);
+    await seedNotes(page, 3);
+
+    // 卡片内 #标签：视觉仍 22px 高，伪元素上下外扩后点按命中
+    const tag = await page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>('.memo-item .tag-inline')!;
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const hit = (y: number): boolean => document.elementFromPoint(cx, y)?.closest('.tag-inline') === el;
+      return { height: r.height, above: hit(r.top - 8), below: hit(r.bottom + 8) };
+    });
+    expect(tag.height).toBeLessThanOrEqual(24);
+    expect(tag.above).toBe(true);
+    expect(tag.below).toBe(true);
+
+    // 抽屉：打开后主列 inert、侧栏可用；标签搜索输入与清空键 44px
+    await page.getByRole('button', { name: '打开导航' }).click();
+    const sidebar = page.locator('.sidebar');
+    await expect(sidebar).toHaveClass(/translate-x-0/);
+    await expect(page.locator('.feed-column')).toHaveAttribute('inert', '');
+    expect(await sidebar.getAttribute('inert')).toBeNull();
+    await sidebar.getByRole('button', { name: '搜索标签' }).click();
+    const input = sidebar.locator('.tag-search-input');
+    await expect(input).toBeVisible();
+    const inputBox = await input.boundingBox();
+    expect(inputBox!.height).toBeGreaterThanOrEqual(44);
+    await input.fill('读');
+    const clear = sidebar.locator('.tag-search-clear');
+    const clearBox = await clear.boundingBox();
+    expect(clearBox!.width).toBeGreaterThanOrEqual(44);
+    expect(clearBox!.height).toBeGreaterThanOrEqual(44);
+    await sidebar.getByRole('button', { name: '关闭' }).click();
+    await expect(sidebar).toHaveClass(/-translate-x-full/);
+    expect(await page.locator('.feed-column').getAttribute('inert')).toBeNull();
+    await expect(sidebar).toHaveAttribute('inert', '');
+
+    // 周报：七日柱每列 ≥44px、翻周/选周 ≥44px、无横向溢出
+    await page.evaluate(() => {
+      location.hash = '#/weekly';
+    });
+    await page.locator('.weekly-heat').waitFor({ state: 'visible', timeout: 20_000 });
+    const weekly = await page.evaluate(() => {
+      const days = [...document.querySelectorAll<HTMLElement>('.weekly-day')].map(
+        (el) => el.getBoundingClientRect().width,
+      );
+      const navs = [...document.querySelectorAll<HTMLElement>('.weekly-nav-btn, .weekly-week-btn')].map((el) => {
+        const r = el.getBoundingClientRect();
+        return { w: r.width, h: r.height };
+      });
+      return { days, navs, overflow: document.documentElement.scrollWidth - window.innerWidth };
+    });
+    expect(weekly.days.length).toBe(7);
+    for (const w of weekly.days) expect(w).toBeGreaterThanOrEqual(44);
+    expect(weekly.navs.length).toBeGreaterThanOrEqual(3);
+    for (const n of weekly.navs) {
+      expect(n.w).toBeGreaterThanOrEqual(44);
+      expect(n.h).toBeGreaterThanOrEqual(44);
+    }
+    expect(weekly.overflow).toBeLessThanOrEqual(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('844×390 横屏：抽屉关闭时侧栏 inert，打开后主列 inert，返回键收起后恢复', async ({ page }) => {
+    const errors = await openAndroid(page, 844, 390);
+    const sidebar = page.locator('.sidebar');
+    await expect(sidebar).toHaveAttribute('inert', '');
+    expect(await page.locator('.feed-column').getAttribute('inert')).toBeNull();
+    await page.getByRole('button', { name: '打开导航' }).click();
+    await expect(sidebar).toHaveClass(/translate-x-0/);
+    expect(await sidebar.getAttribute('inert')).toBeNull();
+    await expect(page.locator('.feed-column')).toHaveAttribute('inert', '');
+    expect(await back(page)).toBe('handled');
+    await expect(sidebar).toHaveClass(/-translate-x-full/);
+    await expect(sidebar).toHaveAttribute('inert', '');
+    expect(await page.locator('.feed-column').getAttribute('inert')).toBeNull();
+    expect(errors).toEqual([]);
+  });
+
+  test('PWA 390（非 Android 壳）保持默认向下菜单与标签视觉尺寸，不被 Android 规则影响', async ({ page }) => {
+    const errors = trackErrors(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await page.locator('.composer-dock').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.waitForFunction(() => document.documentElement.dataset.noteStore === 'sqlite', undefined, {
+      timeout: 20_000,
+    });
+    await page.evaluate(() => {
+      const store = (window as unknown as { __noteTest?: { store: { putNote: (note: unknown) => void } } }).__noteTest
+        ?.store;
+      const base = {
+        pinned: false,
+        deletedAt: null,
+        conflictOf: null,
+        attachmentIds: [],
+        serverRev: 0,
+        dirty: false,
+        localEditSeq: 1,
+        neverSynced: false,
+      };
+      const now = Date.now();
+      for (let i = 1; i <= 8; i += 1) {
+        const ts = now - (8 - i) * 60_000;
+        store?.putNote({
+          ...base,
+          id: `73000000-0000-4000-8000-00000000000${i}`,
+          content: `PWA 第${i}条 #读书`,
+          createdAt: ts,
+          clientCreatedAt: ts,
+          updatedAt: ts,
+        });
+      }
+    });
+    await page.reload();
+    await page.locator('.composer-dock').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.waitForFunction(() => document.documentElement.dataset.noteStore === 'sqlite', undefined, {
+      timeout: 20_000,
+    });
+    const last = page.locator('.memo-item').last();
+    await last.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(200);
+    await last.getByRole('button', { name: '笔记操作' }).click();
+    const menu = page.locator('.memo-menu');
+    await expect(menu).toBeVisible();
+    await expect(menu).not.toHaveClass(/is-up/);
+    const tag = await page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>('.memo-item .tag-inline')!;
+      const r = el.getBoundingClientRect();
+      const above = document.elementFromPoint(r.left + r.width / 2, r.top - 8);
+      return { height: r.height, aboveSame: above?.closest('.tag-inline') === el };
+    });
+    expect(tag.height).toBeLessThanOrEqual(24);
+    expect(tag.aboveSame).toBe(false);
+    expect(errors).toEqual([]);
+  });
+});

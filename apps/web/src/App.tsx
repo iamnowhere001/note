@@ -90,13 +90,13 @@ function AppInner({
     setHistoryNoteId,
     storageFull,
     isDesktop,
-    platform,
+    platform: os,
     theme,
     setThemeState,
     font,
     setFont,
     navigate,
-    settingsOpen,
+    settingsOpen: settings,
     base,
     closeSettings,
     macDesktop,
@@ -199,12 +199,12 @@ function AppInner({
   useSidebarDrawer(sidebarOpen, setSidebarOpen);
   const kbChrome = base.view === 'docs' && typeof base.docsKbId === 'string';
   const overlays = buildAppOverlaysProps({
-    settingsOpen,
+    settingsOpen: settings,
     theme,
     font,
     setFont,
     isDesktop,
-    platform,
+    platform: os,
     tags,
     dataSummary,
     notes,
@@ -272,7 +272,7 @@ function AppInner({
                 </Suspense>
               ) : null
             }
-            inert={settingsOpen}
+            inert={settings}
             onNavigate={navigate}
             onSync={() => void runSync()}
             onClose={closeSidebar}
@@ -283,7 +283,7 @@ function AppInner({
             onTopicDelete={topicState.deleteTopic}
           />
         )}
-        <div className="feed-column flex min-w-0 flex-1 flex-col" inert={settingsOpen || undefined}>
+        <div className="feed-column flex min-w-0 flex-1 flex-col" inert={settings || (sidebarOpen && os === 'android')}>
           <TopBar
             statusText={syncChrome.statusText}
             syncError={syncView.error}
