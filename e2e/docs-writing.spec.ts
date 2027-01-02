@@ -177,3 +177,37 @@ test.describe('文档写作模式（M68-04）', () => {
     await expect(page.locator('[data-docs-editor]')).toHaveAttribute('data-paragraph-focus', 'true');
   });
 });
+
+test.describe('空白文档起笔模板（M175-03）', () => {
+  test('空态给出四个模板，点「读书笔记」进入编辑并带出小节，完成编辑后正文仍在', async ({ page }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    await openNewDoc(page, '模板文档');
+    const group = page.getByRole('group', { name: DOCS_COPY.docsEmptyTemplatesLabel });
+    await expect(group).toBeVisible();
+    for (const label of [
+      DOCS_COPY.docsTemplateDecision,
+      DOCS_COPY.docsTemplateReading,
+      DOCS_COPY.docsTemplateRetro,
+      DOCS_COPY.docsTemplateWeekly,
+    ]) {
+      await expect(group.getByRole('button', { name: label })).toBeVisible();
+    }
+    // 主入口仍在：开始写 / 从卡片起文 不被模板挤掉
+    await expect(page.getByRole('button', { name: DOCS_COPY.docsEmptyAction })).toBeVisible();
+    await expect(page.getByRole('button', { name: DOCS_COPY.docsEmptyFromCards })).toBeVisible();
+
+    await group.getByRole('button', { name: DOCS_COPY.docsTemplateReading }).click();
+    await expect(page.locator('[data-docs-editor]')).toBeVisible({ timeout: 15000 });
+    const editor = page.locator('.ProseMirror');
+    await expect(editor).toContainText('这本书在说什么');
+    await expect(editor).toContainText('接下来想做的一件事');
+
+    await editor.click();
+    await page.keyboard.press('Meta+Enter');
+    await expect(page.locator('[data-docs-editor]')).toHaveCount(0);
+    await expect(page.locator('.docs-paper')).toContainText('这本书在说什么');
+    await expect(page.locator('.docs-paper')).toContainText('接下来想做的一件事');
+    expect(errors).toEqual([]);
+  });
+});

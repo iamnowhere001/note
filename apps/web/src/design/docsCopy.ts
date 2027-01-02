@@ -385,6 +385,13 @@ export const DOCS_COPY = {
   docsCardPickClear: '清空选择',
   docsCardPickClose: '关闭',
   docsStarterHeading: '素材 · 来自你的卡片',
+
+  // —— 空白文档起笔模板（M175-03）——
+  docsEmptyTemplatesLabel: '或从模板起笔',
+  docsTemplateDecision: '决策记录',
+  docsTemplateReading: '读书笔记',
+  docsTemplateRetro: '项目复盘',
+  docsTemplateWeekly: '周记',
 } as const;
 
 export type DocsCopy = typeof DOCS_COPY;

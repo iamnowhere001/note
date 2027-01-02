@@ -18,6 +18,7 @@ import type { WebNoteStore } from '../../store/web-store.ts';
 import { DocBlank } from './DocBlank.tsx';
 import { CardPickDialog } from './CardPickDialog.tsx';
 import { useDocCardBridge } from './useDocCardBridge.ts';
+import { buildDocTemplate, type DocTemplateId } from '../../domain/docs/docTemplates.ts';
 import { buildDocMenuItems } from './docMenuItems.tsx';
 import { DocHead } from './DocHead.tsx';
 import { DocToolbar } from './DocToolbar.tsx';
@@ -215,6 +216,13 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
     onStartEdit: startEdit,
     insertRef,
   });
+  const startTemplate = useCallback(
+    (id: DocTemplateId) => {
+      insertRef.current = buildDocTemplate(id);
+      startEdit();
+    },
+    [startEdit],
+  );
   const words = countChars(title) + countChars(parsed.plainText);
   const ancestors = useMemo(() => ancestorsOf(docs, doc.id), [docs, doc.id]);
   const original = doc.conflictOf ? docs.find((d) => d.id === doc.conflictOf) : null;
@@ -347,7 +355,7 @@ function DocPageInner({ store, kb, kbs, doc, docs, notes, heading, actions, onNa
                       renderNoteEmbed={renderNoteEmbed}
                     />
                     {doc.content.trim().length === 0 && (
-                      <DocBlank onStart={() => startEdit()} onFromCards={cardBridge.openPickCards} />
+                      <DocBlank onStart={() => startEdit()} onFromCards={cardBridge.openPickCards} onTemplate={startTemplate} />
                     )}
                   </article>
                   {docAsk.qaNode}
