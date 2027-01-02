@@ -1,0 +1,327 @@
+/* =====================================================================================
+   M195-01 · Android 底部输入浮层（参考 flomo 移动端输入面板）
+   - 浮层贴底、顶部圆角纸面：上方露出「压暗 + 模糊」的时间线遮罩，点遮罩收起
+   - 无标题栏：只留居中抓条（下滑收起），编辑区即主体
+   - 底栏单行：左侧工具图标均布 + 右侧圆形纸飞机发送键（空态灰、有内容主题色）
+   - 与 mobile-shell.css 一样全部收在 html[data-platform='android'] 下、未分层
+     （要压过 Tailwind 工具类与桌面端移动补丁）；桌面端与 PWA 零变化。
+   ===================================================================================== */
+
+html[data-platform='android'] .mobile-sheet-layer {
+  position: fixed;
+  inset: 0 0 var(--kb-h, 0px) 0;
+  z-index: var(--z-top);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+html[data-platform='android'] .mobile-sheet-scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--scrim) 64%, transparent);
+  -webkit-backdrop-filter: blur(0.375rem);
+  backdrop-filter: blur(0.375rem);
+}
+
+/* 遮罩随浮层一起入场 / 退场：入场 280ms 淡入，退场 200ms 淡出（与 MobileComposeSheet 的 EXIT_MS 对齐） */
+html[data-platform='android'] .mobile-sheet-layer.is-entering .mobile-sheet-scrim {
+  animation: mobile-sheet-scrim-in 280ms var(--ease);
+}
+
+html[data-platform='android'] .mobile-sheet-layer.is-closing .mobile-sheet-scrim {
+  opacity: 0;
+  transition: opacity 200ms var(--ease);
+}
+
+@keyframes mobile-sheet-scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+html[data-platform='android'] .mobile-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 100%;
+  padding-right: var(--inset-right, 0px);
+  padding-left: var(--inset-left, 0px);
+  border-radius: var(--radius-modal) var(--radius-modal) 0 0;
+  background: var(--bg);
+  box-shadow: 0 -0.5rem 1.75rem -0.5rem color-mix(in srgb, var(--ink) 26%, transparent);
+  transition: transform var(--dur-base) var(--ease);
+  will-change: transform;
+}
+
+/* 入场动画只在挂载后首播一次（M193-01）：状态类随计时器/手势撤掉，回弹不会重播 */
+html[data-platform='android'] .mobile-sheet.is-entering {
+  animation: mobile-sheet-in 280ms var(--ease);
+}
+
+/* 退场：下滑 200ms 后再卸载（耗时与 MobileComposeSheet 的 EXIT_MS 对齐） */
+html[data-platform='android'] .mobile-sheet.is-closing {
+  transform: translateY(100%);
+  transition: transform 200ms var(--ease);
+  pointer-events: none;
+  animation: none;
+}
+
+@keyframes mobile-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-platform='android'] .mobile-sheet,
+  html[data-platform='android'] .mobile-sheet.is-entering,
+  html[data-platform='android'] .mobile-sheet.is-closing,
+  html[data-platform='android'] .mobile-sheet-layer.is-entering .mobile-sheet-scrim,
+  html[data-platform='android'] .mobile-sheet-layer.is-closing .mobile-sheet-scrim {
+    animation: none;
+    transition: none;
+  }
+}
+
+html[data-platform='android'] .mobile-sheet.is-dragging {
+  animation: none;
+  transition: none;
+}
+
+/* 顶部抓条：36px 高的整条拖拽热区（touch-action: none），中间 36×4 的握把；不再有「完成 / 写一条」头部 */
+html[data-platform='android'] .mobile-sheet-handle {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.25rem;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html[data-platform='android'] .mobile-sheet-grabber {
+  width: 2.25rem;
+  height: 0.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--line-strong);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+html[data-platform='android'] .mobile-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--space-4) calc(var(--space-3) + var(--inset-bottom, 0px));
+}
+
+/* 面板内复用现有 Composer（M195-01 改为「内容多高、浮层多高」的显式网格）：
+   编辑器 / 格式条 / 待发图 / 工具行 + 发送键（同一行）/ 提示行依次向下排，浮层随内容长高，编辑器上限仍由 RichEditor 的 maxHeight 兜住。 */
+html[data-platform='android'] .mobile-sheet-body .composer {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto auto auto;
+  grid-template-areas:
+    'edit edit'
+    'format format'
+    'pending pending'
+    'tools actions'
+    'hints hints';
+  align-items: end;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-platform='android'] .mobile-sheet-body .composer:focus-within {
+  border: 0;
+  box-shadow: none;
+}
+
+html[data-platform='android'] .mobile-sheet-body .composer > .rich-editor-wrap {
+  grid-area: edit;
+  align-self: stretch;
+  display: block;
+  width: 100%;
+  min-height: 0;
+}
+
+/* 编辑器：贴左上起笔，占位符与正文同一左边线；空态约 3 行高（.composer .rich-editor 的 min-height），内容长高到上限后内滚 */
+html[data-platform='android'] .mobile-sheet-body .rich-editor-wrap .rich-editor {
+  width: 100%;
+  overflow-y: auto;
+  padding: var(--space-1) 0 var(--space-2);
+  font-size: var(--text-lg);
+  line-height: var(--reading-leading);
+}
+
+html[data-platform='android'] .mobile-sheet-body .composer-footer {
+  display: contents;
+}
+
+html[data-platform='android'] .mobile-sheet-body .composer-format-bar {
+  grid-area: format;
+  justify-self: start;
+  margin: var(--space-1) 0 var(--space-2);
+}
+
+html[data-platform='android'] .mobile-sheet-body .composer-pending {
+  grid-area: pending;
+  margin: var(--space-2) 0 0;
+}
+
+html[data-platform='android'] .mobile-sheet-body .composer-hints {
+  grid-area: hints;
+}
+
+/* 工具行 + 发送键同一行（M195-01）：左侧 7 个 44px 工具图标均布，右侧 44px 圆形发送键；无分隔线、无独立「记下」行 */
+html[data-platform='android'] .mobile-sheet-body .composer-tools {
+  grid-area: tools;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0;
+  row-gap: var(--space-1);
+  min-width: 0;
+  margin-top: var(--space-2);
+  padding-top: 0;
+  border-top: 0;
+}
+
+html[data-platform='android'] .mobile-sheet-body .composer-tools .composer-tool {
+  flex: 1 1 0;
+  width: auto;
+  min-width: var(--control-touch);
+  height: var(--control-touch);
+  justify-content: center;
+  padding: 0;
+}
+
+/* 有序列表与 Aa 格式条里的按钮重复：工具行只留最常用的 6 个，有序列表仍可一步点 Aa 选（flomo 同款取舍：有序列表收进格式条） */
+html[data-platform='android'] .mobile-sheet-body .composer-tools .composer-tool-ordered {
+  display: none;
+}
+
+html[data-platform='android'] .mobile-sheet-body .composer-tool-sep {
+  display: none;
+}
+
+/* 时间胶囊的日期框：单独占工具行下一行，与发送键同底，不再被挤出屏幕右侧 */
+html[data-platform='android'] .mobile-sheet-body .capsule-date {
+  flex: 1 1 100%;
+  order: 10;
+  min-height: var(--control-touch);
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+}
+
+html[data-platform='android'] .mobile-sheet-body .composer-actions {
+  grid-area: actions;
+  align-self: end;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+html[data-platform='android'] .mobile-sheet-body .composer-actions .tabular {
+  display: none;
+}
+
+html[data-platform='android'] .mobile-sheet-body .composer-actions .composer-submit {
+  width: var(--control-touch);
+  height: var(--control-touch);
+  min-height: var(--control-touch);
+  padding: 0;
+  gap: 0;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-body);
+}
+
+html[data-platform='android'] .mobile-sheet-body .composer-submit-label {
+  display: none;
+}
+
+/* 今日一问（M187-01）：编辑器上方单行 44px 提示条 */
+html[data-platform='android'] .mobile-sheet-body .composer-qod {
+  order: -1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--control-touch);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  text-align: left;
+}
+
+html[data-platform='android'] .mobile-sheet-body .composer-qod-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/* 补全列表（# 标签 / @ 提及）贴底停靠：浮层高度只够三行，跟光标的弹层会压住工具行与发送键。
+   .mobile-sheet 的 will-change: transform 让它成为 fixed 后代的包含块，于是弹层直接锚在浮层底部、工具行上方
+   （12 底距 + 44 工具行 + 8 上边距 + 8 缝 = 4.5rem），宽度随浮层两侧各留 12px。 */
+html[data-platform='android'] .mobile-sheet-body .rich-popover.rich-popover-docked {
+  position: fixed;
+  top: auto;
+  right: var(--space-3);
+  bottom: calc(var(--inset-bottom, 0px) + 4.5rem);
+  left: var(--space-3);
+  width: auto;
+  max-width: none;
+  max-height: min(30dvh, 12rem);
+  margin: 0;
+  box-shadow: var(--shadow-md);
+}
+
+/* ---------- 矮视口 / 横屏（is-compact：浮层可用高度 < 480px）：收掉今日一问与提示，编辑器收矮 ---------- */
+html[data-platform='android'] .mobile-sheet.is-compact .composer-qod,
+html[data-platform='android'] .mobile-sheet.is-compact .composer-hints {
+  display: none;
+}
+
+html[data-platform='android'] .mobile-sheet.is-compact .mobile-sheet-handle {
+  height: 1.75rem;
+}
+
+html[data-platform='android'] .mobile-sheet.is-compact .rich-editor {
+  min-height: 2.5rem;
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+
+/* 宽屏 / 横屏（≥48rem）：浮层与主列同宽居中（40rem），两侧仍露出遮罩 */
+@media (min-width: 48rem) {
+  html[data-platform='android'] .mobile-sheet {
+    max-width: var(--android-col);
+    margin-inline: auto;
+  }
+}

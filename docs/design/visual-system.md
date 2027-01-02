@@ -372,6 +372,8 @@ note 是卡片笔记，不是仪表盘。界面应该像一张好纸：安静、
 | `styles/conflicts.css` | 冲突副本处理台；不进 `styles.css`，由 `ConflictView` 打开时以 `?inline` 注入、离开即移除（不占首屏 CSS 预算） | `ConflictView` |
 | `styles/cards.css` | 卡片列表、卡片菜单、标签胶囊、卡片联想 | `MemoCard` / `MemoList` |
 | `styles/touch.css` | 触屏/窄屏（≤767px 或粗指针）：可点区域 ≥44px、输入台「正文 + 发送同排 / 工具行独立」网格（M50-01）、格式条换行 | 新增触控目标时（保持首屏 CSS 预算） |
+| `styles/mobile-shell.css` | Android 手机壳骨架（M185-04 / M187-01 / M188-01 / M193-01，全部 `html[data-platform='android']` 限定）：底部输入坞、抽屉、手机顶栏、设置全屏、搜索浮层、安全区与遮罩模糊；桌面与 PWA 零影响 | Android 壳布局 |
+| `styles/mobile-compose.css` | Android 底部输入浮层（M195-01，参考 flomo 移动端）：贴底圆角浮层 + 压暗模糊遮罩 + 居中抓条、编辑器、底部单行等宽工具 + 44px 圆形发送键、今日一问单行胶囊、补全列表贴底停靠、横屏紧凑；不写 `@layer`（需覆盖 `composer.css` / `touch.css` 分层规则，靠源序在后生效），全部 `html[data-platform='android']` 限定 | `MobileComposeSheet` / 移动输入面板 |
 | `styles/overlays.css` | 搜索弹层、下拉/补全、Toast、分段控件 `.seg/.seg-btn`（首屏共用） | `SearchOverlay` / `TagMenu` / `Toast` / 设置与标签范围切换 |
 | `styles/page.css` | 懒加载页头、下拉与入场；**回看五页共用基元（M107-01）**：受光纸面 `.paper-sheet`、虚线空态纸页 `.paper-empty`、区块标题 / 圆标 / 脚注字阶、紧凑分段与触屏 44px、统计吸顶目录渐隐遮罩、关键控件 focus-visible；不进 `styles.css`，五页显式 import 且排在各模块 CSS 之后 | `ReviewView` / `WeeklyView` / `RandomView` / `CognitiveMapView` / `StatsView` |
 | `styles/question-inbox.css` | 每日回顾页头下的「问句信箱」（M173-06 / 提案 D）：收起一行（金短横 + 衬线标题 + 未答计数 + 箭头）；展开为发丝线隔开的问题窄笺（来源小字 + 问句）、行内回应框与今日一问「去输入台写」；窄屏来源折到问句上方、触控 44px；不进 `styles.css`，仅 `ReviewView` import | `components/review/QuestionInbox` |

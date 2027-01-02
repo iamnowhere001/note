@@ -33,6 +33,8 @@ interface Props {
   onPrefillConsumed?: () => void;
   /** 今日一问芯片（M173-02）：首页输入台传入当日问题；点击填入草稿，草稿已有即隐藏 */
   dailyQuestion?: string | null;
+  /** 补全弹层贴底停靠（M195-01）：Android 输入浮层里让弹层锚在工具行上方，不盖住发送键 */
+  completionDock?: boolean;
 }
 
 const DRAFT_PREFIX = 'note.draft.';
@@ -50,6 +52,7 @@ export function Composer({
   prefill = null,
   onPrefillConsumed,
   dailyQuestion = null,
+  completionDock = false,
 }: Props) {
   const { images, processing, addFiles, removeImage, clearImages } = useComposerImages(onError ?? (() => undefined));
   const editorRef = useRef<RichEditorHandle>(null);
@@ -237,6 +240,7 @@ export function Composer({
           mentionTargets: mentionNotes,
           onSubmit: send,
           onPasteImages: (files) => void addFiles(files),
+          completionDock,
           className: 'w-full',
         }}
         formatBarClassName="composer-format-bar mt-1.5"

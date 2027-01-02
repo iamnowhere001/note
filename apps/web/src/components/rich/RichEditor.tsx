@@ -54,6 +54,8 @@ export interface RichEditorProps {
   onFormatStateChange?: (state: FormatState) => void;
   /** 粘贴内容里带图片文件时接管（不插入文本）；未提供则保持纯文本粘贴 */
   onPasteImages?: (files: File[]) => void;
+  /** 补全弹层贴底停靠（M195-01）：不跟随光标、不进内联坐标，由样式表锚在底部工具行上方（Android 输入浮层用） */
+  completionDock?: boolean;
 }
 
 interface ActiveToken {
@@ -81,6 +83,7 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
     onEscape,
     onFormatStateChange,
     onPasteImages,
+    completionDock = false,
   },
   ref,
 ) {
@@ -565,6 +568,7 @@ export const RichEditor = forwardRef<RichEditorHandle, RichEditorProps>(function
           activeIndex={activeIndex}
           left={popoverPos.left}
           top={popoverPos.top}
+          dock={completionDock}
           label={completionListLabel(token.kind)}
           onPick={accept}
           onHover={setActiveIndex}

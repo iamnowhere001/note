@@ -78,7 +78,7 @@ export function RichTools({
         type="button"
         aria-pressed={state.ordered}
         onClick={() => onExec('ordered')}
-        className="composer-tool composer-tool-icon"
+        className="composer-tool composer-tool-icon composer-tool-ordered"
         title={COPY.composerOrderedList}
         aria-label={COPY.composerOrderedList}
       >

@@ -102,6 +102,7 @@ export function MobileComposer({
           prefill={prefill}
           onPrefillConsumed={onPrefillConsumed}
           dailyQuestion={dailyQuestion}
+          completionDock
           autoFocus
         />
       </MobileComposeSheet>

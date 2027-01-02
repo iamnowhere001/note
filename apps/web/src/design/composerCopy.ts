@@ -25,10 +25,10 @@ export const COMPOSER_COPY = {
   docMentionOpen: '打开文档',
   docMentionUntitled: '未命名文档',
   docMentionMissing: '文档已删除',
-  // Android 手机壳底部输入坞 + 全屏输入面板（M185-04）
+  // Android 手机壳底部输入坞 + 底部输入浮层（M185-04 / M195-01）
   mobileDockPlaceholder: '写点什么…',
   mobileDockAction: '写',
   mobileDockLabel: '打开输入面板',
-  mobileComposeDone: '完成',
+  mobileComposeClose: '收起输入面板',
   mobileComposeTitle: '写一条',
 } as const;

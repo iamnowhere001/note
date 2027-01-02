@@ -3,7 +3,7 @@ import { trackErrors } from './helpers.ts';
 
 /**
  * Android 手机壳（M185-04）：html[data-platform='android'] 在首帧前写入模拟 Android WebView，
- * 数据层仍走浏览器 OPFS SQLite 真实存储（不 mock 笔记库），覆盖底部输入坞 / 全屏输入面板 / 返回键栈 / 抽屉 / 长按多选 / 回看 chips。
+ * 数据层仍走浏览器 OPFS SQLite 真实存储（不 mock 笔记库），覆盖底部输入坞 / 底部输入浮层 / 返回键栈 / 抽屉 / 长按多选 / 回看 chips。
  */
 async function markAndroid(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -54,11 +54,17 @@ async function writeNote(page: Page, text: string): Promise<void> {
   await page.waitForTimeout(80);
 }
 
+/** 收起输入浮层（M195-01）：点浮层上方压暗模糊的遮罩（浮层没有「完成」按钮，抓条下滑 / 遮罩 / 返回键三条路收起） */
+async function closeSheet(page: Page): Promise<void> {
+  await page.locator('.mobile-sheet-scrim').click({ position: { x: 12, y: 12 } });
+  await expect(sheet(page)).toHaveCount(0);
+}
+
 async function back(page: Page): Promise<string> {
   return page.evaluate(() => window.__noteHandleBack?.() ?? 'exit');
 }
 
-test.describe('Android 手机壳：底部输入坞 + 全屏输入面板', () => {
+test.describe('Android 手机壳：底部输入坞 + 底部输入浮层', () => {
   test('入射廊 → 写一条 → 发送后保持展开连续发 → 完成回列表见新卡；草稿摘要在坞上可见且可恢复', async ({ page }) => {
     const errors = await openAndroid(page);
     const dock = page.locator('.mobile-dock');
@@ -80,7 +86,7 @@ test.describe('Android 手机壳：底部输入坞 + 全屏输入面板', () => 
     await editor.fill('安卓第二条：连续记录不打断 #安卓');
     await editor.press('Control+Enter');
     await page.waitForTimeout(300);
-    await sheet(page).getByRole('button', { name: '完成' }).click();
+    await closeSheet(page);
     await expect(sheet(page)).toHaveCount(0);
     await expect(page.locator('.memo-item').first()).toContainText('安卓第二条');
     await expect(page.locator('.memo-item')).toHaveCount(2);
@@ -89,19 +95,19 @@ test.describe('Android 手机壳：底部输入坞 + 全屏输入面板', () => 
     await page.locator('.mobile-dock').click();
     await sheetEditor(page).fill('写到一半的草稿');
     await page.waitForTimeout(450);
-    await sheet(page).getByRole('button', { name: '完成' }).click();
+    await closeSheet(page);
     await expect(page.locator('.mobile-dock')).toContainText('继续写：写到一半的草稿');
     expect(await page.evaluate(() => localStorage.getItem('note.draft.main'))).toContain('写到一半的草稿');
     await page.locator('.mobile-dock').click();
     await expect(sheetEditor(page)).toContainText('写到一半的草稿');
-    await sheet(page).getByRole('button', { name: '完成' }).click();
+    await closeSheet(page);
     expect(errors).toEqual([]);
   });
 
   test('标签页同样用底部输入坞：默认带 #当前标签，草稿与首页隔离', async ({ page }) => {
     const errors = await openAndroid(page);
     await writeNote(page, '给标签页用的第一条 #安卓');
-    await sheet(page).getByRole('button', { name: '完成' }).click();
+    await closeSheet(page);
     await page.evaluate(() => {
       location.hash = '#/tags/安卓';
     });
@@ -115,7 +121,7 @@ test.describe('Android 手机壳：底部输入坞 + 全屏输入面板', () => 
     await editor.pressSequentially(' 标签页里补一条');
     await sheet(page).getByRole('button', { name: '记下' }).click();
     await page.waitForTimeout(200);
-    await sheet(page).getByRole('button', { name: '完成' }).click();
+    await closeSheet(page);
     await expect(page.locator('.memo-item').first()).toContainText('标签页里补一条');
     expect(errors).toEqual([]);
   });
@@ -167,7 +173,7 @@ test.describe('Android 手机壳：底部输入坞 + 全屏输入面板', () => 
   test('抽屉行高 ≥44px；长按卡片进入多选；回看 chips 三个入口与设置可关', async ({ page }) => {
     const errors = await openAndroid(page);
     await writeNote(page, '长按与回看 chips 测试');
-    await sheet(page).getByRole('button', { name: '完成' }).click();
+    await closeSheet(page);
 
     // 抽屉行高
     await page.getByRole('button', { name: '打开导航' }).click();
@@ -230,7 +236,7 @@ test.describe('Android 手机壳：底部输入坞 + 全屏输入面板', () => 
   test('回顾页今日一问「去输入台写」→ 回首页自动展开面板并预填', async ({ page }) => {
     const errors = await openAndroid(page);
     await writeNote(page, '给问句信箱的种子卡');
-    await sheet(page).getByRole('button', { name: '完成' }).click();
+    await closeSheet(page);
     await page.evaluate(() => {
       location.hash = '#/review';
     });
@@ -255,7 +261,7 @@ test.describe('Android 手机壳：底部输入坞 + 全屏输入面板', () => 
       await editor.press('Control+Enter');
       await page.waitForTimeout(30);
     }
-    await sheet(page).getByRole('button', { name: '完成' }).click();
+    await closeSheet(page);
     await expect(page.locator('.memo-item')).toHaveCount(20);
 
     // 立即刷新（杀进程重开）：数据仍在
@@ -283,7 +289,7 @@ test.describe('Android 手机壳：底部输入坞 + 全屏输入面板', () => 
         return el ? el.scrollWidth - el.clientWidth : -1;
       });
       expect(sheetOverflow, `sheet ${width}`).toBeLessThanOrEqual(0);
-      await sheet(page).getByRole('button', { name: '完成' }).click();
+      await closeSheet(page);
       await page.context().clearCookies();
     }
   });
@@ -300,7 +306,7 @@ test.describe('Android 手机壳：底部输入坞 + 全屏输入面板', () => 
     const errors = await openAndroid(page);
     const longText = Array.from({ length: 40 }, (_, i) => `第${i + 1}句测试长文展开与离屏布局。`).join('');
     await writeNote(page, longText);
-    await sheet(page).getByRole('button', { name: '完成' }).click();
+    await closeSheet(page);
     const card = page.locator('.memo-item').first();
     await expect(card).toBeVisible();
     // 共享 IntersectionObserver 靠近后实测溢出，迟一帧出现「展开」按钮
@@ -331,7 +337,7 @@ test.describe('Android 移动端体验精修（M187-01）', () => {
   test('搜索浮层全屏铺满：纸底无遮罩、关闭键纯文字 ≥44px、结果区贴底可滚', async ({ page }) => {
     const errors = await openAndroid(page);
     await writeNote(page, '搜索全屏化测试卡 #全屏');
-    await sheet(page).getByRole('button', { name: '完成' }).click();
+    await closeSheet(page);
     await page.getByRole('button', { name: '搜索', exact: true }).click();
     const overlay = page.locator('.search-overlay');
     await expect(overlay).toBeVisible();
@@ -382,7 +388,9 @@ test.describe('Android 移动端体验精修（M187-01）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('输入面板底栏：工具行不被拉伸、发送键 44px 且在工具行下方、今日一问在编辑器上方单行', async ({ page }) => {
+  test('输入浮层底栏（M195-01）：工具图标与圆形发送键同一行、今日一问在编辑器上方单行、浮层贴底且上方有遮罩', async ({
+    page,
+  }) => {
     const errors = await openAndroid(page);
     await page.locator('.mobile-dock').click();
     await expect(sheet(page)).toBeVisible();
@@ -393,41 +401,112 @@ test.describe('Android 移动端体验精修（M187-01）', () => {
         const el = document.querySelector<HTMLElement>(sel);
         if (!el) return null;
         const r = el.getBoundingClientRect();
-        return { top: r.top, bottom: r.bottom, height: r.height, width: r.width };
+        return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height, width: r.width };
       };
       const qodText = document.querySelector<HTMLElement>('.mobile-sheet .composer-qod-text');
       const qodCs = qodText ? getComputedStyle(qodText) : null;
+      const visibleTools = [
+        ...document.querySelectorAll<HTMLElement>('.mobile-sheet .composer-tools .composer-tool'),
+      ].filter((el) => getComputedStyle(el).display !== 'none');
       return {
+        sheet: rect('.mobile-sheet'),
+        sheetCs: (() => {
+          const el = document.querySelector<HTMLElement>('.mobile-sheet');
+          if (!el) return null;
+          const cs = getComputedStyle(el);
+          return {
+            borderTopLeftRadius: parseFloat(cs.borderTopLeftRadius),
+            borderBottomLeftRadius: parseFloat(cs.borderBottomLeftRadius),
+          };
+        })(),
+        scrim: document.querySelector<HTMLElement>('.mobile-sheet-scrim')
+          ? (() => {
+              const cs = getComputedStyle(document.querySelector<HTMLElement>('.mobile-sheet-scrim')!);
+              return { backdropFilter: cs.backdropFilter || cs.webkitBackdropFilter };
+            })()
+          : null,
         tools: rect('.mobile-sheet .composer-tools'),
-        toolIcon: rect('.mobile-sheet .composer-tools .composer-tool'),
+        toolIcons: visibleTools.map((el) => {
+          const r = el.getBoundingClientRect();
+          return {
+            label: el.getAttribute('aria-label') ?? '',
+            width: r.width,
+            height: r.height,
+            top: r.top,
+            right: r.right,
+          };
+        }),
         actions: rect('.mobile-sheet .composer-actions'),
         send: rect('.mobile-sheet .composer-actions .composer-send'),
+        sendCs: (() => {
+          const el = document.querySelector<HTMLElement>('.mobile-sheet .composer-actions .composer-send');
+          if (!el) return null;
+          const cs = getComputedStyle(el);
+          return {
+            borderRadius: parseFloat(cs.borderRadius),
+            backgroundColor: cs.backgroundColor,
+            disabled: (el as HTMLButtonElement).disabled,
+          };
+        })(),
+        submitLabel: (() => {
+          const el = document.querySelector<HTMLElement>('.mobile-sheet .composer-submit-label');
+          return el ? getComputedStyle(el).display : null;
+        })(),
         editor: rect('.mobile-sheet .rich-editor'),
         qod: rect('.mobile-sheet .composer-qod'),
         qodText: qodText ? { whiteSpace: qodCs?.whiteSpace, textOverflow: qodCs?.textOverflow } : null,
+        titleCount: document.querySelectorAll('.mobile-sheet-title, .mobile-sheet-done').length,
+        doneButton: [...document.querySelectorAll<HTMLElement>('.mobile-sheet button')].filter(
+          (el) => el.textContent?.trim() === '完成',
+        ).length,
       };
     });
-    expect(m.tools).not.toBeNull();
-    expect(m.send).not.toBeNull();
-    // 工具行之前被 flex-grow 拉成 ~190px 高：现在 ≤ 64（44 图标 + 8 间距 + 1 发丝线）
-    expect(m.tools!.height).toBeLessThanOrEqual(64);
-    expect(m.toolIcon!.height).toBeGreaterThanOrEqual(44);
-    // 发送键 44px 高，且整行位于工具行下方不重叠
+    const vh = page.viewportSize()?.height ?? 0;
+    // 底部浮层：贴底、不满屏、上圆角下直角、上方露出模糊遮罩
+    expect(m.sheet).not.toBeNull();
+    expect(Math.abs(m.sheet!.bottom - vh)).toBeLessThanOrEqual(1);
+    expect(m.sheet!.height).toBeLessThanOrEqual(vh * 0.55);
+    expect(m.sheetCs!.borderTopLeftRadius).toBeGreaterThanOrEqual(16);
+    expect(m.sheetCs!.borderBottomLeftRadius).toBe(0);
+    expect(m.scrim!.backdropFilter).toContain('blur');
+    expect(m.titleCount).toBe(0);
+    expect(m.doneButton).toBe(0);
+    // 工具行：0 个顶部「完成 / 写一条」，6 个 44px 图标 + 1 个圆形发送键全部同一行（不换行、不被拉伸）
+    expect(m.toolIcons.length).toBeGreaterThanOrEqual(5);
+    for (const icon of m.toolIcons) {
+      expect(icon.width).toBeGreaterThanOrEqual(44);
+      expect(icon.height).toBeGreaterThanOrEqual(44);
+      expect(Math.abs(icon.top + icon.height / 2 - (m.send!.top + m.send!.height / 2))).toBeLessThanOrEqual(4);
+    }
+    expect(m.tools!.height).toBeLessThanOrEqual(48);
+    // 发送键：44px 圆形、只剩纸飞机图标、空态禁用
+    expect(m.send!.width).toBeGreaterThanOrEqual(44);
     expect(m.send!.height).toBeGreaterThanOrEqual(44);
-    expect(m.actions!.top).toBeGreaterThanOrEqual(m.tools!.bottom - 1);
-    // 今日一问移到编辑器上方、单行省略
+    expect(Math.abs(m.send!.width - m.send!.height)).toBeLessThanOrEqual(1);
+    expect(m.sendCs!.borderRadius).toBeGreaterThanOrEqual(m.send!.width / 2 - 1);
+    expect(m.submitLabel).toBe('none');
+    expect(m.sendCs!.disabled).toBe(true);
+    expect(m.actions!.right).toBeGreaterThanOrEqual(m.send!.right - 1);
+    // 发送键在工具行右侧同一行，且不溢出浮层
+    expect(m.send!.left).toBeGreaterThanOrEqual(m.tools!.right - 1);
+    expect(m.send!.right).toBeLessThanOrEqual(m.sheet!.right + 1);
+    // 今日一问在编辑器上方、单行省略
     expect(m.qod).not.toBeNull();
     expect(m.qod!.bottom).toBeLessThanOrEqual(m.editor!.top + 1);
     expect(m.qod!.height).toBeGreaterThanOrEqual(44);
     expect(m.qodText?.whiteSpace).toBe('nowrap');
     expect(m.qodText?.textOverflow).toBe('ellipsis');
-    // 发送键在视口内、不与今日一问重叠
-    const vh = page.viewportSize()?.height ?? 0;
-    expect(m.send!.bottom).toBeLessThanOrEqual(vh);
+    // 输入后发送键亮起主题色
+    await sheetEditor(page).fill('发送键亮起');
+    const enabled = await page
+      .locator('.mobile-sheet .composer-actions .composer-send')
+      .evaluate((el) => ({ disabled: (el as HTMLButtonElement).disabled, bg: getComputedStyle(el).backgroundColor }));
+    expect(enabled.disabled).toBe(false);
+    expect(enabled.bg).not.toBe(m.sendCs!.backgroundColor);
     expect(errors).toEqual([]);
   });
 
-  test('面板头部下滑：未达阈值回弹仍在，超过阈值收起且草稿保留在坞上', async ({ page }) => {
+  test('面板抓条下滑：未达阈值回弹仍在，超过阈值收起且草稿保留在坞上', async ({ page }) => {
     const errors = await openAndroid(page);
     await page.locator('.mobile-dock').click();
     await expect(sheet(page)).toBeVisible();
@@ -436,9 +515,9 @@ test.describe('Android 移动端体验精修（M187-01）', () => {
     const pointer = (type: string, y: number): Promise<void> =>
       page.evaluate(
         ({ t, cy }) => {
-          const head = document.querySelector<HTMLElement>('.mobile-sheet-head');
-          if (!head) throw new Error('missing sheet head');
-          head.dispatchEvent(
+          const handle = document.querySelector<HTMLElement>('.mobile-sheet-handle');
+          if (!handle) throw new Error('missing sheet handle');
+          handle.dispatchEvent(
             new PointerEvent(t, {
               bubbles: true,
               pointerId: 3,
@@ -641,7 +720,7 @@ test.describe('Android 横屏 / 宽屏适配与触屏细节（M188-01）', () =>
       });
     const full = await measure();
     expect(full.sheet!.height).toBeLessThanOrEqual(391);
-    expect(full.send!.height).toBeGreaterThanOrEqual(36);
+    expect(full.send!.height).toBeGreaterThanOrEqual(44);
     expect(full.send!.bottom).toBeLessThanOrEqual(full.sheet!.bottom + 1);
     // 工具条与发送同一行（横向并排），且整行在面板内
     expect(full.tools!.bottom).toBeLessThanOrEqual(full.sheet!.bottom + 1);
@@ -683,13 +762,20 @@ test.describe('Android 横屏 / 宽屏适配与触屏细节（M188-01）', () =>
     await page.locator('.mobile-dock').click();
     await expect(sheet(page)).toBeVisible();
     await page.waitForTimeout(350);
+    // 输入浮层贴底，不再吃顶部安全区；左右切口落在浮层内边距、底部手势条落在浮层正文下内边距
     const sheetPad = await page.locator('.mobile-sheet').evaluate((el) => {
       const cs = getComputedStyle(el);
-      return { top: cs.paddingTop, left: cs.paddingLeft };
+      const body = el.querySelector<HTMLElement>('.mobile-sheet-body');
+      return {
+        top: cs.paddingTop,
+        left: cs.paddingLeft,
+        bodyBottom: body ? getComputedStyle(body).paddingBottom : null,
+      };
     });
-    expect(sheetPad.top).toBe('36px');
+    expect(sheetPad.top).toBe('0px');
     expect(sheetPad.left).toBe('20px');
-    await sheet(page).getByRole('button', { name: '完成' }).click();
+    expect(parseFloat(sheetPad.bodyBottom!)).toBeGreaterThanOrEqual(24);
+    await closeSheet(page);
     await page.getByRole('button', { name: '搜索', exact: true }).click();
     await expect(page.locator('.search-overlay')).toBeVisible();
     const searchPad = await page.locator('.search-overlay').evaluate((el) => getComputedStyle(el).paddingLeft);
@@ -700,7 +786,7 @@ test.describe('Android 横屏 / 宽屏适配与触屏细节（M188-01）', () =>
   test('长按不选中界面与卡片正文、编辑态仍可选；每日回顾提示为系统通知口径', async ({ page }) => {
     const errors = await openAndroid(page);
     await writeNote(page, '长按不选中测试');
-    await sheet(page).getByRole('button', { name: '完成' }).click();
+    await closeSheet(page);
     const sel = await page.evaluate(() => {
       const us = (el: Element | null) => (el ? getComputedStyle(el).userSelect : null);
       return {
@@ -775,9 +861,9 @@ test.describe('Android 移动端体验深度打磨（M193-01）', () => {
     const pointer = (type: string, y: number): Promise<void> =>
       page.evaluate(
         ({ t, cy }) => {
-          const head = document.querySelector<HTMLElement>('.mobile-sheet-head');
-          if (!head) throw new Error('missing sheet head');
-          head.dispatchEvent(
+          const handle = document.querySelector<HTMLElement>('.mobile-sheet-handle');
+          if (!handle) throw new Error('missing sheet handle');
+          handle.dispatchEvent(
             new PointerEvent(t, {
               bubbles: true,
               pointerId: 3,
@@ -796,17 +882,30 @@ test.describe('Android 移动端体验深度打磨（M193-01）', () => {
     // 顶部抓条：位于头部上方留白内、不额外撑高头部
     const grab = await page.evaluate(() => {
       const g = document.querySelector<HTMLElement>('.mobile-sheet-grabber')!;
-      const h = document.querySelector<HTMLElement>('.mobile-sheet-head')!;
+      const h = document.querySelector<HTMLElement>('.mobile-sheet-handle')!;
+      const s = document.querySelector<HTMLElement>('.mobile-sheet')!;
       const gr = g.getBoundingClientRect();
       const hr = h.getBoundingClientRect();
-      return { w: gr.width, h: gr.height, top: gr.top, headBottom: hr.bottom, headTop: hr.top };
+      const sr = s.getBoundingClientRect();
+      return {
+        w: gr.width,
+        h: gr.height,
+        top: gr.top,
+        handleBottom: hr.bottom,
+        handleTop: hr.top,
+        centerGap: Math.abs(gr.left + gr.width / 2 - (sr.left + sr.width / 2)),
+        sheetTop: sr.top,
+      };
     });
     expect(grab.w).toBeGreaterThanOrEqual(30);
     expect(grab.w).toBeLessThanOrEqual(48);
     expect(grab.h).toBeGreaterThanOrEqual(3);
     expect(grab.h).toBeLessThanOrEqual(5);
-    expect(grab.top).toBeGreaterThanOrEqual(grab.headTop);
-    expect(grab.top).toBeLessThan(grab.headBottom);
+    expect(grab.top).toBeGreaterThanOrEqual(grab.handleTop);
+    expect(grab.top).toBeLessThan(grab.handleBottom);
+    // 抓条是浮层最顶上的唯一把手：水平居中、抓条压在浮层上缘
+    expect(grab.centerGap).toBeLessThanOrEqual(1);
+    expect(grab.handleTop - grab.sheetTop).toBeLessThanOrEqual(2);
     // 面板打开时背景 #root inert，焦点在编辑器
     await expect(page.locator('#root')).toHaveAttribute('inert', '');
     await expect(sheetEditor(page)).toBeFocused();
@@ -840,8 +939,8 @@ test.describe('Android 移动端体验深度打磨（M193-01）', () => {
     await expect(sheetEl).not.toHaveClass(/is-dragging/);
     expect(await sheetEl.evaluate((el) => (el as HTMLElement).style.transform)).toBe('');
 
-    // 完成：先进 is-closing 退场，约 200ms 后卸载，焦点回到底部输入坞
-    await sheet(page).getByRole('button', { name: '完成' }).click();
+    // 点遮罩收起：先进 is-closing 退场，约 200ms 后卸载，焦点回到底部输入坞
+    await page.locator('.mobile-sheet-scrim').click({ position: { x: 12, y: 12 } });
     await expect(sheetEl).toHaveClass(/is-closing/);
     await expect(sheet(page)).toHaveCount(0, { timeout: 2000 });
     expect(await page.locator('#root').getAttribute('inert')).toBeNull();
@@ -865,7 +964,7 @@ test.describe('Android 移动端体验深度打磨（M193-01）', () => {
     await page.locator('.mobile-dock').click();
     await expect(sheet(page)).toBeVisible();
     expect(await sheetEl.evaluate((el) => el.getAnimations().length)).toBe(0);
-    await sheet(page).getByRole('button', { name: '完成' }).click();
+    await closeSheet(page);
     await expect(sheet(page)).toHaveCount(0);
     expect(await page.locator('#root').getAttribute('inert')).toBeNull();
     await expect(page.locator('.mobile-dock')).toBeFocused();
@@ -1053,6 +1152,126 @@ test.describe('Android 移动端体验深度打磨（M193-01）', () => {
     });
     expect(tag.height).toBeLessThanOrEqual(24);
     expect(tag.aboveSame).toBe(false);
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('Android 底部输入浮层（M195-01 · 参考 flomo 移动端）', () => {
+  test.use({ hasTouch: true });
+
+  test('浮层随内容长高、键盘弹起贴键盘上沿、上方始终露出遮罩', async ({ page }) => {
+    const errors = await openAndroid(page);
+    await page.locator('.mobile-dock').click();
+    await expect(sheet(page)).toBeVisible();
+    await page.waitForTimeout(400);
+    const measure = () =>
+      page.evaluate(() => {
+        const r = (sel: string) => {
+          const el = document.querySelector<HTMLElement>(sel)!;
+          const b = el.getBoundingClientRect();
+          return { top: b.top, bottom: b.bottom, height: b.height };
+        };
+        return {
+          sheet: r('.mobile-sheet'),
+          editor: r('.mobile-sheet .rich-editor'),
+          tools: r('.mobile-sheet .composer-tools'),
+          scrim: r('.mobile-sheet-scrim'),
+        };
+      });
+    const vh = page.viewportSize()?.height ?? 0;
+    const empty = await measure();
+    // 空态浮层只占底部一小块：上方大段露出模糊时间线
+    expect(empty.sheet!.height).toBeLessThanOrEqual(vh * 0.55);
+    expect(empty.sheet!.top).toBeGreaterThanOrEqual(vh * 0.45);
+    expect(empty.scrim!.top).toBe(0);
+
+    // 内容变长：浮层跟着长高，工具行被往下推而不是压住正文
+    await sheetEditor(page).fill('第一行\n第二行\n第三行\n第四行\n第五行\n第六行');
+    await page.waitForTimeout(250);
+    const grown = await measure();
+    expect(grown.sheet!.height).toBeGreaterThan(empty.sheet!.height + 16);
+    expect(grown.editor!.bottom).toBeLessThanOrEqual(grown.tools!.top + 1);
+    expect(grown.sheet!.top).toBeGreaterThan(0);
+
+    // 键盘弹起 320px：浮层整块上移贴住键盘上沿，上方仍露出遮罩
+    await page.evaluate(() => document.documentElement.style.setProperty('--kb-h', '320px'));
+    await expect.poll(async () => (await measure()).sheet!.bottom).toBeLessThanOrEqual(vh - 320 + 1);
+    const kb = await measure();
+    expect(Math.abs(kb.sheet!.bottom - (vh - 320))).toBeLessThanOrEqual(1);
+    expect(kb.scrim!.bottom).toBeLessThanOrEqual(vh - 320 + 1);
+    expect(kb.sheet!.top).toBeGreaterThan(0);
+    expect(kb.tools!.bottom).toBeLessThanOrEqual(kb.sheet!.bottom + 1);
+    // 遮罩只剩浮层上方一段，点它仍可收起
+    await page.locator('.mobile-sheet-scrim').click({ position: { x: 12, y: 12 } });
+    await expect(sheet(page)).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('补全列表贴底停靠：不盖住工具行与发送键，选中后标签落进正文', async ({ page }) => {
+    const errors = await openAndroid(page);
+    await writeNote(page, '给补全用的标签 #读书');
+    await closeSheet(page);
+    await page.locator('.mobile-dock').click();
+    await expect(sheet(page)).toBeVisible();
+    await page.waitForTimeout(400);
+    const editor = sheetEditor(page);
+    await editor.pressSequentially('#读');
+    const list = page.getByRole('listbox', { name: '标签补全' });
+    await expect(list).toBeVisible();
+    const geo = await page.evaluate(() => {
+      const rect = (sel: string) => {
+        const el = document.querySelector<HTMLElement>(sel);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height };
+      };
+      return {
+        list: rect('.mobile-sheet .rich-popover-docked'),
+        inline: document.querySelector<HTMLElement>('.mobile-sheet .rich-popover-docked')?.style.top ?? '',
+        tools: rect('.mobile-sheet .composer-tools'),
+        send: rect('.mobile-sheet .composer-actions .composer-send'),
+        sheet: rect('.mobile-sheet'),
+      };
+    });
+    expect(geo.list).not.toBeNull();
+    // 贴底停靠：不跟随光标走内联 top / left，整块压在工具行上方，发送键仍可点
+    expect(geo.inline).toBe('');
+    expect(geo.list!.bottom).toBeLessThanOrEqual(geo.tools!.top + 1);
+    expect(geo.list!.top).toBeGreaterThanOrEqual(geo.sheet!.top);
+    expect(geo.list!.left).toBeGreaterThan(geo.sheet!.left);
+    await expect(page.locator('.mobile-sheet .composer-actions .composer-send')).toBeEnabled();
+    await list.getByRole('option', { name: /#读书/ }).click();
+    await expect(editor).toContainText('#读书');
+    await expect(list).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('时间胶囊展开：日期框单独一行不与工具图标挤在一起，发送键仍可点', async ({ page }) => {
+    const errors = await openAndroid(page);
+    await page.locator('.mobile-dock').click();
+    await expect(sheet(page)).toBeVisible();
+    await page.waitForTimeout(400);
+    await sheet(page).getByRole('button', { name: '时间胶囊' }).click();
+    const date = page.locator('.mobile-sheet .capsule-date');
+    await expect(date).toBeVisible();
+    const geo = await page.evaluate(() => {
+      const r = (sel: string) => {
+        const el = document.querySelector<HTMLElement>(sel)!;
+        const b = el.getBoundingClientRect();
+        return { top: b.top, bottom: b.bottom, left: b.left, right: b.right, height: b.height };
+      };
+      return {
+        date: r('.mobile-sheet .capsule-date'),
+        tools: r('.mobile-sheet .composer-tools'),
+        send: r('.mobile-sheet .composer-actions .composer-send'),
+        sheet: r('.mobile-sheet'),
+      };
+    });
+    expect(geo.date.height).toBeGreaterThanOrEqual(44);
+    expect(geo.date.top).toBeGreaterThanOrEqual(geo.tools.top + 43);
+    expect(geo.date.right).toBeLessThanOrEqual(geo.sheet.right + 1);
+    expect(geo.send.height).toBeGreaterThanOrEqual(44);
+    expect(geo.send.right).toBeLessThanOrEqual(geo.sheet.right + 1);
     expect(errors).toEqual([]);
   });
 });

@@ -1,4 +1,5 @@
-/** Android 全屏输入面板（M185-04 / M187-01 / M193-01）：顶部「完成 + 写一条 + 抓条」，头部可下滑收起（草稿由 Composer 保留），下方复用现有 Composer */
+/** Android 底部输入浮层（M185-04 / M187-01 / M193-01 / M195-01）：参考 flomo 移动端——贴底圆角浮层 + 压暗模糊遮罩 + 居中抓条，无标题栏；
+ *  抓条下滑 / 点遮罩 / 返回键 / Esc 收起（草稿由 Composer 保留），浮层内复用现有 Composer */
 import {
   useEffect,
   useLayoutEffect,
@@ -24,9 +25,9 @@ interface Props {
 /** 下滑收起阈值：位移 ≥ 96px 或快速下滑（> 0.6 px/ms 且已下滑 > 24px） */
 const DISMISS_DISTANCE = 96;
 const DISMISS_VELOCITY = 0.6;
-/** 矮视口阈值（M188-01）：面板实测高度低于此值（横屏 390、或键盘弹起）切紧凑布局，工具条与发送合并一行 */
-const COMPACT_HEIGHT = 420;
-/** 与 mobile-shell.css 的入场 280ms / 退场 200ms 对齐（入场多留 40ms 余量，避免动画尾帧被回弹打断重播） */
+/** 矮视口阈值（M195-01）：浮层可用高度（视口扣掉键盘 --kb-h）低于此值（横屏 390、键盘弹起后的矮屏）切紧凑布局 */
+const COMPACT_HEIGHT = 480;
+/** 与 mobile-compose.css 的入场 280ms / 退场 200ms 对齐（入场多留 40ms 余量，避免动画尾帧被回弹打断重播） */
 const ENTER_MS = 320;
 const EXIT_MS = 200;
 
@@ -35,6 +36,7 @@ function prefersReducedMotion(): boolean {
 }
 
 export function MobileComposeSheet({ open, onClose, onClosed, children }: Props) {
+  const layerRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ id: number; startY: number; startT: number; dy: number } | null>(null);
   const [mounted, setMounted] = useState(open);
@@ -57,7 +59,7 @@ export function MobileComposeSheet({ open, onClose, onClosed, children }: Props)
 
   useBackHandler('compose-sheet', BACK_PRIORITY.sheet, open, onClose);
 
-  // 面板挂载期间锁页面滚动并让 #root 让出焦点/点击（面板 portal 挂在 body 下，不随之 inert；退场结束卸载后再解除）
+  // 面板挂载期间锁页面滚动并让 #root 让出焦点/点击（浮层 portal 挂在 body 下，不随之 inert；退场结束卸载后再解除）
   useEffect(() => {
     if (!mounted) return;
     const root = document.documentElement;
@@ -75,7 +77,7 @@ export function MobileComposeSheet({ open, onClose, onClosed, children }: Props)
     };
   }, [mounted]);
 
-  // 可访问性：Esc 关闭、Tab 圈定在面板内；焦点先交给 Composer 自动聚焦编辑器，关闭后由上面统一归还输入坞
+  // 可访问性：Esc 关闭、Tab 圈定在浮层内；焦点先交给 Composer 自动聚焦编辑器，关闭后由上面统一归还输入坞
   useDialogA11y(sheetRef, {
     active: open,
     onEscape: onClose,
@@ -137,10 +139,10 @@ export function MobileComposeSheet({ open, onClose, onClosed, children }: Props)
     [],
   );
 
-  // 面板高度随键盘（--kb-h）与旋转变化：实测高度低于阈值即切紧凑布局
+  // 浮层可用高度随键盘（--kb-h）与旋转变化：低于阈值即切紧凑布局（按容器量，不按浮层自身高度——浮层现在是内容多高就多高）
   useEffect(() => {
     if (!open) return;
-    const el = sheetRef.current;
+    const el = layerRef.current;
     if (!el) return;
     const measure = () => {
       const height = el.getBoundingClientRect().height;
@@ -196,30 +198,34 @@ export function MobileComposeSheet({ open, onClose, onClosed, children }: Props)
   };
 
   if (!mounted || typeof document === 'undefined') return null;
+  const layerClass = `mobile-sheet-layer${entering ? ' is-entering' : ''}${closing ? ' is-closing' : ''}`;
+  const sheetClass = `mobile-sheet${entering ? ' is-entering' : ''}${closing ? ' is-closing' : ''}${dragging ? ' is-dragging' : ''}${compact ? ' is-compact' : ''}`;
+
   return createPortal(
-    <div
-      ref={sheetRef}
-      className={`mobile-sheet${entering ? ' is-entering' : ''}${closing ? ' is-closing' : ''}${dragging ? ' is-dragging' : ''}${compact ? ' is-compact' : ''}`}
-      role="dialog"
-      aria-modal="true"
-      aria-label={COPY.mobileComposeTitle}
-      inert={closing || undefined}
-    >
-      <header
-        className="mobile-sheet-head"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={cancelDrag}
+    <div ref={layerRef} className={layerClass}>
+      <div className="mobile-sheet-scrim" aria-hidden="true" onClick={onClose} />
+      <div
+        ref={sheetRef}
+        className={sheetClass}
+        role="dialog"
+        aria-modal="true"
+        aria-label={COPY.mobileComposeTitle}
+        inert={closing || undefined}
       >
-        <span className="mobile-sheet-grabber" aria-hidden="true" />
-        <button type="button" className="mobile-sheet-done" onClick={onClose}>
-          {COPY.mobileComposeDone}
+        <div
+          className="mobile-sheet-handle"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={cancelDrag}
+        >
+          <span className="mobile-sheet-grabber" aria-hidden="true" />
+        </div>
+        <button type="button" className="mobile-sheet-close sr-only" onClick={onClose}>
+          {COPY.mobileComposeClose}
         </button>
-        <span className="mobile-sheet-title">{COPY.mobileComposeTitle}</span>
-        <span className="mobile-sheet-spacer" aria-hidden="true" />
-      </header>
-      <div className="mobile-sheet-body">{children}</div>
+        <div className="mobile-sheet-body">{children}</div>
+      </div>
     </div>,
     document.body,
   );
