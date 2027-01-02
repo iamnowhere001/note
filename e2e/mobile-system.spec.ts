@@ -1,16 +1,20 @@
 import { expect, test, type Page } from '@playwright/test';
+import { COPY } from '../apps/web/src/design/copy.ts';
+import { NETWORK_COPY } from '../apps/web/src/design/networkCopy.ts';
+import { PLATFORM_COPY } from '../apps/web/src/design/platformCopy.ts';
 import { trackErrors } from './helpers.ts';
 
 /**
  * Android 系统集成（M185-05）：用假 Tauri 壳模拟 Android 客户端（UA 含 Android + 本地 IPC），
  * 验证分享 intent 预填并自动展开输入面板、静态快捷方式路由、每日回顾本地通知权限 / 调度、
- * GitHub 更新横幅与关于页「发现新版本」走 open_url。
+ * 设置页平台文案与关于页「发现新版本」走 open_url。
  */
 
 interface AndroidMockOptions {
   shareText?: string | null;
   route?: string | null;
   notifState?: 'default' | 'granted' | 'denied';
+  autoUpdateOff?: boolean;
 }
 
 interface Call {
@@ -20,6 +24,7 @@ interface Call {
 
 async function installAndroidMock(page: Page, options: AndroidMockOptions = {}): Promise<void> {
   await page.addInitScript((opts: AndroidMockOptions) => {
+    if (opts.autoUpdateOff) localStorage.setItem('note.network.autoUpdate', 'off');
     Object.defineProperty(navigator, 'userAgent', {
       configurable: true,
       get: () => 'Mozilla/5.0 (Linux; Android 16; 23116PN5BC) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36',
@@ -176,7 +181,55 @@ test.describe('Android 系统集成（C3）', () => {
     expect(errors).toEqual([]);
   });
 
-  test('GitHub 有新 Release：顶部横幅与设置 › 关于展示「发现新版本」，去下载走 open_url', async ({ page }) => {
+  test('设置 › 快捷键与网络与隐私按手机端展示：无桌面快捷键组与桌面更新说明，开启自动检查触发 Android 检查', async ({
+    page,
+  }) => {
+    let githubHits = 0;
+    await page.route('https://api.github.com/repos/iamnowhere001/note/releases/latest', (route) => {
+      githubHits += 1;
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          tag_name: 'v99.0.0',
+          html_url: 'https://github.com/iamnowhere001/note/releases/tag/v99.0.0',
+          body: null,
+          published_at: null,
+        }),
+      });
+    });
+    await installAndroidMock(page, { autoUpdateOff: true });
+    const errors = await waitAndroidReady(page);
+
+    await page.evaluate(() => {
+      location.hash = '#/settings/shortcuts';
+    });
+    const dialog = page.getByRole('dialog', { name: '设置' });
+    const pane = dialog.locator('#settings-pane');
+    await expect(pane.getByRole('heading', { name: '快捷键', level: 1 })).toBeVisible({ timeout: 10_000 });
+    await expect(pane.getByRole('heading', { name: COPY.scGroupDesktop })).toHaveCount(0);
+    await expect(pane.locator('[data-shortcut-row="desktop-capture"]')).toHaveCount(0);
+    await expect(pane).not.toContainText('网页版的快捷键只在当前页面生效');
+
+    await dialog.locator('.settings-rail').getByRole('button', { name: '网络与隐私', exact: true }).click();
+    await expect(pane).toContainText(NETWORK_COPY.autoUpdateDescAndroid);
+    await expect(pane).toContainText(PLATFORM_COPY.proxyDescAndroid);
+    await expect(pane).not.toContainText(NETWORK_COPY.autoUpdateDescDesktop);
+    await expect(pane).not.toContainText(PLATFORM_COPY.proxyDescDesktop);
+    await expect(pane).not.toContainText('网页版沿用浏览器与系统的代理设置');
+
+    // 自动检查原本关闭：重新开启当次就触发 Android 更新检查
+    const sw = pane.getByRole('switch', { name: '自动检查更新' });
+    await expect(sw).toHaveAttribute('aria-checked', 'false');
+    await sw.click();
+    await expect(sw).toHaveAttribute('aria-checked', 'true');
+    await expect.poll(() => githubHits).toBeGreaterThan(0);
+    // 新版本只在关于页提示，主视口顶部不再出现横幅
+    await expect(page.locator('.notice-banner', { hasText: '发现新版本' })).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('GitHub 有新 Release：只在设置 › 关于提示「发现新版本」，顶部无横幅，去下载走 open_url', async ({ page }) => {
     const releaseUrl = 'https://github.com/iamnowhere001/note/releases/tag/v99.0.0';
     await page.route('https://api.github.com/repos/iamnowhere001/note/releases/latest', (route) =>
       route.fulfill({
@@ -187,12 +240,6 @@ test.describe('Android 系统集成（C3）', () => {
     );
     await installAndroidMock(page);
     const errors = await waitAndroidReady(page);
-    const banner = page.locator('.notice-banner', { hasText: '发现新版本 v99.0.0' });
-    await expect(banner).toBeVisible({ timeout: 10_000 });
-    await banner.getByRole('button', { name: '去下载' }).click();
-    await expect
-      .poll(async () => (await noteCalls(page)).some((c) => c.cmd === 'open_url' && c.args?.url === releaseUrl))
-      .toBe(true);
 
     await page.evaluate(() => {
       location.hash = '#/settings';
@@ -201,6 +248,8 @@ test.describe('Android 系统集成（C3）', () => {
     await dialog.locator('.settings-rail').getByRole('button', { name: '关于', exact: true }).click();
     const pane = dialog.locator('#settings-pane');
     await expect(pane).toContainText('发现新版本 v99.0.0', { timeout: 10_000 });
+    // 更新检查已完成（关于页已有结果），主视口顶部仍没有横幅
+    await expect(page.locator('.notice-banner', { hasText: '发现新版本' })).toHaveCount(0);
     const before = (await noteCalls(page)).filter((c) => c.cmd === 'open_url').length;
     await pane.getByRole('button', { name: '去下载' }).click();
     await expect

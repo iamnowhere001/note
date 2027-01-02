@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M200-01](M200-01-p0-redundancy-cleanup.md) | P0 冗余清理：Android 设置平台判定、复制链接统一、更新横幅与桌面菜单去重 | 进行中 |
 | [M199-01](archive/M199-01-pwa-install-offline.md) | Web 端 PWA 收口：iOS 安装引导、启动图与离线轻提示 | 已完成 |
 | [M196-01](archive/M196-01-sync-reliability.md) | 三端同步可靠性：请求超时、失败指数退避、Android / 桌面生命周期触发与错误反馈 | 已完成 |
 | [M197-01](archive/M197-01-mobile-sync-ux.md) | 移动端同步连接与反馈：连接链接优先、剪贴板粘贴、顶栏入口与下拉同步 | 已完成 |

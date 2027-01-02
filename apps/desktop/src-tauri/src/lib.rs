@@ -349,11 +349,6 @@ pub fn run() {
                 .build(),
         )
         .menu(menu::build)
-        .on_menu_event(|app, event| match event.id().as_ref() {
-            menu::MENU_MAIN => quick::show_main(app),
-            menu::MENU_CAPTURE => quick::toggle_capture(app),
-            _ => {}
-        })
         .manage(AppState { actor: DbActor::spawn() })
         .manage(quick::CaptureState::default())
         .manage(quick::CaptureShortcutState::default())

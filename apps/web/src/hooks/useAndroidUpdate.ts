@@ -1,6 +1,6 @@
 /**
- * Android 壳 GitHub 更新检查（M185-05）：拉最新 Release 比版本号（`judgeUpdate`），
- * 状态放在模块级 store，供顶部横幅与设置 › 关于共享；失败静默（unknown），不打断记录。
+ * Android 壳 GitHub 更新检查（M185-05 / M200-01）：拉最新 Release 比版本号（`judgeUpdate`），
+ * 状态放在模块级 store，供设置 › 关于展示；失败静默（unknown），不打断记录。
  */
 import { useEffect, useSyncExternalStore } from 'react';
 import { fetchLatestRelease, type LatestRelease } from '../api/githubRelease.ts';
@@ -14,14 +14,13 @@ export interface AndroidUpdateState {
   phase: AndroidUpdatePhase;
   latest: LatestRelease | null;
   checkedAt: number | null;
-  dismissed: boolean;
 }
 
 /** 启动延迟检查：让首屏与本地库先就绪（网络不通时也晚点再碰） */
 export const ANDROID_UPDATE_CHECK_DELAY_MS = 1500;
 export const ANDROID_UPDATE_RECHECK_MS = 4 * 60 * 60 * 1000;
 
-const emptyState = (): AndroidUpdateState => ({ phase: 'idle', latest: null, checkedAt: null, dismissed: false });
+const emptyState = (): AndroidUpdateState => ({ phase: 'idle', latest: null, checkedAt: null });
 const listeners = new Set<() => void>();
 let state: AndroidUpdateState = emptyState();
 
@@ -48,13 +47,7 @@ export async function checkAndroidUpdate(force = false): Promise<void> {
     phase: verdict === 'available' ? 'available' : 'latest',
     latest,
     checkedAt: at,
-    dismissed: verdict === 'available' ? state.dismissed : false,
   });
-}
-
-/** 横幅「先不用」：本次运行不再展示，关于页入口仍在 */
-export function dismissAndroidUpdate(): void {
-  if (state.phase === 'available') publish({ ...state, dismissed: true });
 }
 
 /** 仅测试用：重置模块级状态 */
@@ -74,7 +67,7 @@ function getSnapshot(): AndroidUpdateState {
   return state;
 }
 
-/** 当前更新状态（供横幅 / 关于页之外的单测与诊断读取） */
+/** 当前更新状态（供关于页之外的单测与诊断读取） */
 export function androidUpdateSnapshot(): AndroidUpdateState {
   return state;
 }

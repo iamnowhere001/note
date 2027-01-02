@@ -11,6 +11,9 @@ declare global {
   }
 }
 
+import { hasLocalIpc } from './runtime.ts';
+import { noteShareLink } from './noteLink.ts';
+
 // api 层（http / accountApi）按分层守卫只允许依赖平台桥 `app/tauri.ts`，能力层查询从这里转出（M185-03）
 export { hasLocalIpc, runtimePlatform, type RuntimePlatform } from './runtime.ts';
 
@@ -24,10 +27,16 @@ export function tauriInvoke<T>(cmd: string, args?: Record<string, unknown>): Pro
   return internals.invoke<T>(cmd, args);
 }
 
-/** 笔记链接：桌面端用 `note://note/<id>` 深链（点击唤起应用并定位笔记），Web 端保持原页面 URL。 */
+/** 笔记链接：统一生成可分享的 Web 地址（服务地址优先，Web 同源次之，回退应用内 hash）；桌面 / Android 不再复制 note:// */
 export function noteLink(id: string): string {
-  if (isTauri()) return `note://note/${encodeURIComponent(id)}`;
-  return `${location.origin}${location.pathname}#/note/${encodeURIComponent(id)}`;
+  let serverBase: string | null = null;
+  try {
+    serverBase = localStorage.getItem('note.serverBase');
+  } catch {
+    serverBase = null;
+  }
+  const webBase = !hasLocalIpc() && typeof location !== 'undefined' ? `${location.origin}${location.pathname}` : null;
+  return noteShareLink(id, { serverBase, webBase });
 }
 
 /**

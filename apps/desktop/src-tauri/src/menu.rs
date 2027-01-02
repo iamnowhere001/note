@@ -1,13 +1,10 @@
 //! 原生菜单栏（中文）：macOS 为 Note / 编辑 / 显示 / 窗口；Windows 为 文件 / 编辑 / 视图 / 窗口。
 //! 编辑菜单必须保留，否则 WKWebView / WebView2 输入框里的撤销、剪切、复制、粘贴、全选快捷键不会生效；
-//! 自定义项通过 `MENU_MAIN` / `MENU_CAPTURE` 交给 `lib.rs` 的 `on_menu_event` 处理。
+//! 打开主窗口 / 快捷记录由托盘、Dock / 任务栏与全局快捷键承担，菜单不再重复入口（M200-01）。
 //! Windows 不渲染 macOS 专属预定义项（关于 / 服务 / 隐藏 / 全部显示），窗口菜单用「最大化」而不是「缩放」。
 
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::menu::{Menu, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Runtime};
-
-pub const MENU_MAIN: &str = "menu-main";
-pub const MENU_CAPTURE: &str = "menu-capture";
 
 #[cfg(target_os = "macos")]
 pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
@@ -53,19 +50,11 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         ],
     )?;
 
-    // 不设快捷键：⌘⇧Space 由全局快捷键接管，避免应用聚焦时菜单加速键与全局键双触发
-    let open_main = MenuItem::with_id(app, MENU_MAIN, "打开主窗口", true, None::<&str>)?;
-    let open_capture = MenuItem::with_id(app, MENU_CAPTURE, "快捷记录", true, None::<&str>)?;
     let view_menu = Submenu::with_items(
         app,
         "显示",
         true,
-        &[
-            &open_main,
-            &open_capture,
-            &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::fullscreen(app, Some("进入全屏"))?,
-        ],
+        &[&PredefinedMenuItem::fullscreen(app, Some("进入全屏"))?],
     )?;
 
     let window_menu = Submenu::with_items(
@@ -85,19 +74,12 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
 
 #[cfg(not(target_os = "macos"))]
 pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
-    // 文件：主窗口 / 快捷记录 / 退出；不设关于（Windows 预定义关于项不可用，关于与版本在设置页查看）
-    let open_main = MenuItem::with_id(app, MENU_MAIN, "打开主窗口", true, None::<&str>)?;
-    let open_capture = MenuItem::with_id(app, MENU_CAPTURE, "快捷记录", true, None::<&str>)?;
+    // 文件：仅退出；不设关于（Windows 预定义关于项不可用，关于与版本在设置页查看）
     let file_menu = Submenu::with_items(
         app,
         "文件",
         true,
-        &[
-            &open_main,
-            &open_capture,
-            &PredefinedMenuItem::separator(app)?,
-            &PredefinedMenuItem::quit(app, Some("退出 Note"))?,
-        ],
+        &[&PredefinedMenuItem::quit(app, Some("退出 Note"))?],
     )?;
 
     let edit_menu = Submenu::with_items(

@@ -9,7 +9,7 @@ import {
   type SettingsSection,
 } from '../domain/prefs/settingsNav.ts';
 import type { FontPrefs } from '../domain/prefs/fontPrefs.ts';
-import type { SettingsPlatform } from '../design/platformCopy.ts';
+import { desktopSettingsEnabled, type SettingsPlatform } from '../design/platformCopy.ts';
 import type { NoteView, TagCount } from '../domain/notes/view.ts';
 import type { WebNoteStore } from '../store/web-store.ts';
 import type { DataSummary, SettingsCallbacks, SyncUiState, ThemeMode } from '../types.ts';
@@ -90,6 +90,7 @@ export function SettingsView({
   const dialogRef = useRef<HTMLDivElement>(null);
   const paneRef = useRef<HTMLElement>(null);
   const loggedIn = sync.email !== null;
+  const desktopSettings = desktopSettingsEnabled(desktop, platform);
   const groups = visibleSettingsSections({ desktop, loggedIn });
   const active = resolveSettingsSection(section, groups);
   const meta = SECTION_META[active];
@@ -181,8 +182,8 @@ export function SettingsView({
               </>
             )}
             {active === 'smart' && <SettingsSmart notes={notes} />}
-            {active === 'shortcuts' && <SettingsShortcuts desktop={desktop} />}
-            {active === 'network' && <SettingsNetwork desktop={desktop} />}
+            {active === 'shortcuts' && <SettingsShortcuts desktop={desktopSettings} platform={platform} />}
+            {active === 'network' && <SettingsNetwork desktop={desktopSettings} platform={platform} />}
             {active === 'sync' && (
               <>
                 <SettingsSync sync={sync} cb={cb} desktop={desktop} platform={platform} onOpenAccount={openAccount} />

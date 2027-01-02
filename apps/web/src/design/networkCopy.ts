@@ -8,8 +8,8 @@ export const NETWORK_COPY = {
   autoImagesDesc:
     '图片在这台设备上还没有缓存时，打开笔记会自动从你的服务器下载。关闭后不联网，图片显示为占位，点一下单独加载。',
   autoUpdateLabel: '自动检查更新',
-  autoUpdateDescDesktop:
-    '启动、回到前台和定时复查时读取一份版本信息，不发送任何数据；新版本由你决定何时下载安装。',
+  autoUpdateDescDesktop: '启动、回到前台和定时复查时读取一份版本信息，不发送任何数据；新版本由你决定何时下载安装。',
+  autoUpdateDescAndroid: '启动、回到前台和定时复查时读取一份版本信息，不发送任何数据；发现新版本后由你决定是否去下载。',
   autoUpdateDescMobile: '打开「关于」时读取一份版本信息，不发送任何数据；发现新版本后由你决定是否刷新。',
   autoUpdateDescWeb: '网页版刷新页面即使用最新版本，无需检查更新。',
   autoUpdateBadgeWeb: '刷新即最新',

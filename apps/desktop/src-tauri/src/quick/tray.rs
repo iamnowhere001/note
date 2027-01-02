@@ -1,5 +1,6 @@
 //! 系统托盘与「今日是否已回顾」状态（M7-05 / ADR-0010）：托盘菜单、状态文字与安静小标记。
 //! macOS 用单色模板图标 + 菜单栏标题小标记 + 左键呼出快捷记录；Windows 用彩色应用图标 + 左键打开主窗口（右键菜单）。
+//! 菜单只保留与左键互补的那一项入口（M200-01），原生菜单栏不再重复「打开主窗口 / 快捷记录」。
 
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
@@ -38,14 +39,24 @@ pub fn review_status_tooltip(reviewed: bool) -> String {
     format!("note · {}", review_status_text(reviewed))
 }
 
-/// 托盘菜单：顶部是只读的「今日是否已回顾」状态项，其余与 M4-04 相同
+/// 纯函数：托盘菜单除状态与退出外的互补入口——macOS 左键已呼出快捷记录，菜单补「打开主窗口」；
+/// 其他平台左键打开主窗口，菜单补「快捷记录」。
+pub fn tray_secondary_item(macos: bool) -> (&'static str, &'static str) {
+    if macos {
+        ("open-main", "打开主窗口")
+    } else {
+        ("open-capture", "快捷记录")
+    }
+}
+
+/// 托盘菜单：顶部是只读的「今日是否已回顾」状态项，其后是互补入口与退出
 fn build_tray_menu<R: tauri::Runtime, M: Manager<R>>(manager: &M, reviewed: bool) -> tauri::Result<Menu<R>> {
     let review_status = MenuItem::with_id(manager, TRAY_REVIEW_STATUS_ID, review_status_text(reviewed), false, None::<&str>)?;
-    let open_main = MenuItem::with_id(manager, "open-main", "打开主窗口", true, None::<&str>)?;
-    let open_capture = MenuItem::with_id(manager, "open-capture", "快捷记录", true, None::<&str>)?;
+    let (secondary_id, secondary_label) = tray_secondary_item(cfg!(target_os = "macos"));
+    let secondary = MenuItem::with_id(manager, secondary_id, secondary_label, true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(manager)?;
     let quit = MenuItem::with_id(manager, "quit", "退出 Note", true, None::<&str>)?;
-    Menu::with_items(manager, &[&review_status, &separator, &open_main, &open_capture, &quit])
+    Menu::with_items(manager, &[&review_status, &separator, &secondary, &quit])
 }
 
 pub fn build_tray(app: &AppHandle) -> tauri::Result<()> {
@@ -128,5 +139,12 @@ mod tests {
         assert_eq!(review_status_title(false), None);
         assert_eq!(review_status_tooltip(true), "note · 今日已回顾");
         assert_eq!(review_status_tooltip(false), "note · 今日尚未回顾");
+    }
+
+    // 托盘菜单只保留与左键互补的一项入口（M200-01）
+    #[test]
+    fn tray_menu_keeps_only_complementary_entry() {
+        assert_eq!(tray_secondary_item(true), ("open-main", "打开主窗口"));
+        assert_eq!(tray_secondary_item(false), ("open-capture", "快捷记录"));
     }
 }

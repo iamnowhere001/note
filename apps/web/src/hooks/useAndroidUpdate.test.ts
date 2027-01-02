@@ -3,7 +3,6 @@ import {
   ANDROID_UPDATE_CHECK_DELAY_MS,
   androidUpdateSnapshot,
   checkAndroidUpdate,
-  dismissAndroidUpdate,
   resetAndroidUpdate,
   startAndroidUpdateWatcher,
 } from './useAndroidUpdate.ts';
@@ -82,7 +81,7 @@ describe('Android GitHub 更新检查（M185-05）', () => {
     expect(androidUpdateSnapshot().latest).toBeNull();
   });
 
-  it('非强制检查只在 idle 时查一次；force=true 才重新请求；横幅可「先不用」收起', async () => {
+  it('非强制检查只在 idle 时查一次；force=true 才重新请求', async () => {
     stubPlatform('android');
     fetchMock.mockResolvedValue({ ok: true, json: async () => release('99.0.0') });
     await checkAndroidUpdate();
@@ -91,10 +90,6 @@ describe('Android GitHub 更新检查（M185-05）', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     await checkAndroidUpdate(true);
     expect(fetchMock).toHaveBeenCalledTimes(2);
-
-    expect(androidUpdateSnapshot().dismissed).toBe(false);
-    dismissAndroidUpdate();
-    expect(androidUpdateSnapshot().dismissed).toBe(true);
   });
 
   it('启动检查延迟到首屏后执行，自动检查关闭时不请求', async () => {

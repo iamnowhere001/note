@@ -1,7 +1,7 @@
 /** 设置 · 网络与隐私：联网开关（自动加载网络图片、自动检查更新）、隐私边界只读说明与网络代理说明 */
 import { useEffect, useState } from 'react';
 import { NETWORK_COPY } from '../../design/networkCopy.ts';
-import { PLATFORM_COPY } from '../../design/platformCopy.ts';
+import { PLATFORM_COPY, type SettingsPlatform } from '../../design/platformCopy.ts';
 import { isMobileClient } from '../../domain/about/update.ts';
 import {
   readAutoCheckUpdates,
@@ -10,17 +10,22 @@ import {
   writeAutoCheckUpdates,
   writeAutoLoadImages,
 } from '../../domain/prefs/networkPrefs.ts';
+import { checkAndroidUpdate } from '../../hooks/useAndroidUpdate.ts';
 import { checkDesktopUpdate } from '../../hooks/useDesktopUpdate.ts';
 import { SettingsGroup, SettingsRow, Switch } from './SettingsPrimitives.tsx';
 
 interface Props {
-  /** 桌面端（Tauri）：自动检查更新作用于启动/回前台/定时复查 */
+  /** 桌面端（Tauri）：自动检查更新作用于启动/回前台/定时复查；Android 壳由 SettingsView 传 false */
   desktop: boolean;
+  /** 当前运行环境：Android 壳用手机端文案与 Android 更新检查，不再套用桌面说明 */
+  platform: SettingsPlatform;
 }
 
-export function SettingsNetwork({ desktop }: Props) {
-  const mobile = !desktop && isMobileClient();
-  const canAutoUpdate = desktop || mobile;
+export function SettingsNetwork({ desktop, platform }: Props) {
+  const android = platform === 'android';
+  const desktopClient = desktop && !android;
+  const mobile = !desktopClient && !android && isMobileClient();
+  const canAutoUpdate = desktopClient || android || mobile;
   const [autoImages, setAutoImages] = useState(readAutoLoadImages);
   const [autoUpdate, setAutoUpdate] = useState(readAutoCheckUpdates);
 
@@ -33,6 +38,17 @@ export function SettingsNetwork({ desktop }: Props) {
     [],
   );
 
+  const updateDesc = android
+    ? NETWORK_COPY.autoUpdateDescAndroid
+    : desktopClient
+      ? NETWORK_COPY.autoUpdateDescDesktop
+      : NETWORK_COPY.autoUpdateDescMobile;
+  const proxyDesc = android
+    ? PLATFORM_COPY.proxyDescAndroid
+    : desktopClient
+      ? PLATFORM_COPY.proxyDescDesktop
+      : PLATFORM_COPY.proxyDescWeb;
+
   return (
     <>
       <SettingsGroup label={NETWORK_COPY.networkGroup} footnote={NETWORK_COPY.networkPrefsFootnote}>
@@ -44,17 +60,15 @@ export function SettingsNetwork({ desktop }: Props) {
           />
         </SettingsRow>
         {canAutoUpdate ? (
-          <SettingsRow
-            title={NETWORK_COPY.autoUpdateLabel}
-            desc={desktop ? NETWORK_COPY.autoUpdateDescDesktop : NETWORK_COPY.autoUpdateDescMobile}
-          >
+          <SettingsRow title={NETWORK_COPY.autoUpdateLabel} desc={updateDesc}>
             <Switch
               checked={autoUpdate}
               label={NETWORK_COPY.autoUpdateLabel}
               onChange={(next) => {
                 writeAutoCheckUpdates(next);
                 // 重新开启时当次就补一次检查；关闭后由更新 hook 与关于页各自跳过自动检查
-                if (desktop && next) void checkDesktopUpdate(true);
+                if (next && desktopClient) void checkDesktopUpdate(true);
+                if (next && android) void checkAndroidUpdate(true);
               }}
             />
           </SettingsRow>
@@ -78,10 +92,7 @@ export function SettingsNetwork({ desktop }: Props) {
       </SettingsGroup>
 
       <SettingsGroup>
-        <SettingsRow
-          title={NETWORK_COPY.proxyLabel}
-          desc={desktop ? PLATFORM_COPY.proxyDescDesktop : PLATFORM_COPY.proxyDescWeb}
-        >
+        <SettingsRow title={NETWORK_COPY.proxyLabel} desc={proxyDesc}>
           <span className="pill is-muted">{NETWORK_COPY.proxyBadge}</span>
         </SettingsRow>
       </SettingsGroup>

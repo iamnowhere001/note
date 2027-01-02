@@ -1,7 +1,7 @@
 /** 设置 · 快捷键（M85-01）：场景化速查（目录单一事实来源 + 关键词/场景筛选 + 「按一下试试」）+ 桌面端快捷记录预设键帽单选与语音便签 */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { COPY } from '../../design/copy.ts';
-import { PLATFORM_COPY } from '../../design/platformCopy.ts';
+import { PLATFORM_COPY, type SettingsPlatform } from '../../design/platformCopy.ts';
 import { scProbeHit, scProbeMiss, scResultCount } from '../../design/settingsCopy.ts';
 import {
   chordLabel,
@@ -39,7 +39,13 @@ interface ProbeResult {
   hitLabel: string | null;
 }
 
-export function SettingsShortcuts({ desktop }: { desktop: boolean }) {
+export function SettingsShortcuts({
+  desktop,
+  platform: settingsPlatform,
+}: {
+  desktop: boolean;
+  platform: SettingsPlatform;
+}) {
   const platform = useMemo(currentPlatform, []);
   const [accelerator, setAccelerator] = useState(readCaptureShortcut);
   const [error, setError] = useState<string | null>(null);
@@ -103,7 +109,8 @@ export function SettingsShortcuts({ desktop }: { desktop: boolean }) {
     if (!probe || probe.rowIds.length === 0) return;
     const first = rootRef.current?.querySelector<HTMLElement>(`[data-shortcut-row="${probe.rowIds[0]}"]`);
     if (!first) return;
-    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce =
+      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     first.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
   }, [probe]);
 
@@ -154,7 +161,10 @@ export function SettingsShortcuts({ desktop }: { desktop: boolean }) {
       title={row.label}
       desc={row.desc}
       // 带说明的行在窄屏折成上下两段，避免说明被键帽列挤成多行
-      className={[row.desc ? 'is-mobile-stack' : '', hitIds.has(row.id) ? 'is-sc-hit' : ''].filter(Boolean).join(' ') || undefined}
+      className={
+        [row.desc ? 'is-mobile-stack' : '', hitIds.has(row.id) ? 'is-sc-hit' : ''].filter(Boolean).join(' ') ||
+        undefined
+      }
     >
       <ShortcutKeycaps
         chords={shortcutRowKeys(row, platform, accelerator)}
@@ -290,7 +300,7 @@ export function SettingsShortcuts({ desktop }: { desktop: boolean }) {
         {COPY.scHint}
         <br />
         {COPY.scFixedHint}
-        {!desktop && (
+        {settingsPlatform === 'web' && (
           <>
             <br />
             {PLATFORM_COPY.scWebGlobalHint}
