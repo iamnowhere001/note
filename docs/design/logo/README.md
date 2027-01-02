@@ -36,6 +36,8 @@
 | `apps/desktop/src-tauri/icons/icon.icns` | `note-logo-icon-padded.svg` | 16–1024 共 10 档 iconset |
 | `apps/desktop/src-tauri/icons/icon.ico` | `note-logo-icon-1024.png` 经 `tauri icon` | 6 档（16 / 24 / 32 / 48 / 64 / 256） |
 | `apps/desktop/src-tauri/icons/tray-template.png` | `tray-template.svg` | 44 × 44 单色模板 |
+| `apps/mobile/src-tauri/gen/android/app/src/main/res/mipmap-*/ic_launcher.png`、`ic_launcher_round.png` | `note-logo-icon-square.svg` | 48 / 72 / 96 / 144 / 192，满版方形 |
+| `apps/mobile/src-tauri/gen/android/app/src/main/res/mipmap-*/ic_launcher_foreground.png` | `note-logo-mark-inverse.svg` | 108dp 自适应前景（纸页居中 48dp，透明底 + 墨玉底色） |
 | `apps/site/public/favicon.svg` | `note-logo-icon.svg` | 圆角主版 |
 | `apps/site/public/apple-touch-icon.png` | `note-logo-icon-square.svg` | 180，满版不透明 |
 | `apps/site/src/assets/note-logo-horizontal.svg` | `note-logo-horizontal.svg` | 导航 / 页脚 / 404 |
@@ -68,6 +70,18 @@ iconutil -c icns icon.iconset -o apps/desktop/src-tauri/icons/icon.icns
 # 桌面端 ico：tauri icon 会输出整套平台图标，只取 icon.ico
 apps/desktop/node_modules/.bin/tauri icon $LOGO/note-logo-icon-1024.png -o /tmp/tauri-icons
 cp /tmp/tauri-icons/icon.ico apps/desktop/src-tauri/icons/icon.ico
+
+# Android mipmap（5 档密度：48 / 72 / 96 / 144 / 192）
+for spec in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+  d=${spec%%:*}; s=${spec##*:}
+  rsvg-convert -w $s -h $s $LOGO/note-logo-icon-square.svg -o apps/mobile/src-tauri/gen/android/app/src/main/res/mipmap-$d/ic_launcher.png
+  cp apps/mobile/src-tauri/gen/android/app/src/main/res/mipmap-$d/ic_launcher.png apps/mobile/src-tauri/gen/android/app/src/main/res/mipmap-$d/ic_launcher_round.png
+done
+# 自适应前景：把 note-logo-mark-inverse.svg 居中 48dp 放进 108 画布（本仓未存中间源，说明见上表）
+for spec in mdpi:108 hdpi:162 xhdpi:216 xxhdpi:324 xxxhdpi:432; do
+  d=${spec%%:*}; s=${spec##*:}
+  rsvg-convert -w $s -h $s ic_launcher_foreground.svg -o apps/mobile/src-tauri/gen/android/app/src/main/res/mipmap-$d/ic_launcher_foreground.png
+done
 
 # 官网
 cp $LOGO/note-logo-icon.svg apps/site/public/favicon.svg

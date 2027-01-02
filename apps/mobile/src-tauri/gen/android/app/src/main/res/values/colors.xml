@@ -9,4 +9,6 @@
     <color name="white">#FFFFFFFF</color>
     <!-- 冷启 / 启动窗底色（M186-01）：与 Web 首帧纸色一致，夜间资源目录换成墨色 -->
     <color name="boot_bg">#FFFAF8F3</color>
+    <!-- 自适应启动图标底色（与墨玉底一致） -->
+    <color name="ic_launcher_background">#FF241F19</color>
 </resources>
