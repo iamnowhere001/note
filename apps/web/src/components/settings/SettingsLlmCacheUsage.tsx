@@ -27,6 +27,7 @@ import {
   usageTaskRows,
   type LlmUsageLedger,
 } from '../../domain/ai/usageLedger.ts';
+import { SettingsAiBudget } from './SettingsAiBudget.tsx';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 
 function closedTaskName(category: LlmCacheCategory): string {
@@ -87,12 +88,7 @@ export function SettingsLlmCacheUsage() {
         title={LLM_CONTROL_COPY.cacheTitle}
         desc={llmCacheSubtitle(stats.total, stats.bytes)}
       >
-        <button
-          type="button"
-          className="btn btn-line btn-sm"
-          disabled={stats.total === 0}
-          onClick={onClearAll}
-        >
+        <button type="button" className="btn btn-line btn-sm" disabled={stats.total === 0} onClick={onClearAll}>
           {LLM_CONTROL_COPY.cacheClearAll}
         </button>
       </SettingsRow>
@@ -162,15 +158,12 @@ export function SettingsLlmCacheUsage() {
           </div>
         }
       >
-        <button
-          type="button"
-          className="btn btn-text btn-sm"
-          disabled={!hasUsage}
-          onClick={onResetUsage}
-        >
+        <button type="button" className="btn btn-text btn-sm" disabled={!hasUsage} onClick={onResetUsage}>
           {LLM_CONTROL_COPY.usageReset}
         </button>
       </SettingsRow>
+
+      <SettingsAiBudget total={ledger.total} />
     </SettingsGroup>
   );
 }

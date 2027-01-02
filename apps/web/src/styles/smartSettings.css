@@ -315,8 +315,6 @@
     gap: 12px;
   }
 
-
-
   .smart-demo-hit {
     flex-direction: column;
     gap: 8px;
@@ -342,5 +340,209 @@
 
   .smart-demo-bar-fill {
     transition: none;
+  }
+}
+
+/* ---------- AI 可见性（M175-01）：顶部状态卡 / 一次性试用引导 / 花费估算与月提醒 ---------- */
+.ai-status-group {
+  margin-bottom: var(--space-4);
+}
+
+.ai-status-card {
+  padding: var(--space-4) var(--space-5);
+}
+
+.ai-config-anchor {
+  scroll-margin-top: var(--space-5);
+}
+
+.ai-status-main {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.ai-status-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-sm);
+  height: var(--control-sm);
+  border-radius: var(--radius-pill);
+  background: var(--accent-wash);
+  color: var(--accent);
+}
+
+.ai-status-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.ai-status-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ai-status-title {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ai-state {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-hair);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  line-height: 1.8;
+  color: var(--ink-muted);
+}
+
+.ai-state.is-on {
+  border-color: var(--accent-ring);
+  background: var(--accent-wash);
+  color: var(--accent-hover);
+}
+
+.ai-state.is-ready {
+  border-color: var(--line);
+  color: var(--ink-muted-strong);
+}
+
+.ai-status-desc {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--ink-muted-strong);
+}
+
+.ai-status-alert {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-1) var(--space-3);
+  border-left: 2px solid var(--accent-ring);
+  border-radius: 0 var(--radius-chip) var(--radius-chip) 0;
+  background: var(--accent-wash);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--accent-hover);
+}
+
+.ai-status-action {
+  flex: none;
+  white-space: nowrap;
+}
+
+.ai-guide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+}
+
+.ai-guide-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.ai-guide-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--accent-hover);
+}
+
+.ai-guide-desc {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--ink-muted-strong);
+}
+
+.ai-budget {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ai-budget-hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+
+.ai-budget-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.ai-budget-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--ink-muted-strong);
+}
+
+.ai-budget-input {
+  width: 8em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-budget-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.ai-budget-estimate {
+  color: var(--ink-muted-strong);
+}
+
+.ai-budget-alert {
+  color: var(--ink-muted);
+}
+
+.ai-budget-alert.is-hit {
+  color: var(--accent-hover);
+  font-weight: 500;
+}
+
+@media (max-width: 47.9375rem) {
+  .ai-status-card {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .ai-status-main {
+    flex-wrap: wrap;
+  }
+
+  .ai-status-action {
+    width: 100%;
+    min-height: var(--control-touch);
+  }
+
+  .ai-guide-dismiss {
+    min-height: var(--control-touch);
+  }
+
+  .ai-budget-input {
+    min-height: var(--control-touch);
   }
 }

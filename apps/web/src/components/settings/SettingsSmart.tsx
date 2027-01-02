@@ -1,5 +1,5 @@
 /** 设置 · 智能：本机能力、「本机试一试」、大模型增强配置、大模型试一试校样台、功能开关与缓存用量（ADR-0055 / M104-03 / M104-04） */
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { COPY } from '../../design/copy.ts';
 import {
   readRelatedEnabled,
@@ -10,6 +10,7 @@ import {
 } from '../../domain/prefs/smartPrefs.ts';
 import type { NoteView } from '../../domain/notes/view.ts';
 import { SettingsGroup, SettingsRow, Switch } from './SettingsPrimitives.tsx';
+import { SettingsAiStatus } from './SettingsAiStatus.tsx';
 import { SettingsLlm } from './SettingsLlm.tsx';
 import { SettingsLlmPlayground } from './SettingsLlmPlayground.tsx';
 import { SettingsLlmFeatures } from './SettingsLlmFeatures.tsx';
@@ -32,6 +33,15 @@ export function SettingsSmart({ notes = [], now = Date.now() }: Props) {
     return () => style.remove();
   }, []);
 
+  const llmRef = useRef<HTMLDivElement>(null);
+  const locateLlmConfig = useCallback(() => {
+    const box = llmRef.current;
+    if (!box) return;
+    const smooth =
+      typeof window.matchMedia === 'function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    box.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+  }, []);
+
   const [related, setRelated] = useState(readRelatedEnabled);
   const [walkGuide, setWalkGuide] = useState(readWalkGuideEnabled);
   useEffect(
@@ -45,6 +55,8 @@ export function SettingsSmart({ notes = [], now = Date.now() }: Props) {
 
   return (
     <>
+      <SettingsAiStatus onLocateConfig={locateLlmConfig} />
+
       <SettingsGroup label={COPY.smartCapGroup} footnote={COPY.smartLocalFootnote}>
         <SettingsRow title={COPY.smartRelatedLabel} desc={COPY.smartRelatedDesc}>
           <Switch checked={related} label={COPY.smartRelatedLabel} onChange={(next) => writeRelatedEnabled(next)} />
@@ -59,7 +71,9 @@ export function SettingsSmart({ notes = [], now = Date.now() }: Props) {
 
       <SettingsSmartDemo relatedEnabled={related} notes={notes} now={now} />
 
-      <SettingsLlm />
+      <div id="settings-ai-config" ref={llmRef} className="ai-config-anchor">
+        <SettingsLlm />
+      </div>
 
       <SettingsLlmPlayground notes={notes} now={now} />
 
