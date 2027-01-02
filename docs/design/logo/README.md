@@ -30,8 +30,10 @@
 
 | 位置 | 来源 | 规格 |
 |---|---|---|
-| `apps/web/public/icons/icon-192.png`、`icon-512.png`、`apple-touch-icon.png` | `note-logo-icon-square.svg` | 192 / 512 / 180，满版不透明 |
+| `apps/web/public/icons/icon-192.png`、`icon-512.png` | `note-logo-icon.svg` | 192 / 512，圆角主版（manifest `any`，M199-01） |
+| `apps/web/public/icons/icon-maskable-192.png`、`icon-maskable-512.png`、`apple-touch-icon.png` | `note-logo-icon-square.svg` | 192 / 512 / 180，满版不透明（manifest `maskable` 与 iOS 主屏图标） |
 | `apps/web/public/icons/favicon.svg` | `note-logo-icon.svg` | 圆角主版（`index.html` 同时保留 PNG 回退） |
+| `apps/web/public/splash/apple-splash-*.png` | `note-logo-mark.svg` / `note-logo-mark-inverse.svg` | iPhone / iPad 竖屏启动图：浅纸底 / 墨底各 22 尺寸（`index.html` 的 `apple-touch-startup-image`，M199-01） |
 | `apps/desktop/src-tauri/icons/{32x32,128x128,128x128@2x}.png` | `note-logo-icon-padded.svg` | 32 / 128 / 256，透明留白 |
 | `apps/desktop/src-tauri/icons/icon.icns` | `note-logo-icon-padded.svg` | 16–1024 共 10 档 iconset |
 | `apps/desktop/src-tauri/icons/icon.ico` | `note-logo-icon-1024.png` 经 `tauri icon` | 6 档（16 / 24 / 32 / 48 / 64 / 256） |
@@ -52,10 +54,8 @@ rsvg-convert -w 1024 -h 1024 $LOGO/note-logo-icon.svg -o $LOGO/note-logo-icon-10
 rsvg-convert -w 1096 -h 440 $LOGO/note-logo-horizontal.svg -o $LOGO/note-logo-horizontal.png
 rsvg-convert -w 1600 -h 1040 $LOGO/note-logo-showcase.svg -o $LOGO/note-logo-showcase.png
 
-# Web 图标
-rsvg-convert -w 192 -h 192 $LOGO/note-logo-icon-square.svg -o apps/web/public/icons/icon-192.png
-rsvg-convert -w 512 -h 512 $LOGO/note-logo-icon-square.svg -o apps/web/public/icons/icon-512.png
-rsvg-convert -w 180 -h 180 $LOGO/note-logo-icon-square.svg -o apps/web/public/icons/apple-touch-icon.png
+# Web 图标与 iOS 主屏启动图（icons/*.png、splash/apple-splash-*.png，共 44 + 5 张，需本机 rsvg-convert）
+node scripts/pwa-assets.mjs
 cp $LOGO/note-logo-icon.svg apps/web/public/icons/favicon.svg
 
 # 桌面端 PNG / 托盘

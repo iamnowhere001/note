@@ -69,6 +69,7 @@ export const COPY = {
   captureImageProcessing: '处理中…',
   captureRemoveImage: '移除图片',
   offline: '离线',
+  offlineNotice: '当前没有网络：note 照常可用，新记录保存在这台设备。',
   pendingSuffix: ' 条待同步',
   localOnly: '仅本机',
   syncSyncing: '同步中…',
@@ -192,7 +193,10 @@ export const COPY = {
   pwaInstallTitle: '添加到主屏',
   pwaInstallDesc: '把 note 安装成独立应用，离线也能打开记录。',
   pwaInstallButton: '安装',
-  pwaInstallHint: '安装后可从主屏或桌面直接打开；数据仍保存在这台设备。',
+  pwaInstallInAppDesc:
+    '当前在 App 内置浏览器里打开，不能直接添加到主屏：点右上角菜单选「在浏览器中打开」，再到浏览器里添加。',
+  pwaInstallHint:
+    '从主屏或程序坞打开的是独立应用，和浏览器里原有的数据互不相通：先在浏览器里 设置 › 导入导出 导出全部数据，安装后再导入这份备份。笔记只保存在这台设备。',
   themeSystem: '跟随系统',
   themeLight: '浅色',
   themeDark: '深色',

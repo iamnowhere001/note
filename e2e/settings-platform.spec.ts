@@ -1,51 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { waitReady } from './helpers.ts';
-
-/** 用最小假 Tauri 壳模拟 macOS 客户端（store.kind === 'desktop'） */
-async function installMacDesktopMock(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'platform', { get: () => 'MacIntel' });
-    const snapshot = {
-      notes: {},
-      pending: {},
-      setting: null,
-      meta: {
-        cursor: 0,
-        pushLimit: 3,
-        pullLimit: 50,
-        pushStreak: 0,
-        pullStreak: 0,
-        lastSyncAt: null,
-        lastMaintenanceAt: null,
-        lastBackupAt: null,
-      },
-    };
-    const invoke = (cmd: string, args?: Record<string, unknown>) => {
-      if (cmd === 'db_init') return Promise.resolve(snapshot);
-      if (cmd === 'db_exec_batch') {
-        const ops = Array.isArray(args?.ops) ? args.ops : [];
-        return Promise.resolve(ops.map(() => ({ ok: true, storageFull: false, message: '', cleared: null })));
-      }
-      if (cmd === 'db_search' || cmd === 'db_history') return Promise.resolve([]);
-      if (cmd === 'take_pending_note' || cmd === 'take_capture_prefill' || cmd === 'read_clipboard_text') {
-        return Promise.resolve(null);
-      }
-      if (cmd === 'take_capture_items' || cmd === 'take_capture_texts' || cmd === 'get_capture_tags') {
-        return Promise.resolve([]);
-      }
-      if (cmd === 'plugin:event|listen') return Promise.resolve(1);
-      if (cmd === 'plugin:event|unlisten') return Promise.resolve();
-      if (cmd === 'update_check') return Promise.resolve(null);
-      return Promise.resolve(null);
-    };
-    (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {
-      invoke,
-      transformCallback() {
-        return 1;
-      },
-    };
-  });
-}
+import { expect, test } from '@playwright/test';
+import { installMacDesktopMock, waitReady } from './helpers.ts';
 
 const DOWNLOAD_URL = 'https://github.com/iamnowhere001/note/releases/latest';
 

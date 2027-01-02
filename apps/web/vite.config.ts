@@ -101,8 +101,8 @@ function pwaAssets(): Plugin {
         for (const entry of readdirSync(dir, { withFileTypes: true })) {
           const childRel = rel ? `${rel}/${entry.name}` : entry.name;
           if (entry.isDirectory()) {
-            // 思维工具静态内容（/tools 目录）不进安装预缓存，首次打开时由 Service Worker 运行时缓存
-            if (rel === '' && entry.name === 'tools') continue;
+            // 思维工具静态内容（/tools）与 iOS 启动图（/splash，由系统原生读取）：不进安装预缓存
+            if (rel === '' && (entry.name === 'tools' || entry.name === 'splash')) continue;
             walk(join(dir, entry.name), childRel);
           } else if (!(rel === '' && skip.has(entry.name))) {
             assets.push(`/${childRel}`);
@@ -131,12 +131,19 @@ export default defineConfig({
       },
     },
   },
-  plugins: [react(), tailwindcss(), sqliteWasmAssets(), changelogAsset(), {
-    name: 'note-version-json',
-    closeBundle() {
-      writeFileSync(join('dist', 'version.json'), `${JSON.stringify({ version: APP_VERSION })}\n`);
+  plugins: [
+    react(),
+    tailwindcss(),
+    sqliteWasmAssets(),
+    changelogAsset(),
+    {
+      name: 'note-version-json',
+      closeBundle() {
+        writeFileSync(join('dist', 'version.json'), `${JSON.stringify({ version: APP_VERSION })}\n`);
+      },
     },
-  }, pwaAssets()],
+    pwaAssets(),
+  ],
   server: {
     // macOS 下默认 localhost 只绑定 ::1，127.0.0.1 会连不上；监听全部地址，本机（localhost/127.0.0.1）与局域网真机都可访问
     host: true,

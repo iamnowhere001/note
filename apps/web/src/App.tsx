@@ -11,7 +11,7 @@ import { usePullSync } from './hooks/usePullSync.ts';
 import { TagCrumbMenu } from './components/tags/TagCrumbMenu.tsx';
 import { HomePageMenu } from './components/notes/HomePageMenu.tsx';
 import { AppScope } from './app/AppScope.tsx';
-import { FallbackNotice, StorageFullBanner } from './components/shell/NoticeBanners.tsx';
+import { StorageFullBanner, WebNotices } from './components/shell/NoticeBanners.tsx';
 import { UpdateIndicator } from './app/lazyViews.ts';
 import { useNoteActions } from './hooks/useNoteActions.ts';
 import { useTagActions } from './hooks/useTagActions.ts';
@@ -314,7 +314,7 @@ function AppInner({ store, bootPhase, shareText, onStoreSwitch }: AppInnerProps)
             onCrumb={(key) => navigate(`#/tags/${encodeURIComponent(key)}`)}
             onSearch={() => setSearchOpen(true)}
           />
-          {bootPhase === 'fallback' && <FallbackNotice />}
+          <WebNotices email={syncView.email} online={syncView.online} fallback={bootPhase === 'fallback'} />
           {storageFull && (
             <StorageFullBanner onExport={() => void settingsCb.exportData()} onClearCache={onClearImageCache} />
           )}
