@@ -29,6 +29,9 @@
 - 命令：`pnpm verify` VERIFY_OK、`pnpm verify:guards` OK。
 
 ## 实际改动与偏差
+
+
 - 新增 `domain/prefs/aiVisibilityPrefs.ts`（单价 / 提醒线 / 引导已读，仅本机）+ `domain/ai/usageSummary.ts`（解析与估算纯函数）+ `design/aiVisibilityCopy.ts` + 单测；`SettingsAiStatus` 放智能页顶部，`SettingsAiBudget` 并入「AI 缓存与用量」组；`SettingsSmart` 给 `SettingsLlm` 包 `#settings-ai-config` 锚点做滚动。
 - 文案 / 样式按既有约定：样式追加在 `smartSettings.css`（全令牌、动效减少时不做平滑滚动、窄屏 44px 命中区）；未改协议 / 同步 / 依赖。
 - 偏差：估算只覆盖「本月」总数（未按模型拆分单价）；`pnpm ui:audit` 390 宽命中区提示为设置页既有项，未在本卡清零。
+智能设置顶部 AI 状态卡三态、一次性试用引导、本月用量摘要 + 自填单价估算 + 月提醒；单测 + E2E + 截图，无对外请求
