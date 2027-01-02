@@ -23,6 +23,9 @@
 约 2 文件 / 10 行；风险：修改测试断言需 A2 批准。
 
 ## 实际改动与偏差
+
+
 - 刷新前抓 `.walk-stage .memo-item` 的 `data-note-id`，刷新后断言同 id 卡片存在并含正文「重复的力量」；不再对 `innerText` 切片。
 - `e2e/known-fails.json` 仅移除 M194-01 条目（M191-01 保留）。
 - 证据：walk.spec.ts chromium 3 passed；`pnpm verify:full` 见门禁记录。
+随机漫步 E2E 刷新续走断言改用卡片 note id + 正文，移出 known-fails 白名单
