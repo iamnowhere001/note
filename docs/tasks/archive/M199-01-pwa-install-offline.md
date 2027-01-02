@@ -33,6 +33,8 @@
 约 14 文件 / 约 320 行；另 50 张 PNG 为脚本机械导出（图标 4 + 启动图 44 + 1 张对照）。风险：iOS 启动图媒体查询写错不会报错只会静默不生效，用单测核对链接与 PNG 尺寸；安装引导只是说明文字，不改安装行为。
 
 ## 实际改动与偏差
+
+
 - 清单：manifest 补 `id`，图标拆为 `any`（圆角主版 `note-logo-icon.svg` 导出）与 `maskable`（满版方形，新增 `icon-maskable-192/512.png`）；`apple-touch-icon.png` 与 maskable 同源。
 - 启动图：新增 `apps/web/public/splash/apple-splash-*.png` 44 张（22 个 iPhone / iPad 竖屏尺寸 × 浅纸底 / 墨底），`index.html` 写 44 条 `apple-touch-startup-image`；`vite.config.ts` 把 `/splash` 排除在 Service Worker 预缓存之外（系统原生读取，不进离线壳）。生成脚本 `scripts/pwa-assets.mjs` 可重跑（依赖本机 rsvg-convert）。
 - 安装引导：`app/pwa.ts` 新增纯函数 `detectPwaInstallState` 与 `pwaInstallState()`，六态 installed / prompt / ios-guide / safari-guide / in-app / unavailable；设置 › 通用按形态渲染：prompt 给「安装」按钮，iOS / macOS Safari 给三步有序列表，App 内置浏览器只给换浏览器说明，standalone / 桌面壳 / 不支持的浏览器不显示分组；步骤文案在 `design/pwaCopy.ts`（不进首屏 COPY），`pwaInstallHint` 补充「主屏应用与浏览器数据互不相通，先导出备份再导入」。
@@ -45,3 +47,5 @@
 - E2E `pnpm exec playwright test --config e2e/playwright.config.ts e2e/pwa-install.spec.ts`（7 通过）：iPhone Safari 三步引导且无安装按钮、微信内置浏览器换浏览器说明、macOS Safari 程序坞步骤、`navigator.standalone` 隐藏分组、`beforeinstallprompt` 后出现「安装」并触发且消费后收起、网页版断网轻提示出现 / 恢复收起、macOS 桌面壳断网不出现。
 - 视觉：`.screenshots/m199/general-ios-light.png`（390×844 浅色 iOS 引导）、`.screenshots/m199/offline-web-light.png`（1440×900 浅色离线轻提示）、`pnpm screenshot settings` 三档无回归、`pnpm ui:audit settings` 通过（1440×900 / 390×844）。
 - 质量门：`pnpm verify` 15 步全绿（含 build、verify:budget：首屏 JS 226.0/240 KB、CSS 20.9/30 KB）；`pnpm verify:full` 通过并写入 `.metrics/gate.json`（与收尾 HEAD 一致）。
+验证：修复 M197-01 误删的已连接同步页「账号与安全」入口与文案键（7de9b76）后，在干净工作树重跑 pnpm verify:full 通过：verify 15 步全绿，全量 E2E 394 通过 / 5 跳过 / 0 失败，证据门 gate head=7de9b76 ok=true。
+偏差清零：M196-01、M197-01 的 gate 过期已在包含其改动的 7de9b76 重跑通过后清零。
