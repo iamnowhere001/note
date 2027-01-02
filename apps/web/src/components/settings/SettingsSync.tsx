@@ -11,9 +11,11 @@ interface Props {
   cb: SettingsCallbacks;
   desktop: boolean;
   platform: SettingsPlatform;
+  /** 已连接页「账号与安全」滚动到页内的账号与安全区 */
+  onOpenAccount?: () => void;
 }
 
-export function SettingsSync({ sync, cb, desktop, platform }: Props) {
+export function SettingsSync({ sync, cb, desktop, platform, onOpenAccount }: Props) {
   const enabled = sync.syncEnabled;
   const android = platform === 'android';
   return (
@@ -50,7 +52,7 @@ export function SettingsSync({ sync, cb, desktop, platform }: Props) {
           {COPY.syncCheckingSession}
         </p>
       ) : sync.email ? (
-        <ConnectedSync sync={sync} cb={cb} desktop={desktop} android={android} />
+        <ConnectedSync sync={sync} cb={cb} desktop={desktop} android={android} onOpenAccount={onOpenAccount} />
       ) : (
         <ConnectSync sync={sync} cb={cb} desktop={desktop} android={android} />
       )}

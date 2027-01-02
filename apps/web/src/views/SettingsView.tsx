@@ -103,6 +103,13 @@ export function SettingsView({
         : desktop
           ? 'desktop'
           : 'local';
+  const [openPasswordTick, setOpenPasswordTick] = useState(0);
+  // 账号与安全并入「同步」分类：账号卡的「账号与安全」滚到页内账号区并展开修改密码
+  const openAccount = () => {
+    document.getElementById('settings-account-security')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setOpenPasswordTick((n) => n + 1);
+  };
+
   // 切换分类后让右栏回到顶部，避免在新分类里停在上一分类的滚动位置
   useEffect(() => {
     if (paneRef.current) paneRef.current.scrollTop = 0;
@@ -178,7 +185,7 @@ export function SettingsView({
             {active === 'network' && <SettingsNetwork desktop={desktop} />}
             {active === 'sync' && (
               <>
-                <SettingsSync sync={sync} cb={cb} desktop={desktop} platform={platform} />
+                <SettingsSync sync={sync} cb={cb} desktop={desktop} platform={platform} onOpenAccount={openAccount} />
                 {loggedIn && (
                   <section
                     id="settings-account-security"
@@ -186,7 +193,11 @@ export function SettingsView({
                     aria-label={ACCOUNT_SECURITY_HEADING.title}
                   >
                     <div className="settings-chapter-body">
-                      <AccountSecurityPanel onChangePassword={cb.changePassword} onDeleteAccount={cb.deleteAccount} />
+                      <AccountSecurityPanel
+                        onChangePassword={cb.changePassword}
+                        onDeleteAccount={cb.deleteAccount}
+                        openPasswordTick={openPasswordTick}
+                      />
                     </div>
                   </section>
                 )}

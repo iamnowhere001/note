@@ -112,6 +112,7 @@ export const SYNC_SETTINGS_COPY = {
   syncPairDisclosureSummary: '用另一台设备的连接链接登录',
   syncLoginAdvancedSummary: '连接设置（换同步服务 / 用连接链接）',
   syncDeployDisclosureSummary: '还没有同步服务？部署一个',
+  syncAccountManage: '账号与安全',
   syncSpaceLabel: '已用空间',
   syncSpaceLoading: '正在统计…',
   syncSpaceUnavailable: '暂时无法读取用量',
@@ -123,7 +124,8 @@ export const SYNC_SETTINGS_COPY = {
   deployCopied: '已复制',
   deployCliHint: '也可以在本机终端运行 pnpm selfhost：脚本会登录 Cloudflare、创建 D1、迁移并部署。',
   cfDeployToggle: '用 Cloudflare 令牌在应用内一键部署（无需终端）',
-  cfDeployHint: '① 打开 Cloudflare 创建令牌页（已预选所需权限），点「创建令牌」并复制；② 粘贴到下面，点「一键部署」。只会创建 D1 与 Worker，不需要绑卡。',
+  cfDeployHint:
+    '① 打开 Cloudflare 创建令牌页（已预选所需权限），点「创建令牌」并复制；② 粘贴到下面，点「一键部署」。只会创建 D1 与 Worker，不需要绑卡。',
   cfDeployOpenToken: '① 创建部署令牌',
   cfTokenPlaceholder: 'Cloudflare API 令牌',
   cfDeployButton: '② 一键部署',
