@@ -23,6 +23,9 @@
 - 命令：`pnpm verify` VERIFY_OK（9.9s）、`pnpm verify:guards` OK。
 
 ## 实际改动与偏差
+
+
 - 新增 `domain/docs/docTemplates.ts`（四个纯 Markdown 模板）+ 单测；空态 `DocBlank` 底部加「或从模板起笔」纸签行，`DocPage` 复用既有 `insertRef + startEdit` 通道写入并进编辑；文案入 `docsCopy.ts`，样式入 `doc-empty.css`（全令牌、粗指针 44px）。
 - 同步 `ROADMAP.md` S6 行（去掉「无模板入口」）。
 - 缺口：未单独抓移动壳（isMobile）内新建文档截图（窄屏走桌面流 + 视口切换验证）；模板正文未新增快照断言，靠结构与关键词单测。
+空白文档空态给四个静态模板（决策 / 读书 / 复盘 / 周记），点一下写入并进入编辑；单测 + E2E + 截图

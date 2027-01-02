@@ -7,7 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
-| [M175-03](M175-03-doc-templates.md) | 空白文档 4 个静态模板（决策记录 / 读书笔记 / 项目复盘 / 周记） | 进行中 |
+| [M175-03](archive/M175-03-doc-templates.md) | 空白文档 4 个静态模板（决策记录 / 读书笔记 / 项目复盘 / 周记） | 已完成 |
 | [M195-01](archive/M195-01-android-bottom-compose-sheet.md) | Android 底部输入浮层：参考 flomo 移动端重做输入面板样式与交互（浮层 + 遮罩、无标题、单行工具 + 圆形发送键、补全贴底） | 已完成 |
 | [M193-01](archive/M193-01-android-mobile-deep-polish.md) | Android 移动端体验深度打磨：输入面板手势闭环、卡片菜单避让视口、触控命中补齐 | 已完成 |
 | [M194-01](archive/M194-01-walk-e2e-stale-time-assertion.md) | 修复随机漫步 E2E 对卡片时间格式的过时断言（M192-01 后既有失败） | 已完成 |
