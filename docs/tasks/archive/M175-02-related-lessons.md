@@ -24,6 +24,9 @@
 - 命令：`pnpm verify` VERIFY_OK（见门禁记录）、`pnpm verify:guards` OK。
 
 ## 实际改动与偏差
+
+
 - 新增 `domain/learn/relatedLessons.ts`（`findRelatedLessons`，复用 `lessonProfileText` / `scoreBridge` / `BRIDGE_SEMANTIC_MIN` 与 `cachedEmbed`）+ 单测；`bridge.ts` 导出 `notePlainText` 供反向打分复用。
 - `RelatedDialog` 右栏相关笔记列表后渲染「相关的讲次」纸签链接（`#/learn/<id>`，hashchange 自动收起弹窗）；文案入 `relatedCopy.ts`，样式入 `related.css`（全令牌、粗指针 44px）。不改相关笔记排序与打分。
 - 缺口：讲次行仅在右栏（窄屏需切到「相关笔记」页签）显示；未做 E2E 截图基线（非视觉基线范围）。
+相关笔记弹窗右栏追加「相关的讲次」：复用 bridge 打分反向取 Top 1–2 讲，点开进讲次并关闭弹窗；单测 + E2E + 截图
