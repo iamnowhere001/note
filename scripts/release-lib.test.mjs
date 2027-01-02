@@ -404,7 +404,7 @@ test('当前 README 的下载入口可被发版脚本重写且保留官网入口
   const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
   const next = updateReadmeDownload(readme, '9.9.9');
   assert.match(next, /^### 下载安装（macOS \/ Windows \/ Android · v9\.9\.9）$/m);
-  assert.match(next, /releases\/tag\/v9\.9\.9"><strong>下载桌面端 v9\.9\.9<\/strong><\/a>/);
+  assert.match(next, /releases\/tag\/v9\.9\.9"><strong>下载客户端 v9\.9\.9<\/strong><\/a>/);
   assert.match(next, /`note-9\.9\.9-macos-arm64\.dmg`/);
   assert.match(next, /`note-9\.9\.9-macos-arm64\.dmg\.sha256`/);
   assert.match(next, /`note-9\.9\.9-windows-x64-setup\.exe`/);
@@ -423,7 +423,7 @@ test('updateReadmeDownloadEn 重写英文 README 的下载段并将当前 README
   const readme = readFileSync(new URL('../README_EN.md', import.meta.url), 'utf8');
   const next = updateReadmeDownloadEn(readme, '9.9.9');
   assert.match(next, /^### Download \(macOS \/ Windows \/ Android · v9\.9\.9\)$/m);
-  assert.match(next, /releases\/tag\/v9\.9\.9"><strong>Download for desktop v9\.9\.9<\/strong><\/a>/);
+  assert.match(next, /releases\/tag\/v9\.9\.9"><strong>Download v9\.9\.9<\/strong><\/a>/);
   assert.match(next, /`note-9\.9\.9-macos-arm64\.dmg`/);
   assert.match(next, /`note-9\.9\.9-macos-arm64\.dmg\.sha256`/);
   assert.match(next, /`note-9\.9\.9-windows-x64-setup\.exe`/);

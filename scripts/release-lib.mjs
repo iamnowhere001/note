@@ -380,7 +380,7 @@ export function updateReadmeDownloadEn(src, version, repoSlug = REPO_SLUG) {
   if (!compact.test(src)) throw new Error('README_EN.md 里找不到「### Download (macOS / Windows / Android · v…)」段');
   const next = src.replace(compact, renderDownloadSectionCompactEn(version, repoSlug).trimEnd());
   return next.replace(
-    /(<a href="https:\/\/github\.com\/[^"]+\/releases\/tag\/)v\d+\.\d+\.\d+("><strong>Download for desktop )v\d+\.\d+\.\d+(<\/strong><\/a>)/,
+    /(<a href="https:\/\/github\.com\/[^"]+\/releases\/tag\/)v\d+\.\d+\.\d+("><strong>Download[^<]*? )v\d+\.\d+\.\d+(<\/strong><\/a>)/,
     `$1v${version}$2v${version}$3`,
   );
 }
