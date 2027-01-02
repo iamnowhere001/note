@@ -13,7 +13,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { hasCostLine } from './cost-ledger-lib.mjs';
 import {
   appendCardTail,
   evaluateGate,
@@ -158,7 +157,7 @@ if (devBlock.blocked) {
   process.exit(1);
 }
 
-// 1.5) 证据门软校验（G1；只提示不拦截）：M/L 卡对照 .metrics/gate.json 与当前 HEAD
+// 1.5) 证据门硬校验（G1；2027-01-02 A2 批准升硬门）：M/L 卡对照 .metrics/gate.json 与当前 HEAD
 const tier = parseTier(cardSrc);
 let gate = null;
 try {
@@ -166,18 +165,34 @@ try {
 } catch {
   gate = null;
 }
+let whitelist = [];
+try {
+  const raw = JSON.parse(readFileSync(join(root, 'e2e', 'known-fails.json'), 'utf8'));
+  whitelist = Array.isArray(raw?.fails) ? raw.fails : [];
+} catch {
+  whitelist = [];
+}
 let head = '';
 try {
   head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
 } catch {
   head = '';
 }
-const gateCheck = evaluateGate({ tier, gate, head });
-if (gateCheck.warning) process.stderr.write(`GATE_WARN：${gateCheck.warning}\n`);
-const costHint = hasCostLine(cardSrc)
-  ? ''
-  : 'COST_HINT：卡头缺「成本自报：轮次 N / 返工 N / 模型 强|中|便宜」（E3 软提示，不拦截；补上后 metrics 才能统计哪类卡最贵）\n';
-if (costHint) process.stderr.write(costHint);
+const gateCheck = evaluateGate({ tier, gate, head, whitelist, today: localDate() });
+if (gateCheck.blocking) {
+  // 失败（未列入白名单）一律硬拦，不得 --force；缺失 / 过期可 --force 记偏差
+  if (gateCheck.status === 'failed' || !force) {
+    console.error(`CLOSE_CARD_BLOCKED：${gateCheck.warning}`);
+    console.error(
+      gateCheck.status === 'failed'
+        ? '处理：修绿后重跑 pnpm verify:full；已知失败写进 e2e/known-fails.json（带卡号与到期日）后重跑；白名单外失败不得 --force。'
+        : '处理：收尾前跑一次 pnpm verify:full；确需跳过用 --force（卡尾与偏差账本记偏差）。',
+    );
+    process.exit(1);
+  }
+} else if (gateCheck.status === 'whitelisted') {
+  process.stderr.write(`GATE_INFO：${gateCheck.warning}\n`);
+}
 
 // 2) CHANGELOG 条目校验（用户语言）
 let changelogLine = '';
@@ -222,7 +237,9 @@ const forceKind = force
       ? 'tier'
       : bigIssue
         ? 'bigcard'
-        : null
+        : gateCheck.blocking
+          ? 'gate'
+          : null
   : null;
 let nextLedger = ledger;
 let ledgerNote = '无新增偏差';
@@ -231,7 +248,16 @@ if (forceKind) {
     card: id,
     date: localDate(),
     kind: forceKind,
-    items: forceKind === 'unchecked' ? unchecked : [forceKind === 'tier' ? (tierIssue ?? '') : (bigIssue ?? '')],
+    items:
+      forceKind === 'unchecked'
+        ? unchecked
+        : [
+            forceKind === 'tier'
+              ? (tierIssue ?? '')
+              : forceKind === 'bigcard'
+                ? (bigIssue ?? '')
+                : (gateCheck.warning ?? ''),
+          ],
   });
   nextLedger = added.ledger;
   ledgerNote = added.added
@@ -242,7 +268,7 @@ if (forceKind) {
 const finalStatus = indexResult.status ?? '';
 if (dryRun) {
   console.log(`[dry-run] ${id} ${title}（验收：已勾 ${checked} / 未勾 ${unchecked.length}）`);
-  console.log(`  证据门（软）：${gateCheck.status}${gateCheck.warning ? ` — ${gateCheck.warning}` : ''}`);
+  console.log(`  证据门：${gateCheck.status}${gateCheck.warning ? ` — ${gateCheck.warning}` : ''}`);
   console.log(`  任务卡：${cardResult.changed ? '将追加尾注' : '无变化'}（${fileName}）`);
   console.log(`  索引：${indexResult.note}`);
   console.log(`  偏差账本：${ledgerNote}`);

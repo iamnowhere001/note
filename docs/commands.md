@@ -11,7 +11,7 @@
 |---|---|---|
 | `pnpm verify` | 并行质量门：`verify:guards`（先跑快速失败）→ 并行 `test:selfhost` / `test:release` / `test:verify` / `test:close-card` / `test:hooks` / `test:metrics` / `test:docs-facts` / `check` / `test:sync` / `test:contract` / `test:desktop` / `build` → `test:coverage` → `verify:budget`，全部通过才算完成（`NOTE_VERIFY_SERIAL=1` 可退回串行排障；CI 的 verify job 设 `NOTE_VERIFY_SKIP_DESKTOP=1` 跳过 `test:desktop`，桌面壳由独立 `rust` job 覆盖） | 首次约 1–2 分钟，缓存命中后约 5–15 秒 |
 | `pnpm verify:scoped` | 按改动裁剪的并行质量门（= `verify-parallel.mjs --scope auto`，也可 `NOTE_VERIFY_SCOPE=auto`）：按 git diff 跳过与本次改动无关的步骤并打印「裁剪记录」；`--list` 只预览计划、`--base <ref>` 指定基线；空 diff / 根配置 / 未映射路径一律全量。规则见 `task-execution-flow.md` §3 | 视裁剪结果，通常只跑 `guards` + 相关步骤 |
-| `pnpm verify:full` | 全量门：`verify`（含覆盖率）+ `test:e2e`（含 axe / 视觉快照）；`--bench` 一并跑基准；合入 main / 发版前必跑；结束无论成败写 `.metrics/gate.json`（head / ok / 失败步骤 / 失败用例 / bench，本地不入库），`close-card` 对 M/L 卡做软校验（`GATE_WARN` 不拦截）。CI 只跑 Linux 跨平台稳定子集（`test:e2e:ci`），全量 E2E 以本机 macOS 为准。本机若受沙箱批量删除限制（`safe-delete`），改用 `pnpm test:e2e --trace=off` 或分 spec 跑 | 约 3–6 分钟 |
+| `pnpm verify:full` | 全量门：`verify`（含覆盖率）+ `test:e2e`（含 axe / 视觉快照）；`--bench` 一并跑基准；合入 main / 发版前必跑；结束无论成败写 `.metrics/gate.json`（head / ok / 失败步骤 / 失败用例 / bench，本地不入库），`close-card` 对 M/L 卡做证据门硬校验（要求 head = 当前 HEAD 且 ok=true，否则拒绝；已知失败须进 `e2e/known-fails.json` 白名单，带卡号与到期日，白名单外失败不得 `--force`）。CI 只跑 Linux 跨平台稳定子集（`test:e2e:ci`），全量 E2E 以本机 macOS 为准。本机若受沙箱批量删除限制（`safe-delete`），改用 `pnpm test:e2e --trace=off` 或分 spec 跑 | 约 3–6 分钟 |
 
 ## 质量门拆开跑
 
@@ -73,7 +73,7 @@
 
 | 命令 | 作用 |
 |---|---|
-| `pnpm close-card <卡ID> --summary "…" --changelog "…"` | 任务卡收尾：卡尾注 + `docs/tasks/README.md` 状态 + `CHANGELOG.md` Unreleased 用户语言条目；完成后自动移入 `docs/tasks/archive/` 并改写索引链接；验收清单有未勾项会拒绝（`--force` 记偏差并自动记入本地偏差账本 `.metrics/deviations.json`，未清零 ≥ 2 项时拒绝下一张卡收尾），不写 CHANGELOG 用 `--no-changelog`；`--dry-run` 预览；M/L 卡对照 `.metrics/gate.json` 打印 `GATE_WARN` 软提示 |
+| `pnpm close-card <卡ID> --summary "…" --changelog "…"` | 任务卡收尾：卡尾注 + `docs/tasks/README.md` 状态 + `CHANGELOG.md` Unreleased 用户语言条目；完成后自动移入 `docs/tasks/archive/` 并改写索引链接；验收清单有未勾项会拒绝（`--force` 记偏差并自动记入本地偏差账本 `.metrics/deviations.json`，未清零 ≥ 2 项时拒绝下一张卡收尾），不写 CHANGELOG 用 `--no-changelog`；`--dry-run` 预览；M/L 卡对照 `.metrics/gate.json` 做证据门硬校验（缺失 / 过期可 `--force` 记偏差，未列入白名单的失败不得 `--force`） |
 | `pnpm close-card --clear-deviation <卡ID> --note "<处理说明>"` | 清零偏差账本里某张卡的未清零偏差（补齐证据或转已知缺口卡后执行；缺 `--note` 拒绝） |
 | `pnpm docs:budget` | 活文档预算体检：总量 / 预算占比、最大 10 篇、90 天未改文档、缺「最近复核」与超过 6 个月未复核清单（口径同 `verify:docs-facts`，不含任务卡 / ADR / 归档）；≥ 90% 禁止上调，只能归档 / 合并 / 删减 |
 | `pnpm metrics` / `pnpm metrics --week` | 按需从 git、任务卡与偏差账本生成本地度量报告 `.metrics/agent-log.md`（改动规模 / 单卡提交 / 验收勾选 / 7 天内 fix 引用 / S 快线段 / 大卡清单 / 逃逸清单（是否带回归测试）/ 偏差账本）/ 近 7 天周报 `.metrics/week.md`（提交 / 卡 / S 档 / 返工 / 大提交 / 无卡提交 / 文档预算 + 三问）；已 gitignore，不入库 |

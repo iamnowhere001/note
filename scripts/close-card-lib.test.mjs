@@ -128,21 +128,60 @@ test('归档时链接多退一层、索引链接改到 archive/', () => {
   assert.equal(pointIndexToArchive(out.content, 'M9-01', 'M9-01-x.md').changed, false);
 });
 
-test('evaluateGate 对 M/L 卡做证据门软校验：缺失 / 过期 / 未过都只给提示', () => {
+test('evaluateGate 对 M/L 卡做证据门硬校验：缺失 / 过期 / 未过都拦截，白名单命中才放行', () => {
   assert.equal(evaluateGate({ tier: 'S', gate: null, head: 'aaa' }).status, 'skip');
   const missing = evaluateGate({ tier: 'M', gate: null, head: 'aaa' });
   assert.equal(missing.status, 'missing');
+  assert.equal(missing.blocking, true);
   assert.match(missing.warning, /verify:full/);
   const ok = evaluateGate({ tier: 'L', gate: { head: 'aaa', ok: true }, head: 'aaa' });
   assert.equal(ok.status, 'ok');
+  assert.equal(ok.blocking, false);
   assert.equal(ok.warning, null);
   const stale = evaluateGate({ tier: 'M', gate: { head: 'old1234', ok: true }, head: 'new5678' });
   assert.equal(stale.status, 'stale');
+  assert.equal(stale.blocking, true);
   assert.match(stale.warning, /重跑 pnpm verify:full/);
   const failed = evaluateGate({ tier: 'M', gate: { head: 'aaa', ok: false, failedSteps: ['test:e2e'], failedCases: ['chromium e2e/experience.spec.ts:36:3'] }, head: 'aaa' });
   assert.equal(failed.status, 'failed');
+  assert.equal(failed.blocking, true);
+  assert.deepEqual(failed.unwhitelisted, ['chromium e2e/experience.spec.ts:36:3']);
   assert.match(failed.warning, /未通过/);
   assert.match(failed.warning, /experience\.spec\.ts:36/);
+
+  // 白名单命中（未过期）→ 放行
+  const whitelisted = evaluateGate({
+    tier: 'M',
+    gate: { head: 'aaa', ok: false, failedSteps: ['test:e2e'], failedCases: ['chromium e2e/experience.spec.ts:36:3'] },
+    head: 'aaa',
+    whitelist: [{ case: 'experience.spec.ts:36', card: 'M155-01', expires: '2027-02-01' }],
+    today: '2027-01-02',
+  });
+  assert.equal(whitelisted.status, 'whitelisted');
+  assert.equal(whitelisted.blocking, false);
+  assert.match(whitelisted.warning, /白名单/);
+
+  // 白名单过期 → 不再放行
+  const expired = evaluateGate({
+    tier: 'M',
+    gate: { head: 'aaa', ok: false, failedSteps: ['test:e2e'], failedCases: ['chromium e2e/experience.spec.ts:36:3'] },
+    head: 'aaa',
+    whitelist: [{ case: 'experience.spec.ts:36', card: 'M155-01', expires: '2026-12-31' }],
+    today: '2027-01-02',
+  });
+  assert.equal(expired.status, 'failed');
+  assert.equal(expired.blocking, true);
+
+  // 非 E2E 步骤失败不可用白名单豁免
+  const verifyFail = evaluateGate({
+    tier: 'L',
+    gate: { head: 'aaa', ok: false, failedSteps: ['verify'], failedCases: [] },
+    head: 'aaa',
+    whitelist: [{ case: 'anything', card: 'M1-01', expires: '2099-01-01' }],
+    today: '2027-01-02',
+  });
+  assert.equal(verifyFail.status, 'failed');
+  assert.equal(verifyFail.blocking, true);
 });
 
 test('大卡说明：声明超阈值缺「## 规模说明」或字段为占位时拒绝，三段齐全放行', () => {

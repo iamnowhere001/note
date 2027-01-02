@@ -11,7 +11,6 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hasBigCardNote, parseChecklist } from './close-card-lib.mjs';
-import { parseCostLine } from './cost-ledger-lib.mjs';
 import { normalizeLedger } from './deviation-ledger-lib.mjs';
 import { parseHeader } from './git-hooks-lib.mjs';
 import { buildCardRows, renderMarkdown, renderWeeklyMarkdown, summarize } from './metrics-lib.mjs';
@@ -78,7 +77,6 @@ function readCards() {
       checked,
       unchecked: unchecked.length,
       bigNote: hasBigCardNote(src),
-      cost: parseCostLine(src),
     });
   }
   return cards;

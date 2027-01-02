@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "note": "已知 E2E 失败白名单：每条必须带卡号（card）与到期日（expires，YYYY-MM-DD）；到期自动失效。.metrics/gate.json 的 failedCases 命中（包含）未过期白名单才允许收尾；白名单外的失败不得 --force。",
+  "fails": []
+}

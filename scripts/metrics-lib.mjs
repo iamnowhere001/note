@@ -11,8 +11,6 @@ const isShortMark = (subject) => /\[S\]/.test(subject ?? '');
 const DOC_LIKE =
   /^(docs\/|\.screenshots\/|deploy\/|test-results\/|playwright-report\/)|\.md$|-snapshots\/|^pnpm-lock\.yaml$/;
 
-import { summarizeCost } from './cost-ledger-lib.mjs';
-
 export function isEffectiveFile(path) {
   return !DOC_LIKE.test(path);
 }
@@ -142,32 +140,6 @@ function commitLine(c) {
 function listOrNone(items, fmt, emptyNote) {
   if (!items || items.length === 0) return [`- ${emptyNote}`];
   return items.map(fmt);
-}
-
-/** 成本台账段（E3）：只统计卡头带「成本自报」行的卡 */
-export function renderCostSection(rows) {
-  const cost = summarizeCost(rows);
-  const out = ['## 成本台账（E3）', ''];
-  out.push(
-    `> 任务卡卡头自报「轮次 / 返工 / 模型」，不采集 token；已记录 ${cost.recorded} 张，未记录 ${cost.missing} 张；平均 ${cost.avgTurns} 轮 / 卡。`,
-  );
-  out.push('');
-  if (cost.recorded === 0) {
-    out.push('- 暂无成本自报行');
-    return out;
-  }
-  out.push('| 卡类型 | 张数 | 总轮次 | 总返工 |');
-  out.push('|---|---|---|---|');
-  for (const g of cost.topTypes) out.push(`| ${g.type} | ${g.cards} | ${g.turns} | ${g.rework} |`);
-  const priced = rows.filter((r) => r.cost && typeof r.cost.turns === 'number');
-  out.push('');
-  out.push('| 任务卡 | 标题 | 轮次 | 返工 | 模型 |');
-  out.push('|---|---|---|---|---|');
-  for (const r of [...priced].sort((a, b) => b.cost.turns - a.cost.turns).slice(0, 15)) {
-    out.push(`| ${r.id} | ${cell(r.title).slice(0, 26)} | ${r.cost.turns} | ${r.cost.rework} | ${r.cost.model} |`);
-  }
-  if (priced.length > 15) out.push(`\n只列轮次最多的 15 张；另有 ${priced.length - 15} 张。`);
-  return out;
 }
 
 /** 偏差账本段（G3）：本地账本未清零条目 + 任务卡当前未勾项（含历史） */
@@ -320,8 +292,6 @@ export function renderMarkdown({ rows, summary, latestDate, ledger = null, docBu
     );
   }
   lines.push('');
-  lines.push(...renderCostSection(rows));
-  lines.push('');
   lines.push(...renderDeviationSection({ ledger, rows }));
   lines.push('');
   lines.push('## 月度回顾模板（15 分钟）');
@@ -399,21 +369,6 @@ export function renderWeeklyMarkdown({ commits, rows, ledger = null, today, docB
   detail('S 快线超阈值（提示补卡）', sOver, '无');
   detail('大提交（> 25 文件或 > 1500 行）', big, '无');
   detail('无卡号提交（feat/fix/perf/refactor）', uncarded, '无');
-  const cost = summarizeCost(rows);
-  lines.push('## 成本台账（E3：哪类卡最贵）');
-  lines.push('');
-  if (cost.recorded === 0)
-    lines.push('- 暂无成本自报行（新卡在卡头写「成本自报：轮次 N / 返工 N / 模型 强|中|便宜」）');
-  else {
-    lines.push(
-      `已记录 ${cost.recorded} 张卡（未记录 ${cost.missing} 张）；平均 ${cost.avgTurns} 轮 / 卡，累计返工 ${cost.totalRework} 轮；按标题关键词归类前 3 最贵：`,
-    );
-    lines.push('');
-    lines.push('| 卡类型 | 张数 | 总轮次 | 总返工 |');
-    lines.push('|---|---|---|---|');
-    for (const g of cost.topTypes) lines.push(`| ${g.type} | ${g.cards} | ${g.turns} | ${g.rework} |`);
-  }
-  lines.push('');
   lines.push('## 三问（每周 15 分钟）');
   lines.push('');
   lines.push('1. 哪条规则被绕过？→ 补守卫 / 调整规则或删掉无消费者的规则。');

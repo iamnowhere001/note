@@ -3,7 +3,7 @@
  * 全量质量门（pnpm verify:full）：pnpm verify（含覆盖率）+ Playwright E2E（含 axe / 视觉快照）。
  * 快的门（verify ≤ 60s）用于每次提交前；全量门用于合入 main / 发版前 / 每日 CI。
  * 性能基准单独跑：pnpm test:bench（约 2–4 分钟，依赖机器性能）；verify:full --bench 可一并跑。
- * 结束无论成败都写 .metrics/gate.json（head / ok / 失败步骤 / 失败用例 / bench / 时间），供 close-card 做证据门软校验
+ * 结束无论成败都写 .metrics/gate.json（head / ok / 失败步骤 / 失败用例 / bench / 时间），供 close-card 做证据门硬校验
  * （治理方案 G1；.metrics/ 本地不入库）。本机若受沙箱批量删除限制（test-results 清理报 safe-delete），
  * 用 `pnpm test:e2e --trace=off` 或分 spec 跑；CI 不受影响。
  */

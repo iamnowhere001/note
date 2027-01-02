@@ -31,7 +31,7 @@ const RULES = {
   'test:verify': [/^scripts\/verify\//, /^scripts\/verify-(parallel|full|scope)/],
   'test:close-card': [/^scripts\/(close-card|deviation-ledger)/],
   'test:hooks': [/^scripts\/(git-hooks|hooks-install|format-changed)/],
-  'test:metrics': [/^scripts\/(metrics|cost-ledger|deviation-ledger)/],
+  'test:metrics': [/^scripts\/(metrics|deviation-ledger)/],
   'test:docs-facts': [/^scripts\/verify\/docs-facts/, /^scripts\/docs-budget/, /^docs\//, /\.md$/],
   check: [/\.(ts|tsx|js|jsx|mjs|cjs|json|css|html|astro)$/],
   'test:sync': [/^packages\/(sync|core|db|local-db)\//, /^apps\/worker\//],

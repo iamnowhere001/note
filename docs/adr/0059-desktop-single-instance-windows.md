@@ -1,6 +1,7 @@
 # ADR-0059 · Windows 单实例与深链唤醒：新增 `tauri-plugin-single-instance` 运行时依赖
 
 状态：采纳（2026-12-26，M103-02）
+复审：2027-04（触发：季度规则审计或相关决策调整）
 
 ## 背景
 Windows 安装包已由 GitHub Actions 产出（M103-01），但 Rust 壳只按 macOS 单实例假设实现：`tauri-plugin-deep-link` 在 Windows 遇到 `note://` 链接会由系统拉起一个新进程并把 URL 作为命令行参数传入，不会复用已运行实例；用户从开始菜单/桌面快捷方式再次启动也会起第二个进程。两个进程会各自创建托盘、各自持有 SQLite actor 写同一份本地库，存在双写/锁冲突风险，且深链无法唤醒主窗口。要让 Windows 运行时可用，必须同时解决单实例与深链转发。

@@ -92,23 +92,62 @@ export function validateBigCardArtifacts(card) {
 }
 
 /**
- * 证据门软校验（治理方案 G1；用户 2026-12-29 拍板先软记录不拦截）：
- * M / L 卡收尾时对 .metrics/gate.json 给出提示——缺失 / 最近一次 verify:full 未过 / 记录不属于当前 HEAD。
+ * 证据门硬校验（治理方案 G1；2027-01-02 A2 批准由软提示升硬门）：
+ * M / L 卡收尾要求 .metrics/gate.json 的 head = 当前 HEAD 且 ok=true；
+ * 已知失败必须进白名单（e2e/known-fails.json，带卡号与到期日），白名单外的失败不得 --force。
+ * 返回 { status, blocking, warning, unwhitelisted }：
+ *   missing / stale：缺记录或记录不属于当前 HEAD，blocking=true（可用 --force 记偏差）；
+ *   failed：有未列入白名单的失败（或非 E2E 步骤失败），blocking=true 且不得 --force；
+ *   whitelisted：失败用例全部命中未过期白名单，放行；
+ *   ok / skip：放行。
  */
-export function evaluateGate({ tier, gate, head }) {
-  if (tier !== 'M' && tier !== 'L') return { status: 'skip', warning: null };
+export function evaluateGate({ tier, gate, head, whitelist = [], today = '' }) {
+  if (tier !== 'M' && tier !== 'L') {
+    return { status: 'skip', blocking: false, warning: null, unwhitelisted: [] };
+  }
   if (!gate || typeof gate !== 'object' || typeof gate.ok !== 'boolean') {
-    return { status: 'missing', warning: '未找到 .metrics/gate.json：本卡未跑过 pnpm verify:full；收尾前建议跑一次（软提示，不拦截）' };
+    return {
+      status: 'missing',
+      blocking: true,
+      warning: '未找到 .metrics/gate.json：M/L 卡收尾前必须跑一次 pnpm verify:full（或 --force 记偏差）',
+      unwhitelisted: [],
+    };
   }
   if (!gate.ok) {
-    const steps = (gate.failedSteps ?? []).join('、') || '未知';
-    const cases = (gate.failedCases ?? []).slice(0, 3).join('；');
-    return { status: 'failed', warning: `最近一次 verify:full 未通过（失败步骤：${steps}${cases ? `；失败用例：${cases}` : ''}）；红即停，修绿再收尾` };
+    const steps = gate.failedSteps ?? [];
+    const cases = gate.failedCases ?? [];
+    const active = (whitelist ?? []).filter(
+      (w) => w && typeof w.case === 'string' && (!w.expires || !today || w.expires >= today),
+    );
+    const covered = (c) => active.some((w) => c.includes(w.case));
+    const nonE2e = steps.filter((s) => s !== 'test:e2e' && s !== 'test:bench');
+    const unwhitelisted = cases.filter((c) => !covered(c));
+    if (nonE2e.length === 0 && cases.length > 0 && unwhitelisted.length === 0) {
+      return {
+        status: 'whitelisted',
+        blocking: false,
+        warning: `verify:full 的失败用例均在已知失败白名单内（${cases.length} 例）：${cases.slice(0, 3).join('；')}`,
+        unwhitelisted: [],
+      };
+    }
+    const stepText = steps.join('、') || '未知';
+    const caseText = (unwhitelisted.length > 0 ? unwhitelisted : cases).slice(0, 3).join('；');
+    return {
+      status: 'failed',
+      blocking: true,
+      warning: `最近一次 verify:full 未通过（失败步骤：${stepText}${caseText ? `；失败用例：${caseText}` : ''}）；红即停，修绿或把已知失败写进 e2e/known-fails.json 再收尾`,
+      unwhitelisted,
+    };
   }
   if (gate.head && head && gate.head !== head) {
-    return { status: 'stale', warning: `gate 记录属于 ${String(gate.head).slice(0, 7)}，当前 HEAD ${String(head).slice(0, 7)}：收尾前请重跑 pnpm verify:full` };
+    return {
+      status: 'stale',
+      blocking: true,
+      warning: `gate 记录属于 ${String(gate.head).slice(0, 7)}，当前 HEAD ${String(head).slice(0, 7)}：收尾前请重跑 pnpm verify:full（或 --force 记偏差）`,
+      unwhitelisted: [],
+    };
   }
-  return { status: 'ok', warning: null };
+  return { status: 'ok', blocking: false, warning: null, unwhitelisted: [] };
 }
 
 /** 解析任务卡验收清单的勾选情况（`- [ ]` / `- [x]`） */

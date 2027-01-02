@@ -6,7 +6,6 @@ import {
   effectiveChanges,
   extractCardIds,
   median,
-  renderCostSection,
   renderMarkdown,
   renderWeeklyMarkdown,
   summarize,
@@ -368,36 +367,14 @@ test('buildEscapeList 列出 7 天内引用卡号的 fix 并标出是否带回�
   assert.match(md, /\| M1-01 \| ccc3333 \| 2026-12-23 \| fix: 再修边界（M1-01） \| 缺 \|/);
 });
 
-test('renderCostSection 输出成本台账与卡类型聚合，无记录时给提示', () => {
-  const empty = renderCostSection([{ id: 'M1-01', title: '无成本卡' }]).join('\n');
-  assert.match(empty, /暂无成本自报行/);
-  const rows = [
-    { id: 'M1-01', title: 'UI 样式卡', cost: { turns: 4, rework: 1, model: '强' } },
-    { id: 'M1-02', title: '脚本度量卡', cost: { turns: 2, rework: 0, model: '中' } },
-  ];
-  const out = renderCostSection(rows).join('\n');
-  assert.match(out, /已记录 2 张，未记录 0 张/);
-  assert.match(out, /UI\/样式 \| 1 \| 4 \| 1/);
-  assert.match(out, /M1-01 \| UI 样式卡 \| 4 \| 1 \| 强/);
-});
-
-test('renderWeeklyMarkdown 周报含成本台账最贵 3 类卡段', () => {
-  const md = renderWeeklyMarkdown({
+test('renderMarkdown 与周报不再输出成本自报台账（P1 已判死）', () => {
+  const md = renderMarkdown({
+    rows: [],
+    summary: summarize([], []),
+    latestDate: '2027-01-02',
     commits: [],
-    rows: [
-      {
-        id: 'M1-01',
-        title: 'UI 样式卡',
-        date: '2026-12-29',
-        unchecked: 0,
-        escaped: 0,
-        cost: { turns: 4, rework: 1, model: '强' },
-      },
-    ],
-    today: '2026-12-29',
   });
-  assert.match(md, /## 成本台账（E3：哪类卡最贵）/);
-  assert.match(md, /UI\/样式 \| 1 \| 4 \| 1/);
-  const emptyMd = renderWeeklyMarkdown({ commits: [], rows: [], today: '2026-12-29' });
-  assert.match(emptyMd, /暂无成本自报行/);
+  assert.doesNotMatch(md, /成本台账|成本自报/);
+  const weekly = renderWeeklyMarkdown({ commits: [], rows: [], today: '2027-01-02' });
+  assert.doesNotMatch(weekly, /成本台账|成本自报/);
 });
