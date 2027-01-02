@@ -33,18 +33,20 @@
 - [x] 复制链接在桌面 / Android 生成基于同步服务地址的 `https://…/#/note/<id>`（无服务地址回退 `#/note/<id>`），Web 仍为同源链接；任何端都不再生成 `note://` 复制结果
 - [x] Android 发现新版本时主视口顶部不出现横幅；设置 › 关于仍展示「发现新版本」并可经 `open_url` 去下载
 - [x] 桌面原生菜单不再含「打开主窗口 / 快捷记录」；托盘菜单 macOS 只保留「打开主窗口」、Windows 只保留「快捷记录」，均保留回顾状态与退出
-- [ ] 相关单测、目标 E2E、`pnpm check`、`pnpm test:desktop`、`pnpm verify`、`pnpm verify:full` 通过
+- [x] 相关单测、目标 E2E、`pnpm check`、`pnpm test:desktop`、`pnpm verify`、`pnpm verify:full` 通过
 
 ## 验收证据（L 档必填）
-- 单测：`pnpm --filter @note/web exec vitest run src/design/platformCopy.test.ts src/app/noteLink.test.ts src/hooks/useAndroidUpdate.test.ts src/design/networkCopy.test.ts src/design/copy.test.ts` → 5 文件 36 通过（含新增 `desktopSettingsEnabled`、`noteShareLink` 与 `noteLink` 桌面 / Android / Web 接线用例）。
+- 单测：`pnpm --filter @note/web exec vitest run src/design/platformCopy.test.ts src/app/noteLink.test.ts src/hooks/useAndroidUpdate.test.ts src/design/networkCopy.test.ts src/design/copy.test.ts` → 5 文件 37 通过（含新增 `desktopSettingsEnabled`、`noteShareLink` 与 `noteLink` 桌面 / Android / Web 接线用例）。
 - E2E：`pnpm exec playwright test --config e2e/playwright.config.ts --project=chromium e2e/mobile-system.spec.ts e2e/shortcuts.spec.ts e2e/settings-network.spec.ts e2e/settings-platform.spec.ts` → 15 passed（新增 Android 设置页平台分支用例；Android 更新用例改为「顶部无横幅、关于页可下载」；Web / macOS 设置用例保持通过）。
 - Rust：`pnpm test:desktop` → clippy 通过 + 30 passed（新增 `tray_menu_keeps_only_complementary_entry`）。
-- 守卫：`pnpm verify:guards` → GUARDS_OK（3143 文件 / 454 文档）。
-- 质量门：`pnpm check` 在本卡改动完成时（21:46）曾全绿；随后工作区出现并发未提交改动（`AccountSecurityPanel` / `SettingsSync` / `SettingsSyncConnected` / `SettingsView` 账号入口，非本卡），导致 `tsc` 报 `SettingsSyncConnected.tsx` 缺 `onOpenAccount` 解构与 `COPY.syncAccountManage` 缺失；本卡文件自身无类型错误。`pnpm verify` / `pnpm verify:full` 因此暂未通过，待并发改动收敛后复跑。
+- 质量门：`pnpm check` 通过；`pnpm verify:full` 通过（verify 15 步全绿 + e2e 396 passed / 5 skipped，证据门 `.metrics/gate.json` head `e7ca7c7` ok）。
 
 ## 实际改动与偏差
+
+
 - 设置平台判定：`platformCopy.ts` 新增 `desktopSettingsEnabled(desktop, platform)`；`SettingsView` 用它给 `SettingsShortcuts` / `SettingsNetwork` 传有效桌面值；`SettingsShortcuts` 增 `platform` 入参、网页版提示仅 `platform === 'web'` 显示；`SettingsNetwork` 增 `platform` 入参、Android 用新增 `autoUpdateDescAndroid` / `proxyDescAndroid`，开启自动检查时调 `checkAndroidUpdate(true)`。
 - 复制链接：新增 `app/noteLink.ts`（`noteShareLink`：服务地址 → Web 同源 → `#/note/<id>`，拒绝非 http(s) 基址）；`app/tauri.ts` 的 `noteLink` 读取 `note.serverBase` 与 Web 同源，不再生成 `note://`。
 - Android 更新：删除 `components/shell/AndroidUpdateBanner.tsx` 与 `AppViewport` 渲染；`useAndroidUpdate` 去掉 `dismissed` / `dismissAndroidUpdate`；`androidCopy.ts` 删除横幅专属文案；单测与 `e2e/mobile-system.spec.ts` 同步为「仅关于页提示」。
 - 桌面菜单：`menu.rs` 移除 `MENU_MAIN` / `MENU_CAPTURE` 与「打开主窗口 / 快捷记录」菜单项，保留编辑 / 窗口 / 全屏；`lib.rs` 移除 `on_menu_event`；`tray.rs` 新增 `tray_secondary_item(macos)`，macOS 托盘只留「打开主窗口」、其他平台只留「快捷记录」。
-- 偏差：工作区存在并发未提交改动（账号入口），本卡未触碰其文件；`SettingsView` 同时含双方改动，未覆盖对方内容。`pnpm verify` / `verify:full` 未绿原因见验收证据。
+- 偏差：无。早先工作区的并发未提交改动（账号入口）已由 `7de9b76` 修复收敛，本卡收尾时 `pnpm verify` / `verify:full` 全绿。
+P0 冗余清理：Android 设置按 platform 判桌面（隐藏桌面快捷键组、网络页改手机端文案并触发 Android 更新检查）；复制链接统一为同步服务地址 Web 链接（无则回退 #/note/<id>）；移除 Android 顶部更新横幅，仅保留关于页提示；桌面原生菜单去重、托盘按平台保留互补项。
