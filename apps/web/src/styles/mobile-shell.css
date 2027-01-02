@@ -1,3 +1,48 @@
+/* M197-01：Android 笔记流下拉同步指示条（固定顶栏下方，仅手势 / 本次同步期间出现，不占笔记流布局） */
+@layer components {
+  html[data-platform='android'] .mobile-pull-sync {
+    position: fixed;
+    /* 顶栏（inset-top + 36px 内容 + 上下 space-2）下方，不盖住汉堡 / 标题 / 状态 */
+    top: calc(var(--inset-top, 0px) + var(--space-12) + var(--space-4));
+    left: 50%;
+    z-index: 60;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-touch);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    color: var(--ink-muted-strong);
+    font-size: var(--text-caption);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  html[data-platform='android'] .mobile-pull-sync-dot {
+    width: var(--space-2);
+    height: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+  }
+
+  html[data-platform='android'] .mobile-pull-sync.is-syncing .mobile-pull-sync-dot {
+    animation: mobile-pull-pulse 1.2s ease-in-out infinite;
+  }
+
+  @keyframes mobile-pull-pulse {
+    0%,
+    100% {
+      opacity: 0.35;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+}
+
 /* Android 手机骨架（M185-04）：底部输入坞 + 回看 chips + 抽屉移动化（输入浮层见 mobile-compose.css）。
    全部收在 html[data-platform='android'] 下，桌面端与 PWA（浏览器）零变化。 */
 @layer components {

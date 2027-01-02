@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { COPY } from '../../design/copy.ts';
+import { COPY, syncStatusHint } from '../../design/copy.ts';
 import { modifierKeyLabel } from '../../domain/prefs/shortcutPrefs.ts';
 import { IconHome, IconMenu, IconSearch } from '../icons/Icon.tsx';
 
@@ -15,6 +15,8 @@ export interface TopBarProps {
   /** 错误横幅右侧的下一步动作（重新登录 / 重试 / 重新加载） */
   errorActionLabel?: string;
   onErrorAction?: () => void;
+  /** 手机顶栏同步状态点击进入 设置 › 同步（M197-01） */
+  onSyncStatus?: () => void;
   /** 设置页等宽版面：与主内容列同宽对齐 */
   wide?: boolean;
   /** 标签页面包屑（参考 flomo）：主页图标 / 各级标签 */
@@ -66,7 +68,7 @@ function Crumbs({ crumbs, onHome, onCrumb, crumbMenu, className }: { crumbs: Top
 }
 
 /** 顶栏：与正文列同宽对齐；移动端导航入口 + 同步状态（不打断用户，不用弹窗） */
-export function TopBar({ statusText, syncError, showError, errorActionLabel, onErrorAction, wide = false, crumbs, title, titleMenu, crumbMenu, minimal = false, hideMenu = false, onOpenSidebar, onHome, onCrumb, onSearch }: TopBarProps) {
+export function TopBar({ statusText, syncError, showError, errorActionLabel, onErrorAction, onSyncStatus, wide = false, crumbs, title, titleMenu, crumbMenu, minimal = false, hideMenu = false, onOpenSidebar, onHome, onCrumb, onSearch }: TopBarProps) {
   const headerRef = useRef<HTMLElement>(null);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -137,18 +139,27 @@ export function TopBar({ statusText, syncError, showError, errorActionLabel, onE
                 {mod}K
               </span>
             </button>
-            <span
-              className="flex max-w-[340px] items-center gap-2 text-[11.5px] tracking-[0.04em] text-[var(--ink-muted)] md:hidden"
-              role="status"
-              aria-live="polite"
-            >
-              {statusText && (
-                <>
+            {statusText &&
+              (onSyncStatus ? (
+                <button
+                  type="button"
+                  onClick={onSyncStatus}
+                  aria-label={syncStatusHint(statusText)}
+                  className="flex min-h-[var(--control-touch)] max-w-[340px] items-center gap-2 border-0 bg-transparent p-0 text-left text-[11.5px] tracking-[0.04em] text-[var(--ink-muted)] md:hidden"
+                >
                   <span className={`h-[5px] w-[5px] shrink-0 rounded-full ${dot}`} aria-hidden="true" />
                   <span className="truncate">{statusText}</span>
-                </>
-              )}
-            </span>
+                </button>
+              ) : (
+                <span
+                  className="flex max-w-[340px] items-center gap-2 text-[11.5px] tracking-[0.04em] text-[var(--ink-muted)] md:hidden"
+                  role="status"
+                  aria-live="polite"
+                >
+                  <span className={`h-[5px] w-[5px] shrink-0 rounded-full ${dot}`} aria-hidden="true" />
+                  <span className="truncate">{statusText}</span>
+                </span>
+              ))}
             <button type="button" onClick={onSearch} className="icon-btn -mr-2 md:hidden" aria-label={COPY.searchFieldLabel}>
               <IconSearch />
             </button>

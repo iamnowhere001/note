@@ -157,6 +157,7 @@ export function buildSettingsCallbacks(d: SettingsDeps): SettingsCallbacks {
           d.showToast(SETTINGS_ACTION_COPY.switchLocalFailed);
         }
       }
+      d.showToast(SETTINGS_ACTION_COPY.cloudDataKept);
     },
     syncNow() {
       void d.runSync();

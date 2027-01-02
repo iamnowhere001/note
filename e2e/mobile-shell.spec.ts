@@ -448,9 +448,9 @@ test.describe('Android 移动端体验精修（M187-01）', () => {
             disabled: (el as HTMLButtonElement).disabled,
           };
         })(),
-        submitLabel: (() => {
-          const el = document.querySelector<HTMLElement>('.mobile-sheet .composer-submit-label');
-          return el ? getComputedStyle(el).display : null;
+        sendText: (() => {
+          const el = document.querySelector<HTMLElement>('.mobile-sheet .composer-actions .composer-send');
+          return el?.textContent?.trim() ?? null;
         })(),
         editor: rect('.mobile-sheet .rich-editor'),
         qod: rect('.mobile-sheet .composer-qod'),
@@ -484,7 +484,7 @@ test.describe('Android 移动端体验精修（M187-01）', () => {
     expect(m.send!.height).toBeGreaterThanOrEqual(44);
     expect(Math.abs(m.send!.width - m.send!.height)).toBeLessThanOrEqual(1);
     expect(m.sendCs!.borderRadius).toBeGreaterThanOrEqual(m.send!.width / 2 - 1);
-    expect(m.submitLabel).toBe('none');
+    expect(m.sendText).toBe('');
     expect(m.sendCs!.disabled).toBe(true);
     expect(m.actions!.right).toBeGreaterThanOrEqual(m.send!.right - 1);
     // 发送键在工具行右侧同一行，且不溢出浮层

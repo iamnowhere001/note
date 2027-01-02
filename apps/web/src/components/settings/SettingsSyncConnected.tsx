@@ -32,7 +32,7 @@ interface Props {
   sync: SyncUiState;
   cb: SettingsCallbacks;
   desktop: boolean;
-  onOpenAccount?: () => void;
+  android: boolean;
 }
 
 interface PairLinkState {
@@ -66,7 +66,7 @@ function AccountStatus({
   );
 }
 
-export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
+export function ConnectedSync({ sync, cb, desktop, android }: Props) {
   const serverUrl = sync.baseUrl || (typeof window === 'undefined' ? '' : window.location.origin);
   const host = serverUrl.replace(/^https?:\/\//, '') || '—';
   const { health, checking, recheck } = useServerHealth(serverUrl);
@@ -272,13 +272,8 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
               {sync.syncing && <IconSync size={14} className="sync-spin" />}
               {sync.syncing ? COPY.syncSyncing : COPY.syncNow}
             </button>
-            {onOpenAccount && (
-              <button type="button" className="btn btn-line btn-sm" onClick={onOpenAccount}>
-                {COPY.syncAccountManage}
-              </button>
-            )}
             <button type="button" className="btn btn-text btn-sm" onClick={() => void cb.logout()}>
-              {desktop ? COPY.desktopDisconnect : COPY.logout}
+              {desktop && !android ? COPY.desktopDisconnect : COPY.logout}
             </button>
           </div>
         </SettingsRow>

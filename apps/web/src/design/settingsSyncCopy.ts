@@ -7,6 +7,7 @@ export const SETTINGS_ACTION_COPY = {
   pairLinkExpired: '这个连接链接已失效或已被使用，请在原设备上重新生成。',
   setupFailed: '初始化失败',
   switchLocalFailed: '切回本地模式失败，请重启应用后再试',
+  cloudDataKept: '已退出登录。云端数据仍在，重新登录后就会回到这台设备。',
   revealFailed: '无法在文件夹中显示',
 } as const;
 

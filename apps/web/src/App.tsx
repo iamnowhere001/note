@@ -6,6 +6,8 @@ import { Suspense, useCallback, useState } from 'react';
 import { COPY } from './design/copy.ts';
 import { Sidebar } from './components/shell/Sidebar.tsx';
 import { TopBar } from './components/shell/TopBar.tsx';
+import { MobilePullSync } from './components/shell/MobilePullSync.tsx';
+import { usePullSync } from './hooks/usePullSync.ts';
 import { TagCrumbMenu } from './components/tags/TagCrumbMenu.tsx';
 import { HomePageMenu } from './components/notes/HomePageMenu.tsx';
 import { AppScope } from './app/AppScope.tsx';
@@ -59,12 +61,8 @@ export default function App(props: Props) {
     />
   );
 }
-function AppInner({
-  store,
-  bootPhase,
-  shareText,
-  onStoreSwitch,
-}: Props & { onStoreSwitch: (next: WebNoteStore) => void }) {
+type AppInnerProps = Props & { onStoreSwitch: (next: WebNoteStore) => void };
+function AppInner({ store, bootPhase, shareText, onStoreSwitch }: AppInnerProps) {
   const {
     version,
     refresh,
@@ -110,7 +108,6 @@ function AppInner({
     setTheme: setThemeState,
     onStoreSwitch,
   });
-  const { email } = syncView;
   const derived = useAppDerived({ store, version, now });
   const {
     notes,
@@ -193,7 +190,8 @@ function AppInner({
   const activeTagKey = base.view === 'tag' ? base.tagKey : null;
   const tagPage = useTagPage({ tagKey: activeTagKey, tagName: activeTagName, visible, onDeleteMany, showToast });
   const syncChrome = buildSyncChrome(syncView, pending, { navigate, runSync });
-  const actions = { onPin, onEdit, onDelete, onTag, canCopyLink: email !== null };
+  const pullSync = usePullSync({ enabled: Boolean(syncView.email && syncView.syncEnabled), onSync: runSync });
+  const actions = { onPin, onEdit, onDelete, onTag, canCopyLink: syncView.email !== null };
   const viewKey = viewKeyOf(base);
   useViewScrollMemory(viewKey, base.view === 'all' && base.focusId !== null);
   useSidebarDrawer(sidebarOpen, setSidebarOpen);
@@ -244,6 +242,7 @@ function AppInner({
   });
   return (
     <AppScope store={store} version={version} tags={tags} mentionNotes={mentionNotes}>
+      <MobilePullSync phase={pullSync.phase} offset={pullSync.offset} />
       <div className={base.view === 'all' || base.view === 'tag' ? 'feed-shell flex' : 'flex min-h-screen'}>
         {macDesktop && <div className="macos-drag-strip" data-tauri-drag-region aria-hidden="true" />}
         {!kbChrome && (
@@ -290,6 +289,7 @@ function AppInner({
             showError={syncChrome.showError}
             errorActionLabel={syncChrome.errorActionLabel}
             onErrorAction={syncChrome.onErrorAction}
+            onSyncStatus={() => navigate('#/settings/sync')}
             crumbs={crumbs}
             title={base.view === 'all' && crumbs === undefined ? COPY.navAll : undefined}
             titleMenu={
@@ -323,7 +323,7 @@ function AppInner({
             route={route}
             kbChrome={kbChrome}
             now={now}
-            userKey={email ?? 'local'}
+            userKey={syncView.email ?? 'local'}
             activeDate={activeDate}
             activeCategory={activeCategory}
             activeTagName={activeTagName}

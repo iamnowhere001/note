@@ -36,6 +36,27 @@
     outline-offset: 2px;
   }
 
+  /* M197-01：Android 连接链接主路径的按钮行（粘贴 / 连接）与公开体验站提示 */
+  .settings-pair-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .settings-pair-actions .btn {
+    flex: 1 1 auto;
+    min-height: var(--control-touch);
+  }
+
+  .settings-demo-note {
+    margin: 0 0 var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--panel);
+    color: var(--ink-muted-strong);
+  }
+
   /* 添加新设备：生成后展开在设备列表上方，标题/复制一行、链接独占一行、有效期收尾 */
   .settings-sync-pair {
     display: grid;

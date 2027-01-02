@@ -1,13 +1,16 @@
 /** 设置 · 同步（未登录）：登录 / 创建 note 账号为主路径；连接链接、服务地址与自助部署收进可展开的连接设置 */
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { copyText } from '../../app/clipboard.ts';
+import { useCallback, useEffect, useState } from 'react';
+import { copyText, readClipboardText } from '../../app/clipboard.ts';
+import { parsePairLink } from '../../app/pairLink.ts';
 import { COPY } from '../../design/copy.ts';
 import { syncExpiredNotice } from '../../design/syncCopy.ts';
-import { fetchHealth, MIN_PASSWORD_LENGTH, type HealthInfo } from '../../api/api.ts';
+import { fetchHealth, type HealthInfo } from '../../api/api.ts';
+import { isOfficialDemoUrl } from '../../api/officialDemo.ts';
 import { CloudflareDeploy } from './CloudflareDeploy.tsx';
 import { normalizeOrigin } from '../../api/desktopToken.ts';
 import type { SettingsCallbacks, SyncUiState } from '../../types.ts';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
+import { SettingsSyncLoginForm } from './SettingsSyncLoginForm.tsx';
 
 const DEPLOY_URL = 'https://deploy.workers.cloudflare.com/?url=https://github.com/iamnowhere001/note-deploy';
 
@@ -15,11 +18,14 @@ interface Props {
   sync: SyncUiState;
   cb: SettingsCallbacks;
   desktop: boolean;
+  android: boolean;
 }
 
-export function ConnectSync({ sync, cb, desktop }: Props) {
+export function ConnectSync({ sync, cb, desktop, android }: Props) {
   const sameOrigin = desktop ? '' : window.location.origin;
   const effectiveBase = sync.baseUrl || sameOrigin;
+  // 桌面客户端专属文案（一键部署 / 填服务地址提示）：Android 壳里 store 虽为桌面库，仍按手机处理
+  const desktopClient = desktop && !android;
   const [server, setServer] = useState<HealthInfo | null>(null);
   const [checking, setChecking] = useState(Boolean(effectiveBase));
   const [probeMsg, setProbeMsg] = useState<string | null>(null);
@@ -27,14 +33,10 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [pairText, setPairText] = useState('');
   const [pairBusy, setPairBusy] = useState(false);
+  const [pasteBusy, setPasteBusy] = useState(false);
   const [pairMsg, setPairMsg] = useState<string | null>(null);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [setupToken, setSetupToken] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [authMsg, setAuthMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const passwordRef = useRef<HTMLInputElement>(null);
 
   const probe = useCallback(async (target: string) => {
     if (!target) return;
@@ -55,8 +57,28 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
     if (effectiveBase) void probe(effectiveBase);
   }, [effectiveBase, probe]);
 
+  const submitPair = async (input: string = pairText) => {
+    const text = input.trim();
+    if (!text) return;
+    setPairMsg(null);
+    setPairBusy(true);
+    try {
+      const err = await cb.pairClaim(text);
+      if (err) setPairMsg(err);
+      else setPairText('');
+    } finally {
+      setPairBusy(false);
+    }
+  };
+
   const connectServer = async () => {
     const raw = baseDraft.trim();
+    // 地址框里粘贴了整条连接链接：直接按配对登录，不当作服务器地址去探测（M197-01）
+    if (raw && parsePairLink(raw)) {
+      setPairText(raw);
+      await submitPair(raw);
+      return;
+    }
     const origin = raw ? normalizeOrigin(raw) : sameOrigin;
     if (!origin) {
       setProbeMsg(COPY.serverAddressNeeded);
@@ -70,37 +92,24 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
     await probe(origin);
   };
 
-  const submitPair = async () => {
+  /** Android 主路径：一键读取剪贴板里的连接链接并直接配对（M197-01） */
+  const pastePair = async () => {
     setPairMsg(null);
-    setPairBusy(true);
+    setPasteBusy(true);
     try {
-      const err = await cb.pairClaim(pairText);
-      if (err) setPairMsg(err);
-      else setPairText('');
+      const text = (await readClipboardText())?.trim() ?? '';
+      if (!text) {
+        setPairMsg(COPY.syncPairClipboardEmpty);
+        return;
+      }
+      setPairText(text);
+      await submitPair(text);
     } finally {
-      setPairBusy(false);
+      setPasteBusy(false);
     }
   };
 
   const needsSetup = server?.needsSetup ?? false;
-  const submitAuth = async () => {
-    setAuthMsg(null);
-    if (needsSetup && password.length < MIN_PASSWORD_LENGTH) {
-      setAuthMsg(COPY.passwordTooShort);
-      return;
-    }
-    setBusy(true);
-    try {
-      const err = needsSetup ? await cb.setup(setupToken, email, password) : await cb.login(email, password);
-      if (err) setAuthMsg(err);
-      else {
-        setPassword('');
-        setSetupToken('');
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const copyCommand = async () => {
     // 剪贴板不可用时命令已显示在上方提示里
@@ -127,15 +136,37 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
             if (e.key === 'Enter' && pairText.trim()) void submitPair();
           }}
         />
-        <button
-          type="button"
-          className="btn btn-line btn-sm shrink-0"
-          disabled={pairBusy || pairText.trim().length === 0}
-          onClick={() => void submitPair()}
-        >
-          {pairBusy ? COPY.syncPairLinkWorking : COPY.syncPairLinkButton}
-        </button>
+        {!android && (
+          <button
+            type="button"
+            className="btn btn-line btn-sm shrink-0"
+            disabled={pairBusy || pairText.trim().length === 0}
+            onClick={() => void submitPair()}
+          >
+            {pairBusy ? COPY.syncPairLinkWorking : COPY.syncPairLinkButton}
+          </button>
+        )}
       </div>
+      {android && (
+        <div className="settings-pair-actions">
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            disabled={pasteBusy || pairBusy}
+            onClick={() => void pastePair()}
+          >
+            {pasteBusy ? COPY.syncPairPasting : COPY.syncPairPaste}
+          </button>
+          <button
+            type="button"
+            className="btn btn-line btn-sm"
+            disabled={pairBusy || pasteBusy || pairText.trim().length === 0}
+            onClick={() => void submitPair()}
+          >
+            {pairBusy ? COPY.syncPairLinkWorking : COPY.syncPairLinkButton}
+          </button>
+        </div>
+      )}
       {pairMsg && (
         <p className="settings-form-error" role="alert">
           {pairMsg}
@@ -145,7 +176,7 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
   );
 
   const addressForm = (
-    <SettingsRow stack title={COPY.syncServerAddress} desc={desktop ? COPY.syncDesktopNeedServer : undefined}>
+    <SettingsRow stack title={COPY.syncServerAddress} desc={desktopClient ? COPY.syncDesktopNeedServer : undefined}>
       <div className="settings-inline-form">
         <input
           className="field min-w-0 flex-1"
@@ -157,7 +188,7 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
               void connectServer();
             }
           }}
-          placeholder={desktop ? 'https://note.example.workers.dev' : COPY.syncSameOriginPlaceholder}
+          placeholder={desktopClient ? 'https://note.example.workers.dev' : COPY.syncSameOriginPlaceholder}
           inputMode="url"
           aria-label={COPY.syncServerAddress}
         />
@@ -198,10 +229,41 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
     </div>
   );
 
+  const demoNotice = isOfficialDemoUrl(effectiveBase) ? (
+    <p className="settings-footnote settings-demo-note" role="note">
+      {COPY.syncDemoSiteNotice}
+    </p>
+  ) : null;
+
   // 桌面端首次打开：还没有同步服务地址，先填地址或粘贴另一台设备的连接链接
   if (!effectiveBase) {
+    // Android 手机：以「粘贴连接链接」为主路径，服务器地址与登录收进二级折叠（M197-01）
+    if (android) {
+      return (
+        <>
+          {demoNotice}
+          {sync.sessionExpired && (
+            <p className="settings-alert" role="alert">
+              {syncExpiredNotice(sync.pending)}
+            </p>
+          )}
+          <SettingsGroup label={COPY.syncPairAndroidGroup}>
+            <SettingsRow stack title={COPY.syncPairAndroidTitle} desc={COPY.syncPairAndroidDesc}>
+              {pairForm}
+            </SettingsRow>
+          </SettingsGroup>
+          <details className="settings-advanced">
+            <summary>{COPY.syncMobileServerSummary}</summary>
+            <div className="settings-advanced-body">
+              <SettingsGroup label={COPY.syncServerSection}>{addressForm}</SettingsGroup>
+            </div>
+          </details>
+        </>
+      );
+    }
     return (
       <>
+        {demoNotice}
         <SettingsGroup label={COPY.syncLoginGroup} note={COPY.syncLoginDesc}>
           {addressForm}
         </SettingsGroup>
@@ -215,7 +277,7 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
             </SettingsGroup>
           </div>
         </details>
-        {desktop && (
+        {desktopClient && (
           <details className="settings-advanced">
             <summary>{COPY.syncDeployDisclosureSummary}</summary>
             <div className="settings-advanced-body">{deployPanel}</div>
@@ -227,15 +289,19 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
 
   if (!server && checking) {
     return (
-      <p className="settings-loading" role="status">
-        {COPY.syncConnecting}
-      </p>
+      <>
+        {demoNotice}
+        <p className="settings-loading" role="status">
+          {COPY.syncConnecting}
+        </p>
+      </>
     );
   }
 
   if (!server) {
     return (
       <>
+        {demoNotice}
         {sync.sessionExpired && (
           <p className="settings-alert" role="alert">
             {syncExpiredNotice(sync.pending)}
@@ -265,78 +331,19 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
 
   return (
     <>
+      {demoNotice}
       {sync.sessionExpired && (
         <p className="settings-alert" role="alert">
           {syncExpiredNotice(sync.pending)}
         </p>
       )}
-      <SettingsGroup label={needsSetup ? COPY.syncSetupGroup : COPY.syncLoginGroup} note={needsSetup ? COPY.syncSetupDesc : COPY.syncLoginDesc}>
-        <SettingsRow stack title={COPY.loginEmail}>
-          <input
-            className="field"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            type="email"
-            autoComplete="username"
-            placeholder="you@example.com"
-            aria-label={COPY.loginEmail}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') passwordRef.current?.focus();
-            }}
-          />
-        </SettingsRow>
-        <SettingsRow stack title={COPY.loginPassword}>
-          <input
-            ref={passwordRef}
-            className="field"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            type="password"
-            autoComplete={needsSetup ? 'new-password' : 'current-password'}
-            aria-label={COPY.loginPassword}
-            aria-describedby={authMsg ? 'sync-auth-msg' : undefined}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') void submitAuth();
-            }}
-          />
-        </SettingsRow>
-        <div className="settings-form-foot">
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            disabled={busy || email.trim().length === 0 || password.length < (needsSetup ? MIN_PASSWORD_LENGTH : 1)}
-            onClick={() => void submitAuth()}
-          >
-            {busy ? COPY.syncWorking : needsSetup ? COPY.setupButton : COPY.loginButton}
-          </button>
-          {authMsg && (
-            <p id="sync-auth-msg" className="settings-form-error" role="alert">
-              {authMsg}
-            </p>
-          )}
-          {!authMsg && needsSetup && password.length > 0 && password.length < MIN_PASSWORD_LENGTH && (
-            <p className="settings-form-error" role="alert">
-              {COPY.passwordTooShort}
-            </p>
-          )}
-        </div>
-        {needsSetup && (
-          <details className="settings-disclosure-inline">
-            <summary>{COPY.setupTokenSummary}</summary>
-            <div className="settings-disclosure-inner">
-              <input
-                className="field"
-                value={setupToken}
-                onChange={(e) => setSetupToken(e.target.value)}
-                placeholder={COPY.setupTokenOptionalLabel}
-                autoComplete="off"
-                aria-label={COPY.setupTokenOptionalLabel}
-              />
-              <p className="settings-footnote">{COPY.setupTokenOptionalHint}</p>
-            </div>
-          </details>
-        )}
-      </SettingsGroup>
+      <SettingsSyncLoginForm
+        needsSetup={needsSetup}
+        setupToken={setupToken}
+        onSetupTokenChange={setSetupToken}
+        onSetup={cb.setup}
+        onLogin={cb.login}
+      />
 
       <details className="settings-advanced">
         <summary>{COPY.syncLoginAdvancedSummary}</summary>
@@ -347,7 +354,7 @@ export function ConnectSync({ sync, cb, desktop }: Props) {
               {pairForm}
             </SettingsRow>
           </SettingsGroup>
-          {desktop && deployPanel}
+          {desktopClient && deployPanel}
         </div>
       </details>
     </>

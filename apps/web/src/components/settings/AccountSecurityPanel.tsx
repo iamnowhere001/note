@@ -1,5 +1,5 @@
 /** 设置 · 账号与安全（精简版）：改密码按需展开；删除账号行内二次确认 */
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { COPY } from '../../design/copy.ts';
 import { MIN_PASSWORD_LENGTH } from '../../api/api.ts';
 import { ACCOUNT_COPY, passwordNeedMore } from '../../design/accountSecurityCopy.ts';
@@ -11,8 +11,6 @@ import { SettingsGroup, SettingsInlineConfirm, SettingsRow } from './SettingsPri
 interface Props {
   onChangePassword: (newPassword: string) => Promise<string | null>;
   onDeleteAccount: (password: string) => Promise<string | null>;
-  /** 账号卡上的「账号与安全」：递增时自动展开修改密码并聚焦新密码输入框 */
-  openPasswordTick?: number;
 }
 
 /** 密码可见切换按钮：贴在输入框右侧，兼顾读屏与触控目标 */
@@ -41,7 +39,7 @@ function PasswordToggle({
   );
 }
 
-export function AccountSecurityPanel({ onChangePassword, onDeleteAccount, openPasswordTick = 0 }: Props) {
+export function AccountSecurityPanel({ onChangePassword, onDeleteAccount }: Props) {
   const [pwOpen, setPwOpen] = useState(false);
   const [pw1, setPw1] = useState('');
   const [pw2, setPw2] = useState('');
@@ -58,20 +56,6 @@ export function AccountSecurityPanel({ onChangePassword, onDeleteAccount, openPa
   const pw1Ref = useRef<HTMLInputElement>(null);
   const pw2Ref = useRef<HTMLInputElement>(null);
   const delInputRef = useRef<HTMLInputElement>(null);
-  const focusPwRef = useRef(false);
-
-  // 从账号卡「账号与安全」进来：展开修改密码并把焦点落到新密码
-  useEffect(() => {
-    if (openPasswordTick > 0) {
-      focusPwRef.current = true;
-      setPwOpen(true);
-    }
-  }, [openPasswordTick]);
-  useEffect(() => {
-    if (!pwOpen || !focusPwRef.current) return;
-    focusPwRef.current = false;
-    requestAnimationFrame(() => pw1Ref.current?.focus());
-  }, [pwOpen]);
 
   const check = passwordCheck(pw1, pw2, MIN_PASSWORD_LENGTH);
   const live = capsOn

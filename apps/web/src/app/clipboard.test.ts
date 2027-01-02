@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { copyText } from './clipboard.ts';
+import { copyText, readClipboardText } from './clipboard.ts';
 
 interface FakeArea {
   value: string;
@@ -66,5 +66,19 @@ describe('剪贴板写入', () => {
     vi.stubGlobal('navigator', {});
     vi.stubGlobal('document', undefined);
     await expect(copyText('x')).resolves.toBe(false);
+  });
+});
+
+describe('剪贴板读取（M197-01）', () => {
+  it('Clipboard API 可用时读取文本', async () => {
+    vi.stubGlobal('navigator', { clipboard: { readText: vi.fn(async () => 'note_pair_abc') } });
+    await expect(readClipboardText()).resolves.toBe('note_pair_abc');
+  });
+
+  it('API 缺失或权限被拒时返回 null，不抛出', async () => {
+    vi.stubGlobal('navigator', {});
+    await expect(readClipboardText()).resolves.toBeNull();
+    vi.stubGlobal('navigator', { clipboard: { readText: vi.fn(async () => Promise.reject(new Error('denied'))) } });
+    await expect(readClipboardText()).resolves.toBeNull();
   });
 });

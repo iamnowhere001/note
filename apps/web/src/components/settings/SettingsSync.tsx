@@ -1,5 +1,6 @@
 /** 设置 · 同步：云同步开关（默认关，关闭时零网络请求）→ 未连接连接向导 / 已连接状态页 */
 import { COPY } from '../../design/copy.ts';
+import type { SettingsPlatform } from '../../design/platformCopy.ts';
 import type { SettingsCallbacks, SyncUiState } from '../../types.ts';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 import { ConnectSync } from './SettingsSyncConnect.tsx';
@@ -9,12 +10,12 @@ interface Props {
   sync: SyncUiState;
   cb: SettingsCallbacks;
   desktop: boolean;
-  /** 已连接页「修改密码」滚动到页内的账号与安全区 */
-  onOpenAccount?: () => void;
+  platform: SettingsPlatform;
 }
 
-export function SettingsSync({ sync, cb, desktop, onOpenAccount }: Props) {
+export function SettingsSync({ sync, cb, desktop, platform }: Props) {
   const enabled = sync.syncEnabled;
+  const android = platform === 'android';
   return (
     <>
       <SettingsGroup note={COPY.syncBetaNote}>
@@ -49,9 +50,9 @@ export function SettingsSync({ sync, cb, desktop, onOpenAccount }: Props) {
           {COPY.syncCheckingSession}
         </p>
       ) : sync.email ? (
-        <ConnectedSync sync={sync} cb={cb} desktop={desktop} onOpenAccount={onOpenAccount} />
+        <ConnectedSync sync={sync} cb={cb} desktop={desktop} android={android} />
       ) : (
-        <ConnectSync sync={sync} cb={cb} desktop={desktop} />
+        <ConnectSync sync={sync} cb={cb} desktop={desktop} android={android} />
       )}
     </>
   );
