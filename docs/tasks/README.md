@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M191-01](M191-01-visual-snapshot-date-drift.md) | 修复日期相关视觉快照漂移：首页侧栏 12 周记录节律随当天日期滚动（`home-mobile-light`） | 待修 |
 | [M190-01](M190-01-agent-iteration-review-optimize.md) | 对照 agent-iteration.md 的审视优化：证据门硬熔断、清理成本自报死规则、ADR 复审基线 | 进行中 |
 | [M189-01](archive/M189-01-agent-iteration-2027.md) | Agent 协作与可持续迭代架构（2027）重构：基于 13 天迭代证据的批判性修订与四层架构 | 已完成 |
 | [M188-01](archive/M188-01-android-adaptation-polish.md) | Android 横屏 / 宽屏适配与触屏细节打磨：宽屏保持手机骨架、矮视口面板收紧、安全区补全、长按不选中 | 已完成 |

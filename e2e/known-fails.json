@@ -1,5 +1,12 @@
 {
   "version": 1,
   "note": "已知 E2E 失败白名单：每条必须带卡号（card）与到期日（expires，YYYY-MM-DD）；到期自动失效。.metrics/gate.json 的 failedCases 命中（包含）未过期白名单才允许收尾；白名单外的失败不得 --force。",
-  "fails": []
+  "fails": [
+    {
+      "case": "visual-视觉快照（首页-设置）-移动浅色-chromium",
+      "card": "M191-01",
+      "expires": "2027-01-09",
+      "reason": "首页侧栏 12 周记录节律随当天日期滚动，快照与日期相关；待 M191-01 冻结时钟 / 屏蔽日期区后移除"
+    }
+  ]
 }
