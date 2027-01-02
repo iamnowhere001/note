@@ -123,12 +123,15 @@ test.describe('随机漫步：循迹 / 随缘双步法（M41-01）', () => {
     await page.getByRole('button', { name: COPY.walkCoverStart }).click();
     await page.keyboard.press('ArrowRight');
     await expect(page.locator(RAIL_ITEMS)).toHaveCount(2);
-    const stageText = (await page.locator('.walk-stage .memo-item').innerText()).trim();
+    const stageNoteId = await page.locator('.walk-stage .memo-item').getAttribute('data-note-id');
+    expect(stageNoteId).toBeTruthy();
     await page.reload();
     await page.waitForFunction(() => document.documentElement.dataset.noteStore !== undefined, undefined, {
       timeout: 20_000,
     });
-    await expect(page.locator('.walk-stage .memo-item')).toContainText(stageText.slice(0, 10));
+    // 断言停在同一张卡片（note id），不依赖卡片时间 / 内联文本的换行格式
+    await expect(page.locator(`.walk-stage .memo-item[data-note-id="${stageNoteId}"]`)).toHaveCount(1);
+    await expect(page.locator('.walk-stage .memo-item')).toContainText('重复的力量');
     await expect(page.locator(RAIL_ITEMS)).toHaveCount(2);
     await expect(page.locator('.walk-page .page-sub')).toContainText('第 2 步');
 
