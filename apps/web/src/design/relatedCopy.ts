@@ -15,6 +15,7 @@ export const RELATED_COPY = {
   relatedMatchHint: '相关度只作线索',
   relatedCluesLabel: '共同线索',
   relatedClueChipHint: '两条笔记里都写到了这段文字',
+  relatedLessonsLabel: '相关的讲次',
 } as const;
 
 export function relatedCountLabel(count: number): string {

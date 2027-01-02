@@ -5,16 +5,20 @@ import { annotPairWith } from '../design/annotationCopy.ts';
 import { isAnnotationEligible, type AnnotationInput } from '../domain/ai/annotation.ts';
 import { splitCardTags, type NoteView } from '../domain/notes/view.ts';
 import { findRelatedMatches } from '../domain/notes/related.ts';
+import { findRelatedLessons } from '../domain/learn/relatedLessons.ts';
 import { useLlmTaskReady } from '../hooks/useLlm.ts';
 import { DialogShell } from '../components/ui/DialogShell.tsx';
 import { MemoCard } from '../components/notes/MemoCard.tsx';
 import { RelatedPickHeader, RelatedPickNotice } from '../components/notes/RelatedPickControls.tsx';
+import { RelatedLessonsRow } from '../components/notes/RelatedLessonsRow.tsx';
 import { useRelatedPick } from '../components/notes/useRelatedPick.ts';
 import { IconArrowLeft, IconArrowRight, IconSpark } from '../components/icons/Icon.tsx';
 import relatedCss from '../styles/related.css?inline';
 
 // 批注组件按需加载：只在点「对读批注」后下载，相关笔记弹窗本身保持轻量
-const AnnotationNoteLazy = lazy(() => import('../components/review/AnnotationNote.tsx').then((m) => ({ default: m.AnnotationNote })));
+const AnnotationNoteLazy = lazy(() =>
+  import('../components/review/AnnotationNote.tsx').then((m) => ({ default: m.AnnotationNote })),
+);
 
 function pairExcerpt(content: string): string {
   const body = splitCardTags(content).body.replace(/\s+/g, ' ').trim();
@@ -92,6 +96,8 @@ export function RelatedDialog({ noteId, notes, now, actions, paused = false, onC
   }, [current, notes]);
 
   const pick = useRelatedPick({ current, related, ready: relatedPickReady });
+  // 相关的讲次（M175-02）：与「回到你的笔记」同一把尺反向打分，取 Top 1–2 讲；不参与相关笔记排序
+  const relatedLessons = useMemo(() => (current ? findRelatedLessons(current.content) : []), [current]);
   const hasCurrent = current !== null;
   const stackDepth = stack.length;
 
@@ -130,7 +136,7 @@ export function RelatedDialog({ noteId, notes, now, actions, paused = false, onC
 
   // 对读对象：右栏某张相关卡；它被删或不再相关时自动收起对读批注
   const pairTarget = useMemo(
-    () => (pairId === null ? null : related.find((item) => item.note.id === pairId) ?? null),
+    () => (pairId === null ? null : (related.find((item) => item.note.id === pairId) ?? null)),
     [related, pairId],
   );
 
@@ -381,6 +387,7 @@ export function RelatedDialog({ noteId, notes, now, actions, paused = false, onC
                 ))}
               </ul>
             )}
+            <RelatedLessonsRow lessons={relatedLessons} />
           </div>
         </section>
       </div>

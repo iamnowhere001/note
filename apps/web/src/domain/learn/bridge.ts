@@ -28,7 +28,13 @@ export function lessonProfileText(lesson: {
   takeaways: readonly string[];
   bridgeKeywords: readonly string[];
 }): string {
-  return [lesson.title, lesson.thesis, lesson.concepts.join(' '), lesson.takeaways.join(' '), lesson.bridgeKeywords.join(' ')].join(' ');
+  return [
+    lesson.title,
+    lesson.thesis,
+    lesson.concepts.join(' '),
+    lesson.takeaways.join(' '),
+    lesson.bridgeKeywords.join(' '),
+  ].join(' ');
 }
 
 export interface HighlightSegment {
@@ -50,11 +56,7 @@ export function scoreBridge(content: string, keywords: readonly string[]): { sco
   return { score: matched.length, matched };
 }
 
-function collectBridgeHits(
-  notes: readonly NoteView[],
-  keywords: readonly string[],
-  profileText?: string,
-): BridgeHit[] {
+function collectBridgeHits(notes: readonly NoteView[], keywords: readonly string[], profileText?: string): BridgeHit[] {
   const profileVec = profileText ? cachedEmbed(profileText) : null;
   const hits: BridgeHit[] = [];
   for (const note of notes) {
@@ -90,7 +92,11 @@ export function pickBridgeNotes(
 }
 
 /** 与这一讲相关的全部笔记数（用于「相关 N 张」与「先看最相关的 3 张」提示） */
-export function countBridgeMatches(notes: readonly NoteView[], keywords: readonly string[], profileText?: string): number {
+export function countBridgeMatches(
+  notes: readonly NoteView[],
+  keywords: readonly string[],
+  profileText?: string,
+): number {
   if (keywords.length === 0 && !profileText) return 0;
   return collectBridgeHits(notes, keywords, profileText).length;
 }
@@ -98,6 +104,11 @@ export function countBridgeMatches(notes: readonly NoteView[], keywords: readonl
 function plainOf(content: string): string {
   const body = splitCardTags(content).body;
   return richToPlain(body).replace(/\s+/g, ' ').trim();
+}
+
+/** 卡片正文 → 纯文本（去标签、去富文本标记、压缩空白）；供卡片 → 讲次的反向打分复用（M175-02） */
+export function notePlainText(content: string): string {
+  return plainOf(content);
 }
 
 /** 笔记正文 → 适合在桥接列表里展示的纯文本片段（去标签、去富文本标记、压缩空白、截断） */
@@ -148,7 +159,9 @@ function escapeRegExp(text: string): string {
 
 /** 把文本按命中的关键词切成高亮片段（长词优先；大小写不敏感） */
 export function splitHighlights(text: string, keywords: readonly string[]): HighlightSegment[] {
-  const words = [...new Set(keywords.map((k) => k.trim()).filter((k) => k.length > 0))].sort((a, b) => b.length - a.length);
+  const words = [...new Set(keywords.map((k) => k.trim()).filter((k) => k.length > 0))].sort(
+    (a, b) => b.length - a.length,
+  );
   if (words.length === 0 || text.length === 0) return text.length > 0 ? [{ text, hit: false }] : [];
   const re = new RegExp(words.map(escapeRegExp).join('|'), 'gi');
   const segments: HighlightSegment[] = [];

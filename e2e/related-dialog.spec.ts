@@ -73,7 +73,9 @@ test.describe('相关笔记双栏弹窗', () => {
 
     // 右栏相关笔记：同样双击编辑并保存，右栏笔记立即更新
     await related.locator('.memo-body').first().dblclick();
-    await editor.fill('#读书 《卡片笔记写作法》的回顾：把新笔记和旧笔记连起来，愿意回头看才算数。补一句：链接比收藏重要。');
+    await editor.fill(
+      '#读书 《卡片笔记写作法》的回顾：把新笔记和旧笔记连起来，愿意回头看才算数。补一句：链接比收藏重要。',
+    );
     await editor.press(SEND_KEY);
     await expect(related.locator('.memo-item').first()).toContainText('链接比收藏重要');
 
@@ -181,11 +183,15 @@ test.describe('相关笔记双栏弹窗', () => {
     await last.getByRole('button', { name: COPY.cardMenu }).click();
     const menu = page.getByRole('menu');
     await expect(menu).toBeVisible();
-    await expect.poll(async () => page.evaluate(() => {
-      const m = document.querySelector('[role="menu"]')!.getBoundingClientRect();
-      const p = document.querySelector('.related-pane.is-related .related-pane-scroll')!.getBoundingClientRect();
-      return m.top >= p.top - 1 && m.bottom <= p.bottom + 1;
-    })).toBe(true);
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const m = document.querySelector('[role="menu"]')!.getBoundingClientRect();
+          const p = document.querySelector('.related-pane.is-related .related-pane-scroll')!.getBoundingClientRect();
+          return m.top >= p.top - 1 && m.bottom <= p.bottom + 1;
+        }),
+      )
+      .toBe(true);
     await menu.getByRole('menuitem', { name: COPY.pin }).click();
     await expect(last.locator('.chip')).toContainText(COPY.pinnedBadge);
   });
@@ -244,5 +250,32 @@ test.describe('相关笔记双栏弹窗', () => {
     await expect(tabCurrent).toHaveAttribute('aria-pressed', 'true');
     await expect(current).toBeVisible();
     await expect(current.locator('.memo-item')).toContainText('把新笔记和旧笔记连起来');
+  });
+});
+test.describe('相关的讲次（M175-02）', () => {
+  test('右栏相关笔记之后给出「相关的讲次」：命中工作记忆的卡指向认知负荷理论，点开进入讲次并关闭弹窗', async ({
+    page,
+  }) => {
+    await waitReady(page);
+    await sendNote(page, '#学习 专注与工作记忆：把注意力留给真正要建构的东西，少一些干扰。');
+    await sendNote(page, '#学习 专注与工作记忆：笔记软件与文具越简洁，注意力越留得住。');
+
+    const card = page.locator('.memo-item').filter({ hasText: '把注意力留给真正要建构' });
+    await card.hover();
+    await card.getByRole('button', { name: COPY.relatedButton }).click();
+    const dialog = page.getByRole('dialog', { name: COPY.relatedDialogTitle });
+    await expect(dialog).toBeVisible();
+
+    const related = dialog.locator('.related-pane.is-related');
+    const lessons = related.getByRole('group', { name: COPY.relatedLessonsLabel });
+    await expect(lessons).toBeVisible();
+    const link = lessons.getByRole('link', { name: '认知负荷理论' });
+    await expect(link).toBeVisible();
+    await expect(lessons.getByRole('link').first()).toHaveText('认知负荷理论');
+    expect(await lessons.getByRole('link').count()).toBeLessThanOrEqual(2);
+
+    await link.click();
+    await expect(page).toHaveURL(/#\/learn\/load$/);
+    await expect(dialog).toHaveCount(0);
   });
 });
