@@ -1,7 +1,7 @@
 # M190-01 · 对照 agent-iteration.md 的审视优化：证据门硬熔断、清理成本自报死规则、ADR 复审基线
 
 档位：L
-何时读我：实现/评审本卡时。上游：[`docs/architecture/agent-iteration.md`](../architecture/agent-iteration.md) §4.2–§5.3；依赖：M189-01、M158-01、M165-01。
+何时读我：实现/评审本卡时。上游：[`docs/architecture/agent-iteration.md`](../../architecture/agent-iteration.md) §4.2–§5.3；依赖：M189-01、M158-01、M165-01。
 
 ## 目标
 把 `agent-iteration.md` 审视出的三处偏差落地：1) 证据门由软提示升硬门（A2 已批准）并加已知失败白名单；2) 移除已判死的「成本自报」规则与台账；3) 为缺复审日期的采纳 ADR 补复审基线。
@@ -42,8 +42,11 @@
 约 75 文件 / 120 行；风险：ADR 批量插入需避免破坏头部解析与链接。
 
 ## 实际改动与偏差
+
+
 完成：证据门升硬门 + `e2e/known-fails.json` 白名单（A2 已批准）；移除成本自报死规则与脚本；62 篇采纳 ADR 补复审基线；文档同步（AGENTS / commands / 流程 / agent-iteration / governance-2027）。
 偏差：无。未提交，等待用户确认提交方式（A2 提交信息需带 `A2-approved:`）。
 
 ## 逃逸闭环
 （合入后 7 天内若有 `fix` 提交引用本卡，补一行：现象 → 缺的验收 → 新增守卫 / 用例；没有就删掉本节）
+完成：证据门硬门 + 已知失败白名单（A2 批准）、移除成本自报死规则、62 篇采纳 ADR 补复审基线；守卫 / 单测 / check / docs-facts 全绿。既有日期相关视觉快照失败已登记 M191-01 白名单（到期 2027-01-09）。
