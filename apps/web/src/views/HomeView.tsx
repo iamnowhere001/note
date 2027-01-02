@@ -13,6 +13,7 @@ import { useNoteMultiSelect } from '../hooks/useNoteMultiSelect.ts';
 import { isAndroidShell } from '../app/runtime.ts';
 import { haptic } from '../app/haptics.ts';
 import { readRecapChipsEnabled, subscribeAndroidPrefs } from '../domain/prefs/androidPrefs.ts';
+import { isDeskHidden, readDeskEnabled, subscribeDeskEnabled } from '../domain/home/deskNotePrefs.ts';
 import { useBackHandler } from '../app/useBackHandler.ts';
 import { BACK_PRIORITY } from '../app/backStack.ts';
 
@@ -110,9 +111,16 @@ export function HomeView({
   useEffect(() => {
     if (!isEmpty) dismissFirstRunHint();
   }, [isEmpty]);
+  // 桌边旧笺开着且今日未收起时，它默认就显示「那年今日」的卡（池里排第一），同屏不再重复放「那年今日」按钮
+  const [deskShowing, setDeskShowing] = useState(() => readDeskEnabled() && !isDeskHidden(todayKey));
+  useEffect(() => {
+    const sync = () => setDeskShowing(readDeskEnabled() && !isDeskHidden(todayKey));
+    sync();
+    return subscribeDeskEnabled(sync);
+  }, [todayKey]);
   // Android 首页回看 chips 已含「那年今日」时，下方入口行不再重复放一次（M192-01）
   const showOnThisDayChip = androidShell && recapOn && onThisDayTotal > 0;
-  const showOnThisDayEntry = onThisDayTotal > 0 && !showOnThisDayChip;
+  const showOnThisDayEntry = onThisDayTotal > 0 && !showOnThisDayChip && !(deskShowing && deskNote);
 
   return (
     <>

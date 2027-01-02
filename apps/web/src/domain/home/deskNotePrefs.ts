@@ -62,4 +62,6 @@ export function hideDeskToday(date: string, storage: PrefStorage | null = defaul
   } catch {
     // 存储不可用时仅本次会话不显示
   }
+  // 收起今日后通知订阅者：首页据此把被旧笺让出的「那年今日」入口放回来（S 去重）
+  deskChannel.notify();
 }

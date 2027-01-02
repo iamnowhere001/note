@@ -224,3 +224,49 @@ test.describe('首页桌边旧笺（M173-05）', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('首页去重：桌边旧笺与「那年今日」入口（S）', () => {
+  test('旧笺已经显示那年今日的卡时，首页不再重复放「那年今日」按钮；收起今日后入口回来并能进那年今日页', async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await waitReady(page);
+    const now = Date.now();
+    await seed(page, [
+      { id: ID.fresh, content: '#今天 刚刚写下的新卡，还不算旧。', createdAt: now - 60_000 },
+      { id: ID.onThisDay, content: `#读书 ${BODY.onThisDay}`, createdAt: lastYearToday() },
+    ]);
+    const desk = page.locator('.desk-note');
+    await expect(desk).toBeVisible();
+    await expect(desk.locator('.desk-note-body')).toContainText(BODY.onThisDay);
+    // 同屏只留桌边旧笺一处入口
+    await expect(page.getByRole('button', { name: /那年今日/ })).toHaveCount(0);
+
+    // 收起今日 → 旧笺让位，入口按钮回来；点它进入那年今日页
+    await desk.getByRole('button', { name: '收起今日' }).click();
+    await expect(desk).toHaveCount(0);
+    const entry = page.getByRole('button', { name: /那年今日/ });
+    await expect(entry).toHaveCount(1);
+    await entry.click();
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe('#/onthisday');
+    expect(errors).toEqual([]);
+  });
+
+  test('桌边旧笺关掉后，首页的「那年今日」入口照常显示', async ({ page }) => {
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem('note.desk.enabled', 'off');
+      } catch {
+        /* ignore */
+      }
+    });
+    await waitReady(page);
+    const now = Date.now();
+    await seed(page, [
+      { id: ID.fresh, content: '#今天 刚刚写下的新卡，还不算旧。', createdAt: now - 60_000 },
+      { id: ID.onThisDay, content: `#读书 ${BODY.onThisDay}`, createdAt: lastYearToday() },
+    ]);
+    await expect(page.locator('.desk-note')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /那年今日/ })).toHaveCount(1);
+  });
+});
