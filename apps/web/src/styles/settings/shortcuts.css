@@ -892,23 +892,6 @@
       align-items: flex-start;
     }
 
-    .settings-recovery {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      align-items: start;
-      gap: 10px;
-      padding: 12px 15px 13px;
-    }
-
-    .settings-recovery-main {
-      grid-column: 2;
-    }
-
-    .settings-recovery-actions {
-      grid-column: 2;
-      width: auto;
-    }
-
     .settings-device-meta::before {
       content: none;
     }

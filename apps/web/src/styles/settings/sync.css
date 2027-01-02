@@ -36,69 +36,6 @@
     outline-offset: 2px;
   }
 
-  /* 恢复文件提示：贴在同一张备份卡底部的一行，不再单独占一张大卡 */
-  .settings-recovery {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 18px 13px;
-    border-top: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line-hair));
-    border-radius: 0 0 15px 15px;
-    background: linear-gradient(135deg, var(--accent-wash), color-mix(in srgb, var(--surface) 94%, transparent));
-    animation: settings-nudge-in 220ms var(--ease);
-  }
-
-  @keyframes settings-nudge-in {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
-  .settings-recovery-icon {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 10px;
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-
-  .settings-recovery-main {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .settings-recovery-title {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.5;
-    color: var(--ink);
-  }
-
-  .settings-recovery-desc {
-    margin: 2px 0 0;
-    font-size: 12px;
-    line-height: 1.6;
-    color: var(--ink-muted);
-    text-wrap: pretty;
-  }
-
-  .settings-recovery-actions {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 6px;
-  }
-
   /* 添加新设备：生成后展开在设备列表上方，标题/复制一行、链接独占一行、有效期收尾 */
   .settings-sync-pair {
     display: grid;

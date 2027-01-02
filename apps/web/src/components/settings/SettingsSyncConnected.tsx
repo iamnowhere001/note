@@ -1,4 +1,4 @@
-/** 设置 · 同步（已登录）：云同步总开关 → 账号卡 → 设备（分组头添加新设备 + 登录设备列表）→ 云端备份（含恢复文件提示）→ 服务器状态 */
+/** 设置 · 同步（已登录）：云同步总开关 → 账号卡 → 设备（分组头添加新设备 + 登录设备列表）→ 云端备份 → 服务器状态 */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { copyText } from '../../app/clipboard.ts';
 import { startPairLink, type DeviceInfo } from '../../api/api.ts';
@@ -21,7 +21,7 @@ import { downloadBytes } from '../../domain/transfer/download.ts';
 import { useNow } from '../../hooks/useNow.ts';
 import { useServerHealth } from '../../hooks/useServerHealth.ts';
 import type { SettingsCallbacks, SyncUiState } from '../../types.ts';
-import { IconCheck, IconCopy, IconShield, IconSync } from '../icons/Icon.tsx';
+import { IconCheck, IconCopy, IconSync } from '../icons/Icon.tsx';
 import { IconPlus } from '../icons/IconDocs.tsx';
 import { SettingsGroup, SettingsRow } from './SettingsPrimitives.tsx';
 import { SyncBackupPanel } from './SyncBackupPanel.tsx';
@@ -78,27 +78,9 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
   const [pairBusy, setPairBusy] = useState(false);
   const [pairErr, setPairErr] = useState<string | null>(null);
   const [pairCopied, setPairCopied] = useState(false);
-  const [nudgeHidden, setNudgeHidden] = useState(() => {
-    try {
-      return localStorage.getItem('note.backupNudgeDismissed') === '1';
-    } catch {
-      return false;
-    }
-  });
-  const [nudgeError, setNudgeError] = useState<string | null>(null);
   const copyTimer = useRef<number | null>(null);
   const cbRef = useRef(cb);
   cbRef.current = cb;
-
-  const exportNudgeBackup = async () => {
-    setNudgeError(null);
-    try {
-      const res = await cbRef.current.exportData();
-      if (!res.ok) setNudgeError(res.message);
-    } catch {
-      setNudgeError(COPY.dataExportFailed);
-    }
-  };
 
   const refreshDevices = useCallback(() => {
     setDeviceError(false);
@@ -166,15 +148,6 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
     if (!(await copyText(pair.link))) return;
     setPairCopied(true);
     window.setTimeout(() => setPairCopied(false), 1600);
-  };
-
-  const dismissNudge = () => {
-    try {
-      localStorage.setItem('note.backupNudgeDismissed', '1');
-    } catch {
-      // ignore
-    }
-    setNudgeHidden(true);
   };
 
   const serverOutdated = isServerOutdated(health.version, __NOTE_VERSION__);
@@ -254,31 +227,6 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
       </div>
     ) : null;
 
-  const recoveryNode = nudgeHidden ? undefined : (
-    <div className="settings-recovery">
-      <span className="settings-recovery-icon" aria-hidden="true">
-        <IconShield size={16} />
-      </span>
-      <div className="settings-recovery-main">
-        <p className="settings-recovery-title">{COPY.nudgeTitle}</p>
-        <p className="settings-recovery-desc">{COPY.nudgeDesc}</p>
-        {nudgeError && (
-          <p className="settings-form-error" role="alert">
-            {nudgeError}
-          </p>
-        )}
-      </div>
-      <div className="settings-recovery-actions">
-        <button type="button" className="btn btn-line btn-sm" onClick={() => void exportNudgeBackup()}>
-          {COPY.nudgeExport}
-        </button>
-        <button type="button" className="btn btn-text btn-sm" onClick={dismissNudge}>
-          {COPY.nudgeDismiss}
-        </button>
-      </div>
-    </div>
-  );
-
   return (
     <>
       {sync.protocolTooOld && (
@@ -350,7 +298,7 @@ export function ConnectedSync({ sync, cb, desktop, onOpenAccount }: Props) {
       </div>
 
       <div id="settings-sync-backup" className="settings-anchor">
-        <SyncBackupPanel sync={sync} onBackup={cb.backupNow} recovery={recoveryNode} />
+        <SyncBackupPanel sync={sync} onBackup={cb.backupNow} />
       </div>
 
       <SettingsGroup label={COPY.serverStatusGroup}>

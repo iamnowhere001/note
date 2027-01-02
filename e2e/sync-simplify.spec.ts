@@ -208,7 +208,7 @@ test.describe('同步 · 简化账号与设置', () => {
     await expect(account.getByRole('button', { name: '修改密码' })).toBeVisible();
     await expect(account.getByRole('button', { name: '删除账号…' })).toBeVisible();
 
-    // 排版逻辑：添加新设备收进「设备」分组头（与登录设备列表同组），恢复文件提示贴在云端备份卡底部
+    // 排版逻辑：添加新设备收进「设备」分组头（与登录设备列表同组）；离线导出只在「备份与迁移」保留一处
     const devices = dialog.locator('#settings-sync-devices');
     const backup = dialog.locator('#settings-sync-backup');
     await expect(devices.getByRole('button', { name: '添加新设备' })).toBeVisible();
@@ -219,8 +219,10 @@ test.describe('同步 · 简化账号与设置', () => {
     await expect(webDevice.getByRole('button', { name: '移除', exact: true })).toBeVisible();
     const desktopDevice = devices.locator('.settings-row').filter({ hasText: '这台 Mac' });
     await expect(desktopDevice).toContainText('桌面端 · 最近活跃：');
-    await expect(backup.getByText('备一份恢复文件（可选）')).toBeVisible();
-    await expect(dialog.locator('.settings-nudge')).toHaveCount(0);
+    await expect(backup.getByRole('button', { name: '立即备份' })).toBeVisible();
+    await expect(backup.getByText('备一份恢复文件（可选）')).toHaveCount(0);
+    await expect(backup.getByRole('button', { name: '导出备份…' })).toHaveCount(0);
+    await expect(dialog.locator('.settings-recovery')).toHaveCount(0);
 
     // 点「添加新设备」在设备列表上方展开配对链接（标题 + 链接 + 复制按钮），不再单独占一个分组
     await devices.getByRole('button', { name: '添加新设备' }).click();
