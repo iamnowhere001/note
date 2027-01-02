@@ -1,7 +1,6 @@
-/** 卡片时间文案（M187-01）：Android 壳按日签精简（当天只给 HH:mm、同年 MM-DD HH:mm），桌面与 Web 维持完整 YYYY-MM-DD HH:mm */
-import { isAndroidShell } from '../../app/runtime.ts';
-import { formatCardTime, formatCardTimeCompact } from '../../domain/notes/view.ts';
+/** 卡片时间文案（M192-01）：全端统一按规格 v3.0 §3.4 精简——当天只给 HH:mm，同年 MM-DD HH:mm，跨年保留完整日期；悬停仍是完整日期 */
+import { formatCardTimeCompact } from '../../domain/notes/view.ts';
 
 export function cardTimeText(ts: number, now: number): string {
-  return isAndroidShell() ? formatCardTimeCompact(ts, now) : formatCardTime(ts);
+  return formatCardTimeCompact(ts, now);
 }

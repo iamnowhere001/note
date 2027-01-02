@@ -110,6 +110,9 @@ export function HomeView({
   useEffect(() => {
     if (!isEmpty) dismissFirstRunHint();
   }, [isEmpty]);
+  // Android 首页回看 chips 已含「那年今日」时，下方入口行不再重复放一次（M192-01）
+  const showOnThisDayChip = androidShell && recapOn && onThisDayTotal > 0;
+  const showOnThisDayEntry = onThisDayTotal > 0 && !showOnThisDayChip;
 
   return (
     <>
@@ -146,7 +149,7 @@ export function HomeView({
             >
               {COPY.navRandom}
             </button>
-            {onThisDayTotal > 0 && (
+            {showOnThisDayChip && (
               <button
                 type="button"
                 className="recap-chip"
@@ -166,7 +169,7 @@ export function HomeView({
           activeDate === null &&
           activeCategory === null &&
           !isEmpty &&
-          (sealedCount > 0 || onThisDayTotal > 0) && (
+          (sealedCount > 0 || showOnThisDayEntry) && (
             <div className="mt-3 flex flex-wrap gap-2">
               {sealedCount > 0 && (
                 <button
@@ -179,7 +182,7 @@ export function HomeView({
                   {capsulesHint(sealedCount)}
                 </button>
               )}
-              {onThisDayTotal > 0 && (
+              {showOnThisDayEntry && (
                 <button
                   type="button"
                   className="btn btn-line"

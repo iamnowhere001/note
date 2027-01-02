@@ -4,11 +4,7 @@
  */
 import { lazy, Suspense, type RefObject } from 'react';
 import type { TagRef } from '@note/core';
-import {
-  COPY,
-  relatedSharedTagTitle,
-  tagLinkTitle,
-} from '../../design/copy.ts';
+import { COPY, relatedSharedTagTitle, tagLinkTitle } from '../../design/copy.ts';
 import type { AnnotationInput } from '../../domain/ai/annotation.ts';
 import type { NoteView } from '../../domain/notes/view.ts';
 import { RichContent } from '../rich/RichContent.tsx';
@@ -16,8 +12,12 @@ import { AttachmentGrid } from './AttachmentGrid.tsx';
 import { IconSpark } from '../icons/Icon.tsx';
 
 // 批注按需加载：时间线在首屏，AnnotationNote / 入口模块都不进入口静态闭包（ADR-0033 §5.2）
-const AnnotationNoteLazy = lazy(() => import('../review/AnnotationNote.tsx').then((m) => ({ default: m.AnnotationNote })));
-const AnnotationEntryLazy = lazy(() => import('../review/AnnotationEntry.tsx').then((m) => ({ default: m.AnnotationEntry })));
+const AnnotationNoteLazy = lazy(() =>
+  import('../review/AnnotationNote.tsx').then((m) => ({ default: m.AnnotationNote })),
+);
+const AnnotationEntryLazy = lazy(() =>
+  import('../review/AnnotationEntry.tsx').then((m) => ({ default: m.AnnotationEntry })),
+);
 
 export interface MemoRelation {
   percent: number;
@@ -107,15 +107,21 @@ export function MemoCardBody({
         </div>
       )}
       {relation && (relation.clues?.length ?? 0) > 0 && (
-        <div className="memo-clues"><span className="memo-clues-label">{COPY.relatedCluesLabel}</span>
-          {(relation.clues ?? []).slice(0, 2).map((clue) => <span key={clue} className="memo-clue-chip" title={COPY.relatedClueChipHint}>{clue}</span>)}</div>
+        <div className="memo-clues">
+          <span className="memo-clues-label">{COPY.relatedCluesLabel}</span>
+          {(relation.clues ?? []).slice(0, 2).map((clue) => (
+            <span key={clue} className="memo-clue-chip" title={COPY.relatedClueChipHint}>
+              {clue}
+            </span>
+          ))}
+        </div>
       )}
       {note.attachmentIds.length > 0 && <AttachmentGrid ids={note.attachmentIds} selectable={selecting} />}
       {onLocate && (
         <button
           type="button"
           onClick={() => onLocate(note.id)}
-          className="mt-2 inline-flex items-center text-[12px] tracking-[0.02em] text-[var(--ink-muted)] transition-colors hover:text-[var(--accent)]"
+          className="memo-locate mt-2 inline-flex items-center text-[12px] tracking-[0.02em] text-[var(--ink-muted)] transition-colors hover:text-[var(--accent)]"
         >
           {COPY.reviewLocate}
         </button>

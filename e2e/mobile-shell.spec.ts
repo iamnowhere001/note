@@ -267,6 +267,8 @@ test.describe('Android 手机壳：底部输入坞 + 全屏输入面板', () => 
     expect(chipTexts.join('|')).toContain('每日回顾');
     expect(chipTexts.join('|')).toContain('随机漫步');
     expect(chipTexts.join('|')).toContain('那年今日');
+    // M192-01：chips 已有「那年今日」时，首页不再重复放第二个入口按钮
+    await expect(page.getByRole('button', { name: /那年今日/ })).toHaveCount(1);
     expect(errors).toEqual([]);
   });
 

@@ -7,6 +7,7 @@
 
 | 卡 | 内容 | 状态 |
 |---|---|---|
+| [M192-01](archive/M192-01-three-client-design-polish.md) | 三端产品设计细节打磨：卡片时间精简、去重复入口与文案、触控目标对齐 44px | 已完成 |
 | [M191-01](M191-01-visual-snapshot-date-drift.md) | 修复日期相关视觉快照漂移：首页侧栏 12 周记录节律随当天日期滚动（`home-mobile-light`） | 待修 |
 | [M190-01](archive/M190-01-agent-iteration-review-optimize.md) | 对照 agent-iteration.md 的审视优化：证据门硬熔断、清理成本自报死规则、ADR 复审基线 | 已完成 |
 | [M189-01](archive/M189-01-agent-iteration-2027.md) | Agent 协作与可持续迭代架构（2027）重构：基于 13 天迭代证据的批判性修订与四层架构 | 已完成 |
