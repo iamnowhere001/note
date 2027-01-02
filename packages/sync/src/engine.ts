@@ -29,8 +29,8 @@ import { hasOutgoing, pendingCount, selectOutbox, type OutboxItem } from './outb
 import { reconcileDocs, reconcileNotes, resetDocsSnapshotProgress } from './reconcile.ts';
 import { noteFromSnapshot, payloadOf, type LocalNote, type LocalSetting, type NoteStore, type PendingMutation } from './store.ts';
 
-export { AuthError, ProtocolError } from './errors.ts';
-import { AuthError, ProtocolError } from './errors.ts';
+export { AuthError, ProtocolError, isTimeoutError } from './errors.ts';
+import { AuthError, isTimeoutError, ProtocolError } from './errors.ts';
 export interface HttpResult<T> {
   status: number;
   body: T;
@@ -58,8 +58,8 @@ const MAX_SYNC_ROUNDS = 400;
 export const BACKLOG_BOOST_MIN = 100;
 
 export type { SyncNotice } from './apply.ts';
-/** 同步未完全收敛的原因类别（ADR-0047）；网络异常 / 非 200 / retry 回执 / 附件未补齐 / 快照失败 */
-export type SyncInterruption = 'network' | 'server' | 'retry' | 'missing' | 'snapshot';
+/** 同步未完全收敛的原因类别（ADR-0047）；网络异常 / 请求超时 / 非 200 / retry 回执 / 附件未补齐 / 快照失败 */
+export type SyncInterruption = 'network' | 'timeout' | 'server' | 'retry' | 'missing' | 'snapshot';
 
 export interface SyncProgress {
   /** 本次 syncOnce 已成功推送的卡片数；remaining 为当前仍未送达的本地改动条数（与 remainingDirty 同口径） */
@@ -296,7 +296,7 @@ export class SyncEngine {
       } catch (err) {
         this.backoff(mutations.length > 0, err instanceof Error ? err.message : '网络异常');
         needsRetry = true;
-        interrupted ??= 'network';
+        interrupted ??= isTimeoutError(err) ? 'timeout' : 'network';
         break;
       }
       if (res.status === 401) throw new AuthError();

@@ -27,6 +27,7 @@ export async function postJson<T>(baseUrl: string, path: string, body: unknown):
     credentials: credentialsFor(),
     headers: authHeaders(baseUrl, { 'content-type': 'application/json', 'x-note-protocol': String(PROTOCOL_VERSION) }),
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
   });
   const parsed = (await res.json().catch(() => null)) as T;
   return { status: res.status, body: parsed };
@@ -87,3 +88,6 @@ export function deviceChannel(): 'web' | 'desktop' {
 }
 
 export const QUICK_TIMEOUT_MS = 8_000; // 健康检测/设备/备份轻请求超时，避免无响应时一直转圈
+export const SYNC_TIMEOUT_MS = 20_000; // 单轮同步往返超时：弱网上既给足时间，又不让 syncing 永远卡住
+export const SNAPSHOT_TIMEOUT_MS = 30_000; // 全量快照单页（新设备 / 重置）
+export const TRANSFER_TIMEOUT_MS = 60_000; // 附件上传下载与云端备份分片（大文件）

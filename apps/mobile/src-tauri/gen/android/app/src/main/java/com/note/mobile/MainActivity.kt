@@ -10,6 +10,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -56,6 +60,8 @@ class MainActivity : TauriActivity() {
   // 原生入口暂存（M185-05）：分享文本与启动路由（快捷方式 / 通知点按）各取一次即清空
   @Volatile private var pendingShareText: String? = null
   @Volatile private var pendingRoute: String? = null
+  // 同步生命周期桥（M196-01）：ConnectivityManager 回调随网络变化通知页面
+  private var networkCallback: ConnectivityManager.NetworkCallback? = null
   // insets 按帧合并与按变量去重（M186-01）：只记录 UI 线程最近一次实际写进页面的值
   private var pushedTop: Float = Float.NaN
   private var pushedRight: Float = Float.NaN
@@ -69,6 +75,70 @@ class MainActivity : TauriActivity() {
     super.onCreate(savedInstanceState)
     applyBootBackground(savedDarkMode())
     captureIntent(intent)
+    registerNetworkCallback()
+  }
+
+  // 回到前台（含从后台切回 / 解锁屏幕）：通知前端立即同步一次并重置退避（M196-01）
+  override fun onResume() {
+    super.onResume()
+    notifyNativeForeground()
+  }
+
+  override fun onDestroy() {
+    val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    val callback = networkCallback
+    if (cm != null && callback != null) {
+      try {
+        cm.unregisterNetworkCallback(callback)
+      } catch (_: Exception) {
+        // 已注销或系统回收时忽略
+      }
+    }
+    networkCallback = null
+    super.onDestroy()
+  }
+
+  private fun isNetworkOnline(): Boolean {
+    val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return true
+    val network = cm.activeNetwork ?: return false
+    val caps = cm.getNetworkCapabilities(network) ?: return false
+    return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+  }
+
+  private fun registerNetworkCallback() {
+    val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+    val request = NetworkRequest.Builder()
+      .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+      .build()
+    val callback = object : ConnectivityManager.NetworkCallback() {
+      override fun onAvailable(network: Network) {
+        notifyNetworkChanged(isNetworkOnline())
+      }
+
+      override fun onLost(network: Network) {
+        notifyNetworkChanged(isNetworkOnline())
+      }
+
+      override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+        notifyNetworkChanged(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))
+      }
+    }
+    try {
+      cm.registerNetworkCallback(request, callback)
+      networkCallback = callback
+    } catch (_: Exception) {
+      // 注册失败时退回 WebView 自带的 online/offline 事件
+    }
+  }
+
+  private fun notifyNetworkChanged(online: Boolean) {
+    val view = webViewRef ?: return
+    view.post { view.evaluateJavascript("window.__noteNativeNetwork&&window.__noteNativeNetwork($online)", null) }
+  }
+
+  private fun notifyNativeForeground() {
+    val view = webViewRef ?: return
+    view.post { view.evaluateJavascript("window.__noteNativeForeground&&window.__noteNativeForeground()", null) }
   }
 
   // 应用在前台时来分享 / 点通知 / 点快捷方式：singleTask 走这里，暂存后通知页面立刻取走（M185-05）
@@ -157,6 +227,7 @@ class MainActivity : TauriActivity() {
       // WebView 首帧前的默认底色：按上次主题预热，避免白闪 / 深色错闪（M186-01）
       webView.setBackgroundColor(bootBackground(savedDarkMode()))
       webView.addJavascriptInterface(InsetsBridge(), "__noteInsets")
+      webView.addJavascriptInterface(NetworkBridge(), "__noteNetworkStatus")
       ViewCompat.setOnApplyWindowInsetsListener(webView) { view, windowInsets ->
         val bars = windowInsets.getInsets(
           WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
@@ -258,6 +329,12 @@ class MainActivity : TauriActivity() {
       json.put("kb", kbHeight.toDouble())
       return json.toString()
     }
+  }
+
+  // 初始网络状态查询桥（M196-01）：前端 useSync 启动时优先读它，而不是 WebView 的 navigator.onLine
+  private inner class NetworkBridge {
+    @JavascriptInterface
+    fun isOnline(): Boolean = isNetworkOnline()
   }
 }
 

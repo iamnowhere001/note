@@ -51,6 +51,20 @@ describe('SyncEngine：同步反馈（ADR-0047）', () => {
     expect(store.getMeta().lastSyncAt).toBe(2000);
   });
 
+  it('请求超时中断：interrupted=timeout，与普通网络错误区分', async () => {
+    const { engine, store } = engineWith({
+      onPush() {
+        const err = new Error('signal timed out');
+        err.name = 'TimeoutError';
+        throw err;
+      },
+    });
+    engine.createNote({ content: '弱网下写的' });
+    const summary = await engine.syncOnce();
+    expect(summary).toMatchObject({ needsRetry: true, interrupted: 'timeout' });
+    expect(store.getMeta().lastSyncAt).toBeNull();
+  });
+
   it('onProgress 汇报已推与剩余，收敛后剩余归零', async () => {
     let rev = 0;
     const progress: SyncProgress[] = [];

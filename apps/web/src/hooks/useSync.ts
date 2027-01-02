@@ -10,15 +10,18 @@ import {
   type SyncTransport,
 } from '@note/sync';
 import { uuidv7 } from '@note/core';
-import { COPY, syncInterruptedCopy, syncInvalidToast } from '../design/copy.ts';
+import { COPY, syncFailureNotice, syncInvalidToast, syncOfflineNotice, isAbortTimeout } from '../design/copy.ts';
 import { readStored } from '../app/router.ts';
 import { initialAutoSyncDelay, shouldSkipPollSync } from '../app/pacing.ts';
+import { nextSyncDelay } from '../app/syncBackoff.ts';
+import { installSyncRhythm } from '../app/syncRhythm.ts';
+import { readNativeOnline } from '../app/nativeLifecycle.ts';
+import { useBackup } from './useBackup.ts';
 import { runtimePlatform } from '../app/runtime.ts';
-import { fetchBackups, fetchMe, makeTransport, type BackupInfo, type DeviceInfo } from '../api/api.ts';
+import { fetchMe, makeTransport, type DeviceInfo } from '../api/api.ts';
 import { deviceIdOf } from '../api/api.ts';
 import { shouldRunWeeklyBackup } from '../domain/transfer/backup-schedule.ts';
 import type { AttachmentMetaResolver } from '../domain/transfer/backup.ts';
-import { runLogicalBackup } from '../store/backupRunner.ts';
 import type { WebNoteStore } from '../store/web-store.ts';
 
 export interface SyncHookOptions {
@@ -38,17 +41,9 @@ export interface SyncHookOptions {
 const SYNC_ENABLED_KEY = 'note.syncEnabled';
 const SESSION_EXPIRED_KEY = 'note.syncSessionExpired';
 
-function readSyncEnabled(): boolean {
+function readFlag(key: string): boolean {
   try {
-    return localStorage.getItem(SYNC_ENABLED_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function readSessionExpired(): boolean {
-  try {
-    return localStorage.getItem(SESSION_EXPIRED_KEY) === '1';
+    return localStorage.getItem(key) === '1';
   } catch {
     return false;
   }
@@ -61,28 +56,35 @@ export function useSync(opts: SyncHookOptions) {
 
   const [baseUrl, setBaseUrl] = useState<string>(() => readStored('note.serverBase', ''));
   // M34-01：云同步默认关闭；关闭时连会话探测都不发，保证「数据只保存在这台设备」
-  const [syncEnabled, setSyncEnabledState] = useState<boolean>(readSyncEnabled);
+  const [syncEnabled, setSyncEnabledState] = useState<boolean>(() => readFlag(SYNC_ENABLED_KEY));
   const [sessionChecked, setSessionChecked] = useState(false);
   const [email, setEmail] = useState<string | null>(null);
-  const [online, setOnline] = useState(() => navigator.onLine);
+  // Android 壳优先读原生 ConnectivityManager 桥；其它平台退回 navigator.onLine
+  const [online, setOnline] = useState(() => readNativeOnline() ?? navigator.onLine);
   const [syncing, setSyncing] = useState(false);
   const [syncProgress, setSyncProgress] = useState<SyncProgress | null>(null);
   const [lastSyncAt, setLastSyncAt] = useState<number | null>(() => store.getMeta().lastSyncAt);
   const [protocolTooOld, setProtocolTooOld] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
-  const [sessionExpired, setSessionExpired] = useState<boolean>(readSessionExpired);
+  const [sessionExpired, setSessionExpired] = useState<boolean>(() => readFlag(SESSION_EXPIRED_KEY));
   const [devices, setDevices] = useState<DeviceInfo[]>([]);
-  const [lastBackupAt, setLastBackupAt] = useState<number | null>(() => store.getMeta().lastBackupAt);
-  const [backups, setBackups] = useState<BackupInfo[]>([]);
-  const [backupRunning, setBackupRunning] = useState(false);
 
   const baseUrlRef = useRef(baseUrl);
   baseUrlRef.current = baseUrl;
   const emailRef = useRef<string | null>(email);
   emailRef.current = email;
+  const onlineRef = useRef(online);
+  onlineRef.current = online;
   const syncEnabledRef = useRef(syncEnabled);
   syncEnabledRef.current = syncEnabled;
-  const backupRunningRef = useRef(false);
+  const { lastBackupAt, setLastBackupAt, backups, backupRunning, refreshBackups, backupNow, backupNowRef } = useBackup({
+    store,
+    showToast,
+    baseUrlRef,
+    emailRef,
+    syncEnabledRef,
+    getAttachmentMeta: () => optsRef.current.attachmentMeta,
+  });
 
   const setSyncEnabled = useCallback((enabled: boolean) => {
     try {
@@ -162,89 +164,113 @@ export function useSync(opts: SyncHookOptions) {
   }
   const engine = engineRef.current;
 
-  const refreshBackups = useCallback(() => {
-    if (!syncEnabledRef.current || !navigator.onLine || !emailRef.current) return;
-    void fetchBackups(baseUrlRef.current)
-      .then(setBackups)
-      .catch(() => setBackups([]));
+  const syncingRef = useRef(false);
+  const failuresRef = useRef(0);
+  const pollTimerRef = useRef<number | null>(null);
+  const armPollRef = useRef<() => void>(() => undefined);
+  const autoSyncRef = useRef<(reset: boolean) => Promise<void>>(async () => undefined);
+
+  const clearPoll = useCallback(() => {
+    if (pollTimerRef.current !== null) {
+      window.clearTimeout(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
   }, []);
 
-  const backupNow = useCallback(
-    async (silent = false) => {
-      if (!syncEnabledRef.current || !emailRef.current || !navigator.onLine || backupRunningRef.current) return;
-      backupRunningRef.current = true;
-      setBackupRunning(true);
+  const attemptSync = useCallback(
+    async (reset: boolean) => {
+      if (reset) failuresRef.current = 0;
+      if (!syncEnabledRef.current || !emailRef.current) {
+        clearPoll();
+        return;
+      }
+      if (syncingRef.current) return;
+      if (!onlineRef.current) {
+        // 离线：不空转发请求；本机改动保留，联网事件会立即触发同步
+        failuresRef.current += 1;
+        setSyncError(syncOfflineNotice(pendingCount(store, store)));
+        clearPoll();
+        return;
+      }
+      syncingRef.current = true;
+      setSyncing(true);
+      setSyncError(null);
+      setSyncProgress({ pushed: 0, remaining: pendingCount(store, store) });
+      let failed = false;
       try {
-        const res = await runLogicalBackup(baseUrlRef.current, store, {
-          ...(optsRef.current.attachmentMeta ? { attachmentMeta: optsRef.current.attachmentMeta } : {}),
-        });
-        if (res.ok) {
-          setLastBackupAt(store.getMeta().lastBackupAt);
-          refreshBackups();
-        } else if (!silent) {
-          showToast(res.message ?? COPY.backupFailed);
+        const flush = optsRef.current.flushAttachments;
+        if (flush) await flush(baseUrlRef.current).catch(() => undefined);
+        const summary = await engine.syncOnce();
+        if (summary.needsRetry) {
+          failed = true;
+          // ADR-0047 / M196-01：中断不写成「刚刚同步」，给出类别原因与待同步条数
+          setSyncError(syncFailureNotice(summary.interrupted, pendingCount(store, store)));
+        } else {
+          setLastSyncAt(Date.now());
+          setProtocolTooOld(false);
         }
-      } catch {
-        if (!silent) showToast(COPY.backupFailed);
+        // 空闲轮询常见零变更：只有确实推上去 / 拉下来 / 产生冲突才触发整页派生重算
+        if (summary.pushed > 0 || summary.pulled > 0 || summary.conflicts > 0 || summary.reset) refresh();
+        const meta = store.getMeta();
+        const hasData = meta.cursor > 0 || (store.hasNotes?.() ?? store.listNotes().length > 0);
+        if (!summary.needsRetry && hasData && shouldRunWeeklyBackup(meta, Date.now())) void backupNowRef.current(true);
+      } catch (err) {
+        failed = true;
+        if (err instanceof AuthError) {
+          // 登录失效：清掉会话但显式保留失效标记，让状态文案 / 顶栏 / 登录区都能说明下一步
+          setEmail(null);
+          setSessionExpired(true);
+          setSyncError(COPY.syncAuthExpired);
+        } else if (err instanceof ProtocolError) {
+          setProtocolTooOld(true);
+          setSyncError(COPY.syncOldClient);
+        } else {
+          setSyncError(syncFailureNotice(isAbortTimeout(err) ? 'timeout' : 'network', pendingCount(store, store)));
+        }
+        refresh();
       } finally {
-        backupRunningRef.current = false;
-        setBackupRunning(false);
+        syncingRef.current = false;
+        setSyncing(false);
+        setSyncProgress(null);
+        failuresRef.current = failed ? failuresRef.current + 1 : 0;
+        // 无论成功失败都重新排程：请求超时后 syncing 复位，手动重试与自动退避都继续可用
+        armPollRef.current();
       }
     },
-    [refreshBackups, showToast, store],
+    [clearPoll, engine, refresh, store],
   );
-  const backupNowRef = useRef(backupNow);
-  backupNowRef.current = backupNow;
+  autoSyncRef.current = attemptSync;
 
-  const syncingRef = useRef(false);
+  /** 手动同步：重置退避后立即尝试（侧栏 / 设置 / 下拉 / 错误横幅重试共用） */
   const runSync = useCallback(async () => {
-    if (!syncEnabledRef.current || syncingRef.current || !emailRef.current || !navigator.onLine) return;
-    syncingRef.current = true;
-    setSyncing(true);
-    setSyncError(null);
-    setSyncProgress({ pushed: 0, remaining: pendingCount(store, store) });
-    try {
-      const flush = optsRef.current.flushAttachments;
-      if (flush) await flush(baseUrlRef.current).catch(() => undefined);
-      const summary = await engine.syncOnce();
-      if (summary.needsRetry) {
-        // ADR-0047：中断/失败不写成「刚刚同步」，给出明确原因，待同步保留到下一轮
-        setSyncError(syncInterruptedCopy(summary.interrupted));
-      } else {
-        setLastSyncAt(Date.now());
-        setProtocolTooOld(false);
+    await attemptSync(true);
+  }, [attemptSync]);
+
+  const armPoll = useCallback(() => {
+    clearPoll();
+    if (!syncEnabledRef.current || !emailRef.current || !onlineRef.current) return;
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+    const delay = nextSyncDelay(failuresRef.current);
+    pollTimerRef.current = window.setTimeout(() => {
+      pollTimerRef.current = null;
+      // Android 轮询落在用户输入中时让到下一轮，避免远程拉取 + 全页派生打断书写（M186-01）
+      const active = document.activeElement as HTMLElement | null;
+      if (active && shouldSkipPollSync(runtimePlatform(), active.tagName ?? '', Boolean(active.isContentEditable))) {
+        armPollRef.current();
+        return;
       }
-      // 空闲轮询常见零变更：只有确实推上去 / 拉下来 / 产生冲突才触发整页派生重算
-      if (summary.pushed > 0 || summary.pulled > 0 || summary.conflicts > 0 || summary.reset) refresh();
-      const meta = store.getMeta();
-      const hasData = meta.cursor > 0 || (store.hasNotes?.() ?? store.listNotes().length > 0);
-      if (!summary.needsRetry && hasData && shouldRunWeeklyBackup(meta, Date.now())) void backupNowRef.current(true);
-    } catch (err) {
-      if (err instanceof AuthError) {
-        // 登录失效：清掉会话但显式保留失效标记，让状态文案 / 顶栏 / 登录区都能说明下一步
-        setEmail(null);
-        setSessionExpired(true);
-        setSyncError(COPY.syncAuthExpired);
-      } else if (err instanceof ProtocolError) {
-        setProtocolTooOld(true);
-        setSyncError(COPY.syncOldClient);
-      } else {
-        setSyncError(COPY.syncNetworkRetry);
-      }
-      refresh();
-    } finally {
-      syncingRef.current = false;
-      setSyncing(false);
-      setSyncProgress(null);
-    }
-  }, [engine, refresh, store]);
+      void autoSyncRef.current(false);
+    }, delay);
+  }, [clearPoll]);
+  armPollRef.current = armPoll;
 
   const scheduleTimer = useRef<number | null>(null);
   const scheduleSync = useCallback(() => {
     if (!syncEnabledRef.current || !emailRef.current) return;
     if (scheduleTimer.current !== null) window.clearTimeout(scheduleTimer.current);
-    scheduleTimer.current = window.setTimeout(() => void runSync(), 450);
-  }, [runSync]);
+    // 用户刚写完卡片：视为手动触发，重置退避尽快推送
+    scheduleTimer.current = window.setTimeout(() => void attemptSync(true), 450);
+  }, [attemptSync]);
 
   // 启动/开启同步：恢复会话（Web 凭 Cookie；桌面端凭该服务器 origin 的 Bearer token，没有 token 时不发网络请求）
   useEffect(() => {
@@ -295,51 +321,46 @@ export function useSync(opts: SyncHookOptions) {
   useEffect(() => {
     if (!email) {
       initialSyncScheduledRef.current = false;
+      failuresRef.current = 0;
+      clearPoll();
       return;
     }
     const delay = initialSyncScheduledRef.current ? 0 : initialAutoSyncDelay(runtimePlatform());
     initialSyncScheduledRef.current = true;
     if (delay <= 0) {
-      void runSync();
+      void attemptSync(true);
       return;
     }
-    const id = window.setTimeout(() => void runSync(), delay);
+    const id = window.setTimeout(() => void attemptSync(true), delay);
     return () => window.clearTimeout(id);
-  }, [email, runSync]);
+  }, [email, attemptSync, clearPoll]);
 
+  // 自动同步节奏（M196-01）：前台恢复 / 网络恢复立即同步；同步结束后由 attemptSync 再排下一轮
   useEffect(() => {
-    if (!email) return;
-    const tick = () => {
-      if (document.visibilityState === 'visible') void runSync();
+    const syncIfLoggedIn = () => {
+      if (emailRef.current) void autoSyncRef.current(true);
     };
-    // Android 15s 轮询落在用户输入中时让到下一轮，避免远程拉取 + 全页派生打断书写（M186-01）
-    const poll = () => {
-      if (document.visibilityState !== 'visible') return;
-      const active = document.activeElement as HTMLElement | null;
-      if (active && shouldSkipPollSync(runtimePlatform(), active.tagName ?? '', Boolean(active.isContentEditable)))
-        return;
-      void runSync();
-    };
-    const id = window.setInterval(poll, 15_000);
-    window.addEventListener('online', tick);
-    document.addEventListener('visibilitychange', tick);
+    const stop = installSyncRhythm({
+      onForeground: syncIfLoggedIn,
+      onNetwork: (next) => {
+        onlineRef.current = next;
+        setOnline(next);
+        if (next) syncIfLoggedIn();
+        else if (emailRef.current) {
+          setSyncError(syncOfflineNotice(pendingCount(store, store)));
+          clearPoll();
+        }
+      },
+      onInitialOnline: (next) => {
+        onlineRef.current = next;
+        setOnline(next);
+      },
+    });
     return () => {
-      window.clearInterval(id);
-      window.removeEventListener('online', tick);
-      document.removeEventListener('visibilitychange', tick);
+      clearPoll();
+      stop();
     };
-  }, [email, runSync]);
-
-  useEffect(() => {
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener('online', on);
-    window.addEventListener('offline', off);
-    return () => {
-      window.removeEventListener('online', on);
-      window.removeEventListener('offline', off);
-    };
-  }, []);
+  }, [clearPoll, store]);
 
   return {
     engine,

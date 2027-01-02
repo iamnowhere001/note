@@ -13,3 +13,8 @@ export class ProtocolError extends Error {
     this.name = 'ProtocolError';
   }
 }
+
+/** 请求超时（AbortSignal.timeout / AbortController）与普通断网区分开，便于客户端给出不同文案 */
+export function isTimeoutError(err: unknown): boolean {
+  return err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+}

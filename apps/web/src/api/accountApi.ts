@@ -4,6 +4,7 @@ import { clearDesktopToken, saveDesktopToken } from './desktopToken.ts';
 import { hasLocalIpc } from '../app/tauri.ts';
 import {
   QUICK_TIMEOUT_MS,
+  SYNC_TIMEOUT_MS,
   authHeaders,
   credentialsFor,
   deviceChannel,
@@ -24,6 +25,7 @@ export async function fetchAuthParams(baseUrl: string): Promise<AuthParams & { s
   const res = await fetch(`${baseUrl}/api/v1/auth/params`, {
     credentials: credentialsFor(),
     headers: { 'x-note-protocol': String(PROTOCOL_VERSION) },
+    signal: AbortSignal.timeout(QUICK_TIMEOUT_MS),
   });
   const body = (await res.json().catch(() => null)) as AuthParams | null;
   if (!body) return { status: res.status, needsSetup: false, email: null };
@@ -142,6 +144,7 @@ export async function logoutAccount(baseUrl: string): Promise<void> {
       method: 'POST',
       credentials: credentialsFor(),
       headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
+      signal: AbortSignal.timeout(QUICK_TIMEOUT_MS),
     });
   } catch {
     // 离线也照常清掉本机会话
@@ -156,6 +159,7 @@ export async function changePassword(baseUrl: string, newPassword: string): Prom
     credentials: credentialsFor(),
     headers: authHeaders(baseUrl, { 'content-type': 'application/json', 'x-note-protocol': String(PROTOCOL_VERSION) }),
     body: JSON.stringify({ newPassword }),
+    signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
   });
   const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
   return finishAuth({ status: res.status, body });
@@ -168,6 +172,7 @@ export async function deleteAccount(baseUrl: string, password: string): Promise<
     credentials: credentialsFor(),
     headers: authHeaders(baseUrl, { 'content-type': 'application/json', 'x-note-protocol': String(PROTOCOL_VERSION) }),
     body: JSON.stringify({ confirm: 'DELETE', password }),
+    signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
   });
   const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
   const result = await finishAuth({ status: res.status, body });

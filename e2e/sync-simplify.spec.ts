@@ -241,4 +241,47 @@ test.describe('同步 · 简化账号与设置', () => {
     await expect(account.getByRole('button', { name: '修改密码' })).toBeVisible();
     expect(errors).toEqual([]);
   });
+
+  test('同步中断（M196-01）：失败横幅按原因说明并带待同步条数，点「重试」立即再同步', async ({ page }) => {
+    const errors = trackErrors(page);
+    let syncCalls = 0;
+    await page.addInitScript(() => localStorage.setItem('note.syncEnabled', '1'));
+    await page.route('**/api/v1/**', async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === '/api/v1/health') return json(route, HEALTH);
+      if (path === '/api/v1/me') return json(route, { email: 'owner@example.com' });
+      if (path === '/api/v1/sync/snapshot') {
+        return json(route, {
+          notes: [],
+          setting: null,
+          nextAfter: null,
+          hasMore: false,
+          snapshotCursor: 0,
+          limits: { push: 50, pull: 50 },
+        });
+      }
+      if (path === '/api/v1/sync') {
+        syncCalls += 1;
+        return json(route, { error: 'unavailable', message: '维护中' }, 503);
+      }
+      if (path === '/api/v1/devices') return json(route, { devices: [] });
+      return json(route, { ok: true });
+    });
+    await waitReady(page);
+    const banner = page.getByRole('alert').first();
+    await expect(banner).toContainText('同步服务暂时不可用，稍后会自动重试');
+    await expect(banner).not.toContainText('条待同步');
+
+    // 写一条本地卡片后自动同步再次失败：横幅带上待同步条数
+    const composer = page.locator('[aria-label="笔记内容"][contenteditable]');
+    await composer.click();
+    await composer.fill('同步失败提示带待同步条数');
+    await composer.press('Escape');
+    await composer.press('Meta+Enter');
+    await expect(page.getByRole('alert').first()).toContainText('同步服务暂时不可用，稍后会自动重试 · 1 条待同步');
+    const before = syncCalls;
+    await page.getByRole('alert').first().getByRole('button', { name: '重试' }).click();
+    await expect.poll(() => syncCalls).toBeGreaterThan(before);
+    expect(errors).toEqual([]);
+  });
 });

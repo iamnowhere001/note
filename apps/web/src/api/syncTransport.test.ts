@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { httpTransport } from './api.ts';
+import { SNAPSHOT_TIMEOUT_MS, SYNC_TIMEOUT_MS } from './http.ts';
 
 const LIMITS = { push: 3, pull: 50 };
 
@@ -10,6 +11,24 @@ function jsonResponse(body: unknown, status = 200): Response {
 describe('httpTransport：单往返同步端点', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('同步与快照请求都带超时信号：同步 20s、快照 30s，弱网不会让 syncing 永久卡住', async () => {
+    const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
+    const signals: Array<AbortSignal | null | undefined> = [];
+    vi.stubGlobal('fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+      signals.push(init?.signal);
+      return jsonResponse({ results: [], changes: [], nextCursor: 3, hasMore: false, minCursor: 0, limits: LIMITS });
+    });
+    const http = httpTransport('https://note.test');
+    await http.sync('dev-12345678', [], 3, 50);
+    await http.snapshot(null, 100);
+    expect(signals).toHaveLength(2);
+    for (const s of signals) expect(s).toBeInstanceOf(AbortSignal);
+    expect(timeoutSpy).toHaveBeenCalledWith(SYNC_TIMEOUT_MS);
+    expect(timeoutSpy).toHaveBeenCalledWith(SNAPSHOT_TIMEOUT_MS);
+    timeoutSpy.mockRestore();
   });
 
   it('走 POST /api/v1/sync，请求体包含 deviceId / after / limit / mutations', async () => {

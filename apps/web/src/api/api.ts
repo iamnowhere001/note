@@ -9,7 +9,15 @@ import {
 } from '@note/core';
 import type { SyncTransport } from '@note/sync';
 import type { BackupManifest, BackupPart } from '../domain/transfer/backup.ts';
-import { QUICK_TIMEOUT_MS, authHeaders, credentialsFor, hasDesktopToken } from './http.ts';
+import {
+  QUICK_TIMEOUT_MS,
+  SNAPSHOT_TIMEOUT_MS,
+  SYNC_TIMEOUT_MS,
+  TRANSFER_TIMEOUT_MS,
+  authHeaders,
+  credentialsFor,
+  hasDesktopToken,
+} from './http.ts';
 export * from './http.ts';
 export * from './accountApi.ts';
 
@@ -24,6 +32,7 @@ export async function fetchMe(baseUrl: string): Promise<MeInfo | null> {
   const res = await fetch(`${baseUrl}/api/v1/me`, {
     credentials: credentialsFor(),
     headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
+    signal: AbortSignal.timeout(QUICK_TIMEOUT_MS),
   });
   if (res.status !== 200) return null;
   return (await res.json().catch(() => null)) as MeInfo | null;
@@ -56,6 +65,7 @@ export async function revokeDevice(baseUrl: string, deviceId: string): Promise<b
     method: 'DELETE',
     credentials: credentialsFor(),
     headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
+    signal: AbortSignal.timeout(QUICK_TIMEOUT_MS),
   });
   return res.status === 200;
 }
@@ -80,6 +90,7 @@ export async function uploadBackup(
       credentials: credentialsFor(),
       headers: authHeaders(baseUrl, { ...protocol, 'content-type': 'application/gzip', 'x-content-sha256': p.sha256 }),
       body: p.data.buffer.slice(p.data.byteOffset, p.data.byteOffset + p.data.byteLength) as ArrayBuffer,
+      signal: AbortSignal.timeout(TRANSFER_TIMEOUT_MS),
     });
     if (res.status !== 200 && res.status !== 204) {
       const body = (await res.json().catch(() => null)) as { message?: string } | null;
@@ -91,6 +102,7 @@ export async function uploadBackup(
     credentials: credentialsFor(),
     headers: authHeaders(baseUrl, { ...protocol, 'content-type': 'application/json' }),
     body: JSON.stringify(manifest),
+    signal: AbortSignal.timeout(TRANSFER_TIMEOUT_MS),
   });
   if (done.status !== 200) {
     const body = (await done.json().catch(() => null)) as { message?: string } | null;
@@ -115,6 +127,7 @@ export async function deleteBackup(baseUrl: string, date: string): Promise<boole
     method: 'DELETE',
     credentials: credentialsFor(),
     headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
+    signal: AbortSignal.timeout(QUICK_TIMEOUT_MS),
   });
   return res.status === 200;
 }
@@ -137,6 +150,7 @@ export async function uploadFile(
       'x-note-protocol': String(PROTOCOL_VERSION),
     }),
     body: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
+    signal: AbortSignal.timeout(TRANSFER_TIMEOUT_MS),
   });
   if (res.status === 200 || res.status === 204) return { ok: true };
   const body = (await res.json().catch(() => null)) as { message?: string } | null;
@@ -151,6 +165,7 @@ export async function downloadFile(
   const res = await fetch(`${baseUrl}/api/v1/files/${id}?kind=${kind}`, {
     credentials: credentialsFor(),
     headers: authHeaders(baseUrl, { 'x-note-protocol': String(PROTOCOL_VERSION) }),
+    signal: AbortSignal.timeout(TRANSFER_TIMEOUT_MS),
   });
   if (res.status !== 200) throw new Error(`附件下载失败（${res.status}）`);
   const bytes = new Uint8Array(await res.arrayBuffer());
@@ -170,6 +185,7 @@ export function httpTransport(baseUrl: string): SyncTransport {
       credentials: credentialsFor(),
       headers: authHeaders(baseUrl, { ...protocol, 'content-type': 'application/json' }),
       body: JSON.stringify({ deviceId, mutations }),
+      signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
     });
     const body = (await res.json().catch(() => ({ error: 'bad_response', message: '服务端返回了无法解析的内容' }))) as
       | PushResponse
@@ -180,6 +196,7 @@ export function httpTransport(baseUrl: string): SyncTransport {
     const res = await fetch(`${baseUrl}/api/v1/sync/pull?after=${after}&limit=${limit}`, {
       credentials: credentialsFor(),
       headers: authHeaders(baseUrl, protocol),
+      signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
     });
     const body = (await res.json().catch(() => ({ error: 'bad_response', message: '服务端返回了无法解析的内容' }))) as
       | PullResponse
@@ -212,6 +229,7 @@ export function httpTransport(baseUrl: string): SyncTransport {
           mutations,
           ...(entities && entities.length > 0 ? { entities: [...entities] } : {}),
         }),
+        signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
       });
       if (res.status === 404) return legacySync(deviceId, mutations, after, limit);
       const body = (await res.json().catch(() => ({ error: 'bad_response', message: '服务端返回了无法解析的内容' }))) as
@@ -228,6 +246,7 @@ export function httpTransport(baseUrl: string): SyncTransport {
       const res = await fetch(`${baseUrl}/api/v1/sync/snapshot?${q.toString()}`, {
         credentials: credentialsFor(),
         headers: authHeaders(baseUrl, protocol),
+        signal: AbortSignal.timeout(SNAPSHOT_TIMEOUT_MS),
       });
       const body = (await res.json().catch(() => ({ error: 'bad_response', message: '服务端返回了无法解析的内容' }))) as
         | SnapshotResponse

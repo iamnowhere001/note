@@ -4,9 +4,13 @@ export const SYNC_COPY = {
   syncAuthExpired: '登录已失效，请重新登录',
   syncRelogin: '重新登录',
   syncNetworkRetry: '网络异常，稍后会自动重试',
+  syncTimeoutRetry: '连接同步服务超时，稍后会自动重试',
   syncServerBusy: '同步服务暂时不可用，稍后会自动重试',
   syncMissingAttachments: '图片附件还没传完，稍后会自动继续同步',
   syncInterrupted: '同步未完成，稍后会自动继续',
+  syncOffline: '当前没有网络，联网后会自动同步',
+  syncPullHint: '下拉同步',
+  syncPullReady: '松开同步',
   localWriteFailed: '本地写入失败，请稍后重试',
 } as const;
 
@@ -31,11 +35,15 @@ export function syncStatusHint(text: string): string {
   return `${text} · 点击进入同步设置`;
 }
 
-/** 同步未收敛时给用户看的原因（ADR-0047）：网络 / 服务端 / 附件未补齐 / 其他中断 */
-export function syncInterruptedCopy(kind: 'network' | 'server' | 'retry' | 'missing' | 'snapshot' | null): string {
+export type SyncFailureKind = 'network' | 'timeout' | 'server' | 'retry' | 'missing' | 'snapshot';
+
+/** 同步未收敛时给用户看的原因（ADR-0047 / M196-01）：网络 / 超时 / 服务端 / 附件未补齐 / 其他中断 */
+export function syncInterruptedCopy(kind: SyncFailureKind | null): string {
   switch (kind) {
     case 'network':
       return SYNC_COPY.syncNetworkRetry;
+    case 'timeout':
+      return SYNC_COPY.syncTimeoutRetry;
     case 'server':
       return SYNC_COPY.syncServerBusy;
     case 'missing':
@@ -43,6 +51,25 @@ export function syncInterruptedCopy(kind: 'network' | 'server' | 'retry' | 'miss
     default:
       return SYNC_COPY.syncInterrupted;
   }
+}
+
+function pendingSuffix(pending: number): string {
+  return pending > 0 ? ` · ${pending} 条待同步` : '';
+}
+
+/** 同步失败提示：按失败类别区分文案，并带上待同步条数（M196-01） */
+export function syncFailureNotice(kind: SyncFailureKind | null, pending: number): string {
+  return `${syncInterruptedCopy(kind)}${pendingSuffix(pending)}`;
+}
+
+/** 离线提示：本机改动保留，联网后自动同步（M196-01） */
+export function syncOfflineNotice(pending: number): string {
+  return `${SYNC_COPY.syncOffline}${pendingSuffix(pending)}`;
+}
+
+/** 是否请求超时 / 主动中止（AbortSignal.timeout 抛 TimeoutError） */
+export function isAbortTimeout(err: unknown): boolean {
+  return err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
 }
 
 /** 设置 · 同步页专属文案（并入 COPY；与运行时 SYNC_COPY 分文件，守住单文件行数预算） */
@@ -61,6 +88,14 @@ export const SYNC_SETTINGS_COPY = {
   syncPairLinkPlaceholder: '粘贴连接链接（https://…/pair#note_pair_…）',
   syncPairLinkButton: '连接',
   syncPairLinkWorking: '正在连接…',
+  syncPairAndroidGroup: '连接另一台设备',
+  syncPairAndroidTitle: '粘贴连接链接',
+  syncPairAndroidDesc: '在另一台设备的「设置 → 同步 → 添加新设备」生成连接链接，复制后粘贴到这里，就会登录同一个账号。',
+  syncPairPaste: '从剪贴板粘贴',
+  syncPairPasting: '读取中…',
+  syncPairClipboardEmpty: '剪贴板里没有内容，请先在另一台设备上复制连接链接。',
+  syncMobileServerSummary: '改用服务器地址与邮箱登录',
+  syncDemoSiteNotice: '这是公开体验站，仅适合体验；要在自己的设备间同步，请部署自己的同步服务或填写你的服务地址。',
   syncSetupDesc: '第一次使用这个同步服务。填好邮箱和密码，就会创建你的 note 账号并开始同步。',
   setupTokenOptionalLabel: '部署口令（可选）',
   setupTokenOptionalHint: '只有部署时设置过初始化口令才需要填写；一键部署一般不用填。',
@@ -77,7 +112,6 @@ export const SYNC_SETTINGS_COPY = {
   syncPairDisclosureSummary: '用另一台设备的连接链接登录',
   syncLoginAdvancedSummary: '连接设置（换同步服务 / 用连接链接）',
   syncDeployDisclosureSummary: '还没有同步服务？部署一个',
-  syncAccountManage: '账号与安全',
   syncSpaceLabel: '已用空间',
   syncSpaceLoading: '正在统计…',
   syncSpaceUnavailable: '暂时无法读取用量',
